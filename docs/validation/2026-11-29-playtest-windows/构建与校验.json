@@ -1,0 +1,15 @@
+{
+  "包名": "PCShopSell-Windows-x64-20261129-003916-1e47b08d.zip",
+  "源码提交": "1e47b08d1c6b45db8994b41ef871e7f37508a3a3",
+  "分支": "art/experiment",
+  "Unity": "2022.3.6f1",
+  "目标": "Windows x64 Mono",
+  "构建结果": "Succeeded",
+  "地图烘焙": "CITY_BAKE_RESULT 成功 trial=False meshes=3111 vertices=2419542 forestParts=34378 rawBytes=202973418 elapsedMs=57798",
+  "游戏入口": "PCShopSell/PCShopSell.exe",
+  "包内文件数": 134,
+  "压缩包字节数": 337817354,
+  "SHA-256": "d6090fdee0924a8f17165063279562d12263aa534269c8ad34559e27d3dc2794",
+  "校验": "PE 架构、运行依赖、完整地图资源、ZIP 内每个文件与构建输出逐项比对 SHA-256",
+  "测试": "未运行 Unity 测试或启动游戏"
+}
