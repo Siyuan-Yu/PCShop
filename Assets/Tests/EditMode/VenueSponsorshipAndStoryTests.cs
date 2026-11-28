@@ -110,6 +110,66 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void SponsoredActivitySettlesWithoutPlayerAndKeepsUnreadReportAcrossReload()
+        {
+            using var s = MakeShop();
+            var venue = PrepareFishingVenue(s);
+            var plan = s.PlanVenueSponsorship(venue, true);
+            Assert.IsNull(s.BookVenueSponsorship(venue, s.MainShop.Place.Id, plan.MinimumFee, null, 0, Money.Zero));
+            var activity = s.VenueSponsorships.Single();
+            At(s, s.Home.Id);
+            long reminderAt = activity.Starts - GameSession.ReminderLeadMinutes;
+            s.Clock.Restore(new GameDate((int)(reminderAt / 1440)), (int)(reminderAt % 1440));
+            Assert.AreSame(activity, s.PendingVenueSponsorReminder());
+            activity.TravelReminderSeen = true;
+            Assert.IsNull(s.PendingVenueSponsorReminder());
+
+            activity.Running = true;
+            activity.Arrived = activity.Guests.Take(3).ToArray();
+            TickSponsorships(s, activity.Ends);
+            Assert.True(activity.Completed);
+            Assert.False(activity.Cancelled || activity.PlayerJoined);
+            Assert.Greater(activity.Awareness, 0);
+
+            using var loaded = Reload(s);
+            Assert.AreEqual(activity.Id, loaded.PendingVenueSponsorSettlement()?.Id);
+            Assert.True(loaded.VenueSponsorships.Single().TravelReminderSeen);
+            loaded.PendingVenueSponsorSettlement().SettlementNoticePending = false;
+            Assert.IsNull(loaded.PendingVenueSponsorSettlement());
+        }
+
+        [Test]
+        public void SponsorshipSideQuestCountsDistinctSettledShopAccountsAndPaysOnce()
+        {
+            using var s = MakeShop();
+            s.Flags.Add("tutorial:third_shop");
+            var save = s.CreateSave();
+            VenueSponsorship Record(string id, string shop, bool cancelled = false) => new VenueSponsorship
+            {
+                Id = id, VenueId = s.Home.Id, ShopId = shop, ShopAccount = shop,
+                FeeCents = 100_000, Completed = true, Cancelled = cancelled
+            };
+            save.venueSponsorships = new[] { Record("one", "first"), Record("repeat", "first"),
+                Record("two", "second"), Record("cancelled", "third", cancelled: true) };
+            using var loaded = GameSession.Load(s.City, save);
+            loaded.RefreshQuestProgress();
+            var quest = Quests.VenueSponsorSideQuest;
+            Assert.True(loaded.VenueSponsorSideQuestAvailable);
+            Assert.False(loaded.QuestCompleted(quest.Id));
+            StringAssert.Contains("2/3", quest.Progress(loaded));
+
+            var nextSave = loaded.CreateSave();
+            nextSave.venueSponsorships = nextSave.venueSponsorships.Append(Record("three", "third")).ToArray();
+            using var done = GameSession.Load(s.City, nextSave);
+            done.RefreshQuestProgress();
+            Assert.True(done.QuestCompleted(quest.Id));
+            Assert.AreEqual(Money.FromYuan(1_000), done.Ledger.Entries.Single(e => e.SourceEventId == "quest-reward:" + quest.Id).Amount);
+            using var again = Reload(done);
+            again.RefreshQuestProgress();
+            Assert.AreEqual(1, again.Ledger.Entries.Count(e => e.SourceEventId == "quest-reward:" + quest.Id));
+        }
+
+        [Test]
         public void Booking_RejectsBadFeeOrPrice_WithoutTouchingCashOrStock()
         {
             using var s = MakeShop();

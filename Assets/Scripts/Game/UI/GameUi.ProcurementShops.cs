@@ -61,7 +61,7 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(content, 48);
                 Ui.Size(Ui.Label(row, buyer.Person.Name + " · " + S.EmployeeStatus(buyer) + "\n" + BuyerScheduleText(buyer), 15), 0, 46, 1);
-                Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(buyer.Person.Id, w), 15), 92, 32)
+                Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(buyer.Person.Id, w), 17), 104, 44)
                     .name = "ProcurementArrange_" + buyer.Person.Id;
             }
             var latest = S.LatestShopPurchaseReceipt(id);
@@ -72,10 +72,12 @@ namespace PCShopSell.Game.UI
 
             var filters = Ui.Row(content, 41);
             int shortCount = listed.Count(item => item.Short);
-            Ui.Tab(filters, $"全部 {listed.Length}", () => { view.OnlyShort = false; w.Rebuild(); }, !view.OnlyShort, 82);
-            Ui.Tab(filters, $"缺货 {shortCount}", () => { view.OnlyShort = true; w.Rebuild(); }, view.OnlyShort, 82);
+            Ui.Size(Ui.StyleTab(Ui.Button(filters, $"全部 {listed.Length}", () => { view.OnlyShort = false; w.Rebuild(); }, 17,
+                Ui.SelectedButton(!view.OnlyShort))), 100, 40);
+            Ui.Size(Ui.StyleTab(Ui.Button(filters, $"缺货 {shortCount}", () => { view.OnlyShort = true; w.Rebuild(); }, 17,
+                Ui.SelectedButton(view.OnlyShort))), 100, 40);
             Ui.Size(Ui.TextInput(filters, view.Search, "搜补货商品", value => { view.Search = value; w.RequestRebuild(); }), 0, 36, 1);
-            Ui.Size(Ui.Button(filters, "添加商品", () => OpenProcurementAdd(w, shop, items, buyers), 15), 94, 36).name = "ProcurementAdd";
+            Ui.Size(Ui.Button(filters, "添加商品", () => OpenProcurementAdd(w, shop, items, buyers), 17), 108, 40).name = "ProcurementAdd";
 
             var columns = Ui.Row(content, 28);
             Ui.Size(Ui.Label(columns, "商品", 14, color: Ui.Dim), 0, 28, 1);
@@ -135,7 +137,7 @@ namespace PCShopSell.Game.UI
                     var pick = candidate;
                     var row = Ui.Row(list, 46, 8);
                     ItemPortrait(row, pick.Offer.Id, 38);
-                    Ui.Size(Ui.Label(row, pick.Offer.Name + "  <size=14><color=#655E52>" + pick.Offer.Category + "</color></size>", 17, TextAnchor.MiddleLeft), -1, 40, 1);
+                    Ui.Size(Ui.Label(row, pick.Offer.Name + "  <size=15><color=#655E52>" + pick.Offer.Category + "</color></size>", 17, TextAnchor.MiddleLeft), -1, 40, 1);
                     Ui.Size(Ui.Button(row, "添加", () =>
                     {
                         int target = Math.Min(6, pick.Offer.Kind == PurchaseGoodsKind.Part ? GameSession.RestockMaxTarget : 100);

@@ -74,7 +74,7 @@ namespace PCShopSell.Game.UI
             if (selected == null)
                 Ui.Size(Ui.Label(header, $"{shops.Length} 家店 · {shops.Count(shop => S.IsPlaceOpen(shop.Place))} 家营业中", 15, TextAnchor.MiddleRight, Ui.Dim), 205, 35);
             else
-                Ui.Size(Ui.Button(header, "返回全部门店", () => { view.Select(null); w.Rebuild(); }, 15), 120, 33);
+                Ui.Size(Ui.Button(header, "返回全部门店", () => { view.Select(null); w.Rebuild(); }, 17), 142, 40);
 
             var list = PhoneFlexibleScroll(left, "ManagedShopRows");
             var today = S.Clock.Today;
@@ -101,7 +101,7 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 17, Ui.SelectedButton(active)), -1, 68);
                 button.name = "ManagedShop_" + id;
-                var row = Ui.Row(button.transform, 68, 6).Fill(6);
+                var row = Ui.Row(button.transform, 52, 6).Anchor(0, 0, 1, 1, 16, 8, 16, 8);
                 string sales = selected == null ? S.GetCityFinance(today, today, id).OperatingIn.ToString() : "";
                 string cash = selected == null ? SignedReportCash(S.GetCityFinance(from, today, id).OperatingNet) : "";
                 BuildManagedShopCells(row, selected != null, S.ShopTitle(shop) + "\n" + S.City.StreetName(shop.Place.StreetId),

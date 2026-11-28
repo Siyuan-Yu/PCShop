@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,7 +22,10 @@ namespace PCShopSell.Game.UI
         public static readonly Color FlatWellEdge = Tone("ACA194");
         public static readonly Color FlatBand = Tone("E8E2D8");
         public static readonly Color FlatRow = Tone("E5EBDD");
-        public static readonly Color SelectionEdge = Tone("B8812A");
+        public static readonly Color SelectionSurface = Tone("EDD298");
+        public static readonly Color SelectionEdge = Tone("956229");
+        private static readonly Color SelectionUnderlineInk = Tone("88602C");
+        private static readonly Color AmberSelectionUnderlineInk = Tone("FFF1C9");
         internal static readonly Color PaperStock = Tone("FCF8EE");
         internal static readonly Color NoteStock = Tone("F9F3E2");
         internal static readonly Color Clipboard = Tone("A79A86");
@@ -52,9 +54,9 @@ namespace PCShopSell.Game.UI
         public static Button Tab(Transform parent, string title, System.Action select, bool selected, float width = 124)
         {
             if (parent.TryGetComponent<HorizontalLayoutGroup>(out _) && parent.TryGetComponent<LayoutElement>(out var row)
-                && row.preferredHeight >= 0 && row.preferredHeight < 48)
-                Size(row, height: 48);
-            return Size(StyleTab(Button(parent, title, select, 22, TabFill(selected))), width, 48, 0);
+                && row.preferredHeight >= 0 && row.preferredHeight < 40)
+                Size(row, height: 40);
+            return Size(StyleTab(Button(parent, title, select, 19, TabFill(selected))), width, 40, 0);
         }
 
         internal static Button StyleTab(Button button)
@@ -64,10 +66,10 @@ namespace PCShopSell.Game.UI
             return button;
         }
 
-        public static void SetButtonFill(Button button, Color fill)
+        public static void SetButtonFill(Button button, Color fill, bool amberSelected = false)
         {
             if (button is FlatStyledButton styled)
-                styled.ApplyFill(fill);
+                styled.ApplyFill(fill, amberSelected);
         }
 
         internal static Color SurfaceBehind(Transform parent)
@@ -331,89 +333,17 @@ namespace PCShopSell.Game.UI
             if (button is FlatStyledButton styled) styled.SetIcon(icon);
         }
 
-        private static readonly List<FlatStyledButton> MainActions = new();
-        private static Canvas _modalButtonCanvas;
-        private static FlatStyledButton _emphasizedButton;
-        private static readonly Vector3[] ButtonCorners = new Vector3[4];
-
-        internal static void PreferMainAction(Button button, bool preferred = true)
-        {
-            if (button is FlatStyledButton styled) styled.PreferredMainAction = preferred;
-        }
-
-        internal static void SetModalButtonCanvas(Canvas canvas)
-        {
-            _modalButtonCanvas = canvas;
-            Canvas.willRenderCanvases -= ResolveButtonEmphasis;
-            Canvas.willRenderCanvases += ResolveButtonEmphasis;
-        }
-
-        private static void ResolveButtonEmphasis()
-        {
-            Transform foreground = null;
-            if (_modalButtonCanvas != null && _modalButtonCanvas.isActiveAndEnabled)
-            {
-                var root = _modalButtonCanvas.transform;
-                for (int i = root.childCount - 1; i >= 0; i--)
-                {
-                    var window = root.GetChild(i);
-                    if (!window.gameObject.activeSelf) continue;
-                    if (!window.name.StartsWith("Window_", System.StringComparison.Ordinal)
-                        && !window.name.StartsWith("Workspace_", System.StringComparison.Ordinal)) continue;
-                    foreground = window;
-                    break;
-                }
-            }
-
-            FlatStyledButton winner = null;
-            int priority = int.MinValue;
-            foreach (var button in MainActions)
-            {
-                if (!button.IsInteractable() || (foreground != null && !button.transform.IsChildOf(foreground)))
-                    continue;
-                var canvas = button.image.canvas;
-                if (canvas == null || !canvas.isActiveAndEnabled) continue;
-                int canvasOrder = canvas.sortingOrder;
-                if (canvasOrder < priority || (canvasOrder == priority && winner != null
-                    && (!button.PreferredMainAction || winner.PreferredMainAction))) continue;
-                if (!VisibleInScroll(button.image.rectTransform)) continue;
-                winner = button;
-                priority = canvasOrder;
-            }
-            if (_emphasizedButton == winner) return;
-            if (_emphasizedButton != null) _emphasizedButton.SetEmphasis(false);
-            _emphasizedButton = winner;
-            if (winner != null) winner.SetEmphasis(true);
-        }
-
-        private static bool VisibleInScroll(RectTransform button)
-        {
-            for (var parent = button.parent; parent != null; parent = parent.parent)
-            {
-                if (!parent.TryGetComponent<RectMask2D>(out var mask) || !mask.isActiveAndEnabled) continue;
-                button.GetWorldCorners(ButtonCorners);
-                var min = parent.InverseTransformPoint(ButtonCorners[0]);
-                var max = parent.InverseTransformPoint(ButtonCorners[2]);
-                var bounds = UnityEngine.Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-                if (!mask.rectTransform.rect.Overlaps(bounds)) return false;
-            }
-            return true;
-        }
-
         private sealed class FlatStyledButton : Button
         {
-            private Text _caption;
+            private Text _caption, _shortcutHint;
             private Image _icon;
-            private Image _baseEdge;
+            private Image _baseEdge, _selectionUnderline;
             private Outline _edge;
             private bool _captionDimmed;
-            private bool _exclusiveEmphasis;
-            private bool _emphasized;
+            private bool _amberSelected;
             private Color? _fixedInk;
             private Color _enabledInk;
             private Color? _requestedFill;
-            private bool IsMainAction => _exclusiveEmphasis && _requestedFill == ButtonHot;
-            public bool PreferredMainAction { get; set; }
 
             public override void OnPointerClick(PointerEventData eventData)
             {
@@ -432,48 +362,18 @@ namespace PCShopSell.Game.UI
                 if (IsActive() && IsInteractable() && !TryGetComponent<HoldRepeat>(out _)) SoundFx.Play(Sfx.Click);
             }
 
-            public void SetCaption(Text caption, Color fill, bool exclusiveEmphasis)
+            public void SetCaption(Text caption, Color fill)
             {
                 _caption = caption;
-                _exclusiveEmphasis = exclusiveEmphasis;
                 ApplyFill(fill);
             }
 
-            public void ApplyFill(Color fill)
+            public void ApplyFill(Color fill, bool amberSelected = false)
             {
-                if (_requestedFill == fill) return;
-                bool wasMainAction = IsMainAction;
+                if (_requestedFill == fill && _amberSelected == amberSelected) return;
                 _requestedFill = fill;
-                if (wasMainAction) UnregisterMainAction();
-                if (IsMainAction && isActiveAndEnabled) MainActions.Add(this);
+                _amberSelected = amberSelected;
                 RefreshStyle();
-            }
-
-            public void SetEmphasis(bool emphasized)
-            {
-                if (_emphasized == emphasized) return;
-                _emphasized = emphasized;
-                if (_caption != null) RefreshStyle();
-            }
-
-            protected override void OnEnable()
-            {
-                base.OnEnable();
-                if (IsMainAction) MainActions.Add(this);
-            }
-
-            protected override void OnDisable()
-            {
-                SetEmphasis(false);
-                UnregisterMainAction();
-                base.OnDisable();
-            }
-
-            private void UnregisterMainAction()
-            {
-                MainActions.Remove(this);
-                if (_emphasizedButton == this) _emphasizedButton = null;
-                _emphasized = false;
             }
 
             private void RefreshStyle()
@@ -482,10 +382,14 @@ namespace PCShopSell.Game.UI
                 Color fill = _requestedFill.Value;
                 bool action = IsActionSurface(fill);
                 bool selected = fill == FlatRow;
-                Color face = selected ? ButtonBg : fill;
+                Color face = selected ? SelectionSurface : fill;
                 if (fill == Warn) face = ControlFill(fill, Dark(SurfaceBehind(transform.parent)));
-                if (IsMainAction && !_emphasized) face = ButtonSecondary;
-                if (action && _captionDimmed) face = ButtonDisabled;
+                bool hud = fill == HudTile || fill == Chrome || fill == ChromeButton
+                    || image.canvas?.rootCanvas.name == "UI_Hud" && Dark(SurfaceBehind(transform.parent));
+                bool paper = fill == ButtonBg || fill == FlatWell || fill == HudTile;
+                bool disabled = _captionDimmed && !selected;
+                if (hud && fill == HudTile) face = ButtonBg;
+                if (disabled) face = hud ? HudDisabledFill : DisabledFill;
                 image.color = face;
                 if (face == ButtonHot && _baseEdge == null)
                 {
@@ -494,10 +398,23 @@ namespace PCShopSell.Game.UI
                     _baseEdge.rectTransform.Anchor(0, 0, 1, 0, 6, 1, 6, -3);
                 }
                 if (_baseEdge != null && _baseEdge.enabled != (face == ButtonHot)) _baseEdge.enabled = face == ButtonHot;
-                if (action || selected || fill == Chrome || fill == Warn || fill == StatusGreen)
+                bool underlineVisible = selected || _amberSelected && face == ButtonHot;
+                if (underlineVisible && _selectionUnderline == null)
                 {
-                    Color edge = selected ? SelectionEdge : SurfaceEdge(face, "Button");
-                    FlatBorder(image, edge, selected ? 1.7f : 1f);
+                    _selectionUnderline = Panel(transform, "SelectionUnderline", SelectionUnderlineInk);
+                    _selectionUnderline.raycastTarget = false;
+                    _selectionUnderline.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                    _selectionUnderline.rectTransform.Anchor(.5f, 0, .5f, 0, -14, 4, -14, -7);
+                }
+                if (_selectionUnderline != null)
+                {
+                    _selectionUnderline.enabled = underlineVisible;
+                    _selectionUnderline.color = selected ? SelectionUnderlineInk : AmberSelectionUnderlineInk;
+                }
+                if (!disabled && (paper || action || selected || fill == Chrome || fill == Warn || fill == StatusGreen))
+                {
+                    Color edge = selected ? SelectionEdge : paper ? (hud ? HudPaperBorder : PaperBorder) : SurfaceEdge(face, "Button");
+                    FlatBorder(image, edge, selected ? 1.7f : paper ? 2f : 1f);
                     _edge = GetComponent<Outline>();
                     _edge.enabled = true;
                 }
@@ -505,7 +422,7 @@ namespace PCShopSell.Game.UI
                 Color under = face.a < .58f ? SurfaceBehind(transform.parent) : face;
                 _enabledInk = action ? Color.white : _fixedInk ?? ReadableInk(fill == Warn ? Warn : TextColor, under);
                 UpdateInk();
-                _caption.fontStyle = selected || face == ButtonHot || fill == Chrome
+                _caption.fontStyle = selected || face == ButtonHot || face == ButtonDanger || !disabled && fill == Chrome
                     ? FontStyle.Bold : FontStyle.Normal;
             }
 
@@ -521,16 +438,24 @@ namespace PCShopSell.Game.UI
                 UpdateInk();
             }
 
+            public void SetShortcutHint(Text hint)
+            {
+                _shortcutHint = hint;
+                UpdateInk();
+            }
+
             private void UpdateInk()
             {
-                _caption.color = _captionDimmed && !IsActionSurface(_requestedFill ?? ButtonBg)
-                    ? ReadableInk(Dim, image.color) : _enabledInk;
-                if (_icon != null) _icon.color = new Color(1, 1, 1, _captionDimmed ? .48f : 1f);
+                bool disabled = _captionDimmed && _requestedFill != FlatRow;
+                _caption.color = disabled ? DisabledInk : _enabledInk;
+                if (_shortcutHint != null)
+                    _shortcutHint.color = disabled ? DisabledInk : Dark(image.color) || IsActionSurface(image.color) ? ChromeDim : Dim;
+                if (_icon != null) _icon.color = new Color(1, 1, 1, disabled ? .40f : 1f);
             }
 
             protected override void DoStateTransition(SelectionState state, bool instant)
             {
-                // Disabled fill and caption are applied here so the action color is exact and cards stay paper.
+                // The disabled palette is set directly, without multiplying it by the selectable tint.
                 bool paper = _requestedFill == ButtonBg || _requestedFill == FlatRow || _requestedFill == FlatWell;
                 bool neutralState = state == SelectionState.Disabled || (paper && state == SelectionState.Selected);
                 base.DoStateTransition(neutralState ? SelectionState.Normal : state, instant);

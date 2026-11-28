@@ -75,7 +75,7 @@ namespace PCShopSell.Game.UI
             int today = S.Clock.Today.TotalDays;
             if (S.PendingEvent != null)
             { var pending = S.PendingEvent; WbTodo(list, "待处理事件 · " + pending.Title, "需要你做出选择", Ui.Warn, "处理", () => ShowEvent(pending), "WorkbenchPendingEvent"); count++; }
-            foreach(var row in S.Employees.Where(r=>S.EmployeeNeedsAttention(r.Person)&&S.PlayerManagesEmployee(r.Person.Id)))
+            foreach(var row in S.Employees.Where(r=>S.EmployeeNeedsAttention(r)&&S.PlayerManagesEmployee(r.Person.Id)))
             {
                 string id=row.Person.Id;var state=row.Person.Wellbeing;
                 WbTodo(list,row.Person.Name+" · "+S.EmployeeAttentionLabel(row.Person),
@@ -153,7 +153,7 @@ namespace PCShopSell.Game.UI
                     var button=Ui.Size(Ui.Button(list,"",()=>{_workbenchShop=target.Place.Id;w.RequestRebuild();},17),-1,112);
                     button.name="WorkbenchShop_"+shop.Place.Id;
                     var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
-                    label.text="<b>"+S.ShopTitle(shop)+"</b>\n<size=14>"+(shop.Sim.IsOpen?"营业中":"休息")
+                    label.text="<b>"+S.ShopTitle(shop)+"</b>\n<size=15>"+(shop.Sim.IsOpen?"营业中":"休息")
                         +(!S.IsOwnedVenue(shop.Place)&&WbStockCount(shop)==0?"  · 缺货":"")+(!S.Employees.Any(e=>e.Shop==shop)?"  · 无人值守":"")+"\n今日 "+S.GetCityFinance(S.Clock.Today,S.Clock.Today,shop.Place.Id).Sales+"</size>";
                     if(selected)Ui.FlatBorder(button.image,Ui.SelectionEdge,1.5f);
                 }

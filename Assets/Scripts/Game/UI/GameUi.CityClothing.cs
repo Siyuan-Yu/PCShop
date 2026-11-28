@@ -99,7 +99,7 @@ namespace PCShopSell.Game.UI
                     var outfit = visible[index];
                     string status = outfit.Id == equipped.Id ? "已穿着"
                         : OutfitFitsTemperature(outfit, temperature) ? "适合当前天气" : "";
-                    string caption = status.Length == 0 ? outfit.Name : $"{outfit.Name}\n<size=14>{status}</size>";
+                    string caption = status.Length == 0 ? outfit.Name : $"{outfit.Name}\n<size=15>{status}</size>";
                     var card = Ui.Size(Ui.Button(row, caption, () =>
                     {
                         if (preview.Id == outfit.Id) return;

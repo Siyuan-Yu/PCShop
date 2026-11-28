@@ -47,10 +47,16 @@ namespace PCShopSell.Game.UI
                 var latest = points.Last();
                 float fraction = (float)((latest.PriceCents - _low) / (_high - _low));
                 var tag = Ui.FlatPanel(transform,"StockCurrentPrice",Ui.ChangeColor(latest.PriceCents - points.First().PriceCents));
-                var rt=tag.rectTransform;rt.anchorMin=rt.anchorMax=new Vector2(1,fraction);rt.pivot=new Vector2(1,.5f);
-                rt.sizeDelta=new Vector2(80,25);rt.anchoredPosition=new Vector2(-12,Mathf.Lerp(28,-12,fraction));
-                var text=Ui.Label(tag.transform,Money.FromCents(latest.PriceCents).ToString(),13,TextAnchor.MiddleCenter,Color.white);
-                text.rectTransform.Fill();text.raycastTarget=false;tag.raycastTarget=false;
+                var text = Ui.Label(tag.transform, Money.FromCents(latest.PriceCents).ToString(), 15, TextAnchor.MiddleCenter, Color.white);
+                float height = Mathf.Max(34, text.preferredHeight + 12);
+                var rt = tag.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(1, fraction);
+                rt.pivot = new Vector2(1, .5f);
+                rt.sizeDelta = new Vector2(Mathf.Max(90, text.preferredWidth + 28), height);
+                rt.anchoredPosition = new Vector2(-12, Mathf.Lerp(28, -height * .5f - 2, fraction));
+                text.rectTransform.Anchor(0, 0, 1, 1, 14, 7, 14, 5);
+                text.raycastTarget = false;
+                tag.raycastTarget = false;
                 if(cost.HasValue)
                 {
                     float y=(float)((cost.Value-_low)/(_high-_low));

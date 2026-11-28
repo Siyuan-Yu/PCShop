@@ -537,8 +537,8 @@ namespace PCShopSell.Game.UI
                         var badge = Ui.Label(quantity.transform, amount, 14, TextAnchor.MiddleCenter, Ui.Accent);
                         badge.fontStyle = FontStyle.Bold;
                         badge.resizeTextForBestFit = true;
-                        badge.resizeTextMinSize = 10;
-                        badge.resizeTextMaxSize = 14;
+                        badge.resizeTextMinSize = 15;
+                        badge.resizeTextMaxSize = 15;
                         badge.horizontalOverflow = HorizontalWrapMode.Overflow;
                         badge.rectTransform.Fill(1);
                         if (st.StoreInventory)
@@ -609,15 +609,45 @@ namespace PCShopSell.Game.UI
 
             });
         }
-        public void OpenRepairWindow() => OpenRoomWindow("约师傅上门修", 1150, 690, BuildRepair, fitContent: true);
+        public void OpenRepairWindow() => OpenRoomWindow("上门维修", 840, 690, BuildRepair, fitContent: true);
 
         private int _repairDay;
 
         private void BuildRepair(Window w)
         {
-            Para(w.Content, $"约一个时间，到点师傅上门，上门时人要在家，没人就白跑一趟。晚上（18:00 – 次日 6:00）上门加收 50%；至少提前 1 小时约。下单就付上门费，取消或白跑都不退（黑心，约了就别放鸽子）。师傅进门要干约 {GameSession.RepairWorkMinutes} 分钟。", 20, Ui.Dim);
+            if (S.HomeVisits.Count > 0)
+            {
+                foreach (var visit in S.HomeVisits)
+                {
+                    var item = Ui.Row(w.Content, 64, 10);
+                    ItemPortrait(item, "furn:" + visit.TargetId, 56);
+                    var details = Ui.Size(Ui.Rect(item, "RepairAppointment"), 0, -1, 1);
+                    Ui.VList(details, 3, 0).childAlignment = TextAnchor.MiddleLeft;
+                    Line(details, FurnitureLabel(visit.TargetId, 1), 22, Ui.Accent);
+                    if (visit.Working)
+                        Line(details, $"维修中 · 约剩 {S.RepairWorkMinutesLeft(visit)} 分钟", 17, Ui.Dim);
+                    else
+                    {
+                        var start = new GameTimestamp(visit.StartMinute);
+                        Line(details, $"已预约 · {S.DescribeDay(start.Date.TotalDays)} {Ui.Hm(start.MinuteOfDay)} · 已付 {visit.Price}", 17, Ui.Good);
+                        Ui.Size(Ui.Button(item, "取消预约…", () => ConfirmCancelRepair(w, visit), 17, Ui.ButtonSecondary), 132, 40);
+                    }
+                }
+                if (S.HomeVisits.Any(visit => !visit.Working))
+                    Para(w.Content, "请在约定时间留在家里，师傅会来上门维修。", 17, Ui.Dim);
+                var actions = Ui.Row(w.Content, 44);
+                actions.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+                Ui.Size(Ui.Button(actions, "知道了", w.Close, 18, Ui.ButtonHot), 132, 44);
+                return;
+            }
+
             var broken = S.BrokenHomeItems().ToList();
-            if (broken.Count == 0) Line(w.Content, "屋里的东西都是好的。", 18);
+            if (broken.Count == 0)
+            {
+                Line(w.Content, "屋里的东西都是好的。", 18);
+                return;
+            }
+            Para(w.Content, $"至少提前 1 小时预约，上门费预付。18:00 至次日 06:00 加收 50%。请按时在家，维修约 {GameSession.RepairWorkMinutes} 分钟。取消或师傅白跑时，上门费不退。", 17, Ui.Dim);
             foreach (string id in broken)
             {
                 string targetId = id;
@@ -626,25 +656,6 @@ namespace PCShopSell.Game.UI
                 ItemPortrait(appliance, "furn:" + d.Id, 56);
                 Ui.Size(Ui.Label(appliance, $"{d.Name}  →  修好后：{FurnitureCatalog.Get(d.RepairInto).Name}",
                     22, TextAnchor.MiddleLeft, Ui.Accent), 0, -1, 1);
-                HomeVisit v = S.VisitFor(targetId);
-                if (v != null && v.Working)
-                {
-                    Line(w.Content, $"师傅正在屋里修，还要 {S.RepairWorkMinutesLeft(v)} 分钟。别打扰他，修好他就走。", 18, Ui.Warn);
-                    continue;
-                }
-                if (v != null)
-                {
-                    RectTransform vrow = Ui.Row(w.Content, 50);
-                    int vd = (int)(v.StartMinute / 1440);
-                    Ui.Size(Ui.Label(vrow, $"已约：{S.DescribeDay(vd)} {GameSession.ClockText((int)(v.StartMinute % 1440))}，{v.Price}（已付，要在家）", 18, TextAnchor.MiddleLeft, Ui.Good), 480);
-                    Ui.Size(Ui.Button(vrow, "取消（不退款）", () =>
-                    {
-                        S.CancelRepair(targetId);
-                        w.Rebuild();
-                    }, 15, Ui.ButtonDanger), 150);
-                    continue;
-                }
-
                 RectTransform drow = Ui.Row(w.Content, 52);
                 for (int off = 0; off < GameSession.RepairBookDays; off++)
                 {
@@ -672,6 +683,23 @@ namespace PCShopSell.Game.UI
                     col = (col + 1) % 6;
                 }
             }
+        }
+
+        private void ConfirmCancelRepair(Window owner, HomeVisit visit)
+        {
+            var session = S;
+            OpenWindow("取消上门维修", 560, 300, confirm =>
+            {
+                Para(confirm.Content, $"取消后，已支付的上门费 {visit.Price} 不退。", 18);
+                var actions = Ui.Row(confirm.Content, 44, 8);
+                Ui.Size(Ui.Button(actions, "保留预约", confirm.Close, 18, Ui.ButtonSecondary), 0, 44, 1);
+                Ui.Size(Ui.Button(actions, "确认取消", () =>
+                {
+                    if (S == session && session.VisitFor(visit.TargetId) == visit) session.CancelRepair(visit.TargetId);
+                    confirm.Close();
+                    owner.Rebuild();
+                }, 18, Ui.ButtonDanger), 0, 44, 1);
+            }, fitContent: true);
         }
 
         // ---------- 日程 ----------
@@ -712,12 +740,9 @@ namespace PCShopSell.Game.UI
                             OpenWalletReturnDestination, 16), 114, 40);
                     if (e.Kind == "repair")
                     {
-                        string target = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute)?.TargetId;
-                        Ui.Size(Ui.Button(row, "取消（不退款）", () =>
-                        {
-                            if (target != null) S.CancelRepair(target);
-                            w.Rebuild();
-                        }, 16, Ui.ButtonDanger), 100);
+                        var visit = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute && !v.Working);
+                        if (visit != null)
+                            Ui.Size(Ui.Button(row, "取消预约…", () => ConfirmCancelRepair(w, visit), 16, Ui.ButtonSecondary), 118, 40);
                     }
                 }
                 if (day == today) BuildScheduledEventFollowUps(w);
@@ -965,7 +990,7 @@ namespace PCShopSell.Game.UI
             double health = batch?.Health ?? (ingredient?.HealthBonus ?? 0) + (addedFish?.MealHealthBonus ?? 0);
             Ui.Label(details, $"每碗 · 饱腹 +{hunger:0.#}" + (health > 0 ? $" · 健康 +{health:0.##}" : "")
                 + " · " + GameSession.MealEffects(mealId), 16);
-            if (cookedBowls == 0 && GameSession.FishMealWorkEffect(addedFish?.Id) is string workEffect)
+            if (cookedBowls == 0 && S.HomeCookingFishWorkEffect(addedFish?.Id) is string workEffect)
                 Ui.Label(details, $"首次吃这锅 · {workEffect}", 16, color: Ui.Good);
             if (cookedBowls > 0)
                 Ui.Label(details, $"保质期 · {FoodExpiryBadge.Countdown(batch.ExpireDay, S.Clock.Now.TotalMinutes)}", 15, color: Ui.Dim);
@@ -980,8 +1005,9 @@ namespace PCShopSell.Game.UI
             if (job != null)
             {
                 int readyMinuteOfDay = (int)(job.ReadyMinute % GameTimestamp.MinutesPerDay);
-                Ui.Size(Ui.Button(actions, $"预计 {Ui.Hm(readyMinuteOfDay)} 煮好", null, 18,
-                    Ui.PanelBg2, interactable: false), 0, 48, 1);
+                actions.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                var progress = ActivityProgress.Create(actions, ActivityProgressKind.Cooking);
+                Ui.Size(Ui.Label(actions, $"焖饭中 · 预计 {Ui.Hm(readyMinuteOfDay)} 煮好", 18), 0, 48, 1);
                 long shownMinute = -1;
                 w.RefreshContent = () =>
                 {
@@ -993,6 +1019,7 @@ namespace PCShopSell.Game.UI
                     long remaining = pantry.CookMinutesLeft(S.Clock.Now.TotalMinutes);
                     if (remaining == shownMinute) return;
                     shownMinute = remaining;
+                    progress.SetProgress(1f - remaining / (float)Pantry.CookMinutes);
                     stats.text = Stats();
                     display.text = $"<size=26><b>{remaining}</b></size> 分钟";
                 };
@@ -1057,29 +1084,11 @@ namespace PCShopSell.Game.UI
         private void BuildCookerTakeActions(Window w, Transform actions, Pantry pantry)
         {
             actions.name = "OpeningMealTake";
-            Ui.Size(Ui.Button(actions, "现在吃一碗", () =>
-            {
-                S.EatBowlAtHome();
-                w.Rebuild();
-            }, 18, Ui.ButtonHot), 0, 48, 1).name = "OpeningMealEat";
-
-            Ui.Size(Ui.Button(actions, "装 1 盒进背包", () =>
-            {
-                S.PackLunch(1);
-                w.Rebuild();
-            }, 17), 0, 48, 1);
-
-            Ui.Size(Ui.Button(actions, "全部装进背包", () =>
-            {
-                bool tutorial = S.OpeningMealTutorialPending;
-                if (!S.PackLunch(pantry.CookedBowls)) return;
-                if (tutorial && !S.OpeningMealTutorialPending)
-                {
-                    w.Close();
-                    Popup("饭盒带好了", $"背包里的饭盒会在饭点或饿了时{Ui.Emphasize("自动吃")}。\n放进{Ui.Emphasize("冰箱")}可{Ui.Emphasize("暂停保质期倒计时")}。");
-                }
-                else w.Rebuild();
-            }, 17), 0, 48, 1).name = "OpeningMealPackAll";
+            Ui.Size(Ui.Button(actions, "现在吃一碗", () => TakeFood(S.EatBowlAtHome), 18, Ui.ButtonHot),
+                0, 48, 1).name = "OpeningMealEat";
+            Ui.Size(Ui.Button(actions, "装 1 盒进背包", () => TakeFood(() => S.PackLunch(1)), 17), 0, 48, 1);
+            Ui.Size(Ui.Button(actions, "全部装进背包", () => TakeFood(() => S.PackLunch(pantry.CookedBowls)), 17),
+                0, 48, 1).name = "OpeningMealPackAll";
 
             if (S.CanOpenFridge && !S.OpeningMealTutorialPending)
                 Ui.Size(Ui.Button(actions, "存入冰箱", () =>
@@ -1087,6 +1096,26 @@ namespace PCShopSell.Game.UI
                     S.ChillCookedFood(pantry.CookedBowls);
                     w.Rebuild();
                 }, 17), 0, 48, 1);
+
+            void TakeFood(Func<bool> take)
+            {
+                bool tutorial = S.OpeningMealTutorialPending;
+                if (!take()) return;
+                if (!tutorial || S.OpeningMealTutorialPending)
+                {
+                    w.Rebuild();
+                    return;
+                }
+
+                // 饭盒说明同时确认「做第一顿饭」，关掉就进入下一段教学。
+                S.ConfirmQuestCompletion("first_meal");
+                w.Close();
+                if (S.Backpack.Lunchboxes > 0)
+                    OpenPopup("饭盒带好了", $"背包里的饭盒会在饭点或饿了时{Ui.Emphasize("自动吃")}。\n放进{Ui.Emphasize("冰箱")}可{Ui.Emphasize("暂停保质期倒计时")}。",
+                        null, onClosed: RefreshOpeningTutorialHandoff);
+                else
+                    RefreshOpeningTutorialHandoff();
+            }
         }
 
         private void BuildCookFishPicker(Window w, (FishDefinition fish, int count)[] options,
@@ -1142,12 +1171,12 @@ namespace PCShopSell.Game.UI
                     badge.raycastTarget = false;
                     badge.rectTransform.Anchor(1, 1, 1, 1, -42, -21, 2, 2);
                     Ui.Label(badge.transform, $"×{count}", 13, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(1);
-                    slot.Tip(GameSession.FishMealWorkEffect(fish.Id) is string bonus ? $"{fish.Name} · 首次吃这锅 {bonus}" : fish.Name);
+                    slot.Tip(S.HomeCookingFishWorkEffect(fish.Id) is string bonus ? $"{fish.Name} · 首次吃这锅 {bonus}" : fish.Name);
                 }
             }
 
             var footer = Ui.Row(panel, 36);
-            string picked = selected == null ? "未选鱼" : selected.Name + (FishingCatalog.RequiresCatch(selected.Id) ? " · 钓获" : "");
+            string picked = selected == null ? "未选鱼" : selected.Name;
             Ui.Size(Ui.Label(footer, picked, 16, color: Ui.Dim), 0, 36, 1);
             Ui.Size(Ui.Button(footer, "不加鱼", () => { _cookFish = null; w.Rebuild(); }, 15,
                 interactable: selected != null), 84, 36);
@@ -1204,7 +1233,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildMyPanel(Window w)
         {
-            var nav = Ui.Row(w.Content, 54, 8);
+            var nav = Ui.Row(w.Content, 40, 8);
             string[] names = { "个人资料", "饮食", "住处", "我的资产", "通讯录", "人际关系图" };
             var pages = new[] { MyPage.Profile, MyPage.Food, MyPage.Residence, MyPage.Assets, MyPage.Contacts, MyPage.Relations };
             for (int i = 0; i < names.Length; i++)
@@ -1213,13 +1242,13 @@ namespace PCShopSell.Game.UI
                 var button = Ui.Size(Ui.Button(nav, names[i], () =>
                 {
                     if (_myPage != tab) OpenMyPanel(tab);
-                }, 22, Ui.TabFill(_myPage == tab)), 0, 54, 1);
+                }, 19, Ui.TabFill(_myPage == tab)), 0, 40, 1);
                 Ui.StyleTab(button);
                 Ui.ButtonArtwork(button, tab switch
                 {
                     MyPage.Profile => UiIcon.Profile, MyPage.Food => UiIcon.Hunger, MyPage.Residence => UiIcon.Home,
                     MyPage.Assets => UiIcon.Ledger, MyPage.Contacts => UiIcon.Contacts, _ => UiIcon.Relations
-                }, size: 44);
+                }, size: 32);
                 button.name = "MyTab_" + (int)tab;
             }
 
@@ -1329,7 +1358,7 @@ namespace PCShopSell.Game.UI
             if (S.EnergyExhausted) Line(condition, S.EnergyExhaustionText, 15, Ui.Warn);
 
             Line(body, "个人能力", 28, Ui.Accent);
-            var skills = Ui.Row(body, 117, 12);
+            var skills = Ui.Row(body, 72, 8);
             Ability("智力", stats.Intelligence.ToString(), UiIcon.Intelligence);
             Ability("魅力", S.EffectiveCharm.ToString(), UiIcon.Charm);
             Ability("动手能力", stats.Skill.ToString(), UiIcon.Hands);
@@ -1338,24 +1367,26 @@ namespace PCShopSell.Game.UI
 
             void Ability(string title, string value, UiIcon icon)
             {
-                var card = MyCard(skills, title, 0, 117, 1);
-                var heading = Ui.Row(card, 92, 16);
+                var card = MyCard(skills, title, 0, 72, 1);
+                var heading = Ui.Row(card, 48, 12);
                 heading.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var art = Ui.Artwork(heading, icon);
                 if (art != null) Ui.Size(art, 44, 44);
-                Ui.Size(Ui.Label(heading, $"{title}\n<size=36><b>{value}</b></size>", 22), 0, 90, 1);
+                Ui.Size(Ui.Label(heading, $"{title}\n<size=24><b>{value}</b></size>", 17), 0, 48, 1);
             }
-            Ui.Size(Ui.Button(body, "天气与穿衣", OpenCityClimate, 22), -1, 56);
-            HelpLink(body, "身体详细资料", $"欠觉 {stats.SleepDebt:0.#} 小时 · 营养 {stats.Nutrition:0.#}/100 · 心情 {stats.Mood:0.#}/100\n衣着魅力 +{S.Outfit.CharmBonus} · 现金 {S.Ledger.Balance}\n压力达到 {PlayerStats.HighStressThreshold:0} 时，到岗表现奖金减少 {GameSession.HighStressWorkPenalty}%。");
-            BuildPlayerWorkSummary(body, w);
+            var actions = Ui.Row(body, 44, 8);
+            Ui.Size(Ui.Button(actions, "天气与穿衣", OpenCityClimate, 17), 0, 44, 1);
+            var details = HelpLink(actions, "身体详细资料", $"欠觉 {stats.SleepDebt:0.#} 小时 · 营养 {stats.Nutrition:0.#}/100 · 心情 {stats.Mood:0.#}/100\n衣着魅力 +{S.Outfit.CharmBonus} · 现金 {S.Ledger.Balance}\n压力达到 {PlayerStats.HighStressThreshold:0} 时，到岗表现奖金减少 {GameSession.HighStressWorkPenalty}%。");
+            Ui.Size(details, 0, 44, 1);
 
             string blocker = WorkbenchAccessReason;
             bool canOpenWorkbench = S.CanUseHomeWorkbench || CanStartWorkbenchSetup;
             string workbenchLabel = CanStartWorkbenchSetup ? "安装居家工作台" : "居家工作台" + (blocker == null ? "" : " · " + blocker);
-            Ui.Size(Ui.Button(body, workbenchLabel, OpenHomeWorkbench, 22,
-                Ui.ButtonHot, canOpenWorkbench), -1, 56).name = "MyHomeWorkbench";
+            Ui.Size(Ui.Button(actions, workbenchLabel, OpenHomeWorkbench, 17,
+                Ui.ButtonHot, canOpenWorkbench), 0, 44, 1).name = "MyHomeWorkbench";
             if (blocker == "回家后可用")
-                Ui.Size(Ui.Button(body, "回家", () => { CloseModalWindows(); _ctrl.GoToPlace(S.Home); }, 17), -1, 36);
+                Ui.Size(Ui.Button(actions, "回家", () => { CloseModalWindows(); _ctrl.GoToPlace(S.Home); }, 17), 100, 44);
+            BuildPlayerWorkSummary(body, w);
         }
 
         private void BuildMyFood(Window w, Transform body)
@@ -1561,7 +1592,7 @@ namespace PCShopSell.Game.UI
                 var delivery = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(delivery, "送到", 17), 44);
                 Ui.Size(Ui.Choice(delivery, destinations.Select(S.CourierDestName), selected,
-                    index => { destination = destinations[index]; w.Rebuild(); }), 400, 40).name = "OnlineDeliveryDestination";
+                    index => { destination = destinations[index]; w.Rebuild(); }, fitWidth: true), height: 40).name = "OnlineDeliveryDestination";
                 Ui.Size(Ui.Label(delivery, _onlineTab == 5 ? "次日 10:00 送达" : $"{GameSession.DeliveryDays} 天后送达",
                     16, color: Ui.Dim), -1, -1, 1);
                 if (_onlineTab == 5) { BuildOnline(w, destination); return; }
@@ -1583,7 +1614,8 @@ namespace PCShopSell.Game.UI
         private readonly Dictionary<string, string> _shopTabs = new Dictionary<string, string>();
 
         /// <summary>店里货品分类的标签栏（窗口最上面），返回当前选中的那一类；每家店各记各的。</summary>
-        private string ShopTabs(Window w, Place p, IList<string> tabs, string fallback = null, string filterKey = null, string label = null)
+        private string ShopTabs(Window w, Place p, IList<string> tabs, string fallback = null, string filterKey = null,
+            string label = null, Action<Transform> afterTabs = null)
         {
             string key=filterKey==null?p.Id:p.Id+":"+filterKey;
             if (!_shopTabs.TryGetValue(key, out string cur) || !tabs.Contains(cur)) cur = fallback ?? tabs[0];
@@ -1599,8 +1631,9 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 17, Ui.SelectedButton(on));
                 b.name = "ShopTab_" + (filterKey==null?"":filterKey+"_") + tab;
-                Ui.Size(b, Mathf.Max(96, tab.Length * 19 + 36));
+                Ui.Size(b, afterTabs != null ? 86 : Mathf.Max(96, tab.Length * 19 + 36));
             }
+            afterTabs?.Invoke(bar);
             return cur;
         }
 
@@ -1624,7 +1657,7 @@ namespace PCShopSell.Game.UI
                 FurnitureDef d = FurnitureCatalog.Get(l.Id);
                 RectTransform row = Ui.Row(stash, 40);
                 ItemPortrait(row, "furn:" + l.Id, 34);
-                Ui.Size(Ui.Label(row, $"{d.Name} ×{l.Count}　<size=14><color=#655E52>每件 {d.WeightKg:0.##} 千克</color></size>", 17), -1, -1, 1);
+                Ui.Size(Ui.Label(row, $"{d.Name} ×{l.Count}　<size=15><color=#655E52>每件 {d.WeightKg:0.##} 千克</color></size>", 17), -1, -1, 1);
                 bool fits = d.WeightKg <= S.FreeKg + 1e-9;
                 Ui.Size(Ui.Button(row, fits ? "搬走 1 件" : "装不下", () =>
                 {
@@ -1748,8 +1781,8 @@ namespace PCShopSell.Game.UI
                 bool owned = S.HasUpgrade(u.Id);
                 string blocker = owned ? null : S.UpgradeBlocker(u);
                 RectTransform row = Ui.Row(parent, blocker != null ? 96 : 76);
-                string tail = blocker != null ? $"\n<size=14><color=#9C4634>{blocker}</color></size>" : "";
-                Ui.Size(Ui.Label(row, $"{u.Name}\n<size=13><color=#655E52>购买后安装，不占背包</color></size>\n<size=13>{u.Description}</size>{tail}", 17), 400);
+                string tail = blocker != null ? $"\n<size=15><color=#9C4634>{blocker}</color></size>" : "";
+                Ui.Size(Ui.Label(row, $"{u.Name}\n<size=15><color=#655E52>购买后安装，不占背包</color></size>\n<size=15>{u.Description}</size>{tail}", 17), 400);
                 Ui.Size(Ui.Label(row, u.Price.ToString(), 19, TextAnchor.MiddleLeft, Ui.Good), 90);
                 Ui.Size(Ui.Button(row, owned ? "已装好" : "买", () =>
                 {
@@ -1823,7 +1856,7 @@ namespace PCShopSell.Game.UI
             _homeDockTitle = Ui.Label(header, "", 17, color: Ui.Dim);
             _homeDockTitle.rectTransform.Anchor(0, 1, 1, 1, 13, -67, 102, 37);
             _homeDockTitle.resizeTextForBestFit = true;
-            _homeDockTitle.resizeTextMinSize = 13;
+            _homeDockTitle.resizeTextMinSize = 15;
             _homeDockTitle.resizeTextMaxSize = 17;
             _homeDockTenure = Ui.Label(header, "", 15, TextAnchor.MiddleRight, Ui.Good);
             _homeDockTenure.rectTransform.Anchor(1, 1, 1, 1, -98, -43, 13, 8);
@@ -2067,7 +2100,7 @@ namespace PCShopSell.Game.UI
                 _interactBox.sizeDelta = new Vector2(300, 40);
                 _interactText = Ui.Label(bg.transform, "", 19, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.3f));
                 _interactText.raycastTarget = false;
-                _interactText.rectTransform.Fill(2);
+                _interactText.rectTransform.Anchor(0, 0, 1, 1, 14, 13, 14, 8);
 
                 Text arrow = Ui.Label(_labelCanvas.transform, "▼", 34, TextAnchor.MiddleCenter, new Color(1f, 0.82f, 0.2f));
                 arrow.raycastTarget = false;
@@ -2083,7 +2116,14 @@ namespace PCShopSell.Game.UI
             _interactBox.gameObject.SetActive(show);
             _interactArrow.gameObject.SetActive(show);
             if (!show) return;
-            _interactText.text = "[F]  " + label;
+            string caption = "[F]  " + label;
+            if (_interactText.text != caption)
+            {
+                _interactText.text = caption;
+                float width = Mathf.Clamp(_interactText.preferredWidth + 44, 180, 580);
+                _interactBox.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                _interactBox.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(52, _interactText.preferredHeight + 28));
+            }
             var canvasRt = (RectTransform)_labelCanvas.transform;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, sp, LabelCam, out Vector2 local);
             Vector2 basePos = local + canvasRt.rect.size * 0.5f;

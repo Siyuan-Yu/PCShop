@@ -4,6 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using PCShopSell.Core.Common;
+using PCShopSell.Core.Home;
+using PCShopSell.Core.Session;
+using PCShopSell.Core.Shop;
+using PCShopSell.Core.Time;
 using PCShopSell.Game;
 using PCShopSell.Game.UI;
 using UnityEditor;
@@ -31,15 +36,23 @@ namespace PCShopSell.EditorTools
             s.DebugAddCash(3000000); s.SetSmartphone(true);
             foreach (var canvas in _game.Ui.Canvases) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = _game.Cam; canvas.planeDistance = 1; }
             Log("STARTER " + s.DebugRentStarterShop(true));
-            for (int i = 0; i < 3; i++) s.AdvanceClock(24 * 60);
+            s.Clock.Restore(new GameDate(16), 10 * 60);
+            Feed(s);
+            s.Player.Energy = s.Player.MaxEnergy;
+            _game.Ui.CloseAllWindows();
+            for (int i = 0; i < 5; i++) Frame(.12f);
+            GameObject.Find("HudCheats")?.SetActive(false);
             var ui = _game.Ui; var t = typeof(GameUi);
             var report = new StringBuilder();
             int edgeTotal = 0, demotedTotal = 0;
 
             void Scan(string ctx)
             {
-                Frame(0.05f); _game.SnapCamera();
-                Shot("ctx-" + Sanitize(ctx), 1920, 1080); Shot("ctx-" + Sanitize(ctx), 1920, 1080);
+                for (int step = 0; step < 4; step++) Frame(.11f);
+                _game.SnapCamera();
+                Shot("ctx-" + Sanitize(ctx), 1920, 1080);
+                if (ctx.StartsWith("ShopDock/") || ctx.StartsWith("HUD@") || ctx is "OpenMyPanel" or "Dialogue" or "MainMenu")
+                    Shot("ctx-" + Sanitize(ctx) + "-720", 1280, 720);
                 if (_scanTarget == null) _scanTarget = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
                 _game.Cam.targetTexture = _scanTarget;
                 foreach (var scaler in UnityEngine.Object.FindObjectsOfType<CanvasScaler>()) scaler.SendMessage("Update", SendMessageOptions.DontRequireReceiver);
@@ -57,9 +70,10 @@ namespace PCShopSell.EditorTools
                 if (m == null)
                 {
                     m = t.GetMethods(flags).FirstOrDefault(x => x.Name == method && x.GetParameters().All(p => p.IsOptional));
-                    if (m != null) args = new object[m.GetParameters().Length];
+                    if (m != null) args = m.GetParameters().Select(_ => Type.Missing).ToArray();
                 }
                 if (m == null) { Log("NO METHOD " + method); return; }
+                s.StopTrip();
                 ui.CloseAllWindows();
                 try { m.Invoke(ui, args); Scan(method); }
                 catch (Exception e) { Log("FAIL " + method + " :: " + (e.InnerException ?? e).Message); }
@@ -68,16 +82,81 @@ namespace PCShopSell.EditorTools
             var shop = s.MyShops.FirstOrDefault();
             if (shop != null)
             {
-                Teleport(s, shop.Place.Id); Frame(0.1f); Scan("HUD@MyShop");
+                Teleport(s, shop.Place.Id);
+                Frame(0.1f);
+                Scan("HUD@MyShop");
+                s.Flags.Add("tutorial:hire");
+                var addStaff = typeof(GameSession).GetMethod("AddShopEmployee", BindingFlags.Static | BindingFlags.NonPublic);
+                var roles = new[] { EmployeeRole.Cashier, EmployeeRole.Buyer, EmployeeRole.Salesperson };
+                for (int index = 0; index < roles.Length; index++)
+                    AddStaff(index, roles[index]);
+                void AddStaff(int index, EmployeeRole role)
+                {
+                    var person = new Employee { Id = $"ui-audit-{index}", Name = $"员工{index + 1}", DailyWageYuan = 145 };
+                    addStaff?.Invoke(null, new object[] { shop, role, person });
+                }
+                void SetOrders(int count)
+                {
+                    shop.Sim.RestoreOrders(Enumerable.Range(1, count).Select(id =>
+                        new BuildOrder(id, 0, Money.FromYuan(2100 + id * 25), s.Clock.Now, s.Clock.Now.AddMinutes(1440))), count + 1);
+                }
+                SetOrders(5);
+                var extraShelves = shop.Layout.Where(p => FurnitureCatalog.Get(p.Id)?.Fixture == FixtureKind.Shelf).Skip(2).ToArray();
+                foreach (var shelf in extraShelves) shop.Layout.Remove(shelf);
                 var tabType = t.GetNestedType("ShopTab", BindingFlags.NonPublic | BindingFlags.Public);
                 var select = t.GetMethod("SelectTab", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (tabType != null && select != null)
-                    foreach (var tab in Enum.GetValues(tabType))
+                {
+                    void ScanDock(string fixture)
                     {
-                        ui.OpenDock(); select.Invoke(ui, new[] { tab }); Scan("ShopDock/" + tab);
+                        foreach (var tab in Enum.GetValues(tabType))
+                        {
+                            ui.OpenDock();
+                            select.Invoke(ui, new[] { tab });
+                            Scan("ShopDock/" + fixture + "/" + tab);
+                        }
                     }
+                    ScanDock("典型");
+                    shop.Layout.AddRange(extraShelves);
+                    for (int i = roles.Length; i < 8; i++) AddStaff(i, roles[i % roles.Length]);
+                    SetOrders(20);
+                    ScanDock("高负载");
+
+                    shop.RetailKind = shop.Sim.RetailKind = PetShopCatalog.ShopKind;
+                    shop.Layout.Clear();
+                    shop.Layout.AddRange(FurnitureCatalog.DefaultShopFixtures(shop.Sim.Size, shop.RetailKind));
+                    shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf, X = 4, Z = 5.75 });
+                    var petStates = (Dictionary<string, PetBoardingState>)typeof(GameSession)
+                        .GetField("_petBoarding", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(s);
+                    if (petStates != null)
+                        petStates[shop.Place.Id] = new PetBoardingState
+                        {
+                            ShopId = shop.Place.Id,
+                            Stays = new[]
+                            {
+                                new PetStay { Id = 1, OwnerId = "life_ming", Name = "雪球", Weeks = 2,
+                                    NextVisitAt = s.Clock.Now.AddMinutes(1440).TotalMinutes }
+                            }
+                        };
+                    ui.CloseAllWindows();
+                    ui.OpenDock();
+                    select.Invoke(ui, new[] { Enum.Parse(tabType, "Counter") });
+                    Scan("ShopDock/寄养/Counter");
+                    select.Invoke(ui, new[] { Enum.Parse(tabType, "Orders") });
+                    Scan("ShopDock/寄养/Orders");
+                }
             }
-            ui.CloseAllWindows(); s.Leave(); Scan("HUD@Street");
+            ui.CloseAllWindows();
+            s.Leave();
+            Scan("HUD@Street");
+            var oldCash = s.Ledger.Balance;
+            var entries = s.Ledger.Entries.ToArray();
+            foreach (long cents in new long[] { 0, 44640, 301000000, 9999999999, -1234500 })
+            {
+                s.Ledger.Restore(Money.FromCents(cents), entries);
+                Scan("HUD@Cash-" + cents);
+            }
+            s.Ledger.Restore(oldCash, entries);
             foreach (var name in new[]
             {
                 "OpenBackpackPanel", "OpenEmployeesPanel", "OpenMyPanel", "OpenBusinessPanel", "OpenQuests", "OpenPhone", "OpenLedger",
@@ -87,9 +166,39 @@ namespace PCShopSell.EditorTools
                 "OpenProcurementBudget", "OpenQuarterlyExpo", "OpenExpoReception", "OpenCityResidence", "OpenSpecialBusinessPanel",
                 "OpenStockFees", "OpenMotorGarage", "OpenNoticeHistory", "OpenCityFinanceOverview", "OpenCityInvestments",
                 "OpenCityStories", "OpenEconomicReport", "OpenFleetPanel", "OpenGoalsPanel", "OpenHomeWorkbench",
-                "OpenDisplayWindow", "OpenRetailTypeChooser",
+                "OpenDisplayWindow", "OpenRetailTypeChooser", "OpenMarketPanel", "OpenSettingsMenu",
             })
                 Call(name);
+            s.StopTrip();
+            ui.CloseAllWindows();
+            ui.OpenMyPanel();
+            for (int tab = 1; tab < 6; tab++)
+            {
+                var button = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
+                    .FirstOrDefault(b => b.name == "MyTab_" + tab);
+                if (button == null) continue;
+                button.onClick.Invoke();
+                Scan("MyPanel/" + tab);
+            }
+            foreach (var id in new[] { "mall", "stall_cpu", "shop04" })
+            {
+                if (!s.City.HasPlace(id)) continue;
+                Teleport(s, id);
+                ui.OnEnteredPlace(s.City.GetPlace(id));
+                Scan("Merchant/" + id);
+            }
+            s.StopTrip();
+            ui.CloseAllWindows();
+            s.Meet("life_ming", 35);
+            ui.OpenPersonDialogue("life_ming", remote: true);
+            Scan("Dialogue");
+            s.StopTrip();
+            ui.CloseAllWindows();
+            Teleport(s, s.Home.Id);
+            Scan("Residence");
+            s.StopTrip();
+            ui.ShowMainMenu();
+            Scan("MainMenu");
             ui.CloseAllWindows();
 
             File.WriteAllText(Path.Combine(_outDir, "defects.txt"), report.ToString(), new UTF8Encoding(true));
@@ -113,7 +222,6 @@ namespace PCShopSell.EditorTools
             int edge = 0, demoted = 0, hot = 0, hotAmber = 0, scrollRows = 0;
             var flatType = typeof(Ui).GetNestedType("FlatStyledButton", BindingFlags.NonPublic);
             var fillField = flatType?.GetField("_requestedFill", BindingFlags.Instance | BindingFlags.NonPublic);
-            var exclusiveField = flatType?.GetField("_exclusiveEmphasis", BindingFlags.Instance | BindingFlags.NonPublic);
             var seen = new HashSet<string>();
             foreach (var canvas in ui.Canvases)
             {
@@ -125,16 +233,26 @@ namespace PCShopSell.EditorTools
                 if (flatType != null)
                     foreach (var button in canvas.GetComponentsInChildren<Button>(false))
                     {
-                        if (!flatType.IsInstanceOfType(button) || !button.IsActive() || !button.IsInteractable()) continue;
+                        if (!flatType.IsInstanceOfType(button) || !button.IsActive() || !VisibleOnCanvas(button.image.rectTransform, canvas)) continue;
                         var requested = (Color?)fillField.GetValue(button);
-                        if (!requested.HasValue || requested.Value != Ui.ButtonHot) continue;
+                        if (!requested.HasValue) continue;
+                        bool selected = requested.Value == Ui.FlatRow;
+                        bool available = button.IsInteractable();
+                        var outline = button.GetComponent<Outline>();
+                        var captionText = button.GetComponentInChildren<Text>(true);
+                        bool quiet = button.image.color == Ui.DisabledFill || button.image.color == Ui.HudDisabledFill;
+                        if (!available && !selected && (!quiet || outline?.enabled == true || captionText?.color != Ui.DisabledInk))
+                            report.AppendLine($"[按钮状态] {ctx} | 禁用样式不符 | {PathOf(button.transform)} | {captionText?.text}");
+                        if (available && requested == Ui.ButtonBg && outline?.enabled != true)
+                            report.AppendLine($"[按钮状态] {ctx} | 纸色按钮缺描边 | {PathOf(button.transform)} | {captionText?.text}");
+                        if (!available || requested.Value != Ui.ButtonHot) continue;
                         hot++;
                         if (button.image.color == Ui.ButtonHot) { hotAmber++; continue; }
                         string caption = button.GetComponentInChildren<Text>(true)?.text ?? "";
                         string key = ctx + "|D|" + PathOf(button.transform) + "|" + caption;
                         if (!seen.Add(key)) continue;
                         demoted++;
-                        report.AppendLine($"[降灰] {ctx} | \"{caption.Replace('\n', ' ')}\" | {PathOf(button.transform)} | exclusive={exclusiveField.GetValue(button)}");
+                        report.AppendLine($"[降灰] {ctx} | \"{caption.Replace('\n', ' ')}\" | {PathOf(button.transform)}");
                     }
 
                 foreach (var scroll in canvas.GetComponentsInChildren<ScrollRect>(false))
@@ -153,7 +271,8 @@ namespace PCShopSell.EditorTools
 
                 foreach (var text in canvas.GetComponentsInChildren<Text>(false))
                 {
-                    if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)) continue;
+                    if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)
+                        || !VisibleOnCanvas(text.rectTransform, canvas)) continue;
                     if (text.GetComponentInParent<InputField>() != null) continue;
                     var gen = text.cachedTextGenerator;
                     if (gen == null || gen.vertexCount < 4) continue;
@@ -187,6 +306,20 @@ namespace PCShopSell.EditorTools
             }
             Log($"HOT {ctx}: 声明琥珀且可点 {hot}，实际琥珀 {hotAmber}");
             return (edge, demoted);
+        }
+
+        private static bool VisibleOnCanvas(RectTransform rect, Canvas canvas)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var center = (corners[0] + corners[2]) / 2;
+            for (var parent = rect.parent; parent != null; parent = parent.parent)
+            {
+                if (parent is not RectTransform clip) continue;
+                bool clips = parent == canvas.transform || parent.TryGetComponent<RectMask2D>(out var mask) && mask.isActiveAndEnabled;
+                if (clips && !clip.rect.Contains(clip.InverseTransformPoint(center))) return false;
+            }
+            return true;
         }
 
         private static RectTransform SurfaceOf(Text text)

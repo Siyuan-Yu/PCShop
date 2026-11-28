@@ -420,9 +420,12 @@ namespace PCShopSell.EditorTools
                         _game.Interior.StandAtShelf(0);
                         Frame(0);
                     }
+                    else _game.Interior.StandAtCounter();
                     var cashBeforeSale = s.Ledger.Balance;
                     int customerId = s.PlayerShop.Queue[0].Id;
+                    s.Time.SetPaused(true);
                     _game.Checkout(customerId);
+                    Check(!s.Time.IsUserPaused, sold == 0 ? "暂停时从货架边点结账会恢复时间" : "暂停时在柜台旁点结账会恢复时间");
                     if (sold == 0)
                     {
                         Check(s.Ledger.Balance == cashBeforeSale, "从货架边点结账时，角色走到柜台前不会入账");

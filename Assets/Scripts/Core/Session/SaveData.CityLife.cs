@@ -112,6 +112,7 @@ namespace PCShopSell.Core.Session
                 _cityPeople.Add(copy.PersonId,copy);
             }
             InitializeCityPeople();
+            RestoreDistinctEmployeeNames();
             if (d.cityLifeVersion < 3) AssignCityHomes();
             if(d.cityLifeVersion==0)
             {
@@ -167,9 +168,14 @@ namespace PCShopSell.Core.Session
             if(d.cityLifeVersion<2)MigrateCityAppointments();
             if(!DebugInvitationPersonEnabled)RemoveInvitationTestPerson();
             // Restore only; do not replay time, charge a fee or grant rewards during load.
-            foreach(var p in _cityPeople.Values)if(p.ActivityId!=null&&!_cityActivities.Any(a=>a.Id==p.ActivityId&&a.Active)
-                && !_venueSponsorships.Any(a => a.Id == p.ActivityId && !a.Completed && a.Guests.Contains(p.PersonId))
-                &&!(d.venueBusinesses??Array.Empty<VenueBusiness>()).Any(v=>v!=null&&ShopAt(v.PlaceId)!=null&&(v.CustomersHere??Array.Empty<VenueCustomer>()).Any(c=>c.PersonId==p.PersonId&&c.ReservationId==p.ActivityId)))p.ActivityId=null;
+            foreach(var p in _cityPeople.Values)
+            {
+                if(p.ActivityId!=null&&!_cityActivities.Any(a=>a.Id==p.ActivityId&&a.Active)
+                    && !_venueSponsorships.Any(a => a.Id == p.ActivityId && !a.Completed && a.Guests.Contains(p.PersonId))
+                    &&!(d.venueBusinesses??Array.Empty<VenueBusiness>()).Any(v=>v!=null&&ShopAt(v.PlaceId)!=null&&(v.CustomersHere??Array.Empty<VenueCustomer>()).Any(c=>c.PersonId==p.PersonId&&c.ReservationId==p.ActivityId)))p.ActivityId=null;
+                if (p.ActivityId == null && p.Task == CityPersonTask.Participating)
+                    ReleaseCityActivityPerson(p, Clock.Now.TotalMinutes);
+            }
             var employed = Employees.Select(row => PersonIdOf(row.Person)).ToHashSet();
             foreach (var person in _cityPeople.Values)
             {

@@ -101,10 +101,12 @@ namespace PCShopSell.Core.Session
                             UnitKg = Stock.SpaceOf(p, true, 1) * Backpack.KgPerSpace, StockSpace = Stock.SpaceOf(p, true, 1) },
                             PartCatalog.CategoryName(p.Category));
                 if (ShopAt(source) != null || IsVacant(source) || VentureAt(source.Id) != null) continue;
-                foreach (var gift in Gifts.All.Where(g => CityRetailGoodsAvailable(source, g)))
-                    Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Gift, Id = gift.Id, Name = gift.Name + (UsesWholesalePackMinimum(source) ? "（批发）" : ""),
+                // Keep off-week fish in the planning catalog so a recurring line survives the rotation.
+                foreach (var gift in Gifts.All.Where(g => IsRetailWholesaleProduct(source, g)))
+                    Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Gift, Id = gift.Id, Name = gift.Name + (UsesWholesalePackMinimum(source) && !IsFarmFishWholesale(source, gift.Id) ? "（批发）" : ""),
                         Price = CityRetailWholesalePrice(source, gift), UnitKg = gift.WeightKg, StockSpace = Stock.GoodsSpace(gift.Id, 1) },
-                        ShelfKinds.ForGift(gift.Id)?.Name ?? "其他商品", ClothingProducts.SeasonGroup(gift.Id));
+                        IsFarmFishWholesale(source, gift.Id) ? "鱼类" : ShelfKinds.ForGift(gift.Id)?.Name ?? "其他商品",
+                        ClothingProducts.SeasonGroup(gift.Id));
                 if (source.Business == MallBusiness)
                     foreach (var furniture in FurnitureShops.GroupPurchaseVariants(FurnitureCatalog.All.Where(f => !f.Starter), f => f))
                         Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Furniture, Id = furniture.Id, Name = furniture.Name,

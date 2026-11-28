@@ -330,10 +330,10 @@ namespace PCShopSell.Core.Session
                 var paid = ChargeRecordedBill("rent-home", place.Id, ResidentialLeaseSignedDay(place), attribution.SourceEventId, rent, "房租", name + "周租", attribution);
                 if (!paid.IsPositive) continue;
                 total += paid;
-                charges.Add($"{name} {paid}");
+                charges.Add($"{name} {-paid}");
             }
             if (charges.Count > 0)
-                ShowEventCg(ResidentialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {total}",
+                ShowEventCg(ResidentialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {-total}",
                     "event_rent_residential"));
         }
 

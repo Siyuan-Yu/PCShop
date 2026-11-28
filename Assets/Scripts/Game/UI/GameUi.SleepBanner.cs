@@ -7,7 +7,7 @@ namespace PCShopSell.Game.UI
     {
         private Canvas _timeAdvanceCanvas;
         private Text _timeAdvanceText;
-        private int _timeAdvancePercent = -1;
+        private ActivityProgress _sleepProgress;
 
         internal void ShowTimeAdvance()
         {
@@ -24,9 +24,16 @@ namespace PCShopSell.Game.UI
                 _timeAdvanceText = Ui.Label(card.transform, "", 24, TextAnchor.MiddleCenter);
                 _timeAdvanceText.rectTransform.Fill(12);
                 _timeAdvanceText.raycastTarget = false;
+                _sleepProgress = ActivityProgress.Create(card.transform, ActivityProgressKind.Sleep);
+                _sleepProgress.rectTransform.Anchor(0, 0, 0, 0, 22, 14, -22 - ActivityProgress.Width, -14 - ActivityProgress.Height);
             }
             _timeAdvanceCanvas.gameObject.SetActive(true);
-            _timeAdvancePercent = -1;
+            bool resting = S.TimeAdvanceLabel is "正在休息" or "正在恢复体力";
+            _sleepProgress.gameObject.SetActive(resting);
+            _timeAdvanceText.text = S.TimeAdvanceLabel;
+            _timeAdvanceText.alignment = resting ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            if (resting) _timeAdvanceText.rectTransform.Anchor(0, .51f, 1, 1, 22, 0, 22, 8);
+            else _timeAdvanceText.rectTransform.Fill(12);
             RefreshTimeAdvance();
         }
 
@@ -39,11 +46,16 @@ namespace PCShopSell.Game.UI
         {
             if (!S.IsTimeAdvancing) { HideTimeAdvance(); return; }
             if (_timeAdvanceText == null) return;
-            if (S.TimeAdvanceError != null) { _timeAdvanceText.text = S.TimeAdvanceError; return; }
-            int percent = (int)(S.TimeAdvanceProgress * 100);
-            if (percent == _timeAdvancePercent) return;
-            _timeAdvancePercent = percent;
-            _timeAdvanceText.text = S.TimeAdvanceLabel + " · " + percent + "%";
+            if (S.TimeAdvanceError != null)
+            {
+                _sleepProgress.gameObject.SetActive(false);
+                _timeAdvanceText.rectTransform.Fill(12);
+                _timeAdvanceText.alignment = TextAnchor.MiddleCenter;
+                _timeAdvanceText.text = S.TimeAdvanceError;
+                return;
+            }
+            if (_sleepProgress.gameObject.activeSelf)
+                _sleepProgress.SetProgress((float)S.TimeAdvanceProgress);
         }
 
         private Image _sleepBanner;

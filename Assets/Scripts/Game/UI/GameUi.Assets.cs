@@ -79,14 +79,14 @@ namespace PCShopSell.Game.UI
             var visible = reports.Where(r => (_assetStreet == null || r.StreetId == _assetStreet) && (_assetKind == null || r.Kind == _assetKind)).ToArray();
             var scope = _assetStoreId == null ? visible : reports.Where(r => r.Id == _assetStoreId).ToArray();
             var layout = Ui.Rect(w.Content, "AssetStoreLayout"); Ui.Size(layout, -1, 682);
-            var side = Ui.Rect(layout, "StreetTree"); side.Anchor(0, 0, 0, 1, 0, 0, -198, 0); Ui.VList(side, 3, 0);
+            var side = Ui.Rect(layout, "StreetTree"); side.Anchor(0, 0, 0, 1, 0, 0, -228, 0); Ui.VList(side, 3, 0);
             var tree = Ui.Scroll(side, 668);
             void Choice(string title, string street, string kind, string id, int indent, bool active, Action toggle = null, bool expanded = true)
             {
                 Transform parent = tree;
                 if (toggle != null)
                 {
-                    var row = Ui.Row(tree, 35, 2);
+                    var row = Ui.Row(tree, 36, 3);
                     if (indent > 0) Ui.Size(Ui.Rect(row,"TreeIndent"),indent*9,32);
                     var arrow = Ui.Size(Ui.Button(row,expanded?"▾":"▸",toggle,16,Ui.PanelBg2),26,33);
                     arrow.name="AssetFold_"+(street??"all")+"_"+(kind??"street");
@@ -96,7 +96,14 @@ namespace PCShopSell.Game.UI
                 var button = Ui.Size(Ui.Button(parent, (toggle == null ? new string(' ', indent) : "") + title, () =>
                     { _assetStreet = street; _assetKind = kind; _assetStoreId = id; w.Rebuild(); }, 16, Ui.SelectedButton(active)), -1, id == null ? 35 : 43);
                 if(toggle!=null)Ui.Size(button,-1,-1,1);
-                var text = button.GetComponentInChildren<Text>(); text.alignment = TextAnchor.MiddleLeft; text.rectTransform.Fill(5);
+                var text = button.GetComponentInChildren<Text>();
+                text.alignment = TextAnchor.MiddleLeft;
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 15;
+                text.resizeTextMaxSize = 17;
+                text.verticalOverflow = VerticalWrapMode.Truncate;
+                text.rectTransform.Anchor(0, 0, 1, 1, 14, 6, 14, 6);
+                button.Tip(title);
                 button.name = "AssetFilter_" + (id ?? kind ?? street ?? "all");
             }
             Choice("全部门店 · " + reports.Length + "家", null, null, null, 0, _assetStreet == null && _assetStoreId == null);
@@ -116,7 +123,7 @@ namespace PCShopSell.Game.UI
                     foreach (var report in kind) Choice(report.Name, street.Key, kind.Key, report.Id, 2, _assetStoreId == report.Id);
                 }
             }
-            var main = Ui.Rect(layout, "StoreReport"); main.Anchor(0, 0, 1, 1, 216, 0, 0, 0); Ui.VList(main, 6, 0);
+            var main = Ui.Rect(layout, "StoreReport"); main.Anchor(0, 0, 1, 1, 244, 0, 0, 0); Ui.VList(main, 6, 0);
             var head = Ui.Row(main, 32);
             string title = _assetStoreId != null ? scope.FirstOrDefault()?.Name : (_assetKind ?? (_assetStreet == null ? "全部门店" : S.City.StreetName(_assetStreet))) + " · " + scope.Length + "家";
             Ui.Size(Ui.Label(head, title ?? "门店收支", 21, TextAnchor.MiddleLeft, Ui.Accent), -1, 32, 1);
@@ -155,7 +162,7 @@ namespace PCShopSell.Game.UI
             foreach (var report in visible)
             {
                 var row = Ui.Row(rows, 59, 4);
-                var select = Ui.Size(Ui.Button(row, report.Name + "\n<size=13>" + report.State + "</size>", () =>
+                var select = Ui.Size(Ui.Button(row, report.Name + "\n<size=15>" + report.State + "</size>", () =>
                     { _assetStoreId = report.Id; _assetStreet = report.StreetId; _assetKind = report.Kind; w.Rebuild(); }, 17,
                     Ui.SelectedButton(_assetStoreId == report.Id)), -1, 57, 1);
                 select.name = "AssetStore_" + report.Id;

@@ -14,6 +14,8 @@ namespace PCShopSell.Game.Runtime
     /// <summary>Display preferences are separate from progress. Unconfirmed changes never persist.</summary>
     public static class GameDisplaySettings
     {
+        private const int MinimumWindowWidth = 1280, MinimumWindowHeight = 720;
+        private static float _nextWindowSizeCheck;
         public const string WidthKey="pcss_display_width",HeightKey="pcss_display_height",ModeKey="pcss_display_mode";
         public static readonly FullScreenMode[] Modes={FullScreenMode.Windowed,FullScreenMode.FullScreenWindow,FullScreenMode.ExclusiveFullScreen};
         private static GameDisplayConfig _restore,_requested;
@@ -23,11 +25,30 @@ namespace PCShopSell.Game.Runtime
         public static bool PreviewActive=>_restore!=null;
         public static double PreviewDeadline=>_deadline;
         public static int SecondsLeft=>(int)Math.Max(0,Math.Ceiling(_deadline-Time.realtimeSinceStartupAsDouble));
-        public static bool Valid(GameDisplayConfig c)=>c!=null&&c.Width>=640&&c.Height>=360&&c.Width<=7680&&c.Height<=4320&&Modes.Contains(c.Mode);
+        public static bool Valid(GameDisplayConfig c) => c != null && c.Width >= 640 && c.Height >= 360
+            && c.Width <= 7680 && c.Height <= 4320 && Modes.Contains(c.Mode)
+            && (c.Mode != FullScreenMode.Windowed || c.Width >= MinimumWindowWidth && c.Height >= MinimumWindowHeight);
+
+        public static void ClampWindowSize(float now)
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (now < _nextWindowSizeCheck) return;
+            _nextWindowSizeCheck = now + .25f;
+            if (Screen.fullScreenMode == FullScreenMode.Windowed
+                && (Screen.width < MinimumWindowWidth || Screen.height < MinimumWindowHeight))
+                Screen.SetResolution(Math.Max(Screen.width, MinimumWindowWidth),
+                    Math.Max(Screen.height, MinimumWindowHeight), FullScreenMode.Windowed);
+#endif
+        }
         public static GameDisplayConfig Saved()
         {
             var c=new GameDisplayConfig{Width=PlayerPrefs.GetInt(WidthKey,1920),Height=PlayerPrefs.GetInt(HeightKey,1080),Mode=(FullScreenMode)PlayerPrefs.GetInt(ModeKey,(int)FullScreenMode.Windowed)};
-            return Valid(c)?c:new GameDisplayConfig();
+            if (c.Mode == FullScreenMode.Windowed)
+            {
+                c.Width = Math.Max(c.Width, MinimumWindowWidth);
+                c.Height = Math.Max(c.Height, MinimumWindowHeight);
+            }
+            return Valid(c) ? c : new GameDisplayConfig();
         }
         public static GameDisplayConfig Current()=>new GameDisplayConfig{Width=Math.Max(640,Screen.width),Height=Math.Max(360,Screen.height),Mode=Modes.Contains(Screen.fullScreenMode)?Screen.fullScreenMode:FullScreenMode.Windowed};
         public static Vector2Int[] Resolutions()

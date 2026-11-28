@@ -186,26 +186,28 @@ namespace PCShopSell.Game.UI
                 Slot(PartCategory.Storage, 560, 350, 120, 80);
                 Slot(PartCategory.PowerCase, 20, 450, 300, 90);
 
-                status = Ui.Label(w.Content, "", 19);
-                Ui.Size(status, -1, 30);
+                var progressRow = Ui.Row(w.Content, ActivityProgress.Height, 10);
+                var progress = ActivityProgress.Create(progressRow, ActivityProgressKind.Assembly);
+                status = Ui.Size(Ui.Label(progressRow, "", 19), 0, ActivityProgress.Height, 1);
                 void UpdateStatus()
                 {
-                    status.text = $"已装 {placed.Count}/6 · 失误 {mistakes} 次";
+                    status.text = $"已装 {placed.Count}/{need.Count} · 失误 {mistakes} 次";
+                    progress.SetProgress(placed.Count / (float)need.Count);
                     foreach (var required in need)
                     {
                         bool installed = placed.Contains(required.Category);
-                        string socket = required.Socket == null ? "" : "\n<size=13>接口 " + required.Socket + "</size>";
+                        string socket = required.Socket == null ? "" : "\n<size=15>接口 " + required.Socket + "</size>";
                         requirementLabels[required.Category].text = $"<b>{PartCatalog.CategoryName(required.Category)}</b> · "
                             + (installed ? "<color=#386047>✓ 已装</color>" : "<color=#80551F>待装</color>")
                             + "\n" + required.Name + socket;
                     }
-                    if (finish != null) finish.interactable = placed.Count == 6;
+                    if (finish != null) finish.interactable = placed.Count == need.Count;
                 }
 
                 Transform dragLayer = w.Root;
                 foreach (PartDef p in cards)
                 {
-                    Button cardBtn = Ui.Button(bench.transform, $"{p.Name}\n<size=13>{PartCatalog.CategoryName(p.Category)} · {PartCatalog.TierName(p.Tier)}{(p.Socket != null ? " · " + p.Socket : "")}</size>", null, 15,
+                    Button cardBtn = Ui.Button(bench.transform, $"{p.Name}\n<size=15>{PartCatalog.CategoryName(p.Category)} · {PartCatalog.TierName(p.Tier)}{(p.Socket != null ? " · " + p.Socket : "")}</size>", null, 15,
                         Ui.ButtonBg);
                     var card = cardBtn.gameObject.AddComponent<DragCard>();
                     card.Init(p, dragLayer, (dc, screen) =>

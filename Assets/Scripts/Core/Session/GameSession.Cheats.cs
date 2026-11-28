@@ -71,11 +71,7 @@ namespace PCShopSell.Core.Session
         public bool DebugCompleteQuest()
         {
             QuestDef q = CurrentQuest();
-            if (q == null) return false;
-            RecordQuestCompletion(q);
-            q.Grant?.Invoke(this);
-            Say($"作弊：任务「{q.Title}」直接完成，奖励：{q.RewardText(this)}。");
-            return true;
+            return q != null && CompleteQuest(q);
         }
 
         public void DebugAddReputation(double delta)

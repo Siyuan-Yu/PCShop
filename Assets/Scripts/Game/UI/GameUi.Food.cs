@@ -244,7 +244,7 @@ namespace PCShopSell.Game.UI
             string location = inFridge ? "冰箱" : inWarehouse ? "后仓" : "背包";
             string unit = item.Key == "rice" ? " 千克" : " 份";
             ItemPortrait(row, item.Portrait ?? item.Key, 38);
-            Ui.Size(Ui.Label(row, $"<b>{item.Name}</b> · {item.Kg:0.##} 千克\n<size=14>{location}</size>", 17), 0, 42, 1);
+            Ui.Size(Ui.Label(row, $"<b>{item.Name}</b> · {item.Kg:0.##} 千克\n<size=15>{location}</size>", 17), 0, 42, 1);
             void Transfer(int count)
             {
                 bool moved = inWarehouse

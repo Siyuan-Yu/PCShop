@@ -201,6 +201,41 @@ namespace PCShopSell.Tests
             Assert.IsFalse(loaded.ShopEventTasks.Any(x => x.Kind == "complaint")); Assert.AreEqual(1, loaded.Ledger.Entries.Count(e => e.Category == "顾客补偿"));
         }
 
+        [Test]
+        public void ComplaintVerificationWaitsThreeHoursAndReturnsOnceAfterReload()
+        {
+            using var s = Make();
+            Sale(s, 25_000);
+            Resolve(s, "shop_complaint_online", 0);
+            var save = s.CreateSave();
+            var waiting = save.shopEventTasks.Single(t => t.Kind == "complaint");
+            waiting.ComplaintCase = 0;
+            using var reply = GameSession.Load(s.City, save);
+            AtTime(reply, waiting.At - 1);
+            reply.AdvanceClock(1);
+            Assert.AreEqual(waiting.Id, reply.TakeCustomerFeedback()?.ComplaintTaskId);
+            Assert.False(reply.PendingComplaint(waiting.Id).ComplaintInvestigated);
+
+            long start = reply.Clock.Now.TotalMinutes;
+            StringAssert.Contains("3 个游戏小时", reply.ResolveComplaint(waiting.Id, "investigate"));
+            Assert.True(reply.IsComplaintVerificationPending(waiting.Id));
+            Assert.IsEmpty(reply.ComplaintChoices(waiting.Id));
+            Assert.AreEqual(start + 180, reply.ShopEventTasks.Single(t => t.Id == waiting.Id).At);
+
+            using var loaded = Reload(reply);
+            AtTime(loaded, start + 178);
+            loaded.AdvanceClock(1);
+            Assert.IsNull(loaded.TakeCustomerFeedback());
+            loaded.AdvanceClock(1);
+            Assert.AreEqual(waiting.Id, loaded.TakeCustomerFeedback()?.ComplaintTaskId);
+            Assert.True(loaded.PendingComplaint(waiting.Id).ComplaintVerified);
+            Assert.AreEqual("event_complaint_verification", loaded.ComplaintFeedbackFrame(loaded.PendingComplaint(waiting.Id)).Background);
+            loaded.AdvanceClock(1);
+            Assert.IsNull(loaded.TakeCustomerFeedback());
+            StringAssert.Contains("顾客保留了差评", loaded.ResolveComplaint(waiting.Id, "evidence"));
+            Assert.IsNull(loaded.PendingComplaint(waiting.Id));
+        }
+
         [TestCase("meal:8:drink")]
         [TestCase("meal:{shop}:61130:8:drink")]
         public void RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder(string drinkSource)

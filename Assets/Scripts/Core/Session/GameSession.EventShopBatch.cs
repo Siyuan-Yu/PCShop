@@ -22,6 +22,7 @@ namespace PCShopSell.Core.Session
         public int ComplaintCase;
         public long ComplaintCompensation;
         public string ComplaintReceiptKey, ComplaintProduct;
+        public bool ComplaintVerificationPending => Kind == "complaint" && Status == "核实中" && !Done;
         public ShopEventTask Copy() => (ShopEventTask)MemberwiseClone();
     }
     [Serializable] public sealed class ShopCatVisit
@@ -32,6 +33,8 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public const string SignHelpActivityId = "social_85";
+        public const string ComplaintResultTitle = "售后处理结果";
+        private const int ComplaintVerificationMinutes = 3 * 60;
 
         private readonly List<ShopEventTask> _shopEventTasks = new List<ShopEventTask>();
         private readonly HashSet<int> _eventDelayedOrders = new HashSet<int>();
@@ -281,6 +284,13 @@ namespace PCShopSell.Core.Session
         public ShopEventTask PendingComplaint(string id) => _shopEventTasks.FirstOrDefault(t =>
             t.Id == id && t.Kind == "complaint" && !t.Done && t.Status == "待回应" && TaskShop(t) != null)?.Copy();
 
+        public bool IsComplaintVerificationPending(string id) =>
+            _shopEventTasks.Any(t => t.Id == id && t.ComplaintVerificationPending);
+
+        public EventCgFrame ComplaintFeedbackFrame(ShopEventTask task) => task.ComplaintInvestigated
+            ? new EventCgFrame("event_complaint_verification", caption: ShopTitle(TaskShop(task)))
+            : ShopIllustration(TaskShop(task), new EventCgFrame("event_phone_message"));
+
         private double ComplaintReplyChance(OwnedShop shop)
         {
             return Math.Min(.95, .35 + Math.Max(0, EffectiveCharm - 20) * .007
@@ -328,18 +338,9 @@ namespace PCShopSell.Core.Session
             if (action == "investigate")
             {
                 if (task.ComplaintInvestigated && task.ComplaintVerified) return task.Message;
-                task.ComplaintInvestigated = true;
-                task.ComplaintVerified = task.ComplaintCase == 0 || Player.Intelligence >= 50
-                    || shop.Sim.ShopReputation >= 70 || shop.Sim.Reputation >= PersonStanding.Known;
-                task.Message += "\n\n" + (task.ComplaintVerified ? task.ComplaintCase switch
-                {
-                    0 => "核实结果：照片与本单商品相符，售前说明遗漏了问题。此次投诉属实。",
-                    1 => "核实结果：商品与订单说明一致，对方把适用方式或规格理解错了，是一次误会。",
-                    2 => "核实结果：附图与本单的商品、包装记录不符，这条指控缺乏事实依据。",
-                    3 => "核实结果：订单和交付记录一致，私信明确要求付钱删评，已保留索款证据。",
-                    _ => "核实结果：对方确认商品正常，对售后回应表示满意。"
-                } : "核实结果：已找到订单，现有照片仍无法确认争议。");
-                return task.Message;
+                task.Status = "核实中";
+                task.At = Clock.Now.TotalMinutes + ComplaintVerificationMinutes;
+                return "已开始核对订单和照片，3 个游戏小时后会收到核实结果。";
             }
 
             double reputation = 0, fame = 0;
@@ -396,6 +397,23 @@ namespace PCShopSell.Core.Session
             return FinishComplaint(task, shop, outcome, reputation, fame, visitors);
         }
 
+        private void FinishComplaintVerification(ShopEventTask task, OwnedShop shop)
+        {
+            task.ComplaintInvestigated = true;
+            task.ComplaintVerified = task.ComplaintCase == 0 || Player.Intelligence >= 50
+                || shop.Sim.ShopReputation >= 70 || shop.Sim.Reputation >= PersonStanding.Known;
+            string finding = task.ComplaintVerified ? task.ComplaintCase switch
+            {
+                0 => "照片与本单商品相符，售前说明遗漏了问题。此次投诉属实。",
+                1 => "商品与订单说明一致，对方误解了适用方式或规格。",
+                2 => "附图与本单的商品、包装记录不符，这条指控缺乏事实依据。",
+                3 => "订单和交付记录一致，私信明确要求付钱删评，已保留索款证据。",
+                _ => "对方确认商品正常，对售后回应表示满意。"
+            } : "已找到订单，现有照片仍无法确认争议。";
+            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind)
+                + "\n\n核实结果：" + finding;
+        }
+
         private string PaidComplaintOutcome(ShopEventTask task, out double reputation)
         {
             if (task.ComplaintCase == 3)
@@ -418,9 +436,10 @@ namespace PCShopSell.Core.Session
             if (visitors > 0)
                 _flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = shop.RetailKind,
                     StartDay = Clock.Today.TotalDays + 1, Remaining = visitors, NextVisit = (Clock.Today.TotalDays + 1) * 1440L });
-            task.Message += "\n\n" + outcome + $"\n本次累计补偿 {Money.FromCents(task.Paid)} · 门店口碑 {reputation:+0.#;-0.#;0} · 名望 {fame:+0.#;-0.#;0}"
+            string result = outcome + $"\n本次累计补偿 {-Money.FromCents(task.Paid)} · 门店口碑 {reputation:+0.#;-0.#;0} · 名望 {fame:+0.#;-0.#;0}"
                 + (visitors > 0 ? $"\n明天起有 {visitors} 位潜在顾客在营业时到店。" : "");
-            return task.Message;
+            task.Message += "\n\n" + result;
+            return ShopTitle(shop) + "\n" + result;
         }
         private EventDef BindStudentOrderQuote(EventDef template)
         {
@@ -519,7 +538,7 @@ namespace PCShopSell.Core.Session
                     if (now < t.At) continue;
                     Ledger.Credit(Clock.Today, "物流赔付", Money.FromCents(t.Paid), "网购订单#" + t.OrderId, LedgerAttribution.ForShop(t.ShopId));
                     var order = _cityProcurementOrders.FirstOrDefault(r => r.OnlineOrderId == t.OrderId); if (order != null) order.State = "已赔付";
-                    t.Done = true; Say("物流赔付到账" + Money.FromCents(t.Paid) + "，该订单不再投递。"); continue;
+                    t.Done = true; Say("物流赔付到账 +" + Money.FromCents(t.Paid) + "，该订单不再投递。"); continue;
                 }
                 var shop = TaskShop(t);
                 if (shop == null)
@@ -547,10 +566,11 @@ namespace PCShopSell.Core.Session
                     if (t.Paid > 0)
                     {
                         string outcome = PaidComplaintOutcome(t, out double reputation);
-                        QueueCustomerFeedback("顾客反馈", FinishComplaint(t, shop, outcome, reputation));
+                        QueueCustomerFeedback(ComplaintResultTitle, FinishComplaint(t, shop, outcome, reputation));
                     }
                     else
                     {
+                        if (t.ComplaintVerificationPending) FinishComplaintVerification(t, shop);
                         t.Status = "待回应";
                         _customerEventFeedback.Enqueue(new CustomerEventFeedback
                         {

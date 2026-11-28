@@ -54,6 +54,7 @@ namespace PCShopSell.Core.Session
     {
         public const int CandidateMinute = 9 * 60;
         public const int CandidatesPerNotice = 4;
+        public static readonly Money RecruitmentNoticeFee = Money.FromYuan(50);
         public const int DutyStartMinute = 9 * 60;
         public const int DutyEndMinute = 21 * 60;
 
@@ -97,13 +98,18 @@ namespace PCShopSell.Core.Session
         public bool RecruitmentNoticePosted => _recruitmentArrivalAt > 0;
         public string NextCandidateArrivalText => RecruitmentNoticePosted
             ? $"{DescribeDay(new GameTimestamp(_recruitmentArrivalAt).Date.TotalDays)} {Hm(CandidateMinute)}" : null;
-        public bool CanPostRecruitmentNotice => InPlayerShop && !IsGameOver && !RecruitmentNoticePosted
+        public bool CanAffordRecruitmentNotice(OwnedShop shop) => ShopAvailableCash(shop) >= RecruitmentNoticeFee;
+        public bool CanPostRecruitmentNotice => CanScheduleRecruitmentNotice && CanAffordRecruitmentNotice(CurrentShop);
+        private bool CanScheduleRecruitmentNotice => InPlayerShop && !IsGameOver && !RecruitmentNoticePosted
             && (RecruitmentInterviewPlace == null || !_candidates.Any(CandidateAvailable))
             && (!FirstRecruitmentNotScheduled || OpeningStaffStep == OpeningStaffLesson.PostRecruitment);
 
         public bool PostRecruitmentNotice()
         {
-            if (!CanPostRecruitmentNotice) return false;
+            if (!CanScheduleRecruitmentNotice) return false;
+            if (!Ledger.TryDebit(Clock.Today, "招聘", RecruitmentNoticeFee, "贴招聘告示",
+                LedgerAttribution.ForShop(CurrentShop.Place.Id, transactionKind: "招聘")))
+                return Fail($"现金不足，贴招聘告示需要 {RecruitmentNoticeFee}。");
             _recruitmentArrivalAt = GameTimestamp.From(Clock.Today.AddDays(1), CandidateMinute).TotalMinutes;
             _recruitmentShopId = null;
             if (FirstRecruitmentNotScheduled) _openingStaffWaitUntil = _recruitmentArrivalAt;

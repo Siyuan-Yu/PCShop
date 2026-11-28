@@ -13,7 +13,7 @@ namespace PCShopSell.Tests
         // 测试地图：st(0,0) — s1(10,0) — pc(20,0) — home(20,-50)；st — mk(-100,0)。
         private static GameSession AtStreet(string node = "st", long cash = 5000)
         {
-            GameSession s = GameSessionTests.Make(cash, 10 * 60);
+            GameSession s = GameSessionTests.Make(cash, 10 * 60, fixedStreetShop: true);
             s.Leave();
             s.ArriveAtNode(node);
             return s;

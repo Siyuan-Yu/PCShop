@@ -111,13 +111,21 @@ namespace PCShopSell.Tests
             }
         }
         [TestCase(0)] [TestCase(1)] [TestCase(2)]
-        public void NewEquityOperationsAreLockedBeforeGarden(int tier)
+        public void PublicStockTradingWorksBeforeGardenWhileGovernanceIsLocked(int tier)
         {
             using var s=Ready(tier);var g=s.GovernanceOf("rival_pc");var cash=s.Ledger.Balance;
             Assert.False(s.TradeCompanyBlock(g.Ticker,"founder:rival_pc",10,true));
-            Assert.False(s.TradeCityInvestment(g.Ticker,1,true,true));
             Assert.False(s.ProposeCompanyResolution(g.Ticker,CompanyResolutionKind.Director,0));
-            Assert.AreEqual(cash,s.Ledger.Balance);Invariants(s);
+            Assert.AreEqual(cash,s.Ledger.Balance);
+            var orders=new Dictionary<string,long>{{g.Ticker,10}};
+            var quote=s.PreviewStockBatch(orders,shortMode:false);
+            Assert.IsNull(quote.Blocker);
+            Assert.True(s.TradeStockBatch(orders,shortMode:false,acknowledgeReserve:true));
+            Assert.AreEqual(cash + quote.Net,s.Ledger.Balance);
+            Assert.AreEqual(10,s.ShareholderShares(g,GameSession.PlayerShareholderId));
+            Assert.True(s.TradeCityInvestment(g.Ticker,10,false,true));
+            Assert.Zero(s.CityInvestmentUnits(g.Ticker));
+            Invariants(s);
         }
         [Test] public void BlockTradeTransfersRealSharesAndCashAndRejectsOversell()
         {
@@ -242,6 +250,51 @@ namespace PCShopSell.Tests
             Assert.False(s.RespondEmployeeRequest(e.Id,EmployeeRequestResponse.Deferred));
             Assert.True(s.RespondEmployeeRequest(e.Id,EmployeeRequestResponse.Promised));Assert.AreEqual(65,w.Satisfaction);Assert.AreNotEqual(EmployeeRequestResponse.Fulfilled,w.Request.Response);
         }
+
+        [TestCase(12, 30, false)]
+        [TestCase(13, 29, false)]
+        [TestCase(13, 30, true)]
+        public void StoreRequestsRequireFourteenLowShiftsAndThirtyShiftSpacing(int lowShifts, int elapsed, bool expected)
+        {
+            using var s = Ready();
+            var employee = Worker(s);
+            var state = employee.Wellbeing;
+            state.Satisfaction = 20;
+            state.StartingWage = 240;
+            state.CompletedShifts = 40;
+            state.LowShifts = lowShifts;
+            state.Request = new EmployeeWorkRequest
+            {
+                Kind = EmployeeRequestKind.Pay, Response = EmployeeRequestResponse.Fulfilled,
+                CreatedAfterShift = 41 - elapsed
+            };
+            Assert.False(s.EmployeeNeedsAttention(s.FindEmployee(employee.Id)));
+
+            Advance(s, 480);
+            Assert.AreEqual(expected, state.Request.Outstanding);
+            using var loaded = Reload(s);
+            Assert.AreEqual(expected, loaded.EmployeeNeedsAttention(loaded.FindEmployee(employee.Id)));
+        }
+
+        [TestCase(EmployeeRequestResponse.Pending, false)]
+        [TestCase(EmployeeRequestResponse.Promised, true)]
+        public void LegacyStoreRequestsClearOnlyUnacceptedItems(EmployeeRequestResponse response, bool keepRequest)
+        {
+            using var s = Ready();
+            var employee = Worker(s);
+            employee.Wellbeing.LowShifts = 10;
+            employee.Wellbeing.NoticeAfterShift = 20;
+            employee.Wellbeing.Request = new EmployeeWorkRequest { Kind = EmployeeRequestKind.Pay, Response = response };
+            var save = s.CreateSave();
+            save.storeEmployeeRequestsReduced = false;
+
+            using var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save)));
+            var state = loaded.EmployeeWellbeingOf(employee.Id);
+            Assert.AreEqual(0, state.LowShifts);
+            Assert.AreEqual(keepRequest, state.Request?.Outstanding == true);
+            Assert.AreEqual(keepRequest ? 20 : -1, state.NoticeAfterShift);
+        }
+
         [Test] public void LeaveIsNextShiftPaidAndCannotBeRepeatedOrCreditedTwice()
         {
             using var s=Ready();var e=Worker(s);Assert.True(s.ApproveEmployeeLeave(e.Id));Assert.False(s.ApproveEmployeeLeave(e.Id));

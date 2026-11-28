@@ -39,6 +39,29 @@ namespace PCShopSell.Core.Session
             string id = City.AgencyDistrictFor(place?.StreetId)?.id;
             return id == "community" ? 1 : id == "park" ? 2 : id == "garden" ? 3 : 0;
         }
+        public string PlaceAddressCode(Place place) => City.PlaceAddressCode(place);
+        public int PlaceTierOf(Place place) => DistrictTierOf(place) + 1;
+
+        public PlaceCategory PlaceCategoryOf(Place place)
+        {
+            if (place == null) return PlaceCategory.None;
+            return place.Kind switch
+            {
+                PlaceKind.Agency => PlaceCategory.Agency,
+                PlaceKind.Station => PlaceCategory.Station,
+                PlaceKind.Garage or PlaceKind.Dealer => PlaceCategory.Garage,
+                PlaceKind.Home => PlaceCategory.Home,
+                _ when IsMyShop(place) || VentureAt(place.Id) != null => PlaceCategory.Shop,
+                _ when place.Kind == PlaceKind.Wholesaler || HasRetailWholesale(place)
+                    || place.Business is MallBusiness or FarmBusiness => PlaceCategory.Wholesale,
+                _ when IsDedicatedVenue(place) || RaceTracks.Get(place.Id) != null => PlaceCategory.Leisure,
+                _ when place.Business is BankBusiness or HospitalBusiness => PlaceCategory.Service,
+                _ when place.Business is "商务办公" or "企业服务" || place.Id == CommunityMcnId => PlaceCategory.Office,
+                PlaceKind.Shop => PlaceCategory.Retail,
+                _ => PlaceCategory.None
+            };
+        }
+
         public bool DistrictRoadOpen(int tier) => !City.IsLakeCity || tier <= DistrictAccessTier;
         public string DistrictAccessBlocker(Place place) => place != null && !DistrictRoadOpen(DistrictTierOf(place))
             ? FirstChapterTrial ? "试玩版开放城郊片区。" : "前方" + DistrictName(DistrictTierOf(place)) + "片区暂未开放，请先完成对应的主线引荐。可在任务界面查看进度。" : null;
@@ -457,6 +480,7 @@ namespace PCShopSell.Core.Session
         {
             var node=CurrentDistrictNode;if(node==null||DistrictNodeCompleted(node.Id))return;
             _district.Completed=_district.Completed.Concat(new[]{node.Id}).ToArray();
+            CreditQuestReward(node.Id, node.Title);
             foreach(var id in _district.MeetingPeople)RememberSocial(id,node.Title+"："+node.Result);
             if(node.Id=="community.trial" && !FirstChapterTrial)GrantDistrictAccess(1);
             if(node.Id=="expo.review")
@@ -468,7 +492,8 @@ namespace PCShopSell.Core.Session
             _district.MeetingPeople=Array.Empty<string>();_district.MeetingPlaceId=null;_district.MeetingNodeId=null;
             var chain=ActiveDistrictChain(_district.Chapter);int index=Array.IndexOf(chain,node.Id)+1;
             _district.NodeId=index<chain.Length?chain[index]:null;
-            Say("主线完成："+node.Title+(CurrentDistrictNode==null?"":"。下一条消息："+CurrentDistrictNode.Title));
+            Say($"主线完成「{node.Title}」，奖励现金 {Quests.CompletionCashReward}。"
+                + (CurrentDistrictNode == null ? "" : $"下一条消息「{CurrentDistrictNode.Title}」。"));
         }
         private void GrantDistrictAccess(int tier)
         {

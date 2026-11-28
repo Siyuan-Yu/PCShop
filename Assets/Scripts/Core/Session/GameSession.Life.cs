@@ -294,8 +294,8 @@ namespace PCShopSell.Core.Session
                 Player.Hunger = 70;
                 Player.Energy = Player.MaxEnergy;
                 Player.SleepDebt = 0;
-                Show("住院了", $"长期挨饿、透支，你病倒了。住院 {HospitalDays} 天，医药费 {bill}。"
-                    + (reimbursed.IsPositive ? $"保险已报销 {reimbursed}，自付 {bill - reimbursed}。" : "")
+                Show("住院了", $"长期挨饿、透支，你病倒了。住院 {HospitalDays} 天，医药费 {medicalCharge.Amount}。"
+                    + (reimbursed.IsPositive ? $"保险已报销 +{reimbursed}，自付 {bill - reimbursed}。" : "")
                     + (hospital == null ? "" : $"你现在在{hospital.Name}门口。"));
             });
         }

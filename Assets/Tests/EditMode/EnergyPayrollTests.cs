@@ -182,7 +182,8 @@ namespace PCShopSell.Tests
         {
             using(var s=Make(540))
             {
-                var employer=s.City.Places.First(p=>s.OffersPlayerWork(p)&&s.PlayerWorkEnd(p)-s.PlayerWorkStart(p)>240&&s.ClosedReason(p)==null);
+                var employer=s.City.Places.First(p=>s.OffersPlayerWork(p)&&s.PlayerWorkEnd(p)-s.PlayerWorkStart(p)>240
+                    &&s.ClosedReason(p)==null&&s.ShopfrontEntryBlocker(p)==null);
                 s.Leave();s.ArriveAtNode(employer.NodeId);Assert.True(s.Enter(employer));Assert.True(s.SignPlayerWork(employer));
                 s.Clock.Restore(new GameDate(s.WorkContract.StartDay),s.WorkContract.ShiftStart);Assert.True(s.StartPlayerWork());s.Player.Energy=0;
                 long beginning=s.Clock.Now.TotalMinutes,atFaint=-1;s.Popup+=(title,body)=>{if(title=="你晕倒了")atFaint=s.Clock.Now.TotalMinutes;};

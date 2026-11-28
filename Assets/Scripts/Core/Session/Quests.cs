@@ -34,6 +34,7 @@ namespace PCShopSell.Core.Session
         public string Hint;
 
         public Func<GameSession, bool> Done;
+        internal Func<GameSession, bool> Skip;
 
         /// <summary>进度文字（例如“货架 3/6”）。</summary>
         public Func<GameSession, string> Progress;
@@ -44,12 +45,21 @@ namespace PCShopSell.Core.Session
         /// <summary>完成时发奖励（只发一次，记在完成记号里）。</summary>
         public Action<GameSession> Grant;
         public Func<GameSession,string> RewardFor;
-        public string RewardText(GameSession s)=>RewardFor?.Invoke(s)??Reward;
+        public string RewardText(GameSession s, bool completed = false)
+        {
+            string extra = RewardFor?.Invoke(s) ?? Reward;
+            if (completed && !s.Ledger.HasSource(Quests.CashRewardSource(Id))) return extra;
+            string cash = $"现金 {Quests.CompletionCashReward}";
+            return string.IsNullOrEmpty(extra) ? cash : cash + " · " + extra;
+        }
         public QuestDef Copy()=>(QuestDef)MemberwiseClone();
     }
 
     public static partial class Quests
     {
+        public static readonly Money CompletionCashReward = Money.FromYuan(1_000);
+        internal static string CashRewardSource(string id) => "quest-reward:" + id;
+
         public static readonly IReadOnlyList<QuestDef> All = new[]
         {
             new QuestDef
@@ -57,7 +67,7 @@ namespace PCShopSell.Core.Session
                 Id = "first_meal", Title = "做第一顿饭", Target = QuestTarget.Cooker,
                 Short = $"打开家里的{K("电饭锅")}，开始煮饭",
                 Hint = $"选白饭和用米量，点开始焖饭。饭好后先{K("吃一碗，再把剩饭全部装进背包")}。饭盒在饭点或饿了时会自动吃。",
-                Done = s => !s.OpeningMealTutorialPending,
+                Skip = s => !s.OpeningMealTutorialPending,
                 Progress = s => s.Pantry.Cooking != null
                     ? $"还要 {s.Pantry.CookMinutesLeft(s.Clock.Now.TotalMinutes)} 分钟"
                     : s.Pantry.CookedBowls > 0 ? $"锅里有 {s.Pantry.CookedBowls} 碗熟饭" : null,
@@ -147,7 +157,8 @@ namespace PCShopSell.Core.Session
                 Lesson = true,
                 LessonReady = s => s.AtBank && s.BankBlocker() == null && s.BankBorrowLessonCompleted,
                 QuietTransition = true,
-                Done = s => s.BankPlace == null || s.QuestLessonRead("bank_securities") || s.QuestCompleted("second_shop")
+                Done = s => s.QuestLessonRead("bank_securities"),
+                Skip = s => s.BankPlace == null || s.QuestCompleted("second_shop")
                     || s.OperatingStorefrontCount >= 2 || s.RacingUnlocked,
                 Progress = s => s.AtBank ? (s.BankBorrowLessonCompleted ? "已到银行 · 了解证券交易" : "已到银行 · 了解借款")
                     : s.CityIntent?.TargetPlaceId == s.BankPlace?.Id ? "正在前往银行" : null,
@@ -176,7 +187,8 @@ namespace PCShopSell.Core.Session
                 Short = "到城郊赛场车库门口按 F，找负责人办理登记",
                 Hint = $"{K("结清所有贷款")}，攒够 {K($"{Money.FromYuan(GameSession.RacingCashMinimumYuan)} 自有现金")}后，"
                     + $"到{K("城郊赛场车库")}门口按 F，再找负责人免费办理登记。办完即可解锁赛车。",
-                Done = s => !s.RacingEnrollmentAvailable || s.RacingUnlocked,
+                Done = s => s.RacingUnlocked,
+                Skip = s => !s.RacingEnrollmentAvailable,
                 Progress = s => $"自有现金 {s.CommunityOwnCash} / {Money.FromYuan(GameSession.RacingCashMinimumYuan)}"
                     + $" · {(s.HasOutstandingLoans ? "有待还贷款" : "无贷款")}",
             },
@@ -188,7 +200,8 @@ namespace PCShopSell.Core.Session
                     + "门店打烊后仍计入，装修当天的门店从次日开始计。\n"
                     + (GameSession.FirstChapterTrial ? "三项同时达标即可完成试玩主线，可继续在城郊经营。"
                         : $"三项同时达标后，李秀兰将在 {DistrictNarrativeCatalog.InvitationDelayDays} 天后主动联系。"),
-                Done = s => !s.City.IsLakeCity || (GameSession.FirstChapterTrial ? s.FirstChapterTrialCompleted : s.CommunityInvitationScheduledOrStarted),
+                Done = s => GameSession.FirstChapterTrial ? s.FirstChapterTrialCompleted : s.CommunityInvitationScheduledOrStarted,
+                Skip = s => !s.City.IsLakeCity,
                 Progress = s => $"城郊开业 {s.DistrictOperatingShops(0)}/{DistrictNarrativeCatalog.CommunityShopMinimum} 家 · "
                     + $"自有现金 {s.CommunityOwnCash} / {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元\n"
                     + (s.HasOutstandingLoans ? "贷款：待结清" : "贷款：无"),
@@ -268,6 +281,20 @@ namespace PCShopSell.Core.Session
             if (source?.Id == "stock" && s.OpeningSupplyMarket is Place market)
             {
                 var purchase = source.Copy();
+                if (!s.IsPlaceOpen(market))
+                {
+                    var opens = s.NextOpeningSupplyMarketTime(market);
+                    string day = opens.Date == s.Clock.Today ? "今天" : opens.Date == s.Clock.Today.AddDays(1)
+                        ? "明天" : $"{opens.Date.Month}月{opens.Date.Day}日";
+                    string opening = $"{day} {opens.Hour}:{opens.Minute:00} 开门";
+                    bool atHome = s.CanSleepAt(s.CurrentPlace);
+                    purchase.Target = QuestTarget.Bed;
+                    purchase.Short = $"{K(market.Name)}未营业，{(atHome ? "先在家休息" : "先回家休息")}。";
+                    purchase.Hint = $"到床边休息。{market.Name}{opening}，开门后再去买第一批货。";
+                    purchase.Progress = _ => opening;
+                    return purchase;
+                }
+                purchase.GuideDestination = market;
                 purchase.Short = $"去{K(market.Name)}买第一批货";
                 purchase.Hint = s.RetailKind == "restaurant"
                     ? "按起订量批发大米或配菜，可自提或叫车送到餐馆。做饭前把后仓和背包里的食材放进冰箱。"
@@ -331,11 +358,15 @@ namespace PCShopSell.Core.Session
         private const string OpeningAgencyGuideFlag = "tutorial:opening-agency-pending";
         private const string MealDeliveryGuidePending = "guide:meal-delivery:pending";
         private const string BankBorrowLessonRead = "guide:bank-borrow:read";
-        public bool OpeningMealTutorialPending => Flags.Contains(OpeningMealTutorialFlag);
-        public bool OpeningAgencyGuidePending => CurrentPlace == null && !IsGameOver && LookingForFirstShop
-            && Flags.Contains(OpeningAgencyGuideFlag) && City.HasPlace("agency");
+        private const string OpeningGuidesFinishedFlag = "tutorial:opening-guides-finished";
+        public bool OpeningGuidesFinished => Flags.Contains("tutorial:issued:second_shop")
+            || Flags.Contains("tutorial:second_shop") || Flags.Contains(OpeningGuidesFinishedFlag);
+        public bool OpeningMealTutorialPending => !OpeningGuidesFinished && Flags.Contains(OpeningMealTutorialFlag);
+        public bool OpeningAgencyGuidePending => CurrentPlace?.Id != "agency" && LookingForFirstShop
+            && Flags.Contains(OpeningAgencyGuideFlag) && City.HasPlace("agency") && CanFocusOpeningTravelTutorial;
 
-        private bool CanPauseForTutorial => !IsGameOver && !IsWorking && !Racing && !_sleeping
+        private bool CanPauseForTutorial => !OpeningGuidesFinished && CanFollowTutorial;
+        private bool CanFollowTutorial => !IsGameOver && !IsWorking && !Racing && !_sleeping
             && !CityActivityExclusive && PendingEvent == null && PendingShopKindPlaceId == null && Trip == null;
         public bool ScooterTutorialPaused => Flags.Contains(ScooterGuidePending) && CanPauseForTutorial
             && CanUse(VehicleKind.EBike) && (Vehicle == VehicleKind.EBike
@@ -372,6 +403,7 @@ namespace PCShopSell.Core.Session
         {
             if (!Flags.Remove(OpeningMealTutorialFlag)) return;
             Flags.Add(OpeningAgencyGuideFlag);
+            CompleteQuest(Quests.Get("first_meal"));
             RefreshQuestProgress();
         }
 

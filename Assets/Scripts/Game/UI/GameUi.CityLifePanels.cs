@@ -93,7 +93,7 @@ namespace PCShopSell.Game.UI
                     bool saved=S.SavedConversationContacts().Any(c=>c.Id==personId);
                     Ui.Size(Ui.Button(actions,"打电话",()=>OpenPersonDialogue(personId,parent:w,remote:true),17,Ui.ButtonBg,saved),-1,38,1).Tip(saved?"使用通讯录里的联系方式":"先当面聊一聊");
                     string inviteBlocker = S.CityInviteBlocker(personId);
-                    Ui.Size(Ui.Button(actions, inviteBlocker ?? "邀约", () => OpenInvitePanel(personId), 16, Ui.ButtonBg, inviteBlocker == null), -1, 38, 1);
+                    Ui.Size(Ui.Button(actions, inviteBlocker ?? "邀约", () => OpenInvitePanel(personId), 17, Ui.ButtonHot, inviteBlocker == null), -1, 38, 1);
                     string outing = state?.LeisureTargetId;
                     if (saved && state != null && S.City.HasPlace(outing) && state.ActivityId == null && state.VisitId == null
                         && S.DistrictAccessBlocker(S.City.GetPlace(outing)) == null)
@@ -488,11 +488,10 @@ namespace PCShopSell.Game.UI
 
         public void OpenCityActivitySettlement(string activityId) => OpenCityActivitySettlement(activityId, null);
 
-        private void OpenCityActivitySettlement(string activityId, Action onComplete)
+        private void OpenCityActivitySettlement(string activityId, Action onComplete, string returnLabel = null)
         {
-            if (OpeningMealRestricted) return;
+            if (OpeningMealRestricted || activityId == _deferredActivitySettlementId) return;
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
-            if (activityId == _finishingActivityCgId && activity?.State == CityActivityPhase.Completed) return;
             if (string.IsNullOrEmpty(activity?.SettlementSummary) || !_openCityActivitySettlements.Add(activity.Id)) return;
             if (activity.State == CityActivityPhase.NoShow)
             {
@@ -591,11 +590,10 @@ namespace PCShopSell.Game.UI
                         Line(memory, solo ? "体验内容" : "一起做过", 18, Ui.Accent);
                         Para(memory, string.Join("、", interactions), 17);
                     }
-                    if ((illustration != null || GameSession.IsInteractiveFishingActivity(activity) || GameSession.IsOnsiteSport(activity) || GameSession.IsKaraokeActivity(activity)
-                        || activity.VenueId == GameSession.OldMarketVenueId)
-                        && !string.IsNullOrWhiteSpace(activity.EventSettlementNote))
-                        Para(memory, activity.EventSettlementNote.Trim(), 17);
-                    if (!(soloMeal && activity.State == CityActivityPhase.Completed) && !string.IsNullOrWhiteSpace(activity.EndReason))
+                    string eventNote = activity.EventSettlementNote?.Trim();
+                    if (!string.IsNullOrEmpty(eventNote)) Para(memory, eventNote, 17);
+                    if (!(soloMeal && activity.State == CityActivityPhase.Completed) && !string.IsNullOrWhiteSpace(activity.EndReason)
+                        && eventNote != activity.EndReason)
                         Para(memory, activity.EndReason, 16, Ui.Dim);
                 }
 
@@ -606,11 +604,11 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Label(footer, status, 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
                 bool hasFarewell = S.PendingCommunityActivityClue(activity.Id) >= 0
                     || !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
-                string doneLabel = hasFarewell ? "继续交谈" : onComplete != null ? "返回餐厅" : solo ? "完成" : "收好这段回忆";
+                string doneLabel = hasFarewell ? "继续交谈" : returnLabel ?? (solo ? "完成" : "收好这段回忆");
                 Ui.Size(Ui.Button(footer, doneLabel, () =>
                 {
                     w.Close();
-                    if (hasFarewell) OpenActivityFarewell(activity);
+                    if (hasFarewell) OpenActivityFarewell(activity, onComplete);
                     else onComplete?.Invoke();
                 }, 18, Ui.ButtonHot), 200, 44);
                 PlayUiReveal(reveal);
@@ -713,7 +711,7 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void OpenActivityFarewell(CityActivity activity)
+        private void OpenActivityFarewell(CityActivity activity, Action onClosed = null)
         {
             if (OpeningMealRestricted || S.IsGameOver) return;
             var session = S;
@@ -755,7 +753,7 @@ namespace PCShopSell.Game.UI
                 });
             }
 
-            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null,
+            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null, onClosed: onClosed,
                 start: ctx => ShowFarewell(ctx, 0));
         }
 

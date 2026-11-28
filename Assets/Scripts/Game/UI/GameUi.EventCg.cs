@@ -26,7 +26,7 @@ namespace PCShopSell.Game.UI
             var seatedArt = seated ? Resources.Load<Texture2D>("EventCg/person_" + id + "_seated") : null;
             hasSeatedArt = seatedArt != null;
             return seatedArt ?? Resources.Load<Texture2D>("EventCg/person_" + id)
-                ?? ScenePortraits.FromPortrait(Resources.Load<Texture2D>("PortraitsAnime/" + id) ?? PortraitOf(id));
+                ?? ScenePortraits.FromPortrait(PortraitOf(id));
         }
 
         private RectTransform BuildEventCg(Transform parent, EventCgFrame frame, float height, bool featureDish = false)
@@ -93,7 +93,7 @@ namespace PCShopSell.Game.UI
             var label = Ui.Label(strip.transform, caption, 16, alignment);
             label.raycastTarget = false;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 12;
+            label.resizeTextMinSize = 15;
             label.resizeTextMaxSize = 16;
             label.rectTransform.Fill(7);
         }

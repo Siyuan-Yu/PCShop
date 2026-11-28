@@ -66,8 +66,7 @@ namespace PCShopSell.Game.UI
                     S.ClaimEventScratch(showPopup: false);
                     var current = S.ScratchTicket;
                     instruction.text = current.Paid ? "本张已开奖" : "按住鼠标左键，在银色涂层上来回刮。";
-                    status.text = current.Paid ? current.ResultText : $"已刮开 {current.ProgressPercent}%";
-                    status.color = current.Paid && current.PrizeYuan > 0 ? Ui.Good : Ui.TextColor;
+                    status.text = current.Paid ? Ui.EmphasizeReading(current.ResultText, signedMoneyOnly: true) : $"已刮开 {current.ProgressPercent}%";
                     finish.gameObject.SetActive(current.Paid);
                     graphic.raycastTarget = !current.Paid;
                 }

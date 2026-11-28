@@ -61,6 +61,8 @@ namespace PCShopSell.Core.Session
         public const int EmployeeRequestGraceShifts = 3;
         public const int EmployeeNoticeShifts = 3;
         public const int EmployeeWellbeingMaximumShiftChange = 3;
+        private const int StoreRequestLowShifts = 14;
+        private const int StoreRequestCooldownShifts = 30;
 
         public EmployeeWellbeing EmployeeWellbeingOf(string id) => FindEmployee(id) is EmployeeAssignment row ? EnsureEmployeeWellbeing(row.Person, Clock.Now.TotalMinutes) : null;
         public static string EmployeeSatisfactionLabel(double value) => value >= 80 ? "满意" : value >= 60 ? "稳定" : value >= 40 ? "不满" : "需处理";
@@ -77,8 +79,15 @@ namespace PCShopSell.Core.Session
             return Math.Max(.90, morale * (state.Energy < 30 ? .95 : 1));
         }
         public static int EmployeeTaskMinutes(int baseline, Employee employee) => Math.Max(1, (int)Math.Round(baseline / EmployeeWorkRate(employee), MidpointRounding.AwayFromZero));
-        public bool EmployeeNeedsAttention(Employee employee) => employee != null && (employee.Wellbeing?.Satisfaction < 40
-            || employee.Wellbeing?.Request?.Outstanding == true || employee.Wellbeing?.NoticeAfterShift >= 0);
+        private bool IsStoreEmployee(EmployeeAssignment row) =>
+            row.Shop != null || CompanyPostOf(row.Person.Id)?.ManagedStoreId != null;
+
+        public bool EmployeeNeedsAttention(EmployeeAssignment row)
+        {
+            var state = row.Person.Wellbeing;
+            return state?.Request?.Outstanding == true || state?.NoticeAfterShift >= 0
+                || state?.Satisfaction < 40 && !IsStoreEmployee(row);
+        }
         public string EmployeeAttentionLabel(Employee employee) => employee?.Wellbeing?.NoticeAfterShift>=0?"离职预告"
             :employee?.Wellbeing?.Request?.Outstanding==true?EmployeeRequestName(employee.Wellbeing.Request.Kind):"满意度偏低";
         public bool EmployeeHandoverPending(string id) => _employeeTrips.Any(trip=>trip.EmployeeId==id);
@@ -288,8 +297,8 @@ namespace PCShopSell.Core.Session
                     }
                     int delta=Math.Sign(target-state.Satisfaction)*(int)Math.Min(EmployeeWellbeingMaximumShiftChange,Math.Ceiling(Math.Abs(target-state.Satisfaction)*.2));
                     RecordEmployeeChange(state,pay.End,delta,reasons);state.LastShiftEnd=pay.End;
-                    MaybeCreateEmployeeRequest(row,pay,reasons);
                     state.LowShifts=state.Satisfaction<30?state.LowShifts+1:0;
+                    MaybeCreateEmployeeRequest(row,pay,reasons);
                     if(state.NoticeAfterShift<0&&state.LowShifts>=3&&state.Request?.Outstanding==true&&state.CompletedShifts>state.Request.DueAfterShift)
                     {state.NoticeAfterShift=state.CompletedShifts+EmployeeNoticeShifts;Say(employee.Name+"提出离职预告：还有三个实际班次可改善安排并准备交接。");}
                 }
@@ -309,8 +318,11 @@ namespace PCShopSell.Core.Session
         private void MaybeCreateEmployeeRequest(EmployeeAssignment row, EmployeePayrollDay pay, List<string> reasons)
         {
             var state=row.Person.Wellbeing;
-            if(state.Satisfaction>=60||state.CompletedShifts<2||state.Request?.Outstanding==true
-                ||state.Request!=null&&state.CompletedShifts-state.Request.CreatedAfterShift<5)return;
+            if(state.Satisfaction>=60||state.CompletedShifts<2||state.Request?.Outstanding==true)return;
+            bool storeEmployee = IsStoreEmployee(row);
+            if (storeEmployee && state.LowShifts < StoreRequestLowShifts) return;
+            int cooldown = storeEmployee ? StoreRequestCooldownShifts : 5;
+            if (state.Request != null && state.CompletedShifts - state.Request.CreatedAfterShift < cooldown) return;
             EmployeeRequestKind kind;EmployeeRole preferred=BetterEmployeeRole(row);
             if(pay.DailyCents<pay.WellbeingExpectedCents)kind=EmployeeRequestKind.Pay;
             else if(state.Energy<35||pay.WellbeingRestMinutes<480)kind=EmployeeRequestKind.Leave;
@@ -329,7 +341,7 @@ namespace PCShopSell.Core.Session
             foreach(var pay in _employeePayroll.Where(p=>p.EmployeeId==employee.Id&&p.Start<=Clock.Now.TotalMinutes))
             {PayPayrollBase(pay);PayPayrollOvertime(pay);}
         }
-        private void LoadEmployeeWellbeing()
+        private void LoadEmployeeWellbeing(SaveData save)
         {
             foreach(var row in Employees)
             {
@@ -337,7 +349,22 @@ namespace PCShopSell.Core.Session
                 state.JoinedAt=state.JoinedAt<0?Clock.Now.TotalMinutes:Math.Min(state.JoinedAt,Clock.Now.TotalMinutes);
                 // 只恢复状态；不补扣旧存档过去的长班，也不在读档时立即离职。
                 state.LastTickAt=Clock.Now.TotalMinutes;
+                if (!save.storeEmployeeRequestsReduced && IsStoreEmployee(row))
+                {
+                    state.LowShifts = 0;
+                    // 已经答应的安排继续兑现。旧规则生成的其余待办及对应预告退回。
+                    if (state.Request?.Outstanding == true && state.Request.Response != EmployeeRequestResponse.Promised)
+                    {
+                        state.Request = null;
+                        state.NoticeAfterShift = -1;
+                    }
+                }
             }
         }
+    }
+
+    public sealed partial class SaveData
+    {
+        public bool storeEmployeeRequestsReduced;
     }
 }

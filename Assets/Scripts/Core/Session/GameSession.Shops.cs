@@ -149,7 +149,7 @@ namespace PCShopSell.Core.Session
             sim.BulkSalePaid += (id, name, total) => RecordAggregateReceipt(shop, "bulk:" + id, name, total, Clock.Today.TotalDays);
             sim.OrderCompleted += o =>
             {
-                Flags.Add("tutorial:build");
+                CompleteQuest(Quests.Get("build"));
                 ContractOrderResult(shop, o, true);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };

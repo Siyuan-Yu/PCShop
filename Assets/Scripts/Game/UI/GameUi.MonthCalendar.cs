@@ -240,8 +240,12 @@ namespace PCShopSell.Game.UI
                 ActionButton("查看活动详情", () => OpenCityActivityDetail(id));
                 if (!item.Completed) ScheduleActivityGoButton(Actions(), id);
             }
-            if (e.VenueSponsorId != null)
-                ActionButton("查看赞助活动", () => OpenVenueSponsorReport(e.VenueSponsorId));
+            if (e.VenueSponsorId != null && S.VenueSponsorships.FirstOrDefault(a => a.Id == e.VenueSponsorId) is VenueSponsorship sponsor)
+            {
+                ActionButton(sponsor.Completed ? "查看活动结算" : "查看活动详情", () => OpenVenueSponsorReport(sponsor.Id));
+                if (!sponsor.Completed && S.City.HasPlace(sponsor.VenueId))
+                    ActionButton(VenueSponsorGoLabel(sponsor), () => GoToVenueSponsor(sponsor), Ui.ButtonHot);
+            }
             if (e.ExpoId != null)
             {
                 string id = e.ExpoId;
@@ -259,12 +263,16 @@ namespace PCShopSell.Game.UI
                 ActionButton("查看品牌专场记录", () =>
                 { _brandId = item.HistoryBrandId; _brandTab = BrandKolTab; _kolPage = "专场记录"; OpenBrandBusiness(); });
             if (e.Kind == "parcel" || e.Kind == "cook" || e.Kind == "repair" || e.Kind == "repairing")
-                ActionButton("前往住处", () => { CloseAllWindows(); _ctrl.GoToPlace(S.Home); });
+                ActionButton("前往住处", () => { CloseAllWindows(); _ctrl.GoToPlace(S.Home); }, Ui.ButtonHot);
             if (e.Kind == "work" && S.WorkPlace != null)
-                ActionButton("前往打工地点", () => { CloseAllWindows(); _ctrl.GoToPlace(S.WorkPlace); });
+                ActionButton("前往打工地点", () => { CloseAllWindows(); _ctrl.GoToPlace(S.WorkPlace); }, Ui.ButtonHot);
             if (e.Kind == "loan") ActionButton("查看贷款", () => OpenLoansApp(showRecords: true));
             if (e.Kind == "wallet_return" && S.WalletReturnStation is Place station)
-                ActionButton(S.CurrentPlace == station ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination);
+            {
+                bool atStation = S.CurrentPlace == station;
+                ActionButton(atStation ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination,
+                    atStation ? Ui.ButtonBg : Ui.ButtonHot);
+            }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>
                 {
@@ -276,11 +284,11 @@ namespace PCShopSell.Game.UI
                     var place = S.City.GetPlace(e.DestinationId);
                     CloseAllWindows();
                     _ctrl.GoToPlace(place);
-                });
+                }, Ui.ButtonHot);
             if (e.Kind == "repair")
             {
-                string target = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute)?.TargetId;
-                if (target != null) ActionButton("取消维修（不退款）", () => { S.CancelRepair(target); w.Rebuild(); }, Ui.Warn);
+                var visit = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute && !v.Working);
+                if (visit != null) ActionButton("取消预约…", () => ConfirmCancelRepair(w, visit), Ui.ButtonSecondary);
             }
         }
     }

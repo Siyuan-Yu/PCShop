@@ -15,7 +15,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private int WorkbenchTodoCount() => (S.PendingEvent != null ? 1 : 0)
-            + S.Employees.Count(r=>S.EmployeeNeedsAttention(r.Person)&&S.PlayerManagesEmployee(r.Person.Id))
+            + S.Employees.Count(r=>S.EmployeeNeedsAttention(r)&&S.PlayerManagesEmployee(r.Person.Id))
             + S.GovernanceCompanies.Count(S.GovernanceNeedsAttention)
             + S.AppLoans.Count(l => !l.Repaid && l.DueDay - S.Clock.Today.TotalDays <= 7)
             + StockIds.Count(id => id != "hardware" && S.StockState(id)?.ShortUnits > 0 && S.StockMarginRatio(id) < 1.5)

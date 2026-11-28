@@ -12,29 +12,52 @@ namespace PCShopSell.Tests
 {
     public sealed class WholesaleMinimumTests
     {
-        private static GameSession Make()
+        private static GameSession Make(int day = 0)
         {
             var city=CityLayout.FromData(JsonUtility.FromJson<CityLayoutData>(Resources.Load<TextAsset>("Data/city_layout").text));
-            var s=new GameSession(city,7,Money.FromYuan(500000),GameTimestamp.From(new GameDate(0),9*60));
+            var s=new GameSession(city,7,Money.FromYuan(500000),GameTimestamp.From(new GameDate(day),9*60));
             s.EventsEnabled=false;s.MainShop.Sim.Settings.BaseCustomersPerHour=0;PackTests.EmptyBag(s);return s;
         }
         private static Place Source(GameSession s,string id)=>s.City.Places.First(p=>s.HasRetailWholesale(p)&&s.CityRetailGoodsAvailable(p,Gifts.Get(id)));
 
         [Test]
-        public void FarmAndEmployeePurchasingOfferOnlyTheFiveMostCommonFish()
+        public void FarmRotatesThreeFishPerWeekAndSharesTheQuotaWithEmployeePurchasing()
         {
             using var s = Make();
             var farm = Source(s, "produce:rice");
-            var expected = new[] { "fish_crucian", "fish_carp", "fish_white_stripe", "fish_bream", "fish_topmouth_gudgeon" };
+            var expected = new[] { "fish_crucian", "fish_carp", "fish_bass" };
             CollectionAssert.AreEquivalent(expected, FishingCatalog.Fish
                 .Where(fish => s.CityRetailGoodsAvailable(farm, Gifts.Get("produce:" + fish.Id))).Select(fish => fish.Id));
-            CollectionAssert.AreEquivalent(expected, s.EmployeePurchaseCatalog().Where(offer => offer.Source == farm && offer.Id.StartsWith("produce:fish_"))
+            var planOffers = s.EmployeePurchaseCatalog().Where(offer => offer.Source == farm && offer.Id.StartsWith("produce:fish_")).ToArray();
+            CollectionAssert.AreEquivalent(expected, planOffers.Where(offer => s.PurchaseRemaining(offer) > 0)
                 .Select(offer => Gifts.Get(offer.Id).IngredientId));
+            CollectionAssert.AreEquivalent(FishingCatalog.Fish.Select(fish => fish.Id), planOffers.Select(offer => Gifts.Get(offer.Id).IngredientId));
             GameSessionTests.Teleport(s, farm.Id);
             var cash = s.Ledger.Balance;
             Assert.False(s.BuyIngredient("fish_farmed_sturgeon", 10));
             Assert.False(s.CartAddRetailWholesale(farm, "produce:fish_farmed_sturgeon", 10));
             Assert.AreEqual(cash, s.Ledger.Balance);
+
+            const string crucian = "produce:fish_crucian";
+            var offer = planOffers.Single(line => line.Id == crucian);
+            Assert.AreEqual(1, s.PurchaseMinimum(offer));
+            Assert.True(s.BuyIngredient("fish_crucian", 1));
+            Assert.AreEqual(9, s.PurchaseRemaining(offer));
+            Assert.False(s.CartAddRetailWholesale(farm, crucian, 10));
+            Assert.True(s.CartAddRetailWholesale(farm, crucian, 9));
+            Assert.True(s.Checkout(false));
+            Assert.Zero(s.PurchaseRemaining(offer));
+            foreach (var market in s.City.Places.Where(place => place.Business == GameSession.FarmBusiness))
+                Assert.Zero(s.CitySupplierRemaining(market.Id, crucian));
+
+            using var restored = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
+            restored.Clock.AdvanceDay();
+            Assert.Zero(restored.CitySupplierRemaining(farm.Id, crucian));
+            using var followingWeek = Make(GameDate.DaysPerWeek);
+            Assert.False(followingWeek.CityRetailGoodsAvailable(farm, Gifts.Get(crucian)));
+            Assert.AreEqual(10, followingWeek.CitySupplierRemaining(farm.Id, "produce:fish_white_stripe"));
+            CollectionAssert.AreEquivalent(FishingCatalog.Fish.Select(fish => fish.Id),
+                Enumerable.Range(0, FishingCatalog.MarketRotationWeeks).SelectMany(FishingCatalog.MarketFishForWeek).Select(fish => fish.Id).Distinct());
         }
 
         [TestCase("produce:rice",5)]

@@ -364,7 +364,7 @@ namespace PCShopSell.Core.Session
                     if (offer.Kind == PurchaseGoodsKind.Part && item.Count > StallRemaining(offer.Source, PartCatalog.Get(offer.Id)))
                         blocker = blocker ?? offer.SupplierName + "的" + offer.Name + "超过今天剩余额度";
                     if (offer.Kind == PurchaseGoodsKind.Gift && item.Count > CitySupplierRemaining(offer.Source.Id, offer.Id))
-                        blocker = blocker ?? offer.Source.Name + "的" + offer.Name + "超过本日供货配额";
+                        blocker = blocker ?? offer.Name + " · " + WholesaleRemainingText(offer.Source.Id, offer.Id);
                     if (item.Count > EmployeeSupplyAvailable(id,offer,Clock.Today.TotalDays)) blocker=blocker??offer.Name+"超过今日剩余库存";
                     if (item.Count < PurchaseMinimum(offer)) blocker = blocker ?? offer.Source.Name + "的"+offer.Name+"当前起订量为" + PurchaseMinimum(offer) + "件";
                 }
@@ -562,8 +562,10 @@ namespace PCShopSell.Core.Session
             var savedPlan = row?.Person.PurchasePlan;
             int today = Clock.Today.TotalDays;
             if (savedPlan?.FirstDay > today) return Fail("采购安排明天开始，今天只保存清单。");
-            if (savedPlan?.Daily == true && (!savedPlan.ScheduledOn(today) || !SupplierPlanHasDay(savedPlan, today)))
+            if (savedPlan?.Daily == true && !savedPlan.ScheduledOn(today))
                 return Fail("今天不在该采购计划的星期安排内。");
+            if (savedPlan?.Daily == true && !SupplierPlanHasDay(savedPlan, today))
+                return Fail("采购清单今天没有可执行的货源。");
             if (savedPlan?.Daily == true && savedPlan.LastDay >= today) return Fail("该进货员今天已经执行过采购计划。");
             var q = QuoteEmployeePurchase(id, executionPlan);
             if (q.Error != null) return Fail(q.Error + "。");
@@ -707,9 +709,15 @@ namespace PCShopSell.Core.Session
             string blocker = "当天的采购时间已结束";
             if (new GameDate((int)(trip.DepartAt / GameClock.MinutesPerDay)) == now.Date)
             {
-                var quote = QuoteEmployeePurchase(trip.EmployeeId, new EmployeePurchasePlan { Transport = trip.Transport, Items = remaining });
-                if (quote.Error == null && DispatchEmployeePurchase(row, quote, trip.SkippedNote)) return;
-                blocker = quote.Error ?? "车辆或资金不可用";
+                var plan = row.Person.PurchasePlan;
+                if (plan?.Daily == true && !plan.MatchesWeekday((int)now.Date.Weekday))
+                    blocker = $"当前安排为{plan.FrequencyText}，今天不再出发";
+                else
+                {
+                    var quote = QuoteEmployeePurchase(trip.EmployeeId, new EmployeePurchasePlan { Transport = trip.Transport, Items = remaining });
+                    if (quote.Error == null && DispatchEmployeePurchase(row, quote, trip.SkippedNote)) return;
+                    blocker = quote.Error ?? "车辆或资金不可用";
+                }
             }
             row.Person.LastPurchaseNote = $"分趟采购结束，还有 {remaining.Sum(item => item.Count)} 件未买。{blocker}。";
             if (!string.IsNullOrEmpty(trip.SkippedNote)) row.Person.LastPurchaseNote += "\n\n此前未购\n" + trip.SkippedNote;

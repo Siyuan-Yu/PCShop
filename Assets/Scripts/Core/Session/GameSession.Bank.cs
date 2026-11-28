@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
@@ -14,6 +15,7 @@ namespace PCShopSell.Core.Session
     {
         public const string BankBusiness = "银行";
         public const string BankPlaceId = "city_bank";
+        private const string BankVisitedFlag = "bank:visited";
         /// <summary>存款月息 0.3%。每天按 (1+月息)^(1/30)−1 计息，满 30 天正好是 0.3%。</summary>
         public const double BankMonthlyRate = 0.003;
         private static readonly double BankDailyRate = Math.Pow(1 + BankMonthlyRate, 1.0 / GameDate.DaysPerMonth) - 1;
@@ -27,6 +29,16 @@ namespace PCShopSell.Core.Session
         public Money BankInterestEarned => Money.FromCents(_bankInterestCents);
         public bool AtBank => CurrentPlace != null && CurrentPlace.Business == BankBusiness;
         public Place BankPlace => City.HasPlace(BankPlaceId) ? City.GetPlace(BankPlaceId) : null;
+        private bool HasVisitedBank => AtBank || Flags.Contains(BankVisitedFlag);
+
+        private void RestoreBankVisit()
+        {
+            if (Flags.Contains(BankVisitedFlag)) return;
+            if (AtBank || BankBorrowLessonCompleted || QuestLessonRead("bank_securities")
+                || Flags.Contains("tutorial:visited:bank_securities") || AppLoans.Any(loan => loan.AtBank)
+                || Ledger.Entries.Any(entry => entry.Category is "银行存入" or "银行取出"))
+                Flags.Add(BankVisitedFlag);
+        }
 
         public CityPersonState BankTellerOnDuty(Place bank)
         {

@@ -79,7 +79,7 @@ namespace PCShopSell.Game.UI
         private const int EmployeeWorkDialogHeight = 690;
 
         private static void BuildEmployeeRoleChoices(Transform parent, EmployeeRole? selected, Action<EmployeeRole> select,
-            bool venue = false, bool recruiting = false, Action<EmployeeRole, Button> onBuilt = null)
+            bool venue = false, Action<EmployeeRole, Button> onBuilt = null)
         {
             const int columns = 6;
             for (int start = 0; start < EmployeeRoleChoices.Length; start += columns)
@@ -91,7 +91,6 @@ namespace PCShopSell.Game.UI
                     var role = EmployeeRoleChoices[start + i];
                     bool active = role == selected;
                     string label = venue && role == EmployeeRole.Cashier ? "场馆值守" : GameSession.RoleName(role);
-                    if (active && recruiting) label = "✓ " + label;
                     var button = Ui.Button(row, label, () => select(role), 20, Ui.SelectedButton(active));
                     Ui.Size(button, 0, -1, 1);
                     onBuilt?.Invoke(role, button);
@@ -102,7 +101,9 @@ namespace PCShopSell.Game.UI
 
         private Window _openingRecruitWindow;
         private Button _openingRecruitTarget;
+        private Button _openingRecruitConfirm;
         private RectTransform _openingRecruitRoleArea;
+        private RectTransform _openingRecruitRolePreview;
         private readonly List<Button> _openingRecruitChoices = new List<Button>();
         private readonly List<Button> _openingRecruitHighlights = new List<Button>();
         private string _openingRecruitInstruction;
@@ -137,7 +138,7 @@ namespace PCShopSell.Game.UI
                     if (choice == selected) return;
                     selected = choice;
                     w.Rebuild();
-                }, venue: S.IsDedicatedVenue(shop?.Place), recruiting: true, onBuilt: guided ? RegisterGuidedRole : null);
+                }, venue: S.IsDedicatedVenue(shop?.Place), onBuilt: guided ? RegisterGuidedRole : null);
 
                 void RegisterGuidedRole(EmployeeRole role, Button button)
                 {
@@ -153,9 +154,10 @@ namespace PCShopSell.Game.UI
                 }
 
                 string why = null;
+                RectTransform rolePreview = null;
                 if (selected is EmployeeRole role)
                 {
-                    BuildEmployeeRolePreview(work, candidate, role, shop);
+                    rolePreview = BuildEmployeeRolePreview(work, candidate, role, shop);
                     if (!guided)
                         BuildEmployeeDestinationChoices(work, role, shopId, target => { shopId = target; w.Rebuild(); });
                     why = S.RecruitAssignmentBlocker(candidate.Id, shopId, role);
@@ -187,7 +189,9 @@ namespace PCShopSell.Game.UI
                     }
                     _openingRecruitWindow = w;
                     _openingRecruitTarget = selectedButton ?? _openingRecruitHighlights.FirstOrDefault() ?? back;
+                    _openingRecruitConfirm = confirm.IsInteractable() ? confirm : null;
                     _openingRecruitRoleArea = roles;
+                    _openingRecruitRolePreview = rolePreview;
                     string guidance = _openingRecruitHighlights.Count > 0 ? "高亮为本店待补岗位\n" : "";
                     _openingRecruitInstruction = guidance + (why != null ? "当前岗位无法安排，请另选"
                         : selected.HasValue ? "选好后确认聘用" : "点击岗位查看工作效果");
@@ -196,7 +200,9 @@ namespace PCShopSell.Game.UI
             {
                 _openingRecruitWindow = null;
                 _openingRecruitTarget = null;
+                _openingRecruitConfirm = null;
                 _openingRecruitRoleArea = null;
+                _openingRecruitRolePreview = null;
                 _openingRecruitChoices.Clear();
                 _openingRecruitHighlights.Clear();
                 _openingRecruitInstruction = null;
@@ -246,7 +252,7 @@ namespace PCShopSell.Game.UI
                     var (shop, reason) = shops[index];
                     string target = shop.Place.Id;
                     string label = S.ShopTitle(shop) + " · " + S.City.StreetName(shop.Place.StreetId);
-                    if (reason != null) label += "\n<size=14>" + reason + "</size>";
+                    if (reason != null) label += "\n<size=15>" + reason + "</size>";
                     Ui.Size(Ui.Button(row, label, () => select(target), 16,
                         Ui.SelectedButton(target == selected && reason == null), reason == null), 0, 44, 1);
                 }
@@ -255,7 +261,7 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private void BuildEmployeeRolePreview(Transform parent, Employee employee, EmployeeRole role, OwnedShop shop)
+        private RectTransform BuildEmployeeRolePreview(Transform parent, Employee employee, EmployeeRole role, OwnedShop shop)
         {
             var (duties, effect, attributes) = EmployeeRolePreview(employee, role, shop);
             var panel = Ui.FlatPanel(parent, "EmployeeRolePreview", Ui.FlatBand).rectTransform;
@@ -264,6 +270,7 @@ namespace PCShopSell.Game.UI
             var columns = Ui.Row(panel, -1, 10);
             if (attributes != null) AddColumn("岗位看重", attributes, 17, Ui.TextColor);
             AddColumn("预计上岗效果", effect.Replace(" · ", "\n"), 21, role == EmployeeRole.Unassigned ? Ui.TextColor : Ui.Good);
+            return panel;
 
             void AddColumn(string title, string body, int fontSize, Color ink)
             {

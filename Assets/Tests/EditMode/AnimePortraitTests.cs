@@ -34,8 +34,14 @@ namespace PCShopSell.Tests
                     var privateImporter = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(privatePortrait));
                     Assert.AreEqual(512, privateImporter.maxTextureSize, p.Id);
                     Assert.False(privateImporter.mipmapEnabled || privateImporter.isReadable, p.Id);
-                    Assert.AreEqual(privatePortrait.width, privatePortrait.height, p.Id);
-                    Assert.That(privatePortrait.width, Is.LessThanOrEqualTo(512));
+                    Assert.That((float)privatePortrait.width / privatePortrait.height, Is.InRange(.73f, .77f), p.Id + " 私服头像比例");
+                    Assert.That(privatePortrait.height, Is.LessThanOrEqualTo(512));
+                    var reaction = Resources.Load<Texture2D>("RelationshipPortraits/Reaction/" + p.Id);
+                    Assert.NotNull(reaction, p.Id + " 缺少剧情表情");
+                    Assert.That((float)reaction.width / reaction.height, Is.InRange(.73f, .77f), p.Id + " 剧情表情比例");
+                    var alternate = Resources.Load<Texture2D>("RelationshipPortraits/Alternate/" + p.Id);
+                    if (alternate != null)
+                        Assert.That((float)alternate.width / alternate.height, Is.InRange(.73f, .77f), p.Id + " 差分表情比例");
                 }
                 var preferred = privatePortrait ?? actual;
                 Assert.AreSame(preferred, GameUi.PortraitOf(p.Id), p.Id);

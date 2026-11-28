@@ -425,7 +425,8 @@ namespace PCShopSell.Game.Runtime
         private void BuildStreet(float w, float d, float doorX)
         {
             float x0 = -StreetExtent, x1 = w + StreetExtent, len = x1 - x0, cx = (x0 + x1) / 2;
-            Prims.Box(_root, "Outside", new Vector3(cx, -0.12f, d / 2 - 6f), new Vector3(len + 20f, 0.05f, d + 40f), Mats.Lit(ArtDirection.Hex("A69D90"),.08f));
+            Prims.Box(_root, "Outside", new Vector3(cx, -0.12f, d / 2 - 6f), new Vector3(len + 20f, 0.05f, d + 40f), Mats.Unlit(DayNightLighting.InteriorBackdrop()));
+            DistrictRoomArt.ContactShadow(_root, w, d);
             Prims.Box(_root, "Sidewalk", new Vector3(cx, -0.03f, CurbZ / 2), new Vector3(len, 0.06f, -CurbZ), Mats.Lit(new Color(0.55f, 0.54f, 0.52f), 0.15f));
             Material seam = Mats.Lit(new Color(0.45f, 0.44f, 0.43f), 0.1f);
             for (float x = x0 + 1.5f; x < x1; x += 1.5f)

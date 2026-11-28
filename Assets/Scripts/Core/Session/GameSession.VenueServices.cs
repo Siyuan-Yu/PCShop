@@ -68,7 +68,7 @@ namespace PCShopSell.Core.Session
                 || person.Route != null || person.LocationPlaceId != definition.VenueId)
                 return "对方当前不在场";
             if (person.Task == CityPersonTask.Working) return "对方正在值班";
-            if (!string.IsNullOrEmpty(person.ActivityId) || person.Task == CityPersonTask.Participating)
+            if (!string.IsNullOrEmpty(person.ActivityId))
                 return "对方正在参加其他活动";
             long now = Clock.Now.TotalMinutes, end = now + definition.Minutes;
             var employee = Employees.FirstOrDefault(row => PersonIdOf(row.Person) == personId)?.Person;

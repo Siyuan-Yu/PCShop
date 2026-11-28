@@ -248,7 +248,7 @@ namespace PCShopSell.Core.Session
             RegisterProcurementOrder("online-order:" + order.Id, "网购", order.ShopId, store.Id, total.Cents, order.DeliverAtMinute,
                 order.Lines.Select(l => new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = l.PartId, Count = l.Count, SourceId = store.Id }), order.Id, null);
             string where = CourierDestName(destination);
-            Say(manual ? $"下单成功，{total}，明天 10:00 送到{where}。" : $"自动补货下单：{store.Name}，{total}，明天 10:00 送到店里{ShopTag}。");
+            Say(manual ? $"下单成功，扣款 {-total}，明天 10:00 送到{where}。" : $"自动补货下单：{store.Name}，扣款 {-total}，明天 10:00 送到店里{ShopTag}。");
 
             if (manual)
             {

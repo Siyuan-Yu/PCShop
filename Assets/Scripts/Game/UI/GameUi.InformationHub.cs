@@ -42,6 +42,11 @@ namespace PCShopSell.Game.UI
                         S.Clock.Today.TotalDays, prices, w.Rebuild, true);
                     return;
                 }
+                if (tab == 3)
+                {
+                    BuildModelCatalog(w);
+                    return;
+                }
                 var content = w.Content;
                 w.Content = PhoneFlexibleScroll(content, "MarketTabContent");
                 try
@@ -50,7 +55,6 @@ namespace PCShopSell.Game.UI
                     {
                         case 1: BuildIndustryNews(w); break;
                         case 2: BuildCompetitionMarket(w); break;
-                        case 3: BuildModelCatalog(w); break;
                     }
                 }
                 finally { w.Content = content; }

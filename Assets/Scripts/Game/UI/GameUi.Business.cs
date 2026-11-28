@@ -141,7 +141,7 @@ namespace PCShopSell.Game.UI
         }
         private void BuildDirectSupply(Window w)
         {
-            Para(w.Content,"周维成牵线的工厂直供：市场价 84%，每种 3–30 件，次日 10:00 送到主店。可全款，也可 30% 首付、70% 尾款 14 天结清。直供承诺合格交付，不抽次品。",17);
+            Para(w.Content,"周维成牵线的电脑配件直供。价格为市场价的 84%，同型号每批 3–30 件，次日 10:00 送到所选电脑店。配件保证合格。可付全款，或付 30% 首款并在 14 天内结清尾款。",17);
             if(!S.DirectAgreement)
             {
                 string why=S.DirectAgreementBlocker;
@@ -149,7 +149,10 @@ namespace PCShopSell.Game.UI
                 BusinessAction(w.Content,"签订直供协议",S.SignDirectAgreement,w,why==null);return;
             }
             Line(w.Content,$"信用额度 {S.CreditLimit}    已用 {S.SupplierDebtTotal}",17);
-            Ui.Size(Ui.Button(w.Content, "直供下单", () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
+            if (S.DirectSupplyShops.Any())
+                Ui.Size(Ui.Button(w.Content, "直供下单", () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
+            else
+                Line(w.Content, "需要一家可管理的电脑店才能继续下单。", 17, Ui.Dim);
             if(S.SupplierDebts.Count>0) BuildDebtList(w);
         }
 
@@ -158,11 +161,24 @@ namespace PCShopSell.Game.UI
             var parts = PartCatalog.All;
             int selected = 0, quantity = 3;
             bool credit = false;
-            var shop = S.MainShop;
+            var shops = S.DirectSupplyShops.ToArray();
+            if (shops.Length == 0) return;
+            int deliveryShop = Array.IndexOf(shops, S.CurrentShop);
+            if (deliveryShop < 0) deliveryShop = 0;
             OpenWindow("直供下单", 680, 420, w =>
             {
                 var part = parts[selected];
-                Line(w.Content, "送到 " + S.ShopTitle(shop) + " · 次日 10:00", 17, Ui.Accent);
+                var shop = shops[deliveryShop];
+                if (shops.Length == 1)
+                    Line(w.Content, "送到 " + S.ShopTitle(shop) + " · 次日 10:00", 17, Ui.Accent);
+                else
+                {
+                    var delivery = Ui.Row(w.Content, 42, 8);
+                    Ui.Size(Ui.Label(delivery, "送到电脑店", 17), 110);
+                    Ui.Size(Ui.Choice(delivery, shops.Select(S.ShopTitle), deliveryShop,
+                        index => { deliveryShop = index; w.Rebuild(); }), -1, 40, 1);
+                    Ui.Size(Ui.Label(delivery, "次日 10:00", 16), 95);
+                }
                 Ui.Size(Ui.Choice(w.Content, parts.Select(item => item.Name), selected,
                     index => { selected = index; w.Rebuild(); }), -1, 40);
                 var amount = Ui.Row(w.Content, 42, 8);

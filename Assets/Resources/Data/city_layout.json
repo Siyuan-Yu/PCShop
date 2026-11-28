@@ -9794,6 +9794,7 @@
     },
     {
       "id": "shop01",
+      "doorNumber": 6,
       "name": "蜜雪奶茶",
       "kind": "shop",
       "node": "e01",
@@ -9832,6 +9833,7 @@
     },
     {
       "id": "shop03",
+      "doorNumber": 7,
       "name": "大润发超市",
       "kind": "shop",
       "node": "e03",
@@ -9868,6 +9870,7 @@
     },
     {
       "id": "shop05",
+      "doorNumber": 8,
       "name": "老王修鞋",
       "kind": "shop",
       "node": "e05",
@@ -9939,6 +9942,7 @@
     },
     {
       "id": "shop09",
+      "doorNumber": 9,
       "name": "阿芳理发",
       "kind": "shop",
       "node": "e09",
@@ -10048,6 +10052,7 @@
     },
     {
       "id": "shop15",
+      "doorNumber": 10,
       "name": "面包工坊",
       "kind": "shop",
       "node": "e15",
@@ -10066,6 +10071,7 @@
     },
     {
       "id": "shop16",
+      "doorNumber": 11,
       "name": "花语花店",
       "kind": "shop",
       "node": "e16",
@@ -10084,6 +10090,7 @@
     },
     {
       "id": "shop17",
+      "doorNumber": 12,
       "name": "便利蜂",
       "kind": "shop",
       "node": "e17",
@@ -10102,6 +10109,7 @@
     },
     {
       "id": "shop18",
+      "doorNumber": 13,
       "name": "五金杂货",
       "kind": "shop",
       "node": "e18",
@@ -10138,6 +10146,7 @@
     },
     {
       "id": "player_shop",
+      "doorNumber": 5,
       "name": "街尾空铺",
       "kind": "shop",
       "node": "e20",
@@ -10157,6 +10166,7 @@
     },
     {
       "id": "home",
+      "doorNumber": 27,
       "residenceForm": "lane",
       "name": "城郊老破小出租屋",
       "kind": "home",
@@ -10517,6 +10527,7 @@
     },
     {
       "id": "life_unit_s_market_0",
+      "doorNumber": 7,
       "name": "05 社区商业街西侧商铺",
       "street": "s_market",
       "node": "v7_door_life_unit_s_market_0",
@@ -10537,6 +10548,7 @@
     },
     {
       "id": "life_unit_s_market_2",
+      "doorNumber": 8,
       "name": "05 社区商业街东侧商铺",
       "street": "s_market",
       "node": "v7_door_life_unit_s_market_2",
@@ -10557,6 +10569,7 @@
     },
     {
       "id": "life_unit_s_market_3",
+      "doorNumber": 3,
       "name": "05 社区商业街3号商铺",
       "street": "s_market",
       "node": "lake_community_8",
@@ -10577,6 +10590,7 @@
     },
     {
       "id": "life_unit_s_market_4",
+      "doorNumber": 4,
       "name": "05 社区商业街4号商铺",
       "street": "s_market",
       "node": "lake_community_11",
@@ -10597,6 +10611,7 @@
     },
     {
       "id": "life_home_s_market",
+      "doorNumber": 1,
       "name": "05 社区商业街居民住宅",
       "street": "s_market",
       "node": "s_market_1",
@@ -10617,6 +10632,7 @@
     },
     {
       "id": "life_unit_s_services_0",
+      "doorNumber": 3,
       "name": "04 宜居社区街西侧商铺",
       "street": "s_services",
       "node": "v7_door_life_unit_s_services_0",
@@ -10637,6 +10653,7 @@
     },
     {
       "id": "life_unit_s_services_2",
+      "doorNumber": 4,
       "name": "04 宜居社区街东侧商铺",
       "street": "s_services",
       "node": "s_services_2",
@@ -10657,6 +10674,7 @@
     },
     {
       "id": "life_home_s_services",
+      "doorNumber": 27,
       "name": "04 宜居社区街居民住宅",
       "street": "s_services",
       "node": "s_services_1",
@@ -10677,6 +10695,7 @@
     },
     {
       "id": "life_unit_s_night_0",
+      "doorNumber": 5,
       "name": "09 顶奢商业街西侧商铺",
       "street": "s_night",
       "node": "v7_door_life_unit_s_night_0",
@@ -10697,6 +10716,7 @@
     },
     {
       "id": "life_unit_s_night_2",
+      "doorNumber": 6,
       "name": "09 顶奢商业街东侧商铺",
       "street": "s_night",
       "node": "v7_door_life_unit_s_night_2",
@@ -10717,6 +10737,7 @@
     },
     {
       "id": "life_home_s_night",
+      "doorNumber": 1,
       "name": "09 顶奢商业街居民住宅",
       "street": "s_night",
       "node": "v7_door_life_home_s_night",
@@ -10737,6 +10758,7 @@
     },
     {
       "id": "life_unit_s_creative_0",
+      "doorNumber": 3,
       "name": "06 品质商业街西侧商铺",
       "street": "s_creative",
       "node": "v7_door_life_unit_s_creative_0",
@@ -10757,6 +10779,7 @@
     },
     {
       "id": "life_unit_s_creative_2",
+      "doorNumber": 4,
       "name": "06 品质商业街东侧商铺",
       "street": "s_creative",
       "node": "v7_door_life_unit_s_creative_2",
@@ -10777,6 +10800,7 @@
     },
     {
       "id": "life_home_s_creative",
+      "doorNumber": 1,
       "name": "06 品质商业街居民住宅",
       "street": "s_creative",
       "node": "v7_door_life_home_s_creative",
@@ -10797,6 +10821,7 @@
     },
     {
       "id": "life_unit_s_sports_0",
+      "doorNumber": 2,
       "name": "07 公园公寓街西侧商铺",
       "street": "s_sports",
       "node": "v7_door_life_unit_s_sports_0",
@@ -10817,6 +10842,7 @@
     },
     {
       "id": "life_unit_s_sports_2",
+      "doorNumber": 3,
       "name": "07 公园公寓街东侧商铺",
       "street": "s_sports",
       "node": "v7_door_life_unit_s_sports_2",
@@ -10837,6 +10863,7 @@
     },
     {
       "id": "life_home_s_sports",
+      "doorNumber": 39,
       "name": "07 公园公寓街居民住宅",
       "street": "s_sports",
       "node": "v7_door_life_home_s_sports",
@@ -10857,6 +10884,7 @@
     },
     {
       "id": "life_unit_s_expo_0",
+      "doorNumber": 3,
       "name": "08 会展商务街西侧商铺",
       "street": "s_expo",
       "node": "v7_door_life_unit_s_expo_0",
@@ -10877,6 +10905,7 @@
     },
     {
       "id": "life_unit_s_expo_2",
+      "doorNumber": 4,
       "name": "08 会展商务街东侧商铺",
       "street": "s_expo",
       "node": "v7_door_life_unit_s_expo_2",
@@ -10897,6 +10926,7 @@
     },
     {
       "id": "life_home_s_expo",
+      "doorNumber": 1,
       "name": "08 会展商务街居民住宅",
       "street": "s_expo",
       "node": "s_expo_1",
@@ -10917,6 +10947,7 @@
     },
     {
       "id": "life_unit_s_newtown_0",
+      "doorNumber": 5,
       "name": "10 花园别墅街西侧商铺",
       "street": "s_newtown",
       "node": "s_newtown_0",
@@ -10937,6 +10968,7 @@
     },
     {
       "id": "life_unit_s_newtown_2",
+      "doorNumber": 6,
       "name": "10 花园别墅街东侧商铺",
       "street": "s_newtown",
       "node": "s_newtown_2",
@@ -10957,6 +10989,7 @@
     },
     {
       "id": "life_home_s_newtown",
+      "doorNumber": 34,
       "name": "10 花园别墅街居民住宅",
       "street": "s_newtown",
       "node": "s_newtown_1",
@@ -10977,6 +11010,7 @@
     },
     {
       "id": "life_unit_s_oldhomes_0",
+      "doorNumber": 4,
       "name": "01 城郊旧居街西侧商铺",
       "street": "s_oldhomes",
       "node": "s_oldhomes_0",
@@ -10997,6 +11031,7 @@
     },
     {
       "id": "life_unit_s_oldhomes_2",
+      "doorNumber": 5,
       "name": "01 城郊旧居街东侧商铺",
       "street": "s_oldhomes",
       "node": "s_oldhomes_2",
@@ -11017,6 +11052,7 @@
     },
     {
       "id": "life_home_s_oldhomes",
+      "doorNumber": 28,
       "residenceForm": "walkup",
       "name": "01 城郊旧居街居民住宅",
       "street": "s_oldhomes",
@@ -11278,6 +11314,7 @@
     },
     {
       "id": "home_tier1",
+      "doorNumber": 26,
       "name": "宜居改善住宅",
       "kind": "home",
       "node": "v7_home_tier1",
@@ -11295,6 +11332,7 @@
     },
     {
       "id": "home_tier2",
+      "doorNumber": 38,
       "name": "公园豪华公寓",
       "kind": "home",
       "node": "v7_home_tier2",
@@ -11312,6 +11350,7 @@
     },
     {
       "id": "home_tier3",
+      "doorNumber": 33,
       "name": "花园独栋别墅",
       "kind": "home",
       "node": "v7_home_tier3",
@@ -11865,6 +11904,7 @@
     },
     {
       "id": "expansion_shop_s_start_01",
+      "doorNumber": 3,
       "name": "晨光修鞋铺",
       "kind": "shop",
       "node": "lake_old_back_33",
@@ -11885,6 +11925,7 @@
     },
     {
       "id": "expansion_shop_s_start_02",
+      "doorNumber": 2,
       "name": "03 创业商业街 · 2号招租商铺",
       "kind": "shop",
       "node": "lake_old_back_29",
@@ -11905,6 +11946,7 @@
     },
     {
       "id": "expansion_shop_s_start_03",
+      "doorNumber": 4,
       "name": "庆丰五金铺",
       "kind": "shop",
       "node": "lake_old_back_29",
@@ -11945,6 +11987,7 @@
     },
     {
       "id": "expansion_shop_s_oldhomes_01",
+      "doorNumber": 3,
       "name": "邻里杂货铺",
       "kind": "shop",
       "node": "expansion_1052",
@@ -11965,6 +12008,7 @@
     },
     {
       "id": "expansion_shop_s_oldhomes_02",
+      "doorNumber": 2,
       "name": "01 城郊旧居街 · 2号招租商铺",
       "kind": "shop",
       "node": "lake_old_back_48",
@@ -11985,6 +12029,7 @@
     },
     {
       "id": "expansion_shop_s_market_01",
+      "doorNumber": 5,
       "name": "日新文具店",
       "kind": "shop",
       "node": "lake_community_11",
@@ -12005,6 +12050,7 @@
     },
     {
       "id": "expansion_shop_s_market_02",
+      "doorNumber": 2,
       "name": "05 社区商业街 · 2号招租商铺",
       "kind": "shop",
       "node": "s_market_1",
@@ -12025,6 +12071,7 @@
     },
     {
       "id": "expansion_shop_s_market_03",
+      "doorNumber": 6,
       "name": "锦线裁缝铺",
       "kind": "shop",
       "node": "v7_life_bar_tier2",
@@ -12045,6 +12092,7 @@
     },
     {
       "id": "expansion_shop_s_services_01",
+      "doorNumber": 1,
       "name": "04 宜居社区街 · 1号招租商铺",
       "kind": "shop",
       "node": "lake_community_back_31",
@@ -12065,6 +12113,7 @@
     },
     {
       "id": "expansion_shop_s_services_02",
+      "doorNumber": 2,
       "name": "灯下钟表铺",
       "kind": "shop",
       "node": "expansion_1055",
@@ -12085,6 +12134,7 @@
     },
     {
       "id": "expansion_shop_s_sports_01",
+      "doorNumber": 1,
       "name": "青岚画材店",
       "kind": "shop",
       "node": "lake_park_back_22",
@@ -12105,6 +12155,7 @@
     },
     {
       "id": "expansion_shop_s_creative_01",
+      "doorNumber": 1,
       "name": "06 品质商业街 · 1号招租商铺",
       "kind": "shop",
       "node": "expansion_1060",
@@ -12125,6 +12176,7 @@
     },
     {
       "id": "expansion_shop_s_creative_02",
+      "doorNumber": 2,
       "name": "木色手作铺",
       "kind": "shop",
       "node": "lake_park_4",
@@ -12145,6 +12197,7 @@
     },
     {
       "id": "expansion_shop_s_expo_01",
+      "doorNumber": 1,
       "name": "08 会展商务街 · 1号招租商铺",
       "kind": "shop",
       "node": "lake_park_back_33",
@@ -12165,6 +12218,7 @@
     },
     {
       "id": "expansion_shop_s_expo_02",
+      "doorNumber": 2,
       "name": "栖页旧书店",
       "kind": "shop",
       "node": "expansion_1061",
@@ -12185,6 +12239,7 @@
     },
     {
       "id": "expansion_shop_s_night_01",
+      "doorNumber": 3,
       "name": "观湖家饰店",
       "kind": "shop",
       "node": "lake_garden_52",
@@ -12205,6 +12260,7 @@
     },
     {
       "id": "expansion_shop_s_night_02",
+      "doorNumber": 2,
       "name": "09 顶奢商业街 · 2号招租商铺",
       "kind": "shop",
       "node": "lake_garden_52",
@@ -12225,6 +12281,7 @@
     },
     {
       "id": "expansion_shop_s_night_03",
+      "doorNumber": 4,
       "name": "良木修复铺",
       "kind": "shop",
       "node": "s_sports_1",
@@ -12245,6 +12302,7 @@
     },
     {
       "id": "expansion_shop_s_newtown_01",
+      "doorNumber": 1,
       "name": "10 花园别墅街 · 1号招租商铺",
       "kind": "shop",
       "node": "lake_garden_back_44",
@@ -12265,6 +12323,7 @@
     },
     {
       "id": "expansion_shop_s_newtown_02",
+      "doorNumber": 4,
       "name": "松庭织物店",
       "kind": "shop",
       "node": "expansion_1069",
@@ -12285,6 +12344,7 @@
     },
     {
       "id": "expansion_shop_s_newtown_03",
+      "doorNumber": 3,
       "name": "10 花园别墅街 · 3号招租商铺",
       "kind": "shop",
       "node": "lake_garden_back_11",

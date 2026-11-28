@@ -12,6 +12,7 @@ namespace PCShopSell.Game.Runtime
         public const float DefaultPitch = 35f;
         public const float MinPitch = 18f;
         public const float MaxPitch = 78f;
+        private const float StreetMinPitch = 10f;
 
         public static float Yaw = DefaultYaw;
         public static float Pitch = DefaultPitch;
@@ -107,7 +108,9 @@ namespace PCShopSell.Game.Runtime
         public void Orbit(float dYaw, float dPitch)
         {
             Yaw = Mathf.Repeat(Yaw + dYaw, 360f);
-            Pitch = Mathf.Clamp(Pitch + dPitch, MinPitch, MaxPitch);
+            // The street camera has near-plane clearance for a shallower angle.
+            float minPitch = !_locked && !_edit && _cityBounds.HasValue ? StreetMinPitch : MinPitch;
+            Pitch = Mathf.Clamp(Pitch + dPitch, minPitch, MaxPitch);
         }
 
         public void ResetView()

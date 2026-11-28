@@ -261,8 +261,7 @@ namespace PCShopSell.Game
             if(InInterior)Interior.StepBackInside();
             if(Session.CurrentPlace==Session.Home)Session.PrepareCityClothingDeparture(Session.CityOutdoorTemperature(Session.Clock.Now.TotalMinutes));
             Session.Leave();
-            if (Session.OpeningAgencyGuidePending) Session.CancelCityTravel();
-            else Session.ActivateCityTravel(intent);
+            Session.ActivateCityTravel(intent);
         }
         public void StartCityLifePreset(string scenario)
         {

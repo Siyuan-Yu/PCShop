@@ -58,7 +58,7 @@ namespace PCShopSell.Core.Session
             _ventures.Add(new ManagedVenture { PlaceId = placeId, Kind = kind, OpenDay = Clock.Today.TotalDays, LastSettledDay = Clock.Today.TotalDays,
                 CapitalCents = capital.Cents, DepositCents = RealEstate.Deposit(l.Rent).Cents, RentCents = l.Rent.Cents, RentStartDay = Clock.Today.TotalDays, ReserveCents = 500000 });
             _vacant.Remove(placeId); _listings.Remove(l);
-            Flags.Add("tutorial:branch");
+            CompleteQuest(Quests.Get("branch"));
             Say(d.Name + "已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
             return true;
         }

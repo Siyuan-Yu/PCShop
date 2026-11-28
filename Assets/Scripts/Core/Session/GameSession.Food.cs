@@ -123,14 +123,14 @@ namespace PCShopSell.Core.Session
             _ => (WorkAptitude.Charm, "魅力"),
         };
 
-        public static string FishMealWorkEffect(string fishId) => FishingCatalog.RequiresCatch(fishId)
+        public static string FishMealWorkEffect(string fishId) => FishingCatalog.HasCatchBonus(fishId)
             ? FishMealWorkBonus(fishId).label + " +1" : null;
 
         private void ApplyFishPotReward(FoodBatch batch)
         {
             if (string.IsNullOrEmpty(batch.FishPotRewardId)) return;
             MealBaseId(batch.Id, out var fish);
-            if (!FishingCatalog.RequiresCatch(fish?.Id) || !Flags.Add("food:fish-pot:" + batch.FishPotRewardId)) return;
+            if (!FishingCatalog.HasCatchBonus(fish?.Id) || !Flags.Add("food:fish-pot:" + batch.FishPotRewardId)) return;
 
             var (aptitude, label) = FishMealWorkBonus(fish.Id);
             switch (aptitude)

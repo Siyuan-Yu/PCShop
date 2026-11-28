@@ -11,6 +11,7 @@ namespace PCShopSell.Game.UI
     /// </summary>
     public sealed partial class GameUi
     {
+        private const float SmartphoneWidth = 420, SmartphoneHeight = 516;
         private const float PhoneAppWidth = 1500, PhoneAppHeight = 880;
         private Window _phoneWindow;
         private Window _phoneStoreWindow;
@@ -33,7 +34,7 @@ namespace PCShopSell.Game.UI
             if (S == null) return;
             if (_phoneWindow != null && !_phoneWindow.Closed) return;
             _phoneWindow = S.HasSmartphone
-                ? OpenWindow("手机", 516, 852, BuildSmartphone, scrollContent:false, fitContent:true)
+                ? OpenWindow("手机", SmartphoneWidth, SmartphoneHeight, BuildSmartphone, scrollContent: false)
                 : OpenWindow("按键手机", 380, 620, BuildFeaturePhone);
             if(S.HasSmartphone)
             {
@@ -90,37 +91,37 @@ namespace PCShopSell.Game.UI
 
         private void BuildSmartphone(Window w)
         {
-            var layout=w.Content.GetComponent<VerticalLayoutGroup>();
-            layout.padding=new RectOffset(14,14,12,12);layout.spacing=10;
-            RectTransform bar = Ui.Row(w.Content, 36);
-            Ui.Size(Ui.Label(bar, GameSession.ClockText(S.Clock.MinuteOfDay), 22, TextAnchor.MiddleLeft), 120);
-            Ui.Size(Ui.Label(bar, "5G　电量 100%", 18, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
+            RectTransform bar = Ui.Row(w.Content, 32);
+            Ui.Size(Ui.Label(bar, GameSession.ClockText(S.Clock.MinuteOfDay), 20, TextAnchor.MiddleLeft), 96);
+            Ui.Size(Ui.Label(bar, "5G　电量 100%", 17, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
 
             BuildPhoneDesktop(w);
-            Ui.Size(Ui.Button(w.Content, "收起", w.Close, 21), -1, 56);
+            Ui.Size(Ui.Button(w.Content, "收起", w.Close, 19), -1, 52);
         }
 
         private void BuildPhoneDesktop(Window w)
         {
-
             Image wall = Ui.FlatPanel(w.Content, "Wallpaper", Ui.PanelBg);
-            Ui.Size(wall).GetComponent<LayoutElement>().flexibleHeight=1;
-            Ui.VList(wall.rectTransform, 14, 12);
-            var apps = PhoneApps.All.Where(a => S.HasApp(a.Id)).ToList();
-            for (int i = 0; i < apps.Count; i += 3)
+            Ui.Size(wall).GetComponent<LayoutElement>().flexibleHeight = 1;
+            var grid = wall.gameObject.AddComponent<GridLayoutGroup>();
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 3;
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.cellSize = new Vector2(110, 100);
+            grid.spacing = new Vector2(12, 8);
+            grid.padding = new RectOffset(8, 8, 10, 10);
+
+            foreach (var app in PhoneApps.All)
             {
-                RectTransform row = Ui.Row(wall.transform, 169, 12);
-                for (int j = i; j < apps.Count && j < i + 3; j++)
+                if (!S.HasApp(app.Id))
                 {
-                    PhoneAppDef a = apps[j];
-                    Button b = Ui.Button(row, a.Name, () => LaunchApp(w, a.Id), 22, Color.clear);
-                    b.name = "PhoneApp_" + a.Id;
-                    Ui.Size(b, 138, 161);
-                    Ui.ButtonArtwork(b, Ui.PhoneIcon(a.Id), stacked: true, size: 110);
+                    Ui.Rect(wall.transform, "EmptyAppSlot");
+                    continue;
                 }
+                var button = Ui.Button(wall.transform, app.Name, () => LaunchApp(w, app.Id), 18, Color.clear);
+                button.name = "PhoneApp_" + app.Id;
+                Ui.ButtonArtwork(button, Ui.PhoneIcon(app.Id), stacked: true, size: 64);
             }
-            if (apps.Count < PhoneApps.All.Count)
-                Ui.Size(Ui.Label(wall.transform, "更多 app 在「应用商店」", 14, TextAnchor.MiddleLeft, Ui.Dim), -1, 24);
         }
 
         private void LaunchApp(Window w, string id)
@@ -190,7 +191,7 @@ namespace PCShopSell.Game.UI
                     var card = Ui.Size(Ui.Row(row, 88, 8), 0, 88, 1);
                     var icon = Ui.Artwork(card, Ui.PhoneIcon(app.Id));
                     if (icon != null) Ui.Size(icon, 46, 46);
-                    Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=14><color=#615951>{app.Description}</color></size>", 16), 0, 80, 1);
+                    Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=15><color=#615951>{app.Description}</color></size>", 16), 0, 80, 1);
                     Ui.Size(Ui.Button(card, installed ? "打开" : "下载", () =>
                     {
                         if (installed) LaunchApp(w, app.Id);

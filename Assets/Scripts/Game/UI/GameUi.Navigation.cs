@@ -33,7 +33,6 @@ namespace PCShopSell.Game.UI
             double draft = Draft();
             var label = Line(parent, "", 17, Ui.Good);
             Button save = null;
-            Text saveLabel = null;
             var slider = Ui.Slider(parent, (float)minimum, (float)maximum, (float)draft, value =>
             {
                 double next = Math.Max(minimum, Math.Min(maximum, Math.Round(value / step) * step));
@@ -43,11 +42,10 @@ namespace PCShopSell.Game.UI
                 Preview();
             });
             slider.name = key;
-            var row = Ui.Row(parent, 36, 6);
-            save = Ui.Size(Ui.Button(row, "确认" + title, () => { apply(draft); ClearDraft(); }, 17, Ui.ButtonHot, false), -1, 36, 1);
+            var row = Ui.Row(parent, 40, 6);
+            save = Ui.Size(Ui.Button(row, "确认" + title, () => { apply(draft); ClearDraft(); }, 17, Ui.ButtonHot, false), -1, 40, 1);
             save.name = "Save_" + key;
-            saveLabel = save.GetComponentInChildren<Text>();
-            Ui.Size(Ui.Button(row, "还原", ClearDraft, 16, Ui.ButtonSecondary), 90, 36);
+            Ui.Size(Ui.Button(row, "还原", ClearDraft, 17, Ui.ButtonSecondary), 90, 40);
             Preview();
             return Sync;
 
@@ -56,7 +54,6 @@ namespace PCShopSell.Game.UI
                 bool changed = Math.Abs(draft - saved) > .001;
                 label.text = title + $" {draft:0.00}×" + (changed ? " · 待确认" : " · 已保存");
                 if (save != null) save.interactable = changed;
-                if (saveLabel != null) saveLabel.color = changed ? Ui.TextColor : Ui.Dim;
                 onPreview?.Invoke(draft);
             }
             void Sync()

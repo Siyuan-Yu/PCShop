@@ -9,7 +9,7 @@ namespace PCShopSell.Game.Runtime
     public sealed class RaceTrackView:MonoBehaviour
     {
         public RaceTrack Track {get;private set;}
-        private Transform _moving,_player,_gate;private Transform[] _rivals=Array.Empty<Transform>();
+        private Transform _moving,_player;private Transform[] _rivals=Array.Empty<Transform>();
         private readonly Renderer[] _startLamps = new Renderer[3];
         private TrailRenderer[] _skidMarks = Array.Empty<TrailRenderer>();
         private ParticleSystem _tyreSmoke;
@@ -985,18 +985,22 @@ namespace PCShopSell.Game.Runtime
                 _rivals[i] = MotorVisual.Build(_moving, model, paint);
                 _rivals[i].name = i < race.Opponents.Count ? "Rival_" + race.Opponents[i].PersonId : "Rival_" + (i + 1);
             }
-            _gate=Prims.Box(_moving,"NextCheckpoint",Vector3.zero,new Vector3((float)Track.HalfRoad*2,.12f,1),Mats.Unlit(new Color(.3f,1,.55f))).transform;
             Sync(race);
         }
         public void Sync(RaceSimulation r)
         {
-            PlaceMotor(_player,r.X,r.Y,r.Heading);
+            var pose = r.RenderPose;
+            PlaceMotor(_player, pose.X, pose.Y, pose.Heading);
             SyncStartingLights(r.StartLights);
             SyncDriftEffects(r);
-            for(int i=0;i<_rivals.Length;i++){double h;var p=r.RivalPosition(i,out h);PlaceMotor(_rivals[i],p.X,p.Y,h);}
-            var next=Point(r.Next);_gate.localPosition=next+Vector3.up*.27f;_gate.localRotation=Quaternion.LookRotation(Point(r.Next+1)-Point(r.Next));
-            _gate.gameObject.SetActive(r.StartLights == 0 && !r.ShowGo);
+            for (int i = 0; i < _rivals.Length; i++)
+            {
+                var position = r.RivalRenderPosition(i, out double heading);
+                PlaceMotor(_rivals[i], position.X, position.Y, heading);
+            }
         }
+        internal Vector3 RivalNamePosition(int index) => _rivals[index].position + Vector3.up * 2.12f;
+
         private static void PlaceMotor(Transform t,double x,double y,double h){t.localPosition=new Vector3((float)x,.23f,(float)y);t.localRotation=Quaternion.Euler(0,(float)h*Mathf.Rad2Deg,0);}
         public void End()
         {

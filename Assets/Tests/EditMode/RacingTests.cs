@@ -154,11 +154,11 @@ namespace PCShopSell.Tests
             Assert.That(loaded.GarageCapacity(garage.Id), Is.EqualTo(1));
             Assert.That(loaded.EnterNearby(), Is.False);
         }
-        private static void Drive(RaceSimulation r)
+        private static void Drive(RaceSimulation r, int stopAfterLap = int.MaxValue)
         {
-            for(int i=0;i<36000&&!r.Finished;i++)
+            for(int i=0;i<36000&&!r.Finished&&r.Lap<stopAfterLap;i++)
             {
-                var p=r.Track.Points[r.Next];double angle=Math.Atan2(p.X-r.X,p.Y-r.Y)-r.Heading;angle=Math.Atan2(Math.Sin(angle),Math.Cos(angle));
+                var p=r.AtDistance(r.Progress+7,out _);double angle=Math.Atan2(p.X-r.X,p.Y-r.Y)-r.Heading;angle=Math.Atan2(Math.Sin(angle),Math.Cos(angle));
                 double target=Math.Min(r.Model.Speed/7.2*.75,Math.Abs(angle)>.45?5:12);
                 r.Step(1d/60,r.Speed<target?1:-.4,Math.Max(-1,Math.Min(1,angle*3)));
             }
@@ -186,25 +186,61 @@ namespace PCShopSell.Tests
             Assert.Zero(s.Tick(60));
             s.AdvanceClock(60);
             Assert.That(s.Clock.Now.TotalMinutes, Is.EqualTo(start));
-            race.Next = 0;
-            race.X = race.Track.Points[0].X;
-            race.Y = race.Track.Points[0].Y;
-            race.Step(.02, 0, 0);
+            Drive(race, stopAfterLap: 1);
             Assert.That(race.Lap, Is.EqualTo(1));
             Assert.That(race.Finished, Is.False);
-            race.Next = 0;
-            race.X = race.Track.Points[0].X - 1;
-            race.Y = race.Track.Points[0].Y;
-            race.Step(.02, 0, 0);
-            Assert.That(race.Finished, Is.False);
-            race.X = race.Track.Points[0].X;
-            race.Step(.02, 0, 0);
+            Drive(race);
             Assert.That(race.Lap, Is.EqualTo(race.Laps));
             Assert.That(race.Finished, Is.True);
             Assert.That(s.FinishRace(), Is.Not.Null);
             Assert.That(s.Clock.Now.TotalMinutes, Is.EqualTo(start + 80));
             Assert.That(s.Ledger.Balance, Is.EqualTo(cash - Money.FromYuan(100)));
             Assert.That(s.FinishRace(), Is.Null);
+        }
+
+        [Test]
+        public void FullWidthTimingGatesCountTwoForwardLapsAndSettleWithoutWaitingForOtherDrivers()
+        {
+            var track = new RaceTrack
+            {
+                Tier = 0,
+                Points = new[]
+                {
+                    new MapPoint(0,-40), new MapPoint(20,-40), new MapPoint(40,-40), new MapPoint(40,-20),
+                    new MapPoint(40,0), new MapPoint(40,20), new MapPoint(40,40), new MapPoint(20,40),
+                    new MapPoint(0,40), new MapPoint(-20,40), new MapPoint(-40,40), new MapPoint(-40,20),
+                    new MapPoint(-40,0), new MapPoint(-40,-20), new MapPoint(-40,-40), new MapPoint(-20,-40)
+                }
+            };
+            var race = new RaceSimulation(track, MotorCatalog.Get("e_city"), false) { Countdown = 0 };
+            CrossAt(0);
+            Assert.Zero(race.Lap);
+            CrossAt(race.Length * .75);
+            CrossAt(0);
+            Assert.Zero(race.Lap, "只抄近路到黑白线不计圈");
+            for (int lap = 1; lap <= race.Laps; lap++)
+            {
+                for (int sector = 1; sector <= 3; sector++) CrossAt(race.Length * sector / 4);
+                CrossAt(0, forward: false);
+                Assert.AreEqual(lap - 1, race.Lap, "逆向越线不计圈");
+                CrossAt(0);
+                Assert.AreEqual(lap, race.Lap);
+                Assert.AreEqual(lap == race.Laps, race.Finished);
+            }
+            Assert.AreEqual(1, race.Position);
+            Assert.That(race.RivalFinishTime, Is.All.EqualTo(double.PositiveInfinity));
+
+            void CrossAt(double distance, bool forward = true)
+            {
+                var point = race.AtDistance(distance, out double heading);
+                double dx = Math.Sin(heading), dy = Math.Cos(heading);
+                double lateral = track.HalfRoad + .5;
+                race.X = point.X + dy * lateral - dx * (forward ? .1 : -.1);
+                race.Y = point.Y - dx * lateral - dy * (forward ? .1 : -.1);
+                race.Heading = heading + (forward ? 0 : Math.PI);
+                race.Speed = 12;
+                race.Step(1d / 60, 0, 0);
+            }
         }
 
         [Test]
@@ -314,7 +350,7 @@ namespace PCShopSell.Tests
         public void EveryTrackAndVehicleClassCanCompleteUsingDrivingInputs(int tier,string model)
         {
             var r=new RaceSimulation(RaceTracks.All[tier],MotorCatalog.Get(model),true);Drive(r);
-            Assert.That(r.Abandoned,Is.False,$"{model} {tier}: lap {r.Lap}, next {r.Next}, collisions {r.Collisions}");Assert.That(r.Finished,Is.True);Assert.That(r.Lap,Is.EqualTo(r.Track.Laps));
+            Assert.That(r.Abandoned,Is.False,$"{model} {tier}: lap {r.Lap}, progress {r.Progress}, collisions {r.Collisions}");Assert.That(r.Finished,Is.True);Assert.That(r.Lap,Is.EqualTo(r.Track.Laps));
         }
         [TestCase(0, 20, 416.175)]
         [TestCase(1, 28, 540.375)]
@@ -351,6 +387,47 @@ namespace PCShopSell.Tests
             r.Paused=true;double x=r.X;r.Step(.1,1,1);Assert.That(r.X,Is.EqualTo(x));r.Paused=false;r.Recover();Assert.That(r.Penalty,Is.EqualTo(5));Assert.That(r.Lap,Is.Zero);
             for(int i=0;i<900;i++)r.Step(1d/60,1,0);Assert.That(r.Collisions,Is.GreaterThan(0));var fast=new RaceSimulation(RaceTracks.All[0],MotorCatalog.Get("c_fa"),true);fast.Countdown=0;for(int i=0;i<900;i++)fast.Step(1d/60,1,0);Assert.That(fast.Damage,Is.GreaterThan(0));
         }
+        [Test] public void RenderPoseAdvancesBetweenPhysicsTicksAndSnapsOnRecovery()
+        {
+            var race = new RaceSimulation(RaceTracks.All[0], MotorCatalog.Get("e_city"), false) { Countdown = 0 };
+            race.Step(1d / 60, 1, 0);
+            var before = race.RenderPose;
+            var beforeRival = race.RivalRenderPosition(0, out _);
+            var physicalPose = (race.X, race.Y, race.Heading);
+            var rivalProgress = race.RivalProgress[0];
+
+            race.Step(1d / 120, 1, 0);
+            var between = race.RenderPose;
+            var betweenRival = race.RivalRenderPosition(0, out _);
+            Assert.That(between, Is.Not.EqualTo(before));
+            Assert.That(RaceSimulation.Distance(beforeRival, betweenRival), Is.GreaterThan(0));
+            Assert.That((race.X, race.Y, race.Heading), Is.EqualTo(physicalPose));
+            Assert.That(race.RivalProgress[0], Is.EqualTo(rivalProgress));
+
+            race.Paused = true;
+            race.Step(1d / 60, 1, 0);
+            Assert.That(race.RenderPose, Is.EqualTo(between));
+            race.Paused = false;
+            race.Recover();
+            Assert.That(race.RenderPose, Is.EqualTo((race.X, race.Y, race.Heading)));
+        }
+
+        [Test] public void RivalLanePositionAndHeadingAreContinuousAcrossACorner()
+        {
+            var track = new RaceTrack
+            {
+                Tier = 0,
+                Points = new[] { new MapPoint(0, 0), new MapPoint(0, 20), new MapPoint(20, 20), new MapPoint(20, 0) }
+            };
+            var race = new RaceSimulation(track, MotorCatalog.Get("e_city"), false);
+            race.RivalProgress[0] = 19.999;
+            var before = race.RivalPosition(0, out double beforeHeading);
+            race.RivalProgress[0] = 20.001;
+            var after = race.RivalPosition(0, out double afterHeading);
+            Assert.That(RaceSimulation.Distance(before, after), Is.LessThan(.01));
+            Assert.That(Math.Abs(afterHeading - beforeHeading), Is.LessThan(.01));
+        }
+
         [TestCase(0)]
         [TestCase(1439)]
         public void RegisteredRaceIsAvailableAllDayWithoutArrivedRivals(int minute)
@@ -371,6 +448,25 @@ namespace PCShopSell.Tests
             Assert.That(s.ActiveRace.Opponents, Is.Not.Empty);
         }
 
+        [TestCase("e_race")]
+        [TestCase("t_sport")]
+        [TestCase("c_fa")]
+        public void TopFactoryModelFacesAnUpgradedCarOfItsClass(string modelId)
+        {
+            using var initial = Make(42);
+            string vehicleId = PrepareStarterScooter(initial);
+            var save = initial.CreateSave();
+            save.racing.Garage.Single().ModelId = modelId;
+            using var s = GameSession.Load(initial.City, save);
+            EnterStarterRaceWithOpponent(s);
+            Assert.True(s.StartRace(GameSession.StarterRaceTrackId, vehicleId, false));
+            var factory = MotorCatalog.Get(modelId);
+            var rival = s.ActiveRace.Opponents[0].Motor;
+            Assert.AreEqual(factory.Kind, rival.Kind);
+            Assert.Greater(rival.Speed, factory.Speed);
+            Assert.Greater(rival.Acceleration, factory.Acceleration);
+        }
+
         [Test] public void SettlementOnlyOnceNoPrizeForRetiringAndSavedRecords()
         {
             var s=Make(42);var id=PrepareStarterScooter(s);EnterStarterRaceWithOpponent(s);var balance=s.Ledger.Balance.Cents;
@@ -378,10 +474,17 @@ namespace PCShopSell.Tests
             s.ActiveRace.Abandon();Assert.That(s.FinishRace(),Does.Contain("退赛"));var after=s.Ledger.Balance.Cents;Assert.That(s.FinishRace(),Is.Null);Assert.That(s.Ledger.Balance.Cents,Is.EqualTo(after));
             Assert.That(Reload(s).RacingRecords.Single().Starts,Is.EqualTo(1));
         }
-        [Test] public void ActualRaceCompletionCreditsOnceAndMeetsRacer()
+        [Test] public void ActualRaceCompletionSettlesPrizeOnceAndMeetsRacer()
         {
-            var s=Make(42);var id=PrepareStarterScooter(s);EnterStarterRaceWithOpponent(s);Assert.That(s.StartRace("race_0",id,false),Is.True);Drive(s.ActiveRace);
-            Assert.That(s.ActiveRace.Abandoned,Is.False);s.FinishRace();Assert.That(s.IsMet("racer_0"),Is.True);Assert.That(s.Ledger.Entries.Count(e=>e.Category=="赛事奖金"),Is.EqualTo(1));
+            using var s=Make(42);var id=PrepareStarterScooter(s);EnterStarterRaceWithOpponent(s);Assert.That(s.StartRace("race_0",id,false),Is.True);Drive(s.ActiveRace);
+            var race = s.ActiveRace;
+            Assert.True(race.Finished && !race.Abandoned);
+            long prize = race.PrizeForPosition(race.Position);
+            Assert.That(s.FinishRace(), Is.Not.Null);
+            Assert.That(s.IsMet("racer_0"), Is.True);
+            Assert.AreEqual(prize, s.LastRaceSettlement.Prize);
+            Assert.That(s.FinishRace(), Is.Null);
+            Assert.That(s.Ledger.Entries.Count(e => e.Category == "赛事奖金"), Is.EqualTo(prize > 0 ? 1 : 0));
         }
         [Test]
         public void OldCourseBestDoesNotPreventNewBestOrRemoveCareerWins()
@@ -434,7 +537,10 @@ namespace PCShopSell.Tests
             Assert.That(s.IsCityLifeTest,Is.True);Assert.That(s.Garage.Count,Is.EqualTo(9));Assert.That(s.ManagedVentures.Count(v=>v.Kind=="cars"),Is.EqualTo(1));
             Assert.That(s.CurrentPlace.Id,Is.EqualTo("race_0"));Assert.That(s.DistrictAccessTier,Is.EqualTo(3));Assert.That(Reload(s).Garage.Count,Is.EqualTo(9));
         }
-        [Test] public void RealUiCanShowDealerGarageReceptionAndDrivingHud()
+        [TestCase(600, true)]
+        [TestCase(600, false)]
+        [TestCase(47, true)]
+        public void RealUiCanShowDealerGarageReceptionAndDrivingHud(int minute, bool hostAtTrack)
         {
             var s=Make(enroll: false);var root=new GameObject("RacingUiTest");root.SetActive(false);var ctrl=root.AddComponent<PCShopSell.Game.GameController>();
             typeof(PCShopSell.Game.GameController).GetProperty("Session").SetValue(ctrl,s);typeof(PCShopSell.Game.GameController).GetProperty("City").SetValue(ctrl,s.City);
@@ -453,7 +559,20 @@ namespace PCShopSell.Tests
                 ui.CloseAllWindows();
                 PrepareStarterScooter(s);
                 At(s, "race_0");
+                s.Clock.Restore(s.Clock.Today, minute);
+                if (!hostAtTrack) s.CityPersonState("racer_0").LocationPlaceId = null;
+                bool staffed = hostAtTrack && minute >= RacingSchedule.ReceptionOpenMinute;
                 ui.OnEnteredPlace(s.CurrentPlace);
+                bool HasHostPortrait() => ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>())
+                    .Any(rect => rect.name == "RaceHostPortrait");
+                Assert.That(HasHostPortrait(), Is.EqualTo(staffed));
+                if (!staffed)
+                {
+                    var entry = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<UnityEngine.UI.Button>())
+                        .Single(button => button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "进入赛道自助");
+                    entry.onClick.Invoke();
+                    Assert.That(HasHostPortrait(), Is.False);
+                }
                 var practice = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<UnityEngine.UI.Button>())
                     .Single(button => button.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("报名练习") == true);
                 Assert.That(practice.interactable, Is.True);

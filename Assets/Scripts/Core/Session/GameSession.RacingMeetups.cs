@@ -285,14 +285,23 @@ namespace PCShopSell.Core.Session
             return participants.DefaultIfEmpty("").Select((id, index) =>
             {
                 int seed = index == 0 ? 0 : ConversationSeed(id);
+                var model = index == 0 ? models[models.Length - 1] : models[(seed / 11) % models.Length];
+                int tuning = index == 0
+                    ? (model.Speed <= playerModel.Speed * 1.07 ? 1 : 0) + (track.Tier >= 2 ? 1 : 0)
+                    : (track.Tier > 0 && index < 4 ? 1 : 0);
                 return new RaceOpponent
                 {
                     PersonId = id,
-                    Motor = index == 0 ? models[models.Length - 1] : models[(seed / 11) % models.Length],
-                    Pace = index == 0 ? .89 : .79 + .011 * (seed % 9)
+                    Motor = tuning == 0 ? model : MotorCatalog.Performance(new GarageVehicle
+                    {
+                        ModelId = model.Id, Motor = tuning, Battery = tuning, Steering = tuning
+                    }),
+                    Pace = index == 0 ? .985 : .89 + .012 * (seed % 8)
                 };
             }).ToArray();
         }
+
+        public string RaceOpponentName(string personId, int index) => CityPerson(personId)?.Name ?? $"车手 {index + 1}";
 
         private RaceRelationshipChange[] SettleRaceRelationships(RaceSimulation race)
         {
@@ -320,7 +329,7 @@ namespace PCShopSell.Core.Session
             double seconds = race.Elapsed + race.Penalty;
             var entries = race.Opponents.Select((rival, i) => new RaceStanding
             {
-                PersonId = rival.PersonId, Name = CityPerson(rival.PersonId)?.Name ?? "赛场车手",
+                PersonId = rival.PersonId, Name = RaceOpponentName(rival.PersonId, i),
                 Vehicle = rival.Motor.Name, Seconds = race.RivalResultSeconds(i),
                 Invited = RaceInviteFor(rival.PersonId, Clock.Today.TotalDays) != null
             }).ToList();

@@ -14,7 +14,7 @@ namespace PCShopSell.Game.UI
         private static Text ProductText(Transform parent, string text, int size = 18,
             TextAnchor align = TextAnchor.UpperLeft, Color? color = null)
         {
-            var label = Ui.Label(parent, text.Replace("<size=13>", "<size=14>"), size, align, color);
+            var label = Ui.Label(parent, text, size, align, color);
             label.lineSpacing = 1.15f;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             var row = parent.GetComponent<HorizontalLayoutGroup>();
@@ -36,8 +36,8 @@ namespace PCShopSell.Game.UI
 
         private static string ProductLabel(string name, double kg, string detail = null, string unit = "每件",
             string weightSuffix = null) =>
-            name + "\n<size=13><color=#655E52>" + unit + " " + kg.ToString("0.###") + " 千克</color></size>"
+            name + "\n<size=15><color=#655E52>" + unit + " " + kg.ToString("0.###") + " 千克</color></size>"
             + weightSuffix
-            + (string.IsNullOrEmpty(detail) ? "" : "\n<size=13><color=#655E52>" + detail + "</color></size>");
+            + (string.IsNullOrEmpty(detail) ? "" : "\n<size=15><color=#655E52>" + detail + "</color></size>");
     }
 }

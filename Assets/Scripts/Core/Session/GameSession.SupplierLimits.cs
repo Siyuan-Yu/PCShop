@@ -15,12 +15,14 @@ namespace PCShopSell.Core.Session
             productId!=null&&(productId.StartsWith("produce:")||productId.StartsWith("fast:"))?80:40;
         public int SupplierCapacity(string sourceId,string productId)
         {
+            if (IsFarmFishWholesale(sourceId, productId)) return FarmFishWeeklyLimit;
             if (City.HasPlace(sourceId) && City.GetPlace(sourceId) is Place market
                 && market.Kind == PlaceKind.Wholesaler && PartCatalog.Exists(productId))
             {
                 var part = PartCatalog.Get(productId);
-                return WholesaleStallsAt(market).Where(stall => StallCarries(stall, part.Category))
+                int marketCapacity = WholesaleStallsAt(market).Where(stall => StallCarries(stall, part.Category))
                     .Sum(stall => SourceCapacity(stall.Id, productId));
+                return marketCapacity / 2;
             }
             return SourceCapacity(sourceId, productId);
         }
@@ -35,7 +37,9 @@ namespace PCShopSell.Core.Session
         private static string PhysicalProductId(PurchaseOffer offer)=>offer.Kind==PurchaseGoodsKind.Ingredient?"produce:"+offer.Id:
             offer.Kind==PurchaseGoodsKind.Rice?"produce:rice":offer.Kind==PurchaseGoodsKind.Gift||offer.Kind==PurchaseGoodsKind.Part?offer.Id:"kind:"+(int)offer.Kind+":"+offer.Id;
         private static string PhysicalProductId(PurchaseLine line)=>line.Kind==PurchaseGoodsKind.Ingredient?"produce:"+line.PartId:line.Kind==PurchaseGoodsKind.Rice?"produce:rice":line.Kind==PurchaseGoodsKind.Gift||line.Kind==PurchaseGoodsKind.Part?line.PartId:"kind:"+(int)line.Kind+":"+line.PartId;
-        private static string PhysicalSupplyKey(PurchaseOffer offer)=>offer.Source.Id+"|"+PhysicalProductId(offer);
+        private string PhysicalSupplyKey(PurchaseOffer offer) => PhysicalSupplyKey(offer.Source.Id, PhysicalProductId(offer));
+        private string PhysicalSupplyKey(string sourceId, string productId) =>
+            (IsFarmFishWholesale(sourceId, productId) ? FarmBusiness : sourceId) + "|" + productId;
         public int PurchaseLimit(PurchaseOffer offer)=>SupplierCapacity(offer.Source.Id,PhysicalProductId(offer));
         public int PurchaseRemaining(PurchaseOffer offer)=>offer.Kind==PurchaseGoodsKind.Part?StallRemaining(offer.Source,PartCatalog.Get(offer.Id)):
             offer.Kind==PurchaseGoodsKind.Gift||offer.Kind==PurchaseGoodsKind.Ingredient||offer.Kind==PurchaseGoodsKind.Rice?CitySupplierRemaining(offer.Source.Id,PhysicalProductId(offer)):
@@ -51,14 +55,19 @@ namespace PCShopSell.Core.Session
                 string source=line.SourceId??plan.SourceId;
                 if(source==null)source=EmployeePurchaseOffer(line,plan.SourceId)?.Source.Id;
                 if(source==null||!City.HasPlace(source))return false;
-                return (!SupplierClosesOnWeekend(City.GetPlace(source))||day%7<5)&&(ReservationCount(plan,line,day%7)>0||line.BuyMaximum);
+                var place = City.GetPlace(source);
+                string productId = PhysicalProductId(line);
+                if (IsFarmFishWholesale(place, productId) && !FarmFishInRotation(productId, day)) return false;
+                return (!SupplierClosesOnWeekend(place)||day%7<5)&&(ReservationCount(plan,line,day%7)>0||line.BuyMaximum);
             });
         }
         public int NextEmployeePurchaseDay(string employeeId,EmployeePurchasePlan draft=null,int? earliest=null)
         {
             var plan=draft??FindEmployee(employeeId)?.Person.PurchasePlan;if(plan==null)return Clock.Today.TotalDays;
             int next=plan.NextOnOrAfter(earliest??Clock.Today.TotalDays);
-            for(int attempt=0;attempt<14;attempt++){if(SupplierPlanHasDay(plan,next))return next;next=plan.NextOnOrAfter(next+1);}
+            int attempts = plan.Items?.Any(line => IsFarmFishWholesale(line.SourceId ?? plan.SourceId, PhysicalProductId(line))) == true
+                ? (FishingCatalog.MarketRotationWeeks + 1) * GameDate.DaysPerWeek : 14;
+            for(int attempt=0;attempt<attempts;attempt++){if(SupplierPlanHasDay(plan,next))return next;next=plan.NextOnOrAfter(next+1);}
             return -1;
         }
         public string EmployeePurchaseNextText(string employeeId)
@@ -87,7 +96,7 @@ namespace PCShopSell.Core.Session
                     string source=line.SourceId??plan.SourceId;
                     if(source==null)source=EmployeePurchaseOffer(line,plan.SourceId)?.Source.Id;
                     if(line.Kind==PurchaseGoodsKind.Part)source=PurchaseDestinationId(source)??source;
-                    if(source+"|"+PhysicalProductId(line)==key&&SourceWorksOnWeekday(offer,weekday))total+=ReservationCount(plan,line,weekday);
+                    if(PhysicalSupplyKey(source,PhysicalProductId(line))==key&&SourceWorksOnWeekday(offer,weekday))total+=ReservationCount(plan,line,weekday);
                 }
             }
             return total;
@@ -101,7 +110,7 @@ namespace PCShopSell.Core.Session
                 if(PurchaseKey(line)==offer.Key)continue;
                 string source=line.SourceId??draft.SourceId;
                 if(source==null)source=EmployeePurchaseOffer(line,draft.SourceId)?.Source.Id;
-                if(source+"|"+PhysicalProductId(line)==PhysicalSupplyKey(offer))used+=Math.Max(0,line.Count);
+                if(PhysicalSupplyKey(source,PhysicalProductId(line))==PhysicalSupplyKey(offer))used+=Math.Max(0,line.Count);
             }
             return Math.Max(0,PurchaseLimit(offer)-used);
         }
@@ -152,6 +161,38 @@ namespace PCShopSell.Core.Session
 
         private static bool IsRetiredFruitPurchase(PurchaseLine line) => line?.Kind == PurchaseGoodsKind.Gift && line.PartId == Gifts.Fruit;
 
+        private void RebalanceElectronicsReservations(IEnumerable<EmployeeAssignment> buyers)
+        {
+            var stocks = buyers.Select(buyer => buyer.Person.PurchasePlan)
+                .Where(plan => plan.Daily)
+                .SelectMany(plan => (plan.Items ?? Array.Empty<PurchaseLine>())
+                    .Where(line => line?.Kind == PurchaseGoodsKind.Part && line.ReservedByWeekday?.Length == 7)
+                    .Select(line => (Plan: plan, Line: line, MarketId: PurchaseDestinationId(line.SourceId ?? plan.SourceId))))
+                .Where(entry => entry.MarketId != null && City.GetPlace(entry.MarketId).Kind == PlaceKind.Wholesaler)
+                .GroupBy(entry => (entry.MarketId, ProductId: entry.Line.PartId));
+            foreach (var stock in stocks)
+            {
+                int capacity = SupplierCapacity(stock.Key.MarketId, stock.Key.ProductId);
+                for (int day = 0; day < 5; day++)
+                {
+                    long total = stock.Sum(entry => (long)ReservationCount(entry.Plan, entry.Line, day));
+                    if (total <= capacity) continue;
+
+                    // Preserve the relative shares of saved plans. Round cumulatively so the new
+                    // cap can be allocated in whole units without losing any to rounding.
+                    long processed = 0;
+                    int allocated = 0;
+                    foreach (var entry in stock)
+                    {
+                        processed += ReservationCount(entry.Plan, entry.Line, day);
+                        int next = (int)(processed * capacity / total);
+                        entry.Line.ReservedByWeekday[day] = next - allocated;
+                        allocated = next;
+                    }
+                }
+            }
+        }
+
         private void LoadWeeklySupplierPlans()
         {
             var staff = Employees;
@@ -184,6 +225,7 @@ namespace PCShopSell.Core.Session
                     (i.ReservedByWeekday==null||i.ReservedByWeekday.Length!=7||NeedsPurchaseMigration(i,e.Person.PurchasePlan))))
                 .OrderBy(e=>e.Shop.Place.Id,StringComparer.Ordinal).ThenBy(e=>e.Person.Id,StringComparer.Ordinal).ToArray();
             foreach(var worker in legacy)worker.Person.PurchasePlan.Daily=false;
+            RebalanceElectronicsReservations(buyers);
             foreach(var worker in legacy)
             {
                 var plan=worker.Person.PurchasePlan;var schedule=plan.Schedule;plan.HasWeeklySchedule=true;plan.Frequency=schedule;

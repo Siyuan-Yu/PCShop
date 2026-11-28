@@ -1,3 +1,4 @@
+using PCShopSell.Core.Time;
 using PCShopSell.Game.Runtime;
 using PCShopSell.Game.UI;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace PCShopSell.Game
             {
                 _raceView=World.Places[race.Track.Id].Root.GetComponentInChildren<RaceTrackView>();
                 _raceView.Begin(race);_raceOverview=false;
+                _crowdSyncTimer = 0;
                 _raceCameraYaw=_raceView.transform.eulerAngles.y+(float)race.Heading*Mathf.Rad2Deg;
                 _raceCameraPitch=RaceDefaultPitch;_raceCameraOffset=0;_raceZoom=1;_raceOrbiting=false;
                 _raceWasOrthographic=Cam.orthographic;_raceOldFov=Cam.fieldOfView;
@@ -53,12 +55,13 @@ namespace PCShopSell.Game
             float turn = DirectionalInput.Horizontal;
             race.Step(dt,gas,turn,Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
             _raceView.Sync(race);
+            var pose = race.RenderPose;
             float blend=1-Mathf.Exp(-Mathf.Min(dt,.2f)*6);
-            float heading=_raceView.transform.eulerAngles.y+(float)race.Heading*Mathf.Rad2Deg;
+            float heading=_raceView.transform.eulerAngles.y+(float)pose.Heading*Mathf.Rad2Deg;
             // Manual orbit is an offset from the chase direction, retained as the car turns.
             _raceCameraYaw=Mathf.LerpAngle(_raceCameraYaw,heading+_raceCameraOffset,_raceOrbiting?1:blend);
             var forward=Quaternion.Euler(0,heading,0)*Vector3.forward;
-            var position=_raceView.transform.TransformPoint(new Vector3((float)race.X,.23f,(float)race.Y));
+            var position=_raceView.transform.TransformPoint(new Vector3((float)pose.X,.23f,(float)pose.Y));
             float speed=Mathf.Clamp01((float)race.DisplayKph/250f);
             if(_raceOverview)
             {
@@ -78,11 +81,17 @@ namespace PCShopSell.Game
                 _raceCameraFocus=entering?focus:Vector3.Lerp(_raceCameraFocus,focus,blend);
                 Cam.transform.SetPositionAndRotation(_raceCameraFocus-rotation*Vector3.forward*(Mathf.Lerp(RaceFollowDistance,RaceFastFollowDistance,speed)*_raceZoom),rotation);
             }
+            // Keep scenery pedestrians animated without advancing residents' scheduled routes or the city clock.
+            float movementDt = race.Paused ? 0 : Mathf.Min(dt, (float)TimeController.MaxTickSeconds) * (float)TimeController.WorldRate;
+            SyncStreetCrowd(dt, movementDt, visible: true, focus: position);
+            if (!race.Paused) FigureMotion.AdvanceAll(dt, animateIdle: true);
             UpdateWeather(room: false, sheltered: false);
+            Ui.UpdateDrivingRivalNames(Cam, _raceView);
             Ui.UpdateDrivingHud();
             if(race.Finished)
             {
                 _raceView.End();_raceView=null;
+                _crowdSyncTimer = 0;
                 Cam.orthographic=_raceWasOrthographic;Cam.fieldOfView=_raceOldFov;
                 if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=_raceNavigationEvents;
                 string report=Session.FinishRace();_autosaveDue=true;Ui.EndDrivingHud(report);SnapCamera();

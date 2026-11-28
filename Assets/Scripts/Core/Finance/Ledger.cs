@@ -50,11 +50,12 @@ namespace PCShopSell.Core.Finance
         public int Revision { get; private set; }
 
         public Money Balance { get; private set; }
+        internal Money PeakBalance { get; private set; }
         public IReadOnlyList<LedgerEntry> Entries => _entries;
 
         public Ledger(Money openingBalance)
         {
-            Balance = openingBalance;
+            Balance = PeakBalance = openingBalance;
         }
 
         public Ledger() : this(Money.Zero)
@@ -124,10 +125,18 @@ namespace PCShopSell.Core.Finance
             _entries.Clear();
             if (entries != null) _entries.AddRange(entries);
             Balance = balance;
+            PeakBalance = balance;
+            if (_entries.Count > 0)
+            {
+                var first = _entries[0];
+                Money opening = string.IsNullOrEmpty(first.CashAccountId) ? first.BalanceAfter - first.Amount : first.BalanceAfter;
+                PeakBalance = Money.Max(PeakBalance, opening);
+            }
             _sources.Clear();
             _nextEntryId = _entries.Count + 1;
             foreach (var e in _entries)
             {
+                PeakBalance = Money.Max(PeakBalance, e.BalanceAfter);
                 if (!string.IsNullOrEmpty(e.SourceEventId)) _sources[e.SourceEventId] = e;
                 if (long.TryParse(e.EntryId, out var id)) _nextEntryId = Math.Max(_nextEntryId, id + 1);
             }
@@ -162,7 +171,11 @@ namespace PCShopSell.Core.Finance
                 attribution = attribution.AssignShopSale(shopId, accountId);
             if (Existing(attribution, signedAmount, out var existing)) return existing;
             string account=CashAccountOf?.Invoke(attribution,category);
-            if(account==null)Balance += signedAmount;
+            if (account == null)
+            {
+                Balance += signedAmount;
+                PeakBalance = Money.Max(PeakBalance, Balance);
+            }
             else if(signedAmount!=Money.Zero)ChangeCashAccount(account,signedAmount);
             var entry = new LedgerEntry(date, category, signedAmount, memo, Balance, (_nextEntryId++).ToString(), attribution,account);
             _entries.Add(entry);

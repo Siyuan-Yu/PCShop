@@ -44,6 +44,7 @@ namespace PCShopSell.Game.Runtime
     {
         public const int Columns = 4;
         public const int Rows = 3;
+        internal const string PhoneStoreStock = "phone_store_stock";
         private static readonly float[] BoardCenters = { 0.03f, 0.63f, 1.23f, 1.81f };
 
         public static Color CategoryColor(PartCategory c)
@@ -418,12 +419,9 @@ namespace PCShopSell.Game.Runtime
             slot.Glass.sharedMaterial = _tierGlass[tier];
         }
 
-        /// <summary>整机展示台：一张长桌，两个机位。正面朝 -z，台下铺地毯，正面挂“整机现货”灯牌。返回两个机位（没摆机器时隐藏）。</summary>
-        public static List<PcSlot> BuildPcDesk(Transform parent, Vector3 pos, int district = 0)
+        private static Transform BuildDisplayDesk(Transform parent, Vector3 pos, int district, string name, string caption)
         {
-            var root = new GameObject("PcDesk").transform;
-            root.SetParent(parent, false);
-            root.localPosition = pos;
+            var root = PropForms.Group(parent, name, pos);
 
             Material table = district == 3 ? PropForms.Pigment("B5B3AB") : FixtureWood(district);
             Material edge = FixtureEdge(district);
@@ -446,8 +444,16 @@ namespace PCShopSell.Game.Runtime
             else if (district == 0)
             {
                 PropForms.Box(root, "DisplaySign", 0,.691f,-.442f,.9f,.109f,.021f,PropForms.Ink);
-                Prims.SignText(root, "商 品 展 示", new Vector3(0,.693f,-.457f),.78f,.078f,ArtDirection.Cream);
+                Prims.SignText(root, caption, new Vector3(0,.693f,-.457f),.78f,.078f,ArtDirection.Cream);
             }
+            return root;
+        }
+
+        /// <summary>整机展示台：两个机位，没摆机器时隐藏。</summary>
+        public static List<PcSlot> BuildPcDesk(Transform parent, Vector3 pos, int district = 0)
+        {
+            var root = BuildDisplayDesk(parent, pos, district, "PcDesk", "商 品 展 示");
+            Material edge = FixtureEdge(district);
             var slots = new List<PcSlot>();
             for (int i = 0; i < 2; i++)
             {
@@ -471,6 +477,42 @@ namespace PCShopSell.Game.Runtime
             return slots;
         }
 
+        private static void BuildPhoneDesk(Transform parent, int district)
+        {
+            var root = BuildDisplayDesk(parent, Vector3.zero, district, "PhoneDesk", "手 机 体 验");
+            Material stand = FixtureEdge(district);
+            Material screen = Mats.Lit(ArtDirection.Hex("547581"), .43f);
+            var finishes = new[] { "363B3F", "CBC0A7", "50685F" };
+            for (int i = 0; i < finishes.Length; i++)
+            {
+                float x = (i - 1) * .63f;
+                PropForms.Box(root, "PhoneCradle", x, .855f, 0, .24f, .05f, .25f, stand);
+                var handset = PropForms.Group(root, "DisplayPhone", new Vector3(x, .946f, 0));
+                handset.localRotation = Quaternion.Euler(54f, 0, 0);
+                PropForms.Box(handset, "PhoneBody", 0, 0, 0, .195f, .354f, .03f, PropForms.Pigment(finishes[i]));
+                PropForms.Box(handset, "PhoneBezel", 0, 0, -.016f, .18f, .336f, .007f, PropForms.Ink);
+                PropForms.Box(handset, "PhoneScreen", 0, -.008f, -.021f, .161f, .301f, .004f, screen);
+                PropForms.Box(handset, "Earpiece", 0, .151f, -.021f, .037f, .005f, .004f, stand);
+            }
+        }
+
+        private static ShelfDisplay BuildPhoneShelf(Transform root, int district)
+        {
+            BuildShelfFrame(root, district);
+            PropForms.Box(root, "PhoneShelfSign", 0, 1.93f, -.1f, 1f, .14f, .04f, FixtureEdge(district));
+            Prims.SignText(root, "智 能 手 机", new Vector3(0, 1.93f, -.125f), .9f, .12f, ArtDirection.Cream);
+            Material box = PropForms.Pigment("C7BCA4");
+            Material label = PropForms.Pigment("717F79");
+            for (int row = 0; row < Rows; row++)
+                for (int i = 0; i < Columns; i++)
+                {
+                    float x = (i - 1.5f) * .29f, y = BoardCenters[row] + .115f;
+                    PropForms.Box(root, "PhoneBox", x, y, 0, .21f, .19f, .25f, box);
+                    PropForms.Box(root, "PhoneBoxLabel", x, y, -.127f, .077f, .11f, .004f, label);
+                }
+            return new ShelfDisplay { Goods = true, KindId = PhoneStoreStock };
+        }
+
         /// <summary>
         /// 一件店面设施的模型（货架 / 收银台 / 展示桌 / 装机操作台），局部坐标：原点在占地中心的地面上，正面朝 -z，
         /// 摆放时由 <see cref="FurnitureVisuals.Place"/> 按 Rot 转。要拿到的东西（货架陈列、机位、发光屏幕）挂在 <see cref="FixtureHandle"/> 上。
@@ -484,7 +526,7 @@ namespace PCShopSell.Game.Runtime
             switch (def.Fixture)
             {
                 case FixtureKind.Shelf:
-                    h.Shelf = BuildShelfFor(root, kindId, district);
+                    h.Shelf = kindId == PhoneStoreStock ? BuildPhoneShelf(root, district) : BuildShelfFor(root, kindId, district);
                     if (def.ShelfKg > Core.Inventory.ShelfKinds.CapacityKg)
                     {
                         // 加固架用蓝钢，重型用深灰钢，两侧额外增加螺栓和加强柱。
@@ -501,6 +543,12 @@ namespace PCShopSell.Game.Runtime
                     BuildCounter(root, w, d, district);
                     break;
                 case FixtureKind.Display:
+                    if (kindId == PhoneStoreStock)
+                    {
+                        BuildPhoneDesk(root, district);
+                        pickH = 1.5f;
+                        break;
+                    }
                     h.Slots.AddRange(BuildPcDesk(root, Vector3.zero, district));
                     var displayKind=Core.Inventory.ShelfKinds.Get(kindId);
                     if(displayKind!=null)

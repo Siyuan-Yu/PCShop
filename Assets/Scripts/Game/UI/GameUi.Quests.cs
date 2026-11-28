@@ -17,16 +17,17 @@ namespace PCShopSell.Game.UI
         private Button _questActionButton;
         private Action _questAction;
         private Place _trackedQuestTravelDestination;
-        private ShortcutMenu _trackedQuestShortcut;
+        private string _trackedQuestTravelLesson;
         private string _questSeen;
         private bool _questInitialized;
         private Window _questWindow;
         private Window _questPopup;
         private bool _questHidden;
         private QuestDef _pendingNext;
+        private const string QuestAnnouncementSeenPrefix = "tutorial:announced:";
         private const string OpeningMallTravelLabel = "前往家具城";
 
-        /// <summary>任务完成 / 换任务时强制弹窗（冒烟测试脚本会关掉，免得挡住脚本流程）。</summary>
+        /// <summary>是否显示任务公告（冒烟脚本可关闭）。</summary>
         public bool QuestPopups = true;
 
         public void ResetGuideState()
@@ -35,6 +36,9 @@ namespace PCShopSell.Game.UI
             _openingCounterPendingAction = null;
             _openingCounterRejectedAction = null;
             _scheduledPropertyPopups.Clear();
+            _trackedQuestTravelDestination = null;
+            _trackedQuestTravelLesson = null;
+            RequiredTravelGuideVisible = false;
             _questSeen = null;
             _questInitialized = false;
             _questWindow = null;
@@ -48,7 +52,7 @@ namespace PCShopSell.Game.UI
         private void BuildQuestTracker(Transform root)
         {
             _questPanel = Ui.PaperPanel(root, "QuestTracker", Ui.NoteStock, lifted: true);
-            _questPanel.rectTransform.Anchor(0, 1, 0, 1, 16, -332, -420, 82);
+            _questPanel.rectTransform.Anchor(0, 1, 0, 1, 16, -332, -420, 88);
             Ui.Trim(_questPanel.rectTransform, "TaskPaperEdge", Ui.FlatWellEdge, 1);
             var rail = Ui.Panel(_questPanel.transform, "TaskRail", Ui.FlatHotEdge);
             rail.rectTransform.Anchor(0, 0, 0, 1, 1, 8, -4, 8);
@@ -72,31 +76,28 @@ namespace PCShopSell.Game.UI
             _questText.rectTransform.Anchor(0, 0, 1, 1, 16, 58, 16, 76);
             _questText.verticalOverflow = VerticalWrapMode.Truncate;
 
-            _questActionButton = Ui.Button(_questPanel.transform, "", ActivateQuestAction, 18, Ui.ButtonHot,
-                exclusiveEmphasis: false);
+            _questActionButton = Ui.Button(_questPanel.transform, "", ActivateQuestAction, 18, Ui.ButtonHot);
             _questActionButton.name = "QuestPrimaryAction";
             _questActionText = _questActionButton.GetComponentInChildren<Text>();
-            ((RectTransform)_questActionButton.transform).Anchor(0, 0, .74f, 0, 14, 12, 4, -49);
+            ((RectTransform)_questActionButton.transform).Anchor(0, 0, .74f, 0, 14, 10, 4, -56);
             var help = Ui.Button(_questPanel.transform, "详情", OpenTrackedQuestDetails, 16);
-            _questDetails = ((RectTransform)help.transform).Anchor(.74f, 0, 1, 0, 4, 12, 14, -49);
+            _questDetails = ((RectTransform)help.transform).Anchor(.74f, 0, 1, 0, 4, 10, 14, -56);
             var close = Ui.Button(_questPanel.transform, "×", () =>
             {
                 _questHidden = true;
                 UpdateQuestTracker();
             }, 20);
-            ((RectTransform)close.transform).Anchor(1, 1, 1, 1, -38, -36, 6, 6);
+            ((RectTransform)close.transform).Anchor(1, 1, 1, 1, -46, -46, 6, 6);
             close.Tip("收起任务条（顶栏“任务”按钮可重新打开）");
             _questPanel.gameObject.SetActive(false);
         }
 
         private void ActivateQuestAction()
         {
-            if (S.OpeningAgencyGuidePending)
-            {
-                if (!AnyModalOpen && S.StartOpeningAgencyTravel()) UpdateFirstUseGuide();
-                return;
-            }
+            bool guidedTravel = RequiredTravelGuideVisible;
+            if (guidedTravel && _requiredGuideTarget != _questActionButton) return;
             _questAction?.Invoke();
+            if (guidedTravel) UpdateFirstUseGuide();
         }
 
         /// <summary>顶栏“任务”按钮：打开当前任务说明，并重新显示左上角的任务条。</summary>
@@ -131,11 +132,17 @@ namespace PCShopSell.Game.UI
         {
             if (_questPanel == null) return;
             _trackedQuestTravelDestination = null;
-            _trackedQuestShortcut = null;
+            _trackedQuestTravelLesson = null;
             if (OpeningMealPreludePending) { _questPanel.gameObject.SetActive(false); return; }
             QuestDef q = S.CurrentQuest();
+            bool openingGuidesFinished = S.OpeningGuidesFinished;
+            var sponsorGuide = S.VenueSponsorGuideQuest();
+            var district = S.CurrentDistrictNode;
+            string noticeId = openingGuidesFinished
+                ? sponsorGuide?.Id ?? district?.Id ?? (S.FirstChapterTrialCompleted ? null : q?.Id)
+                : q?.Id;
             QuestDef done = S.PendingQuestCompletion();
-            if (!QuestPopups)
+            if (!QuestPopups || openingGuidesFinished)
             {
                 while (done != null)
                 {
@@ -143,17 +150,31 @@ namespace PCShopSell.Game.UI
                     done = S.PendingQuestCompletion();
                 }
             }
-            if (_questInitialized && _questSeen != q?.Id && !S.IsGameOver)
+            if (!_questInitialized && openingGuidesFinished && noticeId != null)
+                S.Flags.Add(QuestAnnouncementSeenPrefix + noticeId);
+            if (!openingGuidesFinished && sponsorGuide != null)
+                S.Flags.Add(QuestAnnouncementSeenPrefix + sponsorGuide.Id);
+            if (_questInitialized && _questSeen != noticeId && !S.IsGameOver)
             {
                 _pendingNext = null;
-                if (done == null && q != null)
+                if (done == null && noticeId != null
+                    && (!openingGuidesFinished || noticeId != "community.intro"
+                        && !S.Flags.Contains(QuestAnnouncementSeenPrefix + noticeId)))
                 {
-                    if (QuestPopups && !q.QuietTransition) _pendingNext = q;
-                    else Toast("新任务：" + q.Title);
+                    QuestDef next = openingGuidesFinished
+                        ? sponsorGuide ?? (district == null ? q : new QuestDef { Id = district.Id, Title = district.Title, Short = district.Objective })
+                        : q;
+                    if (QuestPopups && (openingGuidesFinished || !next.QuietTransition)) _pendingNext = next;
+                    else
+                    {
+                        if (openingGuidesFinished) S.Flags.Add(QuestAnnouncementSeenPrefix + next.Id);
+                        Toast("新任务：" + next.Title);
+                    }
                 }
             }
             _questInitialized = true;
-            _questSeen = q?.Id;
+            _questSeen = noticeId;
+            if (S.OpeningAgencyGuidePending && _pendingNext?.Id == "rent") _pendingNext = null;
 
             bool canAnnounce = !MainMenuOpen && !OpeningMealRestricted && !S.IsGameOver && !S.IsWorking
                 && !S.Racing && !S.CityActivityExclusive && !FishingInputActive && !OnsiteInputActive
@@ -173,20 +194,21 @@ namespace PCShopSell.Game.UI
             }
             if (_pendingNext != null && canAnnounce && !AnyModalOpen && !S.RequiredTutorialPaused && !S.OpeningAgencyGuidePending)
             {
+                if (openingGuidesFinished) S.Flags.Add(QuestAnnouncementSeenPrefix + _pendingNext.Id);
                 OpenQuestPopup(null, _pendingNext);
                 _pendingNext = null;
             }
 
-            if (S.VenueSponsorGuideQuest() is QuestDef sponsorGuide)
+            if (sponsorGuide != null)
             {
                 bool show = !_questHidden && !S.IsGameOver && !_ctrl.Placing;
                 _questPanel.gameObject.SetActive(show);
-                if (show)
+                if (!S.IsGameOver && !_ctrl.Placing)
                 {
                     var (label, action, travel) = QuestAction(sponsorGuide.Target, sponsorGuide.GuideDestination);
                     SetQuestCard("经营引导", sponsorGuide.Title, sponsorGuide.Short,
                         GuideLocation(sponsorGuide.Target, sponsorGuide.GuideDestination), ProgressOf(sponsorGuide), label, action,
-                        travelDestination: travel);
+                        travelDestination: travel, travelQuestId: sponsorGuide.Id);
                 }
                 return;
             }
@@ -200,12 +222,12 @@ namespace PCShopSell.Game.UI
                     "顾客到场后付费，老板自用免费。", null, "场馆管理", () => OpenVenueManagement(S.CurrentPlace));
                 return;
             }
-            var district = S.CurrentDistrictNode;
             string invitation = S.DistrictInvitationStatus;
-            bool visible = (q != null || district != null || invitation != null || S.FirstChapterTrialCompleted)
+            bool hasCard = q != null || district != null || invitation != null || S.FirstChapterTrialCompleted;
+            bool visible = hasCard
                 && (!_questHidden || showMallTravel || showRenovationTravel) && !S.IsGameOver && !_ctrl.Placing;
             _questPanel.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!hasCard || S.IsGameOver || _ctrl.Placing) return;
             if (S.FirstChapterTrialCompleted)
                 SetQuestCard("试玩完成", "城郊经营目标已达成", "可以继续在城郊经营。", progress: "5 家店 · 100 万元自有现金 · 无贷款");
             else if (showMallTravel)
@@ -225,16 +247,17 @@ namespace PCShopSell.Game.UI
                 if (q.Target == QuestTarget.BankSecurities && S.BankTutorialPaused)
                     next = S.BankBorrowTutorialPending ? "在柜台了解借款" : "在柜台打开「证券交易」";
                 SetQuestCard(heading, q.Title, next, GuideLocation(q.Target, q.GuideDestination), ProgressOf(q)?.Split('\n')[0], label, action,
-                    travelDestination: travel);
+                    travelDestination: travel, travelQuestId: q.Id);
             }
         }
 
         private void SetQuestCard(string heading, string title, string next, string status = null, string progress = null,
-            string actionLabel = null, Action action = null, float? completion = null, Place travelDestination = null)
+            string actionLabel = null, Action action = null, float? completion = null, Place travelDestination = null,
+            string travelQuestId = null)
         {
             _trackedQuestTravelDestination = travelDestination;
-            _trackedQuestShortcut = FindQuestShortcut(travelDestination);
-            if (_trackedQuestShortcut != null || QuestUsesOpeningTravelShortcut(travelDestination)) action = null;
+            _trackedQuestTravelLesson = !S.OpeningGuidesFinished && travelDestination != null && travelQuestId != null
+                ? $"tutorial:quest-shortcut:{travelQuestId}:{travelDestination.Id}" : null;
             bool showProgress = !string.IsNullOrEmpty(progress);
             _questHeading.text = heading;
             _questTitle.text = title;
@@ -256,11 +279,6 @@ namespace PCShopSell.Game.UI
             }
             RefreshToastPlacement();
         }
-
-        private bool QuestUsesOpeningTravelShortcut(Place destination) => destination != null
-            && OpeningTravelGuide().destination == destination && FindQuestShortcut(destination, allowTemporaryDestination: true) != null;
-
-        private bool QuestUsesShortcut(Place destination) => FindQuestShortcut(destination) != null || QuestUsesOpeningTravelShortcut(destination);
 
         private static string QuestPaperInk(string text) => Ui.EmphasizeReading(text?.Replace("<color=#FFC966>", "<color=#80551F>"));
 
@@ -388,26 +406,31 @@ namespace PCShopSell.Game.UI
                     return QuestPlaceAction("回家做饭", S.Home);
                 case QuestTarget.Bed:
                     var home = S.CanSleepAt(S.CurrentPlace) ? S.CurrentPlace : SelectedShortcut(SleepShortcut);
-                    if (home == null || S.CityIntent?.TargetPlaceId == home.Id) return default;
+                    if (home == null) return default;
                     return home == S.CurrentPlace ? ("走到床边", () => _ctrl.GoHomeToSleep(home), null)
-                        : ("回家睡觉", () => _ctrl.GoHomeToSleep(home), home);
+                        : ("回家睡觉", () =>
+                        {
+                            if (!ResumeQuestTravel(home.Id)) TravelHomeShortcut(home);
+                        }, home);
                 case QuestTarget.Agency:
                 case QuestTarget.Ventures: return QuestPlaceAction("前往中介", destination ?? (S.City.HasPlace("agency") ? S.City.GetPlace("agency") : null));
                 case QuestTarget.Mall: return QuestPlaceAction(OpeningMallTravelLabel, S.OpeningFurnitureMall);
                 case QuestTarget.PhoneShop: return QuestPlaceAction("前往手机店", S.City.Places.FirstOrDefault(p => p.Business == GameSession.PhoneBusiness));
                 case QuestTarget.BankSecurities:
                     if (S.AtBank) return ("打开银行柜台", () => OpenBank(S.CurrentPlace), null);
-                    if (S.BankPlace == null || S.CityIntent?.TargetPlaceId == S.BankPlace.Id) return default;
                     return QuestPlaceAction("前往银行", S.BankPlace);
                 case QuestTarget.VenueSponsorship:
-                    if (destination == null || S.CityIntent?.TargetPlaceId == destination.Id) return default;
-                    return QuestPlaceAction("前往" + destination.Name, destination);
+                    return destination == null ? default : QuestPlaceAction("前往" + destination.Name, destination);
                 case QuestTarget.ScooterDealer: return QuestPlaceAction("前往顺丰车行", ScooterDealer);
                 case QuestTarget.RacingEnrollment:
                     if (S.RacingUnlocked || S.RacingQualificationBlocker != null) return default;
                     if (S.CurrentPlace?.Id == GameSession.StarterRaceGarageId)
                         return ("找负责人办理登记", OpenMotorGarage, null);
-                    return ("前往城郊赛场车库", () => S.BeginCityTravel(GameSession.StarterRaceGarageId, enter: false), null);
+                    return ("前往城郊赛场车库", () =>
+                    {
+                        if (!ResumeQuestTravel(GameSession.StarterRaceGarageId))
+                            S.BeginCityTravel(GameSession.StarterRaceGarageId, enter: false);
+                    }, null);
                 case QuestTarget.Market:
                     if (destination != null) return QuestPlaceAction("前往进货", destination);
                     if (S.ShopSupplyMarketId(S.RetailKind) is string marketId)
@@ -432,9 +455,19 @@ namespace PCShopSell.Game.UI
 
         private (string label, Action action, Place travel) QuestPlaceAction(string label, Place place)
         {
-            if (place == null || S.CityIntent?.TargetPlaceId == place.Id) return default;
+            if (place == null) return default;
             return S.CurrentPlace == place ? ("打开" + place.Name, () => OnEnteredPlace(place), null)
-                : (label, () => S.BeginCityTravel(place.Id), place);
+                : (label, () =>
+                {
+                    if (!ResumeQuestTravel(place.Id) && !HandleOpeningPlaceTravel(place)) S.BeginCityTravel(place.Id);
+                }, place);
+        }
+
+        private bool ResumeQuestTravel(string destinationId)
+        {
+            if (S.CityIntent is not { Cancelled: false } intent || intent.TargetPlaceId != destinationId) return false;
+            S.Time.SetPaused(false);
+            return true;
         }
 
         private (string label, Action action, Place travel) QuestShopAction(ShopTab tab, string label, Place destination = null)
@@ -443,7 +476,7 @@ namespace PCShopSell.Game.UI
                 return QuestPlaceAction(tab == ShopTab.Staff ? "前往要招人的店" : tab == ShopTab.Counter ? "前往店铺" : "前往新店", destination);
             if (!S.HasShop) return default;
             if (S.InPlayerShop) return (label, () => { OpenDock(); SelectTab(tab); }, null);
-            return QuestPlaceAction("前往自己的店", S.PlayerShopPlace);
+            return QuestPlaceAction(tab == ShopTab.Renovate ? "前往店铺" : "前往自己的店", S.PlayerShopPlace);
         }
 
         private string ProgressOf(QuestDef q)
@@ -462,7 +495,8 @@ namespace PCShopSell.Game.UI
         {
             if(S.IsOwnedVenue(S.CurrentPlace)){OpenVenueManagement(S.CurrentPlace);return;}
             UpdateQuestTracker();
-            if (S.CurrentQuest() == null && S.CurrentDistrictNode == null && S.DistrictInvitationStatus == null && !S.FirstChapterTrialCompleted) return;
+            if (S.CurrentQuest() == null && S.CurrentDistrictNode == null && S.DistrictInvitationStatus == null
+                && !S.FirstChapterTrialCompleted && !S.VenueSponsorSideQuestAvailable) return;
             if (_questWindow != null && !_questWindow.Closed) { _questWindow.Rebuild(); return; }
             _questWindow = OpenWindow("当前任务", 960, 620, BuildGuideWindow, onClosed: () => _questWindow = null, fitContent: true);
         }
@@ -471,6 +505,7 @@ namespace PCShopSell.Game.UI
         private void OpenQuestPopup(QuestDef done, QuestDef next, Action onContinue = null)
         {
             if (_questPopup != null && !_questPopup.Closed) _questPopup.Close();
+            bool optionalNotice = done == null && S.OpeningGuidesFinished;
             bool animateOnOpen = true;
             _questPopup = OpenWindow(done != null ? "任务完成" : "新任务", 620, 420, w =>
             {
@@ -481,7 +516,7 @@ namespace PCShopSell.Game.UI
                     var title = Line(w.Content, "✓ " + done.Title, 23, Ui.Good);
                     reveal?.Fade(title.transform, .03f);
                     reveal?.Emphasize(title.transform, .03f);
-                    string rewardText = done.RewardText(S);
+                    string rewardText = done.RewardText(S, completed: onContinue != null);
                     if (!string.IsNullOrEmpty(rewardText))
                     {
                         var reward = Para(w.Content, "获得：" + rewardText, 18, Ui.Accent);
@@ -491,28 +526,49 @@ namespace PCShopSell.Game.UI
                 if (next != null)
                 {
                     Line(w.Content, "接下来：" + next.Title, 21, Ui.Accent);
-                    Para(w.Content, GuideLocation(next.Target, next.GuideDestination), 16, Ui.Dim);
+                    if (!optionalNotice) Para(w.Content, GuideLocation(next.Target, next.GuideDestination), 16, Ui.Dim);
                     Para(w.Content, QuestPaperInk(next.Short), 18);
-                    ProgressLine(w.Content, next, 16);
+                    if (!optionalNotice) ProgressLine(w.Content, next, 16);
                 }
                 Ui.Size(Ui.Button(w.Content, "继续游戏", () =>
                 {
                     onContinue?.Invoke();
                     w.Close();
-                    if (onContinue != null) UpdateQuestTracker();
+                    if (onContinue != null)
+                    {
+                        if (S.OpeningAgencyGuidePending || S.OpeningMallTravelPending || done?.Id == "shelf")
+                            RefreshOpeningTutorialHandoff();
+                        else UpdateQuestTracker();
+                    }
                 }, 18, onContinue != null ? Ui.ButtonHot : Ui.ButtonBg), -1, 42);
                 PlayUiReveal(reveal);
-            }, closable: onContinue == null, onClosed: () => _questPopup = null, fitContent: true);
+            }, holds: !optionalNotice,
+                closable: onContinue == null, onClosed: () => _questPopup = null, fitContent: true);
         }
 
         private void BuildGuideWindow(Window w)
         {
             BuildDistrictMessage(w.Content);
+            if (S.VenueSponsorSideQuestAvailable)
+            {
+                var side = Quests.VenueSponsorSideQuest;
+                bool completed = S.QuestCompleted(side.Id);
+                var card = QuestDetailCard(w.Content, "VenueSponsorSideQuest", 1);
+                SectionBand(card, "可选支线");
+                var row = Ui.Row(card, 34, 8);
+                Ui.Size(Line(row, side.Title, 21, Ui.Accent), 0, -1, 1);
+                Line(row, completed ? "已完成 · " + side.Progress(S) : side.Progress(S), 17, Ui.Good);
+                if (!completed)
+                {
+                    Para(card, side.Hint, 17);
+                    Para(card, "完成奖励　" + side.RewardText(S), 17, Ui.Good);
+                }
+            }
             var q = S.VenueSponsorGuideQuest() ?? S.CurrentQuest();
             if (q == null)
             {
                 int n = Quests.All.Count(x => S.QuestCompleted(x.Id));
-                if (!S.FirstChapterTrialCompleted)
+                if (!S.FirstChapterTrialCompleted && !S.VenueSponsorSideQuestAvailable)
                     Para(w.Content, $"暂时没有新任务（已完成 {n} 个）。继续经营，达到下一阶段的条件时会弹出新任务。", 20);
                 Ui.Size(Ui.Button(w.Content, "继续", w.Close, 18, Ui.ButtonHot), -1, 42);
                 return;
@@ -554,12 +610,11 @@ namespace PCShopSell.Game.UI
                 Line(status, "办理地点 / 入口", 20, Ui.Accent);
                 Para(status, QuestPaperInk(location), 18);
             }
-            if (q.Reward != null)
-                Para(w.Content, "完成奖励　" + QuestPaperInk(q.RewardText(S)), 18, Ui.Good);
+            Para(w.Content, "完成奖励　" + QuestPaperInk(q.RewardText(S)), 18, Ui.Good);
             if (q.Target == QuestTarget.RacingEnrollment || q.Target == QuestTarget.BankSecurities)
             {
-                var (label, action, travel) = QuestAction(q.Target, q.GuideDestination);
-                if (action != null && !QuestUsesShortcut(travel))
+                var (label, action, _) = QuestAction(q.Target, q.GuideDestination);
+                if (action != null)
                     Ui.Size(Ui.Button(w.Content, label, () => { w.Close(); action(); }, 18, Ui.ButtonHot), -1, 44);
                 else
                     Ui.Size(Ui.Button(w.Content, "继续经营", w.Close, 18, Ui.ButtonHot), -1, 44);
@@ -578,9 +633,9 @@ namespace PCShopSell.Game.UI
             }
             else
             {
-                var (label, action, travel) = QuestAction(q.Target, q.GuideDestination);
+                var (label, action, _) = QuestAction(q.Target, q.GuideDestination);
                 var actions = Ui.Row(w.Content, 52, 12);
-                if (action != null && !QuestUsesShortcut(travel))
+                if (action != null)
                     Ui.Size(Ui.Button(actions, label, () => { w.Close(); action(); }, 18, Ui.ButtonHot), 0, 52, 1);
                 Ui.Size(Ui.Button(actions, "继续游戏", w.Close, 18), 0, 52, 1);
             }

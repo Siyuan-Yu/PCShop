@@ -18,8 +18,8 @@ namespace PCShopSell.Tests
         [Test]
         public void AuthoredCandidatesAndFamiliarityCurveMatchTheApprovedRules()
         {
-            Assert.AreEqual(24, CityLifeCatalog.People.Count(p => GameSession.IsRomanceCandidate(p.Id)));
-            Assert.AreEqual(12, CityLifeCatalog.People.Count(p => GameSession.HasRelationshipStory(p.Id) && GameSession.IsRomanceCandidate(p.Id)));
+            Assert.AreEqual(25, CityLifeCatalog.People.Count(p => GameSession.IsRomanceCandidate(p.Id)));
+            Assert.AreEqual(13, CityLifeCatalog.People.Count(p => GameSession.HasRelationshipStory(p.Id) && GameSession.IsRomanceCandidate(p.Id)));
             foreach (string id in new[] { "res_tea", "res_mom", "res_pupil", "story_shenxiao", "resident_yeli",
                 "resident_sujun", "resident_leiming", "resident_jiangning", "resident_siyu", "resident_taoran", "racer_2", "resident_xiaqing" })
                 Assert.IsFalse(GameSession.IsRomanceCandidate(id), id);

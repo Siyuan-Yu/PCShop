@@ -295,9 +295,18 @@ namespace PCShopSell.Core.Session
             if (minutes > 0) AdvanceClock(minutes);
             return LastRaceReport;
         }
+        public bool RaceReceptionStaffed(string trackId)
+        {
+            var track = RaceTracks.Get(trackId);
+            return track != null && City.HasPlace(trackId)
+                && CityWithinHours(Clock.MinuteOfDay, RacingSchedule.ReceptionOpenMinute, RacingSchedule.ReceptionCloseMinute)
+                && IsOnDutyVenueNpc(City.GetPlace(trackId), CityPersonState(track.Npc));
+        }
+
         public bool MeetRacer(string trackId)
         {
-            var t=RaceTracks.Get(trackId,City);if(t==null||!RacingUnlocked||Racing||CurrentPlace?.Id!=trackId||Clock.MinuteOfDay<540||Clock.MinuteOfDay>=1080||!CitySamePlace(t.Npc))return false;
+            if (!RacingUnlocked || Racing || CurrentPlace?.Id != trackId || !RaceReceptionStaffed(trackId)) return false;
+            var t = RaceTracks.Get(trackId);
             Meet(t.Npc);string flag="race_chat:"+t.Id+":"+Clock.Today.TotalDays;if(Flags.Add(flag))AddRelation(t.Npc,2);return true;
         }
         private void SaveRacing(SaveData d)

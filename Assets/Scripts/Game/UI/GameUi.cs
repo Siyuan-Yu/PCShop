@@ -137,10 +137,10 @@ namespace PCShopSell.Game.UI
         private readonly Vector3[] _toastQuestCorners=new Vector3[4];
 
         private Button _storageWarning;
-        private Text _noticeButtonText;
+        private Text _noticeCountText;
         private const KeyCode NoticeHotkey = KeyCode.N;
         private int _unreadNotices;
-        private Text _dateText, _cashText, _statsText, _placeText, _hintText, _cargoText, _chaseText;
+        private Text _dateText, _timeWeatherText, _cashText, _statsText, _placeText, _hintText, _chaseText;
         private readonly List<(Button b, VehicleKind kind)> _vehicleButtons = new List<(Button, VehicleKind)>();
         private float _slowTimer;
         private int _slowHudPhase;
@@ -169,7 +169,7 @@ namespace PCShopSell.Game.UI
             _expoHudGate=_hudCanvas.gameObject.AddComponent<CanvasGroup>();
             _dockCanvas = Ui.CreateCanvas("UI_Dock", 20);
             _modalCanvas = Ui.CreateCanvas("UI_Modal", 30);
-            Ui.SetModalButtonCanvas(_modalCanvas);
+
             _toastCanvas = Ui.CreateCanvas("UI_Toast", 25);
             _invitationCanvas = Ui.CreateCanvas("UI_Invitation", 27);
             BuildHud();
@@ -257,6 +257,7 @@ namespace PCShopSell.Game.UI
                 UpdateEventBatch();
                 ShowPendingPropertyContractPopup();
                 ShowPendingScheduledPropertyPopup();
+                if (refreshSlowHud && slowPhase == 0) CheckVenueSponsorPopups();
             }
             RefreshOpeningKindChoice();
             UpdateWorkScreen();
@@ -302,44 +303,48 @@ namespace PCShopSell.Game.UI
         {
             Transform root = _hudCanvas.transform;
             Image top = Ui.Panel(root, "TopBar", Ui.Chrome);
-            top.rectTransform.Anchor(0, 1, 1, 1, 12, -72, 12, 8);
-            RectTransform row = Ui.Rect(top.transform, "Row").Fill();
-            _hudTopRow = row;
-            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(10, 10, 7, 7);
-            h.spacing = 7;
-            h.childControlWidth = true;
-            h.childControlHeight = true;
-            h.childForceExpandWidth = false;
-            h.childAlignment = TextAnchor.MiddleLeft;
+            _hudTopBar = top.rectTransform;
+            _hudTopBar.Anchor(0, 1, 1, 1, 12, -HudTopInset - _hudTopHeight, 12, HudTopInset);
+            _hudTopRow = BuildHudStatusRow("Row");
+            _hudStatusRow = BuildHudStatusRow("HudStatusRow");
+            RectTransform row = _hudTopRow;
 
             AddCheatButton(row);
-            var weatherButton = Ui.Size(Ui.Button(row, "", OpenCityClimate, 22, Ui.HudTile), 242);
-            Ui.ButtonArtwork(weatherButton, UiIcon.Weather);
-            _dateText = weatherButton.GetComponentInChildren<Text>();
-            _dateText.alignment = TextAnchor.MiddleLeft;
-            _dateText.horizontalOverflow=HorizontalWrapMode.Overflow;
-            _dateText.resizeTextForBestFit=true;_dateText.resizeTextMinSize=17;_dateText.resizeTextMaxSize=22;
+            var weatherButton = Ui.Size(Ui.Button(row, "", OpenCityClimate, 17, Ui.HudTile), HudDateWidth, flexWidth: 1);
+            var weatherIcon = Ui.Artwork(weatherButton.transform, UiIcon.Weather);
+            if (weatherIcon != null) Ui.UseCaptionIcon(weatherButton, weatherIcon);
+            PlaceHudTileIcon(weatherIcon);
+            weatherButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
+            _dateText = HudTileText(weatherButton.transform, "", 15, Ui.Dim, upper: true);
+            _timeWeatherText = HudTileText(weatherButton.transform, "", 18, Ui.TextColor, upper: false);
             weatherButton.Tip(()=>"点击查看天气预报与穿衣建议\n"+S.Clock.Today+" "+Ui.WeekdayName(S.Clock.Today.Weekday)+"\n"+S.CityWeatherForecast);
-            var cashButton = Ui.Size(Ui.Button(row, "", OpenLedger, 32, Ui.HudTile), 250);
-            Ui.ButtonArtwork(cashButton, UiIcon.Cash);
-            _cashText = cashButton.GetComponentInChildren<Text>();
+            var cashButton = Ui.Size(Ui.Button(row, "", OpenLedger, 17, Ui.HudTile), HudCashWidth, flexWidth: 1);
+            cashButton.name = "HudCash";
+            var cashIcon = Ui.Artwork(cashButton.transform, UiIcon.Cash);
+            if (cashIcon != null) Ui.UseCaptionIcon(cashButton, cashIcon);
+            PlaceHudTileIcon(cashIcon);
+            cashButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
+            var cashCaption = HudTileText(cashButton.transform, "可用现金", 15, Ui.Dim, upper: true);
+            _cashText = HudTileText(cashButton.transform, "", 23, Ui.Accent, upper: false);
+            _cashText.name = "HudCashAmount";
             _cashText.fontStyle = FontStyle.Bold;
-            _cashText.alignment = TextAnchor.MiddleLeft;
-            _cashText.horizontalOverflow=HorizontalWrapMode.Overflow;
-            _cashText.lineSpacing = .82f;
-            _cashText.resizeTextForBestFit=true;_cashText.resizeTextMinSize=20;_cashText.resizeTextMaxSize=34;
+            _cashText.resizeTextForBestFit = true;
+            _cashText.resizeTextMinSize = 18;
+            _cashText.resizeTextMaxSize = 23;
+            BuildHudCashDelta(cashButton.transform, cashCaption);
             cashButton.Tip("<b>总收支账本</b>：点击查看每天、每周、每月的全部收支和逐笔明细。\n资金紧张时可缩减经营、处置资产或打工继续，不会因现金为负自动清档。");
 
             BuildHudTimeControls(row);
 
-            _placeText = Ui.Size(Ui.Label(row, "", 17, TextAnchor.MiddleCenter), 150, -1, 1);
+            _placeText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleCenter), HudDateWidth, flexWidth: 1);
             _placeText.resizeTextForBestFit = true;
-            _placeText.resizeTextMinSize = 14;
+            _placeText.resizeTextMinSize = 15;
             _placeText.resizeTextMaxSize = 17;
-            _statsText = Ui.Size(Ui.Label(row, "", 17, TextAnchor.MiddleLeft, Ui.Dim), 258);
+            _placeText.lineSpacing = .85f;
+            _statsText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleLeft, Ui.Dim), HudCashWidth, flexWidth: 1);
+            _statsText.lineSpacing = .85f;
             _statsText.Tip(StatsTip);
-            BuildHudSystemControls(row);
+            BuildHudSystemControls(_hudStatusRow);
             BuildHudShortcuts(root);
 
             Image bottom = Ui.Panel(root, "BottomBar", Ui.Chrome);
@@ -348,45 +353,55 @@ namespace PCShopSell.Game.UI
             RectTransform brow = Ui.Rect(bottom.transform, "Row").Fill();
             _hudTravelRow = brow;
             var bh = brow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            bh.padding = new RectOffset(10, 10, 6, 6);
+            bh.padding = new RectOffset(9, 9, 5, 5);
             bh.spacing = 6;
             bh.childControlWidth = true;
             bh.childControlHeight = true;
             bh.childForceExpandWidth = false;
-            Ui.Size(Ui.Label(brow, "出行：", 18), 60);
+            bh.childForceExpandHeight = false;
+            bh.childAlignment = TextAnchor.MiddleLeft;
+            Ui.Size(Ui.Label(brow, "出行", 18), 44, HudTravelButtonHeight);
             foreach (var vehicle in Vehicles.All.Where(v=>v.Kind!=VehicleKind.Van))
             {
                 var kind = vehicle.Kind;
-                var button = Ui.Size(Ui.Button(brow, vehicle.Name, () =>
+                var button = Ui.Size(Ui.Button(brow, kind == VehicleKind.Car ? "开车" : vehicle.Name, () =>
                 {
-                    if (S.SetVehicle(kind) && kind == VehicleKind.EBike && S.Flags.Remove(GameSession.ScooterGuidePending))
+                    if (!S.SetVehicle(kind)) return;
+                    if (kind == VehicleKind.EBike && S.Flags.Remove(GameSession.ScooterGuidePending))
                     {
                         S.Flags.Add(GameSession.ScooterGuideCompleted);
                         UpdateQuestTracker();
                     }
-                }, 18, Ui.HudTile, exclusiveEmphasis: false), 89, 80);
-                if (kind == VehicleKind.Walk || kind == VehicleKind.Taxi)
-                    Ui.ButtonArtwork(button, kind == VehicleKind.Walk ? UiIcon.Walk : UiIcon.Car, stacked: true, size: 44);
+                    UpdateVehicleButtons();
+                    RefreshHudBackpackLoad();
+                }, 17, Ui.HudTile, interactable: S?.CanUse(kind) ?? !vehicle.Purchasable), 96, HudTravelButtonHeight);
+                button.name = "TravelMode_" + kind;
+                TravelButtonArtwork(button, kind switch
+                {
+                    VehicleKind.Walk => UiIcon.Walk,
+                    VehicleKind.Taxi => UiIcon.Taxi,
+                    VehicleKind.EBike => UiIcon.EBike,
+                    VehicleKind.Tricycle => UiIcon.Tricycle,
+                    _ => UiIcon.Car
+                });
                 button.Tip(() => VehicleTip(S.CommuteVehicle(kind)));
                 _vehicleButtons.Add((button, kind));
             }
-            var cargo = Ui.FlatPanel(brow, "TravelCargo", Ui.HudTile).rectTransform;
-            Ui.Size(cargo, 171, 80);
-            Ui.Artwork(cargo, UiIcon.Load)?.rectTransform.Anchor(0, .5f, 0, .5f, 8, -22, -52, -22);
-            _cargoText = Ui.Label(cargo, "", 17);
-            _cargoText.rectTransform.Anchor(0, 0, 1, 1, 58, 4, 4, 4);
-            Ui.Size(Ui.Label(brow, "快捷前往：", 17), 90);
-            BuildShortcutButton(brow, "回家睡觉", SleepShortcut, 108);
-            BuildShortcutButton(brow,"我的店铺",OwnedShopShortcut,100);
-            BuildShortcutButton(brow,"批发市场",1,100);
-            BuildShortcutButton(brow,"中介",2,72);
-            BuildShortcutButton(brow,"自定目的地",3,116);
+            var separation = Ui.Size(Ui.Rect(brow, "TravelDivider"), 40, 34);
+            var divider = Ui.Panel(separation, "Divider", Ui.ChromeEdge);
+            divider.raycastTarget = false;
+            divider.rectTransform.Anchor(.5f, 0, .5f, 1, -.5f, 0, -.5f, 0);
+            Ui.Size(Ui.Label(brow, "快捷前往", 17), 76, HudTravelButtonHeight);
+            BuildShortcutButton(brow, "住处", SleepShortcut);
+            BuildShortcutButton(brow, "我的店", OwnedShopShortcut);
+            BuildShortcutButton(brow, "批发", WholesaleShortcut);
+            BuildShortcutButton(brow, "中介", AgencyShortcut);
+            BuildShortcutButton(brow, "选择目的地", CustomShortcut);
             RefreshShortcutMenus();
 
             Ui.Size(Ui.Rect(brow, "TravelBarSpace"), 0, -1, 1);
-            var truck = Ui.Size(Ui.Button(brow, "叫货车", OpenTruckWindow, 19, Ui.ButtonHot,
-                exclusiveEmphasis: false), 132, 80);
-            Ui.ButtonArtwork(truck, UiIcon.Truck, stacked: true, size: 44);
+            var truck = Ui.Size(Ui.Button(brow, "叫货车", OpenTruckWindow, 17, Ui.ButtonHot), 110, HudTravelButtonHeight);
+            TravelButtonArtwork(truck, UiIcon.Truck);
             truck.Tip("打开货车装货单，选货物和目的地；手机通讯录里的入口也保留。");
             BuildCityLifeHud();
             BuildShopDockToggle(root);
@@ -395,11 +410,11 @@ namespace PCShopSell.Game.UI
             Image hint = Ui.Panel(root, "HintStrip", Ui.Chrome);
             _worldHintStrip = hint.gameObject;
             _hintStrip = hint;
-            hint.rectTransform.pivot = new Vector2(0, .5f);
-            hint.rectTransform.Anchor(0, 0, 0, 0, 16, HudTravelTop + 7, -500, -HudTravelTop - 45);
+            hint.rectTransform.pivot = Vector2.zero;
+            hint.rectTransform.Anchor(0, 0, 0, 0, 16, HudTravelTop + 7, -500, -HudTravelTop - 51);
             hint.raycastTarget = false;
             _hintText = Ui.Label(hint.transform, "", 16, TextAnchor.MiddleLeft, Ui.TextColor);
-            _hintText.rectTransform.Fill(10);
+            _hintText.rectTransform.Anchor(0, 0, 1, 1, 16, 9, 16, 6);
 
             _storageWarning = Ui.Button(root, "", () => { if (S.InPlayerShop) OpenShopLockerWindow(); else OpenStorageWindow(); }, 16, Ui.Warn);
             ((RectTransform)_storageWarning.transform).Anchor(0.33f, 1, 0.67f, 1, 0, -108, 0, 72);
@@ -413,6 +428,7 @@ namespace PCShopSell.Game.UI
             _chaseText = Ui.Notice(root, "交警在追你！快跑或躲进店里！", 27);
             ((RectTransform)_chaseText.transform.parent).Anchor(.35f, 1, .65f, 1, 0, -130, 0, 75);
             _chaseText.transform.parent.gameObject.SetActive(false);
+            FitHudTopRow();
         }
 
         /// <summary>编辑器里才有的作弊工具按钮（打包时整段不编译）。</summary>
@@ -421,20 +437,18 @@ namespace PCShopSell.Game.UI
         private void UpdateHud()
         {
             GameTimestamp now = S.Clock.Now;
-            string noticeTitle = "通知";
-            _noticeButtonText.text = _unreadNotices > 0
-                ? $"{noticeTitle} <color=#F0C979>{Math.Min(99, _unreadNotices)}</color>"
-                : noticeTitle;
+            var noticeBadge = _noticeCountText.transform.parent.gameObject;
+            if (noticeBadge.activeSelf != (_unreadNotices > 0)) noticeBadge.SetActive(_unreadNotices > 0);
+            _noticeCountText.text = Math.Min(99, _unreadNotices).ToString();
             UpdateSleepBanner();
             _brandButton.gameObject.SetActive(S.BrandManagementUnlocked);
             _stockMarketButton.interactable = S.HasSmartphone;
             if (_racingButton != null) _racingButton.interactable = S.RacingUnlocked;
             FitHudTopRow();
+            RefreshHudBackpackLoad();
             _dateText.text = (S.IsCityLifeTest ? "测试 " : "") +
-                $"<size=17>{now.Date.Year}年{now.Date.Month}/{now.Date.Day} {Ui.WeekdayName(now.Date.Weekday)}</size>\n" +
-                $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  <size=16>{S.WeatherSummary}</size>";
-            SetHudCash(S.Ledger.Balance);
-
+                $"{now.Date.Year}年{now.Date.Month}/{now.Date.Day} {Ui.WeekdayName(now.Date.Weekday)}";
+            _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  <size=15>{S.WeatherSummary}</size>";
             RefreshHudTimeControls();
 
             PlayerStats p = S.Player;
@@ -479,10 +493,12 @@ namespace PCShopSell.Game.UI
                 _hintText.text = "<color=#DDC18B>按 F 调查"+GameSession.CommunityBoxName(S.NearbyCommunityBox)+"，取回这一份图页</color>";
             else if (S.NearbyPlace is Place residence && residence.Kind == PlaceKind.Home)
                 _hintText.text = $"<color=#DDC18B>按 F {(S.CanSleepAt(residence) ? "回家" : "查看住户")} · {S.PlaceTitle(residence)}</color>";
-            else if (S.NearbyPlace != null)
-                _hintText.text = S.ClosedReason(S.NearbyPlace) is string closed
+            else if (S.NearbyPlace is Place shopfront && S.ShopfrontEntryBlocker(shopfront) != null)
+                _hintText.text = $"<color=#DDC18B>按 F 查看铺位 · {S.PlaceTitle(shopfront)}</color>";
+            else if (S.NearbyPlace is Place nearby)
+                _hintText.text = S.ClosedReason(nearby) is string closed
                     ? $"<color=#9C4634>{closed}</color>"
-                    : $"<color=#DDC18B>按 F 进入 {S.PlaceTitle(S.NearbyPlace)}</color>";
+                    : $"<color=#DDC18B>按 F {(nearby.Business == GameSession.PhoneBusiness ? "打开" : "进入")} {S.PlaceTitle(nearby)}</color>";
             else if (_ctrl.InVisit)
                 _hintText.text = _ctrl.VisitRoom?.NearbyLabel is string visitHint
                     ? "按 F：" + visitHint
@@ -505,29 +521,35 @@ namespace PCShopSell.Game.UI
             if (show && _lastHintWidthText != _hintText.text)
             {
                 _lastHintWidthText = _hintText.text;
-                float width = Mathf.Clamp(_hintText.preferredWidth + 24, 120, 1040);
-                _hintStrip.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                float width = Mathf.Clamp(_hintText.preferredWidth + 42, 120, 1040);
+                var strip = _hintStrip.rectTransform;
+                strip.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                strip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(44, _hintText.preferredHeight + 20));
             }
         }
 
         private static string Pct(double v) => v.ToString("0");
 
+        private static void TravelButtonArtwork(Button button, UiIcon key)
+        {
+            var icon = Ui.Artwork(button.transform, key);
+            if (icon == null) return;
+            Ui.UseCaptionIcon(button, icon);
+            icon.rectTransform.Anchor(0, .5f, 0, .5f, 8, -15, -38, -15);
+            var caption = button.GetComponentInChildren<Text>();
+            caption.alignment = TextAnchor.MiddleLeft;
+            caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            caption.rectTransform.Anchor(0, 0, 1, 1, 41, 6, 4, 6);
+        }
+
         private void UpdateVehicleButtons()
         {
             foreach (var (b, kind) in _vehicleButtons)
             {
-                bool can = S.CanUse(kind);
-                b.interactable = can;
-                b.gameObject.SetActive(can || S.Vehicle == kind || kind <= VehicleKind.Taxi || S.ImpoundedVehicleCount(kind) > 0);
-                Ui.SetButtonFill(b, S.Vehicle == kind ? Ui.ButtonHot : Ui.HudTile);
-                Text t = b.GetComponentInChildren<Text>();
-                string name = Vehicles.Get(kind).Name;
-                if (!can && (S.CommuteMotor(kind)?.Impounded == true
-                    || S.ImpoundedVehicleCount(kind) > 0 && S.ImpoundedVehicleCount(kind) == S.VehicleCount(kind)))
-                    name = kind == VehicleKind.Tricycle ? "三轮(扣)" : kind == VehicleKind.EBike ? "电驴(扣)" : name + "(扣)";
-                t.text = name;
+                b.interactable = S.CanUse(kind);
+                bool active = S.Vehicle == kind;
+                Ui.SetButtonFill(b, active ? Ui.ButtonHot : Ui.HudTile, amberSelected: active);
             }
-            _cargoText.text = $"负重\n{S.CarriedKg:0.##}/{S.CarryLimitKg:0.##} 千克";
         }
 
         // ---------- 地点名牌 ----------
@@ -576,8 +598,9 @@ namespace PCShopSell.Game.UI
                     RectTransform rt = (RectTransform)b.transform;
                     rt.anchorMin = rt.anchorMax = Vector2.zero;
                     rt.pivot = new Vector2(0.5f, 0);
-                    rt.sizeDelta = new Vector2(important ? 170 : 120, important ? 46 : 30);
+                    rt.sizeDelta = new Vector2(important ? 170 : 120, important ? 56 : 40);
                     var text = b.GetComponentInChildren<Text>();
+                    text.rectTransform.Anchor(0, 0, 1, 1, 10, 5, 10, 5);
                     var textEdge = text.gameObject.AddComponent<Outline>();
                     textEdge.effectColor = new Color(0.07f, 0.10f, 0.13f, 0.9f);
                     textEdge.effectDistance = new Vector2(1f, -1f);
@@ -602,8 +625,8 @@ namespace PCShopSell.Game.UI
                 label.text.text = plainShop ? S.PlaceTitle(location) : LabelText(location);
                 float width = residential ? 156 : major ? 180 : 120;
                 if (shop != null) width = Mathf.Max(width, S.ShopTitle(shop).Length * 18 + 18);
-                label.rt.sizeDelta = new Vector2(width, residential ? 38 : major ? 52 : 30);
-                label.text.fontSize = plain ? 14 : major ? 18 : 15;
+                label.rt.sizeDelta = new Vector2(width, residential ? 44 : major ? 64 : 44);
+                label.text.fontSize = major && !plain ? 18 : 15;
                 Color plate = LabelColor(location, major);
                 label.textEdge.enabled = plain;
                 label.text.raycastTarget = plain;
@@ -646,6 +669,43 @@ namespace PCShopSell.Game.UI
         }
 
         private RectTransform _playerMark;
+        private RawImage _interiorVignette;
+        private static Texture2D _interiorVignetteTexture;
+
+        internal void SetInteriorBackdrop(bool interior)
+        {
+            if (_interiorVignette == null)
+            {
+                if (!interior) return;
+                _interiorVignette = Ui.Rect(_hudCanvas.transform, "InteriorVignette").Fill().gameObject.AddComponent<RawImage>();
+                _interiorVignette.transform.SetAsFirstSibling();
+                _interiorVignette.raycastTarget = false;
+                _interiorVignette.texture = _interiorVignetteTexture ??= MakeInteriorVignette();
+            }
+            if (_interiorVignette.gameObject.activeSelf != interior) _interiorVignette.gameObject.SetActive(interior);
+        }
+
+        private static Texture2D MakeInteriorVignette()
+        {
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Interior Vignette",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
+                float fade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(distance / (size * .18f)));
+                pixels[y * size + x] = new Color32(26, 24, 22, (byte)Mathf.RoundToInt(89f * fade));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
 
         /// <summary>街上头顶的"我"标记：镜头转到建筑背后时，人被楼挡住也找得到自己。</summary>
         private void UpdatePlayerMarker()
@@ -656,11 +716,11 @@ namespace PCShopSell.Game.UI
                 Ui.Round(marker);
                 Ui.FlatBorder(marker, Ui.FlatHotEdge);
                 marker.raycastTarget = false;
-                Ui.Label(marker.transform, "我", 16, TextAnchor.MiddleCenter, Color.white).rectTransform.Fill(6);
+                Ui.Label(marker.transform, "我", 16, TextAnchor.MiddleCenter, Color.white).rectTransform.Anchor(0, 0, 1, 1, 8, 5, 8, 5);
                 _playerMark = marker.rectTransform;
                 _playerMark.anchorMin = _playerMark.anchorMax = Vector2.zero;
                 _playerMark.pivot = new Vector2(0.5f, 0);
-                _playerMark.sizeDelta = new Vector2(34, 24);
+                _playerMark.sizeDelta = new Vector2(46, 34);
             }
             Camera cam = _ctrl.Cam;
             bool show = !_ctrl.InRoom && S.CurrentPlace == null;
@@ -676,22 +736,22 @@ namespace PCShopSell.Game.UI
         private string LabelText(Place p)
         {
             var venture = S.VentureAt(p.Id);
-            if (venture != null) return S.PlaceTitle(p) + (venture.Paused ? "\n<size=13><color=#9C4634>停业 · 点击管理</color></size>" : "\n<size=13>营业中 · 点击管理</size>");
-            if (p.Id == S.ParkPlaceId) return "电脑乐园\n<size=13>点击查看布局</size>";
+            if (venture != null) return S.PlaceTitle(p) + (venture.Paused ? "\n<size=15><color=#9C4634>停业 · 点击管理</color></size>" : "\n<size=15>营业中 · 点击管理</size>");
+            if (p.Id == S.ParkPlaceId) return "电脑乐园\n<size=15>点击查看布局</size>";
             if (S.IsPlayerPropertyOccupied(p.Id) && !S.IsMyShop(p))
-                return p.Name + "\n<size=13>已购 · " + OwnedPropertyStatus(p) + "</size>";
+                return p.Name + "\n<size=15>已购 · " + OwnedPropertyStatus(p) + "</size>";
             switch (p.Kind)
             {
                 case PlaceKind.Wholesaler:
-                    return p.Name + (S.IsWholesalerOpen ? "" : "\n<size=13><color=#D79780>关门</color></size>");
+                    return p.Name + (S.IsWholesalerOpen ? "" : "\n<size=15><color=#D79780>关门</color></size>");
                 case PlaceKind.Dealer:
-                    return p.Name + (S.IsDealerOpen ? "" : "\n<size=13><color=#D79780>关门</color></size>");
+                    return p.Name + (S.IsDealerOpen ? "" : "\n<size=15><color=#D79780>关门</color></size>");
                 case PlaceKind.Shop when S.IsMyShop(p):
-                    return S.PlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n<size=13><color=#A9C9A9>营业中</color></size>" : "\n<size=13>关门</size>");
+                    return S.PlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n<size=15><color=#A9C9A9>营业中</color></size>" : "\n<size=15>关门</size>");
                 case PlaceKind.Agency:
-                    return p.Name + (!S.IsPlaceOpen(p) ? "\n<size=13><color=#9C4634>已打烊</color></size>" : S.HasShop ? "" : "\n<size=13><color=#80551F>先来这里租铺子</color></size>");
+                    return p.Name + (!S.IsPlaceOpen(p) ? "\n<size=15><color=#9C4634>已打烊</color></size>" : S.HasShop ? "" : "\n<size=15><color=#80551F>先来这里租铺子</color></size>");
                 default:
-                    return S.PlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p) ? "\n<size=13><color=#D79780>已打烊</color></size>" : "");
+                    return S.PlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p) ? "\n<size=15><color=#D79780>已打烊</color></size>" : "");
             }
         }
 
@@ -729,7 +789,7 @@ namespace PCShopSell.Game.UI
                         if (nb >= _bubbles.Count) _bubbles.Add(NewBubble());
                         var (brt, btext) = _bubbles[nb++];
                         btext.text = e.Text;
-                        btext.fontSize = e.Size;
+                        btext.fontSize = Mathf.Max(15, e.Size);
                         btext.color = e.Color;
                         Vector3 bsp = _ctrl.Cam.WorldToScreenPoint(e.Pos);
                         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, bsp, LabelCam, out Vector2 blocal);
@@ -764,7 +824,7 @@ namespace PCShopSell.Game.UI
                     bool canTalk = !string.IsNullOrEmpty(e.PersonId);
                     label.raycastTarget = canTalk; _emoteChatButtons[n].interactable = canTalk;
                     if (canTalk && S.Flags.Add("hint_named_people")) Toast("头顶显示姓名的人可以聊天；普通行人和顾客只显示行为状态。");
-                    label.fontSize = e.Size;
+                    label.fontSize = Mathf.Max(15, e.Size);
                     label.color = e.Color;
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(e.Pos);
                     RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, sp, LabelCam, out Vector2 local);
@@ -789,7 +849,7 @@ namespace PCShopSell.Game.UI
             rt.anchorMin = rt.anchorMax = Vector2.zero;
             rt.pivot = new Vector2(0.5f, 0);
             var h = panel.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(12, 12, 6, 7);
+            h.padding = new RectOffset(14, 14, 8, 10);
             h.childControlWidth = true;
             h.childControlHeight = true;
             h.childForceExpandWidth = false;
@@ -857,7 +917,7 @@ namespace PCShopSell.Game.UI
                     var c = FindCustomer(id);
                     const string act = "结账";
                     button.interactable = _ctrl.CanRequestCheckout;
-                    text.text = c != null ? $"{act} {c.Spend}\n<size=12>{c.ItemName}</size>" : act;
+                    text.text = c != null ? $"{act} {c.Spend}\n<size=15>{c.ItemName}</size>" : act;
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(kv.Value);
                     RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_labelCanvas.transform, sp, LabelCam, out Vector2 local);
                     lrt.anchoredPosition = local + ((RectTransform)_labelCanvas.transform).rect.size * 0.5f;
@@ -996,7 +1056,7 @@ namespace PCShopSell.Game.UI
                 }
                 else high = mid - 1;
             }
-            label.text = preview;
+            label.text = Ui.EmphasizeReading(preview, signedMoneyOnly: true);
             return height;
         }
 
@@ -1029,6 +1089,7 @@ namespace PCShopSell.Game.UI
         public void Toast(string message, EventCgFrame cg = null)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
+            message = Ui.EmphasizeReading(message, signedMoneyOnly: true);
             _upcomingScheduleDirty = true;
             for (int i = 0; i < _toasts.Count; i++)
             {
@@ -1197,7 +1258,7 @@ namespace PCShopSell.Game.UI
                 w.AvailableCashText = Ui.Label(badge.transform, "", 25, TextAnchor.MiddleRight, Ui.ChromeGold);
                 w.AvailableCashText.fontStyle = FontStyle.Bold;
                 w.AvailableCashText.resizeTextForBestFit = true;
-                w.AvailableCashText.resizeTextMinSize = 13;
+                w.AvailableCashText.resizeTextMinSize = 15;
                 w.AvailableCashText.resizeTextMaxSize = 25;
                 w.AvailableCashText.verticalOverflow = VerticalWrapMode.Truncate;
                 w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, 126, 0, 12, 0);
@@ -1279,7 +1340,7 @@ namespace PCShopSell.Game.UI
             OpenPopup(notice.Title, notice.Body, notice.Cg);
         }
 
-        private void OpenPopup(string title, string body, EventCgFrame cg)
+        private void OpenPopup(string title, string body, EventCgFrame cg, Action onClosed = null)
         {
             bool purchaseResult = title == GameSession.EmployeePurchaseDeliveryTitle || title == GameSession.EmployeePurchaseIncompleteTitle;
             string reading = Ui.EmphasizeReading(body);
@@ -1304,7 +1365,7 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(actions, "知道了", w.Close, 20, Ui.ButtonHot), -1, 48, 1);
                 }
                 else Ui.Size(Ui.Button(w.Content, "知道了", w.Close, 20, Ui.ButtonHot), -1, 48);
-            }, fitContent: true));
+            }, onClosed: onClosed, fitContent: true));
         }
 
         /// <summary>随机事件：必须选一个选项才能继续（不可关闭）。</summary>

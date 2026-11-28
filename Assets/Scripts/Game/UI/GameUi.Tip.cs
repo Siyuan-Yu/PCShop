@@ -81,13 +81,14 @@ namespace PCShopSell.Game.UI
 
         private static string HotkeyLabel(KeyCode key) => key == KeyCode.Escape ? "Esc" : key.ToString();
 
-        private Button HudPanelButton(Transform row, string title, KeyCode key, Action open, string description, Color? bg = null)
+        private Button HudPanelButton(Transform row, string title, KeyCode key, Action open, string description,
+            Color? bg = null, int iconSize = 40, int labelSize = 20)
         {
             string shortcut = HotkeyLabel(key);
-            var button = Ui.Size(Ui.Button(row, title, open, 20, bg ?? (row == _hudShortcutRow ? Ui.HudTile : Ui.ChromeButton)), 0, -1, 1)
+            var button = Ui.Size(Ui.Button(row, title, open, labelSize, bg ?? (row == _hudShortcutRow ? Ui.HudTile : Ui.ChromeButton)), 0, -1, 1)
                 .Tip($"<b>{title}</b>　快捷键：{shortcut}\n{description}");
             if (row == _hudShortcutRow) Ui.StyleTab(button);
-            Ui.ButtonArtwork(button, title == "股市" ? UiIcon.Stocks : Ui.WindowIcon(title), shortcut);
+            Ui.ButtonArtwork(button, title == "股市" ? UiIcon.Stocks : Ui.WindowIcon(title), shortcut, size: iconSize);
             _hudPanelButtons.Add(key, button);
             return button;
         }
@@ -105,10 +106,10 @@ namespace PCShopSell.Game.UI
             if (S == null || S.IsGameOver || S.IsWorking) return false;
             if (AnyModalOpen && (key != KeyCode.B || _backpackWin == null || _backpackWin.Closed)) return false;
             if (!_hudCanvas.gameObject.activeInHierarchy || !_expoHudGate.interactable) return false;
-            if (S.ScooterTutorialPaused || S.BankTutorialPaused || (S.RequiredTutorialPaused && key != KeyCode.Escape)) return true;
+            if (S.ScooterTutorialPaused || S.BankTutorialPaused || RequiredTravelGuideVisible
+                || (S.RequiredTutorialPaused && key != KeyCode.Escape)) return true;
             if (key == KeyCode.O || key == KeyCode.G)
             {
-                if (S.OpeningAgencyGuidePending) return true;
                 if (OpeningMealRestricted) { RemindOpeningMeal(); return true; }
                 if (key == KeyCode.O) OpenAssetWorkspace();
                 else OpenCityProcurement();
@@ -117,7 +118,6 @@ namespace PCShopSell.Game.UI
             _hudPanelButtons.TryGetValue(key, out var button);
             if (button == null || !button.gameObject.activeSelf || !_hudCanvas.gameObject.activeInHierarchy
                 || !button.IsInteractable()) return false;
-            if (S.OpeningAgencyGuidePending && key != KeyCode.Escape) return true;
             if (OpeningMealRestricted && key != KeyCode.Escape)
             { RemindOpeningMeal(); return true; }
             button.onClick.Invoke();

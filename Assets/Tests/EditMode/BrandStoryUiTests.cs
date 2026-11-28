@@ -106,7 +106,13 @@ namespace PCShopSell.Tests
                         Assert.That(bottomRight.y - panel.rect.yMin, Is.EqualTo(12f).Within(.1f));
                         Assert.That(end.rect.width, Is.EqualTo(146f).Within(.1f));
                         Assert.That(end.rect.height, Is.EqualTo(40f).Within(.1f));
-                        Assert.AreEqual(Ui.ButtonSecondary, end.GetComponent<Image>().color);
+                        Assert.AreEqual(Ui.ButtonDanger, end.GetComponent<Image>().color);
+
+                        var invite = Area("DialogueInviteActivity");
+                        Assert.AreEqual("DialogueFooter", invite.parent.name);
+                        var bottomLeft = panel.InverseTransformPoint(invite.TransformPoint(new Vector3(invite.rect.xMin, invite.rect.yMin)));
+                        Assert.That(bottomLeft.x - panel.rect.xMin, Is.EqualTo(14f).Within(.1f));
+                        Assert.That(bottomLeft.y, Is.EqualTo(bottomRight.y).Within(.1f));
                     }
                     AssertFixedDialogueLayout();
                     var knownBefore = p.KnownTopics.ToArray();
@@ -132,6 +138,7 @@ namespace PCShopSell.Tests
                     Assert.IsTrue(Find("＋ 邀请活动").interactable);
                     s.AddRelation("ake", 60);
                     ui.RebuildWindows();
+                    Assert.IsFalse(Has("聊聊兴趣"));
                     Assert.IsFalse(Has("表白"));
                     s.AddRelation("ake", 1);
                     ui.RebuildWindows();

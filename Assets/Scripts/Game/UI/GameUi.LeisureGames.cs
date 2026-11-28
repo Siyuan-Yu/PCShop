@@ -220,7 +220,7 @@ namespace PCShopSell.Game.UI
                 }
 
                 if (here)
-                    Ui.Size(Ui.Button(goods, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonSecondary), -1, 39);
+                    Ui.Size(Ui.Button(goods, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), -1, 39);
                 else
                     Ui.Size(Ui.Button(w.Content, "前往" + place.Name, () =>
                     {

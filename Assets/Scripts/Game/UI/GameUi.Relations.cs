@@ -101,12 +101,12 @@ namespace PCShopSell.Game.UI
             if (playerPortrait == null) meText.rectTransform.Fill();
             else
             {
-                var avatar = Ui.Rect(me.transform, "PlayerPortrait").Anchor(0, 0, 1, 1, 3, 18, 3, 3).gameObject.AddComponent<RawImage>();
+                var avatar = Ui.Rect(me.transform, "PlayerPortrait").Anchor(0, 0, 1, 1, 3, 25, 3, 3).gameObject.AddComponent<RawImage>();
                 avatar.texture = playerPortrait;
                 avatar.uvRect = new Rect(0, .15f, 1, .7f);
                 avatar.raycastTarget = false;
-                meText.fontSize = 13;
-                meText.rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -18);
+                meText.fontSize = 15;
+                meText.rectTransform.Anchor(0, 0, 1, 0, 4, 5, 4, -25);
             }
 
             foreach (ContactInfo c in people) GraphNode(graph, c, pos[c.Id], w);

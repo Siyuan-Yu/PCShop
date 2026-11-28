@@ -49,9 +49,11 @@ namespace PCShopSell.Tests
             patrols = new[] { new LayoutPatrolData { id = "p1", nodes = new[] { "s1", "st" } } },
         };
 
-        internal static GameSession Make(long cash = 5000, int minute = 8 * 60, bool emptyBag = true)
+        internal static GameSession Make(long cash = 5000, int minute = 8 * 60, bool emptyBag = true, bool fixedStreetShop = false)
         {
-            CityLayout city = CityLayout.FromData(Layout());
+            var layout = Layout();
+            if (fixedStreetShop) layout.places.First(place => place.id == "tea").business = GameSession.PhoneBusiness;
+            CityLayout city = CityLayout.FromData(layout);
             var s = new GameSession(city, 7, Money.FromYuan(cash), GameTimestamp.From(new GameDate(0), minute));
             if (emptyBag) PackTests.EmptyBag(s);
             return s;
@@ -119,7 +121,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void ClosedStreetShop_CannotBeEntered_OwnShopAlways()
+        public void UnleasedShopStaysClosedToVisitors_AndOwnShopCanBeEnteredAfterHours()
         {
             GameSession s = Make(minute: 22 * 60);
             Place tea = s.City.GetPlace("tea");
@@ -130,7 +132,12 @@ namespace PCShopSell.Tests
             Assert.IsNull(s.CurrentPlace);
 
             s.Clock.Restore(s.Clock.Now.Date, 10 * 60);
-            Assert.IsTrue(s.Enter(tea));
+            Assert.IsFalse(s.Enter(tea), "正在营业的普通可租铺位也不能进入");
+            Assert.IsTrue(s.BeginCityTravel(tea.Id));
+            RunTrip(s);
+            Assert.IsNull(s.CurrentPlace, "快捷前往只能停在未承租的铺位门口");
+            Assert.IsNull(s.CityIntent, "到门口后不等待自动进店");
+            Assert.IsTrue(s.SignPlayerWork(tea), "营业时仍可在门口签打工合同");
 
             s.Leave();
             s.Clock.Restore(s.Clock.Now.Date, 23 * 60);

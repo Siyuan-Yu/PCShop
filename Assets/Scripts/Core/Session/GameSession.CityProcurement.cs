@@ -306,7 +306,7 @@ namespace PCShopSell.Core.Session
                     Kind = kind, Name = offer.Name, PlaceId = offer.Source.Id, UnitPrice = offer.Price, Method = ProcurementMethod.Employee,
                     Minimum = PurchaseMinimum(offer),
                     Conditions = "线下看货/议价；员工按真实路线与运费执行 · 起订 " + PurchaseMinimum(offer) + " 件"
-                        + (kind == PurchaseGoodsKind.Gift && CitySupplierRemaining(offer.Source.Id, productId) < int.MaxValue ? " · 本日剩余配额 " + CitySupplierRemaining(offer.Source.Id, productId) : ""), LeadMinutes = 0 });
+                        + (kind == PurchaseGoodsKind.Gift ? " · " + WholesaleRemainingText(offer.Source.Id, productId) : ""), LeadMinutes = 0 });
             if (kind == PurchaseGoodsKind.Part && PartCatalog.Exists(productId))
             {
                 foreach (var store in new[] { Online1788.Shopping })

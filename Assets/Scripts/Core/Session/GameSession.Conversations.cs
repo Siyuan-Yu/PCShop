@@ -21,6 +21,7 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public const int AskAboutOthersMinRelation = 30;
+        private static readonly string[] CasualTopics = { "work", "interest", "life", "friends" };
         public IEnumerable<PersonCircleLink> PersonCircle(string speakerId)
         {
             var links = CityLifeCatalog.Relations.Where(r => r.From == speakerId)
@@ -208,10 +209,7 @@ namespace PCShopSell.Core.Session
             }
             else
             {
-                int pick = (ConversationSeed(id) % 4 + today % 4) % 4;
-                string topic = new[] { "work", "interest", "life", "friends" }[pick];
-                if (topic == "interest" && !ConversationTraits(id)[0].Known || topic == "friends" && Relation(id) < AskAboutOthersMinRelation) topic = "work";
-                text = CityTalk(id, topic, remote);
+                text = CasualCityTalk(id, remote, today);
             }
             var person = CityPersonState(id);
             if ((followup || !remote && id == LuZhi) && CasualStoryReply(id, remote) != null)
@@ -219,6 +217,27 @@ namespace PCShopSell.Core.Session
             if (person != null)
                 person.KnownTopics = person.KnownTopics.Union(ConversationTraits(id).Select((t, i) => t.Known ? "trait:" + i : null).Where(t => t != null)).ToArray();
             return text;
+        }
+
+        private string CasualCityTalk(string id, bool remote, int today)
+        {
+            int count = CasualTopics.Length;
+            int start = (ConversationSeed(id) % count + today % count) % count;
+            bool interestKnown = ConversationTraits(id)[0].Known;
+            bool canDiscussFriends = Relation(id) >= AskAboutOthersMinRelation;
+            string firstAvailable = null, firstUnheard = null;
+            bool chattedToday = false;
+            for (int offset = 0; offset < count; offset++)
+            {
+                string topic = CasualTopics[(start + offset) % count];
+                bool heardToday = _cityTopicDay.TryGetValue(id + ":" + topic, out int day) && day == today;
+                chattedToday |= heardToday;
+                if (topic == "interest" && !interestKnown || topic == "friends" && !canDiscussFriends) continue;
+                firstAvailable ??= topic;
+                if (!heardToday) firstUnheard ??= topic;
+            }
+            // A different subject on the same day should still be ordinary small talk.
+            return CityTalk(id, firstUnheard ?? firstAvailable, remote, awardFamiliarity: !chattedToday);
         }
 
         public string SharePersonalExperience(string id) => CasualStoryReply(id, false)?.Invoke() ?? CityTalk(id, "work");

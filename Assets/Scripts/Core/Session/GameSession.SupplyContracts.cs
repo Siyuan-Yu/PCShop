@@ -45,7 +45,35 @@ namespace PCShopSell.Core.Session
             }
             return total;
         }
-        public string DirectAgreementBlocker => !HasShop ? "先租下主店" : !HasSmartphone ? "需要智能手机" : PlayerShop.Reputation < 10 ? "名望达到 10" : Relation(Npcs.Zhou) < 40 ? "与周维成交情达到 40" : null;
+        public IEnumerable<OwnedShop> DirectSupplyShops =>
+            _shops.Where(shop => shop.Rented && shop.RetailKind == "computer" && shop.Sim != null && PlayerManagesShop(shop));
+
+        public string DirectAgreementBlocker
+        {
+            get
+            {
+                var shops = DirectSupplyShops.ToArray();
+                if (shops.Length == 0) return "需要一家可管理的电脑店";
+                if (!HasSmartphone) return "需要智能手机";
+                if (!shops.Any(shop => shop.Sim.Reputation >= 10)) return "电脑店名望达到 10";
+                return Relation(Npcs.Zhou) < 40 ? "与周维成交情达到 40" : null;
+            }
+        }
+
+        private void UpdateDirectSupplyIntroduction(int day)
+        {
+            if (day < 4 || !DirectSupplyShops.Any(shop => !shop.Sim.NotFitted)) return;
+            if (Online.Discover("s_zhou"))
+            {
+                Meet(Npcs.Jie, 20);
+                Flags.Add("heard:" + Npcs.Zhou);
+            }
+            const string recommended = "direct_supply_recommended";
+            if (DirectAgreement || Flags.Contains(recommended) || DirectAgreementBlocker != null) return;
+            Flags.Add(recommended);
+            Popup?.Invoke("电脑配件直供", "周维成可以为你的电脑店牵线。打开「经营 → 店 → 直供协议与账款」签约，再点「直供下单」。同型号每批 3–30 件，次日 10:00 送到所选电脑店。");
+        }
+
         public bool SignDirectAgreement()
         {
             if (IsGameOver || DirectAgreement) return false;
@@ -64,7 +92,8 @@ namespace PCShopSell.Core.Session
         public string DirectOrderBlocker(string partId, int count, bool credit)
         {
             if(ShopAuthorityBlocker(_focus) is string authority)return authority;
-            if (!DirectAgreement || !HasShop) return "先签直供协议，并保有主店";
+            if (!DirectAgreement) return "请先签订直供协议";
+            if (!HasShop || _focus.RetailKind != "computer") return "请选择电脑店收货";
             if (!HasSmartphone) return "需要智能手机下单";
             if (!PartCatalog.Exists(partId) || count < 3 || count > 30) return "每个型号每批 3–30 件";
             if (HasOverdueDebt) return "有到期未付货款，先还清再进货";
@@ -91,7 +120,7 @@ namespace PCShopSell.Core.Session
             _directShipments.Add(new DirectShipment { OrderId = orderId, PartId = partId, Count = count, Arrival = arrival, ShopId = PlayerShopPlace.Id });
             RegisterProcurementOrder(orderId, "直供", PlayerShopPlace.Id, "direct:zhou", paid.Cents, arrival,
                 new[] { new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = partId, Count = count, SourceId = "direct:zhou" } });
-            Flags.Add("tutorial:direct");
+            CompleteQuest(Quests.Get("direct"));
             Say($"直供下单 {count} 件，总额 {total}，现付 {paid}。次日 10:00 到货。" + (credit ? "尾款已列入负债。" : ""));
             return true;
         }
@@ -222,8 +251,8 @@ namespace PCShopSell.Core.Session
                 if (enterprise)
                 {
                     shop.Sim.AdjustPersonalReputation(reputation);
-                    Flags.Add("tutorial:enterprise");
                     Ledger.Credit(Clock.Today, "企业奖励", c.Total.Scale(.03), c.Client);
+                    CompleteQuest(Quests.Get("enterprise"));
                 }
                 if (enterprise || referral?.Discount == true) AddRelation(referral?.Introducer ?? Npcs.Zhang, 2);
             }

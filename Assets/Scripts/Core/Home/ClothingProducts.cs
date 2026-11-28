@@ -7,6 +7,7 @@ namespace PCShopSell.Core.Home
     public static class ClothingProducts
     {
         public const string Business="服装";
+        public const double SeasonalCustomerShare = .9;
         public static readonly IReadOnlyList<GiftDef> All=Outfits.All.Where(x=>x.Id!=Outfits.Default).Select(x=>
             new GiftDef(x.ProductId,x.Name,x.FictionalBrandId+" · "+x.TierName+" · "+x.OccasionName+" · "+x.ComfortMinC+"—"+x.ComfortMaxC+"℃。"+x.Description,
                 x.WholesaleBasePrice.Yuan,x.WeightKg,Business,retailPriceFactor:.95)).ToArray();

@@ -415,8 +415,11 @@ namespace PCShopSell.Core.Session
         private void BindCityCandidate(Employee e)
         {
             InitializeCityPeople();
-            var used=new HashSet<string>(Employees.Select(a=>PersonIdOf(a.Person)).Concat(_candidates.Select(PersonIdOf)));
-            var def=CityLifeCatalog.People.FirstOrDefault(p=>p.Recruitable&&!used.Contains(p.Id));
+            var staff = Employees.Select(row => row.Person).Concat(_candidates).ToArray();
+            var usedIds = staff.Select(person => person.PersonId).ToHashSet();
+            var usedNames = staff.Select(person => person.Name).ToHashSet(StringComparer.Ordinal);
+            var def = CityLifeCatalog.People.FirstOrDefault(person => person.Recruitable
+                && !usedIds.Contains(person.Id) && !usedNames.Contains(person.Name));
             if (def != null)
             {
                 e.PersonId = def.Id;
@@ -424,8 +427,58 @@ namespace PCShopSell.Core.Session
                 e.Description = def.Goal;
                 (e.Intelligence, e.Charm, e.Dexterity, e.Stamina) = BaseCityPersonAttributes(def.Id);
             }
+            else e.Name = ReserveRecruitmentName(e.Name, CityPersonNames());
             EnsureCityEmployee(e);
         }
+
+        private HashSet<string> CityPersonNames(HashSet<string> except = null) => CityLifeCatalog.People
+            .Concat(_cityExtraDefinitions.Values.Where(person => except == null || !except.Contains(person.Id)))
+            .Select(person => person.Name).ToHashSet(StringComparer.Ordinal);
+
+        private static string ReserveRecruitmentName(string preferred, HashSet<string> names)
+        {
+            if (!string.IsNullOrWhiteSpace(preferred) && names.Add(preferred)) return preferred;
+            foreach (string surname in Surnames)
+                foreach (string givenName in GivenNames)
+                {
+                    string name = surname + givenName;
+                    if (names.Add(name)) return name;
+                }
+            string baseName = string.IsNullOrWhiteSpace(preferred) ? Surnames[0] + GivenNames[0] : preferred;
+            for (int number = 2; ; number++)
+            {
+                string name = $"{baseName}（{number}）";
+                if (names.Add(name)) return name;
+            }
+        }
+
+        private void RestoreDistinctEmployeeNames()
+        {
+            var generated = Employees.Select(row => row.Person).Concat(_candidates.Where(CandidateAvailable))
+                .Where(person => _cityExtraDefinitions.ContainsKey(person.PersonId))
+                .GroupBy(person => person.PersonId).ToArray();
+            if (generated.Length == 0) return;
+
+            // Retain the first employee's name. Reserve other residents' names and all existing names for replacements.
+            var claimed = CityPersonNames(generated.Select(group => group.Key).ToHashSet());
+            var names = CityPersonNames();
+            foreach (var group in generated)
+            {
+                var definition = _cityExtraDefinitions[group.Key];
+                if (!string.IsNullOrWhiteSpace(definition.Name) && claimed.Add(definition.Name)) continue;
+
+                string name = ReserveRecruitmentName(definition.Name, names);
+                claimed.Add(name);
+                definition.Name = name;
+                foreach (var employee in group)
+                {
+                    employee.Name = name;
+                    foreach (var trip in _employeeTrips.Where(trip => trip.EmployeeId == employee.Id))
+                        trip.EmployeeName = name;
+                }
+            }
+        }
+
         private readonly Dictionary<string, EmployeeAssignment> _cityTickJobs = new Dictionary<string, EmployeeAssignment>();
         private readonly Dictionary<string, Employee> _cityTickCandidates = new Dictionary<string, Employee>();
         private readonly List<CityPersonState> _cityTickPeople = new List<CityPersonState>();
@@ -732,7 +785,9 @@ namespace PCShopSell.Core.Session
             if(ShopStaff(shop,EmployeeRole.Assembler).Any(e=>CityEmployeeAvailable(e,shop)))return shop.EmployeeBuilding?"装机值守，收银需等待":"可销售（装机员兼收银）";
             return "暂停服务：无人值守";
         }
-        public string CityTalk(string id,string topic,bool remote=false)
+        public string CityTalk(string id, string topic, bool remote = false) => CityTalk(id, topic, remote, awardFamiliarity: true);
+
+        private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity)
         {
             var p=CityPersonState(id);var d=CityPerson(id);
             if(p==null||d==null)return null;
@@ -744,7 +799,7 @@ namespace PCShopSell.Core.Session
             if(fresh)
             {
                 _cityTopicDay[key]=Clock.Today.TotalDays;
-                AddSocialRelation(id, 1);
+                if (awardFamiliarity) AddSocialRelation(id, 1);
                 p.KnownTopics=p.KnownTopics.Union(new[]{topic}).ToArray();
             }
             if (topic == "friends")

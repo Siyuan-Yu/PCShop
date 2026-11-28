@@ -25,6 +25,19 @@ namespace PCShopSell.Core.Session
         internal Place OpeningSupplyMarket => HasShop && OpeningRewardKind("rent") == null
             && ShopSupplyMarketId(RetailKind) is string id ? PurchaseDestination(City.GetPlace(id)) : null;
 
+        private bool OpeningStockRequiresRest(Place market) =>
+            !OpeningGuidesFinished && market != null && !QuestCompleted("stock") && OpeningSupplyMarket == market
+            && !IsPlaceOpen(market) && QuestStageReady(Quests.Get("stock"));
+
+        internal GameTimestamp NextOpeningSupplyMarketTime(Place market)
+        {
+            CityVenueHours(market, out int opens, out _);
+            var date = Clock.MinuteOfDay < opens ? Clock.Today : Clock.Today.AddDays(1);
+            if (SupplierClosesOnWeekend(market))
+                while (date.IsWeekend) date = date.AddDays(1);
+            return GameTimestamp.From(date, opens);
+        }
+
         internal bool HasOpeningStockPurchase(Place market)
         {
             int signedDay = CurrentShop.Lease?.SignedDay ?? 0;
@@ -149,7 +162,8 @@ namespace PCShopSell.Core.Session
             && QuestStageReady(Quests.Get("mall")) && OpeningFurnitureMall is Place mall
             && (Vehicle != VehicleKind.Taxi || CityDestinationTravelBlocker(mall, out _, out _) == null);
 
-        private bool OpeningTravelTutorialPaused => _openingTravelTutorialFocused && CanPauseForTutorial && CityIntent == null;
+        public bool CanFocusOpeningTravelTutorial => CanPauseForTutorial && CityIntent == null;
+        private bool OpeningTravelTutorialPaused => _openingTravelTutorialFocused && CanFocusOpeningTravelTutorial;
 
         public void FocusOpeningTravelTutorial(bool focused) => _openingTravelTutorialFocused = focused;
 
@@ -395,7 +409,7 @@ namespace PCShopSell.Core.Session
 
         public void ConfirmOpeningStaffHomeShortcut() => Flags.Add(OpeningStaffHomeShortcutSeen);
 
-        private bool FirstRecruitmentNotScheduled => _openingStaffWaitUntil == 0 && !EverHired
+        private bool FirstRecruitmentNotScheduled => !OpeningGuidesFinished && _openingStaffWaitUntil == 0 && !EverHired
             && !QuestCompleted("hire") && MyShopCount == 1
             && FirstStaffingShop is OwnedShop shop && !IsDedicatedVenue(shop.Place);
 
@@ -409,7 +423,8 @@ namespace PCShopSell.Core.Session
                     || !QuestStageReady(Quests.Get("hire"))) return OpeningStaffLesson.None;
                 if (!Flags.Contains(StaffTabSeen)) return OpeningStaffLesson.StaffTab;
                 if (!Flags.Contains(StaffRolesSeen)) return OpeningStaffLesson.Roles;
-                if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(CurrentShop)) return OpeningStaffLesson.PostRecruitment;
+                if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(CurrentShop))
+                    return CanAffordRecruitmentNotice(CurrentShop) ? OpeningStaffLesson.PostRecruitment : OpeningStaffLesson.None;
                 if (OpeningStaffWaitTarget(CurrentShop) != null) return OpeningStaffLesson.None;
                 var missing = MissingOpeningStaffRoles(CurrentShop).ToArray();
                 if (missing.Length > 0)
@@ -515,8 +530,10 @@ namespace PCShopSell.Core.Session
             if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(shop))
             {
                 if (!QuestCompleted("sale")) return "完成首单后可贴招聘告示。";
-                return Flags.Contains(StaffRolesSeen) ? "在员工页点「贴招聘告示」，安排首批应聘者明天到店。"
-                    : "点员工页「开店分工」旁的问号。";
+                if (!Flags.Contains(StaffRolesSeen)) return "点员工页「开店分工」旁的问号。";
+                return CanAffordRecruitmentNotice(shop)
+                    ? $"在员工页点「贴招聘告示」，支付 {RecruitmentNoticeFee}，安排应聘者明天到店。"
+                    : $"贴招聘告示需 {RecruitmentNoticeFee}。继续营业或打工攒够费用。";
             }
             if (NextOpeningStaffRole(shop) is EmployeeRole role)
             {

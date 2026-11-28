@@ -47,7 +47,7 @@ namespace PCShopSell.Game.UI
             return s;
         }
 
-        private const float DockContentBottom = 69;
+        private const float DockContentBottom = 60;
         private const float ShopFitWarningMinHeight = 78;
         private const float ShopFitDetailTop = 34;
         private const float ShopFitDetailBottom = 8;
@@ -152,7 +152,7 @@ namespace PCShopSell.Game.UI
             Para(C, FitChecklistText(), 17);
             if (S.IsPetShop(S.CurrentShop)) BuildPetRenovation();
             string label = S.IsRenovating ? "继续摆放" : S.ShopFitted ? "重新布置" : "开始装修";
-            _openingRenovationStartButton = Ui.Size(Ui.Button(C, label, () => StartPlacement(true), 20, Ui.ButtonHot), -1, 48);
+            _openingRenovationStartButton = Ui.Size(Ui.Button(C, label, () => StartPlacement(true), 20, Ui.ButtonHot), -1, 52);
             var furniture=S.FurnitureToPlaceList(true).Where(kv=>kv.Value>0&&FurnitureCatalog.Get(kv.Key)!=null)
                 .OrderBy(kv=>FurnitureCatalog.Get(kv.Key).IsFixture?0:1).ThenBy(kv=>FurnitureCatalog.Get(kv.Key).Name).ToArray();
             Line(C,"待摆放物品 · "+furniture.Length+" 种",18,Ui.Accent).name="RenovationInventoryHeading";

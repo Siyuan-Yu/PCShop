@@ -475,7 +475,7 @@ namespace PCShopSell.Game.UI
                     string blocker = S.RetailTypeBlocker(kind);
                     bool enabled = blocker == null;
                     bool active = enabled && selected == kind;
-                    string label = (active ? "✓ " : "") + RetailShopTypes.Name(kind);
+                    string label = RetailShopTypes.Name(kind);
                     if (!enabled) label += " · " + blocker;
                     var button = Ui.Size(Ui.Button(row, label, () =>
                     {
@@ -510,7 +510,10 @@ namespace PCShopSell.Game.UI
                 Para(w.Content,"家具城开店清单："+string.Join("、",GameSession.OpeningFurniture(selected).Select(id=>FurnitureCatalog.Get(id).Name)),16,Ui.Good);
                 Ui.Size(Ui.Button(w.Content,"确认开一家"+RetailShopTypes.Name(selected),()=>
                 {
-                    if(S.ConfirmOpeningKind(placeId,selected)){w.Close();RebuildDock();UpdateQuestTracker();}
+                    if (!S.ConfirmOpeningKind(placeId, selected)) return;
+                    w.Close();
+                    RebuildDock();
+                    RefreshOpeningTutorialHandoff();
                 },19,Ui.ButtonHot,S.RetailTypeBlocker(selected) == null),-1,46).name="ConfirmOpeningKind";
             },closable:false);
         }

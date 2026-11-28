@@ -1331,7 +1331,7 @@ namespace PCShopSell.Core.Session
             RememberSocial(owner.Id, "拾到钱包后在地铁站当面归还。");
             bool rewarded = Random.Chance(rewardChance);
             if (rewarded) EventGain(Money.FromYuan(50), owner.Name + "酬谢");
-            ShowEventCg("钱包已归还", VisualResult($"{owner.Name}在{station}取回了钱包。交情增加。" + (rewarded ? "对方留下 ¥50 表示感谢。" : ""),
+            ShowEventCg("钱包已归还", VisualResult($"{owner.Name}在{station}取回了钱包。交情增加。" + (rewarded ? "收到失主酬谢 +¥50。" : ""),
                 "wallet", rewarded ? EventCgProp.Banknotes : EventCgProp.Wallet, owner.Id, rewarded ? "酬谢 ¥50" : "钱包已归还"));
             return true;
         }
@@ -1434,7 +1434,7 @@ namespace PCShopSell.Core.Session
             if (late) _relativeReceivable.LateRepaid++;
             else _relativeReceivable.Repaid++;
             RememberSocial(CityLifeCatalog.CousinId, late ? $"表哥在逾期后还清了 {amount}。" : $"表哥按时还清了 {amount}。");
-            ShowEventCg(NpcRepaymentTitle, RelativeLoanVisual($"{CityLifeCatalog.CousinName}已还款 {amount}，当前现金 {Ledger.Balance}。",
+            ShowEventCg(NpcRepaymentTitle, RelativeLoanVisual($"{CityLifeCatalog.CousinName}已还款 +{amount}，当前现金 {Ledger.Balance}。",
                 EventCgProp.Banknotes, caption: $"已收回 {amount}"));
         }
 
@@ -1566,7 +1566,7 @@ namespace PCShopSell.Core.Session
                 }
                 Ledger.ForceDebit(today, "罚款", Money.FromYuan(500), "复查未通过 · " + ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id));
                 shop.Sim.AdjustShopReputation(-2);
-                ShowEventCg("门店复查未通过", VisualResult($"{ShopTitle(shop)}的设施或单据仍有缺项。罚款 ¥500，口碑 −2。",
+                ShowEventCg("门店复查未通过", VisualResult($"{ShopTitle(shop)}的设施或单据仍有缺项。罚款 -¥500，口碑 −2。",
                     "inspection", EventCgProp.Fine, caption: "罚款 ¥500 · 口碑 −2"), shop);
             }
         }
@@ -1710,20 +1710,50 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             PendingEvent = null;
-            if (choice.ApplyCg != null) ShowEventCg(def.Title, choice.ApplyCg(this), def.IllustrationShop);
+            int firstEntry = Ledger.Entries.Count;
+            long startedAt = Clock.Now.TotalMinutes;
+            if (choice.ApplyCg != null)
+            {
+                var visual = choice.ApplyCg(this);
+                ShowEventCg(def.Title, new EventCgResult(WithEventCashChanges(visual?.Body, firstEntry, startedAt), visual?.Frame), def.IllustrationShop);
+            }
             else
             {
                 string line = choice.Conversation?.Line(this);
                 string result = choice.Apply(this);
                 if (choice.Conversation is { } conversation && !string.IsNullOrWhiteSpace(line))
                 {
-                    if (inDialogue) reply = (conversation.PersonId, string.IsNullOrWhiteSpace(result) ? line
-                        : line + "\n\n<size=16><color=#655E52>" + result + "</color></size>");
-                    else Show(def.Title, string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result);
+                    if (inDialogue)
+                    {
+                        string dialogue = string.IsNullOrWhiteSpace(result) ? line
+                            : line + "\n\n<size=16><color=#655E52>" + result + "</color></size>";
+                        reply = (conversation.PersonId, WithEventCashChanges(dialogue, firstEntry, startedAt));
+                    }
+                    else Show(def.Title, WithEventCashChanges(string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result, firstEntry, startedAt));
                 }
-                else if (!string.IsNullOrEmpty(result)) Show(def.Title, result);
+                else
+                {
+                    result = WithEventCashChanges(result, firstEntry, startedAt);
+                    if (!string.IsNullOrEmpty(result)) Show(def.Title, result);
+                }
             }
             return true;
+        }
+
+        private string WithEventCashChanges(string result, int firstEntry, long startedAt)
+        {
+            Money income = Money.Zero, expense = Money.Zero;
+            for (int i = firstEntry; i < Ledger.Entries.Count; i++)
+            {
+                Money amount = Ledger.Entries[i].Amount;
+                if (amount.IsPositive) income += amount;
+                else if (amount.IsNegative) expense += amount;
+            }
+            if (income.IsZero && expense.IsZero) return result;
+            string changes = income.IsPositive ? $"入账 +{income}" : "";
+            if (expense.IsNegative) changes += (income.IsPositive ? " · " : "") + $"扣款 {expense}";
+            if (Clock.Now.TotalMinutes != startedAt) changes = "处理期间 · " + changes;
+            return string.IsNullOrWhiteSpace(result) ? changes : result + "\n\n" + changes;
         }
 
         // ---------- 给事件目录用的小工具 ----------

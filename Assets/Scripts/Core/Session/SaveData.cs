@@ -493,6 +493,8 @@ namespace PCShopSell.Core.Session
         public string shopId;
         public string residenceId;
         public long dueMinute;
+        public long dispatchMinute;
+        public long estimatedArrivalMinute;
         public int[] kinds;
         public string[] ids;
         public int[] counts;
@@ -501,6 +503,7 @@ namespace PCShopSell.Core.Session
         public bool[] boxed;
         public int[] expireDays;
         public bool[] chilled;
+        public bool[] marketFish;
     }
 
     [Serializable]
@@ -525,5 +528,6 @@ namespace PCShopSell.Core.Session
         public bool chilled;
         public int chilledDays;
         public string fishPotRewardId;
+        public bool marketFish;
     }
 }

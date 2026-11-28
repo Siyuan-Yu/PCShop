@@ -63,6 +63,7 @@ namespace PCShopSell.Game.UI
         {
             var participants = booking?.Participants.Select(person => person.PersonId).ToArray() ?? Array.Empty<string>();
             var visitors = S.PeopleInPlace(place.Id).Where(person => person.PersonId != bartenderId && S.CityPerson(person.PersonId) != null)
+                .Where(person => ShowVenueOrderRosterPerson(w, person))
                 .OrderByDescending(person => participants.Contains(person.PersonId))
                 .ThenBy(person => person.Task == CityPersonTask.Working).ToArray();
             if (visitors.Length == 0) return;
@@ -126,7 +127,9 @@ namespace PCShopSell.Game.UI
                     w.Close();
                     _ctrl.LeaveCurrentPlace();
                 });
-                header.GetComponentInChildren<Button>().interactable = !drinking;
+                var leaveButton = header.GetComponentInChildren<Button>();
+                Ui.SetButtonFill(leaveButton, Ui.ButtonDanger);
+                leaveButton.interactable = !drinking;
                 w.Closable = !drinking;
                 if (!drinking) BuildVenueSponsorHeader(w, place, sponsor, header);
 

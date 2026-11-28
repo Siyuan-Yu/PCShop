@@ -58,12 +58,16 @@ namespace PCShopSell.Tests
             Assert.AreEqual(3, loaded.OpeningMealStep); Assert.True(loaded.OpeningMealEaten);
             Assert.AreEqual(bowls - 1, loaded.Pantry.CookedBowls);
             Assert.True(loaded.PackLunch(1)); Assert.True(loaded.OpeningMealTutorialPending, "部分打包不算完成");
+            var beforeReward = loaded.Ledger.Balance;
             Assert.True(loaded.PackLunch(loaded.Pantry.CookedBowls));
+            Assert.AreEqual(beforeReward + Money.FromYuan(1_000), loaded.Ledger.Balance);
             Assert.AreEqual(bowls - 1, loaded.Backpack.Lunchboxes); Assert.Zero(loaded.Pantry.CookedBowls);
             Assert.AreEqual(-1, loaded.OpeningMealStep); Assert.Null(loaded.LeaveBlocker);
             Assert.AreEqual("rent", loaded.CurrentQuest().Id);
             using var again = Reload(loaded);
             Assert.False(again.OpeningMealTutorialPending); Assert.AreEqual(bowls - 1, again.Backpack.Lunchboxes);
+            again.RefreshQuestProgress();
+            Assert.AreEqual(loaded.Ledger.Balance, again.Ledger.Balance);
             again.Leave(); Assert.Null(again.CurrentPlace);
         }
 
@@ -187,6 +191,7 @@ namespace PCShopSell.Tests
         {
             using(var s=Make(false))
             {
+                s.SetSmartphone(false);
                 GameSessionTests.Teleport(s,"agency");Assert.True(s.SignLeaseThenChooseKind("pc",false));
                 var paid=s.Ledger.Balance;Assert.True(s.HasShop);Assert.AreEqual("pc",s.PendingShopKindPlaceId);
                 s.RefreshQuestProgress();Assert.False(s.QuestCompleted("rent"));Assert.Zero(s.FurnitureStored(FurnitureCatalog.Shelf));
@@ -195,7 +200,8 @@ namespace PCShopSell.Tests
                     Assert.AreEqual("pc",loaded.PendingShopKindPlaceId);Assert.AreEqual(paid,loaded.Ledger.Balance);
                     Assert.False(loaded.ConfirmOpeningKind("pc","unknown"));Assert.False(loaded.QuestCompleted("rent"));
                     Assert.True(loaded.ConfirmOpeningKind("pc","restaurant"));Assert.IsNull(loaded.PendingShopKindPlaceId);
-                    Assert.AreEqual("restaurant",loaded.RetailKind);Assert.AreEqual(paid,loaded.Ledger.Balance);
+                    Assert.AreEqual("restaurant",loaded.RetailKind);
+                    Assert.AreEqual(paid + Money.FromYuan(1_000), loaded.Ledger.Balance);
                     Assert.True(loaded.QuestCompleted("rent"));Assert.Zero(loaded.FurnitureStored("restaurant_stove"));
                     Assert.Zero(loaded.FurnitureStored(FurnitureCatalog.Shelf));Assert.False(loaded.ConfirmOpeningKind("pc","computer"));
                 }
@@ -390,10 +396,11 @@ namespace PCShopSell.Tests
         [Test]
         public void OpeningPurchaseTasksWaitForTheNextDayAndEnoughCash()
         {
-            using var s = Make(true, cash: 1600);
+            using var s = Make(true, cash: 600);
             s.SetSmartphone(false);
             FinishBefore(s, "hire");
             Assert.True(s.DebugCompleteQuest());
+            Assert.AreEqual(Money.FromYuan(1_600), s.Ledger.Balance);
             Assert.IsNull(s.CurrentQuest(), "现金够了也要等招聘完成后的次日");
 
             using var loaded = Reload(s);
@@ -441,9 +448,15 @@ namespace PCShopSell.Tests
                 Assert.False(s.CompleteQuestLesson("pricing"));
                 s.SetMarkup(s.PlayerShop.Markup + .05);
                 Assert.True(s.QuestCompleted("pricing"));
-                Assert.AreEqual(cash, s.Ledger.Balance);
+                Assert.AreEqual(cash + Money.FromYuan(1_000), s.Ledger.Balance);
                 Assert.False(s.CompleteQuestLesson("enterprise"), "不能用阅读确认冒充实际履约");
-                using (var loaded = Reload(s)) Assert.True(loaded.QuestCompleted("pricing"));
+                using (var loaded = Reload(s))
+                {
+                    loaded.RefreshQuestProgress();
+                    Assert.True(loaded.QuestCompleted("pricing"));
+                    Assert.AreEqual(s.Ledger.Balance, loaded.Ledger.Balance);
+                    Assert.AreEqual("现金 ¥1,000", Quests.Get("pricing").RewardText(loaded, completed: true));
+                }
             }
         }
 
@@ -581,8 +594,11 @@ namespace PCShopSell.Tests
             foreach (bool fitted in new[] { false, true }) using (var s = Make(fitted))
             {
                 var cash = s.Ledger.Balance;
-                foreach (var q in Quests.All) Assert.DoesNotThrow(() => q.Progress?.Invoke(s), q.Id);
-                s.RefreshQuestProgress();
+                foreach (var q in Quests.All)
+                {
+                    Assert.DoesNotThrow(() => q.Progress?.Invoke(s), q.Id);
+                    Assert.That(q.RewardText(s), Does.StartWith("现金 ¥1,000"));
+                }
                 Assert.AreEqual(cash, s.Ledger.Balance);
             }
         }

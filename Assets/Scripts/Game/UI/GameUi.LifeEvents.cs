@@ -26,12 +26,12 @@ namespace PCShopSell.Game.UI
             var tabs=Ui.Row(w.Content,40,6);
             for(int i=0;i<7;i++){int tab=i;Ui.Size(Ui.Button(tabs,new[]{"待办","小狗","图书","夜校","集市","健身","街坊"}[i],()=>{_lifeEventTab=tab;w.Rebuild();},17,Ui.SelectedButton(_lifeEventTab==i)),-1,38,1);}
             if(_lifeEventTab==6)DrawNeighborhood(w);
-            void Action(string info,string label,System.Action run,bool enabled=true,string portrait=null)
+            void Action(string info,string label,System.Action run,bool enabled=true,string portrait=null,bool primary=false)
             {
                 var row = Ui.Row(w.Content, 42, 8);
                 if (portrait != null) ItemPortrait(row, portrait, 36);
                 Ui.Size(Ui.Label(row, info, 17), 0, 40, 1);
-                Ui.Size(Ui.Button(row, label, run, 17, Ui.ButtonBg, enabled), 140, 38);
+                Ui.Size(Ui.Button(row, label, run, 17, primary ? Ui.ButtonHot : Ui.ButtonBg, enabled), 140, 38);
             }
             foreach(var task in S.LifeTasks.Where(t=>_lifeEventTab==0))
             {
@@ -39,7 +39,7 @@ namespace PCShopSell.Game.UI
                 string place=t.Place!=null&&S.City.HasPlace(t.Place)?S.City.GetPlace(t.Place).Name:"随身进行";
                 Line(w.Content,name+" · "+place+" · "+(t.Activity!=null?"见活动日程":t.Kind=="book-feedback"?new GameTimestamp(t.At).ToString():"还需"+t.Remaining+"分钟"),18,Ui.Accent);
                 if(t.Place!=null&&S.City.HasPlace(t.Place)&&S.CurrentPlace?.Id!=t.Place)
-                    Action("到场后继续","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(t.Place));});
+                    Action("到场后继续","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(t.Place));}, primary:true);
                 if(t.Activity!=null)Action("需与人物实际同场","查看预约",()=>OpenCityActivityDetail(t.Activity));
                 else if(t.Kind=="leak-repair")Line(w.Content,"师傅到场后自动施工，可离店；无需按开始。",17);
                 else if (t.Kind == "chat" && !t.Started)

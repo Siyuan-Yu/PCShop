@@ -40,6 +40,67 @@ namespace PCShopSell.Game.UI
         }
     }
 
+    internal sealed class RecruitGuideDim : MaskableGraphic
+    {
+        private readonly List<Rect> _holes = new List<Rect>();
+        private readonly List<Rect> _regions = new List<Rect>();
+        private readonly List<Rect> _remaining = new List<Rect>();
+
+        public void SetHoles(List<Rect> holes)
+        {
+            if (_holes.Count == holes.Count)
+            {
+                int i = 0;
+                while (i < holes.Count && _holes[i] == holes[i]) i++;
+                if (i == holes.Count) return;
+            }
+            _holes.Clear();
+            _holes.AddRange(holes);
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            var bounds = rectTransform.rect;
+            _regions.Clear();
+            _regions.Add(bounds);
+            // Subtract each cutout from the remaining pieces. Every shaded pixel gets a single quad.
+            foreach (var hole in _holes)
+            {
+                var cutout = new Rect(bounds.min + hole.min, hole.size);
+                _remaining.Clear();
+                foreach (var region in _regions)
+                {
+                    if (!region.Overlaps(cutout)) { _remaining.Add(region); continue; }
+                    float left = Mathf.Max(region.xMin, cutout.xMin), right = Mathf.Min(region.xMax, cutout.xMax);
+                    float bottom = Mathf.Max(region.yMin, cutout.yMin), top = Mathf.Min(region.yMax, cutout.yMax);
+                    AddRect(region.xMin, region.yMin, region.xMax, bottom);
+                    AddRect(region.xMin, top, region.xMax, region.yMax);
+                    AddRect(region.xMin, bottom, left, top);
+                    AddRect(right, bottom, region.xMax, top);
+                }
+                _regions.Clear();
+                _regions.AddRange(_remaining);
+            }
+            foreach (var region in _regions)
+            {
+                int first = mesh.currentVertCount;
+                mesh.AddVert(new Vector3(region.xMin, region.yMin), color, Vector2.zero);
+                mesh.AddVert(new Vector3(region.xMin, region.yMax), color, Vector2.zero);
+                mesh.AddVert(new Vector3(region.xMax, region.yMax), color, Vector2.zero);
+                mesh.AddVert(new Vector3(region.xMax, region.yMin), color, Vector2.zero);
+                mesh.AddTriangle(first, first + 1, first + 2);
+                mesh.AddTriangle(first, first + 2, first + 3);
+            }
+
+            void AddRect(float left, float bottom, float right, float top)
+            {
+                if (right > left && top > bottom) _remaining.Add(Rect.MinMaxRect(left, bottom, right, top));
+            }
+        }
+    }
+
     /// <summary>
     /// 开局做饭强制引导：整个屋子压暗，只留电饭锅一块高亮；下面一张步骤卡说清楚该怎么做。
     /// 做完（吃了饭或装了饭盒）之前，核心层会拦住出门（GameSession.LeaveBlocker）。
@@ -234,18 +295,23 @@ namespace PCShopSell.Game.UI
         private Text _firstUseGuideText, _firstUseGuideArrow;
         private readonly Image[] _firstUseGuideFrame = new Image[4];
         private readonly Image[] _firstUseGuideDim = new Image[4];
+        private RecruitGuideDim _recruitGuideDim;
+        private readonly List<Rect> _recruitGuideHoles = new List<Rect>();
         private OpeningGuideInputBlock _firstUseInputBlock;
         private Button _requiredGuideTarget;
         private Navigation _requiredGuideNavigation;
         private RectTransform _requiredGuideArea;
         public bool RequiredTutorialControlVisible => _requiredGuideTarget != null;
+        public bool RequiredTravelGuideVisible { get; private set; }
 
         private void UpdateFirstUseGuide()
         {
+            if (!MainMenuOpen && S.CityIntent?.NotifiedClosed == true && S.ReleaseClosedOpeningStockArrival())
+                UpdateQuestTracker();
             bool meal = S.MealDeliveryTutorialPaused;
             bool scooter = S.ScooterTutorialPaused;
             bool bank = !scooter && S.BankTutorialPaused;
-            bool canShow = !MainMenuOpen && !S.IsGameOver && !S.IsWorking && !S.Racing && !_ctrl.Placing
+            bool canShow = !S.OpeningGuidesFinished && !MainMenuOpen && !S.IsGameOver && !S.IsWorking && !S.Racing && !_ctrl.Placing
                 && !_ctrl.PetFocusActive && !PopupOpen && !QuestAnnouncementBlocksGuide && S.Trip == null
                 && (_guideRoot == null || !_guideRoot.gameObject.activeSelf);
             if (meal && canShow && !OpeningMealRestricted && _mealDeliveryTutorialWindow?.Closed != false)
@@ -262,11 +328,26 @@ namespace PCShopSell.Game.UI
             bool staffRolesHelp = false;
             bool counterLesson = false;
             bool travelLesson = false;
-            bool shortcutHint = false;
-            bool canGuideTravel = canShow && top == null && !PropertyContractOpen && _propertyContractPopups.Count == 0
-                && _scheduledPropertyPopups.Count == 0;
+            bool canGuideTravel = canShow && S.CanFocusOpeningTravelTutorial && top == null
+                && !PropertyContractOpen && _propertyContractPopups.Count == 0
+                && (_scheduledPropertyPopups.Count == 0 || S.OpeningAgencyGuidePending);
             var (travelDestination, travelHint) = canGuideTravel ? OpeningTravelGuide() : default;
-            var travelShortcut = FindQuestShortcut(travelDestination, allowTemporaryDestination: true);
+            var travelShortcut = FindQuestShortcut(travelDestination);
+            if (travelShortcut == null && canGuideTravel && _trackedQuestTravelLesson != null
+                && !S.Flags.Contains(_trackedQuestTravelLesson)
+                && FindQuestShortcut(_trackedQuestTravelDestination) is ShortcutMenu shortcut)
+            {
+                travelShortcut = shortcut;
+                travelHint = shortcut.Kind == SleepShortcut ? "点底栏「住处」\n先回家休息"
+                    : "点底栏快捷前往\n" + ShortcutPlaceName(shortcut.Kind, _trackedQuestTravelDestination);
+            }
+            Button travelTarget = travelShortcut?.Main;
+            if (travelTarget == null && travelDestination != null && travelDestination == _trackedQuestTravelDestination
+                && travelDestination == S.OpeningFurnitureMall)
+            {
+                travelTarget = _questActionButton;
+                travelHint = $"点任务卡「{OpeningMallTravelLabel}」\n购齐开店设施";
+            }
             bool petIntakeLesson = canShow && top == null && _ctrl.InInterior && !_ctrl.CheckoutPending
                 && !_ctrl.OpeningPetIntakeInstructionFollowed && S.OpeningPetIntakeLessonAvailable
                 && S.OpeningStaffStep == OpeningStaffLesson.None;
@@ -309,10 +390,10 @@ namespace PCShopSell.Game.UI
                     }
                 }
             }
-            else if (travelShortcut != null)
+            else if (travelTarget != null)
             {
                 travelLesson = true;
-                target = travelShortcut.Main;
+                target = travelTarget;
                 text = travelHint;
             }
             else if (canShow && S.OpeningRenovationStep is var renovation && renovation != OpeningRenovationLesson.None)
@@ -358,7 +439,7 @@ namespace PCShopSell.Game.UI
                         else if (staffing == OpeningStaffLesson.PostRecruitment)
                         {
                             target = _openingStaffRecruitmentNotice;
-                            text = "在员工页点「贴招聘告示」\n首批应聘者明天 09:00 到店";
+                            text = $"点「贴招聘告示」，支付 {GameSession.RecruitmentNoticeFee}\n首批应聘者明天 09:00 到店";
                         }
                         else
                         {
@@ -377,7 +458,6 @@ namespace PCShopSell.Game.UI
                 {
                     target = _openingRecruitTarget;
                     targetArea = _openingRecruitRoleArea;
-                    showLesson = true;
                     text = _openingRecruitInstruction;
                     if (!ReferenceEquals(target, _requiredGuideTarget)) Canvas.ForceUpdateCanvases();
                 }
@@ -387,27 +467,14 @@ namespace PCShopSell.Game.UI
                 (target, text) = VenueSponsorGuideTarget(top);
                 top = AnyModalOpen ? _windows[_windows.Count - 1] : null;
             }
-            else if (canGuideTravel && S.CityIntent == null && _trackedQuestTravelDestination != S.CurrentPlace
-                && _trackedQuestShortcut is ShortcutMenu shortcut)
-            {
-                target = shortcut.Main;
-                bool choose = shortcut.Destination != _trackedQuestTravelDestination;
-                if (choose)
-                {
-                    if (shortcut.Dropdown == null || ChoiceDropdown.OpenInside(shortcut.Group)) target = null;
-                    else targetArea = (RectTransform)shortcut.Dropdown.transform;
-                }
-                text = (choose ? "在底栏切换目的地" : "点底栏快捷前往") + "\n"
-                    + ShortcutPlaceName(shortcut.Kind, _trackedQuestTravelDestination);
-                shortcutHint = true;
-            }
-            SetOpeningTravelShortcut(travelLesson ? travelShortcut : null, travelLesson ? travelDestination : null);
-            bool show = canShow && target != null && (target.IsInteractable() || shortcutHint && targetArea != null) && target.gameObject.activeInHierarchy
+            SetOpeningTravelShortcut(travelLesson ? travelShortcut : null);
+            bool show = canShow && target != null && target.IsInteractable() && target.gameObject.activeInHierarchy
                 && (top == null || target.transform.IsChildOf(top.Root));
-            S.FocusOpeningTravelTutorial(show && travelLesson);
+            RequiredTravelGuideVisible = show && travelLesson;
+            S.FocusOpeningTravelTutorial(RequiredTravelGuideVisible);
             S.FocusOpeningCounterTutorial(show && counterLesson);
             var allowedButtons = recruiting ? _openingRecruitChoices : null;
-            SetRequiredGuideTarget(show && !shortcutHint ? target : null, show && !shortcutHint ? targetArea : null, allowedButtons);
+            SetRequiredGuideTarget(show ? target : null, show ? targetArea : null, allowedButtons);
             if (_firstUseGuideRoot != null) _firstUseGuideRoot.gameObject.SetActive(show);
             if (!show || _tutorialCanvas == null) return;
             if (_firstUseGuideRoot == null)
@@ -423,6 +490,9 @@ namespace PCShopSell.Game.UI
                     dim.rectTransform.anchorMin = dim.rectTransform.anchorMax = Vector2.zero;
                     dim.rectTransform.pivot = Vector2.zero;
                 }
+                _recruitGuideDim = Ui.Rect(_firstUseGuideRoot, "RecruitGuideDim").Fill().gameObject.AddComponent<RecruitGuideDim>();
+                _recruitGuideDim.color = GuideDimColor;
+                _recruitGuideDim.raycastTarget = false;
                 for (int i = 0; i < _firstUseGuideFrame.Length; i++)
                 {
                     var frame = _firstUseGuideFrame[i] = Ui.Panel(_firstUseGuideRoot, "FirstUseFrame" + i, Ui.FlatHotEdge);
@@ -445,7 +515,6 @@ namespace PCShopSell.Game.UI
                 arrow.pivot = Vector2.zero;
             }
             _firstUseGuideRoot.SetAsLastSibling();
-            _firstUseInputBlock.gameObject.SetActive(!shortcutHint);
             _firstUseInputBlock.PassThrough = target;
             _firstUseInputBlock.PassThroughButtons = allowedButtons;
             var groupScroll = targetArea != null ? targetArea.GetComponentInParent<ScrollRect>() : null;
@@ -466,26 +535,24 @@ namespace PCShopSell.Game.UI
                 }
             }
             var size = ((RectTransform)_tutorialCanvas.transform).rect.size;
+            _firstUseGuideText.text = text;
+            _recruitGuideDim.enabled = recruiting;
+            foreach (var dim in _firstUseGuideDim) dim.enabled = !recruiting;
+            foreach (var frame in _firstUseGuideFrame) frame.gameObject.SetActive(!recruiting);
+            if (recruiting)
+            {
+                DrawRecruitGuide(size, viewport, target, (RectTransform)top.Fitter.transform);
+                return;
+            }
             Rect hole = GuideTargetBounds(targetArea != null ? targetArea : (RectTransform)target.transform, size, 5);
             if (viewport != null)
                 hole = IntersectGuideBounds(hole, GuideTargetBounds(viewport, size, 0));
-            _firstUseGuideText.text = text;
-            _firstUseGuideArrow.gameObject.SetActive(!staffRolesHelp && (!recruiting || _openingRecruitHighlights.Count > 0));
-            foreach (var dim in _firstUseGuideDim) dim.enabled = !staffRolesHelp && !shortcutHint;
-            foreach (var frame in _firstUseGuideFrame) frame.gameObject.SetActive(!recruiting && !staffRolesHelp);
-            if (staffRolesHelp)
-            {
-                const float hintWidth = 210, hintHeight = 44;
-                GuideRect(_firstUseGuideCard, Mathf.Min(hole.xMax + 10, size.x - hintWidth - 12),
-                    Mathf.Clamp(hole.center.y - hintHeight * .5f, 12, size.y - hintHeight - 12), hintWidth, hintHeight);
-                return;
-            }
+            _firstUseGuideArrow.gameObject.SetActive(!staffRolesHelp);
             Color color = Ui.FlatHotEdge;
             color.a = .6f + .4f * (.5f + .5f * Mathf.Sin(Time.unscaledTime * 4));
             // Keep the lesson text legible while its confirmation button is highlighted.
             Rect spotlight = showLesson
-                ? GuideTargetBounds(recruiting ? (RectTransform)top.Fitter.transform
-                    : top != null && top == _openingUsedDeskWindow ? (RectTransform)top.Content.parent
+                ? GuideTargetBounds(top != null && top == _openingUsedDeskWindow ? (RectTransform)top.Content.parent
                     : (RectTransform)target.transform.parent, size, 6)
                 : hole;
             GuideRect(_firstUseGuideDim[0].rectTransform, 0, spotlight.yMax, size.x, size.y - spotlight.yMax);
@@ -498,26 +565,80 @@ namespace PCShopSell.Game.UI
             GuideRect(_firstUseGuideFrame[2].rectTransform, hole.xMin - edge, hole.yMin - edge, edge, hole.height + edge * 2);
             GuideRect(_firstUseGuideFrame[3].rectTransform, hole.xMax, hole.yMin - edge, edge, hole.height + edge * 2);
             foreach (var frame in _firstUseGuideFrame) frame.color = color;
+            if (targetArea != null && targetArea == _openingStaffCandidates)
+            {
+                const float hintWidth = 222, hintHeight = 74, gap = 16, margin = 12;
+                float left = hole.xMin - gap - hintWidth;
+                bool onLeft = left >= margin;
+                float side = onLeft ? left : hole.xMax + gap;
+                if (side + hintWidth <= size.x - margin)
+                {
+                    float center = Mathf.Clamp(hole.yMax - 44, margin + hintHeight * .5f, size.y - margin - hintHeight * .5f);
+                    GuideRect(_firstUseGuideCard, side, center - hintHeight * .5f, hintWidth, hintHeight);
+                    _firstUseGuideArrow.text = onLeft ? "▶" : "◀";
+                    GuideRect(_firstUseGuideArrow.rectTransform, onLeft ? hole.xMin - 20 : hole.xMax,
+                        center - 13, 20, 26);
+                    return;
+                }
+            }
+            if (staffRolesHelp)
+            {
+                const float hintWidth = 210, hintHeight = 44, gap = 10, margin = 12;
+                float side = hole.xMax + gap;
+                if (side + hintWidth > size.x - margin) side = hole.xMin - gap - hintWidth;
+                if (side >= margin)
+                {
+                    GuideRect(_firstUseGuideCard, side,
+                        Mathf.Clamp(hole.center.y - hintHeight * .5f, margin, size.y - hintHeight - margin),
+                        hintWidth, hintHeight);
+                    return;
+                }
+            }
             float width = Mathf.Min(330, size.x - 24);
             float x = Mathf.Clamp(hole.center.x - width * .5f, 12, size.x - width - 12);
             bool above = !showLesson && hole.yMax + 116 < size.y;
             float y = above ? hole.yMax + 28 : hole.yMin - 104;
-            if (recruiting)
-            {
-                above = spotlight.yMax + 116 < size.y;
-                y = above ? spotlight.yMax + 20 : spotlight.yMin - 100;
-            }
             GuideRect(_firstUseGuideCard, x, Mathf.Clamp(y, 12, size.y - 92), width, 80);
-            bool arrowAbove = recruiting || above;
-            _firstUseGuideArrow.text = arrowAbove ? "▼" : "▲";
-            Rect arrowTarget = hole;
-            if (recruiting && _openingRecruitHighlights.Count > 0)
+            _firstUseGuideArrow.text = above ? "▼" : "▲";
+            GuideRect(_firstUseGuideArrow.rectTransform, hole.center.x - 16,
+                above ? hole.yMax + 2 : hole.yMin - 28, 32, 26);
+        }
+
+        private void DrawRecruitGuide(Vector2 size, RectTransform viewport, Button target, RectTransform panel)
+        {
+            Rect visible = viewport != null ? GuideTargetBounds(viewport, size, 0) : new Rect(Vector2.zero, size);
+            _recruitGuideHoles.Clear();
+            foreach (var button in _openingRecruitHighlights) AddHole((RectTransform)button.transform, 2);
+            AddHole(_openingRecruitRolePreview, 2);
+            if (_openingRecruitConfirm != null) AddHole((RectTransform)_openingRecruitConfirm.transform, 2);
+            if (_recruitGuideHoles.Count == 0) AddHole((RectTransform)target.transform, 2);
+            _recruitGuideDim.SetHoles(_recruitGuideHoles);
+
+            Rect window = GuideTargetBounds(panel, size, 6);
+            float width = Mathf.Min(330, size.x - 24);
+            float x = Mathf.Clamp(window.center.x - width * .5f, 12, size.x - width - 12);
+            bool above = window.yMax + 112 <= size.y;
+            float y = above ? window.yMax + 20 : window.yMin - 100;
+            GuideRect(_firstUseGuideCard, x, Mathf.Clamp(y, 12, size.y - 92), width, 80);
+
+            Button pointer = _openingRecruitConfirm != null ? _openingRecruitConfirm
+                : _openingRecruitHighlights.Contains(target) ? target
+                : _openingRecruitHighlights.FirstOrDefault();
+            _firstUseGuideArrow.gameObject.SetActive(pointer != null);
+            if (pointer != null)
             {
-                var recommended = _openingRecruitHighlights.Contains(target) ? target : _openingRecruitHighlights[0];
-                arrowTarget = GuideTargetBounds((RectTransform)recommended.transform, size, .75f);
+                Rect area = GuideTargetBounds((RectTransform)pointer.transform, size, 2);
+                _firstUseGuideArrow.text = "▼";
+                GuideRect(_firstUseGuideArrow.rectTransform, area.center.x - 16, area.yMax + 2, 32, 26);
             }
-            GuideRect(_firstUseGuideArrow.rectTransform, arrowTarget.center.x - 16,
-                arrowAbove ? arrowTarget.yMax + 2 : arrowTarget.yMin - 28, 32, 26);
+
+            void AddHole(RectTransform rect, float padding)
+            {
+                if (rect == null || !rect.gameObject.activeInHierarchy) return;
+                var bounds = GuideTargetBounds(rect, size, padding);
+                if (viewport != null && rect.IsChildOf(viewport)) bounds = IntersectGuideBounds(bounds, visible);
+                if (bounds.width > 0 && bounds.height > 0) _recruitGuideHoles.Add(bounds);
+            }
         }
 
         private static Rect IntersectGuideBounds(Rect a, Rect b) => Rect.MinMaxRect(
@@ -526,14 +647,26 @@ namespace PCShopSell.Game.UI
         private (Place destination, string hint) OpeningTravelGuide()
         {
             if (S.OpeningAgencyGuidePending)
-                return (S.City.GetPlace("agency"), "点底栏「中介」\n前往安居房产中介");
+            {
+                var agency = S.City.GetPlace("agency");
+                return (agency, "点底栏快捷前往\n" + ShortcutPlaceName(AgencyShortcut, agency));
+            }
             if (S.OpeningMallTravelPending)
                 return (S.OpeningFurnitureMall, "点底栏前往家具城\n购齐开店设施");
             if (S.OpeningRenovationTravelDestination is Place shop)
-                return (shop, "点底栏「我的店铺」\n回店摆放开店设施");
+                return (shop, "点底栏快捷回店摆放设施\n" + ShortcutPlaceName(OwnedShopShortcut, shop));
             if (S.OpeningStaffTravelHomePending)
                 return (SelectedShortcut(SleepShortcut), "今天已打烊\n点底栏的住宅快捷入口回家");
             return (null, null);
+        }
+
+        private void RefreshOpeningTutorialHandoff()
+        {
+            UpdateQuestTracker();
+            UpdateOpeningMealGuide();
+            RefreshShortcutMenus();
+            UpdateFirstUseGuide();
+            RefreshHudTimeControls();
         }
 
         private (Button target, string text) OpeningRenovationGuideTarget(OpeningRenovationLesson step, Window top)
@@ -788,11 +921,11 @@ namespace PCShopSell.Game.UI
             else if (movement)
             {
                 _openingMealFocus = "Movement";
-                GuideRect(_guideCard, 30, 180, 440, 116);
                 _guideBody.rectTransform.Anchor(0, 0, 1, 1, 22, 10, 22, 62);
                 _guideArrow.gameObject.SetActive(false);
                 Vector3 sp = _ctrl.Cam.WorldToScreenPoint(_ctrl.HomeRoom.OwnerWorld + Vector3.up * .8f);
                 if (sp.z > 0) { var c = GuidePoint(canvasRt, sp, size); hole = new Rect(c - new Vector2(280, 190), new Vector2(560, 380)); hasHole = true; }
+                PositionOpeningMovementCard(size, hasHole ? hole : (Rect?)null);
                 text = ("先在房间里走走", $"按 {Ui.Emphasize("W / A / S / D")} 移动，也可以用 {Ui.Emphasize("方向键")}。");
             }
             else if (cookerOpen)
@@ -841,6 +974,37 @@ namespace PCShopSell.Game.UI
             }
             DrawGuideSpotlight(size, hasHole ? (Rect?)hole : null);
             _guideTitle.text = text.title; _guideBody.text = text.body;
+        }
+
+        private void PositionOpeningMovementCard(Vector2 size, Rect? spotlight)
+        {
+            const float margin = 16, gap = 24, height = 116;
+            float width = Mathf.Min(440, size.x - margin * 2);
+            float minY = HudTravelTop + 58;
+            float maxY = Mathf.Max(minY, size.y - 94 - HudFunctionOffset - height);
+            float maxX = size.x - width - margin;
+            if (!(spotlight is Rect hole))
+            {
+                GuideRect(_guideCard, maxX, minY, width, height);
+                return;
+            }
+
+            float sideY = Mathf.Clamp(hole.yMin + 8 - height, minY, maxY);
+            float right = hole.xMax + gap;
+            float left = hole.xMin - gap - width;
+            if (right <= maxX)
+                GuideRect(_guideCard, Mathf.Max(margin, right), sideY, width, height);
+            else if (left >= margin)
+                GuideRect(_guideCard, Mathf.Min(maxX, left), sideY, width, height);
+            else
+            {
+                // On narrow windows use the room above or below the spotlight.
+                float below = hole.yMin - gap - height;
+                float above = hole.yMax + gap;
+                float y = below >= minY || minY - below <= above - maxY ? below : above;
+                float x = Mathf.Clamp(hole.xMax - width, margin, maxX);
+                GuideRect(_guideCard, x, Mathf.Clamp(y, minY, maxY), width, height);
+            }
         }
 
         private readonly Vector3[] _guideTargetCorners = new Vector3[4];

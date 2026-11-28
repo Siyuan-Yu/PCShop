@@ -128,14 +128,14 @@ namespace PCShopSell.Game.UI
             {
                 string explanation = drinkTasting ? "提前离开会结束这次品尝。" : "已付费用会保留。";
                 if (activity.Participants.Length > 0) explanation += "基础好感按实际完成进度结算。";
-                ConfirmAction("提前结束活动", explanation, "确认离开", () => S.CancelCityActivity(activityId, early: true));
+                ConfirmAction("提前结束活动", explanation, "确认离开", () => S.CancelCityActivity(activityId, early: true), danger: true);
             }
             if (!practice || !readyToFinish)
                 Ui.Button(header.transform, practice ? "提前结算" : "提前离开", () =>
             {
-                if (practice) { if (S.FinishOnsiteSport()) ReturnFromOnsitePlay(); }
+                if (practice) FinishOnsiteSportAndReturn();
                 else QuitActivity();
-            }, 19, Ui.ButtonBg, !practice || S.CanFinishOnsiteSport).GetComponent<RectTransform>().Anchor(.85f,.18f,.985f,.8f);
+            }, 19, practice ? Ui.ButtonBg : Ui.ButtonDanger, !practice || S.CanFinishOnsiteSport).GetComponent<RectTransform>().Anchor(.85f,.18f,.985f,.8f);
             var body=Ui.Panel(w.Content,"OnsiteActions",Ui.Chrome);
             body.rectTransform.Anchor(.735f, .22f, .988f, _onsiteIllustratedBar ? .83f : .90f);
             body.gameObject.SetActive(!venueBasketball);
@@ -319,7 +319,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (practice)
                     {
-                        if (S.FinishOnsiteSport()) ReturnFromOnsitePlay();
+                        FinishOnsiteSportAndReturn();
                     }
                     else if (S.FinishManualCityActivity(activityId)) w.Close();
                 }, 22, Ui.ButtonHot).GetComponent<RectTransform>().Anchor(.73f,.2f,.98f,.85f);
@@ -403,14 +403,18 @@ namespace PCShopSell.Game.UI
         }
 
         private void FramePhoto(int subject,double yaw,double pitch,double distance,double offset,int exposure)=>S.SetOnsitePhotoFrame(subject,yaw,pitch,distance,offset,exposure);
+        private void FinishOnsiteSportAndReturn()
+        {
+            if (FinishActivityBeforeShowingSettlement(_onsiteSportActivityId, S.FinishOnsiteSport)) ReturnFromOnsitePlay();
+        }
+
         private void ReturnFromOnsitePlay()
         {
             var id = _onsiteSportActivityId;
             _onsiteWindow?.Close();
             var activity = S.CityActivities.FirstOrDefault(item => item.Id == id);
-            if (!GameSession.IsVenueSport(activity) || S.CurrentPlace?.Id != activity.VenueId || S.IsGameOver) return;
-            OpenSportVenue(S.CurrentPlace, null);
-            OpenCityActivitySettlement(activity.Id);
+            if (!GameSession.IsVenueSport(activity) || S.IsGameOver) return;
+            ShowVenueActivitySettlement(activity, S.City.GetPlace(activity.VenueId), "返回球场");
         }
         private void UpdateOnsitePlay(float dt)
         {

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using PCShopSell.Core.Catalog;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
 using UnityEngine;
@@ -99,10 +100,10 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Artwork(top, UiIcon.Employees), 56, 56);
             Ui.Size(Ui.Label(top,$"个人员工 {rows.Length} 人 · 基础日薪 ¥{rows.Sum(x=>x.Person.DailyWageYuan):N0}",22,color:Ui.TextColor),0,56,1).fontStyle=FontStyle.Bold;
             Ui.Tab(top,"全部",()=>{_employeeAttentionOnly=false;w.Rebuild();},!_employeeAttentionOnly);
-            Ui.Tab(top,"需处理 "+rows.Count(r=>S.EmployeeNeedsAttention(r.Person)),()=>{_employeeAttentionOnly=true;w.Rebuild();},_employeeAttentionOnly);
+            Ui.Tab(top,"需处理 "+rows.Count(S.EmployeeNeedsAttention),()=>{_employeeAttentionOnly=true;w.Rebuild();},_employeeAttentionOnly);
             Ui.Size(Ui.Button(top,"在本店招人",()=>{w.Close();if(S.IsOwnedVenue(S.CurrentPlace))OpenVenueManagement(S.CurrentPlace);else{OpenDock();SelectTab(ShopTab.Staff);}},16,Ui.ButtonSecondary,S.InPlayerShop),160,34);
             if(rows.Length==0){Para(w.Content,"暂无个人经营员工。公司员工在「公司 → 人事管理」查看。",18);return;}
-            var visible=rows.Where(r=>!_employeeAttentionOnly||S.EmployeeNeedsAttention(r.Person)).ToArray();
+            var visible=rows.Where(r=>!_employeeAttentionOnly||S.EmployeeNeedsAttention(r)).ToArray();
             if(!visible.Any(r=>r.Person.Id==_employeeFocus))_employeeFocus=visible.FirstOrDefault()?.Person.Id;
             var split=Ui.Row(w.Content,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
             var left=Ui.Panel(split,"EmployeeRoster",Ui.PanelBg2).rectTransform;Ui.VList(left,5,8);Ui.Size(left,0,-1,.8f);
@@ -185,7 +186,7 @@ namespace PCShopSell.Game.UI
 
         private static RectTransform BuildWorkAttributeRow(Transform parent, (int Intelligence, int Charm, int Dexterity, int Stamina) ratings)
         {
-            var attributes = Ui.Row(parent, 48, 6);
+            var attributes = Ui.Row(parent, 54, 6);
             WorkAttribute(attributes, "智力", ratings.Intelligence);
             WorkAttribute(attributes, "魅力", ratings.Charm);
             WorkAttribute(attributes, "动手能力", ratings.Dexterity);
@@ -196,11 +197,11 @@ namespace PCShopSell.Game.UI
         private static void WorkAttribute(Transform parent, string label, int score)
         {
             var card = Ui.Size(Ui.FlatPanel(parent, label, Ui.FlatBand), 0, -1, 1);
-            Ui.Label(card.transform, label, 14, TextAnchor.MiddleCenter, Ui.Dim)
-                .rectTransform.Anchor(0, .54f, 1, 1);
+            Ui.Label(card.transform, label, 15, TextAnchor.MiddleCenter, Ui.Dim)
+                .rectTransform.Anchor(0, .53f, 1, 1, 8, 0, 8, 4);
             var value = Ui.Label(card.transform, score.ToString(), 22, TextAnchor.MiddleCenter);
             value.fontStyle = FontStyle.Bold;
-            value.rectTransform.Anchor(0, 0, 1, .58f);
+            value.rectTransform.Anchor(0, 0, 1, .53f, 8, 6, 8);
         }
 
         public void OpenEmployeeWork(string employeeId, Window parent = null)
@@ -303,7 +304,10 @@ namespace PCShopSell.Game.UI
             Sync();
             OpenWindow("定期采购清单 · " + worker.Person.Name + " · " + S.ShopTitle(worker.Shop), 1560, 880, w =>
             {
-                var sourceOffers = browseSource == null ? catalog : offersByDestination[S.City.GetPlace(browseSource)];
+                var activeSource = browseSource == null ? null : S.City.GetPlace(browseSource);
+                var sourceOffers = (activeSource == null ? catalog : offersByDestination[activeSource]).Where(offer =>
+                    !GameSession.IsFarmFishWholesale(offer.Source, offer.Id) || selected.ContainsKey(offer.Key)
+                    || S.CityRetailGoodsAvailable(offer.Source, Gifts.Get(offer.Id))).ToArray();
                 var categories = new[] { PurchaseFacets.All }.Concat(sourceOffers.Select(o => o.Category)).Distinct().ToArray();
                 if (!categories.Contains(category)) category = PurchaseFacets.All;
                 var savedPlan = worker.Person.PurchasePlan;
@@ -327,7 +331,7 @@ namespace PCShopSell.Game.UI
                 Ui.VList(right, 6, 12);
                 var rightSize = Ui.Size(right, 540, -1, 0).GetComponent<LayoutElement>(); rightSize.minWidth = 540; rightSize.flexibleWidth = 0;
 
-                string intro = importedOrderId.HasValue ? "订单 #" + importedOrderId.Value + " 缺件已合并，点“完成”保存。" : S.EmployeePurchaseStorageText(employeeId);
+                string intro = importedOrderId.HasValue ? "订单 #" + importedOrderId.Value + " 缺件已合并到清单。" : S.EmployeePurchaseStorageText(employeeId);
                 Ui.Size(Ui.Label(left, intro, 14, TextAnchor.MiddleLeft, Ui.Accent), -1, 22);
                 if (guided || !threshold && !savedPlan.Daily && !importedOrderId.HasValue)
                 {
@@ -366,7 +370,10 @@ namespace PCShopSell.Game.UI
                     }), 16), 175, 36);
                     Ui.Size(Ui.TextInput(filters, search, "搜索商品", v => { search = v; w.RequestRebuild(); }), -1, 36, 1);
                     Ui.Size(Ui.Button(filters, selectedOnly ? "只看已选 ✓" : "只看已选", () => { selectedOnly = !selectedOnly; w.Rebuild(); }, 15), 130, 36);
+                    BuildPurchaseSupplyBrief(left, activeSource);
                     var facetOffers = sourceOffers.Where(o => category == PurchaseFacets.All || o.Category == category).ToArray();
+                    bool clothingBrief = activeSource?.Id == "clothing_wholesale"
+                        || (activeSource == null && worker.Shop.RetailKind == "clothing");
                     // 维度选项只取上一级筛选后仍可见的商品。
                     void FacetBar(string key)
                     {
@@ -375,6 +382,8 @@ namespace PCShopSell.Game.UI
                         if (values.Length == 0 || (values.Length == 1 && facetOffers.All(o => o.Facet(key) != null)))
                         {
                             facets.Remove(key);
+                            if (key == PurchaseFacets.Season && clothingBrief)
+                                BuildClothingPurchaseBrief(Ui.Row(left, 36, 6));
                             return;
                         }
                         if (!facets.TryGetValue(key, out string picked) || !values.Contains(picked))
@@ -411,6 +420,7 @@ namespace PCShopSell.Game.UI
                                 chip.name = "BuyerFacet_" + key + "_" + choice;
                                 Ui.Size(chip, Mathf.Max(78, choice.Length * 17 + 30));
                             }
+                        if (key == PurchaseFacets.Season && clothingBrief) BuildClothingPurchaseBrief(bar);
                         if (picked != PurchaseFacets.All)
                             facetOffers = facetOffers.Where(o => o.HasFacet(key, picked)).ToArray();
                     }
@@ -434,6 +444,7 @@ namespace PCShopSell.Game.UI
                         int count = selected.TryGetValue(offerKey, out var lineItem) ? lineItem.Count : 0;
                         var capacity = S.SupplierAllocationPreview(employeeId, draft, offer);
                         int minimum = S.PurchaseMinimum(offer);
+                        bool weeklyFish = GameSession.IsFarmFishWholesale(offer.Source, offer.Id);
                         int fixedMaximum = Math.Min(100, capacity.FixedMaximum);
                         int SelectedCount() => selected.TryGetValue(offerKey, out var item) ? item.Count : 0;
                         void Set(int value, bool maximumSelection = false)
@@ -459,16 +470,20 @@ namespace PCShopSell.Game.UI
                             details += $" · 库存 {worker.Shop.Sim.Stock.CountAll(PartCatalog.Get(offer.Id))}";
                         else if (offer.Kind == PurchaseGoodsKind.Gift)
                             details += $" · 库存 {worker.Shop.Sim.Stock.GoodsCount(offer.Id)}";
+                        if (weeklyFish) details += " · " + S.WholesaleRemainingText(offer.Source.Id, offer.Id);
                         var label = CompactProduct(line, offer.Id, offer.Name, offer.UnitKg, details, false);
-                        label.Tip("该货源本型号日上限 " + S.PurchaseLimit(offer) + " · 今日实货剩余 " + S.PurchaseRemaining(offer) + "\n" + capacity.Allocation);
-                        Ui.Size(Ui.Label(line, GameSession.EmployeePurchasePrice(worker.Person, offer) + (offer.Kind == PurchaseGoodsKind.Rice ? "/袋" : offer.Kind == PurchaseGoodsKind.Ingredient ? "/份" : "/件"), 16, TextAnchor.MiddleLeft, Ui.Good), 110);
+                        label.Tip(weeklyFish ? "周限 " + S.PurchaseLimit(offer) + " 条 · " + S.WholesaleRemainingText(offer.Source.Id, offer.Id)
+                            : "该货源本型号日上限 " + S.PurchaseLimit(offer) + " · 今日实货剩余 " + S.PurchaseRemaining(offer) + "\n" + capacity.Allocation);
+                        string unit = weeklyFish ? "/条" : offer.Kind == PurchaseGoodsKind.Rice ? "/袋" : offer.Kind == PurchaseGoodsKind.Ingredient ? "/份" : "/件";
+                        Ui.Size(Ui.Label(line, GameSession.EmployeePurchasePrice(worker.Person, offer) + unit, 16, TextAnchor.MiddleLeft, Ui.Good), 110);
                         PurchaseQuantity(w, line, offerKey, count, 0, fixedMaximum,
                             value => Set((int)value), canAdd: fixedMaximum >= minimum, minimumOrder: minimum, readValue: () => SelectedCount());
                         bool buyMaximum = lineItem?.BuyMaximum == true;
-                        var maximum = Ui.Size(Ui.Button(line, buyMaximum ? "按日买满 ✓" : "按日买满", () => Set(100, true),
+                        string maximumText = weeklyFish ? "买满余量" : "按日买满";
+                        var maximum = Ui.Size(Ui.Button(line, maximumText + (buyMaximum ? " ✓" : ""), () => Set(100, true),
                             15, Ui.SelectedButton(buyMaximum), capacity.Maximum >= minimum), 96, 34);
                         maximum.name = "PurchaseMaximum_" + offerKey;
-                        maximum.Tip("按各采购日可用额度买满。滑杆用于设置固定件数。");
+                        maximum.Tip(weeklyFish ? "采购时按本周实际余量购买。" : "按各采购日可用额度买满。滑杆用于设置固定件数。");
                     });
                 }
 
@@ -499,7 +514,7 @@ namespace PCShopSell.Game.UI
                         var row = Ui.Row(chosenList, 50, 6);
                         row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                         ItemPortrait(row, item.ItemId, 42);
-                        var label = Ui.Label(row, item.Name + " <color=#80551F>需补 " + item.Count + " 件</color>\n<size=13><color=#655E52>" + item.SourceName + "</color></size>", 16, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, item.Name + " <color=#80551F>需补 " + item.Count + " 件</color>\n<size=15><color=#655E52>" + item.SourceName + "</color></size>", 16, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, 46, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
                         Ui.Size(Ui.Label(row, item.Total.ToString(), 16, TextAnchor.MiddleRight, Ui.Good), 100, 46);
@@ -524,7 +539,8 @@ namespace PCShopSell.Game.UI
                         var choice = chosen[i];
                         var offer = S.EmployeePurchaseOffer(choice, catalog: catalog);
                         string key = GameSession.PurchaseKey(choice);
-                        string count = choice.BuyMaximum ? "按日买满" : "×" + choice.Count;
+                        bool weeklyFish = offer != null && GameSession.IsFarmFishWholesale(offer.Source, offer.Id);
+                        string count = choice.BuyMaximum ? (weeklyFish ? "买满余量" : "按日买满") : "×" + choice.Count;
                         var row = rows[i] = Ui.Row(chosenList, 50, 4);
                         row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                         Ui.Trim(row, "PurchaseRowRule", Ui.FlatCardEdge, 0);
@@ -554,7 +570,7 @@ namespace PCShopSell.Game.UI
                             });
                         }
                         ItemPortrait(row, offer?.Id ?? choice.PartId, 42);
-                        var label = Ui.Label(row, GameSession.PurchaseItemName(choice) + " <color=#80551F>" + count + "</color>\n<size=13><color=#655E52>" + (offer?.SupplierName ?? choice.SourceId ?? "自动选货源") + "</color></size>", 16, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, GameSession.PurchaseItemName(choice) + " <color=#80551F>" + count + "</color>\n<size=15><color=#655E52>" + (offer?.SupplierName ?? choice.SourceId ?? "自动选货源") + "</color></size>", 16, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, 46, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
                         Ui.Size(Ui.Label(row, offer == null ? "不可用" : (GameSession.EmployeePurchasePrice(worker.Person, offer) * choice.Count).ToString(), 15, TextAnchor.MiddleRight, offer == null ? Ui.Warn : Ui.Good), 84, 46);
@@ -566,9 +582,10 @@ namespace PCShopSell.Game.UI
                     }
                 }
 
-                string schedule = savedPlan.Daily ? $"已生效 · {savedPlan.FrequencyText} · {S.EmployeePurchaseNextText(employeeId)}" : "尚未启用定期采购";
-                string statusHint = guided && draft.Items.Length == 0 ? "先从左侧至少加一种商品" : "点「完成」保存";
-                var scheduleStatus = Ui.Size(Ui.Label(right, schedule + " · " + statusHint, 14, TextAnchor.MiddleLeft, Ui.Dim), -1, 38);
+                string schedule = savedPlan.Daily ? $"当前安排 · {savedPlan.FrequencyText} · {S.EmployeePurchaseNextText(employeeId)}" : "尚未启用定期采购";
+                string statusHint = guided && draft.Items.Length == 0 ? "\n先从左侧至少加一种商品"
+                    : draft.Schedule != savedPlan.Schedule ? $"\n待保存频率 · {draft.FrequencyText}" : "";
+                var scheduleStatus = Ui.Size(Ui.Label(right, schedule + statusHint, 14, TextAnchor.MiddleLeft, Ui.Dim), -1, 38);
                 scheduleStatus.name = "BuyerStatus";
                 var frequency = Ui.Row(right, 36, 6);
                 Ui.Size(Ui.Label(frequency, "频率", 15, TextAnchor.MiddleLeft, Ui.Dim), 44, 34);
@@ -605,7 +622,7 @@ namespace PCShopSell.Game.UI
 
                 var actions = Ui.Row(right, 50, 8);
                 actions.name = "PurchaseActions";
-                Ui.Size(Ui.Button(actions, "完成", () =>
+                Ui.Size(Ui.Button(actions, "保存采购安排", () =>
                 {
                     Sync();
                     if (guided && draft.Items.Length == 0) return;

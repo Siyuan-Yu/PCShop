@@ -47,18 +47,26 @@ namespace PCShopSell.Game.UI
             {
                 string series=value;Ui.Size(Ui.Button(filters,ModelProducts.SeriesName(series),()=>{_modelSeries=series;w.Rebuild();},16,Ui.SelectedButton(_modelSeries==series)),-1,36,1);
             }
-            foreach(var product in ModelProducts.All.Where(p=>_modelSeries==null||p.ModelSeries==_modelSeries))
+            var list = PhoneFlexibleScroll(w.Content, "ModelCatalogItems");
+            var items = ModelProducts.All.Where(p => _modelSeries == null || p.ModelSeries == _modelSeries).ToArray();
+            for (int i = 0; i < items.Length; i += 2)
             {
-                var item=product;var row=Ui.Row(w.Content,52,6);
-                Ui.Size(Ui.Label(row,item.Name+" · 零售参考价 "+S.CityGoodsRetailPrice(item)+" · "+item.WeightKg.ToString("0.##")+"千克"+(item.LimitedEdition?" · 限定":""),17),-1,52,1);
-                Ui.Size(Ui.Button(row,"详情",()=>OpenWorkspace("product-info",item.Id,item.Name,720,540,detail=>
+                var row = Ui.Row(list, 58, 8);
+                foreach (var item in items.Skip(i).Take(2))
                 {
-                    Para(detail.Content,item.Description,18);
-                    foreach(var source in S.City.Places.Where(p=>p.Business==ModelProducts.Business&&!S.IsMyShop(p)))
-                    {var place=source;Ui.Size(Ui.Button(detail.Content,"前往货源："+place.Name,()=>{CloseAllWindows();_ctrl.GoToPlace(place);},17),-1,38);}
-                }),16),80,36);
+                    var card = Ui.Size(Ui.FlatPanel(row, "ModelCatalogItem_" + item.Id, Ui.ButtonBg), 0, 58, 1);
+                    var content = Ui.Row(card.transform, 42, 8).Anchor(0, 0, 1, 1, 16, 9, 12, 7);
+                    Ui.Size(Ui.Label(content, $"<b>{item.Name}</b>\n<size=15>零售参考价 {S.CityGoodsRetailPrice(item)} · {item.WeightKg:0.##} 千克{(item.LimitedEdition ? " · 限定" : "")}</size>", 17), 0, 42, 1);
+                    Ui.Size(Ui.Button(content, "详情", () => OpenWorkspace("product-info", item.Id, item.Name, 720, 540, detail =>
+                    {
+                        Para(detail.Content, item.Description, 18);
+                        foreach (var place in S.City.Places.Where(p => p.Business == ModelProducts.Business && !S.IsMyShop(p)))
+                            Ui.Size(Ui.Button(detail.Content, "前往货源：" + place.Name, () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 17), -1, 40);
+                    }), 17), 82, 40);
+                }
+                if (i + 1 == items.Length) Ui.Size(Ui.Rect(row, "Empty"), 0, 58, 1);
             }
-            Ui.Size(Ui.Button(w.Content,"漫展限定采购（需到场）",OpenCityModelExpo,17),-1,38);
+            Ui.Size(Ui.Button(w.Content, "漫展限定采购（需到场）", OpenCityModelExpo, 17), -1, 44);
         }
 
         public void OpenCityModelExpo()

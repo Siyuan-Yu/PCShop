@@ -401,9 +401,12 @@ namespace PCShopSell.Tests
             using var s = Make(); var a = Start(s); Catch(s);
             Assert.IsTrue(s.ManualActivityClockPaused); s.AdvanceClock(a.Duration + 1);
             Assert.AreEqual(FishingPhase.Landed, s.CurrentFishing.Phase);
+            var settlements = new System.Collections.Generic.List<string>();
+            s.CityActivitySettled += settlements.Add;
             Assert.IsTrue(s.CancelCityActivity(a.Id, true));
             Assert.AreEqual(CityActivityPhase.Completed, a.State); Assert.IsFalse(s.FishingActive);
             Assert.AreEqual(0, s.Backpack.Food.IngredientCount("fish_crucian")); Assert.That(a.SettlementSummary, Does.Contain("本次抛竿"));
+            CollectionAssert.AreEqual(new[] { a.Id }, settlements);
         }
 
         [Test]

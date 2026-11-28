@@ -112,7 +112,7 @@ namespace PCShopSell.Core.Session
         public double StockDayChange(string id) => StockPreviousClose(id)>0?CityInvestmentPrice(id).Cents/(double)StockPreviousClose(id)-1:0;
         public double StockMarginRatio(string id)
         {var e=StockState(id);return e==null||e.ShortUnits<=0?0:e.ShortCollateralCents/(double)(e.PriceCents*e.ShortUnits);}
-        public string StockTradingStatus => !CompanyGovernanceUnlocked?"花园开放后可买入 · 旧仓可卖出或平仓":StockMarketOpen ? "工作日全天可交易" : "周末休市";
+        public string StockTradingStatus => StockMarketOpen ? "工作日全天可交易" : "周末休市";
         public string StockNextQuote
         {
             get
@@ -383,6 +383,15 @@ namespace PCShopSell.Core.Session
         }
         public string SecuritiesAccessBlocker => AtBank ? BankBlocker() : AppBlocker(PhoneApps.Securities);
 
+        private static readonly Money StockShortUnlockBalance = Money.FromYuan(1_000_000);
+
+        public string StockOpeningProgressBlocker(bool shortMode)
+        {
+            if (shortMode)
+                return Ledger.PeakBalance >= StockShortUnlockBalance ? null : $"可用现金达 {StockShortUnlockBalance} 解锁做空";
+            return BankPlace != null && !HasVisitedBank ? $"先到{BankPlace.Name}一次，即可买入" : null;
+        }
+
         public string StockTradeBlocker(string id,long units,string action) =>
             StockTradeBlocker(id,units,action,checkCash:true);
 
@@ -395,7 +404,9 @@ namespace PCShopSell.Core.Session
             if(!StockMarketOpen)return "周末休市，周一至周五全天可交易";
             if(units<=0||units>StockOrderLimit)return "数量须为1—1,000,000的整数";
             if(action!="buy"&&action!="sell"&&action!="short"&&action!="cover")return "未知交易类型";
-            string governanceGate=GovernanceTradeGate(id,action=="buy");if(governanceGate!=null)return governanceGate;
+            if (id != "hardware" && (action == "buy" || action == "short")
+                && StockOpeningProgressBlocker(action == "short") is string progressBlocker)
+                return progressBlocker;
             if(id!="hardware"&&(action=="buy"||action=="sell"))
             {string source=PublicShareTradeBlocker(id,units,action=="buy");if(source!=null)return source;}
             if (ListedCompanyOf(id) != null)

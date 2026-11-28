@@ -22,7 +22,9 @@ namespace PCShopSell.Game.UI
         };
         private const int StockQuoteGap = 6, StockQuoteWidth = 218, StockPositionWidth = 104;
         private const int StockCostWidth = 100, StockDraftWidth = 116, StockActionWidth = 74;
-        private const int StockCashCardHeight = 68;
+        private const int StockCashCardHeight = 76;
+        private const int StockLotColumnWidth = 92;
+        private const int StockChangeColumnWidth = 90;
         private static readonly int[] StockLotSteps = { 1, 5, 25, 100, 200, 500 };
         private readonly Dictionary<string, long> _stockSpotDraft = new Dictionary<string, long>();
         private readonly Dictionary<string, long> _stockShortDraft = new Dictionary<string, long>();
@@ -152,24 +154,21 @@ namespace PCShopSell.Game.UI
                 width, StockCashCardHeight, 0);
             card.raycastTarget = false;
             var layout = Ui.VList(card.rectTransform, 3, 0);
-            layout.padding = new RectOffset(12, 12, 5, 5);
-            var heading = Ui.Row(card.transform, 19, 8);
-            Ui.Size(Ui.Label(heading, title, 15, color: Ui.TextColor), 96, 19);
+            layout.padding = new RectOffset(16, 16, 8, 8);
+            var heading = Ui.Row(card.transform, 20, 8);
+            Ui.Size(Ui.Label(heading, title, 15, color: Ui.TextColor), 96, 20);
             Text detail = null;
             if (withDetail)
             {
-                detail = Ui.Size(Ui.Label(heading, "", 14, TextAnchor.MiddleRight, Ui.Dim), 0, 19, 1);
-                detail.resizeTextForBestFit = true;
-                detail.resizeTextMinSize = 10;
-                detail.resizeTextMaxSize = 14;
+                detail = Ui.Size(Ui.Label(heading, "", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 20, 1);
                 detail.verticalOverflow = VerticalWrapMode.Truncate;
             }
-            var amount = Ui.Size(Ui.Label(card.transform, "", 32, color: Ui.Accent), -1, 36);
+            var amount = Ui.Size(Ui.Label(card.transform, "", 28, color: Ui.Accent), -1, 37);
             amount.name = amountName;
             amount.fontStyle = FontStyle.Bold;
             amount.resizeTextForBestFit = true;
             amount.resizeTextMinSize = 16;
-            amount.resizeTextMaxSize = 32;
+            amount.resizeTextMaxSize = 28;
             amount.verticalOverflow = VerticalWrapMode.Truncate;
             return (amount, detail);
         }
@@ -202,7 +201,9 @@ namespace PCShopSell.Game.UI
             StockFlex(Ui.Label(summary, "持仓市值\n" + (S.CityEquityValue + S.FundValue), 17), 48);
             StockFlex(Ui.Label(summary, "总浮动盈亏  " + floating, 18, color: floating.IsNegative ? Ui.Warn : Ui.Good), 48);
             StockFlex(Ui.Label(summary, "已实现盈亏  " + realized, 18, color: realized.IsNegative ? Ui.Warn : Ui.Good), 48);
-            StockFlex(Ui.Label(summary, S.StockTradingStatus + "\n下次报价 " + S.StockNextQuote, 15, color: Ui.Dim), 48);
+            string progressBlocker = S.StockOpeningProgressBlocker(_stockPage == StockPage.Exchange && _stockShortMode);
+            StockFlex(Ui.Label(summary, (progressBlocker ?? S.StockTradingStatus) + "\n下次报价 " + S.StockNextQuote, 15,
+                color: progressBlocker == null ? Ui.Dim : Ui.Warn), 48);
             if (!_stockEmbedded)
             {
                 bool atBank = _stockAtBank;
@@ -318,24 +319,25 @@ namespace PCShopSell.Game.UI
             var workspace = Ui.Row(root, -1, 14);
             Ui.Size(workspace, -1, -1, 1).GetComponent<LayoutElement>().flexibleHeight = 1;
             var table = Ui.Rect(workspace, "StockQuoteTable"); Ui.VList(table, 3, 0);
-            Ui.Size(table, 0, -1, 1.75f);
+            Ui.Size(table, 0, -1, 2.05f);
             var detail = Ui.FlatPanel(workspace, "StockDetailPane", Ui.ButtonBg).rectTransform;
             Ui.Size(detail, 0, -1, 1); Ui.VList(detail, 6, 10);
-            var heading = Ui.Row(table, 32, 4);
-            StockFlex(Ui.Label(heading, "公司", 14, color: Ui.Dim), 32);
+            var heading = Ui.Row(table, 40, 4);
+            StockFlex(Ui.Label(heading, "公司", 15, color: Ui.Dim), 40);
             void Sort(int column) { _stockSort = _stockSort == column ? 0 : column; w.Rebuild(); }
-            Ui.Size(Ui.Button(heading, "股价", () => Sort(1), 14), 86, 30);
+            Ui.Size(Ui.Button(heading, "股价", () => Sort(1), 17), 86, 40);
             Text stepLabel = null;
             string StepLabel() => "×" + StockStep + " 股";
             var cycle = Ui.Size(Ui.Button(heading, StepLabel(), () =>
-            { _stockLotStep = (_stockLotStep + 1) % StockLotSteps.Length; stepLabel.text = StepLabel(); }, 14), 68, 30);
+            { _stockLotStep = (_stockLotStep + 1) % StockLotSteps.Length; stepLabel.text = StepLabel(); }, 17), StockLotColumnWidth, 40);
             cycle.name = "StockLotCycle"; cycle.Tip(() => $"每次加减 {StockStep:N0} 股 · 点击切换");
             stepLabel = cycle.GetComponentInChildren<Text>();
-            Ui.Size(Ui.Button(heading, "涨跌", () => Sort(2), 14), 78, 30);
+            stepLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Size(Ui.Button(heading, "涨跌", () => Sort(2), 17), StockChangeColumnWidth, 40);
             StockCell(heading, shortMode ? "做空股数" : "我的持股", 76, Ui.Dim);
             StockCell(heading, "持股比例", 80, Ui.Dim);
             StockCell(heading, shortMode ? "开仓均价" : "成本价", 86, Ui.Dim);
-            StockCell(heading, "待成交", 174, Ui.Dim);
+            StockCell(heading, "待成交", 196, Ui.Dim);
             var list = StockScroll(table, "StockQuoteScroll");
             var ids = StockIds.Where(id => (!_stockWatchOnly || S.StockWatched(id) || draft.ContainsKey(id))
                 && (id != "hardware" || !shortMode && (S.FundUnits > 0 || draft.ContainsKey(id))));
@@ -354,11 +356,11 @@ namespace PCShopSell.Game.UI
             }
             var footer = Ui.Row(root, StockCashCardHeight, 12);
             var footerImage = footer.gameObject.AddComponent<Image>(); footerImage.color = Ui.Chrome;
-            footer.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(12,12,6,6);
+            footer.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(16, 16, 6, 6);
             var netCard = Ui.Rect(footer, "StockNetCard"); Ui.Size(netCard, 280, -1); Ui.VList(netCard, 0, 0);
-            Ui.Size(Ui.Label(netCard, "现金净变动", 14, color: Ui.ChromeDim), -1, 18);
-            net = Ui.Size(Ui.Label(netCard, "", 23, color: Ui.ChromeInk), -1, 28); net.name = "StockBatchNet";
-            fees = Ui.Size(Ui.Label(netCard, "", 12, color: Ui.ChromeDim), -1, 17);
+            Ui.Size(Ui.Label(netCard, "现金净变动", 15, color: Ui.ChromeDim), -1, 18);
+            net = Ui.Size(Ui.Label(netCard, "", 23, color: Ui.ChromeInk), -1, 26); net.name = "StockBatchNet";
+            fees = Ui.Size(Ui.Label(netCard, "", 15, color: Ui.ChromeDim), -1, 18);
             status = Ui.Label(footer, "", 16, TextAnchor.MiddleLeft, Ui.ChromeInk);
             status.name = "StockTradeFeedback"; StockFlex(status, 54);
             clear = Ui.Size(Ui.Button(footer, "清空", () =>
@@ -386,7 +388,7 @@ namespace PCShopSell.Game.UI
         private long StockHeld(string id, bool shortMode) =>
             shortMode ? S.StockState(id)?.ShortUnits ?? 0 : S.CityInvestmentUnits(id);
 
-        private bool CanOpenStockPosition(string id, bool shortMode) => id != "hardware"
+        private bool CanOpenStockPosition(string id, bool shortMode) => id != "hardware" && S.StockOpeningProgressBlocker(shortMode) == null
             && StockHeld(id, !shortMode) == 0;
 
         private void SetStockDraft(string id, bool shortMode, long units)
@@ -417,42 +419,45 @@ namespace PCShopSell.Game.UI
             long held = StockHeld(id, shortMode);
             long basis = shortMode ? S.StockState(id)?.ShortBasisCents ?? 0 : S.CityInvestmentCost(id).Cents;
             string cost = held > 0 ? "¥" + (basis / (double)held / 100).ToString("N2") : "—";
-            var row = Ui.Row(list, _stockEmbedded ? 44 : 46, 4); row.name = "StockQuote_" + id;
+            var row = Ui.Row(list, _stockEmbedded ? 48 : 50, 4); row.name = "StockQuote_" + id;
             var bg = row.gameObject.AddComponent<Image>(); bg.color = selected ? Ui.ButtonBg : Color.clear; bg.raycastTarget = false;
             if (selected) Ui.FlatBorder(bg, Ui.SelectionEdge, 1.5f); else WbDivider(row);
-            var company = Ui.Row(row, 43, 2); Ui.Size(company, 0, 43, 1);
+            var company = Ui.Row(row, 48, 2); Ui.Size(company, 0, 48, 1);
             Ui.Size(Ui.Button(company, S.StockWatched(id) ? "★" : "☆", () => { S.ToggleStockWatch(id); w.Rebuild(); }, 17), 27, 32);
-            var name = Ui.Size(Ui.Button(company, "", () => { _stockExpanded = id; _stockCandles = false; w.Rebuild(); }, 15, Color.clear), 0, 43, 1);
+            var name = Ui.Size(Ui.Button(company, "", () => { _stockExpanded = id; _stockCandles = false; w.Rebuild(); }, 17, Color.clear), 0, 48, 1);
             name.name = "StockExpand_" + id;
             var nameText = name.GetComponentInChildren<Text>();
-            nameText.text = "<b>" + StockTitle(id) + "</b>\n<size=11><color=#615951>" + (S.StockDefinition(id)?.Industry ?? "指数") + "</color></size>";
+            nameText.text = "<b>" + StockTitle(id) + "</b>\n<size=15><color=#615951>" + (S.StockDefinition(id)?.Industry ?? "指数") + "</color></size>";
             nameText.alignment = TextAnchor.MiddleLeft;
+            nameText.rectTransform.Anchor(0, 0, 1, 1, 14, 7, 10, 6);
+            nameText.lineSpacing = .9f;
+            name.Tip(StockTitle(id) + " · " + (S.StockDefinition(id)?.Industry ?? "指数"));
             StockCell(row, S.CityInvestmentPrice(id).ToString(), 86);
-            Ui.Size(Ui.Rect(row, "StockStepSpacer"), 68, 32);
+            Ui.Size(Ui.Rect(row, "StockStepSpacer"), StockLotColumnWidth, 32);
             double change = S.StockDayChange(id);
-            var changeSlot = Ui.Size(Ui.Rect(row,"StockChangeSlot"),78,43,0);
+            var changeSlot = Ui.Size(Ui.Rect(row, "StockChangeSlot"), StockChangeColumnWidth, 48, 0);
             var pill = Ui.FlatPanel(changeSlot, "StockChange_" + id, Ui.ChangeColor(change), Ui.ChangeColor(change));
-            pill.rectTransform.Anchor(0,.5f,1,.5f,0,-13,0,-13);
-            var changeText = Ui.Label(pill.transform, change.ToString("+0.00%;-0.00%;0.00%"), 14, TextAnchor.MiddleCenter, Color.white);
-            changeText.rectTransform.Fill(); changeText.raycastTarget = false;
+            pill.rectTransform.Anchor(0, .5f, 1, .5f, 0, -17, 0, -17);
+            var changeText = Ui.Label(pill.transform, change.ToString("+0.00%;-0.00%;0.00%"), 15, TextAnchor.MiddleCenter, Color.white);
+            changeText.rectTransform.Anchor(0, 0, 1, 1, 10, 7, 10, 5);
             pill.Tip("较上一交易日收盘价的涨跌幅。对比价格：" + Money.FromCents(S.StockPreviousClose(id)));
             long founder = !shortMode ? S.CompanyFounderHolding(S.ListedCompanyOf(id)) : 0;
             var holding = StockCell(row, (held + founder).ToString("N0"), 76);
             if (founder > 0) holding.Tip($"创始持股 {founder:N0} 股 · 可交易持股 {held:N0} 股。加减与成本价按可交易持仓计算。");
             StockCell(row, shortMode || id == "hardware" ? "—" : StockRatioText(S.StockOwnershipRatio(id)), 80, shortMode ? Ui.Dim : Ui.TextColor);
             StockCell(row, cost, 86, held > 0 ? Ui.TextColor : Ui.Dim);
-            var draftRow = Ui.Row(row, 35, 2); Ui.Size(draftRow, 174, 35);
+            var draftRow = Ui.Row(row, 40, 2); Ui.Size(draftRow, 196, 40);
             draftRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var minus = Ui.Size(Ui.Button(draftRow, "−", () => StepStockDraft(id, shortMode, -1, refresh), 20), 29, 31);
+            var minus = Ui.Size(Ui.Button(draftRow, "−", () => StepStockDraft(id, shortMode, -1, refresh), 20), 36, 36);
             minus.name = "StockDraftMinus_" + id;
-            var box = Ui.FlatPanel(draftRow, "StockDraftBox", Ui.ButtonBg); Ui.Size(box, 74, 31);
+            var box = Ui.FlatPanel(draftRow, "StockDraftBox", Ui.ButtonBg); Ui.Size(box, 78, 36);
             var pending = Ui.Label(box.transform, "—", 15, TextAnchor.MiddleCenter, Ui.Dim); pending.rectTransform.Fill(); pending.name = "StockDraft_" + id;
-            var plus = Ui.Size(Ui.Button(draftRow, "+", () => StepStockDraft(id, shortMode, 1, refresh), 20), 29, 31);
+            var plus = Ui.Size(Ui.Button(draftRow, "+", () => StepStockDraft(id, shortMode, 1, refresh), 20), 36, 36);
             plus.name = "StockDraftPlus_" + id;
             foreach (var button in new[] { plus, minus })
             { var repeat = button.GetComponent<HoldRepeat>(); repeat.Owner = w; repeat.Key = (shortMode ? "short/" : "spot/") + button.name; }
             plus.Tip(() => $"每次增加 {StockStep:N0} 股"); minus.Tip(() => $"每次减少 {StockStep:N0} 股");
-            Ui.Size(Ui.Button(draftRow, "…", () => OpenStockOrderTools(w, id, shortMode), 19), 34, 31).name = "StockDraftMore_" + id;
+            Ui.Size(Ui.Button(draftRow, "…", () => OpenStockOrderTools(w, id, shortMode), 19), 40, 36).name = "StockDraftMore_" + id;
             return () =>
             {
                 long units = StockDraft(shortMode).TryGetValue(id, out long value) ? value : 0;

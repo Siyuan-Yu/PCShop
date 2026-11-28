@@ -45,6 +45,7 @@ namespace PCShopSell.Tests
         [TestCase("life_ning")][TestCase("momo")][TestCase("life_curator")]
         [TestCase("life_creator")][TestCase("life_designer")][TestCase("resident_zhaoyu")]
         [TestCase("resident_dengyue")][TestCase("resident_zengyu")][TestCase("resident_jiyun")]
+        [TestCase("res_student")]
         public void EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(string person)
         {
             using var s=Ready();Meet(s,person);s.CasualConversation(person);
@@ -67,6 +68,7 @@ namespace PCShopSell.Tests
         [TestCase("life_ming",true)][TestCase("life_singer",true)][TestCase("life_ning",false)]
         [TestCase("life_curator",true)][TestCase("resident_zhaoyu",false)]
         [TestCase("resident_dengyue",true)][TestCase("resident_zengyu",false)]
+        [TestCase("res_student", true)][TestCase("res_student", false)]
         public void ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(string person,bool romantic)
         {
             using var s=Ready();Meet(s,person);s.CasualConversation(person);
@@ -102,6 +104,23 @@ namespace PCShopSell.Tests
             Assert.AreEqual(romantic?person:null,loaded.RomanceId);
             using var final=Reload(loaded);Assert.AreEqual(loaded.RomanceId,final.RomanceId);
             Assert.NotNull(final.RelationshipIllustrationTitle(person), "专属赴约 CG 应能在读档后回看");
+        }
+
+        [Test]
+        public void CasualChatMixesPersonalInterestWithOtherTopicsOnTheSameDay()
+        {
+            using var session = Ready();
+            const string person = "res_coder";
+            Meet(session, person);
+            int relation = session.Relation(person);
+
+            var replies = Enumerable.Range(0, 4)
+                .Select(turn => session.CasualConversation(person, false, out _)).ToArray();
+
+            const string interest = "旧掌机最让我舍不得";
+            Assert.IsTrue(replies.Any(reply => reply.Contains(interest)));
+            Assert.IsTrue(replies.Any(reply => !reply.Contains(interest)));
+            Assert.AreEqual(relation + 1, session.Relation(person));
         }
 
         [TestCase("keeper_agent", "park_walk")]

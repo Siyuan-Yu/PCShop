@@ -108,7 +108,7 @@ namespace PCShopSell.Core.World
         public string street;
         public bool explicitEntrance, tradable;
         public double entranceX, entranceY, width, depth, heading;
-        public int openMinute, closeMinute;
+        public int openMinute, closeMinute, doorNumber;
         public string id;
         public string name;
 
@@ -131,6 +131,8 @@ namespace PCShopSell.Core.World
         public string sells;
     }
 
+    public enum PlaceCategory { None, Home, Shop, Wholesale, Agency, Leisure, Service, Station, Garage, Retail, Office }
+
     public enum ResidenceForm { Standard, LaneHouse, Walkup }
 
     public enum PlaceKind
@@ -152,6 +154,7 @@ namespace PCShopSell.Core.World
         public int Tier { get; }
         public ResidenceForm HousingForm { get; }
         public string StreetId { get; }
+        public int DoorNumber { get; }
         public bool ExplicitEntrance { get; }
         public bool IsTradable { get; }
         public bool InitiallyVacant { get; }
@@ -178,11 +181,11 @@ namespace PCShopSell.Core.World
             ShopSize size = ShopSize.Small, string business = null, bool isPlayerShop = false,
             IReadOnlyList<PartCategory> sells = null, string streetId = null, bool explicitEntrance = false,
             double entranceX = 0, double entranceY = 0, double width = 10, double depth = 9, double heading = 0,
-            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0, bool initiallyVacant = false, string residenceForm = null)
+            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0, bool initiallyVacant = false, string residenceForm = null, int doorNumber = 0)
         {
             HousingForm = residenceForm == "walkup" ? ResidenceForm.Walkup
                 : residenceForm == "lane" ? ResidenceForm.LaneHouse : ResidenceForm.Standard;
-            Model = model; Tier = tier;
+            Model = model; Tier = tier; DoorNumber = doorNumber;
             InitiallyVacant=initiallyVacant;
             Id = id;
             Name = name;
@@ -286,6 +289,16 @@ namespace PCShopSell.Core.World
             return id == "s_electronics" ? "电子市场街" : id == "s_oldhomes" ? "老居民街" : "创业商业街";
         }
 
+        public string PlaceAddressCode(Place place)
+        {
+            if (place == null) return "";
+            string street = StreetName(place.StreetId);
+            if (street.Length < 2 || !char.IsDigit(street[0]) || !char.IsDigit(street[1]))
+                return place.DoorNumber > 0 ? $"{place.DoorNumber}号" : street;
+            string code = street.Substring(0, 2) + "街";
+            return place.DoorNumber > 0 ? $"{code} {place.DoorNumber}号" : code;
+        }
+
         public IEnumerable<Place> OfKind(PlaceKind kind)
         {
             foreach (Place p in _placeList)
@@ -375,7 +388,7 @@ namespace PCShopSell.Core.World
 
                     var place = new Place(p.id, p.name ?? p.id, ParseKind(p.kind), p.node,
                         ParseSize(p.size), p.business, p.player, ParseSells(p.sells), p.street, p.explicitEntrance,
-                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute, p.model, p.tier, p.initiallyVacant, p.residenceForm);
+                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute, p.model, p.tier, p.initiallyVacant, p.residenceForm, p.doorNumber);
                     layout._places.Add(place.Id, place);
                     layout._placeList.Add(place);
                 }
@@ -390,7 +403,8 @@ namespace PCShopSell.Core.World
                 var residence = new Place(block.homeId, name, PlaceKind.Home, block.entranceNode,
                     streetId: block.street, explicitEntrance: true, entranceX: block.x - node.X,
                     entranceY: block.y - node.Y, width: block.width, depth: block.depth, heading: block.heading,
-                    model: block.model, tier: block.tier, initiallyVacant: block.initiallyVacant, residenceForm: block.residenceForm);
+                    model: block.model, tier: block.tier, initiallyVacant: block.initiallyVacant, residenceForm: block.residenceForm,
+                    doorNumber: block.homeNumber);
                 layout._places.Add(residence.Id, residence);
                 layout._placeList.Add(residence);
             }

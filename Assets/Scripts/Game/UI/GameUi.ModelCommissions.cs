@@ -71,7 +71,7 @@ namespace PCShopSell.Game.UI
             {
                 var button = Ui.Size(Ui.Button(actions, label, () => { if (run()) w.Rebuild(); },
                     15, primary ? Ui.ButtonHot : Ui.ButtonBg, blocker == null), -1, 34, 1);
-                if (primary) Ui.PreferMainAction(button);
+
                 if (blocker != null) button.Tip(blocker);
             }
 

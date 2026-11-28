@@ -23,7 +23,7 @@ namespace PCShopSell.Game.UI
 
         private VenueWalkInOrder _venueWalkInOrder;
         private Window _venueActivityCgWindow;
-        private string _finishingActivityCgId;
+        private string _deferredActivitySettlementId;
 
         private static bool HasVenueActivityCg(CityActivity activity) => GameSession.IsRestaurantMeal(activity)
             || GameSession.IsParkWalkActivity(activity);
@@ -65,8 +65,11 @@ namespace PCShopSell.Game.UI
                     : BuildParkWalkCg(scene, activity, duration, session.CityIsRaining, session.Clock.Now.Hour is >= 18 or < 6);
 
                 var footer = Ui.Panel(w.Content, "ActivityCgFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, .105f);
-                var status = Ui.Label(footer, startText, 19, hasConversation ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
-                status.rectTransform.Anchor(.026f, 0, hasConversation ? .44f : .974f, 1);
+                var status = Ui.Label(footer, startText, 19);
+                status.rectTransform.Anchor(.026f, .54f, hasConversation ? .44f : .974f, .95f);
+                var progress = ActivityProgress.Create(footer, dining ? ActivityProgressKind.Meal : ActivityProgressKind.Walk, dark: true);
+                progress.rectTransform.Anchor(.026f, 0, .026f, 0, 0, 12, -ActivityProgress.Width, -12 - ActivityProgress.Height);
+                progress.SetProgress(playback / duration);
                 RectTransform actions = null;
                 if (hasConversation)
                 {
@@ -101,6 +104,7 @@ namespace PCShopSell.Game.UI
                     if (choosingTopic) playback = Mathf.Min(playback, conversationStop);
                     if (actions != null) actions.gameObject.SetActive(choosingTopic && playback >= .7f);
                     animateScene(playback);
+                    progress.SetProgress(playback / duration);
                     status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop ? "在湖边歇一会儿…" : activityText;
                     if (playback < duration) return;
 
@@ -114,27 +118,33 @@ namespace PCShopSell.Game.UI
         {
             var session = S;
             var place = session.CurrentPlace;
-            bool finished;
-            _finishingActivityCgId = activity.Id;
-            try { finished = session.FinishManualCityActivity(activity.Id); }
-            finally { _finishingActivityCgId = null; }
-            if (!finished) return;
-
+            if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
             window.Close();
-            if (S != session || session.CurrentPlace != place || session.IsGameOver) return;
+            if (S != session || session.IsGameOver) return;
+            string returnLabel = GameSession.IsRestaurantMeal(activity) ? "返回餐厅"
+                : GameSession.IsParkWalkActivity(activity) ? "返回公园" : "返回游乐园";
+            ShowVenueActivitySettlement(activity, place, returnLabel);
+        }
+
+        private bool FinishActivityBeforeShowingSettlement(string activityId, Func<bool> finish)
+        {
+            string previous = _deferredActivitySettlementId;
+            _deferredActivitySettlementId = activityId;
+            try { return finish(); }
+            finally { _deferredActivitySettlementId = previous; }
+        }
+
+        private void ShowVenueActivitySettlement(CityActivity activity, Place place, string returnLabel)
+        {
+            var session = S;
             void ReturnToVenue()
             {
-                if (S == session && session.CurrentPlace == place && place.Kind != PlaceKind.Home && !session.IsGameOver && !AnyModalOpen)
-                    OpenCityVenue(place);
+                if (S == session && session.CurrentPlace == place && place != null && place.Kind != PlaceKind.Home
+                    && !session.IsGameOver && !AnyModalOpen) OpenCityVenue(place);
             }
 
-            if (activity.State == CityActivityPhase.Completed && activity.Participants.Length == 0 && GameSession.IsRestaurantMeal(activity))
-            {
-                OpenCityActivitySettlement(activity.Id, ReturnToVenue);
-                return;
-            }
-            ReturnToVenue();
-            OpenActivityFarewell(activity);
+            if (string.IsNullOrEmpty(activity?.SettlementSummary)) ReturnToVenue();
+            else OpenCityActivitySettlement(activity.Id, ReturnToVenue, returnLabel);
         }
 
         private static string RestaurantDishArt(CityActivityDefinition definition, int choice)
@@ -238,6 +248,15 @@ namespace PCShopSell.Game.UI
             w.RequestRebuild();
         }
 
+        private bool ShowVenueOrderRosterPerson(Window w, CityPersonState person)
+        {
+            var order = _venueWalkInOrder;
+            return order?.Window != w || person.Task == CityPersonTask.Working || CanJoinVenueOrder(order, person.PersonId);
+        }
+
+        private bool CanJoinVenueOrder(VenueWalkInOrder order, string personId) =>
+            (!order.LockedGuests || order.Guests.Contains(personId)) && S.WalkInVenueCompanionBlocker(personId, order.Definition) == null;
+
         private bool BuildVenueWalkIn(Window w, Transform parent)
         {
             var order = _venueWalkInOrder;
@@ -256,7 +275,7 @@ namespace PCShopSell.Game.UI
             string priceUnit = def.Id == GameSession.ParkRowingActivityId ? "／条船" : def.FixedGroupPrice ? "／整场" : "／人";
             Line(parent, $"{def.Minutes} 分钟 · " + (unitPrice.IsPositive ? unitPrice + priceUnit : "免费"), 16, Ui.Dim);
             var people = order.LockedGuests ? order.Guests.ToArray() : S.PeopleInPlace(def.VenueId)
-                .Where(p => S.WalkInVenueCompanionBlocker(p.PersonId, def) == null)
+                .Where(p => CanJoinVenueOrder(order, p.PersonId))
                 .Select(p => p.PersonId).Concat(order.Guests).Distinct().ToArray();
             if (people.Length == 0)
                 Para(parent, "现在没有可以一起参加的人。", 16, Ui.Dim);

@@ -398,7 +398,8 @@ namespace PCShopSell.Core.Session
             {
                 if (units <= 0) return;
                 if (item.Kind == CourierItemKind.Ingredient)
-                    bag.Food.Ingredient.Add(new FoodBatch { Id = item.Id, Name = name, Count = units, ExpireDay = FoodBatch.NoExpiry, Chilled = chilled });
+                    bag.Food.Ingredient.Add(new FoodBatch { Id = item.Id, Name = name, Count = units,
+                        ExpireDay = FoodBatch.NoExpiry, Chilled = chilled, MarketFish = item.MarketFish });
                 else AddRetailToBag(bag, product, units, FoodBatch.NoExpiry, chilled);
             }
             Add(shop.Fridge, fits, true);
@@ -779,8 +780,7 @@ namespace PCShopSell.Core.Session
             if (minute < state.NextFishOrder || state.Orders.Count(o => o.IsFishOrder) >= RestaurantFishOrderLimit) return;
             var recipes = Enumerable.Range(0, RecipeNames.Length).Where(recipe => (state.RecipeMask & (1 << recipe)) != 0).ToArray();
             if (recipes.Length == 0) return;
-            var fishOptions = state.NextFishOrder == 0
-                ? FishingCatalog.Fish.Where(f => !FishingCatalog.RequiresCatch(f.Id)).ToArray() : FishingCatalog.Fish;
+            var fishOptions = state.NextFishOrder == 0 ? FarmFishThisWeek : FishingCatalog.Fish;
             int ticket = Random.Next(0, fishOptions.Sum(f => f.Weight));
             var fish = fishOptions[0];
             foreach (var option in fishOptions)

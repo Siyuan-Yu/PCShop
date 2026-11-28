@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using PCShopSell.Core.World;
 using UnityEngine.UI;
@@ -15,8 +14,11 @@ namespace PCShopSell.Game.UI
             public ChoiceDropdown Dropdown;
             public Button Main;
             public Text Caption;
+            public Text Category;
             public RectTransform Group;
-            public float MinimumWidth;
+            public Text Arrow;
+            public Image Icon;
+            public string Label;
             public Place[] Places=System.Array.Empty<Place>();
             public Place Destination;
             public string Stamp;
@@ -24,11 +26,13 @@ namespace PCShopSell.Game.UI
         private readonly List<ShortcutMenu> _shortcutMenus=new List<ShortcutMenu>();
         private bool _shortcutSelectionExplained;
         private const int OwnedShopShortcut = 0;
+        private const int WholesaleShortcut = 1;
+        private const int AgencyShortcut = 2;
         private const int CustomShortcut = 3;
         private const int SleepShortcut = 4;
+        private const int DefaultShortcutWidth = 184;
+        private const int ShortcutArrowWidth = 36;
         private ShortcutMenu _openingTravelShortcut;
-        private Place _openingTravelDestination;
-        private const float ShortcutCaptionPadding = 8;
         // 0: owned shop, 1: wholesale sources, 2: agencies, 3: custom destination, 4: residence.
         private Place[] ShortcutPlaces(int kind)
         {
@@ -44,20 +48,19 @@ namespace PCShopSell.Game.UI
                 return S.MyShops.Select(shop => shop.Place)
                     .Concat(S.ManagedVentures.Where(venture => S.City.HasPlace(venture.PlaceId)).Select(venture => S.City.GetPlace(venture.PlaceId)))
                     .Distinct().OrderBy(place => S.DistrictTierOf(place)).ThenBy(place => place.StreetId).ThenBy(place => place.Name).ToArray();
-            if(kind==2)return S.City.Places.Where(p=>p.Kind==PlaceKind.Agency).ToArray();
+            if(kind==AgencyShortcut)return S.City.Places.Where(p=>p.Kind==PlaceKind.Agency).ToArray();
             return S.City.Places.Where(p=>p.Id=="stall_cpu"||p.Business==GameSession.FarmBusiness||S.HasRetailWholesale(p)).ToArray();
         }
         private string ShortcutSelection(int kind) => kind switch
         {
             OwnedShopShortcut => S.CityShopShortcut,
-            1 => S.CityMarketShortcut,
+            WholesaleShortcut => S.CityMarketShortcut,
             3 => S.CityDefaultDestination,
             SleepShortcut => S.CityHomeShortcut,
             _ => S.CityAgencyShortcut
         };
         private Place SelectedShortcut(int kind, Place[] places = null)
         {
-            if (_openingTravelShortcut?.Kind == kind) return _openingTravelDestination;
             places ??= ShortcutPlaces(kind);
             string id = ShortcutSelection(kind);
             if (kind == CustomShortcut && S.City.HasPlace(id) && S.City.GetPlace(id) is Place counter && counter.IsElectronicsCounter)
@@ -80,7 +83,7 @@ namespace PCShopSell.Game.UI
         {
             if(kind==OwnedShopShortcut)S.SetCityShopShortcut(place.Id);
             else if(kind==SleepShortcut)S.SetCityHomeShortcut(place);
-            else S.SetCityShortcut(place.Id,kind==2);
+            else S.SetCityShortcut(place.Id,kind==AgencyShortcut);
             RefreshShortcutMenus();
             if(!_shortcutSelectionExplained)
             {
@@ -93,116 +96,155 @@ namespace PCShopSell.Game.UI
             var target=SelectedShortcut(kind);
             if(target==null&&kind==CustomShortcut){OpenCustomDestinationPicker();return;}
             if(ShortcutBlocker(kind,target) is string blocker){Toast(blocker);return;}
+            if (kind == OwnedShopShortcut && S.CurrentPlace == target)
+            {
+                Toast("已经在店里了");
+                return;
+            }
+            bool guidedTravel = _openingTravelShortcut?.Kind == kind;
+            string travelLesson = _trackedQuestTravelDestination == target ? _trackedQuestTravelLesson : null;
+            if (!HandleOpeningPlaceTravel(target))
+            {
+                if (kind == SleepShortcut) TravelHomeShortcut(target);
+                else _ctrl.GoToPlace(target);
+            }
+            if (travelLesson != null && (S.CityIntent?.TargetPlaceId == target.Id || S.CurrentPlace == target))
+                S.Flags.Add(travelLesson);
+            if (guidedTravel) UpdateFirstUseGuide();
+        }
+
+        private void TravelHomeShortcut(Place target)
+        {
+            bool firstStaffReturn = S.OpeningStaffTravelHomePending;
+            _ctrl.GoHomeToSleep(target);
+            if (firstStaffReturn && (S.CityIntent?.TargetPlaceId == target.Id || S.CurrentPlace == target))
+                S.ConfirmOpeningStaffHomeShortcut();
+        }
+
+        private bool HandleOpeningPlaceTravel(Place target)
+        {
             if (S.OpeningAgencyGuidePending && target.Id == "agency") S.StartOpeningAgencyTravel();
             else if (S.OpeningMallTravelPending && target == S.OpeningFurnitureMall) S.StartOpeningMallTravel();
             else if (target == S.OpeningRenovationTravelDestination) S.StartOpeningRenovationTravel();
-            else if (kind == SleepShortcut)
-            {
-                bool firstStaffReturn = S.OpeningStaffTravelHomePending;
-                _ctrl.GoHomeToSleep(target);
-                if (firstStaffReturn && (S.CityIntent?.TargetPlaceId == target.Id || S.CurrentPlace == target))
-                    S.ConfirmOpeningStaffHomeShortcut();
-            }
-            else _ctrl.GoToPlace(target);
-            if (_openingTravelShortcut?.Kind == kind) UpdateFirstUseGuide();
+            else return false;
+            return true;
         }
 
-        private ShortcutMenu FindQuestShortcut(Place destination, bool allowTemporaryDestination = false)
+        private ShortcutMenu FindQuestShortcut(Place destination)
         {
             if (destination == null || destination == S.CurrentPlace || S.CityIntent != null) return null;
-            ShortcutMenu alternate = null, custom = null;
             foreach (var menu in _shortcutMenus)
             {
-                if (!menu.Main.gameObject.activeInHierarchy) continue;
-                if (menu.Destination == destination)
-                    return ShortcutBlocker(menu.Kind, destination) == null ? menu : null;
-                if (menu.Dropdown != null && menu.Dropdown.interactable && menu.Places.Contains(destination))
-                    alternate = menu;
-                if (menu.Kind == CustomShortcut) custom = menu;
+                if (menu.Destination == destination && menu.Main.gameObject.activeInHierarchy
+                    && menu.Main.IsInteractable() && ShortcutBlocker(menu.Kind, destination) == null)
+                    return menu;
             }
-            if (alternate != null) return ShortcutBlocker(alternate.Kind, destination) == null ? alternate : null;
-            return allowTemporaryDestination && custom != null && ShortcutTravelBlocker(destination) == null ? custom : null;
+            return null;
         }
 
-        private void SetOpeningTravelShortcut(ShortcutMenu menu, Place destination)
+        private void SetOpeningTravelShortcut(ShortcutMenu menu)
         {
-            if (_openingTravelShortcut == menu && _openingTravelDestination == destination) return;
+            if (_openingTravelShortcut == menu) return;
             _openingTravelShortcut = menu;
-            _openingTravelDestination = destination;
-            RefreshShortcutMenus();
+            if (menu == null) return;
+            HoldRepeat.CancelActiveHold();
+            foreach (var entry in _shortcutMenus)
+                if (entry.Dropdown?.IsChoiceOpen == true) entry.Dropdown.Hide();
             FitHudTopRow();
             Canvas.ForceUpdateCanvases();
         }
-        private void BuildShortcutButton(Transform parent,string label,int kind,float width)
+        private void BuildShortcutButton(Transform parent, string label, int kind)
         {
-            width = Mathf.Max(138, width);
-            var group=Ui.Row(parent,80,1);group.name="Shortcut_"+kind;Ui.Size(group,width+31,80);
-            var main=Ui.Button(group,label,()=>TravelShortcut(kind),18,Ui.HudTile);
-            main.name="ShortcutGo_"+kind;Ui.Size(main,width,80);
-            var icon = Ui.Artwork(main.transform, kind switch
-            {
-                SleepShortcut => UiIcon.Home, OwnedShopShortcut => UiIcon.Shop,
-                1 => UiIcon.Wholesale, 2 => UiIcon.Agency, _ => UiIcon.None
-            });
-            if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 8, -22, -52, -22);
-            var caption=main.GetComponentInChildren<Text>();
+            const int height = HudTravelButtonHeight;
+            // Leave room for the full supplier name at the minimum caption size.
+            int width = kind switch { WholesaleShortcut => 268, AgencyShortcut => 198, _ => DefaultShortcutWidth };
+            var group = Ui.Row(parent, height, 1);
+            group.name = "Shortcut_" + kind;
+            Ui.Size(group, width, height);
+            var main = Ui.Size(Ui.Button(group, label, () => TravelShortcut(kind), 20, Ui.HudTile), width - ShortcutArrowWidth - 1, height);
+            main.name = "ShortcutGo_" + kind;
+            var caption = main.GetComponentInChildren<Text>();
+            caption.resizeTextForBestFit = true;
+            caption.resizeTextMinSize = 17;
+            caption.resizeTextMaxSize = 20;
             caption.horizontalOverflow = HorizontalWrapMode.Overflow;
             caption.verticalOverflow = VerticalWrapMode.Truncate;
-            caption.supportRichText = false;
-            caption.rectTransform.Anchor(0, 0, 1, 1, icon == null ? ShortcutCaptionPadding : 56, 3, ShortcutCaptionPadding, 3);
-            main.gameObject.AddComponent<RectMask2D>().padding = new Vector4(ShortcutCaptionPadding, 0, ShortcutCaptionPadding, 0);
+            var icon = Ui.Rect(main.transform, "PlaceArtwork").gameObject.AddComponent<Image>();
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            icon.enabled = false;
+            icon.rectTransform.Anchor(0, .5f, 0, .5f, 8, -18, -44, -18);
+            Ui.UseCaptionIcon(main, icon);
             main.Tip(() =>
             {
-                if (kind == OwnedShopShortcut && S.MyShopCount == 0 && S.ManagedVentures.Count == 0) return "尚无经营中的商铺。";
                 var place = SelectedShortcut(kind);
-                string address = place == null ? "暂无" : ShortcutPlaceAddress(kind, place);
-                string tip = "当前目的地：" + address;
-                if (place != null && ShortcutBlocker(kind, place) is string blocker) return tip + "\n" + blocker;
-                return tip + (kind == SleepShortcut
-                    ? "\n点主按钮前往并走到床边，右侧小三角可切换住宅。"
-                    : "\n点主按钮直接前往；右侧小三角可切换目的地。");
+                if (place == null) return kind == OwnedShopShortcut ? "尚无经营中的商铺。" : label;
+                string address = ShortcutPlaceAddress(kind, place);
+                string district = GameSession.DistrictName(S.DistrictTierOf(place)) + "片区";
+                string blocker = ShortcutBlocker(kind, place);
+                if (blocker != null) return $"{address}\n{district} · {blocker}";
+                if (place == S.CurrentPlace) return $"{address}\n{district} · 已到达";
+                S.CityDestinationTravelBlocker(place, out int minutes, out _, allowCurrentPlace: true);
+                return $"{address}\n{district} · {S.CurrentVehicle.Name}约 {minutes} 分钟";
             });
-            var menu=new ShortcutMenu{Kind=kind,Main=main,Caption=caption,Group=group,MinimumWidth=width};
-            if(kind==3)
+            var category = Ui.Label(main.transform, "", 16, TextAnchor.MiddleLeft, Ui.Dim);
+            var menu = new ShortcutMenu
             {
-                var arrow=Ui.Size(Ui.Button(group,"▾",OpenCustomDestinationPicker,20),30,80);
-                arrow.name="ShortcutArrow_3";
+                Kind = kind, Main = main, Caption = caption, Category = category, Group = group, Icon = icon, Label = label
+            };
+            _shortcutMenus.Add(menu);
+            if (kind == CustomShortcut)
+            {
+                var arrow = Ui.Size(Ui.Button(group, "▾", OpenCustomDestinationPicker, 18), ShortcutArrowWidth, height);
+                arrow.name = "ShortcutArrow_" + kind;
                 arrow.Tip("搜索目的地、立即前往或保存到底栏。");
-                _shortcutMenus.Add(menu);return;
+                return;
             }
-            var dropdown=Ui.Choice(group,new[]{"暂无目的地"},0,index=>
+
+            var dropdown = Ui.Size(Ui.Choice(group, new[] { "暂无目的地" }, 0, index =>
             {
-                if (index < 0 || index >= menu.Places.Length) return;
-                var place = menu.Places[index];
-                if (place == null) return;
+                if (index < 0 || index >= menu.Places.Length || menu.Places[index] is not Place place) return;
                 if (ShortcutBlocker(kind, place) == null) SelectShortcut(kind, place);
                 else menu.Dropdown.SetValueWithoutNotify(ShortcutOptionIndex(menu.Places, SelectedShortcut(kind)));
-            });
+            }), ShortcutArrowWidth, height);
             dropdown.OptionHeader = index => index < menu.Places.Length && menu.Places[index] == null;
             dropdown.OptionBlocker = index => index < menu.Places.Length && menu.Places[index] is Place place
                 ? ShortcutBlocker(kind, place) : null;
-            menu.Dropdown=dropdown;dropdown.name="ShortcutArrow_"+kind;Ui.Size(dropdown,30,80);
+            menu.Dropdown = dropdown;
+            dropdown.name = "ShortcutArrow_" + kind;
             dropdown.captionText.gameObject.SetActive(false);
-            var item = dropdown.itemText;
-            item.rectTransform.Anchor(0, 0, 1, 1, 14, 6, 10, 6);
-            item.fontSize = 17;
-            item.resizeTextForBestFit = true;
-            item.resizeTextMinSize = 14;
-            item.resizeTextMaxSize = 17;
-            item.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.SteadyButtonFeedback(dropdown);
+            menu.Arrow = dropdown.transform.Find("ChoiceArrow").GetComponent<Text>();
+            menu.Arrow.alignment = TextAnchor.MiddleCenter;
+            menu.Arrow.rectTransform.Fill(6);
+            dropdown.image.color = Ui.ButtonBg;
+            Ui.FlatBorder(dropdown.image, Ui.HudPaperBorder, 2);
 
-            // Open above the bottom bar without changing the width of the shortcut button.
-            var template=dropdown.template;
-            template.anchorMin=template.anchorMax=new Vector2(1,1);template.pivot=new Vector2(1,0);
-            bool addressList = kind is SleepShortcut or OwnedShopShortcut;
-            template.anchoredPosition=new Vector2(0,4);template.sizeDelta=new Vector2(addressList ? 455 : 360,addressList ? 350 : 260);
+            var item = dropdown.itemText;
+            item.fontSize = 17;
+            item.rectTransform.Anchor(0, 0, 1, 1, 60, 6, 14, 6);
+            var artwork = Ui.Rect(item.transform.parent, "PlaceArtwork").gameObject.AddComponent<Image>();
+            artwork.preserveAspect = true;
+            artwork.raycastTarget = false;
+            artwork.rectTransform.Anchor(0, .5f, 0, .5f, 8, -22, -52, -22);
+            dropdown.itemImage = artwork;
+            var itemRect = (RectTransform)item.transform.parent;
+            itemRect.sizeDelta = new Vector2(0, 62);
+            ((RectTransform)itemRect.parent).sizeDelta = new Vector2(0, 62);
+
+            var template = dropdown.template;
+            template.anchorMin = template.anchorMax = new Vector2(1, 1);
+            template.pivot = new Vector2(1, 0);
+            template.anchoredPosition = new Vector2(0, 4);
+            template.sizeDelta = new Vector2(520, 366);
             dropdown.Tip("选择目的地（只切换，不立即出发）");
-            _shortcutMenus.Add(menu);
         }
+
         private string ShortcutPlaceName(int kind,Place place)
         {
-            if (kind == SleepShortcut) return place == S.Home ? S.HomeTitle : place?.Name ?? "回家睡觉";
-            if(place==null)return kind==3?"自定目的地":kind==OwnedShopShortcut?"我的店铺":kind==1?"批发市场":"中介";
+            if (place == S.Home && kind is (SleepShortcut or CustomShortcut)) return S.HomeTitle;
+            if (kind == SleepShortcut) return place?.Name ?? "回家睡觉";
+            if(place==null)return kind==3?"自定目的地":kind==OwnedShopShortcut?"我的店铺":kind==WholesaleShortcut?"批发市场":"中介";
             if(S.ShopAt(place) is OwnedShop shop)return S.ShopTitle(shop);
             if (kind == OwnedShopShortcut && S.VentureAt(place.Id) != null) return S.PlaceTitle(place);
             return place.Id=="stall_cpu"?"电子批发市场":place.Name;
@@ -221,73 +263,67 @@ namespace PCShopSell.Game.UI
             return name.StartsWith(prefix, System.StringComparison.Ordinal) ? name.Substring(prefix.Length) : name;
         }
 
-        private string[] ShortcutOptionLabels(int kind, Place[] places)
+        private string[] ShortcutOptionLabels(int kind, Place[] places) => places.Select((place, index) =>
         {
-            if (kind is SleepShortcut or OwnedShopShortcut)
-                return places.Select((place, index) =>
-                {
-                    if (place == null)
-                    {
-                        string streetId = places[index + 1].StreetId;
-                        string district = S.City.AgencyDistrictFor(streetId)?.name;
-                        string address = S.City.StreetName(streetId);
-                        return string.IsNullOrEmpty(district) ? address : district + " · " + address;
-                    }
-                    string name = ShortcutPlaceName(kind, place), street = S.City.StreetName(place.StreetId);
-                    if (kind == OwnedShopShortcut)
-                        return name == place.Name ? NameWithoutStreetPrefix(name, street)
-                            : name + " · " + NameWithoutStreetPrefix(place.Name, street);
-                    string status = place == S.Home ? "主住所" : S.DistrictAccessBlocker(place) != null ? "片区未开放"
-                        : !S.CanSleepAt(place) ? "有租户" : S.HasResidentialLease(place) ? "已租" : "已购";
-                    return NameWithoutStreetPrefix(name, street) + " · " + status;
-                }).ToArray();
-            var names = places.Select(place => ShortcutPlaceName(kind, place)).ToArray();
-            var duplicates = new HashSet<string>(names.GroupBy(name => name)
-                .Where(group => group.Count() > 1).Select(group => group.Key));
-            return places.Select((place, index) =>
-            {
-                string name = names[index];
-                if (duplicates.Contains(name))
-                    name += " · " + (S.IsMyShop(place) || name == place.Name ? S.City.StreetName(place.StreetId) : place.Name);
-                return name;
-            }).ToArray();
-        }
+            if (place == null)
+                return GameSession.DistrictName(S.DistrictTierOf(places[index + 1])) + "片区";
+
+            string name = NameWithoutStreetPrefix(ShortcutPlaceName(kind, place), S.City.StreetName(place.StreetId));
+            string status = S.DistrictAccessBlocker(place) != null ? "片区未开放"
+                : kind == SleepShortcut ? place == S.Home ? "主住所" : !S.CanSleepAt(place) ? "有租户"
+                    : S.HasResidentialLease(place) ? "已租" : "已购"
+                : S.ShopAt(place) is OwnedShop shop ? shop.OwnsProperty ? "已购" : "已租" : null;
+            return $"<b>{S.PlaceAddressCode(place)}</b> · {name}" + (status == null ? "" : $"\n<size=15>{status}</size>");
+        }).ToArray();
 
         private static int ShortcutOptionIndex(Place[] places, Place destination) =>
             Mathf.Max(0, System.Array.IndexOf(places, destination));
 
-        private void FitShortcutCaption(ShortcutMenu menu, string name, bool hasDestination)
+        private void SetShortcutCaption(ShortcutMenu menu, Place destination, string name)
         {
-            var label = menu.Caption;
-            var settings = label.GetGenerationSettings(Vector2.zero);
-            float Measure(string value) => label.cachedTextGeneratorForLayout.GetPreferredWidth(value, settings) / label.pixelsPerUnit;
-            float maxWidth = menu.Kind == SleepShortcut ? 175 : 182;
-            float gutter = label.rectTransform.offsetMin.x + ShortcutCaptionPadding + 4;
-            float maxTextWidth = maxWidth - gutter;
-            name = name.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
-            string caption = hasDestination ? "前往 " + name : name;
-            float preferred = Measure(caption);
-            if (preferred > maxTextWidth && hasDestination)
+            var category = S.PlaceCategoryOf(destination);
+            var icon = destination == null ? null : Ui.PlaceSprite(category, S.PlaceTierOf(destination));
+            bool showPlaceName = destination != null && menu.Kind != SleepShortcut;
+            menu.Icon.sprite = icon;
+            menu.Icon.enabled = icon != null;
+            int left = icon != null ? 50 : 10;
+            const int right = 8;
+            menu.Caption.alignment = icon != null ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            menu.Caption.horizontalOverflow = showPlaceName ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            menu.Caption.supportRichText = !showPlaceName;
+            if (showPlaceName)
+                menu.Caption.rectTransform.Anchor(0, .5f, 1, .5f, left, -16, right, -16);
+            else
+                menu.Caption.rectTransform.Anchor(0, 0, 1, 1, left, 3, right, destination == null ? 4 : 21);
+            menu.Category.rectTransform.Anchor(0, 1, 1, 1, left, -22, right, 3);
+            bool highlighted = menu.Kind == OwnedShopShortcut && menu.Main.interactable;
+            if (menu.Arrow != null)
             {
-                caption = name;
-                preferred = Measure(caption);
+                var fill = highlighted ? Ui.ButtonHot : Ui.ButtonBg;
+                menu.Dropdown.image.color = fill;
+                menu.Arrow.color = highlighted ? Color.white : Ui.Chrome;
+                Ui.FlatBorder(menu.Dropdown.image, highlighted ? Ui.FlatHotEdge : Ui.HudPaperBorder, 1);
             }
-            if (preferred > maxTextWidth)
+            menu.Category.color = highlighted ? Ui.ChromeInk : menu.Main.interactable ? Ui.Dim : Ui.DisabledInk;
+            menu.Category.gameObject.SetActive(destination != null && !showPlaceName);
+            menu.Category.text = menu.Label;
+            menu.Category.alignment = menu.Caption.alignment;
+            menu.Caption.text = destination == null || showPlaceName ? name : $"<b>{S.PlaceAddressCode(destination)}</b>";
+
+            if (menu.Kind is not (OwnedShopShortcut or CustomShortcut)) return;
+            float width = DefaultShortcutWidth;
+            if (showPlaceName)
             {
-                caption = "…";
-                var characterStarts = StringInfo.ParseCombiningCharacters(name);
-                for (int i = characterStarts.Length - 1; i > 0; i--)
-                {
-                    string candidate = name.Substring(0, characterStarts[i]).TrimEnd() + "…";
-                    if (Measure(candidate) > maxTextWidth) continue;
-                    caption = candidate;
-                    break;
-                }
+                var settings = menu.Caption.GetGenerationSettings(Vector2.zero);
+                settings.resizeTextForBestFit = false;
+                settings.fontSize = menu.Caption.resizeTextMinSize;
+                float nameWidth = menu.Caption.cachedTextGeneratorForLayout.GetPreferredWidth(menu.Caption.text, settings)
+                    / menu.Caption.pixelsPerUnit;
+                width = Mathf.Max(width, Mathf.Ceil(nameWidth) + left + right + 4 + ShortcutArrowWidth + 1);
             }
-            label.text = caption;
-            float width = Mathf.Clamp(Mathf.Ceil(preferred) + gutter, Mathf.Max(100, menu.MinimumWidth), maxWidth);
-            Ui.Size(menu.Main, width, 80);
-            Ui.Size(menu.Group, width + 31, 80);
+            if (Mathf.Approximately(LayoutUtility.GetPreferredWidth(menu.Group), width)) return;
+            Ui.Size(menu.Group, width);
+            Ui.Size(menu.Main, width - ShortcutArrowWidth - 1);
             _fittedTravelWidth = 0;
         }
 
@@ -299,8 +335,10 @@ namespace PCShopSell.Game.UI
                 var places=ShortcutPlaces(menu.Kind);
                 var destination=SelectedShortcut(menu.Kind, places);
                 menu.Destination = destination;
-                if (menu.Kind is SleepShortcut or OwnedShopShortcut)
-                    places = places.GroupBy(place => place.StreetId).SelectMany(group => new Place[] { null }.Concat(group)).ToArray();
+                if (menu.Dropdown != null)
+                    places = places.GroupBy(S.DistrictTierOf).OrderBy(group => group.Key)
+                        .SelectMany(group => new Place[] { null }.Concat(group.OrderBy(p => S.City.StreetName(p.StreetId))))
+                        .ToArray();
                 bool canTravel = destination == null ? menu.Kind == 3 : ShortcutBlocker(menu.Kind, destination) == null;
                 if (menu.Stamp == null || menu.Main.interactable != canTravel)
                 {
@@ -309,23 +347,32 @@ namespace PCShopSell.Game.UI
                         Ui.SetButtonFill(menu.Main, canTravel ? Ui.ButtonHot : Ui.HudTile);
                 }
                 string selected=destination?.Id;
-                string name = destination == null && menu.Kind == 3 ? "选择目的地" : ShortcutPlaceName(menu.Kind, destination);
-                if (destination?.Kind == PlaceKind.Home)
-                    name = NameWithoutStreetPrefix(name, S.City.StreetName(destination.StreetId));
+                string name = destination == null ? menu.Label : ShortcutPlaceName(menu.Kind, destination);
                 var labels = menu.Dropdown == null ? System.Array.Empty<string>() : ShortcutOptionLabels(menu.Kind, places);
-                string stamp=string.Join("|",places.Select(p=>p?.Id))+"/"+string.Join("|",labels)+"/"+selected+"/"+name+"/"+menu.Caption.fontStyle;
+                string stamp=string.Join("|",places.Select(p=>p?.Id))+"/"+string.Join("|",labels)+"/"+selected+"/"+name+"/"+menu.Main.interactable;
                 if (menu.Stamp == stamp)
                 {
                     menu.Dropdown?.RefreshOptionAvailability();
                     continue;
                 }
                 menu.Stamp=stamp;menu.Places=places;
-                FitShortcutCaption(menu, name, destination != null);
+                SetShortcutCaption(menu, destination, name);
                 if(menu.Dropdown==null)continue;
                 menu.Dropdown.ClearOptions();
-                menu.Dropdown.AddOptions(places.Length==0?new List<string>{"暂无目的地"}:labels.ToList());
+                menu.Dropdown.AddOptions(places.Length == 0
+                    ? new List<Dropdown.OptionData> { new("暂无目的地") }
+                    : places.Select((place, index) => new Dropdown.OptionData(labels[index], place == null ? null
+                        : Ui.PlaceSprite(S.PlaceCategoryOf(place), S.PlaceTierOf(place)))).ToList());
                 menu.Dropdown.SetValueWithoutNotify(ShortcutOptionIndex(places, destination));
-                menu.Dropdown.RefreshShownValue();menu.Dropdown.interactable=places.Length>0;
+                menu.Dropdown.RefreshShownValue();
+                menu.Dropdown.interactable = places.Length > 0;
+                if (places.Length == 0)
+                {
+                    menu.Dropdown.image.color = Ui.HudDisabledFill;
+                    menu.Arrow.color = Ui.DisabledInk;
+                    menu.Dropdown.GetComponent<Outline>().enabled = false;
+                }
+                else menu.Dropdown.GetComponent<Outline>().enabled = true;
                 menu.Dropdown.RefreshOptionAvailability();
             }
         }

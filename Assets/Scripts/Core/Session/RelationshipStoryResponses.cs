@@ -19,6 +19,11 @@ namespace PCShopSell.Core.Session
     {
         private static readonly Dictionary<string, RelationshipStoryResponse[]> OutingResponses = new(StringComparer.Ordinal)
         {
+            ["res_student"] = new RelationshipStoryResponse[]
+            {
+                new("我们从第二格重新开始", "行，你先起名。我把旧的第一格也留着，以后想起来还能回去看看。", "你起的名字还在第二格。打开游戏时，我每次都先看那一眼。"),
+                new("先试试你当年没过的那关", "好，我给你指一下第一道门。再往后咱们都不会，慢慢试。", "上回那道门后来我又试了两次，过了之后也没往前走，等你来。"),
+            },
             ["life_ming"] = new RelationshipStoryResponse[]
             {
                 new("我想多听一会儿", "行。手先别碰旋钮，等这首放完。", "你说再听一会儿，我后来也没舍得关。"),

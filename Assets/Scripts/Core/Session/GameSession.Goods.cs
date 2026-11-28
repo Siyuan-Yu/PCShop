@@ -158,7 +158,7 @@ namespace PCShopSell.Core.Session
                     bool chill = i < fits;
                     var source = chill && RetailCount(ShopLocker, g) > 0 ? ShopLocker : Backpack;
                     var batch = TakeRetailFromBag(source, g);
-                    AddRetailToBag(chill ? _focus.Fridge : ShopLocker, g, 1, batch.ExpireDay, chill);
+                    AddRetailToBag(chill ? _focus.Fridge : ShopLocker, g, 1, batch.ExpireDay, chill, batch.MarketFish);
                 }
                 ApplyCargoLimit();
                 if (notify) Say(fits == 0 ? $"「{g.Name}」×{count} 已放入后仓。" : fits == count

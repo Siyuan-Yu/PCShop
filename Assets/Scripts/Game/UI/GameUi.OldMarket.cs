@@ -95,7 +95,7 @@ namespace PCShopSell.Game.UI
                         if (S.FinishManualCityActivity(outing.Id)) w.Close();
                     }, 16), 110, 37);
                 else
-                    Ui.Size(Ui.Button(row, "提前离开", () => ConfirmEndCityActivity(outing, false), 16), 110, 37);
+                    Ui.Size(Ui.Button(row, "提前离开", () => ConfirmEndCityActivity(outing, false), 16, Ui.ButtonDanger), 110, 37);
                 if (topics.Length > 0)
                 {
                     var conversations = Ui.Row(goods, 42, 8);
@@ -165,7 +165,7 @@ namespace PCShopSell.Game.UI
             if (outing?.VenueId == place.Id && !marketVisit)
                 Ui.Size(Ui.Button(footer, "同行活动", () => { w.Close(); OpenCityActivityDetail(outing.Id); }, 17), 0, 37, 1);
             else if (outing?.VenueId != place.Id)
-                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonSecondary), 0, 37, 1);
+                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), 0, 37, 1);
         }
 
         private void OpenOldMarketServices()

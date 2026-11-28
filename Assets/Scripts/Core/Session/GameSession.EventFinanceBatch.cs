@@ -259,7 +259,7 @@ namespace PCShopSell.Core.Session
                 {
                     Ledger.Credit(Clock.Today, "经营补贴", Money.FromYuan(3000), ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id)); t.Done = true;
                     var donation = AddShopTask("subsidy-donation", shop); donation.Status = "补贴已到账，可自愿捐出¥1,500";
-                    Say("经营补贴¥3,000到账，捐赠可在经营待办自愿选择。"); continue;
+                    Say("经营补贴到账 +¥3,000，捐赠可在经营待办自愿选择。"); continue;
                 }
                 if (now > t.At + 1440) { ReleaseReturnInvitation(t); t.Done = true; continue; }
                 if (!shop.Sim.IsOpen) continue;

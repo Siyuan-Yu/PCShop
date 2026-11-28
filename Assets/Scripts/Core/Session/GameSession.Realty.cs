@@ -286,7 +286,7 @@ namespace PCShopSell.Core.Session
             if (PendingLease != null)
                 Charge(PendingLease, PendingLease.Rent, City.GetPlace(PendingLease.PlaceId).Name + "（待交房）");
             if (charges.Count > 0)
-                ShowEventCg(CommercialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {total}",
+                ShowEventCg(CommercialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {-total}",
                     "event_rent_commercial"));
 
             void Charge(ShopLease lease, Money rent, string name)
@@ -297,7 +297,7 @@ namespace PCShopSell.Core.Session
                     LedgerAttribution.ForShop(lease.PlaceId, source, "租金"));
                 if (!paid.IsPositive) return;
                 total += paid;
-                charges.Add($"{name} {paid}");
+                charges.Add($"{name} {-paid}");
             }
         }
 
@@ -445,6 +445,17 @@ namespace PCShopSell.Core.Session
         public static string CommercialPremisesBlocker(Place place) => IsCommercialPremises(place) ? null
             : place?.Id == "life_expo" ? "会展中心请从品牌展会页预订摊位"
             : "该地点保留原有用途，不开放商铺租购";
+
+        public string ShopfrontEntryBlocker(Place place)
+        {
+            if (!IsCommercialPremises(place)) return null;
+            if (ShopAt(place) is OwnedShop shop) return ShopAuthorityBlocker(shop);
+            if (IsPendingShop(place)) return "已签约，" + ShopHandoverText(PendingLease.StartDay) + "。交房后才能进店。";
+            if (WorkStaffEntry(place) || VentureAt(place.Id) != null || IsPlayerPropertyOccupied(place.Id)
+                || place.Id == ParkPlaceId || HasRetailWholesale(place) || IsCityActivityVenue(place))
+                return null;
+            return IsVacant(place) ? "铺位待租，请到所属片区的中介签约。" : "这间铺位目前无法进店，可到中介查看房源。";
+        }
 
         private bool CancelProtectedPendingLease()
         {

@@ -24,7 +24,7 @@ namespace PCShopSell.Core.Session
         public int Id, PrizeYuan; public bool Paid;
         public bool[] Cleared = new bool[CellCount];
         public string ResultText => PrizeYuan > 0
-            ? $"这张刮刮乐中了 {Money.FromYuan(PrizeYuan)}，奖金已到账。"
+            ? $"刮刮乐中奖，奖金到账 +{Money.FromYuan(PrizeYuan)}。"
             : "这张刮刮乐没有中奖。";
         public EventScratchTicket Copy() { var t = (EventScratchTicket)MemberwiseClone(); t.Cleared = (bool[])Cleared.Clone(); return t; }
     }
@@ -152,7 +152,7 @@ namespace PCShopSell.Core.Session
                     ViewEventDetails("核验风险和约定",
                         $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n"
                         + "成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n结果" + attributes + "。"),
-                    Choose("投入 ¥10,000 · " + attributes, _ => StartPrivateInvestment() ? "已投入 ¥10,000，30 天后结算。" : "现金不足或已有待到期投资。"),
+                    Choose("投入 ¥10,000 · " + attributes, _ => StartPrivateInvestment() ? "投资已登记，30 天后结算。" : "现金不足或已有待到期投资。"),
                     Choose("不参与", _ => "本次未投入。"));
             }
             return EventScene(template, "你有可处理的随身旧物，可以带去青湾旧物市场，按实物和数量出售。",
@@ -225,7 +225,7 @@ namespace PCShopSell.Core.Session
                 i.Settled = true;
                 if (i.Success) Ledger.Credit(Clock.Today, "私人投资回款", Money.FromYuan(20000), "30天私人投资（含本金）",
                     new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: "private-investment:" + i.Id));
-                Say(i.Success ? "私人投资到期，收到¥20,000（含本金）。" : "私人投资到期未兑现，投入的¥10,000全部损失。");
+                Say(i.Success ? "私人投资到期，收到 +¥20,000（含本金）。" : "私人投资到期未兑现，投入的¥10,000全部损失。");
             }
             foreach (var b in _eventBills.Where(b => b.CreditCents > 0 && !BillContractValid(b)))
             { Ledger.Credit(Clock.Today, "账单抵扣退回", Money.FromCents(b.CreditCents), "原住处或租约结束 · " + b.PropertyId); b.CreditCents = 0; }

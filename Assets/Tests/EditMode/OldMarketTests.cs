@@ -107,30 +107,7 @@ namespace PCShopSell.Tests
 
             At(s);
             var companions = mainStory ? new[] { "zhou" } : new[] { "zhou", "lin" };
-            foreach (string id in companions)
-            {
-                s.Meet(id, 65);
-                var person = s.CityPersonState(id);
-                person.WorkPlaceId = null;
-                person.LocationPlaceId = GameSession.OldMarketVenueId;
-                person.Route = null;
-                person.Task = CityPersonTask.Waiting;
-                var entrance = s.StandOf(s.CurrentPlace);
-                person.X = entrance.X;
-                person.Y = entrance.Y;
-            }
-            long start = s.Clock.Now.TotalMinutes + 30;
-            var outing = mainStory ? s.ScheduleCityActivityInvitation("oldmarket_visit", "zhou", start, false)
-                : s.ScheduleCityActivity("oldmarket_visit", companions, start);
-            Assert.NotNull(outing, s.CityActivityBlocker("oldmarket_visit", companions, start));
-            s.PrepareVenueCompanions(s.CurrentPlace, outing.Id);
-            s.AdvanceClock(30);
-            if (outing.State != CityActivityPhase.Running)
-            {
-                if (mainStory) Assert.True(s.StartVenueAppointment(outing.Id), s.VenueAppointmentStartBlocker(outing));
-                else Assert.True(s.SelectVenueService("oldmarket_visit", 0, outing.Id), s.VenueServiceBlocker("oldmarket_visit", 0, outing.Id));
-            }
-            Assert.AreEqual(CityActivityPhase.Running, outing.State);
+            var outing = StartMarketOuting(s, mainStory, companions);
             long beforeSearch = s.Clock.Now.TotalMinutes;
             var cash = s.Ledger.Balance;
 
@@ -156,6 +133,75 @@ namespace PCShopSell.Tests
             Assert.AreEqual(2, s.CarriedMarketFindCount);
             Assert.AreEqual(cash - Money.FromYuan(1500), s.Ledger.Balance);
             Assert.AreEqual(mainStory, s.CommunityHasClue(2));
+        }
+
+        [TestCase(601, 601, true, 2)]
+        [TestCase(601, 600, true, 3)]
+        [TestCase(601, 999, true, 4)]
+        [TestCase(601, 601, false, 1)]
+        [TestCase(800, 601, true, 1)]
+        public void CompanionTipAppliesOnceToTheSuggestedFinalSearch(int firstRoll, int finalRoll, bool followTip, int finalGrade)
+        {
+            using var s = Make();
+            At(s);
+            StartMarketOuting(s, false, new[] { "lin" });
+            Assert.True(s.BuyMarketHuntPass(0, 3), s.MarketHuntPassBlocker(0, 3));
+
+            SetNextHuntRoll(s, firstRoll);
+            Assert.True(s.BeginMarketHunt("watch-box"));
+            Assert.True(s.GiftMarketFindToCompanion("lin"));
+            Assert.False(s.TryOfferMarketHuntTip(out _, out _));
+            SetNextHuntRoll(s, 601);
+            Assert.True(s.BeginMarketHunt("radio"));
+            Assert.False(s.TryOfferMarketHuntTip(out _, out _));
+            Assert.True(s.ClaimMarketFind());
+
+            using var eligible = Reload(s);
+            bool expectTip = firstRoll == 601;
+            Assert.AreEqual(expectTip, eligible.TryOfferMarketHuntTip(out string speaker, out var suggestion));
+            if (expectTip) Assert.AreEqual("lin", speaker);
+            Assert.False(eligible.TryOfferMarketHuntTip(out _, out _));
+
+            using var resumed = Reload(eligible);
+            Assert.AreSame(suggestion, resumed.MarketHuntSuggestedSpot);
+            Assert.False(resumed.TryOfferMarketHuntTip(out _, out _));
+            var spot = followTip && suggestion != null ? suggestion
+                : OldMarketHuntCatalog.Spots.First(candidate => candidate != suggestion);
+            SetNextHuntRoll(resumed, finalRoll);
+            Assert.True(resumed.BeginMarketHunt(spot.Id), resumed.MarketHuntSearchBlocker(spot));
+            Assert.AreEqual(finalGrade, resumed.PendingMarketFind.MarketGrade);
+        }
+
+        private static void SetNextHuntRoll(GameSession session, int roll) =>
+            session.Random.State = (ulong)Enumerable.Range(1, 10000).First(seed => new GameRandom((ulong)seed).Next(0, 1000) == roll);
+
+        private static CityActivity StartMarketOuting(GameSession s, bool mainStory, string[] companions)
+        {
+            foreach (string id in companions)
+            {
+                s.Meet(id, 65);
+                var person = s.CityPersonState(id);
+                person.WorkPlaceId = null;
+                person.LocationPlaceId = GameSession.OldMarketVenueId;
+                person.Route = null;
+                person.Task = CityPersonTask.Waiting;
+                var entrance = s.StandOf(s.CurrentPlace);
+                person.X = entrance.X;
+                person.Y = entrance.Y;
+            }
+            long start = s.Clock.Now.TotalMinutes + 30;
+            var outing = mainStory ? s.ScheduleCityActivityInvitation("oldmarket_visit", "zhou", start, false)
+                : s.ScheduleCityActivity("oldmarket_visit", companions, start);
+            Assert.NotNull(outing, s.CityActivityBlocker("oldmarket_visit", companions, start));
+            s.PrepareVenueCompanions(s.CurrentPlace, outing.Id);
+            s.AdvanceClock(30);
+            if (outing.State != CityActivityPhase.Running)
+            {
+                if (mainStory) Assert.True(s.StartVenueAppointment(outing.Id), s.VenueAppointmentStartBlocker(outing));
+                else Assert.True(s.SelectVenueService("oldmarket_visit", 0, outing.Id), s.VenueServiceBlocker("oldmarket_visit", 0, outing.Id));
+            }
+            Assert.AreEqual(CityActivityPhase.Running, outing.State);
+            return outing;
         }
 
         [TestCase(71, "act_oldmarket_guwen")] [TestCase(72, "act_oldmarket_leiming")]

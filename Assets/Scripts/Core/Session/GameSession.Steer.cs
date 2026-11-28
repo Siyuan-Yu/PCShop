@@ -461,7 +461,7 @@ namespace PCShopSell.Core.Session
         {
             Place p = NearbyPlace;
             if (p == null) return Fail("附近没有能进的地方。走到门口再按 F。");
-            string closed = ClosedReason(p);
+            string closed = ShopfrontEntryBlocker(p) ?? ClosedReason(p);
             if (closed != null) return Fail(closed);
             PlayerNodeId = p.NodeId;
             ClearEdge();

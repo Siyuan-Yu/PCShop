@@ -283,6 +283,90 @@
       "en": "Save {0}"
     },
     {
+      "key": "rename_save",
+      "zh": "重命名存档",
+      "ja": "セーブ名の変更",
+      "en": "Rename save"
+    },
+    {
+      "key": "save_slot_actions_hint",
+      "zh": "右键打开存档操作",
+      "ja": "右クリックでセーブ操作を表示",
+      "en": "Right-click a save for actions"
+    },
+    {
+      "key": "save_slot_actions",
+      "zh": "存档操作",
+      "ja": "セーブ操作",
+      "en": "Save actions"
+    },
+    {
+      "key": "copy_save_to_slot",
+      "zh": "复制到存档 {0}",
+      "ja": "セーブ {0} にコピー",
+      "en": "Copy to slot {0}"
+    },
+    {
+      "key": "copy_save_no_slot",
+      "zh": "复制存档（无空档位）",
+      "ja": "コピー（空きスロットなし）",
+      "en": "Copy save (no empty slot)"
+    },
+    {
+      "key": "copied_save",
+      "zh": "已复制到存档 {0}。",
+      "ja": "セーブ {0} にコピーしました。",
+      "en": "Copied to slot {0}."
+    },
+    {
+      "key": "copy_save_failed",
+      "zh": "复制失败。请确认原存档可读，并检查是否还有空档位。",
+      "ja": "コピーできませんでした。元のデータと空きスロットを確認してください。",
+      "en": "Could not copy the save. Check the source save and ensure an empty slot is available."
+    },
+    {
+      "key": "delete_save",
+      "zh": "删除存档",
+      "ja": "セーブを削除",
+      "en": "Delete save"
+    },
+    {
+      "key": "delete_save_prompt",
+      "zh": "确定删除存档 {0} 及其备用版本？删除后无法撤销。",
+      "ja": "セーブ {0} とそのバックアップを削除しますか？この操作は取り消せません。",
+      "en": "Delete slot {0} and its backup? This cannot be undone."
+    },
+    {
+      "key": "delete_save_failed",
+      "zh": "删除失败。请检查存档文件后重试。",
+      "ja": "削除できませんでした。セーブファイルを確認して再試行してください。",
+      "en": "Could not delete the save. Check the files and try again."
+    },
+    {
+      "key": "deleted_save",
+      "zh": "已删除存档 {0}。",
+      "ja": "セーブ {0} を削除しました。",
+      "en": "Deleted slot {0}."
+    },
+    {
+      "key": "rename_save_default",
+      "zh": "留空恢复默认名称。",
+      "ja": "空欄にすると既定の名前に戻ります。",
+      "en": "Leave blank to restore the default name."
+    },
+    {
+      "key": "save_slot_name",
+      "zh": "保存名称",
+      "ja": "名前を保存",
+      "en": "Save name"
+    },
+    {
+      "key": "rename_save_failed",
+      "zh": "名称未保存，请检查存档后重试。",
+      "ja": "名前を保存できませんでした。セーブデータを確認して再試行してください。",
+      "en": "Name not saved. Check the save and try again."
+    },
+    {
       "key": "current_save_slot",
       "zh": "当前档位",
       "ja": "使用中",

@@ -36,7 +36,7 @@ namespace PCShopSell.Game.UI
             string movement = change.HasValue ? PriceMovement(change.Value) : "—";
             string text = change.HasValue && movement == "—" ? "行情持平" : $"行情 {movement}";
             Color color = change.HasValue ? PriceMovementColor(change.Value) : Ui.Dim;
-            return $"<size=13><color=#{ColorUtility.ToHtmlStringRGB(color)}> · {text}</color></size>";
+            return $"<size=15><color=#{ColorUtility.ToHtmlStringRGB(color)}> · {text}</color></size>";
         }
 
         private static Sprite _circle;
@@ -147,6 +147,7 @@ namespace PCShopSell.Game.UI
                     if(!S.SetShelfKind(layoutIndex,id))return;
                     if (guidedKind != null) S.RefreshQuestProgress();
                     w.Close();owner?.Rebuild();RebuildDock();
+                    if (guidedKind != null && S.QuestCompleted("shelf")) RefreshOpeningTutorialHandoff();
                 }
                 foreach(var section in ShelfKinds.All.Where(k=>group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
                 {
@@ -161,7 +162,7 @@ namespace PCShopSell.Game.UI
                         int shelves=S.ShelvesOfKind(kind.Id);
                         string info=$"在库 {count} 件 · {(shelves==0?"尚未陈列":shelves+" 个货架")}";
                         bool highlighted = guidedKind == kind;
-                        var button=Ui.Size(Ui.Button(row,kind.Name+(current?.Id==kind.Id?" ✓":"")+"\n<size=13>"+info+"</size>",()=>Pick(option.Id),17,
+                        var button=Ui.Size(Ui.Button(row,kind.Name+(current?.Id==kind.Id?" ✓":"")+"\n<size=15>"+info+"</size>",()=>Pick(option.Id),17,
                             Ui.SelectedButton(guidedKind != null ? highlighted : current?.Id == kind.Id), guidedKind == null || highlighted),0,-1,1);
                         button.name="ShelfKind_"+kind.Id;
                         if (highlighted) _openingShelfKindOption = button;
@@ -426,7 +427,7 @@ namespace PCShopSell.Game.UI
                 sb.Append($"{mark} <b>{PartCatalog.CategoryName(p.Category)}</b> {pn}  ×{have}\n");
             }
             Money retail = shop.BuildPartsRetailValue(tier);
-            sb.Append($"<size=12><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>配件市价参考 {cost}\n盒装分卖合计 {retail}\n整机比配件分卖多收 {shop.BuildPrice(tier) - retail}</color></size>");
+            sb.Append($"<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>配件市价参考 {cost}\n盒装分卖合计 {retail}\n整机比配件分卖多收 {shop.BuildPrice(tier) - retail}</color></size>");
             Text ct = Ui.Label(card.transform, sb.ToString(), 14, TextAnchor.MiddleLeft);
             ct.rectTransform.Fill(8);
         }

@@ -83,10 +83,26 @@ namespace PCShopSell.Core.Session
             return IsCompetingRetailShop(shop,false) && shop.RetailKind==competition.RetailKind;
         }
         public bool CityComicExpoOpen => CurrentPlace?.Id == "life_expo" && Clock.Today.Day >= 22 && Clock.Today.Day <= 24 && IsPlaceOpen(CurrentPlace);
-        public bool CityRetailGoodsAvailable(Place source, GiftDef product) => source != null && product != null && !product.LimitedEdition
+        public const int FarmFishWeeklyLimit = 10;
+
+        private static bool IsRetailWholesaleProduct(Place source, GiftDef product) => source != null && product != null && !product.LimitedEdition
             && (product.IsSoldAt(source.Business) || source.Business == FarmBusiness && RetailProducts.IsDrink(product.Id))
-            && (source.Business != FarmBusiness || !FishingCatalog.RequiresCatch(product.IngredientId))
             && (!ClothingProducts.IsClothing(product.Id) || source.Id == "clothing_wholesale");
+
+        public bool CityRetailGoodsAvailable(Place source, GiftDef product) => IsRetailWholesaleProduct(source, product)
+            && (!IsFarmFishWholesale(source, product.Id) || FarmFishInRotation(product.Id, Clock.Today.TotalDays));
+
+        public IReadOnlyList<FishDefinition> FarmFishThisWeek => FishingCatalog.MarketFishForWeek(Clock.Today.TotalDays / GameDate.DaysPerWeek);
+
+        public static bool IsFarmFishWholesale(Place source, string productId) => source?.Business == FarmBusiness
+            && productId?.StartsWith("produce:fish_", StringComparison.Ordinal) == true
+            && FishingCatalog.Get(productId.Substring("produce:".Length)) != null;
+
+        private static bool FarmFishInRotation(string productId, int day)
+        {
+            string fishId = productId.Substring("produce:".Length);
+            return FishingCatalog.MarketFishForWeek(day / GameDate.DaysPerWeek).Any(fish => fish.Id == fishId);
+        }
         public Money CityRetailWholesalePrice(Place source, GiftDef product)
         {
             if (product == null) return Money.Zero;
@@ -97,10 +113,21 @@ namespace PCShopSell.Core.Session
             ? product.Price.Scale(IndustryCycles.GoodsFactor(product, Clock.Today.TotalDays, Market.CommoditySeed))
             : product.Price;
         private IEnumerable<CityCompetition> ActiveCityCompetition(string kind = null) => _cityCompetitions.Where(e => !e.Ended && CompetitionMatchesShop(e) && e.StartDay <= Clock.Today.TotalDays && Clock.Today.TotalDays < e.EndDay && (kind == null || e.Kind == kind));
-        private string SupplierCounterKey(string sourceId, string productId) => Clock.Today.TotalDays + "|" + sourceId + "|" + productId;
+        private string FishWeekCounterPrefix => "week:" + Clock.Today.TotalDays / GameDate.DaysPerWeek + "|";
+        private bool IsFarmFishWholesale(string sourceId, string productId) => City.HasPlace(sourceId)
+            && IsFarmFishWholesale(City.GetPlace(sourceId), productId);
+        private string SupplierCounterKey(string sourceId, string productId)
+        {
+            return IsFarmFishWholesale(sourceId, productId)
+                ? FishWeekCounterPrefix + productId
+                : Clock.Today.TotalDays + "|" + sourceId + "|" + productId;
+        }
         public int CitySupplierRemaining(string sourceId, string productId)
         {
-            int limit = ActiveCityCompetition("quota").Any(e => e.SupplierId == sourceId && e.ProductId == productId) ? 4 : SupplierCapacity(sourceId,productId);
+            bool weeklyFish = IsFarmFishWholesale(sourceId, productId);
+            if (weeklyFish && !FarmFishInRotation(productId, Clock.Today.TotalDays)) return 0;
+            int limit = weeklyFish ? FarmFishWeeklyLimit
+                : ActiveCityCompetition("quota").Any(e => e.SupplierId == sourceId && e.ProductId == productId) ? 4 : SupplierCapacity(sourceId,productId);
             _citySupplierPurchases.TryGetValue(SupplierCounterKey(sourceId, productId), out int used);
             if(productId=="produce:rice")return Math.Max(0,limit-(used+1)/2);
             return Math.Max(0, limit - used);
@@ -110,6 +137,7 @@ namespace PCShopSell.Core.Session
             && (source.Business==FarmBusiness||source.Business==Gifts.TobaccoBusiness||source.Business==FastFoodBusiness);
         public int CitySupplierMinimum(string sourceId,string productId)
         {
+            if (IsFarmFishWholesale(sourceId, productId)) return 1;
             int minimum=CitySupplierMinimum(sourceId);
             if(!City.HasPlace(sourceId)||!UsesWholesalePackMinimum(City.GetPlace(sourceId)))return minimum;
             // Wholesale rice is packed in half-kilogram bags.
@@ -121,8 +149,12 @@ namespace PCShopSell.Core.Session
         public string WholesaleMinimumText(string sourceId,string productId)
         {
             int minimum=CitySupplierMinimum(sourceId,productId);
+            if (IsFarmFishWholesale(sourceId, productId)) return "1 条起购";
             return productId=="produce:rice"?"起订 "+minimum+" 袋（"+(minimum*.5).ToString("0.##")+" 千克）":"起订 "+minimum+" 件";
         }
+        public string WholesaleRemainingText(string sourceId, string productId) => IsFarmFishWholesale(sourceId, productId)
+            ? FarmFishInRotation(productId, Clock.Today.TotalDays) ? $"本周剩 {CitySupplierRemaining(sourceId, productId)} 条" : "本周未到货"
+            : $"今日可购 {CitySupplierRemaining(sourceId, productId)}";
         public void RecordCitySupplierPurchase(string sourceId, string productId, int count)
         {
             if (count <= 0) return;
@@ -176,6 +208,15 @@ namespace PCShopSell.Core.Session
                     .Aggregate(1.0, (f, e) => f * (e.Response == "match" ? 1 : e.Response == "position"
                         ? (e.RetainedDemand > 0 ? e.RetainedDemand : .95) : .85));
         }
+        private void ClearExpiredSupplierPurchases(int day)
+        {
+            string dayPrefix = day + "|";
+            string weekPrefix = FishWeekCounterPrefix;
+            foreach (string key in _citySupplierPurchases.Keys.Where(key => !key.StartsWith(dayPrefix, StringComparison.Ordinal)
+                && !key.StartsWith(weekPrefix, StringComparison.Ordinal)).ToArray())
+                _citySupplierPurchases.Remove(key);
+        }
+
         public void TickCityRetail()
         {
             int day = Clock.Today.TotalDays;
@@ -196,14 +237,15 @@ namespace PCShopSell.Core.Session
                     if(shops.Length==0)
                     {
                         ApplyCityRetailDemand();
-                        if(newDay)foreach(string key in _citySupplierPurchases.Keys.Where(k=>!k.StartsWith(day+"|")).ToArray())_citySupplierPurchases.Remove(key);
+                        if (newDay) ClearExpiredSupplierPurchases(day);
                         return;
                     }
                     var target = shops[slot % shops.Length];
                     string kind = slot % 3 == 0 ? "promotion" : slot % 3 == 1 ? "quota" : "terms";
                     if(kind=="terms" && target.RetailKind=="computer")kind="promotion";
                     var offer=EmployeePurchaseCatalog().Where(o=>target.RetailKind=="computer"?o.Kind==PurchaseGoodsKind.Part:
-                            o.Kind==PurchaseGoodsKind.Gift && RetailShopTypes.Sells(target.RetailKind,o.Id))
+                        o.Kind==PurchaseGoodsKind.Gift && RetailShopTypes.Sells(target.RetailKind,o.Id)
+                            && !IsFarmFishWholesale(o.Source, o.Id))
                         .OrderByDescending(o=>o.Kind==PurchaseGoodsKind.Part?target.Sim.Stock.CountAll(PartCatalog.Get(o.Id)):target.Sim.Stock.GoodsCount(o.Id))
                         .ThenBy(o=>o.Price.Cents).ThenBy(o=>o.Source.Id,StringComparer.Ordinal).FirstOrDefault();
                     if(kind!="promotion" && offer==null)kind="promotion";
@@ -224,7 +266,7 @@ namespace PCShopSell.Core.Session
                 }
             }
             ApplyCityRetailDemand();
-            if(newDay)foreach (string key in _citySupplierPurchases.Keys.Where(k => !k.StartsWith(day + "|")).ToArray()) _citySupplierPurchases.Remove(key);
+            if (newDay) ClearExpiredSupplierPurchases(day);
         }
         private string CityExpoCounterKey(string productId) => (Clock.Today.TotalDays / 30) + "|" + productId;
         public int CityExpoModelRemaining(string productId) => Math.Max(0, 5 - (_cityExpoModels.TryGetValue(CityExpoCounterKey(productId), out int n) ? n : 0));

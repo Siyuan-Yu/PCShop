@@ -130,7 +130,7 @@ namespace PCShopSell.Core.Session
                 if (r.RefundAt > 0 && now >= r.RefundAt && shop != null && CurrentPlace?.Id == shop.Place.Id && shop.Sim.IsOpen && Ledger.CanAfford(Money.FromCents(r.ChangeCents)))
                 {
                     if (RefundEventChange(r.Key))
-                        QueueCustomerFeedback("顾客已取回找零", $"{ShopTitle(shop)}的顾客已按约取回 {Money.FromCents(r.ChangeCents)}，待退款已结清。");
+                        QueueCustomerFeedback("顾客已取回找零", $"{ShopTitle(shop)}已补还顾客找零 {-Money.FromCents(r.ChangeCents)}，待退款已结清。");
                 }
                 if (!r.Refunded && !r.ComplaintApplied && Clock.Today.TotalDays >= r.ChangeDay + 2 && shop != null)
                 {

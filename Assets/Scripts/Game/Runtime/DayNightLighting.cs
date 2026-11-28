@@ -35,7 +35,16 @@ namespace PCShopSell.Game.Runtime
         private float _lastQuarterWeight = -1;
         private float _lastMinute = -1;
         private bool _lastInterior, _lastRain, _lastOldRoom;
+        private int _lastInteriorDistrict = -1;
+        private static readonly Color[] InteriorBackdrops =
+        {
+            ArtDirection.Hex("2B2825"), ArtDirection.Hex("2C2A28"),
+            ArtDirection.Hex("2B2B27"), ArtDirection.Hex("2A2B2C")
+        };
         private int _lastGlowCount = -1, _lastLampCount = -1;
+
+        internal static Color InteriorBackdrop(int district = 0) =>
+            InteriorBackdrops[Mathf.Clamp(district, 0, InteriorBackdrops.Length - 1)];
 
         public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
         {
@@ -119,7 +128,7 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <param name="interior">在店里时用暖色室内光。</param>
-        public void Apply(float minuteOfDay, bool interior, bool raining = false, float quarterWeight = 0f, float quarterYaw = 0f, Vector3 quarterCenter = default, float townWeight = 0, float roomYaw = 0, bool oldRoom = false)
+        public void Apply(float minuteOfDay, bool interior, bool raining = false, float quarterWeight = 0f, float quarterYaw = 0f, Vector3 quarterCenter = default, float townWeight = 0, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0)
         {
             float night = NightFactor(minuteOfDay);
             Shader.SetGlobalFloat("_OldTownNightFactor", night);
@@ -137,7 +146,7 @@ namespace PCShopSell.Game.Runtime
                 : minuteOfDay < 300 || minuteOfDay >= 1200 ? 0 : minuteOfDay;
             if (Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
                 && Mathf.Abs(quarterYaw - _lastQuarterYaw) < .01f
-                && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && Mathf.Abs(townWeight - _lastTownWeight) < .012f && Mathf.Abs(quarterWeight - _lastQuarterWeight) < .012f && raining == _lastRain
+                && (!interior || interiorDistrict == _lastInteriorDistrict) && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && Mathf.Abs(townWeight - _lastTownWeight) < .012f && Mathf.Abs(quarterWeight - _lastQuarterWeight) < .012f && raining == _lastRain
                 && _lastGlowCount == Mats.NightGlow.Count && _lastLampCount == _lamps.Count) return;
             _lastRoomYaw=roomYaw;_lastOldRoom=oldRoom;
             _lastMinute = lightingMinute;
@@ -145,14 +154,16 @@ namespace PCShopSell.Game.Runtime
             _lastQuarterWeight = quarterWeight;
             _lastTownWeight = townWeight;
             _lastInterior = interior;
+            _lastInteriorDistrict = interiorDistrict;
             _lastRain = raining;
             _lastGlowCount = Mats.NightGlow.Count;
             _lastLampCount = _lamps.Count;
 
             var (a, b, t) = Blend(minuteOfDay);
 
-            _cam.backgroundColor = interior ? new Color(0.08f, 0.08f, 0.1f) : Color.Lerp(a.SkyColor, b.SkyColor, t);
-            if (raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
+            _cam.backgroundColor = interior ? InteriorBackdrop(interiorDistrict)
+                : Color.Lerp(a.SkyColor, b.SkyColor, t);
+            if (!interior && raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
             Color ambient=interior?Color.Lerp(new Color(.68f,.68f,.67f),new Color(.45f,.45f,.47f),night):Color.Lerp(a.AmbientColor,b.AmbientColor,t);
             ambient = Color.Lerp(ambient, new Color(.75f,.81f,.89f), districtDay * (raining ? .63f : 1f));
             if (interior && oldRoom) ambient*=new Color(.94f,.92f,.88f);

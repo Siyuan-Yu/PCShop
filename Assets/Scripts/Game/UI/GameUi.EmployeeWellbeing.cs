@@ -69,7 +69,7 @@ namespace PCShopSell.Game.UI
                 RefreshEmployeeMorale(view);string stamp=EmployeeWellbeingStamp(view.Employee);
                 if(stamp!=view.Stamp){view.Stamp=stamp;if(view.Window!=null&&!view.Window.Closed)view.Window.RequestRebuild();}
             }
-            string todo=string.Join("|",S.Employees.Where(e=>S.EmployeeNeedsAttention(e.Person)).Select(e=>e.Person.Id+EmployeeWellbeingStamp(e.Person)));
+            string todo=string.Join("|",S.Employees.Where(S.EmployeeNeedsAttention).Select(e=>e.Person.Id+EmployeeWellbeingStamp(e.Person)));
             if(_employeeTodoStamp!=todo)
             { _employeeTodoStamp=todo;if(_homeWorkbench!=null&&!_homeWorkbench.Closed&&_workbenchTab==0)_homeWorkbench.RequestRebuild(); }
         }

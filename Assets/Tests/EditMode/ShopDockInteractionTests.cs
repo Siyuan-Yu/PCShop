@@ -208,6 +208,16 @@ namespace PCShopSell.Tests
                 s.ShopLocker.TakeFurniture("shop_poster",3);RefreshStock();Assert.IsNull(Find("WarehouseItem_furn:shop_poster"));
                 s.PlayerShop.Stock.Clear();RefreshStock();Assert.AreEqual(0,Count("ShelfGoods_"+clothing.Id));
                 Assert.AreEqual(0,Count("WarehouseItem_stockgift:"+clothing.Id));
+
+                s.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf });
+                s.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf });
+                RefreshStock();
+                var scroll = Dock().GetComponentsInChildren<ScrollRect>().Single();
+                var lastShelf = Find("StockShelf_5");
+                var warehouse = Find("StockWarehouseSection");
+                Assert.AreSame(scroll.content, lastShelf.parent);
+                Assert.AreSame(scroll.content, warehouse.parent);
+                Assert.Less(lastShelf.GetSiblingIndex(), warehouse.GetSiblingIndex());
             });
         }
         [Test]

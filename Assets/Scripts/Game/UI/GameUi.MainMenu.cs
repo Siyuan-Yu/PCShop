@@ -211,10 +211,11 @@ namespace PCShopSell.Game.UI
         {
             int size = compact ? 31 : 46;
             bool danger = key == "quit";
-            Color fill = danger ? Ui.ButtonDanger : emphasized ? Ui.ButtonHot : Ui.HudTile;
-            var button = Ui.Button(parent, L(key), click, size, fill, interactable, exclusiveEmphasis: false);
+            Color fill = danger ? Ui.ButtonDanger : emphasized ? Ui.ButtonHot : Ui.ButtonBg;
+            var button = Ui.Button(parent, L(key), click, size, fill, interactable);
             var edge = danger ? Ui.Warn : interactable ? Ui.FlatHotEdge : Ui.FlatButtonEdge;
             Ui.StyleMenuPlate(button.image, edge);
+            if (!interactable && button.TryGetComponent<Outline>(out var border)) border.enabled = false;
             var caption = button.GetComponentInChildren<Text>();
             caption.fontStyle = FontStyle.Bold;
             caption.verticalOverflow = VerticalWrapMode.Truncate;
@@ -325,7 +326,8 @@ namespace PCShopSell.Game.UI
             MenuTitle(w, title); Para(w.Content, L(body), 19);
         }, allowDuringOpeningMeal: true, fitContent: true);
 
-        private void ConfirmMenuAction(string title, string body, string action, Action confirmed, string bodyArgument = null)
+        private void ConfirmMenuAction(string title, string body, string action, Action confirmed, string bodyArgument = null,
+            bool allowDuringOpeningMeal = false)
         {
             OpenWindow(L(title), 660, 340, w =>
             {
@@ -334,13 +336,13 @@ namespace PCShopSell.Game.UI
                 var buttons = Ui.Row(w.Content, 50);
                 Ui.Size(Ui.Button(buttons, L("cancel"), w.Close, 20, Ui.ButtonSecondary), -1, -1, 1);
                 Ui.Size(Ui.Button(buttons, L(action), () => { w.Close(); confirmed(); }, 20, Ui.ButtonDanger), -1, -1, 1);
-            }, allowDuringOpeningMeal: MainMenuOpen, fitContent: true);
+            }, allowDuringOpeningMeal: MainMenuOpen || allowDuringOpeningMeal, fitContent: true);
         }
 
         private static void SectionBand(Transform parent, string title)
         {
-            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 37);
-            Ui.Label(band.transform, "<b>" + title + "</b>", 21).rectTransform.Fill(8);
+            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 38);
+            Ui.Label(band.transform, "<b>" + title + "</b>", 19).rectTransform.Anchor(0, 0, 1, 1, 18, 8, 14, 6);
         }
 
         public void OpenQuitMenu() => ConfirmMenuAction("quit", (!MainMenuOpen || _canResumeMainMenu) ? "quit_unsaved" : "quit_confirm", "quit", () =>

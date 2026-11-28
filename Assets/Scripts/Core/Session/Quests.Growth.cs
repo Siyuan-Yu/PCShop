@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
@@ -37,8 +38,7 @@ namespace PCShopSell.Core.Session
                 s => $"装机台 {Math.Min(1, s.PlacedFixtures(FixtureKind.Bench))}/1 · 展示桌 {Math.Min(1, s.PlacedFixtures(FixtureKind.Display))}/1");
             yield return Step("build", 1, QuestTarget.Orders, "交付第一台订单电脑", "装好一台顾客订的电脑",
                 $"注意{K("截止时间")}，超时作废。",
-                s => s.Flags.Contains("tutorial:build"),
-                BuildProgress);
+                null, BuildProgress);
             yield return Step("restock", 2, QuestTarget.Restock, "让补货有预算", $"设置 网购 {K("自动补货")}",
                 $"设好{K("每日预算")}，{K("保留至少 7 天")}运营资金。",
                 s => s.HasShop && s.AppBlocker(PhoneApps.Shop) == null && s.RestockTargets.Any() && s.RestockDailyBudgetYuan > 0 && s.RestockReserveDays >= 7,
@@ -56,7 +56,7 @@ namespace PCShopSell.Core.Session
                     || s.CityReferrals.Any(o => o.Count > 1 && o.Fulfilled), EnterpriseProgress);
             yield return Step("direct", 3, QuestTarget.Direct, "建立稳定直供", $"和{K("周维成")}签直供，进一次货",
                 $"进价只要{K("市场价 84%")}。",
-                s => s.Flags.Contains("tutorial:direct"),
+                null,
                 s => s.DirectAgreement ? null : $"名望 {s.PlayerShop.Reputation:0}/10 · 周维成交情 {s.Relation(Npcs.Zhou)}/40");
             yield return Step("branch", 3, QuestTarget.Ventures, "开设第一家托管门店", $"开一家{K("托管门店")}",
                 $"{K("留足主店的周转资金")}再开。",
@@ -121,18 +121,33 @@ namespace PCShopSell.Core.Session
             else Flags.Remove(QuestCompletionNoticePrefix + id);
         }
 
-        private void RecordQuestCompletion(QuestDef quest)
+        private bool CompleteQuest(QuestDef quest)
         {
-            Flags.Add("tutorial:" + quest.Id);
+            if (!Flags.Add("tutorial:" + quest.Id)) return false;
+            CreditQuestReward(quest.Id, quest.Title);
+            quest.Grant?.Invoke(this);
             // Start the wait after both the first sale and the staffing lesson are complete, in either order.
             if ((quest.Id == "sale" || quest.Id == "hire") && QuestCompleted("sale") && QuestCompleted("hire"))
                 _phoneQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (quest.Id == "phone") _scooterQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (quest.Id == "scooter") _bankQuestEarliestDay = Clock.Today.TotalDays + 1;
-            if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
-            else if (Flags.Contains("tutorial:issued:" + quest.Id) && (quest.Chapter == 0 || RetailKind == "computer")
-                && !(quest.Id == "community_goal" && FirstChapterTrialCompleted))
-                Flags.Add(QuestCompletionNoticePrefix + quest.Id);
+            if (!OpeningGuidesFinished)
+            {
+                if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
+                else if (Flags.Contains("tutorial:issued:" + quest.Id) && (quest.Chapter == 0 || RetailKind == "computer")
+                    && !(quest.Id == "community_goal" && FirstChapterTrialCompleted))
+                    Flags.Add(QuestCompletionNoticePrefix + quest.Id);
+            }
+            Say($"任务完成「{quest.Title}」，奖励 {quest.RewardText(this)}。");
+            return true;
+        }
+
+        private void CreditQuestReward(string id, string title)
+        {
+            const string category = "任务奖励";
+            Ledger.Credit(Clock.Today, category, Quests.CompletionCashReward, title,
+                new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: Quests.CashRewardSource(id),
+                    transactionKind: category));
         }
 
         private void RecordConfirmedShopPricing()
@@ -143,6 +158,8 @@ namespace PCShopSell.Core.Session
         public void RefreshQuestProgress()
         {
             if(PendingShopKindPlaceId!=null)return;
+            if (!OpeningGuidesFinished && _shops.Count >= 2 && OperatingStorefrontCount >= 2)
+                Flags.Add(OpeningGuidesFinishedFlag);
             MigrateOpeningRewards();
             MigrateOpeningStockProgress();
             MigrateSecondhandShelfProgress();
@@ -151,16 +168,13 @@ namespace PCShopSell.Core.Session
             Flags.RemoveWhere(f => f.StartsWith("tutorial:track:", StringComparison.Ordinal) || f.StartsWith("tutorial:defer:", StringComparison.Ordinal));
             // Observe every milestone, including out-of-order achievements; all flags use the existing save format.
             foreach (var q in Quests.All)
-                if (!QuestCompleted(q.Id) && q.Done(this))
-                {
-                    RecordQuestCompletion(q);
-                    if (q.Grant != null)
-                    {
-                        q.Grant(this);
-                        Say($"任务完成「{q.Title}」，奖励：{q.RewardText(this)}。");
-                    }
-                }
+            {
+                if (QuestCompleted(q.Id)) continue;
+                if (q.Done?.Invoke(this) == true) CompleteQuest(q);
+                else if (q.Skip?.Invoke(this) == true) Flags.Add("tutorial:" + q.Id);
+            }
             RefreshVenueSponsorGuide();
+            RefreshVenueSponsorSideQuest();
         }
         public void VisitQuestTarget(QuestTarget target)
         {

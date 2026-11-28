@@ -96,7 +96,7 @@ namespace PCShopSell.Game.UI
             var staffRows=S.CompanyRoster(company).ToArray();foreach(var employee in staffRows)S.EmployeeWellbeingOf(employee.Person.Id);
             var team=Ui.Row(body,34,8);
             Ui.Size(Ui.Label(team,$"员工 {staffRows.Length} 人 · 平均满意度 {(staffRows.Length==0?0:staffRows.Average(r=>r.Person.Wellbeing.Satisfaction)):0}",17,color:Ui.Dim),0,34,1);
-            Ui.Size(Ui.Button(team,"需处理 "+staffRows.Count(r=>S.EmployeeNeedsAttention(r.Person)),()=>{_companyPage=2;_companyAttentionOnly=true;_companyUnit=null;_companyPerson=null;window.RequestRebuild();},16,Ui.ButtonSecondary),150,34);
+            Ui.Size(Ui.Button(team,"需处理 "+staffRows.Count(S.EmployeeNeedsAttention),()=>{_companyPage=2;_companyAttentionOnly=true;_companyUnit=null;_companyPerson=null;window.RequestRebuild();},16,Ui.ButtonSecondary),150,34);
             var accounting = CompanyCard(body, "资金与经营");
             Line(accounting, "公司周转金　" + Money.FromCents(company.ReserveCents), 22);
             CompanyButton(accounting, "投入周转金", () => OpenCompanyNumber("投入公司周转金", "注入金额（元）",
@@ -248,7 +248,7 @@ namespace PCShopSell.Game.UI
             if (state.Department == CompanyDepartment.Personnel)
             {
                 CompanyButton(panel, "核准招聘", () => OpenCompanyRecruiting(company), leaderBlocker);
-                CompanyButton(panel, "员工请求 · "+S.CompanyRoster(company).Count(r=>S.EmployeeNeedsAttention(r.Person)), () => OpenCompanyShiftRequests(window, company), leaderBlocker);
+                CompanyButton(panel, "员工请求 · "+S.CompanyRoster(company).Count(S.EmployeeNeedsAttention), () => OpenCompanyShiftRequests(window, company), leaderBlocker);
             }
             if (state.Department == CompanyDepartment.Marketing)
             {
@@ -369,10 +369,10 @@ namespace PCShopSell.Game.UI
             int management = all.Count(r => S.CompanyPostOf(r.Person.Id)?.Leader == true);
             Ui.Tab(groups, $"管理岗 {management}", () => { _companyAttentionOnly=false;_companyManagers = true; _companyPerson = null; window.Rebuild(); }, _companyManagers&&!_companyAttentionOnly);
             Ui.Tab(groups, $"普通岗 {all.Length - management}", () => { _companyAttentionOnly=false;_companyManagers = false; _companyPerson = null; window.Rebuild(); }, !_companyManagers&&!_companyAttentionOnly);
-            Ui.Tab(groups,"员工请求 "+all.Count(r=>S.EmployeeNeedsAttention(r.Person)),()=>{_companyAttentionOnly=true;_companyPerson=null;window.Rebuild();},_companyAttentionOnly);
+            Ui.Tab(groups,"员工请求 "+all.Count(S.EmployeeNeedsAttention),()=>{_companyAttentionOnly=true;_companyPerson=null;window.Rebuild();},_companyAttentionOnly);
             Ui.Size(Ui.Button(groups, _companyUnit == null ? "全部部门与门店" : "清除工作单位筛选",
                 () => { if (_companyUnit == null) OpenCompanyUnitFilter(window, company); else { _companyUnit = null; window.Rebuild(); } }, 16), 210, 34);
-            var roster = all.Where(r => (_companyAttentionOnly?S.EmployeeNeedsAttention(r.Person):(S.CompanyPostOf(r.Person.Id)?.Leader == true) == _companyManagers)
+            var roster = all.Where(r => (_companyAttentionOnly?S.EmployeeNeedsAttention(r):(S.CompanyPostOf(r.Person.Id)?.Leader == true) == _companyManagers)
                 && (_companyUnit == null || _companyUnit == CompanyUnitId(r))).ToArray();
             if(!roster.Any(r=>r.Person.Id==_companyPerson))_companyPerson=roster.FirstOrDefault()?.Person.Id;
             var layout = Ui.Row(body, -1, 10);
@@ -527,7 +527,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("员工请求", 760, 600, w =>
             {
                 var list=PhoneFlexibleScroll(w.Content,"CompanyRequestsList");
-                var requests = S.CompanyRoster(company).Where(x=>S.EmployeeNeedsAttention(x.Person)).ToArray();
+                var requests = S.CompanyRoster(company).Where(S.EmployeeNeedsAttention).ToArray();
                 if(requests.Length==0)Line(list,"暂无需处理员工",17,Ui.Dim);
                 foreach(var row in requests)
                 {

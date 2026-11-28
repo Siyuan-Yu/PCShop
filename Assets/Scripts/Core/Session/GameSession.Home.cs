@@ -191,7 +191,7 @@ namespace PCShopSell.Core.Session
                     if (gd == null) return false;
                     if (ClothingProducts.IsClothing(id)) return Fail("个人衣服请在网购衣服分类下单；经营服装请从线下服装货源进货。");
                     if (gd.LimitedEdition) return Fail("限定模型需在漫展现场采购，普通网购不出售。 ");
-                    if (FishingCatalog.RequiresCatch(gd.IngredientId)) return Fail("这种鱼不在售，可以自己钓到。");
+                    if (FishingCatalog.HasCatchBonus(gd.IngredientId)) return Fail("请到农贸市场查看本周到货，也可以自己钓。");
                     name = gd.Name;
                     break;
                 default:
@@ -448,6 +448,10 @@ namespace PCShopSell.Core.Session
 
         public int HomeCookingIngredientCount(string id) =>
             HomeCookingSupplies().Sum(source => source.IngredientCount(id));
+
+        public string HomeCookingFishWorkEffect(string fishId) =>
+            HomeCookingSupplies().Select(source => source.NextIngredient(fishId))
+                .FirstOrDefault(batch => batch != null) is { MarketFish: false } ? FishMealWorkEffect(fishId) : null;
 
         /// <summary>用电饭锅开始焖一锅饭（要有小桌上的电饭锅）。点了就开始，40 分钟后才好，期间锅里不能动；人可以去干别的。</summary>
         public bool CookRice(double kg, string ingredientId, string fishId = null)
@@ -764,13 +768,15 @@ namespace PCShopSell.Core.Session
 
         private static SaveBatch[] ToSave(IEnumerable<FoodBatch> l) =>
             l.Select(b => new SaveBatch { id = b.Id, name = b.Name, hunger = b.Hunger, health = b.Health, count = b.Count,
-                expireDay = b.ExpireDay, chilled = b.Chilled, chilledDays = b.ChilledDays, fishPotRewardId = b.FishPotRewardId }).ToArray();
+                expireDay = b.ExpireDay, chilled = b.Chilled, chilledDays = b.ChilledDays, fishPotRewardId = b.FishPotRewardId,
+                marketFish = b.MarketFish }).ToArray();
 
         private static FoodBatch FromSaveBatch(SaveBatch b)
         {
             // Preserve historical deadlines as saved; loading must never extend shelf life.
             return new FoodBatch { Id = b.id, Name = b.name, Hunger = b.hunger, Health = b.health,
-                Count = b.count, ExpireDay = b.expireDay, Chilled = b.chilled, ChilledDays = b.chilledDays, FishPotRewardId = b.fishPotRewardId };
+                Count = b.count, ExpireDay = b.expireDay, Chilled = b.chilled, ChilledDays = b.chilledDays, FishPotRewardId = b.fishPotRewardId,
+                MarketFish = b.marketFish };
         }
 
         private static void FromSave(SaveBatch[] a, List<FoodBatch> into, bool rawIngredients = false, bool append = false)

@@ -29,10 +29,19 @@ namespace PCShopSell.EditorTools
             s.DebugAddCash(3000000); s.SetSmartphone(true);
             foreach (var canvas in _game.Ui.Canvases) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = _game.Cam; canvas.planeDistance = 1; }
             Log("STARTER " + s.DebugRentStarterShop(true));
-            for (int i = 0; i < 3; i++) s.AdvanceClock(24 * 60);
+            s.Clock.Restore(new PCShopSell.Core.Time.GameDate(16), 10 * 60);
+            Feed(s);
+            s.Player.Energy = s.Player.MaxEnergy;
+            _game.Ui.CloseAllWindows();
+            for (int i = 0; i < 5; i++) Frame(.12f);
+            GameObject.Find("HudCheats")?.SetActive(false);
             var ui = _game.Ui; var t = typeof(GameUi);
             var report = new StringBuilder();
-            var sizes = new[] { (1920, 1080), (1920, 1200), (1600, 1200), (2560, 1080), (1280, 800) };
+            var sizes = new[]
+            {
+                (1920, 1080), (1280, 720), (1366, 768), (1600, 900), (1920, 1200),
+                (1600, 1200), (2560, 1080), (3440, 1440), (1280, 800)
+            };
             var windows = new[]
             {
                 "OpenBackpackPanel", "OpenEmployeesPanel", "OpenMyPanel", "OpenBusinessPanel", "OpenQuests", "OpenPhone", "OpenLedger",
@@ -48,12 +57,21 @@ namespace PCShopSell.EditorTools
 
             void Prepare(int w, int h, string name)
             {
-                if (_extraTarget != null) { _game.Cam.targetTexture = null; _extraTarget.Release(); }
+                if (_extraTarget != null)
+                {
+                    _game.Cam.targetTexture = null;
+                    _extraTarget.Release();
+                    UnityEngine.Object.DestroyImmediate(_extraTarget);
+                }
                 _extraTarget = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
                 _game.Cam.targetTexture = _extraTarget;
                 foreach (var scaler in UnityEngine.Object.FindObjectsOfType<CanvasScaler>()) scaler.SendMessage("Update", SendMessageOptions.DontRequireReceiver);
                 Canvas.ForceUpdateCanvases(); Frame(0.05f); _game.SnapCamera();
-                _game.Cam.targetTexture = null; Shot(name, w, h); Shot(name, w, h);
+                if (name.StartsWith("HUD") || name.StartsWith("ShopDock"))
+                {
+                    _game.Cam.targetTexture = null;
+                    Shot(name, w, h);
+                }
                 _game.Cam.targetTexture = _extraTarget;
                 foreach (var scaler in UnityEngine.Object.FindObjectsOfType<CanvasScaler>()) scaler.SendMessage("Update", SendMessageOptions.DontRequireReceiver);
                 Canvas.ForceUpdateCanvases(); Frame(0); Canvas.ForceUpdateCanvases();
@@ -73,9 +91,10 @@ namespace PCShopSell.EditorTools
                 if (m == null)
                 {
                     m = t.GetMethods(flags).FirstOrDefault(x => x.Name == method && x.GetParameters().All(p => p.IsOptional));
-                    if (m != null) args = new object[m.GetParameters().Length];
+                    if (m != null) args = m.GetParameters().Select(_ => Type.Missing).ToArray();
                 }
                 if (m == null) return;
+                s.StopTrip();
                 ui.CloseAllWindows();
                 try { m.Invoke(ui, args); Scan(method, w, h); }
                 catch (Exception e) { Log("FAIL " + method + " :: " + (e.InnerException ?? e).Message); }
@@ -92,7 +111,7 @@ namespace PCShopSell.EditorTools
                     ui.OpenDock(); Scan("ShopDock", w, h);
                     ui.CloseAllWindows(); s.Leave();
                 }
-                if (w == 1920 && h == 1080 || w == 1920 && h == 1200 || w == 1280 && h == 800 || w == 2560 && h == 1080)
+                if ((w == 1920 && h == 1080) || (w == 1600 && h == 1200) || w == 2560)
                     foreach (var name in windows) Call(name, w, h);
                 ui.CloseAllWindows();
             }
@@ -127,17 +146,29 @@ namespace PCShopSell.EditorTools
             foreach (var canvas in ui.Canvases)
             {
                 if (canvas == null || !canvas.isActiveAndEnabled) continue;
-                var root = canvas.rootCanvas.transform; float unit = root.lossyScale.x; if (unit <= 0) continue;
-                var canvasRect = new Vector3[4]; ((RectTransform)root).GetWorldCorners(canvasRect);
+                var root = (RectTransform)canvas.rootCanvas.transform;
+                if (root.lossyScale.x <= 0) continue;
+                Rect canvasRect = root.rect;
+                Rect Bounds(RectTransform element)
+                {
+                    var corners = new Vector3[4];
+                    element.GetWorldCorners(corners);
+                    var min = root.InverseTransformPoint(corners[0]);
+                    var max = root.InverseTransformPoint(corners[2]);
+                    return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                }
+                bool Outside(Rect bounds) => bounds.xMin < canvasRect.xMin - 1 || bounds.xMax > canvasRect.xMax + 1
+                    || bounds.yMin < canvasRect.yMin - 1 || bounds.yMax > canvasRect.yMax + 1;
 
                 foreach (var text in canvas.GetComponentsInChildren<Text>(false))
                 {
-                    if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)) continue;
+                    if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text) || !VisibleOnCanvas(text.rectTransform, canvas)) continue;
                     if (text.GetComponentInParent<InputField>() != null) continue;
                     string plain = System.Text.RegularExpressions.Regex.Replace(text.text, "<[^>]+>", "").Replace('\n', ' ');
                     string path = PathOf(text.transform);
                     var gen = text.cachedTextGenerator;
-                    int used = text.resizeTextForBestFit && gen != null && gen.fontSizeUsedForBestFit > 0 ? gen.fontSizeUsedForBestFit : text.fontSize;
+                    int used = text.resizeTextForBestFit && gen != null && gen.fontSizeUsedForBestFit > 0
+                        ? Mathf.RoundToInt(gen.fontSizeUsedForBestFit / text.pixelsPerUnit) : text.fontSize;
                     // 小字号：实际使用字号，或富文本 <size=N>
                     int minRich = int.MaxValue;
                     foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text.text, "<size=(\\d+)>"))
@@ -161,8 +192,7 @@ namespace PCShopSell.EditorTools
                         }
                     }
                     // 被屏幕/画布边缘裁掉
-                    var corners = new Vector3[4]; text.rectTransform.GetWorldCorners(corners);
-                    if (corners[0].x < canvasRect[0].x - 1 || corners[2].x > canvasRect[2].x + 1 || corners[0].y < canvasRect[0].y - 1 || corners[2].y > canvasRect[2].y + 1)
+                    if (canvas.name != "UI_Labels" && text.GetComponentInParent<ScrollRect>() == null && Outside(Bounds(text.rectTransform)))
                         Add("出画面", path + plain, $"\"{Cut(plain)}\" | {path}");
                     // 文字被竖向截断
                     if (text.verticalOverflow == VerticalWrapMode.Truncate && gen != null)
@@ -177,14 +207,16 @@ namespace PCShopSell.EditorTools
                 var rects = new List<(Button b, Rect r)>();
                 foreach (var b in buttons)
                 {
-                    var rt = (RectTransform)b.transform; var c = new Vector3[4]; rt.GetWorldCorners(c);
-                    var r = Rect.MinMaxRect(c[0].x / unit, c[0].y / unit, c[2].x / unit, c[2].y / unit);
+                    var rt = (RectTransform)b.transform;
+                    if (!VisibleOnCanvas(rt, canvas)) continue;
+                    var r = Bounds(rt);
                     string caption = Cut(b.GetComponentInChildren<Text>(true)?.text?.Replace('\n', ' ') ?? "");
-                    if ((r.width < 40 || r.height < 32) && r.width > 1)
+                    bool iconButton = caption is "" or "×" or "▾" or "▸" or "?" or "+" or "−" or "-" or "…" or "‹" or "›";
+                    if ((r.width < (iconButton ? 36 : 44) - .5f || r.height < 35.5f) && r.width > 1)
                         Add("点击区过小", PathOf(b.transform) + caption, $"\"{caption}\" | {r.width:0}x{r.height:0} | {PathOf(b.transform)}");
-                    if (c[0].x < canvasRect[0].x - 1 || c[2].x > canvasRect[2].x + 1 || c[0].y < canvasRect[0].y - 1 || c[2].y > canvasRect[2].y + 1)
+                    if (canvas.name != "UI_Labels" && b.GetComponentInParent<ScrollRect>() == null && Outside(r))
                         Add("按钮出画面", PathOf(b.transform) + caption, $"\"{caption}\" | {PathOf(b.transform)}");
-                    rects.Add((b, r));
+                    if (canvas.name != "UI_Labels") rects.Add((b, r));
                 }
                 for (int i = 0; i < rects.Count; i++)
                     for (int j = i + 1; j < rects.Count; j++)

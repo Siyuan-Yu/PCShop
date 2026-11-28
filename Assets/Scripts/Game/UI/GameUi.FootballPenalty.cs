@@ -27,12 +27,7 @@ namespace PCShopSell.Game.UI
             Ui.Label(header, "点球练习", 21, color: Ui.Dim).rectTransform.Anchor(.108f, 0, .27f, 1);
             Ui.Label(header, "时间已暂停", 21, TextAnchor.MiddleCenter, Ui.Dim).rectTransform.Anchor(.40f, 0, .60f, 1);
 
-            void Finish()
-            {
-                if (S.FinishOnsiteSport()) ReturnFromOnsitePlay();
-            }
-
-            _footballExit = Ui.Button(header, "提前结算", Finish, 21, Ui.ButtonSecondary);
+            _footballExit = Ui.Button(header, "提前结算", FinishOnsiteSportAndReturn, 21, Ui.ButtonSecondary);
             ((RectTransform)_footballExit.transform).Anchor(.904f, .18f, .988f, .82f);
 
             var score = Ui.Panel(window.Content, "FootballScore", Ui.Chrome).rectTransform;
@@ -63,7 +58,7 @@ namespace PCShopSell.Game.UI
             _footballCharge = Ui.Button(_footballInputControls, "按住蓄力，松手射门\n<size=16>鼠标或空格</size>", null, 24, Ui.ButtonHot);
             ((RectTransform)_footballCharge.transform).Anchor(.714f, .17f, .98f, .84f);
             _footballCharge.gameObject.AddComponent<FishingHoldInput>().Held = value => _onsiteHeld = value;
-            _footballFinish = Ui.Button(footer, "结束并结算", Finish, 24, Ui.ButtonHot);
+            _footballFinish = Ui.Button(footer, "结束并结算", FinishOnsiteSportAndReturn, 24, Ui.ButtonHot);
             ((RectTransform)_footballFinish.transform).Anchor(.714f, .17f, .98f, .84f);
             RefreshFootballPenalty(shot);
         }

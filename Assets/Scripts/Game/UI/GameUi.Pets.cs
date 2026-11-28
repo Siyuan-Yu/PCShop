@@ -56,7 +56,7 @@ namespace PCShopSell.Game.UI
             _emoteBuf.Add(new ShopInteriorView.EmoteInfo
             {
                 Pos = _ctrl.Interior.PetHouseWorld + Vector3.up * 1.6f,
-                Text = text + "<size=14>靠近宠物屋按 F</size>",
+                Text = text + "<size=15>靠近宠物屋按 F</size>",
                 Color = new Color32(62, 44, 32, 255),
                 Size = 17,
                 Bubble = true,
@@ -148,9 +148,9 @@ namespace PCShopSell.Game.UI
 
             var panel = Ui.Panel(C, "PetBoardingCounter", Ui.PanelBg2).rectTransform;
             Ui.VList(panel, 4, 8);
-            var header = Ui.Row(panel, 34, 8);
-            Ui.Size(Ui.Label(header, $"宠物寄养 · 已入住 {S.PetGuests(shop).Count}/{capacity} 只", 18, color: Ui.Accent), -1, 34, 1);
-            Ui.Size(Ui.Button(header, "查看寄养订单", OpenPetOrders, 16), 124, 34);
+            var header = Ui.Row(panel, 40, 8);
+            Ui.Size(Ui.Label(header, $"宠物寄养 · 已入住 {S.PetGuests(shop).Count}/{capacity} 只", 17, color: Ui.Accent), -1, 40, 1);
+            Ui.Size(Ui.Button(header, "查看寄养订单", OpenPetOrders, 17), 144, 40);
 
             if (ArrivedPetOffer(shop) is PetStay offer)
             {
@@ -173,20 +173,19 @@ namespace PCShopSell.Game.UI
         private Button AddPetCounterOrder(Transform parent, string title, string detail, string amount,
             string action, string blocker, System.Action onClick)
         {
-            var row = Ui.Row(parent, 82, 8);
+            var row = Ui.Row(parent, 64, 8);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var receipt = Ui.Size(Ui.PaperPanel(row, "PetCounterReceipt", lifted: true, torn: true), 0, 78, 1);
+            var receipt = Ui.Size(Ui.PaperPanel(row, "PetCounterReceipt", lifted: true, torn: true), 0, 60, 1);
             Ui.VList(receipt.rectTransform, 0, 5);
-            Ui.Size(Line(receipt.transform, "主人已到店", 13, Ui.Good), -1, 17);
-            var description = Ui.Size(Line(receipt.transform, title + "  <size=14>" + detail + "</size>", 16), -1, 24);
+            var description = Ui.Size(Line(receipt.transform, title + "  <size=15>" + detail + "</size>", 17), -1, 26);
             description.fontStyle = FontStyle.Bold;
             description.resizeTextForBestFit = true;
-            description.resizeTextMinSize = 14;
+            description.resizeTextMinSize = 15;
             description.resizeTextMaxSize = 16;
             description.verticalOverflow = VerticalWrapMode.Truncate;
             description.Tip(title + " · " + detail);
             Ui.Size(Ui.Panel(receipt.transform, "ReceiptTotalRule", Ui.FlatCardEdge), -1, 1).raycastTarget = false;
-            Ui.Size(Line(receipt.transform, amount, 16, Ui.Good), -1, 23).fontStyle = FontStyle.Bold;
+            Ui.Size(Line(receipt.transform, "主人已到店 · " + amount, 15, Ui.Good), -1, 23).fontStyle = FontStyle.Bold;
             return Ui.Size(PetCounterButton(row, action, blocker, onClick, 16), 154, 38);
         }
 
@@ -243,18 +242,21 @@ namespace PCShopSell.Game.UI
             foreach (var pet in guests)
             {
                 var visit = new GameTimestamp(pet.NextVisitAt);
-                var header = PersonSummary(C, pet.OwnerId, pet.Name + (pet.Dog ? " · 狗" : " · 猫"),
+                var card = Ui.FlatPanel(C, "PetStay_" + pet.Id, Ui.FlatWell).rectTransform;
+                Ui.VList(card, 2, 0).padding = new RectOffset(16, 16, 8, 12);
+                var header = PersonSummary(card, pet.OwnerId, pet.Name + (pet.Dog ? " · 狗" : " · 猫"),
                     (S.CityPerson(pet.OwnerId)?.Name ?? "主人") + $" · {pet.PaidWeeks+1}/{pet.Weeks} 周 · {visit.Date.Month}/{visit.Date.Day} {Ui.Hm(visit.MinuteOfDay)} 探望");
                 var countdown = Ui.Size(Ui.Label(header, PetSettlementCountdown(shop, pet), 15, TextAnchor.MiddleRight, Ui.Accent), 208, 54);
                 _counterRefresh.Add(() => countdown.text = PetSettlementCountdown(shop, pet));
-                Line(C, $"状态 {pet.Condition}/100 · 快乐 {pet.Happiness}/100 · {PetSettlementAmountText(pet, showAdvance: true)}", 16);
-                Line(C, PetReputationText(pet), 16, Ui.Good);
+                Line(card, $"状态 {pet.Condition}/100 · 快乐 {pet.Happiness}/100 · {PetSettlementAmountText(pet, showAdvance: true)}", 16);
+                var details = Ui.Row(card, 32, 8);
+                Ui.Size(Line(details, PetReputationText(pet), 15, Ui.Good), 0, 32, 1);
                 var care = PetCareStatus(shop,pet);
-                Line(C,care.text,16,care.covered ? Ui.Good : PetUnattended);
+                Ui.Size(Line(details, care.text, 15, care.covered ? Ui.Good : PetUnattended), 0, 32, 1);
                 if (S.PetVisitBlocker(shop, pet) != null) continue;
                 string label = pet.PaidWeeks+1 >= pet.Weeks ? "接回并结算本周" : "接待主人并结算本周";
-                Ui.Size(PetCounterButton(C, label, null,
-                    () => _ctrl.HandlePetCounterOrder(shop, pet.Id, dropOff: false), 17), -1, 38);
+                Ui.Size(PetCounterButton(card, label, null,
+                    () => _ctrl.HandlePetCounterOrder(shop, pet.Id, dropOff: false), 17), -1, 40);
             }
             if (!string.IsNullOrEmpty(state?.LastPickup))
                 Para(C,"最近结算 · " + state.LastPickup,16,Ui.Good);
@@ -278,37 +280,8 @@ namespace PCShopSell.Game.UI
                     });
                 },17),-1,38);
             }
-            Ui.Size(Ui.Button(C, "购置代养玩具", OpenPetToyShop, 17), -1, 38);
-        }
-
-        private void OpenPetToyShop()
-        {
-            OpenWindow("购置代养玩具", 640, 375, w =>
-            {
-                ShowAvailableCash(w);
-                Para(w.Content, "将玩具摆在宠物屋内或旁边，靠近宠物屋后即可使用。", 16, Ui.Dim);
-                for (int tier = 0; tier < PetShopCatalog.ToyTierCount; tier++)
-                {
-                    string wand = PetShopCatalog.ToyFixture(false, tier);
-                    Line(w.Content, $"{PetShopCatalog.ToyTierName(tier)} · 快乐最高 {PetShopCatalog.ToyHappinessLimit(wand)}", 16, Ui.Accent);
-                    var row = Ui.Row(w.Content, 38, 8);
-                    Offer(wand, "逗猫棒");
-                    Offer(PetShopCatalog.ToyFixture(true, tier), "软球");
-
-                    void Offer(string id, string name)
-                    {
-                        var item = FurnitureCatalog.Get(id);
-                        bool affordable = S.Ledger.Balance >= item.Price;
-                        Ui.Size(Ui.Button(row, name + " · " + item.Price + (affordable ? "" : " · 现金不足"), () =>
-                        {
-                            if (!S.BuyPetToy(id)) return;
-                            w.Close();
-                            RebuildDock();
-                            if (S.PetHouse(S.CurrentShop) != null) StartPlacement(true, id);
-                        }, 16, interactable: affordable), -1, 38, 1);
-                    }
-                }
-            });
+            var mall = S.OpeningFurnitureMall;
+            Ui.Size(Ui.Button(C, "前往家具城购买代养玩具", () => _ctrl.GoToPlace(mall), 17, interactable: mall != null), -1, 38);
         }
 
         public void OpenPetFocusHud()

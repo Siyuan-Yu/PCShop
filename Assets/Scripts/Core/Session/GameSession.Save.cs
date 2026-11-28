@@ -27,6 +27,7 @@ namespace PCShopSell.Core.Session
             try
             {
                 SaveData d = CreateSaveOfMain();
+                d.storeEmployeeRequestsReduced = true;
                 d.districtProgress = _district.Copy();
                 d.extraShops = _shops.Skip(1).Where(s => s.Rented).Select(SaveShopOf).ToArray();
                 d.focusShop = Math.Max(0, _shops.IndexOf(keep));
@@ -380,7 +381,7 @@ namespace PCShopSell.Core.Session
             InitializeExpansionResidents();
             LoadVenueBusinesses(d);
             LoadEnergyPayroll(d);
-            LoadEmployeeWellbeing();
+            LoadEmployeeWellbeing(d);
             MigrateStoreMainCategories();
             foreach (var restaurant in _shops.Where(shop => shop.Rented && RestaurantIngredientsOnly(shop)))
                 NormalizeRestaurantIngredientStorage(restaurant);
@@ -398,12 +399,13 @@ namespace PCShopSell.Core.Session
             LoadDistrictProgress(d);
             ConsolidateHomeFreight();
             RestoreConversationContacts();
-            if (RacingGarageEntryBlocker(CurrentPlace?.Id) != null)
+            if (RacingGarageEntryBlocker(CurrentPlace?.Id) != null || ShopfrontEntryBlocker(CurrentPlace) != null)
             {
                 _free = StandOf(CurrentPlace);
                 CurrentPlace = null;
             }
             CancelLockedCityAppointmentsOnLoad();
+            RestoreBankVisit();
             RestoreMcnIntroductions(d);
             RestoreKolStreaming(d);
             RefreshBrandTraffic();

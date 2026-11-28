@@ -13,7 +13,11 @@ namespace PCShopSell.Tests
     {
         private static GameSession Make(string business = null)
         {
-            var data = GameSessionTests.Layout(); data.places.First(p => p.id == "tea").business = business;
+            var data = GameSessionTests.Layout();
+            var employer = data.places.First(p => p.id == "tea");
+            employer.business = business;
+            employer.explicitEntrance = true;
+            employer.entranceY = GameSession.FrontYAt(data.nodes.First(node => node.id == employer.node).x);
             var s = new GameSession(CityLayout.FromData(data), 7, Money.Zero, GameTimestamp.From(new GameDate(0), 9 * 60));
             PackTests.EmptyBag(s);
             s.EventsEnabled = false;

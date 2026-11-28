@@ -264,17 +264,16 @@ namespace PCShopSell.Core.Session
             if(BrandExpoExclusive)return Fail("正在参加展会，闭展后才能前往其他地点。");
             if (IsWorking) return Fail("正在打工，收工后才能离开或去其他地方。");
             if (Trip != null) return Fail("还在路上。");
-            if (OffNode)
-            {
-                if (place.NodeId != PlayerNodeId || Dist(PlayerPosition, DoorOf(place)) > DoorEnterRadius(place)) return Fail("还没走到门口。");
-                ClearEdge();
-            }
+            if (OffNode && (place.NodeId != PlayerNodeId || Dist(PlayerPosition, DoorOf(place)) > DoorEnterRadius(place)))
+                return Fail("还没走到门口。");
             if (place.NodeId != PlayerNodeId)
                 throw new InvalidOperationException($"玩家不在 {place.Name} 门口。");
-            string closed = ClosedReason(place);
+            string closed = ShopfrontEntryBlocker(place) ?? ClosedReason(place);
             if (closed != null) return Fail(closed);
+            if (OffNode) ClearEdge();
             SetFocus(ShopAt(place));
             CurrentPlace = place;
+            if (AtBank) Flags.Add(BankVisitedFlag);
             CourierDest = null;
             _truckDestinationId = null;
             CloseCourierRuns();
@@ -602,12 +601,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Day.OnRealtyDay")) OnRealtyDay(today.TotalDays);
             using (RuntimePerformanceProbe.Measure("Day.OnBusinessDay")) OnBusinessDay(previous, today);
 
-            if (today.TotalDays == 4 && Online.Discover("s_zhou"))
-            {
-                Meet(Npcs.Jie, 20);
-                Flags.Add("heard:" + Npcs.Zhou);
-                Popup?.Invoke("同行的建议", "隔壁手机店的老板说：进货可以找周维成聊聊，他熟悉电子市场，也能谈长期供货。");
-            }
+            UpdateDirectSupplyIntroduction(today.TotalDays);
 
             if (!MonthGoalEvaluated && today.TotalDays >= MonthGoalDay) using (RuntimePerformanceProbe.Measure("Day.EvaluateMonthGoal")) EvaluateMonthGoal();
             using (RuntimePerformanceProbe.Measure("Day.EvaluateCampaign")) EvaluateCampaign(today);

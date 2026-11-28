@@ -148,9 +148,13 @@ namespace PCShopSell.Core.Session
             (long)(WorkContract.StartDay + WorkContract.WorkingIndex) * 1440 + WorkContract.ShiftStart
                 ? WorkContract.Days[WorkContract.WorkingIndex] : null;
 
+        public bool AtPlayerWorkOffer(Place p) => p != null && (CurrentPlace == p
+            || CurrentPlace == null && NearbyPlace == p && DistrictAccessBlocker(p) == null
+                && ShopfrontEntryBlocker(p) != null && IsPlaceOpen(p));
+
         public bool SignPlayerWork(Place p)
         {
-            if (IsGameOver || HasWorkContract || CurrentPlace != p || !OffersPlayerWork(p)) return Fail("要到营业中的他人店铺签约，且同一时间只能签一份打工合同。");
+            if (IsGameOver || HasWorkContract || !AtPlayerWorkOffer(p) || !OffersPlayerWork(p)) return Fail("要到营业中的他人店铺签约，且同一时间只能签一份打工合同。");
             bool weekdaysOnly = SupplierClosesOnWeekend(p);
             if (weekdaysOnly && !IsWholesalerOpen) return Fail("请在批发市场营业时签约。");
             var offer = PlayerWorkFor(p);

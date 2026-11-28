@@ -39,10 +39,10 @@ namespace PCShopSell.Game
         public bool InInterior => Session != null && Session.InPlayerShop&&!Session.IsDedicatedVenue(Session.CurrentPlace);
         /// <summary>在自己的出租屋里（真实的小屋，不是街上弹窗）。</summary>
         public bool InHome => Session != null && Session.CurrentPlace != null && Session.CurrentPlace == Session.Home;
-        /// <summary>在任意室内场景（店里或家里）：街道隐藏，镜头跟着老板。</summary>
+        // 米家在街边打开购买窗口，不使用可走动的店内场景。
         private bool VisitingShop => Session?.CurrentPlace is Place p && !Session.InPlayerShop &&
-            !Session.IsCityActivityVenue(p) && !Session.IsCityClothingRetail(p) &&
-            (GameSession.IsCommercialPremises(p) || p.Business==GameSession.PhoneBusiness || p.Business==Gifts.TobaccoBusiness);
+            p.Business == Gifts.TobaccoBusiness;
+        /// <summary>在任意室内场景（店里或家里）：街道隐藏，镜头跟着老板。</summary>
         public bool InRoom => InInterior || InHome || InVisit || VisitingShop || Session?.CurrentPlace?.Model=="office_tower";
         private int RoomKind => VisitingShop ? 6 : InInterior ? 1 : InHome ? 2 : InVisit ? 4 : InPachinkoRoom ? 5 : CityCloseView!=null ? 3 : 0;
 
@@ -366,6 +366,13 @@ namespace PCShopSell.Game
             return true;
         }
 
+        internal bool TryDeleteSaveSlot(int slot)
+        {
+            if (!SaveStore.TryDeleteSlot(slot)) return false;
+            if (ActiveSaveSlot == slot) ActiveSaveSlot = 0;
+            return true;
+        }
+
         public bool TryLoadGame(int slot, bool automatic)
         {
             GameSession s = SaveStore.LoadSlot(City, slot, automatic, out string campaignId);
@@ -394,7 +401,7 @@ namespace PCShopSell.Game
         {
             if (p == null || Session.IsGameOver || Session.IsWorking || Ui.AnyModalOpen) return;
             CancelHomeBedTrip();
-            if (Session.CurrentPlace == null && Session.Trip == null && Session.NearbyPlace == p && ShowClosed(p)) return;
+            if (Session.CurrentPlace == null && Session.Trip == null && Session.NearbyPlace == p && ShowEntryBlocker(p)) return;
             Session.BeginCityTravel(p.Id);
         }
 
@@ -459,7 +466,8 @@ namespace PCShopSell.Game
         internal bool CheckoutPending => _counterRequest.HasValue;
         internal bool CanRequestCheckout => InInterior && Interior?.HasCounter == true && !CheckoutPending
             && !Placing && !PetFocusActive && Ui?.AnyModalOpen != true && !Session.IsGameOver && !Session.IsWorking
-            && !Session.IsRenovating && !Session.CityActivityExclusive;
+            && !Session.IsRenovating && !Session.CityActivityExclusive && !Session.Time.IsHeld
+            && (!Session.RequiredTutorialPaused || Session.OpeningCounterTutorialPaused);
 
         /// <summary>给指定顾客结账。远离柜台时先安排走到可操作的位置。</summary>
         public void Checkout(int customerId) => RequestCounterJob(Session.CurrentShop, CounterJob.Checkout, customerId);
@@ -475,29 +483,30 @@ namespace PCShopSell.Game
                 if (job != CounterJob.Checkout) Ui.Toast(blocker);
                 return;
             }
+            bool nearCounter = Interior.NearCounter;
+            if (!nearCounter && !Interior.PlanCheckoutWalk())
+            {
+                Ui.Toast(CheckoutPathBlocked);
+                return;
+            }
             if (Session.OpeningCounterTutorialPaused)
             {
                 if (job == CounterJob.Checkout) OpeningCheckoutInstructionFollowed = true;
                 if (job == CounterJob.PetIntake) OpeningPetIntakeInstructionFollowed = true;
                 Session.FocusOpeningCounterTutorial(false);
             }
-            if (!Interior.NearCounter && !Interior.PlanCheckoutWalk())
-            {
-                Ui.Toast(CheckoutPathBlocked);
-                return;
-            }
             Session.CancelCityTravel();
             _cityExitIntent = null;
             Interior.CancelCityDoorWalk();
             CancelHomeBedTrip();
             Session.CancelPlayerRestaurantWork();
-            if (Interior.NearCounter)
+            if (!nearCounter || job != CounterJob.PetIntake) Session.Time.SetPaused(false);
+            if (nearCounter)
             {
                 CompleteCounterJob(job, id);
                 return;
             }
             _counterRequest = (shop, job, id);
-            Session.Time.SetPaused(false);
             if (job != CounterJob.Checkout) Ui.Toast("正在前往收银台，WASD / 方向键可接管。");
         }
 
@@ -568,7 +577,7 @@ namespace PCShopSell.Game
         private void EnterPlace(Place p)
         {
             _pendingEnter = null;
-            if (ShowClosed(p)) return;
+            if (ShowEntryBlocker(p)) return;
             if (Session.Enter(p)) Ui.OnEnteredPlace(p);
         }
 
@@ -579,9 +588,14 @@ namespace PCShopSell.Game
             else _avatar?.Greet(_crowd?.CityActor(personId));
         }
 
-        /// <summary>别人的店打烊了：弹窗说清楚（不只是角落里一行字），人留在门口。</summary>
-        private bool ShowClosed(Place p)
+        /// <summary>铺位权限或营业时间拦住进门时，在街上显示原因。</summary>
+        private bool ShowEntryBlocker(Place p)
         {
+            if (Session.DistrictAccessBlocker(p) == null && Session.ShopfrontEntryBlocker(p) is string shopfront)
+            {
+                Ui.OpenShopfront(p, shopfront);
+                return true;
+            }
             string closed = Session.ClosedReason(p);
             if (closed == null) return false;
             SoundFx.Play(Sfx.Error);
@@ -597,6 +611,7 @@ namespace PCShopSell.Game
 
         private void Update()
         {
+            GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
             if (!_bootstrapped) return;
             if(_enteringWorld)
             {
@@ -628,7 +643,7 @@ namespace PCShopSell.Game
             HandleMovement(dt);
             if (Session.IsTimeAdvancing) return;
             UpdatePlacement();
-            if (!Ui.AnyModalOpen && !Placing && !PetFocusActive && !Session.OpeningAgencyGuidePending && !Session.RequiredTutorialPaused) HandleClicks();
+            if (!Ui.AnyModalOpen && !Placing && !PetFocusActive && !Session.RequiredTutorialPaused) HandleClicks();
             if (Session.IsTimeAdvancing) return;
 
             using (SimulationMarker.Auto()) Session.Tick(dt);
@@ -718,6 +733,20 @@ namespace PCShopSell.Game
         private float _worldVisualTime;
         private static readonly int WorldVisualTimeId = Shader.PropertyToID("_PCShopWorldVisualTime");
 
+        private void SyncStreetCrowd(float dt, float movementDt, bool visible, Vector3? roomPosition = null, Vector3? focus = null)
+        {
+            _crowdSyncTimer -= dt;
+            string place = Session.CurrentPlace?.Id, activity = Session.RunningCityActivity?.Id;
+            if (visible && (_crowdSyncTimer <= 0 || place != _crowdPlace || activity != _crowdActivity))
+            {
+                _crowdPlace = place;
+                _crowdActivity = activity;
+                _crowdSyncTimer = .25f;
+                _crowd.SyncCity(Session, focus ?? (_communityRevealActive ? _rig.Focus : FocusPoint()), Cam, World);
+            }
+            _crowd.Update(movementDt, visible, roomPosition);
+        }
+
         /// <summary>街坊上班的店门口（站在门前人行道上，进去就消失）。</summary>
         private Vector3? ResidentDoor(string placeId)
         {
@@ -747,8 +776,7 @@ namespace PCShopSell.Game
             if (VisitingShop)
             {
                 var p=Session.CurrentPlace;
-                string goods=p.Business==Gifts.TobaccoBusiness?"smoke":p.Business==GameSession.PhoneBusiness?"storage":"gpu";
-                Interior.Visit(p.Id,Session.IsVacant(p),goods,worldDt,Session.Clock.MinuteOfDay);
+                Interior.Visit(p, Session.IsVacant(p), worldDt, Session.Clock.MinuteOfDay);
             }
             bool residenceChanged = EnsureResidenceView();
             HomeRoom.SetActive(InHome);
@@ -763,15 +791,7 @@ namespace PCShopSell.Game
             SyncLifeEventViews();
             SyncNeighborhoodViews();
             _police.Update(!room);
-            _crowdSyncTimer -= dt;
-            string crowdPlace=Session.CurrentPlace?.Id, crowdActivity=Session.RunningCityActivity?.Id;
-            if (!room && (_crowdSyncTimer <= 0 || crowdPlace!=_crowdPlace || crowdActivity!=_crowdActivity))
-            {
-                _crowdPlace=crowdPlace;_crowdActivity=crowdActivity;
-                _crowdSyncTimer = 0.25f;
-                _crowd.SyncCity(Session, _communityRevealActive ? _rig.Focus : FocusPoint(), Cam, World);
-            }
-            _crowd.Update(worldDt, !room, pachinkoRoom?.OwnerWorld);
+            SyncStreetCrowd(dt, worldDt, !room, pachinkoRoom?.OwnerWorld);
             UpdateBeacons(dt);
             _shopFrontTimer -= dt;
             if (!room && (_shopFrontTimer <= 0 || _wasRoomKind != RoomKind))
@@ -834,7 +854,9 @@ namespace PCShopSell.Game
             _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null, raining, paintedDaylight, heading, quarterCenter,
                 !room && City.IsLakeCity ? World.OuterDistrictWeight(new Vector2((float)Session.PlayerPosition.X,(float)Session.PlayerPosition.Y)) : 0,
                 _office?.Root.transform.eulerAngles.y ?? 0f,
-                (InHome || InVisit) ? ActiveResidence?.District==0 : (InInterior || VisitingShop) && Interior.District==0);
+                (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
+                interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0);
+            Ui.SetInteriorBackdrop(room || _office != null);
         }
 
         private bool _overview;
@@ -899,15 +921,10 @@ namespace PCShopSell.Game
             if (Session.RequiredTutorialPaused)
             {
                 _orbiting = false;
+                if (Ui.RequiredTravelGuideVisible) return;
                 if ((Session.ScooterTutorialPaused || Session.BankTutorialPaused) && !Ui.AnyModalOpen) return;
                 if (Input.GetKeyDown(KeyCode.Escape) && (!Ui.AnyModalOpen || !Ui.RequiredTutorialControlVisible)
                     && !Ui.CloseTopWindow()) Ui.TryHotkey(KeyCode.Escape);
-                return;
-            }
-            if (Session.OpeningAgencyGuidePending)
-            {
-                _orbiting = false;
-                if (Input.GetKeyDown(KeyCode.Escape) && !Ui.CloseTopWindow()) Ui.TryHotkey(KeyCode.Escape);
                 return;
             }
             var selected = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
@@ -1026,7 +1043,7 @@ namespace PCShopSell.Game
         private void ApplyMovement(float dt, float h, float v, bool newMovement)
         {
             if (PetFocusActive || Session.IsWorking || Session.CityActivityExclusive || Ui.AnyModalOpen || Session.IsGameOver
-                || Session.OpeningAgencyGuidePending || Session.RequiredTutorialPaused || Session.Time.IsHeld || Placing ||
+                || Session.RequiredTutorialPaused || Session.Time.IsHeld || Placing ||
                 (Session.Time.IsUserPaused && !newMovement) || (h == 0 && v == 0))
             {
                 Session.SetSteer(0, 0);
@@ -1314,7 +1331,9 @@ namespace PCShopSell.Game
             Place p = Session.NearbyPlace;
             if (p == null || Session.CurrentPlace != null || !World.Places.TryGetValue(p.Id, out PlaceVisual pv)) return false;
             world = StreetWorldBuilder.ToWorld(Session.DoorOf(p), 3.4f);
-            label = "进入 " + Session.PlaceTitle(p);
+            string action = Session.ShopfrontEntryBlocker(p) != null ? "查看铺位 · "
+                : p.Business == GameSession.PhoneBusiness ? "打开 " : "进入 ";
+            label = action + Session.PlaceTitle(p);
             return true;
         }
 
@@ -1409,7 +1428,7 @@ namespace PCShopSell.Game
             }
             Session.SetSteer(0, 0);
             if (Session.Trip != null) Session.StopTrip();
-            if (ShowClosed(p)) return;
+            if (ShowEntryBlocker(p)) return;
             if (Session.EnterNearby())
             {
                 Session.Time.SetPaused(false);

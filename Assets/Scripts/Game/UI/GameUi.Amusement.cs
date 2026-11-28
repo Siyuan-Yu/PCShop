@@ -121,7 +121,7 @@ namespace PCShopSell.Game.UI
                 }
                 else if (ride == AmusementRide.RollerCoaster) progress -= .095f * Mathf.Sin(progress * Mathf.PI * 2);
                 view.Render(progress);
-                if (elapsed >= duration) FinishAmusementRide(w, activity);
+                if (elapsed >= duration) CompleteVenueActivityCg(w, activity);
             };
         }
 
@@ -168,7 +168,7 @@ namespace PCShopSell.Game.UI
                 int used = GameSession.RingThrows(activity);
                 int turn = used % throwers.Length;
                 flight = Mathf.Min(1.3f, flight + dt);
-                if (used == GameSession.RingsPerRound && flight >= 1.3f) { FinishAmusementRide(w, activity); return; }
+                if (used == GameSession.RingsPerRound && flight >= 1.3f) { CompleteVenueActivityCg(w, activity); return; }
                 if (flight >= 1.3f)
                 {
                     if (turn == 0)
@@ -193,28 +193,6 @@ namespace PCShopSell.Game.UI
                 buttonLabel.text = turn == 0 ? "空格 / 点击投圈" : $"让{throwers[turn]}投";
                 button.interactable = !throwing;
             };
-        }
-
-        private void FinishAmusementRide(Window window, CityActivity activity)
-        {
-            var session = S;
-            var place = session.CurrentPlace;
-            bool finished;
-            _finishingActivityCgId = activity.Id;
-            try { finished = session.FinishManualCityActivity(activity.Id); }
-            finally { _finishingActivityCgId = null; }
-            if (!finished) return;
-            window.Close();
-            if (S != session || session.CurrentPlace != place || session.IsGameOver || AnyModalOpen) return;
-            OpenCityVenue(place);
-            if (activity.EventSettlementNote != null) Toast(activity.EventSettlementNote);
-            if (GameSession.RideAt(activity) != AmusementRide.RollerCoaster || activity.State != CityActivityPhase.Completed) return;
-            string id = activity.Participants.FirstOrDefault()?.PersonId;
-            var friend = id == null ? null : session.CityPerson(id);
-            if (friend == null || !session.CitySamePlace(id)) return;
-            string reply = session.CityPersonAttributes(id).Stamina >= 75 ? "刚才那个下坡真过瘾！下次还坐这一车。"
-                : "刚到坡顶我就把眼睛闭上了。咱们先歇会儿，下一个挑个慢一点的吧。";
-            OpenDialogue(id, friend.Name, session.CityPersonRole(id), "", null, firstReply: reply);
         }
     }
 }

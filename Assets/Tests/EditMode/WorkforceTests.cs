@@ -255,8 +255,9 @@ namespace PCShopSell.Tests
             Assert.AreEqual(0, restored.ImpoundedVehicleCount(VehicleKind.Tricycle));
         }
 
-        [Test]
-        public void OverweightPurchase_UnloadsAndContinuesSameDayAfterLoadingSave()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OverweightPurchase_AfterLoadingSaveContinuesOnlyOnAllowedWeekdays(bool changedToWednesday)
         {
             using (var s = Make())
             {
@@ -269,6 +270,12 @@ namespace PCShopSell.Tests
                     .Select(id => new PurchaseLine { PartId = id, Count = 10 }).ToArray();
                 Assert.True(s.ConfigureEmployeePurchase(buyer.Id, plan));
                 Assert.True(s.DispatchEmployeePurchase(buyer.Id));
+                if (changedToWednesday)
+                {
+                    plan.HasWeeklySchedule = true;
+                    plan.Frequency = PurchaseFrequency.Wednesday;
+                    Assert.True(s.CompleteEmployeePurchase(buyer.Id, plan));
+                }
                 using (var loaded = RoundTrip(s))
                 {
                     loaded.MainShop.Sim.Settings.BaseCustomersPerHour = 0;
@@ -278,6 +285,13 @@ namespace PCShopSell.Tests
                     int firstCount = first.Items.Sum(item => item.Count);
                     int openingStock = plan.Items.Sum(item => loaded.MainShop.Sim.Stock.CountAll(PartCatalog.Get(item.PartId)));
                     loaded.AdvanceClock((int)(Math.Max(first.ReturnAt, first.DeliveryAt) - loaded.Clock.Now.TotalMinutes));
+                    if (changedToWednesday)
+                    {
+                        Assert.IsEmpty(loaded.EmployeePurchaseTrips);
+                        Assert.AreEqual(openingStock + firstCount, plan.Items.Sum(item => loaded.MainShop.Sim.Stock.CountAll(PartCatalog.Get(item.PartId))));
+                        Assert.AreEqual((int)GameWeekday.Wednesday, loaded.NextEmployeePurchaseDay(buyer.Id));
+                        return;
+                    }
                     var second = loaded.EmployeePurchaseTrips.Single();
                     Assert.AreEqual(loaded.Clock.Today.TotalDays, first.DepartAt / GameClock.MinutesPerDay);
                     Assert.AreNotEqual(first.OrderId, second.OrderId);

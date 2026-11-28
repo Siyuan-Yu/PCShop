@@ -25,6 +25,44 @@ namespace PCShopSell.Game.Runtime
             return t;
         }
 
+        private static Material _roomContactShadow;
+        internal static void ContactShadow(Transform room, float width, float depth)
+        {
+            if (_roomContactShadow == null)
+            {
+                const int size = 64;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    name = "Room contact shadow",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float edge = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
+                    byte opacity = (byte)Mathf.RoundToInt(255 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(edge / 7)));
+                    pixels[y * size + x] = new Color32(255, 255, 255, opacity);
+                }
+                texture.SetPixels32(pixels);
+                texture.Apply(false, true);
+                _roomContactShadow = new Material(Mats.Unlit(new Color(.06f, .05f, .04f, .4f)))
+                {
+                    name = "Room contact shadow",
+                    mainTexture = texture
+                };
+            }
+
+            var shadow = Prims.Shape(PrimitiveType.Quad, room, "ContactShadow",
+                new Vector3(width / 2 + .12f, -.066f, depth / 2 - .12f),
+                new Vector3(width + .84f, depth + .84f, 1), _roomContactShadow);
+            shadow.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var renderer = shadow.GetComponent<Renderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
         internal static void Build(Transform r,float w,float d,int district,bool home,bool office=false)
         {
             bool garden=district==3, park=district==2;

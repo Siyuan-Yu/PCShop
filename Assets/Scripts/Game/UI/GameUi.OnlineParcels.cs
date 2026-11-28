@@ -114,7 +114,7 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(picks, 46, 6);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 ItemPortrait(row, e.Key, 42);
-                var label = Ui.Label(row, $"{e.Name} <color=#80551F>×{count}</color>\n<size=14><color=#655E52>{e.Price * count}</color></size>", 17, TextAnchor.MiddleLeft);
+                var label = Ui.Label(row, $"{e.Name} <color=#80551F>×{count}</color>\n<size=15><color=#655E52>{e.Price * count}</color></size>", 17, TextAnchor.MiddleLeft);
                 label.verticalOverflow = VerticalWrapMode.Truncate;
                 Ui.Size(label, -1, -1, 1);
                 Ui.Size(Ui.Button(row, "移除", () => { _parcelCart.Remove(e.Key); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);

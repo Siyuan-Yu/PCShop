@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PCShopSell.Core.Session;
+using PCShopSell.Core.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,11 +15,36 @@ namespace PCShopSell.Game.UI
         Counter, Stock, Pricing, Orders, Renovate, Employees, Shelves, Display, Assembly, Report, Procurement, Brand,
         Sleep, Cooker, Fridge, Wardrobe, Repair, Workbench, Parcel, Weather, Notice, Quests, Relations, Ledger,
         Backpack, Phone, Racing, Walk, Car, Truck, Profile, Play, Save, Folder, Help, About, Door, Power,
+        Taxi, EBike, Tricycle,
     }
 
     public static partial class Ui
     {
         private static readonly Dictionary<UiIcon, Sprite> Icons = new Dictionary<UiIcon, Sprite>();
+
+        private static readonly Dictionary<(PlaceCategory Category, int Tier), Sprite> PlaceIcons = new();
+
+        internal static Sprite PlaceSprite(PlaceCategory category, int tier)
+        {
+            if (category == PlaceCategory.None) return null;
+            var key = (category, tier);
+            if (PlaceIcons.TryGetValue(key, out var sprite)) return sprite;
+            sprite = Resources.Load<Sprite>($"UiArt/PlaceTiers/{category.ToString().ToLowerInvariant()}_{tier}");
+            PlaceIcons.Add(key, sprite);
+            return sprite;
+        }
+
+        internal static Image PlaceArtwork(Transform parent, PlaceCategory category, int tier, int size = 44)
+        {
+            var sprite = PlaceSprite(category, tier);
+            if (sprite == null) return null;
+            var image = Rect(parent, "PlaceArtwork").gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            image.rectTransform.Anchor(0, .5f, 0, .5f, 8, -size / 2f, -8 - size, -size / 2f);
+            return image;
+        }
 
         internal static UiIcon PhoneIcon(string id) => id switch
         {
@@ -90,15 +116,16 @@ namespace PCShopSell.Game.UI
                 var hint = Label(button.transform, shortcut, 17, TextAnchor.MiddleCenter,
                     button.image.color == ChromeButton ? ChromeDim : Dim);
                 hint.name = "NavigationShortcut";
+                if (button is FlatStyledButton styled) styled.SetShortcutHint(hint);
                 hint.rectTransform.Anchor(1, .5f, 1, .5f, -keyWidth - 4, -11, 4, -11);
                 right = keyWidth + 6;
             }
 
             caption.verticalOverflow = VerticalWrapMode.Truncate;
             caption.resizeTextForBestFit = true;
-            caption.resizeTextMinSize = Mathf.Min(caption.fontSize, 17);
+            caption.resizeTextMinSize = 17;
             caption.resizeTextMaxSize = caption.fontSize;
-            button.gameObject.AddComponent<ButtonArtworkLayout>().Setup(caption, icon, Mathf.Max(36, size), right, stacked);
+            button.gameObject.AddComponent<ButtonArtworkLayout>().Setup(caption, icon, Mathf.Max(24, size), right, stacked);
         }
     }
 
@@ -128,21 +155,22 @@ namespace PCShopSell.Game.UI
         {
             if (_caption == null) return;
             var bounds = ((RectTransform)transform).rect.size;
-            int textHeight = Mathf.Max(23, _caption.fontSize + 4);
+            int textHeight = Mathf.Max(20, _caption.fontSize + 3);
             bool show = _icon != null && (_stacked
-                ? bounds.x >= _size + 8 && bounds.y >= _size + textHeight + 8
+                ? bounds.x >= _size + 8 && bounds.y >= _size + textHeight + 9
                 : bounds.x >= _size + _right + 50 && bounds.y >= _size + 4);
             if (_icon != null) _icon.rectTransform.localScale = show ? Vector3.one : Vector3.zero;
             if (show && _stacked)
             {
-                _icon.rectTransform.Anchor(.5f, 1, .5f, 1, -_size * .5f, -6 - _size, -_size * .5f, 6);
-                _caption.rectTransform.Anchor(0, 0, 1, 1, 3, 1, 3, _size + 7);
+                _icon.rectTransform.Anchor(.5f, 1, .5f, 1, -_size * .5f, -4 - _size, -_size * .5f, 4);
+                _caption.rectTransform.Anchor(0, 0, 1, 1, 8, 7, 8, _size + 3);
+                _caption.verticalOverflow = VerticalWrapMode.Overflow;
                 _caption.alignment = TextAnchor.MiddleCenter;
             }
             else
             {
                 if (show) _icon.rectTransform.Anchor(0, .5f, 0, .5f, 7, -_size * .5f, -7 - _size, -_size * .5f);
-                _caption.rectTransform.Anchor(0, 0, 1, 1, show ? _size + 12 : 6, 1, _right, 1);
+                _caption.rectTransform.Anchor(0, 0, 1, 1, show ? _size + 12 : 14, 5, Mathf.Max(12, _right), 5);
                 _caption.alignment = show ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
             }
         }

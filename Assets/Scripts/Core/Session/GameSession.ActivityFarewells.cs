@@ -32,6 +32,10 @@ namespace PCShopSell.Core.Session
                     : "那今天先到这儿吧。之后有空我们再约。";
             }
 
+            if (RideAt(activity) == AmusementRide.RollerCoaster)
+                return CityPersonAttributes(person).Stamina >= 75 ? "刚才那个下坡真过瘾！下次还坐这一车。"
+                    : "刚到坡顶我就把眼睛闭上了。咱们先歇会儿，下一个挑个慢一点的吧。";
+
             if (family)
                 return person == "res_mom" ? "跟你这么走一趟我挺高兴的。回去记得吃饭，别又忙忘了。"
                     : "今天玩得挺好。什么时候得空，咱们再出来待一会儿。";

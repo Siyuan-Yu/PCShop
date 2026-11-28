@@ -235,7 +235,7 @@ namespace PCShopSell.Game.UI
             if (visible.Length == 0)
             {
                 ReportText(left, "本期暂无可比较的变化。", 17, Ui.Dim);
-                Ui.Button(left, "查看商品与生活", () => { state.Filter = 1; rebuild(); }, 16);
+                Ui.Size(Ui.Button(left, "查看商品与生活", () => { state.Filter = 1; rebuild(); }, 17), -1, 40);
             }
             int selected = state.Selected;
             if (selected >= 0)

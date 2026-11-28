@@ -1216,7 +1216,7 @@ namespace PCShopSell.Core.Shop
             {
                 // Choose the seasonal pool first so a larger off-season catalog cannot drown out demand.
                 var seasonal=lines.FindAll(l=>ClothingProducts.IsInSeason(l.Key,now.TotalMinutes));
-                if(Random.Chance(.9))lines=seasonal;
+                if(Random.Chance(ClothingProducts.SeasonalCustomerShare))lines=seasonal;
                 else if(seasonal.Count<lines.Count)lines=lines.FindAll(l=>!ClothingProducts.IsInSeason(l.Key,now.TotalMinutes));
                 if(lines.Count==0){Leave(c,LeaveReason.NoStock);return true;}
                 double temp = RetailTemperature?.Invoke() ?? 22;

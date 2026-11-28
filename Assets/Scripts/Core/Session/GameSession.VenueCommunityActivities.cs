@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
 
@@ -24,17 +25,16 @@ namespace PCShopSell.Core.Session
         {
             public readonly VenueCommunityKind Kind;
             public readonly string Title, Funding, Exposure;
-            public readonly int MinimumFee, MaximumFee, Capacity, Duration, Hour;
+            public readonly int MinimumFee, Capacity, Duration, Hour;
 
             public VenueCommunityProfile(VenueCommunityKind kind, string title, string funding, string exposure,
-                int minimumFee, int maximumFee, int capacity, int duration, int hour)
+                int minimumFee, int capacity, int duration, int hour)
             {
                 Kind = kind;
                 Title = title;
                 Funding = funding;
                 Exposure = exposure;
                 MinimumFee = minimumFee;
-                MaximumFee = maximumFee;
                 Capacity = capacity;
                 Duration = duration;
                 Hour = hour;
@@ -42,31 +42,31 @@ namespace PCShopSell.Core.Session
         }
 
         private static readonly VenueCommunityProfile FishingCommunity = new(VenueCommunityKind.Fishing,
-            "周末钓鱼会", "租竿、鱼饵和鱼获奖品", "回收柜台与鱼获告示", 1200, 8000, 8, 165, 10);
+            "周末钓鱼会", "租竿、鱼饵和鱼获奖品", "回收柜台与鱼获告示", 1200, 8, 165, 10);
         private static readonly VenueCommunityProfile BilliardsCommunity = new(VenueCommunityKind.Billiards,
-            "街坊台球短局", "球台与轮换场次", "前台对阵告示", 1000, 5000, 8, 105, 16);
+            "街坊台球短局", "球台与轮换场次", "前台对阵告示", 1000, 8, 105, 16);
         private static readonly VenueCommunityProfile CinemaCommunity = new(VenueCommunityKind.Cinema,
-            "街坊放映场", "电影票与放映场次", "取票处与开场鸣谢", 2000, 10000, 12, 140, 16);
+            "街坊放映场", "电影票与放映场次", "取票处与开场鸣谢", 2000, 12, 140, 16);
         private static readonly VenueCommunityProfile FootballCommunity = new(VenueCommunityKind.Football,
-            "街坊五球点球赛", "器材和点球轮次", "球场签到与比分告示", 2000, 12000, 12, 100, 15);
+            "街坊五球点球赛", "器材和点球轮次", "球场签到与比分告示", 2000, 12, 100, 15);
         private static readonly VenueCommunityProfile GolfCommunity = new(VenueCommunityKind.Golf,
-            "近旗挑战", "练习球与球位", "休息区与成绩告示", 3000, 15000, 8, 165, 14);
+            "近旗挑战", "练习球与球位", "休息区与成绩告示", 3000, 8, 165, 14);
         private static readonly VenueCommunityProfile FitnessCommunity = new(VenueCommunityKind.Fitness,
-            "街坊健身小组", "器材、饮水和体验名额", "健身场签到板", 1000, 5000, 10, 85, 10);
+            "街坊健身小组", "器材、饮水和体验名额", "健身场签到板", 1000, 10, 85, 10);
         private static readonly VenueCommunityProfile RestaurantCommunity = new(VenueCommunityKind.Restaurant,
-            "街坊试菜小桌", "试吃食材和座位", "接待处与试吃菜单", 1000, 8000, 8, 100, 17);
+            "街坊试菜小桌", "试吃食材和座位", "接待处与试吃菜单", 1000, 8, 100, 17);
         private static readonly VenueCommunityProfile MarketCommunity = new(VenueCommunityKind.Market,
-            "旧物主题寻宝日", "淘货体验与鉴别台", "活动地图和接待柜台", 1000, 6000, 10, 105, 15);
+            "旧物主题寻宝日", "淘货体验与鉴别台", "活动地图和接待柜台", 1000, 10, 105, 15);
         private static readonly VenueCommunityProfile RacePracticeCommunity = new(VenueCommunityKind.Racing,
-            "车友练习日", "练习时段、计时和补给", "接待与维修区鸣谢", 5000, 20000, 10, 105, 15);
+            "车友练习日", "练习时段、计时和补给", "接待与维修区鸣谢", 5000, 10, 105, 15);
         private static readonly VenueCommunityProfile RaceMeetCommunity = new(VenueCommunityKind.Racing,
-            "赛道观赛与挑战日", "赛场补给与观赛席", "观赛区与赛程告示", 8000, 30000, 14, 105, 15);
+            "赛道观赛与挑战日", "赛场补给与观赛席", "观赛区与赛程告示", 8000, 14, 105, 15);
         private static readonly VenueCommunityProfile BasketballCommunity = new(VenueCommunityKind.Basketball,
-            "街坊篮球友谊赛", "球场、器材和报名名额", "报名告示和开场鸣谢", 2000, 12000, 16, 155, 16);
+            "街坊篮球友谊赛", "球场、器材和报名名额", "报名告示和开场鸣谢", 2000, 16, 155, 16);
         private static readonly VenueCommunityProfile KaraokeCommunity = new(VenueCommunityKind.Karaoke,
-            "街坊点歌夜", "包间与点歌名额", "点歌单署名和开场鸣谢", 1500, 8000, 12, 115, 19);
+            "街坊点歌夜", "包间与点歌名额", "点歌单署名和开场鸣谢", 1500, 12, 115, 19);
         private static readonly VenueCommunityProfile BarCommunity = new(VenueCommunityKind.Bar,
-            "街坊试饮夜", "饮品材料和试饮批次", "试饮桌牌署名和现场鸣谢", 1500, 10000, 12, 95, 19);
+            "街坊试饮夜", "饮品材料和试饮批次", "试饮桌牌署名和现场鸣谢", 1500, 12, 95, 19);
 
         private static VenueCommunityProfile VenueCommunityAt(Place venue) => venue?.Id switch
         {
@@ -106,27 +106,65 @@ namespace PCShopSell.Core.Session
         public VenueSponsorship ActiveVenueCommunity(Place venue) =>
             venue == null ? null : _venueSponsorships.LastOrDefault(a => a.VenueId == venue.Id && !a.Completed);
 
+        public Money VenueCommunityRegistrationFee(Place venue, bool sponsored = false) =>
+            sponsored ? Money.Zero : Money.FromCents(VenueCommunityServices(venue)
+                .Select(service => VenueServicePayment(service.Definition, service.Choice, 1, false).Cents)
+                .DefaultIfEmpty(0).Min());
+
         public string RegisterVenueCommunity(Place venue)
         {
             if (!HasVenueSponsorship(venue) || CurrentPlace != venue) return "请到场所现场报名。";
-            if (ActiveVenueCommunity(venue) is VenueSponsorship active)
+            var activity = ActiveVenueCommunity(venue);
+            if (activity?.PlayerRegistered == true) return null;
+            if (activity == null)
             {
-                active.PlayerRegistered = true;
-                return null;
+                if (VenueSponsorContact(venue) == null) return "现在没有工作人员可以报名。";
+                var plan = PlanVenueSponsorship(venue, true);
+                if (plan is not { Starts: >= 0 }) return "近期找不到足够街坊有空的时段。";
+                activity = CreateVenueCommunity(venue, plan, plan.BaseGuests);
             }
-            if (VenueSponsorContact(venue) == null) return "现在没有工作人员可以报名。";
-            var plan = PlanVenueSponsorship(venue, true);
-            if (plan is not { Starts: >= 0 }) return "近期找不到足够街坊有空的时段。";
-            var activity = CreateVenueCommunity(venue, plan, plan.MinimumFee);
+
+            var fee = VenueCommunityRegistrationFee(venue, activity.FeeCents > 0);
+            if (fee.IsPositive && !Ledger.TryDebit(Clock.Today, "城市活动", fee, activity.Title + " · 报名预付",
+                VenueCommunityRegistrationLedger(activity, "报名预付")))
+                return $"报名需预付 {fee}，可用现金不足。";
+            activity.RegistrationCreditCents = fee.Cents;
             activity.PlayerRegistered = true;
-            _venueSponsorships.Add(activity);
-            Say(activity.Title + "已报名，时间已记入日程。");
+            if (!_venueSponsorships.Contains(activity)) _venueSponsorships.Add(activity);
+            Say(activity.Title + "已报名，时间已记入日程。" + (fee.IsPositive ? $"已预付 {fee}，到场抵扣。" : ""));
             return null;
         }
 
-        private VenueSponsorship CreateVenueCommunity(Place venue, VenueSponsorPlan plan, int fee)
+        private static LedgerAttribution VenueCommunityRegistrationLedger(VenueSponsorship activity, string action) =>
+            new LedgerAttribution(LedgerBusinessKind.Personal, activityId: activity.Id,
+                sourceEventId: activity.Id + ":" + action, transactionKind: action);
+
+        private void SettleVenueCommunityRegistration(VenueSponsorship activity, long appliedCents = 0)
         {
-            int invited = plan.EstimatedGuests(fee);
+            long refundCents = Math.Max(0, activity.RegistrationCreditCents - appliedCents);
+            activity.RegistrationCreditCents = 0;
+            if (refundCents == 0) return;
+            var refund = Money.FromCents(refundCents);
+            Ledger.Credit(Clock.Today, "城市活动退款", refund, activity.Title + " · 退回未使用的预付款",
+                VenueCommunityRegistrationLedger(activity, "报名退款"));
+            Say(activity.Title + "退回预付款 " + refund + "。");
+        }
+
+        private bool TryPayCityActivityEntry(CityActivity activity, Money price, string title)
+        {
+            var community = VenueCommunityOf(activity);
+            long credit = community?.RegistrationCreditCents ?? 0;
+            var due = Money.FromCents(Math.Max(0, price.Cents - credit));
+            if (due.IsPositive && !Ledger.TryDebit(Clock.Today, "城市活动", due, title,
+                new LedgerAttribution(LedgerBusinessKind.Personal, activityId: activity.Id,
+                    sourceEventId: activity.Id + ":entry", transactionKind: "活动消费")))
+                return false;
+            if (credit > 0) SettleVenueCommunityRegistration(community, price.Cents);
+            return true;
+        }
+
+        private VenueSponsorship CreateVenueCommunity(Place venue, VenueSponsorPlan plan, int invited)
+        {
             return new VenueSponsorship
             {
                 Id = VenueSponsorPrefix + Guid.NewGuid().ToString("N"),
@@ -170,6 +208,26 @@ namespace PCShopSell.Core.Session
             && CurrentPlace?.Id == OldMarketVenueId && ActiveVenueCommunity(CurrentPlace) is VenueSponsorship activity
                 ? VenueMarketTheme(activity.Starts) : 0;
 
+        private CityPersonState[] VenueCommunityCompanions(VenueSponsorship activity, int minutes)
+        {
+            long now = Clock.Now.TotalMinutes;
+            var kind = VenueCommunityType(CurrentPlace);
+            int seats = kind is VenueCommunityKind.Cinema or VenueCommunityKind.Restaurant or VenueCommunityKind.Karaoke ? 3
+                : kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards or VenueCommunityKind.Basketball
+                    or VenueCommunityKind.Market or VenueCommunityKind.Bar or VenueCommunityKind.Golf or VenueCommunityKind.Fishing ? 1 : 0;
+            return PeopleInPlace(CurrentPlace.Id).Where(p => p.ActivityId == activity.Id
+                    && activity.Arrived.Contains(p.PersonId)
+                    && !RaceInviteOverlaps(p.PersonId, now, now + minutes))
+                .OrderBy(p => activity.PlayedTogether.Contains(p.PersonId)).Take(seats).ToArray();
+        }
+
+        public Money VenueCommunityServiceDue(VenueSponsorship activity, VenueCommunityService service) =>
+            VenueCommunityServiceDue(activity, service, VenueCommunityCompanions(activity, service.Definition.Minutes).Length + 1);
+
+        private Money VenueCommunityServiceDue(VenueSponsorship activity, VenueCommunityService service, int people) =>
+            activity.FeeCents > 0 ? Money.Zero : Money.FromCents(Math.Max(0,
+                VenueServicePayment(service.Definition, service.Choice, people, false).Cents - activity.RegistrationCreditCents));
+
         public bool BeginVenueCommunityService(VenueSponsorship activity, VenueCommunityService service)
         {
             if (VenueCommunityPlayBlocker(activity) is string blocker) return Fail(blocker);
@@ -180,18 +238,12 @@ namespace PCShopSell.Core.Session
             var now = Clock.Now.TotalMinutes;
             if (!CityVenueFits(CurrentPlace, now, def.Minutes)) return Fail("距离场所打烊太近，无法开始");
             bool sponsored = activity.FeeCents > 0;
-            var cost = sponsored ? Money.Zero : VenueServicePayment(def, service.Choice, 1, false);
-            if (cost.IsPositive && !Ledger.CanAfford(cost)) return Fail($"现金不足，需要 {cost}");
             var kind = VenueCommunityType(CurrentPlace);
-            int seats = kind is VenueCommunityKind.Cinema or VenueCommunityKind.Restaurant or VenueCommunityKind.Karaoke ? 3
-                : kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards or VenueCommunityKind.Basketball
-                    or VenueCommunityKind.Market or VenueCommunityKind.Bar or VenueCommunityKind.Golf or VenueCommunityKind.Fishing ? 1 : 0;
-            var companions = PeopleInPlace(CurrentPlace.Id).Where(p => p.ActivityId == activity.Id
-                    && activity.Arrived.Contains(p.PersonId)
-                    && !RaceInviteOverlaps(p.PersonId, now, now + def.Minutes))
-                .OrderBy(p => activity.PlayedTogether.Contains(p.PersonId)).Take(seats).ToArray();
-            if (seats == 1 && companions.Length == 0 && kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards)
+            var companions = VenueCommunityCompanions(activity, def.Minutes);
+            if (companions.Length == 0 && kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards)
                 return Fail("当前没有可一起参加的街坊。");
+            var cost = VenueCommunityServiceDue(activity, service, companions.Length + 1);
+            if (cost.IsPositive && !Ledger.CanAfford(cost)) return Fail($"现金不足，需要支付 {cost}");
 
             foreach (var person in companions)
             {
@@ -237,10 +289,8 @@ namespace PCShopSell.Core.Session
 
         private void ReturnVenueCommunityCompanions(CityActivity service)
         {
-            if (!IsVenueCommunityParticipant(service)) return;
-            string id = service.SourceId.Substring(VenueCommunityServicePrefix.Length).Split('/')[0];
-            var activity = _venueSponsorships.FirstOrDefault(a => a.Id == id && a.Running && !a.Completed);
-            if (activity == null) return;
+            var activity = VenueCommunityOf(service);
+            if (activity is not { Running: true, Completed: false }) return;
             foreach (var participant in service.Participants)
             {
                 var person = CityPersonState(participant.PersonId);
@@ -249,6 +299,13 @@ namespace PCShopSell.Core.Session
                 person.Task = CityPersonTask.Participating;
                 person.TaskLabel = activity.Title;
             }
+        }
+
+        private VenueSponsorship VenueCommunityOf(CityActivity service)
+        {
+            if (!IsVenueCommunityParticipant(service)) return null;
+            string id = service.SourceId.Substring(VenueCommunityServicePrefix.Length).Split('/')[0];
+            return _venueSponsorships.FirstOrDefault(a => a.Id == id);
         }
 
         public bool DoVenueFitnessRound(VenueSponsorship activity, int mode)

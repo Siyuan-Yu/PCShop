@@ -129,6 +129,8 @@ namespace PCShopSell.Game.UI
         {
             var e = item.Entry;
             if (UpcomingScheduleSortAt(item, now) > limit) return false;
+            if (e.VenueSponsorId != null)
+                return S.VenueSponsorships.Any(a => a.Id == e.VenueSponsorId && !a.Completed && a.Ends > now);
             if (e.ActivityId != null && S.CityActivities.FirstOrDefault(a => a.Id == e.ActivityId)?.State == CityActivityPhase.Running) return false;
             if (e.Kind == "brand_expo")
             {

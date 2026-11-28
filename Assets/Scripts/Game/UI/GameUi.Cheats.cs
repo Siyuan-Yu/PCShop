@@ -15,7 +15,8 @@ namespace PCShopSell.Game.UI
 
         partial void AddCheatButton(Transform row)
         {
-            Ui.Size(Ui.Button(row, "作弊", OpenCheatPanel, 16, Ui.ButtonSecondary), 56).Tip("<b>作弊工具</b>（只在编辑器里有）\n验收用：加钱、跳过找铺子、完成任务、加交情、拨时间。");
+            var button = Ui.Size(Ui.Button(row, "作弊", OpenCheatPanel, 17, Ui.ButtonSecondary), 64).Tip("<b>作弊工具</b>（只在编辑器里有）\n验收用：加钱、跳过找铺子、完成任务、加交情、拨时间。");
+            button.name = "HudCheats";
         }
 
         private void OpenCheatPanel()

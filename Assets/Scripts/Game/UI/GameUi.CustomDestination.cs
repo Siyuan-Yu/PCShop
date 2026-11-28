@@ -28,6 +28,7 @@ namespace PCShopSell.Game.UI
         private sealed class DestinationEntry
         {
             public Place Place;
+            public int DistrictTier;
             public string Name, Street, Label, SearchText;
             public DestinationType Types;
         }
@@ -46,17 +47,18 @@ namespace PCShopSell.Game.UI
                 .Where(p => p != null).Distinct().ToArray();
             var pinned = SelectedShortcut(3);
             var selected = options.FirstOrDefault(p => p.Place == pinned) ?? recent.FirstOrDefault() ?? options.FirstOrDefault();
-            var streets = options.Select(p => p.Place.StreetId).Distinct().OrderBy(S.City.StreetName).ToArray();
+            var districts = options.Select(p => p.DistrictTier).Distinct().OrderBy(tier => tier).ToArray();
 
             var filterRow = Ui.Row(w.Content, 44, 8);
-            var search = Ui.Size(Ui.TextInput(filterRow, "", "搜地点名、类型或街区", null), 0, 44, 1);
+            var search = Ui.Size(Ui.TextInput(filterRow, "", "搜地点名、类型或片区", null), 0, 44, 1);
             search.name = "DestinationSearch";
             Action refreshFilters = null;
-            var type = Ui.Size(Ui.Choice(filterRow, DestinationFilters.Select(f => f.Label), 0, _ => refreshFilters?.Invoke()), 175, 44);
+            var type = Ui.Size(Ui.Choice(filterRow, DestinationFilters.Select(f => f.Label),
+                0, _ => refreshFilters?.Invoke(), fitOptions: true), 175, 44);
             type.name = "DestinationType";
-            var street = Ui.Size(Ui.Choice(filterRow, new[] { "全部街区" }.Concat(streets.Select(S.City.StreetName)),
-                0, _ => refreshFilters?.Invoke()), 238, 44);
-            street.name = "DestinationStreet";
+            var district = Ui.Size(Ui.Choice(filterRow, new[] { "全部片区" }.Concat(districts.Select(tier => GameSession.DistrictName(tier) + "片区")),
+                0, _ => refreshFilters?.Invoke(), fitOptions: true), 238, 44);
+            district.name = "DestinationDistrict";
 
             var columns = Ui.Row(w.Content, -1, 12);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;
@@ -110,10 +112,10 @@ namespace PCShopSell.Game.UI
             {
                 var terms = search.text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 var filter = DestinationFilters[type.value].Type;
-                string streetId = street.value > 0 ? streets[street.value - 1] : null;
-                bool filtered = terms.Length > 0 || filter != DestinationType.None || streetId != null;
+                int? districtTier = district.value > 0 ? districts[district.value - 1] : null;
+                bool filtered = terms.Length > 0 || filter != DestinationType.None || districtTier.HasValue;
                 var visible = options.Where(p => (filter == DestinationType.None || (p.Types & filter) != 0)
-                    && (streetId == null || p.Place.StreetId == streetId)
+                    && (!districtTier.HasValue || p.DistrictTier == districtTier.Value)
                     && terms.All(term => p.SearchText.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
                 if (!visible.Contains(selected)) selected = visible.Length == 1 ? visible[0] : null;
 
@@ -126,7 +128,7 @@ namespace PCShopSell.Game.UI
                     {
                         search.SetTextWithoutNotify("");
                         type.SetValueWithoutNotify(0);
-                        street.SetValueWithoutNotify(0);
+                        district.SetValueWithoutNotify(0);
                         RefreshResults();
                     }, 17, Ui.ButtonSecondary), -1, 40).name = "DestinationClearFilters";
                 }
@@ -147,13 +149,13 @@ namespace PCShopSell.Game.UI
                 foreach (var entry in entries)
                 {
                     if (first) { Line(list, title, 16, Ui.Accent); first = false; }
-                    var button = Ui.Size(Ui.Button(list, $"<b>{entry.Name}</b>\n<size=17>{entry.Street} · {entry.Label}</size>", () =>
+                    var button = Ui.Size(Ui.Button(list, $"<b>{entry.Name}</b>\n<size=17>{S.PlaceAddressCode(entry.Place)} · {entry.Street} · {entry.Label}</size>", () =>
                     {
                         selected = entry;
                         RefreshDetail();
                     }, 20), -1, 68);
                     button.name = "DestinationRow_" + entry.Place.Id;
-                    var icon = Ui.Artwork(button.transform, DestinationIcon(entry));
+                    var icon = DestinationIcon(button.transform, entry.Place);
                     if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 9, -28, -65, -28);
                     var label = button.GetComponentInChildren<Text>();
                     label.alignment = TextAnchor.MiddleLeft;
@@ -188,17 +190,8 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private static UiIcon DestinationIcon(DestinationEntry entry) => entry.Place.Kind switch
-        {
-            PlaceKind.Agency => UiIcon.Agency, PlaceKind.Station => UiIcon.Station,
-            PlaceKind.Garage or PlaceKind.Dealer => UiIcon.Garage,
-            PlaceKind.Home => UiIcon.Home,
-            _ when (entry.Types & DestinationType.Shop) != 0 => UiIcon.Shop,
-            _ when (entry.Types & DestinationType.Supply) != 0 => UiIcon.Wholesale,
-            _ when (entry.Types & DestinationType.Leisure) != 0 => UiIcon.Leisure,
-            _ when (entry.Types & DestinationType.Service) != 0 => UiIcon.PublicServices,
-            _ => UiIcon.None
-        };
+        private Image DestinationIcon(Transform parent, Place place) =>
+            Ui.PlaceArtwork(parent, S.PlaceCategoryOf(place), S.PlaceTierOf(place));
 
         private DestinationEntry BuildDestinationEntry(Place place, HashSet<string> venues)
         {
@@ -214,8 +207,9 @@ namespace PCShopSell.Game.UI
                 types |= DestinationType.Service;
 
             var labels = DestinationFilters.Where(f => (types & f.Type) != 0).Select(f => f.Label);
-            string name = place == S.Home ? S.HomeTitle : ShortcutPlaceName(3, place);
+            string name = ShortcutPlaceName(CustomShortcut, place);
             string street = S.City.StreetName(place.StreetId);
+            int districtTier = S.DistrictTierOf(place);
             string label = labels.FirstOrDefault() ?? (place.Kind == PlaceKind.Dealer ? "车行" : "地点");
             string terms = place.Business switch
             {
@@ -227,14 +221,16 @@ namespace PCShopSell.Game.UI
                 _ => ""
             };
             string shopType = S.ShopAt(place) is OwnedShop shop ? RetailShopTypes.Name(shop.RetailKind) : "";
-            return new DestinationEntry { Place = place, Name = name, Street = street, Label = label, Types = types,
-                SearchText = string.Join(" ", name, place.Name, street, shopType, terms, string.Join(" ", labels)) };
+            return new DestinationEntry { Place = place, Name = name, Street = street, DistrictTier = districtTier, Label = label, Types = types,
+                SearchText = string.Join(" ", name, place.Name, street, GameSession.DistrictName(districtTier) + "片区",
+                    S.PlaceAddressCode(place), shopType, terms, string.Join(" ", labels)) };
         }
 
         private string DestinationOpeningText(Place place)
         {
             if (place.Kind == PlaceKind.Home)
                 return "到访 · " + (S.CanSleepAt(place) ? "可回家" : S.ClosedReason(place) ?? "可拜访");
+            if (S.ShopfrontEntryBlocker(place) is string shopfront) return "仅到门口\n" + shopfront;
             string hours = S.IsMyShop(place) ? CityPlaceHours(place) : S.OpeningHoursText(place) ?? CityPlaceHours(place);
             string status = S.IsPlaceOpen(place) ? "开放中" : "当前未开放";
             return $"营业 · {status}\n{hours}";

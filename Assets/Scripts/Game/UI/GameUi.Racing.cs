@@ -14,7 +14,8 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private RectTransform _drivingHud;
-        private Text _drivingLap, _drivingStats, _drivingNearby, _drivingSpeed, _drivingCountdown, _drivingHint, _drivingHandbrake, _drivingBrakeLabel;
+        private Text _drivingLap, _drivingStats, _drivingBestLap, _drivingSpeed, _drivingCountdown, _drivingHint, _drivingHandbrake, _drivingBrakeLabel;
+        private RectTransform[] _drivingRivalNames = Array.Empty<RectTransform>();
         private Image _drivingThrottle, _drivingBrake;
         private string _raceSelection;
         private int _dealerMotorClass;private string _dealerMotorPlace;
@@ -213,22 +214,47 @@ namespace PCShopSell.Game.UI
 
         private void OpenRaceReception(Place place)
         {
+            var track = RaceTracks.Get(place?.Id);
+            if (track == null) return;
+            if (S.RacingAccessBlocker == null && !S.RaceReceptionStaffed(track.Id))
+            {
+                OpenPlaceWindow(place, (w, _) =>
+                {
+                    Line(w.Content, "人工接待暂停", 22, Ui.Accent);
+                    Line(w.Content, "接待时段 " + RacingSchedule.ReceptionHours, 17, Ui.Dim);
+                    if (S.ClosedReason(place) == null)
+                        Ui.Size(Ui.Button(w.Content, "进入赛道自助", () =>
+                        {
+                            w.Close();
+                            OpenRaceServices(place, track, selfService: true);
+                        }, 18, Ui.ButtonHot), -1, 42);
+                }, 500, 300);
+                return;
+            }
+            OpenRaceServices(place, track, selfService: false);
+        }
+
+        private void OpenRaceServices(Place place, RaceTrack track, bool selfService)
+        {
             bool raceToday = S.RaceRegistrationAt(place.Id, S.Clock.Today) is { Started: false };
+            if (selfService && !track.IsOpenAt(S.Clock.MinuteOfDay) && S.CurrentRaceMeeting != RaceMeeting.None)
+                raceToday = true;
             var view = new RaceReceptionView { Tab = raceToday ? RaceReceptionTab.Registration : RaceReceptionTab.Practice };
             var sponsor = new VenueSponsorView
             {
                 RaceActivityEntry = () =>
                 {
-                    bool formal = RaceTracks.Get(place.Id).Tier >= 2 && S.CurrentRaceMeeting != RaceMeeting.None;
+                    bool formal = track.Tier >= 2 && S.CurrentRaceMeeting != RaceMeeting.None;
                     view.Tab = formal ? RaceReceptionTab.Registration : RaceReceptionTab.Practice;
                     if (formal) view.SelectedDay = S.Clock.Today.TotalDays;
                     view.ChoosingVehicle = false;
                 }
             };
-            OpenPlaceWindow(place, (w, p) => BuildRaceReception(w, RaceTracks.Get(p.Id), view), 1430, 810, sponsor: sponsor);
+            OpenPlaceWindow(place, (w, _) => BuildRaceReception(w, track, view, selfService), 1430, 810,
+                sponsor: sponsor, title: selfService ? GameSession.DistrictName(track.Tier) + "赛道 · 自助" : null);
         }
 
-        private void BuildRaceReception(Window w, RaceTrack track, RaceReceptionView view)
+        private void BuildRaceReception(Window w, RaceTrack track, RaceReceptionView view, bool selfService)
         {
             if (S.RacingAccessBlocker is string blocker) { Ui.Notice(w.Content, blocker); return; }
             var today = S.Clock.Today;
@@ -244,8 +270,11 @@ namespace PCShopSell.Game.UI
             if (track.Id == GameSession.StarterRaceTrackId) BuildRacingIntroduction(w, compact: true);
             var columns = Ui.Row(w.Content, -1, 12);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;
-            var reception = RaceReceptionColumn(columns, "赛场接待", 172);
-            BuildRaceDesk(reception, track, w);
+            if (!selfService && S.RaceReceptionStaffed(track.Id))
+            {
+                var reception = RaceReceptionColumn(columns, "赛场接待", 172);
+                BuildRaceDesk(reception, track, w);
+            }
 
             if (view.Tab != RaceReceptionTab.Registration)
             {
@@ -334,19 +363,22 @@ namespace PCShopSell.Game.UI
             var npc = S.CityPerson(track.Npc);
             if (npc == null) return;
             var card = RaceReceptionBody(parent);
-            var portrait = Ui.Panel(card, "RaceHostPortrait", Ui.PanelBg2).rectTransform;
-            Ui.Size(portrait, -1, 154);
+            var portraitRow = Ui.Row(card, 154, 0);
+            portraitRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            var portrait = Ui.Panel(portraitRow, "RaceHostPortrait", Ui.PanelBg2).rectTransform;
+            Ui.Size(portrait, 154 * NpcPortraitAspect, 154);
             FitPortrait(portrait, track.Npc, 3);
-            bool here = S.Clock.MinuteOfDay >= RacingSchedule.ReceptionOpenMinute && S.Clock.MinuteOfDay < RacingSchedule.ReceptionCloseMinute
-                && S.CitySamePlace(track.Npc);
             Ui.Label(card, npc.Name, 21, TextAnchor.MiddleCenter).fontStyle = FontStyle.Bold;
             Ui.Label(card, npc.Role, 15, TextAnchor.MiddleCenter, Ui.Dim);
-            Ui.Label(card, here ? "在场" : "暂不在场", 15, TextAnchor.MiddleCenter, here ? Ui.Good : Ui.Dim);
             Ui.Size(Ui.Button(card, "交谈", () =>
             {
                 if (S.MeetRacer(track.Id)) OpenPersonDialogue(track.Npc, parent: w);
-                else Toast("接待车友暂不在场。");
-            }, 17, interactable: here), -1, 38);
+                else
+                {
+                    w.Close();
+                    if (S.CurrentPlace?.Id == track.Id) OpenRaceReception(S.CurrentPlace);
+                }
+            }, 17), -1, 38);
             Ui.Label(card, "接待 " + RacingSchedule.ReceptionHours, 14, TextAnchor.MiddleCenter, Ui.Dim);
             if (S.IsMet(track.Npc)) Ui.Label(card, $"熟悉度 {S.Relation(track.Npc)}", 15, TextAnchor.MiddleCenter, Ui.Good);
         }
@@ -612,7 +644,21 @@ namespace PCShopSell.Game.UI
             Color surface = Ui.Chrome;
             var race = S.ActiveRace;
 
-            float timingBottom = race.Opponents.Count > 0 ? 162 : 140;
+            _drivingRivalNames = new RectTransform[race.RivalProgress.Length];
+            for (int i = 0; i < _drivingRivalNames.Length; i++)
+            {
+                string id = i < race.Opponents.Count ? race.Opponents[i].PersonId : null;
+                var plate = _drivingRivalNames[i] = RaceHudSurface(_drivingHud, "RaceRivalName_" + i, surface);
+                plate.anchorMin = plate.anchorMax = Vector2.one * .5f;
+                plate.pivot = new Vector2(.5f, 0);
+                var caption = Ui.Label(plate, S.RaceOpponentName(id, i), 16, TextAnchor.MiddleCenter, Ui.ChromeInk);
+                caption.fontStyle = FontStyle.Bold;
+                caption.rectTransform.Fill(2);
+                plate.sizeDelta = new Vector2(Mathf.Ceil(caption.preferredWidth) + 14, 24);
+                plate.gameObject.SetActive(false);
+            }
+
+            const float timingBottom = 140;
             var timing = RaceHudSurface(_drivingHud, "RaceTiming", surface).Anchor(0, 1, 0, 1, 24, -timingBottom, -338, 24);
             string mode = race.PaidPractice ? "自由练习 · 时间暂停" : race.Practice ? "计时练习 · 1×" : RacingSchedule.Name(race.Meeting) + " · 1×";
             Ui.Label(timing, race.Track.Name + " · " + mode, 18, color: Ui.Dim)
@@ -622,8 +668,8 @@ namespace PCShopSell.Game.UI
             _drivingLap.rectTransform.Anchor(0, 1, 1, 1, 14, -78, 10, 34);
             _drivingStats = Ui.Label(timing, "", 17);
             _drivingStats.rectTransform.Anchor(0, 1, 1, 1, 14, -108, 10, 79);
-            _drivingNearby = Ui.Label(timing, "", 16, color: Ui.Dim);
-            _drivingNearby.rectTransform.Anchor(0, 1, 1, 1, 14, -132, 10, 105);
+            _drivingBestLap = Ui.Label(timing, "", 16, color: Ui.Dim);
+            _drivingBestLap.rectTransform.Anchor(0, 1, 1, 1, 14, -132, 10, 105);
 
             _drivingHint = Ui.Label(_drivingHud, "", 21, color: new Color(1, .86f, .59f));
             _drivingHint.fontStyle = FontStyle.Bold;
@@ -672,6 +718,19 @@ namespace PCShopSell.Game.UI
             return panel.rectTransform;
         }
 
+        internal void UpdateDrivingRivalNames(Camera camera, RaceTrackView view)
+        {
+            for (int i = 0; i < _drivingRivalNames.Length; i++)
+            {
+                var plate = _drivingRivalNames[i];
+                var screen = camera.WorldToScreenPoint(view.RivalNamePosition(i));
+                bool visible = screen.z > camera.nearClipPlane && camera.pixelRect.Contains(screen);
+                if (plate.gameObject.activeSelf != visible) plate.gameObject.SetActive(visible);
+                if (visible && RectTransformUtility.ScreenPointToLocalPointInRectangle(_drivingHud, screen, null, out Vector2 local))
+                    plate.anchoredPosition = local;
+            }
+        }
+
         private static Image BuildRacePedal(RectTransform parent, string title, int top, Color color, out Text label)
         {
             label = Ui.Label(parent, title, 20);
@@ -689,20 +748,11 @@ namespace PCShopSell.Game.UI
         {
             var race = S.ActiveRace;
             if (race == null || _drivingHud == null) return;
-            _drivingLap.text = race.PaidPractice ? $"已完成 {race.Lap} / {race.Laps} 圈" : $"第 {Math.Min(race.Laps, race.Lap + 1)} / {race.Laps} 圈";
+            _drivingLap.text = $"已完成 {race.Lap} / {race.Laps} 圈";
             _drivingStats.text = race.Paused ? "已暂停"
                 : (race.Practice ? "" : $"第 {race.Position}/{race.CompetitorCount} 名　")
                     + $"{race.Elapsed + race.Penalty:0.0} 秒　碰撞 {race.Collisions}";
-            if (race.PaidPractice && race.Lap > 0) _drivingNearby.text = $"最快单圈 {race.BestLap:0.00} 秒";
-            if (race.Opponents.Count > 0)
-            {
-                int closest = 0;
-                for (int i = 1; i < race.Opponents.Count; i++)
-                    if (Math.Abs(race.RivalProgress[i] - race.Progress) < Math.Abs(race.RivalProgress[closest] - race.Progress))
-                        closest = i;
-                var person = S.CityPerson(race.Opponents[closest].PersonId);
-                _drivingNearby.text = "最近车手 " + (person?.Name ?? "赛场车手");
-            }
+            if (race.PaidPractice && race.Lap > 0) _drivingBestLap.text = $"最快单圈 {race.BestLap:0.00} 秒";
             _drivingSpeed.text = $"{race.DisplayKph:0} <size=19>km/h</size>";
             _drivingThrottle.rectTransform.anchorMax = new Vector2((float)race.ThrottleInput, 1);
             _drivingBrake.rectTransform.anchorMax = new Vector2((float)race.BrakeInput, 1);
@@ -725,6 +775,7 @@ namespace PCShopSell.Game.UI
         public void EndDrivingHud(string report)
         {
             if(_drivingHud!=null)Kill.It(_drivingHud.gameObject);_drivingHud=null;
+            _drivingRivalNames = Array.Empty<RectTransform>();
             _hudCanvas.enabled=true;_labelCanvas.enabled=true;_dockCanvas.enabled=true;
             _invitationCanvas.enabled = true;
             var result = S.LastRaceSettlement;

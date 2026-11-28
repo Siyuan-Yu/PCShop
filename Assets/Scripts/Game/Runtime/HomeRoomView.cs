@@ -149,7 +149,8 @@ namespace PCShopSell.Game.Runtime
             _root.position = Origin;
             float w = Width, d = Depth;
 
-            Prims.Box(_root, "Outside", new Vector3(w / 2, -0.1f, d / 2), new Vector3(w + 30, 0.05f, d + 30), Mats.Unlit(ArtDirection.Hex("293545")));
+            Prims.Box(_root, "Outside", new Vector3(w / 2, -0.1f, d / 2), new Vector3(w + 30, 0.05f, d + 30), Mats.Unlit(DayNightLighting.InteriorBackdrop(district)));
+            DistrictRoomArt.ContactShadow(_root, w, d);
             if (district == 0)
             {
                 // ---------- 地面、墙 ----------

@@ -41,10 +41,12 @@ namespace PCShopSell.Game.UI
         private static Text CompactProduct(Transform row, string itemKey, string name, double kg, string detail, bool registered, string head = null)
         {
             ItemPortrait(row, itemKey);
-            string sub = head ?? (registered ? "登记为已购资产，不占背包或货车空间" : "每件 " + kg.ToString("0.###") + " 千克");
-            if (!string.IsNullOrEmpty(detail)) sub += " · " + detail;
-            var label = Ui.Label(row, name + "\n<size=14><color=#655E52>" + sub + "</color></size>", 18, TextAnchor.MiddleLeft);
-            label.lineSpacing = 1.1f;
+            string sub = head ?? (registered ? detail : "每件 " + kg.ToString("0.###") + " 千克");
+            if (!string.IsNullOrEmpty(detail) && (!registered || head != null)) sub += " · " + detail;
+            if (string.IsNullOrEmpty(sub) && registered) sub = "登记为已购资产，不占背包或货车空间";
+            var label = Ui.Label(row, name + "\n<size=15><color=#655E52>" + sub + "</color></size>", 18, TextAnchor.MiddleLeft);
+            label.lineSpacing = 1f;
+            label.Tip(name + "\n" + sub);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
             return label;
@@ -72,7 +74,7 @@ namespace PCShopSell.Game.UI
             ItemPortrait(row, line.Key, 42);
             string amountText = line.ByWeight ? $"{amount:0.##} 千克" : line.Key.StartsWith("ing:") ? $"{kg:0.##} 千克" : $"×{amount:0}";
             string price = line.UnitPrice != null ? " · " + line.UnitPrice().Scale(amount) : "";
-            var label = Ui.Label(row, $"{line.Name} <color=#80551F>{amountText}</color>\n<size=14><color=#655E52>{kg:0.###} 千克{price}</color></size>", 17, TextAnchor.MiddleLeft);
+            var label = Ui.Label(row, $"{line.Name} <color=#80551F>{amountText}</color>\n<size=15><color=#655E52>{kg:0.###} 千克{price}</color></size>", 17, TextAnchor.MiddleLeft);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
             if (!line.HomeDeliveryOnly)
@@ -106,7 +108,7 @@ namespace PCShopSell.Game.UI
                         var line = item; var row = Ui.Row(assetList, 46, 6);
                         row.name = "CartLine_" + line.Key + "_asset";
                         ItemPortrait(row, line.Key, 40);
-                        var label = Ui.Label(row, $"{line.Name} <color=#80551F>×{line.Amount:0.##}</color>\n<size=14><color=#655E52>{line.Price}</color></size>", 17, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, $"{line.Name} <color=#80551F>×{line.Amount:0.##}</color>\n<size=15><color=#655E52>{line.Price}</color></size>", 17, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
                         Ui.Size(Ui.Button(row, "移除", () => { S.RemoveFromCart(line.Key, line.Amount); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
@@ -167,7 +169,7 @@ namespace PCShopSell.Game.UI
             string why = quote.blocker;
             var checkout = Ui.Button(side, why ?? $"结账 · {goods + freight}", () => CheckoutCart(w, defaultToShop),
                 why == null ? 22 : 15, Ui.ButtonHot, why == null);
-            Ui.PreferMainAction(checkout);
+
             checkout.name = "CartCheckout";
             Ui.Size(checkout, -1, 54);
         }

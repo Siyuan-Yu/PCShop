@@ -75,7 +75,7 @@ namespace PCShopSell.Game.UI
             Action<string> reply, Action<string> replyReaction)
         {
             var step = S.GetRelationshipStoryStep(personId, remote);
-            if (step == RelationshipStoryStep.None) return;
+            if (step == RelationshipStoryStep.None || (!remote && step == RelationshipStoryStep.Appointment)) return;
             string label = step switch
             {
                 RelationshipStoryStep.Invite => "聊聊见面的事",

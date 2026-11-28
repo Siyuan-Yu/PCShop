@@ -54,8 +54,8 @@ namespace PCShopSell.Game.UI
                         pickup = shops[i].Place.Id;
                         w.ResetScrollOnRebuild = true;
                         w.RequestRebuild();
-                    });
-                    Ui.Size(choice, -1, 42, 1).name = "FurnitureBuybackShop";
+                    }, fitWidth: true);
+                    Ui.Size(choice, height: 42).name = "FurnitureBuybackShop";
                 }
 
                 var stock = selected?.Locker.FurnitureLines

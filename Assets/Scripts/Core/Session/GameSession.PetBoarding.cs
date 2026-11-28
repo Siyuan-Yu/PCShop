@@ -466,16 +466,6 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        public bool BuyPetToy(string fixture)
-        {
-            if (!InPlayerShop || !IsPetShop(_focus) || !PetShopCatalog.IsToyFixture(fixture) || IsGameOver) return false;
-            var def = FurnitureCatalog.Get(fixture);
-            if (!Ledger.TryDebit(Clock.Today, "装修", def.Price, def.Name, LedgerAttribution.ForShop(_focus.Place.Id)))
-                return Fail("现金不足。");
-            AddFurniture(fixture, 1);
-            return true;
-        }
-
         private void SavePetBoarding(SaveData data)
         {
             data.petCareVersion = 2;

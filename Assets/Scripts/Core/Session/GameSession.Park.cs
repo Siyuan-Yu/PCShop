@@ -71,7 +71,7 @@ namespace PCShopSell.Core.Session
             {capital+=Market.PriceOf(p)*d.HardwareCount;for(int i=0;i<d.HardwareCount;i++)PlayerShop.Stock.TakeOne(p);}
             Ledger.ForceDebit(Clock.Today,"园区投资",Money.FromYuan(d.Capital+5000),d.Name+"入驻");
             _ventures.Add(new ManagedVenture{PlaceId=ParkSlotId(slot),Kind=kind,OpenDay=Clock.Today.TotalDays,LastSettledDay=Clock.Today.TotalDays,CapitalCents=capital.Cents,ReserveCents=500000});
-            Flags.Add("tutorial:park");
+            CompleteQuest(Quests.Get("park"));
             Say(d.Name+"入驻园区，可在分店经营页管理周转金、定价与维护。");return true;
         }
         public bool MoveParkUnit(int from,int to)

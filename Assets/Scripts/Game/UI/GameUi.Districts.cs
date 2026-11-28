@@ -184,6 +184,7 @@ namespace PCShopSell.Game.UI
                     return;
                 }
                 Line(w.Content,node.Title,25,Ui.Accent);
+                Para(w.Content, $"完成奖励　现金 {Quests.CompletionCashReward}", 18, Ui.Good);
                 var body=Ui.Scroll(w.Content,430);
                 if(S.DistrictCommerceGameplay){BuildDistrictCommerceGameplay(body,w);return;}
                 if(S.DistrictCommerceActive)BuildDistrictCommerceProgress(body,w);

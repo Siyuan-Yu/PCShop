@@ -194,7 +194,7 @@ namespace PCShopSell.Game.UI
             {
                 var item=line;var asset=Ui.Row(parent,48,8);
                 ItemPortrait(asset, item.Key, 42);
-                Ui.Size(ProductText(asset,item.Name+" ×"+item.Amount+" · "+item.Price+"\n<size=14>结账后登记为已购资产，不占背包或货车空间</size>",16),-1,-1,1);
+                Ui.Size(ProductText(asset,item.Name+" ×"+item.Amount+" · "+item.Price+"\n<size=15>结账后登记为已购资产，不占背包或货车空间</size>",16),-1,-1,1);
                 Ui.Size(Ui.Button(asset,"移除",()=>{S.RemoveFromCart(item.Key,item.Amount);w.Rebuild();},15, Ui.ButtonSecondary),64,38);
             }
             var quote = S.QuoteCart(defaultToShop);
@@ -348,7 +348,7 @@ namespace PCShopSell.Game.UI
                     (Money fee, int minutes) = S.CourierQuote(shop);
                     bool chosen = shop == current;
                     string sub = $"每辆运费 {fee}，约 {minutes} 分钟到";
-                    Ui.Size(Ui.Button(w.Content, $"{S.CourierDestName(shop)}{(chosen ? "  ✓" : "")}\n<size=13>{sub}</size>", () =>
+                    Ui.Size(Ui.Button(w.Content, $"{S.CourierDestName(shop)}{(chosen ? "  ✓" : "")}\n<size=15>{sub}</size>", () =>
                     {
                         S.SetCourierDest(shop);
                         w.Close();
@@ -388,7 +388,7 @@ namespace PCShopSell.Game.UI
                         var (fee, minutes) = S.TruckQuote(address);
                         string note = address == S.CurrentPlace ? "你就在这里" : blocker ?? $"每辆 {fee} · 约 {minutes} 分钟";
                         bool chosen = address == selected;
-                        Ui.Size(Ui.Button(column, S.PlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=14>" + note + "</size>", () =>
+                        Ui.Size(Ui.Button(column, S.PlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=15>" + note + "</size>", () =>
                         {
                             bool chosenAddress = forCart ? S.SelectCartResidence(address) : S.SelectTruckDestination(address);
                             if (!chosenAddress) { w.Rebuild(); return; }
@@ -412,11 +412,12 @@ namespace PCShopSell.Game.UI
                 Place dest = S.TruckDestination;
                 RectTransform destRow = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(destRow, "送到", 17, TextAnchor.MiddleLeft, Ui.Dim), 44);
-                Ui.Size(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 320)
+                Ui.FitButtonWidth(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 42)
                     .name = "CourierDestination";
                 string destWhy = S.TruckDestBlocker;
                 (Money fee, int minutes) = S.TruckQuote(dest);
                 Ui.Size(Ui.Label(destRow, destWhy ?? $"每辆 {fee}，约 {minutes} 分钟到", 15, TextAnchor.MiddleLeft, destWhy != null ? Ui.Warn : Ui.Dim), -1, -1, 1);
+                BuildTruckDeliveryStatus(w);
 
                 RectTransform cols = Ui.Row(w.Content, 0, 10);
                 cols.GetComponent<LayoutElement>().flexibleHeight = 1;
@@ -446,10 +447,10 @@ namespace PCShopSell.Game.UI
                     LayoutRebuilder.ForceRebuildLayoutImmediate(hereList);
                     hereScroll.StopMovement();
                     hereScroll.verticalNormalizedPosition = 1;
-                });
+                }, fitWidth: true);
                 filter.name = "TruckItemCategory";
                 filter.interactable = categories.Length > 1;
-                Ui.Size(filter, 200, headerHeight);
+                Ui.Size(filter, height: headerHeight);
                 BuildTruckAvailableItems(w, hereList, loadCol, items, category, destWhy == null);
 
                 int cars = S.TruckCars;
@@ -480,6 +481,39 @@ namespace PCShopSell.Game.UI
             }, true, true, () => S.ClearTruckLoad(), scrollContent: false);
         }
 
+        private void BuildTruckDeliveryStatus(Window w)
+        {
+            var deliveries = S.Couriers;
+            if (deliveries.Count == 0) return;
+
+            var row = Ui.Row(w.Content, 36, 10);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            var progress = ActivityProgress.Create(row, ActivityProgressKind.Delivery);
+            var label = Ui.Size(Ui.Label(row, "", 17), 0, 36, 1);
+            long shownMinute = -1;
+            w.RefreshContent = () =>
+            {
+                long now = S.Clock.Now.TotalMinutes;
+                if (shownMinute == now) return;
+                shownMinute = now;
+                var next = deliveries.OrderBy(run => run.DueMinute).FirstOrDefault();
+                if (next == null)
+                {
+                    w.RequestRebuild();
+                    return;
+                }
+
+                long travelMinutes = next.EstimatedArrivalMinute - next.DispatchMinute;
+                progress.gameObject.SetActive(travelMinutes > 0);
+                if (travelMinutes > 0) progress.SetProgress((now - next.DispatchMinute) / (float)travelMinutes);
+                bool waitingToUnload = travelMinutes > 0 && now >= next.EstimatedArrivalMinute && next.DueMinute > now;
+                string status = waitingToUnload ? "等候卸货" : "货车配送中";
+                string destination = deliveries.Count > 1 ? "下一辆送到 " : "送到 ";
+                label.text = $"{status} · {destination}{S.CourierRunDestName(next)} · 剩 {Math.Max(0, next.DueMinute - now)} 分钟";
+            };
+            w.RefreshContent();
+        }
+
         private void BuildTruckAvailableItems(Window w, RectTransform list, RectTransform loadCol,
             List<MovableItem> items, string category, bool canLoad)
         {
@@ -495,7 +529,7 @@ namespace PCShopSell.Game.UI
                 card.gameObject.AddComponent<Image>().color = CartCard;
                 ItemPortrait(card, item.Key, 34);
                 string have = item.ByWeight ? $"{left:0.##} 千克" : $"×{left:0}";
-                Ui.Size(Ui.Label(card, $"  {item.Name} {have}<size=13><color=#655E52>　{item.Where} · 每{(item.ByWeight ? "千克" : "件")} {item.UnitKg:0.##} 千克</color></size>", 15), -1, -1, 1);
+                Ui.Size(Ui.Label(card, $"  {item.Name} {have}<size=15><color=#655E52>　{item.Where} · 每{(item.ByWeight ? "千克" : "件")} {item.UnitKg:0.##} 千克</color></size>", 15), -1, -1, 1);
                 HoldButton(w, card, "装车", Ui.ButtonBg, left, item.ByWeight ? "千克" : "件", n => S.AddToTruck(item.Key, n), 90, canLoad);
                 var drag = card.gameObject.AddComponent<CartDragItem>();
                 drag.Dropped = (pos, cam) =>

@@ -115,12 +115,11 @@ namespace PCShopSell.Core.Session
             }
             EnsureGovernanceCompanies();
         }
-        private string GovernanceTradeGate(string ticker,bool opening)
-        {return ticker!="hardware"&&opening&&!CompanyGovernanceUnlocked?CompanyGovernanceGate:null;}
         private string PublicShareTradeBlocker(string ticker,long units,bool buy)
         {
             var g=GovernanceOf(ticker);if(g==null)return null;
-            if(buy&&units>StockPublicShares(ticker))return "公众可卖股份不足，可向具名股东洽谈大宗交易";
+            if(buy&&units>StockPublicShares(ticker))
+                return CompanyGovernanceUnlocked ? "公众可卖股份不足，可向具名股东洽谈大宗交易" : "公众可卖股份不足";
             if(!buy&&PublicInvestor(g).CashCents<CityInvestmentPrice(ticker).Cents*units)return "本次公众买盘资金不足";
             return null;
         }
