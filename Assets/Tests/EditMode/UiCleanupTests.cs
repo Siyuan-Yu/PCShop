@@ -237,7 +237,7 @@ namespace PCShopSell.Tests
                 LayoutRebuilder.ForceRebuildLayoutImmediate(row);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(statusRow);
                 bool stacked = width < 1440;
-                Assert.AreEqual(stacked ? 78 : 54, top.rect.height, .1);
+                Assert.AreEqual(stacked ? 84 : 54, top.rect.height, .1);
                 if (stacked) Assert.That(Bounds(timeControls).yMin, Is.GreaterThanOrEqualTo(Bounds(menu).yMax));
                 else Assert.That(Bounds(timeControls).xMax, Is.LessThanOrEqualTo(Bounds(menu).xMin));
                 LayoutRebuilder.ForceRebuildLayoutImmediate(shortcuts);
@@ -471,6 +471,56 @@ namespace PCShopSell.Tests
             Assert.IsTrue(rig.Button(serviceButton).transform.IsChildOf(roster.parent.Find("Goods")));
             portraitButton.onClick.Invoke();
             Assert.IsTrue(rig.Components<Transform>().Any(t => t.name.StartsWith("Window_" + rig.S.CityPerson(personId).Name)));
+        }
+
+        [Test]
+        public void FirstSponsorshipGuideRemainsRequiredAfterOpeningGuidesFinish()
+        {
+            using var cityFixture = DistrictProgressionTests.Make();
+            using var rig = new Rig(new GameSession(cityFixture.City, 921, Money.FromYuan(50_000),
+                GameTimestamp.From(new GameDate(15), 600), starterStock: false));
+            var session = rig.S;
+            rig.Ui.QuestPopups = false;
+            session.Flags.Add("tutorial:issued:second_shop");
+            session.Flags.Add("tutorial:third_shop");
+            session.Flags.Add("tutorial:issued:venue_sponsorship");
+            Assert.True(session.OpeningGuidesFinished);
+            Assert.False(session.VenueSponsorGuidePaused);
+
+            var venue = session.City.GetPlace(GameSession.VenueSponsorGuidePlaceId);
+            GameSessionTests.Teleport(session, venue.Id);
+            var chef = session.CityPersonState(GameSession.VenueSponsorGuidePersonId);
+            chef.Task = CityPersonTask.Working;
+            chef.LocationPlaceId = venue.Id;
+            chef.Route = null;
+            chef.ActivityId = null;
+            chef.VisitId = null;
+            session.Meet(chef.PersonId, GameSession.VenueSponsorFamiliarity - 1);
+            Assert.True(session.IsOnDutyVenueNpc(venue, chef));
+            Assert.True(session.RequiredTutorialPaused);
+            Assert.NotNull(session.LeaveBlocker);
+
+            void ClickRequired(string name)
+            {
+                rig.Call("UpdateFirstUseGuide");
+                var control = rig.Button(name);
+                Assert.True(rig.Ui.RequiredTutorialControlVisible);
+                Assert.AreSame(control.gameObject, EventSystem.current.currentSelectedGameObject);
+                control.onClick.Invoke();
+            }
+
+            ClickRequired("VenueSponsorGuidePortrait");
+            ClickRequired("VenueSponsorGuideChat");
+            ClickRequired("DialogueEnd");
+            ClickRequired("VenueRecentActivities");
+            ClickRequired("VenueSponsorActivity");
+            rig.Call("UpdateFirstUseGuide");
+            Assert.True(session.QuestCompleted("venue_sponsorship"));
+            Assert.False(session.RequiredTutorialPaused || rig.Ui.RequiredTutorialControlVisible);
+            Assert.IsNull(session.LeaveBlocker);
+            Assert.IsEmpty(session.VenueSponsorships);
+            Assert.True(session.VenueSponsorSideQuestAvailable);
+            Assert.False(session.QuestCompleted(Quests.VenueSponsorSideQuest.Id));
         }
 
         [TestCase("life_court")]

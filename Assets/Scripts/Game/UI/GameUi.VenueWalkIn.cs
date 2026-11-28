@@ -269,6 +269,7 @@ namespace PCShopSell.Game.UI
             var unitPrice = S.VenuePlayerPrice(def, order.Choice);
             if (bar) Line(parent, "和谁一起喝", 19, Ui.Accent);
             var title = Ui.Row(parent, 38, 8);
+            AddVenueServiceIcon(title, def, order.Choice, 38);
             Ui.Size(Ui.Label(title, GameSession.VenueServiceName(def, order.Choice), 23, color: Ui.Accent), 0, 38, 1);
             Ui.Size(Ui.Label(title, $"{count} / {limit} 人（含你）", 17, TextAnchor.MiddleRight, Ui.Accent), 134, 38);
 

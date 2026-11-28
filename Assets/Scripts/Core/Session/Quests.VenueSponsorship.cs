@@ -57,7 +57,7 @@ namespace PCShopSell.Core.Session
         private Place VenueSponsorGuidePlace => City.HasPlace(VenueSponsorGuidePlaceId)
             ? City.GetPlace(VenueSponsorGuidePlaceId) : null;
         private bool VenueSponsorGuideContactOnDuty => IsOnDutyVenueNpc(VenueSponsorGuidePlace, CityPersonState(VenueSponsorGuidePersonId));
-        public bool VenueSponsorGuidePaused => !OpeningGuidesFinished && CanFollowVenueSponsorGuide;
+        public bool VenueSponsorGuidePaused => CanFollowVenueSponsorGuide;
 
         private bool CanFollowVenueSponsorGuide => VenueSponsorGuideStep != SponsorGuideStep.Inactive && CurrentPlace != null
             && CurrentPlace.Id == VenueSponsorGuidePlaceId && CanFollowTutorial && HasVenueSponsorship(CurrentPlace)

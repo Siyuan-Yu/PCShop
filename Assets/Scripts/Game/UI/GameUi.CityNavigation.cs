@@ -30,6 +30,7 @@ namespace PCShopSell.Game.UI
         private const int AgencyShortcut = 2;
         private const int CustomShortcut = 3;
         private const int SleepShortcut = 4;
+        private const string SleepShortcutLabel = "回家睡觉";
         private const int DefaultShortcutWidth = 184;
         private const int ShortcutArrowWidth = 36;
         private ShortcutMenu _openingTravelShortcut;
@@ -243,7 +244,7 @@ namespace PCShopSell.Game.UI
         private string ShortcutPlaceName(int kind,Place place)
         {
             if (place == S.Home && kind is (SleepShortcut or CustomShortcut)) return S.HomeTitle;
-            if (kind == SleepShortcut) return place?.Name ?? "回家睡觉";
+            if (kind == SleepShortcut) return place?.Name ?? SleepShortcutLabel;
             if(place==null)return kind==3?"自定目的地":kind==OwnedShopShortcut?"我的店铺":kind==WholesaleShortcut?"批发市场":"中介";
             if(S.ShopAt(place) is OwnedShop shop)return S.ShopTitle(shop);
             if (kind == OwnedShopShortcut && S.VentureAt(place.Id) != null) return S.PlaceTitle(place);

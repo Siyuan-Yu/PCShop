@@ -308,6 +308,14 @@ namespace PCShopSell.Core.Session
             return _venueSponsorships.FirstOrDefault(a => a.Id == id);
         }
 
+        public CityActivity[] VenueCommunitySettledServices(VenueSponsorship activity)
+        {
+            string prefix = VenueCommunityServicePrefix + activity.Id + "/";
+            return _cityActivities.Where(service => service.SourceId?.StartsWith(prefix, StringComparison.Ordinal) == true
+                && service.State is CityActivityPhase.Completed or CityActivityPhase.Interrupted
+                && !string.IsNullOrEmpty(service.SettlementSummary)).ToArray();
+        }
+
         public bool DoVenueFitnessRound(VenueSponsorship activity, int mode)
         {
             if (VenueCommunityPlayBlocker(activity) is string blocker) return Fail(blocker);
@@ -315,9 +323,11 @@ namespace PCShopSell.Core.Session
                 return Fail("本次训练当前不可开始。");
             if (Player.Energy < (mode == 1 ? 6 : 3)) return Fail("精力不足，先休息一下。");
             if (Clock.Now.TotalMinutes + 10 > activity.Ends) return Fail("本次活动快结束了。");
+            var before = CityActivityPlayerStats();
             AdvanceClock(10);
             if (CurrentPlace?.Id != LifeFitnessPlace || IsGameOver) return false;
             ApplyFitnessRound(mode);
+            CaptureVenueCommunityPlayerChanges(activity, before);
             activity.FitnessRounds++;
             activity.PlayerRegistered = true;
             activity.PlayerJoined = true;
@@ -348,10 +358,21 @@ namespace PCShopSell.Core.Session
                     : $"和街坊一起完成了{VenueServiceName(CityActivityService(service), service.ServiceChoice)}";
         }
 
-        private void CaptureVenueCommunityRaceResult(RaceSimulation race, int position)
+        private void CaptureVenueCommunityPlayerChanges(VenueSponsorship activity, double[] before)
         {
-            var activity = _venueSponsorships.LastOrDefault(a => a.VenueId == race.Track.Id && a.Running && a.PlayerJoined);
+            var after = CityActivityPlayerStats();
+            if (activity.SupplementalPlayerChanges.Length != after.Length)
+                activity.SupplementalPlayerChanges = new double[after.Length];
+            for (int i = 0; i < after.Length; i++)
+                activity.SupplementalPlayerChanges[i] += after[i] - before[i];
+        }
+
+        private void CaptureVenueCommunityRaceResult(VenueSponsorship activity, RaceSimulation race, int position, double[] before)
+        {
             if (activity == null) return;
+            CaptureVenueCommunityPlayerChanges(activity, before);
+            activity.RaceRelationships = activity.RaceRelationships
+                .Concat(LastRaceSettlement.Relationships.Select(change => change.Copy())).ToArray();
             if (position > 0) activity.PlayerResult = $"正式比赛第 {position} / {race.CompetitorCount} 名";
             else if (race.Lap > 0 && race.BestLap < double.MaxValue)
                 activity.PlayerResult = $"练习完成 {race.Lap} 圈 · 最快单圈 {race.BestLap:0.00} 秒";

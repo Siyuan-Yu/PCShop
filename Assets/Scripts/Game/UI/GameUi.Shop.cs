@@ -37,7 +37,10 @@ namespace PCShopSell.Game.UI
         private RectTransform _dockContent;
         private Text _dockTitle, _dockStatus;
         private Image _dockStatusPlate;
-        private GameObject _staffPurchaseAlert;
+        private GameObject _staffAlert;
+        private string _staffAlertHint;
+        private GameSession _staffAlertSession;
+        private long _seenRecruitmentLeaveAt;
         private readonly List<(Button b, ShopTab tab)> _tabButtons = new List<(Button, ShopTab)>();
         private ShopTab _tab = ShopTab.Counter;
         private Button _shopDockToggle;
@@ -128,7 +131,11 @@ namespace PCShopSell.Game.UI
                     ShopTab.Orders => UiIcon.Orders, ShopTab.Renovate => UiIcon.Renovate, _ => UiIcon.Employees
                 }, stacked: true, size: 28);
                 _tabButtons.Add((button, t));
-                if (t == ShopTab.Staff) _staffPurchaseAlert = AddPurchaseAlertDot(button.transform);
+                if (t == ShopTab.Staff)
+                {
+                    _staffAlert = AddStaffAlertDot(button.transform, "StaffAlertDot");
+                    button.Tip(() => _staffAlertHint);
+                }
             }
             Ui.Panel(_dock, "TabRule", Ui.Edge).rectTransform.Anchor(0, 1, 1, 1, 12, -117, 12, 116);
 
@@ -182,7 +189,8 @@ namespace PCShopSell.Game.UI
             _dock.gameObject.SetActive(false);
             Kill.It(_dock.gameObject);
             _dock = null;
-            _staffPurchaseAlert = null;
+            _scrollTab = null;
+            _staffAlert = null;
             _counterRefresh.Clear();
             _staffRefresh.Clear();
             _refreshPricing = null;
@@ -219,20 +227,31 @@ namespace PCShopSell.Game.UI
             _dockStatus.text = open ? "● 营业中" : finishing ? "● 打烊收尾" : "● 已关门";
             _dockStatus.color = open ? Ui.Good : finishing ? Ui.Accent : Ui.Warn;
             _dockStatusPlate.color = open ? Ui.SuccessSurface : finishing ? Ui.PendingSurface : Ui.WarningSurface;
-            RefreshStaffPurchaseAlert();
+            RefreshStaffAlert();
         }
 
         private bool BuyerNeedsPurchasePlan(Employee buyer) => buyer.PurchasePlan?.Daily != true && S.EmployeeTrip(buyer.Id) == null;
 
-        private void RefreshStaffPurchaseAlert()
+        private void RefreshStaffAlert()
         {
+            if (_staffAlertSession != S)
+            {
+                _staffAlertSession = S;
+                _seenRecruitmentLeaveAt = 0;
+            }
+
             bool needsPlan = S.ShopStaff(S.CurrentShop, EmployeeRole.Buyer).Any(BuyerNeedsPurchasePlan);
-            _staffPurchaseAlert.SetActive(needsPlan);
+            bool newApplicants = S.AtRecruitmentInterview && S.Candidates.Any(candidate =>
+                candidate.CandidateLeavesAt > _seenRecruitmentLeaveAt && S.CandidateAvailable(candidate));
+            _staffAlertHint = newApplicants
+                ? needsPlan ? "有新应聘者到店，还有进货计划待安排" : "有新应聘者到店"
+                : needsPlan ? "有进货计划待安排" : null;
+            _staffAlert.SetActive(_staffAlertHint != null);
         }
 
-        private static GameObject AddPurchaseAlertDot(Transform parent)
+        private static GameObject AddStaffAlertDot(Transform parent, string name)
         {
-            var dot = Ui.Panel(parent, "PurchaseAlertDot", Ui.FlatDown);
+            var dot = Ui.Panel(parent, name, Ui.FlatDown);
             dot.sprite = CircleSprite();
             dot.raycastTarget = false;
             dot.rectTransform.Anchor(1, 1, 1, 1, -16, -16, 6, 6);
@@ -319,6 +338,7 @@ namespace PCShopSell.Game.UI
             : _ctrl.Interior?.NearCounter == true ? "按 F 或点「结账」收款" : "点「结账」，角色会走到收银台收款";
 
         private ShopTab? _scrollTab;
+        private float _dockScrollOffset;
         private string _stockViewSignature;
         private string StockViewSignature()=>S.CurrentShop.Place.Id+"|"+S.RetailKind+"|"
             +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Boxed+":"+l.Count))+"|"
@@ -334,8 +354,19 @@ namespace PCShopSell.Game.UI
         public void RebuildDock()
         {
             if (_dock == null) return;
-            RefreshStaffPurchaseAlert();
-            var scrolled = _scrollTab == _tab && S.OpeningStaffStep == OpeningStaffLesson.None ? Ui.SaveScroll(_dock) : null;
+            RefreshStaffAlert();
+            var scroll = _dockContent.GetComponentInParent<ScrollRect>();
+            float ScrollLimit() => Mathf.Max(0f, _dockContent.rect.height - scroll.viewport.rect.height);
+            var scrolled = _scrollTab == _tab ? Ui.SaveScroll(_dock) : null;
+            if (scrolled == null) _dockScrollOffset = 0f;
+            else
+            {
+                float limit = ScrollLimit();
+                float offset = Mathf.Clamp(_dockContent.anchoredPosition.y, 0f, limit);
+                // 结账会缩短队列。保留暂时超出范围的位置，待内容变长时恢复。
+                if (Mathf.Abs(offset - Mathf.Min(_dockScrollOffset, limit)) > .01f)
+                    _dockScrollOffset = offset;
+            }
             _scrollTab = _tab;
             _counterRefresh.Clear();
             _staffRefresh.Clear();
@@ -363,8 +394,8 @@ namespace PCShopSell.Game.UI
                 case ShopTab.Staff: BuildStaff(); break;
             }
             RefreshShopFitWarning();
-            Ui.RestoreScroll(_dock, _dock, scrolled);
-            if (scrolled == null) _dockContent.anchoredPosition = Vector2.zero;
+            Ui.RestoreScroll(_dockContent, _dock, scrolled);
+            _dockContent.anchoredPosition = new Vector2(0f, Mathf.Min(_dockScrollOffset, ScrollLimit()));
             if(_tab==ShopTab.Stock || _tab==ShopTab.Pricing && _refreshPricing==null)_stockViewSignature=StockViewSignature();
             if(_tab==ShopTab.Counter || (_tab==ShopTab.Orders&&(S.IsSpecialBusiness(S.CurrentShop)||S.IsPetShop(S.CurrentShop))))_counterStructure=CounterStructure();
         }
@@ -373,18 +404,12 @@ namespace PCShopSell.Game.UI
 
         // ---------- 柜台 ----------
 
-        /// <summary>柜台内直接选择开门、关门时间；不限时单独切换，不再打开设置弹窗。</summary>
-        private void ShopHoursRow(ShopSimulation shop) =>
-            BuildShopHoursControls(C, shop, S.CurrentShop, RebuildDock);
-
-        private void BuildShopHoursControls(Transform parent, ShopSimulation shop, OwnedShop owner, System.Action refresh)
+        private void BuildShopHoursControls(Transform row, ShopSimulation shop, System.Action refresh)
         {
             const int day=24*60;
             bool allDay=shop.AllDay;
             int open=allDay?ShopSimulation.DefaultOpenMinute:shop.OpenMinute;
             int close=allDay?ShopSimulation.DefaultCloseMinute:shop.CloseMinute%day;
-            RectTransform row=Ui.Row(parent,44,6);
-            Ui.Size(Ui.Label(row,"营业时间",16),76,36);
             void TimeChoice(bool opening)
             {
                 int other=opening?close:open;
@@ -419,8 +444,16 @@ namespace PCShopSell.Game.UI
                 refresh();
             },15,Ui.SelectedButton(allDay));
             unlimited.name="ShopUnlimitedHours";Ui.Size(unlimited,104,40);
-            if(!allDay&&close<open&&close!=0)Line(C,"跨午夜营业，次日 "+Ui.Hm(close)+" 关门。",14,Ui.Dim);
-            if(!allDay&&!shop.InHours(S.Clock.Now))
+        }
+
+        private void BuildShopHoursNotice(Transform parent, OwnedShop owner)
+        {
+            var shop = owner.Sim;
+            if (shop.AllDay) return;
+            int close = shop.CloseMinute % GameTimestamp.MinutesPerDay;
+            if (close != 0 && close < shop.OpenMinute)
+                Line(parent, "跨午夜营业，次日 " + Ui.Hm(close) + " 关门。", 14, Ui.Dim);
+            if (!shop.InHours(S.Clock.Now))
                 Ui.Notice(parent, S.ShopFinishingService(owner) ? "打烊收尾 · 暂停接待新客，继续服务店内顾客"
                     : $"已关门 · {Ui.Hm(shop.OpenMinute)} 开门");
         }
@@ -445,16 +478,18 @@ namespace PCShopSell.Game.UI
             Ui.VList(board, 0, 6);
             var page = Ui.Rect(board, "ShopLedgerPage");
             Ui.VList(page, 8, 0);
-            var heading = Line(page, "今日经营", 24);
+            var header = Ui.Row(page, 42, 6);
+            var heading = Ui.Size(Ui.Label(header, "今日经营", 24), 0, -1, 1);
             heading.fontStyle = FontStyle.Bold;
+            var shop = ownedShop.Sim;
+            BuildShopHoursControls(header, shop, RebuildDock);
             BuildCounterTotals(page, ownedShop);
-            BuildShopStanding(page, S.PlayerShop, refreshWithCounter: true);
+            BuildShopStanding(page, shop, refreshWithCounter: true);
+            BuildShopHoursNotice(C, ownedShop);
             if (specialBusiness) { BuildSpecialCounter(); return; }
             if (S.RetailKind == "models")
                 Ui.Size(Ui.Button(C, "模型委托 · 改胶与喷漆", OpenModelCommissions, 16), -1, 36);
             BuildIndustryBrief(C);
-            ShopSimulation shop = S.PlayerShop;
-            ShopHoursRow(shop);
             if (S.IsPetShop(ownedShop)) BuildPetBoardingCounter(ownedShop);
             if(S.Salesperson!=null)
                 PersonSummary(C, S.PersonIdOf(S.Salesperson), S.Salesperson.Name + " · 销售员",
@@ -1289,7 +1324,7 @@ namespace PCShopSell.Game.UI
                 }
                 RefreshEmployeeCard();
                 _staffRefresh.Add(RefreshEmployeeCard);
-                if (needsPlan) AddPurchaseAlertDot(card.transform);
+                if (needsPlan) AddStaffAlertDot(card.transform, "PurchaseAlertDot");
                 if (isShopBuyer)
                 {
                     var purchase = Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(worker.Id), 15,
@@ -1340,6 +1375,12 @@ namespace PCShopSell.Game.UI
             {
                 Line(parent, $"应聘者在{interview.Name}等候", 16, Ui.Dim);
                 return;
+            }
+            long candidatesLeaveAt = candidates.Max(candidate => candidate.CandidateLeavesAt);
+            if (candidatesLeaveAt > _seenRecruitmentLeaveAt)
+            {
+                _seenRecruitmentLeaveAt = candidatesLeaveAt;
+                RefreshStaffAlert();
             }
             if (S.RecruitmentNoticePosted) Line(parent, $"下一批 {S.NextCandidateArrivalText} 到店", 15, Ui.Dim);
 

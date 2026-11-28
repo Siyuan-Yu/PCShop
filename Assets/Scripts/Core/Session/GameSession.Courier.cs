@@ -422,7 +422,8 @@ namespace PCShopSell.Core.Session
                 if (residence != null && group.Any(delivery => delivery.RequestedResidenceId != null && delivery.RequestedResidenceId != residence.Id))
                     head = "部分货物的原收货地址已不可用，司机已改送到" + where + "。\n" + head;
                 string tail = what.Any(x => x.Contains("临时存放")) ? $"\n\n临时存放的东西能放 {TempKeepDays} 天，到期前打开纸箱清掉（放进纸箱、摆出来、叫货车搬走或扔掉）。" : "";
-                Show("货送到了", head + "\n" + string.Join("\n", what) + "。" + tail);
+                ShowEventCg("货送到了", VisualResult(head + "\n" + string.Join("\n", what) + "。" + tail,
+                    "event_courier_arrival"));
             }
         }
 

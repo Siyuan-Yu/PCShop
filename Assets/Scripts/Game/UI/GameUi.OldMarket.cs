@@ -126,7 +126,8 @@ namespace PCShopSell.Game.UI
             if (hasFind || S.MarketHuntRemaining > 0)
             {
                 string caption = hasFind ? "领取上次淘到的旧物" : $"继续淘旧物 · 剩 {S.MarketHuntRemaining} 次";
-                Ui.Size(Ui.Button(goods, caption, () => { w.Close(); OpenMarketHunt(); }, 19, Ui.ButtonHot), -1, 45);
+                var button = Ui.Size(Ui.Button(goods, caption, () => { w.Close(); OpenMarketHunt(); }, 19, Ui.ButtonHot), -1, 45);
+                ItemButtonPortrait(button, "oldmarket:radio", 36);
             }
             else
             {
@@ -148,12 +149,14 @@ namespace PCShopSell.Game.UI
                 string blocker = S.MarketHuntPassBlocker(tier, attempts);
                 if (blocker != null) Para(goods, blocker, 17, Ui.Warn);
                 Money price = Money.FromYuan(OldMarketHuntCatalog.Prices[tier] * attempts);
-                Ui.Size(Ui.Button(goods, $"支付 {price} · 开始淘货", () =>
+                var button = Ui.Size(Ui.Button(goods, $"支付 {price} · 开始淘货", () =>
                 {
                     if (!S.BuyMarketHuntPass(tier, attempts)) { w.Rebuild(); return; }
                     w.Close();
                     OpenMarketHunt();
-                }, 20, Ui.ButtonHot, blocker == null), -1, 48).name = "BuyMarketHuntPass";
+                }, 20, Ui.ButtonHot, blocker == null), -1, 48);
+                button.name = "BuyMarketHuntPass";
+                ItemButtonPortrait(button, "oldmarket:radio", 36);
             }
 
             bool hasService = S.OldMarketProgress.Pending != null || S.EventIdleItems.Length > 0

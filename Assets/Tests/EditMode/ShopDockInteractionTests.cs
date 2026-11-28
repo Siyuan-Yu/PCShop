@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -8,6 +9,7 @@ using PCShopSell.Core.Session;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Inventory;
+using PCShopSell.Core.Time;
 using PCShopSell.Game;
 using PCShopSell.Game.UI;
 using UnityEngine;
@@ -63,6 +65,113 @@ namespace PCShopSell.Tests
                 Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text.Contains("11:00")));
             });
         }
+
+        [Test]
+        public void ClothingCounterShowsSpringJacketInStockJustBelowItsComfortRange()
+        {
+            WithUi((s, ui) =>
+            {
+                Assert.True(s.SetShopMainCategory("clothing"));
+                s.Time.SetPaused(true);
+                var day = new GameDate(8);
+                int minute = Enumerable.Range(0, 1440).First(m =>
+                    s.CityOutdoorTemperature(day.TotalDays * 1440L + m) is >= 11.5 and < 12);
+                s.Clock.Restore(day, minute);
+                var shop = s.PlayerShop;
+                var jacket = Outfits.Get("jacket").ProductId;
+                var rack = ShelfKinds.ForGift(jacket).Id;
+                shop.SetShelfCapacity(new Dictionary<string, double>());
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                Text Badge() => ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>())
+                    .Single(panel => panel.name == "ClothingTemperatureMatch").GetComponentInChildren<Text>();
+                void RefreshCounter() => typeof(GameUi).GetMethod("RefreshDock", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(ui, null);
+
+                Assert.AreEqual("暂无应季库存", Badge().text);
+                shop.Stock.ForceAddGoods(jacket, 1);
+                RefreshCounter();
+                Assert.AreEqual("应季货在后仓", Badge().text);
+                shop.SetShelfCapacity(new Dictionary<string, double> { [rack] = ShelfKinds.CapacityKg });
+                RefreshCounter();
+                Assert.AreEqual("应季在架 1 款", Badge().text);
+            });
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StaffTabAlertsWhenApplicantsArriveAndClearsAfterViewingOrDeparture(bool openStaffTab)
+        {
+            WithUi((s, ui) =>
+            {
+                s.EventsEnabled = false;
+                GameSessionTests.PostFirstRecruitmentNotice(s);
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                var dot = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>(true))
+                    .Single(panel => panel.name == "StaffAlertDot").gameObject;
+                void RefreshDock() => typeof(GameUi).GetMethod("RefreshDock", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(ui, null);
+
+                s.Clock.Restore(new GameDate(1), GameSession.CandidateMinute - 1);
+                RefreshDock();
+                Assert.False(dot.activeSelf, "告示已贴时，应聘者尚未到店");
+                s.AdvanceClock(1);
+                RefreshDock();
+                Assert.True(dot.activeSelf);
+
+                if (openStaffTab)
+                {
+                    ui.DebugSelectTab(5);
+                    Assert.AreEqual(GameSession.CandidatesPerNotice, s.Candidates.Count);
+                    ui.DebugSelectTab(0);
+                }
+                else
+                {
+                    s.Clock.Restore(s.Clock.Today, GameSession.CandidateLeaveMinute - 1);
+                    s.AdvanceClock(1);
+                    RefreshDock();
+                }
+                Assert.False(dot.activeSelf);
+            });
+        }
+
+        [Test]
+        public void CounterRestoresScrollAfterContentShrinksAndGrows()
+        {
+            WithUi((s, ui) =>
+            {
+                s.Clock.Restore(s.Clock.Today, 600);
+                s.PlayerShop.SetHours(480, 1200);
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                var dock = (RectTransform)ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>())
+                    .Single(panel => panel.name == "ShopDock");
+                var scroll = dock.GetComponentsInChildren<ScrollRect>().Single();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                const float shortOverflow = 8f;
+                const float position = 28f;
+                float heightAdjustment = scroll.content.rect.height - shortOverflow - scroll.viewport.rect.height;
+                dock.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, dock.rect.height + heightAdjustment);
+
+                // Changing the opening hours adds or removes the closed notice on this tab.
+                s.PlayerShop.SetHours(660, 1200);
+                ui.RebuildDock();
+                Assert.Greater(scroll.content.rect.height - scroll.viewport.rect.height, position);
+                scroll.content.anchoredPosition = Vector2.up * position;
+                ui.RebuildDock();
+                Assert.AreEqual(position, scroll.content.anchoredPosition.y, .5f);
+
+                s.PlayerShop.SetHours(480, 1200);
+                ui.RebuildDock();
+                Assert.AreEqual(shortOverflow, scroll.content.anchoredPosition.y, .5f);
+
+                s.PlayerShop.SetHours(660, 1200);
+                ui.RebuildDock();
+                Assert.AreEqual(position, scroll.content.anchoredPosition.y, .5f);
+            });
+        }
+
         [Test]
         public void InteriorShowsEveryPresentEmployeeWithDistinctPositionsAndRealIdentity()
         {

@@ -397,6 +397,7 @@ namespace PCShopSell.Game.UI
                     string liked = item.Interest == null ? "" : "  <color=#80551F>· 对方喜欢</color>";
                     var button = Ui.Size(Ui.Button(list, $"<b>{item.Title}</b>{liked}\n{ActivityDescriptionText(item.Info)}", () =>
                     { selectedId = item.Id; w.Rebuild(); }, 17, Ui.SelectedButton(selected.Id == item.Id)), -1, 59);
+                    AddVenueButtonIcon(button, item.Activity, null, 42);
                     button.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
                     button.name = "CityActivityOffer_" + item.Id;
                 }
@@ -512,11 +513,9 @@ namespace PCShopSell.Game.UI
                 var dishProp = definition?.Id == "dinner" ? (choice == 0 ? EventCgProp.Meal : EventCgProp.Stew) : EventCgProp.None;
                 illustration = new EventCgFrame("friend_meal", dishProp, activity.HostId, service, seated: true);
             }
-            bool animateOnOpen = true;
-            OpenWindow(solo ? "活动结算" : "相处结算", illustration != null ? 1180 : solo ? 780 : 960, 650, w =>
+            OpenActivitySettlementWindow(solo ? "活动结算" : "相处结算", illustration != null ? 1180 : solo ? 780 : 960,
+                (w, reveal) =>
             {
-                var reveal = animateOnOpen ? NewUiReveal() : null;
-                animateOnOpen = false;
                 var overview = Ui.Row(w.Content, illustration != null ? 84 : 98, 14);
                 var heading = SettlementCard(overview, "ActivityOverview", 2);
                 reveal?.Fade(heading, 0f);
@@ -542,26 +541,9 @@ namespace PCShopSell.Game.UI
                     ? $"{activity.ActualEnd - activity.ActualStart} 分钟" : "—";
                 Line(duration, minutes, 24);
 
-                RectTransform details;
-                RectTransform memoryColumn;
-                if (illustration != null)
-                {
-                    var spread = Ui.Row(w.Content, -1, 12);
-                    var layout = spread.GetComponent<HorizontalLayoutGroup>();
-                    layout.childAlignment = TextAnchor.UpperLeft;
-                    layout.childForceExpandHeight = false;
-
-                    memoryColumn = Ui.Size(Ui.Rect(spread, "ActivityIllustrationColumn"), 0, -1, 1.2f);
-                    Ui.VList(memoryColumn, 8, 0);
-                    w.DialogIllustration = BuildEventCg(memoryColumn, illustration, 320);
-
-                    details = Ui.Size(Ui.Rect(spread, "ActivityResultsColumn"), 0, -1, 1);
-                    Ui.VList(details, 8, 0);
-                }
-                else
-                {
-                    details = memoryColumn = w.Content;
-                }
+                var (memoryColumn, details) = illustration != null
+                    ? BuildActivitySettlementColumns(w, illustration, 320)
+                    : (w.Content, w.Content);
 
                 if (activity.PlayerStatsAfter == null || activity.PlayerStatsAfter.Length == 0)
                 {
@@ -597,22 +579,53 @@ namespace PCShopSell.Game.UI
                         Para(memory, activity.EndReason, 16, Ui.Dim);
                 }
 
-                var footer = Ui.Row(w.Content, 44, 10);
                 bool completed = activity.State == CityActivityPhase.Completed && !activity.HasPartialSettlement;
                 string status = activity.HasPartialSettlement ? "已提前结算"
                     : completed && !solo ? "已记入人脉记录" : GameSession.CityPhaseText(activity.State);
-                Ui.Size(Ui.Label(footer, status, 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
                 bool hasFarewell = S.PendingCommunityActivityClue(activity.Id) >= 0
                     || !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
                 string doneLabel = hasFarewell ? "继续交谈" : returnLabel ?? (solo ? "完成" : "收好这段回忆");
-                Ui.Size(Ui.Button(footer, doneLabel, () =>
+                BuildActivitySettlementFooter(w, status, completed, doneLabel, () =>
                 {
                     w.Close();
                     if (hasFarewell) OpenActivityFarewell(activity, onComplete);
                     else onComplete?.Invoke();
-                }, 18, Ui.ButtonHot), 200, 44);
+                });
+            }, () => _openCityActivitySettlements.Remove(activityId));
+        }
+
+        private void OpenActivitySettlementWindow(string title, float width, Action<Window, UiReveal> build, Action onClosed)
+        {
+            bool animateOnOpen = true;
+            OpenWindow(title, width, 650, w =>
+            {
+                var reveal = animateOnOpen ? NewUiReveal() : null;
+                animateOnOpen = false;
+                build(w, reveal);
                 PlayUiReveal(reveal);
-            }, onClosed: () => _openCityActivitySettlements.Remove(activityId), fitContent: true);
+            }, onClosed: onClosed, fitContent: true);
+        }
+
+        private (RectTransform Illustration, RectTransform Results) BuildActivitySettlementColumns(Window w,
+            EventCgFrame illustration, float height)
+        {
+            var spread = Ui.Row(w.Content, -1, 12);
+            var layout = spread.GetComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childForceExpandHeight = false;
+            var memory = Ui.Size(Ui.Rect(spread, "ActivityIllustrationColumn"), 0, -1, 1.2f);
+            Ui.VList(memory, 8, 0);
+            if (illustration != null) w.DialogIllustration = BuildEventCg(memory, illustration, height);
+            var details = Ui.Size(Ui.Rect(spread, "ActivityResultsColumn"), 0, -1, 1);
+            Ui.VList(details, 8, 0);
+            return (memory, details);
+        }
+
+        private static void BuildActivitySettlementFooter(Window w, string status, bool completed, string doneLabel, Action done)
+        {
+            var footer = Ui.Row(w.Content, 44, 10);
+            Ui.Size(Ui.Label(footer, status, 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
+            Ui.Size(Ui.Button(footer, doneLabel, done, 18, Ui.ButtonHot), 200, 44);
         }
 
         private void OpenCityActivityNoShow(CityActivity activity)
@@ -699,15 +712,29 @@ namespace PCShopSell.Game.UI
             string values = before.HasValue ? $"{before.Value:0.#} → {after:0.#}" : $"{after:0.#}";
             var valueText = Ui.Size(Ui.Label(row, values, 16, TextAnchor.MiddleLeft, Ui.Dim), 0, -1, 1);
             if (!before.HasValue) return;
-            double delta = Math.Round(after - before.Value, 1);
+            BuildSettlementDelta(row, after - before.Value, reveal, delay,
+                current => valueText.text = $"{before.Value:0.#} → {before.Value + current:0.#}");
+        }
+
+        private static void SettlementDelta(Transform parent, string label, double delta, UiReveal reveal, float delay)
+        {
+            var row = Ui.Row(parent, 30, 6);
+            Ui.Size(Ui.Label(row, label, 16), 0, -1, 1);
+            BuildSettlementDelta(row, delta, reveal, delay);
+        }
+
+        private static void BuildSettlementDelta(Transform row, double change, UiReveal reveal, float delay,
+            Action<double> updateValue = null)
+        {
+            double delta = Math.Round(change, 1);
             var color = delta > 0 ? Ui.Good : delta < 0 ? Ui.FlatDown : Ui.Dim;
-            var deltaText = Ui.Size(Ui.Label(row, $"<b>{delta:+0.#;-0.#;0}</b>", 22, TextAnchor.MiddleRight, color), 68);
+            var label = Ui.Size(Ui.Label(row, $"<b>{delta:+0.#;-0.#;0}</b>", 22, TextAnchor.MiddleRight, color), 68);
             if (reveal == null || delta == 0) return;
-            reveal.Add(valueText.transform, delay, .34f, progress =>
+            reveal.Add(label.transform, delay, .34f, progress =>
             {
-                double change = (after - before.Value) * progress;
-                valueText.text = $"{before.Value:0.#} → {before.Value + change:0.#}";
-                deltaText.text = $"<b>{Math.Round(change, 1):+0.#;-0.#;0}</b>";
+                double current = change * progress;
+                updateValue?.Invoke(current);
+                label.text = $"<b>{Math.Round(current, 1):+0.#;-0.#;0}</b>";
             });
         }
 

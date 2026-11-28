@@ -329,7 +329,12 @@ namespace PCShopSell.Game.UI
         private void OpenManagedShopHours(Window parent, OwnedShop shop)
         {
             OpenWindow("营业时间 · " + S.ShopTitle(shop), 650, 240, w =>
-                BuildShopHoursControls(w.Content, shop.Sim, shop, () => { w.Rebuild(); parent.Rebuild(); RebuildDock(); }));
+            {
+                var row = Ui.Row(w.Content, 44, 6);
+                Ui.Size(Ui.Label(row, "营业时间", 16), 76, 36);
+                BuildShopHoursControls(row, shop.Sim, () => { w.Rebuild(); parent.Rebuild(); RebuildDock(); });
+                BuildShopHoursNotice(w.Content, shop);
+            });
         }
     }
 }

@@ -15,16 +15,21 @@ namespace PCShopSell.Game.UI
 
         private const int HudTopInset = 6;
         private const int HudCompactTopHeight = 54;
-        private const int HudStackedTopHeight = 78;
         private const int HudStackedPrimaryHeight = 38;
+        private const int HudStackedStatusHeight = 42;
+        private const int HudStackedTopHeight = HudStackedPrimaryHeight + HudStackedStatusHeight + 4;
+        private const int HudOverlayReferenceHeight = 78;
         private const int HudFunctionGap = 4;
         private const int HudFunctionHeight = 60;
         private const int HudStatusGap = 6;
         private const int HudDateWidth = 254, HudCashWidth = 250;
+        private const int HudLocationWidth = 208, HudStatsWidth = 324;
         private const int HudFoldWidth = 166, HudNoticeWidth = 134, HudMenuWidth = 106;
         private const int HudSystemWidth = HudFoldWidth + HudNoticeWidth + HudMenuWidth + 2 * HudStatusGap;
         private int _hudTopHeight = HudCompactTopHeight;
         private RectTransform _hudTopBar, _hudTopRow, _hudStatusRow;
+        private Text _hudHunger, _hudHealth, _hudStress, _hudEnergy, _hudFame;
+        private Image _hudEnergyFill;
         private LayoutElement _hudTimeLayout;
         private float _hudTimePreferredWidth;
         private RectTransform _hudTravelRow;
@@ -38,7 +43,7 @@ namespace PCShopSell.Game.UI
         private const int HudTravelHeight = 62;
         private const int HudTravelTop = 8 + HudTravelHeight;
         private const int HudTravelButtonHeight = 48;
-        private float HudFunctionOffset => _hudTopHeight - HudStackedTopHeight
+        private float HudFunctionOffset => _hudTopHeight - HudOverlayReferenceHeight
             + (HudFunctionsVisible ? HudFunctionGap + HudFunctionHeight + 2 : 0);
         private float _appliedHudFunctionOffset = -1;
         private RectTransform _appliedShopDock, _appliedHomeDock;
@@ -71,6 +76,61 @@ namespace PCShopSell.Game.UI
             else label.rectTransform.Anchor(0, 0, 1, 0, 46, 1, 10, -22);
             label.verticalOverflow = VerticalWrapMode.Overflow;
             return label;
+        }
+
+        private void BuildHudPlayerStats(Transform parent)
+        {
+            var stats = Ui.Size(Ui.Panel(parent, "HudPlayerStats", Color.clear), HudStatsWidth);
+            stats.Tip(StatsTip);
+            var upper = Ui.Row(stats.transform, 20, 4).Anchor(0, .5f, 1, 1, 6, 2, 6, 0);
+            var lower = Ui.Row(stats.transform, 20, 4).Anchor(0, 0, 1, .5f, 6, 0, 6, 2);
+
+            _hudHunger = BuildHudStat(upper, UiIcon.Hunger);
+            _hudHealth = BuildHudStat(upper, UiIcon.Health);
+            _hudStress = BuildHudStat(upper, UiIcon.Stress);
+            _hudEnergy = BuildHudStat(lower, UiIcon.Energy, width: 196, surface: Ui.SelectionSurface);
+            _hudFame = BuildHudStat(lower, UiIcon.Prestige, width: 112);
+
+            _hudEnergy.rectTransform.Anchor(0, 0, 0, 1, 26, 0, -137, 0);
+            var energyCell = _hudEnergy.transform.parent;
+            _hudEnergyFill = Ui.Bar(energyCell, 0, Ui.ButtonHot);
+            var track = _hudEnergyFill.transform.parent.GetComponent<Image>();
+            track.color = new Color32(220, 193, 152, 255);
+            track.rectTransform.Anchor(0, .5f, 1, .5f, 137, -4, 7, -4);
+            track.raycastTarget = _hudEnergyFill.raycastTarget = false;
+        }
+
+        private static Text BuildHudStat(Transform parent, UiIcon icon, int width = 0, Color? surface = null)
+        {
+            var cell = Ui.Size(Ui.Panel(parent, "HudStat_" + icon, surface ?? Ui.HudTile), width, flexWidth: 1);
+            Ui.Round(cell);
+            cell.raycastTarget = false;
+            var artwork = Ui.Artwork(cell.transform, icon);
+            if (artwork != null) artwork.rectTransform.Anchor(0, .5f, 0, .5f, 5, -9, -23, -9);
+            var label = Ui.Label(cell.transform, "", 16);
+            label.fontStyle = FontStyle.Bold;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.rectTransform.Anchor(0, 0, 1, 1, 26, 0, 4, 0);
+            return label;
+        }
+
+        private void RefreshHudPlayerStats(PlayerStats player)
+        {
+            _hudHunger.text = $"饱腹 {System.Math.Ceiling(player.Hunger):0}";
+            _hudHunger.color = player.Hunger <= HungerCriticalThreshold ? Ui.Warn
+                : player.Hunger <= HungerWarningThreshold ? Ui.Accent : Ui.TextColor;
+            _hudHealth.text = $"健康 {player.Health:0}";
+            _hudStress.text = $"压力 {player.Stress:0}";
+            _hudStress.color = player.Stress >= PlayerStats.HighStressThreshold ? Ui.Warn : Ui.TextColor;
+            _hudFame.text = $"名望 {S.PlayerShop.Reputation:0.0}";
+
+            bool exhausted = S.EnergyExhausted;
+            _hudEnergy.text = exhausted ? $"精力耗尽 {Ui.Hm(S.EnergyAwakeMinutesLeft)}"
+                : $"精力 {player.Energy:0}/{player.MaxEnergy:0}";
+            _hudEnergy.color = exhausted ? Ui.Warn : Ui.TextColor;
+            float energy = exhausted ? 0 : Mathf.Clamp01((float)(player.Energy / player.MaxEnergy));
+            _hudEnergyFill.rectTransform.anchorMax = new Vector2(energy, 1);
+            _hudEnergyFill.enabled = energy > 0;
         }
 
         private void BuildHudTimeControls(Transform parent)
@@ -269,7 +329,7 @@ namespace PCShopSell.Game.UI
                 if (stacked)
                 {
                     _hudTopRow.Anchor(0, 1, 1, 1, 0, -1 - HudStackedPrimaryHeight, 0, 1);
-                    _hudStatusRow.Anchor(0, 0, 1, 0, 0, 1, 0, -37);
+                    _hudStatusRow.Anchor(0, 0, 1, 0, 0, 1, 0, -1 - HudStackedStatusHeight);
                     FitHudRow(_hudTopRow, availableWidth);
                     FitHudRow(_hudStatusRow, availableWidth);
                 }

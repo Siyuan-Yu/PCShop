@@ -296,9 +296,22 @@ namespace PCShopSell.Game.UI
                     Line(parent, item.ArtifactIdentified ? "收购师判断 · " + GameSession.UsedConditionName(item)
                         : "收购师暂时看不准真伪。", 16, Ui.Dim);
                 var bid = UsedAmountEditor(parent, "我的报价", guided ? item.Asking : Draft(item.Asking), 1, 1, 1000000, SaveDraft);
+                var feedback = Ui.Panel(parent, "UsedOfferFeedback", Ui.WarningSurface);
+                feedback.raycastTarget = false;
+                Ui.VList(feedback.rectTransform, 0, 8);
+                var feedbackText = Para(feedback.transform, "", 16, Ui.Warn);
+                feedback.gameObject.SetActive(false);
                 Primary("BuyUsed_", "出价收购", () =>
                 {
-                    if (!S.OfferUsedPrice(id, bid())) return;
+                    if (!S.OfferUsedPrice(id, bid(), out var blocker))
+                    {
+                        feedbackText.text = blocker ?? "这位卖家已不再等待报价。";
+                        feedback.gameObject.SetActive(true);
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(parent);
+                        parent.GetComponentInParent<ScrollRect>().verticalNormalizedPosition = 0f;
+                        SoundFx.Play(Sfx.Error);
+                        return;
+                    }
                     PlayUsedDeskInteraction(FigureInteraction.Register);
                     if (guided) S.RecordOpeningUsedDeskPurchase(id);
                     Complete(true, 1);

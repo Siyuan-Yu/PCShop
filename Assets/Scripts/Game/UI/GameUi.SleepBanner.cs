@@ -6,6 +6,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private Canvas _timeAdvanceCanvas;
+        private RectTransform _timeAdvanceCard;
         private Text _timeAdvanceText;
         private ActivityProgress _sleepProgress;
 
@@ -19,22 +20,26 @@ namespace PCShopSell.Game.UI
                 var shield = Ui.Panel(_timeAdvanceCanvas.transform, "InputShield", new Color(0, 0, 0, .6f));
                 shield.rectTransform.Fill();
                 shield.raycastTarget = true;
-                var card = Ui.Panel(shield.transform, "Progress", Ui.PanelBg2);
-                card.rectTransform.Anchor(.5f, .5f, .5f, .5f, -240, -48, -240, -48);
-                _timeAdvanceText = Ui.Label(card.transform, "", 24, TextAnchor.MiddleCenter);
-                _timeAdvanceText.rectTransform.Fill(12);
+                _timeAdvanceCard = Ui.Panel(shield.transform, "Progress", Ui.PanelBg2).rectTransform;
+                _timeAdvanceText = Ui.Label(_timeAdvanceCard, "", 24, TextAnchor.MiddleCenter);
                 _timeAdvanceText.raycastTarget = false;
-                _sleepProgress = ActivityProgress.Create(card.transform, ActivityProgressKind.Sleep);
-                _sleepProgress.rectTransform.Anchor(0, 0, 0, 0, 22, 14, -22 - ActivityProgress.Width, -14 - ActivityProgress.Height);
+                _sleepProgress = ActivityProgress.Create(_timeAdvanceCard, ActivityProgressKind.Sleep);
+                const float halfBar = ActivityProgress.Width / 2;
+                _sleepProgress.rectTransform.Anchor(.5f, 0, .5f, 0, -halfBar, 14, -halfBar, -14 - ActivityProgress.Height);
             }
             _timeAdvanceCanvas.gameObject.SetActive(true);
-            bool resting = S.TimeAdvanceLabel is "正在休息" or "正在恢复体力";
-            _sleepProgress.gameObject.SetActive(resting);
+            SetTimeAdvanceLayout(S.TimeAdvanceLabel is "正在休息" or "正在恢复体力");
             _timeAdvanceText.text = S.TimeAdvanceLabel;
-            _timeAdvanceText.alignment = resting ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
-            if (resting) _timeAdvanceText.rectTransform.Anchor(0, .51f, 1, 1, 22, 0, 22, 8);
-            else _timeAdvanceText.rectTransform.Fill(12);
             RefreshTimeAdvance();
+        }
+
+        private void SetTimeAdvanceLayout(bool resting)
+        {
+            float halfWidth = resting ? ActivityProgress.Width / 2 + 32 : 240;
+            _timeAdvanceCard.Anchor(.5f, .5f, .5f, .5f, -halfWidth, -48, -halfWidth, -48);
+            _sleepProgress.gameObject.SetActive(resting);
+            if (resting) _timeAdvanceText.rectTransform.Anchor(0, 0, 1, 0, 12, 54, 12, -82);
+            else _timeAdvanceText.rectTransform.Fill(12);
         }
 
         internal void HideTimeAdvance()
@@ -48,9 +53,7 @@ namespace PCShopSell.Game.UI
             if (_timeAdvanceText == null) return;
             if (S.TimeAdvanceError != null)
             {
-                _sleepProgress.gameObject.SetActive(false);
-                _timeAdvanceText.rectTransform.Fill(12);
-                _timeAdvanceText.alignment = TextAnchor.MiddleCenter;
+                SetTimeAdvanceLayout(false);
                 _timeAdvanceText.text = S.TimeAdvanceError;
                 return;
             }
@@ -64,8 +67,6 @@ namespace PCShopSell.Game.UI
         private Text _hungerText;
         private const int HungerWarningThreshold = 25;
         private const int HungerCriticalThreshold = 10;
-        private const string HungerWarningInk = "#FFD287";
-        private const string HungerCriticalInk = "#FFB0A8";
 
         /// <summary>深夜提醒：屏幕正中间一条闪烁的横幅，不挡鼠标、不暂停时间。</summary>
         private void BuildSleepBanner(Transform root)
@@ -98,14 +99,6 @@ namespace PCShopSell.Game.UI
             _hungerText = Ui.Label(_hungerBanner.transform, "", 25, TextAnchor.MiddleCenter);
             _hungerText.rectTransform.Fill(7);
             _hungerBanner.gameObject.SetActive(false);
-        }
-
-        private static string HungerHudText(double hunger)
-        {
-            string status = $"饱腹 {System.Math.Ceiling(hunger):0}";
-            if (hunger > HungerWarningThreshold) return status;
-            string ink = hunger <= HungerCriticalThreshold ? HungerCriticalInk : HungerWarningInk;
-            return $"<b><color={ink}>{status}</color></b>";
         }
 
         private void UpdateHungerBanner(double hunger)

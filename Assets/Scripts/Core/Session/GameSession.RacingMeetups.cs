@@ -47,11 +47,13 @@ namespace PCShopSell.Core.Session
         public bool Player, Invited;
     }
 
+    [Serializable]
     public sealed class RaceRelationshipChange
     {
         public string PersonId, Name;
         public int Before, After;
         public bool Invited;
+        internal RaceRelationshipChange Copy() => (RaceRelationshipChange)MemberwiseClone();
     }
 
     public sealed class RaceSettlement

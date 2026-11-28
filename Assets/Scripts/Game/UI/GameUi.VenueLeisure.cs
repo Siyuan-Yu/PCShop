@@ -220,8 +220,9 @@ namespace PCShopSell.Game.UI
                             int option = i;
                             var drink = drinks[i];
                             string caption = $"{GameSession.VenueServiceName(drink.Definition, drink.Choice)} · {session.CityActivityEntryPrice(drink.Definition, drink.Choice, booking)}";
-                            Ui.Size(Ui.Button(row, caption, () => { selected = option; w.RequestRebuild(); }, 17,
+                            var button = Ui.Size(Ui.Button(row, caption, () => { selected = option; w.RequestRebuild(); }, 17,
                                 Ui.SelectedButton(selected == i)), 0, 40, 1);
+                            AddVenueButtonIcon(button, drink.Definition, drink.Choice, 30);
                         }
                     }
                 }

@@ -146,6 +146,8 @@ namespace PCShopSell.Game.UI
             var e = item.Entry;
             if (e.Kind == "brand_expo") return "展会报到";
             if (e.Kind == "repair") return "师傅上门";
+            if (e.VenueSponsorId != null)
+                return S.VenueSponsorships.FirstOrDefault(a => a.Id == e.VenueSponsorId)?.Title ?? item.Label;
             if (e.ActivityId != null)
             {
                 var activity = S.CityActivities.FirstOrDefault(a => a.Id == e.ActivityId);

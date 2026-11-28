@@ -311,9 +311,11 @@ namespace PCShopSell.Game.UI
             bool meal = S.MealDeliveryTutorialPaused;
             bool scooter = S.ScooterTutorialPaused;
             bool bank = !scooter && S.BankTutorialPaused;
-            bool canShow = !S.OpeningGuidesFinished && !MainMenuOpen && !S.IsGameOver && !S.IsWorking && !S.Racing && !_ctrl.Placing
+            bool guideAvailable = !MainMenuOpen && !S.IsGameOver && !S.IsWorking && !S.Racing && !_ctrl.Placing
                 && !_ctrl.PetFocusActive && !PopupOpen && !QuestAnnouncementBlocksGuide && S.Trip == null
                 && (_guideRoot == null || !_guideRoot.gameObject.activeSelf);
+            bool canShow = guideAvailable && !S.OpeningGuidesFinished;
+            bool sponsorGuide = guideAvailable && S.VenueSponsorGuidePaused;
             if (meal && canShow && !OpeningMealRestricted && _mealDeliveryTutorialWindow?.Closed != false)
             {
                 OpenMealDeliverySettings(null);
@@ -338,7 +340,7 @@ namespace PCShopSell.Game.UI
                 && FindQuestShortcut(_trackedQuestTravelDestination) is ShortcutMenu shortcut)
             {
                 travelShortcut = shortcut;
-                travelHint = shortcut.Kind == SleepShortcut ? "点底栏「住处」\n先回家休息"
+                travelHint = shortcut.Kind == SleepShortcut ? $"点底栏「{SleepShortcutLabel}」"
                     : "点底栏快捷前往\n" + ShortcutPlaceName(shortcut.Kind, _trackedQuestTravelDestination);
             }
             Button travelTarget = travelShortcut?.Main;
@@ -462,13 +464,13 @@ namespace PCShopSell.Game.UI
                     if (!ReferenceEquals(target, _requiredGuideTarget)) Canvas.ForceUpdateCanvases();
                 }
             }
-            else if (canShow && S.VenueSponsorGuidePaused)
+            else if (sponsorGuide)
             {
                 (target, text) = VenueSponsorGuideTarget(top);
                 top = AnyModalOpen ? _windows[_windows.Count - 1] : null;
             }
             SetOpeningTravelShortcut(travelLesson ? travelShortcut : null);
-            bool show = canShow && target != null && target.IsInteractable() && target.gameObject.activeInHierarchy
+            bool show = (canShow || sponsorGuide) && target != null && target.IsInteractable() && target.gameObject.activeInHierarchy
                 && (top == null || target.transform.IsChildOf(top.Root));
             RequiredTravelGuideVisible = show && travelLesson;
             S.FocusOpeningTravelTutorial(RequiredTravelGuideVisible);
@@ -656,7 +658,7 @@ namespace PCShopSell.Game.UI
             if (S.OpeningRenovationTravelDestination is Place shop)
                 return (shop, "点底栏快捷回店摆放设施\n" + ShortcutPlaceName(OwnedShopShortcut, shop));
             if (S.OpeningStaffTravelHomePending)
-                return (SelectedShortcut(SleepShortcut), "今天已打烊\n点底栏的住宅快捷入口回家");
+                return (SelectedShortcut(SleepShortcut), $"今天已打烊\n点底栏「{SleepShortcutLabel}」");
             return (null, null);
         }
 

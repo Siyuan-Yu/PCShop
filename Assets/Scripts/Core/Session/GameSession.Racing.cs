@@ -246,6 +246,8 @@ namespace PCShopSell.Core.Session
             var v=_garage.Find(g=>g.Id==_raceVehicle);ActiveRace=null;_raceVehicle=null;
             Time.SetSpeed(_raceCitySpeed);Time.SetPaused(_raceCityPaused);
             if (_collectorTrialDriving) return FinishCollectorTrial(r);
+            var community = _venueSponsorships.LastOrDefault(a => a.VenueId == r.Track.Id && a.Running && a.PlayerJoined);
+            var communityStatsBefore = community == null ? null : CityActivityPlayerStats();
             v.Condition=Math.Max(0,v.Condition-2-r.Damage);double injury=0;
             if(r.Damage>5&&Random.Chance(Math.Min(.8,r.Damage/60))){injury=Math.Min(30,5+r.Damage*.4)*(1-RacingInjuryReduction);Player.Health=Math.Max(1,Player.Health-injury);}
             Player.SpendEnergy(8);string key=r.Track.Id+":"+MotorCatalog.RaceClass(r.Model.Kind)+(_drivingEventBooking != null ? ":event:"+_drivingEventBooking.Kind : r.PaidPractice ? ":practice-lap" : r.Practice?":practice":r.Meeting==RaceMeeting.None?":event":":race");
@@ -282,7 +284,7 @@ namespace PCShopSell.Core.Session
             string resultTitle = r.Practice ? r.Abandoned ? "练习已结束" : "练习完成"
                 : r.Abandoned ? "已退赛" : $"{raceTitle ?? RacingSchedule.Name(r.Meeting)} · 第 {r.Position} / {r.CompetitorCount} 名";
             LastRaceReport=resultTitle+" · 用时 "+(r.Elapsed+r.Penalty).ToString("0.00")+"秒（罚时 "+r.Penalty.ToString("0")+"秒）\n奖金 ¥"+prize.ToString("N0")+" · 车况 "+v.Condition.ToString("0")+"% · "+(injury>0?"碰撞受伤，健康 -"+injury.ToString("0"):"未受伤");
-            CaptureVenueCommunityRaceResult(r, position);
+            CaptureVenueCommunityRaceResult(community, r, position, communityStatsBefore);
             LastRaceSettlement.Extra = SettleRacingBatchRace(r, v);
             int minutes = r.PaidPractice ? Math.Min(r.Lap, r.Laps) * CityLifeCatalog.ManualAttemptMinutes : 30;
             if (r.PaidPractice)

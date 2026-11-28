@@ -56,12 +56,16 @@ namespace PCShopSell.Core.Session
         public GoodsLot[] Lots = Array.Empty<GoodsLot>();
         public int DispatchedCount, Sold, Returned, Expired;
         public bool Running, Completed, Cancelled, PlayerRegistered, PlayerJoined;
-        public bool TravelReminderSeen, SettlementNoticePending;
+        public bool SettlementNoticePending;
         public int FitnessRounds;
         public string PlayerResult;
         public bool MarketPassGranted;
         public string[] PlayedTogether = Array.Empty<string>();
+        public double[] SupplementalPlayerChanges = Array.Empty<double>();
+        public RaceRelationshipChange[] RaceRelationships = Array.Empty<RaceRelationshipChange>();
         public double Awareness, Reputation, PurchaseIntent;
+        public bool ShopStandingRecorded;
+        public double AwarenessBefore, ReputationBefore;
         public bool SalePriceInvalid;
         public string Status => Cancelled ? "已取消" : Completed ? "已结算" : Running ? "进行中" : "已安排";
 
@@ -71,6 +75,8 @@ namespace PCShopSell.Core.Session
             copy.Guests = Guests?.ToArray() ?? Array.Empty<string>();
             copy.Arrived = Arrived?.ToArray() ?? Array.Empty<string>();
             copy.PlayedTogether = PlayedTogether?.ToArray() ?? Array.Empty<string>();
+            copy.SupplementalPlayerChanges = SupplementalPlayerChanges?.ToArray() ?? Array.Empty<double>();
+            copy.RaceRelationships = RaceRelationships?.Select(change => change.Copy()).ToArray() ?? Array.Empty<RaceRelationshipChange>();
             copy.Product = string.IsNullOrEmpty(Product?.Id) ? null : Product.Copy();
             copy.Lots = Lots?.Where(lot => lot != null).Select(lot => lot.Copy()).ToArray() ?? Array.Empty<GoodsLot>();
             return copy;
@@ -85,14 +91,6 @@ namespace PCShopSell.Core.Session
         private const string VenueSponsorPrefix = "venue-sponsor:";
         private readonly List<VenueSponsorship> _venueSponsorships = new();
         public IReadOnlyList<VenueSponsorship> VenueSponsorships => _venueSponsorships;
-        public VenueSponsorship PendingVenueSponsorReminder()
-        {
-            long now = Clock.Now.TotalMinutes;
-            return _venueSponsorships.Where(a => a.FeeCents > 0 && !a.Completed && !a.TravelReminderSeen
-                && now >= a.Starts - ReminderLeadMinutes && now < a.Ends && City.HasPlace(a.VenueId))
-                .OrderBy(a => a.Starts).FirstOrDefault();
-        }
-
         public VenueSponsorship PendingVenueSponsorSettlement() =>
             _venueSponsorships.FirstOrDefault(a => a.Completed && a.SettlementNoticePending);
 
@@ -351,12 +349,12 @@ namespace PCShopSell.Core.Session
                     .OrderBy(p => Array.IndexOf(record.Guests, p.PersonId)).Take(record.DispatchedCount).ToArray();
                 bool ready = VenueHasNpcOnDuty(venue) && VenueCommunityOpen(venue, VenueCommunityAt(venue), now, 1);
                 if (now < record.Starts + 15 && (!ready || arrived.Length < record.DispatchedCount)) continue;
+                record.Arrived = arrived.Select(p => p.PersonId).ToArray();
                 if (!ready || arrived.Length < 3)
                 {
                     FinishVenueSponsor(record, shop, true);
                     continue;
                 }
-                record.Arrived = arrived.Select(p => p.PersonId).ToArray();
                 record.Running = true;
                 ReleaseVenueSponsorGuests(record, keepArrived: true);
                 foreach (var person in arrived)
@@ -412,10 +410,13 @@ namespace PCShopSell.Core.Session
                 Ledger.Credit(Clock.Today, "推广退款", Money.FromCents(record.FeeCents), record.Title, VenueSponsorLedger(record, "退款", shop));
             else if (!cancelled && record.FeeCents > 0)
             {
+                record.AwarenessBefore = shop.Sim.Awareness;
+                record.ReputationBefore = shop.Sim.ShopReputation;
                 record.Awareness = VenueSponsorAwareness(record.Arrived.Length, record.UsesTieredSponsorship);
                 record.Reputation = VenueSponsorReputation(record.Arrived.Length, record.UsesTieredSponsorship);
                 shop.Sim.AdjustShopAwareness(record.Awareness);
                 shop.Sim.AdjustShopReputation(record.Reputation);
+                record.ShopStandingRecorded = true;
             }
             ReleaseVenueSponsorGuests(record, keepArrived: false);
             record.Sold = sold;

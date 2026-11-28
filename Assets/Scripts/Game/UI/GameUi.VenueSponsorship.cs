@@ -80,7 +80,7 @@ namespace PCShopSell.Game.UI
                     var report = S.VenueSponsorships.FirstOrDefault(a => a.Id == view.ReportId);
                     if (report != null)
                     {
-                        BuildVenueSponsorReport(parent, report);
+                        BuildVenueCommunityDetails(parent, report);
                         BuildVenueCommunityActions(parent, w, place, view, report);
                     }
                     break;
@@ -113,6 +113,11 @@ namespace PCShopSell.Game.UI
                     Cost: a.Completed ? null : VenueCommunityParticipationCost(place, a),
                     Open: (Action)(() =>
                 {
+                    if (a.Completed)
+                    {
+                        OpenVenueSponsorReport(a.Id);
+                        return;
+                    }
                     view.Page = VenueSponsorPage.Report;
                     view.ReportId = a.Id;
                     w.Rebuild();
@@ -151,7 +156,7 @@ namespace PCShopSell.Game.UI
             }
             foreach (var activity in all)
                 AddCard(activity.Title, activity.Starts, activity.Duration, activity.Status, activity.Description,
-                    activity.Cost, activity.Completed, activity.Open);
+                    activity.Cost, activity.Completed, activity.Open, activity.Completed ? "查看结算" : "查看详情");
             if (all.Length == 0 && !offer) Line(parent, "近期暂无公开活动。", 18, Ui.Dim);
 
             void AddCard(string title, long start, long duration, string status, string detail, string cost,
@@ -261,7 +266,7 @@ namespace PCShopSell.Game.UI
             var active = S.ActiveVenueCommunity(venue);
             if (active != null && (active.FeeCents > 0 || active.Running))
             {
-                BuildVenueSponsorReport(parent, active);
+                BuildVenueCommunityDetails(parent, active);
                 BuildVenueCommunityActions(parent, w, venue, view, active);
                 return false;
             }
@@ -426,35 +431,23 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void BuildVenueSponsorReport(Transform parent, VenueSponsorship activity)
+        private void BuildVenueCommunityDetails(Transform parent, VenueSponsorship activity)
         {
             Line(parent, activity.Title + " · " + activity.Status, 24, Ui.Accent);
             var fee = Money.FromCents(activity.FeeCents);
             var sponsor = fee.IsPositive ? $" · {activity.ShopName}赞助 {Ui.Emphasize((-fee).ToString(), Ui.Warn)}" : "";
-            var player = activity.PlayerJoined ? " · 你已参加" : activity.Completed && !activity.Cancelled && activity.FeeCents > 0
-                ? " · 你未参加" : activity.PlayerRegistered ? " · 已报名" : "";
+            var player = activity.PlayerJoined ? " · 你已参加" : activity.PlayerRegistered ? " · 已报名" : "";
             var venueName = S.City.HasPlace(activity.VenueId) ? S.City.GetPlace(activity.VenueId).Name : activity.VenueId;
             Line(parent, $"{CityTime(activity.Starts)} · {venueName}{sponsor}{player}", 17, Ui.Dim);
-            if (!activity.Completed)
+            if (S.City.HasPlace(activity.VenueId))
             {
-                if (S.City.HasPlace(activity.VenueId))
-                {
-                    var venue = S.City.GetPlace(activity.VenueId);
-                    string description = VenueCommunityDescription(venue);
-                    if (!string.IsNullOrEmpty(description)) Para(parent, description, 18);
-                    Line(parent, VenueCommunityParticipationCost(venue, activity), 17, Ui.Dim);
-                }
-                Line(parent, activity.Running ? $"实际到场街坊 {activity.Arrived.Length} 人"
-                    : activity.FeeCents > 0 ? "场所按时组织 · 可自选是否到场" : "场所负责组织 · 已记入日程", 18, Ui.Good);
+                var venue = S.City.GetPlace(activity.VenueId);
+                string description = VenueCommunityDescription(venue);
+                if (!string.IsNullOrEmpty(description)) Para(parent, description, 18);
+                Line(parent, VenueCommunityParticipationCost(venue, activity), 17, Ui.Dim);
             }
-            else if (activity.Cancelled)
-                Line(parent, "未能举办" + (fee.IsPositive ? " · 赞助费已退回 " + Ui.Emphasize("+" + fee, Ui.Good) : ""), 18, Ui.Warn);
-            else
-            {
-                Line(parent, $"实际到场街坊 {activity.Arrived.Length} 人", 19, Ui.Good);
-                if (activity.FeeCents > 0)
-                    Line(parent, $"柜台知名度 +{activity.Awareness:0.0}　柜台口碑 +{activity.Reputation:0.0}", 19, Ui.Good);
-            }
+            Line(parent, activity.Running ? $"实际到场街坊 {activity.Arrived.Length} 人"
+                : activity.FeeCents > 0 ? "场所按时组织 · 可自选是否到场" : "场所负责组织 · 已记入日程", 18, Ui.Good);
             if (activity.Arrived.Length > 0)
                 Para(parent, string.Join("、", activity.Arrived.Select(id => S.CityPerson(id)?.Name ?? id)), 16, Ui.Dim);
             if (!string.IsNullOrWhiteSpace(activity.PlayerResult))
@@ -462,17 +455,7 @@ namespace PCShopSell.Game.UI
             if (activity.VenueId == GameSession.OldMarketVenueId)
                 Line(parent, "本场主题 · " + OldMarketHuntCatalog.Stalls[GameSession.VenueMarketTheme(activity.Starts)], 17, Ui.Accent);
             if (activity.Product is GameSession.EventStock product)
-            {
-                if (activity.SalePriceInvalid) Line(parent, "门店现价已低于或等于活动价，本场特卖未售。", 16, Ui.Warn);
-                else if (activity.Completed && !activity.Cancelled)
-                    Line(parent, $"活动特卖购买意愿 {activity.PurchaseIntent:P0}", 16, Ui.Good);
-                var revenue = Money.FromCents(activity.RevenueCents);
-                string income = revenue.IsPositive ? Ui.Emphasize("+" + revenue, Ui.Good) : revenue.ToString();
-                Line(parent, !activity.Completed ? $"{product.Name} · 备货 {product.Count} 件 · {Money.FromCents(activity.SaleCents)}"
-                    : $"{product.Name} · 售出 {activity.Sold} 件 · 退回 {activity.Returned} 件"
-                        + (activity.Expired > 0 ? $" · 过期 {activity.Expired} 件" : "")
-                        + $" · 收入 {income}", 17);
-            }
+                Line(parent, $"{product.Name} · 备货 {product.Count} 件 · {Money.FromCents(activity.SaleCents)}", 17);
         }
 
         private void BuildVenueCommunityActions(Transform parent, Window w, Place venue, VenueSponsorView view, VenueSponsorship activity)
@@ -555,29 +538,13 @@ namespace PCShopSell.Game.UI
             else if (S.RunningCityActivity is CityActivity activity) TryOpenVenueActivityCg(activity);
         }
 
-        private void CheckVenueSponsorPopups()
+        private void CheckVenueSponsorSettlement()
         {
             if (AnyModalOpen || S.IsGameOver || S.IsWorking || S.IsTimeAdvancing || S.Racing || ExpoHudOpen
                 || S.CityActivityExclusive || S.FishingActive || OnsiteInputActive || KaraokeInputActive
                 || _ctrl.Placing || _ctrl.PetFocusActive || S.PendingEvent != null) return;
             if (S.PendingVenueSponsorSettlement() is VenueSponsorship settlement)
-            {
                 OpenVenueSponsorReport(settlement.Id);
-                return;
-            }
-            if (S.PendingVenueSponsorReminder() is not VenueSponsorship activity) return;
-
-            var venue = S.City.GetPlace(activity.VenueId);
-            OpenWindow("赞助活动 · 赴约提醒", 620, 320, w =>
-            {
-                Line(w.Content, activity.Title, 23, Ui.Accent);
-                Line(w.Content, $"{venue.Name} · {CityTime(activity.Starts)} · {activity.ShopName}赞助", 17, Ui.Dim);
-                Para(w.Content, "由场所负责举办。你可以留在店里，活动结束后也会收到结算。", 18);
-                var actions = Ui.Row(w.Content, 42, 8);
-                Ui.FitButtonWidth(Ui.Button(actions, "这次不去", w.Close, 18, Ui.ButtonSecondary), 42);
-                Ui.FitButtonWidth(Ui.Button(actions, VenueSponsorGoLabel(activity), () => GoToVenueSponsor(activity),
-                    18, Ui.ButtonHot), 42);
-            }, onClosed: () => activity.TravelReminderSeen = true, fitContent: true);
         }
 
         private string VenueSponsorGoLabel(VenueSponsorship activity) =>
@@ -597,19 +564,19 @@ namespace PCShopSell.Game.UI
         {
             var activity = S.VenueSponsorships.FirstOrDefault(a => a.Id == id);
             if (activity == null) return;
-            bool settled = activity.Completed;
-            OpenWindow(settled && activity.FeeCents > 0 ? "赞助活动结算" : activity.Title, 760, 550, w =>
+            if (activity.Completed)
             {
-                BuildVenueSponsorReport(w.Content, activity);
+                OpenCompletedVenueActivity(activity);
+                return;
+            }
+            OpenWindow(activity.Title, 760, 550, w =>
+            {
+                BuildVenueCommunityDetails(w.Content, activity);
                 var actions = Ui.Row(w.Content, 42, 8);
-                Ui.FitButtonWidth(Ui.Button(actions, settled ? "继续游戏" : "返回", w.Close, 18,
-                    settled ? Ui.ButtonHot : Ui.ButtonSecondary), 42);
-                if (!settled && S.City.HasPlace(activity.VenueId))
+                Ui.FitButtonWidth(Ui.Button(actions, "返回", w.Close, 18, Ui.ButtonSecondary), 42);
+                if (S.City.HasPlace(activity.VenueId))
                     Ui.FitButtonWidth(Ui.Button(actions, VenueSponsorGoLabel(activity), () => GoToVenueSponsor(activity),
                         18, Ui.ButtonHot), 42);
-            }, onClosed: () =>
-            {
-                if (settled) activity.SettlementNoticePending = false;
             }, fitContent: true);
         }
     }

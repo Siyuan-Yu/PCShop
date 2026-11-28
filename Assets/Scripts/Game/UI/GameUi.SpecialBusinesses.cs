@@ -40,6 +40,8 @@ namespace PCShopSell.Game.UI
 
         private void BuildClothingSeasonBrief(Transform parent)
         {
+            var shop = S.PlayerShop;
+            var racks = ShelfKinds.GoodsKinds.Where(kind => kind.Id.StartsWith("clothing_", StringComparison.Ordinal)).ToArray();
             Color edge = Color.Lerp(Ui.SuccessSurface, Ui.Good, .25f);
             var card = Ui.Size(Ui.FlatPanel(parent, "ClothingSeasonBrief", Ui.SuccessSurface, edge), -1, 68);
             card.raycastTarget = false;
@@ -60,12 +62,9 @@ namespace PCShopSell.Game.UI
             badge.raycastTarget = false;
             var match = Ui.Label(badge.transform, "", 15, TextAnchor.MiddleCenter, Ui.Good);
             match.rectTransform.Anchor(0, 0, 1, 1, 7, 0, 7, 0);
-            long lastMinute = long.MinValue;
             void Refresh()
             {
                 long minute = S.Clock.Now.TotalMinutes;
-                if (minute == lastMinute) return;
-                lastMinute = minute;
                 string season = CityWeather.Season(minute);
                 double temperature = S.CityAirTemperature;
                 var (category, examples) = season switch
@@ -74,15 +73,28 @@ namespace PCShopSell.Game.UI
                     "冬" => ("冬装", "厚外套、保暖长裤"),
                     _ => ("春秋装", "夹克、长袖、衬衫")
                 };
-                var outfit = Outfits.All.Where(item => item.Id != Outfits.Default
-                        && OutfitFitsTemperature(item, temperature)
-                        && ClothingProducts.IsInSeason(item.ProductId, minute))
-                    .OrderBy(item => item.WholesaleBasePrice).FirstOrDefault();
-
                 weather.text = $"<b>{season}季</b>  <size=15>{temperature:0}°C</size>";
                 recommendation.text = $"<b>主推{category}</b>  {examples}";
-                match.text = outfit == null ? "暂无适温应季款" : $"当前适温 · {outfit.Name}";
-                match.color = outfit == null ? Ui.Dim : Ui.Good;
+
+                var onShelf = racks.SelectMany(rack => shop.ShelfFillOf(rack).Goods)
+                    .Where(line => line.Value > 0 && ClothingProducts.IsInSeason(line.Key, minute)).ToArray();
+                string availability;
+                if (onShelf.Length > 0)
+                {
+                    int preferred = onShelf.Count(line => ClothingProducts.Outfit(line.Key) is OutfitDef outfit
+                        && OutfitFitsTemperature(outfit, temperature));
+                    availability = $"应季在架 {onShelf.Length} 款" + (preferred > 0 ? $" · 适温 {preferred} 款" : "");
+                }
+                else if (racks.SelectMany(rack => rack.GiftIds)
+                    .Any(id => shop.Stock.GoodsCount(id) > 0 && ClothingProducts.IsInSeason(id, minute)))
+                    availability = "应季货在后仓";
+                else if (shop.Queue.Any(customer => ClothingProducts.IsInSeason(customer.GoodsId, minute)))
+                    availability = "应季款结账中";
+                else availability = "暂无应季库存";
+
+                if (match.text == availability) return;
+                match.text = availability;
+                match.color = onShelf.Length > 0 ? Ui.Good : Ui.Dim;
                 float badgeWidth = Mathf.Ceil(match.preferredWidth) + 14;
                 badge.rectTransform.Anchor(1, 0, 1, 0, -14 - badgeWidth, 7, 14, -30);
             }
@@ -112,7 +124,6 @@ namespace PCShopSell.Game.UI
         private void BuildSpecialCounter()
         {
             var shop=S.CurrentShop;var state=S.SpecialBusiness(shop.Place.Id);
-            ShopHoursRow(shop.Sim);
             if (shop.RetailKind == "restaurant") BuildRestaurantCounter(state);
             else BuildUsedCounter(state);
         }

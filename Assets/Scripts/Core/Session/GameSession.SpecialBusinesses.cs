@@ -243,23 +243,46 @@ namespace PCShopSell.Core.Session
             item.Asking=Math.Max(1,(long)(UsedValues[item.Product]*factor*Random.Range(.55,.85)));
             item.Minimum=Math.Max(1,(long)(item.Asking*Random.Range(.65,.95)));return item;
         }
-        private bool BuyUsed(OwnedShop shop,SpecialBusinessState state,UsedItem item,long bid,long at=-1)
+        private bool BuyUsed(OwnedShop shop, SpecialBusinessState state, UsedItem item, long bid, out string blocker, long at = -1)
         {
+            blocker = null;
             long minute=at<0?Clock.Now.TotalMinutes:at;
             if(item==null||!item.WaitingForPurchase||item.ExpiresAt<=minute||bid<1||bid>1000000)return false;
             if(state.BudgetDay!=(int)(minute/1440)){state.BudgetDay=(int)(minute/1440);state.SpentToday=0;}
-            if(bid<item.Minimum)return Fail("卖家没有接受这个报价，可提高报价或放弃。");
+            if (bid < item.Minimum)
+            {
+                blocker = "卖家觉得报价太低。可加价再试，或拒收。";
+                return false;
+            }
             int stock = UsedStockCount(state);
             int limit = UsedStockLimit(shop);
-            if (stock >= limit) return Fail($"旧物库存已满（{stock}/{limit} 件）。请先卖出旧物，或增加二手转售品货架。");
-            var payment=Money.FromYuan(bid);
-            if(!Ledger.TryDebit(Clock.Today,"进货",payment,"二手收购 "+UsedNames[item.Product],LedgerAttribution.ForShop(shop.Place.Id,"used:"+item.Id+":buy","采购")))return Fail("现金不足。");
+            if (stock >= limit)
+            {
+                blocker = $"旧物库存已满（{stock}/{limit} 件）。请先卖出旧物，或增加二手转售品货架。";
+                return false;
+            }
+            var payment = Money.FromYuan(bid);
+            if (!Ledger.TryDebit(Clock.Today, "进货", payment, "二手收购 " + UsedNames[item.Product],
+                LedgerAttribution.ForShop(shop.Place.Id, "used:" + item.Id + ":buy", "采购")))
+            {
+                blocker = "现金不足。";
+                return false;
+            }
             item.Owned=true;item.Cost=bid;state.SpentToday+=bid;Say("已收购"+UsedNames[item.Product]+"，支付 ¥"+bid+"。请鉴定后确认售价上架。");return true;
         }
-        public bool OfferUsedPrice(int id,long bid)
+        public bool OfferUsedPrice(int id, long bid) =>
+            OfferUsedPrice(id, bid, out var blocker) || blocker != null && Fail(blocker);
+
+        public bool OfferUsedPrice(int id, long bid, out string blocker)
         {
-            if(!SpecialPlayer(CurrentShop)||CurrentShop.RetailKind!="secondhand"||!CanServeSpecialShop(CurrentShop,Clock.Now,true))return Fail("请到可以接待卖家的二手旧物店办理收购。");
-            var s=SpecialBusiness(CurrentShop.Place.Id);return BuyUsed(CurrentShop,s,s.Used.FirstOrDefault(i=>i.Id==id),bid);
+            var shop = CurrentShop;
+            if (!SpecialPlayer(shop) || shop.RetailKind != "secondhand" || !CanServeSpecialShop(shop, Clock.Now, true))
+            {
+                blocker = "请到可以接待卖家的二手旧物店办理收购。";
+                return false;
+            }
+            var state = SpecialBusiness(shop.Place.Id);
+            return BuyUsed(shop, state, state.Used.FirstOrDefault(item => item.Id == id), bid, out blocker);
         }
         public bool DeclineUsedSeller(int id)
         {
@@ -349,8 +372,12 @@ namespace PCShopSell.Core.Session
                 estimate.Condition = identified ? seller.Condition : seller.Claim;
                 long bid = AutomaticUsedOffer(seller, estimate, state, Ledger.Balance.Yuan);
                 // A worker only commits the high acquisition price after identifying an artifact.
-                if ((artifact && !identified) || bid < seller.Minimum || !BuyUsed(shop,state,seller,bid,minute))
+                string blocker = null;
+                if ((artifact && !identified) || bid < seller.Minimum || !BuyUsed(shop, state, seller, bid, out blocker, minute))
+                {
+                    if (blocker != null) Fail(blocker);
                     state.Used.Remove(seller);
+                }
             }
             foreach(var item in state.Used.Where(i=>i.Owned&&!i.Sold).ToArray())
             {

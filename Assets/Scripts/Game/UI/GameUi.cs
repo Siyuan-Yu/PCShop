@@ -140,7 +140,7 @@ namespace PCShopSell.Game.UI
         private Text _noticeCountText;
         private const KeyCode NoticeHotkey = KeyCode.N;
         private int _unreadNotices;
-        private Text _dateText, _timeWeatherText, _cashText, _statsText, _placeText, _hintText, _chaseText;
+        private Text _dateText, _timeWeatherText, _cashText, _placeText, _hintText, _chaseText;
         private readonly List<(Button b, VehicleKind kind)> _vehicleButtons = new List<(Button, VehicleKind)>();
         private float _slowTimer;
         private int _slowHudPhase;
@@ -257,7 +257,7 @@ namespace PCShopSell.Game.UI
                 UpdateEventBatch();
                 ShowPendingPropertyContractPopup();
                 ShowPendingScheduledPropertyPopup();
-                if (refreshSlowHud && slowPhase == 0) CheckVenueSponsorPopups();
+                if (refreshSlowHud && slowPhase == 0) CheckVenueSponsorSettlement();
             }
             RefreshOpeningKindChoice();
             UpdateWorkScreen();
@@ -336,14 +336,12 @@ namespace PCShopSell.Game.UI
 
             BuildHudTimeControls(row);
 
-            _placeText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleCenter), HudDateWidth, flexWidth: 1);
+            _placeText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleCenter), HudLocationWidth, flexWidth: 1);
             _placeText.resizeTextForBestFit = true;
             _placeText.resizeTextMinSize = 15;
             _placeText.resizeTextMaxSize = 17;
             _placeText.lineSpacing = .85f;
-            _statsText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleLeft, Ui.Dim), HudCashWidth, flexWidth: 1);
-            _statsText.lineSpacing = .85f;
-            _statsText.Tip(StatsTip);
+            BuildHudPlayerStats(_hudStatusRow);
             BuildHudSystemControls(_hudStatusRow);
             BuildHudShortcuts(root);
 
@@ -392,7 +390,7 @@ namespace PCShopSell.Game.UI
             divider.raycastTarget = false;
             divider.rectTransform.Anchor(.5f, 0, .5f, 1, -.5f, 0, -.5f, 0);
             Ui.Size(Ui.Label(brow, "快捷前往", 17), 76, HudTravelButtonHeight);
-            BuildShortcutButton(brow, "住处", SleepShortcut);
+            BuildShortcutButton(brow, SleepShortcutLabel, SleepShortcut);
             BuildShortcutButton(brow, "我的店", OwnedShopShortcut);
             BuildShortcutButton(brow, "批发", WholesaleShortcut);
             BuildShortcutButton(brow, "中介", AgencyShortcut);
@@ -453,11 +451,7 @@ namespace PCShopSell.Game.UI
 
             PlayerStats p = S.Player;
             UpdateHungerBanner(p.Hunger);
-            string stress = $"压力 {p.Stress:0}";
-            if (p.Stress >= PlayerStats.HighStressThreshold) stress = $"<b><color=#9C4634>{stress}</color></b>";
-            _statsText.text = $"{HungerHudText(p.Hunger)}  健康 {Pct(p.Health)}  {stress}\n" + (S.EnergyExhausted
-                ? $"<b><color=#9C4634>精力耗尽 · {S.EnergyAwakeMinutesLeft/60}:{S.EnergyAwakeMinutesLeft%60:00}</color></b>"
-                : $"精力 {Pct(p.Energy)}/{p.MaxEnergy:0} · 名望 {S.PlayerShop.Reputation:0.0}");
+            RefreshHudPlayerStats(p);
 
             string where;
             if (S.Trip != null)
@@ -528,7 +522,6 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private static string Pct(double v) => v.ToString("0");
 
         private static void TravelButtonArtwork(Button button, UiIcon key)
         {

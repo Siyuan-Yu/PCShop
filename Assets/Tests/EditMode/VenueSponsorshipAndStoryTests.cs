@@ -120,21 +120,27 @@ namespace PCShopSell.Tests
             At(s, s.Home.Id);
             long reminderAt = activity.Starts - GameSession.ReminderLeadMinutes;
             s.Clock.Restore(new GameDate((int)(reminderAt / 1440)), (int)(reminderAt % 1440));
-            Assert.AreSame(activity, s.PendingVenueSponsorReminder());
-            activity.TravelReminderSeen = true;
-            Assert.IsNull(s.PendingVenueSponsorReminder());
+            var entry = s.Schedule().Single(e => e.VenueSponsorId == activity.Id);
+            Assert.AreEqual(activity.Starts, entry.Minute);
+            StringAssert.Contains(activity.Title, entry.Text);
 
             activity.Running = true;
             activity.Arrived = activity.Guests.Take(3).ToArray();
+            double awarenessBefore = s.MainShop.Sim.Awareness;
+            double reputationBefore = s.MainShop.Sim.ShopReputation;
             TickSponsorships(s, activity.Ends);
             Assert.True(activity.Completed);
             Assert.False(activity.Cancelled || activity.PlayerJoined);
             Assert.Greater(activity.Awareness, 0);
 
             using var loaded = Reload(s);
-            Assert.AreEqual(activity.Id, loaded.PendingVenueSponsorSettlement()?.Id);
-            Assert.True(loaded.VenueSponsorships.Single().TravelReminderSeen);
-            loaded.PendingVenueSponsorSettlement().SettlementNoticePending = false;
+            var settlement = loaded.PendingVenueSponsorSettlement();
+            Assert.AreEqual(activity.Id, settlement?.Id);
+            Assert.True(settlement.ShopStandingRecorded);
+            Assert.AreEqual(awarenessBefore, settlement.AwarenessBefore);
+            Assert.AreEqual(reputationBefore, settlement.ReputationBefore);
+            Assert.IsEmpty(loaded.VenueCommunitySettledServices(settlement));
+            settlement.SettlementNoticePending = false;
             Assert.IsNull(loaded.PendingVenueSponsorSettlement());
         }
 

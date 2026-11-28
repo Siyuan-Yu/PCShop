@@ -193,6 +193,7 @@ namespace PCShopSell.Game.UI
                     string effects = VenuePlayerEffects(service.Service(confirmed ? booking.ServiceChoice : 0),
                         canInvite || booking?.Participants.Length > 0, compact: true);
                     var row = Ui.Row(goods, showBlocker ? 72 : 58, 9);
+                    AddVenueServiceIcon(row, service, confirmed ? booking.ServiceChoice : 0, 48);
                     string label = $"<b>{title}</b>　<size=15>{ActivityDescriptionText($"{service.Minutes} 分钟")}"
                         + (effects.Length == 0 ? "" : "\n" + effects)
                         + (showBlocker ? "\n" + ActivityDescriptionText(blocker) : "") + "</size>";

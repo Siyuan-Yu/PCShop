@@ -12,7 +12,9 @@ namespace PCShopSell.Game.Runtime
         public const float DefaultPitch = 35f;
         public const float MinPitch = 18f;
         public const float MaxPitch = 78f;
-        private const float StreetMinPitch = 10f;
+        private const float StreetMinPitch = -6f;
+        private const float StreetPerspectivePitch = 10f;
+        private const float DefaultDistance = 120f;
 
         public static float Yaw = DefaultYaw;
         public static float Pitch = DefaultPitch;
@@ -27,6 +29,7 @@ namespace PCShopSell.Game.Runtime
         public float MinSize = 5f;
         public float MaxSize = 60f;
         private Bounds? _cityBounds;
+        private readonly RaycastHit[] _streetCameraHits = new RaycastHit[16];
 
         public void SetCityBounds(Bounds bounds) => _cityBounds = bounds;
 
@@ -108,7 +111,6 @@ namespace PCShopSell.Game.Runtime
         public void Orbit(float dYaw, float dPitch)
         {
             Yaw = Mathf.Repeat(Yaw + dYaw, 360f);
-            // The street camera has near-plane clearance for a shallower angle.
             float minPitch = !_locked && !_edit && _cityBounds.HasValue ? StreetMinPitch : MinPitch;
             Pitch = Mathf.Clamp(Pitch + dPitch, minPitch, MaxPitch);
         }
@@ -145,11 +147,18 @@ namespace PCShopSell.Game.Runtime
         {
             _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, Size, 0.25f);
             Vector3 forward = _curRot * Vector3.forward;
-            float distance = 120f;
+            float distance = DefaultDistance;
             if (!_locked && !_edit && _cityBounds is Bounds bounds)
             {
                 _focus.x = Mathf.Clamp(_focus.x, bounds.min.x, bounds.max.x);
                 _focus.z = Mathf.Clamp(_focus.z, bounds.min.z, bounds.max.z);
+
+                float pitch = Mathf.Asin(Mathf.Clamp(-forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+                if (pitch < StreetPerspectivePitch)
+                {
+                    ApplyStreetPerspective(forward, pitch, bounds.max.y + 1f - _focus.y);
+                    return;
+                }
 
                 // Keep the bottom of the near plane above street geometry at shallow angles.
                 float lowerEdge = _cam.orthographicSize * (_curRot * Vector3.up).y;
@@ -157,7 +166,41 @@ namespace PCShopSell.Game.Runtime
                 float requiredDistance = _cam.nearClipPlane + (lowerEdge + clearance) / -forward.y;
                 distance = Mathf.Max(distance, requiredDistance);
             }
+            _cam.orthographic = true;
             _cam.transform.SetPositionAndRotation(_focus - forward * distance, _curRot);
+        }
+
+        private void ApplyStreetPerspective(Vector3 forward, float pitch, float clearance)
+        {
+            float size = _cam.orthographicSize;
+            float transitionAngle = StreetPerspectivePitch * Mathf.Deg2Rad;
+            float transitionDistance = Mathf.Max(DefaultDistance, _cam.nearClipPlane
+                + (size * Mathf.Cos(transitionAngle) + clearance) / Mathf.Sin(transitionAngle));
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StreetPerspectivePitch, 0f, pitch));
+            float distance = Mathf.Lerp(transitionDistance, size / Mathf.Tan(32f * Mathf.Deg2Rad), blend);
+            Vector3 position = _focus - forward * distance;
+            Vector3 eye = _focus + Vector3.up * .5f;
+            position.y = Mathf.Max(position.y, eye.y);
+
+            Vector3 offset = position - eye;
+            float reach = offset.magnitude;
+            Vector3 direction = offset / reach;
+            int count = Physics.SphereCastNonAlloc(eye, .25f, direction, _streetCameraHits, reach,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float unobstructed = reach;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _streetCameraHits[i];
+                if (hit.collider.TryGetComponent<PlaceMarker>(out _))
+                    unobstructed = Mathf.Min(unobstructed, Mathf.Max(0f, hit.distance - .15f));
+            }
+            position = eye + direction * unobstructed;
+
+            // 在切换处保持跟随目标的画面比例，贴近建筑时限制广角变形。
+            float depth = Mathf.Max(_cam.nearClipPlane, Vector3.Dot(_focus - position, forward));
+            _cam.orthographic = false;
+            _cam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(size / depth) * Mathf.Rad2Deg, 1f, 105f);
+            _cam.transform.SetPositionAndRotation(position, _curRot);
         }
     }
 

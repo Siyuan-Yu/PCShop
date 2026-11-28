@@ -201,6 +201,121 @@ namespace PCShopSell.Game.UI
 
         private void BuildCityVenue(Window w, Place place) => BuildCityVenue(w, place, null);
 
+        // Cell order matches the atlas, from the top-left across each row.
+        private enum VenueActivityIcon
+        {
+            Microphone, Basketball, Football, Golf,
+            Rowboat, Fishing, Billiards, Cinema,
+            FerrisWheel, RollerCoaster, Carousel, RingToss,
+            Poker, Claw, Pachinko, Ticket
+        }
+
+        private static Texture2D _venueActivityAtlas;
+
+        private RectTransform AddVenueServiceIcon(Transform parent, CityActivityDefinition definition, int? choice,
+            float size = 56)
+        {
+            var slot = Ui.Size(Ui.Rect(parent, "VenueServiceIcon"), size, size);
+            // Rows may stretch the slot vertically. Keep the illustration itself square.
+            var square = Ui.Rect(slot, "VenueServiceArtwork");
+            square.anchorMin = square.anchorMax = new Vector2(.5f, .5f);
+            square.sizeDelta = new Vector2(size, size);
+            string business = S.City.HasPlace(definition?.VenueId) ? S.City.GetPlace(definition.VenueId).Business : null;
+            string id = definition?.LogicalId ?? definition?.Id;
+
+            if (business == "venue_restaurant" && choice is int mealChoice)
+            {
+                var dish = Resources.Load<Texture2D>("EventCg/" + RestaurantDishArt(definition, mealChoice));
+                if (dish != null)
+                {
+                    string sideArt = definition.Id.EndsWith("_premium1", StringComparison.Ordinal) ? "prop_tastingsoup"
+                        : definition.Id.EndsWith("_premium2", StringComparison.Ordinal) ? "prop_tastingtofu" : null;
+                    var side = sideArt == null ? null : Resources.Load<Texture2D>("EventCg/" + sideArt);
+                    if (side == null) EventCgImage(square, "Dish", dish);
+                    else
+                    {
+                        EventCgImage(Ui.Rect(square, "MainCourse").Anchor(0, .17f, .83f, 1), "Dish", dish);
+                        EventCgImage(Ui.Rect(square, "SideCourse").Anchor(.53f, .06f, 1, .53f), "Dish", side);
+                    }
+                    return slot;
+                }
+            }
+            if (business == "venue_bar")
+            {
+                var drink = choice is int drinkChoice ? definition.Service(drinkChoice).BarDrink : BarDrinkStyle.None;
+                if (drink == BarDrinkStyle.None) FillItemPortrait(square, "soda").Fill();
+                else
+                {
+                    var cup = Ui.Rect(square, "Drink").Fill(2).gameObject.AddComponent<VenueDrinkGraphic>();
+                    cup.Drink = drink;
+                    cup.raycastTarget = false;
+                }
+                return slot;
+            }
+            if (id is "old_market" or "oldmarket_visit" || definition?.VenueId == GameSession.OldMarketVenueId)
+            {
+                FillItemPortrait(square, "oldmarket:radio").Fill();
+                return slot;
+            }
+            var sharedIcon = business == "venue_restaurant" ? UiIcon.Hunger
+                : GameSession.IsParkWalk(definition) || id is "hike" or "park_walk" ? UiIcon.Walk
+                : definition == null || id?.StartsWith("race_", StringComparison.Ordinal) == true ? UiIcon.Racing
+                : id == "market" ? UiIcon.Wholesale
+                : definition.VenueId == "life_expo" ? UiIcon.Display : UiIcon.None;
+            if (sharedIcon != UiIcon.None)
+            {
+                Ui.Artwork(square, sharedIcon)?.rectTransform.Fill(2);
+                return slot;
+            }
+
+            var icon = VenueIconFor(definition, id, business);
+            _venueActivityAtlas ??= Resources.Load<Texture2D>("UiArt/VenueActivities");
+            if (_venueActivityAtlas != null)
+            {
+                const int columns = 4;
+                const float cell = 1f / columns;
+                int index = (int)icon;
+                var image = EventCgImage(square, icon.ToString(), _venueActivityAtlas);
+                image.uvRect = new Rect(index % columns * cell, 1 - (index / columns + 1) * cell, cell, cell);
+            }
+            else Ui.Artwork(square, UiIcon.Leisure)?.rectTransform.Fill(2);
+            return slot;
+        }
+
+        private static VenueActivityIcon VenueIconFor(CityActivityDefinition definition, string id, string business)
+        {
+            switch (GameSession.RideFor(definition.Id))
+            {
+                case AmusementRide.FerrisWheel: return VenueActivityIcon.FerrisWheel;
+                case AmusementRide.RollerCoaster: return VenueActivityIcon.RollerCoaster;
+                case AmusementRide.Carousel: return VenueActivityIcon.Carousel;
+                case AmusementRide.RingToss: return VenueActivityIcon.RingToss;
+            }
+            switch (CityLifeCatalog.LeisureAt(definition.VenueId))
+            {
+                case LeisureGame.Billiards: return VenueActivityIcon.Billiards;
+                case LeisureGame.Cinema: return VenueActivityIcon.Cinema;
+                case LeisureGame.Poker: return VenueActivityIcon.Poker;
+                case LeisureGame.Claw: return VenueActivityIcon.Claw;
+                case LeisureGame.Pachinko: return VenueActivityIcon.Pachinko;
+            }
+            if (id == "football" || definition.Id == CityLifeCatalog.FootballPenaltyId) return VenueActivityIcon.Football;
+            if (id == GameSession.ParkRowingActivityId) return VenueActivityIcon.Rowboat;
+            if (definition.VenueId == GameSession.FishingVenueId) return VenueActivityIcon.Fishing;
+            if (id == "court" || business == "venue_court") return VenueActivityIcon.Basketball;
+            if (id == "golf" || business == "venue_golf") return VenueActivityIcon.Golf;
+            return business == "venue_ktv" ? VenueActivityIcon.Microphone : VenueActivityIcon.Ticket;
+        }
+
+        private void AddVenueButtonIcon(Button button, CityActivityDefinition definition, int? choice, float size)
+        {
+            const float left = 8;
+            AddVenueServiceIcon(button.transform, definition, choice, size)
+                .Anchor(0, .5f, 0, .5f, left, -size / 2, -left - size, -size / 2);
+            var caption = button.GetComponentInChildren<Text>();
+            caption.rectTransform.Anchor(0, 0, 1, 1, left + size + 6, 3, 8, 3);
+        }
+
         private void BuildVenuePasses(Window w, Transform parent, CityActivityDefinition[] definitions,
             CityActivity booking, bool here, string action, string buttonPrefix, Action openPlay)
         {
@@ -223,6 +338,7 @@ namespace PCShopSell.Game.UI
                 string startLabel = booking == null ? "购买并开始" : price.IsPositive && !booking.EntryPaid ? "付款并开始" : "开始";
                 var row = Ui.Row(parent, 72, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                AddVenueServiceIcon(row, definition, choice, 48);
                 string effects = VenuePlayerEffects(definition.Service(choice), canInvite || booking?.Participants.Length > 0, compact: true);
                 var info = Ui.Label(row, $"<b>{(football ? "点球 " : "")}{attempts} {(football ? "球" : "次")}</b>  "
                     + $"<size=15>{ActivityDescriptionText($"全部用完结算 {duration}")}"
@@ -361,6 +477,7 @@ namespace PCShopSell.Game.UI
             {
                 var service = def.Service(choice);
                 var row = Ui.Row(list, amusement || service.Description == null ? 90 : 114, 10);
+                AddVenueServiceIcon(row, def, choice);
                 string introduction = def.Minutes + " 分钟" + (amusement ? " · 1–4 人" : "")
                     + (string.IsNullOrEmpty(service.Description) ? "" : "\n" + service.Description);
                 string effects = VenuePlayerEffects(service);
@@ -417,7 +534,10 @@ namespace PCShopSell.Game.UI
         private void BuildConfirmedVenueAppointment(Window w, CityActivity booking, CityActivityDefinition definition, bool here,
             Transform parent = null)
         {
-            var card = BrandCard(parent ?? w.Content, definition.Name);
+            var card = BrandCard(parent ?? w.Content, null);
+            var heading = Ui.Row(card, 39, 8);
+            AddVenueServiceIcon(heading, definition, booking.ServiceChoice, 38);
+            Ui.Size(Ui.Label(heading, definition.Name, 20, color: Ui.Accent), 0, 39, 1);
             Line(card, $"{CityTime(booking.ScheduledStart)} · {booking.Duration} 分钟", 16, Ui.Dim);
             BuildVenueEffectPreview(card, definition.Service(booking.ServiceChoice), booking.Participants.Length > 0);
             foreach (var person in booking.Participants)
@@ -448,7 +568,10 @@ namespace PCShopSell.Game.UI
             var activity = S.OnsiteActivityAt(place, activityId) ?? S.OnsiteActivityAt(place);
             if (activity == null) return false;
             var definition = S.CityActivityService(activity);
-            var card = BrandCard(w.Content, definition.Name);
+            var card = BrandCard(w.Content, null);
+            var heading = Ui.Row(card, 39, 8);
+            AddVenueServiceIcon(heading, definition, activity.ServiceConfirmed ? activity.ServiceChoice : null, 38);
+            Ui.Size(Ui.Label(heading, definition.Name, 20, color: Ui.Accent), 0, 39, 1);
             int onsite = GameSession.OnsiteNumber(activity.DefinitionId);
             bool tasting = onsite == 53;
             bool drinkTasting = GameSession.IsDrinkTasting(activity);
