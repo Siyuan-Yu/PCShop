@@ -212,6 +212,7 @@ namespace PCShopSell.Game.Runtime
         private readonly AmusementRide _ride;
         private readonly bool _garden;
         private readonly int _seat;
+        private FigureMotion _dateCompanion;
         private float _yaw, _pitch;
         internal readonly RenderTexture Texture;
 
@@ -254,7 +255,40 @@ namespace PCShopSell.Game.Runtime
         internal Vector2 RingViewport(float aim, float power) => _camera.WorldToViewportPoint(
             _stall.TransformPoint(new Vector3(aim * (1.5f / .58f), 1.89f, 1.84f + (power - .6f) * 3.6f)));
 
-        internal void Render(float progress)
+        internal bool BeginDateShot(GameSession session, string personId)
+        {
+            if (_wheelSeat == null || session.CityPerson(personId) is not CityPersonDefinition person) return false;
+            var cabin = _wheelSeat.parent;
+            var figure = Prims.FigureForPerson(cabin, person.Name, CrowdView.PersonClothing(personId),
+                ArtDirection.Cream, 1, personId);
+            CityNpcClothing.Apply(figure, session, personId);
+            figure.transform.localPosition = new Vector3(.78f, -.49f, -.65f);
+            _dateCompanion = figure.GetComponent<FigureMotion>();
+            _dateCompanion.LocomotionEnabled = false;
+            _dateCompanion.SetFurnitureSeatPose(.45f, 1);
+            return true;
+        }
+
+        internal void EndDateShot()
+        {
+            if (_dateCompanion == null) return;
+            _dateCompanion.gameObject.SetActive(false);
+            Kill.It(_dateCompanion.gameObject);
+            _dateCompanion = null;
+        }
+
+        internal void RenderDateShot(float elapsed, bool heldHands)
+        {
+            float looking = Ease(1.3f, 3.35f) * (1f - Ease(6.2f, 7.8f));
+            float reach = heldHands ? Ease(4.2f, 5.2f) * (1f - Ease(6.3f, 7.25f)) : 0f;
+            Render(.5f, looking, reach);
+
+            float Ease(float start, float end) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, elapsed));
+        }
+
+        internal void Render(float progress) => Render(progress, 0, 0);
+
+        private void Render(float progress, float dateTurn, float dateReach)
         {
             Vector3 at, angles;
             if (_ride == AmusementRide.FerrisWheel)
@@ -286,13 +320,27 @@ namespace PCShopSell.Game.Runtime
                 at = _stall.TransformPoint(new Vector3(0, 2.75f, -4.9f));
                 angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.5f, 1.5f)) - at).eulerAngles;
             }
-            _camera.transform.SetPositionAndRotation(at, Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z));
+            var rotation = Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z);
+            if (_dateCompanion != null)
+            {
+                var cabin = _wheelSeat.parent;
+                var companion = _dateCompanion.transform;
+                companion.localRotation = Quaternion.Euler(0, Mathf.Lerp(-18f, -65f, dateTurn), 0);
+                _dateCompanion.SetFurnitureSeatPose(.45f, 1f);
+                if (dateReach > 0f) _dateCompanion.OfferSeatedHand(cabin.TransformPoint(new Vector3(.23f, .32f, -.28f)), dateReach);
+                var closePosition = cabin.TransformPoint(new Vector3(-.42f, .76f, .15f));
+                var closeRotation = Quaternion.LookRotation(cabin.TransformPoint(new Vector3(.69f, .61f, -.62f)) - closePosition);
+                at = Vector3.Lerp(at, closePosition, dateTurn);
+                rotation = Quaternion.Slerp(rotation, closeRotation, dateTurn);
+            }
+            _camera.transform.SetPositionAndRotation(at, rotation);
             _camera.backgroundColor = _worldCamera.backgroundColor;
             _camera.Render();
         }
 
         public void Dispose()
         {
+            EndDateShot();
             if (_wheel != null) AmusementParkView.TurnWheel(_wheel, AmusementParkView.WheelRadius(_garden), 0);
             if (_carousel != null) _carousel.localRotation = Quaternion.identity;
             if (_camera != null) Kill.It(_camera.gameObject);

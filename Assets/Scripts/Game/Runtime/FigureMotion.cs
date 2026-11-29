@@ -84,6 +84,13 @@ namespace PCShopSell.Game.Runtime
             ApplyPose();
         }
 
+        internal void OfferSeatedHand(Vector3 target, float amount)
+        {
+            Vector3 resting = Torso.InverseTransformPoint(_hands[0].position);
+            Vector3 wrist = Vector3.Lerp(resting, Torso.InverseTransformPoint(target), amount);
+            AimLimb(_arms[0], _elbows[0], _hands[0], wrist, new Vector3(-1, -1, 0));
+        }
+
         internal static float WakeEase(float progress, float start, float end) =>
             Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, progress));
 

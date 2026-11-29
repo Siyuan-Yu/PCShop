@@ -79,6 +79,7 @@ namespace PCShopSell.Game.UI
             float duration = wheel ? 24f : ride == AmusementRide.RollerCoaster ? 10f : 8f;
             float elapsed = 0;
             bool talked = false;
+            bool reachedTop = false;
             var companion = activity.Participants.FirstOrDefault(p => session.Relation(p.PersonId) >= 5);
             var name = companion == null ? null : session.CityPerson(companion.PersonId)?.Name;
             const string wheelLookHint = "方向键 / WASD 或按住鼠标右键转头 · V 回正";
@@ -89,11 +90,14 @@ namespace PCShopSell.Game.UI
                 if (talked || companion == null) return;
                 talked = true;
                 string id = companion.PersonId;
-                string firstLine = garden ? "你看，赛道岛就在我们脚下。平时从岸边看，可分不清两座桥离得有多远。"
+                bool returningDate = session.CommunityFerrisDatePartner(activity) == id && session.HasCommunityFerrisDateMemory(id);
+                string firstLine = returningDate ? "还记得上次坐到这儿吗？你看，顺着湖岸又能找到我们走来的路。"
+                    : garden ? "你看，赛道岛就在我们脚下。平时从岸边看，可分不清两座桥离得有多远。"
                     : "你看左边。那条贴着湖拐过去的路，就是我们刚才走过来的地方。";
                 OpenDialogue(id, name, session.CityPersonRole(id), "", null, start: ctx => ctx.Show(firstLine,
-                    new TalkOpt { Label = "你最常去哪边？", Act = () => ctx.Finish(
-                        session.CityTalk(id, "life") ?? "我喜欢沿湖走到人少的地方，在水边坐一会儿。", "继续看风景") }));
+                    new TalkOpt { Label = returningDate ? "继续看湖" : "你最常去哪边？", Act = () => ctx.Finish(
+                        returningDate ? "好。我们慢慢看。" : session.CityTalk(id, "life") ?? "我喜欢沿湖走到人少的地方，在水边坐一会儿。",
+                        "继续看风景") }));
             }, 17, Ui.ButtonHot);
             talk.GetComponent<RectTransform>().Anchor(.74f, .15f, .98f, .85f);
             talk.gameObject.SetActive(false);
@@ -111,6 +115,17 @@ namespace PCShopSell.Game.UI
                 float progress = elapsed / duration;
                 if (wheel)
                 {
+                    if (!reachedTop && elapsed >= duration * .5f)
+                    {
+                        reachedTop = true;
+                        string partner = session.CommunityFerrisDatePartner(activity);
+                        if (partner != null && !session.HasCommunityFerrisDateMemory(partner)
+                            && TryOpenFerrisDate(view, partner, activity))
+                        {
+                            talked = true;
+                            return;
+                        }
+                    }
                     // Ease away from the platform and keep moving slowly through the highest part of the arc.
                     const float revolution = 2f * Mathf.PI;
                     float eased = Mathf.SmoothStep(0, 1, progress);

@@ -11,6 +11,9 @@ namespace PCShopSell.Core.Session
         private const string LuZhi = "life_creator";
         private const string HoldHandsChoice = "partner:hold-hands";
         private const string PersonalTalkChoice = "partner:talk";
+        private const string FerrisDateMemory = "partner-scene:community-ferris:";
+        private const string LinDinnerDateMemory = "partner-scene:lin-dinner:";
+        public const string LinDinnerDatePerson = "lin";
 
         // Each entry is an adult, single character who is open to a relationship.
         private static readonly IReadOnlyDictionary<string, string> PartnerTalk = new Dictionary<string, string>
@@ -181,6 +184,40 @@ namespace PCShopSell.Core.Session
 
         public bool CanTalkToActivityPartner(CityActivity activity) =>
             MomentPerson(activity) is string personId && IsPlayerPartner(personId);
+
+        public string CommunityFerrisDatePartner(CityActivity activity) =>
+            activity?.VenueId == CityLifeCatalog.CommunityFerrisVenue && RideAt(activity) == AmusementRide.FerrisWheel
+                && CanTalkToActivityPartner(activity) ? ActivityPartnerId(activity) : null;
+
+        public bool HasCommunityFerrisDateMemory(string personId) =>
+            personId != null && Flags.Contains(FerrisDateMemory + personId);
+
+        public bool CommunityFerrisDateHeldHands(string personId) =>
+            HasCommunityFerrisDateMemory(personId) && Flags.Contains(FerrisDateMemory + personId + ":hands");
+
+        public void RememberCommunityFerrisDate(CityActivity activity)
+        {
+            if (CommunityFerrisDatePartner(activity) is string personId && Flags.Add(FerrisDateMemory + personId)
+                && HasActivityPartnerInteraction(activity, true)) Flags.Add(FerrisDateMemory + personId + ":hands");
+        }
+
+        public bool IsLinDinnerDate(CityActivity activity) =>
+            activity?.VenueId == "life_restaurant" && CityActivityService(activity)?.Id == "dinner"
+                && CanTalkToActivityPartner(activity) && ActivityPartnerId(activity) == LinDinnerDatePerson;
+
+        public int? LinDinnerDateMemoryDish(string personId)
+        {
+            if (personId != LinDinnerDatePerson) return null;
+            if (Flags.Contains(LinDinnerDateMemory + "0")) return 0;
+            if (Flags.Contains(LinDinnerDateMemory + "1")) return 1;
+            return null;
+        }
+
+        public void RememberLinDinnerDate(CityActivity activity)
+        {
+            if (IsLinDinnerDate(activity) && !LinDinnerDateMemoryDish(LinDinnerDatePerson).HasValue)
+                Flags.Add(LinDinnerDateMemory + (activity.ServiceChoice == 0 ? "0" : "1"));
+        }
 
         public bool HasActivityPartnerInteraction(CityActivity activity, bool holdHands) =>
             activity?.Choices.Contains(holdHands ? HoldHandsChoice : PersonalTalkChoice) == true;

@@ -153,6 +153,7 @@ namespace PCShopSell.Game.UI
                 if (S.RelationshipIllustrationTitle(personId) is string illustrationTitle)
                     Ui.Size(Ui.Button(w.Content, "回看 · " + illustrationTitle,
                         () => OpenRelationshipMemory(personId, illustrationTitle), 17, Ui.ButtonSecondary), -1, 38);
+                BuildDateSceneMemories(w.Content, personId);
                 var memories = S.MemoriesOf(personId).ToArray();
                 const int pageSize = 8;
                 int pages = Math.Max(1, (memories.Length + pageSize - 1) / pageSize);
