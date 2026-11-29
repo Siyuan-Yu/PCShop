@@ -136,7 +136,7 @@ namespace PCShopSell.Game.UI
             PlaceAt(frame.rectTransform, at, new Vector2(size, size));
             RectTransform imgRt = Ui.Rect(frame.transform, "Face").Fill(3);
             var raw = imgRt.gameObject.AddComponent<RawImage>();
-            raw.texture = PortraitOf(c.Id);
+            raw.texture = PortraitForPerson(c.Id);
             CropPortraitToSquare(raw);
             if (raw.texture == null) raw.color = new Color(0.25f, 0.28f, 0.33f);
             var b = imgRt.gameObject.AddComponent<Button>();

@@ -406,12 +406,42 @@ namespace PCShopSell.Core.Session
                 Experience="我做过零售和仓储，普通的工作会按规矩可靠完成。",Recruitable=true,
                 Topics=new[]{"基本工作按岗位规则做，有问题会明确告诉你。","下班后也想保留一点自己的时间。",e.Description??"我在攒一笔应急钱。","我也认识社区里的街坊。"},
                 Stories=new[]{"最初来这座城时，我也从临时工作开始。",e.Description??"现在希望工作和生活都稳定一点。","以后想学一门更熟练的手艺。"}};
+            if (_cityExtraDefinitions.TryGetValue(id, out var generated)) AssignRecruitAppearance(generated);
             if(!_cityPeople.ContainsKey(id))
             {
                 var d=CityPerson(id);string home=City.HasPlace(d.HomeId)?City.CanonicalPlaceId(d.HomeId):Home.Id;var pos=StandOf(City.GetPlace(home));
                 _cityPeople[id]=new CityPersonState {PersonId=id,HomePlaceId=home,Address=City.GetPlace(home).Name+" 员工合租单元",LocationPlaceId=home,X=pos.X,Y=pos.Y};
             }
         }
+
+        private const int RecruitAppearancesPerGroup = 8;
+
+        private void AssignRecruitAppearance(CityPersonDefinition person)
+        {
+            const int total = 2 * RecruitAppearancesPerGroup;
+            if (person.RecruitAppearance > 0 && person.RecruitAppearance <= total) return;
+
+            // 为招聘系统已有的中文名字保留匹配的外观。名字重复时，从同组选择较少使用的立绘。
+            string givenName = person.Name != null && person.Name.Length >= 3 ? person.Name.Substring(1, 2) : "";
+            uint hash = 2166136261;
+            foreach (char c in person.Id) hash = unchecked((hash ^ c) * 16777619);
+            int preferred = givenName switch
+            {
+                "晓燕" => 1, "玉珍" => 2, "婷婷" => 3, "红梅" => 4, "丽丽" => 5,
+                "大伟" => 9, "浩然" => 10, "建国" => 11, "明远" => 12, "志强" => 13,
+                _ => 1 + (int)(hash % total)
+            };
+            int groupStart = (preferred - 1) / RecruitAppearancesPerGroup * RecruitAppearancesPerGroup + 1;
+            var usage = new int[total + 1];
+            foreach (var other in _cityExtraDefinitions.Values)
+                if (other.RecruitAppearance > 0 && other.RecruitAppearance <= total) usage[other.RecruitAppearance]++;
+
+            int selected = preferred;
+            for (int index = groupStart; index < groupStart + RecruitAppearancesPerGroup; index++)
+                if (usage[index] < usage[selected]) selected = index;
+            person.RecruitAppearance = selected;
+        }
+
         private void BindCityCandidate(Employee e)
         {
             InitializeCityPeople();

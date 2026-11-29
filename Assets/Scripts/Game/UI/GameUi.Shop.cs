@@ -331,7 +331,10 @@ namespace PCShopSell.Game.UI
             long waited = customer.WaitingSince.MinutesUntil(S.Clock.Now);
             double? seconds = S.PlayerShop.CheckoutElapsedSeconds(customer);
             string patience = seconds.HasValue ? (seconds.Value >= 12 ? $"<color=#9C4634>已等 {seconds.Value:0} 秒，请尽快结账</color>" : $"已等 {seconds.Value:0} 秒") : $"等了 {waited} 游戏分钟";
-            return $"{customer.ItemName}（{(customer.DisplayTier >= 0 ? "展示机" : customer.GoodsId != null ? "杂货" : customer.ItemBoxed ? "盒装" : "散件")}） <color=#386047>{customer.Spend}</color>\n<size=15>{patience}</size>";
+            string productType = customer.DisplayTier >= 0 ? "展示机" : customer.ResaleId > 0 ? "二手"
+                : customer.GoodsId != null ? "杂货" : customer.ItemBoxed ? "盒装" : "散件";
+            string display = customer.FromDisplay ? $"展示台 +{ShopSimulation.DisplayPremiumPercent}% · " : "";
+            return $"{customer.ItemName}（{productType}） <color=#386047>{customer.Spend}</color>\n<size=15>{display}{patience}</size>";
         }
 
         private string CounterCheckoutHint() => _ctrl.CheckoutPending ? "正在前往收银台，WASD / 方向键可接管"
@@ -792,7 +795,7 @@ namespace PCShopSell.Game.UI
                 double trafficBonus = (shop.StandingArrivalMultiplier - 1) * 100;
                 awarenessNote.text = $"进店客流 {trafficBonus:+0.#;-0.#;0}%";
                 reputation.text = $"{shop.EffectiveShopReputation:0.0}";
-                reputationNote.text = $"购买意愿 {shop.ReputationPurchaseIntentBonus * 100:+0.#;-0.#;0} 个百分点";
+                reputationNote.text = $"购买意愿 {shop.ReputationPurchaseIntentBonus * 100:+0.#;-0.#;0}%";
                 awarenessPresence.SetActive(shop.OwnerOnSite);
                 reputationPresence.SetActive(shop.OwnerOnSite);
             }
@@ -1285,23 +1288,25 @@ namespace PCShopSell.Game.UI
             }
             else AddScheduleButton(heading);
 
-            const int staffRowHeight = 54;
             var staffList = Ui.Rect(C, "ShopStaffList");
-            Ui.VList(staffList, 4, 0);
-            foreach(var assignment in roster)
+            Ui.VList(staffList, 10, 0).padding = new RectOffset(0, 0, 4, 4);
+            foreach (var assignment in roster)
             {
-                var worker=assignment.Person;string personId=S.PersonIdOf(worker);
+                var worker = assignment.Person;
+                string personId = S.PersonIdOf(worker);
                 bool isShopBuyer = assignment.Shop == S.CurrentShop && assignment.Role == EmployeeRole.Buyer;
                 bool needsPlan = isShopBuyer && BuyerNeedsPurchasePlan(worker);
-                var row=Ui.Row(staffList,staffRowHeight,8);row.name="ShopEmployee_"+worker.Id;
+                var row = Ui.Row(staffList, -1, 10);
+                row.name = "ShopEmployee_" + worker.Id;
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 PortraitThumb(row, personId, 46, () => OpenPersonDialogue(personId));
-                var card = Ui.Size(Ui.Button(row, "", () => OpenPersonDialogue(personId), 16, Ui.ButtonBg), 0, staffRowHeight, 1);
-                card.name="ShopEmployeeChat_"+worker.Id;
+                var card = Ui.Size(Ui.Button(row, "", () => OpenPersonDialogue(personId), 17, Ui.ButtonBg), 0, -1, 1);
+                card.name = "ShopEmployeeChat_" + worker.Id;
+                Ui.FlatBorder(card.image, Ui.FlatCardEdge, 1);
+                var cardLayout = Ui.VList((RectTransform)card.transform, 0, 0);
+                cardLayout.padding = new RectOffset(12, needsPlan ? 24 : 12, 7, 7);
                 var label = card.GetComponentInChildren<Text>();
-                label.rectTransform.Anchor(0, 0, 1, 1, 12, 3, 12, 3);
                 label.alignment = TextAnchor.MiddleLeft;
-                label.lineSpacing = .88f;
                 void RefreshEmployeeCard()
                 {
                     var companyTransfer = S.PendingCompanyPostOf(worker.Id);
@@ -1324,7 +1329,8 @@ namespace PCShopSell.Game.UI
                 }
                 RefreshEmployeeCard();
                 _staffRefresh.Add(RefreshEmployeeCard);
-                if (needsPlan) AddStaffAlertDot(card.transform, "PurchaseAlertDot");
+                if (needsPlan)
+                    AddStaffAlertDot(card.transform, "PurchaseAlertDot").AddComponent<LayoutElement>().ignoreLayout = true;
                 if (isShopBuyer)
                 {
                     var purchase = Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(worker.Id), 15,
@@ -1343,8 +1349,8 @@ namespace PCShopSell.Game.UI
 
         private static RectTransform StaffSectionHeading(Transform parent, string title, float titleWidth)
         {
-            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 38);
-            var row = Ui.Row(band.transform, 36, 8).Anchor(0, 0, 1, 1, 12, 1, 8, 1);
+            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 44);
+            var row = Ui.Row(band.transform, 36, 8).Anchor(0, 0, 1, 1, 12, 4, 8, 4);
             Ui.Size(Ui.Label(row, $"<b>{title}</b>", 19), titleWidth, 36);
             return row;
         }

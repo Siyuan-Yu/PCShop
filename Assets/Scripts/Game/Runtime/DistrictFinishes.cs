@@ -98,13 +98,13 @@ namespace PCShopSell.Game.Runtime
             return _meadow;
         }
 
-        internal static void SlattedBench(Transform parent,Vector3 at,float yaw=0)
+        internal static void SlattedBench(Transform parent,Vector3 at,float yaw=0,string seatColor=null)
         {
             var seat=new GameObject("街区木长椅").transform;
             seat.SetParent(parent,false);seat.localPosition=at;seat.localRotation=Quaternion.Euler(0,yaw,0);
             var mesh=new MiniatureDetailMesh();
-            var timber=Mats.Lit(ArtDirection.Hex("C28757"),.20f);
-            var pale=Mats.Lit(ArtDirection.Hex("D6A375"),.20f);
+            var timber=Mats.Lit(ArtDirection.Hex(seatColor??"C28757"),.20f);
+            var pale=seatColor==null?Mats.Lit(ArtDirection.Hex("D6A375"),.20f):timber;
             var iron=Mats.Lit(ArtDirection.Hex("4D5853"),.27f);
             for(int slat=0;slat<4;slat++)
                 mesh.Box(new Vector3(0,.46f,-.23f+slat*.137f),new Vector3(2.32f,.065f,.11f),slat==2?pale:timber);

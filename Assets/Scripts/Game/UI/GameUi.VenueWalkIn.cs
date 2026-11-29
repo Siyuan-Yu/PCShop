@@ -121,6 +121,13 @@ namespace PCShopSell.Game.UI
                         return;
                     }
 
+                    if (!dateSceneOffered && !session.IsLinDinnerDate(activity))
+                    {
+                        dateSceneOffered = true;
+                        string detail = dining ? RestaurantDishArt(definition, activity.ServiceChoice)
+                            : activity.VenueId + "/" + (session.CityIsRaining ? "rain" : "dry") + "/" + (session.Clock.Now.Hour is >= 18 or < 6 ? "night" : "day");
+                        if (TryActivityDate(activity, dining ? DateScene.Dinner : DateScene.Walk, detail)) return;
+                    }
                     CompleteVenueActivityCg(w, activity);
                 };
             }, closable: false, scrollContent: false, showTitleBar: false, fullScreen: true);
@@ -181,7 +188,7 @@ namespace PCShopSell.Game.UI
             return scene;
         }
 
-        private Action<float> BuildRestaurantMealCg(Transform parent, string[] guests, string dishArt, bool dateScene = false)
+        private Action<float> BuildRestaurantMealCg(Transform parent, string[] guests, string dishArt, bool dateScene = false, bool sharedDish = false)
         {
             var background = Resources.Load<Texture2D>("EventCg/friend_meal");
             var scene = BuildActivityCgFrame(parent, "DiningTable", background);
@@ -189,6 +196,7 @@ namespace PCShopSell.Game.UI
 
             const float tableEdge = .28f;
             float portraitWidth = Mathf.Min(.28f, .86f / Mathf.Max(1, guests.Length));
+            RectTransform companionSeat = null;
             for (int i = 0; i < guests.Length; i++)
             {
                 string personId = guests[i];
@@ -197,6 +205,7 @@ namespace PCShopSell.Game.UI
                 float center = guests.Length == 1 ? .73f : Mathf.Lerp(.43f, .86f, i / (float)(guests.Length - 1));
                 var seat = Ui.Rect(scene, "DiningCompanion").Anchor(center - portraitWidth * .5f, tableEdge,
                     center + portraitWidth * .5f, .95f);
+                companionSeat = seat;
                 var image = EventCgImage(seat, personId, portrait);
                 image.rectTransform.pivot = new Vector2(.5f, 0f);
                 if (!seated)
@@ -225,7 +234,23 @@ namespace PCShopSell.Game.UI
                 Dish("prop_tastingrice", .27f, .125f, .44f, .278f);
                 Dish("prop_tastingtofu", .69f, .101f, .88f, .265f);
             }
-            Dish(dishArt, .35f, .035f, .75f, .322f);
+            var mainDish = Dish(dishArt, .35f, .035f, .75f, .322f);
+            if (sharedDish)
+            {
+                dishes.alpha = 1;
+                return t =>
+                {
+                    float reach = DateEase(t, 1.0f, 3.1f);
+                    float lean = DateEase(t, .6f, 1.7f) * (1 - DateEase(t, 2.5f, 4f));
+                    if (mainDish != null)
+                    {
+                        mainDish.Anchor(.46f - .17f * reach, .10f - .075f * reach, .76f - .055f * reach, .32f - .025f * reach);
+                        mainDish.localEulerAngles = Vector3.forward * Mathf.Lerp(9, -4, reach);
+                    }
+                    if (companionSeat != null) companionSeat.localEulerAngles = Vector3.forward * (3 * lean);
+                    tabletop.localScale = Vector3.one * (1 + .026f * DateEase(t, 2.3f, 5.5f));
+                };
+            }
             return elapsed =>
             {
                 float served = Mathf.SmoothStep(0, 1, elapsed / .7f);

@@ -291,7 +291,7 @@ namespace PCShopSell.Game.UI
                 int shown = shop.DisplayPcs.Count;
                 Para(w.Content, "用库存配件装好整机摆上展示台（店正中间）：想买整机的顾客看到就直接抱去收银台结账，不用等你装。" +
                                 $"展台上的机器越多越显眼，想买整机的顾客也越多。展台没有合适的机器且订单未满时，顾客会下装机单（{shop.Settings.BuildOrderDueDays} 天内交付）。", 15, Ui.Dim);
-                Para(w.Content, "整机售价 = 同套配件盒装分卖总价 × 1.20 + 装机手工费。配件调价会同步影响新整机报价。", 15, Ui.Accent);
+                Para(w.Content, $"展示机售价在装机订单价的基础上 +{ShopSimulation.DisplayPremiumPercent}%。订单价为盒装配件分卖总价 × 1.20 再加手工费。", 15, Ui.Accent);
                 Line(w.Content, $"展台上 <b>{shown}/{shop.DisplaySlots}</b> 台　·　想买整机的顾客占 <b>{shop.BuildChance:P0}</b>（展台空着时 {shop.Settings.BuildOrderChance:P0}）", 17);
 
                 Image table = Ui.FlatPanel(w.Content, "Table", Ui.FlatBand);
@@ -365,7 +365,7 @@ namespace PCShopSell.Game.UI
         {
             var kind=S.ShelfKindAt(index);if(kind==null){Para(w.Content,"请选择展示品类。",18);return;}
             int limit=S.DisplayLimitAt(index);
-            Para(w.Content,"按所选品类从后仓自动补货，顾客可直接购买。更换品类时商品仍留在后仓。",17,Ui.Dim);
+            Para(w.Content, $"从后仓自动补货。从这张展示台拿走的商品，售价 +{ShopSimulation.DisplayPremiumPercent}%。", 17, Ui.Dim);
             var quantity=Ui.Row(w.Content,44,8);
             Ui.Size(Ui.Label(quantity,"这张展示台摆放数量",18),230);
             QuantityStepper(w,quantity,"display_"+index,limit,1,6,1,
@@ -373,23 +373,34 @@ namespace PCShopSell.Game.UI
             var fill=S.DisplayFill(index);
             Line(w.Content,kind.Name+" · 可陈列 "+fill.Total+"/"+limit+" 件",21,Ui.Accent);
             Transform list = w.Content;
-            if(fill.Total==0)Para(list,"后仓暂时没有这一品类的商品，可先批发进货，再到“库存”中上架。",18,Ui.Dim);
+            if (fill.Total == 0)
+                Para(list, kind.Id == "secondhand" ? "暂无可陈列的二手商品。" : "后仓暂时没有这一品类的商品，可先批发进货，再到“库存”中上架。", 18, Ui.Dim);
             foreach(var item in fill.Goods)
             {
                 var product=Gifts.Get(item.Key);if(product==null)continue;
                 var row=Ui.Row(list,52,10);
                 ItemPortrait(row, product.Id, 44);
                 Ui.Size(ProductText(row,ProductLabel(product.Name,product.WeightKg,"陈列 "+item.Value+" 件"),18),-1,-1,1);
-                Ui.Size(Ui.Label(row,S.PlayerShop.GoodsPriceOf(item.Key).ToString(),20,TextAnchor.MiddleLeft,Ui.Good),100);
+                Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(S.PlayerShop.GoodsPriceOf(item.Key)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
             }
             foreach(var line in fill.Parts)
             {
                 var row=Ui.Row(list,52,10);
                 ItemPortrait(row, line.Part.Id, 44);
                 Ui.Size(ProductText(row,ProductLabel(line.Part.Name,PartUnitKg(line.Part,line.Boxed),"陈列 "+line.Count+" 件"),18),-1,-1,1);
-                Ui.Size(Ui.Label(row,S.PlayerShop.PriceOf(line.Part,line.Boxed).ToString(),20,TextAnchor.MiddleLeft,Ui.Good),100);
+                Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(S.PlayerShop.PriceOf(line.Part, line.Boxed)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
             }
-            Ui.Size(Ui.Button(w.Content,"从背包或后仓上架商品",OpenRetailListing,18),-1,42);
+            foreach (var offer in fill.Resale)
+            {
+                var row = Ui.Row(list, 52, 10);
+                ItemPortrait(row, offer.Portrait, 44);
+                Ui.Size(ProductText(row, ProductLabel(offer.Name, offer.Kg), 18), -1, -1, 1);
+                Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(Money.FromYuan(offer.Price)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
+            }
+            if (kind.Id != "secondhand")
+                Ui.Size(Ui.Button(w.Content, "从背包或后仓上架商品", OpenRetailListing, 18), -1, 42);
+            else if (S.RetailKind == "secondhand")
+                Ui.Size(Ui.Button(w.Content, "打开收购鉴定台", OpenUsedDesk, 18), -1, 42);
         }
 
         private void BuildDisplayStand(Transform row, int tier, ShopSimulation shop)
@@ -406,7 +417,8 @@ namespace PCShopSell.Game.UI
             Text sn = Ui.Label(screen.transform, $"<b>{PartCatalog.TierName(tier)}整机</b>", 23, TextAnchor.MiddleCenter);
             FillItemPortrait(screen.transform, "pcbuild:" + tier).Anchor(.04f, .25f, .45f, .92f);
             sn.rectTransform.Anchor(.46f, .55f, 1, 1);
-            Text sp = Ui.Label(screen.transform, $"<b>{shop.BuildPrice(tier)}</b>", 25, TextAnchor.MiddleCenter, Ui.Accent);
+            Money displayPrice = ShopSimulation.DisplaySalePrice(shop.BuildPrice(tier));
+            Text sp = Ui.Label(screen.transform, $"<b>{displayPrice}</b>", 25, TextAnchor.MiddleCenter, Ui.Accent);
             sp.rectTransform.Anchor(.46f, .25f, 1, .58f);
             int onShow = shop.DisplayCount(tier);
             string status = (onShow > 0 ? $"展台上 {onShow} 台 · " : "展台上没有 · ") + (ready ? "配件齐" : $"缺 {missing.Count} 样");
@@ -427,7 +439,7 @@ namespace PCShopSell.Game.UI
                 sb.Append($"{mark} <b>{PartCatalog.CategoryName(p.Category)}</b> {pn}  ×{have}\n");
             }
             Money retail = shop.BuildPartsRetailValue(tier);
-            sb.Append($"<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>配件市价参考 {cost}\n盒装分卖合计 {retail}\n整机比配件分卖多收 {shop.BuildPrice(tier) - retail}</color></size>");
+            sb.Append($"<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>配件市价参考 {cost}\n盒装分卖合计 {retail}\n展示机比配件分卖多收 {displayPrice - retail}</color></size>");
             Text ct = Ui.Label(card.transform, sb.ToString(), 14, TextAnchor.MiddleLeft);
             ct.rectTransform.Fill(8);
         }

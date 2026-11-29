@@ -10,7 +10,7 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private Window _governanceWindow;
+        private Window _governanceWindow, _governanceStockOrigin;
         private string _governanceTicker, _governanceInvestor;
         private int _governancePage;
         private bool _governanceBuying = true;
@@ -18,7 +18,7 @@ namespace PCShopSell.Game.UI
         private string _governanceUiStamp;
         private void UpdateGovernanceWindows()
         {
-            string stamp=string.Join("|",S.GovernanceCompanies.Select(g=>g.Ticker+":"+g.TotalShares+":"+g.Trust+":"+string.Join(",",g.Holders.Select(h=>h.OwnerId+"="+h.Shares))+":"+g.ControllerId+":"+g.ManagerId+":"+g.HandoverAt+":"+g.Resolutions.Count(r=>!r.Closed)));
+            string stamp=S.CompanyGovernanceGate+"|"+string.Join("|",S.GovernanceCompanies.Select(g=>g.Ticker+":"+g.TotalShares+":"+g.Trust+":"+string.Join(",",g.Holders.Select(h=>h.OwnerId+"="+h.Shares))+":"+g.ControllerId+":"+g.ManagerId+":"+g.HandoverAt+":"+g.Resolutions.Count(r=>!r.Closed)));
             if(stamp==_governanceUiStamp)return;_governanceUiStamp=stamp;
             if(_governanceWindow!=null&&!_governanceWindow.Closed)_governanceWindow.RequestRebuild();
             if(_stockWindow!=null&&!_stockWindow.Closed)_stockWindow.RequestRebuild();
@@ -26,14 +26,18 @@ namespace PCShopSell.Game.UI
             if(_homeWorkbench!=null&&!_homeWorkbench.Closed&&_workbenchTab==0)_homeWorkbench.RequestRebuild();
         }
         private static readonly Color[] ShareColors={new Color(.61f,.43f,.20f),new Color(.35f,.46f,.39f),new Color(.45f,.44f,.54f),new Color(.64f,.35f,.29f),new Color(.54f,.55f,.45f),new Color(.72f,.67f,.57f)};
-        private void OpenCompanyGovernance(string ticker=null)
+        private void OpenCompanyGovernance(string ticker=null, Window stockOrigin = null)
         {
+            if (S.CompanyGovernanceGate is string blocker) { Toast(blocker); return; }
+            _governanceStockOrigin = stockOrigin;
             _governanceTicker=ticker??_governanceTicker??S.GovernanceCompanies.FirstOrDefault()?.Ticker;
             if(_governanceWindow!=null&&!_governanceWindow.Closed){_governanceWindow.Rebuild();return;}
             _governanceWindow=OpenWindow("公司股权与治理",1320,920,w=>BuildGovernanceWorkspace(w.Content,w,_governanceTicker,true),scrollContent:false);
+            _governanceWindow.OnClosed = () => _governanceStockOrigin = null;
         }
         private void BuildGovernanceWorkspace(Transform parent,Window w,string ticker,bool selector)
         {
+            if (S.CompanyGovernanceGate is string blocker) { Line(parent, blocker, 16, Ui.Warn); return; }
             var companies=S.GovernanceCompanies.ToArray();var current=companies.FirstOrDefault(g=>g.Ticker==ticker)??companies.FirstOrDefault();
             if(current==null){Line(parent,"暂无公司",20,Ui.Dim);return;}
             RectTransform body;
@@ -54,7 +58,6 @@ namespace PCShopSell.Game.UI
             BuildShareDistribution(body,current);
             var tabs=Ui.Row(body,36,7);string[] names={"股权与股东","董事会","控制权与门店"};
             for(int i=0;i<names.Length;i++){int page=i;Ui.Tab(tabs,names[i],()=>{_governancePage=page;w.Rebuild();},_governancePage==i);}
-            if(S.CompanyGovernanceGate!=null)Line(body,S.CompanyGovernanceGate,16,Ui.Warn);
             var area=Ui.Rect(body,"GovernancePage");Ui.VList(area,7,0);Ui.Size(area).GetComponent<LayoutElement>().flexibleHeight=1;
             if(_governancePage==1)BuildGovernanceBoard(area,w,current);
             else if(_governancePage==2)BuildGovernanceControl(area,w,current);
@@ -88,7 +91,22 @@ namespace PCShopSell.Game.UI
             }
             var trade=CompanyCard(row,"股份交易",1.1f);
             Line(trade,"市场可卖 "+S.StockPublicShares(company.Ticker).ToString("N0")+" 股",16,Ui.Dim);
-            CompanyButton(trade,"普通买卖 / 行情",()=>{_stockExpanded=company.Ticker;OpenCityInvestments();});
+            CompanyButton(trade, "普通买卖 / 行情", () =>
+            {
+                var origin = _governanceStockOrigin;
+                if (origin != null && !origin.Closed)
+                {
+                    w.Close();
+                    if (_stockExpanded == company.Ticker) return;
+                    _stockExpanded = company.Ticker;
+                    if (!S.StockWatched(company.Ticker)) _stockWatchOnly = false;
+                    origin.Rebuild();
+                    RevealStock(origin, company.Ticker);
+                    return;
+                }
+                _stockExpanded = company.Ticker;
+                OpenCityInvestments();
+            });
             Line(trade,"大宗交易",19,Ui.Accent);
             var counterpart=S.CompanyInvestors.Where(i=>!i.Id.StartsWith("public:",StringComparison.Ordinal)&&(i.Id.StartsWith("capital_",StringComparison.Ordinal)||S.ShareholderShares(company,i.Id)>0)).ToArray();
             var investor=counterpart.FirstOrDefault(i=>i.Id==_governanceInvestor)??counterpart.FirstOrDefault(i=>S.ShareholderShares(company,i.Id)>0)??counterpart.FirstOrDefault();

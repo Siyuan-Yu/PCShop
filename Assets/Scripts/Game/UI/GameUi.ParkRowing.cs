@@ -35,7 +35,11 @@ namespace PCShopSell.Game.UI
                 {
                     if (S.ParkRowing?.AtDock == true)
                     {
-                        if (S.FinishParkRowing()) w.Close();
+                        void Finish() { if (S.FinishParkRowing()) w.Close(); }
+                        var state = S.ParkRowing;
+                        if (state.Strokes > 0 && TryActivityDate(S.RunningCityActivity, DateScene.Dock,
+                            state.Position >= .5 ? "far" : "near", Finish)) return;
+                        Finish();
                     }
                     else S.ReturnParkRowingToDock();
                 }

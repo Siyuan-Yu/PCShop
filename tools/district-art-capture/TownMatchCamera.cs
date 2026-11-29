@@ -15,6 +15,8 @@ public static partial class TownMatchCamera
 {
     static partial void CaptureWalking(GameController game,string folder);
     static partial void CaptureInteriors(GameController game, ref bool handled);
+    static partial void CaptureVenues(GameController game, ref bool handled);
+    static partial void CaptureServices(GameController game, ref bool handled);
     private const string Pending = "PCShop.DistrictArtCapture";
     private static readonly string[] Regions = { "outskirts", "community", "park", "garden" };
     private static readonly (string id, float size)[] Sites =
@@ -93,6 +95,20 @@ public static partial class TownMatchCamera
     {
         try
         {
+            if (Environment.GetEnvironmentVariable("PCSHOP_SERVICE_SHOTS") == "1")
+            {
+                bool handled = false;
+                CaptureServices(game, ref handled);
+                if (!handled) throw new InvalidOperationException("请安装 ServiceReview.cs。");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("PCSHOP_VENUE_SHOTS") == "1")
+            {
+                bool handled = false;
+                CaptureVenues(game, ref handled);
+                if (!handled) throw new InvalidOperationException("请在复核副本安装 VenueReview.cs。");
+                return;
+            }
             if (Environment.GetEnvironmentVariable("PCSHOP_INTERIORS") == "1")
             {
                 bool handled = false;

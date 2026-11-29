@@ -21,12 +21,12 @@ namespace PCShopSell.Game.UI
             return image;
         }
 
-        private static Texture2D ScenePersonTexture(string id, bool seated, out bool hasSeatedArt)
+        private Texture2D ScenePersonTexture(string id, bool seated, out bool hasSeatedArt)
         {
             var seatedArt = seated ? Resources.Load<Texture2D>("EventCg/person_" + id + "_seated") : null;
             hasSeatedArt = seatedArt != null;
             return seatedArt ?? Resources.Load<Texture2D>("EventCg/person_" + id)
-                ?? ScenePortraits.FromPortrait(PortraitOf(id));
+                ?? ScenePortraits.FromPortrait(PortraitForPerson(id));
         }
 
         private RectTransform BuildEventCg(Transform parent, EventCgFrame frame, float height, bool featureDish = false)

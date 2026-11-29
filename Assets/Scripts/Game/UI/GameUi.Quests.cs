@@ -244,8 +244,8 @@ namespace PCShopSell.Game.UI
                 var (label, action, travel) = QuestAction(q.Target, q.GuideDestination);
                 string heading = q.Target == QuestTarget.CommunityGoal ? "主线目标" : "当前任务";
                 string next = q.Target == QuestTarget.RacingEnrollment ? S.RacingQualificationBlocker ?? q.Short : q.Short;
-                if (q.Target == QuestTarget.BankSecurities && S.BankTutorialPaused)
-                    next = S.BankBorrowTutorialPending ? "在柜台了解借款" : "在柜台打开「证券交易」";
+                if (q.Target == QuestTarget.BankSecurities && S.AtBank)
+                    next = "点借款旁的问号查看说明，再打开「证券交易」。";
                 SetQuestCard(heading, q.Title, next, GuideLocation(q.Target, q.GuideDestination), ProgressOf(q)?.Split('\n')[0], label, action,
                     travelDestination: travel, travelQuestId: q.Id);
             }

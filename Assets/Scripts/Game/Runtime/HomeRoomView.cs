@@ -575,11 +575,12 @@ namespace PCShopSell.Game.Runtime
             foreach (var resident in session.ResidentsAtHome(home))
             {
                 string id = resident.PersonId;
-                string name = session.CityPerson(id).Name;
+                var person = session.CityPerson(id);
+                string name = person.Name;
                 if (!_visitResidents.TryGetValue(id, out var figure))
                 {
                     figure = Prims.FigureForPerson(_root, "VisitResident_" + id, CrowdView.PersonClothing(id),
-                        new Color(.92f, .78f, .62f), .95f, id);
+                        new Color(.92f, .78f, .62f), .95f, id, recruitAppearance: person.RecruitAppearance);
                     figure.AddComponent<CityPersonMarker>().PersonId = id;
                     CityNpcClothing.Apply(figure, session, id);
                     Prims.SignText(figure.transform, name, Vector3.up * 1.85f, 1.8f, .26f, ArtDirection.Cream);

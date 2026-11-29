@@ -10,17 +10,18 @@ namespace PCShopSell.Game.Runtime
         public static void Build(Transform root, Place p, float width, float depth, Material districtLawn = null)
         {
             string kind = (p.Business ?? "").Replace("venue_", "");
+            if (LeisureArchitecture.IsHall(p.Business) || kind is "pachinko" or "claw" or "poker")
+            {
+                LeisureRoomArt.Build(root,p,width,depth);
+                return;
+            }
             if (kind is "ferris" or "amusement")
             {
                 AmusementParkView.Build(root, p, width, depth);
                 return;
             }
-            if (kind == "pachinko")
-            {
-                LeisureVenueEntrance.BuildPachinkoRoom(root, p, width, depth);
-                return;
-            }
             bool walkingPark = kind == "hike" && p.Id != GameSession.FishingVenueId;
+            bool leisureField = kind is "court" or "oldmarket" or "golf";
             bool lawn = kind is "golf" or "park" or "hike";
             Color floor = kind == "court" ? ArtDirection.Sage : ArtDirection.Cream;
             Vector3 plotCenter = new Vector3(0, .045f, depth / 2 - 1);
@@ -29,6 +30,8 @@ namespace PCShopSell.Game.Runtime
             Material ground;
             if (walkingPark)
                 ground = IndustrialMaterials.Surface("paving", ArtDirection.Hex("D3B993"), new Vector2(width / 4, (depth + 6) / 4));
+            else if(kind is "court" or "oldmarket")
+                ground=DistrictFinishes.Tile(p.Tier==0?"venueApron":"venueStone",new Vector2(width/3,depth/3));
             else if (lawn)
                 ground = districtLawn ?? (kind=="park" && width>=30 ? DistrictFinishes.Meadow() : IndustrialMaterials.Surface("meadow", ArtDirection.Hex("7D9859"), venueTiling));
             else
@@ -48,8 +51,9 @@ namespace PCShopSell.Game.Runtime
                     Prims.Box(root,"OutdoorFencePost",new Vector3(x,.85f,depth),new Vector3(.1f,1.7f,.1f),Mats.Lit(ArtDirection.Ink));
                 foreach(float y in new[]{.55f,1.35f})Prims.Box(root,"OutdoorFenceRail",new Vector3(0,y,depth),new Vector3(width,.07f,.07f),Mats.Lit(ArtDirection.Sage));
             }
-            else Prims.Box(root, "BackBoundary", new Vector3(0, 1.5f, depth), new Vector3(width, 3, .2f), Mats.Lit(ArtDirection.Ink));
-            float gateWidth = walkingPark ? Mathf.Min(width - .4f, 10.8f) : width - .4f;
+            else Prims.Box(root, "BackBoundary", new Vector3(0, 1.5f, depth), new Vector3(width, 3, .2f),
+                kind=="oldmarket"?DistrictFinishes.Tile("venueMarketWall",new Vector2(width/6.4f,1)):Mats.Lit(ArtDirection.Ink));
+            float gateWidth = walkingPark ? Mathf.Min(width - .4f, 10.8f) : kind=="golf" ? Mathf.Min(17,width-.4f) : width - .4f;
             bool civicPark = kind=="park" && width>=30;
             Color fascia = walkingPark ? ArtDirection.Hex("945B3C") : ArtDirection.Sage;
             var support = Mats.Lit(walkingPark ? ArtDirection.Hex("79533A") : ArtDirection.Brass);
@@ -70,38 +74,43 @@ namespace PCShopSell.Game.Runtime
             }
             else
             {
-                Prims.Box(root, "EntranceFascia", new Vector3(0, 3.5f, -.1f), new Vector3(gateWidth, .9f, .24f), Mats.Lit(fascia));
-                Prims.SignText(root, p.Name, new Vector3(0, 3.5f, -.25f), gateWidth - .4f, .65f, ArtDirection.Cream);
-                Prims.Box(root, "SignSupportLeft", new Vector3(-gateWidth / 2 + .1f, 1.8f, 0), new Vector3(postSize, 3.6f, postSize), support);
-                Prims.Box(root, "SignSupportRight", new Vector3(gateWidth / 2 - .1f, 1.8f, 0), new Vector3(postSize, 3.6f, postSize), support);
+                Material beam=kind=="golf"?DistrictFinishes.Tile("brushedAlloy",new Vector2(6,1)):Mats.Lit(fascia);
+                if(kind=="golf")support=beam;
+                float gateHeight=kind=="oldmarket"?3.98f:3.5f,postHeight=gateHeight+.10f;
+                Prims.Box(root, "EntranceFascia", new Vector3(0, gateHeight, -.1f), new Vector3(gateWidth, kind=="golf"?.43f:leisureField?.67f:.9f, .24f), beam);
+                Prims.SignText(root, p.Name, new Vector3(0, gateHeight, -.25f), gateWidth - .4f, leisureField?.48f:.65f, ArtDirection.Cream);
+                Prims.Box(root, "SignSupportLeft", new Vector3(-gateWidth / 2 + .1f, postHeight*.5f, 0), new Vector3(postSize, postHeight, postSize), support);
+                Prims.Box(root, "SignSupportRight", new Vector3(gateWidth / 2 - .1f, postHeight*.5f, 0), new Vector3(postSize, postHeight, postSize), support);
             }
             switch (kind)
             {
                 case "服装": Clothing(root, width, depth); break;
-                case "restaurant": Restaurant(root, width, depth); break;
-                case "ktv": Karaoke(root, width, depth); break;
-                case "bar": Bar(root, width, depth); break;
-                case "court": Court(root, width, depth); break;
-                case "golf": Golf(root, width, depth); break;
-                case "expo": Expo(root, width, depth); break;
-                case "oldmarket": OldMarket(root, width, depth); break;
-                case "poker": case "claw": case "billiards": case "cinema":
-                    LeisureVenueEntrance.Build(root, p, width, depth);
-                    break;
+                case "court": LeisureGrounds.Court(root,width,depth,p.Tier); break;
+                case "golf": LeisureGrounds.Range(root,width,depth); break;
+                case "expo": Expo(root,width,depth); break;
+                case "oldmarket": LeisureGrounds.Market(root,width,depth); break;
                 case "hike":
                     if (walkingPark) WalkingPark(root, width, depth);
                     else FishingPark(root, width, depth);
                     break;
                 default: Park(root, width, depth, p.Id == GameSession.CommunityParkId); break;
             }
-            if(kind=="restaurant"||kind=="ktv"||kind=="bar"||kind=="expo")
+            if(kind=="expo")
             {
                 Prims.Box(root,"VenueClimateUnit",new Vector3(width*.3f,2.7f,depth-.2f),new Vector3(1.5f,.55f,.3f),Mats.Lit(ArtDirection.Cream));
                 Prims.Box(root,"ClimateOutlet",new Vector3(width*.3f,2.53f,depth-.37f),new Vector3(1.25f,.08f,.04f),Mats.Lit(ArtDirection.Ink));
             }
             // Arrival/meeting positions deliberately remain in the open forecourt, not behind a wall.
-            Bench(root, new Vector3(-3.2f, 0, -1.4f), ArtDirection.Sage);
-            Bench(root, new Vector3(3.2f, 0, -1.4f), ArtDirection.Clay);
+            if(leisureField)
+            {
+                if(kind!="golf")DistrictFinishes.SlattedBench(root,new Vector3(-3.2f,.06f,-1.4f),seatColor:p.Tier==1?"AB855E":"83967A");
+                DistrictFinishes.SlattedBench(root,new Vector3(kind=="golf"?7.1f:3.2f,.06f,kind=="golf"?1.3f:-1.4f));
+            }
+            else
+            {
+                Bench(root, new Vector3(-3.2f, 0, -1.4f), ArtDirection.Sage);
+                Bench(root, new Vector3(3.2f, 0, -1.4f), ArtDirection.Clay);
+            }
             var planting=new MiniatureDetailMesh();
             foreach(int side in new[]{-1,1})
             {
@@ -111,27 +120,6 @@ namespace PCShopSell.Game.Runtime
                         planting.FlowerBed(new Vector3(side*(width*.5f-.43f),.10f,z),.65f,1.6f,(int)z+side,false);
             }
             planting.Build(root,"Venue flower borders");
-        }
-        private static void OldMarket(Transform root, float width, float depth)
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i % 2 == 0 ? -.27f : .27f) * width, z = (i < 2 ? .3f : .72f) * depth;
-                var stall = new GameObject("OldMarketStall_" + i).transform; stall.SetParent(root, false); stall.localPosition = new Vector3(x, 0, z);
-                Prims.Box(stall, "OldGoodsTable", new Vector3(0, .65f, 0), new Vector3(4.5f, 1.3f, 1.8f), Mats.Lit(ArtDirection.Wood));
-                Prims.Box(stall, "Canopy", new Vector3(0, 2.8f, .8f), new Vector3(5, .15f, .7f), Mats.Lit(i % 2 == 0 ? ArtDirection.Clay : ArtDirection.Sage));
-                Prims.SignText(stall, OldMarketCatalog.Stalls[i], new Vector3(0, 2.3f, -.9f), 4, .55f, ArtDirection.Cream);
-                for (int j = 0; j < 3; j++)
-                {
-                    var at = new Vector3((j - 1) * 1.25f, i == 1 ? 1.56f : 1.36f, 0);
-                    if (i == 0) { Prims.Shape(PrimitiveType.Cylinder, stall, "ClockFace", at, new Vector3(.6f, .12f, .6f), Mats.Lit(ArtDirection.Brass)); Prims.Box(stall, "ClockHand", at + Vector3.up * .08f, new Vector3(.035f, .025f, .3f), Mats.Lit(ArtDirection.Ink)); }
-                    else if (i == 1) { Prims.Box(stall, "OldRadio", at, new Vector3(.8f, .5f, .45f), Mats.Lit(ArtDirection.Clay)); Prims.Box(stall, "RadioGrille", at + new Vector3(-.15f, .02f, -.24f), new Vector3(.36f, .3f, .025f), Mats.Lit(ArtDirection.Ink)); }
-                    else if (i == 2) Prims.Shape(PrimitiveType.Cylinder, stall, "Vinyl", at, new Vector3(.85f, .055f, .85f), Mats.Lit(ArtDirection.Ink));
-                    else Prims.Box(stall, "OldBook", at, new Vector3(.7f, .1f, .85f), Mats.Lit(ArtDirection.Cream));
-                }
-            }
-            Prims.Box(root, "OldMarketWorkbench", new Vector3(0, .65f, depth - 1.5f), new Vector3(3, 1.3f, 1.1f), Mats.Lit(ArtDirection.Ink));
-            Prims.SignText(root, "公共修理台 · 检测后选择处理方法", new Vector3(0, 2.2f, depth - .25f), width - 1, .6f, ArtDirection.Cream);
         }
         private static void FishingPark(Transform root, float width, float depth)
         {
@@ -213,129 +201,11 @@ namespace PCShopSell.Game.Runtime
             Prims.Box(root,"ClothingCounter",new Vector3(-width/2+2,.65f,depth-1.2f),new Vector3(2.2f,1.3f,1),Mats.Lit(ArtDirection.Sage));
             Prims.SignText(root,"试衣镜 · 原创成衣 · 尺码咨询",new Vector3(0,2.6f,depth-.2f),width-1,.45f,ArtDirection.Cream);
         }
-        private static void Chair(Transform root, Vector3 at, Color color)
-        {
-            Prims.Box(root, "Seat", at + new Vector3(0, .48f, 0), new Vector3(.65f, .12f, .65f), Mats.Lit(color));
-            Prims.Box(root, "Back", at + new Vector3(0, .84f, .27f), new Vector3(.65f, .65f, .1f), Mats.Lit(color));
-            foreach (int side in new[] { -1, 1 }) Prims.Box(root, "ChairLeg", at + new Vector3(side * .24f, .22f, 0), new Vector3(.08f, .44f, .45f), Mats.Lit(ArtDirection.Ink));
-        }
         private static void Bench(Transform root, Vector3 at, Color color)
         {
             Prims.Box(root, "Bench", at + Vector3.up * .5f, new Vector3(2.2f, .18f, .65f), Mats.Lit(color));
             Prims.Box(root, "BenchBack", at + new Vector3(0, .85f, .3f), new Vector3(2.2f, .7f, .12f), Mats.Lit(color));
             Prims.Box(root, "BenchBase", at + Vector3.up * .2f, new Vector3(1.6f, .4f, .45f), Mats.Lit(ArtDirection.Ink));
-        }
-        private static void Table(Transform root, Vector3 at)
-        {
-            Prims.Shape(PrimitiveType.Cylinder, root, "TableTop", at + Vector3.up * .9f, new Vector3(1.9f, .09f, 1.9f), Mats.Lit(ArtDirection.Clay));
-            Prims.Box(root, "TableBase", at + Vector3.up * .45f, new Vector3(.25f, .9f, .25f), Mats.Lit(ArtDirection.Ink));
-            foreach (int side in new[] { -1, 1 })
-            {
-                var chair=new GameObject("DiningChair").transform;chair.SetParent(root,false);chair.localPosition=at+new Vector3(side*1.15f,0,0);
-                chair.localRotation=Quaternion.Euler(0,side*90,0);Chair(chair,Vector3.zero,ArtDirection.Cream);
-            }
-        }
-        private static void Restaurant(Transform root, float width, float depth)
-        {
-            foreach (float x in new[] { -width * .27f, width * .27f })
-            {
-                Table(root, new Vector3(x, 0, 2.3f));
-                Prims.Shape(PrimitiveType.Cylinder, root, "ServingDish", new Vector3(x, 1.04f, 2.3f), new Vector3(.62f, .07f, .62f), Mats.Lit(ArtDirection.Cream));
-                Prims.Shape(PrimitiveType.Sphere, root, "FamilyMeal", new Vector3(x, 1.14f, 2.3f), new Vector3(.4f, .17f, .4f), Mats.Lit(ArtDirection.Sage));
-            }
-            Prims.Box(root, "ServiceCounter", new Vector3(0, .7f, depth - 1.5f), new Vector3(width - 2, 1.4f, 1.1f), Mats.Lit(ArtDirection.Clay));
-            Prims.SignText(root, "家常菜 · 清淡餐 · 热茶", new Vector3(0, 2.1f, depth - .13f), width - 1, .65f, ArtDirection.Cream);
-        }
-        private static void Karaoke(Transform root, float width, float depth)
-        {
-            var screen = Prims.Box(root, "OriginalMusicScreen", new Vector3(0, 2.05f, depth - .2f), new Vector3(width - 3, 2.5f, .15f), Mats.Unlit(new Color(.22f, .3f, .45f)));
-            Prims.SignText(root, "原创伴奏 · 合唱 / 独唱 / 交流", screen.transform.localPosition + new Vector3(0, 0, -.12f), width - 3.5f, .75f, ArtDirection.Cream);
-            Bench(root, new Vector3(-width * .24f, 0, 2.5f), ArtDirection.Clay);
-            Bench(root, new Vector3(width * .24f, 0, 2.5f), ArtDirection.Clay);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Prims.Box(root, "Speaker", new Vector3(side * (width / 2 - .7f), 1, depth - 1), new Vector3(.9f, 2, .8f), Mats.Lit(ArtDirection.Ink));
-                Prims.Box(root, "MicrophoneStand", new Vector3(side * 1.3f, .65f, 4.5f), new Vector3(.08f, 1.3f, .08f), Mats.Lit(ArtDirection.Brass));
-                Prims.Shape(PrimitiveType.Sphere, root, "Microphone", new Vector3(side * 1.3f, 1.35f, 4.5f), new Vector3(.23f, .32f, .23f), Mats.Lit(ArtDirection.Ink));
-            }
-        }
-        private static void Bar(Transform root, float width, float depth)
-        {
-            Prims.Box(root, "Counter", new Vector3(0, .8f, depth - 2.5f), new Vector3(width - 2, 1.6f, 1.1f), Mats.Lit(ArtDirection.Clay));
-            for (int i = -2; i <= 2; i++)
-            {
-                Prims.Shape(PrimitiveType.Cylinder, root, "Stool", new Vector3(i * 1.6f, .65f, depth - 4.2f), new Vector3(.75f, .65f, .75f), Mats.Lit(ArtDirection.Ink));
-                Prims.Shape(PrimitiveType.Cylinder, root, "AlcoholFreeCup", new Vector3(i * 1.6f, 1.72f, depth - 2.5f), new Vector3(.25f, .25f, .25f), Mats.Lit(ArtDirection.Sage));
-            }
-            Prims.SignText(root, "果饮 / 热茶 / 同桌交流", new Vector3(0, 2.2f, depth - .13f), width - 1, .7f, ArtDirection.Brass);
-        }
-        private static void Court(Transform root, float width, float depth)
-        {
-            Prims.Box(root,"CourtPlayingSurface",new Vector3(0,.105f,depth/2),new Vector3(width-1.4f,.025f,depth-.6f),
-                IndustrialMaterials.Surface("concrete",ArtDirection.Hex("4A857A"),new Vector2(width/10,depth/10)));
-            var white = Mats.Unlit(ArtDirection.Cream);
-            foreach (int side in new[] { -1, 1 })
-            {
-                Prims.Box(root, "CourtSideline", new Vector3(side * (width / 2 - 1), .13f, depth / 2), new Vector3(.08f, .03f, depth - 1), white);
-                Prims.Box(root, "CourtEndline", new Vector3(0, .13f, side < 0 ? .5f : depth - .5f), new Vector3(width - 2, .03f, .08f), white);
-            }
-            Prims.Box(root, "CenterLine", new Vector3(0, .13f, depth / 2), new Vector3(width - 2, .03f, .08f), white);
-            Prims.Box(root, "HoopPost", new Vector3(0, 1.7f, depth - .8f), new Vector3(.12f, 3.4f, .12f), Mats.Lit(ArtDirection.Ink));
-            Prims.Box(root, "Backboard", new Vector3(0, 3.1f, depth - 1.05f), new Vector3(1.7f, 1, .12f), white);
-            var court=new MiniatureDetailMesh();
-            var rim=Mats.Lit(ArtDirection.Clay);var net=Mats.Lit(ArtDirection.Cream);
-            for(int i=0;i<24;i++)
-            {
-                float a=i*Mathf.PI*2/24,b=(i+1)*Mathf.PI*2/24;
-                var from=new Vector3(Mathf.Cos(a)*.36f,2.8f,depth-1.5f+Mathf.Sin(a)*.36f);
-                var to=new Vector3(Mathf.Cos(b)*.36f,2.8f,depth-1.5f+Mathf.Sin(b)*.36f);
-                court.Box((from+to)/2,new Vector3(.04f,.04f,Vector3.Distance(from,to)+.01f),rim,Quaternion.LookRotation(to-from));
-                if(i%3==0)
-                {
-                    var end=new Vector3(Mathf.Cos(a)*.23f,2.38f,depth-1.5f+Mathf.Sin(a)*.23f);
-                    court.Box((from+end)/2,new Vector3(.015f,.015f,Vector3.Distance(from,end)),net,Quaternion.LookRotation(end-from));
-                }
-            }
-            float circleRadius=Mathf.Min(1.8f,width*.15f);
-            for(int i=0;i<40;i++)
-            {
-                float a=i*Mathf.PI*2/40,b=(i+1)*Mathf.PI*2/40;
-                var from=new Vector3(Mathf.Cos(a)*circleRadius,.133f,depth/2+Mathf.Sin(a)*circleRadius);
-                var to=new Vector3(Mathf.Cos(b)*circleRadius,.133f,depth/2+Mathf.Sin(b)*circleRadius);
-                court.Box((from+to)/2,new Vector3(.07f,.012f,Vector3.Distance(from,to)+.015f),white,Quaternion.LookRotation(to-from));
-            }
-            foreach(int side in new[]{-1,1})
-                court.Box(new Vector3(side*2,.133f,depth-2.5f),new Vector3(.08f,.012f,4),white);
-            court.Box(new Vector3(0,.133f,depth-4.5f),new Vector3(4,.012f,.08f),white);
-            court.Build(root,"Court markings and open hoop net");
-            Prims.Shape(PrimitiveType.Sphere, root, "Basketball", new Vector3(-1, .37f, depth / 2), Vector3.one * .58f, Mats.Lit(ArtDirection.Clay));
-        }
-        private static void Golf(Transform root, float width, float depth)
-        {
-            Prims.Shape(PrimitiveType.Cylinder,root,"PuttingGreen",new Vector3(0,.11f,depth*.76f),new Vector3(width*.63f,.025f,depth*.32f),
-                IndustrialMaterials.Surface("meadow",ArtDirection.Hex("A9BA6C"),new Vector2(2,2)));
-            foreach(int side in new[]{-1,1})
-            {
-                Prims.Shape(PrimitiveType.Cylinder,root,"PracticeBunkerRim",new Vector3(side*width*.32f,.10f,depth*.63f),new Vector3(width*.18f,.025f,depth*.20f),Mats.Lit(ArtDirection.Hex("6F934D")));
-                Prims.Shape(PrimitiveType.Cylinder,root,"PracticeBunkerSand",new Vector3(side*width*.32f,.13f,depth*.63f),new Vector3(width*.15f,.025f,depth*.17f),
-                    IndustrialMaterials.Surface("concrete",ArtDirection.Hex("E0C99D"),Vector2.one));
-            }
-            var canopy=new MiniatureDetailMesh();var wood=IndustrialMaterials.Surface("wood",ArtDirection.Hex("AC875B"),Vector2.one);
-            foreach(int side in new[]{-1,1})
-                canopy.Box(new Vector3(side*5.2f,1.7f,1.6f),new Vector3(.16f,3.4f,.16f),wood);
-            canopy.Box(new Vector3(0,3.4f,1.6f),new Vector3(10.6f,.20f,.18f),wood);
-            for(float x=-5.2f;x<=5.3f;x+=.65f)
-                canopy.Box(new Vector3(x,3.6f,1.6f),new Vector3(.16f,.16f,3.2f),wood);
-            canopy.Build(root,"Golf timber practice pergola");
-            for (int i = -1; i <= 1; i++)
-            {
-                Prims.Box(root, "PracticeMat", new Vector3(i * 3, .14f, 1.6f), new Vector3(2, .08f, 2.4f), Mats.Lit(new Color(.21f, .42f, .3f)));
-                Prims.Shape(PrimitiveType.Sphere, root, "GolfBall", new Vector3(i * 3 + .45f, .25f, 2), Vector3.one * .18f, Mats.Lit(ArtDirection.Cream));
-                Prims.Box(root, "GolfClub", new Vector3(i * 3 - .5f, .75f, 1.6f), new Vector3(.06f, 1.4f, .06f), Mats.Lit(ArtDirection.Brass));
-            }
-            Prims.Box(root, "FlagPole", new Vector3(0, 1.2f, depth - 1.8f), new Vector3(.07f, 2.4f, .07f), Mats.Lit(ArtDirection.Ink));
-            Prims.Box(root, "PracticeFlag", new Vector3(.42f, 2.1f, depth - 1.8f), new Vector3(.8f, .45f, .05f), Mats.Lit(ArtDirection.Clay));
-            Prims.SignText(root, "体验练习 · 轮流击球", new Vector3(0, 2, depth - .13f), width - 1, .65f, ArtDirection.Cream);
         }
         private static void Expo(Transform root, float width, float depth)
         {

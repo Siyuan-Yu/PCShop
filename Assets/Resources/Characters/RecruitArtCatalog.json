@@ -1,0 +1,20 @@
+{
+  "profiles": [
+    {"id": "recruit_01", "head": "painted_bob", "cut": "painted_jacket", "bottom": "painted_pants", "top": "3E646C", "layer": "E3D3B5", "accent": "E3D3B5", "trousers": "42444C", "skin": "ECAB84", "hair": "4B342E", "height": 0.96, "width": 0.93},
+    {"id": "recruit_02", "head": "painted_bun", "cut": "painted_cardigan", "bottom": "painted_pants", "top": "71485E", "layer": "DCC6A4", "accent": "DCC6A4", "trousers": "42444C", "skin": "EEB28A", "hair": "352C2D", "height": 0.94, "width": 1.02},
+    {"id": "recruit_03", "head": "painted_longfringe", "cut": "painted_cardigan", "bottom": "painted_pants", "top": "AC783F", "layer": "F1DBB7", "accent": "F1DBB7", "trousers": "42444C", "skin": "F1B38C", "hair": "6F4639", "height": 0.92, "width": 0.92},
+    {"id": "recruit_04", "head": "painted_waves", "cut": "painted_blazerscarf", "bottom": "painted_pants", "top": "70745C", "layer": "D18F70", "accent": "D18F70", "trousers": "42444C", "skin": "E6A481", "hair": "3B302E", "height": 0.96, "width": 0.97},
+    {"id": "recruit_05", "head": "painted_bob", "cut": "painted_knitvest", "bottom": "painted_pants", "top": "A88CAC", "layer": "C7ACCA", "accent": "C7ACCA", "trousers": "42444C", "skin": "F2B697", "hair": "584139", "height": 0.93, "width": 0.99},
+    {"id": "recruit_06", "head": "painted_waves", "cut": "painted_hoodie", "bottom": "painted_pants", "top": "494969", "layer": "E0C5A2", "accent": "E0C5A2", "trousers": "42444C", "skin": "EFB08B", "hair": "52382F", "height": 0.95, "width": 0.94},
+    {"id": "recruit_07", "head": "painted_longfringe", "cut": "painted_workjacket", "bottom": "painted_pants", "top": "963F39", "layer": "3D3033", "accent": "3D3033", "trousers": "42444C", "skin": "F0B391", "hair": "32292E", "height": 0.97, "width": 0.93},
+    {"id": "recruit_08", "head": "painted_bun", "cut": "painted_cardigan", "bottom": "painted_pants", "top": "7C8762", "layer": "DDCBAF", "accent": "DDCBAF", "trousers": "42444C", "skin": "EFB58F", "hair": "3A302D", "height": 0.95, "width": 0.94},
+    {"id": "recruit_09", "head": "painted_tousled", "cut": "painted_workjacket", "bottom": "painted_pants", "top": "855F43", "layer": "D8BF9E", "accent": "D8BF9E", "trousers": "42444C", "skin": "EFB189", "hair": "50372D", "height": 0.99, "width": 0.97},
+    {"id": "recruit_10", "head": "painted_spectacles", "cut": "painted_cardigan", "bottom": "painted_pants", "top": "454B69", "layer": "B9B8C8", "accent": "B9B8C8", "trousers": "42444C", "skin": "EDA982", "hair": "382F2F", "height": 1.02, "width": 0.95},
+    {"id": "recruit_11", "head": "painted_crop", "cut": "painted_workjacket", "bottom": "painted_pants", "top": "666144", "layer": "413B36", "accent": "413B36", "trousers": "42444C", "skin": "DCA37D", "hair": "48352D", "height": 1.0, "width": 1.08},
+    {"id": "recruit_12", "head": "painted_swept", "cut": "painted_jacket", "bottom": "painted_pants", "top": "7C3D45", "layer": "382B2E", "accent": "382B2E", "trousers": "42444C", "skin": "E6A580", "hair": "65443A", "height": 1.02, "width": 0.96},
+    {"id": "recruit_13", "head": "painted_crop", "cut": "painted_jacket", "bottom": "painted_pants", "top": "6280A1", "layer": "DBCBB4", "accent": "DBCBB4", "trousers": "42444C", "skin": "EEB88F", "hair": "40312B", "height": 0.97, "width": 1.02},
+    {"id": "recruit_14", "head": "painted_tousled", "cut": "painted_workjacket", "bottom": "painted_pants", "top": "4B665D", "layer": "3C3737", "accent": "3C3737", "trousers": "42444C", "skin": "EDB38A", "hair": "46342F", "height": 1.02, "width": 0.94},
+    {"id": "recruit_15", "head": "painted_swept", "cut": "painted_jacket", "bottom": "painted_pants", "top": "4A4A59", "layer": "AD6E59", "accent": "AD6E59", "trousers": "42444C", "skin": "DFAB82", "hair": "605453", "height": 1.01, "width": 1.03},
+    {"id": "recruit_16", "head": "painted_spectacles", "cut": "painted_workjacket", "bottom": "painted_pants", "top": "99714D", "layer": "444950", "accent": "444950", "trousers": "42444C", "skin": "ECB18A", "hair": "3B3131", "height": 0.99, "width": 0.98}
+  ]
+}

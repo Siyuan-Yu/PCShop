@@ -803,6 +803,7 @@ namespace PCShopSell.Core.Session
             double routeTime = IsManualPlayActivity(a) ? ManualOperationTime(a) : now;
             if(CurrentPlace?.Id==a.VenueId&&a.PlayerVenueRoute!=null)_free=a.PlayerVenueRoute.Position(routeTime);
             if (a.VenueId == OldMarketVenueId && IsManualPlayActivity(a)) _oldMarket.LastMinute = now;
+            if (phase == CityActivityPhase.Completed && a.EntryPaid) RememberMarketReturn(a);
             a.State=phase;a.ActualEnd=now;a.EndReason=reason;a.Stage=phase==CityActivityPhase.Completed?2:a.Stage;
             if(CityIntent?.ActivityId==a.Id&&CityIntent.Id==a.PlayerIntentId){StopTrip();CancelCityTravel();}
             if(phase==CityActivityPhase.Completed&&!a.RewardApplied)

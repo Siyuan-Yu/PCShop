@@ -49,6 +49,8 @@ namespace PCShopSell.Game.UI
 
         private void BuildCompanyWorkspace(Window window)
         {
+            string governanceBlocker = S.CompanyGovernanceGate;
+            if (_companyPage == 4 && governanceBlocker != null) _companyPage = 0;
             var body = _companyPage==2||_companyPage==4 ? Ui.Rect(window.Content,"CompanyWorkspaceContent") : PhoneFlexibleScroll(window.Content, "CompanyWorkspaceContent");
             if(_companyPage==2||_companyPage==4){Ui.VList(body,6,0);Ui.Size(body).GetComponent<LayoutElement>().flexibleHeight=1;}
             if (_companyPage == 0) BuildCompanyOfficeLinks(body);
@@ -58,7 +60,7 @@ namespace PCShopSell.Game.UI
                 Line(body, "暂无公司", 23, Ui.Accent);
                 Para(body, "到湖城企业服务中心办理公司登记。", 17);
                 CompanyCenterLink(body);
-                CompanyButton(body,"上市公司股权与治理",()=>OpenCompanyGovernance());
+                CompanyButton(body, "上市公司股权与治理", () => OpenCompanyGovernance(), governanceBlocker);
                 return;
             }
             var company = companies.FirstOrDefault(c => c.BrandId == _workspaceCompany) ?? companies[0];
@@ -78,7 +80,13 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < CompanyPages.Length; i++)
             {
                 int page = i;
-                Ui.Tab(tabs, CompanyPages[i], () => { _companyPage = page; window.Rebuild(); }, page == _companyPage);
+                bool locked = page == 4 && governanceBlocker != null;
+                var tab = Ui.Tab(tabs, CompanyPages[i], locked ? null : () => { _companyPage = page; window.Rebuild(); }, page == _companyPage);
+                if (locked)
+                {
+                    tab.interactable = false;
+                    tab.Tip(governanceBlocker);
+                }
             }
             Line(body, S.CompanyName(company) + (company.ListedDay >= 0 ? " · 已挂牌" : ""), 23, Ui.Accent);
             switch (_companyPage)
@@ -110,7 +118,7 @@ namespace PCShopSell.Game.UI
                 long shares = S.CompanyPlayerShares(company);
                 Line(listing, $"报价 {S.CityInvestmentPrice(ticker)} · 持股 {shares:N0} / {S.CompanyShareCapital(company):N0}", 18);
                 CompanyButton(listing, "前往股市", OpenCityInvestments);
-                CompanyButton(listing,"股东名册 / 董事会 / 控制权",()=>{_companyPage=4;window.Rebuild();});
+                CompanyButton(listing,"股东名册 / 董事会 / 控制权",()=>{_companyPage=4;window.Rebuild();}, S.CompanyGovernanceGate);
             }
             else
             {
@@ -146,7 +154,7 @@ namespace PCShopSell.Game.UI
         private void BuildCompanyDepartments(Transform body, Window window, CompanyRecord company)
         {
             if(!S.PlayerManagesCompany(company))
-            {Line(body,"公司部门由现任总经理负责",20,Ui.Accent);Line(body,"你可以从董事会查阅内部摘要、提出议案和任免经理。",16,Ui.Dim);CompanyButton(body,"股权与治理",()=>{_companyPage=4;window.Rebuild();});return;}
+            {Line(body,"公司部门由现任总经理负责",20,Ui.Accent);Line(body,"你可以从董事会查阅内部摘要、提出议案和任免经理。",16,Ui.Dim);CompanyButton(body,"股权与治理",()=>{_companyPage=4;window.Rebuild();}, S.CompanyGovernanceGate);return;}
             var selector = Ui.Row(body, 52, 7);
             foreach (CompanyDepartment department in Enum.GetValues(typeof(CompanyDepartment)))
             {

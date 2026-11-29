@@ -13,6 +13,7 @@ Shader "PCShop/Old Quarter Paint"
         _Patch("Feather outer lawn", Float) = 0
         [Toggle] _RouteGrass("Daylight lawn along the old street",Float)=0
         _Ink("Relief", Range(0,1)) = 0.8
+        _PigmentResponse("Diffuse pigment gain and black level",Vector)=(1,0,0,0)
         _PaintGrouping("Painted edge and value grouping", Range(0,1)) = 0
         [HideInInspector] _Cull("Cull", Float) = 2
     }
@@ -38,6 +39,7 @@ Shader "PCShop/Old Quarter Paint"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST, _TurfStrokes_ST;
                 half4 _LineTint;
+                half4 _PigmentResponse;
                 float _Patch, _Ink, _Cull, _BrushSurface, _PaintGrouping, _RouteGrass;
             CBUFFER_END
             #include "QuarterBrush.hlsl"
@@ -100,6 +102,7 @@ Shader "PCShop/Old Quarter Paint"
                 if (_RouteGrass>.5)
                     surfaceUV=v.world.xz/8.5 + .08*float2(BrushField(v.world.xz*.12),BrushField(v.world.xz*.09+15));
                 half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,surfaceUV).rgb;
+                albedo=albedo*_PigmentResponse.x+_PigmentResponse.y;
                 if (_BrushSurface==2)
                 {
                     float2 rotated=float2(-surfaceUV.y,surfaceUV.x)+float2(.28,.63);

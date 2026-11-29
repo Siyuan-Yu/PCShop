@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,7 +15,7 @@ namespace PCShopSell.Game.UI
         private const float NpcPortraitAspect = 3f / 4f;
         private static readonly Dictionary<string, Texture2D> PortraitCache = new Dictionary<string, Texture2D>();
 
-        /// <summary>按人物 ID 加载 3:4 立绘，优先使用确认的私服立绘。动态人物共用备用图。</summary>
+        /// <summary>按资源 ID 加载 3:4 立绘，优先使用确认的私服立绘。</summary>
         public static Texture2D PortraitOf(string npcId)
         {
             npcId = string.IsNullOrWhiteSpace(npcId) ? "default" : npcId;
@@ -28,6 +29,12 @@ namespace PCShopSell.Game.UI
             return tex;
         }
 
+        private Texture2D PortraitForPerson(string personId)
+        {
+            var recruit = NpcArtCatalog.Recruit(_ctrl?.Session?.CityPerson(personId)?.RecruitAppearance ?? 0);
+            return PortraitOf(recruit?.id ?? personId);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void InvalidatePortraitCache()
         {
@@ -35,14 +42,14 @@ namespace PCShopSell.Game.UI
             ScenePortraits.Clear();
         }
 
-        private static RawImage FitPortrait(RectTransform frame, string portraitId, float padding = 0)
+        private RawImage FitPortrait(RectTransform frame, string portraitId, float padding = 0)
         {
             var holder = Ui.Rect(frame, "PortraitViewport").Fill(padding);
             holder.gameObject.AddComponent<RectMask2D>();
             var raw = Ui.Rect(holder, "Image").Fill().gameObject.AddComponent<RawImage>();
             var fitter = raw.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            SetPortraitTexture(raw, PortraitOf(portraitId));
+            SetPortraitTexture(raw, PortraitForPerson(portraitId));
             return raw;
         }
 
@@ -153,7 +160,7 @@ namespace PCShopSell.Game.UI
             imgRt.anchorMin = imgRt.anchorMax = Vector2.one * .5f;
             imgRt.sizeDelta = Vector2.one * (size - 4f);
             var raw = imgRt.gameObject.AddComponent<RawImage>();
-            raw.texture = PortraitOf(portraitId);
+            raw.texture = PortraitForPerson(portraitId);
             CropPortraitToSquare(raw);
             if (dimmed) raw.color = new Color(.52f, .52f, .52f);
             if (raw.texture == null)

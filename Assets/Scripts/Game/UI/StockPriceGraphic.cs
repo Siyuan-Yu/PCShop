@@ -22,12 +22,14 @@ namespace PCShopSell.Game.UI
         private double _low, _high;
         private long _firstMinute, _lastMinute;
         private bool _hasQuotes;
+        private bool _compact, _shaded;
         private (long Minute, long Price, StockExecution[] Orders, bool HasBuy, bool HasSell)[] _tradeMarks =
             Array.Empty<(long, long, StockExecution[], bool, bool)>();
 
-        public void Initialize(StockQuote[] quotes, double? cost, bool candlesticks, StockExecution[] executions)
+        public void Initialize(StockQuote[] quotes, double? cost, bool candlesticks, StockExecution[] executions, bool shaded = false)
         {
             _cost = cost;
+            _shaded = shaded;
             // Trades provide exact prices between published quotes, including after the last quote.
             var points = executions.Length == 0 ? quotes
                 : quotes.Concat(executions.Select(e => new StockQuote { Minute = e.Minute, PriceCents = e.PriceCents }))
@@ -66,6 +68,21 @@ namespace PCShopSell.Game.UI
                 }
             }
             if (_tradeMarks.Length > 0) this.Tip(TradeTooltip);
+        }
+
+        internal void InitializeCompact(StockQuote[] quotes)
+        {
+            _compact = true;
+            raycastTarget = false;
+            var points = quotes.GroupBy(quote => quote.Minute / 1440).Select(day => day.Last()).ToArray();
+            if (points.Length == 0) return;
+            _series = new[] { points };
+            _firstMinute = points[0].Minute;
+            _lastMinute = points[points.Length - 1].Minute;
+            _low = points.Min(quote => quote.PriceCents) - 1;
+            _high = points.Max(quote => quote.PriceCents) + 1;
+            _hasQuotes = true;
+            SetVerticesDirty();
         }
 
         public void Initialize(StockQuote[][] series, Color[] colors)
@@ -120,6 +137,24 @@ namespace PCShopSell.Game.UI
         {
             mesh.Clear();
             if (!_hasQuotes) return;
+            if (_compact)
+            {
+                var rect = rectTransform.rect;
+                var plotArea = Rect.MinMaxRect(rect.xMin + 3, rect.yMin + 4, rect.xMax - 3, rect.yMax - 4);
+                if (plotArea.width <= 0 || plotArea.height <= 0) return;
+                var points = _series[0];
+                Color tint = points[points.Length - 1].PriceCents >= points[0].PriceCents ? BuyColor : SellColor;
+                Vector2 previous = new Vector2(TimeX(plotArea, points[0].Minute), PriceY(plotArea, points[0].PriceCents));
+                if (points.Length == 1)
+                    AssetTrendGraphic.Stroke(mesh, previous - Vector2.right * 2, previous + Vector2.right * 2, 1.4f, Ui.Dim);
+                for (int i = 1; i < points.Length; i++)
+                {
+                    var point = new Vector2(TimeX(plotArea, points[i].Minute), PriceY(plotArea, points[i].PriceCents));
+                    AssetTrendGraphic.Stroke(mesh, previous, point, 1.4f, tint);
+                    previous = point;
+                }
+                return;
+            }
             Rect plot = Plot();
             if (plot.width <= 0 || plot.height <= 0) return;
             float left = plot.xMin, right = plot.xMax;
@@ -152,14 +187,26 @@ namespace PCShopSell.Game.UI
             {
                 var quotes = _series[i];
                 var tint = _colors[i];
+                Color trend = _shaded && quotes.Length > 0 && quotes[quotes.Length - 1].PriceCents < quotes[0].PriceCents ? SellColor : BuyColor;
+                Color area = new Color(trend.r, trend.g, trend.b, .12f);
                 var previous = Vector2.zero;
                 for (int j = 0; j < quotes.Length; j++)
                 {
                     var point = new Vector2(TimeX(plot, quotes[j].Minute), Y(quotes[j].PriceCents));
                     if (j > 0)
                     {
-                        Color segmentColor = _series.Length == 1
+                        Color segmentColor = _shaded ? trend : _series.Length == 1
                             ? Ui.ChangeColor(quotes[j].PriceCents - quotes[j - 1].PriceCents) : tint;
+                        if (_shaded)
+                        {
+                            int index = mesh.currentVertCount;
+                            mesh.AddVert(previous, area, Vector2.zero);
+                            mesh.AddVert(point, area, Vector2.zero);
+                            mesh.AddVert(new Vector2(point.x, plot.yMin), area, Vector2.zero);
+                            mesh.AddVert(new Vector2(previous.x, plot.yMin), area, Vector2.zero);
+                            mesh.AddTriangle(index, index + 1, index + 2);
+                            mesh.AddTriangle(index + 2, index + 3, index);
+                        }
                         AssetTrendGraphic.Stroke(mesh, previous, point, tint.a == 1 ? 2.3f : 1.35f, segmentColor);
                     }
                     if (quotes.Length == 1)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
@@ -10,6 +11,18 @@ namespace PCShopSell.Game.UI
     {
         private static string StockSignedMoney(Money amount) => amount.IsPositive ? "+" + amount : amount.ToString();
 
+        private string StockOrderSummary(IReadOnlyDictionary<string, long> orders, bool shortMode, bool pending = true)
+        {
+            string opening = shortMode ? "做空" : "买入";
+            string closing = shortMode ? "平仓" : "卖出";
+            string prefix = pending ? "待" : "";
+            if (orders.Count > 2)
+                return string.Join(" · ", orders.GroupBy(order => order.Value > 0).OrderByDescending(group => group.Key)
+                    .Select(group => $"{prefix}{(group.Key ? opening : closing)} {group.Count()} 笔 · {group.Sum(order => Math.Abs(order.Value)):N0} 股"));
+            return string.Join(" · ", orders.Select(order =>
+                $"{prefix}{(order.Value > 0 ? opening : closing)} {StockTitle(order.Key)} {Math.Abs(order.Value):N0} {(order.Key == "hardware" ? "份" : "股")}"));
+        }
+
         private void ExecuteStockDraft(Window w, bool shortMode, StockBatchQuote shownQuote)
         {
             if (w.Closed) return;
@@ -17,7 +30,7 @@ namespace PCShopSell.Game.UI
             var draft = StockDraft(shortMode);
             var orders = draft.ToDictionary(pair => pair.Key, pair => pair.Value);
             var quote = session.PreviewStockBatch(orders, shortMode);
-            string label = $"成交 {orders.Count} 笔";
+            string label = StockOrderSummary(orders, shortMode, pending: false);
             string issue = quote.Blocker;
             if (issue == null && (quote.Net != shownQuote.Net || quote.Fees != shownQuote.Fees || quote.CashAfter != shownQuote.CashAfter))
                 issue = "报价或现金已更新，请重新核对";

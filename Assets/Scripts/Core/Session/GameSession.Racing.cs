@@ -297,13 +297,21 @@ namespace PCShopSell.Core.Session
             if (minutes > 0) AdvanceClock(minutes);
             return LastRaceReport;
         }
-        public bool RaceReceptionStaffed(string trackId)
+        public string RaceReceptionUnavailableReason(string trackId)
         {
             var track = RaceTracks.Get(trackId);
-            return track != null && City.HasPlace(trackId)
-                && CityWithinHours(Clock.MinuteOfDay, RacingSchedule.ReceptionOpenMinute, RacingSchedule.ReceptionCloseMinute)
-                && IsOnDutyVenueNpc(City.GetPlace(trackId), CityPersonState(track.Npc));
+            if (track == null || !City.HasPlace(trackId)) return "该赛场没有人工接待";
+            if (!CityWithinHours(Clock.MinuteOfDay, RacingSchedule.ReceptionOpenMinute, RacingSchedule.ReceptionCloseMinute))
+                return "人工接待 " + RacingSchedule.ReceptionHours;
+
+            var host = CityPersonState(track.Npc);
+            if (IsOnDutyVenueNpc(City.GetPlace(trackId), host)) return null;
+            if (host?.Task == CityPersonTask.Waiting && RaceAttendeeHere(track.Npc, trackId))
+                return "接待员正在备赛";
+            return "接待员暂未在岗";
         }
+
+        public bool RaceReceptionStaffed(string trackId) => RaceReceptionUnavailableReason(trackId) == null;
 
         public bool MeetRacer(string trackId)
         {

@@ -261,7 +261,11 @@ namespace PCShopSell.Game.UI
             if (LeisureGameInputActive || S.LiveLeisure == null) return;
             if (S.LiveLeisure.Game == LeisureGame.Cinema)
             {
-                S.FinishLeisure();
+                if (_dateWindow is { Closed: false }) return;
+                var activity = S.RunningCityActivity;
+                string genre = GameSession.VenueServiceName(S.CityActivityService(activity), 0);
+                if (!TryActivityDate(activity, DateScene.Cinema, activity.VenueId + "/" + genre, () => S.FinishLeisure()))
+                    S.FinishLeisure();
                 return;
             }
 

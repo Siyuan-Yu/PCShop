@@ -118,26 +118,32 @@ namespace PCShopSell.Core.Session
                     : "谢谢你愿意告诉我。我还没想好要不要开始一段恋爱，我们可以照常相处。";
             }
             ConfirmPartner(personId);
-            return personId switch
-            {
-                "keeper_agent" => "我也想和你交往。下回见面，我给你留的是我自己的时间。",
-                "keeper_phone" => "好啊，我一直在想你什么时候会说。我们交往吧，下次我也有话想主动告诉你。",
-                "life_coach" => "我也喜欢你。我们交往吧，慢一点也行，我会跟上你的步子。",
-                "racer_0" => "行，我答应了。我们交往吧。刚才我笑是因为开心，没在跟你赌什么。",
-                "ake" => "我也想和你交往。以后下了播我会主动来找你，哪怕什么好玩的都没准备。",
-                "qiao" => "我考虑过了。我也想和你交往。哪天有话说不清，你给我一点时间，我会回来讲完。",
-                "resident_baiming" => "我还想让自己看起来镇定点。算了，我笑得根本停不下来。我们交往吧。",
-                "resident_ningxi" => "好，我想和你交往。今天这个样子就让你看见好了，相机放着吧。",
-                "res_coder" => "我也想和你交往。以后下了班我会主动找你。想见你这件事，我不想再等到刚好有空。",
-                "life_golfer" => "我也想和你交往。下回我来叫你，再一起找个地方站一会儿。",
-                "racer_3" => "我愿意和你交往。工作上我会把每件事问清楚，今天这句话我已经很确定了。",
-                "resident_luoya" => "好，我们就交往吧。害我心跳快了一拍，明天排练我要记得别抢。",
-                _ => "我也喜欢和你在一起。那我们就试着认真交往吧。"
-            };
+            return AcceptedConfessionLine(personId);
         }
+
+        private static string AcceptedConfessionLine(string personId) => personId switch
+        {
+            "keeper_agent" => "我也想和你交往。下回见面，我给你留的是我自己的时间。",
+            "keeper_phone" => "好啊，我一直在想你什么时候会说。我们交往吧，下次我也有话想主动告诉你。",
+            "life_coach" => "我也喜欢你。我们交往吧，慢一点也行，我会跟上你的步子。",
+            "racer_0" => "行，我答应了。我们交往吧。刚才我笑是因为开心，没在跟你赌什么。",
+            "ake" => "我也想和你交往。以后下了播我会主动来找你，哪怕什么好玩的都没准备。",
+            "qiao" => "我考虑过了。我也想和你交往。哪天有话说不清，你给我一点时间，我会回来讲完。",
+            "resident_baiming" => "我还想让自己看起来镇定点。算了，我笑得根本停不下来。我们交往吧。",
+            "resident_ningxi" => "好，我想和你交往。今天这个样子就让你看见好了，相机放着吧。",
+            "res_coder" => "我也想和你交往。以后下了班我会主动找你。想见你这件事，我不想再等到刚好有空。",
+            "life_golfer" => "我也想和你交往。下回我来叫你，再一起找个地方站一会儿。",
+            "racer_3" => "我愿意和你交往。工作上我会把每件事问清楚，今天这句话我已经很确定了。",
+            "resident_luoya" => "好，我们就交往吧。害我心跳快了一拍，明天排练我要记得别抢。",
+            _ => "我也喜欢和你在一起。那我们就试着认真交往吧。"
+        };
 
         private void ConfirmPartner(string personId)
         {
+            bool returning = _socialMemories.Any(m => m.PersonId == personId
+                && (m.Text == "你们确认了恋爱关系。" || m.Text == "你们结束了恋爱关系，之后可以继续正常相处。"));
+            if (IsRomanceCandidate(personId) && !returning)
+                QueueDateScene(DateScene.Confession, personId, RelationshipStoryCatalog.For(personId)?.PartnerReply ?? AcceptedConfessionLine(personId));
             RomanceId = personId;
             var person = CityPersonState(personId);
             if (person != null) person.ConfessionRetryDay = 0;
@@ -185,20 +191,27 @@ namespace PCShopSell.Core.Session
         public bool CanTalkToActivityPartner(CityActivity activity) =>
             MomentPerson(activity) is string personId && IsPlayerPartner(personId);
 
-        public string CommunityFerrisDatePartner(CityActivity activity) =>
-            activity?.VenueId == CityLifeCatalog.CommunityFerrisVenue && RideAt(activity) == AmusementRide.FerrisWheel
+        private static string WheelMemory(string venue) => venue == CityLifeCatalog.GardenAmusementVenue ? "partner-scene:garden-ferris:" : FerrisDateMemory;
+        public string FerrisDatePartner(CityActivity activity) =>
+            (activity?.VenueId is CityLifeCatalog.CommunityFerrisVenue or CityLifeCatalog.GardenAmusementVenue) && RideAt(activity) == AmusementRide.FerrisWheel
                 && CanTalkToActivityPartner(activity) ? ActivityPartnerId(activity) : null;
 
-        public bool HasCommunityFerrisDateMemory(string personId) =>
-            personId != null && Flags.Contains(FerrisDateMemory + personId);
+        public bool HasFerrisDateMemory(string personId, string venue) => personId != null && Flags.Contains(WheelMemory(venue) + personId);
+        public bool FerrisDateHeldHands(string personId, string venue) => Flags.Contains(WheelMemory(venue) + personId + ":hands");
 
-        public bool CommunityFerrisDateHeldHands(string personId) =>
-            HasCommunityFerrisDateMemory(personId) && Flags.Contains(FerrisDateMemory + personId + ":hands");
+        public void RememberFerrisDate(CityActivity activity)
+        {
+            if (FerrisDatePartner(activity) is string personId && Flags.Add(WheelMemory(activity.VenueId) + personId)
+                && HasActivityPartnerInteraction(activity, true)) Flags.Add(WheelMemory(activity.VenueId) + personId + ":hands");
+        }
 
+        public string CommunityFerrisDatePartner(CityActivity activity) =>
+            activity?.VenueId == CityLifeCatalog.CommunityFerrisVenue ? FerrisDatePartner(activity) : null;
+        public bool HasCommunityFerrisDateMemory(string personId) => HasFerrisDateMemory(personId, CityLifeCatalog.CommunityFerrisVenue);
+        public bool CommunityFerrisDateHeldHands(string personId) => FerrisDateHeldHands(personId, CityLifeCatalog.CommunityFerrisVenue);
         public void RememberCommunityFerrisDate(CityActivity activity)
         {
-            if (CommunityFerrisDatePartner(activity) is string personId && Flags.Add(FerrisDateMemory + personId)
-                && HasActivityPartnerInteraction(activity, true)) Flags.Add(FerrisDateMemory + personId + ":hands");
+            if (activity?.VenueId == CityLifeCatalog.CommunityFerrisVenue) RememberFerrisDate(activity);
         }
 
         public bool IsLinDinnerDate(CityActivity activity) =>

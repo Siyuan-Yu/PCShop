@@ -609,6 +609,9 @@ namespace PCShopSell.Game
 
         // ---------- 每帧 ----------
 
+        // 结算遮罩期间暂停交互和场景同步，给世界结算留出更多的每帧时间。
+        private const double TimeAdvanceBudgetMilliseconds = 12.0;
+
         private void Update()
         {
             GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
@@ -627,7 +630,7 @@ namespace PCShopSell.Game
             float dt = Time.unscaledDeltaTime;
             if (Session.IsTimeAdvancing)
             {
-                using (SimulationMarker.Auto()) Session.PumpTimeAdvance(2.0);
+                using (SimulationMarker.Auto()) Session.PumpTimeAdvance(TimeAdvanceBudgetMilliseconds);
                 Ui.RefreshTimeAdvance();
                 if (!Session.IsTimeAdvancing)
                 {
@@ -670,7 +673,7 @@ namespace PCShopSell.Game
             if (Session.IsTimeAdvancing)
             {
                 using (PCShopSell.Core.Common.RuntimePerformanceProbe.Measure("Frame.Simulation"))
-                using (SimulationMarker.Auto()) Session.PumpTimeAdvance(2.0);
+                using (SimulationMarker.Auto()) Session.PumpTimeAdvance(TimeAdvanceBudgetMilliseconds);
                 Ui.RefreshTimeAdvance();
                 if (!Session.IsTimeAdvancing)
                 {
@@ -922,7 +925,7 @@ namespace PCShopSell.Game
             {
                 _orbiting = false;
                 if (Ui.RequiredTravelGuideVisible) return;
-                if ((Session.ScooterTutorialPaused || Session.BankTutorialPaused) && !Ui.AnyModalOpen) return;
+                if (Session.ScooterTutorialPaused && !Ui.AnyModalOpen) return;
                 if (Input.GetKeyDown(KeyCode.Escape) && (!Ui.AnyModalOpen || !Ui.RequiredTutorialControlVisible)
                     && !Ui.CloseTopWindow()) Ui.TryHotkey(KeyCode.Escape);
                 return;

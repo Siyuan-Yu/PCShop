@@ -566,7 +566,7 @@ namespace PCShopSell.Core.Session
                 {
                     running += item.Price;
                     long subtotal = offer.Total.Yuan * running / total;
-                    RecordUsedSale(state, item, subtotal - allocated);
+                    RecordUsedSale(state, item, Money.FromYuan(subtotal - allocated));
                     allocated = subtotal;
                 }
             }

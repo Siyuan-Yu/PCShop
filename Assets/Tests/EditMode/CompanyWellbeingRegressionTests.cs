@@ -110,10 +110,11 @@ namespace PCShopSell.Tests
                 Assert.That(w.Satisfaction,Is.InRange(0,100));Assert.That(w.Energy,Is.InRange(0,100));
             }
         }
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
-        public void PublicStockTradingWorksBeforeGardenWhileGovernanceIsLocked(int tier)
+        [TestCase(0)] [TestCase(1)]
+        public void PublicStockTradingWorksBeforeParkWhileGovernanceIsLocked(int tier)
         {
             using var s=Ready(tier);var g=s.GovernanceOf("rival_pc");var cash=s.Ledger.Balance;
+            StringAssert.Contains("公园", s.CompanyGovernanceGate);
             Assert.False(s.TradeCompanyBlock(g.Ticker,"founder:rival_pc",10,true));
             Assert.False(s.ProposeCompanyResolution(g.Ticker,CompanyResolutionKind.Director,0));
             Assert.AreEqual(cash,s.Ledger.Balance);
@@ -126,6 +127,13 @@ namespace PCShopSell.Tests
             Assert.True(s.TradeCityInvestment(g.Ticker,10,false,true));
             Assert.Zero(s.CityInvestmentUnits(g.Ticker));
             Invariants(s);
+        }
+        [Test] public void GovernanceOpensWhenParkDoes()
+        {
+            using var s = Ready(2);
+            var g = s.GovernanceOf("rival_pc");
+            Assert.IsNull(s.CompanyGovernanceGate);
+            Assert.IsNull(s.CompanyBlockTradeBlocker(g.Ticker, "founder:rival_pc", 10, true));
         }
         [Test] public void BlockTradeTransfersRealSharesAndCashAndRejectsOversell()
         {

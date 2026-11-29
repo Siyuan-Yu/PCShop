@@ -299,6 +299,7 @@ namespace PCShopSell.Tests
                     Assert.True(Button("StockBatchExecute").interactable);
                     Button("StockBatchExecute").onClick.Invoke();
                     Assert.AreEqual(held+lot,s.CityInvestmentUnits(stock));Assert.Less(s.Ledger.Balance.Cents,tradeCash.Cents);
+                    Assert.True(Button("StockTradeHistory_" + stock).interactable);
                     Assert.False(s.Time.IsHeld);
                     Button("WorkbenchTab_4").onClick.Invoke();ui.RebuildWindows();Assert.NotNull(Button("WorkbenchScheduleFilter_0"));
                     Button("WorkbenchAutomation").onClick.Invoke();Assert.NotNull(Button("Automation_Sleep"));Button("Automation_Sleep").onClick.Invoke();Assert.True(s.HomeAutomation.Sleep);

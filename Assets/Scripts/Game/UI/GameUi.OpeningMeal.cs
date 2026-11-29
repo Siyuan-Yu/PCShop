@@ -310,7 +310,6 @@ namespace PCShopSell.Game.UI
                 UpdateQuestTracker();
             bool meal = S.MealDeliveryTutorialPaused;
             bool scooter = S.ScooterTutorialPaused;
-            bool bank = !scooter && S.BankTutorialPaused;
             bool guideAvailable = !MainMenuOpen && !S.IsGameOver && !S.IsWorking && !S.Racing && !_ctrl.Placing
                 && !_ctrl.PetFocusActive && !PopupOpen && !QuestAnnouncementBlocksGuide && S.Trip == null
                 && (_guideRoot == null || !_guideRoot.gameObject.activeSelf);
@@ -362,35 +361,6 @@ namespace PCShopSell.Game.UI
             {
                 target = _vehicleButtons.FirstOrDefault(entry => entry.kind == VehicleKind.EBike).b;
                 text = "教学暂停 · 点「小电驴」\n切换出行方式后继续";
-            }
-            else if (bank)
-            {
-                if (top == null && canShow)
-                {
-                    OpenBank(S.CurrentPlace);
-                    Canvas.ForceUpdateCanvases();
-                    top = _bankWindow;
-                }
-                if (top != null && top == _stockWindow && _stockAtBank)
-                {
-                    target = _securitiesLessonButton;
-                    showLesson = true;
-                    text = "看完说明，点「已了解，继续开店」";
-                }
-                else if (top != null && top == _bankWindow)
-                {
-                    if (S.BankBorrowTutorialPending)
-                    {
-                        showLesson = _bankBorrowLessonButton != null;
-                        target = showLesson ? _bankBorrowLessonButton : _bankBorrowTab;
-                        text = showLesson ? "看完借款说明，点「已了解借款」" : "教学暂停 · 点「借款」";
-                    }
-                    else
-                    {
-                        target = _bankSecuritiesTab;
-                        text = "教学暂停 · 点「证券交易」";
-                    }
-                }
             }
             else if (travelTarget != null)
             {

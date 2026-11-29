@@ -431,6 +431,16 @@ namespace PCShopSell.Core.Session
 
         public long StockMaximumBuyQuantity(string id) => StockMaximumOpeningQuantity(id,false,Ledger.Balance);
 
+        public bool FirstStockPurchaseGuidePending => QuestLessonRead(BankLessonId)
+            && !_cityEquities.Any(stock => stock.Units > 0)
+            && !_stockMarket.Executions.Any(trade => trade.Kind == StockExecutionKind.Buy && trade.StockId != "hardware");
+
+        // Find a share that can trade now before checking the player's cash against the fee-inclusive quote.
+        public string FirstStockPurchaseCandidate() => _cityEquities
+            .Where(stock => stock.PriceCents > 0 && StockTradeBlocker(stock.Id, StockLotSize, "buy", checkCash: false) == null)
+            .OrderBy(stock => CityInvestmentTradeTotal(stock.Id, StockLotSize, buy: true).Cents)
+            .FirstOrDefault()?.Id;
+
         public long StockMaximumOpeningQuantity(string id,bool shortMode,Money cash)
         {
             string action = shortMode ? "short" : "buy";

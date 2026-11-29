@@ -27,6 +27,9 @@ namespace PCShopSell.Game.Runtime
 
         private static Material _roomContactShadow;
         internal static void ContactShadow(Transform room, float width, float depth)
+            => ContactShadow(room,new Vector3(width/2+.12f,-.066f,depth/2-.12f),width+.84f,depth+.84f);
+
+        internal static void ContactShadow(Transform room,Vector3 center,float width,float depth)
         {
             if (_roomContactShadow == null)
             {
@@ -55,8 +58,7 @@ namespace PCShopSell.Game.Runtime
             }
 
             var shadow = Prims.Shape(PrimitiveType.Quad, room, "ContactShadow",
-                new Vector3(width / 2 + .12f, -.066f, depth / 2 - .12f),
-                new Vector3(width + .84f, depth + .84f, 1), _roomContactShadow);
+                center,new Vector3(width,depth,1),_roomContactShadow);
             shadow.transform.localRotation = Quaternion.Euler(90, 0, 0);
             var renderer = shadow.GetComponent<Renderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

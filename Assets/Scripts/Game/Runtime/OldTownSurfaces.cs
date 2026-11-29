@@ -67,7 +67,8 @@ namespace PCShopSell.Game.Runtime
                     material.SetFloat("_BumpScale",key=="quarterClay"?.80f:.64f);
                     material.EnableKeyword("_NORMALMAP");
                 }
-                if (key == "windowStock" || key == "laceGlass" || key.StartsWith("display",System.StringComparison.Ordinal))
+                if (key == "windowStock" || key == "laceGlass" || key.StartsWith("display",System.StringComparison.Ordinal)
+                    || key is "venueAmberDisplay" or "venueGardenScreen" or "venueFilmScreen" or "venueSingingScreen")
                 {
                     material.EnableKeyword("_EMISSION");
                     material.SetTexture("_EmissionMap", texture);
@@ -86,7 +87,8 @@ namespace PCShopSell.Game.Runtime
                 }
                 Panels[key] = material;
             }
-            if (material.IsKeywordEnabled("_EMISSION")) Mats.RestoreBakedGlow(material, new Color(.80f,.58f,.36f), .12f);
+            if (material.IsKeywordEnabled("_EMISSION")) Mats.RestoreBakedGlow(material, new Color(.80f,.58f,.36f),
+                key.StartsWith("venue",System.StringComparison.Ordinal)?.55f:.12f);
             return material;
         }
 

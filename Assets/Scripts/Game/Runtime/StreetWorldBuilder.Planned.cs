@@ -77,6 +77,7 @@ namespace PCShopSell.Game.Runtime
             BuildPlannedProps();
             yield return BuildReferenceLandscape();
             BuildStarterTrees();
+            if(Places.TryGetValue("life_poker",out var cellar)) CellarExcavation.Open(_root,cellar);
             _streetPavementEnvelopes = null;
             _streetPlotEnvelopes = null;
             ReportBuildProgress(.96f);
@@ -166,6 +167,7 @@ namespace PCShopSell.Game.Runtime
                 vis.LabelPos=root.TransformPoint(new Vector3(0,(district==3?16:10)*2.85f+2,d*.5f));
                 _venueVisuals.Add(vis);
             }
+            else if(_city.IsLakeCity && BuildServiceExterior(root,vis,w,d)) { }
             else if(TryBuildStarterArt(root,p,w,d)) { }
             else if(CityArchitecture.HasExterior(p))
             {
@@ -173,6 +175,7 @@ namespace PCShopSell.Game.Runtime
                 if (HasStarterArt && UsesQuarterShop(p))
                 {
                     QuarterShop(shell,p,w,d);
+                    LeisureArchitecture.ArcadeFront(shell,p,w,d);
                     vis.LabelPos=root.TransformPoint(new Vector3(0,6f,d*.3f));
                 }
                 else

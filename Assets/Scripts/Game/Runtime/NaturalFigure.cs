@@ -34,9 +34,8 @@ namespace PCShopSell.Game.Runtime
 
         internal static FigureAppearance ForPerson(string id) => FigureAppearance.Npc;
 
-        internal static NpcLook Select(string id, string slot, Color baseSkin, Color clothing)
+        internal static NpcLook Select(string id, string slot, Color baseSkin, Color clothing, NpcArtCatalog.Profile art)
         {
-            var art=NpcArtCatalog.Find(id);
             if(art!=null)return new NpcLook(art.head,ArtDirection.Hex(art.skin),ArtDirection.Hex(art.hair),art.height,art.width,art.bottom.Contains("skirt")||art.bottom=="singer",ArtDirection.Hex(art.accent));
             uint hash = StableHash(id ?? slot, clothing, id == null);
             string head;

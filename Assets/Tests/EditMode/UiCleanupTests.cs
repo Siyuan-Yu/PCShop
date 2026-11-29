@@ -972,6 +972,7 @@ namespace PCShopSell.Tests
                 }
                 r.Button("StockDraftPlus_city_chip").onClick.Invoke();
                 r.Button("StockPage_Charts").onClick.Invoke();
+                r.Button("StockChartCompare").onClick.Invoke();
                 r.Button("StockChartSeries_city_chip").onClick.Invoke();
                 Assert.That(r.Button("StockChartSeries_city_chip").transform.Find("SeriesHidden"), Is.Not.Null);
                 r.Button("StockPage_Exchange").onClick.Invoke();
@@ -985,6 +986,8 @@ namespace PCShopSell.Tests
                 r.Button("StockReserveConfirm").onClick.Invoke();
                 Assert.AreEqual(GameSession.StockLotSize, r.S.CityInvestmentUnits("city_chip"));
                 StringAssert.Contains("已完成", r.Components<Text>().Single(t => t.name == "StockTradeFeedback").text);
+                r.Button("StockTradeHistory_city_chip").onClick.Invoke();
+                StringAssert.Contains("买入 1股", r.Text);
             }
         }
 
@@ -1017,7 +1020,7 @@ namespace PCShopSell.Tests
             r.Button("StockQuickBuyMax_" + id).onClick.Invoke();
             Assert.That(s.Ledger.Balance, Is.EqualTo(cash));
             Assert.AreEqual((Money.Zero - cost).ToString(), Amount("StockBatchNet").text);
-            Assert.AreEqual(Ui.FlatDown, Amount("StockBatchNet").color);
+            Assert.AreEqual(Ui.ChromeWarn, Amount("StockBatchNet").color);
             r.Button("StockBatchExecute").onClick.Invoke();
             r.Button("StockReserveConfirm").onClick.Invoke();
             Assert.That(s.CityInvestmentUnits(id), Is.EqualTo(200));
@@ -1029,7 +1032,7 @@ namespace PCShopSell.Tests
             r.Button("StockQuickSellAll_" + id).onClick.Invoke();
             Assert.That(s.CityInvestmentUnits(id), Is.EqualTo(200));
             Assert.AreEqual("+" + proceeds, Amount("StockBatchNet").text);
-            Assert.AreEqual(Ui.Good, Amount("StockBatchNet").color);
+            Assert.AreEqual(Ui.ChromeGood, Amount("StockBatchNet").color);
             r.Button("StockBatchExecute").onClick.Invoke();
             Assert.That(s.CityInvestmentUnits(id), Is.Zero);
             Assert.That(s.CityInvestmentCost(id), Is.EqualTo(Money.Zero));

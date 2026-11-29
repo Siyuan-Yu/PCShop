@@ -257,20 +257,20 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        internal static void StreetFront(Transform root, float width, float depth, float height,bool glassPavilion=false)
+        internal static void StreetFront(Transform root, float width, float depth, float height,bool glassPavilion=false,bool solarArray=true,Color? roofTint=null,bool windowDisplay=true)
         {
             var porcelain=DistrictFinishes.Tile("pearlCeramic",new Vector2(2,2));
             var alloy=DistrictFinishes.Tile("brushedAlloy",Vector2.one*.46f);
             var blue=Mats.Lit(ArtDirection.Hex("344F61"),.48f);
-            var display=Mats.Glow(ArtDirection.Hex("77CCD1"),new Color(.24f,.81f,.86f));
             var detail=new MiniatureDetailMesh();
             var foldedSilver=glassPavilion?DistrictFinishes.Tile("brushedAlloy",Vector2.one*.46f,ArtDirection.Hex("B6BEBD")):porcelain;
             // The doors and open/shutter variants stay below this wraparound sun screen.
             Plate(root,"悬浮檐口",new Vector3(0,height+.63f,depth*.48f),new Vector3(width+.48f,.29f,depth+.72f),foldedSilver);
-            Plate(root,"设备层",new Vector3(0,height+.81f,depth*.48f),new Vector3(width-.48f,.17f,depth-.36f),alloy);
+            var roofSkin=roofTint.HasValue?DistrictFinishes.Tile("brushedAlloy",Vector2.one*.46f,roofTint.Value):alloy;
+            Plate(root,"设备层",new Vector3(0,height+.81f,depth*.48f),new Vector3(width-.48f,.17f,depth-.36f),roofSkin);
             bool smallPavilion=width<=15 && depth<=14;
             float span=smallPavilion?width+.44f:width*.88f;
-            if(!smallPavilion)
+            if(!smallPavilion && solarArray)
             {
                 // Place the array on the front roof bay, clear of the planted rear bay.
                 SolarFins(detail,new Vector3(0,height+1.14f,depth*.29f),width*.65f,depth*.25f,5);
@@ -355,15 +355,24 @@ namespace PCShopSell.Game.Runtime
             var planter=new StreetPlanting(maintained:true);
             float back=depth*.72f;
             detail.Box(new Vector3(0,height+.94f,back),new Vector3(width*.68f,.22f,depth*.20f),alloy);
-            for(int k=0;k<6;k++)
+            if(roofTint.HasValue)
+                for(int row=0;row<2;row++)for(int k=0;k<16;k++)
+                    planter.Add((k+row)%4==0?PlantSpecies.Hydrangea:(k+2*row)%3==0?PlantSpecies.Spirea:PlantSpecies.Broadleaf,
+                        new Vector3(((k+.5f)/16-.5f)*width*.65f,height+1.03f,back+(row-.5f)*.94f),
+                        width*.058f,.62f+(k%3)*.12f,73+k*7+row);
+            else for(int k=0;k<6;k++)
                 planter.Add(k==0||k==4?PlantSpecies.Spirea:PlantSpecies.Boxwood,
                     new Vector3((k-2.5f)*width*.105f,height+1.03f,back),width*.14f,.48f,k+3);
             planter.Build(root,"设备顶庭院");
-            var sign=new Vector3(width*(glassPavilion?.38f:.30f),1.6f,-.37f);
-            detail.Box(sign,new Vector3(width*.19f,1.58f,.11f),blue);
-            detail.Box(sign+new Vector3(0,.44f,-.068f),new Vector3(width*.14f,.17f,.035f),display);
-            for(int i=0;i<3;i++)
-                detail.Box(sign+new Vector3(-.06f,.10f-.18f*i,-.068f),new Vector3(width*(.115f-.019f*i),.04f,.033f),display);
+            if(windowDisplay)
+            {
+                var display=Mats.Glow(ArtDirection.Hex("77CCD1"),new Color(.24f,.81f,.86f));
+                var sign=new Vector3(width*(glassPavilion?.38f:.30f),1.6f,-.37f);
+                detail.Box(sign,new Vector3(width*.19f,1.58f,.11f),blue);
+                detail.Box(sign+new Vector3(0,.44f,-.068f),new Vector3(width*.14f,.17f,.035f),display);
+                for(int i=0;i<3;i++)
+                    detail.Box(sign+new Vector3(-.06f,.10f-.18f*i,-.068f),new Vector3(width*(.115f-.019f*i),.04f,.033f),display);
+            }
             detail.Build(root,"遮阳鳍片与橱窗显示屏");
         }
     }

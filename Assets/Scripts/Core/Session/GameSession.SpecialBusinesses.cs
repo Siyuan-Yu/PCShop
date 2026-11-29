@@ -17,6 +17,8 @@ namespace PCShopSell.Core.Session
         public UsedCondition Condition, Claim;
         public long Asking, Minimum, Cost, Price, ExpiresAt;
         public long SalePrice,SoldAt;
+        public int SalePriceRemainderCents;
+        public Money SaleProceeds => Money.FromYuan(SalePrice) + Money.FromCents(SalePriceRemainderCents);
         public string MarketSpotId, MarketModelName;
         public int MarketTier, MarketGrade;
         public long MarketReferencePrice;
@@ -53,6 +55,8 @@ namespace PCShopSell.Core.Session
         public string ShopId;
         public int NextId=1, BudgetDay=-1;
         public long NextVisit, Revenue, SpentToday;
+        public int RevenueRemainderCents;
+        public Money RevenueAmount => Money.FromYuan(Revenue) + Money.FromCents(RevenueRemainderCents);
         public long NextFishOrder;
         public int LastFishOrderDayPlusOne;
         public int Paid, Lost;
@@ -65,6 +69,12 @@ namespace PCShopSell.Core.Session
         public double Risk=.5, MenuMarkup=1;
         public List<UsedItem> Used=new List<UsedItem>();
         public List<DiningOrder> Orders=new List<DiningOrder>();
+        internal void AddRevenue(Money amount)
+        {
+            Money total = RevenueAmount + amount;
+            Revenue = total.Yuan;
+            RevenueRemainderCents = (int)(total.Cents % 100);
+        }
         public SpecialBusinessState Copy()
         {
             var copy=(SpecialBusinessState)MemberwiseClone();

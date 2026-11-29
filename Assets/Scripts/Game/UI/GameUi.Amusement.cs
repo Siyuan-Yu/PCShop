@@ -90,8 +90,8 @@ namespace PCShopSell.Game.UI
                 if (talked || companion == null) return;
                 talked = true;
                 string id = companion.PersonId;
-                bool returningDate = session.CommunityFerrisDatePartner(activity) == id && session.HasCommunityFerrisDateMemory(id);
-                string firstLine = returningDate ? "还记得上次坐到这儿吗？你看，顺着湖岸又能找到我们走来的路。"
+                bool returningDate = session.FerrisDatePartner(activity) == id && session.HasFerrisDateMemory(id, activity.VenueId);
+                string firstLine = returningDate && garden ? "上回在这里数过两座桥。今天我先找到赛道岛了，你看。" : returningDate ? "还记得上次坐到这儿吗？你看，顺着湖岸又能找到我们走来的路。"
                     : garden ? "你看，赛道岛就在我们脚下。平时从岸边看，可分不清两座桥离得有多远。"
                     : "你看左边。那条贴着湖拐过去的路，就是我们刚才走过来的地方。";
                 OpenDialogue(id, name, session.CityPersonRole(id), "", null, start: ctx => ctx.Show(firstLine,
@@ -118,8 +118,8 @@ namespace PCShopSell.Game.UI
                     if (!reachedTop && elapsed >= duration * .5f)
                     {
                         reachedTop = true;
-                        string partner = session.CommunityFerrisDatePartner(activity);
-                        if (partner != null && !session.HasCommunityFerrisDateMemory(partner)
+                        string partner = session.FerrisDatePartner(activity);
+                        if (partner != null && !session.HasFerrisDateMemory(partner, activity.VenueId)
                             && TryOpenFerrisDate(view, partner, activity))
                         {
                             talked = true;

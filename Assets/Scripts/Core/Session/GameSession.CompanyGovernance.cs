@@ -16,8 +16,8 @@ namespace PCShopSell.Core.Session
         private readonly List<CompanyInvestor> _companyInvestors = new List<CompanyInvestor>();
         public IReadOnlyList<CompanyGovernance> GovernanceCompanies { get { EnsureGovernanceCompanies(); return _companyGovernance; } }
         public IReadOnlyList<CompanyInvestor> CompanyInvestors => _companyInvestors;
-        public bool CompanyGovernanceUnlocked => DistrictAccessTier >= 3;
-        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "花园开放后解锁公司股权与治理" : IsGameOver ? "当前不能操作" : null;
+        public bool CompanyGovernanceUnlocked => DistrictAccessTier >= 2;
+        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "公园片区开放后解锁股权与治理" : IsGameOver ? "当前不能操作" : null;
         public string GovernanceName(string ticker) => ticker?.StartsWith("listed:",StringComparison.Ordinal)==true ? CompanyName(Company(ticker.Substring(7))) : StockDefinition(ticker)?.Name ?? "公司";
         public string ShareholderName(string owner) => owner==PlayerShareholderId?"你":owner==PublicShareholderId?"公众股东":_companyInvestors.Find(x=>x.Id==owner)?.Name??"机构股东";
         public string ShareholderPortrait(string owner) => owner==PlayerShareholderId?null:_companyInvestors.Find(x=>x.Id==owner)?.PersonId;
@@ -34,7 +34,7 @@ namespace PCShopSell.Core.Session
         public long CompanyShareCapital(CompanyRecord company) => GovernanceOf(CompanyTicker(company))?.TotalShares ?? (company?.ListedDay>=0?CompanyTotalShares:CompanyFounderShares);
         public long CompanyPlayerShares(CompanyRecord company) => ShareholderShares(GovernanceOf(CompanyTicker(company)),PlayerShareholderId);
         public string CompanyBusinessKind(CompanyRecord company) => Brand(company?.BrandId)?.Kind;
-        public bool GovernanceNeedsAttention(CompanyGovernance g) => g!=null&&(ShareholderShares(g,PlayerShareholderId)>0||GovernanceOwnedCompany(g)!=null)
+        public bool GovernanceNeedsAttention(CompanyGovernance g) => CompanyGovernanceGate == null && g!=null&&(ShareholderShares(g,PlayerShareholderId)>0||GovernanceOwnedCompany(g)!=null)
             &&(g.HandoverAt>=0||g.Resolutions.Any(r=>!r.Closed)||MajorityShareholder(g)==PlayerShareholderId&&g.ControllerId!=PlayerShareholderId);
         public bool PlayerManagesEmployee(string id) => EmployeeAuthorityBlocker(id)==null;
         public long StockPublicShares(string ticker) => Math.Max(0,ShareholderShares(GovernanceOf(ticker),PublicShareholderId)-(StockState(ticker)?.ShortUnits??0));

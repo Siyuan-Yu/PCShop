@@ -213,7 +213,7 @@ namespace PCShopSell.Game.Runtime
         private readonly bool _garden;
         private readonly int _seat;
         private FigureMotion _dateCompanion;
-        private float _yaw, _pitch;
+        private float _yaw, _pitch, _dateFraming;
         internal readonly RenderTexture Texture;
 
         internal AmusementRideCamera(PlaceVisual venue, Camera worldCamera, AmusementRide ride, int seat)
@@ -279,6 +279,7 @@ namespace PCShopSell.Game.Runtime
 
         internal void RenderDateShot(float elapsed, bool heldHands)
         {
+            _dateFraming = Ease(0, .8f) * (1f - Ease(7.0f, 7.8f));
             float looking = Ease(1.3f, 3.35f) * (1f - Ease(6.2f, 7.8f));
             float reach = heldHands ? Ease(4.2f, 5.2f) * (1f - Ease(6.3f, 7.25f)) : 0f;
             Render(.5f, looking, reach);
@@ -324,6 +325,8 @@ namespace PCShopSell.Game.Runtime
             if (_dateCompanion != null)
             {
                 var cabin = _wheelSeat.parent;
+                // The cabins face different shorelines. Briefly frame their own panorama even if the player had looked away.
+                rotation = Quaternion.Slerp(rotation, Quaternion.Euler(angles), _dateFraming);
                 var companion = _dateCompanion.transform;
                 companion.localRotation = Quaternion.Euler(0, Mathf.Lerp(-18f, -65f, dateTurn), 0);
                 _dateCompanion.SetFurnitureSeatPose(.45f, 1f);

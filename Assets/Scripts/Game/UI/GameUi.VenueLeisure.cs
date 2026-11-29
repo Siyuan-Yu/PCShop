@@ -331,6 +331,7 @@ namespace PCShopSell.Game.UI
             bool duet = partner != null && !serviceName.Contains("独唱") && !serviceName.Contains("录音指导");
             var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing);
             string title = GameSession.KaraokeSongs[activity.KaraokeSongIndex].Title;
+            bool offeredDuet = false;
             _karaokeWindow = OpenWindow(place.Name, 1920, 1080, w =>
             {
                 BuildLeisureBackdrop(w.Content, "event_karaoke");
@@ -418,6 +419,13 @@ namespace PCShopSell.Game.UI
                     if (active) song.JudgeInput();
                     if (active && (song.Playing || song.Ended))
                     {
+                        if (song.Ended && !offeredDuet && singing && duet && song.Score > 0)
+                        {
+                            offeredDuet = true;
+                            var cut = partner.PersonId == "life_singer" && !session.HasDateMemory(DateScene.Melody, partner.PersonId, title)
+                                ? DateScene.Melody : DateScene.Duet;
+                            if (TryActivityDate(activity, cut, title)) return;
+                        }
                         string result = song.Ended
                             ? singing ? $"唱完了《{title}》。{song.Result}。" : $"听完了《{title}》。"
                             : null;

@@ -124,6 +124,8 @@ namespace PCShopSell.Core.Shop
 
         public bool ItemBoxed { get; internal set; }
         public Money Spend { get; internal set; }
+        public bool FromDisplay { get; internal set; }
+        public int? PickupShelfIndex { get; internal set; }
 
         /// <summary>从展示台上直接抱走的整机档次；-1 表示不是买展示机。</summary>
         public int DisplayTier { get; internal set; } = -1;
@@ -312,6 +314,9 @@ namespace PCShopSell.Core.Shop
 
         public const string SalesCategory = "零售";
         public const string BuildCategory = "装机";
+        public const int DisplayPremiumPercent = 10;
+
+        public static Money DisplaySalePrice(Money price) => price.Scale(1 + DisplayPremiumPercent / 100.0);
 
         private readonly GameClock _clock;
         private readonly Ledger _ledger;
@@ -415,12 +420,13 @@ namespace PCShopSell.Core.Shop
         /// 某类货没有货架就买不到。没设（null，单元测试里）= 后仓的货都能买。
         /// </summary>
         private IReadOnlyDictionary<string,int> _shelfItemLimits;
-        private Dictionary<string,(int index,double kg,int items)[]> _shelfSlots;
+        private Dictionary<string, (int index, double kg, int items, bool display)[]> _shelfSlots;
         public void SetShelfCapacity(IReadOnlyDictionary<string, double> kgByKind,IReadOnlyDictionary<string,int> itemLimits=null,
-            IReadOnlyList<(int index,string kind,double kg,int items)> slots=null)
+            IReadOnlyList<(int index, string kind, double kg, int items, bool display)> slots = null)
         {
             _shelfItemLimits=itemLimits;
-            _shelfSlots=slots?.GroupBy(s=>s.kind).ToDictionary(g=>g.Key,g=>g.Select(s=>(s.index,s.kg,s.items)).ToArray());
+            _shelfSlots = slots?.GroupBy(s => s.kind).ToDictionary(g => g.Key,
+                g => g.OrderByDescending(s => s.display).Select(s => (s.index, s.kg, s.items, s.display)).ToArray());
             _shelfKg = kgByKind == null ? null : new Dictionary<string, double>(kgByKind.Count);
             if (kgByKind != null)
                 foreach (var kv in kgByKind) _shelfKg[kv.Key] = kv.Value;
@@ -446,13 +452,35 @@ namespace PCShopSell.Core.Shop
             return index < 0 ? null : AllocateShelfSlots(kind,slots)[index];
         }
 
-        private ShelfFill[] AllocateShelfSlots(ShelfKind kind,(int index,double kg,int items)[] slots)
+        private ShelfFill[] AllocateShelfSlots(ShelfKind kind, (int index, double kg, int items, bool display)[] slots)
         {
             var fills = slots.Select(s=>new ShelfFill(kind,s.kg,s.items)).ToArray();
             if (kind.Id == "secondhand") FillResaleShelves(fills);
             else ShelfPlanner.FillShelves(Stock,kind,fills);
             return fills;
         }
+
+        private (int? ShelfIndex, bool FromDisplay) PickShelfSource(ShelfKind kind, Func<ShelfFill, int> units)
+        {
+            if (kind == null || _shelfSlots == null || !_shelfSlots.TryGetValue(kind.Id, out var slots)
+                || !slots.Any(slot => slot.display)) return default;
+
+            var counts = AllocateShelfSlots(kind, slots).Select(units).ToArray();
+            int total = counts.Sum();
+            if (total == 0) return default;
+
+            // 同款商品同时摆在多个陈列位时，按各处实际陈列的件数选拿货位置。
+            int pick = counts.Count(count => count > 0) > 1 ? Random.Next(0, total) : 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                pick -= counts[i];
+                if (pick < 0) return (slots[i].index, slots[i].display);
+            }
+            return default;
+        }
+
+        internal (int? ShelfIndex, bool FromDisplay) GoodsPickup(string id) =>
+            PickShelfSource(ShelfKinds.ForGift(id), fill => fill.GoodsCount(id));
 
         public ShelfFill ShelfFillOf(ShelfKind kind)
         {
@@ -1026,11 +1054,15 @@ namespace PCShopSell.Core.Shop
             bool boxed = customer.ReferralBoxed;
             bool reserved = customer.ReferralReserved;
             Money price = goodsId == null ? PriceOf(part, boxed) : GoodsPriceOf(goodsId);
-            double intent = goodsId == null ? PartPurchaseIntentAtPrice(part, boxed, price.Yuan)
-                : GoodsPurchaseIntentAtPrice(goodsId, price);
             bool available = reserved || (goodsId == null
                 ? ShelfFillOf(part.Category).Parts.Any(line => line.Part == part && line.Boxed == boxed && line.Count > 0)
                 : OnShelfGoods(goodsId) > 0);
+            var source = !available || reserved ? default : goodsId == null
+                ? PickShelfSource(ShelfKinds.ForCategory(part.Category), fill => fill.PartCount(part, boxed))
+                : GoodsPickup(goodsId);
+            if (source.FromDisplay) price = DisplaySalePrice(price);
+            double intent = goodsId == null ? PartPurchaseIntentAtPrice(part, boxed, price)
+                : GoodsPurchaseIntentAtPrice(goodsId, price);
             bool withinBudget = RetailBudgetCovers(price, customer.RetailBudgetCents);
             if (!available || !withinBudget || !Random.Chance(Math.Min(1, intent + (reserved ? .18 : .08))))
             {
@@ -1053,6 +1085,8 @@ namespace PCShopSell.Core.Shop
             customer.ItemBoxed = boxed;
             customer.GoodsId = goodsId;
             customer.Spend = price;
+            customer.FromDisplay = source.FromDisplay;
+            customer.PickupShelfIndex = source.ShelfIndex;
             customer.State = CustomerState.WaitingCheckout;
             customer.WaitingSince = now;
             customer.CheckoutStartedSeconds = CheckoutClock?.Invoke() ?? double.NaN;
@@ -1144,7 +1178,7 @@ namespace PCShopSell.Core.Shop
                 return;
             }
 
-            double leave = 1.0 - PartPurchaseIntentAtPrice(c.Item,c.ItemBoxed,PriceOf(c.Item,c.ItemBoxed).Yuan);
+            double leave = 1.0 - PartPurchaseIntentAtPrice(c.Item, c.ItemBoxed, c.Spend);
             if (Random.Chance(leave))
             {
                 Stock.ForceAdd(c.Item, c.ItemBoxed, 1);
@@ -1226,7 +1260,18 @@ namespace PCShopSell.Core.Shop
                 foreach (var l in lines) { pick -= ClothingProducts.SeasonDemandAt(l.Key, temp); if (pick < 0) { id = l.Key; break; } }
             }
             else id = lines[Random.Next(0, lines.Count)].Key;
+            var source = GoodsPickup(id);
             var price = GoodsPriceOf(id);
+            if (source.FromDisplay)
+            {
+                price = DisplaySalePrice(price);
+                if ((clothing || group.Key == "models")
+                    && !RetailBudgetCovers(price, c.RetailBudgetCents, clothing ? 1 : ModelBudgetFactor(id)))
+                {
+                    Leave(c, LeaveReason.OverBudget);
+                    return true;
+                }
+            }
             if (!Random.Chance(GoodsPurchaseIntentAtPrice(id, price))) return false;
             if (!CanPay(c))
             {
@@ -1238,6 +1283,8 @@ namespace PCShopSell.Core.Shop
             Stock.TryRemoveGoods(id, 1);
             c.GoodsId = id;
             c.Spend = price;
+            c.FromDisplay = source.FromDisplay;
+            c.PickupShelfIndex = source.ShelfIndex;
             c.State = CustomerState.WaitingCheckout;
             c.WaitingSince = now;
             c.CheckoutStartedSeconds=CheckoutClock?.Invoke()??double.NaN;
@@ -1259,7 +1306,8 @@ namespace PCShopSell.Core.Shop
             if (tier < 0 || !CanPay(c)) return false;
             _display.Remove(tier);
             c.DisplayTier = tier;
-            c.Spend = BuildPrice(tier);
+            c.FromDisplay = true;
+            c.Spend = DisplaySalePrice(BuildPrice(tier));
             c.State = CustomerState.WaitingCheckout;
             c.WaitingSince = now;
             c.CheckoutStartedSeconds=CheckoutClock?.Invoke()??double.NaN;
@@ -1297,10 +1345,14 @@ namespace PCShopSell.Core.Shop
                     pick = cand;
                 }
             }
-            Stock.TryRemove(pick.part, pick.boxed, 1);
+            var source = PickShelfSource(ShelfKinds.ForCategory(cat), fill => fill.PartCount(pick.part, pick.boxed));
+            if (!Stock.TryRemove(pick.part, pick.boxed, 1)) return false;
             c.Item = pick.part;
             c.ItemBoxed = pick.boxed;
             c.Spend = PriceOf(pick.part, pick.boxed);
+            c.FromDisplay = source.FromDisplay;
+            c.PickupShelfIndex = source.ShelfIndex;
+            if (c.FromDisplay) c.Spend = DisplaySalePrice(c.Spend);
             return true;
         }
 

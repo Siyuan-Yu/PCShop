@@ -125,7 +125,7 @@ namespace PCShopSell.Game.UI
             if(!S.PlayerManagesShop(selected))
             {
                 Line(right,"公司管理层经营",20,Ui.Accent);BuildGovernanceStore(right,selected);
-                CompanyButton(right,"查看股权与交接",()=>{_governancePage=2;OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(selected)));});return;
+                CompanyButton(right,"查看股权与交接",()=>{_governancePage=2;OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(selected)));}, S.CompanyGovernanceGate);return;
             }
             if(S.CompanyOfShop(selected)!=null)Line(right,"公司经营资金 "+S.ShopAvailableCash(selected),15,Ui.Dim);
 

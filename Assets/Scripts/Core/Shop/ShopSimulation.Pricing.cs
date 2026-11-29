@@ -73,16 +73,19 @@ namespace PCShopSell.Core.Shop
         public (long min, long max) PartPriceRange(PartDef part, bool boxed) =>
             SalePriceRange(_market.PriceOf(part).Yuan * (boxed ? 1 + Settings.BoxedPremium : 1));
 
-        public double PartPurchaseIntentAtPrice(PartDef part, bool boxed, long yuan)
+        public double PartPurchaseIntentAtPrice(PartDef part, bool boxed, long yuan) =>
+            PartPurchaseIntentAtPrice(part, boxed, Money.FromYuan(yuan));
+
+        private double PartPurchaseIntentAtPrice(PartDef part, bool boxed, Money price)
         {
             double basis = _market.PriceOf(part).Yuan * (boxed ? 1 + Settings.BoxedPremium : 1);
-            return basis > 0 ? PartPurchaseChance(yuan / basis,boxed) : 0;
+            return basis > 0 ? PartPurchaseChance(price.Cents / 100.0 / basis, boxed) : 0;
         }
 
         public double GoodsPurchaseIntentAtPrice(string id, long yuan) =>
             GoodsPurchaseIntentAtPrice(id, Money.FromYuan(yuan));
 
-        private double GoodsPurchaseIntentAtPrice(string id, Money price)
+        internal double GoodsPurchaseIntentAtPrice(string id, Money price)
         {
             double basis = GoodsReferencePrice(id);
             return basis > 0 ? GoodsPurchaseChance(id, price.Cents / 100.0 / basis) : 0;

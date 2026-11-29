@@ -16,6 +16,18 @@ namespace PCShopSell.Game.Runtime
         }
         [Serializable] private sealed class Data { public Profile[] profiles; }
         private static Dictionary<string,Profile> _profiles;
+        private static Profile[] _recruits;
+
+        internal static Profile Recruit(int appearance)
+        {
+            if (appearance <= 0) return null;
+            if (_recruits == null)
+            {
+                var asset = Resources.Load<TextAsset>("Characters/RecruitArtCatalog");
+                _recruits = (asset == null ? null : JsonUtility.FromJson<Data>(asset.text)?.profiles) ?? Array.Empty<Profile>();
+            }
+            return appearance <= _recruits.Length ? _recruits[appearance - 1] : null;
+        }
         // 首次出现前在加载界面准备共享网格、坐姿形变和材质。临时人物逐个销毁，
         // 不把整座城市的人物实例常驻到游戏里，也不改变实际出场数量和服装。
         internal static IEnumerator Prewarm()
@@ -47,7 +59,7 @@ namespace PCShopSell.Game.Runtime
                 if(asset!=null)foreach(var row in JsonUtility.FromJson<Data>(asset.text).profiles)_profiles.Add(row.id,row);
             }
             if(_profiles.TryGetValue(id,out var profile))return profile;
-            // 现场临时裁缝沿用服装店身份；随机顾客/员工由 NpcLook 的稳定种子分配。
+            // 现场临时裁缝沿用服装店身份。
             return id.StartsWith("tailor_garden_",StringComparison.Ordinal)?_profiles["tailor_garden_1"]:null;
         }
     }

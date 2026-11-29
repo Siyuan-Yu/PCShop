@@ -14,6 +14,7 @@ namespace PCShopSell.Core.Session
         public string Id, Name, Role, HomeId, WorkId, Interest, Goal, Experience;
         public int Age = 28, WorkStart = 540, WorkEnd = 1080;
         public bool Recruitable;
+        public int RecruitAppearance; // 0 表示沿用人物原有立绘。
         public string[] Topics, Stories;
         public string Circle, StoryTitle, FirstEncounter;
         public string[] LeisurePlaces;

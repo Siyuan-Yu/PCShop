@@ -299,18 +299,18 @@ namespace PCShopSell.Game.Runtime
             FigureForPerson(parent, name, body, head, scale, null);
 
         internal static GameObject FigureForPerson(Transform parent, string name, Color body, Color head,
-            float scale, string personId, string appearanceSeed = null)
+            float scale, string personId, string appearanceSeed = null, int recruitAppearance = 0)
         {
             var appearance = NpcLook.ForPerson(personId);
-            return BuildFigure(parent, name, body, head, scale, appearance, personId, appearanceSeed);
+            return BuildFigure(parent, name, body, head, scale, appearance, personId, appearanceSeed, recruitAppearance);
         }
 
         internal static GameObject Figure(Transform parent, string name, Color body, Color head,
             float scale, FigureAppearance appearance) =>
-            BuildFigure(parent, name, body, head, scale, appearance, null, null);
+            BuildFigure(parent, name, body, head, scale, appearance, null, null, 0);
 
         private static GameObject BuildFigure(Transform parent, string name, Color body, Color head,
-            float scale, FigureAppearance appearance, string personId, string appearanceSeed)
+            float scale, FigureAppearance appearance, string personId, string appearanceSeed, int recruitAppearance)
         {
             // 足球练习等仍传枚举的入口也统一到人物身份，避免出现旧版教练/店员。
             if(appearance!=FigureAppearance.Npc&&appearance!=FigureAppearance.Player)
@@ -318,8 +318,9 @@ namespace PCShopSell.Game.Runtime
                 personId=appearance switch {FigureAppearance.PhoneClerk=>"keeper_phone",FigureAppearance.Classmate=>"res_coder",FigureAppearance.Florist=>"res_flower",_=>"life_coach"};
                 appearance=FigureAppearance.Npc;
             }
+            var art = NpcArtCatalog.Find(personId) ?? NpcArtCatalog.Recruit(recruitAppearance);
             var npc = appearance == FigureAppearance.Npc
-                ? NpcLook.Select(personId, appearanceSeed ?? name, head, body) : default;
+                ? NpcLook.Select(personId, appearanceSeed ?? name, head, body, art) : default;
             float width = 1f;
             switch (appearance)
             {
@@ -351,7 +352,6 @@ namespace PCShopSell.Game.Runtime
                     _ => "jacket"
                 };
                 Color accent = cut == "patrol" ? ArtDirection.Hex("DBC84C") : ArtDirection.Brass;
-                var art=NpcArtCatalog.Find(personId);
                 if(art!=null)art.Dress(model);
                 else model.DressNpc("painted_jacket", body, ArtDirection.Hex("3E4350"), ArtDirection.Hex("E5DACC"), accent);
             }

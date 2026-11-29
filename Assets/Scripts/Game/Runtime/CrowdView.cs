@@ -134,7 +134,7 @@ namespace PCShopSell.Game.Runtime
                     else
                     {
                         _cityWalkerPool.Remove(state.PersonId); _cityPoolOrder.Remove(state.PersonId);
-                        view = Spawn(resident, position);
+                        view = Spawn(resident, position, definition.RecruitAppearance);
                         CityNpcClothing.Apply(view.Go, session, state.PersonId);
                         view.ClothingStamp = CityNpcClothing.StyleStamp(session, state.PersonId);
                     }
@@ -427,12 +427,12 @@ namespace PCShopSell.Game.Runtime
 
         private Vector3 RandomSidewalk() => new Vector3(Mathf.Lerp(_minX, _maxX, (float)_rng.NextDouble()), 0, SidewalkZ());
 
-        private Walker Spawn(ResidentDef r, Vector3 at)
+        private Walker Spawn(ResidentDef r, Vector3 at, int recruitAppearance = 0)
         {
             int seed = r == null ? _rng.Next() : StableHash(r.Id);
             var look = new System.Random(seed);
             GameObject go = Prims.FigureForPerson(_parent, r == null ? "Shopper" : "Resident_" + r.Id,
-                Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f), .95f, r?.Id, seed.ToString());
+                Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f), .95f, r?.Id, seed.ToString(), recruitAppearance);
             go.transform.position = at;
             if (r != null)
             {

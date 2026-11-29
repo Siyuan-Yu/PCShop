@@ -78,6 +78,36 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void Goods_MixedDisplayAndShelfChargeForTheActualPickup()
+        {
+            var settings = ShopSimulationTests.BusySettings();
+            settings.GoodsImpulseChance = 1;
+            settings.GoodsBuyFactor = 5;
+            var r = MakeSim(settings);
+            r.Shop.SetShelfCapacity(new Dictionary<string, double> { ["drink"] = 65 },
+                new Dictionary<string, int> { ["drink"] = 12 },
+                new[] { (0, "drink", 60.0, 6, false), (1, "drink", 5.0, 6, true) });
+            r.Shop.Stock.ForceAddGoods(Gifts.Soda, 100);
+            Money price = r.Shop.GoodsPriceOf(Gifts.Soda);
+            r.Clock.Advance(6);
+
+            var displayCustomer = r.Shop.Queue.First(c => c.FromDisplay);
+            var shelfCustomer = r.Shop.Queue.First(c => !c.FromDisplay);
+            Assert.AreEqual(1, displayCustomer.PickupShelfIndex);
+            Assert.AreEqual(0, shelfCustomer.PickupShelfIndex);
+            Assert.AreEqual(price.Scale(1.10), displayCustomer.Spend);
+            Assert.AreEqual(price, shelfCustomer.Spend);
+
+            r.Shop.RestoreCityCustomers(r.Shop.SaveCityCustomers());
+            var restored = r.Shop.Queue.Single(c => c.Id == displayCustomer.Id);
+            Assert.IsTrue(restored.FromDisplay);
+            Assert.AreEqual(displayCustomer.PickupShelfIndex, restored.PickupShelfIndex);
+            Assert.AreEqual(displayCustomer.Spend, restored.Spend);
+            Assert.GreaterOrEqual(r.Shop.Checkout(restored.Id), 0);
+            Assert.AreEqual(displayCustomer.Spend, r.Ledger.Balance);
+        }
+
+        [Test]
         public void Goods_SellThroughCheckout_AndReturnWhenCustomerLeaves()
         {
             ShopSettings s = ShopSimulationTests.BusySettings();

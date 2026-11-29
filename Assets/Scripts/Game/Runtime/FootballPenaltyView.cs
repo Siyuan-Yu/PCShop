@@ -45,10 +45,11 @@ namespace PCShopSell.Game.Runtime
             _playerMotion.LocomotionEnabled = false;
 
             var personId = session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId;
+            var keeperPerson = session.CityPerson(personId);
             var keeper = personId == null
                 ? Prims.Figure(_stage, "PracticeKeeper", ArtDirection.Sage, ArtDirection.Cream, 1, FigureAppearance.Coach)
-                : Prims.FigureForPerson(_stage, session.CityPerson(personId)?.Name, CrowdView.PersonClothing(personId),
-                    ArtDirection.Cream, 1, personId);
+                : Prims.FigureForPerson(_stage, keeperPerson?.Name, CrowdView.PersonClothing(personId),
+                    ArtDirection.Cream, 1, personId, recruitAppearance: keeperPerson?.RecruitAppearance ?? 0);
             if (personId != null) CityNpcClothing.Apply(keeper, session, personId);
             _keeper = keeper.transform;
             _keeper.localRotation = Quaternion.Euler(0, 175f, 0);

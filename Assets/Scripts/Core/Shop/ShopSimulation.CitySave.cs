@@ -14,7 +14,8 @@ namespace PCShopSell.Core.Shop
         public int id, intent, category, tier, state, reason, paidWith, goodsExpiry = -1, displayTier = -1;
         public string personId, visitId, itemId, goodsId, interest;
         public long arrived, ready, waiting, spendCents, budgetCents;
-        public bool cash, boxed, chilled, preferenceAssigned;
+        public bool cash, boxed, chilled, preferenceAssigned, fromDisplay;
+        public int pickupShelfSlot; // 布局下标加一，旧存档缺失此字段时为零。
         public bool countedBrandVisit;
         public bool hasBrowseStart;
         public long browseStartedMinute;
@@ -80,6 +81,7 @@ namespace PCShopSell.Core.Shop
                 arrived = c.ArrivedAt.TotalMinutes, ready = c.ReadyAt.TotalMinutes, waiting = c.WaitingSince.TotalMinutes,
                 spendCents = c.Spend.Cents, budgetCents = c.RetailBudgetCents, cash = c.CarriesCash,
                 boxed = c.ItemBoxed, chilled = c.GoodsChilled, goodsExpiry = c.GoodsExpiryDay, displayTier = c.DisplayTier,
+                fromDisplay = c.FromDisplay, pickupShelfSlot = (c.PickupShelfIndex ?? -1) + 1,
                 resaleId=c.ResaleId,resaleName=c.ResaleName,preferenceAssigned = c.RetailPreferenceAssigned,
                 referralProductId = c.ReferralProductId, referralBoxed = c.ReferralBoxed, referralReserved = c.ReferralReserved,
                 storyReferral = c.StoryReferral }).ToArray()
@@ -112,6 +114,7 @@ namespace PCShopSell.Core.Shop
                     Item = itemId == null ? null : PartCatalog.Get(itemId), GoodsId = goodsId,ResaleId=x.resaleId,ResaleName=x.resaleName,
                     ItemBoxed = x.boxed, GoodsChilled = x.chilled, GoodsExpiryDay = x.goodsExpiry,
                     DisplayTier = x.displayTier >= 0 && x.displayTier < PartCatalog.TierCount ? x.displayTier : -1,
+                    FromDisplay = x.fromDisplay, PickupShelfIndex = x.pickupShelfSlot > 0 ? x.pickupShelfSlot - 1 : (int?)null,
                     Spend = Money.FromCents(x.spendCents), RetailInterestSeries = x.interest,
                     RetailBudgetCents = Math.Max(0, x.budgetCents), RetailPreferenceAssigned = x.preferenceAssigned,
                     ReferralProductId = x.referralProductId, ReferralBoxed = x.referralBoxed, ReferralReserved = x.referralReserved,

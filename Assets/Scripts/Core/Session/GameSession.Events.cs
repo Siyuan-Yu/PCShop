@@ -1153,7 +1153,7 @@ namespace PCShopSell.Core.Session
                     {
                         runningCents += line.Item.Price.Cents;
                         long subtotal = total.Yuan * runningCents / retailCents;
-                        RecordUsedSale(state, available[line.Item.Key].Used, subtotal - allocated);
+                        RecordUsedSale(state, available[line.Item.Key].Used, Money.FromYuan(subtotal - allocated));
                         allocated = subtotal;
                     }
                 }

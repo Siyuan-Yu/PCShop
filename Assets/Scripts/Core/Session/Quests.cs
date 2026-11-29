@@ -153,14 +153,14 @@ namespace PCShopSell.Core.Session
             {
                 Id = "bank_securities", Title = "了解借款和证券", Target = QuestTarget.BankSecurities,
                 Short = $"去{K("城郊银行")}了解借款和证券交易",
-                Hint = $"有空时去{K("城郊银行")}。到柜台后，先了解借款金额、利息和还款日期，再学习证券交易。",
+                Hint = $"到{K("城郊银行")}柜台，点借款旁的问号可查看利息和还款规则，再打开「证券交易」。",
                 Lesson = true,
-                LessonReady = s => s.AtBank && s.BankBlocker() == null && s.BankBorrowLessonCompleted,
+                LessonReady = s => s.AtBank && s.BankBlocker() == null,
                 QuietTransition = true,
                 Done = s => s.QuestLessonRead("bank_securities"),
                 Skip = s => s.BankPlace == null || s.QuestCompleted("second_shop")
                     || s.OperatingStorefrontCount >= 2 || s.RacingUnlocked,
-                Progress = s => s.AtBank ? (s.BankBorrowLessonCompleted ? "已到银行 · 了解证券交易" : "已到银行 · 了解借款")
+                Progress = s => s.AtBank ? "已到银行 · 打开「证券交易」"
                     : s.CityIntent?.TargetPlaceId == s.BankPlace?.Id ? "正在前往银行" : null,
             },
             new QuestDef
@@ -357,7 +357,6 @@ namespace PCShopSell.Core.Session
         private const string OpeningMealTutorialFlag = "tutorial:opening-meal-pending";
         private const string OpeningAgencyGuideFlag = "tutorial:opening-agency-pending";
         private const string MealDeliveryGuidePending = "guide:meal-delivery:pending";
-        private const string BankBorrowLessonRead = "guide:bank-borrow:read";
         private const string OpeningGuidesFinishedFlag = "tutorial:opening-guides-finished";
         public bool OpeningGuidesFinished => Flags.Contains("tutorial:issued:second_shop")
             || Flags.Contains("tutorial:second_shop") || Flags.Contains(OpeningGuidesFinishedFlag);
@@ -371,24 +370,9 @@ namespace PCShopSell.Core.Session
         public bool ScooterTutorialPaused => Flags.Contains(ScooterGuidePending) && CanPauseForTutorial
             && CanUse(VehicleKind.EBike) && (Vehicle == VehicleKind.EBike
                 || CarriedKg <= CommuteVehicle(VehicleKind.EBike).CargoCapacity * Backpack.KgPerSpace + 1e-9);
-        public bool BankTutorialPaused
-        {
-            get
-            {
-                if (!AtBank || !QuestCompleted("scooter") || QuestCompleted("bank_securities")
-                    || !CanPauseForTutorial || BankBlocker() != null)
-                    return false;
-                var lesson = Quests.Get("bank_securities");
-                return !lesson.Done(this) && QuestStageReady(lesson);
-            }
-        }
-
-        internal bool BankBorrowLessonCompleted => Flags.Contains(BankBorrowLessonRead);
-        public bool BankBorrowTutorialPending => BankTutorialPaused && !BankBorrowLessonCompleted;
-        public bool ConfirmBankBorrowTutorial() => BankBorrowTutorialPending && Flags.Add(BankBorrowLessonRead);
         public bool MealDeliveryTutorialPaused => HasSmartphone && !MealDeliveryEnabled
             && Flags.Contains(MealDeliveryGuidePending) && CanPauseForTutorial;
-        public bool RequiredTutorialPaused => MealDeliveryTutorialPaused || ScooterTutorialPaused || BankTutorialPaused
+        public bool RequiredTutorialPaused => MealDeliveryTutorialPaused || ScooterTutorialPaused
             || OpeningTravelTutorialPaused || (OpeningRenovationStep is OpeningRenovationLesson.RenovationTab or OpeningRenovationLesson.StartPlacement)
             || OpeningShelfTutorialPaused
             || OpeningCounterTutorialPaused || OpeningStaffStep != OpeningStaffLesson.None || VenueSponsorGuidePaused;

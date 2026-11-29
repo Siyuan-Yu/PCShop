@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
@@ -87,17 +88,22 @@ namespace PCShopSell.Core.Session
             var state=SpecialBusiness(shop.Place.Id);
             var item=state.Used.FirstOrDefault(i=>i.Id==customer.ResaleId&&i.Owned&&!i.Sold);
             if(item==null)return;
-            RecordUsedSale(state, item, customer.Spend.Yuan);
+            RecordUsedSale(state, item, customer.Spend);
             double reputation = UsedSaleReputation(item);
             if (reputation > 0) shop.Sim.AdjustPersonalReputation(reputation);
             string reward = reputation > 0 ? $" · 名望 +{reputation:0.#}" : "";
-            Say($"{ShopTitle(shop)}：{UsedItemName(item)}已售出，收入 ¥{item.SalePrice}，总成本 ¥{item.Cost}，毛利 ¥{item.SalePrice - item.Cost}{reward}。");
+            Say($"{ShopTitle(shop)}：{UsedItemName(item)}已售出，收入 {item.SaleProceeds}，总成本 ¥{item.Cost}，毛利 {item.SaleProceeds - Money.FromYuan(item.Cost)}{reward}。");
         }
 
-        private void RecordUsedSale(SpecialBusinessState state, UsedItem item, long salePrice)
+        private void RecordUsedSale(SpecialBusinessState state, UsedItem item, Money salePrice)
         {
-            item.Sold=true;item.Listed=false;item.SalePrice=salePrice;item.SoldAt=Clock.Now.TotalMinutes;
-            state.Paid++;state.Revenue+=item.SalePrice;
+            item.Sold = true;
+            item.Listed = false;
+            item.SalePrice = salePrice.Yuan;
+            item.SalePriceRemainderCents = (int)(salePrice.Cents % 100);
+            item.SoldAt = Clock.Now.TotalMinutes;
+            state.Paid++;
+            state.AddRevenue(salePrice);
         }
     }
 }

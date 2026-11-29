@@ -118,7 +118,7 @@ namespace PCShopSell.Game.UI
                 var card = CompanyCard(row, "控股与参股公司", 1);
                 foreach (var g in markets)
                     CompanyButton(card, S.GovernanceName(g.Ticker) + " · " + S.CompanyControlStatus(g),
-                        () => OpenCompanyGovernance(g.Ticker));
+                        () => OpenCompanyGovernance(g.Ticker), S.CompanyGovernanceGate);
             }
             BuildRecentHandoverLinks(parent);
         }
@@ -153,8 +153,8 @@ namespace PCShopSell.Game.UI
                 if (company == null)
                 {
                     Para(body, "这家公司的门店和用工按整体经营规模结算。", 17);
-                    CompanyButton(body, "查看经营与门店", () => { _governancePage = 2; OpenCompanyGovernance(selected); }, primary: true);
-                    CompanyButton(body, "打开董事会", () => { _governancePage = 1; OpenCompanyGovernance(selected); });
+                    CompanyButton(body, "查看经营与门店", () => { _governancePage = 2; OpenCompanyGovernance(selected); }, S.CompanyGovernanceGate, primary: true);
+                    CompanyButton(body, "打开董事会", () => { _governancePage = 1; OpenCompanyGovernance(selected); }, S.CompanyGovernanceGate);
                     return;
                 }
                 var split = Ui.Row(body, -1, 12);

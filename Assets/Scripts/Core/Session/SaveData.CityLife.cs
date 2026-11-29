@@ -113,6 +113,9 @@ namespace PCShopSell.Core.Session
             }
             InitializeCityPeople();
             RestoreDistinctEmployeeNames();
+            foreach (var person in _cityExtraDefinitions.Values)
+                if (person.Recruitable && person.Id.StartsWith("employee_", StringComparison.Ordinal))
+                    AssignRecruitAppearance(person);
             if (d.cityLifeVersion < 3) AssignCityHomes();
             if(d.cityLifeVersion==0)
             {

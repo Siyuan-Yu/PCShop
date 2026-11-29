@@ -213,7 +213,8 @@ namespace PCShopSell.Tests
             Assert.Greater(buyers.Count, 0);
             Assert.AreEqual(8 - buyers.Count, r.Shop.DisplayPcs.Count);
             ShopCustomer b = buyers[0];
-            Assert.AreEqual(r.Shop.BuildPrice(b.DisplayTier), b.Spend);
+            Assert.IsTrue(b.FromDisplay);
+            Assert.AreEqual(r.Shop.BuildPrice(b.DisplayTier).Scale(1.10), b.Spend);
             StringAssert.Contains("整机", b.ItemName);
 
             r.Shop.Checkout(b.Id);

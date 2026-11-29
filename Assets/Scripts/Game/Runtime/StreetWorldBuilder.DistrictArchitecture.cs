@@ -70,15 +70,17 @@ namespace PCShopSell.Game.Runtime
                     float x=side*w*.37f;
                     QuarterModules.Add(shell,"SideWindow",new Vector3(side*w*.5f,h*.4f,d*.65f),new Vector3(1.65f,1.34f,1),side<0?90:270);
                     QuarterModules.Add(shell,"PlantPot",new Vector3(x,-.04f,-1.12f),Vector3.one*1.28f);
-                    if(p.Business=="venue_restaurant")
-                        QuarterModules.Add(shell,"StripedCanopy",new Vector3(x,2.98f,-.22f),new Vector3(w*.22f/7.8f,.76f,.91f));
-                    else for(int slat=0;slat<4;slat++)
+                    if(!LeisureArchitecture.IsHall(p.Business)) for(int slat=0;slat<4;slat++)
                         detail.Box(new Vector3(x+(slat-1.5f)*.17f,h*.52f,-.37f),new Vector3(.09f,h*.84f,.20f),bronze);
                 }
                 hedge.Build(shell,"屋顶花池");
             }
             detail.Build(shell,"Arcade and entrance joinery");
-            if(district==3) GardenStructures.StreetFront(shell,w,d,h);
+            if(district==3)
+            {
+                bool hall=LeisureArchitecture.IsHall(p.Business);
+                GardenStructures.StreetFront(shell,w,d,h,solarArray:!hall,roofTint:hall?ArtDirection.Hex("DFDFF2"):(Color?)null);
+            }
         }
 
         // All elevations use the original pavement-level front door as their origin.

@@ -272,7 +272,7 @@ namespace PCShopSell.Core.Home
             Add(new FurnitureDef(RackStrong, "加固货架", "每架最多30件、100千克，任一达到上限即停止陈列。每架摆一种货，多余商品留在后仓。", 700, FurnitureSlot.Floor, 1.4, 0.4, true) { Fixture = FixtureKind.Shelf, WeightKg = 55, ShelfKg = 100, ShelfItems = 30 });
             Add(new FurnitureDef(RackHeavy, "重型货架", "每架最多40件、160千克，任一达到上限即停止陈列。多余商品留在不限容量的后仓。", 1500, FurnitureSlot.Floor, 1.4, 0.4, true) { Fixture = FixtureKind.Shelf, WeightKg = 90, ShelfKg = 160, ShelfItems = 40 });
             Add(new FurnitureDef(ShopCounter, "收银台", "顾客结账的地方，没有它开不了业。", 600, FurnitureSlot.Floor, 2.2, 0.8, true) { Fixture = FixtureKind.Counter });
-            Add(new FurnitureDef(ShopDisplay, "展示台", "可选择展示电脑整机、服装或其他商品。电脑占两个机位，其他商品可摆1–6件。", 900, FurnitureSlot.Floor, 2.8, 1.2, true) { Fixture = FixtureKind.Display });
+            Add(new FurnitureDef(ShopDisplay, "展示台", "可摆 2 台整机或 1–6 件商品。从展示台拿货成交，售价 +10%。", 900, FurnitureSlot.Floor, 2.8, 1.2, true) { Fixture = FixtureKind.Display });
             Add(new FurnitureDef(ShopBench, "装机操作台", "接装机订单、拆装整机都在这张台子上。", 500, FurnitureSlot.Floor, 1.3, 0.7, true) { Fixture = FixtureKind.Bench });
 
             Add(new FurnitureDef("aircon_large", "大店冷暖空调", "改善家或店铺的室内冷暖体验，自动生效；固定水电¥80/月。", 3600, FurnitureSlot.Wall, 1.4, 0.35) { WeightKg = 48, Utilities = Money.FromYuan(80) });

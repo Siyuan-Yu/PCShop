@@ -216,29 +216,14 @@ namespace PCShopSell.Game.UI
         {
             var track = RaceTracks.Get(place?.Id);
             if (track == null) return;
-            if (S.RacingAccessBlocker == null && !S.RaceReceptionStaffed(track.Id))
+            if (S.ClosedReason(place) is string closed)
             {
-                OpenPlaceWindow(place, (w, _) =>
-                {
-                    Line(w.Content, "人工接待暂停", 22, Ui.Accent);
-                    Line(w.Content, "接待时段 " + RacingSchedule.ReceptionHours, 17, Ui.Dim);
-                    if (S.ClosedReason(place) == null)
-                        Ui.Size(Ui.Button(w.Content, "进入赛道自助", () =>
-                        {
-                            w.Close();
-                            OpenRaceServices(place, track, selfService: true);
-                        }, 18, Ui.ButtonHot), -1, 42);
-                }, 500, 300);
+                OpenPlaceWindow(place, (w, _) => Ui.Notice(w.Content, closed), 500, 300);
                 return;
             }
-            OpenRaceServices(place, track, selfService: false);
-        }
 
-        private void OpenRaceServices(Place place, RaceTrack track, bool selfService)
-        {
-            bool raceToday = S.RaceRegistrationAt(place.Id, S.Clock.Today) is { Started: false };
-            if (selfService && !track.IsOpenAt(S.Clock.MinuteOfDay) && S.CurrentRaceMeeting != RaceMeeting.None)
-                raceToday = true;
+            bool raceToday = S.CurrentRaceMeeting != RaceMeeting.None
+                && S.RaceRegistrationAt(track.Id, S.Clock.Today)?.Started != true;
             var view = new RaceReceptionView { Tab = raceToday ? RaceReceptionTab.Registration : RaceReceptionTab.Practice };
             var sponsor = new VenueSponsorView
             {
@@ -250,13 +235,12 @@ namespace PCShopSell.Game.UI
                     view.ChoosingVehicle = false;
                 }
             };
-            OpenPlaceWindow(place, (w, _) => BuildRaceReception(w, track, view, selfService), 1430, 810,
-                sponsor: sponsor, title: selfService ? GameSession.DistrictName(track.Tier) + "赛道 · 自助" : null);
+            OpenPlaceWindow(place, (w, _) => BuildRaceReception(w, track, view), 1430, 810, sponsor: sponsor);
         }
 
-        private void BuildRaceReception(Window w, RaceTrack track, RaceReceptionView view, bool selfService)
+        private void BuildRaceReception(Window w, RaceTrack track, RaceReceptionView view)
         {
-            if (S.RacingAccessBlocker is string blocker) { Ui.Notice(w.Content, blocker); return; }
+            if (S.ClosedReason(S.CurrentPlace) is string blocker) { Ui.Notice(w.Content, blocker); return; }
             var today = S.Clock.Today;
             var bookings = S.EventRaceBookings.Where(b => b.Day == today.TotalDays && b.TrackId == track.Id).ToArray();
             bool collectorTrial = track.Id == "race_3" && S.HasCollectorTrial;
@@ -267,10 +251,13 @@ namespace PCShopSell.Game.UI
             if (bookings.Length > 0 || collectorTrial) Tab("专属活动", RaceReceptionTab.Special, 132);
             Ui.Size(Ui.Label(tabs, $"{RaceDateText(today)}  {Ui.Hm(S.Clock.MinuteOfDay)}", 16, TextAnchor.MiddleRight, Ui.Dim), 0, 42, 1);
 
+            string receptionUnavailable = S.RaceReceptionUnavailableReason(track.Id);
+            if (receptionUnavailable != null)
+                Ui.Size(Ui.Label(w.Content, receptionUnavailable + " · 赛道自助", 16, TextAnchor.MiddleLeft, Ui.Dim), -1, 26);
             if (track.Id == GameSession.StarterRaceTrackId) BuildRacingIntroduction(w, compact: true);
             var columns = Ui.Row(w.Content, -1, 12);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;
-            if (!selfService && S.RaceReceptionStaffed(track.Id))
+            if (receptionUnavailable == null)
             {
                 var reception = RaceReceptionColumn(columns, "赛场接待", 172);
                 BuildRaceDesk(reception, track, w);

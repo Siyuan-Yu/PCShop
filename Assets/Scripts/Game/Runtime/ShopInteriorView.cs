@@ -1207,7 +1207,8 @@ namespace PCShopSell.Game.Runtime
                     if (!_staffFigures.TryGetValue(employee.Person.Id, out var figure))
                     {
                         figure = Prims.FigureForPerson(_root, "ShopEmployee_" + employee.Person.Id,
-                            CrowdView.PersonClothing(personId), new Color(.95f, .8f, .65f), 1f, personId);
+                            CrowdView.PersonClothing(personId), new Color(.95f, .8f, .65f), 1f, personId,
+                            recruitAppearance: session.CityPerson(personId)?.RecruitAppearance ?? 0);
                         figure.AddComponent<CityPersonMarker>().PersonId = personId;
                         CityNpcClothing.Apply(figure, session, personId);
                         _staffFigures.Add(employee.Person.Id, figure);
@@ -1534,7 +1535,7 @@ namespace PCShopSell.Game.Runtime
                     {
                         Go = Prims.FigureForPerson(_root, "Customer" + c.Id, new Color(shirt.r * shade, shirt.g * shade, shirt.b * shade),
                             person != null ? skins[0] : skins[c.Id % skins.Length], person != null ? .95f : .9f + (c.Id * 53 % 100) / 100f * .15f,
-                            person?.Id),
+                            person?.Id, recruitAppearance: person?.RecruitAppearance ?? 0),
                         Profile = profile, PersonId = c.PersonId,
                     };
                     v.Go.transform.position = StreetSpawn();
@@ -1571,16 +1572,22 @@ namespace PCShopSell.Game.Runtime
                             v.PcTier = c.DisplayTier;
                             v.PickSpot = NearestDeskSpot(v.Go.transform.position);
                         }
-                        else if (v.IsGoods)
-                        {
-                            v.GoodsKind = c.ResaleId>0?"secondhand":ShelfKinds.ForGift(c.GoodsId)?.Id;
-                            v.PickSpot = Jitter(GoodsShelfSpot(v.GoodsKind, v.Go.transform.position));
-                        }
                         else
                         {
-                            v.ItemCat = c.Item.Category;
-                            v.ItemBoxed = c.ItemBoxed;
-                            v.PickSpot = Jitter(ShelfSpotFor(v.ItemCat, v.Go.transform.position));
+                            if (v.IsGoods) v.GoodsKind = c.ResaleId > 0 ? "secondhand" : ShelfKinds.ForGift(c.GoodsId)?.Id;
+                            else
+                            {
+                                v.ItemCat = c.Item.Category;
+                                v.ItemBoxed = c.ItemBoxed;
+                            }
+                            string kindId = v.IsGoods ? v.GoodsKind : ShelfKinds.ForCategory(v.ItemCat).Id;
+                            int shelf = c.PickupShelfIndex.HasValue
+                                ? _shelves.FindIndex(sh => sh.LayoutIndex == c.PickupShelfIndex.Value
+                                    && sh.KindId == kindId && sh.IsDisplay == c.FromDisplay)
+                                : -1;
+                            Vector3 from = v.Go.transform.position;
+                            v.PickSpot = Jitter(shelf >= 0 ? _shelfSpots[shelf]
+                                : v.IsGoods ? GoodsShelfSpot(kindId, from) : ShelfSpotFor(v.ItemCat, from));
                         }
                         v.Target = v.PickSpot;
                         v.Phase = 1;

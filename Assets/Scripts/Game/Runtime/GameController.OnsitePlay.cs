@@ -143,8 +143,10 @@ namespace PCShopSell.Game
                     var a=Session.RunningCityActivity;for(int i=0;i<a.Participants.Length;i++)
                     {
                         var p = a.Participants[i];
-                        var figure = Prims.FigureForPerson(root, Session.CityPerson(p.PersonId)?.Name,
-                            CrowdView.PersonClothing(p.PersonId), ArtDirection.Cream, 1, p.PersonId);
+                        var person = Session.CityPerson(p.PersonId);
+                        var figure = Prims.FigureForPerson(root, person?.Name,
+                            CrowdView.PersonClothing(p.PersonId), ArtDirection.Cream, 1, p.PersonId,
+                            recruitAppearance: person?.RecruitAppearance ?? 0);
                         CityNpcClothing.Apply(figure, Session, p.PersonId);
                         figure.transform.localPosition=new Vector3(-2.5f+i*2.5f,0,2.5f);figure.GetComponent<FigureMotion>().LocomotionEnabled=false;
                         Prims.SignText(root,Session.CityPerson(p.PersonId)?.Name,new Vector3(-2.5f+i*2.5f,2.1f,2.5f),2.4f,.3f,ArtDirection.Cream);
@@ -173,9 +175,10 @@ namespace PCShopSell.Game
                     _onsiteBall = Prims.Shape(PrimitiveType.Sphere, root, "LiveBasketball", Vector3.zero,
                         Vector3.one * .42f, Mats.Lit(ArtDirection.Hex("F66A1B"))).transform;
                     string opponentId = Session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId;
-                    string opponentName = Session.CityPerson(opponentId)?.Name ?? "同行者";
+                    var opponentPerson = Session.CityPerson(opponentId);
+                    string opponentName = opponentPerson?.Name ?? "同行者";
                     var opponent = Prims.FigureForPerson(root, opponentName, opponentId == null ? ArtDirection.Sage : CrowdView.PersonClothing(opponentId),
-                        ArtDirection.Cream, 1, opponentId);
+                        ArtDirection.Cream, 1, opponentId, recruitAppearance: opponentPerson?.RecruitAppearance ?? 0);
                     if (opponentId != null) CityNpcClothing.Apply(opponent, Session, opponentId);
                     _onsiteDefender = opponent.transform;
                     opponent.GetComponent<FigureMotion>().LocomotionEnabled = false;

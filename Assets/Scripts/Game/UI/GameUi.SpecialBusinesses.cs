@@ -468,7 +468,7 @@ namespace PCShopSell.Game.UI
             var state=S.SpecialBusiness(S.CurrentShop.Place.Id);
             if(S.RetailKind=="secondhand")
             {
-                CounterText(() => $"累计成交 {state.Paid} 单 · 营业收入 ¥{state.Revenue}", 19, Ui.Accent);
+                CounterText(() => $"累计成交 {state.Paid} 单 · 营业收入 {state.RevenueAmount}", 19, Ui.Accent);
                 Line(C,"收购与售出记录",18,Ui.Accent);
                 foreach (var item in state.Used.Where(i => i.Owned).Reverse())
                 {

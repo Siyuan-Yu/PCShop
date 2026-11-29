@@ -44,14 +44,23 @@ namespace PCShopSell.Game
             {
                 if(_lifeLibraryView==null)
                 {
-                    _lifeLibraryView=new GameObject("CommunityLibraryShelf");_lifeLibraryView.transform.SetParent(service.Root.transform,false);_lifeLibraryView.transform.localPosition=new Vector3(-3f,0,-2);
-                    Prims.Box(_lifeLibraryView.transform,"BookTable",new Vector3(0,.55f,0),new Vector3(1.8f,.15f,.6f),Mats.Lit(ArtDirection.Sage));
-                    for(int i=0;i<3;i++)_lifeBookViews[i]=Prims.Box(_lifeLibraryView.transform,"CommunityBook"+i,new Vector3(-.55f+i*.55f,.8f,0),new Vector3(.4f,.35f,.35f),Mats.Lit(i==0?ArtDirection.Blue:i==1?ArtDirection.Cream:ArtDirection.Sage));
-                    Prims.SignText(_lifeLibraryView.transform,"社区图书角",new Vector3(0,1.4f,0),2.1f,.3f,ArtDirection.Cream);
-                    Prims.Box(_lifeLibraryView.transform,"NightClassBoard",new Vector3(2.8f,1,0),new Vector3(1.7f,1.2f,.15f),Mats.Lit(ArtDirection.Sage));
-                    Prims.SignText(_lifeLibraryView.transform,"夜校 · 19:00",new Vector3(2.8f,1.2f,-.12f),1.6f,.25f,ArtDirection.Cream);
-                    Prims.Shape(PrimitiveType.Sphere,_lifeLibraryView.transform,"StreetGuitarBody",new Vector3(4.3f,.65f,0),new Vector3(.4f,.55f,.15f),Mats.Lit(ArtDirection.Cream));
-                    Prims.Box(_lifeLibraryView.transform,"StreetGuitarNeck",new Vector3(4.3f,1.15f,0),new Vector3(.1f,.7f,.12f),Mats.Lit(ArtDirection.Sage));
+                    _lifeLibraryView=new GameObject("CommunityLibraryShelf");
+                    var fittings=_lifeLibraryView.transform;
+                    fittings.SetParent(service.Root.transform,false);
+                    float noticeX=-(float)service.Place.Width*.32f;
+                    var timber=DistrictFinishes.Tile("walnut",Vector2.one);
+                    Prims.Box(fittings,"借阅架底板",new Vector3(noticeX,.24f,-.34f),new Vector3(1.43f,.09f,.42f),timber);
+                    for(int side=-1;side<=1;side+=2)
+                        Prims.Box(fittings,"木书挡",new Vector3(noticeX+side*.69f,.40f,-.33f),new Vector3(.05f,.32f,.40f),timber);
+                    for(int i=0;i<3;i++)
+                        _lifeBookViews[i]=Prims.Box(fittings,"CommunityBook"+i,new Vector3(noticeX-.42f+i*.38f,.42f,-.34f),
+                            new Vector3(.11f,.29f,.21f),Mats.Lit(i==0?ArtDirection.Blue:i==1?ArtDirection.Cream:ArtDirection.Sage));
+                    Prims.SignText(fittings,"社区图书角",new Vector3(noticeX,.58f,-.30f),1.16f,.19f,ArtDirection.Cream);
+                    Prims.SignText(fittings,"夜校 · 19:00",new Vector3(noticeX,2.13f,-.24f),1.30f,.19f,ArtDirection.Ink);
+                    float guitarX=(float)service.Place.Width*.46f;
+                    var body=Prims.Shape(PrimitiveType.Sphere,fittings,"街坊吉他",new Vector3(guitarX,.39f,-.32f),new Vector3(.37f,.47f,.14f),timber);
+                    Prims.Shape(PrimitiveType.Sphere,fittings,"共鸣孔",body.transform.localPosition+new Vector3(0,.055f,-.069f),new Vector3(.081f,.087f,.018f),Mats.Lit(ArtDirection.Ink));
+                    Prims.Box(fittings,"琴颈",body.transform.localPosition+new Vector3(0,.41f,0),new Vector3(.067f,.49f,.083f),timber);
                 }
                 var stock=Session.LifeBookStock;for(int i=0;i<3;i++)_lifeBookViews[i].SetActive(stock[i]>0);
             }

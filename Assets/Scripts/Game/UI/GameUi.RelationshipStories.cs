@@ -78,29 +78,54 @@ namespace PCShopSell.Game.UI
 
         private void BuildDateSceneMemories(Transform parent, string personId)
         {
-            if (S.HasCommunityFerrisDateMemory(personId))
-                Ui.Size(Ui.Button(parent, "回看 · " + FerrisDateTitle,
-                    () => ReplayFerrisDate(personId), 17, Ui.ButtonSecondary,
-                    !AmusementInputActive && _ctrl.Cam != null && _ctrl.World?.Places.ContainsKey(CityLifeCatalog.CommunityFerrisVenue) == true), -1, 38);
+            RectTransform row = null;
+            int count = 0;
+            void Add(string label, Action open, bool enabled = true)
+            {
+                if (count++ % 3 == 0) row = Ui.Row(parent, 38, 8);
+                Ui.Size(Ui.Button(row, "回看 · " + label, open, 16, Ui.ButtonSecondary, enabled), 0, 38, 1);
+            }
+
+            foreach (string venue in new[] { CityLifeCatalog.CommunityFerrisVenue, CityLifeCatalog.GardenAmusementVenue })
+                if (S.HasFerrisDateMemory(personId, venue))
+                    Add(WheelTitle(venue), () => ReplayFerrisDate(personId, venue),
+                        !AmusementInputActive && _ctrl.Cam != null && _ctrl.World?.Places.ContainsKey(venue) == true);
             if (S.LinDinnerDateMemoryDish(personId) is int dish)
-                Ui.Size(Ui.Button(parent, "回看 · " + LinDinnerDateTitle,
-                    () => OpenLinDinnerDate(dish), 17, Ui.ButtonSecondary), -1, 38);
+                Add(LinDinnerDateTitle, () => OpenLinDinnerDate(dish));
+            foreach (DateScene scene in Enum.GetValues(typeof(DateScene)))
+            {
+                var details = S.DateMemories(scene, personId).ToArray();
+                if (details.Length == 0) continue;
+                Add(DateTitle(scene), () =>
+                {
+                    if (details.Length == 1) PlayActivityDate(scene, personId, details[0]);
+                    else OpenWindow(DateTitle(scene), 610, 460, w =>
+                    {
+                        foreach (string detail in details)
+                            Ui.Size(Ui.Button(w.Content, ScreeningLabel(detail),
+                                () => PlayActivityDate(scene, personId, detail), 17), -1, 37);
+                    }, fitContent: true);
+                });
+            }
         }
 
-        private void ReplayFerrisDate(string personId)
+        private static string WheelTitle(string venue) => venue == CityLifeCatalog.GardenAmusementVenue ? "两座桥之间" : FerrisDateTitle;
+
+        private void ReplayFerrisDate(string personId, string venueId)
         {
             if (AmusementInputActive || _ctrl.Cam == null || _ctrl.World == null
-                || !_ctrl.World.Places.TryGetValue(CityLifeCatalog.CommunityFerrisVenue, out var venue)) return;
+                || !_ctrl.World.Places.TryGetValue(venueId, out var venue)) return;
             var view = new AmusementRideCamera(venue, _ctrl.Cam, AmusementRide.FerrisWheel, 0);
-            if (!TryOpenFerrisDate(view, personId)) view.Dispose();
+            if (!TryOpenFerrisDate(view, personId, replayVenue: venueId)) view.Dispose();
         }
 
-        private bool TryOpenFerrisDate(AmusementRideCamera view, string personId, CityActivity activity = null)
+        private bool TryOpenFerrisDate(AmusementRideCamera view, string personId, CityActivity activity = null, string replayVenue = null)
         {
             var session = S;
             if (!view.BeginDateShot(session, personId)) return false;
             bool replay = activity == null;
-            bool heldHands = replay && session.CommunityFerrisDateHeldHands(personId);
+            string venue = activity?.VenueId ?? replayVenue;
+            bool heldHands = session.FerrisDateHeldHands(personId, venue) || session.HasActivityPartnerInteraction(activity, true);
             string HoldHands()
             {
                 string reply = session.InteractWithActivityPartner(activity.Id, true);
@@ -108,8 +133,8 @@ namespace PCShopSell.Game.UI
                 return reply;
             }
 
-            OpenDateScene(FerrisDateTitle, personId, 7.8f,
-                ("那条贴着湖拐过去的路，就是我们刚才走过来的地方。", replay && heldHands
+            OpenDateScene(WheelTitle(venue), personId, 7.8f,
+                (venue == CityLifeCatalog.GardenAmusementVenue ? "从这里看，两座桥一前一后，刚好把赛道岛圈在湖心。" : "那条贴着湖拐过去的路，就是我们刚才走过来的地方。", replay && heldHands
                     ? "再牵一会儿吧。还没到下去的时候。" : "再陪我看一会儿吧。"),
                 stage =>
                 {
@@ -119,8 +144,8 @@ namespace PCShopSell.Game.UI
                     image.raycastTarget = false;
                     return elapsed => view.RenderDateShot(elapsed, heldHands);
                 },
-                live: replay ? null : () => session.CommunityFerrisDatePartner(activity) == personId,
-                complete: replay ? null : () => session.RememberCommunityFerrisDate(activity),
+                live: replay ? null : () => session.FerrisDatePartner(activity) == personId,
+                complete: replay ? null : () => session.RememberFerrisDate(activity),
                 close: replay ? view.Dispose : view.EndDateShot,
                 holdHands: replay || session.HasActivityPartnerInteraction(activity, true) ? null : HoldHands);
             return true;
@@ -139,7 +164,8 @@ namespace PCShopSell.Game.UI
 
         private void OpenDateScene(string title, string personId, float duration, (string Start, string End) lines,
             Func<RectTransform, Action<float>> buildScene, Func<bool> live = null, Action complete = null,
-            Action close = null, Func<string> holdHands = null)
+            Action close = null, Func<string> holdHands = null, string continueLabel = "继续看风景", Action<bool> focus = null,
+            string responseLabel = "牵手", Func<string> continueReply = null, string recalledReply = null)
         {
             const float decisionTime = 4.2f;
             var session = S;
@@ -147,7 +173,7 @@ namespace PCShopSell.Game.UI
             float elapsed = 0;
             bool decided = holdHands == null;
             string reply = null;
-            OpenWindow(title, 0, 0, w =>
+            _dateWindow = OpenWindow(title, 0, 0, w =>
             {
                 var header = Ui.Panel(w.Content, "DateSceneHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
                 Ui.Label(header, title, 25, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
@@ -155,13 +181,15 @@ namespace PCShopSell.Game.UI
                 var animate = buildScene(stage);
                 var footer = Ui.Panel(w.Content, "DateSceneFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, .112f);
                 var subtitle = Ui.Label(footer, "", 19, color: Ui.ChromeInk);
-                subtitle.rectTransform.Anchor(.025f, 0, .65f, 1);
+                subtitle.rectTransform.Anchor(.025f, 0, holdHands == null ? .875f : .65f, 1);
 
                 bool Available() => S == session && !session.IsGameOver && (live?.Invoke() ?? true);
                 void Finish()
                 {
-                    if (Available()) complete?.Invoke();
+                    if (w.Closed) return;
+                    bool valid = Available();
                     w.Close();
+                    if (valid) complete?.Invoke();
                 }
 
                 var skip = Ui.Button(footer, "跳过", Finish, 17, Ui.ButtonSecondary);
@@ -169,33 +197,41 @@ namespace PCShopSell.Game.UI
                 var options = Ui.Row(footer, -1, 8).Anchor(.655f, .14f, .89f, .86f);
                 if (holdHands != null)
                 {
-                    Ui.Size(Ui.Button(options, "牵手", () =>
+                    Ui.Size(Ui.Button(options, responseLabel, () =>
                     {
                         if (decided || !Available()) return;
                         reply = holdHands();
                         decided = true;
                     }, 17, Ui.ButtonHot), 0, -1, 1);
-                    Ui.Size(Ui.Button(options, "继续看风景", () => decided = true, 17, Ui.ButtonSecondary), 0, -1, 1.3f);
+                    Ui.Size(Ui.Button(options, continueLabel, () => { reply = continueReply?.Invoke(); decided = true; }, 17, Ui.ButtonSecondary), 0, -1, 1.3f);
                 }
 
+                float lastDraw = -1;
                 void Draw()
                 {
                     options.gameObject.SetActive(!decided && elapsed >= decisionTime);
-                    subtitle.text = name + "：" + (reply ?? (elapsed < duration * .4f ? lines.Start : lines.End));
-                    animate(elapsed);
+                    subtitle.text = name + "：" + (reply ?? (elapsed > decisionTime ? recalledReply : null) ?? (elapsed < duration * .4f ? lines.Start : lines.End));
+                    if (elapsed != lastDraw)
+                    {
+                        animate(elapsed);
+                        lastDraw = elapsed;
+                    }
                 }
 
                 Draw();
                 w.RefreshContent = () =>
                 {
                     if (!Available()) { w.Close(); return; }
-                    if (_windows.LastOrDefault() != w || !Application.isFocused) return;
+                    bool active = _windows.LastOrDefault() == w && Application.isFocused;
+                    focus?.Invoke(active);
+                    if (!active) return;
                     if (Input.GetKeyDown(KeyCode.Escape)) { Finish(); return; }
                     elapsed = Mathf.Min(decided ? duration : decisionTime, elapsed + Mathf.Min(Time.unscaledDeltaTime, .1f));
                     if (elapsed >= duration) { Finish(); return; }
                     Draw();
                 };
-            }, closable: false, onClosed: close, scrollContent: false, showTitleBar: false, fullScreen: true);
+            }, closable: false, onClosed: () => { _dateWindow = null; close?.Invoke(); }, scrollContent: false, showTitleBar: false, fullScreen: true,
+                allowDuringOpeningMeal: true);
         }
 
         private void AddRelationshipStoryOption(List<TalkOpt> options, TalkCtx ctx, string personId, bool remote,

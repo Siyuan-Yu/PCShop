@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
@@ -424,7 +425,8 @@ namespace PCShopSell.Game.UI
             foreach(var customer in S.PlayerShop.Queue)
             {
                 int id=customer.Id;var row=Ui.Row(C,58,5);
-                Ui.Size(Ui.Label(row,customer.ItemName+"\n应收 "+customer.Spend,16),-1,58,1);
+                string display = customer.FromDisplay ? $" · 展示台 +{ShopSimulation.DisplayPremiumPercent}%" : "";
+                Ui.Size(Ui.Label(row, $"{customer.ItemName}\n应收 {customer.Spend}{display}", 16), -1, 58, 1);
                 var checkout=Ui.Button(row,"结账",()=>_ctrl.Checkout(id),17,Ui.ButtonHot,_ctrl.CanRequestCheckout);
 
                 Ui.Size(checkout,90,40).name="UsedCheckout_"+id;
@@ -440,11 +442,12 @@ namespace PCShopSell.Game.UI
         }
         private static void BuildUsedSale(Transform parent, UsedItem sold)
         {
-            long price = sold.SalePrice > 0 ? sold.SalePrice : sold.Price;
+            Money price = sold.SaleProceeds.IsPositive ? sold.SaleProceeds : Money.FromYuan(sold.Price);
+            Money cost = Money.FromYuan(sold.Cost);
             double reputation = GameSession.UsedSaleReputation(sold);
             string reward = reputation > 0 ? $" · 名望 +{reputation:0.#}" : "";
-            Line(parent, $"已售出 · {UsedItemTitle(sold)} · 收入 ¥{price:N0} · 成本 ¥{sold.Cost:N0} · 毛利 ¥{price - sold.Cost:N0}{reward}",
-                15, price >= sold.Cost ? Ui.Good : Ui.Warn).name = "UsedSold_" + sold.Id;
+            Line(parent, $"已售出 · {UsedItemTitle(sold)} · 收入 {price} · 成本 {cost} · 毛利 {price - cost}{reward}",
+                15, price >= cost ? Ui.Good : Ui.Warn).name = "UsedSold_" + sold.Id;
         }
         private void BuildUsedStock(Transform parent, Window owner = null, bool shelfOnly = false, bool pricingOnly = false,
             int[] displayed = null, int shelfPage = 0, Action<int> changeShelfPage = null)

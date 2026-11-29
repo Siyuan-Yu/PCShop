@@ -200,6 +200,7 @@ namespace PCShopSell.Game.UI
             UpdateFishingInteraction(dt);
             UpdateOnsitePlay(dt);
             MaybeResumeLeisure();
+            PresentPendingDateScene();
             EnsureQuarterlyExpoWindow();
             _expoHudGate.interactable=!ExpoHudOpen;
             _labelCanvas.enabled=!ExpoHudOpen&&!_ctrl.PetFocusActive;

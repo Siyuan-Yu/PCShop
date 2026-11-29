@@ -82,7 +82,7 @@ namespace PCShopSell.Game.Runtime
 
         internal static int StyleStamp(GameSession session, string personId)
         {
-            if (NpcArtCatalog.Find(personId) != null) return 0;
+            if (NpcArtCatalog.Find(personId) != null || NpcArtCatalog.Recruit(session.CityPerson(personId)?.RecruitAppearance ?? 0) != null) return 0;
             double temperature = session.CityOutdoorTemperature(session.Clock.Today.TotalDays * 1440L + 8 * 60);
             return temperature < 12 ? 1 : temperature >= 26 ? 3 : 2;
         }
@@ -96,7 +96,7 @@ namespace PCShopSell.Game.Runtime
             if (model == null) return;
 
             figure.AddComponent<CityNpcClothing>();
-            var art=NpcArtCatalog.Find(personId);
+            var art=NpcArtCatalog.Find(personId) ?? NpcArtCatalog.Recruit(session.CityPerson(personId)?.RecruitAppearance ?? 0);
             if(art!=null){art.Dress(model);return;}
             double temperature = session.CityOutdoorTemperature(session.Clock.Today.TotalDays * 1440L + 8 * 60);
             uint hash = 0;
