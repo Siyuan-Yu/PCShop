@@ -352,20 +352,62 @@ namespace PCShopSell.Game.Runtime
     public sealed class PoliceView
     {
         private readonly List<(Officer o, GameObject go, MeshRenderer cone)> _items = new List<(Officer, GameObject, MeshRenderer)>();
-        private readonly Material _calm = Mats.Unlit(new Color(1f, 0.9f, 0.2f, 0.22f));
-        private readonly Material _alarm = Mats.Unlit(new Color(1f, 0.15f, 0.1f, 0.38f));
+        private static Material _calm, _alarm;
+        private static Mesh _beam;
 
-        public PoliceView(Transform parent, PoliceSystem police)
+        private static void PrepareFlashlightBeam()
         {
-            Mesh fan = Prims.Fan((float)Officer.SightRange, (float)Officer.SightHalfAngleDeg);
+            if (_beam != null) return;
+            float range = (float)Officer.SightRange;
+            _beam = Prims.Fan(range, (float)Officer.SightHalfAngleDeg);
+            var points = _beam.vertices;
+            var uv = new Vector2[points.Length];
+            for (int i = 1; i < points.Length; i++)
+            {
+                uv[i] = new Vector2(points[i].x / (2 * range) + .5f, points[i].z / range);
+                points[i].y = -.88f;
+            }
+            uv[0] = new Vector2(.5f, 0);
+            _beam.vertices = points;
+            _beam.uv = uv;
+            _beam.RecalculateBounds();
+            _beam.RecalculateNormals();
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { name = "Patrol beam falloff", wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            float spread = Mathf.Tan((float)Officer.SightHalfAngleDeg * Mathf.Deg2Rad);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float z = (y + .5f) / size, across = (2 * x + 1f) / size - 1;
+                float edge = Mathf.Clamp01(1 - Mathf.Abs(across) / (z * spread));
+                float fade = Mathf.Clamp01(1 - Mathf.Sqrt(z*z + across*across));
+                pixels[y * size + x] = new Color32(255,255,255,(byte)(255 * edge * fade));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            _calm = new Material(Mats.Unlit(new Color(1f, .91f, .62f, .32f)));
+            _alarm = new Material(Mats.Unlit(new Color(1f, .32f, .18f, .55f)));
+            _calm.mainTexture = texture;
+            _alarm.mainTexture = texture;
+        }
+
+        private readonly StreetWorldBuilder _streets;
+
+        public PoliceView(Transform parent, PoliceSystem police, StreetWorldBuilder streets)
+        {
+            _streets = streets;
+            PrepareFlashlightBeam();
             foreach (Officer o in police.Officers)
             {
                 GameObject go = Prims.FigureForPerson(parent, "Officer_" + o.RouteId, new Color(0.15f, 0.25f, 0.55f),
                     new Color(0.9f, 0.75f, 0.6f), 1.1f, "service_officer");
                 var coneGo = new GameObject("Cone");
-                coneGo.transform.SetParent(go.transform, false);
-                coneGo.transform.localPosition = new Vector3(0, 0.08f, 0);
-                coneGo.AddComponent<MeshFilter>().sharedMesh = fan;
+                coneGo.transform.SetParent(go.GetComponent<FigureMotion>().EquipPatrolLamp(), false);
+                coneGo.transform.localPosition = Vector3.forward * .165f;
+                coneGo.AddComponent<MeshFilter>().sharedMesh = _beam;
                 var mr = coneGo.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = _calm;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -380,7 +422,7 @@ namespace PCShopSell.Game.Runtime
                 bool show = streetVisible && o.State != OfficerState.OffDuty;
                 go.SetActive(show);
                 if (!show) continue;
-                go.transform.position = StreetWorldBuilder.ToWorld(o.Position);
+                go.transform.position = _streets.StreetPosition(o.Position);
                 var dir = new Vector3((float)o.DirX, 0, (float)o.DirY);
                 if (dir.sqrMagnitude > 0.01f) go.transform.rotation = Quaternion.LookRotation(dir);
                 cone.sharedMaterial = o.State == OfficerState.Chase ? _alarm : _calm;

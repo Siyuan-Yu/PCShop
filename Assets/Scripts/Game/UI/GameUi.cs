@@ -882,6 +882,11 @@ namespace PCShopSell.Game.UI
             if (_windows.Count == 0) return false;
             Window top = _windows[_windows.Count - 1];
             if (!top.Closable) return false;
+            if (top == _homeWorkbench && _wbPage != null && _wbPage.parent == top.Root)
+            {
+                ReturnFromWorkbenchInvestment(top);
+                return true;
+            }
             top.Close();
             return true;
         }

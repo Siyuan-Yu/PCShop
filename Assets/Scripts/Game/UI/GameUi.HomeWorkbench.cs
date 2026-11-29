@@ -160,6 +160,7 @@ namespace PCShopSell.Game.UI
         private int _wbContactsFilter;
         private string _wbContactSearch = "";
         private int _wbRenderedTab = -1;
+        private int _wbInvestmentReturnTab;
         private string _wbRenderedShop;
 
         private void BuildHomeWorkbench(Window w)
@@ -202,6 +203,38 @@ namespace PCShopSell.Game.UI
             var scrolled = _wbRenderedTab == _workbenchTab && _wbRenderedShop == _workbenchShop && !w.ResetScrollOnRebuild ? Ui.SaveScroll(_wbPage) : null;
             w.ResetScrollOnRebuild = false;
             Ui.Clear(_wbPage);
+            bool showExchange = _workbenchTab == 2 && S.AppBlocker(PhoneApps.Securities) == null;
+            if (showExchange)
+            {
+                if (_wbRenderedTab >= 0 && _wbRenderedTab != 2) _wbInvestmentReturnTab = _wbRenderedTab;
+                _wbPage.SetParent(w.Root, false);
+                _wbPage.Fill();
+                var screen = Ui.Rect(_wbPage, "WorkbenchInvestmentScreen").Fill();
+                screen.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                BuildEmbeddedStock(w, screen);
+            }
+            else
+            {
+                if (_wbPage.parent != w.Content) _wbPage.SetParent(w.Content, false);
+                BuildWorkbenchSection(w);
+            }
+            w.Content.gameObject.SetActive(!showExchange);
+            w.TitleText.transform.parent.gameObject.SetActive(!showExchange);
+            w.RefreshContent?.Invoke();
+            Ui.RestoreScroll(w.Root, _wbPage, scrolled);
+            _wbRenderedTab = _workbenchTab; _wbRenderedShop = _workbenchShop;
+            if (w.LiveKey != null) w.LiveStamp = w.LiveKey();
+        }
+
+        private void ReturnFromWorkbenchInvestment(Window w)
+        {
+            _workbenchTab = _wbInvestmentReturnTab;
+            w.ResetScrollOnRebuild = true;
+            w.Rebuild();
+        }
+
+        private void BuildWorkbenchSection(Window w)
+        {
             var workspace = Ui.Row(_wbPage, -1, 16); Ui.Size(workspace).GetComponent<LayoutElement>().flexibleHeight = 1;
             var nav = Ui.FlatPanel(workspace, "WorkbenchNavigation", Ui.FlatBand).rectTransform;
             Ui.Size(nav, 184, -1, 0); Ui.VList(nav, 10, 8);
@@ -229,14 +262,10 @@ namespace PCShopSell.Game.UI
             {
                 case 0: BuildWorkbenchPersonal(body,w); break;
                 case 1: BuildWorkbenchBusiness(body,w); break;
-                case 2: BuildWorkbenchInvestments(body,w); break;
+                case 2: Ui.Notice(body, S.AppBlocker(PhoneApps.Securities)); break;
                 case 3: BuildWorkbenchFinance(body,w); break;
                 case 4: BuildWorkbenchContacts(body); break;
             }
-            w.RefreshContent?.Invoke();
-            Ui.RestoreScroll(w.Root,_wbPage,scrolled);
-            _wbRenderedTab = _workbenchTab; _wbRenderedShop = _workbenchShop;
-            if (w.LiveKey != null) w.LiveStamp = w.LiveKey();
         }
         private static Button WbMainTab(Transform parent,string label,Action action,string name,bool selected)
         {
@@ -358,11 +387,6 @@ namespace PCShopSell.Game.UI
                 Ui.Size(ShelfSaleTag(w,w.Content,"workbench_"+part.Id,sim.PriceOf(part,boxed).Yuan,sim.PartPriceRange(part,boxed),v=>sim.PartPurchaseIntentAtPrice(part,boxed,v),
                     v=>{if(!S.SetWorkbenchPartPrice(shop.Place.Id,part.Id,boxed,v))Toast("商品已取消陈列或当前不能远程调价。");_homeWorkbench?.RequestRebuild();},sim),-1,140);
             });
-        }
-        private void BuildWorkbenchInvestments(Transform parent,Window w)
-        {
-            // 与手机证券是同一套看盘交易界面；这里不暂停时间，也不需要返回手机。
-            BuildEmbeddedStock(w,parent);
         }
         private void OpenHomeAutomation()
         {

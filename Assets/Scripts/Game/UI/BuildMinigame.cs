@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Shop;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -230,6 +231,7 @@ namespace PCShopSell.Game.UI
                         }
                         if (part.Category != hit.Value)
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast($"{part.Name} 不是装在这里的。");
@@ -238,6 +240,7 @@ namespace PCShopSell.Game.UI
                         }
                         if ((hit == PartCategory.Cpu || hit == PartCategory.Memory) && !placed.Contains(PartCategory.Motherboard))
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast("先把主板装进机箱。");
@@ -246,6 +249,7 @@ namespace PCShopSell.Game.UI
                         }
                         if (part.Tier != order.Tier)
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast(part.Socket != null && part.Socket != need.First(x => x.Category == part.Category).Socket
@@ -255,6 +259,7 @@ namespace PCShopSell.Game.UI
                             return false;
                         }
                         placed.Add(hit.Value);
+                        SoundFx.Play(Sfx.PartLatch);
                         RectTransform slot = slots[hit.Value];
                         dc.transform.SetParent(slot, false);
                         var rt = (RectTransform)dc.transform;
@@ -274,6 +279,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (S.CompleteBuild(order.Id, mistakes))
                     {
+                        SoundFx.Play(Sfx.Coin);
                         Toast($"交付成功，收款 {order.Price} · 技术 +2" + (order.ReputationReward > 0 ? $" · 名望 +{order.ReputationReward:0.#}" : ""));
                         w.Close();
                         RebuildDock();

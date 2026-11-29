@@ -451,7 +451,8 @@ namespace PCShopSell.Game.UI
                     held |= _onsiteBasketballMouseHeld;
                 }
                 if (held && !_onsiteWasHeld) S.BeginOnsiteCharge();
-                if (!held && _onsiteWasHeld) S.ReleaseOnsiteShot();
+                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot() && s.IsFootballPenalty)
+                    SoundFx.Play(Sfx.Kick);
                 S.StepOnsiteSport(dt);
             }
             _onsiteWasHeld=held;s=S.CurrentOnsite;

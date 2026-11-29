@@ -336,6 +336,10 @@ for place in d["places"]:
         place.update(openMinute=0, closeMinute=1440)
     if place["id"] == "race_0":
         place["name"] = "城郊赛车报名点"
+d["patrols"].extend([
+    {"id": "old_town_lakeside", "nodes": ["lake_old_19", "lake_old_14", "lake_old_1"]},
+    {"id": "night_market", "nodes": ["s_night_1", "s_night_2", "s_night_0"]},
+])
 TARGET.write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 import runpy
 runpy.run_path(str(ROOT / "tools/add-old-market.py"), run_name="__main__")

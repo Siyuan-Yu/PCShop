@@ -17,6 +17,26 @@ namespace PCShopSell.Game.UI
         private int _managedPachinkoMachine;
         public bool LeisureGameInputActive => _leisureGameWindow != null && !_leisureGameWindow.Closed;
 
+        internal string ActivityMusic
+        {
+            get
+            {
+                if (LeisureGameInputActive)
+                    return S.LiveLeisure?.Game switch
+                    {
+                        LeisureGame.Pachinko or LeisureGame.Claw => "Arcade",
+                        LeisureGame.Poker or LeisureGame.Billiards => "CardRoom",
+                        _ => null
+                    };
+                if (AmusementInputActive) return "Fairground";
+                if (FishingInputActive || (_parkRowingWindow is { Closed: false } && S.ParkRowingActive))
+                    return "Lakeside";
+                if (OnsiteInputActive && S.CurrentOnsite is { } sport && (sport.IsBasketball || sport.IsFootballPenalty))
+                    return "Court";
+                return null;
+            }
+        }
+
         public string PachinkoCabinetHint(int machine) => $"{machine + 1} 号机 · {PachinkoBoard.Machines[machine].Name}";
 
         public void OpenPachinkoMachine(int machine) => OpenPachinkoExchange(machine);

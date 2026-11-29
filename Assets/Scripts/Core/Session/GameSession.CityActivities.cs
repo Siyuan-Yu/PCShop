@@ -809,6 +809,7 @@ namespace PCShopSell.Core.Session
             if(phase==CityActivityPhase.Completed&&!a.RewardApplied)
             {
                 a.RewardApplied=true;var def=CityActivityService(a);
+                CompletePartnerDate(a);
                 var service = def.Service(a.ServiceChoice);
                 SettleAmusementPrize(a);
                 foreach(var participant in a.Participants)

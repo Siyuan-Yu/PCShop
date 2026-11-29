@@ -115,6 +115,8 @@ namespace PCShopSell.Game.UI
                 }
                 if (S.PersonRelationshipText(personId) is string relationship)
                     Line(w.Content, "感情状态 · " + relationship, 17, S.IsPlayerPartner(personId) ? Ui.Accent : Ui.Dim);
+                if (S.NextPartnerDateHint(personId) is string nextDate)
+                    Para(w.Content, "下次约会 · " + nextDate, 17, Ui.Accent);
                 if (NpcPerks.Describe(personId) is string perk && !string.IsNullOrEmpty(perk))
                 {
                     Para(w.Content, "交情好处 · " + perk, 16, Ui.Dim);

@@ -92,8 +92,9 @@ namespace PCShopSell.Game.Runtime
                 EmployeeRole.ModelPainter => FigureInteraction.Paint,
                 _ => FigureInteraction.Inspect
             };
-            var station = actor.transform.position + actor.transform.forward * .38f + Vector3.up * .94f;
-            actor.GetComponent<FigureMotion>().PlayInteraction(action, station);
+            if (_staffWorkPoints.TryGetValue(worker.Id, out var target)
+                && PlanarDistance(actor.transform.position, target) <= .65f)
+                FaceInteraction(actor.transform, target, action);
         }
 
         private void PlayCounterInteraction(GameSession session, FigureInteraction action, bool player)
@@ -211,6 +212,7 @@ namespace PCShopSell.Game.Runtime
 
         internal void PlayStockBox(string goodsId = null)
         {
+            SoundFx.Play(Sfx.StockThud);
             if (goodsId != null)
             {
                 foreach (var shelf in _shelves)

@@ -12593,6 +12593,14 @@
         "grid_120_90",
         "grid_120_0"
       ]
+    },
+    {
+      "id": "old_town_lakeside",
+      "nodes": ["lake_old_19", "lake_old_14", "lake_old_1"]
+    },
+    {
+      "id": "night_market",
+      "nodes": ["s_night_1", "s_night_2", "s_night_0"]
     }
   ],
   "streets": [

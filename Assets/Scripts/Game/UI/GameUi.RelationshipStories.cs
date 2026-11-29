@@ -15,6 +15,14 @@ namespace PCShopSell.Game.UI
             string storyPerson = activity.Participants.FirstOrDefault()?.PersonId;
             string storyLine = S.RelationshipStoryOutingDialogue(activity, storyPerson);
             var moment = S.PersonalMoment(activity);
+            var sequel = S.PartnerDate(activity);
+            if (sequel.Scene != null)
+            {
+                Ui.Size(Ui.Button(parent, sequel.Scene.Title,
+                    () => OpenPartnerDate(activity, sequel.PersonId, sequel.Chapter, sequel.Scene, sequel.Recall, onClosed: refresh),
+                    17, Ui.ButtonHot), -1, 40);
+                return;
+            }
             bool story = storyLine != null;
             string personId = story ? storyPerson : moment.PersonId;
             if (personId == null) return;
@@ -92,6 +100,8 @@ namespace PCShopSell.Game.UI
                         !AmusementInputActive && _ctrl.Cam != null && _ctrl.World?.Places.ContainsKey(venue) == true);
             if (S.LinDinnerDateMemoryDish(personId) is int dish)
                 Add(LinDinnerDateTitle, () => OpenLinDinnerDate(dish));
+            foreach (var memory in S.PartnerDateMemories(personId))
+                Add(memory.Scene.Title, () => OpenPartnerDate(null, personId, memory.Chapter, memory.Scene, memory.OpeningRecall, memory.Choice));
             foreach (DateScene scene in Enum.GetValues(typeof(DateScene)))
             {
                 var details = S.DateMemories(scene, personId).ToArray();
@@ -162,26 +172,45 @@ namespace PCShopSell.Game.UI
                 complete: activity == null ? null : () => session.RememberLinDinnerDate(activity));
         }
 
+        // Art review and actual dates share the same subtitle/response geometry.
+        public static (RectTransform Stage, Text Subtitle, RectTransform Options, Button Skip) BuildDateSceneShell(
+            Transform parent, string title, bool hasChoices, bool separateResponses)
+        {
+            bool responseRow = separateResponses && hasChoices;
+            var header = Ui.Panel(parent, "DateSceneHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
+            Ui.Label(header, title, 25, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
+            var stage = Ui.Rect(parent, "DateSceneImage").Anchor(.035f, responseRow ? .23f : .13f, .965f, .905f);
+            var footer = Ui.Panel(parent, "DateSceneFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, responseRow ? .212f : .112f);
+            var subtitle = Ui.Label(footer, "", 19, color: Ui.ChromeInk);
+            subtitle.rectTransform.Anchor(.025f, responseRow ? .48f : 0, responseRow ? .975f : hasChoices ? .65f : .875f, 1);
+            var skip = Ui.Button(footer, "跳过", null, 17, Ui.ButtonSecondary);
+            ((RectTransform)skip.transform).Anchor(.90f, responseRow ? .07f : .14f, .983f, responseRow ? .43f : .86f);
+            var options = Ui.Row(footer, -1, 8).Anchor(responseRow ? .025f : .655f, responseRow ? .07f : .14f, .89f, responseRow ? .43f : .86f);
+            return (stage, subtitle, options, skip);
+        }
+
         private void OpenDateScene(string title, string personId, float duration, (string Start, string End) lines,
             Func<RectTransform, Action<float>> buildScene, Func<bool> live = null, Action complete = null,
             Action close = null, Func<string> holdHands = null, string continueLabel = "继续看风景", Action<bool> focus = null,
-            string responseLabel = "牵手", Func<string> continueReply = null, string recalledReply = null)
+            string responseLabel = "牵手", Func<string> continueReply = null, string recalledReply = null,
+            Func<float, string> narration = null, float decisionAt = 4.2f, Func<float, bool> narrationIsAction = null,
+            bool continuousAnimation = false, bool separateResponses = false)
         {
-            const float decisionTime = 4.2f;
+            float decisionTime = Mathf.Clamp(decisionAt, 0, duration);
             var session = S;
             string name = session.CityPerson(personId)?.Name ?? "";
             float elapsed = 0;
+            // Narrative time waits for an answer; the optional performance clock keeps idle motion alive.
+            float animationElapsed = 0;
             bool decided = holdHands == null;
             string reply = null;
             _dateWindow = OpenWindow(title, 0, 0, w =>
             {
-                var header = Ui.Panel(w.Content, "DateSceneHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
-                Ui.Label(header, title, 25, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
-                var stage = Ui.Rect(w.Content, "DateSceneImage").Anchor(.035f, .13f, .965f, .905f);
-                var animate = buildScene(stage);
-                var footer = Ui.Panel(w.Content, "DateSceneFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, .112f);
-                var subtitle = Ui.Label(footer, "", 19, color: Ui.ChromeInk);
-                subtitle.rectTransform.Anchor(.025f, 0, holdHands == null ? .875f : .65f, 1);
+                bool responseRow = separateResponses && holdHands != null;
+                var shell = BuildDateSceneShell(w.Content, title, holdHands != null, separateResponses);
+                var animate = buildScene(shell.Stage);
+                var subtitle = shell.Subtitle;
+                var options = shell.Options;
 
                 bool Available() => S == session && !session.IsGameOver && (live?.Invoke() ?? true);
                 void Finish()
@@ -192,9 +221,7 @@ namespace PCShopSell.Game.UI
                     if (valid) complete?.Invoke();
                 }
 
-                var skip = Ui.Button(footer, "跳过", Finish, 17, Ui.ButtonSecondary);
-                ((RectTransform)skip.transform).Anchor(.90f, .14f, .983f, .86f);
-                var options = Ui.Row(footer, -1, 8).Anchor(.655f, .14f, .89f, .86f);
+                shell.Skip.onClick.AddListener(Finish);
                 if (holdHands != null)
                 {
                     Ui.Size(Ui.Button(options, responseLabel, () =>
@@ -203,18 +230,25 @@ namespace PCShopSell.Game.UI
                         reply = holdHands();
                         decided = true;
                     }, 17, Ui.ButtonHot), 0, -1, 1);
-                    Ui.Size(Ui.Button(options, continueLabel, () => { reply = continueReply?.Invoke(); decided = true; }, 17, Ui.ButtonSecondary), 0, -1, 1.3f);
+                    Ui.Size(Ui.Button(options, continueLabel, () =>
+                    {
+                        if (decided || !Available()) return;
+                        reply = continueReply?.Invoke();
+                        decided = true;
+                    }, 17, Ui.ButtonSecondary), 0, -1, responseRow ? 1 : 1.3f);
                 }
 
                 float lastDraw = -1;
                 void Draw()
                 {
                     options.gameObject.SetActive(!decided && elapsed >= decisionTime);
-                    subtitle.text = name + "：" + (reply ?? (elapsed > decisionTime ? recalledReply : null) ?? (elapsed < duration * .4f ? lines.Start : lines.End));
-                    if (elapsed != lastDraw)
+                    string speaker = reply == null && narrationIsAction?.Invoke(elapsed) == true ? "" : name + "：";
+                    subtitle.text = speaker + (reply ?? narration?.Invoke(elapsed) ?? (elapsed > decisionTime ? recalledReply : null) ?? (elapsed < duration * .4f ? lines.Start : lines.End));
+                    float drawTime = continuousAnimation ? animationElapsed : elapsed;
+                    if (drawTime != lastDraw)
                     {
-                        animate(elapsed);
-                        lastDraw = elapsed;
+                        animate(drawTime);
+                        lastDraw = drawTime;
                     }
                 }
 
@@ -226,7 +260,9 @@ namespace PCShopSell.Game.UI
                     focus?.Invoke(active);
                     if (!active) return;
                     if (Input.GetKeyDown(KeyCode.Escape)) { Finish(); return; }
-                    elapsed = Mathf.Min(decided ? duration : decisionTime, elapsed + Mathf.Min(Time.unscaledDeltaTime, .1f));
+                    float delta = Mathf.Min(Time.unscaledDeltaTime, .1f);
+                    animationElapsed += delta;
+                    elapsed = Mathf.Min(decided ? duration : decisionTime, elapsed + delta);
                     if (elapsed >= duration) { Finish(); return; }
                     Draw();
                 };

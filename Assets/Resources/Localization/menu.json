@@ -241,6 +241,12 @@
       "en": "Volume {0}%"
     },
     {
+      "key": "music_volume",
+      "zh": "音乐音量 {0}%",
+      "ja": "音楽の音量 {0}%",
+      "en": "Music volume {0}%"
+    },
+    {
       "key": "settings_saved",
       "zh": "设置自动保存。",
       "ja": "設定は自動的に保存されます。",

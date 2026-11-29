@@ -207,7 +207,7 @@ namespace PCShopSell.Game
             if (_policeRoot != null) Kill.It(_policeRoot.gameObject);
             _policeRoot = new GameObject("Police").transform;
             _policeRoot.SetParent(_actors, false);
-            _police = new PoliceView(_policeRoot, s.Police);
+            _police = new PoliceView(_policeRoot, s.Police, World);
 
             if (_crowd == null)
             {
@@ -615,6 +615,7 @@ namespace PCShopSell.Game
         private void Update()
         {
             GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
+            UpdateMusic();
             if (!_bootstrapped) return;
             if(_enteringWorld)
             {

@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -306,6 +307,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if (_windows.LastOrDefault() != _fishingWindow) return;
+            var previousPhase = S.CurrentFishing.Phase;
             bool held = _fishingPointerHeld || Input.GetKey(KeyCode.Space);
             if (held && !_fishingWasHeld)
             {
@@ -316,6 +318,12 @@ namespace PCShopSell.Game.UI
             _fishingWasHeld = held; S.AdvanceFishingInteraction(dt, held);
             // Keep the pressed pointer target alive throughout charging.
             var phase = S.CurrentFishing.Phase;
+            if (phase != previousPhase)
+            {
+                if (phase == FishingPhase.Waiting) SoundFx.Play(Sfx.FloatSplash);
+                else if (phase == FishingPhase.Bite) SoundFx.Play(Sfx.FishBite);
+                else if (phase == FishingPhase.Fighting) SoundFx.Play(Sfx.Reel);
+            }
             if (phase != _fishingRenderedPhase && !(phase == FishingPhase.Charging && _fishingRenderedPhase == FishingPhase.Ready)) _fishingWindow.Rebuild();
             RefreshFishingGraphics();
         }

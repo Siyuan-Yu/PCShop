@@ -152,6 +152,7 @@ namespace PCShopSell.Game.Runtime
         private readonly GameObject _owner;
         private readonly Dictionary<string, GameObject> _staffFigures = new Dictionary<string, GameObject>();
         private string _staffLayoutSignature;
+        private readonly Dictionary<string, Vector3> _staffWorkPoints = new();
         private Vector3 _clerkStand;
         private readonly Vector3 _door;
         private readonly float _doorX;
@@ -1185,6 +1186,7 @@ namespace PCShopSell.Game.Runtime
             if (_staffLayoutSignature != signature)
             {
                 _staffLayoutSignature = signature;
+                _staffWorkPoints.Clear();
                 _salesGreeters.Clear();
                 var ids = new HashSet<string>(staff.Select(e => e.Person.Id));
                 foreach (string id in _staffFigures.Keys.Where(id => !ids.Contains(id)).ToArray())
@@ -1220,7 +1222,16 @@ namespace PCShopSell.Game.Runtime
                         ? repairBenches[repairerIndex++ % repairBenches.Length]
                         : employee.Role == EmployeeRole.ModelPainter && paintBenches.Length > 0
                             ? paintBenches[painterIndex++ % paintBenches.Length] : null;
-                    var preferred = repairBench != null ? UsedDeskStand(repairBench, seller: false)
+                    var station = repairBench ?? (atUsedDesk ? usedDesk : null);
+                    if (station != null)
+                    {
+                        // Repair and paint benches have a raised back panel. Work from the open side.
+                        var depth = (float)FurnitureCatalog.Get(station.Id).Depth;
+                        var edge = new Vector3(0, .83f, (repairBench != null ? -1 : 1) * (depth * .5f - .05f));
+                        var workPoint = UsedDeskCenter(station) + Quaternion.Euler(0, 90f * station.Rot, 0) * edge;
+                        _staffWorkPoints[employee.Person.Id] = _root.TransformPoint(workPoint);
+                    }
+                    var preferred = repairBench != null ? UsedDeskStand(repairBench, seller: true)
                         : atUsedDesk ? UsedDeskStand(usedDesk, seller: false)
                         : employee.Role == EmployeeRole.Cashier ? _clerkStand
                         : employee.Role == EmployeeRole.Assembler ? _assemblerStand

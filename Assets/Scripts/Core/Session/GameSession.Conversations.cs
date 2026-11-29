@@ -194,6 +194,7 @@ namespace PCShopSell.Core.Session
             if (TryFinishVenueSponsorGuideChat(id, remote) is string sponsorReply) return sponsorReply;
             if (!remote && id == LuZhi) BeginLuPersonalStory();
             if (TryRelationshipStoryChat(id, remote) is string relationshipReply) return relationshipReply;
+            if (TryPartnerDateFollowUp(id) is string partnerReply) return partnerReply;
             if (firstConversation)
             {
                 var npc = Npcs.All.FirstOrDefault(person => person.Id == id);

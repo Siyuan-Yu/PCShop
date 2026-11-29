@@ -10,6 +10,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private Window _dateWindow;
+        private AudioSource _dateMelodySource;
 
         private static string DateTitle(DateScene scene) => scene switch
         {
@@ -83,6 +84,7 @@ namespace PCShopSell.Game.UI
                     var draw = BuildPersonalDateShots(stage, scene, detail);
                     if (!music || !Application.isPlaying || Application.isBatchMode) return draw;
                     score = stage.gameObject.AddComponent<AudioSource>();
+                    _dateMelodySource = score;
                     score.playOnAwake = false;
                     score.spatialBlend = 0;
                     opening = Resources.Load<AudioClip>("EventCg/DateScenes/melody_opening");
@@ -93,7 +95,7 @@ namespace PCShopSell.Game.UI
                         draw(t);
                         var clip = t <= 4.2f ? opening : responded ? answer : listening;
                         if (clip == null) return;
-                        score.volume = SoundFx.Muted ? 0 : .72f * SoundFx.Volume;
+                        score.volume = .72f * GameController.MusicVolume;
                         float position = t <= 4.2f ? t : t - 4.2f;
                         if (position >= clip.length) { if (score.isPlaying) score.Stop(); return; }
                         if (score.clip != clip || Mathf.Abs(score.time - position) > .18f || !score.isPlaying)
@@ -114,7 +116,12 @@ namespace PCShopSell.Game.UI
             },
             live: live ? () => session.ActivityPartnerId(activity) == person && session.CanTalkToActivityPartner(activity) : null,
             complete: live ? () => { session.RememberDateScene(scene, person, detail, responded); after?.Invoke(); } : null,
-            close: () => { if (score != null) score.Stop(); trail?.Dispose(); },
+            close: () =>
+            {
+                if (score != null) score.Stop();
+                if (_dateMelodySource == score) _dateMelodySource = null;
+                trail?.Dispose();
+            },
             holdHands: live && (music || hands && !responded) ? Respond : null,
             continueLabel: music ? "听她唱完" : scene == DateScene.Cinema ? "并肩离场" : "并肩走",
             focus: active =>

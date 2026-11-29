@@ -94,6 +94,7 @@ namespace PCShopSell.Core.Session
             if (together)
             {
                 Flags.Add(DateReplyKey(id));
+                Flags.Add("personal-moment-date-day:" + id + ":" + Clock.Today.TotalDays);
                 RememberRelationshipIllustration(id);
             }
             RememberSocial(id, response.Recall);
@@ -122,6 +123,9 @@ namespace PCShopSell.Core.Session
             var moment = RelationshipMoments.For(id);
             if (moment == null) return null;
             if (holdHands) return moment.HandReply;
+            string sequel = LatestPartnerDateRecall(id);
+            if (sequel != null && Flags.Add("partner-date-recalled:" + id + ":" + PartnerDateMemories(id).Count()))
+                return sequel + "\n\n" + PartnerConversation(id);
             if (HasRelationshipStory(id) && _relationshipStories.TryGetValue(id, out var progress) && progress.OutingAnswer > 0)
             {
                 var responses = RelationshipStoryCatalog.ResponsesFor(id);

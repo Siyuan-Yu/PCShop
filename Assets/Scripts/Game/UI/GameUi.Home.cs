@@ -316,8 +316,14 @@ namespace PCShopSell.Game.UI
                 if (shop && key.StartsWith("part:") && key.EndsWith(":b"))
                 {
                     var part = PartCatalog.Get(key.Split(':')[1]);
-                    Ui.Size(Ui.Button(bottom,"拆 1 盒",()=>{S.Unbox(part,1);w.Rebuild();RebuildDock();},16),85);
-                    Ui.Size(Ui.Button(bottom,"全部拆盒",()=>{S.Unbox(part,n);w.Rebuild();RebuildDock();},16),100);
+                    void Unbox(int count)
+                    {
+                        if (S.Unbox(part, count)) SoundFx.Play(Sfx.BoxOpen);
+                        w.Rebuild();
+                        RebuildDock();
+                    }
+                    Ui.Size(Ui.Button(bottom, "拆 1 盒", () => Unbox(1), 16), 85);
+                    Ui.Size(Ui.Button(bottom, "全部拆盒", () => Unbox(n), 16), 100);
                 }
                 if (shop && key.StartsWith("gift:"))
                 {

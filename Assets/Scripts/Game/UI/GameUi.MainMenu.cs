@@ -17,6 +17,8 @@ namespace PCShopSell.Game.UI
         private const float MenuLeft = .034f;
         private const float MenuButtonWidth = .24f;
         public bool MainMenuOpen => _mainMenu != null && !_mainMenu.Closed;
+        internal bool SceneControlsMusic => KaraokeInputActive || _openingCinematic is { Closed: false }
+            || (_dateWindow is { Closed: false } && _dateMelodySource != null);
         private static string L(string key) => MenuLocalization.Get(key);
 
         private void MenuTitle(Window window, string key)
@@ -286,6 +288,14 @@ namespace PCShopSell.Game.UI
                     SoundFx.Volume = value;
                     valueText.text = MenuLocalization.Format("volume", Math.Round(value * 100));
                 }), -1, 40);
+                var musicRow = Ui.Row(w.Content, 40, 12);
+                var musicLabel = Ui.Label(musicRow, MenuLocalization.Format("music_volume", Math.Round(GameController.MusicVolume * 100)), 19);
+                Ui.Size(musicLabel, 180);
+                Ui.Size(Ui.Slider(musicRow, 0, 1, GameController.MusicVolume, value =>
+                {
+                    GameController.MusicVolume = value;
+                    musicLabel.text = MenuLocalization.Format("music_volume", Math.Round(value * 100));
+                }), 0, 40, 1);
                 Para(w.Content, L("settings_saved"), 16, Ui.Dim);
             }, onClosed: PlayerPrefs.Save, fitContent: true);
         }

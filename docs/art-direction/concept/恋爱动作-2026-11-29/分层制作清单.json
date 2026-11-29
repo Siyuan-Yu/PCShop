@@ -1,0 +1,2078 @@
+{
+  "制作方式": "ImageGen 生成分层部件，数值关节驱动；提示词按原文留档。",
+  "范围": "25人两段续约，另含选布与原场景分支。",
+  "条目": [
+    {
+      "人物": "keeper_phone",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/keeper_phone_puppet.png",
+      "提示词原文": "Use case: illustration-story, production 2D skeletal puppet asset sheet. Use the attached adult Tang Xiaoyun character reference for exact face, brown messy bun and two thin braids, star and gamepad hairpins, purple sleeveless vest, hoop earrings, bunny on bag. ONE image EXACTLY 4 columns x 2 rows of equal SQUARE cells, ideally 2048x1024, no margins, no text, NO grid lines. The pieces are DISASSEMBLED for a game rig. All empty areas genuinely alpha=0, all art opaque. Cell positions read left to right:\n0: TORSO ONLY from neck collar to waist, upright front view, LEFT arm (viewer right) relaxed near waist, bunny bag visible. NO head, NO neck above collar, NO RIGHT ARM (viewer left). Collar center at cell (256,125), right shoulder at (90,160). Same scale as neck/head below.\n1: COMPLETE HEAD with hair, ears, earrings, and neck stub, soft closed-mouth smile, eyes OPEN looking at viewer. Head crown y55, eye line y225, jaw y335, neck base centered (278,372). No torso.\n2: EXACT pixel-registered copy of cell1; ONLY eyes softly CLOSED for blink. Identical hair nose mouth silhouette.\n3: Isolated RIGHT UPPER ARM from round shoulder top at (230,70) to elbow bottom at (230,442). Her vest is sleeveless so this upper arm is bare skin. Downward vertical, no hand, no torso. Extend rounded skin edges for overlap.\n4: RIGHT FOREARM + natural five finger hand pinching ONE small finished warm YELLOW rabbit-ear charm. Elbow at (118,452), wrist near (288,270), hand and charm above/right of wrist. ONE connected cutout of lower arm, hand and dangling charm, no needle/thread. Forearm projects diagonally up-right from elbow. No upper arm.\n5: SAME right forearm anatomy and elbow registration as cell4 but hand shows TWO small finished warm-yellow matching rabbit-ear charms on one ring, palm slightly more open. No other arm. \n6: OPAQUE square empty old market fabric stall BACKGROUND matching reference warm sunlight, bolts of cloth, old street. Absolutely NO person, heads, body, hands or character silhouette here. This whole cell is the clean scene plate.\n7: EMPTY, 100% alpha zero.\nPainterly anime art exactly reference, clean sharp outlines and alpha silhouette, no cast shadows outside cutouts. Do not draw a full person in any cell. No white background, no checkerboard pixels, no labels. Registration and clean joint overlaps matter more than detail.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-4050cd85-a230-4e6d-9f98-3687ddd2c7fb.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 304.85,
+          "y": 69.49
+        },
+        "upperEnd": {
+          "x": 278.14,
+          "y": 472.28
+        },
+        "forearmPivot": {
+          "x": 104.5,
+          "y": 488.35
+        },
+        "secondForearmPivot": {
+          "x": 73.05,
+          "y": 484.65
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 249,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 256,
+          "y": 231,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "life_ning",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_ning_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a folded class timetable (no legible words). PROP B: a small open notebook with a dinner receipt tucked inside. Scene for cell6: quiet outdoor restaurant at dusk, warm windows and wooden dinner table.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-7ed95040-e6a0-4b10-9f47-6ded1ac60bb9.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 268.36,
+          "y": 35.44
+        },
+        "upperEnd": {
+          "x": 238.08,
+          "y": 482.71
+        },
+        "forearmPivot": {
+          "x": 82.42,
+          "y": 485.78
+        },
+        "secondForearmPivot": {
+          "x": 65.69,
+          "y": 484.37
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 158,
+          "y": 233,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 267,
+          "y": 218,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "life_ming",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_ming_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small vintage radio held by its carrying handle. PROP B: a small repaired table lamp held by its base, warm bulb glowing. Scene for cell6: old radio-repair stall, wooden shelves of vintage radios and warm light.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-53e2018e-e251-4cd4-80e9-6891353345ac.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 277.08,
+          "y": 45.41
+        },
+        "upperEnd": {
+          "x": 231.12,
+          "y": 482.15
+        },
+        "forearmPivot": {
+          "x": 73.2,
+          "y": 459.0
+        },
+        "secondForearmPivot": {
+          "x": 66.05,
+          "y": 491.93
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 145,
+          "y": 254,
+          "width": 110,
+          "height": 56
+        },
+        "rightEye": {
+          "x": 265,
+          "y": 237,
+          "width": 110,
+          "height": 56
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -13.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -3.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 5.1,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "resident_ningxi",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_ningxi_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small camera held securely one-handed with its rear screen facing viewer. PROP B: the same camera with lens cap fitted, held low by its grip. Scene for cell6: rain-washed old market lane, vintage stalls, leafy trees and warm puddle reflections.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-26601fc1-3b8e-440f-896a-a12d05b70529.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 262.18,
+          "y": 28.86
+        },
+        "upperEnd": {
+          "x": 235.46,
+          "y": 485.62
+        },
+        "forearmPivot": {
+          "x": 81.06,
+          "y": 484.66
+        },
+        "secondForearmPivot": {
+          "x": 80.31,
+          "y": 484.69
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 190,
+          "y": 220,
+          "width": 110,
+          "height": 60
+        },
+        "rightEye": {
+          "x": 305,
+          "y": 247,
+          "width": 110,
+          "height": 60
+        },
+        "shoulderAngles": {
+          "x": -10.0,
+          "y": 7.0
+        },
+        "elbowAngles": {
+          "x": 0.0,
+          "y": 16.0
+        },
+        "secondShoulderAngles": {
+          "x": 7.0,
+          "y": -12.0
+        },
+        "secondElbowAngles": {
+          "x": 16.0,
+          "y": 3.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 5.2,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "lin",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/lin_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a smartphone showing an old childhood photo (no readable text). PROP B: the back of his smartphone with a small tucked paper note. Scene for cell6: rustic family restaurant with wood table, green windows, bowls and warm hanging lamp.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-0feac1dc-17da-4585-a892-c35ce8fd0c07.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 258.3,
+          "y": 36.29
+        },
+        "upperEnd": {
+          "x": 257.31,
+          "y": 481.02
+        },
+        "forearmPivot": {
+          "x": 96.09,
+          "y": 494.03
+        },
+        "secondForearmPivot": {
+          "x": 95.23,
+          "y": 494.08
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 243,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 268,
+          "y": 220,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -8.0,
+          "y": -20.0
+        },
+        "elbowAngles": {
+          "x": 8.0,
+          "y": 20.0
+        },
+        "secondShoulderAngles": {
+          "x": -6.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 6.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "keeper_phone",
+      "分支": "sun",
+      "资源": "Assets/Resources/EventCg/DateRig/keeper_phone_sun_puppet.png",
+      "提示词原文": "Use case: illustration-story, production 2D skeletal puppet asset sheet. Use the attached adult Tang Xiaoyun character reference for exact face, brown messy bun and two thin braids, star and gamepad hairpins, purple sleeveless vest, hoop earrings, bunny on bag. ONE image EXACTLY 4 columns x 2 rows of equal SQUARE cells, ideally 2048x1024, no margins, no text, NO grid lines. The pieces are DISASSEMBLED for a game rig. All empty areas genuinely alpha=0, all art opaque. Cell positions read left to right:\n0: TORSO ONLY from neck collar to waist, upright front view, LEFT arm (viewer right) relaxed near waist, bunny bag visible. NO head, NO neck above collar, NO RIGHT ARM (viewer left). Collar center at cell (256,125), right shoulder at (90,160). Same scale as neck/head below.\n1: COMPLETE HEAD with hair, ears, earrings, and neck stub, soft closed-mouth smile, eyes OPEN looking at viewer. Head crown y55, eye line y225, jaw y335, neck base centered (278,372). No torso.\n2: EXACT pixel-registered copy of cell1; ONLY eyes softly CLOSED for blink. Identical hair nose mouth silhouette.\n3: Isolated RIGHT UPPER ARM from round shoulder top at (230,70) to elbow bottom at (230,442). Her vest is sleeveless so this upper arm is bare skin. Downward vertical, no hand, no torso. Extend rounded skin edges for overlap.\n4: RIGHT FOREARM + natural five finger hand pinching ONE small finished warm YELLOW rabbit-ear charm. Elbow at (118,452), wrist near (288,270), hand and charm above/right of wrist. ONE connected cutout of lower arm, hand and dangling charm, no needle/thread. Forearm projects diagonally up-right from elbow. No upper arm.\n5: SAME right forearm anatomy and elbow registration as cell4 but hand shows TWO small finished warm-yellow matching rabbit-ear charms on one ring, palm slightly more open. No other arm. \n6: OPAQUE square empty old market fabric stall BACKGROUND matching reference warm sunlight, bolts of cloth, old street. Absolutely NO person, heads, body, hands or character silhouette here. This whole cell is the clean scene plate.\n7: EMPTY, 100% alpha zero.\nPainterly anime art exactly reference, clean sharp outlines and alpha silhouette, no cast shadows outside cutouts. Do not draw a full person in any cell. No white background, no checkerboard pixels, no labels. Registration and clean joint overlaps matter more than detail.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-4050cd85-a230-4e6d-9f98-3687ddd2c7fb.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 304.85,
+          "y": 69.49
+        },
+        "upperEnd": {
+          "x": 278.14,
+          "y": 472.28
+        },
+        "forearmPivot": {
+          "x": 104.5,
+          "y": 488.35
+        },
+        "secondForearmPivot": {
+          "x": 73.05,
+          "y": 484.65
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 249,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 256,
+          "y": 231,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "keeper_phone",
+      "分支": "stars",
+      "资源": "Assets/Resources/EventCg/DateRig/keeper_phone_stars_puppet.png",
+      "提示词原文": "Use case: illustration-story, production 2D skeletal puppet asset sheet. Use the attached adult Tang Xiaoyun character reference for exact face, brown messy bun and two thin braids, star and gamepad hairpins, purple sleeveless vest, hoop earrings, bunny on bag. ONE image EXACTLY 4 columns x 2 rows of equal SQUARE cells, ideally 2048x1024, no margins, no text, NO grid lines. The pieces are DISASSEMBLED for a game rig. All empty areas genuinely alpha=0, all art opaque. Cell positions read left to right:\n0: TORSO ONLY from neck collar to waist, upright front view, LEFT arm (viewer right) relaxed near waist, bunny bag visible. NO head, NO neck above collar, NO RIGHT ARM (viewer left). Collar center at cell (256,125), right shoulder at (90,160). Same scale as neck/head below.\n1: COMPLETE HEAD with hair, ears, earrings, and neck stub, soft closed-mouth smile, eyes OPEN looking at viewer. Head crown y55, eye line y225, jaw y335, neck base centered (278,372). No torso.\n2: EXACT pixel-registered copy of cell1; ONLY eyes softly CLOSED for blink. Identical hair nose mouth silhouette.\n3: Isolated RIGHT UPPER ARM from round shoulder top at (230,70) to elbow bottom at (230,442). Her vest is sleeveless so this upper arm is bare skin. Downward vertical, no hand, no torso. Extend rounded skin edges for overlap.\n4: RIGHT FOREARM + natural five finger hand pinching ONE small finished warm YELLOW rabbit-ear charm. Elbow at (118,452), wrist near (288,270), hand and charm above/right of wrist. ONE connected cutout of lower arm, hand and dangling charm, no needle/thread. Forearm projects diagonally up-right from elbow. No upper arm.\n5: SAME right forearm anatomy and elbow registration as cell4 but hand shows TWO small finished warm-yellow matching rabbit-ear charms on one ring, palm slightly more open. No other arm. \n6: OPAQUE square empty old market fabric stall BACKGROUND matching reference warm sunlight, bolts of cloth, old street. Absolutely NO person, heads, body, hands or character silhouette here. This whole cell is the clean scene plate.\n7: EMPTY, 100% alpha zero.\nPainterly anime art exactly reference, clean sharp outlines and alpha silhouette, no cast shadows outside cutouts. Do not draw a full person in any cell. No white background, no checkerboard pixels, no labels. Registration and clean joint overlaps matter more than detail.",
+      "透明修正提示词": "PRECISE ALPHA EXTRACTION ONLY. Keep exact canvas, 4 columns x2 rows registration, all art pixel positions, scale, colors and details. Remove ALL background outside cutout silhouettes in cells0,1,2,3,4,5 and7 to true alpha ZERO; remove white paper, red/yellow/gray fringe, grid lines, shadow halos. Each character part itself opaque alpha255. Cell7 must be entirely transparent. KEEP cell6 (bottom row, THIRD column) as an entirely OPAQUE square clean scenery plate, do NOT remove anything inside that rectangular background. Do NOT draw, alter, move or resize any head, arm, hand, clothing or prop. Preserve same dimensions. No new background, no checkerboard pixels.",
+      "选布修正提示词": "Precise color/prop edit of this 4x2 puppet sheet. KEEP exact layout, canvas, all character face/head/body/arm shapes and positions, exact background cell6 and transparency. Change ONLY the two lower-row charm drawings (cells4 and5): replace warm yellow rabbit-ear charms with DEEP BLUE fabric rabbit-ear charms embroidered with THREE small golden STARS. Same size and outline, still sewn fabric charms, no yellow charm left. Do not change the large plush bunny attached to the bag in cell0. No other changes. Preserve actual clean transparency outside cutouts; keep background plate opaque.",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-875e96e3-cc7f-4dc3-ac90-fe50f650f5d9.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 304.85,
+          "y": 69.49
+        },
+        "upperEnd": {
+          "x": 278.14,
+          "y": 472.28
+        },
+        "forearmPivot": {
+          "x": 104.5,
+          "y": 488.35
+        },
+        "secondForearmPivot": {
+          "x": 73.05,
+          "y": 484.65
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 249,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 256,
+          "y": 231,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "ake",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/ake_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: an old game controller held securely by one grip. PROP B: a small folded game-route note, no readable words. Scene for cell6: warm neon arcade corner with vintage game cabinets and a repair bench.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-601d48de-90e4-484c-9cd8-758ce908944c.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 273.4,
+          "y": 34.34
+        },
+        "upperEnd": {
+          "x": 238.46,
+          "y": 483.82
+        },
+        "forearmPivot": {
+          "x": 82.03,
+          "y": 480.76
+        },
+        "secondForearmPivot": {
+          "x": 76.28,
+          "y": 483.92
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 160,
+          "y": 238,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 268,
+          "y": 219,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "life_creator",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_creator_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a tiny wind-up rabbit resting on an open palm. PROP B: a tiny wind-up duck resting on the same open palm. Scene for cell6: leafy riverside fishing spot, tackle box, stone railing, still water and stone bridge.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-2e081a51-38b7-4371-b189-aecf6d0146f9.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 263.2,
+          "y": 39.0
+        },
+        "upperEnd": {
+          "x": 210.43,
+          "y": 476.23
+        },
+        "forearmPivot": {
+          "x": 89.5,
+          "y": 487.33
+        },
+        "secondForearmPivot": {
+          "x": 88.36,
+          "y": 487.36
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 182,
+          "y": 238,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 287,
+          "y": 240,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "life_curator",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_curator_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small old postcard held by its edge. PROP B: a folded little park route map. Scene for cell6: riverside park at sunset, wooden bench, old town and warm cafe windows.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-ba8019d3-2808-4c0b-93d0-fea09dd01719.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 285.03,
+          "y": 36.67
+        },
+        "upperEnd": {
+          "x": 240.06,
+          "y": 478.95
+        },
+        "forearmPivot": {
+          "x": 81.3,
+          "y": 477.93
+        },
+        "secondForearmPivot": {
+          "x": 53.67,
+          "y": 476.62
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 160,
+          "y": 248,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 272,
+          "y": 230,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -17.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -23.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": 0.8,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "life_designer",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_designer_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small folded cream fabric cuff showing an inner stitched seam. PROP B: a short finished cream fabric strip with neat stitching. Scene for cell6: warm small restaurant, wood dining table, amber lamp and flower vase.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-3d851b79-d850-4920-8b90-227f3f524dd7.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 248.69,
+          "y": 38.56
+        },
+        "upperEnd": {
+          "x": 244.3,
+          "y": 487.64
+        },
+        "forearmPivot": {
+          "x": 83.52,
+          "y": 491.11
+        },
+        "secondForearmPivot": {
+          "x": 82.99,
+          "y": 491.1
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 197,
+          "y": 204,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 290,
+          "y": 202,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -5.0,
+          "y": -11.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -16.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.4,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "momo",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/momo_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: an empty relaxed open hand with fingers loosely curved, no phone. PROP B: an open inviting palm with five natural fingers, no phone. Scene for cell6: sunny willow-lined park lake, wooden bench and picnic table.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-cbd66c2d-4436-4d07-8ad0-b2dbff0f49ec.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 253.92,
+          "y": 34.03
+        },
+        "upperEnd": {
+          "x": 248.75,
+          "y": 486.27
+        },
+        "forearmPivot": {
+          "x": 107.76,
+          "y": 489.34
+        },
+        "secondForearmPivot": {
+          "x": 87.17,
+          "y": 488.78
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 147,
+          "y": 228,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 298,
+          "y": 204,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -17.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -23.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": 0.8,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "resident_dengyue",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_dengyue_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a little rubber window stamp pinched in the hand. PROP B: a small sketchbook showing a painted window reflection, no words. Scene for cell6: cozy neighborhood restaurant window, sketchbook on wood table, evening street outside.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-b388e544-f717-461e-bc5e-e715b434beb7.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 265.36,
+          "y": 44.32
+        },
+        "upperEnd": {
+          "x": 249.48,
+          "y": 484.77
+        },
+        "forearmPivot": {
+          "x": 105.62,
+          "y": 483.57
+        },
+        "secondForearmPivot": {
+          "x": 80.95,
+          "y": 476.33
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 152,
+          "y": 237,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 254,
+          "y": 215,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -5.0,
+          "y": -11.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -16.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.4,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "resident_jiyun",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_jiyun_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a smartphone showing a photo of an orchid flower. PROP B: a ceramic rice bowl held securely in the palm. Scene for cell6: quiet elegant restaurant, warm lights, wood table, orchid plant near the window.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-068faca3-65a4-49a3-8f2e-c8ea3189d4b3.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 279.53,
+          "y": 40.67
+        },
+        "upperEnd": {
+          "x": 227.23,
+          "y": 476.96
+        },
+        "forearmPivot": {
+          "x": 137.83,
+          "y": 494.98
+        },
+        "secondForearmPivot": {
+          "x": 136.06,
+          "y": 494.18
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 147,
+          "y": 225,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 271,
+          "y": 196,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -8.0,
+          "y": -20.0
+        },
+        "elbowAngles": {
+          "x": 8.0,
+          "y": 20.0
+        },
+        "secondShoulderAngles": {
+          "x": -6.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 6.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "resident_zhaoyu",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_zhaoyu_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a single wired headphone earpiece offered in the hand. PROP B: a small cassette held by its edge, label blank. Scene for cell6: quiet warm karaoke room with a recorder on table, amber lamp and dark acoustic wall.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-e6202282-d1a7-4ec6-b0f4-dd0b5ea6a898.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 281.8,
+          "y": 40.57
+        },
+        "upperEnd": {
+          "x": 218.55,
+          "y": 478.57
+        },
+        "forearmPivot": {
+          "x": 122.71,
+          "y": 492.56
+        },
+        "secondForearmPivot": {
+          "x": 88.0,
+          "y": 491.14
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 149,
+          "y": 215,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 253,
+          "y": 192,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "res_coder",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/res_coder_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small open soft game-console case with a cartridge in its pocket. PROP B: a repaired handheld game console held by its side. Scene for cell6: old electronics market, cozy repaired devices on shelves, late afternoon.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-7c32f0b3-0399-4665-8e2a-c66c62b2ef5c.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 276.39,
+          "y": 33.82
+        },
+        "upperEnd": {
+          "x": 221.28,
+          "y": 483.21
+        },
+        "forearmPivot": {
+          "x": 84.27,
+          "y": 491.43
+        },
+        "secondForearmPivot": {
+          "x": 83.65,
+          "y": 491.46
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 160,
+          "y": 247,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 288,
+          "y": 246,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -8.0,
+          "y": -20.0
+        },
+        "elbowAngles": {
+          "x": 8.0,
+          "y": 20.0
+        },
+        "secondShoulderAngles": {
+          "x": -6.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 6.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "keeper_agent",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/keeper_agent_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: an unfolded old street map with a tiny leaf mark. PROP B: the same map folded neatly. Scene for cell6: leafy old-town park path, a weathered doorway and warm morning light.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-3128fb78-5e4b-4e0c-80ce-0600e360c5bf.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 293.52,
+          "y": 31.92
+        },
+        "upperEnd": {
+          "x": 240.77,
+          "y": 486.61
+        },
+        "forearmPivot": {
+          "x": 70.71,
+          "y": 478.53
+        },
+        "secondForearmPivot": {
+          "x": 93.24,
+          "y": 481.28
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 157,
+          "y": 232,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 270,
+          "y": 211,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -17.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -23.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": 0.8,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "keeper_phone",
+      "分支": "choice",
+      "资源": "Assets/Resources/EventCg/DateRig/keeper_phone_choice_puppet.png",
+      "提示词原文": "Precise prop-only edit. KEEP exact 4x2 sheet dimensions and registration, all torso, heads, upper arm, background plate and alpha unchanged. In BOTH forearm cells4 and5, replace ALL charms with TWO small cloth swatches held together between the same thumb and index finger: one dark blue with tiny pale flowers, one warm yellow gingham. Cloth hangs naturally from her pinch. No needles, no sewn toys, no charms in these two cells. Preserve the plush bunny on the torso bag. No other changes, no text. Cutout background remains true transparent; scene plate cell6 remains opaque.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-dc3b6e12-b0d2-4c5e-aa27-427936885af5.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 304.85,
+          "y": 69.49
+        },
+        "upperEnd": {
+          "x": 278.14,
+          "y": 472.28
+        },
+        "forearmPivot": {
+          "x": 104.5,
+          "y": 488.35
+        },
+        "secondForearmPivot": {
+          "x": 73.05,
+          "y": 484.65
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 249,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 256,
+          "y": 231,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "life_coach",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_coach_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: half a slice of toast offered between natural fingers. PROP B: a small open thermos lid-cup filled with warm water. Scene for cell6: basketball court side bench, basketball on ground, trees, warm dawn light.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-f9b50086-2883-4785-b846-27f831b8aaa6.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 259.28,
+          "y": 45.03
+        },
+        "upperEnd": {
+          "x": 217.02,
+          "y": 478.14
+        },
+        "forearmPivot": {
+          "x": 88.63,
+          "y": 470.39
+        },
+        "secondForearmPivot": {
+          "x": 88.06,
+          "y": 470.44
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 150,
+          "y": 227,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 270,
+          "y": 217,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -13.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -3.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 5.1,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "life_golfer",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/life_golfer_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small birdwatching notebook with two bird sketches, no words. PROP B: an empty hand with index finger raised gently for quiet, five natural fingers. Scene for cell6: quiet community park path beside reeds and a calm pond.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-687b422a-caca-43d8-888f-2437cc8505b5.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 268.99,
+          "y": 55.84
+        },
+        "upperEnd": {
+          "x": 237.59,
+          "y": 468.59
+        },
+        "forearmPivot": {
+          "x": 134.97,
+          "y": 493.05
+        },
+        "secondForearmPivot": {
+          "x": 135.62,
+          "y": 493.05
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 160,
+          "y": 217,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 276,
+          "y": 207,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "lin",
+      "分支": "original",
+      "资源": "Assets/Resources/EventCg/DateRig/lin_original_puppet.png",
+      "提示词原文": "Precise prop-only edit. KEEP exact 4x2 sheet dimensions and registration, all torso, heads, upper arm, background plate and alpha unchanged. In BOTH forearm cells4 and5, replace the smartphone and its grip with the SAME right forearm supporting a medium blue-and-white ceramic bowl of steamed rice in one natural open palm. Five fingers curve around the near bottom of the bowl, thumb rests on rim, no extra hands. Keep the exact same forearm elbow anchor and scale. Bowl and hand one connected cutout. Absolutely no phone in cells4 and5; the background cell6 phone can remain. No other changes, no text. Cutout background remains true transparent; scene plate cell6 remains opaque.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-1249a82b-8e2e-4ec2-9941-feb8fa7518bd.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 258.3,
+          "y": 36.29
+        },
+        "upperEnd": {
+          "x": 257.31,
+          "y": 481.02
+        },
+        "forearmPivot": {
+          "x": 96.09,
+          "y": 494.03
+        },
+        "secondForearmPivot": {
+          "x": 95.23,
+          "y": 494.08
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 153,
+          "y": 243,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 268,
+          "y": 220,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -8.0,
+          "y": -20.0
+        },
+        "elbowAngles": {
+          "x": 8.0,
+          "y": 20.0
+        },
+        "secondShoulderAngles": {
+          "x": -6.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 6.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "qiao",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/qiao_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a pencil held in a relaxed writing grip pointing diagonally upwards. PROP B: a folded paper maze held by one corner, no legible words. Scene for cell6: cozy dinner table in a neighborhood restaurant, shared dishes and warm light.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-54da3d20-7d9a-4ad0-8c83-30227569afed.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 259.61,
+          "y": 49.3
+        },
+        "upperEnd": {
+          "x": 233.47,
+          "y": 470.17
+        },
+        "forearmPivot": {
+          "x": 96.39,
+          "y": 478.71
+        },
+        "secondForearmPivot": {
+          "x": 65.12,
+          "y": 466.99
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 161,
+          "y": 209,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 267,
+          "y": 198,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -5.0,
+          "y": -11.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -16.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.4,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "racer_0",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/racer_0_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a compact toy-car remote controller held in one hand. PROP B: a relaxed empty open inviting palm. Scene for cell6: sunny lakeside park path with two bottle caps and tiny toy car at ground level.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-d6141ca9-6280-4c98-9425-1d335a998dc6.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 290.07,
+          "y": 33.82
+        },
+        "upperEnd": {
+          "x": 180.11,
+          "y": 477.36
+        },
+        "forearmPivot": {
+          "x": 80.0,
+          "y": 489.04
+        },
+        "secondForearmPivot": {
+          "x": 80.05,
+          "y": 488.9
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 172,
+          "y": 229,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 289,
+          "y": 204,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -17.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 12.0
+        },
+        "secondShoulderAngles": {
+          "x": -4.0,
+          "y": -23.0
+        },
+        "secondElbowAngles": {
+          "x": 4.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": 0.8,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "racer_3",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/racer_3_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a car key hanging from a small ring. PROP B: a small closed car maintenance booklet, no legible words. Scene for cell6: vintage car magazine stall in old market, warm street light, shelves of car models.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-ad462cba-d766-4bf4-934a-6fb01f84aa7a.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 261.98,
+          "y": 34.9
+        },
+        "upperEnd": {
+          "x": 230.48,
+          "y": 487.13
+        },
+        "forearmPivot": {
+          "x": 84.87,
+          "y": 470.08
+        },
+        "secondForearmPivot": {
+          "x": 73.5,
+          "y": 466.47
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 161,
+          "y": 211,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 273,
+          "y": 194,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": true
+      }
+    },
+    {
+      "人物": "resident_baiming",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_baiming_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a tiny handmade paper shop sign with a warm battery light inside, no legible words. PROP B: a small handmade paper building resting on an open palm. Scene for cell6: small handmade toy exhibition, miniature models on tables, warm display lights.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-074f6c04-8ab8-48ef-8b0e-b64eb7279218.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 266.85,
+          "y": 47.89
+        },
+        "upperEnd": {
+          "x": 229.33,
+          "y": 469.07
+        },
+        "forearmPivot": {
+          "x": 80.77,
+          "y": 485.72
+        },
+        "secondForearmPivot": {
+          "x": 78.09,
+          "y": 486.4
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 157,
+          "y": 214,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 260,
+          "y": 204,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "resident_luoya",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_luoya_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a tiny handmade knitted flower held delicately. PROP B: a black microphone held securely in one natural hand. Scene for cell6: cozy karaoke room, cushioned bench, warm lamp, little songbook on table.",
+      "透明修正提示词": "Background-extraction edit ONLY. Keep exact 4x2 puppet sheet size and every artwork pixel position. Remove ALL creamy white paper, gray shadow, and white fringe behind and BETWEEN the fine hair strands of BOTH heads (cells1 and2), and behind all body/arm/prop cutouts cells0,3,4,5. The empty final cell7 must be fully alpha0. Fully opaque character parts with clean alpha edges. Especially remove the white loops trapped between hanging curls near the left ear and neck; those are BACKGROUND, not white hair. Keep the actual dark brown hair, earrings, skin and all clothes/props unchanged. Preserve the entire background scene square in cell6 (bottom row third column) as opaque. No redraw, no new background, no grid, no text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-dabd4450-5769-4fbe-bdec-10e6c81208ba.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 258.25,
+          "y": 32.21
+        },
+        "upperEnd": {
+          "x": 250.55,
+          "y": 476.56
+        },
+        "forearmPivot": {
+          "x": 71.54,
+          "y": 489.71
+        },
+        "secondForearmPivot": {
+          "x": 71.29,
+          "y": 489.81
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 139,
+          "y": 241,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 253,
+          "y": 218,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -18.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 10.0
+        },
+        "secondShoulderAngles": {
+          "x": -5.0,
+          "y": -13.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 12.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "resident_zengyu",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/resident_zengyu_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a small lidded travel cup, held securely upright. PROP B: the same travel cup raised slightly in invitation. Scene for cell6: sunlit community park, green trees, a wooden bench, calm afternoon.",
+      "透明修正提示词": "",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-cdebd7f7-1526-40aa-be83-982d2e1d1688.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 270.05,
+          "y": 64.28
+        },
+        "upperEnd": {
+          "x": 246.6,
+          "y": 461.45
+        },
+        "forearmPivot": {
+          "x": 146.1,
+          "y": 494.19
+        },
+        "secondForearmPivot": {
+          "x": 143.24,
+          "y": 493.47
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 170,
+          "y": 230,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 263,
+          "y": 203,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -4.0,
+          "y": -13.0
+        },
+        "elbowAngles": {
+          "x": 4.0,
+          "y": 13.0
+        },
+        "secondShoulderAngles": {
+          "x": -3.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 3.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 5.1,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    },
+    {
+      "人物": "res_student",
+      "分支": "默认",
+      "资源": "Assets/Resources/EventCg/DateRig/res_student_puppet.png",
+      "提示词原文": "Use case: production illustration-story, disassembled 2D skeletal character puppet. Preserve the reference ADULT person's exact identity, hair, facial features, clothing, accessories and painterly anime art style. ONE PNG sheet EXACTLY 4 columns x 2 rows of equal SQUARE cells, no margins, grid or labels. Most background must be genuine alpha=0; solid art fully opaque. This is a disassembled articulated puppet, NOT animation frames and NOT eight people. All pieces at a compatible physical scale.\nCells left-to-right:\n0 TORSO neck collar to waist, upright facing camera, LEFT arm (viewer right) relaxed near waist. OMIT HEAD and entire RIGHT arm (viewer left). Collar centered near top; no neck above collar. Preserve clothing.\n1 COMPLETE HEAD, hair, accessories, ears, neck stub. Gentle CLOSED-mouth smile, eyes OPEN at viewer, no shoulders.\n2 EXACT pixel-registered duplicate of head1, ONLY eyelids softly CLOSED. Keep hair, nose, mouth, neck and outline identical.\n3 RIGHT UPPER ARM only, matching sleeve or bare skin from reference, vertically downward from rounded shoulder top to rounded elbow bottom. No forearm, hand or torso. Generous joint overlaps.\n4 RIGHT FOREARM + FIVE-FINGER HAND + PROP A as ONE physically connected cutout. Elbow at lower-left, wrist upper-right, hand/prop above wrist. No upper arm, no other hand. Fingers firmly contact the prop.\n5 SAME forearm length, elbow registration and pose as4, with PROP B in the natural hand instead. One connected cutout.\n6 OPAQUE empty scene background, complete square view with absolutely NO people, heads, arms or silhouettes; this is the clean scene plate.\n7 Completely EMPTY alpha zero.\nNever add white backdrop, checkerboard pixels, text, shadow halos or labels. Arm4/5 always diagonally from elbow bottom-left to wrist upper-right. Natural anatomy. Do not add phantom arms to the torso.\nPROP A: a vintage handheld game console held securely by its side. PROP B: the same handheld console in a small open soft case. Scene for cell6: old electronics market stall, vintage game boxes, warm afternoon sunlight.",
+      "透明修正提示词": "Use case: background-extraction, precise alpha matte correction ONLY. Keep this EXACT 4-column 2-row sheet, canvas dimensions, every art piece, shape, color and position. Remove all white/offwhite PAPER and gray drop shadows around the cutout pieces in cells0,1,2,3,4,5,7 to FULL transparency (alpha exactly ZERO). No milky white veil: the whole EMPTY bottom-RIGHT cell7 must be completely invisible. The solid character artwork must be alpha255, including the white sleeves and skin, so do not make the character translucent. KEEP the entire square scenery in cell6 (BOTTOM row THIRD column) fully opaque and UNCHANGED. Keep grid registration. Do NOT redraw or move the heads, arms, hands, clothing or props. No new background, checkerboard or text.",
+      "选布修正提示词": "",
+      "最终原图": "C:\\Users\\Pato\\.codex\\generated_images\\01a2268f-6376-76e3-a627-7cdb10c16f09\\exec-57951525-f3a6-430c-9403-6f8c2234a34e.png",
+      "关节配置": {
+        "headPivot": {
+          "x": 280.0,
+          "y": 450.0
+        },
+        "bodyNeck": {
+          "x": 256.0,
+          "y": 70.0
+        },
+        "bodyShoulder": {
+          "x": 105.0,
+          "y": 90.0
+        },
+        "upperPivot": {
+          "x": 287.95,
+          "y": 31.1
+        },
+        "upperEnd": {
+          "x": 232.53,
+          "y": 487.01
+        },
+        "forearmPivot": {
+          "x": 78.65,
+          "y": 488.78
+        },
+        "secondForearmPivot": {
+          "x": 78.89,
+          "y": 488.68
+        },
+        "headScale": 0.8,
+        "armScale": 0.65,
+        "framingScale": 1.28,
+        "leftEye": {
+          "x": 160,
+          "y": 248,
+          "width": 110,
+          "height": 64
+        },
+        "rightEye": {
+          "x": 271,
+          "y": 231,
+          "width": 110,
+          "height": 64
+        },
+        "shoulderAngles": {
+          "x": -8.0,
+          "y": -20.0
+        },
+        "elbowAngles": {
+          "x": 8.0,
+          "y": 20.0
+        },
+        "secondShoulderAngles": {
+          "x": -6.0,
+          "y": -15.0
+        },
+        "secondElbowAngles": {
+          "x": 6.0,
+          "y": 15.0
+        },
+        "gestureStart": 2.1,
+        "gestureEnd": 4.7,
+        "headTilt": -0.9,
+        "neckBehindCollar": false
+      }
+    }
+  ]
+}

@@ -72,6 +72,11 @@ namespace PCShopSell.Game.UI
                 styled.ApplyFill(fill, amberSelected);
         }
 
+        internal static void SetButtonPlate(Button button, Sprite normal, Sprite disabled)
+        {
+            if (button is FlatStyledButton styled) styled.SetPlate(normal, disabled);
+        }
+
         internal static Color SurfaceBehind(Transform parent)
         {
             for (var node = parent; node != null; node = node.parent)
@@ -340,6 +345,16 @@ namespace PCShopSell.Game.UI
             private Image _baseEdge, _selectionUnderline;
             private Outline _edge;
             private bool _captionDimmed;
+            private Sprite _normalPlate, _disabledPlate;
+
+            public void SetPlate(Sprite normal, Sprite disabled)
+            {
+                if (_normalPlate == normal && _disabledPlate == disabled) return;
+                _normalPlate = normal;
+                _disabledPlate = disabled;
+                RefreshStyle();
+            }
+
             private bool _amberSelected;
             private Color? _fixedInk;
             private Color _enabledInk;
@@ -389,7 +404,7 @@ namespace PCShopSell.Game.UI
                 bool paper = fill == ButtonBg || fill == FlatWell || fill == HudTile;
                 bool disabled = _captionDimmed && !selected;
                 if (hud && fill == HudTile) face = ButtonBg;
-                if (disabled) face = hud ? HudDisabledFill : DisabledFill;
+                if (disabled) face = hud || _disabledPlate != null ? HudDisabledFill : DisabledFill;
                 image.color = face;
                 if (face == ButtonHot && _baseEdge == null)
                 {
@@ -421,6 +436,15 @@ namespace PCShopSell.Game.UI
                 else if (_edge != null) _edge.enabled = false;
                 Color under = face.a < .58f ? SurfaceBehind(transform.parent) : face;
                 _enabledInk = action ? Color.white : _fixedInk ?? ReadableInk(fill == Warn ? Warn : TextColor, under);
+                if (_normalPlate != null)
+                {
+                    image.sprite = disabled ? _disabledPlate : _normalPlate;
+                    image.type = Image.Type.Sliced;
+                    image.color = Color.white;
+                    if (_edge != null) _edge.enabled = false;
+                    if (_baseEdge != null) _baseEdge.enabled = false;
+                    if (_selectionUnderline != null) _selectionUnderline.enabled = false;
+                }
                 UpdateInk();
                 _caption.fontStyle = selected || face == ButtonHot || face == ButtonDanger || !disabled && fill == Chrome
                     ? FontStyle.Bold : FontStyle.Normal;
@@ -428,6 +452,7 @@ namespace PCShopSell.Game.UI
 
             public void SetInk(Color ink)
             {
+                if (_fixedInk == ink) return;
                 _fixedInk = ink;
                 RefreshStyle();
             }
@@ -447,7 +472,7 @@ namespace PCShopSell.Game.UI
             private void UpdateInk()
             {
                 bool disabled = _captionDimmed && _requestedFill != FlatRow;
-                _caption.color = disabled ? DisabledInk : _enabledInk;
+                _caption.color = disabled ? (_disabledPlate != null ? ChromeDim : DisabledInk) : _enabledInk;
                 if (_shortcutHint != null)
                     _shortcutHint.color = disabled ? DisabledInk : Dark(image.color) || IsActionSurface(image.color) ? ChromeDim : Dim;
                 if (_icon != null) _icon.color = new Color(1, 1, 1, disabled ? .40f : 1f);

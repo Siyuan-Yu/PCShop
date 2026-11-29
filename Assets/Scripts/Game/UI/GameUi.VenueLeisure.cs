@@ -601,7 +601,7 @@ namespace PCShopSell.Game.UI
                     _source.spatialBlend = 0;
                     _source.clip = _clip;
                 }
-                _source.volume = SoundFx.Muted ? 0 : SoundFx.Volume * .63f;
+                _source.volume = GameController.MusicVolume * .63f;
                 _source.Play();
             }
 
@@ -616,7 +616,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (_source != null)
                 {
-                    _source.volume = SoundFx.Muted ? 0 : SoundFx.Volume * .63f;
+                    _source.volume = GameController.MusicVolume * .63f;
                     if (_suspended) _source.UnPause();
                     else if (_source.isPlaying) Position = Mathf.Max(Position, (float)_source.timeSamples / Rate);
                     else Position += deltaTime;

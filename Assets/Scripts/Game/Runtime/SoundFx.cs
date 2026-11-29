@@ -20,6 +20,14 @@ namespace PCShopSell.Game.Runtime
         CatMeow,
         DogBark,
         PhoneRing,
+        PartLatch,
+        BoxOpen,
+        StockThud,
+        FloatSplash,
+        FishBite,
+        Reel,
+        Paddle,
+        Kick,
     }
 
     /// <summary>
@@ -77,6 +85,14 @@ namespace PCShopSell.Game.Runtime
             if (now < NextPlayTime[index] || Muted || Volume <= 0.001f) return;
             var (gain, cooldown) = sfx switch
             {
+                Sfx.PartLatch => (.68f, .08f),
+                Sfx.BoxOpen => (.58f, .23f),
+                Sfx.StockThud => (.60f, .22f),
+                Sfx.FloatSplash => (.58f, .25f),
+                Sfx.FishBite => (.63f, .35f),
+                Sfx.Reel => (.54f, .22f),
+                Sfx.Paddle => (.46f, .26f),
+                Sfx.Kick => (.67f, .16f),
                 Sfx.Click => (0.32f, 0.065f),
                 Sfx.Coin => (0.78f, 0.28f),
                 Sfx.Bell => (0.56f, 0.8f),
@@ -113,6 +129,27 @@ namespace PCShopSell.Game.Runtime
         {
             switch (sfx)
             {
+                case Sfx.PartLatch:
+                    return Build("part-latch", .14f, t => .52f * Tone(510, t, 110)
+                        + .8f * Chime(1240, t, .033f, 86) + .29f * Bite(t, .025f, .025f));
+                case Sfx.BoxOpen:
+                    return Build("box-open", .52f, t => .42f * Bite(t, 0, .26f)
+                        + .52f * Bite(t, .14f, .24f) + .48f * Chime(155, t, .36f, 38));
+                case Sfx.StockThud:
+                    return Build("stock-thud", .22f, t => .84f * Tone(114, t, 29) + .37f * Bite(t, 0, .09f));
+                case Sfx.FloatSplash:
+                    return Build("float-splash", .34f, t => .7f * Bite(t, 0, .13f)
+                        + .48f * Chime(530, t, .05f, 35) + .32f * Chime(780, t, .14f, 42));
+                case Sfx.FishBite:
+                    return Build("fish-bite", .25f, t => .62f * Tone(760, t, 34) + .74f * Chime(965, t, .09f, 38));
+                case Sfx.Reel:
+                    return Build("reel", .27f, t => .62f * Tone(930, t % .046f, 94) * Mathf.Exp(-6 * t));
+                case Sfx.Paddle:
+                    return Build("paddle", .49f, t => .64f * Tone(158, t, 24)
+                        + .7f * Bite(t, .025f, .32f) + .29f * Bite(t, .31f, .14f));
+                case Sfx.Kick:
+                    return Build("football-kick", .23f, t => .85f * Tone(88, t, 24)
+                        + .44f * Bite(t, 0, .065f) + .28f * Tone(207, t, 46));
                 case Sfx.Click:
                     return Build("click", 0.045f, t => 0.35f * Tone(1040, t, 70) + 0.65f * Tone(560, t, 85));
                 case Sfx.Coin:

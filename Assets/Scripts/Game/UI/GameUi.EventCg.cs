@@ -35,6 +35,22 @@ namespace PCShopSell.Game.UI
             if (background == null) return null;
             var canvas = Ui.Size(Ui.Rect(parent, "EventIllustration"), -1, height);
             canvas.gameObject.AddComponent<RectMask2D>();
+            if (frame.Background.StartsWith("Relationships/", System.StringComparison.Ordinal))
+            {
+                string animatedPerson = frame.Background.Substring("Relationships/".Length);
+                string variant = animatedPerson == "keeper_phone" ? "choice" : animatedPerson == "lin" ? "original" : null;
+                var jointMotion = PartnerDateRig.Create(canvas, animatedPerson, 0, variant);
+                if (jointMotion != null)
+                {
+                    jointMotion.AutoPlay = true;
+                    return canvas;
+                }
+                if (animatedPerson == "life_singer")
+                {
+                    var singer = SingerDateRig.Create(canvas);
+                    if (singer != null) { singer.AutoPlay = true; return canvas; }
+                }
+            }
             var location = EventCgImage(canvas, "Location", background, true);
             location.color = frame.Lighting switch
             {

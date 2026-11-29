@@ -1,0 +1,65 @@
+{
+  "headPivot": {
+    "x": 280.0,
+    "y": 450.0
+  },
+  "bodyNeck": {
+    "x": 256.0,
+    "y": 70.0
+  },
+  "bodyShoulder": {
+    "x": 105.0,
+    "y": 90.0
+  },
+  "upperPivot": {
+    "x": 262.18,
+    "y": 28.86
+  },
+  "upperEnd": {
+    "x": 235.46,
+    "y": 485.62
+  },
+  "forearmPivot": {
+    "x": 81.06,
+    "y": 484.66
+  },
+  "secondForearmPivot": {
+    "x": 80.31,
+    "y": 484.69
+  },
+  "headScale": 0.8,
+  "armScale": 0.65,
+  "framingScale": 1.28,
+  "leftEye": {
+    "x": 190,
+    "y": 220,
+    "width": 110,
+    "height": 60
+  },
+  "rightEye": {
+    "x": 305,
+    "y": 247,
+    "width": 110,
+    "height": 60
+  },
+  "shoulderAngles": {
+    "x": -10.0,
+    "y": 7.0
+  },
+  "elbowAngles": {
+    "x": 0.0,
+    "y": 16.0
+  },
+  "secondShoulderAngles": {
+    "x": 7.0,
+    "y": -12.0
+  },
+  "secondElbowAngles": {
+    "x": 16.0,
+    "y": 3.0
+  },
+  "gestureStart": 2.1,
+  "gestureEnd": 5.2,
+  "headTilt": -0.9,
+  "neckBehindCollar": false
+}

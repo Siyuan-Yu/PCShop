@@ -339,9 +339,37 @@ namespace PCShopSell.Game.Runtime
             ApplyPose();
         }
 
+        private Transform _patrolLamp;
+
+        internal Transform EquipPatrolLamp()
+        {
+            _patrolLamp = new GameObject("PatrolFlashlight").transform;
+            _patrolLamp.SetParent(_hands[1], false);
+            _patrolLamp.localPosition = new Vector3(.012f, -.043f, .055f);
+            var metal = Mats.Lit(new Color(.24f, .27f, .30f), .48f, .45f);
+            void Ring(string name, float z, float diameter, float length, Material material)
+            {
+                var part = Prims.Shape(PrimitiveType.Cylinder, _patrolLamp, name, Vector3.forward*z,
+                    new Vector3(diameter, length*.5f, diameter), material);
+                part.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            }
+            Ring("Grip", .016f, .069f, .19f, metal);
+            Ring("Head", .12f, .10f, .075f, metal);
+            Ring("Lens", .16f, .087f, .009f,
+                Mats.Glow(new Color(1f,.91f,.68f), new Color(1f,.85f,.52f), false));
+            ApplyPose();
+            return _patrolLamp;
+        }
+
         private void ApplyPose()
         {
             ApplySkeletonPose();
+            if (_patrolLamp != null)
+            {
+                var grip = _arms[1].localPosition + new Vector3(.015f, -.19f, .32f);
+                AimLimb(_arms[1], _elbows[1], _hands[1], grip, new Vector3(.7f, -1, 0));
+                _patrolLamp.rotation = transform.rotation;
+            }
             if (_garmentHem != null)
             {
                 float seated = _seated ? 1 : _furnitureSeatBlend;
@@ -680,7 +708,9 @@ namespace PCShopSell.Game.Runtime
             float lower = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.61f, .97f, cycle));
             float bite = raise - lower;
             Vector3 food = Torso.InverseTransformPoint(transform.TransformPoint(foodPosition)) + Vector3.up * .025f;
-            Vector3 mouth = new Vector3(.02f, 1.37f, .145f);
+            // The head pivot is at the base of the face. Follow the lips through head scaling and seated poses.
+            Vector3 lipOffset = _paintedSample ? new Vector3(0, .012f, .080f) : new Vector3(0, .018f, .090f);
+            Vector3 mouth = Torso.InverseTransformPoint(_head.TransformPoint(lipOffset));
             Vector3 tips = Vector3.Lerp(food, mouth, bite);
             Vector3 direction = Vector3.Slerp(new Vector3(-.26f, -.7f, .68f), new Vector3(-.52f, .48f, -.7f), bite).normalized;
             Quaternion grip = Quaternion.LookRotation(direction);

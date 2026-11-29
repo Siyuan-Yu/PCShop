@@ -46,7 +46,14 @@ namespace PCShopSell.Core.Session
         internal Officer(CityLayout city, PatrolRoute route)
         {
             RouteId = route.Id;
-            foreach (string n in route.NodeIds) _route.Add(city.ViewPosition(n));
+            _route.Add(city.ViewPosition(route.NodeIds[0]));
+            for (int i = 1; i < route.NodeIds.Count; i++)
+            {
+                var leg = Pathfinder.FindPath(city.Map, route.NodeIds[i - 1], route.NodeIds[i]);
+                if (!leg.Found) break;
+                for (int j = 1; j < leg.NodeIds.Count; j++)
+                    _route.Add(city.ViewPosition(leg.NodeIds[j]));
+            }
             Position = _route[0];
         }
 
@@ -138,6 +145,7 @@ namespace PCShopSell.Core.Session
 
         private void Patrol(double dt)
         {
+            if (_route.Count < 2) return;
             double remaining = PatrolSpeed * dt;
             int guard = 0;
             while (remaining > 0 && guard++ < 16)
@@ -184,6 +192,7 @@ namespace PCShopSell.Core.Session
 
         private void ReturnToRoute(double dt)
         {
+            if (_route.Count < 2) return;
             int from = _forward ? _leg : _leg + 1;
             int to = _forward ? _leg + 1 : _leg;
             MapPoint a = _route[from], b = _route[to];
@@ -220,10 +229,15 @@ namespace PCShopSell.Core.Session
 
         internal void RollDuty(GameRandom rng)
         {
-            foreach (Officer o in _officers)
+            int remaining = _officers.Count;
+            int slots = Math.Min(2, remaining);
+            if (remaining > slots && rng.Chance(DutyChance)) slots++;
+            foreach (Officer officer in _officers)
             {
-                o.OnDutyToday = rng.Chance(DutyChance);
-                o.ResetToStart();
+                officer.OnDutyToday = rng.Next(0, remaining) < slots;
+                if (officer.OnDutyToday) slots--;
+                remaining--;
+                officer.ResetToStart();
             }
         }
 
