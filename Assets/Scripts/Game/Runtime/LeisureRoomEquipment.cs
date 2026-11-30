@@ -13,10 +13,12 @@ namespace PCShopSell.Game.Runtime
             {
                 float x=(i-1)*2.6f;
                 // Preserve the cabinet's original transform and physical envelope for aisle navigation.
-                Prims.Box(room,LeisureVenueEntrance.CabinetName(i),V(x,1.35f,z),V(2.2f,2.7f,.82f),timber);
-                m.Cushion(V(x,2.74f,z),2.31f,.14f,1.01f,.14f,timber);
+                var enamel=Finish("suburbEnamel","8F9271");
+                Prims.Box(room,LeisureVenueEntrance.CabinetName(i),V(x,1.35f,z),V(2.2f,2.7f,.82f),enamel);
+                m.Cushion(V(x,2.74f,z),2.31f,.14f,1.01f,.14f,metal);
+                m.Box(V(x,2.53f,z-.57f),.69f,.25f,.08f,LightStrip("E9CC87"));
                 m.Box(V(x,1.78f,z-.45f),1.96f,1.55f,.105f,metal);
-                m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,felt);
+                m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,Finish("officeSlate","B5A786"));
                 m.Box(V(x,2.48f,z-.56f),1.85f,.078f,.10f,cream);
                 m.Arc(V(x,1.86f,z-.57f),Vector3.right*.73f,Vector3.up*.56f,0,360,32,.040f,metal);
                 m.Arc(V(x,1.80f,z-.573f),Vector3.right*.79f,Vector3.up*.61f,9,172,22,.061f,cream);
@@ -34,7 +36,7 @@ namespace PCShopSell.Game.Runtime
         }
         private void Claw()
         {
-            Reception();var enamel=Finish("venueCanvas","86A58C");
+            Reception();var enamel=Finish("suburbEnamel","A4B197");
             for(int side=-1;side<=1;side+=2)
             {
                 float x=side*1.65f,z=depth-2;
@@ -55,9 +57,9 @@ namespace PCShopSell.Game.Runtime
                     var knee=origin+V(Mathf.Cos(a)*.16f,-.15f,Mathf.Sin(a)*.16f);
                     m.Rod(origin,knee,.041f,metal);m.Rod(knee,origin+V(Mathf.Cos(a)*.09f,-.23f,Mathf.Sin(a)*.09f),.035f,metal);
                 }
-                for(int i=0;i<7;i++)
+                for(int i=0;i<11;i++)
                 {
-                    var at=V(x-.83f+(i%4)*.55f,1.20f,z-.34f+(i/4)*.61f);
+                    var at=V(x-.85f+(i%4)*.54f+(i/4%2)*.09f,1.18f+(i/8)*.27f,z-.42f+(i/4%2)*.60f);
                     var fur=i%3==0?cream:i%3==1?cloth:felt;
                     m.Parts.Lobe(at,V(.22f,.25f,.15f),fur,i);
                     m.Parts.Lobe(at+V(0,.26f,0),V(.20f,.19f,.16f),fur,i+2);
@@ -94,12 +96,15 @@ namespace PCShopSell.Game.Runtime
                 for(int j=0;j<7;j++)
                     m.Parts.Lobe(V(x+(j%3)*.18f-.58f,1.255f,z+(j/3)*.18f-.28f),Vector3.one*.074f,j%3==0?cream:j%3==1?cloth:metal,j);
                 m.Parts.Lobe(V(x+1.28f,1.255f,z+.16f),Vector3.one*.074f,cream,10);
-                m.Rod(V(x,3.59f,z),V(x,2.94f,z),.038f,metal);
-                m.Turn(V(x,2.88f,z),felt,new(.43f,0),new(.43f,.045f),new(.18f,.24f),new(.09f,.27f));
+                for(int k=-1;k<=1;k+=2)m.Rod(V(x+k*1.19f,4.32f,z),V(x+k*1.19f,2.99f,z),.029f,dark);
+                m.Cushion(V(x,2.95f,z),2.94f,.12f,.29f,.07f,dark);
+                m.Box(V(x,2.879f,z),2.76f,.029f,.23f,LightStrip("FAEAC4"));
             }
             m.Box(V(0,1.74f,depth-.23f),2.45f,.14f,.23f,timber);
             m.Box(V(0,.36f,depth-.30f),2.45f,.15f,.40f,timber);
             for(int i=0;i<7;i++)m.Rod(V((i-3)*.29f,.41f,depth-.31f),V((i-3)*.28f,2.35f,depth-.28f),.049f,timber);
+            m.Box(V(3.12f,2.20f,depth-.23f),1.63f,.78f,.13f,dark);
+            for(int i=0;i<2;i++)m.Box(V(2.79f+i*.67f,2.20f,depth-.31f),.42f,.19f,.025f,LightStrip(i==0?"BD775D":"86B0A9"));
         }
         private void Cinema()
         {
@@ -132,6 +137,8 @@ namespace PCShopSell.Game.Runtime
             {
                 float z=depth-4-(rows-1-row)*1.50f,level=(rows-1-row)*.16f;
                 m.Box(V(-1.56f,level*.5f+.10f,z),8.36f,level+.08f,1.49f,dark);
+                for(int side=-1;side<=1;side+=2)
+                    m.Box(V(-1.56f+side*4.08f,level+.147f,z),.075f,.025f,.38f,LightStrip("E1A65B"));
                 for(int col=0;col<6;col++)
                 {
                     var at=V(-4.9f+col*1.33f,level+.12f,z);
@@ -161,6 +168,7 @@ namespace PCShopSell.Game.Runtime
             Slab(V(0,level-.10f,z),width,.20f,len);
             foreach(int s in new[]{-1,1}) m.Box(V(s*(width*.5f-.11f),level*.5f,z),.22f,-level,len,wall);
             m.Box(V(0,level*.5f,depth-.1f),width,-level,.20f,wall);
+            m.Box(V(0,level+.54f,depth-.22f),width-.4f,1.06f,.068f,Finish("suburbEnamel","7F886E"));
             m.Box(V(0,level*.5f,CellarFront+.05f),width,-level,.12f,stone);
             float stairX=-width*.5f+1.18f, run=len-.68f;
             Slab(V(width*.5f-1.60f,.02f,CellarFront+.54f),3.20f,.15f,1.19f);
@@ -180,6 +188,10 @@ namespace PCShopSell.Game.Runtime
             m.Cushion(table+Vector3.up*1.043f,2.04f,.045f,1.50f,.085f,felt);
             Chair(table+V(0,0,1.28f),0,timber);Chair(table+V(0,0,-1.28f),180,timber);
             Chair(table+V(1.50f,0,0),90,timber);Chair(table+V(-1.50f,0,0),-90,timber);
+            var railA=V(stairX+.79f,1.0f,depth-.89f);
+            var railB=V(stairX+.79f,level+1.0f,depth-.86f-run);
+            m.Rod(railA,railB,.051f,metal);
+            for(int n=0;n<4;n++){var at=Vector3.Lerp(railA,railB,n/3f);m.Rod(at-Vector3.up*.97f,at,.041f,metal);}
             m.Rod(V(1.2f,-.47f,depth-.21f),V(1.2f,-.39f,depth-.79f),.06f,metal);
             m.Turn(V(1.2f,-.68f,depth-.79f),metal,new(.26f,0),new(.25f,.05f),new(.07f,.26f));
             m.Parts.Lobe(V(1.2f,-.70f,depth-.79f),V(.14f,.068f,.14f),Mats.Glow(ArtDirection.Hex("F0CB87"),new Color(1,.67f,.31f),false),4);

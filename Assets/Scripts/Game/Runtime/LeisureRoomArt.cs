@@ -172,6 +172,8 @@ namespace PCShopSell.Game.Runtime
             Desk(LeisureVenueEntrance.Counter,V(x,0,z),cinema?3.7f:2.6f);
             PropForms.Group(room,LeisureVenueEntrance.Reception,V(x,.09f,z+1.07f));
             m.Cushion(V(x+.58f,1.25f,z+.08f),.51f,.11f,.34f,.04f,dark);
+            CounterTerminal(V(x+.22f,1.21f,z+.07f));
+            SmallPlant(V(x-.78f,1.21f,z),.55f);
         }
         private void Chair(Vector3 at,float yaw,Material upholstery)
         {
@@ -226,11 +228,16 @@ namespace PCShopSell.Game.Runtime
                 if(drinks)m.Box(V(0,y+.11f,z-.055f),span-.25f,.034f,.05f,
                     Mats.Glow(ArtDirection.Hex("E9BA7F"),new Color(.98f,.56f,.23f),false));
                 int count=Mathf.Max(5,Mathf.RoundToInt(span/.65f));
-            for(int i=0;i<count;i++)
+                for(int i=0;i<count;i++)
                 {
                     var baseAt=V(((i+.5f)/count-.5f)*(span-.45f),y+.05f,z-.14f);
                     if(drinks)
-                        m.Turn(baseAt,i%3==0?felt:i%3==1?cream:metal,new(.094f,0),new(.11f,.04f),new(.11f,.29f),new(.046f,.36f),new(.045f,.47f),new(0,.47f));
+                    {
+                        var glass=Finish("civicGlazing",i%3==0?"6F835C":i%3==1?"C08859":"9A7254");
+                        float h=.33f+((i+j*3)%4)*.055f;
+                        m.Turn(baseAt,glass,new(.094f,0),new(.11f,.04f),new(.11f,h*.66f),new(.046f,h*.81f),new(.045f,h),new(0,h));
+                        m.Turn(baseAt,cream,new(.111f,h*.20f),new(.111f,h*.47f));
+                    }
                     else m.Turn(baseAt,cream,new(.065f,0),new(.14f,.035f),new(.17f,.15f),new(.14f,.15f),new(.07f,.045f));
                 }
             }

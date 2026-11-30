@@ -2,7 +2,7 @@
 
 2026 年 11 月 30 日
 
-本批归档基于 `art/experiment` 的 `1a30fcf6`，包含工作区 508 个文件变更，另新增本记录。GitHub Desktop 截图中的 505 项均在下列清单内，归档期间补入了休闲场所室内美术改动与共享布局脚本的 Unity 元数据。
+本批归档基于 `art/experiment` 的 `1a30fcf6`，包含工作区 512 个文件变更，另新增本记录。GitHub Desktop 截图中的 505 项均在下列清单内，归档期间补入了休闲场所室内美术、配套设备脚本及相关 Unity 元数据。
 
 ## 场景物件、工作台与配件经营
 
@@ -19,7 +19,7 @@
 
 ## 休闲场所、角色站位和预告片
 
-- **休闲场所**的活动逻辑和场景共用室内坐标。餐厅按桌椅落座，酒吧定位到吧凳，歌房区分麦克风和沙发座位，影院和牌庄使用各自席位。玩家和 NPC 使用对应的朝向与高度，座位动画跟随家具。室内美术还更新了墙地面材质、软装配色和主要陈设。[共享室内布局](../Assets/Scripts/Core/World/LeisureRoomLayout.cs) · [场所美术](../Assets/Scripts/Game/Runtime/LeisureRoomArt.cs)
+- **休闲场所**的活动逻辑和场景共用室内坐标。餐厅按桌椅落座，酒吧定位到吧凳，歌房区分麦克风和沙发座位，影院和牌庄使用各自席位。玩家和 NPC 使用对应的朝向与高度，座位动画跟随家具。室内美术还更新了墙地面材质、软装配色、点唱设备、服务台和吧台陈设。[共享室内布局](../Assets/Scripts/Core/World/LeisureRoomLayout.cs) · [场所美术](../Assets/Scripts/Game/Runtime/LeisureRoomArt.cs)
 - **美术证据**包含四区 18 个休闲地点的室内概念、两张汇总对照、概念图索引和 7 张街坊歌房、餐厅、酒吧实拍。概念目录包含各地点的底图与活动 CG 对照。[四区场所概念图](art-direction/concept/休闲场所室内概念-2026-11-30/README.md) · [三处场内活动实拍](art-direction/implemented/场内活动复拍-20261130/三处场内对照.jpg)
 - **两段预告片预览**随仓库归档。[从这间小店开始 v13](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v13.mp4) · [门店实拍 v13](../output/steam-trailer-preview/PETSHOP-门店实拍-v13.mp4)
 
@@ -32,9 +32,9 @@
 | 范围 | 文件数 |
 | --- | --- |
 | Unity 编辑器与取景入口 | 6 |
-| Unity 模型与元数据 | 351 |
+| Unity 模型与元数据 | 353 |
 | 核心玩法与存档 | 45 |
-| 运行时场景与角色 | 23 |
+| 运行时场景与角色 | 25 |
 | 游戏界面 | 10 |
 | 回归用例与辅助代码 | 35 |
 | 设计与验收文档 | 7 |
@@ -42,7 +42,7 @@
 | 场内活动复拍 | 7 |
 | 预告片预览 | 2 |
 | 取景工具 | 1 |
-| 合计 | 508 |
+| 合计 | 512 |
 
 ### Unity 编辑器与取景入口
 
@@ -59,6 +59,8 @@
 
 | 文件 | 变更 |
 | --- | --- |
+| [`Assets/Resources/OldTown/Surfaces/venueGardenScreen.png`](../Assets/Resources/OldTown/Surfaces/venueGardenScreen.png) | 修改 |
+| [`Assets/Resources/OldTown/Surfaces/venueSingingScreen.png`](../Assets/Resources/OldTown/Surfaces/venueSingingScreen.png) | 修改 |
 | [`Assets/Resources/SceneProps.meta`](../Assets/Resources/SceneProps.meta) | 新增 |
 | [`Assets/Resources/SceneProps/aircon.pcmodel`](../Assets/Resources/SceneProps/aircon.pcmodel) | 新增 |
 | [`Assets/Resources/SceneProps/aircon.pcmodel.meta`](../Assets/Resources/SceneProps/aircon.pcmodel.meta) | 新增 |
@@ -471,7 +473,9 @@
 | [`Assets/Scripts/Game/Runtime/FurnitureVisuals.cs`](../Assets/Scripts/Game/Runtime/FurnitureVisuals.cs) | 修改 |
 | [`Assets/Scripts/Game/Runtime/LeisureGrounds.cs`](../Assets/Scripts/Game/Runtime/LeisureGrounds.cs) | 修改 |
 | [`Assets/Scripts/Game/Runtime/LeisureRoomArt.cs`](../Assets/Scripts/Game/Runtime/LeisureRoomArt.cs) | 修改 |
+| [`Assets/Scripts/Game/Runtime/LeisureRoomEquipment.cs`](../Assets/Scripts/Game/Runtime/LeisureRoomEquipment.cs) | 修改 |
 | [`Assets/Scripts/Game/Runtime/LeisureRoomFittings.cs`](../Assets/Scripts/Game/Runtime/LeisureRoomFittings.cs) | 新增 |
+| [`Assets/Scripts/Game/Runtime/LeisureRoomFittings.cs.meta`](../Assets/Scripts/Game/Runtime/LeisureRoomFittings.cs.meta) | 新增 |
 | [`Assets/Scripts/Game/Runtime/PetSceneModels.Boarding.cs`](../Assets/Scripts/Game/Runtime/PetSceneModels.Boarding.cs) | 新增 |
 | [`Assets/Scripts/Game/Runtime/PetSceneModels.Boarding.cs.meta`](../Assets/Scripts/Game/Runtime/PetSceneModels.Boarding.cs.meta) | 新增 |
 | [`Assets/Scripts/Game/Runtime/PetSceneModels.cs`](../Assets/Scripts/Game/Runtime/PetSceneModels.cs) | 修改 |
