@@ -23,7 +23,7 @@
 
 - **休闲场所**的活动逻辑和场景共用室内坐标。餐厅按桌椅落座，酒吧定位到吧凳，歌房区分麦克风和沙发座位，影院和牌庄使用各自席位。玩家和 NPC 使用对应的朝向与高度，座位动画跟随家具。室内美术还更新了墙地面材质、软装配色、点唱设备、服务台和吧台陈设。[共享室内布局](../Assets/Scripts/Core/World/LeisureRoomLayout.cs) · [场所美术](../Assets/Scripts/Game/Runtime/LeisureRoomArt.cs)
 - **美术证据**包含四区 18 个休闲地点的室内概念、两张汇总对照、概念图索引和 7 张街坊歌房、餐厅、酒吧实拍。概念目录包含各地点的底图与活动 CG 对照。[四区场所概念图](art-direction/concept/休闲场所室内概念-2026-11-30/README.md) · [三处场内活动实拍](art-direction/implemented/场内活动复拍-20261130/三处场内对照.jpg)
-- **两段预告片预览**随仓库归档。[从这间小店开始 v13](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v13.mp4) · [门店实拍 v13](../output/steam-trailer-preview/PETSHOP-门店实拍-v13.mp4)
+- **Steam 宣传片 v28。** [从这间小店开始](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v28.mp4) · [门店实拍](../output/steam-trailer-preview/PETSHOP-门店实拍-v28.mp4) · [门店经营与剪辑](../output/steam-trailer-preview/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-preview/v28-城市生活与航拍.zip) · [城郊至公园连续航拍](../output/steam-trailer-preview/城郊到公园-连续航拍-v28.mp4) · [定稿说明与镜头时间](steam-trailer-v28.md)
 
 ## 验证状态
 
@@ -604,8 +604,8 @@
 
 | 文件 | 变更 |
 | --- | --- |
-| [`output/steam-trailer-preview/PETSHOP-从这间小店开始-v13.mp4`](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v13.mp4) | 新增 |
-| [`output/steam-trailer-preview/PETSHOP-门店实拍-v13.mp4`](../output/steam-trailer-preview/PETSHOP-%E9%97%A8%E5%BA%97%E5%AE%9E%E6%8B%8D-v13.mp4) | 新增 |
+| [`output/steam-trailer-preview/PETSHOP-从这间小店开始-v13.mp4`](https://github.com/Siyuan-Yu/PCShop/blob/2354896a9b02a530ac326e84749d63fcfee0596d/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v13.mp4) | 新增 |
+| [`output/steam-trailer-preview/PETSHOP-门店实拍-v13.mp4`](https://github.com/Siyuan-Yu/PCShop/blob/2354896a9b02a530ac326e84749d63fcfee0596d/output/steam-trailer-preview/PETSHOP-%E9%97%A8%E5%BA%97%E5%AE%9E%E6%8B%8D-v13.mp4) | 新增 |
 
 ### 取景工具
 

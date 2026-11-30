@@ -32,7 +32,7 @@
 - **已建场所。** 四区 23 处休闲场所中，城郊 8 处、社区 6 处、公园 5 处、花园 4 处。另核对 19 处公共服务设施，其中 18 处补概念和场景外观，城郊站沿用既有模型。设施目录可逐点查看概念、同机位实拍、反向镜头和转镜；两批整体观感的 95% 美术验收仍待确认。[休闲场所逐处复核](art-direction/concept/休闲场所-2026-11-29/实机建模复核/逐处目录.md) · [公共服务设施](art-direction/concept/公共服务设施-2026-11-29/README.md)
 - **物件与工作台提案。** 195 张单件图、29 张分组图、3 张总览覆盖家具、零售商品、电脑配件、整机、收购品与旧物。索引按游戏标识关联图片，并记录适用物件的占地尺寸。另有居家办公、装机、收购鉴定、二手修复、模型喷漆五种工作台的实机与提案对照。[物件图册](art-direction/concept/全物件逐项概念图-20261129/物件图册.html) · [物件索引](art-direction/concept/全物件逐项概念图-20261129/图件索引.tsv) · [工作台实机与提案](art-direction/concept/工作台实机提案-20261129/五张工作台-实机与提案.jpg)
 - **地图交互提案。** 顶栏与手机拟共用区域地图入口，可切换四区、优先查看娱乐地点，也可浏览全部地点。后续方案直接点实景中的建筑，选中后单独放大。品牌移至赛车后并在社区阶段开放是同轮提出的导航要求。本次归档收录地图原型和演示图，品牌排序及解锁要求保留为待落实项。[地图点选餐厅动效](art-direction/concept/地图交互-20261129/点选餐厅动效.webp) · [地图评审目录](art-direction/concept/地图交互-20261129/README.md)
-- **Steam 宣传片。** 当前共有 11 个剪辑预览，最高编号为 v12《从这间小店开始》。可从仓库比较各次剪辑。视频保存在 Unity 游戏资源目录以外。[v12 预览](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v12.mp4) · [全部剪辑](../output/steam-trailer-preview)
+- **Steam 宣传片 v28。** [从这间小店开始](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v28.mp4) · [门店实拍](../output/steam-trailer-preview/PETSHOP-门店实拍-v28.mp4) · [门店经营与剪辑](../output/steam-trailer-preview/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-preview/v28-城市生活与航拍.zip) · [城郊至公园连续航拍](../output/steam-trailer-preview/城郊到公园-连续航拍-v28.mp4) · [定稿说明与镜头时间](steam-trailer-v28.md)
 
 ## 验证记录
 
