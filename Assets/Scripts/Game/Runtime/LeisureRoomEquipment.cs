@@ -1,4 +1,5 @@
 using UnityEngine;
+using PCShopSell.Core.World;
 using static PCShopSell.Game.Runtime.VenueMesh;
 
 namespace PCShopSell.Game.Runtime
@@ -13,15 +14,20 @@ namespace PCShopSell.Game.Runtime
             {
                 float x=(i-1)*2.6f;
                 // Preserve the cabinet's original transform and physical envelope for aisle navigation.
-                var enamel=Finish("suburbEnamel","8F9271");
+                var enamel=Finish("roomLimewash","A9A48B");
                 Prims.Box(room,LeisureVenueEntrance.CabinetName(i),V(x,1.35f,z),V(2.2f,2.7f,.82f),enamel);
                 m.Cushion(V(x,2.74f,z),2.31f,.14f,1.01f,.14f,metal);
-                m.Box(V(x,2.53f,z-.57f),.69f,.25f,.08f,LightStrip("E9CC87"));
+                m.Cushion(V(x,2.85f,z-.06f),2.23f,.36f,1.02f,.14f,Finish("brushedAlloy","C39F70"));
+                m.Box(V(x,2.85f,z-.58f),.72f,.27f,.065f,LightStrip("E9CC87"));
+                LightAt(V(x,2.90f,z-.91f),2.9f,3.8f);
+                FloorWash(V(x,.098f,z-.29f),3.2f,2.8f,true);
                 m.Box(V(x,1.78f,z-.45f),1.96f,1.55f,.105f,metal);
-                m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,Finish("officeSlate","B5A786"));
+                m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,Finish("venueHonedStone","B5A786"));
                 m.Box(V(x,2.48f,z-.56f),1.85f,.078f,.10f,cream);
                 m.Arc(V(x,1.86f,z-.57f),Vector3.right*.73f,Vector3.up*.56f,0,360,32,.040f,metal);
                 m.Arc(V(x,1.80f,z-.573f),Vector3.right*.79f,Vector3.up*.61f,9,172,22,.061f,cream);
+                for(int side=-1;side<=1;side+=2)
+                    m.Box(V(x+side*1.02f,1.45f,z-.45f),.09f,2.48f,.09f,Finish("brushedAlloy","D5BD8E"));
                 for(int s=-1;s<=1;s+=2)m.Box(V(x+s*.94f,1.72f,z-.55f),.057f,1.49f,.07f,cream);
                 for(int row=0;row<5;row++)for(int col=0;col<7;col++)
                 {
@@ -36,12 +42,15 @@ namespace PCShopSell.Game.Runtime
         }
         private void Claw()
         {
-            Reception();var enamel=Finish("suburbEnamel","A4B197");
+            Reception();var enamel=Finish("roomLimewash","A6B68F");
             for(int side=-1;side<=1;side+=2)
             {
                 float x=side*1.65f,z=depth-2;
                 m.Cushion(V(x,.47f,z),2.65f,.85f,1.64f,.12f,enamel);
                 m.Cushion(V(x,2.83f,z),2.77f,.29f,1.75f,.13f,enamel);
+                m.Cushion(V(x,2.995f,z),2.64f,.13f,1.65f,.12f,enamel);
+                m.Box(V(x,2.72f,z-.87f),2.56f,.06f,.057f,LightStrip("EBD5A4"));
+                FloorWash(V(x,.098f,z-.22f),3.8f,3.1f,true);
                 m.Box(V(x,1.8f,z+.74f),2.54f,1.90f,.10f,metal);
                 m.Box(V(x,1.0f,z-.05f),2.44f,.11f,1.49f,cream);
                 for(int s=-1;s<=1;s+=2) for(int end=-1;end<=1;end+=2)
@@ -60,7 +69,7 @@ namespace PCShopSell.Game.Runtime
                 for(int i=0;i<11;i++)
                 {
                     var at=V(x-.85f+(i%4)*.54f+(i/4%2)*.09f,1.18f+(i/8)*.27f,z-.42f+(i/4%2)*.60f);
-                    var fur=i%3==0?cream:i%3==1?cloth:felt;
+                    var fur=Finish("venueUpholstery",(i%4) switch {0=>"E7D7B4",1=>"CC9B7E",2=>"9EA998",_=>"CEB3B2"});
                     m.Parts.Lobe(at,V(.22f,.25f,.15f),fur,i);
                     m.Parts.Lobe(at+V(0,.26f,0),V(.20f,.19f,.16f),fur,i+2);
                     for(int s=-1;s<=1;s+=2)
@@ -99,6 +108,7 @@ namespace PCShopSell.Game.Runtime
                 for(int k=-1;k<=1;k+=2)m.Rod(V(x+k*1.19f,4.32f,z),V(x+k*1.19f,2.99f,z),.029f,dark);
                 m.Cushion(V(x,2.95f,z),2.94f,.12f,.29f,.07f,dark);
                 m.Box(V(x,2.879f,z),2.76f,.029f,.23f,LightStrip("FAEAC4"));
+                LightAt(V(x,2.74f,z),4.25f,2.2f);
             }
             m.Box(V(0,1.74f,depth-.23f),2.45f,.14f,.23f,timber);
             m.Box(V(0,.36f,depth-.30f),2.45f,.15f,.40f,timber);
@@ -144,7 +154,8 @@ namespace PCShopSell.Game.Runtime
                     var at=V(-4.9f+col*1.33f,level+.12f,z);
                     m.Box(at+V(0,.28f,0),.48f,.56f,.45f,metal);
                     m.Cushion(at+V(0,.53f,0),.91f,.19f,.75f,.14f,cloth);
-                    m.Cushion(at+V(0,.86f,-.35f),.95f,.83f,.23f,.11f,cloth);
+                    m.Cushion(at+V(0,.89f,-.35f),1.01f,.88f,.29f,.14f,cloth);
+                    m.Cushion(at+V(0,1.06f,-.53f),.84f,.44f,.11f,.08f,cloth);
                     for(int s=-1;s<=1;s+=2)m.Cushion(at+V(s*.49f,.72f,-.02f),.10f,.12f,.60f,.045f,timber);
                 }
             }
@@ -168,7 +179,7 @@ namespace PCShopSell.Game.Runtime
             Slab(V(0,level-.10f,z),width,.20f,len);
             foreach(int s in new[]{-1,1}) m.Box(V(s*(width*.5f-.11f),level*.5f,z),.22f,-level,len,wall);
             m.Box(V(0,level*.5f,depth-.1f),width,-level,.20f,wall);
-            m.Box(V(0,level+.54f,depth-.22f),width-.4f,1.06f,.068f,Finish("suburbEnamel","7F886E"));
+            m.Box(V(0,level+.54f,depth-.22f),width-.4f,1.06f,.068f,Finish("roomLimewash","8F997D"));
             m.Box(V(0,level*.5f,CellarFront+.05f),width,-level,.12f,stone);
             float stairX=-width*.5f+1.18f, run=len-.68f;
             Slab(V(width*.5f-1.60f,.02f,CellarFront+.54f),3.20f,.15f,1.19f);
@@ -183,9 +194,9 @@ namespace PCShopSell.Game.Runtime
                 float tread=run/14,top=level*(i+1)/14;
                 Slab(V(stairX,top-.12f,depth-.86f-(i+.5f)*tread),1.67f,.24f,tread+.015f);
             }
-            var table=V(.72f,level,z);
+            var table=V(.72f,level,LeisureRoomLayout.CardTableZ(place));
             Table(table,2.22f,1.67f,false);
-            m.Cushion(table+Vector3.up*1.043f,2.04f,.045f,1.50f,.085f,felt);
+            m.Cushion(table+Vector3.up*1.043f,2.04f,.045f,1.50f,.085f,Finish("venueUpholstery","657048"));
             Chair(table+V(0,0,1.28f),0,timber);Chair(table+V(0,0,-1.28f),180,timber);
             Chair(table+V(1.50f,0,0),90,timber);Chair(table+V(-1.50f,0,0),-90,timber);
             var railA=V(stairX+.79f,1.0f,depth-.89f);
@@ -195,6 +206,9 @@ namespace PCShopSell.Game.Runtime
             m.Rod(V(1.2f,-.47f,depth-.21f),V(1.2f,-.39f,depth-.79f),.06f,metal);
             m.Turn(V(1.2f,-.68f,depth-.79f),metal,new(.26f,0),new(.25f,.05f),new(.07f,.26f));
             m.Parts.Lobe(V(1.2f,-.70f,depth-.79f),V(.14f,.068f,.14f),Mats.Glow(ArtDirection.Hex("F0CB87"),new Color(1,.67f,.31f),false),4);
+            m.Rod(table+V(0,3.73f,0),table+V(0,2.65f,0),.039f,metal);
+            m.Turn(table+V(0,2.52f,0),metal,new(.39f,0),new(.40f,.05f),new(.11f,.28f));
+            LightAt(table+V(0,2.43f,0),3.4f,2.6f);
         }
     }
 }

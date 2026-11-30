@@ -87,8 +87,8 @@ namespace PCShopSell.Game.Runtime
                 for(int j=0;j<3;j++)
                 {
                     string sku=OldMarketCatalog.All[i*3+j].Id;
-                    SceneProductArt.Slot(stall,V((j-1)*1.27f,1.61f,.51f),V(.64f,.56f,.48f),sku);
-                    SceneProductArt.Slot(stall,V((j-1)*1.29f,1.225f,-.36f),V(.72f,.61f,.63f),sku);
+                    SceneProductArt.FixedDisplay(stall,V((j-1)*1.27f,1.61f,.51f),V(.64f,.56f,.48f),sku);
+                    SceneProductArt.FixedDisplay(stall,V((j-1)*1.29f,1.225f,-.36f),V(.72f,.61f,.63f),sku);
                 }
                 for(int panel=0;panel<8;panel++)
                 {

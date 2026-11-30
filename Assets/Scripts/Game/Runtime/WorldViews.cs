@@ -292,7 +292,8 @@ namespace PCShopSell.Game.Runtime
             _motion.ActivityKind=activity!=null?s.CityActivityService(activity)?.LogicalId??s.CityActivityService(activity)?.Id:null;
             _motion.ActivityOption=activity?.ServiceChoice??-1;
             bool atFixture = CityVenueView.TryActivitySpot(s, streets, 0, out var feet, out var facing, out float seatHeight);
-            _motion.SetFurnitureSeatPose(seatHeight, seatHeight > 0 ? 1 : 0);
+            _streetRing.SetActive(!atFixture);
+            _motion.SetVenueSeatHeight(seatHeight);
             _motion.Seated=!atFixture && activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
             if(activity!=null)
             {

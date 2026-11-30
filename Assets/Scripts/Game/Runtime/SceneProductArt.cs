@@ -41,6 +41,23 @@ namespace PCShopSell.Game.Runtime
             return item;
         }
 
+        // The flea-market diorama has a fixed assortment, including on a baked map.
+        internal static void FixedDisplay(Transform parent, Vector3 at, Vector3 limits, string id)
+        {
+            var model = Load(id);
+            if (model == null) return;
+            var display = Instantiate(model, parent, false).transform;
+            display.name = id;
+            display.localPosition = at;
+            display.localScale = Fit(display.GetComponent<MeshFilter>().sharedMesh, limits);
+        }
+
+        private static Vector3 Fit(Mesh mesh, Vector3 limits)
+        {
+            Vector3 size = mesh.bounds.size;
+            return Vector3.one * Mathf.Min(limits.x / size.x, Mathf.Min(limits.y / size.y, limits.z / size.z));
+        }
+
         internal void Show(string id)
         {
             if (id != null && _id != id)
@@ -49,8 +66,7 @@ namespace PCShopSell.Game.Runtime
                 if (model == null) { gameObject.SetActive(false); return; }
                 _filter.sharedMesh = model.GetComponent<MeshFilter>().sharedMesh;
                 _renderer.sharedMaterial = model.GetComponent<MeshRenderer>().sharedMaterial;
-                Vector3 size = _filter.sharedMesh.bounds.size;
-                transform.localScale = Vector3.one * Mathf.Min(_limits.x / size.x, Mathf.Min(_limits.y / size.y, _limits.z / size.z));
+                transform.localScale = Fit(_filter.sharedMesh, _limits);
                 gameObject.name = id;
                 _id = id;
             }

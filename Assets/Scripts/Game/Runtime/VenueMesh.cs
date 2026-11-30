@@ -5,7 +5,7 @@ namespace PCShopSell.Game.Runtime
     // Fittings are modelled in room metres. Each material shares one draw mesh per assembly.
     internal sealed class VenueMesh
     {
-        internal readonly MiniatureDetailMesh Parts = new();
+        internal readonly MiniatureDetailMesh Parts = new() { ProjectBoxTexturesInMetres=true };
         internal static Vector3 V(float x,float y,float z) => new Vector3(x,y,z);
         internal static Material Finish(string tile,string tint="FFFFFF",float repeat=.42f) =>
             DistrictFinishes.Tile(tile,Vector2.one*repeat,ArtDirection.Hex(tint));

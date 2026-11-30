@@ -184,9 +184,14 @@ namespace PCShopSell.Game.Runtime
         internal bool TryLeisureReception(GameSession session, CityPersonState person, out Vector3 position)
         {
             position = default;
-            if (session.CurrentPlace is not { } place || person?.LocationPlaceId != place.Id
-                || !session.IsLeisureVenueWorker(person) || _streets == null
+            if (session.CurrentPlace is not { } place || person?.LocationPlaceId != place.Id || person.Task!=CityPersonTask.Working
+                || _streets == null
                 || !_streets.Places.TryGetValue(place.Id, out var visual)) return false;
+            if(place.Business=="venue_bar")
+            {
+                if(session.BartenderAt(place)?.PersonId!=person.PersonId)return false;
+            }
+            else if(!session.IsLeisureVenueWorker(person))return false;
             bool oldMarket = place.Id == GameSession.OldMarketVenueId;
             var desk = oldMarket ? visual.Root.transform.Find("OldMarketStall_1")
                 : visual.VenueInterior?.transform.Find(LeisureVenueEntrance.Reception);
@@ -205,8 +210,9 @@ namespace PCShopSell.Game.Runtime
             out Vector3 feet, out Quaternion facing, out float seatHeight)
         {
             feet = default; facing = Quaternion.identity; seatHeight = 0;
+            if (person == null || person.Route != null || person.ActivityId == null || session.CurrentPlace == null) return false;
             var activity = session.RunningCityActivity;
-            if (person == null || activity == null || person.Route != null || person.ActivityId != activity.Id) return false;
+            if (activity == null || person.ActivityId != activity.Id) return false;
             for (int i = 0; i < activity.Participants.Length; i++)
                 if (activity.Participants[i].PersonId == person.PersonId)
                     return CityVenueView.TryActivitySpot(session, _streets, i + 1, out feet, out facing, out seatHeight);
@@ -264,7 +270,7 @@ namespace PCShopSell.Game.Runtime
                     view.Motion.ActivityKind = definition?.LogicalId ?? definition?.Id;
                     view.Motion.ActivityOption = participating ? _citySession.RunningCityActivity.ServiceChoice : -1;
                     view.Motion.LocomotionEnabled = state.Route != null && !nightRide;
-                    view.Motion.SetFurnitureSeatPose(seatHeight, seatHeight > 0 ? 1 : 0);
+                    view.Motion.SetVenueSeatHeight(seatHeight);
                     view.Motion.Seated = !atFixture && participating && _citySession.City.GetPlace(_citySession.RunningCityActivity.VenueId).Business == "venue_restaurant";
                     view.Motion.SetScooterPose(nightRide ? view.NightBike : null);
                 }

@@ -1,5 +1,3 @@
-using System;
-
 namespace PCShopSell.Core.World
 {
     // Dimensions are in metres from the centre of the entrance, along the room's local axes.
@@ -28,11 +26,12 @@ namespace PCShopSell.Core.World
         public static float MicrophoneZ(Place p) => (float)p.Depth - 2.32f;
         public static float BarStoolX(Place p, int index) => (index - 2) * (float)p.Width * .115f;
         public static float BarStoolZ(Place p) => (float)p.Depth - 4.18f;
+        public static float CardTableZ(Place p) => (3.75f + (float)p.Depth) * .5f + .39f;
 
         public static bool TrySpot(Place p, int index, out Spot spot)
         {
             spot = default;
-            if (p == null || !p.ExplicitEntrance || index < 0) return false;
+            if (p == null || index < 0) return false;
             float d = (float)p.Depth, w = (float)p.Width;
             switch (p.Business)
             {
@@ -69,12 +68,20 @@ namespace PCShopSell.Core.World
                     return true;
                 case "venue_poker":
                     if (index >= 4) return false;
-                    float center = (3.75f + d) * .5f;
+                    float center = CardTableZ(p);
                     spot = index switch {
                         0 => new Spot(.72f, -2.68f, center - 1.28f, 0, .60f),
                         1 => new Spot(.72f, -2.68f, center + 1.28f, 180, .60f),
                         2 => new Spot(2.22f, -2.68f, center, -90, .60f),
                         _ => new Spot(-.78f, -2.68f, center, 90, .60f) };
+                    return true;
+                case "venue_claw":
+                    if (index > 1) return false;
+                    spot = new Spot(index==0?-1.65f:1.65f,.09f,d-3.36f,0);
+                    return true;
+                case "venue_billiards":
+                    if (index > 1) return false;
+                    spot = new Spot(-3.2f+(index==0?-.75f:.75f),.09f,d-5+(index==0?-1.86f:1.86f),index==0?0:180);
                     return true;
                 default: return false;
             }

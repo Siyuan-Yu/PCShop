@@ -481,7 +481,7 @@ namespace PCShopSell.Core.Session
             double z=2.3+(seat/2)*1.7;
             if(venue.Business!="venue_restaurant"){x=(seat%3-1)*1.6;z=2.5+(seat/3)*1.8;}
             if(!venue.ExplicitEntrance)z=-1.7-(seat/3)*1.4;
-            if (LeisureRoomLayout.TrySpot(venue, seat, out var spot))
+            if (venue.ExplicitEntrance && LeisureRoomLayout.TrySpot(venue, seat, out var spot))
             {
                 x = spot.X; z = spot.Z; yaw = venue.Heading;
             }
@@ -500,7 +500,15 @@ namespace PCShopSell.Core.Session
             var front=new MapPoint(door.X+nx*aisle,door.Y+ny*aisle);
             var side=new MapPoint(front.X+tx*lateral,front.Y+ty*lateral);
             var points=new[]{start,front,side,end};
-            var meters=Enumerable.Range(0,3).Select(i=>DistanceCity(points[i],points[i+1])*City.TravelDistanceScale).ToArray();
+            if (venue.ExplicitEntrance && venue.Business=="venue_restaurant" && LeisureRoomLayout.TrySpot(venue,seat,out var dining))
+            {
+                double heading=venue.Heading*Math.PI/180;
+                MapPoint RoomPoint(double x,double z) => new MapPoint(door.X+x*Math.Cos(heading)+z*Math.Sin(heading),
+                    door.Y-x*Math.Sin(heading)+z*Math.Cos(heading));
+                double approach=dining.Z+(dining.Facing==0?-.64:.64);
+                points=new[]{start,RoomPoint(0,.6),RoomPoint(0,approach),RoomPoint(dining.X,approach),end};
+            }
+            var meters=Enumerable.Range(0,points.Length-1).Select(i=>DistanceCity(points[i],points[i+1])*City.TravelDistanceScale).ToArray();
             return new CityRoute{IntentId=a.Id+":seat:"+seat,TargetPlaceId=a.VenueId,Nodes=Array.Empty<string>(),
                 X=points.Select(p=>p.X).ToArray(),Y=points.Select(p=>p.Y).ToArray(),Meters=meters,DepartMinute=now,
                 ArriveMinute=now+Math.Max(1,(seat == 0 ? CityTravelTiming.PlayerMinutes(meters.Sum(),Vehicles.Walk) : CityTravelTiming.NpcMinutes(meters.Sum(),Vehicles.Walk)))};

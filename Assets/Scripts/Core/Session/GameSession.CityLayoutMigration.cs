@@ -130,7 +130,8 @@ namespace PCShopSell.Core.Session
         {
             var route = activity.PlayerVenueRoute;
             if (route == null || !City.HasPlace(activity.VenueId)) return;
-            var point = CityActivityAnchor(City.GetPlace(activity.VenueId), activity.Seat);
+            var venue = City.GetPlace(activity.VenueId);
+            var point = CityActivityAnchor(venue, venue.ExplicitEntrance && LeisureRoomLayout.TrySpot(venue,0,out _) ? 0 : activity.Seat);
             route.X = new[] { point.X, point.X };
             route.Y = new[] { point.Y, point.Y };
             route.Meters = new[] { 0d };

@@ -79,10 +79,16 @@ namespace PCShopSell.Game.Runtime
 
         internal void SetFurnitureSeatPose(float height, float blend)
         {
-            if (_furnitureSeatHeight == height && _furnitureSeatBlend == blend) return;
             _furnitureSeatHeight = height;
             _furnitureSeatBlend = blend;
             ApplyPose();
+        }
+
+        internal void SetVenueSeatHeight(float height)
+        {
+            float blend = height > 0 ? 1f : 0f;
+            if (_furnitureSeatHeight != height || _furnitureSeatBlend != blend)
+                SetFurnitureSeatPose(height, blend);
         }
 
         internal void OfferSeatedHand(Vector3 target, float amount)

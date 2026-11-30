@@ -13,6 +13,8 @@ namespace PCShopSell.Game.Runtime
             internal readonly List<int> T = new List<int>();
         }
         private readonly Dictionary<Material, Buffer> _parts = new Dictionary<Material, Buffer>();
+        // Long counters and wall panels need UVs in metres, after sizing each board.
+        internal bool ProjectBoxTexturesInMetres;
         internal static System.Action<Transform,Material,List<BakedDetailLayout.Part>> BakeModelSink;
         private static readonly Dictionary<int,Mesh> SharedDetails=new Dictionary<int,Mesh>();
         private static readonly Dictionary<string,Mesh[]> SharedDetailTrees=new Dictionary<string,Mesh[]>();
@@ -70,7 +72,7 @@ namespace PCShopSell.Game.Runtime
         internal void Box(Vector3 at, Vector3 size, Material mat, Quaternion rotation = default)
         {
             rotation = BakedDetailLayout.ValidRotation(rotation);
-            if(BakeModelSink!=null){Instance(mat,DetailTemplate(0,0,mat),at,size,rotation);return;}
+            if(BakeModelSink!=null && !ProjectBoxTexturesInMetres){Instance(mat,DetailTemplate(0,0,mat),at,size,rotation);return;}
             var b = Part(mat);
             Vector3 P(float x,float y,float z) => at + rotation * Vector3.Scale(new Vector3(x,y,z)*.5f,size);
             void Face(Vector3 a,Vector3 c,Vector3 d,Vector3 e)
