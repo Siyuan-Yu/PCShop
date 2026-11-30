@@ -98,43 +98,5 @@ namespace PCShopSell.Game.Runtime
                     new Vector3(.073f, .093f, .033f + i * .009f), .004f, PropForms.Wood("947047"));
         }
 
-        internal static void Package(Transform root, PartCategory category, Vector3 dim, Color color)
-        {
-            float front = -.5f * dim.z;
-            var stock = PropForms.Pigment("C2AD87");
-            var ink = PropForms.Pigment(color * .68f);
-            var paper = PropForms.Pigment("DFD5BC");
-            PropForms.Box(root, "Carton", new Vector3(0, .5f * dim.y, 0), dim, stock);
-            PropForms.Box(root, "PrintedFace", 0, .52f * dim.y, front - .0015f, .94f * dim.x, .86f * dim.y, .003f, ink);
-            PropForms.Box(root, "GraphicPaper", -.07f * dim.x, .57f * dim.y, front - .004f, .69f * dim.x, .55f * dim.y, .002f, paper);
-            PropForms.Box(root, "ColorSpine", .497f * dim.x, .5f * dim.y, 0, .003f, .79f * dim.y, .84f * dim.z, ink);
-            PropForms.Box(root, "TuckFlap", 0, dim.y + .0007f, .071f * dim.z, .91f * dim.x, .002f, .064f * dim.z, paper);
-            var print = PropForms.Group(root, "PrintedComponent", new Vector3(-.07f * dim.x, .57f * dim.y, front - .007f));
-            float w = .49f * dim.x, h = .40f * dim.y;
-            var chassis = PropForms.Pigment("443D38");
-            switch (category)
-            {
-                case PartCategory.Gpu:
-                    PropForms.Box(print, "CardSilhouette", 0, 0, 0, w, .65f * h, .002f, chassis);
-                    for (int i = -1; i <= 1; i += 2)
-                    {
-                        var a = new Vector3(i * .24f * w, 0, -.002f);
-                        PropForms.Tube(print, "FanPrint", a, a + Vector3.back * .002f, .54f * h, ink);
-                    }
-                    break;
-                case PartCategory.Cpu:
-                    PropForms.Box(print, "ProcessorPrint", 0, 0, 0, .70f * h, .70f * h, .003f, chassis);
-                    PropForms.Box(print, "HeatSpreaderPrint", 0, 0, -.002f, .46f * h, .46f * h, .003f, ink);
-                    break;
-                case PartCategory.Memory:
-                    for (int i = -1; i <= 1; i += 2)
-                        PropForms.Box(print, "MemoryPrint", 0, i * .21f * h, 0, w, .26f * h, .002f, ink);
-                    break;
-                default:
-                    PropForms.Box(print, "HardwarePrint", 0, 0, 0, w * .86f, h * .82f, .003f, chassis);
-                    PropForms.Box(print, "InsetPrint", -.06f * w, .05f * h, -.002f, .57f * w, .43f * h, .003f, ink);
-                    break;
-            }
-        }
     }
 }

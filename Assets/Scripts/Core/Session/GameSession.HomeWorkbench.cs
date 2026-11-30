@@ -148,13 +148,13 @@ namespace PCShopSell.Core.Session
             if(ShopAuthorityBlocker(ShopAt(shopId)) is string authority)return Fail(authority);
             var shop=ShopAt(shopId);return CanUseHomeWorkbench&&shop?.Rented==true&&shop.Sim.OnShelfGoods(id)>0&&shop.Sim.SetGoodsSalePrice(id,yuan);
         }
-        public bool SetWorkbenchPartPrice(string shopId,string id,bool boxed,long yuan)
+        public bool SetWorkbenchPartPrice(string shopId,string id,long yuan)
         {
             if(ShopAuthorityBlocker(ShopAt(shopId)) is string authority)return Fail(authority);
             if(!PartCatalog.Exists(id))return false;
             var shop=ShopAt(shopId);var part=PartCatalog.Get(id);
-            return CanUseHomeWorkbench&&shop?.Rented==true&&part!=null&&shop.Sim.ShelfFillOf(part.Category).Parts.Any(l=>l.Part.Id==id&&l.Boxed==boxed&&l.Count>0)
-                &&shop.Sim.SetPartSalePrice(part,boxed,yuan);
+            return CanUseHomeWorkbench&&shop?.Rented==true&&part!=null&&shop.Sim.ShelfFillOf(part.Category).Parts.Any(l=>l.Part.Id==id&&l.Count>0)
+                &&shop.Sim.SetPartSalePrice(part,yuan);
         }
         private void TickHomeWorkbench(GameTimestamp from,GameTimestamp to)
         {

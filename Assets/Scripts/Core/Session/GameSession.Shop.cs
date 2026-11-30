@@ -152,15 +152,6 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        /// <summary>拆包装：盒装变散件，占地方少但卖得便宜。每件 1 分钟。</summary>
-        public bool Unbox(PartDef part, int count)
-        {
-            if (!InPlayerShop) return false;
-            if (!PlayerShop.Stock.Unbox(part, count)) return Fail("没有这么多盒装的。");
-            AdvanceClock(count);
-            return true;
-        }
-
         public void SetMarkup(double markup)
         {
             if(ShopAuthorityBlocker(_focus) is string authority){Fail(authority);return;}
@@ -176,10 +167,10 @@ namespace PCShopSell.Core.Session
                 RecordConfirmedShopPricing();
         }
 
-        public void ConfirmPartSalePrice(PartDef part, bool boxed, long yuan)
+        public void ConfirmPartSalePrice(PartDef part, long yuan)
         {
             if(ShopAuthorityBlocker(_focus) is string authority){Fail(authority);return;}
-            if (part != null && PlayerShop.PriceOf(part, boxed).Yuan != yuan && PlayerShop.SetPartSalePrice(part, boxed, yuan))
+            if (part != null && PlayerShop.PriceOf(part).Yuan != yuan && PlayerShop.SetPartSalePrice(part, yuan))
                 RecordConfirmedShopPricing();
         }
 

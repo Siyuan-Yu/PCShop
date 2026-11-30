@@ -24,16 +24,8 @@ namespace PCShopSell.Game.Runtime
         /// <summary>这个货架在店面布局里的下标。</summary>
         public int LayoutIndex;
 
-        /// <summary>杂货架上的货（按杂货总件数一件件亮出来）。</summary>
-        public readonly List<GameObject> GoodsItems = new List<GameObject>();
-
-        /// <summary>货架在店内的局部位置（店内根节点坐标）。</summary>
+        public readonly List<SceneProductArt> Items = new List<SceneProductArt>();
         public Vector3 Pos;
-        /// <summary>最上层摆的整盒。</summary>
-        public readonly List<GameObject> BoxedItems = new List<GameObject>();
-
-        /// <summary>下面两层摆的散件（先摆下一层再摆上一层）。</summary>
-        public readonly List<GameObject> LooseItems = new List<GameObject>();
 
         /// <summary>整个货架一件货都没有时亮起的红色“缺货”条。</summary>
         public GameObject EmptyMark;
@@ -62,7 +54,7 @@ namespace PCShopSell.Game.Runtime
 
         /// <summary>
         /// 货架。局部坐标：x 为宽（1.4 m），z 朝店内为负，靠墙的一面在 +z。
-        /// 最上面一层摆整盒（板边是纸箱色），下面两层摆散件（板边是蓝灰色），和货架窗口里的上下层一致。
+        /// 三层按实际在架型号陈列。
         /// </summary>
         public static ShelfDisplay BuildShelf(Transform parent, Vector3 pos, float yawDeg, PartCategory cat, int district = 0)
         {
@@ -76,92 +68,56 @@ namespace PCShopSell.Game.Runtime
             Prims.Box(root, "Sign", new Vector3(0, 1.93f, -0.1f), new Vector3(1.0f, 0.14f, 0.04f), Mats.Lit(cc));
 
             Prims.SignText(root, PartCatalog.CategoryName(cat), new Vector3(0, 1.93f, -0.125f), 0.9f, 0.13f, ArtDirection.Cream);
-            // 板边的标记：整盒层纸箱色，散件层蓝灰色
-            Material boxedTag = Mats.Lit(ArtDirection.Brass);
-            Material looseTag = Mats.Lit(ArtDirection.Blue);
-            for (int r = 0; r < Rows; r++)
-                Prims.Box(root, "Tag", new Vector3(0, BoardCenters[r] - 0.002f, -0.185f), new Vector3(1.38f, 0.035f, 0.012f), r == Rows - 1 ? boxedTag : looseTag);
-
             var display = new ShelfDisplay { Category = cat, Pos = pos };
-            // 最上层：整盒
-            AddRow(root, cat, true, BoardCenters[Rows - 1] + 0.02f, display.BoxedItems);
-            // 下面两层：散件
-            AddRow(root, cat, false, BoardCenters[0] + 0.02f, display.LooseItems);
-            AddRow(root, cat, false, BoardCenters[1] + 0.02f, display.LooseItems);
-            display.EmptyMark = Prims.Box(root, "EmptyMark", new Vector3(0, 0.98f, -0.2f), new Vector3(1.1f, 0.2f, 0.02f), Mats.Glow(new Color(0.8f, 0.15f, 0.1f), new Color(3f, 0.4f, 0.25f), false));
-            display.EmptyMark.SetActive(false);
-            return display;
-        }
-
-        /// <summary>某种配件在货架上占多宽（米，含间隙），决定一层能摆几件。</summary>
-        private static float ItemWidth(PartCategory cat, bool boxed)
-        {
-            switch (cat)
-            {
-                case PartCategory.Gpu: return boxed ? 0.40f : 0.32f;
-                case PartCategory.Cpu: return boxed ? 0.14f : 0.07f;
-                case PartCategory.Memory: return boxed ? 0.17f : 0.16f;
-                case PartCategory.Storage: return boxed ? 0.16f : 0.12f;
-                case PartCategory.PowerCase: return boxed ? 0.27f : 0.24f;
-                default: return boxed ? 0.36f : 0.32f;
-            }
-        }
-
-        private static void AddRow(Transform root, PartCategory cat, bool boxed, float y, List<GameObject> into)
-        {
-            float w = ItemWidth(cat, boxed);
-            int cols = Mathf.Clamp(Mathf.FloorToInt(1.28f / w), 1, 6);
-            float x0 = -(cols - 1) * w / 2f;
-            for (int c = 0; c < cols; c++)
-                into.Add(PartModel(root, cat, new Vector3(x0 + c * w, y, -0.01f), boxed));
-        }
-
-        /// <summary>
-        /// 杂货架：和配件货架同款木架，三层都摆杂货（烟盒、酒瓶、饮料瓶、点心盒、水果），亮出几件看杂货一共有多少。
-        /// </summary>
-        public static ShelfDisplay BuildGoodsShelf(Transform parent, string kindId, int district = 0)
-        {
-            var root = new GameObject("Shelf_" + kindId).transform;
-            root.SetParent(parent, false);
-
-            BuildShelfFrame(root, district);
-            int model = GoodsModelOf(kindId);
-            Color cc = GoodsColor(kindId);
-            Prims.Box(root, "Sign", new Vector3(0, 1.93f, -0.1f), new Vector3(1.0f, 0.14f, 0.04f), Mats.Lit(cc));
-            if(kindId!=null&&kindId.StartsWith("clothing_"))Prims.SignText(root,Core.Inventory.ShelfKinds.NameOf(kindId),new Vector3(0,1.93f,-.125f),.94f,.12f,ArtDirection.Cream);
-
-            var display = new ShelfDisplay { Goods = true, Category = PartCategory.Gpu, KindId = kindId };
-            int perRow = model==11?4:7;
-            for (int r = 0; r < 3; r++)
-                for (int c = 0; c < perRow; c++)
+            for (int row = 0; row < Rows; row++)
+                for (int col = 0; col < 3; col++)
                 {
-                    float x = (c - (perRow - 1) / 2f) * (model==11?.31f:.18f);
-                    display.GoodsItems.Add(GoodsModel(root, model, new Vector3(x, BoardCenters[r] + 0.02f, -0.01f)));
+                    var sample = PartCatalog.Find(cat, (row + col) % PartCatalog.TierCount);
+                    display.Items.Add(SceneProductArt.Slot(root, new Vector3((col - 1) * .43f, BoardCenters[row] + .021f, -.004f),
+                        PartDisplaySize(cat), sample.Id));
                 }
             display.EmptyMark = Prims.Box(root, "EmptyMark", new Vector3(0, 0.98f, -0.2f), new Vector3(1.1f, 0.2f, 0.02f), Mats.Glow(new Color(0.8f, 0.15f, 0.1f), new Color(3f, 0.4f, 0.25f), false));
             display.EmptyMark.SetActive(false);
             return display;
         }
 
-        private static int GoodsModelOf(string kindId)
+        private static Vector3 PartDisplaySize(PartCategory cat) => cat switch
         {
-            if(kindId!=null&&kindId.StartsWith("clothing_"))return 11;
-            switch (kindId)
-            {
-                case "smoke": return 0;
-                case "secondhand": return 12;
-                case "liquor": return 1;
-                case "drink": return 2;
-                case "snack": return 3;
-                case "flowers": return 5;
-                case "meals": return 6;
-                case "model_harbor": return 7;
-                case "model_rainbot": return 8;
-                case "model_garden": return 9;
-                case "model_starlight": return 10;
-                default: return 4;
-            }
+            PartCategory.Cpu => new Vector3(.16f,.17f,.10f),
+            PartCategory.Memory => new Vector3(.27f,.14f,.09f),
+            PartCategory.Storage => new Vector3(.25f,.15f,.10f),
+            PartCategory.PowerCase => new Vector3(.27f,.48f,.32f),
+            _ => new Vector3(.37f,.34f,.23f)
+        };
+
+        public static ShelfDisplay BuildGoodsShelf(Transform parent, string kindId, int district = 0)
+        {
+            var root = new GameObject("Shelf_" + kindId).transform;
+            root.SetParent(parent, false);
+
+            BuildShelfFrame(root, district);
+            var kind = Core.Inventory.ShelfKinds.Get(kindId);
+            Color cc = GoodsColor(kindId);
+            Prims.Box(root, "Sign", new Vector3(0, 1.93f, -0.1f), new Vector3(1.0f, 0.14f, 0.04f), Mats.Lit(cc));
+            Prims.SignText(root,Core.Inventory.ShelfKinds.NameOf(kindId),new Vector3(0,1.93f,-.125f),.94f,.12f,ArtDirection.Cream);
+
+            var display = new ShelfDisplay { Goods = true, Category = PartCategory.Gpu, KindId = kindId };
+            const int perRow = 3;
+            for (int r = 0; r < Rows; r++)
+                for (int c = 0; c < perRow; c++)
+                {
+                    float x = (c - 1) * .43f;
+                    string sample = SampleGoods(kind, r * perRow + c);
+                    display.Items.Add(SceneProductArt.Slot(root, new Vector3(x, BoardCenters[r] + .021f, -.004f),
+                        new Vector3(.38f,.45f,.32f),sample));
+                }
+            display.EmptyMark = Prims.Box(root, "EmptyMark", new Vector3(0, 0.98f, -0.2f), new Vector3(1.1f, 0.2f, 0.02f), Mats.Glow(new Color(0.8f, 0.15f, 0.1f), new Color(3f, 0.4f, 0.25f), false));
+            display.EmptyMark.SetActive(false);
+            return display;
         }
+
+        private static string SampleGoods(Core.Inventory.ShelfKind kind, int index) =>
+            kind.GiftIds.Count > 0 ? kind.GiftIds[index % kind.GiftIds.Count] : "used:" + index % 8;
 
         public static Color GoodsColor(string kindId)
         {
@@ -203,201 +159,15 @@ namespace PCShopSell.Game.Runtime
             return d;
         }
 
-        /// <summary>一件杂货的小模型：0 烟盒、1 酒瓶、2 饮料瓶、3 点心盒、4 水果。</summary>
-        private static GameObject GoodsModel(Transform parent, int kind, Vector3 pos)
-        {
-            var g = new GameObject("Goods" + kind);
-            Transform t = g.transform;
-            t.SetParent(parent, false);
-            t.localPosition = pos;
-            switch (kind)
-            {
-                case 12:
-                    for(int product=0;product<4;product++)
-                    {
-                        var old=new GameObject("UsedProduct_"+product);old.transform.SetParent(t,false);
-                        var p=old.transform;var metal=Mats.Lit(ArtDirection.Brass);var dark=Mats.Lit(ArtDirection.Ink);
-                        if(product==0)
-                        {
-                            Prims.Box(p,"LampBase",new Vector3(0,.015f,0),new Vector3(.12f,.03f,.1f),dark);
-                            Prims.Box(p,"LampStem",new Vector3(0,.12f,0),new Vector3(.018f,.21f,.018f),metal);
-                            Prims.Box(p,"LampShade",new Vector3(0,.24f,0),new Vector3(.15f,.09f,.12f),Mats.Lit(ArtDirection.Cream));
-                        }
-                        else if(product==1)
-                        {
-                            Prims.Box(p,"Speaker",new Vector3(0,.14f,0),new Vector3(.14f,.28f,.13f),dark);
-                            Prims.Shape(PrimitiveType.Sphere,p,"Woofer",new Vector3(0,.1f,-.065f),new Vector3(.1f,.1f,.012f),Mats.Lit(Color.gray));
-                            Prims.Shape(PrimitiveType.Sphere,p,"Tweeter",new Vector3(0,.22f,-.065f),new Vector3(.05f,.05f,.012f),metal);
-                        }
-                        else if(product==2)
-                        {
-                            Prims.Box(p,"WatchStrap",new Vector3(0,.025f,0),new Vector3(.05f,.04f,.19f),dark);
-                            Prims.Box(p,"WatchFace",new Vector3(0,.05f,0),new Vector3(.09f,.03f,.09f),metal);
-                            Prims.Box(p,"Dial",new Vector3(0,.068f,0),new Vector3(.065f,.008f,.065f),Mats.Lit(ArtDirection.Cream));
-                        }
-                        else
-                        {
-                            Prims.Box(p,"OrnamentBase",new Vector3(0,.025f,0),new Vector3(.14f,.05f,.11f),Mats.Lit(ArtDirection.Wood));
-                            Prims.Shape(PrimitiveType.Sphere,p,"Ornament",new Vector3(0,.14f,0),new Vector3(.11f,.2f,.09f),metal);
-                        }
-                        old.SetActive(product==0);
-                    }
-                    break;
-                case 11:
-                    Color cloth=((int)Mathf.Round(pos.x*10)&1)==0?ArtDirection.Clay:ArtDirection.Sage;
-                    Prims.Box(t,"FoldedTShirt",new Vector3(0,.055f,-.025f),new Vector3(.23f,.07f,.23f),Mats.Lit(cloth));
-                    Prims.Box(t,"FoldedSleeveL",new Vector3(-.117f,.075f,.045f),new Vector3(.05f,.065f,.13f),Mats.Lit(cloth*.85f));
-                    Prims.Box(t,"FoldedSleeveR",new Vector3(.117f,.075f,.045f),new Vector3(.05f,.065f,.13f),Mats.Lit(cloth*.85f));
-                    Prims.Box(t,"VisibleNeckline",new Vector3(0,.095f,.055f),new Vector3(.07f,.025f,.065f),Mats.Lit(ArtDirection.Cream));
-                    break;
-                case 7:
-                    Prims.Box(t, "ToyHull", new Vector3(0, .045f, 0), new Vector3(.15f, .07f, .1f), Mats.Lit(new Color(.3f, .65f, .7f)));
-                    Prims.Box(t, "ToyMast", new Vector3(0, .16f, 0), new Vector3(.012f, .2f, .012f), Mats.Lit(ArtDirection.Wood));
-                    Prims.Box(t, "ToySail", new Vector3(.035f, .19f, 0), new Vector3(.065f, .13f, .012f), Mats.Lit(ArtDirection.Cream));
-                    break;
-                case 8:
-                    Prims.Box(t, "ToyRobotBody", new Vector3(0, .11f, 0), new Vector3(.09f, .13f, .07f), Mats.Lit(new Color(.48f, .55f, .72f)));
-                    Prims.Box(t, "ToyRobotHead", new Vector3(0, .21f, 0), new Vector3(.12f, .09f, .09f), Mats.Lit(ArtDirection.Cream));
-                    Prims.Box(t, "ToyRobotEye", new Vector3(0, .215f, -.046f), new Vector3(.08f, .025f, .006f), Mats.Lit(ArtDirection.Ink));
-                    Prims.Box(t, "ToyRobotFeet", new Vector3(0, .025f, 0), new Vector3(.14f, .05f, .09f), Mats.Lit(ArtDirection.Ink));
-                    break;
-                case 9:
-                    Prims.Shape(PrimitiveType.Sphere, t, "ToyGardenBody", new Vector3(0, .09f, 0), new Vector3(.12f, .16f, .1f), Mats.Lit(new Color(.65f, .78f, .45f)));
-                    Prims.Shape(PrimitiveType.Sphere, t, "ToyLeafLeft", new Vector3(-.035f, .19f, 0), new Vector3(.07f, .025f, .045f), Mats.Lit(new Color(.25f, .6f, .3f)));
-                    Prims.Shape(PrimitiveType.Sphere, t, "ToyLeafRight", new Vector3(.035f, .19f, 0), new Vector3(.07f, .025f, .045f), Mats.Lit(new Color(.35f, .7f, .35f)));
-                    break;
-                case 10:
-                    Prims.Box(t, "ToyRover", new Vector3(0, .07f, 0), new Vector3(.13f, .09f, .1f), Mats.Lit(new Color(.87f, .66f, .3f)));
-                    Prims.Shape(PrimitiveType.Sphere, t, "ToyObservatory", new Vector3(0, .16f, 0), Vector3.one * .1f, Mats.Lit(ArtDirection.Cream));
-                    Prims.Box(t, "ToyWheels", new Vector3(0, .025f, 0), new Vector3(.16f, .045f, .12f), Mats.Lit(ArtDirection.Ink));
-                    break;
-                case 5:
-                    Prims.Shape(PrimitiveType.Cylinder, t, "FlowerPot", new Vector3(0, 0.05f, 0), new Vector3(0.09f, 0.05f, 0.09f), Mats.Lit(ArtDirection.Wood));
-                    Prims.Box(t, "Stem", new Vector3(0, 0.17f, 0), new Vector3(0.014f, 0.2f, 0.014f), Mats.Lit(new Color(0.2f, 0.55f, 0.2f)));
-                    for (int petal = 0; petal < 5; petal++)
-                    {
-                        float a = petal * Mathf.PI * 2 / 5;
-                        Prims.Shape(PrimitiveType.Sphere, t, "Petal", new Vector3(Mathf.Cos(a) * 0.045f, 0.27f, Mathf.Sin(a) * 0.045f), Vector3.one * 0.065f, Mats.Lit(new Color(0.92f, 0.3f, 0.48f)));
-                    }
-                    break;
-                default:
-                    ProductPropArt.Goods(t, kind);
-                    break;
-            }
-            return g;
-        }
-
-        /// <summary>
-        /// 一件配件的小模型，脚底在 pos，正面朝 -z。尺寸按真实配件：
-        /// 显卡约 30×13 cm、CPU 约 4.5 cm、内存条约 13×3 cm、2.5 寸硬盘 10×7 cm、ATX 主板约 30×24 cm；整盒是零售包装盒。
-        /// </summary>
-        public static GameObject PartModel(Transform parent, PartCategory cat, Vector3 pos, bool boxed = false)
-        {
-            var g = new GameObject((boxed ? "Box_" : "Part_") + cat);
-            Transform t = g.transform;
-            t.SetParent(parent, false);
-            t.localPosition = pos;
-
-            Material dark = Mats.Lit(new Color(0.12f, 0.12f, 0.14f), 0.4f);
-            Material silver = Mats.Lit(new Color(0.8f, 0.82f, 0.85f), 0.6f);
-            Material gold = Mats.Lit(new Color(0.9f, 0.7f, 0.2f), 0.7f);
-            if (boxed)
-            {
-                Vector3 dim;
-                switch (cat)
-                {
-                    case PartCategory.Gpu: dim = new Vector3(0.38f, 0.17f, 0.08f); break;
-                    case PartCategory.Cpu: dim = new Vector3(0.12f, 0.13f, 0.07f); break;
-                    case PartCategory.Memory: dim = new Vector3(0.15f, 0.08f, 0.02f); break;
-                    case PartCategory.Storage: dim = new Vector3(0.14f, 0.10f, 0.04f); break;
-                    case PartCategory.PowerCase: dim = new Vector3(0.24f, 0.48f, 0.30f); break;
-                    default: dim = new Vector3(0.34f, 0.28f, 0.07f); break;
-                }
-                ProductPropArt.Package(t, cat, dim, CategoryColor(cat));
-                return g;
-            }
-            switch (cat)
-            {
-                case PartCategory.Gpu:
-                    Prims.Box(t, "Body", new Vector3(0, 0.022f, 0), new Vector3(0.30f, 0.044f, 0.13f), dark);
-                    for (int fan = -1; fan <= 1; fan += 2)
-                    {
-                        Vector3 disk = new Vector3(fan * .075f, .044f, 0);
-                        PropForms.Tube(t, "FanRing", disk, disk + Vector3.up * .007f, .078f, silver);
-                        PropForms.Tube(t, "FanWell", disk + Vector3.up * .008f, disk + Vector3.up * .010f, .061f, dark);
-                        PropForms.Tube(t, "FanHub", disk + Vector3.up * .011f, disk + Vector3.up * .014f, .021f, silver);
-                        for(int blade = 0; blade < 5; blade++)
-                        {
-                            Quaternion a = Quaternion.Euler(0, blade * 72f, 0);
-                            var fin = PropForms.Box(t, "FanBlade", disk + a * Vector3.right * .020f + Vector3.up * .011f,
-                                new Vector3(.022f,.003f,.008f), silver);
-                            fin.localRotation = a * Quaternion.Euler(0, -22, 0);
-                        }
-                    }
-                    Prims.Box(t, "Stripe", new Vector3(0, 0.03f, -0.067f), new Vector3(0.30f, 0.02f, 0.006f), Mats.Lit(new Color(0.85f, 0.2f, 0.2f)));
-                    Prims.Box(t, "Bracket", new Vector3(-0.152f, 0.06f, 0f), new Vector3(0.006f, 0.12f, 0.11f), silver);
-                    break;
-                case PartCategory.Cpu:
-                    Prims.Box(t, "Substrate", new Vector3(0, 0.002f, 0), new Vector3(0.045f, 0.004f, 0.045f), Mats.Lit(new Color(0.24f, 0.5f, 0.34f)));
-                    Prims.Box(t, "Heatspreader", new Vector3(0, 0.0055f, 0), new Vector3(0.032f, 0.003f, 0.032f), silver);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float offset = -.016f + i * .0064f;
-                        PropForms.Box(t, "GoldPad", offset, .0043f, -.020f, .0028f, .0017f, .0045f, gold);
-                        PropForms.Box(t, "GoldPad", offset, .0043f, .020f, .0028f, .0017f, .0045f, gold);
-                    }
-                    break;
-                case PartCategory.Memory:
-                    for (int s = 0; s < 2; s++)
-                    {
-                        float z = s == 0 ? -0.03f : 0.03f;
-                        Prims.Box(t, "Stick", new Vector3(0, 0.02f, z), new Vector3(0.133f, 0.032f, 0.006f), Mats.Lit(new Color(0.1f, 0.4f, 0.25f)));
-                        for (int k = 0; k < 4; k++)
-                            Prims.Box(t, "Chip", new Vector3(-0.045f + k * 0.03f, 0.022f, z - 0.005f), new Vector3(0.022f, 0.02f, 0.006f), dark);
-                        Prims.Box(t, "Gold", new Vector3(0, 0.002f, z), new Vector3(0.12f, 0.004f, 0.008f), gold);
-                    }
-                    break;
-                case PartCategory.Storage:
-                    for (int s = 0; s < 3; s++)
-                    {
-                        Prims.Box(t, "Ssd", new Vector3(0, 0.005f + s * 0.011f, 0), new Vector3(0.10f, 0.01f, 0.07f), dark);
-                        PropForms.Box(t, "Label", 0, .0105f + s * .011f, 0, .091f, .002f, .061f, PropForms.Pigment("BC844C"));
-                    }
-                    foreach (int x in new[] {-1, 1})
-                    foreach (int z in new[] {-1, 1})
-                        PropForms.Box(t, "CornerScrew", x*.041f, .0341f, z*.026f, .005f,.0018f,.005f, dark);
-                    break;
-                case PartCategory.Motherboard:
-                    Prims.Box(t, "Pcb", new Vector3(0, 0.003f, 0), new Vector3(0.30f, 0.006f, 0.245f), Mats.Lit(new Color(0.5f, 0.18f, 0.24f)));
-                    Prims.Box(t, "Socket", new Vector3(-0.03f, 0.008f, 0.02f), new Vector3(0.06f, 0.004f, 0.06f), silver);
-                    Prims.Box(t, "Ram1", new Vector3(0.06f, 0.008f, 0.03f), new Vector3(0.008f, 0.004f, 0.13f), dark);
-                    Prims.Box(t, "Ram2", new Vector3(0.08f, 0.008f, 0.03f), new Vector3(0.008f, 0.004f, 0.13f), dark);
-                    Prims.Box(t, "Pcie", new Vector3(-0.03f, 0.008f, -0.07f), new Vector3(0.16f, 0.004f, 0.012f), dark);
-                    PropForms.Box(t, "IOHousing", -.138f, .017f, .039f, .022f,.026f,.131f, silver);
-                    PropForms.Box(t, "Chipset", .042f, .015f, -.066f, .048f,.017f,.044f, dark);
-                    for (int i = 0; i < 5; i++)
-                        PropForms.Box(t, "CopperPad", -.099f + i*.019f, .007f, .096f, .011f,.0028f,.017f, gold);
-                    break;
-                default: // 电源机箱
-                    PropForms.Box(t, "Case", 0, .23f, 0, .21f, .46f, .34f, PropForms.Pigment("466D7C"));
-                    PropForms.Box(t, "Glass", -.023f, .264f, -.172f, .130f, .315f, .005f, Mats.Lit(ArtDirection.Hex("314752"), .27f));
-                    PropForms.Box(t, "Psu", 0, .046f, -.172f, .171f, .062f, .005f, dark);
-                    for (int i = 0; i < 5; i++)
-                        PropForms.Box(t, "IntakeSlot", .069f, .164f + i * .044f, -.174f, .021f, .023f, .007f, dark);
-                    break;
-            }
-            return g;
-        }
         /// <summary>展示台上的一个机位：一套整机（显示器 + 主机 + 键盘），屏幕颜色表示档次。</summary>
         public sealed class PcSlot
         {
             public GameObject Root;
             public Renderer Screen;
-            public Renderer Glass;
+            public SceneProductArt Tower;
         }
 
         private static Material[] _tierScreens;
-        private static Material[] _tierGlass;
 
         /// <summary>入门 / 中端 / 高端整机的屏幕颜色（蓝 / 青 / 紫）。</summary>
         public static readonly Color[] TierColors = { new Color(0.3f, 1.0f, 1.8f), new Color(0.3f, 1.6f, 1.2f), new Color(1.3f, 0.4f, 1.8f) };
@@ -407,16 +177,14 @@ namespace PCShopSell.Game.Runtime
             if (_tierScreens == null)
             {
                 _tierScreens = new Material[3];
-                _tierGlass = new Material[3];
                 for (int i = 0; i < 3; i++)
                 {
                     _tierScreens[i] = Mats.Glow(TierColors[i] * 0.2f, TierColors[i], false);
-                    _tierGlass[i] = Mats.Glow(TierColors[i] * 0.15f, TierColors[i] * 0.8f, false);
                 }
             }
             tier = Mathf.Clamp(tier, 0, 2);
             slot.Screen.sharedMaterial = _tierScreens[tier];
-            slot.Glass.sharedMaterial = _tierGlass[tier];
+            slot.Tower.Show(PartCatalog.Find(PartCategory.PowerCase,tier).Id);
         }
 
         private static Transform BuildDisplayDesk(Transform parent, Vector3 pos, int district, string name, string caption)
@@ -427,6 +195,7 @@ namespace PCShopSell.Game.Runtime
             Material edge = FixtureEdge(district);
             if (district == 0)
             {
+                PropForms.Box(root,"DisplayFront",0,.42f,-.436f,2.31f,.71f,.039f,table);
                 PropForms.Box(root, "DisplayMat", 0,.012f,0,2.74f,.021f,1.16f,PropForms.Pigment("626F59"));
                 foreach (int side in new[] {-1,1})
                     PropForms.Box(root, "DisplaySide", side*1.127f,.405f,0,.101f,.75f,.89f,table);
@@ -465,12 +234,11 @@ namespace PCShopSell.Game.Runtime
                     district == 3 ? PropForms.Pigment("A7C9CB") : edge);
                 GameObject screen = PropForms.Box(g, "Screen", cx - .1f, 1.126f, .095f, .576f, .338f, .009f, Mats.Lit(Color.black));
                 Prims.Box(g, "Keyboard", new Vector3(cx - 0.1f, 0.82f, -0.2f), new Vector3(0.4f, 0.02f, 0.13f), Mats.Lit(new Color(0.85f, 0.85f, 0.88f)));
-                for (int row = 0; row < 4; row++)
-                    PropForms.Box(g, "KeyboardKeys", cx - .1f, .832f, -.246f + row * .029f, .368f, .006f, .017f, edge);
-                Prims.Box(g, "Tower", new Vector3(cx + 0.32f, 1.06f, 0.1f), new Vector3(0.26f, 0.5f, 0.4f), district == 3 ? PropForms.Pigment("D1D2CB") : PropForms.Pigment("393B3D"));
-                GameObject glass = Prims.Box(g, "TowerGlass", new Vector3(cx + 0.32f, 1.08f, -0.102f), new Vector3(0.19f, 0.38f, 0.004f), Mats.Lit(Color.black));
+                WorkbenchDetail.Keyboard(g,new Vector3(cx-.10f,.838f,-.20f),.38f,.115f);
+                Prims.Shape(PrimitiveType.Sphere,g,"Mouse",new Vector3(cx+.165f,.851f,-.201f),new Vector3(.065f,.039f,.095f),PropForms.Ink);
+                var tower = SceneProductArt.Slot(g,new Vector3(cx+.32f,.83f,.09f),new Vector3(.25f,.50f,.36f),"psu0");
                 Prims.Box(g, "Tag", new Vector3(cx, 0.84f, -0.42f), new Vector3(0.4f, 0.05f, 0.02f), Mats.Lit(ArtDirection.Cream));
-                var slot = new PcSlot { Root = g.gameObject, Screen = screen.GetComponent<Renderer>(), Glass = glass.GetComponent<Renderer>() };
+                var slot = new PcSlot { Root = g.gameObject, Screen = screen.GetComponent<Renderer>(), Tower = tower };
                 SetSlotTier(slot, 0);
                 slots.Add(slot);
             }
@@ -562,10 +330,10 @@ namespace PCShopSell.Game.Runtime
                             var at=new Vector3((i%3-1)*.65f,.83f,(i/3-.5f)*.38f);
                             if(displayKind.IsGoods)
                             {
-                                var goods=GoodsModel(root,GoodsModelOf(kindId),at);goods.transform.localScale=Vector3.one*1.6f;
-                                h.Shelf.GoodsItems.Add(goods);
+                                h.Shelf.Items.Add(SceneProductArt.Slot(root,at,new Vector3(.47f,.49f,.32f),SampleGoods(displayKind,i)));
                             }
-                            else h.Shelf.BoxedItems.Add(PartModel(root,displayKind.Category,at,true));
+                            else h.Shelf.Items.Add(SceneProductArt.Slot(root,at,PartDisplaySize(displayKind.Category),
+                                PartCatalog.Find(displayKind.Category,i%PartCatalog.TierCount).Id));
                         }
                     }
                     pickH = 1.5f;
@@ -583,29 +351,6 @@ namespace PCShopSell.Game.Runtime
                 bc.center = new Vector3(0, pickH / 2f, 0);
                 bc.size = new Vector3(w, pickH, d);
             }
-        }
-        public static ShelfDisplay BuildClothingRack(Transform parent,string kindId)
-        {
-            var root=new GameObject("ClothingRail").transform;root.SetParent(parent,false);
-            var metal=Mats.Lit(ArtDirection.Ink,.5f);
-            foreach(float x in new[]{-.68f,.68f})
-            {
-                Prims.Box(root,"RailPost",new Vector3(x,.95f,0),new Vector3(.05f,1.9f,.05f),metal);
-                Prims.Box(root,"RailFoot",new Vector3(x,.04f,0),new Vector3(.12f,.08f,.52f),metal);
-            }
-            Prims.Box(root,"RailTop",new Vector3(0,1.87f,0),new Vector3(1.4f,.045f,.05f),metal);
-            Prims.SignText(root,Core.Inventory.ShelfKinds.NameOf(kindId),new Vector3(0,2.03f,-.05f),1.2f,.14f,ArtDirection.Ink);
-            var display=new ShelfDisplay{Goods=true,KindId=kindId,Unset=Core.Inventory.ShelfKinds.Get(kindId)==null,Category=PartCategory.Gpu};
-            for(int i=0;i<6;i++)
-            {
-                var cloth=new GameObject("HangingGarment").transform;cloth.SetParent(root,false);cloth.localPosition=new Vector3(-.53f+i*.21f,0,0);
-                Prims.Box(cloth,"Hanger",new Vector3(0,1.76f,0),new Vector3(.18f,.025f,.04f),Mats.Lit(ArtDirection.Wood));
-                Prims.Box(cloth,"Top",new Vector3(0,1.43f,0),new Vector3(.17f,.56f,.07f),Mats.Lit(i%2==0?ArtDirection.Blue:ArtDirection.Clay));
-                Prims.Box(cloth,"Sleeve",new Vector3(0,1.57f,0),new Vector3(.22f,.21f,.08f),Mats.Lit(i%2==0?ArtDirection.Blue:ArtDirection.Clay));
-                display.GoodsItems.Add(cloth.gameObject);
-            }
-            display.EmptyMark=Prims.Box(root,"EmptyMark",new Vector3(0,.6f,-.12f),new Vector3(1.0f,.12f,.025f),Mats.Lit(ArtDirection.Clay));
-            display.EmptyMark.SetActive(false);return display;
         }
     }
 

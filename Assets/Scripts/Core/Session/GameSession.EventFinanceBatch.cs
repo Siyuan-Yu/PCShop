@@ -267,7 +267,7 @@ namespace PCShopSell.Core.Session
                 if (reservedPerson?.VisitId != t.Id) { t.Done = true; continue; }
                 var person = CityPersonState(t.Message); if (PlanCityRoute(person, shop.Place.Id, now) == null) continue;
                 if (t.PartId == null) shop.Sim.ArriveReturningCustomer(t.Message);
-                else { var item = EventShelfProducts(shop).FirstOrDefault(p => p.Id == t.PartId); if (item == null) { ReleaseReturnInvitation(t); t.Done = true; continue; } shop.Sim.ArriveReferral(item.Part, item.Part == null ? item.Id : null, item.Boxed, t.Paid, false, t.Message); }
+                else { var item = EventShelfProducts(shop).FirstOrDefault(p => p.Id == t.PartId); if (item == null) { ReleaseReturnInvitation(t); t.Done = true; continue; } shop.Sim.ArriveReferral(item.Part, item.Part == null ? item.Id : null, t.Paid, false, t.Message); }
                 t.Done = true;
             }
         }

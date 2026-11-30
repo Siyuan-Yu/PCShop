@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -193,7 +193,7 @@ namespace PCShopSell.Core.Session
             {
                 Key = key,
                 Name = part.Name,
-                UnitKg = Stock.SpaceOf(part, true, 1) * Backpack.KgPerSpace,
+                UnitKg = Stock.SpaceOf(part, 1) * Backpack.KgPerSpace,
                 UnitPrice = () => StallPrice(stall, part),
                 Blocker = () => !SharesWholesaleMarket(CurrentPlace, stall) || !IsWholesalerOpen
                     ? "请在电子批发市场营业时结账"
@@ -541,7 +541,7 @@ namespace PCShopSell.Core.Session
                 Stock parts = PartsOf(src);
                 if (parts != null)
                 {
-                    foreach (StockLine l in parts.Lines()) keys.Add($"{src}|part:{l.Part.Id}:{(l.Boxed ? "b" : "l")}");
+                    foreach (StockLine l in parts.Lines()) keys.Add($"{src}|part:{l.Part.Id}");
                     foreach (var kv in parts.GoodsLines()) keys.Add(src + "|goods:" + kv.Key);
                 }
             }
@@ -638,10 +638,9 @@ namespace PCShopSell.Core.Session
                 case "part":
                     if (parts == null || !PartCatalog.Exists(id)) return null;
                     PartDef p = PartCatalog.Get(id);
-                    bool boxed = k.Length > 2 && k[2] == "b";
-                    m.Have = parts.Count(p, boxed);
-                    m.Name = p.Name + (boxed ? "（整盒）" : "（散件）");
-                    unit = new CourierItem { Kind = CourierItemKind.Part, Id = id, Boxed = boxed, Count = 1 };
+                    m.Have = parts.Count(p);
+                    m.Name = p.Name;
+                    unit = new CourierItem { Kind = CourierItemKind.Part, Id = id, Count = 1 };
                     break;
                 case "goods":
                     if (parts == null || Gifts.Get(id) == null) return null;
@@ -704,8 +703,8 @@ namespace PCShopSell.Core.Session
             {
                 case CourierItemKind.Part:
                     PartDef p = PartCatalog.Get(unit.Id);
-                    parts.TryRemove(p, unit.Boxed, n);
-                    items.Add(new CourierItem { Kind = unit.Kind, Id = unit.Id, Boxed = unit.Boxed, Count = n });
+                    parts.TryRemove(p, n);
+                    items.Add(new CourierItem { Kind = unit.Kind, Id = unit.Id, Count = n });
                     break;
                 case CourierItemKind.Goods:
                     for (int i = 0; i < n; i++)
@@ -752,7 +751,7 @@ namespace PCShopSell.Core.Session
         {
             switch (it.Kind)
             {
-                case CourierItemKind.Part: PartsOf(src).ForceAdd(PartCatalog.Get(it.Id), it.Boxed, it.Count); break;
+                case CourierItemKind.Part: PartsOf(src).ForceAdd(PartCatalog.Get(it.Id), it.Count); break;
                 case CourierItemKind.Goods: PartsOf(src).ForceAddGoods(it.Id, it.Count, it.ExpireDay, it.Chilled); break;
                 case CourierItemKind.Rice: FoodOf(src).RiceKg += it.Kg; break;
                 case CourierItemKind.Ingredient:

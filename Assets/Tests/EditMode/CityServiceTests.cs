@@ -43,7 +43,7 @@ namespace PCShopSell.Tests
                 StringAssert.Contains("装机员",s.CityPersonRole("life_ning"));
                 var order=new BuildOrder(700,0,Money.FromYuan(3000),s.Clock.Now,s.Clock.Now.AddMinutes(600));
                 shop.Sim.RestoreOrders(new[]{order},701);
-                foreach(var part in PartCatalog.BuildList(0))shop.Sim.Stock.ForceAdd(part,true,1);
+                foreach(var part in PartCatalog.BuildList(0))shop.Sim.Stock.ForceAdd(part,1);
                 var cash=s.Ledger.Balance;s.AdvanceClock(20);
                 Assert.True(order.PartsReserved);Assert.Greater(order.EmployeeMinutesLeft,0);
                 int left=order.EmployeeMinutesLeft;s.Leave();s.AdvanceClock(5);

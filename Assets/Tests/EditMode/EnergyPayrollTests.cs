@@ -163,7 +163,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 s.Leave();s.ArriveAtNode(s.MainShop.Place.NodeId);Assert.True(s.Enter(s.MainShop.Place));
-                foreach(var part in PCShopSell.Core.Catalog.PartCatalog.BuildList(0))s.MainShop.Sim.Stock.ForceAdd(part,true,1);
+                foreach(var part in PCShopSell.Core.Catalog.PartCatalog.BuildList(0))s.MainShop.Sim.Stock.ForceAdd(part,1);
                 s.Player.Energy=0;var data=s.CreateSave();data.exhaustedAt=s.Clock.Now.TotalMinutes-239;
                 using(var loaded=GameSession.Load(s.City,data))
                 {

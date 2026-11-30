@@ -356,7 +356,7 @@ namespace PCShopSell.Tests
             Assert.IsFalse(loaded.OrderOutdoorMarketGoods(a.Id, 3, true));
             Assert.IsTrue(loaded.CancelCityActivity(a.Id, early: true));
             loaded.Clock.Restore(loaded.Clock.Today.AddDays(1), 599); loaded.AdvanceClock(1);
-            Assert.AreEqual(3, loaded.MainShop.Sim.Stock.Count(PCShopSell.Core.Catalog.PartCatalog.Get("gpu0"), true));
+            Assert.AreEqual(3, loaded.MainShop.Sim.Stock.Count(PCShopSell.Core.Catalog.PartCatalog.Get("gpu0")));
         }
         [Test]
         public void LowAttributesCanChooseGpuCreditNegotiationButMustFailWithoutDebt()

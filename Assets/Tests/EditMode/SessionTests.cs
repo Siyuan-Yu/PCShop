@@ -280,15 +280,15 @@ namespace PCShopSell.Tests
             PartDef cpu = PartCatalog.Get("cpu1");
             Assert.IsTrue(s.StallPrice(stall, cpu) < s.Market.PriceOf(cpu));
             Assert.IsTrue(s.BuyAtStall(stall, cpu, 2));
-            Assert.AreEqual(2, s.Cargo.Count(cpu, true));
+            Assert.AreEqual(2, s.Cargo.Count(cpu));
             Assert.IsFalse(s.BuyAtStall(stall, PartCatalog.Get("ram0"), 1), "这家不卖内存");
             Assert.IsFalse(s.BuyAtStall(stall, PartCatalog.Get("gpu0"), 5), "走路带不了这么多显卡");
 
             Teleport(s, "pc");
-            Assert.AreEqual(2, s.Cargo.Count(cpu, true), "进店不会自动卸货");
+            Assert.AreEqual(2, s.Cargo.Count(cpu), "进店不会自动卸货");
             Assert.IsTrue(s.UnloadBackpack());
-            Assert.AreEqual(0, s.Cargo.Count(cpu, true));
-            Assert.AreEqual(2, s.PlayerShop.Stock.Count(cpu, true));
+            Assert.AreEqual(0, s.Cargo.Count(cpu));
+            Assert.AreEqual(2, s.PlayerShop.Stock.Count(cpu));
         }
 
         [Test]
@@ -303,11 +303,11 @@ namespace PCShopSell.Tests
             (Money fee, int minutes) = s.CourierQuote(true);
             Assert.IsTrue(fee.IsPositive);
             Assert.IsTrue(s.BuyAtStall(stall, cpu, 2));
-            Assert.AreEqual(0, s.Cargo.Count(cpu, true), "叫车的不上身");
-            int before = s.PlayerShop.Stock.Count(cpu, true);
+            Assert.AreEqual(0, s.Cargo.Count(cpu), "叫车的不上身");
+            int before = s.PlayerShop.Stock.Count(cpu);
             s.Leave();
             s.AdvanceClock(minutes + 1);
-            Assert.AreEqual(before + 2, s.PlayerShop.Stock.Count(cpu, true));
+            Assert.AreEqual(before + 2, s.PlayerShop.Stock.Count(cpu));
         }
 
         [Test]
@@ -360,7 +360,7 @@ namespace PCShopSell.Tests
             Assert.IsTrue(s.BuyVehicle(VehicleKind.Tricycle));
             Assert.IsTrue(s.SetVehicle(VehicleKind.Tricycle));
             Assert.AreEqual(40, s.Cargo.Capacity, 1e-9);
-            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), true, 10);
+            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), 10);
             Assert.IsFalse(s.SetVehicle(VehicleKind.Walk), "货太多不能改走路");
         }
 
@@ -485,7 +485,7 @@ namespace PCShopSell.Tests
             using(var restored=GameSession.Load(s.City,saved))
             {
                 Assert.False(restored.IsGameOver);Assert.AreEqual(s.Ledger.Balance,restored.Ledger.Balance);
-                foreach(var line in s.PlayerShop.Stock.Lines())Assert.AreEqual(line.Count,restored.PlayerShop.Stock.Count(line.Part,line.Boxed));
+                foreach(var line in s.PlayerShop.Stock.Lines())Assert.AreEqual(line.Count,restored.PlayerShop.Stock.Count(line.Part));
             }
         }
 
@@ -521,7 +521,7 @@ namespace PCShopSell.Tests
             GameSession s = Make();
             s.Clock.AdvanceTo(10 * 60);
             Teleport(s, "pc");
-            foreach (PartDef p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+            foreach (PartDef p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, 1);
             var t0 = s.Clock.Now;
             Assert.IsTrue(s.AssembleDisplayPc(0));
             Assert.Greater(t0.MinutesUntil(s.Clock.Now), 0);

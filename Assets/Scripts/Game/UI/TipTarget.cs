@@ -1,6 +1,7 @@
 ﻿using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
 {
@@ -9,17 +10,38 @@ namespace PCShopSell.Game.UI
     {
         public static TipTarget Hover;
         public Func<string> Text;
+        public Func<string> Heading;
+        public RectTransform LeftOf;
+        public Image Highlight;
+        public Color HoverColor;
+        private Color _normalColor;
+        private bool _highlighted;
 
-        public void OnPointerEnter(PointerEventData eventData) => Hover = this;
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (Hover == this) return;
+            Hover = this;
+            if (Highlight == null) return;
+            _normalColor = Highlight.color;
+            Highlight.color = HoverColor;
+            _highlighted = true;
+        }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (Hover == this) Hover = null;
+            ClearHover();
         }
 
         private void OnDisable()
         {
+            ClearHover();
+        }
+
+        private void ClearHover()
+        {
             if (Hover == this) Hover = null;
+            if (_highlighted && Highlight != null) Highlight.color = _normalColor;
+            _highlighted = false;
         }
     }
 }

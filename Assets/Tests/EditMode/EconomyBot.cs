@@ -206,7 +206,7 @@ namespace PCShopSell.Tests
                 if (need <= 0) continue;
                 for (int i = 0; i < need; i++)
                 {
-                    double space = PCShopSell.Core.Inventory.Stock.SpaceOf(p, true, 1);
+                    double space = PCShopSell.Core.Inventory.Stock.SpaceOf(p, 1);
                     Money price = _s.OnlinePrice(PCShopSell.Core.Trade.Online1788.GetStore("s_mid"), p);
                     if (space > free || price > budget) break;
                     free -= space;

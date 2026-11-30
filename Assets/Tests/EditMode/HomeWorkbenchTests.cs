@@ -120,7 +120,7 @@ namespace PCShopSell.Tests
                 Assert.True(s.SetWorkbenchGoodsPrice(shop.Place.Id,product.Id,product.Price.Yuan+1));
                 Assert.AreEqual(product.Price.Yuan+1,shop.Sim.GoodsPriceOf(product.Id).Yuan);
                 Assert.True(s.SetWorkbenchHours(shop.Place.Id,21,7,false));Assert.AreEqual(21*60,shop.Sim.OpenMinute);
-                Assert.False(s.SetWorkbenchHours(shop.Place.Id,9,9,false));Assert.False(s.SetWorkbenchPartPrice(shop.Place.Id,"invalid",true,100));
+                Assert.False(s.SetWorkbenchHours(shop.Place.Id,9,9,false));Assert.False(s.SetWorkbenchPartPrice(shop.Place.Id,"invalid",100));
                 Assert.True(s.SetWorkbenchMarkup(shop.Place.Id,1.3));Assert.False(s.SetWorkbenchMarkup(shop.Place.Id,double.NaN));
                 Assert.AreEqual(place,s.CurrentPlace);Assert.AreSame(focus,s.CurrentShop);Assert.AreEqual(time,s.Clock.Now.TotalMinutes);
                 Assert.AreEqual(4,shop.Sim.Stock.GoodsCount(product.Id));
@@ -234,12 +234,12 @@ namespace PCShopSell.Tests
             {
                 var main=s.MainShop;s.PlayerShop.Reputation=80;s.DebugAddListing("tea",0,60,Money.FromYuan(3000));GameSessionTests.Teleport(s,"agency");Assert.True(s.SignLease("tea",true));
                 var second=s.ShopAt("tea");GameSessionTests.Teleport(s,s.Home.Id);
-                var focus=s.CurrentShop;var part=PartCatalog.Get("cpu0");second.Sim.Stock.ForceAdd(part,true,1);second.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"cpu",60}});
-                var unchanged=main.Sim.PriceOf(part,true);long next=second.Sim.PriceOf(part,true).Yuan+1;
-                Assert.True(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,true,next));Assert.AreEqual(next,second.Sim.PriceOf(part,true).Yuan);Assert.AreEqual(unchanged,main.Sim.PriceOf(part,true));
+                var focus=s.CurrentShop;var part=PartCatalog.Get("cpu0");second.Sim.Stock.ForceAdd(part,1);second.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"cpu",60}});
+                var unchanged=main.Sim.PriceOf(part);long next=second.Sim.PriceOf(part).Yuan+1;
+                Assert.True(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,next));Assert.AreEqual(next,second.Sim.PriceOf(part).Yuan);Assert.AreEqual(unchanged,main.Sim.PriceOf(part));
                 Assert.True(s.SetWorkbenchHours(second.Place.Id,10,20,false));Assert.AreEqual(10*60,second.Sim.OpenMinute);Assert.AreEqual(s.Home,s.CurrentPlace);Assert.AreSame(focus,s.CurrentShop);
                 Assert.True(s.StoreFurniture(false, s.HomeLayout.ToList().FindIndex(item => item.Id == GameSession.HomeWorkbenchId)));
-                Assert.False(s.CanUseHomeWorkbench);Assert.False(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,true,next+1));
+                Assert.False(s.CanUseHomeWorkbench);Assert.False(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,next+1));
             }
         }
         [Test] public void CheatButtonOpensAndClosesWorkbenchWithoutBuyingOrRemovingFurniture()

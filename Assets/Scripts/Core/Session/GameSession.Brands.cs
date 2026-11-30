@@ -136,15 +136,15 @@ namespace PCShopSell.Core.Session
         {
             var s=ShopAt(shopId);if(s==null)return Array.Empty<string>();
             return s.Sim.Stock.GoodsLines().Where(g=>g.Value>0&&RetailShopTypes.Sells(s.RetailKind,g.Key)).Select(g=>g.Key)
-                .Concat(s.RetailKind=="computer"?PartCatalog.All.Where(p=>s.Sim.Stock.Count(p,true)>0).Select(p=>p.Id):Array.Empty<string>()).ToArray();
+                .Concat(s.RetailKind=="computer"?PartCatalog.All.Where(p=>s.Sim.Stock.Count(p)>0).Select(p=>p.Id):Array.Empty<string>()).ToArray();
         }
         public string BrandProductName(string id) => PartCatalog.Exists(id)?PartCatalog.Get(id).Name:Gifts.Get(id)?.Name??id;
         private long BrandProductPrice(string id) => PartCatalog.Exists(id)?Market.PriceOf(PartCatalog.Get(id)).Cents:
             Gifts.Get(id)==null?0:Gifts.Get(id).Price.Scale(IndustryCycles.GoodsFactor(Gifts.Get(id),BrandDay,Market.CommoditySeed)).Cents;
         public int BrandProductCount(string shopId,string id)
-        {var s=ShopAt(shopId);return s==null||!s.Rented?0:PartCatalog.Exists(id)?s.Sim.Stock.Count(PartCatalog.Get(id),true):s.Sim.Stock.GoodsCount(id);}
+        {var s=ShopAt(shopId);return s==null||!s.Rented?0:PartCatalog.Exists(id)?s.Sim.Stock.Count(PartCatalog.Get(id)):s.Sim.Stock.GoodsCount(id);}
         private bool BrandTake(string shopId,string id,int count)
-        {var s=ShopAt(shopId);return s!=null&&(PartCatalog.Exists(id)?s.Sim.Stock.TryRemove(PartCatalog.Get(id),true,count):s.Sim.Stock.TryRemoveGoods(id,count));}
+        {var s=ShopAt(shopId);return s!=null&&(PartCatalog.Exists(id)?s.Sim.Stock.TryRemove(PartCatalog.Get(id),count):s.Sim.Stock.TryRemoveGoods(id,count));}
         public bool RegisterBrandExpo(string brandId,string shopId,string product,string focus)
         {
             // Existing callers enter the new preparation rules; old saved exhibits retain their format.

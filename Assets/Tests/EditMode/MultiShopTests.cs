@@ -160,7 +160,7 @@ namespace PCShopSell.Tests
         {
             GameSession s = TwoShops();
             var part = s.MainShop.Sim.Stock.Lines().First().Part;
-            s.ShopAt("tea").Sim.Stock.ForceAdd(part, true, 3);
+            s.ShopAt("tea").Sim.Stock.ForceAdd(part, 3);
             GameSessionTests.Teleport(s,"flat");
             StringAssert.Contains("在这家店里", s.CloseShopBlocker(s.ShopAt("tea")), "退租要在店里办");
             GameSessionTests.Teleport(s, "tea");
@@ -193,7 +193,7 @@ namespace PCShopSell.Tests
                 if(fromAgency)GameSessionTests.Teleport(s,agency.Id);
                 Assert.AreEqual(1,s.MyShopCount);Assert.Greater(shop.Lease.Deposit.Cents,0);
                 var furniture=shop.Layout.Select(f=>f.Id).Distinct().ToDictionary(id=>id,id=>s.FurnitureInStock(id));
-                shop.Sim.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("cpu0"),true,1);
+                shop.Sim.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("cpu0"),1);
                 var before=s.Ledger.Balance;
                 var root=new UnityEngine.GameObject("LastShopTerminationRegression");root.SetActive(false);
                 var controller=root.AddComponent<PCShopSell.Game.GameController>();
@@ -267,23 +267,23 @@ namespace PCShopSell.Tests
             GameSession s = TwoShops();
             Assert.AreEqual("tea", s.PlayerShopPlace.Id);
             GameSessionTests.Teleport(s, "flat");
-            s.HomeBoxParts.ForceAdd(s.MainShop.Sim.Stock.Lines().First().Part, true, 2);
+            s.HomeBoxParts.ForceAdd(s.MainShop.Sim.Stock.Lines().First().Part, 2);
             var part = s.HomeBoxParts.Lines().First().Part;
-            int before = s.MainShop.Sim.Stock.Count(part, true);
+            int before = s.MainShop.Sim.Stock.Count(part);
             s.SetCourierDest(s.MainShop);
             Assert.AreEqual(s.MainShop, s.TruckDest, "可以选不是当前店的那家");
             string key = s.MovableHere().First(m => m.Key.StartsWith("box|part:")).Key;
             Assert.IsTrue(s.AddToTruck(key, 2));
-            Assert.AreEqual(2, s.HomeBoxParts.Count(part, true), "装货单还没出发，东西还在原处");
+            Assert.AreEqual(2, s.HomeBoxParts.Count(part), "装货单还没出发，东西还在原处");
             Money fee = s.TruckFreight;
             Money cash = s.Ledger.Balance;
             Assert.IsTrue(s.DispatchTruck());
             Assert.AreEqual((cash - fee).Cents, s.Ledger.Balance.Cents, "出发时一起付运费");
-            Assert.AreEqual(0, s.HomeBoxParts.Count(part, true));
+            Assert.AreEqual(0, s.HomeBoxParts.Count(part));
             Assert.AreEqual("pc", s.Couriers.Single().ShopId);
             s.AdvanceClock(s.CourierQuote(s.MainShop).minutes + 5);
-            Assert.AreEqual(before + 2, s.MainShop.Sim.Stock.Count(part, true), "送进了主店，不是当前店");
-            Assert.AreEqual(0, s.ShopAt("tea").Sim.Stock.Count(part, true));
+            Assert.AreEqual(before + 2, s.MainShop.Sim.Stock.Count(part), "送进了主店，不是当前店");
+            Assert.AreEqual(0, s.ShopAt("tea").Sim.Stock.Count(part));
         }
 
         [Test]
@@ -314,7 +314,7 @@ namespace PCShopSell.Tests
             Assert.IsNull(s.CheckoutBlocker(true));
             Assert.IsTrue(s.Checkout(true));
             Assert.AreEqual((cash - due).Cents, s.Ledger.Balance.Cents, "货款 + 一辆车的运费");
-            Assert.AreEqual(1, s.Cargo.Count(part, true), "一件自己背");
+            Assert.AreEqual(1, s.Cargo.Count(part), "一件自己背");
             Assert.AreEqual(2, s.Couriers.Sum(r => r.Items.Sum(i => i.Count)), "两件叫车");
             Assert.AreEqual(1, s.Ledger.Entries.Count(e => e.Category == "运费"), "运费只收一次");
             Assert.AreEqual(0, s.Cart.Count);

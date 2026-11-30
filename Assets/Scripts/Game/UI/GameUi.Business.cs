@@ -218,7 +218,7 @@ namespace PCShopSell.Game.UI
                 if(c.Accepted)
                 {
                     Line(card,$"交付 {c.Completed}/{c.Count}    失败 {c.Failed}    {(c.Settled ? "已结案" : S.Clock.OrderDeadlineText(c.DueMinute))}",17,c.Settled ? Ui.Dim : Ui.Good);
-                    if(!c.Settled) Ui.Size(Ui.Button(card,"终止剩余订单…",()=>ConfirmBusiness("终止企业订单", "尚未交付的订单会取消，已领用配件返回散件库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger),-1,36);
+                    if(!c.Settled) Ui.Size(Ui.Button(card,"终止剩余订单…",()=>ConfirmBusiness("终止企业订单", "尚未交付的订单会取消，已领用配件退回库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger),-1,36);
                 }
                 else
                 {
@@ -269,7 +269,7 @@ namespace PCShopSell.Game.UI
                     var due = S.VentureOpeningCost(l, chosen);
                     string terms = $"签约后<b>每七天缴纳 {l.Rent}</b>。每日经营结算从次日开始。";
                     if (chosen.HardwareCount > 0)
-                        terms += $"\n另从主店调拨 {chosen.HardwareCount} 套{PartCatalog.TierName(chosen.HardwareTier)}配件，不会返还成散件。";
+                        terms += $"\n另从主店调拨 {chosen.HardwareCount} 套{PartCatalog.TierName(chosen.HardwareTier)}配件，不会返还配件。";
                     OpenPropertyContract("分店租赁合同", UnitName(S.ListingPlace(l)), $"{GameSession.SizeName(l.Size)} · {chosen.Name}",
                         due, fees =>
                         {

@@ -69,7 +69,7 @@ namespace PCShopSell.Core.Session
         private void NormalizeWarehouses()
         {
             MergeStorage(HomeTemp,HomeBox);
-            foreach(var line in HomeTempParts.Lines().ToArray())HomeBoxParts.ForceAdd(line.Part,line.Boxed,line.Count);
+            foreach(var line in HomeTempParts.Lines().ToArray())HomeBoxParts.ForceAdd(line.Part,line.Count);
             HomeTempParts.Clear();_homeTempSince=0;
             foreach(var shop in _shops)
             {

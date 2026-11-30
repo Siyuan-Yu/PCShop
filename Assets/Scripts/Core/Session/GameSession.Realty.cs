@@ -362,9 +362,9 @@ namespace PCShopSell.Core.Session
 
         private void AddStarterStock()
         {
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 3);
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ssd0"), true, 3);
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"), true, 1);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 3);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ssd0"), 3);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"), 1);
         }
 
         /// <summary>

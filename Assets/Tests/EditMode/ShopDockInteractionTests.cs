@@ -275,7 +275,7 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.ShopBox});
                 s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>());
                 var cpu=PartCatalog.Get("cpu0");var clothing=Gifts.All.First(g=>ClothingProducts.IsClothing(g.Id));
-                s.PlayerShop.Stock.ForceAdd(cpu,true,100);s.PlayerShop.Stock.ForceAddGoods(clothing.Id,500);
+                s.PlayerShop.Stock.ForceAdd(cpu,100);s.PlayerShop.Stock.ForceAddGoods(clothing.Id,500);
                 s.ShopLocker.AddFurniture("shop_poster",3);s.HomeBox.AddFurniture(FurnitureCatalog.FridgeSmall,7);
                 ui.OpenDock();ui.DebugSelectTab(1);
                 Transform Dock()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="ShopDock");
@@ -285,7 +285,7 @@ namespace PCShopSell.Tests
                     var item=Find(name);return item==null?0:int.Parse(item.Find("StockQuantity").GetComponent<Text>().text.Substring(1));
                 }
                 void RefreshStock()=>typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
-                Assert.AreEqual(0,Count("ShelfPart_cpu0_b"));Assert.AreEqual(100,Count("WarehouseItem_part:cpu0:b"));
+                Assert.AreEqual(0,Count("ShelfPart_cpu0"));Assert.AreEqual(100,Count("WarehouseItem_part:cpu0"));
                 Assert.AreEqual(500,Count("WarehouseItem_stockgift:"+clothing.Id));
                 Assert.AreEqual(3,Count("WarehouseItem_furn:shop_poster"));
                 Assert.IsNull(Find("WarehouseItem_furn:"+FurnitureCatalog.FridgeSmall));
@@ -295,12 +295,12 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(1,"cpu"));
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(2,ShelfKinds.ForGift(clothing.Id).Id));
                 RefreshStock();
-                Assert.IsNull(Find("ShelfPart_cpu0_b"));
+                Assert.IsNull(Find("ShelfPart_cpu0"));
                 Assert.IsNull(Find("ShelfGoods_"+clothing.Id));
                 Find("ToggleShelfItems_1").GetComponent<Button>().onClick.Invoke();
                 Find("ToggleShelfItems_2").GetComponent<Button>().onClick.Invoke();
-                Assert.AreEqual(s.PlayerShop.OnShelf(cpu),Count("ShelfPart_cpu0_b"));
-                Assert.AreEqual(100,Count("ShelfPart_cpu0_b")+Count("WarehouseItem_part:cpu0:b"));
+                Assert.AreEqual(s.PlayerShop.OnShelf(cpu),Count("ShelfPart_cpu0"));
+                Assert.AreEqual(100,Count("ShelfPart_cpu0")+Count("WarehouseItem_part:cpu0"));
                 Assert.AreEqual(s.PlayerShop.OnShelfGoods(clothing.Id),Count("ShelfGoods_"+clothing.Id));
                 Assert.AreEqual(500,Count("ShelfGoods_"+clothing.Id)+Count("WarehouseItem_stockgift:"+clothing.Id));
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(3,ShelfKinds.ForGift(clothing.Id).Id));
@@ -312,7 +312,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(500,displayed.Sum(t=>int.Parse(t.Find("StockQuantity").GetComponent<Text>().text.Substring(1)))+Count("WarehouseItem_stockgift:"+clothing.Id));
                 Assert.Zero(displayed.Sum(t=>t.GetComponentsInChildren<Button>().Length));
                 Assert.Zero(Find("WarehouseItem_stockgift:"+clothing.Id).GetComponentsInChildren<Button>().Length);
-                Assert.Zero(Find("ShelfPart_cpu0_b").GetComponentsInChildren<Button>().Length);
+                Assert.Zero(Find("ShelfPart_cpu0").GetComponentsInChildren<Button>().Length);
                 StringAssert.Contains("已满",Find("ShelfCapacity_1").GetComponent<Text>().text);
                 s.ShopLocker.TakeFurniture("shop_poster",3);RefreshStock();Assert.IsNull(Find("WarehouseItem_furn:shop_poster"));
                 s.PlayerShop.Stock.Clear();RefreshStock();Assert.AreEqual(0,Count("ShelfGoods_"+clothing.Id));

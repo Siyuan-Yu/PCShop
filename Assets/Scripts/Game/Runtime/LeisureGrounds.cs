@@ -84,17 +84,11 @@ namespace PCShopSell.Game.Runtime
                 m.Cushion(V(0,1.14f,0),4.64f,.17f,1.83f,.11f,wood);
                 m.Box(V(0,.39f,0),4.32f,.12f,1.54f,wood);
                 m.Box(V(0,1.55f,.52f),4.42f,.12f,.55f,wood);
-                for(int j=0;j<6;j++)
+                for(int j=0;j<3;j++)
                 {
-                    var item=V((j-2.5f)*.67f,1.61f,.51f);
-                    if(i==0||i==1)
-                    {
-                        m.Cushion(item+Vector3.up*.29f,.56f,.57f,.28f,.10f,j%2==0?wood:dark);
-                        if(i==0)m.Arc(item+V(0,.29f,-.15f),Vector3.right*.20f,Vector3.up*.20f,0,360,24,.053f,cream);
-                        else m.Box(item+V(0,.35f,-.15f),.38f,.15f,.018f,cream);
-                    }
-                    else for(int k=0;k<5;k++)
-                        m.Parts.Box(item+V(k*.059f,.25f,k*.042f),V(.53f,.53f,.048f),j%2==0?paint:wood,Quaternion.Euler(-9,0,0));
+                    string sku=OldMarketCatalog.All[i*3+j].Id;
+                    SceneProductArt.Slot(stall,V((j-1)*1.27f,1.61f,.51f),V(.64f,.56f,.48f),sku);
+                    SceneProductArt.Slot(stall,V((j-1)*1.29f,1.225f,-.36f),V(.72f,.61f,.63f),sku);
                 }
                 for(int panel=0;panel<8;panel++)
                 {
@@ -102,52 +96,6 @@ namespace PCShopSell.Game.Runtime
                     var color=i==1&&panel%2==0?cream:i==2&&panel==2?Finish("venueCanvas","ACA99E"):cloth;
                     m.Parts.Box(V(x,3.24f,0),V(.65f,.064f,2.70f),color,Quaternion.Euler(-6,0,0));
                     m.Cushion(V(x,3.03f,-1.345f),.65f,.20f,.055f,.027f,color);
-                }
-                for(int j=0;j<5;j++)
-                {
-                    float x=(j-2)*.83f;var pos=V(x,1.23f,-.42f+(j%2-.5f)*.32f);
-                    if(i==0)
-                    {
-                        m.Cushion(pos+V(0,.32f,0),.67f,.65f,.31f,.10f,wood);
-                        var dial=pos+V(0,.36f,-.164f);
-                        for(int n=0;n<20;n++)
-                        {
-                            float a=n*Mathf.PI*.10f,b=(n+1)*Mathf.PI*.10f;
-                            m.Triangle(cream,dial,dial+V(Mathf.Sin(a)*.24f,Mathf.Cos(a)*.24f,0),
-                                dial+V(Mathf.Sin(b)*.24f,Mathf.Cos(b)*.24f,0));
-                        }
-                        dial.z-=.017f;
-                        m.Arc(dial,Vector3.right*.24f,Vector3.up*.24f,0,360,24,.039f,dark);
-                        m.Rod(dial,dial+V(.14f,.07f,0),.028f,dark);m.Rod(dial,dial+V(-.046f,.18f,0),.022f,dark);
-                    }
-                    else if(i==1)
-                    {
-                        m.Cushion(pos+Vector3.up*.24f,.71f,.46f,.35f,.082f,paint);
-                        for(int slat=0;slat<6;slat++)m.Box(pos+V(-.19f,.12f+slat*.042f,-.185f),.24f,.025f,.025f,dark);
-                        m.Box(pos+V(.12f,.31f,-.186f),.20f,.085f,.022f,cream);
-                    }
-                    else if(i==2)
-                    {
-                        if(j==3) continue;
-                        if(j==4)
-                        {
-                            var deck=pos+V(-.22f,0,0);
-                            m.Cushion(deck+Vector3.up*.14f,1.19f,.28f,.91f,.075f,wood);
-                            m.Parts.Box(deck+V(0,.58f,.38f),V(1.14f,.82f,.09f),wood,Quaternion.Euler(-9,0,0));
-                            m.Box(deck+V(0,.57f,.30f),.95f,.55f,.032f,paint);
-                            m.Turn(deck+V(-.12f,.29f,0),dark,new(.35f,0),new(.35f,.04f),new(0,.04f));
-                            m.Turn(deck+V(-.12f,.33f,0),cream,new(.09f,0),new(.09f,.012f),new(0,.012f));
-                            m.Rod(deck+V(.42f,.36f,.29f),deck+V(.13f,.38f,-.18f),.043f,cream);
-                            continue;
-                        }
-                        m.Turn(pos,dark,new(.34f,0),new(.35f,.055f),new(0,.055f));
-                        m.Turn(pos+Vector3.up*.056f,paint,new(.11f,0),new(.11f,.008f),new(0,.008f));
-                    }
-                    else for(int b=0;b<2+j%3;b++)
-                    {
-                        m.Box(pos+V(b*.014f,.042f+b*.095f,0),.50f,.075f,.68f,cream);
-                        m.Box(pos+V(b*.014f,.084f+b*.095f,0),.53f,.022f,.71f,b%2==0?paint:wood);
-                    }
                 }
                 Prims.SignText(stall,OldMarketCatalog.Stalls[i],V(0,2.94f,-1.4f),3.6f,.22f,ArtDirection.Cream);
                 m.Build(stall,"折棚、摊架和旧货陈列");

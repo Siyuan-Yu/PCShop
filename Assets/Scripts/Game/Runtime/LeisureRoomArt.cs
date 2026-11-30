@@ -17,14 +17,17 @@ namespace PCShopSell.Game.Runtime
         {
             room=root;place=p;width=w;depth=d;tier=p.Tier;
             timber=Finish("venueTimber",tier==0?"E5C6A4":tier==3?"E5DBCA":"EEE0CD");
-            metal=Finish("venueCanvas",tier==3?"AEB9B3":"B3A184");
+            metal=Finish("steel",tier==3?"C1CED1":tier==2?"B8A99A":"C9BAA3");
             wall=Finish(tier switch {0=>"venueRoughcast",1=>"roomLimewash",2=>"venueStone",_=>"pearlCeramic"});
-            cloth=Finish("venueCanvas",p.Business=="venue_cinema"?"AA6568":tier==0?"AA796C":tier==3?"ADA3B7":"B39798");
+            cloth=Finish("venueCanvas",p.Business switch {
+                "venue_cinema"=>"A13F52", "venue_ktv"=>tier switch {0=>"947298",1=>"7D879D",2=>"91849A",_=>"CDC0B7"},
+                "venue_bar"=>tier switch {0=>"A65F59",1=>"E5D5C1",2=>"AA9B87",_=>"85A7A3"},
+                _=>tier==3?"859CA2":"C8B397"});
             cream=Finish("creamTile","E5D8BB");dark=Finish("slate","736D6B");
         }
         internal static void Build(Transform root,Place p,float w,float d)
         {
-            var a=new LeisureRoomArt(root,p,w,d);a.Shell();
+            var a=new LeisureRoomArt(root,p,w,d);a.Shell();a.WallLights();
             switch(p.Business)
             {
                 case "venue_restaurant": a.Restaurant();break;
@@ -57,9 +60,9 @@ namespace PCShopSell.Game.Runtime
             float floorDepth=pit?CellarFront:depth;
             bool lounge=place.Business=="venue_ktv";
             bool bar=place.Business=="venue_bar";
-            string tile=place.Business=="venue_pachinko"?"venueTimber":bar?(tier<2?"venueTimber":"venueStone"):lounge&&tier==0?"suburbCement":cinema||lounge?"officeCarpet":tier switch {
+            string tile=place.Business=="venue_pachinko"?"suburbCement":bar?(tier==3?"interiorPorcelain":"officeSlate"):cinema||lounge?"officeCarpet":tier switch {
                 0=>"suburbShopTile",1=>"creamTile",2=>"venueStone",_=>"interiorPorcelain"};
-            string tint=cinema?"8C7777":bar?(tier<2?"BCAC95":"C9BDB0"):lounge?(tier==0?"D0CDCA":"C9B4C8"):tier==3?"E0D0B9":"F2E3CA";
+            string tint=cinema?"997482":bar?(tier==0?"988984":tier==3?"EADDD1":"C9BAB3"):lounge?(tier==0?"AD97B3":tier==3?"B0A8B8":"CBBDCB"):tier==3?"EBE0D8":"F2E3CA";
             var floor=DistrictFinishes.Tile(tile,new Vector2(width/3.2f,floorDepth/3.2f),ArtDirection.Hex(tint));
             Prims.Box(room,place.Business=="venue_pachinko"?"PachinkoFloor":"Body",V(0,.045f,floorDepth*.5f),V(width,.09f,floorDepth),floor,true)
                 .AddComponent<PlaceMarker>().PlaceId=place.Id;
@@ -69,16 +72,17 @@ namespace PCShopSell.Game.Runtime
             ceiling.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             LightAt(V(0,pit?-1.05f:h-.40f,depth*(pit?.69f:.83f)),pit?6.5f:width*.51f,pit?3.6f:2.25f);
             m.Box(V(0,h*.5f,depth),width,h,.23f,wall);
-            m.Box(V(0,.51f,depth-.14f),width-.20f,.92f,.11f,timber);
+            var dado=bar||lounge||cinema?Finish("officeSlate",bar?"596268":cinema?"71434D":"6A626E"):Finish("suburbEnamel","859075");
+            m.Box(V(0,.51f,depth-.14f),width-.20f,.92f,.11f,dado);
             m.Box(V(0,1.02f,depth-.19f),width,.085f,.13f,metal);
             if(bar||lounge||cinema)
             {
-                var panels=Finish("venueCanvas",bar?(tier<2?"897660":"A29982"):cinema?"66565D":tier==3?"A3979E":"B49A90");
+                var panels=Finish(bar?"suburbEnamel":"venueCanvas",bar?(tier==0?"41434D":tier==2?"61766B":"607683"):cinema?"744351":tier switch {0=>"79647F",1=>"9B919E",2=>"847B87",_=>"C8BFC4"});
                 float bay=width/Mathf.Ceil(width/1.35f);
                 for(float x=-width*.5f+bay*.5f;x<width*.5f;x+=bay)
                 {
                     m.Box(V(x,(h+1.05f)*.5f,depth-.142f),bay-.035f,h-1.07f,.068f,panels);
-                    m.Box(V(x-bay*.5f+.025f,(h+1.05f)*.5f,depth-.186f),.049f,h-1.1f,.055f,timber);
+                    m.Box(V(x-bay*.5f+.025f,(h+1.05f)*.5f,depth-.186f),.025f,h-1.1f,.035f,metal);
                 }
                 m.Box(V(0,h-.06f,depth-.24f),width,.12f,.28f,timber);
             }
@@ -150,14 +154,15 @@ namespace PCShopSell.Game.Runtime
         private void Desk(string name,Vector3 at,float w,float h=1.10f)
         {
             Prims.Box(room,name,at+Vector3.up*h*.5f,V(w,h,1.2f),timber);
-            var surface=place.Business=="venue_bar"&&tier!=3?Finish("venueTimber","C2A486"):tier>=2?cream:timber;
+            var surface=place.Business=="venue_bar"?Finish(tier<2?"officeSlate":"interiorPorcelain",tier==0?"99938C":"DDD2BE"):tier>=2?cream:timber;
             m.Cushion(at+Vector3.up*(h+.035f),w+.16f,.12f,1.37f,.10f,surface);
             m.Box(at+V(0,.14f,-.61f),w-.05f,.13f,.075f,metal);
+            var front=place.Business=="venue_bar"?Finish("suburbEnamel",tier==0?"526054":tier==3?"617C7C":"7A8073"):timber;
             int doors=Mathf.Max(2,Mathf.RoundToInt(w/1.3f));
             for(int j=0;j<doors;j++)
             {
                 float x=((j+.5f)/doors-.5f)*w;
-                m.Box(at+V(x,h*.55f,-.617f),w/doors-.12f,h*.65f,.065f,timber);
+                m.Box(at+V(x,h*.55f,-.617f),w/doors-.12f,h*.65f,.065f,front);
                 m.Box(at+V(x,h*.78f,-.66f),.23f,.032f,.045f,metal);
             }
         }
@@ -195,15 +200,10 @@ namespace PCShopSell.Game.Runtime
         }
         private void Restaurant()
         {
-            foreach(int s in new[]{-1,1})
+            for(int table=0;table<2*LeisureRoomLayout.DiningRows(tier)*LeisureRoomLayout.DiningColumns(tier);table++)
             {
-                float x=s*width*.255f;
-                // The two groups flank the through aisle like the concept cutaway.
-                int rows=tier switch {0=>2,1=>1,2=>2,_=>3};int cols=tier>=2?2:1;
-                for(int j=0;j<rows;j++)for(int col=0;col<cols;col++)
-                {
-                    float z=rows==1?.46f:Mathf.Lerp(.21f,.66f,j/(rows-1f));
-                    var at=V(x+(col-(cols-1)*.5f)*width*.13f,0,depth*z);
+                    var (x,z)=LeisureRoomLayout.DiningTable(place,table);
+                    var at=V(x,0,z);
                     Table(at,2.85f,1.65f,true);
                     for(int k=-1;k<=1;k+=2)
                     {
@@ -211,10 +211,10 @@ namespace PCShopSell.Game.Runtime
                         Chair(at+V(k*.69f,0,-1.13f),180,cloth);
                     }
                     Prims.Shape(PrimitiveType.Cylinder,room,"ServingDish",at+Vector3.up*1.055f,V(.45f,.024f,.33f),cream);
-                }
             }
             Desk("ServiceCounter",V(0,0,depth-1.45f),width*.73f,1.25f);
             DisplayShelf(depth-.40f,width*.58f,false);
+            ServiceCounterEquipment();
         }
         private void DisplayShelf(float z,float span,bool drinks)
         {
@@ -226,7 +226,7 @@ namespace PCShopSell.Game.Runtime
                 if(drinks)m.Box(V(0,y+.11f,z-.055f),span-.25f,.034f,.05f,
                     Mats.Glow(ArtDirection.Hex("E9BA7F"),new Color(.98f,.56f,.23f),false));
                 int count=Mathf.Max(5,Mathf.RoundToInt(span/.65f));
-                for(int i=0;i<count;i++)
+            for(int i=0;i<count;i++)
                 {
                     var baseAt=V(((i+.5f)/count-.5f)*(span-.45f),y+.05f,z-.14f);
                     if(drinks)
@@ -248,19 +248,20 @@ namespace PCShopSell.Game.Runtime
             }
             for(int i=-2;i<=2;i++)
             {
-                var at=V(i*width*.115f,.10f,depth-4.18f);
+                var at=V(LeisureRoomLayout.BarStoolX(place,i+2),.10f,LeisureRoomLayout.BarStoolZ(place));
                 var glass=V(at.x+.16f,1.42f,depth-2.60f);
                 m.Turn(glass,cream,new(.058f,0),new(.088f,.016f),new(.083f,.18f),new(.060f,.22f));
                 if(tier==0)m.Turn(at,dark,new(.33f,0),new(.34f,.08f),new(.29f,.58f),new(.33f,.67f));
                 else m.Turn(at,metal,new(.33f,0),new(.32f,.06f),new(.12f,.14f),new(.085f,.59f),new(.28f,.64f));
-                m.Turn(at,tier==3?felt:cloth,new(.27f,.62f),new(.39f,.67f),new(.40f,.76f),new(.35f,.80f),new(0,.80f));
+                m.Turn(at,cloth,new(.27f,.62f),new(.39f,.67f),new(.40f,.76f),new(.35f,.80f),new(0,.80f));
                 m.Arc(at+Vector3.up*.35f,Vector3.right*.26f,Vector3.forward*.26f,0,360,18,.035f,metal);
             }
-            int rounds=tier switch {1=>3,2=>5,3=>2,_=>0};
+            BarFittings();
+            int rounds=tier switch {1=>3,2=>5,3=>2,_=>1};
             for(int i=0;i<rounds;i++)
             {
                 bool pair=tier==3||i>=3;
-                var at=V(pair?((i%2)*2-1)*width*.29f:(i-1)*width*.29f,0,depth*(i>=3?.53f:.27f));
+                var at=V(tier==0?width*.34f:pair?((i%2)*2-1)*width*.29f:(i-1)*width*.29f,0,depth*(tier==0?.40f:i>=3?.53f:.27f));
                 m.Turn(at,metal,new(.47f,.09f),new(.46f,.15f),new(.13f,.29f),new(.13f,.88f),new(.44f,.92f));
                 m.Turn(at,timber,new(.93f,.90f),new(.96f,.94f),new(.96f,1.03f),new(.90f,1.06f),new(0,1.06f));
                 for(int seat=0;seat<3;seat++)
@@ -274,18 +275,13 @@ namespace PCShopSell.Game.Runtime
         private void Karaoke()
         {
             float back=depth-.28f,span=Mathf.Min(7.9f,width*.54f);
-            float stageX=tier>=2?-width*.085f:0,seatingX=tier==1?-width*.21f:width*.19f;
+            float stageX=LeisureRoomLayout.StageX(place),seatingX=tier==1?-width*.21f:width*.19f;
             float seatingZ=depth*(tier==0?.61f:.63f);
-            m.Cushion(V(stageX,.16f,back-1.3f),span+3,.22f,2.8f,.39f,timber);
-            if(tier>=2)m.Cushion(V(stageX,.25f,back-1.3f),span+2.87f,.035f,2.68f,.37f,cream);
-            if(tier==0)
-            {
-                var velvet=Finish("venueCanvas","884E53");float drape=width*.88f;
-                for(int fold=0;fold<48;fold++)
-                    m.Cushion(V(((fold+.5f)/48f-.5f)*drape,1.90f,back-.15f-(fold%2)*.08f),
-                        drape/48f+.07f,2.50f,.20f,.09f,velvet);
-                span*=.51f;back-=.37f;
-            }
+            m.Cushion(V(stageX,.16f,back-1.3f),span+3,.20f,2.8f,.39f,tier==3?LightStrip("A9DDD7"):dark);
+            m.Cushion(V(stageX,.25f,back-1.3f),span+2.91f,.045f,2.71f,.37f,
+                tier==1?timber:Finish(tier==3?"interiorPorcelain":"officeSlate",tier==0?"AF939F":"D4C2AF"));
+            SongTerminal(V(stageX-span*.5f-1.56f,.09f,back-2.19f));
+            if(tier==0)span*=.54f;
             m.Box(V(stageX,2.10f,back-.12f),span,2.25f,.17f,dark);
             OldTownSurfaces.Panel(room,tier==3?"venueGardenScreen":"venueSingingScreen",V(stageX,2.10f,back-.228f),new Vector2(span-.24f,2.04f));
             for(int s=-1;s<=1;s+=2)
@@ -294,16 +290,15 @@ namespace PCShopSell.Game.Runtime
                 m.Cushion(V(x,1.24f,back-.19f),.92f,2.10f,.67f,.09f,dark);
                 foreach(float y in new[]{.91f,1.66f})
                     m.Arc(V(x,y,back-.542f),Vector3.right*.27f,Vector3.up*.27f,0,360,24,.055f,metal);
-                var stand=V(stageX+s*1.38f,.27f,back-2.04f);
-                if(tier==0)stand.z=depth*.42f;
+                var stand=V(stageX+s*1.38f,.27f,LeisureRoomLayout.MicrophoneZ(place));
                 m.Turn(stand,metal,new(.30f,0),new(.27f,.06f),new(.036f,.12f),new(.030f,1.14f));
                 m.Rod(stand+V(0,1.13f,0),stand+V(-.21f,1.38f,-.1f),.065f,dark);
                 m.Parts.Lobe(stand+V(-.22f,1.39f,-.10f),V(.066f,.074f,.06f),metal,2);
                 var couch=PropForms.Group(room,"点歌卡座",V(seatingX+(s<0?-1.10f:2.07f),.09f,seatingZ+(s<0?-2.10f:.52f)));
                 couch.localRotation=Quaternion.Euler(0,s<0?180:90,0);
                 float length=s<0?4.85f:4.02f;
-                var c=new VenueMesh();var frame=Finish("venueTimber","AE9B89");
-                var seat=Finish("venueCanvas",tier==3?"D3C0BA":tier==0?"AC816D":"AD8988");
+                var c=new VenueMesh();var frame=Finish("officeSlate","6F6372");
+                var seat=cloth;
                 c.Cushion(V(0,.29f,0),length,.36f,1.47f,.14f,frame);
                 c.Cushion(V(0,.72f,.55f),length,.79f,.36f,.11f,seat);
                 for(int j=-1;j<=1;j++)
@@ -316,11 +311,10 @@ namespace PCShopSell.Game.Runtime
             }
             var center=V(seatingX-.69f,.10f,seatingZ+.12f);
             m.Cushion(center,5.26f,.035f,4.82f,.17f,cloth);
-            m.Cushion(center+Vector3.up*.48f,2.20f,.13f,1.24f,.20f,timber);
+            m.Cushion(center+Vector3.up*.48f,2.20f,.13f,1.24f,.20f,Finish("officeSlate","786D70"));
             m.Box(center+Vector3.up*.25f,1.62f,.36f,.75f,dark);
             m.Turn(center+V(.62f,.55f,0),cream,new(.09f,0),new(.105f,.11f),new(.07f,.21f),new(.05f,.20f));
-            if(tier==3)foreach(int s in new[]{-1,1})
-                m.Turn(center+V(s*.99f,0,-1.44f),cloth,new(.48f,0),new(.54f,.065f),new(.55f,.57f),new(.49f,.63f),new(0,.64f));
+            SmallPlant(center+V(-.52f,.55f,0),tier==3?.69f:.44f);
         }
     }
 }

@@ -250,13 +250,13 @@ namespace PCShopSell.Tests
             s.PlayerShop.SetHours(0, 1440);
             s.PlayerShop.SetShelfCapacity(new Dictionary<string, double> { { "memory", 60 } });
             var part = PartCatalog.Get("ram0");
-            s.PlayerShop.Stock.ForceAdd(part, true, 2);
+            s.PlayerShop.Stock.ForceAdd(part, 2);
             var cash = s.Ledger.Balance;
-            var price = s.PlayerShop.PriceOf(part, true).Scale(1.10);
+            var price = s.PlayerShop.PriceOf(part).Scale(1.10);
             s.RaiseEvent("jie_trade");
             Assert.That(s.PendingEvent?.Body, Does.Contain(part.Name));
             Assert.IsTrue(s.ResolveEvent(0));
-            Assert.AreEqual(1, s.PlayerShop.Stock.Count(part, true));
+            Assert.AreEqual(1, s.PlayerShop.Stock.Count(part));
             Assert.AreEqual(cash + price, s.Ledger.Balance);
         }
 

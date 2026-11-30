@@ -52,11 +52,11 @@ namespace PCShopSell.Tests
                 var expected = brand.ShopIds.SelectMany(s.BrandProducts).Distinct().OrderBy(id => id, StringComparer.Ordinal).ToArray();
                 CollectionAssert.AreEqual(expected, s.KolShowcaseProducts(room));
                 Assert.IsNotEmpty(expected);
-                int before = s.MainShop.Sim.Stock.Count(PartCatalog.Get(expected[0]), true);
+                int before = s.MainShop.Sim.Stock.Count(PartCatalog.Get(expected[0]));
                 Assert.AreEqual(expected[0], s.KolShowcaseProduct(room));
                 room.Session.StartedAt -= 20;
                 Assert.AreEqual(expected[1 % expected.Length], s.KolShowcaseProduct(room));
-                Assert.AreEqual(before, s.MainShop.Sim.Stock.Count(PartCatalog.Get(expected[0]), true));
+                Assert.AreEqual(before, s.MainShop.Sim.Stock.Count(PartCatalog.Get(expected[0])));
                 brand.ShopIds = Array.Empty<string>();
                 Assert.IsEmpty(s.KolShowcaseProducts(room));
                 Assert.IsNull(s.KolShowcaseProduct(room));

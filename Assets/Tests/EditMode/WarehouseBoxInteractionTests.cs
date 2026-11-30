@@ -79,7 +79,7 @@ namespace PCShopSell.Tests
                 s.Backpack.Food.RiceKg = 1;
                 s.Backpack.Food.Ingredient.Add(new FoodBatch { Id = "veg", Count = 1, ExpireDay = FoodBatch.NoExpiry });
                 s.Backpack.AddGift(Gifts.Soda, 1);
-                s.Cargo.ForceAdd(PartCatalog.Get("cpu0"),true,2);s.Backpack.AddGift(Gifts.Cig,3);
+                s.Cargo.ForceAdd(PartCatalog.Get("cpu0"),2);s.Backpack.AddGift(Gifts.Cig,3);
                 Assert.True(s.StoreBackpackInWarehouse());Assert.True(s.Cargo.IsEmpty);
                 Assert.False(s.CanStoreBackpackInWarehouse, "只有食物时禁用批量入库");
                 Assert.False(s.StoreBackpackInWarehouse());

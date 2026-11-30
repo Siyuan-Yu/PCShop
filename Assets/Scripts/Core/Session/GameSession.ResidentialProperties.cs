@@ -110,7 +110,7 @@ namespace PCShopSell.Core.Session
                 MergeStorage(storage.Fridge, residence == Home ? HomeFridge : HomeBox);
                 if (residence != Home && storage.Layout != null)
                     foreach (var item in storage.Layout) HomeBox.AddFurniture(item.Id, 1);
-                foreach (var line in storage.Parts.Lines()) HomeBoxParts.ForceAdd(line.Part, line.Boxed, line.Count);
+                foreach (var line in storage.Parts.Lines()) HomeBoxParts.ForceAdd(line.Part, line.Count);
                 _residenceFreight.Remove(id);
             }
         }
@@ -149,7 +149,7 @@ namespace PCShopSell.Core.Session
 
             // Secondary homes use one warehouse and don't track food in a cooker.
             MergeStorage(HomeTemp, outgoing.Box);
-            foreach (var line in HomeTempParts.Lines()) outgoing.Parts.ForceAdd(line.Part, line.Boxed, line.Count);
+            foreach (var line in HomeTempParts.Lines()) outgoing.Parts.ForceAdd(line.Part, line.Count);
             HomeTempParts.Clear();
             _homeTempSince = 0;
             MergePantryIngredients(Pantry, outgoing.Box.Food);

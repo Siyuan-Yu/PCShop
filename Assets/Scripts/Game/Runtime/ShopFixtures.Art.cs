@@ -63,7 +63,16 @@ namespace PCShopSell.Game.Runtime
             }
             PropForms.Box(root, "ShelfPlinth", 0, .044f, .008f, 1.31f, .085f, .29f, edge);
             if (district == 0)
-                PropForms.Box(root, "RubbedPlinth", -.24f, .051f, -.14f, .48f, .014f, .006f, PropForms.Pigment("78806B"));
+            {
+                var detail = new VenueMesh();
+                var lip = PropForms.Wood("A3815C");
+                foreach (float y in BoardCenters)
+                    detail.Cushion(new Vector3(0,y+.009f,-.184f),1.31f,.016f,.014f,.005f,lip);
+                foreach (float x in new[]{-.647f,.647f})
+                    for (int hole=0;hole<17;hole++)
+                        detail.Box(new Vector3(x,.16f+hole*.092f,-.109f),.006f,.011f,.011f,PropForms.Ink);
+                detail.Build(root,"层板封边与支承孔");
+            }
         }
 
         private static void BuildCounter(Transform root, float w, float d, int district)
@@ -97,6 +106,9 @@ namespace PCShopSell.Game.Runtime
             PropForms.Box(root, "TerminalScreen", .16f, 1.253f, .09f, .456f, .277f, .01f, Mats.Lit(ArtDirection.Hex("3E6266"), .24f));
             PropForms.Box(root, "ReceiptPrinter", -.33f, 1.045f, -.02f, .22f, .105f, .19f, edge);
             PropForms.Box(root, "ReceiptSlot", -.33f, 1.066f, -.117f, .132f, .016f, .01f, PropForms.Ink);
+            var keys = new VenueMesh();
+            for (int i=0;i<9;i++) keys.Box(new Vector3(.40f+i%3*.022f,1.05f,-.208f+i/3*.025f),.017f,.009f,.019f,PropForms.Cream);
+            keys.Build(root,"收款按键");
             PropForms.Box(root, "TerminalKeypad", .43f, 1.02f, -.17f, .128f, .053f, .16f, PropForms.Ink);
         }
 
@@ -111,12 +123,17 @@ namespace PCShopSell.Game.Runtime
             PropForms.Box(root, "ToolDrawer", -.31f * w, .773f, 0, .34f * w, .19f, d - .12f, FixtureEdge(district));
             PropForms.Box(root, "ToolDrawerPull", -.31f * w, .781f, -.5f * d + .045f, .14f, .022f, .033f, frame);
             PropForms.Box(root, "RepairMat", 0, .937f, -.09f, .61f * w, .014f, .53f * d, PropForms.Pigment("628277"));
-            PropForms.Box(root, "BenchCase", -.31f * w, 1.145f, .065f, .31f, .43f, .31f, frame);
+            float caseX=-.31f*w;
+            PropForms.Box(root,"ChassisBack",caseX,1.145f,.213f,.31f,.43f,.014f,frame);
+            foreach(float side in new[]{-1f,1f})
+            {
+                PropForms.Box(root,"ChassisSide",caseX+side*.147f,1.145f,.065f,.016f,.43f,.31f,frame);
+                PropForms.Box(root,"ChassisCap",caseX,1.145f+side*.207f,.064f,.31f,.016f,.31f,frame);
+            }
             PropForms.Box(root, "BenchRearRack", 0, 1.24f, .45f * d, w - .12f, .35f, .045f, frame);
-            for (int i = 0; i < 5; i++)
-                PropForms.Box(root, "BenchVent", -.31f * w, 1.01f + i * .029f, -.093f, .23f, .013f, .008f, PropForms.Ink);
+            WorkbenchDetail.Assembly(root,w,d);
             PropForms.Box(root, "BenchScreenHousing", .26f * w, 1.21f, .126f, .46f, .355f, .047f, PropForms.Ink);
-            handle.Glow.Add(PropForms.Box(root, "BenchScreen", .26f * w, 1.213f, .099f, .41f, .309f, .01f,
+            handle.Glow.Add(PropForms.Box(root, "BenchScreen", .26f * w, 1.213f, .090f, .41f, .309f, .002f,
                 Mats.Glow(new Color(.09f, .14f, .14f), new Color(.20f, .86f, .55f), false)));
             PropForms.Box(root, "DriverTray", .19f * w, .94f, -.15f, .25f, .024f, .12f, frame);
         }

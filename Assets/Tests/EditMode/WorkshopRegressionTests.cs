@@ -27,7 +27,7 @@ namespace PCShopSell.Tests
         {
             var order = new BuildOrder(1, 0, Money.FromYuan(3000), s.Clock.Now, s.Clock.Now.AddMinutes(dueMinutes));
             s.PlayerShop.RestoreOrders(new[] { order }, 2);
-            foreach (var part in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(part, true, 1);
+            foreach (var part in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(part, 1);
             return order;
         }
         [Test]

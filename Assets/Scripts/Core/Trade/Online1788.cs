@@ -190,7 +190,7 @@ namespace PCShopSell.Core.Trade
             {
                 if (o.ToHome) continue;
                 foreach (OnlineOrderLine l in o.Lines)
-                    s += Inventory.Stock.SpaceOf(PartCatalog.Get(l.PartId), true, l.Count);
+                    s += Inventory.Stock.SpaceOf(PartCatalog.Get(l.PartId), l.Count);
             }
             return s;
         }

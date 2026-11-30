@@ -136,7 +136,7 @@ namespace PCShopSell.Core.Session
         public Money ClaimedProcurementBudget => ClaimedProcurementBudgetExcept(null);
         private Money ClaimedProcurementBudgetExcept(string ownerId) => Money.FromCents(_cityProcurementClaims.Where(c => c.State == ProcurementClaimState.Claimed && (ownerId == null || c.OwnerId != ownerId)).Sum(c => c.BudgetCents));
         private double ClaimedProcurementSpace(string shopId) => _cityProcurementClaims.Where(c => c.State == ProcurementClaimState.Claimed && c.ShopId == shopId).Sum(c =>
-            c.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(c.ProductId) ? Stock.SpaceOf(PartCatalog.Get(c.ProductId), true, c.Count)
+            c.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(c.ProductId) ? Stock.SpaceOf(PartCatalog.Get(c.ProductId), c.Count)
             : c.Kind == PurchaseGoodsKind.Gift && Gifts.Get(c.ProductId) != null ? Stock.GoodsSpace(c.ProductId, c.Count) : 0);
 
         public ProcurementCoverage ProcurementCoverageFor(string shopId, PurchaseGoodsKind kind, string productId, string excludingOwner = null)

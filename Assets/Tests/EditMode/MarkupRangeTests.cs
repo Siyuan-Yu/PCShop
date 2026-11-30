@@ -35,21 +35,21 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(3,s.PlayerShop.Markup);Assert.AreEqual(3,s.PlayerShop.MarkupOf(part));Assert.AreEqual(3,s.PlayerShop.MarkupOfGoods(Gifts.Soda));
             }
         }
-        [TestCase(false)] [TestCase(true)]
-        public void ConfirmedPricesAcceptTripleReference_RejectHigher_AndSurviveLoad(bool boxed)
+        [Test]
+        public void ConfirmedPricesAcceptTripleReference_RejectHigher_AndSurviveLoad()
         {
             using(var s=GameSessionTests.Make())
             {
                 var sim=s.PlayerShop;var part=PartCatalog.Get("cpu0");
-                long max=(long)Math.Round(s.Market.PriceOf(part).Yuan*(boxed?1+sim.Settings.BoxedPremium:1)*3);
-                Assert.AreEqual(max,sim.PartPriceRange(part,boxed).max);
-                Assert.True(sim.SetPartSalePrice(part,boxed,max));Assert.False(sim.SetPartSalePrice(part,boxed,max+1));
+                long max=s.Market.PriceOf(part).Yuan*3;
+                Assert.AreEqual(max,sim.PartPriceRange(part).max);
+                Assert.True(sim.SetPartSalePrice(part,max));Assert.False(sim.SetPartSalePrice(part,max+1));
                 long goodsMax=Gifts.Get(Gifts.Soda).Price.Yuan*3;
                 Assert.AreEqual(goodsMax,sim.GoodsPriceRange(Gifts.Soda).max);
                 Assert.True(sim.SetGoodsSalePrice(Gifts.Soda,goodsMax));Assert.False(sim.SetGoodsSalePrice(Gifts.Soda,goodsMax+1));
                 using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
                 {
-                    Assert.AreEqual(max,loaded.PlayerShop.PriceOf(part,boxed).Yuan);
+                    Assert.AreEqual(max,loaded.PlayerShop.PriceOf(part).Yuan);
                     Assert.AreEqual(goodsMax,loaded.PlayerShop.GoodsPriceOf(Gifts.Soda).Yuan);
                 }
             }
@@ -67,8 +67,7 @@ namespace PCShopSell.Tests
                 sim.RetailKind="restaurant";Assert.AreEqual(.45,sim.GoodsPurchaseIntentAtPrice(Gifts.Soda,15),1e-9);
                 Assert.AreEqual(.25,sim.MarkupPurchaseIntent(3),1e-9);
                 var part=PartCatalog.Get("cpu0");sim.SalesBonusOf=()=>0;
-                Assert.Zero(sim.PartPurchaseIntentAtPrice(part,false,sim.PartPriceRange(part,false).max));
-                Assert.AreEqual(1-sim.Settings.BoxedTrust,sim.PartPurchaseIntentAtPrice(part,true,sim.PartPriceRange(part,true).max),1e-9);
+                Assert.Zero(sim.PartPurchaseIntentAtPrice(part,sim.PartPriceRange(part).max));
             }
         }
         [TestCase(0)] [TestCase(.25)]

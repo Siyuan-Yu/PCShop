@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
@@ -47,7 +47,8 @@ namespace PCShopSell.Game.Runtime
             public float PaymentWalkUntil;
             public Vector3 PickSpot;
             public PartCategory ItemCat;
-            public bool ItemBoxed;
+            public string StockModel;
+            public int PickLayout = -1;
 
             /// <summary>拿的是杂货架上的杂货（不是配件）。</summary>
             public bool IsGoods;
@@ -327,7 +328,9 @@ namespace PCShopSell.Game.Runtime
         {
             if (v.Held != null) return;
             if (v.DisplayPc)
-                v.Held = Prims.Box(v.Go.transform, "HeldPc", new Vector3(0, 0.95f, 0.4f), new Vector3(0.3f, 0.5f, 0.42f), Mats.Lit(new Color(0.1f, 0.1f, 0.12f), 0.5f));
+                v.Held = SceneProductArt.Slot(v.Go.transform, new Vector3(0,.70f,.40f), new Vector3(.30f,.50f,.42f), "psu"+Mathf.Clamp(v.PcTier,0,2)).gameObject;
+            else if (v.StockModel != null && SceneProductArt.Load(v.StockModel) != null)
+                v.Held = SceneProductArt.Slot(v.Go.transform, new Vector3(0,.90f,.36f), new Vector3(.28f,.27f,.22f), v.StockModel).gameObject;
             else if (v.IsGoods)
                 v.Held = Prims.Box(v.Go.transform, "HeldGoods", new Vector3(0, 0.95f, 0.36f), new Vector3(0.18f, 0.22f, 0.14f), Mats.Lit(new Color(0.92f, 0.78f, 0.35f), 0.4f));
             else
@@ -1441,87 +1444,16 @@ namespace PCShopSell.Game.Runtime
             if (_stockTimer <= 0)
             {
                 _stockTimer = 0.25f;
-                var counts = new Dictionary<(PartCategory, bool), int>();
-                void Bump((PartCategory, bool) k, int d) => counts[k] = Mathf.Max(0, (counts.TryGetValue(k, out int n0) ? n0 : 0) + d);
-                // 只数货架上摆着的（后仓里的不算）
-                foreach (PartCategory cat in PartCatalog.Categories)
-                    foreach (var line in shop.ShelfFillOf(cat).Parts)
-                        Bump((cat, line.Boxed), line.Count);
-                var goodsOn = new Dictionary<string, int>();
-                void BumpGoods(string kind, int d)
-                {
-                    if (kind != null) goodsOn[kind] = Mathf.Max(0, (goodsOn.TryGetValue(kind, out int g0) ? g0 : 0) + d);
-                }
-                foreach (ShelfKind gk in ShelfKinds.GoodsKinds)
-                    foreach (var kv in shop.ShelfFillOf(gk).Goods) BumpGoods(gk.Id, kv.Value);
-                var resaleProducts=shop.ShelfFillOf(ShelfKinds.Get("secondhand")).Resale.Select(o=>o.Product).ToList();
-                int resaleOffset=0;
-                BumpGoods("secondhand",resaleProducts.Count);
-                // 顾客还在走去拿货的路上：货架上还摆着；正在走去放回去的：货架上还没有
+                RefreshShelfModels(shop);
                 var pcs = new List<int>(shop.DisplayPcs);
-                foreach (Visitor pv in _visitors.Values)
-                    if (pv.Phase == 1)
-                    {
-                        if (pv.DisplayPc) pcs.Add(pv.PcTier);
-                        else if (pv.IsGoods)
-                        {
-                            BumpGoods(pv.GoodsKind, 1);
-                            if(pv.GoodsKind=="secondhand")
-                            {
-                                var item=s.SpecialBusiness(s.CurrentShop.Place.Id).Used.FirstOrDefault(i=>i.Id==pv.ResaleId);
-                                if(item!=null)resaleProducts.Add(item.Product);
-                            }
-                        }
-                        else Bump((pv.ItemCat, pv.ItemBoxed), 1);
-                    }
-                foreach (Visitor pv in _leaving)
-                    if (pv.DropFirst && !pv.Dropped)
-                    {
-                        if (pv.DisplayPc) pcs.Remove(pv.PcTier);
-                        else if (pv.IsGoods) BumpGoods(pv.GoodsKind, -1);
-                        else Bump((pv.ItemCat, pv.ItemBoxed), -1);
-                    }
+                foreach (var v in _visitors.Values) if (v.Phase == 1 && v.DisplayPc) pcs.Add(v.PcTier);
+                foreach (var v in _leaving) if (v.DropFirst && !v.Dropped && v.DisplayPc) pcs.Remove(v.PcTier);
                 pcs.Sort();
                 for (int i = 0; i < _pcSlots.Count; i++)
                 {
                     bool on = i < pcs.Count;
                     _pcSlots[i].Root.SetActive(on);
                     if (on) ShopFixtures.SetSlotTier(_pcSlots[i], pcs[i]);
-                }
-                foreach (ShelfDisplay sh in _shelves.OrderByDescending(display=>display.IsDisplay))
-                {
-                    if (sh.Unset) continue; // 没设置摆什么：空架子
-                    // 同一类货有几个货架，货就摊给它们（每个显示一份）
-                    int same = 0;
-                    foreach (ShelfDisplay o in _shelves)
-                        if (o.KindId == sh.KindId) same++;
-                    same = Mathf.Max(1, same);
-                    if (sh.Goods)
-                    {
-                        // 杂货架：这类杂货一共几件就亮几件（最多摆满三层）
-                        int goodsTotal = goodsOn.TryGetValue(sh.KindId, out int gt) ? Mathf.Min(gt,Mathf.Min(sh.MaxItems,sh.GoodsItems.Count)) : 0;
-                        goodsOn[sh.KindId]=Mathf.Max(0,(goodsOn.TryGetValue(sh.KindId,out int left)?left:0)-goodsTotal);
-                        if (sh.EmptyMark != null) sh.EmptyMark.SetActive(goodsTotal == 0);
-                        for (int i = 0; i < sh.GoodsItems.Count; i++) sh.GoodsItems[i].SetActive(i < goodsTotal);
-                        if(sh.KindId=="secondhand")
-                            for(int i=0;i<goodsTotal;i++)
-                            {
-                                int product=resaleOffset<resaleProducts.Count?resaleProducts[resaleOffset]:0;resaleOffset++;
-                                var model=sh.GoodsItems[i].transform;
-                                for(int j=0;j<model.childCount;j++)model.GetChild(j).gameObject.SetActive(j==product);
-                            }
-                        continue;
-                    }
-                    int boxedHave = counts.TryGetValue((sh.Category, true), out int bh) ? bh : 0;
-                    int looseHave = counts.TryGetValue((sh.Category, false), out int lh) ? lh : 0;
-                    // 整盒摆在最上层，散件摆在下面两层；一件都没有就板上全空，亮红色“缺货”条
-                    int showBoxed = Mathf.Min(sh.MaxItems,Mathf.Min(sh.BoxedItems.Count, boxedHave));
-                    int showLoose = Mathf.Min(Mathf.Max(0,sh.MaxItems-showBoxed),Mathf.Min(sh.LooseItems.Count, looseHave));
-                    counts[(sh.Category,true)]=Mathf.Max(0,boxedHave-showBoxed);
-                    counts[(sh.Category,false)]=Mathf.Max(0,looseHave-showLoose);
-                    if (sh.EmptyMark != null) sh.EmptyMark.SetActive(boxedHave + looseHave == 0);
-                    for (int i = 0; i < sh.BoxedItems.Count; i++) sh.BoxedItems[i].SetActive(i < showBoxed);
-                    for (int i = 0; i < sh.LooseItems.Count; i++) sh.LooseItems[i].SetActive(i < showLoose);
                 }
             }
             Hook(shop);
@@ -1578,6 +1510,12 @@ namespace PCShopSell.Game.Runtime
                         v.DisplayPc = c.DisplayTier >= 0;
                         v.IsGoods = c.GoodsId != null || c.ResaleId>0;
                         v.ResaleId = c.ResaleId;
+                        v.StockModel = c.GoodsId ?? c.Item?.Id;
+                        if (c.ResaleId > 0)
+                        {
+                            var item = s.SpecialBusiness(s.CurrentShop.Place.Id).Used.FirstOrDefault(i => i.Id == c.ResaleId);
+                            if (item != null) v.StockModel = ResaleModel(GameSession.UsedItemPortrait(item), item.Product);
+                        }
                         if (v.DisplayPc)
                         {
                             v.PcTier = c.DisplayTier;
@@ -1589,13 +1527,13 @@ namespace PCShopSell.Game.Runtime
                             else
                             {
                                 v.ItemCat = c.Item.Category;
-                                v.ItemBoxed = c.ItemBoxed;
                             }
                             string kindId = v.IsGoods ? v.GoodsKind : ShelfKinds.ForCategory(v.ItemCat).Id;
                             int shelf = c.PickupShelfIndex.HasValue
                                 ? _shelves.FindIndex(sh => sh.LayoutIndex == c.PickupShelfIndex.Value
                                     && sh.KindId == kindId && sh.IsDisplay == c.FromDisplay)
                                 : -1;
+                            v.PickLayout = shelf >= 0 ? _shelves[shelf].LayoutIndex : -1;
                             Vector3 from = v.Go.transform.position;
                             v.PickSpot = Jitter(shelf >= 0 ? _shelfSpots[shelf]
                                 : v.IsGoods ? GoodsShelfSpot(kindId, from) : ShelfSpotFor(v.ItemCat, from));
@@ -1796,7 +1734,7 @@ namespace PCShopSell.Game.Runtime
             if (v.Phase == 1 && c.GoodsId != null)
                 return $"就要这个！\n<b>{c.ItemName}</b>\n<color={Ok}>{shop.GoodsPriceOf(c.GoodsId)}</color>";
             if (v.Phase == 1 && c.Item != null)
-                return $"就要这个！\n<b>{c.Item.Name}</b>（{(c.ItemBoxed ? "盒装" : "散件")}）\n<color={Ok}>{shop.PriceOf(c.Item, c.ItemBoxed)}</color>";
+                return $"就要这个！\n<b>{c.Item.Name}</b>\n<color={Ok}>{shop.PriceOf(c.Item)}</color>";
             string browsing = BrowseLine(v);
             if (c.Intent == CustomerIntent.Goods)
                 return "看看店里的" + RetailShopTypes.Name(shop.RetailKind).Replace("店", "商品") + "\n" + browsing;

@@ -425,7 +425,7 @@ namespace PCShopSell.Core.Session
             id = o.Id, contractId = o.ContractId, companyBuildPackage = o.CompanyBuildPackage, tier = o.Tier, priceCents = o.Price.Cents, placedAt = o.PlacedAt.TotalMinutes,
             dueAt = o.DueAt.TotalMinutes, partsReserved = o.PartsReserved, mistakes = o.Mistakes, employeeMinutesLeft = o.EmployeeMinutesLeft,
             employeeAssemblyAptitude = o.EmployeeAssemblyAptitude,
-            reservedPartMask = o.ReservedPartMask, boxedPartMask = o.BoxedPartMask,
+            reservedPartMask = o.ReservedPartMask,
         };
 
         private static BuildOrder FromSave(SaveOrder o) =>
@@ -433,7 +433,7 @@ namespace PCShopSell.Core.Session
             {
                 ContractId = o.contractId, CompanyBuildPackage = o.companyBuildPackage, PartsReserved = o.partsReserved, Mistakes = Math.Max(0, o.mistakes), EmployeeMinutesLeft = Math.Max(0, o.employeeMinutesLeft),
                 EmployeeAssemblyAptitude = Math.Max(0, Math.Min(100, o.employeeAssemblyAptitude)),
-                ReservedPartMask = o.reservedPartMask, BoxedPartMask = o.boxedPartMask,
+                ReservedPartMask = o.reservedPartMask,
             };
     }
 }

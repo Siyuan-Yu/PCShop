@@ -93,9 +93,9 @@ namespace PCShopSell.Game.UI
                 }
                 foreach(var line in fill.Parts)
                 {
-                    var part=line.Part;bool boxed=line.Boxed;
-                    WorkbenchPriceRow(shelf,w,part.Name+(boxed?"·盒":"·散"),line.Count+" / "+sim.Stock.CountAll(part),"WorkbenchPart_"+part.Id+(boxed?"_b":"_l"),
-                        ()=>sim.PriceOf(part,boxed).Yuan,sim.PartPriceRange(part,boxed),v=>sim.PartPurchaseIntentAtPrice(part,boxed,v),v=>S.SetWorkbenchPartPrice(shop.Place.Id,part.Id,boxed,v));count++;
+                    var part=line.Part;
+                    WorkbenchPriceRow(shelf,w,part.Name,line.Count+" / "+sim.Stock.CountAll(part),"WorkbenchPart_"+part.Id,
+                        ()=>sim.PriceOf(part).Yuan,sim.PartPriceRange(part),v=>sim.PartPurchaseIntentAtPrice(part,v),v=>S.SetWorkbenchPartPrice(shop.Place.Id,part.Id,v));count++;
                 }
             }
             if(count==0) WbText(shelf,"尚未陈列商品",17,WbDim);

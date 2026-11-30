@@ -589,8 +589,8 @@ namespace PCShopSell.Core.Session
                     else OpenNewShop(place,ShopRentQuote(place),Money.Zero);
                     SetOpeningShopKind("computer");
                     FitStarterShop();
-                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,8);
-                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),true,8);
+                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),8);
+                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),8);
                     CurrentShop.RenovationDay=-1;
                     Flags.Remove(OpeningChoicePrefix+place.Id);
                     UpdateShopFit();
@@ -622,7 +622,7 @@ namespace PCShopSell.Core.Session
                 brand.ShopIds=brand.ShopIds.Union(shops.Select(shop=>shop.Place.Id)).ToArray();
                 foreach(var shop in shops)foreach(string id in new[]{"cpu0","gpu0","ram0"})
                 {
-                    var part=PartCatalog.Get(id);shop.Sim.Stock.ForceAdd(part,true,Math.Max(0,150-shop.Sim.Stock.Count(part,true)));
+                    var part=PartCatalog.Get(id);shop.Sim.Stock.ForceAdd(part,Math.Max(0,150-shop.Sim.Stock.Count(part)));
                 }
                 if(chapter==3)brand.Influence=Math.Max(100,brand.Influence);
                 if(CurrentDistrictNode==null)

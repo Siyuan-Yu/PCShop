@@ -785,8 +785,8 @@ namespace PCShopSell.Core.Session
             }
             else if(kind=="computer")
             {
-                PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,1);
-                PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),true,1);
+                PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),1);
+                PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),1);
             }
             else if(kind==PetShopCatalog.ShopKind)
             {

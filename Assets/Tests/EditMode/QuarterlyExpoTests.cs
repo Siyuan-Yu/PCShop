@@ -63,13 +63,13 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                string p=PartCatalog.All.First().Id;long cash=s.Ledger.Balance.Cents;int stock=s.MainShop.Sim.Stock.Count(PartCatalog.Get(p),true);
+                string p=PartCatalog.All.First().Id;long cash=s.Ledger.Balance.Cents;int stock=s.MainShop.Sim.Stock.Count(PartCatalog.Get(p));
                 Assert.False(s.BookQuarterlyExpo("acceptance-expo",s.MainShop.Place.Id,0,new[]{p},new[]{"momo"}));
-                Assert.AreEqual(cash,s.Ledger.Balance.Cents);Assert.AreEqual(stock,s.MainShop.Sim.Stock.Count(PartCatalog.Get(p),true));
+                Assert.AreEqual(cash,s.Ledger.Balance.Cents);Assert.AreEqual(stock,s.MainShop.Sim.Stock.Count(PartCatalog.Get(p)));
                 var ids=Kols(s,1);cash=s.Ledger.Balance.Cents;
                 Assert.False(s.BookQuarterlyExpo("acceptance-expo",s.MainShop.Place.Id,0,new[]{p,p},ids));
                 Assert.True(s.BookQuarterlyExpo("acceptance-expo",s.MainShop.Place.Id,0,new[]{p},ids));
-                Assert.AreEqual(cash-500000,s.Ledger.Balance.Cents);Assert.AreEqual(stock-100,s.MainShop.Sim.Stock.Count(PartCatalog.Get(p),true));
+                Assert.AreEqual(cash-500000,s.Ledger.Balance.Cents);Assert.AreEqual(stock-100,s.MainShop.Sim.Stock.Count(PartCatalog.Get(p)));
                 cash=s.Ledger.Balance.Cents;Assert.False(s.BookQuarterlyExpo("acceptance-expo",s.MainShop.Place.Id,0,new[]{p},ids));Assert.AreEqual(cash,s.Ledger.Balance.Cents);
                 var snapshot=s.BrandBusiness;snapshot.Exhibits[0].Products[0].Sold=99;snapshot.Exhibits[0].KolIds[0]="bad";
                 Assert.Zero(s.BrandBusiness.Exhibits[0].Products[0].Sold);Assert.AreEqual("momo",s.BrandBusiness.Exhibits[0].KolIds[0]);
@@ -137,7 +137,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(24,e.Journal.Length);Assert.Greater(e.RevenueCents,0);Assert.Greater(Brand(s).Influence,320);
                 Assert.AreEqual(e.KolDayQuotes.Sum() * 4 * 100, e.ExpoWagesCents);
                 Assert.AreEqual(4, s.Ledger.Entries.Count(x => x.Category == "展会KOL站台"));
-                Assert.AreEqual(150-e.Products.Single().Sold,s.MainShop.Sim.Stock.Count(PartCatalog.Get(e.ProductId),true));
+                Assert.AreEqual(150-e.Products.Single().Sold,s.MainShop.Sim.Stock.Count(PartCatalog.Get(e.ProductId)));
                 Assert.AreEqual(e.RevenueCents,s.Ledger.Entries.Where(x=>x.Category=="展会零售").Sum(x=>x.Amount.Cents));
                 Assert.AreEqual(1,s.BrandBusiness.Orders.Length);long cash=s.Ledger.Balance.Cents;Assert.False(s.ChooseExpoAction(e.Id,0));Assert.AreEqual(cash,s.Ledger.Balance.Cents);
                 Assert.GreaterOrEqual(s.Player.Health,30);Assert.GreaterOrEqual(s.Player.Energy,1);
@@ -173,7 +173,7 @@ namespace PCShopSell.Tests
                 var e=Book(s);long cash=s.Ledger.Balance.Cents;Day(s,e.Day+1);
                 var tick=typeof(GameSession).GetMethod("SettleQuarterlyExpoAbsence",BindingFlags.NonPublic|BindingFlags.Instance);
                 tick.Invoke(s,new object[]{e.Day+1});tick.Invoke(s,new object[]{e.Day+1});
-                Assert.True(s.BrandBusiness.Exhibits.Single().Missed);Assert.AreEqual(150,s.MainShop.Sim.Stock.Count(PartCatalog.Get(e.ProductId),true));Assert.AreEqual(cash,s.Ledger.Balance.Cents);
+                Assert.True(s.BrandBusiness.Exhibits.Single().Missed);Assert.AreEqual(150,s.MainShop.Sim.Stock.Count(PartCatalog.Get(e.ProductId)));Assert.AreEqual(cash,s.Ledger.Balance.Cents);
             }
         }
         [Test] public void HeadlessShowHasThreeChoicesKeepsTimeHeldAndCanResumeFromASavedDecision()

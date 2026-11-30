@@ -154,7 +154,7 @@ namespace PCShopSell.Core.Session
                 onlineOrders = Online.Pending.Select(o => new SaveOnlineOrder
                 {
                     id = o.Id, store = o.StoreId, deliverAt = o.DeliverAtMinute, totalCents = o.TotalCents, toHome = o.ToHome, shopId = o.ShopId,
-                    lines = o.Lines.Select(l => new SaveStockLine { part = l.PartId, boxed = true, count = l.Count }).ToArray(),
+                    lines = o.Lines.Select(l => new SaveStockLine { part = l.PartId, count = l.Count }).ToArray(),
                 }).ToArray(),
                 nextOnlineOrderId = Online.NextOrderId,
                 totalOnlineOrders = Online.TotalOrders,
@@ -418,13 +418,13 @@ namespace PCShopSell.Core.Session
         private const string AutoBuildFlag = "employee:auto-build";
 
         private static SaveStockLine[] Lines(Stock stock) =>
-            stock.Lines().Select(l => new SaveStockLine { part = l.Part.Id, boxed = l.Boxed, count = l.Count }).ToArray();
+            stock.Lines().Select(l => new SaveStockLine { part = l.Part.Id, count = l.Count }).ToArray();
 
         private static void Fill(Stock stock, SaveStockLine[] lines)
         {
             foreach (SaveStockLine l in lines ?? Array.Empty<SaveStockLine>())
             {
-                if (PartCatalog.Exists(l.part)) stock.ForceAdd(PartCatalog.Get(l.part), l.boxed, l.count);
+                if (PartCatalog.Exists(l.part)) stock.ForceAdd(PartCatalog.Get(l.part), l.count);
             }
         }
 

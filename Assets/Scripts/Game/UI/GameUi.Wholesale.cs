@@ -42,7 +42,7 @@ namespace PCShopSell.Game.UI
                 Money price = S.OnlinePrice(s, p);
                 _cart.TryGetValue(p.Id, out int n);
                 total += price * n;
-                space += Stock.SpaceOf(p, true, n);
+                space += Stock.SpaceOf(p, n);
                 if (n > 0) picked.Add((part, n, price));
                 RectTransform row = Ui.Row(list, 56, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;

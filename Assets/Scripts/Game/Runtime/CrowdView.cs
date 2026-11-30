@@ -105,10 +105,11 @@ namespace PCShopSell.Game.Runtime
             {
                 var definition = session.CityPerson(state.PersonId); if (definition == null) continue;
                 bool atReception = TryLeisureReception(session, state, out Vector3 reception);
-                bool privateInterior = !atReception && !IsNightRider(session, state)
+                bool atFixture = TryParticipantSpot(session, state, out var feet, out _, out _);
+                bool privateInterior = !atFixture && !atReception && !IsNightRider(session, state)
                     && (session.CityPersonInside(state) || CityPersonInVehicle(state) || _expoPresented.Contains(state.PersonId));
                 if (privateInterior) continue;
-                Vector3 position = atReception ? reception : CityPresentationPosition(session, state);
+                Vector3 position = atFixture ? feet : atReception ? reception : CityPresentationPosition(session, state);
                 if (camera != null)
                 {
                     Vector3 screen = camera.WorldToViewportPoint(position + Vector3.up);
@@ -200,6 +201,18 @@ namespace PCShopSell.Game.Runtime
             return true;
         }
 
+        private bool TryParticipantSpot(GameSession session, CityPersonState person,
+            out Vector3 feet, out Quaternion facing, out float seatHeight)
+        {
+            feet = default; facing = Quaternion.identity; seatHeight = 0;
+            var activity = session.RunningCityActivity;
+            if (person == null || activity == null || person.Route != null || person.ActivityId != activity.Id) return false;
+            for (int i = 0; i < activity.Participants.Length; i++)
+                if (activity.Participants[i].PersonId == person.PersonId)
+                    return CityVenueView.TryActivitySpot(session, _streets, i + 1, out feet, out facing, out seatHeight);
+            return false;
+        }
+
         private Vector3 CityPresentationPosition(GameSession session, CityPersonState person)
         {
             var point = person.Route != null
@@ -220,8 +233,9 @@ namespace PCShopSell.Game.Runtime
                 var state = _citySession.CityPersonState(pair.Key);
                 bool nightRide = IsNightRider(_citySession, state);
                 bool atReception = TryLeisureReception(_citySession, state, out Vector3 reception);
+                bool atFixture = TryParticipantSpot(_citySession, state, out var feet, out var facing, out float seatHeight);
                 bool show = visible && state != null && pair.Key != footballKeeper
-                    && (atReception || nightRide || !_citySession.CityPersonInside(state) && !CityPersonInVehicle(state) && !_expoPresented.Contains(state.PersonId));
+                    && (atFixture || atReception || nightRide || !_citySession.CityPersonInside(state) && !CityPersonInVehicle(state) && !_expoPresented.Contains(state.PersonId));
                 if (view.Go.activeSelf != show) view.Go.SetActive(show);
                 if (!show) continue;
                 if (nightRide && view.NightBike == null)
@@ -231,7 +245,7 @@ namespace PCShopSell.Game.Runtime
                     view.NightBike.localScale = Vector3.one * .9f;
                 }
                 if (view.NightBike != null) view.NightBike.gameObject.SetActive(nightRide);
-                Vector3 position = atReception ? reception : CityPresentationPosition(_citySession, state);
+                Vector3 position = atFixture ? feet : atReception ? reception : CityPresentationPosition(_citySession, state);
                 Vector3 direction = position - view.Go.transform.position;
                 view.Go.transform.position = position;
                 bool participating = state.Route == null && !string.IsNullOrEmpty(state.ActivityId)
@@ -240,7 +254,8 @@ namespace PCShopSell.Game.Runtime
                     direction = (playerRoomPosition ?? StreetWorldBuilder.ToWorld(_citySession.PlayerPosition)) - position;
                 if (pair.Key == Talking && state.Route == null) direction = TalkFace - position;
                 direction.y = 0;
-                if (direction.sqrMagnitude > .00001f && dt > 0)
+                if (atFixture) view.Go.transform.rotation = facing;
+                else if (direction.sqrMagnitude > .00001f && dt > 0)
                     view.Go.transform.rotation = Quaternion.RotateTowards(view.Go.transform.rotation,
                         Quaternion.LookRotation(direction.normalized), 540 * dt);
                 if (view.Motion != null)
@@ -249,7 +264,8 @@ namespace PCShopSell.Game.Runtime
                     view.Motion.ActivityKind = definition?.LogicalId ?? definition?.Id;
                     view.Motion.ActivityOption = participating ? _citySession.RunningCityActivity.ServiceChoice : -1;
                     view.Motion.LocomotionEnabled = state.Route != null && !nightRide;
-                    view.Motion.Seated = participating && _citySession.City.GetPlace(_citySession.RunningCityActivity.VenueId).Business == "venue_restaurant";
+                    view.Motion.SetFurnitureSeatPose(seatHeight, seatHeight > 0 ? 1 : 0);
+                    view.Motion.Seated = !atFixture && participating && _citySession.City.GetPlace(_citySession.RunningCityActivity.VenueId).Business == "venue_restaurant";
                     view.Motion.SetScooterPose(nightRide ? view.NightBike : null);
                 }
             }

@@ -31,6 +31,7 @@ namespace PCShopSell.Game.Runtime
             root.SetParent(parent, false);
             float w = (float)def.Width, d = (float)def.Depth;
             bool c = collider;
+            if (TryInstallModel(root, def, collider, district)) return root.gameObject;
             if (def.IsFixture)
             {
                 ShopFixtures.BuildFixture(root, def, c, shelfKind, district);
@@ -60,9 +61,9 @@ namespace PCShopSell.Game.Runtime
                 case FurnitureCatalog.Fridge: FurniturePropArt.Refrigerator(root, def, c); break;
                 case FurnitureCatalog.TableCooker: TableCooker(root, w, d, c); break;
                 case "stool": Stool(root, c); break;
-                case "fan_broken": Fan(root, c, true); break;
-                case "fan_new":
-                case "fan_fixed": Fan(root, c, false); break;
+                case "fan_broken": Fan(root, c, true, true); break;
+                case "fan_new": Fan(root, c, false, false); break;
+                case "fan_fixed": Fan(root, c, false, true); break;
                 case "junk": Junk(root, c); break;
                 case FurnitureCatalog.HomeBox:
                 case FurnitureCatalog.ShopBox: FurniturePropArt.Carton(root,"Carton",Vector3.zero,new Vector3(w-.04f,.5f,d-.04f),c); break;
@@ -88,6 +89,49 @@ namespace PCShopSell.Game.Runtime
                     break;
             }
             return root.gameObject;
+        }
+
+        private static bool TryInstallModel(Transform root, FurnitureDef def, bool collider, int district)
+        {
+            if (district > 0 && (def.Role == FurnitureRole.Bed || def.Id is "desk" or "wardrobe_wood"
+                or "wardrobe_cloth" or "shop_sofa" or "sofa")) return false;
+            float h = def.Id switch
+            {
+                "restaurant_prep" => 1.04f, "restaurant_stove" => 1.06f, "restaurant_pass" => 1.34f,
+                "bed_board" => .70f, "bed_spring" => .82f, "bed_good" => .91f,
+                "wardrobe_cloth" => 1.67f, "wardrobe_wood" => 1.90f, "fitting_mirror" => 1.79f,
+                "table_cooker" => .95f, "stool" => StoolSeatHeight, "junk" => .60f,
+                "fridge_small" => .90f, "fridge" => 1.73f, "aircon" => .33f, "aircon_large" => .38f,
+                "curtain" => 1.40f, "rug" => .022f, "plant" => .78f, "shop_plant" => 1.28f,
+                "desk" => 1.10f, "sofa" => .84f, "shop_sofa" => .86f, "poster" => 1f,
+                "shop_poster" => 1.30f, "box" => .48f, "shop_box" => .50f, "shop_dispenser" => 1.22f,
+                _ => 0f
+            };
+            if (h <= 0) return false;
+            var model = SceneProductArt.Load(def.Id);
+            if (model == null) return false;
+            float w = (float)def.Width, d = (float)def.Depth;
+            float bottom = def.Id switch
+            {
+                "aircon" or "aircon_large" => 2.23f, "poster" => 1.05f,
+                "shop_poster" => 1.90f, "curtain" => 1.02f, _ => 0f
+            };
+            var foot = new Vector3(0,bottom,def.Slot == FurnitureSlot.Wall ? -d * .5f : 0);
+            var size = new Vector3(w,h,d);
+            SceneProductArt.Furniture(root,model,size,foot);
+            if (collider)
+            {
+                var pick = root.gameObject.AddComponent<BoxCollider>();
+                pick.center = foot + Vector3.up * h * .5f;
+                pick.size = size;
+            }
+            if (def.Role == FurnitureRole.Bed)
+            {
+                var surface = PropForms.Group(root,"Mattress",Vector3.up *
+                    (def.Id == "bed_good" ? .64f : def.Id == "bed_spring" ? .58f : .44f));
+                surface.localScale = new Vector3(1,0,1);
+            }
+            return true;
         }
 
         private static void SpecialFurniture(Transform root, FurnitureDef def, bool collider)
@@ -162,34 +206,31 @@ namespace PCShopSell.Game.Runtime
                     PropForms.Box(root, "ScaleBase", .327f, .828f, -.05f, .265f, .114f, .219f, steel);
                     PropForms.Box(root, "ScaleTray", .327f, .897f, -.04f, .243f, .022f, .167f, PropForms.Pigment("AAA797"));
                     PropForms.Box(root, "ScaleReadout", .327f, .845f, -.163f, .115f, .034f, .013f, dark);
-                    Vector3 low = new Vector3(-.38f, .789f, .206f), hinge = new Vector3(-.38f, 1.275f, .18f);
-                    PropForms.Tube(root, "LampArm", low, hinge, .027f, dark);
-                    PropForms.Tube(root, "LampArm", hinge, new Vector3(-.30f, 1.331f, -.038f), .027f, dark);
-                    PropForms.Box(root, "LampShade", -.30f, 1.315f, -.065f, .205f, .080f, .117f, PropForms.Pigment("777D5C"));
-                    PropForms.Box(root, "Diffuser", -.30f, 1.273f, -.065f, .174f, .012f, .091f, PropForms.Cream);
+                    WorkbenchDetail.Appraisal(root,d);
                     break;
                 case "used_repairbench":
                     PropForms.Box(root, "RepairMat", 0, .791f, -.031f, w * .72f, .02f, d * .59f, PropForms.Pigment("637666"));
                     PropForms.Box(root, "ToolRack", 0, 1.081f, d * .425f, w * .84f, .447f, .076f, wood);
                     for (int i = 0; i < 6; i++)
                         PropForms.Box(root, "RackSlot", (i - 2.5f) * w * .119f, 1.165f, d * .425f - .042f, .039f, .027f, .013f, dark);
-                    for (int i = 0; i < 4; i++)
+                    for (int i = 1; i < 3; i++)
                     {
                         float x = (i - 1.5f) * w * .14f;
                         PropForms.Box(root, "ToolShank", x, 1.106f, d * .425f - .054f, .025f, .162f, .021f, steel);
                         PropForms.Box(root, "ToolGrip", x, 1.042f, d * .425f - .058f, .043f, .083f, .033f, PropForms.Pigment(i % 2 == 0 ? "976044" : "5B625B"));
                     }
+                    WorkbenchDetail.Repair(root,w,d);
                     PropForms.Box(root, "Vise", w * .289f, .866f, -.11f, .211f, .171f, .15f, PropForms.Pigment("586A6C"));
                     PropForms.Box(root, "ViseJaw", w * .289f, .958f, -.164f, .206f, .033f, .058f, steel);
                     PropForms.Tube(root, "ViseHandle", new Vector3(w * .289f - .082f, .873f, -.202f),
                         new Vector3(w * .289f + .082f, .873f, -.202f), .015f, steel);
                     break;
                 default:
+                    WorkbenchDetail.Paint(root);
                     Material enamel = PropForms.Pigment("7F887A");
                     PropForms.Box(root, "SprayBooth", 0, 1.087f, d * .385f, w * .78f, .558f, .08f, enamel);
                     PropForms.Box(root, "SprayHood", 0, 1.389f, .161f, w * .78f, .077f, .43f, enamel);
-                    foreach (int side in new[] { -1, 1 })
-                        PropForms.Box(root, "SpraySide", side * w * .365f, 1.108f, .163f, .043f, .508f, .361f, enamel);
+                    WorkbenchDetail.SprayPanels(root,w,enamel);
                     PropForms.Box(root, "FilterFrame", 0, 1.144f, d * .385f - .047f, .53f, .256f, .019f, dark);
                     for (int i = 0; i < 8; i++)
                         PropForms.Box(root, "MeshFilter", 0, 1.023f + i * .031f, d * .385f - .062f, .499f, .014f, .009f, steel);
@@ -380,8 +421,9 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        private static void Fan(Transform root, bool collider, bool broken)
+        private static void Fan(Transform root, bool collider, bool broken, bool deskFan)
         {
+            if (deskFan) root = PropForms.Group(root,"DeskFan");
             var housing = PropForms.Pigment(broken ? "96917E" : "A4A7A7");
             var metal = Mats.Lit(broken ? ArtDirection.Hex("777363") : ArtDirection.Hex("868A8D"), .22f, .26f);
             var grille = Mats.Lit(new Color(.56f, .56f, .58f), .27f, .32f);
@@ -406,7 +448,18 @@ namespace PCShopSell.Game.Runtime
 
             var head = new GameObject("Head").transform;
             head.SetParent(root, false);
-            head.localPosition = new Vector3(0, 1.1f, 0);
+            if (deskFan)
+            {
+                foreach (Transform part in root)
+                {
+                    if (part == head || part.name == "Base" || part.name == "BaseTop") continue;
+                    var p = part.localPosition;
+                    part.localPosition = new Vector3(p.x,.06f + (p.y-.06f)*.31f,p.z);
+                    var size = part.localScale;
+                    part.localScale = new Vector3(size.x,size.y*.31f,size.z);
+                }
+            }
+            head.localPosition = new Vector3(0, deskFan ? .40f : 1.1f, 0);
             head.localRotation = broken ? Quaternion.Euler(-25f, 0, 0) : Quaternion.identity;
             var motor = Prims.Shape(PrimitiveType.Cylinder, head, "MotorHousing", new Vector3(0, 0, .057f),
                 new Vector3(.158f, .056f, .158f), housing);
@@ -485,7 +538,15 @@ namespace PCShopSell.Game.Runtime
         private static void Led(Transform r, float w)
         {
             Prims.Box(r, "Frame", new Vector3(0, 2.45f, -0.05f), new Vector3(w + 0.08f, 0.5f, 0.08f), Mats.Lit(new Color(0.08f, 0.08f, 0.1f)));
-            Prims.Box(r, "Screen", new Vector3(0, 2.45f, -0.1f), new Vector3(w, 0.42f, 0.02f), Mats.Glow(new Color(0.9f, 0.3f, 0.5f), new Color(2.6f, 0.7f, 1.6f), false));
+            var m = new VenueMesh();
+            m.Box(new Vector3(0,2.45f,-.101f),w,.42f,.012f,PropForms.Ink);
+            var light = Mats.Glow(ArtDirection.Hex("D48347"),new Color(.66f,.19f,.045f),false);
+            for(int x=0;x<40;x++)
+                for(int y=0;y<9;y++)
+                    if (Mathf.Abs(y - (4f + Mathf.Sin(x*.21f)*2.4f + Mathf.Sin(x*.63f)*.72f)) < 1.2f)
+                        m.Box(new Vector3((x-19.5f)*w/43f,2.45f+(y-4)*.032f,-.112f),w/58f,.024f,.006f,light);
+            foreach(float x in new[]{-.35f,.35f})m.Box(new Vector3(x*w,2.75f,-.04f),.046f,.16f,.055f,PropForms.Ink);
+            m.Build(r,"点阵灯珠与挂耳");
         }
 
         // ---------- 地面装饰 ----------
@@ -505,11 +566,11 @@ namespace PCShopSell.Game.Runtime
 
         private static void HomeWorkbench(Transform root, float width, float depth, bool collider)
         {
-            var chassis = Mats.Lit(new Color(.12f, .16f, .20f), .46f, .3f);
-            var aluminum = Mats.Lit(new Color(.43f, .52f, .59f), .52f, .38f);
-            var inset = Mats.Lit(new Color(.055f, .08f, .11f), .27f);
-            var cyan = Mats.Glow(new Color(.05f, .45f, .54f), new Color(.12f, .95f, 1.2f), nightOnly: false);
-            var amber = Mats.Glow(new Color(.75f, .42f, .12f), new Color(1f, .55f, .14f), nightOnly: false);
+            var chassis = Mats.Lit(ArtDirection.Hex("494949"), .34f, .22f);
+            var aluminum = Mats.Lit(ArtDirection.Hex("747773"), .38f, .3f);
+            var inset = Mats.Lit(ArtDirection.Hex("373936"), .27f);
+            var cyan = Mats.Glow(ArtDirection.Hex("547E79"), new Color(.07f, .25f, .23f), nightOnly: false);
+            var amber = Mats.Glow(ArtDirection.Hex("AE8F57"), new Color(.36f, .20f, .055f), nightOnly: false);
 
             Prims.Box(root, "ConsoleTop", new Vector3(0, .84f, 0), new Vector3(width, .10f, depth), chassis, collider);
             Prims.Box(root, "ConsoleTrim", new Vector3(0, .781f, 0), new Vector3(width - .035f, .048f, depth - .02f), aluminum);
@@ -532,8 +593,7 @@ namespace PCShopSell.Game.Runtime
             BuildWorkbenchDisplay(root, new Vector3(width * .335f, 1.19f, .15f), .45f, .36f, 15, chassis, amber, collider);
 
             Prims.Box(root, "KeyboardDeck", new Vector3(-.11f, .911f, -.16f), new Vector3(.56f, .042f, .24f), inset);
-            for (int row = 0; row < 3; row++)
-                Prims.Box(root, "KeyboardRow", new Vector3(-.11f, .934f, -.23f + row * .062f), new Vector3(.44f, .009f, .028f), aluminum);
+            WorkbenchDetail.Keyboard(root,new Vector3(-.11f,.936f,-.16f),.50f,.186f);
             Prims.Box(root, "Touchpad", new Vector3(.39f, .908f, -.17f), new Vector3(.26f, .027f, .23f), aluminum);
             Prims.Box(root, "TouchpadSurface", new Vector3(.39f, .923f, -.17f), new Vector3(.21f, .008f, .18f), inset);
             Prims.Box(root, "ControlKey", new Vector3(.73f, .907f, -.17f), new Vector3(.095f, .033f, .07f), cyan);

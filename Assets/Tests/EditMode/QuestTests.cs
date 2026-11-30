@@ -324,12 +324,12 @@ namespace PCShopSell.Tests
         {
             GameSession s = Make(true);
             foreach (var p in PCShopSell.Core.Catalog.PartCatalog.All)
-                s.PlayerShop.Stock.TryRemove(p, true, s.PlayerShop.Stock.CountAll(p));
+                s.PlayerShop.Stock.TryRemove(p, s.PlayerShop.Stock.CountAll(p));
             Assert.AreEqual("stock", s.CurrentQuest().Id);
-            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("ram0"), true, 10);
+            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("ram0"), 10);
             Assert.AreEqual("sale", s.CurrentQuest().Id, "先经营一个品类即可开业");
-            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("ssd0"), true, 1);
-            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("cpu0"), true, 1);
+            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("ssd0"), 1);
+            s.PlayerShop.Stock.ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get("cpu0"), 1);
             Assert.AreEqual("sale", s.CurrentQuest().Id);
         }
 
@@ -518,7 +518,7 @@ namespace PCShopSell.Tests
             {
                 s.EventsEnabled = false;
                 var order = s.PlayerShop.AddContractOrder(null, 0, Money.FromYuan(3000), s.Clock.Now.AddMinutes(2880));
-                foreach (var p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+                foreach (var p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, 1);
                 s.RefreshQuestProgress();
                 Assert.False(s.QuestCompleted("build"));
                 Assert.True(s.PlayerShop.ReserveBuild(order.Id));
@@ -642,7 +642,7 @@ namespace PCShopSell.Tests
                 FinishBefore(s, "build");
                 Assert.AreEqual("build", s.CurrentQuest().Id);
                 var order = s.PlayerShop.AddContractOrder(null, 0, Money.FromYuan(3000), s.Clock.Now.AddMinutes(2880));
-                foreach (var p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+                foreach (var p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, 1);
                 Assert.True(s.PlayerShop.CompleteBuild(order.Id));
                 Assert.AreEqual("restock", s.CurrentQuest().Id);
                 Assert.False(s.Flags.Contains("tutorial:issued:enterprise"));

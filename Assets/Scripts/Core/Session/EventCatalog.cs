@@ -29,7 +29,7 @@ namespace PCShopSell.Core.Session
             List<StockLine> lines = s.PlayerShop.Stock.Lines();
             if (lines.Count == 0) return null;
             StockLine l = lines[s.Random.Next(0, lines.Count)];
-            s.PlayerShop.Stock.TryRemove(l.Part, l.Boxed, 1);
+            s.PlayerShop.Stock.TryRemove(l.Part, 1);
             return l.Part.Name;
         }
 

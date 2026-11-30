@@ -332,7 +332,7 @@ namespace PCShopSell.Game.UI
             double? seconds = S.PlayerShop.CheckoutElapsedSeconds(customer);
             string patience = seconds.HasValue ? (seconds.Value >= 12 ? $"<color=#9C4634>已等 {seconds.Value:0} 秒，请尽快结账</color>" : $"已等 {seconds.Value:0} 秒") : $"等了 {waited} 游戏分钟";
             string productType = customer.DisplayTier >= 0 ? "展示机" : customer.ResaleId > 0 ? "二手"
-                : customer.GoodsId != null ? "杂货" : customer.ItemBoxed ? "盒装" : "散件";
+                : customer.GoodsId != null ? "杂货" : "配件";
             string display = customer.FromDisplay ? $"展示台 +{ShopSimulation.DisplayPremiumPercent}% · " : "";
             return $"{customer.ItemName}（{productType}） <color=#386047>{customer.Spend}</color>\n<size=15>{display}{patience}</size>";
         }
@@ -344,7 +344,7 @@ namespace PCShopSell.Game.UI
         private float _dockScrollOffset;
         private string _stockViewSignature;
         private string StockViewSignature()=>S.CurrentShop.Place.Id+"|"+S.RetailKind+"|"
-            +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Boxed+":"+l.Count))+"|"
+            +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Count))+"|"
             +string.Join(";",S.PlayerShop.Stock.GoodsLines().Select(l=>l.Key+":"+l.Value))+"|"+S.HasWarehouseHere+"|"
             +string.Join(";",S.ShopLayout.Select(p=>p.Id+":"+p.Item+":"+p.DisplayLimit))+"|"
             +string.Join(";",CollectBox().Select(b=>b.Key+":"+b.Count+":"+b.Kg))+"|"+string.Join(",",S.PlayerShop.DisplayPcs)
@@ -861,7 +861,7 @@ namespace PCShopSell.Game.UI
             {
                 var fill=shop.ShelfFillOf(kind);
                 foreach(var line in fill.Parts)
-                    shown["part:"+line.Part.Id+(line.Boxed?":b":":l")]=line.Count;
+                    shown["part:"+line.Part.Id]=line.Count;
                 foreach(var line in fill.Goods)
                     shown["stockgift:"+line.Key]=line.Value;
                 foreach(var offer in fill.Resale) resaleOnShelf.Add(offer.Id);
@@ -946,8 +946,8 @@ namespace PCShopSell.Game.UI
             var details = Ui.FlatPanel(card, $"ShelfItems_{layoutIndex}", Ui.FlatWell, Ui.FlatCardEdge).rectTransform;
             Ui.VList(details, 2, 8);
             foreach (var line in fill.Parts)
-                ReadOnlyStock(details, line.Part.Id, line.Part.Name + (line.Boxed ? " · 盒装" : " · 散件"), line.Count,
-                    "ShelfPart_" + line.Part.Id + (line.Boxed ? "_b" : "_l"));
+                ReadOnlyStock(details, line.Part.Id, line.Part.Name, line.Count,
+                    "ShelfPart_" + line.Part.Id);
             foreach (var line in fill.Goods)
                 ReadOnlyStock(details, line.Key, Gifts.Get(line.Key).Name, line.Value, "ShelfGoods_" + line.Key);
             foreach (var offer in fill.Resale)
@@ -1084,17 +1084,16 @@ namespace PCShopSell.Game.UI
                 foreach (var item in fills.SelectMany(fill => fill.Parts).Where(item => item.Count > 0))
                 {
                     var part = item.Part;
-                    bool boxed = item.Boxed;
-                    string key = part.Id + (boxed ? "_boxed" : "_loose");
+                    string key = part.Id;
                     if (!rows.TryGetValue(key, out var row))
                     {
-                        rows[key] = row = CreateRow(key, part.Id, part.Name + (boxed ? " · 盒装" : " · 散件"), PartUnitKg(part, boxed),
-                            markup => shop.PriceOf(part, boxed, markup), price => shop.PartPurchaseIntentAtPrice(part, boxed, price.Yuan),
+                        rows[key] = row = CreateRow(key, part.Id, part.Name, PartUnitKg(part),
+                            markup => shop.PriceOf(part, markup), price => shop.PartPurchaseIntentAtPrice(part, price.Yuan),
                             () => OpenWindow("调价 · " + part.Name, 600, 300, w =>
                             {
-                                Para(w.Content, part.Name + " · " + (boxed ? "盒装" : "散件"), 17);
-                                Ui.Size(ShelfSaleTag(w, w.Content, key, shop.PriceOf(part, boxed).Yuan, shop.PartPriceRange(part, boxed),
-                                    value => shop.PartPurchaseIntentAtPrice(part, boxed, value), value => { S.ConfirmPartSalePrice(part, boxed, value); RefreshAll(draftMarkup); }), -1, 100);
+                                Para(w.Content, part.Name, 17);
+                                Ui.Size(ShelfSaleTag(w, w.Content, key, shop.PriceOf(part).Yuan, shop.PartPriceRange(part),
+                                    value => shop.PartPurchaseIntentAtPrice(part, value), value => { S.ConfirmPartSalePrice(part, value); RefreshAll(draftMarkup); }), -1, 100);
                             }), () => shop.HasPartMarkup(part), () => shop.SetPartMarkup(part, null));
                     }
                     Show(key, row, item.Count);

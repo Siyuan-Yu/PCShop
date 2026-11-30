@@ -144,7 +144,7 @@ namespace PCShopSell.Tests
             ShopSettings s = ShopSimulationTests.BusySettings(); // 默认的杂货兴趣
             Rig r = MakeSim(s);
             r.Shop.SetShelfCapacity(DrinkShelf);
-            foreach (PartDef p in PartCatalog.All) r.Shop.Stock.ForceAdd(p, true, 500);
+            foreach (PartDef p in PartCatalog.All) r.Shop.Stock.ForceAdd(p, 500);
             r.Shop.Stock.ForceAddGoods(Gifts.Soda, 100);
             r.Clock.Advance(240);
             int goodsSold = 100 - r.Shop.Stock.GoodsCount(Gifts.Soda);

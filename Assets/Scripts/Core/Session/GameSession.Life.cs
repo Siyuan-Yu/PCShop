@@ -215,10 +215,11 @@ namespace PCShopSell.Core.Session
                 Player.SleepDebt = Math.Max(0, 8 - SleepHoursLast24);
                 if (SleepHoursLast24 >= 8 - 1e-9) Player.Energy = Player.MaxEnergy;
                 Player.Energy = Math.Min(Player.MaxEnergy, Player.Energy);
-                FinishCityClimateSleep(minutes);
-                SynchronizeEnergyExhaustion();
                 long duration = Clock.Now.TotalMinutes - start;
-                if (duration > 0 && !IsGameOver && CurrentPlace == residence && CanSleepAt(residence))
+                bool finishedAtResidence = duration > 0 && !IsGameOver && CurrentPlace == residence && CanSleepAt(residence);
+                if (finishedAtResidence) FinishResidenceSleep(residence, start, duration);
+                SynchronizeEnergyExhaustion();
+                if (finishedAtResidence)
                     ResidenceSleepFinished?.Invoke(duration);
                 finished?.Invoke();
             });

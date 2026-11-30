@@ -291,7 +291,9 @@ namespace PCShopSell.Game.Runtime
             var activity=publicSpace?s.RunningCityActivity:null;
             _motion.ActivityKind=activity!=null?s.CityActivityService(activity)?.LogicalId??s.CityActivityService(activity)?.Id:null;
             _motion.ActivityOption=activity?.ServiceChoice??-1;
-            _motion.Seated=activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
+            bool atFixture = CityVenueView.TryActivitySpot(s, streets, 0, out var feet, out var facing, out float seatHeight);
+            _motion.SetFurnitureSeatPose(seatHeight, seatHeight > 0 ? 1 : 0);
+            _motion.Seated=!atFixture && activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
             if(activity!=null)
             {
                 foreach(var participant in activity.Participants)
@@ -308,7 +310,11 @@ namespace PCShopSell.Game.Runtime
                 }
             }
             if(_activityName!=null){_activityName.gameObject.SetActive(activity!=null);_activityName.rotation=CameraRig.Rotation;}
-            if (roomPosition.HasValue)
+            if (atFixture)
+            {
+                _root.transform.SetPositionAndRotation(feet, facing);
+            }
+            else if (roomPosition.HasValue)
             {
                 _root.transform.rotation = Quaternion.Slerp(_root.transform.rotation, Quaternion.LookRotation(roomFacing),
                     1f - Mathf.Exp(-dt * 12f));
@@ -334,7 +340,7 @@ namespace PCShopSell.Game.Runtime
             bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && v == VehicleKind.EBike);
             _figure.SetActive(ridingScooter || publicSpace || (!(v == VehicleKind.Taxi && s.Trip != null) && v != VehicleKind.Car && v != VehicleKind.Van));
             float lift = !publicSpace && !nightRide && v == VehicleKind.Tricycle ? .35f : 0f;
-            _motion.LocomotionEnabled = !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);
+            _motion.LocomotionEnabled = !atFixture && !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);
             if (nightRide)
             {
                 var route = activity.PlayerVenueRoute;

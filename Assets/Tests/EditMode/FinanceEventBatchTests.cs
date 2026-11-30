@@ -32,7 +32,7 @@ namespace PCShopSell.Tests
         { s.Clock.Restore(new GameDate((int)(at / 1440)), (int)(at % 1440)); s.Player.Health = s.Player.Hunger = s.Player.Energy = 100; }
         private static void Stock(GameSession s)
         {
-            s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 20);
+            s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("ram0"), 20);
             s.MainShop.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string, double> { { "memory", 100 } });
         }
         private static void Sale(GameSession s, long cents, string person = "zhou")
@@ -40,7 +40,7 @@ namespace PCShopSell.Tests
             var sim = s.MainShop.Sim; sim.CheckoutClock = () => double.NaN; sim.Accepted = PaymentMethods.Cash;
             int id = 100 + sim.TodayCustomers + (int)sim.TodaySales.Yuan;
             sim.RestoreCityCustomers(new CitySavedShopVisits { shopId = s.MainShop.Place.Id, nextCustomerId = id + 1, queue = new[] { id }, customers = new[] {
-                new CitySavedCustomer { id = id, personId = person, intent = (int)CustomerIntent.Retail, state = (int)CustomerState.WaitingCheckout, itemId = "ram0", boxed = true, cash = true,
+                new CitySavedCustomer { id = id, personId = person, intent = (int)CustomerIntent.Retail, state = (int)CustomerState.WaitingCheckout, itemId = "ram0", cash = true,
                     arrived = s.Clock.Now.TotalMinutes - 5, ready = s.Clock.Now.TotalMinutes - 2, waiting = s.Clock.Now.TotalMinutes - 1, spendCents = cents, goodsExpiry = -1 } } });
             Assert.GreaterOrEqual(sim.Checkout(id), 0);
         }
@@ -142,10 +142,10 @@ namespace PCShopSell.Tests
         [TestCase(0)] [TestCase(1)]
         public void FlashSaleIsActualProductPricingWithNoInstantIncomeAndExpires(int choice)
         {
-            using var s = Make(); Stock(s); var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0"), true); var cash = s.Ledger.Balance;
-            Resolve(s, "shop_flash_sale", choice); Assert.AreEqual(normal.Scale(.9), s.PlayerShop.PriceOf(PartCatalog.Get("ram0"), true));
+            using var s = Make(); Stock(s); var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0")); var cash = s.Ledger.Balance;
+            Resolve(s, "shop_flash_sale", choice); Assert.AreEqual(normal.Scale(.9), s.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
             Assert.AreEqual(cash - Money.FromYuan(choice == 1 ? 1000 : 0), s.Ledger.Balance);
-            using var loaded = Reload(s); Time(loaded, loaded.EventFlashSales.Single().Until); Assert.AreEqual(normal, loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0"), true));
+            using var loaded = Reload(s); Time(loaded, loaded.EventFlashSales.Single().Until); Assert.AreEqual(normal, loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
         }
         [Test] public void FollowupRequiresRealPreviousInspectionAndDoesNotSettleTwice()
         {
@@ -165,7 +165,7 @@ namespace PCShopSell.Tests
         [Test] public void FlashQuotaIncludesWaitingCustomersAndSurvivesSaveWithoutADoubleDiscount()
         {
             using var s = Make(); Stock(s); s.PlayerShop.Markup = .5; s.PlayerShop.Accepted = PaymentMethods.Cash;
-            var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0"), true);
+            var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0"));
             Resolve(s, "shop_flash_sale", 0);
             var arrive = typeof(ShopSimulation).GetMethod("ArriveReferral", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             for (int i = 0; i < 12; i++) arrive.Invoke(s.PlayerShop, new object[] { PartCatalog.Get("ram0"), null, true, 10000000L, false, null, false });

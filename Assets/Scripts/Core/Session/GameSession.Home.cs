@@ -101,22 +101,21 @@ namespace PCShopSell.Core.Session
 
         /// <summary>睡眠质量倍数：摆出来的最好的床 + 空调/风扇/窗帘 + 装饰分（上限 +0.08）。没有床只能睡地上。</summary>
         public double HomeSleepQuality => HasSecondaryResidenceWarehouse
-            ? BedSleepQuality(PlacedDefs(SecondaryLayoutHere())) + ResidentialTier(CurrentPlace) * .08
+            ? ResidenceSleepQuality(SecondaryLayoutHere(), CurrentPlace.Id, ResidentialTier(CurrentPlace))
             : PrimaryHomeSleepQuality;
 
         private static double BedSleepQuality(IEnumerable<FurnitureDef> defs) =>
             defs.Where(d => d.Role == FurnitureRole.Bed).Select(d => d.BedQuality).DefaultIfEmpty(NoBedSleepQuality).Max();
 
-        public double PrimaryHomeSleepQuality
+        public double PrimaryHomeSleepQuality => ResidenceSleepQuality(_homeLayout, Home.Id, HomeTier);
+
+        private double ResidenceSleepQuality(IEnumerable<PlacedFurniture> layout, string placeId, int tier)
         {
-            get
-            {
-                var defs = PlacedDefs(_homeLayout).ToList();
-                double bed = BedSleepQuality(defs);
-                double bonus = defs.Where(d => !CityWeather.IsDevice(d.Id)).Sum(d => d.SleepBonus);
-                double appeal = defs.Sum(d => d.Appeal);
-                return bed + bonus + HomeSeasonalFacilityBonus + Math.Min(0.08, 0.01 * appeal) + HomeTier * .08;
-            }
+            var defs = PlacedDefs(layout).ToList();
+            double bed = BedSleepQuality(defs);
+            double bonus = defs.Where(d => !CityWeather.IsDevice(d.Id)).Sum(d => d.SleepBonus);
+            double appeal = defs.Sum(d => d.Appeal);
+            return bed + bonus + SeasonalSleepFacilityBonus(placeId) + Math.Min(0.08, 0.01 * appeal) + tier * .08;
         }
 
         /// <summary>每月水电（摆出来的电器）。</summary>
@@ -837,7 +836,7 @@ namespace PCShopSell.Core.Session
                 boxFurnIds = HomeBox.FurnitureLines.Select(kv => kv.Key).ToArray(),
                 boxFurnCounts = HomeBox.FurnitureLines.Select(kv => kv.Value).ToArray(),
                 boxPartIds = HomeBoxParts.Lines().Select(l => l.Part.Id).ToArray(),
-                boxPartBoxed = HomeBoxParts.Lines().Select(l => l.Boxed).ToArray(),
+
                 boxPartCounts = HomeBoxParts.Lines().Select(l => l.Count).ToArray(),
                 mallStashIds = _mallStash.Select(l => l.Id).ToArray(),
                 mallStashCounts = _mallStash.Select(l => l.Count).ToArray(),
@@ -969,7 +968,7 @@ namespace PCShopSell.Core.Session
             string[] bp = h.boxPartIds ?? Array.Empty<string>();
             for (int i = 0; i < bp.Length; i++)
                 if (PartCatalog.Exists(bp[i]) && h.boxPartCounts != null && i < h.boxPartCounts.Length)
-                    HomeBoxParts.ForceAdd(PartCatalog.Get(bp[i]), h.boxPartBoxed != null && i < h.boxPartBoxed.Length && h.boxPartBoxed[i], h.boxPartCounts[i]);
+                    HomeBoxParts.ForceAdd(PartCatalog.Get(bp[i]), h.boxPartCounts[i]);
             string[] fids = h.packFurnIds ?? Array.Empty<string>();
             for (int i = 0; i < fids.Length; i++)
                 if (h.packFurnCounts != null && i < h.packFurnCounts.Length) Backpack.AddFurniture(fids[i], h.packFurnCounts[i]);

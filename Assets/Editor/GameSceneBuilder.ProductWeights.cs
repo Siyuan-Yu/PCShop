@@ -27,9 +27,9 @@ namespace PCShopSell.EditorTools
             bool HasWeight(string name, double kg) => _game.Ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Text>())
                 .Any(t => t.gameObject.activeInHierarchy && t.text.Contains(name) && t.text.Contains("\n<size=13><color=#A8B0BA>") && t.text.Contains(kg.ToString("0.###") + " 千克"));
             void Enter(Place p) { _game.Ui.CloseAllWindows(); Teleport(s, p.Id); _game.Ui.OnEnteredPlace(p); Frame(0); }
-            var cpu = PartCatalog.Get("cpu0"); double cpuKg = Stock.SpaceOf(cpu, true, 1) * Backpack.KgPerSpace;
+            var cpu = PartCatalog.Get("cpu0"); double cpuKg = Stock.SpaceOf(cpu, 1) * Backpack.KgPerSpace;
             var stall = s.City.Places.First(p => p.Kind == PlaceKind.Wholesaler && s.StallSells(p, cpu));
-            Enter(stall); Check(HasWeight(cpu.Name, cpuKg), "档口商品名称下显示与盒装承重一致的千克重量");
+            Enter(stall); Check(HasWeight(cpu.Name, cpuKg), "档口商品名称下显示与库存承重一致的千克重量");
             ActiveButtons().First(b => b.name == "QuantityPlus_part:cpu0").onClick.Invoke(); Frame(0);
             Check(HasWeight(cpu.Name, cpuKg) && s.CartAmount("part:cpu0") == 1, "购物车继续显示单件和本批重量");
             s.ClearCart();
@@ -45,7 +45,7 @@ namespace PCShopSell.EditorTools
             ClickGuideButton("大米"); Check(HasWeight("大米", GameSession.RiceBagKg), "网购大米显示整袋重量而非散装步长");
             _game.Ui.CloseAllWindows(); s.Online.Discover(Online1788.Stores[0].Id); _game.Ui.OpenWholesaleApp(); Frame(0);
             ActiveButtons().First(b => ButtonText(b).StartsWith(Online1788.Stores[0].Name)).onClick.Invoke(); Frame(0);
-            Check(HasWeight(cpu.Name, cpuKg), "1788批发商品显示盒装实际重量");
+            Check(HasWeight(cpu.Name, cpuKg), "1788批发商品显示配件单件重量");
             _game.Ui.CloseAllWindows(); s.DebugRentStarterShop(computerScenario: true); Enter(s.MainShop.Place);
             s.MainShop.Buyer = new Employee { Name = "测试采购", DailyWageYuan = 150 };
             var buyer = s.Employees.First(e => e.Role == EmployeeRole.Buyer);
@@ -53,9 +53,9 @@ namespace PCShopSell.EditorTools
             Check(HasWeight(cpu.Name, cpuKg), "员工采购商品显示UnitKg重量");
             _game.Ui.CloseAllWindows();
             int shelf = s.ShelfIndexes().First(); s.SetShelfKind(shelf, ShelfKinds.ForCategory(PartCategory.Cpu).Id);
-            s.PlayerShop.Stock.TryAdd(cpu, true, 2); s.PlayerShop.Stock.TryAdd(cpu, false, 2);
+            s.PlayerShop.Stock.TryAdd(cpu, 4);
             _game.Ui.OpenShelfWindow(shelf); Frame(0);
-            Check(HasWeight(cpu.Name, cpuKg) && HasWeight(cpu.Name, Stock.SpaceOf(cpu, false, 1) * Backpack.KgPerSpace), "货架盒装与散件分别显示不同实际重量");
+            Check(HasWeight(cpu.Name, cpuKg), "货架显示该型号的单件重量");
             _game.Ui.CloseAllWindows();
         });
     }

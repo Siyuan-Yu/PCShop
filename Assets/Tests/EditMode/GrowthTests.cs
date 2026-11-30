@@ -117,7 +117,7 @@ namespace PCShopSell.Tests
         {
             GameSession s = InShop();
             PartDef ram = PartCatalog.Get("ram0");
-            s.PlayerShop.Stock.ForceAdd(ram, true, 50);
+            s.PlayerShop.Stock.ForceAdd(ram, 50);
             s.PlayerShop.Markup = 0.9;
             s.PlayerShop.Reputation = 10;
             Buy(s, ShopUpgrades.Qr);
@@ -260,7 +260,7 @@ namespace PCShopSell.Tests
                 string progress = System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("PCSHOP_QA_RESULTS")
                     ?? System.IO.Path.GetTempPath(), "random-events-" + seed + ".txt");
                 s.EventsEnabled = true;
-                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 10);
+                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 10);
                 s.PlayerShop.Reputation = 10;
                 for (int day = 0; day < 60 && !s.IsGameOver; day++)
                 {
@@ -359,7 +359,7 @@ namespace PCShopSell.Tests
             s.PlayerShop.SetHours(0,1440);s.PlayerShop.ForcedClosed=false;s.PlayerShop.NotFitted=false;
             s.SetShopMainCategory("computer");
             s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"memory",60}});
-            s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 5);
+            s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 5);
             Assert.IsTrue(EventCatalog.Get("thief").When(s));
             s.RaiseEvent("thief");
             Assert.IsFalse(s.IsChoiceEnabled(s.PendingEvent.Choices[1]));
@@ -372,7 +372,7 @@ namespace PCShopSell.Tests
             before = s.PlayerShop.Stock.CountAll(PartCatalog.Get("ram0"));
             Assert.IsTrue(s.ResolveEvent(2));
             Assert.That(before - s.PlayerShop.Stock.CountAll(PartCatalog.Get("ram0")), Is.InRange(1, 3));
-            s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 5);
+            s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 5);
             s.GrantUpgrade(ShopUpgrades.Cctv);
             s.RaiseEvent("thief");
             Assert.IsTrue(s.IsChoiceEnabled(s.PendingEvent.Choices[1]));
@@ -387,7 +387,7 @@ namespace PCShopSell.Tests
             s.PlayerShop.SetHours(0,1440);s.PlayerShop.ForcedClosed=false;s.PlayerShop.NotFitted=false;
             s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"memory",60}});
             PartDef ram = PartCatalog.Get("ram0");
-            s.PlayerShop.Stock.ForceAdd(ram, true, 5);
+            s.PlayerShop.Stock.ForceAdd(ram, 5);
             s.PlayerShop.Reputation = 3;
             int have = s.PlayerShop.Stock.CountAll(ram);
             Assert.IsTrue(EventCatalog.Get("students").When(s));

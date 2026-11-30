@@ -1472,26 +1472,26 @@ namespace PCShopSell.Tests
             var other = PartCatalog.Get("cpu1");
             shop.Stock.Clear();
             shop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string, double> { { "cpu", 60 } });
-            shop.Stock.ForceAdd(part, true, 2);
+            shop.Stock.ForceAdd(part, 2);
             r.Ui.OpenDock();
             r.Ui.DebugSelectTab(2);
             var slider = r.Components<Slider>().Single(s => s.name == "GlobalMarkupSlider");
             var save = r.Button("Save_GlobalMarkupSlider");
-            var edit = r.Button("EditPrice_cpu0_boxed");
+            var edit = r.Button("EditPrice_cpu0");
             double original = shop.Markup;
             slider.value = 1.75f;
 
             shop.Stock.ForceAddGoods(Gifts.Soda, 1);
             r.Call("RefreshDock");
             Assert.That(r.Button("Save_GlobalMarkupSlider"), Is.SameAs(save));
-            Assert.That(r.Button("EditPrice_cpu0_boxed"), Is.SameAs(edit));
+            Assert.That(r.Button("EditPrice_cpu0"), Is.SameAs(edit));
 
-            Assert.That(shop.Stock.TryRemove(part, true, 1), Is.True);
-            shop.Stock.ForceAdd(other, true, 1);
+            Assert.That(shop.Stock.TryRemove(part, 1), Is.True);
+            shop.Stock.ForceAdd(other, 1);
             r.Call("RefreshDock");
             Assert.That(r.Components<Slider>().Single(s => s.name == "GlobalMarkupSlider"), Is.SameAs(slider));
-            Assert.That(r.Button("EditPrice_cpu0_boxed"), Is.SameAs(edit));
-            Assert.That(r.Button("EditPrice_cpu1_boxed"), Is.Not.Null);
+            Assert.That(r.Button("EditPrice_cpu0"), Is.SameAs(edit));
+            Assert.That(r.Button("EditPrice_cpu1"), Is.Not.Null);
             Assert.That(edit.transform.parent.GetComponentsInChildren<Text>().Any(label => label.text.Contains("已陈列 1 件")), Is.True);
             Assert.That(slider.value, Is.EqualTo(1.75f));
             Assert.That(shop.Markup, Is.EqualTo(original));
@@ -1501,17 +1501,17 @@ namespace PCShopSell.Tests
             Assert.That(shop.Markup, Is.EqualTo(1.75).Within(1e-9));
             Assert.That(r.Button("Save_GlobalMarkupSlider"), Is.SameAs(save));
             Assert.That(save.interactable, Is.False);
-            Assert.That(shop.Stock.TryRemove(other, true, 1), Is.True);
+            Assert.That(shop.Stock.TryRemove(other, 1), Is.True);
             r.Call("RefreshDock");
-            Assert.That(r.Components<Button>().Any(button => button.name == "EditPrice_cpu1_boxed"), Is.False);
-            Assert.That(r.Button("EditPrice_cpu0_boxed"), Is.SameAs(edit));
+            Assert.That(r.Components<Button>().Any(button => button.name == "EditPrice_cpu1"), Is.False);
+            Assert.That(r.Button("EditPrice_cpu0"), Is.SameAs(edit));
 
-            long price = shop.PriceOf(part, true).Yuan;
+            long price = shop.PriceOf(part).Yuan;
             edit.onClick.Invoke();
-            r.Button("PricePlus_cpu0_boxed").onClick.Invoke();
-            r.Button("ConfirmPrice_cpu0_boxed").onClick.Invoke();
-            Assert.That(shop.PriceOf(part, true).Yuan, Is.EqualTo(price + 1));
-            Assert.That(r.Button("EditPrice_cpu0_boxed"), Is.SameAs(edit));
+            r.Button("PricePlus_cpu0").onClick.Invoke();
+            r.Button("ConfirmPrice_cpu0").onClick.Invoke();
+            Assert.That(shop.PriceOf(part).Yuan, Is.EqualTo(price + 1));
+            Assert.That(r.Button("EditPrice_cpu0"), Is.SameAs(edit));
         }
 
         [Test]

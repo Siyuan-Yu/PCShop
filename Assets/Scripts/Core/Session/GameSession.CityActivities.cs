@@ -481,6 +481,10 @@ namespace PCShopSell.Core.Session
             double z=2.3+(seat/2)*1.7;
             if(venue.Business!="venue_restaurant"){x=(seat%3-1)*1.6;z=2.5+(seat/3)*1.8;}
             if(!venue.ExplicitEntrance)z=-1.7-(seat/3)*1.4;
+            if (LeisureRoomLayout.TrySpot(venue, seat, out var spot))
+            {
+                x = spot.X; z = spot.Z; yaw = venue.Heading;
+            }
             var door=DoorOf(venue);double r=yaw*Math.PI/180;
             return new MapPoint(door.X+x*Math.Cos(r)+z*Math.Sin(r),door.Y-x*Math.Sin(r)+z*Math.Cos(r));
         }

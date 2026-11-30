@@ -29,7 +29,6 @@ namespace PCShopSell.Core.Session
         public string Id;
         public int Count;
         public double Kg;
-        public bool Boxed;
         public int ExpireDay;
         public bool Chilled;
         public bool MarketFish;
@@ -81,7 +80,7 @@ namespace PCShopSell.Core.Session
                 case CourierItemKind.Furniture: return it.Count * (FurnitureCatalog.Get(it.Id)?.WeightKg ?? 0);
                 default:
                     PartDef p = PartCatalog.Exists(it.Id) ? PartCatalog.Get(it.Id) : null;
-                    return p == null ? 0 : PCShopSell.Core.Inventory.Stock.SpaceOf(p, it.Boxed, it.Count) * Backpack.KgPerSpace;
+                    return p == null ? 0 : PCShopSell.Core.Inventory.Stock.SpaceOf(p, it.Count) * Backpack.KgPerSpace;
             }
         }
 
@@ -241,7 +240,7 @@ namespace PCShopSell.Core.Session
             Id = it.Id,
             Count = it.Kind == CourierItemKind.Rice ? 0 : (int)Math.Round(amount),
             Kg = it.Kind == CourierItemKind.Rice ? amount : 0,
-            Boxed = it.Boxed,
+
             ExpireDay = it.ExpireDay, Chilled = it.Chilled, MarketFish = it.MarketFish,
         };
 
@@ -433,10 +432,10 @@ namespace PCShopSell.Core.Session
             var merged = new List<CourierItem>();
             foreach (CourierItem it in items)
             {
-                CourierItem same = merged.FirstOrDefault(m => m.Kind == it.Kind && m.Id == it.Id && m.Boxed == it.Boxed
+                CourierItem same = merged.FirstOrDefault(m => m.Kind == it.Kind && m.Id == it.Id
                     && m.ExpireDay == it.ExpireDay && m.Chilled == it.Chilled && m.MarketFish == it.MarketFish);
                 if (same == null)
-                    merged.Add(new CourierItem { Kind = it.Kind, Id = it.Id, Count = it.Count, Kg = it.Kg, Boxed = it.Boxed,
+                    merged.Add(new CourierItem { Kind = it.Kind, Id = it.Id, Count = it.Count, Kg = it.Kg,
                         ExpireDay = it.ExpireDay, Chilled = it.Chilled, MarketFish = it.MarketFish });
                 else
                 {
@@ -500,20 +499,20 @@ namespace PCShopSell.Core.Session
                     return $"{FurnitureCatalog.Get(it.Id)?.Name ?? it.Id}×{it.Count}（{Where(furnOver, it.Count)}）";
                 default:
                     PartDef p = PartCatalog.Get(it.Id);
-                    if (local != null) { local.Parts.ForceAdd(p, it.Boxed, it.Count); return $"{p.Name}×{it.Count}（{boxPlace}）"; }
+                    if (local != null) { local.Parts.ForceAdd(p, it.Count); return $"{p.Name}×{it.Count}（{boxPlace}）"; }
                     if (!toShop)
                     {
-                        int partOver = StorePartAtHome(p, it.Boxed, it.Count);
+                        int partOver = StorePartAtHome(p, it.Count);
                         return $"{p.Name}×{it.Count}（{Where(partOver, it.Count)}）";
                     }
-                    PlayerShop.Stock.ForceAdd(p, it.Boxed, it.Count);
+                    PlayerShop.Stock.ForceAdd(p, it.Count);
                     return $"{p.Name}×{it.Count}（上了货架）";
             }
         }
 
         /// <summary>配件送到家：能放进纸箱的放纸箱，剩下的进临时存放。返回进临时存放的件数。</summary>
-        private int StorePartAtHome(PartDef p, bool boxed, int count) =>
-            StoreOrTemp(false, Stock.SpaceOf(p, boxed, 1) * Backpack.KgPerSpace, count, n => HomeBoxParts.ForceAdd(p, boxed, n), n => HomeTempParts.ForceAdd(p, boxed, n));
+        private int StorePartAtHome(PartDef p, int count) =>
+            StoreOrTemp(false, Stock.SpaceOf(p, 1) * Backpack.KgPerSpace, count, n => HomeBoxParts.ForceAdd(p, n), n => HomeTempParts.ForceAdd(p, n));
 
         private SaveCourier[] SaveCouriers() => _couriers.Select(r => new SaveCourier
         {
@@ -529,7 +528,7 @@ namespace PCShopSell.Core.Session
             ids = r.Items.Select(i => i.Id).ToArray(),
             counts = r.Items.Select(i => i.Count).ToArray(),
             kilos = r.Items.Select(i => i.Kg).ToArray(),
-            boxed = r.Items.Select(i => i.Boxed).ToArray(),
+
             expireDays = r.Items.Select(i => i.ExpireDay).ToArray(),
             chilled = r.Items.Select(i => i.Chilled).ToArray(),
             marketFish = r.Items.Select(i => i.MarketFish).ToArray(),
@@ -562,7 +561,7 @@ namespace PCShopSell.Core.Session
                         Id = kind == CourierItemKind.Furniture ? FurnitureCatalog.Canonical(id) : id,
                         Count = s.counts != null && i < s.counts.Length ? s.counts[i] : 0,
                         Kg = s.kilos != null && i < s.kilos.Length ? s.kilos[i] : 0,
-                        Boxed = s.boxed != null && i < s.boxed.Length && s.boxed[i],
+
                         ExpireDay = rawIngredient ? FoodBatch.NoExpiry : expiry,
                         Chilled = s.chilled != null && i < s.chilled.Length && s.chilled[i],
                         MarketFish = s.marketFish != null && i < s.marketFish.Length && s.marketFish[i],

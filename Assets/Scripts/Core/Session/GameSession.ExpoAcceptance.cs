@@ -38,8 +38,8 @@ namespace PCShopSell.Core.Session
                     foreach (string id in new[] { "cpu0", "gpu0", "ram0" })
                     {
                         var part = PartCatalog.Get(id);
-                        int missing = Math.Max(0, 100 - shop.Sim.Stock.Count(part, true));
-                        if (missing > 0) shop.Sim.Stock.ForceAdd(part, true, missing);
+                        int missing = Math.Max(0, 100 - shop.Sim.Stock.Count(part));
+                        if (missing > 0) shop.Sim.Stock.ForceAdd(part, missing);
                     }
                 }
                 else
@@ -164,7 +164,7 @@ namespace PCShopSell.Core.Session
             PrepareBrandExpoAcceptance();DebugAddCash(1350000);_brands.Brands[0].Influence=320;
             if(!DebugPrepareExpoBusinessBase())throw new InvalidOperationException("季度展会验收经营基础准备失败");
             foreach(var talent in KolMarket.All)Meet(talent.Id,25);
-            foreach(var part in PartCatalog.All.Where(p=>p.Id!="cpu0"&&p.Id!="gpu0").Take(6).Concat(new[]{PartCatalog.Get("cpu0"),PartCatalog.Get("gpu0")}))MainShop.Sim.Stock.ForceAdd(part,true,Math.Max(0,150-MainShop.Sim.Stock.Count(part,true)));
+            foreach(var part in PartCatalog.All.Where(p=>p.Id!="cpu0"&&p.Id!="gpu0").Take(6).Concat(new[]{PartCatalog.Get("cpu0"),PartCatalog.Get("gpu0")}))MainShop.Sim.Stock.ForceAdd(part,Math.Max(0,150-MainShop.Sim.Stock.Count(part)));
             Say("4天季度展会测试档：城郊5店、社区1店已开业并配备店员，住在社区；8种展品各150件，现金150万，知名度320。请亲自升级品牌、签约KOL、预订摊位并委托海报。");
         }
 
@@ -200,7 +200,7 @@ namespace PCShopSell.Core.Session
                     var rent=ShopRentQuote(place);PaySigning(rent,place);OpenNewShop(place,rent,RealEstate.Deposit(rent));
                     var shop=CurrentShop;shop.RetailKind=shop.Sim.RetailKind="computer";
                     FitStarterShop();shop.RenovationDay=-1;Flags.Remove(OpeningChoicePrefix+place.Id);
-                    foreach(string id in new[]{"cpu0","gpu0","ram0","ssd0"})shop.Sim.Stock.ForceAdd(PartCatalog.Get(id),true,30);
+                    foreach(string id in new[]{"cpu0","gpu0","ram0","ssd0"})shop.Sim.Stock.ForceAdd(PartCatalog.Get(id),30);
                     shop.Employee=new Employee{Id="expo_cashier_"+place.Id,Name=staffNames[n++%staffNames.Length],DailyWageYuan=150,CheckoutMinutes=2};
                     EnsureCityEmployee(shop.Employee);var person=CityPersonState(shop.Employee.PersonId);
                     _employeeHireShops[shop.Employee.Id]=place.Id;EverHired=true;
@@ -260,7 +260,7 @@ namespace PCShopSell.Core.Session
             foreach (string id in new[] { "cpu0", "gpu0" })
             {
                 var part = PartCatalog.Get(id);
-                MainShop.Sim.Stock.ForceAdd(part, true, Math.Max(0, 60 - MainShop.Sim.Stock.Count(part, true)));
+                MainShop.Sim.Stock.ForceAdd(part, Math.Max(0, 60 - MainShop.Sim.Stock.Count(part)));
             }
             _brands = new BrandBusinessState { Brands = new[] { new BrandRecord {
                 Id = "acceptance-expo", Name = "晨湾科技", Kind = "computer", Position = "value", ShopIds = new[] { MainShop.Place.Id }

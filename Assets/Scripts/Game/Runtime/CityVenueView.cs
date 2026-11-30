@@ -7,6 +7,20 @@ namespace PCShopSell.Game.Runtime
     /// <summary>Open-front social spaces share a legible entrance and real furniture, without loading parallel scenes.</summary>
     public static class CityVenueView
     {
+        internal static bool TryActivitySpot(GameSession session, StreetWorldBuilder streets, int index,
+            out Vector3 feet, out Quaternion facing, out float seatHeight)
+        {
+            feet = default; facing = Quaternion.identity; seatHeight = 0;
+            var place = session.CurrentPlace;
+            if (place == null || session.RunningCityActivity?.VenueId != place.Id ||
+                !LeisureRoomLayout.TrySpot(place, index, out var spot) || streets == null ||
+                !streets.Places.TryGetValue(place.Id, out var site) || site.VenueInterior == null) return false;
+            var room = site.VenueInterior.transform;
+            feet = room.TransformPoint(new Vector3(spot.X, spot.Floor, spot.Z));
+            facing = room.rotation * Quaternion.Euler(0, spot.Facing, 0);
+            seatHeight = spot.SeatHeight;
+            return true;
+        }
         public static void Build(Transform root, Place p, float width, float depth, Material districtLawn = null)
         {
             string kind = (p.Business ?? "").Replace("venue_", "");

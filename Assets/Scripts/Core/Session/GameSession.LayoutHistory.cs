@@ -71,7 +71,7 @@ namespace PCShopSell.Core.Session
             if (_layoutHistoryShop)
             {
                 PlayerShop.Stock.Clear();
-                foreach (var line in state.Parts) PlayerShop.Stock.ForceAdd(line.Part, line.Boxed, line.Count);
+                foreach (var line in state.Parts) PlayerShop.Stock.ForceAdd(line.Part, line.Count);
                 foreach (var line in state.Goods) PlayerShop.Stock.ForceAddGoods(line.Key, line.Value);
                 PlayerShop.RestoreDisplay(state.Displays);
                 ApplyUpgrades();

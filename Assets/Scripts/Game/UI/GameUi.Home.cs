@@ -313,18 +313,6 @@ namespace PCShopSell.Game.UI
                 }
                 Ui.Size(Ui.Button(bottom, "拿" + one, () => { S.TakeFromBox(key); w.Rebuild(); }, 16, Ui.ButtonBg), 100);
                 Ui.Size(Ui.Button(bottom, "全拿出来", () => { S.TakeFromBox(key, n); w.Rebuild(); }, 16, Ui.ButtonBg), 110);
-                if (shop && key.StartsWith("part:") && key.EndsWith(":b"))
-                {
-                    var part = PartCatalog.Get(key.Split(':')[1]);
-                    void Unbox(int count)
-                    {
-                        if (S.Unbox(part, count)) SoundFx.Play(Sfx.BoxOpen);
-                        w.Rebuild();
-                        RebuildDock();
-                    }
-                    Ui.Size(Ui.Button(bottom, "拆 1 盒", () => Unbox(1), 16), 85);
-                    Ui.Size(Ui.Button(bottom, "全部拆盒", () => Unbox(n), 16), 100);
-                }
                 if (shop && key.StartsWith("gift:"))
                 {
                     string gid = key.Substring(5);
@@ -427,10 +415,10 @@ namespace PCShopSell.Game.UI
             var l = new System.Collections.Generic.List<BagStack>();
             foreach (StockLine s in parts.Lines())
             {
-                double space = Stock.SpaceOf(s.Part, s.Boxed, s.Count);
+                double space = Stock.SpaceOf(s.Part, s.Count);
                 l.Add(new BagStack
                 {
-                    Key = "part:" + s.Part.Id + (s.Boxed ? ":b" : ":l"), Name = s.Part.Name + (s.Boxed ? "（整盒）" : "（散件）"), Kind = "进货的配件",
+                    Key = "part:" + s.Part.Id, Name = s.Part.Name, Kind = "进货的配件",
                     Count = s.Count, Space = space, Kg = space * Backpack.KgPerSpace, Color = new Color(0.20f, 0.45f, 0.62f),
                 });
             }
@@ -1807,8 +1795,14 @@ namespace PCShopSell.Game.UI
 
         internal const float HomeDockWidth = 430f;
         private Button _homeDockToggle, _homePlacementConfirm, _homePlacementFinish;
-        private RectTransform _homeDock, _homeDockContent;
+        private RectTransform _homeDock, _homeDockContent, _homeDockFurnitureList;
         private Text _homeDockToggleLabel, _homeDockTitle, _homeDockTenure, _homePlacementStatus;
+        private Text _homeIndoorTemperature, _homeThermalFeeling, _homeClimateEquipment, _homeSleepRecovery, _homeSleepStamina;
+        private Image _homeThermalBadge;
+        private readonly Text[] _homeSleepEffectLabels = new Text[3];
+        private readonly string[] _homeSleepEffectTitles = new string[3];
+        private readonly string[] _homeSleepEffectReasons = new string[3];
+        private static readonly string[] HomeSleepEffectNames = { "压力", "心情", "健康" };
         private bool _homeDockCollapsed;
         private GameSession _homeDockSession;
         private string _homeDockResidence;
@@ -1868,6 +1862,12 @@ namespace PCShopSell.Game.UI
             _homeDockTenure.rectTransform.Anchor(1, 1, 1, 1, -98, -43, 13, 8);
             _homeDockContent = Ui.Scroll(_homeDock);
             ((RectTransform)_homeDockContent.parent.parent).Anchor(0, 0, 1, 1, 5, 53, 5, 78);
+            _homeDockContent.GetComponent<VerticalLayoutGroup>().spacing = 10;
+            BuildHomeEnvironmentCards();
+            Ui.Size(Ui.Button(_homeDockContent, "开始装修", () => StartPlacement(false), 18, Ui.ButtonHot), -1, 44)
+                .name = "HomeDockBeginPlacement";
+            _homeDockFurnitureList = Ui.Rect(_homeDockContent, "HomeDockFurnitureList");
+            Ui.VList(_homeDockFurnitureList, 4, 0);
             var details = Ui.Button(_homeDock, "查看我的住处资料 ›", () => OpenMyPanel(MyPage.Residence), 17);
             details.name = "HomeDockResidence";
             ((RectTransform)details.transform).Anchor(0, 0, 1, 0, 10, 8, 10, -45);
@@ -1877,6 +1877,7 @@ namespace PCShopSell.Game.UI
         private void RefreshHomeDock(bool force = false)
         {
             if (!HomeDockOpen || !S.CanDecorateCurrentResidence) return;
+            RefreshHomeEnvironmentCards();
             var stored = S.FurnitureToPlaceList(false).Where(entry => entry.Value > 0 && FurnitureCatalog.Get(entry.Key) != null).ToArray();
             string title = _ctrl.InHome ? S.HomeTitle : S.CurrentPlace.Name;
             string tenure = S.HasResidentialLease(S.CurrentPlace) ? "租住中" : "自有";
@@ -1887,12 +1888,135 @@ namespace PCShopSell.Game.UI
             _homeDockTenure.text = tenure;
             var scroll = _homeDockContent.parent.parent.GetComponent<ScrollRect>();
             float previousScroll = scroll.verticalNormalizedPosition;
-            Ui.Clear(_homeDockContent);
-            Ui.Size(Ui.Button(_homeDockContent, "开始装修", () => StartPlacement(false), 17, Ui.ButtonHot), -1, 38)
-                .name = "HomeDockBeginPlacement";
-            BuildHomeFurnitureList(_homeDockContent, stored, editing: false);
+            Ui.Clear(_homeDockFurnitureList);
+            BuildHomeFurnitureList(_homeDockFurnitureList, stored, editing: false);
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = previousScroll;
+        }
+
+        private void BuildHomeEnvironmentCards()
+        {
+            var environment = HomeSummaryCard("室内环境", 154);
+            var temperatureLabel = Ui.Label(environment, "估算室温", 17, TextAnchor.MiddleCenter);
+            temperatureLabel.rectTransform.Anchor(0, 1, .5f, 1, 8, -66, 0, 42);
+            _homeIndoorTemperature = Ui.Label(environment, "", 34, TextAnchor.MiddleCenter);
+            _homeIndoorTemperature.rectTransform.Anchor(0, 1, .5f, 1, 8, -108, 0, 66);
+            Ui.Label(environment, "体感", 17, TextAnchor.MiddleCenter).rectTransform.Anchor(.5f, 1, 1, 1, 0, -66, 8, 42);
+            _homeThermalBadge = Ui.Panel(environment, "HomeThermalBadge", Ui.ButtonHot);
+            _homeThermalBadge.rectTransform.Anchor(.75f, 1, .75f, 1, -44, -103, -44, 69);
+            _homeThermalFeeling = Ui.Label(_homeThermalBadge.transform, "", 18, TextAnchor.MiddleCenter, Color.white);
+            _homeThermalFeeling.rectTransform.Fill();
+            Ui.Panel(environment, "HomeClimateDivider", Ui.FlatWellEdge).rectTransform.Anchor(0, 1, 1, 1, 14, -114, 14, 113);
+            _homeClimateEquipment = Ui.Label(environment, "", 16, color: Ui.Dim);
+            _homeClimateEquipment.rectTransform.Anchor(0, 0, 1, 0, 14, 4, 12, -34);
+
+            var sleep = HomeSummaryCard("本次睡眠预估", 112, "居住影响 · 按睡满 6 小时估算");
+            for (int i = 0; i < HomeSleepEffectNames.Length; i++)
+            {
+                int effect = i;
+                var tile = Ui.Panel(sleep, "HomeSleepEffect" + i, Ui.PanelBg);
+                tile.rectTransform.Anchor(i / 3f, 0, (i + 1) / 3f, 0, i == 0 ? 5 : 2, 5, i == 2 ? 5 : 2, -46);
+                var label = Ui.Label(tile.transform, "", 19, TextAnchor.MiddleCenter);
+                label.rectTransform.Fill(2);
+                _homeSleepEffectLabels[i] = label;
+                tile.Tip(() => _homeSleepEffectReasons[effect]);
+                var target = tile.GetComponent<TipTarget>();
+                target.Heading = () => _homeSleepEffectTitles[effect];
+                target.LeftOf = _homeDock;
+                target.Highlight = tile;
+                target.HoverColor = Ui.ButtonBg;
+            }
+            for (int i = 1; i <= 2; i++)
+                Ui.Panel(sleep, "HomeSleepEffectDivider", Ui.FlatWellEdge).rectTransform
+                    .Anchor(i / 3f, 0, i / 3f, 0, 0, 12, -1, -41);
+
+            var furniture = HomeSummaryCard("家具加成合计", 145);
+            _homeSleepRecovery = HomeSummaryValue(furniture, "精力恢复", 72);
+            _homeSleepStamina = HomeSummaryValue(furniture, "体能成长进度", 108);
+            _homeSleepStamina.Tip(() =>
+                $"累计进度 {S.ResidenceSleepStaminaTenths / 10d:0.0}/1。舒适睡满 6 小时后，弹簧床 +0.1，乳胶床垫 +0.2。累计 1 点进度，体能 +1。");
+            Ui.Label(furniture, "每天最多结算 1 次", 15, color: Ui.Dim)
+                .rectTransform.Anchor(0, 0, 1, 0, 14, 5, 12, -33);
+        }
+
+        private RectTransform HomeSummaryCard(string title, float height, string subtitle = null)
+        {
+            var card = Ui.Size(Ui.FlatPanel(_homeDockContent, title, Ui.PanelBg, Ui.FlatWellEdge), -1, height).rectTransform;
+            var header = Ui.Panel(card, "SectionHeader", Ui.Chrome).rectTransform
+                .Anchor(0, 1, 1, 1, 1, subtitle != null ? -61 : -38, 1, 1);
+            Ui.Label(header, $"<b>{title}</b>", 20, color: Color.white).rectTransform
+                .Anchor(0, 1, 1, 1, 12, -36, 10, 2);
+            if (subtitle != null)
+                Ui.Label(header, subtitle, 16, color: Color.white).rectTransform.Anchor(0, 0, 1, 0, 12, 2, 10, -25);
+            return card;
+        }
+
+        private static Text HomeSummaryValue(RectTransform card, string label, int bottom)
+        {
+            Ui.Label(card, label, 18).rectTransform.Anchor(0, 1, .65f, 1, 14, -bottom, 4, bottom - 33);
+            var value = Ui.Label(card, "", 19, TextAnchor.MiddleRight);
+            value.rectTransform.Anchor(.65f, 1, 1, 1, 0, -bottom, 14, bottom - 33);
+            Ui.Panel(card, "HomeSummaryDivider", Ui.FlatWellEdge).rectTransform.Anchor(0, 1, 1, 1, 14, -bottom - 1, 14, bottom);
+            return value;
+        }
+
+        private void RefreshHomeEnvironmentCards()
+        {
+            var environment = S.ResidenceEnvironment();
+            var effects = S.ForecastResidenceSleep();
+            bool comfortable = environment.Comfort == GameSession.ResidenceComfort.Comfortable;
+            _homeIndoorTemperature.text = $"<b>{environment.Indoor:0.#}°C</b>";
+            _homeThermalFeeling.text = $"<b>{(comfortable ? "舒适" : environment.Comfort == GameSession.ResidenceComfort.Hot ? "偏热" : "偏冷")}</b>";
+            _homeThermalBadge.color = comfortable ? Ui.Good : Ui.ButtonHot;
+            _homeClimateEquipment.text = environment.Aircon ? "空调已生效"
+                : environment.Fan && environment.Felt < environment.Indoor ? $"风扇已生效 · 体感 {environment.Felt:0.#}°C"
+                : environment.Fan ? "风扇可用"
+                : environment.BrokenFan ? "风扇未修好" : "室温随天气变化";
+            _homeSleepRecovery.text = $"<b>×{S.HomeSleepQuality:0.00}</b>";
+            _homeSleepStamina.text = $"<b>{(effects.StaminaTenths == 0 ? "+0" : $"+{effects.StaminaTenths / 10d:0.0}")}</b>";
+
+            SetHomeSleepEffect(0, effects.Stress);
+            SetHomeSleepEffect(1, effects.Mood);
+            SetHomeSleepEffect(2, effects.Health);
+
+            if (effects.AlreadySettled)
+            {
+                for (int i = 0; i < _homeSleepEffectReasons.Length; i++)
+                    _homeSleepEffectReasons[i] = "预计醒来的那天已经结算过居住影响。";
+                return;
+            }
+
+            string thermalReason = effects.Comfort == GameSession.ResidenceComfort.Hot ? "室内持续闷热" : "室内持续偏冷";
+            string extremeReason = effects.Comfort == GameSession.ResidenceComfort.Hot
+                ? $"体感达到 {GameSession.ResidenceExtremeHotThreshold}°C 并持续 4 小时"
+                : $"体感低于 {GameSession.ResidenceExtremeColdThreshold}°C 并持续 4 小时";
+            string improve = effects.Comfort == GameSession.ResidenceComfort.Hot && environment.BrokenFan && !environment.Fan && !environment.Aircon
+                ? "\n\n修好风扇可缓解闷热。" : "";
+            string stressReason = effects.ClimateStress switch
+            {
+                1 => $"{thermalReason}　+1" + (effects.BedStress == 0 ? "" : effects.OnFloor ? "\n睡地板加重不适　+1" : "\n硬板床加重不适　+1"),
+                -1 => "在舒适环境中睡满 6 小时　−1",
+                _ => "预计这次睡眠的冷热未持续到影响压力。"
+            };
+            _homeSleepEffectReasons[0] = stressReason + improve + "\n\n这里显示居住影响。睡眠本身还会缓解压力。";
+            _homeSleepEffectReasons[1] = effects.Mood switch
+            {
+                -1 => $"{thermalReason}　−1" + improve,
+                1 => "在舒适环境中睡满 6 小时　+1",
+                _ => "预计这次睡眠没有达到影响心情的条件。"
+            };
+            _homeSleepEffectReasons[2] = effects.Extreme
+                ? $"{extremeReason}　−1"
+                : "预计极冷或极热未持续 4 小时，居住环境不会扣健康。";
+        }
+
+        private void SetHomeSleepEffect(int index, int change)
+        {
+            string amount = change > 0 ? $"+{change}" : change < 0 ? $"−{-change}" : "0";
+            var color = change == 0 ? Ui.Dim : (index == 0 ? change > 0 : change < 0) ? Ui.Warn : Ui.Good;
+            string name = HomeSleepEffectNames[index];
+            _homeSleepEffectTitles[index] = $"<b>{name} {amount}</b>";
+            _homeSleepEffectLabels[index].text = $"{name} <color=#{ColorUtility.ToHtmlStringRGB(color)}><b>{amount}</b></color>";
         }
 
         private RectTransform _homePlacementPanel, _homePlacementContent;
@@ -1963,7 +2087,6 @@ namespace PCShopSell.Game.UI
                     else StartPlacement(false, id);
                 }, 16, Ui.ButtonBg), 74, 34).name = "HomeDockPlace_" + id;
             }
-            if (stored.Length == 0) Line(parent, "暂无可摆放家具", 15, Ui.Dim);
         }
 
         private RectTransform HomeDockFurnitureRow(RectTransform parent, string id, string label, bool selected)

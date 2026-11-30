@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
@@ -44,12 +44,17 @@ namespace PCShopSell.Core.Shop
         public System.Collections.Generic.IReadOnlyDictionary<string,long> FixedSalePrices=>_fixedSalePrices;
         public void RestoreFixedSalePrice(string key, long price)
         {
-            // Older saves already store the model's markup alongside its fixed price.
-            if (key != null && price > 0 && !key.StartsWith("g:model:", StringComparison.Ordinal))
-                _fixedSalePrices[key] = price;
+            if (key == null || price <= 0 || key.StartsWith("g:model:", StringComparison.Ordinal)) return;
+            // 旧版对同一型号单独调价时会清空此前的固定价，所以正常存档最多有一个旧键。
+            if (key.StartsWith("p:", StringComparison.Ordinal))
+            {
+                int suffix = key.LastIndexOf(':');
+                if (suffix > 1 && bool.TryParse(key.Substring(suffix + 1), out _)) key = key.Substring(0, suffix);
+            }
+            _fixedSalePrices[key] = price;
         }
-        private static string FixedPartKey(PartDef part,bool boxed)=>"p:"+part.Id+":"+boxed;
-        private void ClearFixedPartPrices(PartDef part){_fixedSalePrices.Remove(FixedPartKey(part,true));_fixedSalePrices.Remove(FixedPartKey(part,false));}
+        private static string FixedPartKey(PartDef part) => "p:" + part.Id;
+        private void ClearFixedPartPrices(PartDef part) => _fixedSalePrices.Remove(FixedPartKey(part));
 
         public Func<double> SalesBonusOf { get; set; } = () => 0;
         public Func<bool> HasClothingMirror { get; set; } = () => false;
@@ -60,26 +65,21 @@ namespace PCShopSell.Core.Shop
         public double ReputationPurchaseIntentBonus => (EffectiveShopReputation - NeutralShopReputation) * .003;
         public double MarkupPurchaseIntent(double markup) => AssistedPurchaseIntent(ShopSettings.BuyChance(markup));
         private double AssistedPurchaseIntent(double baseline)=>Math.Max(0,Math.Min(1,baseline+SalesPurchaseIntentBonus+ReputationPurchaseIntentBonus));
-        private double PartPurchaseChance(double markup,bool boxed)
-        {
-            double chance=ShopSettings.BuyChance(markup);
-            return AssistedPurchaseIntent(boxed?1-(1-chance)*Settings.BoxedTrust:chance);
-        }
         private double GoodsPurchaseChance(string id,double markup)=>AssistedPurchaseIntent(
             ShopSettings.BuyChance(markup)*(IsGoodsShop?1:Settings.GoodsBuyFactor)*(ModelProducts.IsModel(id)?Math.Min(1.4,IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)):1)+GoodsMirrorBonus(id)+RestaurantDrinkPurchaseIntentBonus(id));
         private static (long min, long max) SalePriceRange(double basis) =>
             (Math.Max(1, (long)Math.Round(basis * ShopSettings.MinMarkup)), Math.Max(1, (long)Math.Round(basis * ShopSettings.MaxMarkup)));
 
-        public (long min, long max) PartPriceRange(PartDef part, bool boxed) =>
-            SalePriceRange(_market.PriceOf(part).Yuan * (boxed ? 1 + Settings.BoxedPremium : 1));
+        public (long min, long max) PartPriceRange(PartDef part) =>
+            SalePriceRange(_market.PriceOf(part).Yuan);
 
-        public double PartPurchaseIntentAtPrice(PartDef part, bool boxed, long yuan) =>
-            PartPurchaseIntentAtPrice(part, boxed, Money.FromYuan(yuan));
+        public double PartPurchaseIntentAtPrice(PartDef part, long yuan) =>
+            PartPurchaseIntentAtPrice(part, Money.FromYuan(yuan));
 
-        private double PartPurchaseIntentAtPrice(PartDef part, bool boxed, Money price)
+        private double PartPurchaseIntentAtPrice(PartDef part, Money price)
         {
-            double basis = _market.PriceOf(part).Yuan * (boxed ? 1 + Settings.BoxedPremium : 1);
-            return basis > 0 ? PartPurchaseChance(price.Cents / 100.0 / basis, boxed) : 0;
+            double basis = _market.PriceOf(part).Yuan;
+            return basis > 0 ? MarkupPurchaseIntent(price.Cents / 100.0 / basis) : 0;
         }
 
         public double GoodsPurchaseIntentAtPrice(string id, long yuan) =>
@@ -115,14 +115,14 @@ namespace PCShopSell.Core.Shop
             return intent;
         }
 
-        public bool SetPartSalePrice(PartDef part, bool boxed, long yuan)
+        public bool SetPartSalePrice(PartDef part, long yuan)
         {
             if (part == null) return false;
-            double basis = _market.PriceOf(part).Yuan * (boxed ? 1 + Settings.BoxedPremium : 1);
+            double basis = _market.PriceOf(part).Yuan;
             var range = SalePriceRange(basis);
             if (basis <= 0 || yuan < range.min || yuan > range.max) return false;
             SetPartMarkup(part, yuan / basis);
-            _fixedSalePrices[FixedPartKey(part,boxed)]=yuan;
+            _fixedSalePrices[FixedPartKey(part)]=yuan;
             return true;
         }
 

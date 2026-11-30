@@ -117,7 +117,7 @@ namespace PCShopSell.Tests
             GameSession s = Make();
             GameSessionTests.Teleport(s, "flat");
             PartDef ram = PartCatalog.Get("ram0");
-            s.Cargo.ForceAdd(ram, true, 2);
+            s.Cargo.ForceAdd(ram, 2);
             s.Backpack.Food.RiceKg = 4;
             s.Backpack.Food.AddIngredient("egg", 3);
             s.Backpack.Food.Packed.Add(new FoodBatch { Id = "rice", Name = "白米饭", Hunger = 22, Count = 2, ExpireDay = s.Clock.Today.TotalDays + 1 });
@@ -130,7 +130,7 @@ namespace PCShopSell.Tests
             Assert.IsTrue(s.StoreInBox("lunch", 2), "饭盒也能放");
             Assert.IsTrue(s.StoreInBox("furn:plant"), "小家具也能放");
             Assert.IsTrue(s.Backpack.IsEmpty && s.Cargo.IsEmpty, "背包清空了");
-            double kg = Pantry.StartRiceKg + 2 * Stock.SpaceOf(ram, true, 1) * Backpack.KgPerSpace + 4 * 1.0 + 3 * Backpack.IngredientKg("egg") + 2 * Backpack.LunchboxKg + FurnitureCatalog.Get("plant").WeightKg;
+            double kg = Pantry.StartRiceKg + 2 * Stock.SpaceOf(ram, 1) * Backpack.KgPerSpace + 4 * 1.0 + 3 * Backpack.IngredientKg("egg") + 2 * Backpack.LunchboxKg + FurnitureCatalog.Get("plant").WeightKg;
             Assert.AreEqual(kg, s.HomeBoxKg, 1e-9);
 
             s.Backpack.AddFurniture("desk", 12);
@@ -140,13 +140,13 @@ namespace PCShopSell.Tests
 
             GameSession l = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
             Assert.AreEqual(kg, l.HomeBoxKg, 1e-9, "纸箱里的东西存档后都在");
-            Assert.AreEqual(2, l.HomeBoxParts.Count(ram, true));
+            Assert.AreEqual(2, l.HomeBoxParts.Count(ram));
             Assert.AreEqual(2, l.HomeBox.Lunchboxes);
 
             Assert.IsTrue(s.TakeFromBox("lunch"));
             Assert.AreEqual(1, s.Backpack.Lunchboxes, "饭盒拿回背包");
             Assert.IsTrue(s.TakeFromBox("part:ram0:b", 2));
-            Assert.AreEqual(2, s.Cargo.Count(ram, true));
+            Assert.AreEqual(2, s.Cargo.Count(ram));
         }
 
         [Test]

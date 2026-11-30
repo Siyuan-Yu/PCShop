@@ -256,7 +256,6 @@ namespace PCShopSell.Core.Session
     public sealed class SaveStockLine
     {
         public string part;
-        public bool boxed;
         public int count;
     }
 
@@ -271,7 +270,7 @@ namespace PCShopSell.Core.Session
         public long placedAt;
         public long dueAt;
         public bool partsReserved;
-        public int reservedPartMask, boxedPartMask;
+        public int reservedPartMask;
         public int mistakes, employeeMinutesLeft, employeeAssemblyAptitude;
     }
 
@@ -409,7 +408,6 @@ namespace PCShopSell.Core.Session
         public string[] boxFurnIds;
         public int[] boxFurnCounts;
         public string[] boxPartIds;
-        public bool[] boxPartBoxed;
         public int[] boxPartCounts;
         public string[] packFurnIds;
         public int[] packFurnCounts;
@@ -500,7 +498,6 @@ namespace PCShopSell.Core.Session
         public int[] counts;
         public double[] kilos;
         public double[] jins; // Legacy saves only.
-        public bool[] boxed;
         public int[] expireDays;
         public bool[] chilled;
         public bool[] marketFish;

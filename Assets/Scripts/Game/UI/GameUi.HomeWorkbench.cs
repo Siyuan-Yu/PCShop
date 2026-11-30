@@ -379,13 +379,13 @@ namespace PCShopSell.Game.UI
                 Para(w.Content,"员工按真实岗位、在岗位置和配件处理订单。手工装机需本人到店。",16,Ui.Dim);
             });
         }
-        private void OpenWorkbenchPartPrice(OwnedShop shop,PartDef part,bool boxed)
+        private void OpenWorkbenchPartPrice(OwnedShop shop,PartDef part)
         {
             OpenWindow("调价 · "+part.Name,650,280,w=>
             {
                 if(!S.CanUseHomeWorkbench||shop.Rented!=true){w.Close();return;}var sim=shop.Sim;
-                Ui.Size(ShelfSaleTag(w,w.Content,"workbench_"+part.Id,sim.PriceOf(part,boxed).Yuan,sim.PartPriceRange(part,boxed),v=>sim.PartPurchaseIntentAtPrice(part,boxed,v),
-                    v=>{if(!S.SetWorkbenchPartPrice(shop.Place.Id,part.Id,boxed,v))Toast("商品已取消陈列或当前不能远程调价。");_homeWorkbench?.RequestRebuild();},sim),-1,140);
+                Ui.Size(ShelfSaleTag(w,w.Content,"workbench_"+part.Id,sim.PriceOf(part).Yuan,sim.PartPriceRange(part),v=>sim.PartPurchaseIntentAtPrice(part,v),
+                    v=>{if(!S.SetWorkbenchPartPrice(shop.Place.Id,part.Id,v))Toast("商品已取消陈列或当前不能远程调价。");_homeWorkbench?.RequestRebuild();},sim),-1,140);
             });
         }
         private void OpenHomeAutomation()

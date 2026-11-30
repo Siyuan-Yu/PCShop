@@ -701,7 +701,7 @@ namespace PCShopSell.Core.Session
                 }
                 else
                 {
-                    int available = product.Part is PartDef part ? shop.Sim.Stock.Count(part, product.Boxed) : shop.Sim.Stock.GoodsCount(product.Id);
+                    int available = product.Part is PartDef part ? shop.Sim.Stock.Count(part) : shop.Sim.Stock.GoodsCount(product.Id);
                     int loss = Math.Min(available, missing);
                     bool deducted = loss > 0 && RemoveEventProduct(shop, product, loss);
                     result = deducted
@@ -723,7 +723,6 @@ namespace PCShopSell.Core.Session
         public sealed class EventStock
         {
             public string Id;
-            public bool Boxed;
             public int Count, ExpiryDay;
             public bool Chilled;
             public PartDef Part => PartCatalog.Exists(Id) ? PartCatalog.Get(Id) : null;
@@ -735,23 +734,23 @@ namespace PCShopSell.Core.Session
         {
             if (shop.RetailKind == "computer")
                 foreach (var line in PartCatalog.Categories.SelectMany(category => shop.Sim.ShelfFillOf(category).Parts))
-                    yield return new EventStock { Id = line.Part.Id, Boxed = line.Boxed, Count = line.Count, ExpiryDay = -1 };
+                    yield return new EventStock { Id = line.Part.Id, Count = line.Count, ExpiryDay = -1 };
             foreach (var line in shop.Sim.GoodsOnShelves().Where(item => RetailShopTypes.Sells(shop.RetailKind, item.Key)))
                 yield return new EventStock { Id = line.Key, Count = line.Value,
                     ExpiryDay = shop.Sim.Stock.GoodsExpiry(line.Key), Chilled = shop.Sim.Stock.GoodsChilled(line.Key) };
         }
 
         private static bool RemoveEventProduct(OwnedShop shop, EventStock product, int count) => product.Part is PartDef part
-            ? shop.Sim.Stock.TryRemove(part, product.Boxed, count) : shop.Sim.Stock.TryRemoveGoods(product.Id, count);
+            ? shop.Sim.Stock.TryRemove(part, count) : shop.Sim.Stock.TryRemoveGoods(product.Id, count);
 
         private static void RestoreEventProduct(OwnedShop shop, EventStock product, int count)
         {
-            if (product.Part is PartDef part) shop.Sim.Stock.ForceAdd(part, product.Boxed, count);
+            if (product.Part is PartDef part) shop.Sim.Stock.ForceAdd(part, count);
             else shop.Sim.Stock.ForceAddGoods(product.Id, count, product.ExpiryDay, product.Chilled);
         }
 
         private static Money EventPrice(OwnedShop shop, EventStock product) => product.Part is PartDef part
-            ? shop.Sim.PriceOf(part, product.Boxed) : shop.Sim.GoodsPriceOf(product.Id);
+            ? shop.Sim.PriceOf(part) : shop.Sim.GoodsPriceOf(product.Id);
 
         private IEnumerable<OwnedShop> EventRetailShops() => MyShops.Where(shop => IsCompetingRetailShop(shop))
             .OrderBy(shop => shop == CurrentShop ? 0 : 1).ThenBy(shop => shop.Place.Id, StringComparer.Ordinal);
@@ -1066,7 +1065,7 @@ namespace PCShopSell.Core.Session
             public int Recipe = -1;
             public int Count;
             public Money Price, Cost;
-            public (string Group, bool Boxed, int UsedId) Key => (Group, Stock?.Boxed == true, Used?.Id ?? 0);
+            public (string Group, int UsedId) Key => (Group, Used?.Id ?? 0);
         }
 
         private IEnumerable<StudentOrderLine> StudentOrderStock(OwnedShop shop)
@@ -1099,7 +1098,7 @@ namespace PCShopSell.Core.Session
             }
 
             if (!shop.Sim.IsOpen || (shop.Place.Business ?? "").StartsWith("venue_", StringComparison.Ordinal)) yield break;
-            foreach (var stock in EventShelfProducts(shop).GroupBy(stock => (stock.Id, stock.Boxed))
+            foreach (var stock in EventShelfProducts(shop).GroupBy(stock => stock.Id)
                 .Select(group => group.OrderByDescending(stock => stock.Count).First()))
                 yield return new StudentOrderLine { Group = stock.Id, Name = stock.Name, Stock = stock, Count = stock.Count,
                     Price = EventPrice(shop, stock) };
@@ -1516,7 +1515,7 @@ namespace PCShopSell.Core.Session
                 bool reserved = visit.Reserved > 0;
                 if (reserved) visit.Reserved--;
                 shop.Sim.ArriveReferral(visit.Product.Part, visit.Product.Part == null ? visit.Product.Id : null,
-                    visit.Product.Boxed, visit.BudgetCents, reserved, storyReferral: true);
+                    visit.BudgetCents, reserved, storyReferral: true);
                 if (--visit.Remaining <= 0) _eventReferrals.RemoveAt(i);
                 else visit.Earliest = now.TotalMinutes + 3;
             }

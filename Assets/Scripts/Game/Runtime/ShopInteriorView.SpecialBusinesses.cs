@@ -212,6 +212,22 @@ namespace PCShopSell.Game.Runtime
                 model.SetActive(true);model.transform.localPosition=target;
                 var renderer=model.GetComponent<Renderer>();if(renderer!=null)renderer.sharedMaterial=Mats.Lit(color);
             }
+            void ShowUsed(string key, UsedItem item, PlacedFurniture surface, Vector3 offset)
+            {
+                goods.Add(key);
+                var facing=Quaternion.Euler(0,90f*surface.Rot,0);
+                var at=UsedDeskCenter(surface)+facing*offset;
+                if(!_specialGoods.TryGetValue(key,out var model))
+                {
+                    string id=ResaleModel(GameSession.UsedItemPortrait(item),item.Product);
+                    var slot=SceneProductArt.Slot(_root,at,new Vector3(.35f,.23f,.22f),id);
+                    model=slot.gameObject;
+                    model.name="SpecialGoods_"+key;
+                    _specialGoods.Add(key,model);
+                }
+                model.transform.localPosition=at;
+                model.transform.localRotation=facing;
+            }
             if(session.IsSpecialBusiness(shop))
             {
                 var state=session.SpecialBusiness(shop.Place.Id);
@@ -267,7 +283,7 @@ namespace PCShopSell.Game.Runtime
                         UsedBuyDeskWorld = _root.TransformPoint(center + Vector3.up * 1.35f);
                         var seller = UpdateUsedSellerQueue(state, dt);
                         if (seller != null)
-                            Good("offer:" + seller.Id, center + Vector3.up * .95f, new Color(.68f, .5f, .32f));
+                            ShowUsed("offer:"+seller.Id,seller,desk,new Vector3(-.07f,.814f,-.04f));
                     }
                     var repairBenches=shop.Layout.Where(p=>p.Id=="used_repairbench").ToArray();
                     var repairs=state.Used.Where(i=>i.Owned&&!i.Sold&&i.RepairWorkRemaining>0).ToArray();
@@ -279,13 +295,13 @@ namespace PCShopSell.Game.Runtime
                         var edge=new Vector2(Mathf.Clamp(player.x,(float)bounds.MinX,(float)bounds.MaxX),Mathf.Clamp(player.z,(float)bounds.MinZ,(float)bounds.MaxZ));
                         if(Vector2.Distance(edge,new Vector2(player.x,player.z))<1.15f)
                         {NearUsedRepairBench=true;UsedRepairBenchWorld=_root.TransformPoint(UsedDeskCenter(bench)+Vector3.up*1.35f);}
-                        if(index<repairs.Length)Good("repair:"+repairs[index].Id,UsedDeskCenter(bench)+Vector3.up*.95f,new Color(.7f,.6f,.25f));
+                        if(index<repairs.Length)ShowUsed("repair:"+repairs[index].Id,repairs[index],bench,new Vector3(-.12f,.804f,-.04f));
                     }
                     var displays=shop.Layout.Where(p=>p.Id=="used_display").ToArray();int slot=0;
                     foreach(var item in state.Used.Where(i=>i.Owned&&!i.Listed&&!i.Sold&&i.RepairWorkRemaining<=0))
                     {
                         if(slot/4>=displays.Length)break;var display=displays[slot/4];int offset=slot++%4;
-                        Good("used:"+item.Id,new Vector3((float)display.X+(offset%2==0?-.22f:.22f),1.2f,(float)display.Z+(offset<2?-.16f:.16f)),item.Condition==UsedCondition.Broken?Color.gray:new Color(.7f,.55f,.35f));
+                        ShowUsed("used:"+item.Id,item,display,new Vector3(offset%2==0?-.22f:.22f,.863f,offset<2?-.14f:.14f));
                     }
                 }
             }

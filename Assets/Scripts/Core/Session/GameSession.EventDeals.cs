@@ -38,7 +38,7 @@ namespace PCShopSell.Core.Session
             var price = Money.FromYuan(1600);
             var retail = Market.PriceOf(gpu) + Market.PriceOf(ram) * 2;
             var contents = new[] { (Part: gpu, Count: 1), (Part: ram, Count: 2) };
-            double space = contents.Sum(line => Stock.SpaceOf(line.Part, true, line.Count));
+            double space = contents.Sum(line => Stock.SpaceOf(line.Part, line.Count));
             bool CanReceive(OwnedShop shop)
             {
                 if (ShopAt(shop.Place.Id) != shop || shop.RetailKind != "computer") return false;
@@ -85,12 +85,12 @@ namespace PCShopSell.Core.Session
             var products = EventShelfProducts(shop).Where(product => product.Part != null).ToArray();
             var product = products[Random.Next(0, products.Length)];
             var price = EventPrice(shop, product).Scale(1.10);
-            string label = product.Name + (product.Boxed ? "（盒装）" : "（散件）");
+            string label = product.Name;
             return ShopEventScene(template, shop, $"唐俊杰想从{ShopTitle(shop)}收一件{label}，报价 {price}（当前零售价的 110%）。",
                 Choose($"卖给他 · {price}", s =>
                 {
                     if (s.ShopAt(shop.Place.Id) != shop || shop.RetailKind != "computer"
-                        || !s.EventShelfProducts(shop).Any(line => line.Id == product.Id && line.Boxed == product.Boxed && line.Count > 0)
+                        || !s.EventShelfProducts(shop).Any(line => line.Id == product.Id && line.Count > 0)
                         || !RemoveEventProduct(shop, product, 1)) return "这件配件已经不在货架上，本次未成交。";
                     shop.Sim.RecordBulkSale(label, 1, price, "唐俊杰调货");
                     s.AddRelation(Npcs.Jie, 3);

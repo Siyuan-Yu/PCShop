@@ -92,7 +92,7 @@ namespace PCShopSell.Tests
                 s.RefreshEnterpriseOffer();var c=s.EnterpriseContracts.Single();var before=s.Ledger.Balance;
                 Assert.True(s.AcceptEnterprise(c.Id)); Assert.False(s.AcceptEnterprise(c.Id));
                 Assert.AreEqual(s.Clock.Now.TotalMinutes + (c.Count + 4) * GameTimestamp.MinutesPerDay, c.DueMinute);
-                foreach(var p in PartCatalog.BuildList(c.Tier)) s.PlayerShop.Stock.ForceAdd(p,true,c.Count);
+                foreach(var p in PartCatalog.BuildList(c.Tier)) s.PlayerShop.Stock.ForceAdd(p,c.Count);
                 double reputation = s.PlayerShop.Reputation;
                 var orders = s.PlayerShop.Orders.ToArray();
                 Assert.True(orders.All(order => order.DueAt.TotalMinutes == c.DueMinute));
@@ -111,7 +111,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 s.RefreshEnterpriseOffer();var c=s.EnterpriseContracts.Single();var before=s.Ledger.Balance;s.AcceptEnterprise(c.Id);
-                foreach(var p in PartCatalog.BuildList(c.Tier))s.PlayerShop.Stock.ForceAdd(p,true,1);
+                foreach(var p in PartCatalog.BuildList(c.Tier))s.PlayerShop.Stock.ForceAdd(p,1);
                 Assert.True(s.PlayerShop.ReserveBuild(s.PlayerShop.Orders[0].Id));
                 using(var l=Reload(s))
                 {
@@ -126,7 +126,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 s.RefreshEnterpriseOffer();var c=s.EnterpriseContracts.Single();s.AcceptEnterprise(c.Id);
-                foreach(var p in PartCatalog.BuildList(c.Tier))s.PlayerShop.Stock.ForceAdd(p,true,1);
+                foreach(var p in PartCatalog.BuildList(c.Tier))s.PlayerShop.Stock.ForceAdd(p,1);
                 s.PlayerShop.ReserveBuild(s.PlayerShop.Orders[0].Id);
                 s.Clock.Restore(new GameTimestamp(c.DueMinute).Date,new GameTimestamp(c.DueMinute).MinuteOfDay-1);s.Clock.Advance(1);
                 Assert.True(c.Settled);Assert.AreEqual(c.Count,c.Failed);Assert.AreEqual(6,s.PlayerShop.Stock.Lines().Sum(x=>x.Count));
@@ -141,7 +141,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 ListUnit(s);Assert.False(s.OpenVenture("tea","cafe"));
-                foreach(var p in PartCatalog.BuildList(1))s.PlayerShop.Stock.ForceAdd(p,true,6);
+                foreach(var p in PartCatalog.BuildList(1))s.PlayerShop.Stock.ForceAdd(p,6);
                 Assert.True(s.OpenVenture("tea","cafe"));Assert.True(s.PlayerShop.Stock.IsEmpty);Assert.False(s.SignLease("tea"));
                 Assert.AreEqual("社区网吧",s.PlaceTitle(s.City.GetPlace("tea")));Assert.False(s.IsVacant(s.City.GetPlace("tea")));
                 using(var l=Reload(s)){Assert.AreEqual(s.VentureValue,l.VentureValue);Assert.AreEqual("cafe",l.ManagedVentures.Single().Kind);}
@@ -305,7 +305,7 @@ namespace PCShopSell.Tests
                 ListUnit(s);var d=Ventures.Get(kind);
                 if (kind=="cars")
                     ((DistrictProgress)typeof(GameSession).GetField("_district",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(s)).UnlockedTier=1;
-                if(d.HardwareCount>0)foreach(var p in PartCatalog.BuildList(d.HardwareTier))s.PlayerShop.Stock.ForceAdd(p,true,d.HardwareCount);
+                if(d.HardwareCount>0)foreach(var p in PartCatalog.BuildList(d.HardwareTier))s.PlayerShop.Stock.ForceAdd(p,d.HardwareCount);
                 Assert.True(s.OpenVenture("tea",kind));
                 for(int day=1;day<=45;day++)Midnight(s,day);
                 using(var l=Reload(s))

@@ -29,8 +29,7 @@ namespace PCShopSell.Game.Runtime
                 foreach(var shelf in _shelves)
                 {
                     if(shelf.EmptyMark!=null)shelf.EmptyMark.SetActive(false);
-                    foreach(var item in shelf.GoodsItems)item.SetActive(true);
-                    foreach(var item in shelf.BoxedItems)item.SetActive(true);
+                    foreach(var item in shelf.Items)item.gameObject.SetActive(true);
                 }
                 StandAtDoor();
             }

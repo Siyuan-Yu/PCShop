@@ -403,7 +403,7 @@ namespace PCShopSell.EditorTools
             // late-night return must not turn this UI test into a multi-day survival simulation.
             Teleport(s, "player_shop");
             s.Clock.Restore(s.Clock.Today, 10 * 60);
-            foreach (var p in PartCatalog.All) s.PlayerShop.Stock.ForceAdd(p, true, 2);
+            foreach (var p in PartCatalog.All) s.PlayerShop.Stock.ForceAdd(p, 2);
             _game.Ui.OnEnteredPlace(s.CurrentPlace);
             _game.Interior.StandAtCounter();
             double checkoutTestRate = s.PlayerShop.Settings.BaseCustomersPerHour;
@@ -476,15 +476,14 @@ namespace PCShopSell.EditorTools
             Check(_game.Ui.AnyModalOpen, "货架窗口打开");
             Shot("vs1_51_shelf");
             _game.Ui.CloseModalWindows();
-            // 摆满货的货架：整盒 / 散件各不同数量，截图后再拿走
+            // 给三个档次的型号补货，取景后还原
             var shelfParts = PartCatalog.InCategory(shelfCat).OrderBy(p => p.Tier).ToList();
-            int[] boxedN = { 5, 2, 0 }, looseN = { 3, 7, 1 };
+            int[] quantities = { 8, 9, 1 };
             for (int i = 0; i < shelfParts.Count; i++)
             {
-                if (boxedN[i] > 0) s.PlayerShop.Stock.ForceAdd(shelfParts[i], true, boxedN[i]);
-                if (looseN[i] > 0) s.PlayerShop.Stock.ForceAdd(shelfParts[i], false, looseN[i]);
+                s.PlayerShop.Stock.ForceAdd(shelfParts[i], quantities[i]);
             }
-            // 店里货架上的 3D 摆货：上层整盒、下两层散件
+            // 实机货架按型号陈列
             _game.Ui.CloseDock();
             _game.Interior.StandAtShelf(0);
             Frame(0.8f);
@@ -499,16 +498,14 @@ namespace PCShopSell.EditorTools
             Shot("vs1_87_stock_tab");
             for (int i = 0; i < shelfParts.Count; i++)
             {
-                if (boxedN[i] > 0) s.PlayerShop.Stock.TryRemove(shelfParts[i], true, boxedN[i]);
-                if (looseN[i] > 0) s.PlayerShop.Stock.TryRemove(shelfParts[i], false, looseN[i]);
+                s.PlayerShop.Stock.TryRemove(shelfParts[i], quantities[i]);
             }
             foreach (PartCategory tc in new[] { PartCategory.Cpu, PartCategory.Memory, PartCategory.Storage, PartCategory.PowerCase, PartCategory.Motherboard })
             {
                 var tps = PartCatalog.InCategory(tc).OrderBy(p => p.Tier).ToList();
                 for (int i = 0; i < tps.Count; i++)
                 {
-                    s.PlayerShop.Stock.ForceAdd(tps[i], true, 2);
-                    s.PlayerShop.Stock.ForceAdd(tps[i], false, 3);
+                    s.PlayerShop.Stock.ForceAdd(tps[i], 5);
                 }
                 _game.Ui.OpenShelfWindow(s.ShelfIndexes().First(ix => s.ShelfKindAt(ix).Id == PCShopSell.Core.Inventory.ShelfKinds.ForCategory(tc).Id));
                 Frame(0.05f);
@@ -516,8 +513,7 @@ namespace PCShopSell.EditorTools
                 _game.Ui.CloseModalWindows();
                 for (int i = 0; i < tps.Count; i++)
                 {
-                    s.PlayerShop.Stock.TryRemove(tps[i], true, 2);
-                    s.PlayerShop.Stock.TryRemove(tps[i], false, 3);
+                    s.PlayerShop.Stock.TryRemove(tps[i], 5);
                 }
             }
             // 整机展示台：靠近也能按 F 看
@@ -538,7 +534,7 @@ namespace PCShopSell.EditorTools
             double chanceEmpty = s.PlayerShop.BuildChance;
             for (int tier = 0; tier < 2; tier++)
             {
-                foreach (var p in PartCatalog.BuildList(tier)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+                foreach (var p in PartCatalog.BuildList(tier)) s.PlayerShop.Stock.ForceAdd(p, 1);
                 while (s.PlayerShop.DisplayPcs.Count > 0 && s.PlayerShop.DisplayPcs.Count >= s.PlayerShop.DisplaySlots) s.PlayerShop.DisassembleDisplay(s.PlayerShop.DisplayPcs[0]);
                 Check(s.AssembleDisplayPc(tier), "装一台整机摆上展示台");
             }
@@ -634,7 +630,7 @@ namespace PCShopSell.EditorTools
                 }, 100);
                 orderField = s.PlayerShop.Orders[0];
             }
-            foreach (PartDef p in PartCatalog.BuildList(orderField.Tier)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+            foreach (PartDef p in PartCatalog.BuildList(orderField.Tier)) s.PlayerShop.Stock.ForceAdd(p, 1);
             _game.Ui.OpenBuildMinigame(orderField);
             Frame(0.05f);
             Shot("vs1_09_build_minigame");
@@ -788,8 +784,8 @@ namespace PCShopSell.EditorTools
             s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Cig, 3);
             s.Backpack.AddGift("wine", 2);
             s.Backpack.Food.RiceKg = 10;
-            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), true, 2);
-            s.Cargo.TryAdd(PartCatalog.Get("ram0"), false, 4);
+            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), 2);
+            s.Cargo.TryAdd(PartCatalog.Get("ram0"), 4);
             _game.Ui.ToggleBackpack();
             Frame(0.05f);
             Check(_game.Ui.AnyModalOpen, "背包窗口打开");

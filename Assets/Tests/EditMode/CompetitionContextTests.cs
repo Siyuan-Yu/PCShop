@@ -52,7 +52,7 @@ namespace PCShopSell.Tests
                 var computer=s.ShopAt("tea");computer.Sim.Stock.Clear();
                 computer.Employee=new Employee{Id="branch-clerk",Name="分店收银员"};CityTestPeople.AtAssignedWork(s,computer.Employee);
                 computer.Sim.SetHours(0,1440);computer.Sim.NotFitted=false;computer.Sim.ForcedClosed=false;computer.Sim.Reputation=10;
-                var ram=PartCatalog.Get("ram0");computer.Sim.Stock.ForceAdd(ram,true,5);
+                var ram=PartCatalog.Get("ram0");computer.Sim.Stock.ForceAdd(ram,5);
                 GameSessionTests.Teleport(s,clothing.Place.Id);var active=s.CurrentShop;
                 computer.Sim.NotFitted=false;computer.Sim.ForcedClosed=false;
                 computer.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"memory",60}});
@@ -68,7 +68,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 s.PlayerShop.Reputation=10;s.PlayerShop.Stock.Clear();
-                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"),true,10);
+                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"),10);
                 s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"memory",60}});
                 foreach(string id in new[]{"regulars","students","review"})
                 {
@@ -129,7 +129,7 @@ namespace PCShopSell.Tests
                 string shelf;
                 if(kind=="computer")
                 {
-                    s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,2);shelf="cpu";
+                    s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),2);shelf="cpu";
                 }
                 else
                 {
@@ -237,7 +237,7 @@ namespace PCShopSell.Tests
             Assert.AreEqual(balance, s.Ledger.Balance);
             Assert.IsTrue(s.EnterpriseContracts.Single().PersonalReferral);
             var order = shop.Sim.Orders.Single(o => o.ContractId == offer.ContractId);
-            foreach (var part in PartCatalog.BuildList(order.Tier)) shop.Sim.Stock.ForceAdd(part, true, 1);
+            foreach (var part in PartCatalog.BuildList(order.Tier)) shop.Sim.Stock.ForceAdd(part, 1);
             Assert.IsTrue(shop.Sim.CompleteBuild(order.Id));
             Assert.AreEqual(balance + offer.Total, s.Ledger.Balance);
             Assert.IsTrue(offer.Fulfilled);
@@ -247,7 +247,7 @@ namespace PCShopSell.Tests
         {
             using(var s=Make("computer"))
             {
-                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 5);
+                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 5);
                 s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string, double> { { "memory", 60 } });
                 s.PlayerShop.ForcedClosed=true;
                 Assert.IsFalse(EventCatalog.Get("rival").When(s));

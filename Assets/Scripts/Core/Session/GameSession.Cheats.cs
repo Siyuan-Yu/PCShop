@@ -152,8 +152,8 @@ namespace PCShopSell.Core.Session
         {
             foreach (var part in new[] { PartCatalog.Get("ram0"), PartCatalog.Get("ram1") })
             {
-                int missing = 12 - shop.Sim.Stock.Count(part, true);
-                if (missing > 0) shop.Sim.Stock.ForceAdd(part, true, missing);
+                int missing = 12 - shop.Sim.Stock.Count(part);
+                if (missing > 0) shop.Sim.Stock.ForceAdd(part, missing);
             }
             var capacities = PartCatalog.Categories.ToDictionary(category => ShelfKinds.ForCategory(category).Id, _ => 60d);
             shop.Sim.SetShelfCapacity(capacities);

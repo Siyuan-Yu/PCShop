@@ -98,7 +98,7 @@ namespace PCShopSell.Core.Session
                     foreach (var p in PartCatalog.All.Where(p => StallSells(source, p)))
                         Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Part, Id = p.Id, Name = p.Name,
                             Price = StallPrice(source, p),
-                            UnitKg = Stock.SpaceOf(p, true, 1) * Backpack.KgPerSpace, StockSpace = Stock.SpaceOf(p, true, 1) },
+                            UnitKg = Stock.SpaceOf(p, 1) * Backpack.KgPerSpace, StockSpace = Stock.SpaceOf(p, 1) },
                             PartCatalog.CategoryName(p.Category));
                 if (ShopAt(source) != null || IsVacant(source) || VentureAt(source.Id) != null) continue;
                 // Keep off-week fish in the planning catalog so a recurring line survives the rotation.
@@ -204,7 +204,7 @@ namespace PCShopSell.Core.Session
         }
 
         public static double PurchaseStockSpace(PurchaseLine line) =>
-            line.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(line.PartId) ? Stock.SpaceOf(PartCatalog.Get(line.PartId), true, line.Count)
+            line.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(line.PartId) ? Stock.SpaceOf(PartCatalog.Get(line.PartId), line.Count)
             : line.Kind == PurchaseGoodsKind.Gift ? Stock.GoodsSpace(line.PartId, line.Count) : 0;
 
         public Money PurchaseInventoryValue(PurchaseLine line) =>
@@ -215,7 +215,7 @@ namespace PCShopSell.Core.Session
         {
             Kind = line.Kind == PurchaseGoodsKind.Part ? CourierItemKind.Part : line.Kind == PurchaseGoodsKind.Gift ? CourierItemKind.Goods
                 : line.Kind == PurchaseGoodsKind.Rice ? CourierItemKind.Rice : line.Kind == PurchaseGoodsKind.Ingredient ? CourierItemKind.Ingredient : CourierItemKind.Furniture,
-            Id = line.PartId, Count = line.Count, Kg = line.Count * 0.5, Boxed = true, ExpireDay = line.ExpireDay
+            Id = line.PartId, Count = line.Count, Kg = line.Count * 0.5, ExpireDay = line.ExpireDay
         };
 
         private string PurchaseOpeningBlocker(Place source, int arrivalMinute)

@@ -8,7 +8,7 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private static double PartUnitKg(PartDef part, bool boxed = true) => Stock.SpaceOf(part, boxed, 1) * Backpack.KgPerSpace;
+        private static double PartUnitKg(PartDef part) => Stock.SpaceOf(part, 1) * Backpack.KgPerSpace;
         // Let the horizontal layout report the height of the wrapped product text.
         // Fixed row heights combined with Text overflow used to paint over the next product.
         private static Text ProductText(Transform parent, string text, int size = 18,

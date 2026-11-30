@@ -184,14 +184,14 @@ namespace PCShopSell.Core.Session
             if (shop == null || ShopAt(shop.Place) != shop) return Array.Empty<VenueSponsorProduct>();
             var stock = shop.Sim.Stock;
             IEnumerable<EventStock> parts = shop.RetailKind == "computer"
-                ? stock.Lines().Select(line => new EventStock { Id = line.Part.Id, Boxed = line.Boxed, Count = line.Count, ExpiryDay = -1 })
+                ? stock.Lines().Select(line => new EventStock { Id = line.Part.Id, Count = line.Count, ExpiryDay = -1 })
                 : Enumerable.Empty<EventStock>();
             var goods = stock.GoodsLines().Where(line => RetailShopTypes.Sells(shop.RetailKind, line.Key))
                 .Select(line => new EventStock { Id = line.Key, Count = line.Value, ExpiryDay = -1 });
             return parts.Concat(goods).Select(item => new VenueSponsorProduct
             {
-                Key = (item.Part == null ? "g:" : item.Boxed ? "b:" : "p:") + item.Id,
-                Name = item.Name + (item.Part == null ? "" : item.Boxed ? " · 盒装" : " · 散件"),
+                Key = (item.Part == null ? "g:" : "p:") + item.Id,
+                Name = item.Name,
                 Count = Math.Min(VenueSponsorStockLimit, item.Count), Price = EventPrice(shop, item), Stock = item,
             }).Where(item => item.Price.Cents > 1).ToArray();
         }
@@ -203,7 +203,7 @@ namespace PCShopSell.Core.Session
         {
             if (price <= Money.Zero || price >= normal) return 0;
             double retailIntent = product.Part is PartDef part
-                ? shop.Sim.PartPurchaseIntentAtPrice(part, product.Boxed, price.Yuan)
+                ? shop.Sim.PartPurchaseIntentAtPrice(part, price.Yuan)
                 : shop.Sim.GoodsPurchaseEstimateAtPrice(product.Id, price);
             double discount = 1 - price.Cents / (double)normal.Cents;
             return Math.Clamp(retailIntent * (.22 + .65 * discount), 0, .9);
@@ -437,7 +437,7 @@ namespace PCShopSell.Core.Session
             if (item.Part is PartDef part)
             {
                 record.Returned = item.Count - sold;
-                (shop?.Sim.Stock ?? HomeBoxParts).ForceAdd(part, item.Boxed, record.Returned);
+                (shop?.Sim.Stock ?? HomeBoxParts).ForceAdd(part, record.Returned);
                 return;
             }
             void Return(int count, int expiry, bool chilled)

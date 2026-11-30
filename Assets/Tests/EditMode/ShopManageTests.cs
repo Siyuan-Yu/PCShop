@@ -36,11 +36,11 @@ namespace PCShopSell.Tests
                 var shop=s.PlayerShop;shop.Settings.BaseCustomersPerHour=0;shop.Stock.Clear();
                 var product=Gifts.All.First(g=>RetailShopTypes.Sells(kind,g.Id));
                 var part=PartCatalog.Get("cpu0");
-                shop.Stock.ForceAddGoods(product.Id,3);shop.Stock.ForceAdd(part,true,2);
+                shop.Stock.ForceAddGoods(product.Id,3);shop.Stock.ForceAdd(part,2);
                 s.CurrentShop.Layout.Clear();
                 shop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>());
                 var storedProduct=Gifts.All.First(g=>ShelfKinds.ForGift(g.Id)!=null && ShelfKinds.ForGift(g.Id)!=ShelfKinds.ForGift(product.Id));
-                shop.Stock.ForceAddGoods(storedProduct.Id,10);shop.Stock.ForceAdd(PartCatalog.Get("gpu0"),true,2);
+                shop.Stock.ForceAddGoods(storedProduct.Id,10);shop.Stock.ForceAdd(PartCatalog.Get("gpu0"),2);
                 var root=new GameObject("ActualShopGoodsRegression");root.SetActive(false);
                 var controller=root.AddComponent<PCShopSell.Game.GameController>();
                 typeof(PCShopSell.Game.GameController).GetProperty("Session").SetValue(controller,s);
@@ -65,7 +65,7 @@ namespace PCShopSell.Tests
                     Assert.AreEqual(1,Named("Pricing_cpu0").Length);
                     string IntentSummary()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<UnityEngine.UI.Text>()).Single(t=>t.name=="PricingPurchaseIntentSummary").text;
                     string ExpectedIntent(double markup)=>((shop.GoodsPurchaseIntentAtPrice(product.Id,shop.GoodsPriceOf(product.Id,markup).Yuan)*3
-                        +shop.PartPurchaseIntentAtPrice(part,true,shop.PriceOf(part,true,markup).Yuan)*2)/5*100).ToString("0")+"%";
+                        +shop.PartPurchaseIntentAtPrice(part,shop.PriceOf(part,markup).Yuan)*2)/5*100).ToString("0")+"%";
                     StringAssert.Contains("购买意愿",IntentSummary());StringAssert.Contains(ExpectedIntent(shop.Markup),IntentSummary());
                     var slider=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<UnityEngine.UI.Slider>()).Single(t=>t.name=="GlobalMarkupSlider");
                     double savedMarkup=shop.Markup;
@@ -118,17 +118,33 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void LegacyCargoMergesBothStacksAndSavesOneModel()
+        {
+            using (var original = Make())
+            {
+                var save = original.CreateSave();
+                var old = JsonUtility.FromJson<SaveData>("{\"cargo\":[{\"part\":\"gpu0\",\"boxed\":true,\"count\":2},{\"part\":\"gpu0\",\"boxed\":false,\"count\":3}]}");
+                save.cargo = old.cargo;
+                using (var loaded = GameSession.Load(original.City, save))
+                {
+                    Assert.AreEqual(5, loaded.Cargo.Count(PartCatalog.Get("gpu0")));
+                    Assert.AreEqual(5, loaded.CreateSave().cargo.Single(line => line.part == "gpu0").count);
+                }
+            }
+        }
+
+        [Test]
         public void PartMarkup_OverridesGlobal_AndSaves()
         {
             GameSession s = Make();
             PartDef gpu = PartCatalog.Get("gpu1"), ram = PartCatalog.Get("ram0");
             s.SetMarkup(1.2);
-            Money ramGlobal = s.PlayerShop.PriceOf(ram, true);
+            Money ramGlobal = s.PlayerShop.PriceOf(ram);
             s.PlayerShop.SetPartMarkup(gpu, 1.5);
             Assert.AreEqual(1.5, s.PlayerShop.MarkupOf(gpu), 1e-9);
             Assert.AreEqual(1.2, s.PlayerShop.MarkupOf(ram), 1e-9, "没单独定的跟全局");
-            Assert.AreEqual(ramGlobal, s.PlayerShop.PriceOf(ram, true));
-            Assert.Greater(s.PlayerShop.PriceOf(gpu, true).Cents, (s.Market.PriceOf(gpu) * 1).Cents * 1.5, "单独 1.5 倍，盒装再贵 12%");
+            Assert.AreEqual(ramGlobal, s.PlayerShop.PriceOf(ram));
+            Assert.AreEqual((long)System.Math.Round(s.Market.PriceOf(gpu).Yuan * 1.5), s.PlayerShop.PriceOf(gpu).Yuan);
 
             s.SetMarkup(1.0);
             Assert.AreEqual(1.5, s.PlayerShop.MarkupOf(gpu), 1e-9, "全局变了，单独定价不变");

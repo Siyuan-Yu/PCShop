@@ -12,6 +12,8 @@ namespace PCShopSell.Game.UI
         private Canvas _tipCanvas;
         private RectTransform _tipPanel;
         private Text _tipText;
+        private Text _tipHeading;
+        private Text _tipArrow;
         private TipTarget _tipFor;
         private float _tipTimer;
 
@@ -35,10 +37,19 @@ namespace PCShopSell.Game.UI
             v.childForceExpandWidth = v.childForceExpandHeight = false;
             var fit = _tipPanel.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var heading = Ui.Size(Ui.Panel(_tipPanel, "TipHeading", Ui.Chrome), 330, 30);
+            heading.raycastTarget = false;
+            _tipHeading = Ui.Label(heading.transform, "", 17, color: Color.white);
+            _tipHeading.rectTransform.Fill(8);
+            heading.gameObject.SetActive(false);
             _tipText = Ui.Label(_tipPanel, "", 16, TextAnchor.UpperLeft);
             _tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
             var le = _tipText.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = 330;
+            _tipArrow = Ui.Label(_tipPanel, "▸", 25, TextAnchor.MiddleCenter, Ui.PanelBg);
+            _tipArrow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            _tipArrow.rectTransform.Anchor(1, .5f, 1, .5f, -2, -15, -18, -15);
+            _tipArrow.gameObject.SetActive(false);
             _tipPanel.gameObject.SetActive(false);
         }
 
@@ -62,15 +73,30 @@ namespace PCShopSell.Game.UI
                 _tipPanel.gameObject.SetActive(false);
                 return;
             }
+            string heading = hover.Heading?.Invoke();
+            _tipHeading.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(heading));
+            _tipHeading.text = heading;
+            _tipArrow.gameObject.SetActive(hover.LeftOf != null);
             _tipText.text = text;
             _tipPanel.gameObject.SetActive(true);
             LayoutRebuilder.ForceRebuildLayoutImmediate(_tipPanel);
             var canvasRt = (RectTransform)_tipCanvas.transform;
+            Vector2 size = _tipPanel.rect.size;
+            Rect area = canvasRt.rect;
+            if (hover.LeftOf != null && hover.transform is RectTransform target)
+            {
+                Vector3 dockLeft = hover.LeftOf.TransformPoint(new Vector3(hover.LeftOf.rect.xMin, 0, 0));
+                Vector3 targetCenter = target.TransformPoint(target.rect.center);
+                float left = canvasRt.InverseTransformPoint(dockLeft).x;
+                float middle = canvasRt.InverseTransformPoint(targetCenter).y;
+                float top = Mathf.Clamp(middle + size.y * .5f, area.yMin + size.y + 8, area.yMax - 8);
+                _tipPanel.anchoredPosition = new Vector2(Mathf.Max(area.xMin + 8, left - size.x - 12), top);
+                _tipArrow.rectTransform.anchoredPosition = new Vector2(10, middle - top + size.y * .5f);
+                return;
+            }
             Vector2 local;
             if (DebugMouse.HasValue) local = DebugMouse.Value;   // 冒烟：直接给画布坐标
             else RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, Input.mousePosition, _tipCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _tipCanvas.worldCamera, out local);
-            Vector2 size = _tipPanel.rect.size;
-            Rect area = canvasRt.rect;
             float x = Mathf.Min(local.x + 16, area.xMax - size.x - 8);
             float y = local.y - 22;
             if (y - size.y < area.yMin + 8) y = local.y + size.y + 18;   // 下面放不下就放到鼠标上面

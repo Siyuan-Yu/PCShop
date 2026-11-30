@@ -502,9 +502,9 @@ namespace PCShopSell.Core.Session
             if (buy)
             {
                 double incoming = 0; WithShop(shop, () => incoming = IncomingShopSpace);
-                if (shop.Sim.Stock.FreeSpace - incoming < Stock.SpaceOf(part, true, 1)) return Fail("后仓可用空间不足。");
+                if (shop.Sim.Stock.FreeSpace - incoming < Stock.SpaceOf(part, 1)) return Fail("后仓可用空间不足。");
                 if (!Ledger.TryDebit(Clock.Today, "样品买断", Money.FromCents(t.Paid), part.Name, LedgerAttribution.ForShop(shop.Place.Id))) return Fail("现金不足。");
-                shop.Sim.Stock.ForceAdd(part, true, 1);
+                shop.Sim.Stock.ForceAdd(part, 1);
             }
             if (t.Status == "已试用") AddRelation("zhou", 2);
             t.Done = true; t.Status = buy ? "已买下" : "已归还"; Say("样品" + t.Status + "。"); return true;

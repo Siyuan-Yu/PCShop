@@ -1052,16 +1052,16 @@ namespace PCShopSell.Tests
             {
                 var product=ModelProducts.Regular.First();long chosen=s.PlayerShop.GoodsPriceOf(product.Id).Yuan;
                 Assert.True(s.PlayerShop.SetGoodsSalePrice(product.Id,chosen));
-                var part=PartCatalog.Get("cpu0");long partPrice=s.PlayerShop.PriceOf(part,true).Yuan;Assert.True(s.PlayerShop.SetPartSalePrice(part,true,partPrice));
+                var part=PartCatalog.Get("cpu0");long partPrice=s.PlayerShop.PriceOf(part).Yuan;Assert.True(s.PlayerShop.SetPartSalePrice(part,partPrice));
                 // 127/129 交接规则：模型按已选加价跟随行情，配件已确认售价仍锁定。
                 s.Clock.Restore(new GameDate(90),600);
                 long marketPrice = s.PlayerShop.GoodsPriceOf(product.Id).Yuan;
                 Assert.AreNotEqual(chosen,marketPrice);
-                Assert.AreEqual(partPrice,s.PlayerShop.PriceOf(part,true).Yuan);
+                Assert.AreEqual(partPrice,s.PlayerShop.PriceOf(part).Yuan);
                 using(var loaded=Reload(s))
                 {
                     Assert.AreEqual(marketPrice,loaded.PlayerShop.GoodsPriceOf(product.Id).Yuan);
-                    Assert.AreEqual(partPrice,loaded.PlayerShop.PriceOf(part,true).Yuan);
+                    Assert.AreEqual(partPrice,loaded.PlayerShop.PriceOf(part).Yuan);
                 }
             }
         }
