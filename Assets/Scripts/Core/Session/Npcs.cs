@@ -112,7 +112,7 @@ namespace PCShopSell.Core.Session
 
         public static string LevelName(int relation)
         {
-            if (relation >= 80) return "铁哥们";
+            if (relation >= 80) return "挚友";
             if (relation >= 60) return "好朋友";
             if (relation >= 40) return "有交情";
             if (relation >= 20) return "熟人";

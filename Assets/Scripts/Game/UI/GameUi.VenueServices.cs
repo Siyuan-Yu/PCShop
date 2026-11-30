@@ -366,30 +366,9 @@ namespace PCShopSell.Game.UI
 
         private void OpenSportVenue(Place place, string activityId)
         {
-            bool here = S.CurrentPlace == place;
-            if (here) S.PrepareVenueCompanions(place, activityId);
-            bool court = place.Business == "venue_court";
-            string action = court ? "打球" : "练习挥杆";
-            var sponsor = new VenueSponsorView();
-            OpenWindow(place.Name, 1060, 620, w =>
-            {
-                BuildVenueSponsorHeader(w, place, sponsor);
-                if (BuildVenueSponsorPage(w, place, sponsor, w.Content)) return;
-                if (BuildOnsiteAppointment(w, place, activityId)) return;
-                var booking = here ? S.PendingVenueActivity(place, activityId) : null;
-                if (!GameSession.IsVenueSport(booking)) booking = null;
-                var goods = BuildRosterFrame(w, place, 460, scrollGoods: true, rosterWidth: 165);
-                Line(goods, booking != null ? S.CityActivityService(booking).Name
-                    : place.Id == CityLifeCatalog.CommunityFootballVenueId ? "足球点球与投篮"
-                    : "购买" + (court ? "投篮" : "击球") + "次数", 24, Ui.Accent);
-                Para(goods, $"{CityPlaceHours(place)} · 操作时暂停游戏时钟，结束后按已用次数结算时间。", 17, Ui.Dim);
-                var definitions = booking == null ? CityLifeCatalog.SportPasses(place.Id) : new[] { S.CityActivityService(booking) };
-                BuildVenuePasses(w, goods, definitions, booking, here, action, "SportPass_", OpenOnsitePlay);
-                if (here)
-                    Ui.Size(Ui.Button(w.Content, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 18, Ui.ButtonDanger), -1, 46);
-                else
-                    Ui.Size(Ui.Button(w.Content, "前往" + place.Name, () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18, Ui.ButtonHot), -1, 46);
-            }, scrollContent: false);
+            if (S.CurrentPlace == place) S.PrepareVenueCompanions(place, activityId);
+            OpenPracticeTicket(place, activityId);
+
         }
 
         private void BuildCityVenue(Window w, Place place, string activityId)
@@ -500,6 +479,11 @@ namespace PCShopSell.Game.UI
                     : place.Business == "venue_restaurant" ? "点这份餐" : "选择这项服务";
                 Ui.Size(Ui.Button(action, actionText, () =>
                 {
+                    if (def.Id == "garden_ringtoss")
+                    {
+                        OpenPracticeTicket(place, pending?.Id, ring: true);
+                        return;
+                    }
                     if (canInvite)
                     {
                         SelectVenueWalkIn(w, def, choice, OpenVenueActivity, lockedGuests: gardenParty.Length > 0 ? gardenParty : null);

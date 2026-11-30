@@ -28,6 +28,7 @@ namespace PCShopSell.Game.Runtime
         Reel,
         Paddle,
         Kick,
+        TyreScrub,
     }
 
     /// <summary>
@@ -92,6 +93,7 @@ namespace PCShopSell.Game.Runtime
                 Sfx.FishBite => (.63f, .35f),
                 Sfx.Reel => (.54f, .22f),
                 Sfx.Paddle => (.46f, .26f),
+                Sfx.TyreScrub => (.29f,.24f),
                 Sfx.Kick => (.67f, .16f),
                 Sfx.Click => (0.32f, 0.065f),
                 Sfx.Coin => (0.78f, 0.28f),
@@ -147,6 +149,9 @@ namespace PCShopSell.Game.Runtime
                 case Sfx.Paddle:
                     return Build("paddle", .49f, t => .64f * Tone(158, t, 24)
                         + .7f * Bite(t, .025f, .32f) + .29f * Bite(t, .31f, .14f));
+                case Sfx.TyreScrub:
+                    return Build("tyre-scrub",.26f,t=>Mathf.Sin(Mathf.PI*t/.26f) *
+                        (.34f*Mathf.Sin(2*Mathf.PI*(690*t+210*t*t))+.18f*Noise(t,3800)));
                 case Sfx.Kick:
                     return Build("football-kick", .23f, t => .85f * Tone(88, t, 24)
                         + .44f * Bite(t, 0, .065f) + .28f * Tone(207, t, 46));

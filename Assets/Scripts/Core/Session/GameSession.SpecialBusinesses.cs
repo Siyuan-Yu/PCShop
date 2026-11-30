@@ -924,12 +924,6 @@ namespace PCShopSell.Core.Session
                             order.Price *= RestaurantFishOrderPriceMultiplier;
                     foreach (var order in state.Orders.Where(o => o.Stage == DiningStage.Checkout))
                         order.CheckoutAt = Math.Min(order.CheckoutAt, Clock.Now.TotalMinutes);
-                    foreach (var worker in state.Workers.Where(w => w.Station == FurnitureCatalog.LegacyRestaurantPass && w.Job == RestaurantJob.Plate && w.Phase == 1))
-                    {
-                        var order = state.Orders.FirstOrDefault(o => o.Id == worker.OrderId);
-                        if (order?.Stage == DiningStage.Cooking) order.Stage = DiningStage.Ready;
-                    }
-                    state.Workers.RemoveAll(w => w.Station == FurnitureCatalog.LegacyRestaurantPass || w.Station == FurnitureCatalog.LegacyRestaurantPrep);
                     foreach(var order in state.Orders.Where(o=>o.Stage==DiningStage.Cooking||o.Stage==DiningStage.Burnt))
                     {if(order.Stove<0||used.Contains(order.Stove))order.Stove=Enumerable.Range(0,state.Orders.Count+1).First(i=>!used.Contains(i));used.Add(order.Stove);}
                     _specialBusinesses[saved.ShopId]=state;

@@ -9,10 +9,10 @@ namespace PCShopSell.Game.Runtime
     {
         private delegate Vector3 CarSurface(float u, float v);
 
-        private static Transform BuildPassenger(Transform root, Body form, Color color)
+        private static Transform BuildPassenger(Transform root, Body form, Color color, string modelId)
         {
-            var shape = new PassengerShape(form);
-            string key = "passenger:" + form;
+            var shape = new PassengerShape(form, modelId);
+            string key = "passenger:" + modelId;
             var enamel = Mats.LitTex(color, new Vector2(2, 1.6f), shape.IsSport ? .32f : .25f);
             var paintedEdge = Mats.LitTex(Color.Lerp(color, ArtDirection.Hex("312D2A"), .20f), Vector2.one, .24f);
             var seal = Mats.Lit(ArtDirection.Hex("343737"), .18f);
@@ -178,7 +178,16 @@ namespace PCShopSell.Game.Runtime
                         return Offset(shape.BodyPanel, center + (u - .5f) * length * scale, .5f + facing*lateral*.5f, lift);
                     }, 18, 9, flip: facing < 0);
                 }
-                if (shape.HasCutNose)
+                if (modelId is "c_k27" or "c_gt62" or "c_r6" or "c_68" or "c_redr" or "c_streetgt")
+                {
+                    Vector3 AtLamp(float u,float v){
+                        float z=.963f+.027f*u - .035f*v;
+                        float x=.39f+.44f*v+.014f*u;
+                        return Offset(shape.BodyPanel,z,.5f+facing*x*.5f,.008f);
+                    }
+                    Patch(root,key,"折线前灯"+facing,seal,AtLamp,6,16,flip:facing<0);
+                    Patch(root,key,"日行灯"+facing,reflector,(u,v)=>AtLamp(.12f+u*.19f,.04f+v*.91f)+Vector3.up*.007f,3,16,flip:facing<0);
+                } else if (shape.HasCutNose)
                     BuildCutHeadlamp(root, key, shape, facing, paintedEdge, seal, lens);
                 else
                 {
@@ -196,7 +205,25 @@ namespace PCShopSell.Game.Runtime
                         17, 6, flip: facing < 0);
             }
 
-            if (form == Body.TouringCoupe)
+            if (modelId is "c_k27" or "c_redr")
+            {
+                float height = modelId == "c_redr" ? 1.11f : .83f;
+                float rear = -shape.HalfLength + .18f;
+                foreach (int side in new[] {-1, 1})
+                    Box(root, "翼座", new Vector3(side * .52f, height-.13f, rear), new Vector3(.044f,.24f,.095f), seal);
+                Box(root, "后扰流翼", new Vector3(0,height,rear), new Vector3(modelId == "c_redr" ? 1.78f : 1.4f,.05f,.22f),seal);
+            }
+            if (modelId == "c_r6")
+                foreach (int side in new[] {-1, 1})
+                    Box(root,"旅行架",new Vector3(side*.45f,1.48f,-.63f),new Vector3(.044f,.04f,1.61f),Hub);
+            if (modelId == "c_streetgt")
+                Box(root,"前脸饰条",new Vector3(0,.48f,shape.HalfLength+.04f),new Vector3(1.03f,.025f,.02f),Tail);
+            if (modelId == "c_gt62")
+                for (int slat=-3; slat<=3; slat++)
+                    Box(root,"进气叶片",new Vector3(slat*.12f,.38f,shape.HalfLength+.052f),new Vector3(.025f,.12f,.03f),Hub);
+            if (modelId is "c_k27" or "c_gt62" or "c_r6" or "c_68" or "c_redr" or "c_streetgt")
+                Box(root,"前唇",new Vector3(0,.23f,shape.HalfLength-.03f),new Vector3(shape.HalfWidth*1.63f,.05f,.18f),seal);
+            if (form == Body.TouringCoupe && modelId != "c_k27")
                 Box(root, "微翘尾翼", new Vector3(0,.685f,-shape.HalfLength+.21f), new Vector3(1.43f,.043f,.205f), paintedEdge);
             return root;
         }
@@ -209,11 +236,11 @@ namespace PCShopSell.Game.Runtime
                 Box(root, "PhoneShopSponsorSticker",new Vector3(.78f,.85f,0),new Vector3(.025f,.32f,.65f),Mats.Lit(ArtDirection.Brass));
                 return;
             }
-            var shape = new PassengerShape(form);
+            var shape = new PassengerShape(form, modelId);
             foreach (int side in new[] { -1, 1 })
             {
                 int facing = side;
-                Patch(root, "passenger:" + form, "PhoneShopSponsorSticker" + side, Mats.Lit(ArtDirection.Brass), (u,v) =>
+                Patch(root, "passenger:" + modelId, "PhoneShopSponsorSticker" + side, Mats.Lit(ArtDirection.Brass), (u,v) =>
                     Offset(shape.BodyPanel, Mathf.Lerp(.468f,.587f,u), .5f + .5f*facing*Mathf.Lerp(.815f,.917f,v), .005f),
                     12, 8, flip: side < 0);
             }
@@ -234,7 +261,7 @@ namespace PCShopSell.Game.Runtime
             internal readonly float HalfWidth, HalfLength, Axle, TireRadius, WheelY, ArchSpan;
             internal readonly float FrontGlass, RearGlass, CabinFront;
 
-            internal PassengerShape(Body form)
+            internal PassengerShape(Body form, string modelId)
             {
                 IsSport = form is Body.RoundCoupe or Body.TouringCoupe or Body.Wedge or Body.Supercar;
                 bool hatch = form == Body.Hatch;
@@ -255,6 +282,19 @@ namespace PCShopSell.Game.Runtime
                 _roofExponent = hatch ? .39f : wedge ? .62f : .46f;
                 FrontGlass = hatch ? .680f : form == Body.Fastback ? .577f : .60f;
                 RearGlass = hatch ? .226f : wedge ? .379f : .335f;
+
+                (float length, float width, float axleRatio, float roof, float rear, float front, float exponent) = modelId switch
+                {
+                    "c_k27" => (2.11f, .94f, .62f, 1.32f, -1.48f, .77f, .27f),
+                    "c_gt62" => (2.36f, 1.02f, .64f, 1.15f, -1.72f, .42f, .45f),
+                    "c_r6" => (2.39f, .98f, .62f, 1.48f, -2.19f, .95f, .22f),
+                    "c_68" => (1.98f, .87f, .61f, 1.17f, -1.54f, .65f, .43f),
+                    "c_redr" => (2.19f, .94f, .61f, 1.36f, -1.99f, .94f, .33f),
+                    "c_streetgt" => (1.90f, .87f, .63f, 1.46f, -1.81f, .85f, .21f),
+                    _ => (HalfLength, HalfWidth, Axle / HalfLength, _roof, _cabinRear, CabinFront, _roofExponent)
+                };
+                HalfLength = length; HalfWidth = width; Axle = length * axleRatio;
+                _roof = roof; _cabinRear = rear; CabinFront = front; _roofExponent = exponent;
 
                 float[] widths = hatch
                     ? new[]{.79f,.89f,.963f,1f,.981f,.965f,.989f,1f,.942f,.842f,.718f}
@@ -277,6 +317,16 @@ namespace PCShopSell.Game.Runtime
                 float[] crownRise = hatch ? new[]{0f,.61f,.87f,.965f,1f,.94f,.627f,.27f,0f}
                     : wedge ? new[]{0f,.20f,.48f,.76f,.96f,1f,.63f,.28f,0f}
                     : new[]{0f,.26f,.58f,.82f,.983f,1f,.66f,.30f,0f};
+                crownRise = modelId switch
+                {
+                    "c_k27" => new[] { 0f, .25f, .77f, .98f, 1f, .98f, .72f, .30f, 0f },
+                    "c_gt62" => new[] { 0f, .19f, .55f, .85f, 1f, .95f, .65f, .25f, 0f },
+                    "c_r6" => new[] { 0f, .88f, .99f, 1f, 1f, .99f, .75f, .31f, 0f },
+                    "c_68" => new[] { 0f, .28f, .63f, .90f, 1f, .94f, .63f, .29f, 0f },
+                    "c_redr" => new[] { 0f, .49f, .78f, .95f, 1f, .93f, .66f, .26f, 0f },
+                    "c_streetgt" => new[] { 0f, .88f, .98f, 1f, 1f, .99f, .78f, .35f, 0f },
+                    _ => crownRise
+                };
                 _canopy = new Vector3[CanopyKnots.Length];
                 float[] span = { .634f,.697f,.733f,.748f,.744f,.726f,.694f,.658f,.604f };
                 for (int i = 0; i < _canopy.Length; i++) _canopy[i] = new Vector3(span[i],crownRise[i],0);

@@ -991,6 +991,12 @@ namespace PCShopSell.Game.Runtime
         {
             var pose = r.RenderPose;
             PlaceMotor(_player, pose.X, pose.Y, pose.Heading);
+            if (r.Model.Kind == VehicleKind.Car)
+            {
+                float pitch = (float)(r.BrakeInput * 2.4 - r.ThrottleInput * .65) * Mathf.Clamp01((float)r.DisplayKph/40);
+                _player.localRotation *= Quaternion.Euler(pitch,0,0);
+                if (!r.Paused && !r.Finished && (r.GripLoad>.92 || r.Drifting)) SoundFx.Play(Sfx.TyreScrub);
+            }
             SyncStartingLights(r.StartLights);
             SyncDriftEffects(r);
             for (int i = 0; i < _rivals.Length; i++)
@@ -1031,6 +1037,12 @@ namespace PCShopSell.Game.Runtime
                 case "v_basic": return ArtDirection.Hex("DADCE2");
                 case "v_cargo": return ArtDirection.Hex("E7BD55");
                 case "c_city": return ArtDirection.Hex("80B9DD");
+                case "c_k27": return ArtDirection.Hex("4384DA");
+                case "c_gt62": return ArtDirection.Hex("B6BAB7");
+                case "c_r6": return ArtDirection.Hex("355546");
+                case "c_68": return ArtDirection.Hex("EC854A");
+                case "c_redr": return ArtDirection.Hex("DFE4D8");
+                case "c_streetgt": return ArtDirection.Hex("AA3A36");
                 case "c_su7": return ArtDirection.Hex("A0D7D2");
                 case "c_718": return ArtDirection.Hex("ECE1CB");
                 case "c_921": return ArtDirection.Hex("666973");

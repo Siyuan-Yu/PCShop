@@ -130,3 +130,6 @@ ExternalTools/EventEditor/obj/
 /Assets/Generated/CityBake.meta
 
 /Assets/Generated.meta
+
+# v28 素材已按门店与城市拆为两个可直接下载的完整分包。
+/output/steam-trailer-preview/PETSHOP-v28实机素材.zip

@@ -43,12 +43,22 @@ namespace PCShopSell.Game.Runtime
         private int _reachArm = 1;
         private FigureWorkAction _workAction;
         private GameObject _spatula, _screwdriver;
+        private const float SpatulaReach = .445f;
+        private static readonly Quaternion SpatulaInHand = Quaternion.Euler(135f, 0, 0);
+        private static readonly Vector3 SpatulaGrip = SpatulaInHand * new Vector3(-.019f, .024f, .060f);
+        private Vector3? _cookingPan;
+        private float _cookAmount, _cookTime;
+        private bool _cookingJointsPosed;
+
+        internal void SetCookingPan(Vector3 pan) => _cookingPan = pan;
         private FigureInteraction _interaction;
         private Vector3? _interactionTarget;
         private float _interactionTime, _interactionDuration;
         private GameObject _interactionProp;
         private FigureInteraction _interactionPropKind;
         private Transform _carriedItem;
+        private bool CanUseWorkPose => !InteractionPlaying && !_bedWakePose.HasValue && _scooter == null && !_seated
+                && _furnitureSeatBlend <= 0 && _reachWeight <= 0 && _blend < .1f;
         internal bool InteractionPlaying => _interaction != FigureInteraction.None;
         internal bool InteractionContact => !InteractionPlaying || _interactionTime >= _interactionDuration * .55f;
 
@@ -61,6 +71,7 @@ namespace PCShopSell.Game.Runtime
             set
             {
                 if (_workAction == value) return;
+                if (value == FigureWorkAction.Cook && _cookAmount == 0) _cookTime = 0;
                 _workAction = value;
                 if (value == FigureWorkAction.Cook && _spatula == null) _spatula = CreateWorkTool(true);
                 if (value == FigureWorkAction.Assemble && _screwdriver == null) _screwdriver = CreateWorkTool(false);
@@ -191,6 +202,22 @@ namespace PCShopSell.Game.Runtime
             ApplyPose();
         }
 
+        internal void ApplyFootballSlide(float remaining)
+        {
+            float amount = Mathf.Clamp01(Mathf.Min((1 - remaining) * 6, remaining * 6));
+            Torso.localRotation = Quaternion.Euler(-32 * amount, 0, -18 * amount);
+            Vector3 pelvis = Vector3.up * _hips[0].localPosition.y;
+            Torso.localPosition = pelvis - Torso.localRotation * pelvis;
+            _hips[0].localRotation = Quaternion.Euler(-88 * amount, 0, -8 * amount);
+            _knees[0].localRotation = Quaternion.Euler(6 * amount, 0, 0);
+            _hips[1].localRotation = Quaternion.Euler(-82 * amount, 0, 14 * amount);
+            _knees[1].localRotation = Quaternion.Euler(52 * amount, 0, 0);
+            _arms[0].localRotation = Quaternion.Euler(45 * amount, 0, -18 * amount);
+            _arms[1].localRotation = Quaternion.Euler(-23 * amount, 0, 18 * amount);
+            float ankle = Mathf.Min(_feet[0].position.y, _feet[1].position.y) - transform.position.y;
+            _visual.localPosition += Vector3.up * ((.10f - ankle) * amount);
+        }
+
         internal void SetKickPose(float followThrough)
         {
             if (Mathf.Approximately(_kickFollowThrough, followThrough)) return;
@@ -202,13 +229,14 @@ namespace PCShopSell.Game.Runtime
         {
             var tool = new GameObject(cooking ? "CookingSpatula" : "AssemblyScrewdriver");
             tool.transform.SetParent(_hands[1], false);
-            if (_paintedSample) tool.transform.localScale = Vector3.one * .78f;
+            if (!cooking && _paintedSample) tool.transform.localScale = Vector3.one * .78f;
             var steel = Mats.Lit(new Color(.73f, .76f, .79f));
             if (cooking)
             {
-                Prims.Box(tool.transform, "Handle", new Vector3(0, -.1f, -.055f), new Vector3(.055f, .30f, .055f),
-                    Mats.Lit(ArtDirection.Wood)).transform.localRotation = Quaternion.Euler(18, 0, 0);
-                Prims.Box(tool.transform, "Blade", new Vector3(0, -.25f, -.105f), new Vector3(.135f, .12f, .035f), steel);
+                tool.transform.localPosition = SpatulaGrip;
+                PropForms.Tube(tool.transform, "Handle", Vector3.back * .019f, Vector3.forward * .10f, .023f, Mats.Lit(ArtDirection.Wood));
+                PropForms.Tube(tool.transform, "Shaft", Vector3.forward * .095f, Vector3.forward * (SpatulaReach - .035f), .012f, steel);
+                Prims.Box(tool.transform, "Blade", Vector3.forward * SpatulaReach, new Vector3(.079f, .012f, .083f), steel);
             }
             else
             {
@@ -257,7 +285,14 @@ namespace PCShopSell.Game.Runtime
         }
 
         private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); ResetMotion(); }
-        private void OnDisable() { Active.Remove(this); _sampled = false; StopInteraction(); }
+        private void OnDisable()
+        {
+            Active.Remove(this);
+            _sampled = false;
+            _cookAmount = _cookTime = 0;
+            _cookingPan = null;
+            StopInteraction();
+        }
         private void OnDestroy() => Active.Remove(this);
 
         // Called after all world/interior movement, including the editor smoke simulation.
@@ -342,11 +377,18 @@ namespace PCShopSell.Game.Runtime
                 float cycles = Mathf.Min(distance / (WalkCycleDistance * scale), dt * 3.2f);
                 _phase = Mathf.Repeat(_phase + cycles, 1f);
             }
-            if (animateIdle) _idleTime += blendDt;
+            if (animateIdle)
+            {
+                _idleTime += blendDt;
+                bool cooking = _workAction == FigureWorkAction.Cook && !moving && CanUseWorkPose;
+                _cookAmount = Mathf.MoveTowards(_cookAmount, cooking ? 1f : 0f, blendDt * (cooking ? 3f : 4f));
+                if (cooking) _cookTime += blendDt;
+            }
             ApplyPose();
         }
 
         private Transform _patrolLamp;
+        internal Quaternion PatrolFacing { get; set; } = Quaternion.identity;
 
         internal Transform EquipPatrolLamp()
         {
@@ -370,12 +412,20 @@ namespace PCShopSell.Game.Runtime
 
         private void ApplyPose()
         {
+            // The ordinary standing/walking poses inherit the head and wrists from the previous frame.
+            if (_cookingJointsPosed)
+            {
+                _head.localRotation = Quaternion.identity;
+                _hands[1].localRotation = Quaternion.identity;
+                _cookingJointsPosed = false;
+            }
             ApplySkeletonPose();
             if (_patrolLamp != null)
             {
-                var grip = _arms[1].localPosition + new Vector3(.015f, -.19f, .32f);
+                float swing = Mathf.Sin(_phase * 2f * Mathf.PI) * _blend;
+                var grip = _arms[1].localPosition + new Vector3(.045f, -.30f + .018f * swing, .17f + .048f * swing);
                 AimLimb(_arms[1], _elbows[1], _hands[1], grip, new Vector3(.7f, -1, 0));
-                _patrolLamp.rotation = transform.rotation;
+                _patrolLamp.rotation = PatrolFacing;
             }
             if (_garmentHem != null)
             {
@@ -397,12 +447,15 @@ namespace PCShopSell.Game.Runtime
                 _hairTailL.localRotation = Quaternion.Euler(-2f * _blend, 0, sway + idle);
                 _hairTailR.localRotation = Quaternion.Euler(-2f * _blend, 0, sway - idle);
             }
-            bool working = !InteractionPlaying && !_bedWakePose.HasValue && _scooter == null && !_seated
-                && _furnitureSeatBlend <= 0 && _reachWeight <= 0 && _blend < .1f;
+            bool working = CanUseWorkPose;
             const float hipHeight = PlayerCharacterModel.HipHeight;
             const float segment = PlayerCharacterModel.LegSegment;
             const float ankle = PlayerCharacterModel.AnkleHeight;
-            if (_spatula != null) _spatula.SetActive(working && _workAction == FigureWorkAction.Cook);
+            bool cookingPose = working && _cookAmount > 0
+                && (_workAction == FigureWorkAction.Cook || _workAction == FigureWorkAction.None);
+            bool grippingSpatula = cookingPose && _cookAmount > .34f;
+            if (_spatula != null) _spatula.SetActive(grippingSpatula);
+            _character.SetCookingGrip(grippingSpatula);
             if (_screwdriver != null) _screwdriver.SetActive(working && _workAction == FigureWorkAction.Assemble);
             if (_scooter != null)
             {
@@ -521,7 +574,12 @@ namespace PCShopSell.Game.Runtime
                 }
                 return;
             }
-            if (working && _workAction != FigureWorkAction.None)
+            if (cookingPose)
+            {
+                ApplyCookingPose();
+                return;
+            }
+            if (working && _workAction != FigureWorkAction.None && _workAction != FigureWorkAction.Cook)
             {
                 ApplyWorkPose();
                 return;
@@ -726,22 +784,92 @@ namespace PCShopSell.Game.Runtime
             _hands[1].localRotation = Quaternion.Inverse(_arms[1].localRotation * _elbows[1].localRotation) * grip;
         }
 
+        private void LeanAtHips(Quaternion rotation)
+        {
+            // The torso and legs are sibling bones; keep the belt over the leg joints when leaning.
+            Vector3 pelvis = Vector3.up * PlayerCharacterModel.HipHeight;
+            Torso.localPosition += Torso.localRotation * pelvis - rotation * pelvis;
+            Torso.localRotation = rotation;
+        }
+
+        private void ApplyCookingPose()
+        {
+            float weight = Mathf.SmoothStep(0, 1, _cookAmount);
+            float phase = _cookTime * (2f * Mathf.PI / 1.45f);
+            float sweep = Mathf.Sin(phase);
+            float lift = (.5f + .5f * Mathf.Cos(phase));
+            lift *= lift;
+
+            float knee = weight * (6f + .6f * sweep);
+            float drop = 2f * PlayerCharacterModel.LegSegment * (1f - Mathf.Cos(knee * Mathf.Deg2Rad));
+            _visual.localPosition -= Vector3.up * (drop * _scale);
+            for (int side = 0; side < 2; side++)
+            {
+                _hips[side].localRotation = Quaternion.Euler(-knee, 0, 0);
+                _knees[side].localRotation = Quaternion.Euler(2f * knee, 0, 0);
+                _feet[side].localRotation = Quaternion.Euler(-knee, 0, 0);
+            }
+            LeanAtHips(Quaternion.Slerp(Torso.localRotation,
+                Quaternion.Euler(4f - lift, -2f + 1.8f * sweep, .7f), weight));
+            _head.localRotation = Quaternion.Euler((9f - 2f * lift) * weight, 0, 0);
+            _cookingJointsPosed = true;
+
+            // Keep the free hand near the apron. The wooden pan handle on this range faces away from the cook.
+            var left = _arms[0].localPosition + new Vector3(-.055f, -.32f, .14f);
+            AimLimb(_arms[0], _elbows[0], _hands[0],
+                Vector3.Lerp(Torso.InverseTransformPoint(_hands[0].position), left, weight), new Vector3(-.55f, -1, -.3f));
+
+            Vector3 pan = _cookingPan ?? transform.TransformPoint(new Vector3(0, 1.025f, .64f));
+            Vector3 bladeWorld = pan + transform.right * (.075f * sweep)
+                - transform.forward * (.079f + .037f * Mathf.Cos(phase))
+                + Vector3.up * (-.010f + .084f * lift);
+            Vector3 blade = Torso.InverseTransformPoint(bladeWorld);
+            Vector3 shoulder = _arms[1].localPosition;
+            Vector3 guide = shoulder + new Vector3(.065f, -.10f, .24f);
+            // Enter the near half of the bowl from above its rim even at the bottom of the stroke.
+            Vector3 direction = bladeWorld - Torso.TransformPoint(guide);
+            Vector3 flat = Vector3.ProjectOnPlane(direction, Vector3.up);
+            Vector3 offset = Vector3.ProjectOnPlane(bladeWorld - pan, Vector3.up);
+            float along = Vector3.Dot(offset, -flat.normalized);
+            const float rimRadius = .23f;
+            float toRim = Mathf.Sqrt(Mathf.Max(0, rimRadius * rimRadius - offset.sqrMagnitude + along * along)) - along;
+            float clearance = pan.y + .074f - bladeWorld.y;
+            direction.y = Mathf.Min(direction.y, -flat.magnitude * clearance / Mathf.Max(.05f, toRim));
+            Quaternion strokeRotation = Quaternion.LookRotation(Torso.InverseTransformDirection(direction));
+            Vector3 palm = blade - strokeRotation * Vector3.forward * SpatulaReach;
+            float reach = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.40f, 1f, _cookAmount));
+            Vector3 ready = shoulder + new Vector3(.06f, -.18f, .12f);
+            Vector3 resting = Torso.InverseTransformPoint(_hands[1].position);
+            Vector3 raised = Vector3.Lerp(resting, ready, Mathf.SmoothStep(0, 1, Mathf.Clamp01(_cookAmount / .52f)));
+            Quaternion toolRotation = Torso.rotation * Quaternion.Slerp(Quaternion.Euler(-22f, -8f, 0), strokeRotation, reach);
+            Vector3 backOfHand = toolRotation * Vector3.right;
+
+            // The shaft runs from the heel of the right palm toward the index finger.
+            Quaternion palmRotation = toolRotation * Quaternion.Inverse(SpatulaInHand);
+            Vector3 palmOffset = Quaternion.Inverse(Torso.rotation) * palmRotation * SpatulaGrip;
+            Transform elbow = _elbows[1];
+            Transform hand = _hands[1];
+            AimLimb(_arms[1], elbow, hand, Vector3.Lerp(raised, palm - palmOffset, reach), new Vector3(.55f, -.85f, -.65f));
+
+            // Rotate the forearm about its length so the cuff follows the back of the hand.
+            Vector3 forearm = (hand.position - elbow.position).normalized;
+            float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(elbow.right, forearm),
+                Vector3.ProjectOnPlane(backOfHand, forearm), forearm);
+            elbow.localRotation *= Quaternion.AngleAxis(roll * weight, hand.localPosition.normalized);
+            hand.rotation = Quaternion.Slerp(elbow.rotation, palmRotation, Mathf.Clamp01(_cookAmount / .34f));
+            _spatula.transform.rotation = toolRotation;
+        }
+
         private void ApplyWorkPose()
         {
             SetElbow(0, 12);
             SetElbow(1, 12);
             switch (_workAction)
             {
-                case FigureWorkAction.Cook:
-                    float stir = _idleTime * 6f;
-                    Torso.localRotation = Quaternion.Euler(10, Mathf.Sin(stir) * 7, 0);
-                    _arms[0].localRotation = Quaternion.Euler(_paintedSample ? -55 : -91, -7, 12);
-                    _arms[1].localRotation = Quaternion.Euler((_paintedSample ? -58 : -100) + Mathf.Cos(stir) * 14, -21 + Mathf.Sin(stir) * 22, -13);
-                    break;
                 case FigureWorkAction.Assemble:
                     float turn = _idleTime * 7f;
                     float press = Mathf.Pow((1 + Mathf.Sin(turn * .5f)) * .5f, 2);
-                    Torso.localRotation = Quaternion.Euler((_paintedSample ? 8 + 4 * press : 13 + 7 * press), -4, -3);
+                    LeanAtHips(Quaternion.Euler((_paintedSample ? 8 + 4 * press : 13 + 7 * press), -4, -3));
                     _arms[0].localRotation = Quaternion.Euler((_paintedSample ? -56 : -99) + 4 * press, -8, 13);
                     _arms[1].localRotation = Quaternion.Euler((_paintedSample ? -63 : -112) + 11 * press, -18 + Mathf.Sin(turn) * 5, -12);
                     _screwdriver.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(turn) * 35);
@@ -751,7 +879,7 @@ namespace PCShopSell.Game.Runtime
                 case FigureWorkAction.Clear:
                     float lift = Mathf.Sin(_idleTime * 4f);
                     float reach = _workAction == FigureWorkAction.Clear ? -53 : -72;
-                    Torso.localRotation = Quaternion.Euler(10 + lift * 4, 0, 0);
+                    LeanAtHips(Quaternion.Euler(10 + lift * 4, 0, 0));
                     _arms[0].localRotation = Quaternion.Euler(reach + lift * 13, 0, 12);
                     _arms[1].localRotation = Quaternion.Euler(reach + lift * 13, 0, -12);
                     break;

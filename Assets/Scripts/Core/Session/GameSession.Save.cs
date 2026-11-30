@@ -15,7 +15,7 @@ namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
-        public bool CanSave => PendingEvent == null && !Racing && !IsTimeAdvancing;
+        public bool CanSave => PendingEvent == null && !Racing && !FiveAsideInProgress && !IsTimeAdvancing;
 
         public SaveData CreateSave()
         {
@@ -392,6 +392,7 @@ namespace PCShopSell.Core.Session
             NormalizeWarehouses();
             MigrateWarehouseBoxAccess(d);
             LoadSpecialBusinesses(d);
+            FitRestoredRestaurantRanges();
             LoadModelCommissions(d);
             LoadPetBoarding(d);
             LoadWeeklySupplierPlans();

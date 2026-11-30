@@ -65,7 +65,7 @@ namespace PCShopSell.Game.Runtime
                 var model = Load(id) ?? Load(_sample);
                 if (model == null) { gameObject.SetActive(false); return; }
                 _filter.sharedMesh = model.GetComponent<MeshFilter>().sharedMesh;
-                _renderer.sharedMaterial = model.GetComponent<MeshRenderer>().sharedMaterial;
+                _renderer.sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
                 transform.localScale = Fit(_filter.sharedMesh, _limits);
                 gameObject.name = id;
                 _id = id;

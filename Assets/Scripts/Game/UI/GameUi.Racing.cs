@@ -16,6 +16,13 @@ namespace PCShopSell.Game.UI
         private RectTransform _drivingHud;
         private Text _drivingLap, _drivingStats, _drivingBestLap, _drivingSpeed, _drivingCountdown, _drivingHint, _drivingHandbrake, _drivingBrakeLabel;
         private RectTransform[] _drivingRivalNames = Array.Empty<RectTransform>();
+        private bool _raceHadToasts;
+        private RectTransform _racePauseActions;
+        private Text _raceAhead, _raceBehind, _drivingSector;
+        private RaceInstrumentGraphic _raceDrivers, _raceDial;
+        private static readonly Color RaceSlate = new Color32(20,31,39,227);
+        private static readonly Color RaceGold = new Color32(247,189,67,255);
+        private static readonly Color RaceSilver = new Color32(210,224,221,255);
         private Image _drivingThrottle, _drivingBrake;
         private string _raceSelection;
         private int _dealerMotorClass;private string _dealerMotorPlace;
@@ -87,6 +94,34 @@ namespace PCShopSell.Game.UI
             foreach (var model in models) BuildDealerVehicleCard(w, model);
             if(models.Length==0)Para(w.Content,"本车行不出售这一类车辆。顺丰出售小电驴和三轮车，湖岸汽车城出售货车和轿车。",17,Ui.Dim);
         }
+        private int _workshopTrackTier = 1;
+
+        private void ShowClubPace(Transform parent, RaceTrack track, GarageVehicle car, bool showUpgrade)
+        {
+            var current = MotorCatalog.Performance(car);
+            var race = new RaceSimulation(track,current,true);
+            double lap = race.ForecastFlyingLap(current,1);
+            double leader = race.ForecastFlyingLap(MotorCatalog.ClubLeader(track.Tier),1);
+            var timing = Ui.Row(parent,40,8);
+            Ui.Size(Ui.Label(timing,$"整备估算   {lap:0.00} 秒 / 圈",18, color:Ui.TextColor),0,40,1);
+            Ui.Size(Ui.Label(timing,$"领跑参考   {leader:0.00} 秒 / 圈",18, color:Ui.Accent),0,40,1);
+            double gap=lap-leader;
+            Line(parent,Math.Abs(gap)<.01 ? "预计与领跑车同速" :
+                $"按同样走线，预计每圈比领跑车{(gap>0?"慢":"快")} {Math.Abs(gap):0.00} 秒。",16,gap>.01?Ui.Dim:Ui.Good);
+            if (!showUpgrade) return;
+            double bestGain = 0;
+            int best = -1;
+            for (int part=0;part<4;part++)
+            {
+                if (MotorCatalog.Level(car,part)>=3) continue;
+                var preview=MotorCatalog.WithNextUpgrade(car,part);
+                double gain=lap-race.ForecastFlyingLap(MotorCatalog.Performance(preview),1);
+                if (gain>bestGain) { bestGain=gain;best=part; }
+            }
+            if (best>=0 && bestGain>=.005)
+                Line(parent,$"{track.Name}建议先升{MotorCatalog.PartName(car,best)}，预计每圈快 {bestGain:0.00} 秒。",16,Ui.Good);
+        }
+
         private void OpenMotorWorkshop()
         {
             if(S.CurrentPlace?.Kind!=PlaceKind.Dealer&&S.CurrentPlace?.Id!="motor_scooter_mod"){Toast("请到对应车行或顺丰改车办理整备。");return;}
@@ -94,11 +129,22 @@ namespace PCShopSell.Game.UI
             {
                 ShowAvailableCash(w);
                 BuildDealerMotorTabs(w.Content,_workshopMotorClass,c=>{_workshopMotorClass=c;w.Rebuild();});
+                if (_workshopMotorClass == MotorCatalog.DealerClass(VehicleKind.Car))
+                {
+                    var tracks=Ui.Row(w.Content,36,6);
+                    for(int tier=1;tier<=3;tier++)
+                    {
+                        int pick=tier;
+                        Ui.Size(Ui.Button(tracks,RaceTracks.All[tier].Name,()=>{_workshopTrackTier=pick;w.Rebuild();},
+                            16,tier==_workshopTrackTier?Ui.ButtonHot:Ui.ButtonBg),0,36,1);
+                    }
+                }
                 foreach(var item in S.Garage.Where(v=>MotorCatalog.DealerClass(MotorCatalog.Get(v.ModelId).Kind)==_workshopMotorClass))
                 {
                     var v=item;var model=MotorCatalog.Get(v.ModelId);var card=MotorCard(w.Content,model,model.Name+" · "+v.Id);
                     Line(card,S.MotorLocationText(v),16,Ui.Dim);
                     BuildMotorPerformance(card,MotorCatalog.Performance(v),v.Condition);string blocker=S.MotorWorkshopBlocker(v);if(blocker!=null)Line(card,blocker,15,Ui.Dim);
+                    if(model.Kind==VehicleKind.Car) ShowClubPace(card,RaceTracks.All[_workshopTrackTier],v,true);
                     var row=Ui.Row(card,38,6);
                     bool electric=MotorCatalog.ClassOf(model.Kind)==0;
                     string[] partPortraits={electric?"motor:electric":"motor:engine",electric?"motor:battery":"motor:drive","motor:tyres","motor:steering"};
@@ -517,6 +563,8 @@ namespace PCShopSell.Game.UI
             if (selected != null)
             {
                 BuildMotorPerformance(list, MotorCatalog.Performance(selected), selected.Condition);
+                if (track.Tier>0 && !special && !practice && MotorCatalog.Get(selected.ModelId).Kind==VehicleKind.Car)
+                    ShowClubPace(list,track,selected,false);
                 if (selected.EventBatteryWorn) Para(list, "电池老化 · 动力下降 25% · 有概率断电退赛并支付 ¥1,500 救援费。", 16, Ui.Warn);
                 if (selected.SponsorRacesRemaining > 0) Line(list, $"手机店贴纸赞助 · 正赛完赛 ¥3,000/场 · 剩余 {selected.SponsorRacesRemaining} 场", 16, Ui.Accent);
             }
@@ -624,11 +672,13 @@ namespace PCShopSell.Game.UI
             foreach (var w in _windows.ToArray()) CloseWindowSilently(w);
             CloseDock();
             _hudCanvas.enabled = false;
+            _raceHadToasts = _toastCanvas.enabled;
+            _toastCanvas.enabled = false;
             _invitationCanvas.enabled = false;
             _labelCanvas.enabled = false;
             _dockCanvas.enabled = false;
             _drivingHud = Ui.Rect(_modalCanvas.transform, "DrivingHud").Fill();
-            Color surface = Ui.Chrome;
+            Color surface = RaceSlate;
             var race = S.ActiveRace;
 
             _drivingRivalNames = new RectTransform[race.RivalProgress.Length];
@@ -638,57 +688,85 @@ namespace PCShopSell.Game.UI
                 var plate = _drivingRivalNames[i] = RaceHudSurface(_drivingHud, "RaceRivalName_" + i, surface);
                 plate.anchorMin = plate.anchorMax = Vector2.one * .5f;
                 plate.pivot = new Vector2(.5f, 0);
-                var caption = Ui.Label(plate, S.RaceOpponentName(id, i), 16, TextAnchor.MiddleCenter, Ui.ChromeInk);
+                var caption = Ui.Label(plate, S.RaceOpponentName(id, i), 16, TextAnchor.MiddleCenter, Color.white);
                 caption.fontStyle = FontStyle.Bold;
                 caption.rectTransform.Fill(2);
                 plate.sizeDelta = new Vector2(Mathf.Ceil(caption.preferredWidth) + 14, 24);
                 plate.gameObject.SetActive(false);
             }
 
-            const float timingBottom = 140;
-            var timing = RaceHudSurface(_drivingHud, "RaceTiming", surface).Anchor(0, 1, 0, 1, 24, -timingBottom, -338, 24);
-            string mode = race.PaidPractice ? "自由练习 · 时间暂停" : race.Practice ? "计时练习 · 1×" : RacingSchedule.Name(race.Meeting) + " · 1×";
-            Ui.Label(timing, race.Track.Name + " · " + mode, 18, color: Ui.Dim)
-                .rectTransform.Anchor(0, 1, 1, 1, 14, -36, 10, 8);
-            _drivingLap = Ui.Label(timing, "", 36);
-            _drivingLap.fontStyle = FontStyle.Bold;
-            _drivingLap.rectTransform.Anchor(0, 1, 1, 1, 14, -78, 10, 34);
-            _drivingStats = Ui.Label(timing, "", 17);
-            _drivingStats.rectTransform.Anchor(0, 1, 1, 1, 14, -108, 10, 79);
-            _drivingBestLap = Ui.Label(timing, "", 16, color: Ui.Dim);
-            _drivingBestLap.rectTransform.Anchor(0, 1, 1, 1, 14, -132, 10, 105);
+            var timing = RaceHudSurface(_drivingHud,"RaceTiming",surface).Anchor(0,1,0,1,30,-151,-330,26);
+            string mode = race.PaidPractice ? "自由练习" : race.Practice ? "计时练习" : RacingSchedule.Name(race.Meeting);
+            RaceLabel(timing,race.Track.Name+"  /  "+mode,18,Color.white).rectTransform.Anchor(0,1,1,1,11,-35,8,4);
+            RaceLabel(timing,race.Practice ? "练习" : "POS",16,RaceGold).rectTransform.Anchor(0,1,0,1,12,-67,-114,40);
+            RaceLabel(timing,"LAP",16,RaceGold).rectTransform.Anchor(.5f,1,1,1,2,-67,8,40);
+            _drivingStats=RaceLabel(timing,"",36,Color.white);
+            _drivingStats.rectTransform.Anchor(0,0,.5f,0,12,6,3,-65);
+            _drivingLap=RaceLabel(timing,"",36,Color.white);
+            _drivingLap.rectTransform.Anchor(.5f,0,1,0,2,6,4,-65);
+            if (!race.Practice)
+            {
+                _raceAhead=RowAt(158,surface,Color.white);
+                _racePlayerRow=RowAt(194,RaceGold,Color.black);
+                _raceBehind=RowAt(230,surface,Color.white);
+            }
+            Text RowAt(int top,Color bg,Color fg)
+            {
+                var panel=RaceHudSurface(_drivingHud,"RacePositionRow",bg).Anchor(0,1,0,1,30,-top-32,-330,top);
+                var label=RaceLabel(panel,"",18,fg);
+                label.rectTransform.Anchor(0,0,1,1,12,0,8,0);
+                return label;
+            }
+            var clock=RaceHudSurface(_drivingHud,"RaceLapClock",surface).Anchor(1,1,1,1,-318,-158,30,26);
+            _raceClock=RaceLabel(clock,"",29,Color.white);
+            _raceClock.rectTransform.Anchor(0,1,1,1,13,-48,8,4);
+            _drivingBestLap=RaceLabel(clock,"",19,RaceSilver);
+            _drivingBestLap.rectTransform.Anchor(0,1,1,1,13,-84,8,49);
+            _drivingSector=RaceLabel(clock,"",17,RaceGold);
+            _drivingSector.rectTransform.Anchor(0,0,1,0,13,5,8,-39);
 
-            _drivingHint = Ui.Label(_drivingHud, "", 21, color: new Color(1, .86f, .59f));
-            _drivingHint.fontStyle = FontStyle.Bold;
-            _drivingHint.rectTransform.Anchor(0, 1, 0, 1, 24, -timingBottom - 52, -360, timingBottom + 8);
-            var hintOutline = _drivingHint.gameObject.AddComponent<Outline>();
-            hintOutline.effectColor = new Color(.09f, .06f, .03f, .9f);
-            hintOutline.effectDistance = new Vector2(2, -2);
+            _drivingHint=RaceLabel(_drivingHud,"",21,RaceGold);
+            _drivingHint.rectTransform.Anchor(0,1,0,1,30,-319,-485,270);
+            var hintOutline=_drivingHint.gameObject.AddComponent<Outline>();
+            hintOutline.effectColor=Color.black;
 
-            var actions = Ui.Rect(_drivingHud, "RaceActions").Anchor(1, 1, 1, 1, -426, -64, 24, 24);
-            var row = Ui.Row(actions, 40, 6).Fill();
-            Ui.Size(Ui.Button(row, "暂停 / 继续", () => race.Paused = !race.Paused, 16), 124, 40);
-            Ui.Size(Ui.Button(row, "复位 +5秒", () => { if (!race.Paused) race.Recover(); }, 16, Ui.ButtonSecondary), 106, 40);
-            Ui.Size(Ui.Button(row, race.Practice ? "结束练习" : "退赛", race.Abandon, 16, race.Practice ? Ui.ButtonSecondary : Ui.ButtonDanger), 0, 40, 1);
+            var map=RaceHudSurface(_drivingHud,"CircuitMap",surface).Anchor(0,0,0,0,30,28,-282,-209);
+            Instrument(map,RaceInstrumentGraphic.Kind.Course,7,18);
+            _raceDrivers=Instrument(map,RaceInstrumentGraphic.Kind.Drivers,7,18);
+            var symbols=RaceLabel(map,"● 我        ○ 对手",14,RaceSilver);
+            symbols.text=race.Practice ? "● 我" : "<color=#F7BD43>● 我</color>       ● 对手";
+            symbols.rectTransform.Anchor(0,0,1,0,12,1,8,-24);
 
-            var controls = RaceHudSurface(_drivingHud, "RaceControls", surface).Anchor(0, 0, 0, 0, 24, 24, -602, -86);
-            Ui.Label(controls, "W 油门　S 刹车 / 倒车　A/D 转向　Shift 手刹", 17)
-                .rectTransform.Anchor(0, 1, 1, 1, 12, -31, 10, 4);
-            Ui.Label(controls, "空格 / Esc 暂停　R 复位　右键视角　V 回正　Tab 全景", 15, color: Ui.Dim)
-                .rectTransform.Anchor(0, 0, 1, 0, 12, 4, 10, -29);
+            var instruments=Ui.Rect(_drivingHud,"RaceInstruments").Anchor(1,0,1,0,-258,28,30,-256);
+            _raceDial=Instrument(instruments,RaceInstrumentGraphic.Kind.Speed,0,0);
+            _drivingSpeed=Ui.Label(instruments,"",49,TextAnchor.MiddleCenter,Color.white);
+            _drivingSpeed.color=Color.white;
+            _drivingSpeed.fontStyle=FontStyle.Bold;
+            _drivingSpeed.rectTransform.Anchor(0,.40f,1,.75f);
+            Ui.Label(instruments,"km/h",18,TextAnchor.MiddleCenter,RaceSilver).rectTransform.Anchor(0,.32f,1,.46f);
+            _drivingThrottle=BuildRacePedal(instruments,"油门",155,new Color(.44f,.86f,.66f),out _);
+            _drivingBrake=BuildRacePedal(instruments,"制动",179,RaceGold,out _drivingBrakeLabel);
+            _drivingHandbrake=Ui.Label(instruments,"手刹",16,TextAnchor.MiddleCenter,RaceGold);
+            _drivingHandbrake.rectTransform.Anchor(0,.70f,1,.84f);
 
-            var instruments = RaceHudSurface(_drivingHud, "RaceInstruments", surface).Anchor(1, 0, 1, 0, -358, 24, 24, -168);
-            _drivingSpeed = Ui.Label(instruments, "", 46);
-            _drivingSpeed.fontStyle = FontStyle.Bold;
-            _drivingSpeed.rectTransform.Anchor(0, 1, 1, 1, 14, -64, 118, 5);
-            var badge = RaceHudSurface(instruments, "HandbrakeBadge", new Color(.26f, .17f, .07f, .94f));
-            badge.Anchor(1, 1, 1, 1, -112, -50, 12, 16);
-            _drivingHandbrake = Ui.Label(badge, "SHIFT 手刹", 16, TextAnchor.MiddleCenter, Ui.Accent);
-            _drivingHandbrake.fontStyle = FontStyle.Bold;
-            _drivingHandbrake.rectTransform.Fill();
-            _drivingThrottle = BuildRacePedal(instruments, "油门", 72, new Color(.36f, .84f, .42f), out _);
-            _drivingBrake = BuildRacePedal(instruments, "刹车", 106, new Color(.97f, .35f, .23f), out _drivingBrakeLabel);
+            _racePauseActions=RaceHudSurface(_drivingHud,"RacePauseActions",RaceSlate).Anchor(.5f,.5f,.5f,.5f,-312,-99,-312,-99);
+            Ui.Label(_racePauseActions,"比赛已暂停",26,TextAnchor.MiddleCenter,Color.white).rectTransform.Anchor(0,1,1,1,12,-47,12,5);
+            Ui.Label(_racePauseActions,"WASD / 方向键驾驶    Shift 手刹    R 复位    Tab 全景",18,TextAnchor.MiddleCenter,RaceSilver)
+                .rectTransform.Anchor(0,1,1,1,8,-86,8,48);
+            Ui.Label(_racePauseActions,"右键转动视角    滚轮缩放    V 回正",16,TextAnchor.MiddleCenter,RaceSilver)
+                .rectTransform.Anchor(0,1,1,1,8,-119,8,83);
+            var row=Ui.Row(_racePauseActions,42,7).Anchor(0,0,1,0,16,14,16,-60);
+            Ui.Size(Ui.Button(row,"继续比赛",()=>race.Paused=false,17,Ui.ButtonHot),0,42,1);
+            Ui.Size(Ui.Button(row,"复位 +5 秒",()=>{race.Recover();race.Paused=false;},16),0,42,1);
+            Ui.Size(Ui.Button(row,race.Practice?"结束练习":"退赛",race.Abandon,16),0,42,1);
+            var pause=Ui.Button(_drivingHud,"Esc  暂停 / 继续",()=>race.Paused=!race.Paused,16);
+            pause.GetComponent<RectTransform>().Anchor(.5f,0,.5f,0,-85,25,-85,-63);
 
+            RaceInstrumentGraphic Instrument(RectTransform parent,RaceInstrumentGraphic.Kind kind,int pad,int bottom)
+            {
+                var layer=Ui.Rect(parent,kind.ToString()).Anchor(0,0,1,1,pad,bottom,pad,pad);
+                var g=layer.gameObject.AddComponent<RaceInstrumentGraphic>();g.Bind(race,kind);return g;
+            }
             _drivingCountdown = Ui.Label(_drivingHud, "", 142, TextAnchor.MiddleCenter, new Color(1, .87f, .57f));
             _drivingCountdown.fontStyle = FontStyle.Bold;
             _drivingCountdown.rectTransform.Anchor(.5f, .59f, .5f, .59f, -210, -106, -210, -106);
@@ -698,9 +776,17 @@ namespace PCShopSell.Game.UI
             UpdateDrivingHud();
         }
 
+        private Text _racePlayerRow, _raceClock;
+        private static Text RaceLabel(Transform parent,string text,int size,Color color) =>
+            Ui.Label(parent,text,size,TextAnchor.MiddleLeft,color);
+
+        private static string LapClock(double seconds) =>
+            TimeSpan.FromSeconds(Math.Max(0,seconds)).ToString(@"mm\:ss\.fff");
+
         private static RectTransform RaceHudSurface(Transform parent, string name, Color color)
         {
-            var panel = Ui.Panel(parent, name, color);
+            var panel = Ui.Rect(parent,name).gameObject.AddComponent<RaceTimingPlate>();
+            panel.color=color;
             panel.raycastTarget = false;
             return panel.rectTransform;
         }
@@ -720,11 +806,11 @@ namespace PCShopSell.Game.UI
 
         private static Image BuildRacePedal(RectTransform parent, string title, int top, Color color, out Text label)
         {
-            label = Ui.Label(parent, title, 20);
-            label.rectTransform.Anchor(0, 1, 0, 1, 14, -top - 24, -62, top);
-            var rail = RaceHudSurface(parent, title + "Bar", Ui.ChromeButton);
-            rail.Anchor(0, 1, 1, 1, 68, -top - 22, 14, top + 2);
-            var track = RaceHudSurface(rail, "Track", Ui.ChromeWell).Fill(2);
+            label = Ui.Label(parent, title, 15, color: RaceSilver);
+            label.rectTransform.Anchor(0, 1, 0, 1, 44, -top - 21, -91, top);
+            var rail = RaceHudSurface(parent, title + "Bar", new Color32(63,78,84,255));
+            rail.Anchor(0, 1, 1, 1, 90, -top - 15, 46, top + 7);
+            var track = RaceHudSurface(rail, "Track", RaceSlate).Fill(1);
             var fill = Ui.Panel(track, "PedalFill", color);
             fill.raycastTarget = false;
             fill.rectTransform.Anchor(0, 0, 0, 1);
@@ -735,18 +821,42 @@ namespace PCShopSell.Game.UI
         {
             var race = S.ActiveRace;
             if (race == null || _drivingHud == null) return;
-            _drivingLap.text = $"已完成 {race.Lap} / {race.Laps} 圈";
-            _drivingStats.text = race.Paused ? "已暂停"
-                : (race.Practice ? "" : $"第 {race.Position}/{race.CompetitorCount} 名　")
-                    + $"{race.Elapsed + race.Penalty:0.0} 秒　碰撞 {race.Collisions}";
-            if (race.PaidPractice && race.Lap > 0) _drivingBestLap.text = $"最快单圈 {race.BestLap:0.00} 秒";
-            _drivingSpeed.text = $"{race.DisplayKph:0} <size=19>km/h</size>";
+            int position=race.Position;
+            _drivingLap.text=$"{Math.Min(race.Laps,race.Lap+1)} / {race.Laps}";
+            _drivingStats.text=race.Practice ? "单人" : $"{position:00} / {race.CompetitorCount:00}";
+            _racePauseActions.gameObject.SetActive(race.Paused);
+            _raceClock.text="本圈   "+LapClock(race.CurrentLapSeconds);
+            _drivingBestLap.text="最佳圈    "+(race.Lap>0 ? LapClock(race.BestLap) : "—");
+            _drivingSector.text=$"计时段  {race.CompletedSectors+1} / 4"+(race.Penalty>0?$"     罚时 +{race.Penalty:0.#} s":"");
+            if (!race.Practice)
+            {
+                int ahead=-1,behind=-1;
+                for(int i=0;i<race.RivalProgress.Length;i++)
+                {
+                    double at=race.RivalProgress[i];
+                    if(at>race.Progress && (ahead<0 || at<race.RivalProgress[ahead])) ahead=i;
+                    if(at<=race.Progress && (behind<0 || at>race.RivalProgress[behind])) behind=i;
+                }
+                RivalRow(_raceAhead,ahead,position-1);
+                RivalRow(_raceBehind,behind,position+1);
+                _racePlayerRow.text=$"{position:00}     我     {race.Model.Name}";
+            }
+            void RivalRow(Text label,int index,int place)
+            {
+                label.transform.parent.gameObject.SetActive(index>=0);
+                if(index<0)return;
+                string id=index<race.Opponents.Count ? race.Opponents[index].PersonId : null;
+                label.text=$"{place:00}     {S.RaceOpponentName(id,index)}     {Math.Abs(race.RivalProgress[index]-race.Progress):0} m";
+            }
+            _raceDrivers.SetVerticesDirty();
+            _raceDial.SetVerticesDirty();
+            _drivingSpeed.text=$"{race.DisplayKph:0}";
             _drivingThrottle.rectTransform.anchorMax = new Vector2((float)race.ThrottleInput, 1);
             _drivingBrake.rectTransform.anchorMax = new Vector2((float)race.BrakeInput, 1);
             _drivingBrakeLabel.text = race.Reversing ? "倒车" : "刹车";
-            _drivingHandbrake.transform.parent.gameObject.SetActive(race.HandbrakeHeld);
-            _drivingHint.text = race.Paused || !race.Drifting ? ""
-                : race.HandbrakeHeld ? "松开手刹 · 修正车头" : "修正车头 · 恢复抓地";
+            _drivingHandbrake.gameObject.SetActive(race.HandbrakeHeld);
+            _drivingHint.text = race.Paused ? "" : race.ContactFeedback ?? (!race.Drifting ? ""
+                : race.HandbrakeHeld ? "松开手刹 · 修正车头" : "修正车头 · 恢复抓地");
 
             int lights = race.StartLights;
             _drivingCountdown.gameObject.SetActive(!race.Paused && (lights > 0 || race.ShowGo));
@@ -765,6 +875,7 @@ namespace PCShopSell.Game.UI
             _drivingRivalNames = Array.Empty<RectTransform>();
             _hudCanvas.enabled=true;_labelCanvas.enabled=true;_dockCanvas.enabled=true;
             _invitationCanvas.enabled = true;
+            _toastCanvas.enabled = _raceHadToasts;
             var result = S.LastRaceSettlement;
             bool animateOnOpen = true;
             OpenWindow(result?.Practice == true ? "练习结算" : "比赛结算", 980, 400, w =>

@@ -165,11 +165,27 @@ namespace PCShopSell.Game.Runtime
                 Prims.Box(carousel, "CanopyLight", seat.localPosition * 1.38f + Vector3.up * 4.35f, Vector3.one * .32f, gold);
             }
             var stall = Child(root, "RingTossStall", new Vector3(26, 0, 9));
-            Prims.Box(stall, "Awning", new Vector3(0, 3.1f, 1f), new Vector3(6f, .4f, 4f), red);
+            var enamel = Mats.Lit(ArtDirection.Hex("2F615B"));
+            var clay = Mats.Lit(ArtDirection.Hex("B56B44"));
+            var linen = Mats.Lit(ArtDirection.Hex("E8D9B9"));
+            var stallTimber = DistrictFinishes.Tile("walnut", new Vector2(2, 1));
+            var canopy = DistrictFinishes.Tile("venueCanvas", new Vector2(3, 1), ArtDirection.Hex("386962"));
+            var ivoryHem = DistrictFinishes.Tile("venueCanvas", Vector2.one, ArtDirection.Hex("EFE4C9"));
+            Prims.Box(stall, "Awning", new Vector3(0, 3.1f, 1f), new Vector3(6f, .4f, 4f), canopy);
             Prims.SignText(stall, "投圈摊", new Vector3(0, 3.1f, -1.08f), 3.4f, .54f, ArtDirection.Cream);
-            Prims.Box(stall, "PrizeShelf", new Vector3(0, .68f, 1.75f), new Vector3(5.5f, 1.32f, 2.2f), pale);
-            foreach (int x in new[] { -1, 0, 1 })
-                Prims.Shape(PrimitiveType.Cylinder, stall, "TossBottle", new Vector3(x * 1.5f, 1.63f, 1.84f), new Vector3(.32f, .29f, .32f), x == 0 ? red : blue);
+            for (int i = -4; i <= 4; i++)
+                Prims.Box(stall, "CanopyHem", new Vector3(i * .62f, 2.81f, -1.04f), new Vector3(.62f, .2f, .09f), i % 2 == 0 ? canopy : ivoryHem);
+            foreach (float x in new[] { -2.63f, 2.63f })
+                Prims.Box(stall, "AwningPost", new Vector3(x, 1.58f, 1.98f), new Vector3(.13f, 3.04f, .13f), stallTimber);
+            Prims.Box(stall, "PrizeShelf", new Vector3(0, .68f, 1.75f), new Vector3(5.5f, 1.32f, 2.2f), stallTimber);
+            foreach (float x in new[] { -1.5f, 0, 1.5f })
+            {
+                var glaze = x == 0 ? clay : enamel;
+                Prims.Shape(PrimitiveType.Cylinder, stall, "TossBottle", new Vector3(x, 1.58f, 1.84f), new Vector3(.32f, .24f, .32f), glaze);
+                Prims.Shape(PrimitiveType.Sphere, stall, "BottleShoulder", new Vector3(x, 1.82f, 1.84f), new Vector3(.32f, .20f, .32f), glaze);
+                Prims.Shape(PrimitiveType.Cylinder, stall, "BottleNeck", new Vector3(x, 1.96f, 1.84f), new Vector3(.14f, .13f, .14f), glaze);
+                Prims.Shape(PrimitiveType.Cylinder, stall, "BottleLip", new Vector3(x, 2.07f, 1.84f), new Vector3(.18f, .027f, .18f), linen);
+            }
         }
 
         internal static Vector3 CoasterTrack(float loops)
@@ -233,7 +249,7 @@ namespace PCShopSell.Game.Runtime
             _camera.enabled = false;
             _camera.cullingMask &= ~(1 << ShopBeacon.StreetPropertyEffectLayer);
             _camera.orthographic = false;
-            _camera.fieldOfView = ride == AmusementRide.FerrisWheel ? 54f : 52f;
+            _camera.fieldOfView = ride == AmusementRide.FerrisWheel ? 54f : ride == AmusementRide.RingToss ? 47f : 52f;
             _camera.nearClipPlane = .12f;
             _camera.farClipPlane = 3300;
             _camera.targetTexture = Texture;
@@ -318,8 +334,8 @@ namespace PCShopSell.Game.Runtime
             }
             else
             {
-                at = _stall.TransformPoint(new Vector3(0, 2.75f, -4.9f));
-                angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.5f, 1.5f)) - at).eulerAngles;
+                at = _stall.TransformPoint(new Vector3(-.35f, 2.56f, -5.6f));
+                angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.82f, 1.55f)) - at).eulerAngles;
             }
             var rotation = Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z);
             if (_dateCompanion != null)

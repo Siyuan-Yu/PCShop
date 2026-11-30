@@ -161,8 +161,8 @@ furniture_shop	7	used_buydesk	504,265,740,500	0
 furniture_shop	8	used_display	764,282,993,498	0
 furniture_shop	9	restaurant_stove	1027,270,1227,495	0
 furniture_shop	10	restaurant_table	29,533,237,738	0
-furniture_shop	11	restaurant_prep	268,522,490,743	0
-furniture_shop	12	restaurant_pass	515,520,740,745	0
+furniture_shop	11		268,522,490,743	0
+furniture_shop	12		515,520,740,745	0
 furniture_shop	13	poster	787,517,963,744	0
 furniture_shop	14	shop_poster	1035,517,1214,746	0
 furniture_shop	15	shop_plant	35,755,220,988	0

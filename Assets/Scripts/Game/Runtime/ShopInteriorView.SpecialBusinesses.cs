@@ -212,6 +212,8 @@ namespace PCShopSell.Game.Runtime
                 model.SetActive(true);model.transform.localPosition=target;
                 var renderer=model.GetComponent<Renderer>();if(renderer!=null)renderer.sharedMaterial=Mats.Lit(color);
             }
+            Vector3 OnStove(PlacedFurniture stove, Vector3 local) =>
+                new Vector3((float)stove.X, 0, (float)stove.Z) + Quaternion.Euler(0, 90f * stove.Rot, 0) * local;
             void ShowUsed(string key, UsedItem item, PlacedFurniture surface, Vector3 offset)
             {
                 goods.Add(key);
@@ -258,7 +260,7 @@ namespace PCShopSell.Game.Runtime
                         foreach (int index in readyStoves)
                         {
                             var stove = stoves[index];
-                            Good("ready-stove:" + index, new Vector3((float)stove.X + .26f, 1.05f, (float)stove.Z), new Color(.9f,.7f,.25f));
+                            Good("ready-stove:" + index, OnStove(stove, new Vector3(.30f,.95f,-.17f)), new Color(.9f,.7f,.25f), platedMeal: true);
                         }
                     }
                     foreach(var order in state.Orders.Where(o=>o.Stage==DiningStage.Cooking||o.Stage==DiningStage.Burnt))
@@ -266,7 +268,7 @@ namespace PCShopSell.Game.Runtime
                         if(order.Stove<0||order.Stove>=stoves.Length)continue;
                         var stove=stoves[order.Stove];
                         Color color=order.Stage==DiningStage.Burnt?Color.black:session.Clock.Now.TotalMinutes>=order.ReadyAt?new Color(.3f,.8f,.25f):new Color(.95f,.6f,.2f);
-                        Good("fire:"+order.Id,new Vector3((float)stove.X,1.13f,(float)stove.Z),color);
+                        Good("fire:"+order.Id,OnStove(stove, new Vector3(-.37f,1.005f,-.04f)),color, platedMeal: true);
                     }
                 }
                 else

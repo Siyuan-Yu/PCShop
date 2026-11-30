@@ -11,7 +11,7 @@ namespace PCShopSell.Game.UI
     /// </summary>
     public sealed partial class GameUi
     {
-        private const float SmartphoneWidth = 420, SmartphoneHeight = 516;
+        private const float SmartphoneWidth = 420, SmartphoneHeight = 630;
         private const float PhoneAppWidth = 1500, PhoneAppHeight = 880;
         private Window _phoneWindow;
         private Window _phoneStoreWindow;
@@ -141,6 +141,7 @@ namespace PCShopSell.Game.UI
             {
                 case PhoneApps.Contacts: OpenContactsPanel(w); break;
                 case PhoneApps.Settings: OpenInvitationSettings(); break;
+                case PhoneApps.Map: OpenLakeMap(); break;
                 case PhoneApps.Schedule: OpenSchedulePanel(); break;
                 case PhoneApps.FoodDelivery: OpenMealDeliveryApp(); break;
                 case PhoneApps.Shop: OpenOnlinePanel(); break;
@@ -222,49 +223,6 @@ namespace PCShopSell.Game.UI
         private void OpenContactsPanel(Window phone)
         {
             OpenPeopleWorkspace("contacts", w => BuildContactsContent(w), phone);
-        }
-
-        private void BuildContactsContent(Window w, bool closeOnDriverCall = true)
-        {
-            RectTransform driver = ContactListRow(w.Content, 52);
-            PortraitThumb(driver, "truck_driver", 44, null);
-            Ui.Size(Ui.Label(driver, $"<b>{GameSession.TruckDriverName}</b> · 同城送货", 17), -1, -1, 1);
-            var call = Ui.Button(driver, "联系司机", () =>
-            {
-                if (closeOnDriverCall) w.Close();
-                OpenTruckWindow();
-            }, 15, Ui.ButtonBg);
-            call.name = "CallTruck";
-            Ui.Size(call, 150);
-            var met = S.SavedConversationContacts().ToList();
-            if (met.Count == 0)
-            {
-                Line(w.Content, "还没有联系人 · 首次当面交谈后自动加入通讯录", 17, Ui.Dim);
-                return;
-            }
-            RectTransform list = PhoneFlexibleScroll(w.Content, closeOnDriverCall ? "PeopleContactsList" : "MyContactsList");
-            foreach (ContactInfo def in met)
-            {
-                ContactInfo n = def;
-                int rel = S.Relation(n.Id);
-                RectTransform row = ContactListRow(list, 48);
-                PortraitThumb(row, n.Id, 44, () => OpenCityPersonProfile(n.Id));
-                Ui.Size(Ui.Label(row, $"<b>{PersonNameWithKolBadge(n.Id, n.Name)}</b>  {n.Role}", 17), 0, 44, 1);
-                Ui.Size(Ui.Label(row, $"{Npcs.LevelName(rel)} {rel}", 16, TextAnchor.MiddleLeft, Ui.Good), 100);
-                Ui.Size(Ui.Button(row,"人物资料",()=>OpenCityPersonProfile(n.Id),15),100);
-                Ui.Size(Ui.Button(row, "发消息", () =>
-                    OpenPersonDialogue(n.Id, parent: w, remote: true), 15, Ui.ButtonBg), 100);
-            }
-        }
-
-        private static RectTransform ContactListRow(Transform parent, float height)
-        {
-            var row = Ui.Row(parent, height, 6);
-            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(6, 6, 1, 1);
-            var backing = row.gameObject.AddComponent<Image>();
-            backing.color = Ui.PanelBg2;
-            backing.raycastTarget = false;
-            return row;
         }
 
     }

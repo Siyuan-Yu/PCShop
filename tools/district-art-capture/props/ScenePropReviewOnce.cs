@@ -118,7 +118,12 @@ static class ScenePropReviewOnce
         for(int i=1;i<index.Length;i++)
         {
             var cols=index[i].Split('\t');int n=int.Parse(cols[0]);string id=cols[3];GameObject model;
-            if(n<=53)model=FurnitureVisuals.Build(art,FurnitureCatalog.Get(id),false);
+            if(n<=53)
+            {
+                var furniture=FurnitureCatalog.Get(id);
+                if(furniture==null)continue; // 历史概念图可包含已下架的家具。
+                model=FurnitureVisuals.Build(art,furniture,false);
+            }
             else if(n==195)
             {
                 model=new GameObject("整机");model.transform.SetParent(art,false);
@@ -152,7 +157,7 @@ static class ScenePropReviewOnce
         }
         File.WriteAllLines(Work+"/captures.tsv",counts);
         Object.DestroyImmediate(art.gameObject);
-        File.WriteAllText(Work+"/captured","195");
+        File.WriteAllText(Work+"/captured",counts.Count.ToString());
         EditorApplication.ExitPlaymode(); if(Application.isBatchMode) EditorApplication.delayCall+=()=>EditorApplication.Exit(File.Exists(Work+"/captured")?0:1);
     }
     static void Image(Camera cam,string name,int width,int height)

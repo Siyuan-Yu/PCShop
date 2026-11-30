@@ -15,7 +15,7 @@ namespace PCShopSell.Core.Session
         public KolStreamingState KolStreaming=>_kol.Copy();
         public const int KolMinimumLiveMinutes = 180;
         public const int KolMaximumLiveMinutes = 16 * 60;
-        public bool BrandManagementUnlocked => !FirstChapterTrial;
+        public bool BrandManagementUnlocked => DistrictAccessTier >= 1;
         public string KolAmbassadorAccessBlocker => DistrictAccessTier < 1 ? "解锁社区片区后开放品牌代言" : null;
         public static int KolCapacity(int level)=>level>=2?12:level==1?7:3;
         public string BrandLevelName(string id)=>Brand(id)?.Level>=2?"高级品牌":Brand(id)?.Level==1?"中级品牌":"初级品牌";

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
@@ -34,12 +35,30 @@ namespace PCShopSell.Core.Session
             new MotorModel("v_basic","五菱宏途",VehicleKind.Van,28000,110,3.8,62,57,65,66),
             new MotorModel("v_cargo","丰运·小货王",VehicleKind.Van,46000,120,4.2,68,60,74,75),
             new MotorModel("c_city","青禾·家悦",VehicleKind.Car,68000,150,5.2,75,76,78,82),
+            new MotorModel("c_k27","宝骐·弯刀 K27",VehicleKind.Car,428000,255,11.4,96,103,98,89),
+            new MotorModel("c_gt62","奔岚·巡星 62",VehicleKind.Car,990000,304,12.8,94,87,106,99),
+            new MotorModel("c_r6","奥铂·远行 R6",VehicleKind.Car,780000,278,12.1,100,86,98,107),
+            new MotorModel("c_68","丰川·弦 68",VehicleKind.Car,160000,216,8.5,91,102,90,88),
+            new MotorModel("c_redr","本原·赤线 R",VehicleKind.Car,285000,246,10.2,98,99,100,94),
+            new MotorModel("c_streetgt","众禾·街锋 GT",VehicleKind.Car,106000,205,8.1,89,93,87,94),
             new MotorModel("c_su7","大米苏七",VehicleKind.Car,218000,230,9,83,82,91,89),
             new MotorModel("c_718","宝石泰718",VehicleKind.Car,580000,260,10,94,96,98,94),
             new MotorModel("c_921","宝石泰921",VehicleKind.Car,1280000,300,12,96,91,102,99),
             new MotorModel("c_lambo","蓝宝石基尼·星矢",VehicleKind.Car,2680000,330,14,91,86,96,88),
             new MotorModel("c_fa","法梭利·赤焰",VehicleKind.Car,3800000,350,15,98,94,105,101)
         };
+        // Fixed club grids. Each venue sets its own benchmark before a player chooses a car.
+        public static MotorModel ClubLeader(int tier)
+        {
+            var car = tier switch {
+                1 => new GarageVehicle { ModelId="c_921", Motor=2, Battery=1, Tyres=2, Steering=2 },
+                2 => new GarageVehicle { ModelId="c_gt62", Motor=3, Battery=2, Tyres=3, Steering=3 },
+                3 => new GarageVehicle { ModelId="c_fa", Motor=2, Battery=2, Tyres=3, Steering=3 },
+                _ => throw new ArgumentOutOfRangeException(nameof(tier))
+            };
+            return Performance(car);
+        }
+
         public static MotorModel Get(string id)=>All.FirstOrDefault(m=>m.Id==id);
         // Physical shape, racing category and dealer category are different concepts.
         // Adding a transport type must not silently classify it as a racing car.
@@ -96,6 +115,23 @@ namespace PCShopSell.Core.Session
                 .Select(v=>Math.Max(0,Math.Min(100,v*100))).ToArray();
         }
         public static string PartName(GarageVehicle v,int part)=>new[]{ClassOf(Get(v.ModelId).Kind)==0?"电机":"动力总成",ClassOf(Get(v.ModelId).Kind)==0?"电池与电控":"传动系统","轮毂与轮胎","转向与悬挂"}[part];
+        internal static void IncrementPart(GarageVehicle vehicle,int part)
+        {
+            switch(part)
+            {
+                case 0: vehicle.Motor++; break;
+                case 1: vehicle.Battery++; break;
+                case 2: vehicle.Tyres++; break;
+                case 3: vehicle.Steering++; break;
+                default: throw new ArgumentOutOfRangeException(nameof(part));
+            }
+        }
+        public static GarageVehicle WithNextUpgrade(GarageVehicle vehicle,int part)
+        {
+            var preview=vehicle.Copy();
+            if(Level(preview,part)<3) IncrementPart(preview,part);
+            return preview;
+        }
         public static int Level(GarageVehicle v,int part)=>part==0?v.Motor:part==1?v.Battery:part==2?v.Tyres:v.Steering;
         public static long UpgradePrice(GarageVehicle v,int part)=>(long)(Get(v.ModelId).Price*.12*(Level(v,part)+1))+100;
     }
@@ -138,17 +174,92 @@ namespace PCShopSell.Core.Session
         private const double CourseScale = 1.5;
         public static readonly RaceTrack[] All={
             MakeStarter(),
-            Make(1,"社区俱乐部","s_market",120,-128,170,115,new[]{-68d,-35, -15,-40, 12,-10, 60,-35, 68,10, 36,42, -10,20, -60,40}),
-            Make(2,"公园竞速场","s_sports",348,90,220,145,new[]{-88d,-45, -10,-52, 75,-40, 88,0, 60,50, 10,48, -15,10, -80,48}),
-            Make(3,"花园大奖赛","s_night",70,418,270,165,new[]{-110d,-50, 50,-55, 110,-30, 110,28, 58,55, 10,25, -45,58, -110,25})
+            Make(1,"社区俱乐部","s_market",120,-128,170,115,new[] {
+                -71d, -61,   72, -61,   100, -52,   109, -32,   100, -14,
+                79, -8,   61, -14,   42, -4,   42, 23,   102, 49,
+                50, 73,   26, 58,   1, 33,   -21, 33,   -49, 58,
+                -68, 65,   -90, 60,   -105, 43,   -109, 23,   -99, 5,
+                -78, -3,   -51, -15
+            }),
+            Make(2,"公园竞速场","s_sports",348,90,220,145,new[] {
+                -105d, -77,   70, -79,   125, -61,   141, -25,   133, 0,
+                108, 9,   81, 1,   54, 7,   56, 34,   90, 48,
+                100, 68,   81, 83,   40, 82,   4, 65,   -40, 62,
+                -93, 78,   -124, 61,   -136, 26,   -121, -18
+            }),
+            Make(3,"花园大奖赛","s_night",70,418,270,165,new[] {
+                -139d, -87,   139, -70,   166, -52,   158, -26,   126, -16,
+                77, -27,   51, -13,   53, 14,   83, 32,   127, 35,
+                151, 51,   141, 76,   111, 91,   70, 93,   31, 77,
+                0, 57,   -35, 63,   -63, 88,   -99, 88,   -132, 65,
+                -159, 36,   -164, 6,   -141, -9,   -108, -4,   -83, -18,
+                -76, -40,   -100, -52,   -133, -47,   -157, -63
+            })
         };
         private static RaceTrack Make(int tier,string name,string street,double x,double y,double width,double depth,double[] points)
         {
-            var p=Enumerable.Range(0,points.Length/2)
-                .Select(i=>new MapPoint(points[i*2]*CourseScale,points[i*2+1]*CourseScale)).ToArray();
-            // Rounded corners: identical geometry for physics, gates, opponents and the rendered road.
-            for(int pass=0;pass<2;pass++)p=Enumerable.Range(0,p.Length).SelectMany(i=>new[]{new MapPoint(p[i].X*.75+p[(i+1)%p.Length].X*.25,p[i].Y*.75+p[(i+1)%p.Length].Y*.25),new MapPoint(p[i].X*.25+p[(i+1)%p.Length].X*.75,p[i].Y*.25+p[(i+1)%p.Length].Y*.75)}).ToArray();
-            return Create(tier, name, street, x, y, width, depth, p);
+            // Control vertices are in island-local metres. Fillet adjacent straights with tangent arcs.
+            int count = points.Length / 2;
+            var vertices = Enumerable.Range(0, count)
+                .Select(i => new Vector2((float)points[2*i], (float)points[2*i+1])).ToArray();
+            var turns = new double[count];
+            var tangents = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                var incoming = vertices[i] - vertices[(i + count - 1) % count];
+                var outgoing = vertices[(i + 1) % count] - vertices[i];
+                turns[i] = Math.Atan2(incoming.X * outgoing.Y - incoming.Y * outgoing.X, Vector2.Dot(incoming, outgoing));
+                tangents[i] = Math.Abs(Math.Tan(turns[i] / 2));
+            }
+            var line = new List<Vector2>();
+            var kerbs = new List<(int First,int Last,int Side)>();
+            for (int i = 0; i < count; i++)
+            {
+                int prev = (i + count - 1) % count, next = (i + 1) % count;
+                var incoming = Vector2.Normalize(vertices[i] - vertices[prev]);
+                double designRadius = tier switch {
+                    1 => i >= 6 && i <= 12 ? 23 : 32,
+                    2 => i >= 6 && i <= 11 ? 24 : 47,
+                    _ => i >= 12 && i <= 20 ? 42 : 25
+                };
+                double radius = Math.Min(designRadius, Math.Min(AvailableRadius(prev, i), AvailableRadius(i, next)));
+                var start = vertices[i] - incoming * (float)(radius * tangents[i]);
+                var centre = start + new Vector2(-incoming.Y, incoming.X) * (float)(Math.Sign(turns[i]) * radius);
+                double angle = Math.Atan2(start.Y - centre.Y, start.X - centre.X);
+                int first = line.Count, steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(turns[i]) * radius / 2));
+                for (int j = 0; j <= steps; j++)
+                {
+                    double a = angle + turns[i] * j / steps;
+                    line.Add(centre + new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * (float)radius);
+                }
+                if (Math.Abs(turns[i]) > .81) kerbs.Add((first, line.Count - 1, turns[i] > 0 ? -1 : 1));
+            }
+            double AvailableRadius(int a, int b) => .96 * Vector2.Distance(vertices[a], vertices[b]) / (tangents[a] + tangents[b] + .00001);
+            int split = Enumerable.Range(0, line.Count).OrderByDescending(i =>
+                Vector2.DistanceSquared(line[i], line[(i+1) % line.Count])).First();
+            var grid = (line[split] + line[(split+1) % line.Count]) * .5f;
+            var sampled = new List<MapPoint> { new MapPoint(grid.X, grid.Y) };
+            var indices = new int[line.Count];
+            var from = grid;
+            for (int j = 1; j <= line.Count + 1; j++)
+            {
+                int i = (split+j) % line.Count;
+                bool closing = j > line.Count;
+                var to = closing ? grid : line[i];
+                // Braking profiles and distance gates also need regularly sampled straights.
+                int steps = Math.Max(1, (int)Math.Ceiling(Vector2.Distance(from, to) / 6));
+                for (int k = 1; k <= steps && !(closing && k == steps); k++)
+                {
+                    var point = Vector2.Lerp(from, to, (float)k / steps);
+                    sampled.Add(new MapPoint(point.X, point.Y));
+                }
+                if (!closing) indices[i] = sampled.Count-1;
+                from = to;
+            }
+            var track = Create(tier, name, street, x, y, width, depth, sampled.ToArray());
+            track.CourseRevision = 2;
+            track.Kerbs = kerbs.Select(k => (indices[k.First], indices[k.Last], k.Side)).ToArray();
+            return track;
         }
 
         private static RaceTrack MakeStarter()

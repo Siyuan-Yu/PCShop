@@ -387,6 +387,49 @@ namespace PCShopSell.Tests
             r.Paused=true;double x=r.X;r.Step(.1,1,1);Assert.That(r.X,Is.EqualTo(x));r.Paused=false;r.Recover();Assert.That(r.Penalty,Is.EqualTo(5));Assert.That(r.Lap,Is.Zero);
             for(int i=0;i<900;i++)r.Step(1d/60,1,0);Assert.That(r.Collisions,Is.GreaterThan(0));var fast=new RaceSimulation(RaceTracks.All[0],MotorCatalog.Get("c_fa"),true);fast.Countdown=0;for(int i=0;i<900;i++)fast.Step(1d/60,1,0);Assert.That(fast.Damage,Is.GreaterThan(0));
         }
+        [Test]
+        public void FourWheelNoseContactSlowsTheFollowingCarAndMovesTheLeader()
+        {
+            var motor = MotorCatalog.Get("c_su7");
+            var entrants = new[] { new RaceOpponent { Motor = motor, Pace = .95 } };
+            RaceSimulation Start() => new(RaceTracks.All[0], motor, false, RaceMeeting.Small, entrants) { Countdown = 0 };
+            var race = Start();
+            var clear = Start();
+            var other = race.RivalPosition(0, out double heading);
+            race.Heading = heading;
+            // The bumpers overlap before the old centre-distance check would trigger.
+            race.X = other.X - 3.86 * Math.Sin(heading);
+            race.Y = other.Y - 3.86 * Math.Cos(heading);
+            race.Speed = 9;
+            race.Step(1d / 60, 1, 0);
+            clear.Step(1d / 60, 0, 0);
+            Assert.That(race.Speed, Is.InRange(0d, 8d));
+            Assert.That(race.Collisions, Is.EqualTo(1));
+            Assert.That(race.Damage, Is.Positive);
+            Assert.That(race.RivalProgress[0], Is.GreaterThan(clear.RivalProgress[0]));
+            race.Step(1d / 60, 1, 0);
+            Assert.That(race.Collisions, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void StationarySideContactSeparatesBothCarsWithoutDamage()
+        {
+            var motor = MotorCatalog.Get("c_su7");
+            var race = new RaceSimulation(RaceTracks.All[0], motor, false, RaceMeeting.Small,
+                new[] { new RaceOpponent { Motor = motor, Pace = .95 } }) { Countdown = 0 };
+            var other = race.RivalPosition(0, out double heading);
+            double rightX = Math.Cos(heading), rightY = -Math.Sin(heading);
+            race.Heading = heading;
+            race.X = other.X + rightX * 1.6;
+            race.Y = other.Y + rightY * 1.6;
+            race.Step(1d / 60, 0, 0);
+            var resolved = race.RivalPosition(0, out _);
+            double gap = (race.X - resolved.X) * rightX + (race.Y - resolved.Y) * rightY;
+            Assert.That(gap, Is.GreaterThan(1.82));
+            Assert.That(race.Collisions, Is.Zero);
+            Assert.That(race.Damage, Is.Zero);
+        }
+
         [Test] public void RenderPoseAdvancesBetweenPhysicsTicksAndSnapsOnRecovery()
         {
             var race = new RaceSimulation(RaceTracks.All[0], MotorCatalog.Get("e_city"), false) { Countdown = 0 };

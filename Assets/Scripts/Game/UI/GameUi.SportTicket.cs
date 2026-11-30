@@ -1,0 +1,193 @@
+using System;
+using System.Linq;
+using PCShopSell.Core.Session;
+using PCShopSell.Core.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PCShopSell.Game.UI
+{
+    public sealed partial class GameUi
+    {
+        private static void SportBackdrop(Window w, Texture frame)
+        {
+            if (frame == null || w.Root.Find("VenueBackdrop") != null) return;
+            var background = Ui.Rect(w.Root, "VenueBackdrop").Fill();
+            background.SetAsFirstSibling();
+            var image = background.gameObject.AddComponent<RawImage>();
+            image.texture = frame;
+            image.raycastTarget = false;
+        }
+
+        private static RenderTexture CopySportFrame(RenderTexture source)
+        {
+            if (source == null || !source.IsCreated()) return null;
+            var copy = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(source, copy);
+            return copy;
+        }
+
+        private void ShowSportReceipt(GameSession session, CityActivity activity, RenderTexture frame, string headline, string tally)
+        {
+            if (S != session || session.IsGameOver || !_openCityActivitySettlements.Add(activity.Id))
+            {
+                if (frame != null) RenderTexture.ReleaseTemporary(frame);
+                return;
+            }
+            bool ring = GameSession.RideAt(activity) == AmusementRide.RingToss;
+            var place = session.City.GetPlace(activity.VenueId);
+            string back = ring ? "返回接待处" : "返回" + place.Name;
+            void Return() { if (S == session && session.CurrentPlace == place && !session.IsGameOver && !AnyModalOpen) OpenCityVenue(place); }
+            OpenWindow(ring ? "投圈结算" : "练习结算", 565, 435, w =>
+            {
+                SportBackdrop(w, frame);
+                DockSportPanel(w, 565, ring ? 380 : 365);
+                Line(w.Content, place.Name + " · " + session.CityActivityService(activity).Name, 19, Ui.Dim);
+                Line(w.Content, headline, 32);
+                if (ring && !string.IsNullOrWhiteSpace(activity.EventSettlementNote))
+                    Para(w.Content, activity.EventSettlementNote.Trim(), 18, Ui.Good);
+                else Line(w.Content, tally, 20);
+                Line(w.Content, $"计入 {Math.Max(0, activity.ActualEnd - activity.ActualStart)} 游戏分钟", 19);
+                Line(w.Content, "本次实付  " + PCShopSell.Core.Common.Money.FromCents(activity.EntryCostCents), 18, Ui.Dim);
+                var buttons = Ui.Row(w.Content, 54, 8);
+                Ui.Size(Ui.Button(buttons, "结算详情", () =>
+                {
+                    w.Close();
+                    OpenCityActivitySettlement(activity.Id, Return, back);
+                }, 18), 140, 50);
+                bool farewell = session.PendingCommunityActivityClue(activity.Id) >= 0 ||
+                    !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
+                Ui.Size(Ui.Button(buttons, farewell ? "继续交谈" : back, () =>
+                {
+                    w.Close();
+                    if (farewell) OpenActivityFarewell(activity, Return);
+                    else Return();
+                }, 20, Ui.ButtonHot), 0, 50, 1);
+            }, closable: false, scrollContent: false, onClosed: () =>
+            {
+                _openCityActivitySettlements.Remove(activity.Id);
+                if (frame != null) RenderTexture.ReleaseTemporary(frame);
+            });
+        }
+
+        private static void DockSportPanel(Window w, float width, float height, bool centered = false)
+        {
+            var panel = (RectTransform)w.Fitter.transform;
+            panel.pivot = centered ? Vector2.one * .5f : new Vector2(1, .5f);
+            panel.anchorMin = panel.anchorMax = panel.pivot;
+            panel.sizeDelta = new Vector2(width, height);
+            panel.anchoredPosition = centered ? Vector2.zero : new Vector2(-16, 0);
+            w.Fitter.Fit();
+        }
+
+        private void OpenPracticeTicket(Place place, string activityId, bool ring = false)
+        {
+            var session = S;
+            bool football = false;
+            int selected = 0;
+            bool showPeople = !ring && place.Id == GameSession.VenueSponsorGuidePlaceId && S.VenueSponsorGuideStep == SponsorGuideStep.Talk;
+            var sponsor = new VenueSponsorView();
+            var frame = _ctrl.PhotographSportVenue(place, ring);
+            OpenWindow(ring ? "投圈摊" : place.Name, 710, 680, w =>
+            {
+                SportBackdrop(w, frame);
+                bool here = session.CurrentPlace == place;
+                var booking = here ? session.PendingVenueActivity(place, activityId) : null;
+                if (!ring && !GameSession.IsVenueSport(booking)) booking = null;
+                bool special = !ring && (session.OnsiteActivityAt(place, activityId) ?? session.OnsiteActivityAt(place)) != null;
+                bool wide = special || sponsor.Page != VenueSponsorPage.Services || showPeople;
+                DockSportPanel(w, wide ? 1060 : 710, wide ? 660 : ring ? 370 : football ? 405 : 580, wide);
+                if (!ring) BuildVenueSponsorHeader(w, place, sponsor);
+                if (!ring && BuildVenueSponsorPage(w, place, sponsor, w.Content)) return;
+                if (!ring && BuildOnsiteAppointment(w, place, activityId)) return;
+                if (showPeople)
+                {
+                    BuildRosterFrame(w, place, 449, rosterWidth: 480);
+                    Ui.Size(Ui.Button(w.Content, "返回练习场次", () => { showPeople = false; w.Rebuild(); }), -1, 48);
+                    return;
+                }
+                if (_venueWalkInOrder?.Window == w)
+                {
+                    DockSportPanel(w, 850, 680);
+                    BuildVenueWalkIn(w, w.Content);
+                    return;
+                }
+                var all = ring ? new[] { CityLifeCatalog.Activity("garden_ringtoss") }
+                    : booking != null ? new[] { session.CityActivityService(booking) } : CityLifeCatalog.SportPasses(place.Id);
+                if (all.Length == 0) return;
+                var tabs = Ui.Row(w.Content, 48, 8);
+                bool community = !ring && booking == null && place.Id == CityLifeCatalog.CommunityFootballVenueId;
+                if (community)
+                {
+                    void Tab(string text, bool value) => Ui.Size(Ui.Button(tabs, text, () =>
+                    { football = value; selected = 0; w.Rebuild(); }, 20, value == football ? Ui.ButtonHot : Ui.ButtonBg), 0, 46, 1);
+                    Tab("自由投篮", false);
+                    Tab("足球点球", true);
+                }
+                else Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null ? all[0].Name : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
+                if (!ring && booking == null && place.Id == GameSession.LifeFitnessPlace)
+                    Ui.Size(Ui.Button(tabs, "五人制足球", () => OpenFiveAsideRegistration(place), 19, Ui.ButtonHot), 158, 44).name = "ParkFiveAside";
+                if (!ring)
+                    Ui.Size(Ui.Button(tabs, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), 118, 44);
+                var options = community ? all.Where(d => (d.Id == CityLifeCatalog.FootballPenaltyId) == football).ToArray() : all;
+                if (options.Length == 0) return;
+                selected = Mathf.Clamp(selected, 0, options.Length - 1);
+                var definition = options[selected];
+                bool penalty = definition.Id == CityLifeCatalog.FootballPenaltyId;
+                string unit = place.Business == "venue_golf" ? "杆" : penalty ? "球" : "次";
+                string verb = ring ? "投圈" : penalty ? "射门" : unit == "杆" ? "练习" : "投篮";
+                if (ring) Line(w.Content, $"一局 {GameSession.RingsPerRound} 圈　·　{definition.Minutes} 分钟", 24);
+                else
+                {
+                    Line(w.Content, "选择练习场次", 21);
+                    for (int i = 0; i < options.Length; i++)
+                    {
+                        int index = i;
+                        var option = options[i];
+                        int minutes = booking?.Duration ?? option.Minutes;
+                        string duration = minutes % 60 == 0 ? minutes / 60 + " 小时" : minutes + " 分钟";
+                        string fare = booking?.EntryPaid == true ? "已支付" : session.CityActivityEntryPrice(option, 0, booking).ToString();
+                        var row = Ui.Button(w.Content, "", () => { selected = index; w.Rebuild(); }, 18,
+                            i == selected ? Ui.SelectionSurface : Ui.FlatWell);
+                        Ui.Size(row, -1, 56).name = "SportPass_" + option.Id;
+                        var card = row.transform;
+                        Ui.Label(card, CityLifeCatalog.ManualPlayAttempts(minutes, option) + " " + unit, 22).rectTransform.Anchor(.035f, 0, .23f, 1);
+                        Ui.Label(card, "用完计时 " + duration, 17, color: Ui.Dim).rectTransform.Anchor(.25f, 0, .70f, 1);
+                        Ui.Label(card, fare, 21, TextAnchor.MiddleRight).rectTransform.Anchor(.70f, 0, .97f, 1);
+                    }
+                }
+                var party = ring ? session.GardenParty : Array.Empty<string>();
+                bool walkIn = here && booking == null && definition.WalkInCapacity(0) > 1;
+                bool confirmed = booking?.ServiceConfirmed == true;
+                var guests = booking?.Participants.Select(p => p.PersonId).ToArray() ?? party;
+                var group = Ui.Row(w.Content, 46, 8);
+                string people = guests.Length == 0 ? "我 · 单人" : "我、" + string.Join("、", guests.Select(id => session.CityPerson(id)?.Name ?? id));
+                Ui.Size(Ui.Label(group, people, 20), 0, 44, 1);
+                void StartPlay()
+                {
+                    if (ring) { CloseAllWindows(); TryOpenAmusementRide(session.RunningCityActivity); }
+                    else OpenOnsitePlay();
+                }
+                if (walkIn)
+                    Ui.Size(Ui.Button(group, party.Length == 0 ? "邀请同行" : "同行与分账", () =>
+                        SelectVenueWalkIn(w, definition, 0, StartPlay, lockedGuests: party.Length > 0 ? party : null), 17), 136, 42);
+                string why = !here ? null : confirmed ? session.VenueAppointmentStartBlocker(booking) :
+                    session.VenueServiceBlocker(definition.Id, 0, booking?.Id, walkInCompanions: walkIn ? party : null);
+                Para(w.Content, why ?? (ring ? "同行时轮流投圈，三圈共用。" : "提前结束按已用次数计时，票费照付。"), 17, why == null ? Ui.Dim : Ui.Warn);
+                var buttons = Ui.Row(w.Content, 52, 8);
+                Ui.Size(Ui.Button(buttons, ring || !here ? "返回" : "返回街上", () =>
+                { w.Close(); if (here && !ring) _ctrl.LeaveCurrentPlace(); }, 18), 138, 50);
+                var cost = walkIn ? session.VenueServicePayment(definition, 0, party.Length + 1, false) : session.CityActivityEntryPrice(definition, 0, booking);
+                string label = here ? (booking?.EntryPaid == true ? "已付款" : cost.ToString()) + "　开始" + verb : "前往" + place.Name;
+                Ui.Size(Ui.Button(buttons, label, () =>
+                {
+                    if (!here) { CloseAllWindows(); _ctrl.GoToPlace(place); return; }
+                    bool started = confirmed ? session.StartVenueAppointment(booking.Id) :
+                        session.SelectVenueService(definition.Id, 0, booking?.Id, walkInCompanions: walkIn ? party : null);
+                    if (started && session.RunningCityActivity?.VenueId == place.Id) StartPlay();
+                    else w.RequestRebuild();
+                }, 21, Ui.ButtonHot, why == null), 0, 50, 1);
+            }, scrollContent: false, onClosed: () => { if (frame != null) RenderTexture.ReleaseTemporary(frame); });
+        }
+    }
+}

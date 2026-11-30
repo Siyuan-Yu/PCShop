@@ -26,10 +26,12 @@ namespace PCShopSell.Game.UI
             AmusementRideCamera view = null;
             _amusementWindow = OpenWindow(title, 0, 0, w =>
             {
+                bool ring = ride == AmusementRide.RingToss;
                 var header = Ui.Panel(w.Content, "RideHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
                 Ui.Label(header, place.Name, 20).rectTransform.Anchor(.025f, 0, .30f, 1);
                 Ui.Label(header, title, 28, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Anchor(.30f, 0, .70f, 1);
                 Ui.Label(header, $"{activity.Duration} 分钟", 18, TextAnchor.MiddleRight).rectTransform.Anchor(.70f, 0, .975f, 1);
+                header.gameObject.SetActive(!ring);
                 if (seat < 0)
                 {
                     var card = Ui.Panel(w.Content, "RideSeatChoice", Ui.PanelBg).rectTransform.Anchor(.32f, .39f, .68f, .61f);
@@ -43,6 +45,7 @@ namespace PCShopSell.Game.UI
 
                 view ??= new AmusementRideCamera(venue, _ctrl.Cam, ride, seat);
                 var viewport = Ui.Rect(w.Content, "RideViewport").Anchor(.023f, .112f, .977f, .91f);
+                if (ring) viewport.Fill();
                 var stage = Ui.Rect(viewport, "RideCameraImage").Fill();
                 var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -52,6 +55,7 @@ namespace PCShopSell.Game.UI
                 raw.texture = view.Texture;
 
                 var footer = Ui.Panel(w.Content, "RideControls", Ui.Chrome).rectTransform.Anchor(.05f, .025f, .95f, .10f);
+                if (ring) footer.Anchor(.316f, .026f, .695f, .144f);
                 Action<float> step = ride == AmusementRide.RingToss
                     ? BuildRingTossControls(w, activity, stage, footer, view)
                     : BuildRideControls(w, activity, ride, footer, view);
@@ -147,14 +151,19 @@ namespace PCShopSell.Game.UI
             bool hit = false;
             var reticle = Ui.Label(stage, "◯", 37, TextAnchor.MiddleCenter, Ui.ChromeGold);
             reticle.raycastTarget = false;
-            var status = Ui.Label(footer, "", 17);
-            status.rectTransform.Anchor(.018f, 0, .47f, 1);
-            var bar = Ui.Panel(footer, "ThrowPower", Ui.ChromeButton).rectTransform.Anchor(.48f, .28f, .71f, .70f);
+            var card = SportScoreCard(w.Content, activity, "投圈摊");
+            var score = Ui.Label(card, "", 22);
+            score.rectTransform.Anchor(.045f, 0, .98f, .6f);
+            var help = Ui.FlatPanel(w.Content, "RingKeys", Ui.FlatWell).rectTransform.Anchor(.014f, .025f, .285f, .10f);
+            Ui.Label(help, "A / D 或左右键　移动落点", 18).rectTransform.Fill(7);
+            var status = Ui.Label(footer, "", 18, color: Ui.ChromeInk);
+            status.rectTransform.Anchor(.035f, .53f, .55f, .94f);
+            var bar = Ui.Panel(footer, "ThrowPower", Ui.ChromeButton).rectTransform.Anchor(.035f, .26f, .56f, .41f);
             var fill = Ui.Panel(bar, "ThrowPowerFill", Ui.ChromeGold).rectTransform;
             var throwers = new[] { "你" }.Concat(activity.Participants.Select(p => session.CityPerson(p.PersonId)?.Name ?? "同行者")).ToArray();
             var button = Ui.Button(footer, "空格 / 点击投圈", Throw, 18, Ui.ButtonHot);
             var buttonLabel = button.GetComponentInChildren<Text>();
-            button.GetComponent<RectTransform>().Anchor(.76f, .12f, .982f, .88f);
+            button.GetComponent<RectTransform>().Anchor(.59f, .17f, .976f, .83f);
 
             void Throw()
             {
@@ -183,7 +192,14 @@ namespace PCShopSell.Game.UI
                 int used = GameSession.RingThrows(activity);
                 int turn = used % throwers.Length;
                 flight = Mathf.Min(1.3f, flight + dt);
-                if (used == GameSession.RingsPerRound && flight >= 1.3f) { CompleteVenueActivityCg(w, activity); return; }
+                if (used == GameSession.RingsPerRound && flight >= 1.3f)
+                {
+                    if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
+                    var frame = CopySportFrame(view.Texture);
+                    w.Close();
+                    ShowSportReceipt(session, activity, frame, $"命中 {GameSession.RingHits(activity)} / {used}", "");
+                    return;
+                }
                 if (flight >= 1.3f)
                 {
                     if (turn == 0)
@@ -201,8 +217,10 @@ namespace PCShopSell.Game.UI
                 reticle.rectTransform.Anchor(target.x, target.y, target.x, target.y, -24, -24, -24, -24);
                 reticle.color = throwing && t >= 1 ? (hit ? Ui.ChromeGood : Ui.ChromeWarn) : Ui.ChromeGold;
                 fill.Anchor(0, 0, power, 1);
+                int circle = Mathf.Clamp(used + (throwing ? 0 : 1), 1, GameSession.RingsPerRound);
+                score.text = $"第 {circle} 圈 / {GameSession.RingsPerRound}　{(throwing ? "已中 " + GameSession.RingHits(activity) : "轮到" + throwers[turn])}";
                 status.text = throwing ? t < 1 ? "圈在空中…" : hit ? "套中了！" : "这圈没套中。"
-                    : $"轮到{throwers[turn]} · 剩 {GameSession.RingsPerRound - used} 圈" + (turn == 0 ? " · A/D 或 ←/→ 瞄准" : "");
+                    : turn == 0 ? $"力度　{power:P0}" : "同行者准备中";
                 reticle.enabled = throwing || turn == 0;
                 bar.gameObject.SetActive(!throwing && turn == 0);
                 buttonLabel.text = turn == 0 ? "空格 / 点击投圈" : $"让{throwers[turn]}投";

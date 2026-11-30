@@ -7,8 +7,8 @@ namespace PCShopSell.Game
 {
     public sealed partial class GameController
     {
-        private const float RaceDefaultPitch=42f;
-        private const float RaceFollowDistance=24f, RaceFastFollowDistance=30f;
+        private const float RaceDefaultPitch=18f;
+        private const float RaceFollowDistance=12.5f, RaceFastFollowDistance=14f;
         private RaceTrackView _raceView;
         private bool _raceOverview, _raceOrbiting, _raceWasOrthographic, _raceNavigationEvents;
         private float _raceCameraYaw, _raceCameraPitch, _raceCameraOffset, _raceZoom, _raceOldFov;
@@ -75,9 +75,9 @@ namespace PCShopSell.Game
             }
             else
             {
-                Cam.orthographic=false;Cam.fieldOfView=60;
+                Cam.orthographic=false;Cam.fieldOfView=59;
                 var rotation=Quaternion.Euler(_raceCameraPitch,_raceCameraYaw,0);
-                Vector3 focus=position+Vector3.up*1.15f+forward*Mathf.Lerp(4f,6f,speed)+rotation*Vector3.right*.65f;
+                Vector3 focus=position+Vector3.up*1.15f+forward*Mathf.Lerp(3.8f,4.8f,speed);
                 _raceCameraFocus=entering?focus:Vector3.Lerp(_raceCameraFocus,focus,blend);
                 Cam.transform.SetPositionAndRotation(_raceCameraFocus-rotation*Vector3.forward*(Mathf.Lerp(RaceFollowDistance,RaceFastFollowDistance,speed)*_raceZoom),rotation);
             }

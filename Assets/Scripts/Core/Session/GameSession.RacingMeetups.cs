@@ -279,8 +279,10 @@ namespace PCShopSell.Core.Session
         private RaceOpponent[] BuildRaceOpponents(RaceTrack track, MotorModel playerModel, string eventHost = null)
         {
             // Use the factory model to choose the field. Tuning and wear still affect the race itself.
+            bool club = playerModel.Kind == VehicleKind.Car && track.Tier > 0;
             var models = MotorCatalog.All.Where(model => model.Kind == playerModel.Kind
-                && model.Speed >= playerModel.Speed * .74 && model.Speed <= playerModel.Speed * 1.32)
+                && (club ? model.Speed >= 190 + 12 * track.Tier :
+                    model.Speed >= playerModel.Speed * .74 && model.Speed <= playerModel.Speed * 1.32))
                 .OrderBy(model => model.Speed).ToArray();
             IEnumerable<string> participants = RaceParticipantIds(track.Id);
             if (eventHost != null) participants = participants.Prepend(eventHost).Distinct().Take(RaceSimulation.RivalCount);
@@ -294,9 +296,9 @@ namespace PCShopSell.Core.Session
                 return new RaceOpponent
                 {
                     PersonId = id,
-                    Motor = tuning == 0 ? model : MotorCatalog.Performance(new GarageVehicle
+                    Motor = club && index == 0 ? MotorCatalog.ClubLeader(track.Tier) : tuning == 0 ? model : MotorCatalog.Performance(new GarageVehicle
                     {
-                        ModelId = model.Id, Motor = tuning, Battery = tuning, Steering = tuning
+                        ModelId = model.Id, Motor = tuning, Battery = tuning, Steering = tuning, Tyres = club ? tuning : 0
                     }),
                     Pace = index == 0 ? .985 : .89 + .012 * (seed % 8)
                 };

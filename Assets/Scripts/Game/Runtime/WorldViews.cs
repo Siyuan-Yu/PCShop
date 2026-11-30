@@ -338,9 +338,8 @@ namespace PCShopSell.Game.Runtime
             }
             if(_commuteVehicle!=null)_commuteVehicle.SetActive(!publicSpace || nightRide);
             _taxi.SetActive(v == VehicleKind.Taxi && s.Trip != null);
-            bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && v == VehicleKind.EBike);
+            bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && (v == VehicleKind.EBike || v == VehicleKind.Tricycle));
             _figure.SetActive(ridingScooter || publicSpace || (!(v == VehicleKind.Taxi && s.Trip != null) && v != VehicleKind.Car && v != VehicleKind.Van));
-            float lift = !publicSpace && !nightRide && v == VehicleKind.Tricycle ? .35f : 0f;
             _motion.LocomotionEnabled = !atFixture && !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);
             if (nightRide)
             {
@@ -350,7 +349,7 @@ namespace PCShopSell.Game.Runtime
                 Vector3 direction = StreetWorldBuilder.ToWorld(route.Position(now + 1)) - _root.transform.position;
                 if (direction.sqrMagnitude > .001f) _root.transform.rotation = Quaternion.LookRotation(direction);
             }
-            _figure.transform.localPosition = Vector3.up * lift;
+            _figure.transform.localPosition = Vector3.zero;
             _motion.SetScooterPose(ridingScooter ? _commuteVehicle.transform : null);
         }
     }
@@ -358,7 +357,7 @@ namespace PCShopSell.Game.Runtime
     /// <summary>浜よ涓庤閲庢墖褰€?/summary>
     public sealed class PoliceView
     {
-        private readonly List<(Officer o, GameObject go, MeshRenderer cone)> _items = new List<(Officer, GameObject, MeshRenderer)>();
+        private readonly List<(Officer o, GameObject go, MeshRenderer cone, FigureMotion motion)> _items = new List<(Officer, GameObject, MeshRenderer, FigureMotion)>();
         private static Material _calm, _alarm;
         private static Mesh _beam;
 
@@ -412,26 +411,33 @@ namespace PCShopSell.Game.Runtime
                 GameObject go = Prims.FigureForPerson(parent, "Officer_" + o.RouteId, new Color(0.15f, 0.25f, 0.55f),
                     new Color(0.9f, 0.75f, 0.6f), 1.1f, "service_officer");
                 var coneGo = new GameObject("Cone");
-                coneGo.transform.SetParent(go.GetComponent<FigureMotion>().EquipPatrolLamp(), false);
+                var motion = go.GetComponent<FigureMotion>();
+                coneGo.transform.SetParent(motion.EquipPatrolLamp(), false);
                 coneGo.transform.localPosition = Vector3.forward * .165f;
                 coneGo.AddComponent<MeshFilter>().sharedMesh = _beam;
                 var mr = coneGo.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = _calm;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                _items.Add((o, go, mr));
+                _items.Add((o, go, mr, motion));
             }
         }
 
-        public void Update(bool streetVisible)
+        public void Update(bool streetVisible, float dt)
         {
-            foreach (var (o, go, cone) in _items)
+            foreach (var (o, go, cone, motion) in _items)
             {
                 bool show = streetVisible && o.State != OfficerState.OffDuty;
+                bool entering = !go.activeSelf;
                 go.SetActive(show);
                 if (!show) continue;
                 go.transform.position = _streets.StreetPosition(o.Position);
                 var dir = new Vector3((float)o.DirX, 0, (float)o.DirY);
-                if (dir.sqrMagnitude > 0.01f) go.transform.rotation = Quaternion.LookRotation(dir);
+                if (dir.sqrMagnitude > 0.01f)
+                {
+                    var facing = Quaternion.LookRotation(dir);
+                    motion.PatrolFacing = facing;
+                    go.transform.rotation = entering ? facing : Quaternion.RotateTowards(go.transform.rotation, facing, 300f * dt);
+                }
                 cone.sharedMaterial = o.State == OfficerState.Chase ? _alarm : _calm;
                 cone.gameObject.SetActive(o.State != OfficerState.Cooldown);
             }

@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using PCShopSell.Core.World;
 using System.Linq;
+using System.Numerics;
 
 namespace PCShopSell.Core.Session
 {
     /// <summary>Fixed-step arcade driving, independent of Unity and city simulation speed.</summary>
-    public sealed class RaceSimulation
+    public sealed partial class RaceSimulation
     {
         public readonly RaceTrack Track; public readonly MotorModel Model; public readonly bool Practice;
         public readonly RaceMeeting Meeting;
@@ -37,8 +38,15 @@ namespace PCShopSell.Core.Session
                 return position;
             }
         }
-        private double _accumulator,_collisionCooldown,_lapStart,_lapStartPenalty;
-        private double _driftAngle;
+        private double _accumulator,_lapStart,_lapStartPenalty;
+        private double _driftAngle, _steering, _brakePressure;
+        public double CurrentLapSeconds => Math.Max(0, Elapsed - _lapStart + Penalty - _lapStartPenalty);
+        public int CompletedSectors => _nextTimingGate;
+        public double ForecastFlyingLap(MotorModel motor, double pace)
+        {
+            var plan = BuildRivalPace(motor, PlayerGridDistance, pace);
+            return plan.TimeAtDistance(Length * 2) - plan.TimeAtDistance(Length);
+        }
         private readonly (MapPoint Point, double X, double Y)[] _timingGates = new (MapPoint, double, double)[4];
         private int _nextTimingGate;
         private (double X, double Y, double Heading) _previousPose;
@@ -64,6 +72,7 @@ namespace PCShopSell.Core.Session
         public double BrakeInput { get; private set; }
         public bool Reversing => Speed < 0;
         public bool HandbrakeHeld { get; private set; }
+        public double GripLoad { get; private set; }
         public bool Drifting => Math.Abs(_driftAngle) > .10 && Speed > 1.5;
         public RaceSimulation(RaceTrack track,MotorModel model,bool practice,RaceMeeting meeting=RaceMeeting.Small,
             IReadOnlyList<RaceOpponent> opponents = null, bool paidPractice = false)
@@ -93,6 +102,7 @@ namespace PCShopSell.Core.Session
                 double pace = i < Opponents.Count ? Opponents[i].Pace : .89 + i * .01;
                 _rivalPaces[i] = BuildRivalPace(RivalMotor(i), RivalProgress[i], pace);
             }
+            InitializeContacts();
             for (int i = 0; i < _timingGates.Length; i++)
             {
                 // Three sectors followed by the same position and direction as the painted finish line.
@@ -113,7 +123,7 @@ namespace PCShopSell.Core.Session
             throttle = Math.Max(-1, Math.Min(1, throttle));
             steer = Math.Max(-1, Math.Min(1, steer));
             ThrottleInput = Math.Max(0, throttle);
-            BrakeInput = Math.Max(0, -throttle);
+            BrakeInput = Model.Kind == VehicleKind.Car ? _brakePressure : Math.Max(0, -throttle);
             HandbrakeHeld = handbrake;
             _accumulator += Math.Min(.2, seconds);
             while (_accumulator >= FixedStepSeconds && !Finished)
@@ -128,6 +138,8 @@ namespace PCShopSell.Core.Session
         {
             _previousPose = (X, Y, Heading);
             Array.Copy(RivalProgress, _previousRivalProgress, RivalProgress.Length);
+            Array.Copy(_runoutDistance, _previousRunoutDistance, _runoutDistance.Length);
+            Array.Copy(_laneOffset, _previousLaneOffset, _laneOffset.Length);
         }
 
         private void Tick(double dt,double throttle,double steer,bool handbrake)
@@ -137,37 +149,27 @@ namespace PCShopSell.Core.Session
                 Countdown = Countdown > dt + 1e-8 ? Countdown - dt : 0;
                 return;
             }
-            Elapsed+=dt;_collisionCooldown=Math.Max(0,_collisionCooldown-dt);
+            Elapsed+=dt;
             if (EventBatteryFailureAt >= 0 && Elapsed >= EventBatteryFailureAt)
             { EventBatteryFailed = true; Abandoned = true; Finished = true; Speed = 0; return; }
             var beforeDrive = new MapPoint(X, Y);
             Drive(dt, throttle, steer, handbrake);
-            var driven = new MapPoint(X, Y);
-            double courseDistance = ProjectToTrack(X, Y, out double nx, out double ny, out double distance);
-            if(distance>Track.HalfRoad)Speed*=Math.Max(.8,1-.9*dt);
-            if(distance>Track.HalfRoad+3)
+            X += _playerSlip.X * dt;
+            Y += _playerSlip.Y * dt;
+            _playerSlip *= (float)Math.Exp(-5 * dt);
+            var velocity = (new Vector2((float)X, (float)Y) - PositionOf(beforeDrive)) / (float)dt;
+            if (!Practice)
             {
-                double before=Math.Abs(Speed);double scale=(Track.HalfRoad+2.8)/Math.Max(.001,distance);X=nx+(X-nx)*scale;Y=ny+(Y-ny)*scale;
-                if(_collisionCooldown<=0&&before>2){Collisions++;Damage+=Math.Max(0,before-3)*.75;_collisionCooldown=1.2;}
-                Speed*=.45;
-                _driftAngle*=.4;
+                AdvanceRivals(dt);
+                velocity = ResolveTraffic(velocity, dt);
             }
-            double tickStart = Elapsed - dt;
-            UpdateLap(beforeDrive, driven, courseDistance, tickStart, dt);
-            if(!Practice)UpdateRivals();
-            if(!Practice&&!Finished&&Elapsed>1&&_collisionCooldown<=0)
-            {
-                for(int i=0;i<RivalProgress.Length;i++)
-                {
-                    if (!double.IsPositiveInfinity(RivalFinishTime[i])) continue;
-                    double h;var p=RivalPosition(i,out h);
-                    double closing=Math.Abs(Speed-RivalSpeed(i));
-                    if(Distance(new MapPoint(X,Y),p)<(MotorCatalog.ClassOf(Model.Kind)==2?1.65:1.1)&&closing>1.6)
-                    {Speed*=.72;Damage+=closing*.15;Collisions++;_collisionCooldown=1;break;}
-                }
-            }
+            double courseDistance = ResolvePlayerBarrier(velocity, dt);
+            UpdateLap(beforeDrive, new MapPoint(X, Y), courseDistance, Elapsed - dt, dt);
             if (!PaidPractice && Elapsed >= 600 && !Finished) { Abandoned = true; Finished = true; }
         }
+
+        private static double GripAcceleration(MotorModel motor) =>
+            motor.Grip * .135 + motor.Stability * .02;
 
         private double GateDistance(int gate) => Length * (gate + 1) / _timingGates.Length;
 
@@ -209,9 +211,23 @@ namespace PCShopSell.Core.Session
         private void Drive(double dt, double throttle, double steer, bool handbrake)
         {
             double cap = Model.Speed / 7.2;
+            bool car = Model.Kind == VehicleKind.Car;
+            bool frontDrive = Model.Id is "c_redr" or "c_streetgt" or "c_city";
+            bool allWheelDrive = Model.Id is "c_r6" or "c_su7";
+            double speedFraction = Math.Min(1, Math.Abs(Speed) / Math.Max(1, cap));
             double acceleration = Model.Acceleration * .65;
+            double brake = -Math.Min(0, throttle);
+            if (car)
+            {
+                double rate = steer == 0 || steer * _steering < 0 ? 8.5 : 5.8 - 3.0 * speedFraction;
+                _steering += Math.Clamp(steer - _steering, -rate * dt, rate * dt);
+                steer = _steering;
+                _brakePressure += Math.Clamp(brake - _brakePressure, -10 * dt, 4.8 * dt);
+                brake = BrakeInput = _brakePressure;
+                if (WetSurface) acceleration *= allWheelDrive ? .93 : .81;
+            }
             if (throttle < 0 && Speed > 0)
-                Speed = Math.Max(0, Speed + throttle * Model.Braking * .16 * dt);
+                Speed = Math.Max(0, Speed - brake * Model.Braking * .16 * (WetSurface ? .83 : 1) * dt);
             else
                 Speed += throttle * acceleration * (throttle < 0 ? .5 : 1) * dt;
 
@@ -224,6 +240,20 @@ namespace PCShopSell.Core.Session
             // A brief handbrake pull while turning breaks rear grip. The heading of the
             // body reacts first and the direction of travel catches up after release.
             double grip = Model.Grip * (WetSurface ? .78 : 1);
+            GripLoad = 0;
+            if (car && motionSpeed > 1)
+            {
+                double load = Math.Abs(steer) * Math.Max(0, throttle);
+                double traction = GripAcceleration(Model) * (WetSurface ? .78 : 1);
+                traction *= frontDrive ? 1 - .16 * load : allWheelDrive ? 1 - .035 * load : 1 - .08 * load;
+                double lateral = Math.Abs(yaw) * motionSpeed;
+                GripLoad = lateral / traction;
+                if (lateral > traction)
+                {
+                    yaw *= traction / lateral;
+                    Speed *= Math.Exp(-.016 * (lateral - traction) * dt);
+                }
+            }
             double driftSpeed = Math.Max(2.3, Math.Min(5, cap * .35));
             double slide = handbrake && !Reversing
                 ? Math.Min(1, Math.Max(0, (Speed - driftSpeed) / 2)) * Math.Abs(steer) : 0;
@@ -279,18 +309,20 @@ namespace PCShopSell.Core.Session
             distance = Math.Sqrt(bestSquared);
             return courseDistance;
         }
-        public MapPoint RivalPosition(int i, out double heading) => RivalPositionAt(i, RivalProgress[i], out heading);
+        public MapPoint RivalPosition(int i, out double heading) => RivalPositionAt(i, RivalProgress[i] + _runoutDistance[i], _laneOffset[i], out heading);
 
         public MapPoint RivalRenderPosition(int i, out double heading)
         {
-            double previous = _previousRivalProgress[i];
-            return RivalPositionAt(i, previous + (RivalProgress[i] - previous) * RenderFraction, out heading);
+            double previous = _previousRivalProgress[i] + _previousRunoutDistance[i];
+            double current = RivalProgress[i] + _runoutDistance[i];
+            return RivalPositionAt(i, previous + (current - previous) * RenderFraction,
+                _previousLaneOffset[i] + (_laneOffset[i] - _previousLaneOffset[i]) * RenderFraction, out heading);
         }
 
-        private MapPoint RivalPositionAt(int i, double distance, out double heading)
+        private MapPoint RivalPositionAt(int i, double distance, double offset, out double heading)
         {
             var point = PointAtDistance(distance, out heading, smoothCorner: true);
-            double lane = RivalLaneOffset(i, Track.HalfRoad);
+            double lane = RivalLaneOffset(i, Track.HalfRoad) + offset;
             return new MapPoint(point.X + Math.Cos(heading) * lane, point.Y - Math.Sin(heading) * lane);
         }
         public int PrizeForPosition(int position)
@@ -299,9 +331,8 @@ namespace PCShopSell.Core.Session
             return Practice||Abandoned?0:position==1?prize:position==2?prize*6/10:position==3?prize*3/10:0;
         }
         public MotorModel RivalMotor(int i) => i < Opponents.Count ? Opponents[i].Motor : MotorCatalog.Get(Model.Id) ?? Model;
-        private double RivalSpeed(int i) => _rivalSpeeds[i];
         public double RivalResultSeconds(int i) => double.IsPositiveInfinity(RivalFinishTime[i])
-            ? _rivalPaces[i].FinishSeconds : RivalFinishTime[i];
+            ? _rivalPaces[i].FinishSeconds + _paceDelay[i] : RivalFinishTime[i];
 
         private RivalPace BuildRivalPace(MotorModel motor, double gridDistance, double pace)
         {
@@ -320,6 +351,8 @@ namespace PCShopSell.Core.Session
                 double curvature = turn / Math.Max(.001, (Distance(a, b) + Distance(b, c)) * .5);
                 // Solve the player's steering curve v * (1 + v / 25) * curvature = yawRate.
                 double cornerSpeed = 12.5 * (Math.Sqrt(1 + 4 * yawRate / (25 * Math.Max(.0001, curvature))) - 1);
+                if (motor.Kind == VehicleKind.Car)
+                    cornerSpeed = Math.Min(cornerSpeed, Math.Sqrt(GripAcceleration(motor) * skill / Math.Max(.0001, curvature)));
                 cornerSpeeds[i] = Math.Min(straightSpeed, cornerSpeed);
             }
             var route = new double[count * Laps + 2];
@@ -337,19 +370,10 @@ namespace PCShopSell.Core.Session
             for (int i = speeds.Length - 2; i > 0; i--)
                 speeds[i] = Math.Min(speeds[i],
                     Math.Sqrt(speeds[i + 1] * speeds[i + 1] + 2 * braking * (route[i + 1] - route[i])));
+            // A slow apex can lower the entry speed that was assumed for the next straight.
+            for (int i = 1; i < speeds.Length; i++)
+                speeds[i] = Math.Min(speeds[i], Math.Sqrt(speeds[i-1]*speeds[i-1] + 2*acceleration*(route[i]-route[i-1])));
             return new RivalPace(route, speeds);
-        }
-
-        private void UpdateRivals()
-        {
-            double time = Elapsed + Penalty;
-            for (int i = 0; i < RivalProgress.Length; i++)
-            {
-                if (!double.IsPositiveInfinity(RivalFinishTime[i])) continue;
-                var pace = _rivalPaces[i];
-                RivalProgress[i] = pace.DistanceAt(time, out _rivalSpeeds[i]);
-                if (time >= pace.FinishSeconds) RivalFinishTime[i] = pace.FinishSeconds;
-            }
         }
 
         private sealed class RivalPace
@@ -364,6 +388,19 @@ namespace PCShopSell.Core.Session
                 _times = new double[distances.Length];
                 for (int i = 1; i < distances.Length; i++)
                     _times[i] = _times[i - 1] + 2 * (distances[i] - distances[i - 1]) / (speeds[i] + speeds[i - 1]);
+            }
+
+            // Inverse of DistanceAt for constant acceleration between adjacent pace samples.
+            public double TimeAtDistance(double distance)
+            {
+                distance = Math.Clamp(distance, _distances[0], _distances[_distances.Length - 1]);
+                int index = Array.BinarySearch(_distances, distance);
+                if (index >= 0) return _times[index];
+                int next = ~index, previous = next - 1;
+                double ds = distance - _distances[previous];
+                double acceleration = (_speeds[next] - _speeds[previous]) / (_times[next] - _times[previous]);
+                double finalSpeed = Math.Sqrt(Math.Max(0, _speeds[previous] * _speeds[previous] + 2 * acceleration * ds));
+                return _times[previous] + 2 * ds / Math.Max(1e-9, _speeds[previous] + finalSpeed);
             }
 
             public double DistanceAt(double time, out double speed)
@@ -390,9 +427,14 @@ namespace PCShopSell.Core.Session
             X = point.X;
             Y = point.Y;
             Speed = 0;
-            _driftAngle = 0;
+            _driftAngle = _steering = _brakePressure = 0;
             Penalty += 5;
-            if (!Practice) UpdateRivals();
+            _playerSlip = default;
+            if (!Practice)
+            {
+                AdvanceRivals(0);
+                PlaceRecoveredVehicle();
+            }
             Recoveries++;
             SaveRenderPose();
         }

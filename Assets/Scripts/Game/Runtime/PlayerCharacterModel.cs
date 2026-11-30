@@ -22,6 +22,8 @@ namespace PCShopSell.Game.Runtime
         private static readonly Dictionary<string, ModelMesh> Meshes = new Dictionary<string, ModelMesh>();
         private SkinnedMeshRenderer _core, _top, _legs;
         private Transform[] _bones;
+        private string _coreId;
+        private bool _cookingGrip;
         private Matrix4x4[] _bindPoses;
         private Material[] _paint;
         private bool _prefersSkirt;
@@ -218,7 +220,8 @@ namespace PCShopSell.Game.Runtime
 
         private void Apply(SkinnedMeshRenderer renderer, string id)
         {
-            var model = GetModel(id);
+            if (renderer == _core) _coreId = id;
+            var model = GetModel(id, renderer == _core && _cookingGrip);
             if (renderer.sharedMesh != model.Mesh)
             {
                 renderer.sharedMesh = model.Mesh;
@@ -227,6 +230,13 @@ namespace PCShopSell.Game.Runtime
             var materials = new Material[model.Paints.Length];
             for (int i = 0; i < materials.Length; i++) materials[i] = _paint[(int)model.Paints[i]];
             renderer.sharedMaterials = materials;
+        }
+
+        internal void SetCookingGrip(bool gripping)
+        {
+            if (_cookingGrip == gripping) return;
+            _cookingGrip = gripping;
+            Apply(_core, _coreId);
         }
 
         internal void SetGarmentSeat(float blend)
@@ -289,19 +299,24 @@ namespace PCShopSell.Game.Runtime
         }
 
         // The asset stores vertex data in rest-pose world units. This keeps the sculpt out of the frame loop.
-        private ModelMesh GetModel(string id)
+        private ModelMesh GetModel(string id, bool gripping)
         {
             string cacheKey = PaintedSample ? id + ":painted" : id;
+            if (gripping) cacheKey += ":spatula";
             if (Meshes.TryGetValue(cacheKey, out var model) && model.Mesh != null) return model;
             var asset = Resources.Load<TextAsset>("Characters/PlayerB-" + id);
             if (asset == null) throw new InvalidOperationException("Missing player character mesh " + id);
 
             using var bytes = new MemoryStream(asset.bytes, false);
-            using var reader = new BinaryReader(bytes);
-            uint format = reader.ReadUInt32();
+            using var body = new BinaryReader(bytes);
+            uint format = body.ReadUInt32();
             bool authoredSurface = format == 0x324D4250;
             if (format != 0x314D4250 && !authoredSurface) throw new InvalidDataException("Unsupported player mesh " + id);
-            int count = reader.ReadInt32();
+            int count = body.ReadInt32();
+            var gripAsset = gripping ? Resources.Load<TextAsset>("Characters/PlayerB-SpatulaHand") : null;
+            using var grip = gripping ? new BinaryReader(new MemoryStream(gripAsset.bytes, false)) : null;
+            if (gripping && (grip.ReadUInt32() != 0x314D4250 || grip.ReadInt32() != 1))
+                throw new InvalidDataException("Invalid spatula hand mesh");
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
             var weights = new List<BoneWeight>();
@@ -311,8 +326,10 @@ namespace PCShopSell.Game.Runtime
             var cloth = new List<bool>();
             var triangles = new Dictionary<Paint, List<int>>();
             var paints = new List<Paint>();
-            for (int section = 0; section < count; section++)
+            for (int section = 0; section < count + (gripping ? 1 : 0); section++)
             {
+                bool handSection = section == count;
+                var reader = handSection ? grip : body;
                 byte paintCode = reader.ReadByte();
                 bool authoredEdge = (paintCode & 128) != 0;
                 bool clothSection = authoredSurface && (paintCode & 64) != 0;
@@ -338,8 +355,8 @@ namespace PCShopSell.Game.Runtime
                         weight0 = reader.ReadSingle(), weight1 = reader.ReadSingle(),
                         weight2 = reader.ReadSingle(), weight3 = reader.ReadSingle()
                     });
-                    surfacePositions.Add(authoredSurface ? ReadVector(reader) : positions[positions.Count-1]);
-                    surfaceNormals.Add(authoredSurface ? ReadVector(reader) : normals[normals.Count-1]);
+                    surfacePositions.Add(authoredSurface && !handSection ? ReadVector(reader) : positions[positions.Count-1]);
+                    surfaceNormals.Add(authoredSurface && !handSection ? ReadVector(reader) : normals[normals.Count-1]);
                 }
                 if (!triangles.TryGetValue(paint, out var indices))
                 {
@@ -348,10 +365,23 @@ namespace PCShopSell.Game.Runtime
                 }
                 var sectionIndices = new int[indexCount];
                 for (int index = 0; index < indexCount; index++)
-                {
                     sectionIndices[index] = reader.ReadUInt16();
-                    indices.Add(offset + sectionIndices[index]);
+                if (gripping && !handSection && paint == Paint.Skin)
+                {
+                    // Omit the open right hand from both the skin and its outline. The overlap is inside the cuff.
+                    int keep = 0;
+                    for (int i = 0; i < indexCount; i += 3)
+                    {
+                        int first = offset + sectionIndices[i];
+                        int bone = weights[first].boneIndex0;
+                        float y = (positions[first].y + positions[offset + sectionIndices[i+1]].y
+                            + positions[offset + sectionIndices[i+2]].y) / 3f;
+                        if ((bone == 7 || bone == 8) && y < .719f) continue;
+                        for (int j = 0; j < 3; j++) sectionIndices[keep++] = sectionIndices[i+j];
+                    }
+                    indexCount = keep;
                 }
+                for (int i = 0; i < indexCount; i++) indices.Add(offset + sectionIndices[i]);
                 // 缓存的同一子网格内追加反面壳，与主体合在一次前向绘制。
                 // 不创建额外 Renderer / Material / 每个人物独有的 Mesh。
                 if (PaintedSample && !authoredEdge && !authoredInk && (outlinedBow || paint is not (Paint.Brow or Paint.Eye or Paint.Lip or Paint.Ink or Paint.HairLight)))

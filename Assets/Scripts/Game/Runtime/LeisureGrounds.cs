@@ -34,7 +34,12 @@ namespace PCShopSell.Game.Runtime
             float boardZ=d-1.18f;
             foreach(float x in new[]{-.31f,.31f})paint.Rod(V(x,2.96f,boardZ),V(x,3.39f,boardZ),.033f,steel);
             foreach(float h in new[]{2.96f,3.39f})paint.Rod(V(-.31f,h,boardZ),V(.31f,h,boardZ),.033f,steel);
-            var hoop=V(0,2.98f,d-1.55f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                paint.Box(V(side * .89f, 3.26f, boardZ), .04f, 1.05f, .018f, steel);
+                paint.Box(V(0, 3.26f + side * .50f, boardZ), 1.8f, .04f, .018f, steel);
+            }
+            var hoop=HoopCenter(d);
             paint.Arc(hoop,Vector3.right*.33f,Vector3.forward*.33f,0,360,32,.047f,rim);
             for(int i=0;i<12;i++)
             {
@@ -59,9 +64,16 @@ namespace PCShopSell.Game.Runtime
                 }
             fence.Build(root,"后场菱形编织围网");
             var ball=Prims.Shape(PrimitiveType.Sphere,root,"Basketball",V(-.48f,.40f,mid+.14f),Vector3.one*.48f,Finish("canvas","D78441"));
+            BallSeams(ball.transform, steel);
+        }
+
+        internal static Vector3 HoopCenter(float depth) => new Vector3(0, 2.98f, depth - 1.55f);
+
+        internal static void BallSeams(Transform ball, Material steel)
+        {
             var seams=new VenueMesh();
             foreach(var u in new[]{Vector3.right,Vector3.forward})seams.Arc(Vector3.zero,u*.502f,Vector3.up*.502f,0,360,36,.018f,steel);
-            seams.Build(ball.transform,"篮球压线");
+            seams.Build(ball,"篮球压线");
         }
         internal static void Market(Transform root,float w,float d)
         {

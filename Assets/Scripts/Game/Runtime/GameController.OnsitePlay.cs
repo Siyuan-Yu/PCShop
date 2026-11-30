@@ -15,8 +15,10 @@ namespace PCShopSell.Game
         private FootballPenaltyView _footballPenaltyView;
         private Transform _onsiteBall,_onsiteTarget,_onsiteDefender,_onsiteCup,_onsitePlayer;
         private FigureMotion _onsiteShooterMotion;
+        private GameObject _parkedBasketball;
         private LineRenderer _onsiteAim,_onsiteTrail;
         private string _onsiteSceneKey;
+        private GameSession _onsiteSceneSession;
         private const float BasketballCameraShoulder = .72f, BasketballCameraHeight = 2f, BasketballCameraDistance = 6.5f;
         private float _basketballViewYaw, _basketballViewPitch;
         private Vector2 _basketballStartingView;
@@ -86,6 +88,7 @@ namespace PCShopSell.Game
 
         private void OnDestroy()
         {
+            ReleaseFiveAside();
             HideOnsiteScene();
             if (_onsiteScene != null) Kill.It(_onsiteScene);
             if (_onsiteTexture != null) { _onsiteTexture.Release(); Kill.It(_onsiteTexture); }
@@ -120,11 +123,13 @@ namespace PCShopSell.Game
         {
             var s=Session?.CurrentOnsite;if(s==null)return;
             if (s.IsFootballPenalty) { RenderFootballPenalty(s); return; }
-            string key=s.ActivityId+":"+(s.Number==76?s.Subject:0);
-            if(_onsiteScene==null||key!=_onsiteSceneKey)
+            string key = $"{s.ActivityId}:{s.Number}:{(s.Number == 76 ? s.Subject : 0)}";
+            if (_onsiteScene == null || key != _onsiteSceneKey || _onsiteSceneSession != Session)
             {
                 if(_onsiteScene!=null){_onsiteScene.SetActive(false);Kill.It(_onsiteScene);}_onsiteSceneKey=key;_onsiteBall=_onsiteTarget=_onsiteDefender=_onsiteCup=_onsitePlayer=null;_onsiteAim=_onsiteTrail=null;
+                _onsiteSceneSession = Session;
                 _onsiteShooterMotion = null;
+                _parkedBasketball = null;
                 _onsiteScene=new GameObject("OnsitePlayableScene");_onsiteScene.transform.position=new Vector3(6000,0,6000);var root=_onsiteScene.transform;
                 EnsureOnsiteTexture();
                 _onsiteCamera=new GameObject("OnsiteSceneCamera").AddComponent<Camera>();_onsiteCamera.transform.SetParent(root,false);_onsiteCamera.targetTexture=_onsiteTexture;
@@ -155,25 +160,20 @@ namespace PCShopSell.Game
                 }
                 else if(s.Number<=56)
                 {
-                    BuildOnsiteHalfCourt(root, cream);
-                    Prims.Box(root,"Backboard",new Vector3(0,3.5f,8.5f),new Vector3(1.8f,1.1f,.12f),cream);
-                    Prims.Box(root,"HoopPost",new Vector3(0,1.6f,9),new Vector3(.2f,3.2f,.2f),sage);
-                    var hoop = new Vector3(0, (float)OnsitePlayState.BasketballRimHeight, (float)OnsitePlayState.BasketballRimDepth);
-                    var rim = Mats.Lit(ArtDirection.Clay);
-                    for (int i = 0; i < 12; i++)
-                    {
-                        float angle = i * Mathf.PI * 2 / 12;
-                        var edge = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-                        Prims.Box(root, "Rim", hoop + edge * .3f, new Vector3(.14f,.07f,.14f), rim);
-                        if (i % 2 != 0) continue;
-                        var top = hoop + edge * .3f;
-                        var bottom = hoop + edge * .24f - Vector3.up * .42f;
-                        var strand = Prims.Box(root, "NetStrand", (top + bottom) * .5f,
-                            new Vector3(.018f, Vector3.Distance(top, bottom), .018f), cream);
-                        strand.transform.localRotation = Quaternion.FromToRotation(Vector3.up, top - bottom);
-                    }
+                    var venue = World.Places[Session.RunningCityActivity.VenueId];
+                    var court = (venue.VenueInterior ?? venue.Root).transform;
+                    var rim = LeisureGrounds.HoopCenter((float)venue.Place.Depth);
+                    var floor = new Vector3(0, .14f, rim.z - (float)OnsitePlayState.BasketballRimDepth);
+                    root.SetPositionAndRotation(court.TransformPoint(floor), court.rotation);
+                    root.localScale = new Vector3(1, (rim.y - floor.y) / (float)OnsitePlayState.BasketballRimHeight, 1);
+                    _parkedBasketball = court.Find("Basketball")?.gameObject;
                     _onsiteBall = Prims.Shape(PrimitiveType.Sphere, root, "LiveBasketball", Vector3.zero,
                         Vector3.one * .42f, Mats.Lit(ArtDirection.Hex("F66A1B"))).transform;
+                    LeisureGrounds.BallSeams(_onsiteBall, Mats.Lit(ArtDirection.Hex("493D34")));
+                    light.enabled = false;
+                    _onsiteCamera.cullingMask = (Cam.cullingMask | (1 << 28)) & ~(1 << ShopBeacon.StreetPropertyEffectLayer) & ~(1 << 5);
+                    _onsiteCamera.clearFlags = Cam.clearFlags;
+                    _onsiteCamera.farClipPlane = 240;
                     string opponentId = Session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId;
                     var opponentPerson = Session.CityPerson(opponentId);
                     string opponentName = opponentPerson?.Name ?? "同行者";
@@ -184,6 +184,7 @@ namespace PCShopSell.Game
                     opponent.GetComponent<FigureMotion>().LocomotionEnabled = false;
                     Prims.SignText(_onsiteDefender, opponentName, new Vector3(0, 2.2f, 0), 2.6f, .26f, ArtDirection.Cream);
                     _onsitePlayer=Prims.Figure(root,"PlayerShooting",ArtDirection.Clay,ArtDirection.Cream,1,FigureAppearance.Player).transform;
+                    Prims.Dress(_onsitePlayer.gameObject, Session.EquippedOutfit);
                     _onsiteShooterMotion = _onsitePlayer.GetComponent<FigureMotion>();
                     _onsiteShooterMotion.LocomotionEnabled = true;
                     _onsiteShooterMotion.PresentationAnimation = true;
@@ -195,14 +196,8 @@ namespace PCShopSell.Game
                 }
                 else if(s.Number<=58)
                 {
-                    Prims.Box(root,"GolfDrivingRange",new Vector3(0,-.15f,95),new Vector3(110,.3f,220),sage);
-                    for(int z=20;z<=180;z+=20){Prims.Box(root,"DistanceLine",new Vector3(0,.02f,z),new Vector3(80,.03f,.12f),cream);Prims.SignText(root,z+"米",new Vector3(-40,.2f,z),8,1.5f,ArtDirection.Cream);}
-                    _onsiteTarget=new GameObject("GolfTarget").transform;_onsiteTarget.SetParent(root,false);
-                    Prims.Shape(PrimitiveType.Cylinder,_onsiteTarget,"TargetCircle",new Vector3(0,.03f,0),new Vector3(16,.04f,16),wood);
-                    Prims.Box(_onsiteTarget,"FlagPole",new Vector3(0,2,0),new Vector3(.2f,4,.2f),cream);Prims.Box(_onsiteTarget,"Flag",new Vector3(1,3.5f,0),new Vector3(2,1,.1f),Mats.Lit(ArtDirection.Clay));
-                    _onsiteBall=Prims.Shape(PrimitiveType.Sphere,root,"LiveGolfBall",new Vector3(0,.3f,0),Vector3.one*1.1f,cream).transform;
-                    _onsitePlayer=Prims.Figure(root,"PlayerGolfing",ArtDirection.Clay,ArtDirection.Cream,1,FigureAppearance.Player).transform;_onsitePlayer.localScale=Vector3.one*2.5f;_onsitePlayer.GetComponent<FigureMotion>().LocomotionEnabled=false;
-                    _onsiteCamera.orthographic=true;_onsiteCamera.orthographicSize=83;_onsiteCamera.transform.localPosition=new Vector3(90,135,-45);_onsiteCamera.transform.LookAt(root.TransformPoint(new Vector3(0,0,75)));
+                    BuildGolfRange(root, cream);
+                    light.intensity = .35f;
                 }
                 else
                 {
@@ -284,59 +279,11 @@ namespace PCShopSell.Game
                 _onsiteCamera.backgroundColor=Color.Lerp(new Color(.06f,.07f,.08f),new Color(.5f,.6f,.65f),(float)s.Exposure/2);
                 t.Find("OnsiteKeyLight").GetComponent<Light>().intensity=.5f+(float)s.Exposure*.8f;
             }
-            _onsiteCamera.Render();
-        }
-        private static void BuildOnsiteHalfCourt(Transform root, Material stripe)
-        {
-            var grass = Mats.Lit(ArtDirection.Hex("84956A"));
-            var clay = Mats.Lit(ArtDirection.Hex("B97A5D"));
-            var key = Mats.Lit(ArtDirection.Hex("A3654C"));
-            var fence = Mats.Lit(ArtDirection.Hex("CED5BA"));
-            var bark = Mats.Lit(ArtDirection.Hex("8D6848"));
-            var leaves = Mats.Lit(ArtDirection.Hex("688753"));
-            Prims.Box(root, "CourtSurround", new Vector3(0, -.30f, 13), new Vector3(74, .40f, 62), grass);
-            Prims.Box(root, "PlayableBasketballCourt", new Vector3(0, -.10f, 2.5f), new Vector3(18, .20f, 16), clay);
-            Prims.Box(root, "PaintedKey", new Vector3(0, .004f, 7.15f), new Vector3(4.8f, .007f, 5.5f), key);
-
-            void Mark(Vector2 from, Vector2 to)
-            {
-                Vector2 delta = to - from, center = (from + to) * .5f;
-                var segment = Prims.Box(root, "CourtMarking", new Vector3(center.x, .018f, center.y),
-                    new Vector3((float)OnsitePlayState.BasketballCourtLineWidth, .014f, delta.magnitude + .022f), stripe);
-                segment.transform.localRotation = Quaternion.Euler(0, Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg, 0);
-            }
-
-            foreach (float x in new[] { -8.6f, 8.6f })
-                Mark(new Vector2(x, -5.1f), new Vector2(x, 10.0f));
-            Mark(new Vector2(-8.6f, 10), new Vector2(8.6f, 10));
-            Mark(new Vector2(-8.6f, -5.1f), new Vector2(8.6f, -5.1f));
-            foreach (float x in new[] { -2.4f, 2.4f })
-                Mark(new Vector2(x, 4.4f), new Vector2(x, 10));
-            Mark(new Vector2(-2.4f, 4.4f), new Vector2(2.4f, 4.4f));
-
-            void Arc(float radius, float z)
-            {
-                Vector2 last = new Vector2(radius, z);
-                for (int i = 1; i <= 24; i++)
-                {
-                    float theta = i * Mathf.PI / 24;
-                    var next = new Vector2(radius * Mathf.Cos(theta), z - radius * Mathf.Sin(theta));
-                    Mark(last, next);
-                    last = next;
-                }
-            }
-            Arc(2.4f, 4.4f);
-            Arc((float)OnsitePlayState.BasketballThreePointRadius, (float)OnsitePlayState.BasketballRimDepth);
-            Prims.Box(root, "CourtFenceRail", new Vector3(0, .87f, 13), new Vector3(31, .16f, .15f), fence);
-            for (int i = -4; i <= 4; i++)
-                Prims.Box(root, "CourtFencePost", new Vector3(i * 3.8f, .53f, 13), new Vector3(.15f, 1.22f, .15f), fence);
-            for (int i = 0; i < 7; i++)
-            {
-                float x = -19 + 6.6f * i, z = 16.5f + i % 2 * 3f;
-                Prims.Shape(PrimitiveType.Cylinder, root, "TreeTrunk", new Vector3(x, 1.2f, z), new Vector3(.41f, 1.25f, .41f), bark);
-                Prims.Shape(PrimitiveType.Sphere, root, "TreeCrown", new Vector3(x, 3.45f, z), new Vector3(3.3f, 3.9f, 3.4f), leaves);
-                Prims.Shape(PrimitiveType.Sphere, root, "TreeCrown", new Vector3(x + 1.05f, 3.25f, z + .45f), new Vector3(2.15f, 2.65f, 2.25f), leaves);
-            }
+            if (s.Number is 57 or 58) FrameGolfShot(t, s);
+            bool hideLooseBall = _parkedBasketball != null && _parkedBasketball.activeSelf;
+            if (hideLooseBall) _parkedBasketball.SetActive(false);
+            try { _onsiteCamera.Render(); }
+            finally { if (hideLooseBall) _parkedBasketball.SetActive(true); }
         }
 
         public bool CaptureOnsitePhoto()

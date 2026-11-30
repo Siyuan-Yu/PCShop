@@ -90,7 +90,10 @@ namespace PCShopSell.Core.Session
 
         public IEnumerable<ContactInfo> SavedConversationContacts() => Contacts().Concat(_cityPeople.Values
             .Select(p => CityPerson(p.PersonId)).Where(p => p != null)
-            .Select(p => new ContactInfo { Id = p.Id, Name = p.Name, Role = CityPersonRole(p.Id), Level = Relation(p.Id) }))
+            .Select(p => new ContactInfo { Id = p.Id, Name = p.Name, Role = CityPersonRole(p.Id), Level = Relation(p.Id),
+                Group = StaffWorkplace(p.Id) is World.Place work
+                    ? work.Kind == World.PlaceKind.Wholesaler ? ContactGroup.Market : ContactGroup.Street
+                    : ContactGroup.Neighbors }))
             .Where(p => IsMet(p.Id)).GroupBy(p => p.Id).Select(p => p.First());
 
         // Reading a profile never unlocks chapters or advances a relationship.

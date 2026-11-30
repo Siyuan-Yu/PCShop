@@ -640,6 +640,7 @@ namespace PCShopSell.Game
                 }
                 return;
             }
+            if (UpdateFiveAside(dt)) return;
             if(UpdateRacing(dt))return;
             if (UpdateCommunityReveal(dt)) return;
             HandleKeys();
@@ -794,7 +795,7 @@ namespace PCShopSell.Game
             SyncShopEventViews();
             SyncLifeEventViews();
             SyncNeighborhoodViews();
-            _police.Update(!room);
+            _police.Update(!room, dt);
             SyncStreetCrowd(dt, worldDt, !room, pachinkoRoom?.OwnerWorld);
             UpdateBeacons(dt);
             _shopFrontTimer -= dt;

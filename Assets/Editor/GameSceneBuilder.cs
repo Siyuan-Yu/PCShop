@@ -1011,7 +1011,7 @@ namespace PCShopSell.EditorTools
                 PCShopSell.Game.UI.TipTarget.Hover = null;
                 Frame(0.05f);
                 _game.Ui.DebugMouse = null;
-                Check(_game.Ui.TryHotkey(UnityEngine.KeyCode.M), "快捷键 M 打开“我的”");
+                Check(_game.Ui.TryHotkey(UnityEngine.KeyCode.U), "快捷键 U 打开“我的”");
                 Check(_game.Ui.AnyModalOpen && !_game.Ui.TryHotkey(UnityEngine.KeyCode.P), "开着窗口时其他快捷键不叠窗口");
                 _game.Ui.CloseAllWindows();
             }

@@ -86,6 +86,9 @@ namespace PCShopSell.Core.Session
 
         private (double x, double y, string node, string place, bool offNode, VehicleSpec vehicle, int revision) _previewOrigin;
         private readonly Dictionary<(string node, double x, double y), Trip> _destinationPreviews = new();
+        public IReadOnlyList<MapPoint> DestinationRoutePoints(Place target) =>
+            target == null ? Array.Empty<MapPoint>() : PreviewDestinationRoute(target, out _)?.Points ?? Array.Empty<MapPoint>();
+
         private Trip PreviewDestinationRoute(Place target, out double meters)
         {
             // 只复用未移动时的几何路线，不缓存通行、营业、现金或任务限制。

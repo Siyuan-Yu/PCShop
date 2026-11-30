@@ -206,12 +206,13 @@ namespace PCShopSell.Game.UI
             var row = Ui.Row(_hudFunctionBar, 52, 8).Fill();
             _hudShortcutRow = row;
             row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(10, 10, 5, 5);
-            HudPanelButton(row, "我的", KeyCode.M, OpenMyPanel, "个人资料、饮食、住处、我的资产与人物关系。");
+            HudPanelButton(row, "我的", KeyCode.U, OpenMyPanel, "个人资料、饮食、住处、我的资产与人物关系。");
             var backpack = HudPanelButton(row, "背包", KeyCode.B, ToggleBackpack, "身上带的物品与负重。");
             backpack.name = "HudBackpack";
             _hudBackpackCaption = backpack.GetComponentInChildren<Text>();
             _hudBackpackCaption.lineSpacing = .9f;
             HudPanelButton(row, "手机", KeyCode.P, OpenPhone, "通讯录与智能手机应用。");
+            HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看湖城地图、预览路线并前往地点。").name = "HudMap";
             var contacts = HudPanelButton(row, "联系人", ContactsHotkey, OpenContactsPanel, "直接打开手机里的通讯录。");
             contacts.name = "HudContacts";
             HudPanelButton(row, "任务", QuestHotkey, OpenQuests, "当前任务与待办。");
@@ -227,8 +228,6 @@ namespace PCShopSell.Game.UI
             _stockMarketButton.Tip(() => S?.HasSmartphone == true
                 ? $"打开手机里的「证券」 · 快捷键 {HotkeyLabel(StockHotkey)}"
                 : "购买智能手机后可用。");
-            _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
-            _brandButton.name = "HudBrand";
             if (!GameSession.FirstChapterTrial)
             {
                 const string racingDescription = "查看赛场和比赛安排。";
@@ -241,6 +240,9 @@ namespace PCShopSell.Game.UI
                 _racingButton.Tip(() => S?.RacingAccessBlocker
                     ?? $"{racingDescription} 快捷键 {HotkeyLabel(RacingHotkey)}");
             }
+            _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
+            _brandButton.name = "HudBrand";
+            _brandButton.gameObject.SetActive(S?.BrandManagementUnlocked == true);
             // Reserve space for the icon, title and key hint before fitting the row into narrow windows.
             foreach (RectTransform child in row)
                 child.GetComponent<LayoutElement>().minWidth = child == backpack.transform ? 156 : child == contacts.transform ? 128 : 104;

@@ -97,7 +97,7 @@ namespace PCShopSell.Game.Runtime
                 or "wardrobe_cloth" or "shop_sofa" or "sofa")) return false;
             float h = def.Id switch
             {
-                "restaurant_prep" => 1.04f, "restaurant_stove" => 1.06f, "restaurant_pass" => 1.34f,
+                "restaurant_stove" => 1.75f,
                 "bed_board" => .70f, "bed_spring" => .82f, "bed_good" => .91f,
                 "wardrobe_cloth" => 1.67f, "wardrobe_wood" => 1.90f, "fitting_mirror" => 1.79f,
                 "table_cooker" => .95f, "stool" => StoolSeatHeight, "junk" => .60f,
@@ -111,14 +111,18 @@ namespace PCShopSell.Game.Runtime
             var model = SceneProductArt.Load(def.Id);
             if (model == null) return false;
             float w = (float)def.Width, d = (float)def.Depth;
+            // 帘布垂在窗框和铁栏前，后端的支架仍贴墙。
+            if (def.Id == FurnitureCatalog.Curtain) d = .25f;
             float bottom = def.Id switch
             {
                 "aircon" or "aircon_large" => 2.23f, "poster" => 1.05f,
-                "shop_poster" => 1.90f, "curtain" => 1.02f, _ => 0f
+                "shop_poster" => 1.05f, "curtain" => 1.02f, _ => 0f
             };
             var foot = new Vector3(0,bottom,def.Slot == FurnitureSlot.Wall ? -d * .5f : 0);
             var size = new Vector3(w,h,d);
-            SceneProductArt.Furniture(root,model,size,foot);
+            // 花盆占用一格，叶冠可以伸出盆沿。
+            var visualSize = def.Id == "plant" ? new Vector3(w * 1.55f, h, d * 1.55f) : size;
+            SceneProductArt.Furniture(root,model,visualSize,foot);
             if (collider)
             {
                 var pick = root.gameObject.AddComponent<BoxCollider>();
@@ -148,21 +152,29 @@ namespace PCShopSell.Game.Runtime
             Material wood = PropForms.Wood("96704D");
             if (def.Id == "restaurant_stove")
             {
-                PropForms.Box(root, "StoveBody", new Vector3(0, .42f, 0), new Vector3(w, .84f, d), steel, collider);
-                PropForms.Box(root, "StoveTop", 0, .854f, 0, w, .045f, d, dark);
-                PropForms.Box(root, "ServicePanel", 0, .393f, -.5f * d - .008f, w * .82f, .48f, .018f, PropForms.Pigment("68706D"));
-                for (int i = 0; i < 3; i++)
-                    PropForms.Tube(root, "ControlKnob", new Vector3((i - 1) * .142f, .735f, -.5f * d),
-                        new Vector3((i - 1) * .142f, .735f, -.5f * d - .034f), .061f, i == 1 ? PropForms.Pigment("A65943") : dark);
-                Prims.Shape(PrimitiveType.Cylinder, root, "Burner", new Vector3(0, .902f, 0),
-                    new Vector3(.31f, .032f, .31f), dark);
-                PropForms.Revolve(root, "Wok", PropForms.Pigment("4F4D45"), "kitchen-wok", new Vector3(0, .905f, 0),
-                    new Vector3(.49f, .157f, .49f), new Vector2(0, 0), new Vector2(.207f, 0),
-                    new Vector2(.339f, .35f), new Vector2(.46f, .75f), new Vector2(.50f, .94f),
-                    new Vector2(.48f, 1), new Vector2(.42f, .81f), new Vector2(.29f, .38f),
-                    new Vector2(.145f, .25f), new Vector2(0, .25f));
-                PropForms.Tube(root, "WokHandle", new Vector3(.215f, 1.019f, 0), new Vector3(.379f, 1.065f, 0), .046f, wood);
-                Prims.Shape(PrimitiveType.Sphere, root, "FoodInWok", new Vector3(0, .979f, 0), new Vector3(.275f, .036f, .275f), PropForms.Pigment("B88B52"));
+                PropForms.Box(root, "StoveBody", new Vector3(0, .50f, 0), new Vector3(w-.06f, .69f, d-.07f), dark, collider);
+                PropForms.Box(root, "StoveTop", 0, .854f, 0, w, .065f, d, steel);
+                PropForms.Box(root, "Splashback", 0, 1.02f, .35f, w-.04f, .29f, .04f, steel);
+                foreach (int side in new[] {-1, 1})
+                {
+                    PropForms.Box(root, "HoodPost", side*.72f, 1.40f, .34f, .05f, .60f, .05f, steel);
+                    foreach (int end in new[] {-1, 1})
+                        PropForms.Box(root, "Foot", side*.68f, .077f, end*.29f, .06f, .154f, .06f, dark);
+                }
+                PropForms.Box(root, "Hood", 0, 1.68f, .24f, w, .14f, .30f, steel);
+                PropForms.Box(root, "CuttingBoard", .30f, .905f, -.17f, .36f, .035f, .25f, wood);
+                for (int i=0;i<2;i++)
+                {
+                    PropForms.Box(root, "Drawer", .35f, .34f+i*.286f, -.358f, .67f, .26f, .023f, dark);
+                    PropForms.Box(root, "Pull", .35f, .39f+i*.286f, -.379f, .15f, .03f, .018f, steel);
+                }
+                Prims.Shape(PrimitiveType.Cylinder, root, "Burner", new Vector3(-.37f,.896f,-.04f),
+                    new Vector3(.55f,.025f,.55f), dark);
+                PropForms.Revolve(root, "Wok", dark, "integrated-wok", new Vector3(-.37f,.923f,-.04f),
+                    new Vector3(.46f,.165f,.46f),new Vector2(0,0),new Vector2(.18f,.04f),
+                    new Vector2(.37f,.43f),new Vector2(.5f,1),new Vector2(.48f,1),
+                    new Vector2(.35f,.45f),new Vector2(.16f,.10f),new Vector2(0,.08f));
+                PropForms.Tube(root, "Handle", new Vector3(-.198f,1.04f,.071f), new Vector3(.010f,1.13f,.19f),.03f,wood);
                 return;
             }
             if (def.Id == "used_display")
@@ -186,21 +198,6 @@ namespace PCShopSell.Game.Runtime
             Desk(root, w, d, collider, withLaptop: false);
             switch (def.Id)
             {
-                case FurnitureCatalog.LegacyRestaurantPrep:
-                    PropForms.Box(root, "Cabinet", 0, .424f, .023f, w - .16f, .52f, d - .1f, wood);
-                    PropForms.Box(root, "SteelWorktop", 0, .786f, 0, w, .043f, d, steel);
-                    PropForms.Box(root, "ChoppingBoard", .072f, .822f, -.03f, .49f, .033f, .317f, PropForms.Wood("BC925D"));
-                    PropForms.Box(root, "KnifeBlade", .123f, .847f, .036f, .19f, .008f, .054f, steel);
-                    PropForms.Box(root, "KnifeHandle", .263f, .848f, .034f, .105f, .022f, .038f, dark);
-                    break;
-                case FurnitureCatalog.LegacyRestaurantPass:
-                    PropForms.Box(root, "PassCounter", 0, .788f, 0, w, .044f, d, steel);
-                    PropForms.Box(root, "PassTop", 0, 1.302f, .10f, w, .051f, .29f, steel);
-                    foreach (int side in new[] { -1, 1 })
-                        PropForms.Box(root, "ShelfRiser", side * (w / 2 - .042f), 1.049f, .178f, .045f, .49f, .044f, steel);
-                    PropForms.Box(root, "WarmingLamp", 0, 1.268f, .061f, w - .18f, .021f, .047f,
-                        Mats.Glow(ArtDirection.Hex("D49A52"), new Color(.65f,.27f,.08f), false));
-                    break;
                 case "used_buydesk":
                     PropForms.Box(root, "InspectionMat", -.12f, .776f, -.05f, .54f, .017f, .37f, PropForms.Pigment("4F685B"));
                     PropForms.Box(root, "ScaleBase", .327f, .828f, -.05f, .265f, .114f, .219f, steel);

@@ -71,6 +71,58 @@ namespace PCShopSell.Core.Session
             _ => false
         });
 
+        // 老店可能贴墙摆了窄灶。保留仍能用的位置，只移动与新占地冲突的灶。
+        private void FitRestoredRestaurantRanges()
+        {
+            var def = FurnitureCatalog.Get("restaurant_stove");
+            foreach (var shop in _shops)
+            {
+                var room = RoomSpec.ForShop(shop.Sim.Size);
+                var stoves = shop.Layout.Where(p => p.Id == def.Id).ToArray();
+                for (int n = stoves.Length - 1; n >= 0; n--)
+                {
+                    var stove = stoves[n];
+                    int index = shop.Layout.IndexOf(stove);
+                    if (RoomPlanner.Check(room, shop.Layout, def, stove, index, null) == null) continue;
+                    PlacedFurniture best = null;
+                    double bestDistance = double.PositiveInfinity;
+                    for (int turn = 0; turn < 2; turn++)
+                    for (double x = 0; x <= room.Width; x += RoomPlanner.Grid)
+                    for (double z = 0; z <= room.Depth; z += RoomPlanner.Grid)
+                    {
+                        var at = RoomPlanner.Snap(room, def, x, z, stove.Rot + turn);
+                        double distance = Math.Pow(at.X-stove.X, 2) + Math.Pow(at.Z-stove.Z, 2) + turn*.25;
+                        if (distance >= bestDistance || RoomPlanner.Check(room, shop.Layout, def, at, index, null) != null) continue;
+                        best = at;
+                        bestDistance = distance;
+                    }
+                    if (best != null)
+                    {
+                        stove.X = best.X;
+                        stove.Z = best.Z;
+                        stove.Rot = best.Rot;
+                        continue;
+                    }
+
+                    // No legal footprint remains: use the shop's regular storage and preserve paid-for food.
+                    shop.Layout.RemoveAt(index);
+                    WithShop(shop, () => StoreFurnitureHere(true, def.Id, 1));
+                    if (_specialBusinesses.TryGetValue(shop.Place.Id, out var state))
+                    {
+                        foreach (var order in state.Orders.ToArray())
+                        {
+                            if (order.Stove > n) { order.Stove--; continue; }
+                            if (order.Stove != n) continue;
+                            order.Stove = -1;
+                            if (order.Stage == DiningStage.Cooking) order.Stage = DiningStage.Ready;
+                            else if (order.Stage == DiningStage.Burnt) ClearRestaurantOrder(shop, state, order, Clock.Now);
+                        }
+                    }
+                    WithShop(shop, UpdateShopFit);
+                }
+            }
+        }
+
         private static RectD[] RestaurantObstacles(OwnedShop shop, RoomSpec room) =>
             shop.Layout.Select(p => (Placement: p, Definition: FurnitureCatalog.Get(p.Id)))
                 .Where(v => v.Definition?.Slot == FurnitureSlot.Floor)
@@ -115,18 +167,34 @@ namespace PCShopSell.Core.Session
             double Near(double xx,double zz)=>Math.Sqrt(Math.Pow(Math.Max(0,Math.Max(area.MinX-xx,xx-area.MaxX)),2)+Math.Pow(Math.Max(0,Math.Max(area.MinZ-zz,zz-area.MaxZ)),2));
             bool IsStand(double xx, double zz) => xx >= .43 && xx <= room.Width - .43 && zz >= .43 && zz <= room.Depth - .43
                 && Near(xx, zz) <= .55 && !RestaurantBlocked(blockers, xx, zz, 0) && !RestaurantOccupied(xx, zz, occupied);
+            // The range has one wok on the left and a solid splashback. Prefer the accessible working edge.
+            double areaDepth = FurnitureCatalog.Get(target.Id).Depth / 2;
+            bool AtControls(double xx, double zz)
+            {
+                if (target.Id != "restaurant_stove") return true;
+                double dx = xx-target.X, dz = zz-target.Z;
+                (double across, double forward) = (target.Rot & 3) switch
+                {
+                    1 => (-dz, dx), 2 => (-dx, -dz), 3 => (dz, -dx), _ => (dx, dz)
+                };
+                return forward < -areaDepth && Math.Abs(across + .37) <= .36;
+            }
             bool canStay = IsStand(x, z);
-            if (canStay && !RestaurantBlocked(blockers, x, z, .2)) return new List<(double, double)> { (x, z) };
+            if (canStay && AtControls(x, z) && !RestaurantBlocked(blockers, x, z, .2)) return new List<(double, double)> { (x, z) };
             int nx=(int)Math.Ceiling(room.Width/cell)+1,nz=(int)Math.Ceiling(room.Depth/cell)+1;
             int start=Math.Max(1,Math.Min(nx-2,(int)Math.Round(x/cell)))+nx*Math.Max(2,Math.Min(nz-2,(int)Math.Round(z/cell)));
             var previous=Enumerable.Repeat(-1,nx*nz).ToArray();var queue=new Queue<int>();previous[start]=start;queue.Enqueue(start);
-            int goal = -1, fallback = -1;
+            int goal = -1, fallback = -1, reachableSide = -1;
             while(queue.Count>0)
             {
                 int current=queue.Dequeue();double xx=current%nx*cell,zz=current/nx*cell;
                 if (IsStand(xx, zz))
                 {
-                    if (!RestaurantBlocked(blockers, xx, zz, .2)) { goal = current; break; }
+                    if (!RestaurantBlocked(blockers, xx, zz, .2))
+                    {
+                        if (AtControls(xx, zz)) { goal = current; break; }
+                        if (reachableSide < 0) reachableSide = current;
+                    }
                     if (fallback < 0) fallback = current;
                 }
                 for(int dir=0;dir<4;dir++)
@@ -137,6 +205,7 @@ namespace PCShopSell.Core.Session
                     previous[next]=current;queue.Enqueue(next);
                 }
             }
+            if (goal < 0) goal = reachableSide;
             if (goal < 0 && canStay) return new List<(double, double)> { (x, z) };
             if (goal < 0) goal = fallback;
             if (goal < 0) return null;

@@ -1253,7 +1253,7 @@ namespace PCShopSell.Game.UI
             }
             if (_myPage == MyPage.Relations)
             {
-                BuildRelationsContent(w, 770, 535, showPlayerPortrait: true);
+                BuildRelationsContent(w, personal: true);
                 return;
             }
 

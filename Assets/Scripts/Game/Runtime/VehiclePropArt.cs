@@ -16,6 +16,8 @@ namespace PCShopSell.Game.Runtime
 
         private static Body FormFor(string id) => id switch
         {
+            "c_k27" => Body.TouringCoupe, "c_gt62" => Body.RoundCoupe, "c_r6" => Body.Fastback,
+            "c_68" => Body.RoundCoupe, "c_redr" => Body.Fastback, "c_streetgt" => Body.Hatch,
             "c_su7" => Body.Fastback, "c_718" => Body.RoundCoupe, "c_921" => Body.TouringCoupe,
             "c_lambo" => Body.Wedge, "c_fa" => Body.Supercar, "v_basic" => Body.BoxVan,
             "v_cargo" => Body.PanelVan, "taxi" => Body.Taxi, _ => Body.Hatch
@@ -30,7 +32,7 @@ namespace PCShopSell.Game.Runtime
                 : Color.Lerp(paint, ArtDirection.Hex("918771"), .105f);
             bool van = form is Body.BoxVan or Body.PanelVan;
             if (!van && form != Body.Taxi)
-                return BuildPassenger(root, form, finish);
+                return BuildPassenger(root, form, finish, id);
 
             var body = Pigment(finish);
             var shade = Pigment(Color.Lerp(finish, InkColor, .28f));
@@ -300,7 +302,13 @@ namespace PCShopSell.Game.Runtime
             {
                 Tube(root, "前叉", new Vector3(side*.085f,.32f,.70f), new Vector3(side*.071f,handleY-.15f,handleZ+.045f), .040f, steel);
                 Tube(root, "把手转角", new Vector3(0,handleY-.023f,handleZ+.11f), new Vector3(side*handleX,handleY,handleZ), .044f, steel);
-                Box(root, "橡胶握把", new Vector3(side*handleX,handleY,handleZ), new Vector3(.145f,.063f,.065f), Rubber);
+                var grip = MotorVisual.ScooterGrip(side);
+                if (three)
+                {
+                    Tube(root, "后掠车把", new Vector3(side*handleX,handleY,handleZ), grip, .037f, steel);
+                    Box(root, "脚踏", new Vector3(side*.14f,MotorVisual.ScooterDeckHeight-.02f,MotorVisual.ScooterAnkleDepth), new Vector3(.19f,.04f,.26f), Rubber);
+                }
+                Box(root, "橡胶握把", grip, new Vector3(.145f,.063f,.065f), Rubber);
             }
             Shell(root, "前挡泥板", paint, new Section(.43f,.095f,.48f,.52f), new Section(.64f,.12f,.56f,.615f),
                 new Section(.82f,.112f,.51f,.585f), new Section(.97f,.077f,.43f,.492f));
