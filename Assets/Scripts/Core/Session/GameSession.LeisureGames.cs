@@ -114,13 +114,11 @@ namespace PCShopSell.Core.Session
                     break;
                 case LeisureGame.Poker:
                     state.Poker = new PokerPlay();
-                    state.Poker.Players[1].Name = ActivityCompanionName(activity) ?? "一号位";
-                    state.Poker.Players[2].Name = "二号位";
-                    state.Poker.Players[3].Name = "三号位";
                     if (LeisureDebit(activity.Id + ":buy-in", "德扑换筹码", PokerBuyInYuan))
                     {
                         activity.EntryCostCents += Money.FromYuan(PokerBuyInYuan).Cents;
-                        state.Poker.OpenTable(Random, PokerBuyInYuan);
+                        state.Poker.OpenTable(Random, PokerBuyInYuan, activity.Participants.Length > 0 ? activity.Participants[0].PersonId : null,
+                            ActivityCompanionName(activity));
                     }
                     else
                         state.Poker.Message = "现金不足，未换筹码。";

@@ -7,7 +7,7 @@ namespace PCShopSell.Game.Runtime
     internal static partial class PetSceneModels
     {
         private static readonly Dictionary<string, Mesh> AnimalMeshes = new Dictionary<string, Mesh>();
-        private static Mesh _ear, _straightLeg;
+        private static Mesh _ear;
 
         internal static GameObject BuildAnimal(Transform parent, bool dog, int coat,
             out Transform head, out Transform tail, out Transform[] legs) =>
@@ -83,10 +83,13 @@ namespace PCShopSell.Game.Runtime
                 var hip = Joint(root, "PetHip", new Vector3((i % 2 == 0 ? -1 : 1) * (dog ? .096f : .078f), hipY,
                     (i < 2 ? -.170f : .155f)));
                 legs[i] = hip;
-                var leg = Joint(hip, "StraightLegAndPaw", Vector3.zero);
-                leg.localScale = new Vector3(dog ? .095f : .073f, hipY, dog ? .103f : .081f);
-                leg.gameObject.AddComponent<MeshFilter>().sharedMesh = StraightLeg();
-                leg.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { coatMat, lightMat };
+                float segment = (hipY - .028f) * .56f;
+                float width = dog ? .079f : .060f;
+                var knee = Joint(hip, "Knee", Vector3.down * segment);
+                var ankle = Joint(knee, "Ankle", Vector3.down * segment);
+                Ball(hip, "UpperLeg", Vector3.down * segment * .47f, new Vector3(width, segment * 1.32f, width * 1.16f), coatMat);
+                Ball(knee, "LowerLeg", Vector3.down * segment * .48f, new Vector3(width * .78f, segment * 1.25f, width * .83f), coatMat);
+                Ball(ankle, "Paw", new Vector3(0,-.007f,.012f), new Vector3(width, .042f, width * 1.38f), lightMat);
             }
             tail = Joint(root, "TailPivot", new Vector3(0, dog ? .336f : .29f, dog ? -.26f : -.234f));
             if (dog)
@@ -109,6 +112,7 @@ namespace PCShopSell.Game.Runtime
             // 全身只保留一只蒙皮 Renderer。同色部件跨关节共用一个子网格，
             // 四种毛色只替换材质；头、四个髋、尾仍由原动作独立驱动。
             Skin(root, dog ? "Dog" : tabby ? "Tabby" : "Cat", head, tail, legs);
+            for (int i = 0; i < legs.Length; i++) PosePaw(legs[i], i, dog, 0, 0, 0);
             return figure;
         }
 
@@ -234,36 +238,45 @@ namespace PCShopSell.Game.Runtime
             _ear.RecalculateNormals(); _ear.RecalculateBounds(); return _ear;
         }
 
-        private static Mesh StraightLeg()
+        // A planted paw travels backwards in body space by exactly the distance the body advances.
+        internal static void PosePaw(Transform hip, int index, bool dog, float radians, float weight, float swipe)
         {
-            if (_straightLeg != null) return _straightLeg;
-            const int sides = 12;
-            var points = new List<Vector3>(); var normals = new List<Vector3>();
-            var coat = new List<int>(); var paws = new List<int>();
-            float[] ys = {0,-.08f,-.78f,-.84f,-.96f,-1f};
-            float[] radius = {.40f,.50f,.39f,.46f,.44f,.30f};
-            for (int ring = 0; ring < ys.Length; ring++)
-                for (int i = 0; i < sides; i++)
-                {
-                    float a = i * Mathf.PI * 2 / sides;
-                    points.Add(new Vector3(Mathf.Cos(a) * radius[ring], ys[ring], Mathf.Sin(a) * radius[ring] + (ring >= 3 ? .07f : 0)));
-                    normals.Add(new Vector3(Mathf.Cos(a), ring == ys.Length - 1 ? -.5f : 0, Mathf.Sin(a)).normalized);
-                    if (ring == 0) continue;
-                    int b = ring * sides + i, c = ring * sides + (i + 1) % sides;
-                    var tris = ring >= 3 ? paws : coat;
-                    tris.Add(b - sides); tris.Add(c - sides); tris.Add(c); tris.Add(b - sides); tris.Add(c); tris.Add(b);
-                }
-            // 上下封口，底部处于 y=-1，模型原点即脚底。
-            for (int i = 1; i < sides - 1; i++)
-            { coat.Add(0); coat.Add(i + 1); coat.Add(i); int last = (ys.Length - 1) * sides; paws.Add(last); paws.Add(last + i); paws.Add(last + i + 1); }
-            _straightLeg = new Mesh {name="PetStraightLegWithCreamPaw"};
-            _straightLeg.SetVertices(points); _straightLeg.SetNormals(normals); _straightLeg.subMeshCount = 2;
-            _straightLeg.SetTriangles(coat,0); _straightLeg.SetTriangles(paws,1); _straightLeg.RecalculateBounds(); return _straightLeg;
+            var knee = hip.GetChild(0);
+            var ankle = knee.GetChild(0);
+            float cycle = dog ? .46f : .36f;
+            float phase = Mathf.Repeat(radians / (2 * Mathf.PI) + (index % 2) * .5f + (index >= 2 ? .78f : 0), 1);
+            const float stance = .62f;
+            float reach = cycle * stance;
+            float z = reach * .5f - phase * cycle;
+            float lift = 0;
+            if (phase > stance)
+            {
+                float swing = (phase - stance) / (1 - stance);
+                z = reach * (Mathf.SmoothStep(0, 1, swing) - .5f);
+                lift = Mathf.Pow(Mathf.Sin(Mathf.PI * swing), 2) * (dog ? .067f : .049f);
+            }
+            z *= weight;
+            float down = hip.localPosition.y - .028f - lift * weight;
+            float length = -knee.localPosition.y;
+            float bend = Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(z*z + down*down) / (2*length))) * Mathf.Rad2Deg;
+            float upper = -Mathf.Atan2(z, down) * Mathf.Rad2Deg + (index < 2 ? -bend : bend);
+            float lower = index < 2 ? 2*bend : -2*bend;
+            hip.localRotation = Quaternion.Euler(upper - swipe*67, 0, 0);
+            knee.localRotation = Quaternion.Euler(lower, 0, 0);
+            ankle.localRotation = Quaternion.Euler(-upper-lower, 0, 0);
         }
 
         private static void Skin(Transform root, string variant, Transform head, Transform tail, Transform[] legs)
         {
-            var bones = new[] {root, head, tail, legs[0], legs[1], legs[2], legs[3]};
+            var joints = new List<Transform> { root, head, tail };
+            foreach (var hip in legs)
+            {
+                var knee = hip.GetChild(0);
+                joints.Add(hip);
+                joints.Add(knee);
+                joints.Add(knee.GetChild(0));
+            }
+            var bones = joints.ToArray();
             var filters = root.GetComponentsInChildren<MeshFilter>();
             var materials = new List<Material>();
             foreach (var filter in filters)

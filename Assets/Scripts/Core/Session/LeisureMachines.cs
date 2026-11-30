@@ -24,12 +24,13 @@ namespace PCShopSell.Core.Session
                 new[] { (.16, .12, 2), (.43, .077, 5), (.66, .13, 1), (.86, .11, 1) },
                 new[] { (.30, .40, .17, .08, 1.6, .0), (.68, .61, .20, .09, 2.1, 2.2) }),
             new PachinkoBoard("窄槽盘", "三组短导板 · 两侧窄槽", 2,
-                new[] { (.20, .074, 5), (.43, .125, 1), (.62, .103, 2), (.81, .085, 2) },
-                new[] { (.29, .35, .14, .04, 2.2, .0), (.68, .49, .16, .05, 2.5, 1.4), (.47, .67, .14, .07, 2.8, 2.8) })
+                new[] { (.115, .074, 5), (.415, .145, 1), (.66, .113, 2), (.88, .079, 2) },
+                new[] { (.38, .39, .13, .035, 2.2, .0), (.68, .49, .16, .05, 2.5, 1.4), (.47, .67, .14, .07, 2.8, 2.8) })
         };
 
         public readonly string Name, Description;
         public readonly (double X, double Y)[] Pegs;
+        public readonly (double X1, double Y1, double X2, double Y2)[] Rails;
         public readonly (double X, double Width, int Reward)[] Slots;
         private readonly (double X, double Y, double Width, double Travel, double Speed, double Phase)[] _bars;
         public int BarCount => _bars.Length;
@@ -43,6 +44,36 @@ namespace PCShopSell.Core.Session
             Slots = slots;
             _bars = bars;
             var pegs = new List<(double, double)>();
+            var rails = new List<(double, double, double, double)>();
+            if (pattern == 2)
+            {
+                // A leftward shot enters between these lips. Both banks descend into the +5 pocket.
+                (double x, double y)[] lane = { (.335, .19), (.25, .23), (.125, .29), (.075, .365), (.12, .46),
+                    (.18, .56), (.14, .67), (.08, .805) };
+                for (int i = 1; i < lane.Length; i++)
+                {
+                    var a = lane[i - 1];
+                    var b = lane[i];
+                    rails.Add((a.x, a.y, b.x, b.y));
+                    rails.Add((a.x + .07, a.y, b.x + .07, b.y));
+                }
+                rails.Add((.438, .28, .50, .225));
+                rails.Add((.50, .225, .56, .275));
+                for (int row = 0; row < 3; row++)
+                    for (int j = 0; j < row + 5; j++)
+                    {
+                        double angle = .18 + 2.78 * j / (row + 4);
+                        pegs.Add((.72 + Math.Cos(angle) * (.066 + .048 * row),
+                            .42 - Math.Sin(angle) * (.056 + .051 * row)));
+                    }
+            }
+            foreach (var slot in Slots)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double edge = slot.X + side * slot.Width * .5;
+                    rails.Add((edge + side * .012, SlotY - .064, edge, SlotY));
+                }
+            Rails = rails.ToArray();
             for (int row = 0; row < 8; row++)
             {
                 double y = .26 + .073 * row;
@@ -50,7 +81,7 @@ namespace PCShopSell.Core.Session
                 {
                     double x = .115 + .091 * col + (row % 2) * .036;
                     if (pattern == 1 && (col + row) % 4 == 0) continue;
-                    if (pattern == 2 && col is >= 3 and <= 5 && row % 3 != 0) continue;
+                    if (pattern == 2 && (x < .36 || x > .53 && y < .45 || (col + row) % 6 == 0)) continue;
                     pegs.Add((x, y));
                 }
             }
@@ -166,15 +197,18 @@ namespace PCShopSell.Core.Session
             foreach (var peg in board.Pegs)
                 Bounce(ball, peg.X, peg.Y, BallRadius + PachinkoBoard.PegRadius);
 
+            foreach (var rail in board.Rails)
+                BounceSegment(ball, rail);
             for (int i = 0; i < board.BarCount; i++)
-            {
-                var bar = board.Bar(i, BoardTime);
-                double dx = bar.X2 - bar.X1;
-                double dy = bar.Y2 - bar.Y1;
-                double projection = Math.Clamp(((ball.X - bar.X1) * dx + (ball.Y - bar.Y1) * dy)
-                    / (dx * dx + dy * dy), 0, 1);
-                Bounce(ball, bar.X1 + projection * dx, bar.Y1 + projection * dy, BallRadius + .007);
-            }
+                BounceSegment(ball, board.Bar(i, BoardTime));
+        }
+
+        private static void BounceSegment(PachinkoBall ball, (double X1, double Y1, double X2, double Y2) rail)
+        {
+            double dx = rail.X2 - rail.X1, dy = rail.Y2 - rail.Y1;
+            double along = Math.Clamp(((ball.X - rail.X1) * dx + (ball.Y - rail.Y1) * dy)
+                / (dx * dx + dy * dy), 0, 1);
+            Bounce(ball, rail.X1 + along * dx, rail.Y1 + along * dy, BallRadius + .007);
         }
 
         private static void Bounce(PachinkoBall ball, double x, double y, double radius)

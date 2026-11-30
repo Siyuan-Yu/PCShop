@@ -217,9 +217,9 @@ namespace PCShopSell.Game.Runtime
             else for(int i=-1;i<=1;i++)m.Rod(P(i*.16f,.63f,.25f),P(i*.16f,1.02f,.28f),.05f,timber);
             m.Parts.Box(P(0,1.01f,.27f),V(.67f,.13f,.09f),timber,rot);
         }
-        private void Table(Vector3 at,float w,float d,bool set)
+        private void Table(Vector3 at,float w,float d,bool set, bool contactShadow = true)
         {
-            DistrictRoomArt.ContactShadow(room,at+Vector3.up*(place.Business=="venue_poker"?.014f:.098f),w+.32f,d+.26f);
+            if (contactShadow) DistrictRoomArt.ContactShadow(room,at+Vector3.up*(place.Business=="venue_poker"?.014f:.098f),w+.32f,d+.26f);
             for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)
                 m.Rod(at+V(x*(w*.5f-.19f),.08f,z*(d*.5f-.15f)),at+V(x*(w*.5f-.24f),.91f,z*(d*.5f-.20f)),.11f,timber);
             m.Cushion(at+Vector3.up*.95f,w,.16f,d,.14f,timber);

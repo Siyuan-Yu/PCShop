@@ -9,36 +9,42 @@ namespace PCShopSell.Game.Runtime
         internal const float CellarFront=3.75f;
         private void Pachinko()
         {
-            Reception();float z=depth-2f;
+            Reception();
             for(int i=0;i<LeisureVenueEntrance.PachinkoCabinetCount;i++)
+                BuildPachinkoCabinet(i, depth-2f);
+        }
+
+        private void BuildPachinkoCabinet(int i, float z, bool playfield = false)
+        {
+            float x=(i-1)*2.6f;
+            // Preserve the cabinet's original transform and physical envelope for aisle navigation.
+            var enamel=Finish("roomLimewash","A9A48B");
+            Prims.Box(room,LeisureVenueEntrance.CabinetName(i),V(x,1.35f,z),V(2.2f,2.7f,.82f),enamel);
+            m.Cushion(V(x,2.74f,z),2.31f,.14f,1.01f,.14f,metal);
+            m.Cushion(V(x,2.85f,z-.06f),2.23f,.36f,1.02f,.14f,Finish("brushedAlloy","C39F70"));
+            m.Box(V(x,2.85f,z-.58f),.72f,.27f,.065f,LightStrip("E9CC87"));
+            LightAt(V(x,2.90f,z-.91f),2.9f,3.8f);
+            FloorWash(V(x,.098f,z-.29f),3.2f,2.8f,true);
+            m.Box(V(x,1.78f,z-.45f),1.96f,1.55f,.105f,metal);
+            m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,Finish("venueHonedStone","B5A786"));
+            m.Box(V(x,2.48f,z-.56f),1.85f,.078f,.10f,cream);
+            m.Arc(V(x,1.86f,z-.57f),Vector3.right*.73f,Vector3.up*.56f,0,360,32,.040f,metal);
+            m.Arc(V(x,1.80f,z-.573f),Vector3.right*.79f,Vector3.up*.61f,9,172,22,.061f,cream);
+            for(int side=-1;side<=1;side+=2)
+                m.Box(V(x+side*1.02f,1.45f,z-.45f),.09f,2.48f,.09f,Finish("brushedAlloy","D5BD8E"));
+            for(int s=-1;s<=1;s+=2)m.Box(V(x+s*.94f,1.72f,z-.55f),.057f,1.49f,.07f,cream);
+            if (!playfield)
             {
-                float x=(i-1)*2.6f;
-                // Preserve the cabinet's original transform and physical envelope for aisle navigation.
-                var enamel=Finish("roomLimewash","A9A48B");
-                Prims.Box(room,LeisureVenueEntrance.CabinetName(i),V(x,1.35f,z),V(2.2f,2.7f,.82f),enamel);
-                m.Cushion(V(x,2.74f,z),2.31f,.14f,1.01f,.14f,metal);
-                m.Cushion(V(x,2.85f,z-.06f),2.23f,.36f,1.02f,.14f,Finish("brushedAlloy","C39F70"));
-                m.Box(V(x,2.85f,z-.58f),.72f,.27f,.065f,LightStrip("E9CC87"));
-                LightAt(V(x,2.90f,z-.91f),2.9f,3.8f);
-                FloorWash(V(x,.098f,z-.29f),3.2f,2.8f,true);
-                m.Box(V(x,1.78f,z-.45f),1.96f,1.55f,.105f,metal);
-                m.Box(V(x,1.78f,z-.51f),1.82f,1.40f,.045f,Finish("venueHonedStone","B5A786"));
-                m.Box(V(x,2.48f,z-.56f),1.85f,.078f,.10f,cream);
-                m.Arc(V(x,1.86f,z-.57f),Vector3.right*.73f,Vector3.up*.56f,0,360,32,.040f,metal);
-                m.Arc(V(x,1.80f,z-.573f),Vector3.right*.79f,Vector3.up*.61f,9,172,22,.061f,cream);
-                for(int side=-1;side<=1;side+=2)
-                    m.Box(V(x+side*1.02f,1.45f,z-.45f),.09f,2.48f,.09f,Finish("brushedAlloy","D5BD8E"));
-                for(int s=-1;s<=1;s+=2)m.Box(V(x+s*.94f,1.72f,z-.55f),.057f,1.49f,.07f,cream);
                 for(int row=0;row<5;row++)for(int col=0;col<7;col++)
                 {
                     var peg=V(x+(col-3)*.18f+(row%2)*.073f,1.43f+row*.17f,z-.56f);
                     m.Parts.Lobe(peg,V(.029f,.029f,.035f),cream,col+11*row);
                 }
-                m.Cushion(V(x,.89f,z-.57f),1.94f,.12f,.35f,.06f,metal);
-                for(int b=0;b<9;b++)m.Parts.Lobe(V(x-.70f+b*.11f,.98f,z-.63f),V(.048f,.048f,.048f),cream,3+b);
-                m.Box(V(x-.17f,.53f,z-.43f),1.24f,.39f,.055f,timber);
-                m.Parts.Lobe(V(x+.73f,.65f,z-.52f),V(.12f,.12f,.14f),metal,4);
             }
+            m.Cushion(V(x,.89f,z-.57f),1.94f,.12f,.35f,.06f,metal);
+            for(int b=0;b<9;b++)m.Parts.Lobe(V(x-.70f+b*.11f,.98f,z-.63f),V(.048f,.048f,.048f),cream,3+b);
+            m.Box(V(x-.17f,.53f,z-.43f),1.24f,.39f,.055f,timber);
+            m.Parts.Lobe(V(x+.73f,.65f,z-.52f),V(.12f,.12f,.14f),metal,4);
         }
         private void Claw()
         {

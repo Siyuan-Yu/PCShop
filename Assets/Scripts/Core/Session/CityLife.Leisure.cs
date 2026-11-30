@@ -35,7 +35,7 @@ namespace PCShopSell.Core.Session
         {
             var all = new List<CityActivityDefinition>(existing);
             Add(PachinkoService, "玩柏青哥", PachinkoVenue, 35, 0, 4, "选机台", mood: 0);
-            Add("leisure_poker", "地下牌庄 · 德州扑克", PokerVenue, 45, 0, 3, "坐上四人桌", mood: 0);
+            Add("leisure_poker", "地下牌庄 · 德州扑克", PokerVenue, 45, 0, 3, "入座 4～8 人牌桌", mood: 0);
             Add("leisure_claw", "抓娃娃", ClawVenue, 25, 0, 4, "打开抓娃娃机");
             Add("leisure_billiards", "打一局台球", BilliardsVenue, 40, 35, 6, "开一局台球", walkInPeople: 2);
             AddCinema(CommunityCinema, "community", 40);

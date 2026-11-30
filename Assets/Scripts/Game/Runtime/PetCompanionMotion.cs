@@ -30,7 +30,7 @@ namespace PCShopSell.Game.Runtime
             if (active)
             {
                 _clock += dt;
-                _phase = Mathf.Repeat(_phase + distance * (_dog ? 13 : 17), Mathf.PI * 2);
+                _phase = Mathf.Repeat(_phase + distance * (2 * Mathf.PI / (_dog ? .46f : .36f)), Mathf.PI * 2);
                 _walk = Mathf.MoveTowards(_walk, Mathf.Clamp01(distance / Mathf.Max(.001f, dt * .45f)), dt * 9);
                 if (movement.sqrMagnitude > .00001f)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(movement), dt * 350);
@@ -38,7 +38,7 @@ namespace PCShopSell.Game.Runtime
             _head.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2.1f) * 2, 0, 0);
             _tail.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2) * 5, Mathf.Sin(_clock * (_dog ? 7 : 3)) * (_dog ? 17 : 12), 0);
             for (int i = 0; i < _legs.Length; i++)
-                _legs[i].localRotation = Quaternion.Euler(Mathf.Sin(_phase + (i == 0 || i == 3 ? 0 : Mathf.PI)) * 23 * _walk, 0, 0);
+                PetSceneModels.PosePaw(_legs[i], i, _dog, _phase, _walk, 0);
         }
 
         private void LateUpdate() => Advance(Time.deltaTime, Playing);

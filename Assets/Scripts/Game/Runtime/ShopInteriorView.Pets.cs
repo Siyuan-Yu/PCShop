@@ -23,7 +23,7 @@ namespace PCShopSell.Game.Runtime
             public Transform Head, Tail;
             public Transform[] Legs;
             public bool Dog;
-            public float HeadRestY, WalkPhase, WalkWeight;
+            public float HeadRestY, WalkPhase, WalkWeight, WanderSpeed;
         }
 
         private readonly Dictionary<long, PetActor> _petActors = new Dictionary<long, PetActor>();
@@ -212,14 +212,19 @@ namespace PCShopSell.Game.Runtime
             int columns = _petArea.width < 3.4f ? 3 : 4;
             float x = Mathf.Lerp(_petArea.xMin+.42f,_petArea.xMax-.42f,(slot%columns+.5f)/columns);
             float z = Mathf.Lerp(_petArea.yMin+.55f,_petArea.yMax-.63f,(slot/columns+.5f)/3f);
-            float angle = slot * 2.4f + Mathf.Floor(_petTime * .53f + slot * .31f) * 2.4f;
-            return ClampToPetArea(new Vector3(x + Mathf.Cos(angle) * .19f, .052f, z + Mathf.Sin(angle) * .13f));
-        }
+            // Each guest keeps its own lane; longer steps alternate with a pause to investigate.
+            float beat = Mathf.Floor(_petTime / (4.8f + .49f * (slot % 3)) + slot * .61f);
+            float depth = Mathf.Min(.51f, _petArea.height * .19f);
+            float across = Mathf.Min(.29f, _petArea.width / (columns * 3.4f));
+            float along = Mathf.Repeat(beat + slot, 2) < 1 ? 1 : -1;
+            return ClampToPetArea(new Vector3(x + Mathf.Cos(beat * 1.6f + slot) * across,
+                .052f, z + along * depth));        }
 
         private void UpdatePetPose(long id, PetActor actor, int slot, float dt, float idleDt)
         {
             var figure = actor.Figure.transform;
             var previous = figure.localPosition;
+            var previousFacing = figure.localRotation;
             bool acting = id == _petActionId && PetActionPlaying && _petApproach == null;
             float t = acting ? _petActionTime / _petActionDuration : 0;
             float paw = 0, headPitch = 0, headTilt = 0;
@@ -234,7 +239,12 @@ namespace PCShopSell.Game.Runtime
                     moveDt = dt;
                 }
             }
-            Vector3 next = Vector3.MoveTowards(previous, idleTarget, moveDt * (actor.Dog ? .74f : .60f));
+            Vector3 aim = idleTarget - previous;
+            float heading = Vector3.Dot(figure.localRotation * Vector3.forward, aim.normalized);
+            float speedLimit = (actor.Dog ? .56f : .44f) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, .95f, heading));
+            float desiredSpeed = Mathf.Min(speedLimit, Mathf.Sqrt(2f * aim.magnitude));
+            actor.WanderSpeed = Mathf.MoveTowards(actor.WanderSpeed, desiredSpeed, moveDt * 1.3f);
+            Vector3 next = Vector3.MoveTowards(previous, idleTarget, moveDt * actor.WanderSpeed);
             Vector3 direction = next - previous;
             if (acting)
             {
@@ -269,29 +279,47 @@ namespace PCShopSell.Game.Runtime
                     }
                 }
             }
-            figure.localPosition = next;
+            // Idle turns follow the target direction even when a single frame covers only millimetres.
+            if (!acting) direction = idleTarget - previous;
             direction.y = 0;
-            if (direction.sqrMagnitude > .001f)
-                figure.localRotation = Quaternion.RotateTowards(figure.localRotation, Quaternion.LookRotation(direction), dt * (acting ? 650f : 350f));
+            if (direction.sqrMagnitude > .000001f)
+                figure.localRotation = Quaternion.RotateTowards(figure.localRotation, Quaternion.LookRotation(direction), (acting ? dt * 650f : moveDt * 155f));
+            if (!acting && direction.sqrMagnitude > .000001f)
+            {
+                float alignment = Vector3.Dot(figure.localRotation * Vector3.forward, direction.normalized);
+                next = Vector3.Lerp(previous, next, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.65f, .98f, alignment)));
+            }
+            figure.localPosition = next;
             float distance = Vector2.Distance(new Vector2(next.x, next.z), new Vector2(previous.x, previous.z));
-            actor.WalkPhase = Mathf.Repeat(actor.WalkPhase + distance * (actor.Dog ? 13f : 17f), Mathf.PI * 2);
+            float pivotTravel = Quaternion.Angle(previousFacing, figure.localRotation) * Mathf.Deg2Rad * (actor.Dog ? .15f : .12f);
+            distance = Mathf.Max(distance, pivotTravel);
+            actor.WalkPhase = Mathf.Repeat(actor.WalkPhase + distance * (2 * Mathf.PI / (actor.Dog ? .46f : .36f)), Mathf.PI * 2);
             float poseDt = acting ? dt : moveDt;
             float walk = acting && _petAction == PetShopCatalog.Wand && t >= .34f ? 0
                 : Mathf.Clamp01(distance / Mathf.Max(.001f, poseDt * .45f));
             actor.WalkWeight = Mathf.MoveTowards(actor.WalkWeight, walk, poseDt * 9);
             float idle = _petTime + slot * .7f;
+            float resting = acting ? 0 : 1 - actor.WalkWeight;
+            float moment = Mathf.Repeat(idle + slot * 1.81f, actor.Dog ? 6.6f : 7.3f);
+            float curious = PetEase(moment, .28f, .81f) * (1 - PetEase(moment, 1.65f, 2.18f)) * resting;
+            float sniff = PetEase(moment, 2.48f, 3.1f) * (1 - PetEase(moment, 4.02f, 4.6f)) * resting;
+            float groom = actor.Dog ? 0 : PetEase(moment, 5.0f, 5.58f) * (1 - PetEase(moment, 6.47f, 6.9f)) * resting;
+            headPitch += sniff * (24f + 4f * Mathf.Sin(moment * 10f)) + groom * 19f - curious * 7f;
+            headTilt += curious * (actor.Dog ? 15f : -9f) + groom * 13f;
             var headPosition = actor.Head.localPosition;
-            headPosition.y = actor.HeadRestY - (actor.Dog ? Mathf.Max(0, headPitch) * .002f : 0);
+            headPosition.y = actor.HeadRestY - Mathf.Max(0, headPitch) * .0012f;
             actor.Head.localPosition = headPosition;
-            actor.Head.localRotation = Quaternion.Euler(headPitch + Mathf.Sin(idle * 2.1f) * 2f, 0, headTilt);
+            float lead = acting || aim.sqrMagnitude < .0001f ? 0 : Mathf.Clamp(Vector3.SignedAngle(figure.localRotation * Vector3.forward, aim, Vector3.up), -24f, 24f);
+            actor.Head.localRotation = Quaternion.Euler(headPitch + Mathf.Sin(idle * 2.1f) * 1.6f,
+                lead + curious * 14f, headTilt);
             float wagTime = acting ? _petActionTime : idle;
+            float wag = actor.Dog ? (acting ? 39f : 7f + curious * 19f) : 9f;
             actor.Tail.localRotation = Quaternion.Euler(Mathf.Sin(idle * 2f) * 5f,
-                Mathf.Sin(wagTime * (actor.Dog ? (acting ? 18f : 7f) : 3f)) * (actor.Dog ? (acting ? 39f : 17f) : 12f), 0);
-            for (int i = 0; i < actor.Legs.Length; i++)
+                Mathf.Sin(wagTime * (actor.Dog ? 7f : 2.3f)) * wag, 0);
+            paw += groom * (.73f + .17f * Mathf.Sin(moment * 9f));            for (int i = 0; i < actor.Legs.Length; i++)
             {
-                float stride = Mathf.Sin(actor.WalkPhase + (i == 0 || i == 3 ? 0 : Mathf.PI)) * 23f * actor.WalkWeight;
                 float swipe = i == 2 ? Mathf.Max(0, paw) : i == 3 ? Mathf.Max(0, -paw) : 0;
-                actor.Legs[i].localRotation = Quaternion.Euler(stride - swipe * 67f, 0, swipe * (i == 2 ? -9f : 9f));
+                PetSceneModels.PosePaw(actor.Legs[i], i, actor.Dog, actor.WalkPhase, actor.WalkWeight, swipe);
             }
         }
 
