@@ -22,11 +22,11 @@
 
 | 片区 | 整理前 | 整理后 |
 | --- | --- | --- |
-| 旧塔 | [原图](previews/road-cleanup/before/outskirts.png) | [新图](previews/road-cleanup/after/outskirts.png) |
-| 社区 | [原图](previews/road-cleanup/before/community.png) | [新图](previews/road-cleanup/after/community.png) |
-| 公园 | [原图](previews/road-cleanup/before/park.png) | [新图](previews/road-cleanup/after/park.png) |
-| 花园 | [原图](previews/road-cleanup/before/garden.png) | [新图](previews/road-cleanup/after/garden.png) |
-| 全城 | [原图](previews/road-cleanup/before/city.png) | [新图](previews/road-cleanup/after/city.png) |
+| 旧塔 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/outskirts.png) | [新图](previews/road-cleanup/after/outskirts.png) |
+| 社区 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/community.png) | [新图](previews/road-cleanup/after/community.png) |
+| 公园 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/park.png) | [新图](previews/road-cleanup/after/park.png) |
+| 花园 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/garden.png) | [新图](previews/road-cleanup/after/garden.png) |
+| 全城 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/city.png) | [新图](previews/road-cleanup/after/city.png) |
 
 ## 实现与验证
 

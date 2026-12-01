@@ -7,4 +7,4 @@
 - 这次覆盖当前人物内容、工业美术装饰隔离、建筑范围、店铺面板交互及UI整理，不代表完整仓库测试全绿，也不代替全部剧情通关。
 - 工业版历史专项：[17项报告](51-industrial-art-tests.xml)；像素版独立分支：[22项报告](51-pixel-art-tests.xml)。各报告可能包含重叠测试，不累加为当前main通过数。
 - 人物内容历史专项：[最终8项](49-narrative-final.xml)；[相关回归](49-narrative-regression.xml)与[基线对照](49-narrative-baseline.xml)保留原始失败事实，详见[实现说明](../49-narrative-content-implementation.md)。
-- 本次不构建Windows包；实际美术截图取自此前实际游戏场景捕获，归档在[截图目录](../previews/art-variants)。
+- 本次不构建Windows包；实际美术截图取自此前实际游戏场景捕获，归档在[历史截图目录](https://github.com/Siyuan-Yu/PCShop/tree/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants)。

@@ -60,11 +60,11 @@
 
 每页20位，按照实际人物清单顺序排列：
 
-- [第1页：商户与街坊](../previews/retro-npc-portraits/catalogue-01.png)
-- [第2页：熟人、档口与KOL](../previews/retro-npc-portraits/catalogue-02.png)
-- [第3页：员工、创作者与行业人物](../previews/retro-npc-portraits/catalogue-03.png)
-- [第4页：主线人物与居民](../previews/retro-npc-portraits/catalogue-04.png)
-- [第5页：社区及花园生活圈](../previews/retro-npc-portraits/catalogue-05.png)
-- [第6页：居民与生活服务](../previews/retro-npc-portraits/catalogue-06.png)
+- [第1页：商户与街坊](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-01.png)
+- [第2页：熟人、档口与KOL](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-02.png)
+- [第3页：员工、创作者与行业人物](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-03.png)
+- [第4页：主线人物与居民](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-04.png)
+- [第5页：社区及花园生活圈](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-05.png)
+- [第6页：居民与生活服务](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/catalogue-06.png)
 
-游戏界面：[人物资料](../previews/retro-npc-portraits/profile-keeper_agent.png)、[新补居民头像](../previews/retro-npc-portraits/profile-resident_hanzheng.png)、[实际对话](../previews/retro-npc-portraits/dialogue-momo.png)。
+游戏界面：[人物资料](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/profile-keeper_agent.png)、[新补居民头像](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/profile-resident_hanzheng.png)、[实际对话](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/retro-npc-portraits/dialogue-momo.png)。

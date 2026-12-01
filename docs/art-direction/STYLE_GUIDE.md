@@ -349,7 +349,7 @@
 
 ### 13.4 概念图与对照
 
-- `concept/ui-redesign/` 保存历史实机、设计图和对照图。最新按钮配色见[街景 HUD 实机](concept/ui-redesign/real-button-colors-2026-11-26/street-hud.png)与[窗口实机总览](concept/ui-redesign/real-button-colors-2026-11-26/review/unity-screenshots.jpg)。
+- 按钮、街景 HUD 和窗口外观以[实机定稿对照](implemented/ui-align-20261128/index.html)为准。
 - 已有改后图的窗口：主界面 HUD、手机、背包、我的、关系、任务、日程、物价、品牌、财务、账本、经营，店铺的柜台、订单、装修、员工、管理、陈列、报表、货架，员工、车队、货车，住宅的睡觉、电饭锅、冰箱、工作台、衣柜、维修、装机台，系统菜单、设置、存档、帮助、选择目的地、通知记录，车行、车库、车站。
 - 还没出图的窗口：手机商店、联系人、目标、生活事件、城市零售、模型目录、经济报告、店铺买家、关于、赛车目的地、气候、故事、区域故事、店铺事件、价格订阅、零售类型选择、在线、任务窗口、城市人物。
 - 物业窗口（我的资产里的湖区地图）暂不出改后图：之前画的是手绘示意图，已按 §13.2 删除，之后只改边框和图例。
@@ -376,7 +376,7 @@
 - 浅纸色选项、页签和选择按钮的选中态用浅琥珀底 `#EDD298`、深色字、描边 `#956229` 和居中短底线 `#88602C`。
 - 当前出行方式使用琥珀底和奶油色短底线 `#FFF1C9`。直接执行的琥珀按钮沿用普通主操作样式，例如「继续」「结账」和「叫货车」。选中标记统一使用短底线。
 - 状态绿 `#6F8B72` 继续用于对应状态与进度，信息蓝灰、地图标记和数据图标保留各自的语义色。
-- 设计图保留原版。选中底色和辅助按钮的验收以本节规则及复拍画面为准。[目的地设计稿与实机](concept/ui-redesign/real-button-colors-2026-11-26/review/01-destination-compare.jpg) · [街道 HUD 实机](concept/ui-redesign/real-button-colors-2026-11-26/street-hud.png)
+- 设计图保留原版。选中底色和辅助按钮的验收以本节规则及复拍画面为准。[目的地与街道 HUD 的实机对照](implemented/ui-align-20261128/index.html)
 
 ## 14. 家具、车辆与货物建模标准
 
@@ -880,7 +880,7 @@
 
 ### 19.1 现状诊断
 
-- 设计稿在 `concept/ui-redesign/target/`（共 39 张，文件名即窗口），实机在 `concept/ui-redesign/real-current-2026-11-26/`，成对对照在 `concept/ui-redesign/compare/`。2026-11-28 另做了两张并排图：街道 HUD、「我的」。
+- 39 张设计稿位于 `concept/ui-redesign/target/`。后续实机和配对画面集中在[界面定稿复拍](implemented/ui-align-20261128/index.html)。
 - 已落地：配色、标题栏暖炭、纸面底、琥珀主按钮（§13.6）。**没落地的才是设计稿好看的原因**：
   1. 图标：设计稿是大尺寸手绘图标（手机应用约 110px，状态行约 40px）。实机把整张图集里的带色底的小方块直接缩到约 16–20px（1080 基准），根本看不清，部分还裁错或缺图（「我的」页签没有图标）。
   2. 按钮：设计稿是圆角按钮，图标 + 文字。底栏的新版目标见 §22.4，总高约占屏幕高度 7%。
@@ -970,7 +970,7 @@
 - docs/art-direction/STYLE_GUIDE.md §13、§18、§19
 - Assets/Scripts/Game/UI/Ui.cs、Ui.FlatSkin.cs、Ui.IndustrialArt.cs
 - 设计稿：docs/art-direction/concept/ui-redesign/target/*.jpg，组件基准 unified-ui-kit.jpg，图标 icons-*.jpg 与 place-category-icons.jpg
-- 现状实机：docs/art-direction/concept/ui-redesign/real-current-2026-11-26/
+- [实机对照与当前交互](implemented/ui-align-20261128/index.html)
 - 截图用 Assets/Editor 里现有的 UiAuditFromBatch / UiAudit2FromBatch / UiAudit3FromBatch / WorkbenchPagesFromBatch / StockViewFromBatch；缺哪个窗口，自己在同样的 Editor 文件里补，不要手动拼图
 
 严格规则：
@@ -1005,13 +1005,9 @@
 ### 20.1 设计稿与结论
 
 - **目标稿**：`concept/cover/menu-ui/menu-target.jpg`。封面用候选 04（湖边老城俯瞰），UI 用 §19 的设计稿语言：圆角暖米色按钮、暖棕细描边、2px 柔和投影、每个按钮左侧一个大图标。
-- **候选对照**（`concept/cover/menu-ui/`）：
-  - `menu-a-signboard.jpg`：木招牌、铁链、挂牌按钮。布局被选中，但木头、铁链、金属环、丝带和游戏内 UI 不是一个体系，**不采用这些装饰**。
-  - `menu-b-chalkboard.jpg`、`menu-c-dock.jpg`：未采用。
-  - `menu-d-rejected.jpg`：照着当前实机扁平 UI 画的版本，质感和手绘封面不搭，用户判定"丑"，**不采用**。
-- **结论**：开始界面往设计稿看齐（§19），领先于现在的实机；实机其它窗口由 §19 的任务补齐。
-- 候选封面在 `concept/cover/candidates/cover-01…10.jpg`，选中的是 04；`concept/cover/petshop-menu-cover.jpg`（1280×720）是定稿原图，游戏内用的是它的 1672×941 版本 `Assets/Resources/Menu/PetShopMenuCover.png`，左侧 20%–42% 已渐变成暗蓝灰，给菜单留位置。
-- 实机渲染记录在 `concept/cover/menu-real/`（菜单、读档、设置、帮助、关于、退出），那是**过渡版**的截图，不是目标。
+- 封面选用候选 04 的湖边老城。开始界面采用暖米色圆角按钮及手绘图标，布局沿用招牌方案，去掉木牌、铁链与挂环装饰。
+- [封面候选 04](concept/cover/candidates/cover-04.jpg)与[封面定稿原图](concept/cover/petshop-menu-cover.jpg)保留作维护参考。游戏内使用 1672×941 版本，左侧渐变为暗蓝灰。
+- [主菜单实机定稿](implemented/menu-20261128/index.html) · [早期候选与过渡实拍](https://github.com/Siyuan-Yu/PCShop/tree/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/art-direction/concept/cover)
 
 ### 20.2 封面规则
 
