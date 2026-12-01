@@ -314,8 +314,9 @@ namespace PCShopSell.Game.Runtime
             if (gripping) cacheKey += ":spatula";
             if (Meshes.TryGetValue(cacheKey, out var model) && model.Mesh != null) return model;
             bool creatorCore = id == "PaintedCore" || id == "PaintedCoreShort";
+            bool creatorHair = id.StartsWith("CreatorHair", StringComparison.Ordinal);
             ArraySegment<byte> data;
-            if (id.StartsWith("CreatorHair", StringComparison.Ordinal))
+            if (creatorHair)
                 data = HairData(int.Parse(id.Substring("CreatorHair".Length)));
             else
             {
@@ -448,7 +449,7 @@ namespace PCShopSell.Game.Runtime
             if (PaintedSample) AddSeatedCloth(mesh, positions, normals, weights, cloth,
                 id == "NpcBottom-singer" || id.Contains("skirt") || id.EndsWith("labcoat",StringComparison.Ordinal),
                 id.Contains("painted_") || id == "NpcBottom-starter_wide" ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
-            if (creatorCore) AddCreatorShapes(mesh, positions, weights, triangles);
+            if (creatorCore || creatorHair) AddCreatorShapes(mesh, positions, weights, triangles, creatorHair);
             model = new ModelMesh { Mesh = mesh, Paints = paints.ToArray() };
             Meshes[cacheKey] = model;
             return model;

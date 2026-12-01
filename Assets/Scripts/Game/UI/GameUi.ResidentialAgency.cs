@@ -39,7 +39,9 @@ namespace PCShopSell.Game.UI
         {
             AgencyMapText(map,S.City.AgencyCoverageName(agency)+" · 本片区住宅",23,16,6,340,34,Ui.TextColor);
             var raw=Ui.Rect(map,"ResidentialViewport");AgencyAt(raw,0,46,1120,650);raw.gameObject.AddComponent<RawImage>();raw.gameObject.AddComponent<RectMask2D>();
-            var view=raw.gameObject.AddComponent<AgencyStreetMap>();view.Initialize(_ctrl,_agencyViewState,AgencyStreetMap.DistrictPlaces(S,agency),1120,650,true);
+            var view=raw.gameObject.AddComponent<AgencyStreetMap>();
+            view.Initialize(_ctrl, _agencyViewState, AgencyStreetMap.DistrictPlaces(S, agency), 1120, 650,
+                residential: true, agencyOverview: true);
             var overlay=Ui.Rect(raw,"ResidentialMarkers").Fill();
             var zoom=Ui.Label(map,"",16,TextAnchor.MiddleCenter,Ui.Dim);AgencyAt(zoom.rectTransform,664,8,62,30);
             view.Selected = id =>
@@ -55,9 +57,8 @@ namespace PCShopSell.Game.UI
                 zoom.text=$"{view.Zoom:0.0}×";
                 if(_ctrl.World.Places.TryGetValue(agency.Id,out var agentBuilding))
                 {
-                    var bounds=view.BoundsOf(agentBuilding);
                     AgencyMapGlow(overlay, view, "ResidentialAgencyGlow", agentBuilding, AgencyLocationColor);
-                    var at=view.Project(new Vector3(bounds.center.x,bounds.max.y+1,bounds.center.z));
+                    var at = view.ProjectRoof(agentBuilding);
                     if(at.x>=0&&at.x<=view.Width&&at.y>=0&&at.y<=view.Height)
                     {
                         var badge = AgencyBlock(overlay, "ResidentialAgencyMarker", AgencyLocationColor,
@@ -71,8 +72,7 @@ namespace PCShopSell.Game.UI
                     bool selected=p.Id==_residentialSelectedId;
                     bool owned = OwnsPropertyAt(p);
                     bool rented = LeasesPropertyAt(p);
-                    var bounds=view.BoundsOf(building);
-                    var at=view.Project(new Vector3(bounds.center.x,bounds.max.y+1,bounds.center.z));
+                    var at = view.ProjectRoof(building);
                     bool inView = at.x >= 0 && at.x <= view.Width && at.y >= 0 && at.y <= view.Height;
                     if (!inView && !owned && !rented && !selected) continue;
                     bool occupied = !owned && !rented && S.ResidentialTenants(p.Id).Length > 0;

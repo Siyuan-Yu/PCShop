@@ -31,11 +31,11 @@ namespace PCShopSell.Core.Session
             if (_playingSeason?.Football == true) { _playingSeason = null; _playingRound = null; }
         }
 
-        public void EndFiveAside(int playedMinutes, int goals = 0, int conceded = 0, bool retired = true)
+        public void EndFiveAside(int playedMinutes, int goals = 0, int conceded = 0, bool retired = true, int[] scorerGoals = null)
         {
             if (!FiveAsideInProgress) return;
             FiveAsideInProgress = false;
-            if (_playingSeason?.Football == true) FinishLeagueRound(goals, conceded, null, retired);
+            if (_playingSeason?.Football == true) FinishLeagueRound(goals, conceded, null, retired, scorerGoals);
             if (playedMinutes > 0) AdvanceClock(System.Math.Min(30, playedMinutes));
         }
     }

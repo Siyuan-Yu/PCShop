@@ -16,6 +16,7 @@ namespace PCShopSell.Game.Runtime
 
         internal readonly Player[] Players = new Player[10];
         internal readonly int[] Goals = new int[2], Shots = new int[2], Saves = new int[2];
+        internal readonly int[] ScorerGoals = new int[10];
         internal Vector2 Ball, BallVelocity;
         internal int Contacts { get; private set; }
         internal float Height, Elapsed, RestartDelay, Power;
@@ -461,6 +462,8 @@ namespace PCShopSell.Game.Runtime
                 if (Mathf.Abs(crossing) < GoalHalfWidth && Height+.16f<1.95f)
                 {
                     Goals[scoring]++;
+                    if ((uint)LastTouch < ScorerGoals.Length && LastTouch / 5 == scoring)
+                        ScorerGoals[LastTouch]++;
                     _kickoffAfterGoal = 1-scoring;
                     RestartDelay = 1.25f;
                     Ball = new Vector2(side*(HalfLength+.42f),crossing);

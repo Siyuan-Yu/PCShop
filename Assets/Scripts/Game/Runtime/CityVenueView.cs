@@ -7,6 +7,23 @@ namespace PCShopSell.Game.Runtime
     /// <summary>Open-front social spaces share a legible entrance and real furniture, without loading parallel scenes.</summary>
     public static class CityVenueView
     {
+        internal static void SetActivitySeat(FigureMotion motion, Place place, float height, int index)
+        {
+            bool eating = height > 0 && place?.Business == "venue_restaurant";
+            bool drinking = height > 0 && place?.Business == "venue_bar";
+            Vector3? food = null;
+            Vector3? cup = null;
+            if (eating)
+            {
+                float bowlOffset = (place.Tier == 1 ? 3.09f : 2.85f) * .25f - .69f;
+                food = new Vector3((index % 4 is 0 or 3 ? -1 : 1) * bowlOffset, 1.068f, .71f);
+            }
+            if (drinking)
+                cup = new Vector3(.13f, LeisureRoomLayout.BarCounterHeight + .005f,
+                    LeisureRoomLayout.BarCupZ(place) - LeisureRoomLayout.BarStoolZ(place));
+            motion.SetVenueRefreshment(height, food, cup, index);
+        }
+
         internal static bool TryActivitySpot(GameSession session, StreetWorldBuilder streets, int index,
             out Vector3 feet, out Quaternion facing, out float seatHeight)
         {

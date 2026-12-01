@@ -1152,7 +1152,7 @@ namespace PCShopSell.Game.UI
 
         // ---------- 窗口 ----------
 
-        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false)
+        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false, bool animateOpen = true)
         {
             bool system = systemWindow || _windows.Any(window => window.OpeningMealSystem && !window.Closed);
             if (OpeningMealRestricted && !allowDuringOpeningMeal && !system)
@@ -1232,8 +1232,11 @@ namespace PCShopSell.Game.UI
             if (events != null && !events.alreadySelecting) events.SetSelectedGameObject(null);
             w.Rebuild();
             RefreshWindowHeader(w);
-            if (showTitleBar && !w.Closed) RevealAppearance(prt, .14f, .72f);
-            if (!w.Closed) UiFx.WindowOpen(dim, fullScreen ? null : prt, w.Content, fullScreen);
+            if (animateOpen && !w.Closed)
+            {
+                if (showTitleBar) RevealAppearance(prt, .14f, .72f);
+                UiFx.WindowOpen(dim, fullScreen ? null : prt, w.Content, fullScreen);
+            }
             return w;
         }
 
@@ -1598,8 +1601,9 @@ namespace PCShopSell.Game.UI
         }
 
         /// <summary>开局介绍。</summary>
-        public void ShowIntro()
+        public void ShowIntro(bool cinematicSeen = false)
         {
+            if (cinematicSeen && OpeningMealIntroPending) S.Flags.Add(OpeningMealIntroSeen);
             if (S.OpeningMealTutorialPending) { UpdateOpeningMealGuide(); return; }
             OpenWindow(L("welcome"), 740, 460, w =>
             {

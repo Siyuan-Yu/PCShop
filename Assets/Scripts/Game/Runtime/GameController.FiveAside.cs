@@ -108,6 +108,7 @@ namespace PCShopSell.Game
         private void ReleaseFiveAside(int minutes = 0, int goals = 0, int conceded = 0, bool retired = true)
         {
             if (_footballSession == null) return;
+            var scorerGoals = _footballMatch?.ScorerGoals;
             _footballPitch?.Close();
             _footballPitch = null;
             _footballMatch = null;
@@ -116,7 +117,7 @@ namespace PCShopSell.Game
             if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = _footballNavigation;
             var session = _footballSession;
             _footballSession = null;
-            session.EndFiveAside(minutes, goals, conceded, retired);
+            session.EndFiveAside(minutes, goals, conceded, retired, scorerGoals);
         }
     }
 }

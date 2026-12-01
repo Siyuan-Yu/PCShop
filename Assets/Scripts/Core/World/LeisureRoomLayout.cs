@@ -25,7 +25,9 @@ namespace PCShopSell.Core.World
         public static float StageX(Place p) => p.Tier >= 2 ? -(float)p.Width * .085f : 0;
         public static float MicrophoneZ(Place p) => (float)p.Depth - 2.32f;
         public static float BarStoolX(Place p, int index) => (index - 2) * (float)p.Width * .115f;
-        public static float BarStoolZ(Place p) => (float)p.Depth - 4.18f;
+        public const float BarCounterHeight = 1.05f;
+        public static float BarStoolZ(Place p) => (float)p.Depth - 3.76f;
+        public static float BarCupZ(Place p) => (float)p.Depth - 3.09f;
         public static float CardTableZ(Place p) => (3.75f + (float)p.Depth) * .5f + .39f;
 
         public static bool TrySpot(Place p, int index, out Spot spot)

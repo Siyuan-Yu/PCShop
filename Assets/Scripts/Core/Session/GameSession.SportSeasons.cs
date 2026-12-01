@@ -123,13 +123,13 @@ namespace PCShopSell.Core.Session
             _playingRound = _playingSeason.Next(Clock.Today.TotalDays);
             LastLeagueReport = null;
         }
-        internal void FinishLeagueRound(int home, int away, int[] places, bool retired)
+        internal void FinishLeagueRound(int home, int away, int[] places, bool retired, int[] scorerGoals = null)
         {
             var season = _playingSeason;
             var round = _playingRound;
             if (season == null) return;
             int before = Array.FindIndex(season.Table(), x => x.Team == 0) + 1;
-            season.Settle(round, home, away, places, false, retired);
+            season.Settle(round, home, away, places, false, retired, scorerGoals);
             var table = season.Table();
             NoteChampionship(season);
             int after = Array.FindIndex(table, x => x.Team == 0) + 1;

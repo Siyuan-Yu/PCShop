@@ -2,15 +2,58 @@
 import io
 import math
 import struct
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, RegularGridInterpolator
+from scipy.spatial import ConvexHull
 
 ROOT = Path(__file__).resolve().parents[1] / 'Assets/Resources/Characters'
 TAU = 2 * math.pi
 VERTEX = np.dtype([('p','<f4',3),('n','<f4',3),('bones','u1',4),('w','<f4',4)])
+SCALP_CENTER = np.array([0., 1.374, -.020])
+SCULPT_RADII = np.array([.132, .147, .132])
 
-def surface(points):
+@lru_cache(maxsize=1)
+def scalp_radius():
+    # Sample the shipped skin in bind pose. Exclude the ears and nose from the scalp envelope.
+    with (ROOT/'PlayerB-PaintedCore.bytes').open('rb') as src:
+        src.seek(8)
+        paint, count, _ = struct.unpack('<BII', src.read(9))
+        if paint != 0:
+            raise ValueError('Expected the head skin as the first painted section')
+        raw = np.frombuffer(src.read(count*68), np.uint8).reshape(count, 68)
+    skin = raw[:, :12].copy().view('<f4')
+    skin = skin[(np.abs(skin[:,0]) < .112) & (skin[:,2] < .102)]
+    planes = ConvexHull((skin-SCALP_CENTER)/SCULPT_RADII).equations
+    azimuth = np.linspace(0, TAU, 129)
+    polar = np.linspace(0, math.pi, 81)
+    a,p = np.meshgrid(azimuth,polar,indexing='ij')
+    rays = np.stack((np.sin(p)*np.sin(a), np.cos(p), np.sin(p)*np.cos(a)),axis=-1)
+    radius = np.empty(a.size)
+    for start in range(0,a.size,256):
+        directions = rays.reshape(-1,3)[start:start+256]
+        facing = directions @ planes[:,:3].T
+        radius[start:start+len(directions)] = np.min(-planes[:,3]/np.maximum(facing,1e-12),axis=1)
+    return RegularGridInterpolator((azimuth,polar),radius.reshape(a.shape))
+
+def fit_to_head(points, cover_scalp=False):
+    local = (points-SCALP_CENTER)/SCULPT_RADII
+    radius = np.linalg.norm(local,axis=-1)
+    direction = local/np.maximum(radius[...,None],1e-9)
+    angles = np.stack((np.arctan2(direction[...,0],direction[...,2]) % TAU,
+                       np.arccos(np.clip(direction[...,1],-1,1))),axis=-1)
+    # Map the original sculpting ellipsoid to the skin plus a thin layer of hair.
+    # Apply the same displacement to locks and their roots to preserve their joins.
+    skin = scalp_radius()(angles)
+    fitted = radius + skin + .053 - 1
+    if cover_scalp:
+        # Long side panels can bend back into the skull below the temple.
+        fitted = np.maximum(fitted, skin + .032)
+    return SCALP_CENTER + direction * SCULPT_RADII * fitted[...,None]
+
+def surface(points, outer_hint=None):
+    points = fit_to_head(points, cover_scalp=outer_hint is not None)
     rings, sides, _ = points.shape
     faces = []
     for j in range(rings-1):
@@ -19,7 +62,10 @@ def surface(points):
             faces.extend([(a,b,a+sides),(b,b+sides,a+sides)])
     p=points.reshape(-1,3); f=np.asarray(faces)
     tri=p[f]
-    if np.sum(tri[:,0]*np.cross(tri[:,1],tri[:,2]))<0: f=f[:,::-1]
+    # Open tubes have no end faces. Determine winding about the local centreline.
+    hint = (points-points.mean(axis=1,keepdims=True)) if outer_hint is None else outer_hint
+    fn = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+    if np.sum(fn*hint.reshape(-1,3)[f[:,0]]) < 0: f=f[:,::-1]
     n=np.zeros_like(p); tri=p[f]; fn=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
     for i in range(3): np.add.at(n,f[:,i],fn)
     n/=np.maximum(1e-12,np.linalg.norm(n,axis=1)[:,None])
@@ -35,13 +81,20 @@ def cap(style):
     if style in (3,5,16,22):edge+=.30*x*front
     if style in (4,23,35):edge+=.13*front
     if style in (9,10,24,26,27,28,29,32,33,34):edge-=.17*front
-    phi=t*edge
     rx,ry,rz=.132,.147,.132
-    if style==1:rx,ry,rz=.125,.135,.121
+    if style==1:rx,ry,rz=SCULPT_RADII*.977
     if style==4:edge+=.23*np.exp(-((np.abs(x)-.36)/.24)**2)*np.maximum(front,0)-.10*np.maximum(front,0)**12
     if style==22:edge+=.31*np.maximum(-x,0)-.28*np.maximum(x,0)
     if style==23:edge=1.47+.08*(1-front)
     if style==12:edge=1.95-.79*front
+    # A shallow central dip, tapered temple points and a recess over each ear.
+    angle = np.minimum(a, TAU-a)
+    edge += (.055*np.exp(-(angle/.29)**2) + .24*np.exp(-((angle-1.13)/.19)**2)
+             - .14*np.exp(-((angle-1.55)/.20)**2))
+    if style in (9,10,11,24,25,26,27,28,30,31,32,33):
+        # Sweep away from a part and resolve into a narrow lock in front of the ear.
+        edge += (.12*np.sin(2*a+.5) + .042*np.sin(7*a-.8))*np.maximum(front,0)
+        edge += .15*np.exp(-((angle-1.17)/.13)**2)
     phi=t*edge
     if style==12:rx,ry,rz=.203,.206,.166
     if style in (7,8,15,34,35):rx+=.010;rz+=.008
@@ -50,12 +103,24 @@ def cap(style):
     p=np.stack([rx*np.sin(phi)*x,y,-.020+rz*np.sin(phi)*front],axis=2)
     down={6:.035,7:.075,8:.165,15:.13,16:.044,17:.065,18:.13,23:.022,29:.095,34:.16,35:.16}.get(style,0)
     if down:
-        p[:,:,1]-=down*t**4*np.clip((.85-front)*1.7,0,1)
+        hem = .92 + .08*np.cos(9*a+.4) + .04*np.sin(5*a)
+        p[:,:,1]-=down*hem*t**4*np.clip((.85-front)*1.7,0,1)
         p[:,:,0]+=(.014 if style in (15,16,17) else .004)*x*t**4
     if style in (12,14,5):
         bump=(.010 if style==12 else .005)*np.sin(10*a+3*phi)*np.sin(8*phi)*np.sin(phi)
         p[:,:,0]+=x*bump;p[:,:,2]+=front*bump
-    return surface(p)
+    # Bring the cut edge into the scalp at the roots. Leave hanging lengths loose.
+    root = SCALP_CENTER + SCULPT_RADII * np.stack(
+        [np.sin(phi[-1])*x, np.cos(phi[-1]), np.sin(phi[-1])*front],axis=-1)
+    rooted = 1-np.clip((.85-front)*1.7,0,1) if down else np.ones_like(front)
+    mix = rooted[None,:,None] * t[:,:,None]**5
+    line = SCALP_CENTER + (root-SCALP_CENTER)*.963
+    p += mix * (line-p[-1])[None,:,:]
+    if style in (9,10,11,24,25,26,27,28,29,30,31,32,34):
+        flow = .0028*np.sin(14*a+2.8*phi)*np.sin(phi)**2
+        p[:,:,0] += x*flow
+        p[:,:,2] += front*flow
+    return surface(p, p-SCALP_CENTER)
 
 def lock(path, widths, depth=1):
     path=np.array(path,float); widths=np.array(widths)
@@ -119,10 +184,10 @@ def shape(k):
     if k in (9,11,24,25,26,27,30,31):
         both=k in (11,24,25,31)
         for side in ([-1,1] if both else [1]):
-            high=k in (24,26); x0=(.105 if both or k==27 else .025)*side
-            y0=1.46 if high else 1.335;z0=-.070 if both or k==27 else -.132
-            x1=side*(.177 if both or k in (27,30) else .089)
-            path=[(x0,y0,z0),(x1,y0+(.03 if high else -.025),z0-.038),(x1*1.12,y0-.085,z0-.034),(x1*1.05,y0-.170,z0+.013),(x1*1.08,y0-.209,z0+.027)]
+            high=k in (24,26); x0=(.093 if both or k==27 else .015)*side
+            y0=1.457 if high else 1.335;z0=-.079 if both or k==27 else -.125
+            x1=side*(.153 if both or k in (27,30) else .064)
+            path=[(x0,y0,z0),(x1*.86,y0+(.012 if high else -.014),z0-.031),(x1*1.09,y0-.056,z0-.050),(x1*1.06,y0-.134,z0-.035),(x1*.98,y0-.194,z0-.013)]
             if k in (11,30,31):
                 for j in range(6):
                     u=j/5;x=x0*(1-u)+x1*u;y=y0-.20*u;z=z0+.113*u
@@ -131,7 +196,7 @@ def shape(k):
                     if k==31: bead([x,y,z],[.041-.014*u,.037-.009*u,.031])
                     else:
                         for d in [-1,1]:bead([x+d*.014,y+d*.012,z],[.029-.009*u,.031,.024])
-            else:strand(path,[.025,.046,.052,.036,.005])
+            else:strand(path,[.019,.022,.037,.029,.002])
     if k in (10,28,29):
         for sign in ([-1,1] if k==28 else [0]):
             bead([sign*.113,1.492 if sign else 1.524,-.055],[.057,.057,.052])
@@ -154,8 +219,9 @@ def shape(k):
             a=TAU*j/32;bead([.124*math.sin(a),1.452+.011*math.sin(2*a),-.018+.110*math.cos(a)],[.024,.021,.021])
     if k==33:
         for x in np.linspace(-.095,.095,7):
-            path=[(x,1.38+.124*math.sqrt(max(.08,1-(x/.132)**2))*math.sin(a),-.02+.133*math.cos(a)) for a in np.linspace(.57,2.93,14)]
-            strand(path,[.010]*14)
+            section=math.sqrt(1-(x/.132)**2)
+            path=[(x,1.374+.147*section*math.sin(a),-.02+.132*section*math.cos(a)) for a in np.linspace(.57,2.93,14)]
+            strand(path,[.003]+[.009]*12+[.003])
     if k==34:
         for sign in [-1,1]:strand([(sign*.113,1.432,.045),(sign*.125,1.41,-.035),(sign*.061,1.405,-.13),(0,1.398,-.152)],[.014,.022,.018,.01])
     return meshes

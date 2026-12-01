@@ -88,10 +88,10 @@ public sealed class CityMapBaker : IPreprocessBuildWithReport
                 else if(!(behavior is BakedCityMap)&&!(behavior is InteriorWindowLight)&&!(behavior is UnityEngine.UI.Text))
                     throw new BuildFailedException("未声明的地图运行组件："+behavior.GetType().FullName);
             }
-            // OS-created dynamic fonts cannot be embedded in a prefab. Runtime restores
-            // the platform font, keeping the same localization/platform behavior as before.
+            // Serialize a stable font in the bake. Runtime applies the selected language.
+            var bakedFont = PCShopSell.Game.UI.Ui.BundledFont(GameLanguage.Chinese);
             foreach(var label in world.Root.GetComponentsInChildren<UnityEngine.UI.Text>(true))
-                label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                label.font=bakedFont;
             var meshes=new Dictionary<string,Mesh>();
             var savedMeshes=new Dictionary<Mesh,Mesh>();
             var materials=new HashSet<Material>();var textures=new HashSet<Texture>();

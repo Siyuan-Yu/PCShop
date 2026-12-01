@@ -125,8 +125,6 @@ namespace PCShopSell.Game.UI
             S.VisitQuestTarget(QuestTarget.BankSecurities);
             if (S.CompleteQuestLesson("bank_securities"))
             {
-                // The bank visit advances the main quest. A first stock purchase is optional.
-                S.ConfirmQuestCompletion("bank_securities");
                 _stockPage = StockPage.Exchange;
                 _stockLotStep = 0;
                 _bankWindow?.RequestRebuild();

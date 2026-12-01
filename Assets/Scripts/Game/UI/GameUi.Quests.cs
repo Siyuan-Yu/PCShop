@@ -142,7 +142,7 @@ namespace PCShopSell.Game.UI
                 ? sponsorGuide?.Id ?? district?.Id ?? (S.FirstChapterTrialCompleted ? null : q?.Id)
                 : q?.Id;
             QuestDef done = S.PendingQuestCompletion();
-            if (!QuestPopups || openingGuidesFinished)
+            if (!QuestPopups)
             {
                 while (done != null)
                 {
@@ -150,14 +150,16 @@ namespace PCShopSell.Game.UI
                     done = S.PendingQuestCompletion();
                 }
             }
-            if (!_questInitialized && openingGuidesFinished && noticeId != null)
+            // A reward saved during the handoff must be shown before announcing the next task.
+            if (!_questInitialized && openingGuidesFinished && done == null && noticeId != null)
                 S.Flags.Add(QuestAnnouncementSeenPrefix + noticeId);
             if (!openingGuidesFinished && sponsorGuide != null)
                 S.Flags.Add(QuestAnnouncementSeenPrefix + sponsorGuide.Id);
-            if (_questInitialized && _questSeen != noticeId && !S.IsGameOver)
+            bool noticeChanged = _questInitialized ? _questSeen != noticeId : openingGuidesFinished && done != null;
+            if (noticeChanged && !S.IsGameOver)
             {
                 _pendingNext = null;
-                if (done == null && noticeId != null
+                if (noticeId != null && (done == null || openingGuidesFinished)
                     && (!openingGuidesFinished || noticeId != "community.intro"
                         && !S.Flags.Contains(QuestAnnouncementSeenPrefix + noticeId)))
                 {
@@ -183,7 +185,7 @@ namespace PCShopSell.Game.UI
                 && S.PendingShopKindPlaceId == null && S.PendingEvent == null;
             if (done != null)
             {
-                _pendingNext = null;
+                if (!openingGuidesFinished) _pendingNext = null;
                 _questPanel.gameObject.SetActive(false);
                 if (canAnnounce)
                 {

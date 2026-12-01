@@ -1366,8 +1366,10 @@ BUILDERS = {
 }
 
 from kitchen_catalog_models import BUILDERS as KITCHEN_AND_SHELF
+from catalogue_structure import BUILDERS as STRUCTURAL_REPAIRS
 
 BUILDERS.update(KITCHEN_AND_SHELF)
+BUILDERS.update(STRUCTURAL_REPAIRS)
 
 if __name__ == "__main__":
     for number in [int(arg) for arg in sys.argv[1:]] or BUILDERS:

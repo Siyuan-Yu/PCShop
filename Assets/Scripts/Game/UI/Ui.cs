@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -106,25 +107,14 @@ namespace PCShopSell.Game.UI
 
         private static Font _font;
         public static void InvalidateFont() => _font = null;
-
-        public static Font Font
+        public static Font BundledFont(GameLanguage language)
         {
-            get
-            {
-                if (_font == null)
-                {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                    _font = Resources.Load<Font>("Fonts/NotoSansCJKsc-Regular");
-                    if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-#else
-                    _font = Font.CreateDynamicFontFromOSFont(PCShopSell.Game.Runtime.MenuLocalization.Current == PCShopSell.Game.Runtime.GameLanguage.Japanese
-                        ? new[] { "Yu Gothic UI", "Meiryo", "MS Gothic", "Microsoft YaHei", "Arial" }
-                        : new[] { "Microsoft YaHei", "Microsoft YaHei UI", "Yu Gothic UI", "SimHei", "PingFang SC", "Arial" }, 20);
-#endif
-                }
-                return _font;
-            }
+            string resource = language == GameLanguage.Japanese
+                ? "Fonts/NotoSansCJKjp-Regular" : "Fonts/NotoSansCJKsc-Regular";
+            return Resources.Load<Font>(resource);
         }
+
+        public static Font Font => _font != null ? _font : _font = BundledFont(MenuLocalization.Current);
 
         public static Canvas CreateCanvas(string name, int order)
         {

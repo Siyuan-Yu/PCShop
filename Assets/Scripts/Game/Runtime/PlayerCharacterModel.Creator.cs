@@ -64,7 +64,7 @@ namespace PCShopSell.Game.Runtime
                 _tint.SetColor(Tint, color);
                 renderer.SetPropertyBlock(_tint, i);
             }
-            if (renderer != _core) return;
+            if (renderer != _core && renderer != _hair) return;
             for (int i = 0; i < model.Mesh.blendShapeCount; i++)
             {
                 int selected = i < 11 ? _look.Face : i < 22 ? _look.Brows : _look.Eyes;
@@ -92,11 +92,11 @@ namespace PCShopSell.Game.Runtime
         };
 
         private static void AddCreatorShapes(Mesh mesh, List<Vector3> positions, List<BoneWeight> weights,
-            Dictionary<Paint,List<int>> triangles)
+            Dictionary<Paint,List<int>> triangles, bool hair)
         {
             var marks = new Paint[positions.Count];
             foreach (var pair in triangles) foreach (int vertex in pair.Value) marks[vertex] = pair.Key;
-            for (int group = 0; group < 3; group++)
+            for (int group = 0; group < (hair ? 1 : 3); group++)
             for (int choice = 0; choice < 11; choice++)
             {
                 var delta = new Vector3[positions.Count];
@@ -110,6 +110,13 @@ namespace PCShopSell.Game.Runtime
                         float jaw = 1 - Mathf.InverseLerp(1.251f,1.352f,p.y);
                         float cheek = Mathf.Exp(-Mathf.Pow((p.y-1.324f)/.038f,2));
                         delta[j] = new Vector3(p.x*(shape.x*cheek + shape.y*jaw), -shape.z*jaw, 0);
+                        if (hair)
+                        {
+                            // Follow the cheeks at the temples, with a gradual falloff into free lengths.
+                            float radial = new Vector2(p.x, p.z + .015f).magnitude;
+                            delta[j] *= (1 - Mathf.InverseLerp(.122f, .16f, radial))
+                                * Mathf.InverseLerp(1.235f, 1.295f, p.y);
+                        }
                     }
                     else
                     {

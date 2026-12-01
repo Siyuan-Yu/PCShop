@@ -210,6 +210,8 @@ namespace PCShopSell.Game.Runtime
         private readonly GameObject _root;
         private readonly GameObject _figure;
         private GameObject _commuteVehicle;
+        private MotorWheelMotion _commuteWheels;
+        private readonly MotorWheelMotion _taxiWheels = new();
         private string _commuteModelId;
         private readonly GameObject _taxi;
         private readonly FigureMotion _motion;
@@ -258,7 +260,7 @@ namespace PCShopSell.Game.Runtime
             _motion = _figure.GetComponent<FigureMotion>();
             _streetRing = Prims.Shape(PrimitiveType.Cylinder, _root.transform, "Ring", new Vector3(0, 0.03f, 0), new Vector3(1.4f, 0.01f, 1.4f), Mats.Unlit(new Color(1f, 0.85f, 0.2f, 0.6f)));
 
-            _taxi = VehiclePropArt.Car(_root.transform, "taxi", ArtDirection.Hex("DAB044")).gameObject;
+            _taxi = VehiclePropArt.Car(_root.transform, "taxi", ArtDirection.Hex("DAB044"), _taxiWheels).gameObject;
         }
 
         public void Update(GameSession s, float dt, StreetWorldBuilder streets = null,
@@ -293,7 +295,7 @@ namespace PCShopSell.Game.Runtime
             _motion.ActivityOption=activity?.ServiceChoice??-1;
             bool atFixture = CityVenueView.TryActivitySpot(s, streets, 0, out var feet, out var facing, out float seatHeight);
             _streetRing.SetActive(!atFixture);
-            _motion.SetVenueSeatHeight(seatHeight);
+            CityVenueView.SetActivitySeat(_motion, s.CurrentPlace, seatHeight, 0);
             _motion.Seated=!atFixture && activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
             if(activity!=null)
             {
@@ -310,7 +312,7 @@ namespace PCShopSell.Game.Runtime
                     Prims.SignText(_activityName,"我",Vector3.zero,1,.38f,ArtDirection.Cream);
                 }
             }
-            if(_activityName!=null){_activityName.gameObject.SetActive(activity!=null);_activityName.rotation=CameraRig.Rotation;}
+            if(_activityName!=null){_activityName.gameObject.SetActive(activity!=null && s.CurrentPlace?.Business is not ("venue_restaurant" or "venue_bar"));_activityName.rotation=CameraRig.Rotation;}
             if (atFixture)
             {
                 _root.transform.SetPositionAndRotation(feet, facing);
@@ -334,7 +336,8 @@ namespace PCShopSell.Game.Runtime
                 if(_commuteVehicle!=null)Object.Destroy(_commuteVehicle);
                 _commuteModelId=modelId;
                 var model=MotorCatalog.Get(modelId);
-                _commuteVehicle=model==null?null:MotorVisual.Build(_root.transform,model,MotorVisual.Paint(model.Id),false).gameObject;
+                _commuteWheels = null;
+                _commuteVehicle=model==null?null:MotorVisual.BuildDriven(_root.transform,model,MotorVisual.Paint(model.Id),out _commuteWheels,false).gameObject;
             }
             if(_commuteVehicle!=null)_commuteVehicle.SetActive(!publicSpace || nightRide);
             _taxi.SetActive(v == VehicleKind.Taxi && s.Trip != null);
@@ -353,6 +356,12 @@ namespace PCShopSell.Game.Runtime
             }
             _figure.transform.localPosition = Vector3.zero;
             _motion.SetScooterPose(ridingScooter ? _commuteVehicle.transform : null);
+            if (_commuteVehicle != null && _commuteVehicle.activeSelf && s.IsWalking && dt > 0)
+                _commuteWheels?.Advance(_root.transform.position, _root.transform.forward);
+            else _commuteWheels?.ResetTracking();
+            if (_taxi.activeSelf && s.IsWalking && dt > 0)
+                _taxiWheels.Advance(_root.transform.position, _root.transform.forward);
+            else _taxiWheels.ResetTracking();
         }
     }
 

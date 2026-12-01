@@ -64,6 +64,7 @@ namespace PCShopSell.Tests
             Assert.AreEqual(bowls - 1, loaded.Backpack.Lunchboxes); Assert.Zero(loaded.Pantry.CookedBowls);
             Assert.AreEqual(-1, loaded.OpeningMealStep); Assert.Null(loaded.LeaveBlocker);
             Assert.AreEqual("rent", loaded.CurrentQuest().Id);
+            Assert.AreEqual("first_meal", loaded.PendingQuestCompletion()?.Id);
             using var again = Reload(loaded);
             Assert.False(again.OpeningMealTutorialPending); Assert.AreEqual(bowls - 1, again.Backpack.Lunchboxes);
             again.RefreshQuestProgress();
@@ -201,6 +202,11 @@ namespace PCShopSell.Tests
                     Assert.False(loaded.ConfirmOpeningKind("pc","unknown"));Assert.False(loaded.QuestCompleted("rent"));
                     Assert.True(loaded.ConfirmOpeningKind("pc","restaurant"));Assert.IsNull(loaded.PendingShopKindPlaceId);
                     Assert.AreEqual("restaurant",loaded.RetailKind);
+                    Assert.AreEqual(paid + Money.FromYuan(1_000), loaded.Ledger.Balance);
+                    Assert.AreEqual("rent", loaded.PendingQuestCompletion()?.Id);
+                    loaded.ConfirmQuestCompletion("rent");
+                    loaded.RefreshQuestProgress();
+                    Assert.IsNull(loaded.PendingQuestCompletion());
                     Assert.AreEqual(paid + Money.FromYuan(1_000), loaded.Ledger.Balance);
                     Assert.True(loaded.QuestCompleted("rent"));Assert.Zero(loaded.FurnitureStored("restaurant_stove"));
                     Assert.Zero(loaded.FurnitureStored(FurnitureCatalog.Shelf));Assert.False(loaded.ConfirmOpeningKind("pc","computer"));
@@ -365,11 +371,19 @@ namespace PCShopSell.Tests
             var market = city.GetPlace(PetShopCatalog.SupplierId);
             Assert.True(loaded.CartAddRetailWholesale(market, PetShopCatalog.CatFood), "营业中的宠物批发市场可以加购");
             Assert.AreEqual("stock", loaded.CurrentQuest().Id);
+            foreach (string id in new[] { "rent", "mall", "place", "shelf" }) loaded.ConfirmQuestCompletion(id);
+            // Checkout can complete the milestone before the HUD has issued it.
+            loaded.Flags.Remove("tutorial:issued:stock");
             Assert.True(toBag ? loaded.Checkout(true)
                 : loaded.BuyRetailWholesale(market.Id, PetShopCatalog.CatFood, 1, toBag: false, shopId: "pc"));
             Assert.AreEqual("sale", loaded.CurrentQuest().Id);
             using var afterPurchase = Reload(loaded);
             Assert.AreEqual("sale", afterPurchase.CurrentQuest().Id);
+            Assert.AreEqual("stock", afterPurchase.PendingQuestCompletion()?.Id);
+            afterPurchase.ConfirmQuestCompletion("stock");
+            using var afterConfirmation = Reload(afterPurchase);
+            Assert.IsNull(afterConfirmation.PendingQuestCompletion());
+            Assert.AreEqual(afterPurchase.Ledger.Balance, afterConfirmation.Ledger.Balance);
         }
 
         [Test]

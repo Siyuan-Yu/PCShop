@@ -90,9 +90,9 @@ namespace PCShopSell.EditorTools
                 Log($"FX total particles={total}");
                 Check(total <= 660, "粒子总数不超过 660");
 
-                // 5) 街道落叶
+                // 5) 秋天的街道落叶
                 s.Leave();
-                for (int day = 16; day < 60; day++)
+                for (int day = 180; day < 270; day++)
                 {
                     s.Clock.Restore(new PCShopSell.Core.Time.GameDate(day), 15 * 60);
                     if (!s.CityIsRaining) break;
@@ -103,7 +103,7 @@ namespace PCShopSell.EditorTools
                 int street = fx.LeafCount;
                 Log($"FX street particles={street} inView={fx.LeavesInView()} cameraSize={_game.Cam.orthographicSize:0.0} ortho={_game.Cam.orthographic}");
                 if (_game.Cam.orthographic) { _game.Cam.orthographicSize = Mathf.Min(_game.Cam.orthographicSize, 9f); Snap("street-leaves-close"); }
-                Check(street >= 5, "街上（没下雨）有落叶粒子");
+                Check(street >= 5, "秋天晴天的街上有落叶粒子");
                 Check(street <= 60 && fx.DustCount == 0, "街上落叶不超过 60 且没有室内灰尘");
 
                 // 6) 回到店里，灰尘重新铺好

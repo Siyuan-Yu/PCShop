@@ -63,7 +63,7 @@ namespace PCShopSell.Game.Runtime
             main = _leaves.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 9f);
             main.startSpeed = 0;
-            main.startSize = new ParticleSystem.MinMaxCurve(.55f, .9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.23f, .39f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
             main.startColor = LeafPalette();
             FadeInOut(_leaves, .12f);
@@ -142,13 +142,14 @@ namespace PCShopSell.Game.Runtime
         /// <param name="room">在室内房间（店、家、串门）。</param>
         /// <param name="sheltered">室内但镜头仍在街景里（场馆里面）。</param>
         /// <param name="floor">房间地面范围；有的话灰尘铺满整间屋、不飘到墙外。</param>
-        /// <param name="snowing">冬天、没下雨、气温够低的日子里飘雪（只在室外）。</param>
-        public void Sync(bool room, bool sheltered, bool raining, Bounds? floor = null, bool snowing = false)
+        /// <param name="snowing">会飘雪的冬日，只在室外显示。</param>
+        /// <param name="autumn">秋天可在干燥的室外显示落叶。</param>
+        public void Sync(bool room, bool sheltered, bool raining, Bounds? floor, bool snowing, bool autumn)
         {
             float night = Shader.GetGlobalFloat(NightId);
             bool indoor = room || sheltered;
             bool snow = !indoor && !raining && snowing;
-            bool leaves = !indoor && !raining && !snow && night < .85f;
+            bool leaves = autumn && !indoor && !raining && !snow && night < .85f;
 
             var focus = Focus(indoor ? 1.1f : 0f, out float span);
             var dust = new Color(1f, .96f, .86f, Mathf.Lerp(.55f, .22f, night));
@@ -415,8 +416,8 @@ namespace PCShopSell.Game.Runtime
             var gradient = new Gradient { mode = GradientMode.Fixed };
             gradient.SetKeys(new[]
             {
-                new GradientColorKey(new Color(.55f, .68f, .30f), .25f), new GradientColorKey(new Color(.86f, .70f, .28f), .5f),
-                new GradientColorKey(new Color(.80f, .46f, .20f), .75f), new GradientColorKey(new Color(.95f, .93f, .86f), 1f)
+                new GradientColorKey(new Color(.48f, .48f, .25f), .25f), new GradientColorKey(new Color(.70f, .54f, .27f), .5f),
+                new GradientColorKey(new Color(.66f, .38f, .17f), .75f), new GradientColorKey(new Color(.52f, .33f, .20f), 1f)
             }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
             var palette = new ParticleSystem.MinMaxGradient(gradient) { mode = ParticleSystemGradientMode.RandomColor };
             return palette;

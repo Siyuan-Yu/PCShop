@@ -13,6 +13,7 @@ namespace PCShopSell.Game.UI
         private Vector2 _projectionSize;
         private bool _emphasized;
         private bool _crispOutline;
+        private bool _dashed;
         protected override void OnEnable()
         {
             // Also repair objects created before the renderer requirement was introduced.
@@ -20,10 +21,11 @@ namespace PCShopSell.Game.UI
             base.OnEnable();
         }
         public void Initialize(Vector2[] projectedCorners, Color tint, bool emphasized = false, bool crispOutline = false,
-            Vector2 projectionSize = default)
+            Vector2 projectionSize = default, bool dashed = false)
         {
             raycastTarget = false; color = tint; _emphasized=emphasized; _crispOutline = crispOutline;
             _projectionSize = projectionSize;
+            _dashed = dashed;
             var points = projectedCorners.Select(p => new Vector2(p.x, -p.y)).Distinct().OrderBy(p => p.x).ThenBy(p => p.y).ToArray();
             var hull = new List<Vector2>();
             foreach (var point in points)
@@ -47,7 +49,7 @@ namespace PCShopSell.Game.UI
             Vector2 scale = _projectionSize.x > 0 && _projectionSize.y > 0
                 ? new Vector2(rectTransform.rect.width / _projectionSize.x, rectTransform.rect.height / _projectionSize.y)
                 : Vector2.one;
-            var fill = new Color(color.r, color.g, color.b, _crispOutline ? .12f : .28f);
+            var fill = new Color(color.r, color.g, color.b, _crispOutline ? (_emphasized ? .30f : .22f) : .28f);
             Vector2 center = Vector2.zero; foreach (var point in _outline) center += point; center /= _outline.Length;
             mesh.AddVert(Vector2.Scale(center, scale), fill, Vector2.zero);
             foreach (var point in _outline) mesh.AddVert(Vector2.Scale(point, scale), fill, Vector2.zero);
@@ -55,8 +57,10 @@ namespace PCShopSell.Game.UI
             if (_crispOutline)
             {
                 // A light outer stroke keeps the status color readable on grass, roofs and roads.
-                AddStroke(mesh, new Color32(255, 248, 232, 255), _emphasized ? 9 : 6, scale);
-                AddStroke(mesh, color, _emphasized ? 5 : 3, scale);
+                AddStroke(mesh, new Color32(255, 252, 243, 255), _emphasized ? 7 : 4.5f, scale, _dashed && !_emphasized);
+                if (_emphasized && _dashed)
+                    AddStroke(mesh, AgencyStreetMap.RentalAvailable, 4.5f, scale);
+                AddStroke(mesh, color, _emphasized && !_dashed ? 4 : 2.5f, scale, _dashed);
                 return;
             }
             for (int layer = 0; layer < 3; layer++)
@@ -67,22 +71,41 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private void AddStroke(VertexHelper mesh, Color tint, float width, Vector2 scale)
+        private void AddStroke(VertexHelper mesh, Color tint, float width, Vector2 scale, bool dashed = false)
         {
+            const float dashLength = 7, dashGap = 4;
+            float phase = 0;
             for (int i = 0; i < _outline.Length; i++)
             {
                 var a = Vector2.Scale(_outline[i], scale);
                 var b = Vector2.Scale(_outline[(i + 1) % _outline.Length], scale);
                 var delta = b - a;
                 var normal = new Vector2(-delta.y, delta.x).normalized * width * .5f;
-                int start = mesh.currentVertCount;
-                mesh.AddVert(a + normal, tint, Vector2.zero);
-                mesh.AddVert(b + normal, tint, Vector2.zero);
-                mesh.AddVert(b - normal, tint, Vector2.zero);
-                mesh.AddVert(a - normal, tint, Vector2.zero);
-                mesh.AddTriangle(start, start + 1, start + 2);
-                mesh.AddTriangle(start, start + 2, start + 3);
+                if (!dashed) AddStrokeSegment(mesh, a, b, normal, tint);
+                else
+                {
+                    float length = delta.magnitude;
+                    for (float start = -phase; start < length; start += dashLength + dashGap)
+                    {
+                        float end = Mathf.Min(length, start + dashLength);
+                        if (end <= 0) continue;
+                        AddStrokeSegment(mesh, a + delta * (Mathf.Max(start, 0) / length),
+                            a + delta * (end / length), normal, tint);
+                    }
+                    phase = (phase + length) % (dashLength + dashGap);
+                }
             }
+        }
+
+        private static void AddStrokeSegment(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 normal, Color tint)
+        {
+            int start = mesh.currentVertCount;
+            mesh.AddVert(a + normal, tint, Vector2.zero);
+            mesh.AddVert(b + normal, tint, Vector2.zero);
+            mesh.AddVert(b - normal, tint, Vector2.zero);
+            mesh.AddVert(a - normal, tint, Vector2.zero);
+            mesh.AddTriangle(start, start + 1, start + 2);
+            mesh.AddTriangle(start, start + 2, start + 3);
         }
     }
 }

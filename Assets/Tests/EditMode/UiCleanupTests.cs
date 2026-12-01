@@ -139,6 +139,51 @@ namespace PCShopSell.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SleepTransitionOwnsItsFadeAndReleasesInput(bool sleepThrows)
+        {
+            using var rig = new Rig();
+            bool previousEffects = UiFx.ForceEnabled;
+            bool? bedResult = null;
+            bool Sleep()
+            {
+                if (sleepThrows) throw new InvalidOperationException("睡眠请求异常");
+                return false;
+            }
+
+            var transition = (System.Collections.IEnumerator)rig.Call("PlaySleepTransition",
+                (Func<bool>)Sleep, (Action<bool>)(slept => bedResult = slept));
+            UiFx.ForceEnabled = true;
+            try
+            {
+                Assert.True(transition.MoveNext());
+                Assert.True(rig.S.Time.IsHeld);
+                var screen = rig.Components<Transform>().Single(t => t.name == "Window_睡眠转场");
+                var fade = screen.GetComponents<CanvasGroup>().Single();
+                UiFx.Tick(.1f);
+                Assert.AreEqual(0f, fade.alpha, "遮罩透明度应由睡眠协程控制");
+
+                if (sleepThrows)
+                    Assert.Throws<InvalidOperationException>(() => transition.MoveNext());
+                else
+                {
+                    Assert.True(transition.MoveNext());
+                    Assert.False(transition.MoveNext());
+                }
+
+                Assert.AreEqual(false, bedResult);
+                Assert.False(fade.blocksRaycasts);
+                Assert.False(rig.Ui.AnyModalOpen);
+                Assert.False(rig.S.Time.IsHeld);
+            }
+            finally
+            {
+                ((IDisposable)transition).Dispose();
+                UiFx.ForceEnabled = previousEffects;
+            }
+        }
+
         [Test]
         public void SpaceIsReservedFromUiSubmitWhileEnterAndControllerStillSubmit()
         {
@@ -539,8 +584,9 @@ namespace PCShopSell.Tests
             Assert.True(rig.Components<Text>().Any(label => label.text == "在场人物"));
         }
 
-        [Test]
-        public void SecondShopTaskAnnouncesOnceWithoutLockingTravelOrTime()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SecondShopTaskAnnouncesOnceWithoutLockingTravelOrTime(bool bankRewardPending)
         {
             using var rig = new Rig();
             var session = rig.S;
@@ -551,6 +597,10 @@ namespace PCShopSell.Tests
             foreach (var quest in Quests.All.TakeWhile(quest => quest.Id != "second_shop"))
                 session.Flags.Add("tutorial:" + quest.Id);
             session.Flags.Add("tutorial:completion-pending:bank_securities");
+            if (bankRewardPending)
+                session.Ledger.Credit(session.Clock.Today, "任务奖励", Quests.CompletionCashReward,
+                    Quests.Get("bank_securities").Title,
+                    new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: "quest-reward:bank_securities"));
             session.FocusOpeningTravelTutorial(true);
             session.Time.SetPaused(false);
             Assert.True(session.RequiredTutorialPaused);
@@ -561,6 +611,15 @@ namespace PCShopSell.Tests
             Assert.AreEqual("second_shop", session.CurrentQuest()?.Id);
             Assert.True(session.OpeningGuidesFinished);
             Assert.False(session.RequiredTutorialPaused || rig.Ui.RequiredTutorialControlVisible);
+            if (bankRewardPending)
+            {
+                Assert.AreEqual("bank_securities", session.PendingQuestCompletion()?.Id);
+                var reward = rig.Components<Transform>().Single(t => t.name == "Window_任务完成");
+                Assert.That(reward.GetComponentsInChildren<Text>().Any(t => t.text.Contains("获得：现金 " + Quests.CompletionCashReward)));
+                var balance = session.Ledger.Balance;
+                rig.ClickCaption("继续游戏");
+                Assert.AreEqual(balance, session.Ledger.Balance);
+            }
             Assert.IsNull(session.PendingQuestCompletion());
             var announcement = rig.Components<Transform>().Single(t => t.name == "Window_新任务");
             Assert.That(announcement.GetComponentsInChildren<Text>().Any(t => t.text.Contains("开第二家店")));

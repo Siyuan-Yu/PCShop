@@ -28,7 +28,8 @@ namespace PCShopSell.Core.Session
 
         public CityPersonState BartenderAt(Place place) => place?.Business != "venue_bar" ? null : PeopleInPlace(place.Id)
             .Where(person => IsOnDutyVenueNpc(place, person)
-                && CityPerson(person.PersonId)?.Role?.Contains("吧台") == true)
+                && CityPerson(person.PersonId)?.Role is string role
+                && (role.Contains("吧台") || role.Contains("调酒")))
             .OrderBy(person => person.PersonId != "life_bartender")
             .FirstOrDefault();
 

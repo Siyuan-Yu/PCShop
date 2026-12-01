@@ -57,6 +57,7 @@ namespace PCShopSell.Game
         private CrowdView _crowd;
         private Transform _actors;
         private Transform _policeRoot;
+        internal GameObject StreetPatrolActors => _policeRoot != null ? _policeRoot.gameObject : null;
         private Place _pendingEnter;
         private string _sleepDestinationId;
         private bool _wasChasing;
@@ -246,13 +247,14 @@ namespace PCShopSell.Game
 
         // ---------- 对 UI 暴露的操作 ----------
 
-        public void NewGame() => EnterGame(() => Ui.CreateCharacter(identity =>
-        {
-            var session = NewSession();
-            session.InitializeCharacter(identity);
-            StartSession(session);
-            Ui.ShowOpeningCinematic();
-        }));
+        public void NewGame() => EnterGame(() => Ui.ShowOpeningCinematic(cinematicSeen =>
+            Ui.CreateCharacter(identity =>
+            {
+                var session = NewSession();
+                session.InitializeCharacter(identity);
+                StartSession(session);
+                Ui.ShowIntro(cinematicSeen);
+            })));
 
         internal void EnterGame(Action enter)
         {
@@ -633,12 +635,12 @@ namespace PCShopSell.Game
                 Ui?.RefreshWorldLoading();
                 return;
             }
+            if (Ui.HandleOpeningCinematicInput()) return;
             if (Session == null)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) Ui?.CloseTopWindow();
                 return;
             }
-            if (Ui.HandleOpeningCinematicInput()) return;
             float dt = Time.unscaledDeltaTime;
             if (Session.IsTimeAdvancing)
             {
@@ -875,15 +877,16 @@ namespace PCShopSell.Game
         }
 
         /// <summary>冬天、没下雨的日子里每四天有一天飘雪（只是氛围，不影响玩法；游戏里的冬天气温只有十来度，所以不看气温）。</summary>
-        private bool IsSnowDay() => Session != null && !Session.CityIsRaining
-            && CityWeather.Season(Session.Clock.Now.TotalMinutes) == "冬"
+        private bool IsSnowDay(string season) => Session != null && !Session.CityIsRaining
+            && season == "冬"
             && Session.Clock.Today.TotalDays % 4 == 1;
 
         private void UpdateWeather(bool room, bool sheltered)
         {
             bool raining = Session.CityIsRaining && !sheltered;
             _rain.Sync(raining);
-            _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay());
+            string season = CityWeather.Season(Session.Clock.Now.TotalMinutes);
+            _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay(season), season == "秋");
             float paintedDaylight = 0, heading = 0;
             Vector3 quarterCenter = Vector3.zero;
             if (!room && City.IsLakeCity && World.Places.TryGetValue("home",out var oldHome))

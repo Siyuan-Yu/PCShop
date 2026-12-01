@@ -43,6 +43,7 @@ namespace PCShopSell.Game.Runtime
             public bool ReturningItem;
             public PayChannel? PendingPayment;
             public bool PendingEmployeeCheckout;
+            public bool ReservesCounter;
             public bool Greeted;
             public float PaymentWalkUntil;
             public Vector3 PickSpot;
@@ -1116,7 +1117,7 @@ namespace PCShopSell.Game.Runtime
                         _counterFoot = e.Foot;
                         _counterRot = rot;
                         _counterSize = new Vector2((float)e.Def.Width, (float)e.Def.Depth);
-                        _counterFront = Origin + pos + front * 0.9f;
+                        _counterFront = Origin + pos + front * 1.02f;
                         _counterBack = pos - front * 0.55f;
                         // 沿收银台长边排队，朝前墙（门）那头排
                         Vector3 axis = rot * Vector3.right;
@@ -1468,6 +1469,18 @@ namespace PCShopSell.Game.Runtime
             int queueIndex = 0;
             var queueIds = _customerQueueIndices; queueIds.Clear();
             foreach (ShopCustomer c in shop.Queue) queueIds[c.Id] = queueIndex++;
+            // A sale leaves the simulation queue before its visible payment and departure have finished.
+            bool counterReserved = _stagedPayer?.ReservesCounter == true;
+            if (_stagedPayer == null && _hasCounter)
+            {
+                foreach (var entry in _payments)
+                {
+                    if (entry.Value.Channel == PayChannel.SelfCheckout || !_visitors.TryGetValue(entry.Key, out var payer)
+                        || !CanStagePayment(payer, QueueSpot(0), entry.Value.Channel)) continue;
+                    counterReserved = true;
+                    break;
+                }
+            }
 
             foreach (ShopCustomer c in shop.ActiveCustomers)
             {
@@ -1561,7 +1574,7 @@ namespace PCShopSell.Game.Runtime
                             v.Phase = 2;
                         }
                     }
-                    if (v.Phase == 2) v.Target = QueueSpot(qi);
+                    if (v.Phase == 2) v.Target = QueueSpot(qi + (counterReserved ? 1 : 0));
                 }
                 else if (v.Phase == 0 && Reached(v))
                 {
@@ -1581,6 +1594,8 @@ namespace PCShopSell.Game.Runtime
                     }
                 }
                 if (!v.Motion.InteractionPlaying) Move(v, dt);
+                if (waiting && v.Phase == 2 && !v.Motion.InteractionPlaying && Reached(v))
+                    v.Go.transform.rotation = Quaternion.LookRotation(_counterRot * Vector3.forward);
                 if (dt > 0 && _salesGreeters.Count != 0) GreetArrivingCustomer(v);
                 var visiblePerson = s.CityPerson(c.PersonId);
                 if (visiblePerson != null) _emotes.Add(new EmoteInfo { Pos = v.Go.transform.position + Vector3.up * 2.45f,
@@ -1622,14 +1637,13 @@ namespace PCShopSell.Game.Runtime
                 bool paid = !_leaveReasons.ContainsKey(id);
                 if (_payments.Remove(id, out var payment))
                 {
-                    bool anonymous = string.IsNullOrEmpty(v.PersonId);
                     Vector3 payStand = payment.Channel == PayChannel.SelfCheckout ? SelfCheckoutStand() : QueueSpot(0);
-                    bool atPayment = PlanarDistance(v.Go.transform.position, payStand) <= .35f;
-                    if (_stagedPayer == null && _hasCounter && v.Go.transform.position.z >= Origin.z && (anonymous || atPayment))
+                    if (_stagedPayer == null && _hasCounter && CanStagePayment(v, payStand, payment.Channel))
                     {
                         _stagedPayer = v;
                         v.PendingPayment = payment.Channel;
                         v.PendingEmployeeCheckout = !payment.Player && payment.Channel != PayChannel.SelfCheckout;
+                        v.ReservesCounter = payment.Channel != PayChannel.SelfCheckout;
                         v.PaymentWalkUntil = _now + 2f;
                         v.Via.Clear();
                         v.Target = payStand;
@@ -1651,7 +1665,7 @@ namespace PCShopSell.Game.Runtime
                     v.Via.Clear();
                     v.Target = v.PickSpot;
                 }
-                else if (!v.PendingPayment.HasValue) SendOut(v);
+                else if (!v.PendingPayment.HasValue) SendOut(v, clearCounter: paid && _hasCounter && v.Phase == 2);
                 _leaveReasons.Remove(id);
                 if (!string.IsNullOrEmpty(v.PersonId) && !v.PendingPayment.HasValue)
                 {
@@ -1679,18 +1693,20 @@ namespace PCShopSell.Game.Runtime
                         FigureInteraction gesture = channel == PayChannel.Cash ? FigureInteraction.Cash : FigureInteraction.Scan;
                         FaceInteraction(v.Go.transform, target, gesture);
                     }
-                    if (string.IsNullOrEmpty(v.PersonId)) SendOut(v);
+                    if (string.IsNullOrEmpty(v.PersonId)) SendOut(v, clearCounter: v.ReservesCounter);
                     continue;
                 }
                 if (_stagedPayer == v)
                 {
-                    _stagedPayer = null;
                     if (!string.IsNullOrEmpty(v.PersonId))
                     {
+                        _stagedPayer = null;
                         Kill.It(v.Go);
                         _leaving.RemoveAt(i);
                         continue;
                     }
+                    if (!v.ReservesCounter || PlanarDistance(v.Go.transform.position, QueueSpot(0)) >= CounterQueueSpacing)
+                        _stagedPayer = null;
                 }
                 if (v.DropFirst && !v.Dropped && Reached(v))
                 {
@@ -1711,6 +1727,7 @@ namespace PCShopSell.Game.Runtime
                 {
                     if (Reached(v))
                     {
+                        if (_stagedPayer == v) _stagedPayer = null;
                         Kill.It(v.Go);
                         _leaving.RemoveAt(i);
                         continue;
@@ -1771,10 +1788,17 @@ namespace PCShopSell.Game.Runtime
             return $"<size=13><color=#6B6F78>{action}</color></size>";
         }
 
+        private const float CounterQueueSpacing = 1.10f;
+
+        private static bool CanStagePayment(Visitor visitor, Vector3 stand, PayChannel channel) =>
+            visitor.Go.transform.position.z >= Origin.z &&
+            (PlanarDistance(visitor.Go.transform.position, stand) <= .35f ||
+                channel == PayChannel.SelfCheckout && string.IsNullOrEmpty(visitor.PersonId));
+
         /// <summary>排队的第 k 个位置：沿柜台长边排，接近前墙或侧墙时转向。</summary>
         private Vector3 QueueSpot(int k)
         {
-            float run = k * 0.75f;
+            float run = k * CounterQueueSpacing;
             Vector3 p = ClampIndoorNpc(_counterFront);
             Vector3 q = _queueDir;
             // 沿 q 能直着走多远：直到离前墙 1.9 米，或离左右墙 0.9 米
@@ -1815,10 +1839,11 @@ namespace PCShopSell.Game.Runtime
             bool inside = v.Go.transform.position.z >= Origin.z;
             float pace = inside ? 1f : (float)Vehicles.WalkingSpeedMultiplier;
             float step = OwnerWalkSpeed*pace*(float)CityTravelTiming.NpcWalkSpeedFactor*dt/(float)TimeController.WorldRate;
-            if (MoveNpc(v.Go.transform,v.Route,goal,step,indoorGoal) && via) v.Via.RemoveAt(0);
+            Visitor queueVisitor = inside && !v.Leaving && v.Phase == 2 ? v : null;
+            if (MoveNpc(v.Go.transform,v.Route,goal,step,indoorGoal,queueVisitor) && via) v.Via.RemoveAt(0);
         }
 
-        private bool MoveNpc(Transform actor,NpcRoute route,Vector3 goal,float step,bool indoorGoal)
+        private bool MoveNpc(Transform actor,NpcRoute route,Vector3 goal,float step,bool indoorGoal,Visitor queueVisitor = null)
         {
             Vector3 p = actor.position;
             if (route.LayoutVersion != _decor.Version || route.Indoors != indoorGoal
@@ -1834,8 +1859,14 @@ namespace PCShopSell.Game.Runtime
             float distance = delta.magnitude;
             if (distance > 1e-5f)
             {
-                actor.position = p+delta/distance*Mathf.Min(distance,step);
-                actor.rotation = Quaternion.LookRotation(delta);
+                Vector3 direction = delta/distance;
+                if (queueVisitor != null && step > 0)
+                    step = LimitQueueStep(queueVisitor, p, direction, Mathf.Min(step, distance));
+                if (step > 0)
+                {
+                    actor.position = p+direction*Mathf.Min(distance,step);
+                    actor.rotation = Quaternion.LookRotation(direction);
+                }
             }
             // Reach the corner itself before changing direction so the next segment cannot cut through the wall.
             if (distance > step + 1e-5f) return false;
@@ -1846,6 +1877,26 @@ namespace PCShopSell.Game.Runtime
 
         private const float BodyRadius = .43f;
         private const float DoorwayHalfWidth = .25f;
+
+        private float LimitQueueStep(Visitor moving, Vector3 start, Vector3 direction, float step)
+        {
+            const float separation = BodyRadius * 2 + .04f;
+            foreach (Visitor visitor in _visitors.Values)
+                if (visitor != moving && visitor.Phase == 2) LimitAgainst(visitor);
+            if (_stagedPayer?.ReservesCounter == true) LimitAgainst(_stagedPayer);
+            return step;
+
+            void LimitAgainst(Visitor visitor)
+            {
+                Vector3 offset = Flat(visitor.Go.transform.position - start);
+                float ahead = Vector3.Dot(offset, direction);
+                if (ahead <= 0 || ahead > step + separation) return;
+                float sideSquared = offset.sqrMagnitude - ahead * ahead;
+                if (sideSquared >= separation * separation) return;
+                float contact = ahead - Mathf.Sqrt(separation * separation - sideSquared);
+                step = Mathf.Min(step, Mathf.Max(0, contact));
+            }
+        }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
 
@@ -1988,10 +2039,19 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <summary>出门，拐上人行道，往街的一头走掉。</summary>
-        private void SendOut(Visitor v)
+        private void SendOut(Visitor v, bool clearCounter = false)
         {
             float side = _rng.NextDouble() < 0.5 ? -1f : 1f;
             v.Via.Clear();
+            if (clearCounter)
+            {
+                Vector3 start = v.Go.transform.position;
+                Vector3 aisle = start + (_counterRot * Vector3.back) * (CounterQueueSpacing + .12f);
+                var from = new Vector2(start.x, start.z);
+                var to = new Vector2(aisle.x, aisle.z);
+                if (FitsNpcWalls(to) && !_walkAround.Any(blocker => SegmentHits(from, to, blocker)))
+                    v.Via.Add(aisle);
+            }
             if (v.Go.transform.position.z >= Origin.z-BodyRadius)
                 v.Via.Add(Origin + new Vector3(_doorX, 0, 0.6f));
             float z = SidewalkZ(_rng);

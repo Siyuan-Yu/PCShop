@@ -1,5 +1,19 @@
 # 美术/音频资源登记（AI 生成必填）
 
+## 2026-12-01 游戏字体与商用授权
+
+核对项目随包字体、运行时 UI、世界文字和签名。简体中文和英文正文使用 Noto Sans CJK SC，日文正文使用 Noto Sans CJK JP。两套正文字体都引用 Noto Sans Symbols 2 补足折叠箭头、勾叉和星号。创建角色与房产合同共用签名样式。拉丁与西里尔字母优先使用 Caveat，中文签名使用霞鹜文楷轻便版，日文界面优先以 Klee One 显示可覆盖的姓名。签名字体缺字时，选择能覆盖整段姓名的另一款随包字体，最后回退到界面正文。
+
+| 随包字体 | 上游版本与来源 |
+| --- | --- |
+| Noto Sans CJK SC / JP Regular | 2.004。[原始字体](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/OTF) · [授权](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE) |
+| Noto Sans Symbols 2 Regular | 2.008。[原始字体与授权](https://github.com/google/fonts/tree/main/ofl/notosanssymbols2) |
+| Caveat Regular | 2.000。[原始字体](https://github.com/googlefonts/caveat/blob/main/fonts/ttf/Caveat-Regular.ttf) · [授权](https://github.com/googlefonts/caveat/blob/main/OFL.txt) |
+| 霞鹜文楷轻便版 Regular | 1.530。[原始字体](https://github.com/lxgw/LxgwWenKai-Lite/releases/tag/v1.530) · [授权](https://github.com/lxgw/LxgwWenKai-Lite/blob/main/OFL.txt) |
+| Klee One Regular | 1.100。[原始字体与授权](https://github.com/google/fonts/tree/main/ofl/kleeone) |
+
+以上六个原版字体文件为 SIL Open Font License 1.1，可随商用游戏分发。版权声明和许可证全文位于 [StreamingAssets/FontLicenses](../Assets/StreamingAssets/FontLicenses)。旧桌面流程在本机调用微软雅黑、Yu Gothic UI、Arial、楷体等系统字体，项目未收录这些字体文件。旧版评审脚本仍有微软字体调用，用于独立的评审图片制作。已核查中日英菜单、运行时资源数据与常见签名样例的字体字符表。玩家自填的罕见字及其他文字体系的覆盖取决于随包字体。既有图片和视频中的文字若已固化为画面像素，其原始字体授权需查对应制作来源。[OFL 官方说明](https://openfontlicense.org/ofl-faq/) · [微软字体再分发说明](https://learn.microsoft.com/en-us/typography/fonts/font-faq)
+
 ## 2026-11-28 素材清理与交接
 
 清理 11 张仍在 Unity `Resources` 的过程图和 129 张退役复古头像的工程副本。感情线 24 张 CG、私服头像与表情资源随当前版本交付。[清理范围、字节统计和原图历史](165-current-handoff-and-resource-cleanup-2026-11-28.md#过程图清理)

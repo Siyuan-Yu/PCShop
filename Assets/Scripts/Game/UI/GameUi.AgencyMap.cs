@@ -39,7 +39,7 @@ namespace PCShopSell.Game.UI
             raw.gameObject.AddComponent<RectMask2D>();
             var view = raw.gameObject.AddComponent<AgencyStreetMap>();
             view.Initialize(_ctrl, _agencyViewState, units, 1120, 650,
-                pedestrianBands: _showAgencyFlow ? AgencyPedestrianBands(units,agency) : null);
+                pedestrianBands: _showAgencyFlow ? AgencyPedestrianBands(units,agency) : null, agencyOverview: true);
             var overlay = Ui.Rect(raw, "MapAnnotations").Fill();
             var zoom = Ui.Label(map, "", 16, TextAnchor.MiddleCenter, Ui.Dim);
             AgencyAt(zoom.rectTransform, 664, 8, 62, 30);
@@ -73,7 +73,7 @@ namespace PCShopSell.Game.UI
             AgencyMapKey(map, 432, PropertyOwnedColor, "已购");
             AgencyMapKey(map, 532, PropertyRentedColor, "已租");
             AgencyMapKey(map, 632, AgencyLocationColor, "当前中介", pin: true);
-            AgencyMapText(map, residential ? "点击住宅标记查看租购条件" : "点击建筑、名称或圆点查看租购条件",
+            AgencyMapText(map, residential ? "点击住宅标记查看租购条件" : "点击建筑或标记查看租购条件",
                 14, 780, 702, 324, 26, Ui.Dim, TextAnchor.MiddleRight);
         }
 
@@ -92,90 +92,95 @@ namespace PCShopSell.Game.UI
         }
 
         private static void AgencyMapGlow(RectTransform overlay, AgencyStreetMap view, string name, PlaceVisual building,
-            Color color, bool emphasized = false)
+            Color color, bool emphasized = false, bool dashed = false)
         {
+            var bounds = view.MainBuildingBounds(building);
+            var corners = AgencyStreetMap.Corners(bounds).Select(building.Root.transform.TransformPoint).Select(view.Project).ToArray();
+            if (corners.All(p => p.x < -4) || corners.All(p => p.x > view.Width + 4)
+                || corners.All(p => p.y < -4) || corners.All(p => p.y > view.Height + 4)) return;
             var rect = Ui.Rect(overlay, name);
             rect.pivot = new Vector2(0, 1);
             rect.Fill();
             rect.gameObject.AddComponent<AgencyBuildingGlow>().Initialize(
-                AgencyStreetMap.Corners(view.BoundsOf(building)).Select(view.Project).ToArray(), color, emphasized,
-                crispOutline: true, projectionSize: new Vector2(view.Width, view.Height));
+                corners, color, emphasized, crispOutline: true, projectionSize: new Vector2(view.Width, view.Height), dashed: dashed);
         }
 
         private void BuildAgencyMapAnnotations(RectTransform overlay, AgencyStreetMap view, Place[] units, Place agency)
         {
             Ui.Clear(overlay);
-            if (_agencySelectedId != null && S.City.HasPlace(_agencySelectedId))
-                AddCompetitionRing(overlay, view, S.City.GetPlace(_agencySelectedId));
+            var outlines = Ui.Rect(overlay, "AgencyPropertyOutlines").Fill();
+            var pins = Ui.Rect(overlay, "AgencyPlacePins").Fill();
+            var labels = Ui.Rect(overlay, "AgencySelectedLabels").Fill();
+            var occupied = new List<Rect>();
             foreach (var place in units)
             {
                 if (place.Kind == PlaceKind.Agency || !view.CanSelect(place.Id)
                     || !_ctrl.World.Places.TryGetValue(place.Id, out var building)) continue;
-                var color = AgencyPropertyMapColor(place);
+                var tint = AgencyPropertyMapColor(place);
                 bool selected = place.Id == _agencySelectedId;
-                if (color.HasValue || selected)
-                    AgencyMapGlow(overlay, view, "PropertyOutline_" + place.Id, building, color ?? AgencyInk, selected);
-            }
-            if(_ctrl.World.Places.TryGetValue(agency.Id,out var agentBuilding))AgencyMapGlow(overlay, view, "CurrentAgencyGlow",agentBuilding,AgencyLocationColor);
-            var pins = Ui.Rect(overlay, "AgencyPlacePins").Fill();
-            var occupied=new List<Rect>();
-            void Badge(PlaceVisual building,string name,string text,Color color,Color ink,float width)
-            {
-                var bounds=view.BoundsOf(building);
-                var roof=view.Project(new Vector3(bounds.center.x,bounds.max.y+1,bounds.center.z));
-                bool outside=roof.x<0||roof.x>view.Width||roof.y<0||roof.y>view.Height;
-                var box=AgencyNameBox(roof,width,occupied,view.Width,view.Height,50);occupied.Add(box);
-                var anchor=view.Project(building.Entrance+Vector3.up*.25f);
-                AgencyMapLine(overlay,new Vector2(box.center.x,box.yMax),anchor,color);
-                var pin=AgencyBlock(overlay,name+"Pin",color,anchor.x-7,anchor.y-7,14,14);pin.sprite=CircleSprite();pin.raycastTarget=false;
-                var panel=AgencyBlock(overlay,name,color,box.x,box.y,box.width,box.height);panel.raycastTarget=false;
-                var label=Ui.Label(panel.transform,text+(outside?"（画面外）":""),15,TextAnchor.MiddleCenter,ink);
-                label.rectTransform.Fill(4);label.raycastTarget=false;
-            }
-            if(agentBuilding!=null)
-                Badge(agentBuilding,"CurrentAgencyMarker","<b>● 当前中介 · 你在这里</b>\n"+agency.Name,AgencyLocationColor,Color.white,286);
-            if(_agencySelectedId!=null&&_ctrl.World.Places.TryGetValue(_agencySelectedId,out var chosen)&&chosen.Place.Kind!=PlaceKind.Agency)
-            {
-                string status = AgencyStatus(chosen.Place, AgencyListing(chosen.Place));
-                Badge(chosen,"SelectedPropertyMarker",
-                    $"<b>✓ 已选中 · {status}</b>\n"
-                    +(S.IsMyShop(chosen.Place)?S.PlaceTitle(chosen.Place):chosen.Place.Name),
-                    AgencyPropertyMapColor(chosen.Place) ?? Ui.PanelBg,AgencyInk,300);
-            }
-            foreach(var place in units)
-            {
-                if (!view.CanSelect(place.Id) || place.Id == agency.Id || place.Id == _agencySelectedId) continue;
-                bool owned = OwnsPropertyAt(place), rented = LeasesPropertyAt(place);
-                var listing = AgencyListing(place);
-                if(!_ctrl.World.Places.TryGetValue(place.Id,out var building))continue;
-                var bounds=view.BoundsOf(building);
-                Vector2 roof=view.Project(new Vector3(bounds.center.x,bounds.max.y+.6f,bounds.center.z));
-                if(roof.x<0||roof.x>view.Width||roof.y<0||roof.y>view.Height)continue;
-                string name=S.IsMyShop(place)?S.PlaceTitle(place):place.Name;
-                string tip = name + "\n" + AgencyStatus(place, listing);
-                if (view.Zoom < 1.6f && !owned && !rented && listing == null)
+                Vector2 roof = view.ProjectRoof(building);
+                bool visible = OnMap(roof);
+                if (tint.HasValue)
                 {
-                    var pin = AgencyBlock(pins, "AgencyPlacePin_" + place.Id, Ui.PanelBg, roof.x - 7, roof.y - 7, 14, 14);
-                    pin.sprite = CircleSprite();
-                    pin.type = Image.Type.Simple;
-                    pin.raycastTarget = true;
-                    var border = pin.gameObject.AddComponent<Outline>();
-                    border.effectColor = AgencyInk;
-                    var target = pin.gameObject.AddComponent<Button>();
-                    target.targetGraphic = pin;
-                    target.onClick.AddListener(() => view.Selected?.Invoke(place.Id));
-                    target.Tip(tip);
-                    continue;
+                    bool upcoming = tint.Value == AgencyStreetMap.RentalUpcoming;
+                    if (upcoming || tint.Value == AgencyStreetMap.RentalAvailable)
+                        AgencyMapGlow(outlines, view, "PropertyOutline_" + place.Id, building,
+                            tint.Value, selected, dashed: upcoming);
+                    if (!visible) continue;
+                    string title = S.IsMyShop(place) ? S.PlaceTitle(place) : place.Name;
+                    var pin = DrawPin(pins, "AgencyPlacePin_" + place.Id, roof, tint.Value);
+                    var button = pin.gameObject.AddComponent<Button>();
+                    button.targetGraphic = pin;
+                    button.onClick.AddListener(() => view.Selected?.Invoke(place.Id));
+                    button.Tip(title + "\n" + AgencyStatus(place, AgencyListing(place)));
                 }
-                float width=Mathf.Clamp(name.Length*13+18,70,170);
-                Rect box=AgencyNameBox(roof,width,occupied,view.Width,view.Height);occupied.Add(box);
-                Color badgeColor = owned ? PropertyOwnedColor : rented ? PropertyRentedColor : new Color(.1f,.18f,.14f,.94f);
-                var button=Ui.Button(overlay,name,()=>view.Selected?.Invoke(place.Id),13,badgeColor);
-                button.Tip(tip);
-                button.name="AgencyName_"+place.Id;
-                AgencyAt((RectTransform)button.transform,box.x,box.y,box.width,box.height);
-                button.GetComponentInChildren<Text>().rectTransform.Fill(2);
             }
+
+            if (_ctrl.World.Places.TryGetValue(agency.Id, out var agentBuilding))
+                Badge(view.ProjectRoof(agentBuilding), "CurrentAgencyMarker", "<b>● 当前中介 · 你在这里</b>\n" + agency.Name,
+                    AgencyLocationColor, Color.white, 232, showPin: true);
+            if (_agencySelectedId != null && _ctrl.World.Places.TryGetValue(_agencySelectedId, out var chosen)
+                && chosen.Place.Kind != PlaceKind.Agency)
+            {
+                var place = chosen.Place;
+                var tint = AgencyPropertyMapColor(place);
+                string status = AgencyStatus(place, AgencyListing(place));
+                string title = S.IsMyShop(place) ? S.PlaceTitle(place) : place.Name;
+                Badge(view.ProjectRoof(chosen), "SelectedPropertyMarker", $"<b>✓ 已选中 · {status}</b>\n{title}",
+                    tint ?? Ui.PanelBg, tint.HasValue ? Color.white : AgencyInk, 256, showPin: !tint.HasValue);
+            }
+
+            bool OnMap(Vector2 point) => point.x >= 0 && point.x <= view.Width && point.y >= 0 && point.y <= view.Height;
+
+            void Badge(Vector2 roof, string name, string text, Color tint, Color ink, float width, bool showPin)
+            {
+                bool visible = OnMap(roof);
+                var box = AgencyNameBox(roof - Vector2.up * 13, width, occupied, view.Width, view.Height, 48);
+                occupied.Add(box);
+                if (visible)
+                {
+                    AgencyMapLine(labels, new Vector2(box.center.x, box.yMax), roof, tint);
+                    if (showPin) DrawPin(pins, name + "Pin", roof, tint).raycastTarget = false;
+                }
+                var panel = Ui.FlatPanel(labels, name, tint, new Color(1, 1, 1, .9f));
+                panel.raycastTarget = false;
+                AgencyAt(panel.rectTransform, box.x, box.y, box.width, box.height);
+                var label = Ui.Label(panel.transform, text + (visible ? "" : "（画面外）"), 15, TextAnchor.MiddleCenter, ink);
+                label.rectTransform.Fill(3);
+                label.raycastTarget = false;
+            }
+        }
+
+        private static Image DrawPin(Transform parent, string name, Vector2 roof, Color tint)
+        {
+            const float size = 28;
+            var pin = AgencyBlock(parent, name, tint, roof.x - size / 2, roof.y - size / 2, size, size);
+            Ui.Round(pin);
+            Ui.FlatBorder(pin, Color.white, 1.6f);
+            pin.raycastTarget = true;
+            var dot = AgencyBlock(pin.transform, "Dot", Color.white, 10, 10, 8, 8);
+            dot.sprite = CircleSprite();
+            return pin;
         }
 
         private AgencyStreetMap.PedestrianBand[] AgencyTrafficBands((Vector2 from, Vector2 to, float height, float width, double strength, string street)[] bands)

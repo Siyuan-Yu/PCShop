@@ -14,14 +14,16 @@ namespace PCShopSell.Game.UI
         private const float OpeningCinematicTimeout = 8f;
         private const double OpeningSkipHoldSeconds = 1;
         private Window _openingCinematic;
+        private Action<bool> _openingCinematicCompleted;
         private Image _openingSkipFill;
         private double? _openingSkipStartedAt;
 
-        internal void ShowOpeningCinematic()
+        internal void ShowOpeningCinematic(Action<bool> completed)
         {
-            if (!CanAnimateUi || Application.isBatchMode || !OpeningMealIntroPending)
+            if (_openingCinematic is { Closed: false }) return;
+            if (!CanAnimateUi || Application.isBatchMode)
             {
-                ShowIntro();
+                completed(false);
                 return;
             }
 
@@ -30,7 +32,7 @@ namespace PCShopSell.Game.UI
             {
                 if (!File.Exists(source))
                 {
-                    ShowIntro();
+                    completed(false);
                     return;
                 }
                 source = new Uri(source).AbsoluteUri;
@@ -51,6 +53,7 @@ namespace PCShopSell.Game.UI
                 showTitleBar: false, fullScreen: true);
 
             _openingCinematic = window;
+            _openingCinematicCompleted = completed;
             var cover = window.Root.GetComponent<Image>();
             cover.sprite = null;
             cover.color = Color.black;
@@ -71,6 +74,7 @@ namespace PCShopSell.Game.UI
             {
                 if (player != null) player.Stop();
                 _openingCinematic = null;
+                _openingCinematicCompleted = null;
                 _openingSkipFill = null;
                 _openingSkipStartedAt = null;
             };
@@ -111,7 +115,7 @@ namespace PCShopSell.Game.UI
             if (_openingSkipFill.fillAmount >= 1f)
             {
                 // The ring was rendered full in the previous frame.
-                FinishOpeningCinematic(window, enterTutorial: true);
+                FinishOpeningCinematic(window, cinematicSeen: true);
                 return true;
             }
 
@@ -163,15 +167,15 @@ namespace PCShopSell.Game.UI
             if (window.Closed) yield break;
 
             if (!ended) Debug.LogWarning("[开场影片] " + (error ?? "等待视频播放超时。"));
-            FinishOpeningCinematic(window, enterTutorial: ended);
+            FinishOpeningCinematic(window, cinematicSeen: ended);
         }
 
-        private void FinishOpeningCinematic(Window window, bool enterTutorial)
+        private void FinishOpeningCinematic(Window window, bool cinematicSeen)
         {
             if (window.Closed || _openingCinematic != window) return;
+            var completed = _openingCinematicCompleted;
             window.Close();
-            if (enterTutorial) S.Flags.Add(OpeningMealIntroSeen);
-            ShowIntro();
+            completed(cinematicSeen);
         }
     }
 }

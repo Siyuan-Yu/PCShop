@@ -101,8 +101,12 @@ namespace PCShopSell.Core.Session
 
         private static class QuestCompletionNotices
         {
-            internal static readonly (QuestDef Quest, string Flag)[] Entries = Quests.All
+            // Issuing the second-shop task ends the guided opening.
+            internal static readonly (QuestDef Quest, string Flag)[] OpeningEntries = Quests.All
+                .TakeWhile(q => q.Id != "second_shop")
                 .Select(q => (q, QuestCompletionNoticePrefix + q.Id)).ToArray();
+
+            internal static readonly HashSet<string> OpeningIds = OpeningEntries.Select(entry => entry.Quest.Id).ToHashSet();
         }
 
         public bool QuestCompleted(string id) => Flags.Contains("tutorial:" + id);
@@ -110,8 +114,17 @@ namespace PCShopSell.Core.Session
 
         public QuestDef PendingQuestCompletion()
         {
-            foreach (var (quest, flag) in QuestCompletionNotices.Entries)
-                if (quest.Id == "sale" ? OpeningSaleCompletionPending : Flags.Contains(flag)) return quest;
+            foreach (var (quest, flag) in QuestCompletionNotices.OpeningEntries)
+            {
+                // Keep the first-sale handoff for older saves still in the opening guide.
+                if (quest.Id == "sale")
+                {
+                    if (OpeningSaleCompletionPending && (!OpeningGuidesFinished || Flags.Contains(OpeningSaleCompletionFlag)))
+                        return quest;
+                }
+                else if (Flags.Contains(flag) && Ledger.HasSource(Quests.CashRewardSource(quest.Id)))
+                    return quest;
+            }
             return null;
         }
 
@@ -124,6 +137,7 @@ namespace PCShopSell.Core.Session
         private bool CompleteQuest(QuestDef quest)
         {
             if (!Flags.Add("tutorial:" + quest.Id)) return false;
+            bool newReward = !Ledger.HasSource(Quests.CashRewardSource(quest.Id));
             CreditQuestReward(quest.Id, quest.Title);
             quest.Grant?.Invoke(this);
             // Start the wait after both the first sale and the staffing lesson are complete, in either order.
@@ -131,12 +145,10 @@ namespace PCShopSell.Core.Session
                 _phoneQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (quest.Id == "phone") _scooterQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (quest.Id == "scooter") _bankQuestEarliestDay = Clock.Today.TotalDays + 1;
-            if (!OpeningGuidesFinished)
+            if (newReward && !OpeningGuidesFinished && QuestCompletionNotices.OpeningIds.Contains(quest.Id))
             {
                 if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
-                else if (Flags.Contains("tutorial:issued:" + quest.Id) && (quest.Chapter == 0 || RetailKind == "computer")
-                    && !(quest.Id == "community_goal" && FirstChapterTrialCompleted))
-                    Flags.Add(QuestCompletionNoticePrefix + quest.Id);
+                else Flags.Add(QuestCompletionNoticePrefix + quest.Id);
             }
             Say($"任务完成「{quest.Title}」，奖励 {quest.RewardText(this)}。");
             return true;

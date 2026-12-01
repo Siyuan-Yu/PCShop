@@ -948,10 +948,14 @@ namespace PCShopSell.Game.Runtime
             mesh.uv=uv;mesh.RecalculateNormals();mesh.RecalculateBounds();resources.Owned.Add(mesh);
             var go=new GameObject("RoadRibbon",typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);go.GetComponent<MeshFilter>().sharedMesh=mesh;go.GetComponent<MeshRenderer>().sharedMaterial=mat;
         }
+        private MotorWheelMotion _playerWheels;
+        private MotorWheelMotion[] _rivalWheels;
+
         public void Begin(RaceSimulation race)
         {
             foreach(Transform c in _moving)Destroy(c.gameObject);
-            _moving.gameObject.SetActive(true);_player=MotorVisual.Build(_moving,race.Model,MotorVisual.Paint(race.Model.Id));
+            _moving.gameObject.SetActive(true);
+            _player=MotorVisual.BuildDriven(_moving,race.Model,MotorVisual.Paint(race.Model.Id),out _playerWheels);
             BuildDriftEffects(race.Model);
             _previousRecoveries = race.Recoveries;
             _wasDrifting = false;
@@ -978,11 +982,12 @@ namespace PCShopSell.Game.Runtime
                 if (jacket != null && race.ProtectiveSuit) jacket.GetComponent<Renderer>().sharedMaterial = Mats.Lit(ArtDirection.Clay);
             }
             _rivals=new Transform[race.RivalProgress.Length];
+            _rivalWheels=new MotorWheelMotion[_rivals.Length];
             for(int i=0;i<_rivals.Length;i++)
             {
                 var model = race.RivalMotor(i);
                 var paint = Color.Lerp(MotorVisual.Paint(model.Id), i % 2 == 0 ? ArtDirection.Clay : ArtDirection.Blue, .30f + (i % 3) * .12f);
-                _rivals[i] = MotorVisual.Build(_moving, model, paint);
+                _rivals[i] = MotorVisual.BuildDriven(_moving, model, paint, out _rivalWheels[i]);
                 _rivals[i].name = i < race.Opponents.Count ? "Rival_" + race.Opponents[i].PersonId : "Rival_" + (i + 1);
             }
             Sync(race);
@@ -991,6 +996,8 @@ namespace PCShopSell.Game.Runtime
         {
             var pose = r.RenderPose;
             PlaceMotor(_player, pose.X, pose.Y, pose.Heading);
+            if (r.Recoveries != _previousRecoveries) _playerWheels?.ResetTracking();
+            _playerWheels?.Advance(_player.localPosition, _player.localRotation * Vector3.forward);
             if (r.Model.Kind == VehicleKind.Car)
             {
                 float pitch = (float)(r.BrakeInput * 2.4 - r.ThrottleInput * .65) * Mathf.Clamp01((float)r.DisplayKph/40);
@@ -1003,6 +1010,7 @@ namespace PCShopSell.Game.Runtime
             {
                 var position = r.RivalRenderPosition(i, out double heading);
                 PlaceMotor(_rivals[i], position.X, position.Y, heading);
+                _rivalWheels[i]?.Advance(_rivals[i].localPosition, _rivals[i].localRotation * Vector3.forward);
             }
         }
         internal Vector3 RivalNamePosition(int index) => _rivals[index].position + Vector3.up * 2.12f;
@@ -1059,6 +1067,38 @@ namespace PCShopSell.Game.Runtime
             if(!includeRider)return root;
             Prims.Box(root,"RiderJacket",new Vector3(0,1.15f,-.15f),new Vector3(.5f,.7f,.35f),Mats.Lit(ArtDirection.Ink));
             Prims.Shape(PrimitiveType.Sphere,root,"Helmet",new Vector3(0,1.7f,-.1f),Vector3.one*.48f,Mats.Lit(ArtDirection.Cream));return root;
+        }
+
+        internal static Transform BuildDriven(Transform parent, MotorModel model, Color color,
+            out MotorWheelMotion motion, bool includeRider = true)
+        {
+            motion = MotorCatalog.ClassOf(model.Kind) == 2 ? new MotorWheelMotion() : null;
+            return motion != null ? VehiclePropArt.Car(parent, model.Id, color, motion) : Build(parent, model, color, includeRider);
+        }
+    }
+
+    internal sealed class MotorWheelMotion
+    {
+        private readonly List<(Transform Pivot, float Radius)> _wheels = new();
+        private Vector3 _position, _forward;
+        private bool _tracking;
+
+        internal void Add(Transform pivot, float radius) => _wheels.Add((pivot, radius));
+        internal void ResetTracking() => _tracking = false;
+
+        internal void Advance(Vector3 position, Vector3 forward)
+        {
+            if (_tracking)
+            {
+                Vector3 displacement = position - _position;
+                Vector3 heading = (_forward + forward).normalized;
+                float distance = Vector3.Dot(displacement, heading);
+                foreach (var (pivot, radius) in _wheels)
+                    pivot.Rotate(Vector3.right, distance / radius * Mathf.Rad2Deg, Space.Self);
+            }
+            _position = position;
+            _forward = forward;
+            _tracking = true;
         }
     }
 }

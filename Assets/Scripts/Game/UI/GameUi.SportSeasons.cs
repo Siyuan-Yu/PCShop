@@ -42,6 +42,11 @@ namespace PCShopSell.Game.UI
             if (year == 0) year = nowYear;
             string[] labels = { "总览", football ? "赛历与积分" : "赛事日程", football ? "我的球队" : "车手与车库", "历届冠军" };
             UiIcon[] icons = { football ? UiIcon.Football : UiIcon.Racing, UiIcon.Calendar, football ? UiIcon.Contacts : UiIcon.Garage, UiIcon.Prestige };
+            if (football)
+            {
+                labels = labels.Append("射手榜").ToArray();
+                icons = icons.Append(UiIcon.Football).ToArray();
+            }
             string title = football ? "足球" : "赛车";
             var window = OpenWindow(title, 1300, 800, w =>
             {
@@ -49,7 +54,7 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < labels.Length; i++)
                 {
                     int index = i;
-                    var button = Ui.Size(Ui.Button(nav, labels[i], () => { tab = index; year = nowYear; w.Rebuild(); }, 18, Ui.SelectedButton(tab == i)), 0, 40, 1);
+                    var button = Ui.Size(Ui.Button(nav, labels[i], () => { tab = index; if (index != 4) year = nowYear; w.Rebuild(); }, 18, Ui.SelectedButton(tab == i)), 0, 40, 1);
                     Ui.ButtonArtwork(button, icons[i]);
                 }
                 var season = S.Season(sport, year);
@@ -57,6 +62,11 @@ namespace PCShopSell.Game.UI
                 var table = season.Table();
                 var columns = Ui.Row(w.Content, -1, 12);
                 columns.GetComponent<LayoutElement>().flexibleHeight = 1;
+                if (tab == 4)
+                {
+                    LeagueScorerBoard(LeagueColumn(columns, $"第 {year} 年 · 射手榜", true, standings: true), season);
+                    return;
+                }
                 if (tab == 3)
                 {
                     var list = LeagueList(LeagueColumn(columns, "历届冠军", football, innerTab: true));
@@ -202,6 +212,27 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Label(row,entry.Points+" 分",18,TextAnchor.MiddleRight),54,38);
             }
             if(full) Para(parent,season.Football?"胜 3 分，平 1 分。同分先比净胜球。":"前十名积分：25、18、15、12、10、8、6、4、2、1。",15,Ui.Dim);
+        }
+
+        private void LeagueScorerBoard(Transform parent, SportSeason season)
+        {
+            var list = LeagueList(parent);
+            var scorers = season.Scorers();
+            if (scorers.Length == 0) Line(list, "暂无球员进球记录。", 19, Ui.Dim);
+            int rank = 0;
+            for (int i = 0; i < scorers.Length; i++)
+            {
+                var entry = scorers[i];
+                if (i == 0 || entry.Goals != scorers[i - 1].Goals) rank = i + 1;
+                var row = Ui.Row(list, 42, 7);
+                SportLeagueDecoration.Add(row, SportLeagueDecoration.Part.TableRow, true, entry.Team == 0);
+                Ui.Size(Ui.Label(row, rank.ToString(), 17), 36, 38);
+                LeagueBadge(row, season.Crest(entry.Team), 34);
+                Ui.Size(Ui.Label(row, S.CityPerson(entry.PersonId)?.Name ?? entry.PersonId, 17,
+                    color: entry.Team == 0 ? Ui.Accent : Ui.TextColor), 0, 38, 1);
+                Ui.Size(Ui.Label(row, season.Names[entry.Team], 17), 172, 38);
+                Ui.Size(Ui.Label(row, entry.Goals + " 球", 18, TextAnchor.MiddleRight), 58, 38);
+            }
         }
         private void LeagueIdentity(SportSeason season, Window parent)
         {

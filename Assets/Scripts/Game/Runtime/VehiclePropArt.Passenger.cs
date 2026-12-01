@@ -9,7 +9,7 @@ namespace PCShopSell.Game.Runtime
     {
         private delegate Vector3 CarSurface(float u, float v);
 
-        private static Transform BuildPassenger(Transform root, Body form, Color color, string modelId)
+        private static Transform BuildPassenger(Transform root, Body form, Color color, string modelId, MotorWheelMotion motion)
         {
             var shape = new PassengerShape(form, modelId);
             string key = "passenger:" + modelId;
@@ -121,7 +121,7 @@ namespace PCShopSell.Game.Runtime
                     float axle = shape.Axle * axleSide;
                     float tireWidth = shape.IsSport ? .194f : .158f;
                     Wheel(root, new Vector3(facing * (shape.HalfWidth - .5f*tireWidth - .027f), shape.WheelY, axle),
-                        shape.TireRadius, tireWidth, facing, shape.IsSport, roundedTire:true);
+                        shape.TireRadius, tireWidth, facing, shape.IsSport, roundedTire:true, motion:motion);
 
                     float from = shape.Longitudinal(axle - shape.ArchSpan);
                     float to = shape.Longitudinal(axle + shape.ArchSpan);

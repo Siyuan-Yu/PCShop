@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Session;
@@ -17,27 +18,16 @@ namespace PCShopSell.Game.UI
             "自然眉 平直眉 短平眉 长平眉 粗直眉 细弧眉 圆拱眉 柔挑眉 高挑眉 折角眉 下垂眉 短浓眉".Split(' '),
             "原款点眼 圆点眼 小圆眼 宽椭圆 细椭圆 长竖眼 短竖眼 微上挑 微下垂 杏仁眼 窄弧眼 豆形眼".Split(' ')
         };
-        private static Font signatureFont;
+        private static Font _latinSignatureFont, _chineseSignatureFont, _japaneseSignatureFont;
 
         private static Text SignatureLabel(Transform parent, string name)
         {
-            var label = Ui.Label(parent, name, 28, TextAnchor.MiddleCenter, Ui.TextColor);
-            if (signatureFont == null)
-            {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                signatureFont = Ui.Font;
-#else
-                string[] choices = { "KaiTi", "楷体", "STKaiti", "Kaiti SC", "DFKai-SB", "FangSong" };
-                var installed = Font.GetOSInstalledFontNames();
-                var family = choices.FirstOrDefault(f => installed.Contains(f, StringComparer.OrdinalIgnoreCase));
-                signatureFont = family == null ? Ui.Font : Font.CreateDynamicFontFromOSFont(family, 28);
-#endif
-            }
+            var label = Ui.Label(parent, name, 34, TextAnchor.MiddleCenter, Ui.TextColor);
             FormatSignature(label, name);
             label.supportRichText = false;
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 10;
-            label.resizeTextMaxSize = 28;
+            label.resizeTextMaxSize = 34;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
@@ -45,8 +35,28 @@ namespace PCShopSell.Game.UI
 
         private static void FormatSignature(Text label, string name)
         {
-            label.font = signatureFont != null && name.All(c => signatureFont.HasCharacter(c)) ? signatureFont : Ui.Font;
-            label.fontStyle = FontStyle.Italic;
+            static bool Supports(Font font, string text) =>
+                font != null && text.All(c => char.IsWhiteSpace(c) || font.HasCharacter(c));
+
+            _latinSignatureFont ??= Resources.Load<Font>("Fonts/Caveat-Regular");
+            if (Supports(_latinSignatureFont, name))
+                label.font = _latinSignatureFont;
+            else
+            {
+                Font handwritten = null;
+                if (MenuLocalization.Current == GameLanguage.Japanese)
+                {
+                    _japaneseSignatureFont ??= Resources.Load<Font>("Fonts/KleeOne-Regular");
+                    if (Supports(_japaneseSignatureFont, name)) handwritten = _japaneseSignatureFont;
+                }
+                if (handwritten == null)
+                {
+                    _chineseSignatureFont ??= Resources.Load<Font>("Fonts/LXGWWenKaiLite-Regular");
+                    if (Supports(_chineseSignatureFont, name)) handwritten = _chineseSignatureFont;
+                }
+                label.font = handwritten != null ? handwritten : Ui.Font;
+            }
+            label.fontStyle = FontStyle.Normal;
             label.text = name;
         }
 
@@ -57,9 +67,30 @@ namespace PCShopSell.Game.UI
             var random = new System.Random();
             int outfitIndex = 0, active = 0;
             bool naming = false, pickingColor = false;
-            float distance = 1f, yaw = -12f;
+            float distance = 1f, targetDistance = 1f, yaw = -12f;
+            Coroutine cameraMove = null;
             string[] labels = { "发型", "脸型", "眉型", "眼型", "肤色" };
-            void Refresh() { hero.FrameCreator(distance); hero.RenderIdentity(draft, yaw); }
+            void Refresh() { hero.SetCreatorAppearance(draft, yaw); hero.RenderCreatorFrame(distance); }
+
+            IEnumerator MoveCamera()
+            {
+                float velocity = 0f;
+                do
+                {
+                    yield return null;
+                    distance = Mathf.SmoothDamp(distance, targetDistance, ref velocity, .12f,
+                        Mathf.Infinity, Time.unscaledDeltaTime);
+                    if (Mathf.Abs(distance - targetDistance) < .0005f) distance = targetDistance;
+                    hero.RenderCreatorFrame(distance);
+                } while (distance != targetDistance);
+                cameraMove = null;
+            }
+
+            void ClosePreview()
+            {
+                if (cameraMove != null) _ctrl.StopCoroutine(cameraMove);
+                hero.Destroy();
+            }
 
             OpenWindow("创建角色", 0, 0, w =>
             {
@@ -79,11 +110,17 @@ namespace PCShopSell.Game.UI
                 Text zoomLabel = null;
                 void Zoom(float next)
                 {
-                    distance = Mathf.Clamp01(next);
-                    if (zoomLabel != null) zoomLabel.text = distance > .5f ? "面部近景" : "全身";
-                    Refresh();
+                    targetDistance = Mathf.Clamp01(next);
+                    zoomLabel.text = targetDistance > .5f ? "面部近景" : "全身";
+                    if (!CanAnimateUi)
+                    {
+                        distance = targetDistance;
+                        hero.RenderCreatorFrame(distance);
+                    }
+                    else if (cameraMove == null && distance != targetDistance)
+                        cameraMove = _ctrl.StartCoroutine(MoveCamera());
                 }
-                controls.Zoom = delta => Zoom(distance - delta * .09f);
+                controls.Zoom = delta => Zoom(targetDistance - delta * .09f);
 
                 var title = Ui.FlatPanel(w.Content, "创建角色", Ui.Chrome, Ui.ChromeEdge).rectTransform;
                 title.Anchor(0,1,0,1,32,-85,-230,30);
@@ -97,7 +134,7 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 });
                 ((RectTransform)back.transform).Anchor(0,0,0,0,32,30,-147,-78);
-                var zoom = Ui.Button(w.Content, distance > .5f ? "面部近景" : "全身", () => Zoom(distance > .5f ? .09f : 1f));
+                var zoom = Ui.Button(w.Content, targetDistance > .5f ? "面部近景" : "全身", () => Zoom(targetDistance > .5f ? AvatarPreview.CreatorFaceZoom : 1f));
                 ((RectTransform)zoom.transform).Anchor(0,0,0,0,160,30,-284,-78);
                 zoomLabel = zoom.GetComponentInChildren<Text>();
 
@@ -178,8 +215,7 @@ namespace PCShopSell.Game.UI
                             write(index);
                             current.text = name(index);
                             Select(rowIndex);
-                            if (rowIndex == 6) distance = 1f;
-                            zoomLabel.text = distance > .5f ? "面部近景" : "全身";
+                            if (rowIndex == 6) Zoom(1f);
                             Refresh();
                         }
                         Ui.Size(Ui.Button(row,"‹",()=>Change(-1),23),43,40);
@@ -217,7 +253,7 @@ namespace PCShopSell.Game.UI
                     ((RectTransform)shuffle.transform).Anchor(1,0,1,0,-130,-53,0,7);
                 }
                 FrameViewport();
-            }, onClosed:hero.Destroy,scrollContent:false,allowDuringOpeningMeal:true,showTitleBar:false,fullScreen:true);
+            }, onClosed:ClosePreview,scrollContent:false,allowDuringOpeningMeal:true,showTitleBar:false,fullScreen:true);
         }
 
 

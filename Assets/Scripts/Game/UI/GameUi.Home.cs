@@ -90,61 +90,78 @@ namespace PCShopSell.Game.UI
             var transition = OpenWindow("睡眠转场", 0, 0, _ => { }, closable: false,
                 onClosed: () =>
                 {
-                    wakingRoom?.FinishWakeUp();
                     _sleepTransition = null;
+                    wakingRoom?.FinishWakeUp();
                 }, scrollContent: false,
-                allowDuringOpeningMeal: true, showTitleBar: false, fullScreen: true);
+                allowDuringOpeningMeal: true, showTitleBar: false, fullScreen: true, animateOpen: false);
             _sleepTransition = transition;
-            // Keep the fade above any notifications raised while advancing to the wake time.
-            var screen = transition.Root;
-            screen.SetParent(_tipCanvas.transform, false);
-            screen.Fill();
-            var fade = screen.gameObject.AddComponent<CanvasGroup>();
-            var wake = Ui.Label(screen, "", 34, TextAnchor.MiddleCenter, Ui.ChromeInk);
-            wake.rectTransform.Anchor(.1f, .5f, .9f, .5f, 0, -54, 0, -54);
 
-            var closeEyes = new UiReveal();
-            closeEyes.Add(screen, 0, .18f, progress => fade.alpha = progress);
-            yield return closeEyes.Play();
-            if (transition.Closed || S != session) yield break;
-
-            long duration = completedDuration;
-            if (sleep != null)
+            bool slept = false;
+            bool TransitionActive() => !transition.Closed && S == session;
+            void FinishBedWindow()
             {
-                long start = session.Clock.Now.TotalMinutes;
-                bool slept = sleep();
-                while (session.IsTimeAdvancing && S == session && !transition.Closed)
-                    yield return null;
-                if (transition.Closed || S != session) yield break;
-                finishBedWindow(slept);
-                if (transition.Closed || S != session) yield break;
-                if (slept) duration = session.Clock.Now.TotalMinutes - start;
+                var finish = finishBedWindow;
+                finishBedWindow = null;
+                finish?.Invoke(slept);
             }
 
-            if (duration > 0 && session.CurrentPlace == residence && !session.IsGameOver)
+            try
             {
-                wakingRoom = _ctrl.BeginResidenceWakeUp();
-                wake.text = $"<b>醒来 · {Ui.Hm(session.Clock.MinuteOfDay)}</b>\n<size=22>睡了 {SleepDurationText(duration)}</size>";
-                yield return new WaitForSecondsRealtime(.75f);
-                if (transition.Closed || S != session) yield break;
-            }
+                // Keep the fade above any notifications raised while advancing to the wake time.
+                var screen = transition.Root;
+                screen.SetParent(_tipCanvas.transform, false);
+                screen.Fill();
+                var fade = screen.gameObject.AddComponent<CanvasGroup>();
+                var wake = Ui.Label(screen, "", 34, TextAnchor.MiddleCenter, Ui.ChromeInk);
+                wake.rectTransform.Anchor(.1f, .5f, .9f, .5f, 0, -54, 0, -54);
 
-            var openEyes = new UiReveal();
-            openEyes.Add(screen, 0, .28f, progress => fade.alpha = 1f - progress);
-            yield return openEyes.Play();
-            if (wakingRoom != null)
-            {
-                const float standUpSeconds = 1.85f;
-                float start = Time.unscaledTime;
-                while (!transition.Closed && S == session && session.CurrentPlace == residence && !session.IsGameOver)
+                var closeEyes = new UiReveal();
+                closeEyes.Add(screen, 0, .18f, progress => fade.alpha = progress);
+                yield return closeEyes.Play();
+                if (!TransitionActive()) yield break;
+
+                long duration = completedDuration;
+                if (sleep != null)
                 {
-                    float progress = Mathf.Clamp01((Time.unscaledTime - start) / standUpSeconds);
-                    wakingRoom.SetWakeUpProgress(progress);
-                    if (progress >= 1f) break;
-                    yield return null;
+                    long start = session.Clock.Now.TotalMinutes;
+                    slept = sleep();
+                    while (session.IsTimeAdvancing && session.TimeAdvanceError == null && TransitionActive())
+                        yield return null;
+                    if (!TransitionActive() || session.TimeAdvanceError != null) yield break;
+                    FinishBedWindow();
+                    if (!TransitionActive()) yield break;
+                    if (slept) duration = session.Clock.Now.TotalMinutes - start;
+                }
+
+                if (duration > 0 && session.CurrentPlace == residence && !session.IsGameOver)
+                {
+                    wakingRoom = _ctrl.BeginResidenceWakeUp();
+                    wake.text = $"<b>醒来 · {Ui.Hm(session.Clock.MinuteOfDay)}</b>\n<size=22>睡了 {SleepDurationText(duration)}</size>";
+                    yield return new WaitForSecondsRealtime(.75f);
+                    if (!TransitionActive()) yield break;
+                }
+
+                var openEyes = new UiReveal();
+                openEyes.Add(screen, 0, .28f, progress => fade.alpha = 1f - progress);
+                yield return openEyes.Play();
+                if (wakingRoom != null)
+                {
+                    const float standUpSeconds = 1.85f;
+                    float start = Time.unscaledTime;
+                    while (TransitionActive() && session.CurrentPlace == residence && !session.IsGameOver)
+                    {
+                        float progress = Mathf.Clamp01((Time.unscaledTime - start) / standUpSeconds);
+                        wakingRoom.SetWakeUpProgress(progress);
+                        if (progress >= 1f) break;
+                        yield return null;
+                    }
                 }
             }
-            transition.Close();
+            finally
+            {
+                transition.Close();
+                if (S == session) FinishBedWindow();
+            }
         }
 
         public void OpenStorageWindow()
@@ -1101,8 +1118,7 @@ namespace PCShopSell.Game.UI
                     return;
                 }
 
-                // 饭盒说明同时确认「做第一顿饭」，关掉就进入下一段教学。
-                S.ConfirmQuestCompletion("first_meal");
+                // 饭盒说明关掉后，再展示「做第一顿饭」的奖励。
                 w.Close();
                 if (S.Backpack.Lunchboxes > 0)
                     OpenPopup("饭盒带好了", $"背包里的饭盒会在饭点或饿了时{Ui.Emphasize("自动吃")}。\n放进{Ui.Emphasize("冰箱")}可{Ui.Emphasize("暂停保质期倒计时")}。",

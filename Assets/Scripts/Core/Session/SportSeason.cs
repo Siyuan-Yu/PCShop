@@ -13,6 +13,8 @@ namespace PCShopSell.Core.Session
         public string Venue;
         // Goals or classified finishing places by team. Place zero means DNS/DNF.
         public int[] Scores;
+        // Five player slots per club, in the same order as the match lineup.
+        public int[] ScorerGoals;
         public bool Missed, Retired;
         public int FieldSize;
         public bool Complete => Scores != null && FieldSize > 0 && Scores.Length == FieldSize;
@@ -29,6 +31,7 @@ namespace PCShopSell.Core.Session
         {
             var copy = (LeagueRound)MemberwiseClone();
             copy.Scores = Scores?.ToArray();
+            copy.ScorerGoals = ScorerGoals?.ToArray();
             return copy;
         }
     }
@@ -157,6 +160,22 @@ namespace PCShopSell.Core.Session
                 order = order.ThenByDescending(row => Points(r, row.Team));
             return order.ThenBy(row => (row.Team + Year) % Teams).ToArray();
         }
+
+        public (int Team, string PersonId, int Goals)[] Scorers()
+        {
+            if (!Football) return Array.Empty<(int, string, int)>();
+            var totals = new int[Teams * 5];
+            foreach (var round in Rounds.Where(r => r.Complete && r.ScorerGoals?.Length == totals.Length))
+                for (int i = 0; i < totals.Length; i++)
+                    totals[i] += round.ScorerGoals[i];
+            return Enumerable.Range(0, totals.Length)
+                .Where(i => totals[i] > 0 && (i >= 5 || i < (Squad?.Length ?? 0)))
+                .OrderByDescending(i => totals[i])
+                .ThenBy(i => i)
+                .Select(i => (i / 5, i < 5 ? Squad[i] : RivalPlayer(i / 5, i % 5), totals[i]))
+                .ToArray();
+        }
+
         public string Preview(LeagueRound round)
         {
             if (!Football) return RaceTracks.Get(round.Venue).Name;
@@ -181,7 +200,7 @@ namespace PCShopSell.Core.Session
             if (Football) return $"{r.Scores[0]}∶{r.Scores[r.Rival]}" + (r.Missed || r.Retired ? " 弃赛" : "");
             return r.Missed ? "缺席" : r.Retired ? "退赛" : $"第 {r.Scores[0]} 名";
         }
-        internal void Settle(LeagueRound r, int home, int away, int[] places, bool missed, bool retired)
+        internal void Settle(LeagueRound r, int home, int away, int[] places, bool missed, bool retired, int[] scorerGoals = null)
         {
             if (r.Complete) return;
             var random = new System.Random(unchecked(Year * 739 + r.Number * 137 + (int)Sport));
@@ -191,6 +210,20 @@ namespace PCShopSell.Core.Session
                 for (int i = 1; i < Teams; i++) scores[i] = random.Next(4);
                 scores[0] = missed || retired ? 0 : home;
                 scores[r.Rival] = missed || retired ? 3 : away;
+                r.ScorerGoals = new int[Teams * 5];
+                if (!missed && !retired && scorerGoals?.Length == 10)
+                {
+                    Array.Copy(scorerGoals, 0, r.ScorerGoals, 0, 5);
+                    Array.Copy(scorerGoals, 5, r.ScorerGoals, r.Rival * 5, 5);
+                }
+                // Other fixtures are simulated. Assign their goals using the same round seed.
+                // A forfeit's awarded goals have no individual scorers.
+                for (int team = 1; team < Teams; team++)
+                {
+                    if (team == r.Rival) continue;
+                    for (int goal = 0; goal < scores[team]; goal++)
+                        r.ScorerGoals[team * 5 + (random.Next(5) == 0 ? 1 : random.Next(2, 5))]++;
+                }
             }
             else if (places != null) scores = places;
             else

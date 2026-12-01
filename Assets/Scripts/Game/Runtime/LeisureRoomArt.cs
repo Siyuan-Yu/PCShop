@@ -229,7 +229,8 @@ namespace PCShopSell.Game.Runtime
             {
                 var bowl=at+V(s*w*.25f,1.058f,edge*.42f);
                 m.Turn(bowl,cream,new(.07f,0),new(.14f,.035f),new(.19f,.12f),new(.16f,.13f),new(.055f,.04f),new(0,.04f));
-                for(int j=0;j<2;j++)m.Rod(bowl+V(-.14f,.012f,.30f+j*.044f),bowl+V(.21f,.012f,.30f+j*.044f),.016f,timber);
+                m.Turn(bowl,Finish("venueHonedStone","DAB982"),new(.12f,.085f),new(.11f,.106f),new(0,.11f));
+                m.Turn(bowl+V(.06f,0,-.035f),Finish("roomLimewash","748444"),new(.04f,.106f),new(0,.121f));
             }
         }
         private void Restaurant()
@@ -283,8 +284,8 @@ namespace PCShopSell.Game.Runtime
         }
         private void Bar()
         {
-            Desk("Counter",V(0,0,depth-2.50f),width*.76f,1.32f);
-            PropForms.Group(room,LeisureVenueEntrance.Reception,V(width*.23f,.09f,depth-1.48f));
+            Desk("Counter",V(0,0,depth-2.50f),width*.76f,LeisureRoomLayout.BarCounterHeight);
+            PropForms.Group(room,LeisureVenueEntrance.Reception,V(width*.10f,.09f,depth-1.48f));
             DisplayShelf(depth-.35f,width*.72f,true);
             int pendants=tier==3?3:2;
             for(int j=0;j<pendants;j++)
@@ -299,8 +300,6 @@ namespace PCShopSell.Game.Runtime
             {
                 var at=V(LeisureRoomLayout.BarStoolX(place,i+2),.10f,LeisureRoomLayout.BarStoolZ(place));
                 FloorWash(V(at.x,.101f,at.z),1.42f,1.22f,true);
-                var glass=V(at.x+.16f,1.42f,depth-2.60f);
-                m.Turn(glass,cream,new(.058f,0),new(.088f,.016f),new(.083f,.18f),new(.060f,.22f));
                 if(tier==0)m.Turn(at,dark,new(.33f,0),new(.34f,.08f),new(.29f,.58f),new(.33f,.67f));
                 else m.Turn(at,metal,new(.33f,0),new(.32f,.06f),new(.12f,.14f),new(.085f,.59f),new(.28f,.64f));
                 m.Turn(at,cloth,new(.27f,.62f),new(.39f,.67f),new(.40f,.76f),new(.35f,.80f),new(0,.80f));

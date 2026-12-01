@@ -37,6 +37,9 @@ namespace PCShopSell.Game.Runtime
         private Vector3? _diningFoodPosition;
         private float _diningPhase;
         private GameObject _diningChopsticks;
+        private Vector3? _drinkPosition;
+        private GameObject _drinkCup;
+        private int _refreshmentGuest;
         private Vector3 _reachTarget;
         private float _reachWeight, _reachCrouch;
         private float _kickFollowThrough;
@@ -145,6 +148,29 @@ namespace PCShopSell.Game.Runtime
             if (_diningChopsticks != null) _diningChopsticks.SetActive(foodPosition.HasValue);
             if (!foodPosition.HasValue) _hands[1].localRotation = Quaternion.identity;
             SetFurnitureSeatPose(height, 1f);
+        }
+
+        internal void SetVenueRefreshment(float height, Vector3? food, Vector3? drink, int guestId)
+        {
+            if (!food.HasValue && _diningFoodPosition.HasValue) SetDiningSeatPose(height, null, guestId);
+            if (_drinkPosition != drink || _refreshmentGuest != guestId)
+            {
+                _drinkPosition = drink;
+                _refreshmentGuest = guestId;
+                if (drink.HasValue && _drinkCup == null)
+                {
+                    _drinkCup = new GameObject("BarDrink");
+                    _drinkCup.transform.SetParent(transform, false);
+                    Prims.Shape(PrimitiveType.Cylinder, _drinkCup.transform, "Glass",
+                        Vector3.up * .082f, new Vector3(.154f, .082f, .154f), Mats.Lit(ArtDirection.Hex("BC8448")));
+                    Prims.Shape(PrimitiveType.Cylinder, _drinkCup.transform, "Rim",
+                        Vector3.up * .162f, new Vector3(.158f, .015f, .158f), Mats.Lit(ArtDirection.Hex("F6D494")));
+                }
+                if (_drinkCup != null) _drinkCup.SetActive(drink.HasValue);
+                if (!drink.HasValue) _hands[1].localRotation = Quaternion.identity;
+            }
+            if (food.HasValue) SetDiningSeatPose(height, food, guestId);
+            else SetVenueSeatHeight(height);
         }
 
         internal void SetScooterPose(Transform scooter)
@@ -703,6 +729,7 @@ namespace PCShopSell.Game.Runtime
                 SetElbow(i, 6f + 19f * blend);
             }
             if (_diningFoodPosition is Vector3 food) ApplyDiningMealPose(food);
+            if (_drinkPosition is Vector3 drink) ApplyBarDrinkPose(drink);
         }
 
         private void ApplyBedWakePose(float progress, float surface, Vector3 braceHand, Vector3 standing, int braceArm)
@@ -782,6 +809,23 @@ namespace PCShopSell.Game.Runtime
             AimLimb(_arms[1], _elbows[1], _hands[1], tips - grip * ChopstickGrip - direction * ChopstickReach,
                 new Vector3(.65f, -1f, 0));
             _hands[1].localRotation = Quaternion.Inverse(_arms[1].localRotation * _elbows[1].localRotation) * grip;
+        }
+
+        private void ApplyBarDrinkPose(Vector3 position)
+        {
+            float cycle = Mathf.Repeat(_idleTime / 3.4f + _refreshmentGuest * .37f, 1f);
+            float reach = WakeEase(cycle, .08f, .23f) - WakeEase(cycle, .79f, .96f);
+            float sip = WakeEase(cycle, .27f, .52f) - WakeEase(cycle, .62f, .79f);
+            Vector3 baseWorld = transform.TransformPoint(position);
+            Vector3 rest = Torso.InverseTransformPoint(_hands[1].position);
+            Vector3 grip = Torso.InverseTransformPoint(baseWorld + transform.up * .073f + transform.right * .05f);
+            Vector3 lips = Torso.InverseTransformPoint(_head.TransformPoint(new Vector3(0, .018f, .09f)));
+            Vector3 drinkingGrip = lips + new Vector3(.045f, -.08f, .09f);
+            Vector3 target = Vector3.Lerp(rest, Vector3.Lerp(grip, drinkingGrip, sip), reach);
+            AimLimb(_arms[1], _elbows[1], _hands[1], target, new Vector3(.65f, -1f, 0));
+            Quaternion tilt = transform.rotation * Quaternion.Euler(-49f * sip, 0, 0);
+            Vector3 held = _hands[1].position - tilt * new Vector3(.05f, .073f, 0);
+            _drinkCup.transform.SetPositionAndRotation(sip > 0 ? held : baseWorld, tilt);
         }
 
         private void LeanAtHips(Quaternion rotation)

@@ -39,6 +39,8 @@ namespace PCShopSell.Game.UI
         private readonly List<Mesh> _pedestrianMeshes = new List<Mesh>();
         private Camera _camera;
         private RenderTexture _texture;
+        private Material _mapGrade;
+        private static readonly int SoftLuma = Shader.PropertyToID("_MapSoftLuma");
         private GameController _game;
         private RectTransform _rect;
         private readonly Dictionary<PlaceVisual, Bounds> _buildingBounds = new Dictionary<PlaceVisual, Bounds>();
@@ -55,6 +57,7 @@ namespace PCShopSell.Game.UI
         private Vector2[] _districtOutline;
         private bool _assetOverview;
         private bool _navigator;
+        private bool _agencyOverview;
         private readonly Dictionary<PlaceVisual, Bounds> _localFootprints = new();
         private float MaxZoom => _navigator ? Mathf.Max(1f, _overviewSize / 10f) : 8f;
         private HashSet<string> _placeIds;
@@ -89,9 +92,12 @@ namespace PCShopSell.Game.UI
         }
 
         public void Initialize(GameController game, ViewState state, Place[] units, float width, float height,
-            bool residential = false,IReadOnlyList<PedestrianBand> pedestrianBands = null, bool assetOverview = false, int navigationDistrict = -1)
+            bool residential = false,IReadOnlyList<PedestrianBand> pedestrianBands = null, bool assetOverview = false,
+            int navigationDistrict = -1, bool agencyOverview = false)
         {
             _game = game; _state = state; _rect = (RectTransform)transform; _assetOverview = assetOverview; _navigator = navigationDistrict >= 0;
+            _agencyOverview = agencyOverview;
+            bool flatOverview = _navigator || _agencyOverview;
             Width = width; Height = height;
             _camera = new GameObject("AgencyStreetCamera").AddComponent<Camera>();
             _camera.enabled = false;
@@ -106,17 +112,27 @@ namespace PCShopSell.Game.UI
             var extra = _camera.GetUniversalAdditionalCameraData();
             extra.renderPostProcessing = false;
             extra.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-            _camera.transform.rotation = _navigator ? Quaternion.Euler(52,161,0) : assetOverview ? Quaternion.Euler(68, 5, 0) : Quaternion.Euler(60, 45, 0);
+            _camera.transform.rotation = flatOverview ? Quaternion.Euler(52, 161, 0)
+                : assetOverview ? Quaternion.Euler(68, 5, 0) : Quaternion.Euler(60, 45, 0);
             _placeIds = new HashSet<string>(units.Select(p => p.Id));
+            var listings = _agencyOverview && !residential
+                ? _game.Session.Listings.Select(listing => listing.PlaceId).ToHashSet() : null;
             _selectableIds = new HashSet<string>(units.Where(p => _navigator || assetOverview || (residential ? p.Kind == PlaceKind.Home
+                : _agencyOverview ? IsCommercialFramePlace(p) || _game.Session.IsPendingShop(p) || listings.Contains(p.Id)
                 : CanSelectCommercial(p))).Select(p => p.Id));
             if (_navigator) FrameNavigationDistrict(units, navigationDistrict);
             else if (assetOverview) FrameWholeCity();
             else FrameDistrict(units);
-            float scale = _navigator ? Mathf.Clamp(GetComponentInParent<Canvas>().rootCanvas.scaleFactor, 1.5f, 2f) : 1f;
+            float scale = flatOverview ? Mathf.Clamp(GetComponentInParent<Canvas>().rootCanvas.scaleFactor, 1.5f, 2f) : 1f;
             scale = Mathf.Min(scale, Mathf.Min(SystemInfo.maxTextureSize > 0 ? SystemInfo.maxTextureSize : 4096, 4096) / Mathf.Max(width,height));
-            _texture = new RenderTexture(Mathf.Max(1,Mathf.RoundToInt(width*scale)), Mathf.Max(1,Mathf.RoundToInt(height*scale)), 24)
-            { name = "AgencyStreetOverview", filterMode = FilterMode.Bilinear };
+            if (flatOverview)
+            {
+                var shader = Resources.Load<Shader>("Shaders/MapGrade");
+                if (shader != null && shader.isSupported) _mapGrade = new Material(shader);
+            }
+            _texture = new RenderTexture(Mathf.Max(1,Mathf.RoundToInt(width*scale)), Mathf.Max(1,Mathf.RoundToInt(height*scale)),
+                _mapGrade == null ? 24 : 0)
+            { name = "AgencyStreetOverview", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             _camera.targetTexture = _texture;
             GetComponent<RawImage>().texture = _texture;
             if (pedestrianBands?.Count>0 && SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null)
@@ -214,34 +230,28 @@ namespace PCShopSell.Game.UI
 
         private void FrameDistrict(Place[] units)
         {
-            var buildings = new List<Bounds>();
+            var points = new List<Vector3>();
             foreach (var unit in units)
             {
                 // 房源和日常街面界定片区。独立会展设施、赛道等专用场地不拉大片区。
                 bool isDistrictFrontage = unit.Kind == PlaceKind.Home || unit.Kind == PlaceKind.Agency
                     || unit.Kind == PlaceKind.Wholesaler || unit.Kind == PlaceKind.Station
                     || (unit.Kind == PlaceKind.Shop && unit.Business != "venue_expo");
-                if (!isDistrictFrontage && !IsCommercialFramePlace(unit)) continue;
                 if (!_game.World.Places.TryGetValue(unit.Id, out var visual)) continue;
-                buildings.Add(BoundsOf(visual));
-                buildings.Add(new Bounds(visual.Entrance, Vector3.zero));
+                var local = _agencyOverview ? MainBuildingBounds(visual) : default;
+                if (!isDistrictFrontage && !IsCommercialFramePlace(unit)) continue;
+                if (_agencyOverview)
+                    points.AddRange(Corners(local).Select(visual.Root.transform.TransformPoint));
+                else points.AddRange(Corners(BoundsOf(visual)));
+                points.Add(visual.Entrance);
             }
-            if (buildings.Count == 0) buildings.Add(new Bounds(Vector3.zero, new Vector3(40, 20, 40)));
-
-            var footprint = new List<Vector2>();
-            foreach (var building in buildings)
-            {
-                var min = building.min;
-                var max = building.max;
-                footprint.Add(new Vector2(min.x, min.z));
-                footprint.Add(new Vector2(max.x, min.z));
-                footprint.Add(new Vector2(max.x, max.z));
-                footprint.Add(new Vector2(min.x, max.z));
-            }
-            _districtOutline = ConvexOutline(footprint);
+            if (points.Count == 0) points.AddRange(Corners(new Bounds(Vector3.zero, new Vector3(40, 20, 40))));
+            _districtOutline = ConvexOutline(points.Select(point => new Vector2(point.x, point.z)).ToList());
 
             var rotation = _camera.transform.rotation;
-            var projected = ProjectedBuildingBounds(buildings, rotation);
+            var inverse = Quaternion.Inverse(rotation);
+            var projected = new Bounds(inverse * points[0], Vector3.zero);
+            foreach (var point in points) projected.Encapsulate(inverse * point);
             var center = rotation * projected.center;
             var forward = _camera.transform.forward;
             var groundCenter = center - forward * (center.y / forward.y);
@@ -456,9 +466,15 @@ namespace PCShopSell.Game.UI
             var colors = suns.Select(l => l.color).ToArray();
             var rotations = suns.Select(l => l.transform.rotation).ToArray();
             bool worldWasActive = _game.World.Root.activeSelf;
+            var patrol = _navigator || _agencyOverview ? _game.StreetPatrolActors?.GetComponentsInChildren<Renderer>() : null;
+            var patrolHidden = patrol?.Select(renderer => renderer.forceRenderingOff).ToArray();
+            var previousTarget = RenderTexture.active;
+            RenderTexture capture = null;
             try
             {
                 _game.World.Root.SetActive(true);
+                if (patrol != null)
+                    foreach (var renderer in patrol) renderer.forceRenderingOff = true;
                 if (_pedestrianOverlay != null) _pedestrianOverlay.SetActive(true);
                 foreach (var c in canvases) c.enabled = false;
                 if (_rentalGlow != null) _rentalGlow.SetActive(false);
@@ -471,10 +487,22 @@ namespace PCShopSell.Game.UI
                     sun.color = new Color(1, .97f, .90f);
                     sun.transform.rotation = Quaternion.Euler(52, -32, 0);
                 }
-                _camera.Render();
+                if (_mapGrade == null) _camera.Render();
+                else
+                {
+                    capture = RenderTexture.GetTemporary(_texture.width, _texture.height, 24, _texture.format);
+                    capture.filterMode = FilterMode.Bilinear;
+                    capture.wrapMode = TextureWrapMode.Clamp;
+                    _camera.targetTexture = capture;
+                    _camera.Render();
+                    ApplyMapGrade(capture);
+                }
             }
             finally
             {
+                _camera.targetTexture = _texture;
+                RenderTexture.active = previousTarget;
+                if (capture != null) RenderTexture.ReleaseTemporary(capture);
                 if (_pedestrianOverlay != null) _pedestrianOverlay.SetActive(false);
                 if (_rentalGlow != null) _rentalGlow.SetActive(false);
                 RenderSettings.fog = fog;
@@ -483,7 +511,74 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < suns.Length; i++) { suns[i].intensity = intensities[i]; suns[i].color = colors[i]; suns[i].transform.rotation=rotations[i]; }
                 foreach (var c in canvases) if (c != null) c.enabled = true;
                 _game.World.Root.SetActive(worldWasActive);
+                if (patrol != null)
+                    for (int i = 0; i < patrol.Length; i++) patrol[i].forceRenderingOff = patrolHidden[i];
             }
+        }
+
+        private void ApplyMapGrade(RenderTexture capture)
+        {
+            var descriptor = new RenderTextureDescriptor(Mathf.Max(1, capture.width / 2), Mathf.Max(1, capture.height / 2),
+                RenderTextureFormat.ARGB32, 0) { sRGB = false };
+            var horizontal = RenderTexture.GetTemporary(descriptor);
+            var blurred = RenderTexture.GetTemporary(descriptor);
+            var previousTarget = RenderTexture.active;
+            bool previousSrgb = GL.sRGBWrite;
+            try
+            {
+                horizontal.filterMode = blurred.filterMode = FilterMode.Bilinear;
+                horizontal.wrapMode = blurred.wrapMode = TextureWrapMode.Clamp;
+                GL.sRGBWrite = false;
+                Graphics.Blit(capture, horizontal, _mapGrade, 0);
+                Graphics.Blit(horizontal, blurred, _mapGrade, 1);
+                _mapGrade.SetTexture(SoftLuma, blurred);
+                GL.sRGBWrite = _texture.sRGB;
+                Graphics.Blit(capture, _texture, _mapGrade, 2);
+            }
+            finally
+            {
+                _mapGrade.SetTexture(SoftLuma, null);
+                RenderTexture.active = previousTarget;
+                GL.sRGBWrite = previousSrgb;
+                RenderTexture.ReleaseTemporary(horizontal);
+                RenderTexture.ReleaseTemporary(blurred);
+            }
+        }
+
+        internal Bounds MainBuildingBounds(PlaceVisual building)
+        {
+            if (_localFootprints.TryGetValue(building, out var cached)) return cached;
+            var root = building.Root.transform;
+            var exterior = building.Exterior != null ? building.Exterior.transform : root;
+            var bounds = building.BuildingBounds(root);
+            if (_agencyOverview && building.Place.Kind != PlaceKind.Home)
+            {
+                // The building collider marks the frontage. Crop ground, terraces and yard geometry outside that shell.
+                var body = exterior.GetComponentsInChildren<BoxCollider>(true)
+                    .Where(box => !box.isTrigger && box.size.y >= 2 && box.GetComponentInParent<PlaceMarker>(true)?.PlaceId == building.Place.Id)
+                    .OrderByDescending(box => box.size.x * box.size.y * box.size.z).FirstOrDefault();
+                if (body != null)
+                {
+                    var bodyBounds = new Bounds(root.InverseTransformPoint(body.transform.TransformPoint(body.center)), Vector3.zero);
+                    foreach (var p in Corners(new Bounds(body.center, body.size)))
+                        bodyBounds.Encapsulate(root.InverseTransformPoint(body.transform.TransformPoint(p)));
+                    var rim = new Vector3(bodyBounds.size.x * .06f + .24f, 0, bodyBounds.size.z * .06f + .24f);
+                    var min = Vector3.Max(bounds.min, bodyBounds.min - rim * .5f);
+                    var max = Vector3.Min(bounds.max, bodyBounds.max + rim * .5f);
+                    min.y = bodyBounds.min.y;
+                    max.y = bounds.max.y;
+                    if (max.x > min.x && max.y > min.y && max.z > min.z) bounds.SetMinMax(min, max);
+                }
+            }
+            _localFootprints.Add(building, bounds);
+            return bounds;
+        }
+
+        internal Vector2 ProjectRoof(PlaceVisual building)
+        {
+            var bounds = MainBuildingBounds(building);
+            var roof = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            return Project(building.Root.transform.TransformPoint(roof));
         }
 
         internal Bounds BoundsOf(PlaceVisual building)
@@ -513,9 +608,20 @@ namespace PCShopSell.Game.UI
         public void Focus(Place p)
         {
             if (!ShowsPlace(p?.Id)) return;
-            Vector3 at = _game.World.Places.TryGetValue(p.Id, out var place) ? place.Entrance : _game.World.NodeWorld(p.NodeId);
-            float size = _game.World.Places.TryGetValue(p.Id, out var visual)
-                ? Mathf.Max(14, Mathf.Max(BoundsOf(visual).size.x, BoundsOf(visual).size.z) * 1.3f) : 18;
+            Vector3 at = _game.World.NodeWorld(p.NodeId);
+            float size = 18;
+            if (_game.World.Places.TryGetValue(p.Id, out var visual))
+            {
+                var bounds = _agencyOverview ? MainBuildingBounds(visual) : BoundsOf(visual);
+                size = Mathf.Max(14, Mathf.Max(bounds.size.x, bounds.size.z) * 1.3f);
+                if (_agencyOverview)
+                {
+                    var center = visual.Root.transform.TransformPoint(bounds.center);
+                    var forward = _camera.transform.forward;
+                    at = center - forward * ((center.y - _overview.y) / forward.y);
+                }
+                else at = visual.Entrance;
+            }
             float minZoom = _districtOutline != null ? FullDistrictPanZoom : 1f;
             _state.Zoom = Mathf.Clamp(_overviewSize / size, minZoom, 8);
             _state.Offset = new Vector2(at.x - _overview.x, at.z - _overview.z);
@@ -544,9 +650,9 @@ namespace PCShopSell.Game.UI
 
         public string PlaceAt(Vector2 viewport)
         {
-            if (_navigator)
+            if (_navigator || _agencyOverview)
             {
-                var label = NavigatorLabelAt?.Invoke(viewport);
+                var label = _navigator ? NavigatorLabelAt?.Invoke(viewport) : null;
                 if (label != null) return label;
                 // Rendered streets can be inactive while the player is indoors. Use each actual
                 // building's local bounds, including individual homes in a batched residential mesh.
@@ -563,7 +669,7 @@ namespace PCShopSell.Game.UI
                     nearest = worldDistance;
                     id = pair.Key.Place.Id;
                 }
-                return id;
+                return CanSelect(id) ? id : null;
             }
             Physics.SyncTransforms();
             Ray ray = _camera.ViewportPointToRay(viewport);
@@ -622,6 +728,7 @@ namespace PCShopSell.Game.UI
                 _camera = null;
             }
             if (_texture != null) { _texture.Release(); Kill.It(_texture); _texture = null; }
+            if (_mapGrade != null) { Kill.It(_mapGrade); _mapGrade = null; }
             Changed = null; Selected = null; NavigatorLabelAt = null; NavigatorHovered = null;
         }
     }

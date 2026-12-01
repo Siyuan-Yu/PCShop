@@ -9,6 +9,7 @@ namespace PCShopSell.Game.Runtime
     /// </summary>
     public sealed class AvatarPreview
     {
+        internal const float CreatorFaceZoom = .09f;
         private static readonly Vector3 Origin = new Vector3(4000, 0, 4000);
 
         private readonly GameObject _root;
@@ -111,24 +112,30 @@ namespace PCShopSell.Game.Runtime
             _cam.targetTexture = Texture;
         }
 
-        internal void FrameCreator(float distance)
+        internal void RenderCreatorFrame(float distance)
         {
             distance = Mathf.Clamp01(distance);
-            _cam.orthographicSize = Mathf.Lerp(.30f, 1.03f, distance);
+            const float fullBodySize = 1.03f;
+            _cam.orthographicSize = Mathf.Lerp(.30f, fullBodySize, distance);
             if (_creatorRoom != null)
             {
+                // Keep the face close-up at its original scale and double the full-body framing.
+                _cam.orthographicSize += fullBodySize * Mathf.InverseLerp(CreatorFaceZoom, 1f, distance);
                 float z = -2.1f;
                 float aim = Mathf.Lerp(1.36f, .84f, distance);
                 _cam.transform.localPosition = new Vector3(.14f * _cam.aspect * _cam.orthographicSize,
                     aim - z * Mathf.Tan(7 * Mathf.Deg2Rad), z);
-                return;
             }
-            var pos = _cam.transform.localPosition;
-            pos.y = Mathf.Lerp(1.41f,.87f,distance);
-            _cam.transform.localPosition = pos;
+            else
+            {
+                var pos = _cam.transform.localPosition;
+                pos.y = Mathf.Lerp(1.41f,.87f,distance);
+                _cam.transform.localPosition = pos;
+            }
+            _cam.Render();
         }
 
-        internal void RenderIdentity(PlayerIdentity identity, float yaw = -15f)
+        internal void SetCreatorAppearance(PlayerIdentity identity, float yaw = -15f)
         {
             if (_creatorRoom != null && _previewOutfit != identity.StarterOutfit)
             {
@@ -137,7 +144,6 @@ namespace PCShopSell.Game.Runtime
             }
             _figure.GetComponent<PlayerCharacterModel>().SetLook(identity);
             _figure.transform.localRotation = Quaternion.Euler(0, yaw + (_creatorRoom != null ? 180f : 0), 0);
-            _cam.Render();
         }
 
         public void PrepareVerification(string outfitId)

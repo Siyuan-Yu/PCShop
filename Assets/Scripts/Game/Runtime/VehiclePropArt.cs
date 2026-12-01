@@ -23,7 +23,7 @@ namespace PCShopSell.Game.Runtime
             "v_cargo" => Body.PanelVan, "taxi" => Body.Taxi, _ => Body.Hatch
         };
 
-        internal static Transform Car(Transform parent, string id, Color paint)
+        internal static Transform Car(Transform parent, string id, Color paint, MotorWheelMotion motion = null)
         {
             Body form = FormFor(id);
             var root = Group(parent, id ?? "汽车");
@@ -32,7 +32,7 @@ namespace PCShopSell.Game.Runtime
                 : Color.Lerp(paint, ArtDirection.Hex("918771"), .105f);
             bool van = form is Body.BoxVan or Body.PanelVan;
             if (!van && form != Body.Taxi)
-                return BuildPassenger(root, form, finish, id);
+                return BuildPassenger(root, form, finish, id, motion);
 
             var body = Pigment(finish);
             var shade = Pigment(Color.Lerp(finish, InkColor, .28f));
@@ -62,8 +62,8 @@ namespace PCShopSell.Game.Runtime
 
             foreach (int side in new[] { -1, 1 })
             {
-                Wheel(root, new Vector3(side * (w - .025f), tire+.014f, axle), tire, .16f, side, false);
-                Wheel(root, new Vector3(side * (w - .025f), tire+.014f, -axle), tire, .16f, side, false);
+                Wheel(root, new Vector3(side * (w - .025f), tire+.014f, axle), tire, .16f, side, false, motion: motion);
+                Wheel(root, new Vector3(side * (w - .025f), tire+.014f, -axle), tire, .16f, side, false, motion: motion);
                 Arch(root, form + ":轮拱:" + side, w + .009f, tire, axle, side, shade);
                 Box(root, "门下护边", new Vector3(side * w * .978f, .29f, 0), new Vector3(.034f, .09f, axle * 1.38f), Ink);
                 float mirrorY = glassBase + (roof - glassBase) * .098f;
@@ -210,8 +210,15 @@ namespace PCShopSell.Game.Runtime
             });
         }
 
-        internal static void Wheel(Transform root, Vector3 center, float radius, float width, int side, bool sport, bool roundedTire = false)
+        internal static void Wheel(Transform root, Vector3 center, float radius, float width, int side, bool sport,
+            bool roundedTire = false, MotorWheelMotion motion = null)
         {
+            if (motion != null)
+            {
+                root = Group(root, "Wheel", center);
+                motion.Add(root, radius);
+                center = Vector3.zero;
+            }
             float face = center.x + side * width * .50f;
             if (roundedTire) RoundedTire(root, center, radius, width);
             else
@@ -231,6 +238,15 @@ namespace PCShopSell.Game.Runtime
                     float a = i * Mathf.PI * 2 / spokes;
                     Vector3 hub = disk + Vector3.right * side * .033f;
                     Tube(root, "轮毂辐条", hub, hub + new Vector3(0,Mathf.Sin(a),Mathf.Cos(a))*radius*.55f, .025f, alloy);
+                }
+            }
+            else if (motion != null)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = i * Mathf.PI * 2 / 5;
+                    Vector3 lug = disk + new Vector3(side * .022f, Mathf.Sin(angle) * radius * .40f, Mathf.Cos(angle) * radius * .40f);
+                    Tube(root, "轮毂螺栓", lug, lug + Vector3.right * side * .014f, .033f, Ink);
                 }
             }
             Tube(root, "轴盖", disk + Vector3.right*side*.024f, disk + Vector3.right * side * .045f, radius * .42f, sport ? alloy : Ink);
