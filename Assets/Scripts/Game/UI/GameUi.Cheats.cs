@@ -24,6 +24,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("作弊工具（仅编辑器）", 560, 640, w =>
             {
                 Ui.Size(Ui.Button(w.Content, "随机事件批量验收", OpenEventAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatEventAcceptance";
+                Ui.Size(Ui.Button(w.Content, "试听游戏音效", OpenAudioPreview, 18), -1, 44).name = "CheatAudioPreview";
                 Ui.Size(Ui.Button(w.Content, "城市生活验收预置（独立测试档）", OpenCityAcceptance, 18, Ui.Warn), -1, 48);
                 Ui.Size(Ui.Button(w.Content, "桥东资格与品牌展会验收", OpenExpoAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatBrandExpo";
                 Ui.Size(Ui.Button(w.Content,"KOL直播验收（独立测试档）",()=>

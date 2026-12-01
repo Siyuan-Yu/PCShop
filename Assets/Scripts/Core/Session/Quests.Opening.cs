@@ -482,23 +482,33 @@ namespace PCShopSell.Core.Session
         public string OpeningStaffRoleName(OwnedShop shop, EmployeeRole role) =>
             role == EmployeeRole.Cashier && IsDedicatedVenue(shop.Place) ? "场馆值守员" : RoleName(role);
 
+        public IEnumerable<(EmployeeRole Role, bool Required)> OpeningStaffOverviewRoles(OwnedShop shop)
+        {
+            var required = OpeningStaffRoles(shop);
+            foreach (var role in required) yield return (role, true);
+            foreach (EmployeeRole role in Enum.GetValues(typeof(EmployeeRole)))
+            {
+                if (role != EmployeeRole.Unassigned && !required.Contains(role) && EmployeeRoleShopBlocker(shop, role) == null)
+                    yield return (role, false);
+            }
+        }
+
+        public string OpeningStaffRoleLabel(OwnedShop shop, EmployeeRole role, bool required) =>
+            $"{OpeningStaffRoleName(shop, role)}（{(required ? "必须" : "可选")}）";
+
         public string OpeningStaffRoleDuty(OwnedShop shop, EmployeeRole role) => role switch
         {
+            EmployeeRole.Cashier => IsDedicatedVenue(shop.Place) ? "接待顾客并维持营业" : "为排队顾客结账",
             EmployeeRole.Waiter => "上菜、收桌并收款",
             EmployeeRole.Chef => "按订单备料、下锅和出锅",
             EmployeeRole.Buyer => shop.RetailKind == "restaurant" ? "采购大米和配菜，给厨房补货" : "按清单或库存目标补货",
+            EmployeeRole.Salesperson => "接待顾客并导购，帮助提高商品成交率",
+            EmployeeRole.Assembler => "有装机台和展示桌时，可开启自动装机处理整机订单",
+            EmployeeRole.ModelPainter => "在喷漆台处理模型改色委托",
             EmployeeRole.Appraiser => "向卖家收购、鉴定并上架旧物",
             EmployeeRole.PetKeeper => "给寄养宠物喂食、换水、清理和陪玩",
             EmployeeRole.Repairer => "在修复台处理有瑕疵或损坏的旧物",
-            _ => IsDedicatedVenue(shop.Place) ? "接待顾客并维持营业" : "为排队顾客结账"
-        };
-
-        public string OpeningStaffSpecialty(OwnedShop shop) => IsDedicatedVenue(shop.Place) ? null : shop.RetailKind switch
-        {
-            "computer" => "接整机订单时安排装机员，摆好装机台、展示桌，再开启自动装机。",
-            "models" => "做改色委托时摆好喷漆台，安排喷漆师接手。",
-            "clothing" => "需要导购时可加一名销售员，帮助提高成交率。",
-            _ => null
+            _ => ""
         };
 
         public bool OpeningBuyerPlanReady(OwnedShop shop) => ShopStaff(shop, EmployeeRole.Buyer).Any(buyer =>
@@ -578,10 +588,11 @@ namespace PCShopSell.Core.Session
                 return guide;
             }
             var roles = OpeningStaffRoles(shop);
-            var duties = roles.Select(role => $"{OpeningStaffRoleName(shop, role)}：{OpeningStaffRoleDuty(shop, role)}。");
+            var duties = OpeningStaffOverviewRoles(shop)
+                .Select(entry => $"{OpeningStaffRoleLabel(shop, entry.Role, entry.Required)}　{OpeningStaffRoleDuty(shop, entry.Role)}");
             guide.Hint = string.Join("\n", duties) + "\n" + RecruitmentHoursText
                 + (roles.Contains(EmployeeRole.Buyer) ? "\n" + OpeningStaffPurchaseHint(shop) : "");
-            guide.Progress = _ => $"岗位已安排 {roles.Count(role => ShopStaff(shop, role).Any())}/{roles.Count}"
+            guide.Progress = _ => $"必需岗位已安排 {roles.Count(role => ShopStaff(shop, role).Any())}/{roles.Count}"
                 + (roles.Contains(EmployeeRole.Buyer) ? (OpeningBuyerPlanReady(shop) ? " · 已安排采购" : " · 待安排采购") : "");
             return guide;
         }

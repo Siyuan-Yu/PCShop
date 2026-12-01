@@ -52,6 +52,7 @@ namespace PCShopSell.Core.Finance
         public Money Balance { get; private set; }
         internal Money PeakBalance { get; private set; }
         public IReadOnlyList<LedgerEntry> Entries => _entries;
+        public event Action<LedgerEntry> EntryAdded;
 
         public Ledger(Money openingBalance)
         {
@@ -181,6 +182,7 @@ namespace PCShopSell.Core.Finance
             _entries.Add(entry);
             if (!string.IsNullOrEmpty(entry.SourceEventId)) _sources[entry.SourceEventId] = entry;
             Revision++;
+            EntryAdded?.Invoke(entry);
             return entry;
         }
 

@@ -234,6 +234,7 @@ namespace PCShopSell.Core.Session
             string paymentMemo = firstWeekBalance ? "首周余款" : $"第 {stay.PaidWeeks} 周";
             Ledger.Credit(Clock.Today, FinanceReport.PetBoardingCategory, amount, stay.Name + " · " + paymentMemo,
                 LedgerAttribution.ForShop(shop.Place.Id, "pet:" + shop.Place.Id + ":" + stay.Id + ":" + stay.PaidWeeks, "代养服务"));
+            if (reputation > 0) RecordAchievement("ACH_PERFECT_PET");
             if (reputation > 0) shop.Sim.AdjustPersonalReputation(reputation);
             if (satisfied) AddRelation(stay.OwnerId, 2);
             if (satisfied) shop.Sim.AdjustShopReputation(.6);
@@ -423,6 +424,7 @@ namespace PCShopSell.Core.Session
             var pet = PetGuests(_focus).FirstOrDefault(p => p.Id == id);
             if (pet == null || toy != null && !PetToys(_focus, pet.Dog).Any(p => p.Id == toy)) return false;
             RaisePetHappiness(pet, toy == null ? 12 : 22, PetShopCatalog.ToyHappinessLimit(toy));
+            RecordAchievement("ACH_PET_PLAY");
             return true;
         }
 

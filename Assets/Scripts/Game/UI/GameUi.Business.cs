@@ -6,6 +6,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -99,8 +100,8 @@ namespace PCShopSell.Game.UI
             {
                 Para(confirm.Content,terms,18);
                 var row=Ui.Row(confirm.Content,44);
-                Ui.Size(Ui.Button(row,"确定办理",()=>{confirm.Close();action();},18,danger ? Ui.ButtonDanger : Ui.ButtonHot),-1,-1,1);
-                Ui.Size(Ui.Button(row,"返回",confirm.Close,18, Ui.ButtonSecondary),-1,-1,1);
+                Ui.Size(Ui.Button(row,"确定办理",()=>{confirm.Close();SoundFx.Play(Sfx.Confirm);action();},18,danger ? Ui.ButtonDanger : Ui.ButtonHot),-1,-1,1);
+                Ui.Size(Ui.Button(row,"返回",()=>{confirm.Close();SoundFx.Play(Sfx.Cancel);},18, Ui.ButtonSecondary),-1,-1,1);
             }, fitContent: true);
         }
         private void AgencyLink(Window w,Place property=null)
@@ -116,7 +117,7 @@ namespace PCShopSell.Game.UI
             Line(c,$"铺面押金 {Money.FromCents(S.MyShops.Sum(shop=>shop.Lease?.Deposit.Cents??0))+(S.PendingLease?.Deposit??Money.Zero)}    企业合同保证金 {S.ContractDeposits}",17);
             Line(c,$"托管门店资产 {S.VentureValue}（含周转金 {S.VentureReserve}）    指数 {S.FundValue} · 企业持仓 {S.CityEquityValue}",17);
             Line(c,$"商用物业账面值 {S.PropertyValue}    自住房账面值 {Money.FromCents(S.HomePriceCents)}",17);
-            Line(c,$"待付货款 {S.SupplierDebtTotal}    APP 贷款待还 {S.AppLoanDebt}",17,new Color(.84f,.60f,.50f));
+            Line(c,$"待付货款 {S.SupplierDebtTotal}    APP 贷款待还 {S.AppLoanDebt}",17,Ui.Warn);
             HelpLink(c,"资产估值说明","净资产 = 现金 + 库存 + 押金 + 载具残值 + 分店清算估值 + 物业买入价 + 指数市值 − 负债。物业出售按九折成交；尚未发生的利息不计入当前本金。分店收支留在自己的周转金中，转回总部才增加可用现金。");
             Line(w.Content,$"未来 7 天货款、贷款与物业维护 {S.UpcomingBusinessPayments(7)} · 自动补货当前保留额 {S.EffectiveRestockReserve}",16,Ui.Accent);
             var row=Ui.Row(w.Content,40);

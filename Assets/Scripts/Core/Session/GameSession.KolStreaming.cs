@@ -589,7 +589,8 @@ namespace PCShopSell.Core.Session
 
         public bool TipKolRoom(string person, int yuan, string expectedSession = null)
         {
-            if (IsGameOver || (yuan != 10 && yuan != 100 && yuan != 1000)) return false;
+            var gift = KolGiftCatalog.Find(yuan);
+            if (IsGameOver || gift == null) return false;
             var room = GetKolRoom(person, false);
             if (!room.IsLive) return Fail(room.Blocker);
             if (room.Session == null) return Fail("直播刚刚开始，请先让游戏时间推进一分钟");
@@ -604,11 +605,11 @@ namespace PCShopSell.Core.Session
             session.TipsCents += yuan * 100L;
             session.TipCount++;
             session.LastGiftYuan = yuan;
-            session.TipBoost = Math.Min(300, remaining + (yuan == 10 ? 25 : yuan == 100 ? 60 : 120));
+            session.TipBoost = Math.Min(300, remaining + gift.Audience);
             var career = EnsureKolCareer(person);
             career.TipsReceivedCents += yuan * 100L;
-            career.Popularity = Math.Min(1000, career.Popularity + (yuan == 10 ? 1 : yuan == 100 ? 3 : 8));
-            career.Followers = Math.Min(2000000, KolFollowers(person) + (yuan == 10 ? 5 : yuan == 100 ? 20 : 80));
+            career.Popularity = Math.Min(1000, career.Popularity + gift.Heat);
+            career.Followers = Math.Min(2000000, KolFollowers(person) + gift.Followers);
             var creator = Creator(person);
             if (creator != null) creator.Followers = career.Followers;
             return true;

@@ -77,7 +77,7 @@ namespace PCShopSell.Game.UI
             PitchLabel(score,S.PlayingSeason == null ? "桥东友谊赛" : $"五人制联赛 · 第 {S.PlayingRound.Number} 轮",17,Color.white).rectTransform.Anchor(0,.51f,.62f,1,14,0,0,0);
             _fiveScore=PitchLabel(score,"",25,Color.white);
             _fiveScore.resizeTextForBestFit = true;
-            _fiveScore.resizeTextMinSize = 13;
+            _fiveScore.resizeTextMinSize = Ui.CompactButtonTextSize;
             _fiveScore.resizeTextMaxSize = 23;
             _fiveScore.fontStyle=FontStyle.Bold;
             _fiveScore.rectTransform.Anchor(0,0,.67f,.58f,13,2,0,0);

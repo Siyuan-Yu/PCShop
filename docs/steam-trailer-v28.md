@@ -7,7 +7,7 @@
 | [《从这间小店开始》主片](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-从这间小店开始-v28.mp4) | 1714 帧，约 57 秒。开店、收入、股市、交通、巡逻、航拍、写字楼和住宅。 |
 | [《门店实拍》短片](https://github.com/Siyuan-Yu/PCShop/blob/f2464068b470731f57943361aeaf49baa3788dfb/output/steam-trailer-preview/PETSHOP-%E9%97%A8%E5%BA%97%E5%AE%9E%E6%8B%8D-v28.mp4) | 780 帧，26 秒。集中展示经营、四档门店、货架、宠物寄养、股市和写字楼。 |
 | [旧塔到公园连续航拍](https://github.com/Siyuan-Yu/PCShop/blob/f2464068b470731f57943361aeaf49baa3788dfb/output/steam-trailer-preview/%E5%9F%8E%E9%83%8A%E5%88%B0%E5%85%AC%E5%9B%AD-%E8%BF%9E%E7%BB%AD%E8%88%AA%E6%8B%8D-v28.mp4) | 228 帧，7.6 秒。沿干道低飞，到公园减速拉高，收在街区全景。 |
-| [门店经营与剪辑](../output/steam-trailer-preview/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-preview/v28-城市生活与航拍.zip) | 两个 ZIP 解压到同一目录后，共有 39 段视频、两份原混音、两份逐帧剪辑表及十二股原始报价表。剪辑表列出每一镜的起止帧、源文件、入点和字幕。 |
+| [门店经营与剪辑](../output/steam-trailer-sources/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-sources/v28-城市生活与航拍.zip) | 两个 ZIP 解压到同一目录后，共有 39 段视频、两份原混音、两份逐帧剪辑表及十二股原始报价表。剪辑表列出每一镜的起止帧、源文件、入点和字幕。 |
 
 ## 两支成片的共同顺序
 

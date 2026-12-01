@@ -22,7 +22,8 @@ namespace PCShopSell.Game.Runtime
         private static readonly Dictionary<string, ModelMesh> Meshes = new Dictionary<string, ModelMesh>();
         private SkinnedMeshRenderer _core, _top, _legs;
         private Transform[] _bones;
-        private string _coreId;
+        private string _coreId, _topId, _legwearId;
+        private bool _bedPose;
         private bool _cookingGrip;
         private Matrix4x4[] _bindPoses;
         private Material[] _paint;
@@ -33,7 +34,9 @@ namespace PCShopSell.Game.Runtime
         {
             PaintedSample = appearance == FigureAppearance.Player || npc.Head is "baker" or "twintail" || npc.Head?.StartsWith("painted_",StringComparison.Ordinal)==true;
             _bones = new Transform[18];
-            _bones[0] = visual;
+            // Root-weighted vertices include the shirt hem, waistband and upper legs.
+            // Give them their own pelvis transform so a bed pose can tilt them without moving the rig.
+            _bones[0] = Joint(visual, "PelvisSkin", Vector3.zero);
             _bones[1] = torso;
             _bones[2] = Joint(torso, "Head", new Vector3(0, 1.275f, .015f));
             for (int i = 0; i < 2; i++)
@@ -227,7 +230,9 @@ namespace PCShopSell.Game.Runtime
         private void Apply(SkinnedMeshRenderer renderer, string id)
         {
             if (renderer == _core) _coreId = id;
-            var model = GetModel(id, renderer == _core && _cookingGrip);
+            if (renderer == _top) _topId = id;
+            if (renderer == _legs) _legwearId = id;
+            var model = GetModel(id, renderer == _core && _cookingGrip, _bedPose && renderer == _legs && IsSkirt(id));
             if (renderer.sharedMesh != model.Mesh)
             {
                 if (_look != null && renderer.sharedMesh != null)
@@ -239,6 +244,56 @@ namespace PCShopSell.Game.Runtime
             for (int i = 0; i < materials.Length; i++) materials[i] = _paint[(int)model.Paints[i]];
             renderer.sharedMaterials = materials;
             ApplyLook(renderer, model);
+        }
+
+        private static bool IsSkirt(string id) => id.Contains("skirt") || id == "NpcBottom-singer";
+
+        internal void SetBedClothingPose(bool active)
+        {
+            if (!active && !_bedPose) return;
+            var pelvis = _bones[0];
+            var rotation = Quaternion.identity;
+            if (active)
+            {
+                var thighs = Quaternion.Slerp(_bones[9].localRotation, _bones[12].localRotation, .5f);
+                rotation = Quaternion.Slerp(_bones[1].localRotation, thighs, .35f);
+            }
+            Vector3 pivot = Vector3.up * HipHeight;
+            pelvis.SetLocalPositionAndRotation(pivot - rotation * pivot, rotation);
+            if (_bedPose == active) return;
+            _bedPose = active;
+            if (_legwearId != null && IsSkirt(_legwearId)) Apply(_legs, _legwearId);
+        }
+
+        // A skirt is one continuous surface. Blend across the centre seam as the legs swing off
+        // the bed at different times, and across the knee only where the skirt reaches the shin.
+        private static BoneWeight BedSkirtWeight(Vector3 point, (float weight, int bone)[] influences)
+        {
+            float right = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.08f, .08f, point.x));
+            float waist = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(HipHeight - .09f, HipHeight + .01f, point.y));
+            if (waist > 0)
+            {
+                influences[0] = (waist, 0);
+                influences[1] = ((1 - waist) * (1 - right), 9);
+                influences[2] = ((1 - waist) * right, 12);
+                influences[3] = (0, 0);
+            }
+            else
+            {
+                const float knee = HipHeight - LegSegment;
+                float thigh = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(knee - .07f, knee + .07f, point.y));
+                influences[0] = (thigh * (1 - right), 9);
+                influences[1] = (thigh * right, 12);
+                influences[2] = ((1 - thigh) * (1 - right), 10);
+                influences[3] = ((1 - thigh) * right, 13);
+            }
+            Array.Sort(influences, (a, b) => b.weight.CompareTo(a.weight));
+            return new BoneWeight {
+                boneIndex0 = influences[0].bone, weight0 = influences[0].weight,
+                boneIndex1 = influences[1].bone, weight1 = influences[1].weight,
+                boneIndex2 = influences[2].bone, weight2 = influences[2].weight,
+                boneIndex3 = influences[3].bone, weight3 = influences[3].weight
+            };
         }
 
         internal void SetCookingGrip(bool gripping)
@@ -308,10 +363,11 @@ namespace PCShopSell.Game.Runtime
         }
 
         // The asset stores vertex data in rest-pose world units. This keeps the sculpt out of the frame loop.
-        private ModelMesh GetModel(string id, bool gripping)
+        private ModelMesh GetModel(string id, bool gripping, bool bedSkirt)
         {
             string cacheKey = PaintedSample ? id + ":painted" : id;
             if (gripping) cacheKey += ":spatula";
+            if (bedSkirt) cacheKey += ":bed";
             if (Meshes.TryGetValue(cacheKey, out var model) && model.Mesh != null) return model;
             bool creatorCore = id == "PaintedCore" || id == "PaintedCoreShort";
             bool creatorHair = id.StartsWith("CreatorHair", StringComparison.Ordinal);
@@ -343,6 +399,7 @@ namespace PCShopSell.Game.Runtime
             var cloth = new List<bool>();
             var triangles = new Dictionary<Paint, List<int>>();
             var paints = new List<Paint>();
+            var bedInfluences = bedSkirt ? new (float weight, int bone)[4] : null;
             for (int section = 0; section < count + (gripping ? 1 : 0); section++)
             {
                 bool handSection = section == count;
@@ -351,6 +408,7 @@ namespace PCShopSell.Game.Runtime
                 bool authoredEdge = (paintCode & 128) != 0;
                 bool clothSection = authoredSurface && (paintCode & 64) != 0;
                 var paint = (Paint)(paintCode & 63);
+                bool bedCloth = bedSkirt && (clothSection || id == "NpcBottom-skirt" && paint == Paint.Pants);
                 bool outlinedBow = paint == Paint.Bow;
                 bool authoredInk = paint == Paint.Ink;
                 if (outlinedBow) paint = Paint.Brow; // 发结沿用眉色子网格，不新增材质批次。
@@ -377,6 +435,7 @@ namespace PCShopSell.Game.Runtime
                         weight0 = reader.ReadSingle(), weight1 = reader.ReadSingle(),
                         weight2 = reader.ReadSingle(), weight3 = reader.ReadSingle()
                     });
+                    if (bedCloth) weights[weights.Count - 1] = BedSkirtWeight(positions[positions.Count - 1], bedInfluences);
                     surfacePositions.Add(authoredSurface && !handSection ? ReadVector(reader) : positions[positions.Count-1]);
                     surfaceNormals.Add(authoredSurface && !handSection ? ReadVector(reader) : normals[normals.Count-1]);
                 }
@@ -443,16 +502,43 @@ namespace PCShopSell.Game.Runtime
             }
             mesh.boneWeights = weights.ToArray();
             mesh.bindposes = _bindPoses;
+            if (IsSkirt(id) && triangles.TryGetValue(Paint.Skin, out var legs) && triangles.TryGetValue(Paint.Pants, out var fabric))
+                AddUndershorts(positions, legs, fabric);
             mesh.subMeshCount = paints.Count;
             for (int i = 0; i < paints.Count; i++) mesh.SetTriangles(triangles[paints[i]], i, false);
             mesh.RecalculateBounds();
-            if (PaintedSample) AddSeatedCloth(mesh, positions, normals, weights, cloth,
+            if (PaintedSample && !bedSkirt) AddSeatedCloth(mesh, positions, normals, weights, cloth,
                 id == "NpcBottom-singer" || id.Contains("skirt") || id.EndsWith("labcoat",StringComparison.Ordinal),
                 id.Contains("painted_") || id == "NpcBottom-starter_wide" ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
             if (creatorCore || creatorHair) AddCreatorShapes(mesh, positions, weights, triangles, creatorHair);
             model = new ModelMesh { Mesh = mesh, Paints = paints.ToArray() };
             Meshes[cacheKey] = model;
             return model;
+        }
+
+        // Use the existing upper-leg surface for matching undershorts, including its outline.
+        // This keeps the lining underneath the skirt on bent knees without adding a second shell.
+        private static void AddUndershorts(List<Vector3> vertices, List<int> legs, List<int> fabric)
+        {
+            const float shortsHem = HipHeight - .19f;
+            int keep = 0;
+            for (int i = 0; i < legs.Count; i += 3)
+            {
+                int a = legs[i], b = legs[i + 1], c = legs[i + 2];
+                if (vertices[a].y + vertices[b].y + vertices[c].y >= 3 * shortsHem)
+                {
+                    fabric.Add(a);
+                    fabric.Add(b);
+                    fabric.Add(c);
+                }
+                else
+                {
+                    legs[keep++] = a;
+                    legs[keep++] = b;
+                    legs[keep++] = c;
+                }
+            }
+            legs.RemoveRange(keep, legs.Count - keep);
         }
 
         private static Vector3 ReadVector(BinaryReader reader) =>

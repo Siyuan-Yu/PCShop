@@ -76,11 +76,12 @@ namespace PCShopSell.Game.UI
             _questText.rectTransform.Anchor(0, 0, 1, 1, 16, 58, 16, 76);
             _questText.verticalOverflow = VerticalWrapMode.Truncate;
 
-            _questActionButton = Ui.Button(_questPanel.transform, "", ActivateQuestAction, 18, Ui.ButtonHot);
+            _questActionButton = Ui.Button(_questPanel.transform, "", ActivateQuestAction, HudActionCaptionSize, Ui.ButtonHot);
+            Ui.UseCaptionWeight(_questActionButton, FontStyle.Normal);
             _questActionButton.name = "QuestPrimaryAction";
             _questActionText = _questActionButton.GetComponentInChildren<Text>();
             ((RectTransform)_questActionButton.transform).Anchor(0, 0, .74f, 0, 14, 10, 4, -56);
-            var help = Ui.Button(_questPanel.transform, "详情", OpenTrackedQuestDetails, 16);
+            var help = Ui.Button(_questPanel.transform, "详情", OpenTrackedQuestDetails, HudActionCaptionSize);
             _questDetails = ((RectTransform)help.transform).Anchor(.74f, 0, 1, 0, 4, 10, 14, -56);
             var close = Ui.Button(_questPanel.transform, "×", () =>
             {
@@ -435,11 +436,8 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Bed:
                     var home = S.CanSleepAt(S.CurrentPlace) ? S.CurrentPlace : SelectedShortcut(SleepShortcut);
                     if (home == null) return default;
-                    return home == S.CurrentPlace ? ("走到床边", () => _ctrl.GoHomeToSleep(home), null)
-                        : ("回家睡觉", () =>
-                        {
-                            if (!ResumeQuestTravel(home.Id)) TravelHomeShortcut(home);
-                        }, home);
+                    return home == S.CurrentPlace ? ("去床边睡觉", () => TravelHomeShortcut(home), null)
+                        : ("回家睡觉", () => TravelHomeShortcut(home), home);
                 case QuestTarget.Agency:
                 case QuestTarget.Ventures: return QuestPlaceAction("前往中介", destination ?? (S.City.HasPlace("agency") ? S.City.GetPlace("agency") : null));
                 case QuestTarget.Mall: return QuestPlaceAction(OpeningMallTravelLabel, S.OpeningFurnitureMall);

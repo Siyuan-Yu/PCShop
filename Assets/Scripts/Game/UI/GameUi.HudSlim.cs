@@ -14,20 +14,23 @@ namespace PCShopSell.Game.UI
         private const KeyCode RacingHotkey = KeyCode.T;
 
         private const int HudTopInset = 6;
-        private const int HudCompactTopHeight = 54;
-        private const int HudStackedPrimaryHeight = 38;
-        private const int HudStackedStatusHeight = 42;
+        private const int HudCompactTopHeight = 58;
+        private const int HudStackedPrimaryHeight = 48;
+        private const int HudStackedStatusHeight = 48;
         private const int HudStackedTopHeight = HudStackedPrimaryHeight + HudStackedStatusHeight + 4;
         private const int HudOverlayReferenceHeight = 78;
         private const int HudFunctionGap = 4;
         private const int HudFunctionHeight = 60;
+        private const int HudFunctionButtonWidth = 144;
+        private const int HudActionCaptionSize = 18;
         private const int HudStatusGap = 6;
         private const int HudDateWidth = 254, HudCashWidth = 250;
-        private const int HudLocationWidth = 208, HudStatsWidth = 324;
+        private const int HudLocationWidth = 230, HudStatsWidth = 324;
         private const int HudFoldWidth = 166, HudNoticeWidth = 134, HudMenuWidth = 106;
         private const int HudSystemWidth = HudFoldWidth + HudNoticeWidth + HudMenuWidth + 2 * HudStatusGap;
         private int _hudTopHeight = HudCompactTopHeight;
         private RectTransform _hudTopBar, _hudTopRow, _hudStatusRow;
+        private Text _hudShopState;
         private Text _hudHunger, _hudHealth, _hudStress, _hudEnergy, _hudFame;
         private Image _hudEnergyFill;
         private LayoutElement _hudTimeLayout;
@@ -35,7 +38,7 @@ namespace PCShopSell.Game.UI
         private RectTransform _hudTravelRow;
         private RectTransform _hudFunctionBar;
         private RectTransform _hudShortcutRow;
-        private Text _hudBackpackCaption;
+        private Text _hudBackpackLoad;
         private (double carried, double limit)? _shownBackpackLoad;
         private Button _hudFoldButton;
         private bool _hudFunctionsCollapsed;
@@ -72,10 +75,28 @@ namespace PCShopSell.Game.UI
         private static Text HudTileText(Transform tile, string text, int size, Color color, bool upper)
         {
             var label = Ui.Label(tile, text, size, TextAnchor.MiddleLeft, color);
-            if (upper) label.rectTransform.Anchor(0, 1, 1, 1, 46, -20, 10, 1);
-            else label.rectTransform.Anchor(0, 0, 1, 0, 46, 1, 10, -22);
+            if (upper) label.rectTransform.Anchor(0, .53f, 1, 1, 46, 0, 10, 2);
+            else label.rectTransform.Anchor(0, 0, 1, .53f, 46, 2, 10, 0);
             label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
             return label;
+        }
+
+        private void BuildHudLocation(Transform parent)
+        {
+            var location = Ui.Size(Ui.Rect(parent, "HudLocation"), HudLocationWidth, flexWidth: 1);
+            _placeText = Ui.Label(location, "", Ui.BodyTextSize, TextAnchor.MiddleCenter, Ui.ChromeInk);
+            _placeText.rectTransform.Anchor(0, .5f, 1, 1, 2, 0, 2, 0);
+            _placeText.resizeTextForBestFit = true;
+            _placeText.resizeTextMinSize = Ui.SecondaryTextSize;
+            _placeText.resizeTextMaxSize = Ui.BodyTextSize;
+            _placeText.verticalOverflow = VerticalWrapMode.Truncate;
+            _hudShopState = Ui.Label(location, "", Ui.SecondaryTextSize, TextAnchor.MiddleCenter, Ui.ChromeDim);
+            _hudShopState.rectTransform.Anchor(0, 0, 1, .5f, 2, 0, 2, 0);
+            _hudShopState.verticalOverflow = VerticalWrapMode.Truncate;
+            var hit = location.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.Tip(() => _placeText.text + "\n" + _hudShopState.text);
         }
 
         private void BuildHudPlayerStats(Transform parent)
@@ -107,8 +128,7 @@ namespace PCShopSell.Game.UI
             cell.raycastTarget = false;
             var artwork = Ui.Artwork(cell.transform, icon);
             if (artwork != null) artwork.rectTransform.Anchor(0, .5f, 0, .5f, 5, -9, -23, -9);
-            var label = Ui.Label(cell.transform, "", 16);
-            label.fontStyle = FontStyle.Bold;
+            var label = Ui.Label(cell.transform, "", Ui.CompactButtonTextSize);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.rectTransform.Anchor(0, 0, 1, 1, 26, 0, 4, 0);
             return label;
@@ -138,7 +158,7 @@ namespace PCShopSell.Game.UI
             const int padding = 3;
             const int gap = 2;
             const int pauseWidth = 88;
-            const int speedWidth = 54;
+            const int speedWidth = 56;
             var panel = Ui.FlatPanel(parent, "HudTimeControls", Ui.ChromeWell, Ui.ChromeEdge);
             _hudTimePreferredWidth = padding * 2 + pauseWidth + TimeController.Speeds.Length * (speedWidth + gap);
             _hudTimeLayout = Ui.Size(panel, _hudTimePreferredWidth).GetComponent<LayoutElement>();
@@ -147,6 +167,7 @@ namespace PCShopSell.Game.UI
             controls.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
             _pauseButton = Ui.Size(Ui.Button(controls, "暂停", () => S.Time.TogglePause(), 17, Ui.HudTile), pauseWidth, 36);
+            Ui.UseCaptionWeight(_pauseButton, FontStyle.Normal);
             _pauseButton.name = "HudPauseTime";
             _pauseLabel = _pauseButton.GetComponentInChildren<Text>();
             _pauseLabel.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
@@ -159,6 +180,7 @@ namespace PCShopSell.Game.UI
                 int speed = TimeController.Speeds[i];
                 string label = TimeController.SpeedLabel(speed);
                 var button = Ui.Size(Ui.Button(controls, label, () => S.Time.SetSpeed(speed), 17, Ui.HudTile), speedWidth, 36);
+                Ui.UseCaptionWeight(button, FontStyle.Normal);
                 button.name = "HudSpeed_" + speed;
                 var caption = button.GetComponentInChildren<Text>();
                 caption.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
@@ -209,8 +231,10 @@ namespace PCShopSell.Game.UI
             HudPanelButton(row, "我的", KeyCode.U, OpenMyPanel, "个人资料、饮食、住处、我的资产与人物关系。");
             var backpack = HudPanelButton(row, "背包", KeyCode.B, ToggleBackpack, "身上带的物品与负重。");
             backpack.name = "HudBackpack";
-            _hudBackpackCaption = backpack.GetComponentInChildren<Text>();
-            _hudBackpackCaption.lineSpacing = .9f;
+            _hudBackpackLoad = Ui.Label(backpack.transform, "", 15, TextAnchor.MiddleLeft, Ui.Dim);
+            _hudBackpackLoad.name = "HudBackpackLoad";
+            _hudBackpackLoad.rectTransform.Anchor(0, 0, 1, 0, 52, 1, 12, -16);
+            _hudBackpackLoad.horizontalOverflow = HorizontalWrapMode.Overflow;
             HudPanelButton(row, "手机", KeyCode.P, OpenPhone, "通讯录与智能手机应用。");
             HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看青湾地图、预览路线并前往地点。").name = "HudMap";
             var contacts = HudPanelButton(row, "联系人", ContactsHotkey, OpenContactsPanel, "直接打开手机里的通讯录。");
@@ -248,9 +272,9 @@ namespace PCShopSell.Game.UI
             _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
             _brandButton.name = "HudBrand";
             _brandButton.gameObject.SetActive(S?.BrandManagementUnlocked == true);
-            // Reserve space for the icon, title and key hint before fitting the row into narrow windows.
+            // Leave the same room for every caption, including the longest three-character title.
             foreach (RectTransform child in row)
-                child.GetComponent<LayoutElement>().minWidth = child == backpack.transform ? 156 : child == contacts.transform ? 128 : 104;
+                child.GetComponent<LayoutElement>().minWidth = HudFunctionButtonWidth;
             _hudFunctionBar.gameObject.SetActive(HudFunctionsVisible);
         }
 
@@ -265,8 +289,8 @@ namespace PCShopSell.Game.UI
             var load = (S.CarriedKg, S.CarryLimitKg);
             if (_shownBackpackLoad == load) return;
             _shownBackpackLoad = load;
-            string ink = ColorUtility.ToHtmlStringRGB(S.CarriedKg > S.CarryLimitKg ? Ui.Warn : Ui.Dim);
-            _hudBackpackCaption.text = $"<b>背包</b>\n<size=15><color=#{ink}>{load.CarriedKg:0.##}/{load.CarryLimitKg:0.##} 千克</color></size>";
+            _hudBackpackLoad.color = load.CarriedKg > load.CarryLimitKg ? Ui.Warn : Ui.Dim;
+            _hudBackpackLoad.text = $"{load.CarriedKg:0.##}/{load.CarryLimitKg:0.##} 千克";
         }
 
         private void ToggleHudFunctions()

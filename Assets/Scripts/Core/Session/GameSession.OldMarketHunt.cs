@@ -265,6 +265,7 @@ namespace PCShopSell.Core.Session
             var item = _marketHunt.Pending;
             if (item == null || IsGameOver || !CanCarry(UsedWeight(item))) return false;
             _marketHunt.Carried.Add(item);
+            RecordAchievement("ACH_OLD_MARKET_HUNT");
             _marketHunt.Pending = null;
             ApplyCargoLimit();
             FinishMarketHuntIfDone();

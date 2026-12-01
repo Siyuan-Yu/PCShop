@@ -327,8 +327,7 @@ namespace PCShopSell.Game.UI
                 bool newShop = S.HasShop;
                 bool advance = S.IsAdvance(l);
                 AgencyQuote(settlement, l, newShop);
-                if (advance)
-                    Line(settlement, $"{S.ShopHandoverText(l.OpenDay)} · 签约起计租", 16, Ui.Warn).name = "AgencyEntryCountdown";
+                if (advance) AgencyEntryWarning(settlement, l.OpenDay);
                 AgencyPaymentSummary(settlement, S.LeaseCost(l, newShop), advance ? "确认提前租赁" : "确认租赁",
                     () => ConfirmAgencyLease(w, p.Id, newShop), "AgencyReviewLease", S.LeaseBlocker(l, newShop));
                 return;
@@ -350,7 +349,7 @@ namespace PCShopSell.Game.UI
             {
                 AgencyFeeLine(settlement, "签约周租", S.PendingLease.Rent.ToString());
                 AgencyFeeLine(settlement, "已交押金", S.PendingLease.Deposit.ToString());
-                Line(settlement, $"{S.ShopHandoverText(S.PendingLease.StartDay)} · 等待期间照常计租", 16, Ui.Warn).name = "AgencyEntryCountdown";
+                AgencyEntryWarning(settlement, S.PendingLease.StartDay, alreadySigned: true);
             }
             else
                 Para(settlement, S.VentureAt(p.Id) != null ? "这间铺面已纳入你的资产。" : "这间铺面目前没有租购报价。", 17, Ui.Dim);
@@ -375,17 +374,30 @@ namespace PCShopSell.Game.UI
                 + "已签租金保留签约价。提前签约到交房日才能使用。退租前请清理库存，主动退租不退押金。");
         }
 
-        private void AgencyEntryWarning(Transform parent, int openDay)
+        private void AgencyEntryWarning(Transform parent, int openDay, bool alreadySigned = false)
         {
-            var warning = Ui.Panel(parent, "AgencyEntryWarning", Ui.WarningSurface);
-            Ui.Size(warning, -1, 82);
-            var accent = Ui.Warn;
-            Ui.Panel(warning.transform, "WarningStripe", accent).rectTransform.Anchor(0, 0, 0, 1, 0, 0, -5, 0);
-            var heading = Ui.Label(warning.transform, $"<b>{S.ShopHandoverText(openDay)}</b>", 25, TextAnchor.MiddleLeft, accent);
+            var warning = Ui.FlatPanel(parent, "AgencyEntryWarning", Ui.WarningSurface, Ui.Warn);
+            Ui.Size(warning, -1, 74);
+            warning.raycastTarget = false;
+            var stripe = Ui.Panel(warning.transform, "WarningStripe", Ui.Warn);
+            stripe.rectTransform.Anchor(0, 0, 0, 1, 3, 7, -7, 7);
+            stripe.raycastTarget = false;
+            var icon = Ui.Panel(warning.transform, "WarningIcon", Ui.Warn);
+            icon.sprite = CircleSprite();
+            icon.type = Image.Type.Simple;
+            icon.rectTransform.Anchor(0, 1, 0, 1, 15, -37, -41, 11);
+            icon.raycastTarget = false;
+            var mark = Ui.Label(icon.transform, "!", 19, TextAnchor.MiddleCenter, Color.white);
+            mark.fontStyle = FontStyle.Bold;
+            mark.rectTransform.Fill();
+            var heading = Ui.Label(warning.transform, S.ShopHandoverText(openDay), 24, TextAnchor.MiddleLeft, Ui.Warn);
             heading.name = "AgencyEntryCountdown";
-            heading.rectTransform.Anchor(0, .48f, 1, 1, 14, 0, 8, 2);
-            var detail = Ui.Label(warning.transform, "交房后可入驻，房租从签约当天开始计算。", 14, TextAnchor.UpperLeft, Ui.TextColor);
-            detail.rectTransform.Anchor(0, 0, 1, .48f, 14, 5, 8, 0);
+            heading.fontStyle = FontStyle.Bold;
+            heading.rectTransform.Anchor(0, 1, 1, 1, 49, -39, 12, 8);
+            string rent = alreadySigned ? "等待期间照常计租" : "现在签约即开始计租";
+            var detail = Ui.Label(warning.transform, $"{Ui.Emphasize(rent, Ui.Warn)}，交房后才能进店。", 17,
+                TextAnchor.MiddleLeft, Ui.TextColor);
+            detail.rectTransform.Anchor(0, 0, 1, 0, 49, 7, 12, -33);
         }
 
         private void AgencyQuote(Transform parent, ShopListing l, bool newShop)
@@ -406,9 +418,9 @@ namespace PCShopSell.Game.UI
 
         private static void AgencyFeeLine(Transform parent, string label, string value)
         {
-            var row = Ui.Row(parent, 22);
-            Ui.Size(Ui.Label(row, label, 16, TextAnchor.MiddleLeft, Ui.Dim), -1, 22, 1);
-            Ui.Size(Ui.Label(row, value, 17, TextAnchor.MiddleRight), 130, 22);
+            var row = Ui.Row(parent, 26);
+            Ui.Size(Ui.Label(row, label, Ui.CompactButtonTextSize, TextAnchor.MiddleLeft, Ui.Dim), -1, 26, 1);
+            Ui.Size(Ui.Label(row, value, Ui.BodyTextSize, TextAnchor.MiddleRight), 130, 26);
         }
 
         private static string AgencySettlement(Money cost) => cost.IsNegative ? $"本次净退回　{cost.Abs()}" : $"本次实付　{cost}";
@@ -424,9 +436,8 @@ namespace PCShopSell.Game.UI
             string previewKind = CompetitionPreviewKind(p);
             string details = $"{GameSession.SizeName(p.Size)} · {RealEstate.SizeArea(p.Size)}\n"
                 + $"{RetailShopTypes.Name(previewKind)} · 预计每日入店约 {S.ExpectedDailyShopEntrants(p, previewKind):N0} 人";
-            details += advance ? "\n" + S.ShopHandoverText(listing.OpenDay) : "\n签约后交付";
+            if (!advance) details += "\n签约后交付";
             string terms = $"首周租金签约时支付，之后<b>周日扣租 {listing.Rent}</b>。主动退租，<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>{RealEstate.Deposit(listing.Rent)} 押金不退</color></b>。";
-            if (advance) terms += "\n交房后可入驻，房租从签约日开始计算。";
             if (dedicatedVenue)
                 terms += $"\n专用场地「{S.VenueBusinessName(p)}」须保留原用途与设施，另行安排值守，原教练不自动受雇。"
                     + $"\n维护费 ¥{S.VenueMaintenanceYuan(p)}/天，工资按排班另计。老板自用免费且无营业收入。"
@@ -451,7 +462,8 @@ namespace PCShopSell.Game.UI
                 {
                     if (signed && S.PendingShopKindPlaceId != null) parent.Close();
                     else parent.Rebuild();
-                }, "AgencyConfirmLease", height: dedicatedVenue ? 710 : 610);
+                }, "AgencyConfirmLease", height: (dedicatedVenue ? 710 : 610) + (advance ? 74 : 0),
+                warning: advance ? content => AgencyEntryWarning(content, listing.OpenDay) : null);
         }
 
         private static string UnitName(Place p) => p.Business == RealEstate.VacantBusiness ? p.Name : p.Name + "原址";

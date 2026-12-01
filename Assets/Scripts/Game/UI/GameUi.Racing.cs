@@ -371,6 +371,7 @@ namespace PCShopSell.Game.UI
             {
                 Ui.Size(Ui.Button(tabs, title, () =>
                 {
+                    if (view.Tab != tab) SoundFx.Play(Sfx.TabSwitch);
                     view.Tab = tab;
                     view.ChoosingVehicle = false;
                     w.ResetScrollOnRebuild = true;
@@ -767,8 +768,15 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(row,"继续比赛",()=>race.Paused=false,17,Ui.ButtonHot),0,42,1);
             Ui.Size(Ui.Button(row,"复位 +5 秒",()=>{race.Recover();race.Paused=false;},16),0,42,1);
             Ui.Size(Ui.Button(row,race.Practice?"结束练习":"退赛",race.Abandon,16),0,42,1);
-            var pause=Ui.Button(_drivingHud,"Esc  暂停 / 继续",()=>race.Paused=!race.Paused,16);
-            pause.GetComponent<RectTransform>().Anchor(.5f,0,.5f,0,-85,25,-85,-63);
+            var pausePlate = RaceHudSurface(_drivingHud, "RacePauseControl", surface).Anchor(1, 1, 1, 1, -157, -197, 30, 162);
+            var pause = pausePlate.gameObject.AddComponent<Button>();
+            pause.targetGraphic = pausePlate.GetComponent<RaceTimingPlate>();
+            pause.targetGraphic.raycastTarget = true;
+            Ui.SteadyButtonFeedback(pause);
+            pause.onClick.AddListener(() => race.Paused = !race.Paused);
+            var pauseLabel = Ui.Label(pausePlate, "Esc  暂停", 17, TextAnchor.MiddleCenter, RaceSilver);
+            pauseLabel.raycastTarget = false;
+            pauseLabel.rectTransform.Fill();
 
             RaceInstrumentGraphic Instrument(RectTransform parent,RaceInstrumentGraphic.Kind kind,int pad,int bottom)
             {

@@ -157,12 +157,13 @@ namespace PCShopSell.Game.UI
                     foreach(var kind in section)
                     {
                         var option=kind;
-                        if(n++ % columns == 0)row=Ui.Row(w.Content, 46, 6);
+                        if(n++ % columns == 0)row=Ui.Row(w.Content, 56, 6);
                         int count=kind.Id=="secondhand"?S.SpecialBusiness(S.CurrentShop.Place.Id).Used.Count(i=>i.Owned&&!i.Sold):kind.IsParts?PartCatalog.InCategory(kind.Category).Sum(p=>shop.Stock.CountAll(p)):kind.GiftIds.Sum(id=>shop.Stock.GoodsCount(id));
                         int shelves=S.ShelvesOfKind(kind.Id);
                         string info=$"在库 {count} 件 · {(shelves==0?"尚未陈列":shelves+" 个货架")}";
                         bool highlighted = guidedKind == kind;
-                        var button=Ui.Size(Ui.Button(row,kind.Name+(current?.Id==kind.Id?" ✓":"")+"\n<size=15>"+info+"</size>",()=>Pick(option.Id),17,
+                        string name = kind.Name + (current?.Id == kind.Id ? " ✓" : "");
+                        var button=Ui.Size(Ui.Button(row,$"<b>{name}</b>\n{Ui.SecondaryText(info)}",()=>Pick(option.Id),17,
                             Ui.SelectedButton(guidedKind != null ? highlighted : current?.Id == kind.Id), guidedKind == null || highlighted),0,-1,1);
                         button.name="ShelfKind_"+kind.Id;
                         if (highlighted) _openingShelfKindOption = button;

@@ -252,6 +252,16 @@ namespace PCShopSell.Game.Runtime
             return false;
         }
 
+        internal Transform ConversationActor(string personId)
+        {
+            if (_petOwners.TryGetValue(personId, out var owner) && owner != null) return owner.transform;
+            foreach (var actor in _staffFigures.Values)
+                if (actor != null && actor.GetComponent<CityPersonMarker>()?.PersonId == personId) return actor.transform;
+            foreach (var visitor in _visitors.Values)
+                if (visitor.PersonId == personId && visitor.Go != null) return visitor.Go.transform;
+            return null;
+        }
+
         private void GreetArrivingCustomer(Visitor visitor)
         {
             if (visitor.Greeted || visitor.LookedAtShelf || visitor.Phase != 0 || visitor.Via.Count != 0) return;

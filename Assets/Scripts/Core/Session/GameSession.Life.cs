@@ -70,6 +70,7 @@ namespace PCShopSell.Core.Session
         private int _lastNewsReadDay = -1;
 
         public bool IsSleepTime => true;
+        public bool IsSleeping => _sleeping;
 
         private readonly List<long[]> _sleepHistory = new List<long[]>();
         public double SleepHoursLast24 => _sleepHistory.Sum(span => Math.Max(0, Math.Min(Clock.Now.TotalMinutes, span[1]) - Math.Max(Clock.Now.TotalMinutes - 1440, span[0]))) / 60.0;
@@ -217,7 +218,11 @@ namespace PCShopSell.Core.Session
                 Player.Energy = Math.Min(Player.MaxEnergy, Player.Energy);
                 long duration = Clock.Now.TotalMinutes - start;
                 bool finishedAtResidence = duration > 0 && !IsGameOver && CurrentPlace == residence && CanSleepAt(residence);
-                if (finishedAtResidence) FinishResidenceSleep(residence, start, duration);
+                if (finishedAtResidence)
+                {
+                    FinishResidenceSleep(residence, start, duration);
+                    if (duration >= 480) RecordAchievement("ACH_FULL_NIGHT");
+                }
                 SynchronizeEnergyExhaustion();
                 if (finishedAtResidence)
                     ResidenceSleepFinished?.Invoke(duration);
@@ -255,7 +260,7 @@ namespace PCShopSell.Core.Session
             InterruptBrandExpoForHealth();
             foreach (var a in _cityActivities.Where(a => a.Active && (a.State == CityActivityPhase.Running || a.Id == CityIntent?.ActivityId)).ToArray())
                 EndCityActivity(a, CityActivityPhase.Interrupted, "因身体不适中断，仅保留已发生的消费和阶段", Clock.Now.TotalMinutes);
-            StopTrip(); CancelCityTravel(); CitySleepRequested = false; _steering = false;
+            StopTrip(); _steering = false;
             InterruptPlayerWork("因身体不适中断打工，当天不计工资。请先休息恢复。");
             Trip = null;
             ClearEdge();

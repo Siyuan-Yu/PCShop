@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using PCShopSell.Core.Home;
 
 namespace PCShopSell.Core.Session
 {
@@ -51,6 +52,23 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public PlayerIdentity Identity { get; private set; } = new PlayerIdentity();
+        public bool CanEditAppearanceAtWardrobe => !IsGameOver && !IsWorking && !IsTimeAdvancing
+            && !CityActivityExclusive && ResidenceHasHere(FurnitureRole.Wardrobe);
+
+        public bool UpdateAppearanceAtWardrobe(PlayerIdentity draft)
+        {
+            if (draft == null || !CanEditAppearanceAtWardrobe) return false;
+            var appearance = draft.Normalized();
+            appearance.Name = Identity.Name;
+            appearance.StarterOutfit = Identity.StarterOutfit;
+            bool changed = appearance.Hair != Identity.Hair || appearance.HairRgb != Identity.HairRgb
+                || appearance.Face != Identity.Face || appearance.Eyes != Identity.Eyes
+                || appearance.Brows != Identity.Brows || appearance.Skin != Identity.Skin;
+            Identity = appearance;
+            if (changed) RecordAchievement("ACH_NEW_LOOK");
+            return true;
+        }
+
         public void InitializeCharacter(PlayerIdentity draft)
         {
             SetIdentity(draft);

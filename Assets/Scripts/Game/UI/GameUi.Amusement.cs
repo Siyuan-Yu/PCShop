@@ -43,7 +43,11 @@ namespace PCShopSell.Game.UI
                     return;
                 }
 
-                view ??= new AmusementRideCamera(venue, _ctrl.Cam, ride, seat);
+                if (view == null)
+                {
+                    view = new AmusementRideCamera(venue, _ctrl.Cam, ride, seat);
+                    PCShopSell.Game.Runtime.SoundFx.Play(PCShopSell.Game.Runtime.Sfx.AmusementBell);
+                }
                 var viewport = Ui.Rect(w.Content, "RideViewport").Anchor(.023f, .112f, .977f, .91f);
                 if (ring) viewport.Fill();
                 var stage = Ui.Rect(viewport, "RideCameraImage").Fill();

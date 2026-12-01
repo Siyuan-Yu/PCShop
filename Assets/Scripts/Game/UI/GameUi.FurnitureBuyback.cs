@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -151,6 +152,7 @@ namespace PCShopSell.Game.UI
                             order = session.DispatchFurnitureBuyback(pickup, draft);
                             if (order != null)
                             {
+                                SoundFx.Play(Sfx.FurnitureRemove);
                                 draft.Clear();
                                 SetHold(w, false);
                                 if (restoreMallHold) SetHold(mallWindow, false);

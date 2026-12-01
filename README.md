@@ -2,8 +2,10 @@
 
 **青湾市**有旧塔、桥东、林荫里、云庭四个片区。地图按 **M** 打开，篮球和五人制足球在桥东运动场，点球在旧塔点球场。
 
+**主分支交付（2026-12-02）**　角色、通勤、经营界面、直播、证券走势、Steam 成就和新音频接入。[交付说明与逐文件清单](docs/180-main-delivery-2026-12-02.md)
+
 **当前完整交付（2026-12-01）**　从新建角色与四区主线到开店、公司、人物、娱乐、年度联赛，另附本轮文案、CG、动效、美术资源及宣传片。
-[玩法与验证总览](docs/176-current-content-and-delivery-2026-12-01.md) · [逐文件清单](docs/176-workspace-file-list-2026-12-01.md) · [当前宣传片 v48](output/steam-trailer-preview/PETSHOP-从这间小店开始-v48.mp4)
+[玩法与验证总览](docs/176-current-content-and-delivery-2026-12-01.md) · [逐文件清单](docs/176-workspace-file-list-2026-12-01.md) · [当前宣传片 v57](output/steam-trailer-preview/PETSHOP-从这间小店开始-v57.mp4)
 
 **足球与赛车联赛窗口（2026-12-01）**　顶栏足球的四页采用绿茵场主题，赛车的四页采用赛道主题。两组定稿、八页实拍、源码入口与相似度明细集中归档。[联赛界面交付记录](docs/art-direction/implemented/赛车足球UI主题化-20261201/README.md)
 

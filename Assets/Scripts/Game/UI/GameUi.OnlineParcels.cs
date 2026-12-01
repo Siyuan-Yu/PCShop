@@ -82,7 +82,8 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(list, 62, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 if (n > 0) Ui.StylePaperRow(row.gameObject.AddComponent<Image>());
-                CompactProduct(row, e.Key, e.Name, e.Kg, e.Detail, false, e.Single ? "穿戴物品，不计背包负重" : null);
+                CompactProduct(row, e.Key, e.Name, e.Kg, e.Detail, false, e.Single ? "穿戴物品，不计背包负重" : null,
+                    inspect: () => OpenProductDetails(e.Key, e.Name, e.Kg, e.Price.ToString(), e.Detail, warning: e.Blocked));
                 Ui.Size(Ui.Label(row, e.Price.ToString(), 18, TextAnchor.MiddleLeft, Ui.Good), 100);
                 if (e.Single)
                 {

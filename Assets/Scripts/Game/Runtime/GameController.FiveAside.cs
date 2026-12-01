@@ -13,6 +13,7 @@ namespace PCShopSell.Game
         private float _footballRemainder;
         private bool _footballNavigation, _footballAbandoned;
         private int _footballContact;
+        private float _footballWhistleAt;
 
         internal void StartFiveAside(bool league = false)
         {
@@ -24,6 +25,8 @@ namespace PCShopSell.Game
                 _footballPitch = new FiveAsidePitch(transform, Cam, Session.PlayingSeason?.Squad, Session.PlayingRound?.Rival ?? 0);
                 _footballMatch = new FiveAsideMatch();
                 _footballRemainder = 0;
+                _footballContact = 0;
+                _footballWhistleAt = 0;
                 _footballAbandoned = false;
                 var events = EventSystem.current;
                 if (events != null)
@@ -33,6 +36,7 @@ namespace PCShopSell.Game
                     events.sendNavigationEvents = false;
                 }
                 Ui.ShowFiveAsideHud(_footballMatch);
+                SoundFx.Play(Sfx.WhistleShort);
                 _footballPitch.Draw(_footballMatch, 0);
                 Ui.RefreshFiveAsideHud(_footballMatch, false);
             }
@@ -53,6 +57,7 @@ namespace PCShopSell.Game
             else if (Input.GetKeyDown(KeyCode.Escape)) ToggleFiveAsidePause();
             if (!match.Paused && !match.Finished && !_footballAbandoned)
             {
+                int playerGoals = match.Goals[0], rivalGoals = match.Goals[1];
                 Vector2 move = DirectionalInput.Held;
                 if (Input.GetKeyDown(KeyCode.Tab)) match.Switch();
                 if (Input.GetKeyDown(KeyCode.J)) match.Action(false,move);
@@ -62,13 +67,31 @@ namespace PCShopSell.Game
                 bool sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                 _footballRemainder += Mathf.Min(dt,.12f);
                 const float step = 1f/60;
+                float motionDt = 0;
                 while (_footballRemainder >= step)
                 {
                     match.Tick(step,move,sprint,Input.GetKey(KeyCode.Space));
                     _footballRemainder -= step;
+                    motionDt += step;
                 }
-                _footballPitch.Draw(match,Mathf.Min(dt,.12f));
-                if (match.Contacts != _footballContact) { _footballContact = match.Contacts; SoundFx.Play(Sfx.Kick); }
+                if (motionDt > 0) _footballPitch.Draw(match,motionDt);
+                bool scored = match.Goals[0] != playerGoals || match.Goals[1] != rivalGoals;
+                if (scored) SoundFx.Play(match.Goals[0] > playerGoals ? Sfx.GoalCheer : Sfx.CrowdGroan);
+                if (match.Contacts != _footballContact)
+                {
+                    _footballContact = match.Contacts;
+                    if (!scored) SoundFx.Play(Sfx.Kick);
+                }
+                if (match.Finished)
+                {
+                    if (scored) _footballWhistleAt = Time.unscaledTime + 1.8f;
+                    else SoundFx.Play(Sfx.WhistleLong);
+                }
+            }
+            if (_footballWhistleAt > 0 && Time.unscaledTime >= _footballWhistleAt)
+            {
+                _footballWhistleAt = 0;
+                SoundFx.Play(Sfx.WhistleLong);
             }
             Ui.RefreshFiveAsideHud(match,_footballAbandoned);
             return true;

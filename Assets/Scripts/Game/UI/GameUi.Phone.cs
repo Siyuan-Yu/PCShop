@@ -182,14 +182,22 @@ namespace PCShopSell.Game.UI
 
             var list = PhoneFlexibleScroll(w.Content, "PhoneStoreList");
             var apps = PhoneApps.All.Where(app => app.Id != PhoneApps.Store).ToArray();
-            for (int i = 0; i < apps.Length; i += 2)
+            const int columns = 2;
+            const float rowHeight = 88;
+            for (int i = 0; i < apps.Length; i += columns)
             {
-                var row = Ui.Row(list, 88, 10);
-                for (int j = i; j < Math.Min(i + 2, apps.Length); j++)
+                var row = Ui.Row(list, rowHeight, 10);
+                for (int column = 0; column < columns; column++)
                 {
-                    var app = apps[j];
+                    // Every slot claims the same width, including the empty slot in an odd final row.
+                    var slot = Ui.Size(Ui.Rect(row, "AppSlot"), 0, rowHeight, 1);
+                    int index = i + column;
+                    if (index >= apps.Length) continue;
+
+                    var app = apps[index];
                     bool installed = S.HasApp(app.Id);
-                    var card = Ui.Size(Ui.Row(row, 88, 8), 0, 88, 1);
+                    var card = Ui.Row(slot, rowHeight, 8).Fill();
+                    card.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                     var icon = Ui.Artwork(card, Ui.PhoneIcon(app.Id));
                     if (icon != null) Ui.Size(icon, 46, 46);
                     Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=15><color=#615951>{app.Description}</color></size>", 16), 0, 80, 1);
@@ -201,9 +209,8 @@ namespace PCShopSell.Game.UI
                             _phoneWindow.Rebuild();
                             w.Rebuild();
                         }
-                    }, 16, installed ? Ui.ButtonBg : Ui.ButtonSecondary), 72, 36).name = "PhoneDownload_" + app.Id;
+                    }, 16, installed ? Ui.ButtonBg : Ui.ButtonSecondary), 72, 40).name = "PhoneDownload_" + app.Id;
                 }
-                if (i + 1 == apps.Length) Ui.Size(Ui.Rect(row, "EmptyAppCell"), 0, 88, 1);
             }
         }
 

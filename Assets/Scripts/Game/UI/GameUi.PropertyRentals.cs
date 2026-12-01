@@ -147,7 +147,7 @@ namespace PCShopSell.Game.UI
             bool canReach = S.CanSleepAt(place) && ShortcutTravelBlocker(place) == null;
             var row = Ui.Row(parent, 37, 6);
             if (showTravel)
-                Ui.Size(Ui.Button(row, "前往这套住宅", () => { CloseAllWindows(); _ctrl.GoHomeToSleep(place); },
+                Ui.Size(Ui.Button(row, "前往这套住宅", () => { CloseAllWindows(); _ctrl.GoToPlace(place); },
                     16, Ui.ButtonHot, canReach), 0, 37, 1);
             bool preferred = SelectedShortcut(SleepShortcut) == place;
             Ui.Size(Ui.Button(row, preferred ? "默认回家" : "设为默认回家", () =>

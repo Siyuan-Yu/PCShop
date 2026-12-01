@@ -1521,6 +1521,7 @@ namespace PCShopSell.Game.Runtime
 
                 if (c.Spend.IsPositive) v.Spend = c.Spend.ToString();
                 bool waiting = queueIds.TryGetValue(c.Id, out int qi);
+                int queueSlot = qi + (counterReserved ? 1 : 0);
                 v.Bubble.SetActive(waiting && v.Phase == 2);
                 if (waiting && (c.Item != null || c.DisplayTier >= 0 || c.GoodsId != null || c.ResaleId>0))
                 {
@@ -1574,7 +1575,7 @@ namespace PCShopSell.Game.Runtime
                             v.Phase = 2;
                         }
                     }
-                    if (v.Phase == 2) v.Target = QueueSpot(qi + (counterReserved ? 1 : 0));
+                    if (v.Phase == 2) v.Target = QueueSpot(queueSlot);
                 }
                 else if (v.Phase == 0 && Reached(v))
                 {
@@ -1595,7 +1596,12 @@ namespace PCShopSell.Game.Runtime
                 }
                 if (!v.Motion.InteractionPlaying) Move(v, dt);
                 if (waiting && v.Phase == 2 && !v.Motion.InteractionPlaying && Reached(v))
-                    v.Go.transform.rotation = Quaternion.LookRotation(_counterRot * Vector3.forward);
+                {
+                    Vector3 facing = QueueFacing(queueSlot);
+                    if (facing.sqrMagnitude > .0001f)
+                        v.Go.transform.rotation = Quaternion.RotateTowards(v.Go.transform.rotation,
+                            Quaternion.LookRotation(facing), 450f * realDt);
+                }
                 if (dt > 0 && _salesGreeters.Count != 0) GreetArrivingCustomer(v);
                 var visiblePerson = s.CityPerson(c.PersonId);
                 if (visiblePerson != null) _emotes.Add(new EmoteInfo { Pos = v.Go.transform.position + Vector3.up * 2.45f,
@@ -1766,29 +1772,33 @@ namespace PCShopSell.Game.Runtime
             {
                 string tierName = PartCatalog.TierName(c.BuildTier);
                 if (shop.DisplayCount(c.BuildTier) > 0)
-                    return $"<size=13>{v.Profile}</size>\n想买一台<b>{tierName}</b>整机\n<color={Ok}>✓ 展示台上就有，看看就带走</color>\n{browsing}";
+                    return $"<size=16>{v.Profile}</size>\n想买一台<b>{tierName}</b>整机\n<color={Ok}>✓ 展示台上就有，看看就带走</color>\n{browsing}";
                 int missing = 0;
                 foreach (PartDef p in PartCatalog.BuildList(c.BuildTier))
                     if (shop.Stock.CountAll(p) == 0) missing++;
                 string parts = missing == 0 ? $"<color={Ok}>✓ 配件都有，可以下单装</color>" : $"<color={Bad}>✗ 展台没有，店里还缺 {missing} 样配件</color>";
-                return $"<size=13>{v.Profile}</size>\n想装一台<b>{tierName}</b>整机\n{parts}\n{browsing}";
+                return $"<size=16>{v.Profile}</size>\n想装一台<b>{tierName}</b>整机\n{parts}\n{browsing}";
             }
             PartDef want = c.DesiredPart;
             int exact = shop.OnShelf(want), total = shop.ShelfFillOf(c.DesiredCategory).Total;
             string stock = exact > 0 ? $"<color={Ok}>货架上有 {exact} 件</color>"
                 : total > 0 ? $"<color={Bad}>货架上没这款</color>，同类有 {total} 件"
                 : $"<color={Bad}>货架上没有{PartCatalog.CategoryName(c.DesiredCategory)}</color>";
-            return $"<size=13>{v.Profile}</size>\n想买<b>{want.Name}</b>\n{stock}\n{browsing}";
+            return $"<size=16>{v.Profile}</size>\n想买<b>{want.Name}</b>\n{stock}\n{browsing}";
         }
 
         /// <summary>按实际站位显示正在找货架或查看商品。</summary>
         private static string BrowseLine(Visitor visitor)
         {
             string action = Reached(visitor) ? "看看款式和价格…" : "去货架前看看…";
-            return $"<size=13><color=#6B6F78>{action}</color></size>";
+            return $"<size=16><color=#534C44>{action}</color></size>";
         }
 
         private const float CounterQueueSpacing = 1.10f;
+
+        private Vector3 QueueFacing(int slot) => slot == 0
+            ? _counterRot * Vector3.forward
+            : Flat(QueueSpot(slot - 1) - QueueSpot(slot));
 
         private static bool CanStagePayment(Visitor visitor, Vector3 stand, PayChannel channel) =>
             visitor.Go.transform.position.z >= Origin.z &&

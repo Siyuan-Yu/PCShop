@@ -71,6 +71,7 @@ namespace PCShopSell.Game.UI
                         changed |= Session.ScratchEventCell(y * Columns + x);
             }
             if (!changed) return;
+            PCShopSell.Game.Runtime.SoundFx.Play(PCShopSell.Game.Runtime.Sfx.ScratchRub);
             SetVerticesDirty();
             Changed?.Invoke();
         }

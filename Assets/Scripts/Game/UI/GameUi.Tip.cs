@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using System;
 using System.Collections.Generic;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -37,15 +38,15 @@ namespace PCShopSell.Game.UI
             v.childForceExpandWidth = v.childForceExpandHeight = false;
             var fit = _tipPanel.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var heading = Ui.Size(Ui.Panel(_tipPanel, "TipHeading", Ui.Chrome), 330, 30);
+            var heading = Ui.Size(Ui.Panel(_tipPanel, "TipHeading", Ui.Chrome), 350, 32);
             heading.raycastTarget = false;
             _tipHeading = Ui.Label(heading.transform, "", 17, color: Color.white);
-            _tipHeading.rectTransform.Fill(8);
+            _tipHeading.rectTransform.Anchor(0, 0, 1, 1, 8, 3, 8, 3);
             heading.gameObject.SetActive(false);
-            _tipText = Ui.Label(_tipPanel, "", 16, TextAnchor.UpperLeft);
+            _tipText = Ui.Label(_tipPanel, "", Ui.CompactButtonTextSize, TextAnchor.UpperLeft);
             _tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
             var le = _tipText.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 330;
+            le.preferredWidth = 350;
             _tipArrow = Ui.Label(_tipPanel, "▸", 25, TextAnchor.MiddleCenter, Ui.PanelBg);
             _tipArrow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             _tipArrow.rectTransform.Anchor(1, .5f, 1, .5f, -2, -15, -18, -15);
@@ -115,6 +116,8 @@ namespace PCShopSell.Game.UI
                 .Tip($"<b>{title}</b>　快捷键：{shortcut}\n{description}");
             if (row == _hudShortcutRow) Ui.StyleTab(button);
             Ui.ButtonArtwork(button, title == "股市" ? UiIcon.Stocks : Ui.WindowIcon(title), shortcut, size: iconSize);
+            button.GetComponentInChildren<Text>().resizeTextForBestFit = false;
+            Ui.UseCaptionWeight(button, FontStyle.Normal);
             _hudPanelButtons.Add(key, button);
             return button;
         }
@@ -156,8 +159,8 @@ namespace PCShopSell.Game.UI
             {
                 Para(w.Content, text, 18);
                 RectTransform row = Ui.Row(w.Content, 46, 8);
-                Ui.Size(Ui.Button(row, "取消", w.Close, 18, Ui.ButtonSecondary), -1, -1, 1);
-                Ui.Size(Ui.Button(row, confirmLabel, () => { CloseAllWindows(); action(); }, 18,
+                Ui.Size(Ui.Button(row, "取消", () => { w.Close(); SoundFx.Play(Sfx.Cancel); }, 18, Ui.ButtonSecondary), -1, -1, 1);
+                Ui.Size(Ui.Button(row, confirmLabel, () => { CloseAllWindows(); SoundFx.Play(Sfx.Confirm); action(); }, 18,
                     danger ? Ui.ButtonDanger : Ui.ButtonHot), -1, -1, 1);
             }, fitContent: true);
         }

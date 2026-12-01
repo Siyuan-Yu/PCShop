@@ -238,6 +238,7 @@ namespace PCShopSell.Core.Session
             if (!CandidateAvailable(_candidates[candidateIndex])) return Fail("这位应聘者已经离开了。");
             var hired=_candidates[candidateIndex];AddShopEmployee(_focus,EmployeeRole.Cashier,hired);_employeeHireShops[hired.Id]=_focus.Place.Id;
             EverHired = true;
+            AudioCue?.Invoke(SessionAudioCue.Hire);
             PlayerShop.Settings.EmployeeCheckoutMinutes = EmployeeCheckoutCycleMinutes(Employee) - 1;
             _candidates.RemoveAt(candidateIndex);
             Show("雇到人了",IsDedicatedVenue(PlayerShopPlace)?$"{hired.Name}受聘为场馆值守员，默认每天 9:00–21:00，日薪 {hired.DailyWage}，按实际排班与到岗结算。可在员工管理调整班次。":$"{hired.Name} 每天 9:00–21:00 在本店收银（可在员工管理重新安排岗位），日薪 {hired.DailyWage}，每天结算。\n他在班就持续收银，你在店内装机或外出都不影响。");

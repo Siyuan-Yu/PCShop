@@ -27,6 +27,7 @@ namespace PCShopSell.Core.Session
         public double AimX = 1.36, AimY = .32, Power, Accumulator, Waiting, RollTime;
         public bool OpponentTurn, Rolling, Charging, Finished, Scratch;
         public int PocketedThisShot;
+        public int AudibleContacts { get; private set; }
         public bool CanShoot => !Rolling && !OpponentTurn && !Finished;
 
         internal void Aim(double x, double y)
@@ -165,6 +166,7 @@ namespace PCShopSell.Core.Session
                 b.X += x * overlap; b.Y += y * overlap;
                 double impulse = ((a.VX - b.VX) * x + (a.VY - b.VY) * y) * .96;
                 if (impulse <= 0) continue;
+                if (impulse > .05) AudibleContacts++;
                 a.VX -= impulse * x; a.VY -= impulse * y;
                 b.VX += impulse * x; b.VY += impulse * y;
             }

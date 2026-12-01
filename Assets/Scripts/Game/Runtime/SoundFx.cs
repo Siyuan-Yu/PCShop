@@ -19,6 +19,49 @@ namespace PCShopSell.Game.Runtime
         private static AudioSource _source;
         private static readonly AudioClip[] Clips = new AudioClip[Enum.GetValues(typeof(Sfx)).Length];
         private static readonly float[] NextPlayTime = new float[Clips.Length];
+        private static int _suppression, _buttonDepth;
+        private static Sfx? _buttonCue;
+
+        internal static IDisposable Suppress()
+        {
+            _suppression++;
+            return new AudioSuppression();
+        }
+
+        private sealed class AudioSuppression : IDisposable
+        {
+            public void Dispose() => _suppression--;
+        }
+
+        internal static void BeginButtonAudio()
+        {
+            if (_buttonDepth++ == 0) _buttonCue = null;
+        }
+
+        internal static void EndButtonAudio(Sfx? fallback)
+        {
+            if (--_buttonDepth != 0) return;
+            var cue = _buttonCue ?? fallback;
+            _buttonCue = null;
+            if (cue.HasValue) Play(cue.Value);
+        }
+
+        private static int ButtonPriority(Sfx cue) => cue switch
+        {
+            Sfx.WindowClose => 1,
+            Sfx.WindowOpen => 2,
+            Sfx.Confirm or Sfx.Cancel or Sfx.TabSwitch => 3,
+            Sfx.PopupAlert or Sfx.Notification => 4,
+            _ => 5
+        };
+
+#if UNITY_EDITOR
+        internal static void PlayPreview(AudioSource source, Sfx cue)
+        {
+            var clip = Clips[(int)cue] ??= Load(cue);
+            if (clip != null) source.PlayOneShot(clip, Tuning(cue).gain);
+        }
+#endif
 
         /// <summary>在加载遮罩下逐帧准备音效，不播放声音，不修改音量、静音或冷却状态。</summary>
         public static IEnumerator Prewarm()
@@ -55,7 +98,13 @@ namespace PCShopSell.Game.Runtime
 
         public static void Play(Sfx sfx)
         {
-            if (!Application.isPlaying || Application.isBatchMode) return;
+            if (!Application.isPlaying || Application.isBatchMode || _suppression > 0) return;
+            if (_buttonDepth > 0)
+            {
+                if (!_buttonCue.HasValue || ButtonPriority(sfx) >= ButtonPriority(_buttonCue.Value))
+                    _buttonCue = sfx;
+                return;
+            }
             int index = (int)sfx;
             float now = Time.unscaledTime;
             if (now < NextPlayTime[index] || Muted || Volume <= 0.001f) return;

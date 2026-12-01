@@ -28,6 +28,8 @@ namespace PCShopSell.Game.Runtime
             _look = look;
             Apply(_core, _coreId);
             Apply(_hair, "CreatorHair" + look.Hair);
+            if (_topId != null) ApplyLook(_top, GetModel(_topId, false, false));
+            if (_legwearId != null) ApplyLook(_legs, GetModel(_legwearId, false, _bedPose && IsSkirt(_legwearId)));
         }
 
         private static ArraySegment<byte> HairData(int index)

@@ -1,0 +1,201 @@
+﻿api_name,field,english,schinese
+ACH_FIRST_LEASE,name,The First Shop Key,第一把店钥匙
+ACH_FIRST_LEASE,description,Sign the lease or purchase for your first shop.,签下第一间店铺。
+ACH_FIRST_COUNTER,name,Please Pay Here,请到这边结账
+ACH_FIRST_COUNTER,description,Place a checkout counter in one of your shops.,在自己的门店摆放一个收银台。
+ACH_FIRST_STOCK,name,Stock Has Arrived,货到了
+ACH_FIRST_STOCK,description,Complete the opening stock purchase.,完成首批开店进货。
+ACH_FIRST_SALE,name,Open for Business,开张大吉
+ACH_FIRST_SALE,description,Record the first sale in one of your shops.,在自己的门店完成首笔营业收入。
+ACH_FIRST_HIRE,name,A Helping Hand,有人搭把手
+ACH_FIRST_HIRE,description,Hire your first shop employee.,雇用第一名店员。
+ACH_FIRST_WAGE,name,Earned by Hand,亲手赚来的
+ACH_FIRST_WAGE,description,Receive your first part-time wage.,收到第一笔打工工资。
+ACH_FIRST_PRICE,name,Your Own Price Tag,自己划的价签
+ACH_FIRST_PRICE,description,Confirm a change to your shop pricing.,确认一次店内定价。
+ACH_QR_PAYMENT,name,Scan to Pay,扫码收款
+ACH_QR_PAYMENT,description,Enable QR payments for a shop.,为门店开通收款码。
+ACH_SECOND_SHOP,name,A Second Sign,第二块招牌
+ACH_SECOND_SHOP,description,Get two directly managed shops ready to open.,让两家直营网点满足开业条件。
+ACH_OPENING_TEAM,name,A Team in Place,各司其职
+ACH_OPENING_TEAM,description,Complete the opening staffing and assignments milestone.,完成开局的招聘和开店分工。
+ACH_THIRD_SHOP,name,Three Shops at Dawn,三家店的早晨
+ACH_THIRD_SHOP,description,Get three directly managed shops ready to open.,让三家直营网点满足开业条件。
+ACH_FIVE_SHOPS,name,A Local Chain,连成一片
+ACH_FIVE_SHOPS,description,Get five directly managed shops ready to open at the same time.,让五家直营网点同时满足开业条件。
+ACH_RETAIL_50,name,Familiar Faces,熟客盈门
+ACH_RETAIL_50,description,Complete 50 shop sales in one campaign.,在一局内完成 50 笔门店成交。
+ACH_RETAIL_500,name,Business as Usual,生意做熟了
+ACH_RETAIL_500,description,Complete 500 shop sales in one campaign.,在一局内完成 500 笔门店成交。
+ACH_REVENUE_100K,name,One Hundred Thousand,十万流水
+ACH_REVENUE_100K,description,"Reach ¥100,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥100,000。"
+ACH_REVENUE_1M,name,A Million Through the Till,百万流水
+ACH_REVENUE_1M,description,"Reach ¥1,000,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥1,000,000。"
+ACH_SALES_DAY_10K,name,A Busy Day,忙碌的一天
+ACH_SALES_DAY_10K,description,"Reach ¥10,000 in shop sales in a single in-game day.","同一个游戏日内门店成交收入达到 ¥10,000。"
+ACH_THREE_TRADES,name,Three Trades,三门生意
+ACH_THREE_TRADES,description,Operate directly managed shops in three different industries at once.,同时经营三种业态的直营网点。
+ACH_MANAGED_BRANCH,name,In Good Hands,有人替你看店
+ACH_MANAGED_BRANCH,description,Open a managed branch outside an industrial park.,开设一家园区之外的托管门店。
+ACH_STORE_REPUTATION,name,The Talk of the Street,街坊都知道
+ACH_STORE_REPUTATION,description,Raise a shop's local reputation to 90.,一家门店的店铺口碑达到 90。
+ACH_FIRST_PC_ORDER,name,The First Build,第一台交付
+ACH_FIRST_PC_ORDER,description,Deliver your first assembled computer.,完成第一笔整机交付。
+ACH_PC_ORDERS_20,name,Twenty Builds,二十台装好了
+ACH_PC_ORDERS_20,description,Deliver 20 assembled computers in one campaign.,在一局内完成 20 笔整机交付。
+ACH_ENTERPRISE_CONTRACT,name,Corporate Delivery,企业来验货
+ACH_ENTERPRISE_CONTRACT,description,Complete a formal enterprise contract in full and on time.,按时交齐一份正式企业合同。
+ACH_DIRECT_SUPPLY,name,Straight From the Source,源头拿货
+ACH_DIRECT_SUPPLY,description,Sign a direct supply agreement and make a direct purchase.,签订直供协议并完成一次直供采购。
+ACH_FIRST_RESTAURANT_ORDER,name,First Table Served,第一桌上菜
+ACH_FIRST_RESTAURANT_ORDER,description,Finish the first paid meal service at your restaurant.,在自己的餐馆结清第一桌餐费。
+ACH_RESTAURANT_100,name,A Full Dining Room,今天坐满了
+ACH_RESTAURANT_100,description,Complete 100 paid meal services in one campaign.,在一局内完成 100 次有收入的餐馆上菜。
+ACH_RESTAURANT_TIPS,name,Thanks for the Service,客人说谢谢
+ACH_RESTAURANT_TIPS,description,Receive 20 restaurant tips in one campaign.,在一局内收到 20 笔餐饮小费。
+ACH_FIRST_MODEL_JOB,name,First Coat of Paint,第一单上色
+ACH_FIRST_MODEL_JOB,description,Deliver a paid model commission.,交付一件付费模型委托。
+ACH_MODEL_JOBS_25,name,A Workshop of Your Own,手作工坊
+ACH_MODEL_JOBS_25,description,Deliver 25 paid model commissions in one campaign.,在一局内交付 25 件付费模型委托。
+ACH_SECONDHAND_SALES,name,A Second Life,旧物新生
+ACH_SECONDHAND_SALES,description,Complete 15 used-item resales in one campaign.,在一局内完成 15 笔二手店转售。
+ACH_PET_SHOP,name,Pet Shop Open,宠物用品上架
+ACH_PET_SHOP,description,Get a pet supply shop ready to open.,让一家宠物用品店满足开业条件。
+ACH_PET_HOUSE,name,A Place to Stay,给它留个位置
+ACH_PET_HOUSE,description,Place a boarding facility in a pet supply shop.,在宠物用品店摆放代养设施。
+ACH_FIRST_PET,name,The First Little Guest,第一位小客人
+ACH_FIRST_PET,description,Accept the first pet boarding booking.,接收第一笔宠物代养订单。
+ACH_FIRST_PET_SETTLEMENT,name,Visiting Day,主人来探望
+ACH_FIRST_PET_SETTLEMENT,description,Settle the first week of a pet boarding booking.,完成第一次宠物代养周结。
+ACH_PERFECT_PET,name,In Top Form,精神十足
+ACH_PERFECT_PET,description,Settle a boarding week with a pet above 95 condition.,以高于 95 的状态完成一次宠物代养周结。
+ACH_CAT_AND_DOG,name,Cats and Dogs,猫狗同屋
+ACH_CAT_AND_DOG,description,Board a cat and a dog in the same shop at the same time.,在同一家店同时代养猫和狗。
+ACH_PET_FOUR,name,Four Little Guests,小客人满屋
+ACH_PET_FOUR,description,Board four pets in the same shop at once.,在同一家店同时接待四只代养宠物。
+ACH_PET_SETTLEMENTS_20,name,Twenty Weeks of Care,二十次守约
+ACH_PET_SETTLEMENTS_20,description,Settle 20 pet boarding weeks in one campaign.,在一局内完成 20 次宠物代养周结。
+ACH_PET_PLAY,name,A Little Playtime,陪它玩一会儿
+ACH_PET_PLAY,description,Play with a pet in your care.,实际和一只代养宠物玩耍。
+ACH_PET_REVENUE_50K,name,A Trusted Boarder,代养口碑做起来了
+ACH_PET_REVENUE_50K,description,"Earn ¥50,000 from pet boarding in one campaign.","一局内累计获得 ¥50,000 宠物代养收入。"
+ACH_FIRST_MEAL,name,The First Hot Meal,第一锅热饭
+ACH_FIRST_MEAL,description,Finish cooking your first batch of rice at home.,在家做成第一锅饭。
+ACH_FULL_NIGHT,name,A Full Night's Rest,好好睡一觉
+ACH_FULL_NIGHT,description,Sleep for eight hours in one session at home.,在自家住处一次睡满 8 小时。
+ACH_NEW_LOOK,name,A New Face in the Mirror,镜子里的新面孔
+ACH_NEW_LOOK,description,Save an appearance change from your home wardrobe.,通过家中衣柜确认一次新外观。
+ACH_OUTFITS_5,name,Five Ways to Dress,五套换着穿
+ACH_OUTFITS_5,description,Own five different outfits at once.,同时拥有五套不同的衣服。
+ACH_OUTFITS_15,name,A Well-Stocked Wardrobe,衣柜装得下
+ACH_OUTFITS_15,description,Own fifteen different outfits at once.,同时拥有十五套不同的衣服。
+ACH_HOME_WORKBENCH,name,A Bench of Your Own,在家也能动手
+ACH_HOME_WORKBENCH,description,Install a home workbench in a residence.,在住处装好居家工作台。
+ACH_HOME_OWNER,name,A Home of Your Own,自己的房本
+ACH_HOME_OWNER,description,Buy a home.,买下一套住宅。
+ACH_TWO_HOMES,name,Two Lights Left On,两盏为我留的灯
+ACH_TWO_HOMES,description,Own two homes at the same time.,同时拥有两套住宅。
+ACH_MEAL_DELIVERY,name,Dinner Delivered,饭送到门口
+ACH_MEAL_DELIVERY,description,Enable meal delivery.,开通外卖服务。
+ACH_MONTH_OF_LIFE,name,A Month in Qingwan,在青湾住满一个月
+ACH_MONTH_OF_LIFE,description,Spend 30 in-game days in one campaign.,在同一局内度过 30 个游戏日。
+ACH_FIRST_METRO,name,Next Stop,下一站
+ACH_FIRST_METRO,description,Take the metro to another station.,坐一次地铁抵达另一站。
+ACH_E_BIKE,name,Two Electric Wheels,骑着小电驴出发
+ACH_E_BIKE,description,Own your first electric scooter.,拥有第一辆小电驴。
+ACH_FIRST_CAR,name,Four Wheels,四个轮子
+ACH_FIRST_CAR,description,Own your first passenger car.,拥有第一辆轿车。
+ACH_GARAGE_FIVE,name,A Lineup in the Garage,车库排成一列
+ACH_GARAGE_FIVE,description,Own five different vehicle models at once.,同时拥有五款不同车型。
+ACH_COMMUNITY_DISTRICT,name,Across the Bridge,走进桥东
+ACH_COMMUNITY_DISTRICT,description,Unlock the Qiaodong district through the main story.,通过主线开放桥东片区。
+ACH_PARK_DISTRICT,name,Under the Trees,走进林荫里
+ACH_PARK_DISTRICT,description,Unlock the Linyinli district through the main story.,通过主线开放林荫里片区。
+ACH_GARDEN_DISTRICT,name,Into Yunting,走进云庭
+ACH_GARDEN_DISTRICT,description,Unlock the Yunting district through the main story.,通过主线开放云庭片区。
+ACH_FIRST_OUTING,name,See You There,约好了就见面
+ACH_FIRST_OUTING,description,Complete a city activity with a companion present.,完成一场有同伴到场的城市活动。
+ACH_TEN_OUTINGS,name,Ten Days Out,十次相约
+ACH_TEN_OUTINGS,description,Complete ten city activities with companions present in one campaign.,在一局内完成十场有同伴到场的城市活动。
+ACH_RELATIONSHIP_STORY,name,An Honest Conversation,把话说开
+ACH_RELATIONSHIP_STORY,description,Finish a relationship story and make its final choice.,完成一段人物关系剧情并作出结局选择。
+ACH_FIRST_BRAND,name,Your Name on the Label,街上有了自己的牌子
+ACH_FIRST_BRAND,description,Create your own brand.,创建一个自有品牌。
+ACH_BRAND_LEVEL_2,name,An Established Brand,中级品牌
+ACH_BRAND_LEVEL_2,description,Upgrade a brand to the intermediate level.,把一个品牌提升到中级。
+ACH_BRAND_LEVEL_3,name,A Leading Brand,高级品牌
+ACH_BRAND_LEVEL_3,description,Upgrade a brand to the advanced level.,把一个品牌提升到高级。
+ACH_FIRST_EXPO,name,Your First Booth,第一次摆展台
+ACH_FIRST_EXPO,description,Attend and complete a brand exhibition.,实际参加并完成一次品牌展会。
+ACH_EXPO_ORDERS,name,Beyond the Booth,展台之外的订单
+ACH_EXPO_ORDERS,description,Complete a showcase and its deliveries that qualify for the main story.,完成达成主线评审的展会及其订单交付。
+ACH_SUPPLY_TENDER,name,"Three Deliveries, On Time",三次如约交货
+ACH_SUPPLY_TENDER,description,Win a brand tender and fulfill all three deliveries.,拿下品牌竞标并完成全部三期交付。
+ACH_FIRST_FOLLOW,name,See You Next Stream,下次开播见
+ACH_FIRST_FOLLOW,description,Follow a livestream creator.,关注一位主播。
+ACH_FIRST_STREAM_GIFT,name,A Little Something,送出一点心意
+ACH_FIRST_STREAM_GIFT,description,Send your first paid livestream gift.,在直播间送出第一份付费礼物。
+ACH_FIRST_AMBASSADOR,name,A Face for the Brand,有人为品牌站台
+ACH_FIRST_AMBASSADOR,description,Sign a livestream creator for your brand.,签下一位品牌主播。
+ACH_THREE_SPECIALS,name,Three Brand Specials,连续开播
+ACH_THREE_SPECIALS,description,Settle three brand livestream specials for a single brand.,同一品牌完成三场已结算的品牌专场直播。
+ACH_FIRST_DEPOSIT,name,Money Set Aside,存一点备用金
+ACH_FIRST_DEPOSIT,description,Make your first cash deposit at the bank.,第一次向银行存入现金。
+ACH_BANK_INTEREST,name,Interest Earned,存款生息
+ACH_BANK_INTEREST,description,Earn interest on your bank deposits.,第一次收到银行存款利息。
+ACH_FIRST_EQUITY,name,Your First Security,买下第一笔证券
+ACH_FIRST_EQUITY,description,Make your first purchase in the securities market.,在证券市场完成第一笔买入。
+ACH_FIRST_DIVIDEND,name,A Letter to Shareholders,股东的来信
+ACH_FIRST_DIVIDEND,description,Receive your first stock dividend.,收到第一笔股票分红。
+ACH_SHORT_PROFIT,name,Profit on the Way Down,看跌也能赚
+ACH_SHORT_PROFIT,description,Close a short position at a net profit.,有一笔做空平仓取得净收益。
+ACH_DEBT_CLEARED,name,Paid in Full,把欠款还上
+ACH_DEBT_CLEARED,description,Repay a loan in full.,完整结清一笔贷款。
+ACH_STOCK_REALIZED_50K,name,Profit Realized,到手才算数
+ACH_STOCK_REALIZED_50K,description,"Reach ¥50,000 in cumulative realized investment profit.","证券累计已实现净收益达到 ¥50,000。"
+ACH_INDUSTRIAL_PARK,name,The Park Lights Up,园区亮灯
+ACH_INDUSTRIAL_PARK,description,Open the first managed business in your industrial park.,让自有园区的第一家托管店入驻。
+ACH_FIRST_IPO,name,Listed Today,今日挂牌
+ACH_FIRST_IPO,description,Take your first company public.,让第一家自有公司正式上市。
+ACH_NET_WORTH_2M,name,Two Million in Net Worth,两百万家业
+ACH_NET_WORTH_2M,description,"Reach a net worth of ¥2,000,000.","净资产达到 ¥2,000,000。"
+ACH_FIRST_FISH,name,A Bite on the Line,浮漂动了
+ACH_FIRST_FISH,description,Catch your first fish.,亲手钓到第一条鱼。
+ACH_FISH_25,name,A Regular at the Lake,常在湖边坐
+ACH_FISH_25,description,Catch 25 fish in one campaign.,在一局内亲手钓到 25 条鱼。
+ACH_FISH_100,name,A Hundred Catches,百尾入篓
+ACH_FISH_100,description,Catch 100 fish in one campaign.,在一局内亲手钓到 100 条鱼。
+ACH_FISH_SALE,name,Today's Catch for Sale,鱼获换零钱
+ACH_FISH_SALE,description,Make your first sale of a catch.,出售第一笔鱼获。
+ACH_OLD_GOODS,name,A Find at the Stall,旧货摊这一件
+ACH_OLD_GOODS,description,Buy an old item at the secondhand market.,在旧物市场买下一件旧物。
+ACH_OLD_GOODS_INSPECT_5,name,An Eye for Old Things,识货的眼睛
+ACH_OLD_GOODS_INSPECT_5,description,Inspect five different items at the secondhand market.,在旧物市场检查五种不同的旧物。
+ACH_OLD_MARKET_HUNT,name,Something Worth Taking Home,淘到手了
+ACH_OLD_MARKET_HUNT,description,Keep an item found during a secondhand hunt.,把一件淘到的旧物实际取走。
+ACH_FIRST_PACHINKO,name,The First Ball,第一颗弹珠
+ACH_FIRST_PACHINKO,description,Launch a ball and finish a pachinko session.,实际发射弹珠并正常结束一次弹珠机游玩。
+ACH_PACHINKO_20,name,A Rattle of Pachinko Balls,弹珠叮当响
+ACH_PACHINKO_20,description,Return at least 20 balls in a completed pachinko session.,一次弹珠机游玩返珠至少 20 颗并正常结算。
+ACH_POKER_10,name,Ten Hands at the Table,坐够十手
+ACH_POKER_10,description,Play ten hands of Texas Hold'em and settle the session.,在同一次德扑游玩中打完十手并离桌结算。
+ACH_RACE_LICENSE,name,Cleared to Race,能上赛道了
+ACH_RACE_LICENSE,description,Complete racing registration.,完成赛车登记。
+ACH_RACE_FIRST_WIN,name,First Across the Line,第一次冲线第一
+ACH_RACE_FIRST_WIN,description,Win your first official race.,取得第一场正式赛车胜利。
+ACH_RACE_FIVE_WINS,name,Five Wins on the Track,五次冲线第一
+ACH_RACE_FIVE_WINS,description,Win five official races in one campaign.,在一局内取得五场正式赛车胜利。
+ACH_RACING_UPGRADE,name,Back From the Workshop,改好再试
+ACH_RACING_UPGRADE,description,Complete a vehicle upgrade.,完成一次车辆改装。
+ACH_RACE_CHAMPION,name,Qingwan Racing Champion,青湾赛车冠军
+ACH_RACE_CHAMPION,description,Win the Qingwan racing season championship.,赢得青湾赛车锦标赛赛季总冠军。
+ACH_FOOTBALL_TEAM,name,Five on the Field,五人到齐
+ACH_FOOTBALL_TEAM,description,Enter the Qingwan five-a-side league with your own team.,报名青湾五人制联赛并组建自己的队伍。
+ACH_FOOTBALL_WIN,name,Three Points,赢下这一轮
+ACH_FOOTBALL_WIN,description,Win your first Qingwan five-a-side league match.,在青湾五人制联赛取得第一场胜利。
+ACH_FOOTBALL_HAT_TRICK,name,Hat-Trick,帽子戏法
+ACH_FOOTBALL_HAT_TRICK,description,Score three goals with a single player in an official league match.,在一场正式联赛里由同一名队员打进三球。
+ACH_FOOTBALL_CHAMPION,name,Qingwan Five-a-Side Champion,青湾五人制冠军
+ACH_FOOTBALL_CHAMPION,description,Win the Qingwan five-a-side season championship.,赢得青湾五人制联赛赛季总冠军。
+ACH_DUAL_CHAMPION,name,Two Championship Trophies,两座冠军奖杯
+ACH_DUAL_CHAMPION,description,Win both season championships in the same campaign.,在同一局中同时取得赛车和五人制两类赛季总冠军。

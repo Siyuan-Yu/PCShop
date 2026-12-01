@@ -107,7 +107,6 @@ namespace PCShopSell.Game.UI
             caption.text = date.Day + (today ? "  今" : "");
             caption.alignment = TextAnchor.MiddleLeft;
             caption.color = today || selected ? Ui.Accent : Ui.TextColor;
-            caption.fontStyle = today || selected ? FontStyle.Bold : FontStyle.Normal;
             caption.rectTransform.Anchor(0, 1, 1, 1, 8, -31, 8, 4);
             if (items.Length == 0) return;
 

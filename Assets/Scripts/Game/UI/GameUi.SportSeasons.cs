@@ -443,7 +443,10 @@ namespace PCShopSell.Game.UI
         internal void MaybePlayChampionship(SportSeason season)
         {
             if (season != null && season.Finished && !season.CelebrationSeen && season.Table()[0].Team == 0)
+            {
+                _ctrl.PlayStinger(GameController.MusicStinger.Champion);
                 PlayChampionship(season);
+            }
         }
     }
 }

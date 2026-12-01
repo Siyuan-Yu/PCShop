@@ -163,8 +163,16 @@ namespace PCShopSell.Core.Session
             };
             activity.EventSettlementNote = summary;
             int minutes = count == 0 ? 0 : activity.Duration;
-            return SettleManualActivity(activity, minutes,
+            bool settled = SettleManualActivity(activity, minutes,
                 count == 0 ? CityActivityPhase.Interrupted : CityActivityPhase.Completed, summary);
+            if (!settled || activity.State != CityActivityPhase.Completed) return settled;
+            if (state.Pachinko != null && state.Pachinko.Launched > 0)
+            {
+                RecordAchievement("ACH_FIRST_PACHINKO");
+                if (state.Pachinko.Returned >= 20) RecordAchievement("ACH_PACHINKO_20");
+            }
+            if (state.Poker?.HandsPlayed >= 10) RecordAchievement("ACH_POKER_10");
+            return true;
         }
 
         private void EndLeisurePlay(CityActivity activity)

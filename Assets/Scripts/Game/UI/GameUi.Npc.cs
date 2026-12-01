@@ -375,7 +375,7 @@ namespace PCShopSell.Game.UI
             bool illustratedScene = ctx.Illustration != null;
             int dialogueHeight = illustratedScene ? 650 : 520;
             int illustrationHeight = illustratedScene ? 340 : 222;
-            return OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
+            var dialogue = OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
             {
                 ctx.W = w;
                 var panel = (RectTransform)w.Content.parent;
@@ -442,7 +442,19 @@ namespace PCShopSell.Game.UI
                     BuildDialogueReplies(w, actions, dialogueHeight, readingHeight);
                 }
                 else BuildDialogueFooter(w, actions, ctx.ExitLabel ?? "结束对话");
-            }, true, true, onClosed, scrollContent: false, showTitleBar: false);
+            }, true, true, () =>
+            {
+                if (_sceneConversation is { } bubble && bubble.Window == ctx.W) bubble.ClosedAt = Time.unscaledTime;
+                onClosed?.Invoke();
+            }, scrollContent: false, showTitleBar: false);
+            if (!remote && ctx.W == dialogue && !dialogue.Closed && !string.IsNullOrEmpty(portraitId) && S.CitySamePlace(portraitId))
+                _sceneConversation = new SceneConversation
+                {
+                    Window = dialogue, Session = S, OpenedAt = Time.unscaledTime,
+                    Speaker = () => ctx.SpeakerId ?? portraitId, Reaction = () => ctx.ShowRelationshipReaction
+                };
+            else _sceneConversation = null;
+            return dialogue;
         }
 
         private static void BuildDialogueMainline(Transform speech, TalkOpt[] options, int height)

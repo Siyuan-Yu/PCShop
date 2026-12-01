@@ -180,7 +180,7 @@ namespace PCShopSell.Game.UI
             foreach (int speed in TimeController.Speeds)
             {
                 int chosen = speed;
-                var button = Ui.Size(WbControl(title, TimeController.SpeedLabel(speed), () => { S.Time.SetSpeed(chosen); w.RefreshContent?.Invoke(); }, "WorkbenchSpeed_" + speed, false), 54, 34);
+                var button = Ui.Size(WbControl(title, TimeController.SpeedLabel(speed), () => { S.Time.SetSpeed(chosen); w.RefreshContent?.Invoke(); }, "WorkbenchSpeed_" + speed, false), 56, 36);
                 speeds.Add((button, chosen));
             }
             w.RefreshContent = () =>
@@ -188,7 +188,7 @@ namespace PCShopSell.Game.UI
                 cash.text = "现金 " + S.Ledger.Balance; worth.text = "净资产 " + S.NetWorth();
                 stress.text = $"压力 {S.Player.Stress:0}/100"; stress.color = S.Player.Stress >= 70 ? Ui.Warn : WbDim;
                 pause.GetComponentInChildren<Text>().text = S.Time.IsRunning ? "暂停" : "继续";
-                foreach (var pair in speeds) pair.button.GetComponentInChildren<Text>().fontStyle = S.Time.Speed == pair.speed ? FontStyle.Bold : FontStyle.Normal;
+                foreach (var pair in speeds) Ui.SetButtonFill(pair.button, Ui.SelectedButton(S.Time.Speed == pair.speed));
             };
             BuildWorkbenchDayBar(w.Content);
             _wbPage = Ui.Rect(w.Content, "WorkbenchWorkspace"); Ui.VList(_wbPage, 0, 0);

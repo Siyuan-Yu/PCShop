@@ -36,8 +36,8 @@ namespace PCShopSell.Game.UI
 
         private static string ProductLabel(string name, double kg, string detail = null, string unit = "每件",
             string weightSuffix = null) =>
-            name + "\n<size=15><color=#655E52>" + unit + " " + kg.ToString("0.###") + " 千克</color></size>"
+            name + "\n" + Ui.SecondaryText($"{unit} {kg:0.###} 千克")
             + weightSuffix
-            + (string.IsNullOrEmpty(detail) ? "" : "\n<size=15><color=#655E52>" + detail + "</color></size>");
+            + (string.IsNullOrEmpty(detail) ? "" : "\n" + Ui.SecondaryText(detail));
     }
 }

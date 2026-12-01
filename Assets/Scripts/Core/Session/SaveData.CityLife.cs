@@ -14,6 +14,7 @@ namespace PCShopSell.Core.Session
         public EmployeePayrollDay[] payrollDays;
         public CityPendingDisplay[] pendingDisplays;
         public bool cityLifeTest, cityPlayerOffNode, citySleepRequested;
+        public string citySleepDestinationId;
         public double cityPlayerX, cityPlayerY;
         public CityPersonState[] cityPeople;
         public CityPersonDefinition[] cityExtraPeople;
@@ -42,7 +43,6 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public bool IsCityLifeTest { get; set; }
-        public bool CitySleepRequested { get; set; }
         private void SaveCityLife(SaveData d)
         {
             d.cityLayoutVersion=City.LayoutVersion;
@@ -58,6 +58,7 @@ namespace PCShopSell.Core.Session
                 EnterOnArrival=CityIntent.EnterOnArrival,Cancelled=CityIntent.Cancelled,NotifiedClosed=CityIntent.NotifiedClosed};
             d.cityNextActivity=_nextCityActivity;d.cityNextIntent=_nextCityIntent;d.cityTrip=Trip?.SaveCityTrip();
             d.cityPlayerOffNode=OffNode;d.cityPlayerX=PlayerPosition.X;d.cityPlayerY=PlayerPosition.Y;d.citySleepRequested=CitySleepRequested;
+            d.citySleepDestinationId=CitySleepDestinationId;
             d.cityEmployeeIds=_cityEmployeeAliases.Keys.ToArray();d.cityEmployeePersonIds=_cityEmployeeAliases.Values.ToArray();
             d.cityTopicKeys=_cityTopicDay.Keys.ToArray();d.cityTopicDays=_cityTopicDay.Values.ToArray();d.cityTrustIds=_cityTrust.Keys.ToArray();d.cityTrustValues=_cityTrust.Values.ToArray();
             d.cityFavorites=_cityFavorites.ToArray();d.cityRecent=_cityRecent.ToArray();d.cityDefaultDestination=CityDefaultDestination;
@@ -72,7 +73,7 @@ namespace PCShopSell.Core.Session
         private void LoadCityLife(SaveData d)
         {
             _lastAutomaticMealMinute=d.cityLifeVersion>0?d.cityLastAutomaticMealMinute:-1;
-            IsCityLifeTest=d.cityLifeTest;CitySleepRequested=d.citySleepRequested;
+            IsCityLifeTest=d.cityLifeTest;
             _nextCityVisit=Math.Max(1,d.cityNextVisit);_cityExtraDefinitions.Clear();
             foreach(var definition in d.cityExtraPeople??Array.Empty<CityPersonDefinition>())if(definition!=null&&!string.IsNullOrEmpty(definition.Id))_cityExtraDefinitions[definition.Id]=definition;
             _cityEmployeeAliases.Clear();for(int i=0;i<Math.Min(d.cityEmployeeIds?.Length??0,d.cityEmployeePersonIds?.Length??0);i++)_cityEmployeeAliases[d.cityEmployeeIds[i]]=d.cityEmployeePersonIds[i];

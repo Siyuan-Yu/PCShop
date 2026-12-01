@@ -41,6 +41,9 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<string> CityRecent => _cityRecent;
         public IReadOnlyList<CityActivity> CityActivities => _cityActivities;
         public CityTravelIntent CityIntent { get; private set; }
+        // 进屋会结束街上导航，睡觉目标要保留到室内走到床边。
+        public string CitySleepDestinationId { get; private set; }
+        public bool CitySleepRequested => CitySleepDestinationId != null;
         public event Action<CityTravelIntent> CityTravelRequested;
         public event Action<Place, string> CityPlaceEntered;
         public CityActivity RunningCityActivity => _cityActivities.FirstOrDefault(a=>a.State==CityActivityPhase.Running);
@@ -354,6 +357,7 @@ namespace PCShopSell.Core.Session
             string why = CityActivityTravelBlocker(id); if (why != null) return Fail(why);
             if (CityIntent is { Cancelled: false } intent && intent.TargetPlaceId == a.VenueId)
             {
+                CancelCitySleepTravel();
                 intent.ActivityId = a.Id;
                 intent.EnterOnArrival = !RacingGarageRegistrationOnly(a.VenueId);
                 a.PlayerIntentId = intent.Id;
@@ -365,7 +369,32 @@ namespace PCShopSell.Core.Session
                 return Fail(rerouteBlocker);
             return BeginCityTravel(a.VenueId,a.Id);
         }
-        public bool BeginCityTravel(string placeId,string activityId=null,bool enter=true)
+        public bool IsTravelingToResidence(Place residence) => residence != null
+            && CityIntent is { Cancelled: false, EnterOnArrival: true } intent
+            && intent.TargetPlaceId == residence.Id && string.IsNullOrEmpty(intent.ActivityId);
+
+        public bool BeginCitySleepTravel(Place residence)
+        {
+            if (IsGameOver || IsWorking || IsTimeAdvancing || !CanSleepAt(residence)) return false;
+            if (CurrentPlace == residence || IsTravelingToResidence(residence))
+            {
+                if (CurrentPlace == residence) CancelCityTravel();
+                CitySleepDestinationId = residence.Id;
+            }
+            else if (!BeginCityTravel(residence.Id, activityId: null, enter: true, sleepOnArrival: true)
+                || CitySleepDestinationId != residence.Id) return false;
+
+            SetSteer(0, 0);
+            Time.SetPaused(false);
+            return true;
+        }
+
+        public void CancelCitySleepTravel() => CitySleepDestinationId = null;
+
+        public bool BeginCityTravel(string placeId,string activityId=null,bool enter=true) =>
+            BeginCityTravel(placeId, activityId, enter, sleepOnArrival: false);
+
+        private bool BeginCityTravel(string placeId, string activityId, bool enter, bool sleepOnArrival)
         {
             if(IsGameOver)return false;
             if(Racing)return Fail("请先完成或退出当前比赛。");
@@ -379,6 +408,7 @@ namespace PCShopSell.Core.Session
                 return Fail("批发商还没营业，先回家休息。");
             CancelCityTravel();
             CityIntent=new CityTravelIntent {Id="travel_"+_nextCityIntent++,TargetPlaceId=placeId,ActivityId=activityId,EnterOnArrival=enter};
+            if (sleepOnArrival) CitySleepDestinationId = placeId;
             if(activityId!=null){var a=_cityActivities.FirstOrDefault(x=>x.Id==activityId);if(a!=null)a.PlayerIntentId=CityIntent.Id;}
             _cityRecent.Remove(placeId);_cityRecent.Insert(0,placeId);if(_cityRecent.Count>6)_cityRecent.RemoveAt(6);
             if(CityTravelRequested!=null)CityTravelRequested(CityIntent);else ActivateCityTravel(CityIntent.Id);
@@ -410,6 +440,7 @@ namespace PCShopSell.Core.Session
                 CityIntent = null;
                 bool entered = EnterNearby();
                 if (entered) CityPlaceEntered?.Invoke(place, intent.ActivityId);
+                else CancelCitySleepTravel();
                 return entered;
             }
             bool result=GoTo(place);
@@ -420,6 +451,7 @@ namespace PCShopSell.Core.Session
         {
             if(CityIntent!=null)CityIntent.Cancelled=true;
             CityIntent=null;
+            CancelCitySleepTravel();
         }
 
         public bool ReleaseClosedOpeningStockArrival()
@@ -445,7 +477,7 @@ namespace PCShopSell.Core.Session
             bool enter = intent.EnterOnArrival && !RacingGarageRegistrationOnly(p.Id);
             if (enter && ShopfrontEntryBlocker(p) is string shopfront)
             {
-                CityIntent = null;
+                CancelCityTravel();
                 Say($"{PlaceTitle(p)} · 已到门口。{shopfront}");
                 return;
             }
@@ -457,6 +489,7 @@ namespace PCShopSell.Core.Session
             }
             CityIntent=null;
             if (enter && Enter(p, intent.ActivityId)) CityPlaceEntered?.Invoke(p, intent.ActivityId);
+            else CancelCitySleepTravel();
         }
         public bool SetCityFavorite(string placeId,bool favorite)
         {

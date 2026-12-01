@@ -36,26 +36,23 @@ namespace PCShopSell.Game.UI
         private float _cashDeltaTravel;
         private const float CashMotionSeconds = .18f;
         private const float CashDeltaSeconds = .9f;
-        private const float CashDeltaHeight = 20f;
+        private const float CashDeltaHeight = 24f;
         private const float CashDeltaRight = 8f;
         private const float CashDeltaTop = 2f;
 
         private void BuildHudCashDelta(Transform tile, Text caption)
         {
             _cashCaption = caption;
-            _cashDeltaBadge = Ui.Panel(tile, "HudCashDelta", Ui.SuccessSurface);
+            _cashDeltaBadge = Ui.Panel(tile, "HudCashDelta", Ui.SelectionSurface);
             _cashDeltaBadge.raycastTarget = false;
             var rect = _cashDeltaBadge.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             _cashDeltaOpacity = _cashDeltaBadge.gameObject.AddComponent<CanvasGroup>();
             _cashDeltaOpacity.blocksRaycasts = false;
             _cashDeltaOpacity.interactable = false;
-            _cashDeltaText = Ui.Label(rect, "", 16, TextAnchor.MiddleCenter, Ui.Good);
+            _cashDeltaText = Ui.Label(rect, "", 16, TextAnchor.MiddleCenter, Ui.Accent);
             _cashDeltaText.fontStyle = FontStyle.Bold;
-            _cashDeltaText.resizeTextForBestFit = true;
-            _cashDeltaText.resizeTextMinSize = 12;
-            _cashDeltaText.resizeTextMaxSize = 16;
-            _cashDeltaText.verticalOverflow = VerticalWrapMode.Truncate;
+            _cashDeltaText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _cashDeltaText.rectTransform.Anchor(0, 0, 1, 1, 6, 0, 6, 0);
             _cashDeltaBadge.gameObject.SetActive(false);
         }
@@ -112,8 +109,8 @@ namespace PCShopSell.Game.UI
             bool income = cents > 0;
             string amount = (Math.Abs(cents) / 100m).ToString("N2", CultureInfo.InvariantCulture);
             _cashDeltaText.text = (income ? "+¥" : "−¥") + amount;
-            _cashDeltaText.color = income ? Ui.Good : Ui.Warn;
-            _cashDeltaBadge.color = income ? Ui.SuccessSurface : Ui.WarningSurface;
+            _cashDeltaText.color = income ? Ui.Accent : Ui.Warn;
+            _cashDeltaBadge.color = income ? Ui.SelectionSurface : Ui.WarningSurface;
             _cashDeltaTravel = income ? 6f : -6f;
 
             var rect = _cashDeltaBadge.rectTransform;
@@ -148,17 +145,17 @@ namespace PCShopSell.Game.UI
             return _cashFlash > 0 ? Color.Lerp(ink, _cashFlashColor, _cashFlash) : ink;
         }
 
-        /// <summary>现金变动：数字短暂变绿/变红，卡片弹一下并盖一层淡色。</summary>
+        /// <summary>入账时使用金色提示，支出时使用警示色。</summary>
         private void FlashHudCash(bool income)
         {
             if (!UiFx.Enabled || _cashText == null) return;
-            _cashFlashColor = income ? Ui.Good : Ui.Warn;
+            _cashFlashColor = income ? Ui.Accent : Ui.Warn;
             var tile = _cashText.transform.parent;
             UiFx.Pop(tile, .05f, .3f);
             if (tile.TryGetComponent<Image>(out var face))
             {
-                var tint = _cashFlashColor;
-                tint.a = .28f;
+                var tint = income ? Ui.ChromeGold : _cashFlashColor;
+                tint.a = income ? .12f : .28f;
                 UiFx.FlashOverlay(face, tint, .6f);
             }
             UiFx.Run(_cashText, .7f, p =>

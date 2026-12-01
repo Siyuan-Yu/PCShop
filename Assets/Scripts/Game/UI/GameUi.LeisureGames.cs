@@ -235,7 +235,12 @@ namespace PCShopSell.Game.UI
 
                     void EnterPlay()
                     {
-                        if (S.LiveLeisure != null) { w.Close(); OpenLeisurePlay(); }
+                        if (S.LiveLeisure != null)
+                        {
+                            w.Close();
+                            OpenLeisurePlay();
+                            if (S.LiveLeisure?.Poker?.HandActive == true) SoundFx.Play(Sfx.CardDeal);
+                        }
                         else w.Rebuild();
                     }
                 }
@@ -393,7 +398,7 @@ namespace PCShopSell.Game.UI
                                 if (Input.GetKeyDown(KeyCode.Escape)) exitAfterBeads = true;
                                 S.AimPachinko(DirectionalInput.Horizontal * Math.Min(.06, Time.unscaledDeltaTime) * 1.6);
                             }
-                            S.StepLeisure(Time.unscaledDeltaTime, !exitAfterBeads && held);
+                            StepLeisureWithAudio(state, !exitAfterBeads && held);
                         }
                         if (exitAfterHand && state.Poker?.HandActive == false) { Finish(); return; }
                         if (exitAfterBeads && S.CanFinishLeisure) { Finish(); return; }
@@ -534,8 +539,8 @@ namespace PCShopSell.Game.UI
                     var counts = Readout("", 48, Ui.ChromeInk);
                     Readout("A/D 或 ←/→ 左右对准\n空格投币，再按空格落爪", 67, Ui.ChromeInk);
                     var lateral = Ui.Row(controls, 47, 8);
-                    var left = Ui.Size(Ui.Button(lateral, "← 左移", () => S.MoveClaw(-.13), 17, Ui.ChromeButton), 0, 44, 1);
-                    var right = Ui.Size(Ui.Button(lateral, "右移 →", () => S.MoveClaw(.13), 17, Ui.ChromeButton), 0, 44, 1);
+                    var left = Ui.Size(Ui.Button(lateral, "← 左移", () => MoveClaw(-.13), 17, Ui.ChromeButton), 0, 44, 1);
+                    var right = Ui.Size(Ui.Button(lateral, "右移 →", () => MoveClaw(.13), 17, Ui.ChromeButton), 0, 44, 1);
                     var freight = S.CourierQuote(toShop: false).fee;
                     Readout($"装不下会送到家，新叫车 {freight}\n付不起运费则放弃这次的奖品", 70, Ui.Dim);
                     var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
@@ -551,7 +556,7 @@ namespace PCShopSell.Game.UI
                         {
                             float lateralInput = DirectionalInput.Horizontal;
                             if (!claw.Animating && lateralInput != 0)
-                                S.MoveClaw(lateralInput * Math.Min(Time.unscaledDeltaTime, .08f) * 1.12);
+                                MoveClaw(lateralInput * Math.Min(Time.unscaledDeltaTime, .08f) * 1.12);
                             if (Input.GetKeyDown(KeyCode.Space)) PressClaw();
                         }
                         cabinet.Render(claw);
@@ -563,11 +568,20 @@ namespace PCShopSell.Game.UI
                             && S.Ledger.CanAfford(Money.FromYuan(GameSession.ClawPriceYuan)));
                     };
 
+                    void MoveClaw(double delta)
+                    {
+                        double position = claw.X;
+                        S.MoveClaw(delta);
+                        if (claw.X != position) SoundFx.Play(Sfx.ClawMove);
+                    }
+
                     void PressClaw()
                     {
                         if (lastPressFrame == Time.frameCount) return;
                         lastPressFrame = Time.frameCount;
+                        int phase = claw.Phase;
                         S.PressClawButton();
+                        if (claw.Phase != phase) SoundFx.Play(Sfx.ClawGrab);
                     }
                 }
             }, holds: false, closable: false, onClosed: () =>
@@ -617,6 +631,37 @@ namespace PCShopSell.Game.UI
         private static readonly string[] CardRanks = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" };
         private static readonly string[] CardSuits = { "♣", "♦", "♥", "♠" };
 
+        private void StepLeisureWithAudio(LeisurePlay state, bool held)
+        {
+            var pachinko = state.Pachinko;
+            var claw = state.Claw;
+            var poker = state.Poker;
+            var pool = state.Billiards;
+            int launched = pachinko?.Launched ?? 0, pegs = pachinko?.PegHits ?? 0, returned = pachinko?.Returned ?? 0;
+            int prizes = claw?.PrizesWon ?? 0, street = poker?.Street ?? 0, pot = poker?.Pot ?? 0;
+            int pocketed = pool?.Balls.Count(ball => ball.Pocketed) ?? 0;
+            int contacts = pool?.AudibleContacts ?? 0;
+            bool rolling = pool?.Rolling == true;
+            S.StepLeisure(Time.unscaledDeltaTime, held);
+            if (pachinko != null)
+            {
+                if (pachinko.Returned > returned) SoundFx.Play(Sfx.PachinkoWin);
+                else if (pachinko.Launched > launched) SoundFx.Play(Sfx.PachinkoLaunch);
+                else if (pachinko.PegHits > pegs) SoundFx.Play(Sfx.PachinkoPin);
+            }
+            if (claw?.PrizesWon > prizes) SoundFx.Play(Sfx.ClawWin);
+            if (poker != null)
+            {
+                if (poker.Street > street && poker.HandActive) SoundFx.Play(Sfx.CardDeal);
+                else if (poker.HandActive && poker.Pot > pot) SoundFx.Play(Sfx.ChipDrop);
+            }
+            if (pool != null)
+            {
+                if (pool.Balls.Count(ball => ball.Pocketed) > pocketed) SoundFx.Play(Sfx.BilliardPocket);
+                else if ((!rolling && pool.Rolling) || pool.AudibleContacts > contacts) SoundFx.Play(Sfx.BilliardHit);
+            }
+        }
+
         private Action BuildPokerTable(Transform stage, Transform controls, LeisurePlayStage scene)
         {
             var state = S.LiveLeisure.Poker;
@@ -651,7 +696,11 @@ namespace PCShopSell.Game.UI
             var due = PokerInfo("待跟注");
             var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
             spacer.GetComponent<LayoutElement>().flexibleHeight = 1;
-            var call = Ui.Size(Ui.Button(controls, "", () => S.PokerMove(PokerAction.Call), 22, Ui.ButtonHot), -1, 57);
+            var call = Ui.Size(Ui.Button(controls, "", () =>
+            {
+                int chips = state.ToCall;
+                if (S.PokerMove(PokerAction.Call) && chips > 0) SoundFx.Play(Sfx.ChipDrop);
+            }, 22, Ui.ButtonHot), -1, 57);
             var callLabel = call.GetComponentInChildren<Text>();
             var row = Ui.Row(controls, 48, 8);
             bool editingRaise = false;
@@ -668,9 +717,18 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(raiseActions, "取消", () => editingRaise = false, 17, Ui.ButtonSecondary), 0, 41, 1);
             Ui.Size(Ui.Button(raiseActions, "确认加注", () =>
             {
-                if (S.PokerMove(PokerAction.Raise, amount)) editingRaise = false;
+                if (S.PokerMove(PokerAction.Raise, amount))
+                {
+                    editingRaise = false;
+                    SoundFx.Play(Sfx.ChipDrop);
+                }
             }, 18, Ui.ButtonHot), 0, 41, 1);
-            var next = Ui.Size(Ui.Button(controls, "再打一手", S.PokerNextHand, 21, Ui.ButtonHot), -1, 54);
+            var next = Ui.Size(Ui.Button(controls, "再打一手", () =>
+            {
+                if (!state.CanPlayNextHand) return;
+                S.PokerNextHand();
+                if (state.HandActive) SoundFx.Play(Sfx.CardDeal);
+            }, 21, Ui.ButtonHot), -1, 54);
             return () =>
             {
                 bool turn = state.PlayerTurn;

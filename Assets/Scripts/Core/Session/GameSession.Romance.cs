@@ -166,6 +166,7 @@ namespace PCShopSell.Core.Session
             if (personId == LuZhi && CityStory("romance") is CityStoryProgress story && story.Stage >= 3)
                 story.Branch = "romance";
             RememberSocial(personId, "你们确认了恋爱关系。");
+            AudioCue?.Invoke(SessionAudioCue.Heart);
         }
 
         public string PartnerConversation(string personId)

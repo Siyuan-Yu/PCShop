@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Home;
+using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,18 +42,119 @@ namespace PCShopSell.Game.UI
             right = side;
         }
 
-        private static Text CompactProduct(Transform row, string itemKey, string name, double kg, string detail, bool registered, string head = null)
+        private static void CompactProduct(Transform row, string itemKey, string name, double kg, string detail, bool registered,
+            string head = null, Action inspect = null, string hoverText = null)
         {
-            ItemPortrait(row, itemKey);
+            Transform product = row;
+            Button inspectButton = null;
+            if (inspect != null)
+            {
+                var cell = Ui.Row(row, row.GetComponent<LayoutElement>().preferredHeight, 10);
+                cell.name = "InspectProduct_" + itemKey;
+                var sizing = Ui.Size(cell, 0, -1, 1).GetComponent<LayoutElement>();
+                sizing.minWidth = 0;
+                var surface = cell.gameObject.AddComponent<Image>();
+                surface.color = new Color(.74f, .53f, .19f, .26f);
+                Ui.Round(surface);
+                inspectButton = cell.gameObject.AddComponent<Button>();
+                inspectButton.targetGraphic = surface;
+                var colors = inspectButton.colors;
+                colors.normalColor = new Color(1f, 1f, 1f, .01f);
+                colors.highlightedColor = colors.selectedColor = Color.white;
+                colors.pressedColor = new Color(1f, 1f, 1f, .75f);
+                colors.fadeDuration = .08f;
+                inspectButton.colors = colors;
+                inspectButton.onClick.AddListener(() => inspect());
+                product = cell;
+            }
+            ItemPortrait(product, itemKey);
             string sub = head ?? (registered ? detail : "每件 " + kg.ToString("0.###") + " 千克");
             if (!string.IsNullOrEmpty(detail) && (!registered || head != null)) sub += " · " + detail;
             if (string.IsNullOrEmpty(sub) && registered) sub = "登记为已购资产，不占背包或货车空间";
-            var label = Ui.Label(row, name + "\n<size=15><color=#655E52>" + sub + "</color></size>", 18, TextAnchor.MiddleLeft);
+            var label = Ui.Label(product, name + "\n" + Ui.SecondaryText(sub), Ui.BodyTextSize, TextAnchor.MiddleLeft);
             label.lineSpacing = 1f;
-            label.Tip(name + "\n" + sub);
+            string tip = hoverText ?? (name + "\n" + sub);
+            if (inspectButton == null) label.Tip(tip);
+            else inspectButton.Tip(tip + "\n左键查看商品详情");
             label.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
-            return label;
+        }
+
+        private void OpenProductDetails(string key, string name, double kg, string price, string detail,
+            int minimumOrder = 1, string warning = null)
+        {
+            int colon = key.IndexOf(':');
+            string kind = colon < 0 ? "" : key.Substring(0, colon);
+            string id = colon < 0 ? key : key.Substring(colon + 1);
+            var facts = new List<string>();
+            string use = detail;
+
+            if (kind == "furn" && FurnitureCatalog.Get(id) is FurnitureDef furniture)
+            {
+                use = furniture.Description;
+                if (id == FurnitureCatalog.HomeWorkbench) facts.Add("配送至所选住宅");
+                else if (furniture.IsHeavy) facts.Add("需用货车运送");
+
+                facts.Add(furniture.Slot == FurnitureSlot.Wall
+                    ? $"墙面摆放 · 宽 {furniture.Width:0.##} 米"
+                    : $"地面摆放 · 宽 {furniture.Width:0.##} × 深 {furniture.Depth:0.##} 米");
+                var shops = FurnitureShops.For(furniture);
+                if (shops.Length > 0)
+                    facts.Add("适用店型　" + (shops.Length == FurnitureShops.AllKinds.Length ? "所有店型" : string.Join("、", shops)));
+
+                if (furniture.Appeal > 0 && !use.Contains("客流") && !use.Contains("睡眠"))
+                    facts.Add(furniture.ForShop ? "摆放后可提升门店客流" : "摆在住处可略微提高睡眠质量");
+            }
+            else if ((kind == "part" || kind == "") && PartCatalog.Exists(id))
+            {
+                var part = PartCatalog.Get(id);
+                use = part.Category switch
+                {
+                    PartCategory.Cpu => "用于装机，需选用同接口的主板。",
+                    PartCategory.Motherboard => "用于连接整机配件，需选用同接口的 CPU。",
+                    PartCategory.Memory => "整机装配需要一件内存。",
+                    PartCategory.Gpu => "整机装配需要一张显卡。选电源时要计入显卡和 CPU 的功耗。",
+                    PartCategory.Storage => "整机装配需要一块硬盘，用于存放系统和数据。",
+                    _ => "为整机供电。额定功率至少应覆盖 CPU 与显卡功耗之和，再留出 100 瓦。"
+                };
+                facts.Add($"{PartCatalog.CategoryName(part.Category)} · {PartCatalog.TierName(part.Tier)}");
+                if (!string.IsNullOrEmpty(part.Socket)) facts.Add("接口 " + part.Socket);
+                if (part.Watts > 0)
+                    facts.Add((part.Category == PartCategory.PowerCase ? "额定功率 " : "功耗 ") + part.Watts + " 瓦");
+            }
+            else if (kind == "outfit" && Outfits.Get(id) is OutfitDef outfit)
+            {
+                use = outfit.Description + "\n购买后在个人衣柜中换穿。";
+                facts.Add($"适温 {outfit.ComfortMinC:0.#}—{outfit.ComfortMaxC:0.#}℃ · 魅力 +{outfit.CharmBonus}");
+            }
+            else if ((kind is "gift" or "wholesale" or "expo" || key == "rice")
+                && Gifts.Get(key == "rice" ? "produce:rice" : id) is GiftDef goods)
+            {
+                use = goods.Description;
+                var ingredient = Ingredients.GetRiceCookerRecipe(goods.IngredientId);
+                if (ingredient != null) facts.Add("电饭锅食谱　" + ingredient.DishName);
+                if (goods.ShelfDays > 0) facts.Add($"保鲜 {goods.ShelfDays} 天");
+                if (ShelfKinds.ForGift(goods.Id) is ShelfKind shelf) facts.Add("货架品类　" + shelf.Name);
+                if (kind == "expo") facts.Add("本届每款限购 5 件");
+            }
+
+            string summary = "单价 " + price;
+            if (kg > 0) summary += $" · 每件 {kg:0.###} 千克";
+            if (minimumOrder > 1) summary += $" · {minimumOrder} 件起订";
+
+            OpenWindow("商品详情", 570, 340, w =>
+            {
+                var header = Ui.Row(w.Content, 84, 12);
+                ItemPortrait(header, key, 76);
+                var caption = Ui.Rect(header, "ProductCaption");
+                Ui.Size(caption, 0, -1, 1);
+                Ui.VList(caption, 4, 0).childAlignment = TextAnchor.MiddleLeft;
+                Para(caption, name, 25).fontStyle = FontStyle.Bold;
+                Para(caption, summary, 17, Ui.Good);
+                if (!string.IsNullOrWhiteSpace(use)) Para(w.Content, use, 20);
+                if (facts.Count > 0) Para(w.Content, string.Join("\n", facts), 17, Ui.Dim);
+                if (!string.IsNullOrEmpty(warning)) Para(w.Content, warning, 17, Ui.Warn);
+            }, allowDuringOpeningMeal: true, fitContent: true, animateOpen: false);
         }
 
         private RectTransform CartGroup(Transform parent, string name, string title, string info, Color edge, float? fill, bool over, out RectTransform list)
@@ -74,12 +179,16 @@ namespace PCShopSell.Game.UI
             ItemPortrait(row, line.Key, 42);
             string amountText = line.ByWeight ? $"{amount:0.##} 千克" : line.Key.StartsWith("ing:") ? $"{kg:0.##} 千克" : $"×{amount:0}";
             string price = line.UnitPrice != null ? " · " + line.UnitPrice().Scale(amount) : "";
-            var label = Ui.Label(row, $"{line.Name} <color=#80551F>{amountText}</color>\n<size=15><color=#655E52>{kg:0.###} 千克{price}</color></size>", 17, TextAnchor.MiddleLeft);
+            var label = Ui.Label(row, $"{line.Name} <color=#80551F>{amountText}</color>\n" + Ui.SecondaryText($"{kg:0.###} 千克{price}"),
+                Ui.BodyTextSize, TextAnchor.MiddleLeft);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
             if (!line.HomeDeliveryOnly)
-                HoldButton(w, row, moveText, Ui.ButtonBg, moveMax, line.ByWeight ? "千克" : "件", move, 78);
-            Ui.Size(Ui.Button(row, "移除", () => { remove(amount); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
+                HoldButton(w, row, moveText, Ui.ButtonBg, moveMax, line.ByWeight ? "千克" : "件", move, 78, refreshQuantity: true);
+            Ui.Size(Ui.Button(row, "移除", () =>
+            {
+                if (remove(amount)) w.RequestQuantityRebuild(false);
+            }, 15, Ui.ButtonSecondary), 58, 34);
         }
 
         private void CartSidebar(Window w, RectTransform side, bool defaultToShop)
@@ -88,7 +197,7 @@ namespace PCShopSell.Game.UI
             int kinds = S.Cart.Count;
             Ui.Size(Ui.Label(head, kinds == 0 ? "<b>购物车</b>　还是空的"
                 : $"<b>购物车</b>　{kinds} 样 · {S.CartKg:0.##} 千克", 20, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
-            if (kinds > 0) Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 64, 30);
+            if (kinds > 0) Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); RefreshCart(); }, 15, Ui.ButtonSecondary), 64, 30);
 
             bool physical = S.Cart.Any(l => !l.Registered);
             double truckKg = S.CartTruckKg;
@@ -105,13 +214,17 @@ namespace PCShopSell.Game.UI
                     CartGroup(side, "CartAssets", "登记为资产", "不占背包或货车", Ui.FlatCardEdge, null, false, out var assetList);
                     foreach (var item in registered)
                     {
-                        var line = item; var row = Ui.Row(assetList, 46, 6);
+                        var line = item; var row = Ui.Row(assetList, 50, 6);
                         row.name = "CartLine_" + line.Key + "_asset";
                         ItemPortrait(row, line.Key, 40);
-                        var label = Ui.Label(row, $"{line.Name} <color=#80551F>×{line.Amount:0.##}</color>\n<size=15><color=#655E52>{line.Price}</color></size>", 17, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, $"{line.Name} <color=#80551F>×{line.Amount:0.##}</color>\n" + Ui.SecondaryText(line.Price.ToString()),
+                            Ui.BodyTextSize, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
-                        Ui.Size(Ui.Button(row, "移除", () => { S.RemoveFromCart(line.Key, line.Amount); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
+                        Ui.Size(Ui.Button(row, "移除", () =>
+                        {
+                            if (S.RemoveFromCart(line.Key, line.Amount)) RefreshCart();
+                        }, 15, Ui.ButtonSecondary), 58, 34);
                     }
                 }
                 if (physical)
@@ -137,7 +250,7 @@ namespace PCShopSell.Game.UI
                     if (truckKg > 1e-9)
                     {
                         Ui.Size(Ui.Label(destRow, "送到", 16, TextAnchor.MiddleLeft, Ui.Dim), 40);
-                        Ui.Size(CourierDestinationButton(destRow, w, quote.destination, 15, quote.residence), -1, 32, 1);
+                        Ui.Size(CourierDestinationButton(destRow, w, quote.destination, 15, quote.residence, RefreshCart), -1, 32, 1);
                         Ui.Size(Ui.Label(destRow, $"约 {quote.minutes} 分钟", 14, TextAnchor.MiddleRight, Ui.Dim), 80);
                     }
                     else Ui.Size(Ui.Label(destRow, "全部自己背走，不叫车。", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, -1, 1);
@@ -147,7 +260,7 @@ namespace PCShopSell.Game.UI
 
                     void AddDeliveryAction(string name, string caption, Action action)
                     {
-                        var button = Ui.Button(quick, caption, () => { action(); w.Rebuild(); }, 15, Ui.PendingSurface);
+                        var button = Ui.Button(quick, caption, () => { action(); RefreshCart(); }, 15, Ui.PendingSurface);
                         button.name = name;
                         Ui.UseCaptionInk(button, Ui.Accent);
                         Ui.FlatBorder(button.image, Ui.FlatHotEdge);
@@ -172,6 +285,8 @@ namespace PCShopSell.Game.UI
 
             checkout.name = "CartCheckout";
             Ui.Size(checkout, -1, 54);
+
+            void RefreshCart() => w.RequestQuantityRebuild(false);
         }
     }
 }

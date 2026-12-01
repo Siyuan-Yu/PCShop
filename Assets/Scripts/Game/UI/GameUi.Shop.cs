@@ -434,10 +434,9 @@ namespace PCShopSell.Game.UI
                 });
                 dropdown.name=opening?"ShopOpeningTime":"ShopClosingTime";
                 Ui.Size(dropdown,145,42);
-                dropdown.captionText.rectTransform.Anchor(0, 0, 1, 1, 14, 6, 30, 6);
+                dropdown.captionText.rectTransform.Anchor(0, 0, 1, 1, 14, 4, 30, 4);
                 var arrow = (RectTransform)dropdown.transform.Find("ChoiceArrow");
                 arrow.Anchor(0, 0, 1, 1, 14, 6, 14, 6);
-                dropdown.captionText.fontSize=15;
             }
             TimeChoice(true);TimeChoice(false);
             var unlimited=Ui.Button(row,allDay?"不限时 ✓":"不限时",()=>
@@ -1443,12 +1442,6 @@ namespace PCShopSell.Game.UI
             return button;
         }
 
-        private IEnumerable<(EmployeeRole role, bool required)> OpeningStaffOverviewRoles(OwnedShop shop)
-        {
-            foreach (var role in S.OpeningStaffRoles(shop)) yield return (role, true);
-            if (shop.RetailKind == "secondhand") yield return (EmployeeRole.Repairer, false);
-        }
-
         private void BuildOpeningStaffChecklist(OwnedShop shop, EmployeeAssignment[] roster)
         {
             var panel = Ui.Panel(C, "OpeningStaffChecklist", Ui.PanelBg2).rectTransform;
@@ -1483,12 +1476,13 @@ namespace PCShopSell.Game.UI
             OpenWindow("本店岗位", 820, 370, w =>
             {
                 Line(w.Content, S.ShopTitle(shop), 22, Ui.Accent);
-                foreach (var (role, required) in OpeningStaffOverviewRoles(shop))
+                foreach (var (role, required) in S.OpeningStaffOverviewRoles(shop))
                 {
-                    string title = S.OpeningStaffRoleName(shop, role) + (required ? "" : " · 选配");
-                    Para(w.Content, $"<b>{title}</b>　{S.OpeningStaffRoleDuty(shop, role)}", 20, required ? Ui.TextColor : Ui.Dim);
+                    var row = Ui.Row(w.Content, 34, 8);
+                    string title = S.OpeningStaffRoleLabel(shop, role, required);
+                    Ui.Size(Ui.Label(row, $"<b>{title}</b>", 18), 176);
+                    Ui.Size(Ui.Label(row, S.OpeningStaffRoleDuty(shop, role), 18, color: Ui.Dim), 0, -1, 1);
                 }
-                if (S.OpeningStaffSpecialty(shop) is string specialty) Para(w.Content, specialty, 17, Ui.Dim);
             }, fitContent: true);
             if (S.CurrentShop == shop && S.FinishOpeningStaffRoles()) RebuildDock();
         }

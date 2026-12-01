@@ -105,7 +105,9 @@ namespace PCShopSell.Core.Session
             sim.EmployeeBusy = () => shop.EmployeeBuilding;
             sim.DayClosed += r =>
             {
-                if (shop.Rented) Notice?.Invoke((MyShopCount > 1 ? ShopTitle(shop) + " " : "") + DayReportText(r));
+                if (!shop.Rented) return;
+                Notice?.Invoke((MyShopCount > 1 ? ShopTitle(shop) + " " : "") + DayReportText(r));
+                if (shop.Place == CurrentPlace) AudioCue?.Invoke(SessionAudioCue.DaySettle);
             };
             sim.CustomerArrived += c =>
             {
@@ -146,18 +148,31 @@ namespace PCShopSell.Core.Session
                 RecordFinanceSale(shop, c);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };
-            sim.BulkSalePaid += (id, name, total) => RecordAggregateReceipt(shop, "bulk:" + id, name, total, Clock.Today.TotalDays);
+            sim.BulkSalePaid += (id, name, total) =>
+            {
+                RecordAggregateReceipt(shop, "bulk:" + id, name, total, Clock.Today.TotalDays);
+                if (shop.Place == CurrentPlace) AudioCue?.Invoke(SessionAudioCue.CashRegister);
+            };
             sim.OrderCompleted += o =>
             {
                 CompleteQuest(Quests.Get("build"));
                 ContractOrderResult(shop, o, true);
-                ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
+                AudioCue?.Invoke(SessionAudioCue.OrderDone);
             };
-            sim.OrderCancelled += o => ContractOrderResult(shop, o, false);
+            sim.OrderCancelled += o =>
+            {
+                ContractOrderResult(shop, o, false);
+                AudioCue?.Invoke(SessionAudioCue.OrderExpired);
+            };
             sim.OrderExpired += o => ContractOrderResult(shop, o, false);
-            sim.OrderPlaced += o => Notice?.Invoke($"{(MyShopCount > 1 ? ShopTitle(shop) : "")}新装机订单：{o.ProductName} {o.Price}，{sim.Settings.BuildOrderDueDays} 天内交付。");
+            sim.OrderPlaced += o =>
+            {
+                Notice?.Invoke($"{(MyShopCount > 1 ? ShopTitle(shop) : "")}新装机订单：{o.ProductName} {o.Price}，{sim.Settings.BuildOrderDueDays} 天内交付。");
+                AudioCue?.Invoke(SessionAudioCue.OrderPlaced);
+            };
             sim.OrderExpired += o =>
             {
+                AudioCue?.Invoke(SessionAudioCue.OrderExpired);
                 if (o.ContractId == null)
                     Popup?.Invoke("订单取消", $"{(MyShopCount > 1 ? ShopTitle(shop) + "的" : "")}{o.ProductName}订单逾期，顾客已取消。逾期会影响门店口碑。");
             };

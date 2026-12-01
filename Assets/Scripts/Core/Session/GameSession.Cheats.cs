@@ -64,6 +64,7 @@ namespace PCShopSell.Core.Session
         public void DebugAddCash(long yuan)
         {
             Ledger.Credit(Clock.Today, "作弊", Money.FromYuan(yuan), "作弊工具");
+            Flags.Add(AchievementDebugFlag);
             Say($"作弊：现金 +¥{yuan:N0}。");
         }
 
@@ -71,12 +72,15 @@ namespace PCShopSell.Core.Session
         public bool DebugCompleteQuest()
         {
             QuestDef q = CurrentQuest();
-            return q != null && CompleteQuest(q);
+            if (q == null || !CompleteQuest(q)) return false;
+            Flags.Add(AchievementDebugFlag);
+            return true;
         }
 
         public void DebugAddReputation(double delta)
         {
             if (!HasShop) return;
+            Flags.Add(AchievementDebugFlag);
             PlayerShop.Reputation += delta;
             Say($"作弊：名望 {PlayerShop.Reputation:0.0}。");
         }
@@ -84,6 +88,7 @@ namespace PCShopSell.Core.Session
         /// <summary>所有有交情的人都认识、交情 +delta；店员和街坊的熟络度也 +delta。</summary>
         public void DebugRaiseAllRelations(double delta)
         {
+            Flags.Add(AchievementDebugFlag);
             InitializeCityPeople();
             var staffIds = Rosters.All.Select(staff => staff.Id)
                 .Concat(Residents.All.Select(resident => resident.Person.Id)).ToHashSet();
@@ -102,7 +107,9 @@ namespace PCShopSell.Core.Session
         /// <summary>时间往后拨几个小时（照常结算营业、饥饿等）。</summary>
         public void DebugSkipHours(int hours)
         {
-            if (hours > 0) AdvanceClock(hours * 60);
+            if (hours <= 0) return;
+            Flags.Add(AchievementDebugFlag);
+            AdvanceClock(hours * 60);
         }
 
 #if UNITY_EDITOR

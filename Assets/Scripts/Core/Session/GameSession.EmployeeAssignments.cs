@@ -55,6 +55,7 @@ namespace PCShopSell.Core.Session
             _idleEmployees.Add(person);
             _employeeHireShops[person.Id]=hiringShop.Place.Id;
             EverHired = true;
+            AudioCue?.Invoke(SessionAudioCue.Hire);
             Say($"聘用了{person.Name}，日薪 {person.DailyWage}。请选择工作岗位和门店；待安排期间也按日发薪。");
             return person;
         }

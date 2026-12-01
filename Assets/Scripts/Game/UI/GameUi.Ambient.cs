@@ -47,7 +47,7 @@ namespace PCShopSell.Game.UI
             string number = amount.Cents % 100 == 0
                 ? (amount.Cents / 100).ToString("N0", CultureInfo.InvariantCulture)
                 : (amount.Cents / 100m).ToString("N2", CultureInfo.InvariantCulture);
-            var label = Ui.Label(_labelCanvas.transform, "+¥" + number, 24, TextAnchor.MiddleCenter, new Color(.66f, .93f, .70f));
+            var label = Ui.Label(_labelCanvas.transform, "+¥" + number, 24, TextAnchor.MiddleCenter, Ui.ChromeGold);
             label.name = "SaleFloat";
             label.fontStyle = FontStyle.Bold;
             label.raycastTarget = false;

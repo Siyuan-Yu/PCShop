@@ -12,6 +12,7 @@ namespace PCShopSell.Game.Runtime
         private RenderTexture _frame;
         private FiveAsidePitch _pitch;
         private Transform _stage, _car, _cup, _driver;
+        private MotorWheelMotion _carWheels;
         private float _time;
         private bool _ready;
 
@@ -21,6 +22,7 @@ namespace PCShopSell.Game.Runtime
         internal void Replay()
         {
             _time = 0;
+            _carWheels?.ResetTracking();
             _ready = true;
             Draw();
         }
@@ -56,7 +58,7 @@ namespace PCShopSell.Game.Runtime
                 }
                 _stage.SetPositionAndRotation(finish.position, finish.rotation);
                 var model = MotorCatalog.Get(season.LastCar);
-                _car = MotorVisual.Build(_stage, model, MotorVisual.Paint(model.Id));
+                _car = MotorVisual.BuildDriven(_stage, model, MotorVisual.Paint(model.Id), out _carWheels);
                 _driver = Prims.Figure(_stage,"领奖车手",ArtDirection.Clay,ArtDirection.Cream,1,FigureAppearance.Player).transform;
                 _driver.localPosition = new Vector3(-1.65f,.23f,2);
                 _driver.localRotation = Quaternion.Euler(0,218,0);
@@ -72,6 +74,7 @@ namespace PCShopSell.Game.Runtime
                 Prims.Shape(PrimitiveType.Sphere,_cup,"Handle",new Vector3(.19f*side,.32f,0),new Vector3(.14f,.12f,.07f),gold);
             if (season.Football)
             {
+                Prims.Box(_cup, "CupStand", new Vector3(0,-.33f,0), new Vector3(.46f,.57f,.46f), Mats.Lit(ArtDirection.Ink));
                 var badge = new GameObject("冠军队徽");
                 badge.transform.SetParent(_camera.transform, false);
                 _championCrest = badge.AddComponent<SpriteRenderer>();
@@ -95,12 +98,13 @@ namespace PCShopSell.Game.Runtime
             if (_pitch != null)
             {
                 var field = _pitch.FrameChampions(_time);
-                _cup.position = field.TransformPoint(new Vector3(.24f,1.94f,-.15f));
+                _cup.position = field.TransformPoint(new Vector3(0,.65f,-.85f));
             }
             else
             {
                 _driver.gameObject.SetActive(portrait);
                 _car.localPosition = new Vector3(0,.23f,portrait ? 2 : Mathf.Lerp(-9,2,_time/1.6f));
+                _carWheels?.Advance(_car.localPosition, Vector3.forward);
                 _cup.localPosition = _driver.localPosition + new Vector3(-.2f,1.7f,-.22f);
                 if (portrait) _driver.GetComponent<FigureMotion>()?.SetReachPose(_cup.position,1,0,false);
                 var target = _car.position + Vector3.up*.9f;

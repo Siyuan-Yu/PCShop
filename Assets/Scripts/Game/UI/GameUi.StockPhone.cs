@@ -15,13 +15,6 @@ namespace PCShopSell.Game.UI
     {
         private enum StockPage { Charts, Exchange, News }
         private string[] StockIds => S.CityEquities.Select(d => d.Id).Append("hardware").ToArray();
-        private static readonly Color[] StockChartColors =
-        {
-            new Color32(151,96,31,255), new Color32(42,111,101,255), new Color32(114,78,147,255),
-            new Color32(165,65,64,255), new Color32(56,97,151,255), new Color32(105,107,42,255),
-            new Color32(161,82,46,255), new Color32(48,116,69,255), new Color32(147,71,117,255),
-            new Color32(35,113,132,255), new Color32(81,91,165,255), new Color32(82,92,94,255)
-        };
         private const int StockRowHeight = 51, StockColumnGap = 4;
         private const int StockDraftWidth = 221;
         private static readonly int[] StockLotSteps = { 1, 5, 25, 100, 200, 500 };
@@ -34,7 +27,7 @@ namespace PCShopSell.Game.UI
         private StockPage _stockPage = StockPage.Exchange;
         private string _stockExpanded, _stockTradeFeedback;
         private bool _stockShortMode, _stockCandles, _stockWatchOnly, _stockTradeFailed;
-        private bool _stockCompanyDetails, _stockCompareCharts;
+        private bool _stockCompanyDetails, _stockChartPercent, _stockChartCandles, _stockChartWipe;
         private string _stockNewsFilter;
         private StockNews _stockSelectedNews;
         private bool _stockTradeRevealPending;
@@ -63,7 +56,7 @@ namespace PCShopSell.Game.UI
             _stockSession = S;
             _stockPage = StockPage.Exchange;
             _stockExpanded = null;
-            _stockShortMode = _stockCandles = _stockWatchOnly = _stockCompanyDetails = _stockCompareCharts = false;
+            _stockShortMode = _stockCandles = _stockWatchOnly = _stockCompanyDetails = false;
             _stockNewsFilter = null;
             _stockSelectedNews = null;
             _stockSort = _stockLotStep = 0;
@@ -71,7 +64,7 @@ namespace PCShopSell.Game.UI
             _stockTradeFeedback = null;
             _stockSpotDraft.Clear();
             _stockShortDraft.Clear();
-            _stockHiddenChartSeries.Clear();
+            ResetStockChartSelection();
         }
 
         /// <summary>把证券交易所放进 host（居家工作台）。不暂停时间，没有「返回手机」。</summary>
@@ -107,6 +100,9 @@ namespace PCShopSell.Game.UI
                 return;
             }
             _stockTradeFeedback = null;
+            ResetStockChartSelection();
+            _stockChartWipe = _stockPage == StockPage.Charts;
+            if (_stockChartWipe) UiFx.MarkTrigger();
             _stockWindow = OpenWindow("证券", 0, 0, BuildStockWorkspace, scrollContent: false, showTitleBar: false, fullScreen: true);
             _stockWindow.OnClosed = () =>
             {
@@ -137,6 +133,9 @@ namespace PCShopSell.Game.UI
                 _stockWindow.Rebuild();
                 return;
             }
+            ResetStockChartSelection();
+            _stockChartWipe = _stockPage == StockPage.Charts;
+            if (_stockChartWipe) UiFx.MarkTrigger();
             _stockWindow = OpenWindow("银行 · 证券交易", 0, 0, BuildStockWorkspace, scrollContent: false, showTitleBar: false, fullScreen: true);
             _stockWindow.OnClosed = () =>
             {
@@ -175,7 +174,7 @@ namespace PCShopSell.Game.UI
         {
             var label = Ui.Label(parent, text, font, align, ink);
             if (bold) label.fontStyle = FontStyle.Bold;
-            StockFit(label, Mathf.Min(font, 15));
+            StockFit(label, Mathf.Min(label.fontSize, Ui.SecondaryTextSize));
             Place(label, x, y - 4, width, height);
             return label;
         }
@@ -328,6 +327,8 @@ namespace PCShopSell.Game.UI
                 {
                     if (_stockPage == page) return;
                     _stockPage = page;
+                    _stockChartWipe = page == StockPage.Charts;
+                    if (_stockChartWipe) UiFx.MarkTrigger();
                     w.ResetScrollOnRebuild = true;
                     w.Rebuild();
                 }, 22, Ui.SelectedButton(active), active ? Plate.TabActive : Plate.Tab,
@@ -802,9 +803,9 @@ namespace PCShopSell.Game.UI
             var card = StockPanel(parent, "Strip_" + caption, Ui.ChromeButton, StockRule);
             Surface(card, Plate.Plot);
             Ui.Size(card, 0, 65, 1);
-            Ui.VList(card, 0, 9);
-            Ui.Size(Ui.Label(card, caption, 18, color: Ui.ChromeDim), -1, 22);
-            Ui.Size(StockFit(Bold(Ui.Label(card, value, 24, color: ink ?? Ui.ChromeInk)), 14), -1, 29);
+            Ui.VList(card, 0, 6);
+            Ui.Size(Ui.Label(card, caption, Ui.SecondaryTextSize, color: Ui.ChromeDim), -1, 22);
+            Ui.Size(StockFit(Bold(Ui.Label(card, value, 24, color: ink ?? Ui.ChromeInk)), Ui.CompactButtonTextSize), -1, 30);
         }
 
         private void BuildStockShareOverview(Transform parent, string id, string blocker)
@@ -878,99 +879,6 @@ namespace PCShopSell.Game.UI
             return S.StockQuotes(id).Where(q => q.Minute >= from).ToArray();
         }
 
-        private void BuildStockCharts(Window w, Transform root)
-        {
-            var ids = StockIds;
-            string id = ids.Contains(_stockExpanded) ? _stockExpanded : ids[0];
-            var card = StockPanel(root, "StockCharts", StockPane, Ui.ChromeEdge);
-            Ui.Size(card).GetComponent<LayoutElement>().flexibleHeight = 1;
-            Ui.VList(card, 6, 9);
-            var ranges = Ui.Row(card, 40, 6);
-            StockFlex(Bold(Ui.Label(ranges, "股价走势", 22)), 40);
-            if (!_stockCompareCharts)
-                Ui.Size(Ui.Choice(ranges, ids.Select(StockTitle), Array.IndexOf(ids, id),
-                    index => { _stockExpanded = ids[index]; w.Rebuild(); }), 238, 34);
-            foreach (int days in new[] { 1, 7, 30 })
-                Ui.Size(Ui.Button(ranges, days == 1 ? "今日" : $"近 {days} 日", () => { _stockChartDays = days; w.Rebuild(); },
-                    16, Ui.SelectedButton(days == _stockChartDays)), 104, 34);
-            Ui.Size(Ui.Button(ranges, _stockCompareCharts ? "单股走势" : "比较走势",
-                () => { _stockCompareCharts = !_stockCompareCharts; w.Rebuild(); }, 16), 112, 34).name = "StockChartCompare";
-            if (_stockCompareCharts) BuildStockChartComparison(w, StockScroll(card, "StockChartsScroll"));
-            else
-            {
-                string range = _stockChartDays == 1 ? "今日" : $"近 {_stockChartDays} 日";
-                BuildStockChartModes(card, $"{StockTitle(id)} · {range}", w.Rebuild);
-                var quotes = StockQuotesInRange(id, _stockChartDays);
-                var executions = S.StockExecutions(id, StockRangeStart(_stockChartDays), _stockShortMode);
-                if (quotes.Length == 0 && executions.Length == 0) StockText(card, "该时段暂无报价。", 16, Ui.Dim);
-                else
-                {
-                    var plot = StockPanel(card, "StockChartSurface", StockPane, StockRule);
-                    Ui.Size(plot).GetComponent<LayoutElement>().flexibleHeight = 1;
-                    var graph = Ui.Rect(plot, "StockMarketChart").Fill();
-                    graph.gameObject.AddComponent<StockPriceGraphic>().Initialize(quotes, null, _stockCandles, executions, shaded: true);
-                }
-            }
-
-            var footer = Ui.Row(root, 50, 8);
-            footer.gameObject.AddComponent<Image>().color = Ui.Chrome;
-            footer.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(12, 8, 0, 0);
-            StockFlex(Ui.Label(footer, $"{StockTitle(id)}　{S.CityInvestmentPrice(id)}　·　报价 {StockQuoteTime}", 16, color: Ui.ChromeInk), 42);
-            Ui.Size(Ui.Button(footer, "回交易所", () =>
-            {
-                _stockPage = StockPage.Exchange;
-                _stockExpanded = id;
-                if (!S.StockWatched(id)) _stockWatchOnly = false;
-                w.Rebuild();
-                RevealStock(w, id);
-            }, 17, Ui.ButtonSecondary), 126, 36);
-        }
-
-        private void BuildStockChartComparison(Window w, Transform body)
-        {
-            const int legendRowHeight = 34, legendSpacing = 3;
-            int chartHeight = Math.Max(430, StockIds.Length * (legendRowHeight + legendSpacing) - legendSpacing);
-            var chartRow = Ui.Row(body, chartHeight, 12);
-            var legend = Ui.Rect(chartRow, "StockChartLegend");
-            Ui.Size(legend, 264, chartHeight, 0);
-            Ui.VList(legend, legendSpacing, 0);
-            var indices = Enumerable.Range(0, StockIds.Length).ToArray();
-            foreach (int i in indices)
-            {
-                string id = StockIds[i];
-                bool hidden = _stockHiddenChartSeries.Contains(id);
-                Color tint = hidden ? Ui.Dim : StockChartColors[i % StockChartColors.Length];
-                var item = Ui.Row(legend, legendRowHeight, 5);
-                var color = Ui.Panel(item, "SeriesColor", tint);
-                color.raycastTarget = false;
-                Ui.Size(color, 5, 24);
-                var button = Ui.Button(item, $"{StockTitle(id)}   {S.CityInvestmentPrice(id)}", () =>
-                {
-                    if (!_stockHiddenChartSeries.Add(id)) _stockHiddenChartSeries.Remove(id);
-                    w.Rebuild();
-                }, 15);
-                button.name = "StockChartSeries_" + id;
-                button.Tip(hidden ? "显示曲线" : "隐藏曲线");
-                StockFlex(button, 33);
-                var label = button.GetComponentInChildren<Text>();
-                label.color = tint;
-                label.alignment = TextAnchor.MiddleLeft;
-                if (hidden)
-                {
-                    var strike = Ui.Panel(button.transform, "SeriesHidden", tint);
-                    strike.raycastTarget = false;
-                    strike.rectTransform.Anchor(0, .5f, 0, .5f, 6, -1, 6 + label.preferredWidth, 1);
-                }
-            }
-            var graph = Ui.Rect(chartRow, "StockMarketChart");
-            StockFlex(graph, chartHeight);
-            var visible = indices.Where(i => !_stockHiddenChartSeries.Contains(StockIds[i])).ToArray();
-            var series = visible.Select(i => StockQuotesInRange(StockIds[i], _stockChartDays)).ToArray();
-            var colors = visible.Select(i => Color.Lerp(StockChartColors[i % StockChartColors.Length], Ui.ChromeInk, .32f)).ToArray();
-            graph.gameObject.AddComponent<StockPriceGraphic>().Initialize(series, colors);
-            if (series.All(quotes => quotes.Length == 0))
-                StockText(body, series.Length == 0 ? "点左侧公司名称可显示曲线。" : "该时段暂无报价。", 15, Ui.Dim);
-        }
         private void BuildStockNews(Window w, Transform root)
         {
             var split = Ui.Row(root, -1, 10);

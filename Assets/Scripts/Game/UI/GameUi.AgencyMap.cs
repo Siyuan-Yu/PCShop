@@ -22,6 +22,7 @@ namespace PCShopSell.Game.UI
             AgencyMapControl(map,_showAgencyFlow?"✓ 街道人流":"街道人流","AgencyTrafficToggle",300,118,()=>
             {
                 _showAgencyFlow = !_showAgencyFlow;
+                SoundFx.Play(_showAgencyFlow ? Sfx.ToggleOn : Sfx.ToggleOff);
                 w.Rebuild();
             });
             if (_showAgencyFlow)

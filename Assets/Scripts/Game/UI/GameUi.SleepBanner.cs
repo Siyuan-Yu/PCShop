@@ -20,26 +20,32 @@ namespace PCShopSell.Game.UI
                 var shield = Ui.Panel(_timeAdvanceCanvas.transform, "InputShield", new Color(0, 0, 0, .6f));
                 shield.rectTransform.Fill();
                 shield.raycastTarget = true;
-                _timeAdvanceCard = Ui.Panel(shield.transform, "Progress", Ui.PanelBg2).rectTransform;
-                _timeAdvanceText = Ui.Label(_timeAdvanceCard, "", 24, TextAnchor.MiddleCenter);
-                _timeAdvanceText.raycastTarget = false;
-                _sleepProgress = ActivityProgress.Create(_timeAdvanceCard, ActivityProgressKind.Sleep);
-                const float halfBar = ActivityProgress.Width / 2;
-                _sleepProgress.rectTransform.Anchor(.5f, 0, .5f, 0, -halfBar, 14, -halfBar, -14 - ActivityProgress.Height);
+                _timeAdvanceCard = CreateTimeAdvanceCard(shield.transform, ActivityProgressKind.Sleep, out _timeAdvanceText, out _sleepProgress);
             }
             _timeAdvanceCanvas.gameObject.SetActive(true);
-            SetTimeAdvanceLayout(S.TimeAdvanceLabel is "正在休息" or "正在恢复体力");
+            SetTimeAdvanceLayout(_timeAdvanceCard, _timeAdvanceText, _sleepProgress,
+                S.TimeAdvanceLabel is "正在休息" or "正在恢复体力");
             _timeAdvanceText.text = S.TimeAdvanceLabel;
             RefreshTimeAdvance();
         }
 
-        private void SetTimeAdvanceLayout(bool resting)
+        private static RectTransform CreateTimeAdvanceCard(Transform parent, ActivityProgressKind kind, out Text title, out ActivityProgress progress)
         {
-            float halfWidth = resting ? ActivityProgress.Width / 2 + 32 : 240;
-            _timeAdvanceCard.Anchor(.5f, .5f, .5f, .5f, -halfWidth, -48, -halfWidth, -48);
-            _sleepProgress.gameObject.SetActive(resting);
-            if (resting) _timeAdvanceText.rectTransform.Anchor(0, 0, 1, 0, 12, 54, 12, -82);
-            else _timeAdvanceText.rectTransform.Fill(12);
+            var card = Ui.Panel(parent, "Progress", Ui.PanelBg2).rectTransform;
+            title = Ui.Label(card, "", 24, TextAnchor.MiddleCenter);
+            progress = ActivityProgress.Create(card, kind);
+            const float halfBar = ActivityProgress.Width / 2;
+            progress.rectTransform.Anchor(.5f, 0, .5f, 0, -halfBar, 14, -halfBar, -14 - ActivityProgress.Height);
+            return card;
+        }
+
+        private static void SetTimeAdvanceLayout(RectTransform card, Text title, ActivityProgress bar, bool showBar)
+        {
+            float halfWidth = showBar ? ActivityProgress.Width / 2 + 32 : 240;
+            card.Anchor(.5f, .5f, .5f, .5f, -halfWidth, -48, -halfWidth, -48);
+            bar.gameObject.SetActive(showBar);
+            if (showBar) title.rectTransform.Anchor(0, 0, 1, 0, 12, 54, 12, -82);
+            else title.rectTransform.Fill(12);
         }
 
         internal void HideTimeAdvance()
@@ -53,7 +59,7 @@ namespace PCShopSell.Game.UI
             if (_timeAdvanceText == null) return;
             if (S.TimeAdvanceError != null)
             {
-                SetTimeAdvanceLayout(false);
+                SetTimeAdvanceLayout(_timeAdvanceCard, _timeAdvanceText, _sleepProgress, false);
                 _timeAdvanceText.text = S.TimeAdvanceError;
                 return;
             }

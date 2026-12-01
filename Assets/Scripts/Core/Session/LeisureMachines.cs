@@ -107,6 +107,7 @@ namespace PCShopSell.Core.Session
         private const int MaxLiveBalls = 18;
         public List<PachinkoBall> Balls = new List<PachinkoBall>();
         public int Machine, Tier, Launched, Returned, LastReward, LastSlot = -1;
+        public int PegHits { get; private set; }
         public double Aim, LaunchDelay, Accumulator, RewardFlash, BoardTime;
         // Legacy fields for refunding unspent beads from saves made before tiered beads.
         public int Beads;
@@ -199,7 +200,7 @@ namespace PCShopSell.Core.Session
             }
 
             foreach (var peg in board.Pegs)
-                Bounce(ball, peg.X, peg.Y, BallRadius + PachinkoBoard.PegRadius);
+                if (Bounce(ball, peg.X, peg.Y, BallRadius + PachinkoBoard.PegRadius)) PegHits++;
 
             foreach (var rail in board.Rails)
                 BounceSegment(ball, rail);
@@ -215,21 +216,22 @@ namespace PCShopSell.Core.Session
             Bounce(ball, rail.X1 + along * dx, rail.Y1 + along * dy, BallRadius + .007);
         }
 
-        private static void Bounce(PachinkoBall ball, double x, double y, double radius)
+        private static bool Bounce(PachinkoBall ball, double x, double y, double radius)
         {
             double dx = ball.X - x, dy = ball.Y - y;
             double squared = dx * dx + dy * dy;
-            if (squared >= radius * radius) return;
+            if (squared >= radius * radius) return false;
             double distance = Math.Sqrt(squared);
             if (distance < 1e-6) { dx = .2; dy = -.98; }
             else { dx /= distance; dy /= distance; }
             ball.X = x + dx * radius;
             ball.Y = y + dy * radius;
             double approach = ball.VX * dx + ball.VY * dy;
-            if (approach >= 0) return;
+            if (approach >= 0) return false;
             ball.VX -= 1.65 * approach * dx;
             ball.VY -= 1.65 * approach * dy;
             ball.VX += (dx < 0 ? -1 : 1) * .038;
+            return true;
         }
     }
 

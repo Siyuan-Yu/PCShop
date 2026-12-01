@@ -219,7 +219,7 @@ namespace PCShopSell.Game.UI
             Ui.StyleMenuPlate(button.image, edge);
             if (!interactable && button.TryGetComponent<Outline>(out var border)) border.enabled = false;
             var caption = button.GetComponentInChildren<Text>();
-            caption.fontStyle = FontStyle.Bold;
+            Ui.UseCaptionWeight(button, FontStyle.Bold);
             caption.verticalOverflow = VerticalWrapMode.Truncate;
             caption.resizeTextForBestFit = true;
             caption.resizeTextMinSize = 24;
@@ -250,7 +250,7 @@ namespace PCShopSell.Game.UI
                 }
             }
             if (emphasized)
-                Ui.Label(button.transform, "›", 55, TextAnchor.MiddleCenter, Color.white)
+                Ui.Label(button.transform, "›", 55, TextAnchor.MiddleCenter, Ui.AmberInk)
                     .rectTransform.Anchor(1, 0, 1, 1, -65, 1, 16, 1);
             return button;
         }
@@ -285,7 +285,9 @@ namespace PCShopSell.Game.UI
                 Ui.Size(valueText, -1, 35);
                 Ui.Size(Ui.Slider(w.Content, 0, 1, SoundFx.Volume, value =>
                 {
+                    bool stepped = Mathf.RoundToInt(value * 20) != Mathf.RoundToInt(SoundFx.Volume * 20);
                     SoundFx.Volume = value;
+                    if (stepped) SoundFx.Play(Sfx.SliderTick);
                     valueText.text = MenuLocalization.Format("volume", Math.Round(value * 100));
                 }), -1, 40);
                 var musicRow = Ui.Row(w.Content, 40, 12);
@@ -293,6 +295,8 @@ namespace PCShopSell.Game.UI
                 Ui.Size(musicLabel, 180);
                 Ui.Size(Ui.Slider(musicRow, 0, 1, GameController.MusicVolume, value =>
                 {
+                    if (Mathf.RoundToInt(value * 20) != Mathf.RoundToInt(GameController.MusicVolume * 20))
+                        SoundFx.Play(Sfx.SliderTick);
                     GameController.MusicVolume = value;
                     musicLabel.text = MenuLocalization.Format("music_volume", Math.Round(value * 100));
                 }), 0, 40, 1);

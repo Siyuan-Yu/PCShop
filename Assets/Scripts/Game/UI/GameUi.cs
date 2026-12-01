@@ -47,6 +47,7 @@ namespace PCShopSell.Game.UI
         internal RectTransform DialogIllustration;
         internal GameUi Owner;
         internal bool OpeningMealSystem;
+        internal bool WindowSound;
         // Owned by the loading coroutine, not by session/menu window cleanup.
         internal bool PreserveDuringTransition;
 
@@ -161,6 +162,26 @@ namespace PCShopSell.Game.UI
 
         /// <summary>鼠标是否在 UI 上（这时不处理场景点击）。</summary>
         public static bool PointerOverUi => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+        private readonly List<RaycastResult> _cameraDragHits = new List<RaycastResult>();
+
+        /// <summary>场景浮标可以左键操作，也允许从其上开始拖动镜头。</summary>
+        internal bool BlocksCameraDrag(Vector2 screenPosition)
+        {
+            var events = EventSystem.current;
+            if (events == null) return false;
+            events.RaycastAll(new PointerEventData(events) { position = screenPosition }, _cameraDragHits);
+            bool blocked = false;
+            foreach (var hit in _cameraDragHits)
+            {
+                if (hit.module is not GraphicRaycaster || hit.gameObject == null
+                    || hit.gameObject.transform.IsChildOf(_labelCanvas.transform)) continue;
+                blocked = true;
+                break;
+            }
+            _cameraDragHits.Clear();
+            return blocked;
+        }
 
         public GameUi(GameController ctrl)
         {
@@ -318,7 +339,7 @@ namespace PCShopSell.Game.UI
             if (weatherIcon != null) Ui.UseCaptionIcon(weatherButton, weatherIcon);
             PlaceHudTileIcon(weatherIcon);
             weatherButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
-            _dateText = HudTileText(weatherButton.transform, "", 15, Ui.Dim, upper: true);
+            _dateText = HudTileText(weatherButton.transform, "", Ui.SecondaryTextSize, Ui.Dim, upper: true);
             _timeWeatherText = HudTileText(weatherButton.transform, "", 18, Ui.TextColor, upper: false);
             _weatherIcon = weatherIcon;
             weatherButton.Tip(()=>"点击查看天气预报与穿衣建议\n"+S.Clock.Today+" "+Ui.WeekdayName(S.Clock.Today.Weekday)+"\n"+S.CityWeatherForecast);
@@ -328,23 +349,20 @@ namespace PCShopSell.Game.UI
             if (cashIcon != null) Ui.UseCaptionIcon(cashButton, cashIcon);
             PlaceHudTileIcon(cashIcon);
             cashButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
-            var cashCaption = HudTileText(cashButton.transform, "可用现金", 15, Ui.Dim, upper: true);
+            var cashCaption = HudTileText(cashButton.transform, "可用现金", Ui.SecondaryTextSize, Ui.Dim, upper: true);
             _cashText = HudTileText(cashButton.transform, "", 23, Ui.Accent, upper: false);
             _cashText.name = "HudCashAmount";
             _cashText.fontStyle = FontStyle.Bold;
             _cashText.resizeTextForBestFit = true;
             _cashText.resizeTextMinSize = 18;
             _cashText.resizeTextMaxSize = 23;
+            _cashText.horizontalOverflow = HorizontalWrapMode.Wrap;
             BuildHudCashDelta(cashButton.transform, cashCaption);
             cashButton.Tip("<b>总收支账本</b>：点击查看每天、每周、每月的全部收支和逐笔明细。\n资金紧张时可缩减经营、处置资产或打工继续，不会因现金为负自动清档。");
 
             BuildHudTimeControls(row);
 
-            _placeText = Ui.Size(Ui.Label(_hudStatusRow, "", 17, TextAnchor.MiddleCenter), HudLocationWidth, flexWidth: 1);
-            _placeText.resizeTextForBestFit = true;
-            _placeText.resizeTextMinSize = 15;
-            _placeText.resizeTextMaxSize = 17;
-            _placeText.lineSpacing = .85f;
+            BuildHudLocation(_hudStatusRow);
             BuildHudPlayerStats(_hudStatusRow);
             BuildHudSystemControls(_hudStatusRow);
             BuildHudShortcuts(root);
@@ -376,7 +394,7 @@ namespace PCShopSell.Game.UI
                     }
                     UpdateVehicleButtons();
                     RefreshHudBackpackLoad();
-                }, 17, Ui.HudTile, interactable: S?.CanUse(kind) ?? !vehicle.Purchasable), 96, HudTravelButtonHeight);
+                }, HudActionCaptionSize, Ui.HudTile, interactable: S?.CanUse(kind) ?? !vehicle.Purchasable), 102, HudTravelButtonHeight);
                 button.name = "TravelMode_" + kind;
                 TravelButtonArtwork(button, kind switch
                 {
@@ -402,7 +420,7 @@ namespace PCShopSell.Game.UI
             RefreshShortcutMenus();
 
             Ui.Size(Ui.Rect(brow, "TravelBarSpace"), 0, -1, 1);
-            var truck = Ui.Size(Ui.Button(brow, "叫货车", OpenTruckWindow, 17, Ui.ButtonHot), 110, HudTravelButtonHeight);
+            var truck = Ui.Size(Ui.Button(brow, "叫货车", OpenTruckWindow, HudActionCaptionSize, Ui.ButtonHot), 110, HudTravelButtonHeight);
             TravelButtonArtwork(truck, UiIcon.Truck);
             truck.Tip("打开货车装货单，选货物和目的地；手机通讯录里的入口也保留。");
             BuildCityLifeHud();
@@ -446,7 +464,11 @@ namespace PCShopSell.Game.UI
             if (noticeBadge.activeSelf != (_unreadNotices > 0)) noticeBadge.SetActive(_unreadNotices > 0);
             _noticeCountText.text = Math.Min(99, _unreadNotices).ToString();
             UpdateSleepBanner();
-            _brandButton.gameObject.SetActive(S.BrandManagementUnlocked);
+            if (_brandButton.gameObject.activeSelf != S.BrandManagementUnlocked)
+            {
+                _brandButton.gameObject.SetActive(S.BrandManagementUnlocked);
+                FitHudRow(_hudShortcutRow, _hudFunctionBar.rect.width);
+            }
             _stockMarketButton.interactable = S.HasSmartphone;
             if (_racingButton != null) _racingButton.interactable = S.RacingUnlocked;
             _footballButton.interactable = S.FootballUnlocked;
@@ -454,7 +476,7 @@ namespace PCShopSell.Game.UI
             RefreshHudBackpackLoad();
             _dateText.text = (S.IsCityLifeTest ? "测试 " : "") +
                 $"{now.Date.Year}年{now.Date.Month}/{now.Date.Day} {Ui.WeekdayName(now.Date.Weekday)}";
-            _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  <size=15>{S.WeatherSummary}</size>";
+            _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  {Ui.SecondaryText(S.WeatherSummary)}";
             TintWeatherIconByDaylight(now.MinuteOfDay);
             RefreshHudTimeControls();
 
@@ -471,11 +493,11 @@ namespace PCShopSell.Game.UI
             else if (S.CurrentPlace != null) where = "在 " + S.PlaceTitle(S.CurrentPlace);
             else where = "在街上";
             string shopName = S.MyShopCount > 1 ? S.ShopTitle(S.CurrentShop) : "店";
-            string shopState = !S.HasShop ? "<color=#DDC18B>还没有店铺</color>"
-                : S.IsPlaceOpen(S.PlayerShopPlace) ? $"<color=#A9C9A9>{shopName}：营业中</color>"
-                : S.ShopFinishingService(S.CurrentShop) ? $"<color=#DDC18B>{shopName}：打烊收尾</color>"
-                : $"<color=#D79780>{shopName}：关门</color>";
-            _placeText.text = "<b>" + where + "</b>\n" + shopState;
+            bool shopOpen = S.HasShop && S.IsPlaceOpen(S.PlayerShopPlace);
+            bool finishing = S.HasShop && !shopOpen && S.ShopFinishingService(S.CurrentShop);
+            _placeText.text = where;
+            _hudShopState.text = !S.HasShop ? "还没有店铺" : $"{shopName}：{(shopOpen ? "营业中" : finishing ? "打烊收尾" : "关门")}";
+            _hudShopState.color = shopOpen ? Ui.ChromeGood : S.HasShop && !finishing ? Ui.ChromeWarn : Ui.ChromeGold;
 
             bool warnStorage = S.HasTempHere && S.TempMinutesLeftHere <= 1440 && !S.IsGameOver && !AnyModalOpen && !_ctrl.Placing;
             _storageWarning.gameObject.SetActive(warnStorage);
@@ -534,6 +556,7 @@ namespace PCShopSell.Game.UI
 
         private static void TravelButtonArtwork(Button button, UiIcon key)
         {
+            Ui.UseCaptionWeight(button, FontStyle.Normal);
             var icon = Ui.Artwork(button.transform, key);
             if (icon == null) return;
             Ui.UseCaptionIcon(button, icon);
@@ -556,6 +579,9 @@ namespace PCShopSell.Game.UI
 
         // ---------- 地点名牌 ----------
 
+        private const int StreetLabelSize = 18;
+        private const int StreetLabelHeight = 36;
+        private static readonly string StreetClosedStatus = "\n" + Ui.SecondaryText("关门", Ui.ChromeWarn);
         private bool _streetLabelsVisible = true;
         private float _labelContentAt;
 
@@ -594,15 +620,15 @@ namespace PCShopSell.Game.UI
                     if (!visible) continue;
                     created = true;
                     Place place = pv.Place;
-                    bool important = IsMajorStreetPlace(place);
                     Button b = Ui.Button(_labelCanvas.transform, place.Name, () => OpenStreetPlace(place),
-                        important ? 18 : 15, LabelColor(place, important));
+                        StreetLabelSize, LabelColor(place));
+                    Ui.UseCaptionWeight(b, FontStyle.Normal);
                     RectTransform rt = (RectTransform)b.transform;
                     rt.anchorMin = rt.anchorMax = Vector2.zero;
                     rt.pivot = new Vector2(0.5f, 0);
-                    rt.sizeDelta = new Vector2(important ? 170 : 120, important ? 56 : 40);
                     var text = b.GetComponentInChildren<Text>();
-                    text.rectTransform.Anchor(0, 0, 1, 1, 10, 5, 10, 5);
+                    text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    text.rectTransform.Anchor(0, 0, 1, 1, 12, 4, 12, 4);
                     var textEdge = text.gameObject.AddComponent<Outline>();
                     textEdge.effectColor = new Color(0.07f, 0.10f, 0.13f, 0.9f);
                     textEdge.effectDistance = new Vector2(1f, -1f);
@@ -620,26 +646,24 @@ namespace PCShopSell.Game.UI
                 Place location = pv.Place;
                 var shop = S.ShopAt(location);
                 bool owned = shop != null || S.VentureAt(location.Id) != null || S.PropertyAt(location.Id) != null;
-                bool major = owned || IsMajorStreetPlace(location);
                 bool residential = location.Kind == PlaceKind.Home;
-                bool plainShop = !major && !S.IsVacant(location) && !HasStreetShopService(location);
-                bool plain = residential || plainShop;
-                label.text.text = plainShop ? S.PlaceTitle(location) : LabelText(location);
-                float width = residential ? 156 : major ? 180 : 120;
-                if (shop != null) width = Mathf.Max(width, S.ShopTitle(shop).Length * 18 + 18);
-                label.rt.sizeDelta = new Vector2(width, residential ? 44 : major ? 64 : 44);
-                label.text.fontSize = major && !plain ? 18 : 15;
-                Color plate = LabelColor(location, major);
-                label.textEdge.enabled = plain;
-                label.text.raycastTarget = plain;
-                label.button.image.enabled = !plain;
-                if (!plain) Ui.SetButtonFill(label.button, plate);
-                Ui.UseCaptionInk(label.button, plain ? Ui.ChromeDim : Ui.ReadableInk(S.IsMyShop(location) ? Ui.Accent : Ui.TextColor, plate));
+                bool justName = location.Kind == PlaceKind.Shop && !owned && !location.IsPlayerShop
+                    && !S.IsVacant(location) && !HasStreetShopService(location);
+                string caption = justName ? S.PlaceTitle(location) : LabelText(location);
+                if (created || label.text.text != caption)
+                {
+                    label.text.text = caption;
+                    float width = Mathf.Max(92, Mathf.Ceil(label.text.preferredWidth) + 24);
+                    label.rt.sizeDelta = new Vector2(width, caption.Contains('\n') ? 58 : StreetLabelHeight);
+                }
+                Color plate = LabelColor(location);
+                label.textEdge.enabled = residential;
+                label.text.raycastTarget = residential;
+                label.button.image.enabled = !residential;
+                if (!residential) Ui.SetButtonFill(label.button, plate);
+                Ui.UseCaptionInk(label.button, residential ? Ui.ChromeDim : Ui.ReadableInk(S.IsMyShop(location) ? Ui.Accent : Ui.TextColor, plate));
             }
         }
-
-        private static bool IsMajorStreetPlace(Place place) =>
-            place.Kind != PlaceKind.Shop || place.IsPlayerShop || place.Business == GameSession.BankBusiness;
 
         private bool HasStreetShopService(Place place) => IsCarryStore(place) || UsesCityVenuePanel(place)
             || place.Business == GameSession.BankBusiness
@@ -657,7 +681,7 @@ namespace PCShopSell.Game.UI
             else _ctrl.GoToPlace(p);
         }
 
-        private Color LabelColor(Place p, bool important)
+        private Color LabelColor(Place p)
         {
             var venture = S.VentureAt(p.Id);
             if (venture != null) return venture.Paused ? Ui.WarningSurface : Ui.PendingSurface;
@@ -666,7 +690,7 @@ namespace PCShopSell.Game.UI
             if (S.IsVacant(p)) return Ui.PendingSurface;
             if (p.Kind == PlaceKind.Agency || p.Business == GameSession.BankBusiness) return Ui.InfoSurface;
             var surface = Ui.Chrome;
-            surface.a = important ? .94f : .86f;
+            surface.a = .90f;
             return surface;
         }
 
@@ -738,22 +762,25 @@ namespace PCShopSell.Game.UI
         private string LabelText(Place p)
         {
             var venture = S.VentureAt(p.Id);
-            if (venture != null) return S.PlaceTitle(p) + (venture.Paused ? "\n<size=15><color=#9C4634>停业 · 点击管理</color></size>" : "\n<size=15>营业中 · 点击管理</size>");
-            if (p.Id == S.ParkPlaceId) return "电脑乐园\n<size=15>点击查看布局</size>";
+            if (venture != null) return S.PlaceTitle(p) + "\n" + (venture.Paused
+                ? Ui.SecondaryText("停业 · 点击管理", Ui.Warn) : Ui.SecondaryText("营业中 · 点击管理", Ui.Good));
+            if (p.Id == S.ParkPlaceId) return "电脑乐园\n" + Ui.SecondaryText("点击查看布局", Ui.ReadableInk(Ui.Dim, LabelColor(p)));
             if (S.IsPlayerPropertyOccupied(p.Id) && !S.IsMyShop(p))
-                return p.Name + "\n<size=15>已购 · " + OwnedPropertyStatus(p) + "</size>";
+                return p.Name + "\n" + Ui.SecondaryText("已购 · " + OwnedPropertyStatus(p));
             switch (p.Kind)
             {
                 case PlaceKind.Wholesaler:
-                    return p.Name + (S.IsWholesalerOpen ? "" : "\n<size=15><color=#D79780>关门</color></size>");
+                    return p.Name + (S.IsWholesalerOpen ? "" : StreetClosedStatus);
                 case PlaceKind.Dealer:
-                    return p.Name + (S.IsDealerOpen ? "" : "\n<size=15><color=#D79780>关门</color></size>");
+                    return p.Name + (S.IsDealerOpen ? "" : StreetClosedStatus);
                 case PlaceKind.Shop when S.IsMyShop(p):
-                    return S.PlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n<size=15><color=#A9C9A9>营业中</color></size>" : "\n<size=15>关门</size>");
+                    return S.PlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText("营业中", Ui.ChromeGood) : StreetClosedStatus);
                 case PlaceKind.Agency:
-                    return p.Name + (!S.IsPlaceOpen(p) ? "\n<size=15><color=#9C4634>已打烊</color></size>" : S.HasShop ? "" : "\n<size=15><color=#80551F>先来这里租铺子</color></size>");
+                    return p.Name + (!S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText("已打烊", Ui.Warn)
+                        : S.HasShop ? "" : "\n" + Ui.SecondaryText("先来这里租铺子", Ui.Accent));
                 default:
-                    return S.PlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p) ? "\n<size=15><color=#D79780>已打烊</color></size>" : "");
+                    return S.PlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p)
+                        ? "\n" + Ui.SecondaryText("已打烊", Ui.ReadableInk(Ui.Warn, LabelColor(p))) : "");
             }
         }
 
@@ -763,12 +790,52 @@ namespace PCShopSell.Game.UI
 
         private readonly System.Collections.Generic.List<ShopInteriorView.EmoteInfo> _emoteBuf = new System.Collections.Generic.List<ShopInteriorView.EmoteInfo>();
 
-        /// <summary>显示顾客行为和电饭锅取饭提醒。</summary>
+        private sealed class SceneConversation
+        {
+            public Window Window;
+            public GameSession Session;
+            public Func<string> Speaker;
+            public Func<bool> Reaction;
+            public float OpenedAt, ClosedAt;
+        }
+
+        private SceneConversation _sceneConversation;
+
+        private void AddConversationBubble()
+        {
+            var conversation = _sceneConversation;
+            if (conversation == null) return;
+            float now = Time.unscaledTime;
+            if (conversation.Session != S || (conversation.Window.Closed && now - conversation.ClosedAt > 1.1f))
+            {
+                _sceneConversation = null;
+                return;
+            }
+            if (_windows.Count > 0 && _windows[_windows.Count - 1] != conversation.Window) return;
+            string person = conversation.Speaker();
+            if (string.IsNullOrEmpty(person) || !S.CitySamePlace(person)
+                || !_ctrl.TryConversationAnchor(person, out Vector3 world)) return;
+            int beat = (int)((now - conversation.OpenedAt) * 3f) % 3;
+            bool reaction = conversation.Reaction();
+            _emoteBuf.Add(new ShopInteriorView.EmoteInfo
+            {
+                Pos = world, Text = reaction ? "♥" : beat switch
+                {
+                    0 => "•<color=#00000000> • •</color>",
+                    1 => "• •<color=#00000000> •</color>",
+                    _ => "• • •"
+                },
+                Color = reaction ? new Color(.72f, .31f, .36f) : Ui.Dim, Size = 19, Bubble = true
+            });
+        }
+
+        /// <summary>显示顾客行为、交谈和电饭锅取饭提醒。</summary>
         private void UpdateEmoteLabels()
         {
             int n = 0;
             _emoteBuf.Clear();
             if (_ctrl.InInterior) _emoteBuf.AddRange(_ctrl.Interior.Emotes);
+            AddConversationBubble();
             AddPetHouseReminder();
             if (_ctrl.InHome && S.Pantry.CookedBowls > 0 && _ctrl.HomeRoom.CookerWorld is Vector3 cooker)
             {
@@ -1152,7 +1219,7 @@ namespace PCShopSell.Game.UI
 
         // ---------- 窗口 ----------
 
-        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false, bool animateOpen = true)
+        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false, bool animateOpen = true, Sfx? openingSound = Sfx.WindowOpen)
         {
             bool system = systemWindow || _windows.Any(window => window.OpeningMealSystem && !window.Closed);
             if (OpeningMealRestricted && !allowDuringOpeningMeal && !system)
@@ -1165,6 +1232,7 @@ namespace PCShopSell.Game.UI
             }
             var w = new Window { Builder = builder, Holds = holds, Owner = this, OnClosed = onClosed, Closable = closable, FitContent = fitContent };
             w.OpeningMealSystem = system;
+            w.WindowSound = animateOpen && showTitleBar && !system && !_ctrl.AudioSuspended;
             Image dim = Ui.Panel(_modalCanvas.transform, "Window_" + title,
                 fullScreen ? Ui.ChromeWell : Ui.WorldShade);
             w.Root = dim.rectTransform.Fill();
@@ -1236,6 +1304,7 @@ namespace PCShopSell.Game.UI
             {
                 if (showTitleBar) RevealAppearance(prt, .14f, .72f);
                 UiFx.WindowOpen(dim, fullScreen ? null : prt, w.Content, fullScreen);
+                if (w.WindowSound && openingSound.HasValue) SoundFx.Play(openingSound.Value);
             }
             return w;
         }
@@ -1278,7 +1347,7 @@ namespace PCShopSell.Game.UI
                 w.AvailableCashText = Ui.Label(badge.transform, "", 25, TextAnchor.MiddleRight, Ui.ChromeGold);
                 w.AvailableCashText.fontStyle = FontStyle.Bold;
                 w.AvailableCashText.resizeTextForBestFit = true;
-                w.AvailableCashText.resizeTextMinSize = 15;
+                w.AvailableCashText.resizeTextMinSize = 18;
                 w.AvailableCashText.resizeTextMaxSize = 25;
                 w.AvailableCashText.verticalOverflow = VerticalWrapMode.Truncate;
                 w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, 126, 0, 12, 0);
@@ -1305,6 +1374,7 @@ namespace PCShopSell.Game.UI
             _upcomingScheduleDirty = true;
             w.Closed = true;
             _windows.Remove(w);
+            if (w.WindowSound && !_ctrl.AudioSuspended) SoundFx.Play(Sfx.WindowClose);
             if (w.Holds && S != null && S.Time.IsHeld) S.Time.Release();
             UiFx.WindowClose(w.Root, w.Root.childCount > 0 ? w.Root.Find("Panel") as RectTransform : null);
             w.OnClosed?.Invoke();
@@ -1318,6 +1388,7 @@ namespace PCShopSell.Game.UI
 
         public void CloseModalWindows()
         {
+            using var silence = SoundFx.Suppress();
             for (int i = _windows.Count - 1; i >= 0; i--)
                 if(!_windows[i].PreserveDuringTransition)CloseWindow(_windows[i]);
         }
@@ -1384,7 +1455,8 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(actions, "知道了", w.Close, 20, Ui.ButtonHot), -1, 48, 1);
                 }
                 else Ui.Size(Ui.Button(w.Content, "知道了", w.Close, 20, Ui.ButtonHot), -1, 48);
-            }, onClosed: onClosed, fitContent: true));
+            }, onClosed: onClosed, fitContent: true,
+                openingSound: title is "快递到了" or "订单取消" ? null : Sfx.PopupAlert));
         }
 
         /// <summary>随机事件：必须选一个选项才能继续（不可关闭）。</summary>
@@ -1461,7 +1533,8 @@ namespace PCShopSell.Game.UI
                         Ui.Size(button, 0, -1, 1).GetComponent<LayoutElement>().minHeight = 44;
                     }
                 }
-            }, true, false, fitContent: true);
+            }, true, false, fitContent: true,
+                openingSound: def.Cg?.Background == "event_phone_message" ? Sfx.MessageIn : Sfx.PopupAlert);
 
             void SelectChoice(Window w, int index)
             {

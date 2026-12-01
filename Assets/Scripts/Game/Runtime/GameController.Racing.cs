@@ -29,6 +29,7 @@ namespace PCShopSell.Game
             {
                 _raceView=World.Places[race.Track.Id].Root.GetComponentInChildren<RaceTrackView>();
                 _raceView.Begin(race);_raceOverview=false;
+                if (race.StartLights > 0) SoundFx.Play(Sfx.RaceBeep);
                 _crowdSyncTimer = 0;
                 _raceCameraYaw=_raceView.transform.eulerAngles.y+(float)race.Heading*Mathf.Rad2Deg;
                 _raceCameraPitch=RaceDefaultPitch;_raceCameraOffset=0;_raceZoom=1;_raceOrbiting=false;
@@ -60,7 +61,12 @@ namespace PCShopSell.Game
             bool braking = DirectionalInput.DownHeld;
             float gas = braking ? -1 : accelerating ? 1 : 0;
             float turn = DirectionalInput.Horizontal;
+            int lights = race.StartLights, lap = race.Lap, impacts = race.Collisions;
             race.Step(dt,gas,turn,Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+            if (race.StartLights != lights)
+                SoundFx.Play(race.StartLights == 0 ? Sfx.RaceGo : Sfx.RaceBeep);
+            if (race.Collisions > impacts) SoundFx.Play(Sfx.RaceCrash);
+            if (race.Lap > lap && !race.Finished) SoundFx.Play(Sfx.RaceLap);
             _raceView.Sync(race);
             var pose = race.RenderPose;
             float blend=1-Mathf.Exp(-Mathf.Min(dt,.2f)*6);
@@ -103,6 +109,12 @@ namespace PCShopSell.Game
                 if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=_raceNavigationEvents;
                 var season = Session.PlayingSeason;
                 string report=Session.FinishRace();_autosaveDue=true;Ui.EndDrivingHud(report);SnapCamera();
+                if (!race.Abandoned)
+                {
+                    SoundFx.Play(Sfx.RaceFinish);
+                    if (!race.Practice && race.Position == 1 && (race.Meeting != PCShopSell.Core.Session.RaceMeeting.None || season != null))
+                        PlayStinger(MusicStinger.Champion);
+                }
                 Ui.MaybePlayChampionship(season);
             }
             return true;

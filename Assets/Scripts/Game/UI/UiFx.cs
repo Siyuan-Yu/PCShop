@@ -213,6 +213,8 @@ namespace PCShopSell.Game.UI
         {
             if (!Enabled || source == null) return;
             var overlay = Ui.Rect(source.transform, "FxFlash").gameObject.AddComponent<Image>();
+            overlay.rectTransform.SetAsFirstSibling();
+            overlay.color = color;
             overlay.sprite = source.sprite;
             overlay.type = source.type;
             overlay.raycastTarget = false;

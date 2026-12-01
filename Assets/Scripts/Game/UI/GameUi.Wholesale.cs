@@ -48,7 +48,9 @@ namespace PCShopSell.Game.UI
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 if (n > 0) Ui.StylePaperRow(row.gameObject.AddComponent<Image>());
                 int available = destination == null ? S.HomeBoxParts.CountAll(p) : destination.Sim.Stock.CountAll(p);
-                CompactProduct(row, p.Id, p.Name, PartUnitKg(p), $"市价 {S.Market.PriceOf(p)} · 收货点有 {available}", false);
+                double kg = PartUnitKg(p);
+                CompactProduct(row, p.Id, p.Name, kg, $"市价 {S.Market.PriceOf(p)} · 收货点有 {available}", false,
+                    inspect: () => OpenProductDetails(part.Id, part.Name, kg, price.ToString(), null));
                 Ui.Size(Ui.Label(row, $"{price}", 18, TextAnchor.MiddleLeft, Ui.Good), 90);
                 PurchaseQuantity(w, row, "wholesale_" + part.Id, n, 0, 1000, value => _cart[part.Id] = (int)value);
             }

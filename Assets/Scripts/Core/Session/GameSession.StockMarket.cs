@@ -329,21 +329,40 @@ namespace PCShopSell.Core.Session
         private const double MarketMoodThreshold=.05;
         private const int MarketMoodCooldownDays=3;
         private int _lastMarketMoodDay=-MarketMoodCooldownDays;
-        // Only when the player actually has money in the market, and not for catch-up days replayed after a long sleep.
         private void AnnounceMarketMood(int day,long minute)
         {
             if(Clock.Now.TotalMinutes-minute>180||day-_lastMarketMoodDay<MarketMoodCooldownDays)return;
-            if(!_cityEquities.Any(e=>e.Units>0||e.ShortUnits>0))return;
-            var moves=_cityEquities.Where(e=>e.PreviousCloseCents>0).Select(e=>e.PriceCents/(double)e.PreviousCloseCents-1).ToArray();
-            if(moves.Length==0)return;
-            double average=moves.Average();
-            if(Math.Abs(average)<MarketMoodThreshold)return;
-            _lastMarketMoodDay=day;
-            bool up=average>0;
-            string percent=Math.Abs(average).ToString("P1");
-            SayEventCg(up?"今天大盘走高，交易厅里一片欢呼。上市公司平均上涨 "+percent+"。"
-                :"今天大盘急跌，交易厅里一片沉默。上市公司平均下跌 "+percent+"。",
-                new EventCgFrame(up?"event_stock_surge":"event_stock_crash"));
+            var quoted = _cityEquities.Where(e => e.PreviousCloseCents > 0).ToArray();
+            if (quoted.Length == 0) return;
+            var largestPosition = quoted.Where(e => e.Units > 0 || e.ShortUnits > 0)
+                .OrderByDescending(e => (e.Units + (double)e.ShortUnits) * e.PriceCents).FirstOrDefault();
+            bool invested = largestPosition != null || FundUnits > 0;
+            double move = quoted.Average(DailyMove);
+            string label = "上市公司平均";
+            if (Math.Abs(move) < MarketMoodThreshold)
+            {
+                double equityMove = largestPosition == null ? 0 : DailyMove(largestPosition);
+                double fundMove = FundUnits > 0 && _stockMarket.IndexPreviousCloseCents > 0
+                    ? _stockMarket.IndexPriceCents / (double)_stockMarket.IndexPreviousCloseCents - 1 : 0;
+                bool indexMovedMore = Math.Abs(fundMove) > Math.Abs(equityMove);
+                move = indexMovedMore ? fundMove : equityMove;
+                if (Math.Abs(move) < .08) return;
+                label = indexMovedMore ? "硬件指数" : StockDefinition(largestPosition.Id).Name;
+            }
+            if (move < 0 && !invested) return;
+            if (!IsTimeAdvancing)
+            {
+                _lastMarketMoodDay = day;
+                AudioCue?.Invoke(move > 0 ? SessionAudioCue.StockRally : SessionAudioCue.StockDrop);
+            }
+            if (!invested) return;
+            _lastMarketMoodDay = day;
+            bool up = move > 0;
+            string direction = up ? "上涨" : "下跌";
+            SayEventCg($"收盘时，{label}{direction} {Math.Abs(move):P1}。",
+                new EventCgFrame(up ? "event_stock_surge" : "event_stock_crash"));
+
+            static double DailyMove(CityEquityState stock) => stock.PriceCents / (double)stock.PreviousCloseCents - 1;
         }
         private void SettleStockDay(int day,long minute)
         {

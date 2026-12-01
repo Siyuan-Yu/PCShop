@@ -320,9 +320,13 @@ namespace PCShopSell.Game.UI
             var phase = S.CurrentFishing.Phase;
             if (phase != previousPhase)
             {
-                if (phase == FishingPhase.Waiting) SoundFx.Play(Sfx.FloatSplash);
+                if (phase == FishingPhase.Casting) SoundFx.Play(Sfx.FishingCast);
+                else if (phase == FishingPhase.Waiting) SoundFx.Play(Sfx.FloatSplash);
                 else if (phase == FishingPhase.Bite) SoundFx.Play(Sfx.FishBite);
                 else if (phase == FishingPhase.Fighting) SoundFx.Play(Sfx.Reel);
+                else if (phase == FishingPhase.Landed) SoundFx.Play(Sfx.FishCatch);
+                else if (phase == FishingPhase.Ready && previousPhase is FishingPhase.Bite or FishingPhase.Fighting)
+                    SoundFx.Play(Sfx.FishEscape);
             }
             if (phase != _fishingRenderedPhase && !(phase == FishingPhase.Charging && _fishingRenderedPhase == FishingPhase.Ready)) _fishingWindow.Rebuild();
             RefreshFishingGraphics();

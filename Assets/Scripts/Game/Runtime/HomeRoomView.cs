@@ -119,6 +119,9 @@ namespace PCShopSell.Game.Runtime
         internal bool GreetResident(string personId) =>
             _visitResidents.TryGetValue(personId, out var actor) && ShopInteriorView.GreetPair(_owner.transform, actor.transform);
 
+        internal Transform ConversationActor(string personId) =>
+            _visitResidents.TryGetValue(personId, out var actor) && actor != null ? actor.transform : null;
+
         internal bool PlayWorkbenchInteraction()
         {
             foreach (var entry in _furniture.Entries)
@@ -431,14 +434,6 @@ namespace PCShopSell.Game.Runtime
             var motion = _owner.GetComponent<FigureMotion>();
             motion.SetFurnitureSeatPose(0, 0);
             motion.LocomotionEnabled = true;
-        }
-
-        internal GameObject PrepareCreatorStage()
-        {
-            _furniture.Sync(FurnitureCatalog.StartHomeLayout(), Room);
-            _owner.transform.localPosition = new Vector3(Width * .52f, 0, Depth * .57f);
-            _owner.GetComponent<FigureMotion>().LocomotionEnabled = false;
-            return _owner;
         }
 
         public void ResetOwner()

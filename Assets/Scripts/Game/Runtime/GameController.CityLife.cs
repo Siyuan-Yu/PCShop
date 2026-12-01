@@ -107,7 +107,11 @@ namespace PCShopSell.Game
         private Bounds _communityBounds;
         private float _communityAgencyZoom, _communityAgencyYaw;
 
-        private void QueueCommunityReveal() => _communityRevealPending = true;
+        private void QueueCommunityReveal()
+        {
+            _communityRevealPending = true;
+            if (WorldCuesAllowed) SoundFx.Play(Sfx.LevelUp);
+        }
 
         private bool UpdateCommunityReveal(float dt)
         {
@@ -225,15 +229,14 @@ namespace PCShopSell.Game
         private void OnCityPlaceEntered(PCShopSell.Core.World.Place place, string activityId)
         {
             if (place == null || Session.CurrentPlace != place) return;
-            SoundFx.Play(Sfx.Arrival);
-            Ui.OnEnteredPlace(place, activityId);
+            ShowEnteredPlace(place, activityId);
         }
         private void OnCityTravelRequested(CityTravelIntent intent)
         {
             if(intent==null)return;
             CancelCheckout();
             Session.CancelPlayerRestaurantWork();
-            _pendingEnter=null;CancelHomeBedTrip();Ui.CloseDock();
+            _pendingEnter=null;_cityExitIntent=null;Ui.CloseDock();
             if(Session.CurrentPlace?.Id==intent.TargetPlaceId){Session.ActivateCityTravel(intent.Id);return;}
             if(InRoom || InPachinkoRoom)
             {

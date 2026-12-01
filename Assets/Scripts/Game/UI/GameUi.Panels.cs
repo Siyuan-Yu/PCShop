@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -65,6 +66,9 @@ namespace PCShopSell.Game.UI
                 case PlaceKind.Agency:
                     _agencyViewState = new AgencyStreetMap.ViewState();
                     OpenPlaceWindow(p, BuildAgency, 1660, 1000);
+                    break;
+                case PlaceKind.Home when _ctrl.SleepTripArrived:
+                    Toast("已到住处，正在走向床边。");
                     break;
                 case PlaceKind.Home when p != S.Home:
                     Toast(S.CanSleepAt(p) ? "已到住处。按 B 查看本住宅后仓，走近床按 F 休息。" : "走近在家的住户按 F 交谈，走回门口按 F 告辞。");
@@ -288,6 +292,8 @@ namespace PCShopSell.Game.UI
 
         // ---------- 地铁 ----------
 
+        private Window _metroTransition;
+
         private void BuildStation(Window w, Place p)
         {
             if (S.WalletReturnStation == p)
@@ -310,16 +316,74 @@ namespace PCShopSell.Game.UI
                 var target=destination;
                 string locked=S.DistrictAccessBlocker(target);
                 if (GameSession.FirstChapterTrial && locked != null) continue;
-                var button = Ui.Size(Ui.Button(w.Content,$"<b>{S.PlaceAddressCode(target)}</b> · {target.Name}" + (locked == null ? "" : " · 未开放"),()=>
-                {
-                    if(S.TakeMetro(target.Id)){CloseWindowSilently(w);if(S.CurrentPlace!=null)OnEnteredPlace(S.CurrentPlace);}
-                },19,Ui.ButtonBg,locked==null),-1,64).Tip(locked??"乘地铁前往此站");
+                var button = Ui.Size(Ui.Button(w.Content,$"<b>{S.PlaceAddressCode(target)}</b> · {target.Name}" + (locked == null ? "" : " · 未开放"),
+                    () => RideMetro(w, target),19,Ui.ButtonBg,locked==null),-1,64).Tip(locked??"乘地铁前往此站");
                 var icon = DestinationIcon(button.transform, target);
                 if (icon != null) Ui.UseCaptionIcon(button, icon);
                 var label = button.GetComponentInChildren<Text>();
                 label.alignment = TextAnchor.MiddleLeft;
                 label.rectTransform.Anchor(0, 0, 1, 1, icon == null ? 14 : 64, 6, 14, 6);
             }
+        }
+
+        private void RideMetro(Window station, Place destination)
+        {
+            if (_metroTransition?.Closed == false) return;
+            if (S.MetroTravelBlocker(destination.Id) is string blocker) { Toast(blocker); return; }
+            if (CanAnimateUi) _ctrl.StartCoroutine(PlayMetroTransition(station, destination));
+            else if (S.TakeMetro(destination.Id))
+            {
+                CloseWindowSilently(station);
+                if (!S.IsGameOver && S.CurrentPlace == destination) OnEnteredPlace(destination);
+            }
+        }
+
+        private IEnumerator PlayMetroTransition(Window station, Place destination)
+        {
+            var session = S;
+            var transition = OpenWindow("地铁转场", 0, 0, _ => { }, closable: false, scrollContent: false,
+                allowDuringOpeningMeal: true, showTitleBar: false, fullScreen: true, animateOpen: false);
+            _metroTransition = transition;
+            bool Active() => !transition.Closed && S == session;
+            try
+            {
+                var screen = transition.Root;
+                screen.SetParent(_tipCanvas.transform, false);
+                screen.Fill();
+                screen.GetComponent<Image>().color = Color.Lerp(Ui.ChromeWell, Color.black, .6f);
+                var opacity = screen.gameObject.AddComponent<CanvasGroup>();
+                var close = new UiReveal();
+                close.Add(screen, 0, .18f, value => opacity.alpha = value);
+                yield return close.Play();
+                if (!Active() || station.Closed) yield break;
+
+                var card = CreateTimeAdvanceCard(screen, ActivityProgressKind.Metro, out var title, out var progress);
+                SetTimeAdvanceLayout(card, title, progress, true);
+                title.text = "地铁行驶中";
+                var journey = new UiReveal();
+                journey.Add(progress.transform, 0, 1.25f, progress.SetProgress);
+                yield return journey.Play();
+                if (!Active() || station.Closed) yield break;
+
+                if (session.TakeMetro(destination.Id))
+                {
+                    CloseWindowSilently(station);
+                    if (session.CurrentPlace == destination && !session.IsGameOver) _ctrl.SnapCamera();
+                }
+                // Let the destination and player be rendered under the fully opaque curtain first.
+                yield return null;
+                if (!Active() || session.IsTimeAdvancing) yield break;
+
+                var open = new UiReveal();
+                open.Add(screen, 0, .28f, value => opacity.alpha = 1f - value);
+                yield return open.Play();
+            }
+            finally
+            {
+                transition.Close();
+                if (_metroTransition == transition) _metroTransition = null;
+            }
+            if (S == session && !session.IsGameOver && session.CurrentPlace == destination) OnEnteredPlace(destination);
         }
 
         private void OpenWalletReturnDestination()

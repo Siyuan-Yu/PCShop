@@ -114,6 +114,7 @@ namespace PCShopSell.Game
             FurnitureDef def = FurnitureCatalog.Get(_placeId);
             _placeRot = def.Slot == FurnitureSlot.Wall ? (_placeRot == 0 ? 1 : 0) : (_placeRot + 1) & 3;
             _placeWallManuallySelected = def.Slot == FurnitureSlot.Wall;
+            SoundFx.Play(Sfx.FurnitureRotate);
             if (!PointerOverPlacementUi && TryFloorPoint(out Vector3 local))
             {
                 _homePlacementPoint = null;
@@ -157,7 +158,7 @@ namespace PCShopSell.Game
             if (!Placing || !PlaceHoldsPlaced) return;
             int index = _placeIndex;
             CancelGhost();
-            Session.StoreFurniture(_placeShop, index);
+            if (Session.StoreFurniture(_placeShop, index)) SoundFx.Play(Sfx.FurnitureRemove);
             Ui.RefreshPlacementPanel();
         }
 
@@ -423,6 +424,7 @@ namespace PCShopSell.Game
                 keep = ok && _placeShop && Session.FurnitureToPlace(_placeShop, def.Id) > 0;
             }
             if (!ok) return false;
+            SoundFx.Play(Sfx.FurniturePlace);
             if (keep)
             {
                 _ghost.SetActive(false);

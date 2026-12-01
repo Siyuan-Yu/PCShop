@@ -24,7 +24,7 @@ namespace PCShopSell.Game.Runtime
                 _restaurantStockRefreshAt = _now + .25f;
                 _restaurantStockWarning = null;
                 if (!session.CanOpenFridge)
-                    _restaurantStockWarning = "<b>未摆放冰箱</b>\n<size=14>摆好冰箱后才能备料</size>";
+                    _restaurantStockWarning = "<b>未摆放冰箱</b>\n<size=16>摆好冰箱后才能备料</size>";
                 else
                 {
                     var missing = session.RestaurantMissingIngredients(shop, session.SpecialBusiness(shop.Place.Id));
@@ -33,10 +33,10 @@ namespace PCShopSell.Game.Runtime
                         var names = string.Join("、", missing.Take(3).Select(item => item.Name));
                         if (missing.Count > 3) names += $"等 {missing.Count} 种";
                         string supply = missing.Any(item => item.InWarehouse) ? "后仓有货，可移入冰箱" : "请补充食材";
-                        _restaurantStockWarning = $"<b>缺食材 · {names}</b>\n<size=14>{supply}</size>";
+                        _restaurantStockWarning = $"<b>缺食材 · {names}</b>\n<size=16>{supply}</size>";
                     }
                     else if (shop.Fridge.WeightKg <= 1e-9)
-                        _restaurantStockWarning = "<b>冰箱空了</b>\n<size=14>请补充食材</size>";
+                        _restaurantStockWarning = "<b>冰箱空了</b>\n<size=16>请补充食材</size>";
                 }
             }
             if (_restaurantStockWarning == null) return;

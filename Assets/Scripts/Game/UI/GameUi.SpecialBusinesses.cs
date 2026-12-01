@@ -133,22 +133,20 @@ namespace PCShopSell.Game.UI
 
         private void BuildRestaurantStorageNotice(OwnedShop shop, SpecialBusinessState state)
         {
-            var panel = Ui.Size(Ui.FlatPanel(C, "RestaurantStorageNotice"), -1, 58);
-            var row = Ui.Row(panel.transform, 58, 8).Fill(6);
+            var panel = Ui.Size(Ui.FlatPanel(C, "RestaurantStorageNotice"), -1, 62);
+            var row = Ui.Row(panel.transform, 62, 8).Fill(6);
             var messages = Ui.Size(Ui.Rect(row, "RestaurantStorageDetails"), 0, -1, 1);
             Ui.VList(messages, 0, 0);
-            var title = Ui.Size(Ui.Label(messages, "", 16), -1, 24);
+            var title = Ui.Size(Ui.Label(messages, "", Ui.BodyTextSize), -1, 26);
             title.name = "RestaurantStorageHeadline";
             title.fontStyle = FontStyle.Bold;
             title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = 15;
-            title.resizeTextMaxSize = 16;
+            title.resizeTextMinSize = Ui.CompactButtonTextSize;
+            title.resizeTextMaxSize = Ui.BodyTextSize;
             title.verticalOverflow = VerticalWrapMode.Truncate;
-            var detail = Ui.Size(Ui.Label(messages, "", 14, color: Ui.Dim), -1, 20);
-            detail.resizeTextForBestFit = true;
-            detail.resizeTextMinSize = 15;
-            detail.resizeTextMaxSize = 15;
+            var detail = Ui.Size(Ui.Label(messages, "", Ui.SecondaryTextSize, color: Ui.Dim), -1, 24);
             detail.verticalOverflow = VerticalWrapMode.Truncate;
+            panel.Tip(() => title.text + "\n" + detail.text);
             Ui.Size(Ui.Button(row, "管理食材", OpenFridgeWindow, 15), 92);
 
             void Refresh()

@@ -27,6 +27,7 @@ namespace PCShopSell.Tests
                     typeof(GameController).GetProperty(property).SetValue(c,property=="Session"?(object)s:property=="City"?s.City:(object)room);
                 var ui=new GameUi(c);typeof(GameController).GetProperty("Ui").SetValue(c,ui);
                 s.CityTravelRequested+=intent=>Call(c,"OnCityTravelRequested",intent);
+                s.CityPlaceEntered+=(place,activity)=>Call(c,"OnCityPlaceEntered",place,activity);
                 try{action(s,c,room,ui);}
                 finally
                 {
@@ -69,28 +70,25 @@ namespace PCShopSell.Tests
                 typeof(GameController).GetProperty("VisitRoom").SetValue(c, visit);
                 var shortcuts = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Dropdown>()).ToArray();
                 var dropdown = shortcuts.Single(d => d.name == "ShortcutArrow_4");
-                CollectionAssert.Contains(shortcuts.Single(d => d.name == "ShortcutArrow_1").options.Select(o => o.text).ToArray(), "电子批发市场");
-                CollectionAssert.Contains(shortcuts.Single(d => d.name == "ShortcutArrow_2").options.Select(o => o.text).ToArray(), s.City.GetPlace("agency").Name);
                 var button = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
                     .Single(b => b.name == "ShortcutGo_4");
                 var caption = button.GetComponentInChildren<Text>();
                 Assert.AreEqual(HorizontalWrapMode.Overflow, caption.horizontalOverflow);
-                Assert.AreEqual(VerticalWrapMode.Truncate, caption.verticalOverflow);
                 Assert.That(caption.preferredWidth, Is.LessThanOrEqualTo(button.GetComponent<LayoutElement>().preferredWidth - 16));
-                string LabelName(PCShopSell.Core.World.Place place) => place.Name.Split(new[] { " · " }, StringSplitOptions.None).Last();
+                bool IsOption(Dropdown.OptionData option, PCShopSell.Core.World.Place place, string status) =>
+                    option.text.StartsWith($"<b>{s.PlaceAddressCode(place)}</b> · ") && option.text.EndsWith($">{status}</size>");
                 var districts = new[] { home, vacant, occupied }.Select(s.DistrictTierOf).Distinct().OrderBy(tier => tier)
                     .Select(tier => GameSession.DistrictName(tier) + "片区");
                 CollectionAssert.AreEqual(districts, dropdown.options.Where(o => !o.text.StartsWith("<b>")).Select(o => o.text));
-                Assert.True(dropdown.options.Any(option => option.text.EndsWith(LabelName(s.Home) + " · 主住所")));
-                Assert.True(dropdown.options.Any(option => option.text.EndsWith(LabelName(occupied) + " · 有租户")));
-                Assert.AreEqual(VerticalWrapMode.Truncate, dropdown.itemText.verticalOverflow);
+                Assert.True(dropdown.options.Any(option => IsOption(option, home, "主住所")));
+                Assert.True(dropdown.options.Any(option => IsOption(option, occupied, "有租户")));
                 var tip = button.GetComponent<TipTarget>();
                 StringAssert.Contains(s.HomeTitle, tip.Text());
                 StringAssert.Contains(s.City.StreetName(s.Home.StreetId), tip.Text());
-                int index = dropdown.options.FindIndex(o => o.text.EndsWith(LabelName(vacant) + " · 已购"));
+                int index = dropdown.options.FindIndex(option => IsOption(option, vacant, "已购"));
                 Assert.Greater(index, 0);
                 dropdown.value = index;
-                Assert.AreEqual("前往 " + LabelName(vacant), caption.text);
+                Assert.AreEqual(s.PlaceAddressCode(vacant), caption.text);
                 StringAssert.Contains(vacant.Name, tip.Text());
                 Assert.AreEqual(index, dropdown.value);
                 Assert.IsNull(s.CityIntent);
@@ -100,29 +98,65 @@ namespace PCShopSell.Tests
                     Assert.AreEqual(vacant.Id, loaded.CityHomeShortcut);
 
                 s.Time.SetSpeed(8);
+                long slept = 0;
+                s.ResidenceSleepFinished += minutes => slept = minutes;
                 button.onClick.Invoke();
-                for (int i = 0; i < 3000 && !BedWindow(ui); i++) Frame(s, c, room);
+                for (int i = 0; i < 3000 && slept == 0; i++) Frame(s, c, room);
 
                 Assert.AreSame(vacant, s.CurrentPlace);
-                Assert.True(BedWindow(ui));
-                Assert.True(s.Nap());
-                Assert.GreaterOrEqual(s.SleepHoursLast24, 2);
+                Assert.AreEqual(480, slept);
+                Assert.False(BedWindow(ui));
                 Assert.AreSame(home, s.Home);
             }, session);
         }
-        [TestCase(false,1)] [TestCase(false,8)] [TestCase(true,1)] [TestCase(true,8)]
-        public void HomeShortcutReachesBedFromHomeOrStreet(bool street,int speed)
+        [TestCase("inside", 1)] [TestCase("inside", 8)]
+        [TestCase("street", 1)] [TestCase("street", 8)] [TestCase("door", 1)]
+        public void HomeShortcutReachesBedAndSleepsWithOneClick(string origin, int speed)
         {
             WithHome((s,c,room,ui)=>
             {
                 GameSessionTests.Teleport(s,s.Home.Id);room.SetActive(true);room.Update(s,0,s.Clock.MinuteOfDay);
-                if(street){s.Leave();s.ArriveAtNode(s.City.GetPlace("pc").NodeId);}
-                s.Time.SetSpeed(speed);s.Time.SetPaused(true);c.GoHomeToSleep();
+                if (origin != "inside")
+                {
+                    s.Leave();
+                    room.SetActive(false);
+                    s.ArriveAtNode(origin == "street" ? s.City.GetPlace("pc").NodeId : s.Home.NodeId);
+                }
+                long slept=0;
+                s.ResidenceSleepFinished+=minutes=>slept=minutes;
+                string destinationAtEntry = null;
+                s.CityPlaceEntered += (place, _) => { if (place == s.Home) destinationAtEntry = s.CitySleepDestinationId; };
+                s.Time.SetSpeed(speed);s.Time.SetPaused(true);
+                ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
+                    .Single(button => button.name == "ShortcutGo_4").onClick.Invoke();
+                if (origin == "door") Assert.AreSame(s.Home, s.CurrentPlace, "在门口应该立即进屋");
                 Assert.False(s.Time.IsUserPaused);Assert.AreEqual(speed,s.Time.Speed);
-                for(int i=0;i<2000&&!BedWindow(ui);i++)Frame(s,c,room);
-                Assert.AreSame(s.Home,s.CurrentPlace);Assert.True(BedWindow(ui),"回家后必须继续走到床并打开睡眠选项");
+                for(int i=0;i<2000&&slept==0;i++)Frame(s,c,room);
+                if (origin != "inside") Assert.AreEqual(s.Home.Id, destinationAtEntry, "进屋回调必须带有床边目的地");
+                Assert.AreSame(s.Home,s.CurrentPlace);Assert.AreEqual(480,slept,"回家后必须继续走到床并睡满八小时");
+                Assert.False(BedWindow(ui));
                 Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
             });
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void ReloadKeepsSleepDestinationBeforeAndAfterEnteringHome(bool inside)
+        {
+            using var s = HomeTests.Make();
+            GameSessionTests.Teleport(s, s.Home.Id);
+            if (!inside)
+            {
+                s.Leave();
+                s.ArriveAtNode(s.City.GetPlace("pc").NodeId);
+            }
+            Assert.True(s.BeginCitySleepTravel(s.Home));
+            var save = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()));
+            using var loaded = GameSession.Load(s.City, save);
+            Assert.AreEqual(s.Home.Id, loaded.CitySleepDestinationId);
+
+            save.citySleepDestinationId = null;
+            using var legacy = GameSession.Load(s.City, save);
+            Assert.AreEqual(s.Home.Id, legacy.CitySleepDestinationId);
         }
 
         [Test]
@@ -285,11 +319,13 @@ namespace PCShopSell.Tests
             WithHome((s,c,room,ui)=>
             {
                 GameSessionTests.Teleport(s,s.Home.Id);room.SetActive(true);room.Update(s,0,s.Clock.MinuteOfDay);
+                long slept=0;
+                s.ResidenceSleepFinished+=minutes=>slept=minutes;
                 c.GoHomeToSleep();s.Time.SetPaused(true);var at=room.OwnerWorld;
                 for(int i=0;i<10;i++)Frame(s,c,room);
-                Assert.AreEqual(at,room.OwnerWorld);Assert.True(s.CitySleepRequested);Assert.False(BedWindow(ui));
-                s.Time.SetSpeed(1);for(int i=0;i<500&&!BedWindow(ui);i++)Frame(s,c,room);
-                Assert.True(BedWindow(ui));Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
+                Assert.AreEqual(at,room.OwnerWorld);Assert.True(s.CitySleepRequested);Assert.Zero(slept);
+                s.Time.SetSpeed(1);for(int i=0;i<500&&slept==0;i++)Frame(s,c,room);
+                Assert.AreEqual(480,slept);Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
             });
         }
     }

@@ -15,6 +15,9 @@ namespace PCShopSell.Game.Runtime
     {
         private const float WalkCycleDistance = .88f;
         private const float WalkSupportFraction = .60f;
+        private const float RunCycleDistance = 1.65f;
+        private const float RunSupportFraction = .40f;
+        private float _runBlend;
         private const float ChopstickReach = .18f;
         private static readonly Vector3 ChopstickGrip = new Vector3(0, -.033f, 0);
         private static readonly List<FigureMotion> Active = new List<FigureMotion>();
@@ -43,6 +46,14 @@ namespace PCShopSell.Game.Runtime
         private Vector3 _reachTarget;
         private float _reachWeight, _reachCrouch;
         private float _kickFollowThrough;
+        private float _victoryRaise;
+
+        internal void SetFootballVictory(float raise)
+        {
+            if (Mathf.Approximately(_victoryRaise, raise)) return;
+            _victoryRaise = raise;
+            ApplyPose();
+        }
         private int _reachArm = 1;
         private FigureWorkAction _workAction;
         private GameObject _spatula, _screwdriver;
@@ -323,12 +334,14 @@ namespace PCShopSell.Game.Runtime
 
         // Called after all world/interior movement, including the editor smoke simulation.
         public bool PresentationAnimation {get;set;}
+        internal bool SportsLocomotion { get; set; }
         public static void AdvanceAll(float dt, bool animateIdle, Vector3? paintedStreet = null)
         {
             for (int i = Active.Count - 1; i >= 0; i--)
             {
                 var motion = Active[i];
                 if (motion == null) { Active.RemoveAt(i); continue; }
+                if (motion.SportsLocomotion) continue;
                 if (!motion.isActiveAndEnabled) { motion.ResetMotion(); continue; }
                 motion.ApplyStreetProportions(paintedStreet);
                 motion.Advance(dt, animateIdle || motion.PresentationAnimation);
@@ -360,7 +373,8 @@ namespace PCShopSell.Game.Runtime
         {
             StopInteraction();
             _sampled = false;
-            _phase = _blend = 0;
+            _victoryRaise = 0;
+            _phase = _blend = _runBlend = 0;
             if (_visual != null) ApplyPose();
         }
 
@@ -382,7 +396,7 @@ namespace PCShopSell.Game.Runtime
             if (distance > Mathf.Max(2f, dt * 18f) * scale)
             {
                 StopInteraction();
-                _blend = _phase = 0;
+                _blend = _phase = _runBlend = 0;
                 ApplyPose();
                 return;
             }
@@ -397,10 +411,17 @@ namespace PCShopSell.Game.Runtime
             if (!moving && !animateIdle && !wasInteracting) return;
             float blendDt = Mathf.Min(dt, .1f);
             _blend = Mathf.MoveTowards(_blend, moving ? 1 : 0, blendDt * (moving ? 9f : 5f));
+            if (SportsLocomotion)
+            {
+                float run = moving ? Mathf.InverseLerp(1.2f, 3.6f, distance / (dt * scale)) : 0;
+                _runBlend = Mathf.MoveTowards(_runBlend, run, blendDt * 8f);
+            }
             if (moving)
             {
                 // Distance-driven steps, capped only for accelerated simulation to keep limbs readable.
-                float cycles = Mathf.Min(distance / (WalkCycleDistance * scale), dt * 3.2f);
+                float stride = Mathf.Lerp(WalkCycleDistance, RunCycleDistance, _runBlend);
+                float maxCadence = Mathf.Lerp(3.2f, 4.4f, _runBlend);
+                float cycles = Mathf.Min(distance / (stride * scale), dt * maxCadence);
                 _phase = Mathf.Repeat(_phase + cycles, 1f);
             }
             if (animateIdle)
@@ -446,6 +467,7 @@ namespace PCShopSell.Game.Runtime
                 _cookingJointsPosed = false;
             }
             ApplySkeletonPose();
+            _character.SetBedClothingPose(_bedWakePose.HasValue);
             if (_patrolLamp != null)
             {
                 float swing = Mathf.Sin(_phase * 2f * Mathf.PI) * _blend;
@@ -515,8 +537,8 @@ namespace PCShopSell.Game.Runtime
                 }
                 return;
             }
-            Vector2 leftAnkle = WalkAnkle(_phase) * _blend;
-            Vector2 rightAnkle = WalkAnkle(Mathf.Repeat(_phase + .5f, 1f)) * _blend;
+            Vector2 leftAnkle = GaitAnkle(_phase) * _blend;
+            Vector2 rightAnkle = GaitAnkle(Mathf.Repeat(_phase + .5f, 1f)) * _blend;
             // Set the hip height from the feet so the supporting leg can straighten as it passes under the body.
             float legReach = 2 * segment - .003f * _blend;
             float pelvisHeight = ankle + Mathf.Min(
@@ -524,7 +546,8 @@ namespace PCShopSell.Game.Runtime
                 rightAnkle.y + Mathf.Sqrt(legReach * legReach - rightAnkle.x * rightAnkle.x));
             _visual.localPosition = Vector3.up * ((pelvisHeight - hipHeight) * _scale);
             float gaitAngle = _phase * 2f * Mathf.PI;
-            Torso.localRotation = Quaternion.Euler(2f * _blend, -Mathf.Cos(gaitAngle) * 3f * _blend, Mathf.Sin(gaitAngle) * _blend);
+            Torso.localRotation = Quaternion.Euler(Mathf.Lerp(2f, 14f, _runBlend) * _blend,
+                -Mathf.Cos(gaitAngle) * 3f * _blend, Mathf.Sin(gaitAngle) * _blend);
             Vector3 walkPelvis = Vector3.up * hipHeight;
             Torso.localPosition = walkPelvis - Torso.localRotation * walkPelvis
                 + Vector3.up * (Mathf.Sin(_idleTime * 1.8f) * .003f * (1f - _blend));
@@ -540,8 +563,9 @@ namespace PCShopSell.Game.Runtime
                 _feet[i].localRotation = Quaternion.Euler(-hip - knee, 0, 0);
                 float armSwing = Mathf.Cos(gaitAngle + i * Mathf.PI);
                 const float armSpread = 1.5f;
-                _arms[i].localRotation = Quaternion.Euler(armSwing * 14f * _blend, 0, i == 0 ? -armSpread : armSpread);
-                SetElbow(i, 6 + (4 - 3 * armSwing) * _blend);
+                float swing = (armSwing * Mathf.Lerp(14f, 32f, _runBlend) + 13f * _runBlend) * _blend;
+                _arms[i].localRotation = Quaternion.Euler(swing, 0, i == 0 ? -armSpread : armSpread);
+                SetElbow(i, 6 + Mathf.Lerp(4 - 3 * armSwing, 63 - 13 * armSwing, _runBlend) * _blend);
             }
             if (_carriedItem != null)
             {
@@ -557,6 +581,16 @@ namespace PCShopSell.Game.Runtime
             if (InteractionPlaying)
             {
                 ApplyInteractionPose();
+                return;
+            }
+            if (_victoryRaise > 0)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    float spread = (side == 0 ? -1 : 1) * 112f * _victoryRaise;
+                    _arms[side].localRotation = Quaternion.Euler(-10f * _victoryRaise, 0, spread);
+                    SetElbow(side, 6f + 23f * _victoryRaise);
+                }
                 return;
             }
             if (_kickFollowThrough > 0)
@@ -643,17 +677,19 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        private static Vector2 WalkAnkle(float phase)
+        private Vector2 GaitAnkle(float phase)
         {
-            float halfTravel = WalkCycleDistance * WalkSupportFraction * .5f;
+            float support = Mathf.Lerp(WalkSupportFraction, RunSupportFraction, _runBlend);
+            float cycleDistance = Mathf.Lerp(WalkCycleDistance, RunCycleDistance, _runBlend);
+            float halfTravel = cycleDistance * support * .5f;
             // During support, the foot moves backwards relative to the body at the body's forward speed.
-            if (phase < WalkSupportFraction)
-                return new Vector2(Mathf.Lerp(halfTravel, -halfTravel, phase / WalkSupportFraction), 0);
+            if (phase < support)
+                return new Vector2(Mathf.Lerp(halfTravel, -halfTravel, phase / support), 0);
 
-            float swing = Mathf.InverseLerp(WalkSupportFraction, 1f, phase);
+            float swing = Mathf.InverseLerp(support, 1f, phase);
             float forward = Mathf.SmoothStep(-halfTravel, halfTravel, swing);
             float lift = Mathf.Sin(swing * Mathf.PI);
-            return new Vector2(forward, .10f * lift * lift);
+            return new Vector2(forward, Mathf.Lerp(.10f, .31f, _runBlend) * lift * lift);
         }
 
         private void ApplyScooterPose()

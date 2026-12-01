@@ -41,6 +41,7 @@ namespace PCShopSell.Game.UI
         public static readonly Color ChromeGold = Tone("E0BB73");
         public static readonly Color ChromeGood = Tone("B7D3A8");
         public static readonly Color ChromeWarn = Tone("F3AA93");
+        internal static readonly Color AmberInk = Tone("241810");
         internal static readonly Color HudTile = Tone("EDE4D5");
         public static readonly Color SuccessSurface = Tone("E3ECDE");
         public static readonly Color PendingSurface = Tone("EEE3CA");
@@ -91,6 +92,7 @@ namespace PCShopSell.Game.UI
 
         internal static Color ReadableInk(Color ink, Color surface)
         {
+            if (surface == ButtonHot && (ink == TextColor || ink == Dim)) return AmberInk;
             if (IsActionSurface(surface) && (ink == TextColor || ink == Dim)) return Color.white;
             if (surface == StatusGreen && (ink == TextColor || ink == Dim)) return Tone("201C18");
             if (!Dark(surface)) return ink;
@@ -333,14 +335,27 @@ namespace PCShopSell.Game.UI
             if (button is FlatStyledButton styled) styled.SetInk(ink);
         }
 
+        internal static void UseCaptionWeight(Button button, FontStyle weight)
+        {
+            if (button is FlatStyledButton styled) styled.SetCaptionWeight(weight);
+        }
+
         internal static void UseCaptionIcon(Button button, Image icon)
         {
             if (button is FlatStyledButton styled) styled.SetIcon(icon);
         }
 
+        internal static Button QuietClick(Button button)
+        {
+            if (button is FlatStyledButton styled) styled.Quiet = true;
+            return button;
+        }
+
         private sealed class FlatStyledButton : Button
         {
+            public bool Quiet { get; set; }
             private Text _caption, _shortcutHint;
+            private FontStyle? _captionWeight;
             private Image _icon;
             private Image _baseEdge, _selectionUnderline;
             private Outline _edge;
@@ -411,23 +426,28 @@ namespace PCShopSell.Game.UI
 
             public override void OnPointerClick(PointerEventData eventData)
             {
-                if (eventData.button == PointerEventData.InputButton.Left)
+                if (eventData.button != PointerEventData.InputButton.Left || !IsActive() || !IsInteractable())
                 {
-                    PlayClick();
-                    if (image != null && image.sprite != null && image.sprite == _pillPlate) UiFx.MarkTab();
+                    base.OnPointerClick(eventData);
+                    return;
                 }
-                base.OnPointerClick(eventData);
+                bool tab = image != null && image.sprite == _pillPlate;
+                if (tab) UiFx.MarkTab();
+                Sfx? fallback = Quiet || TryGetComponent<HoldRepeat>(out _) ? null : tab ? Sfx.TabSwitch : Sfx.Click;
+                SoundFx.BeginButtonAudio();
+                try { base.OnPointerClick(eventData); }
+                finally { SoundFx.EndButtonAudio(fallback); }
             }
 
             public override void OnSubmit(BaseEventData eventData)
             {
-                PlayClick();
-                base.OnSubmit(eventData);
-            }
-
-            private void PlayClick()
-            {
-                if (IsActive() && IsInteractable() && !TryGetComponent<HoldRepeat>(out _)) SoundFx.Play(Sfx.Click);
+                if (!IsActive() || !IsInteractable()) return;
+                bool tab = image != null && image.sprite == _pillPlate;
+                if (tab) UiFx.MarkTab();
+                Sfx? fallback = Quiet || TryGetComponent<HoldRepeat>(out _) ? null : tab ? Sfx.TabSwitch : Sfx.Click;
+                SoundFx.BeginButtonAudio();
+                try { base.OnSubmit(eventData); }
+                finally { SoundFx.EndButtonAudio(fallback); }
             }
 
             public void SetCaption(Text caption, Color fill)
@@ -473,7 +493,10 @@ namespace PCShopSell.Game.UI
                     _baseEdge.rectTransform.Anchor(0, 0, 1, 0, 6, 1, 6, -3);
                 }
                 if (_baseEdge != null && _baseEdge.enabled != (face == ButtonHot)) _baseEdge.enabled = face == ButtonHot;
-                bool underlineVisible = selected || _amberSelected && face == ButtonHot;
+                // The line under a tab would cross the second line on a two-line option.
+                string caption = _caption.text;
+                bool singleLine = caption.IndexOf('\n') < 0 && caption.IndexOf('\r') < 0;
+                bool underlineVisible = singleLine && (selected || _amberSelected && face == ButtonHot);
                 if (underlineVisible && _selectionUnderline == null)
                 {
                     _selectionUnderline = Panel(transform, "SelectionUnderline", SelectionUnderlineInk);
@@ -495,7 +518,7 @@ namespace PCShopSell.Game.UI
                 }
                 else if (_edge != null) _edge.enabled = false;
                 Color under = face.a < .58f ? SurfaceBehind(transform.parent) : face;
-                _enabledInk = action ? Color.white : _fixedInk ?? ReadableInk(fill == Warn ? Warn : TextColor, under);
+                _enabledInk = _fixedInk ?? ReadableInk(fill == Warn ? Warn : TextColor, under);
                 if (_normalPlate != null)
                 {
                     image.sprite = disabled ? _disabledPlate : _normalPlate;
@@ -506,8 +529,13 @@ namespace PCShopSell.Game.UI
                     if (_selectionUnderline != null) _selectionUnderline.enabled = false;
                 }
                 UpdateInk();
-                _caption.fontStyle = selected || face == ButtonHot || face == ButtonDanger || !disabled && fill == Chrome
-                    ? FontStyle.Bold : FontStyle.Normal;
+                _caption.fontStyle = _captionWeight ?? (fill == ButtonHot || fill == ButtonDanger ? FontStyle.Bold : FontStyle.Normal);
+            }
+
+            public void SetCaptionWeight(FontStyle weight)
+            {
+                _captionWeight = weight;
+                if (_caption != null) _caption.fontStyle = weight;
             }
 
             public void SetInk(Color ink)
@@ -532,9 +560,10 @@ namespace PCShopSell.Game.UI
             private void UpdateInk()
             {
                 bool disabled = _captionDimmed && _requestedFill != FlatRow;
-                _caption.color = disabled ? (_disabledPlate != null ? ChromeDim : DisabledInk) : _enabledInk;
+                Color disabledInk = _disabledPlate != null || Dark(image.color) ? ChromeDim : DisabledInk;
+                _caption.color = disabled ? disabledInk : _enabledInk;
                 if (_shortcutHint != null)
-                    _shortcutHint.color = disabled ? DisabledInk : Dark(image.color) || IsActionSurface(image.color) ? ChromeDim : Dim;
+                    _shortcutHint.color = disabled ? disabledInk : ReadableInk(Dim, image.color);
                 if (_icon != null) _icon.color = new Color(1, 1, 1, disabled ? .40f : 1f);
             }
 

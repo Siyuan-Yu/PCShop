@@ -13,6 +13,10 @@ namespace PCShopSell.Game.UI
     /// <summary>街坊小店界面共用的 uGUI 控件。</summary>
     public static partial class Ui
     {
+        internal const int MinimumTextSize = 15;
+        internal const int SecondaryTextSize = 16;
+        internal const int BodyTextSize = 18;
+        internal const int CompactButtonTextSize = 17;
         public static Color Gold => Accent;
         public static readonly Color PanelBg = Tone("EFECE6");
         public static readonly Color PanelBg2 = Tone("E2DED5");
@@ -24,19 +28,22 @@ namespace PCShopSell.Game.UI
         public static readonly Color PaperBorder = Tone("A99E8E");
         public static readonly Color HudPaperBorder = Tone("BDB4A8");
         public static readonly Color DisabledFill = Tone("DDD8CE");
-        public static readonly Color DisabledInk = Tone("9A9288");
+        public static readonly Color DisabledInk = Tone("5E564D");
         public static readonly Color HudDisabledFill = Tone("5A544D");
         public static readonly Color StatusGreen = Tone("6F8B72");
         public static readonly Color Warn = Tone("934638");
         public static readonly Color Good = Tone("3F5F47");
         internal static Color ChangeColor(double change, double threshold = 0) =>
             change > threshold ? Good : change < -threshold ? Warn : Dim;
-        public static readonly Color Dim = Tone("615951");
+        public static readonly Color Dim = Tone("534C44");
         public static readonly Color TextColor = Tone("2F2C28");
         public static readonly Color Edge = Tone("BDB4A8");
         public static readonly Color WarningSurface = Tone("F1DFD8");
         internal static string Emphasize(string text, Color? color = null) =>
             $"<b><color=#{ColorUtility.ToHtmlStringRGB(color ?? Accent)}>{text}</color></b>";
+
+        internal static string SecondaryText(string text, Color? ink = null) =>
+            $"<size={SecondaryTextSize}><color=#{ColorUtility.ToHtmlStringRGB(ink ?? Dim)}>{text}</color></size>";
 
         private const string ReadingTag = @"(?<tag></?[a-zA-Z]+(?:=[^<>]+)?>)";
         private const string SignedReadingMoney = @"(?<signedMoney>[+−-][¥￥]\s*[\d,]+(?:\.\d+)?)";
@@ -172,7 +179,7 @@ namespace PCShopSell.Game.UI
             var t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
             t.text = text;
-            t.fontSize = Mathf.Max(15, size);
+            t.fontSize = Mathf.Max(MinimumTextSize, size);
             t.alignment = align;
             t.color = ReadableInk(color ?? TextColor, SurfaceBehind(parent));
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -185,7 +192,7 @@ namespace PCShopSell.Game.UI
         public static Button Button(Transform parent, string text, Action onClick, int size = 18, Color? bg = null,
             bool interactable = true)
         {
-            size = Mathf.Max(17, size);
+            size = Mathf.Max(CompactButtonTextSize, size);
             Image img = Panel(parent, "Button", bg ?? ButtonBg);
             var b = img.gameObject.AddComponent<FlatStyledButton>();
             b.targetGraphic = img;
@@ -201,12 +208,15 @@ namespace PCShopSell.Game.UI
                 else b.onClick.AddListener(() => onClick());
             }
             Text t = Label(img.transform, text, size, TextAnchor.MiddleCenter);
-            int inset = text is "×" or "▾" or "?" or "+" or "−" or "-" or "…" or "‹" or "›" ? 8 : 14;
-            t.rectTransform.Anchor(0, 0, 1, 1, inset, 6, inset, 6);
+            int inset = SymbolCaption(text) ? 8 : 14;
+            int vertical = text != null && text.IndexOf('\n') >= 0 ? 6 : 4;
+            t.rectTransform.Anchor(0, 0, 1, 1, inset, vertical, inset, vertical);
             b.SetCaption(t, bg ?? ButtonBg);
             b.interactable = interactable;
             return b;
         }
+
+        private static bool SymbolCaption(string text) => text is "×" or "▾" or "▸" or "?" or "+" or "−" or "-" or "…" or "‹" or "›";
 
         internal static Button FitButtonWidth(Button button, float height)
         {
@@ -246,10 +256,10 @@ namespace PCShopSell.Game.UI
         {
             var bg = Panel(parent, "Input", PanelBg2);
             var input = bg.gameObject.AddComponent<InputField>();
-            var label = Label(bg.transform, "", 17, TextAnchor.MiddleLeft);
-            label.rectTransform.Fill(8);
-            var hint = Label(bg.transform, placeholder, 15, TextAnchor.MiddleLeft, Dim);
-            hint.rectTransform.Fill(8);
+            var label = Label(bg.transform, "", BodyTextSize, TextAnchor.MiddleLeft);
+            label.rectTransform.Anchor(0, 0, 1, 1, 8, 4, 8, 4);
+            var hint = Label(bg.transform, placeholder, SecondaryTextSize, TextAnchor.MiddleLeft, Dim);
+            hint.rectTransform.Anchor(0, 0, 1, 1, 8, 4, 8, 4);
             input.textComponent = label;
             input.placeholder = hint;
             input.targetGraphic = bg;
@@ -274,7 +284,7 @@ namespace PCShopSell.Game.UI
                 FlatBorder(face, SurfaceEdge(face.color, "Choice"));
             }
             var dropdown=face.gameObject.AddComponent<ChoiceDropdown>();dropdown.targetGraphic=face;
-            var caption=Label(face.transform,"",18,TextAnchor.MiddleLeft);caption.rectTransform.Anchor(0,0,1,1,captionLeft,6,captionRight,6);caption.raycastTarget=false;
+            var caption=Label(face.transform,"",BodyTextSize,TextAnchor.MiddleLeft);caption.rectTransform.Anchor(0,0,1,1,captionLeft,4,captionRight,4);caption.raycastTarget=false;
             var arrow=Label(face.transform,opensUp ? "▴" : "▾",18,TextAnchor.MiddleRight);arrow.name="ChoiceArrow";arrow.rectTransform.Anchor(0,0,1,1,4,6,14,6);arrow.raycastTarget=false;
             var template=FlatPanel(face.transform,"Template",PanelBg2,FlatWellEdge).rectTransform;
             float anchorY = opensUp ? 1 : 0;
@@ -287,7 +297,7 @@ namespace PCShopSell.Game.UI
             var mark=Panel(item.transform,"Selected",SelectionEdge);
             mark.sprite=SelectionFrame;mark.type=Image.Type.Sliced;mark.raycastTarget=false;
             mark.rectTransform.Fill(1);toggle.graphic=mark;
-            var itemText=Label(item.transform,"",18,TextAnchor.MiddleLeft);itemText.rectTransform.Fill(itemPadding);itemText.raycastTarget=false;
+            var itemText=Label(item.transform,"",BodyTextSize,TextAnchor.MiddleLeft);itemText.rectTransform.Anchor(0,0,1,1,itemPadding,4,itemPadding,4);itemText.raycastTarget=false;
             if (!fitOptions) AddVerticalScroll(template, viewport, content, optionHeight);
             dropdown.template=template;dropdown.captionText=caption;dropdown.itemText=itemText;
             dropdown.AddOptions(labels);dropdown.SetValueWithoutNotify(Mathf.Clamp(selected,0,Math.Max(0,dropdown.options.Count-1)));dropdown.RefreshShownValue();
@@ -362,9 +372,14 @@ namespace PCShopSell.Game.UI
             if (le == null) le = c.gameObject.AddComponent<LayoutElement>();
             if (c is Button button)
             {
-                var text = button.GetComponentInChildren<Text>()?.text;
-                bool icon = text is "×" or "▾" or "▸" or "?" or "+" or "−" or "-" or "…" or "‹" or "›";
-                if (width > 0) width = Mathf.Max(width, icon ? 36 : 44);
+                var caption = button.GetComponentInChildren<Text>();
+                bool icon = SymbolCaption(caption?.text);
+                if (width > 0)
+                {
+                    width = Mathf.Max(width, icon ? 36 : 44);
+                    if (button is FlatStyledButton && caption != null)
+                        FitSingleLineInsets(caption, width, icon ? 8 : 14);
+                }
                 if (height > 0) height = Mathf.Max(height, 36);
             }
             if (width >= 0) le.preferredWidth = width;
@@ -375,6 +390,19 @@ namespace PCShopSell.Game.UI
             }
             if (flexWidth >= 0) le.flexibleWidth = flexWidth;
             return c;
+        }
+
+        private static void FitSingleLineInsets(Text caption, float width, int defaultInset)
+        {
+            string text = caption.text;
+            if (string.IsNullOrEmpty(text) || width >= (text.Length + 1) * caption.fontSize + 2 * defaultInset
+                || text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0 || text.IndexOf('<') >= 0) return;
+            var rect = caption.rectTransform;
+            if (rect.anchorMin.x != 0 || rect.anchorMax.x != 1 || rect.offsetMin.x != defaultInset || rect.offsetMax.x != -defaultInset) return;
+            float inset = Mathf.Floor((width - caption.preferredWidth - 2) / 2);
+            if (inset < 2 || inset >= defaultInset) return;
+            rect.offsetMin = new Vector2(inset, rect.offsetMin.y);
+            rect.offsetMax = new Vector2(-inset, rect.offsetMax.y);
         }
 
         /// <summary>带竖向滚动的列表，返回放内容的容器（自动撑高）。</summary>

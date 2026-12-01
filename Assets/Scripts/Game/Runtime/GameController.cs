@@ -59,13 +59,14 @@ namespace PCShopSell.Game
         private Transform _policeRoot;
         internal GameObject StreetPatrolActors => _policeRoot != null ? _policeRoot.gameObject : null;
         private Place _pendingEnter;
-        private string _sleepDestinationId;
         private bool _wasChasing;
         private int _wasRoomKind;
         private bool _frameOldHomeExit;
         private float _roomOverviewSize;
         private string _crowdPlace, _crowdActivity;
         private bool _autosaveDue, _wasPlayerWorking;
+        private readonly SteamAchievementSync _steamAchievements = new();
+        private double _nextAchievementReview;
         public int ActiveSaveSlot { get; private set; }
         private string _saveCampaignId;
         private bool _bootstrapped;
@@ -150,6 +151,14 @@ namespace PCShopSell.Game
 
         private void StartSession(GameSession s, int saveSlot = 0, string campaignId = null)
         {
+            _readingSession = true;
+            using var silence = SoundFx.Suppress();
+            try { StartSessionCore(s, saveSlot, campaignId); }
+            finally { _readingSession = false; }
+        }
+
+        private void StartSessionCore(GameSession s, int saveSlot, string campaignId)
+        {
             ResetCommunityReveal();
             CancelCheckout();
             OpeningCheckoutInstructionFollowed = false;
@@ -176,12 +185,19 @@ namespace PCShopSell.Game
                 Session.CityPlaceEntered-=OnCityPlaceEntered;
                 Session.CityActivitySettled-=OnCityActivitySettled;
                 Session.CommunityUnlocked -= QueueCommunityReveal;
+                DetachSessionAudio(Session);
+                Session.AchievementUnlocked -= OnAchievementUnlocked;
                 Session.Dispose();
             }
             Interior.Clear();
             EnsureInterior(s.PlayerShop.Size, DistrictRoomArt.District(s.City, s.CurrentShop.Place.StreetId));
 
             Session = s;
+            AttachSessionAudio(s);
+            DetectShopOpenings(restoring: true);
+            s.RefreshAchievements(notify: false);
+            s.AchievementUnlocked += OnAchievementUnlocked;
+            _nextAchievementReview = 0;
             PlayerCharacterModel.UseIdentity(s.Identity);
             s.DeferRestAdvances = true;
             s.TimeAdvanceStarted += Ui.ShowTimeAdvance;
@@ -209,8 +225,6 @@ namespace PCShopSell.Game
             s.CommunityUnlocked += QueueCommunityReveal;
             _cityExitIntent=null;
             _pendingEnter = null;
-            string sleepDestination = s.CitySleepRequested ? s.CityIntent?.TargetPlaceId ?? s.CurrentPlace?.Id : null;
-            _sleepDestinationId = sleepDestination;
             _gameOverShown = false;
             _autosaveDue = false; _wasPlayerWorking = s.IsWorking;
 
@@ -235,14 +249,7 @@ namespace PCShopSell.Game
             SnapCamera();
             if (s.CurrentPlace != null && !s.IsGameOver && !s.ScooterTutorialPaused) Ui.OnEnteredPlace(s.CurrentPlace);
             if(s.CityIntent!=null&&s.Trip==null&&!s.IsGameOver)
-            {
                 OnCityTravelRequested(s.CityIntent);
-                if (sleepDestination != null && (s.CityIntent?.TargetPlaceId == sleepDestination || s.CurrentPlace?.Id == sleepDestination))
-                {
-                    _sleepDestinationId = sleepDestination;
-                    s.CitySleepRequested = true;
-                }
-            }
         }
 
         // ---------- 对 UI 暴露的操作 ----------
@@ -255,6 +262,14 @@ namespace PCShopSell.Game
                 StartSession(session);
                 Ui.ShowIntro(cinematicSeen);
             })));
+
+        internal bool ApplyWardrobeAppearance(PlayerIdentity appearance)
+        {
+            if (!Session.UpdateAppearanceAtWardrobe(appearance)) return false;
+            PlayerCharacterModel.UseIdentity(Session.Identity);
+            _autosaveDue = true;
+            return true;
+        }
 
         internal void EnterGame(Action enter)
         {
@@ -375,7 +390,7 @@ namespace PCShopSell.Game
                 if (slot == 0 || !SaveStore.TrySave(Session, slot, campaignId: _saveCampaignId)) return false;
                 ActiveSaveSlot = slot;
             }
-            SoundFx.Play(Sfx.Success);
+            SoundFx.Play(Sfx.SaveDone);
             return true;
         }
 
@@ -399,11 +414,14 @@ namespace PCShopSell.Game
         {
             if (Session.IsCityLifeTest)
             {
-                Ui.Toast(SaveStore.TrySave(Session, true) ? "已自动存档。" : SaveStore.LastSaveMessage);
+                bool saved = SaveStore.TrySave(Session, true);
+                if (saved) SoundFx.Play(Sfx.Autosave);
+                Ui.Toast(saved ? "已自动存档。" : SaveStore.LastSaveMessage);
                 return;
             }
             if (SaveStore.TrySave(Session, SaveStore.AutomaticSlot, automatic: true, campaignId: _saveCampaignId))
             {
+                SoundFx.Play(Sfx.Autosave);
                 Ui.Toast(MenuLocalization.Get("autosaved"));
             }
             else Ui.Toast(SaveStore.LastSaveMessage);
@@ -420,22 +438,25 @@ namespace PCShopSell.Game
 
         public void GoHomeToSleep() => GoHomeToSleep(Session.Home);
 
-        public void GoHomeToSleep(Place residence)
+        internal bool SleepTripArrived => Session.CitySleepRequested && Session.CurrentPlace?.Id == Session.CitySleepDestinationId;
+
+        public bool GoHomeToSleep(Place residence)
         {
-            if (Session.IsGameOver || Session.IsWorking || Ui.AnyModalOpen || Placing) return;
-            if (!Session.CanSleepAt(residence)) { Ui.Toast("这套住宅目前不能入住。"); return; }
-            if (!Session.BeginCityTravel(residence.Id)) return;
-            if (Session.CurrentPlace == residence || Session.CityIntent?.TargetPlaceId == residence.Id)
+            if (Session.IsGameOver || Session.IsWorking || Session.IsTimeAdvancing || Ui.AnyModalOpen || Placing) return false;
+            if (Ui.OpeningMealRestricted) { Ui.RemindOpeningMeal(); return false; }
+            if (!Session.CanSleepAt(residence)) { Ui.Toast("这套住宅目前不能入住。"); return false; }
+            if (!Session.BeginCitySleepTravel(residence)) return false;
+            if (Session.CurrentPlace == residence && _cityExitIntent != null)
             {
-                _sleepDestinationId = residence.Id;
-                Session.CitySleepRequested = true;
+                _cityExitIntent = null;
+                ActiveResidence?.CancelBedWalk();
             }
+            return true;
         }
 
         private void CancelHomeBedTrip()
         {
-            _sleepDestinationId = null;
-            if(Session!=null)Session.CitySleepRequested=false;
+            Session?.CancelCitySleepTravel();
             HomeRoom?.CancelBedWalk();
             VisitRoom?.CancelBedWalk();
         }
@@ -447,20 +468,23 @@ namespace PCShopSell.Game
 
         private void UpdateHomeBedTrip(float dt)
         {
-            if (_sleepDestinationId == null) return;
+            if (!Session.CitySleepRequested) return;
             if (Session.IsGameOver || Session.IsWorking || Placing)
             { CancelHomeBedTrip(); return; }
-            if (Session.CurrentPlace?.Id != _sleepDestinationId)
+            if (!SleepTripArrived)
             {
-                if (Session.CityIntent?.TargetPlaceId != _sleepDestinationId) CancelHomeBedTrip();
+                if (Session.CityIntent?.TargetPlaceId != Session.CitySleepDestinationId) CancelHomeBedTrip();
                 return;
             }
             if (!Session.CanSleepAt(Session.CurrentPlace)) { CancelHomeBedTrip(); return; }
-            if (Ui.AnyModalOpen || !Session.Time.IsRunning) return;
-            int result = ActiveResidence.WalkToBed(IndoorWalkDelta(dt));
+            if (Ui.OpeningMealRestricted) { CancelHomeBedTrip(); Ui.RemindOpeningMeal(); return; }
+            if (Ui.AnyModalOpen || Session.IsTimeAdvancing || ActiveResidence is not HomeRoomView room) return;
+            float walkDelta = IndoorWalkDelta(dt);
+            if (walkDelta <= 0) return;
+            int result = room.WalkToBed(walkDelta);
             if (result == 0) return;
             CancelHomeBedTrip();
-            if (result > 0) Ui.OpenBedWindow();
+            if (result > 0) Ui.StartShortcutSleep();
             else Ui.Toast("床边的路被家具挡住了，请先留出通道。");
         }
 
@@ -591,7 +615,7 @@ namespace PCShopSell.Game
         {
             _pendingEnter = null;
             if (ShowEntryBlocker(p)) return;
-            if (Session.Enter(p)) Ui.OnEnteredPlace(p);
+            if (Session.Enter(p)) ShowEnteredPlace(p);
         }
 
         internal void GreetScenePerson(string personId)
@@ -599,6 +623,16 @@ namespace PCShopSell.Game
             if (InInterior) Interior?.GreetPerson(personId);
             else if (InVisit) VisitRoom?.GreetResident(personId);
             else _avatar?.Greet(_crowd?.CityActor(personId));
+        }
+
+        internal bool TryConversationAnchor(string personId, out Vector3 position)
+        {
+            Transform actor = InInterior ? Interior?.ConversationActor(personId)
+                : InVisit ? VisitRoom?.ConversationActor(personId) : _crowd?.CityActor(personId);
+            position = default;
+            if (actor == null || !actor.gameObject.activeInHierarchy) return false;
+            position = actor.position + Vector3.up * 1.95f;
+            return true;
         }
 
         /// <summary>铺位权限或营业时间拦住进门时，在街上显示原因。</summary>
@@ -630,12 +664,16 @@ namespace PCShopSell.Game
             GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
             UpdateMusic();
             if (!_bootstrapped) return;
+            UpdateAmbience();
+            DetectShopOpenings();
+            UpdateClockAudio();
             if(_enteringWorld)
             {
                 Ui?.RefreshWorldLoading();
                 return;
             }
             if (Ui.HandleOpeningCinematicInput()) return;
+            UpdateAchievements();
             if (Session == null)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) Ui?.CloseTopWindow();
@@ -1058,7 +1096,7 @@ namespace PCShopSell.Game
                 // 编辑模式：中键拖动（或手里没拿家具时右键拖动）旋转 / 俯仰，Q / E 左右转，V 复位。右键在手里有家具时是“放回”，不能拿来转。
                 bool drag = Input.GetMouseButton(2) || (_placeId == null && Input.GetMouseButton(1));
                 bool start = Input.GetMouseButtonDown(2) || (_placeId == null && Input.GetMouseButtonDown(1));
-                if (start && !GameUi.PointerOverUi) _orbiting = true;
+                if (start && !Ui.BlocksCameraDrag(Input.mousePosition)) _orbiting = true;
                 if (!drag) _orbiting = false;
                 if (_orbiting) _rig.Orbit(Input.GetAxis("Mouse X") * 4f, -Input.GetAxis("Mouse Y") * 3f);
                 float ke = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
@@ -1067,7 +1105,7 @@ namespace PCShopSell.Game
                 return;
             }
             if (Ui.AnyModalOpen && !Ui.ExpoHudOpen) { _orbiting = false; return; }
-            if (Input.GetMouseButtonDown(1) && !GameUi.PointerOverUi) _orbiting = true;
+            if (Input.GetMouseButtonDown(1) && !Ui.BlocksCameraDrag(Input.mousePosition)) _orbiting = true;
             if (!Input.GetMouseButton(1)) _orbiting = false;
             if (_orbiting) _rig.Orbit(Input.GetAxis("Mouse X") * 4f, -Input.GetAxis("Mouse Y") * 3f);
             float k = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
@@ -1180,6 +1218,7 @@ namespace PCShopSell.Game
 
         private void InteractVisitRoom()
         {
+            CancelHomeBedTrip();
             string target = VisitRoom?.NearbyId;
             if (target == HomeRoomView.Door) LeaveHome();
             else if (target == HomeRoomView.Bed && Session.CanSleepAt(Session.CurrentPlace)) Ui.OpenBedWindow();
@@ -1480,7 +1519,7 @@ namespace PCShopSell.Game
             if (Session.EnterNearby())
             {
                 Session.Time.SetPaused(false);
-                Ui.OnEnteredPlace(p);
+                ShowEnteredPlace(p);
             }
         }
 
@@ -1488,7 +1527,6 @@ namespace PCShopSell.Game
         {
             if (Session.IsWorking || InPachinkoRoom) return;
             if (!Input.GetMouseButtonDown(0) || GameUi.PointerOverUi) return;
-            CancelHomeBedTrip();
             Ray ray = Cam.ScreenPointToRay(Input.mousePosition);
             var hits = Physics.RaycastAll(ray, 1000f);
             foreach(var personHit in hits)
@@ -1570,15 +1608,41 @@ namespace PCShopSell.Game
         // ---------- 会话事件 ----------
 
         private void OnNotice(string m) => Ui.Toast(m);
-        private void OnEventCgNotice(string message, EventCgFrame cg) =>
+        private void OnAchievementUnlocked(AchievementDefinition achievement)
+        {
+            _steamAchievements.Queue(achievement.Id);
+            if (!_steamAchievements.Connected)
+                Ui.Toast(MenuLocalization.Current == GameLanguage.English
+                    ? "Achievement unlocked · " + achievement.EnglishName
+                    : "成就解锁 · " + achievement.Name);
+        }
+
+        private void UpdateAchievements()
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (Session != null && !Session.IsTimeAdvancing && now >= _nextAchievementReview)
+            {
+                _nextAchievementReview = now + 1;
+                Session.RefreshAchievements();
+            }
+            _steamAchievements.Update(Session, now);
+        }
+        private void OnEventCgNotice(string message, EventCgFrame cg)
+        {
+            if (WorldCuesAllowed)
+            {
+                if (cg?.Background == "event_phone_message") SoundFx.Play(Sfx.MessageIn);
+                else if (cg != null && cg.Background is not ("event_stock_surge" or "event_stock_crash"))
+                    SoundFx.Play(Sfx.Notification);
+            }
             Ui.Toast(message, Session.IsWorking || Session.BrandExpoExclusive ? null : cg);
+        }
 
         private void OnFailed(string m) => SoundFx.Play(Sfx.Error);
 
         private void OnEventRaised(EventDef def)
         {
             if (_communityRevealPending || _communityRevealActive) return;
-            SoundFx.Play(Sfx.Notification);
             Ui.ShowEvent(def);
         }
 
@@ -1622,6 +1686,7 @@ namespace PCShopSell.Game
         private void OnShopExpanded(PCShopSell.Core.Shop.ShopSize size)
         {
             EnsureInterior(size, DistrictRoomArt.District(City, Session.CurrentShop.Place.StreetId), true);
+            if (WorldCuesAllowed) SoundFx.Play(Sfx.ExpandShop);
             _celebrateNewShop = true;
             SyncCrowdDoor();
             SnapCamera();
@@ -1728,8 +1793,8 @@ namespace PCShopSell.Game
 
         private void OnTripArrived(string nodeId)
         {
-            SoundFx.Play(Sfx.Arrival);
             if (_pendingEnter != null && _pendingEnter.NodeId == nodeId) EnterPlace(_pendingEnter);
+            else if (WorldCuesAllowed) SoundFx.Play(Sfx.Arrival);
             _pendingEnter = null;
         }
 
@@ -1750,7 +1815,11 @@ namespace PCShopSell.Game
             });
         }
 
-        private void OnDayAdvanced(GameDate prev, GameDate today) => _autosaveDue = true;
+        private void OnDayAdvanced(GameDate prev, GameDate today)
+        {
+            _autosaveDue = true;
+            OnNewDayAudio();
+        }
 
         // ---------- 渲染 ----------
 

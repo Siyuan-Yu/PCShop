@@ -280,6 +280,8 @@ namespace PCShopSell.Core.Session
                 }
                 if (p.Kind is ParcelKind.Gift or ParcelKind.Rice)
                     RecordShopPurchaseReceipt(destination, Clock.Now.TotalMinutes, "网购");
+                AudioCue?.Invoke(CurrentPlace == (destination?.Place ?? Home)
+                    ? SessionAudioCue.Doorbell : SessionAudioCue.ParcelDrop);
                 Popup?.Invoke("快递到了", $"送达{destinationName}：{what}");
             }
         }
@@ -470,6 +472,7 @@ namespace PCShopSell.Core.Session
         {
             FoodBatch b = Pantry.FinishCook(now.TotalMinutes);
             if (b == null) return;
+            RecordAchievement("ACH_FIRST_MEAL");
             Say(OpeningMealTutorialPending
                 ? $"饭煮好了：{b.Name} ×{b.Count} 碗。打开电饭锅，先吃一碗，再把剩饭全部装进背包。"
                 : $"电饭锅跳了：{b.Name}×{b.Count} 碗焖好了。可装进背包，或放入冰箱永久保存，取出后继续计算剩余保质期。");

@@ -6,6 +6,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -481,6 +482,7 @@ namespace PCShopSell.Game.UI
                     {
                         var activity = S.ScheduleCityActivityInvitation(def.Id, personId, start, approval);
                         if (activity == null) return;
+                        SoundFx.Play(Sfx.MessageOut);
                         CloseAllWindows(); Toast("已记入日程，临近出发时间会提醒你。");
                     });
                 }

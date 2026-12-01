@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PCShopSell.Core.Common;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,7 +21,8 @@ namespace PCShopSell.Game.UI
 
         private void OpenPropertyContract(string title, string property, string details, Money due,
             Action<Transform> buildFees, string terms, bool purchase, Func<bool> sign, Action refresh,
-            string confirmName, string blocker = null, Action<Transform> referral = null, int height = 610)
+            string confirmName, string blocker = null, Action<Transform> referral = null, int height = 610,
+            Action<Transform> warning = null)
         {
             bool submitted = false;
             _propertyContract = OpenWindow(title, 760, height, contract =>
@@ -49,6 +51,7 @@ namespace PCShopSell.Game.UI
                 Line(fees, purchase ? "购买费用" : "首次应付", 18, Ui.Accent);
                 buildFees(fees);
 
+                warning?.Invoke(content);
                 Ui.Size(Ui.Panel(content, "PaymentRule", Ui.FlatWellEdge), -1, 1).raycastTarget = false;
                 var amounts = Ui.Row(content, 55, 10);
                 var payable = Ui.Size(Ui.Rect(amounts, "ContractPayment"), 0, -1, 1);
@@ -67,8 +70,8 @@ namespace PCShopSell.Game.UI
                 referral?.Invoke(content);
                 Ui.Size(Ui.Panel(content, "SignatureRule", Ui.FlatButtonEdge), -1, 1);
                 Line(content, purchase ? "买受人签名" : "承租人签名", 17, Ui.Accent);
-                var signing = Ui.Row(content, 45, 12);
-                var signatureBox = Ui.Size(Ui.Rect(signing, "ContractSignature"), 148, 45);
+                var signing = Ui.Row(content, 60, 12);
+                var signatureBox = Ui.Size(Ui.Rect(signing, "ContractSignature"), 330, 60);
                 Ui.Panel(signatureBox, "SignatureLine", Ui.FlatButtonEdge).rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -1);
                 var pending = Ui.Label(signatureBox, "待签署", 15, TextAnchor.LowerLeft, Ui.Dim);
                 pending.rectTransform.Fill(4);
@@ -76,13 +79,16 @@ namespace PCShopSell.Game.UI
                 var signature = SignatureLabel(mask.transform, S.Identity.Name);
                 signature.rectTransform.Fill();
                 signature.enabled = false;
-                mask.padding = new Vector4(0, 0, 200, 0);
                 var stamp = Ui.Label(signing, "已签约", 21, TextAnchor.MiddleLeft, Ui.Warn);
                 stamp.fontStyle = FontStyle.Bold;
                 stamp.gameObject.SetActive(false);
 
                 var actions = Ui.Row(contract.Content, 44, 10);
-                var back = Ui.Size(Ui.Button(actions, "再看看", contract.Close, 18, Ui.ButtonSecondary), 176, 44);
+                var back = Ui.Size(Ui.Button(actions, "再看看", () =>
+                {
+                    contract.Close();
+                    if (!submitted) SoundFx.Play(Sfx.Cancel);
+                }, 18, Ui.ButtonSecondary), 176, 44);
                 Button confirm = null;
                 confirm = Ui.Size(Ui.Button(actions, due.IsPositive ? "确认签约并付款" : "确认签约并结算", () =>
                 {
@@ -93,6 +99,7 @@ namespace PCShopSell.Game.UI
                         contract.Close();
                         return;
                     }
+                    SoundFx.Play(Sfx.Confirm);
                     if (contract.Closed) return;
                     back.interactable = confirm.interactable = false;
                     balance.text = $"{balanceLabel}  {S.Ledger.Balance}";
@@ -108,6 +115,7 @@ namespace PCShopSell.Game.UI
                         return;
                     }
                     contract.Closable = false;
+                    mask.padding = new Vector4(0, 0, mask.rectTransform.rect.width, 0);
                     reveal.Add(mask.transform, 0, .68f, progress => mask.padding = new Vector4(0, 0, mask.rectTransform.rect.width * (1-progress), 0));
                     reveal.Add(stamp.transform, .68f, .80f, progress =>
                     {

@@ -56,10 +56,12 @@ namespace PCShopSell.Game.UI
 
             var catalog = Ui.Size(Ui.Rect(columns, "WardrobeCatalog"), 0, -1, 1);
             Ui.VList(catalog, 7, 0);
-            var heading = Ui.Row(catalog, 30);
+            var heading = Ui.Row(catalog, 38, 10);
             var title = Ui.Size(Ui.Label(heading, $"我的衣服 · {visible.Length} 套", 19), 0, -1, 1);
             title.fontStyle = FontStyle.Bold;
-            Ui.Size(Ui.Label(heading, $"室外 {temperature:0.0}℃", 16, TextAnchor.MiddleRight, Ui.Dim), 150);
+            Ui.Size(Ui.Label(heading, $"室外 {temperature:0.0}℃", 16, TextAnchor.MiddleRight, Ui.Dim), 122);
+            Ui.Size(Ui.Button(heading, "重新捏脸", () => EditWardrobeAppearance(w), 17,
+                Ui.ButtonBg, S.CanEditAppearanceAtWardrobe), 124, 38);
 
             if (owned.Length > 1)
             {
@@ -113,6 +115,18 @@ namespace PCShopSell.Game.UI
                         .Anchor(0, .5f, 0, .5f, 7, -19, -45, -19);
                 }
             }
+        }
+
+        private void EditWardrobeAppearance(Window wardrobe)
+        {
+            var session = S;
+            if (!session.CanEditAppearanceAtWardrobe) return;
+            OpenCharacterEditor(session.Identity.Copy(), draft =>
+            {
+                if (S != session || wardrobe.Closed) return;
+                if (_ctrl.ApplyWardrobeAppearance(draft)) wardrobe.Rebuild();
+                else Toast("请在家中衣柜旁调整外观。");
+            }, session.Outfit.Id);
         }
 
         private void BuildHomeWardrobeMirror(Window w, RectTransform mirror, OutfitDef preview,

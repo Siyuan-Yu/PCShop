@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
 {
-    internal enum ActivityProgressKind { Meal, Walk, Fishing, Cooking, Sleep, Assembly, Delivery, Search }
+    internal enum ActivityProgressKind { Meal, Walk, Fishing, Cooking, Sleep, Assembly, Delivery, Search, Metro }
 
     internal sealed class ActivityProgress : MaskableGraphic
     {
@@ -50,6 +50,15 @@ namespace PCShopSell.Game.UI
             new[] { (-3, 0), (-3, 3), (3, 3), (3, 0) },
         };
 
+        private static readonly (int X, int Y)[][] Metro =
+        {
+            new[] { (-7, -5), (-7, 5), (-5, 8), (5, 8), (7, 5), (7, -5), (5, -6), (-5, -6), (-7, -5) },
+            new[] { (-7, 0), (7, 0) },
+            new[] { (0, 8), (0, 0) },
+            new[] { (-4, -3), (-3, -3) }, new[] { (3, -3), (4, -3) },
+            new[] { (-4, -6), (-6, -9) }, new[] { (4, -6), (6, -9) },
+        };
+
         private static readonly (int X, int Y)[][] Chip =
         {
             new[] { (-6, -6), (6, -6), (6, 6), (-6, 6), (-6, -6) },
@@ -88,6 +97,7 @@ namespace PCShopSell.Game.UI
                 ActivityProgressKind.Fishing => (Fish, new Color32(146, 181, 196, 255)),
                 ActivityProgressKind.Cooking => (Pot, new Color32(212, 165, 110, 255)),
                 ActivityProgressKind.Sleep => (Bed, new Color32(170, 167, 205, 255)),
+                ActivityProgressKind.Metro => (Metro, new Color32(151, 179, 186, 255)),
                 ActivityProgressKind.Assembly => (Chip, new Color32(142, 183, 171, 255)),
                 ActivityProgressKind.Delivery => (Truck, new Color32(151, 169, 194, 255)),
                 ActivityProgressKind.Search => (Magnifier, new Color32(234, 199, 133, 255)),

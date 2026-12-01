@@ -88,6 +88,7 @@ namespace PCShopSell.Game
 
         private void OnDestroy()
         {
+            _steamAchievements.Shutdown();
             ReleaseFiveAside();
             HideOnsiteScene();
             if (_onsiteScene != null) Kill.It(_onsiteScene);
@@ -296,7 +297,11 @@ namespace PCShopSell.Game
             {
                 RenderOnsiteScene();RenderTexture.active=_onsiteTexture;frame=new Texture2D(_onsiteTexture.width,_onsiteTexture.height,TextureFormat.RGB24,false);
                 frame.ReadPixels(new Rect(0,0,frame.width,frame.height),0,0);frame.Apply();string path=OnsitePhotoPath(file);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllBytes(path,frame.EncodeToPNG());
-                if(Session.RecordOnsitePhoto(file,frame.width,frame.height))return true;
+                if(Session.RecordOnsitePhoto(file,frame.width,frame.height))
+                {
+                    SoundFx.Play(Sfx.CameraShutter);
+                    return true;
+                }
                 File.Delete(path);return false;
             }
             catch(Exception ex){Debug.LogWarning("Photo capture failed: "+ex.Message);return false;}

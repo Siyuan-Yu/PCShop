@@ -18,8 +18,8 @@
 
 ## 视频与发布文件
 
-- [宣传片 v49](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v49.mp4) 更新寄养区、股市六连涨跌、房产购入、赛事榜单和餐厅酒吧镜头。
-- [宣传片 v50](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v50.mp4) 在 v49 基础上更新约 00:03 的出租屋 CG。游戏开场引导使用同张图。[当前游戏内容与素材总览](176-current-content-and-delivery-2026-12-01.md)
+- 宣传片 v49 更新寄养区、股市六连涨跌、房产购入、赛事榜单和餐厅酒吧镜头。
+- 宣传片 v50 在 v49 基础上更新约 00:03 的出租屋 CG。游戏开场引导使用同张图。[当前游戏内容与素材总览](176-current-content-and-delivery-2026-12-01.md)
 - Windows x64 正式包使用 Unity 2022.3.6f1 和 `WindowsPlayerBuild.Run`，从交付提交 `937f20f7` 构建。游戏文件夹保存在本地，解包版直接运行 `PCShopSell.exe`。GitHub 发行页保留构建来源与校验记录，已撤下游戏 ZIP。[构建记录](https://github.com/Siyuan-Yu/PCShop/releases/tag/windows-20261201-delivery)
 
 ## 验证记录

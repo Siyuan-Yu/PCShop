@@ -40,18 +40,24 @@ namespace PCShopSell.Game.UI
 
     public sealed partial class GameUi
     {
+        private const int QuantityControlHeight = 36;
+        private const int QuantityGap = 4;
+        private const int TrackedQuantityButtonWidth = 36;
+        private const int TrackedQuantityInputWidth = 50;
+        private const int PurchaseTrackWidth = 112;
+        private const int TrackedQuantityControlsWidth = 2 * TrackedQuantityButtonWidth + TrackedQuantityInputWidth + 3 * QuantityGap;
         private readonly Dictionary<string, int> _onlineQuantities = new Dictionary<string, int>();
 
         private Action<double> QuantityStepper(Window w, Transform parent, string key, double value, double min, double max, double step,
             Action<double> set, bool canAdd = true, string unit = null, double displayScale = 1, Func<double> readValue = null,
-            Action<double> changed = null, int trackWidth = 0, int minimumOrder = 1)
+            Action<double> changed = null, int trackWidth = 0, int minimumOrder = 1, Action<Action> registerSync = null)
         {
             double current = value;
             double limit = canAdd ? Math.Max(value, max) : value;
             string Format(double target) => (target * displayScale).ToString("0.###", CultureInfo.InvariantCulture);
-            var row = Ui.Row(parent, 36, 4);
+            var row = Ui.Row(parent, QuantityControlHeight, QuantityGap);
             row.name = "Quantity_" + key;
-            Ui.Size(row, trackWidth == 0 ? 184 : trackWidth + 112, 36);
+            Ui.Size(row, trackWidth == 0 ? unit == null ? 184 : 188 : trackWidth + TrackedQuantityControlsWidth, QuantityControlHeight);
             (Button button, HoldRepeat repeat) less = default, more = default;
             InputField quantity = null;
             PurchaseAmountSlider slider = null;
@@ -62,9 +68,9 @@ namespace PCShopSell.Game.UI
             double Amount(float position) => position <= 0 ? 0 : position + gap;
             if (trackWidth > 0)
             {
-                var range = Ui.Size(Ui.Rect(row, "QuantityRange"), trackWidth, 36, 0);
-                Ui.Label(range, Format(min), 11, TextAnchor.MiddleLeft, Ui.Dim).rectTransform.Anchor(0, 0, .5f, 0, 2, 0, 0, -13);
-                Ui.Label(range, Format(limit), 11, TextAnchor.MiddleRight, Ui.Dim).rectTransform.Anchor(.5f, 0, 1, 0, 0, 0, 2, -13);
+                var range = Ui.Size(Ui.Rect(row, "QuantityRange"), trackWidth, QuantityControlHeight, 0);
+                Ui.Label(range, Format(min), Ui.SecondaryTextSize, TextAnchor.MiddleLeft, Ui.Dim).rectTransform.Anchor(0, 0, .5f, 0, 2, 0, 0, -17);
+                Ui.Label(range, Format(limit), Ui.SecondaryTextSize, TextAnchor.MiddleRight, Ui.Dim).rectTransform.Anchor(.5f, 0, 1, 0, 0, 0, 2, -17);
                 slider = Ui.Slider<PurchaseAmountSlider>(range, (float)min, Position(limit), Position(current), position =>
                 {
                     if (!ready) return;
@@ -72,7 +78,7 @@ namespace PCShopSell.Game.UI
                     else Apply(Amount(position), true);
                 }, wholeNumbers: true);
                 slider.name = "QuantitySlider_" + key;
-                ((RectTransform)slider.transform).Anchor(0, 0, 1, 1, 0, 12, 0, 0);
+                ((RectTransform)slider.transform).Anchor(0, 0, 1, 1, 0, 16, 0, 0);
                 slider.Commit = position => Apply(Amount(position), true);
                 slider.gameObject.AddComponent<Image>().color = Color.clear;
                 ((RectTransform)slider.handleRect.parent).Anchor(0, 0, 1, 1, 8, 3, 8, 3);
@@ -81,20 +87,21 @@ namespace PCShopSell.Game.UI
                     + (minimumOrder > 1 ? $" {minimumOrder} 件起订，滑回 0 可移除。" : ""));
             }
             less = AddButton("−", -1);
-            quantity = Ui.Size(Ui.TextInput(row, Format(current), "数量", null), trackWidth > 0 ? 44 : unit == null ? 100 : 66, 36);
+            quantity = Ui.Size(Ui.TextInput(row, Format(current), "数量", null),
+                trackWidth > 0 ? TrackedQuantityInputWidth : unit == null ? 100 : 66, QuantityControlHeight);
             quantity.name = "QuantityValue_" + key;
             quantity.textComponent.alignment = TextAnchor.MiddleCenter;
             var placeholder = quantity.placeholder.GetComponent<Text>();
             placeholder.alignment = TextAnchor.MiddleCenter;
             if (trackWidth > 0)
             {
-                quantity.textComponent.rectTransform.Anchor(0, 0, 1, 1, 4, 7, 4, 7);
-                placeholder.rectTransform.Anchor(0, 0, 1, 1, 4, 7, 4, 7);
+                quantity.textComponent.rectTransform.Anchor(0, 0, 1, 1, 4, 4, 4, 4);
+                placeholder.rectTransform.Anchor(0, 0, 1, 1, 4, 4, 4, 4);
             }
             double displayStep = step * displayScale;
             quantity.contentType = Math.Abs(displayStep - Math.Round(displayStep)) < 1e-9
                 ? InputField.ContentType.IntegerNumber : InputField.ContentType.DecimalNumber;
-            if (unit != null) Ui.Size(Ui.Label(row, unit, 14, TextAnchor.MiddleCenter, Ui.Dim), 30, 36);
+            if (unit != null) Ui.Size(Ui.Label(row, unit, Ui.SecondaryTextSize, TextAnchor.MiddleCenter, Ui.Dim), 34, QuantityControlHeight);
             more = AddButton("+", 1);
             quantity.Tip("可直接输入，回车或点到别处应用数量。");
             quantity.onEndEdit.AddListener(text =>
@@ -111,11 +118,18 @@ namespace PCShopSell.Game.UI
             });
             ready = true;
             RefreshControls();
+            if (readValue != null) registerSync?.Invoke(() =>
+            {
+                if (!UpdateCurrent(readValue())) return;
+                quantity.SetTextWithoutNotify(Format(current));
+                RefreshControls();
+            });
             return target => Apply(target, false);
 
             (Button button, HoldRepeat repeat) AddButton(string label, int direction)
             {
-                var button = Ui.Size(Ui.Button(row, label, null, trackWidth > 0 ? 17 : 21, Ui.ButtonBg), trackWidth > 0 ? 28 : 38, 36);
+                var button = Ui.Size(Ui.Button(row, label, null, Ui.BodyTextSize, Ui.ButtonBg),
+                    trackWidth > 0 ? TrackedQuantityButtonWidth : 38, QuantityControlHeight);
                 button.name = "Quantity" + (direction > 0 ? "Plus_" : "Minus_") + key;
                 var hold = button.gameObject.AddComponent<HoldRepeat>();
                 hold.Owner = w;
@@ -148,23 +162,34 @@ namespace PCShopSell.Game.UI
                 if (Math.Abs(next - current) > 1e-9)
                 {
                     set(next);
-                    current = readValue?.Invoke() ?? next;
-                    changed?.Invoke(current);
-                    w.RequestQuantityRebuild(waitForPointer);
+                    if (UpdateCurrent(readValue?.Invoke() ?? next))
+                    {
+                        PCShopSell.Game.Runtime.SoundFx.Play(PCShopSell.Game.Runtime.Sfx.SliderTick);
+                        w.RequestQuantityRebuild(waitForPointer);
+                    }
                 }
                 quantity.SetTextWithoutNotify(Format(current));
                 RefreshControls();
+            }
+
+            bool UpdateCurrent(double amount)
+            {
+                if (Math.Abs(current - amount) <= 1e-9) return false;
+                current = amount;
+                changed?.Invoke(current);
+                return true;
             }
         }
 
         private Action<double> PurchaseQuantity(Window w, Transform row, string key, double amount, double min, double max,
             Action<double> set, bool canAdd = true, int minimumOrder = 1, Func<double> readValue = null, Action<double> changed = null,
-            int trackWidth = 112) =>
+            int trackWidth = PurchaseTrackWidth, Action<Action> registerSync = null) =>
             QuantityStepper(w, row, key, amount, min, max, 1, set, canAdd: canAdd, readValue: readValue, changed: changed,
-                trackWidth: trackWidth, minimumOrder: minimumOrder);
+                trackWidth: trackWidth, minimumOrder: minimumOrder, registerSync: registerSync);
 
         private Action<double> ShopQuantity(Window w, Transform row, string key, Func<bool> add, bool enabled,
-            double? maxAmount = null, Func<int, bool> addCount = null, Action<double> changed = null, int minimumOrder = 1)
+            double? maxAmount = null, Func<int, bool> addCount = null, Action<double> changed = null, int minimumOrder = 1,
+            Action<Action> registerSync = null)
         {
             if (row.Find("Quantity_" + key) != null) return null;
             double amount = S.CartAmount(key);
@@ -185,7 +210,7 @@ namespace PCShopSell.Game.UI
                     double before = S.CartAmount(key);
                     if (!add() || S.CartAmount(key) <= before) break;
                 }
-            }, canAdd: enabled, minimumOrder: minimumOrder, readValue: () => S.CartAmount(key), changed: changed);
+            }, canAdd: enabled, minimumOrder: minimumOrder, readValue: () => S.CartAmount(key), changed: changed, registerSync: registerSync);
         }
 
         private int OnlineQuantity(Window w, Transform row, string key)

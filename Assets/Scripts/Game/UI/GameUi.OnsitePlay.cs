@@ -424,6 +424,13 @@ namespace PCShopSell.Game.UI
             int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, S.CityActivityService(activity));
             string unit = shot.IsFootballPenalty ? "球" : shot.IsBasketball ? "次" : "杆";
             if (!FinishActivityBeforeShowingSettlement(activity.Id, S.FinishOnsiteSport)) return;
+            if ((shot.IsBasketball || shot.IsFootballPenalty) && rounds == total)
+            {
+                SoundFx.Play(Sfx.WhistleLong);
+                if (shot.IsFootballPenalty && shot.Success == total ||
+                    shot.Number == 56 && shot.BasketballPoints > shot.OpponentScore)
+                    _ctrl.PlayStinger(GameController.MusicStinger.Champion);
+            }
             var frame = CopySportFrame(_ctrl.OnsiteTexture);
             _onsiteWindow?.Close();
             ShowSportReceipt(session, activity, frame, headline, $"已用 {rounds} / {total} {unit}");
@@ -465,6 +472,7 @@ namespace PCShopSell.Game.UI
             bool held = !ballGameFinished && (_onsiteHeld || Input.GetKey(KeyCode.Space));
             if (GameSession.IsOnsiteSport(runningActivity))
             {
+                int previousRound = s.Round;
                 if (s.IsFootballPenalty && !ballGameFinished) UpdateFootballAim(s);
                 else if (s.IsBasketball && !ballGameFinished)
                 {
@@ -477,9 +485,22 @@ namespace PCShopSell.Game.UI
                     else if (DirectionalInput.RightPressed) AdjustGolfAim(1);
                 }
                 if (held && !_onsiteWasHeld) S.BeginOnsiteCharge();
-                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot() && s.IsFootballPenalty)
-                    SoundFx.Play(Sfx.Kick);
+                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot())
+                {
+                    if (s.IsFootballPenalty) SoundFx.Play(Sfx.Kick);
+                    else if (s.Number is 57 or 58) SoundFx.Play(Sfx.GolfHit);
+                }
                 S.StepOnsiteSport(dt);
+                var result = S.CurrentOnsite;
+                if (result != null && result.Round > previousRound)
+                {
+                    if (result.IsFootballPenalty)
+                        SoundFx.Play(result.LastSportResult == OnsiteSportResult.Success ? Sfx.GoalCheer : Sfx.CrowdGroan);
+                    else if (result.IsBasketball)
+                        SoundFx.Play(result.BasketballDrill || result.LastSportResult == OnsiteSportResult.Blocked ? Sfx.BasketBounce
+                            : result.LastSportResult == OnsiteSportResult.Success ? Sfx.BasketSwish
+                            : result.SportTargetError < 1.1 ? Sfx.BasketRim : Sfx.CrowdGroan);
+                }
             }
             _onsiteWasHeld=held;s=S.CurrentOnsite;
             if (s == null) { ReturnFromOnsitePlay(); return; }

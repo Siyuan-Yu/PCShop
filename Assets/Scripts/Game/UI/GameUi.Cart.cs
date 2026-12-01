@@ -150,7 +150,8 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         /// <summary>“点一下 1 件、按住多件”的按钮（最多 max）。</summary>
-        private void HoldButton(Window w, Transform parent, string text, Color color, double max, string unit, Func<double, bool> commit, float width, bool enabled = true)
+        private void HoldButton(Window w, Transform parent, string text, Color color, double max, string unit,
+            Func<double, bool> commit, float width, bool enabled = true, bool refreshQuantity = false)
         {
             var b = Ui.Button(parent, text, null, 15, color, enabled && max > 1e-9);
             b.name = "Hold_" + text;
@@ -161,8 +162,9 @@ namespace PCShopSell.Game.UI
             hold.Label = n => n <= 1 ? text : $"{text} ×{n}";
             hold.Commit = n =>
             {
-                commit(Math.Min(n, max));
-                w.RequestRebuild();
+                bool changed = commit(Math.Min(n, max));
+                if (!refreshQuantity) w.RequestRebuild();
+                else if (changed) w.RequestQuantityRebuild(false);
             };
             b.onClick.AddListener(hold.ClickOnce);
             b.Tip($"点一下：1 {unit}；长按连续调整并立即应用，无需输入数量。");
@@ -325,20 +327,22 @@ namespace PCShopSell.Game.UI
             };
         }
 
-        private Button CourierDestinationButton(Transform parent, Window owner, OwnedShop destination, int fontSize, Place residence)
+        private Button CourierDestinationButton(Transform parent, Window owner, OwnedShop destination, int fontSize, Place residence,
+            Action refresh = null)
         {
             string name = residence == null ? S.CourierDestName(destination) : S.PlaceTitle(residence);
+            refresh ??= owner.Rebuild;
             var button = Ui.Button(parent, name + "  ▼", () =>
             {
-                if (residence == null) OpenCourierDestMenu(owner, destination);
-                else OpenTruckDestMenu(owner, residence, forCart: true);
+                if (residence == null) OpenCourierDestMenu(destination, refresh);
+                else OpenTruckDestMenu(owner, residence, forCart: true, refresh: refresh);
             }, fontSize, Ui.FlatRow);
             button.name = "CourierDestination";
             return button;
         }
 
         /// <summary>购物配送地址：家里和各家门店。</summary>
-        private void OpenCourierDestMenu(Window owner, OwnedShop current)
+        private void OpenCourierDestMenu(OwnedShop current, Action refresh)
         {
             int n = 1 + S.MyShopCount;
             OpenWindow("送到哪", 600, 150 + n * 72, w =>
@@ -352,7 +356,7 @@ namespace PCShopSell.Game.UI
                     {
                         S.SetCourierDest(shop);
                         w.Close();
-                        owner?.Rebuild();
+                        refresh();
                     }, 18, Ui.SelectedButton(chosen)), -1, 64);
                 }
                 Option(null);
@@ -364,8 +368,9 @@ namespace PCShopSell.Game.UI
 
         // ---------- 打电话叫货车 ----------
 
-        private void OpenTruckDestMenu(Window owner, Place selected, bool forCart = false)
+        private void OpenTruckDestMenu(Window owner, Place selected, bool forCart = false, Action refresh = null)
         {
+            refresh ??= owner.Rebuild;
             var destinations = S.TruckDestinations.ToArray();
             var residences = destinations.Where(place => place.Kind == PlaceKind.Home).ToArray();
             var shops = destinations.Where(place => place.Kind != PlaceKind.Home).ToArray();
@@ -393,7 +398,7 @@ namespace PCShopSell.Game.UI
                             bool chosenAddress = forCart ? S.SelectCartResidence(address) : S.SelectTruckDestination(address);
                             if (!chosenAddress) { w.Rebuild(); return; }
                             w.Close();
-                            owner.Rebuild();
+                            refresh();
                         }, 17, Ui.SelectedButton(chosen), blocker == null), -1, 58);
                     }
                 }

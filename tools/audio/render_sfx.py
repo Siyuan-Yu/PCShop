@@ -1,7 +1,7 @@
 """PCShop 音效库生成。
 
 输出：
-  Assets/Resources/Sfx/<枚举名>.wav              单声道 44.1 kHz，约 90 个短音效，文件名与 Sfx 枚举名一致
+  Assets/Resources/Sfx/<枚举名>.wav              单声道 44.1 kHz，文件名与 Sfx 枚举名一致
   Assets/Resources/Sfx/Ambience/<名字>.wav        6 条可循环的环境声床
   Assets/Scripts/Game/Runtime/SoundFx.Catalog.g.cs  Sfx 枚举与每个音效的音量、冷却（自动生成，勿手改）
   docs/audio/音效清单.md                            每个音效的用途、触发位置、是否已接线（自动生成，勿手改）
@@ -10,8 +10,11 @@
 风格：圆润、温暖、偏短，高频柔和；和主旋律「小店动机」D-G-B 同一调性（G 大调）。
 
 运行：python tools/audio/render_sfx.py   需要 NumPy、SciPy
+仅更新清单与代码：python tools/audio/render_sfx.py --catalog-only
 """
 from pathlib import Path
+import argparse
+import json
 import wave
 import zlib
 import numpy as np
@@ -1055,110 +1058,110 @@ def a_night(d):
 # (枚举名, 分类, 增益, 冷却秒, 构造函数, 用途, 建议触发位置, 已接线)
 CATALOG = [
     # 旧音效（重做，枚举名不变，已接线）
-    ("Click", "界面", .26, .065, s_click, "按钮点击", "Ui.FlatSkin.cs 按钮点击（已接线）", True),
-    ("Coin", "经济", .62, .28, s_coin, "顾客付款、拼装小游戏得分", "GameController.cs 顾客付款事件；BuildMinigame.cs（已接线）", True),
-    ("Bell", "场景", .45, .8, s_bell, "顾客进店门铃", "GameController.cs ShopGuestEvent.Entered（已接线）", True),
-    ("Error", "界面", .54, .25, s_error, "操作失败、条件不满足", "GameController.OnFailed 等（已接线）", True),
-    ("Success", "界面", .5, .2, s_success, "任务完成、一般成功", "GameUi.Quests.cs；GameController.cs（已接线）", True),
-    ("Purchase", "经济", .6, .2, s_purchase, "下单、批发、购物车结算", "GameUi.Cart.cs / Wholesale / OnlineParcels（已接线）", True),
-    ("Arrival", "场景", .5, .35, s_arrival, "到达目的地、顾客到店", "GameController.cs TripArrived、CityLife（已接线）", True),
-    ("Notification", "界面", .48, .3, s_notification, "一般通知", "GameController.cs Notice（已接线）", True),
-    ("ShopGuestLeaves", "场景", .44, .85, s_guestleaves, "顾客离店", "GameController.cs ShopGuestEvent.Left（已接线）", True),
-    ("Cooking", "场景", .36, 1.7, s_cooking, "餐厅出餐煎炒", "ShopInteriorView.RestaurantWork.cs（已接线）", True),
-    ("Dining", "场景", .3, 3.2, s_dining, "餐厅用餐碰杯", "ShopInteriorView.RestaurantWork.cs（已接线）", True),
-    ("CatMeow", "场景", .46, 4, s_catmeow, "猫叫", "ShopInteriorView.Pets.cs（已接线）", True),
-    ("DogBark", "场景", .4, 4, s_dogbark, "狗叫", "ShopInteriorView.Pets.cs（已接线）", True),
-    ("PhoneRing", "场景", .5, .85, s_phonering, "来电", "GameUi.Districts.cs（已接线）", True),
-    ("PartLatch", "场景", .55, .08, s_partlatch, "装机配件扣合", "BuildMinigame.cs（已接线）", True),
-    ("BoxOpen", "场景", .46, .23, s_boxopen, "拆箱", "（已定义，调用点待 Codex 确认；搜索拆箱流程）", False),
-    ("StockThud", "场景", .48, .22, s_stockthud, "放货上架", "ShopInteriorView.Interactions.cs（已接线）", True),
-    ("FloatSplash", "钓鱼", .46, .25, s_floatsplash, "鱼漂入水", "GameUi.Fishing.cs FishingPhase.Waiting（已接线）", True),
-    ("FishBite", "钓鱼", .5, .35, s_fishbite, "鱼咬钩", "GameUi.Fishing.cs FishingPhase.Bite（已接线）", True),
-    ("Reel", "钓鱼", .43, .22, s_reel, "收线", "GameUi.Fishing.cs FishingPhase.Fighting（已接线）", True),
-    ("Paddle", "场景", .37, .26, s_paddle, "划桨", "GameUi.ParkRowing.cs（已接线）", True),
-    ("Kick", "运动", .54, .16, s_kick, "踢球", "GameController.FiveAside.cs、GameUi.OnsitePlay.cs（已接线）", True),
-    ("TyreScrub", "运动", .24, .24, s_tyrescrub, "赛车轮胎摩擦", "RaceTrackView.cs（已接线）", True),
+    ("Click", "界面", .26, .065, s_click, "按钮点击", "Ui.FlatSkin.cs 按钮点击", True),
+    ("Coin", "经济", .62, .28, s_coin, "顾客付款、拼装小游戏得分", "GameController.cs 顾客付款事件；BuildMinigame.cs", True),
+    ("Bell", "场景", .45, .8, s_bell, "顾客进店门铃", "GameController.cs ShopGuestEvent.Entered", True),
+    ("Error", "界面", .54, .25, s_error, "操作失败、条件不满足", "GameController.OnFailed 等", True),
+    ("Success", "界面", .5, .2, s_success, "任务完成、一般成功", "GameUi.Quests.cs；GameController.cs", True),
+    ("Purchase", "经济", .6, .2, s_purchase, "下单、批发、购物车结算", "GameUi.Cart.cs / Wholesale / OnlineParcels", True),
+    ("Arrival", "场景", .5, .35, s_arrival, "到达目的地、顾客到店", "GameController.OnTripArrived；露天地点到达", True),
+    ("Notification", "界面", .48, .3, s_notification, "一般通知", "GameController.OnEventCgNotice 普通带图通知", True),
+    ("ShopGuestLeaves", "场景", .44, .85, s_guestleaves, "顾客离店", "GameController.cs ShopGuestEvent.Left", True),
+    ("Cooking", "场景", .36, 1.7, s_cooking, "餐厅出餐煎炒", "ShopInteriorView.RestaurantWork.cs", True),
+    ("Dining", "场景", .3, 3.2, s_dining, "餐厅用餐碰杯", "ShopInteriorView.RestaurantWork.cs", True),
+    ("CatMeow", "场景", .46, 4, s_catmeow, "猫叫", "ShopInteriorView.Pets.cs", True),
+    ("DogBark", "场景", .4, 4, s_dogbark, "狗叫", "ShopInteriorView.Pets.cs", True),
+    ("PhoneRing", "场景", .5, .85, s_phonering, "来电", "GameUi.Districts.cs", True),
+    ("PartLatch", "场景", .55, .08, s_partlatch, "装机配件扣合", "BuildMinigame.cs", True),
+    ("BoxOpen", "场景", .46, .23, s_boxopen, "拆箱", "GameUi.Home 打开住所纸箱储物", True),
+    ("StockThud", "场景", .48, .22, s_stockthud, "放货上架", "ShopInteriorView.Interactions.cs", True),
+    ("FloatSplash", "钓鱼", .46, .25, s_floatsplash, "鱼漂入水", "GameUi.Fishing.cs FishingPhase.Waiting", True),
+    ("FishBite", "钓鱼", .5, .35, s_fishbite, "鱼咬钩", "GameUi.Fishing.cs FishingPhase.Bite", True),
+    ("Reel", "钓鱼", .43, .22, s_reel, "收线", "GameUi.Fishing.cs FishingPhase.Fighting", True),
+    ("Paddle", "场景", .37, .26, s_paddle, "划桨", "GameUi.ParkRowing.cs", True),
+    ("Kick", "运动", .54, .16, s_kick, "踢球", "GameController.FiveAside.cs、GameUi.OnsitePlay.cs", True),
+    ("TyreScrub", "运动", .24, .24, s_tyrescrub, "赛车轮胎摩擦", "RaceTrackView.cs", True),
     # 新增：界面
-    ("WindowOpen", "界面", .3, .12, s_windowopen, "窗口弹出", "GameUi.cs OpenWindow（约 1155 行），仅在 animateOpen 且非 systemWindow 时", False),
-    ("WindowClose", "界面", .28, .12, s_windowclose, "窗口关闭", "GameUi.cs CloseWindow（约 1302 行）", False),
-    ("TabSwitch", "界面", .26, .08, s_tabswitch, "页签切换", "Ui 的 Tab 控件；GameUi.Employees/Bank/InformationHub/Racing 里的局部 Tab 方法", False),
-    ("ToggleOn", "界面", .28, .08, s_toggleon, "开关打开、勾选", "Ui 的开关/复选控件（搜索 Toggle、Checkbox）", False),
-    ("ToggleOff", "界面", .28, .08, s_toggleoff, "开关关闭、取消勾选", "同上", False),
-    ("SliderTick", "界面", .2, .05, s_slidertick, "滑条或数量步进一格", "GameUi.Quantities.cs 步进、音量滑条", False),
-    ("Confirm", "界面", .42, .2, s_confirm, "重要确认：贷款、签约、结算", "GameUi.Loans.cs ConfirmLoanApplication、PropertyContract 等确认按钮", False),
-    ("Cancel", "界面", .3, .15, s_cancel, "取消、返回", "各确认窗口的取消按钮", False),
-    ("PopupAlert", "界面", .46, .4, s_popupalert, "重要弹窗：事件、通知卡", "GameController.cs OnEventRaised（约 1578 行）、GameSession.Popup", False),
-    ("DaySettle", "界面", .5, 1.0, s_daysettle, "日结报表弹出", "ShopSimulation.DayClosed 对应的日报窗口", False),
+    ("WindowOpen", "界面", .3, .12, s_windowopen, "窗口弹出", "GameUi.OpenWindow 首次打开普通窗口", True),
+    ("WindowClose", "界面", .28, .12, s_windowclose, "窗口关闭", "GameUi.CloseWindow 手动关闭窗口", True),
+    ("TabSwitch", "界面", .26, .08, s_tabswitch, "页签切换", "Ui.FlatSkin 页签按钮", True),
+    ("ToggleOn", "界面", .28, .08, s_toggleon, "开关打开、勾选", "GameUi.AgencyMap 启用街道人流图层", True),
+    ("ToggleOff", "界面", .28, .08, s_toggleoff, "开关关闭、取消勾选", "GameUi.AgencyMap 关闭街道人流图层", True),
+    ("SliderTick", "界面", .2, .05, s_slidertick, "滑条或数量步进一格", "GameUi.Quantities 调整数量；MainMenu 音量每跨 5%", True),
+    ("Confirm", "界面", .42, .2, s_confirm, "重要确认：签约、结算", "GameUi 确认操作或签约，无更具体操作音时", True),
+    ("Cancel", "界面", .3, .15, s_cancel, "取消、返回", "GameUi 取消确认、签约或借款申请", True),
+    ("PopupAlert", "界面", .46, .4, s_popupalert, "重要弹窗：事件、通知卡", "GameUi.OpenPopup、ShowEvent，无专属提示音时", True),
+    ("DaySettle", "界面", .5, 1.0, s_daysettle, "日结报表弹出", "GameSession.Shops 当前店铺日结", True),
     # 新增：经济
-    ("MoneyIn", "经济", .5, .25, s_moneyin, "收到钱：租金、分红、卖出", "Ledger 入账提示；GameUi.MoneyEvents.cs", False),
-    ("MoneyOut", "经济", .42, .25, s_moneyout, "付出钱：房租、罚款、还款", "同上", False),
-    ("CashRegister", "经济", .5, .3, s_cashregister, "批量成交、收银", "ShopSimulation.BulkSalePaid；店内大额成交", False),
-    ("Payday", "经济", .5, 1.0, s_payday, "发工资、月结", "GameSession.Payroll.cs 发薪完成提示", False),
-    ("StockTrade", "经济", .46, .3, s_stocktrade, "证券买入、卖出成交", "GameUi.StockMarket.cs Trade（约 44 行）、StockPhone", False),
-    ("LoanApproved", "经济", .5, .5, s_loanapproved, "贷款批准", "GameUi.Loans.cs ConfirmLoanApplication 成功分支", False),
-    ("Hire", "经济", .48, .5, s_hire, "招到员工", "GameUi.Employees.cs 招聘成功", False),
-    ("ExpandShop", "经济", .55, 1.0, s_expandshop, "店铺扩建或开新店", "GameController.cs OnShopExpanded（约 1622 行）", False),
-    ("OrderPlaced", "经济", .36, .3, s_orderplaced, "客户下单", "ShopSimulation.OrderPlaced（Game 层尚未订阅）", False),
-    ("OrderDone", "经济", .48, .4, s_orderdone, "订单交付", "ShopSimulation.OrderCompleted", False),
-    ("OrderExpired", "经济", .4, .4, s_orderexpired, "订单过期或取消", "ShopSimulation.OrderExpired / OrderCancelled", False),
+    ("MoneyIn", "经济", .5, .25, s_moneyin, "收到钱：租金、分红、卖出", "GameController.OnLedgerAudio 租金、分红等入账", True),
+    ("MoneyOut", "经济", .42, .25, s_moneyout, "付出钱：房租、罚款、还款", "GameController.OnLedgerAudio 房租、罚款和还款扣款", True),
+    ("CashRegister", "经济", .5, .3, s_cashregister, "批量成交、收银", "GameSession.Shops 当前店铺批量成交", True),
+    ("Payday", "经济", .5, 1.0, s_payday, "发工资、月结", "GameController.OnLedgerAudio 发薪或打工工资到账", True),
+    ("StockTrade", "经济", .46, .3, s_stocktrade, "证券买入、卖出成交", "GameController.OnLedgerAudio 证券或指数成交、做空结算", True),
+    ("LoanApproved", "经济", .5, .5, s_loanapproved, "贷款批准", "GameController.OnLedgerAudio 贷款到账", True),
+    ("Hire", "经济", .48, .5, s_hire, "招到员工", "GameSession 员工录用或首次排班成功", True),
+    ("ExpandShop", "经济", .55, 1.0, s_expandshop, "店铺扩建", "GameController.OnShopExpanded 店铺扩建成功", True),
+    ("OrderPlaced", "经济", .36, .3, s_orderplaced, "客户下单", "GameSession.Shops 客户订单生成", True),
+    ("OrderDone", "经济", .48, .4, s_orderdone, "订单交付", "GameSession.Shops 客户订单交付", True),
+    ("OrderExpired", "经济", .4, .4, s_orderexpired, "订单过期或取消", "GameSession.Shops 订单过期或取消", True),
     # 新增：时间与存档
-    ("NewDay", "时间", .5, 2.0, s_newday, "新的一天", "GameController.cs OnDayAdvanced（约 1753 行）", False),
-    ("NightFall", "时间", .45, 2.0, s_nightfall, "到 20:00 进入夜晚", "GameSession.Clock 小时跨 20 点；与 Evening 配乐切换一致", False),
-    ("WakeUp", "时间", .42, 1.5, s_wakeup, "睡醒、休息结束", "GameUi.Home.cs OnResidenceSleepFinished（约 78 行）", False),
-    ("Autosave", "时间", .2, 1.0, s_autosave, "自动存档指示", "GameController.cs 自动存档执行处", False),
-    ("SaveDone", "时间", .34, .6, s_savedone, "手动存档完成", "GameUi.SaveSlots.cs 存档成功", False),
+    ("NewDay", "时间", .5, 2.0, s_newday, "新的一天", "GameController.OnNewDayAudio 清醒跨日", True),
+    ("NightFall", "时间", .45, 2.0, s_nightfall, "到 20:00 进入夜晚", "GameController.UpdateClockAudio 跨过 20:00", True),
+    ("WakeUp", "时间", .42, 1.5, s_wakeup, "睡醒、休息结束", "GameUi.Home 结束睡眠并进入起床画面", True),
+    ("Autosave", "时间", .2, 1.0, s_autosave, "自动存档指示", "GameController 自动存档成功", True),
+    ("SaveDone", "时间", .34, .6, s_savedone, "手动存档完成", "GameController 手动存档成功", True),
     # 新增：家与世界
-    ("FurniturePlace", "家居", .5, .15, s_furnitureplace, "摆放家具、货架", "GameController.Placement.cs 放置确认", False),
-    ("FurnitureRotate", "家居", .32, .1, s_furniturerotate, "旋转", "GameController.Placement.cs 旋转", False),
-    ("FurnitureRemove", "家居", .4, .15, s_furnitureremove, "收起或出售家具", "GameController.Placement.cs；GameUi.FurnitureBuyback.cs", False),
-    ("DoorOpen", "场景", .4, .5, s_dooropen, "开门进入室内", "GameController.CityLife.cs 进入地点；ShopInteriorView", False),
-    ("Doorbell", "场景", .46, 2.0, s_doorbell, "快递员或访客按门铃", "GameSession.Courier.cs 送达；客人来访", False),
-    ("ParcelDrop", "场景", .5, .4, s_parceldrop, "包裹到货放下", "GameUi.OnlineParcels.cs 收货", False),
-    ("CameraShutter", "场景", .46, .3, s_camerashutter, "拍照", "GameUi.OnsitePlay.cs 保存照片（约 527 行附近）", False),
+    ("FurniturePlace", "家居", .5, .15, s_furnitureplace, "摆放家具、货架", "GameController.Placement 摆放成功", True),
+    ("FurnitureRotate", "家居", .32, .1, s_furniturerotate, "旋转", "GameController.Placement 旋转摆放预览", True),
+    ("FurnitureRemove", "家居", .4, .15, s_furnitureremove, "收起或出售家具", "GameController.Placement 收起；GameUi.FurnitureBuyback 发出回收", True),
+    ("DoorOpen", "场景", .4, .5, s_dooropen, "开门进入室内", "GameController.ShowEnteredPlace 进入室内", True),
+    ("Doorbell", "场景", .46, 2.0, s_doorbell, "快递员按门铃", "GameSession.Home 包裹送达且玩家在收件地点", True),
+    ("ParcelDrop", "场景", .5, .4, s_parceldrop, "包裹到货放下", "GameSession.Home 包裹送达且玩家不在收件地点", True),
+    ("CameraShutter", "场景", .46, .3, s_camerashutter, "拍照", "GameController.OnsitePlay 保存照片成功", True),
     # 新增：赛车与球类
-    ("RaceBeep", "运动", .5, .5, s_racebeep, "起跑倒计时 3、2、1", "GameUi.Racing.cs 约 870 行 lights 变化时", False),
-    ("RaceGo", "运动", .56, .8, s_racego, "起跑 GO", "同上，lights 变为 0 且 ShowGo", False),
-    ("RaceFinish", "运动", .55, 2.0, s_racefinish, "冲线、完赛", "GameUi.Racing.cs 结算窗口（约 919 行）", False),
-    ("RaceCrash", "运动", .6, .6, s_racecrash, "碰撞", "RaceSimulation.Contacts.cs 碰撞计数增加处", False),
-    ("RaceLap", "运动", .42, .8, s_racelap, "完成一圈", "GameUi.Racing.cs race.Lap 变化时", False),
-    ("WhistleShort", "运动", .46, .5, s_whistleshort, "哨声：开球、犯规", "GameUi.FiveAside.cs / FootballPenalty.cs 开球和判罚", False),
-    ("WhistleLong", "运动", .5, 1.5, s_whistlelong, "终场哨", "GameUi.FiveAside.cs 全场结束（约 165 行）", False),
-    ("GoalCheer", "运动", .55, 2.0, s_goalcheer, "进球欢呼", "GameUi.FiveAside.cs 约 137 到 143 行 scored 分支；点球命中；篮球投中", False),
-    ("CrowdGroan", "运动", .5, 2.0, s_crowdgroan, "没进的叹息", "点球被扑出或射偏；篮球不中（OnsiteSportResult.Miss、Blocked）", False),
-    ("BasketBounce", "运动", .5, .2, s_basketbounce, "篮球落地", "GameUi.OnsitePlay.cs 篮球练习与比赛", False),
-    ("BasketSwish", "运动", .42, .5, s_basketswish, "空心入网", "OnsiteSportResult 命中", False),
-    ("BasketRim", "运动", .48, .5, s_basketrim, "打铁", "OnsiteSportResult 擦筐未进", False),
-    ("GolfHit", "运动", .5, .3, s_golfhit, "高尔夫击球", "GameUi.OnsitePlay.cs 编号 57、58 的击球", False),
+    ("RaceBeep", "运动", .5, .5, s_racebeep, "起跑倒计时 3、2、1", "GameController.Racing 起跑灯 3、2、1", True),
+    ("RaceGo", "运动", .56, .8, s_racego, "起跑 GO", "GameController.Racing 起跑灯归零", True),
+    ("RaceFinish", "运动", .55, 2.0, s_racefinish, "冲线、完赛", "GameController.Racing 有效完赛", True),
+    ("RaceCrash", "运动", .6, .6, s_racecrash, "碰撞", "GameController.Racing 碰撞计数增加", True),
+    ("RaceLap", "运动", .42, .8, s_racelap, "完成一圈", "GameController.Racing 完成非末圈", True),
+    ("WhistleShort", "运动", .46, .5, s_whistleshort, "开球短哨", "GameController.FiveAside 开球", True),
+    ("WhistleLong", "运动", .5, 1.5, s_whistlelong, "终场哨", "GameController.FiveAside、GameUi.OnsitePlay 球赛结束", True),
+    ("GoalCheer", "运动", .55, 2.0, s_goalcheer, "进球欢呼", "GameController.FiveAside 玩家进球；GameUi.OnsitePlay 点球命中", True),
+    ("CrowdGroan", "运动", .5, 2.0, s_crowdgroan, "没进的叹息", "球赛对方进球、点球落空或篮球偏出", True),
+    ("BasketBounce", "运动", .5, .2, s_basketbounce, "篮球落地", "GameUi.OnsitePlay 篮球运球练习或投篮被封盖", True),
+    ("BasketSwish", "运动", .42, .5, s_basketswish, "空心入网", "GameUi.OnsitePlay 投篮命中", True),
+    ("BasketRim", "运动", .48, .5, s_basketrim, "打铁", "GameUi.OnsitePlay 投篮擦筐未中", True),
+    ("GolfHit", "运动", .5, .3, s_golfhit, "高尔夫击球", "GameUi.OnsitePlay 第 57、58 项高尔夫活动出杆", True),
     # 新增：休闲娱乐
-    ("PachinkoLaunch", "休闲", .42, .12, s_pachinkolaunch, "弹珠发射", "PachinkoRoomView.cs 发射", False),
-    ("PachinkoPin", "休闲", .26, .04, s_pachinkopin, "弹珠撞钉", "PachinkoRoomView.cs 碰撞，限频", False),
-    ("PachinkoWin", "休闲", .56, 1.5, s_pachinkowin, "钢珠大奖", "GameSession.PachinkoBusiness / LeisureMachines.cs 中奖", False),
-    ("ClawMove", "休闲", .3, .6, s_clawmove, "夹娃娃机移动", "GiftClawCabinet.cs", False),
-    ("ClawGrab", "休闲", .42, .3, s_clawgrab, "抓取", "GiftClawCabinet.cs", False),
-    ("ClawWin", "休闲", .5, 1.0, s_clawwin, "抓到娃娃", "GiftClawCabinet.cs", False),
-    ("CardDeal", "休闲", .4, .1, s_carddeal, "发牌", "LeisurePoker.cs 对应界面", False),
-    ("ChipDrop", "休闲", .4, .1, s_chipdrop, "下注筹码", "LeisurePoker.cs 对应界面", False),
-    ("BilliardHit", "休闲", .46, .15, s_billiardhit, "台球击球、碰球", "LeisureBilliards.cs 对应界面", False),
-    ("BilliardPocket", "休闲", .46, .3, s_billiardpocket, "台球进袋", "LeisureBilliards.cs 对应界面", False),
-    ("ScratchRub", "休闲", .3, .15, s_scratchrub, "刮刮乐刮擦", "ScratchTicketGraphic.cs Scratch（约 46 行），限频", False),
-    ("ScratchWin", "休闲", .5, .8, s_scratchwin, "刮中奖", "ScratchTicketGraphic.cs 开奖", False),
-    ("AmusementBell", "休闲", .44, 1.5, s_amusementbell, "游乐场项目开始或结束", "GameUi.Amusement.cs", False),
+    ("PachinkoLaunch", "休闲", .42, .12, s_pachinkolaunch, "弹珠发射", "GameUi.LeisureGames 实际发射钢珠", True),
+    ("PachinkoPin", "休闲", .26, .04, s_pachinkopin, "弹珠撞钉", "GameUi.LeisureGames 实际撞击钉柱", True),
+    ("PachinkoWin", "休闲", .56, 1.5, s_pachinkowin, "钢珠返奖", "GameUi.LeisureGames 返奖珠结算", True),
+    ("ClawMove", "休闲", .3, .6, s_clawmove, "夹娃娃机移动", "GameUi.LeisureGames 夹爪位置变化", True),
+    ("ClawGrab", "休闲", .42, .3, s_clawgrab, "抓取", "GameUi.LeisureGames 夹爪开始下降", True),
+    ("ClawWin", "休闲", .5, 1.0, s_clawwin, "抓到娃娃", "GameUi.LeisureGames 抓取到奖品", True),
+    ("CardDeal", "休闲", .4, .1, s_carddeal, "发牌", "GameUi.LeisureGames 开局、新一手及翻公共牌", True),
+    ("ChipDrop", "休闲", .4, .1, s_chipdrop, "下注筹码", "GameUi.LeisureGames 下注或跟注实际投入筹码", True),
+    ("BilliardHit", "休闲", .46, .15, s_billiardhit, "台球击球、碰球", "GameUi.LeisureGames 出杆或球与球有效碰撞", True),
+    ("BilliardPocket", "休闲", .46, .3, s_billiardpocket, "台球进袋", "GameUi.LeisureGames 球落袋", True),
+    ("ScratchRub", "休闲", .3, .15, s_scratchrub, "刮刮乐刮擦", "ScratchTicketGraphic 刮开新位置", True),
+    ("ScratchWin", "休闲", .5, .8, s_scratchwin, "刮中奖", "GameController.OnLedgerAudio 中奖金额到账", True),
+    ("AmusementBell", "休闲", .44, 1.5, s_amusementbell, "游乐场项目开始", "GameUi.Amusement 进入项目镜头", True),
     # 新增：钓鱼
-    ("FishingCast", "钓鱼", .44, .5, s_fishingcast, "抛竿", "GameUi.Fishing.cs 抛竿处", False),
-    ("FishCatch", "钓鱼", .52, 1.0, s_fishcatch, "钓到鱼", "GameUi.Fishing.cs 成功收竿", False),
-    ("FishEscape", "钓鱼", .44, .6, s_fishescape, "鱼脱钩、断线", "GameUi.Fishing.cs 失败收竿", False),
+    ("FishingCast", "钓鱼", .44, .5, s_fishingcast, "抛竿", "GameUi.Fishing 进入抛竿阶段", True),
+    ("FishCatch", "钓鱼", .52, 1.0, s_fishcatch, "钓到鱼", "GameUi.Fishing 成功收竿", True),
+    ("FishEscape", "钓鱼", .44, .6, s_fishescape, "鱼脱钩、断线", "GameUi.Fishing 鱼脱钩或断线", True),
     # 新增：直播间礼物 6 档，与 docs/art-direction/concept/直播间送礼物-20261202 的六档一一对应
-    ("Gift1", "直播", .36, .15, s_gift(1), "礼物 1：加油牌（10 元）", "GameUi.KolViewer.cs OpenKolGift / PlayKolGiftFx", False),
-    ("Gift2", "直播", .4, .15, s_gift(2), "礼物 2：热奶茶（50 元）", "同上", False),
-    ("Gift3", "直播", .44, .15, s_gift(3), "礼物 3：应援灯（100 元）", "同上", False),
-    ("Gift4", "直播", .5, .15, s_gift(4), "礼物 4：鲜花束（500 元）", "同上", False),
-    ("Gift5", "直播", .54, .15, s_gift(5), "礼物 5：星光礼盒（1,000 元）", "同上", False),
-    ("Gift6", "直播", .6, .15, s_gift(6), "礼物 6：夜空烟花（5,000 元）", "同上", False),
+    ("Gift1", "直播", .36, .15, s_gift(1), "礼物 1：加油牌（10 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
+    ("Gift2", "直播", .4, .15, s_gift(2), "礼物 2：热奶茶（50 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
+    ("Gift3", "直播", .44, .15, s_gift(3), "礼物 3：应援灯（100 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
+    ("Gift4", "直播", .5, .15, s_gift(4), "礼物 4：鲜花束（500 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
+    ("Gift5", "直播", .54, .15, s_gift(5), "礼物 5：星光礼盒（1,000 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
+    ("Gift6", "直播", .6, .15, s_gift(6), "礼物 6：夜空烟花（5,000 元）", "GameUi.KolGifts.PlayKolGiftFx 送礼成功，按档播放", True),
     # 新增：社交与其他
-    ("MessageIn", "社交", .36, .3, s_messagein, "手机收到消息", "GameUi.Phone.cs 新消息", False),
-    ("MessageOut", "社交", .3, .2, s_messageout, "手机发出消息", "GameUi.Phone.cs 发送", False),
-    ("Heart", "社交", .46, .6, s_heart, "好感度上升、约会心动", "GameSession.Romance.cs / GameUi.PartnerDates.cs 好感度变化", False),
-    ("LevelUp", "社交", .55, 2.0, s_levelup, "里程碑、阶段解锁", "Quests 阶段完成、CommunityUnlocked（GameController.cs 约 209 行）", False),
+    ("MessageIn", "社交", .36, .3, s_messagein, "手机收到消息", "带手机消息插图的随机事件或通知", True),
+    ("MessageOut", "社交", .3, .2, s_messageout, "手机发出消息", "GameUi.CityLifePanels 成功发送邀约", True),
+    ("Heart", "社交", .46, .6, s_heart, "好感度上升、约会心动", "GameSession.Romance 关键关系进展成功", True),
+    ("LevelUp", "社交", .55, 2.0, s_levelup, "里程碑、阶段解锁", "GameController.CityLife 新片区解锁", True),
 ]
 
 AMBIENCE = [
@@ -1212,7 +1215,17 @@ def write_catalog():
               "        private static (float gain, float cooldown) Tuning(Sfx sfx) => sfx switch", "        {"]
     for n, _, g, cd, *_ in CATALOG:
         lines.append(f"            Sfx.{n} => ({g:.2f}f, {cd:.3f}f),")
-    lines += ["            _ => (0.60f, 0.20f)", "        };", "    }", "}", ""]
+    lines += ["            _ => (0.60f, 0.20f)", "        };", "", "#if UNITY_EDITOR",
+              "        internal static readonly (Sfx Cue, string Category, string Description)[] PreviewCatalog =",
+              "        {"]
+    for n, cat, _, _, _, desc, _, _ in CATALOG:
+        lines.append(f"            (Sfx.{n}, {json.dumps(cat, ensure_ascii=False)}, {json.dumps(desc, ensure_ascii=False)}),")
+    lines += ["        };", "",
+              "        internal static readonly (string Name, string Description)[] AmbiencePreviewCatalog =",
+              "        {"]
+    for n, _, _, desc, _ in AMBIENCE:
+        lines.append(f"            ({json.dumps(n)}, {json.dumps(desc, ensure_ascii=False)}),")
+    lines += ["        };", "#endif", "    }", "}", ""]
     CATALOG_CS.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -1222,16 +1235,16 @@ def write_markdown():
              "> 由 `tools/audio/render_sfx.py` 自动生成，请勿手改。要改请改脚本并重跑。", "",
              f"共 {len(CATALOG)} 个短音效（已接线 {wired}，待接线 {len(CATALOG) - wired}）和 {len(AMBIENCE)} 条环境声。",
              "文件在 `Assets/Resources/Sfx/<枚举名>.wav`，环境声在 `Assets/Resources/Sfx/Ambience/`。", "",
-             "## 短音效", "", "| 枚举名 | 分类 | 用途 | 建议触发位置 | 状态 |", "|---|---|---|---|---|"]
+             "## 短音效", "", "| 枚举名 | 分类 | 用途 | 触发位置 | 状态 |", "|---|---|---|---|---|"]
     for n, cat, g, cd, _, desc, hook, w in CATALOG:
         lines.append(f"| `{n}` | {cat} | {desc} | {hook} | {'已接线' if w else '待接线'} |")
-    lines += ["", "## 环境声（循环）", "", "| 文件 | 内容 | 建议使用场景 | 状态 |", "|---|---|---|---|"]
+    lines += ["", "## 环境声（循环）", "", "| 文件 | 内容 | 使用场景 | 状态 |", "|---|---|---|---|"]
     for n, _, d, desc, use in AMBIENCE:
-        lines.append(f"| `Ambience/{n}.wav`（{d} 秒） | {desc} | {use} | 待接线 |")
+        lines.append(f"| `Ambience/{n}.wav`（{d} 秒） | {desc} | {use} | 已接线 |")
     CATALOG_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main():
+def render_audio():
     for name, cat, g, cd, fn, desc, hook, w in CATALOG:
         seed_for(name)
         x = finalize(fn(), .7)
@@ -1243,9 +1256,10 @@ def main():
         x = x / max(np.abs(x).max(), 1e-9) * .5
         write_wav(AMB / (name + ".wav"), resample_poly(x, 1, 2), SR // 2)
         print(f"{name}: {d} 秒（环境声）")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog-only", action="store_true", help="只更新清单和 C#，保留现有音频文件。")
+    if not parser.parse_args().catalog_only:
+        render_audio()
     write_catalog()
     write_markdown()
-
-
-if __name__ == "__main__":
-    main()

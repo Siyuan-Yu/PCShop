@@ -59,8 +59,8 @@ namespace PCShopSell.Game.UI
             var layout = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.padding = new RectOffset(8, 8, 1, 1); layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false; layout.childAlignment = TextAnchor.MiddleCenter;
-            Ui.Label(chip, text, 13, TextAnchor.MiddleCenter, WbKindInk(kind)).horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Size(chip, -1, 22, 0);
+            Ui.Label(chip, text, Ui.SecondaryTextSize, TextAnchor.MiddleCenter, WbKindInk(kind)).horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Size(chip, -1, 24, 0);
         }
 
         private static RectTransform WbFlex(Transform parent) { var spacer = Ui.Rect(parent, "Spacer"); Ui.Size(spacer, 0, -1, 1); return spacer; }
@@ -102,12 +102,13 @@ namespace PCShopSell.Game.UI
         /// <summary>表格行：第一格靠左并占满剩余宽度，其余格固定宽度、右对齐。header 为灰色小字表头。</summary>
         private static RectTransform WbTable(Transform parent, string[] cells, float[] widths, bool header = false, Color[] inks = null, float height = 0, string itemKey = null)
         {
-            var row = Ui.Row(parent, height > 0 ? height : header ? 22 : 34, 10);
+            var row = Ui.Row(parent, height > 0 ? height : header ? 25 : 34, 10);
             if (itemKey != null) ItemPortrait(row, itemKey, 30);
             for (int i = 0; i < cells.Length; i++)
             {
                 Color ink = header ? WbDim : (inks != null && i < inks.Length && inks[i].a > 0 ? inks[i] : WbInk);
-                var text = Ui.Label(row, cells[i], header ? 13 : 16, i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, ink);
+                var text = Ui.Label(row, cells[i], header ? Ui.SecondaryTextSize : Ui.CompactButtonTextSize,
+                    i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, ink);
                 text.horizontalOverflow = i == 0 ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
                 if (i == 0) Ui.Size(text, 0, -1, 1); else Ui.Size(text, widths[i - 1], -1, 0);
             }
@@ -125,7 +126,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(bar, -1, 34, 0);
             Ui.Size(Ui.Panel(bar, "Rail", Ui.InfoInk), 5, -1, 0);
             var head = Ui.Label(bar, title, 17, TextAnchor.MiddleLeft, Ui.TextColor); head.fontStyle = FontStyle.Bold; head.horizontalOverflow = HorizontalWrapMode.Overflow; Ui.Size(head, -1, -1, 0);
-            var dim = Ui.Label(bar, info, 13, TextAnchor.MiddleLeft, WbDim); dim.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var dim = Ui.Label(bar, info, Ui.SecondaryTextSize, TextAnchor.MiddleLeft, WbDim); dim.horizontalOverflow = HorizontalWrapMode.Overflow;
             WbFlex(bar);
             if (!string.IsNullOrEmpty(chipText)) WbChip(bar, chipText, chipKind);
             if (click != null)
@@ -153,8 +154,10 @@ namespace PCShopSell.Game.UI
         private static void WbCell(Transform parent, string head, string value, float width = 120, Color? valueColor = null)
         {
             var cell = Ui.Rect(parent, "Cell_" + head); Ui.VList(cell, 0, 0); Ui.Size(cell, width, -1, 0);
-            Ui.Size(Ui.Label(cell, head, 13, TextAnchor.MiddleLeft, WbDim), -1, 17);
-            var text = Ui.Label(cell, value, 16, TextAnchor.MiddleLeft, valueColor ?? WbInk); text.horizontalOverflow = HorizontalWrapMode.Overflow; Ui.Size(text, -1, 22);
+            Ui.Size(Ui.Label(cell, head, Ui.SecondaryTextSize, TextAnchor.MiddleLeft, WbDim), -1, 20);
+            var text = Ui.Label(cell, value, Ui.BodyTextSize, TextAnchor.MiddleLeft, valueColor ?? WbInk);
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Size(text, -1, 22);
         }
     }
 }

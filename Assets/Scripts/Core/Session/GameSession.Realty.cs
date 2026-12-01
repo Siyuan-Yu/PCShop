@@ -373,6 +373,7 @@ namespace PCShopSell.Core.Session
         public bool DebugRentStarterShop(bool computerScenario = false)
         {
             if (Lease != null) return false;
+            Flags.Add(AchievementDebugFlag);
             Place start = City.PlayerShop();
             Money rent=ShopRentQuote(start);
             PaySigning(rent, start);

@@ -471,17 +471,32 @@ namespace PCShopSell.Game.UI
                         else if (offer.Kind == PurchaseGoodsKind.Gift)
                             details += $" · 库存 {worker.Shop.Sim.Stock.GoodsCount(offer.Id)}";
                         if (weeklyFish) details += " · " + S.WholesaleRemainingText(offer.Source.Id, offer.Id);
-                        var label = CompactProduct(line, offer.Id, offer.Name, offer.UnitKg, details, false);
-                        label.Tip(weeklyFish ? "周限 " + S.PurchaseLimit(offer) + " 条 · " + S.WholesaleRemainingText(offer.Source.Id, offer.Id)
-                            : "该货源本型号日上限 " + S.PurchaseLimit(offer) + " · 今日实货剩余 " + S.PurchaseRemaining(offer) + "\n" + capacity.Allocation);
+                        string availability = weeklyFish ? "周限 " + S.PurchaseLimit(offer) + " 条 · " + S.WholesaleRemainingText(offer.Source.Id, offer.Id)
+                            : "该货源本型号日上限 " + S.PurchaseLimit(offer) + " · 今日实货剩余 " + S.PurchaseRemaining(offer) + "\n" + capacity.Allocation;
+                        string productKey = offer.Kind switch
+                        {
+                            PurchaseGoodsKind.Furniture => "furn:" + offer.Id,
+                            PurchaseGoodsKind.Gift => "gift:" + offer.Id,
+                            PurchaseGoodsKind.Rice => "rice",
+                            PurchaseGoodsKind.Ingredient => "gift:produce:" + offer.Id,
+                            _ => offer.Id
+                        };
                         string unit = weeklyFish ? "/条" : offer.Kind == PurchaseGoodsKind.Rice ? "/袋" : offer.Kind == PurchaseGoodsKind.Ingredient ? "/份" : "/件";
-                        Ui.Size(Ui.Label(line, GameSession.EmployeePurchasePrice(worker.Person, offer) + unit, 16, TextAnchor.MiddleLeft, Ui.Good), 110);
+                        string price = GameSession.EmployeePurchasePrice(worker.Person, offer) + unit;
+                        CompactProduct(line, offer.Id, offer.Name, offer.UnitKg, details, false,
+                            inspect: () => OpenProductDetails(productKey, offer.Name, offer.UnitKg, price, null, minimum), hoverText: availability);
+                        Ui.Size(Ui.Label(line, price, Ui.BodyTextSize, TextAnchor.MiddleLeft, Ui.Good), 110);
                         PurchaseQuantity(w, line, offerKey, count, 0, fixedMaximum,
                             value => Set((int)value), canAdd: fixedMaximum >= minimum, minimumOrder: minimum, readValue: () => SelectedCount());
                         bool buyMaximum = lineItem?.BuyMaximum == true;
                         string maximumText = weeklyFish ? "买满余量" : "按日买满";
-                        var maximum = Ui.Size(Ui.Button(line, maximumText + (buyMaximum ? " ✓" : ""), () => Set(100, true),
-                            15, Ui.SelectedButton(buyMaximum), capacity.Maximum >= minimum), 96, 34);
+                        // The selected button already has an amber fill and underline.
+                        var maximum = Ui.Button(line, maximumText, () => Set(100, true),
+                            17, Ui.SelectedButton(buyMaximum), capacity.Maximum >= minimum);
+                        Ui.UseCaptionWeight(maximum, FontStyle.Normal);
+                        Ui.FitButtonWidth(maximum, QuantityControlHeight);
+                        var maximumLayout = maximum.GetComponent<LayoutElement>();
+                        maximumLayout.minWidth = maximumLayout.preferredWidth;
                         maximum.name = "PurchaseMaximum_" + offerKey;
                         maximum.Tip(weeklyFish ? "采购时按本周实际余量购买。" : "按各采购日可用额度买满。滑杆用于设置固定件数。");
                     });
@@ -514,10 +529,11 @@ namespace PCShopSell.Game.UI
                         var row = Ui.Row(chosenList, 50, 6);
                         row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                         ItemPortrait(row, item.ItemId, 42);
-                        var label = Ui.Label(row, item.Name + " <color=#80551F>需补 " + item.Count + " 件</color>\n<size=15><color=#655E52>" + item.SourceName + "</color></size>", 16, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, $"{item.Name} <color=#80551F>需补 {item.Count} 件</color>\n" + Ui.SecondaryText(item.SourceName),
+                            Ui.BodyTextSize, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, 46, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
-                        Ui.Size(Ui.Label(row, item.Total.ToString(), 16, TextAnchor.MiddleRight, Ui.Good), 100, 46);
+                        Ui.Size(Ui.Label(row, item.Total.ToString(), Ui.BodyTextSize, TextAnchor.MiddleRight, Ui.Good), 100, 46);
                     }
                 }
                 else
@@ -570,11 +586,17 @@ namespace PCShopSell.Game.UI
                             });
                         }
                         ItemPortrait(row, offer?.Id ?? choice.PartId, 42);
-                        var label = Ui.Label(row, GameSession.PurchaseItemName(choice) + " <color=#80551F>" + count + "</color>\n<size=15><color=#655E52>" + (offer?.SupplierName ?? choice.SourceId ?? "自动选货源") + "</color></size>", 16, TextAnchor.MiddleLeft);
+                        var label = Ui.Label(row, $"{GameSession.PurchaseItemName(choice)} <color=#80551F>{count}</color>\n"
+                            + Ui.SecondaryText(offer?.SupplierName ?? choice.SourceId ?? "自动选货源"), Ui.BodyTextSize, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, 46, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
-                        Ui.Size(Ui.Label(row, offer == null ? "不可用" : (GameSession.EmployeePurchasePrice(worker.Person, offer) * choice.Count).ToString(), 15, TextAnchor.MiddleRight, offer == null ? Ui.Warn : Ui.Good), 84, 46);
-                        Ui.Size(Ui.Button(row, "移出", () => { selected.Remove(key); Sync(); w.Rebuild(); }, 14, Ui.ButtonSecondary), 50, 34);
+                        Ui.Size(Ui.Label(row, offer == null ? "不可用" : (GameSession.EmployeePurchasePrice(worker.Person, offer) * choice.Count).ToString(), Ui.BodyTextSize,
+                            TextAnchor.MiddleRight, offer == null ? Ui.Warn : Ui.Good), 100, 46);
+                        var remove = Ui.FitButtonWidth(
+                            Ui.Button(row, "移出", () => { selected.Remove(key); Sync(); w.Rebuild(); }, 17, Ui.ButtonSecondary),
+                            QuantityControlHeight);
+                        var removeLayout = remove.GetComponent<LayoutElement>();
+                        removeLayout.minWidth = removeLayout.preferredWidth;
                     }
                     if (insertLine != null)
                     {

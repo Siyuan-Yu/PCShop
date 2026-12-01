@@ -100,7 +100,10 @@ namespace PCShopSell.EditorTools
                             game.Ui.CloseAllWindows();game.Ui.OpenCityActivityOffer("dinner");break;
                         case 8:AssertOnlySearchInputs(game);Capture("city_click_03_activity_time");game.Ui.CloseAllWindows();game.Session.Player.Energy=100;game.Session.Time.SetSpeed(8);game.GoHomeToSleep();_travelWait=now;break;
                         case 9:
-                            if(game.Session.CurrentPlace!=game.Session.Home||!game.Ui.AnyModalOpen){if(now-_travelWait>45)throw new InvalidOperationException("Normal home/bed route did not open sleep choices");_next=now+.3;return;}
+                            if(game.Session.CurrentPlace!=game.Session.Home||game.Session.CitySleepRequested||game.Session.IsTimeAdvancing
+                                ||game.Ui.AnyModalOpen||game.Session.SleepHoursLast24<8)
+                            {if(now-_travelWait>45)throw new InvalidOperationException("回家睡觉快捷操作未完成");_next=now+.3;return;}
+                            game.Ui.OpenBedWindow();
                             AssertOnlySearchInputs(game);Capture("city_click_04_wake_time");game.Ui.CloseAllWindows();
                             typeof(PCShopSell.Game.UI.GameUi).GetMethod("OpenHoursPicker",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(game.Ui,new object[]{game.Session.MainShop.Sim,true});break;
                         case 10:PickChoice(game,"ClockHour_开门",10);break;

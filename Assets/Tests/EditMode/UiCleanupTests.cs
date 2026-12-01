@@ -60,6 +60,11 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(Ui.ButtonBg, button.image.color);
                 Assert.AreEqual(Ui.PaperBorder, border.effectColor);
                 Assert.AreEqual(Ui.TextColor, caption.color);
+
+                var option = Ui.Button(root.transform, "平价服装 ✓\n在库 6 件 · 1 个货架", null, 17, Ui.SelectedButton(true));
+                Assert.AreEqual(Ui.SelectionSurface, option.image.color);
+                Assert.AreEqual(Ui.SelectionEdge, option.GetComponent<Outline>().effectColor);
+                Assert.IsNull(option.transform.Find("SelectionUnderline"), "双行库存说明保留完整的可读空间");
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
@@ -916,8 +921,22 @@ namespace PCShopSell.Tests
 
                 r.Ui.OnEnteredPlace(r.S.CurrentPlace);
                 r.Button("ShopTab_二手旧物店").onClick.Invoke();
-                r.Button("QuantityPlus_furn:" + FurnitureCatalog.ShopCounter).onClick.Invoke();
-                r.Ui.RebuildWindows();
+                string counterKey = "furn:" + FurnitureCatalog.ShopCounter;
+                var add = r.Button("QuantityPlus_" + counterKey);
+                var amount = r.Components<InputField>().Single(input => input.name == "QuantityValue_" + counterKey);
+                var owner = add.GetComponent<HoldRepeat>().Owner;
+                var refresh = typeof(Window).GetMethod("ApplyPendingRebuild", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                add.onClick.Invoke();
+                refresh.Invoke(owner, null);
+                Assert.AreSame(add, r.Button(add.name), "增减商品时保留商品按钮");
+                Assert.AreEqual("1", amount.text);
+                r.ClickCaption("移除");
+                refresh.Invoke(owner, null);
+                Assert.AreSame(amount, r.Components<InputField>().Single(input => input.name == amount.name), "移除后保留数量输入框");
+                Assert.AreEqual("0", amount.text);
+                add.onClick.Invoke();
+                refresh.Invoke(owner, null);
                 StringAssert.Contains(r.S.ShopTitle(branch) + "  ▼", r.Text);
                 Assert.AreEqual(Ui.ButtonBg, r.Button("CourierDestination").image.color);
                 Assert.AreEqual(Ui.SelectionEdge, r.Button("CourierDestination").GetComponent<Outline>().effectColor);
@@ -1026,9 +1045,9 @@ namespace PCShopSell.Tests
                 }
                 r.Button("StockDraftPlus_city_chip").onClick.Invoke();
                 r.Button("StockPage_Charts").onClick.Invoke();
-                r.Button("StockChartCompare").onClick.Invoke();
+                Assert.True(r.Button("StockChartSeries_city_chip").transform.Find("Checkbox/Text").gameObject.activeSelf);
                 r.Button("StockChartSeries_city_chip").onClick.Invoke();
-                Assert.That(r.Button("StockChartSeries_city_chip").transform.Find("SeriesHidden"), Is.Not.Null);
+                Assert.False(r.Button("StockChartSeries_city_chip").transform.Find("Checkbox/Text").gameObject.activeSelf);
                 r.Button("StockPage_Exchange").onClick.Invoke();
                 Assert.That(r.Components<Text>().Single(t => t.name == "StockDraft_city_chip").text, Is.EqualTo("+1"));
                 Assert.AreEqual(cash, r.S.Ledger.Balance);

@@ -35,7 +35,8 @@ namespace PCShopSell.Game
         private void UpdateMusic()
         {
             if (Application.isBatchMode || !_eventsOn || Ui == null) return;
-            bool quiet = _enteringWorld || Ui.SceneControlsMusic || Session?.IsGameOver == true || MusicVolume <= 0;
+            bool quiet = ScoreIsQuiet;
+            UpdateStinger(quiet);
             if (quiet)
             {
                 if (_music != null) _music.mute = true;
@@ -51,6 +52,7 @@ namespace PCShopSell.Game
                 string track;
                 if (Ui.MainMenuOpen || Session == null) track = "Opening";
                 else if (Session.Racing) track = "Circuit";
+                else if (Session.FiveAsideInProgress) track = "Court";
                 else if (Ui.ActivityMusic is string activityMusic) track = activityMusic;
                 else if (Session.BrandExpoExclusive) track = "Expo";
                 else if (Session.Clock.Now.Hour is >= 20 or < 7) track = "Evening";
@@ -60,7 +62,7 @@ namespace PCShopSell.Game
             if (_music == null) return;
             _musicFade = Mathf.MoveTowards(_musicFade, 1, Time.unscaledDeltaTime / 1.3f);
             _musicPresence = Mathf.MoveTowards(_musicPresence, 1, Time.unscaledDeltaTime);
-            float gain = MusicVolume * _musicPresence;
+            float gain = MusicVolume * _musicPresence * _stingerDuck;
             _music.mute = false;
             _music.volume = gain * _musicFade;
             if (_outgoingMusic != null && _outgoingMusic.isPlaying)
@@ -75,8 +77,7 @@ namespace PCShopSell.Game
         {
             var clip = Resources.Load<AudioClip>("ShopMusic/" + track);
             if (clip == null) return;
-            if (_music == null && FindObjectOfType<AudioListener>() == null)
-                (Camera.main != null ? Camera.main.gameObject : gameObject).AddComponent<AudioListener>();
+            if (_music == null) EnsureAudioListener();
             var next = _outgoingMusic != null ? _outgoingMusic : NewMusicSource();
             next.Stop();
             next.clip = clip;
@@ -89,6 +90,12 @@ namespace PCShopSell.Game
             _music = next;
             _musicTrack = track;
             _musicFade = 0;
+        }
+
+        private void EnsureAudioListener()
+        {
+            if (FindObjectOfType<AudioListener>() == null)
+                (Camera.main != null ? Camera.main.gameObject : gameObject).AddComponent<AudioListener>();
         }
     }
 }

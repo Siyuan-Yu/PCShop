@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace PCShopSell.Game.UI
 {
     [RequireComponent(typeof(CanvasRenderer))]
-    public sealed class StockPriceGraphic : MaskableGraphic
+    public sealed partial class StockPriceGraphic : MaskableGraphic
     {
         internal static Color CostColor => Ui.InfoInk;
         internal static Color BuyColor => Ui.Good;
@@ -30,7 +30,8 @@ namespace PCShopSell.Game.UI
         private (long Minute, long Price, StockExecution[] Orders, bool HasBuy, bool HasSell)[] _tradeMarks =
             Array.Empty<(long, long, StockExecution[], bool, bool)>();
 
-        public void Initialize(StockQuote[] quotes, double? cost, bool candlesticks, StockExecution[] executions, bool shaded = false)
+        public void Initialize(StockQuote[] quotes, double? cost, bool candlesticks, StockExecution[] executions,
+            bool shaded = false, bool decorate = true)
         {
             _cost = cost;
             _shaded = shaded;
@@ -47,6 +48,7 @@ namespace PCShopSell.Game.UI
                     (Minute: candleMinutes.TryGetValue(e.Minute / 1440, out long candle) ? candle : e.Minute, Price: e.PriceCents))
                 .Select(group => (group.Key.Minute, group.Key.Price, group.ToArray(), group.Any(IsBuy), group.Any(e => !IsBuy(e))))
                 .ToArray();
+            if (!decorate) return;
             Initialize(new[] { points }, new[] { Ui.Accent });
             if (points.Length > 0)
             {
@@ -149,6 +151,11 @@ namespace PCShopSell.Game.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            if (_marketSeries != null)
+            {
+                DrawMarket(mesh);
+                return;
+            }
             if (!_hasQuotes) return;
             if (_compact)
             {

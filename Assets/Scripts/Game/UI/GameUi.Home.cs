@@ -73,7 +73,15 @@ namespace PCShopSell.Game.UI
             });
         }
 
+        internal void StartShortcutSleep()
+        {
+            if (S.IsTimeAdvancing || _sleepTransition?.Closed == false || !S.CanSleepAt(S.CurrentPlace)) return;
+            if (CanAnimateUi) _ctrl.StartCoroutine(PlaySleepTransition(S.SleepEightHours, null));
+            else S.SleepEightHours();
+        }
+
         private Window _sleepTransition;
+        internal bool ResidenceSleepTransitionActive => _sleepTransition is { Closed: false };
 
         internal void OnResidenceSleepFinished(long duration)
         {
@@ -136,6 +144,7 @@ namespace PCShopSell.Game.UI
                 if (duration > 0 && session.CurrentPlace == residence && !session.IsGameOver)
                 {
                     wakingRoom = _ctrl.BeginResidenceWakeUp();
+                    SoundFx.Play(Sfx.WakeUp);
                     wake.text = $"<b>醒来 · {Ui.Hm(session.Clock.MinuteOfDay)}</b>\n<size=22>睡了 {SleepDurationText(duration)}</size>";
                     yield return new WaitForSecondsRealtime(.75f);
                     if (!TransitionActive()) yield break;
@@ -167,6 +176,7 @@ namespace PCShopSell.Game.UI
         public void OpenStorageWindow()
         {
             if((S.CurrentPlace!=S.Home && !S.HasSecondaryResidenceWarehouse)||!S.HasWarehouseHere){Toast("这里还没摆纸箱，摆一个纸箱后才能使用后仓。");return;}
+            SoundFx.Play(Sfx.BoxOpen);
             OpenBackpackPanel();
         }
 
@@ -1346,6 +1356,9 @@ namespace PCShopSell.Game.UI
             Line(info, S.Identity.Name, 32);
             double fame = S.HasShop ? S.PlayerShop.Reputation : 0;
             Line(info, $"名望 {fame:0.#} · {PersonStanding.Label(fame)}", 24, Ui.Accent).name = "MyStanding";
+            if (!GameSession.FirstChapterTrial && !S.IsCityLifeTest)
+                Ui.Size(Ui.Button(info, MenuLocalization.Current == GameLanguage.English ? "Achievements" : "查看成就",
+                    OpenAchievements, 17, Ui.ButtonBg), 136, 38);
 
             var condition = MyCard(top, "MyCondition", 0, 320, 1);
             Line(condition, "身体状态", 28, Ui.Accent);
@@ -1639,7 +1652,7 @@ namespace PCShopSell.Game.UI
                 var b = Ui.Button(bar, tab, () =>
                 {
                     _shopTabs[key] = tab;
-                    w.Rebuild();
+                    if (!on) w.Rebuild();
                 }, 17, Ui.SelectedButton(on));
                 b.name = "ShopTab_" + (filterKey==null?"":filterKey+"_") + tab;
                 Ui.Size(b, afterTabs != null ? 86 : Mathf.Max(96, tab.Length * 19 + 36));

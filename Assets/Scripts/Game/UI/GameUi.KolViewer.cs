@@ -24,6 +24,9 @@ namespace PCShopSell.Game.UI
             public long ExpectedEnd;
             public KolLiveSession LastResult;
             public bool Finished;
+            public bool GiftAnimating;
+            public RectTransform Stage, Presenter;
+            public Text HostStats, ViewerCount;
         }
 
         private static string KolTimestamp(long at)
@@ -176,7 +179,7 @@ namespace PCShopSell.Game.UI
         private void OpenKolViewer(string person, Action back)
         {
             var watch = new KolWatch();
-            OpenPhoneAppWindow("街坊直播 · 直播间", w => BuildKolViewer(w, person, watch, back), holds: false);
+            OpenPhoneAppWindow("街坊直播 · 直播间", w => BuildKolViewer(w, person, watch, back), holds: false, scrollContent: false);
         }
 
         private void BuildKolViewer(Window w, string person, KolWatch watch, Action back)
@@ -208,10 +211,15 @@ namespace PCShopSell.Game.UI
             var name = Ui.Rect(bar, "KolViewerHost"); Ui.Size(name, -1, 60, 1); Ui.VList(name, 2, 0);
             Line(name, S.CityPerson(person).Name + " · " + (watch.Finished ? "本场已结束" : KolRoomKind(room)), 21, Ui.Accent);
             var hostStats = Line(name, $"粉丝 {S.KolFollowers(person):N0} · 人气 {S.KolPopularity(person)} · {S.KolPublicReputation(person)}", 16, Ui.Dim);
-            Ui.Size(Ui.Button(bar, S.IsFollowingKol(person) ? "已关注" : "＋ 关注", () =>
+            watch.HostStats = hostStats;
+            string FollowCaption() => S.IsFollowingKol(person) ? "已关注" : "＋ 关注";
+            Text followCaption = null;
+            var follow = Ui.Size(Ui.Button(bar, FollowCaption(), () =>
             {
-                S.ToggleKolFollow(person); w.Rebuild();
+                S.ToggleKolFollow(person);
+                followCaption.text = FollowCaption();
             }, 17), 125, 40);
+            followCaption = follow.GetComponentInChildren<Text>();
 
             if (!room.IsLive || watch.Finished)
             {
@@ -226,69 +234,111 @@ namespace PCShopSell.Game.UI
             }
 
             int phase = KolPhase(room, now);
-            var row = Ui.Row(w.Content, 418, 12);
-            var stage = Ui.Rect(row, "KolLiveStage"); Ui.Size(stage, 740, 418);
-            BuildKolStage(stage, talent, room, phase);
-            var badge = Ui.Panel(stage, "LiveBadge", Ui.Warn).rectTransform.Anchor(0, 1, 0, 1, 12, -41, -130, 12);
-            Ui.Label(badge, "● 直播中", 16, TextAnchor.MiddleCenter).rectTransform.Fill();
-            var audience = Ui.Panel(stage, "LiveAudience", Ui.PanelBg).rectTransform.Anchor(1, 1, 1, 1, -166, -41, 12, 12);
+            var row = Ui.Row(w.Content, -1, 12);
+            Ui.Size(row).GetComponent<LayoutElement>().flexibleHeight = 1;
+            var videoColumn = Ui.Rect(row, "KolVideoColumn"); Ui.Size(videoColumn, 0, -1, 1.04f);
+            Ui.VList(videoColumn, 8, 0);
+            var stage = Ui.Rect(videoColumn, "KolLiveStage"); Ui.Size(stage, -1, 418);
+            stage.gameObject.AddComponent<RectMask2D>();
+            watch.Stage = stage;
+            watch.Presenter = BuildKolStage(stage, talent, room, phase);
+            var badge = Ui.FlatPanel(stage, "LiveBadge", Ui.Warn, Ui.Warn).rectTransform.Anchor(0, 1, 0, 1, 12, -42, -130, 12);
+            Ui.Label(badge, "● 直播中", 16, TextAnchor.MiddleCenter, Ui.ChromeInk).rectTransform.Fill();
+            var audience = Ui.FlatPanel(stage, "LiveAudience", Ui.PanelBg).rectTransform.Anchor(1, 1, 1, 1, -166, -42, 12, 12);
             var viewerCount = Ui.Label(audience, "", 16, TextAnchor.MiddleCenter);
             viewerCount.rectTransform.Fill();
-            var caption = Ui.Panel(stage, "LiveSubtitle", Ui.PanelBg).rectTransform.Anchor(0, 0, 1, 0, 13, 13, 13, -65);
+            watch.ViewerCount = viewerCount;
+            var caption = Ui.FlatPanel(stage, "LiveSubtitle", Ui.PanelBg).rectTransform.Anchor(0, 0, 1, 0, 13, 13, 13, -65);
             var subtitle = Ui.Label(caption, "", 17);
             subtitle.rectTransform.Fill(12);
+            Line(videoColumn, talent.Topic + " · " + KolPhases[phase], 19, Ui.Accent);
+            var topics = BrandCard(videoColumn, "本场话题");
+            Ui.Size(topics, -1, 76);
+            Line(topics, $"{KolTopics(talent.Kind)}     ·     预计下播 {KolTimestamp(room.EndAt)}", 16, Ui.Dim);
 
-            var chat = BrandCard(row, "直播弹幕 · " + KolPhases[phase]); Ui.Size(chat, -1, 418, 1);
-            var messages = Ui.Scroll(chat, 264);
-            var chatLines = Enumerable.Range(0, 5)
-                .Select(_ => Ui.Size(Ui.Label(messages, "", 17, TextAnchor.MiddleLeft), -1, 42)).ToArray();
-            var notice = Line(chat, "", 16, Ui.Accent);
-            var questions = Ui.Row(chat, 34, 6);
+            var side = Ui.Rect(row, "KolChatColumn"); Ui.Size(side, 0, -1, 1);
+            Ui.VList(side, 8, 0);
+            var chat = Ui.FlatPanel(side, "KolChatPanel", Ui.PanelBg);
+            Ui.Size(chat).GetComponent<LayoutElement>().flexibleHeight = 1;
+            Ui.VList(chat.rectTransform, 4, 10);
+            Line(chat.transform, "直播弹幕 · " + KolPhases[phase], 21, Ui.Accent);
+            var messages = PhoneFlexibleScroll(chat.transform, "KolChatMessages");
+            messages.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(2, 2, 0, 0);
+            messages.GetComponent<VerticalLayoutGroup>().spacing = 4;
+            var chatLines = Enumerable.Range(0, 12).Select(_ =>
+            {
+                var card = Ui.FlatPanel(messages, "KolChatLine", Color.clear, Color.clear);
+                card.raycastTarget = false;
+                Ui.Size(card, -1, 39);
+                var label = Ui.Label(card.transform, "", 17);
+                label.rectTransform.Anchor(0, 0, 1, 1, 10, 0, 8, 0);
+                return (card, label);
+            }).ToArray();
+            var notice = Line(chat.transform, "", 16, Ui.Accent);
+            var actions = Ui.Row(side, 48, 6);
+            actions.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             foreach (string question in KolQuestions(talent.Kind))
-                Ui.Size(Ui.Button(questions, question, () =>
+                Ui.Size(Ui.Button(actions, question, () =>
                 {
                     watch.Question = question;
                     watch.AskedAt = S.Clock.Now.TotalMinutes;
                     w.LiveKey?.Invoke();
-                }, 15), -1, 34, 1);
+                }, 16, Ui.ButtonSecondary), 0, 43, 1);
 
-            var actions = Ui.Row(w.Content, 48, 10);
-            Ui.Size(Ui.Label(actions, talent.Topic + " · " + KolPhases[phase], 22, color: Ui.Accent), -1, 46, 1);
-            Ui.Size(Ui.Button(actions, S.Time.IsUserPaused ? "继续时间" : "暂停时间",
-                () => { S.Time.TogglePause(); w.Rebuild(); }, 16), 125, 40);
+            var pause = Ui.Size(Ui.Button(actions, "", () =>
+            {
+                S.Time.TogglePause();
+                w.LiveKey?.Invoke();
+            }, 16), 125, 43);
+            var pauseText = pause.GetComponentInChildren<Text>();
             var gift = Ui.Size(Ui.Button(actions, "", () =>
             {
                 var current = S.GetKolRoom(person, false);
                 if (current.IsLive && current.Session != null && current.GiftWait == 0)
-                    OpenKolGift(w, person, current.Session.Id);
+                    OpenKolGift(w, person, current.Session.Id, watch);
             }, 18, Ui.ButtonHot), 214, 43);
             gift.name = "KolOpenGifts";
             var giftText = gift.GetComponentInChildren<Text>();
+            var rankings = Line(side, "", 17, Ui.Accent);
+            rankings.fontStyle = FontStyle.Bold;
 
             TrackKolWindow(w, () =>
             {
                 var current = S.GetKolRoom(person, false);
                 long time = S.Clock.Now.TotalMinutes;
                 int currentPhase = KolPhase(current, time);
-                if (!current.IsLive || current.SessionId != room.SessionId || currentPhase != phase)
+                if (!current.IsLive || current.SessionId != room.SessionId || currentPhase != phase && !watch.GiftAnimating)
                     return KolRoomKey(current) + ":" + currentPhase;
 
                 watch.LastResult = current.Session;
                 hostStats.text = $"粉丝 {S.KolFollowers(person):N0} · 人气 {S.KolPopularity(person)} · {S.KolPublicReputation(person)}";
                 viewerCount.text = $"{current.Viewers:N0} 人在线";
-                subtitle.text = S.CityPerson(person).Name + "：" + KolSubtitle(talent, current, phase, watch, time);
+                subtitle.text = S.CityPerson(person).Name + "：" + KolSubtitle(talent, current, currentPhase, watch, time);
                 var lines = KolChat(talent, current, phase, time).ToArray();
-                for (int i = 0; i < chatLines.Length; i++) chatLines[i].text = i < lines.Length ? lines[i] : "";
+                for (int i = 0; i < chatLines.Length; i++)
+                {
+                    var (card, label) = chatLines[i];
+                    bool active = i < lines.Length;
+                    card.gameObject.SetActive(active);
+                    if (!active) continue;
+                    var line = lines[i];
+                    card.color = line.highlight ? ArtDirection.Hex("F6EACB") : Color.clear;
+                    card.GetComponent<Outline>().effectColor = line.highlight ? ArtDirection.Hex("CE992F") : Color.clear;
+                    label.color = line.highlight ? Ui.Accent : Ui.TextColor;
+                    label.fontStyle = line.highlight ? FontStyle.Bold : FontStyle.Normal;
+                    label.text = line.text;
+                }
                 notice.text = current.Session?.LastGiftYuan > 0 && time - current.Session.LastTipAt < 15
                     ? "你送出了「" + KolGiftName(current.Session.LastGiftYuan) + "」×1"
                     : watch.Question != null && time - watch.AskedAt <= 8 ? "你：" + watch.Question : "";
                 notice.gameObject.SetActive(notice.text.Length > 0);
                 giftText.text = current.GiftWait > 0 ? $"送礼冷却 · {current.GiftWait} 分钟" : "送礼物";
                 gift.interactable = current.Session != null && current.GiftWait == 0;
-                return KolRoomKey(current) + ":" + currentPhase;
+                pauseText.text = S.Time.IsUserPaused ? "继续时间" : "暂停时间";
+                long tips = current.Session?.TipsCents ?? 0;
+                rankings.text = $"本场礼物榜 · 你 {Money.FromYuan(tips / 100)}" + (tips >= 500000 ? "  榜一" : "");
+                return KolRoomKey(current) + ":" + phase;
             });
-            var topics = BrandCard(w.Content, "本场话题");
-            Line(topics, $"{KolTopics(talent.Kind)}     ·     预计下播 {KolTimestamp(room.EndAt)}", 17, Ui.Dim);
         }
 
         private void BuildKolViewerSettlement(Window w, KolLiveSession result)
@@ -318,7 +368,7 @@ namespace PCShopSell.Game.UI
             }, 17), 235, 40);
         }
 
-        private void BuildKolStage(RectTransform stage, KolTalentDef talent, KolRoomStatus room, int phase)
+        private RectTransform BuildKolStage(RectTransform stage, KolTalentDef talent, KolRoomStatus room, int phase)
         {
             var image = Ui.Rect(stage, "KolStudioArt").Fill().gameObject.AddComponent<RawImage>();
             image.texture = BrandShowcaseArt.Studio(S.KolShowcaseKind(room));
@@ -335,6 +385,7 @@ namespace PCShopSell.Game.UI
             Ui.Label(label, product == null ? "待准备品牌货物" :
                 (room.BrandId == null ? "讲解样品 · " : "本场货物 · ") + S.BrandProductName(product),
                 15, TextAnchor.MiddleCenter).rectTransform.Fill(4);
+            return hostArea;
         }
 
         private static int KolPhase(KolRoomStatus room, long now)
@@ -352,8 +403,8 @@ namespace PCShopSell.Game.UI
 
         private static string KolSubtitle(KolTalentDef talent, KolRoomStatus room, int phase, KolWatch watch, long now)
         {
-            if (room.Session?.LastGiftYuan > 0 && now - room.Session.LastTipAt <= 2)
-                return "谢谢你的" + KolGiftName(room.Session.LastGiftYuan) + "！我们接着看。";
+            if (RecentKolGift(room, now, 2) is KolGift gift)
+                return KolGiftFeedback[gift.Tier - 1].Subtitle;
             if (watch.Question != null && now >= watch.AskedAt + 1 && now <= watch.AskedAt + 8)
             {
                 switch (watch.Question)
@@ -375,8 +426,20 @@ namespace PCShopSell.Game.UI
             return phase == 1 ? "装机前先想清楚用途，再把预算留给最需要的地方。" : "先看看空间和通风，最后再确认供电和走线。";
         }
 
-        private IEnumerable<string> KolChat(KolTalentDef talent, KolRoomStatus room, int phase, long now)
+        private IEnumerable<(string text, bool highlight)> KolChat(KolTalentDef talent, KolRoomStatus room, int phase, long now)
         {
+            if (RecentKolGift(room, now, 3) is KolGift gift)
+            {
+                yield return ($"★ 你 送出了 {gift.Name} ×1", true);
+                yield return ($"人气 +{gift.Heat} · 粉丝 +{gift.Followers} · 在线 +{gift.Audience}", true);
+                int giftSeed = unchecked((int)(now + gift.Tier * 31));
+                var reactions = KolGiftFeedback[gift.Tier - 1].Reactions;
+                var reactionOrder = new System.Random(giftSeed);
+                int countReactions = 2 + reactionOrder.Next(reactions.Length - 1);
+                int reactionIndex = 0;
+                foreach (var reaction in reactions.OrderBy(_ => reactionOrder.Next()).Take(countReactions))
+                    yield return (KolChatLine(KolChatNames[(reactionIndex++ + (giftSeed & 7)) % KolChatNames.Length], reaction), false);
+            }
             var pool = new List<string>(talent.Kind == "clothing"
                 ? new[] { "叠穿的话要多留多少空间？", "怎么判断版型适不适合自己？", "想看自然光下的颜色。", "日常怎么搭配比较方便？" }
                 : talent.Kind == "models"
@@ -398,39 +461,10 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < count && pool.Count > 0; i++)
             {
                 int pick = random.Next(pool.Count);
-                yield return KolChatNames[(i + (seed & 7)) % KolChatNames.Length] + "：" + pool[pick];
+                yield return (KolChatLine(KolChatNames[(i + (seed & 7)) % KolChatNames.Length], pool[pick]), false);
                 pool.RemoveAt(pick);
             }
         }
 
-        private static string KolGiftName(int yuan) => yuan == 10 ? "加油牌" : yuan == 100 ? "应援灯" : "星光礼盒";
-
-        private void OpenKolGift(Window viewer, string person, string sessionId)
-        {
-            int selection = 100;
-            OpenWindow("送礼物 · " + S.CityPerson(person).Name, 780, 365, w =>
-            {
-                Line(w.Content, "游戏现金 " + S.Ledger.Balance, 19, Ui.Good);
-                var options = Ui.Row(w.Content, 80, 10);
-                foreach (int yuan in new[] { 10, 100, 1000 })
-                    Ui.Size(Ui.Button(options, KolGiftName(yuan) + "\n¥" + yuan.ToString("N0"), () =>
-                    {
-                        selection = yuan;
-                        w.Rebuild();
-                    }, 18, Ui.SelectedButton(selection == yuan)), -1, 78, 1).name = "KolGift_" + yuan;
-                int heat = selection == 10 ? 1 : selection == 100 ? 3 : 8;
-                int followers = selection == 10 ? 5 : selection == 100 ? 20 : 80;
-                int audience = selection == 10 ? 25 : selection == 100 ? 60 : 120;
-                Line(w.Content, $"预计效果 · 人气 +{heat} · 粉丝 +{followers} · 临时在线加成 +{audience}", 19, Ui.Accent);
-                Para(w.Content, "在线加成随时间衰减，每个直播间每15游戏分钟可送一次，效果受上限限制。", 16, Ui.Dim);
-                var actions = Ui.Row(w.Content, 45, 8);
-                Ui.Size(Ui.Button(actions, "取消", w.Close, 17, Ui.ButtonSecondary), 180, 44);
-                Ui.Size(Ui.Button(actions, $"确认送出 · 扣除 ¥{selection:N0}", () =>
-                {
-                    if (!S.TipKolRoom(person, selection, sessionId)) return;
-                    w.Close(); viewer.Rebuild();
-                }, 18, Ui.ButtonHot, S.Ledger.Balance >= Money.FromYuan(selection)), -1, 44, 1).name = "KolConfirmGift";
-            });
-        }
     }
 }

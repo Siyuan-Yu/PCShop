@@ -77,6 +77,7 @@ namespace PCShopSell.Core.Session
             {
                 version=2,
                 playerIdentity = Identity.Copy(),
+                earnedAchievements = SaveAchievements(),
                 foodShelfLifeVersion = FoodShelfLifeVersion,
                 rngState = Random.State.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 day = Clock.Today.TotalDays,
@@ -419,6 +420,7 @@ namespace PCShopSell.Core.Session
                 CurrentPlace = null;
             }
             CancelLockedCityAppointmentsOnLoad();
+            RestoreCitySleepTravel(d);
             RestoreBankVisit();
             RestoreMcnIntroductions(d);
             RestoreKolStreaming(d);
@@ -427,6 +429,18 @@ namespace PCShopSell.Core.Session
             ExpireCandidates(clearAll: legacyRecruitment && !legacyFirstBatchArrived);
             RefreshRecruitmentCandidates();
             FilterPendingMarketPriceAlerts();
+            LoadAchievements(d);
+        }
+
+        private void RestoreCitySleepTravel(SaveData data)
+        {
+            string id = data.citySleepDestinationId;
+            if (string.IsNullOrEmpty(id) && data.citySleepRequested)
+                id = CityIntent?.TargetPlaceId ?? CurrentPlace?.Id;
+            if (!City.HasPlace(id)) return;
+            var residence = City.GetPlace(id);
+            if (CanSleepAt(residence) && (CurrentPlace == residence || IsTravelingToResidence(residence)))
+                CitySleepDestinationId = residence.Id;
         }
 
         private const string AutoBuildFlag = "employee:auto-build";

@@ -68,6 +68,7 @@ namespace PCShopSell.Game.UI
             return name switch
             {
                 "我的" or "个人资料" => UiIcon.Profile,
+                "成就" or "Achievements" => UiIcon.Prestige,
                 "背包" => UiIcon.Backpack, "手机" or "按键手机" => UiIcon.Phone,
                 "应用商店" => UiIcon.AppStore, "联系人" or "通讯录" => UiIcon.Contacts,
                 "关系" or "关系图" => UiIcon.Relations, "日程" or "日历" => UiIcon.Calendar,

@@ -14,6 +14,7 @@ namespace PCShopSell.Game.Runtime
         private readonly Quaternion _oldRotation;
         private Vector2 _focus;
         private float _size = 8.7f;
+        private float _championFrameTime;
 
         internal static readonly string[] AwayKits = { "CE512C", "BD493D", "4C61AE", "824FA4", "47783B", "A65D26", "49774B", "8B4A3A", "394D80", "D79B41" };
 
@@ -52,6 +53,7 @@ namespace PCShopSell.Game.Runtime
                     ArtDirection.Hex(i < 5 ? "153E56" : "FBDFBB"), kit, ArtDirection.Cream, "shorts");
                 _players[i] = player.transform;
                 _motion[i] = player.GetComponent<FigureMotion>();
+                _motion[i].SportsLocomotion = true;
             }
             _marker = NewChild(_root, "ControlledPlayer");
             var badge = new VenueMesh();
@@ -158,19 +160,32 @@ namespace PCShopSell.Game.Runtime
 
         internal Transform FrameChampions(float elapsed)
         {
-            bool portrait = elapsed >= 1.6f;
-            float gather = Mathf.SmoothStep(0, 1, Mathf.Clamp01(elapsed / 1.6f));
+            const float gatherSeconds = 1.6f;
+            bool portrait = elapsed >= gatherSeconds;
+            float gather = Mathf.SmoothStep(0, 1, Mathf.Clamp01(elapsed / gatherSeconds));
+            float dt = elapsed - _championFrameTime;
+            _championFrameTime = elapsed;
             _marker.gameObject.SetActive(false);
             for (int i = 0; i < 10; i++)
             {
                 if (i >= 5) { _players[i].gameObject.SetActive(false); continue; }
                 float x = (i - 2) * 1.12f;
-                var pos = Vector3.Lerp(new Vector3(x * 2.3f, .07f, i % 2 * 2.3f + 1.8f),
-                    new Vector3(x, .07f, Mathf.Abs(x) * .2f), gather);
-                _players[i].localPosition = pos;
-                _players[i].localRotation = Quaternion.Euler(0,180,0);
-                if (portrait && _motion[i] != null)
-                    _motion[i].SetReachPose(_root.TransformPoint(pos + new Vector3(.24f,1.89f,-.15f)), .95f,0,false);
+                var start = new Vector3(x * 2.3f, .07f, i % 2 * 2.3f + 1.8f);
+                var end = new Vector3(x, .07f, Mathf.Abs(x) * .2f);
+                var body = _players[i];
+                var motion = _motion[i];
+                body.localPosition = Vector3.Lerp(start, end, gather);
+                var approach = Quaternion.LookRotation(end - start);
+                float faceFront = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.77f, 1f, gather));
+                body.localRotation = Quaternion.Slerp(approach, Quaternion.Euler(0, 180, 0), faceFront);
+                if (elapsed <= 0 || dt < 0)
+                {
+                    motion.ClearReachPose();
+                    motion.ResetMotion();
+                }
+                motion.Advance(dt > 0 ? dt : .001f);
+                float raise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.43f + i * .025f, 1.91f + i * .025f, elapsed));
+                motion.SetFootballVictory(raise * (.97f + .03f * Mathf.Sin(elapsed * 4f + i)));
             }
             _ball.localPosition = new Vector3(-2.8f,.22f,-.55f);
             var target = _root.TransformPoint(Vector3.up * (portrait ? 1.05f : .7f));
