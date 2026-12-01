@@ -37,7 +37,7 @@
 
 普通周按开放安排组织赛车小赛或大赛，正式锦标赛周暂停两类普通赛事。场地碰撞、赛车名次、改装、车库以及三区复杂度递增的赛道共用原有赛车模拟。车辆目录和地图按正式名显示。五人制有短传、直塞、蓄力射门、切人、抢断、铲球和场内规则。篮球在桥东运动场，五球点球在旧塔点球场，高尔夫在云庭高尔夫练习场。林荫里健身场用于健身活动。[赛车和足球界面](../Assets/Scripts/Game/UI/GameUi.SportSeasons.cs) · [联赛概念图与现行差异](art-direction/concept/体育联赛交互与队徽-20261201/README.md) · [场地操作](173-current-game-and-changes-2026-11-30.md#场地运动)
 
-夺冠时先播放游戏内 3D 镜头，再进入手绘纪念插画，可从历届冠军回看。足球用合力举杯近景，赛车用驾驶座接杯。镜头通过玩家造型、姓名或队徽关联赛季，本轮更新的手绘画面采用接杯近景，移除了画面内的彩纸和闪光，也避开对主角脸和性别的预设。[足球插画](../Assets/Resources/EventCg/championship_football.jpg) · [赛车插画](../Assets/Resources/EventCg/championship_racing.jpg) · [实时演出](../Assets/Scripts/Game/Runtime/ChampionshipFilm.cs)
+夺冠时先播放游戏内 3D 镜头，再进入手绘纪念插画，可从历届冠军回看。足球用合力举杯近景，赛车用驾驶座接杯。镜头通过玩家造型、姓名或队徽关联赛季，本轮更新的哑光水粉插画采用接杯近景，移除了画面内的彩纸和闪光，也避开对主角脸和性别的预设。[足球插画](../Assets/Resources/EventCg/championship_football.jpg) · [赛车插画](../Assets/Resources/EventCg/championship_racing.jpg) · [实时演出](../Assets/Scripts/Game/Runtime/ChampionshipFilm.cs)
 
 ## 本轮文案、美术和交互
 
