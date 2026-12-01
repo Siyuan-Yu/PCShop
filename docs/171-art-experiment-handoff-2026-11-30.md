@@ -25,7 +25,7 @@
 | 在家休息 | 休息进度随模拟处理推进，使用每帧的处理时间预算，独立于玩家选择的游戏倍速。[时间推进](../Assets/Scripts/Game/Runtime/GameController.cs) · [休息进度条](../Assets/Scripts/Game/UI/GameUi.SleepBanner.cs) |
 | 夜间经过湖边与夜市 | 旧塔湖畔、夜市增加巡逻路线。警员沿道路节点间可达路径移动，每天从可用人员里分配通常两至三人值班。手电装在人物手上，光束随朝向移动；平时和警戒时用不同颜色。[路线与值班](../Assets/Scripts/Core/Session/Police.cs) · [光束表现](../Assets/Scripts/Game/Runtime/WorldViews.cs) |
 | 切换场景或参与活动 | 11 首配乐覆盖主菜单、店铺经营与扩张、夜间、赛车、展会、街机、牌室、游乐场、湖畔和球场。经营与扩张配乐切换时保持节拍位置。设置可单独调整音乐音量，歌房、开场与带旋律的约会接管音乐。[场景选曲与淡入淡出](../Assets/Scripts/Game/Runtime/GameController.Music.cs) · [配乐资源](../Assets/Resources/ShopMusic) |
-| 装机、拆盒、搬货或运动 | 配件扣合、拆箱、放货、鱼漂入水、咬钩、收线、划桨和踢球增加动作音效。[音效实现](../Assets/Scripts/Game/Runtime/SoundFx.cs) · [音乐制作工具](../tools/audio/render_shop_music.py) |
+| 装机、拆盒、搬货或运动 | 配件扣合、拆箱、放货、鱼漂入水、咬钩、收线、划桨和踢球增加动作音效。[音效实现](../Assets/Scripts/Game/Runtime/SoundFx.cs) · [音乐制作工具](../tools/audio/render_game_music.py) |
 
 ## 城市场景、物件与地图提案
 
