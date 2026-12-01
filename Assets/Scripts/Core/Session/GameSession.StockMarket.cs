@@ -324,6 +324,26 @@ namespace PCShopSell.Core.Session
             _stockMarket.IndexAvailableUnits=40000;
             _stockMarket.IndexQuotes=AppendStockQuote(_stockMarket.IndexQuotes,minute,_stockMarket.IndexPriceCents);
             _cityFundHistory=_stockMarket.IndexQuotes.Select(q=>q.PriceCents).ToArray();
+            if(minute%1440==StockSlots[StockSlots.Length-1])AnnounceMarketMood(day,minute);
+        }
+        private const double MarketMoodThreshold=.05;
+        private const int MarketMoodCooldownDays=3;
+        private int _lastMarketMoodDay=-MarketMoodCooldownDays;
+        // Only when the player actually has money in the market, and not for catch-up days replayed after a long sleep.
+        private void AnnounceMarketMood(int day,long minute)
+        {
+            if(Clock.Now.TotalMinutes-minute>180||day-_lastMarketMoodDay<MarketMoodCooldownDays)return;
+            if(!_cityEquities.Any(e=>e.Units>0||e.ShortUnits>0))return;
+            var moves=_cityEquities.Where(e=>e.PreviousCloseCents>0).Select(e=>e.PriceCents/(double)e.PreviousCloseCents-1).ToArray();
+            if(moves.Length==0)return;
+            double average=moves.Average();
+            if(Math.Abs(average)<MarketMoodThreshold)return;
+            _lastMarketMoodDay=day;
+            bool up=average>0;
+            string percent=Math.Abs(average).ToString("P1");
+            SayEventCg(up?"今天大盘走高，交易厅里一片欢呼。上市公司平均上涨 "+percent+"。"
+                :"今天大盘急跌，交易厅里一片沉默。上市公司平均下跌 "+percent+"。",
+                new EventCgFrame(up?"event_stock_surge":"event_stock_crash"));
         }
         private void SettleStockDay(int day,long minute)
         {
