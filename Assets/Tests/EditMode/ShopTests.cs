@@ -99,7 +99,7 @@ namespace PCShopSell.Tests
             r.Shop.Markup = 1.0;
             if (stock)
             {
-                foreach (PartDef p in PartCatalog.All) r.Shop.Stock.ForceAdd(p, true, 20);
+                foreach (PartDef p in PartCatalog.All) r.Shop.Stock.ForceAdd(p, 20);
             }
             return r;
         }
@@ -137,7 +137,7 @@ namespace PCShopSell.Tests
 
             Assert.AreEqual(r.Shop.Settings.CheckoutMinutesCash, minutes);
             Assert.AreEqual(c.Spend, r.Ledger.Balance);
-            Assert.AreEqual(r.Shop.PriceOf(c.Item, c.ItemBoxed), c.Spend);
+            Assert.AreEqual(r.Shop.PriceOf(c.Item), c.Spend);
             Assert.AreEqual(CustomerState.Paid, c.State);
             Assert.AreEqual(-1, r.Shop.Checkout(c.Id));
         }
@@ -150,17 +150,16 @@ namespace PCShopSell.Tests
             r.Clock.Advance(3);
             ShopCustomer c = r.Shop.Queue[0];
             PartDef item = c.Item;
-            bool boxed = c.ItemBoxed;
-            int stockBefore = r.Shop.Stock.Count(item, boxed);
+            int stockBefore = r.Shop.Stock.Count(item);
             r.Shop.Settings.BaseCustomersPerHour = 0;
             r.Clock.Advance(10);
             Assert.AreEqual(CustomerState.Left, c.State);
             Assert.AreEqual(LeaveReason.Impatient, c.Reason);
-            Assert.Greater(r.Shop.Stock.Count(item, boxed), stockBefore);
+            Assert.Greater(r.Shop.Stock.Count(item), stockBefore);
         }
 
         [Test]
-        public void DisplayPc_AssembleUsesParts_DisassembleReturnsLoose_SlotsLimited()
+        public void DisplayPc_AssembleUsesParts_DisassembleReturnsParts_SlotsLimited()
         {
             Rig r = Make(BusySettings());
             PartDef cpu = PartCatalog.BuildList(1).First();
@@ -170,7 +169,6 @@ namespace PCShopSell.Tests
             Assert.AreEqual(1, r.Shop.DisplayCount(1));
             Assert.IsTrue(r.Shop.DisassembleDisplay(1));
             Assert.AreEqual(before, r.Shop.Stock.CountAll(cpu));
-            Assert.AreEqual(1, r.Shop.Stock.Count(cpu, false));
             Assert.IsFalse(r.Shop.DisassembleDisplay(1));
 
             for (int i = 0; i < r.Shop.DisplaySlots; i++) Assert.IsTrue(r.Shop.AssembleForDisplay(0));
@@ -213,7 +211,8 @@ namespace PCShopSell.Tests
             Assert.Greater(buyers.Count, 0);
             Assert.AreEqual(8 - buyers.Count, r.Shop.DisplayPcs.Count);
             ShopCustomer b = buyers[0];
-            Assert.AreEqual(r.Shop.BuildPrice(b.DisplayTier), b.Spend);
+            Assert.IsTrue(b.FromDisplay);
+            Assert.AreEqual(r.Shop.BuildPrice(b.DisplayTier).Scale(1.10), b.Spend);
             StringAssert.Contains("整机", b.ItemName);
 
             r.Shop.Checkout(b.Id);
@@ -302,11 +301,13 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void BoxedSellsForMoreThanLoose()
+        public void ModelUsesOneRetailPrice()
         {
             Rig r = Make(BusySettings());
             PartDef p = PartCatalog.Get("gpu1");
-            Assert.IsTrue(r.Shop.PriceOf(p, true) > r.Shop.PriceOf(p, false));
+            var max = r.Shop.PartPriceRange(p).max;
+            Assert.IsTrue(r.Shop.SetPartSalePrice(p,max));
+            Assert.AreEqual(max,r.Shop.PriceOf(p).Yuan);
         }
 
         [Test]
@@ -565,36 +566,36 @@ namespace PCShopSell.Tests
     public class StockAndCatalogTests
     {
         [Test]
-        public void Loose_TakesLessSpaceThanBoxed()
+        public void SpaceDependsOnModelSize()
         {
             PartDef gpu = PartCatalog.Get("gpu0");
-            Assert.AreEqual(2.0, Stock.SpaceOf(gpu, true, 1), 1e-9);
-            Assert.AreEqual(1.0, Stock.SpaceOf(gpu, false, 1), 1e-9, "散件重量是盒装的一半");
+            Assert.AreEqual(2.0, Stock.SpaceOf(gpu, 1), 1e-9);
+            Assert.AreEqual(1.0, Stock.SpaceOf(PartCatalog.Get("cpu0"), 1), 1e-9);
         }
 
         [Test]
-        public void Capacity_IsEnforced_AndUnboxFreesSpace()
+        public void CapacityIsReleasedByRemovingStock()
         {
             var s = new Stock(4);
             PartDef gpu = PartCatalog.Get("gpu0");
-            Assert.IsTrue(s.TryAdd(gpu, true, 2));
-            Assert.IsFalse(s.TryAdd(gpu, true, 1));
-            Assert.IsTrue(s.Unbox(gpu, 2));
+            Assert.IsTrue(s.TryAdd(gpu, 2));
+            Assert.IsFalse(s.TryAdd(gpu, 1));
+            Assert.IsTrue(s.TryRemove(gpu, 1));
             Assert.AreEqual(2.0, s.UsedSpace, 1e-9);
-            Assert.IsTrue(s.TryAdd(gpu, true, 1));
-            Assert.AreEqual(2, s.Count(gpu, false));
+            Assert.IsTrue(s.TryAdd(gpu, 1));
+            Assert.AreEqual(2, s.Count(gpu));
         }
 
         [Test]
-        public void TakeOne_PrefersLoose()
+        public void TakeOneRemovesExactlyOneUnit()
         {
             var s = new Stock(10);
             PartDef p = PartCatalog.Get("ram0");
-            s.TryAdd(p, true, 1);
-            s.TryAdd(p, false, 1);
-            Assert.AreEqual(false, s.TakeOne(p));
+            s.TryAdd(p, 1);
+            s.TryAdd(p, 1);
             Assert.AreEqual(true, s.TakeOne(p));
-            Assert.IsNull(s.TakeOne(p));
+            Assert.AreEqual(true, s.TakeOne(p));
+            Assert.AreEqual(false, s.TakeOne(p));
         }
 
         [Test]

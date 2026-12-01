@@ -60,7 +60,7 @@ namespace PCShopSell.Core.World
     public sealed class LayoutBlockData
     {
         public bool initiallyVacant;
-        public string street, model, homeId, entranceNode;
+        public string street, model, homeId, entranceNode, residenceForm;
         public int homeNumber;
         public double x,y,width,depth,height,heading;
         public int variant;
@@ -103,12 +103,12 @@ namespace PCShopSell.Core.World
     public sealed class LayoutPlaceData
     {
         public bool initiallyVacant;
-        public string model;
+        public string model, residenceForm;
         public int tier;
         public string street;
         public bool explicitEntrance, tradable;
         public double entranceX, entranceY, width, depth, heading;
-        public int openMinute, closeMinute;
+        public int openMinute, closeMinute, doorNumber;
         public string id;
         public string name;
 
@@ -131,6 +131,10 @@ namespace PCShopSell.Core.World
         public string sells;
     }
 
+    public enum PlaceCategory { None, Home, Shop, Wholesale, Agency, Leisure, Service, Station, Garage, Retail, Office }
+
+    public enum ResidenceForm { Standard, LaneHouse, Walkup }
+
     public enum PlaceKind
     {
         Other,
@@ -148,7 +152,9 @@ namespace PCShopSell.Core.World
     {
         public string Model { get; }
         public int Tier { get; }
+        public ResidenceForm HousingForm { get; }
         public string StreetId { get; }
+        public int DoorNumber { get; }
         public bool ExplicitEntrance { get; }
         public bool IsTradable { get; }
         public bool InitiallyVacant { get; }
@@ -156,6 +162,8 @@ namespace PCShopSell.Core.World
         public double EntranceY { get; }
         public double Width { get; }
         public double Depth { get; }
+        public double ExteriorWidth => HousingForm == ResidenceForm.LaneHouse ? Math.Min(Width, 9.5) : Width;
+        public double ExteriorDepth => HousingForm == ResidenceForm.LaneHouse ? Math.Min(Depth, 9.66) : Depth;
         public double Heading { get; }
         public int OpenMinute { get; }
         public int CloseMinute { get; }
@@ -173,9 +181,11 @@ namespace PCShopSell.Core.World
             ShopSize size = ShopSize.Small, string business = null, bool isPlayerShop = false,
             IReadOnlyList<PartCategory> sells = null, string streetId = null, bool explicitEntrance = false,
             double entranceX = 0, double entranceY = 0, double width = 10, double depth = 9, double heading = 0,
-            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0, bool initiallyVacant = false)
+            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0, bool initiallyVacant = false, string residenceForm = null, int doorNumber = 0)
         {
-            Model = model; Tier = tier;
+            HousingForm = residenceForm == "walkup" ? ResidenceForm.Walkup
+                : residenceForm == "lane" ? ResidenceForm.LaneHouse : ResidenceForm.Standard;
+            Model = model; Tier = tier; DoorNumber = doorNumber;
             InitiallyVacant=initiallyVacant;
             Id = id;
             Name = name;
@@ -211,6 +221,21 @@ namespace PCShopSell.Core.World
     /// </summary>
     public sealed class CityLayout
     {
+        private ShopFootfall _footfall;
+        private int _footfallRevision = -1, _footfallPlaces = -1;
+        internal ShopFootfall Footfall
+        {
+            get
+            {
+                if (_footfall == null || _footfallRevision != Map.Revision || _footfallPlaces != Places.Count)
+                {
+                    _footfall = new ShopFootfall(this);
+                    _footfallRevision = Map.Revision;
+                    _footfallPlaces = Places.Count;
+                }
+                return _footfall;
+            }
+        }
         private readonly Dictionary<string, Place> _places = new Dictionary<string, Place>();
         private readonly List<Place> _placeList = new List<Place>();
         private readonly List<PatrolRoute> _patrols = new List<PatrolRoute>();
@@ -223,9 +248,21 @@ namespace PCShopSell.Core.World
         public IReadOnlyList<LayoutLakePoint> LakeShore { get; private set; } = Array.Empty<LayoutLakePoint>();
         public IReadOnlyList<LayoutLakeBridge> LakeBridges { get; private set; } = Array.Empty<LayoutLakeBridge>();
         public IReadOnlyList<LayoutAgencyDistrictData> AgencyDistricts { get; private set; } = Array.Empty<LayoutAgencyDistrictData>();
+        private readonly Dictionary<string, LayoutAgencyDistrictData> _agencyByStreet = new Dictionary<string, LayoutAgencyDistrictData>(StringComparer.Ordinal);
         public string CanonicalPlaceId(string id) => HasPlace(id)?GetPlace(id).Id:id;
         public LayoutAgencyDistrictData AgencyDistrictFor(string street)
-        { foreach(var d in AgencyDistricts)if(Array.IndexOf(d.streets??Array.Empty<string>(),street)>=0)return d;return null; }
+        {
+            if (street != null && _agencyByStreet.TryGetValue(street, out var district)) return district;
+            // Preserve the original first-match behavior, including unknown/null streets.
+            foreach (var d in AgencyDistricts)
+                if (Array.IndexOf(d.streets ?? Array.Empty<string>(), street) >= 0)
+                {
+                    if (street != null) _agencyByStreet[street] = d;
+                    return d;
+                }
+            if (street != null) _agencyByStreet[street] = null;
+            return null;
+        }
         public string AgencyCoverageName(Place p)=>AgencyDistrictFor(p?.StreetId)?.name??StreetName(p?.StreetId);
         public IReadOnlyList<LayoutBlockData> Blocks { get; private set; } = Array.Empty<LayoutBlockData>();
         public IReadOnlyList<LayoutResidentData> ExpansionResidents { get; private set; } = Array.Empty<LayoutResidentData>();
@@ -249,7 +286,17 @@ namespace PCShopSell.Core.World
         public string StreetName(string id)
         {
             foreach (var street in Streets) if (street.id == id) return street.name;
-            return id == "s_electronics" ? "电子市场街" : id == "s_oldhomes" ? "老居民街" : "创业商业街";
+            return id == "s_electronics" ? "电子市场街" : id == "s_oldhomes" ? "老居民街" : "兴业街";
+        }
+
+        public string PlaceAddressCode(Place place)
+        {
+            if (place == null) return "";
+            string street = StreetName(place.StreetId);
+            if (street.Length < 2 || !char.IsDigit(street[0]) || !char.IsDigit(street[1]))
+                return place.DoorNumber > 0 ? $"{place.DoorNumber}号" : street;
+            string code = street.Substring(0, 2) + "街";
+            return place.DoorNumber > 0 ? $"{code} {place.DoorNumber}号" : code;
         }
 
         public IEnumerable<Place> OfKind(PlaceKind kind)
@@ -341,7 +388,7 @@ namespace PCShopSell.Core.World
 
                     var place = new Place(p.id, p.name ?? p.id, ParseKind(p.kind), p.node,
                         ParseSize(p.size), p.business, p.player, ParseSells(p.sells), p.street, p.explicitEntrance,
-                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute, p.model, p.tier, p.initiallyVacant);
+                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute, p.model, p.tier, p.initiallyVacant, p.residenceForm, p.doorNumber);
                     layout._places.Add(place.Id, place);
                     layout._placeList.Add(place);
                 }
@@ -356,7 +403,8 @@ namespace PCShopSell.Core.World
                 var residence = new Place(block.homeId, name, PlaceKind.Home, block.entranceNode,
                     streetId: block.street, explicitEntrance: true, entranceX: block.x - node.X,
                     entranceY: block.y - node.Y, width: block.width, depth: block.depth, heading: block.heading,
-                    model: block.model, tier: block.tier, initiallyVacant: block.initiallyVacant);
+                    model: block.model, tier: block.tier, initiallyVacant: block.initiallyVacant, residenceForm: block.residenceForm,
+                    doorNumber: block.homeNumber);
                 layout._places.Add(residence.Id, residence);
                 layout._placeList.Add(residence);
             }
@@ -372,8 +420,8 @@ namespace PCShopSell.Core.World
 
         public Place GetPlace(string id)
         {
-            if (!HasPlace(id)) throw new KeyNotFoundException($"地点不存在：{id}");
-            return _places[id];
+            if (id != null && _places.TryGetValue(id, out var place)) return place;
+            throw new KeyNotFoundException($"地点不存在：{id}");
         }
 
         /// <summary>第一个指定类型的地点；没有则返回 null。</summary>
@@ -388,13 +436,14 @@ namespace PCShopSell.Core.World
 
         /// <summary>离画面坐标 (x, y) 最近的节点。</summary>
         private readonly Dictionary<(double x, double y), string> _nearestNodeCache = new Dictionary<(double, double), string>();
+        private readonly Queue<(double x, double y)> _nearestNodeOrder = new();
         private int _nearestNodeCount = -1;
         public string NearestNode(double viewX, double viewY)
         {
             // NPC commute estimates repeatedly ask about exactly the same doorway.
             // Exact coordinates preserve tie-breaking; bound moving-position entries.
             if (_nearestNodeCount != Map.NodeCount)
-            { _nearestNodeCache.Clear(); _nearestNodeCount = Map.NodeCount; }
+            { _nearestNodeCache.Clear(); _nearestNodeOrder.Clear(); _nearestNodeCount = Map.NodeCount; }
             var key = (viewX, viewY);
             if (_nearestNodeCache.TryGetValue(key, out string cached)) return cached;
             string best = null;
@@ -412,8 +461,9 @@ namespace PCShopSell.Core.World
                     best = n.Id;
                 }
             }
-            if (_nearestNodeCache.Count >= 4096) _nearestNodeCache.Clear();
+            if (_nearestNodeCache.Count >= 4096) _nearestNodeCache.Remove(_nearestNodeOrder.Dequeue());
             _nearestNodeCache[key] = best;
+            _nearestNodeOrder.Enqueue(key);
             return best;
         }
 

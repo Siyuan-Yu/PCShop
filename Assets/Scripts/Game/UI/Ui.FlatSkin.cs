@@ -15,44 +15,66 @@ namespace PCShopSell.Game.UI
         public static Color FlatInk => TextColor;
         public static Color FlatUp => Good;
         public static Color FlatDown => Warn;
-        public static readonly Color FlatCardEdge = Tone("C9C2B4");
-        public static readonly Color FlatButtonEdge = Tone("C5BDAD");
-        public static readonly Color FlatHotEdge = Tone("A98D60");
-        public static readonly Color FlatWell = Tone("F4F0E7");
-        public static readonly Color FlatWellEdge = Tone("BEB6A7");
-        public static readonly Color FlatBand = Tone("E7E3D9");
-        public static readonly Color FlatRow = Tone("DCE2D7");
-        public static readonly Color SelectionEdge = Tone("879887");
+        public static readonly Color FlatCardEdge = Tone("C2B8AB");
+        public static readonly Color FlatButtonEdge = Tone("B2A696");
+        public static readonly Color FlatHotEdge = Tone("8A6120");
+        public static readonly Color FlatWell = Tone("F7F3EC");
+        public static readonly Color FlatWellEdge = Tone("ACA194");
+        public static readonly Color FlatBand = Tone("E8E2D8");
+        public static readonly Color FlatRow = Tone("E5EBDD");
+        public static readonly Color SelectionSurface = Tone("EDD298");
+        public static readonly Color SelectionEdge = Tone("956229");
+        private static readonly Color SelectionUnderlineInk = Tone("88602C");
+        private static readonly Color AmberSelectionUnderlineInk = Tone("FFF1C9");
         internal static readonly Color PaperStock = Tone("FCF8EE");
         internal static readonly Color NoteStock = Tone("F9F3E2");
-        internal static readonly Color Clipboard = Tone("8B8D7D");
+        internal static readonly Color Clipboard = Tone("A79A86");
         internal static readonly Color WoodBoard = Tone("B7AA97");
         internal static readonly Color WoodBack = Tone("DDD3C4");
         internal static readonly Color ShelfChannel = Tone("858479");
-        public static readonly Color Chrome = Tone("292F2C");
-        public static readonly Color ChromeWell = Tone("1D2421");
-        public static readonly Color ChromeButton = Tone("3A4339");
-        public static readonly Color ChromeEdge = Tone("575B4B");
-        public static readonly Color ChromeInk = Tone("F4EFE2");
-        public static readonly Color ChromeDim = Tone("CDC9BA");
-        public static readonly Color ChromeGold = Tone("DFC18C");
+        public static readonly Color Chrome = Tone("3A3733");
+        public static readonly Color ChromeWell = Tone("2B2825");
+        public static readonly Color ChromeButton = Tone("4B443D");
+        public static readonly Color ChromeEdge = Tone("7A7268");
+        public static readonly Color ChromeInk = Tone("FFF8EA");
+        public static readonly Color ChromeDim = Tone("D6CCBF");
+        public static readonly Color ChromeGold = Tone("E0BB73");
         public static readonly Color ChromeGood = Tone("B7D3A8");
         public static readonly Color ChromeWarn = Tone("F3AA93");
+        internal static readonly Color HudTile = Tone("EDE4D5");
         public static readonly Color SuccessSurface = Tone("E3ECDE");
         public static readonly Color PendingSurface = Tone("EEE3CA");
-        public static readonly Color InfoInk = Tone("416575");
-        public static readonly Color InfoSurface = Tone("E3EBE9");
-        public static readonly Color WorldShade = Tone("1A251C87");
+        public static readonly Color InfoInk = Tone("4B6474");
+        public static readonly Color InfoSurface = Tone("E1E8EB");
+        public static readonly Color WorldShade = Tone("26221E7A");
 
         public static Color SelectedButton(bool selected) => selected ? FlatRow : ButtonBg;
+        internal static Color TabFill(bool selected) => SelectedButton(selected);
 
         public static Button Tab(Transform parent, string title, System.Action select, bool selected, float width = 124)
-            => Size(Button(parent, title, select, 17, SelectedButton(selected)), width, 34, 0);
+        {
+            if (parent.TryGetComponent<HorizontalLayoutGroup>(out _) && parent.TryGetComponent<LayoutElement>(out var row)
+                && row.preferredHeight >= 0 && row.preferredHeight < 40)
+                Size(row, height: 40);
+            return Size(StyleTab(Button(parent, title, select, 19, TabFill(selected))), width, 40, 0);
+        }
 
-        public static void SetButtonFill(Button button, Color fill)
+        internal static Button StyleTab(Button button)
+        {
+            button.image.sprite = _pillPlate ??= BuildPlate(23, true);
+            button.image.type = Image.Type.Sliced;
+            return button;
+        }
+
+        public static void SetButtonFill(Button button, Color fill, bool amberSelected = false)
         {
             if (button is FlatStyledButton styled)
-                styled.ApplyFill(fill);
+                styled.ApplyFill(fill, amberSelected);
+        }
+
+        internal static void SetButtonPlate(Button button, Sprite normal, Sprite disabled)
+        {
+            if (button is FlatStyledButton styled) styled.SetPlate(normal, disabled);
         }
 
         internal static Color SurfaceBehind(Transform parent)
@@ -69,6 +91,8 @@ namespace PCShopSell.Game.UI
 
         internal static Color ReadableInk(Color ink, Color surface)
         {
+            if (IsActionSurface(surface) && (ink == TextColor || ink == Dim)) return Color.white;
+            if (surface == StatusGreen && (ink == TextColor || ink == Dim)) return Tone("201C18");
             if (!Dark(surface)) return ink;
             if (ink == TextColor) return ChromeInk;
             if (ink == Dim) return ChromeDim;
@@ -78,6 +102,9 @@ namespace PCShopSell.Game.UI
             return ink;
         }
 
+        private static bool IsActionSurface(Color surface) =>
+            surface == ButtonHot || surface == ButtonSecondary || surface == ButtonDanger;
+
         private static Color ControlFill(Color color, bool dark)
         {
             if (color == Accent) return ButtonHot;
@@ -85,7 +112,7 @@ namespace PCShopSell.Game.UI
             if (!dark) return color;
             if (color == ButtonBg || color == PanelBg2) return ChromeButton;
             if (color == FlatWell) return ChromeWell;
-            if (color == FlatRow) return Tone("4C594B");
+            if (color == FlatRow) return Tone("50634F");
             return color;
         }
 
@@ -112,11 +139,53 @@ namespace PCShopSell.Game.UI
             image.type = Image.Type.Sliced;
         }
 
+        internal static void StyleWindow(Image frame, Image header)
+        {
+            if (frame != null)
+            {
+                frame.sprite = _windowPlate ??= BuildPlate(14, true);
+                frame.type = Image.Type.Sliced;
+                SurfaceShadow(frame, -6, .30f);
+            }
+            if (header != null && frame != null)
+            {
+                header.sprite = _titlePlate ??= BuildPlate(14, false, topOnly: true);
+                header.type = Image.Type.Sliced;
+            }
+        }
+
+        internal static void StyleAwningStripe(Image stripe)
+        {
+            stripe.sprite = _titlePlate ??= BuildPlate(14, false, topOnly: true);
+            stripe.type = Image.Type.Sliced;
+            stripe.rectTransform.localScale = new Vector3(1, -1, 1);
+        }
+
+        private static void SurfaceShadow(Image image, float offset, float opacity)
+        {
+            var shadow = image.GetComponent<Shadow>() ?? image.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.149f, .133f, .118f, opacity);
+            shadow.effectDistance = new Vector2(0, offset);
+        }
+
+        internal static void StyleMenuPlate(Image image, Color edge)
+        {
+            Round(image);
+            // An Outline also derives from Shadow. Keep the rim and drop shadow separate.
+            var shadow = image.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(.149f, .133f, .118f, .36f);
+            shadow.effectDistance = new Vector2(0, -2);
+            FlatBorder(image, edge, 1.5f);
+        }
+
         private static Color SurfaceEdge(Color color, string name)
         {
             if (color.a <= .01f) return Color.clear;
             if (color == ButtonHot) return FlatHotEdge;
             if (color == FlatRow) return SelectionEdge;
+            if (color == ButtonSecondary) return Tone("665F56");
+            if (color == ButtonDanger) return Tone("8A2D27");
+            if (color == StatusGreen) return Good;
             if (color == WarningSurface || color == Warn) return Tone("C98569");
             if (Dark(color)) return ChromeEdge;
             if (name == "Choice" || name == "Input" || color == FlatWell) return FlatWellEdge;
@@ -133,16 +202,53 @@ namespace PCShopSell.Game.UI
             line.useGraphicAlpha = graphic is Image;
         }
 
+        internal static void StylePaperRow(Image image, bool selected = true)
+        {
+            image.color = ButtonBg;
+            image.raycastTarget = false;
+            Round(image);
+            if (selected) FlatBorder(image, SelectionEdge, 1.7f);
+            if (image.TryGetComponent<Outline>(out var edge)) edge.enabled = selected;
+        }
+
         /// <summary>平面卡片：底色 + 细描边。</summary>
         public static Image FlatPanel(Transform parent, string name, Color? fill = null, Color? edge = null)
         {
             var image = Panel(parent, name, fill ?? FlatCard);
             Round(image);
             FlatBorder(image, edge ?? FlatCardEdge);
+            if (image.color.a >= .98f) SurfaceShadow(image, -2, .18f);
             return image;
         }
 
-        private static Sprite _paperSurface, _receiptSurface, _woodSurface;
+        private static Sprite _paperSurface, _receiptSurface, _woodSurface, _selectionFrame;
+
+        private static Sprite SelectionFrame
+        {
+            get
+            {
+                if (_selectionFrame != null) return _selectionFrame;
+                const int size = 8;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    name = "Selection frame",
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                        if (x < 2 || x >= size - 2 || y < 2 || y >= size - 2)
+                            pixels[y * size + x] = Color.white;
+                texture.SetPixels32(pixels);
+                texture.Apply(false, true);
+                _selectionFrame = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f,
+                    100, 0, SpriteMeshType.FullRect, Vector4.one * 2);
+                _selectionFrame.hideFlags = HideFlags.HideAndDontSave;
+                return _selectionFrame;
+            }
+        }
 
         internal static Image PaperPanel(Transform parent, string name, Color? fill = null, bool lifted = false, bool torn = false)
         {
@@ -234,19 +340,82 @@ namespace PCShopSell.Game.UI
 
         private sealed class FlatStyledButton : Button
         {
-            private Text _caption;
+            private Text _caption, _shortcutHint;
             private Image _icon;
+            private Image _baseEdge, _selectionUnderline;
             private Outline _edge;
             private bool _captionDimmed;
-            private bool _darkParent;
+            private Sprite _normalPlate, _disabledPlate;
+
+            public void SetPlate(Sprite normal, Sprite disabled)
+            {
+                if (_normalPlate == normal && _disabledPlate == disabled) return;
+                _normalPlate = normal;
+                _disabledPlate = disabled;
+                RefreshStyle();
+            }
+
+            private bool _amberSelected;
             private Color? _fixedInk;
             private Color _enabledInk;
-            private Color _disabledInk;
             private Color? _requestedFill;
+
+            private UiFx.PressFx _fx;
+            private bool _hover, _down;
+
+            public override void OnPointerEnter(PointerEventData eventData)
+            {
+                base.OnPointerEnter(eventData);
+                _hover = true;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerExit(PointerEventData eventData)
+            {
+                base.OnPointerExit(eventData);
+                _hover = _down = false;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerDown(PointerEventData eventData)
+            {
+                base.OnPointerDown(eventData);
+                if (eventData.button == PointerEventData.InputButton.Left) _down = true;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerUp(PointerEventData eventData)
+            {
+                base.OnPointerUp(eventData);
+                _down = false;
+                RefreshPressFx();
+            }
+
+            protected override void OnDisable()
+            {
+                base.OnDisable();
+                _hover = _down = false;
+                _fx?.Reset();
+            }
+
+            private void RefreshPressFx()
+            {
+                if (!UiFx.Enabled || !IsInteractable())
+                {
+                    _fx?.SetTarget(0);
+                    return;
+                }
+                _fx ??= new UiFx.PressFx(this);
+                _fx.SetTarget(_down ? -.05f : _hover ? .035f : 0f);
+            }
 
             public override void OnPointerClick(PointerEventData eventData)
             {
-                if (eventData.button == PointerEventData.InputButton.Left) PlayClick();
+                if (eventData.button == PointerEventData.InputButton.Left)
+                {
+                    PlayClick();
+                    if (image != null && image.sprite != null && image.sprite == _pillPlate) UiFx.MarkTab();
+                }
                 base.OnPointerClick(eventData);
             }
 
@@ -264,38 +433,88 @@ namespace PCShopSell.Game.UI
             public void SetCaption(Text caption, Color fill)
             {
                 _caption = caption;
-                _darkParent = Dark(SurfaceBehind(transform.parent));
                 ApplyFill(fill);
             }
 
-            public void ApplyFill(Color fill)
+            public void ApplyFill(Color fill, bool amberSelected = false)
             {
-                Color face = ControlFill(fill, _darkParent);
-                if (_requestedFill == fill && image.color == face) return;
+                if (_requestedFill == fill && _amberSelected == amberSelected) return;
+                bool existing = _requestedFill.HasValue;
+                bool wasHighlighted = existing && (_requestedFill == FlatRow || _requestedFill == ButtonHot);
                 _requestedFill = fill;
+                _amberSelected = amberSelected;
+                RefreshStyle();
+                bool highlighted = fill == FlatRow || fill == ButtonHot;
+                if (!highlighted || !UiFx.Enabled || !isActiveAndEnabled) return;
+                // 已有控件被切换成选中/强调：弹一下。重建出来的新标签在刚点过标签页时从略小弹出。
+                if (existing && !wasHighlighted) UiFx.Pop(transform, .08f, .26f);
+                else if (!existing && fill == FlatRow && UiFx.RecentTab) UiFx.PopIn(transform, .9f, .26f);
+            }
+
+            private void RefreshStyle()
+            {
+                if (!_requestedFill.HasValue) return;
+                Color fill = _requestedFill.Value;
+                bool action = IsActionSurface(fill);
+                bool selected = fill == FlatRow;
+                Color face = selected ? SelectionSurface : fill;
+                if (fill == Warn) face = ControlFill(fill, Dark(SurfaceBehind(transform.parent)));
+                bool hud = fill == HudTile || fill == Chrome || fill == ChromeButton
+                    || image.canvas?.rootCanvas.name == "UI_Hud" && Dark(SurfaceBehind(transform.parent));
+                bool paper = fill == ButtonBg || fill == FlatWell || fill == HudTile;
+                bool disabled = _captionDimmed && !selected;
+                if (hud && fill == HudTile) face = ButtonBg;
+                if (disabled) face = hud || _disabledPlate != null ? HudDisabledFill : DisabledFill;
                 image.color = face;
-                if (fill == ButtonHot || fill == Accent || fill == FlatRow || fill == Warn)
+                if (face == ButtonHot && _baseEdge == null)
                 {
-                    var edge = _darkParent && fill == FlatRow ? ChromeGood : SurfaceEdge(face, "Button");
-                    FlatBorder(image, edge);
+                    _baseEdge = Panel(transform, "PrimaryButtonBase", FlatHotEdge);
+                    _baseEdge.raycastTarget = false;
+                    _baseEdge.rectTransform.Anchor(0, 0, 1, 0, 6, 1, 6, -3);
+                }
+                if (_baseEdge != null && _baseEdge.enabled != (face == ButtonHot)) _baseEdge.enabled = face == ButtonHot;
+                bool underlineVisible = selected || _amberSelected && face == ButtonHot;
+                if (underlineVisible && _selectionUnderline == null)
+                {
+                    _selectionUnderline = Panel(transform, "SelectionUnderline", SelectionUnderlineInk);
+                    _selectionUnderline.raycastTarget = false;
+                    _selectionUnderline.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                    _selectionUnderline.rectTransform.Anchor(.5f, 0, .5f, 0, -14, 4, -14, -7);
+                }
+                if (_selectionUnderline != null)
+                {
+                    _selectionUnderline.enabled = underlineVisible;
+                    _selectionUnderline.color = selected ? SelectionUnderlineInk : AmberSelectionUnderlineInk;
+                }
+                if (!disabled && (paper || action || selected || fill == Chrome || fill == Warn || fill == StatusGreen))
+                {
+                    Color edge = selected ? SelectionEdge : paper ? (hud ? HudPaperBorder : PaperBorder) : SurfaceEdge(face, "Button");
+                    FlatBorder(image, edge, selected ? 1.7f : paper ? 2f : 1f);
                     _edge = GetComponent<Outline>();
                     _edge.enabled = true;
                 }
                 else if (_edge != null) _edge.enabled = false;
-                Color under = face.a < .58f && _darkParent ? Chrome : face;
-                Color ink = fill == Warn ? Warn : fill == FlatRow ? Good : TextColor;
-                _enabledInk = _fixedInk ?? ReadableInk(ink, under);
-                _disabledInk = ReadableInk(Dim, under);
+                Color under = face.a < .58f ? SurfaceBehind(transform.parent) : face;
+                _enabledInk = action ? Color.white : _fixedInk ?? ReadableInk(fill == Warn ? Warn : TextColor, under);
+                if (_normalPlate != null)
+                {
+                    image.sprite = disabled ? _disabledPlate : _normalPlate;
+                    image.type = Image.Type.Sliced;
+                    image.color = Color.white;
+                    if (_edge != null) _edge.enabled = false;
+                    if (_baseEdge != null) _baseEdge.enabled = false;
+                    if (_selectionUnderline != null) _selectionUnderline.enabled = false;
+                }
                 UpdateInk();
-                _caption.fontStyle = fill == FlatRow || fill == ButtonHot || fill == Accent
+                _caption.fontStyle = selected || face == ButtonHot || face == ButtonDanger || !disabled && fill == Chrome
                     ? FontStyle.Bold : FontStyle.Normal;
             }
 
             public void SetInk(Color ink)
             {
+                if (_fixedInk == ink) return;
                 _fixedInk = ink;
-                _enabledInk = ink;
-                UpdateInk();
+                RefreshStyle();
             }
 
             public void SetIcon(Image icon)
@@ -304,21 +523,32 @@ namespace PCShopSell.Game.UI
                 UpdateInk();
             }
 
+            public void SetShortcutHint(Text hint)
+            {
+                _shortcutHint = hint;
+                UpdateInk();
+            }
+
             private void UpdateInk()
             {
-                _caption.color = _captionDimmed ? _disabledInk : _enabledInk;
-                if (_icon != null) _icon.color = _caption.color;
+                bool disabled = _captionDimmed && _requestedFill != FlatRow;
+                _caption.color = disabled ? (_disabledPlate != null ? ChromeDim : DisabledInk) : _enabledInk;
+                if (_shortcutHint != null)
+                    _shortcutHint.color = disabled ? DisabledInk : Dark(image.color) || IsActionSurface(image.color) ? ChromeDim : Dim;
+                if (_icon != null) _icon.color = new Color(1, 1, 1, disabled ? .40f : 1f);
             }
 
             protected override void DoStateTransition(SelectionState state, bool instant)
             {
-                base.DoStateTransition(state, instant);
+                // The disabled palette is set directly, without multiplying it by the selectable tint.
+                bool paper = _requestedFill == ButtonBg || _requestedFill == FlatRow || _requestedFill == FlatWell;
+                bool neutralState = state == SelectionState.Disabled || (paper && state == SelectionState.Selected);
+                base.DoStateTransition(neutralState ? SelectionState.Normal : state, instant);
                 if (_caption == null) return;
                 bool dimmed = state == SelectionState.Disabled;
                 if (dimmed == _captionDimmed) return;
-                if (dimmed) _enabledInk = _caption.color;
                 _captionDimmed = dimmed;
-                UpdateInk();
+                RefreshStyle();
             }
         }
     }

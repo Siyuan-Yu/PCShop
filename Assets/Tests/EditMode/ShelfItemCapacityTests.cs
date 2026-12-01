@@ -59,7 +59,7 @@ namespace PCShopSell.Tests
             using (var s = Make(FurnitureCatalog.Shelf, "gpu"))
             {
                 var gpu = PartCatalog.InCategory(PartCategory.Gpu).First();
-                s.PlayerShop.Stock.ForceAdd(gpu, true, 100);
+                s.PlayerShop.Stock.ForceAdd(gpu, 100);
                 var fill = s.PlayerShop.ShelfFillOf(gpu.Category);
                 Assert.AreEqual(20, fill.CapacityItems);
                 Assert.AreEqual(15, fill.Total);
@@ -136,7 +136,7 @@ namespace PCShopSell.Tests
             using (var s = Make(shelf, "cpu"))
             {
                 var cpu = PartCatalog.InCategory(PartCategory.Cpu).First();
-                s.PlayerShop.Stock.ForceAdd(cpu, false, 100);
+                s.PlayerShop.Stock.ForceAdd(cpu, 100);
                 var data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()));
                 using (var loaded = GameSession.Load(s.City, data))
                 {

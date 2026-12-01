@@ -28,17 +28,81 @@ namespace PCShopSell.Game.UI
         private void BuildIndustryBrief(Transform parent)
         {
             int day=S.Clock.Today.TotalDays;
-            if(S.RetailKind=="models")
-                foreach(string series in ModelProducts.SeriesIds)
-                    Line(parent,IndustryCycles.ModelNews(series,day)+" · 行情 ×"+IndustryCycles.ModelFactor(series,day,S.Market.CommoditySeed).ToString("0.##"),15,Ui.Accent);
+            if (S.RetailKind is "models" or "computer")
+                BuildDailySupplyMovers(parent, S.RetailKind == "models", refreshWithCounter: true);
             else if(S.RetailKind=="clothing")
             {
-                var seasonLine=Line(parent,"季节经营 · "+CityWeather.Season(S.Clock.Now.TotalMinutes)+"季",18,Ui.Accent);
-                seasonLine.Tip("约90%的顾客只选应季服装；换季前准备货品，过季库存可留待下一季或调整售价。");
+                BuildClothingSeasonBrief(parent);
                 var news = IndustryCycles.CommodityEventOn(day, S.Market.CommoditySeed);
                 if (news.Key == ClothingProducts.Business) Para(parent, news.Headline + "。", 15, Ui.Warn);
             }
         }
+
+        private void BuildClothingSeasonBrief(Transform parent)
+        {
+            var shop = S.PlayerShop;
+            var racks = ShelfKinds.GoodsKinds.Where(kind => kind.Id.StartsWith("clothing_", StringComparison.Ordinal)).ToArray();
+            Color edge = Color.Lerp(Ui.SuccessSurface, Ui.Good, .25f);
+            var card = Ui.Size(Ui.FlatPanel(parent, "ClothingSeasonBrief", Ui.SuccessSurface, edge), -1, 68);
+            card.raycastTarget = false;
+            var rail = Ui.Panel(card.transform, "SeasonRail", Ui.StatusGreen);
+            rail.rectTransform.Anchor(0, 0, 0, 1, 0, 3, -4, 3);
+            rail.raycastTarget = false;
+
+            var weather = Ui.Label(card.transform, "", 19, color: Ui.Good);
+            weather.rectTransform.Anchor(0, .5f, .5f, 1, 16, 0, 6, 4);
+            var demand = Ui.Label(card.transform,
+                $"约 {ClothingProducts.SeasonalCustomerShare:0%} 的顾客只选应季款",
+                15, TextAnchor.MiddleRight, Ui.Good);
+            demand.rectTransform.Anchor(.5f, .5f, 1, 1, 6, 0, 14, 4);
+            var recommendation = Ui.Label(card.transform, "", 16);
+            recommendation.rectTransform.Anchor(0, 0, .56f, .5f, 16, 5, 6, 1);
+
+            var badge = Ui.FlatPanel(card.transform, "ClothingTemperatureMatch", Ui.FlatWell, edge);
+            badge.raycastTarget = false;
+            var match = Ui.Label(badge.transform, "", 15, TextAnchor.MiddleCenter, Ui.Good);
+            match.rectTransform.Anchor(0, 0, 1, 1, 7, 0, 7, 0);
+            void Refresh()
+            {
+                long minute = S.Clock.Now.TotalMinutes;
+                string season = CityWeather.Season(minute);
+                double temperature = S.CityAirTemperature;
+                var (category, examples) = season switch
+                {
+                    "夏" => ("夏装", "短袖、短裤、轻薄套装"),
+                    "冬" => ("冬装", "厚外套、保暖长裤"),
+                    _ => ("春秋装", "夹克、长袖、衬衫")
+                };
+                weather.text = $"<b>{season}季</b>  <size=15>{temperature:0}°C</size>";
+                recommendation.text = $"<b>主推{category}</b>  {examples}";
+
+                var onShelf = racks.SelectMany(rack => shop.ShelfFillOf(rack).Goods)
+                    .Where(line => line.Value > 0 && ClothingProducts.IsInSeason(line.Key, minute)).ToArray();
+                string availability;
+                if (onShelf.Length > 0)
+                {
+                    int preferred = onShelf.Count(line => ClothingProducts.Outfit(line.Key) is OutfitDef outfit
+                        && OutfitFitsTemperature(outfit, temperature));
+                    availability = $"应季在架 {onShelf.Length} 款" + (preferred > 0 ? $" · 适温 {preferred} 款" : "");
+                }
+                else if (racks.SelectMany(rack => rack.GiftIds)
+                    .Any(id => shop.Stock.GoodsCount(id) > 0 && ClothingProducts.IsInSeason(id, minute)))
+                    availability = "应季货在后仓";
+                else if (shop.Queue.Any(customer => ClothingProducts.IsInSeason(customer.GoodsId, minute)))
+                    availability = "应季款结账中";
+                else availability = "暂无应季库存";
+
+                if (match.text == availability) return;
+                match.text = availability;
+                match.color = onShelf.Length > 0 ? Ui.Good : Ui.Dim;
+                float badgeWidth = Mathf.Ceil(match.preferredWidth) + 14;
+                badge.rectTransform.Anchor(1, 0, 1, 0, -14 - badgeWidth, 7, 14, -30);
+            }
+
+            Refresh();
+            _counterRefresh.Add(Refresh);
+        }
+
         private string SpecialCounterStructure()
         {
             var state = S.SpecialBusiness(S.CurrentShop.Place.Id);
@@ -60,7 +124,6 @@ namespace PCShopSell.Game.UI
         private void BuildSpecialCounter()
         {
             var shop=S.CurrentShop;var state=S.SpecialBusiness(shop.Place.Id);
-            ShopHoursRow(shop.Sim);
             if (shop.RetailKind == "restaurant") BuildRestaurantCounter(state);
             else BuildUsedCounter(state);
         }
@@ -78,13 +141,13 @@ namespace PCShopSell.Game.UI
             title.name = "RestaurantStorageHeadline";
             title.fontStyle = FontStyle.Bold;
             title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = 12;
+            title.resizeTextMinSize = 15;
             title.resizeTextMaxSize = 16;
             title.verticalOverflow = VerticalWrapMode.Truncate;
             var detail = Ui.Size(Ui.Label(messages, "", 14, color: Ui.Dim), -1, 20);
             detail.resizeTextForBestFit = true;
-            detail.resizeTextMinSize = 12;
-            detail.resizeTextMaxSize = 14;
+            detail.resizeTextMinSize = 15;
+            detail.resizeTextMaxSize = 15;
             detail.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(Ui.Button(row, "管理食材", OpenFridgeWindow, 15), 92);
 
@@ -143,7 +206,7 @@ namespace PCShopSell.Game.UI
             var tablesHeader = Ui.Row(C, 25);
             var label = Ui.Size(Ui.Label(tablesHeader, "餐桌", 17), 0, 25, 1);
             label.fontStyle = FontStyle.Bold;
-            var tableSummary = Ui.Size(Ui.Label(tablesHeader, "", 14, TextAnchor.MiddleRight, Ui.Dim), 160, 25);
+            var tableSummary = Ui.Size(Ui.Label(tablesHeader, "", 15, TextAnchor.MiddleRight, Ui.Dim), 240, 25);
             int tableCount = RestaurantCounterSlots(state);
             var orders = new DiningOrder[tableCount];
             var workers = new Dictionary<int, RestaurantWorker>();
@@ -167,6 +230,8 @@ namespace PCShopSell.Game.UI
                 }
                 fish.text = $"查看鱼餐预订 · {fishOrders} 单";
                 tableSummary.text = $"{orders.Count(order => order != null)} / {tableCount} 桌有订单";
+                int awaitingPayment = S.RestaurantTablesAwaitingPayment(shop);
+                if (awaitingPayment > 0) tableSummary.text += $" · {awaitingPayment} 桌待收款";
                 workers.Clear();
                 bool playerBusy = false;
                 foreach (var worker in state.Workers)
@@ -221,8 +286,8 @@ namespace PCShopSell.Game.UI
             title.verticalOverflow = VerticalWrapMode.Truncate;
             var status = Ui.Size(Ui.Label(details, "", 14), -1, 24);
             status.resizeTextForBestFit = true;
-            status.resizeTextMinSize = 12;
-            status.resizeTextMaxSize = 14;
+            status.resizeTextMinSize = 15;
+            status.resizeTextMaxSize = 15;
             status.verticalOverflow = VerticalWrapMode.Truncate;
             var bar = Ui.Size(Ui.Rect(slot, "TableAction"), 134, 38);
             string tableName = $"{table + 1}号桌";
@@ -296,7 +361,8 @@ namespace PCShopSell.Game.UI
                 caption.text = cancel ? "取消本次操作" : ingredientBlocker != null ? "备料不足" : label;
                 bool ready = order?.Stage != DiningStage.Cooking || (now >= order.ReadyAt && now < order.BurnAt);
                 bool available = cancel || (job != RestaurantJob.None && assigned == null && !playerBusy && ready && ingredientBlocker == null);
-                Ui.SetButtonFill(action, cancel ? Ui.Warn : available ? Ui.ButtonHot : Ui.ButtonBg);
+                Ui.SetButtonFill(action, cancel ? Ui.ButtonDanger : Ui.ButtonHot);
+
                 action.interactable = available;
                 action.gameObject.SetActive(cancel || job != RestaurantJob.None);
             };
@@ -402,7 +468,7 @@ namespace PCShopSell.Game.UI
             var state=S.SpecialBusiness(S.CurrentShop.Place.Id);
             if(S.RetailKind=="secondhand")
             {
-                CounterText(() => $"累计成交 {state.Paid} 单 · 营业收入 ¥{state.Revenue}", 19, Ui.Accent);
+                CounterText(() => $"累计成交 {state.Paid} 单 · 营业收入 {state.RevenueAmount}", 19, Ui.Accent);
                 Line(C,"收购与售出记录",18,Ui.Accent);
                 foreach (var item in state.Used.Where(i => i.Owned).Reverse())
                 {
@@ -475,11 +541,12 @@ namespace PCShopSell.Game.UI
                         16, Ui.ButtonBg, canWork && now >= order.ReadyAt), -1, 36, 1);
                     break;
                 case DiningStage.Ready:
-                    Ui.Size(Ui.Button(row, "交付并收款", () => { S.HandInRestaurantFishOrder(order.Id); RebuildDock(); },
+                    var handIn = Ui.Size(Ui.Button(row, "交付并收款", () => { S.HandInRestaurantFishOrder(order.Id); RebuildDock(); },
                         16, Ui.ButtonHot), -1, 36, 1);
+
                     break;
                 case DiningStage.Burnt:
-                    Ui.Size(Ui.Button(row, "焦糊 · 倒掉重做", () => Request(RestaurantJob.Clear), 16, Ui.ButtonBg, canWork), -1, 36, 1);
+                    Ui.Size(Ui.Button(row, "焦糊 · 倒掉重做", () => Request(RestaurantJob.Clear), 16, Ui.ButtonDanger, canWork), -1, 36, 1);
                     break;
             }
         }

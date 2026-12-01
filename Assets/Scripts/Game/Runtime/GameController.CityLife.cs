@@ -212,7 +212,7 @@ namespace PCShopSell.Game
         {
             // An event already raised before the reveal remains pending behind the unlock notice.
             if (Session.PendingEvent is EventDef pending) OnEventRaised(pending);
-            Ui.Popup("第二章 · 社区片区已解锁", "通往社区片区的道路已开放。现在可以去社区逛街、看房和选店址。");
+            Ui.Popup("第二章 · 桥东片区已解锁", "去桥东的路开了。现在可以去逛街、看房和选店址。");
         }
 
         private void RememberRealProgress()
@@ -261,8 +261,7 @@ namespace PCShopSell.Game
             if(InInterior)Interior.StepBackInside();
             if(Session.CurrentPlace==Session.Home)Session.PrepareCityClothingDeparture(Session.CityOutdoorTemperature(Session.Clock.Now.TotalMinutes));
             Session.Leave();
-            if (Session.OpeningAgencyGuidePending) Session.CancelCityTravel();
-            else Session.ActivateCityTravel(intent);
+            Session.ActivateCityTravel(intent);
         }
         public void StartCityLifePreset(string scenario)
         {

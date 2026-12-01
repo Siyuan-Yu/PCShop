@@ -70,7 +70,7 @@ namespace PCShopSell.Game.UI
             string text = ProductLabel("<b>" + goods.Name + "</b>", goods.WeightKg, detail,
                 weightSuffix: ShelfMarketMovement(change));
             if (goods.ShelfDays > 0 && stock > 0)
-                text += $"\n<size=12><color=#{ColorUtility.ToHtmlStringRGB(Ui.Accent)}>最早到期：{S.GoodsExpiryText(id)}</color></size>";
+                text += $"\n<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Accent)}>最早到期：{S.GoodsExpiryText(id)}</color></size>";
             var name = Ui.Label(rt, text, 15, TextAnchor.UpperLeft);
             name.rectTransform.Anchor(0, .51f, 1, 1, 94, 0, 10, 12);
             ShelfSaleTag(w,rt,"goods_"+id,shop.GoodsPriceOf(id).Yuan,shop.GoodsPriceRange(id),

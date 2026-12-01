@@ -56,6 +56,36 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void LoadingSameNamedEmployeesKeepsTheirJobsAndSeparatesTheirNames()
+        {
+            using var s = Make();
+            var cashier = new Employee { Name = "刘浩然", DailyWageYuan = 159 };
+            var keeper = new Employee { Name = "刘浩然", DailyWageYuan = 180 };
+            s.MainShop.Employee = cashier;
+            s.MainShop.AdditionalEmployees.Add(new AdditionalShopEmployee { Role = EmployeeRole.PetKeeper, Person = keeper });
+            string cashierId = s.PersonIdOf(cashier);
+            string keeperId = s.PersonIdOf(keeper);
+            s.Meet(keeperId, 18);
+
+            using var loaded = Reload(s);
+            var cashierJob = loaded.FindEmployee(cashier.Id);
+            var keeperJob = loaded.FindEmployee(keeper.Id);
+            Assert.AreEqual(EmployeeRole.Cashier, cashierJob.Role);
+            Assert.AreEqual(EmployeeRole.PetKeeper, keeperJob.Role);
+            Assert.AreSame(cashierJob.Shop, keeperJob.Shop);
+            Assert.AreEqual(cashierId, loaded.PersonIdOf(cashierJob.Person));
+            Assert.AreEqual(keeperId, loaded.PersonIdOf(keeperJob.Person));
+            Assert.AreEqual(18, loaded.Relation(keeperId));
+            Assert.AreEqual(180, keeperJob.Person.DailyWageYuan);
+            Assert.AreEqual(cashier.Name, cashierJob.Person.Name);
+            Assert.AreNotEqual(cashierJob.Person.Name, keeperJob.Person.Name);
+            Assert.AreEqual(keeperJob.Person.Name, loaded.CityPerson(keeperId).Name);
+
+            using var reopened = Reload(loaded);
+            Assert.AreEqual(keeperJob.Person.Name, reopened.FindEmployee(keeper.Id).Person.Name);
+        }
+
+        [Test]
         public void SameEmployeeCanDoAllJobs_WithoutLosingSkillsExperienceWageOrPurchasePlan()
         {
             using (var s = Make())
@@ -165,7 +195,7 @@ namespace PCShopSell.Tests
                 Assert.True(s.ArrangeEmployeeWork(e.Id, "pc", EmployeeRole.Assembler));
                 var order = new BuildOrder(1, 0, Money.FromYuan(3000), s.Clock.Now, s.Clock.Now.AddMinutes(600));
                 s.PlayerShop.RestoreOrders(new[] { order }, 2);
-                foreach (var part in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(part, true, 1);
+                foreach (var part in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(part, 1);
                 CityTestPeople.AtAssignedWork(s,e);
                 s.AdvanceClock(10);
                 Assert.IsTrue(order.PartsReserved);

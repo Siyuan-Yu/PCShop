@@ -28,7 +28,7 @@ namespace PCShopSell.Core.Session
         {
             int horizon = Math.Max(0, Math.Min(3650, days));
             int today = Clock.Today.TotalDays;
-            Money total = Money.FromCents(_supplierDebts.Where(x => x.DueDay <= today + horizon).Sum(x => x.Principal + x.Fees));
+            Money total = Money.FromCents(_supplierDebts.Where(x => CompanyOfShop(ShopAt(x.ShopId))==null&&x.DueDay <= today + horizon).Sum(x => x.Principal + x.Fees));
             total += Money.FromCents(_appLoans.Where(l => !l.Repaid && l.DueDay <= today + horizon).Sum(l => l.TotalDue.Cents));
             foreach (var p in _properties)
                 total += PropertyMaintenancePayments(p.PriceCents, today, horizon);
@@ -45,7 +45,35 @@ namespace PCShopSell.Core.Session
             }
             return total;
         }
-        public string DirectAgreementBlocker => !HasShop ? "先租下主店" : !HasSmartphone ? "需要智能手机" : PlayerShop.Reputation < 10 ? "名望达到 10" : Relation(Npcs.Zhou) < 40 ? "与周维成交情达到 40" : null;
+        public IEnumerable<OwnedShop> DirectSupplyShops =>
+            _shops.Where(shop => shop.Rented && shop.RetailKind == "computer" && shop.Sim != null && PlayerManagesShop(shop));
+
+        public string DirectAgreementBlocker
+        {
+            get
+            {
+                var shops = DirectSupplyShops.ToArray();
+                if (shops.Length == 0) return "需要一家可管理的电脑店";
+                if (!HasSmartphone) return "需要智能手机";
+                if (!shops.Any(shop => shop.Sim.Reputation >= 10)) return "电脑店名望达到 10";
+                return Relation(Npcs.Zhou) < 40 ? "与周维成交情达到 40" : null;
+            }
+        }
+
+        private void UpdateDirectSupplyIntroduction(int day)
+        {
+            if (day < 4 || !DirectSupplyShops.Any(shop => !shop.Sim.NotFitted)) return;
+            if (Online.Discover("s_zhou"))
+            {
+                Meet(Npcs.Jie, 20);
+                Flags.Add("heard:" + Npcs.Zhou);
+            }
+            const string recommended = "direct_supply_recommended";
+            if (DirectAgreement || Flags.Contains(recommended) || DirectAgreementBlocker != null) return;
+            Flags.Add(recommended);
+            Popup?.Invoke("电脑配件直供", "周维成可以为你的电脑店牵线。打开「经营 → 店 → 直供协议与账款」签约，再点「直供下单」。同型号每批 3–30 件，次日 10:00 送到所选电脑店。");
+        }
+
         public bool SignDirectAgreement()
         {
             if (IsGameOver || DirectAgreement) return false;
@@ -55,24 +83,26 @@ namespace PCShopSell.Core.Session
             return true;
         }
         public Money DirectPrice(PartDef p) => Market.PriceOf(p).Scale(.84);
-        public double IncomingShopSpace => Online.Pending.Where(o => OnlineOrderDestination(o) == _focus).Sum(o => o.Lines.Sum(l => Stock.SpaceOf(PartCatalog.Get(l.PartId), true, l.Count)))
-            + _directShipments.Where(x => DirectShipmentDestination(x) == _focus).Sum(x => Stock.SpaceOf(PartCatalog.Get(x.PartId), true, x.Count))
+        public double IncomingShopSpace => Online.Pending.Where(o => OnlineOrderDestination(o) == _focus).Sum(o => o.Lines.Sum(l => Stock.SpaceOf(PartCatalog.Get(l.PartId), l.Count)))
+            + _directShipments.Where(x => DirectShipmentDestination(x) == _focus).Sum(x => Stock.SpaceOf(PartCatalog.Get(x.PartId), x.Count))
             + _employeeTrips.Where(t => !t.Delivered && EmployeePurchaseDestination(t) == _focus).Sum(t => t.Items.Sum(PurchaseStockSpace))
             + Couriers.Where(HeadsToThisShop).Sum(x => x.Items.Sum(i => i.Kind == CourierItemKind.Part && PartCatalog.Exists(i.Id)
-                ? Stock.SpaceOf(PartCatalog.Get(i.Id), i.Boxed, i.Count) : i.Kind == CourierItemKind.Goods ? Stock.GoodsSpace(i.Id, i.Count) : 0))
+                ? Stock.SpaceOf(PartCatalog.Get(i.Id), i.Count) : i.Kind == CourierItemKind.Goods ? Stock.GoodsSpace(i.Id, i.Count) : 0))
             + ClaimedProcurementSpace(_focus.Place.Id);
         public string DirectOrderBlocker(string partId, int count, bool credit)
         {
-            if (!DirectAgreement || !HasShop) return "先签直供协议，并保有主店";
+            if(ShopAuthorityBlocker(_focus) is string authority)return authority;
+            if (!DirectAgreement) return "请先签订直供协议";
+            if (!HasShop || _focus.RetailKind != "computer") return "请选择电脑店收货";
             if (!HasSmartphone) return "需要智能手机下单";
             if (!PartCatalog.Exists(partId) || count < 3 || count > 30) return "每个型号每批 3–30 件";
             if (HasOverdueDebt) return "有到期未付货款，先还清再进货";
             var p = PartCatalog.Get(partId);
-            if (PlayerShop.Stock.FreeSpace - IncomingShopSpace + 1e-9 < Stock.SpaceOf(p, true, count)) return "可用仓位不足";
+            if (PlayerShop.Stock.FreeSpace - IncomingShopSpace + 1e-9 < Stock.SpaceOf(p, count)) return "可用仓位不足";
             Money total = DirectPrice(p) * count;
             Money now = credit ? total.Scale(.3) : total;
             if (credit && SupplierDebtTotal + total - now > CreditLimit) return "超出直供信用额度";
-            if (Ledger.Balance < now) return "现金不足以支付本次货款";
+            if (ShopAvailableCash(_focus) < now) return "经营资金不足以支付本次货款";
             return null;
         }
         public bool OrderDirect(string partId, int count, bool credit)
@@ -90,7 +120,7 @@ namespace PCShopSell.Core.Session
             _directShipments.Add(new DirectShipment { OrderId = orderId, PartId = partId, Count = count, Arrival = arrival, ShopId = PlayerShopPlace.Id });
             RegisterProcurementOrder(orderId, "直供", PlayerShopPlace.Id, "direct:zhou", paid.Cents, arrival,
                 new[] { new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = partId, Count = count, SourceId = "direct:zhou" } });
-            Flags.Add("tutorial:direct");
+            CompleteQuest(Quests.Get("direct"));
             Say($"直供下单 {count} 件，总额 {total}，现付 {paid}。次日 10:00 到货。" + (credit ? "尾款已列入负债。" : ""));
             return true;
         }
@@ -115,10 +145,10 @@ namespace PCShopSell.Core.Session
                 if (!x.DeliverHome)
                 {
                     var part = PartCatalog.Get(x.PartId);
-                    dest.Sim.Stock.ForceAdd(part, true, x.Count);
+                    dest.Sim.Stock.ForceAdd(part, x.Count);
                     delivery = $"{part.Name} ×{x.Count}，已入{(MyShopCount > 1 ? ShopTitle(dest) : "店里")}后仓";
                 }
-                else delivery = Unpack(new CourierItem { Kind = CourierItemKind.Part, Id = x.PartId, Count = x.Count, Boxed = true }, toShop: false);
+                else delivery = Unpack(new CourierItem { Kind = CourierItemKind.Part, Id = x.PartId, Count = x.Count }, toShop: false);
                 var record = _cityProcurementOrders.FirstOrDefault(order => order.Id == x.OrderId);
                 RecordShopPurchaseReceipt(dest, now.TotalMinutes, record?.Channel ?? "直供");
                 if (record != null) record.State = "已交付";
@@ -221,8 +251,8 @@ namespace PCShopSell.Core.Session
                 if (enterprise)
                 {
                     shop.Sim.AdjustPersonalReputation(reputation);
-                    Flags.Add("tutorial:enterprise");
                     Ledger.Credit(Clock.Today, "企业奖励", c.Total.Scale(.03), c.Client);
+                    CompleteQuest(Quests.Get("enterprise"));
                 }
                 if (enterprise || referral?.Discount == true) AddRelation(referral?.Introducer ?? Npcs.Zhang, 2);
             }

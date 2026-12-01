@@ -107,7 +107,7 @@ namespace PCShopSell.Core.Session
         {
             var prices = PartCatalog.Categories.Select(c => PartCatalog.All.Where(p => p.Category == c)
                 .Average(p => (double)Market.PriceOf(p).Cents)).ToList();
-            prices.Add(Ingredients.All.Where(i => !FishingCatalog.RequiresCatch(i.Id)).Select(i => (double)i.Price.Cents)
+            prices.Add(Ingredients.All.Where(i => !FishingCatalog.HasCatchBonus(i.Id)).Select(i => (double)i.Price.Cents)
                 .Append(Pantry.RicePricePerKg.Cents).Average() * IndustryCycles.WholesaleMarketFactor(FarmBusiness, day, Market.CommoditySeed));
             prices.Add(Gifts.All.Where(g => g.SoldAt == Gifts.TobaccoBusiness).Average(g => (double)g.Price.Cents) * IndustryCycles.WholesaleMarketFactor(Gifts.TobaccoBusiness, day, Market.CommoditySeed));
             prices.Add(FurnitureCatalog.All.Where(f => !f.Starter).Average(f => (double)f.Price.Cents));

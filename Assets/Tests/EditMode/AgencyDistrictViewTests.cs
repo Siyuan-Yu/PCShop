@@ -130,7 +130,7 @@ namespace PCShopSell.Tests
         [Test]
         public void AgencyShowsBuildActionsOnlyWhenTheLocalBusinessCanBeOpened()
         {
-            if (GameSession.FirstChapterTrial) Assert.Ignore("需要同时访问城郊和社区中介。");
+            if (GameSession.FirstChapterTrial) Assert.Ignore("需要同时访问安居房产的旧塔店和桥东店。");
             var city = CityLayout.FromData(JsonUtility.FromJson<CityLayoutData>(Resources.Load<TextAsset>("Data/city_layout").text));
             var time = GameTimestamp.From(new GameDate(42), 600);
             using var seed = new GameSession(city, 7, Money.FromYuan(1000000), time, startWithShop: true);

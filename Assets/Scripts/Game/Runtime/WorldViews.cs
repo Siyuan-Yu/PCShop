@@ -12,6 +12,9 @@ namespace PCShopSell.Game.Runtime
         public const float DefaultPitch = 35f;
         public const float MinPitch = 18f;
         public const float MaxPitch = 78f;
+        private const float StreetMinPitch = -6f;
+        private const float StreetPerspectivePitch = 10f;
+        private const float DefaultDistance = 120f;
 
         public static float Yaw = DefaultYaw;
         public static float Pitch = DefaultPitch;
@@ -26,6 +29,7 @@ namespace PCShopSell.Game.Runtime
         public float MinSize = 5f;
         public float MaxSize = 60f;
         private Bounds? _cityBounds;
+        private readonly RaycastHit[] _streetCameraHits = new RaycastHit[16];
 
         public void SetCityBounds(Bounds bounds) => _cityBounds = bounds;
 
@@ -107,7 +111,8 @@ namespace PCShopSell.Game.Runtime
         public void Orbit(float dYaw, float dPitch)
         {
             Yaw = Mathf.Repeat(Yaw + dYaw, 360f);
-            Pitch = Mathf.Clamp(Pitch + dPitch, MinPitch, MaxPitch);
+            float minPitch = !_locked && !_edit && _cityBounds.HasValue ? StreetMinPitch : MinPitch;
+            Pitch = Mathf.Clamp(Pitch + dPitch, minPitch, MaxPitch);
         }
 
         public void ResetView()
@@ -142,11 +147,18 @@ namespace PCShopSell.Game.Runtime
         {
             _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, Size, 0.25f);
             Vector3 forward = _curRot * Vector3.forward;
-            float distance = 120f;
+            float distance = DefaultDistance;
             if (!_locked && !_edit && _cityBounds is Bounds bounds)
             {
                 _focus.x = Mathf.Clamp(_focus.x, bounds.min.x, bounds.max.x);
                 _focus.z = Mathf.Clamp(_focus.z, bounds.min.z, bounds.max.z);
+
+                float pitch = Mathf.Asin(Mathf.Clamp(-forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+                if (pitch < StreetPerspectivePitch)
+                {
+                    ApplyStreetPerspective(forward, pitch, bounds.max.y + 1f - _focus.y);
+                    return;
+                }
 
                 // Keep the bottom of the near plane above street geometry at shallow angles.
                 float lowerEdge = _cam.orthographicSize * (_curRot * Vector3.up).y;
@@ -154,7 +166,41 @@ namespace PCShopSell.Game.Runtime
                 float requiredDistance = _cam.nearClipPlane + (lowerEdge + clearance) / -forward.y;
                 distance = Mathf.Max(distance, requiredDistance);
             }
+            _cam.orthographic = true;
             _cam.transform.SetPositionAndRotation(_focus - forward * distance, _curRot);
+        }
+
+        private void ApplyStreetPerspective(Vector3 forward, float pitch, float clearance)
+        {
+            float size = _cam.orthographicSize;
+            float transitionAngle = StreetPerspectivePitch * Mathf.Deg2Rad;
+            float transitionDistance = Mathf.Max(DefaultDistance, _cam.nearClipPlane
+                + (size * Mathf.Cos(transitionAngle) + clearance) / Mathf.Sin(transitionAngle));
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StreetPerspectivePitch, 0f, pitch));
+            float distance = Mathf.Lerp(transitionDistance, size / Mathf.Tan(32f * Mathf.Deg2Rad), blend);
+            Vector3 position = _focus - forward * distance;
+            Vector3 eye = _focus + Vector3.up * .5f;
+            position.y = Mathf.Max(position.y, eye.y);
+
+            Vector3 offset = position - eye;
+            float reach = offset.magnitude;
+            Vector3 direction = offset / reach;
+            int count = Physics.SphereCastNonAlloc(eye, .25f, direction, _streetCameraHits, reach,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float unobstructed = reach;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _streetCameraHits[i];
+                if (hit.collider.TryGetComponent<PlaceMarker>(out _))
+                    unobstructed = Mathf.Min(unobstructed, Mathf.Max(0f, hit.distance - .15f));
+            }
+            position = eye + direction * unobstructed;
+
+            // 在切换处保持跟随目标的画面比例，贴近建筑时限制广角变形。
+            float depth = Mathf.Max(_cam.nearClipPlane, Vector3.Dot(_focus - position, forward));
+            _cam.orthographic = false;
+            _cam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(size / depth) * Mathf.Rad2Deg, 1f, 105f);
+            _cam.transform.SetPositionAndRotation(position, _curRot);
         }
     }
 
@@ -167,10 +213,30 @@ namespace PCShopSell.Game.Runtime
         private string _commuteModelId;
         private readonly GameObject _taxi;
         private readonly FigureMotion _motion;
+        private readonly GameObject _streetRing;
+        private bool _paintedRing;
         private Transform _activityName;
         private string _dressed;
 
         public Vector3 Position => _root.transform.position;
+
+        internal bool Greet(Transform other)
+        {
+            if (other == null || !other.gameObject.activeInHierarchy || ShopInteriorView.PlanarDistance(Position, other.position) > 2.2f)
+                return false;
+            if (!GreetToward(other.position)) return false;
+            ShopInteriorView.FaceInteraction(other, Position, FigureInteraction.Greet);
+            return true;
+        }
+
+        internal bool GreetToward(Vector3 point)
+        {
+            if (!_motion.PlayInteraction(FigureInteraction.Greet)) return false;
+            Vector3 direction = point - Position;
+            direction.y = 0;
+            if (direction.sqrMagnitude > .0025f) _root.transform.rotation = Quaternion.LookRotation(direction);
+            return true;
+        }
 
         private Vector3? _expoPosition;
         public void PresentInExpo(Vector3? target, Quaternion facing,float dt)
@@ -190,19 +256,15 @@ namespace PCShopSell.Game.Runtime
             _root.transform.SetParent(parent, false);
             _figure = Prims.Figure(_root.transform, "Figure", ArtDirection.Clay, new Color(0.95f, 0.8f, 0.65f), 1.1f, FigureAppearance.Player);
             _motion = _figure.GetComponent<FigureMotion>();
-            Prims.Shape(PrimitiveType.Cylinder, _root.transform, "Ring", new Vector3(0, 0.03f, 0), new Vector3(1.4f, 0.01f, 1.4f), Mats.Unlit(new Color(1f, 0.85f, 0.2f, 0.6f)));
+            _streetRing = Prims.Shape(PrimitiveType.Cylinder, _root.transform, "Ring", new Vector3(0, 0.03f, 0), new Vector3(1.4f, 0.01f, 1.4f), Mats.Unlit(new Color(1f, 0.85f, 0.2f, 0.6f)));
 
-            _taxi = new GameObject("Taxi");
-            _taxi.transform.SetParent(_root.transform, false);
-            Prims.Box(_taxi.transform, "Body", new Vector3(0, 0.6f, 0), new Vector3(1.8f, 0.9f, 4f), Mats.Lit(new Color(0.95f, 0.8f, 0.1f), 0.7f, 0.2f));
-            Prims.Box(_taxi.transform, "Cabin", new Vector3(0, 1.3f, -0.2f), new Vector3(1.6f, 0.6f, 2.2f), Mats.Lit(new Color(0.2f, 0.25f, 0.3f), 0.9f));
-            Prims.Box(_taxi.transform, "TaxiSign", new Vector3(0, 1.7f, -0.2f), new Vector3(0.6f, 0.2f, 0.3f), Mats.Glow(Color.white, new Color(2f, 2f, 1.5f), false));
+            _taxi = VehiclePropArt.Car(_root.transform, "taxi", ArtDirection.Hex("DAB044")).gameObject;
         }
 
         public void Update(GameSession s, float dt, StreetWorldBuilder streets = null,
             Vector3? roomPosition = null, Vector3 roomFacing = default)
         {
-            bool publicSpace=s.CurrentPlace!=null&&((s.CurrentPlace.Business??"").StartsWith("venue_",System.StringComparison.Ordinal)||((s.CurrentPlace.Business=="服装"||s.IsCityActivityVenue(s.CurrentPlace))&&s.ShopAt(s.CurrentPlace.Id)==null));
+            bool publicSpace=roomPosition.HasValue || s.CurrentPlace!=null&&((s.CurrentPlace.Business??"").StartsWith("venue_",System.StringComparison.Ordinal)||((s.CurrentPlace.Business=="服装"||s.IsCityActivityVenue(s.CurrentPlace))&&s.ShopAt(s.CurrentPlace.Id)==null));
             publicSpace |= s.RunningCityActivity != null && s.RunningCityActivity.VenueId == s.CurrentPlace?.Id;
             bool nightRide = s.RunningCityActivity?.DefinitionId == "race_night";
             bool visible = (s.CurrentPlace == null || publicSpace) && !GameSession.IsVenueFootball(s.RunningCityActivity);
@@ -216,10 +278,23 @@ namespace PCShopSell.Game.Runtime
 
             Vector3 p = roomPosition ?? streets?.StreetPosition(s.PlayerPosition) ?? StreetWorldBuilder.ToWorld(s.PlayerPosition);
             _root.transform.position = p;
+            bool nearOldHome = !publicSpace && streets != null && streets.IsOldQuarterStreet(p);
+            if (nearOldHome != _paintedRing)
+            {
+                _paintedRing = nearOldHome;
+                float width = nearOldHome ? .90f : 1.4f;
+                _streetRing.transform.localScale = new Vector3(width,.01f,width);
+                _streetRing.GetComponent<Renderer>().sharedMaterial = nearOldHome
+                    ? Resources.Load<Material>("OldQuarter/Footmark")
+                    : Mats.Unlit(new Color(1f,.85f,.2f,.6f));
+            }
             var activity=publicSpace?s.RunningCityActivity:null;
             _motion.ActivityKind=activity!=null?s.CityActivityService(activity)?.LogicalId??s.CityActivityService(activity)?.Id:null;
             _motion.ActivityOption=activity?.ServiceChoice??-1;
-            _motion.Seated=activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
+            bool atFixture = CityVenueView.TryActivitySpot(s, streets, 0, out var feet, out var facing, out float seatHeight);
+            _streetRing.SetActive(!atFixture);
+            _motion.SetVenueSeatHeight(seatHeight);
+            _motion.Seated=!atFixture && activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
             if(activity!=null)
             {
                 foreach(var participant in activity.Participants)
@@ -236,7 +311,11 @@ namespace PCShopSell.Game.Runtime
                 }
             }
             if(_activityName!=null){_activityName.gameObject.SetActive(activity!=null);_activityName.rotation=CameraRig.Rotation;}
-            if (roomPosition.HasValue)
+            if (atFixture)
+            {
+                _root.transform.SetPositionAndRotation(feet, facing);
+            }
+            else if (roomPosition.HasValue)
             {
                 _root.transform.rotation = Quaternion.Slerp(_root.transform.rotation, Quaternion.LookRotation(roomFacing),
                     1f - Mathf.Exp(-dt * 12f));
@@ -259,10 +338,11 @@ namespace PCShopSell.Game.Runtime
             }
             if(_commuteVehicle!=null)_commuteVehicle.SetActive(!publicSpace || nightRide);
             _taxi.SetActive(v == VehicleKind.Taxi && s.Trip != null);
-            bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && v == VehicleKind.EBike);
+            if (_taxi.activeSelf && dt > 0 && s.IsWalking)
+                AmbientFx.Exhaust(_taxi.transform.position - _root.transform.forward * 1.9f + Vector3.up * .3f, 9f);
+            bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && (v == VehicleKind.EBike || v == VehicleKind.Tricycle));
             _figure.SetActive(ridingScooter || publicSpace || (!(v == VehicleKind.Taxi && s.Trip != null) && v != VehicleKind.Car && v != VehicleKind.Van));
-            float lift = !publicSpace && !nightRide && v == VehicleKind.Tricycle ? .35f : 0f;
-            _motion.LocomotionEnabled = !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);
+            _motion.LocomotionEnabled = !atFixture && !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);
             if (nightRide)
             {
                 var route = activity.PlayerVenueRoute;
@@ -271,7 +351,7 @@ namespace PCShopSell.Game.Runtime
                 Vector3 direction = StreetWorldBuilder.ToWorld(route.Position(now + 1)) - _root.transform.position;
                 if (direction.sqrMagnitude > .001f) _root.transform.rotation = Quaternion.LookRotation(direction);
             }
-            _figure.transform.localPosition = Vector3.up * lift;
+            _figure.transform.localPosition = Vector3.zero;
             _motion.SetScooterPose(ridingScooter ? _commuteVehicle.transform : null);
         }
     }
@@ -279,38 +359,87 @@ namespace PCShopSell.Game.Runtime
     /// <summary>浜よ涓庤閲庢墖褰€?/summary>
     public sealed class PoliceView
     {
-        private readonly List<(Officer o, GameObject go, MeshRenderer cone)> _items = new List<(Officer, GameObject, MeshRenderer)>();
-        private readonly Material _calm = Mats.Unlit(new Color(1f, 0.9f, 0.2f, 0.22f));
-        private readonly Material _alarm = Mats.Unlit(new Color(1f, 0.15f, 0.1f, 0.38f));
+        private readonly List<(Officer o, GameObject go, MeshRenderer cone, FigureMotion motion)> _items = new List<(Officer, GameObject, MeshRenderer, FigureMotion)>();
+        private static Material _calm, _alarm;
+        private static Mesh _beam;
 
-        public PoliceView(Transform parent, PoliceSystem police)
+        private static void PrepareFlashlightBeam()
         {
-            Mesh fan = Prims.Fan((float)Officer.SightRange, (float)Officer.SightHalfAngleDeg);
+            if (_beam != null) return;
+            float range = (float)Officer.SightRange;
+            _beam = Prims.Fan(range, (float)Officer.SightHalfAngleDeg);
+            var points = _beam.vertices;
+            var uv = new Vector2[points.Length];
+            for (int i = 1; i < points.Length; i++)
+            {
+                uv[i] = new Vector2(points[i].x / (2 * range) + .5f, points[i].z / range);
+                points[i].y = -.88f;
+            }
+            uv[0] = new Vector2(.5f, 0);
+            _beam.vertices = points;
+            _beam.uv = uv;
+            _beam.RecalculateBounds();
+            _beam.RecalculateNormals();
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { name = "Patrol beam falloff", wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            float spread = Mathf.Tan((float)Officer.SightHalfAngleDeg * Mathf.Deg2Rad);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float z = (y + .5f) / size, across = (2 * x + 1f) / size - 1;
+                float edge = Mathf.Clamp01(1 - Mathf.Abs(across) / (z * spread));
+                float fade = Mathf.Clamp01(1 - Mathf.Sqrt(z*z + across*across));
+                pixels[y * size + x] = new Color32(255,255,255,(byte)(255 * edge * fade));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            _calm = new Material(Mats.Unlit(new Color(1f, .91f, .62f, .32f)));
+            _alarm = new Material(Mats.Unlit(new Color(1f, .32f, .18f, .55f)));
+            _calm.mainTexture = texture;
+            _alarm.mainTexture = texture;
+        }
+
+        private readonly StreetWorldBuilder _streets;
+
+        public PoliceView(Transform parent, PoliceSystem police, StreetWorldBuilder streets)
+        {
+            _streets = streets;
+            PrepareFlashlightBeam();
             foreach (Officer o in police.Officers)
             {
                 GameObject go = Prims.FigureForPerson(parent, "Officer_" + o.RouteId, new Color(0.15f, 0.25f, 0.55f),
                     new Color(0.9f, 0.75f, 0.6f), 1.1f, "service_officer");
                 var coneGo = new GameObject("Cone");
-                coneGo.transform.SetParent(go.transform, false);
-                coneGo.transform.localPosition = new Vector3(0, 0.08f, 0);
-                coneGo.AddComponent<MeshFilter>().sharedMesh = fan;
+                var motion = go.GetComponent<FigureMotion>();
+                coneGo.transform.SetParent(motion.EquipPatrolLamp(), false);
+                coneGo.transform.localPosition = Vector3.forward * .165f;
+                coneGo.AddComponent<MeshFilter>().sharedMesh = _beam;
                 var mr = coneGo.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = _calm;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                _items.Add((o, go, mr));
+                _items.Add((o, go, mr, motion));
             }
         }
 
-        public void Update(bool streetVisible)
+        public void Update(bool streetVisible, float dt)
         {
-            foreach (var (o, go, cone) in _items)
+            foreach (var (o, go, cone, motion) in _items)
             {
                 bool show = streetVisible && o.State != OfficerState.OffDuty;
+                bool entering = !go.activeSelf;
                 go.SetActive(show);
                 if (!show) continue;
-                go.transform.position = StreetWorldBuilder.ToWorld(o.Position);
+                go.transform.position = _streets.StreetPosition(o.Position);
                 var dir = new Vector3((float)o.DirX, 0, (float)o.DirY);
-                if (dir.sqrMagnitude > 0.01f) go.transform.rotation = Quaternion.LookRotation(dir);
+                if (dir.sqrMagnitude > 0.01f)
+                {
+                    var facing = Quaternion.LookRotation(dir);
+                    motion.PatrolFacing = facing;
+                    go.transform.rotation = entering ? facing : Quaternion.RotateTowards(go.transform.rotation, facing, 300f * dt);
+                }
                 cone.sharedMaterial = o.State == OfficerState.Chase ? _alarm : _calm;
                 cone.gameObject.SetActive(o.State != OfficerState.Cooldown);
             }

@@ -24,10 +24,10 @@ namespace PCShopSell.Core.Session
             string person = ExhibitionHost(number);
             string[] guests = number == 77 ? new[] { person, "life_enterprise" } : new[] { person };
             string body = number switch {
-                73 => "任帆为你提供本届电子展普通入场名额。先实际走到展位，再体验新品、交流供货条件、了解企业需求。普通参观免费；商务采购需要你保有已开办的电脑店，订单另外确认。",
-                74 => "韩征邀请你在电子展开幕前一天看布展。可只参观，也可花九十分钟协助三个展台的供电与信号调试；全部正确完成后支付劳务费 ¥1,500，未完成不发全额报酬。",
-                75 => "陆栀邀请你到原创潮玩展的展位看原型、比较结构、反馈设计。普通入场由她提供，购买现货另外付款；常规款与展期限定款沿用真实商品、价格和限额。",
-                _ => "沈晓想和父亲一起看城市模型。家长必须实际同行，按展期赴约。可以看街景细节、听他说喜欢的小凳子、一起观察搭建；也可买一件真实现货赠送，不必购买才能陪逛。" };
+                73 => "任帆：来不来这届电子展？我手里有普通入场名额。你到我展位来，先看看新东西。有电脑店的话可以顺便问问供货，真想买再谈单。",
+                74 => "韩征：开幕前一天想来看布展吗？三个台子还等着通电接信号。你要愿意搭把手，得留九十分钟。三个都调通，给你 ¥1,500。只来看看也行。",
+                75 => "陆栀：来看这届潮玩展吗？我给你留了张票，展台那两件还没定，我想听你挑挑毛病。看完真喜欢再买，限定款剩多少我到了给你数。",
+                _ => "沈晓：爸爸答应展期带我来看模型。你也来吧？我上回看到一张特别小的凳子，想看看这回摆哪儿了。\n和沈晓及其父亲一起赴约。可以只参观，也可以挑一件现货当礼物。" };
             var choices = new List<EventChoice>();
             void Offer(string label, string definition)
             {
@@ -37,9 +37,9 @@ namespace PCShopSell.Core.Session
                 choices.Add(Choose(label + (found >= 0 ? " · " + new GameTimestamp(found) : " · 暂无时段"), s =>
                 {
                     var a = s.ScheduleCityActivity(definition, guests, found, sourceId: "exhibit:" + number + ":" + s._nextCityActivity);
-                    if (a == null) return "日程已变化，本次未预约或扣款。";
+                    if (a == null) return "这个时段约不上了。换个时间再看看。";
                     a.HostId = person; a.HostPays = true; a.ServiceConfirmed = true; a.ServiceChoice = 0;
-                    return "已加入日程，按预约时间到场，完成现场操作后结算。";
+                    return "已加入日程。按约定时间去展会。";
                 }, _ => found >= 0, "没有展期内双方可到场的时段"));
             }
             Offer("确认赴约 · 普通入场免费", "social_" + number);

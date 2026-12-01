@@ -48,6 +48,10 @@ namespace PCShopSell.Core.Session
         public Money StockShortRealized => Money.FromCents(_cityEquities.Sum(e=>e.ShortRealizedCents));
         public Money StockTotalRealized => CityEquityRealized+Money.FromCents(CityFundRealizedCents)+StockShortRealized;
         public CityEquityState StockState(string id) => _cityEquities.Find(e=>e.Id==id);
+        public double StockOwnershipRatio(string id)
+        {
+            var g=GovernanceOf(id);return ShareholderRatio(g,PlayerShareholderId);
+        }
         public StockQuote[] StockQuotes(string id) => id=="hardware"?_stockMarket.IndexQuotes:StockState(id)?.Quotes??Array.Empty<StockQuote>();
         public StockExecution[] StockExecutions(string id, long from, bool shortMode) =>
             _stockMarket.Executions.Where(e => e.StockId == id && e.Minute >= from && e.Minute <= Clock.Now.TotalMinutes
@@ -87,7 +91,7 @@ namespace PCShopSell.Core.Session
         public void ToggleStockWatch(string id)
         {if(id=="hardware")_stockMarket.IndexWatched=!_stockMarket.IndexWatched;else if(StockState(id)!=null)StockState(id).Watched=!StockState(id).Watched;}
         public long StockAvailable(string id) => id=="hardware"?_stockMarket.IndexAvailableUnits:StockState(id)?.AvailableUnits??0;
-        public long StockBorrowAvailable(string id) => ListedCompanyOf(id) != null ? 0 : Math.Max(0,(StockDefinition(id)?.Liquidity??0)/2-(StockState(id)?.ShortUnits??0));
+        public long StockBorrowAvailable(string id) => ListedCompanyOf(id) != null ? 0 : Math.Max(0,Math.Min(StockPublicShares(id),(StockDefinition(id)?.Liquidity??0)/2-(StockState(id)?.ShortUnits??0)));
         public long StockPreviousClose(string id)
         {
             // 展示基准跟随最新报价所属的交易日，不能因开市重置限价基准而提前归零。
@@ -320,9 +324,30 @@ namespace PCShopSell.Core.Session
             _stockMarket.IndexAvailableUnits=40000;
             _stockMarket.IndexQuotes=AppendStockQuote(_stockMarket.IndexQuotes,minute,_stockMarket.IndexPriceCents);
             _cityFundHistory=_stockMarket.IndexQuotes.Select(q=>q.PriceCents).ToArray();
+            if(minute%1440==StockSlots[StockSlots.Length-1])AnnounceMarketMood(day,minute);
+        }
+        private const double MarketMoodThreshold=.05;
+        private const int MarketMoodCooldownDays=3;
+        private int _lastMarketMoodDay=-MarketMoodCooldownDays;
+        // Only when the player actually has money in the market, and not for catch-up days replayed after a long sleep.
+        private void AnnounceMarketMood(int day,long minute)
+        {
+            if(Clock.Now.TotalMinutes-minute>180||day-_lastMarketMoodDay<MarketMoodCooldownDays)return;
+            if(!_cityEquities.Any(e=>e.Units>0||e.ShortUnits>0))return;
+            var moves=_cityEquities.Where(e=>e.PreviousCloseCents>0).Select(e=>e.PriceCents/(double)e.PreviousCloseCents-1).ToArray();
+            if(moves.Length==0)return;
+            double average=moves.Average();
+            if(Math.Abs(average)<MarketMoodThreshold)return;
+            _lastMarketMoodDay=day;
+            bool up=average>0;
+            string percent=Math.Abs(average).ToString("P1");
+            SayEventCg(up?"今天大盘走高，交易厅里一片欢呼。上市公司平均上涨 "+percent+"。"
+                :"今天大盘急跌，交易厅里一片沉默。上市公司平均下跌 "+percent+"。",
+                new EventCgFrame(up?"event_stock_surge":"event_stock_crash"));
         }
         private void SettleStockDay(int day,long minute)
         {
+            SettleGovernanceOperatingDay(day);
             foreach(var e in _cityEquities)
             {
                 if(e.ShortUnits>0)
@@ -332,6 +357,17 @@ namespace PCShopSell.Core.Session
                 }
                 if(day>0&&day%90==0)
                 {
+                    var governance=GovernanceOf(e.Id);
+                    if(governance!=null)
+                    {
+                        if(ListedCompanyOf(e.Id)==null)
+                        {
+                            long distributable=Math.Min(GovernanceAvailableDistribution(governance),Math.Max(0,e.QuarterProfitCents/4));
+                            PayCompanyDividend(governance,distributable/governance.TotalShares,day);
+                            AddStockNews(e.Id,minute,StockName(e.Id)+"季度分红",e.LastDividendCents>0?"按实际股东名册派发并同步除息。":"本次现金或利润不足，不派息。");
+                        }
+                        e.QuarterProfitCents=0;continue;
+                    }
                     if (ListedCompanyOf(e.Id) != null) { e.QuarterProfitCents = 0; continue; }
                     // One million issued shares, distributing 25% of accumulated operating profit.
                     long dividend=Math.Max(0,Math.Min(e.PriceCents-100,(long)Math.Floor(e.QuarterProfitCents*.25/1000000)));
@@ -367,6 +403,15 @@ namespace PCShopSell.Core.Session
         }
         public string SecuritiesAccessBlocker => AtBank ? BankBlocker() : AppBlocker(PhoneApps.Securities);
 
+        private static readonly Money StockShortUnlockBalance = Money.FromYuan(1_000_000);
+
+        public string StockOpeningProgressBlocker(bool shortMode)
+        {
+            if (shortMode)
+                return Ledger.PeakBalance >= StockShortUnlockBalance ? null : $"可用现金达 {StockShortUnlockBalance} 解锁做空";
+            return BankPlace != null && !HasVisitedBank ? $"先到{BankPlace.Name}一次，即可买入" : null;
+        }
+
         public string StockTradeBlocker(string id,long units,string action) =>
             StockTradeBlocker(id,units,action,checkCash:true);
 
@@ -379,10 +424,14 @@ namespace PCShopSell.Core.Session
             if(!StockMarketOpen)return "周末休市，周一至周五全天可交易";
             if(units<=0||units>StockOrderLimit)return "数量须为1—1,000,000的整数";
             if(action!="buy"&&action!="sell"&&action!="short"&&action!="cover")return "未知交易类型";
+            if (id != "hardware" && (action == "buy" || action == "short")
+                && StockOpeningProgressBlocker(action == "short") is string progressBlocker)
+                return progressBlocker;
+            if(id!="hardware"&&(action=="buy"||action=="sell"))
+            {string source=PublicShareTradeBlocker(id,units,action=="buy");if(source!=null)return source;}
             if (ListedCompanyOf(id) != null)
             {
                 if (action == "short" || action == "cover") return "自有公司股票暂不提供借股";
-                if (action == "buy" && units > CompanyPublicShares - e.Units) return "公众剩余股份不足";
             }
             if(id=="hardware"&&action=="buy")return "硬件景气指数仅供查看，已有持仓可以卖出";
             if(units>StockAvailable(id))return "本次报价还可成交"+StockAvailable(id)+"股，请减少数量或等待下一次报价";
@@ -402,13 +451,23 @@ namespace PCShopSell.Core.Session
 
         public long StockMaximumBuyQuantity(string id) => StockMaximumOpeningQuantity(id,false,Ledger.Balance);
 
+        public bool FirstStockPurchaseGuidePending => QuestLessonRead(BankLessonId)
+            && !_cityEquities.Any(stock => stock.Units > 0)
+            && !_stockMarket.Executions.Any(trade => trade.Kind == StockExecutionKind.Buy && trade.StockId != "hardware");
+
+        // Find a share that can trade now before checking the player's cash against the fee-inclusive quote.
+        public string FirstStockPurchaseCandidate() => _cityEquities
+            .Where(stock => stock.PriceCents > 0 && StockTradeBlocker(stock.Id, StockLotSize, "buy", checkCash: false) == null)
+            .OrderBy(stock => CityInvestmentTradeTotal(stock.Id, StockLotSize, buy: true).Cents)
+            .FirstOrDefault()?.Id;
+
         public long StockMaximumOpeningQuantity(string id,bool shortMode,Money cash)
         {
             string action = shortMode ? "short" : "buy";
             if (StockTradeBlocker(id, StockLotSize, action, checkCash:false) != null || !CityInvestmentPrice(id).IsPositive) return 0;
             long limit = Math.Min(StockAvailable(id), StockOrderLimit);
             if (shortMode) limit = Math.Min(limit, StockBorrowAvailable(id));
-            else if (ListedCompanyOf(id) != null) limit = Math.Min(limit, CompanyPublicShares - CityInvestmentUnits(id));
+            else if (id!="hardware") limit = Math.Min(limit, StockPublicShares(id));
             long upper = limit / StockLotSize;
             long affordable = 0;
             while (affordable < upper)

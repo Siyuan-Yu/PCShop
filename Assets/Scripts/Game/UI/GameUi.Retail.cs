@@ -16,11 +16,14 @@ namespace PCShopSell.Game.UI
     {
         private void BuildRetailLinks(Transform parent)
         {
-            Line(parent, "经营类型：" + RetailShopTypes.Name(S.RetailKind), 18, Ui.Accent);
+            Ui.Size(Line(parent, "经营类型：" + RetailShopTypes.Name(S.RetailKind), 17, Ui.Accent), -1, 28);
             if(S.RetailKind=="restaurant")Line(parent,"堂食可加购已上架饮料 · 购买意愿+20个百分点",15,Ui.Dim);
-            var row = Ui.Row(parent, 38);
+            var row = Ui.Row(parent, 40, 8);
             Ui.Size(Ui.Button(row, "进货员 · " + S.Employees.Count(x=>x.Shop==S.CurrentShop&&x.Role==EmployeeRole.Buyer) + " 人", OpenShopBuyers, 17, Ui.ButtonBg), -1, -1, 1).name="ShopBuyersEntry";
-            Ui.Size(Ui.Button(row, "商品入库", OpenRetailListing, 17), -1, -1, 1);
+            Ui.Size(Ui.Button(row, "商品入库", OpenRetailListing, 17), 0, 40, 1);
+            if (S.IsPetShop(S.CurrentShop) && S.City.HasPlace(PetShopCatalog.SupplierId))
+                Ui.Size(Ui.Button(row, "前往暖爪批发市场", () => S.BeginCityTravel(PetShopCatalog.SupplierId), 17), 0, 40, 1)
+                    .Tip(S.City.GetPlace(PetShopCatalog.SupplierId).Name);
         }
         private void OpenRetailListing()
         {
@@ -48,22 +51,34 @@ namespace PCShopSell.Game.UI
         {
             int before=S.PlayerShop.Stock.GoodsCount(id);
             if(!S.ListGoods(id,count))return;
+            _ctrl.Interior?.PlayStockBox(id);
             if (S.RetailKind == "restaurant" && id == "produce:rice") return;
             int stock=S.PlayerShop.Stock.GoodsCount(id),shown=S.PlayerShop.OnShelfGoods(id);
             Toast($"已入库 {stock-before} 件 · 本品陈列 {shown} 件 · 后仓 {Math.Max(0,stock-shown)} 件");
         }
         private void OpenRetailTypeChooser()
         {
-            OpenWindow("本店主售品类",760,720,w=>
+            OpenWindow("本店主售品类", 1140, 640, w =>
             {
-                Para(w.Content,"主售影响客流与选购偏好，不限制陈列：顾客更倾向买主售商品，也会购买其他已陈列商品。",18,Ui.Dim);
-                foreach(string id in RetailShopTypes.All)
+                Para(w.Content, "主售影响客流与选购偏好，不限制陈列：顾客更倾向买主售商品，也会购买其他已陈列商品。", 17, Ui.Dim);
+                var kinds = RetailShopTypes.All.ToArray();
+                for (int i = 0; i < kinds.Length; i += 2)
                 {
-                    string kind=id;bool current=kind==S.RetailKind;
-                    Line(w.Content,RetailShopTypes.Name(kind)+(current?" · 当前主售":""),21,current?Ui.Good:Ui.TextColor);
-                    Para(w.Content,RetailShopTypes.Description(kind),16,Ui.Dim);
-                    Ui.Size(Ui.Button(w.Content,current?"已选定":"主售"+RetailShopTypes.Name(kind),()=>
-                    {if(S.SetShopMainCategory(kind)){w.Close();RebuildDock();RebuildWindows();}},18,Ui.SelectedButton(current),!current),-1,40);
+                    const int cardHeight = 154;
+                    var row = Ui.Row(w.Content, cardHeight, 8);
+                    foreach (string kind in kinds.Skip(i).Take(2))
+                    {
+                        bool current = kind == S.RetailKind;
+                        var card = Ui.Size(Ui.FlatPanel(row, "RetailType_" + kind, Ui.FlatWell), 0, cardHeight, 1).rectTransform;
+                        Ui.VList(card, 4, 0).padding = new RectOffset(16, 16, 9, 9);
+                        Line(card, RetailShopTypes.Name(kind) + (current ? " · 当前主售" : ""), 18, current ? Ui.Good : Ui.TextColor);
+                        Para(card, RetailShopTypes.Description(kind), 16, Ui.Dim);
+                        Ui.Size(Ui.Button(card, current ? "已选定" : "主售" + RetailShopTypes.Name(kind), () =>
+                        {
+                            if (S.SetShopMainCategory(kind)) { w.Close(); RebuildDock(); RebuildWindows(); }
+                        }, 17, Ui.SelectedButton(current), !current), -1, 40);
+                    }
+                    if (i + 1 == kinds.Length) Ui.Size(Ui.Rect(row, "Empty"), 0, cardHeight, 1);
                 }
             });
         }
@@ -116,6 +131,7 @@ namespace PCShopSell.Game.UI
         }
         private void BuildCarryCatalog(Window w,Place source,string mode="retail")
         {
+            ShowAvailableCash(w);
             var host=w.Content;
             BuildStoreSplit(host,out var goodsColumn,out var cartColumn);
             w.Content=goodsColumn;
@@ -152,7 +168,7 @@ namespace PCShopSell.Game.UI
                         ? "鱼类" : ShelfKinds.ForGift(item.Id)?.Name ?? "商品";
                     Offer(key,item.Name,group,item.WeightKg,S.CityRetailWholesalePrice(source,item),
                         (farm ? "" : "零售参考价 " + item.Price.Scale(IndustryCycles.GoodsFactor(item,S.Clock.Today.TotalDays,S.Market.CommoditySeed)) + " · ")
-                        + S.WholesaleMinimumText(source.Id,item.Id) + " · 今日可购 " + S.CitySupplierRemaining(source.Id,item.Id)
+                        + S.WholesaleMinimumText(source.Id,item.Id) + " · " + S.WholesaleRemainingText(source.Id,item.Id)
                         + (item.ShelfDays > 0 ? " · 保鲜 " + item.ShelfDays + " 天" : ""),
                         null, () => (available < minimum ? 0 : available) - S.CartAmount(key),
                         season:ClothingProducts.SeasonGroup(item.Id),
@@ -281,8 +297,9 @@ namespace PCShopSell.Game.UI
             {
                 selectedOffers = selectedOffers.OrderBy(offer => offer.Price.Cents).ToList();
             }
-            string season=hasSeason?ShopTabs(w,source,new[]{PurchaseFacets.All,"春秋装","夏装","冬装"},filterKey:"season",label:"季节"):PurchaseFacets.All;
-            if(hasSeason)Line(w.Content,"当前"+CityWeather.Season(S.Clock.Now.TotalMinutes)+"季 · 应季服装需求较多，反季服装仍有需求。",16,Ui.Dim);
+            string season = hasSeason ? ShopTabs(w, source, new[] { PurchaseFacets.All, "春秋装", "夏装", "冬装" },
+                filterKey: "season", label: "季节", afterTabs: BuildClothingPurchaseBrief) : PurchaseFacets.All;
+            BuildPurchaseSupplyBrief(w.Content, source);
             if (farm)
             {
                 var columnLabels = Ui.Row(w.Content, 27, 10);
@@ -309,14 +326,13 @@ namespace PCShopSell.Game.UI
                 double max = limited ? amount + Math.Max(0, remaining)
                     : mall && item.Furniture != null ? GameSession.MallFurniturePurchaseLimit : 1000;
                 bool canAdd = storeOpen && max > 0 && blocker == null;
-                var row=Ui.Row(list,68,10);row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight=false;
+                var row = Ui.Row(list, source.Business == GameSession.PhoneBusiness ? 78 : 68, 10);
+                row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var highlight = row.gameObject.AddComponent<Image>();
-                highlight.raycastTarget = false;
-                Ui.Round(highlight);
                 Button maximum = null;
                 void UpdateRow(double value)
                 {
-                    highlight.color = value > 0 ? Ui.PendingSurface : Ui.PanelBg;
+                    Ui.StylePaperRow(highlight, value > 0);
                     if (maximum != null) maximum.interactable = canAdd && value < max;
                 }
                 string detail=item.Season==null?item.Detail:item.Season+" · "+item.Detail;
@@ -328,6 +344,7 @@ namespace PCShopSell.Game.UI
                     "wholesale:produce:rice" => "/袋",
                     "wholesale:" + Gifts.Drink => "/箱",
                     "wholesale:" + Gifts.Soda => "/瓶",
+                    _ when item.Group == "鱼类" => "/条",
                     _ => "/份"
                 };
                 Ui.Size(Ui.Label(row,price,19,TextAnchor.MiddleLeft,Ui.Good),farm || item.Price.Yuan >= 1000000 ? 120 : 96);
@@ -363,11 +380,12 @@ namespace PCShopSell.Game.UI
         {
             OpenWindow("已购车辆与赎回",760,650,w=>
             {
+                ShowAvailableCash(w);
                 foreach(var vehicle in Vehicles.All.Where(v=>v.Purchasable && S.Owns(v.Kind)))
                 {
                     var item=vehicle;
                     Line(w.Content,item.Name+" · "+S.VehicleUsage(item.Kind),19);
-                    Ui.Size(Ui.Button(w.Content,"出售一台（购价六折）",()=>ConfirmBusiness("出售载具",item.Name+"按购价六折回收。",()=>{S.SellVehicle(item.Kind);w.Rebuild();}),17,Ui.Warn),-1,40);
+                    Ui.Size(Ui.Button(w.Content,"出售一台（购价六折）",()=>ConfirmBusiness("出售载具",item.Name+"按购价六折回收。",()=>{S.SellVehicle(item.Kind);w.Rebuild();}, danger:true),17,Ui.ButtonDanger),-1,40);
                 }
                 foreach (var vehicle in Vehicles.All)
                 {

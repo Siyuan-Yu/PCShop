@@ -68,7 +68,7 @@ namespace PCShopSell.Core.Session
                 || person.Route != null || person.LocationPlaceId != definition.VenueId)
                 return "对方当前不在场";
             if (person.Task == CityPersonTask.Working) return "对方正在值班";
-            if (!string.IsNullOrEmpty(person.ActivityId) || person.Task == CityPersonTask.Participating)
+            if (!string.IsNullOrEmpty(person.ActivityId))
                 return "对方正在参加其他活动";
             long now = Clock.Now.TotalMinutes, end = now + definition.Minutes;
             var employee = Employees.FirstOrDefault(row => PersonIdOf(row.Person) == personId)?.Person;
@@ -281,7 +281,7 @@ namespace PCShopSell.Core.Session
                 return "请从该活动的现场入口开始";
             if (IsGameOver || _sleeping || IsWorking || Racing || CityActivityExclusive) return "请先结束当前活动";
             if (DistrictAccessBlocker(CurrentPlace) is string access) return access;
-            if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
+            if (NpcVenueStaffingBlocker(CurrentPlace, booking) is string staffing) return staffing;
             if (!VenueRendezvousReady(booking)) return "等同行者到齐后开始";
             if (!CityVenueFits(CurrentPlace, Clock.Now.TotalMinutes, booking.Duration)) return "距离场所打烊太近，无法开始";
             if (!string.IsNullOrEmpty(booking.EventGiftId) && !booking.EventGiftDelivered && Backpack.GiftCount(booking.EventGiftId) == 0)

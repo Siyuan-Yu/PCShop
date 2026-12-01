@@ -70,6 +70,7 @@ namespace PCShopSell.Core.Home
         public bool Chilled;
         public int ChilledDays;
         public string FishPotRewardId;
+        public bool MarketFish;
 
         public static double WeightOf(string id) => FastFoodCatalog.Packed(id)?.WeightKg ?? Backpack.LunchboxKg;
 
@@ -77,7 +78,7 @@ namespace PCShopSell.Core.Home
         public long MinutesLeft(long now) => ExpireDay == NoExpiry ? long.MaxValue : Math.Max(0, ExpiryMinute(ExpireDay) - now);
 
         public FoodBatch Clone() => new FoodBatch { Id = Id, Name = Name, Hunger = Hunger, Health = Health, Count = Count, ExpireDay = ExpireDay,
-            Chilled = Chilled, ChilledDays = ChilledDays, FishPotRewardId = FishPotRewardId };
+            Chilled = Chilled, ChilledDays = ChilledDays, FishPotRewardId = FishPotRewardId, MarketFish = MarketFish };
     }
 
     /// <summary>电饭锅里正在焖的一锅：到点才好，好了才能取。</summary>
@@ -105,6 +106,7 @@ namespace PCShopSell.Core.Home
         public readonly List<FoodBatch> Packed = new List<FoodBatch>();
 
         public int IngredientCount(string id) => Ingredient.Where(b => b.Id == id).Sum(b => b.Count);
+        internal FoodBatch NextIngredient(string id) => Ingredient.FirstOrDefault(b => b.Count > 0 && b.Id == id);
 
         /// <summary>电饭锅里正在焖的饭（没有就是 null）。</summary>
         public CookJob Cooking;
@@ -150,13 +152,18 @@ namespace PCShopSell.Core.Home
             { error = $"{fish.Name}不够（需要 {fishNeeded} 条）。"; return false; }
 
             double riceLeft = kg;
+            bool catchBonus = false;
             foreach (Pantry source in supplies)
             {
                 double take = Math.Min(riceLeft, source.RiceKg);
                 source.RiceKg -= take;
                 riceLeft -= take;
                 if (need > 0) need = Remove(source.Ingredient, ingredientId, need);
-                if (fishNeeded > 0) fishNeeded = Remove(source.Ingredient, fishId, fishNeeded);
+                if (fishNeeded > 0 && source.NextIngredient(fishId) is FoodBatch fishBatch)
+                {
+                    catchBonus = !fishBatch.MarketFish && FishingCatalog.HasCatchBonus(fishId);
+                    fishNeeded = Remove(source.Ingredient, fishId, fishNeeded);
+                }
                 if (riceLeft <= 0 && need == 0 && fishNeeded == 0) break;
             }
             int bowls = Math.Max(1, (int)Math.Round(kg * BowlsPerKg));
@@ -170,7 +177,7 @@ namespace PCShopSell.Core.Home
                     Hunger = BaseBowlHunger + (ing?.HungerBonus ?? 0) + (fish?.MealHungerBonus ?? 0),
                     Health = (ing?.HealthBonus ?? 0) + (fish?.MealHealthBonus ?? 0),
                     Count = bowls,
-                    FishPotRewardId = FishingCatalog.RequiresCatch(fishId) ? Guid.NewGuid().ToString("N") : null,
+                    FishPotRewardId = catchBonus ? Guid.NewGuid().ToString("N") : null,
                 },
             };
             return true;

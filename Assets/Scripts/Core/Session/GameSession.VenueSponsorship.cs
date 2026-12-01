@@ -13,15 +13,26 @@ namespace PCShopSell.Core.Session
 {
     public sealed class VenueSponsorPlan
     {
+        private const int StandardGuestCount = 4;
         public string Title, Funding, Exposure;
-        public int MinimumFee, MaximumFee, Capacity, Duration;
+        public int MinimumFee, Capacity, Duration;
         public long Starts;
         internal string[] Guests = Array.Empty<string>();
-        public int EstimatedGuests(int fee)
+
+        private int AvailableGuests => Math.Min(Capacity, Guests.Length);
+        internal int BaseGuests => Math.Min(StandardGuestCount, AvailableGuests);
+        public int MaximumFee => FeeForGuests(AvailableGuests);
+
+        private int FeeForGuests(int guests) =>
+            (MinimumFee * Math.Max(guests, StandardGuestCount) + StandardGuestCount - 1) / StandardGuestCount;
+
+        public (int Fee, int Guests)[] SponsorshipOptions()
         {
-            double fraction = Math.Clamp((fee - MinimumFee) / (double)(MaximumFee - MinimumFee), 0, 1);
-            int target = 4 + (int)Math.Round((Capacity - 4) * (1 - (1 - fraction) * (1 - fraction)));
-            return Math.Min(target, Guests.Length);
+            int maximum = AvailableGuests;
+            if (maximum < 3) return Array.Empty<(int, int)>();
+            int middle = (BaseGuests + maximum + 1) / 2;
+            return new[] { BaseGuests, middle, maximum }.Distinct()
+                .Select(guests => (FeeForGuests(guests), guests)).ToArray();
         }
     }
 
@@ -38,16 +49,23 @@ namespace PCShopSell.Core.Session
     {
         public string Id, VenueId, Title, ShopId, ShopAccount, ShopName, ContactId;
         public long Starts, Ends, FeeCents, SaleCents, RevenueCents;
+        public long RegistrationCreditCents;
+        public bool UsesTieredSponsorship;
         public string[] Guests = Array.Empty<string>(), Arrived = Array.Empty<string>();
         public GameSession.EventStock Product;
         public GoodsLot[] Lots = Array.Empty<GoodsLot>();
         public int DispatchedCount, Sold, Returned, Expired;
         public bool Running, Completed, Cancelled, PlayerRegistered, PlayerJoined;
+        public bool SettlementNoticePending;
         public int FitnessRounds;
         public string PlayerResult;
         public bool MarketPassGranted;
         public string[] PlayedTogether = Array.Empty<string>();
+        public double[] SupplementalPlayerChanges = Array.Empty<double>();
+        public RaceRelationshipChange[] RaceRelationships = Array.Empty<RaceRelationshipChange>();
         public double Awareness, Reputation, PurchaseIntent;
+        public bool ShopStandingRecorded;
+        public double AwarenessBefore, ReputationBefore;
         public bool SalePriceInvalid;
         public string Status => Cancelled ? "已取消" : Completed ? "已结算" : Running ? "进行中" : "已安排";
 
@@ -57,6 +75,8 @@ namespace PCShopSell.Core.Session
             copy.Guests = Guests?.ToArray() ?? Array.Empty<string>();
             copy.Arrived = Arrived?.ToArray() ?? Array.Empty<string>();
             copy.PlayedTogether = PlayedTogether?.ToArray() ?? Array.Empty<string>();
+            copy.SupplementalPlayerChanges = SupplementalPlayerChanges?.ToArray() ?? Array.Empty<double>();
+            copy.RaceRelationships = RaceRelationships?.Select(change => change.Copy()).ToArray() ?? Array.Empty<RaceRelationshipChange>();
             copy.Product = string.IsNullOrEmpty(Product?.Id) ? null : Product.Copy();
             copy.Lots = Lots?.Where(lot => lot != null).Select(lot => lot.Copy()).ToArray() ?? Array.Empty<GoodsLot>();
             return copy;
@@ -71,6 +91,9 @@ namespace PCShopSell.Core.Session
         private const string VenueSponsorPrefix = "venue-sponsor:";
         private readonly List<VenueSponsorship> _venueSponsorships = new();
         public IReadOnlyList<VenueSponsorship> VenueSponsorships => _venueSponsorships;
+        public VenueSponsorship PendingVenueSponsorSettlement() =>
+            _venueSponsorships.FirstOrDefault(a => a.Completed && a.SettlementNoticePending);
+
         public bool HasVenueSponsorship(Place venue) => VenueCommunityAt(venue) != null && !IsOwnedVenue(venue);
         public bool VenueSponsorGuest(CityPersonState person) => person?.ActivityId?.StartsWith(VenueSponsorPrefix, StringComparison.Ordinal) == true;
 
@@ -101,7 +124,7 @@ namespace PCShopSell.Core.Session
             var plan = new VenueSponsorPlan
             {
                 Title = profile.Title, Funding = profile.Funding, Exposure = profile.Exposure,
-                MinimumFee = profile.MinimumFee, MaximumFee = profile.MaximumFee, Capacity = profile.Capacity, Duration = profile.Duration
+                MinimumFee = profile.MinimumFee, Capacity = profile.Capacity, Duration = profile.Duration
             };
             InitializeCityPeople();
             var active = ActiveVenueCommunity(venue);
@@ -109,8 +132,7 @@ namespace PCShopSell.Core.Session
             {
                 plan.Starts = active.Starts;
                 plan.Duration = (int)(active.Ends - active.Starts);
-                if (findGuests) plan.Guests = VenueSponsorGuests(venue, active.Starts, plan.Duration, plan.Capacity + 3, active.Id)
-                    .Concat(active.Guests).Distinct().Take(plan.Capacity + 3).ToArray();
+                if (findGuests) plan.Guests = VenueSponsorGuests(venue, active.Starts, plan.Duration, plan.Capacity + 3, active.Id);
                 return plan;
             }
             long now = Clock.Now.TotalMinutes;
@@ -162,14 +184,14 @@ namespace PCShopSell.Core.Session
             if (shop == null || ShopAt(shop.Place) != shop) return Array.Empty<VenueSponsorProduct>();
             var stock = shop.Sim.Stock;
             IEnumerable<EventStock> parts = shop.RetailKind == "computer"
-                ? stock.Lines().Select(line => new EventStock { Id = line.Part.Id, Boxed = line.Boxed, Count = line.Count, ExpiryDay = -1 })
+                ? stock.Lines().Select(line => new EventStock { Id = line.Part.Id, Count = line.Count, ExpiryDay = -1 })
                 : Enumerable.Empty<EventStock>();
             var goods = stock.GoodsLines().Where(line => RetailShopTypes.Sells(shop.RetailKind, line.Key))
                 .Select(line => new EventStock { Id = line.Key, Count = line.Value, ExpiryDay = -1 });
             return parts.Concat(goods).Select(item => new VenueSponsorProduct
             {
-                Key = (item.Part == null ? "g:" : item.Boxed ? "b:" : "p:") + item.Id,
-                Name = item.Name + (item.Part == null ? "" : item.Boxed ? " · 盒装" : " · 散件"),
+                Key = (item.Part == null ? "g:" : "p:") + item.Id,
+                Name = item.Name,
                 Count = Math.Min(VenueSponsorStockLimit, item.Count), Price = EventPrice(shop, item), Stock = item,
             }).Where(item => item.Price.Cents > 1).ToArray();
         }
@@ -181,14 +203,16 @@ namespace PCShopSell.Core.Session
         {
             if (price <= Money.Zero || price >= normal) return 0;
             double retailIntent = product.Part is PartDef part
-                ? shop.Sim.PartPurchaseIntentAtPrice(part, product.Boxed, price.Yuan)
+                ? shop.Sim.PartPurchaseIntentAtPrice(part, price.Yuan)
                 : shop.Sim.GoodsPurchaseEstimateAtPrice(product.Id, price);
             double discount = 1 - price.Cents / (double)normal.Cents;
             return Math.Clamp(retailIntent * (.22 + .65 * discount), 0, .9);
         }
 
-        public static double VenueSponsorAwareness(int guests) => Math.Round(guests * .12, 1);
-        public static double VenueSponsorReputation(int guests) => Math.Round(guests * .06, 1);
+        public static double VenueSponsorAwareness(int guests, bool tiered = true) =>
+            Math.Round(guests * (tiered ? .30 : .12), 1, MidpointRounding.AwayFromZero);
+        public static double VenueSponsorReputation(int guests, bool tiered = true) =>
+            Math.Round(guests * (tiered ? .15 : .06), 1, MidpointRounding.AwayFromZero);
 
         public string BookVenueSponsorship(Place venue, string shopId, int fee, string productKey, int quantity, Money price)
         {
@@ -197,7 +221,8 @@ namespace PCShopSell.Core.Session
             if (shop == null) return "请选择参与的自营门店。";
             var plan = PlanVenueSponsorship(venue, true);
             if (plan.Starts < 0) return "近期找不到足够街坊有空的时段。";
-            if (fee < plan.MinimumFee || fee > plan.MaximumFee) return "赞助费超出场所可承办范围。";
+            var option = plan.SponsorshipOptions().FirstOrDefault(item => item.Fee == fee);
+            if (option.Guests == 0) return "可用的赞助方案已变化，请重新选择。";
             var cost = Money.FromYuan(fee);
             if (!Ledger.CanAfford(cost)) return "可用现金不足。";
             var product = productKey == null ? null : VenueSponsorProducts(shop).FirstOrDefault(p => p.Key == productKey);
@@ -205,7 +230,7 @@ namespace PCShopSell.Core.Session
                 return "请检查本店现货、特卖数量和活动价。";
 
             var pending = ActiveVenueCommunity(venue);
-            var record = CreateVenueCommunity(venue, plan, fee);
+            var record = CreateVenueCommunity(venue, plan, option.Guests);
             if (pending != null)
             {
                 record.Id = pending.Id;
@@ -215,6 +240,7 @@ namespace PCShopSell.Core.Session
             record.ShopName = ShopTitle(shop);
             record.ShopAccount = shop.SalesAccountId;
             record.FeeCents = cost.Cents;
+            record.UsesTieredSponsorship = true;
             if (product != null)
             {
                 record.Product = product.Stock.Copy();
@@ -239,7 +265,11 @@ namespace PCShopSell.Core.Session
                 ReturnVenueSponsorStock(record, shop, 0);
                 return "可用现金不足。";
             }
-            if (pending != null) _venueSponsorships[_venueSponsorships.IndexOf(pending)] = record;
+            if (pending != null)
+            {
+                SettleVenueCommunityRegistration(pending);
+                _venueSponsorships[_venueSponsorships.IndexOf(pending)] = record;
+            }
             else _venueSponsorships.Add(record);
             Say(record.Title + "已安排，时间已记入日程。");
             return null;
@@ -319,12 +349,12 @@ namespace PCShopSell.Core.Session
                     .OrderBy(p => Array.IndexOf(record.Guests, p.PersonId)).Take(record.DispatchedCount).ToArray();
                 bool ready = VenueHasNpcOnDuty(venue) && VenueCommunityOpen(venue, VenueCommunityAt(venue), now, 1);
                 if (now < record.Starts + 15 && (!ready || arrived.Length < record.DispatchedCount)) continue;
+                record.Arrived = arrived.Select(p => p.PersonId).ToArray();
                 if (!ready || arrived.Length < 3)
                 {
                     FinishVenueSponsor(record, shop, true);
                     continue;
                 }
-                record.Arrived = arrived.Select(p => p.PersonId).ToArray();
                 record.Running = true;
                 ReleaseVenueSponsorGuests(record, keepArrived: true);
                 foreach (var person in arrived)
@@ -352,6 +382,7 @@ namespace PCShopSell.Core.Session
         private void FinishVenueSponsor(VenueSponsorship record, OwnedShop shop, bool cancelled)
         {
             if (record.Completed) return;
+            SettleVenueCommunityRegistration(record);
             var product = record.Product;
             int sold = 0;
             if (!cancelled && product != null)
@@ -379,20 +410,25 @@ namespace PCShopSell.Core.Session
                 Ledger.Credit(Clock.Today, "推广退款", Money.FromCents(record.FeeCents), record.Title, VenueSponsorLedger(record, "退款", shop));
             else if (!cancelled && record.FeeCents > 0)
             {
-                record.Awareness = VenueSponsorAwareness(record.Arrived.Length);
-                record.Reputation = VenueSponsorReputation(record.Arrived.Length);
+                record.AwarenessBefore = shop.Sim.Awareness;
+                record.ReputationBefore = shop.Sim.ShopReputation;
+                record.Awareness = VenueSponsorAwareness(record.Arrived.Length, record.UsesTieredSponsorship);
+                record.Reputation = VenueSponsorReputation(record.Arrived.Length, record.UsesTieredSponsorship);
                 shop.Sim.AdjustShopAwareness(record.Awareness);
                 shop.Sim.AdjustShopReputation(record.Reputation);
+                record.ShopStandingRecorded = true;
             }
             ReleaseVenueSponsorGuests(record, keepArrived: false);
             record.Sold = sold;
             record.Running = false;
             record.Cancelled = cancelled;
             record.Completed = true;
+            record.SettlementNoticePending = record.FeeCents > 0;
             if (record.FeeCents > 0)
                 Say(cancelled ? record.Title + "未能举办，赞助费已退回。"
                     : $"{record.Title}已结算，{record.ShopName}知名度 +{record.Awareness:0.#}、口碑 +{record.Reputation:0.#}。");
             else Say(cancelled ? record.Title + "未能举行。" : record.Title + "已结束。");
+            if (!cancelled && record.FeeCents > 0) RefreshVenueSponsorSideQuest();
         }
 
         private void ReturnVenueSponsorStock(VenueSponsorship record, OwnedShop shop, int sold)
@@ -401,7 +437,7 @@ namespace PCShopSell.Core.Session
             if (item.Part is PartDef part)
             {
                 record.Returned = item.Count - sold;
-                (shop?.Sim.Stock ?? HomeBoxParts).ForceAdd(part, item.Boxed, record.Returned);
+                (shop?.Sim.Stock ?? HomeBoxParts).ForceAdd(part, record.Returned);
                 return;
             }
             void Return(int count, int expiry, bool chilled)

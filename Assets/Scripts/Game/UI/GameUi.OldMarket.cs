@@ -41,6 +41,7 @@ namespace PCShopSell.Game.UI
             void Build(Window w)
             {
                 BuildVenueSponsorHeader(w, place, sponsor);
+                if (S.CurrentPlace == place) ShowAvailableCash(w);
                 if (!BuildVenueSponsorPage(w, place, sponsor, w.Content))
                     BuildOldMarket(w, place, activityId, tier, attempts,
                         index => { tier = index; w.Rebuild(); }, count => { attempts = count; w.Rebuild(); });
@@ -74,10 +75,14 @@ namespace PCShopSell.Game.UI
             var definition = marketVisit ? S.CityActivityService(outing) : null;
             var topics = marketVisit ? ActivityTopicIndices(outing, definition) : System.Array.Empty<int>();
             bool showReserved = booking?.ServiceConfirmed == true && !GameSession.IsCommunityMarketOuting(booking);
-            var goods = BuildRosterFrame(w, place, showReserved ? 470 : topics.Length > 0 ? 370 : 310);
+            int marketHeight = S.CanTalkToActivityPartner(outing) ? 460
+                : S.PersonalMoment(outing).PersonId != null || S.RelationshipStoryOutingDialogue(outing, outing?.Participants.FirstOrDefault()?.PersonId) != null
+                    ? 410 : topics.Length > 0 ? 370 : 310;
+            var goods = BuildRosterFrame(w, place, showReserved ? 470 : marketHeight);
             Line(goods, CityPlaceHours(place), 17, Ui.Dim);
             if (marketVisit)
             {
+                BuildPartnerActivityChoices(w, outing, goods, "继续逛市场");
                 var row = Ui.Row(goods, 40, 8);
                 string status = GameSession.IsCommunityMarketOuting(outing)
                     ? GameSession.CommunityMarketGiftDelivered(outing) ? "周维成已收下旧物，结束闲逛后会告诉你线索。"
@@ -90,7 +95,7 @@ namespace PCShopSell.Game.UI
                         if (S.FinishManualCityActivity(outing.Id)) w.Close();
                     }, 16), 110, 37);
                 else
-                    Ui.Size(Ui.Button(row, "提前离开", () => ConfirmEndCityActivity(outing, false), 16), 110, 37);
+                    Ui.Size(Ui.Button(row, "提前离开", () => ConfirmEndCityActivity(outing, false), 16, Ui.ButtonDanger), 110, 37);
                 if (topics.Length > 0)
                 {
                     var conversations = Ui.Row(goods, 42, 8);
@@ -121,7 +126,8 @@ namespace PCShopSell.Game.UI
             if (hasFind || S.MarketHuntRemaining > 0)
             {
                 string caption = hasFind ? "领取上次淘到的旧物" : $"继续淘旧物 · 剩 {S.MarketHuntRemaining} 次";
-                Ui.Size(Ui.Button(goods, caption, () => { w.Close(); OpenMarketHunt(); }, 19, Ui.ButtonHot), -1, 45);
+                var button = Ui.Size(Ui.Button(goods, caption, () => { w.Close(); OpenMarketHunt(); }, 19, Ui.ButtonHot), -1, 45);
+                ItemButtonPortrait(button, "oldmarket:radio", 36);
             }
             else
             {
@@ -143,12 +149,14 @@ namespace PCShopSell.Game.UI
                 string blocker = S.MarketHuntPassBlocker(tier, attempts);
                 if (blocker != null) Para(goods, blocker, 17, Ui.Warn);
                 Money price = Money.FromYuan(OldMarketHuntCatalog.Prices[tier] * attempts);
-                Ui.Size(Ui.Button(goods, $"支付 {price} · 开始淘货", () =>
+                var button = Ui.Size(Ui.Button(goods, $"支付 {price} · 开始淘货", () =>
                 {
                     if (!S.BuyMarketHuntPass(tier, attempts)) { w.Rebuild(); return; }
                     w.Close();
                     OpenMarketHunt();
-                }, 20, Ui.ButtonHot, blocker == null), -1, 48).name = "BuyMarketHuntPass";
+                }, 20, Ui.ButtonHot, blocker == null), -1, 48);
+                button.name = "BuyMarketHuntPass";
+                ItemButtonPortrait(button, "oldmarket:radio", 36);
             }
 
             bool hasService = S.OldMarketProgress.Pending != null || S.EventIdleItems.Length > 0
@@ -160,13 +168,14 @@ namespace PCShopSell.Game.UI
             if (outing?.VenueId == place.Id && !marketVisit)
                 Ui.Size(Ui.Button(footer, "同行活动", () => { w.Close(); OpenCityActivityDetail(outing.Id); }, 17), 0, 37, 1);
             else if (outing?.VenueId != place.Id)
-                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17), 0, 37, 1);
+                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), 0, 37, 1);
         }
 
         private void OpenOldMarketServices()
         {
             OpenWindow("旧物修理与回收", 740, 620, w =>
             {
+                ShowAvailableCash(w);
                 var progress = S.OldMarketProgress;
                 bool busy = progress.Pending != null;
                 bool manualVisit = S.ManualActivityClockPaused && S.RunningCityActivity?.VenueId == GameSession.OldMarketVenueId;
@@ -211,7 +220,7 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(actions, "卖掉 · " + S.OldMarketBuybackPrice(key),
                         () => { S.SellOldMarketGoods(key); w.Rebuild(); }, 18, Ui.ButtonBg, !busy), -1, 44, 1);
                 }
-                Ui.Size(Ui.Button(w.Content, "返回柜台", w.Close, 17), -1, 40);
+                Ui.Size(Ui.Button(w.Content, "返回柜台", w.Close, 17, Ui.ButtonSecondary), -1, 40);
             }, fitContent: true);
         }
     }

@@ -12,6 +12,8 @@ namespace PCShopSell.Game.UI
         private Canvas _tipCanvas;
         private RectTransform _tipPanel;
         private Text _tipText;
+        private Text _tipHeading;
+        private Text _tipArrow;
         private TipTarget _tipFor;
         private float _tipTimer;
 
@@ -35,10 +37,19 @@ namespace PCShopSell.Game.UI
             v.childForceExpandWidth = v.childForceExpandHeight = false;
             var fit = _tipPanel.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var heading = Ui.Size(Ui.Panel(_tipPanel, "TipHeading", Ui.Chrome), 330, 30);
+            heading.raycastTarget = false;
+            _tipHeading = Ui.Label(heading.transform, "", 17, color: Color.white);
+            _tipHeading.rectTransform.Fill(8);
+            heading.gameObject.SetActive(false);
             _tipText = Ui.Label(_tipPanel, "", 16, TextAnchor.UpperLeft);
             _tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
             var le = _tipText.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = 330;
+            _tipArrow = Ui.Label(_tipPanel, "▸", 25, TextAnchor.MiddleCenter, Ui.PanelBg);
+            _tipArrow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            _tipArrow.rectTransform.Anchor(1, .5f, 1, .5f, -2, -15, -18, -15);
+            _tipArrow.gameObject.SetActive(false);
             _tipPanel.gameObject.SetActive(false);
         }
 
@@ -62,15 +73,30 @@ namespace PCShopSell.Game.UI
                 _tipPanel.gameObject.SetActive(false);
                 return;
             }
+            string heading = hover.Heading?.Invoke();
+            _tipHeading.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(heading));
+            _tipHeading.text = heading;
+            _tipArrow.gameObject.SetActive(hover.LeftOf != null);
             _tipText.text = text;
             _tipPanel.gameObject.SetActive(true);
             LayoutRebuilder.ForceRebuildLayoutImmediate(_tipPanel);
             var canvasRt = (RectTransform)_tipCanvas.transform;
+            Vector2 size = _tipPanel.rect.size;
+            Rect area = canvasRt.rect;
+            if (hover.LeftOf != null && hover.transform is RectTransform target)
+            {
+                Vector3 dockLeft = hover.LeftOf.TransformPoint(new Vector3(hover.LeftOf.rect.xMin, 0, 0));
+                Vector3 targetCenter = target.TransformPoint(target.rect.center);
+                float left = canvasRt.InverseTransformPoint(dockLeft).x;
+                float middle = canvasRt.InverseTransformPoint(targetCenter).y;
+                float top = Mathf.Clamp(middle + size.y * .5f, area.yMin + size.y + 8, area.yMax - 8);
+                _tipPanel.anchoredPosition = new Vector2(Mathf.Max(area.xMin + 8, left - size.x - 12), top);
+                _tipArrow.rectTransform.anchoredPosition = new Vector2(10, middle - top + size.y * .5f);
+                return;
+            }
             Vector2 local;
             if (DebugMouse.HasValue) local = DebugMouse.Value;   // 冒烟：直接给画布坐标
             else RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, Input.mousePosition, _tipCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _tipCanvas.worldCamera, out local);
-            Vector2 size = _tipPanel.rect.size;
-            Rect area = canvasRt.rect;
             float x = Mathf.Min(local.x + 16, area.xMax - size.x - 8);
             float y = local.y - 22;
             if (y - size.y < area.yMin + 8) y = local.y + size.y + 18;   // 下面放不下就放到鼠标上面
@@ -81,12 +107,14 @@ namespace PCShopSell.Game.UI
 
         private static string HotkeyLabel(KeyCode key) => key == KeyCode.Escape ? "Esc" : key.ToString();
 
-        private Button HudPanelButton(Transform row, string title, KeyCode key, Action open, string description, Color? bg = null)
+        private Button HudPanelButton(Transform row, string title, KeyCode key, Action open, string description,
+            Color? bg = null, int iconSize = 40, int labelSize = 20)
         {
             string shortcut = HotkeyLabel(key);
-            var button = Ui.Size(Ui.Button(row, title, open, 20, bg), 0, -1, 1)
+            var button = Ui.Size(Ui.Button(row, title, open, labelSize, bg ?? (row == _hudShortcutRow ? Ui.HudTile : Ui.ChromeButton)), 0, -1, 1)
                 .Tip($"<b>{title}</b>　快捷键：{shortcut}\n{description}");
-            Ui.HudNavigationArt(button, title, false, shortcut);
+            if (row == _hudShortcutRow) Ui.StyleTab(button);
+            Ui.ButtonArtwork(button, title == "股市" ? UiIcon.Stocks : Ui.WindowIcon(title), shortcut, size: iconSize);
             _hudPanelButtons.Add(key, button);
             return button;
         }
@@ -104,10 +132,10 @@ namespace PCShopSell.Game.UI
             if (S == null || S.IsGameOver || S.IsWorking) return false;
             if (AnyModalOpen && (key != KeyCode.B || _backpackWin == null || _backpackWin.Closed)) return false;
             if (!_hudCanvas.gameObject.activeInHierarchy || !_expoHudGate.interactable) return false;
-            if (S.ScooterTutorialPaused || S.BankTutorialPaused || (S.RequiredTutorialPaused && key != KeyCode.Escape)) return true;
+            if (S.ScooterTutorialPaused || RequiredTravelGuideVisible
+                || (S.RequiredTutorialPaused && key != KeyCode.Escape)) return true;
             if (key == KeyCode.O || key == KeyCode.G)
             {
-                if (S.OpeningAgencyGuidePending) return true;
                 if (OpeningMealRestricted) { RemindOpeningMeal(); return true; }
                 if (key == KeyCode.O) OpenAssetWorkspace();
                 else OpenCityProcurement();
@@ -116,22 +144,21 @@ namespace PCShopSell.Game.UI
             _hudPanelButtons.TryGetValue(key, out var button);
             if (button == null || !button.gameObject.activeSelf || !_hudCanvas.gameObject.activeInHierarchy
                 || !button.IsInteractable()) return false;
-            if (S.OpeningAgencyGuidePending && key != KeyCode.Escape) return true;
             if (OpeningMealRestricted && key != KeyCode.Escape)
             { RemindOpeningMeal(); return true; }
             button.onClick.Invoke();
             return true;
         }
 
-        /// <summary>危险操作的二次确认：说清后果，确认按钮写动作本身（不是“确定”）。</summary>
-        private void ConfirmAction(string title, string text, string confirmLabel, System.Action action)
+        private void ConfirmAction(string title, string text, string confirmLabel, System.Action action, bool danger = false)
         {
             OpenWindow(title, 560, 300, w =>
             {
                 Para(w.Content, text, 18);
                 RectTransform row = Ui.Row(w.Content, 46, 8);
-                Ui.Size(Ui.Button(row, "取消", w.Close, 18), -1, -1, 1);
-                Ui.Size(Ui.Button(row, confirmLabel, () => { CloseAllWindows(); action(); }, 18, Ui.Warn), -1, -1, 1);
+                Ui.Size(Ui.Button(row, "取消", w.Close, 18, Ui.ButtonSecondary), -1, -1, 1);
+                Ui.Size(Ui.Button(row, confirmLabel, () => { CloseAllWindows(); action(); }, 18,
+                    danger ? Ui.ButtonDanger : Ui.ButtonHot), -1, -1, 1);
             }, fitContent: true);
         }
 

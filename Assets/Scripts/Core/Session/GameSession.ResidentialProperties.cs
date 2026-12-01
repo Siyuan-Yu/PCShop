@@ -52,7 +52,7 @@ namespace PCShopSell.Core.Session
         public bool HasSecondaryResidenceWarehouse => CurrentPlace?.Kind == PlaceKind.Home && !AtHome && CanSleepAt(CurrentPlace);
         public bool CanDecorateCurrentResidence => AtHome || HasSecondaryResidenceWarehouse;
         public RoomSpec CurrentResidenceRoom => HasSecondaryResidenceWarehouse
-            ? RoomSpec.ForResidence(ResidentialTier(CurrentPlace)) : ResidenceRoom;
+            ? RoomForResidence(CurrentPlace) : ResidenceRoom;
         public IReadOnlyList<PlacedFurniture> CurrentResidenceLayout => PlacementLayout(false);
 
         private List<PlacedFurniture> SecondaryLayoutHere()
@@ -63,7 +63,7 @@ namespace PCShopSell.Core.Session
 
         public List<PlacedFurniture> CreateVisitResidenceLayout(Place home, bool withStorage)
         {
-            var room = RoomSpec.ForResidence(ResidentialTier(home));
+            var room = RoomForResidence(home);
             var furniture = FurnitureCatalog.StartHomeLayout();
             furniture.RemoveAll(item => item.Id == "fan_broken" || item.Id == "junk");
             var bed = furniture[0];
@@ -110,7 +110,7 @@ namespace PCShopSell.Core.Session
                 MergeStorage(storage.Fridge, residence == Home ? HomeFridge : HomeBox);
                 if (residence != Home && storage.Layout != null)
                     foreach (var item in storage.Layout) HomeBox.AddFurniture(item.Id, 1);
-                foreach (var line in storage.Parts.Lines()) HomeBoxParts.ForceAdd(line.Part, line.Boxed, line.Count);
+                foreach (var line in storage.Parts.Lines()) HomeBoxParts.ForceAdd(line.Part, line.Count);
                 _residenceFreight.Remove(id);
             }
         }
@@ -149,7 +149,7 @@ namespace PCShopSell.Core.Session
 
             // Secondary homes use one warehouse and don't track food in a cooker.
             MergeStorage(HomeTemp, outgoing.Box);
-            foreach (var line in HomeTempParts.Lines()) outgoing.Parts.ForceAdd(line.Part, line.Boxed, line.Count);
+            foreach (var line in HomeTempParts.Lines()) outgoing.Parts.ForceAdd(line.Part, line.Count);
             HomeTempParts.Clear();
             _homeTempSince = 0;
             MergePantryIngredients(Pantry, outgoing.Box.Food);
@@ -330,10 +330,10 @@ namespace PCShopSell.Core.Session
                 var paid = ChargeRecordedBill("rent-home", place.Id, ResidentialLeaseSignedDay(place), attribution.SourceEventId, rent, "房租", name + "周租", attribution);
                 if (!paid.IsPositive) continue;
                 total += paid;
-                charges.Add($"{name} {paid}");
+                charges.Add($"{name} {-paid}");
             }
             if (charges.Count > 0)
-                ShowEventCg(ResidentialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {total}",
+                ShowEventCg(ResidentialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {-total}",
                     "event_rent_residential"));
         }
 
@@ -385,6 +385,8 @@ namespace PCShopSell.Core.Session
         public string SecondaryResidenceBed(Place place) =>
             place.Tier >= 2 ? "bed_good" : place.Tier == 1 ? "bed_spring" : PCShopSell.Core.Home.FurnitureCatalog.BedBoard;
         public CityPersonState[] ResidentialTenants(string id) => _cityPeople.Values.Where(p=>p.PersonId!=CityLifeCatalog.InvitationTestPersonId&&p.HomePlaceId==id).Select(p=>p.Copy()).ToArray();
+        public RoomSpec RoomForResidence(Place place) => RoomSpec.ForResidence(ResidentialTier(place), place.HousingForm);
+
         public int ResidentialTier(Place place) => Math.Max(0,Math.Min(3,place.Tier));
         public Money ResidentialRent(Place place) => place == _initialHome ? HomeRent : ResidentialMarketRent(ResidentialTier(place));
         public Money ResidentialPrice(Place place) => ResidentialTier(place)==0?(HomeBaseRent(0)*120).Scale(HomeSaleFactor):ResidencePrice(ResidentialTier(place));

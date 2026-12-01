@@ -17,30 +17,26 @@ namespace PCShopSell.Game.Runtime
 
         internal readonly string Head;
         internal readonly Color Skin, Hair;
+        internal readonly Color? HeadAccent;
         internal readonly float Height, Width;
         internal readonly bool PrefersSkirt;
 
-        private NpcLook(string head, Color skin, Color hair, float height, float width, bool prefersSkirt)
+        private NpcLook(string head, Color skin, Color hair, float height, float width, bool prefersSkirt, Color? headAccent=null)
         {
             Head = head;
             Skin = skin;
             Hair = hair;
+            HeadAccent = headAccent;
             Height = height;
             Width = width;
             PrefersSkirt = prefersSkirt;
         }
 
-        internal static FigureAppearance ForPerson(string id) => id switch
-        {
-            "keeper_phone" => FigureAppearance.PhoneClerk,
-            "res_coder" => FigureAppearance.Classmate,
-            "res_flower" => FigureAppearance.Florist,
-            "life_coach" => FigureAppearance.Coach,
-            _ => FigureAppearance.Npc
-        };
+        internal static FigureAppearance ForPerson(string id) => FigureAppearance.Npc;
 
-        internal static NpcLook Select(string id, string slot, Color baseSkin, Color clothing)
+        internal static NpcLook Select(string id, string slot, Color baseSkin, Color clothing, NpcArtCatalog.Profile art)
         {
+            if(art!=null)return new NpcLook(art.head,ArtDirection.Hex(art.skin),ArtDirection.Hex(art.hair),art.height,art.width,art.bottom.Contains("skirt")||art.bottom=="singer",ArtDirection.Hex(art.accent));
             uint hash = StableHash(id ?? slot, clothing, id == null);
             string head;
             if (id != null && PortraitHeads.TryGetValue(id, out string portraitHead))
@@ -50,12 +46,14 @@ namespace PCShopSell.Game.Runtime
                 var heads = id == null ? CrowdHeads : AdultHeads;
                 head = heads[hash % (uint)heads.Length];
             }
-            bool slim = head is "bob" or "fringe" or "waves" or "tied";
+            bool slim = head is "bob" or "fringe" or "waves" or "tied" or "twintail";
             bool young = head == "young";
             float height = young ? .79f : slim ? .92f : .98f;
             height += ((hash >> 12) % 7) * .01f;
             float width = slim ? .91f : head is "crop" or "senior" ? 1.05f : .99f;
             if (id == "landlady") width = 1.06f;
+            if (id == "res_baker") width = 1.05f;
+            if (id == "life_singer") width = .97f;
 
             string hair = head switch
             {
@@ -66,10 +64,17 @@ namespace PCShopSell.Game.Runtime
                 _ => HairColors[(hash >> 4) % (uint)HairColors.Length]
             };
             Color skin = ArtDirection.Hex(SkinColors[(hash >> 8) % (uint)SkinColors.Length]);
+            if (id is "res_baker" or "life_singer")
+            {
+                skin = ArtDirection.Hex("F4B080");
+                hair = id == "res_baker" ? "64403F" : "68433A";
+            }
             if (id == null) skin = Color.Lerp(baseSkin, skin, .78f);
             bool skirt = slim && (id is "life_ning" or "life_singer" or "life_teacher" or "resident_yujia" or "resident_zengyu"
                 || id == null && (hash >> 16) % 3 == 0);
-            return new NpcLook(head, skin, ArtDirection.Hex(hair), height, width, skirt);
+            // 无名街头行人、商店顾客和临时雇员也使用同一批 PBM2 网格。
+            if(head=="tied")head="bun";
+            return new NpcLook("painted_"+head, skin, ArtDirection.Hex(hair), height, width, skirt);
         }
 
         private static uint StableHash(string key, Color clothing, bool includeColor)
@@ -98,7 +103,7 @@ namespace PCShopSell.Game.Runtime
             }
 
             Add("crop", "keeper_mall", "keeper_phone2", "life_bartender", "life_chef", "life_gardener", "life_maker",
-                "life_model_supplier", "life_qiao", "res_baker", "res_cook", "res_wang", "resident_dongyu",
+                "life_model_supplier", "life_qiao", "res_cook", "res_wang", "resident_dongyu",
                 "resident_gaobo", "resident_hanzheng", "resident_jiyun", "resident_peiran", "resident_qiufeng",
                 "resident_quyuan", "resident_shaoan", "resident_songan", "resident_wenbo", "resident_yucheng",
                 "staff_gpu", "staff_gpu2", "staff_psu", "sun", "zhou");
@@ -116,7 +121,9 @@ namespace PCShopSell.Game.Runtime
                 "resident_xiaqing", "resident_yujia", "staff_cpu", "staff_mem");
             Add("fringe", "life_clothier", "life_ning", "resident_caihong", "resident_fanglu", "resident_luwei",
                 "resident_wanqing", "resident_yinhe", "resident_yuanan");
-            Add("waves", "keeper_farm", "landlady", "life_creator", "life_designer", "life_singer", "life_teacher",
+            Add("baker", "res_baker");
+            Add("twintail", "life_singer");
+            Add("waves", "keeper_farm", "landlady", "life_creator", "life_designer", "life_teacher",
                 "qiao", "racer_0", "racer_1", "racer_3", "res_fang", "resident_luoya", "resident_penglan",
                 "resident_taoran", "resident_xuwei", "resident_yeli", "resident_zengyu", "life_leisure_staff_ferris_evening");
             Add("tied", "momo", "qian", "res_tea", "resident_chenxia", "resident_dengyue", "resident_duma",

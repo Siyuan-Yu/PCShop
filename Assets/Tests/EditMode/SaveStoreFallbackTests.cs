@@ -52,5 +52,31 @@ namespace PCShopSell.Tests
             StringAssert.Contains("原文件已保留", SaveStore.LastLoadMessage);
             Assert.IsTrue(File.Exists(primary) && File.Exists(primary + ".bak"));
         }
+
+        [Test]
+        public void CopyToEmptySlotPreservesBackupAndDeletingCopyLeavesSourceAndAutosave()
+        {
+            using var session = DistrictProgressionTests.Make();
+            Assert.True(SaveStore.TrySave(session, 1));
+            Assert.True(SaveStore.TrySave(session, 1));
+            Assert.True(SaveStore.TrySave(session, automatic: true));
+            string original = Path.Combine(_dir, "save1.json");
+            string copy = Path.Combine(_dir, "save2.json");
+            File.WriteAllText(original, "invalid primary");
+            Assert.True(SaveStore.TryRenameSlot(1, "测试副本"));
+            Assert.True(SaveStore.TryCopySlot(1, 2));
+            Assert.False(SaveStore.TryCopySlot(1, 2));
+            Assert.AreEqual("测试副本", SaveStore.InspectSlot(2, false).Name);
+            using (var loaded = SaveStore.LoadSlot(session.City, 2, false, out _))
+                Assert.NotNull(loaded, "副本应能像源档一样回退到备用版本");
+
+            Assert.True(SaveStore.TryDeleteSlot(2));
+            Assert.False(SaveStore.IsOccupied(2));
+            Assert.False(File.Exists(copy) || File.Exists(copy + ".bak"));
+            Assert.False(SaveStore.TryDeleteSlot(SaveStore.AutomaticSlot));
+            Assert.True(SaveStore.InspectSlot(true).Readable);
+            Assert.AreEqual("invalid primary", File.ReadAllText(original));
+            Assert.True(File.Exists(original + ".bak"));
+        }
     }
 }

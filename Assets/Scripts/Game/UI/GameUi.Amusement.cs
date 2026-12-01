@@ -26,10 +26,12 @@ namespace PCShopSell.Game.UI
             AmusementRideCamera view = null;
             _amusementWindow = OpenWindow(title, 0, 0, w =>
             {
+                bool ring = ride == AmusementRide.RingToss;
                 var header = Ui.Panel(w.Content, "RideHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
                 Ui.Label(header, place.Name, 20).rectTransform.Anchor(.025f, 0, .30f, 1);
                 Ui.Label(header, title, 28, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Anchor(.30f, 0, .70f, 1);
                 Ui.Label(header, $"{activity.Duration} 分钟", 18, TextAnchor.MiddleRight).rectTransform.Anchor(.70f, 0, .975f, 1);
+                header.gameObject.SetActive(!ring);
                 if (seat < 0)
                 {
                     var card = Ui.Panel(w.Content, "RideSeatChoice", Ui.PanelBg).rectTransform.Anchor(.32f, .39f, .68f, .61f);
@@ -37,12 +39,13 @@ namespace PCShopSell.Game.UI
                     Line(card, "选一个座位", 24, Ui.Accent);
                     var choices = Ui.Row(card, 52, 8);
                     Ui.Size(Ui.Button(choices, ride == AmusementRide.RollerCoaster ? "坐前排" : "骑木马", () => Sit(0), 18, Ui.ButtonHot), 0, 48, 1);
-                    Ui.Size(Ui.Button(choices, ride == AmusementRide.RollerCoaster ? "坐后排" : "坐马车", () => Sit(1), 18), 0, 48, 1);
+                    Ui.Size(Ui.Button(choices, ride == AmusementRide.RollerCoaster ? "坐后排" : "坐马车", () => Sit(1), 18, Ui.ButtonSecondary), 0, 48, 1);
                     return;
                 }
 
                 view ??= new AmusementRideCamera(venue, _ctrl.Cam, ride, seat);
                 var viewport = Ui.Rect(w.Content, "RideViewport").Anchor(.023f, .112f, .977f, .91f);
+                if (ring) viewport.Fill();
                 var stage = Ui.Rect(viewport, "RideCameraImage").Fill();
                 var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -52,6 +55,7 @@ namespace PCShopSell.Game.UI
                 raw.texture = view.Texture;
 
                 var footer = Ui.Panel(w.Content, "RideControls", Ui.Chrome).rectTransform.Anchor(.05f, .025f, .95f, .10f);
+                if (ring) footer.Anchor(.316f, .026f, .695f, .144f);
                 Action<float> step = ride == AmusementRide.RingToss
                     ? BuildRingTossControls(w, activity, stage, footer, view)
                     : BuildRideControls(w, activity, ride, footer, view);
@@ -79,6 +83,7 @@ namespace PCShopSell.Game.UI
             float duration = wheel ? 24f : ride == AmusementRide.RollerCoaster ? 10f : 8f;
             float elapsed = 0;
             bool talked = false;
+            bool reachedTop = false;
             var companion = activity.Participants.FirstOrDefault(p => session.Relation(p.PersonId) >= 5);
             var name = companion == null ? null : session.CityPerson(companion.PersonId)?.Name;
             const string wheelLookHint = "方向键 / WASD 或按住鼠标右键转头 · V 回正";
@@ -89,11 +94,14 @@ namespace PCShopSell.Game.UI
                 if (talked || companion == null) return;
                 talked = true;
                 string id = companion.PersonId;
-                string firstLine = garden ? "你看，赛道岛就在我们脚下。平时从岸边看，可分不清两座桥离得有多远。"
+                bool returningDate = session.FerrisDatePartner(activity) == id && session.HasFerrisDateMemory(id, activity.VenueId);
+                string firstLine = returningDate && garden ? "上回在这里数过两座桥。今天我先找到赛道岛了，你看。" : returningDate ? "还记得上次坐到这儿吗？你看，顺着湖岸又能找到我们走来的路。"
+                    : garden ? "你看，赛道岛就在我们脚下。平时从岸边看，可分不清两座桥离得有多远。"
                     : "你看左边。那条贴着湖拐过去的路，就是我们刚才走过来的地方。";
                 OpenDialogue(id, name, session.CityPersonRole(id), "", null, start: ctx => ctx.Show(firstLine,
-                    new TalkOpt { Label = "你最常去哪边？", Act = () => ctx.Finish(
-                        session.CityTalk(id, "life") ?? "我喜欢沿湖走到人少的地方，在水边坐一会儿。", "继续看风景") }));
+                    new TalkOpt { Label = returningDate ? "继续看湖" : "你最常去哪边？", Act = () => ctx.Finish(
+                        returningDate ? "好。我们慢慢看。" : session.CityTalk(id, "life") ?? "我喜欢沿湖走到人少的地方，在水边坐一会儿。",
+                        "继续看风景") }));
             }, 17, Ui.ButtonHot);
             talk.GetComponent<RectTransform>().Anchor(.74f, .15f, .98f, .85f);
             talk.gameObject.SetActive(false);
@@ -111,6 +119,17 @@ namespace PCShopSell.Game.UI
                 float progress = elapsed / duration;
                 if (wheel)
                 {
+                    if (!reachedTop && elapsed >= duration * .5f)
+                    {
+                        reachedTop = true;
+                        string partner = session.FerrisDatePartner(activity);
+                        if (partner != null && !session.HasFerrisDateMemory(partner, activity.VenueId)
+                            && TryOpenFerrisDate(view, partner, activity))
+                        {
+                            talked = true;
+                            return;
+                        }
+                    }
                     // Ease away from the platform and keep moving slowly through the highest part of the arc.
                     const float revolution = 2f * Mathf.PI;
                     float eased = Mathf.SmoothStep(0, 1, progress);
@@ -121,7 +140,7 @@ namespace PCShopSell.Game.UI
                 }
                 else if (ride == AmusementRide.RollerCoaster) progress -= .095f * Mathf.Sin(progress * Mathf.PI * 2);
                 view.Render(progress);
-                if (elapsed >= duration) FinishAmusementRide(w, activity);
+                if (elapsed >= duration) CompleteVenueActivityCg(w, activity);
             };
         }
 
@@ -132,14 +151,19 @@ namespace PCShopSell.Game.UI
             bool hit = false;
             var reticle = Ui.Label(stage, "◯", 37, TextAnchor.MiddleCenter, Ui.ChromeGold);
             reticle.raycastTarget = false;
-            var status = Ui.Label(footer, "", 17);
-            status.rectTransform.Anchor(.018f, 0, .47f, 1);
-            var bar = Ui.Panel(footer, "ThrowPower", Ui.ChromeButton).rectTransform.Anchor(.48f, .28f, .71f, .70f);
+            var card = SportScoreCard(w.Content, activity, "投圈摊");
+            var score = Ui.Label(card, "", 22);
+            score.rectTransform.Anchor(.045f, 0, .98f, .6f);
+            var help = Ui.FlatPanel(w.Content, "RingKeys", Ui.FlatWell).rectTransform.Anchor(.014f, .025f, .285f, .10f);
+            Ui.Label(help, "A / D 或左右键　移动落点", 18).rectTransform.Fill(7);
+            var status = Ui.Label(footer, "", 18, color: Ui.ChromeInk);
+            status.rectTransform.Anchor(.035f, .53f, .55f, .94f);
+            var bar = Ui.Panel(footer, "ThrowPower", Ui.ChromeButton).rectTransform.Anchor(.035f, .26f, .56f, .41f);
             var fill = Ui.Panel(bar, "ThrowPowerFill", Ui.ChromeGold).rectTransform;
             var throwers = new[] { "你" }.Concat(activity.Participants.Select(p => session.CityPerson(p.PersonId)?.Name ?? "同行者")).ToArray();
             var button = Ui.Button(footer, "空格 / 点击投圈", Throw, 18, Ui.ButtonHot);
             var buttonLabel = button.GetComponentInChildren<Text>();
-            button.GetComponent<RectTransform>().Anchor(.76f, .12f, .982f, .88f);
+            button.GetComponent<RectTransform>().Anchor(.59f, .17f, .976f, .83f);
 
             void Throw()
             {
@@ -168,7 +192,14 @@ namespace PCShopSell.Game.UI
                 int used = GameSession.RingThrows(activity);
                 int turn = used % throwers.Length;
                 flight = Mathf.Min(1.3f, flight + dt);
-                if (used == GameSession.RingsPerRound && flight >= 1.3f) { FinishAmusementRide(w, activity); return; }
+                if (used == GameSession.RingsPerRound && flight >= 1.3f)
+                {
+                    if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
+                    var frame = CopySportFrame(view.Texture);
+                    w.Close();
+                    ShowSportReceipt(session, activity, frame, $"命中 {GameSession.RingHits(activity)} / {used}", "");
+                    return;
+                }
                 if (flight >= 1.3f)
                 {
                     if (turn == 0)
@@ -186,35 +217,15 @@ namespace PCShopSell.Game.UI
                 reticle.rectTransform.Anchor(target.x, target.y, target.x, target.y, -24, -24, -24, -24);
                 reticle.color = throwing && t >= 1 ? (hit ? Ui.ChromeGood : Ui.ChromeWarn) : Ui.ChromeGold;
                 fill.Anchor(0, 0, power, 1);
+                int circle = Mathf.Clamp(used + (throwing ? 0 : 1), 1, GameSession.RingsPerRound);
+                score.text = $"第 {circle} 圈 / {GameSession.RingsPerRound}　{(throwing ? "已中 " + GameSession.RingHits(activity) : "轮到" + throwers[turn])}";
                 status.text = throwing ? t < 1 ? "圈在空中…" : hit ? "套中了！" : "这圈没套中。"
-                    : $"轮到{throwers[turn]} · 剩 {GameSession.RingsPerRound - used} 圈" + (turn == 0 ? " · A/D 或 ←/→ 瞄准" : "");
+                    : turn == 0 ? $"力度　{power:P0}" : "同行者准备中";
                 reticle.enabled = throwing || turn == 0;
                 bar.gameObject.SetActive(!throwing && turn == 0);
                 buttonLabel.text = turn == 0 ? "空格 / 点击投圈" : $"让{throwers[turn]}投";
                 button.interactable = !throwing;
             };
-        }
-
-        private void FinishAmusementRide(Window window, CityActivity activity)
-        {
-            var session = S;
-            var place = session.CurrentPlace;
-            bool finished;
-            _finishingActivityCgId = activity.Id;
-            try { finished = session.FinishManualCityActivity(activity.Id); }
-            finally { _finishingActivityCgId = null; }
-            if (!finished) return;
-            window.Close();
-            if (S != session || session.CurrentPlace != place || session.IsGameOver || AnyModalOpen) return;
-            OpenCityVenue(place);
-            if (activity.EventSettlementNote != null) Toast(activity.EventSettlementNote);
-            if (GameSession.RideAt(activity) != AmusementRide.RollerCoaster || activity.State != CityActivityPhase.Completed) return;
-            string id = activity.Participants.FirstOrDefault()?.PersonId;
-            var friend = id == null ? null : session.CityPerson(id);
-            if (friend == null || !session.CitySamePlace(id)) return;
-            string reply = session.CityPersonAttributes(id).Stamina >= 75 ? "刚才那个下坡真过瘾！下次还坐这一车。"
-                : "刚到坡顶我就把眼睛闭上了。咱们先歇会儿，下一个挑个慢一点的吧。";
-            OpenDialogue(id, friend.Name, session.CityPersonRole(id), "", null, firstReply: reply);
         }
     }
 }

@@ -95,6 +95,7 @@ namespace PCShopSell.Core.Session
         public bool hasEmployee;
         public bool everHired;
         public SaveEmployee[] candidates;
+        public string recruitmentShopId;
         public int dailyCandidateDay; // 旧版存档用来识别已到店的首批应聘者。
         public long recruitmentArrivalAt; // 0 表示旧版存档，-1 表示没有待到店的批次。
         public long openingStaffWaitUntil;
@@ -227,6 +228,7 @@ namespace PCShopSell.Core.Session
     [Serializable]
     public sealed class SaveLedgerEntry
     {
+        public string cashAccountId;
         public int day;
         public string category;
         public long cents;
@@ -254,7 +256,6 @@ namespace PCShopSell.Core.Session
     public sealed class SaveStockLine
     {
         public string part;
-        public bool boxed;
         public int count;
     }
 
@@ -269,7 +270,7 @@ namespace PCShopSell.Core.Session
         public long placedAt;
         public long dueAt;
         public bool partsReserved;
-        public int reservedPartMask, boxedPartMask;
+        public int reservedPartMask;
         public int mistakes, employeeMinutesLeft, employeeAssemblyAptitude;
     }
 
@@ -341,6 +342,8 @@ namespace PCShopSell.Core.Session
     [Serializable]
     public sealed class SaveEmployee
     {
+        public bool hasEmployeeWellbeing;
+        public EmployeeWellbeing wellbeing;
         public long candidateLeavesAt;
         public string id, transferShopId, lastPurchaseNote;
         public int transferDay = -1;
@@ -405,7 +408,6 @@ namespace PCShopSell.Core.Session
         public string[] boxFurnIds;
         public int[] boxFurnCounts;
         public string[] boxPartIds;
-        public bool[] boxPartBoxed;
         public int[] boxPartCounts;
         public string[] packFurnIds;
         public int[] packFurnCounts;
@@ -489,14 +491,16 @@ namespace PCShopSell.Core.Session
         public string shopId;
         public string residenceId;
         public long dueMinute;
+        public long dispatchMinute;
+        public long estimatedArrivalMinute;
         public int[] kinds;
         public string[] ids;
         public int[] counts;
         public double[] kilos;
         public double[] jins; // Legacy saves only.
-        public bool[] boxed;
         public int[] expireDays;
         public bool[] chilled;
+        public bool[] marketFish;
     }
 
     [Serializable]
@@ -521,5 +525,6 @@ namespace PCShopSell.Core.Session
         public bool chilled;
         public int chilledDays;
         public string fishPotRewardId;
+        public bool marketFish;
     }
 }

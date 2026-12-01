@@ -16,6 +16,7 @@ namespace PCShopSell.Game.UI
         {
             if (GetComponent<CanvasRenderer>() == null) gameObject.AddComponent<CanvasRenderer>();
             base.OnEnable();
+            UiFx.WipeIfFresh(rectTransform);
         }
 
         private long[] _income = Array.Empty<long>(), _expense = Array.Empty<long>();

@@ -25,6 +25,19 @@ namespace PCShopSell.Core.Session
         internal Place OpeningSupplyMarket => HasShop && OpeningRewardKind("rent") == null
             && ShopSupplyMarketId(RetailKind) is string id ? PurchaseDestination(City.GetPlace(id)) : null;
 
+        private bool OpeningStockRequiresRest(Place market) =>
+            !OpeningGuidesFinished && market != null && !QuestCompleted("stock") && OpeningSupplyMarket == market
+            && !IsPlaceOpen(market) && QuestStageReady(Quests.Get("stock"));
+
+        internal GameTimestamp NextOpeningSupplyMarketTime(Place market)
+        {
+            CityVenueHours(market, out int opens, out _);
+            var date = Clock.MinuteOfDay < opens ? Clock.Today : Clock.Today.AddDays(1);
+            if (SupplierClosesOnWeekend(market))
+                while (date.IsWeekend) date = date.AddDays(1);
+            return GameTimestamp.From(date, opens);
+        }
+
         internal bool HasOpeningStockPurchase(Place market)
         {
             int signedDay = CurrentShop.Lease?.SignedDay ?? 0;
@@ -140,7 +153,7 @@ namespace PCShopSell.Core.Session
             "走到货架旁按 F，或在「库存」选择货架。点「选择摆什么」或「换品类」，从「零售商品」里选「饮料」。堂食顾客可以加购陈列的饮料。";
 
         private const string OpeningMallTravelSeen = "tutorial:opening-mall-travel";
-        private bool _openingMallTutorialFocused;
+        private bool _openingTravelTutorialFocused;
         public Place OpeningFurnitureMall => City.Places.FirstOrDefault(place => place.Business == MallBusiness);
 
         public bool OpeningMallTravelPending => !QuestCompleted("mall") && !QuestCompleted("sale")
@@ -149,9 +162,10 @@ namespace PCShopSell.Core.Session
             && QuestStageReady(Quests.Get("mall")) && OpeningFurnitureMall is Place mall
             && (Vehicle != VehicleKind.Taxi || CityDestinationTravelBlocker(mall, out _, out _) == null);
 
-        private bool OpeningMallTutorialPaused => _openingMallTutorialFocused && OpeningMallTravelPending;
+        public bool CanFocusOpeningTravelTutorial => CanPauseForTutorial && CityIntent == null;
+        private bool OpeningTravelTutorialPaused => _openingTravelTutorialFocused && CanFocusOpeningTravelTutorial;
 
-        public void FocusOpeningMallTutorial(bool focused) => _openingMallTutorialFocused = focused;
+        public void FocusOpeningTravelTutorial(bool focused) => _openingTravelTutorialFocused = focused;
 
         public void StartOpeningMallTravel()
         {
@@ -195,6 +209,9 @@ namespace PCShopSell.Core.Session
             if (OpeningRenovationStep == OpeningRenovationLesson.Travel && BeginCityTravel(ExpansionStorefront(1).Place.Id))
                 Flags.Add(OpeningRenovationTravelSeen);
         }
+
+        public Place OpeningRenovationTravelDestination => OpeningRenovationStep == OpeningRenovationLesson.Travel
+            ? ExpansionStorefront(1)?.Place : null;
 
         public void VisitOpeningRenovationTab()
         {
@@ -383,9 +400,16 @@ namespace PCShopSell.Core.Session
         private const string StaffTabSeen = "tutorial:opening-staff-tab";
         private const string StaffRolesSeen = "tutorial:opening-staff-roles";
         private const string OpeningStaffRested = "tutorial:opening-staff-rested";
+        private const string OpeningStaffHomeShortcutSeen = "tutorial:opening-staff-home-shortcut";
         private long _openingStaffWaitUntil;
 
-        private bool FirstRecruitmentNotScheduled => _openingStaffWaitUntil == 0 && !EverHired
+        public bool OpeningStaffTravelHomePending => _openingStaffWaitUntil > Clock.Now.TotalMinutes
+            && !Flags.Contains(OpeningStaffHomeShortcutSeen) && CanPauseForTutorial && CityIntent == null && !CanSleepAt(CurrentPlace)
+            && OpeningStaffWaitTarget(FirstStaffingShop) == QuestTarget.Bed;
+
+        public void ConfirmOpeningStaffHomeShortcut() => Flags.Add(OpeningStaffHomeShortcutSeen);
+
+        private bool FirstRecruitmentNotScheduled => !OpeningGuidesFinished && _openingStaffWaitUntil == 0 && !EverHired
             && !QuestCompleted("hire") && MyShopCount == 1
             && FirstStaffingShop is OwnedShop shop && !IsDedicatedVenue(shop.Place);
 
@@ -399,7 +423,8 @@ namespace PCShopSell.Core.Session
                     || !QuestStageReady(Quests.Get("hire"))) return OpeningStaffLesson.None;
                 if (!Flags.Contains(StaffTabSeen)) return OpeningStaffLesson.StaffTab;
                 if (!Flags.Contains(StaffRolesSeen)) return OpeningStaffLesson.Roles;
-                if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(CurrentShop)) return OpeningStaffLesson.PostRecruitment;
+                if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(CurrentShop))
+                    return CanAffordRecruitmentNotice(CurrentShop) ? OpeningStaffLesson.PostRecruitment : OpeningStaffLesson.None;
                 if (OpeningStaffWaitTarget(CurrentShop) != null) return OpeningStaffLesson.None;
                 var missing = MissingOpeningStaffRoles(CurrentShop).ToArray();
                 if (missing.Length > 0)
@@ -505,8 +530,10 @@ namespace PCShopSell.Core.Session
             if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(shop))
             {
                 if (!QuestCompleted("sale")) return "完成首单后可贴招聘告示。";
-                return Flags.Contains(StaffRolesSeen) ? "在员工页点「贴招聘告示」，安排首批应聘者明天到店。"
-                    : "在员工页查看本店岗位。";
+                if (!Flags.Contains(StaffRolesSeen)) return "点员工页「开店分工」旁的问号。";
+                return CanAffordRecruitmentNotice(shop)
+                    ? $"在员工页点「贴招聘告示」，支付 {RecruitmentNoticeFee}，安排应聘者明天到店。"
+                    : $"贴招聘告示需 {RecruitmentNoticeFee}。继续营业或打工攒够费用。";
             }
             if (NextOpeningStaffRole(shop) is EmployeeRole role)
             {
@@ -758,8 +785,8 @@ namespace PCShopSell.Core.Session
             }
             else if(kind=="computer")
             {
-                PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,1);
-                PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),true,1);
+                PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),1);
+                PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),1);
             }
             else if(kind==PetShopCatalog.ShopKind)
             {

@@ -59,7 +59,7 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<GarageVehicle> Garage {get{return _garage.Select(v=>v.Copy()).ToArray();}}
         public IReadOnlyList<RaceRecord> RacingRecords=>_raceRecords.Select(r=>r.Copy()).ToArray();
         public int RacingWins=>_raceRecords.Sum(r=>r.Wins);
-        public RaceMeeting CurrentRaceMeeting=>RacingSchedule.On(Clock.Today);
+        public RaceMeeting CurrentRaceMeeting=>MeetingAt(CurrentPlace?.Id, Clock.Today);
         public string RaceMeetingSummary()
         {
             var meeting=CurrentRaceMeeting;var next=RacingSchedule.Next(Clock.Today);
@@ -74,7 +74,7 @@ namespace PCShopSell.Core.Session
             && City.HasPlace(StarterRaceGarageId) && City.HasPlace(StarterRaceTrackId);
         public bool RacingUnlocked => Flags.Contains(RacingAccessFlag);
         public string RacingAccessBlocker => FirstChapterTrial ? "赛车场暂未开放。"
-            : RacingUnlocked ? null : RacingQualificationBlocker ?? "请到城郊赛场车库门口按 F，找负责人办理赛车登记。";
+            : RacingUnlocked ? null : RacingQualificationBlocker ?? "请到旧塔赛场车库门口按 F，找负责人办理赛车登记。";
         public string RacingQualificationBlocker
         {
             get
@@ -88,7 +88,7 @@ namespace PCShopSell.Core.Session
         }
         public string RacingEnrollmentBlocker => RacingUnlocked ? "已办理赛车登记。"
             : RacingQualificationBlocker ?? (CurrentPlace?.Id != StarterRaceGarageId || Trip != null
-                ? "请到城郊赛场车库找负责人办理赛车登记。" : null);
+                ? "请到旧塔赛场车库找负责人办理赛车登记。" : null);
 
         public bool RacingGarageRegistrationOnly(string id) => id == StarterRaceGarageId
             && RacingEnrollmentAvailable && !RacingUnlocked;
@@ -116,7 +116,7 @@ namespace PCShopSell.Core.Session
             if (RacingEnrollmentBlocker is string blocker) return Fail(blocker);
             Flags.Add(RacingAccessFlag);
             RefreshQuestProgress();
-            Say("车库负责人已办好赛车登记。可以到城郊赛车报名点练习或报名参赛。");
+            Say("车库负责人已办好赛车登记。可以到旧塔试车场练习或报名参赛。");
             return true;
         }
         private GarageVehicle NewMotor(string model)=>new GarageVehicle{Id="motor_"+(++_motorSerial),ModelId=model};
@@ -158,9 +158,9 @@ namespace PCShopSell.Core.Session
         {
             if(v==null||IsGameOver||Racing)return "当前不能改装";
             if(!MotorAvailable(v))return "车辆正在运输或被扣押";
-            if(!v.Commuter&&MotorCatalog.Get(v.ModelId).Kind!=VehicleKind.Van&&v.GarageId!="garage_0")return "请先将车辆调入城郊车库，再到车间整备";
+            if(!v.Commuter&&MotorCatalog.Get(v.ModelId).Kind!=VehicleKind.Van&&v.GarageId!="garage_0")return "请先将车辆调入旧塔赛场车库，再到车间整备";
             bool scooter=MotorCatalog.Get(v.ModelId).Kind==VehicleKind.EBike;
-            if(CurrentPlace?.Id!=(scooter?"motor_scooter_mod":"motor_cars"))return scooter?"请到顺丰改车办理":"请到湖岸汽车城整备车间办理";
+            if(CurrentPlace?.Id!=(scooter?"motor_scooter_mod":"motor_cars"))return scooter?"请到启程改装办理":"请到湖岸汽车城整备车间办理";
             if(Clock.MinuteOfDay<540||Clock.MinuteOfDay>=1140)return "车间 9:00–19:00 营业";
             return null;
         }
@@ -169,7 +169,7 @@ namespace PCShopSell.Core.Session
             var v=_garage.Find(g=>g.Id==id);if(part<0||part>3)return false;string why=MotorWorkshopBlocker(v);if(why!=null)return Fail(why);
             if(MotorCatalog.Level(v,part)>=3)return false;
             if(!Ledger.TryDebit(Clock.Today,"车辆改装",Money.FromYuan(MotorCatalog.UpgradePrice(v,part)),MotorCatalog.PartName(v,part)))return Fail("改装资金不足。");
-            if(part==0)v.Motor++;else if(part==1)v.Battery++;else if(part==2)v.Tyres++;else v.Steering++;
+            MotorCatalog.IncrementPart(v,part);
             AdvanceClock(30);return true;
         }
         public long MotorRepairPrice(GarageVehicle v)=>(long)Math.Ceiling((100-v.Condition)*MotorCatalog.Get(v.ModelId).Price*.002);
@@ -191,7 +191,7 @@ namespace PCShopSell.Core.Session
         public string RaceBlocker(string trackId,string motorId,bool practice)
             => RaceBlocker(trackId, motorId, practice, null);
 
-        private string RaceBlocker(string trackId, string motorId, bool practice, int? eventEntryFee)
+        private string RaceBlocker(string trackId, string motorId, bool practice, int? eventEntryFee, bool league = false)
         {
             var t=RaceTracks.Get(trackId,City);var v=_garage.Find(g=>g.Id==motorId);
             if(RacingAccessBlocker is string accessBlocker)return accessBlocker;
@@ -199,7 +199,11 @@ namespace PCShopSell.Core.Session
             if(t==null||CurrentPlace?.Id!=trackId)return "请实际前往赛场";
             if(DistrictAccessTier<t.Tier)return "先解锁"+DistrictName(t.Tier)+"片区";
             if(practice && !eventEntryFee.HasValue && !t.IsOpenAt(Clock.MinuteOfDay))return "自由练习开放时间 "+t.OpeningHours;
-            if(!practice&&CurrentRaceMeeting==RaceMeeting.None)return "今天没有比赛；下一场 "+RacingSchedule.Next(Clock.Today)+"，现在可报名练习";
+            var appointment = FindRaceRegistration(trackId, Clock.Today.TotalDays);
+            if (!league && !practice && appointment != null && appointment.Organized != RaceMeeting.None
+                && (Clock.MinuteOfDay < appointment.StartMinute || Clock.MinuteOfDay > appointment.StartMinute + 30))
+                return $"本场可开赛时间 {ClockText(appointment.StartMinute)}—{ClockText(appointment.StartMinute + 30)}";
+            if(!league&&!practice&&CurrentRaceMeeting==RaceMeeting.None)return "今天没有比赛；下一场 "+RacingSchedule.Next(Clock.Today)+"，现在可报名练习";
             if(v==null||!MotorAvailable(v))return "请准备一辆空闲且未被扣押的自有车辆";
             if(!MotorCatalog.CanRace(MotorCatalog.Get(v.ModelId).Kind))return "货车仅供员工进货，不可比赛或练习";
             if(v.Commuter)return "通勤车不能比赛或练习，请先在当地车库改为入库车辆";
@@ -212,7 +216,7 @@ namespace PCShopSell.Core.Session
             if (practice && !eventEntryFee.HasValue && t.CloseMinute - t.OpenMinute < 1440
                 && Clock.MinuteOfDay + t.Laps * CityLifeCatalog.ManualAttemptMinutes > t.CloseMinute)
                 return "赛场关闭前没有足够时间";
-            if (!practice && FindRaceRegistration(trackId, Clock.Today.TotalDays)?.Started == true) return "已经参加本场比赛";
+            if (!league && !practice && FindRaceRegistration(trackId, Clock.Today.TotalDays)?.Started == true) return "已经参加本场比赛";
             return null;
         }
         public bool StartRace(string trackId,string motorId,bool practice)
@@ -245,10 +249,13 @@ namespace PCShopSell.Core.Session
             var r=ActiveRace;if(r==null||!r.Finished)return null;
             var v=_garage.Find(g=>g.Id==_raceVehicle);ActiveRace=null;_raceVehicle=null;
             Time.SetSpeed(_raceCitySpeed);Time.SetPaused(_raceCityPaused);
+            bool league = _playingSeason?.Sport == LeagueSport.Racing;
             if (_collectorTrialDriving) return FinishCollectorTrial(r);
+            var community = _venueSponsorships.LastOrDefault(a => a.VenueId == r.Track.Id && a.Running && a.PlayerJoined);
+            var communityStatsBefore = community == null ? null : CityActivityPlayerStats();
             v.Condition=Math.Max(0,v.Condition-2-r.Damage);double injury=0;
             if(r.Damage>5&&Random.Chance(Math.Min(.8,r.Damage/60))){injury=Math.Min(30,5+r.Damage*.4)*(1-RacingInjuryReduction);Player.Health=Math.Max(1,Player.Health-injury);}
-            Player.SpendEnergy(8);string key=r.Track.Id+":"+MotorCatalog.RaceClass(r.Model.Kind)+(_drivingEventBooking != null ? ":event:"+_drivingEventBooking.Kind : r.PaidPractice ? ":practice-lap" : r.Practice?":practice":r.Meeting==RaceMeeting.None?":event":":race");
+            Player.SpendEnergy(8);string key=r.Track.Id+":"+MotorCatalog.RaceClass(r.Model.Kind)+(league ? ":league" : _drivingEventBooking != null ? ":event:"+_drivingEventBooking.Kind : r.PaidPractice ? ":practice-lap" : r.Practice?":practice":r.Meeting==RaceMeeting.None?":event":":race");
             var record=_raceRecords.Find(x=>x.Key==key);if(record==null){record=new RaceRecord{Key=key};_raceRecords.Add(record);}record.Starts++;
             double score = r.Elapsed + r.Penalty;
             double recordTime = r.PaidPractice ? r.BestLap : score;
@@ -262,7 +269,7 @@ namespace PCShopSell.Core.Session
             }
             int position = r.Practice || r.Abandoned ? 0 : r.Position;
             long prize = r.Meeting == RaceMeeting.None ? 0 : r.PrizeForPosition(position);
-            if (position == 1 && r.Meeting != RaceMeeting.None) record.Wins++;
+            if (position == 1 && (league || r.Meeting != RaceMeeting.None)) record.Wins++;
             if (prize > 0) Ledger.Credit(Clock.Today, "赛事奖金", Money.FromYuan(prize), r.Track.Name + " · " + RacingSchedule.Name(r.Meeting));
             if (position > 0 && !PersonHasWork(Ming) && r.Opponents.Any(o => o.PersonId == Ming)
                 && RaceInviteFor(Ming, Clock.Today.TotalDays) is RaceInvitation invitation && invitation.TrackId == r.Track.Id
@@ -272,19 +279,25 @@ namespace PCShopSell.Core.Session
                 Track = r.Track.Name, Vehicle = r.Model.Name, Meeting = r.Meeting, Practice = r.Practice, Abandoned = r.Abandoned,
                 PersonalBest = best, Position = position, Competitors = r.CompetitorCount, Prize = prize, Seconds = score,
                 Penalty = r.Penalty, Condition = v.Condition, Injury = injury, Collisions = r.Collisions,
-                Standings = position > 0 ? RaceStandings(r) : Array.Empty<RaceStanding>(),
+                Standings = position > 0 ? (league ? LeagueRaceStandings(r) : RaceStandings(r)) : Array.Empty<RaceStanding>(),
                 Relationships = position > 0 ? SettleRaceRelationships(r) : Array.Empty<RaceRelationshipChange>()
             };
             string raceTitle = _drivingEventBooking?.Kind == "wet" ? "人工洒水湿地训练" : _drivingEventBooking?.Kind == "rider" ? "吴磊两圈挑战" : _drivingEventBooking?.Kind == "charity" ? "慈善赛" : null;
+            if (league) raceTitle = "年度锦标赛 · 第" + _playingRound.Number + "站";
             LastRaceSettlement.EventTitle = r.PaidPractice ? "自由练习" : raceTitle;
             if (position > 0 && r.Meeting != RaceMeeting.None && _drivingEventBooking == null)
                 RecordRaceOpponentResults(r.Track, LastRaceSettlement.Standings);
             string resultTitle = r.Practice ? r.Abandoned ? "练习已结束" : "练习完成"
                 : r.Abandoned ? "已退赛" : $"{raceTitle ?? RacingSchedule.Name(r.Meeting)} · 第 {r.Position} / {r.CompetitorCount} 名";
             LastRaceReport=resultTitle+" · 用时 "+(r.Elapsed+r.Penalty).ToString("0.00")+"秒（罚时 "+r.Penalty.ToString("0")+"秒）\n奖金 ¥"+prize.ToString("N0")+" · 车况 "+v.Condition.ToString("0")+"% · "+(injury>0?"碰撞受伤，健康 -"+injury.ToString("0"):"未受伤");
-            CaptureVenueCommunityRaceResult(r, position);
+            CaptureVenueCommunityRaceResult(community, r, position, communityStatsBefore);
             LastRaceSettlement.Extra = SettleRacingBatchRace(r, v);
             int minutes = r.PaidPractice ? Math.Min(r.Lap, r.Laps) * CityLifeCatalog.ManualAttemptMinutes : 30;
+            if (league)
+            {
+                FinishLeagueRace(r, v);
+                LastRaceSettlement.Extra = (LastRaceSettlement.Extra + "\n" + LastLeagueReport).Trim();
+            }
             if (r.PaidPractice)
             {
                 string laps = r.Lap == 0 ? "未完成整圈" : $"完成 {r.Lap} 圈 · 最快单圈 {r.BestLap:0.00} 秒";
@@ -295,9 +308,26 @@ namespace PCShopSell.Core.Session
             if (minutes > 0) AdvanceClock(minutes);
             return LastRaceReport;
         }
+        public string RaceReceptionUnavailableReason(string trackId)
+        {
+            var track = RaceTracks.Get(trackId);
+            if (track == null || !City.HasPlace(trackId)) return "该赛场没有人工接待";
+            if (!CityWithinHours(Clock.MinuteOfDay, RacingSchedule.ReceptionOpenMinute, RacingSchedule.ReceptionCloseMinute))
+                return "人工接待 " + RacingSchedule.ReceptionHours;
+
+            var host = CityPersonState(track.Npc);
+            if (IsOnDutyVenueNpc(City.GetPlace(trackId), host)) return null;
+            if (host?.Task == CityPersonTask.Waiting && RaceAttendeeHere(track.Npc, trackId))
+                return "接待员正在备赛";
+            return "接待员暂未在岗";
+        }
+
+        public bool RaceReceptionStaffed(string trackId) => RaceReceptionUnavailableReason(trackId) == null;
+
         public bool MeetRacer(string trackId)
         {
-            var t=RaceTracks.Get(trackId,City);if(t==null||!RacingUnlocked||Racing||CurrentPlace?.Id!=trackId||Clock.MinuteOfDay<540||Clock.MinuteOfDay>=1080||!CitySamePlace(t.Npc))return false;
+            if (!RacingUnlocked || Racing || CurrentPlace?.Id != trackId || !RaceReceptionStaffed(trackId)) return false;
+            var t = RaceTracks.Get(trackId);
             Meet(t.Npc);string flag="race_chat:"+t.Id+":"+Clock.Today.TotalDays;if(Flags.Add(flag))AddRelation(t.Npc,2);return true;
         }
         private void SaveRacing(SaveData d)
@@ -322,7 +352,7 @@ namespace PCShopSell.Core.Session
             _raceRegistrations.Clear();
             _raceRegistrations.AddRange((d.racing?.Registrations ?? Array.Empty<RaceRegistration>())
                 .Where(r => r != null && r.Day >= Clock.Today.TotalDays && RaceTracks.Get(r.TrackId) != null
-                    && City.HasPlace(r.TrackId) && RacingSchedule.On(new GameDate(r.Day)) != RaceMeeting.None)
+                    && City.HasPlace(r.TrackId) && (r.Organized != RaceMeeting.None && !SportSeason.RacingWeek(new GameDate(r.Day)) || RacingSchedule.On(new GameDate(r.Day)) != RaceMeeting.None))
                 .GroupBy(r => (r.TrackId, r.Day)).Select(group => group.OrderByDescending(r => r.Started).First().Copy()));
             _lastRaceOpponentResults.Clear();
             foreach (var result in d.racing?.OpponentResults ?? Array.Empty<RaceOpponentResult>())

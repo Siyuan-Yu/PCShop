@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -27,7 +27,7 @@ namespace PCShopSell.Tests
             s.EventsEnabled = false; s.Tick(0);
             s.MainShop.Sim.NotFitted = false; s.MainShop.Sim.ForcedClosed = false; s.MainShop.Sim.Settings.BaseCustomersPerHour = 0;
             s.Player.Health = s.Player.Hunger = s.Player.Energy = 100;
-            s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 20);
+            s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("ram0"), 20);
             return s;
         }
 
@@ -72,7 +72,7 @@ namespace PCShopSell.Tests
             typeof(GameSession).GetMethod("TickVenueSponsorships", NonPublic).Invoke(s, new object[] { now });
 
         private static int RamCount(GameSession s) =>
-            s.MainShop.Sim.Stock.Lines().Where(l => l.Part.Id == "ram0" && l.Boxed).Sum(l => l.Count);
+            s.MainShop.Sim.Stock.Lines().Where(l => l.Part.Id == "ram0").Sum(l => l.Count);
 
         [Test]
         public void Booking_DebitsFeeAndTakesStock_ThenCancelRefundsAndReturnsStock_AcrossReload()
@@ -81,7 +81,7 @@ namespace PCShopSell.Tests
             var venue = PrepareFishingVenue(s);
             var plan = s.PlanVenueSponsorship(venue, true);
             Assert.GreaterOrEqual(plan.Starts, 0, "夹具前提：能排出赞助时段");
-            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "b:ram0");
+            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "p:ram0");
             var salePrice = Money.FromCents(product.Price.Cents / 2);
             int stockBefore = RamCount(s); var cash = s.Ledger.Balance; int fee = plan.MinimumFee;
 
@@ -103,10 +103,76 @@ namespace PCShopSell.Tests
             TickSponsorships(loaded, restored.Starts + 20);
             Assert.IsTrue(loaded.VenueSponsorships.Single().Cancelled);
             Assert.AreEqual(cash, loaded.Ledger.Balance, "取消应全额退回赞助费");
-            Assert.AreEqual(stockBefore, loaded.MainShop.Sim.Stock.Lines().Where(l => l.Part.Id == "ram0" && l.Boxed).Sum(l => l.Count), "取消应退回现货");
+            Assert.AreEqual(stockBefore, loaded.MainShop.Sim.Stock.Lines().Where(l => l.Part.Id == "ram0").Sum(l => l.Count), "取消应退回现货");
 
             TickSponsorships(loaded, restored.Starts + 20);
             Assert.AreEqual(cash, loaded.Ledger.Balance, "已取消的记录不能重复退款");
+        }
+
+        [Test]
+        public void SponsoredActivitySettlesWithoutPlayerAndKeepsUnreadReportAcrossReload()
+        {
+            using var s = MakeShop();
+            var venue = PrepareFishingVenue(s);
+            var plan = s.PlanVenueSponsorship(venue, true);
+            Assert.IsNull(s.BookVenueSponsorship(venue, s.MainShop.Place.Id, plan.MinimumFee, null, 0, Money.Zero));
+            var activity = s.VenueSponsorships.Single();
+            At(s, s.Home.Id);
+            long reminderAt = activity.Starts - GameSession.ReminderLeadMinutes;
+            s.Clock.Restore(new GameDate((int)(reminderAt / 1440)), (int)(reminderAt % 1440));
+            var entry = s.Schedule().Single(e => e.VenueSponsorId == activity.Id);
+            Assert.AreEqual(activity.Starts, entry.Minute);
+            StringAssert.Contains(activity.Title, entry.Text);
+
+            activity.Running = true;
+            activity.Arrived = activity.Guests.Take(3).ToArray();
+            double awarenessBefore = s.MainShop.Sim.Awareness;
+            double reputationBefore = s.MainShop.Sim.ShopReputation;
+            TickSponsorships(s, activity.Ends);
+            Assert.True(activity.Completed);
+            Assert.False(activity.Cancelled || activity.PlayerJoined);
+            Assert.Greater(activity.Awareness, 0);
+
+            using var loaded = Reload(s);
+            var settlement = loaded.PendingVenueSponsorSettlement();
+            Assert.AreEqual(activity.Id, settlement?.Id);
+            Assert.True(settlement.ShopStandingRecorded);
+            Assert.AreEqual(awarenessBefore, settlement.AwarenessBefore);
+            Assert.AreEqual(reputationBefore, settlement.ReputationBefore);
+            Assert.IsEmpty(loaded.VenueCommunitySettledServices(settlement));
+            settlement.SettlementNoticePending = false;
+            Assert.IsNull(loaded.PendingVenueSponsorSettlement());
+        }
+
+        [Test]
+        public void SponsorshipSideQuestCountsDistinctSettledShopAccountsAndPaysOnce()
+        {
+            using var s = MakeShop();
+            s.Flags.Add("tutorial:third_shop");
+            var save = s.CreateSave();
+            VenueSponsorship Record(string id, string shop, bool cancelled = false) => new VenueSponsorship
+            {
+                Id = id, VenueId = s.Home.Id, ShopId = shop, ShopAccount = shop,
+                FeeCents = 100_000, Completed = true, Cancelled = cancelled
+            };
+            save.venueSponsorships = new[] { Record("one", "first"), Record("repeat", "first"),
+                Record("two", "second"), Record("cancelled", "third", cancelled: true) };
+            using var loaded = GameSession.Load(s.City, save);
+            loaded.RefreshQuestProgress();
+            var quest = Quests.VenueSponsorSideQuest;
+            Assert.True(loaded.VenueSponsorSideQuestAvailable);
+            Assert.False(loaded.QuestCompleted(quest.Id));
+            StringAssert.Contains("2/3", quest.Progress(loaded));
+
+            var nextSave = loaded.CreateSave();
+            nextSave.venueSponsorships = nextSave.venueSponsorships.Append(Record("three", "third")).ToArray();
+            using var done = GameSession.Load(s.City, nextSave);
+            done.RefreshQuestProgress();
+            Assert.True(done.QuestCompleted(quest.Id));
+            Assert.AreEqual(Money.FromYuan(1_000), done.Ledger.Entries.Single(e => e.SourceEventId == "quest-reward:" + quest.Id).Amount);
+            using var again = Reload(done);
+            again.RefreshQuestProgress();
+            Assert.AreEqual(1, again.Ledger.Entries.Count(e => e.SourceEventId == "quest-reward:" + quest.Id));
         }
 
         [Test]
@@ -115,7 +181,7 @@ namespace PCShopSell.Tests
             using var s = MakeShop();
             var venue = PrepareFishingVenue(s);
             var plan = s.PlanVenueSponsorship(venue, true);
-            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "b:ram0");
+            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "p:ram0");
             int stockBefore = RamCount(s); var cash = s.Ledger.Balance;
 
             Assert.IsNotNull(s.BookVenueSponsorship(venue, s.MainShop.Place.Id, plan.MinimumFee - 1, null, 0, Money.Zero), "低于下限");
@@ -133,7 +199,7 @@ namespace PCShopSell.Tests
             using var s = MakeShop();
             var venue = PrepareFishingVenue(s);
             var plan = s.PlanVenueSponsorship(venue, true);
-            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "b:ram0");
+            var product = s.VenueSponsorProducts(s.MainShop).Single(p => p.Key == "p:ram0");
             s.Ledger.ForceDebit(s.Clock.Today, "test", s.Ledger.Balance - Money.FromYuan(plan.MinimumFee - 1), "fixture");
             int stockBefore = RamCount(s); var cash = s.Ledger.Balance;
 

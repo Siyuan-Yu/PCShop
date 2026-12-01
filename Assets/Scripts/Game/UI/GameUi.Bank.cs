@@ -14,7 +14,6 @@ namespace PCShopSell.Game.UI
     {
         private enum BankPage { Transfers, Borrow, Loans }
         private Window _bankWindow;
-        private Button _bankBorrowTab, _bankBorrowLessonButton, _bankSecuritiesTab;
         private BankDeskDraft _bankDraft;
 
         private sealed class BankDeskDraft
@@ -45,7 +44,7 @@ namespace PCShopSell.Game.UI
                     if (S.AtBank) OpenBank(S.CurrentPlace, BankPage.Borrow);
                     else _ctrl.GoToPlace(bank);
                 }, 18, Ui.ButtonHot), -1, 42, 1);
-                Ui.Size(Ui.Button(actions, "知道了", w.Close, 17), 112, 42);
+                Ui.Size(Ui.Button(actions, "知道了", w.Close, 17, Ui.ButtonHot), 112, 42);
             });
         }
 
@@ -78,9 +77,9 @@ namespace PCShopSell.Game.UI
 
         private void BuildBank(Window w, BankDeskDraft draft)
         {
-            _bankBorrowLessonButton = null;
+            bool guiding = S.CurrentQuest()?.Target == QuestTarget.BankSecurities;
             var tabs = Ui.Row(w.Content, 38, 6);
-            Button Tab(BankPage page, string label, string name)
+            void Tab(BankPage page, string label, string name)
             {
                 var button = Ui.Tab(tabs, label, () =>
                 {
@@ -89,13 +88,25 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, draft.Page == page);
                 button.name = name;
-                return button;
             }
             Tab(BankPage.Transfers, "存取款", "BankTransfersTab");
-            _bankBorrowTab = Tab(BankPage.Borrow, "借款", "BankBorrowTab");
+            Tab(BankPage.Borrow, "借款", "BankBorrowTab");
+            var help = Ui.Size(Ui.Button(tabs, "?", () =>
+            {
+                S.ReadBankBorrowHelp();
+                w.Rebuild();
+                OpenWindow("柜台借款说明", 640, 300, lesson =>
+                {
+                    Para(lesson.Content, "填好金额和期限，先核对利息、应还金额和扣款日期。需要借款时，再点「申请借款」完成验证。", 18);
+                    Para(lesson.Content, "提前结清按实际已用月份计息。到期时先扣现金，现金不足时会划转活期存款。", 17, Ui.Dim);
+                });
+            }, 18, guiding && !S.BankBorrowHelpRead ? Ui.ButtonHot : Ui.ButtonBg), 38, 38);
+            help.name = "BankBorrowHelp";
+            help.Tip("柜台借款说明");
             Tab(BankPage.Loans, "我的贷款", "BankLoansTab");
-            _bankSecuritiesTab = Ui.Tab(tabs, "证券交易", OpenBankSecurities, false);
-            _bankSecuritiesTab.name = "BankSecuritiesTab";
+            var securities = Ui.Tab(tabs, "证券交易", OpenBankSecurities, false);
+            securities.name = "BankSecuritiesTab";
+            if (guiding) Ui.FlatBorder(securities.image, Ui.SelectionEdge, 2);
             switch (draft.Page)
             {
                 case BankPage.Borrow: BuildBankBorrow(w, draft); break;
@@ -129,7 +140,7 @@ namespace PCShopSell.Game.UI
             var amount = BankAmountInput(amountRow, "BankTransferAmount", draft.TransferAmount, 9);
             if (withdraw)
                 Ui.Size(Ui.Button(amountRow, "全部取出", () => { if (S.BankWithdrawAll()) w.Rebuild(); },
-                    17, Ui.ButtonBg, S.BankDeposit.IsPositive && S.BankBlocker() == null), 116, 42).name = "BankWithdrawAll";
+                    17, Ui.ButtonSecondary, S.BankDeposit.IsPositive && S.BankBlocker() == null), 116, 42).name = "BankWithdrawAll";
 
             var feedback = Para(w.Content, "", 15, Ui.FlatDown);
             const long maximum = 100000000;
@@ -164,16 +175,6 @@ namespace PCShopSell.Game.UI
 
         private void BuildBankBorrow(Window w, BankDeskDraft draft)
         {
-            if (S.BankBorrowTutorialPending)
-            {
-                var lesson = Ui.Row(w.Content, 108, 10);
-                Ui.Size(Ui.Label(lesson, "<b>柜台借款</b>\n先填金额和期限，核对利息、到期应还金额和扣款日期。确定要借时，点「申请借款」完成验证。提前结清按已用月份计息。",
-                    16, TextAnchor.MiddleLeft), 0, 108, 1);
-                _bankBorrowLessonButton = Ui.Size(Ui.Button(lesson, "已了解借款", () =>
-                {
-                    if (S.ConfirmBankBorrowTutorial()) w.Rebuild();
-                }, 18, Ui.ButtonHot), 148, 46);
-            }
             BuildLoanCredit(w.Content);
             var inputs = Ui.Row(w.Content, 74, 12);
             var amountField = Ui.Size(Ui.Rect(inputs, "BankLoanAmountField"), 0, 74, 1);

@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using PCShopSell.Core.Common;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Time;
@@ -18,20 +19,22 @@ namespace PCShopSell.Core.Session
         // Exact positions preserve commute decisions while avoiding a full route allocation
         // every minute that a resident stays at the same doorway.
         private readonly Dictionary<(double x,double y,string target,bool inside),long> _cityCommuteMinutes = new Dictionary<(double,double,string,bool),long>();
+        private readonly Queue<(double x,double y,string target,bool inside)> _cityCommuteOrder = new();
         private int _cityCommuteNodeCount = -1;
         private long EstimateCityCommute(CityPersonState person,string target,long now)
         {
             if(_cityCommuteNodeCount!=City.Map.NodeCount)
             {
-                _cityCommuteMinutes.Clear();_cityPathCache.Clear();
+                _cityCommuteMinutes.Clear();_cityCommuteOrder.Clear();_cityPathCache.Clear();
                 _cityCommuteNodeCount=City.Map.NodeCount;
             }
             var key=(person.X,person.Y,target,person.LocationPlaceId!=null);
             if(_cityCommuteMinutes.TryGetValue(key,out long minutes))return minutes;
             var route=PlanCityRoute(person,target,now);
             minutes=route==null?-1:route.ArriveMinute-now;
-            if(_cityCommuteMinutes.Count>=4096)_cityCommuteMinutes.Clear();
+            if(_cityCommuteMinutes.Count>=4096)_cityCommuteMinutes.Remove(_cityCommuteOrder.Dequeue());
             _cityCommuteMinutes[key]=minutes;
+            _cityCommuteOrder.Enqueue(key);
             return minutes;
         }
         public IReadOnlyCollection<CityPersonState> CityPeople => _cityPeople.Values;
@@ -102,9 +105,13 @@ namespace PCShopSell.Core.Session
         private bool StreetServicePlace(string placeId) => City.IsLakeCity && City.HasPlace(placeId)
             && (City.GetPlace(placeId).Kind == PlaceKind.Agency
                 || City.GetPlace(placeId).Business == "venue_expo");
+        private readonly Dictionary<string, List<CityPersonState>> _streetServiceGroups = new Dictionary<string, List<CityPersonState>>();
+        private static readonly Comparison<CityPersonState> StreetPersonOrder =
+            (a, b) => StringComparer.Ordinal.Compare(a.PersonId, b.PersonId);
         private void PositionStreetServicePeople()
         {
-            var groups = new Dictionary<string, List<CityPersonState>>();
+            var groups = _streetServiceGroups;
+            foreach (var members in groups.Values) members.Clear();
             foreach (var person in _cityPeople.Values)
             {
                 if (person.Route != null) continue;
@@ -120,13 +127,15 @@ namespace PCShopSell.Core.Session
             }
             foreach (var group in groups)
             {
+                if (group.Value.Count == 0) continue;
                 var point = City.ViewPosition(group.Key);
-                var people = group.Value.OrderBy(p => p.PersonId, StringComparer.Ordinal).ToArray();
-                for (int i = 0; i < people.Length; i++)
+                var people = group.Value;
+                people.Sort(StreetPersonOrder);
+                for (int i = 0; i < people.Count; i++)
                 {
                     // Keep one person at the navigation anchor and give everyone else
                     // a distinct spot within the meeting radius, clear of nearby doors.
-                    double angle = 2 * Math.PI * (i - 1) / Math.Max(1, people.Length - 1);
+                    double angle = 2 * Math.PI * (i - 1) / Math.Max(1, people.Count - 1);
                     people[i].X = point.X + (i == 0 ? 0 : (float)(2.8 * Math.Cos(angle)));
                     people[i].Y = point.Y + (i == 0 ? 0 : (float)(2.8 * Math.Sin(angle)));
                 }
@@ -208,7 +217,7 @@ namespace PCShopSell.Core.Session
                 _cityPeople.Add(p.PersonId,p);
                 if (d.Id == CityLifeCatalog.InvitationTestPersonId)
                 {
-                    p.Address="安居房产中介附近"; p.LocationPlaceId=null;
+                    p.Address="安居房产·旧塔店附近"; p.LocationPlaceId=null;
                     p.Task=CityPersonTask.Leisure; p.TaskLabel="在中介附近散步，随时可以邀约";
                 }
                 if(AuthoredCityWorkAt(p,Clock.Now.TotalMinutes))
@@ -351,13 +360,24 @@ namespace PCShopSell.Core.Session
         private bool CityNpcWorkAllowed(Place work, string homeId) => work != null && (!City.IsLakeCity
             || City.HasPlace(homeId) && DistrictTierOf(work) <= DistrictTierOf(City.GetPlace(homeId)));
 
+        private readonly Dictionary<(string work, string authoredHome, string home), string> _npcWorkplaceCache = new();
+        private int _npcWorkplacePlaceCount = -1;
         private string CityNpcWorkplace(CityPersonDefinition definition, string homeId)
         {
             if (definition == null || definition.Recruitable || definition.WorkId == null) return null;
+            // 地点及其街区归属固定，住处或定义变动会形成新键；新增地点使旧查询失效。
+            // 不缓存营业、空置、在岗状态，这些仍在每个模拟分钟检查。
+            if (_npcWorkplacePlaceCount != City.Places.Count)
+            {
+                _npcWorkplaceCache.Clear();
+                _npcWorkplacePlaceCount = City.Places.Count;
+            }
+            var key = (definition.WorkId, definition.HomeId, homeId);
+            if (_npcWorkplaceCache.TryGetValue(key, out var cached)) return cached;
             string workId = definition.WorkId == definition.HomeId ? homeId : definition.WorkId;
             if (!City.HasPlace(workId)) return null;
             var work = City.GetPlace(workId);
-            return CityNpcWorkAllowed(work, homeId) ? work.Id : null;
+            return _npcWorkplaceCache[key] = CityNpcWorkAllowed(work, homeId) ? work.Id : null;
         }
 
         public string PersonIdOf(Employee e)
@@ -386,17 +406,50 @@ namespace PCShopSell.Core.Session
                 Experience="我做过零售和仓储，普通的工作会按规矩可靠完成。",Recruitable=true,
                 Topics=new[]{"基本工作按岗位规则做，有问题会明确告诉你。","下班后也想保留一点自己的时间。",e.Description??"我在攒一笔应急钱。","我也认识社区里的街坊。"},
                 Stories=new[]{"最初来这座城时，我也从临时工作开始。",e.Description??"现在希望工作和生活都稳定一点。","以后想学一门更熟练的手艺。"}};
+            if (_cityExtraDefinitions.TryGetValue(id, out var generated)) AssignRecruitAppearance(generated);
             if(!_cityPeople.ContainsKey(id))
             {
                 var d=CityPerson(id);string home=City.HasPlace(d.HomeId)?City.CanonicalPlaceId(d.HomeId):Home.Id;var pos=StandOf(City.GetPlace(home));
                 _cityPeople[id]=new CityPersonState {PersonId=id,HomePlaceId=home,Address=City.GetPlace(home).Name+" 员工合租单元",LocationPlaceId=home,X=pos.X,Y=pos.Y};
             }
         }
+
+        private const int RecruitAppearancesPerGroup = 8;
+
+        private void AssignRecruitAppearance(CityPersonDefinition person)
+        {
+            const int total = 2 * RecruitAppearancesPerGroup;
+            if (person.RecruitAppearance > 0 && person.RecruitAppearance <= total) return;
+
+            // 为招聘系统已有的中文名字保留匹配的外观。名字重复时，从同组选择较少使用的立绘。
+            string givenName = person.Name != null && person.Name.Length >= 3 ? person.Name.Substring(1, 2) : "";
+            uint hash = 2166136261;
+            foreach (char c in person.Id) hash = unchecked((hash ^ c) * 16777619);
+            int preferred = givenName switch
+            {
+                "晓燕" => 1, "玉珍" => 2, "婷婷" => 3, "红梅" => 4, "丽丽" => 5,
+                "大伟" => 9, "浩然" => 10, "建国" => 11, "明远" => 12, "志强" => 13,
+                _ => 1 + (int)(hash % total)
+            };
+            int groupStart = (preferred - 1) / RecruitAppearancesPerGroup * RecruitAppearancesPerGroup + 1;
+            var usage = new int[total + 1];
+            foreach (var other in _cityExtraDefinitions.Values)
+                if (other.RecruitAppearance > 0 && other.RecruitAppearance <= total) usage[other.RecruitAppearance]++;
+
+            int selected = preferred;
+            for (int index = groupStart; index < groupStart + RecruitAppearancesPerGroup; index++)
+                if (usage[index] < usage[selected]) selected = index;
+            person.RecruitAppearance = selected;
+        }
+
         private void BindCityCandidate(Employee e)
         {
             InitializeCityPeople();
-            var used=new HashSet<string>(Employees.Select(a=>PersonIdOf(a.Person)).Concat(_candidates.Select(PersonIdOf)));
-            var def=CityLifeCatalog.People.FirstOrDefault(p=>p.Recruitable&&!used.Contains(p.Id));
+            var staff = Employees.Select(row => row.Person).Concat(_candidates).ToArray();
+            var usedIds = staff.Select(person => person.PersonId).ToHashSet();
+            var usedNames = staff.Select(person => person.Name).ToHashSet(StringComparer.Ordinal);
+            var def = CityLifeCatalog.People.FirstOrDefault(person => person.Recruitable
+                && !usedIds.Contains(person.Id) && !usedNames.Contains(person.Name));
             if (def != null)
             {
                 e.PersonId = def.Id;
@@ -404,26 +457,84 @@ namespace PCShopSell.Core.Session
                 e.Description = def.Goal;
                 (e.Intelligence, e.Charm, e.Dexterity, e.Stamina) = BaseCityPersonAttributes(def.Id);
             }
+            else e.Name = ReserveRecruitmentName(e.Name, CityPersonNames());
             EnsureCityEmployee(e);
         }
+
+        private HashSet<string> CityPersonNames(HashSet<string> except = null) => CityLifeCatalog.People
+            .Concat(_cityExtraDefinitions.Values.Where(person => except == null || !except.Contains(person.Id)))
+            .Select(person => person.Name).ToHashSet(StringComparer.Ordinal);
+
+        private static string ReserveRecruitmentName(string preferred, HashSet<string> names)
+        {
+            if (!string.IsNullOrWhiteSpace(preferred) && names.Add(preferred)) return preferred;
+            foreach (string surname in Surnames)
+                foreach (string givenName in GivenNames)
+                {
+                    string name = surname + givenName;
+                    if (names.Add(name)) return name;
+                }
+            string baseName = string.IsNullOrWhiteSpace(preferred) ? Surnames[0] + GivenNames[0] : preferred;
+            for (int number = 2; ; number++)
+            {
+                string name = $"{baseName}（{number}）";
+                if (names.Add(name)) return name;
+            }
+        }
+
+        private void RestoreDistinctEmployeeNames()
+        {
+            var generated = Employees.Select(row => row.Person).Concat(_candidates.Where(CandidateAvailable))
+                .Where(person => _cityExtraDefinitions.ContainsKey(person.PersonId))
+                .GroupBy(person => person.PersonId).ToArray();
+            if (generated.Length == 0) return;
+
+            // Retain the first employee's name. Reserve other residents' names and all existing names for replacements.
+            var claimed = CityPersonNames(generated.Select(group => group.Key).ToHashSet());
+            var names = CityPersonNames();
+            foreach (var group in generated)
+            {
+                var definition = _cityExtraDefinitions[group.Key];
+                if (!string.IsNullOrWhiteSpace(definition.Name) && claimed.Add(definition.Name)) continue;
+
+                string name = ReserveRecruitmentName(definition.Name, names);
+                claimed.Add(name);
+                definition.Name = name;
+                foreach (var employee in group)
+                {
+                    employee.Name = name;
+                    foreach (var trip in _employeeTrips.Where(trip => trip.EmployeeId == employee.Id))
+                        trip.EmployeeName = name;
+                }
+            }
+        }
+
+        private readonly Dictionary<string, EmployeeAssignment> _cityTickJobs = new Dictionary<string, EmployeeAssignment>();
+        private readonly Dictionary<string, Employee> _cityTickCandidates = new Dictionary<string, Employee>();
+        private readonly List<CityPersonState> _cityTickPeople = new List<CityPersonState>();
         private void TickCityPeople(long now)
         {
             InitializeCityPeople();
             // Employees builds assignment records; doing that per resident multiplied
             // all roster work by the city population on every simulated minute.
-            var jobs = new Dictionary<string, EmployeeAssignment>();
+            var jobs = _cityTickJobs;
+            jobs.Clear();
             foreach (var row in Employees)
             {
                 string person = PersonIdOf(row.Person);
                 if (!jobs.ContainsKey(person)) jobs.Add(person, row);
             }
-            var candidates = new Dictionary<string, Employee>();
+            var candidates = _cityTickCandidates;
+            candidates.Clear();
             foreach (var candidate in _candidates)
             {
                 string person = PersonIdOf(candidate);
                 if (!candidates.ContainsKey(person)) candidates.Add(person, candidate);
             }
-            foreach(var p in _cityPeople.Values.ToArray())
+            // Preserve the minute's snapshot when arrivals add people during processing.
+            _cityTickPeople.Clear();
+            _cityTickPeople.AddRange(_cityPeople.Values);
+            foreach(var p in _cityTickPeople)
             {
                 var d=CityPerson(p.PersonId); if(d==null)continue;
                 jobs.TryGetValue(p.PersonId,out var employment);
@@ -472,10 +583,11 @@ namespace PCShopSell.Core.Session
                 if (!shift && candidate == null && TickWalletOwner(p, now)) continue;
                 string target=shift?p.WorkPlaceId:p.HomePlaceId;
                 var desiredTask=shift?CityPersonTask.Working:CityPersonTask.Home;
-                if(candidate!=null && CandidateAvailable(candidate)) {target=PlayerShopPlace.Id;desiredTask=CityPersonTask.Waiting;p.TaskLabel="等待面试";}
+                if(candidate!=null && CandidateAvailable(candidate)) {target=(RecruitmentInterviewPlace ?? PlayerShopPlace).Id;desiredTask=CityPersonTask.Waiting;p.TaskLabel="等待面试";}
                 if (candidate == null)
                 {
-                    string outing = CityOutingDestination(p, employee != null, shift, now);
+                    string outing;
+                    using (RuntimePerformanceProbe.Measure("Npc.Outing")) outing = CityOutingDestination(p, employee != null, shift, now);
                     if (outing != null)
                     {
                         target = outing;
@@ -488,15 +600,17 @@ namespace PCShopSell.Core.Session
                 {
                     int start=employee?.ShiftStart??d.WorkStart;
                     int delta=(start-Clock.MinuteOfDay+1440)%1440;
-                    long commute=EstimateCityCommute(p,p.WorkPlaceId,now);
+                    long commute;
+                    using (RuntimePerformanceProbe.Measure("Npc.Commute")) commute=EstimateCityCommute(p,p.WorkPlaceId,now);
                     if(commute>=0 && delta>0 && delta<=commute+3
                         &&(employee==null?AuthoredCityWorkAt(p,now+delta)
-                            :p.WorkPlaceId==p.HomePlaceId||CityVenueFits(City.GetPlace(p.WorkPlaceId),now+delta,1)))
+                            :employee.OnDuty(new GameTimestamp(now+delta))&&(p.WorkPlaceId==p.HomePlaceId||CityVenueFits(City.GetPlace(p.WorkPlaceId),now+delta,1))))
                     {target=p.WorkPlaceId;desiredTask=CityPersonTask.Waiting;p.LeisureTargetId=null;p.LeisureNextMove=0;}
                 }
                 if(target!=null && City.HasPlace(target) && p.LocationPlaceId!=target)
                 {
-                    var route=PlanCityRoute(p,target,now);
+                    CityRoute route;
+                    using (RuntimePerformanceProbe.Measure("Npc.Route")) route=PlanCityRoute(p,target,now);
                     if(route!=null) {p.Route=route;p.LocationPlaceId=null;p.Task=CityPersonTask.Travelling;p.TaskLabel=route.Transport==VehicleKind.Taxi?"搭乘出租车出行（个人支付）":"步行前往";}
                     else {p.TaskLabel="路线暂不可达";}
                 }
@@ -616,6 +730,16 @@ namespace PCShopSell.Core.Session
             bool TryPlanVisit(Place place)
             {
                 if (DistrictAccessBlocker(place) != null || !IsPlaceOpen(place)) return false;
+                if (City.HasUniformRoadScale)
+                {
+                    // 直线乘统一路程比例，是任何真实路线的下界。连最快的普通交通都来不及，
+                    // 就不必为注定无法成行的候选目的地搜索整张路网。
+                    string streetNode = StreetServicePlace(place.Id) ? CommunityStreetNode(place) : null;
+                    var end = streetNode == null ? StandOf(place) : City.ViewPosition(streetNode);
+                    double minimumMeters = DistanceCity(new MapPoint(person.X, person.Y), end) * City.TravelDistanceScale;
+                    int minimumTravel = CityTravelTiming.NpcMinutes(minimumMeters, Vehicles.Taxi);
+                    if (now + minimumTravel + minimumStay > windowEnd) return false;
+                }
                 long travel = EstimateCityCommute(person, place.Id, now);
                 if (travel < 0) return false;
                 long arrival = now + travel;
@@ -681,7 +805,7 @@ namespace PCShopSell.Core.Session
             string id=PersonIdOf(e);var p=CityPersonState(id);
             return p!=null && p.Route==null && p.LocationPlaceId==shop.Place.Id && string.IsNullOrEmpty(p.ActivityId);
         }
-        public bool CityPlayerCanWork(OwnedShop shop) => shop!=null&&CurrentPlace==shop.Place&&!CityActivityExclusive&&!IsWorking&&!_sleeping;
+        public bool CityPlayerCanWork(OwnedShop shop) => shop!=null&&PlayerManagesShop(shop)&&CurrentPlace==shop.Place&&!CityActivityExclusive&&!IsWorking&&!_sleeping;
         public string CityServiceReason(OwnedShop shop)
         {
             if(shop==null)return "未开店";
@@ -691,7 +815,9 @@ namespace PCShopSell.Core.Session
             if(ShopStaff(shop,EmployeeRole.Assembler).Any(e=>CityEmployeeAvailable(e,shop)))return shop.EmployeeBuilding?"装机值守，收银需等待":"可销售（装机员兼收银）";
             return "暂停服务：无人值守";
         }
-        public string CityTalk(string id,string topic,bool remote=false)
+        public string CityTalk(string id, string topic, bool remote = false) => CityTalk(id, topic, remote, awardFamiliarity: true);
+
+        private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity)
         {
             var p=CityPersonState(id);var d=CityPerson(id);
             if(p==null||d==null)return null;
@@ -703,7 +829,7 @@ namespace PCShopSell.Core.Session
             if(fresh)
             {
                 _cityTopicDay[key]=Clock.Today.TotalDays;
-                AddSocialRelation(id, 1);
+                if (awardFamiliarity) AddSocialRelation(id, 1);
                 p.KnownTopics=p.KnownTopics.Union(new[]{topic}).ToArray();
             }
             if (topic == "friends")
@@ -714,7 +840,7 @@ namespace PCShopSell.Core.Session
             string text=d.Topics!=null&&d.Topics.Length>index?d.Topics[index]:d.Goal;
             if(topic=="work")text=(p.WorkPlaceId!=null&&City.HasPlace(p.WorkPlaceId)?"我现在的工作在"+City.GetPlace(p.WorkPlaceId).Name+"。":"我现在没有固定岗位。")+"\n"+text;
             if (topic == "interest" && ConversationTraits(id)[0].Name is string interest)
-                text = $"我平时喜欢{interest}。有空的时候，也想给自己放个假。";
+                text = PersonalInterestLine(id) ?? $"我平时喜欢{interest}。有空的时候，也想给自己放个假。";
             RememberSocial(id, (remote ? PhoneConversationPrefix : "") + (fresh ? NewTopicPrefix : RepeatedTopicPrefix) + text);
             OnCityStoryTalk(id,topic);
             return text;

@@ -78,7 +78,7 @@ namespace PCShopSell.Tests
             {
                 shop.RetailKind="clothing";shop.PlayerPresent=true;shop.Markup=.9;
                 shop.Stock.ForceAddGoods("clothing:cotton_short",10000);
-                foreach(var category in PartCatalog.Categories)shop.Stock.ForceAdd(PartCatalog.InCategory(category).First(),true,10000);
+                foreach(var category in PartCatalog.Categories)shop.Stock.ForceAdd(PartCatalog.InCategory(category).First(),10000);
                 int clothes=0,parts=0;
                 for(int i=0;i<360;i++)
                 {

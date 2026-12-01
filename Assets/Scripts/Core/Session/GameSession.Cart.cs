@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -193,7 +193,7 @@ namespace PCShopSell.Core.Session
             {
                 Key = key,
                 Name = part.Name,
-                UnitKg = Stock.SpaceOf(part, true, 1) * Backpack.KgPerSpace,
+                UnitKg = Stock.SpaceOf(part, 1) * Backpack.KgPerSpace,
                 UnitPrice = () => StallPrice(stall, part),
                 Blocker = () => !SharesWholesaleMarket(CurrentPlace, stall) || !IsWholesalerOpen
                     ? "请在电子批发市场营业时结账"
@@ -208,15 +208,15 @@ namespace PCShopSell.Core.Session
         {
             var product=Gifts.Get(id); string key="wholesale:"+id;
             if(product==null || CurrentPlace!=source || !HasRetailWholesale(source) || !IsPlaceOpen(source)
-                || !CityRetailGoodsAvailable(source,product) || count<=0)return false;
+                || !IsRetailWholesaleProduct(source,product) || count<=0)return false;
             int total=(int)CartAmount(key)+count;
-            if(total>100 || total>CitySupplierRemaining(source.Id,id))return Fail("超过本次可采购数量或本日剩余配额。");
+            if(total>100 || total>CitySupplierRemaining(source.Id,id))return Fail(product.Name+" · "+WholesaleRemainingText(source.Id,id)+"。");
             PutLine(_cart,new CartLine {
                 Key=key,Name=product.Name,UnitKg=product.WeightKg,UnitPrice=()=>CityRetailWholesalePrice(source,product),
                 DeliveryShopKind=RetailShopTypes.GoodsKind(id),
                 Blocker=()=>CurrentPlace!=source || !IsPlaceOpen(source)?"货源已经打烊或不在这里":
                     CartAmount(key)<CitySupplierMinimum(source.Id,id)?product.Name+" · "+WholesaleMinimumText(source.Id,id):
-                    CartAmount(key)>CitySupplierRemaining(source.Id,id)?product.Name+"超过本日剩余配额":null,
+                    CartAmount(key)>CitySupplierRemaining(source.Id,id)?product.Name+" · "+WholesaleRemainingText(source.Id,id):null,
                 Run=n=>{
                     _retailCartBatch=true;
                     try{return BuyRetailWholesale(source.Id,id,(int)Math.Round(n),!SendByCourier,CourierShop(true)?.Place.Id);}
@@ -238,10 +238,10 @@ namespace PCShopSell.Core.Session
             },1);return true;
         }
         public bool CartAddSmartphone() => CartAddRegistered("phone","智能手机",PhonePrice,BuySmartphone,
-            ()=>HasSmartphone?"已经拥有智能手机":CurrentPlace?.Business!=PhoneBusiness?"请到米家购买智能手机":null);
+            ()=>HasSmartphone?"已经拥有智能手机":CurrentPlace?.Business!=PhoneBusiness?"请到新桥数码购买智能手机":null);
         public bool CartAddOutfit(Place place,string id)
         {
-            var outfit=Outfits.Get(id);if(outfit==null)return false;
+            var outfit=Outfits.Get(id);if(outfit==null || outfit.StarterOnly)return false;
             return CartAddRegistered("outfit:"+id,outfit.Name,outfit.Price,()=>BuyCityClothing(place,id),
                 ()=>!IsCityClothingRetail(place)||CurrentPlace!=place?"请到服装店购买":OwnedOutfits.Contains(id)?"已拥有同款":null);
         }
@@ -541,7 +541,7 @@ namespace PCShopSell.Core.Session
                 Stock parts = PartsOf(src);
                 if (parts != null)
                 {
-                    foreach (StockLine l in parts.Lines()) keys.Add($"{src}|part:{l.Part.Id}:{(l.Boxed ? "b" : "l")}");
+                    foreach (StockLine l in parts.Lines()) keys.Add($"{src}|part:{l.Part.Id}");
                     foreach (var kv in parts.GoodsLines()) keys.Add(src + "|goods:" + kv.Key);
                 }
             }
@@ -638,10 +638,9 @@ namespace PCShopSell.Core.Session
                 case "part":
                     if (parts == null || !PartCatalog.Exists(id)) return null;
                     PartDef p = PartCatalog.Get(id);
-                    bool boxed = k.Length > 2 && k[2] == "b";
-                    m.Have = parts.Count(p, boxed);
-                    m.Name = p.Name + (boxed ? "（整盒）" : "（散件）");
-                    unit = new CourierItem { Kind = CourierItemKind.Part, Id = id, Boxed = boxed, Count = 1 };
+                    m.Have = parts.Count(p);
+                    m.Name = p.Name;
+                    unit = new CourierItem { Kind = CourierItemKind.Part, Id = id, Count = 1 };
                     break;
                 case "goods":
                     if (parts == null || Gifts.Get(id) == null) return null;
@@ -704,8 +703,8 @@ namespace PCShopSell.Core.Session
             {
                 case CourierItemKind.Part:
                     PartDef p = PartCatalog.Get(unit.Id);
-                    parts.TryRemove(p, unit.Boxed, n);
-                    items.Add(new CourierItem { Kind = unit.Kind, Id = unit.Id, Boxed = unit.Boxed, Count = n });
+                    parts.TryRemove(p, n);
+                    items.Add(new CourierItem { Kind = unit.Kind, Id = unit.Id, Count = n });
                     break;
                 case CourierItemKind.Goods:
                     for (int i = 0; i < n; i++)
@@ -723,7 +722,7 @@ namespace PCShopSell.Core.Session
                     var taken = new List<FoodBatch>();
                     MoveBatches(food.Ingredient, taken, unit.Id, n);
                     foreach (FoodBatch b in taken)
-                        items.Add(new CourierItem { Kind = unit.Kind, Id = b.Id, Count = b.Count, ExpireDay = FoodBatch.NoExpiry });
+                        items.Add(new CourierItem { Kind = unit.Kind, Id = b.Id, Count = b.Count, ExpireDay = FoodBatch.NoExpiry, MarketFish = b.MarketFish });
                     break;
                 case CourierItemKind.Gift:
                     for (int i = 0; i < n; i++) bag.TakeGift(unit.Id);
@@ -752,11 +751,12 @@ namespace PCShopSell.Core.Session
         {
             switch (it.Kind)
             {
-                case CourierItemKind.Part: PartsOf(src).ForceAdd(PartCatalog.Get(it.Id), it.Boxed, it.Count); break;
+                case CourierItemKind.Part: PartsOf(src).ForceAdd(PartCatalog.Get(it.Id), it.Count); break;
                 case CourierItemKind.Goods: PartsOf(src).ForceAddGoods(it.Id, it.Count, it.ExpireDay, it.Chilled); break;
                 case CourierItemKind.Rice: FoodOf(src).RiceKg += it.Kg; break;
                 case CourierItemKind.Ingredient:
-                    FoodOf(src).Ingredient.Add(new FoodBatch { Id = it.Id, Name = Ingredients.Get(it.Id)?.Name ?? it.Id, Count = it.Count, ExpireDay = FoodBatch.NoExpiry });
+                    FoodOf(src).Ingredient.Add(new FoodBatch { Id = it.Id, Name = Ingredients.Get(it.Id)?.Name ?? it.Id,
+                        Count = it.Count, ExpireDay = FoodBatch.NoExpiry, MarketFish = it.MarketFish });
                     break;
                 case CourierItemKind.Gift: BagOf(src).AddGift(it.Id, it.Count); break;
                 case CourierItemKind.Furniture: BagOf(src).AddFurniture(it.Id, it.Count); break;

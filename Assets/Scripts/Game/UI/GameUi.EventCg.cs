@@ -21,12 +21,12 @@ namespace PCShopSell.Game.UI
             return image;
         }
 
-        private static Texture2D ScenePersonTexture(string id, bool seated, out bool hasSeatedArt)
+        private Texture2D ScenePersonTexture(string id, bool seated, out bool hasSeatedArt)
         {
             var seatedArt = seated ? Resources.Load<Texture2D>("EventCg/person_" + id + "_seated") : null;
             hasSeatedArt = seatedArt != null;
             return seatedArt ?? Resources.Load<Texture2D>("EventCg/person_" + id)
-                ?? ScenePortraits.FromPortrait(PortraitOf(id));
+                ?? ScenePortraits.FromPortrait(PortraitForPerson(id));
         }
 
         private RectTransform BuildEventCg(Transform parent, EventCgFrame frame, float height, bool featureDish = false)
@@ -35,6 +35,22 @@ namespace PCShopSell.Game.UI
             if (background == null) return null;
             var canvas = Ui.Size(Ui.Rect(parent, "EventIllustration"), -1, height);
             canvas.gameObject.AddComponent<RectMask2D>();
+            if (frame.Background.StartsWith("Relationships/", System.StringComparison.Ordinal))
+            {
+                string animatedPerson = frame.Background.Substring("Relationships/".Length);
+                string variant = animatedPerson == "keeper_phone" ? "choice" : animatedPerson == "lin" ? "original" : null;
+                var jointMotion = PartnerDateRig.Create(canvas, animatedPerson, 0, variant);
+                if (jointMotion != null)
+                {
+                    jointMotion.AutoPlay = true;
+                    return canvas;
+                }
+                if (animatedPerson == "life_singer")
+                {
+                    var singer = SingerDateRig.Create(canvas);
+                    if (singer != null) { singer.AutoPlay = true; return canvas; }
+                }
+            }
             var location = EventCgImage(canvas, "Location", background, true);
             location.color = frame.Lighting switch
             {
@@ -93,7 +109,7 @@ namespace PCShopSell.Game.UI
             var label = Ui.Label(strip.transform, caption, 16, alignment);
             label.raycastTarget = false;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 12;
+            label.resizeTextMinSize = 15;
             label.resizeTextMaxSize = 16;
             label.rectTransform.Fill(7);
         }

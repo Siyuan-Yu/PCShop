@@ -14,7 +14,7 @@ namespace PCShopSell.Core.Session
             var item=EventIdleItems.FirstOrDefault(i=>i.Id==id&&i.Furniture==furniture);
             if(!Flags.Contains("life:fair-invited")||!Clock.Today.IsWeekend||!LifeHere(LifeFairPlace)||!LifeOpen(LifeFairPlace)||Clock.MinuteOfDay>17*60
                 ||_lifeStall!=null&&!_lifeStall.Done||item==null||count<1||count>item.Count||percent is not (100 or 90 or 70)||IsWorking||IsGameOver)return false;
-            if(!Ledger.TryDebit(Clock.Today,"社区集市摊位",Money.FromYuan(200),"四小时摊位"))return Fail("摊位费不足。");
+            if(!Ledger.TryDebit(Clock.Today,"桥东集市摊位",Money.FromYuan(200),"四小时摊位"))return Fail("摊位费不足。");
             if(furniture)Backpack.TakeFurniture(id,count);else Backpack.TakeGift(id,count);ApplyCargoLimit();
             var original=furniture?FurnitureCatalog.Get(id).Price:Gifts.Get(id).Price;
             _lifeStall=new LifeStallState{Item=id,Name=item.Name,Furniture=furniture,Remaining=count,Price=original.Scale(percent/100.0).Cents,
@@ -45,7 +45,7 @@ namespace PCShopSell.Core.Session
                 double original=(s.Furniture?FurnitureCatalog.Get(s.Item).Price:Gifts.Get(s.Item).Price).Cents;
                 double chance=s.Price/original<.75?.95:s.Price/original<.95?.70:.45;
                 if(CityRetailBudgetFor(buyer.PersonId)>=s.Price&&Random.Chance(chance))
-                {s.Remaining--;s.Sold++;Ledger.Credit(Clock.Today,"社区集市销售",Money.FromCents(s.Price),s.Name+" · "+CityPerson(buyer.PersonId)?.Name,
+                {s.Remaining--;s.Sold++;Ledger.Credit(Clock.Today,"桥东集市销售",Money.FromCents(s.Price),s.Name+" · "+CityPerson(buyer.PersonId)?.Name,
                     new LedgerAttribution(LedgerBusinessKind.Personal,sourceEventId:"life-fair-sale:"+s.Ends+":"+s.Sold));s.Message=(CityPerson(buyer.PersonId)?.Name??"顾客")+"买走了一件"+s.Name+"。";}
                 else s.Message="这位顾客看过实物和报价，没有购买。";
                 ReleaseLifeFairBuyer();s.NextBuyer=now+15;return;

@@ -19,9 +19,9 @@ namespace PCShopSell.Core.Session
         {
             get
             {
-                if (!PachinkoTransferUnlocked) return "花园片区开放后，可到花园中介购买弹珠店。";
+                if (!PachinkoTransferUnlocked) return "云庭片区开放后，可到安居房产·云庭店购买弹珠店。";
                 if (CurrentPlace?.Id != PachinkoTransferAgencyId || IsGameOver || IsWorking || CityActivityExclusive)
-                    return "请到花园中介办理购买。";
+                    return "请到安居房产·云庭店办理购买。";
                 var place = City.GetPlace(CityLifeCatalog.PachinkoVenue);
                 if (IsOwnedVenue(place)) return "已经接手这家店。";
                 var property = PropertyAt(place.Id);

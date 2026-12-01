@@ -22,6 +22,7 @@ namespace PCShopSell.Core.Session
         public int ComplaintCase;
         public long ComplaintCompensation;
         public string ComplaintReceiptKey, ComplaintProduct;
+        public bool ComplaintVerificationPending => Kind == "complaint" && Status == "核实中" && !Done;
         public ShopEventTask Copy() => (ShopEventTask)MemberwiseClone();
     }
     [Serializable] public sealed class ShopCatVisit
@@ -32,6 +33,8 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public const string SignHelpActivityId = "social_85";
+        public const string ComplaintResultTitle = "售后处理结果";
+        private const int ComplaintVerificationMinutes = 3 * 60;
 
         private readonly List<ShopEventTask> _shopEventTasks = new List<ShopEventTask>();
         private readonly HashSet<int> _eventDelayedOrders = new HashSet<int>();
@@ -96,7 +99,7 @@ namespace PCShopSell.Core.Session
                     Choose("现在盘点 · 30分钟", _ => { AddShopTask("audit", shop, 30); return "到店从经营待办开始；盘点期间暂停接待，完成后出核对结果。"; }),
                     Choose("打烊后盘点", _ => { var t = AddShopTask("audit", shop, 30); long end = Clock.Today.TotalDays * 1440L + shop.Sim.CloseMinute; t.At = end > Clock.Now.TotalMinutes ? end : end + 1440; return "已加入经营待办，打烊后到店开始。"; }));
             var choices = new List<EventChoice>();
-            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调已按现有规则改善室内舒适，电费沿用账单。"));
+            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调开着，继续接待。电费计入本店账单。"));
             else
             {
                 choices.Add(ViewEventDetails("查看空调规格",
@@ -116,7 +119,7 @@ namespace PCShopSell.Core.Session
                 return "已安排晚间宣传，18点后营业时带来潜在顾客，成交仍取决于实际商品。";
             }, s => eveningHours && s.Ledger.CanAfford(Money.FromYuan(1000)), "需要晚间营业时段和¥1,000预算"));
             choices.Add(Choose("照常营业", _ => "保持当前营业安排，不额外扣费。"));
-            return ShopEventScene(template, shop, ShopTitle(shop) + "所在街区气温达到" + CityAirTemperature.ToString("0") + "℃。空调按实际设施生效，不另收一笔虚构电费。", choices.ToArray());
+            return ShopEventScene(template, shop, ShopTitle(shop) + "外面已经" + CityAirTemperature.ToString("0") + "℃。店里能不能凉快下来，要看空调装没装、开没开。", choices.ToArray());
         }
         private EventDef BindDeliveryException(EventDef template)
         {
@@ -140,7 +143,7 @@ namespace PCShopSell.Core.Session
                 if (record != null) { record.DeliveryAt = at; record.State = "查件中"; }
                 return mode == "search" ? "已申请查件，原预计到货时间延后三小时，仍按原订单收货。" : "已等待物流处理，原预计到货时间延后两天。";
             }
-            return ShopEventScene(template, ShopAt(order.ShopId), "网购订单#" + order.Id + "的包裹在转运中失联，实付" + Money.FromCents(order.TotalCents) + "。请选择查件或取消投递索赔。",
+            return ShopEventScene(template, ShopAt(order.ShopId), "网购订单#" + order.Id + "的包裹在中转站没扫到。你当时付了" + Money.FromCents(order.TotalCents) + "。可以先查件，也可以取消投递申请赔付。",
                 Choose("等物流处理 · 延后两天", _ => Process("wait")), Choose("申请查件 · 延后三小时", _ => Process("search")), Choose("取消投递并索赔", _ => Process("claim")));
         }
         private EventDef BindSupplierSample(EventDef template)
@@ -281,6 +284,13 @@ namespace PCShopSell.Core.Session
         public ShopEventTask PendingComplaint(string id) => _shopEventTasks.FirstOrDefault(t =>
             t.Id == id && t.Kind == "complaint" && !t.Done && t.Status == "待回应" && TaskShop(t) != null)?.Copy();
 
+        public bool IsComplaintVerificationPending(string id) =>
+            _shopEventTasks.Any(t => t.Id == id && t.ComplaintVerificationPending);
+
+        public EventCgFrame ComplaintFeedbackFrame(ShopEventTask task) => task.ComplaintInvestigated
+            ? new EventCgFrame("event_complaint_verification", caption: ShopTitle(TaskShop(task)))
+            : ShopIllustration(TaskShop(task), new EventCgFrame("event_phone_message"));
+
         private double ComplaintReplyChance(OwnedShop shop)
         {
             return Math.Min(.95, .35 + Math.Max(0, EffectiveCharm - 20) * .007
@@ -328,18 +338,9 @@ namespace PCShopSell.Core.Session
             if (action == "investigate")
             {
                 if (task.ComplaintInvestigated && task.ComplaintVerified) return task.Message;
-                task.ComplaintInvestigated = true;
-                task.ComplaintVerified = task.ComplaintCase == 0 || Player.Intelligence >= 50
-                    || shop.Sim.ShopReputation >= 70 || shop.Sim.Reputation >= PersonStanding.Known;
-                task.Message += "\n\n" + (task.ComplaintVerified ? task.ComplaintCase switch
-                {
-                    0 => "核实结果：照片与本单商品相符，售前说明遗漏了问题。此次投诉属实。",
-                    1 => "核实结果：商品与订单说明一致，对方把适用方式或规格理解错了，是一次误会。",
-                    2 => "核实结果：附图与本单的商品、包装记录不符，这条指控缺乏事实依据。",
-                    3 => "核实结果：订单和交付记录一致，私信明确要求付钱删评，已保留索款证据。",
-                    _ => "核实结果：对方确认商品正常，对售后回应表示满意。"
-                } : "核实结果：已找到订单，现有照片仍无法确认争议。");
-                return task.Message;
+                task.Status = "核实中";
+                task.At = Clock.Now.TotalMinutes + ComplaintVerificationMinutes;
+                return "已开始核对订单和照片，3 个游戏小时后会收到核实结果。";
             }
 
             double reputation = 0, fame = 0;
@@ -396,6 +397,23 @@ namespace PCShopSell.Core.Session
             return FinishComplaint(task, shop, outcome, reputation, fame, visitors);
         }
 
+        private void FinishComplaintVerification(ShopEventTask task, OwnedShop shop)
+        {
+            task.ComplaintInvestigated = true;
+            task.ComplaintVerified = task.ComplaintCase == 0 || Player.Intelligence >= 50
+                || shop.Sim.ShopReputation >= 70 || shop.Sim.Reputation >= PersonStanding.Known;
+            string finding = task.ComplaintVerified ? task.ComplaintCase switch
+            {
+                0 => "照片与本单商品相符，售前说明遗漏了问题。此次投诉属实。",
+                1 => "商品与订单说明一致，对方误解了适用方式或规格。",
+                2 => "附图与本单的商品、包装记录不符，这条指控缺乏事实依据。",
+                3 => "订单和交付记录一致，私信明确要求付钱删评，已保留索款证据。",
+                _ => "对方确认商品正常，对售后回应表示满意。"
+            } : "已找到订单，现有照片仍无法确认争议。";
+            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind)
+                + "\n\n核实结果：" + finding;
+        }
+
         private string PaidComplaintOutcome(ShopEventTask task, out double reputation)
         {
             if (task.ComplaintCase == 3)
@@ -418,9 +436,10 @@ namespace PCShopSell.Core.Session
             if (visitors > 0)
                 _flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = shop.RetailKind,
                     StartDay = Clock.Today.TotalDays + 1, Remaining = visitors, NextVisit = (Clock.Today.TotalDays + 1) * 1440L });
-            task.Message += "\n\n" + outcome + $"\n本次累计补偿 {Money.FromCents(task.Paid)} · 门店口碑 {reputation:+0.#;-0.#;0} · 名望 {fame:+0.#;-0.#;0}"
+            string result = outcome + $"\n本次累计补偿 {-Money.FromCents(task.Paid)} · 门店口碑 {reputation:+0.#;-0.#;0} · 名望 {fame:+0.#;-0.#;0}"
                 + (visitors > 0 ? $"\n明天起有 {visitors} 位潜在顾客在营业时到店。" : "");
-            return task.Message;
+            task.Message += "\n\n" + result;
+            return ShopTitle(shop) + "\n" + result;
         }
         private EventDef BindStudentOrderQuote(EventDef template)
         {
@@ -483,9 +502,9 @@ namespace PCShopSell.Core.Session
             if (buy)
             {
                 double incoming = 0; WithShop(shop, () => incoming = IncomingShopSpace);
-                if (shop.Sim.Stock.FreeSpace - incoming < Stock.SpaceOf(part, true, 1)) return Fail("后仓可用空间不足。");
+                if (shop.Sim.Stock.FreeSpace - incoming < Stock.SpaceOf(part, 1)) return Fail("后仓可用空间不足。");
                 if (!Ledger.TryDebit(Clock.Today, "样品买断", Money.FromCents(t.Paid), part.Name, LedgerAttribution.ForShop(shop.Place.Id))) return Fail("现金不足。");
-                shop.Sim.Stock.ForceAdd(part, true, 1);
+                shop.Sim.Stock.ForceAdd(part, 1);
             }
             if (t.Status == "已试用") AddRelation("zhou", 2);
             t.Done = true; t.Status = buy ? "已买下" : "已归还"; Say("样品" + t.Status + "。"); return true;
@@ -519,7 +538,7 @@ namespace PCShopSell.Core.Session
                     if (now < t.At) continue;
                     Ledger.Credit(Clock.Today, "物流赔付", Money.FromCents(t.Paid), "网购订单#" + t.OrderId, LedgerAttribution.ForShop(t.ShopId));
                     var order = _cityProcurementOrders.FirstOrDefault(r => r.OnlineOrderId == t.OrderId); if (order != null) order.State = "已赔付";
-                    t.Done = true; Say("物流赔付到账" + Money.FromCents(t.Paid) + "，该订单不再投递。"); continue;
+                    t.Done = true; Say("物流赔付到账 +" + Money.FromCents(t.Paid) + "，该订单不再投递。"); continue;
                 }
                 var shop = TaskShop(t);
                 if (shop == null)
@@ -547,10 +566,11 @@ namespace PCShopSell.Core.Session
                     if (t.Paid > 0)
                     {
                         string outcome = PaidComplaintOutcome(t, out double reputation);
-                        QueueCustomerFeedback("顾客反馈", FinishComplaint(t, shop, outcome, reputation));
+                        QueueCustomerFeedback(ComplaintResultTitle, FinishComplaint(t, shop, outcome, reputation));
                     }
                     else
                     {
+                        if (t.ComplaintVerificationPending) FinishComplaintVerification(t, shop);
                         t.Status = "待回应";
                         _customerEventFeedback.Enqueue(new CustomerEventFeedback
                         {

@@ -154,7 +154,7 @@ namespace PCShopSell.Core.Session
                     "他说最暖心的是城中村一个老太太，每次都给他塞一个苹果：“就像我奶奶。”",
                 }),
             new ResidentDef(P("res_grandpa", "周国良", "退休大爷",
-                    "小伙子，吃了吗？",
+                    "哎，吃饭没有？还没吃就坐会儿。",
                     "以前这条街都是平房，现在全是铺子了。",
                     "我孙子过年回来，非要我给他买个电脑。"),
                 null, 0, 0, false, new[] { H(6.5), H(11.5), H(14.5), H(19) }, new[]
@@ -164,7 +164,7 @@ namespace PCShopSell.Core.Session
                     "“年轻人做生意要诚实。”他拍拍你的肩，“我在厂里干了四十年，最看不起糊弄人的。”",
                 }),
             new ResidentDef(P(CityLifeCatalog.BankTellerId, "张淑琴", "银行柜员",
-                    "哎，你好你好。存取款和借款都可以在城郊银行办，有什么拿不准的可以问我。",
+                    "哎，你好你好。存取款和借款都可以在旧塔支行办，有什么拿不准的可以问我。",
                     "借款之前先看清到期日和总金额。这两笔数弄明白了，再决定借多少。",
                     "我还是爱逛农贸市场。现在下班了顺路去，就看王桂芬还留了什么菜。"),
                 GameSession.BankPlaceId, H(8), H(20), false, new[] { H(20.25), H(20.75) }, new[]
@@ -174,22 +174,22 @@ namespace PCShopSell.Core.Session
                     "她说家里那台老电脑是闺女上大学时买的，舍不得扔：“你帮我看看还能不能用？”",
                 }),
             new ResidentDef(P("res_student", "陆宇", "大学生",
-                    "嗨～",
+                    "你好，我叫陆宇。你店里有卖那种还能接老手柄的转接头吗？",
                     "室友都在攒钱配游戏本，我还在用高中的老电脑。",
                     "学校里搞 AI 的那帮人天天抢显卡。"),
                 null, 0, 0, true, new[] { H(10.5), H(14.5), H(17.5), H(23) }, new[]
                 {
-                    "陆宇在附近的大学读计算机，周末去网吧做网管挣生活费。",
-                    "他说想自己攒一台电脑：“配置单我早就列好了，就差钱。”",
+                    "陆宇在附近的大学读计算机，周末去网吧做网管。下了班，他喜欢带着旧掌机去淘卡带。",
+                    "他自己修过一台接触不良的掌机。挂在蓝紫外套拉链上的小按键，是拆下来的旧零件。",
                     "他偷偷告诉你：班上好几个同学都想配电脑，“要是你家便宜，我帮你拉一车人来。”",
                 }),
             new ResidentDef(P("res_coder", "陈志衡", "程序员",
                     "嗯？你好。",
                     "内存现在便宜，能多插就多插。",
-                    "盒装的贵一点，但出问题好退换，散件就看运气。"),
+                    "买配件要看型号，也要看看跟机器配不配。"),
                 null, 0, 0, true, new[] { H(8), H(9), H(19), H(22) }, new[]
                 {
-                    "陈志衡是你的大学同学，在城东一家互联网公司写代码，每天坐地铁通勤一个多小时。",
+                    "陈志衡是你的大学同学，你们也曾在同一家互联网大厂写代码。你被裁后，他还是会约你吃饭，问问你店里怎么样。",
                     "他自己装过七八台电脑，说装机最怕的是电源虚标。",
                     "他说公司明年要换一批办公电脑：“到时候我推荐你，比找大厂便宜。”",
                 }),
@@ -225,10 +225,17 @@ namespace PCShopSell.Core.Session
                 }),
         };
 
+        private static Dictionary<string, ResidentDef> _byId;
         public static ResidentDef Get(string id)
         {
-            foreach (ResidentDef r in All) if (r.Id == id) return r;
-            return null;
+            if (id == null) return null;
+            if (_byId == null)
+            {
+                _byId = new Dictionary<string, ResidentDef>(System.StringComparer.Ordinal);
+                foreach (var resident in All)
+                    if (!_byId.ContainsKey(resident.Id)) _byId.Add(resident.Id, resident);
+            }
+            return _byId.TryGetValue(id, out var found) ? found : null;
         }
 
         /// <summary>这个人现在在不在街上、在干嘛；不在街上返回 null（在家或在店里上班）。</summary>

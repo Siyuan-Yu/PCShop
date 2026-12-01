@@ -36,10 +36,17 @@ namespace PCShopSell.Game.Runtime
                 Lid.localRotation = cooking ? Quaternion.Euler(.45f * Mathf.Sin(_phase * 11f), 0, .3f * Mathf.Sin(_phase * 9f)) : Quaternion.identity;
             }
             if (Steam == null) return;
+            // 有氛围粒子时用粒子冒汽，旧的 5 个球只在没有粒子（编辑器测试）时兜底。
+            bool particles = AmbientFx.Instance != null;
+            if (particles && dt > 0 && (cooking || warm))
+            {
+                var parent = Steam.Length > 0 && Steam[0] != null ? Steam[0].transform.parent : transform;
+                AmbientFx.Steam(parent.TransformPoint(new Vector3(-.24f, 1.075f, .025f)), cooking ? 11f : 2.6f);
+            }
             for (int i = 0; i < Steam.Length; i++)
             {
                 var puff = Steam[i]; if (puff == null) continue;
-                bool visible = cooking || warm && i < 2;
+                bool visible = !particles && (cooking || warm && i < 2);
                 puff.gameObject.SetActive(visible);
                 if (!visible) continue;
                 float t = Mathf.Repeat(_phase * (cooking ? .58f : .25f) + i / (float)Steam.Length, 1);

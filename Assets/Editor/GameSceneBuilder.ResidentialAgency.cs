@@ -23,7 +23,7 @@ namespace PCShopSell.EditorTools
                 Frame(0);_game.SnapCamera();Shot(name,1600,1000);
             }
             var s=_game.Session;var agency=s.City.GetPlace("agency");s.Clock.Restore(s.Clock.Today,600);s.Leave();s.ArriveAtNode(agency.NodeId);
-            Check(s.Enter(agency),"营业时间实际进入城郊中介");
+            Check(s.Enter(agency),"营业时间实际进入安居房产·旧塔店");
             _game.Ui.OnEnteredPlace(agency);Click("AgencyResidentialTab");
             Check(!_game.Ui.BusinessUnlocked,"住宅入口不依赖后期经营解锁");Capture("starter-residences");
             _game.Ui.CloseAllWindows();_game.StartCityLifePreset("brand_expo");s=_game.Session;s.DebugAddCash(500000);

@@ -31,7 +31,7 @@ namespace PCShopSell.Core.Session
             if (_upgrades.Contains(u.Id)) return "已拥有";
             if (!u.Offered) return "这里不卖";
             if (!HasShop) return "先去房产中介租一间铺子";
-            if (u.NeedsSmartphone && !HasSmartphone) return "先在米家买智能手机";
+            if (u.NeedsSmartphone && !HasSmartphone) return "先在新桥数码买智能手机";
             if (u.Requires != null && !_upgrades.Contains(u.Requires)) return "需要先买：" + ShopUpgrades.Get(u.Requires).Name;
             if (PlayerShop.Reputation < u.MinReputation) return $"名望要到 {u.MinReputation:0}";
             if (Ledger.Balance < u.Price) return "钱不够";
@@ -142,10 +142,10 @@ namespace PCShopSell.Core.Session
             ApplyUpgrades();
 
             _ownedOutfits.Clear();
-            _ownedOutfits.Add(Outfits.Default);
+            _ownedOutfits.Add(Identity.StarterOutfit);
             foreach (string id in d.outfits ?? Array.Empty<string>())
                 if (Outfits.Get(id) != null) _ownedOutfits.Add(id);
-            EquippedOutfit = d.outfitEquipped != null && _ownedOutfits.Contains(d.outfitEquipped) ? d.outfitEquipped : Outfits.Default;
+            EquippedOutfit = d.outfitEquipped != null && _ownedOutfits.Contains(d.outfitEquipped) ? d.outfitEquipped : Identity.StarterOutfit;
             RestoreHomeData(d);
             MigrateShopFixtures(d);
 

@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
+using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Home
 {
@@ -162,8 +163,6 @@ namespace PCShopSell.Core.Home
         public const string ShopCounter = "shop_counter";
         public const string ShopDisplay = "shop_display";
         public const string ShopBench = "shop_bench";
-        public const string LegacyRestaurantPass = "restaurant_pass";
-        public const string LegacyRestaurantPrep = "restaurant_prep";
 
         /// <summary>货架（只有一种，摆什么货自己在店里设置）。</summary>
         public const string Shelf = "shelf";
@@ -204,8 +203,7 @@ namespace PCShopSell.Core.Home
                 return d;
             }
 
-            Add(new FurnitureDef(LegacyRestaurantPrep,"旧餐馆加工台","旧版餐馆家具，可在装修时收起。",650,FurnitureSlot.Floor,1.1,.6,forShop:true,starter:true){WeightKg=30});
-            Add(new FurnitureDef("restaurant_stove","餐馆炒锅灶台","一个同时烹饪锅位；投料后注意火候，及时出锅。",1400,FurnitureSlot.Floor,.8,.65,true){WeightKg=45});
+            Add(new FurnitureDef("restaurant_stove","餐馆炒锅灶台","单锅炒灶，右侧备料台与集烟罩一体。投料后注意火候，及时出锅。",1400,FurnitureSlot.Floor,1.55,.78,true){WeightKg=45});
             Add(new FurnitureDef(PetShopCatalog.SmallHouse, "小型宠物屋", "最多照顾 4 只猫狗。靠近按 F 聚焦。", 680, FurnitureSlot.Floor, 3.2, 2.1, true) { WeightKg = 24 });
             Add(new FurnitureDef(PetShopCatalog.MediumHouse, "中型宠物屋", "中型或大型商铺可摆放，最多照顾 8 只猫狗。", 2100, FurnitureSlot.Floor, 4.6, 2.8, true) { WeightKg = 45 });
             Add(new FurnitureDef(PetShopCatalog.LargeHouse, "大型宠物屋", "大型商铺可摆放，最多照顾 12 只猫狗。", 4300, FurnitureSlot.Floor, 6.0, 3.5, true) { WeightKg = 78 });
@@ -224,7 +222,6 @@ namespace PCShopSell.Core.Home
                         price, FurnitureSlot.Floor, .38, .36, true) { WeightKg = weight });
                 }
             }
-            Add(new FurnitureDef(LegacyRestaurantPass,"旧传菜台","旧版餐馆家具，可在装修时收起。",500,FurnitureSlot.Floor,1,.5,forShop:true,starter:true){WeightKg=20});
             Add(new FurnitureDef("restaurant_table","餐馆餐桌","提供一个堂食桌位；上菜后用餐结账，需要收桌。",190,FurnitureSlot.Floor,.85,.85,true){WeightKg=15});
             Add(new FurnitureDef("used_buydesk","收购鉴定台","听说辞、出价收购；买下后才可鉴定。",650,FurnitureSlot.Floor,1.1,.6,true){WeightKg=25});
             Add(new FurnitureDef("used_display","二手销售展示台","每台展示4件已鉴定的旧物，按真实状态标价出售。",450,FurnitureSlot.Floor,1,.65,true){WeightKg=20});
@@ -271,7 +268,7 @@ namespace PCShopSell.Core.Home
             Add(new FurnitureDef(RackStrong, "加固货架", "每架最多30件、100千克，任一达到上限即停止陈列。每架摆一种货，多余商品留在后仓。", 700, FurnitureSlot.Floor, 1.4, 0.4, true) { Fixture = FixtureKind.Shelf, WeightKg = 55, ShelfKg = 100, ShelfItems = 30 });
             Add(new FurnitureDef(RackHeavy, "重型货架", "每架最多40件、160千克，任一达到上限即停止陈列。多余商品留在不限容量的后仓。", 1500, FurnitureSlot.Floor, 1.4, 0.4, true) { Fixture = FixtureKind.Shelf, WeightKg = 90, ShelfKg = 160, ShelfItems = 40 });
             Add(new FurnitureDef(ShopCounter, "收银台", "顾客结账的地方，没有它开不了业。", 600, FurnitureSlot.Floor, 2.2, 0.8, true) { Fixture = FixtureKind.Counter });
-            Add(new FurnitureDef(ShopDisplay, "展示台", "可选择展示电脑整机、服装或其他商品。电脑占两个机位，其他商品可摆1–6件。", 900, FurnitureSlot.Floor, 2.8, 1.2, true) { Fixture = FixtureKind.Display });
+            Add(new FurnitureDef(ShopDisplay, "展示台", "可摆 2 台整机或 1–6 件商品。从展示台拿货成交，售价 +10%。", 900, FurnitureSlot.Floor, 2.8, 1.2, true) { Fixture = FixtureKind.Display });
             Add(new FurnitureDef(ShopBench, "装机操作台", "接装机订单、拆装整机都在这张台子上。", 500, FurnitureSlot.Floor, 1.3, 0.7, true) { Fixture = FixtureKind.Bench });
 
             Add(new FurnitureDef("aircon_large", "大店冷暖空调", "改善家或店铺的室内冷暖体验，自动生效；固定水电¥80/月。", 3600, FurnitureSlot.Wall, 1.4, 0.35) { WeightKg = 48, Utilities = Money.FromYuan(80) });
@@ -416,15 +413,17 @@ namespace PCShopSell.Core.Home
 
         public static readonly RoomSpec Home = new RoomSpec(6.0, 4.6, new RectD(0.05, 0.05, 5.95, 4.55), new RectD(4.7, 0.2, 6.0, 1.9), 2.55, 3.75, 0.45, 1.55, false);
 
+        private static readonly RoomSpec WalkupFlat = LargerHome(7.2, 5);
         private static readonly RoomSpec CommunityHome = LargerHome(8, 6);
         private static readonly RoomSpec ParkHome = LargerHome(11, 8);
         private static readonly RoomSpec GardenHome = LargerHome(15, 10);
 
-        public static RoomSpec ForResidence(int tier) => tier switch
+        public static RoomSpec ForResidence(int tier, ResidenceForm form = ResidenceForm.Standard) => tier switch
         {
             3 => GardenHome,
             2 => ParkHome,
             1 => CommunityHome,
+            0 when form == ResidenceForm.Walkup => WalkupFlat,
             _ => Home,
         };
 

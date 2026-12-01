@@ -1,12 +1,12 @@
 # 实际地图道路与人行道重叠整理
 
-2026年11月6日，按用户要求检查真实地图。使用当前地图数据与正式StreetWorldBuilder在隔离Unity工程截取全城及城郊、社区、公园、花园同机位鸟瞰，未读取玩家存档。
+2026年11月6日，按用户要求检查真实地图。使用当前地图数据与正式StreetWorldBuilder在隔离Unity工程截取全城及旧塔、社区、公园、花园同机位鸟瞰，未读取玩家存档。
 
 ## 实景发现与修复
 
 原道路逐段生成有延伸端头的长方体，每条边各铺两条人行道、边线和车道标记；路口与弯道没有处理交叠区域。地图还有168段不足3米的连接边，给短段同样添加宽端头后，容易在密集节点处重复铺路。建筑入口步道从路网节点直接画到门前，因节点在车道中央，白色步道覆盖了半条车道。赛场接入处另加的路堤又画了一层路面和路沿。
 
-当前湖城改为共用道路表面：
+当前青湾市改为共用道路表面：
 
 - 道路按真实中心线和路宽生成圆接头，在相交区域裁掉重复表面，交叉路口与弯道各处只保留一层沥青。
 - 人行道先减去全部车道范围，再与其他人行道合并，弯道和路口不再互相盖住，也不会横穿机动车道。
@@ -22,15 +22,15 @@
 
 | 片区 | 整理前 | 整理后 |
 | --- | --- | --- |
-| 城郊 | [原图](previews/road-cleanup/before/outskirts.png) | [新图](previews/road-cleanup/after/outskirts.png) |
-| 社区 | [原图](previews/road-cleanup/before/community.png) | [新图](previews/road-cleanup/after/community.png) |
-| 公园 | [原图](previews/road-cleanup/before/park.png) | [新图](previews/road-cleanup/after/park.png) |
-| 花园 | [原图](previews/road-cleanup/before/garden.png) | [新图](previews/road-cleanup/after/garden.png) |
-| 全城 | [原图](previews/road-cleanup/before/city.png) | [新图](previews/road-cleanup/after/city.png) |
+| 旧塔 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/outskirts.png) | [新图](previews/road-cleanup/after/outskirts.png) |
+| 社区 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/community.png) | [新图](previews/road-cleanup/after/community.png) |
+| 公园 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/park.png) | [新图](previews/road-cleanup/after/park.png) |
+| 花园 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/garden.png) | [新图](previews/road-cleanup/after/garden.png) |
+| 全城 | [原图](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/road-cleanup/before/city.png) | [新图](previews/road-cleanup/after/city.png) |
 
 ## 实现与验证
 
-道路几何使用凸多边形差集和32米空间索引，只在构建场景时计算；绘制分沥青、人行道、白线、黄线四个网格，运行中不逐帧计算裁剪。生成的网格由场景资源组件释放。旧非湖城地图仍保留原生成路径。
+道路几何使用凸多边形差集和32米空间索引，只在构建场景时计算；绘制分沥青、人行道、白线、黄线四个网格，运行中不逐帧计算裁剪。生成的网格由场景资源组件释放。旧非青湾地图仍保留原生成路径。
 
 Unity无图形联合检查76项中72通过、4失败，见[测试报告](validation/74-road-tests.xml)。新增6项几何检查全部通过，覆盖十字路口面积、远离原点的数值精度、反向重复边、急弯、建筑入口步道、相邻铺装，以及当前全城路网抽样的车道中心覆盖和人行道不压车道。行走、出行耗时与赛车专项通过。当前道路生成一次约2390毫秒、271467顶点，属于本机编辑器测试数据，不代表运行帧率或其他机器加载耗时。
 

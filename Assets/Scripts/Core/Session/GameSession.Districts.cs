@@ -33,15 +33,38 @@ namespace PCShopSell.Core.Session
         public event Action CommunityUnlocked;
         public int DistrictAccessTier => FirstChapterTrial ? 0 : _district.UnlockedTier;
         public DistrictProgress DistrictStoryState => _district.Copy();
-        public static string DistrictName(int tier) => new[] { "城郊", "社区", "公园", "花园" }[Math.Max(0,Math.Min(3,tier))];
+        public static string DistrictName(int tier) => new[] { "旧塔", "桥东", "林荫里", "云庭" }[Math.Max(0,Math.Min(3,tier))];
         public int DistrictTierOf(Place place)
         {
             string id = City.AgencyDistrictFor(place?.StreetId)?.id;
             return id == "community" ? 1 : id == "park" ? 2 : id == "garden" ? 3 : 0;
         }
+        public string PlaceAddressCode(Place place) => City.PlaceAddressCode(place);
+        public int PlaceTierOf(Place place) => DistrictTierOf(place) + 1;
+
+        public PlaceCategory PlaceCategoryOf(Place place)
+        {
+            if (place == null) return PlaceCategory.None;
+            return place.Kind switch
+            {
+                PlaceKind.Agency => PlaceCategory.Agency,
+                PlaceKind.Station => PlaceCategory.Station,
+                PlaceKind.Garage or PlaceKind.Dealer => PlaceCategory.Garage,
+                PlaceKind.Home => PlaceCategory.Home,
+                _ when IsMyShop(place) || VentureAt(place.Id) != null => PlaceCategory.Shop,
+                _ when place.Kind == PlaceKind.Wholesaler || HasRetailWholesale(place)
+                    || place.Business is MallBusiness or FarmBusiness => PlaceCategory.Wholesale,
+                _ when IsDedicatedVenue(place) || RaceTracks.Get(place.Id) != null => PlaceCategory.Leisure,
+                _ when place.Business is BankBusiness or HospitalBusiness => PlaceCategory.Service,
+                _ when place.Business is "商务办公" or "企业服务" || place.Id == CommunityMcnId => PlaceCategory.Office,
+                PlaceKind.Shop => PlaceCategory.Retail,
+                _ => PlaceCategory.None
+            };
+        }
+
         public bool DistrictRoadOpen(int tier) => !City.IsLakeCity || tier <= DistrictAccessTier;
         public string DistrictAccessBlocker(Place place) => place != null && !DistrictRoadOpen(DistrictTierOf(place))
-            ? FirstChapterTrial ? "试玩版开放城郊片区。" : "前方" + DistrictName(DistrictTierOf(place)) + "片区暂未开放，请先完成对应的主线引荐。可在任务界面查看进度。" : null;
+            ? FirstChapterTrial ? "试玩版开放旧塔片区。" : "前方" + DistrictName(DistrictTierOf(place)) + "片区暂未开放，请先完成对应的主线引荐。可在任务界面查看进度。" : null;
         public bool TryDistrictRoadStop(MapPoint from, MapPoint to, out MapPoint stop, out int tier)
         {
             stop = to; tier = 0;
@@ -53,11 +76,16 @@ namespace PCShopSell.Core.Session
         {
             if (_lastDistrictGate == tier && Clock.Now.TotalMinutes-_lastDistrictGateMinute < 10) return;
             _lastDistrictGate = tier; _lastDistrictGateMinute = Clock.Now.TotalMinutes;
-            if (FirstChapterTrial) { Show("试玩区域边界", "试玩版开放城郊片区。你可以返回城郊继续经营。"); return; }
+            if (FirstChapterTrial) { Show("试玩区域边界", "试玩版开放旧塔片区。你可以返回旧塔继续经营。"); return; }
             Show("前方暂不通行", "通往" + DistrictName(tier) + "的道路尚未开放。\n完成“" + DistrictName(tier-1) + " → " + DistrictName(tier) + "”主线引荐后放行。\n请在任务界面查看主线；满足资金条件不会直接开路。");
         }
         private int BlockedDistrictOnTrip(Trip trip)
         {
+            // 全片区已开放时，不必为底栏每个目的地重复扫描整条折线路线。
+            bool anyClosed = false;
+            foreach (var gate in DistrictRoadGates)
+                if (!DistrictRoadOpen(gate.Tier)) { anyClosed = true; break; }
+            if (!anyClosed) return 0;
             for(int i=1;i<trip.Points.Count;i++)
                 if(TryDistrictRoadStop(trip.Points[i-1],trip.Points[i],out _,out int tier))return tier;
             return 0;
@@ -109,20 +137,20 @@ namespace PCShopSell.Core.Session
         {
             if (chapter < 1 || chapter > 3) return "未知阶段";
             if (FirstChapterTrial && chapter > 1) return "已到达试玩主线结尾";
-            if (!City.IsLakeCity) return "主线验收需要当前湖城地图";
+            if (!City.IsLakeCity) return "主线验收需要当前青湾地图";
             if (DistrictAccessTier < chapter-1) return "请先完成上一段主线，开放"+DistrictName(chapter-1)+"道路";
             if (chapter==1)
             {
                 int shops = DistrictOperatingShops(0);
                 if (shops < DistrictNarrativeCatalog.CommunityShopMinimum)
-                    return $"城郊已布置并开业的门店 {shops}/{DistrictNarrativeCatalog.CommunityShopMinimum}";
+                    return $"旧塔已开业的门店 {shops}/{DistrictNarrativeCatalog.CommunityShopMinimum}";
                 if (CommunityOwnCash < Money.FromYuan(DistrictNarrativeCatalog.CommunityCashMinimumYuan))
                     return $"自有现金尚未达到 {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元";
                 if (HasOutstandingLoans) return "请先结清所有贷款";
             }
             if (chapter==2)
             {
-                if (DistrictOperatingShops(1)<6) return "社区已布置并开业的门店 "+DistrictOperatingShops(1)+"/6";
+                if (DistrictOperatingShops(1)<6) return "桥东已开业的门店 "+DistrictOperatingShops(1)+"/6";
                 if (NetWorth()<Money.FromYuan(30000000)) return "净资产尚未达到3000万元";
                 if (!_brands.Brands.Any()) return "请先创立自己的行业品牌";
             }
@@ -137,7 +165,7 @@ namespace PCShopSell.Core.Session
             {
                 if (FirstChapterTrialCompleted || DistrictPrerequisiteBlocker(1) != null) return;
                 Flags.Add(FirstChapterTrialCompletedFlag);
-                Show("试玩主线已完成", $"你在城郊开业了 {DistrictOperatingShops(0)} 家店，自有现金达到了 {Money.FromYuan(DistrictNarrativeCatalog.CommunityCashMinimumYuan)}，也已结清贷款。\n\n感谢试玩！你可以留在城郊继续经营。");
+                Show("试玩主线已完成", $"你在旧塔开业了 {DistrictOperatingShops(0)} 家店，自有现金达到了 {Money.FromYuan(DistrictNarrativeCatalog.CommunityCashMinimumYuan)}，也已结清贷款。\n\n感谢试玩！你可以留在旧塔继续经营。");
                 return;
             }
             if(CommunitySearchActive && _district.CommunityPieces==7)CompleteDistrictNode();
@@ -227,9 +255,9 @@ namespace PCShopSell.Core.Session
             get
             {
                 var node=CurrentDistrictNode;if(node==null)return "暂无进行中的区域主线。";
-                string purpose=_district.Chapter==1?"这一段要做什么：找齐三页旧街商铺图，当面交给唐蔚，获得社区引荐。"
-                    :_district.Chapter==2?"这一段要做什么：用自己的品牌参加季度展会，完成展会采购订单，并让同一品牌知名度达到100，获得公园引荐。"
-                    :"这一段要做什么：通过企业竞标赢得供应商席位，完成同一份合同连续三期交付，获得花园引荐。";
+                string purpose=_district.Chapter==1?"这一段要做什么：找齐三页旧街商铺图，当面交给唐蔚，获得桥东引荐。"
+                    :_district.Chapter==2?"这一段要做什么：用自己的品牌参加季度展会，完成展会采购订单，并让同一品牌知名度达到100，获得林荫里引荐。"
+                    :"这一段要做什么：通过企业竞标赢得供应商席位，完成同一份合同连续三期交付，获得云庭引荐。";
                 string step="当前步骤："+node.Objective;
                 return purpose+"\n\n"+step;
             }
@@ -316,9 +344,9 @@ namespace PCShopSell.Core.Session
                     case "tender.invitation": return "品牌页调查采购需求、提交方案、交付试单，评审通过才取得席位。";
                     case "tender.review": return "企业合同连续三期交付后再约见；失约失去席位，下一年度可以重新竞标。";
                     case "community.meeting": return "唐蔚筹备街区介绍会，需要找回搬家时寄存的旧街手绘商铺图。先接受寻物委托，再向李秀兰问清箱子去向。没有营业额或交钱要求。";
-                    case "community.clue": return "到城郊旧居街居民住宅附近的街边空地约见李秀兰，问清三页图的保管人。之后分别交往、打听具体藏点。";
+                    case "community.clue": return "到旧塔街居民住宅附近的街边空地约见李秀兰，问清三页图的保管人。之后分别交往、打听具体藏点。";
                     case "community.search": return "和李秀兰散步一次、和林远航吃一次饭、陪周维成去青湾旧物市场挑一件旧物送给他。可以用通讯录约时间。找齐三页后交给唐蔚。";
-                    case "community.trial": return "把收集到的图页交给唐蔚。她会到城郊中介旁的街边会面点，无需进入中介。交付后开放社区道路。";
+                    case "community.trial": return "把收集到的图页交给唐蔚。她会到安居房产·旧塔店旁的街边会面点，无需进入中介。交付后开放通往桥东的道路。";
                     default: return "完成实际会面后推进；打开消息或目录不会完成任务。";
                 }
             }
@@ -452,6 +480,7 @@ namespace PCShopSell.Core.Session
         {
             var node=CurrentDistrictNode;if(node==null||DistrictNodeCompleted(node.Id))return;
             _district.Completed=_district.Completed.Concat(new[]{node.Id}).ToArray();
+            CreditQuestReward(node.Id, node.Title);
             foreach(var id in _district.MeetingPeople)RememberSocial(id,node.Title+"："+node.Result);
             if(node.Id=="community.trial" && !FirstChapterTrial)GrantDistrictAccess(1);
             if(node.Id=="expo.review")
@@ -463,7 +492,8 @@ namespace PCShopSell.Core.Session
             _district.MeetingPeople=Array.Empty<string>();_district.MeetingPlaceId=null;_district.MeetingNodeId=null;
             var chain=ActiveDistrictChain(_district.Chapter);int index=Array.IndexOf(chain,node.Id)+1;
             _district.NodeId=index<chain.Length?chain[index]:null;
-            Say("主线完成："+node.Title+(CurrentDistrictNode==null?"":"。下一条消息："+CurrentDistrictNode.Title));
+            Say($"主线完成「{node.Title}」，奖励现金 {Quests.CompletionCashReward}。"
+                + (CurrentDistrictNode == null ? "" : $"下一条消息「{CurrentDistrictNode.Title}」。"));
         }
         private void GrantDistrictAccess(int tier)
         {
@@ -474,13 +504,13 @@ namespace PCShopSell.Core.Session
             if (tier == 2 && Flags.Add("district:introduced-lu"))
             {
                 IntroduceCityPerson("life_curator", LuZhi);
-                Say("陆栀在公园片区的纸风车原创工作室，有空可以去找她聊聊。");
+                Say("陆栀在林荫里片区的纸风车原创工作室，有空可以去找她聊聊。");
             }
         }
 
         public string DebugDistrictAcceptanceBlocker(int chapter)
         {
-            if(chapter<1||chapter>3||!City.IsLakeCity)return "需要湖城地图";
+            if(chapter<1||chapter>3||!City.IsLakeCity)return "需要青湾地图";
             if(IsGameOver||IsWorking||_sleeping||Racing||CityActivityExclusive||PendingEvent!=null)
                 return "请先结束当前活动或处理事件";
             if(DistrictAccessTier>=chapter || _district.Chapter>chapter)return "该段主线已完成";
@@ -534,7 +564,7 @@ namespace PCShopSell.Core.Session
         }
         public string DebugDistrictPrerequisitesBlocker(int chapter)
         {
-            if(chapter<1||chapter>3||!City.IsLakeCity)return "需要湖城地图";
+            if(chapter<1||chapter>3||!City.IsLakeCity)return "需要青湾地图";
             if(DistrictAccessTier<chapter-1)return "先完成上一段主线";
             if(DistrictAccessTier>=chapter || _district.Chapter>chapter)return "该段主线已完成";
             return null;
@@ -559,8 +589,8 @@ namespace PCShopSell.Core.Session
                     else OpenNewShop(place,ShopRentQuote(place),Money.Zero);
                     SetOpeningShopKind("computer");
                     FitStarterShop();
-                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,8);
-                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),true,8);
+                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),8);
+                    PlayerShop.Stock.ForceAdd(PartCatalog.Get("gpu0"),8);
                     CurrentShop.RenovationDay=-1;
                     Flags.Remove(OpeningChoicePrefix+place.Id);
                     UpdateShopFit();
@@ -592,7 +622,7 @@ namespace PCShopSell.Core.Session
                 brand.ShopIds=brand.ShopIds.Union(shops.Select(shop=>shop.Place.Id)).ToArray();
                 foreach(var shop in shops)foreach(string id in new[]{"cpu0","gpu0","ram0"})
                 {
-                    var part=PartCatalog.Get(id);shop.Sim.Stock.ForceAdd(part,true,Math.Max(0,150-shop.Sim.Stock.Count(part,true)));
+                    var part=PartCatalog.Get(id);shop.Sim.Stock.ForceAdd(part,Math.Max(0,150-shop.Sim.Stock.Count(part)));
                 }
                 if(chapter==3)brand.Influence=Math.Max(100,brand.Influence);
                 if(CurrentDistrictNode==null)
@@ -624,7 +654,7 @@ namespace PCShopSell.Core.Session
             _district.Chapter=Math.Max(0,Math.Min(3,_district.Chapter));
             if(CurrentDistrictNode==null)
             {
-                if(_district.NodeId!=null){_district.Chapter=_district.UnlockedTier;_district.PendingChapter=0;_district.InvitationDueAt=0;}
+                if(!string.IsNullOrEmpty(_district.NodeId)){_district.Chapter=_district.UnlockedTier;_district.PendingChapter=0;_district.InvitationDueAt=0;}
                 _district.NodeId=null;_district.MeetingPeople=Array.Empty<string>();_district.MeetingNodeId=null;
             }
             _district.Completed=_district.Completed.Where(id=>DistrictNarrativeCatalog.Nodes.Any(n=>n.Id==id)).ToArray();

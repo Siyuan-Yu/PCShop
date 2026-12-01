@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using UnityEngine;
@@ -29,35 +30,155 @@ namespace PCShopSell.Game.UI
         private GameSession _cashMotionSession;
         private Money _cashFrom, _cashTarget, _cashShown;
         private float _cashMotionStart;
-        private const float CashMotionSeconds = .24f;
+        private Text _cashCaption, _cashDeltaText;
+        private Image _cashDeltaBadge;
+        private CanvasGroup _cashDeltaOpacity;
+        private float _cashDeltaTravel;
+        private const float CashMotionSeconds = .18f;
+        private const float CashDeltaSeconds = .9f;
+        private const float CashDeltaHeight = 20f;
+        private const float CashDeltaRight = 8f;
+        private const float CashDeltaTop = 2f;
 
-        private void SetHudCash(Money balance)
+        private void BuildHudCashDelta(Transform tile, Text caption)
         {
-            if (_cashMotionSession != S || !CanAnimateUi)
-            {
-                _cashMotionSession = S;
-                _cashFrom = _cashTarget = _cashShown = balance;
-                WriteHudCash(balance);
-                return;
-            }
-            if (_cashTarget == balance) return;
-            _cashFrom = _cashShown;
-            _cashTarget = balance;
-            _cashMotionStart = Time.unscaledTime;
+            _cashCaption = caption;
+            _cashDeltaBadge = Ui.Panel(tile, "HudCashDelta", Ui.SuccessSurface);
+            _cashDeltaBadge.raycastTarget = false;
+            var rect = _cashDeltaBadge.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            _cashDeltaOpacity = _cashDeltaBadge.gameObject.AddComponent<CanvasGroup>();
+            _cashDeltaOpacity.blocksRaycasts = false;
+            _cashDeltaOpacity.interactable = false;
+            _cashDeltaText = Ui.Label(rect, "", 16, TextAnchor.MiddleCenter, Ui.Good);
+            _cashDeltaText.fontStyle = FontStyle.Bold;
+            _cashDeltaText.resizeTextForBestFit = true;
+            _cashDeltaText.resizeTextMinSize = 12;
+            _cashDeltaText.resizeTextMaxSize = 16;
+            _cashDeltaText.verticalOverflow = VerticalWrapMode.Truncate;
+            _cashDeltaText.rectTransform.Anchor(0, 0, 1, 1, 6, 0, 6, 0);
+            _cashDeltaBadge.gameObject.SetActive(false);
         }
 
         private void UpdateHudCashMotion()
         {
-            if (_cashShown == _cashTarget) return;
-            float progress = EaseOut(Mathf.Clamp01((Time.unscaledTime - _cashMotionStart) / CashMotionSeconds));
-            _cashShown = InterpolateMoney(_cashFrom, _cashTarget, progress);
-            WriteHudCash(_cashShown);
+            var session = S;
+            Money balance = session.Ledger.Balance;
+            if (_cashMotionSession != session || !CanAnimateUi)
+            {
+                if (_cashMotionSession != session || _cashShown != balance) WriteHudCash(balance);
+                _cashMotionSession = session;
+                _cashFrom = _cashTarget = _cashShown = balance;
+                HideHudCashDelta();
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            if (_cashShown != _cashTarget)
+            {
+                float progress = EaseOut(Mathf.Clamp01((now - _cashMotionStart) / CashMotionSeconds));
+                Money shown = InterpolateMoney(_cashFrom, _cashTarget, progress);
+                if (_cashShown != shown)
+                {
+                    _cashShown = shown;
+                    WriteHudCash(shown);
+                }
+            }
+            if (balance != _cashTarget)
+            {
+                // Use the change to the actual balance, excluding any unfinished count animation.
+                decimal change = (decimal)balance.Cents - _cashTarget.Cents;
+                ShowHudCashDelta(change);
+                FlashHudCash(change > 0);
+                _cashFrom = _cashShown;
+                _cashTarget = balance;
+                _cashMotionStart = now;
+            }
+
+            if (!_cashDeltaBadge.gameObject.activeSelf) return;
+            float elapsed = now - _cashMotionStart;
+            if (elapsed >= CashDeltaSeconds)
+            {
+                HideHudCashDelta();
+                return;
+            }
+            float drift = EaseOut(Mathf.InverseLerp(.10f, CashDeltaSeconds, elapsed));
+            _cashDeltaBadge.rectTransform.anchoredPosition = new Vector2(-CashDeltaRight, -CashDeltaTop + _cashDeltaTravel * drift);
+            _cashDeltaOpacity.alpha = 1f - Mathf.InverseLerp(.38f, CashDeltaSeconds, elapsed);
+        }
+
+        private void ShowHudCashDelta(decimal cents)
+        {
+            bool income = cents > 0;
+            string amount = (Math.Abs(cents) / 100m).ToString("N2", CultureInfo.InvariantCulture);
+            _cashDeltaText.text = (income ? "+¥" : "−¥") + amount;
+            _cashDeltaText.color = income ? Ui.Good : Ui.Warn;
+            _cashDeltaBadge.color = income ? Ui.SuccessSurface : Ui.WarningSurface;
+            _cashDeltaTravel = income ? 6f : -6f;
+
+            var rect = _cashDeltaBadge.rectTransform;
+            float tileWidth = Mathf.Max(HudCashWidth, ((RectTransform)rect.parent).rect.width);
+            float width = Mathf.Min(tileWidth - 2 * CashDeltaRight, Mathf.Ceil(_cashDeltaText.preferredWidth) + 12);
+            rect.sizeDelta = new Vector2(width, CashDeltaHeight);
+            float captionEnd = _cashCaption.rectTransform.offsetMin.x + _cashCaption.preferredWidth;
+            _cashCaption.enabled = tileWidth - CashDeltaRight - width >= captionEnd + 6;
+            _cashDeltaBadge.gameObject.SetActive(true);
+        }
+
+        private void HideHudCashDelta()
+        {
+            if (!_cashDeltaBadge.gameObject.activeSelf) return;
+            _cashDeltaBadge.gameObject.SetActive(false);
+            _cashCaption.enabled = true;
         }
 
         private void WriteHudCash(Money balance)
         {
-            _cashText.text = "<size=13><color=#CDC5B1>可用现金</color></size>\n" + balance;
-            _cashText.color = balance.IsNegative ? Ui.ChromeWarn : Ui.ChromeGold;
+            _cashText.text = balance.ToString();
+            _cashText.color = CashInk(balance);
+        }
+
+        private float _cashFlash;
+        private Color _cashFlashColor;
+        private Image _weatherIcon;
+
+        private Color CashInk(Money balance)
+        {
+            Color ink = balance.IsNegative ? Ui.Warn : Ui.Accent;
+            return _cashFlash > 0 ? Color.Lerp(ink, _cashFlashColor, _cashFlash) : ink;
+        }
+
+        /// <summary>现金变动：数字短暂变绿/变红，卡片弹一下并盖一层淡色。</summary>
+        private void FlashHudCash(bool income)
+        {
+            if (!UiFx.Enabled || _cashText == null) return;
+            _cashFlashColor = income ? Ui.Good : Ui.Warn;
+            var tile = _cashText.transform.parent;
+            UiFx.Pop(tile, .05f, .3f);
+            if (tile.TryGetComponent<Image>(out var face))
+            {
+                var tint = _cashFlashColor;
+                tint.a = .28f;
+                UiFx.FlashOverlay(face, tint, .6f);
+            }
+            UiFx.Run(_cashText, .7f, p =>
+            {
+                _cashFlash = 1 - UiFx.OutCubic(p);
+                _cashText.color = CashInk(_cashShown);
+            }, done: () => { _cashFlash = 0; if (_cashText != null) _cashText.color = CashInk(_cashShown); });
+        }
+
+        /// <summary>天气图标随昼夜变色：白天原色，夜里偏冷蓝；清晨、黄昏平滑过渡。</summary>
+        private void TintWeatherIconByDaylight(int minuteOfDay)
+        {
+            if (_weatherIcon == null) return;
+            float night = minuteOfDay < 330 ? 1
+                : minuteOfDay < 450 ? 1 - (minuteOfDay - 330) / 120f
+                : minuteOfDay < 1080 ? 0
+                : minuteOfDay < 1200 ? (minuteOfDay - 1080) / 120f
+                : 1;
+            var tint = Color.Lerp(Color.white, new Color(.62f, .72f, 1f, 1f), night * .85f);
+            if (_weatherIcon.color != tint) _weatherIcon.color = tint;
         }
 
         private static float EaseOut(float progress) => progress * (2f - progress);

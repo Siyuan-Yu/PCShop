@@ -10,16 +10,16 @@
 
 | 本轮编号 | 画风 | 原图 |
 |---|---|---|
-| 01 | 清甜少女漫画风 | [查看](wenyin-01-sweet-shoujo.png) |
-| 02 | 经典动画赛璐璐风 | [查看](wenyin-02-animation-cel.png) |
+| 01 | 清甜少女漫画风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-01-sweet-shoujo.png) |
+| 02 | 经典动画赛璐璐风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-02-animation-cel.png) |
 | 03 | 现代恋爱游戏立绘风 | [查看](wenyin-03-romance-vn.png) |
-| 04 | 轻小说封面插画风 | [查看](wenyin-04-light-novel.png) |
+| 04 | 轻小说封面插画风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-04-light-novel.png) |
 | 05 | 清爽校园动画风 | [查看](wenyin-05-slice-of-life-anime.png) |
-| 06 | 萌系圆润插画风 | [查看](wenyin-06-soft-moe.png) |
-| 07 | 时尚潮流动漫风 | [查看](wenyin-07-fashion-anime.png) |
-| 08 | 柔彩梦幻少女风 | [查看](wenyin-08-dreamy-pastel.png) |
-| 09 | 简约平涂角色风 | [查看](wenyin-09-minimal-flat.png) |
-| 10 | 精致漫画扉页风 | [查看](wenyin-10-manga-frontispiece.png) |
+| 06 | 萌系圆润插画风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-06-soft-moe.png) |
+| 07 | 时尚潮流动漫风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-07-fashion-anime.png) |
+| 08 | 柔彩梦幻少女风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-08-dreamy-pastel.png) |
+| 09 | 简约平涂角色风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-09-minimal-flat.png) |
+| 10 | 精致漫画扉页风 | [查看](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/wenyin-anime-style-study/wenyin-10-manga-frontispiece.png) |
 
 参考：../portraits-anime-08-v3/life_singer-anime-v4-longhair.png。
 完整提示词见 [prompts.json](prompts.json)。

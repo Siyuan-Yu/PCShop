@@ -13,8 +13,12 @@ namespace PCShopSell.Game.UI
         private void OpenParkRowing()
         {
             if (!S.ParkRowingActive || (_parkRowingWindow != null && !_parkRowingWindow.Closed)) return;
+            void Stroke(bool right)
+            {
+                if (S.StrokeParkRowing(right)) SoundFx.Play(Sfx.Paddle);
+            }
             CloseAllWindows();
-            _parkRowingWindow = OpenWindow("宜居社区公园 · 划船", 1920, 1080, w =>
+            _parkRowingWindow = OpenWindow("桥东公园 · 划船", 1920, 1080, w =>
             {
                 var texture = Resources.Load<Texture2D>("EventCg/community_park_rowing");
                 var stage = Ui.Rect(w.Content, "RowingLake").Fill();
@@ -35,12 +39,16 @@ namespace PCShopSell.Game.UI
                 {
                     if (S.ParkRowing?.AtDock == true)
                     {
-                        if (S.FinishParkRowing()) w.Close();
+                        void Finish() { if (S.FinishParkRowing()) w.Close(); }
+                        var state = S.ParkRowing;
+                        if (state.Strokes > 0 && TryActivityDate(S.RunningCityActivity, DateScene.Dock,
+                            state.Position >= .5 ? "far" : "near", Finish)) return;
+                        Finish();
                     }
                     else S.ReturnParkRowingToDock();
                 }
 
-                var header = BuildLeisureHeader(w, "宜居社区公园 · 划船", "收桨靠岸", DockOrFinish);
+                var header = BuildLeisureHeader(w, "桥东公园 · 划船", "收桨靠岸", DockOrFinish);
                 var dock = header.GetComponentInChildren<Button>();
                 var dockText = dock.GetComponentInChildren<Text>();
                 var panel = Ui.FlatPanel(w.Content, "RowingControls", Ui.PanelBg).rectTransform
@@ -52,9 +60,9 @@ namespace PCShopSell.Game.UI
                 var zone = Ui.Panel(lane.transform, "SmoothStrokeWindow", ArtDirection.Hex("90AB78"));
                 zone.rectTransform.Anchor((float)GameSession.ParkRowingCueStart, 0, (float)GameSession.ParkRowingCueEnd, 1);
                 var needle = Ui.Panel(lane.transform, "RowingBeat", Ui.ChromeGold);
-                var left = Ui.Button(panel, "← / A　左桨", () => S.StrokeParkRowing(false), 19, Ui.ButtonHot);
+                var left = Ui.Button(panel, "← / A　左桨", () => Stroke(false), 19, Ui.ButtonHot);
                 left.GetComponent<RectTransform>().Anchor(.027f, .10f, .49f, .49f);
-                var right = Ui.Button(panel, "右桨　D / →", () => S.StrokeParkRowing(true), 19);
+                var right = Ui.Button(panel, "右桨　D / →", () => Stroke(true), 19);
                 right.GetComponent<RectTransform>().Anchor(.51f, .10f, .973f, .49f);
                 var friend = S.RunningCityActivity?.Participants.FirstOrDefault(p => p.Phase == CityParticipantPhase.Participating);
                 if (friend != null)
@@ -76,8 +84,8 @@ namespace PCShopSell.Game.UI
                     if (state == null) { w.Close(); return; }
                     if (_windows.LastOrDefault() == w && Application.isFocused)
                     {
-                        if (DirectionalInput.LeftPressed) S.StrokeParkRowing(false);
-                        else if (DirectionalInput.RightPressed) S.StrokeParkRowing(true);
+                        if (DirectionalInput.LeftPressed) Stroke(false);
+                        else if (DirectionalInput.RightPressed) Stroke(true);
                         S.StepParkRowing(Time.unscaledDeltaTime);
                         state = S.ParkRowing;
                         if (state == null) { w.Close(); return; }

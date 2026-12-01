@@ -24,6 +24,7 @@ namespace PCShopSell.Game.Runtime
             public Transform ActivityName;
             public FigureMotion Motion;
             public Transform NightBike;
+            public int ClothingStamp = -1;
         }
 
         private const float MetroEndX = -97f, VillageEndX = 102f;
@@ -38,6 +39,15 @@ namespace PCShopSell.Game.Runtime
         private GameSession _citySession;
         private StreetWorldBuilder _streets;
         private readonly Dictionary<string, Walker> _cityWalkers = new Dictionary<string, Walker>();
+
+        internal Transform CityActor(string personId) =>
+            _cityWalkers.TryGetValue(personId, out var actor) && actor.Go != null ? actor.Go.transform : null;
+        private readonly Dictionary<string, Walker> _cityWalkerPool = new Dictionary<string, Walker>();
+        private readonly List<string> _cityPoolOrder = new List<string>();
+        private readonly HashSet<string> _cityWanted = new HashSet<string>();
+        private readonly List<string> _cityLeaving = new List<string>();
+        private int _cityPoolDay = -1;
+        private const int CityWalkerPoolLimit = 32;
         private readonly Dictionary<string, ResidentDef> _cityResidents = new Dictionary<string, ResidentDef>();
         private readonly HashSet<string> _expoPresented=new HashSet<string>();
 
@@ -52,6 +62,29 @@ namespace PCShopSell.Game.Runtime
         /// <summary>Views follow the session's one authoritative person position. Visibility never advances a person or deletes history.</summary>
         public void SyncCity(GameSession session, Vector3 playerWorld, Camera camera = null, StreetWorldBuilder streets = null)
         {
+            bool sessionChanged = _citySession != session;
+            if (sessionChanged || _cityPoolDay != session.Clock.Today.TotalDays)
+            {
+                // 已定稿人物造型不随日期变化；仅淘汰确实换季的动态人物，避免零点批量销毁。
+                for (int i = _cityPoolOrder.Count - 1; i >= 0; i--)
+                {
+                    string id = _cityPoolOrder[i];
+                    var cached = _cityWalkerPool[id];
+                    if (!sessionChanged && cached.ClothingStamp == CityNpcClothing.StyleStamp(session, id)) continue;
+                    if (cached.Go != null) Kill.It(cached.Go);
+                    _cityWalkerPool.Remove(id); _cityPoolOrder.RemoveAt(i);
+                }
+                _cityPoolDay = session.Clock.Today.TotalDays;
+                if (sessionChanged)
+                {
+                    foreach (var active in _cityWalkers.Values)
+                    {
+                        if (active.Go != null) Kill.It(active.Go);
+                        _walkers.Remove(active);
+                    }
+                    _cityWalkers.Clear(); _cityResidents.Clear();
+                }
+            }
             _citySession = session;
             _streets = streets;
             _expoPresented.Clear();
@@ -66,15 +99,17 @@ namespace PCShopSell.Game.Runtime
                 foreach (var old in _walkers) if (old.Go != null) Kill.It(old.Go);
                 _walkers.Clear(); _arrived.Clear(); _cityMode = true;
             }
-            var wanted = new HashSet<string>();
+            var wanted = _cityWanted;
+            wanted.Clear();
             foreach (var state in session.CityPeople)
             {
                 var definition = session.CityPerson(state.PersonId); if (definition == null) continue;
                 bool atReception = TryLeisureReception(session, state, out Vector3 reception);
-                Vector3 position = atReception ? reception : CityPresentationPosition(session, state);
-                bool privateInterior = !atReception && !IsNightRider(session, state)
+                bool atFixture = TryParticipantSpot(session, state, out var feet, out _, out _);
+                bool privateInterior = !atFixture && !atReception && !IsNightRider(session, state)
                     && (session.CityPersonInside(state) || CityPersonInVehicle(state) || _expoPresented.Contains(state.PersonId));
                 if (privateInterior) continue;
+                Vector3 position = atFixture ? feet : atReception ? reception : CityPresentationPosition(session, state);
                 if (camera != null)
                 {
                     Vector3 screen = camera.WorldToViewportPoint(position + Vector3.up);
@@ -90,7 +125,21 @@ namespace PCShopSell.Game.Runtime
                         resident = new ResidentDef(definition.Staff, state.WorkPlaceId, definition.WorkStart, definition.WorkEnd, false, stories: definition.Stories);
                         _cityResidents[state.PersonId] = resident;
                     }
-                    view = Spawn(resident, position); CityNpcClothing.Apply(view.Go, session, state.PersonId); _cityWalkers[state.PersonId] = view; _walkers.Add(view);
+                    if (_cityWalkerPool.TryGetValue(state.PersonId, out view) && view.Go != null)
+                    {
+                        _cityWalkerPool.Remove(state.PersonId); _cityPoolOrder.Remove(state.PersonId);
+                        view.Go.transform.position = position;
+                        view.Go.SetActive(true);
+                        view.Motion?.ResetMotion();
+                    }
+                    else
+                    {
+                        _cityWalkerPool.Remove(state.PersonId); _cityPoolOrder.Remove(state.PersonId);
+                        view = Spawn(resident, position, definition.RecruitAppearance);
+                        CityNpcClothing.Apply(view.Go, session, state.PersonId);
+                        view.ClothingStamp = CityNpcClothing.StyleStamp(session, state.PersonId);
+                    }
+                    _cityWalkers[state.PersonId] = view; _walkers.Add(view);
                 }
                 // Membership and labels are refreshed at low frequency. Never snap an existing
                 // actor here: its root and walking rig are advanced every rendered frame below.
@@ -104,11 +153,24 @@ namespace PCShopSell.Game.Runtime
                 if(view.ActivityName!=null){view.ActivityName.gameObject.SetActive(participating || (position-playerWorld).sqrMagnitude <= 18*18);view.ActivityName.rotation=CameraRig.Rotation;}
             }
             SyncAmbient(session, camera);
-            foreach (string id in new List<string>(_cityWalkers.Keys))
+            _cityLeaving.Clear();
+            foreach (string id in _cityWalkers.Keys) if (!wanted.Contains(id)) _cityLeaving.Add(id);
+            foreach (string id in _cityLeaving)
             {
-                if (wanted.Contains(id)) continue;
-                var view = _cityWalkers[id]; if (view.Go != null) Kill.It(view.Go);
+                var view = _cityWalkers[id];
+                if (view.Go != null && view.ClothingStamp == CityNpcClothing.StyleStamp(session, id))
+                {
+                    view.Go.SetActive(false);
+                    _cityWalkerPool[id] = view; _cityPoolOrder.Add(id);
+                }
+                else if (view.Go != null) Kill.It(view.Go);
                 _walkers.Remove(view); _cityWalkers.Remove(id);
+            }
+            while (_cityPoolOrder.Count > CityWalkerPoolLimit)
+            {
+                string id = _cityPoolOrder[0]; _cityPoolOrder.RemoveAt(0);
+                if (_cityWalkerPool.TryGetValue(id, out var cached) && cached.Go != null) Kill.It(cached.Go);
+                _cityWalkerPool.Remove(id);
             }
         }
 
@@ -122,9 +184,14 @@ namespace PCShopSell.Game.Runtime
         internal bool TryLeisureReception(GameSession session, CityPersonState person, out Vector3 position)
         {
             position = default;
-            if (session.CurrentPlace is not { } place || person?.LocationPlaceId != place.Id
-                || !session.IsLeisureVenueWorker(person) || _streets == null
+            if (session.CurrentPlace is not { } place || person?.LocationPlaceId != place.Id || person.Task!=CityPersonTask.Working
+                || _streets == null
                 || !_streets.Places.TryGetValue(place.Id, out var visual)) return false;
+            if(place.Business=="venue_bar")
+            {
+                if(session.BartenderAt(place)?.PersonId!=person.PersonId)return false;
+            }
+            else if(!session.IsLeisureVenueWorker(person))return false;
             bool oldMarket = place.Id == GameSession.OldMarketVenueId;
             var desk = oldMarket ? visual.Root.transform.Find("OldMarketStall_1")
                 : visual.VenueInterior?.transform.Find(LeisureVenueEntrance.Reception);
@@ -137,6 +204,19 @@ namespace PCShopSell.Game.Runtime
             } : 0;
             position = desk.TransformPoint(new Vector3(offset, 0, oldMarket ? 1.12f : 0));
             return true;
+        }
+
+        private bool TryParticipantSpot(GameSession session, CityPersonState person,
+            out Vector3 feet, out Quaternion facing, out float seatHeight)
+        {
+            feet = default; facing = Quaternion.identity; seatHeight = 0;
+            if (person == null || person.Route != null || person.ActivityId == null || session.CurrentPlace == null) return false;
+            var activity = session.RunningCityActivity;
+            if (activity == null || person.ActivityId != activity.Id) return false;
+            for (int i = 0; i < activity.Participants.Length; i++)
+                if (activity.Participants[i].PersonId == person.PersonId)
+                    return CityVenueView.TryActivitySpot(session, _streets, i + 1, out feet, out facing, out seatHeight);
+            return false;
         }
 
         private Vector3 CityPresentationPosition(GameSession session, CityPersonState person)
@@ -159,8 +239,9 @@ namespace PCShopSell.Game.Runtime
                 var state = _citySession.CityPersonState(pair.Key);
                 bool nightRide = IsNightRider(_citySession, state);
                 bool atReception = TryLeisureReception(_citySession, state, out Vector3 reception);
+                bool atFixture = TryParticipantSpot(_citySession, state, out var feet, out var facing, out float seatHeight);
                 bool show = visible && state != null && pair.Key != footballKeeper
-                    && (atReception || nightRide || !_citySession.CityPersonInside(state) && !CityPersonInVehicle(state) && !_expoPresented.Contains(state.PersonId));
+                    && (atFixture || atReception || nightRide || !_citySession.CityPersonInside(state) && !CityPersonInVehicle(state) && !_expoPresented.Contains(state.PersonId));
                 if (view.Go.activeSelf != show) view.Go.SetActive(show);
                 if (!show) continue;
                 if (nightRide && view.NightBike == null)
@@ -170,7 +251,7 @@ namespace PCShopSell.Game.Runtime
                     view.NightBike.localScale = Vector3.one * .9f;
                 }
                 if (view.NightBike != null) view.NightBike.gameObject.SetActive(nightRide);
-                Vector3 position = atReception ? reception : CityPresentationPosition(_citySession, state);
+                Vector3 position = atFixture ? feet : atReception ? reception : CityPresentationPosition(_citySession, state);
                 Vector3 direction = position - view.Go.transform.position;
                 view.Go.transform.position = position;
                 bool participating = state.Route == null && !string.IsNullOrEmpty(state.ActivityId)
@@ -179,7 +260,8 @@ namespace PCShopSell.Game.Runtime
                     direction = (playerRoomPosition ?? StreetWorldBuilder.ToWorld(_citySession.PlayerPosition)) - position;
                 if (pair.Key == Talking && state.Route == null) direction = TalkFace - position;
                 direction.y = 0;
-                if (direction.sqrMagnitude > .00001f && dt > 0)
+                if (atFixture) view.Go.transform.rotation = facing;
+                else if (direction.sqrMagnitude > .00001f && dt > 0)
                     view.Go.transform.rotation = Quaternion.RotateTowards(view.Go.transform.rotation,
                         Quaternion.LookRotation(direction.normalized), 540 * dt);
                 if (view.Motion != null)
@@ -188,7 +270,8 @@ namespace PCShopSell.Game.Runtime
                     view.Motion.ActivityKind = definition?.LogicalId ?? definition?.Id;
                     view.Motion.ActivityOption = participating ? _citySession.RunningCityActivity.ServiceChoice : -1;
                     view.Motion.LocomotionEnabled = state.Route != null && !nightRide;
-                    view.Motion.Seated = participating && _citySession.City.GetPlace(_citySession.RunningCityActivity.VenueId).Business == "venue_restaurant";
+                    view.Motion.SetVenueSeatHeight(seatHeight);
+                    view.Motion.Seated = !atFixture && participating && _citySession.City.GetPlace(_citySession.RunningCityActivity.VenueId).Business == "venue_restaurant";
                     view.Motion.SetScooterPose(nightRide ? view.NightBike : null);
                 }
             }
@@ -366,12 +449,12 @@ namespace PCShopSell.Game.Runtime
 
         private Vector3 RandomSidewalk() => new Vector3(Mathf.Lerp(_minX, _maxX, (float)_rng.NextDouble()), 0, SidewalkZ());
 
-        private Walker Spawn(ResidentDef r, Vector3 at)
+        private Walker Spawn(ResidentDef r, Vector3 at, int recruitAppearance = 0)
         {
             int seed = r == null ? _rng.Next() : StableHash(r.Id);
             var look = new System.Random(seed);
             GameObject go = Prims.FigureForPerson(_parent, r == null ? "Shopper" : "Resident_" + r.Id,
-                Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f), .95f, r?.Id, seed.ToString());
+                Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f), .95f, r?.Id, seed.ToString(), recruitAppearance);
             go.transform.position = at;
             if (r != null)
             {

@@ -17,6 +17,8 @@ namespace PCShopSell.Core.Session
         public UsedCondition Condition, Claim;
         public long Asking, Minimum, Cost, Price, ExpiresAt;
         public long SalePrice,SoldAt;
+        public int SalePriceRemainderCents;
+        public Money SaleProceeds => Money.FromYuan(SalePrice) + Money.FromCents(SalePriceRemainderCents);
         public string MarketSpotId, MarketModelName;
         public int MarketTier, MarketGrade;
         public long MarketReferencePrice;
@@ -53,6 +55,8 @@ namespace PCShopSell.Core.Session
         public string ShopId;
         public int NextId=1, BudgetDay=-1;
         public long NextVisit, Revenue, SpentToday;
+        public int RevenueRemainderCents;
+        public Money RevenueAmount => Money.FromYuan(Revenue) + Money.FromCents(RevenueRemainderCents);
         public long NextFishOrder;
         public int LastFishOrderDayPlusOne;
         public int Paid, Lost;
@@ -65,6 +69,12 @@ namespace PCShopSell.Core.Session
         public double Risk=.5, MenuMarkup=1;
         public List<UsedItem> Used=new List<UsedItem>();
         public List<DiningOrder> Orders=new List<DiningOrder>();
+        internal void AddRevenue(Money amount)
+        {
+            Money total = RevenueAmount + amount;
+            Revenue = total.Yuan;
+            RevenueRemainderCents = (int)(total.Cents % 100);
+        }
         public SpecialBusinessState Copy()
         {
             var copy=(SpecialBusinessState)MemberwiseClone();
@@ -243,23 +253,46 @@ namespace PCShopSell.Core.Session
             item.Asking=Math.Max(1,(long)(UsedValues[item.Product]*factor*Random.Range(.55,.85)));
             item.Minimum=Math.Max(1,(long)(item.Asking*Random.Range(.65,.95)));return item;
         }
-        private bool BuyUsed(OwnedShop shop,SpecialBusinessState state,UsedItem item,long bid,long at=-1)
+        private bool BuyUsed(OwnedShop shop, SpecialBusinessState state, UsedItem item, long bid, out string blocker, long at = -1)
         {
+            blocker = null;
             long minute=at<0?Clock.Now.TotalMinutes:at;
             if(item==null||!item.WaitingForPurchase||item.ExpiresAt<=minute||bid<1||bid>1000000)return false;
             if(state.BudgetDay!=(int)(minute/1440)){state.BudgetDay=(int)(minute/1440);state.SpentToday=0;}
-            if(bid<item.Minimum)return Fail("卖家没有接受这个报价，可提高报价或放弃。");
+            if (bid < item.Minimum)
+            {
+                blocker = "卖家觉得报价太低。可加价再试，或拒收。";
+                return false;
+            }
             int stock = UsedStockCount(state);
             int limit = UsedStockLimit(shop);
-            if (stock >= limit) return Fail($"旧物库存已满（{stock}/{limit} 件）。请先卖出旧物，或增加二手转售品货架。");
-            var payment=Money.FromYuan(bid);
-            if(!Ledger.TryDebit(Clock.Today,"进货",payment,"二手收购 "+UsedNames[item.Product],LedgerAttribution.ForShop(shop.Place.Id,"used:"+item.Id+":buy","采购")))return Fail("现金不足。");
+            if (stock >= limit)
+            {
+                blocker = $"旧物库存已满（{stock}/{limit} 件）。请先卖出旧物，或增加二手转售品货架。";
+                return false;
+            }
+            var payment = Money.FromYuan(bid);
+            if (!Ledger.TryDebit(Clock.Today, "进货", payment, "二手收购 " + UsedNames[item.Product],
+                LedgerAttribution.ForShop(shop.Place.Id, "used:" + item.Id + ":buy", "采购")))
+            {
+                blocker = "现金不足。";
+                return false;
+            }
             item.Owned=true;item.Cost=bid;state.SpentToday+=bid;Say("已收购"+UsedNames[item.Product]+"，支付 ¥"+bid+"。请鉴定后确认售价上架。");return true;
         }
-        public bool OfferUsedPrice(int id,long bid)
+        public bool OfferUsedPrice(int id, long bid) =>
+            OfferUsedPrice(id, bid, out var blocker) || blocker != null && Fail(blocker);
+
+        public bool OfferUsedPrice(int id, long bid, out string blocker)
         {
-            if(!SpecialPlayer(CurrentShop)||CurrentShop.RetailKind!="secondhand"||!CanServeSpecialShop(CurrentShop,Clock.Now,true))return Fail("请到可以接待卖家的二手旧物店办理收购。");
-            var s=SpecialBusiness(CurrentShop.Place.Id);return BuyUsed(CurrentShop,s,s.Used.FirstOrDefault(i=>i.Id==id),bid);
+            var shop = CurrentShop;
+            if (!SpecialPlayer(shop) || shop.RetailKind != "secondhand" || !CanServeSpecialShop(shop, Clock.Now, true))
+            {
+                blocker = "请到可以接待卖家的二手旧物店办理收购。";
+                return false;
+            }
+            var state = SpecialBusiness(shop.Place.Id);
+            return BuyUsed(shop, state, state.Used.FirstOrDefault(item => item.Id == id), bid, out blocker);
         }
         public bool DeclineUsedSeller(int id)
         {
@@ -313,6 +346,8 @@ namespace PCShopSell.Core.Session
             return Math.Max(0, Math.Min(quote, Math.Min(state.MaxOffer,
                 Math.Min(Math.Max(0, state.DailyBudget - state.SpentToday), Math.Max(0, cash)))));
         }
+        public event Action<OwnedShop, Employee, EmployeeRole> ShopStationWorked;
+
         private void TickUsedShop(OwnedShop shop,SpecialBusinessState state,GameTimestamp now)
         {
             long minute=now.TotalMinutes;
@@ -335,18 +370,24 @@ namespace PCShopSell.Core.Session
             {
                 seller.ArtifactAssessmentMade = true;
                 seller.ArtifactIdentified = Random.Chance(AppraiserAccuracy(worker.Intelligence));
+                ShopStationWorked?.Invoke(shop, worker, EmployeeRole.Appraiser);
             }
             if(state.AutoPurchasePaused)return;
             if(seller!=null)
             {
+                ShopStationWorked?.Invoke(shop, worker, EmployeeRole.Appraiser);
                 bool artifact = seller.Product == ArtifactProduct;
                 bool identified = artifact ? seller.ArtifactIdentified : Random.Chance(AppraiserAccuracy(worker.Intelligence));
                 var estimate = seller.Copy();
                 estimate.Condition = identified ? seller.Condition : seller.Claim;
                 long bid = AutomaticUsedOffer(seller, estimate, state, Ledger.Balance.Yuan);
                 // A worker only commits the high acquisition price after identifying an artifact.
-                if ((artifact && !identified) || bid < seller.Minimum || !BuyUsed(shop,state,seller,bid,minute))
+                string blocker = null;
+                if ((artifact && !identified) || bid < seller.Minimum || !BuyUsed(shop, state, seller, bid, out blocker, minute))
+                {
+                    if (blocker != null) Fail(blocker);
                     state.Used.Remove(seller);
+                }
             }
             foreach(var item in state.Used.Where(i=>i.Owned&&!i.Sold).ToArray())
             {
@@ -394,7 +435,8 @@ namespace PCShopSell.Core.Session
             {
                 if (units <= 0) return;
                 if (item.Kind == CourierItemKind.Ingredient)
-                    bag.Food.Ingredient.Add(new FoodBatch { Id = item.Id, Name = name, Count = units, ExpireDay = FoodBatch.NoExpiry, Chilled = chilled });
+                    bag.Food.Ingredient.Add(new FoodBatch { Id = item.Id, Name = name, Count = units,
+                        ExpireDay = FoodBatch.NoExpiry, Chilled = chilled, MarketFish = item.MarketFish });
                 else AddRetailToBag(bag, product, units, FoodBatch.NoExpiry, chilled);
             }
             Add(shop.Fridge, fits, true);
@@ -775,8 +817,7 @@ namespace PCShopSell.Core.Session
             if (minute < state.NextFishOrder || state.Orders.Count(o => o.IsFishOrder) >= RestaurantFishOrderLimit) return;
             var recipes = Enumerable.Range(0, RecipeNames.Length).Where(recipe => (state.RecipeMask & (1 << recipe)) != 0).ToArray();
             if (recipes.Length == 0) return;
-            var fishOptions = state.NextFishOrder == 0
-                ? FishingCatalog.Fish.Where(f => !FishingCatalog.RequiresCatch(f.Id)).ToArray() : FishingCatalog.Fish;
+            var fishOptions = state.NextFishOrder == 0 ? FarmFishThisWeek : FishingCatalog.Fish;
             int ticket = Random.Next(0, fishOptions.Sum(f => f.Weight));
             var fish = fishOptions[0];
             foreach (var option in fishOptions)
@@ -883,12 +924,6 @@ namespace PCShopSell.Core.Session
                             order.Price *= RestaurantFishOrderPriceMultiplier;
                     foreach (var order in state.Orders.Where(o => o.Stage == DiningStage.Checkout))
                         order.CheckoutAt = Math.Min(order.CheckoutAt, Clock.Now.TotalMinutes);
-                    foreach (var worker in state.Workers.Where(w => w.Station == FurnitureCatalog.LegacyRestaurantPass && w.Job == RestaurantJob.Plate && w.Phase == 1))
-                    {
-                        var order = state.Orders.FirstOrDefault(o => o.Id == worker.OrderId);
-                        if (order?.Stage == DiningStage.Cooking) order.Stage = DiningStage.Ready;
-                    }
-                    state.Workers.RemoveAll(w => w.Station == FurnitureCatalog.LegacyRestaurantPass || w.Station == FurnitureCatalog.LegacyRestaurantPrep);
                     foreach(var order in state.Orders.Where(o=>o.Stage==DiningStage.Cooking||o.Stage==DiningStage.Burnt))
                     {if(order.Stove<0||used.Contains(order.Stove))order.Stove=Enumerable.Range(0,state.Orders.Count+1).First(i=>!used.Contains(i));used.Add(order.Stove);}
                     _specialBusinesses[saved.ShopId]=state;

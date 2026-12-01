@@ -86,7 +86,7 @@ namespace PCShopSell.Core.Session
             return ok ? BargainResult.Success : BargainResult.Failed;
         }
 
-        /// <summary>在档口进货（盒装），货放到随身载具上。</summary>
+        /// <summary>在档口进货，货放到随身载具上。</summary>
         public bool BuyAtStall(Place stall, PartDef part, int count)
         {
             if (!SharesWholesaleMarket(CurrentPlace, stall) || !StallSells(stall, part)) return Fail("这个市场没有这种配件。");
@@ -99,16 +99,16 @@ namespace PCShopSell.Core.Session
             Money total = StallPrice(stall, part) * count;
             if (SendByCourier)
             {
-                if (!PayAndSend("进货", total, $"{stall.Name} {part.Name}×{count}", true, new CourierItem { Kind = CourierItemKind.Part, Id = part.Id, Count = count, Boxed = true }))
+                if (!PayAndSend("进货", total, $"{stall.Name} {part.Name}×{count}", true, new CourierItem { Kind = CourierItemKind.Part, Id = part.Id, Count = count }))
                     return false;
             }
             else
             {
-                if (!Cargo.CanAdd(part, true, count))
+                if (!Cargo.CanAdd(part, count))
                     return Fail($"拿不动了：{CurrentVehicle.Name}最多 {CarryLimitKg:0.##} 千克，现在已经 {CarriedKg:0.##} 千克（还能装 {Cargo.FreeSpace * Backpack.KgPerSpace:0.##} 千克的货）。可以改成“叫车送到店里”。");
                 if (!Ledger.TryDebit(Clock.Today, "进货", total, $"{stall.Name} {part.Name}×{count}"))
                     return Fail($"要 {total}，钱不够。");
-                Cargo.TryAdd(part, true, count);
+                Cargo.TryAdd(part, count);
             }
             RecordStallPurchase(stall, part, count);
             var purchaseOwner = Npcs.OwnerOf(stall.Id);
@@ -139,11 +139,11 @@ namespace PCShopSell.Core.Session
             leftover = false;
             foreach (StockLine l in Cargo.Lines())
             {
-                int n = Math.Min(l.Count, PlayerShop.Stock.MaxAddable(l.Part, l.Boxed));
+                int n = Math.Min(l.Count, PlayerShop.Stock.MaxAddable(l.Part));
                 if (n > 0)
                 {
-                    Cargo.TryRemove(l.Part, l.Boxed, n);
-                    PlayerShop.Stock.TryAdd(l.Part, l.Boxed, n);
+                    Cargo.TryRemove(l.Part, n);
+                    PlayerShop.Stock.TryAdd(l.Part, n);
                     moved += n;
                 }
                 if (n < l.Count) leftover = true;
@@ -186,7 +186,7 @@ namespace PCShopSell.Core.Session
             Money discount = EventProcurementCouponQuote(goods, false);
             Money total = goods + Online1788.ShippingFee - discount;
             string blocker = destination == null || !destination.Rented || ShopAt(destination.Place.Id) != destination ? "收货门店已不可用。"
-                : AppBlocker(PhoneApps.Shop) ?? OnlineSpaceBlocker(destination, Stock.SpaceOf(part, true, count));
+                : AppBlocker(PhoneApps.Shop) ?? OnlineSpaceBlocker(destination, Stock.SpaceOf(part, count));
             if (blocker == null && !Ledger.CanAfford(total)) blocker = "现金不足。";
             return (unit, discount, total, blocker);
         }
@@ -215,6 +215,7 @@ namespace PCShopSell.Core.Session
             string appBlock = AppBlocker(PhoneApps.Shop);
             if (appBlock != null) return Fail(appBlock);
             destination = toHome ? null : destination ?? _focus;
+            if(!toHome&&ShopAuthorityBlocker(destination) is string authority)return Fail(authority);
             if (!toHome && destination?.Rented != true) return Fail("请选择可用的收货门店，或选“送到家里”。");
             // Old callers also use the single shopping channel for new orders.
             OnlineStore store = Online1788.Shopping;
@@ -228,7 +229,7 @@ namespace PCShopSell.Core.Session
                 var part = group.First().part; int count = group.Sum(l => l.count);
                 if (count > OnlinePartOrderLimit) return Fail($"同一商品每单最多{OnlinePartOrderLimit}件。");
                 total += OnlinePrice(store, part) * count;
-                space += Stock.SpaceOf(part, true, count);
+                space += Stock.SpaceOf(part, count);
                 order.Lines.Add(new OnlineOrderLine { PartId = part.Id, Count = count });
             }
             if (order.Lines.Count == 0) return Fail("购物车是空的。");
@@ -247,7 +248,7 @@ namespace PCShopSell.Core.Session
             RegisterProcurementOrder("online-order:" + order.Id, "网购", order.ShopId, store.Id, total.Cents, order.DeliverAtMinute,
                 order.Lines.Select(l => new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = l.PartId, Count = l.Count, SourceId = store.Id }), order.Id, null);
             string where = CourierDestName(destination);
-            Say(manual ? $"下单成功，{total}，明天 10:00 送到{where}。" : $"自动补货下单：{store.Name}，{total}，明天 10:00 送到店里{ShopTag}。");
+            Say(manual ? $"下单成功，扣款 {-total}，明天 10:00 送到{where}。" : $"自动补货下单：{store.Name}，扣款 {-total}，明天 10:00 送到店里{ShopTag}。");
 
             if (manual)
             {
@@ -282,8 +283,8 @@ namespace PCShopSell.Core.Session
                         }
                         else
                         {
-                            if (dest == null) toTemp += StorePartAtHome(part, true, 1);
-                            else dest.Sim.Stock.ForceAdd(part, true, 1);
+                            if (dest == null) toTemp += StorePartAtHome(part, 1);
+                            else dest.Sim.Stock.ForceAdd(part, 1);
                             good++;
                         }
                     }

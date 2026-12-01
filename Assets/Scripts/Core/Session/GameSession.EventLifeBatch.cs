@@ -12,10 +12,10 @@ namespace PCShopSell.Core.Session
     public static class LifeEventGoods
     {
         public static readonly GiftDef[] Books = {
-            new GiftDef("life:book_accounts", "小店记账入门", "把货款、借款和收入分开记录。",120,.5,"社区图书角"),
-            new GiftDef("life:book_repairs", "旧设备维修手记", "故障、修理与复测实例。",180,.6,"社区图书角"),
-            new GiftDef("life:book_streets", "湖城街巷故事", "居民整理的地方口述。",150,.5,"社区图书角") };
-        public static readonly GiftDef DogFood = new GiftDef("life:dog_food", "犬用主粮（一份）", "供家庭宠物食用。",40,.3,"社区服务站");
+            new GiftDef("life:book_accounts", "小店记账入门", "把货款、借款和收入分开记录。",120,.5,"桥东图书角"),
+            new GiftDef("life:book_repairs", "旧设备维修手记", "故障、修理与复测实例。",180,.6,"桥东图书角"),
+            new GiftDef("life:book_streets", "青湾街巷故事", "居民整理的地方口述。",150,.5,"桥东图书角") };
+        public static readonly GiftDef DogFood = new GiftDef("life:dog_food", "犬用主粮（一份）", "供家庭宠物食用。",40,.3,"桥东服务站");
         public static GiftDef Get(string id) => Books.FirstOrDefault(b => b.Id == id) ?? (id == DogFood.Id ? DogFood : null);
     }
     [Serializable] public sealed class LifeEventTask
@@ -85,7 +85,7 @@ namespace PCShopSell.Core.Session
         private EventDef BindLifeBatch(EventDef template,int n)
         {
             if(!CanOfferLifeBatch(n))return null;
-            if(n==111)return EventScene(template,"社区服务站正在为图书角募书。到场登记，捐款用于实际补充可借阅的图书。",
+            if(n==111)return EventScene(template,"桥东服务站正在为图书角募书。到场登记，捐款用于实际补充可借阅的图书。",
                 new[]{500,2000,5000}.Select(f=>Choose("捐¥"+f+" · 到场登记10分钟",_=>{NewLifeTask("donation",LifeServicePlace,10,f);return "已记入社区生活待办，到场登记时才付款。";})).Concat(new[]{Choose("这次不捐",_=>"没有扣款。")}).ToArray());
             if(n==112)
             {
@@ -105,7 +105,7 @@ namespace PCShopSell.Core.Session
             if(n==114)
             {
                 Flags.Add("life:dog-offered");_lifeDog=new LifeDogState{Stage="stray",Place=LifeServicePlace,LastDay=Clock.Today.TotalDays};
-                return EventScene(template,"社区服务站门口有一只流浪狗。可以走到它旁边喂食，或选择收养、联系救助。",
+                return EventScene(template,"桥东服务站门口有一只流浪狗。可以走到它旁边喂食，或选择收养、联系救助。",
                     Choose("过去看看",_=>"狗的位置已记入社区生活待办，收养后需要实际喂食和遛狗。"),
                     Choose("联系救助",_=>{QueueDogRescue();return "已联系救助者，按日程在现场交接，完成后狗才离开。";}));
             }
@@ -135,13 +135,13 @@ namespace PCShopSell.Core.Session
                 return IllustratedEvent(template, (CityPerson(friend)?.Name ?? friend) + "发来消息，问你最近过得怎样。",
                     new EventCgFrame("event_phone_message", personId: friend), choices.ToArray());
             }
-            if(n==117)return EventScene(template,"公园健身场欢迎体验，按实际完成的训练量结算。",
-                Choose("去体验",_=>{_gymReady=true;_gymRounds=0;return "到公园健身场选择快走、器械或拉伸，完成三轮约30分钟。";}),Choose("暂时不去",_=>"没有即时健康奖励。"));
-            if(n==118)return EventScene(template,"叶书邀请你到社区图书角看书，第一次可免费领一本，以后带书交换。",
-                Choose("去看看",_=>{Flags.Add("life:library-invited");return "到社区服务站与叶书见面，选书后实物进入背包，阅读需要实际时间。";}),Choose("改天再去",_=>"没有凭空拿到书或增加智力。"));
-            if(n==119)return EventScene(template,"社区夜校四节课，每节60分钟，整期¥1,000。可选记账、采购或沟通，实际到课并完成课堂题。",
-                Choose("记下报名地点",_=>{Flags.Add("life:school-invited");return "到社区服务站选择课程报名，可邀请认识的顾宁同行。";}),
-                ViewEventDetails("查看课程", "可选经营记账、采购实务或沟通课程。\n每门四节，每节 60 分钟，学费 ¥1,000，到社区服务站报名时支付。"),
+            if(n==117)return EventScene(template,"林荫里健身场今天开放体验。做完几组，教练就帮你记几组。",
+                Choose("去体验",_=>{_gymReady=true;_gymRounds=0;return "到林荫里健身场选择快走、器械或拉伸，完成三轮约30分钟。";}),Choose("暂时不去",_=>"没有即时健康奖励。"));
+            if(n==118)return EventScene(template,"叶书邀请你到桥东图书角看书，第一次可免费领一本，以后带书交换。",
+                Choose("去看看",_=>{Flags.Add("life:library-invited");return "到桥东服务站与叶书见面，选书后实物进入背包，阅读需要实际时间。";}),Choose("改天再去",_=>"没有凭空拿到书或增加智力。"));
+            if(n==119)return EventScene(template,"桥东夜校四节课，每节60分钟，整期¥1,000。可选记账、采购或沟通，实际到课并完成课堂题。",
+                Choose("记下报名地点",_=>{Flags.Add("life:school-invited");return "到桥东服务站选择课程报名，可邀请认识的顾宁同行。";}),
+                ViewEventDetails("查看课程", "可选经营记账、采购实务或沟通课程。\n每门四节，每节 60 分钟，学费 ¥1,000，到桥东服务站报名时支付。"),
                 Choose("暂不报名",_=>"没有扣学费。"));
             return EventScene(template,"禾田集市周末开放临时摊位，¥200租半天。带实际闲置物品，真实顾客到场购买后才收款。",
                 Choose("准备摆摊",_=>{Flags.Add("life:fair-invited");return "到禾田集市选择实物、数量与售价，未售物品会退回。";}),Choose("只去逛逛",_=>{Flags.Add("life:fair-invited");return "可去现有集市浏览实际商品，没有自动消费或收入。";}));
@@ -161,7 +161,7 @@ namespace PCShopSell.Core.Session
             if(_lifeTasks.Any(x=>x.Started&&!x.Done&&x.Remaining>0))return Fail("先暂停当前生活事项。");
             if(t.Place!=null&&(!LifeHere(t.Place)||!LifeOpen(t.Place)))return Fail("请到对应地点的开放时段开始。");
             if(t.Kind=="read"&&Backpack.GiftCount(t.Item)<1)return false;
-            if(t.Fee>0&&!Ledger.TryDebit(Clock.Today,t.Kind=="donation"?"社区募书捐款":t.Kind=="disinfect"?"防护用品":t.Kind=="lantern-craft"?"花灯制作":"收养基础安置",Money.FromYuan(t.Fee),t.Kind))return Fail("现金不足。");
+            if(t.Fee>0&&!Ledger.TryDebit(Clock.Today,t.Kind=="donation"?"桥东募书捐款":t.Kind=="disinfect"?"防护用品":t.Kind=="lantern-craft"?"花灯制作":"收养基础安置",Money.FromYuan(t.Fee),t.Kind))return Fail("现金不足。");
             t.Fee=0;t.Started=true;t.LastMinute=Clock.Now.TotalMinutes;t.X=PlayerPosition.X;t.Y=PlayerPosition.Y;return true;
         }
         public void PauseLifeTask(string id){var t=_lifeTasks.FirstOrDefault(t=>t.Id==id);if(t!=null)t.Started=false;}

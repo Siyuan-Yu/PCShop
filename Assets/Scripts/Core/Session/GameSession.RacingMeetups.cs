@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Time;
@@ -20,6 +20,9 @@ namespace PCShopSell.Core.Session
         public string TrackId;
         public int Day;
         public bool Started;
+        public RaceMeeting Organized;
+        public int StartMinute;
+        public long StartAt => Day * 1440L + StartMinute;
         public RaceRegistration Copy() => (RaceRegistration)MemberwiseClone();
     }
 
@@ -47,11 +50,13 @@ namespace PCShopSell.Core.Session
         public bool Player, Invited;
     }
 
+    [Serializable]
     public sealed class RaceRelationshipChange
     {
         public string PersonId, Name;
         public int Before, After;
         public bool Invited;
+        internal RaceRelationshipChange Copy() => (RaceRelationshipChange)MemberwiseClone();
     }
 
     public sealed class RaceSettlement
@@ -73,6 +78,7 @@ namespace PCShopSell.Core.Session
         private readonly Dictionary<string, RaceOpponentResult> _lastRaceOpponentResults = new Dictionary<string, RaceOpponentResult>();
         public RaceSettlement LastRaceSettlement { get; private set; }
 
+        public static IReadOnlyList<string> ClubRaceInvitees => CityLifeCatalog.RacingEnthusiasts;
         public static bool LikesRacing(string personId) => Array.IndexOf(CityLifeCatalog.RacingEnthusiasts, personId) >= 0;
         public IReadOnlyList<RaceInvitation> RaceInvitations => _raceInvitations.Where(i => i.Day >= Clock.Today.TotalDays)
             .OrderBy(i => i.Day).Select(i => i.Copy()).ToArray();
@@ -90,6 +96,39 @@ namespace PCShopSell.Core.Session
         public RaceOpponentResult LastRaceOpponentResult(string personId)
             => _lastRaceOpponentResults.TryGetValue(personId, out var result) ? result.Copy() : null;
 
+        public RaceMeeting MeetingAt(string trackId, GameDate day)
+        {
+            if (SportSeason.RacingWeek(day)) return RaceMeeting.None;
+            var booking = FindRaceRegistration(trackId, day.TotalDays);
+            return booking != null && booking.Organized != RaceMeeting.None ? booking.Organized : RacingSchedule.On(day);
+        }
+        private bool OrganizedRaceOverlaps(long from, long until) => _raceRegistrations.Any(r =>
+            !r.Started && r.Organized != RaceMeeting.None && from < r.StartAt + 60 && until > r.StartAt);
+        public string OrganizeRaceBlocker(string trackId, GameDate day, int minute, RaceMeeting type)
+        {
+            if (RacingAccessBlocker is string locked) return locked;
+            if (type != RaceMeeting.Small && type != RaceMeeting.Major) return "请选择小赛或大赛";
+            if (SportSeason.RacingWeek(day)) return "锦标赛周不举办小赛或大赛";
+            var track = RaceTracks.Get(trackId);
+            if (track == null || !City.HasPlace(trackId) || DistrictAccessTier < track.Tier) return "赛场还未开放";
+            if (RacingWins < track.RequiredWins) return $"本站需要累计 {track.RequiredWins} 胜";
+            long start = RaceDayStart(day.TotalDays) + minute, end = start + 60;
+            if (start < Clock.Now.TotalMinutes || minute < RacingSchedule.ReceptionOpenMinute || minute + 60 > RacingSchedule.ReceptionCloseMinute) return "请选择接待时间内尚未开始的一小时";
+            if (FindRaceRegistration(trackId, day.TotalDays) != null) return "你在本站当天已有一场报名";
+            if (OrganizedRaceOverlaps(start, end)) return "与已组织的比赛时间重叠";
+            if (_cityActivities.Any(a => a.Active && (a.OccupiedUntil > a.ScheduledStart ? a.OccupiedFrom : a.ScheduledStart) < end
+                && (a.OccupiedUntil > a.ScheduledStart ? a.OccupiedUntil : a.ScheduledStart + a.Duration) > start)) return "与已约活动时间重叠";
+            if (Schedule().Any(e => e.HasTime && e.Minute >= start && e.Minute < end && e.Kind != "race_registration")) return "与已有日程时间重叠";
+            return null;
+        }
+        public bool OrganizeRace(string trackId, GameDate day, int minute, RaceMeeting type)
+        {
+            if (OrganizeRaceBlocker(trackId, day, minute, type) is string why) return Fail(why);
+            _raceRegistrations.Add(new RaceRegistration { TrackId = trackId, Day = day.TotalDays, StartMinute = minute, Organized = type });
+            Say("比赛已加入日程，到场后选车参赛。");
+            return true;
+        }
+
         public string RaceRegistrationBlocker(string trackId, GameDate day)
         {
             if (RacingAccessBlocker is string accessBlocker) return accessBlocker;
@@ -97,7 +136,7 @@ namespace PCShopSell.Core.Session
             var track = RaceTracks.Get(trackId);
             if (track == null || !City.HasPlace(trackId) || DistrictAccessTier < track.Tier) return "赛场还未开放";
             if (RacingWins < track.RequiredWins) return $"需要累计赢得 {track.RequiredWins} 场低级别比赛";
-            if (RacingSchedule.On(day) == RaceMeeting.None || day < Clock.Today)
+            if (MeetingAt(trackId, day) == RaceMeeting.None || day < Clock.Today)
                 return "请选择尚未结束的正式场次";
             var existing = FindRaceRegistration(trackId, day.TotalDays);
             return existing == null ? null : existing.Started ? "已经参加本场比赛" : "已经报名本场比赛";
@@ -116,6 +155,9 @@ namespace PCShopSell.Core.Session
         public bool CancelRaceRegistration(string trackId, GameDate day)
         {
             if (Racing || day < Clock.Today) return false;
+            var entry = FindRaceRegistration(trackId, day.TotalDays);
+            if (entry != null && !entry.Started && entry.Organized != RaceMeeting.None)
+                _raceInvitations.RemoveAll(i => i.Day == entry.Day && i.TrackId == trackId);
             return _raceRegistrations.RemoveAll(r => r.TrackId == trackId && r.Day == day.TotalDays && !r.Started) > 0;
         }
 
@@ -156,13 +198,15 @@ namespace PCShopSell.Core.Session
             if (track == null || !City.HasPlace(trackId) || DistrictAccessTier < track.Tier) return "赛场还未开放";
             if (RacingWins < track.RequiredWins) return "这座赛场的正赛需要累计 " + track.RequiredWins + " 胜";
             int date = day.TotalDays;
-            long end = RaceDayEnd(date);
-            if (RacingSchedule.On(day) == RaceMeeting.None || end <= Clock.Now.TotalMinutes) return "请选择尚未结束的正式场次";
+            var organized = FindRaceRegistration(trackId, date);
+            bool timed = organized != null && organized.Organized != RaceMeeting.None;
+            long end = timed ? organized.StartAt + 60 : RaceDayEnd(date);
+            if (MeetingAt(trackId, day) == RaceMeeting.None || end <= Clock.Now.TotalMinutes) return "请选择尚未结束的正式场次";
             if (FindRaceRegistration(trackId, date)?.Started == true) return "已经参加本场比赛";
             var booked = RaceInviteFor(personId, date);
             if (booked != null) return booked.TrackId == trackId ? "已经约好这场比赛" : "对方当天已经约好去另一个赛场";
             if (_raceInvitations.Count(i => i.Day == date && i.TrackId == trackId) >= RaceSimulation.RivalCount) return "这场比赛的邀请席位已满";
-            long depart = RaceDayStart(date) + RacingSchedule.DriverDepartureMinute;
+            long depart = timed ? organized.StartAt - CityTravelMinutes(City.GetPlace(trackId)) : RaceDayStart(date) + RacingSchedule.DriverDepartureMinute;
             var employee = Employees.FirstOrDefault(e => PersonIdOf(e.Person) == personId)?.Person;
             if (employee != null && EmployeeShiftOverlaps(employee, depart, end)) return "对方当天要为你的店值班";
             if (_candidates.Any(c => PersonIdOf(c) == personId && c.CandidateLeavesAt > depart)) return "对方还在等店铺面试";
@@ -223,9 +267,10 @@ namespace PCShopSell.Core.Session
         private string RaceDestination(string personId, GameDate day)
         {
             int driver = Array.IndexOf(CityLifeCatalog.RacingEnthusiasts, personId);
-            if (driver < 0 || RacingSchedule.On(day) == RaceMeeting.None) return null;
+            if (driver < 0 || SportSeason.RacingWeek(day)) return null;
             var invited = RaceInviteFor(personId, day.TotalDays);
             if (invited != null) return invited.TrackId;
+            if (RacingSchedule.On(day) == RaceMeeting.None) return null;
             if (driver < RaceTracks.All.Length) return RaceTracks.All[driver].Id;
             // Rotate the hobbyists between open districts. Each person has one destination for the day.
             int districts = Math.Min(RaceTracks.All.Length, Math.Max(1, DistrictAccessTier + 1));
@@ -277,21 +322,35 @@ namespace PCShopSell.Core.Session
         private RaceOpponent[] BuildRaceOpponents(RaceTrack track, MotorModel playerModel, string eventHost = null)
         {
             // Use the factory model to choose the field. Tuning and wear still affect the race itself.
+            bool club = playerModel.Kind == VehicleKind.Car && track.Tier > 0;
             var models = MotorCatalog.All.Where(model => model.Kind == playerModel.Kind
-                && model.Speed >= playerModel.Speed * .74 && model.Speed <= playerModel.Speed * 1.32)
+                && (club ? model.Speed >= 190 + 12 * track.Tier :
+                    model.Speed >= playerModel.Speed * .74 && model.Speed <= playerModel.Speed * 1.32))
                 .OrderBy(model => model.Speed).ToArray();
             IEnumerable<string> participants = RaceParticipantIds(track.Id);
             if (eventHost != null) participants = participants.Prepend(eventHost).Distinct().Take(RaceSimulation.RivalCount);
             return participants.DefaultIfEmpty("").Select((id, index) =>
             {
                 int seed = index == 0 ? 0 : ConversationSeed(id);
+                var model = index == 0 ? models[models.Length - 1] : models[(seed / 11) % models.Length];
+                int tuning = index == 0
+                    ? (model.Speed <= playerModel.Speed * 1.07 ? 1 : 0) + (track.Tier >= 2 ? 1 : 0)
+                    : (track.Tier > 0 && index < 4 ? 1 : 0);
                 return new RaceOpponent
                 {
                     PersonId = id,
-                    Motor = index == 0 ? models[models.Length - 1] : models[(seed / 11) % models.Length],
-                    Pace = index == 0 ? .89 : .79 + .011 * (seed % 9)
+                    Motor = club && index == 0 ? MotorCatalog.ClubLeader(track.Tier) : tuning == 0 ? model : MotorCatalog.Performance(new GarageVehicle
+                    {
+                        ModelId = model.Id, Motor = tuning, Battery = tuning, Steering = tuning, Tyres = club ? tuning : 0
+                    }),
+                    Pace = index == 0 ? .985 : .89 + .012 * (seed % 8)
                 };
             }).ToArray();
+        }
+
+        public string RaceOpponentName(string personId, int index)
+        {
+            return CityPerson(personId)?.Name ?? $"车手 {index + 1}";
         }
 
         private RaceRelationshipChange[] SettleRaceRelationships(RaceSimulation race)
@@ -320,11 +379,11 @@ namespace PCShopSell.Core.Session
             double seconds = race.Elapsed + race.Penalty;
             var entries = race.Opponents.Select((rival, i) => new RaceStanding
             {
-                PersonId = rival.PersonId, Name = CityPerson(rival.PersonId)?.Name ?? "赛场车手",
+                PersonId = rival.PersonId, Name = RaceOpponentName(rival.PersonId, i),
                 Vehicle = rival.Motor.Name, Seconds = race.RivalResultSeconds(i),
                 Invited = RaceInviteFor(rival.PersonId, Clock.Today.TotalDays) != null
             }).ToList();
-            entries.Add(new RaceStanding { Player = true, Name = "你", Vehicle = race.Model.Name, Seconds = seconds });
+            entries.Add(new RaceStanding { Player = true, Name = Identity.Name, Vehicle = race.Model.Name, Seconds = seconds });
             var ordered = entries.OrderBy(entry => entry.Seconds - (entry.Player ? 1e-7 : 0)).ToArray();
             for (int i = 0; i < ordered.Length; i++) ordered[i].Place = i + 1;
             return ordered;

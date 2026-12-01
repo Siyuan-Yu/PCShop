@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -14,7 +15,8 @@ namespace PCShopSell.Game.UI
         private Window _fishingWindow;
         private FishingWaterGraphic _fishingWater;
         private FishingFightGraphic _fishingTrack;
-        private Image _fishingPower, _fishingProgress, _fishingTension;
+        private Image _fishingPower, _fishingTension;
+        private ActivityProgress _fishingProgress;
         private Text _fishingStatus, _fishingReadout, _fishingActionText;
         private RectTransform _fishingBiteHint;
         private Button _fishingAction;
@@ -60,7 +62,7 @@ namespace PCShopSell.Game.UI
 
                 int count = FishingCatalog.Fish.Sum(fish => S.Backpack.Food.IngredientCount(fish.Id));
                 Ui.Size(Ui.Button(footer, $"鱼获回收 · 背包 {count} 条", () => OpenFishBuyback(w), 17), 0, 46, 1);
-                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17), 180, 46);
+                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), 180, 46);
             }, scrollContent: false);
         }
 
@@ -84,7 +86,8 @@ namespace PCShopSell.Game.UI
             w.Content.GetComponent<VerticalLayoutGroup>().enabled = false;
             w.Content.Fill();
             _fishingWater = null; _fishingTrack = null; _fishingActionText = null; _fishingAction = null;
-            _fishingPower = _fishingProgress = _fishingTension = null;
+            _fishingPower = _fishingTension = null;
+            _fishingProgress = null;
             _fishingStatus = _fishingReadout = null;
             _fishingBiteHint = null;
             bool illustrated = BuildLeisureBackdrop(w.Content, "event_fishing_pond_play", fill: false);
@@ -129,11 +132,13 @@ namespace PCShopSell.Game.UI
                 .rectTransform.Anchor(.32f, 0, .76f, 1, 0, 12, 0, 12);
             void FinishFishing()
             {
-                if (S.FishingActive && !S.CancelCityActivity(fish.ActivityId, true)) return;
+                var venue = S.CurrentPlace;
+                if (S.FishingActive && !FinishActivityBeforeShowingSettlement(fish.ActivityId,
+                    () => S.CancelCityActivity(fish.ActivityId, true))) return;
                 w.Close();
-                if (S.IsGameOver || S.CurrentPlace?.Id != GameSession.FishingVenueId) return;
-                OpenFishingVenue(S.CurrentPlace);
-                if (fish != null) OpenCityActivitySettlement(fish.ActivityId);
+                if (S.IsGameOver) return;
+                var activity = S.CityActivities.FirstOrDefault(a => a.Id == fish?.ActivityId);
+                ShowVenueActivitySettlement(activity, venue, "返回钓场");
             }
             Ui.Button(header.transform, S.FishingActive ? "收竿并结算" : "返回钓场", FinishFishing,
                 19, Ui.ButtonBg, !S.FishingActive || fish?.Phase == FishingPhase.Ready)
@@ -218,9 +223,11 @@ namespace PCShopSell.Game.UI
             }
             if (fish.Phase == FishingPhase.Fighting)
             {
-                var progress = Ui.Rect(rail.transform, "CatchMeter"); progress.Anchor(.025f, .35f, .35f, .62f);
+                var progress = Ui.Row(rail.transform, ActivityProgress.Height, 10).Anchor(.025f, .35f, .35f, .62f);
+                progress.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                Ui.Size(Ui.Label(progress, "收鱼进度", 16), 100, ActivityProgress.Height);
+                _fishingProgress = ActivityProgress.Create(progress, ActivityProgressKind.Fishing, dark: true);
                 var tension = Ui.Rect(rail.transform, "TensionMeter"); tension.Anchor(.39f, .35f, .69f, .62f);
-                _fishingProgress = FishingMeter(progress, "收鱼进度", Ui.Good);
                 _fishingTension = FishingMeter(tension, "鱼线张力", Ui.Warn);
             }
             if (fish.Phase == FishingPhase.Ready && S.ManualAttemptsLeft == 0)
@@ -300,6 +307,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if (_windows.LastOrDefault() != _fishingWindow) return;
+            var previousPhase = S.CurrentFishing.Phase;
             bool held = _fishingPointerHeld || Input.GetKey(KeyCode.Space);
             if (held && !_fishingWasHeld)
             {
@@ -310,6 +318,12 @@ namespace PCShopSell.Game.UI
             _fishingWasHeld = held; S.AdvanceFishingInteraction(dt, held);
             // Keep the pressed pointer target alive throughout charging.
             var phase = S.CurrentFishing.Phase;
+            if (phase != previousPhase)
+            {
+                if (phase == FishingPhase.Waiting) SoundFx.Play(Sfx.FloatSplash);
+                else if (phase == FishingPhase.Bite) SoundFx.Play(Sfx.FishBite);
+                else if (phase == FishingPhase.Fighting) SoundFx.Play(Sfx.Reel);
+            }
             if (phase != _fishingRenderedPhase && !(phase == FishingPhase.Charging && _fishingRenderedPhase == FishingPhase.Ready)) _fishingWindow.Rebuild();
             RefreshFishingGraphics();
         }
@@ -336,7 +350,8 @@ namespace PCShopSell.Game.UI
             };
             if (_fishingTrack != null) { _fishingTrack.State = f; _fishingTrack.ZoneSize = (float)S.FishingControlSize; _fishingTrack.SetVerticesDirty(); }
             void Meter(Image img, double amount) { if (img != null) img.rectTransform.Anchor(0, 0, (float)amount, 1); }
-            Meter(_fishingPower, f.CastPower); Meter(_fishingProgress, f.CatchProgress); Meter(_fishingTension, f.LineTension);
+            Meter(_fishingPower, f.CastPower); Meter(_fishingTension, f.LineTension);
+            if (_fishingProgress != null) _fishingProgress.SetProgress((float)f.CatchProgress);
             if (_fishingPower != null) _fishingPower.transform.parent.parent.gameObject.SetActive(f.Phase == FishingPhase.Charging);
             if (_fishingTension != null) _fishingTension.color = f.LineTension >= .65 ? new Color(.95f, .30f, .15f) : Ui.Accent;
             if (_fishingReadout != null) _fishingReadout.text = f.Phase == FishingPhase.Charging ? $"力度 {f.CastPower:P0} · 预计落点 {4 + 26 * f.CastPower:0.0} 米"

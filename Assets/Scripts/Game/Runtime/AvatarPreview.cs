@@ -14,20 +14,33 @@ namespace PCShopSell.Game.Runtime
         private readonly GameObject _root;
         private readonly GameObject _figure;
         private readonly Camera _cam;
+        private readonly HomeRoomView _creatorRoom;
+        private string _previewOutfit;
         private Transform _gestureHead, _waveArm;
         private Quaternion _waveArmRest;
 
         public RenderTexture Texture { get; }
 
-        public AvatarPreview(bool portrait = false, bool verification = false)
+        public AvatarPreview(bool portrait = false, bool verification = false, int creatorStage = 0)
         {
-            Texture = new RenderTexture(300, 380, 16) { name = "AvatarPreview" };
+            bool inRoom = creatorStage == 1;
+            Texture = new RenderTexture(inRoom ? 1600 : 300, inRoom ? 900 : 380, 16) { name = "AvatarPreview" };
+            if (inRoom) Texture.antiAliasing = 2;
             _root = new GameObject("AvatarPreview");
-            _root.transform.position = Origin + Vector3.right * (verification ? 80 : portrait ? 40 : 0);
+            _root.transform.position = Origin + Vector3.right * (creatorStage > 0 ? 110 + creatorStage * 40 : verification ? 80 : portrait ? 40 : 0);
 
-            _figure = Prims.Figure(_root.transform, "Figure", ArtDirection.Clay, new Color(0.95f, 0.8f, 0.65f), 1.1f, FigureAppearance.Player);
-            _figure.transform.localRotation = Quaternion.Euler(0, -22f, 0);
-            Prims.Shape(PrimitiveType.Cylinder, _root.transform, "Floor", new Vector3(0, -0.02f, 0), new Vector3(2.4f, 0.02f, 2.4f), Mats.Lit(new Color(0.33f, 0.31f, 0.3f)));
+            if (inRoom)
+            {
+                _creatorRoom = new HomeRoomView(_root.transform);
+                _figure = _creatorRoom.PrepareCreatorStage();
+                _creatorRoom.Root.localPosition = -_figure.transform.localPosition;
+            }
+            else
+            {
+                _figure = Prims.Figure(_root.transform, "Figure", ArtDirection.Clay, new Color(0.95f, 0.8f, 0.65f), 1.1f, FigureAppearance.Player);
+                _figure.transform.localRotation = Quaternion.Euler(0, -22f, 0);
+                Prims.Shape(PrimitiveType.Cylinder, _root.transform, "Floor", new Vector3(0, -0.02f, 0), new Vector3(2.4f, 0.02f, 2.4f), Mats.Lit(new Color(0.33f, 0.31f, 0.3f)));
+            }
 
             var camGo = new GameObject("Camera");
             camGo.transform.SetParent(_root.transform, false);
@@ -39,7 +52,12 @@ namespace PCShopSell.Game.Runtime
             _cam.fieldOfView = 28f;
             _cam.nearClipPlane = 0.3f;
             _cam.farClipPlane = 20f;
-            if (portrait)
+            if (inRoom)
+            {
+                camGo.transform.localRotation = Quaternion.Euler(7, 0, 0);
+                _cam.orthographic = true;
+            }
+            else if (portrait)
             {
                 camGo.transform.localPosition = new Vector3(0, 1.31f, 4.4f);
                 camGo.transform.localRotation = Quaternion.Euler(0, 180, 0);
@@ -62,6 +80,7 @@ namespace PCShopSell.Game.Runtime
             var lightGo = new GameObject("Light");
             lightGo.transform.SetParent(_root.transform, false);
             lightGo.transform.localPosition = new Vector3(1.6f, 2.4f, 2.6f);
+            if (inRoom) lightGo.transform.localPosition = new Vector3(-1.2f, 2.6f, -1.8f);
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
             light.range = 9f;
@@ -73,6 +92,51 @@ namespace PCShopSell.Game.Runtime
         public void Render(string outfitId)
         {
             Prims.Dress(_figure, outfitId);
+            _cam.Render();
+        }
+
+        internal void SetCreatorViewport(float width, float height)
+        {
+            if (width < 1 || height < 1) return;
+            float scale = Mathf.Min(1f, 1600f / width, 1080f / height);
+            int w = Mathf.Max(1, Mathf.RoundToInt(width * scale));
+            int h = Mathf.Max(1, Mathf.RoundToInt(height * scale));
+            _cam.aspect = width / height;
+            if (Texture.width == w && Texture.height == h) return;
+            _cam.targetTexture = null;
+            Texture.Release();
+            Texture.width = w;
+            Texture.height = h;
+            Texture.Create();
+            _cam.targetTexture = Texture;
+        }
+
+        internal void FrameCreator(float distance)
+        {
+            distance = Mathf.Clamp01(distance);
+            _cam.orthographicSize = Mathf.Lerp(.30f, 1.03f, distance);
+            if (_creatorRoom != null)
+            {
+                float z = -2.1f;
+                float aim = Mathf.Lerp(1.36f, .84f, distance);
+                _cam.transform.localPosition = new Vector3(.14f * _cam.aspect * _cam.orthographicSize,
+                    aim - z * Mathf.Tan(7 * Mathf.Deg2Rad), z);
+                return;
+            }
+            var pos = _cam.transform.localPosition;
+            pos.y = Mathf.Lerp(1.41f,.87f,distance);
+            _cam.transform.localPosition = pos;
+        }
+
+        internal void RenderIdentity(PlayerIdentity identity, float yaw = -15f)
+        {
+            if (_creatorRoom != null && _previewOutfit != identity.StarterOutfit)
+            {
+                Prims.Dress(_figure, identity.StarterOutfit);
+                _previewOutfit = identity.StarterOutfit;
+            }
+            _figure.GetComponent<PlayerCharacterModel>().SetLook(identity);
+            _figure.transform.localRotation = Quaternion.Euler(0, yaw + (_creatorRoom != null ? 180f : 0), 0);
             _cam.Render();
         }
 
@@ -103,6 +167,10 @@ namespace PCShopSell.Game.Runtime
 
         public void Destroy()
         {
+            // Destroy 会延迟到帧末；同帧打开下一面镜子时，旧人物不能继续参与渲染。
+            if (_root != null) _root.SetActive(false);
+            _creatorRoom?.Destroy();
+            _cam.targetTexture = null;
             Kill.It(_root);
             if (Texture != null)
             {

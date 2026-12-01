@@ -29,9 +29,9 @@ namespace PCShopSell.Core.Session
         public string Id;
         public int Count;
         public double Kg;
-        public bool Boxed;
         public int ExpireDay;
         public bool Chilled;
+        public bool MarketFish;
     }
 
     /// <summary>叫来的一辆面包车：在同一家店里接着买的东西往里装，装满了要再叫一辆。</summary>
@@ -45,6 +45,7 @@ namespace PCShopSell.Core.Session
         public string ShopId;
         public string ResidenceId;
         public long DueMinute;
+        public long DispatchMinute, EstimatedArrivalMinute;
         public readonly List<CourierItem> Items = new List<CourierItem>();
 
         public double LoadKg => Items.Sum(GameSession.CourierItemKg);
@@ -79,7 +80,7 @@ namespace PCShopSell.Core.Session
                 case CourierItemKind.Furniture: return it.Count * (FurnitureCatalog.Get(it.Id)?.WeightKg ?? 0);
                 default:
                     PartDef p = PartCatalog.Exists(it.Id) ? PartCatalog.Get(it.Id) : null;
-                    return p == null ? 0 : PCShopSell.Core.Inventory.Stock.SpaceOf(p, it.Boxed, it.Count) * Backpack.KgPerSpace;
+                    return p == null ? 0 : PCShopSell.Core.Inventory.Stock.SpaceOf(p, it.Count) * Backpack.KgPerSpace;
             }
         }
 
@@ -239,8 +240,8 @@ namespace PCShopSell.Core.Session
             Id = it.Id,
             Count = it.Kind == CourierItemKind.Rice ? 0 : (int)Math.Round(amount),
             Kg = it.Kind == CourierItemKind.Rice ? amount : 0,
-            Boxed = it.Boxed,
-            ExpireDay = it.ExpireDay, Chilled = it.Chilled,
+
+            ExpireDay = it.ExpireDay, Chilled = it.Chilled, MarketFish = it.MarketFish,
         };
 
         /// <summary>一辆车剩 freeKg 还能装多少（米按 0.25 千克，其余按件，不拆单件）。</summary>
@@ -350,6 +351,7 @@ namespace PCShopSell.Core.Session
                 last = run;
                 if (last == null)
                 {
+                    long dispatchMinute = Clock.Now.TotalMinutes;
                     last = new CourierRun
                     {
                         FromId = CurrentPlace?.Id,
@@ -357,7 +359,9 @@ namespace PCShopSell.Core.Session
                         ToShop = dest != null,
                         ShopId = dest?.Place.Id,
                         ResidenceId = residence?.Id,
-                        DueMinute = Clock.Now.TotalMinutes + minutes,
+                        DispatchMinute = dispatchMinute,
+                        EstimatedArrivalMinute = dispatchMinute + minutes,
+                        DueMinute = dispatchMinute + minutes,
                     };
                     _couriers.Add(last);
                 }
@@ -417,7 +421,8 @@ namespace PCShopSell.Core.Session
                 if (residence != null && group.Any(delivery => delivery.RequestedResidenceId != null && delivery.RequestedResidenceId != residence.Id))
                     head = "部分货物的原收货地址已不可用，司机已改送到" + where + "。\n" + head;
                 string tail = what.Any(x => x.Contains("临时存放")) ? $"\n\n临时存放的东西能放 {TempKeepDays} 天，到期前打开纸箱清掉（放进纸箱、摆出来、叫货车搬走或扔掉）。" : "";
-                Show("货送到了", head + "\n" + string.Join("\n", what) + "。" + tail);
+                ShowEventCg("货送到了", VisualResult(head + "\n" + string.Join("\n", what) + "。" + tail,
+                    "event_courier_arrival"));
             }
         }
 
@@ -427,9 +432,11 @@ namespace PCShopSell.Core.Session
             var merged = new List<CourierItem>();
             foreach (CourierItem it in items)
             {
-                CourierItem same = merged.FirstOrDefault(m => m.Kind == it.Kind && m.Id == it.Id && m.Boxed == it.Boxed && m.ExpireDay == it.ExpireDay && m.Chilled == it.Chilled);
+                CourierItem same = merged.FirstOrDefault(m => m.Kind == it.Kind && m.Id == it.Id
+                    && m.ExpireDay == it.ExpireDay && m.Chilled == it.Chilled && m.MarketFish == it.MarketFish);
                 if (same == null)
-                    merged.Add(new CourierItem { Kind = it.Kind, Id = it.Id, Count = it.Count, Kg = it.Kg, Boxed = it.Boxed, ExpireDay = it.ExpireDay, Chilled = it.Chilled });
+                    merged.Add(new CourierItem { Kind = it.Kind, Id = it.Id, Count = it.Count, Kg = it.Kg,
+                        ExpireDay = it.ExpireDay, Chilled = it.Chilled, MarketFish = it.MarketFish });
                 else
                 {
                     same.Count += it.Count;
@@ -460,7 +467,8 @@ namespace PCShopSell.Core.Session
                     return $"大米 {it.Kg:0.##} 千克（{(riceOver <= 1e-9 ? boxPlace : $"纸箱放不下的 {riceOver:0.##} 千克放在临时存放")}）";
                 case CourierItemKind.Ingredient:
                     IngredientDef d = Ingredients.Get(it.Id);
-                    FoodBatch Batch(int n) => new FoodBatch { Id = it.Id, Name = d?.Name ?? it.Id, Count = n, ExpireDay = FoodBatch.NoExpiry };
+                    FoodBatch Batch(int n) => new FoodBatch { Id = it.Id, Name = d?.Name ?? it.Id, Count = n,
+                        ExpireDay = FoodBatch.NoExpiry, MarketFish = it.MarketFish };
                     int ingOver = StoreOrTemp(toShop, Backpack.IngredientKg(it.Id), it.Count, n => box.Food.Ingredient.Add(Batch(n)), n => temp.Food.Ingredient.Add(Batch(n)));
                     return $"{d?.Name ?? it.Id}×{it.Count}（{Where(ingOver, it.Count)}）";
                 case CourierItemKind.PackedFood:
@@ -491,20 +499,20 @@ namespace PCShopSell.Core.Session
                     return $"{FurnitureCatalog.Get(it.Id)?.Name ?? it.Id}×{it.Count}（{Where(furnOver, it.Count)}）";
                 default:
                     PartDef p = PartCatalog.Get(it.Id);
-                    if (local != null) { local.Parts.ForceAdd(p, it.Boxed, it.Count); return $"{p.Name}×{it.Count}（{boxPlace}）"; }
+                    if (local != null) { local.Parts.ForceAdd(p, it.Count); return $"{p.Name}×{it.Count}（{boxPlace}）"; }
                     if (!toShop)
                     {
-                        int partOver = StorePartAtHome(p, it.Boxed, it.Count);
+                        int partOver = StorePartAtHome(p, it.Count);
                         return $"{p.Name}×{it.Count}（{Where(partOver, it.Count)}）";
                     }
-                    PlayerShop.Stock.ForceAdd(p, it.Boxed, it.Count);
+                    PlayerShop.Stock.ForceAdd(p, it.Count);
                     return $"{p.Name}×{it.Count}（上了货架）";
             }
         }
 
         /// <summary>配件送到家：能放进纸箱的放纸箱，剩下的进临时存放。返回进临时存放的件数。</summary>
-        private int StorePartAtHome(PartDef p, bool boxed, int count) =>
-            StoreOrTemp(false, Stock.SpaceOf(p, boxed, 1) * Backpack.KgPerSpace, count, n => HomeBoxParts.ForceAdd(p, boxed, n), n => HomeTempParts.ForceAdd(p, boxed, n));
+        private int StorePartAtHome(PartDef p, int count) =>
+            StoreOrTemp(false, Stock.SpaceOf(p, 1) * Backpack.KgPerSpace, count, n => HomeBoxParts.ForceAdd(p, n), n => HomeTempParts.ForceAdd(p, n));
 
         private SaveCourier[] SaveCouriers() => _couriers.Select(r => new SaveCourier
         {
@@ -514,13 +522,16 @@ namespace PCShopSell.Core.Session
             shopId = r.ShopId,
             residenceId = r.ResidenceId,
             dueMinute = r.DueMinute,
+            dispatchMinute = r.DispatchMinute,
+            estimatedArrivalMinute = r.EstimatedArrivalMinute,
             kinds = r.Items.Select(i => (int)i.Kind).ToArray(),
             ids = r.Items.Select(i => i.Id).ToArray(),
             counts = r.Items.Select(i => i.Count).ToArray(),
             kilos = r.Items.Select(i => i.Kg).ToArray(),
-            boxed = r.Items.Select(i => i.Boxed).ToArray(),
+
             expireDays = r.Items.Select(i => i.ExpireDay).ToArray(),
             chilled = r.Items.Select(i => i.Chilled).ToArray(),
+            marketFish = r.Items.Select(i => i.MarketFish).ToArray(),
         }).ToArray();
 
         private void RestoreCouriers(SaveCourier[] saved)
@@ -530,7 +541,8 @@ namespace PCShopSell.Core.Session
             foreach (SaveCourier s in saved ?? Array.Empty<SaveCourier>())
             {
                 var run = new CourierRun { FromId = s.fromId, FromName = s.fromName, ToShop = s.toShop, ShopId = string.IsNullOrEmpty(s.shopId) ? null : s.shopId,
-                    ResidenceId = string.IsNullOrEmpty(s.residenceId) ? null : City.CanonicalPlaceId(s.residenceId), DueMinute = s.dueMinute };
+                    ResidenceId = string.IsNullOrEmpty(s.residenceId) ? null : City.CanonicalPlaceId(s.residenceId), DueMinute = s.dueMinute,
+                    DispatchMinute = s.dispatchMinute, EstimatedArrivalMinute = s.estimatedArrivalMinute };
                 int n = s.kinds?.Length ?? 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -549,9 +561,10 @@ namespace PCShopSell.Core.Session
                         Id = kind == CourierItemKind.Furniture ? FurnitureCatalog.Canonical(id) : id,
                         Count = s.counts != null && i < s.counts.Length ? s.counts[i] : 0,
                         Kg = s.kilos != null && i < s.kilos.Length ? s.kilos[i] : 0,
-                        Boxed = s.boxed != null && i < s.boxed.Length && s.boxed[i],
+
                         ExpireDay = rawIngredient ? FoodBatch.NoExpiry : expiry,
                         Chilled = s.chilled != null && i < s.chilled.Length && s.chilled[i],
+                        MarketFish = s.marketFish != null && i < s.marketFish.Length && s.marketFish[i],
                     });
                 }
                 if (run.Items.Count > 0) _couriers.Add(run);

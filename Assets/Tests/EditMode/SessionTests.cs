@@ -49,9 +49,11 @@ namespace PCShopSell.Tests
             patrols = new[] { new LayoutPatrolData { id = "p1", nodes = new[] { "s1", "st" } } },
         };
 
-        internal static GameSession Make(long cash = 5000, int minute = 8 * 60, bool emptyBag = true)
+        internal static GameSession Make(long cash = 5000, int minute = 8 * 60, bool emptyBag = true, bool fixedStreetShop = false)
         {
-            CityLayout city = CityLayout.FromData(Layout());
+            var layout = Layout();
+            if (fixedStreetShop) layout.places.First(place => place.id == "tea").business = GameSession.PhoneBusiness;
+            CityLayout city = CityLayout.FromData(layout);
             var s = new GameSession(city, 7, Money.FromYuan(cash), GameTimestamp.From(new GameDate(0), minute));
             if (emptyBag) PackTests.EmptyBag(s);
             return s;
@@ -101,7 +103,10 @@ namespace PCShopSell.Tests
         [Test]
         public void ShopLocationUsesEstimatedDailyPassingPeople()
         {
-            using(var s=Make())Assert.AreEqual(s.FootfallOf(s.PlayerShopPlace).DailyPassers/600.0,s.PlayerShop.LocationFactor,1e-9);
+            using var s = Make();
+            var place = s.PlayerShopPlace;
+            double expected = s.ShopArrivalDemand(place) / (600.0 * ShopSettings.SizeFactor(place.Size));
+            Assert.AreEqual(expected, s.PlayerShop.LocationFactor, 1e-9);
         }
 
         [Test]
@@ -116,7 +121,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void ClosedStreetShop_CannotBeEntered_OwnShopAlways()
+        public void UnleasedShopStaysClosedToVisitors_AndOwnShopCanBeEnteredAfterHours()
         {
             GameSession s = Make(minute: 22 * 60);
             Place tea = s.City.GetPlace("tea");
@@ -127,7 +132,12 @@ namespace PCShopSell.Tests
             Assert.IsNull(s.CurrentPlace);
 
             s.Clock.Restore(s.Clock.Now.Date, 10 * 60);
-            Assert.IsTrue(s.Enter(tea));
+            Assert.IsFalse(s.Enter(tea), "正在营业的普通可租铺位也不能进入");
+            Assert.IsTrue(s.BeginCityTravel(tea.Id));
+            RunTrip(s);
+            Assert.IsNull(s.CurrentPlace, "快捷前往只能停在未承租的铺位门口");
+            Assert.IsNull(s.CityIntent, "到门口后不等待自动进店");
+            Assert.IsTrue(s.SignPlayerWork(tea), "营业时仍可在门口签打工合同");
 
             s.Leave();
             s.Clock.Restore(s.Clock.Now.Date, 23 * 60);
@@ -270,15 +280,15 @@ namespace PCShopSell.Tests
             PartDef cpu = PartCatalog.Get("cpu1");
             Assert.IsTrue(s.StallPrice(stall, cpu) < s.Market.PriceOf(cpu));
             Assert.IsTrue(s.BuyAtStall(stall, cpu, 2));
-            Assert.AreEqual(2, s.Cargo.Count(cpu, true));
+            Assert.AreEqual(2, s.Cargo.Count(cpu));
             Assert.IsFalse(s.BuyAtStall(stall, PartCatalog.Get("ram0"), 1), "这家不卖内存");
             Assert.IsFalse(s.BuyAtStall(stall, PartCatalog.Get("gpu0"), 5), "走路带不了这么多显卡");
 
             Teleport(s, "pc");
-            Assert.AreEqual(2, s.Cargo.Count(cpu, true), "进店不会自动卸货");
+            Assert.AreEqual(2, s.Cargo.Count(cpu), "进店不会自动卸货");
             Assert.IsTrue(s.UnloadBackpack());
-            Assert.AreEqual(0, s.Cargo.Count(cpu, true));
-            Assert.AreEqual(2, s.PlayerShop.Stock.Count(cpu, true));
+            Assert.AreEqual(0, s.Cargo.Count(cpu));
+            Assert.AreEqual(2, s.PlayerShop.Stock.Count(cpu));
         }
 
         [Test]
@@ -293,11 +303,11 @@ namespace PCShopSell.Tests
             (Money fee, int minutes) = s.CourierQuote(true);
             Assert.IsTrue(fee.IsPositive);
             Assert.IsTrue(s.BuyAtStall(stall, cpu, 2));
-            Assert.AreEqual(0, s.Cargo.Count(cpu, true), "叫车的不上身");
-            int before = s.PlayerShop.Stock.Count(cpu, true);
+            Assert.AreEqual(0, s.Cargo.Count(cpu), "叫车的不上身");
+            int before = s.PlayerShop.Stock.Count(cpu);
             s.Leave();
             s.AdvanceClock(minutes + 1);
-            Assert.AreEqual(before + 2, s.PlayerShop.Stock.Count(cpu, true));
+            Assert.AreEqual(before + 2, s.PlayerShop.Stock.Count(cpu));
         }
 
         [Test]
@@ -314,20 +324,21 @@ namespace PCShopSell.Tests
         [Test]
         public void Online_FromPhoneAnywhere_DeliveredNextMorning()
         {
-            GameSession s = Make();
+            using var s = Make();
+            s.EventsEnabled = false;
             PartDef ram = PartCatalog.Get("ram1");
             int before = s.PlayerShop.Stock.CountAll(ram);
             Assert.IsFalse(s.InPlayerShop, "不在店里也能用手机下单");
-            Assert.IsTrue(s.PlaceOnlineOrder("s_star", new[] { (ram, 2) }));
-            Assert.IsFalse(s.PlaceOnlineOrder("s_zhou", new[] { (ram, 1) }), "还没发现这家");
-            s.Leave();
-            s.AdvanceClock(Math.Max(0, s.Clock.MinutesUntil(23 * 60)));
+            Assert.IsTrue(s.PlaceOnlineOrder(Online1788.Shopping.Id, new[] { (ram, 2) }));
+            var tomorrow = s.Clock.Today.AddDays(1);
+            int deliveryMinute = Online1788.DeliveryMinuteOfDay;
+            Assert.AreEqual(GameTimestamp.From(tomorrow, deliveryMinute).TotalMinutes, s.Online.Pending.Single().DeliverAtMinute);
+            s.Clock.Restore(tomorrow, deliveryMinute - 2);
+            s.AdvanceClock(1);
             Assert.AreEqual(before, s.PlayerShop.Stock.CountAll(ram));
-            Teleport(s, "flat");
-            s.Sleep();
-            s.AdvanceClock(2 * 60 + 1);
-            Assert.AreEqual(2, s.Online.RecordOf("s_star").ItemsReceived);
-            Assert.AreEqual(before + 2 - s.Online.RecordOf("s_star").Defects, s.PlayerShop.Stock.CountAll(ram));
+            s.AdvanceClock(1);
+            Assert.IsEmpty(s.Online.Pending);
+            Assert.AreEqual(before + 2, s.PlayerShop.Stock.CountAll(ram));
         }
 
         [Test]
@@ -349,18 +360,22 @@ namespace PCShopSell.Tests
             Assert.IsTrue(s.BuyVehicle(VehicleKind.Tricycle));
             Assert.IsTrue(s.SetVehicle(VehicleKind.Tricycle));
             Assert.AreEqual(40, s.Cargo.Capacity, 1e-9);
-            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), true, 10);
+            s.Cargo.TryAdd(PartCatalog.Get("gpu0"), 10);
             Assert.IsFalse(s.SetVehicle(VehicleKind.Walk), "货太多不能改走路");
         }
 
         [Test]
         public void Police_CatchesTricycleInSight()
         {
-            GameSession s = Make();
-            s.Clock.AdvanceTo(10 * 60);
+            var layout = Layout();
+            // Start within both the officer's sight and the distance they can cover before giving up.
+            layout.nodes.Single(n => n.id == "s1").x = 5;
+            using var s = new GameSession(CityLayout.FromData(layout), 7, Money.FromYuan(5000),
+                GameTimestamp.From(new GameDate(0), 10 * 60));
+            s.EventsEnabled = false;
             Teleport(s, "dealer");
-            s.BuyVehicle(VehicleKind.Tricycle);
-            s.SetVehicle(VehicleKind.Tricycle);
+            Assert.True(s.BuyVehicle(VehicleKind.Tricycle));
+            Assert.True(s.SetVehicle(VehicleKind.Tricycle));
             foreach (Officer o in s.Police.Officers) o.OnDutyToday = true;
             s.Leave();
             s.ArriveAtNode("st");
@@ -470,7 +485,7 @@ namespace PCShopSell.Tests
             using(var restored=GameSession.Load(s.City,saved))
             {
                 Assert.False(restored.IsGameOver);Assert.AreEqual(s.Ledger.Balance,restored.Ledger.Balance);
-                foreach(var line in s.PlayerShop.Stock.Lines())Assert.AreEqual(line.Count,restored.PlayerShop.Stock.Count(line.Part,line.Boxed));
+                foreach(var line in s.PlayerShop.Stock.Lines())Assert.AreEqual(line.Count,restored.PlayerShop.Stock.Count(line.Part));
             }
         }
 
@@ -506,7 +521,7 @@ namespace PCShopSell.Tests
             GameSession s = Make();
             s.Clock.AdvanceTo(10 * 60);
             Teleport(s, "pc");
-            foreach (PartDef p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, true, 1);
+            foreach (PartDef p in PartCatalog.BuildList(0)) s.PlayerShop.Stock.ForceAdd(p, 1);
             var t0 = s.Clock.Now;
             Assert.IsTrue(s.AssembleDisplayPc(0));
             Assert.Greater(t0.MinutesUntil(s.Clock.Now), 0);

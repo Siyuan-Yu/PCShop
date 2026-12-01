@@ -1,0 +1,196 @@
+﻿类别	物品	游戏标识	占地（米）
+可摆家具	旧餐馆加工台	restaurant_prep	1.1 × 0.6
+可摆家具	餐馆炒锅灶台	restaurant_stove	0.8 × 0.65
+可摆家具	小型宠物屋	pet_house_small	3.2 × 2.1
+可摆家具	中型宠物屋	pet_house_medium	4.6 × 2.8
+可摆家具	大型宠物屋	pet_house_large	6 × 3.5
+可摆家具	低档逗猫棒（代养区）	pet_wand_fixture	0.38 × 0.36
+可摆家具	低档软球（代养区）	pet_ball_fixture	0.38 × 0.36
+可摆家具	中档逗猫棒（代养区）	pet_wand_fixture_mid	0.38 × 0.36
+可摆家具	中档软球（代养区）	pet_ball_fixture_mid	0.38 × 0.36
+可摆家具	高档逗猫棒（代养区）	pet_wand_fixture_high	0.38 × 0.36
+可摆家具	高档软球（代养区）	pet_ball_fixture_high	0.38 × 0.36
+可摆家具	旧传菜台	restaurant_pass	1 × 0.5
+可摆家具	餐馆餐桌	restaurant_table	0.85 × 0.85
+可摆家具	收购鉴定台	used_buydesk	1.1 × 0.6
+可摆家具	二手销售展示台	used_display	1 × 0.65
+可摆家具	喷漆台	model_paintbench	1.3 × 0.75
+可摆家具	二手修复台	used_repairbench	1.3 × 0.75
+可摆家具	居家办公台	home_workbench	2 × 0.75
+可摆家具	硬板床	bed_board	2 × 1
+可摆家具	布衣柜	wardrobe_cloth	1.1 × 0.6
+可摆家具	全身镜	fitting_mirror	0.7 × 0.25
+可摆家具	折叠小桌（电饭锅）	table_cooker	1.2 × 0.6
+可摆家具	塑料矮凳	stool	0.4 × 0.4
+可摆家具	坏电风扇	fan_broken	0.45 × 0.45
+可摆家具	电风扇（修好了）	fan_fixed	0.45 × 0.45
+可摆家具	纸箱和塑料盆	junk	0.9 × 0.9
+可摆家具	单门冰箱	fridge_small	0.55 × 0.6
+可摆家具	双门冰箱	fridge	0.75 × 0.7
+可摆家具	弹簧床	bed_spring	2 × 1.1
+可摆家具	实木床 + 乳胶床垫	bed_good	2.1 × 1.3
+可摆家具	实木衣柜	wardrobe_wood	1.4 × 0.6
+可摆家具	落地扇	fan_new	0.45 × 0.45
+可摆家具	二手冷暖空调	aircon	1.1 × 0.3
+可摆家具	窗帘	curtain	1.5 × 0.1
+可摆家具	小地毯	rug	1.6 × 1.2
+可摆家具	绿萝盆栽	plant	0.4 × 0.4
+可摆家具	书桌	desk	1.2 × 0.6
+可摆家具	小沙发	sofa	1.6 × 0.8
+可摆家具	墙上海报	poster	0.7 × 0.05
+可摆家具	纸箱	box	0.6 × 0.5
+可摆家具	门店绿植	shop_plant	0.5 × 0.5
+可摆家具	等候沙发	shop_sofa	1.6 × 0.8
+可摆家具	饮水机	shop_dispenser	0.5 × 0.5
+可摆家具	品牌海报	shop_poster	1 × 0.05
+可摆家具	LED 灯屏	shop_led	1.6 × 0.1
+可摆家具	店铺纸箱	shop_box	0.6 × 0.5
+可摆家具	货架	shelf	1.4 × 0.4
+可摆家具	加固货架	rack_strong	1.4 × 0.4
+可摆家具	重型货架	rack_heavy	1.4 × 0.4
+可摆家具	收银台	shop_counter	2.2 × 0.8
+可摆家具	展示台	shop_display	2.8 × 1.2
+可摆家具	装机操作台	shop_bench	1.3 × 0.7
+可摆家具	大店冷暖空调	aircon_large	1.4 × 0.35
+零售商品	一条好烟	cig	
+零售商品	一条名烟	cig_hi	
+零售商品	两瓶好酒	wine	
+零售商品	两瓶白酒	baijiu	
+零售商品	一箱饮料	drink	
+零售商品	一盒点心	snack	
+零售商品	可乐（瓶）	soda	
+零售商品	一箱水果	fruit	
+零售商品	家常臻选礼盒	visit_hamper	
+零售商品	玫瑰花束	flower_rose	
+零售商品	百合花束	flower_lily	
+零售商品	向日葵花束	flower_sun	
+零售商品	绿植盆栽	flower_pot	
+零售商品	大米（0.5千克/袋）	produce:rice	
+零售商品	青菜	produce:veg	
+零售商品	鸡蛋	produce:egg	
+零售商品	豆腐	produce:tofu	
+零售商品	五花肉	produce:pork	
+零售商品	鲫鱼	produce:fish_crucian	
+零售商品	鲤鱼	produce:fish_carp	
+零售商品	鲈鱼	produce:fish_bass	
+零售商品	白条	produce:fish_white_stripe	
+零售商品	麦穗鱼	produce:fish_topmouth_gudgeon	
+零售商品	鳑鲏	produce:fish_bitterling	
+零售商品	泥鳅	produce:fish_loach	
+零售商品	黄颡鱼	produce:fish_yellow_catfish	
+零售商品	鲶鱼	produce:fish_catfish	
+零售商品	草鱼	produce:fish_grass_carp	
+零售商品	青鱼	produce:fish_black_carp	
+零售商品	鲢鱼	produce:fish_silver_carp	
+零售商品	鳙鱼	produce:fish_bighead_carp	
+零售商品	鳊鱼	produce:fish_bream	
+零售商品	鲴鱼	produce:fish_yellowtail	
+零售商品	翘嘴	produce:fish_culter	
+零售商品	鳜鱼	produce:fish_mandarin	
+零售商品	黑鱼	produce:fish_snakehead	
+零售商品	黄鳝	produce:fish_swamp_eel	
+零售商品	养殖鲟鱼	produce:fish_farmed_sturgeon	
+零售商品	鸡腿汉堡	fast:burger	
+零售商品	香酥炸鸡	fast:chicken	
+零售商品	薯条	fast:fries	
+零售商品	可乐	fast:cola	
+零售商品	鸡肉蔬菜饭	fast:rice	
+零售商品	汉堡炸鸡套餐（含可乐）	fast:combo	
+零售商品	晨湾·邮差小艇	model:harbor:skiff	
+零售商品	晨湾·雾灯巡航船	model:harbor:beacon	
+零售商品	晨湾·潮汐渡轮	model:harbor:tide	
+零售商品	雨巷·纸伞邮差	model:rainbot:courier	
+零售商品	雨巷·钟表修理员	model:rainbot:repairer	
+零售商品	雨巷·夜巡灯手	model:rainbot:nightwatch	
+零售商品	苔园·豆芽访客	model:garden:sprout	
+零售商品	苔园·蘑菇旅人	model:garden:mushroom	
+零售商品	苔园·玻璃花房	model:garden:greenhouse	
+零售商品	星灯·口袋观测站	model:starlight:lamp	
+零售商品	星灯·陨石采样车	model:starlight:rover	
+零售商品	星灯·云上信标塔	model:starlight:tower	
+零售商品	晨湾·远航旗舰	model:harbor:flagship	
+零售商品	雨巷·钟楼工坊	model:rainbot:workshop	
+零售商品	苔园·四季庭院	model:garden:conservatory	
+零售商品	星灯·穹顶天文台	model:starlight:observatory	
+零售商品	巷日·棉风短袖套装	clothing:cotton_short	
+零售商品	巷日·晨练运动套装	clothing:sport_basic	
+零售商品	干净衬衫	clothing:shirt	
+零售商品	巷日·细纹长袖套装	clothing:knit_basic	
+零售商品	巷日·暖棉厚装	clothing:winter_basic	
+零售商品	巷日·冬行厚装	clothing:winter_active	
+零售商品	休闲夹克	clothing:jacket	
+零售商品	远迹·轻途运动装	clothing:trail_light	
+零售商品	远迹·晴昼亚麻套装	clothing:linen_day	
+零售商品	远迹·青石衬衫套装	clothing:shirt_quality	
+零售商品	远迹·山风厚装	clothing:coat_quality	
+零售商品	远迹·会面西装	clothing:formal_quality	
+零售商品	合身西装	clothing:suit	
+零售商品	序章·留白短袖套装	clothing:studio_short	
+零售商品	序章·弧线运动装	clothing:studio_sport	
+零售商品	序章·城市夹克	clothing:studio_jacket	
+零售商品	序章·雪原厚装	clothing:studio_winter	
+零售商品	序章·夜航礼服套装	clothing:studio_formal	
+零售商品	岚序·云隙短袖套装	clothing:lux_short	
+零售商品	岚序·纸庭长袖套装	clothing:lux_shirt	
+零售商品	岚序·轻峰运动装	clothing:lux_sport	
+零售商品	岚序·暮线夹克	clothing:lux_jacket	
+零售商品	岚序·北岸厚装	clothing:lux_winter	
+零售商品	岚序·星序西装	clothing:lux_formal	
+零售商品	基础猫粮	pet:catfood	
+零售商品	基础狗粮	pet:dogfood	
+零售商品	膨润土猫砂	pet:litter	
+零售商品	宠物零食	pet:treat	
+零售商品	逗猫棒	pet:wand	
+零售商品	宠物软球	pet:ball	
+零售商品	牵引绳	pet:leash	
+零售商品	优选猫粮	pet:mid:catfood	
+零售商品	优选狗粮	pet:mid:dogfood	
+零售商品	豆腐猫砂	pet:mid:litter	
+零售商品	陶瓷慢食碗	pet:mid:bowl	
+零售商品	软针梳毛刷	pet:mid:brush	
+零售商品	鲜肉冻干猫粮	pet:high:catfood	
+零售商品	鲜肉冻干狗粮	pet:high:dogfood	
+零售商品	低尘混合猫砂	pet:high:litter	
+零售商品	透气宠物外出包	pet:high:carrier	
+零售商品	厚垫宠物窝	pet:high:bed	
+零售商品	自有拼装模型	model:starlight:company	
+零售商品	自有通勤衫	clothing:company_basic	
+CPU	锐芯 R3-3100	cpu0	
+CPU	锐芯 R5-5600	cpu1	
+CPU	英擎 i7-K70	cpu2	
+主板	鹰嘴 A320M	mb0	
+主板	鹰嘴 B550 战神	mb1	
+主板	禾田 Z790 旗舰	mb2	
+内存	白鲸 DDR4 8G	ram0	
+内存	白鲸 DDR4 16G	ram1	
+内存	雷霆 DDR5 32G	ram2	
+显卡	星耀 GT 550	gpu0	
+显卡	星耀 RX 660	gpu1	
+显卡	星耀 RTX 880	gpu2	
+硬盘	闪存侠 256G	ssd0	
+硬盘	闪存侠 512G	ssd1	
+硬盘	闪存侠 1TB	ssd2	
+电源机箱	铁甲 400W 电源机箱套装	psu0	
+电源机箱	铁甲 550W 电源机箱套装	psu1	
+电源机箱	铁甲 750W 电源机箱套装	psu2	
+旧物市场	老式手上链腕表	oldmarket:watch	
+旧物市场	木壳座钟	oldmarket:clock	
+旧物市场	银色怀表	oldmarket:pocket	
+旧物市场	便携旧收音机	oldmarket:radio	
+旧物市场	老式磁带随身听	oldmarket:cassette	
+旧物市场	木壳有源音箱	oldmarket:speaker	
+旧物市场	爵士黑胶唱片	oldmarket:jazz	
+旧物市场	民谣唱片套装	oldmarket:folk	
+旧物市场	首版唱片收藏盒	oldmarket:record	
+旧物市场	湖城旧街影集	oldmarket:book	
+旧物市场	旧款钢笔礼盒	oldmarket:pen	
+旧物市场	机械相机收藏机	oldmarket:camera	
+二手店收购品	旧台灯	UsedNames[0]	
+二手店收购品	旧音箱	UsedNames[1]	
+二手店收购品	旧腕表	UsedNames[2]	
+二手店收购品	旧装饰摆件	UsedNames[3]	
+二手店收购品	疑似古文物	UsedNames[4]	
+二手店收购品	二手数码相机	UsedNames[5]	
+二手店收购品	二手游戏机	UsedNames[6]	
+二手店收购品	二手高保真音响	UsedNames[7]	
+整机展示	已装整机	按玩家配置动态生成	

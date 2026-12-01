@@ -88,7 +88,7 @@ namespace PCShopSell.Game.UI
                 bool first = i == firstShift;
                 var tile = Ui.Size(Ui.FlatPanel(scheduleDays, "WorkDay_" + i, first ? Ui.SelectedButton(true) : Ui.FlatBand), 0, -1, 1);
                 tile.raycastTarget = false;
-                string note = rest ? "\n<size=14>休息</size>" : first ? i == 0 ? "\n<size=14>明天</size>" : "\n<size=14>首班</size>" : "";
+                string note = rest ? "\n<size=15>休息</size>" : first ? i == 0 ? "\n<size=15>明天</size>" : "\n<size=15>首班</size>" : "";
                 var label = Ui.Label(tile.transform, "<b>" + Ui.WeekdayName(days[i].Weekday) + "</b>" + note, 20, TextAnchor.MiddleCenter,
                     first ? Ui.Good : rest ? Ui.Dim : Ui.TextColor);
                 label.rectTransform.Fill(3);
@@ -113,7 +113,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(footer, "?  出勤说明", () => helpCard.gameObject.SetActive(!helpCard.gameObject.activeSelf), 17), 145, 42)
                 .name = "WorkAttendanceHelpButton";
             Ui.Size(Ui.Rect(footer, "WorkActionSpacer"), 0, -1, 1);
-            bool canSign = S.CurrentPlace == place && S.OffersPlayerWork(place) && (!weekdaysOnly || S.IsWholesalerOpen);
+            bool canSign = S.AtPlayerWorkOffer(place) && S.OffersPlayerWork(place) && (!weekdaysOnly || S.IsWholesalerOpen);
             Ui.Size(Ui.Button(footer, "签一周合同", () =>
             {
                 if (!S.SignPlayerWork(place)) return;

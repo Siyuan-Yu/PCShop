@@ -149,7 +149,7 @@ namespace PCShopSell.Core.Session
             sim.BulkSalePaid += (id, name, total) => RecordAggregateReceipt(shop, "bulk:" + id, name, total, Clock.Today.TotalDays);
             sim.OrderCompleted += o =>
             {
-                Flags.Add("tutorial:build");
+                CompleteQuest(Quests.Get("build"));
                 ContractOrderResult(shop, o, true);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };
@@ -168,6 +168,7 @@ namespace PCShopSell.Core.Session
         /// <summary>临时把“当前店”切到 s 做一件事（后台店的员工干活、自动补货、到货入库），做完切回来。</summary>
         private void WithShop(OwnedShop s, Action a)
         {
+            string authority=ShopAuthorityBlocker(s??_focus);if(authority!=null){Fail(authority);return;}
             if (s == null || s == _focus)
             {
                 a();
@@ -210,6 +211,8 @@ namespace PCShopSell.Core.Session
         /// <summary>退租与结束自营共用办理条件。</summary>
         public string CloseShopBlocker(OwnedShop s)
         {
+            if(ShopAuthorityBlocker(s) is string authority)return authority;
+            if(CompanyOfShop(s)?.ListedDay>=0)return "挂牌公司门店不能按个人名义退租；须先由公司处理业务及合同";
             if (s == null || ShopAt(s.Place) != s) return "这不是你的店";
             if (IsGameOver) return "当前无法办理";
             if (CurrentPlace != s.Place && !InAgency) return "要在这家店里或所属片区中介办理退租";
@@ -422,7 +425,7 @@ namespace PCShopSell.Core.Session
             id = o.Id, contractId = o.ContractId, companyBuildPackage = o.CompanyBuildPackage, tier = o.Tier, priceCents = o.Price.Cents, placedAt = o.PlacedAt.TotalMinutes,
             dueAt = o.DueAt.TotalMinutes, partsReserved = o.PartsReserved, mistakes = o.Mistakes, employeeMinutesLeft = o.EmployeeMinutesLeft,
             employeeAssemblyAptitude = o.EmployeeAssemblyAptitude,
-            reservedPartMask = o.ReservedPartMask, boxedPartMask = o.BoxedPartMask,
+            reservedPartMask = o.ReservedPartMask,
         };
 
         private static BuildOrder FromSave(SaveOrder o) =>
@@ -430,7 +433,7 @@ namespace PCShopSell.Core.Session
             {
                 ContractId = o.contractId, CompanyBuildPackage = o.companyBuildPackage, PartsReserved = o.partsReserved, Mistakes = Math.Max(0, o.mistakes), EmployeeMinutesLeft = Math.Max(0, o.employeeMinutesLeft),
                 EmployeeAssemblyAptitude = Math.Max(0, Math.Min(100, o.employeeAssemblyAptitude)),
-                ReservedPartMask = o.reservedPartMask, BoxedPartMask = o.boxedPartMask,
+                ReservedPartMask = o.reservedPartMask,
             };
     }
 }

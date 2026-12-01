@@ -1,0 +1,691 @@
+{
+  "结果": "通过",
+  "唯一用例数": 97,
+  "通过": 97,
+  "说明": "汇总回归批次与演出专项复查的最新结果；不是同一次运行的97项全通过。",
+  "运行目录": [
+    "D:\\UnityProjects\\PCShop\\_qa-results\\20261129-210645-romance-regression-1540e3",
+    "D:\\UnityProjects\\PCShop\\_qa-results\\20261129-210833-romance-presentation-recheck-5e7e98"
+  ],
+  "用例": [
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_ming\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.3547455
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"lin\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0871986
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_singer\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0921548
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_ning\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0800985
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"momo\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0861846
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_curator\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0905402
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_creator\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.2915549
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"life_designer\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1256002
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"resident_zhaoyu\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0841703
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"resident_dengyue\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0866938
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"resident_zengyu\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0846962
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"resident_jiyun\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0868307
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.EveryStoryCanScheduleItsActualVenueAndKeepAppointmentAfterReload(\"res_student\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0867271
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"lin\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.5324575
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"momo\",False)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.5859136
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"resident_jiyun\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 4.0336885
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_designer\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 15.0948906
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_creator\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 15.5978605
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_ming\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.6214288
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_singer\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 2.9148861
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_ning\",False)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.9687012
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"life_curator\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.4289532
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"resident_zhaoyu\",False)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 3.7535415
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"resident_dengyue\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.2172598
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"resident_zengyu\",False)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.0404515
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"res_student\",True)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.9463711
+    },
+    {
+      "name": "PCShopSell.Tests.GameplayJourneyTests.ScheduledOutingActuallyStartsCompletesAndUnlocksRelationshipChoice(\"res_student\",False)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 1.0038104
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDatePresentationTests.EveryResponseFitsTheSharedDateLayout(1280,720)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1300054
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDatePresentationTests.EveryResponseFitsTheSharedDateLayout(960,600)",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0040087
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDatePresentationTests.LongPerformanceKeepsBlinkingWithoutRepeatingTheGesture(\"life_singer\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0248955
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDatePresentationTests.LongPerformanceKeepsBlinkingWithoutRepeatingTheGesture(\"resident_ningxi\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0069201
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_keeper_phone_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1122179
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_keeper_phone_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0982871
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_keeper_agent_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0978208
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_keeper_agent_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1134006
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_res_student_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0975356
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_res_student_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0977465
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_res_coder_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.097836
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_res_coder_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0966852
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_lin_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0974948
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_lin_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0973646
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_momo_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0979023
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_momo_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1027799
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_ake_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1123259
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_ake_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0981683
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_qiao_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0985292
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_qiao_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0976212
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_ming_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.098108
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_ming_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0980083
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_ning_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.09724
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_ning_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0988129
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_creator_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1109009
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_creator_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0973177
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_singer_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0969324
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_singer_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0967253
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_coach_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0984908
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_coach_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.099924
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_golfer_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0974297
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_golfer_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0976666
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_curator_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.10612
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_curator_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1058678
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_designer_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0998969
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_life_designer_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0986017
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_dengyue_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0985411
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_dengyue_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0972134
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_baiming_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.098176
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_baiming_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1004104
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_zhaoyu_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0976961
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_zhaoyu_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1117354
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_jiyun_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0980261
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_jiyun_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0980511
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_luoya_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0987455
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_luoya_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0973026
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_ningxi_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1002414
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_ningxi_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1039276
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_zengyu_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1098356
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_resident_zengyu_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1146608
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_racer_0_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0991562
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_racer_0_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0987286
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_racer_3_回答0",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1012487
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.续约两章_racer_3_回答1",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1038733
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.ReplayKeepsItsOwnClothVariant(0,\"sun\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0508745
+    },
+    {
+      "name": "PCShopSell.Tests.PartnerDateTests.ReplayKeepsItsOwnClothVariant(1,\"stars\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.048353
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.AuthoredCandidatesAndFamiliarityCurveMatchTheApprovedRules",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0018651
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.LuJoinsTheSharedExpoMeetingWithoutForcingAContactOrRomance",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0541206
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.LuStoryOutingDoesNotGrantExtraFamiliarityAndOlderConfirmedRelationshipCanBeRestored",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1045382
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.RefusalKeepsTheFriendshipAndCooldownSurvivesReload",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1092732
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.RetiredCandidateRemainsAnExistingPartnerButCannotStartRomanceAgain(\"resident_jiangning\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1086762
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.RetiredCandidateRemainsAnExistingPartnerButCannotStartRomanceAgain(\"resident_siyu\")",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0981411
+    },
+    {
+      "name": "PCShopSell.Tests.RomanceConversationTests.TheSameActivityExposesPartnerInteractionsOnlyWhenTogether",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0489396
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_BecomingPartners_PersistsAndSeparationIsRecorded",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1260008
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_BeforeOuting_CannotBeConfessedOrResolved",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0642569
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_CannotStartRomanceWhileAlreadyHavingAnotherPartner",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0645579
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_MissedAppointment_IsMentionedOnceAndDoesNotCountAsOuting",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.0657069
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_OutingAnswerCanBeGivenOnlyOnce_AndIsRecalledAtDecision",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.064619
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_ProgressesInOrder_AndSurvivesReloadAtEachStage",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1957493
+    },
+    {
+      "name": "PCShopSell.Tests.VenueSponsorshipAndStoryTests.Story_StayingFriends_FollowUpIsReadOnlyOnce",
+      "result": "Passed",
+      "message": "",
+      "stack": "",
+      "seconds": 0.1754278
+    }
+  ]
+}

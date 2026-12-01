@@ -51,10 +51,10 @@ namespace PCShopSell.Game.UI
             _onsiteBasketballControls = _onsiteBasketballAimDot = null;
             var panel=w.Root.Find("Panel") as RectTransform;if(w.Fitter!=null)w.Fitter.enabled=false;if(panel!=null){panel.localScale=Vector3.one;panel.Fill();}
             w.Content.GetComponent<VerticalLayoutGroup>().enabled=false;w.Content.Fill();
-            if (s.IsFootballPenalty)
+            if (GameSession.IsVenueSport(S.RunningCityActivity))
             {
                 _onsiteIllustratedBar = false;
-                BuildFootballPenalty(w, s);
+                BuildSportPractice(w, s);
                 return;
             }
             _onsiteIllustratedBar = s.Number is >= 51 and <= 53 && BuildLeisureBackdrop(w.Content, "event_lighthouse_bar");
@@ -122,20 +122,29 @@ namespace PCShopSell.Game.UI
                 };
                 Ui.Label(_onsiteRoundResult, s.Message, 28, TextAnchor.MiddleCenter, resultColor)
                     .rectTransform.Anchor(0, .05f, 1, .62f, 12, 0, 12, 0);
+                // 命中 / 得分：结果卡弹入并喷一小簇礼花（同一回合重建窗口时不重复播）
+                int celebration = s.Round * 1000 + s.Number;
+                if (s.LastSportResult == OnsiteSportResult.Success && _onsiteCelebrated != celebration)
+                {
+                    _onsiteCelebrated = celebration;
+                    UiFx.PopIn(_onsiteRoundResult, .9f, .3f);
+                    UiFx.Confetti(_onsiteRoundResult, new Vector2(0, 10), 22);
+                }
             }
+            else _onsiteCelebrated = -1;
             var activityId = activity.Id;
             void QuitActivity()
             {
                 string explanation = drinkTasting ? "提前离开会结束这次品尝。" : "已付费用会保留。";
                 if (activity.Participants.Length > 0) explanation += "基础好感按实际完成进度结算。";
-                ConfirmAction("提前结束活动", explanation, "确认离开", () => S.CancelCityActivity(activityId, early: true));
+                ConfirmAction("提前结束活动", explanation, "确认离开", () => S.CancelCityActivity(activityId, early: true), danger: true);
             }
             if (!practice || !readyToFinish)
                 Ui.Button(header.transform, practice ? "提前结算" : "提前离开", () =>
             {
-                if (practice) { if (S.FinishOnsiteSport()) ReturnFromOnsitePlay(); }
+                if (practice) FinishOnsiteSportAndReturn();
                 else QuitActivity();
-            }, 19, Ui.ButtonBg, !practice || S.CanFinishOnsiteSport).GetComponent<RectTransform>().Anchor(.85f,.18f,.985f,.8f);
+            }, 19, practice ? Ui.ButtonBg : Ui.ButtonDanger, !practice || S.CanFinishOnsiteSport).GetComponent<RectTransform>().Anchor(.85f,.18f,.985f,.8f);
             var body=Ui.Panel(w.Content,"OnsiteActions",Ui.Chrome);
             body.rectTransform.Anchor(.735f, .22f, .988f, _onsiteIllustratedBar ? .83f : .90f);
             body.gameObject.SetActive(!venueBasketball);
@@ -319,7 +328,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (practice)
                     {
-                        if (S.FinishOnsiteSport()) ReturnFromOnsitePlay();
+                        FinishOnsiteSportAndReturn();
                     }
                     else if (S.FinishManualCityActivity(activityId)) w.Close();
                 }, 22, Ui.ButtonHot).GetComponent<RectTransform>().Anchor(.73f,.2f,.98f,.85f);
@@ -358,7 +367,7 @@ namespace PCShopSell.Game.UI
 
         private string BasketballControlHint(bool readyToFinish) => readyToFinish ? "本场已完成 · 点击「结束并结算」"
             : _onsiteBasketballMouseLook
-            ? "WASD / 方向键移动 · 鼠标转视角\nTab 显示鼠标 · V 重置镜头"
+            ? "WASD / 方向键移动 · 鼠标瞄准\n左键 / 空格蓄力 · V 回正 · Tab 显示鼠标"
             : "Tab 继续瞄准";
 
         private void CaptureBasketballMouse(bool capture)
@@ -403,14 +412,30 @@ namespace PCShopSell.Game.UI
         }
 
         private void FramePhoto(int subject,double yaw,double pitch,double distance,double offset,int exposure)=>S.SetOnsitePhotoFrame(subject,yaw,pitch,distance,offset,exposure);
+        private void FinishOnsiteSportAndReturn()
+        {
+            var activity = S.RunningCityActivity;
+            var shot = S.CurrentOnsite;
+            if (activity == null || shot == null || activity.Id != _onsiteSportActivityId || !S.CanFinishOnsiteSport) return;
+            var session = S;
+            int rounds = shot.Round;
+            string headline = shot.IsFootballPenalty ? $"{shot.Success} 球命中" : shot.IsBasketball ? $"{shot.BasketballPoints} 分"
+                : rounds == 0 ? "未出杆" : shot.Phase == "result" ? $"距目标 {shot.SportTargetError:0.0} 米" : $"最佳距目标 {shot.BestGolfTargetError:0.0} 米";
+            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, S.CityActivityService(activity));
+            string unit = shot.IsFootballPenalty ? "球" : shot.IsBasketball ? "次" : "杆";
+            if (!FinishActivityBeforeShowingSettlement(activity.Id, S.FinishOnsiteSport)) return;
+            var frame = CopySportFrame(_ctrl.OnsiteTexture);
+            _onsiteWindow?.Close();
+            ShowSportReceipt(session, activity, frame, headline, $"已用 {rounds} / {total} {unit}");
+        }
+
         private void ReturnFromOnsitePlay()
         {
             var id = _onsiteSportActivityId;
             _onsiteWindow?.Close();
             var activity = S.CityActivities.FirstOrDefault(item => item.Id == id);
-            if (!GameSession.IsVenueSport(activity) || S.CurrentPlace?.Id != activity.VenueId || S.IsGameOver) return;
-            OpenSportVenue(S.CurrentPlace, null);
-            OpenCityActivitySettlement(activity.Id);
+            if (!GameSession.IsVenueSport(activity) || S.IsGameOver) return;
+            ShowVenueActivitySettlement(activity, S.City.GetPlace(activity.VenueId), "返回球场");
         }
         private void UpdateOnsitePlay(float dt)
         {
@@ -446,8 +471,14 @@ namespace PCShopSell.Game.UI
                     UpdateBasketballControls(s, dt);
                     held |= _onsiteBasketballMouseHeld;
                 }
+                if (s.Number is 57 or 58 && s.Phase is not ("charging" or "flight"))
+                {
+                    if (DirectionalInput.LeftPressed) AdjustGolfAim(-1);
+                    else if (DirectionalInput.RightPressed) AdjustGolfAim(1);
+                }
                 if (held && !_onsiteWasHeld) S.BeginOnsiteCharge();
-                if (!held && _onsiteWasHeld) S.ReleaseOnsiteShot();
+                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot() && s.IsFootballPenalty)
+                    SoundFx.Play(Sfx.Kick);
                 S.StepOnsiteSport(dt);
             }
             _onsiteWasHeld=held;s=S.CurrentOnsite;
@@ -459,13 +490,13 @@ namespace PCShopSell.Game.UI
                 if (_onsiteBasketballControls != null) _onsiteBasketballControls.text = BasketballControlHint(true);
                 if (_onsiteBasketballAimDot != null) _onsiteBasketballAimDot.enabled = false;
             }
-            if(!s.IsFootballPenalty&&OnsiteLayoutKey(s)!=_onsiteLayoutKey&&s.Phase!="charging")_onsiteWindow.RequestRebuild();
+            if(!GameSession.IsVenueSport(runningActivity)&&OnsiteLayoutKey(s)!=_onsiteLayoutKey&&s.Phase!="charging")_onsiteWindow.RequestRebuild();
             bool showRoundResult = _onsiteRoundResult != null && s.Phase == "result";
             if (_onsiteRoundResult != null) _onsiteRoundResult.gameObject.SetActive(showRoundResult);
             if (!_onsiteIllustratedBar) _ctrl.RenderOnsiteScene();
-            if (s.IsFootballPenalty)
+            if (GameSession.IsVenueSport(runningActivity))
             {
-                RefreshFootballPenalty(s);
+                RefreshSportPractice(s);
                 return;
             }
             if (_onsiteStatus != null)

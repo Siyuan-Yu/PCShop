@@ -23,7 +23,7 @@ namespace PCShopSell.Game.UI
 
         private VenueWalkInOrder _venueWalkInOrder;
         private Window _venueActivityCgWindow;
-        private string _finishingActivityCgId;
+        private string _deferredActivitySettlementId;
 
         private static bool HasVenueActivityCg(CityActivity activity) => GameSession.IsRestaurantMeal(activity)
             || GameSession.IsParkWalkActivity(activity);
@@ -46,9 +46,13 @@ namespace PCShopSell.Game.UI
             bool HasUnusedTopic() => topics.Any(topic => !activity.Choices.Contains(topic.ToString()));
             bool choosingTopic = HasUnusedTopic();
             string startText = dining ? "上菜中…" : "走上步道…";
-            string activityText = dining ? (withCompanions ? "和同行者一起用餐…" : "用餐中…")
+            bool returningDate = dining && session.IsLinDinnerDate(activity)
+                && session.LinDinnerDateMemoryDish(GameSession.LinDinnerDatePerson).HasValue;
+            string activityText = returningDate ? "林远航：慢慢吃，等会儿一起走回去。"
+                : dining ? (withCompanions ? "和同行者一起用餐…" : "用餐中…")
                 : (withCompanions ? $"和{string.Join("、", companionNames)}沿步道散步…" : "沿步道散步…");
             float playback = 0f;
+            bool dateSceneOffered = false;
             float duration = hasConversation ? 7f : 4.5f;
             float conversationStop = dining ? 1.4f : duration * .5f;
             _cityActivityHud?.gameObject.SetActive(false);
@@ -61,12 +65,16 @@ namespace PCShopSell.Game.UI
                     .rectTransform.Anchor(.73f, 0, .97f, 1);
 
                 var scene = Ui.Rect(w.Content, dining ? "RestaurantMealCg" : "ParkWalkCg").Anchor(.035f, .12f, .965f, .90f);
-                Action<float> animateScene = dining ? BuildRestaurantMealCg(scene, activity, RestaurantDishArt(definition, activity.ServiceChoice))
+                Action<float> animateScene = dining ? BuildRestaurantMealCg(scene, activity.Participants.Select(p => p.PersonId).ToArray(),
+                        RestaurantDishArt(definition, activity.ServiceChoice))
                     : BuildParkWalkCg(scene, activity, duration, session.CityIsRaining, session.Clock.Now.Hour is >= 18 or < 6);
 
                 var footer = Ui.Panel(w.Content, "ActivityCgFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, .105f);
-                var status = Ui.Label(footer, startText, 19, hasConversation ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
-                status.rectTransform.Anchor(.026f, 0, hasConversation ? .44f : .974f, 1);
+                var status = Ui.Label(footer, startText, 19);
+                status.rectTransform.Anchor(.026f, .54f, hasConversation ? .44f : .974f, .95f);
+                var progress = ActivityProgress.Create(footer, dining ? ActivityProgressKind.Meal : ActivityProgressKind.Walk, dark: true);
+                progress.rectTransform.Anchor(.026f, 0, .026f, 0, 0, 12, -ActivityProgress.Width, -12 - ActivityProgress.Height);
+                progress.SetProgress(playback / duration);
                 RectTransform actions = null;
                 if (hasConversation)
                 {
@@ -101,9 +109,25 @@ namespace PCShopSell.Game.UI
                     if (choosingTopic) playback = Mathf.Min(playback, conversationStop);
                     if (actions != null) actions.gameObject.SetActive(choosingTopic && playback >= .7f);
                     animateScene(playback);
+                    progress.SetProgress(playback / duration);
                     status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop ? "在湖边歇一会儿…" : activityText;
                     if (playback < duration) return;
 
+                    if (!dateSceneOffered && dining && session.IsLinDinnerDate(activity)
+                        && !session.LinDinnerDateMemoryDish(GameSession.LinDinnerDatePerson).HasValue)
+                    {
+                        dateSceneOffered = true;
+                        OpenLinDinnerDate(activity.ServiceChoice, activity);
+                        return;
+                    }
+
+                    if (!dateSceneOffered && !session.IsLinDinnerDate(activity))
+                    {
+                        dateSceneOffered = true;
+                        string detail = dining ? RestaurantDishArt(definition, activity.ServiceChoice)
+                            : activity.VenueId + "/" + (session.CityIsRaining ? "rain" : "dry") + "/" + (session.Clock.Now.Hour is >= 18 or < 6 ? "night" : "day");
+                        if (TryActivityDate(activity, dining ? DateScene.Dinner : DateScene.Walk, detail)) return;
+                    }
                     CompleteVenueActivityCg(w, activity);
                 };
             }, closable: false, scrollContent: false, showTitleBar: false, fullScreen: true);
@@ -114,27 +138,33 @@ namespace PCShopSell.Game.UI
         {
             var session = S;
             var place = session.CurrentPlace;
-            bool finished;
-            _finishingActivityCgId = activity.Id;
-            try { finished = session.FinishManualCityActivity(activity.Id); }
-            finally { _finishingActivityCgId = null; }
-            if (!finished) return;
-
+            if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
             window.Close();
-            if (S != session || session.CurrentPlace != place || session.IsGameOver) return;
+            if (S != session || session.IsGameOver) return;
+            string returnLabel = GameSession.IsRestaurantMeal(activity) ? "返回餐厅"
+                : GameSession.IsParkWalkActivity(activity) ? "返回公园" : "返回游乐园";
+            ShowVenueActivitySettlement(activity, place, returnLabel);
+        }
+
+        private bool FinishActivityBeforeShowingSettlement(string activityId, Func<bool> finish)
+        {
+            string previous = _deferredActivitySettlementId;
+            _deferredActivitySettlementId = activityId;
+            try { return finish(); }
+            finally { _deferredActivitySettlementId = previous; }
+        }
+
+        private void ShowVenueActivitySettlement(CityActivity activity, Place place, string returnLabel)
+        {
+            var session = S;
             void ReturnToVenue()
             {
-                if (S == session && session.CurrentPlace == place && place.Kind != PlaceKind.Home && !session.IsGameOver && !AnyModalOpen)
-                    OpenCityVenue(place);
+                if (S == session && session.CurrentPlace == place && place != null && place.Kind != PlaceKind.Home
+                    && !session.IsGameOver && !AnyModalOpen) OpenCityVenue(place);
             }
 
-            if (activity.State == CityActivityPhase.Completed && activity.Participants.Length == 0 && GameSession.IsRestaurantMeal(activity))
-            {
-                OpenCityActivitySettlement(activity.Id, ReturnToVenue);
-                return;
-            }
-            ReturnToVenue();
-            OpenActivityFarewell(activity);
+            if (string.IsNullOrEmpty(activity?.SettlementSummary)) ReturnToVenue();
+            else OpenCityActivitySettlement(activity.Id, ReturnToVenue, returnLabel);
         }
 
         private static string RestaurantDishArt(CityActivityDefinition definition, int choice)
@@ -142,9 +172,11 @@ namespace PCShopSell.Game.UI
             if (definition.Id == "hotpot") return "prop_hotpot";
             if (definition.Id == "snack") return choice == 0 ? "prop_noodles" : "prop_tastingtofu";
             if (definition.Id is "dinner" or "dinner_tier2" or "dinner_tier3" or "dinner_tier4")
-                return choice == 0 ? "prop_meal" : "prop_stew";
+                return DinnerDishArt(choice);
             return "prop_stew";
         }
+
+        private static string DinnerDishArt(int choice) => choice == 0 ? "prop_meal" : "prop_stew";
 
         private static RectTransform BuildActivityCgFrame(Transform parent, string name, Texture2D background)
         {
@@ -156,23 +188,25 @@ namespace PCShopSell.Game.UI
             return scene;
         }
 
-        private static Action<float> BuildRestaurantMealCg(Transform parent, CityActivity activity, string dishArt)
+        private Action<float> BuildRestaurantMealCg(Transform parent, string[] guests, string dishArt, bool dateScene = false, bool sharedDish = false)
         {
             var background = Resources.Load<Texture2D>("EventCg/friend_meal");
             var scene = BuildActivityCgFrame(parent, "DiningTable", background);
             if (background != null) EventCgImage(scene, "RestaurantInterior", background, true);
 
             const float tableEdge = .28f;
-            var guests = activity.Participants;
             float portraitWidth = Mathf.Min(.28f, .86f / Mathf.Max(1, guests.Length));
+            RectTransform companionSeat = null;
             for (int i = 0; i < guests.Length; i++)
             {
-                var portrait = ScenePersonTexture(guests[i].PersonId, true, out bool seated);
+                string personId = guests[i];
+                var portrait = ScenePersonTexture(personId, true, out bool seated);
                 if (portrait == null) continue;
                 float center = guests.Length == 1 ? .73f : Mathf.Lerp(.43f, .86f, i / (float)(guests.Length - 1));
                 var seat = Ui.Rect(scene, "DiningCompanion").Anchor(center - portraitWidth * .5f, tableEdge,
                     center + portraitWidth * .5f, .95f);
-                var image = EventCgImage(seat, guests[i].PersonId, portrait);
+                companionSeat = seat;
+                var image = EventCgImage(seat, personId, portrait);
                 image.rectTransform.pivot = new Vector2(.5f, 0f);
                 if (!seated)
                 {
@@ -187,12 +221,36 @@ namespace PCShopSell.Game.UI
             var dishes = tabletop.gameObject.AddComponent<CanvasGroup>();
             dishes.alpha = 0;
             dishes.blocksRaycasts = false;
+            if (dateScene)
+            {
+                dishes.alpha = 1;
+                Dish(dishArt, .17f, .03f, .45f, .25f);
+                Dish("prop_tastingtofu", .77f, .074f, .93f, .22f);
+                var bowl = Dish("prop_tastingrice", .60f, .14f, .76f, .28f);
+                return BuildLinDinnerShots(scene, bowl);
+            }
             if (guests.Length > 0 || dishArt == "prop_hotpot")
             {
                 Dish("prop_tastingrice", .27f, .125f, .44f, .278f);
                 Dish("prop_tastingtofu", .69f, .101f, .88f, .265f);
             }
-            Dish(dishArt, .35f, .035f, .75f, .322f);
+            var mainDish = Dish(dishArt, .35f, .035f, .75f, .322f);
+            if (sharedDish)
+            {
+                dishes.alpha = 1;
+                return t =>
+                {
+                    float reach = DateEase(t, 1.0f, 3.1f);
+                    float lean = DateEase(t, .6f, 1.7f) * (1 - DateEase(t, 2.5f, 4f));
+                    if (mainDish != null)
+                    {
+                        mainDish.Anchor(.46f - .17f * reach, .10f - .075f * reach, .76f - .055f * reach, .32f - .025f * reach);
+                        mainDish.localEulerAngles = Vector3.forward * Mathf.Lerp(9, -4, reach);
+                    }
+                    if (companionSeat != null) companionSeat.localEulerAngles = Vector3.forward * (3 * lean);
+                    tabletop.localScale = Vector3.one * (1 + .026f * DateEase(t, 2.3f, 5.5f));
+                };
+            }
             return elapsed =>
             {
                 float served = Mathf.SmoothStep(0, 1, elapsed / .7f);
@@ -200,13 +258,47 @@ namespace PCShopSell.Game.UI
                 tabletop.anchoredPosition = new Vector2(0, 18f * (1 - served));
             };
 
-            void Dish(string resource, float left, float bottom, float right, float top)
+            RectTransform Dish(string resource, float left, float bottom, float right, float top)
             {
                 var texture = Resources.Load<Texture2D>("EventCg/" + resource);
-                if (texture == null) return;
+                if (texture == null) return null;
                 var holder = Ui.Rect(tabletop, resource).Anchor(left, bottom, right, top);
                 EventCgImage(holder, "Dish", texture);
+                return holder;
             }
+        }
+
+        private static Action<float> BuildLinDinnerShots(RectTransform scene, RectTransform bowl)
+        {
+            var phoneArt = Resources.Load<Texture2D>("EventCg/prop_messagephone");
+            RawImage phone = phoneArt == null ? null : EventCgImage(
+                Ui.Rect(scene, "DinnerPhone").Anchor(.78f, .20f, .85f, .39f), "Phone", phoneArt);
+            var closeUpArt = Resources.Load<Texture2D>("EventCg/Relationships/lin");
+            RawImage closeUp = closeUpArt == null ? null : EventCgImage(scene, "SecondBowlCloseUp", closeUpArt, true);
+            return elapsed =>
+            {
+                if (phone != null)
+                {
+                    float down = Ease(.30f, 1.4f);
+                    var holder = (RectTransform)phone.transform.parent;
+                    holder.Anchor(.78f + .02f * down, .20f - .10f * down, .85f + .02f * down, .39f - .10f * down);
+                    phone.rectTransform.localEulerAngles = new Vector3(0, 0, -13f - 53f * down);
+                    phone.rectTransform.localScale = new Vector3(1, Mathf.Max(.08f, Mathf.Abs(Mathf.Cos(Mathf.PI * down))) * (1f - .45f * down), 1);
+                    phone.color = down < .5f ? Color.white : new Color(.20f, .18f, .16f);
+                }
+                if (bowl != null)
+                {
+                    float push = Ease(1.65f, 3.25f);
+                    bowl.Anchor(.60f - .14f * push, .14f - .10f * push, .76f - .10f * push, .28f - .04f * push);
+                }
+                if (closeUp != null)
+                {
+                    closeUp.color = new Color(1, 1, 1, Ease(3.0f, 3.55f));
+                    closeUp.rectTransform.localScale = Vector3.one * (1f + .045f * Ease(3.3f, 6f));
+                }
+
+                float Ease(float start, float end) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, elapsed));
+            };
         }
 
         private static Action<float> BuildParkWalkCg(Transform parent, CityActivity activity, float duration, bool raining, bool evening)
@@ -238,6 +330,15 @@ namespace PCShopSell.Game.UI
             w.RequestRebuild();
         }
 
+        private bool ShowVenueOrderRosterPerson(Window w, CityPersonState person)
+        {
+            var order = _venueWalkInOrder;
+            return order?.Window != w || person.Task == CityPersonTask.Working || CanJoinVenueOrder(order, person.PersonId);
+        }
+
+        private bool CanJoinVenueOrder(VenueWalkInOrder order, string personId) =>
+            (!order.LockedGuests || order.Guests.Contains(personId)) && S.WalkInVenueCompanionBlocker(personId, order.Definition) == null;
+
         private bool BuildVenueWalkIn(Window w, Transform parent)
         {
             var order = _venueWalkInOrder;
@@ -250,13 +351,14 @@ namespace PCShopSell.Game.UI
             var unitPrice = S.VenuePlayerPrice(def, order.Choice);
             if (bar) Line(parent, "和谁一起喝", 19, Ui.Accent);
             var title = Ui.Row(parent, 38, 8);
+            AddVenueServiceIcon(title, def, order.Choice, 38);
             Ui.Size(Ui.Label(title, GameSession.VenueServiceName(def, order.Choice), 23, color: Ui.Accent), 0, 38, 1);
             Ui.Size(Ui.Label(title, $"{count} / {limit} 人（含你）", 17, TextAnchor.MiddleRight, Ui.Accent), 134, 38);
 
             string priceUnit = def.Id == GameSession.ParkRowingActivityId ? "／条船" : def.FixedGroupPrice ? "／整场" : "／人";
             Line(parent, $"{def.Minutes} 分钟 · " + (unitPrice.IsPositive ? unitPrice + priceUnit : "免费"), 16, Ui.Dim);
             var people = order.LockedGuests ? order.Guests.ToArray() : S.PeopleInPlace(def.VenueId)
-                .Where(p => S.WalkInVenueCompanionBlocker(p.PersonId, def) == null)
+                .Where(p => CanJoinVenueOrder(order, p.PersonId))
                 .Select(p => p.PersonId).Concat(order.Guests).Distinct().ToArray();
             if (people.Length == 0)
                 Para(parent, "现在没有可以一起参加的人。", 16, Ui.Dim);
@@ -307,7 +409,7 @@ namespace PCShopSell.Game.UI
             string reason = S.VenueServiceBlocker(def.Id, order.Choice, walkInCompanions: order.Guests, playerTreat: order.PlayerTreat);
             if (reason != null) Para(parent, reason, 15, Ui.Warn);
             var actions = Ui.Row(parent, 44, 8);
-            Ui.Size(Ui.Button(actions, "返回", () => { _venueWalkInOrder = null; w.RequestRebuild(); }, 17), 100, 42);
+            Ui.Size(Ui.Button(actions, "返回", () => { _venueWalkInOrder = null; w.RequestRebuild(); }, 17, Ui.ButtonSecondary), 100, 42);
             string start = bar ? (count == 1 ? "自己喝" : "一起喝") : count == 1 ? "自己开始" : "一起开始";
             Ui.Size(Ui.Button(actions, start, () =>
             {

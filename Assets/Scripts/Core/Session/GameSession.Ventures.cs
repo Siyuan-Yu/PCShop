@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Session
         {
             string protection = CommercialPremisesBlocker(City.HasPlace(placeId) ? City.GetPlace(placeId) : null);
             if (protection != null) return protection;
-            if(kind=="cars" && DistrictAccessTier<1)return "二手车行需要先解锁社区片区";
+            if(kind=="cars" && DistrictAccessTier<1)return "二手车行需要先解锁桥东片区";
             var d = Ventures.Get(kind); var l = _listings.Find(x => x.PlaceId == placeId);
             if (!HasShop) return "先把主店开起来";
             if (d == null || l == null || l.OpenDay > Clock.Today.TotalDays || l.CloseDay < Clock.Today.TotalDays) return "请选择当前可签约的空铺";
@@ -39,7 +39,7 @@ namespace PCShopSell.Core.Session
             if (_ventures.Count(x => !IsParkVenture(x)) >= 6) return "最多管理 6 家委托经营的门店";
             if (PlayerShop.Reputation < d.MinReputation) return $"名望需要 {d.MinReputation:0}";
             if ((kind == "esports" || kind == "stay") && l.Size == ShopSize.Small) return "该业态需要中型或大型铺面";
-            if (d.HardwareCount > 0 && PartCatalog.BuildList(d.HardwareTier).Any(p => PlayerShop.Stock.CountAll(p) < d.HardwareCount)) return $"主店需备齐 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}散件";
+            if (d.HardwareCount > 0 && PartCatalog.BuildList(d.HardwareTier).Any(p => PlayerShop.Stock.CountAll(p) < d.HardwareCount)) return $"主店需备齐 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件";
             if (Ledger.Balance < VentureOpeningCost(l, d)) return "现金不足（含装修、首周租金、押金、中介费和 5,000 周转金）";
             return null;
         }
@@ -58,7 +58,7 @@ namespace PCShopSell.Core.Session
             _ventures.Add(new ManagedVenture { PlaceId = placeId, Kind = kind, OpenDay = Clock.Today.TotalDays, LastSettledDay = Clock.Today.TotalDays,
                 CapitalCents = capital.Cents, DepositCents = RealEstate.Deposit(l.Rent).Cents, RentCents = l.Rent.Cents, RentStartDay = Clock.Today.TotalDays, ReserveCents = 500000 });
             _vacant.Remove(placeId); _listings.Remove(l);
-            Flags.Add("tutorial:branch");
+            CompleteQuest(Quests.Get("branch"));
             Say(d.Name + "已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
             return true;
         }

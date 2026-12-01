@@ -8,6 +8,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
+using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
@@ -91,7 +92,7 @@ namespace PCShopSell.Core.Session
             StoreOrTemp(shop, FurnitureCatalog.Get(id)?.WeightKg ?? 0, count, n => BoxOf(shop).AddFurniture(id, n), n => TempOf(shop).AddFurniture(id, n));
 
         public RoomSpec ShopRoom => RoomSpec.ForShop(PlayerShop.Size);
-        public RoomSpec ResidenceRoom => RoomSpec.ForResidence(HomeTier);
+        public RoomSpec ResidenceRoom => RoomSpec.ForResidence(HomeTier, Home?.HousingForm ?? ResidenceForm.Standard);
 
         // ---------- 家里的效果 ----------
 
@@ -100,22 +101,21 @@ namespace PCShopSell.Core.Session
 
         /// <summary>睡眠质量倍数：摆出来的最好的床 + 空调/风扇/窗帘 + 装饰分（上限 +0.08）。没有床只能睡地上。</summary>
         public double HomeSleepQuality => HasSecondaryResidenceWarehouse
-            ? BedSleepQuality(PlacedDefs(SecondaryLayoutHere())) + ResidentialTier(CurrentPlace) * .08
+            ? ResidenceSleepQuality(SecondaryLayoutHere(), CurrentPlace.Id, ResidentialTier(CurrentPlace))
             : PrimaryHomeSleepQuality;
 
         private static double BedSleepQuality(IEnumerable<FurnitureDef> defs) =>
             defs.Where(d => d.Role == FurnitureRole.Bed).Select(d => d.BedQuality).DefaultIfEmpty(NoBedSleepQuality).Max();
 
-        public double PrimaryHomeSleepQuality
+        public double PrimaryHomeSleepQuality => ResidenceSleepQuality(_homeLayout, Home.Id, HomeTier);
+
+        private double ResidenceSleepQuality(IEnumerable<PlacedFurniture> layout, string placeId, int tier)
         {
-            get
-            {
-                var defs = PlacedDefs(_homeLayout).ToList();
-                double bed = BedSleepQuality(defs);
-                double bonus = defs.Where(d => !CityWeather.IsDevice(d.Id)).Sum(d => d.SleepBonus);
-                double appeal = defs.Sum(d => d.Appeal);
-                return bed + bonus + HomeSeasonalFacilityBonus + Math.Min(0.08, 0.01 * appeal) + HomeTier * .08;
-            }
+            var defs = PlacedDefs(layout).ToList();
+            double bed = BedSleepQuality(defs);
+            double bonus = defs.Where(d => !CityWeather.IsDevice(d.Id)).Sum(d => d.SleepBonus);
+            double appeal = defs.Sum(d => d.Appeal);
+            return bed + bonus + SeasonalSleepFacilityBonus(placeId) + Math.Min(0.08, 0.01 * appeal) + tier * .08;
         }
 
         /// <summary>每月水电（摆出来的电器）。</summary>
@@ -175,12 +175,12 @@ namespace PCShopSell.Core.Session
                 case ParcelKind.Furniture:
                     FurnitureDef f = FurnitureCatalog.Get(id);
                     if (f == null || f.Starter) return false;
-                    if (f.Id == HomeWorkbenchId) return Fail("居家办公台在米家出售。");
+                    if (f.Id == HomeWorkbenchId) return Fail("居家办公台在新桥数码出售。");
                     name = f.Name;
                     break;
                 case ParcelKind.Outfit:
                     OutfitDef o = Outfits.Get(id);
-                    if (o == null || id == Outfits.Default) return false;
+                    if (o == null || o.StarterOnly) return false;
                     if (_ownedOutfits.Contains(id) || _parcels.Any(p => p.Kind == ParcelKind.Outfit && p.Id == id)) return Fail("这件已经有了（或者在路上）。");
                     name = o.Name;
                     count = 1;
@@ -190,7 +190,7 @@ namespace PCShopSell.Core.Session
                     if (gd == null) return false;
                     if (ClothingProducts.IsClothing(id)) return Fail("个人衣服请在网购衣服分类下单；经营服装请从线下服装货源进货。");
                     if (gd.LimitedEdition) return Fail("限定模型需在漫展现场采购，普通网购不出售。 ");
-                    if (FishingCatalog.RequiresCatch(gd.IngredientId)) return Fail("这种鱼不在售，可以自己钓到。");
+                    if (FishingCatalog.HasCatchBonus(gd.IngredientId)) return Fail("请到农贸市场查看本周到货，也可以自己钓。");
                     name = gd.Name;
                     break;
                 default:
@@ -447,6 +447,10 @@ namespace PCShopSell.Core.Session
 
         public int HomeCookingIngredientCount(string id) =>
             HomeCookingSupplies().Sum(source => source.IngredientCount(id));
+
+        public string HomeCookingFishWorkEffect(string fishId) =>
+            HomeCookingSupplies().Select(source => source.NextIngredient(fishId))
+                .FirstOrDefault(batch => batch != null) is { MarketFish: false } ? FishMealWorkEffect(fishId) : null;
 
         /// <summary>用电饭锅开始焖一锅饭（要有小桌上的电饭锅）。点了就开始，40 分钟后才好，期间锅里不能动；人可以去干别的。</summary>
         public bool CookRice(double kg, string ingredientId, string fishId = null)
@@ -763,13 +767,15 @@ namespace PCShopSell.Core.Session
 
         private static SaveBatch[] ToSave(IEnumerable<FoodBatch> l) =>
             l.Select(b => new SaveBatch { id = b.Id, name = b.Name, hunger = b.Hunger, health = b.Health, count = b.Count,
-                expireDay = b.ExpireDay, chilled = b.Chilled, chilledDays = b.ChilledDays, fishPotRewardId = b.FishPotRewardId }).ToArray();
+                expireDay = b.ExpireDay, chilled = b.Chilled, chilledDays = b.ChilledDays, fishPotRewardId = b.FishPotRewardId,
+                marketFish = b.MarketFish }).ToArray();
 
         private static FoodBatch FromSaveBatch(SaveBatch b)
         {
             // Preserve historical deadlines as saved; loading must never extend shelf life.
             return new FoodBatch { Id = b.id, Name = b.name, Hunger = b.hunger, Health = b.health,
-                Count = b.count, ExpireDay = b.expireDay, Chilled = b.chilled, ChilledDays = b.chilledDays, FishPotRewardId = b.fishPotRewardId };
+                Count = b.count, ExpireDay = b.expireDay, Chilled = b.chilled, ChilledDays = b.chilledDays, FishPotRewardId = b.fishPotRewardId,
+                MarketFish = b.marketFish };
         }
 
         private static void FromSave(SaveBatch[] a, List<FoodBatch> into, bool rawIngredients = false, bool append = false)
@@ -830,7 +836,7 @@ namespace PCShopSell.Core.Session
                 boxFurnIds = HomeBox.FurnitureLines.Select(kv => kv.Key).ToArray(),
                 boxFurnCounts = HomeBox.FurnitureLines.Select(kv => kv.Value).ToArray(),
                 boxPartIds = HomeBoxParts.Lines().Select(l => l.Part.Id).ToArray(),
-                boxPartBoxed = HomeBoxParts.Lines().Select(l => l.Boxed).ToArray(),
+
                 boxPartCounts = HomeBoxParts.Lines().Select(l => l.Count).ToArray(),
                 mallStashIds = _mallStash.Select(l => l.Id).ToArray(),
                 mallStashCounts = _mallStash.Select(l => l.Count).ToArray(),
@@ -962,7 +968,7 @@ namespace PCShopSell.Core.Session
             string[] bp = h.boxPartIds ?? Array.Empty<string>();
             for (int i = 0; i < bp.Length; i++)
                 if (PartCatalog.Exists(bp[i]) && h.boxPartCounts != null && i < h.boxPartCounts.Length)
-                    HomeBoxParts.ForceAdd(PartCatalog.Get(bp[i]), h.boxPartBoxed != null && i < h.boxPartBoxed.Length && h.boxPartBoxed[i], h.boxPartCounts[i]);
+                    HomeBoxParts.ForceAdd(PartCatalog.Get(bp[i]), h.boxPartCounts[i]);
             string[] fids = h.packFurnIds ?? Array.Empty<string>();
             for (int i = 0; i < fids.Length; i++)
                 if (h.packFurnCounts != null && i < h.packFurnCounts.Length) Backpack.AddFurniture(fids[i], h.packFurnCounts[i]);

@@ -213,6 +213,11 @@ namespace PCShopSell.Tests
                     Find("DialogueContinue").onClick.Invoke();
                     Assert.AreEqual("community.meeting",s.CurrentDistrictNode.Id,"Reading the explanation must not accept the commission");
                     var accept=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>(b.GetComponentInChildren<Text>()?.text??"")=="接受寻找三页商铺图的委托");
+                    var later = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Button>()).Single(b => b.GetComponentInChildren<Text>()?.text == "我再想想");
+                    Canvas.ForceUpdateCanvases();
+                    var acceptCaption = accept.GetComponentInChildren<Text>();
+                    Assert.That(acceptCaption.rectTransform.rect.width, Is.GreaterThanOrEqualTo(acceptCaption.preferredWidth));
+                    Assert.That(accept.transform.position.y, Is.GreaterThan(later.transform.position.y));
                     Assert.True(accept.interactable);accept.onClick.Invoke();
                     Assert.AreEqual("community.clue",s.CurrentDistrictNode.Id);
                     Assert.False(s.AtCurrentDistrictMeeting);

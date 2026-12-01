@@ -7,72 +7,159 @@ namespace PCShopSell.Game.Runtime
         private static void ModernGardenVilla(Transform root,float w,float d,float configuredHeight,int seed)
         {
             int variant=(seed&int.MaxValue)%3;
-            Color white=ArtDirection.Hex(variant==0?"E4D7C3":variant==1?"D7C6AE":"C9D0CD");
-            Color dark=ArtDirection.Hex("3D5365"),wood=ArtDirection.Hex("A37955"),paving=ArtDirection.Hex("D5C6AB");
-            float floor=2.7f,h=floor*3,bw=w*.72f,bd=d*.37f,z=d*.73f,front=z-bd/2;
+            Color white=ArtDirection.Hex(variant==0?"EDF2EF":variant==1?"E3EDF0":"D8E5E5");
+            Color dark=ArtDirection.Hex("3D5365"),wood=ArtDirection.Hex("A37955"),paving=ArtDirection.Hex("D0DCDC");
+            float compact=1-Mathf.InverseLerp(16,24,w);
+            float floor=3.0f,h=floor*3,bw=w*Mathf.Lerp(.83f,.89f,compact),bd=d*Mathf.Lerp(.42f,.54f,compact);
+            float z=d*Mathf.Lerp(.70f,.685f,compact),front=z-bd/2;
             Prims.Box(root,"PrivateEstateLawn",new Vector3(0,.045f,d/2),new Vector3(w,.09f,d),
                 IndustrialMaterials.Surface("meadow",Lawn,new Vector2(w/25,d/25)));
             Prims.Box(root,"StoneTerrace",new Vector3(0,.14f,d*.37f),new Vector3(w*.85f,.18f,d*.36f),
-                IndustrialMaterials.Surface("paving",paving,new Vector2(w/5,d/10)));
-            Box(root,"GroundFloor",new Vector3(0,floor/2+.2f,z),new Vector3(bw,floor,bd),white,true);
+                DistrictFinishes.Tile("pearlCeramic",new Vector2(w*.85f/6.4f,d*.36f/4.8f),ArtDirection.Hex("D4DEE0")));
+            var innerWall=DistrictFinishes.Tile("brushedAlloy",Vector2.one,ArtDirection.Hex("48625E"));
+            void Storey(string name,Vector3 at,Vector3 size)
+            {
+                // Recess the visible envelope without shrinking the building's collision footprint.
+                var recessed=size-new Vector3(1.76f,0,1.76f);
+                var shell=Prims.Box(root,name,at,recessed,innerWall,true);
+                shell.GetComponent<BoxCollider>().size=new Vector3(size.x/recessed.x,1,size.z/recessed.z);
+            }
+            Storey("GroundFloor",new Vector3(0,floor/2+.2f,z),new Vector3(bw,floor,bd));
             Box(root,"GroundFloorPlinth",new Vector3(0,.26f,z),new Vector3(bw+.3f,.3f,bd+.25f),dark);
             // A smaller, shifted upper storey leaves a real terrace and an overhanging wing.
-            float upperW=bw*(variant==1?.61f:.73f),upperD=bd*.88f,upperX=(variant==2?1:-1)*bw*.13f;
-            Box(root,"CantileverFloor",new Vector3(upperX,floor+.38f,z-.1f),new Vector3(upperW+.65f,.3f,upperD+.7f),white);
-            Box(root,"UpperStorey",new Vector3(upperX,floor*1.5f+.5f,z),new Vector3(upperW,floor,upperD),white,true);
-            Box(root,"SecondFloorRoofTerrace",new Vector3(upperX,floor*2+.59f,z),new Vector3(upperW+.65f,.24f,upperD+.7f),white);
-            Box(root,"SecondFloorShadowGap",new Vector3(upperX,floor*2+.44f,z),new Vector3(upperW+.25f,.1f,upperD+.25f),dark);
-            ModernGlazing(root,new Vector3(0,1.65f,front-.065f),bw*.84f,2.15f,0,dark);
-            ModernGlazing(root,new Vector3(upperX,floor+1.72f,z-upperD/2-.065f),upperW*.84f,2.0f,0,dark);
+            float upperW=bw*Mathf.Lerp(variant==1?.86f:.91f,.86f,compact),upperD=bd*Mathf.Lerp(.97f,.88f,compact);
+            float upperX=(variant==2?1:-1)*bw*Mathf.Lerp(.13f,.022f,compact);
+            float upperZ=z-Mathf.Lerp(1.15f,.64f,compact);
+            var ceramic = DistrictFinishes.Tile("pearlCeramic",new Vector2(2,2),white);
+            var planterStone=DistrictFinishes.Tile("cutStone",new Vector2(3,2),ArtDirection.Hex("9BAD9C"));
+            var satinAlloy=DistrictFinishes.Tile("brushedAlloy",Vector2.one,ArtDirection.Hex("A1B7BA"));
+            var insetTrim=Mats.Lit(ArtDirection.Hex("8FC8C8"),.45f,.22f);
+            var glassEdge=Mats.Lit(ArtDirection.Hex("85B9B4"),.44f,.24f);
+            var garden = new MiniatureDetailMesh();
+            var borders = new StreetPlanting(maintained:true);
+            Storey("UpperStorey",new Vector3(upperX,floor*1.5f+.5f,upperZ),new Vector3(upperW,floor,upperD));
+            float firstY=floor+.38f, secondY=floor*2+.59f;
+            float terraceDepth=bd+2.05f, terraceWidth=bw+1.42f;
+            Vector3 first=new Vector3(0,firstY,z-.60f);
+            Vector3 second=new Vector3(upperX*.55f,secondY,z-.53f);
+            void Terrace(Vector3 at,float width,float depth,int level)
+            {
+                GardenStructures.Plate(root,"悬挑板阴缝",at-Vector3.up*.21f,new Vector3(width-.10f,.22f,depth-.11f),innerWall,sculpted:true);
+                GardenStructures.Plate(root,"弧形白瓷露台",at,new Vector3(width,.28f,depth),ceramic,sculpted:true);
+                // Large porcelain panels return to the curved nosing. The recessed rim
+                // catches daylight while the sheltered floor holds a cooler, softer reflection.
+                var porcelain=DistrictFinishes.Tile("pearlCeramic",new Vector2(width/6.4f,depth/4.8f),ArtDirection.Hex("ADC3C8"));
+                GardenStructures.Plate(root,"拉丝铝封边",at+Vector3.up*.151f,new Vector3(width-.10f,.033f,depth-.10f),satinAlloy,sculpted:true);
+                GardenStructures.Plate(root,"退台哑光瓷板",at+Vector3.up*.178f,new Vector3(width-.21f,.043f,depth-.21f),porcelain,sculpted:true);
+                GardenStructures.WingInlay(root,"露台嵌条",at+Vector3.up*.204f,width-.21f,depth-.21f,insetTrim);
+                GardenStructures.BalconyGlass(root,garden,at,width,depth,glassEdge);
+                var rear=at+new Vector3(0,.81f,depth*.472f);
+                garden.Box(rear,new Vector3(width*.58f,.075f,.084f),glassEdge);
+                foreach(int post in new[]{-2,-1,0,1,2})
+                    garden.Box(rear+new Vector3(post*width*.138f,-.31f,0),new Vector3(.048f,.62f,.058f),innerWall);
+                for(int j=0;j<3;j++)
+                {
+                    float fraction=(level==1?-.19f:.16f)+(j-1)*.047f;
+                    var foot=GardenStructures.FrontEdge(at,width,depth,fraction)+new Vector3(0,.23f,.39f);
+                    garden.Box(foot-Vector3.up*.08f,new Vector3(width*.056f,.25f,.53f),planterStone);
+                    borders.Add(j==1?PlantSpecies.Spirea:PlantSpecies.Hydrangea,foot,1.27f,.94f,level*9+j/2);
+                }
+                foreach(int side in new[]{-1,1})
+                {
+                    // The planters follow the real curved terrace and return along its short sides.
+                    // Massed leaves sit above the sill while the middle bays stay open to the rooms.
+                    for(int j=0;j<4;j++)
+                    {
+                        var rim=GardenStructures.FrontEdge(at,width,depth,side*(.46f-j*.056f));
+                        var foot=rim+new Vector3(-side*.17f,.23f,.32f);
+                        var species=j==2?PlantSpecies.Boxwood:PlantSpecies.Hydrangea;
+                        garden.Box(foot-Vector3.up*.07f,new Vector3(width*.064f,.25f,.52f),planterStone);
+                        borders.Add(species,foot,1.43f,1.03f+.15f*(j%2),(seed%97)+side*3+level*5);
+                        if(j%2==0)
+                            borders.Add(PlantSpecies.Broadleaf,foot+new Vector3(0,-.13f,-.19f),.72f,.57f,j+level*23);
+                    }
+                    for(int j=0;j<6;j++)
+                    {
+                        float fraction=-.20f+j*.115f;
+                        float outerX=width*(j>4?.44f:.48f)-.27f;
+                        var foot=at+new Vector3(side*outerX,.24f,depth*fraction);
+                        garden.Box(foot-Vector3.up*.07f,new Vector3(.52f,.25f,depth*.14f),planterStone);
+                        borders.Add(j==1?PlantSpecies.Hydrangea:PlantSpecies.Boxwood,foot,1.07f,.80f,seed%127+side+j);
+                    }
+                }
+            }
+            Terrace(first,terraceWidth,terraceDepth,1);
+            Terrace(second,terraceWidth*.91f,terraceDepth*.92f,2);
+            // Each pair of white branches seats directly under the curved front edge of the slab above.
+            void Column(Vector3 foot,Vector3 slab,float width,float depth,float fraction)
+            {
+                var head=GardenStructures.FrontEdge(slab,width,depth,fraction)+new Vector3(0,-.14f,.12f);
+                var split=Vector3.Lerp(foot,head,.36f);
+                GardenStructures.Strut(garden,foot,split,.27f,.30f,ceramic);
+                foreach(int arm in new[]{-1,1})
+                {
+                    var seat=GardenStructures.FrontEdge(slab,width,depth,fraction+arm*.112f)+new Vector3(0,-.14f,.12f);
+                    var elbow=Vector3.Lerp(split,seat,.47f)-new Vector3(arm*.16f,0,0);
+                    GardenStructures.Strut(garden,split,elbow,.23f,.26f,ceramic);
+                    GardenStructures.Strut(garden,elbow,seat,.19f,.23f,ceramic);
+                }
+            }
             foreach(int side in new[]{-1,1})
             {
-                ModernGlazing(root,new Vector3(side*(bw/2+.065f),1.65f,z),bd*.72f,2.15f,side<0?90:270,dark);
-                ModernGlazing(root,new Vector3(upperX+side*(upperW/2+.065f),floor+1.72f,z),upperD*.70f,2,side<0?90:270,dark);
+                var foot=new Vector3(side*w*.40f,.24f,front-1.04f);
+                Column(foot,first,terraceWidth,terraceDepth,side*.33f);
+                var balcony=GardenStructures.FrontEdge(first,terraceWidth,terraceDepth,side*.33f);
+                Column(balcony+new Vector3(0,.19f,.23f),second,terraceWidth*.91f,terraceDepth*.92f,side*.30f);
             }
-            ModernGlazing(root,new Vector3(upperX,floor+1.72f,z+upperD/2+.065f),upperW*.70f,2,180,dark);
-            // Two progressively recessed levels preserve the villa's terraced silhouette.
-            float topW=upperW,topD=upperD,topX=upperX,topZ=z;
-            for(int level=2;level<3;level++)
+            ModernGlazing(root,garden,new Vector3(0,1.65f,front-.065f),bw*.94f,2.28f,0,dark);
+            ModernGlazing(root,garden,new Vector3(0,1.65f,z+bd/2+.065f),bw*.90f,2.28f,180,dark);
+            ModernGlazing(root,garden,new Vector3(upperX,floor+1.86f,upperZ-upperD/2-.065f),upperW*.94f,2.50f,0,dark,sheltered:true);
+            foreach(int side in new[]{-1,1})
             {
-                topW=upperW*(level==2?.90f:.73f);
-                topD=upperD*(level==2?.86f:.72f);
-                topX=upperX+Mathf.Sign(upperX)*upperW*(level==2?.025f:.07f);
-                topZ=z+bd*(level==2?.04f:.08f);
-                float baseY=level*floor+.5f,glassY=level*floor+1.72f;
-                Box(root,"SetbackStorey"+(level+1),new Vector3(topX,baseY+floor/2,topZ),new Vector3(topW,floor,topD),white,true);
-                ModernGlazing(root,new Vector3(topX,glassY,topZ-topD/2-.065f),topW*.84f,2,0,dark);
-                ModernGlazing(root,new Vector3(topX,glassY,topZ+topD/2+.065f),topW*.75f,2,180,dark);
-                foreach(int side in new[]{-1,1})
-                    ModernGlazing(root,new Vector3(topX+side*(topW/2+.065f),glassY,topZ),topD*.72f,2,side<0?90:270,dark);
-                Box(root,"FloatingFloorPlate"+(level+1),new Vector3(topX,(level+1)*floor+.59f,topZ),new Vector3(topW+.65f,.24f,topD+.7f),white);
-                Box(root,"FloorShadowGap"+(level+1),new Vector3(topX,(level+1)*floor+.44f,topZ),new Vector3(topW+.25f,.1f,topD+.25f),dark);
-                float terraceFront=z-upperD/2-.2f;
-                Box(root,"SetbackGlassBalustrade"+(level+1),new Vector3(topX,baseY+.55f,terraceFront),new Vector3(topW,1,.055f),ArtDirection.Hex("718E9A"));
-                Box(root,"SetbackBalustradeCap"+(level+1),new Vector3(topX,baseY+1.08f,terraceFront),new Vector3(topW,.055f,.08f),dark);
-                // The fourth-floor terrace rests on the third-floor roof rather than floating.
-                if(level==3)
-                    Box(root,"PenthouseTerraceDeck",new Vector3(topX,baseY+.08f,(terraceFront+topZ-topD/2)/2),new Vector3(topW,.14f,topZ-topD/2-terraceFront+.18f),wood);
+                ModernGlazing(root,garden,new Vector3(side*(bw/2+.065f),1.65f,z),bd*.92f,2.28f,side<0?90:270,dark);
+                ModernGlazing(root,garden,new Vector3(upperX+side*(upperW/2+.065f),floor+1.86f,upperZ),upperD*.90f,2.50f,side<0?90:270,dark,sheltered:true);
             }
-            // Full-height timber fins provide warm material contrast and a distinctive silhouette.
+            ModernGlazing(root,garden,new Vector3(upperX,floor+1.86f,upperZ+upperD/2+.065f),upperW*.93f,2.50f,180,dark);
+            float topW=upperW*Mathf.Lerp(.90f,.87f,compact), topD=upperD*Mathf.Lerp(.88f,.83f,compact);
+            float topX=upperX+Mathf.Sign(upperX)*upperW*.025f, topZ=z+bd*.085f-.52f;
+            float glassY=floor*2+1.87f;
+            Storey("SetbackStorey",new Vector3(topX,floor*2.5f+.5f,topZ),new Vector3(topW,floor,topD));
+            ModernGlazing(root,garden,new Vector3(topX,glassY,topZ-topD/2-.065f),topW*.94f,2.45f,0,dark);
+            ModernGlazing(root,garden,new Vector3(topX,glassY,topZ+topD/2+.065f),topW*.86f,2.45f,180,dark);
+            foreach(int side in new[]{-1,1})
+                ModernGlazing(root,garden,new Vector3(topX+side*(topW/2+.065f),glassY,topZ),topD*.88f,2.45f,side<0?90:270,dark);
+            var crown=new Vector3(topX,h+.63f,topZ-.34f);
+            float roofWidth=topW+3.27f,roofDepth=topD+1.40f;
+            GardenStructures.Plate(root,"顶层悬挑翼",crown,new Vector3(roofWidth,.28f,roofDepth),ceramic,sculpted:true);
+            var soffit=DistrictFinishes.Tile("brushedAlloy",Vector2.one,ArtDirection.Hex("3C5559"));
+            var roofLiner=DistrictFinishes.Tile("pearlCeramic",new Vector2(3,2),ArtDirection.Hex("B8CACB"));
+            GardenStructures.Plate(root,"顶层暗银檐底",crown-Vector3.up*.18f,new Vector3(roofWidth-.15f,.15f,roofDepth-.18f),soffit,sculpted:true);
+            GardenStructures.Plate(root,"屋面内嵌灰青衬板",crown+Vector3.up*.145f,new Vector3((roofWidth)*.88f,.018f,(roofDepth)*.88f),roofLiner,sculpted:true);
+            GardenStructures.WingInlay(root,"屋顶青色嵌条",crown+Vector3.up*.161f,roofWidth,roofDepth,Mats.Lit(ArtDirection.Hex("68C8C7"),.32f));
+            GardenStructures.VillaSolarBlades(garden,crown+Vector3.up*.16f,topW);
+            var fork=GardenStructures.FrontEdge(second,terraceWidth*.91f,terraceDepth*.92f,-.30f)+new Vector3(0,.19f,.24f);
+            Column(fork,crown,roofWidth,roofDepth,-.25f);
+            // Match the privacy fins to the terrace's satin edge in front of the glass.
             float screenX=variant==2?bw*.34f:-bw*.34f;
-            for(int i=0;i<5;i++)Box(root,"TimberPrivacyFin",new Vector3(screenX+(i-2)*.18f,1.7f,front-.19f),new Vector3(.09f,2.9f,.30f),wood);
+            for(int i=0;i<5;i++)Prims.Box(root,"PrivacyFin",new Vector3(screenX+(i-2)*.18f,1.7f,front-.19f),new Vector3(.09f,2.9f,.30f),satinAlloy);
             Box(root,"StoneFeatureWall",new Vector3(-screenX,floor+.25f,front+.15f),new Vector3(bw*.13f,floor*2,.45f),ArtDirection.Hex("B7B5A5"));
             for(int i=0;i<9;i++)Box(root,"StoneWallJoint",new Vector3(-screenX,.6f+i*.59f,front-.085f),new Vector3(bw*.13f,.035f,.025f),ArtDirection.Hex("8D968E"));
             Box(root,"TerraceCanopy",new Vector3(0,2.98f,front-.8f),new Vector3(bw+.5f,.17f,1.9f),dark);
             Prims.Box(root,"CanopyLight",new Vector3(0,2.88f,front-1.45f),new Vector3(bw*.8f,.035f,.035f),Mats.Glow(white,new Color(1,.77f,.44f)));
-            // Open roof terrace, bounded by slim glass balustrades.
-            float terraceX=-Mathf.Sign(upperX)*bw*.38f,terraceW=bw*.20f;
-            Box(root,"UpperTerraceDeck",new Vector3(terraceX,floor+.42f,z),new Vector3(terraceW,.12f,bd*.8f),wood);
-            Box(root,"GlassBalustrade",new Vector3(terraceX,floor+.97f,front-.09f),new Vector3(terraceW,1,.055f),ArtDirection.Hex("718E9A"));
-            Box(root,"BalustradeCap",new Vector3(terraceX,floor+1.5f,front-.09f),new Vector3(terraceW,.055f,.08f),dark);
             // Every property gets a conspicuous private swimming pool, including the smallest lots.
-            float poolW=w*.43f,poolD=d*.22f,poolX=-w*.15f,poolZ=d*.28f;
-            Box(root,"PoolCoping",new Vector3(poolX,.29f,poolZ),new Vector3(poolW+.5f,.22f,poolD+.5f),white);
-            Prims.Box(root,"PoolDeepWater",new Vector3(poolX,.405f,poolZ),new Vector3(poolW,.025f,poolD),IndustrialMaterials.GardenWater());
+            float poolW=w*.43f,poolD=d*Mathf.Lerp(.22f,.245f,compact),poolX=-w*.15f,poolZ=d*.275f;
+            // An open coping rim keeps the pale stone out of the water depth buffer at aerial distances.
+            const float coping = .28f;
+            foreach (int edge in new[] { -1, 1 })
+            {
+                Box(root,"PoolCoping",new Vector3(poolX+edge*(poolW+coping)*.5f,.32f,poolZ),
+                    new Vector3(coping,.27f,poolD),white);
+                Box(root,"PoolCoping",new Vector3(poolX,.32f,poolZ+edge*(poolD+coping)*.5f),
+                    new Vector3(poolW+2*coping,.27f,coping),white);
+            }
+            Prims.Box(root,"PoolDeepWater",new Vector3(poolX,.405f,poolZ),new Vector3(poolW,.025f,poolD),IndustrialMaterials.GardenWater(IndustrialMaterials.WaterBasin.Pool));
 
-            var water=Mats.Lit(ArtDirection.Hex("91B0B5"),.7f,.12f);
-            for(int i=0;i<7;i++)
-                Prims.Box(root,"WaterGlint",new Vector3(poolX+Mathf.Sin(i*2.1f)*poolW*.27f,.43f,poolZ+(i-3)*poolD*.12f),new Vector3(poolW*(i%2==0?.15f:.09f),.008f,.035f),water);
+            // Moving caustics are resolved on the pool surface in both street and aerial views.
             foreach(int side in new[]{-1,1})
             {
                 float loungeX=w*.25f+side*w*.055f;
@@ -88,17 +175,22 @@ namespace PCShopSell.Game.Runtime
             for(int i=0;i<8;i++)Box(root,"PergolaSlat",new Vector3(pergolaX-pergolaW/2+i*pergolaW/7,3.05f,pergolaZ),new Vector3(.13f,.16f,pergolaD+.4f),wood);
             Box(root,"OutdoorSofa",new Vector3(pergolaX,.65f,pergolaZ+pergolaD*.23f),new Vector3(pergolaW*.8f,.65f,.65f),white);
             Box(root,"OutdoorTable",new Vector3(pergolaX,.5f,pergolaZ-.3f),new Vector3(pergolaW*.45f,.17f,.65f),dark);
-            var garden=new MiniatureDetailMesh();
+            for(int fin=0;fin<7;fin++)
+                garden.Box(new Vector3(topX+topW*(.26f+fin*.027f),floor*2+1.79f,topZ-topD/2-.25f),new Vector3(.09f,2.35f,.32f),satinAlloy,
+                    Quaternion.Euler(0,22,0));
+            QuarterModules.Add(root,"PlantPot",new Vector3(pergolaX-pergolaW*.38f,.14f,pergolaZ-pergolaD*.32f),Vector3.one*1.3f);
             foreach(int edge in new[]{-1,1})
             {
-                garden.FlowerBed(new Vector3(edge*w*.28f,.48f,.85f),w*.28f,1.0f,seed+edge);
+                for(float x=w*.15f;x<w*.46f;x+=.91f)
+                    borders.Add(PlantSpecies.Hydrangea,new Vector3(edge*x,.45f,.85f),1.36f,.97f,seed%59+Mathf.RoundToInt(x));
                 for(float along=d*.21f;along<d*.91f;along+=1.25f)
                 {
-                    garden.Lobe(new Vector3(edge*(w/2-.75f),.70f,along),new Vector3(.60f,.65f,.78f),Mats.Lit(Hedge),Mathf.RoundToInt(along));
-                    garden.FlowerBed(new Vector3(edge*(w/2-.70f),.73f,along),.95f,1.20f,seed+Mathf.RoundToInt(along),false);
+                    int clump=Mathf.RoundToInt(along)+seed%71;
+                    borders.Add(clump%4==0?PlantSpecies.Boxwood:PlantSpecies.Hydrangea,
+                        new Vector3(edge*(w/2-.75f),.48f,along),1.60f,1.03f+clump%3*.14f,clump);
                 }
             }
-            garden.FlowerBed(new Vector3(upperX,floor*2+.76f,z-upperD/2-.10f),upperW*.74f,.70f,seed+6);
+            borders.Build(root,"别墅庭院绣球与黄杨");
             garden.Build(root,"Layered villa gardens and terrace planters");
             // Boundary, entrance and planting stay inside the original plot and leave its door aisle open.
             foreach(int side in new[]{-1,1})
@@ -108,26 +200,85 @@ namespace PCShopSell.Game.Runtime
                 Box(root,"EntranceWall",new Vector3(side*(w*.27f+.5f),.44f,.22f),new Vector3(w*.46f-1,.88f,.3f),white);
                 Box(root,"EntryPier",new Vector3(side*1.05f,.9f,.22f),new Vector3(.35f,1.8f,.4f),dark);
                 Prims.Box(root,"EntryLight",new Vector3(side*1.05f,1.4f,-.005f),new Vector3(.12f,.45f,.035f),Mats.Glow(white,new Color(1,.75f,.4f)));
-                CityVegetation.Build(root,new Vector3(side*w*.40f,0,d*.82f),seed+side);
-                CityVegetation.Build(root,new Vector3(side*w*.40f,0,d*.12f),seed+side+11);
+                PaintedWoodland.Plant(root,new Vector3(side*w*.40f,.10f,d*.81f),side<0?7:6,side<0?3:0,seed+side,district:3);
+                float treeX=side<0?-w*.45f:w*.40f;
+                float treeZ=d*(side<0?.34f:.14f);
+                PaintedWoodland.Plant(root,new Vector3(treeX,.10f,treeZ),4,side<0?0:3,seed+side+11,district:3);
             }
             for(int i=0;i<4;i++)Box(root,"EntrySteppingStone",new Vector3(0,.15f,.65f+i*d*.025f),new Vector3(1.6f,.12f,d*.019f),paving);
             Box(root,"EntryPathTurn",new Vector3(w*.07f,.15f,d*.12f),new Vector3(w*.14f+1,.12f,.9f),paving);
             Box(root,"GardenWalkToLivingRoom",new Vector3(w*.14f,.15f,d*.33f),new Vector3(.9f,.12f,d*.42f),paving);
-            // Low-profile solar panels reinforce the contemporary silhouette from the aerial view.
-            for(int i=0;i<3;i++)
-                Box(root,"SolarRoofPanel",new Vector3(topX+(i-1)*topW*.21f,h+.75f,topZ+topD*.13f),new Vector3(topW*.18f,.10f,topD*.40f),ArtDirection.Hex("274D67"));
+
         }
 
-        private static void ModernGlazing(Transform parent,Vector3 at,float width,float height,float yaw,Color frame)
+        private static void ModernGlazing(Transform parent,MiniatureDetailMesh furniture,Vector3 at,float width,float height,float yaw,Color frame,bool sheltered=false)
         {
             var root=new GameObject("FloorToCeilingGlazing").transform;root.SetParent(parent,false);root.localPosition=at;root.localRotation=Quaternion.Euler(0,yaw,0);
-            Box(root,"RecessFrame",Vector3.zero,new Vector3(width+.18f,height+.18f,.15f),frame);
-            Prims.Box(root,"ReflectiveGlass",new Vector3(0,0,-.09f),new Vector3(width,height,.04f),
-                Mats.Glow(ArtDirection.Hex("547B94"),new Color(1.50f,.86f,.35f)));
-            Box(root,"SkyReflection",new Vector3(0,height*.28f,-.115f),new Vector3(width,height*.22f,.012f),ArtDirection.Hex("6DABB9"));
-            int panes=Mathf.Max(2,Mathf.RoundToInt(width/1.7f));
-            for(int i=1;i<panes;i++)Box(root,"SlenderMullion",new Vector3(-width/2+i*width/panes,0,-.13f),new Vector3(.065f,height,.06f),frame);
+            const float reveal=.73f;
+            // A return, a furnished back wall and a clear outer pane make the room readable from both diagonals.
+            int bays=Mathf.Max(1,Mathf.RoundToInt(width/5.6f));
+            float bayWidth=width/bays;
+            int arrangement=Mathf.Abs(Mathf.RoundToInt(parent.position.x*.13f+parent.position.z*.07f+at.y+yaw/90));
+            var timber=DistrictFinishes.Tile("walnut",Vector2.one);
+            var sillFinish=DistrictFinishes.Tile("pearlCeramic",new Vector2(width/6.4f,.22f),ArtDirection.Hex("C0CED0"));
+            var windowReturn=DistrictFinishes.Tile("brushedAlloy",Vector2.one,ArtDirection.Hex("8B9D9F"));
+            var upholstery=Mats.Lit(ArtDirection.Hex("C6B194"));
+            var brass=Mats.Lit(ArtDirection.Hex("997953"));
+            var linen=Mats.Glow(ArtDirection.Hex("F2DBB2"),new Color(2.2f,1.61f,.82f));
+            float sill=-height*.5f;
+            var orientation=root.localRotation;
+            Vector3 Within(float x,float y,float depth)=>at+orientation*new Vector3(x,y,depth);
+            for(int i=0;i<bays;i++)
+            {
+                float x=(i+.5f)*bayWidth-width/2;
+                int style=(arrangement+i)%3;
+                var back=Prims.Shape(PrimitiveType.Quad,root,"起居室内景",new Vector3(x,0,reveal),
+                    new Vector3(bayWidth,height,1),DistrictFinishes.VillaRoom(style));
+                back.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                if(style==0)
+                {
+                    float seat=x-bayWidth*.10f;
+                    furniture.Box(Within(seat,sill+.31f,.43f),new Vector3(1.27f,.34f,.44f),upholstery,orientation);
+                    furniture.Box(Within(seat,sill+.57f,.60f),new Vector3(1.27f,.35f,.14f),upholstery,orientation);
+                    float lamp=seat+1.03f;
+                    furniture.Box(Within(lamp,sill+.55f,.45f),new Vector3(.055f,1.1f,.055f),brass,orientation);
+                    furniture.Box(Within(lamp,sill+1.17f,.45f),new Vector3(.38f,.30f,.25f),linen,orientation);
+                }
+                else if(style==1)
+                {
+                    float desk=x-bayWidth*.12f;
+                    furniture.Box(Within(desk,sill+.78f,.44f),new Vector3(1.48f,.085f,.52f),timber,orientation);
+                    foreach(int side in new[]{-1,1})
+                        furniture.Box(Within(desk+side*.61f,sill+.38f,.47f),new Vector3(.09f,.76f,.37f),timber,orientation);
+                    furniture.Box(Within(desk+.33f,sill+.86f,.45f),new Vector3(.29f,.07f,.19f),upholstery,orientation);
+                    for(int shelf=0;shelf<3;shelf++)
+                        furniture.Box(Within(x+bayWidth*.26f,sill+.63f+shelf*.42f,.54f),
+                            new Vector3(.73f,.055f,.28f),timber,orientation);
+                }
+                else
+                {
+                    // A half-drawn fabric curtain and a low cabinet change the silhouette in the quiet rooms.
+                    float curtain=Mathf.Min(bayWidth*.24f,1.15f);
+                    for(int fold=0;fold<5;fold++)
+                        furniture.Box(Within(x+bayWidth*.45f-fold*curtain*.20f,0,.29f+(fold%2)*.045f),
+                            new Vector3(curtain*.22f,height*.89f,.06f),upholstery,orientation);
+                    furniture.Box(Within(x-.48f,sill+.30f,.55f),new Vector3(1.09f,.55f,.33f),timber,orientation);
+                }
+            }
+            foreach(int sign in new[]{-1,1})
+            {
+                Prims.Box(root,"窗洞侧壁",new Vector3(sign*(width+.06f)*.5f,0,reveal*.5f),
+                    new Vector3(.09f,height+.11f,reveal+.12f),windowReturn);
+                Prims.Box(root,sign<0?"幕墙内侧瓷板地面":"窗洞铝合金吊顶",new Vector3(0,sign*(height+.06f)*.5f,reveal*.5f),
+                    new Vector3(width+.16f,.11f,reveal+.14f),sign<0?sillFinish:windowReturn);
+            }
+            if(sheltered)
+                Prims.Box(root,"露台下吊顶阴缝",new Vector3(0,height*.45f,-.13f),new Vector3(width+.14f,.13f,.38f),
+                    DistrictFinishes.Tile("brushedAlloy",Vector2.one,ArtDirection.Hex("3F5356")));
+            var pane=Prims.Shape(PrimitiveType.Quad,root,"外层幕墙玻璃",Vector3.zero,new Vector3(width,height,1),DistrictFinishes.VillaPane(sheltered:sheltered));
+            pane.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            int panes=Mathf.Max(2,Mathf.RoundToInt(width/1.9f));
+            for(int i=0;i<=panes;i++)Box(root,"SlenderMullion",new Vector3(-width/2+i*width/panes,0,-.025f),new Vector3(.055f,height,.075f),frame);
         }
     }
 }

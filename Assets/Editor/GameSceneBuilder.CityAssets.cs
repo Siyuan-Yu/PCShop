@@ -36,7 +36,7 @@ namespace PCShopSell.EditorTools
             Check(s.SignLease("player_shop"), "城市资产：通过正常中介签约开局铺面");
             _game.Ui.CloseAllWindows();
             var shop = s.MainShop; var sim = shop.Sim;
-            var part = PartCatalog.Get("cpu0"); shop.Sim.Stock.ForceAdd(part, true, 2);
+            var part = PartCatalog.Get("cpu0"); shop.Sim.Stock.ForceAdd(part, 2);
             Frame(0);
             Check(_game.City.Streets.Count >= 10 && _game.World.Places.Count == _game.City.Places.Count,
                 "十街配置中的全部地点都建立实际场景视图");

@@ -11,9 +11,12 @@ namespace PCShopSell.Core.Shop
     {
         public Func<IEnumerable<ResaleOffer>> ResaleOffers;
 
-        public double ResalePurchaseIntentAtPrice(long referencePrice, long price)
+        public double ResalePurchaseIntentAtPrice(long referencePrice, long price) =>
+            ResalePurchaseIntentAtPrice(referencePrice, Money.FromYuan(price));
+
+        private double ResalePurchaseIntentAtPrice(long referencePrice, Money price)
         {
-            double ratio = price / (double)Math.Max(1, referencePrice);
+            double ratio = price.Cents / 100.0 / Math.Max(1, referencePrice);
             return AssistedPurchaseIntent(Math.Clamp(1.15 - ratio * .65, .01, .90));
         }
 
@@ -35,7 +38,8 @@ namespace PCShopSell.Core.Shop
         }
         private void DecideResale(ShopCustomer c,GameTimestamp now)
         {
-            var offers=ShelfFillOf(ShelfKinds.Get("secondhand")).Resale;
+            var kind = ShelfKinds.Get("secondhand");
+            var offers = ShelfFillOf(kind).Resale;
             if(offers.Count==0){Leave(c,LeaveReason.NoStock);return;}
             // Sales staff introduce higher-ticket and longer-listed stock first.
             // Existing intent bonuses still share their original 25-point cap.
@@ -47,10 +51,15 @@ namespace PCShopSell.Core.Shop
                 double pick = Random.Next(0, 1000000) / 1000000.0 * offers.Sum(Weight);
                 foreach (var candidate in offers) { pick -= Weight(candidate); if (pick < 0) { offer = candidate; break; } }
             }
-            if(!Random.Chance(ResalePurchaseIntentAtPrice(offer.ReferencePrice, offer.Price)))
+            var source = PickShelfSource(kind, fill => fill.Resale.Any(item => item.Id == offer.Id) ? 1 : 0);
+            Money price = Money.FromYuan(offer.Price);
+            if (source.FromDisplay) price = DisplaySalePrice(price);
+            if(!Random.Chance(ResalePurchaseIntentAtPrice(offer.ReferencePrice, price)))
             {Leave(c,LeaveReason.TooExpensive);return;}
             if(!CanPay(c)){Leave(c,LeaveReason.NoCash);return;}
-            c.ResaleId=offer.Id;c.ResaleName=offer.Name;c.Spend=Money.FromYuan(offer.Price);
+            c.ResaleId=offer.Id;c.ResaleName=offer.Name;c.Spend=price;
+            c.FromDisplay = source.FromDisplay;
+            c.PickupShelfIndex = source.ShelfIndex;
             c.State=CustomerState.WaitingCheckout;c.WaitingSince=now;
             c.CheckoutStartedSeconds=CheckoutClock?.Invoke()??double.NaN;
             _queue.Add(c);CustomerReadyToPay?.Invoke(c);

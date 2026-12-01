@@ -100,7 +100,7 @@ namespace PCShopSell.Core.Session
         }
         public static bool IsVenueBasketball(CityActivity activity) => VenueSport(activity) == "court";
         public static bool IsDrinkTasting(CityActivity activity) => activity?.DefinitionId == "social_51";
-        public static bool IsVenueFootball(CityActivity activity) => activity?.VenueId == CityLifeCatalog.CommunityFootballVenueId
+        public static bool IsVenueFootball(CityActivity activity) => activity?.VenueId == CityLifeCatalog.PenaltyVenueId
             && VenueSport(activity) == "football";
         public static bool IsVenueSport(CityActivity activity) => IsVenueFootball(activity) || VenueSport(activity) is "court" or "golf";
         public static bool IsOnsiteBasketball(CityActivity activity) =>
@@ -350,14 +350,15 @@ namespace PCShopSell.Core.Session
         private bool OnsiteHere=>RunningCityActivity is CityActivity a&&CurrentPlace?.Id==a.VenueId&&!_sleeping&&!IsWorking&&!IsGameOver&&a.Participants.All(p=>CitySamePlace(p.PersonId));
         internal bool CanOfferOnsite(int n)
         {
-            string place=n<=53?"life_bar":n<=56?"life_court":n<=58?"life_golf":"life_expo";
-            return (n>=51&&n<=58||n==76)&&City.HasPlace(place)&&DistrictAccessBlocker(City.GetPlace(place))==null
+            string place=CityLifeCatalog.Activity("social_"+n)?.VenueId;
+            return (n>=51&&n<=58||n==76)&&place!=null&&City.HasPlace(place)&&DistrictAccessBlocker(City.GetPlace(place))==null
                 &&(n!=76||HasSmartphone)&&!_cityActivities.Any(a=>a.Active&&OnsiteNumber(a.DefinitionId)==n);
         }
         private EventDef BindOnsiteEvent(EventDef template,int n)
         {
             if(!CanOfferOnsite(n))return null;
-            string place=n<=53?"life_bar":n<=56?"life_court":n<=58?"life_golf":"life_expo";
+            string place=CityLifeCatalog.Activity("social_"+n)?.VenueId;
+            string venueName = City.GetPlace(place).Name;
             string person=n==76?"resident_ningxi":OnsitePeople[n-51];
             string[] guests=n==52?new[]{person,"life_ning","resident_luoya"}:new[]{person};
             string definition="social_"+n;
@@ -376,12 +377,12 @@ namespace PCShopSell.Core.Session
                     var a=ScheduleCityActivityAt(def,guests,at,false,"onsite:"+n+":"+_nextCityActivity,place);if(a==null)return "暂无共同空闲时段，未扣款。";
                     a.HostId=host?person:treat?"player":person;a.HostPays=host;a.PlayerTreat=treat;a.ServiceChoice=0;
                     var time = new PCShopSell.Core.Time.GameTimestamp(at);
-                    return n == 56 ? $"已约好 {time} 在青湾球场会合。到场后再和张绍文商量费用。"
-                        : $"已预约{time}，到场付款并实际操作，未完成现场任务不结算完成奖励。";
+                    return n == 56 ? $"已约好 {time} 在{venueName}会合。到场后再和张绍文商量费用。"
+                        : $"已约好 {time} 在{venueName}会合。";
                 },s=>at>=0,"暂无共同空闲时段"));
             }
             if(n is 51 or 53 or 76)Offer("确认赴约 · 邀请人招待",definition,host:true);
-            else if (n == 56) Offer("约好去青湾球场", definition);
+            else if (n == 56) Offer("约好去" + venueName, definition);
             else
             {
                 Offer("各付自己的费用",definition);Offer("这场我请",definition,treat:true);
@@ -393,9 +394,9 @@ namespace PCShopSell.Core.Session
                 51=>"夏澄请你品尝三款新饮品，店方招待。品尝时暂停世界时间，三杯尝完后结算90分钟。",
                 52=>"陶然、顾宁和罗雅的聚会。普通饮品餐食¥600/人，臻享¥1,800/人；可AA、你请四人或接受陶然招待。选择具体的人和话题，按各自兴趣产生不同反馈。",
                 53=>"曾玉想听听你对几种新饮品的感受。到吧台聊一聊，选一杯，等她调好后亲自尝尝。",
-                54=>"郑禾的篮球训练¥1,200/人，选择定点、上篮或防守训练，按住蓄力、松开出手，实际完成三轮。",
-                55=>"董宇的新地板体验¥600/人，实际体验运球、急停和跳投，再根据脚感选择反馈。",
-                56=>"张绍文想约你去青湾球场打一场。答应后会记到日程里，到球场碰面再商量怎么付。",
+                54=>$"郑禾约你到{venueName}参加篮球训练，¥1,200/人，选择定点、上篮或防守训练，按住蓄力、松开出手，实际完成三轮。",
+                55=>$"董宇约你到{venueName}试试新地板，¥600/人，实际体验运球、急停和跳投，再根据脚感选择反馈。",
+                56=>$"张绍文想约你去{venueName}打一场。答应后会记到日程里，到球场碰面再商量怎么付。",
                 57=>"陶川的高尔夫练习¥2,500/人。选择铁杆、木杆或挖起杆，调整方向，按住蓄力松开击球，观察真实飞行和落点，完成五杆。",
                 58=>"商务球叙¥6,800/人，也可选¥2,500/人指导。至少打三杆后选择采购话题；可明确不承诺，谈成才形成真实订单，不在答应邀约时发订单。",
                 _=>"与宁汐到每月22–24日原创模型展摄影。选择展品、角度、远近和曝光，保存真实照片。至少三张照片、两种展品且两张构图合格才完成。"};
@@ -421,7 +422,7 @@ namespace PCShopSell.Core.Session
             if (IsGameOver || _sleeping || IsWorking || CityActivityExclusive) return "请先结束当前活动";
             long now = Clock.Now.TotalMinutes;
             if (now > activity.ScheduledStart + CityArrivalWindowMinutes) return "已超过约定的到场时间";
-            if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
+            if (NpcVenueStaffingBlocker(CurrentPlace,activity) is string staffing) return staffing;
             if (OnsiteNumber(activity.DefinitionId) == 56 && activity.Participants.Length == 0) return "这场球缺少同行者";
             if (!OnsiteCompanionsPresent(activity))
                 return "等同行者到齐后开始";

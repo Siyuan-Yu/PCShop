@@ -12,6 +12,13 @@ namespace PCShopSell.Game.UI
         private int[] _days = Array.Empty<int>();
         private double[] _values = Array.Empty<double>();
         private double _min, _max;
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            UiFx.WipeIfFresh(rectTransform);
+        }
+
         public void Initialize(int[] days, double[] values)
         {
             _days = days; _values = values; raycastTarget = false;

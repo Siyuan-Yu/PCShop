@@ -14,12 +14,13 @@ namespace PCShopSell.Core.Shop
         public int id, intent, category, tier, state, reason, paidWith, goodsExpiry = -1, displayTier = -1;
         public string personId, visitId, itemId, goodsId, interest;
         public long arrived, ready, waiting, spendCents, budgetCents;
-        public bool cash, boxed, chilled, preferenceAssigned;
+        public bool cash, chilled, preferenceAssigned, fromDisplay;
+        public int pickupShelfSlot; // 布局下标加一，旧存档缺失此字段时为零。
         public bool countedBrandVisit;
         public bool hasBrowseStart;
         public long browseStartedMinute;
         public string referralProductId;
-        public bool referralBoxed, referralReserved, storyReferral;
+        public bool referralReserved, storyReferral;
         public int resaleId;
         public string resaleName;
         public CitySavedCustomer Copy() => (CitySavedCustomer)MemberwiseClone();
@@ -79,9 +80,10 @@ namespace PCShopSell.Core.Shop
                 personId = c.PersonId, visitId = c.VisitId, itemId = c.Item?.Id, goodsId = c.GoodsId, interest = c.RetailInterestSeries,
                 arrived = c.ArrivedAt.TotalMinutes, ready = c.ReadyAt.TotalMinutes, waiting = c.WaitingSince.TotalMinutes,
                 spendCents = c.Spend.Cents, budgetCents = c.RetailBudgetCents, cash = c.CarriesCash,
-                boxed = c.ItemBoxed, chilled = c.GoodsChilled, goodsExpiry = c.GoodsExpiryDay, displayTier = c.DisplayTier,
+                chilled = c.GoodsChilled, goodsExpiry = c.GoodsExpiryDay, displayTier = c.DisplayTier,
+                fromDisplay = c.FromDisplay, pickupShelfSlot = (c.PickupShelfIndex ?? -1) + 1,
                 resaleId=c.ResaleId,resaleName=c.ResaleName,preferenceAssigned = c.RetailPreferenceAssigned,
-                referralProductId = c.ReferralProductId, referralBoxed = c.ReferralBoxed, referralReserved = c.ReferralReserved,
+                referralProductId = c.ReferralProductId, referralReserved = c.ReferralReserved,
                 storyReferral = c.StoryReferral }).ToArray()
         };
 
@@ -110,11 +112,12 @@ namespace PCShopSell.Core.Shop
                     PaidWith = Enum.IsDefined(typeof(PayChannel), x.paidWith) ? (PayChannel)x.paidWith : PayChannel.Cash,
                     PersonId = string.IsNullOrEmpty(x.personId) ? null : x.personId, VisitId = string.IsNullOrEmpty(x.visitId) ? null : x.visitId, WaitingSince = new GameTimestamp(x.waiting),
                     Item = itemId == null ? null : PartCatalog.Get(itemId), GoodsId = goodsId,ResaleId=x.resaleId,ResaleName=x.resaleName,
-                    ItemBoxed = x.boxed, GoodsChilled = x.chilled, GoodsExpiryDay = x.goodsExpiry,
+                    GoodsChilled = x.chilled, GoodsExpiryDay = x.goodsExpiry,
                     DisplayTier = x.displayTier >= 0 && x.displayTier < PartCatalog.TierCount ? x.displayTier : -1,
+                    FromDisplay = x.fromDisplay, PickupShelfIndex = x.pickupShelfSlot > 0 ? x.pickupShelfSlot - 1 : (int?)null,
                     Spend = Money.FromCents(x.spendCents), RetailInterestSeries = x.interest,
                     RetailBudgetCents = Math.Max(0, x.budgetCents), RetailPreferenceAssigned = x.preferenceAssigned,
-                    ReferralProductId = x.referralProductId, ReferralBoxed = x.referralBoxed, ReferralReserved = x.referralReserved,
+                    ReferralProductId = x.referralProductId, ReferralReserved = x.referralReserved,
                     StoryReferral = x.storyReferral };
                 _active.Add(c); byId[c.Id] = c;
             }

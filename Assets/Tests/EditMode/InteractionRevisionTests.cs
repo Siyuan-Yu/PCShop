@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Time;
@@ -12,13 +12,13 @@ namespace PCShopSell.Tests
             using (var s = GameSessionTests.Make())
             {
                 var p = PartCatalog.Get("cpu0"); var shop = s.PlayerShop;
-                long original = shop.PriceOf(p, true).Yuan;
-                var range = shop.PartPriceRange(p, true);
-                Assert.Greater(shop.PartPurchaseIntentAtPrice(p, true, range.min), shop.PartPurchaseIntentAtPrice(p, true, range.max));
-                Assert.AreEqual(original, shop.PriceOf(p, true).Yuan);
-                Assert.IsTrue(shop.SetPartSalePrice(p, true, range.max));
-                Assert.AreEqual(1-shop.Settings.BoxedTrust, shop.PartPurchaseIntentAtPrice(p, true, range.max), 1e-8,
-                    "3倍售价的基础意愿为0，盒装信任加成仍生效");
+                long original = shop.PriceOf(p).Yuan;
+                var range = shop.PartPriceRange(p);
+                Assert.Greater(shop.PartPurchaseIntentAtPrice(p, range.min), shop.PartPurchaseIntentAtPrice(p, range.max));
+                Assert.AreEqual(original, shop.PriceOf(p).Yuan);
+                Assert.IsTrue(shop.SetPartSalePrice(p, range.max));
+                Assert.AreEqual(0, shop.PartPurchaseIntentAtPrice(p, range.max), 1e-8,
+                    "3 倍售价时基础购买意愿为 0");
             }
         }
         [Test] public void GoodsIntentPreview_PreservesGoodsBuyFactorAndDoesNotCommit()
@@ -87,18 +87,18 @@ namespace PCShopSell.Tests
         [Test] public void PriceTags_ExactPricesBoundsAndIndependentModelsSurviveSave()
         {
             var s = GameSessionTests.Make(); var p = PartCatalog.Get("cpu0");
-            long other = s.PlayerShop.PriceOf(PartCatalog.Get("cpu1"), true).Yuan;
-            var range = s.PlayerShop.PartPriceRange(p, true);
+            long other = s.PlayerShop.PriceOf(PartCatalog.Get("cpu1")).Yuan;
+            var range = s.PlayerShop.PartPriceRange(p);
             foreach (long price in new[] { range.min, (range.min + range.max) / 2, range.max })
             {
-                Assert.IsTrue(s.PlayerShop.SetPartSalePrice(p, true, price));
-                Assert.AreEqual(price, s.PlayerShop.PriceOf(p, true).Yuan);
+                Assert.IsTrue(s.PlayerShop.SetPartSalePrice(p, price));
+                Assert.AreEqual(price, s.PlayerShop.PriceOf(p).Yuan);
             }
-            Assert.IsFalse(s.PlayerShop.SetPartSalePrice(p, true, range.min - 1));
-            Assert.IsFalse(s.PlayerShop.SetPartSalePrice(p, true, range.max + 1));
-            Assert.AreEqual(other, s.PlayerShop.PriceOf(PartCatalog.Get("cpu1"), true).Yuan);
+            Assert.IsFalse(s.PlayerShop.SetPartSalePrice(p, range.min - 1));
+            Assert.IsFalse(s.PlayerShop.SetPartSalePrice(p, range.max + 1));
+            Assert.AreEqual(other, s.PlayerShop.PriceOf(PartCatalog.Get("cpu1")).Yuan);
             var loaded = GameSession.Load(s.City, s.CreateSave());
-            Assert.AreEqual(range.max, loaded.PlayerShop.PriceOf(p, true).Yuan);
+            Assert.AreEqual(range.max, loaded.PlayerShop.PriceOf(p).Yuan);
         }
     }
 }

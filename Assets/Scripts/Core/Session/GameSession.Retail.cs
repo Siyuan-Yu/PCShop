@@ -74,14 +74,15 @@ namespace PCShopSell.Core.Session
         private int RetailCount(Backpack bag, GiftDef def) => def == null ? 0 : def.IngredientId != null ? bag.Food.Ingredient.Where(b => b.Id == def.IngredientId).Sum(b => b.Count)
             : def.MealId != null ? bag.Food.Packed.Where(b => b.Id == def.Id).Sum(b => b.Count)
             : def.Id == "produce:rice" ? (int)Math.Floor(bag.Food.RiceKg / 0.5 + 1e-9) : bag.GiftCount(def.Id);
-        private void AddRetailToBag(Backpack bag, GiftDef def, int count, int expiry, bool chilled = false)
+        private void AddRetailToBag(Backpack bag, GiftDef def, int count, int expiry, bool chilled = false, bool marketFish = true)
         {
             if (def.Id == "produce:rice") { bag.Food.RiceKg += count * 0.5; return; }
             if (!RetailProducts.IsFood(def)) { bag.AddGift(def.Id, count); return; }
             var meal = FastFoodCatalog.Packed(def.Id);
             var batch = new FoodBatch { Id = def.IngredientId ?? def.Id, Name = def.Name, Count = count,
                 ExpireDay = def.IngredientId != null ? FoodBatch.NoExpiry : expiry >= 0 ? expiry : Clock.Today.TotalDays + def.ShelfDays,
-                Hunger = meal?.Hunger ?? 0, Chilled = chilled, ChilledDays = chilled ? 7 : 0 };
+                Hunger = meal?.Hunger ?? 0, Chilled = chilled, ChilledDays = chilled ? 7 : 0,
+                MarketFish = marketFish && FishingCatalog.Get(def.IngredientId) != null };
             (def.IngredientId != null ? bag.Food.Ingredient : bag.Food.Packed).Add(batch);
         }
         private FoodBatch TakeRetailFromBag(Backpack bag, GiftDef def)
@@ -102,10 +103,10 @@ namespace PCShopSell.Core.Session
         {
             if (IsGameOver || IsWorking || !City.HasPlace(sourceId)) return false;
             var source = City.GetPlace(sourceId); var def = Gifts.Get(id);
-            if (CurrentPlace != source || !HasRetailWholesale(source) || !IsPlaceOpen(source) || !CityRetailGoodsAvailable(source, def) || count < 1 || count > 100)
+            if (CurrentPlace != source || !HasRetailWholesale(source) || !IsPlaceOpen(source) || !IsRetailWholesaleProduct(source, def) || count < 1 || count > 100)
                 return Fail("请到对应货源营业时采购，单项数量为 1–100。");
             if (!_retailCartBatch && count < CitySupplierMinimum(source.Id,id)) return Fail(def.Name+" · "+WholesaleMinimumText(source.Id,id)+"。");
-            if (count > CitySupplierRemaining(source.Id, id)) return Fail("该商品本日供货配额只剩" + CitySupplierRemaining(source.Id, id) + "件，可换其他来源。 ");
+            if (count > CitySupplierRemaining(source.Id, id)) return Fail(def.Name + " · " + WholesaleRemainingText(source.Id, id) + "。");
             Money cost = CityRetailWholesalePrice(source, def) * count;
             int expiry = def.ShelfDays > 0 ? Clock.Today.TotalDays + def.ShelfDays : -1;
             if (toBag)

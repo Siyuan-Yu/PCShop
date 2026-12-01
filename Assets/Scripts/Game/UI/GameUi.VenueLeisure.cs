@@ -63,6 +63,7 @@ namespace PCShopSell.Game.UI
         {
             var participants = booking?.Participants.Select(person => person.PersonId).ToArray() ?? Array.Empty<string>();
             var visitors = S.PeopleInPlace(place.Id).Where(person => person.PersonId != bartenderId && S.CityPerson(person.PersonId) != null)
+                .Where(person => ShowVenueOrderRosterPerson(w, person))
                 .OrderByDescending(person => participants.Contains(person.PersonId))
                 .ThenBy(person => person.Task == CityPersonTask.Working).ToArray();
             if (visitors.Length == 0) return;
@@ -126,7 +127,9 @@ namespace PCShopSell.Game.UI
                     w.Close();
                     _ctrl.LeaveCurrentPlace();
                 });
-                header.GetComponentInChildren<Button>().interactable = !drinking;
+                var leaveButton = header.GetComponentInChildren<Button>();
+                Ui.SetButtonFill(leaveButton, Ui.ButtonDanger);
+                leaveButton.interactable = !drinking;
                 w.Closable = !drinking;
                 if (!drinking) BuildVenueSponsorHeader(w, place, sponsor, header);
 
@@ -217,8 +220,9 @@ namespace PCShopSell.Game.UI
                             int option = i;
                             var drink = drinks[i];
                             string caption = $"{GameSession.VenueServiceName(drink.Definition, drink.Choice)} · {session.CityActivityEntryPrice(drink.Definition, drink.Choice, booking)}";
-                            Ui.Size(Ui.Button(row, caption, () => { selected = option; w.RequestRebuild(); }, 17,
+                            var button = Ui.Size(Ui.Button(row, caption, () => { selected = option; w.RequestRebuild(); }, 17,
                                 Ui.SelectedButton(selected == i)), 0, 40, 1);
+                            AddVenueButtonIcon(button, drink.Definition, drink.Choice, 30);
                         }
                     }
                 }
@@ -278,6 +282,7 @@ namespace PCShopSell.Game.UI
             bool ready = false;
             _karaokePicker = OpenWindow(place.Name + " · 选曲", 820, 440, w =>
             {
+                BuildRelationshipOutingButton(w.Content, activity, w.RequestRebuild, "回到选曲");
                 var difficulties = Ui.Row(w.Content, 42, 6);
                 string[] difficultyLabels = { "简单", "标准", "困难" };
                 for (int i = 0; i < difficultyLabels.Length; i++)
@@ -326,6 +331,7 @@ namespace PCShopSell.Game.UI
             bool duet = partner != null && !serviceName.Contains("独唱") && !serviceName.Contains("录音指导");
             var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing);
             string title = GameSession.KaraokeSongs[activity.KaraokeSongIndex].Title;
+            bool offeredDuet = false;
             _karaokeWindow = OpenWindow(place.Name, 1920, 1080, w =>
             {
                 BuildLeisureBackdrop(w.Content, "event_karaoke");
@@ -413,6 +419,13 @@ namespace PCShopSell.Game.UI
                     if (active) song.JudgeInput();
                     if (active && (song.Playing || song.Ended))
                     {
+                        if (song.Ended && !offeredDuet && singing && duet && song.Score > 0)
+                        {
+                            offeredDuet = true;
+                            var cut = partner.PersonId == "life_singer" && !session.HasDateMemory(DateScene.Melody, partner.PersonId, title)
+                                ? DateScene.Melody : DateScene.Duet;
+                            if (TryActivityDate(activity, cut, title)) return;
+                        }
                         string result = song.Ended
                             ? singing ? $"唱完了《{title}》。{song.Result}。" : $"听完了《{title}》。"
                             : null;
@@ -588,7 +601,7 @@ namespace PCShopSell.Game.UI
                     _source.spatialBlend = 0;
                     _source.clip = _clip;
                 }
-                _source.volume = SoundFx.Muted ? 0 : SoundFx.Volume * .63f;
+                _source.volume = GameController.MusicVolume * .63f;
                 _source.Play();
             }
 
@@ -603,7 +616,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (_source != null)
                 {
-                    _source.volume = SoundFx.Muted ? 0 : SoundFx.Volume * .63f;
+                    _source.volume = GameController.MusicVolume * .63f;
                     if (_suspended) _source.UnPause();
                     else if (_source.isPlaying) Position = Mathf.Max(Position, (float)_source.timeSamples / Rate);
                     else Position += deltaTime;

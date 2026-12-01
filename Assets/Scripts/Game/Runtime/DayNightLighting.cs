@@ -11,11 +11,17 @@ namespace PCShopSell.Game.Runtime
     /// </summary>
     public sealed class DayNightLighting
     {
+        internal static readonly Quaternion TownDaylightRotation =
+            Quaternion.Euler(0,158,0) * Quaternion.LookRotation(new Vector3(-1.20f,-.92f,.54f));
         private readonly CityLookProfile _day = CityLookProfile.Day();
         private readonly CityLookProfile _dusk = CityLookProfile.Dusk();
         private readonly CityLookProfile _night = CityLookProfile.Night();
 
         private readonly Camera _cam;
+        private readonly UniversalAdditionalCameraData _cameraData;
+        private readonly bool _usesPostProcessing;
+        private readonly Volume _volume;
+        private readonly float _baseVolumeWeight;
         private readonly Light _sun;
         private readonly Light _skyFill, _bounceFill;
         private readonly List<Light> _lamps;
@@ -23,14 +29,32 @@ namespace PCShopSell.Game.Runtime
         private readonly ColorAdjustments _grade;
         private readonly Vignette _vignette;
         private readonly FilmGrain _grain;
+        private float _lastRoomYaw;
+        private float _lastQuarterYaw;
+        private float _lastTownWeight = -1;
+        private float _lastQuarterWeight = -1;
         private float _lastMinute = -1;
-        private bool _lastInterior, _lastRain;
+        private bool _lastInterior, _lastRain, _lastOldRoom;
+        private int _lastInteriorDistrict = -1;
+        private static readonly Color[] InteriorBackdrops =
+        {
+            ArtDirection.Hex("2B2825"), ArtDirection.Hex("2C2A28"),
+            ArtDirection.Hex("2B2B27"), ArtDirection.Hex("2A2B2C")
+        };
         private int _lastGlowCount = -1, _lastLampCount = -1;
+
+        internal static Color InteriorBackdrop(int district = 0) =>
+            InteriorBackdrops[Mathf.Clamp(district, 0, InteriorBackdrops.Length - 1)];
 
         public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
         {
             _cam = cam;
+            _cameraData = cam.GetUniversalAdditionalCameraData();
+            _usesPostProcessing = _cameraData.renderPostProcessing;
+            _volume = volume;
+            _baseVolumeWeight = volume.weight;
             _sun = sun;
+            RenderSettings.sun = sun;
             Light Fill(string name,Vector3 angle)
             {
                 var go=new GameObject(name);go.transform.SetParent(sun.transform.parent,false);
@@ -86,6 +110,30 @@ namespace PCShopSell.Game.Runtime
             return 0;
         }
 
+        private float _lampNight, _nextBreath;
+        private bool _lampsIndoors;
+
+        /// <summary>
+        /// 夜里的路灯轻轻“呼吸”（亮度 ±6%，每盏相位不同），个别灯偶尔闪一下。
+        /// 只动真正的灯光，不动共享的发光材质（窗户、招牌共用同一批，动了会变成整座城一起明暗）。
+        /// 0.1 秒更新一次，白天、室内不做事。
+        /// </summary>
+        public void Breathe(float time)
+        {
+            if (_lampNight < .6f || _lampsIndoors || time < _nextBreath) return;
+            _nextBreath = time + .1f;
+            float baseline = _lampNight * 1.8f;
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                var lamp = _lamps[i];
+                if (lamp == null) continue;
+                int id = lamp.GetInstanceID() & 1023;
+                float level = 1f + .06f * Mathf.Sin(time * .9f + id * .0614f);
+                if (id % 37 == 0 && Mathf.PerlinNoise(time * 7f, id) > .78f) level *= .55f;
+                lamp.intensity = baseline * level;
+            }
+        }
+
         private LightShadows? _sunShadows;
 
         /// <summary>编辑模式（俯视图）：关掉太阳阴影，墙的长影子不会盖住房间；退出时恢复。</summary>
@@ -104,23 +152,47 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <param name="interior">在店里时用暖色室内光。</param>
-        public void Apply(float minuteOfDay, bool interior, bool raining = false)
+        public void Apply(float minuteOfDay, bool interior, bool raining = false, float quarterWeight = 0f, float quarterYaw = 0f, Vector3 quarterCenter = default, float townWeight = 0, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0)
         {
-            if (Mathf.Abs(minuteOfDay - _lastMinute) < 0.5f && interior == _lastInterior
-                && raining == _lastRain
+            float night = NightFactor(minuteOfDay);
+            _lampNight = night;
+            _lampsIndoors = interior;
+            Shader.SetGlobalFloat("_OldTownNightFactor", night);
+            Shader.SetGlobalFloat("_CityRain", raining ? 1 : 0);
+            float districtDay = interior ? 0 : Mathf.Clamp01(townWeight) * (1 - night);
+            Shader.SetGlobalFloat("_DistrictDaylight", districtDay);
+            Shader.SetGlobalFloat("_DistrictLandscape", interior ? 0 : Mathf.Clamp01(townWeight));
+            float ungradedDaylight = interior ? 0f : Mathf.Clamp01(quarterWeight) * (1f - night);
+            Shader.SetGlobalVector("_OldQuarterFigureZone", new Vector4(quarterCenter.x,quarterCenter.z,ungradedDaylight,0));
+            _volume.weight = interior ? 0f : _baseVolumeWeight * (1f - ungradedDaylight);
+            _cameraData.renderPostProcessing = !interior && _usesPostProcessing && ungradedDaylight < .999f;
+            // These time ranges have identical Blend and NightFactor results. Avoid
+            // re-uploading every emissive material and ambient probe every game minute.
+            float lightingMinute = minuteOfDay >= 480 && minuteOfDay <= 1020 ? 600
+                : minuteOfDay < 300 || minuteOfDay >= 1200 ? 0 : minuteOfDay;
+            if (Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
+                && Mathf.Abs(quarterYaw - _lastQuarterYaw) < .01f
+                && (!interior || interiorDistrict == _lastInteriorDistrict) && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && Mathf.Abs(townWeight - _lastTownWeight) < .012f && Mathf.Abs(quarterWeight - _lastQuarterWeight) < .012f && raining == _lastRain
                 && _lastGlowCount == Mats.NightGlow.Count && _lastLampCount == _lamps.Count) return;
-            _lastMinute = minuteOfDay;
+            _lastRoomYaw=roomYaw;_lastOldRoom=oldRoom;
+            _lastMinute = lightingMinute;
+            _lastQuarterYaw = quarterYaw;
+            _lastQuarterWeight = quarterWeight;
+            _lastTownWeight = townWeight;
             _lastInterior = interior;
+            _lastInteriorDistrict = interiorDistrict;
             _lastRain = raining;
             _lastGlowCount = Mats.NightGlow.Count;
             _lastLampCount = _lamps.Count;
 
             var (a, b, t) = Blend(minuteOfDay);
-            float night = NightFactor(minuteOfDay);
 
-            _cam.backgroundColor = interior ? new Color(0.08f, 0.08f, 0.1f) : Color.Lerp(a.SkyColor, b.SkyColor, t);
-            if (raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
-            Color ambient=interior?new Color(.65f,.65f,.62f):Color.Lerp(a.AmbientColor,b.AmbientColor,t);
+            _cam.backgroundColor = interior ? InteriorBackdrop(interiorDistrict)
+                : Color.Lerp(a.SkyColor, b.SkyColor, t);
+            if (!interior && raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
+            Color ambient=interior?Color.Lerp(new Color(.68f,.68f,.67f),new Color(.45f,.45f,.47f),night):Color.Lerp(a.AmbientColor,b.AmbientColor,t);
+            ambient = Color.Lerp(ambient, new Color(.75f,.81f,.89f), districtDay * (raining ? .63f : 1f));
+            if (interior && oldRoom) ambient*=new Color(.94f,.92f,.88f);
             RenderSettings.ambientLight=ambient;
             RenderSettings.ambientSkyColor=ambient;
             RenderSettings.ambientEquatorColor=ambient*.83f;
@@ -135,11 +207,26 @@ namespace PCShopSell.Game.Runtime
             RenderSettings.fogEndDistance = 420f;
 
             _sun.color = interior ? new Color(1f, 0.93f, 0.82f) : Color.Lerp(a.SunColor, b.SunColor, t);
-            _sun.intensity = interior ? 0.85f : Mathf.Lerp(a.SunIntensity, b.SunIntensity, t);
-            _sun.transform.rotation = Quaternion.Euler(interior ? new Vector3(65f, 135f, 0) : Vector3.Lerp(a.SunEuler, b.SunEuler, t));
-            _sun.shadowStrength = interior ? .55f : Mathf.Lerp(.74f,.64f,night);
-            _skyFill.color=new Color(.76f,.86f,1f);_skyFill.intensity=interior?.42f:Mathf.Lerp(.42f,.26f,night);
+            _sun.intensity = interior ? Mathf.Lerp(.94f,.23f,night) : Mathf.Lerp(a.SunIntensity, b.SunIntensity, t);
+            _sun.transform.rotation = Quaternion.Euler(interior ? new Vector3(39f, 217f+roomYaw, 0) : Vector3.Lerp(a.SunEuler, b.SunEuler, t));
+            if (quarterWeight > 0 && !interior)
+                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation,
+                    Quaternion.Euler(38f,quarterYaw-48f,0),quarterWeight*(1f-night));
+            _sun.shadowStrength = interior ? Mathf.Lerp(.62f,.34f,night) : Mathf.Lerp(.74f,.64f,night);
+            _skyFill.color=new Color(.76f,.86f,1f);_skyFill.intensity=interior?Mathf.Lerp(.40f,.22f,night):Mathf.Lerp(.42f,.26f,night);
             _bounceFill.color=new Color(1f,.92f,.78f);_bounceFill.intensity=interior?.24f:Mathf.Lerp(.35f,.12f,night);
+            if(interior && oldRoom){_skyFill.intensity*=.88f;_bounceFill.intensity*=.84f;}
+            if (!interior && townWeight > 0)
+            {
+                float daylight = townWeight * (1 - night);
+                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation, TownDaylightRotation, daylight);
+                _sun.color = Color.Lerp(_sun.color, new Color(1,.985f,.947f), daylight);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, 1.76f, daylight);
+                _sun.shadowStrength = Mathf.Lerp(_sun.shadowStrength, .83f, daylight);
+                _skyFill.intensity = Mathf.Lerp(_skyFill.intensity, .45f, daylight);
+                _bounceFill.color = Color.Lerp(_bounceFill.color, new Color(.92f,.96f,1f), daylight);
+                _bounceFill.intensity = Mathf.Lerp(_bounceFill.intensity, .30f, daylight);
+            }
             if (raining)
             {
                 _sun.intensity *= .55f;
@@ -149,9 +236,9 @@ namespace PCShopSell.Game.Runtime
 
             _bloom.intensity.Override(Mathf.Lerp(a.BloomIntensity, b.BloomIntensity, t));
             _bloom.threshold.Override(Mathf.Lerp(a.BloomThreshold, b.BloomThreshold, t));
-            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t));
+            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t) + .32f * districtDay);
             _grade.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t) + (interior ? 0 : (1-night)*5));
-            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t));
+            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t) - 9 * districtDay);
             _vignette.intensity.Override(Mathf.Lerp(a.Vignette, b.Vignette, t));
             _grain.intensity.Override(Mathf.Lerp(a.FilmGrain, b.FilmGrain, t));
 

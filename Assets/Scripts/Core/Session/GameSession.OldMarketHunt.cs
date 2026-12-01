@@ -27,6 +27,7 @@ namespace PCShopSell.Core.Session
     public static class OldMarketHuntCatalog
     {
         public const int MinutesPerSearch = 40;
+        internal const int GoodGrade = 2;
         public static readonly string[] Tiers = { "基础档", "中档", "高档" };
         public static readonly int[] Prices = { 500, 1500, 5000 };
         public static readonly int[] PassSizes = { 1, 3, 6 };
@@ -72,6 +73,15 @@ namespace PCShopSell.Core.Session
         public static int PriceLimit(int tier) => Bands[tier][Bands[tier].Length - 1].Max;
         public static OldMarketHuntSpot Spot(string id) => string.IsNullOrEmpty(id) ? null : Spots.FirstOrDefault(spot => spot.Id == id);
 
+        internal static int ApplyCompanionTip(int tier, int roll)
+        {
+            var bands = Bands[tier];
+            int goodStart = bands[0].Weight + bands[1].Weight;
+            if (roll >= goodStart) return roll;
+            // 每十个低档结果中有一个升为少见型号，原有的高档结果照常保留。
+            return roll % 10 == 0 ? goodStart + bands[GoodGrade].Weight : goodStart;
+        }
+
         internal static UsedItem Draw(OldMarketHuntSpot spot, int tier, int poolRoll, int variant, int id)
         {
             var bands = Bands[tier];
@@ -98,6 +108,8 @@ namespace PCShopSell.Core.Session
         public int Tier, PassSize, Remaining, NextItemId = 1;
         public string ActivityId;
         public int ActivitySearchMinutes;
+        public bool FoundGoodInPass;
+        public string TipSpotId, TipActivityId;
         public UsedItem Pending;
         public List<UsedItem> Carried = new List<UsedItem>();
 
@@ -105,6 +117,7 @@ namespace PCShopSell.Core.Session
         {
             Tier = Tier, PassSize = PassSize, Remaining = Remaining, NextItemId = NextItemId,
             ActivityId = ActivityId, ActivitySearchMinutes = ActivitySearchMinutes,
+            FoundGoodInPass = FoundGoodInPass, TipSpotId = TipSpotId, TipActivityId = TipActivityId,
             Pending = Pending?.Copy(),
             Carried = (Carried ?? new List<UsedItem>()).Where(item => item != null).Select(item => item.Copy()).ToList()
         };
@@ -116,6 +129,11 @@ namespace PCShopSell.Core.Session
         public int MarketHuntTier => _marketHunt.Tier;
         public int MarketHuntPassSize => _marketHunt.PassSize;
         public int MarketHuntRemaining => _marketHunt.Remaining;
+        public OldMarketHuntSpot MarketHuntSuggestedSpot =>
+            _marketHunt.Remaining == 1 && !string.IsNullOrEmpty(_marketHunt.TipSpotId)
+                && CurrentPlace?.Id == OldMarketVenueId && OldMarketActivityRunning
+                && _marketHunt.TipActivityId == RunningCityActivity.Id
+                ? OldMarketHuntCatalog.Spot(_marketHunt.TipSpotId) : null;
         public UsedItem PendingMarketFind => _marketHunt.Pending?.Copy();
         public UsedItem[] CarriedMarketFinds => _marketHunt.Carried.Select(item => item.Copy()).ToArray();
         public int CarriedMarketFindCount => _marketHunt.Carried.Count;
@@ -130,10 +148,38 @@ namespace PCShopSell.Core.Session
                 if (_marketHunt.Pending == null || activity?.VenueId != OldMarketVenueId
                     || CurrentPlace?.Id != OldMarketVenueId || _marketHunt.ActivityId != activity.Id
                     || IsGameOver || _sleeping || IsWorking) yield break;
-                foreach (var participant in activity.Participants)
-                    if (participant.Phase == CityParticipantPhase.Participating && CitySamePlace(participant.PersonId))
-                        yield return participant.PersonId;
+                foreach (string personId in MarketHuntCompanions(activity)) yield return personId;
             }
+        }
+
+        private IEnumerable<string> MarketHuntCompanions(CityActivity activity) => activity.Participants
+            .Where(participant => participant.Phase == CityParticipantPhase.Participating && CitySamePlace(participant.PersonId))
+            .Select(participant => participant.PersonId);
+
+        public bool TryOfferMarketHuntTip(out string personId, out OldMarketHuntSpot spot)
+        {
+            personId = null;
+            spot = null;
+            if (_marketHunt.Remaining != 1 || _marketHunt.PassSize <= 1 || _marketHunt.FoundGoodInPass
+                || !string.IsNullOrEmpty(_marketHunt.TipSpotId) || _marketHunt.Pending != null || !OldMarketActivityRunning)
+                return false;
+
+            var activity = RunningCityActivity;
+            string companion = MarketHuntCompanions(activity).FirstOrDefault();
+            if (companion == null || MarketHuntVisitBlocker() != null
+                || !CityVenueFits(CurrentPlace, MarketHuntStartMinute, OldMarketHuntCatalog.MinutesPerSearch))
+                return false;
+
+            double freeKg = FreeKg;
+            var choices = OldMarketHuntCatalog.Spots.Where(candidate => candidate.Weight <= freeKg + 1e-9).ToArray();
+            if (choices.Length == 0) return false;
+
+            long seed = (long)ConversationSeed(activity.Id) + Clock.Today.TotalDays + _marketHunt.NextItemId;
+            spot = choices[(int)(seed % choices.Length)];
+            personId = companion;
+            _marketHunt.TipSpotId = spot.Id;
+            _marketHunt.TipActivityId = activity.Id;
+            return true;
         }
 
         private double CarriedMarketFindKg => _marketHunt.Carried.Sum(UsedWeight);
@@ -172,6 +218,8 @@ namespace PCShopSell.Core.Session
                 return Fail("现金不足。");
             _marketHunt.Tier = tier;
             _marketHunt.PassSize = _marketHunt.Remaining = attempts;
+            _marketHunt.FoundGoodInPass = false;
+            _marketHunt.TipSpotId = _marketHunt.TipActivityId = null;
             return true;
         }
 
@@ -191,8 +239,10 @@ namespace PCShopSell.Core.Session
             if (MarketHuntSearchBlocker(spot) is string blocker) return Fail(blocker);
 
             // Store the result before advancing time or showing the animation.
-            _marketHunt.Pending = OldMarketHuntCatalog.Draw(spot, _marketHunt.Tier, Random.Next(0, 1000),
-                Random.Next(0, 3), _marketHunt.NextItemId++);
+            int roll = Random.Next(0, 1000);
+            if (spot == MarketHuntSuggestedSpot) roll = OldMarketHuntCatalog.ApplyCompanionTip(_marketHunt.Tier, roll);
+            _marketHunt.Pending = OldMarketHuntCatalog.Draw(spot, _marketHunt.Tier, roll, Random.Next(0, 3), _marketHunt.NextItemId++);
+            _marketHunt.FoundGoodInPass |= _marketHunt.Pending.MarketGrade >= OldMarketHuntCatalog.GoodGrade;
             _marketHunt.Remaining--;
             if (OldMarketActivityRunning)
             {
@@ -265,11 +315,18 @@ namespace PCShopSell.Core.Session
         private void RestoreMarketHunt(SaveData save)
         {
             _marketHunt = save.oldMarketHunt?.Copy() ?? new OldMarketHuntState();
+            // 空的嵌套对象可能在 JSON 重载时被实例化；真实淘货编号始终从 1 开始。
+            if (_marketHunt.Pending != null && _marketHunt.Pending.Id <= 0) _marketHunt.Pending = null;
             if (!OldMarketHuntCatalog.ValidTier(_marketHunt.Tier) || !OldMarketHuntCatalog.PassSizes.Contains(_marketHunt.PassSize))
                 _marketHunt.Tier = _marketHunt.PassSize = _marketHunt.Remaining = 0;
             else
                 _marketHunt.Remaining = Math.Clamp(_marketHunt.Remaining, 0, _marketHunt.PassSize);
             _marketHunt.NextItemId = Math.Max(1, _marketHunt.NextItemId);
+            // 旧档没有本轮的成色记录，可以从仍持有或待领取的本轮淘货补回。
+            int firstInPass = _marketHunt.NextItemId - (_marketHunt.PassSize - _marketHunt.Remaining);
+            bool WasGoodInPass(UsedItem item) => item != null && item.Id >= firstInPass && item.Id < _marketHunt.NextItemId
+                && item.MarketGrade >= OldMarketHuntCatalog.GoodGrade;
+            _marketHunt.FoundGoodInPass |= WasGoodInPass(_marketHunt.Pending) || _marketHunt.Carried.Any(WasGoodInPass);
             ApplyCargoLimit();
         }
     }

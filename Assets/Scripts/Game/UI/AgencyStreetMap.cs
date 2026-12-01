@@ -14,7 +14,7 @@ namespace PCShopSell.Game.UI
 {
     /// <summary>A separate, inspectable camera on the real street. It never controls the player camera or travel.</summary>
     [ExecuteAlways]
-    public sealed class AgencyStreetMap : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
+    public sealed class AgencyStreetMap : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler, IPointerEnterHandler, IPointerExitHandler
     {
         public sealed class ViewState { public float Zoom = 1; public Vector2 Offset; }
         public readonly struct PedestrianBand
@@ -54,9 +54,17 @@ namespace PCShopSell.Game.UI
         private Bounds _cityBounds;
         private Vector2[] _districtOutline;
         private bool _assetOverview;
+        private bool _navigator;
+        private readonly Dictionary<PlaceVisual, Bounds> _localFootprints = new();
+        private float MaxZoom => _navigator ? Mathf.Max(1f, _overviewSize / 10f) : 8f;
         private HashSet<string> _placeIds;
         private HashSet<string> _selectableIds;
-        private bool _dragged;
+        private bool _dragged, _dragging, _pointerInside, _hoverDirty;
+        private Camera _eventCamera;
+        private Vector2 _lastHoverPosition;
+        internal Func<Vector2, string> NavigatorLabelAt;
+        internal Action<string> NavigatorHovered;
+        internal float VisibleHalfHeight => _camera.orthographicSize;
         private Vector2 _previousPointer;
         public Action Changed;
         public Action<string> Selected;
@@ -81,9 +89,9 @@ namespace PCShopSell.Game.UI
         }
 
         public void Initialize(GameController game, ViewState state, Place[] units, float width, float height,
-            bool residential = false,IReadOnlyList<PedestrianBand> pedestrianBands = null, bool assetOverview = false)
+            bool residential = false,IReadOnlyList<PedestrianBand> pedestrianBands = null, bool assetOverview = false, int navigationDistrict = -1)
         {
-            _game = game; _state = state; _rect = (RectTransform)transform; _assetOverview = assetOverview;
+            _game = game; _state = state; _rect = (RectTransform)transform; _assetOverview = assetOverview; _navigator = navigationDistrict >= 0;
             Width = width; Height = height;
             _camera = new GameObject("AgencyStreetCamera").AddComponent<Camera>();
             _camera.enabled = false;
@@ -98,13 +106,16 @@ namespace PCShopSell.Game.UI
             var extra = _camera.GetUniversalAdditionalCameraData();
             extra.renderPostProcessing = false;
             extra.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-            _camera.transform.rotation = assetOverview ? Quaternion.Euler(68, 5, 0) : Quaternion.Euler(60, 45, 0);
+            _camera.transform.rotation = _navigator ? Quaternion.Euler(52,161,0) : assetOverview ? Quaternion.Euler(68, 5, 0) : Quaternion.Euler(60, 45, 0);
             _placeIds = new HashSet<string>(units.Select(p => p.Id));
-            _selectableIds = new HashSet<string>(units.Where(p => assetOverview || (residential ? p.Kind == PlaceKind.Home
+            _selectableIds = new HashSet<string>(units.Where(p => _navigator || assetOverview || (residential ? p.Kind == PlaceKind.Home
                 : CanSelectCommercial(p))).Select(p => p.Id));
-            if (assetOverview) FrameWholeCity();
+            if (_navigator) FrameNavigationDistrict(units, navigationDistrict);
+            else if (assetOverview) FrameWholeCity();
             else FrameDistrict(units);
-            _texture = new RenderTexture(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 24)
+            float scale = _navigator ? Mathf.Clamp(GetComponentInParent<Canvas>().rootCanvas.scaleFactor, 1.5f, 2f) : 1f;
+            scale = Mathf.Min(scale, Mathf.Min(SystemInfo.maxTextureSize > 0 ? SystemInfo.maxTextureSize : 4096, 4096) / Mathf.Max(width,height));
+            _texture = new RenderTexture(Mathf.Max(1,Mathf.RoundToInt(width*scale)), Mathf.Max(1,Mathf.RoundToInt(height*scale)), 24)
             { name = "AgencyStreetOverview", filterMode = FilterMode.Bilinear };
             _camera.targetTexture = _texture;
             GetComponent<RawImage>().texture = _texture;
@@ -112,6 +123,62 @@ namespace PCShopSell.Game.UI
                 BuildPedestrianOverlay(pedestrianBands);
             RequestMapRender(notify: false);
         }
+
+        private void FrameNavigationDistrict(Place[] places, int district)
+        {
+            var bounds = new List<Bounds>();
+            foreach (var p in places)
+            {
+                if (!_game.World.Places.TryGetValue(p.Id, out var visual)) continue;
+                var local = visual.BuildingBounds(visual.Root.transform);
+                _localFootprints.Add(visual, local);
+                if (_game.Session.DistrictTierOf(p) != district) continue;
+                var corners = Corners(local).Select(visual.Root.transform.TransformPoint).ToArray();
+                var world = new Bounds(corners[0], Vector3.zero);
+                foreach (var corner in corners) world.Encapsulate(corner);
+                _buildingBounds[visual] = world;
+                bounds.Add(world);
+            }
+            if (bounds.Count == 0) { FrameWholeCity(); return; }
+            _cityBounds = bounds[0];
+            foreach (var b in bounds) _cityBounds.Encapsulate(b);
+            var projected = ProjectedBuildingBounds(bounds, _camera.transform.rotation);
+            var center = _camera.transform.rotation * projected.center;
+            var forward = _camera.transform.forward;
+            _overview = center - forward * (center.y / forward.y);
+            _overviewSize = Mathf.Max(16, Mathf.Max(projected.extents.x / _camera.aspect, projected.extents.y) * 1.06f);
+            _cameraDistance = Mathf.Max(100, projected.extents.z + 100);
+            _camera.farClipPlane = _cityBounds.size.magnitude + _cameraDistance + 100;
+        }
+
+        internal void CenterNavigator(Vector3 point, float halfHeight)
+        {
+            _state.Zoom = Mathf.Clamp(_overviewSize / halfHeight, 1, MaxZoom);
+            var forward = _camera.transform.forward;
+            var target = point - forward * ((point.y - _overview.y) / forward.y);
+            _state.Offset = new Vector2(target.x - _overview.x, target.z - _overview.z);
+            RequestMapRender();
+        }
+
+        internal void FrameNavigatorRoute(IEnumerable<Vector3> points)
+        {
+            var rotation = _camera.transform.rotation;
+            var inverse = Quaternion.Inverse(rotation);
+            var frame = new Bounds();
+            bool first = true, fits = true;
+            foreach (var point in points)
+            {
+                if (first) { frame = new Bounds(inverse * point, Vector3.zero); first = false; }
+                else frame.Encapsulate(inverse * point);
+                var uv = _camera.WorldToViewportPoint(point);
+                fits &= uv.x > .06f && uv.x < .94f && uv.y > .1f && uv.y < .9f;
+            }
+            if (first || fits) return;
+            float size = Mathf.Max(VisibleHalfHeight, frame.extents.y / .8f, frame.extents.x / (_camera.aspect * .88f));
+            CenterNavigator(rotation * frame.center, size);
+        }
+
+        internal Bounds MapFootprint(PlaceVisual visual) => _localFootprints[visual];
 
         private static bool CanSelectCommercial(Place place) => place.Kind != PlaceKind.Home && !place.IsElectronicsCounter;
 
@@ -344,6 +411,7 @@ namespace PCShopSell.Game.UI
 
         private void RequestMapRender(bool notify = true)
         {
+            _hoverDirty = true;
             ApplyCamera();
             if (!Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
@@ -358,6 +426,12 @@ namespace PCShopSell.Game.UI
         private void LateUpdate()
         {
             if (_renderFrame >= 0 && Time.frameCount >= _renderFrame) RenderMap();
+            if (!_navigator || !_pointerInside || _dragging || !Application.isPlaying || _camera == null) return;
+            Vector2 screen = Input.mousePosition;
+            if (!_hoverDirty && (screen - _lastHoverPosition).sqrMagnitude < 1f) return;
+            _hoverDirty = false;
+            _lastHoverPosition = screen;
+            NavigatorHovered?.Invoke(PlaceAt(ViewportPoint(screen, _eventCamera)));
         }
 
         public void RenderMap()
@@ -430,7 +504,7 @@ namespace PCShopSell.Game.UI
 
         public void ZoomBy(float factor)
         {
-            float zoom = Mathf.Clamp(_state.Zoom * factor, 1, 8f);
+            float zoom = Mathf.Clamp(_state.Zoom * factor, 1, MaxZoom);
             if (Mathf.Approximately(_state.Zoom, zoom)) return;
             _state.Zoom = zoom;
             RequestMapRender();
@@ -470,6 +544,27 @@ namespace PCShopSell.Game.UI
 
         public string PlaceAt(Vector2 viewport)
         {
+            if (_navigator)
+            {
+                var label = NavigatorLabelAt?.Invoke(viewport);
+                if (label != null) return label;
+                // Rendered streets can be inactive while the player is indoors. Use each actual
+                // building's local bounds, including individual homes in a batched residential mesh.
+                var sight = _camera.ViewportPointToRay(viewport);
+                float nearest = float.PositiveInfinity;
+                string id = null;
+                foreach (var pair in _localFootprints)
+                {
+                    var tr = pair.Key.Root.transform;
+                    var local = new Ray(tr.InverseTransformPoint(sight.origin), tr.InverseTransformVector(sight.direction));
+                    if (!pair.Value.IntersectRay(local, out float distance)) continue;
+                    float worldDistance = Vector3.Distance(sight.origin,tr.TransformPoint(local.GetPoint(distance)));
+                    if (worldDistance >= nearest) continue;
+                    nearest = worldDistance;
+                    id = pair.Key.Place.Id;
+                }
+                return id;
+            }
             Physics.SyncTransforms();
             Ray ray = _camera.ViewportPointToRay(viewport);
             if (!Physics.Raycast(ray, out RaycastHit hit, _camera.farClipPlane)) return null;
@@ -477,7 +572,19 @@ namespace PCShopSell.Game.UI
             return marker != null && CanSelect(marker.PlaceId) ? marker.PlaceId : null;
         }
 
-        public void OnBeginDrag(PointerEventData e) { _dragged = true; _previousPointer = e.position; }
+        public void OnPointerEnter(PointerEventData e)
+        {
+            _pointerInside = _hoverDirty = true;
+            _eventCamera = e.enterEventCamera;
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            _pointerInside = false;
+            NavigatorHovered?.Invoke(null);
+        }
+
+        public void OnBeginDrag(PointerEventData e) { _dragging = _dragged = true; _previousPointer = e.position; }
         public void OnDrag(PointerEventData e)
         {
             Vector3 delta = GroundPoint(_previousPointer, e.pressEventCamera) - GroundPoint(e.position, e.pressEventCamera);
@@ -485,7 +592,7 @@ namespace PCShopSell.Game.UI
             _previousPointer = e.position;
             RequestMapRender();
         }
-        public void OnEndDrag(PointerEventData e) { }
+        public void OnEndDrag(PointerEventData e) { _dragging = false; _hoverDirty = true; }
         public void OnScroll(PointerEventData e) => ZoomBy(Mathf.Pow(1.18f, e.scrollDelta.y));
         public void OnPointerDown(PointerEventData e) => _dragged = false;
 
@@ -497,6 +604,7 @@ namespace PCShopSell.Game.UI
             _renderFrame = -1;
             _notifyAfterRender = false;
             _buildingBounds.Clear();
+            _localFootprints.Clear();
             if (_pedestrianOverlay != null)
             {
                 _pedestrianOverlay.SetActive(false);
@@ -514,7 +622,7 @@ namespace PCShopSell.Game.UI
                 _camera = null;
             }
             if (_texture != null) { _texture.Release(); Kill.It(_texture); _texture = null; }
-            Changed = null; Selected = null;
+            Changed = null; Selected = null; NavigatorLabelAt = null; NavigatorHovered = null;
         }
     }
 }

@@ -82,7 +82,7 @@ namespace PCShopSell.Core.Session
         private bool CanBuyMallFurniture(FurnitureDef furniture)
         {
             if (furniture == null || furniture.Starter) return false;
-            if (furniture.Id == HomeWorkbenchId) return Fail("居家办公台在米家出售。");
+            if (furniture.Id == HomeWorkbenchId) return Fail("居家办公台在新桥数码出售。");
             return AtMall || Fail("要去家具城才能买。");
         }
 

@@ -35,8 +35,8 @@ namespace PCShopSell.Game.UI
                     ? $"门店口碑最多降低 {ShopSimulation.CustomerBuildCancellationReputationLoss:0.#}。"
                     : "这台整机计入合同的未交付数量。";
                 Para(w.Content, "取消后会释放预留配件。" + consequence);
-                Ui.Size(Ui.Button(w.Content, "确认取消", () => { shop.CancelBuild(order.Id); w.Close(); refresh(); }, 17, Ui.Warn), -1, 40);
-            }), 15), 140);
+                Ui.Size(Ui.Button(w.Content, "确认取消", () => { shop.CancelBuild(order.Id); w.Close(); refresh(); }, 17, Ui.ButtonDanger), -1, 40);
+            }), 15, Ui.ButtonSecondary), 140);
         }
 
         private void OpenOrderShopping(BuildOrder order)
@@ -49,7 +49,7 @@ namespace PCShopSell.Game.UI
                 foreach (var p in missing) ItemLabel(w.Content, p.Id, $"{p.Name} ×1");
                 if (missing.Count == 0) Line(w.Content, order.PartsReserved ? "配件已备齐，可以开始装机。" : "缺件已有采购安排。", 18, Ui.Good);
                 Ui.Size(Ui.Button(w.Content, "加入采购员定期清单", () => ChooseOrderBuyer(order, shop, w), 18, Ui.ButtonBg, missing.Count > 0), -1, 44);
-                Para(w.Content, "加入后按采购员原有频率重复采购，点“完成”才保存；从明天开始，请留意订单时限。", 15, Ui.Dim);
+                Para(w.Content, "点「保存采购安排」后，次日起按采购员原有频率执行。请留意订单时限。", 15, Ui.Dim);
                 Para(w.Content, "线上次日 10:00 送达，另需装机时间；急单请去档口现买。清单补入网购购物车；请核对全部数量和报价，不会自动花钱。", 15, Ui.Dim);
                 Ui.Size(Ui.Button(w.Content, "放入 网购 购物车", () =>
                 {

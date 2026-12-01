@@ -12,6 +12,13 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
+        private static void LeaseBadge(Transform parent, bool owned)
+        {
+            var badge = Ui.Size(Ui.Panel(parent, "PropertyTenure", owned ? PropertyOwnedColor : PropertyRentedColor), 60, 36);
+            badge.raycastTarget = false;
+            Ui.Label(badge.transform, owned ? "已购" : "已租", 15, TextAnchor.MiddleCenter).rectTransform.Fill(6);
+        }
+
         private int _assetPropertyListTab;
 
         private void BuildAssetProperties(Window w, bool residential)
@@ -130,7 +137,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(head, "×", () => { popupOpen = false; PositionPopup(); }, 18), 29, 29);
                 var address = Ui.Row(popup, -1, 6);
                 address.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                Ui.Size(Ui.Button(address, mine ? "已购" : "已租", null, 14, mine ? PropertyOwnedColor : PropertyRentedColor), 49, 25);
+                LeaseBadge(address, mine);
                 Ui.Size(Ui.Label(address, street + " · " + AssetUseStatus(place, mine), 14), 0, -1, 1);
                 if (mine)
                 {
@@ -177,14 +184,14 @@ namespace PCShopSell.Game.UI
                 foreach (var place in rows)
                 {
                     var row = Ui.Row(list, 54, 5);
-                    Ui.Size(Ui.Button(row, mine ? "已购" : "已租", null, 13, mine ? PropertyOwnedColor : PropertyRentedColor), 43, 35);
-                    var button = Ui.Size(Ui.Button(row, AssetPropertyName(place) + "\n<size=13>" + AssetUseStatus(place, mine)
+                    LeaseBadge(row, mine);
+                    var button = Ui.Size(Ui.Button(row, AssetPropertyName(place) + "\n<size=15>" + AssetUseStatus(place, mine)
                         + "</size>", () => ShowInfo(place), 15, Ui.SelectedButton(place == selected)), 0, 54, 1);
                     button.name = "AssetPropertyRow_" + place.Id;
                     listButtons[place] = button;
                     var caption = button.GetComponentInChildren<Text>();
                     caption.alignment = TextAnchor.MiddleLeft;
-                    caption.resizeTextForBestFit = true; caption.resizeTextMinSize = 12; caption.resizeTextMaxSize = 16;
+                    caption.resizeTextForBestFit = true; caption.resizeTextMinSize = 15; caption.resizeTextMaxSize = 16;
                     button.gameObject.AddComponent<AssetPropertyDoubleClick>().Focus = () =>
                     {
                         _assetMapDistrict = S.City.AgencyDistrictFor(place.StreetId)?.id;
@@ -218,17 +225,21 @@ namespace PCShopSell.Game.UI
                     }
                     else
                     {
-                        var dot = Ui.Panel(markers, "PropertyPin_" + place.Id, PropertyRentedColor);
+                        var hit = Ui.Panel(markers, "PropertyPin_" + place.Id, Color.clear);
+                        button = hit.gameObject.AddComponent<Button>();
+                        var dot = Ui.Panel(hit.transform, "PropertyPinDot", PropertyRentedColor);
                         dot.sprite = CircleSprite();
+                        dot.raycastTarget = false;
+                        float radius = highlighted ? 9.5f : 6f;
+                        dot.rectTransform.Anchor(.5f, .5f, .5f, .5f, -radius, -radius, -radius, -radius);
                         if (highlighted) Ui.FlatBorder(dot, Ui.PanelBg, 2);
-                        button = dot.gameObject.AddComponent<Button>();
                         button.targetGraphic = dot;
                     }
                     button.name = "PropertyPin_" + place.Id;
                     var rect = (RectTransform)button.transform;
                     rect.anchorMin = rect.anchorMax = point;
                     rect.anchoredPosition = Vector2.zero;
-                    rect.sizeDelta = mine ? new Vector2(44, 23) : Vector2.one * (highlighted ? 19 : 12);
+                    rect.sizeDelta = mine ? new Vector2(48, 36) : Vector2.one * 36;
                     if (mine)
                     {
                         bool nearTop = point.y > .94f;

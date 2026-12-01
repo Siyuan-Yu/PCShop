@@ -61,18 +61,31 @@ namespace PCShopSell.Tests
                 Assert.True(s.SelectVenueService(a.DefinitionId, 1, a.Id), s.VenueServiceBlocker(a.DefinitionId, 1, a.Id));
                 Step(s);
                 Assert.AreEqual(CityActivityPhase.Running, a.State);
-                for(int i=0;i<60000&&a.Active;i++)Step(s);
+                // 餐厅改为在用餐场景内主动结束，不能靠等待跳过整场对话。
+                Assert.True(s.FinishManualCityActivity(a.Id));
                 Assert.AreEqual(CityActivityPhase.Completed,a.State,a.EndReason);
                 Assert.AreEqual(1, a.ServiceChoice);
                 Assert.Zero(a.EntryCostCents);
                 Assert.IsTrue(a.MealApplied);
                 Assert.True(s.IsMet("res_coder"));
-                using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
+                var guest = s.CityPersonState("res_coder");
+                var hotpot = CityLifeCatalog.Activity("hotpot");
+                Assert.AreEqual(venue.Id, guest.LocationPlaceId);
+                Assert.IsNull(guest.ActivityId);
+                Assert.AreEqual(CityPersonTask.Leisure, guest.Task);
+                Assert.IsNull(s.WalkInVenueCompanionBlocker(guest.PersonId, hotpot));
+                Assert.IsNotNull(s.WalkInVenueCompanionBlocker("life_chef", hotpot));
+
+                var save = s.CreateSave();
+                save.cityPeople.Single(person => person.PersonId == guest.PersonId).Task = CityPersonTask.Participating;
+                using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save))))
                 {
                     loaded.EventsEnabled=false;loaded.Time.SetSpeed(8);
                     var meal=loaded.CityActivities.Single(x=>x.Id==a.Id);
                     Assert.AreEqual("res_coder",meal.HostId);
                     Assert.AreEqual(CityActivityPhase.Completed,meal.State,meal.EndReason);
+                    Assert.AreEqual(CityPersonTask.Leisure, loaded.CityPersonState(guest.PersonId).Task);
+                    Assert.IsNull(loaded.WalkInVenueCompanionBlocker(guest.PersonId, hotpot));
                     Assert.True(loaded.IsMet("res_coder"));
                     Assert.True(loaded.SavedConversationContacts().Any(c=>c.Id=="res_coder"));
                     StringAssert.Contains("已互留联系方式",meal.SettlementSummary);
@@ -83,6 +96,11 @@ namespace PCShopSell.Tests
                     using(var again=GameSession.Load(loaded.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(loaded.CreateSave()))))
                         Assert.True(again.IsMet("res_coder"));
                 }
+                var guests = new[] { guest.PersonId };
+                Assert.True(s.SelectVenueService(hotpot.Id, 0, walkInCompanions: guests),
+                    s.VenueServiceBlocker(hotpot.Id, 0, walkInCompanions: guests));
+                Assert.AreEqual(hotpot.Id, s.RunningCityActivity?.DefinitionId);
+                Assert.AreEqual(guest.PersonId, s.RunningCityActivity.Participants.Single().PersonId);
             }
         }
     }

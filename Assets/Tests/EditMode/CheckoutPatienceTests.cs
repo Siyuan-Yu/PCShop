@@ -18,7 +18,7 @@ namespace PCShopSell.Tests
             clock=new GameClock(new GameDate(0),600);ledger=new Ledger();var random=new GameRandom(1);
             var shop=new ShopSimulation("patience",ShopSize.Large,clock,ledger,new HardwareMarket(random),random,ShopSimulationTests.BusySettings());
             shop.PlayerPresent=true;shop.Markup=1;
-            if(stock)foreach(var p in PartCatalog.All)shop.Stock.ForceAdd(p,true,100);
+            if(stock)foreach(var p in PartCatalog.All)shop.Stock.ForceAdd(p,100);
             return shop;
         }
         [Test]

@@ -396,7 +396,7 @@ namespace PCShopSell.Core.Session
                 "life_restaurant" => time.Hour is >= 18 or < 6 ? "event_restaurant_evening" : "friend_meal",
                 "life_ktv" => "event_karaoke",
                 "life_bar" => "event_lighthouse_bar",
-                "life_court" => "event_basketball_court",
+                CityLifeCatalog.BasketballVenueId => "event_basketball_court",
                 "life_golf" => "event_golf_range",
                 FishingVenueId => "event_fishing_pond",
                 "life_hike" or "life_park" => "event_park_trail",
@@ -701,7 +701,7 @@ namespace PCShopSell.Core.Session
                 }
                 else
                 {
-                    int available = product.Part is PartDef part ? shop.Sim.Stock.Count(part, product.Boxed) : shop.Sim.Stock.GoodsCount(product.Id);
+                    int available = product.Part is PartDef part ? shop.Sim.Stock.Count(part) : shop.Sim.Stock.GoodsCount(product.Id);
                     int loss = Math.Min(available, missing);
                     bool deducted = loss > 0 && RemoveEventProduct(shop, product, loss);
                     result = deducted
@@ -723,7 +723,6 @@ namespace PCShopSell.Core.Session
         public sealed class EventStock
         {
             public string Id;
-            public bool Boxed;
             public int Count, ExpiryDay;
             public bool Chilled;
             public PartDef Part => PartCatalog.Exists(Id) ? PartCatalog.Get(Id) : null;
@@ -735,23 +734,23 @@ namespace PCShopSell.Core.Session
         {
             if (shop.RetailKind == "computer")
                 foreach (var line in PartCatalog.Categories.SelectMany(category => shop.Sim.ShelfFillOf(category).Parts))
-                    yield return new EventStock { Id = line.Part.Id, Boxed = line.Boxed, Count = line.Count, ExpiryDay = -1 };
+                    yield return new EventStock { Id = line.Part.Id, Count = line.Count, ExpiryDay = -1 };
             foreach (var line in shop.Sim.GoodsOnShelves().Where(item => RetailShopTypes.Sells(shop.RetailKind, item.Key)))
                 yield return new EventStock { Id = line.Key, Count = line.Value,
                     ExpiryDay = shop.Sim.Stock.GoodsExpiry(line.Key), Chilled = shop.Sim.Stock.GoodsChilled(line.Key) };
         }
 
         private static bool RemoveEventProduct(OwnedShop shop, EventStock product, int count) => product.Part is PartDef part
-            ? shop.Sim.Stock.TryRemove(part, product.Boxed, count) : shop.Sim.Stock.TryRemoveGoods(product.Id, count);
+            ? shop.Sim.Stock.TryRemove(part, count) : shop.Sim.Stock.TryRemoveGoods(product.Id, count);
 
         private static void RestoreEventProduct(OwnedShop shop, EventStock product, int count)
         {
-            if (product.Part is PartDef part) shop.Sim.Stock.ForceAdd(part, product.Boxed, count);
+            if (product.Part is PartDef part) shop.Sim.Stock.ForceAdd(part, count);
             else shop.Sim.Stock.ForceAddGoods(product.Id, count, product.ExpiryDay, product.Chilled);
         }
 
         private static Money EventPrice(OwnedShop shop, EventStock product) => product.Part is PartDef part
-            ? shop.Sim.PriceOf(part, product.Boxed) : shop.Sim.GoodsPriceOf(product.Id);
+            ? shop.Sim.PriceOf(part) : shop.Sim.GoodsPriceOf(product.Id);
 
         private IEnumerable<OwnedShop> EventRetailShops() => MyShops.Where(shop => IsCompetingRetailShop(shop))
             .OrderBy(shop => shop == CurrentShop ? 0 : 1).ThenBy(shop => shop.Place.Id, StringComparer.Ordinal);
@@ -893,7 +892,7 @@ namespace PCShopSell.Core.Session
                 return ShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。",
                     Choose("约顿饭", s => Reconnect(s) + "\n" + s.ScheduleLegacyCityMeeting(personId, "dinner", "legacy-lin-reunion:" + s.Clock.Today.TotalDays)),
                     ChooseConversation("在店里聊会儿", personId,
-                        _ => "你还记得吗？小时候我们从学校回来，路过卖零件的铺子，总要隔着玻璃看半天。我那时哪想得到，现在会来你开的店里坐。",
+                        _ => "小时候放学，你老趴在零件铺玻璃上看。我隔天还看见你的鼻印。现在倒好，我能推门进来。哎，你别光站着，老板也得坐啊。",
                         Reconnect));
             }
 
@@ -902,15 +901,15 @@ namespace PCShopSell.Core.Session
             string SupplySources(GameSession s) => string.Join("、", s.EmployeePurchaseCatalog().Where(o => shop.RetailKind == "computer"
                 ? o.Kind == PurchaseGoodsKind.Part : o.Kind == PurchaseGoodsKind.Gift && RetailShopTypes.Sells(shop.RetailKind, o.Id))
                 .Select(o => o.Source.Name).Distinct().Take(2));
-            return ShopEventScene(template, shop, $"李秀兰来看看{ShopTitle(shop)}，顺便问你刚接手铺面有没有什么不清楚的。",
-                ChooseConversation("问下次交租日", personId, s => $"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。你记在日历上，省得到时忙忘了。", s =>
+            return ShopEventScene(template, shop, $"李秀兰推开{ShopTitle(shop)}的门，伸手试了试门轴。「这门还响呢。刚接手吧，有什么没弄懂的，当面问。」",
+                ChooseConversation("问下次交租日", personId, s => $"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。写下来啊。到时候你忙你的，我照日子来。", s =>
                 {
                     Mark();
                     s.Meet(personId, 22);
                     return "已存下李秀兰的号码。";
                 }),
                 ChooseConversation("问问附近去哪儿进货", personId, s => SupplySources(s) is { Length: > 0 } sources
-                    ? $"你可以先去{sources}转一圈。问清楚起订量再下单，刚开店用不着把每样货都备满。"
+                    ? $"你可以先去{sources}转一圈。问清楚起订量再下单，铺子刚开，先少拿两样。看客人真买什么，再回来补。"
                     : "附近有些店也做批发。你告诉我想进什么货，回头我帮你留意一下。", s =>
                 {
                     Mark();
@@ -931,9 +930,9 @@ namespace PCShopSell.Core.Session
         {
             var shop = ShopAt(CurrentPlace) ?? InspectionShop();
             if (shop == null) return null;
-            return ShopEventScene(template, shop, $"张绍文下班后到{ShopTitle(shop)}歇脚，问你有空聊两句吗？",
+            return ShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」",
                 ChooseConversation("就在店里坐会儿 · 15 分钟", Npcs.Zhang,
-                    _ => "下班从你店门口过，见灯还亮着，就想进来坐会儿。这条街晚上安静得多，白天的事聊一聊，也就放下了。", s =>
+                    _ => "我想在你这儿坐会儿。今天讲了四遍同一道题，最后一排还问我第几页。好了，不讲那题了，你今天卖出什么了？", s =>
                 {
                     s.EventRest(15);
                     s.AddRelation(Npcs.Zhang, 2);
@@ -1066,7 +1065,7 @@ namespace PCShopSell.Core.Session
             public int Recipe = -1;
             public int Count;
             public Money Price, Cost;
-            public (string Group, bool Boxed, int UsedId) Key => (Group, Stock?.Boxed == true, Used?.Id ?? 0);
+            public (string Group, int UsedId) Key => (Group, Used?.Id ?? 0);
         }
 
         private IEnumerable<StudentOrderLine> StudentOrderStock(OwnedShop shop)
@@ -1099,7 +1098,7 @@ namespace PCShopSell.Core.Session
             }
 
             if (!shop.Sim.IsOpen || (shop.Place.Business ?? "").StartsWith("venue_", StringComparison.Ordinal)) yield break;
-            foreach (var stock in EventShelfProducts(shop).GroupBy(stock => (stock.Id, stock.Boxed))
+            foreach (var stock in EventShelfProducts(shop).GroupBy(stock => stock.Id)
                 .Select(group => group.OrderByDescending(stock => stock.Count).First()))
                 yield return new StudentOrderLine { Group = stock.Id, Name = stock.Name, Stock = stock, Count = stock.Count,
                     Price = EventPrice(shop, stock) };
@@ -1153,7 +1152,7 @@ namespace PCShopSell.Core.Session
                     {
                         runningCents += line.Item.Price.Cents;
                         long subtotal = total.Yuan * runningCents / retailCents;
-                        RecordUsedSale(state, available[line.Item.Key].Used, subtotal - allocated);
+                        RecordUsedSale(state, available[line.Item.Key].Used, Money.FromYuan(subtotal - allocated));
                         allocated = subtotal;
                     }
                 }
@@ -1331,7 +1330,7 @@ namespace PCShopSell.Core.Session
             RememberSocial(owner.Id, "拾到钱包后在地铁站当面归还。");
             bool rewarded = Random.Chance(rewardChance);
             if (rewarded) EventGain(Money.FromYuan(50), owner.Name + "酬谢");
-            ShowEventCg("钱包已归还", VisualResult($"{owner.Name}在{station}取回了钱包。交情增加。" + (rewarded ? "对方留下 ¥50 表示感谢。" : ""),
+            ShowEventCg("钱包已归还", VisualResult($"{owner.Name}在{station}取回了钱包。交情增加。" + (rewarded ? "收到失主酬谢 +¥50。" : ""),
                 "wallet", rewarded ? EventCgProp.Banknotes : EventCgProp.Wallet, owner.Id, rewarded ? "酬谢 ¥50" : "钱包已归还"));
             return true;
         }
@@ -1434,7 +1433,7 @@ namespace PCShopSell.Core.Session
             if (late) _relativeReceivable.LateRepaid++;
             else _relativeReceivable.Repaid++;
             RememberSocial(CityLifeCatalog.CousinId, late ? $"表哥在逾期后还清了 {amount}。" : $"表哥按时还清了 {amount}。");
-            ShowEventCg(NpcRepaymentTitle, RelativeLoanVisual($"{CityLifeCatalog.CousinName}已还款 {amount}，当前现金 {Ledger.Balance}。",
+            ShowEventCg(NpcRepaymentTitle, RelativeLoanVisual($"{CityLifeCatalog.CousinName}已还款 +{amount}，当前现金 {Ledger.Balance}。",
                 EventCgProp.Banknotes, caption: $"已收回 {amount}"));
         }
 
@@ -1516,7 +1515,7 @@ namespace PCShopSell.Core.Session
                 bool reserved = visit.Reserved > 0;
                 if (reserved) visit.Reserved--;
                 shop.Sim.ArriveReferral(visit.Product.Part, visit.Product.Part == null ? visit.Product.Id : null,
-                    visit.Product.Boxed, visit.BudgetCents, reserved, storyReferral: true);
+                    visit.BudgetCents, reserved, storyReferral: true);
                 if (--visit.Remaining <= 0) _eventReferrals.RemoveAt(i);
                 else visit.Earliest = now.TotalMinutes + 3;
             }
@@ -1566,7 +1565,7 @@ namespace PCShopSell.Core.Session
                 }
                 Ledger.ForceDebit(today, "罚款", Money.FromYuan(500), "复查未通过 · " + ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id));
                 shop.Sim.AdjustShopReputation(-2);
-                ShowEventCg("门店复查未通过", VisualResult($"{ShopTitle(shop)}的设施或单据仍有缺项。罚款 ¥500，口碑 −2。",
+                ShowEventCg("门店复查未通过", VisualResult($"{ShopTitle(shop)}的设施或单据仍有缺项。罚款 -¥500，口碑 −2。",
                     "inspection", EventCgProp.Fine, caption: "罚款 ¥500 · 口碑 −2"), shop);
             }
         }
@@ -1710,20 +1709,50 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             PendingEvent = null;
-            if (choice.ApplyCg != null) ShowEventCg(def.Title, choice.ApplyCg(this), def.IllustrationShop);
+            int firstEntry = Ledger.Entries.Count;
+            long startedAt = Clock.Now.TotalMinutes;
+            if (choice.ApplyCg != null)
+            {
+                var visual = choice.ApplyCg(this);
+                ShowEventCg(def.Title, new EventCgResult(WithEventCashChanges(visual?.Body, firstEntry, startedAt), visual?.Frame), def.IllustrationShop);
+            }
             else
             {
                 string line = choice.Conversation?.Line(this);
                 string result = choice.Apply(this);
                 if (choice.Conversation is { } conversation && !string.IsNullOrWhiteSpace(line))
                 {
-                    if (inDialogue) reply = (conversation.PersonId, string.IsNullOrWhiteSpace(result) ? line
-                        : line + "\n\n<size=16><color=#655E52>" + result + "</color></size>");
-                    else Show(def.Title, string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result);
+                    if (inDialogue)
+                    {
+                        string dialogue = string.IsNullOrWhiteSpace(result) ? line
+                            : line + "\n\n<size=16><color=#655E52>" + result + "</color></size>";
+                        reply = (conversation.PersonId, WithEventCashChanges(dialogue, firstEntry, startedAt));
+                    }
+                    else Show(def.Title, WithEventCashChanges(string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result, firstEntry, startedAt));
                 }
-                else if (!string.IsNullOrEmpty(result)) Show(def.Title, result);
+                else
+                {
+                    result = WithEventCashChanges(result, firstEntry, startedAt);
+                    if (!string.IsNullOrEmpty(result)) Show(def.Title, result);
+                }
             }
             return true;
+        }
+
+        private string WithEventCashChanges(string result, int firstEntry, long startedAt)
+        {
+            Money income = Money.Zero, expense = Money.Zero;
+            for (int i = firstEntry; i < Ledger.Entries.Count; i++)
+            {
+                Money amount = Ledger.Entries[i].Amount;
+                if (amount.IsPositive) income += amount;
+                else if (amount.IsNegative) expense += amount;
+            }
+            if (income.IsZero && expense.IsZero) return result;
+            string changes = income.IsPositive ? $"入账 +{income}" : "";
+            if (expense.IsNegative) changes += (income.IsPositive ? " · " : "") + $"扣款 {expense}";
+            if (Clock.Now.TotalMinutes != startedAt) changes = "处理期间 · " + changes;
+            return string.IsNullOrWhiteSpace(result) ? changes : result + "\n\n" + changes;
         }
 
         // ---------- 给事件目录用的小工具 ----------

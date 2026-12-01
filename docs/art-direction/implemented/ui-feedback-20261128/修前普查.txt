@@ -1,0 +1,540 @@
+﻿[贴边/溢出] HUD@MyShop | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] HUD@MyShop | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] HUD@MyShop | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] HUD@MyShop | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] HUD@MyShop | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] HUD@MyShop | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] HUD@MyShop | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] HUD@MyShop | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边/溢出] ShopDock/Counter | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Counter | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Counter | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Counter | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Counter | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Counter | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Counter | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Counter | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] ShopDock/Counter | 视口高621 内容高543 超出0 (0.87屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Counter | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Counter | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "库存" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "定价" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "员工" | 字号22 | 留白 L16 R45 T58 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Counter | "预计 22 人/日" | 字号17 | 留白 L6 R140 T69 B0 | 底板宽229 | ShopLedgerBoard/ShopLedgerPage/Row/今日进店/ShopEntrantsEstimate
+[贴边] ShopDock/Counter | "0 人" | 字号48 | 留白 L8 R132 T37 B1 | 底板宽225 | ShopLedgerBoard/ShopLedgerPage/Row/今日流失/Text
+[贴边] ShopDock/Counter | "0 人" | 字号48 | 留白 L8 R132 T37 B1 | 底板宽225 | ShopLedgerBoard/ShopLedgerPage/Row/排队结账/Text
+[贴边] ShopDock/Counter | "玩家在店 <size=17>+20%</size>" | 字号14 | 留白 L8 R12 T5 B0 | 底板宽106 | Row/Standing_知名度/Row/OwnerOnSiteBonus/Text
+[贴边] ShopDock/Counter | "进店客流 +20%" | 字号13 | 留白 L5 R141 T50 B6 | 底板宽220 | ShopLedgerBoard/ShopLedgerPage/Row/Standing_知名度/Text
+[贴边] ShopDock/Counter | "玩家在店 <size=17>+20%</size>" | 字号14 | 留白 L8 R12 T5 B0 | 底板宽106 | Row/Standing_口碑/Row/OwnerOnSiteBonus/Text
+[贴边] ShopDock/Counter | "购买意愿 +3 个百分点" | 字号13 | 留白 L5 R115 T51 B6 | 底板宽220 | ShopLedgerBoard/ShopLedgerPage/Row/Standing_口碑/Text
+[贴边/溢出] ShopDock/Stock | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Stock | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Stock | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Stock | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Stock | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Stock | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Stock | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Stock | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动/超一屏] ShopDock/Stock | 视口高621 内容高635 超出14 (1.02屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Stock | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Stock | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "库存" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "定价" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "员工" | 字号22 | 留白 L16 R45 T58 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Stock | "<b>1号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L14 R16 T4 B-1 | 底板宽94 | Content/StockShelf_2/Row/ShelfIdentity/Text
+[贴边] ShopDock/Stock | "<b>2号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L13 R16 T4 B-1 | 底板宽94 | Content/StockShelf_3/Row/ShelfIdentity/Text
+[贴边] ShopDock/Stock | "<b>3号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L14 R16 T4 B-1 | 底板宽94 | Content/StockShelf_4/Row/ShelfIdentity/Text
+[贴边] ShopDock/Stock | "<b>4号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L13 R16 T4 B-1 | 底板宽94 | Content/StockShelf_5/Row/ShelfIdentity/Text
+[贴边] ShopDock/Stock | "<b>5号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L14 R16 T4 B-1 | 底板宽94 | Content/StockShelf_6/Row/ShelfIdentity/Text
+[贴边] ShopDock/Stock | "<b>6号货架</b> <size=14><color=#655E52>普通</color></size>" | 字号18 | 留白 L13 R16 T4 B-1 | 底板宽94 | Content/StockShelf_7/Row/ShelfIdentity/Text
+[贴边/溢出] ShopDock/Pricing | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Pricing | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Pricing | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Pricing | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Pricing | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Pricing | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Pricing | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Pricing | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] ShopDock/Pricing | 视口高621 内容高488 超出0 (0.79屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Pricing | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Pricing | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Pricing | "库存" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Pricing | "定价" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Pricing | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Pricing | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Pricing | "员工" | 字号22 | 留白 L16 R45 T58 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边/溢出] ShopDock/Orders | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Orders | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Orders | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Orders | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Orders | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Orders | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Orders | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Orders | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] ShopDock/Orders | 视口高621 内容高178 超出0 (0.29屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Orders | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Orders | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Orders | "库存" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Orders | "定价" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Orders | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Orders | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Orders | "员工" | 字号22 | 留白 L16 R45 T58 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边/溢出] ShopDock/Renovate | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Renovate | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Renovate | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Renovate | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Renovate | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Renovate | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Renovate | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Renovate | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[降灰] ShopDock/Renovate | "重新布置" | ShopDock/Scroll/Viewport/Content/Button | exclusive=True
+[滚动] ShopDock/Renovate | 视口高621 内容高315 超出0 (0.51屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Renovate | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Renovate | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "库存" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "定价" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "员工" | 字号22 | 留白 L16 R45 T58 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Renovate | "<b>开业设施清单</b>" | 字号21 | 留白 L6 R299 T9 B3 | 底板宽405 | Scroll/Viewport/Content/SectionBand/Text
+[贴边/溢出] ShopDock/Staff | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] ShopDock/Staff | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] ShopDock/Staff | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] ShopDock/Staff | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] ShopDock/Staff | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] ShopDock/Staff | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Staff | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] ShopDock/Staff | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] ShopDock/Staff | 视口高621 内容高376 超出0 (0.61屏) | UI_Dock/ShopDock/Scroll
+[贴边] ShopDock/Staff | "● 已关门" | 字号15 | 留白 L16 R19 T7 B2 | 底板宽83 | UI_Dock/ShopDock/ShopOpenStatus/Text
+[贴边] ShopDock/Staff | "柜台" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "库存" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "定价" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "订单" | 字号22 | 留白 L16 R44 T57 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "装修" | 字号22 | 留白 L16 R44 T57 B-1 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "员工" | 字号22 | 留白 L16 R45 T58 B0 | 底板宽102 | UI_Dock/ShopDock/Tabs/Button/Text
+[贴边] ShopDock/Staff | "<b>本店员工</b>" | 字号21 | 留白 L6 R328 T9 B3 | 底板宽405 | Scroll/Viewport/Content/SectionBand/Text
+[贴边] ShopDock/Staff | "<b>招聘</b>" | 字号21 | 留白 L6 R358 T9 B3 | 底板宽405 | Scroll/Viewport/Content/SectionBand/Text
+[贴边/溢出] HUD@Street | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] HUD@Street | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] HUD@Street | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] HUD@Street | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] HUD@Street | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] HUD@Street | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] HUD@Street | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] HUD@Street | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边/溢出] OpenBackpackPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenBackpackPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenBackpackPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenBackpackPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenBackpackPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenBackpackPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBackpackPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBackpackPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] OpenBackpackPanel | 视口高644 内容高530 超出0 (0.82屏) | UI_Modal/Window_背包/Panel/Scroll
+[滚动] OpenBackpackPanel | 视口高360 内容高94 超出0 (0.26屏) | Panel/Scroll/Viewport/Content/Scroll
+[贴边/溢出] OpenEmployeesPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenEmployeesPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenEmployeesPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenEmployeesPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenEmployeesPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenEmployeesPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenEmployeesPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenEmployeesPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边/溢出] OpenMyPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenMyPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenMyPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenMyPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenMyPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenMyPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMyPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMyPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] OpenMyPanel | 视口高798 内容高661 超出0 (0.83屏) | UI_Modal/Workspace_personal/Panel/FixedContent/MyPageContent
+[贴边] OpenMyPanel | "说明 · 身体详细资料" | 字号17 | 留白 L508 R510 T7 B2 | 底板宽1134 | MyPageContent/Viewport/Content/Help_身体详细资料/Text
+[贴边/溢出] OpenBusinessPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenBusinessPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenBusinessPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenBusinessPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenBusinessPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenBusinessPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBusinessPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBusinessPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[滚动] OpenBusinessPanel | 视口高668 内容高181 超出0 (0.27屏) | Panel/FixedContent/AssetStoreLayout/StreetTree/Scroll
+[滚动] OpenBusinessPanel | 视口高144 内容高71 超出0 (0.49屏) | Panel/FixedContent/AssetStoreLayout/StoreReport/Scroll
+[贴边] OpenBusinessPanel | "全部门店 · 1家" | 字号17 | 留白 L5 R42 T9 B4 | 底板宽136 | Scroll/Viewport/Content/AssetFilter_all/Text
+[贴边] OpenBusinessPanel | "03 创业商业街" | 字号17 | 留白 L5 R24 T9 B4 | 底板宽116 | Viewport/Content/Row/AssetFilter_s_start/Text
+[贴边] OpenBusinessPanel | "电脑店 · 1家" | 字号17 | 留白 L5 R29 T9 B4 | 底板宽108 | Viewport/Content/Row/AssetFilter_电脑店/Text
+[贴边] OpenBusinessPanel | "收支明细" | 字号17 | 留白 L318 R321 T7 B2 | 底板宽696 | FixedContent/AssetStoreLayout/StoreReport/Button/Text
+[贴边/溢出] OpenQuests | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenQuests | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenQuests | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenQuests | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenQuests | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenQuests | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuests | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuests | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuests | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenQuests | 视口高338 内容高338 超出0 (1.00屏) | UI_Modal/Window_当前任务/Panel/Scroll
+[贴边] OpenQuests | "<b>任务目标</b>" | 字号21 | 留白 L7 R275 T9 B3 | 底板宽352 | Content/Row/QuestObjective/SectionBand/Text
+[贴边] OpenQuests | "<b>达成进度</b>" | 字号21 | 留白 L6 R189 T9 B3 | 底板宽265 | Content/Row/QuestStatus/SectionBand/Text
+[贴边/溢出] OpenPhone | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenPhone | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenPhone | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenPhone | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenPhone | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenPhone | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPhone | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPhone | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPhone | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边] OpenPhone | "应用商店" | 字号18 | 留白 L13 R44 T64 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_store/Text
+[贴边] OpenPhone | "通讯录" | 字号18 | 留白 L19 R51 T65 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_contacts/Text
+[贴边] OpenPhone | "设置" | 字号18 | 留白 L26 R57 T65 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_settings/Text
+[贴边] OpenPhone | "日历" | 字号18 | 留白 L27 R58 T66 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_schedule/Text
+[贴边] OpenPhone | "外卖" | 字号18 | 留白 L26 R57 T65 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_food_delivery/Text
+[贴边] OpenPhone | "网购" | 字号18 | 留白 L27 R57 T65 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_shop/Text
+[贴边] OpenPhone | "周转借款" | 字号18 | 留白 L13 R44 T64 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_loans/Text
+[贴边] OpenPhone | "街坊直播" | 字号18 | 留白 L13 R44 T64 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_live/Text
+[贴边] OpenPhone | "证券" | 字号18 | 留白 L26 R57 T65 B1 | 底板宽118 | Panel/FixedContent/Wallpaper/PhoneApp_securities/Text
+[贴边/溢出] OpenLedger | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenLedger | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenLedger | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenLedger | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenLedger | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenLedger | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenLedger | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenLedger | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenLedger | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenLedger | 视口高290 内容高42 超出0 (0.14屏) | UI_Modal/Workspace_ledger/Panel/FixedContent/LedgerEntries
+[贴边] OpenLedger | "¥3,010,000" | 字号25 | 留白 L7 R89 T30 B5 | 底板宽202 | Panel/FixedContent/Row/LedgerTotal/Text
+[贴边/溢出] OpenCityProcurement | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityProcurement | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityProcurement | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityProcurement | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityProcurement | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityProcurement | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProcurement | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProcurement | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProcurement | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenCityProcurement | 视口高765 内容高118 超出0 (0.15屏) | Panel/FixedContent/Row/ManagedShopList/ManagedShopRows
+[滚动] OpenCityProcurement | 视口高642 内容高256 超出0 (0.40屏) | Panel/FixedContent/Row/ManagedShopDetails/ManagedShopDetailContent
+[贴边] OpenCityProcurement | "我的电脑店 03 创业商业街" | 字号16 | 留白 L8 R345 T14 B9 | 底板宽443 | Viewport/Content/ManagedShop_player_shop/Row/Text
+[贴边/溢出] OpenCityProperties | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityProperties | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityProperties | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityProperties | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityProperties | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityProperties | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProperties | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProperties | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityProperties | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenCityProperties | 视口高798 内容高757 超出0 (0.95屏) | UI_Modal/Workspace_personal/Panel/FixedContent/MyAssetsContent
+[滚动] OpenCityProperties | 视口高459 内容高66 超出0 (0.14屏) | Viewport/Content/PropertyCity/PropertyList/Scroll
+[贴边] OpenCityProperties | "已租" | 字号17 | 留白 L9 R13 T9 B2 | 底板宽52 | Viewport/Content/Row/Button/Text
+[贴边] OpenCityProperties | "我的电脑店 <size=13>经营</size>" | 字号17 | 留白 L5 R103 T8 B4 | 底板宽182 | Viewport/Content/Row/AssetPropertyRow_player_shop/Text
+[贴边/溢出] OpenBrandOverview | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenBrandOverview | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenBrandOverview | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenBrandOverview | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenBrandOverview | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenBrandOverview | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBrandOverview | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBrandOverview | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBrandOverview | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边] OpenBrandOverview | "<b>所有品牌 · 共0个</b>" | 字号21 | 留白 L6 R685 T9 B3 | 底板宽815 | Workspace_brands/Panel/FixedContent/SectionBand/Text
+[贴边/溢出] OpenSchedulePanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenSchedulePanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenSchedulePanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenSchedulePanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenSchedulePanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenSchedulePanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSchedulePanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSchedulePanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSchedulePanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenSchedulePanel | 视口高824 内容高530 超出0 (0.64屏) | UI_Modal/Workspace_calendar/Panel/Scroll
+[贴边/溢出] OpenContactsPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenContactsPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenContactsPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenContactsPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenContactsPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenContactsPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenContactsPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenContactsPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenContactsPanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenContactsPanel | 视口高694 内容高438 超出0 (0.63屏) | UI_Modal/Workspace_people/Panel/FixedContent/PeopleContactsList
+[贴边/溢出] OpenReportWindow | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenReportWindow | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenReportWindow | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenReportWindow | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenReportWindow | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenReportWindow | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenReportWindow | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenReportWindow | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenReportWindow | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenReportWindow | 视口高624 内容高513 超出0 (0.82屏) | UI_Modal/Workspace_finance-trend/Panel/Scroll
+[贴边] OpenReportWindow | "1/1 <size=11><color=#386047>-</color></size> <size=11><color=#9C4634>¥3000</color></size>" | 字号12 | 留白 L15 R748 T274 B1 | 底板宽803 | Viewport/Content/Chart/Day/Text
+[贴边/溢出] OpenShopBuyers | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenShopBuyers | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenShopBuyers | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenShopBuyers | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenShopBuyers | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenShopBuyers | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenShopBuyers | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenShopBuyers | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenShopBuyers | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenRelationsPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenRelationsPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenRelationsPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenRelationsPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenRelationsPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenRelationsPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRelationsPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRelationsPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRelationsPanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenRelationsPanel | 视口高702 内容高365 超出0 (0.52屏) | Panel/FixedContent/Row/Detail/Scroll
+[贴边/溢出] OpenCityPeople | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityPeople | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityPeople | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityPeople | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityPeople | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityPeople | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityPeople | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityPeople | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityPeople | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenCityPeople | 视口高694 内容高438 超出0 (0.63屏) | UI_Modal/Workspace_people/Panel/FixedContent/PeopleContactsList
+[贴边/溢出] OpenCityWardrobe | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityWardrobe | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityWardrobe | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityWardrobe | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityWardrobe | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityWardrobe | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityWardrobe | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityWardrobe | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityWardrobe | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenCityWardrobe | 视口高704 内容高582 超出0 (0.83屏) | UI_Modal/Window_个人衣柜/Panel/Scroll
+[贴边/溢出] OpenCityClimate | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityClimate | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityClimate | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityClimate | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityClimate | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityClimate | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityClimate | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityClimate | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityClimate | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenCityClimate | 视口高434 内容高239 超出0 (0.55屏) | UI_Modal/Window_天气与穿衣/Panel/Scroll
+[贴边/溢出] OpenBenchWindow | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenBenchWindow | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenBenchWindow | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenBenchWindow | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenBenchWindow | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenBenchWindow | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBenchWindow | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBenchWindow | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenBenchWindow | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenIndustryNews | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenIndustryNews | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenIndustryNews | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenIndustryNews | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenIndustryNews | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenIndustryNews | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenIndustryNews | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenIndustryNews | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenIndustryNews | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenIndustryNews | 视口高714 内容高688 超出0 (0.96屏) | UI_Modal/Workspace_market/Panel/FixedContent/MarketTabContent
+[滚动] OpenIndustryNews | 视口高130 内容高38 超出0 (0.29屏) | FixedContent/MarketTabContent/Viewport/Content/Scroll
+[贴边/溢出] OpenCityModelCatalog | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityModelCatalog | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityModelCatalog | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityModelCatalog | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityModelCatalog | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityModelCatalog | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityModelCatalog | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityModelCatalog | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityModelCatalog | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动/超一屏] OpenCityModelCatalog | 视口高714 内容高1034 超出320 (1.45屏) | UI_Modal/Workspace_market/Panel/FixedContent/MarketTabContent
+[贴边/溢出] OpenMotorWorkshop | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenMotorWorkshop | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenMotorWorkshop | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenMotorWorkshop | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenMotorWorkshop | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenMotorWorkshop | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorWorkshop | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorWorkshop | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorWorkshop | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenRacingDestinations | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenRacingDestinations | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenRacingDestinations | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenRacingDestinations | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenRacingDestinations | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenRacingDestinations | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRacingDestinations | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRacingDestinations | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRacingDestinations | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenRacingDestinations | 视口高614 内容高131 超出0 (0.21屏) | UI_Modal/Window_湖区赛车/Panel/Scroll
+[贴边/溢出] OpenPetOrders | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenPetOrders | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenPetOrders | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenPetOrders | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenPetOrders | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenPetOrders | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPetOrders | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPetOrders | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenPetOrders | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenProcurementBudget | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenProcurementBudget | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenProcurementBudget | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenProcurementBudget | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenProcurementBudget | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenProcurementBudget | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenProcurementBudget | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenProcurementBudget | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenProcurementBudget | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenProcurementBudget | 视口高534 内容高292 超出0 (0.55屏) | UI_Modal/Window_全店补货预算/Panel/Scroll
+[贴边/溢出] OpenQuarterlyExpo | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenQuarterlyExpo | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenQuarterlyExpo | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenQuarterlyExpo | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenQuarterlyExpo | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenQuarterlyExpo | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuarterlyExpo | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuarterlyExpo | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenQuarterlyExpo | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenExpoReception | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenExpoReception | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenExpoReception | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenExpoReception | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenExpoReception | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenExpoReception | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenExpoReception | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenExpoReception | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenExpoReception | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[滚动] OpenExpoReception | 视口高564 内容高472 超出0 (0.84屏) | UI_Modal/Window_云帆会展中心 · 展会安排/Panel/Scroll
+[贴边/溢出] OpenCityResidence | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityResidence | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityResidence | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityResidence | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityResidence | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityResidence | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityResidence | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityResidence | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityResidence | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenSpecialBusinessPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenSpecialBusinessPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenSpecialBusinessPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenSpecialBusinessPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenSpecialBusinessPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenSpecialBusinessPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSpecialBusinessPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSpecialBusinessPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenSpecialBusinessPanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenStockFees | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenStockFees | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenStockFees | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenStockFees | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenStockFees | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenStockFees | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenStockFees | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenStockFees | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenStockFees | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenMotorGarage | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenMotorGarage | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenMotorGarage | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenMotorGarage | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenMotorGarage | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenMotorGarage | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorGarage | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorGarage | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenMotorGarage | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenNoticeHistory | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenNoticeHistory | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenNoticeHistory | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenNoticeHistory | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenNoticeHistory | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenNoticeHistory | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenNoticeHistory | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenNoticeHistory | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenNoticeHistory | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenCityFinanceOverview | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityFinanceOverview | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityFinanceOverview | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityFinanceOverview | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityFinanceOverview | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityFinanceOverview | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityFinanceOverview | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityFinanceOverview | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityFinanceOverview | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenCityInvestments | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityInvestments | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityInvestments | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityInvestments | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityInvestments | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityInvestments | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityInvestments | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityInvestments | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityInvestments | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenCityStories | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenCityStories | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenCityStories | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenCityStories | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenCityStories | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenCityStories | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityStories | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityStories | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenCityStories | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenEconomicReport | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenEconomicReport | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenEconomicReport | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenEconomicReport | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenEconomicReport | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenEconomicReport | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenEconomicReport | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenEconomicReport | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenEconomicReport | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenFleetPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenFleetPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenFleetPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenFleetPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenFleetPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenFleetPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenFleetPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenFleetPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenFleetPanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenGoalsPanel | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenGoalsPanel | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenGoalsPanel | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenGoalsPanel | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenGoalsPanel | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenGoalsPanel | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenGoalsPanel | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenGoalsPanel | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenGoalsPanel | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenHomeWorkbench | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenHomeWorkbench | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenHomeWorkbench | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenHomeWorkbench | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenHomeWorkbench | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenHomeWorkbench | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenHomeWorkbench | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenHomeWorkbench | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenHomeWorkbench | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenDisplayWindow | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenDisplayWindow | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenDisplayWindow | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenDisplayWindow | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenDisplayWindow | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenDisplayWindow | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenDisplayWindow | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenDisplayWindow | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenDisplayWindow | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text
+[贴边/溢出] OpenRetailTypeChooser | "暂停" | 字号17 | 留白 L-2 R0 T11 B6 | 底板宽31 | Row/HudTimeControls/Row/HudPauseTime/Text
+[贴边/溢出] OpenRetailTypeChooser | "0.5×" | 字号17 | 留白 L-6 R-2 T11 B7 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_1/Text
+[贴边/溢出] OpenRetailTypeChooser | "1×" | 字号17 | 留白 L0 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_2/Text
+[贴边/溢出] OpenRetailTypeChooser | "2×" | 字号17 | 留白 L-1 R3 T11 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_4/Text
+[贴边/溢出] OpenRetailTypeChooser | "4×" | 字号17 | 留白 L-1 R3 T12 B8 | 底板宽25 | Row/HudTimeControls/Row/HudSpeed_8/Text
+[贴边] OpenRetailTypeChooser | "步行" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRetailTypeChooser | "打车" | 字号18 | 留白 L18 R42 T48 B1 | 底板宽95 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRetailTypeChooser | "叫货车" | 字号19 | 留白 L27 R50 T48 B1 | 底板宽126 | UI_Hud/BottomBar/Row/Button/Text
+[贴边] OpenRetailTypeChooser | "×" | 字号20 | 留白 L8 R13 T11 B3 | 底板宽35 | UI_Hud/QuestTracker/Button/Text

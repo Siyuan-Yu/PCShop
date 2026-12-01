@@ -9,6 +9,7 @@ using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.Trade;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,7 +37,10 @@ namespace PCShopSell.Game.UI
         private RectTransform _dockContent;
         private Text _dockTitle, _dockStatus;
         private Image _dockStatusPlate;
-        private GameObject _staffPurchaseAlert;
+        private GameObject _staffAlert;
+        private string _staffAlertHint;
+        private GameSession _staffAlertSession;
+        private long _seenRecruitmentLeaveAt;
         private readonly List<(Button b, ShopTab tab)> _tabButtons = new List<(Button, ShopTab)>();
         private ShopTab _tab = ShopTab.Counter;
         private Button _shopDockToggle;
@@ -70,7 +74,7 @@ namespace PCShopSell.Game.UI
         }
 
         public bool DockOpen => _dock != null;
-        internal const float ShopDockWidth = 600f;
+        internal const float ShopDockWidth = 640f;
 
         public void OpenDock()
         {
@@ -79,26 +83,30 @@ namespace PCShopSell.Game.UI
             _dockCollapsed=false;_dockShopId=S.CurrentShop.Place.Id;
             if (_dock != null) return;
             Image panel = Ui.FlatPanel(_dockCanvas.transform, "ShopDock", Ui.FlatWindow);
-            _dock = panel.rectTransform.Anchor(1, 0, 1, 1, -ShopDockWidth, 70, 10, 120);
+            _dock = panel.rectTransform.Anchor(1, 0, 1, 1, -ShopDockWidth, HudTravelTop + 6, 10, 120);
 
-            var titleRow = Ui.Row(_dock, 40, 10).Anchor(0, 1, 1, 1, 16, -49, 120, 6);
+            var header = Ui.Panel(_dock, "ShopDockHeader", Ui.Chrome);
+            header.rectTransform.Anchor(0, 1, 1, 1, 0, -48, 0, 0);
+            header.raycastTarget = false;
+            var titleRow = Ui.Row(header.transform, 40, 10).Anchor(0, 0, 1, 1, 16, 3, 120, 3);
             titleRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            _dockTitle = Ui.Size(Ui.Label(titleRow, "", 23), -1, 40);
+            titleRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            _dockTitle = Ui.Size(Ui.Label(titleRow, "", 25), -1, 36);
             _dockTitle.fontStyle = FontStyle.Bold;
             _dockTitle.resizeTextForBestFit = true;
             _dockTitle.resizeTextMinSize = 16;
-            _dockTitle.resizeTextMaxSize = 23;
+            _dockTitle.resizeTextMaxSize = 25;
             _dockTitle.verticalOverflow = VerticalWrapMode.Truncate;
-            var rename = Ui.Size(Ui.Button(titleRow, "改名", () => OpenShopRename(S.CurrentShop), 16), 76, 34);
+            var rename = Ui.Size(Ui.Button(titleRow, "改名", () => OpenShopRename(S.CurrentShop), 17, Ui.ButtonSecondary), 76, 38);
             rename.name = "RenameShop";
             rename.GetComponent<LayoutElement>().minWidth = 76;
             _dockStatusPlate = Ui.Panel(_dock, "ShopOpenStatus", Ui.SuccessSurface);
-            _dockStatusPlate.rectTransform.Anchor(1, 1, 1, 1, -117, -40, 15, 12);
+            _dockStatusPlate.rectTransform.Anchor(1, 1, 1, 1, -127, -40, 15, 8);
             _dockStatusPlate.raycastTarget = false;
             _dockStatus = Ui.Label(_dockStatusPlate.transform, "", 15, TextAnchor.MiddleCenter);
-            _dockStatus.rectTransform.Fill(2);
+            _dockStatus.rectTransform.Anchor(0, 0, 1, 1, 10, 4, 10, 4);
 
-            RectTransform tabs = Ui.Rect(_dock, "Tabs").Anchor(0, 1, 1, 1, 12, -93, 12, 52);
+            RectTransform tabs = Ui.Rect(_dock, "Tabs").Anchor(0, 1, 1, 1, 12, -112, 12, 52);
             var h = tabs.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 4;
             h.childControlWidth = true;
@@ -116,17 +124,26 @@ namespace PCShopSell.Game.UI
                     if (t == ShopTab.Counter) S.VisitOpeningCounterTab();
                     SelectTab(t);
                 }, 17);
-                Ui.Trim((RectTransform)button.transform, "ActiveTabRule", Ui.Good, 0);
+                Ui.StyleTab(button);
+                Ui.ButtonArtwork(button, t switch
+                {
+                    ShopTab.Counter => UiIcon.Counter, ShopTab.Stock => UiIcon.Stock, ShopTab.Pricing => UiIcon.Pricing,
+                    ShopTab.Orders => UiIcon.Orders, ShopTab.Renovate => UiIcon.Renovate, _ => UiIcon.Employees
+                }, stacked: true, size: 28);
                 _tabButtons.Add((button, t));
-                if (t == ShopTab.Staff) _staffPurchaseAlert = AddPurchaseAlertDot(button.transform);
+                if (t == ShopTab.Staff)
+                {
+                    _staffAlert = AddStaffAlertDot(button.transform, "StaffAlertDot");
+                    button.Tip(() => _staffAlertHint);
+                }
             }
-            Ui.Panel(_dock, "TabRule", Ui.Edge).rectTransform.Anchor(0, 1, 1, 1, 12, -99, 12, 98);
+            Ui.Panel(_dock, "TabRule", Ui.Edge).rectTransform.Anchor(0, 1, 1, 1, 12, -117, 12, 116);
 
             _dockContent = Ui.Scroll(_dock);
-            ((RectTransform)_dockContent.parent.parent).Anchor(0, 0, 1, 1, 8, DockContentBottom, 5, 103);
+            ((RectTransform)_dockContent.parent.parent).Anchor(0, 0, 1, 1, 8, DockContentBottom, 5, 122);
 
-            Button leave = Ui.Button(_dock, "离开店铺", ConfirmLeaveShop, 16);
-            ((RectTransform)leave.transform).Anchor(1, 0, 1, 0, -146, 8, 12, -44);
+            Button leave = Ui.Button(_dock, "离开店铺", ConfirmLeaveShop, 20, Ui.ButtonDanger);
+            ((RectTransform)leave.transform).Anchor(1, 0, 1, 0, -174, 4, 12, -56);
             BuildShopFitWarning();
 
             SelectTab(_tab);
@@ -157,21 +174,23 @@ namespace PCShopSell.Game.UI
                 if (waiting > 0)
                     Para(w.Content, $"还有 {waiting} 位顾客在排队。关门后他们会离开。", 17, Ui.Dim);
                 RectTransform row = Ui.Row(w.Content, 50, 12);
-                Ui.Size(Ui.Button(row, "再待会儿", w.Close, 19), -1, -1, 1);
+                Ui.Size(Ui.Button(row, "再待会儿", w.Close, 19, Ui.ButtonSecondary), -1, -1, 1);
                 Ui.Size(Ui.Button(row, "关门离开", () =>
                 {
                     w.Close();
                     _ctrl.LeaveShop();
-                }, 19, Ui.Warn), -1, -1, 1);
+                }, 19, Ui.ButtonDanger), -1, -1, 1);
             }, onClosed: () => _leaveConfirm = null);
         }
 
         public void CloseDock()
         {
             if (_dock == null) return;
+            _dock.gameObject.SetActive(false);
             Kill.It(_dock.gameObject);
             _dock = null;
-            _staffPurchaseAlert = null;
+            _scrollTab = null;
+            _staffAlert = null;
             _counterRefresh.Clear();
             _staffRefresh.Clear();
             _refreshPricing = null;
@@ -194,8 +213,7 @@ namespace PCShopSell.Game.UI
             foreach (var (b, t) in _tabButtons)
             {
                 bool selected = t == tab;
-                Ui.SetButtonFill(b, selected ? Ui.FlatRow : Ui.FlatWindow);
-                b.transform.Find("ActiveTabRule").gameObject.SetActive(selected);
+                Ui.SetButtonFill(b, Ui.TabFill(selected));
             }
             RefreshDockHeader();
             RebuildDock();
@@ -209,20 +227,31 @@ namespace PCShopSell.Game.UI
             _dockStatus.text = open ? "● 营业中" : finishing ? "● 打烊收尾" : "● 已关门";
             _dockStatus.color = open ? Ui.Good : finishing ? Ui.Accent : Ui.Warn;
             _dockStatusPlate.color = open ? Ui.SuccessSurface : finishing ? Ui.PendingSurface : Ui.WarningSurface;
-            RefreshStaffPurchaseAlert();
+            RefreshStaffAlert();
         }
 
         private bool BuyerNeedsPurchasePlan(Employee buyer) => buyer.PurchasePlan?.Daily != true && S.EmployeeTrip(buyer.Id) == null;
 
-        private void RefreshStaffPurchaseAlert()
+        private void RefreshStaffAlert()
         {
+            if (_staffAlertSession != S)
+            {
+                _staffAlertSession = S;
+                _seenRecruitmentLeaveAt = 0;
+            }
+
             bool needsPlan = S.ShopStaff(S.CurrentShop, EmployeeRole.Buyer).Any(BuyerNeedsPurchasePlan);
-            _staffPurchaseAlert.SetActive(needsPlan);
+            bool newApplicants = S.AtRecruitmentInterview && S.Candidates.Any(candidate =>
+                candidate.CandidateLeavesAt > _seenRecruitmentLeaveAt && S.CandidateAvailable(candidate));
+            _staffAlertHint = newApplicants
+                ? needsPlan ? "有新应聘者到店，还有进货计划待安排" : "有新应聘者到店"
+                : needsPlan ? "有进货计划待安排" : null;
+            _staffAlert.SetActive(_staffAlertHint != null);
         }
 
-        private static GameObject AddPurchaseAlertDot(Transform parent)
+        private static GameObject AddStaffAlertDot(Transform parent, string name)
         {
-            var dot = Ui.Panel(parent, "PurchaseAlertDot", Ui.FlatDown);
+            var dot = Ui.Panel(parent, name, Ui.FlatDown);
             dot.sprite = CircleSprite();
             dot.raycastTarget = false;
             dot.rectTransform.Anchor(1, 1, 1, 1, -16, -16, 6, 6);
@@ -302,16 +331,20 @@ namespace PCShopSell.Game.UI
             long waited = customer.WaitingSince.MinutesUntil(S.Clock.Now);
             double? seconds = S.PlayerShop.CheckoutElapsedSeconds(customer);
             string patience = seconds.HasValue ? (seconds.Value >= 12 ? $"<color=#9C4634>已等 {seconds.Value:0} 秒，请尽快结账</color>" : $"已等 {seconds.Value:0} 秒") : $"等了 {waited} 游戏分钟";
-            return $"{customer.ItemName}（{(customer.DisplayTier >= 0 ? "展示机" : customer.GoodsId != null ? "杂货" : customer.ItemBoxed ? "盒装" : "散件")}） <color=#386047>{customer.Spend}</color>\n<size=14>{patience}</size>";
+            string productType = customer.DisplayTier >= 0 ? "展示机" : customer.ResaleId > 0 ? "二手"
+                : customer.GoodsId != null ? "杂货" : "配件";
+            string display = customer.FromDisplay ? $"展示台 +{ShopSimulation.DisplayPremiumPercent}% · " : "";
+            return $"{customer.ItemName}（{productType}） <color=#386047>{customer.Spend}</color>\n<size=15>{display}{patience}</size>";
         }
 
         private string CounterCheckoutHint() => _ctrl.CheckoutPending ? "正在前往收银台，WASD / 方向键可接管"
             : _ctrl.Interior?.NearCounter == true ? "按 F 或点「结账」收款" : "点「结账」，角色会走到收银台收款";
 
         private ShopTab? _scrollTab;
+        private float _dockScrollOffset;
         private string _stockViewSignature;
         private string StockViewSignature()=>S.CurrentShop.Place.Id+"|"+S.RetailKind+"|"
-            +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Boxed+":"+l.Count))+"|"
+            +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Count))+"|"
             +string.Join(";",S.PlayerShop.Stock.GoodsLines().Select(l=>l.Key+":"+l.Value))+"|"+S.HasWarehouseHere+"|"
             +string.Join(";",S.ShopLayout.Select(p=>p.Id+":"+p.Item+":"+p.DisplayLimit))+"|"
             +string.Join(";",CollectBox().Select(b=>b.Key+":"+b.Count+":"+b.Kg))+"|"+string.Join(",",S.PlayerShop.DisplayPcs)
@@ -324,8 +357,19 @@ namespace PCShopSell.Game.UI
         public void RebuildDock()
         {
             if (_dock == null) return;
-            RefreshStaffPurchaseAlert();
-            var scrolled = _scrollTab == _tab && S.OpeningStaffStep == OpeningStaffLesson.None ? Ui.SaveScroll(_dock) : null;
+            RefreshStaffAlert();
+            var scroll = _dockContent.GetComponentInParent<ScrollRect>();
+            float ScrollLimit() => Mathf.Max(0f, _dockContent.rect.height - scroll.viewport.rect.height);
+            var scrolled = _scrollTab == _tab ? Ui.SaveScroll(_dock) : null;
+            if (scrolled == null) _dockScrollOffset = 0f;
+            else
+            {
+                float limit = ScrollLimit();
+                float offset = Mathf.Clamp(_dockContent.anchoredPosition.y, 0f, limit);
+                // 结账会缩短队列。保留暂时超出范围的位置，待内容变长时恢复。
+                if (Mathf.Abs(offset - Mathf.Min(_dockScrollOffset, limit)) > .01f)
+                    _dockScrollOffset = offset;
+            }
             _scrollTab = _tab;
             _counterRefresh.Clear();
             _staffRefresh.Clear();
@@ -353,8 +397,8 @@ namespace PCShopSell.Game.UI
                 case ShopTab.Staff: BuildStaff(); break;
             }
             RefreshShopFitWarning();
-            Ui.RestoreScroll(_dock, _dock, scrolled);
-            if (scrolled == null) _dockContent.anchoredPosition = Vector2.zero;
+            Ui.RestoreScroll(_dockContent, _dock, scrolled);
+            _dockContent.anchoredPosition = new Vector2(0f, Mathf.Min(_dockScrollOffset, ScrollLimit()));
             if(_tab==ShopTab.Stock || _tab==ShopTab.Pricing && _refreshPricing==null)_stockViewSignature=StockViewSignature();
             if(_tab==ShopTab.Counter || (_tab==ShopTab.Orders&&(S.IsSpecialBusiness(S.CurrentShop)||S.IsPetShop(S.CurrentShop))))_counterStructure=CounterStructure();
         }
@@ -363,18 +407,12 @@ namespace PCShopSell.Game.UI
 
         // ---------- 柜台 ----------
 
-        /// <summary>柜台内直接选择开门、关门时间；不限时单独切换，不再打开设置弹窗。</summary>
-        private void ShopHoursRow(ShopSimulation shop) =>
-            BuildShopHoursControls(C, shop, S.CurrentShop, RebuildDock);
-
-        private void BuildShopHoursControls(Transform parent, ShopSimulation shop, OwnedShop owner, System.Action refresh)
+        private void BuildShopHoursControls(Transform row, ShopSimulation shop, System.Action refresh)
         {
             const int day=24*60;
             bool allDay=shop.AllDay;
             int open=allDay?ShopSimulation.DefaultOpenMinute:shop.OpenMinute;
             int close=allDay?ShopSimulation.DefaultCloseMinute:shop.CloseMinute%day;
-            RectTransform row=Ui.Row(parent,36,6);
-            Ui.Size(Ui.Label(row,"营业时间",16),76,36);
             void TimeChoice(bool opening)
             {
                 int other=opening?close:open;
@@ -395,7 +433,10 @@ namespace PCShopSell.Game.UI
                     refresh();
                 });
                 dropdown.name=opening?"ShopOpeningTime":"ShopClosingTime";
-                Ui.Size(dropdown,145,36);
+                Ui.Size(dropdown,145,42);
+                dropdown.captionText.rectTransform.Anchor(0, 0, 1, 1, 14, 6, 30, 6);
+                var arrow = (RectTransform)dropdown.transform.Find("ChoiceArrow");
+                arrow.Anchor(0, 0, 1, 1, 14, 6, 14, 6);
                 dropdown.captionText.fontSize=15;
             }
             TimeChoice(true);TimeChoice(false);
@@ -405,9 +446,17 @@ namespace PCShopSell.Game.UI
                 else shop.SetHours(0,day);
                 refresh();
             },15,Ui.SelectedButton(allDay));
-            unlimited.name="ShopUnlimitedHours";Ui.Size(unlimited,90,36);
-            if(!allDay&&close<open&&close!=0)Line(C,"跨午夜营业，次日 "+Ui.Hm(close)+" 关门。",14,Ui.Dim);
-            if(!allDay&&!shop.InHours(S.Clock.Now))
+            unlimited.name="ShopUnlimitedHours";Ui.Size(unlimited,104,40);
+        }
+
+        private void BuildShopHoursNotice(Transform parent, OwnedShop owner)
+        {
+            var shop = owner.Sim;
+            if (shop.AllDay) return;
+            int close = shop.CloseMinute % GameTimestamp.MinutesPerDay;
+            if (close != 0 && close < shop.OpenMinute)
+                Line(parent, "跨午夜营业，次日 " + Ui.Hm(close) + " 关门。", 14, Ui.Dim);
+            if (!shop.InHours(S.Clock.Now))
                 Ui.Notice(parent, S.ShopFinishingService(owner) ? "打烊收尾 · 暂停接待新客，继续服务店内顾客"
                     : $"已关门 · {Ui.Hm(shop.OpenMinute)} 开门");
         }
@@ -419,34 +468,31 @@ namespace PCShopSell.Game.UI
             _refreshOpeningRestaurantTables = null;
             var ownedShop = S.CurrentShop;
             bool specialBusiness = S.IsSpecialBusiness(ownedShop);
-            var management = Ui.Row(C, 38, 6);
+            var management = Ui.Row(C, 40, 6);
             Ui.Size(Ui.Button(management, RetailShopTypes.Name(ownedShop.RetailKind) + " ▾", OpenRetailTypeChooser, 17), -1, 38, 1)
                 .name = "ShopMainCategory";
             if (ownedShop.RetailKind == "restaurant")
                 Ui.Size(Ui.Button(management, "?", OpenRestaurantHelp, 17), 38, 38).Tip("餐馆经营说明");
             BuildCompetitionEntry(management);
             Ui.Size(Ui.Button(management, ownedShop.OwnsProperty ? "结束自营" : "退租店铺",
-                () => ConfirmCloseShop(ownedShop), 16, specialBusiness ? Ui.Warn : Ui.ButtonBg), 110, 38)
+                () => ConfirmCloseShop(ownedShop), 16, Ui.ButtonDanger), 110, 38)
                 .name = "CloseShopCounter";
-            var board = Ui.FlatPanel(C, "ShopLedgerBoard", Ui.Clipboard, Ui.FlatWellEdge).rectTransform;
-            Ui.VList(board, 4, 6);
-            var page = Ui.PaperPanel(board, "ShopLedgerPage", lifted: true).rectTransform;
-            Ui.VList(page, 2, 5);
-            var heading = Line(page, "今日经营", 17, Ui.Good);
+            var board = Ui.FlatPanel(C, "ShopLedgerBoard", Ui.PanelBg).rectTransform;
+            Ui.VList(board, 0, 6);
+            var page = Ui.Rect(board, "ShopLedgerPage");
+            Ui.VList(page, 8, 0);
+            var header = Ui.Row(page, 42, 6);
+            var heading = Ui.Size(Ui.Label(header, "今日经营", 24), 0, -1, 1);
             heading.fontStyle = FontStyle.Bold;
-            var clip = Ui.Panel(board, "ShopLedgerClip", Ui.ShelfChannel);
-            clip.raycastTarget = false;
-            clip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            clip.rectTransform.Anchor(.5f, 1, .5f, 1, -30, -8, -30, 0);
-            Ui.Trim(clip.rectTransform, "ClipEdge", Ui.FlatWellEdge, 1, top: true);
+            var shop = ownedShop.Sim;
+            BuildShopHoursControls(header, shop, RebuildDock);
             BuildCounterTotals(page, ownedShop);
-            BuildShopStanding(page, S.PlayerShop, refreshWithCounter: true);
+            BuildShopStanding(page, shop, refreshWithCounter: true);
+            BuildShopHoursNotice(C, ownedShop);
             if (specialBusiness) { BuildSpecialCounter(); return; }
             if (S.RetailKind == "models")
                 Ui.Size(Ui.Button(C, "模型委托 · 改胶与喷漆", OpenModelCommissions, 16), -1, 36);
             BuildIndustryBrief(C);
-            ShopSimulation shop = S.PlayerShop;
-            ShopHoursRow(shop);
             if (S.IsPetShop(ownedShop)) BuildPetBoardingCounter(ownedShop);
             if(S.Salesperson!=null)
                 PersonSummary(C, S.PersonIdOf(S.Salesperson), S.Salesperson.Name + " · 销售员",
@@ -458,26 +504,29 @@ namespace PCShopSell.Game.UI
                     S.CityEmployeeAvailable(S.Employee, S.CurrentShop) ? "在岗" : "未在岗", 48);
 
             if (shop.Queue.Count > 0)
-                CounterText(CounterCheckoutHint, 17);
-            RectTransform list = Ui.Rect(C, "CheckoutQueue");
-            Ui.VList(list, 4, 0);
+                CounterText(CounterCheckoutHint, 17).Tip(() => PaymentText(shop.Accepted));
+            RectTransform list = shop.Queue.Count > 2 ? Ui.Scroll(C, 88) : Ui.Rect(C, "CheckoutQueue");
+            if (list.TryGetComponent<VerticalLayoutGroup>(out var queueLayout)) queueLayout.spacing = 4;
+            else Ui.VList(list, 4, 0);
             foreach (ShopCustomer c in shop.Queue)
             {
                 ShopCustomer cust = c;
-                RectTransform row = Ui.Row(list, 44);
+                RectTransform row = Ui.Row(list, 40, 8);
                 var description = Ui.Size(Ui.Label(row, CounterQueueText(cust), 17), 0, -1, 1);
                 description.verticalOverflow = VerticalWrapMode.Truncate;
                 Ui.Trim(row, "CheckoutRowRule", Ui.FlatCardEdge, 0);
                 var checkout = Ui.Size(Ui.Button(row, "结账", () => _ctrl.Checkout(cust.Id), 18, Ui.ButtonHot, _ctrl.CanRequestCheckout), 100);
+
                 _openingCounterButtons[cust.Id] = checkout;
                 _counterRefresh.Add(() => { description.text = CounterQueueText(cust); checkout.interactable = _ctrl.CanRequestCheckout; });
             }
-            if (shop.Queue.Count == 0) Line(list, "暂无顾客排队", 16, Ui.Dim);
+            if (shop.Queue.Count == 0)
+                Line(list, "暂无顾客排队", 16, Ui.Dim).Tip(() => PaymentText(shop.Accepted));
 
             int orders = shop.Orders.Count;
-            if (orders > 0) Ui.Size(Ui.Button(C, $"处理 {orders} 个装机订单 →", () => SelectTab(ShopTab.Orders), 18, Ui.ButtonHot), -1, 38);
-
-            Ui.Size(Ui.Button(C, "经营报表", OpenReportWindow, 17), -1, 38);
+            var actions = Ui.Row(C, 44, 8);
+            if (orders > 0) Ui.Size(Ui.Button(actions, $"处理 {orders} 个装机订单 →", () => SelectTab(ShopTab.Orders), 17, Ui.ButtonHot), 0, 44, 1);
+            Ui.Size(Ui.Button(actions, "经营报表", OpenReportWindow, 17, Ui.ButtonSecondary), 0, 44, 1);
         }
 
         private void OpenShopRename(OwnedShop shop)
@@ -489,7 +538,7 @@ namespace PCShopSell.Game.UI
                 input.textComponent.supportRichText = false;
                 var error = Ui.Size(Ui.Label(w.Content, "", 15, TextAnchor.MiddleLeft, Ui.Warn), -1, 24);
                 var actions = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Button(actions, "取消", w.Close, 17), -1, 42, 1);
+                Ui.Size(Ui.Button(actions, "取消", w.Close, 17, Ui.ButtonSecondary), -1, 42, 1);
                 Ui.Size(Ui.Button(actions, "保存店名", () =>
                 {
                     if (!S.TryRenameShop(shop, input.text, out string reason))
@@ -507,60 +556,55 @@ namespace PCShopSell.Game.UI
 
         private void BuildCounterTotals(Transform parent, OwnedShop ownedShop)
         {
-            var shop = ownedShop.Sim;
-            var row = Ui.Row(parent, 78, 3);
+            var row = Ui.Row(parent, 78, 8);
+            row.name = "ShopDailyMetrics";
+            bool weekendBoost = S.Clock.Today.IsWeekend && ownedShop.Sim.TradingEnabled
+                && ownedShop.Sim.Settings.WeekendMultiplier > 1;
             Metric("营业额", () =>
             {
                 RefreshShopSales(ownedShop);
                 return _shopSalesTotal.ToString();
-            }, Ui.Good, () => OpenShopSalesDetails(ownedShop));
+            }, Ui.Good, () => OpenShopSalesDetails(ownedShop), 1.24f, icon: UiIcon.Cash);
             Metric("进店", () => $"{ShopVisitTotal(ownedShop, false)} 人", Ui.TextColor, () => OpenShopVisitDetails(ownedShop, false),
-                () => $"预计 {S.ExpectedDailyShopEntrants(ownedShop.Place):N0} 人/日");
-            Metric("流失", () => $"{ShopVisitTotal(ownedShop, true)} 人", Ui.Warn, () => OpenShopVisitDetails(ownedShop, true));
-            if (ownedShop.RetailKind == "restaurant")
-                Metric("待收款", () => $"{S.RestaurantTablesAwaitingPayment(ownedShop)} 桌", Ui.TextColor);
-            else
-                Metric("排队结账", () => $"{shop.Queue.Count} 人", Ui.TextColor).Tip(() => PaymentText(shop.Accepted));
+                1f, () => $"预计 {S.ExpectedDailyShopEntrants(ownedShop.Place):N0} 人/日",
+                secondaryNote: weekendBoost ? "周末客流↑" : null);
+            Metric("流失", () => $"{ShopVisitTotal(ownedShop, true)} 人", Ui.Warn, () => OpenShopVisitDetails(ownedShop, true), .87f);
 
-            Text Metric(string title, System.Func<string> value, Color ink, System.Action openDetails = null, System.Func<string> note = null)
+            void Metric(string title, System.Func<string> value, Color ink, System.Action openDetails, float widthWeight,
+                System.Func<string> note = null, UiIcon icon = UiIcon.None, string secondaryNote = null)
             {
-                bool sales = title == "营业额";
-                var background = Ui.Size(Ui.Panel(row, sales ? "今日营业额" : openDetails == null ? title : "今日" + title,
-                    new Color(1, 1, 1, .04f)), 0, -1, sales ? 1.23f : 1);
+                var background = Ui.Size(Ui.FlatPanel(row, "今日" + title, Ui.ButtonBg), 0, -1, widthWeight);
                 var card = background.rectTransform;
-                if (!sales)
-                {
-                    var rule = Ui.Panel(card, "MetricDivider", Ui.FlatCardEdge);
-                    rule.raycastTarget = false;
-                    rule.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                    rule.rectTransform.Anchor(0, 0, 0, 1, 0, 5, -1, 5);
-                }
-                if (openDetails != null)
-                {
-                    var button = card.gameObject.AddComponent<Button>();
-                    button.targetGraphic = background;
-                    Ui.SteadyButtonFeedback(button);
-                    button.onClick.AddListener(() => openDetails());
-                }
-                Ui.VList(card, 1, 5);
-                Ui.Size(Line(card, openDetails == null ? title : title + " ›", 15,
-                    openDetails == null ? Ui.Dim : Ui.TextColor), -1, 20);
-                var text = Ui.Label(card, value(), sales ? 29 : 24, color: ink);
+                var button = card.gameObject.AddComponent<Button>();
+                button.targetGraphic = background;
+                Ui.SteadyButtonFeedback(button);
+                button.onClick.AddListener(() => openDetails());
+                var art = Ui.Artwork(card, icon);
+                if (art != null) art.rectTransform.Anchor(1, .5f, 1, .5f, -42, -14, 14, -14);
+                var label = Ui.Label(card, title + " ›", 17);
+                label.rectTransform.Anchor(0, 1, 1, 1, 12, -32, 12, 8);
+                var text = Ui.Label(card, value(), 34, color: ink);
                 text.resizeTextForBestFit = true;
-                text.resizeTextMinSize = 17;
+                text.resizeTextMinSize = 20;
                 text.resizeTextMaxSize = text.fontSize;
-                Ui.Size(text, -1, 28);
+                text.rectTransform.Anchor(0, 0, 1, 1, 12, 7, art == null ? 12 : 50, 32);
                 text.fontStyle = FontStyle.Bold;
                 _counterRefresh.Add(() => text.text = value());
+                if (secondaryNote != null)
+                {
+                    const float noteWidth = 76;
+                    var status = Ui.Label(card, secondaryNote, 15, TextAnchor.MiddleRight, Ui.Good);
+                    status.rectTransform.Anchor(1, 0, 1, 1, -12 - noteWidth, 7, 12, 32);
+                    text.rectTransform.Anchor(0, 0, 1, 1, 12, 7, 18 + noteWidth, 32);
+                }
                 if (note != null)
                 {
-                    var detail = Line(card, note(), 13, Ui.Dim);
-                    Ui.Size(detail, -1, 16);
+                    var detail = Ui.Label(card, note(), 15, TextAnchor.MiddleRight, Ui.Dim);
+                    detail.rectTransform.Anchor(.36f, 1, 1, 1, 0, -32, 12, 8);
                     detail.name = "ShopEntrantsEstimate";
                     detail.Tip("按营业时间、知名度、街道人流和同类店估算");
                     _counterRefresh.Add(() => detail.text = note());
                 }
-                return text;
             }
         }
 
@@ -623,7 +667,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (entries.Length == 0)
                 {
-                    Line(w.Content, "今天暂无销售收款", 17, Ui.Dim);
+                    Line(w.Content, "今天暂无营业收款", 17, Ui.Dim);
                     return;
                 }
 
@@ -650,7 +694,10 @@ namespace PCShopSell.Game.UI
                 {
                     var entry = entries[i];
                     var row = Ui.Row(w.Content, 33, 8);
-                    var item = Ui.Size(Ui.Label(row, string.IsNullOrEmpty(entry.Memo) ? entry.Category : entry.Memo, 17), -1, 33, 1);
+                    string description = string.IsNullOrEmpty(entry.Memo) ? entry.Category : entry.Memo;
+                    if (entry.Category == FinanceReport.PetBoardingCategory && !string.IsNullOrEmpty(entry.Memo))
+                        description = "寄养 · " + description;
+                    var item = Ui.Size(Ui.Label(row, description, 17), -1, 33, 1);
                     item.supportRichText = false;
                     Ui.Size(Ui.Label(row, entry.Amount.ToString(), 18, TextAnchor.MiddleRight, Ui.Good), amountWidth, 33);
                 }
@@ -737,7 +784,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildShopStanding(Transform parent, ShopSimulation shop, bool refreshWithCounter = false)
         {
-            var row = Ui.Row(parent, 84, 8);
+            var row = Ui.Row(parent, 66, 8);
             Text awareness = StandingCard(row, "知名度", out Text awarenessNote, out GameObject awarenessPresence);
             awareness.name = "ShopStandingLine";
             Text reputation = StandingCard(row, "口碑", out Text reputationNote, out GameObject reputationPresence);
@@ -748,7 +795,7 @@ namespace PCShopSell.Game.UI
                 double trafficBonus = (shop.StandingArrivalMultiplier - 1) * 100;
                 awarenessNote.text = $"进店客流 {trafficBonus:+0.#;-0.#;0}%";
                 reputation.text = $"{shop.EffectiveShopReputation:0.0}";
-                reputationNote.text = $"购买意愿 {shop.ReputationPurchaseIntentBonus * 100:+0.#;-0.#;0} 个百分点";
+                reputationNote.text = $"购买意愿 {shop.ReputationPurchaseIntentBonus * 100:+0.#;-0.#;0}%";
                 awarenessPresence.SetActive(shop.OwnerOnSite);
                 reputationPresence.SetActive(shop.OwnerOnSite);
             }
@@ -762,23 +809,28 @@ namespace PCShopSell.Game.UI
             Text StandingCard(Transform container, string title, out Text note, out GameObject presence)
             {
                 var card = Ui.Size(Ui.Panel(container, "Standing_" + title, Ui.PanelBg2), -1, -1, 1).rectTransform;
-                Ui.VList(card, 0, 5);
-                var header = Ui.Row(card, 26, 4);
+                var layout = Ui.VList(card, 0, 0);
+                layout.padding = new RectOffset(14, 14, 4, 4);
+                var header = Ui.Row(card, 28, 4);
                 header.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                Ui.Size(Ui.Label(header, title, 14, color: Ui.Dim), 0, 26, 1);
+                Ui.Size(Ui.Label(header, title, 15, color: Ui.Dim), 0, 26, 1);
                 var badge = Ui.Size(Ui.FlatPanel(header, "OwnerOnSiteBonus", Ui.SuccessSurface,
-                    Color.Lerp(Ui.SuccessSurface, Ui.Good, .45f)), 136, 24);
+                    Color.Lerp(Ui.SuccessSurface, Ui.Good, .45f)), 144, 28);
                 badge.raycastTarget = false;
-                var bonus = Ui.Label(badge.transform, $"玩家在店 <size=17>+{ShopSimulation.OwnerOnSiteBonus:0%}</size>",
-                    14, TextAnchor.MiddleCenter, Ui.Good);
+                var bonus = Ui.Label(badge.transform, $"玩家在店 +{ShopSimulation.OwnerOnSiteBonus:0%}",
+                    15, TextAnchor.MiddleCenter, Ui.Good);
                 bonus.fontStyle = FontStyle.Bold;
-                bonus.rectTransform.Fill(2);
+                bonus.rectTransform.Anchor(0, 0, 1, 1, 10, 6, 10, 5);
                 presence = badge.gameObject;
-                var value = Ui.Label(card, "", 26, color: Ui.Accent);
+                var metrics = Ui.Row(card, 30, 8);
+                var value = Ui.Label(metrics, "", 22, color: Ui.Accent);
                 value.fontStyle = FontStyle.Bold;
-                Ui.Size(value, -1, 27);
-                note = Line(card, "", 13, Ui.Dim);
-                Ui.Size(note, -1, 18);
+                value.resizeTextForBestFit = true;
+                value.resizeTextMinSize = 17;
+                value.resizeTextMaxSize = value.fontSize;
+                value.verticalOverflow = VerticalWrapMode.Truncate;
+                note = Ui.Size(Ui.Label(metrics, "", 15, color: Ui.Dim), flexWidth: 1);
+                note.verticalOverflow = VerticalWrapMode.Truncate;
                 return value;
             }
         }
@@ -790,8 +842,6 @@ namespace PCShopSell.Game.UI
         private void BuildStock()
         {
             BuildRetailLinks(C);
-            if(S.IsPetShop(S.CurrentShop) && S.City.HasPlace(PetShopCatalog.SupplierId))
-                Ui.Size(Ui.Button(C,"前往暖爪宠物用品批发市场",()=>S.BeginCityTravel(PetShopCatalog.SupplierId),16),-1,34);
             ShopSimulation shop = S.PlayerShop;
             if(S.RetailKind=="restaurant") BuildRestaurantFridgeStock();
             Line(C, "货架陈列", 20).name = "StockShelvesHeading";
@@ -811,7 +861,7 @@ namespace PCShopSell.Game.UI
             {
                 var fill=shop.ShelfFillOf(kind);
                 foreach(var line in fill.Parts)
-                    shown["part:"+line.Part.Id+(line.Boxed?":b":":l")]=line.Count;
+                    shown["part:"+line.Part.Id]=line.Count;
                 foreach(var line in fill.Goods)
                     shown["stockgift:"+line.Key]=line.Value;
                 foreach(var offer in fill.Resale) resaleOnShelf.Add(offer.Id);
@@ -819,7 +869,8 @@ namespace PCShopSell.Game.UI
             if (shop.DisplayPcs.Count>0) Line(C,"展示台整机 · "+shop.DisplayPcs.Count+" 台",16,Ui.Dim);
 
             Line(C,"后仓 · 容量不限",19,Ui.Accent).name="StockWarehouseHeading";
-            var warehouse=Ui.Rect(C,"StockWarehouseSection");Ui.VList(warehouse,2,8);
+            var warehouse = Ui.Rect(C, "StockWarehouseSection");
+            Ui.VList(warehouse, 2, 4);
             if(!S.HasWarehouseHere){Line(warehouse,"未摆放纸箱。",16,Ui.Dim);return;}
             int rows=0;
             foreach(var item in CollectBox())
@@ -852,14 +903,14 @@ namespace PCShopSell.Game.UI
             var cardImage = Ui.FlatPanel(C, $"StockShelf_{layoutIndex}", new Color32(248, 236, 218, 255), cardEdge);
             if (kind == null) Ui.FlatBorder(cardImage, cardEdge, 1.5f);
             var card = cardImage.rectTransform;
-            Ui.VList(card, 6, 8);
+            Ui.VList(card, 4, 8);
 
-            var row = Ui.Row(card, 52, 8);
+            var row = Ui.Row(card, 54, 8);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var identity = Ui.Size(Ui.FlatPanel(row, "ShelfIdentity", new Color32(252, 245, 230, 255), tanEdge), 106, 48);
+            var identity = Ui.Size(Ui.FlatPanel(row, "ShelfIdentity", new Color32(252, 245, 230, 255), tanEdge), 112, 54);
             string tier = furniture.ShelfKg >= 160 ? "重型" : furniture.ShelfKg > ShelfKinds.CapacityKg ? "加固" : "普通";
-            Ui.Label(identity.transform, $"<b>{number}号货架</b>\n<size=14><color=#655E52>{tier}</color></size>", 18, TextAnchor.MiddleCenter)
-                .rectTransform.Fill(2);
+            Ui.Label(identity.transform, $"<b>{number}号货架</b>\n<size=15><color=#655E52>{tier}</color></size>", 18, TextAnchor.MiddleCenter)
+                .rectTransform.Anchor(0, 0, 1, 1, 12, 8, 12, 6);
             string category = kind == null ? "选择摆什么 ▾" : kind.Name + " ▾";
             var categoryButton = Ui.Size(Ui.Button(row, category, () => OpenShelfKindChooser(layoutIndex), 17,
                 new Color32(248, 196, 95, 255)), 0, 38, 1).Tip(kind == null ? "设置陈列品类" : "更换陈列品类");
@@ -895,8 +946,8 @@ namespace PCShopSell.Game.UI
             var details = Ui.FlatPanel(card, $"ShelfItems_{layoutIndex}", Ui.FlatWell, Ui.FlatCardEdge).rectTransform;
             Ui.VList(details, 2, 8);
             foreach (var line in fill.Parts)
-                ReadOnlyStock(details, line.Part.Id, line.Part.Name + (line.Boxed ? " · 盒装" : " · 散件"), line.Count,
-                    "ShelfPart_" + line.Part.Id + (line.Boxed ? "_b" : "_l"));
+                ReadOnlyStock(details, line.Part.Id, line.Part.Name, line.Count,
+                    "ShelfPart_" + line.Part.Id);
             foreach (var line in fill.Goods)
                 ReadOnlyStock(details, line.Key, Gifts.Get(line.Key).Name, line.Value, "ShelfGoods_" + line.Key);
             foreach (var offer in fill.Resale)
@@ -906,7 +957,7 @@ namespace PCShopSell.Game.UI
 
         private static Text ReadOnlyStock(Transform parent,string itemKey,string name,int count,string rowName=null,double? totalKg=null)
         {
-            var row = Ui.Row(parent,38,6);
+            var row = Ui.Row(parent,36,6);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             if (rowName!=null) row.name = rowName;
             ItemPortrait(row,itemKey,34);
@@ -930,7 +981,7 @@ namespace PCShopSell.Game.UI
             {
                 var row=Ui.Row(section,56,4);row.name="FridgeItem_"+item.Key;
                 ItemPortrait(row,item.Key,46);
-                Ui.Size(Ui.Label(row,item.Name+"\n<size=14>冰箱 · "+item.Kg.ToString("0.##")+" 千克 · 永久保存</size>",16),-1,-1,1);
+                Ui.Size(Ui.Label(row,item.Name+"\n<size=15>冰箱 · "+item.Kg.ToString("0.##")+" 千克 · 永久保存</size>",16),-1,-1,1);
                 if(item.Key=="rice")Ui.Size(Ui.Label(row,item.Kg.ToString("0.##")+" 千克",16),90).name="StockQuantity";
                 else StockCount(row,item.Count);
             }
@@ -976,24 +1027,25 @@ namespace PCShopSell.Game.UI
             }
             var editor = Ui.Rect(C, "PricingMarkupEditor");
             Ui.VList(editor, 4, 0);
-            var list=Ui.Rect(C,"PricingProducts");Ui.VList(list,4,0);
+            var list = Ui.Scroll(C, 380);
+            list.name = "PricingProducts";
             var empty = Line(list, "货架上暂无商品，陈列后可在这里调价。", 17, Ui.Dim);
             PricingRow CreateRow(string key,string itemId,string name,double kg,System.Func<double, Money> price,System.Func<Money, double> intent,
                 System.Action edit,System.Func<bool> own,System.Action follow)
             {
-                var view = new PricingRow { Root = Ui.Row(list, 86, 6) };
+                var view = new PricingRow { Root = Ui.Row(list, 64, 6) };
                 view.Root.name="Pricing_"+key;
-                ItemPortrait(view.Root,itemId,52);
+                ItemPortrait(view.Root,itemId,44);
                 var caption = Ui.Size(ProductText(view.Root, "", 16), -1, -1, 1);
                 var current=Ui.Size(Ui.Label(view.Root,"",16,TextAnchor.MiddleLeft,Ui.Good),104);
-                var editButton=Ui.Size(Ui.Button(view.Root,"调价",edit,16,Ui.ButtonBg),62,38);editButton.name="EditPrice_"+key;
-                var followButton=Ui.Size(Ui.Button(view.Root,"跟随",()=>{follow();RefreshAll(draftMarkup);},15),56,38);
+                var editButton=Ui.Size(Ui.Button(view.Root,"调价",edit,17,Ui.ButtonBg),66,40);editButton.name="EditPrice_"+key;
+                var followButton=Ui.Size(Ui.Button(view.Root,"跟随",()=>{follow();RefreshAll(draftMarkup);},17),66,40);
                 view.Refresh = markup =>
                 {
-                    caption.text = ProductLabel(name, kg, $"已陈列 {view.Count} 件").Replace("<size=13>", "<size=14>");
+                    caption.text = ProductLabel(name, kg, $"已陈列 {view.Count} 件");
                     Money shownPrice = price(markup);
                     double chance = intent(shownPrice);
-                    current.text = shownPrice + $"\n<size=14>购买意愿 {PurchaseEstimateText(chance)}</size>";
+                    current.text = shownPrice + $"\n<size=15>购买意愿 {PurchaseEstimateText(chance)}</size>";
                     followButton.interactable = own();
                     return view.Count * chance;
                 };
@@ -1032,17 +1084,16 @@ namespace PCShopSell.Game.UI
                 foreach (var item in fills.SelectMany(fill => fill.Parts).Where(item => item.Count > 0))
                 {
                     var part = item.Part;
-                    bool boxed = item.Boxed;
-                    string key = part.Id + (boxed ? "_boxed" : "_loose");
+                    string key = part.Id;
                     if (!rows.TryGetValue(key, out var row))
                     {
-                        rows[key] = row = CreateRow(key, part.Id, part.Name + (boxed ? " · 盒装" : " · 散件"), PartUnitKg(part, boxed),
-                            markup => shop.PriceOf(part, boxed, markup), price => shop.PartPurchaseIntentAtPrice(part, boxed, price.Yuan),
+                        rows[key] = row = CreateRow(key, part.Id, part.Name, PartUnitKg(part),
+                            markup => shop.PriceOf(part, markup), price => shop.PartPurchaseIntentAtPrice(part, price.Yuan),
                             () => OpenWindow("调价 · " + part.Name, 600, 300, w =>
                             {
-                                Para(w.Content, part.Name + " · " + (boxed ? "盒装" : "散件"), 17);
-                                Ui.Size(ShelfSaleTag(w, w.Content, key, shop.PriceOf(part, boxed).Yuan, shop.PartPriceRange(part, boxed),
-                                    value => shop.PartPurchaseIntentAtPrice(part, boxed, value), value => { S.ConfirmPartSalePrice(part, boxed, value); RefreshAll(draftMarkup); }), -1, 100);
+                                Para(w.Content, part.Name, 17);
+                                Ui.Size(ShelfSaleTag(w, w.Content, key, shop.PriceOf(part).Yuan, shop.PartPriceRange(part),
+                                    value => shop.PartPurchaseIntentAtPrice(part, value), value => { S.ConfirmPartSalePrice(part, value); RefreshAll(draftMarkup); }), -1, 100);
                             }), () => shop.HasPartMarkup(part), () => shop.SetPartMarkup(part, null));
                     }
                     Show(key, row, item.Count);
@@ -1071,7 +1122,11 @@ namespace PCShopSell.Game.UI
         // ---------- 经营报表 ----------
 
         /// <summary>近 14 天每天的营业额（绿）和支出（红）柱状图。</summary>
-        public void OpenReportWindow() => OpenFinanceTrend(S.CurrentShop?.Rented == true ? S.CurrentShop.Place.Id : null);
+        public void OpenReportWindow()
+        {
+            if (_ctrl.InInterior) _ctrl.Interior?.PlayOwnerCounterInteraction(FigureInteraction.Type);
+            OpenFinanceTrend(S.CurrentShop?.Rented == true ? S.CurrentShop.Place.Id : null);
+        }
         private void OpenFinanceTrend(string shopId)
         {
             string scope = shopId == null ? "全部门店" : S.ShopTitle(S.ShopAt(shopId));
@@ -1087,8 +1142,8 @@ namespace PCShopSell.Game.UI
                     other += d.OtherIncome;
                     max = System.Math.Max(max, System.Math.Max(d.Revenue.Cents, d.Expense.Cents));
                 }
-                Line(w.Content, $"近 {days.Count} 天：销售 {rev}　经营支出 {exp}　经营现金净额 {rev + other - exp}", 19);
-                Line(w.Content, "<color=#386047>■</color> 销售收款　<color=#9C4634>■</color> 经营支出", 15, Ui.Dim);
+                Line(w.Content, $"近 {days.Count} 天：营业额 {rev}　经营支出 {exp}　经营现金净额 {rev + other - exp}", 19);
+                Line(w.Content, "<color=#386047>■</color> 营业收款　<color=#9C4634>■</color> 经营支出", 15, Ui.Dim);
 
                 Line(w.Content, $"{scope} · 其他经营收款 {other}；个人消费、借款和押金不计入本图。", 15, Ui.Dim);
                 Image plot = Ui.Panel(w.Content, "Chart", Ui.PanelBg2);
@@ -1105,13 +1160,13 @@ namespace PCShopSell.Game.UI
                 {
                     RectTransform col = Ui.Rect(plot.transform, "Day");
                     Ui.Size(col, 56, -1, 0);
-                    RectTransform area = Ui.Rect(col, "Bars").Anchor(0, 0, 1, 1, 0, 40, 0, 0);
+                    RectTransform area = Ui.Rect(col, "Bars").Anchor(0, 0, 1, 1, 0, 56, 0, 0);
                     float hr = d.Revenue.Cents <= 0 ? 0 : Mathf.Max(0.01f, (float)d.Revenue.Cents / max);
                     float he = d.Expense.Cents <= 0 ? 0 : Mathf.Max(0.01f, (float)d.Expense.Cents / max);
                     Ui.Panel(area, "Rev", Ui.Good).rectTransform.Anchor(0.05f, 0, 0.48f, hr);
                     Ui.Panel(area, "Exp", Ui.Warn).rectTransform.Anchor(0.52f, 0, 0.95f, he);
-                    Text lbl = Ui.Label(col, $"{d.Date.Month}/{d.Date.Day}\n<size=11><color=#386047>{(d.Revenue.IsZero ? "-" : "¥" + d.Revenue.Yuan)}</color></size>\n<size=11><color=#9C4634>{(d.Expense.IsZero ? "-" : "¥" + d.Expense.Yuan)}</color></size>", 12, TextAnchor.UpperCenter);
-                    lbl.rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -40);
+                    Text lbl = Ui.Label(col, $"{d.Date.Month}/{d.Date.Day}\n<size=15><color=#386047>{(d.Revenue.IsZero ? "-" : "¥" + d.Revenue.Yuan)}</color></size>\n<size=15><color=#9C4634>{(d.Expense.IsZero ? "-" : "¥" + d.Expense.Yuan)}</color></size>", 12, TextAnchor.UpperCenter);
+                    lbl.rectTransform.Anchor(0, 0, 1, 0, 0, 5, 0, -56);
                 }
 
                 // 最好的一天
@@ -1125,31 +1180,38 @@ namespace PCShopSell.Game.UI
 
         private void BuildOrders()
         {
-            Ui.Size(Ui.Button(C,"企业采购订单",()=>OpenBusinessSection(2),17),-1,35).name="ShopEnterpriseOrders";
+            Ui.Size(Ui.Button(C,"企业采购订单",()=>OpenBusinessSection(2),17),-1,44).name="ShopEnterpriseOrders";
             ShopSimulation shop = S.PlayerShop;
             if (shop.IsGoodsShop) { Line(C, "这家店经营零售商品，不接电脑装机订单。", 18, Ui.Dim); return; }
             if (!shop.BuildOrdersUnlocked) Line(C, "开局前 14 天不接顾客装机订单，第 15 天开始开放。", 17, Ui.Accent);
             Line(C, $"散客 {shop.CustomerBuildOrders}/{ShopSimulation.CustomerBuildOrderLimit} 单 · 待交付 {shop.Orders.Count}/{ShopSimulation.BuildOrderLimit} 台", 17, Ui.Accent);
             Line(C, $"散客订单 {shop.Settings.BuildOrderDueDays} 天内交付。接单后自动预留配件，缺件到货即补。", 15, Ui.Dim);
             _buildOrdersSignature = BuildOrdersSignature();
-            Transform list = C;
-            foreach (BuildOrder o in shop.Orders)
+            foreach (BuildOrder order in shop.Orders)
             {
-                BuildOrder order = o;
-                List<PartDef> missing = S.MissingParts(o);
-                Text head = CounterText(() => $"<b>{order.ProductName}</b>  报价 <color=#386047>{order.Price}</color>  {S.Clock.OrderDeadlineText(order.DueAt.TotalMinutes)}", 18);
-                Ui.Size(head, -1, 28);
-                foreach (PartDef p in PartCatalog.BuildList(o.Tier))
+                var card = Ui.FlatPanel(C, "AssemblyOrder_" + order.Id, Ui.FlatWell).rectTransform;
+                Ui.VList(card, 4, 8);
+                var missing = S.MissingParts(order);
+                string Deadline() => $"<b>{order.ProductName}</b> · {order.Price} · {S.Clock.OrderDeadlineText(order.DueAt.TotalMinutes)}";
+                var head = Ui.Size(Line(card, Deadline(), 17), -1, 28);
+                _counterRefresh.Add(() => head.text = Deadline());
+                var parts = PartCatalog.BuildList(order.Tier).ToArray();
+                for (int i = 0; i < parts.Length; i += 2)
                 {
-                    string status = order.HasReservedPart(p) ? "<color=#386047>已预留</color>" : "<color=#9C4634>缺货</color>";
-                    Ui.Size(Ui.Label(list, $"   {PartCatalog.CategoryName(p.Category)}：{p.Name} · {status}", 16), -1, 22);
+                    var row = Ui.Row(card, 24, 8);
+                    foreach (var part in parts.Skip(i).Take(2))
+                    {
+                        string status = order.HasReservedPart(part) ? "<color=#386047>已预留</color>" : "<color=#9C4634>缺货</color>";
+                        Ui.Size(Ui.Label(row, $"{PartCatalog.CategoryName(part.Category)}：{part.Name} · {status}", 15), 0, 24, 1);
+                    }
+                    if (i + 1 == parts.Length) Ui.Size(Ui.Rect(row, "Empty"), 0, 24, 1);
                 }
                 string action = missing.Count > 0 ? $"还缺 {missing.Count} 样配件" :
                     order.EmployeeMinutesLeft > 0 ? "店员装机中" : "开始装机";
-                Ui.Size(Ui.Button(list, action, () => OpenBuildMinigame(order), 18, Ui.ButtonHot, missing.Count == 0 && order.EmployeeMinutesLeft == 0), -1, 40);
-                OrderActions(list, order, RebuildDock);
+                Ui.Size(Ui.Button(card, action, () => OpenBuildMinigame(order), 17, Ui.ButtonHot, missing.Count == 0 && order.EmployeeMinutesLeft == 0), -1, 40);
+                OrderActions(card, order, RebuildDock);
             }
-            if (shop.Orders.Count == 0) Ui.Size(Ui.Label(list, "暂时没有订单。部分顾客想要装整机，装机订单会出现在这里。", 17, TextAnchor.MiddleLeft, Ui.Dim), -1, 30);
+            if (shop.Orders.Count == 0) Ui.Size(Ui.Label(C, "暂时没有订单。部分顾客想要装整机，装机订单会出现在这里。", 17, TextAnchor.MiddleLeft, Ui.Dim), -1, 30);
         }
 
         // ---------- 升级 ----------
@@ -1169,7 +1231,7 @@ namespace PCShopSell.Game.UI
             {
                 OwnedShop shop = S.CurrentShop;
                 string why = S.CloseShopBlocker(shop);
-                var close = Ui.Button(C, shop.OwnsProperty?"结束这家店的自营…":$"退租这家店（押金 {shop.Lease.Deposit} 不退）…", () => ConfirmCloseShop(shop), 16, Ui.ButtonBg);
+                var close = Ui.Button(C, shop.OwnsProperty?"结束这家店的自营…":$"退租这家店（押金 {shop.Lease.Deposit} 不退）…", () => ConfirmCloseShop(shop), 16, Ui.ButtonDanger);
                 close.name = "CloseShop";
                 Ui.Size(close, -1, 40);
                 if(why!=null)Line(C,"退租前需处理："+why,15,Ui.Dim);
@@ -1181,7 +1243,7 @@ namespace PCShopSell.Game.UI
                 string blocker = owned ? null : S.UpgradeBlocker(u);
                 string status = owned ? "<color=#386047>已装好</color>"
                     : $"{u.Price}　去<color=#80551F>{u.SoldAtName}</color>买" + (blocker != null && blocker != "钱不够" ? $"　<color=#9C4634>{blocker}</color>" : "");
-                Para(list, $"<b>{u.Name}</b>　{status}\n<size=14>{u.Description}</size>", 17);
+                Para(list, $"<b>{u.Name}</b>　{status}\n<size=15>{u.Description}</size>", 17);
             }
             Para(list, "智能手机、收款码、自助结账、监控在街上的手机店；招牌灯箱、空调和更大更结实的货架在宜居家具城。自助结账一年目标达标也会赠送。", 14, Ui.Dim);
         }
@@ -1194,7 +1256,7 @@ namespace PCShopSell.Game.UI
         private string StaffStructure(EmployeeAssignment[] roster)
         {
             var shop = S.CurrentShop;
-            return $"{shop.Place.Id}|{shop.RetailKind}|{S.ShopStaffLimit}|{S.NextCandidateArrivalText}|"
+            return $"{shop.Place.Id}|{shop.RetailKind}|{S.ShopStaffLimit}:{S.StaffCommitted(shop)}|{S.NextCandidateArrivalText}|{S.RecruitmentInterviewPlace?.Id}|"
                 + $"{S.OpeningBuyerPlanReady(shop)}|{S.OpeningStaffStep}|"
                 + string.Join(",", S.Candidates.Select(c => c.Id)) + "|"
                 + string.Join(";", roster.Select(r =>
@@ -1204,33 +1266,46 @@ namespace PCShopSell.Game.UI
 
         private void BuildStaff()
         {
-            var roster = S.EmployeesForShop(S.CurrentShop);
+            var shop = S.CurrentShop;
+            var roster = S.EmployeesForShop(shop);
             _staffStructure = StaffStructure(roster);
             _openingStaffCandidates = null;
             _openingStaffFirstApplicant = null;
             _openingStaffRecruitmentNotice = null;
             _openingStaffPurchaseButton = null;
-            Line(C,GameSession.SizeName(S.PlayerShop.Size)+" · 最多 "+S.ShopStaffLimit+" 名员工 · 已占用 "+S.StaffCommitted(S.CurrentShop)+" 个名额",18,Ui.Accent).name="RecruitmentShopCapacity";
-            bool guidedHire = S.OpeningStaffStep == OpeningStaffLesson.Hire;
-            if (guidedHire)
+            BuildOpeningStaffChecklist(shop, roster);
+            var heading = StaffSectionHeading(C, "本店员工", 94);
+            Ui.Size(Ui.Label(heading, $"{GameSession.SizeName(S.PlayerShop.Size)} · 已用 {S.StaffCommitted(shop)} / {S.ShopStaffLimit} 个名额",
+                15, TextAnchor.MiddleRight, Ui.ChromeDim), 0, 36, 1).name = "RecruitmentShopCapacity";
+            void AddScheduleButton(Transform row) => Ui.Size(Ui.Button(row, "管理岗位与排班",
+                () => OpenManagementShopEmployees(shop), 17), 182, 36);
+            if (roster.Length == 0)
             {
-                _openingStaffCandidates = Ui.Panel(C, "OpeningStaffCandidates", Ui.PanelBg2).rectTransform;
-                Ui.VList(_openingStaffCandidates, 4, 8);
-                BuildRecruitment(_openingStaffCandidates, guided: true);
+                var empty = Ui.Row(C, 40, 8);
+                Ui.Size(Ui.Label(empty, "本店还没有员工。", 17, color: Ui.Dim), 0, 36, 1);
+                AddScheduleButton(empty);
             }
-            BuildOpeningStaffChecklist(S.CurrentShop);
-            Line(C,"本店员工",19,Ui.Accent);
-            if(roster.Length==0)Line(C,"本店还没有员工。",17,Ui.Dim);
-            foreach(var assignment in roster)
+            else AddScheduleButton(heading);
+
+            var staffList = Ui.Rect(C, "ShopStaffList");
+            Ui.VList(staffList, 10, 0).padding = new RectOffset(0, 0, 4, 4);
+            foreach (var assignment in roster)
             {
-                var worker=assignment.Person;string personId=S.PersonIdOf(worker);
+                var worker = assignment.Person;
+                string personId = S.PersonIdOf(worker);
                 bool isShopBuyer = assignment.Shop == S.CurrentShop && assignment.Role == EmployeeRole.Buyer;
                 bool needsPlan = isShopBuyer && BuyerNeedsPurchasePlan(worker);
-                var row=Ui.Row(C,108,8);row.name="ShopEmployee_"+worker.Id;
-                PortraitCard(row,personId,worker.Name,"",64,()=>OpenPersonDialogue(personId),tagText:null);
-                var card = Ui.Size(Ui.Button(row, "", () => OpenPersonDialogue(personId), 16, Ui.ButtonBg), -1, -1, 1);
-                card.name="ShopEmployeeChat_"+worker.Id;
+                var row = Ui.Row(staffList, -1, 10);
+                row.name = "ShopEmployee_" + worker.Id;
+                row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                PortraitThumb(row, personId, 46, () => OpenPersonDialogue(personId));
+                var card = Ui.Size(Ui.Button(row, "", () => OpenPersonDialogue(personId), 17, Ui.ButtonBg), 0, -1, 1);
+                card.name = "ShopEmployeeChat_" + worker.Id;
+                Ui.FlatBorder(card.image, Ui.FlatCardEdge, 1);
+                var cardLayout = Ui.VList((RectTransform)card.transform, 0, 0);
+                cardLayout.padding = new RectOffset(12, needsPlan ? 24 : 12, 7, 7);
                 var label = card.GetComponentInChildren<Text>();
+                label.alignment = TextAnchor.MiddleLeft;
                 void RefreshEmployeeCard()
                 {
                     var companyTransfer = S.PendingCompanyPostOf(worker.Id);
@@ -1247,13 +1322,14 @@ namespace PCShopSell.Game.UI
                         state += $" · <b><color=#{ColorUtility.ToHtmlStringRGB(Ui.FlatDown)}>{reminder}</color></b>";
                     }
                     var nextShop = S.ShopAt(worker.TransferShopId);
-                    string next = nextShop != null && !incoming ? "\n明日调往：" + S.ShopTitle(nextShop) : "";
-                    string text = $"<b>{worker.Name}</b> · {role}\n{state}\n班次 {Ui.Hm(worker.ShiftStart)}—{Ui.Hm(worker.ShiftEnd)} · 日薪 {worker.DailyWage}{next}";
+                    string next = nextShop != null && !incoming ? " · 明日调往：" + S.ShopTitle(nextShop) : "";
+                    string text = $"<b>{worker.Name}</b> · {role}\n<size=15>{state}\n班次 {Ui.Hm(worker.ShiftStart)}—{Ui.Hm(worker.ShiftEnd)} · 日薪 {worker.DailyWage}{next}</size>";
                     if (label.text != text) label.text = text;
                 }
                 RefreshEmployeeCard();
                 _staffRefresh.Add(RefreshEmployeeCard);
-                if (needsPlan) AddPurchaseAlertDot(card.transform);
+                if (needsPlan)
+                    AddStaffAlertDot(card.transform, "PurchaseAlertDot").AddComponent<LayoutElement>().ignoreLayout = true;
                 if (isShopBuyer)
                 {
                     var purchase = Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(worker.Id), 15,
@@ -1261,35 +1337,79 @@ namespace PCShopSell.Game.UI
                     if (_openingStaffPurchaseButton == null) _openingStaffPurchaseButton = purchase;
                 }
             }
-            Ui.Size(Ui.Button(C,"管理岗位与排班",() => OpenManagementShopEmployees(S.CurrentShop),17),-1,38);
-            if (!guidedHire) BuildRecruitment(C);
+            if (roster.Length == 0) staffList.gameObject.SetActive(false);
+
+            bool guidedHire = S.OpeningStaffStep == OpeningStaffLesson.Hire;
+            var recruitment = Ui.Panel(C, guidedHire ? "OpeningStaffCandidates" : "ShopRecruitment", Ui.PanelBg2).rectTransform;
+            Ui.VList(recruitment, 4, 8);
+            if (guidedHire) _openingStaffCandidates = recruitment;
+            BuildRecruitment(recruitment, guidedHire);
         }
 
-        private void BuildRecruitment(Transform parent, bool guided = false)
+        private static RectTransform StaffSectionHeading(Transform parent, string title, float titleWidth)
+        {
+            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 44);
+            var row = Ui.Row(band.transform, 36, 8).Anchor(0, 0, 1, 1, 12, 4, 8, 4);
+            Ui.Size(Ui.Label(row, $"<b>{title}</b>", 19), titleWidth, 36);
+            return row;
+        }
+
+        private void BuildRecruitment(Transform parent, bool guided)
         {
             var shop = S.CurrentShop;
             var missingRoles = guided ? S.MissingOpeningStaffRoles(shop).ToArray() : System.Array.Empty<EmployeeRole>();
-            Line(parent, "招聘", 19, Ui.Accent);
-            if (!guided) _openingStaffRecruitmentNotice = BuildRecruitmentNotice(parent, RebuildDock);
             var candidates = S.Candidates.Where(S.CandidateAvailable).ToArray();
-            if (candidates.Length == 0)
+            var interview = S.RecruitmentInterviewPlace;
+            var heading = StaffSectionHeading(parent, "招聘", 56);
+            string status;
+            if (candidates.Length > 0)
             {
-                if (!guided && !S.RecruitmentNoticePosted) Line(parent, S.RecruitmentHoursText, 15, Ui.Dim);
+                int leaveMinute = (int)(candidates.Min(candidate => candidate.CandidateLeavesAt) % GameClock.MinutesPerDay);
+                status = $"今日应聘者 {candidates.Length} 位 · {Ui.Hm(leaveMinute)} 离开";
+            }
+            else if (S.RecruitmentNoticePosted) status = $"已贴告示 · {S.NextCandidateArrivalText} 到店";
+            else status = $"{GameSession.CandidatesPerNotice} 位 · 次日 {Ui.Hm(GameSession.CandidateMinute)} 到店";
+            Ui.Size(Ui.Label(heading, status, 15, TextAnchor.MiddleRight, Ui.ChromeDim), 0, 36, 1).name = "ShopRecruitmentStatus";
+            if (!guided && !S.RecruitmentNoticePosted && (candidates.Length == 0 || interview == null))
+            {
+                _openingStaffRecruitmentNotice = BuildRecruitmentNotice(heading, RebuildDock);
+                Ui.Size(_openingStaffRecruitmentNotice, 226, 36).Tip(S.RecruitmentHoursText);
+            }
+            if (candidates.Length == 0) return;
+            if (!S.AtRecruitmentInterview && interview != null)
+            {
+                Line(parent, $"应聘者在{interview.Name}等候", 16, Ui.Dim);
                 return;
             }
-            Line(parent, $"今日应聘者 · 剩 {candidates.Length} 位 · 18:00 离开", 17);
+            long candidatesLeaveAt = candidates.Max(candidate => candidate.CandidateLeavesAt);
+            if (candidatesLeaveAt > _seenRecruitmentLeaveAt)
+            {
+                _seenRecruitmentLeaveAt = candidatesLeaveAt;
+                RefreshStaffAlert();
+            }
+            if (S.RecruitmentNoticePosted) Line(parent, $"下一批 {S.NextCandidateArrivalText} 到店", 15, Ui.Dim);
+
             Button previous = null;
+            var candidateList = Ui.Rect(parent, "ShopCandidates");
+            Ui.VList(candidateList, 4, 0);
             foreach (var candidate in candidates)
             {
                 string personId = S.PersonIdOf(candidate);
-                string abilities = $"智力 {candidate.Intelligence} · 魅力 {GameSession.EmployeeCharm(candidate)}\n动手能力 {candidate.Dexterity} · 体能 {candidate.Stamina}";
+                string abilities = $"智力 {candidate.Intelligence} · 魅力 {GameSession.EmployeeCharm(candidate)} · 动手能力 {candidate.Dexterity} · 体能 {candidate.Stamina}";
                 System.Action talk = () => OpenPersonDialogue(personId);
-                var row = PersonSummary(parent, personId, $"{candidate.Name} · 日薪 {candidate.DailyWage}", abilities, 68,
-                    onClick: guided ? null : talk);
+                var card = Ui.Size(Ui.FlatPanel(candidateList, "ShopApplicant_" + candidate.Id, Ui.FlatWell, Ui.FlatWellEdge), -1, 54);
+                card.raycastTarget = false;
+                var row = Ui.Row(card.transform, 50, 6).Anchor(0, 0, 1, 1, 6, 2, 6, 2);
+                row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                PortraitThumb(row, personId, 42, guided ? null : talk);
+                string detailInk = ColorUtility.ToHtmlStringRGB(Ui.Dim);
+                Ui.Size(Ui.Label(row, $"<b>{candidate.Name} · 日薪 {candidate.DailyWage}</b>\n<size=15><color=#{detailInk}>{abilities}</color></size>", 17),
+                    0, 48, 1);
                 bool available = !guided || missingRoles.Any(role => S.RecruitAssignmentBlocker(candidate.Id, shop.Place.Id, role) == null);
                 var hire = Ui.Size(Ui.Button(row, "聘用并安排工作", () => OpenRecruitWork(candidate, guided),
-                    16, Ui.ButtonHot, available), 132, 36);
-                Ui.Size(Ui.Button(row, "交谈", talk, 16, Ui.ButtonBg, !guided), 66, 36);
+                    17, Ui.ButtonHot, available), 158, 38);
+                hire.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
+                Ui.Size(Ui.Button(row, "交谈", talk, 16, Ui.ButtonBg, !guided), 62, 38);
                 if (!guided || !available) continue;
                 if (_openingStaffFirstApplicant == null) _openingStaffFirstApplicant = hire;
                 hire.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = previous };
@@ -1305,12 +1425,21 @@ namespace PCShopSell.Game.UI
 
         private Button BuildRecruitmentNotice(Transform parent, System.Action refresh)
         {
-            string label = S.RecruitmentNoticePosted ? $"招聘告示已贴 · {S.NextCandidateArrivalText} 到店" : "贴招聘告示";
-            var button = Ui.Size(Ui.Button(parent, label, () =>
+            var button = Ui.Size(Ui.Button(parent, "", () =>
             {
                 if (S.PostRecruitmentNotice()) refresh();
-            }, 17, Ui.ButtonHot, S.CanPostRecruitmentNotice), -1, 44);
+            }, 17, Ui.ButtonHot), -1, 44);
             button.name = "PostRecruitmentNotice";
+            var label = button.GetComponentInChildren<Text>();
+            void RefreshNoticeButton()
+            {
+                label.text = S.RecruitmentNoticePosted ? $"招聘告示已贴 · {S.NextCandidateArrivalText} 到店"
+                    : S.CanAffordRecruitmentNotice(S.CurrentShop) ? $"贴招聘告示（{GameSession.RecruitmentNoticeFee}）"
+                    : $"现金不足 · 贴告示需 {GameSession.RecruitmentNoticeFee}";
+                button.interactable = S.CanPostRecruitmentNotice;
+            }
+            RefreshNoticeButton();
+            _staffRefresh.Add(RefreshNoticeButton);
             return button;
         }
 
@@ -1320,33 +1449,38 @@ namespace PCShopSell.Game.UI
             if (shop.RetailKind == "secondhand") yield return (EmployeeRole.Repairer, false);
         }
 
-        private void BuildOpeningStaffChecklist(OwnedShop shop)
+        private void BuildOpeningStaffChecklist(OwnedShop shop, EmployeeAssignment[] roster)
         {
-            _openingStaffDockControl = null;
             var panel = Ui.Panel(C, "OpeningStaffChecklist", Ui.PanelBg2).rectTransform;
-            Ui.VList(panel, 4, 10);
-            Line(panel, "开店分工", 19, Ui.Accent);
+            Ui.VList(panel, 4, 6);
             var staffing = S.OpeningStaffStep;
-            if (staffing == OpeningStaffLesson.Roles)
-                _openingStaffDockControl = Ui.Size(Ui.Button(panel, "查看本店岗位", () => OpenOpeningStaffLesson(shop), 17, Ui.ButtonHot), -1, 40);
-            foreach (var (role, required) in OpeningStaffOverviewRoles(shop))
+            bool guidingRoles = staffing == OpeningStaffLesson.Roles;
+            var heading = Ui.Row(panel, -1, 8);
+            Ui.Size(Ui.Label(heading, "开店分工", 19, color: Ui.Accent), 83, 36);
+            var help = Ui.Size(Ui.Button(heading, "?", () => OpenShopStaffRoles(shop), 17,
+                guidingRoles ? Ui.PendingSurface : Ui.ButtonBg), 40, 32);
+            help.name = "ShopStaffRolesHelp";
+            help.image.sprite = CircleSprite();
+            help.image.type = Image.Type.Simple;
+            Ui.FlatBorder(help.image, guidingRoles ? Ui.SelectionEdge : Ui.FlatButtonEdge, guidingRoles ? 2 : 1);
+            if (!guidingRoles) help.Tip("查看本店岗位");
+            _openingStaffRolesHelpButton = help;
+
+            var assignedRoles = roster.Where(assignment => assignment.Shop == shop && assignment.Role != EmployeeRole.Unassigned)
+                .Select(assignment => assignment.Role).Distinct().ToArray();
+            if (assignedRoles.Length > 0)
             {
-                bool assigned = S.ShopStaff(shop, role).Any();
-                bool ready = assigned && (role != EmployeeRole.Buyer || S.OpeningBuyerPlanReady(shop));
-                string status = ready ? "已安排" : assigned ? "待设采购" : required ? "待安排" : "未安排";
-                var row = Ui.Row(panel, 26, 6);
-                string title = S.OpeningStaffRoleName(shop, role) + (required ? "" : " · 选配");
-                Ui.Size(Ui.Label(row, title, 16, TextAnchor.MiddleLeft, Ui.Accent), 108);
-                Ui.Size(Ui.Label(row, S.OpeningStaffRoleDuty(shop, role), 15, TextAnchor.MiddleLeft, Ui.Dim), 0, -1, 1);
-                Ui.Size(Ui.Label(row, status, 15, TextAnchor.MiddleRight, ready ? Ui.Good : required ? Ui.Warn : Ui.Dim), 90);
+                string roles = string.Join(" · ", assignedRoles.Select(role => S.OpeningStaffRoleName(shop, role)
+                    + (role == EmployeeRole.Buyer && !S.OpeningBuyerPlanReady(shop) ? Ui.Emphasize(" 待设采购", Ui.Warn) : "")));
+                Ui.Size(Ui.Label(heading, roles, 15, color: Ui.Accent), 0, -1, 1);
             }
-            if (S.OpeningStaffSpecialty(shop) is string specialty) Para(panel, specialty, 15, Ui.Dim);
-            if (staffing != OpeningStaffLesson.Hire && S.OpeningStaffNextStep(shop) is string next) Para(panel, next, 15, Ui.Accent);
+            if (!guidingRoles && staffing != OpeningStaffLesson.Hire && S.OpeningStaffNextStep(shop) is string next)
+                Para(panel, next, 15, Ui.Accent);
         }
 
-        private void OpenOpeningStaffLesson(OwnedShop shop)
+        private void OpenShopStaffRoles(OwnedShop shop)
         {
-            _openingStaffLessonWindow = OpenWindow("开店教学 · 员工分工", 820, 370, w =>
+            OpenWindow("本店岗位", 820, 370, w =>
             {
                 Line(w.Content, S.ShopTitle(shop), 22, Ui.Accent);
                 foreach (var (role, required) in OpeningStaffOverviewRoles(shop))
@@ -1355,13 +1489,8 @@ namespace PCShopSell.Game.UI
                     Para(w.Content, $"<b>{title}</b>　{S.OpeningStaffRoleDuty(shop, role)}", 20, required ? Ui.TextColor : Ui.Dim);
                 }
                 if (S.OpeningStaffSpecialty(shop) is string specialty) Para(w.Content, specialty, 17, Ui.Dim);
-                _openingStaffLessonDone = Ui.Size(Ui.Button(w.Content, "已了解分工", () =>
-                {
-                    if (!S.FinishOpeningStaffRoles()) return;
-                    w.Close();
-                    RebuildDock();
-                }, 19, Ui.ButtonHot), -1, 46);
             }, fitContent: true);
+            if (S.CurrentShop == shop && S.FinishOpeningStaffRoles()) RebuildDock();
         }
 
         private string ShopEmployeeWorkText(EmployeeAssignment row)
@@ -1376,7 +1505,8 @@ namespace PCShopSell.Game.UI
                 case EmployeeRole.Salesperson:return "在岗 · 导购与销售接待";
                 case EmployeeRole.Buyer:
                     var trip=S.EmployeePurchaseTrips.FirstOrDefault(t=>t.EmployeeId==row.Person.Id);
-                    return trip!=null?S.EmployeePurchaseTripStatus(trip):row.Person.PurchasePlan?.Daily==true?"在店待命 · 等待下次采购":"在店待命";
+                    return trip != null ? S.EmployeePurchaseTripStatus(trip)
+                        : row.Person.PurchasePlan is { Daily: true } plan ? $"在店待命 · {plan.FrequencyText}采购" : "在店待命";
                 default:return S.EmployeeStatus(row);
             }
         }

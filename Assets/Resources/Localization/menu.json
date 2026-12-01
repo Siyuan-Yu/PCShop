@@ -97,6 +97,12 @@
       "en": "Start with one shop. Grow across the city."
     },
     {
+      "key": "menu_save_summary",
+      "zh": "第{0}年{1}月{2}日 · 现金 {3} · 店铺 {4} 家",
+      "ja": "{0}年{1}月{2}日 · 現金 {3} · 店舗 {4} 軒",
+      "en": "Year {0}, {1}/{2} · Cash {3} · Shops {4}"
+    },
+    {
       "key": "trial_edition",
       "zh": "第一章试玩版",
       "ja": "第1章 体験版",
@@ -104,9 +110,9 @@
     },
     {
       "key": "loading_trial_world",
-      "zh": "正在布置城郊街区…",
-      "ja": "郊外の街を準備中…",
-      "en": "Preparing the outskirts…"
+      "zh": "正在布置旧塔街区…",
+      "ja": "旧塔地区を準備中…",
+      "en": "Preparing the Old Tower district…"
     },
     {
       "key": "story",
@@ -140,7 +146,7 @@
     },
     {
       "key": "start",
-      "zh": "开始游戏",
+      "zh": "新游戏",
       "ja": "ゲーム開始",
       "en": "Start Game"
     },
@@ -235,6 +241,12 @@
       "en": "Volume {0}%"
     },
     {
+      "key": "music_volume",
+      "zh": "音乐音量 {0}%",
+      "ja": "音楽の音量 {0}%",
+      "en": "Music volume {0}%"
+    },
+    {
       "key": "settings_saved",
       "zh": "设置自动保存。",
       "ja": "設定は自動的に保存されます。",
@@ -275,6 +287,90 @@
       "zh": "存档 {0}",
       "ja": "セーブ {0}",
       "en": "Save {0}"
+    },
+    {
+      "key": "rename_save",
+      "zh": "重命名存档",
+      "ja": "セーブ名の変更",
+      "en": "Rename save"
+    },
+    {
+      "key": "save_slot_actions_hint",
+      "zh": "右键打开存档操作",
+      "ja": "右クリックでセーブ操作を表示",
+      "en": "Right-click a save for actions"
+    },
+    {
+      "key": "save_slot_actions",
+      "zh": "存档操作",
+      "ja": "セーブ操作",
+      "en": "Save actions"
+    },
+    {
+      "key": "copy_save_to_slot",
+      "zh": "复制到存档 {0}",
+      "ja": "セーブ {0} にコピー",
+      "en": "Copy to slot {0}"
+    },
+    {
+      "key": "copy_save_no_slot",
+      "zh": "复制存档（无空档位）",
+      "ja": "コピー（空きスロットなし）",
+      "en": "Copy save (no empty slot)"
+    },
+    {
+      "key": "copied_save",
+      "zh": "已复制到存档 {0}。",
+      "ja": "セーブ {0} にコピーしました。",
+      "en": "Copied to slot {0}."
+    },
+    {
+      "key": "copy_save_failed",
+      "zh": "复制失败。请确认原存档可读，并检查是否还有空档位。",
+      "ja": "コピーできませんでした。元のデータと空きスロットを確認してください。",
+      "en": "Could not copy the save. Check the source save and ensure an empty slot is available."
+    },
+    {
+      "key": "delete_save",
+      "zh": "删除存档",
+      "ja": "セーブを削除",
+      "en": "Delete save"
+    },
+    {
+      "key": "delete_save_prompt",
+      "zh": "确定删除存档 {0} 及其备用版本？删除后无法撤销。",
+      "ja": "セーブ {0} とそのバックアップを削除しますか？この操作は取り消せません。",
+      "en": "Delete slot {0} and its backup? This cannot be undone."
+    },
+    {
+      "key": "delete_save_failed",
+      "zh": "删除失败。请检查存档文件后重试。",
+      "ja": "削除できませんでした。セーブファイルを確認して再試行してください。",
+      "en": "Could not delete the save. Check the files and try again."
+    },
+    {
+      "key": "deleted_save",
+      "zh": "已删除存档 {0}。",
+      "ja": "セーブ {0} を削除しました。",
+      "en": "Deleted slot {0}."
+    },
+    {
+      "key": "rename_save_default",
+      "zh": "留空恢复默认名称。",
+      "ja": "空欄にすると既定の名前に戻ります。",
+      "en": "Leave blank to restore the default name."
+    },
+    {
+      "key": "save_slot_name",
+      "zh": "保存名称",
+      "ja": "名前を保存",
+      "en": "Save name"
+    },
+    {
+      "key": "rename_save_failed",
+      "zh": "名称未保存，请检查存档后重试。",
+      "ja": "名前を保存できませんでした。セーブデータを確認して再試行してください。",
+      "en": "Name not saved. Check the save and try again."
     },
     {
       "key": "current_save_slot",
@@ -524,19 +620,19 @@
     },
     {
       "key": "welcome",
-      "zh": "欢迎来到电脑城",
-      "ja": "PCショップの街へようこそ",
-      "en": "Welcome to the Shopping Street"
+      "zh": "欢迎来到青湾市",
+      "ja": "青湾市へようこそ",
+      "en": "Welcome to Qingwan"
     },
     {
       "key": "intro_body",
-      "zh": "你刚到这座城，肚子已经饿了。先用家里的电饭锅煮顿饭，再去中介找一间铺子，开自己的店。",
-      "ja": "街に着いたばかりで、お腹も空いています。まずは家の炊飯器でご飯を炊きましょう。それから不動産屋で、自分のお店にする物件を探しましょう。",
-      "en": "You just arrived in town and you're hungry. Cook a meal in your rice cooker, then visit the property agency to find a place for your shop."
+      "zh": "你在青湾的旧塔街租了间房。米和电饭锅都在桌边，先吃顿热的。吃完去安居房产看看铺面。",
+      "ja": "青湾市の旧塔街に部屋を借りました。まずは炊飯器でご飯を炊きましょう。食事を済ませたら、不動産屋で店の物件を探します。",
+      "en": "You've rented a room on Old Tower Street in Qingwan. Cook a meal first, then visit the property agency to look at shops."
     },
     {
       "key": "intro_existing",
-      "zh": "照顾好自己，也照顾好小店。新的任务会随着经营进展出现。",
+      "zh": "店里的事可以从左上角的任务查看。经营有了新进展，那里会出现新的待办。",
       "ja": "自分の体調とお店の両方を大切に。経営が進むと新しいタスクが登場します。",
       "en": "Look after yourself and your shop. New tasks will appear as your business grows."
     },

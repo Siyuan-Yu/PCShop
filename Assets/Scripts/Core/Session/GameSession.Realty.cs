@@ -286,7 +286,7 @@ namespace PCShopSell.Core.Session
             if (PendingLease != null)
                 Charge(PendingLease, PendingLease.Rent, City.GetPlace(PendingLease.PlaceId).Name + "（待交房）");
             if (charges.Count > 0)
-                ShowEventCg(CommercialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {total}",
+                ShowEventCg(CommercialRentPopupTitle, VisualResult(string.Join("\n", charges) + $"\n合计 {-total}",
                     "event_rent_commercial"));
 
             void Charge(ShopLease lease, Money rent, string name)
@@ -297,7 +297,7 @@ namespace PCShopSell.Core.Session
                     LedgerAttribution.ForShop(lease.PlaceId, source, "租金"));
                 if (!paid.IsPositive) return;
                 total += paid;
-                charges.Add($"{name} {paid}");
+                charges.Add($"{name} {-paid}");
             }
         }
 
@@ -362,9 +362,9 @@ namespace PCShopSell.Core.Session
 
         private void AddStarterStock()
         {
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), true, 3);
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ssd0"), true, 3);
-            PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"), true, 1);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ram0"), 3);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("ssd0"), 3);
+            PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"), 1);
         }
 
         /// <summary>
@@ -446,6 +446,17 @@ namespace PCShopSell.Core.Session
             : place?.Id == "life_expo" ? "会展中心请从品牌展会页预订摊位"
             : "该地点保留原有用途，不开放商铺租购";
 
+        public string ShopfrontEntryBlocker(Place place)
+        {
+            if (!IsCommercialPremises(place)) return null;
+            if (ShopAt(place) is OwnedShop shop) return ShopAuthorityBlocker(shop);
+            if (IsPendingShop(place)) return "已签约，" + ShopHandoverText(PendingLease.StartDay) + "。交房后才能进店。";
+            if (WorkStaffEntry(place) || VentureAt(place.Id) != null || IsPlayerPropertyOccupied(place.Id)
+                || place.Id == ParkPlaceId || HasRetailWholesale(place) || IsCityActivityVenue(place))
+                return null;
+            return IsVacant(place) ? "铺位待租，请到所属片区的中介签约。" : "这间铺位目前无法进店，可到中介查看房源。";
+        }
+
         private bool CancelProtectedPendingLease()
         {
             if (PendingLease == null || IsCommercialPremises(City.GetPlace(PendingLease.PlaceId))) return false;
@@ -494,7 +505,13 @@ namespace PCShopSell.Core.Session
             return l;
         }
 
-        private List<Place> FreeUnits() => RentableUnits().Where(p => !IsMyShop(p) && !IsPendingShop(p) && VentureAt(p.Id) == null && PropertyAt(p.Id) == null && !Listed(p)).ToList();
+        private List<Place> FreeUnits()
+        {
+            // 查询当时建立快照，不跨结算缓存，签约、到期和资产交接会立即生效。
+            var listed = new HashSet<string>(_listings.Select(l => l.PlaceId));
+            return RentableUnits().Where(p => !listed.Contains(p.Id) && !IsMyShop(p) && !IsPendingShop(p)
+                && VentureAt(p.Id) == null && PropertyAt(p.Id) == null).ToList();
+        }
 
         private Place Pick(List<Place> pool)
         {
@@ -582,8 +599,16 @@ namespace PCShopSell.Core.Session
                 }
             }
             EnsureVacantUnitListings(today);
+            var streetCounts = new Dictionary<string, int>();
+            foreach (var listing in _listings)
+            {
+                string street = AgencyStreetOf(ListingPlace(listing));
+                streetCounts.TryGetValue(street, out int count);
+                streetCounts[street] = count + 1;
+            }
+            // 保持街道遍历和随机数调用顺序；每条街只处理一次，避免逐街反复扫描挂牌。
             foreach (var street in RentableUnits().Select(AgencyStreetOf).Distinct())
-                if (_listings.Count(l => AgencyStreetOf(ListingPlace(l)) == street) < MaxListings && _realtyRng.Chance(DailyListingChance))
+                if ((!streetCounts.TryGetValue(street, out int count) || count < MaxListings) && _realtyRng.Chance(DailyListingChance))
                     AddRandomListing(today, street);
             if (Lease == null && PendingLease == null && !_listings.Any(l => l.OpenDay <= today && l.Size == ShopSize.Small))
             {

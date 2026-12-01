@@ -36,18 +36,18 @@ namespace PCShopSell.Core.Session
         {
             var q=_brands.Qualifications.FirstOrDefault(x=>x.Kind==kind);
             var shops=MyShops.Where(s=>s.RetailKind==kind&&!s.Sim.NotFitted).ToArray();
-            return $"同业门店 {shops.Length}/5 · 城郊 {shops.Count(s=>DistrictTierOf(s.Place)==0)}/3 · 社区 {shops.Count(s=>DistrictTierOf(s.Place)==1)}/2\n城郊近30日营收 {Money.FromCents(BrandSuburbRevenue(kind))} / 同行领先基准 {Money.FromCents(BrandRivalMonthlySales(kind,BrandDay))}\n连续领先 {q?.LeadingDays??0}/14 天 · 社区持续经营 {q?.CommunityDays??0}/30 天";
+            return $"同业门店 {shops.Length}/5 · 旧塔 {shops.Count(s=>DistrictTierOf(s.Place)==0)}/3 · 桥东 {shops.Count(s=>DistrictTierOf(s.Place)==1)}/2\n旧塔近30日营收 {Money.FromCents(BrandSuburbRevenue(kind))} / 同行领先基准 {Money.FromCents(BrandRivalMonthlySales(kind,BrandDay))}\n连续领先 {q?.LeadingDays??0}/14 天 · 桥东持续经营 {q?.CommunityDays??0}/30 天";
         }
         public string BrandFoundBlocker(string kind)
         {
             if(IsGameOver)return "当前不能经营";
             if(!BrandKinds.Contains(kind))return "该行业尚不开放品牌业务";
-            if(DistrictAccessTier<1)return "进入社区后开放品牌创立";
+            if(DistrictAccessTier<1)return "进入桥东后开放品牌创立";
             if(_brands.Brands.Any(b=>b.Kind==kind))return "这个行业已经有品牌";
             var q=_brands.Qualifications.FirstOrDefault(x=>x.Kind==kind);
-            if(q==null||q.LeadingDays<14||q.CommunityDays<30)return "先持续达到城郊领先、社区站稳的资格";
+            if(q==null||q.LeadingDays<14||q.CommunityDays<30)return "先持续达到旧塔领先、桥东站稳的资格";
             var shops=MyShops.Where(s=>s.RetailKind==kind&&!s.Sim.NotFitted).ToArray();
-            if(shops.Length<5||shops.Count(s=>DistrictTierOf(s.Place)==0)<3||shops.Count(s=>DistrictTierOf(s.Place)==1)<2)return "至少5家同业门店，其中城郊3家、社区2家";
+            if(shops.Length<5||shops.Count(s=>DistrictTierOf(s.Place)==0)<3||shops.Count(s=>DistrictTierOf(s.Place)==1)<2)return "至少5家同业门店，其中旧塔3家、桥东2家";
             return null;
         }
         public bool FoundBrand(string kind,string name,string position)
@@ -136,15 +136,15 @@ namespace PCShopSell.Core.Session
         {
             var s=ShopAt(shopId);if(s==null)return Array.Empty<string>();
             return s.Sim.Stock.GoodsLines().Where(g=>g.Value>0&&RetailShopTypes.Sells(s.RetailKind,g.Key)).Select(g=>g.Key)
-                .Concat(s.RetailKind=="computer"?PartCatalog.All.Where(p=>s.Sim.Stock.Count(p,true)>0).Select(p=>p.Id):Array.Empty<string>()).ToArray();
+                .Concat(s.RetailKind=="computer"?PartCatalog.All.Where(p=>s.Sim.Stock.Count(p)>0).Select(p=>p.Id):Array.Empty<string>()).ToArray();
         }
         public string BrandProductName(string id) => PartCatalog.Exists(id)?PartCatalog.Get(id).Name:Gifts.Get(id)?.Name??id;
         private long BrandProductPrice(string id) => PartCatalog.Exists(id)?Market.PriceOf(PartCatalog.Get(id)).Cents:
             Gifts.Get(id)==null?0:Gifts.Get(id).Price.Scale(IndustryCycles.GoodsFactor(Gifts.Get(id),BrandDay,Market.CommoditySeed)).Cents;
         public int BrandProductCount(string shopId,string id)
-        {var s=ShopAt(shopId);return s==null||!s.Rented?0:PartCatalog.Exists(id)?s.Sim.Stock.Count(PartCatalog.Get(id),true):s.Sim.Stock.GoodsCount(id);}
+        {var s=ShopAt(shopId);return s==null||!s.Rented?0:PartCatalog.Exists(id)?s.Sim.Stock.Count(PartCatalog.Get(id)):s.Sim.Stock.GoodsCount(id);}
         private bool BrandTake(string shopId,string id,int count)
-        {var s=ShopAt(shopId);return s!=null&&(PartCatalog.Exists(id)?s.Sim.Stock.TryRemove(PartCatalog.Get(id),true,count):s.Sim.Stock.TryRemoveGoods(id,count));}
+        {var s=ShopAt(shopId);return s!=null&&(PartCatalog.Exists(id)?s.Sim.Stock.TryRemove(PartCatalog.Get(id),count):s.Sim.Stock.TryRemoveGoods(id,count));}
         public bool RegisterBrandExpo(string brandId,string shopId,string product,string focus)
         {
             // Existing callers enter the new preparation rules; old saved exhibits retain their format.
@@ -239,7 +239,7 @@ namespace PCShopSell.Core.Session
         }
         public bool EnterBrandTender(string brandId,string shopId,string product)
         {
-            var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<2||b.Influence<100)return Fail("进入公园且品牌知名度达到100后可参与企业采购");
+            var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<2||b.Influence<100)return Fail("林荫里开放且品牌知名度达到 100 后可参与企业采购");
             if(!BrandShops(b).Any(s=>s.Place.Id==shopId)||!BrandProducts(shopId).Contains(product))return false;
             int year=BrandDay/360;if(_brands.Tenders.Any(t=>t.BrandId==brandId&&t.Id.EndsWith(":"+year)))return Fail("每个品牌每年一轮供应商席位竞标");
             if(!BrandPay(100000,"投标报名与检验",brandId))return Fail("报名需要¥1,000");
@@ -287,7 +287,7 @@ namespace PCShopSell.Core.Session
         }
         public bool SignBrandResource(string brandId,string institution,string mode)
         {
-            var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<3)return Fail("进入花园后才能接触机构资源");
+            var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<3)return Fail("云庭开放后才能接触机构资源");
             if(institution!="media"&&institution!="exhibition"&&institution!="channel")return false;
             if(mode!="talent"&&mode!="sponsor"&&mode!="channel")return false;
             if((institution=="media"&&mode!="talent")||(institution=="exhibition"&&mode!="sponsor")||(institution=="channel"&&mode!="channel"))return false;

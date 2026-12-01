@@ -240,12 +240,13 @@ namespace PCShopSell.Core.Session
             {
                 if (registration.Started || registration.Day < Clock.Today.TotalDays) continue;
                 var day = new GameDate(registration.Day);
-                var meeting = RacingSchedule.On(day);
+                var meeting = MeetingAt(registration.TrackId, day);
                 var companions = _raceInvitations.Where(i => i.Day == registration.Day && i.TrackId == registration.TrackId)
                     .Select(i => CityPerson(i.PersonId)?.Name ?? i.PersonId).ToArray();
                 entries.Add(new ScheduleEntry
                 {
-                    Minute = RaceDayStart(registration.Day), HasTime = false,
+                    Minute = registration.StartAt, HasTime = registration.Organized != RaceMeeting.None,
+                    TimeText = registration.Organized == RaceMeeting.None ? null : ClockText(registration.StartMinute),
                     Day = DescribeDay(registration.Day), Kind = "race_registration",
                     DestinationId = registration.TrackId,
                     Text = $"{RacingSchedule.Name(meeting)} · {City.GetPlace(registration.TrackId).Name} · 已报名 · 开赛支付 ¥{RacingSchedule.Fee(meeting):N0}"

@@ -48,7 +48,7 @@ namespace PCShopSell.Core.Session
         {
             if(visible)Flags.Add(InvitationTestEnabledFlag); else Flags.Remove(InvitationTestEnabledFlag);
             InitializeCityPeople();
-            Say(DebugInvitationPersonEnabled?"小游已出现在安居房产中介附近，好感已满，可用于邀约与聊天验收。":"小游已隐藏；相关验收邀约已结束，历史记录保留。");
+            Say(DebugInvitationPersonEnabled?"小游已出现在安居房产·旧塔店附近，好感已满，可用于邀约与聊天验收。":"小游已隐藏；相关验收邀约已结束，历史记录保留。");
         }
 
         private void RemoveInvitationTestPerson()
@@ -71,11 +71,7 @@ namespace PCShopSell.Core.Session
         public bool DebugCompleteQuest()
         {
             QuestDef q = CurrentQuest();
-            if (q == null) return false;
-            RecordQuestCompletion(q);
-            q.Grant?.Invoke(this);
-            Say($"作弊：任务「{q.Title}」直接完成，奖励：{q.RewardText(this)}。");
-            return true;
+            return q != null && CompleteQuest(q);
         }
 
         public void DebugAddReputation(double delta)
@@ -156,8 +152,8 @@ namespace PCShopSell.Core.Session
         {
             foreach (var part in new[] { PartCatalog.Get("ram0"), PartCatalog.Get("ram1") })
             {
-                int missing = 12 - shop.Sim.Stock.Count(part, true);
-                if (missing > 0) shop.Sim.Stock.ForceAdd(part, true, missing);
+                int missing = 12 - shop.Sim.Stock.Count(part);
+                if (missing > 0) shop.Sim.Stock.ForceAdd(part, missing);
             }
             var capacities = PartCatalog.Categories.ToDictionary(category => ShelfKinds.ForCategory(category).Id, _ => 60d);
             shop.Sim.SetShelfCapacity(capacities);

@@ -60,7 +60,7 @@ namespace PCShopSell.Core.Shop
 
         /// <summary>卖升级的店的业态（和地图里 business 一致）。</summary>
         public const string PhoneShop = "手机";
-        public const string PhoneShopName = "米家";
+        public const string PhoneShopName = "新桥数码";
         public const string FurnitureMall = "家具";
 
         public static readonly IReadOnlyList<ShopUpgradeDef> All = new[]

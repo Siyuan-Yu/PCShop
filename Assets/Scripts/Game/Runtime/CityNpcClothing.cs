@@ -80,6 +80,13 @@ namespace PCShopSell.Game.Runtime
             return styles;
         }
 
+        internal static int StyleStamp(GameSession session, string personId)
+        {
+            if (NpcArtCatalog.Find(personId) != null || NpcArtCatalog.Recruit(session.CityPerson(personId)?.RecruitAppearance ?? 0) != null) return 0;
+            double temperature = session.CityOutdoorTemperature(session.Clock.Today.TotalDays * 1440L + 8 * 60);
+            return temperature < 12 ? 1 : temperature >= 26 ? 3 : 2;
+        }
+
         public static void Apply(GameObject figure, GameSession session, string personId)
         {
             if (figure == null || session == null || string.IsNullOrEmpty(personId) || figure.GetComponent<CityNpcClothing>() != null) return;
@@ -89,6 +96,8 @@ namespace PCShopSell.Game.Runtime
             if (model == null) return;
 
             figure.AddComponent<CityNpcClothing>();
+            var art=NpcArtCatalog.Find(personId) ?? NpcArtCatalog.Recruit(session.CityPerson(personId)?.RecruitAppearance ?? 0);
+            if(art!=null){art.Dress(model);return;}
             double temperature = session.CityOutdoorTemperature(session.Clock.Today.TotalDays * 1440L + 8 * 60);
             uint hash = 0;
             foreach (char c in personId) hash = unchecked(hash * 31 + c);
@@ -97,7 +106,9 @@ namespace PCShopSell.Game.Runtime
             var palette = choices[SignaturePalettes.TryGetValue(personId, out int index) ? index : (int)(hash % (uint)choices.Length)];
             string cut = personId switch
             {
-                "keeper_phone2" or "life_bartender" or "life_chef" or "res_baker" or "res_cook" or "res_wang"
+                "res_baker" => "chef",
+                "life_singer" => "singer",
+                "keeper_phone2" or "life_bartender" or "life_chef" or "res_cook" or "res_wang"
                     or "resident_luhai" or "resident_pancheng" => "apron",
                 "res_auntie" or "keeper_agent" => "formal",
                 "res_rider" or "keeper_farm" => "uniform",
@@ -113,7 +124,11 @@ namespace PCShopSell.Game.Runtime
             if (personId == "life_chef") palette = new Palette("DDD0BC", "433C41", "A35449", "393A43");
             if (personId == "res_grandpa") palette = new Palette("A28A6E", "CBC1B5", "D9C9AC", "49515A");
             if (personId == "staff_mall") palette = new Palette("B39A8E", "53444B", "DDC6A3", "3F3742");
-            model.DressNpc(cut, palette.Top, palette.Trousers, palette.Layer, palette.Accent);
+            if (personId == "res_baker") palette = new Palette("EBD6BE", "774B3E", "5B4033", "514C47");
+            if (personId == "life_singer") palette = new Palette("C36763", "423C3F", "D0C3B3", "423C3D");
+            // 未登记的动态角色也只能取新结构，不能因季节分支退回旧比例。
+            string shared=cut=="short"?"polo":cut=="track"?"track":cut=="formal"?"formal":"jacket";
+            model.DressNpc("painted_"+shared, palette.Top, palette.Trousers, palette.Layer, palette.Accent);
         }
     }
 }

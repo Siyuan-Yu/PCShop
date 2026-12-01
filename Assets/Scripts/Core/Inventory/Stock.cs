@@ -18,29 +18,23 @@ namespace PCShopSell.Core.Inventory
     public readonly struct StockLine
     {
         public PartDef Part { get; }
-        public bool Boxed { get; }
         public int Count { get; }
 
-        public StockLine(PartDef part, bool boxed, int count)
+        public StockLine(PartDef part, int count)
         {
             Part = part;
-            Boxed = boxed;
             Count = count;
         }
     }
 
     /// <summary>
     /// 有容量限制的库存（店铺货架、载具货箱）。容量单位为"格"：
-    /// 盒装占 1 格（2 千克），散件占 0.5 格（重量减半），再乘配件的大小倍率（显卡、电源机箱为 2）。
+    /// 配件每件占一格，再乘型号的大小倍率。
     /// </summary>
     public sealed class Stock
     {
-        public const double BoxedSpace = 1.0;
-        public const double LooseSpace = 0.5;
         private const double Epsilon = 1e-9;
-
-        private readonly Dictionary<string, int> _boxed = new Dictionary<string, int>();
-        private readonly Dictionary<string, int> _loose = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _parts = new Dictionary<string, int>();
 
         /// <summary>杂货（烟酒、饮料、水果……礼品都能拿来卖）：礼品 id → 件数。</summary>
         private readonly Dictionary<string, int> _goods = new Dictionary<string, int>();
@@ -85,9 +79,9 @@ namespace PCShopSell.Core.Inventory
             Capacity = capacity;
         }
 
-        public static double SpaceOf(PartDef part, bool boxed, int count)
+        public static double SpaceOf(PartDef part, int count)
         {
-            return count * (boxed ? BoxedSpace : LooseSpace) * part.SizeFactor;
+            return count * part.SizeFactor;
         }
 
         public double UsedSpace
@@ -95,8 +89,7 @@ namespace PCShopSell.Core.Inventory
             get
             {
                 double used = 0;
-                foreach (var kv in _boxed) used += SpaceOf(PartCatalog.Get(kv.Key), true, kv.Value);
-                foreach (var kv in _loose) used += SpaceOf(PartCatalog.Get(kv.Key), false, kv.Value);
+                foreach (var kv in _parts) used += SpaceOf(PartCatalog.Get(kv.Key), kv.Value);
                 foreach (var kv in _goods) used += GoodsSpace(kv.Key, kv.Value);
                 return used;
             }
@@ -104,7 +97,7 @@ namespace PCShopSell.Core.Inventory
 
         public double FreeSpace => Math.Max(0, Capacity - UsedSpace);
 
-        public bool IsEmpty => _boxed.Count == 0 && _loose.Count == 0 && _goods.Count == 0;
+        public bool IsEmpty => _parts.Count == 0 && _goods.Count == 0;
 
         // ---------- 杂货 ----------
 
@@ -170,87 +163,66 @@ namespace PCShopSell.Core.Inventory
             return true;
         }
 
-        public int Count(PartDef part, bool boxed)
+        public int Count(PartDef part)
         {
-            Dictionary<string, int> d = boxed ? _boxed : _loose;
-            return d.TryGetValue(part.Id, out int n) ? n : 0;
+            return _parts.TryGetValue(part.Id, out int n) ? n : 0;
         }
 
-        public int CountAll(PartDef part) => Count(part, true) + Count(part, false);
+        public int CountAll(PartDef part) => Count(part);
 
-        public bool CanAdd(PartDef part, bool boxed, int count)
+        public bool CanAdd(PartDef part, int count)
         {
-            return count > 0 && SpaceOf(part, boxed, count) <= FreeSpace + Epsilon;
+            return count > 0 && SpaceOf(part, count) <= FreeSpace + Epsilon;
         }
 
         /// <summary>放得下多少件。</summary>
-        public int MaxAddable(PartDef part, bool boxed)
+        public int MaxAddable(PartDef part)
         {
-            double per = SpaceOf(part, boxed, 1);
+            double per = SpaceOf(part, 1);
             return (int)Math.Min(int.MaxValue,Math.Floor((FreeSpace + Epsilon) / per));
         }
 
-        public bool TryAdd(PartDef part, bool boxed, int count)
+        public bool TryAdd(PartDef part, int count)
         {
-            if (!CanAdd(part, boxed, count)) return false;
-            Dictionary<string, int> d = boxed ? _boxed : _loose;
-            d[part.Id] = Count(part, boxed) + count;
+            if (!CanAdd(part, count)) return false;
+            _parts[part.Id] = Count(part) + count;
             PartAdded?.Invoke(part);
             return true;
         }
 
         /// <summary>不检查容量地放入（读档用）。</summary>
-        public void ForceAdd(PartDef part, bool boxed, int count)
+        public void ForceAdd(PartDef part, int count)
         {
             if (count <= 0) return;
-            Dictionary<string, int> d = boxed ? _boxed : _loose;
-            d[part.Id] = Count(part, boxed) + count;
+            _parts[part.Id] = Count(part) + count;
             PartAdded?.Invoke(part);
         }
 
-        public bool TryRemove(PartDef part, bool boxed, int count)
+        public bool TryRemove(PartDef part, int count)
         {
-            int have = Count(part, boxed);
+            int have = Count(part);
             if (count <= 0 || have < count) return false;
-            Dictionary<string, int> d = boxed ? _boxed : _loose;
-            if (have == count) d.Remove(part.Id);
-            else d[part.Id] = have - count;
+            if (have == count) _parts.Remove(part.Id);
+            else _parts[part.Id] = have - count;
             return true;
         }
 
-        /// <summary>拿走一件（优先散件），返回拿的是不是盒装；没有则返回 null。</summary>
-        public bool? TakeOne(PartDef part)
-        {
-            if (TryRemove(part, false, 1)) return false;
-            if (TryRemove(part, true, 1)) return true;
-            return null;
-        }
-
-        /// <summary>拆包装：盒装变散件，不可逆。</summary>
-        public bool Unbox(PartDef part, int count)
-        {
-            if (!TryRemove(part, true, count)) return false;
-            ForceAdd(part, false, count);
-            return true;
-        }
+        public bool TakeOne(PartDef part) => TryRemove(part, 1);
 
         public List<StockLine> Lines()
         {
             var list = new List<StockLine>();
             foreach (PartDef p in PartCatalog.All)
             {
-                int b = Count(p, true);
-                int l = Count(p, false);
-                if (b > 0) list.Add(new StockLine(p, true, b));
-                if (l > 0) list.Add(new StockLine(p, false, l));
+                int count = Count(p);
+                if (count > 0) list.Add(new StockLine(p, count));
             }
             return list;
         }
 
         public void Clear()
         {
-            _boxed.Clear();
-            _loose.Clear();
+            _parts.Clear();
             _goods.Clear();
             _goodsLots.Clear();
         }

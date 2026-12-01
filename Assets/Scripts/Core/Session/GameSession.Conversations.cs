@@ -21,6 +21,7 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public const int AskAboutOthersMinRelation = 30;
+        private static readonly string[] CasualTopics = { "work", "interest", "life", "friends" };
         public IEnumerable<PersonCircleLink> PersonCircle(string speakerId)
         {
             var links = CityLifeCatalog.Relations.Where(r => r.From == speakerId)
@@ -89,7 +90,10 @@ namespace PCShopSell.Core.Session
 
         public IEnumerable<ContactInfo> SavedConversationContacts() => Contacts().Concat(_cityPeople.Values
             .Select(p => CityPerson(p.PersonId)).Where(p => p != null)
-            .Select(p => new ContactInfo { Id = p.Id, Name = p.Name, Role = CityPersonRole(p.Id), Level = Relation(p.Id) }))
+            .Select(p => new ContactInfo { Id = p.Id, Name = p.Name, Role = CityPersonRole(p.Id), Level = Relation(p.Id),
+                Group = StaffWorkplace(p.Id) is World.Place work
+                    ? work.Kind == World.PlaceKind.Wholesaler ? ContactGroup.Market : ContactGroup.Street
+                    : ContactGroup.Neighbors }))
             .Where(p => IsMet(p.Id)).GroupBy(p => p.Id).Select(p => p.First());
 
         // Reading a profile never unlocks chapters or advances a relationship.
@@ -142,7 +146,7 @@ namespace PCShopSell.Core.Session
         public ConversationTrait[] ConversationTraits(string id)
         {
             var def = CityPerson(id);
-            string interest = def?.Interest ?? Npcs.Get(id)?.Likes ?? "";
+            string interest = PersonalInterest(id) ?? def?.Interest ?? Npcs.Get(id)?.Likes ?? "";
             switch (interest)
             {
                 case "dinner": interest = "美食"; break;
@@ -171,6 +175,35 @@ namespace PCShopSell.Core.Session
             if (id == "res_cook") return index == 0 ? "罗志勇闲下来时会抽烟。" : "罗志勇喜欢骑车，闲聊时常会提到路上的见闻。";
             return index == 0 ? traits[index].Name : "喜欢收到：" + Npcs.Get(id).GiftName + "。";
         }
+        private static readonly IReadOnlyDictionary<string, string> CharacterIntroductions = new Dictionary<string, string>
+        {
+            ["res_student"] = "陆宇。哎，你这儿有能接老手柄的转接头吗？我找了三家，全卖给我同一种不对的。",
+            ["life_ming"] = "叫我许明就行。你手里那件要修得让我先看看，我这儿螺丝最小的也有。",
+            ["lin"] = "哎，认得我吧？你要装没认出，我就当着这条街把你小时候的事讲一遍。",
+            ["life_singer"] = "我是温音。刚才……你站那儿多久了？我哼的不是店里在放的那首。",
+            ["life_ning"] = "顾宁。你等我把这笔对上。三十八，三十九……好了，你刚才找我？",
+            ["momo"] = "我是莫文宁，叫莫莫也行。你手里那东西能不能转一下？啊，顺嘴了，没开摄像头。",
+            ["life_curator"] = "任帆。你要找展位，我抽屉里有图。只想闲逛，那张图就别急着拿。",
+            ["life_creator"] = "陆栀。看归看，先别碰那只兔子。我昨天给它上了发条，今天还没敢松手。",
+            ["life_designer"] = "我是温岚。先把衣服穿上，活动一下再照镜子。你要是抬不起胳膊，再好看我也不给你结账。",
+            ["resident_zhaoyu"] = "赵予。你坐下说就行。我在听卷帘门，没录你。",
+            ["resident_dengyue"] = "邓悦。我在画对面那块招牌。等一下——你看那第二个字，是斜着写的还是板子钉歪了？",
+            ["resident_zengyu"] = "曾玉。先说你能不能吃酸。我这儿试出来的酸，和菜单上写的微酸不是一回事。",
+            ["resident_jiyun"] = "季云。您请坐。茶刚沏，杯子烫。临时加人也先告诉我一声，我看看厨房能不能做。",
+            ["keeper_agent"] = "我叫陈启明。来看铺？先说你做什么买卖。租金往后放，我先看有没有合适的门宽。",
+            ["keeper_phone"] = "唐晓芸。手机摔哪边了？给我看。行，只坏个角，你可以先把那口气喘完。",
+            ["life_coach"] = "郑禾。来打球先系鞋带。别光看我，我也刚绊了一下。",
+            ["racer_0"] = "许星澜。想上场？先看弯前那块牌。忘了在那儿松油门，头盔再新也没用。",
+            ["ake"] = "柯承安，你也可以喊阿柯。平时我会说欢迎进直播间。今天用不着，随便坐。",
+            ["qiao"] = "乔雨桐。你问我挑哪款，得先说怎么用。等等，你是来问东西还是来找人聊天的？",
+            ["resident_baiming"] = "我是白明。桌上那排楼是纸做的，你往左半步。对，右手边那栋已经倒过三回了。",
+            ["resident_ningxi"] = "宁汐。你可以往前走，相机没开。我拍的是木头上这道磨痕。",
+            ["res_coder"] = "陈志衡。你叫我是吧？刚下班，我听见有人喊还以为群里又报错。",
+            ["life_golfer"] = "陶川。稍等。刚才叫了两声……没了。你说吧，我听着。",
+            ["racer_3"] = "顾若宁。来看车先把维修册翻了，你要看漆我一会儿再开灯。",
+            ["resident_luoya"] = "罗雅。你先找地方坐，我把这句唱完。到最后一拍的时候，麻烦你敲一下桌子。",
+        };
+
         public string CasualConversation(string id, bool remote = false)
         {
             string text = CasualConversation(id, remote, out var followUp);
@@ -193,12 +226,18 @@ namespace PCShopSell.Core.Session
             if (TryFinishVenueSponsorGuideChat(id, remote) is string sponsorReply) return sponsorReply;
             if (!remote && id == LuZhi) BeginLuPersonalStory();
             if (TryRelationshipStoryChat(id, remote) is string relationshipReply) return relationshipReply;
+            if (TryPartnerDateFollowUp(id) is string partnerReply)
+            {
+                RememberSocial(id, partnerReply);
+                return partnerReply;
+            }
             if (firstConversation)
             {
                 var npc = Npcs.All.FirstOrDefault(person => person.Id == id);
                 var staff = Rosters.Get(id) ?? Residents.Get(id)?.Person;
                 string name = def?.Name ?? npc?.Name ?? staff?.Name;
-                return npc?.FirstMeet ?? $"你好，我是{name}。以后见面打声招呼。";
+                if (CharacterIntroductions.TryGetValue(id, out var introduction)) return introduction;
+                return npc?.FirstMeet ?? $"你好，叫我{name}就行。";
             }
             string text;
             if (def == null)
@@ -208,10 +247,7 @@ namespace PCShopSell.Core.Session
             }
             else
             {
-                int pick = (ConversationSeed(id) % 4 + today % 4) % 4;
-                string topic = new[] { "work", "interest", "life", "friends" }[pick];
-                if (topic == "interest" && !ConversationTraits(id)[0].Known || topic == "friends" && Relation(id) < AskAboutOthersMinRelation) topic = "work";
-                text = CityTalk(id, topic, remote);
+                text = CasualCityTalk(id, remote, today);
             }
             var person = CityPersonState(id);
             if ((followup || !remote && id == LuZhi) && CasualStoryReply(id, remote) != null)
@@ -219,6 +255,27 @@ namespace PCShopSell.Core.Session
             if (person != null)
                 person.KnownTopics = person.KnownTopics.Union(ConversationTraits(id).Select((t, i) => t.Known ? "trait:" + i : null).Where(t => t != null)).ToArray();
             return text;
+        }
+
+        private string CasualCityTalk(string id, bool remote, int today)
+        {
+            int count = CasualTopics.Length;
+            int start = (ConversationSeed(id) % count + today % count) % count;
+            bool interestKnown = ConversationTraits(id)[0].Known;
+            bool canDiscussFriends = Relation(id) >= AskAboutOthersMinRelation;
+            string firstAvailable = null, firstUnheard = null;
+            bool chattedToday = false;
+            for (int offset = 0; offset < count; offset++)
+            {
+                string topic = CasualTopics[(start + offset) % count];
+                bool heardToday = _cityTopicDay.TryGetValue(id + ":" + topic, out int day) && day == today;
+                chattedToday |= heardToday;
+                if (topic == "interest" && !interestKnown || topic == "friends" && !canDiscussFriends) continue;
+                firstAvailable ??= topic;
+                if (!heardToday) firstUnheard ??= topic;
+            }
+            // A different subject on the same day should still be ordinary small talk.
+            return CityTalk(id, firstUnheard ?? firstAvailable, remote, awardFamiliarity: !chattedToday);
         }
 
         public string SharePersonalExperience(string id) => CasualStoryReply(id, false)?.Invoke() ?? CityTalk(id, "work");

@@ -46,7 +46,7 @@ namespace PCShopSell.Core.Inventory
 
     public static class ShelfKinds
     {
-        /// <summary>每个货架能放多少千克（只算重量，不算体积；散件是盒装的一半重）。</summary>
+        /// <summary>每个货架能放多少千克（只算重量，不算体积）。</summary>
         public const double CapacityKg = 60;
 
         public static readonly IReadOnlyList<ShelfKind> All = new[]
@@ -114,16 +114,12 @@ namespace PCShopSell.Core.Inventory
         internal bool WeightBlocked { get; set; }
         public bool Full => CapacityItems > 0 && CapacityKg > 0 && (WeightBlocked || Total >= CapacityItems || UsedKg >= CapacityKg - 1e-9);
 
-        public int PartCount(PartDef part, bool boxed)
+        public int PartCount(PartDef part)
         {
             foreach (StockLine l in Parts)
-                if (l.Part.Id == part.Id && l.Boxed == boxed) return l.Count;
+                if (l.Part.Id == part.Id) return l.Count;
             return 0;
         }
-
-        public int PartCount(PartDef part) => PartCount(part, true) + PartCount(part, false);
-
-        public int PartsTotal(bool boxed) => Parts.Where(l => l.Boxed == boxed).Sum(l => l.Count);
 
         public int GoodsCount(string giftId)
         {
@@ -139,8 +135,8 @@ namespace PCShopSell.Core.Inventory
     /// </summary>
     public static class ShelfPlanner
     {
-        /// <summary>一件配件多重（千克）：盒装 2 千克，散件减半，显卡、电源机箱再乘 2。</summary>
-        public static double PartKg(PartDef part, bool boxed) => Stock.SpaceOf(part, boxed, 1) * Backpack.KgPerSpace;
+        /// <summary>一件配件多重（千克）：按型号的占用空间换算。</summary>
+        public static double PartKg(PartDef part) => Stock.SpaceOf(part, 1) * Backpack.KgPerSpace;
 
         /// <summary>一件杂货多重（千克，最少 0.2）。</summary>
         public static double GoodsKg(string giftId) => Math.Max(0.2, Gifts.Get(giftId)?.WeightKg ?? 1.0);
@@ -159,10 +155,9 @@ namespace PCShopSell.Core.Inventory
             if (kind.IsParts)
             {
                 foreach (PartDef p in PartCatalog.InCategory(kind.Category).OrderBy(x => x.Tier))
-                    foreach (bool boxed in new[] { true, false })
                     {
-                        int n = stock.Count(p, boxed);
-                        if (n > 0) entries.Add(new Entry { Part = p, Boxed = boxed, Left = n, Kg = PartKg(p, boxed) });
+                        int n = stock.Count(p);
+                        if (n > 0) entries.Add(new Entry { Part = p, Left = n, Kg = PartKg(p) });
                     }
             }
             else
@@ -198,7 +193,7 @@ namespace PCShopSell.Core.Inventory
                 foreach (Entry e in entries)
                 {
                     if (e.Taken == 0) continue;
-                    if (e.Part != null) fill.Parts.Add(new StockLine(e.Part, e.Boxed, e.Taken));
+                    if (e.Part != null) fill.Parts.Add(new StockLine(e.Part, e.Taken));
                     else fill.Goods.Add(new KeyValuePair<string, int>(e.Gift, e.Taken));
                     e.Taken = 0;
                 }
@@ -208,7 +203,6 @@ namespace PCShopSell.Core.Inventory
         private sealed class Entry
         {
             public PartDef Part;
-            public bool Boxed;
             public string Gift;
             public int Left;
             public int Taken;

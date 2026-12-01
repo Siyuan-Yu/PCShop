@@ -8,13 +8,13 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private static double PartUnitKg(PartDef part, bool boxed = true) => Stock.SpaceOf(part, boxed, 1) * Backpack.KgPerSpace;
+        private static double PartUnitKg(PartDef part) => Stock.SpaceOf(part, 1) * Backpack.KgPerSpace;
         // Let the horizontal layout report the height of the wrapped product text.
         // Fixed row heights combined with Text overflow used to paint over the next product.
         private static Text ProductText(Transform parent, string text, int size = 18,
             TextAnchor align = TextAnchor.UpperLeft, Color? color = null)
         {
-            var label = Ui.Label(parent, text.Replace("<size=13>", "<size=14>"), size, align, color);
+            var label = Ui.Label(parent, text, size, align, color);
             label.lineSpacing = 1.15f;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             var row = parent.GetComponent<HorizontalLayoutGroup>();
@@ -36,8 +36,8 @@ namespace PCShopSell.Game.UI
 
         private static string ProductLabel(string name, double kg, string detail = null, string unit = "每件",
             string weightSuffix = null) =>
-            name + "\n<size=13><color=#655E52>" + unit + " " + kg.ToString("0.###") + " 千克</color></size>"
+            name + "\n<size=15><color=#655E52>" + unit + " " + kg.ToString("0.###") + " 千克</color></size>"
             + weightSuffix
-            + (string.IsNullOrEmpty(detail) ? "" : "\n<size=13><color=#655E52>" + detail + "</color></size>");
+            + (string.IsNullOrEmpty(detail) ? "" : "\n<size=15><color=#655E52>" + detail + "</color></size>");
     }
 }

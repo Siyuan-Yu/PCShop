@@ -17,6 +17,7 @@ namespace PCShopSell.Game.UI
         /// <summary>进入地点后打开对应面板。离开面板 = 回到街上。</summary>
         public void OnEnteredPlace(Place p, string activityId = null)
         {
+            if (p.Model == "office_tower") { Toast("走到大厅左侧前台按 F，可办理公司业务。"); return; }
             if (TryOpenCookTasting(p, activityId)) return;
             if (S.IsWorking) { UpdateWorkScreen(); return; }
             if (S.AutomaticMealAt(p, activityId)) return;
@@ -93,7 +94,7 @@ namespace PCShopSell.Game.UI
                     OpenPlaceWindow(p, BuildDealer, 1180, 760);
                     break;
                 case PlaceKind.Station:
-                    OpenPlaceWindow(p, BuildStation, holds: S.WalletReturnStation != p);
+                    OpenPlaceWindow(p, BuildStation, 920, 790, holds: S.WalletReturnStation != p);
                     break;
                 default:
                     if(S.HasRetailWholesale(p))OpenPlaceWindow(p,BuildRetailWholesale,StoreWindowWidth,940);
@@ -199,11 +200,12 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void OpenPlaceWindow(Place p, System.Action<Window, Place> build, float w = 640, float h = 520, bool holds = true, bool leaveOnClose = true, VenueSponsorView sponsor = null)
+        private void OpenPlaceWindow(Place p, System.Action<Window, Place> build, float w = 640, float h = 520, bool holds = true, bool leaveOnClose = true, VenueSponsorView sponsor = null, string title = null)
         {
             bool isRaceTrack = RaceTracks.Get(p.Id) != null;
             bool fixedLayout = p.Kind == PlaceKind.Agency || p.Kind == PlaceKind.Garage || isRaceTrack || p.Id == GameSession.EnterpriseCenterId;
-            OpenWindow(S.PlaceTitle(p), w, h, win =>
+            bool closesAtDoor = leaveOnClose && p.Business == GameSession.PhoneBusiness;
+            OpenWindow(title ?? S.PlaceTitle(p), w, h, win =>
             {
                 if (S.CurrentPlace != p)
                 {
@@ -230,23 +232,36 @@ namespace PCShopSell.Game.UI
                     finally { win.Content = original; }
                 }
                 else build(win, p);
-                win.TitleText.text = S.PlaceTitle(p);
+                win.TitleText.text = title ?? S.PlaceTitle(p);
                 if (leaveOnClose)
                 {
                     var panel=win.Root.Find("Panel");
                     if(panel.Find("LeavePlaceFooter")==null)
                     {
                         var footer=Ui.Rect(panel,"LeavePlaceFooter").Anchor(0,0,1,0,16,10,16,-50);
-                        Ui.Button(footer,"离开"+S.PlaceTitle(p),()=>{if(S.CurrentPlace==p&&!S.IsWorking){CloseModalWindows();_ctrl.LeaveCurrentPlace();}},17).GetComponent<RectTransform>().Fill().name="LeavePlace";
+                        Ui.Button(footer, "离开" + S.PlaceTitle(p), () =>
+                        {
+                            if (S.CurrentPlace != p || S.IsWorking) return;
+                            if (closesAtDoor) win.Close();
+                            else
+                            {
+                                CloseModalWindows();
+                                _ctrl.LeaveCurrentPlace();
+                            }
+                        }, 17, Ui.ButtonDanger).GetComponent<RectTransform>().Fill().name = "LeavePlace";
                     }
                     var contentFrame = fixedLayout ? win.Content : (RectTransform)win.Content.parent.parent;
                     contentFrame.offsetMin = new Vector2(0, 58);
                 }
-            }, holds, true, scrollContent: !fixedLayout);
+            }, holds, true, onClosed: closesAtDoor ? () =>
+            {
+                if (S.CurrentPlace == p && !S.IsWorking) S.Leave();
+            } : null, scrollContent: !fixedLayout);
         }
 
         private static Text Line(Transform parent, string text, int size = 19, Color? color = null)
         {
+            if (Ui.IsEmptyStateText(parent, text, size, color)) return Ui.EmptyState(parent, text, size);
             Text t = Ui.Label(parent, text, size, TextAnchor.MiddleLeft, color);
             Ui.Size(t, -1, size + 12);
             if (size >= 20 || (size >= 16 && color == Ui.Warn)) t.fontStyle = FontStyle.Bold;
@@ -288,17 +303,22 @@ namespace PCShopSell.Game.UI
             {
                 if (S.WalletReturnStation == p) w.RequestRebuild();
             };
-            Line(w.Content, GameSession.FirstChapterTrial ? "城郊地铁" : "城市地铁 · 全站互通");
+            SectionBand(w.Content, GameSession.FirstChapterTrial ? "旧塔地铁" : "城市地铁 · 全站互通");
             Line(w.Content,$"票价 {GameSession.MetroFare}，约 {GameSession.MetroMinutes} 分钟。运营 6:00–23:00。",18,Ui.Dim);
             foreach(var destination in S.City.OfKind(PlaceKind.Station).Where(x=>x!=p))
             {
                 var target=destination;
                 string locked=S.DistrictAccessBlocker(target);
                 if (GameSession.FirstChapterTrial && locked != null) continue;
-                Ui.Size(Ui.Button(w.Content,(locked==null?"前往 ":"未开放 · ")+target.Name+" · "+S.City.StreetName(target.StreetId),()=>
+                var button = Ui.Size(Ui.Button(w.Content,$"<b>{S.PlaceAddressCode(target)}</b> · {target.Name}" + (locked == null ? "" : " · 未开放"),()=>
                 {
                     if(S.TakeMetro(target.Id)){CloseWindowSilently(w);if(S.CurrentPlace!=null)OnEnteredPlace(S.CurrentPlace);}
-                },19,locked==null?Ui.ButtonHot:Ui.ButtonBg,locked==null),-1,44).Tip(locked??"乘地铁前往此站");
+                },19,Ui.ButtonBg,locked==null),-1,64).Tip(locked??"乘地铁前往此站");
+                var icon = DestinationIcon(button.transform, target);
+                if (icon != null) Ui.UseCaptionIcon(button, icon);
+                var label = button.GetComponentInChildren<Text>();
+                label.alignment = TextAnchor.MiddleLeft;
+                label.rectTransform.Anchor(0, 0, 1, 1, icon == null ? 14 : 64, 6, 14, 6);
             }
         }
 
@@ -318,7 +338,7 @@ namespace PCShopSell.Game.UI
             status.name = "WalletWaitStatus";
             var actions = Ui.Row(w.Content, 38, 6);
             string owner = S.WalletReturnOwnerName;
-            var resume = Ui.Size(Ui.Button(w.Content, "继续等候", () => S.Time.SetPaused(false), 16), -1, 34);
+            var resume = Ui.Size(Ui.Button(w.Content, "继续等候", () => S.Time.SetPaused(false), 16, Ui.ButtonSecondary), -1, 34);
             resume.name = "WalletResumeWait";
             Button toOwner = null;
             if (owner != null)
@@ -367,6 +387,23 @@ namespace PCShopSell.Game.UI
             CloseWindow(w);
         }
 
+        internal void OpenShopfront(Place place, string reason)
+        {
+            OpenWindow(S.PlaceTitle(place), 620, 330, w =>
+            {
+                Para(w.Content, reason, 18);
+                if (S.IsMyShop(place)) return;
+                Line(w.Content, $"{GameSession.SizeName(place.Size)} · {PCShopSell.Core.Shop.RealEstate.SizeArea(place.Size)}", 17, Ui.Dim);
+                if (S.AtPlayerWorkOffer(place) || S.WorkPlace == place) BuildPlayerWorkEntry(w.Content, place, w);
+                if (S.IsPendingShop(place) || PreferredAgency(place) is not Place agency) return;
+                Ui.Size(Ui.Button(w.Content, "前往房产中介", () =>
+                {
+                    w.Close();
+                    _ctrl.GoToPlace(agency);
+                }, 17, Ui.ButtonHot), -1, 52);
+            }, scrollContent: false, fitContent: true);
+        }
+
         private void BuildNeighbour(Window w, Place p)
         {
             if (p.Id == S.ParkPlaceId)
@@ -389,7 +426,7 @@ namespace PCShopSell.Game.UI
             {
                 Line(w.Content, $"卷帘门拉着，门上贴着“{GameSession.VacantTitle}”。", 19);
                 Line(w.Content, $"规格：{GameSession.SizeName(p.Size)}（{PCShopSell.Core.Shop.RealEstate.SizeArea(p.Size)}），离地铁站约 {S.StationDistance(p):0} 米。", 18, Ui.Dim);
-                Line(w.Content, "联系人：安居房产中介。想租就去中介那里签约。", 18, Ui.Dim);
+                Line(w.Content, "联系人：安居房产·旧塔店。想租就去中介那里签约。", 18, Ui.Dim);
                 Ui.Size(Ui.Button(w.Content, "去房产中介", () =>
                 {
                     w.Close();
@@ -439,15 +476,24 @@ namespace PCShopSell.Game.UI
             OpenWindow(L("game_menu"), 620, 740, w =>
             {
                 MenuTitle(w, "game_menu");
-                Ui.Size(Ui.Button(w.Content, L("resume"), w.Close, 21, Ui.ButtonHot), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L(S.CanSave ? "save" : "cannot_save"), OpenSaveMenu, 20, Ui.ButtonBg, S.CanSave), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("load"), () => OpenLoadMenu(), 20, Ui.ButtonBg, SaveStore.Exists), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("settings"), OpenSettingsMenu, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("help"), OpenHelpMenu, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("about"), OpenAboutMenu, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("return_title"), () => ShowMainMenu(true), 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("quit"), OpenQuitMenu, 20, Ui.Warn), -1, 50);
-            }, systemWindow: true);
+                var layout = w.Content.GetComponent<VerticalLayoutGroup>();
+                layout.padding = new RectOffset(17, 17, 17, 17);
+                layout.spacing = 10;
+                Entry("resume", w.Close, UiIcon.Play, Ui.ButtonHot);
+                Entry(S.CanSave ? "save" : "cannot_save", OpenSaveMenu, UiIcon.Save, enabled: S.CanSave);
+                Entry("load", () => OpenLoadMenu(), UiIcon.Folder, enabled: SaveStore.Exists);
+                Entry("settings", OpenSettingsMenu, UiIcon.Settings);
+                Entry("help", OpenHelpMenu, UiIcon.Help);
+                Entry("about", OpenAboutMenu, UiIcon.About);
+                Entry("return_title", () => ShowMainMenu(true), UiIcon.Door);
+                Entry("quit", OpenQuitMenu, UiIcon.Power, Ui.ButtonDanger);
+
+                void Entry(string key, System.Action select, UiIcon icon, Color? fill = null, bool enabled = true)
+                {
+                    var control = Ui.Size(Ui.Button(w.Content, L(key), select, 25, fill, enabled), -1, 65);
+                    Ui.ButtonArtwork(control, icon, size: 44);
+                }
+            }, systemWindow: true, fitContent: true);
         }
 
         private int _ledgerPeriod, _ledgerFilter, _ledgerPage;
@@ -459,7 +505,6 @@ namespace PCShopSell.Game.UI
             _ledgerPage = 0;
             OpenWorkspace("ledger", "ledger", "现金流水", 1040, 880, w =>
             {
-                BuildEventChangeRefunds(w);
                 int today = S.Clock.Today.TotalDays;
                 int span = _ledgerPeriod == 0 ? 1 : _ledgerPeriod == 1 ? 7 : 30;
                 int start = _ledgerDay / span * span;
@@ -492,10 +537,26 @@ namespace PCShopSell.Game.UI
                 }
                 Money income = Money.FromCents(dailyIncome.Sum());
                 Money expense = Money.FromCents(dailyExpense.Sum());
-                Line(w.Content, $"总收入 {income}    总支出 {expense}    净收支 {income - expense}", 21, Ui.Accent);
-                Line(w.Content, $"当前现金 {S.Ledger.Balance} · 含经营、个人收支、购置和借还款。", 16, Ui.Dim);
-                var legend = Ui.Row(w.Content, 26);
-                Ui.Size(Ui.Label(legend, "每日现金收支", 18), -1, 26, 1);
+                var totals = Ui.Row(w.Content, 68, 8);
+                foreach (var (name, amount, tint) in new[]
+                {
+                    ("收入", income, Ui.Good), ("支出", expense, Ui.Warn),
+                    ("净收支", income - expense, Ui.Accent), ("当前现金", S.Ledger.Balance, Ui.TextColor)
+                })
+                {
+                    var metric = Ui.Size(Ui.FlatPanel(totals, "LedgerTotal", Ui.FlatWell), 0, 68, 1);
+                    var padding = Ui.VList(metric.rectTransform, 0, 8);
+                    padding.padding = new RectOffset(14, 14, 8, 8);
+                    Ui.Size(Ui.Label(metric.transform, name, 17, color: Ui.Dim), -1, 21);
+                    var value = Ui.Size(Ui.Label(metric.transform, amount.ToString(), 25, color: tint), -1, 31);
+                    value.fontStyle = FontStyle.Bold;
+                    value.resizeTextForBestFit = true;
+                    value.resizeTextMinSize = 20;
+                    value.resizeTextMaxSize = 25;
+                    value.verticalOverflow = VerticalWrapMode.Truncate;
+                }
+                var legend = Ui.Row(w.Content, 34);
+                Ui.Size(Ui.Label(legend, "每日现金收支", 20), 0, -1, 1).fontStyle = FontStyle.Bold;
                 Ui.Size(Ui.Label(legend, "● 收入", 15, TextAnchor.MiddleRight, Ui.Good), 74);
                 Ui.Size(Ui.Label(legend, "● 支出  ·  元", 15, TextAnchor.MiddleRight, AssetTrendGraphic.ExpenseColor), 105);
                 var chart = Ui.Size(Ui.Rect(w.Content, "LedgerCashTrend"), -1, 180);
@@ -516,16 +577,27 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(nav, "上一页", () => { _ledgerPage--; w.Rebuild(); }, 16, Ui.ButtonBg, _ledgerPage > 0), 100);
                 Ui.Size(Ui.Label(nav, $"共 {filtered.Count} 笔 · 第 {_ledgerPage + 1}/{pages} 页", 16, TextAnchor.MiddleCenter), -1, -1, 1);
                 Ui.Size(Ui.Button(nav, "下一页", () => { _ledgerPage++; w.Rebuild(); }, 16, Ui.ButtonBg, _ledgerPage + 1 < pages), 100);
-                RectTransform list = Ui.Scroll(w.Content, 300);
+                RectTransform list = PhoneFlexibleScroll(w.Content, "LedgerEntries");
+                var content = w.Content;
+                w.Content = list;
+                try { BuildEventChangeRefunds(w); }
+                finally { w.Content = content; }
                 if (filtered.Count == 0) Line(list, "这段时间没有符合条件的收支记录。", 18, Ui.Dim);
                 foreach (var e in filtered.Skip(_ledgerPage * pageSize).Take(pageSize))
                 {
                     string sign = e.Amount.IsPositive ? "+" : "";
-                    Line(list, $"{e.Date}  {e.Category}  {sign}{e.Amount}", 18, e.Amount.IsNegative ? Ui.Warn : Ui.Good);
-                    Para(list, string.IsNullOrEmpty(e.Memo) ? "无备注" : e.Memo, 16, Ui.Dim);
-                    Line(list, $"该笔后现金 {e.BalanceAfter}", 14, Ui.Dim);
+                    var entry = Ui.FlatPanel(list, "LedgerEntry", Ui.FlatWell).rectTransform;
+                    Ui.VList(entry, 4, 8);
+                    var header = Ui.Row(entry, 30);
+                    Ui.Size(Ui.Label(header, $"{e.Date}  {e.Category}", 18), 0, 30, 1);
+                    Ui.Size(Ui.Label(header, sign + e.Amount, 20, TextAnchor.MiddleRight,
+                        e.Amount.IsNegative ? Ui.Warn : Ui.Good), 120);
+                    var details = Ui.Row(entry, -1, 8);
+                    var memo = Ui.Label(details, e.Memo ?? string.Empty, 17, TextAnchor.UpperLeft, Ui.Dim);
+                    Ui.Size(memo, 0, -1, 1);
+                    Ui.Size(Ui.Label(details, $"该笔后现金 {e.BalanceAfter}", 17, TextAnchor.UpperRight, Ui.Dim), 200);
                 }
-            });
+            }, scrollContent: false);
         }
 
         public void ShowGameOver()
@@ -535,7 +607,7 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, S.GameOverReason, 21);
                 Line(w.Content, $"坚持到了 {S.Clock.Today}。", 18, Ui.Dim);
                 Ui.Size(Ui.Button(w.Content, "重新开始", () => _ctrl.NewGame(), 20, Ui.ButtonHot), -1, 50);
-                Ui.Size(Ui.Button(w.Content, L("load"), () => OpenLoadMenu(false), 20, Ui.ButtonBg, SaveStore.Exists), -1, 50);
+                Ui.Size(Ui.Button(w.Content, L("load"), () => OpenLoadMenu(false), 20, Ui.ButtonSecondary, SaveStore.Exists), -1, 50);
             }, true, false);
         }
 

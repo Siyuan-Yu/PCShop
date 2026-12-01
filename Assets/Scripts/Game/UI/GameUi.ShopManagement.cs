@@ -74,7 +74,7 @@ namespace PCShopSell.Game.UI
             if (selected == null)
                 Ui.Size(Ui.Label(header, $"{shops.Length} 家店 · {shops.Count(shop => S.IsPlaceOpen(shop.Place))} 家营业中", 15, TextAnchor.MiddleRight, Ui.Dim), 205, 35);
             else
-                Ui.Size(Ui.Button(header, "返回全部门店", () => { view.Select(null); w.Rebuild(); }, 15), 120, 33);
+                Ui.Size(Ui.Button(header, "返回全部门店", () => { view.Select(null); w.Rebuild(); }, 17), 142, 40);
 
             var list = PhoneFlexibleScroll(left, "ManagedShopRows");
             var today = S.Clock.Today;
@@ -101,7 +101,7 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 17, Ui.SelectedButton(active)), -1, 68);
                 button.name = "ManagedShop_" + id;
-                var row = Ui.Row(button.transform, 68, 6).Fill(6);
+                var row = Ui.Row(button.transform, 52, 6).Anchor(0, 0, 1, 1, 16, 8, 16, 8);
                 string sales = selected == null ? S.GetCityFinance(today, today, id).OperatingIn.ToString() : "";
                 string cash = selected == null ? SignedReportCash(S.GetCityFinance(from, today, id).OperatingNet) : "";
                 BuildManagedShopCells(row, selected != null, S.ShopTitle(shop) + "\n" + S.City.StreetName(shop.Place.StreetId),
@@ -122,6 +122,12 @@ namespace PCShopSell.Game.UI
             Line(right, S.City.StreetName(selected.Place.StreetId) + " · " + kind, 15, Ui.Dim);
             string shopId = selected.Place.Id;
             Line(right, $"今日收入 {S.GetCityFinance(today, today, shopId).OperatingIn} · 近 7 日收支差额 {SignedReportCash(S.GetCityFinance(from, today, shopId).OperatingNet)}", 16);
+            if(!S.PlayerManagesShop(selected))
+            {
+                Line(right,"公司管理层经营",20,Ui.Accent);BuildGovernanceStore(right,selected);
+                CompanyButton(right,"查看股权与交接",()=>{_governancePage=2;OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(selected)));}, S.CompanyGovernanceGate);return;
+            }
+            if(S.CompanyOfShop(selected)!=null)Line(right,"公司经营资金 "+S.ShopAvailableCash(selected),15,Ui.Dim);
 
             var tabs = Ui.Row(right, 38);
             Ui.Tab(tabs, "概况", () => { view.Procurement = false; w.Rebuild(); }, !view.Procurement, 86);
@@ -323,7 +329,12 @@ namespace PCShopSell.Game.UI
         private void OpenManagedShopHours(Window parent, OwnedShop shop)
         {
             OpenWindow("营业时间 · " + S.ShopTitle(shop), 650, 240, w =>
-                BuildShopHoursControls(w.Content, shop.Sim, shop, () => { w.Rebuild(); parent.Rebuild(); RebuildDock(); }));
+            {
+                var row = Ui.Row(w.Content, 44, 6);
+                Ui.Size(Ui.Label(row, "营业时间", 16), 76, 36);
+                BuildShopHoursControls(row, shop.Sim, () => { w.Rebuild(); parent.Rebuild(); RebuildDock(); });
+                BuildShopHoursNotice(w.Content, shop);
+            });
         }
     }
 }

@@ -80,7 +80,7 @@ namespace PCShopSell.Core.Session
                     var a = s.ScheduleCityActivityAt(definition, new[] { person }, start, false, "outdoor:" + n + ":" + s._nextCityActivity, place);
                     if (a == null) return "日程或条件变化，未预约、未扣款。";
                     a.HostId = person; a.HostPays = hostPays; a.PlayerTreat = treat; a.ServiceConfirmed = true; a.ServiceChoice = 0;
-                    return "已加入日程，开始时按确认的付款方式消费，实际完成后结算。";
+                    return "已加入日程。到场开始时付款。";
                 }, _ => start >= 0, "暂无双方可赴约的时段");
                 choices.Add(choice);
                 return (choice, start);
@@ -248,7 +248,7 @@ namespace PCShopSell.Core.Session
                     state.QuoteCents = state.QuoteCents.Concat(new[] { DirectPrice(part).Cents }).ToArray();
                     state.Message = "已核对直供协议单价 " + DirectPrice(part) + "，至少3件，按真实协议条件下单。";
                 }
-                else state.Message = "三个核对节点已完成。当前有市场与网购两份可用单价；未签直供协议，不虚构第三家报价。";
+                else state.Message = "三个核对节点已完成。已拿到市场和网购两份报价。签了直供协议后才能问第三家。";
                 return;
             }
             var places = WholesaleStallsAt(City.GetPlace(a.VenueId)).Where(p => StallSells(p, part)).ToArray();

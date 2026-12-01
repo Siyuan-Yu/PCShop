@@ -85,7 +85,7 @@ namespace PCShopSell.Game.UI
                     string label=(selected ? "✓ " : "")+number.ToString("D2")+" "+(owned?"已购":rented?"已租":occupied?"有住户":"空房");
                     var button=Ui.Button(overlay,label,()=>view.Selected?.Invoke(id),14,color);
                     button.name="ResidenceMap_"+id;AgencyAt((RectTransform)button.transform,Mathf.Clamp(at.x-53,2,view.Width-108),Mathf.Clamp(at.y-25,2,view.Height-32),106,30);
-                    button.Tip(p.Name+"\n"+ResidentialStatus(p));
+                    button.Tip(p.Name+"\n"+ResidentialRoomCaption(p,S.RoomForResidence(p))+" · "+ResidentialStatus(p));
                 }
             };
             AgencyMapControl(map,"定位中介","ResidentialFocusCurrent",548,108,()=>view.Focus(agency));
@@ -96,15 +96,26 @@ namespace PCShopSell.Game.UI
             BuildAgencyMapLegend(map, residential: true);
             view.Changed();
         }
+        private static string ResidentialRoomCaption(Place place, RoomSpec room)
+        {
+            string label = place.HousingForm switch
+            {
+                ResidenceForm.LaneHouse => "小平房 · ",
+                ResidenceForm.Walkup => "多层楼房 · ",
+                _ => "室内面积 ",
+            };
+            return $"{label}{room.Width * room.Depth:0.#}㎡";
+        }
+
         private void BuildResidentialDetail(Transform detail,Place p,int number,Window parent)
         {
             var tenants = S.ResidentialTenants(p.Id);
             var property = S.PropertyAt(p.Id);
-            var room = p == S.Home ? S.ResidenceRoom : RoomSpec.ForResidence(S.ResidentialTier(p));
+            var room = p == S.Home ? S.ResidenceRoom : S.RoomForResidence(p);
             var overview = AgencyPropertyCard(detail, "AgencyPropertyOverview");
             AgencyPropertyHeading(overview, $"{number:00}　{p.Name}", ResidentialStatus(p));
             var facts = AgencyPropertySummary(overview, room);
-            Line(facts, $"室内面积 {room.Width * room.Depth:0.#}㎡", 18);
+            Line(facts, ResidentialRoomCaption(p,room), 18);
             Para(facts, $"{S.City.StreetName(p.StreetId)} · {tenants.Length} 名住户", 16, Ui.Dim);
             if (property != null && tenants.Length > 0)
                 Line(facts, "每周应收租金 " + Money.FromCents(property.WeeklyRentCents), 16, Ui.Good);
@@ -169,7 +180,7 @@ namespace PCShopSell.Game.UI
             string title = selfOwned ? "出售自住房" : "出售住宅产权";
             string terms = selfOwned ? "按当前估值九折出售，出售后继续租住，满七天起逢周日扣租。" : "原住户保留。";
             Ui.Size(Ui.Button(row, "出售产权…", () => ConfirmHousing(owner, place, title, -proceeds, terms,
-                () => selfOwned ? S.SellHome() : S.SellResidentialInvestment(place.Id)), 15, Ui.Warn), 111, 33)
+                () => selfOwned ? S.SellHome() : S.SellResidentialInvestment(place.Id), danger: true), 15, Ui.ButtonDanger), 111, 33)
                 .Tip($"出售到手 {proceeds}");
             BuildResidencePropertyActions(parent, place, owner, showTravel: false);
             if (property != null) BuildPropertyRentalControls(parent, place, owner);
@@ -220,7 +231,7 @@ namespace PCShopSell.Game.UI
                     S.ResidentialTradeBlocker(p.Id, true, false, selfUse, keepCurrentResidence: true)), selfUse ? "ResidenceBuyCash" : null,
                 S.ResidentialTradeBlocker(p.Id,true,false,selfUse,keepCurrentResidence:true));
         }
-        private void ConfirmHousing(Window parent,Place p,string title,Money due,string terms,Func<bool> action)
+        private void ConfirmHousing(Window parent,Place p,string title,Money due,string terms,Func<bool> action,bool danger=false)
         {
             bool submitted=false;
             OpenWindow(title,760,560,confirm=>
@@ -228,8 +239,9 @@ namespace PCShopSell.Game.UI
                 Line(confirm.Content,p.Name,24,Ui.Accent);Para(confirm.Content,terms,19);
                 string payment=due.IsNegative?"本次收回 "+due.Abs():due.IsPositive?"本次支付 "+due:"无需付费";
                 Line(confirm.Content,payment+" · 办理后现金 "+(S.Ledger.Balance-due),21,Ui.Accent);
-                Ui.Size(Ui.Button(confirm.Content,"确认办理",()=>{if(submitted)return;submitted=true;if(action()){confirm.Close();parent.Rebuild();}else{submitted=false;confirm.Rebuild();}},20,Ui.ButtonHot,!due.IsPositive||S.Ledger.Balance>=due),-1,48).name="ResidenceConfirm";
-                Ui.Size(Ui.Button(confirm.Content,"取消",confirm.Close,19),-1,44);
+                Ui.Size(Ui.Button(confirm.Content,"确认办理",()=>{if(submitted)return;submitted=true;if(action()){confirm.Close();parent.Rebuild();}else{submitted=false;confirm.Rebuild();}},20,
+                    danger ? Ui.ButtonDanger : Ui.ButtonHot,!due.IsPositive||S.Ledger.Balance>=due),-1,48).name="ResidenceConfirm";
+                Ui.Size(Ui.Button(confirm.Content,"取消",confirm.Close,19, Ui.ButtonSecondary),-1,44);
             });
         }
     }

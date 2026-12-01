@@ -52,7 +52,10 @@ namespace PCShopSell.Tests
         {
             using var s = Make(); s.RaiseEvent(rent ? "money_overpaid_rent" : "money_utility_refund"); Assert.IsNull(s.PendingEvent);
             string id = Bill(s, rent); var cash = s.Ledger.Balance; Assert.AreEqual(12000, s.EventBillRefundDue(id));
+            string receipt = null;
+            s.Popup += (_, body) => receipt = body;
             s.RaiseEvent(rent ? "money_overpaid_rent" : "money_utility_refund"); Assert.NotNull(s.PendingEvent); Assert.IsTrue(s.ResolveEvent(0));
+            StringAssert.Contains("入账 +¥120", receipt);
             Assert.AreEqual(cash + Money.FromYuan(120), s.Ledger.Balance); Assert.IsFalse(s.SettleEventBill(id, false));
             using var loaded = Reload(s); Assert.IsFalse(loaded.SettleEventBill(id, true)); Assert.AreEqual(0, loaded.EventBillRefundDue(id));
         }
@@ -80,9 +83,12 @@ namespace PCShopSell.Tests
             Time(s, (day - 1) * 1440L);
             string id = Bill(s, true, extra: 5000); var before = s.GetCityCashReserve(7).KnownMandatory;
             Assert.IsTrue(s.SettleEventBill(id, true)); Assert.AreEqual(before - Money.FromYuan(50), s.GetCityCashReserve(7).KnownMandatory);
+            string receipt = null;
+            s.Popup += (title, body) => { if (title == "周日商铺租金已扣款") receipt = body; };
             Time(s, day * 1440L); var cash = s.Ledger.Balance; Call(s, "CollectWeeklyShopRent", s.Clock.Today);
             var debit = s.Ledger.Entries.Single(e => e.SourceEventId == "rent:" + s.MainShop.Place.Id + ":" + day);
             Assert.AreEqual(-(s.MainShop.Lease.Rent - Money.FromYuan(50)), debit.Amount);
+            StringAssert.Contains($"合计 {debit.Amount}", receipt);
             Assert.AreEqual(cash + debit.Amount, s.Ledger.Balance); Assert.AreEqual(0, s.EventBills.Single(b => b.Id == id).CreditCents);
         }
         [Test] public void OldLeaseCreditCannotBeUsedByANewLeaseAndIsReturnedOnce()

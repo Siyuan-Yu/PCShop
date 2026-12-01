@@ -1,0 +1,232 @@
+{
+  "状态": "已退役，仅保留历史记录；当前方案见分层制作清单.json。",
+  "制作方式": "内置 imagegen，根据各人物已确认的专属插画生成逐帧动作；数值运动场由工具分析，原画像素不作脚本改绘。",
+  "布局": "每张4列4行，共16帧；两次专属约会各8帧。",
+  "人物": [
+    {
+      "人物": "keeper_phone",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/keeper_phone.png",
+      "动作": [
+        "穿针、拉线、举起兔耳挂件",
+        "抬手展示一对挂件并递向玩家"
+      ],
+      "提示词": "4列4行，前8帧缝补，后8帧递出挂件；固定机位、脸型、服装和背景，逐帧改变手臂、手腕、头部和眼睛，禁止文字和边框。"
+    },
+    {
+      "人物": "life_singer",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_singer.png",
+      "动作提示词原文": [
+        "She moves her head down to the score, taps a little empty circle on the music sheet, lifts her gaze and opens/closes her lips while humming; then raises her elbow and slowly offers the microphone toward the viewer.",
+        "She lowers the microphone onto its stand, turns her head toward the viewer, blinks, softly hums with gently changing mouth shapes, and taps the final two beats on the songbook."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "lin",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/lin.png",
+      "动作提示词原文": [
+        "He turns his phone around in his hands to show the viewer an old childhood photo, leans over the table, then shifts sideways and tilts his head toward the viewer for a new photo.",
+        "He turns the phone face down, raises an open hand to invite a reply, nods and relaxes his shoulders, then pushes a bowl of rice toward the viewer with both forearms."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_ningxi",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_ningxi.png",
+      "动作提示词原文": [
+        "She rotates her camera in both hands to show its rear screen, looks from it to the viewer, then brings the camera up near her face; she pauses with her finger visibly hovering over the shutter.",
+        "She lowers the camera, fits the lens cap with her right hand, puts the strap over her shoulder, then turns her head back toward the viewer and extends an empty open palm."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_ming",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_ming.png",
+      "动作提示词原文": [
+        "He bends his head to a small vintage radio, turns its tuning knob with his right hand while his left steadies it, listens with tilted head, blinks and looks up smiling.",
+        "He puts away a screwdriver in his toolbox, closes the box with both hands, lifts a small repaired table lamp toward the viewer, then gently switches the warm lamp on."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_ning",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_ning.png",
+      "动作提示词原文": [
+        "She opens a folded class timetable on the dinner table, traces an empty slot with one finger, folds it away, looks up and gestures toward the shared dinner.",
+        "She opens her night-school notebook, slides a dinner receipt between two blank pages, smooths the paper with her palm and closes the notebook gently while looking at the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "momo",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/momo.png",
+      "动作提示词原文": [
+        "She reaches for the phone in her pocket, stops her wrist midway, lets her hand fall, turns her head to watch birds, then breaks into a warm laugh and looks back.",
+        "She points lightly toward a passing bird, sits with shoulders relaxing, closes her eyes briefly in the breeze, then gets up slightly and offers her hand to continue the walk."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_curator",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_curator.png",
+      "动作提示词原文": [
+        "He turns an old postcard over in both hands, writes a small note on its blank back, tilts it toward the viewer and smiles with a small head nod.",
+        "He folds a little route map, puts it into his coat pocket, turns his body toward a fork in the park path and extends his hand backward toward the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_creator",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_creator.png",
+      "动作提示词原文": [
+        "She places a tiny wind-up rabbit and duck on the lid of a fishing tackle box, winds each toy, lets them go, follows them with her eyes and catches them at the edge.",
+        "She slides her sketchbook into her bag, shields her eyes to look at cloud reflections on the river, turns her head toward the viewer and rests her hands quietly on her knees."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_designer",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_designer.png",
+      "动作提示词原文": [
+        "She takes a jacket cuff in her hands, gently opens and tests its looseness, indicates the inner seam with one finger, then looks up to listen and nod.",
+        "She turns a small fabric strip inside out, makes a short neat stitch beside the seam label, pulls the thread with her right hand, then offers the finished strip to the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_zhaoyu",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_zhaoyu.png",
+      "动作提示词原文": [
+        "He untangles a pair of wired headphones, raises one earpiece to the viewer, taps play on his little recorder and tilts his head to listen, blinking softly.",
+        "He turns a cassette over in both hands, points to the blank label, writes a little mark, sets the cassette down and shares one headphone earpiece toward the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_dengyue",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_dengyue.png",
+      "动作提示词原文": [
+        "She opens a little stamp ink pad, presses her window-shaped rubber stamp into it, stamps a dinner receipt, lifts the stamp and holds the paper up toward the viewer.",
+        "She opens her sketchbook, pencils a small pair of silhouettes in a window reflection, turns the page toward the viewer, and looks up smiling with a gentle head tilt."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_zengyu",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_zengyu.png",
+      "动作提示词原文": [
+        "She unscrews two travel-cup lids, pours a little water into one cup, stirs with a spoon, takes a small taste with a puckered smile and offers the other cup.",
+        "She taps a light beat on her travel-cup lid, reaches to pause a music player, tilts her head to listen to the park breeze, then turns back smiling and raises the cup."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_jiyun",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_jiyun.png",
+      "动作提示词原文": [
+        "He rotates his phone screen toward the viewer to show two orchid photos, swipes carefully between them with his thumb, glances up smiling and holds it steady.",
+        "He glances toward the restaurant entrance, catches himself about to rise, settles back into his chair, picks up his rice bowl with both hands and relaxes into a smile."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "keeper_agent",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/keeper_agent.png",
+      "动作提示词原文": [
+        "He unfolds an old street map, points to a doorway mark, draws a small leaf on the map, then raises the map slightly to show the viewer and nods.",
+        "He folds the map and places it into his jacket pocket, steps to one side of the path, extends one hand for the viewer to lead, and turns his head to follow."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_coach",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_coach.png",
+      "动作提示词原文": [
+        "He opens a thermos at a sports-court bench, pours warm water into the lid-cup, tears a piece of toast in two and reaches one half toward the viewer.",
+        "He closes a little score notebook, sets a basketball down, slowly demonstrates a relaxed shooting stance with his shoulders and arms, then laughs and rests his hands."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "racer_0",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/racer_0.png",
+      "动作提示词原文": [
+        "She puts two bottle caps onto the park path as a toy-car finish line, moves a small remote-control car forward with her controller, then offers the controller sideways to the viewer.",
+        "She sets the controller into her bag, turns her shoulders toward the lakeside path, gives the viewer a playful nod and reaches her open hand out while stepping forward."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "ake",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/ake.png",
+      "动作提示词原文": [
+        "He takes a pencil note from an old controller box, draws a short game-route line on it, turns it toward the viewer and grins, then sets the controller down.",
+        "He lowers his controller to his lap, turns a silent phone face down, leans toward the viewer with relaxed shoulders and an open listening hand, blinks and smiles."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "qiao",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/qiao.png",
+      "动作提示词原文": [
+        "She unfolds a paper maze on the dinner table, draws a pencil route with visible wrist motion, stops near the middle and slides the pencil toward the viewer.",
+        "She folds a puzzle paper face down beside the dishes, places her hands away from it, leans in to listen, blinks and smiles, then nudges a dish toward the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_baiming",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_baiming.png",
+      "动作提示词原文": [
+        "He raises a tiny handmade paper shop sign, inserts a little battery light behind it, switches it on, turns the glowing sign toward the viewer and nods excitedly.",
+        "He steadies a small paper building with both hands, gently sets it onto its base without toppling it, raises an open palm to indicate holding the shot and then smiles."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "res_student",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/res_student.png",
+      "动作提示词原文": [
+        "He holds a vintage handheld game console in both hands, presses directional buttons with his thumbs, tilts his head thinking, then offers the console toward the viewer.",
+        "He navigates to a save prompt on his handheld console without readable screen text, holds one thumb poised above confirm, looks up at the viewer, nods and gently closes the case."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "res_coder",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/res_coder.png",
+      "动作提示词原文": [
+        "He puts a repaired handheld console into a soft case, opens a small inner pocket, places a game cartridge in it and shows the neatly arranged case toward the viewer.",
+        "He picks up the handheld console, presses its power button, pauses to look at the viewer instead of the screen, packs it away and gestures with his open hand to leave together."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "life_golfer",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/life_golfer.png",
+      "动作提示词原文": [
+        "He opens a small birdwatching notebook, compares two penciled sketches, points toward the reeds, listens with tilted head and adds a short pencil mark.",
+        "He closes the bird notebook, raises a finger gently for quiet, looks toward the reeds then back at the viewer, lowers his hand and takes a slow step along the path."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "racer_3",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/racer_3.png",
+      "动作提示词原文": [
+        "She pulls a little note from an old car magazine, traces a river-road curve on it with a pencil, places a car key beside it and turns it toward the viewer.",
+        "She flips to a blank page at the back of a car maintenance booklet, writes a short invisible note without readable text, closes the book, pockets the key and smiles at the viewer."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    },
+    {
+      "人物": "resident_luoya",
+      "素材": "docs/art-direction/concept/恋爱动作-2026-11-29/旧方案归档/DateMotion/resident_luoya.png",
+      "动作提示词原文": [
+        "She holds a small knitted flower next to her songbook, counts one extra petal with a fingertip, lifts a microphone, sings with changing mouth shapes and nods for the viewer to join.",
+        "She sets the microphone back onto its stand, holds the knitted flower against her chest, turns toward the viewer and quietly hums with moving lips and a soft blink."
+      ],
+      "共同提示词原文": "Use case: illustration-story. Production animation sprite atlas based exactly on the reference adult NPC: preserve the same face, hairstyle, clothing, personality, painting style and scene. ONE image, ideally 3072x2048, EXACTLY 4 columns x 4 rows of equal 3:2 cells (16 cells), no borders/margins/text/labels. All 16 are full views of the SAME locked camera composition, unchanged background and scale; not different camera shots. Read left-to-right top-to-bottom. First 8 cells must draw a continuous first action with clearly changing elbows, wrists, head, eyes and props. Last 8 cells draw a second continuous action. Show intermediate poses, a natural closed-eye blink in each action, consistent face and natural five-finger anatomy. Essential: DRAW real motion across cells, do not repeat a static portrait or just zoom. Character is speaking to a first-person viewer, only this one NPC visible. No legible words in the illustration. "
+    }
+  ]
+}

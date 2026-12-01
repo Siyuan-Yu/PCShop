@@ -184,7 +184,7 @@ namespace PCShopSell.Core.Session
             string memo = (loan.NoInterest ? "无息借款" : loan.AtBank ? "银行周转借款" : "周转借款") + $" #{loan.Id}" + (automatic ? "到期自动扣款" : "提前结清");
             Ledger.ForceDebit(Clock.Today, "偿还贷款", loan.Principal, memo + "本金");
             if (interest.IsPositive) Ledger.ForceDebit(Clock.Today, "贷款利息", interest, memo + "利息");
-            Say($"{memo}：本金 {loan.Principal} + 利息 {interest} = {loan.Principal + interest}，当前现金 {Ledger.Balance}。");
+            Say($"{memo}：本金 {loan.Principal} · 利息 {interest} · 扣款 {-(loan.Principal + interest)}，当前现金 {Ledger.Balance}。");
         }
         private void CollectDueAppLoans()
         {

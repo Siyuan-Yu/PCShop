@@ -6,6 +6,7 @@ using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
+using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
@@ -32,10 +33,12 @@ namespace PCShopSell.Core.Session
         public string Description;
         public int ShiftStart = 9 * 60, ShiftEnd = 21 * 60;
         public EmployeeSchedule Schedule = new EmployeeSchedule();
+        public EmployeeWellbeing Wellbeing;
         public int BuildsCompleted;
         public bool OnDuty(GameTimestamp t) => TryShift(t.TotalMinutes, out _, out _);
         public bool TryShift(long at, out long start, out long end)
         {
+            if(Wellbeing?.OnLeave(at)==true){start=end=-1;return false;}
             if(Schedule!=null && at>=Schedule.ActiveStart && at<Schedule.ActiveEnd) {start=Schedule.ActiveStart;end=Schedule.ActiveEnd;return true;}
             int a=Schedule!=null&&Schedule.PendingAt>=0&&at>=Schedule.PendingAt?Schedule.PendingStart:ShiftStart;
             int b=Schedule!=null&&Schedule.PendingAt>=0&&at>=Schedule.PendingAt?Schedule.PendingEnd:ShiftEnd;
@@ -51,6 +54,7 @@ namespace PCShopSell.Core.Session
     {
         public const int CandidateMinute = 9 * 60;
         public const int CandidatesPerNotice = 4;
+        public static readonly Money RecruitmentNoticeFee = Money.FromYuan(50);
         public const int DutyStartMinute = 9 * 60;
         public const int DutyEndMinute = 21 * 60;
 
@@ -84,19 +88,30 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<Employee> Candidates => _candidates;
 
         private long _recruitmentArrivalAt;
+        private string _recruitmentShopId;
+        public Place RecruitmentInterviewPlace => City.HasPlace(_recruitmentShopId) ? City.GetPlace(_recruitmentShopId) : null;
+        public bool AtRecruitmentInterview => InPlayerShop
+            && (RecruitmentInterviewPlace == null || CurrentPlace == RecruitmentInterviewPlace);
 
         public const int CandidateLeaveMinute = 18 * 60;
         public string RecruitmentHoursText => $"贴告示后，{CandidatesPerNotice} 位应聘者次日 {Hm(CandidateMinute)} 到店，{Hm(CandidateLeaveMinute)} 离开。";
         public bool RecruitmentNoticePosted => _recruitmentArrivalAt > 0;
         public string NextCandidateArrivalText => RecruitmentNoticePosted
             ? $"{DescribeDay(new GameTimestamp(_recruitmentArrivalAt).Date.TotalDays)} {Hm(CandidateMinute)}" : null;
-        public bool CanPostRecruitmentNotice => InPlayerShop && !IsGameOver && !RecruitmentNoticePosted
+        public bool CanAffordRecruitmentNotice(OwnedShop shop) => ShopAvailableCash(shop) >= RecruitmentNoticeFee;
+        public bool CanPostRecruitmentNotice => CanScheduleRecruitmentNotice && CanAffordRecruitmentNotice(CurrentShop);
+        private bool CanScheduleRecruitmentNotice => InPlayerShop && !IsGameOver && !RecruitmentNoticePosted
+            && (RecruitmentInterviewPlace == null || !_candidates.Any(CandidateAvailable))
             && (!FirstRecruitmentNotScheduled || OpeningStaffStep == OpeningStaffLesson.PostRecruitment);
 
         public bool PostRecruitmentNotice()
         {
-            if (!CanPostRecruitmentNotice) return false;
+            if (!CanScheduleRecruitmentNotice) return false;
+            if (!Ledger.TryDebit(Clock.Today, "招聘", RecruitmentNoticeFee, "贴招聘告示",
+                LedgerAttribution.ForShop(CurrentShop.Place.Id, transactionKind: "招聘")))
+                return Fail($"现金不足，贴招聘告示需要 {RecruitmentNoticeFee}。");
             _recruitmentArrivalAt = GameTimestamp.From(Clock.Today.AddDays(1), CandidateMinute).TotalMinutes;
+            _recruitmentShopId = null;
             if (FirstRecruitmentNotScheduled) _openingStaffWaitUntil = _recruitmentArrivalAt;
             return true;
         }
@@ -137,17 +152,9 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        /// <summary>拆包装：盒装变散件，占地方少但卖得便宜。每件 1 分钟。</summary>
-        public bool Unbox(PartDef part, int count)
-        {
-            if (!InPlayerShop) return false;
-            if (!PlayerShop.Stock.Unbox(part, count)) return Fail("没有这么多盒装的。");
-            AdvanceClock(count);
-            return true;
-        }
-
         public void SetMarkup(double markup)
         {
+            if(ShopAuthorityBlocker(_focus) is string authority){Fail(authority);return;}
             double previous = PlayerShop.Markup;
             PlayerShop.Markup = markup;
             if (PlayerShop.Markup != previous) RecordConfirmedShopPricing();
@@ -155,13 +162,15 @@ namespace PCShopSell.Core.Session
 
         public void ConfirmGoodsSalePrice(string id, long yuan)
         {
+            if(ShopAuthorityBlocker(_focus) is string authority){Fail(authority);return;}
             if (PlayerShop.GoodsPriceOf(id).Yuan != yuan && PlayerShop.SetGoodsSalePrice(id, yuan))
                 RecordConfirmedShopPricing();
         }
 
-        public void ConfirmPartSalePrice(PartDef part, bool boxed, long yuan)
+        public void ConfirmPartSalePrice(PartDef part, long yuan)
         {
-            if (part != null && PlayerShop.PriceOf(part, boxed).Yuan != yuan && PlayerShop.SetPartSalePrice(part, boxed, yuan))
+            if(ShopAuthorityBlocker(_focus) is string authority){Fail(authority);return;}
+            if (part != null && PlayerShop.PriceOf(part).Yuan != yuan && PlayerShop.SetPartSalePrice(part, yuan))
                 RecordConfirmedShopPricing();
         }
 
@@ -224,6 +233,7 @@ namespace PCShopSell.Core.Session
         public bool Hire(int candidateIndex)
         {
             if (IsGameOver || candidateIndex < 0 || candidateIndex >= _candidates.Count) return false;
+            if (RecruitmentInterviewPlace != null && !AtRecruitmentInterview) return Fail("请到核准招聘的门店面试。");
             string capacity=StaffCapacityBlocker(_focus);if(capacity!=null)return Fail(capacity);
             if (!CandidateAvailable(_candidates[candidateIndex])) return Fail("这位应聘者已经离开了。");
             var hired=_candidates[candidateIndex];AddShopEmployee(_focus,EmployeeRole.Cashier,hired);_employeeHireShops[hired.Id]=_focus.Place.Id;
@@ -291,6 +301,13 @@ namespace PCShopSell.Core.Session
             if (!RecruitmentNoticePosted || Clock.Now.TotalMinutes < _recruitmentArrivalAt) return;
             long leaveAt = _recruitmentArrivalAt + CandidateLeaveMinute - CandidateMinute;
             _recruitmentArrivalAt = 0;
+            if (RecruitmentInterviewPlace is Place target
+                && (ShopAt(target.Id) is not OwnedShop hiringShop || !hiringShop.Rented || !PlayerManagesShop(hiringShop)))
+            {
+                _recruitmentShopId = null;
+                Say("招聘门店已不可经营，本批招聘已取消。");
+                return;
+            }
             if (Clock.Now.TotalMinutes >= leaveAt || IsGameOver || MyShopCount == 0) return;
             for (int i = 0; i < CandidatesPerNotice; i++)
             {

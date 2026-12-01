@@ -85,7 +85,7 @@ namespace PCShopSell.Core.Session
         {
             var p=CityStory(id);if(p==null)return "故事记录不存在";
             if(id=="supply")return p.Stage==0?"到电子市场与李承业聊工作/共同朋友，熟悉到8；普通采购不受这条故事限制。"
-                :p.Stage==1?"约李承业和企业联系人沈远到同桌家常馆，实际完成饭局后才形成引荐。"
+                :p.Stage==1?"约李承业和企业联系人沈远到街坊餐厅，实际完成饭局后才形成引荐。"
                 :p.Stage==2?"与沈远确认2台入门电脑试单；按现有成本报价、5%保证金和真实装机交付执行。"
                 :p.Stage==3?(p.Failed?"试单未全数履约，可补救后再试；普通店铺与其他客户不受锁定。":"采购、预留材料并完成试单；等待交付结果，不能点按钮领收益。")
                 :p.Stage==4?"与沈远参加本月或下一届电子展，实际到场交流后解锁复订合作。":"已建立履约记录，可接受新的小批量订单；仍需正常采购和交付。";
@@ -566,7 +566,7 @@ namespace PCShopSell.Core.Session
                 {
                     running += item.Price;
                     long subtotal = offer.Total.Yuan * running / total;
-                    RecordUsedSale(state, item, subtotal - allocated);
+                    RecordUsedSale(state, item, Money.FromYuan(subtotal - allocated));
                     allocated = subtotal;
                 }
             }

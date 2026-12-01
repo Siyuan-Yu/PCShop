@@ -75,14 +75,14 @@ namespace PCShopSell.EditorTools
             ClickCooking(null, "OpeningMealEat"); Frame(0.05f);
             Check(s.OpeningMealStep == 3 && s.OpeningMealTutorialPending, "吃一碗后仍需打包");
             Snap("07b-pack-spotlight"); AssertCookingSpotlight("OpeningMealPackAll");
+            ui.QuestPopups = true;
             ClickCooking(null, "OpeningMealPackAll"); Frame(0.05f);
             Check(!s.OpeningMealTutorialPending && s.Pantry.CookedBowls == 0 && s.Backpack.Lunchboxes > 0, "全部装好后才完成");
-            Check(ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Text>()).Any(t => t.text.Contains("放进背包的食物会在饭点或饿了时自动吃")), "自动吃饭说明弹窗可见");
-            Snap("07c-auto-eat-message"); ui.CloseAllWindows(); Frame(0.05f); Frame(0.05f);
-            Check(!ui.OpeningMealGuideVisible && s.LeaveBlocker == null, "吃过饭后引导消失、可以出门");
-            Snap("08-done");
-            ui.OpenBedWindow(); Check(ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Text>()).Any(t => t.text == "睡觉" || t.text.Contains("睡到")), "完成后床交互恢复");
-            ui.CloseAllWindows();
+            Check(ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Text>())
+                .Any(t => t.text.Contains("背包里的饭盒会在饭点或饿了时")), "自动吃饭说明弹窗可见");
+            Snap("07c-auto-eat-message");
+            ClickCooking("知道了");
+            Check(!ui.OpeningMealGuideVisible && s.LeaveBlocker == null, "饭盒说明结束，做饭教学交接给快捷前往教学");
             AssertOpeningAgencyGuide();
             Log("COOKING TUTORIAL COMPLETE");
         });
@@ -91,24 +91,26 @@ namespace PCShopSell.EditorTools
         {
             var ui = _game.Ui;
             var s = _game.Session;
-            Check(!s.OpeningAgencyGuidePending, "留在家里时不强制前往中介");
-            _game.LeaveHome();
-            Frame(.05f);
-            Snap("09-first-departure");
-            Check(s.OpeningAgencyGuidePending && s.CurrentPlace == null && s.Time.IsHeld, "首次出门时暂停并引导前往中介");
-            Check(ui.TryHotkey(KeyCode.R) && !ui.AnyModalOpen, "首次出门拦截任务快捷键");
-            Check(ui.TryHotkey(KeyCode.Escape) && ui.AnyModalOpen, "首次出门保留系统菜单");
-            ui.CloseAllWindows();
-            Frame(.05f);
-            Canvas.ForceUpdateCanvases();
+            Check(s.OpeningAgencyGuidePending && s.CurrentPlace == s.Home && s.RequiredTutorialPaused
+                && ui.RequiredTravelGuideVisible && !ui.AnyModalOpen, "在出租屋确认饭盒说明后立即暂停并高亮底栏中介");
+            long minute = s.Clock.Now.TotalMinutes;
+            Frame(.25f);
+            Check(s.Clock.Now.TotalMinutes == minute && s.CityIntent == null, "点击前冻结时间，尚未出发");
+            Snap("09-agency-guide-at-home");
+            Check(ui.TryHotkey(KeyCode.R) && !ui.AnyModalOpen, "首次出行教学拦截任务快捷键");
             using (var restored = GameSession.Load(s.City, s.CreateSave()))
-                Check(restored.OpeningAgencyGuidePending, "读档后仍保留未完成的首次出门引导");
+                Check(restored.OpeningAgencyGuidePending && restored.CurrentPlace == restored.Home,
+                    "出租屋存档保留尚未完成的中介教学");
 
             var hud = ui.Canvases.First(c => c.name == "UI_Hud");
             var guide = ui.Canvases.First(c => c.name == "UI_Tutorial").GetComponent<GraphicRaycaster>();
-            var action = hud.GetComponentsInChildren<Button>().Single(b => b.name == "QuestPrimaryAction");
-            var card = action.transform.parent;
-            foreach (var button in card.GetComponentsInChildren<Button>())
+            var action = hud.GetComponentsInChildren<Button>().Single(b => b.name == "ShortcutGo_2");
+            var taskAction = hud.GetComponentsInChildren<Button>().Single(b => b.name == "QuestPrimaryAction");
+            Check(taskAction.GetComponentInChildren<Text>().text == "前往中介", "任务卡保留前往中介入口");
+            var taskDetails = hud.transform.Find("QuestTracker").GetComponentsInChildren<Button>()
+                .Single(b => b.GetComponentInChildren<Text>().text == "详情");
+            var otherShortcut = hud.GetComponentsInChildren<Button>().Single(b => b.name == "ShortcutGo_4");
+            foreach (var button in new[] { action, taskAction, taskDetails, otherShortcut })
             {
                 var rect = (RectTransform)button.transform;
                 var point = RectTransformUtility.WorldToScreenPoint(hud.worldCamera, rect.TransformPoint(rect.rect.center));
@@ -116,7 +118,7 @@ namespace PCShopSell.EditorTools
                 var hits = new System.Collections.Generic.List<RaycastResult>();
                 guide.Raycast(data, hits);
                 if (button != action)
-                    Check(hits.Any(hit => hit.gameObject.name == "OpeningMealInputBlock"), "任务卡的其他按钮被拦截");
+                    Check(hits.Any(hit => hit.gameObject.name == "FirstUseInputBlock"), "教学期间遮罩挡住任务卡和其他快捷入口");
                 else
                 {
                     Check(hits.Count == 0, "前往中介按钮可穿过教学遮罩");
@@ -127,8 +129,8 @@ namespace PCShopSell.EditorTools
             }
             ExecuteEvents.Execute(action.gameObject, new PointerEventData(EventSystem.current)
                 { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
-            Check(!s.OpeningAgencyGuidePending && !s.Time.IsHeld && s.CityIntent?.TargetPlaceId == "agency" && s.Trip != null,
-                "点击前往中介后解除限制并开始出行");
+            Check(!s.OpeningAgencyGuidePending && !s.RequiredTutorialPaused && s.CurrentPlace == s.Home
+                && s.CityIntent?.TargetPlaceId == "agency", "点击底栏中介后解除暂停，从出租屋开始自动出门");
             using (var restored = GameSession.Load(s.City, s.CreateSave()))
                 Check(!restored.OpeningAgencyGuidePending, "已完成的首次出门引导在读档后不重复");
 
@@ -146,29 +148,39 @@ namespace PCShopSell.EditorTools
         {
             var ui = _game.Ui;
             var s = _game.Session;
+            ui.QuestPopups = false;
             string firstShop = s.Listings.First(l => s.LeaseBlocker(l) == null).PlaceId;
             Check(s.SignLeaseThenChooseKind(firstShop, false) && s.ConfirmOpeningKind(firstShop, PetShopCatalog.ShopKind),
                 "签下第一间铺子并确认经营宠物用品店");
-            Teleport(s, "shop12");
-            ui.OnEnteredPlace(s.CurrentPlace);
+            ui.CloseAllWindows();
+            ui.DebugRefreshQuests();
             Frame(.05f);
+            Check(s.CityDefaultDestination != s.OpeningFurnitureMall?.Id && ui.RequiredTravelGuideVisible
+                && s.RequiredTutorialPaused && EventSystem.current.currentSelectedGameObject?.name == "QuestPrimaryAction",
+                "家具城未设为快捷目的地时，暂停并聚光任务卡的前往按钮");
+            Snap("10a-mall-travel-guide");
+            ClickCooking("前往家具城", "QuestPrimaryAction");
+            Check(s.CityIntent?.TargetPlaceId == s.OpeningFurnitureMall?.Id && !s.RequiredTutorialPaused,
+                "点击任务卡后解除教学暂停并前往家具城");
+            Run(() => s.AtMall, 2000);
+            Check(s.AtMall && ui.AnyModalOpen, "到达后自动打开家具城窗口");
 
             Button Tab(string name) => ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Button>())
                 .FirstOrDefault(b => b.name == "ShopTab_" + name);
-            Check(Tab("宠物用品店")?.image.color == Ui.ButtonHot, "首次打开家具城默认选择第一家店的店型");
+            Check(Tab("宠物用品店")?.image.color == Ui.SelectionSurface, "首次打开家具城默认选择第一家店的店型");
             Check(Tab("开店清单") == null && !ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Text>())
                 .Any(t => t.text.StartsWith("开店待买")), "家具城不再显示开店清单和待买提示");
             ui.RebuildWindows();
-            Check(Tab("宠物用品店")?.image.color == Ui.ButtonHot, "同一个窗口刷新时保留已选店型");
+            Check(Tab("宠物用品店")?.image.color == Ui.SelectionSurface, "同一个窗口刷新时保留已选店型");
             Snap("11-mall-first-open");
 
             ClickCooking(null, "ShopTab_餐馆");
             ui.CloseAllWindows();
             ui.OnEnteredPlace(s.CurrentPlace);
-            Check(Tab("全部")?.image.color == Ui.ButtonHot, "再次打开家具城默认全部");
+            Check(Tab("全部")?.image.color == Ui.SelectionSurface, "再次打开家具城默认全部");
             const int smokeSaveSlot = 1;
             Check(_game.SaveGame(smokeSaveSlot) && _game.TryLoadGame(smokeSaveSlot, automatic: false), "家具城重开测试存档可读");
-            Check(Tab("全部")?.image.color == Ui.ButtonHot, "重新读档后家具城仍默认全部");
+            Check(Tab("全部")?.image.color == Ui.SelectionSurface, "重新读档后家具城仍默认全部");
         }
 
         private static void AssertCookingSpotlight(string targetName)

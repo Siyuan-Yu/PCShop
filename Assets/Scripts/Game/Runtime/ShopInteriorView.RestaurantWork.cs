@@ -98,6 +98,7 @@ namespace PCShopSell.Game.Runtime
             }
             var delta=target-figure.transform.localPosition;
             figure.transform.localPosition=target;
+            var motion = figure.GetComponent<FigureMotion>();
             bool operating = worker.Busy && worker.OperateUntil >= 0;
             if (operating)
             {
@@ -105,13 +106,18 @@ namespace PCShopSell.Game.Runtime
                 if(station!=null)
                 {
                     var face=new Vector3((float)station.X,0,(float)station.Z)-target;
+                    if (station.Id == "restaurant_stove")
+                    {
+                        face += Quaternion.Euler(0,90f*station.Rot,0) * new Vector3(-.37f,0,-.04f);
+                        if (worker.Job == RestaurantJob.Cook)
+                            motion.SetCookingPan(figure.transform.parent.TransformPoint(target + face + Vector3.up * 1.025f));
+                    }
                     if(face.sqrMagnitude>.001f)figure.transform.localRotation=Quaternion.LookRotation(face);
                 }
             }
             else if (worker.Busy && delta.sqrMagnitude > .00001f)
                 figure.transform.localRotation = Quaternion.LookRotation(delta);
 
-            var motion = figure.GetComponent<FigureMotion>();
             motion.WorkAction = !operating ? FigureWorkAction.None : worker.Job switch
             {
                 RestaurantJob.Cook => FigureWorkAction.Cook,

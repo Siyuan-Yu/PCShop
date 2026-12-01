@@ -204,7 +204,7 @@ namespace PCShopSell.Core.Session
             foreach(var p in e.Products)
             {
                 int remaining=p.Reserved-p.Sold;if(remaining<=0)continue;
-                if(PCShopSell.Core.Catalog.PartCatalog.Exists(p.ProductId))(shop?.Sim.Stock??HomeBoxParts).ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get(p.ProductId),true,remaining);
+                if(PCShopSell.Core.Catalog.PartCatalog.Exists(p.ProductId))(shop?.Sim.Stock??HomeBoxParts).ForceAdd(PCShopSell.Core.Catalog.PartCatalog.Get(p.ProductId),remaining);
                 else if(shop!=null)shop.Sim.Stock.ForceAddGoods(p.ProductId,remaining);else HomeBox.AddGift(p.ProductId,remaining);
             }
             e.StockReturned=true;

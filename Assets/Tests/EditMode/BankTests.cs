@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Tests
 {
-    /// <summary>城郊银行：存款月息 0.3%，柜台借款和手机借款同一套接口。</summary>
+    /// <summary>旧塔支行：存款月息 0.3%，柜台借款和手机借款同一套接口。</summary>
     public class BankTests
     {
         private static GameSession Make(bool phone)
@@ -19,7 +19,7 @@ namespace PCShopSell.Tests
             CityLayoutData data = GameSessionTests.Layout();
             data.places = data.places.Concat(new[]
             {
-                new LayoutPlaceData { id = GameSession.BankPlaceId, name = "城郊银行", kind = "shop", node = "dl", size = "small", business = GameSession.BankBusiness,
+                new LayoutPlaceData { id = GameSession.BankPlaceId, name = "旧塔支行", kind = "shop", node = "dl", size = "small", business = GameSession.BankBusiness,
                     explicitEntrance = true, openMinute = 0, closeMinute = 1440 },
             }).ToArray();
             var s = new GameSession(CityLayout.FromData(data), 7, Money.FromYuan(30000), GameTimestamp.From(new GameDate(0), 10 * 60), true, true, false, false);
@@ -36,6 +36,37 @@ namespace PCShopSell.Tests
         {
             s.Leave(); var bank = s.City.GetPlace(GameSession.BankPlaceId);
             s.ArriveAtNode(bank.NodeId); Assert.True(s.Enter(bank));
+        }
+
+        [Test]
+        public void FirstBankVisitUnlocksStockBuyingAndSurvivesReload()
+        {
+            using var s = Make(true);
+            const string ticker = "rival_pc";
+            Assert.That(s.StockTradeBlocker(ticker, 1, "buy"), Does.Contain("先到旧塔支行"));
+            Assert.False(s.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
+            GoToBank(s);
+            Assert.IsNull(s.StockTradeBlocker(ticker, 1, "buy"));
+            s.Leave();
+            using var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
+            Assert.True(loaded.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
+            Assert.AreEqual(1, loaded.CityInvestmentUnits(ticker));
+        }
+
+        [Test]
+        public void ReachingOneMillionUnlocksShortSellingEvenAfterCashFallsAndReload()
+        {
+            using var s = Make(true);
+            const string ticker = "rival_pc";
+            var threshold = Money.FromYuan(1_000_000);
+            s.Ledger.Credit(s.Clock.Today, "测试", threshold - s.Ledger.Balance - Money.FromYuan(1));
+            Assert.That(s.StockTradeBlocker(ticker, 1, "short"), Does.Contain("¥1,000,000"));
+            Assert.False(s.OpenStockShort(ticker, 1, acknowledgeReserve: true));
+            s.Ledger.Credit(s.Clock.Today, "测试", Money.FromYuan(1));
+            s.Ledger.ForceDebit(s.Clock.Today, "测试", Money.FromYuan(500_000));
+            using var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
+            Assert.True(loaded.OpenStockShort(ticker, 1, acknowledgeReserve: true));
+            Assert.AreEqual(1, loaded.StockState(ticker).ShortUnits);
         }
 
         internal static bool BorrowVerified(GameSession session, long yuan, int months, bool atBank = false)

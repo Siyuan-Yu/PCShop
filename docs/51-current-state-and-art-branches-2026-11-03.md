@@ -9,7 +9,7 @@
 
 | 内容 | 当前范围 | 详细记录 |
 | --- | --- | --- |
-| 城市与交通 | 湖城四片区、四家中介、住宅与商业、环湖景观路、暂不开放的跨湖道路；玩家步行与载具、目的地导航和室内移动 | [完整内容目录](10-current-content.md)、[完整快照](40-current-snapshot-2026-11-02.md) |
+| 城市与交通 | 青湾市四片区、四家中介、住宅与商业、环湖景观路、暂不开放的跨湖道路；玩家步行与载具、目的地导航和室内移动 | [完整内容目录](10-current-content.md)、[完整快照](40-current-snapshot-2026-11-02.md) |
 | 开局与经营 | 首店店型选择、按店型教学与奖励、多店管理、营业时间、真实货架/后仓、采购配送与现金结账 | [第46篇源码归档](46-snapshot-and-story-plan-2026-11-03.md)、[第36篇店型核心](36-shop-core-gameplay-and-supplier-stock.md) |
 | 商品与店型 | 电脑配件与装机、服装、模型、普通零售、二手收购鉴定转售、餐馆备料烹饪传菜收桌；不同店型使用相应商品和经营流程 | [当前内容](10-current-content.md)、[店型核心](36-shop-core-gameplay-and-supplier-stock.md) |
 | 员工与采购 | 岗位与班次、同岗多人、工资、真实在岗人物、进货员清单、供应商/型号/星期共享配额、部分采购与费用反馈 | [第38篇](38-supplier-model-allocation-and-weekdays.md)、[当前内容](10-current-content.md) |
@@ -47,7 +47,7 @@
 - 日间、黄昏、夜间的环境光、补光、阴影与水面表现；深色经营面板、图标与浅色人物对白区。
 - 人物立绘保持比例；美术附加构件不增加碰撞或地点标记，不更改地图道路和玩法。
 
-实际游戏截图：[街景](previews/art-variants/industrial-street.png)、[店内](previews/art-variants/industrial-shop.png)、[对话](previews/art-variants/industrial-dialogue.png)。这些由实际场景构建器与游戏UI渲染，不是生成的效果图。
+实际游戏截图：[街景](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/industrial-street.png)、[店内](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/industrial-shop.png)、[对话](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/industrial-dialogue.png)。这些由实际场景构建器与游戏UI渲染，不是生成的效果图。
 
 ### 像素版
 
@@ -56,11 +56,11 @@
 - 原人物立绘增加像素采样，保留人物身份；UI采用深蓝、金黄、暖白配色与阶梯边框，文字保持清晰。
 - 使用3D场景与像素化渲染，尚不能等同于参考板中逐像素绘制的全部细节。没有为追求概念图密度增加道路、建筑地点或游戏功能。
 
-实际游戏截图：[街景](previews/art-variants/pixel-street.png)、[店内](previews/art-variants/pixel-shop.png)、[对话](previews/art-variants/pixel-dialogue.png)。
+实际游戏截图：[街景](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/pixel-street.png)、[店内](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/pixel-shop.png)、[对话](https://github.com/Siyuan-Yu/PCShop/blob/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/docs/previews/art-variants/pixel-dialogue.png)。
 
 ## 4. 概念探索资料
 
-`output/art-concepts/2026-11-03-ten-styles/`目前保存Y2K与PS1两张概念图，以及十种风格的提示词资料。目录名不代表十张图已全部生成，也不代表这些风格已进入游戏。当前实际游戏美术版本为工业版与独立像素版。
+十种风格的提示词仍在原目录。Y2K 与 PS1 两张弃用概念留在[当时的试稿目录](https://github.com/Siyuan-Yu/PCShop/tree/0a781dd81d9bf4d831cd0f991ff8b345b50ea270/output/art-concepts/2026-11-03-ten-styles)。目录名不代表十张图已全部生成，也不代表这些风格已进入游戏。当前实际游戏美术版本为工业版与独立像素版。
 
 ## 5. 验证与发行边界
 

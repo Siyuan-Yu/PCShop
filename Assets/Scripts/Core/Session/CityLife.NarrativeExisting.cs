@@ -70,7 +70,7 @@ namespace PCShopSell.Core.Session
             Place(ShenXiao,"life_home_s_services","life_service",480,960);
             foreach(var id in new[]{"life_curator",LiangJing})people.First(p=>p.Id==id).LeisurePlaces=new[]{"life_restaurant_tier3","life_bar_tier4","life_expo"};
             people.First(p=>p.Id==ShenXiao).LeisurePlaces=new[]{"life_service","life_court","life_market"};
-            var encounters=new Dictionary<string,string>{{"landlady","入住出租屋时认识；经营达到规模后，她会介绍社区商户。"},{"keeper_agent","第一次看铺签约时认识，负责租约与地点接洽。"},{"lin","开局已有的老朋友，不以主线晋升为相识条件。"},{TangWei,"李秀兰和陈启明介绍的社区运营联系人，也可提前在社区中介碰面。"},{"life_curator","在社区联合活动筹备时正式合作，平时在会展中心工作。"},{"life_enterprise","经任帆介绍后在饭局交谈，不要求玩家经营电脑店。"},{LiangJing,"任帆介绍的花园经营者；此前可以见面，行业成就达标后才谈大合作。"},{"life_creator","通过创作圈或旧展品线索相识，商业与私人关系分别发展。"},{"life_ming","应聘或兴趣相处时认识，创业愿望在长期工作后再谈。"}};
+            var encounters=new Dictionary<string,string>{{"landlady","入住出租屋时认识；经营达到规模后，她会介绍桥东商户。"},{"keeper_agent","第一次看铺签约时认识，负责租约与地点接洽。"},{"lin","开局已有的老朋友，不以主线晋升为相识条件。"},{TangWei,"李秀兰和陈启明介绍的桥东商户对接人，也可提前在安居房产·桥东店碰面。"},{"life_curator","在社区联合活动筹备时正式合作，平时在会展中心工作。"},{"life_enterprise","经任帆介绍后在饭局交谈，不要求玩家经营电脑店。"},{LiangJing,"任帆介绍的云庭经营者；此前可以见面，行业成就达标后才谈大合作。"},{"life_creator","通过创作圈或旧展品线索相识，商业与私人关系分别发展。"},{"life_ming","应聘或兴趣相处时认识，创业愿望在长期工作后再谈。"}};
             foreach(var e in encounters)people.First(p=>p.Id==e.Key).FirstEncounter=e.Value;
         }
     }

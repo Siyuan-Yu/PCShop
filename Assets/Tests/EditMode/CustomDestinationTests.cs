@@ -49,7 +49,7 @@ namespace PCShopSell.Tests
                     Assert.IsNull(s.CityDefaultDestination);
                     Button(ui,"DestinationSave").onClick.Invoke();
                     Assert.AreEqual("dealer",s.CityDefaultDestination);
-                    Assert.AreEqual("前往 " + s.City.GetPlace("dealer").Name,Caption(ui));
+                    Assert.AreEqual(s.City.GetPlace("dealer").Name,Caption(ui));
                     Assert.False(Button(ui,"DestinationSave").interactable);
                     Assert.True(ui.AnyModalOpen);Assert.IsNull(s.CityIntent);Assert.IsNull(s.Trip);
                     Assert.AreEqual(now,s.Clock.Now);Assert.AreEqual(balance,s.Ledger.Balance);Assert.AreEqual(position,s.PlayerPosition);
@@ -61,7 +61,7 @@ namespace PCShopSell.Tests
                 using(var loaded=GameSession.Load(s.City,save))WithUi(loaded,ui=>
                 {
                     Assert.AreEqual("dealer",loaded.CityDefaultDestination);
-                    Assert.AreEqual("前往 " + loaded.City.GetPlace("dealer").Name,Caption(ui));
+                    Assert.AreEqual(loaded.City.GetPlace("dealer").Name,Caption(ui));
                     Button(ui,"ShortcutGo_3").onClick.Invoke();
                     Assert.AreEqual("dealer",loaded.CityIntent?.TargetPlaceId);
                     Assert.NotNull(loaded.Trip);
@@ -99,20 +99,36 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void SearchCombinesKeywordsTypeAndStreetAndClearsAnEmptyResult()
+        public void SearchCombinesKeywordsTypeAndDistrictAndClearsAnEmptyResult()
         {
-            using var s = DistrictProgressionTests.Make();
+            using var initial = DistrictProgressionTests.Make();
+            var save = initial.CreateSave();
+            save.districtProgress.UnlockedTier = 3;
+            using var s = GameSession.Load(initial.City, save);
             var bank = s.BankPlace;
             WithUi(s, ui =>
             {
                 Button(ui, "ShortcutArrow_3").onClick.Invoke();
                 var search = Control<InputField>(ui, "DestinationSearch");
                 var type = Control<Dropdown>(ui, "DestinationType");
-                var street = Control<Dropdown>(ui, "DestinationStreet");
-                street.value = street.options.FindIndex(option => option.text == s.City.StreetName(bank.StreetId));
-                type.value = type.options.FindIndex(option => option.text == "公共服务");
-                search.text = "还款 " + bank.Name;
+                var district = Control<Dropdown>(ui, "DestinationDistrict");
                 var list = Control<RectTransform>(ui, "DestinationResults");
+                foreach (var dropdown in new[] { type, district })
+                {
+                    var item = (RectTransform)dropdown.itemText.transform.parent;
+                    Assert.AreEqual(dropdown.options.Count * item.sizeDelta.y, dropdown.template.sizeDelta.y);
+                    Assert.IsNull(dropdown.template.GetComponent<ScrollRect>());
+                }
+                var labels = new[] { "全部片区", "旧塔片区", "桥东片区", "林荫里片区", "云庭片区" };
+                CollectionAssert.AreEqual(labels.Take(s.DistrictAccessTier + 2), district.options.Select(option => option.text));
+                int bankDistrict = s.DistrictTierOf(bank);
+                district.value = bankDistrict + 1;
+                var places = s.City.PublicPlaces.Where(p => s.DistrictTierOf(p) == bankDistrict).ToArray();
+                Assert.That(places.Select(p => p.StreetId).Distinct().Count(), Is.GreaterThan(1));
+                CollectionAssert.AreEquivalent(places.Select(p => "DestinationRow_" + p.Id),
+                    list.GetComponentsInChildren<Button>().Select(b => b.name));
+                type.value = type.options.FindIndex(option => option.text == "公共服务");
+                search.text = "还款 " + bank.Name + " " + labels[bankDistrict + 1];
                 CollectionAssert.AreEqual(new[] { "DestinationRow_" + bank.Id },
                     list.GetComponentsInChildren<Button>().Select(b => b.name));
                 Assert.AreEqual(bank.Name, Control<Text>(ui, "DestinationName").text);
@@ -122,7 +138,7 @@ namespace PCShopSell.Tests
                 Button(ui, "DestinationClearFilters").onClick.Invoke();
                 Assert.AreEqual("", search.text);
                 Assert.AreEqual(0, type.value);
-                Assert.AreEqual(0, street.value);
+                Assert.AreEqual(0, district.value);
                 Assert.That(list.GetComponentsInChildren<Button>().Length, Is.GreaterThan(1));
                 Assert.AreSame(search, Control<InputField>(ui, "DestinationSearch"));
                 Assert.IsNull(s.CityDefaultDestination);

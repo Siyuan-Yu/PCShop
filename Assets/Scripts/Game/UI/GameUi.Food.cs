@@ -28,6 +28,7 @@ namespace PCShopSell.Game.UI
             string lastOrder = null;
             var window = OpenPhoneAppWindow("外卖", w =>
             {
+                ShowAvailableCash(w);
                 bool locked = tutorial && S.MealDeliveryTutorialPaused;
                 w.Closable = !locked;
                 if (w.CloseButton != null) w.CloseButton.interactable = !locked;
@@ -41,7 +42,7 @@ namespace PCShopSell.Game.UI
                 autoTab.interactable = !locked;
                 Ui.Size(Ui.Rect(tabs, "MealDeliveryTabSpacing"), 0, -1, 1);
                 Ui.Size(Ui.Button(tabs, "返回手机", () => { w.Close(); _phoneStoreWindow?.Close(); OpenPhone(); },
-                    16, interactable: !locked), 124, 36);
+                    16, Ui.ButtonSecondary, interactable: !locked), 124, 36);
 
                 var columns = Ui.Row(w.Content, -1, 16);
                 columns.GetComponent<LayoutElement>().flexibleHeight = 1;
@@ -52,8 +53,6 @@ namespace PCShopSell.Game.UI
                 Ui.VList(menu, 8, 0);
                 var details = Ui.Size(Ui.FlatPanel(columns, "MealDeliveryDetails", Ui.FlatBand), 380, -1, 0).rectTransform;
                 Ui.VList(details, 8, 16);
-                Line(details, "可用现金", 16, Ui.Dim);
-                Line(details, S.Ledger.Balance.ToString(), 28, Ui.Accent);
                 Line(details, $"当前饱腹  {S.Player.Hunger:0} / 100", 19);
                 if (automatic)
                 {
@@ -245,7 +244,7 @@ namespace PCShopSell.Game.UI
             string location = inFridge ? "冰箱" : inWarehouse ? "后仓" : "背包";
             string unit = item.Key == "rice" ? " 千克" : " 份";
             ItemPortrait(row, item.Portrait ?? item.Key, 38);
-            Ui.Size(Ui.Label(row, $"<b>{item.Name}</b> · {item.Kg:0.##} 千克\n<size=14>{location}</size>", 17), 0, 42, 1);
+            Ui.Size(Ui.Label(row, $"<b>{item.Name}</b> · {item.Kg:0.##} 千克\n<size=15>{location}</size>", 17), 0, 42, 1);
             void Transfer(int count)
             {
                 bool moved = inWarehouse

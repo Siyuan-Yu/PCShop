@@ -2,6 +2,7 @@ using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -17,9 +18,9 @@ namespace PCShopSell.Game.UI
             {
                 var tabs = Ui.Row(w.Content, 36, 8);
                 Ui.Size(Ui.Button(tabs, "在店订单", () => { history = false; w.Rebuild(); },
-                    16, history ? Ui.ButtonBg : Ui.ButtonHot), 128);
+                    16, Ui.TabFill(!history)), 128);
                 Ui.Size(Ui.Button(tabs, "交付记录", () => { history = true; w.Rebuild(); },
-                    16, history ? Ui.ButtonHot : Ui.ButtonBg), 128);
+                    16, Ui.TabFill(history)), 128);
 
                 var orders = S.ModelCommissions(shop).Where(order => history ==
                     (order.Stage == ModelCommissionStage.Delivered || order.Stage == ModelCommissionStage.Returned)).ToArray();
@@ -66,16 +67,22 @@ namespace PCShopSell.Game.UI
             if (!workChoice && (order.Stage == ModelCommissionStage.Delivered || order.Stage == ModelCommissionStage.Returned)) return;
 
             var actions = Ui.Row(body, 34, 8);
-            void Action(string label, System.Func<bool> run, string blocker = null)
+            void Action(string label, System.Func<bool> run, string blocker = null, bool primary = false)
             {
                 var button = Ui.Size(Ui.Button(actions, label, () => { if (run()) w.Rebuild(); },
-                    15, Ui.ButtonBg, blocker == null), -1, 34, 1);
+                    15, primary ? Ui.ButtonHot : Ui.ButtonBg, blocker == null), -1, 34, 1);
+
                 if (blocker != null) button.Tip(blocker);
             }
 
             if (order.Stage == ModelCommissionStage.Offered)
             {
-                Action("接下委托", () => S.AcceptModelCommission(shop, order.Id));
+                Action("接下委托", () =>
+                {
+                    if (!S.AcceptModelCommission(shop, order.Id)) return false;
+                    _ctrl.Interior?.PlayOwnerCounterInteraction(FigureInteraction.Register);
+                    return true;
+                });
                 return;
             }
             if (workChoice)
@@ -95,7 +102,12 @@ namespace PCShopSell.Game.UI
                         S.ModelCommissionWorkBlocker(shop, order, false));
             }
             if (order.Stage == ModelCommissionStage.Ready)
-                Action($"交付并收款  ¥{order.Payout}", () => S.DeliverModelCommission(shop, order.Id));
+                Action($"交付并收款  ¥{order.Payout}", () =>
+                {
+                    if (!S.DeliverModelCommission(shop, order.Id)) return false;
+                    _ctrl.Interior?.PlayOwnerCounterInteraction(FigureInteraction.Checkout);
+                    return true;
+                }, primary: true);
             Action("归还模型", () =>
             {
                 OpenWindow("归还模型", 480, 240, confirm =>
@@ -158,6 +170,9 @@ namespace PCShopSell.Game.UI
                         ? Mathf.Lerp(1, .65f, distance / halfWidth)
                         : .65f * Mathf.Clamp01(1 - (distance - halfWidth) / .3f);
                     if (!S.CompleteModelCommissionPass(shop, order.Id, accuracy)) return;
+                    var interior = _ctrl.Interior;
+                    if (interior?.NearModelPaintBench == true)
+                        interior.PlayOwnerInteraction(FigureInteraction.Paint, interior.ModelPaintBenchWorld - Vector3.up * .41f);
                     desk.Rebuild();
                     w.Rebuild();
                 }, 18, Ui.ButtonHot), -1, 44);

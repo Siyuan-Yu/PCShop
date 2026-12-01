@@ -93,14 +93,14 @@ namespace PCShopSell.Game.UI
         }
         private void BusinessAction(Transform parent,string label,Func<bool> action,Window w,bool enabled=true)
         { Ui.Size(Ui.Button(parent,label,()=>{action();w.Rebuild();},17,Ui.ButtonHot,enabled),-1,40,1); }
-        private void ConfirmBusiness(string title,string terms,Action action)
+        private void ConfirmBusiness(string title,string terms,Action action,bool danger=false)
         {
             OpenWindow(title,720,420,confirm=>
             {
                 Para(confirm.Content,terms,18);
                 var row=Ui.Row(confirm.Content,44);
-                Ui.Size(Ui.Button(row,"确定办理",()=>{confirm.Close();action();},18,Ui.Warn),-1,-1,1);
-                Ui.Size(Ui.Button(row,"返回",confirm.Close,18),-1,-1,1);
+                Ui.Size(Ui.Button(row,"确定办理",()=>{confirm.Close();action();},18,danger ? Ui.ButtonDanger : Ui.ButtonHot),-1,-1,1);
+                Ui.Size(Ui.Button(row,"返回",confirm.Close,18, Ui.ButtonSecondary),-1,-1,1);
             }, fitContent: true);
         }
         private void AgencyLink(Window w,Place property=null)
@@ -141,7 +141,7 @@ namespace PCShopSell.Game.UI
         }
         private void BuildDirectSupply(Window w)
         {
-            Para(w.Content,"周维成牵线的工厂直供：市场价 84%，每种 3–30 件，次日 10:00 送到主店。可全款，也可 30% 首付、70% 尾款 14 天结清。直供承诺合格交付，不抽次品。",17);
+            Para(w.Content,"周维成牵线的电脑配件直供。价格为市场价的 84%，同型号每批 3–30 件，次日 10:00 送到所选电脑店。配件保证合格。可付全款，或付 30% 首款并在 14 天内结清尾款。",17);
             if(!S.DirectAgreement)
             {
                 string why=S.DirectAgreementBlocker;
@@ -149,7 +149,10 @@ namespace PCShopSell.Game.UI
                 BusinessAction(w.Content,"签订直供协议",S.SignDirectAgreement,w,why==null);return;
             }
             Line(w.Content,$"信用额度 {S.CreditLimit}    已用 {S.SupplierDebtTotal}",17);
-            Ui.Size(Ui.Button(w.Content, "直供下单", () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
+            if (S.DirectSupplyShops.Any())
+                Ui.Size(Ui.Button(w.Content, "直供下单", () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
+            else
+                Line(w.Content, "需要一家可管理的电脑店才能继续下单。", 17, Ui.Dim);
             if(S.SupplierDebts.Count>0) BuildDebtList(w);
         }
 
@@ -158,11 +161,24 @@ namespace PCShopSell.Game.UI
             var parts = PartCatalog.All;
             int selected = 0, quantity = 3;
             bool credit = false;
-            var shop = S.MainShop;
+            var shops = S.DirectSupplyShops.ToArray();
+            if (shops.Length == 0) return;
+            int deliveryShop = Array.IndexOf(shops, S.CurrentShop);
+            if (deliveryShop < 0) deliveryShop = 0;
             OpenWindow("直供下单", 680, 420, w =>
             {
                 var part = parts[selected];
-                Line(w.Content, "送到 " + S.ShopTitle(shop) + " · 次日 10:00", 17, Ui.Accent);
+                var shop = shops[deliveryShop];
+                if (shops.Length == 1)
+                    Line(w.Content, "送到 " + S.ShopTitle(shop) + " · 次日 10:00", 17, Ui.Accent);
+                else
+                {
+                    var delivery = Ui.Row(w.Content, 42, 8);
+                    Ui.Size(Ui.Label(delivery, "送到电脑店", 17), 110);
+                    Ui.Size(Ui.Choice(delivery, shops.Select(S.ShopTitle), deliveryShop,
+                        index => { deliveryShop = index; w.Rebuild(); }), -1, 40, 1);
+                    Ui.Size(Ui.Label(delivery, "次日 10:00", 16), 95);
+                }
                 Ui.Size(Ui.Choice(w.Content, parts.Select(item => item.Name), selected,
                     index => { selected = index; w.Rebuild(); }), -1, 40);
                 var amount = Ui.Row(w.Content, 42, 8);
@@ -202,7 +218,7 @@ namespace PCShopSell.Game.UI
                 if(c.Accepted)
                 {
                     Line(card,$"交付 {c.Completed}/{c.Count}    失败 {c.Failed}    {(c.Settled ? "已结案" : S.Clock.OrderDeadlineText(c.DueMinute))}",17,c.Settled ? Ui.Dim : Ui.Good);
-                    if(!c.Settled) Ui.Size(Ui.Button(card,"终止剩余订单…",()=>ConfirmBusiness("终止企业订单", "尚未交付的订单会取消，已领用配件返回散件库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}),16,Ui.Warn),-1,36);
+                    if(!c.Settled) Ui.Size(Ui.Button(card,"终止剩余订单…",()=>ConfirmBusiness("终止企业订单", "尚未交付的订单会取消，已领用配件退回库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger),-1,36);
                 }
                 else
                 {
@@ -233,7 +249,7 @@ namespace PCShopSell.Game.UI
                 BusinessAction(controls,"定价 +10%",()=>S.SetVenturePrice(v.PlaceId,Math.Min(1.3,v.PriceFactor+.1)),w,v.PriceFactor<1.3);
                 BusinessAction(controls,$"维护 · {S.VentureRepairCost(v)}",()=>S.MaintainVenture(v.PlaceId),w,v.Condition<.999 && S.Ledger.Balance>=S.VentureRepairCost(v));
                 }
-                Ui.Size(Ui.Button(c,$"关闭并清算…  预计回收 {S.VentureExitValue(v)}",()=>ConfirmBusiness("关闭门店", "清退员工，设备与装修按 30% × 维护状态回收，退还押金与周转金。自有物业保留并交由中介出租。",()=>{S.CloseVenture(v.PlaceId);w.Rebuild();}),16,Ui.Warn),-1,36);
+                Ui.Size(Ui.Button(c,$"关闭并清算…  预计回收 {S.VentureExitValue(v)}",()=>ConfirmBusiness("关闭门店", "清退员工，设备与装修按 30% × 维护状态回收，退还押金与周转金。自有物业保留并交由中介出租。",()=>{S.CloseVenture(v.PlaceId);w.Rebuild();}, danger:true),16,Ui.ButtonDanger),-1,36);
             }
             if(_businessAssetId!=null){AgencyLink(w,S.City.GetPlace(_businessAssetId));return;}
             AgencyLink(w);
@@ -253,7 +269,7 @@ namespace PCShopSell.Game.UI
                     var due = S.VentureOpeningCost(l, chosen);
                     string terms = $"签约后<b>每七天缴纳 {l.Rent}</b>。每日经营结算从次日开始。";
                     if (chosen.HardwareCount > 0)
-                        terms += $"\n另从主店调拨 {chosen.HardwareCount} 套{PartCatalog.TierName(chosen.HardwareTier)}配件，不会返还成散件。";
+                        terms += $"\n另从主店调拨 {chosen.HardwareCount} 套{PartCatalog.TierName(chosen.HardwareTier)}配件，不会返还配件。";
                     OpenPropertyContract("分店租赁合同", UnitName(S.ListingPlace(l)), $"{GameSession.SizeName(l.Size)} · {chosen.Name}",
                         due, fees =>
                         {
@@ -277,7 +293,7 @@ namespace PCShopSell.Game.UI
         {
             BuildMcnHeader(w);
             if (S.KolAmbassadorAccessBlocker == null)
-                Ui.Size(Ui.Button(w.Content, "社区MCN · 介绍创作者", OpenCommunityMcn, 18), -1, 40);
+                Ui.Size(Ui.Button(w.Content, "桥东 MCN · 介绍创作者", OpenCommunityMcn, 18), -1, 40);
             if (!S.HasMcn) return;
             Para(w.Content, "和创作者本人交谈，选择“谈MCN合作”即可洽谈工作室合约。", 17);
             foreach (var c in S.CreatorPartners.Where(c => c.McnUntilDay > S.Clock.Today.TotalDays))

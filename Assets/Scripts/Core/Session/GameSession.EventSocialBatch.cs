@@ -134,8 +134,8 @@ namespace PCShopSell.Core.Session
             int day = Clock.Today.TotalDays;
             int travel = CityTravelMinutes(City.GetPlace(StarterRaceTrackId));
             if ((long)Clock.MinuteOfDay + travel >= GameTimestamp.MinutesPerDay) day++;
-            return EventScene(template, "城郊赛车报名点开放人工洒水湿地训练。预约当天全天可到场，使用本区实际入库车辆。"
-                + "\n费用 ¥1,000，抓地力降至平常的 60%、制动降至 80%，按实际操作和碰撞结算，不用胜场掷骰。维修按真实车损另算。"
+            return EventScene(template, "旧塔试车场开放人工洒水湿地训练。预约当天全天可到场，使用本区实际入库车辆。"
+                + "\n费用 ¥1,000，抓地力降至平常的 60%、制动降至 80%，成绩看你实际跑出的名次，车损另付维修费。"
                 + "\n日期：" + new GameDate(day),
                 Choose("预约湿地驾驶", s =>
                 {
@@ -280,7 +280,7 @@ namespace PCShopSell.Core.Session
         {
             if (activity.DefinitionId == "social_49" && choice > 0)
             {
-                if (activity.Choices.Contains("audio-finding")) return "本次已经确认一项专业问题，额外发现奖励不会重复发放。";
+                if (activity.Choices.Contains("audio-finding")) return "今天已经记下了一处问题。剩下的留到下次一起听。";
                 double chance = EventScript.ProgressiveChance(.5, (Player.Intelligence, EventScript.IntelligenceThreshold, .01));
                 if (!Random.Chance(chance)) return "你提出了试听感受，暂时没定位到问题。完整参与仍有 ¥1,500 基础报酬。";
                 activity.Choices = activity.Choices.Concat(new[] { "audio-finding" }).ToArray();
@@ -314,7 +314,7 @@ namespace PCShopSell.Core.Session
             if (personId == "life_chef" && Flags.Contains("social:chef-story"))
                 yield return "杜建川的招牌炖菜从后厨试菜留了下来。他更在意的是，让忙了一天的熟客愿意坐下，吃一口热饭。";
             if (personId == "resident_luoya" && Flags.Contains("social:completed:social_50"))
-                yield return "你和罗雅参加过社区合唱团排练，认识了实际到场的团员。以后仍可以再约练习。";
+                yield return "你和罗雅参加过桥东合唱团排练，认识了实际到场的团员。以后仍可以再约练习。";
         }
 
 #if UNITY_EDITOR

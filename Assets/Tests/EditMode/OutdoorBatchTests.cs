@@ -77,8 +77,9 @@ namespace PCShopSell.Tests
         }
         private static void Attend(GameSession s, CityActivity a)
         {
-            s.Clock.Restore(new GameDate((int)(a.ScheduledStart / 1440)), (int)(a.ScheduledStart % 1440)); At(s, a.VenueId);
+            CityTestPeople.ApproachAppointment(s,a); At(s, a.VenueId);
             Assert.IsTrue(s.PrepareVenueCompanions(s.CurrentPlace));
+            CityTestPeople.WaitForVenueStaff(s,a);
             if (GameSession.IsOutdoorMarketVisit(a) || GameSession.IsInteractiveFishingActivity(a))
                 Assert.IsTrue(s.StartVenueAppointment(a.Id), s.VenueAppointmentStartBlocker(a));
             if (GameSession.IsAutomaticMeal(a))
@@ -355,7 +356,7 @@ namespace PCShopSell.Tests
             Assert.IsFalse(loaded.OrderOutdoorMarketGoods(a.Id, 3, true));
             Assert.IsTrue(loaded.CancelCityActivity(a.Id, early: true));
             loaded.Clock.Restore(loaded.Clock.Today.AddDays(1), 599); loaded.AdvanceClock(1);
-            Assert.AreEqual(3, loaded.MainShop.Sim.Stock.Count(PCShopSell.Core.Catalog.PartCatalog.Get("gpu0"), true));
+            Assert.AreEqual(3, loaded.MainShop.Sim.Stock.Count(PCShopSell.Core.Catalog.PartCatalog.Get("gpu0")));
         }
         [Test]
         public void LowAttributesCanChooseGpuCreditNegotiationButMustFailWithoutDebt()

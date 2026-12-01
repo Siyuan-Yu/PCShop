@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
@@ -6,7 +7,7 @@ using PCShopSell.Core.World;
 namespace PCShopSell.Core.Session
 {
     /// <summary>
-    /// 城郊银行：活期存款（月息 0.3%，按天复利计入存款）和柜台借款。
+    /// 旧塔支行：活期存款（月息 0.3%，按天复利计入存款）和柜台借款。
     /// 柜台和手机借款共用申请、动作验证和还款流程。
     /// 利息、到期扣款、还款提醒都一样，只是给没有智能手机的玩家多一个办理渠道。
     /// </summary>
@@ -14,6 +15,8 @@ namespace PCShopSell.Core.Session
     {
         public const string BankBusiness = "银行";
         public const string BankPlaceId = "city_bank";
+        private const string BankVisitedFlag = "bank:visited";
+        private const string BankBorrowHelpReadFlag = "guide:bank-borrow:read";
         /// <summary>存款月息 0.3%。每天按 (1+月息)^(1/30)−1 计息，满 30 天正好是 0.3%。</summary>
         public const double BankMonthlyRate = 0.003;
         private static readonly double BankDailyRate = Math.Pow(1 + BankMonthlyRate, 1.0 / GameDate.DaysPerMonth) - 1;
@@ -27,6 +30,22 @@ namespace PCShopSell.Core.Session
         public Money BankInterestEarned => Money.FromCents(_bankInterestCents);
         public bool AtBank => CurrentPlace != null && CurrentPlace.Business == BankBusiness;
         public Place BankPlace => City.HasPlace(BankPlaceId) ? City.GetPlace(BankPlaceId) : null;
+        private bool HasVisitedBank => AtBank || Flags.Contains(BankVisitedFlag);
+        public bool BankBorrowHelpRead => Flags.Contains(BankBorrowHelpReadFlag);
+
+        public void ReadBankBorrowHelp()
+        {
+            if (AtBank) Flags.Add(BankBorrowHelpReadFlag);
+        }
+
+        private void RestoreBankVisit()
+        {
+            if (Flags.Contains(BankVisitedFlag)) return;
+            if (AtBank || BankBorrowHelpRead || QuestLessonRead(BankLessonId)
+                || Flags.Contains("tutorial:visited:bank_securities") || AppLoans.Any(loan => loan.AtBank)
+                || Ledger.Entries.Any(entry => entry.Category is "银行存入" or "银行取出"))
+                Flags.Add(BankVisitedFlag);
+        }
 
         public CityPersonState BankTellerOnDuty(Place bank)
         {
@@ -58,7 +77,7 @@ namespace PCShopSell.Core.Session
         public string BankBlocker()
         {
             if (IsGameOver || IsWorking) return "当前不能办理银行业务。";
-            if (!AtBank) return "请到城郊银行柜台办理。";
+            if (!AtBank) return "请到旧塔支行柜台办理。";
             return BankClosureReason(CurrentPlace);
         }
 

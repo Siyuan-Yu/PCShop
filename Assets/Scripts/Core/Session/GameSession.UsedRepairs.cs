@@ -14,8 +14,8 @@ namespace PCShopSell.Core.Session
             && !(item.MarketReferencePrice > 0 && item.MarketGrade == 0)
             && (item.Condition == UsedCondition.Flawed || item.Condition == UsedCondition.Broken);
 
-        public static double UsedRepairSpeed(Employee worker) => .5 +
-            (.6 * Math.Clamp(worker.Dexterity, 0, 100) + .4 * Math.Clamp(worker.Intelligence, 0, 100)) / 100;
+        public static double UsedRepairSpeed(Employee worker) => (.5 +
+            (.6 * Math.Clamp(worker.Dexterity, 0, 100) + .4 * Math.Clamp(worker.Intelligence, 0, 100)) / 100) * EmployeeWorkRate(worker);
         public static double UsedRepairSuccessChance(Employee worker) => .5 + .004 *
             (.4 * Math.Clamp(worker.Dexterity, 0, 100) + .6 * Math.Clamp(worker.Intelligence, 0, 100));
         public static long UsedRepairMaterialCost(UsedItem item)
@@ -90,6 +90,7 @@ namespace PCShopSell.Core.Session
                 double work = Math.Min(item.RepairWorkRemaining, UsedRepairSpeed(worker));
                 item.RepairWorkRemaining = Math.Max(0, item.RepairWorkRemaining - work);
                 item.RepairQualityWork += work * UsedRepairSuccessChance(worker);
+                if (work > 0) ShopStationWorked?.Invoke(shop, worker, EmployeeRole.Repairer);
                 if (item.RepairWorkRemaining > 0) continue;
                 item.RepairSucceeded = Random.Chance(item.RepairQualityWork / item.RepairWorkTotal);
                 if (item.RepairSucceeded) item.Condition = UsedCondition.Good;

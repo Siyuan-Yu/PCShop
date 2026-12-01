@@ -62,7 +62,7 @@ namespace PCShopSell.Core.Session
         private readonly Dictionary<string, ModelCommissionBook> _modelCommissions =
             new Dictionary<string, ModelCommissionBook>();
 
-        public static double ModelPainterSpeed(Employee person) => .65 + Math.Clamp(person.Dexterity, 0, 100) * .0085;
+        public static double ModelPainterSpeed(Employee person) => (.65 + Math.Clamp(person.Dexterity, 0, 100) * .0085) * EmployeeWorkRate(person);
         public static double ModelPainterQuality(Employee person) => Math.Clamp(person.Dexterity, 0, 100) / 10d;
 
         public IReadOnlyList<ModelCommission> ModelCommissions(OwnedShop shop) =>
@@ -124,6 +124,7 @@ namespace PCShopSell.Core.Session
                         double work = Math.Min(order.WorkMinutes - order.Work, speed);
                         order.Work += work;
                         order.QualityWork += work * ModelPainterQuality(workers[i]);
+                        if (work > 0) ShopStationWorked?.Invoke(shop, workers[i], EmployeeRole.ModelPainter);
                         if (order.Work < order.WorkMinutes - 1e-8) continue;
                         order.Quality = Math.Round(order.QualityWork / order.WorkMinutes, 1);
                         order.Stage = ModelCommissionStage.Ready;

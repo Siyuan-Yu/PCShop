@@ -156,7 +156,7 @@ namespace PCShopSell.Core.Session
 
         // ---------- 中介费打折 ----------
 
-        /// <summary>当前中介负责人的熟悉度。未进中介时沿用城郊报价。</summary>
+        /// <summary>当前中介负责人的熟悉度。未进中介时沿用旧塔店报价。</summary>
         public int AgentRapport => InAgency ? AgencyRapport(CurrentPlace) : StaffRapport(Rosters.AgentChen.Id);
 
         /// <summary>现在的中介费折扣（0 ~ 0.5）。</summary>

@@ -11,10 +11,10 @@ namespace PCShopSell.Game.UI
         public void OpenCommunityMcn()
         {
             if (S.KolAmbassadorAccessBlocker is string access) { Toast(access); return; }
-            if (!S.City.HasPlace(GameSession.CommunityMcnId)) { Toast("这张旧地图没有社区MCN"); return; }
+            if (!S.City.HasPlace(GameSession.CommunityMcnId)) { Toast("这张旧地图没有桥东 MCN"); return; }
             var place = S.City.GetPlace(GameSession.CommunityMcnId);
             bool here = S.CurrentPlace == place;
-            OpenWindow("社区MCN · 联合接待", 1000, 780, w =>
+            OpenWindow("桥东 MCN · 联合接待", 1000, 780, w =>
             {
                 if (here && S.CurrentPlace != place) { w.Close(); return; }
                 BuildCommunityMcn(w, place);
@@ -24,7 +24,7 @@ namespace PCShopSell.Game.UI
         private void GoToBrandAgency(string agencyId)
         {
             _mcnAgencyId = agencyId;
-            if (!S.City.HasPlace(GameSession.CommunityMcnId)) { Toast("这张旧地图没有社区MCN"); return; }
+            if (!S.City.HasPlace(GameSession.CommunityMcnId)) { Toast("这张旧地图没有桥东 MCN"); return; }
             var place = S.City.GetPlace(GameSession.CommunityMcnId);
             string blocker = S.DistrictAccessBlocker(place);
             if (blocker != null) { Toast(blocker); return; }
@@ -36,7 +36,7 @@ namespace PCShopSell.Game.UI
         private void BuildCommunityMcn(Window w,PCShopSell.Core.World.Place place)
         {
             bool here=S.CurrentPlace==place;
-            Line(w.Content,"社区 · 创作者介绍 · 09:00—18:00",21,Ui.Accent);
+            Line(w.Content,"桥东 · 创作者介绍 · 09:00—18:00",21,Ui.Accent);
             if(here&&BusinessUnlocked)Ui.Size(Ui.Button(w.Content,S.HasMcn?"管理自办MCN工作室":"筹办自己的MCN工作室",()=>OpenBusinessSection(4),17),-1,36);
             Para(w.Content,"选好公司和主播。付介绍费后收到业务名片，可以联系本人洽谈。",17);
             var agencies = Ui.Row(w.Content, 36, 6);
@@ -52,7 +52,7 @@ namespace PCShopSell.Game.UI
             {
                 string blocker=S.DistrictAccessBlocker(place);
                 if(blocker!=null)Para(w.Content,blocker,17,Ui.Dim);
-                Ui.Size(Ui.Button(w.Content,"前往"+selected.Name+" · 社区联合接待处",()=>{CloseAllWindows();S.BeginCityTravel(place.Id);},18,Ui.ButtonHot,blocker==null),-1,42);
+                Ui.Size(Ui.Button(w.Content,"前往"+selected.Name+" · 桥东联合接待处",()=>{CloseAllWindows();S.BeginCityTravel(place.Id);},18,Ui.ButtonHot,blocker==null),-1,42);
             }
             var list=Ui.Scroll(w.Content,520);
             foreach(string person in KolMarket.All.Select(p=>p.Id).Concat(GameSession.BrandPeople).Distinct()

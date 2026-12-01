@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
@@ -37,9 +37,18 @@ namespace PCShopSell.Game.Runtime
 
             /// <summary>0 = 逛货架；1 = 挑中了，去货架前拿货；2 = 拿着货排队等结账。</summary>
             public int Phase;
+            public FigureMotion Motion;
+            public bool Taking;
+            public bool Looking;
+            public bool ReturningItem;
+            public PayChannel? PendingPayment;
+            public bool PendingEmployeeCheckout;
+            public bool Greeted;
+            public float PaymentWalkUntil;
             public Vector3 PickSpot;
             public PartCategory ItemCat;
-            public bool ItemBoxed;
+            public string StockModel;
+            public int PickLayout = -1;
 
             /// <summary>拿的是杂货架上的杂货（不是配件）。</summary>
             public bool IsGoods;
@@ -144,6 +153,7 @@ namespace PCShopSell.Game.Runtime
         private readonly GameObject _owner;
         private readonly Dictionary<string, GameObject> _staffFigures = new Dictionary<string, GameObject>();
         private string _staffLayoutSignature;
+        private readonly Dictionary<string, Vector3> _staffWorkPoints = new();
         private Vector3 _clerkStand;
         private readonly Vector3 _door;
         private readonly float _doorX;
@@ -174,11 +184,18 @@ namespace PCShopSell.Game.Runtime
         private ShopSimulation _hooked;
         private readonly Dictionary<int, LeaveReason> _leaveReasons = new Dictionary<int, LeaveReason>();
 
-        private readonly Dictionary<int, PayChannel> _payChannels = new Dictionary<int, PayChannel>();
+        private readonly Dictionary<int, (PayChannel Channel, bool Player)> _payments = new();
 
         private void OnCustomerLeft(ShopCustomer c) => _leaveReasons[c.Id] = c.Reason;
 
-        private void OnCustomerPaid(ShopCustomer c) => _payChannels[c.Id] = c.PaidWith;
+        /// <summary>顾客付了钱：柜台上方的世界坐标 + 金额（给飘字和闪光用）。</summary>
+        public System.Action<Vector3, PCShopSell.Core.Common.Money> SalePaid;
+
+        private void OnCustomerPaid(ShopCustomer c)
+        {
+            _payments[c.Id] = (c.PaidWith, c.PaidByPlayer);
+            if (_hasCounter) SalePaid?.Invoke(CounterWorld, c.Spend);
+        }
 
         private static string PayText(PayChannel p)
         {
@@ -217,6 +234,7 @@ namespace PCShopSell.Game.Runtime
             }
             _hooked = shop;
             _leaveReasons.Clear();
+            _payments.Clear();
             if (shop != null)
             {
                 shop.CustomerLeft += OnCustomerLeft;
@@ -317,16 +335,14 @@ namespace PCShopSell.Game.Runtime
         {
             if (v.Held != null) return;
             if (v.DisplayPc)
-            {
-                v.Held = Prims.Box(v.Go.transform, "HeldPc", new Vector3(0, 0.95f, 0.4f), new Vector3(0.3f, 0.5f, 0.42f), Mats.Lit(new Color(0.1f, 0.1f, 0.12f), 0.5f));
-                return;
-            }
-            if (v.IsGoods)
-            {
+                v.Held = SceneProductArt.Slot(v.Go.transform, new Vector3(0,.70f,.40f), new Vector3(.30f,.50f,.42f), "psu"+Mathf.Clamp(v.PcTier,0,2)).gameObject;
+            else if (v.StockModel != null && SceneProductArt.Load(v.StockModel) != null)
+                v.Held = SceneProductArt.Slot(v.Go.transform, new Vector3(0,.90f,.36f), new Vector3(.28f,.27f,.22f), v.StockModel).gameObject;
+            else if (v.IsGoods)
                 v.Held = Prims.Box(v.Go.transform, "HeldGoods", new Vector3(0, 0.95f, 0.36f), new Vector3(0.18f, 0.22f, 0.14f), Mats.Lit(new Color(0.92f, 0.78f, 0.35f), 0.4f));
-                return;
-            }
-            v.Held = Prims.Box(v.Go.transform, "Held", new Vector3(0, 0.95f, 0.38f), new Vector3(0.3f, 0.2f, 0.36f), Mats.Lit(CategoryColor(v.ItemCat), 0.5f));
+            else
+                v.Held = Prims.Box(v.Go.transform, "Held", new Vector3(0, 0.95f, 0.38f), new Vector3(0.3f, 0.2f, 0.36f), Mats.Lit(CategoryColor(v.ItemCat), 0.5f));
+            v.Motion.HoldItem(v.Held.transform);
         }
 
         public ShopSize Size { get; }
@@ -420,7 +436,8 @@ namespace PCShopSell.Game.Runtime
         private void BuildStreet(float w, float d, float doorX)
         {
             float x0 = -StreetExtent, x1 = w + StreetExtent, len = x1 - x0, cx = (x0 + x1) / 2;
-            Prims.Box(_root, "Outside", new Vector3(cx, -0.12f, d / 2 - 6f), new Vector3(len + 20f, 0.05f, d + 40f), Mats.Lit(new Color(0.12f, 0.12f, 0.14f)));
+            Prims.Box(_root, "Outside", new Vector3(cx, -0.12f, d / 2 - 6f), new Vector3(len + 20f, 0.05f, d + 40f), Mats.Unlit(DayNightLighting.InteriorBackdrop()));
+            DistrictRoomArt.ContactShadow(_root, w, d);
             Prims.Box(_root, "Sidewalk", new Vector3(cx, -0.03f, CurbZ / 2), new Vector3(len, 0.06f, -CurbZ), Mats.Lit(new Color(0.55f, 0.54f, 0.52f), 0.15f));
             Material seam = Mats.Lit(new Color(0.45f, 0.44f, 0.43f), 0.1f);
             for (float x = x0 + 1.5f; x < x1; x += 1.5f)
@@ -454,20 +471,10 @@ namespace PCShopSell.Game.Runtime
                 _streetLamps.Add(light);
             }
 
-            // 右边隔壁：一家奶茶店的门面（在店的右后方，不挡视线）
-            float nx0 = w + 0.15f, nw = StreetExtent - 0.15f;
-            Prims.Box(_root, "NeighborR", new Vector3(nx0 + nw / 2, 1.7f, d / 2), new Vector3(nw, 3.4f, d), Mats.Lit(new Color(0.78f, 0.7f, 0.6f), 0.1f));
-            Prims.Box(_root, "NeighborRWindow", new Vector3(nx0 + 2.6f, 1.2f, -0.02f), new Vector3(3.2f, 1.6f, 0.04f), Mats.Glow(new Color(0.35f, 0.42f, 0.48f), new Color(1.4f, 1.2f, 0.8f), false));
-            Prims.Box(_root, "NeighborRDoor", new Vector3(nx0 + 5.0f, 1.0f, -0.02f), new Vector3(1.1f, 2.0f, 0.04f), Mats.Lit(new Color(0.3f, 0.22f, 0.18f), 0.3f));
-            Prims.Box(_root, "NeighborRSign", new Vector3(nx0 + 3.6f, 2.75f, -0.05f), new Vector3(5.2f, 0.55f, 0.08f), Mats.Glow(new Color(0.85f, 0.35f, 0.5f), new Color(2.6f, 0.8f, 1.3f), false));
-            Prims.Box(_root, "NeighborRAwning", new Vector3(nx0 + 3.6f, 2.35f, -0.45f), new Vector3(5.4f, 0.08f, 0.9f), Mats.Lit(new Color(0.75f, 0.2f, 0.25f), 0.2f));
-            Prims.Box(_root, "NeighborR2", new Vector3(nx0 + 9.6f, 1.6f, -0.02f), new Vector3(3.6f, 1.4f, 0.04f), Mats.Glow(new Color(0.3f, 0.35f, 0.3f), new Color(0.6f, 1.3f, 0.7f), false));
-
-            // 左边：矮花坛 + 共享单车，不挡柜台
-            Material planter = Mats.Lit(new Color(0.5f, 0.48f, 0.45f), 0.1f);
-            Material bush = Mats.Lit(new Color(0.24f, 0.46f, 0.26f), 0.2f);
-            Prims.Box(_root, "PlanterL", new Vector3(-1.6f, 0.2f, d / 2), new Vector3(2.4f, 0.4f, d - 0.6f), planter);
-            Prims.Box(_root, "BushL", new Vector3(-1.6f, 0.5f, d / 2), new Vector3(2.1f, 0.3f, d - 0.9f), bush);
+            // Keep the active sidewalk and its passers-by visible from the shop entrance.
+            // The cutaway's open side needs a low silhouette even when the camera is rotated.
+            foreach (float px in new[]{-2.0f,w+1.9f})
+                DistrictRoomArt.Plant(_root,new Vector3(px,0,-1.0f),.92f);
             Material bike = Mats.Lit(new Color(0.95f, 0.75f, 0.1f), 0.3f);
             for (int i = 0; i < 3; i++)
             {
@@ -593,48 +600,41 @@ namespace PCShopSell.Game.Runtime
             _cars.Add(new Walker { Go = root, Target = Origin + new Vector3(eastbound ? xb : xa, 0, z), Speed = 6f + (float)_rng.NextDouble() * 4f });
         }
 
-        public ShopInteriorView(Transform parent, ShopSize size)
+        public int District { get; }
+
+        public ShopInteriorView(Transform parent, ShopSize size, int district = 0)
         {
             _moveAlongRoute = MoveOwner;
+            District = district;
             Size = size;
             _root = new GameObject("ShopInterior").transform;
             _root.SetParent(parent, false);
             _root.position = Origin;
-            _decor = new RoomFurniture(_root);
+            _decor = new RoomFurniture(_root, District);
 
             var room = RoomSpec.ForShop(size);
             Width = (float)room.Width;
             Depth = (float)room.Depth;
             float w = Width, d = Depth;
 
-            Prims.Box(_root, "Floor", new Vector3(w / 2, -0.05f, d / 2), new Vector3(w, 0.1f, d), Mats.Lit(ArtDirection.Hex("B4AA95"), 0.12f), true);
-            Material tileMat = IndustrialMaterials.Surface("concrete", ArtDirection.Hex("B6B1A4"), Vector2.one);
-            const float tile = 0.8f;
-            for (int tx = 0; tx * tile < w; tx++)
-            for (int tz = 0; tz * tile < d; tz++)
-            {
-                float sx = Mathf.Min(tile, w - tx * tile), sz = Mathf.Min(tile, d - tz * tile);
-                Prims.Box(_root, "Tile", new Vector3(tx * tile + sx / 2, 0.005f, tz * tile + sz / 2), new Vector3(sx - 0.012f, 0.012f, sz - 0.012f), tileMat);
-            }
+            DistrictRoomArt.Build(_root,w,d,district,false);
+            // Unpowered rooms keep their natural window light, while cove diffusers lose emission.
+            foreach(var renderer in _root.GetComponentsInChildren<Renderer>())
+                if(renderer.sharedMaterial==DistrictRoomArt.Warm) _ceilingDiffusers.Add(renderer);
+            foreach(var lamp in _root.GetComponentsInChildren<Light>())
+                if(lamp.type==LightType.Spot && lamp.GetComponent<InteriorWindowLight>()==null) _ceilingLights.Add(lamp);
             BuildStreet(w, d, w - 3.0f);
-            Prims.Box(_root, "WallBack", new Vector3(w / 2, 1.5f, d + 0.05f), new Vector3(w + 0.2f, 3f, 0.1f), IndustrialMaterials.Surface("brick", ArtDirection.Hex("B5AA96"), new Vector2(w / 3, 1.5f)));
-            Prims.Box(_root, "WallRight", new Vector3(w + 0.05f, 1.5f, d / 2), new Vector3(0.1f, 3f, d + 0.2f), IndustrialMaterials.Surface("concrete", ArtDirection.Hex("B2B4AC"), new Vector2(d / 3, 1.5f)));
-            Prims.Box(_root, "WallLeftLow", new Vector3(-0.05f, 0.3f, d / 2), new Vector3(0.1f, 0.6f, d), Mats.Lit(ArtDirection.Ink, .25f, .2f));
-            Prims.Box(_root, "WallDadoBack", new Vector3(w / 2, 0.38f, d - 0.015f), new Vector3(w, 0.76f, 0.025f), Mats.Lit(ArtDirection.Ink, .25f, .2f));
-            Prims.Box(_root, "WallDadoRight", new Vector3(w - 0.015f, 0.38f, d / 2), new Vector3(0.025f, 0.76f, d), Mats.Lit(ArtDirection.Ink, .25f, .2f));
-            Prims.Box(_root, "BrassRailBack", new Vector3(w / 2, 0.78f, d - 0.035f), new Vector3(w, 0.035f, 0.035f), Mats.Lit(ArtDirection.Brass, 0.3f, 0.3f));
-            Prims.Box(_root, "BrassRailRight", new Vector3(w - 0.035f, 0.78f, d / 2), new Vector3(0.035f, 0.035f, d), Mats.Lit(ArtDirection.Brass, 0.3f, 0.3f));
             // 大门开在货架这一侧（右前方），收银台在左边：顾客进门先逛货架，再回左边结账
             float doorX = w - 3.0f;
-            Material lowWall = Mats.Lit(ArtDirection.Ink, .25f, .2f);
-            Prims.Box(_root, "WallFrontLowA", new Vector3((doorX - 0.7f) / 2, 0.3f, -0.05f), new Vector3(doorX - 0.7f, 0.6f, 0.1f), lowWall);
-            Prims.Box(_root, "WallFrontLowB", new Vector3((doorX + 0.7f + w) / 2, 0.3f, -0.05f), new Vector3(w - doorX - 0.7f, 0.6f, 0.1f), lowWall);
+            Material lowWall = DistrictRoomArt.Finish(district>=2?"958678":"A09D8C");
+            Prims.Box(_root, "WallFrontLowA", new Vector3((doorX - 0.7f) / 2, 0.10f, -0.05f), new Vector3(doorX - 0.7f, 0.20f, 0.1f), lowWall);
+            Prims.Box(_root, "WallFrontLowB", new Vector3((doorX + 0.7f + w) / 2, 0.10f, -0.05f), new Vector3(w - doorX - 0.7f, 0.20f, 0.1f), lowWall);
             Prims.Box(_root, "DoorMat", new Vector3(doorX, 0.012f, 0.45f), new Vector3(1.3f, 0.014f, 0.8f), Mats.Lit(new Color(0.35f, 0.18f, 0.16f)));
             Material doorPost = Mats.Lit(new Color(0.3f, 0.32f, 0.36f), 0.5f);
-            Prims.Box(_root, "DoorPostL", new Vector3(doorX - 0.72f, 0.7f, -0.05f), new Vector3(0.1f, 1.4f, 0.14f), doorPost);
-            Prims.Box(_root, "DoorPostR", new Vector3(doorX + 0.72f, 0.7f, -0.05f), new Vector3(0.1f, 1.4f, 0.14f), doorPost);
-            _signOpen = Prims.Box(_root, "DoorSignOpen", new Vector3(doorX, 1.55f, -0.05f), new Vector3(1.5f, 0.2f, 0.05f), Mats.Glow(new Color(0.25f, 0.8f, 0.4f), new Color(0.5f, 2.6f, 0.9f), false));
-            _signClosed = Prims.Box(_root, "DoorSignClosed", new Vector3(doorX, 1.55f, -0.05f), new Vector3(1.5f, 0.2f, 0.05f), Mats.Lit(new Color(0.32f, 0.12f, 0.12f), 0.2f));
+            Prims.Box(_root, "DoorPostL", new Vector3(doorX - 0.72f, 1.13f, -0.05f), new Vector3(0.075f, 2.26f, 0.095f), doorPost);
+            Prims.Box(_root, "DoorPostR", new Vector3(doorX + 0.72f, 1.13f, -0.05f), new Vector3(0.075f, 2.26f, 0.095f), doorPost);
+            _signOpen = Prims.Box(_root, "DoorSignOpen", new Vector3(doorX + .73f, 1.52f, -.12f), new Vector3(.22f, .15f, .05f), Mats.Glow(new Color(0.25f, 0.8f, 0.4f), new Color(0.5f, 2.6f, 0.9f), false));
+            _signClosed = Prims.Box(_root, "DoorSignClosed", new Vector3(doorX + .73f, 1.52f, -.12f), new Vector3(.22f, .15f, .05f), Mats.Lit(new Color(0.32f, 0.12f, 0.12f), 0.2f));
             // 门口的红色“休息中”挂牌（关门时才有）：挂在门框上，一眼看出没营业
             _doorHang = new GameObject("DoorClosedHang");
             _doorHang.transform.SetParent(_root, false);
@@ -644,32 +644,60 @@ namespace PCShopSell.Game.Runtime
             Prims.Box(_doorHang.transform, "Tape", new Vector3(doorX, 0.85f, -0.1f), new Vector3(1.34f, 0.07f, 0.03f), Mats.Lit(new Color(0.9f, 0.25f, 0.2f), 0.2f));
             Prims.Box(_doorHang.transform, "Tape2", new Vector3(doorX, 0.55f, -0.1f), new Vector3(1.34f, 0.07f, 0.03f), Mats.Lit(new Color(0.95f, 0.95f, 0.95f), 0.2f));
 
-            BuildDecor(w, d, doorX);
+            if (district == 0) BuildDecor(w, d, doorX);
+            else DistrictRoomArt.Plant(_root, new Vector3(doorX+1.28f,0,.36f),.82f);
+            if(district==0) SuburbanRoomFinish.RollerDoor(_root,doorX);
+            else
+            {
+                DistrictRoomArt.Box(_root,"门头横框",doorX,2.28f,-.05f,1.52f,.075f,.105f,doorPost);
+                var leaf=DistrictRoomArt.Group(_root,"向外开启的店门",new Vector3(doorX-.68f,0,-.10f),76f);
+                var glazing=DistrictFinishes.VillaPane(true);
+                DistrictRoomArt.Box(leaf,"门扇",.5f,1.06f,0,.99f,2.11f,.025f,glazing);
+                foreach(float y in new[]{.10f,2.12f}) DistrictRoomArt.Box(leaf,"扇框",.5f,y,0,1.01f,.065f,.063f,doorPost);
+                DistrictRoomArt.Box(leaf,"锁边",.98f,1.1f,0,.055f,2.11f,.063f,doorPost);
+                DistrictRoomArt.Box(leaf,"拉手",.88f,1.06f,-.06f,.028f,.36f,.036f,doorPost);
+            }
             BuildEmergencyFixture();
 
-            _ceilingLit = Mats.Glow(ArtDirection.Cream, new Color(2.3f, 1.65f, .8f), false);
+            _ceilingLit = district==0 ? Mats.Glow(ArtDirection.Hex("EEE8D6"),new Color(.86f,.80f,.68f),false)
+                : Mats.Glow(ArtDirection.Cream, new Color(2.3f, 1.65f, .8f), false);
             _ceilingDark = Mats.Lit(new Color(.47f, .46f, .42f));
-            int lampsX = Mathf.Max(1, Mathf.CeilToInt(w / 6f)), lampsZ = Mathf.Max(1, Mathf.CeilToInt(d / 6f));
-            for (int lx = 0; lx < lampsX; lx++)
-            for (int lz = 0; lz < lampsZ; lz++)
+            if(district==0)
             {
-                var lampGo = new GameObject("CeilingLight");
-                lampGo.transform.SetParent(_root, false);
-                lampGo.transform.localPosition = new Vector3(w * (lx + 0.5f) / lampsX, 2.8f, d * (lz + 0.5f) / lampsZ);
-                var lamp = lampGo.AddComponent<Light>();
-                lamp.type = LightType.Point;
-                lamp.range = 9f;
-                lamp.intensity = lampsX * lampsZ > 1 ? 1.6f : 2.2f;
-                lamp.color = new Color(1f, 0.87f, 0.66f);
-                _shopCeilingLampMeshes.Add(Prims.Box(lampGo.transform, "Steel light housing", Vector3.zero, new Vector3(.7f,.11f,.28f), Mats.Lit(ArtDirection.Ink,.4f,.5f)));
-                var diffuser = Prims.Box(lampGo.transform, "Warm diffuser", new Vector3(0,-.06f,0), new Vector3(.58f,.02f,.2f), _ceilingLit);
-                _shopCeilingLampMeshes.Add(diffuser);
-                _ceilingDiffusers.Add(diffuser.GetComponent<Renderer>());
-                _ceilingLights.Add(lamp);
+                SuburbanRoomFinish.Lamps(_root.Find("后墙"),w,_shopCeilingLampMeshes,_ceilingDiffusers,_ceilingLights,_ceilingLit);
+                SuburbanRoomFinish.Lamps(_root.Find("侧墙"),d,_shopCeilingLampMeshes,_ceilingDiffusers,_ceilingLights,_ceilingLit);
+            }
+            else
+            {
+                int lampsX = Mathf.Max(1, Mathf.CeilToInt(w / 6f)), lampsZ = Mathf.Max(1, Mathf.CeilToInt(d / 6f));
+                for (int lx = 0; lx < lampsX; lx++)
+                for (int lz = 0; lz < lampsZ; lz++)
+                {
+                    var lampGo = new GameObject("CeilingLight");
+                    lampGo.transform.SetParent(_root, false);
+                    // Fix lights to a wall bracket or cove, leaving the cutaway ceiling open.
+                    float along = w*(lx+.5f)/lampsX;
+                    bool side = lz%2==1;
+                    lampGo.transform.localPosition = side
+                        ? new Vector3(w-.14f,2.65f,d*(lx+.5f)/lampsX)
+                        : new Vector3(along,2.65f,d-.15f);
+                    if(side) lampGo.transform.localRotation=Quaternion.Euler(0,90,0);
+                    var lamp = lampGo.AddComponent<Light>();
+                    lamp.type = LightType.Point;
+                    lamp.range = 9f;
+                    lamp.intensity = lampsX * lampsZ > 1 ? 1.6f : 2.2f;
+                    lamp.color = new Color(1f, 0.87f, 0.66f);
+                    _shopCeilingLampMeshes.Add(Prims.Box(lampGo.transform, "Steel light housing", Vector3.zero, new Vector3(district==0?.78f:.22f,.10f,.22f), Mats.Lit(ArtDirection.Ink,.4f,.5f)));
+                    var diffuser = Prims.Box(lampGo.transform, "Warm diffuser", new Vector3(0,-.06f,0), new Vector3(district==0?.72f:.17f,.03f,.175f), _ceilingLit);
+                    _shopCeilingLampMeshes.Add(diffuser);
+                    _ceilingDiffusers.Add(diffuser.GetComponent<Renderer>());
+                    _ceilingLights.Add(lamp);
+                }
             }
 
             // 铺子租下来是空的：货架、收银台、展示桌、装机操作台都是玩家自己买、自己摆的家具，
             // 摆好后由 RebuildFixtures 从布局里认出来（顾客逛哪、排队站哪、老板站哪都跟着摆放走）。
+            BatchFixedShell();
             _owner = Prims.Figure(_root, "Owner", ArtDirection.Clay, new Color(0.95f, 0.8f, 0.65f), 1.05f, FigureAppearance.Player);
             _owner.transform.localPosition = new Vector3(_doorX = doorX, 0, 0.9f);
             _owner.transform.localRotation = Quaternion.LookRotation(Vector3.forward);
@@ -680,6 +708,33 @@ namespace PCShopSell.Game.Runtime
             _queueDir = Vector3.back;
         }
 
+        private void BatchFixedShell()
+        {
+            if (!Application.isPlaying) return;
+            // 在人物、可摆家具和车辆创建之前，只合批固定房壳。开关灯、门牌和
+            // 应急灯保留独立渲染；家具编辑、人物动作和街边车流不能进入静态批次。
+            var changing = new HashSet<Renderer>(_ceilingDiffusers);
+            foreach (var go in new[] { _signOpen, _signClosed, _doorHang, _emergencyFixture })
+                if (go != null) foreach (var renderer in go.GetComponentsInChildren<Renderer>(true)) changing.Add(renderer);
+            var fixedObjects = _root.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => !changing.Contains(r) && r.GetComponent<TextMesh>() == null
+                    && r.GetComponent<MeshFilter>()?.sharedMesh?.isReadable == true
+                    && r.sharedMaterials.All(m => m != null && m.renderQueue < 3000))
+                .Select(r => r.gameObject).ToArray();
+            if (fixedObjects.Length > 1)
+            {
+                var originalMeshes = new HashSet<Mesh>(fixedObjects.Select(go => go.GetComponent<MeshFilter>().sharedMesh));
+                StaticBatchingUtility.Combine(fixedObjects, _root.gameObject);
+                var generated = fixedObjects.Select(go => go.GetComponent<MeshFilter>().sharedMesh)
+                    .Where(mesh => mesh != null && !originalMeshes.Contains(mesh)).Distinct().ToArray();
+                if (generated.Length > 0)
+                {
+                    var owner = _root.gameObject.AddComponent<CityLandscapeResources>();
+                    foreach (var mesh in generated) owner.Owned.Add(mesh);
+                }
+            }
+        }
+
         private Color ItemColor()
         {
             Color[] c = { new Color(0.85f, 0.2f, 0.2f), new Color(0.2f, 0.4f, 0.85f), new Color(0.15f, 0.15f, 0.15f), new Color(0.9f, 0.9f, 0.92f), new Color(0.2f, 0.7f, 0.4f) };
@@ -688,7 +743,12 @@ namespace PCShopSell.Game.Runtime
 
         public void SetActive(bool on)
         {
-            if (!on) Hook(null);
+            if (!on)
+            {
+                Hook(null);
+                HookShopInteractions(null);
+                ReleaseStagedPayer();
+            }
             _root.gameObject.SetActive(on);
             if (!on && _wasOn)
             {
@@ -1136,6 +1196,8 @@ namespace PCShopSell.Game.Runtime
             if (_staffLayoutSignature != signature)
             {
                 _staffLayoutSignature = signature;
+                _staffWorkPoints.Clear();
+                _salesGreeters.Clear();
                 var ids = new HashSet<string>(staff.Select(e => e.Person.Id));
                 foreach (string id in _staffFigures.Keys.Where(id => !ids.Contains(id)).ToArray())
                 {
@@ -1157,18 +1219,29 @@ namespace PCShopSell.Game.Runtime
                     if (!_staffFigures.TryGetValue(employee.Person.Id, out var figure))
                     {
                         figure = Prims.FigureForPerson(_root, "ShopEmployee_" + employee.Person.Id,
-                            CrowdView.PersonClothing(personId), new Color(.95f, .8f, .65f), 1f, personId);
+                            CrowdView.PersonClothing(personId), new Color(.95f, .8f, .65f), 1f, personId,
+                            recruitAppearance: session.CityPerson(personId)?.RecruitAppearance ?? 0);
                         figure.AddComponent<CityPersonMarker>().PersonId = personId;
                         CityNpcClothing.Apply(figure, session, personId);
                         _staffFigures.Add(employee.Person.Id, figure);
                     }
+                    if (employee.Role == EmployeeRole.Salesperson) _salesGreeters.Add(figure);
                     bool atUsedDesk = employee.Role == EmployeeRole.Appraiser && usedDesk != null;
                     bool buyer = employee.Role == EmployeeRole.Buyer;
                     var repairBench = employee.Role == EmployeeRole.Repairer && repairBenches.Length > 0
                         ? repairBenches[repairerIndex++ % repairBenches.Length]
                         : employee.Role == EmployeeRole.ModelPainter && paintBenches.Length > 0
                             ? paintBenches[painterIndex++ % paintBenches.Length] : null;
-                    var preferred = repairBench != null ? UsedDeskStand(repairBench, seller: false)
+                    var station = repairBench ?? (atUsedDesk ? usedDesk : null);
+                    if (station != null)
+                    {
+                        // Repair and paint benches have a raised back panel. Work from the open side.
+                        var depth = (float)FurnitureCatalog.Get(station.Id).Depth;
+                        var edge = new Vector3(0, .83f, (repairBench != null ? -1 : 1) * (depth * .5f - .05f));
+                        var workPoint = UsedDeskCenter(station) + Quaternion.Euler(0, 90f * station.Rot, 0) * edge;
+                        _staffWorkPoints[employee.Person.Id] = _root.TransformPoint(workPoint);
+                    }
+                    var preferred = repairBench != null ? UsedDeskStand(repairBench, seller: true)
                         : atUsedDesk ? UsedDeskStand(usedDesk, seller: false)
                         : employee.Role == EmployeeRole.Cashier ? _clerkStand
                         : employee.Role == EmployeeRole.Assembler ? _assemblerStand
@@ -1327,12 +1400,14 @@ namespace PCShopSell.Game.Runtime
 
         public void Update(GameSession s, float dt, float realDt)
         {
+            HookShopInteractions(s);
+            _visitedAddress=null;
             var climateShop=s.ShopAt(s.PlayerShopPlace.Id);
             bool showUpgradeClimate=climateShop!=null&&climateShop.Upgrades.Contains(ShopUpgrades.AirCon)&&!climateShop.Layout.Any(p=>p.Id=="aircon"||p.Id=="aircon_large");
             if(showUpgradeClimate&&_upgradeClimate==null)
             {
                 var def=FurnitureCatalog.Get("aircon");
-                _upgradeClimate=FurnitureVisuals.Build(_root,def,false);
+                _upgradeClimate=FurnitureVisuals.Build(_root, def, false, district: District);
                 FurnitureVisuals.Place(_upgradeClimate,def,new PlacedFurniture{Id="aircon",X=Width*.7,Z=Depth},s.ShopRoom);
                 var marker=_upgradeClimate.AddComponent<PlacedVisual>();marker.Index=-1;marker.FurnitureId="aircon";
                 // A wall device needs a narrow click volume; it never blocks walking.
@@ -1340,7 +1415,7 @@ namespace PCShopSell.Game.Runtime
             }
             if(_upgradeClimate!=null)_upgradeClimate.SetActive(showUpgradeClimate);
             if (_leaveReasons.Count > 200) _leaveReasons.Clear();
-            if (_payChannels.Count > 200) _payChannels.Clear();
+            if (_payments.Count > 200) _payments.Clear();
             _now += realDt;
             _emotes.Clear();
             if (_dressed != s.EquippedOutfit)
@@ -1358,12 +1433,14 @@ namespace PCShopSell.Game.Runtime
                 CancelCheckoutWalk();
             }
             if (_fxVersion != _decor.Version) RebuildFixtures();
+            SyncSelfCheckout(shop);
             _owner.SetActive(s.InPlayerShop);
             UpdateNearbyShelf(s.InPlayerShop);
             bool building = shop.Orders.Count > 0;
             foreach (GameObject g in _buildGlow) g.SetActive(building);
             UpdatePetBoardingView(s, realDt);
             UpdateStaff(s);
+            UpdatePetCareInteraction(s);
             UpdateSpecialBusinessVisuals(s, dt);
             UpdateRestaurantPlayer(s);
             UpdateRestaurantStockWarning(s);
@@ -1374,87 +1451,16 @@ namespace PCShopSell.Game.Runtime
             if (_stockTimer <= 0)
             {
                 _stockTimer = 0.25f;
-                var counts = new Dictionary<(PartCategory, bool), int>();
-                void Bump((PartCategory, bool) k, int d) => counts[k] = Mathf.Max(0, (counts.TryGetValue(k, out int n0) ? n0 : 0) + d);
-                // 只数货架上摆着的（后仓里的不算）
-                foreach (PartCategory cat in PartCatalog.Categories)
-                    foreach (var line in shop.ShelfFillOf(cat).Parts)
-                        Bump((cat, line.Boxed), line.Count);
-                var goodsOn = new Dictionary<string, int>();
-                void BumpGoods(string kind, int d)
-                {
-                    if (kind != null) goodsOn[kind] = Mathf.Max(0, (goodsOn.TryGetValue(kind, out int g0) ? g0 : 0) + d);
-                }
-                foreach (ShelfKind gk in ShelfKinds.GoodsKinds)
-                    foreach (var kv in shop.ShelfFillOf(gk).Goods) BumpGoods(gk.Id, kv.Value);
-                var resaleProducts=shop.ShelfFillOf(ShelfKinds.Get("secondhand")).Resale.Select(o=>o.Product).ToList();
-                int resaleOffset=0;
-                BumpGoods("secondhand",resaleProducts.Count);
-                // 顾客还在走去拿货的路上：货架上还摆着；正在走去放回去的：货架上还没有
+                RefreshShelfModels(shop);
                 var pcs = new List<int>(shop.DisplayPcs);
-                foreach (Visitor pv in _visitors.Values)
-                    if (pv.Phase == 1)
-                    {
-                        if (pv.DisplayPc) pcs.Add(pv.PcTier);
-                        else if (pv.IsGoods)
-                        {
-                            BumpGoods(pv.GoodsKind, 1);
-                            if(pv.GoodsKind=="secondhand")
-                            {
-                                var item=s.SpecialBusiness(s.CurrentShop.Place.Id).Used.FirstOrDefault(i=>i.Id==pv.ResaleId);
-                                if(item!=null)resaleProducts.Add(item.Product);
-                            }
-                        }
-                        else Bump((pv.ItemCat, pv.ItemBoxed), 1);
-                    }
-                foreach (Visitor pv in _leaving)
-                    if (pv.DropFirst && !pv.Dropped)
-                    {
-                        if (pv.DisplayPc) pcs.Remove(pv.PcTier);
-                        else if (pv.IsGoods) BumpGoods(pv.GoodsKind, -1);
-                        else Bump((pv.ItemCat, pv.ItemBoxed), -1);
-                    }
+                foreach (var v in _visitors.Values) if (v.Phase == 1 && v.DisplayPc) pcs.Add(v.PcTier);
+                foreach (var v in _leaving) if (v.DropFirst && !v.Dropped && v.DisplayPc) pcs.Remove(v.PcTier);
                 pcs.Sort();
                 for (int i = 0; i < _pcSlots.Count; i++)
                 {
                     bool on = i < pcs.Count;
                     _pcSlots[i].Root.SetActive(on);
                     if (on) ShopFixtures.SetSlotTier(_pcSlots[i], pcs[i]);
-                }
-                foreach (ShelfDisplay sh in _shelves.OrderByDescending(display=>display.IsDisplay))
-                {
-                    if (sh.Unset) continue; // 没设置摆什么：空架子
-                    // 同一类货有几个货架，货就摊给它们（每个显示一份）
-                    int same = 0;
-                    foreach (ShelfDisplay o in _shelves)
-                        if (o.KindId == sh.KindId) same++;
-                    same = Mathf.Max(1, same);
-                    if (sh.Goods)
-                    {
-                        // 杂货架：这类杂货一共几件就亮几件（最多摆满三层）
-                        int goodsTotal = goodsOn.TryGetValue(sh.KindId, out int gt) ? Mathf.Min(gt,Mathf.Min(sh.MaxItems,sh.GoodsItems.Count)) : 0;
-                        goodsOn[sh.KindId]=Mathf.Max(0,(goodsOn.TryGetValue(sh.KindId,out int left)?left:0)-goodsTotal);
-                        if (sh.EmptyMark != null) sh.EmptyMark.SetActive(goodsTotal == 0);
-                        for (int i = 0; i < sh.GoodsItems.Count; i++) sh.GoodsItems[i].SetActive(i < goodsTotal);
-                        if(sh.KindId=="secondhand")
-                            for(int i=0;i<goodsTotal;i++)
-                            {
-                                int product=resaleOffset<resaleProducts.Count?resaleProducts[resaleOffset]:0;resaleOffset++;
-                                var model=sh.GoodsItems[i].transform;
-                                for(int j=0;j<model.childCount;j++)model.GetChild(j).gameObject.SetActive(j==product);
-                            }
-                        continue;
-                    }
-                    int boxedHave = counts.TryGetValue((sh.Category, true), out int bh) ? bh : 0;
-                    int looseHave = counts.TryGetValue((sh.Category, false), out int lh) ? lh : 0;
-                    // 整盒摆在最上层，散件摆在下面两层；一件都没有就板上全空，亮红色“缺货”条
-                    int showBoxed = Mathf.Min(sh.MaxItems,Mathf.Min(sh.BoxedItems.Count, boxedHave));
-                    int showLoose = Mathf.Min(Mathf.Max(0,sh.MaxItems-showBoxed),Mathf.Min(sh.LooseItems.Count, looseHave));
-                    counts[(sh.Category,true)]=Mathf.Max(0,boxedHave-showBoxed);
-                    counts[(sh.Category,false)]=Mathf.Max(0,looseHave-showLoose);
-                    if (sh.EmptyMark != null) sh.EmptyMark.SetActive(boxedHave + looseHave == 0);
-                    for (int i = 0; i < sh.BoxedItems.Count; i++) sh.BoxedItems[i].SetActive(i < showBoxed);
-                    for (int i = 0; i < sh.LooseItems.Count; i++) sh.LooseItems[i].SetActive(i < showLoose);
                 }
             }
             Hook(shop);
@@ -1469,6 +1475,7 @@ namespace PCShopSell.Game.Runtime
                 alive.Add(c.Id);
                 if (!_visitors.TryGetValue(c.Id, out Visitor v))
                 {
+                    using var timing = PCShopSell.Core.Common.RuntimePerformanceProbe.Measure("View.NewShopCustomer");
                     string profile = ProfileOf(c, out Color shirt);
                     float shade = 0.85f + (c.Id * 37 % 100) / 100f * 0.3f;
                     var person = s.CityPerson(c.PersonId);
@@ -1478,7 +1485,7 @@ namespace PCShopSell.Game.Runtime
                     {
                         Go = Prims.FigureForPerson(_root, "Customer" + c.Id, new Color(shirt.r * shade, shirt.g * shade, shirt.b * shade),
                             person != null ? skins[0] : skins[c.Id % skins.Length], person != null ? .95f : .9f + (c.Id * 53 % 100) / 100f * .15f,
-                            person?.Id),
+                            person?.Id, recruitAppearance: person?.RecruitAppearance ?? 0),
                         Profile = profile, PersonId = c.PersonId,
                     };
                     v.Go.transform.position = StreetSpawn();
@@ -1492,6 +1499,7 @@ namespace PCShopSell.Game.Runtime
                     v.Bubble = Prims.Shape(PrimitiveType.Sphere, v.Go.transform, "Bubble", new Vector3(0, 1.85f, 0), Vector3.one * 0.28f,
                         Mats.Glow(new Color(1f, 0.8f, 0.1f), new Color(3f, 2.2f, 0.2f), false));
                     v.Build = c.Intent == CustomerIntent.Build;
+                    v.Motion = v.Go.GetComponent<FigureMotion>();
                     v.Want = c.DesiredCategory;
                     v.Target = CustomerBrowseSpot(c, shop, _door);
                     v.BrowseTimer = .8f + (float)_rng.NextDouble() * .6f;
@@ -1509,44 +1517,71 @@ namespace PCShopSell.Game.Runtime
                         v.DisplayPc = c.DisplayTier >= 0;
                         v.IsGoods = c.GoodsId != null || c.ResaleId>0;
                         v.ResaleId = c.ResaleId;
+                        v.StockModel = c.GoodsId ?? c.Item?.Id;
+                        if (c.ResaleId > 0)
+                        {
+                            var item = s.SpecialBusiness(s.CurrentShop.Place.Id).Used.FirstOrDefault(i => i.Id == c.ResaleId);
+                            if (item != null) v.StockModel = ResaleModel(GameSession.UsedItemPortrait(item), item.Product);
+                        }
                         if (v.DisplayPc)
                         {
                             v.PcTier = c.DisplayTier;
                             v.PickSpot = NearestDeskSpot(v.Go.transform.position);
                         }
-                        else if (v.IsGoods)
-                        {
-                            v.GoodsKind = c.ResaleId>0?"secondhand":ShelfKinds.ForGift(c.GoodsId)?.Id;
-                            v.PickSpot = Jitter(GoodsShelfSpot(v.GoodsKind, v.Go.transform.position));
-                        }
                         else
                         {
-                            v.ItemCat = c.Item.Category;
-                            v.ItemBoxed = c.ItemBoxed;
-                            v.PickSpot = Jitter(ShelfSpotFor(v.ItemCat, v.Go.transform.position));
+                            if (v.IsGoods) v.GoodsKind = c.ResaleId > 0 ? "secondhand" : ShelfKinds.ForGift(c.GoodsId)?.Id;
+                            else
+                            {
+                                v.ItemCat = c.Item.Category;
+                            }
+                            string kindId = v.IsGoods ? v.GoodsKind : ShelfKinds.ForCategory(v.ItemCat).Id;
+                            int shelf = c.PickupShelfIndex.HasValue
+                                ? _shelves.FindIndex(sh => sh.LayoutIndex == c.PickupShelfIndex.Value
+                                    && sh.KindId == kindId && sh.IsDisplay == c.FromDisplay)
+                                : -1;
+                            v.PickLayout = shelf >= 0 ? _shelves[shelf].LayoutIndex : -1;
+                            Vector3 from = v.Go.transform.position;
+                            v.PickSpot = Jitter(shelf >= 0 ? _shelfSpots[shelf]
+                                : v.IsGoods ? GoodsShelfSpot(kindId, from) : ShelfSpotFor(v.ItemCat, from));
                         }
                         v.Target = v.PickSpot;
                         v.Phase = 1;
                     }
                     if (v.Phase == 1 && Reached(v))
                     {
-                        ShowHeld(v);
-                        v.Phase = 2;
+                        if (!v.Taking)
+                        {
+                            v.Taking = true;
+                            PlayShelfInteraction(v, FigureInteraction.Take);
+                        }
+                        if (v.Motion.InteractionContact)
+                        {
+                            ShowHeld(v);
+                            v.Phase = 2;
+                        }
                     }
                     if (v.Phase == 2) v.Target = QueueSpot(qi);
                 }
                 else if (v.Phase == 0 && Reached(v))
                 {
                     // 逛：站一会儿，再挪到别的货架前看看
+                    if (!v.Looking)
+                    {
+                        PlayShelfInteraction(v, FigureInteraction.Look);
+                        v.Looking = true;
+                    }
                     v.BrowseTimer -= s.Time.IsRunning ? realDt * s.Time.Speed : 0;
                     if (v.BrowseTimer <= 0)
                     {
                         v.LookedAtShelf = true;
+                        v.Looking = false;
                         v.BrowseTimer = 1f + (float)_rng.NextDouble() * 2f;
                         v.Target = CustomerBrowseSpot(c, shop, v.Go.transform.position);
                     }
                 }
-                Move(v, dt);
+                if (!v.Motion.InteractionPlaying) Move(v, dt);
+                if (dt > 0 && _salesGreeters.Count != 0) GreetArrivingCustomer(v);
                 var visiblePerson = s.CityPerson(c.PersonId);
                 if (visiblePerson != null) _emotes.Add(new EmoteInfo { Pos = v.Go.transform.position + Vector3.up * 2.45f,
                     Text = visiblePerson.Name, PersonId = c.PersonId, Color = new Color(.12f, .2f, .17f), Size = 17 });
@@ -1585,8 +1620,26 @@ namespace PCShopSell.Game.Runtime
                 Kill.It(v.Go.GetComponent<Collider>());
                 // 付了钱的拿着货走；等烦了 / 关门 / 嫌贵的，先把货放回货架再走
                 bool paid = !_leaveReasons.ContainsKey(id);
-                if (paid && v.Spend != null)
-                    _pops.Add(new Pop { Start = _counterFront + new Vector3(-0.4f, 1.8f, 0), Text = "+" + v.Spend + (_payChannels.TryGetValue(id, out PayChannel pc) ? " " + PayText(pc) : ""), T0 = _now });
+                if (_payments.Remove(id, out var payment))
+                {
+                    bool anonymous = string.IsNullOrEmpty(v.PersonId);
+                    Vector3 payStand = payment.Channel == PayChannel.SelfCheckout ? SelfCheckoutStand() : QueueSpot(0);
+                    bool atPayment = PlanarDistance(v.Go.transform.position, payStand) <= .35f;
+                    if (_stagedPayer == null && _hasCounter && v.Go.transform.position.z >= Origin.z && (anonymous || atPayment))
+                    {
+                        _stagedPayer = v;
+                        v.PendingPayment = payment.Channel;
+                        v.PendingEmployeeCheckout = !payment.Player && payment.Channel != PayChannel.SelfCheckout;
+                        v.PaymentWalkUntil = _now + 2f;
+                        v.Via.Clear();
+                        v.Target = payStand;
+                    }
+                    if (payment.Channel != PayChannel.SelfCheckout && !v.PendingEmployeeCheckout)
+                        PlayCounterInteraction(s, FigureInteraction.Checkout, payment.Player);
+                    if (v.Spend != null)
+                        _pops.Add(new Pop { Start = _counterFront + new Vector3(-0.4f, 1.8f, 0),
+                            Text = "+" + v.Spend + " " + PayText(payment.Channel), T0 = _now });
+                }
                 else if (_leaveReasons.TryGetValue(id, out LeaveReason lr))
                 {
                     v.Emote = LeaveText(lr, out v.EmoteColor);
@@ -1598,12 +1651,11 @@ namespace PCShopSell.Game.Runtime
                     v.Via.Clear();
                     v.Target = v.PickSpot;
                 }
-                else SendOut(v);
+                else if (!v.PendingPayment.HasValue) SendOut(v);
                 _leaveReasons.Remove(id);
-                if (!string.IsNullOrEmpty(v.PersonId))
+                if (!string.IsNullOrEmpty(v.PersonId) && !v.PendingPayment.HasValue)
                 {
-                    // A person-bound view hands off to the authoritative returning street route.
-                    // Keeping the legacy anonymous exit animation would render the same person twice.
+                    // Person-bound models only stay to finish a visible counter interaction.
                     Kill.It(v.Go); continue;
                 }
                 _leaving.Add(v);
@@ -1611,12 +1663,47 @@ namespace PCShopSell.Game.Runtime
             for (int i = _leaving.Count - 1; i >= 0; i--)
             {
                 Visitor v = _leaving[i];
+                if (v.Motion.InteractionPlaying) continue;
                 Move(v, dt);
+                if (v.PendingPayment is PayChannel channel)
+                {
+                    bool atCounter = PlanarDistance(v.Go.transform.position, v.Target) <= .35f;
+                    if (!atCounter && _now < v.PaymentWalkUntil && _hasCounter) continue;
+                    v.PendingPayment = null;
+                    if (v.PendingEmployeeCheckout)
+                        PlayCounterInteraction(s, FigureInteraction.Checkout, player: false);
+                    if (atCounter && _hasCounter)
+                    {
+                        if (v.Phase >= 1 && v.Held == null) ShowHeld(v);
+                        Vector3 target = channel == PayChannel.SelfCheckout ? SelfCheckoutPoint() : CounterHandPoint(v.Go.transform);
+                        FigureInteraction gesture = channel == PayChannel.Cash ? FigureInteraction.Cash : FigureInteraction.Scan;
+                        FaceInteraction(v.Go.transform, target, gesture);
+                    }
+                    if (string.IsNullOrEmpty(v.PersonId)) SendOut(v);
+                    continue;
+                }
+                if (_stagedPayer == v)
+                {
+                    _stagedPayer = null;
+                    if (!string.IsNullOrEmpty(v.PersonId))
+                    {
+                        Kill.It(v.Go);
+                        _leaving.RemoveAt(i);
+                        continue;
+                    }
+                }
                 if (v.DropFirst && !v.Dropped && Reached(v))
                 {
+                    if (!v.ReturningItem)
+                    {
+                        v.ReturningItem = true;
+                        PlayShelfInteraction(v, FigureInteraction.PutBack);
+                        if (v.Motion.InteractionPlaying) continue;
+                    }
                     v.Dropped = true;
                     if (v.Held != null) Kill.It(v.Held);
                     v.Held = null;
+                    v.Motion.HoldItem(null);
                     SendOut(v);
                     continue;
                 }
@@ -1654,7 +1741,7 @@ namespace PCShopSell.Game.Runtime
             if (v.Phase == 1 && c.GoodsId != null)
                 return $"就要这个！\n<b>{c.ItemName}</b>\n<color={Ok}>{shop.GoodsPriceOf(c.GoodsId)}</color>";
             if (v.Phase == 1 && c.Item != null)
-                return $"就要这个！\n<b>{c.Item.Name}</b>（{(c.ItemBoxed ? "盒装" : "散件")}）\n<color={Ok}>{shop.PriceOf(c.Item, c.ItemBoxed)}</color>";
+                return $"就要这个！\n<b>{c.Item.Name}</b>\n<color={Ok}>{shop.PriceOf(c.Item)}</color>";
             string browsing = BrowseLine(v);
             if (c.Intent == CustomerIntent.Goods)
                 return "看看店里的" + RetailShopTypes.Name(shop.RetailKind).Replace("店", "商品") + "\n" + browsing;
@@ -1724,7 +1811,7 @@ namespace PCShopSell.Game.Runtime
         {
             bool via = v.Via.Count > 0;
             Vector3 goal = v.Via.Count > 0 ? v.Via[0] : v.Target;
-            bool indoorGoal = via ? goal.z >= Origin.z : !v.Leaving || v.DropFirst && !v.Dropped;
+            bool indoorGoal = via ? goal.z >= Origin.z : !v.Leaving || v.PendingPayment.HasValue || v.DropFirst && !v.Dropped;
             bool inside = v.Go.transform.position.z >= Origin.z;
             float pace = inside ? 1f : (float)Vehicles.WalkingSpeedMultiplier;
             float step = OwnerWalkSpeed*pace*(float)CityTravelTiming.NpcWalkSpeedFactor*dt/(float)TimeController.WorldRate;
@@ -1922,6 +2009,7 @@ namespace PCShopSell.Game.Runtime
         public void Destroy()
         {
             Hook(null);
+            HookShopInteractions(null);
             Clear();
             Kill.It(_root.gameObject);
         }
@@ -1929,6 +2017,9 @@ namespace PCShopSell.Game.Runtime
         public void Clear()
         {
             CancelCheckoutWalk();
+            _payments.Clear();
+            _petCareInteractions.Clear();
+            _stagedPayer = null;
             ClearUsedSellerFigures();
             ClearSpecialBusinessVisuals();
             foreach (var v in _visitors.Values) Kill.It(v.Go);

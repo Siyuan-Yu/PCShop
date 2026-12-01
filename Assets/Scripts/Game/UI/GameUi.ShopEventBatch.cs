@@ -16,26 +16,27 @@ namespace PCShopSell.Game.UI
                 || S.PendingEvent != null || S.OpeningAgencyGuidePending || OpeningMealRestricted || _ctrl.Placing || _ctrl.PetFocusActive)
                 return;
             var feedback = S.TakeCustomerFeedback();
-            if (feedback?.ComplaintTaskId != null)
-            {
-                if (S.PendingComplaint(feedback.ComplaintTaskId) != null) OpenComplaintFeedback(feedback.ComplaintTaskId);
-            }
-            else if (feedback?.Title == "顾客反馈") OpenComplaintResult(feedback.Body);
+            if (!string.IsNullOrEmpty(feedback?.ComplaintTaskId)) OpenComplaintFeedback(feedback.ComplaintTaskId);
+            else if (feedback?.Title is "顾客反馈" or GameSession.ComplaintResultTitle) OpenComplaintResult(feedback.Body);
             else if (feedback != null) Popup(feedback.Title, feedback.Body);
         }
 
         private void OpenComplaintResult(string result)
         {
-            OpenWindow("售后处理结果", 800, 680, w =>
+            OpenWindow(GameSession.ComplaintResultTitle, 800, 680, w =>
             {
+                w.DialogIllustration = BuildEventCg(w.Content, new EventCgFrame("event_complaint_closure"), 312);
                 Para(w.Content, Ui.EmphasizeReading(result), 19);
                 Ui.Size(Ui.Button(w.Content, "知道了", w.Close, 19, Ui.ButtonHot), -1, 44);
             }, fitContent: true);
         }
 
-        private void OpenComplaintFeedback(string id)
+        private void OpenComplaintFeedback(string id, Window tasksWindow = null)
         {
-            OpenWindow("顾客反馈", 800, 760, w =>
+            var current = S.PendingComplaint(id);
+            if (current == null) return;
+            string title = current.ComplaintInvestigated ? "顾客反馈 · 核实结果" : "顾客反馈";
+            OpenWindow(title, 880, 760, w =>
             {
                 var task = S.PendingComplaint(id);
                 if (task == null)
@@ -43,8 +44,7 @@ namespace PCShopSell.Game.UI
                     Para(w.Content, "这条反馈已经处理。", 19);
                     return;
                 }
-                var shop = S.ShopAt(task.ShopId);
-                Line(w.Content, shop != null ? S.ShopTitle(shop) : "原门店", 21, Ui.Accent);
+                w.DialogIllustration = BuildEventCg(w.Content, S.ComplaintFeedbackFrame(task), 280);
                 Para(w.Content, Ui.EmphasizeReading(task.Message), 19);
                 foreach (var choice in S.ComplaintChoices(id))
                 {
@@ -53,8 +53,23 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(w.Content, option.Text, () =>
                     {
                         string result = option.Apply(S);
-                        if (S.PendingComplaint(id) != null) w.Rebuild();
-                        else { w.Close(); OpenComplaintResult(result); }
+                        if (S.IsComplaintVerificationPending(id))
+                        {
+                            w.Close();
+                            tasksWindow?.Close();
+                            Toast(result);
+                        }
+                        else if (S.PendingComplaint(id) != null)
+                        {
+                            if (result != task.Message) Toast(result);
+                            w.Rebuild();
+                        }
+                        else
+                        {
+                            w.Close();
+                            tasksWindow?.Rebuild();
+                            OpenComplaintResult(result);
+                        }
                     }, 18, Ui.ButtonBg, enabled), -1, option.Text.Contains('\n') ? 52 : 44).Tip(enabled ? null : option.DisabledReason);
                 }
             }, fitContent: true);
@@ -115,7 +130,7 @@ namespace PCShopSell.Game.UI
             if (t.At > S.Clock.Now.TotalMinutes) status += " · " + new GameTimestamp(t.At);
             Line(w.Content, status, 17);
             if (t.Kind == "complaint" && t.Status == "待回应")
-                Ui.Size(Ui.Button(w.Content, "查看反馈并处理", () => OpenComplaintFeedback(t.Id), 18, Ui.ButtonHot), -1, 44);
+                Ui.Size(Ui.Button(w.Content, "查看反馈并处理", () => OpenComplaintFeedback(t.Id, w), 18, Ui.ButtonHot), -1, 44);
             if (t.Kind == "bank" && !t.Started)
             {
                 var row = Ui.Row(w.Content, 38, 8);
@@ -129,7 +144,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(row, "捐¥1,500", () => { S.DonateEventSubsidy(t.Id); w.Rebuild(); }, 17), 125, 38);
             }
             if (place != null && S.CurrentPlace != place && t.Kind is not ("claim" or "complaint" or "evening"))
-                Ui.Size(Ui.Button(w.Content, t.Kind == "bank" ? "前往银行" : "前往门店", () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18), -1, 42);
+                Ui.Size(Ui.Button(w.Content, t.Kind == "bank" ? "前往银行" : "前往门店", () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18, Ui.ButtonHot), -1, 42);
             if (!t.Started && t.Kind is "design" or "self-display" or "audit")
                 Ui.Size(Ui.Button(w.Content, t.Kind == "design" ? "开始布置 · ¥1,500 · 今日歇业" : t.Kind == "self-display" ? "打开装修 · 今日歇业" : t.Kind == "sample" ? "试用 · 10分钟" : "暂停接待，开始盘点", () =>
                 {

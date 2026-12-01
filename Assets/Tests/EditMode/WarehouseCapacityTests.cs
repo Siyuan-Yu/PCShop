@@ -39,8 +39,8 @@ namespace PCShopSell.Tests
             using(var s=Make(size))
             {
                 Assert.AreEqual(shelves,s.ShopShelfLimit);Assert.AreEqual(staff,s.ShopStaffLimit);
-                Assert.True(s.PlayerShop.Stock.CanAdd(PartCatalog.Get("cpu0"),true,100000));
-                Assert.AreEqual(int.MaxValue,s.PlayerShop.Stock.MaxAddable(PartCatalog.Get("cpu0"),true));
+                Assert.True(s.PlayerShop.Stock.CanAdd(PartCatalog.Get("cpu0"),100000));
+                Assert.AreEqual(int.MaxValue,s.PlayerShop.Stock.MaxAddable(PartCatalog.Get("cpu0")));
                 s.CurrentShop.Layout.Clear();
                 for(int i=0;i<shelves;i++)s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf,X=0,Z=0});
                 string error=s.PlacementError(true,FurnitureCatalog.Get(FurnitureCatalog.Shelf),new PlacedFurniture{Id=FurnitureCatalog.Shelf},-1);
@@ -122,10 +122,10 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.ShopBox,X=1,Z=1});
                 Assert.True(s.StoreInBox("furn:"+FurnitureCatalog.Shelf,1000));Assert.AreEqual(1000,s.ShopLocker.FurnitureCount(FurnitureCatalog.Shelf));
                 Assert.False(s.TakeFromBox("furn:"+FurnitureCatalog.Shelf,1000),"后仓不限，但背包承重仍限制取出数量");
-                var cpu=PartCatalog.Get("cpu0");s.PlayerShop.Stock.ForceAdd(cpu,true,10000);
+                var cpu=PartCatalog.Get("cpu0");s.PlayerShop.Stock.ForceAdd(cpu,10000);
                 s.PlayerShop.SetShelfCapacity(new Dictionary<string,double>{{"cpu",60}});
                 Assert.AreEqual(30,s.PlayerShop.ShelfFillOf(PartCategory.Cpu).Total);Assert.AreEqual(10000,s.PlayerShop.Stock.CountAll(cpu));
-                GameSessionTests.Teleport(s,"flat");s.Cargo.ForceAdd(cpu,true,5000);
+                GameSessionTests.Teleport(s,"flat");s.Cargo.ForceAdd(cpu,5000);
                 Assert.True(s.UnloadBackpack());Assert.AreEqual(5000,s.HomeBoxParts.CountAll(cpu));Assert.True(s.Cargo.IsEmpty);
             }
         }
@@ -135,7 +135,7 @@ namespace PCShopSell.Tests
             using(var s=Make())
             {
                 s.HomeTemp.AddGift(Gifts.Cig,1000);s.HomeTemp.AddFurniture(FurnitureCatalog.Shelf,50);
-                s.HomeTempParts.ForceAdd(PartCatalog.Get("cpu0"),true,2000);
+                s.HomeTempParts.ForceAdd(PartCatalog.Get("cpu0"),2000);
                 s.HomeTemp.Food.Ingredient.Add(new FoodBatch{Id="veg",Name="青菜",Count=7,ExpireDay=90,Chilled=true,ChilledDays=7});
                 s.ShopTemp.AddGift(Gifts.Cig,500);s.ShopTemp.Food.RiceKg=300;
                 using(var loaded=Reload(s))
@@ -189,7 +189,7 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                GameSessionTests.Teleport(s,"flat");s.HomeBoxParts.ForceAdd(PartCatalog.Get("cpu0"),true,100000);
+                GameSessionTests.Teleport(s,"flat");s.HomeBoxParts.ForceAdd(PartCatalog.Get("cpu0"),100000);
                 s.HomeBox.AddFurniture(FurnitureCatalog.Shelf,10000);
                 var root=new GameObject("WarehouseUiRegression");root.SetActive(false);
                 var controller=root.AddComponent<PCShopSell.Game.GameController>();
@@ -225,7 +225,7 @@ namespace PCShopSell.Tests
                 s.CurrentShop.AutoBuild=true;CityTestPeople.AtAssignedWork(s,a);CityTestPeople.AtAssignedWork(s,b);
                 var orders=new[]{new BuildOrder(1,0,Money.FromYuan(3000),s.Clock.Now,s.Clock.Now.AddMinutes(600)),new BuildOrder(2,0,Money.FromYuan(3000),s.Clock.Now,s.Clock.Now.AddMinutes(600))};
                 s.PlayerShop.RestoreOrders(orders,3);s.PlayerShop.Stock.Clear();
-                foreach(var part in PartCatalog.BuildList(0))s.PlayerShop.Stock.ForceAdd(part,true,2);
+                foreach(var part in PartCatalog.BuildList(0))s.PlayerShop.Stock.ForceAdd(part,2);
                 var cash=s.Ledger.Balance;s.AdvanceClock(1);
                 Assert.True(orders.All(o=>o.PartsReserved));Assert.True(orders.All(o=>o.EmployeeMinutesLeft==89));
                 s.AdvanceClock(90);Assert.Zero(s.PlayerShop.Orders.Count);

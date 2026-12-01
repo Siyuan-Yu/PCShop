@@ -14,7 +14,7 @@ namespace PCShopSell.Game.Runtime
         private readonly Transform _court, _stage, _ball, _player, _keeper, _net;
         private readonly Transform _guide, _reticle;
         private readonly Transform[] _dashes = new Transform[14];
-        private readonly List<GameObject> _basketballProps = new List<GameObject>();
+        private readonly List<GameObject> _hiddenProps = new List<GameObject>();
         private readonly Camera _camera;
         private readonly FigureMotion _playerMotion, _keeperMotion;
         private readonly float _goalZ, _spotZ;
@@ -26,17 +26,17 @@ namespace PCShopSell.Game.Runtime
             _spotZ = _goalZ - FootballGoalDistance;
             foreach (Transform child in _court)
             {
-                if (!child.gameObject.activeSelf || !BasketballProp(child.name)) continue;
-                _basketballProps.Add(child.gameObject);
+                if (!child.gameObject.activeSelf || !CameraObstruction(child.name)) continue;
+                _hiddenProps.Add(child.gameObject);
                 child.gameObject.SetActive(false);
             }
 
             _stage = Child(_court, "FootballPenaltyPractice");
             _net = Child(_stage, "GoalNet");
             _net.localPosition = FieldPoint(0, 0, _goalZ);
-            BuildGoal();
-            BuildMarkings();
-            _ball = BuildBall();
+            BuildGoal(_stage, _net);
+            BuildMarkings(_stage, _goalZ, _spotZ);
+            _ball = BuildBall(_stage);
 
             var shooter = Prims.Figure(_stage, "PenaltyPlayer", ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player);
             Prims.Dress(shooter, session.EquippedOutfit);
@@ -45,10 +45,11 @@ namespace PCShopSell.Game.Runtime
             _playerMotion.LocomotionEnabled = false;
 
             var personId = session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId;
+            var keeperPerson = session.CityPerson(personId);
             var keeper = personId == null
                 ? Prims.Figure(_stage, "PracticeKeeper", ArtDirection.Sage, ArtDirection.Cream, 1, FigureAppearance.Coach)
-                : Prims.FigureForPerson(_stage, session.CityPerson(personId)?.Name, CrowdView.PersonClothing(personId),
-                    ArtDirection.Cream, 1, personId);
+                : Prims.FigureForPerson(_stage, keeperPerson?.Name, CrowdView.PersonClothing(personId),
+                    ArtDirection.Cream, 1, personId, recruitAppearance: keeperPerson?.RecruitAppearance ?? 0);
             if (personId != null) CityNpcClothing.Apply(keeper, session, personId);
             _keeper = keeper.transform;
             _keeper.localRotation = Quaternion.Euler(0, 175f, 0);
@@ -59,13 +60,15 @@ namespace PCShopSell.Game.Runtime
             _camera.CopyFrom(worldCamera);
             _camera.enabled = false;
             _camera.orthographic = false;
-            _camera.fieldOfView = 44;
+            _camera.fieldOfView = 48;
             _camera.nearClipPlane = .15f;
             _camera.farClipPlane = 200f;
             _camera.targetTexture = texture;
             _camera.aspect = (float)texture.width / texture.height;
-            _camera.transform.position = _court.TransformPoint(new Vector3(-6.8f, 8, -.7f));
-            _camera.transform.LookAt(_court.TransformPoint(new Vector3(.1f, 1.1f, 8.45f)));
+            var shooterFeet = FieldPoint(.57f, 0, _spotZ - .65f);
+            _camera.transform.position = _court.TransformPoint(shooterFeet + new Vector3(-2.25f, 2.8f, -5.3f));
+            _camera.transform.LookAt(_court.TransformPoint(Vector3.Lerp(shooterFeet, _net.localPosition, .72f) + Vector3.up * .88f));
+            _camera.cullingMask &= ~(1 << ShopBeacon.StreetPropertyEffectLayer);
             var pipeline = _camera.GetUniversalAdditionalCameraData();
             var worldPipeline = worldCamera.GetUniversalAdditionalCameraData();
             pipeline.renderPostProcessing = worldPipeline.renderPostProcessing;
@@ -147,59 +150,72 @@ namespace PCShopSell.Game.Runtime
                 _stage.gameObject.SetActive(false);
                 Kill.It(_stage.gameObject);
             }
-            foreach (var prop in _basketballProps)
+            foreach (var prop in _hiddenProps)
                 if (prop != null) prop.SetActive(true);
         }
 
-        private void BuildGoal()
+        internal static void BuildGoal(Transform stage, Transform net)
         {
             var frame = Mats.Lit(ArtDirection.Cream);
             var cord = Mats.Lit(ArtDirection.Hex("AEBBB2"));
-            Vector3 Front(float x, float y, float depth = 0) => FieldPoint(x, y, _goalZ + depth);
+            Vector3 Front(float x, float y, float depth = 0) => net.localPosition + new Vector3(x, y, depth);
 
             foreach (float side in new[] { -FootballGoalHalfWidth, FootballGoalHalfWidth })
             {
-                Rod(_stage, Front(side, 0), Front(side, FootballGoalHeight), .11f, frame);
-                Rod(_stage, Front(side, .03f), Front(side, .03f, NetDepth), .08f, frame);
-                Rod(_stage, Front(side, FootballGoalHeight), Front(side, .05f, NetDepth), .07f, frame);
+                Rod(stage, Front(side, 0), Front(side, FootballGoalHeight), .11f, frame);
+                Rod(stage, Front(side, .03f), Front(side, .03f, NetDepth), .08f, frame);
+                Rod(stage, Front(side, FootballGoalHeight), Front(side, .05f, NetDepth), .07f, frame);
                 for (int i = 1; i < 4; i++)
                 {
                     float t = i / 4f;
-                    Rod(_net, new Vector3(side, FootballGoalHeight * t, 0),
+                    Rod(net, new Vector3(side, FootballGoalHeight * t, 0),
                         new Vector3(side, FootballGoalHeight * t, NetDepth * (1 - t)), .018f, cord);
                 }
             }
-            Rod(_stage, Front(-FootballGoalHalfWidth, FootballGoalHeight),
+            Rod(stage, Front(-FootballGoalHalfWidth, FootballGoalHeight),
                 Front(FootballGoalHalfWidth, FootballGoalHeight), .11f, frame);
             for (int i = 1; i < 17; i++)
             {
                 float x = Mathf.Lerp(-FootballGoalHalfWidth, FootballGoalHalfWidth, i / 17f);
-                Rod(_net, new Vector3(x, FootballGoalHeight, 0), new Vector3(x, 0, NetDepth), .021f, cord);
+                Rod(net, new Vector3(x, FootballGoalHeight, 0), new Vector3(x, 0, NetDepth), .021f, cord);
             }
             for (int i = 0; i <= 7; i++)
             {
                 float t = i / 7f;
                 float y = FootballGoalHeight * t, depth = NetDepth * (1 - t);
-                Rod(_net, new Vector3(-FootballGoalHalfWidth, y, depth),
+                Rod(net, new Vector3(-FootballGoalHalfWidth, y, depth),
                     new Vector3(FootballGoalHalfWidth, y, depth), .021f, cord);
             }
         }
 
-        private void BuildMarkings()
+        internal static void BuildPracticeGround(Transform root, float width, float depth)
+        {
+            Prims.Box(root, "PracticeTurf", new Vector3(0,.11f,depth/2), new Vector3(width-1,.04f,depth-.4f),
+                DistrictFinishes.Tile("venueFairway", new Vector2(width/4,depth/4), ArtDirection.Hex("84AB86")));
+            var layout = Child(root, "PenaltyEquipment");
+            var net = Child(layout, "GoalNet");
+            float goal = depth - 2.1f, spot = goal - FootballGoalDistance;
+            net.localPosition = FieldPoint(0,0,goal);
+            BuildGoal(layout, net);
+            BuildMarkings(layout, goal, spot);
+            BuildBall(layout).localPosition = FieldPoint(0,FootballBallRadius,spot);
+        }
+
+        private static void BuildMarkings(Transform stage, float goal, float spot)
         {
             const float halfWidth = 4.2f;
             const float depth = 3.9f;
             var paint = Mats.Unlit(ArtDirection.Cream);
             foreach (float x in new[] { -halfWidth, halfWidth })
-                Prims.Box(_stage, "PenaltyAreaLine", FieldPoint(x, 0, _goalZ - depth / 2), new Vector3(.075f, .017f, depth), paint);
-            foreach (float z in new[] { _goalZ, _goalZ - depth })
-                Prims.Box(_stage, "PenaltyAreaLine", FieldPoint(0, 0, z), new Vector3(halfWidth * 2, .017f, .075f), paint);
-            Prims.Shape(PrimitiveType.Cylinder, _stage, "PenaltySpot", FieldPoint(0, 0, _spotZ), new Vector3(.24f, .012f, .24f), paint);
+                Prims.Box(stage, "PenaltyAreaLine", FieldPoint(x, 0, goal - depth / 2), new Vector3(.075f, .017f, depth), paint);
+            foreach (float z in new[] { goal, goal - depth })
+                Prims.Box(stage, "PenaltyAreaLine", FieldPoint(0, 0, z), new Vector3(halfWidth * 2, .017f, .075f), paint);
+            Prims.Shape(PrimitiveType.Cylinder, stage, "PenaltySpot", FieldPoint(0, 0, spot), new Vector3(.24f, .012f, .24f), paint);
         }
 
-        private Transform BuildBall()
+        internal static Transform BuildBall(Transform stage)
         {
-            var assembly = Child(_stage, "Football");
+            var assembly = Child(stage, "Football");
             Prims.Shape(PrimitiveType.Sphere, assembly, "BallShell", Vector3.zero,
                 Vector3.one * (2 * FootballBallRadius), Mats.Lit(ArtDirection.Cream));
             var dark = Mats.Lit(ArtDirection.Ink);
@@ -217,9 +233,8 @@ namespace PCShopSell.Game.Runtime
 
         private static Vector3 FieldPoint(float x, float y, float z) => new Vector3(x, SurfaceY + y, z);
 
-        private static bool BasketballProp(string name) => name is "Basketball" or "HoopPost" or "Backboard" or "CenterLine"
-            or "EntranceFascia" or "SignSupportLeft" or "SignSupportRight" or "Painted lettering"
-            || name.StartsWith("Court markings and open hoop net", System.StringComparison.Ordinal);
+        private static bool CameraObstruction(string name) => name is "PenaltyEquipment" or "EntranceFascia"
+            or "SignSupportLeft" or "SignSupportRight" or "Painted lettering";
 
         private static Transform Child(Transform parent, string name)
         {

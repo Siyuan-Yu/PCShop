@@ -13,40 +13,53 @@ namespace PCShopSell.Game.UI
     public static partial class Ui
     {
         public static Color Gold => Accent;
-        public static readonly Color PanelBg = Tone("ECE8DE");
-        public static readonly Color PanelBg2 = Tone("E3DFD4");
-        public static readonly Color Accent = Tone("705230");
-        public static readonly Color ButtonBg = Tone("E9E4D9");
-        public static readonly Color ButtonHot = Tone("CEB17C");
-        public static readonly Color Warn = Tone("8B493E");
-        public static readonly Color Good = Tone("365846");
+        public static readonly Color PanelBg = Tone("EFECE6");
+        public static readonly Color PanelBg2 = Tone("E2DED5");
+        public static readonly Color Accent = Tone("79532B");
+        public static readonly Color ButtonBg = Tone("F4EFE6");
+        public static readonly Color ButtonHot = Tone("B8812A");
+        public static readonly Color ButtonSecondary = Tone("7A7268");
+        public static readonly Color ButtonDanger = Tone("B23A32");
+        public static readonly Color PaperBorder = Tone("A99E8E");
+        public static readonly Color HudPaperBorder = Tone("BDB4A8");
+        public static readonly Color DisabledFill = Tone("DDD8CE");
+        public static readonly Color DisabledInk = Tone("9A9288");
+        public static readonly Color HudDisabledFill = Tone("5A544D");
+        public static readonly Color StatusGreen = Tone("6F8B72");
+        public static readonly Color Warn = Tone("934638");
+        public static readonly Color Good = Tone("3F5F47");
         internal static Color ChangeColor(double change, double threshold = 0) =>
             change > threshold ? Good : change < -threshold ? Warn : Dim;
-        public static readonly Color Dim = Tone("59584F");
-        public static readonly Color TextColor = Tone("30352E");
-        public static readonly Color Edge = Tone("C9C2B4");
-        public static readonly Color WarningSurface = Tone("F0DFD5");
+        public static readonly Color Dim = Tone("615951");
+        public static readonly Color TextColor = Tone("2F2C28");
+        public static readonly Color Edge = Tone("BDB4A8");
+        public static readonly Color WarningSurface = Tone("F1DFD8");
         internal static string Emphasize(string text, Color? color = null) =>
             $"<b><color=#{ColorUtility.ToHtmlStringRGB(color ?? Accent)}>{text}</color></b>";
 
+        private const string ReadingTag = @"(?<tag></?[a-zA-Z]+(?:=[^<>]+)?>)";
+        private const string SignedReadingMoney = @"(?<signedMoney>[+−-][¥￥]\s*[\d,]+(?:\.\d+)?)";
+        private static readonly Regex SignedMoneyHighlights = new Regex(ReadingTag + "|" + SignedReadingMoney);
         private static readonly Regex ReadingHighlights = new Regex(
-            @"(?<tag></?[a-zA-Z]+(?:=[^<>]+)?>)"
+            ReadingTag + "|" + SignedReadingMoney
             + @"|(?<up>往上走(?:一些)?|向上走(?:一些)?|看涨|上涨|上行|涨价|走高|回升|抬高报价|提价|涨了(?=\s*\d))"
             + @"|(?<down>往下走(?:一些)?|向下走(?:一些)?|看跌|下跌|下行|跌价|走低|回落|下降|降价|跌了(?=\s*\d))"
             + @"|(?<focus>"
             + string.Join("|", CityInvestments.All.Select(company => Regex.Escape(company.Name)))
             + @"|(?:硬件|电脑配件|服装|文创|模型手办|餐饮|零售|宠物用品|汽车|物流|地产|房地产|家具)行业"
-            + @"|「[^「」<>\r\n]{1,18}」|[+−-]?[¥￥]\s*[\d,]+(?:\.\d+)?"
+            + @"|「[^「」<>\r\n]{1,18}」|[¥￥]\s*[\d,]+(?:\.\d+)?"
             + @"|第\d+年\d+月\d+日(?:\s+[0-2]?\d:[0-5]\d)?"
             + @"|(?<!\d)[0-2]?\d:[0-5]\d"
             + @"|(?<![0-9.])\d+(?:\.\d+)?\s*(?:%|％|万元|元|千克|个游戏小时|游戏分钟|游戏小时|游戏日|小时|分钟|天|家店)"
             + @"|(?<![A-Za-z])(?:WASD|Esc)(?![A-Za-z])|(?<=按\s)F(?![A-Za-z]))");
 
-        internal static string EmphasizeReading(string text)
+        internal static string EmphasizeReading(string text, bool signedMoneyOnly = false)
         {
             if (string.IsNullOrEmpty(text)) return text;
+            if (signedMoneyOnly && text.IndexOf('¥') < 0 && text.IndexOf('￥') < 0) return text;
             int styledDepth = 0;
-            return ReadingHighlights.Replace(text, match =>
+            var highlights = signedMoneyOnly ? SignedMoneyHighlights : ReadingHighlights;
+            return highlights.Replace(text, match =>
             {
                 string value = match.Value;
                 if (match.Groups["tag"].Success)
@@ -56,39 +69,39 @@ namespace PCShopSell.Game.UI
                     return value;
                 }
                 if (styledDepth > 0) return value;
+                if (match.Groups["signedMoney"].Success)
+                    return Emphasize(value, value[0] == '+' ? Good : Warn);
                 Color color = match.Groups["up"].Success ? Good : match.Groups["down"].Success ? Warn : Accent;
                 return Emphasize(value, color);
             });
         }
 
         private static Color Tone(string hex) { ColorUtility.TryParseHtmlString("#" + hex, out var c); return c; }
-        private static Sprite _roundedPlate;
-        private static Sprite RoundedPlate
+        private static Sprite _roundedPlate, _windowPlate, _titlePlate, _pillPlate;
+        private static Sprite RoundedPlate => _roundedPlate ??= BuildPlate(10, true);
+
+        private static Sprite BuildPlate(int radius, bool edge, bool topOnly = false)
         {
-            get
+            int n = radius * 2 + 4;
+            var texture = new Texture2D(n, n, TextureFormat.RGBA32, false)
+                { name = "Neighborhood UI panel", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
             {
-                if (_roundedPlate != null) return _roundedPlate;
-                const int n = 32, radius = 6;
-                var texture = new Texture2D(n, n, TextureFormat.RGBA32, false)
-                    { name = "Neighborhood rounded UI", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                var pixels = new Color32[n * n];
-                for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = Mathf.Max(Mathf.Abs(x + .5f - n / 2f) - (n / 2f - radius), 0);
-                    float dy = Mathf.Max(Mathf.Abs(y + .5f - n / 2f) - (n / 2f - radius), 0);
-                    float inside = Mathf.Min(Mathf.Min(x + .5f, n - x - .5f), Mathf.Min(y + .5f, n - y - .5f));
-                    inside = Mathf.Min(inside, radius - Mathf.Sqrt(dx * dx + dy * dy));
-                    byte alpha = (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(inside + .35f));
-                    // Bake the subtle default stroke into the shared sprite so lists do not need an Outline per cell.
-                    byte shade = (byte)Mathf.RoundToInt(Mathf.Lerp(224, 255, Mathf.Clamp01(inside - .35f)));
-                    pixels[y * n + x] = new Color32(shade, shade, shade, alpha);
-                }
-                texture.SetPixels32(pixels);
-                texture.Apply(false, true);
-                return _roundedPlate = Sprite.Create(texture, new Rect(0, 0, n, n), Vector2.one * .5f,
-                    100, 0, SpriteMeshType.FullRect, Vector4.one * radius);
+                float dx = Mathf.Max(Mathf.Abs(x + .5f - n / 2f) - (n / 2f - radius), 0);
+                float dy = topOnly ? Mathf.Max(y + .5f - n + radius, 0)
+                    : Mathf.Max(Mathf.Abs(y + .5f - n / 2f) - (n / 2f - radius), 0);
+                float inside = Mathf.Min(Mathf.Min(x + .5f, n - x - .5f), Mathf.Min(y + .5f, n - y - .5f));
+                inside = Mathf.Min(inside, radius - Mathf.Sqrt(dx * dx + dy * dy));
+                byte alpha = (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(inside + .35f));
+                byte shade = edge ? (byte)Mathf.RoundToInt(Mathf.Lerp(224, 255, Mathf.Clamp01(inside - .35f))) : (byte)255;
+                pixels[y * n + x] = new Color32(shade, shade, shade, alpha);
             }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, n, n), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect, Vector4.one * radius);
         }
 
         private static Font _font;
@@ -122,7 +135,7 @@ namespace PCShopSell.Game.UI
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             go.AddComponent<GraphicRaycaster>();
             return canvas;
         }
@@ -169,7 +182,7 @@ namespace PCShopSell.Game.UI
             var t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
             t.text = text;
-            t.fontSize = size;
+            t.fontSize = Mathf.Max(15, size);
             t.alignment = align;
             t.color = ReadableInk(color ?? TextColor, SurfaceBehind(parent));
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -179,8 +192,10 @@ namespace PCShopSell.Game.UI
             return t;
         }
 
-        public static Button Button(Transform parent, string text, Action onClick, int size = 18, Color? bg = null, bool interactable = true)
+        public static Button Button(Transform parent, string text, Action onClick, int size = 18, Color? bg = null,
+            bool interactable = true)
         {
+            size = Mathf.Max(17, size);
             Image img = Panel(parent, "Button", bg ?? ButtonBg);
             var b = img.gameObject.AddComponent<FlatStyledButton>();
             b.targetGraphic = img;
@@ -196,20 +211,30 @@ namespace PCShopSell.Game.UI
                 else b.onClick.AddListener(() => onClick());
             }
             Text t = Label(img.transform, text, size, TextAnchor.MiddleCenter);
-            t.rectTransform.Fill(6);
+            int inset = text is "×" or "▾" or "?" or "+" or "−" or "-" or "…" or "‹" or "›" ? 8 : 14;
+            t.rectTransform.Anchor(0, 0, 1, 1, inset, 6, inset, 6);
             b.SetCaption(t, bg ?? ButtonBg);
             b.interactable = interactable;
             return b;
         }
 
-        internal static void SteadyButtonFeedback(Button button)
+        internal static Button FitButtonWidth(Button button, float height)
+        {
+            var caption = button.GetComponentInChildren<Text>();
+            var rect = caption.rectTransform;
+            float padding = rect.offsetMin.x - rect.offsetMax.x;
+            return Size(button, Mathf.Ceil(caption.preferredWidth) + padding + 8, height);
+        }
+
+        internal static void SteadyButtonFeedback(Selectable button)
         {
             var colors = button.colors;
             colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
             colors.selectedColor = new Color(.95f, .95f, .95f);
             colors.pressedColor = new Color(.89f, .89f, .89f);
-            colors.disabledColor = new Color(.82f, .82f, .82f, .62f);
-            colors.fadeDuration = 0;
+            colors.disabledColor = Color.white;
+            // Hover/press tint eases over a few frames; the scale spring lives in FlatStyledButton.
+            colors.fadeDuration = .06f;
             button.colors = colors;
         }
 
@@ -246,8 +271,11 @@ namespace PCShopSell.Game.UI
 
         /// <summary>Finite choices without invoking a keyboard. The native list supports scroll and touch.</summary>
         public static ChoiceDropdown Choice(Transform parent, IEnumerable<string> options, int selected, Action<int> choose,
-            bool opensUp = false, Color? bg = null)
+            bool opensUp = false, Color? bg = null, bool fitOptions = false, bool fitWidth = false)
         {
+            const float optionHeight = 38;
+            const float captionLeft = 14, captionRight = 34, itemPadding = 10;
+            var labels = new List<string>(options);
             var face=Panel(parent,"Choice",PanelBg2);
             if (bg.HasValue)
             {
@@ -256,23 +284,46 @@ namespace PCShopSell.Game.UI
                 FlatBorder(face, SurfaceEdge(face.color, "Choice"));
             }
             var dropdown=face.gameObject.AddComponent<ChoiceDropdown>();dropdown.targetGraphic=face;
-            var caption=Label(face.transform,"",18,TextAnchor.MiddleLeft);caption.rectTransform.Fill(8);caption.raycastTarget=false;
-            caption.rectTransform.offsetMax=new Vector2(-25,-4);
-            var arrow=Label(face.transform,opensUp ? "▴" : "▾",18,TextAnchor.MiddleRight);arrow.rectTransform.Fill(6);arrow.raycastTarget=false;
+            var caption=Label(face.transform,"",18,TextAnchor.MiddleLeft);caption.rectTransform.Anchor(0,0,1,1,captionLeft,6,captionRight,6);caption.raycastTarget=false;
+            var arrow=Label(face.transform,opensUp ? "▴" : "▾",18,TextAnchor.MiddleRight);arrow.name="ChoiceArrow";arrow.rectTransform.Anchor(0,0,1,1,4,6,14,6);arrow.raycastTarget=false;
             var template=FlatPanel(face.transform,"Template",PanelBg2,FlatWellEdge).rectTransform;
             float anchorY = opensUp ? 1 : 0;
             template.anchorMin=new Vector2(0,anchorY);template.anchorMax=new Vector2(1,anchorY);template.pivot=new Vector2(.5f,1-anchorY);
-            template.anchoredPosition=Vector2.zero;template.sizeDelta=new Vector2(0,220);
+            template.anchoredPosition=Vector2.zero;template.sizeDelta=new Vector2(0,fitOptions ? labels.Count * optionHeight : 220);
             var viewport=Panel(template,"Viewport",PanelBg2).rectTransform;viewport.Fill();viewport.gameObject.AddComponent<RectMask2D>();
-            var content=Rect(viewport,"Content");content.anchorMin=new Vector2(0,1);content.anchorMax=Vector2.one;content.pivot=new Vector2(.5f,1);content.sizeDelta=new Vector2(0,38);
-            var item=FlatPanel(content,"Item",ButtonBg,FlatButtonEdge);item.rectTransform.anchorMin=new Vector2(0,.5f);item.rectTransform.anchorMax=new Vector2(1,.5f);item.rectTransform.sizeDelta=new Vector2(0,38);
+            var content=Rect(viewport,"Content");content.anchorMin=new Vector2(0,1);content.anchorMax=Vector2.one;content.pivot=new Vector2(.5f,1);content.sizeDelta=new Vector2(0,optionHeight);
+            var item=FlatPanel(content,"Item",ButtonBg,FlatButtonEdge);item.rectTransform.anchorMin=new Vector2(0,.5f);item.rectTransform.anchorMax=new Vector2(1,.5f);item.rectTransform.sizeDelta=new Vector2(0,optionHeight);
             var toggle=item.gameObject.AddComponent<Toggle>();toggle.targetGraphic=item;
-            var mark=Panel(item.transform,"Selected",Accent);mark.raycastTarget=false;mark.rectTransform.Anchor(0,0,0,1,2,2,-6,2);toggle.graphic=mark;
-            var itemText=Label(item.transform,"",18,TextAnchor.MiddleLeft);itemText.rectTransform.Fill(10);itemText.raycastTarget=false;
-            AddVerticalScroll(template, viewport, content, 38);
+            var mark=Panel(item.transform,"Selected",SelectionEdge);
+            mark.sprite=SelectionFrame;mark.type=Image.Type.Sliced;mark.raycastTarget=false;
+            mark.rectTransform.Fill(1);toggle.graphic=mark;
+            var itemText=Label(item.transform,"",18,TextAnchor.MiddleLeft);itemText.rectTransform.Fill(itemPadding);itemText.raycastTarget=false;
+            if (!fitOptions) AddVerticalScroll(template, viewport, content, optionHeight);
             dropdown.template=template;dropdown.captionText=caption;dropdown.itemText=itemText;
-            dropdown.AddOptions(new List<string>(options));dropdown.SetValueWithoutNotify(Mathf.Clamp(selected,0,Math.Max(0,dropdown.options.Count-1)));dropdown.RefreshShownValue();
-            template.gameObject.SetActive(false);dropdown.onValueChanged.AddListener(value=>choose(value));
+            dropdown.AddOptions(labels);dropdown.SetValueWithoutNotify(Mathf.Clamp(selected,0,Math.Max(0,dropdown.options.Count-1)));dropdown.RefreshShownValue();
+            template.gameObject.SetActive(false);
+            if (fitWidth)
+            {
+                var settings = itemText.GetGenerationSettings(Vector2.zero);
+                float longestOption = 0;
+                foreach (string label in labels)
+                {
+                    float width = itemText.cachedTextGeneratorForLayout.GetPreferredWidth(label, settings) / itemText.pixelsPerUnit;
+                    longestOption = Mathf.Max(longestOption, width);
+                }
+                float scrollbarGutter = -viewport.offsetMax.x;
+                float listWidth = Mathf.Ceil(longestOption) + 2 * itemPadding + scrollbarGutter + 4;
+                ResizeChoice();
+                dropdown.onValueChanged.AddListener(_ => ResizeChoice());
+
+                void ResizeChoice()
+                {
+                    float width = Mathf.Max(100, Mathf.Ceil(caption.preferredWidth) + captionLeft + captionRight + 4);
+                    Size(dropdown, width);
+                    template.offsetMax = new Vector2(Mathf.Max(0, listWidth - width), template.offsetMax.y);
+                }
+            }
+            dropdown.onValueChanged.AddListener(value => choose(value));
             return dropdown;
         }
 
@@ -319,6 +370,13 @@ namespace PCShopSell.Game.UI
         {
             var le = c.GetComponent<LayoutElement>();
             if (le == null) le = c.gameObject.AddComponent<LayoutElement>();
+            if (c is Button button)
+            {
+                var text = button.GetComponentInChildren<Text>()?.text;
+                bool icon = text is "×" or "▾" or "▸" or "?" or "+" or "−" or "-" or "…" or "‹" or "›";
+                if (width > 0) width = Mathf.Max(width, icon ? 36 : 44);
+                if (height > 0) height = Mathf.Max(height, 36);
+            }
             if (width >= 0) le.preferredWidth = width;
             if (height >= 0)
             {
@@ -442,6 +500,8 @@ namespace PCShopSell.Game.UI
             Image bg = Panel(parent, "Bar", Edge);
             Size(bg, width, height);
             Image fill = Panel(bg.transform, "Fill", color);
+            Round(bg);
+            Round(fill);
             fill.rectTransform.Anchor(0, 0, Mathf.Clamp01(value), 1);
             return fill;
         }
@@ -482,7 +542,10 @@ namespace PCShopSell.Game.UI
         {
             base.LateUpdate();
             var scrollbar = verticalScrollbar;
-            if (scrollbar == null || !scrollbar.isActiveAndEnabled) return;
+            if (scrollbar == null || viewport == null || content == null) return;
+            bool needed = vertical && viewport.rect.height > 0 && content.rect.height > viewport.rect.height + .01f;
+            if (scrollbar.gameObject.activeSelf != needed) scrollbar.gameObject.SetActive(needed);
+            if (!needed) return;
             var area = (RectTransform)scrollbar.handleRect.parent;
             // A proportional thumb can become almost invisible on long lists such as the purchase catalog.
             float minimumSize = Mathf.Min(0.65f, 24f / Mathf.Max(1f, area.rect.height));
@@ -532,9 +595,9 @@ namespace PCShopSell.Game.UI
         public override void OnCancel(BaseEventData e) { base.OnCancel(e);CancelFrame=Time.frameCount; }
         private void FocusCurrent()
         {
+            RefreshOptionAvailability();
             var list=transform.Find("Dropdown List");var scroll=list==null?null:list.GetComponent<ScrollRect>();
             if(scroll==null)return;
-            RefreshOptionAvailability();
             Canvas.ForceUpdateCanvases();scroll.StopMovement();scroll.verticalNormalizedPosition=options.Count<=1?1:1-value/(float)(options.Count-1);
         }
         internal void RefreshOptionAvailability()
@@ -553,11 +616,16 @@ namespace PCShopSell.Game.UI
                 colors.disabledColor = Color.white;
                 toggle.colors = colors;
                 toggle.interactable = available;
-                item.text.color = header ? Ui.Accent : available ? itemText.color : Color.Lerp(itemText.color, Ui.ButtonBg, .4f);
+                item.text.color = header ? Ui.Accent : available ? itemText.color : Ui.DisabledInk;
+                if (item.image != null) item.image.color = new Color(1, 1, 1, available ? 1 : .4f);
                 item.text.fontStyle = header ? FontStyle.Bold : itemText.fontStyle;
-                if (toggle.targetGraphic != null) toggle.targetGraphic.color = header ? Ui.FlatBand : available ? Ui.ButtonBg : Ui.PanelBg2;
+                if (toggle.targetGraphic != null)
+                {
+                    toggle.targetGraphic.color = header ? Ui.FlatBand : available ? Ui.ButtonBg : Ui.DisabledFill;
+                    if (toggle.TryGetComponent<Outline>(out var border)) border.enabled = available;
+                }
                 toggle.Tip(blocker);
-                if (toggle.graphic != null) toggle.graphic.color = available ? Ui.Accent : Ui.Edge;
+                if (toggle.graphic != null) toggle.graphic.color = available ? Ui.SelectionEdge : Ui.Edge;
                 toggle.navigation = new Navigation { mode = available ? Navigation.Mode.Explicit : Navigation.Mode.None,
                     selectOnUp = available ? previous : null, selectOnLeft = available ? previous : null };
                 if (!available) continue;

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using PCShopSell.Core.Catalog;
@@ -32,11 +32,11 @@ namespace PCShopSell.Tests
         // ---------- 按重量装 ----------
 
         [Test]
-        public void Shelf_HoldsSixtyKg_BoxedCpuIsTwoKg()
+        public void Shelf_HoldsSixtyKg_CpuIsTwoKg()
         {
             ShopSimulation shop = MakeSim(out _);
             PartDef cpu = Part(PartCategory.Cpu, 1);
-            shop.Stock.ForceAdd(cpu, true, 100);
+            shop.Stock.ForceAdd(cpu, 100);
             shop.SetShelfCapacity(new Dictionary<string, double> { { "cpu", 60 } });
             ShelfFill f = shop.ShelfFillOf(PartCategory.Cpu);
             Assert.AreEqual(30, f.Total, "60 千克 / 2 千克 = 30 盒");
@@ -45,32 +45,31 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void LooseWeighsHalfOfBoxed_AndBoxedGpuIsFourKg()
+        public void GpuUsesDoubleCpuCapacity()
         {
             ShopSimulation shop = MakeSim(out _);
             PartDef cpu = Part(PartCategory.Cpu, 1);
             PartDef gpu = Part(PartCategory.Gpu, 1);
-            Assert.AreEqual(2.0, ShelfPlanner.PartKg(cpu, true), 1e-9);
-            Assert.AreEqual(1.0, ShelfPlanner.PartKg(cpu, false), 1e-9, "散件重量是盒装的一半");
-            Assert.AreEqual(4.0, ShelfPlanner.PartKg(gpu, true), 1e-9, "显卡体积翻倍");
-            shop.Stock.ForceAdd(cpu, false, 200);
-            shop.Stock.ForceAdd(gpu, true, 100);
+            Assert.AreEqual(2.0, ShelfPlanner.PartKg(cpu), 1e-9);
+            Assert.AreEqual(4.0, ShelfPlanner.PartKg(gpu), 1e-9, "显卡体积翻倍");
+            shop.Stock.ForceAdd(cpu, 200);
+            shop.Stock.ForceAdd(gpu, 100);
             shop.SetShelfCapacity(new Dictionary<string, double> { { "cpu", 60 }, { "gpu", 60 } });
-            Assert.AreEqual(60, shop.ShelfFillOf(PartCategory.Cpu).Total, "60 件散件");
+            Assert.AreEqual(30, shop.ShelfFillOf(PartCategory.Cpu).Total);
             Assert.AreEqual(15, shop.ShelfFillOf(PartCategory.Gpu).Total, "15 盒显卡");
         }
 
         [Test]
-        public void BoxedAndLoose_AreTheSameKind_AndModelsShareTheShelf()
+        public void ModelsShareTheShelf()
         {
             ShopSimulation shop = MakeSim(out _);
             PartDef a = Part(PartCategory.Cpu, 0), b = Part(PartCategory.Cpu, 2);
-            shop.Stock.ForceAdd(a, true, 50);
-            shop.Stock.ForceAdd(b, false, 50);
+            shop.Stock.ForceAdd(a, 50);
+            shop.Stock.ForceAdd(b, 50);
             shop.SetShelfCapacity(new Dictionary<string, double> { { "cpu", 60 } });
             ShelfFill f = shop.ShelfFillOf(PartCategory.Cpu);
-            Assert.Greater(f.PartCount(a, true), 0, "盒装的上了架");
-            Assert.Greater(f.PartCount(b, false), 0, "散件的也上了架（同一种货）");
+            Assert.Greater(f.PartCount(a), 0, "入门型号上了架");
+            Assert.Greater(f.PartCount(b), 0, "高档型号也上了架");
             Assert.LessOrEqual(f.UsedKg, 60 + 1e-9);
         }
 
@@ -104,9 +103,9 @@ namespace PCShopSell.Tests
             ShopSettings s = ShopSimulationTests.BusySettings();
             ShopSimulation shop = MakeSim(out GameClock clock, s);
             PartDef gpu = Part(PartCategory.Gpu, 1);
-            foreach (PartDef p in PartCatalog.InCategory(PartCategory.Cpu)) shop.Stock.ForceAdd(p, true, 20);
+            foreach (PartDef p in PartCatalog.InCategory(PartCategory.Cpu)) shop.Stock.ForceAdd(p, 20);
             int cpuStockBefore = PartCatalog.InCategory(PartCategory.Cpu).Sum(p => shop.Stock.CountAll(p));
-            shop.Stock.ForceAdd(gpu, true, 20);
+            shop.Stock.ForceAdd(gpu, 20);
             shop.SetShelfCapacity(new Dictionary<string, double> { { "cpu", 60 } }); // 只有处理器货架
             clock.Advance(180);
             Assert.AreEqual(20, shop.Stock.CountAll(gpu), "没有显卡货架，后仓里的显卡一张都卖不出去");
@@ -118,12 +117,12 @@ namespace PCShopSell.Tests
         {
             ShopSimulation shop = MakeSim(out _);
             PartDef cpu = Part(PartCategory.Cpu, 1);
-            shop.Stock.ForceAdd(cpu, true, 100);
+            shop.Stock.ForceAdd(cpu, 100);
             shop.SetShelfCapacity(new Dictionary<string, double> { { "cpu", 60 } });
             Assert.AreEqual(30, shop.OnShelf(cpu));
-            shop.Stock.TryRemove(cpu, true, 10); // 卖了 10 盒
+            shop.Stock.TryRemove(cpu, 10); // 卖了 10 盒
             Assert.AreEqual(30, shop.OnShelf(cpu), "货架空出来就从后仓补");
-            shop.Stock.TryRemove(cpu, true, 70);
+            shop.Stock.TryRemove(cpu, 70);
             Assert.AreEqual(20, shop.OnShelf(cpu), "后仓只剩 20 盒了");
         }
 
@@ -132,7 +131,7 @@ namespace PCShopSell.Tests
         {
             ShopSimulation shop = MakeSim(out _);
             PartDef cpu = Part(PartCategory.Cpu, 1);
-            shop.Stock.ForceAdd(cpu, true, 100);
+            shop.Stock.ForceAdd(cpu, 100);
             Assert.IsFalse(shop.ShelvesManaged);
             Assert.AreEqual(100, shop.OnShelf(cpu));
         }

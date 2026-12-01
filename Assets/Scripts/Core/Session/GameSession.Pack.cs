@@ -13,7 +13,7 @@ namespace PCShopSell.Core.Session
     {
         public const string PhoneBusiness = "手机";
         public static readonly Money PhonePrice = Money.FromYuan(800);
-        public const string NoPhoneMessage = "你还没有智能手机，上不了网。去米家买一部。";
+        public const string NoPhoneMessage = "你还没有智能手机，上不了网。去新桥数码买一部。";
         public const string MealDeliveryUnlockedTitle = "现在可以设置自动订餐";
 
         /// <summary>有没有智能手机：没有就用不了网购。新游戏开局没有。</summary>
@@ -73,7 +73,7 @@ namespace PCShopSell.Core.Session
 
         public bool BuySmartphone()
         {
-            if (CurrentPlace == null || CurrentPlace.Business != PhoneBusiness) return Fail("请到米家购买智能手机。");
+            if (CurrentPlace == null || CurrentPlace.Business != PhoneBusiness) return Fail("请到新桥数码购买智能手机。");
             if (HasSmartphone) return Fail("你已经有智能手机了。");
             if (!Ledger.TryDebit(Clock.Today, "购物", PhonePrice, "智能手机")) return Fail("钱不够。");
             HasSmartphone = true;
@@ -230,7 +230,7 @@ namespace PCShopSell.Core.Session
             var storage = WarehouseBagHere;
             var parts = WarehousePartsHere;
             foreach(var line in Cargo.Lines().ToArray())
-                if(Cargo.TryRemove(line.Part,line.Boxed,line.Count))parts.ForceAdd(line.Part,line.Boxed,line.Count);
+                if(Cargo.TryRemove(line.Part,line.Count))parts.ForceAdd(line.Part,line.Count);
             MergeStorage(Backpack,storage,includeFood:false);
             MergePantryIngredients(Backpack.Food, storage.Food);
             foreach (var item in packagedIngredients)
@@ -264,7 +264,7 @@ namespace PCShopSell.Core.Session
             double kg = amount * sk.UnitKg;
             if (intoBox && shop && sk.Part != null)
             {
-                if (PlayerShop.Stock.FreeSpace + 1e-9 < Stock.SpaceOf(sk.Part, sk.Boxed, (int)Math.Round(amount)))
+                if (PlayerShop.Stock.FreeSpace + 1e-9 < Stock.SpaceOf(sk.Part, (int)Math.Round(amount)))
                     return Fail("店里货架放不下了（拆掉包装能省地方）。");
             }
             else if (intoBox && storeKg + kg > limit + 1e-9)
@@ -308,7 +308,7 @@ namespace PCShopSell.Core.Session
                 case "box":
                     if (shop && sk.Part != null)
                     {
-                        if (PlayerShop.Stock.FreeSpace + 1e-9 < Stock.SpaceOf(sk.Part, sk.Boxed, (int)Math.Round(amount)))
+                        if (PlayerShop.Stock.FreeSpace + 1e-9 < Stock.SpaceOf(sk.Part, (int)Math.Round(amount)))
                             return Fail("店里货架放不下了（拆掉包装能省地方）。");
                         StoredMove(sk, amount, temp, tempParts, null, PlayerShop.Stock);
                         Say($"把「{sk.Name}」{qty}从临时存放摆上了货架。");
@@ -391,7 +391,7 @@ namespace PCShopSell.Core.Session
             if (!AtHome && !shop) return keys;
             Backpack temp = shop ? ShopTemp : HomeTemp;
             if (!shop)
-                foreach (StockLine l in HomeTempParts.Lines()) keys.Add($"part:{l.Part.Id}:{(l.Boxed ? "b" : "l")}");
+                foreach (StockLine l in HomeTempParts.Lines()) keys.Add($"part:{l.Part.Id}");
             if (temp.Food.RiceKg > 1e-9) keys.Add("rice");
             foreach (string id in temp.Food.Ingredient.Where(b => b.Count > 0).Select(b => b.Id).Distinct()) keys.Add("ing:" + id);
             foreach (string id in temp.Food.Packed.Select(x => x.Id).Distinct()) keys.Add("lunch:" + id);
@@ -404,7 +404,6 @@ namespace PCShopSell.Core.Session
         {
             public string Kind, Id, Name;
             public PartDef Part;
-            public bool Boxed;
             public double UnitKg;
             public bool Rice => Kind == "rice";
         }
@@ -420,9 +419,8 @@ namespace PCShopSell.Core.Session
                 case "part":
                     if (!PartCatalog.Exists(s.Id)) return null;
                     s.Part = PartCatalog.Get(s.Id);
-                    s.Boxed = k.Length > 2 && k[2] == "b";
-                    s.UnitKg = Stock.SpaceOf(s.Part, s.Boxed, 1) * Backpack.KgPerSpace;
-                    s.Name = s.Part.Name + (s.Boxed ? "（整盒）" : "（散件）");
+                    s.UnitKg = Stock.SpaceOf(s.Part, 1) * Backpack.KgPerSpace;
+                    s.Name = s.Part.Name;
                     return s;
                 case "rice":
                     s.UnitKg = 1.0;
@@ -459,7 +457,7 @@ namespace PCShopSell.Core.Session
         {
             switch (s.Kind)
             {
-                case "part": return parts?.Count(s.Part, s.Boxed) ?? 0;
+                case "part": return parts?.Count(s.Part) ?? 0;
                 case "rice": return bag.Food.RiceKg;
                 case "ing": return bag.Food.IngredientCount(s.Id);
                 case "lunch": return bag.Food.Packed.Where(x => s.Id == null || x.Id == s.Id).Sum(x => x.Count);
@@ -476,8 +474,8 @@ namespace PCShopSell.Core.Session
             switch (s.Kind)
             {
                 case "part":
-                    fromParts.TryRemove(s.Part, s.Boxed, n);
-                    toParts?.ForceAdd(s.Part, s.Boxed, n);
+                    fromParts.TryRemove(s.Part, n);
+                    toParts?.ForceAdd(s.Part, n);
                     break;
                 case "rice":
                     from.Food.RiceKg -= amount;
@@ -651,7 +649,7 @@ namespace PCShopSell.Core.Session
                 Pantry food = Backpack.Food;
                 foreach(var part in Cargo.Lines().ToArray())
                 {
-                    if(Cargo.TryRemove(part.Part,part.Boxed,part.Count)){HomeBoxParts.ForceAdd(part.Part,part.Boxed,part.Count);done.Add(part.Part.Name+" ×"+part.Count+" 放进家中后仓");}
+                    if(Cargo.TryRemove(part.Part,part.Count)){HomeBoxParts.ForceAdd(part.Part,part.Count);done.Add(part.Part.Name+" ×"+part.Count+" 放进家中后仓");}
                 }
                 if (food.RiceKg > 0 || food.Ingredient.Count > 0)
                 {

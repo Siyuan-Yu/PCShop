@@ -25,7 +25,7 @@ namespace PCShopSell.Core.Session
             new[]{"xuwei","徐薇","亲子手工老师","33","community","life_service","纸艺","让孩子自己完成一件不完美的作品","第一堂课，我替孩子剪好了所有材料，看上去很整齐。","宋青问我孩子们究竟做了哪一步，那句话让我重新设计课程。","现在剪歪的屋顶也留着。孩子说那是风吹斜的，我觉得很有意思。","life_teacher","共同组织社区课堂"},
             new[]{"zhouran","周然","物业值班员","28","community","life_home_s_services","跑步","把报修事项交代清楚再下班","刚入职时我怕惹麻烦，报修只写一句已经联系。","一次漏水换了三班还没解决，我才知道下一班根本不知道联系了谁。","现在记录具体到谁会来、何时再问。唐蔚办活动也会提前和我核对出入口。",TangWei,"协调场地出入的工作伙伴"},
             new[]{"guwen","顾文","钟表修理师","37","community","shop13","老式机械表","把修表笔记教给愿意学的人","我学徒时先练清洗，三个月才碰到一只真正的机芯。","程弈拿来一个模型的小齿轮，我们一起试了几种垫片。","有些东西修好也不值多少钱，但还能走，就值得把过程记下来。","life_maker","交流机械结构的朋友"},
-            new[]{"linhe","林荷","社区餐厅领班","38","community","life_restaurant_tier2","听评书","让新人学会安排而不是硬扛","第一次带班我把好说话的人排满了最忙的时段。","杜建川提醒我，没抱怨不等于不累，我重新问了一遍大家的安排。","现在交班前留出十分钟，把没做完的事说清，不让新人猜。","life_chef","请教过带班经验"},
+            new[]{"linhe","林荷","桥东餐厅领班","38","community","life_restaurant_tier2","听评书","让新人学会安排而不是硬扛","第一次带班我把好说话的人排满了最忙的时段。","杜建川提醒我，没抱怨不等于不累，我重新问了一遍大家的安排。","现在交班前留出十分钟，把没做完的事说清，不让新人猜。","life_chef","请教过带班经验"},
             new[]{"hanzheng","韩征","展会电工","39","park","life_expo","修手电筒","给小展位也留足用电准备","我第一次布展只按报表装插座，现场却多出几盏大灯。","任帆陪我逐个问清设备，才避免开场后再拉满地临时线。","如今我提前给新人发一张简短清单，写清需要带什么，不靠熟练程度猜。","life_curator","多次一起搭建展会"},
             new[]{"baiming","白明","展陈设计助理","26","park","life_expo","拍街角窗户","独立完成一个能让人停留的小展台","实习时我把展台做得很亮，观众却看不清说明。","陆栀让我站到小孩的高度再看一次，发现入口挡住了作品。","现在先画人的行走路线，再决定装饰。我想做一场真正有人看完的小展。","life_creator","合作过模型展示"},
             new[]{"zhaoyu","赵予","配乐录音师","30","park","life_ktv_tier3","采集雨声","做完一张城市声音小样","第一段录音里全是空调声，我觉得器材一定不够贵。","温音让我先换位置，才发现最重要的是愿不愿意认真听。","最近录了早市收摊和夜班车门，想把城市普通的一天连起来。","life_singer","互相试听原创旋律"},
@@ -33,13 +33,13 @@ namespace PCShopSell.Core.Session
             new[]{"mengqiu","孟秋","图书编辑","42","park","life_service","旧报纸","整理一册本地店主口述","我做第一本口述稿时，把犹豫和停顿都删掉了。","叶书说那些停顿也有原因，我回去重新听完了录音。","现在每篇都请讲述者确认，卖得慢一点，也不替别人决定他们的人生。","life_librarian","共同整理地方口述"},
             new[]{"shiyang","石扬","绿化工程员","45","park","life_park","认树","保住河岸一段树荫","刚做绿化时觉得树越整齐越好，修剪后才发现长椅失去了阴凉。","方林带我看老人什么时候来坐，我们把养护时间错开了。","这一季的新苗长得慢，我准备多记两年的变化，再决定要不要补种。","life_gardener","一起维护河岸树木"},
             new[]{"wuyou","吴悠","艺术品装裱员","32","park","life_studio","纸张修复","开一次免费的保管小讲座","我曾用漂亮的新纸替换一张旧衬纸，客户却很难过。","袁岚告诉我，旧东西不只需要看上去新，也要问主人想留下什么。","现在动手前先讲清能修到哪里，想把这些保管经验教给街坊。","life_tenant","经常委托旧招牌装裱"},
-            new[]{"jiyun","季云","花园会客厅管家","40","garden","life_restaurant_tier4","兰花","让服务有明确边界","刚入行时我总说什么都可以，结果把同事的时间也答应出去了。","梁敬有次问我到底能安排几个人，我才学会先核实再承诺。","现在会把能做和不能做都讲清楚，客人反而比较放心。",LiangJing,"长期接待合作方"},
+            new[]{"jiyun","季云","云庭会客厅管家","40","garden","life_restaurant_tier4","兰花","让服务有明确边界","刚入行时我总说什么都可以，结果把同事的时间也答应出去了。","梁敬有次问我到底能安排几个人，我才学会先核实再承诺。","现在会把能做和不能做都讲清楚，客人反而比较放心。",LiangJing,"长期接待合作方"},
             new[]{"rongke","容可","室内陈设顾问","34","garden","shop12","旧木器","设计一间普通预算也能住的房间","第一份方案堆满了漂亮家具，却没有给主人留放杂物的位置。","周敏带我看客户真正的生活习惯，我才开始先问东西放在哪。","最近想做一套小房间方案，预算少也能把每一天用顺手。","staff_mall","一起核对家具用途"},
             new[]{"xiaqing","夏清","宴会统筹","40","garden","life_restaurant_tier4","拼图","让开场前最后半小时安静一点","以前总在最后一刻换座位，服务员背好的位置全作废。","林荷提醒我，改动不只是一张纸，所有走动的人都要重新适应。","如今临时要求会先确认代价，尽量让每个人知道自己下一步做什么。","resident_linhe","交流宴会排班经验"},
             new[]{"wenbo","温博","商务翻译","37","garden","life_company","做家常菜","保留不接工作的晚饭时间","有一年我把每次聚餐都当成新的工作机会，后来谁都不敢随便约我。","林远航笑我吃饭像在开会，我才意识到自己很久没问朋友过得怎样。","现在每周留一晚不接临时翻译，做两道普通菜，聊点没有结论的事。","lin","偶然结识的饭友"},
             new[]{"siyu","司雨","财务分析助理","27","garden","life_company","看鸟","完成一份诚实的经营分析","第一份报告我选了最好看的月份，主管问剩下的月份去哪了。","沈远让我去看一次真实交付，我才明白数字背后是谁在等。","现在会把估计和已经发生的分开写。周末去河岸看鸟时，倒不必预测。","life_enterprise","核对采购记录的同事"},
             new[]{"jiangning","江宁","精品酒店礼宾","29","garden","life_bar_tier4","画步行地图","整理一份不只推荐贵店的城市地图","刚做礼宾时，我只记住了客单价最高的几家店。","有位客人只想吃碗热面，我跟着杜建川的指路才发现附近的小馆。","现在会先问客人想过怎样的一天，再给路线。贵不贵不是唯一问题。","life_chef","向他请教街坊餐馆"},
-            new[]{"luoya","罗雅","社区合唱团成员","38","garden","life_service","合唱","办一场不用穿礼服的邻里演出","我第一次上台紧张得忘词，旁边的人替我接了下一句。","温音后来教我们听彼此的呼吸，声音小的人也能找到位置。","下一次演出想请楼下值班员来看，谁都不用先学会端着坐。","life_singer","合唱排练的朋友"},
+            new[]{"luoya","罗雅","桥东合唱团成员","38","garden","life_service","合唱","办一场不用穿礼服的邻里演出","我第一次上台紧张得忘词，旁边的人替我接了下一句。","温音后来教我们听彼此的呼吸，声音小的人也能找到位置。","下一次演出想请楼下值班员来看，谁都不用先学会端着坐。","life_singer","合唱排练的朋友"},
             new[]{"caihong","蔡虹","批发市场打包员","44","wholesale","model_market","编绳","把打包损耗降下来","最初只想着包得紧，第一箱模型到货时却压弯了小零件。","周岑让我跟着看一次拆箱，才发现收货人最担心的地方。","如今不同盒子有不同垫法，省材料也不能省掉关键的一层。","life_model_supplier","模型批发行同事"},
             new[]{"luchen","陆晨","面料验货员","28","wholesale","clothing_wholesale","骑行","整理一套容易看懂的面料样卡","我第一次验货只对颜色，忽略了同批布料手感不同。","许纬把退回的样布留给我，让我洗过晒过再比较。","现在样卡上会写缩水和用途，客户摸得到，也看得懂。","life_clothsupplier","一起核对服装到货"},
             new[]{"songan","宋安","货运司机","46","wholesale","dealer","钓鱼","留出一段不赶路的休息时间","年轻时觉得多跑一趟就是本事，后来困得在停车场睡过了交货时间。","马长顺劝我把等待装卸也算进路线，不能只看车开了多久。","现在宁可说明明早到，也不随口承诺今晚一定到。","keeper_dealer","长期维护车辆的熟人"},
@@ -63,7 +63,7 @@ namespace PCShopSell.Core.Session
             new[]{"quyuan","曲原","餐具配送员","40","food","life_restaurant_tier2","骑自行车","改掉抢时间时乱堆货的习惯","刚送餐具时为了快，把回收筐和干净筐挤在一起。","林荷当面退回那一车，我们重新定了摆放顺序。","现在每趟慢一点装车，路上少摔碎几只盘子，月底反而省了钱。","resident_linhe","固定餐厅配送伙伴"},
             new[]{"maoning","茅宁","夜班保安","46","leisure","life_ktv_tier2","晨练","换班后还能睡个完整觉","夜里值班白天帮家里跑事，我总觉得睡觉可以往后拖。","陶然带我做了很短的晨练，之后反而劝我早点回去休息。","现在下班只走一小圈，别人的长跑成绩不用拿来和自己比。","resident_taoran","晨练时认识的朋友"},
             new[]{"peiran","裴然","自由剪辑师","29","leisure","life_studio","骑车拍风景","把每周休息日真的留出来","第一份合作我承诺随时修改，手机响起来就不敢停。","莫文宁教我把交稿和修改次数写清，合作才没有一直拖着。","现在周末骑车不拍工作素材，也允许一段风景只留在记忆里。","momo","一起剪过教程视频"},
-            new[]{"dongyu","董宇","球场器材管理员","33","leisure","life_court_mid","修篮球网","办一次不用抢场地的友谊赛","刚管器材时我只记得常客，新来的人不知道找谁借球。","郑禾让我把说明贴出来，也给新手留一个时间段。","现在认识的人更多了，我希望大家不用先跟我熟才敢问。","life_coach","一起维护社区球场"},
+            new[]{"dongyu","董宇","球场器材管理员","33","leisure",BasketballVenueId,"修篮球网","办一次不用抢场地的友谊赛","刚管器材时我只记得常客，新来的人不知道找谁借球。","郑禾让我把说明贴出来，也给新手留一个时间段。","现在认识的人更多了，我希望大家不用先跟我熟才敢问。","life_coach","一起维护桥东运动场"},
             new[]{"qiaosong","乔松","退休园艺爱好者","64","leisure","life_park","嫁接植物","养活一株从旧院子带来的树苗","搬家时我只带走一盆树苗，别人都说重新买一盆更方便。","方林帮我看了根，没有保证一定能活，只说先别急着换盆。","今年发了两片新叶，我每天看看，不再老想着它以前多大。","life_gardener","照看树苗时认识的朋友"},
             new[]{"fuzhi","傅知","练歌房音响助理","22","leisure","life_ktv","原创伴奏","把一首自己的曲子完整录下来","第一次调音把所有旋钮都拧大，以为响就是好听。","温音让我先听人声，才知道有些时候要学会留空。","我的曲子只写了一分钟，但这次想先完整录完，不急着发出去。","life_singer","同班工作的音响伙伴"},
             new[]{"shaoan","邵安","周末钓友","57","leisure","shop17","河岸钓鱼","学会放下已经过时的比赛心态","刚退休时每次钓鱼都比谁钓得多，空手回家就不高兴。","李承业陪我坐过一个没口的下午，聊完觉得这趟也没白来。","如今带个保温杯，能坐一会就行，鱼不是每次都得证明什么。","li","河岸一起钓鱼的朋友"},
@@ -73,13 +73,13 @@ namespace PCShopSell.Core.Session
 
         private static string CohortHome(string cohort)=>cohort=="old"||cohort=="wholesale"?"life_home_s_oldhomes":cohort=="community"||cohort=="food"?"life_home_s_services":cohort=="garden"?"life_home_s_newtown":"life_home_s_sports";
         private static string[] CohortLeisure(string cohort)=>cohort=="garden"?new[]{"life_bar_tier4","life_golf","life_restaurant_tier4"}:cohort=="park"||cohort=="culture"||cohort=="leisure"?new[]{"life_park","life_fitness","life_bar_tier3"}:cohort=="wholesale"?new[]{"metro_b","model_market","clothing_wholesale"}:new[]{"life_court","life_market","life_restaurant_tier2"};
-        private static string CircleName(string cohort)=>cohort=="old"?"旧街邻里":cohort=="community"?"社区生活":cohort=="park"?"公园工作圈":cohort=="garden"?"花园生活":cohort=="wholesale"?"批发物流":cohort=="culture"?"创作与收藏":cohort=="food"?"餐饮与夜班":"运动与闲暇";
+        private static string CircleName(string cohort)=>cohort=="old"?"旧街邻里":cohort=="community"?"社区生活":cohort=="park"?"林荫里工作圈":cohort=="garden"?"云庭生活":cohort=="wholesale"?"批发物流":cohort=="culture"?"创作与收藏":cohort=="food"?"餐饮与夜班":"运动与闲暇";
 
         private static void ConfigureNarrativePeople(List<CityPersonDefinition> people)
         {
             void Add(string id,string name,string role,int age,string home,string work,string interest,string goal,string a,string b,string c)=>people.Add(new CityPersonDefinition{Id=id,Name=name,Role=role,Age=age,HomeId=home,WorkId=work,WorkStart=540,WorkEnd=1080,Interest=interest,Goal=goal,Experience=a,Stories=new[]{a,b,c},Topics=new[]{a,"我喜欢"+interest+"。",goal,c}});
-            Add(TangWei,"唐蔚","社区商业街运营负责人",38,"life_home_s_services","agency_s_services","走访街边小店","把共同事务安排清楚，让新商户也知道如何参与。","我从商户登记做起，最初只会照着表格问问题。后来才知道，同一笔押金对不同店主意味着不同的退路。","一次活动临时改位置，最早报名的小店反而没被看见。我挨家解释后，把变更确认加进了流程。","现在有人推荐新人，我会先问具体做过什么。老商户的经验有用，新人也该有一次把事情做出来的机会。");
-            Add(LiangJing,"梁敬","花园商业项目运营合伙人",46,"life_home_s_newtown","agency_s_night","木工和小型商户聚会","找到能够承担长期经营责任的合作伙伴。","我早年也被要求先拿履历。第一位肯给试租机会的人没有替我免租，只是允许分阶段证明自己。","后来我参与制定统一保证金，确实减少了撤店，却也把一些认真经营的小店挡在外面。这个结果我不能说没看见。","有伙伴提出试经营，我会谈清退出和损失由谁承担。既然条件可以谈，就不该只拿一直如此来结束谈话。");
+            Add(TangWei,"唐蔚","桥东商业街运营负责人",38,"life_home_s_services","agency_s_services","走访街边小店","把共同事务安排清楚，让新商户也知道如何参与。","我从商户登记做起，最初只会照着表格问问题。后来才知道，同一笔押金对不同店主意味着不同的退路。","一次活动临时改位置，最早报名的小店反而没被看见。我挨家解释后，把变更确认加进了流程。","现在有人推荐新人，我会先问具体做过什么。老商户的经验有用，新人也该有一次把事情做出来的机会。");
+            Add(LiangJing,"梁敬","云庭商业项目运营合伙人",46,"life_home_s_newtown","agency_s_night","木工和小型商户聚会","找到能够承担长期经营责任的合作伙伴。","我早年也被要求先拿履历。第一位肯给试租机会的人没有替我免租，只是允许分阶段证明自己。","后来我参与制定统一保证金，确实减少了撤店，却也把一些认真经营的小店挡在外面。这个结果我不能说没看见。","有伙伴提出试经营，我会谈清退出和损失由谁承担。既然条件可以谈，就不该只拿一直如此来结束谈话。");
             Add(ShenXiao,"沈晓","喜欢城市模型的小学生",11,"life_home_s_services","life_service","城市模型和画公交站","把旧展会上看过的城市模型和自己画的街景摆在一起。","爸爸带我看过一次展览。我喜欢那座小楼，因为窗边的凳子很像以前住的地方。","后来商店里卖的新款更大，但没有那张小凳子。我照着记忆画过好几次，不一定完全一样。","要是找不到旧款，也可以先留着画。我还想问作者，当时为什么把那张凳子放在那里。");
             foreach(var r in ResidentRows)
             {
@@ -145,7 +145,7 @@ namespace PCShopSell.Core.Session
                 for(int i=0;i<rows.Length;i++)foreach(var e in Pair("resident_"+rows[i][0],"resident_"+rows[(i+1)%rows.Length][0],"在附近休息时认识的街坊"))yield return e;
             }
             foreach(var tie in new[]{
-                new[]{"landlady",TangWei,"介绍过社区商户的熟人"},new[]{"keeper_agent",TangWei,"租铺接洽的工作伙伴"},
+                new[]{"landlady",TangWei,"介绍过桥东商户的熟人"},new[]{"keeper_agent",TangWei,"租铺接洽的工作伙伴"},
                 new[]{TangWei,"life_tenant","商户事务中认识的伙伴"},new[]{TangWei,"life_curator","共同筹备商户活动"},
                 new[]{"life_curator","life_enterprise","商户活动中认识的联系人"},new[]{"life_curator",LiangJing,"曾合作过商业活动"},
                 new[]{"life_curator","resident_baiming","共同筹备展台的展务同事"},new[]{"qiao","resident_ningxi","交流过样品拍摄与展示记录"},

@@ -113,8 +113,8 @@ namespace PCShopSell.Core.Session
                     var batteryVehicle = _garage.First(v => BatteryEventVehicle(v) && !v.EventBatteryWorn);
                     batteryVehicle.EventBatteryWorn = true;
                     return EventScene(template, $"{MotorCatalog.Get(batteryVehicle.ModelId).Name}（{batteryVehicle.Id}）的电池已经老化，动力下降 25%。每次驾驶有 40% 概率途中断电，退赛并支付救援 ¥1,500。更换需要 ¥{EventBatteryReplacementPrice(batteryVehicle):N0}、30 分钟。",
-                        Choose("前往顺丰改车更换电池", s => s.BeginCityTravel("motor_scooter_mod") ? "已导航到顺丰改车，到场后在车辆整备中更换电池。" : "电池问题已保留，请方便时自行前往顺丰改车。"),
-                        Choose("先继续用，承担故障风险", _ => "电池老化状态保留，不会因为关闭事件恢复。需要时到顺丰改车更换。"));
+                        Choose("前往启程改装更换电池", s => s.BeginCityTravel("motor_scooter_mod") ? "已导航到启程改装，到场后在车辆整备中更换电池。" : "电池问题已保留，请方便时自行前往启程改装。"),
+                        Choose("先继续用，承担故障风险", _ => "电池老化状态保留，不会因为关闭事件恢复。需要时到启程改装更换。"));
                 case "race_sponsor_sticker":
                     foreach (var v in _garage.Where(v => MotorAvailable(v) && MotorCatalog.CanRace(MotorCatalog.Get(v.ModelId).Kind) && v.SponsorRacesRemaining == 0))
                         choices.Add(Choose($"签约{MotorCatalog.Get(v.ModelId).Name} · 5 场，每场 ¥3,000", s =>
@@ -122,16 +122,16 @@ namespace PCShopSell.Core.Session
                             if (!s.MotorAvailable(v) || v.SponsorRacesRemaining != 0) return "车辆状态已变化，未签约。";
                             v.SponsorRacesRemaining = StickerContractRaces;
                             s.Meet("keeper_phone");
-                            return "手机店赞助已绑定这辆车，正式比赛完赛后逐场支付，共 5 场。练习、挑战、慈善赛和退赛不计。";
+                            return "这辆车已签上新桥数码的赞助。接下来 5 场正式比赛按完赛场次付款。练习、挑战、慈善赛和退赛不计。";
                         }));
                     body = "唐晓芸想在你的一辆赛车上贴手机店标识。只在使用签约车辆正式完赛后付费，总额 ¥15,000。";
                     break;
                 case "race_crash_help":
                     return BindRaceAid(template);
                 case "race_spectator":
-                    return BindRacingActivity(template, "race_watch", Zhixia, "沈知夏邀请你到城郊赛车报名点观赛。实际到场看满一小时后增加见识。", false);
+                    return BindRacingActivity(template, "race_watch", Zhixia, "沈知夏邀请你到旧塔试车场观赛。实际到场看满一小时后增加见识。", false);
                 case "race_night_ride":
-                    return BindRacingActivity(template, "race_night", Zhixia, "沈知夏约你晚上带电动车到城郊赛场集合，沿场内安全路线休闲骑行 90 分钟，不竞速。19:00–21:30 可集合，气温低于 0℃或高于 35℃时取消，可重新约。", true);
+                    return BindRacingActivity(template, "race_night", Zhixia, "沈知夏约你晚上带电动车到旧塔试车场集合，沿场内安全路线休闲骑行 90 分钟，不竞速。19:00–21:30 可集合，气温低于 0℃或高于 35℃时取消，可重新约。", true);
                 case "race_maker_gear":
                     body = "程弈送你一套旧护具，成色 60%。装备后按成色降低事故受伤程度；可花 ¥1,000 整修到全新。";
                     choices.Add(Choose("收下并装备旧护具", s =>
@@ -245,7 +245,7 @@ namespace PCShopSell.Core.Session
             {
                 vehicle.Condition = Math.Max(0, vehicle.Condition - 5);
                 Ledger.ForceDebit(Clock.Today, "电池断电救援", Money.FromYuan(1500), MotorCatalog.Get(vehicle.ModelId).Name);
-                lines.Add("老化电池途中断电，本次退赛，救援支出 ¥1,500。请去顺丰改车更换电池。");
+                lines.Add("老化电池途中断电，本次退赛，救援支出 ¥1,500。请去启程改装更换电池。");
             }
             if (booking != null)
             {
@@ -384,7 +384,7 @@ namespace PCShopSell.Core.Session
                         a.HostId = hosted ? Rider : "player"; a.HostPays = hosted;
                         a.ServiceConfirmed = true; a.ServiceChoice = 0;
                         s._riderMealPayer = null;
-                        return "夜宵已写入日程，实际赴约后结算，不额外转账。";
+                        return "夜宵已记在日程里。到店再结账。";
                     }),
                     Choose("稍后安排", s => { s._riderMealNextPrompt = s.Clock.Now.TotalMinutes + 180; return "约定保留，三小时后再提醒。"; })), Clock.Today);
                 return true;

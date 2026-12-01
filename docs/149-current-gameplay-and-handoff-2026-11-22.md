@@ -32,7 +32,7 @@
 
 - 在起始出租屋和改善住宅等符合条件的住处都可打开装修。购买居家工作台后，可从「居家工作台 · 待安装」进入当前住处的摆放流程，选择合法位置后确认，也可用「摆放并完成」。住宅装修使用当前地址的家具布局。工作台装好后，同一个居家办公功能可从其他符合条件的住处打开，库存和配送仍按地址管理。
 - 「我的 → 住处」可把符合条件的住处设为主住处。快捷回家指向新地址，原出租屋可以继续保留并按租约结算。睡觉、小睡和自选起床时间使用短黑屏过渡，醒来显示实际起床时间与睡眠时长。
-- 城郊 28 栋住宅采用低多边形旧居外观，其中有 26 栋编号住宅、起始出租屋和另一处旧居。保留红瓦和蓝瓦坡屋顶，改用较薄的水泥窗台、简朴入口、短台阶和少量雨棚或栏杆。起始出租屋使用褪色蓝灰墙、深色墙脚和局部补瓦。其他旧居交替采用暖灰、灰褐和冷灰外墙。改造针对室外场景。
+- 旧塔 28 栋住宅采用低多边形旧居外观，其中有 26 栋编号住宅、起始出租屋和另一处旧居。保留红瓦和蓝瓦坡屋顶，改用较薄的水泥窗台、简朴入口、短台阶和少量雨棚或栏杆。起始出租屋使用褪色蓝灰墙、深色墙脚和局部补瓦。其他旧居交替采用暖灰、灰褐和冷灰外墙。改造针对室外场景。
 - 逐铺对照了 48 处可交易普通商铺的外景与室内。小铺 36 处，中铺 10 处，大铺 2 处。外景铺面宽深与室内使用同一档尺寸，高度也按档区分。房产列表按当前铺面数据展示规格。固定地图缓存版本升至 `5`。
 - 住宅装修和店铺装修各有独立操作面板。进入装修后，日常面板的收起和展开按钮隐藏。两种装修面板的完成按钮都固定在底部。
 
@@ -46,7 +46,7 @@
 
 - 用餐时点选「聊近况」或「聊彼此的工作」会显示双方台词。公园、酒吧、KTV、钓鱼、高尔夫、市场、展览和相应社交活动接入共用对话流程，选择话题后会收到对应回应。部分邀约和剧情探访也使用这一流程。
 - 社区台球支持移动鼠标瞄准，按住台面上的鼠标左键或空格蓄力，松开出杆。窗口失焦会清理按住状态。足球点球与篮球练习都能在最后一球结束后进入结算，支持对应的方向键和 `WASD` 方向输入，以及鼠标或空格蓄力。
-- 摩天轮两处设施都采用抬高后的尺寸。乘坐相机位于包厢内的眼位，默认面向观景窗。整圈约 24 秒，接近最高点时放慢。可用方向键、`WASD` 或按住鼠标右键转头，按 `V` 回正。社区摩天轮营业时间为 09:00 至次日 00:00。
+- 摩天轮两处设施都采用抬高后的尺寸。乘坐相机位于包厢内的眼位，默认面向观景窗。整圈约 24 秒，接近最高点时放慢。可用方向键、`WASD` 或按住鼠标右键转头，按 `V` 回正。桥东摩天轮营业时间为 09:00 至次日 00:00。
 - 农贸市场取消水果批发。已买到的水果保留，旧采购计划会过滤下架商品。人物窗口的「通讯录」和「关系图」使用相同外框，切换时窗口范围保持一致。
 
 ## Windows 构建与验证
@@ -59,5 +59,5 @@
 
 - 开店步骤、购机购车门槛和完成通知：[Quests.Opening.cs](../Assets/Scripts/Core/Session/Quests.Opening.cs)、[Quests.Growth.cs](../Assets/Scripts/Core/Session/Quests.Growth.cs)、[GameUi.OpeningMeal.cs](../Assets/Scripts/Game/UI/GameUi.OpeningMeal.cs)。
 - 多地址住宅和居家办公：[GameSession.ResidentialProperties.cs](../Assets/Scripts/Core/Session/GameSession.ResidentialProperties.cs)、[GameUi.HomeWorkbench.cs](../Assets/Scripts/Game/UI/GameUi.HomeWorkbench.cs)。
-- 城郊住宅模型和固定地图：[StreetWorldBuilder.OldResidences.cs](../Assets/Scripts/Game/Runtime/StreetWorldBuilder.OldResidences.cs)、[city_layout.json](../Assets/Resources/Data/city_layout.json)。
+- 旧塔住宅模型和固定地图：[StreetWorldBuilder.OldResidences.cs](../Assets/Scripts/Game/Runtime/StreetWorldBuilder.OldResidences.cs)、[city_layout.json](../Assets/Resources/Data/city_layout.json)。
 - 活动对话和摩天轮：[GameUi.ActivityConversations.cs](../Assets/Scripts/Game/UI/GameUi.ActivityConversations.cs)、[GameUi.Amusement.cs](../Assets/Scripts/Game/UI/GameUi.Amusement.cs)。

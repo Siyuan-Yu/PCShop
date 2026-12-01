@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using PCShopSell.Core.Common;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Inventory;
+using PCShopSell.Core.Time;
 using PCShopSell.Game;
 using PCShopSell.Game.UI;
 using UnityEngine;
@@ -46,18 +50,128 @@ namespace PCShopSell.Tests
                 ui.OpenDock();ui.DebugSelectTab(0);
                 void TickDock()=>typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 Button Category()=>Buttons(ui).Single(b=>b.name=="ShopMainCategory");
-                Text StockText()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Single(t=>t.text.StartsWith("后仓容量不限"));
-                var control=Category();var text=StockText();string before=text.text;
+                Text SalesTotal()=>Buttons(ui).Single(b=>b.name=="今日营业额").GetComponentsInChildren<Text>().Single(t=>t.resizeTextForBestFit);
+                var control=Category();var text=SalesTotal();string before=text.text;
                 for(int i=0;i<12;i++)TickDock();
                 Assert.AreSame(control,Category(),"暂停期间不应反复销毁柜台控件");
-                s.PlayerShop.Stock.ForceAdd(PartCatalog.Get("cpu0"),true,4);TickDock();
-                Assert.AreSame(text,StockText(),"数字变化只更新原来的文字");Assert.AreNotEqual(before,text.text);
+                s.Ledger.Credit(s.Clock.Today, FinanceReport.RetailCategory, Money.FromYuan(149),
+                    attribution: LedgerAttribution.ForShop(s.CurrentShop.Place.Id));
+                TickDock();
+                Assert.AreSame(text,SalesTotal(),"数字变化只更新原来的文字");
+                Assert.AreNotEqual(before,text.text);
                 Assert.AreSame(control,Category());
                 s.PlayerShop.SetHours(660,1200);TickDock();
                 Assert.AreNotSame(control,Category(),"营业时间变化必须刷新对应选项");
                 Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text.Contains("11:00")));
             });
         }
+
+        [Test]
+        public void ClothingCounterShowsSpringJacketInStockJustBelowItsComfortRange()
+        {
+            WithUi((s, ui) =>
+            {
+                Assert.True(s.SetShopMainCategory("clothing"));
+                s.Time.SetPaused(true);
+                var day = new GameDate(8);
+                int minute = Enumerable.Range(0, 1440).First(m =>
+                    s.CityOutdoorTemperature(day.TotalDays * 1440L + m) is >= 11.5 and < 12);
+                s.Clock.Restore(day, minute);
+                var shop = s.PlayerShop;
+                var jacket = Outfits.Get("jacket").ProductId;
+                var rack = ShelfKinds.ForGift(jacket).Id;
+                shop.SetShelfCapacity(new Dictionary<string, double>());
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                Text Badge() => ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>())
+                    .Single(panel => panel.name == "ClothingTemperatureMatch").GetComponentInChildren<Text>();
+                void RefreshCounter() => typeof(GameUi).GetMethod("RefreshDock", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(ui, null);
+
+                Assert.AreEqual("暂无应季库存", Badge().text);
+                shop.Stock.ForceAddGoods(jacket, 1);
+                RefreshCounter();
+                Assert.AreEqual("应季货在后仓", Badge().text);
+                shop.SetShelfCapacity(new Dictionary<string, double> { [rack] = ShelfKinds.CapacityKg });
+                RefreshCounter();
+                Assert.AreEqual("应季在架 1 款", Badge().text);
+            });
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StaffTabAlertsWhenApplicantsArriveAndClearsAfterViewingOrDeparture(bool openStaffTab)
+        {
+            WithUi((s, ui) =>
+            {
+                s.EventsEnabled = false;
+                GameSessionTests.PostFirstRecruitmentNotice(s);
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                var dot = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>(true))
+                    .Single(panel => panel.name == "StaffAlertDot").gameObject;
+                void RefreshDock() => typeof(GameUi).GetMethod("RefreshDock", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(ui, null);
+
+                s.Clock.Restore(new GameDate(1), GameSession.CandidateMinute - 1);
+                RefreshDock();
+                Assert.False(dot.activeSelf, "告示已贴时，应聘者尚未到店");
+                s.AdvanceClock(1);
+                RefreshDock();
+                Assert.True(dot.activeSelf);
+
+                if (openStaffTab)
+                {
+                    ui.DebugSelectTab(5);
+                    Assert.AreEqual(GameSession.CandidatesPerNotice, s.Candidates.Count);
+                    ui.DebugSelectTab(0);
+                }
+                else
+                {
+                    s.Clock.Restore(s.Clock.Today, GameSession.CandidateLeaveMinute - 1);
+                    s.AdvanceClock(1);
+                    RefreshDock();
+                }
+                Assert.False(dot.activeSelf);
+            });
+        }
+
+        [Test]
+        public void CounterRestoresScrollAfterContentShrinksAndGrows()
+        {
+            WithUi((s, ui) =>
+            {
+                s.Clock.Restore(s.Clock.Today, 600);
+                s.PlayerShop.SetHours(480, 1200);
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+                var dock = (RectTransform)ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>())
+                    .Single(panel => panel.name == "ShopDock");
+                var scroll = dock.GetComponentsInChildren<ScrollRect>().Single();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                const float shortOverflow = 8f;
+                const float position = 28f;
+                float heightAdjustment = scroll.content.rect.height - shortOverflow - scroll.viewport.rect.height;
+                dock.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, dock.rect.height + heightAdjustment);
+
+                // Changing the opening hours adds or removes the closed notice on this tab.
+                s.PlayerShop.SetHours(660, 1200);
+                ui.RebuildDock();
+                Assert.Greater(scroll.content.rect.height - scroll.viewport.rect.height, position);
+                scroll.content.anchoredPosition = Vector2.up * position;
+                ui.RebuildDock();
+                Assert.AreEqual(position, scroll.content.anchoredPosition.y, .5f);
+
+                s.PlayerShop.SetHours(480, 1200);
+                ui.RebuildDock();
+                Assert.AreEqual(shortOverflow, scroll.content.anchoredPosition.y, .5f);
+
+                s.PlayerShop.SetHours(660, 1200);
+                ui.RebuildDock();
+                Assert.AreEqual(position, scroll.content.anchoredPosition.y, .5f);
+            });
+        }
+
         [Test]
         public void InteriorShowsEveryPresentEmployeeWithDistinctPositionsAndRealIdentity()
         {
@@ -132,12 +246,12 @@ namespace PCShopSell.Tests
                 StringAssert.Contains("收银值守",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("日薪",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("班次",Card(cashier.Id).GetComponentInChildren<Text>().text);
-                StringAssert.Contains("尚未启用定期采购",Card(buyer.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains("未安排进货",Card(buyer.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("待安排工作",Card("local-standby").GetComponentInChildren<Text>().text);
                 Assert.False(Dock().GetComponentsInChildren<Text>().Any(t=>t.text.Contains("其他待安排员工")));
                 var state=s.CityPersonState(s.PersonIdOf(cashier));string place=state.LocationPlaceId;long now=s.Clock.Now.TotalMinutes;
                 Card(cashier.Id).onClick.Invoke();Assert.True(ui.AnyModalOpen);Assert.True(s.Time.IsHeld);
-                Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text=="聊聊"));
+                Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text=="聊一聊"));
                 string fromCard=DialogName();ui.CloseTopWindow();
                 ui.OpenPersonDialogue(s.PersonIdOf(cashier));Assert.AreEqual(fromCard,DialogName(),"与其他NPC复用完全相同的对话入口");
                 Assert.AreEqual(place,state.LocationPlaceId);Assert.AreEqual(now,s.Clock.Now.TotalMinutes);
@@ -161,7 +275,7 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.ShopBox});
                 s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>());
                 var cpu=PartCatalog.Get("cpu0");var clothing=Gifts.All.First(g=>ClothingProducts.IsClothing(g.Id));
-                s.PlayerShop.Stock.ForceAdd(cpu,true,100);s.PlayerShop.Stock.ForceAddGoods(clothing.Id,500);
+                s.PlayerShop.Stock.ForceAdd(cpu,100);s.PlayerShop.Stock.ForceAddGoods(clothing.Id,500);
                 s.ShopLocker.AddFurniture("shop_poster",3);s.HomeBox.AddFurniture(FurnitureCatalog.FridgeSmall,7);
                 ui.OpenDock();ui.DebugSelectTab(1);
                 Transform Dock()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="ShopDock");
@@ -171,7 +285,7 @@ namespace PCShopSell.Tests
                     var item=Find(name);return item==null?0:int.Parse(item.Find("StockQuantity").GetComponent<Text>().text.Substring(1));
                 }
                 void RefreshStock()=>typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
-                Assert.AreEqual(0,Count("ShelfPart_cpu0_b"));Assert.AreEqual(100,Count("WarehouseItem_part:cpu0:b"));
+                Assert.AreEqual(0,Count("ShelfPart_cpu0"));Assert.AreEqual(100,Count("WarehouseItem_part:cpu0"));
                 Assert.AreEqual(500,Count("WarehouseItem_stockgift:"+clothing.Id));
                 Assert.AreEqual(3,Count("WarehouseItem_furn:shop_poster"));
                 Assert.IsNull(Find("WarehouseItem_furn:"+FurnitureCatalog.FridgeSmall));
@@ -181,12 +295,12 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(1,"cpu"));
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(2,ShelfKinds.ForGift(clothing.Id).Id));
                 RefreshStock();
-                Assert.IsNull(Find("ShelfPart_cpu0_b"));
+                Assert.IsNull(Find("ShelfPart_cpu0"));
                 Assert.IsNull(Find("ShelfGoods_"+clothing.Id));
                 Find("ToggleShelfItems_1").GetComponent<Button>().onClick.Invoke();
                 Find("ToggleShelfItems_2").GetComponent<Button>().onClick.Invoke();
-                Assert.AreEqual(s.PlayerShop.OnShelf(cpu),Count("ShelfPart_cpu0_b"));
-                Assert.AreEqual(100,Count("ShelfPart_cpu0_b")+Count("WarehouseItem_part:cpu0:b"));
+                Assert.AreEqual(s.PlayerShop.OnShelf(cpu),Count("ShelfPart_cpu0"));
+                Assert.AreEqual(100,Count("ShelfPart_cpu0")+Count("WarehouseItem_part:cpu0"));
                 Assert.AreEqual(s.PlayerShop.OnShelfGoods(clothing.Id),Count("ShelfGoods_"+clothing.Id));
                 Assert.AreEqual(500,Count("ShelfGoods_"+clothing.Id)+Count("WarehouseItem_stockgift:"+clothing.Id));
                 s.CurrentShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.Shelf});Assert.True(s.SetShelfKind(3,ShelfKinds.ForGift(clothing.Id).Id));
@@ -198,11 +312,21 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(500,displayed.Sum(t=>int.Parse(t.Find("StockQuantity").GetComponent<Text>().text.Substring(1)))+Count("WarehouseItem_stockgift:"+clothing.Id));
                 Assert.Zero(displayed.Sum(t=>t.GetComponentsInChildren<Button>().Length));
                 Assert.Zero(Find("WarehouseItem_stockgift:"+clothing.Id).GetComponentsInChildren<Button>().Length);
-                Assert.Zero(Find("ShelfPart_cpu0_b").GetComponentsInChildren<Button>().Length);
+                Assert.Zero(Find("ShelfPart_cpu0").GetComponentsInChildren<Button>().Length);
                 StringAssert.Contains("已满",Find("ShelfCapacity_1").GetComponent<Text>().text);
                 s.ShopLocker.TakeFurniture("shop_poster",3);RefreshStock();Assert.IsNull(Find("WarehouseItem_furn:shop_poster"));
                 s.PlayerShop.Stock.Clear();RefreshStock();Assert.AreEqual(0,Count("ShelfGoods_"+clothing.Id));
                 Assert.AreEqual(0,Count("WarehouseItem_stockgift:"+clothing.Id));
+
+                s.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf });
+                s.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf });
+                RefreshStock();
+                var scroll = Dock().GetComponentsInChildren<ScrollRect>().Single();
+                var lastShelf = Find("StockShelf_5");
+                var warehouse = Find("StockWarehouseSection");
+                Assert.AreSame(scroll.content, lastShelf.parent);
+                Assert.AreSame(scroll.content, warehouse.parent);
+                Assert.Less(lastShelf.GetSiblingIndex(), warehouse.GetSiblingIndex());
             });
         }
         [Test]

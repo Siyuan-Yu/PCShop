@@ -47,6 +47,8 @@ namespace PCShopSell.Game.Runtime
             {
                 residenceBlocks.TryGetValue(place.Id, out var block);
                 BuildPlannedPlace(place, block, block == null ? _root : housing);
+                int district = ArtDistrict(place.StreetId);
+                if (district > 0) DistrictFinishes.Apply(Places[place.Id].Root.transform, district);
                 ReportBuildProgress(.14f+.20f*++buildingsDone/Mathf.Max(1,buildingsTotal));
                 if(Time.realtimeSinceStartup>=buildingDeadline)
                 { yield return null;buildingDeadline=Time.realtimeSinceStartup+.016f; }
@@ -60,6 +62,8 @@ namespace PCShopSell.Game.Runtime
                 root.rotation=Quaternion.Euler(0,(float)block.heading,0);
                 PlannedBuilding(root,block.model,block.tier,(float)block.width,(float)block.depth,null,(float)block.height,block.variant);
                 BuildResidentialPlot(root,block);
+                int district = ArtDistrict(block.street);
+                if (district > 0) DistrictFinishes.Apply(root, district);
                 ReportBuildProgress(.14f+.20f*++buildingsDone/Mathf.Max(1,buildingsTotal));
                 if(Time.realtimeSinceStartup>=buildingDeadline)
                 { yield return null;buildingDeadline=Time.realtimeSinceStartup+.016f; }
@@ -73,6 +77,9 @@ namespace PCShopSell.Game.Runtime
             BuildPlannedProps();
             yield return BuildReferenceLandscape();
             BuildStarterTrees();
+            if(Places.TryGetValue("life_poker",out var cellar)) CellarExcavation.Open(_root,cellar);
+            _streetPavementEnvelopes = null;
+            _streetPlotEnvelopes = null;
             ReportBuildProgress(.96f);
         }
         private void BuildResidentialPlot(Transform root,LayoutBlockData block)
@@ -123,11 +130,19 @@ namespace PCShopSell.Game.Runtime
             var track=RaceTracks.Get(p.Id,_city);
             if(track!=null)
             {
-                var circuit=new GameObject("Circuit_"+p.Id);circuit.transform.SetParent(root,false);circuit.AddComponent<RaceTrackView>().Build(track,!Baking);
+                var circuit=new GameObject("Circuit_"+p.Id);circuit.transform.SetParent(root,false);circuit.AddComponent<RaceTrackView>().Build(track,!Baking,OutskirtsLawnFor(p));
                 BuildRaceEntrance(root,door,track);
+                BuildRacePier(root,track.Tier);
                 var office=Prims.Box(root,"RaceReception",new Vector3(0,2,0),new Vector3(9,4,6),Mats.Lit(ArtDirection.Cream),true);
-                CityArchitecture.Roof(root,new Vector3(0,4.1f,0),9.8f,6.8f,1.3f,ArtDirection.Hex("57758A"));
                 var reception=new MiniatureDetailMesh();
+                if(track.Tier<2)
+                    CityArchitecture.Roof(root,new Vector3(0,4.1f,0),9.8f,6.8f,1.3f,ArtDirection.Hex(track.Tier==1?"507361":"57758A"));
+                else
+                {
+                    var cap=new Vector3(0,4.21f,-.4f);
+                    GardenStructures.Plate(root,"接待处悬挑檐",cap,new Vector3(10.1f,.27f,8.3f),Mats.Lit(ArtDirection.Hex("E3EAE8")));
+                    if(track.Tier==3)GardenStructures.SolarFins(reception,cap+Vector3.up*.14f,6.8f,4.6f,4);
+                }
                 reception.Window(new Vector3(-2.5f,2.15f,-3.08f),2.1f,1.7f,ArtDirection.Cream,true);
                 reception.Window(new Vector3(2.5f,2.15f,-3.08f),2.1f,1.7f,ArtDirection.Cream,true);
                 reception.Box(new Vector3(0,1.4f,-3.10f),new Vector3(1.3f,2.8f,.13f),Mats.Lit(ArtDirection.Hex("405B68")));
@@ -139,21 +154,76 @@ namespace PCShopSell.Game.Runtime
             }
 
             bool venue=(p.Business??"").StartsWith("venue_");
-            if(TryBuildStarterArt(root,p,w,d)) { }
+            if (p.Model == "office_tower")
+            {
+                var shell=DistrictRoomArt.Group(root,"Exterior",Vector3.zero);
+                var inside=DistrictRoomArt.Group(root,"VenueInterior",Vector3.zero);
+                int district=ArtDistrict(p.StreetId);
+                DistrictOffice.Exterior(shell,w,d,district==3);
+                shell.gameObject.AddComponent<PlaceMarker>().PlaceId=p.Id;
+                DistrictOffice.Interior(inside,w,d,district);
+                inside.gameObject.SetActive(false);
+                vis.Exterior=shell.gameObject;vis.VenueInterior=inside.gameObject;
+                vis.LabelPos=root.TransformPoint(new Vector3(0,(district==3?16:10)*2.85f+2,d*.5f));
+                _venueVisuals.Add(vis);
+            }
+            else if(_city.IsLakeCity && BuildServiceExterior(root,vis,w,d)) { }
+            else if(TryBuildStarterArt(root,p,w,d)) { }
             else if(CityArchitecture.HasExterior(p))
             {
                 var shell=new GameObject("Exterior").transform;shell.SetParent(root,false);
-                CityArchitecture.Venue(shell,p,w,d);
-                foreach(var collider in shell.GetComponentsInChildren<Collider>())collider.gameObject.AddComponent<PlaceMarker>().PlaceId=p.Id;
+                if (HasStarterArt && UsesQuarterShop(p))
+                {
+                    QuarterShop(shell,p,w,d);
+                    LeisureArchitecture.ArcadeFront(shell,p,w,d);
+                    vis.LabelPos=root.TransformPoint(new Vector3(0,6f,d*.3f));
+                }
+                else
+                {
+                    int district = ArtDistrict(p.StreetId);
+                    CityArchitecture.Venue(shell,p,w,d,district>0);
+                    if (district > 0) DistrictVenueEntrance(shell,p,w,d,district);
+                    foreach(var collider in shell.GetComponentsInChildren<Collider>())collider.gameObject.AddComponent<PlaceMarker>().PlaceId=p.Id;
+                }
                 var inside=new GameObject("VenueInterior").transform;inside.SetParent(root,false);
                 CityVenueView.Build(inside,p,w,d);inside.gameObject.SetActive(false);
                 vis.Exterior=shell.gameObject;vis.VenueInterior=inside.gameObject;_venueVisuals.Add(vis);
             }
-            else if(venue)CityVenueView.Build(root,p,w,d);
+            else if(venue)CityVenueView.Build(root,p,w,d,OutskirtsLawnFor(p));
             else if(p.Kind==PlaceKind.Station)StarterMetro(root,p,w,d);
             else PlannedBuilding(root,p.Model,p.Tier,w,d,p,(float)(block?.height ?? 0),block?.variant ?? 0);
+            if (p.Model=="villa" && ArtDistrict(p.StreetId)==3)
+            {
+                var curbWidth=_city.Map.NeighborsOf(p.NodeId).Where(e=>BuildsRoad(p.NodeId,e.To))
+                    .Select(e=>PlannedRoadWidth(node,NodeWorld(e.To))*.5f+(float)GameSession.CityPavingWidth)
+                    .DefaultIfEmpty(0).Max();
+                float apron=(door-node).magnitude-curbWidth;
+                if(apron>.65f)
+                {
+                    // The through path below already reaches the kerb. Widen only the threshold;
+                    // keep the adjoining verge planted instead of covering the entire frontage.
+                    float landing=Mathf.Min(1.15f,apron);
+                    Prims.Box(root,"庭院入口铺地",new Vector3(0,.066f,-landing*.50f),new Vector3(2.75f,.075f,landing),
+                        DistrictFinishes.Tile("graniteWalk",new Vector2(.9f,.45f)));
+                    var strip=new StreetPlanting(maintained:true);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        var light=new Vector3(side*1.49f,.41f,-landing*.64f);
+                        Prims.Box(root,"庭院短灯",light,new Vector3(.18f,.76f,.2f),Mats.Lit(ArtDirection.Hex("8AA5A6")));
+                        Prims.Box(root,"短灯导光面",light+new Vector3(0,.15f,-.108f),new Vector3(.11f,.25f,.03f),
+                            Mats.Glow(ArtDirection.Hex("BCE6E1"),new Color(.42f,1,1)));
+                        for(float x=2.12f;x<w*.48f;x+=1.04f)
+                        {
+                            int seed=Mathf.RoundToInt(x*9)+side;
+                            strip.Add(seed%4==0?PlantSpecies.Hydrangea:PlantSpecies.SilverGrass,
+                                new Vector3(side*x,.045f,-.46f-.34f*Mathf.Sin(x)),1.14f,.63f,seed);
+                        }
+                    }
+                    strip.Build(root,"入口观赏草");
+                }
+            }
             if (block != null) BuildResidentialPlot(root, block);
-            else if (p.Kind == PlaceKind.Home && p.Model == "oldhome")
+            else if (p.Id != StarterHome && p.Kind == PlaceKind.Home && p.Model == "oldhome")
                 StarterPart(root, "Plain residence entry path", new Vector3(0, .035f, -1.65f), new Vector3(1.7f, .06f, 3.3f),
                     ArtDirection.Hex("BFB4A0"), "paving", new Vector2(.5f, .85f));
             // The route node is on the road; its approach ends at the actual public door.
@@ -163,13 +233,15 @@ namespace PCShopSell.Game.Runtime
                 var approach=Prims.Box(_root,"Approach_"+p.Id,(node+door)*.5f+Vector3.up*.08f,new Vector3(2,.12f,delta.magnitude),Mats.Lit(Sidewalk));
                 if(delta.sqrMagnitude>.01f)approach.transform.rotation=Quaternion.LookRotation(delta);
             }
-            vis.LabelPos=root.TransformPoint(new Vector3(0,block!=null?3.3f:CityArchitecture.HasExterior(p)?CityArchitecture.VenueHeight(p)+1:!venue && p.Kind!=PlaceKind.Station?PlannedPlaceHeight(p)+1:5,d*.3f));
+            if (vis.LabelPos == Vector3.zero)
+                vis.LabelPos=root.TransformPoint(new Vector3(0,p.HousingForm!=ResidenceForm.Standard?PlannedPlaceHeight(p)+.5f:block!=null?3.3f:CityArchitecture.HasExterior(p)?CityArchitecture.VenueHeight(p)+1:!venue && p.Kind!=PlaceKind.Station?PlannedPlaceHeight(p)+1:5,d*.3f));
             vis.Sign=root.GetComponentInChildren<UnityEngine.UI.Text>();
         }
         private static float PlannedHeight(string model,int tier)=>model=="villa"?6:model=="oldhome"?6:model=="luxury_apartment"?22:model=="apartment"?14:model=="office"?16:model=="warehouse"?6:4.5f+tier*.65f;
         private static float PlannedPlaceHeight(Place p)
         {
-            if(p.Id==StarterHome && p.Model=="oldhome")return StarterResidenceHeight+1.4f;
+            if (p.HousingForm == ResidenceForm.LaneHouse) return 3.95f;
+            if (p.HousingForm == ResidenceForm.Walkup) return WalkupHeight;
             if (GameSession.IsCommercialPremises(p))
             {
                 int variation = StableCityHash(p.Id) % 3;
@@ -187,6 +259,19 @@ namespace PCShopSell.Game.Runtime
             return p.Size==PCShopSell.Core.Shop.ShopSize.Small?4.5f+(seed%3)*2:
                 p.Size==PCShopSell.Core.Shop.ShopSize.Large?12+(seed%3)*4:8+(seed%3)*3;
         }
+        private void BuildShopDownlights(Transform root,float width,float height)
+        {
+            foreach(int side in new[]{-1,1})
+            {
+                var lamp=new GameObject("Shopfront warm downlight");lamp.transform.SetParent(root,false);
+                lamp.transform.localPosition=new Vector3(side*width*.3f,height,-.65f);
+                Prims.Box(lamp.transform,"Metal lamp shade",Vector3.zero,new Vector3(.48f,.12f,.32f),Mats.Lit(ArtDirection.Ink,.4f,.4f));
+                Prims.Box(lamp.transform,"Lamp diffuser",Vector3.down*.08f,new Vector3(.35f,.035f,.22f),Mats.Glow(ArtDirection.Cream,new Color(2.4f,1.5f,.6f)));
+                var light=lamp.AddComponent<Light>();light.type=LightType.Point;light.range=6.5f;
+                light.color=new Color(1f,.72f,.38f);light.intensity=0;light.shadows=LightShadows.None;NightLights.Add(light);
+            }
+        }
+
         private void PlannedBuilding(Transform root,string model,int tier,float w,float d,Place p,float configuredHeight=0,int variation=0)
         {
             int seed=StableCityHash(p?.Id??(root.name+"_"+variation));
@@ -194,7 +279,26 @@ namespace PCShopSell.Game.Runtime
             if(p!=null && model=="shop")h=PlannedPlaceHeight(p);
             if(model=="oldhome" && (p==null || p.Kind==PlaceKind.Home))
             {
-                BuildOldResidence(root,p,w,d,h,seed,starter:p?.Id==StarterHome);
+                if (InPaintedQuarter(new Vector2(root.position.x,root.position.z),63f))
+                {
+                    Vector2 offset=new Vector2(root.position.x,root.position.z)-_quarterOrigin;
+                    if (offset.sqrMagnitude<33*33) QuarterLaneHouse(root,p,w,d,h);
+                    else
+                    {
+                        string form=p?.Id switch {
+                            "residence_s_oldhomes_03" => "RouteGrayHouse",
+                            "residence_s_oldhomes_04" => "RouteSageHouse",
+                            "residence_s_oldhomes_05" => "RouteCreamHouse",
+                            _ => (seed%3) switch {0=>"RouteGrayHouse",1=>"RouteSageHouse",_=>"RouteCreamHouse"}
+                        };
+                        var shell=QuarterModel(root,form,"Route");
+                        shell.transform.localScale=new Vector3(w/8,h/5.4f,d/7.8f);
+                        var hit=root.gameObject.AddComponent<BoxCollider>();
+                        hit.center=new Vector3(0,h*.5f,d*.5f);hit.size=new Vector3(w,h,d);
+                        if(p!=null)root.gameObject.AddComponent<PlaceMarker>().PlaceId=p.Id;
+                    }
+                }
+                else BuildOldResidence(root,p,w,d,h,seed,starter:p?.Id==StarterHome);
                 return;
             }
             if(model=="apartment"||model=="luxury_apartment")
@@ -207,6 +311,11 @@ namespace PCShopSell.Game.Runtime
             {
                 CityArchitecture.GardenVilla(root,w,d,h,seed);
                 if(p!=null)foreach(var c in root.GetComponentsInChildren<Collider>())c.gameObject.AddComponent<PlaceMarker>().PlaceId=p.Id;
+                return;
+            }
+            if (p != null && ArtDistrict(p.StreetId) > 0)
+            {
+                DistrictBusiness(root,p,w,d,h,ArtDistrict(p.StreetId),seed);
                 return;
             }
             Color wall=Facades[seed%Facades.Length];
@@ -255,18 +364,7 @@ namespace PCShopSell.Game.Runtime
             CityArchitecture.ReferenceFacade(root,model,tier,w,d,h,seed);
             CityArchitecture.IndustrialDetails(root,model,w,d,h,seed);
             if(model!="warehouse")CityArchitecture.StreetLife(root,w,d,h,seed,model=="shop"||model=="market");
-            if(p!=null&&(model=="shop"||model=="warehouse"))
-            {
-                foreach(int side in new[]{-1,1})
-                {
-                    var lamp=new GameObject("Shopfront warm downlight");lamp.transform.SetParent(root,false);
-                    lamp.transform.localPosition=new Vector3(side*w*.3f,2.9f,-.65f);
-                    Prims.Box(lamp.transform,"Metal lamp shade",Vector3.zero,new Vector3(.48f,.12f,.32f),Mats.Lit(ArtDirection.Ink,.4f,.4f));
-                    Prims.Box(lamp.transform,"Lamp diffuser",Vector3.down*.08f,new Vector3(.35f,.035f,.22f),Mats.Glow(ArtDirection.Cream,new Color(2.4f,1.5f,.6f)));
-                    var light=lamp.AddComponent<Light>();light.type=LightType.Point;light.range=6.5f;
-                    light.color=new Color(1f,.72f,.38f);light.intensity=0;light.shadows=LightShadows.None;NightLights.Add(light);
-                }
-            }
+            if(p!=null&&(model=="shop"||model=="warehouse")) BuildShopDownlights(root,w,2.9f);
             if(model=="office")
             {
                 foreach(int side in new[]{-1,1})Prims.Box(root,"OfficeFrame",new Vector3(side*w*.42f,h/2,-.18f),new Vector3(.5f,h,.3f),Mats.Lit(ArtDirection.Cream));
@@ -380,7 +478,17 @@ namespace PCShopSell.Game.Runtime
                 var agency=_city.Places.FirstOrDefault(p=>p.StreetId==street.id && p.Kind!=PlaceKind.Station && BuildsPlace(p));
                 if(agency==null)continue;
                 Vector3 at=NodeWorld(agency.NodeId);
-                Prims.SignText(props,street.name,at+new Vector3(0,5,-1),22,1,ArtDirection.Cream);
+                if (street.id == "s_oldhomes" && Places.TryGetValue(StarterHome, out var home))
+                {
+                    var sign = new GameObject("旧居街路牌").transform;
+                    sign.SetParent(props,false);
+                    sign.position = home.Root.transform.TransformPoint(new Vector3(-4.8f,0,-2));
+                    sign.rotation = home.Root.transform.rotation;
+                    Prims.Box(sign,"Post",new Vector3(0,.91f,0),new Vector3(.07f,1.82f,.07f),Mats.Lit(ArtDirection.Ink));
+                    Prims.Box(sign,"Enamel plate",new Vector3(0,1.72f,0),new Vector3(1.48f,.38f,.07f),Mats.Lit(ArtDirection.Hex("526B63")));
+                    Prims.SignText(sign,street.name,new Vector3(0,1.72f,-.05f),1.41f,.30f,ArtDirection.Cream);
+                }
+                else Prims.SignText(props,street.name,at+new Vector3(0,5,-1),22,1,ArtDirection.Cream);
             }
         }
     }

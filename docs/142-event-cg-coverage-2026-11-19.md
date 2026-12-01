@@ -8,7 +8,7 @@
 
 ## 复用方式与生成提示
 
-使用内置 ImageGen。背景要求为 16:9 现代湖城微缩 3D，圆润哑光、少量清晰道具、柔光。天空和光色按日景、室内、夜间或雨天选择。人物、结果数字、界面文字在运行时叠加。新道具为真透明 PNG。既有店面、收银、改造前后复查、药茶、聚会和价格战场景按事件复用。
+使用内置 ImageGen。背景要求为 16:9 现代青湾市微缩 3D，圆润哑光、少量清晰道具、柔光。天空和光色按日景、室内、夜间或雨天选择。人物、结果数字、界面文字在运行时叠加。新道具为真透明 PNG。既有店面、收银、改造前后复查、药茶、聚会和价格战场景按事件复用。
 
 | 新资源 | 场景或道具提示 |
 | --- | --- |
@@ -18,16 +18,16 @@
 | `event_phone_message` | 浅木柜台上一部手机，屏幕是灰绿和蓝色的抽象消息气泡。 |
 | `event_bank_counter` | 社区银行，浅石色柜台、蓝灰隔板和排队栏。 |
 | `event_paperwork` | 几张简化账单、一台计算器和一支笔。 |
-| `event_community_library` | 社区服务站图书角、小型书架和整理桌。 |
+| `event_community_library` | 桥东服务站图书角、小型书架和整理桌。 |
 | `event_community_door` | 服务站门口，奶油色矮楼、灰绿玻璃门和台阶。 |
 | `event_neighbor_night` | 夜间住宅门口、琥珀门灯和待搬的纸箱。 |
 | `event_street_music` | 街边口袋广场，凳旁一把吉他和打开的琴袋。 |
 | `event_outdoor_gym` | 小型公园健身角，踏步器、双杠和灰绿地面。 |
 | `event_night_school` | 夜校教室，桌椅、黑板、窗外蓝夜和室内暖灯。 |
-| `event_community_fair` | 周末社区集市，简洁布棚、木箱和开放通道。 |
+| `event_community_fair` | 周末桥东集市，简洁布棚、木箱和开放通道。 |
 | `event_blood_van` | 服务站门前的浅色献血车和登记桌。 |
 | `event_shop_leak` | 雨天店内角落，一处滴水和一个接水桶。 |
-| `event_lantern_festival` | 暮色中的社区花灯会，纸灯、制作桌和小摊。 |
+| `event_lantern_festival` | 暮色中的桥东花灯会，纸灯、制作桌和小摊。 |
 | `event_scratch_lottery` | 放平的珊瑚橙与青色薄纸票，一整条未刮银色涂层，一枚硬币。无中奖图案和金额。 |
 | `prop_straycat`、`prop_straydog`、`prop_thermometer` | 透明道具，分别为蜷着休息的橘白小猫、坐着的棕白小狗、显示红色温度条的小温度计。 |
 

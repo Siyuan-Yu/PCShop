@@ -23,6 +23,7 @@ namespace PCShopSell.Tests
         {
             var s = HomeTests.Make(200000, 600);
             s.EventsEnabled = false;
+            CompanyWellbeingRegressionTests.Tier(s,3);
             s.HomeBox.AddFurniture(GameSession.HomeWorkbenchId, 1);
             MoveAndInstallWorkbench(s);
             s.Clock.Restore(s.Clock.Today, minute);
@@ -47,9 +48,9 @@ namespace PCShopSell.Tests
             var data = GameSessionTests.Layout();
             data.places = data.places.Concat(new[]
             {
-                new LayoutPlaceData { id = "phone", name = "米家", kind = "shop", node = "dl", size = "small", business = GameSession.PhoneBusiness },
+                new LayoutPlaceData { id = "phone", name = "新桥数码", kind = "shop", node = "dl", size = "small", business = GameSession.PhoneBusiness },
                 new LayoutPlaceData { id = "mall", name = "家具城", kind = "shop", node = "dl", size = "large", business = GameSession.MallBusiness },
-                new LayoutPlaceData { id = "workbench_second_home", name = "第二住处", kind = "home", node = "home" }
+                new LayoutPlaceData { id = "workbench_second_home", name = "第二住处", kind = "home", node = "home", street = "s_start" }
             }).ToArray();
             using var s = new GameSession(CityLayout.FromData(data), 7, Money.FromYuan(2_000_000), GameTimestamp.From(new GameDate(0), 600));
             s.EventsEnabled = false;
@@ -86,7 +87,7 @@ namespace PCShopSell.Tests
 
             const string secondHome = "workbench_second_home";
             GameSessionTests.Teleport(loaded, "agency");
-            Assert.True(loaded.BuyResidentialHome(secondHome, false, true, keepCurrentResidence: true));
+            Assert.True(loaded.BuyResidentialHome(secondHome, false, true, keepCurrentResidence: true),loaded.ResidentialTradeBlocker(secondHome,true,false,true,true));
             GameSessionTests.Teleport(loaded, secondHome);
             Assert.True(loaded.CanUseHomeWorkbench);
 
@@ -119,7 +120,7 @@ namespace PCShopSell.Tests
                 Assert.True(s.SetWorkbenchGoodsPrice(shop.Place.Id,product.Id,product.Price.Yuan+1));
                 Assert.AreEqual(product.Price.Yuan+1,shop.Sim.GoodsPriceOf(product.Id).Yuan);
                 Assert.True(s.SetWorkbenchHours(shop.Place.Id,21,7,false));Assert.AreEqual(21*60,shop.Sim.OpenMinute);
-                Assert.False(s.SetWorkbenchHours(shop.Place.Id,9,9,false));Assert.False(s.SetWorkbenchPartPrice(shop.Place.Id,"invalid",true,100));
+                Assert.False(s.SetWorkbenchHours(shop.Place.Id,9,9,false));Assert.False(s.SetWorkbenchPartPrice(shop.Place.Id,"invalid",100));
                 Assert.True(s.SetWorkbenchMarkup(shop.Place.Id,1.3));Assert.False(s.SetWorkbenchMarkup(shop.Place.Id,double.NaN));
                 Assert.AreEqual(place,s.CurrentPlace);Assert.AreSame(focus,s.CurrentShop);Assert.AreEqual(time,s.Clock.Now.TotalMinutes);
                 Assert.AreEqual(4,shop.Sim.Stock.GoodsCount(product.Id));
@@ -214,6 +215,7 @@ namespace PCShopSell.Tests
                 Assert.False(s.TradeCityInvestment(id, lot, buy: true, acknowledgeReserve: true));
                 Assert.AreEqual(cash, s.Ledger.Balance);
                 s.SetSmartphone(true);
+                CompanyWellbeingRegressionTests.Tier(s,3);
                 Assert.True(s.TradeCityInvestment(id, lot, buy: true, acknowledgeReserve: true));
                 Assert.AreEqual(lot, s.CityInvestmentUnits(id));
             }
@@ -232,12 +234,12 @@ namespace PCShopSell.Tests
             {
                 var main=s.MainShop;s.PlayerShop.Reputation=80;s.DebugAddListing("tea",0,60,Money.FromYuan(3000));GameSessionTests.Teleport(s,"agency");Assert.True(s.SignLease("tea",true));
                 var second=s.ShopAt("tea");GameSessionTests.Teleport(s,s.Home.Id);
-                var focus=s.CurrentShop;var part=PartCatalog.Get("cpu0");second.Sim.Stock.ForceAdd(part,true,1);second.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"cpu",60}});
-                var unchanged=main.Sim.PriceOf(part,true);long next=second.Sim.PriceOf(part,true).Yuan+1;
-                Assert.True(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,true,next));Assert.AreEqual(next,second.Sim.PriceOf(part,true).Yuan);Assert.AreEqual(unchanged,main.Sim.PriceOf(part,true));
+                var focus=s.CurrentShop;var part=PartCatalog.Get("cpu0");second.Sim.Stock.ForceAdd(part,1);second.Sim.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>{{"cpu",60}});
+                var unchanged=main.Sim.PriceOf(part);long next=second.Sim.PriceOf(part).Yuan+1;
+                Assert.True(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,next));Assert.AreEqual(next,second.Sim.PriceOf(part).Yuan);Assert.AreEqual(unchanged,main.Sim.PriceOf(part));
                 Assert.True(s.SetWorkbenchHours(second.Place.Id,10,20,false));Assert.AreEqual(10*60,second.Sim.OpenMinute);Assert.AreEqual(s.Home,s.CurrentPlace);Assert.AreSame(focus,s.CurrentShop);
                 Assert.True(s.StoreFurniture(false, s.HomeLayout.ToList().FindIndex(item => item.Id == GameSession.HomeWorkbenchId)));
-                Assert.False(s.CanUseHomeWorkbench);Assert.False(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,true,next+1));
+                Assert.False(s.CanUseHomeWorkbench);Assert.False(s.SetWorkbenchPartPrice(second.Place.Id,part.Id,next+1));
             }
         }
         [Test] public void CheatButtonOpensAndClosesWorkbenchWithoutBuyingOrRemovingFurniture()
@@ -266,7 +268,7 @@ namespace PCShopSell.Tests
                 finally{ui.CloseAllWindows();foreach(var c in ui.Canvases)UnityEngine.Object.DestroyImmediate(c.gameObject);UnityEngine.Object.DestroyImmediate(root);if(existing==null&&UnityEngine.EventSystems.EventSystem.current!=null)UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);}
             }
         }
-        [Test] public void WorkbenchHasFourRealPagesAndRemotePriceConfirmationChangesActualShop()
+        [Test] public void WorkbenchHasFiveRealPagesAndInlinePriceChangesActualShop()
         {
             using(var s=Ready())
             {
@@ -278,13 +280,15 @@ namespace PCShopSell.Tests
                 Button Button(string name)=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>b.name==name);
                 try
                 {
-                    ui.OpenHomeWorkbench();Assert.False(s.Time.IsHeld);Assert.AreEqual(4,ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Count(b=>b.name.StartsWith("WorkbenchTab_")));
+                    ui.OpenHomeWorkbench();Assert.False(s.Time.IsHeld);Assert.AreEqual(5,ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Count(b=>b.name.StartsWith("WorkbenchTab_")));
                     Assert.IsFalse(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Any(b=>b.name.StartsWith("WorkbenchBuyers_")));
-                    Button("WorkbenchTab_1").onClick.Invoke();ui.RebuildWindows();Button("WorkbenchBusiness_1").onClick.Invoke();ui.RebuildWindows();
-                    var before=s.PlayerShop.GoodsPriceOf(product.Id);Button("WorkbenchGoods_"+product.Id).onClick.Invoke();
-                    Button("PricePlus_goods_"+product.Id).onClick.Invoke();Assert.AreEqual(before,s.PlayerShop.GoodsPriceOf(product.Id));
-                    Button("ConfirmPrice_goods_"+product.Id).onClick.Invoke();Assert.AreEqual(before.Yuan+1,s.PlayerShop.GoodsPriceOf(product.Id).Yuan);
-                    ui.CloseTopWindow();s.SetSmartphone(true);Button("WorkbenchTab_2").onClick.Invoke();ui.RebuildWindows();
+                    var dayBar=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="WorkbenchDayBar");
+                    Button("WorkbenchTab_1").onClick.Invoke();ui.RebuildWindows();Button("WorkbenchShop_"+s.MainShop.Place.Id).onClick.Invoke();ui.RebuildWindows();
+                    var before=s.PlayerShop.GoodsPriceOf(product.Id);
+                    Button("WorkbenchGoods_"+product.Id+"_Plus").onClick.Invoke();
+                    Assert.Greater(s.PlayerShop.GoodsPriceOf(product.Id).Yuan,before.Yuan);
+                    Assert.AreSame(dayBar,ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="WorkbenchDayBar"));
+                    s.SetSmartphone(true);Button("WorkbenchTab_2").onClick.Invoke();ui.RebuildWindows();
                     // 投资页直接内嵌手机证券的交易所：不打开新窗口、不暂停时间。
                     const string stock = "city_chip";
                     const int lot = GameSession.StockLotSize;
@@ -295,8 +299,9 @@ namespace PCShopSell.Tests
                     Assert.True(Button("StockBatchExecute").interactable);
                     Button("StockBatchExecute").onClick.Invoke();
                     Assert.AreEqual(held+lot,s.CityInvestmentUnits(stock));Assert.Less(s.Ledger.Balance.Cents,tradeCash.Cents);
+                    Assert.True(Button("StockTradeHistory_" + stock).interactable);
                     Assert.False(s.Time.IsHeld);
-                    Button("WorkbenchTab_3").onClick.Invoke();ui.RebuildWindows();Assert.NotNull(Button("WorkbenchContacts"));
+                    Button("WorkbenchTab_4").onClick.Invoke();ui.RebuildWindows();Assert.NotNull(Button("WorkbenchScheduleFilter_0"));
                     Button("WorkbenchAutomation").onClick.Invoke();Assert.NotNull(Button("Automation_Sleep"));Button("Automation_Sleep").onClick.Invoke();Assert.True(s.HomeAutomation.Sleep);
                     Assert.AreEqual(s.Home,s.CurrentPlace);
                 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace PCShopSell.Core.Session
@@ -74,10 +75,17 @@ namespace PCShopSell.Core.Session
             new FishDefinition("fish_swamp_eel", "黄鳝", .4, 680, 0, 1, 9, 1.1, FishMovement.Bottom),
             new FishDefinition("fish_farmed_sturgeon", "养殖鲟鱼", 6, 3200, 2, 1, 3, 1.7, FishMovement.Surge)
         };
-        private static readonly FishDefinition[] FarmFish = Fish.OrderByDescending(f => f.Weight).ThenBy(f => f.Difficulty).Take(5).ToArray();
+        private static readonly FishDefinition[] CommonMarketFish = Fish.OrderByDescending(f => f.Weight).ThenBy(f => f.Difficulty).Take(5).ToArray();
+        private const int WeeklyFishCount = 3;
+        private static readonly IReadOnlyList<FishDefinition>[] WeeklyMarketFish = Enumerable.Range(0, Fish.Length)
+            .Select(week => (IReadOnlyList<FishDefinition>)Array.AsReadOnly(Enumerable.Range(0, WeeklyFishCount)
+                .Select(i => Fish[(week * WeeklyFishCount + i) % Fish.Length]).ToArray())).ToArray();
+        public static int MarketRotationWeeks => (Fish.Length + WeeklyFishCount - 1) / WeeklyFishCount;
         public static FishDefinition Get(string id) => id == null ? null : Fish.FirstOrDefault(f => f.Id == id);
-        public static bool RequiresCatch(string ingredientId) =>
-            Get(ingredientId) is FishDefinition fish && !FarmFish.Contains(fish);
+        public static bool HasCatchBonus(string ingredientId) =>
+            Get(ingredientId) is FishDefinition fish && !CommonMarketFish.Contains(fish);
+
+        public static IReadOnlyList<FishDefinition> MarketFishForWeek(int week) => WeeklyMarketFish[week % WeeklyMarketFish.Length];
         public static double PoolWeight(FishDefinition fish, double distance, int spot, int bait)
         {
             int band = distance < 12 ? 0 : distance < 22 ? 1 : 2;

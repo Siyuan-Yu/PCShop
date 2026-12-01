@@ -119,6 +119,28 @@ namespace PCShopSell.Tests
                 }
             }
         }
+        [Test]
+        public void SavedElectronicsPlansShareTheReducedMarketLimit()
+        {
+            using var session = Make();
+            var offer = Offer(session);
+            Assert.AreEqual(25, session.PurchaseLimit(offer));
+            foreach (string buyer in new[] { Buyer("a"), Buyer("b") })
+            {
+                var plan = Plan(offer, 20);
+                plan.Items.Single().ReservedByWeekday = new[] { 20, 20, 20, 20, 20, 0, 0 };
+                session.FindEmployee(buyer).Person.PurchasePlan = plan;
+            }
+
+            using var loaded = GameSession.Load(session.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(session.CreateSave())));
+            var first = loaded.FindEmployee(Buyer("a")).Person.PurchasePlan.Items.Single();
+            var second = loaded.FindEmployee(Buyer("b")).Person.PurchasePlan.Items.Single();
+            Assert.AreEqual(20, first.Count);
+            CollectionAssert.AreEquivalent(new[] { 12, 13 }, new[] { first.ReservedByWeekday[0], second.ReservedByWeekday[0] });
+            Assert.AreEqual(25, loaded.PurchaseRemaining(offer));
+            Assert.Zero(loaded.SupplierPlanHeadroom(Buyer("c"), Plan(offer, 1), offer, 0));
+        }
+
         [TestCase(PurchaseFrequency.Daily,3,3)]
         [TestCase(PurchaseFrequency.MondayWednesdayFriday,3,4)]
         [TestCase(PurchaseFrequency.Wednesday,3,9)]

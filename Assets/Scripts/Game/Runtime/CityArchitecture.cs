@@ -23,9 +23,10 @@ namespace PCShopSell.Game.Runtime
         }
         public static float VenueHeight(Place p)=>p.Business=="venue_expo"?9:p.Business=="服装"?5.5f:p.Business=="venue_ktv"?7+p.Tier*2:p.Business=="venue_bar"?5+p.Tier*1.5f:5.5f+p.Tier*1.7f;
         public static bool HasExterior(Place p)=>p.Business=="服装"||p.Business=="venue_restaurant"||p.Business=="venue_ktv"||p.Business=="venue_bar"||p.Business=="venue_expo"||CityLifeCatalog.LeisureAt(p.Id)!=LeisureGame.None;
-        public static void Venue(Transform root,Place p,float w,float d)
+        public static void Venue(Transform root,Place p,float w,float d,bool plantedRoof=false)
         {
             float h=VenueHeight(p);string kind=p.Business??"";
+            bool leisure=LeisureArchitecture.IsHall(kind);
             StreetLife(root,w,d,h,p.Name.Length,true);
             Color wall=p.Tier>=2?ArtDirection.Hex("D9CBB8"):ArtDirection.Hex("D6BC9D");
             Color accent=p.Model=="warehouse"?ArtDirection.Blue:kind=="venue_ktv"?ArtDirection.Hex("776088"):kind=="venue_bar"?ArtDirection.Hex("394B50"):kind=="venue_expo"?ArtDirection.Blue:ArtDirection.Clay;
@@ -38,17 +39,20 @@ namespace PCShopSell.Game.Runtime
                 LeisureGame.Cinema => ArtDirection.Hex("745D79"),
                 _ => accent
             };
-            Box(root,"HallBack",new Vector3(0,h/2,d-.2f),new Vector3(w,h,.4f),wall,true);
-            foreach(int side in new[]{-1,1})Box(root,"HallSide",new Vector3(side*(w/2-.2f),h/2,d/2),new Vector3(.4f,h,d),wall,true);
+            Material hallFinish=leisure&&p.Tier==0
+                ? DistrictFinishes.Tile("venueRoughcast",new Vector2(w/4,h/3)) : Mats.Lit(wall);
+            Prims.Box(root,"HallBack",new Vector3(0,h/2,d-.2f),new Vector3(w,h,.4f),hallFinish,true);
+            var gable=leisure&&p.Tier==0?DistrictFinishes.Tile("venueWeatheredGable",Vector2.one):hallFinish;
+            foreach(int side in new[]{-1,1})Prims.Box(root,"HallSide",new Vector3(side*(w/2-.2f),h/2,d/2),new Vector3(.4f,h,d),gable,true);
             // A genuine frontage, with an open central doorway, rather than an empty room and sign.
             float door=2.6f,wing=(w-door)/2;
             foreach(int side in new[]{-1,1})
                 Prims.Box(root,"StreetFacade",new Vector3(side*(door/2+wing/2),h/2,0),new Vector3(wing,h,.35f),
-                    IndustrialMaterials.Surface("brick",wall,new Vector2(wing/4,h/3)),true);
+                    leisure&&p.Tier==0?hallFinish:IndustrialMaterials.Surface("brick",wall,new Vector2(wing/4,h/3)),true);
             Box(root,"DoorLintel",new Vector3(0,(h+2.8f)/2,0),new Vector3(door,h-2.8f,.35f),wall);
-            Box(root,"EntranceGlass",new Vector3(0,1.35f,-.03f),new Vector3(2.2f,2.7f,.08f),ArtDirection.Hex("42646A"));
+            if(!leisure) Box(root,"EntranceGlass",new Vector3(0,1.35f,-.03f),new Vector3(2.2f,2.7f,.08f),ArtDirection.Hex("42646A"));
             Prims.Box(root,"RoofSlab",new Vector3(0,h+.12f,d/2),new Vector3(w+.35f,.25f,d+.35f),
-                IndustrialMaterials.Surface("metal",accent,new Vector2(w/5,d/6)));
+                leisure ? LeisureArchitecture.Roof(p,w,d) : IndustrialMaterials.Surface("metal",accent,new Vector2(w/5,d/6)));
             // Wrap the shell in architectural detail on every visible elevation.
             for(int elevation=0;elevation<4;elevation++)
             {
@@ -59,21 +63,32 @@ namespace PCShopSell.Game.Runtime
                 {
                     if(elevation==0&&Mathf.Abs(x)<2)continue;
                     for(float y=5.1f;y<h-.8f;y+=2.7f)
-                        VillaWindow(facade,new Vector3(x,y,-deep/2-.24f),1.55f,1.65f);
+                    {
+                        var opening=new Vector3(x,y,-deep/2-.24f);
+                        if(leisure)LeisureArchitecture.UpperWindow(facade,opening,p.Tier);
+                        else VillaWindow(facade,opening,1.55f,1.65f);
+                    }
                 }
-                Box(facade,"UpperCornice",new Vector3(0,h-.25f,-deep/2-.12f),new Vector3(span+.25f,.28f,.38f),Limestone);
-                Box(facade,"RoofParapet",new Vector3(0,h+.46f,-deep/2),new Vector3(span,.65f,.24f),Limestone);
+                var coping=leisure&&p.Tier==0?DistrictFinishes.Tile("venueWeatheredGable",new Vector2(3.0f,.25f),
+                    ArtDirection.Hex("E8DBC8")):Mats.Lit(Limestone);
+                Prims.Box(facade,"UpperCornice",new Vector3(0,h-.25f,-deep/2-.12f),new Vector3(span+.25f,.28f,.38f),coping);
+                Prims.Box(facade,"RoofParapet",new Vector3(0,h+.46f,-deep/2),new Vector3(span,.65f,.24f),coping);
                 foreach(int edge in new[]{-1,1})Box(facade,"CornerPilaster",new Vector3(edge*(span/2-.25f),h/2,-deep/2-.18f),new Vector3(.4f,h,.35f),Limestone);
             }
             if(kind!="venue_expo"&&p.Model!="warehouse")
             {
                 foreach(int side in new[]{-1,1})
                 {
-                    Box(root,"RoofTerracePlanter",new Vector3(side*w*.33f,h+.45f,d*.48f),new Vector3(w*.18f,.55f,d*.50f),Hedge);
+                    if(!plantedRoof && !leisure) Box(root,"RoofTerracePlanter",new Vector3(side*w*.33f,h+.45f,d*.48f),new Vector3(w*.18f,.55f,d*.50f),Hedge);
                     Box(root,"EntrancePlanter",new Vector3(side*(w/2-1),.4f,-.6f),new Vector3(1.2f,.8f,1),Limestone);
                     Prims.Shape(PrimitiveType.Sphere,root,"EntranceTopiary",new Vector3(side*(w/2-1),1.1f,-.6f),Vector3.one*1.1f,Mats.Lit(Hedge));
                 }
-                if(kind=="venue_restaurant")HipRoof(root,new Vector3(0,h+.2f,d*.56f),w*.79f,d*.69f,1.6f,accent);
+                if(kind=="venue_restaurant")LeisureArchitecture.DiningRoof(root,p,w,d,h);
+            }
+            if(leisure)
+            {
+                LeisureArchitecture.Front(root,p,w,d,h);
+                return;
             }
             Box(root,"SignBand",new Vector3(0,3.7f,-.24f),new Vector3(w-.6f,1.15f,.22f),accent);
             Prims.SignText(root,p.Name,new Vector3(0,3.7f,-.37f),w-1,.85f,ArtDirection.Cream);

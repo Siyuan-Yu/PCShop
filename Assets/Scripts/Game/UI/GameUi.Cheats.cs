@@ -15,7 +15,8 @@ namespace PCShopSell.Game.UI
 
         partial void AddCheatButton(Transform row)
         {
-            Ui.Size(Ui.Button(row, "作弊", OpenCheatPanel, 16, Ui.Warn), 56).Tip("<b>作弊工具</b>（只在编辑器里有）\n验收用：加钱、跳过找铺子、完成任务、加交情、拨时间。");
+            var button = Ui.Size(Ui.Button(row, "作弊", OpenCheatPanel, 17, Ui.ButtonSecondary), 64).Tip("<b>作弊工具</b>（只在编辑器里有）\n验收用：加钱、跳过找铺子、完成任务、加交情、拨时间。");
+            button.name = "HudCheats";
         }
 
         private void OpenCheatPanel()
@@ -24,7 +25,7 @@ namespace PCShopSell.Game.UI
             {
                 Ui.Size(Ui.Button(w.Content, "随机事件批量验收", OpenEventAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatEventAcceptance";
                 Ui.Size(Ui.Button(w.Content, "城市生活验收预置（独立测试档）", OpenCityAcceptance, 18, Ui.Warn), -1, 48);
-                Ui.Size(Ui.Button(w.Content, "社区资格与品牌展会验收", OpenExpoAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatBrandExpo";
+                Ui.Size(Ui.Button(w.Content, "桥东资格与品牌展会验收", OpenExpoAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatBrandExpo";
                 Ui.Size(Ui.Button(w.Content,"KOL直播验收（独立测试档）",()=>
                 {
                     CloseAllWindows();_ctrl.StartCityLifePreset("kol_live");_ctrl.Ui.OpenKolManagement();
@@ -44,13 +45,13 @@ namespace PCShopSell.Game.UI
                         else Toast("已开启大屏测试接入，回家后可打开居家工作台。");
                     }
                     else{_homeWorkbench?.Close();w.Rebuild();}
-                },18,S.DebugHomeWorkbenchEnabled?Ui.Warn:Ui.ButtonHot),-1,44).name="CheatHomeWorkbench";
+                },18,Ui.ButtonSecondary),-1,44).name="CheatHomeWorkbench";
                 Ui.Size(Ui.Button(w.Content,S.DebugInvitationPersonEnabled?"让小游消失（验收 NPC）":"让小游出现（满好感验收 NPC）",()=>
                 {
                     S.DebugSetInvitationPerson(!S.DebugInvitationPersonEnabled);
                     w.Rebuild();
-                },18,S.DebugInvitationPersonEnabled?Ui.Warn:Ui.ButtonHot),-1,48)
-                    .Tip("小游仅用于验收。出现后在安居房产中介附近散步；隐藏会结束他的进行中邀约，保留历史记录。");
+                },18,Ui.ButtonSecondary),-1,48)
+                    .Tip("小游仅用于验收。出现后在安居房产·旧塔店附近散步；隐藏会结束他的进行中邀约，保留历史记录。");
                 RectTransform money = Ui.Row(w.Content, 44, 8);
                 Ui.Size(Ui.Button(money, "现金 +1 万", () => S.DebugAddCash(10000), 17), -1, -1, 1);
                 Ui.Size(Ui.Button(money, "现金 +10 万", () => S.DebugAddCash(100000), 17), -1, -1, 1);
@@ -65,7 +66,7 @@ namespace PCShopSell.Game.UI
                 {
                     S.SetSmartphone(!S.HasSmartphone);
                     w.Rebuild();
-                }, 17, S.HasSmartphone ? Ui.Warn : Ui.ButtonBg), -1, 44);
+                }, 17, Ui.SelectedButton(S.HasSmartphone)), -1, 44);
 
                 var q = S.CurrentQuest();
                 Ui.Size(Ui.Button(w.Content, q != null ? $"完成当前任务：{q.Title}" : "没有进行中的任务", () =>

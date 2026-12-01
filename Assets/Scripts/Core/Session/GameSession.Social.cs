@@ -227,7 +227,7 @@ namespace PCShopSell.Core.Session
             foreach (ActivityDef act in Activities.All.Where(x => x.Slot == a.Slot))
             {
                 ActivityDef activity = act;
-                string liked = n.Likes == act.Id ? "（他的最爱）" : "";
+                string liked = n.Likes == act.Id ? "（对方喜欢）" : "";
                 def.Choices.Add(new EventChoice
                 {
                     Text = $"{act.Name}{liked}（{act.Cost}）",
@@ -238,12 +238,12 @@ namespace PCShopSell.Core.Session
             }
             def.Choices.Add(new EventChoice
             {
-                Text = "临时有事，放鸽子（交情 -8）",
+                Text = "发消息取消（交情 −8）",
                 Apply = s =>
                 {
-                    s.RememberSocial(n.Id, "赴约前临时取消了活动，放了对方鸽子。");
+                    s.RememberSocial(n.Id, "赴约前发消息取消了活动。");
                     s.AddRelation(n.Id, -8);
-                    return $"你发消息说去不了。{n.Name}回了个“行吧”。交情 -8。";
+                    return $"{n.Name}回了个“行吧”。本次邀约已取消，交情 −8。";
                 },
             });
             Raise(def, Clock.Today);
@@ -252,9 +252,9 @@ namespace PCShopSell.Core.Session
         private string DoOuting(NpcDef n, ActivityDef act)
         {
             var activity=ScheduleCityActivity(act.Id,new[]{n.Id},SuggestCityActivityStart(act.Id,n.Id));
-            if(activity==null)return "Activity could not be scheduled.";
+            if(activity==null)return "这次没约上，换个时间再问吧。";
             GoToCityActivity(activity.Id);
-            return "Scheduled: travel to the actual venue. Payment and effects apply only during attendance.";
+            return "已约好，出发去见对方。到场开始后付款。";
         }
 
         // ---------- 行情消息 ----------

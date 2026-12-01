@@ -13,8 +13,6 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private string _cityMapSearch = "", _cityMapStreet, _cityMapType;
-        private int _cityMapPage;
         private RectTransform _cityActivityHud;
         private Text _cityActivityHudText;
         private Button _cityActivityGo, _cityActivityDetails, _cityActivityEnd;
@@ -22,26 +20,6 @@ namespace PCShopSell.Game.UI
         private float _cityHudRefresh;
         private GameSession _cityHudSession;
         private readonly HashSet<string> _dismissedCityActivityHud = new HashSet<string>();
-
-        public void OpenCityLife()
-        {
-            OpenWindow("城市生活" + (S.IsCityLifeTest ? " · 独立测试档" : ""), 900, 700, w =>
-            {
-                Para(w.Content, "经营、认识街坊与参加活动都发生在同一个城市。地图负责导航；查看人物只看已知资料，线下相处需要真实到场。", 19);
-                Ui.Size(Ui.Button(w.Content, "城市地图", OpenCityMap, 20, Ui.ButtonHot), -1, 50);
-                Ui.Size(Ui.Button(w.Content, "通讯录", OpenContactsPanel, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, "日程", OpenSchedulePanel, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, "人脉经营故事", OpenCityStories, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, "资产 · 门店与自有物业", OpenCityFinanceOverview, 20), -1, 50);
-                Ui.Size(Ui.Button(w.Content, "市场变化 / 模型目录", OpenCityRetailPanel, 20), -1, 50);
-                if (S.CurrentPlace != null && CityLifeCatalog.Activities.Any(a => !a.EventOnly && a.VenueId == S.CurrentPlace.Id))
-                    Ui.Size(Ui.Button(w.Content, "当前场所：" + S.CurrentPlace.Name, () => OpenCityVenue(S.CurrentPlace), 20), -1, 50);
-#if UNITY_EDITOR
-                Ui.Size(Ui.Button(w.Content, "城市生活验收预置（独立测试档）", OpenCityAcceptance, 18, Ui.Warn), -1, 46);
-#endif
-                if (S.CityIntent != null || S.Trip != null) Ui.Size(Ui.Button(w.Content, "取消当前导航", () => { S.StopTrip(); S.CancelCityTravel(); w.Rebuild(); }, 18), -1, 44);
-            });
-        }
 
         private static string CityTime(long minute) => new GameTimestamp(Math.Max(0, minute)).ToString();
         private string CityPlaceHours(Place p)
@@ -60,137 +38,6 @@ namespace PCShopSell.Game.UI
                 return p.Business is "venue_hike" or "venue_park" ? "全天开放" : "24小时营业";
             return $"{open / 60:00}:{open % 60:00}—{(close < open ? "次日 " : "")}{close / 60:00}:{close % 60:00}";
         }
-        private bool CityMapTypeMatches(Place p) => _cityMapType == null
-            || _cityMapType == "my" && S.IsMyShop(p)
-            || _cityMapType == "property" && S.PropertyAt(p.Id) != null
-            || _cityMapType == "venue" && CityLifeCatalog.Activities.Any(a => !a.EventOnly && a.VenueId == p.Id)
-            || _cityMapType == "source" && (p.Kind == PlaceKind.Wholesaler || S.HasRetailWholesale(p))
-            || _cityMapType == "home" && p.Kind == PlaceKind.Home;
-        private int CityMapPriority(Place p) => S.CityActivities.Any(a => a.Active && a.VenueId == p.Id) ? 0 : S.CityFavorites.Contains(p.Id) ? 1 : S.CityRecent.Contains(p.Id) ? 2 : 3;
-        private string CityMapPlaceName(Place place) => S.ShopAt(place) is OwnedShop shop ? S.ShopTitle(shop) : place.Name;
-        private string CityMapPlaceType(Place place) => S.ShopAt(place) is OwnedShop shop
-            ? RetailShopTypes.Name(shop.RetailKind) : place.Business ?? place.Kind.ToString();
-
-        public void OpenCityMap()
-        {
-            _cityMapPage = 0;
-            var trialNodes = GameSession.FirstChapterTrial ? TrialCityMapNodes() : null;
-            OpenWindow(GameSession.FirstChapterTrial ? "城郊地图" : "十街地图", 1110, 790, w =>
-            {
-                Ui.Size(Ui.TextInput(w.Content, _cityMapSearch, "搜索地点名、街区、用途", value => { _cityMapSearch = value ?? ""; _cityMapPage = 0; w.RequestRebuild(); }), -1, 44);
-                var types = Ui.Row(w.Content, 40, 6);
-                void Type(string title, string key) => Ui.Size(Ui.Button(types, title, () => { _cityMapType = key; _cityMapPage = 0; w.Rebuild(); }, 17, Ui.SelectedButton(_cityMapType == key)), -1, 40, 1);
-                Type("全部", null); Type("我的店", "my"); Type("已购物业", "property"); Type("娱乐活动", "venue"); Type("采购货源", "source"); Type("住处", "home");
-                var streets = S.City.Streets.Where(street => !GameSession.FirstChapterTrial || S.City.AgencyDistrictFor(street.id)?.id == "outskirts").ToArray();
-                for (int i = 0; i < streets.Length; i += 5)
-                {
-                    var row = Ui.Row(w.Content, 38, 6);
-                    if (i == 0) Ui.Size(Ui.Button(row, "全部街区", () => { _cityMapStreet = null; _cityMapPage = 0; w.Rebuild(); }, 16, Ui.SelectedButton(_cityMapStreet == null)), -1, 38, 1);
-                    foreach (var street in streets.Skip(i).Take(5))
-                    {
-                        string id = street.id;
-                        Ui.Size(Ui.Button(row, street.name, () => { _cityMapStreet = id; _cityMapPage = 0; w.Rebuild(); }, 16, Ui.SelectedButton(_cityMapStreet == id)), -1, 38, 1);
-                    }
-                }
-                if (S.CityDefaultDestination != null && S.City.HasPlace(S.CityDefaultDestination))
-                    Line(w.Content, "底栏自定目的地：" + CityMapPlaceName(S.City.GetPlace(S.CityDefaultDestination)), 17, Ui.Accent);
-                if (S.CityIntent != null || S.Trip != null) Ui.Size(Ui.Button(w.Content, "取消当前路线（预约保留）", () => { S.StopTrip(); S.CancelCityTravel(); w.Rebuild(); }, 18, Ui.Warn), -1, 42);
-                BuildCityRouteMap(w.Content, trialNodes);
-                var places = CityMapPlaces().Where(p => (_cityMapStreet == null || p.StreetId == _cityMapStreet) && CityMapTypeMatches(p)
-                    && (_cityMapSearch.Length == 0 || (CityMapPlaceName(p) + " " + CityMapPlaceType(p) + " " + S.City.StreetName(p.StreetId)).IndexOf(_cityMapSearch, StringComparison.OrdinalIgnoreCase) >= 0))
-                    .OrderBy(CityMapPriority).ThenBy(p => p.StreetId).ThenBy(CityMapPlaceName).ToArray();
-                _cityMapPage = Math.Max(0, Math.Min(_cityMapPage, Math.Max(0, (places.Length - 1) / 12)));
-                Line(w.Content, "当前邀约优先，其次收藏和最近前往；地图不显示陌生人的实时位置。", 17, Ui.Dim);
-                foreach (var p in places.Skip(_cityMapPage * 12).Take(12))
-                {
-                    var place = p;
-                    string tag = S.CityActivities.Any(a => a.Active && a.VenueId == p.Id) ? "[邀约] " : S.CityFavorites.Contains(p.Id) ? "★ " : S.CityRecent.Contains(p.Id) ? "[最近] " : "";
-                    Ui.Size(Ui.Button(w.Content, tag + CityMapPlaceName(p) + " · " + S.City.StreetName(p.StreetId) + " · " + CityMapPlaceType(p) + "\n" + CityPlaceHours(p) + (S.IsMyShop(p) ? " · 我的店" : S.PropertyAt(p.Id) != null ? " · 已持有物业" : ""), () => OpenCityPlaceDetail(place), 18), -1, 68).name="CityMapList_"+p.Id;
-                }
-                if (places.Length == 0) Line(w.Content, "没有匹配地点，可清除搜索或切换筛选。", 18, Ui.Dim);
-                var pages = Ui.Row(w.Content, 40, 8);
-                Ui.Size(Ui.Button(pages, "上一页", () => { _cityMapPage--; w.Rebuild(); }, 18, Ui.ButtonBg, _cityMapPage > 0), -1, 40, 1);
-                Ui.Size(Ui.Label(pages, $"第 {_cityMapPage + 1} 页 · {places.Length} 个地点", 17, TextAnchor.MiddleCenter), -1, -1, 1);
-                Ui.Size(Ui.Button(pages, "下一页", () => { _cityMapPage++; w.Rebuild(); }, 18, Ui.ButtonBg, (_cityMapPage + 1) * 12 < places.Length), -1, 40, 1);
-            });
-        }
-
-        private HashSet<string> TrialCityMapNodes()
-        {
-            string start = S.City.HasPlace("agency") ? S.City.GetPlace("agency").NodeId : S.Home.NodeId;
-            var visible = new HashSet<string>(StringComparer.Ordinal) { start };
-            var pending = new Queue<string>();
-            pending.Enqueue(start);
-            while (pending.Count > 0)
-            {
-                string node = pending.Dequeue();
-                var from = S.City.ViewPosition(node);
-                foreach (var edge in S.City.Map.NeighborsOf(node))
-                {
-                    if (visible.Contains(edge.To) || S.TryDistrictRoadStop(from, S.City.ViewPosition(edge.To), out _, out _)) continue;
-                    visible.Add(edge.To);
-                    pending.Enqueue(edge.To);
-                }
-            }
-            return visible;
-        }
-
-        private void BuildCityRouteMap(Transform parent, HashSet<string> trialNodes)
-        {
-            var nodes = S.City.Map.Nodes.Where(node => trialNodes == null || trialNodes.Contains(node.Id)).ToArray();
-            if (nodes.Length == 0) return;
-            double minX = nodes.Min(n => n.X), minY = nodes.Min(n => n.Y), width = Math.Max(1, nodes.Max(n => n.X) - minX), height = Math.Max(1, nodes.Max(n => n.Y) - minY);
-            Vector2 Point(double x, double y) => new Vector2(.05f + .9f * (float)((x - minX) / width), .08f + .84f * (float)((y - minY) / height));
-            var background = Ui.Panel(parent, "CityRouteMap", Ui.PanelBg2).rectTransform; Ui.Size(background, -1, 240);
-            var roads = Ui.Rect(background, "AuthoritativeRoads").Fill(); roads.gameObject.AddComponent<CanvasRenderer>();
-            var graphic = roads.gameObject.AddComponent<CityRouteMapGraphic>(); graphic.color = new Color(.52f, .59f, .51f);
-            var segments = new List<Vector2>();
-            foreach (var node in nodes) foreach (var edge in S.City.Map.NeighborsOf(node.Id))
-            {
-                if (string.CompareOrdinal(node.Id, edge.To) >= 0 || (trialNodes != null && !trialNodes.Contains(edge.To))) continue;
-                var other = S.City.Map.GetNode(edge.To); segments.Add(Point(node.X, node.Y)); segments.Add(Point(other.X, other.Y));
-            }
-            graphic.SetSegments(segments);
-            foreach (var p in CityMapPlaces().Where(p => (_cityMapStreet == null || p.StreetId == _cityMapStreet) && CityMapTypeMatches(p)))
-            {
-                var place = p;var door=S.DoorOf(p);
-                Vector2 at=Point(door.X*S.City.DistanceScale,door.Y*S.City.DistanceScale);
-                var button = Ui.Button(background, S.IsMyShop(p) ? "店" : p.Kind == PlaceKind.Home ? "宅" : CityLifeCatalog.Activities.Any(a => !a.EventOnly && a.VenueId == p.Id) ? "娱" : "·", () => OpenCityPlaceDetail(place), 14,
-                    S.CityActivities.Any(a => a.Active && a.VenueId == p.Id) ? Ui.Warn : S.IsMyShop(p) || S.PropertyAt(p.Id) != null ? Ui.ButtonHot : Ui.ButtonBg);
-                button.name="CityMap_"+p.Id;
-                var rect = (RectTransform)button.transform; rect.anchorMin = rect.anchorMax = at; rect.pivot = new Vector2(.5f, .5f); rect.sizeDelta = new Vector2(25, 23);
-                button.Tip(CityMapPlaceName(p) + " · " + S.City.StreetName(p.StreetId));
-            }
-            var marker = Ui.Label(background, "我", 18, TextAnchor.MiddleCenter, Ui.Accent); var player = S.PlayerPosition;
-            var playerAt = Point(player.X * S.City.DistanceScale, player.Y * S.City.DistanceScale);
-            marker.raycastTarget = false; marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = playerAt; marker.rectTransform.pivot = new Vector2(.5f, .5f); marker.rectTransform.sizeDelta = new Vector2(26, 26);
-        }
-
-        private IEnumerable<Place> CityMapPlaces() => S.City.PublicPlaces.Where(place => !GameSession.FirstChapterTrial || S.DistrictAccessBlocker(place) == null);
-
-        private void OpenCityPlaceDetail(Place place)
-        {
-            OpenWindow(CityMapPlaceName(place), 810, 650, w =>
-            {
-                Line(w.Content, S.City.StreetName(place.StreetId) + " · " + CityMapPlaceType(place), 21, Ui.Accent);
-                Line(w.Content, "开放：" + CityPlaceHours(place), 19);
-                string blocker = S.CityDestinationTravelBlocker(place, out int minutes, out _, allowCurrentPlace: true);
-                bool canTravel = blocker == null;
-                Line(w.Content, blocker ?? (S.CurrentPlace == place ? "已在此处" : "当前交通方式预计 " + minutes + " 游戏分钟；按真实路线出发。"), 18, canTravel ? Ui.Dim : Ui.Warn);
-                if (canTravel && S.ClosedReason(place) is string closed) Para(w.Content, closed + "。可以走到门口，抵达后会再次检查进入条件。", 17, Ui.Warn);
-                Ui.Size(Ui.Button(w.Content, "前往" + CityMapPlaceName(place), () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 20, Ui.ButtonHot, canTravel), -1, 48);
-                bool favorite = S.CityFavorites.Contains(place.Id);
-                Ui.Size(Ui.Button(w.Content, favorite ? "取消收藏" : "收藏地点（最多5个）", () => { S.SetCityFavorite(place.Id, !favorite); w.Rebuild(); }, 18), -1, 44);
-                Ui.Size(Ui.Button(w.Content, "设为底栏自定目的地", () => { S.SetCityDefault(place.Id); RefreshShortcutMenus(); CloseAllWindows(); }, 18, interactable: canTravel), -1, 44);
-                var shortcuts = Ui.Row(w.Content, 44, 8);
-                Ui.Size(Ui.Button(shortcuts, "替换中介快捷位", () => { S.SetCityShortcut(place.Id, true); Toast("快捷位已保存。"); }, 17, interactable: canTravel), -1, 44, 1);
-                Ui.Size(Ui.Button(shortcuts, "替换农贸快捷位", () => { S.SetCityShortcut(place.Id, false); Toast("快捷位已保存。"); }, 17, interactable: canTravel), -1, 44, 1);
-                foreach (var a in S.CityActivities.Where(a => a.Active && a.VenueId == place.Id))
-                { string id = a.Id; Ui.Size(Ui.Button(w.Content, "查看此处邀约：" + S.CityActivityService(a)?.Name, () => OpenCityActivityDetail(id), 18), -1, 42); }
-                if (CityLifeCatalog.Activities.Any(a => !a.EventOnly && a.VenueId == place.Id)) Ui.Size(Ui.Button(w.Content, "场所活动详情", () => OpenCityVenue(place), 18), -1, 44);
-            });
-        }
-
         public void OpenCityPeople() => OpenContactsPanel();
 
         /// <summary>名望一行字：数值 + 档位；看别人时再和玩家自己比一比。</summary>
@@ -246,7 +93,7 @@ namespace PCShopSell.Game.UI
                     bool saved=S.SavedConversationContacts().Any(c=>c.Id==personId);
                     Ui.Size(Ui.Button(actions,"打电话",()=>OpenPersonDialogue(personId,parent:w,remote:true),17,Ui.ButtonBg,saved),-1,38,1).Tip(saved?"使用通讯录里的联系方式":"先当面聊一聊");
                     string inviteBlocker = S.CityInviteBlocker(personId);
-                    Ui.Size(Ui.Button(actions, inviteBlocker ?? "邀约", () => OpenInvitePanel(personId), 16, Ui.ButtonBg, inviteBlocker == null), -1, 38, 1);
+                    Ui.Size(Ui.Button(actions, inviteBlocker ?? "邀约", () => OpenInvitePanel(personId), 17, Ui.ButtonHot, inviteBlocker == null), -1, 38, 1);
                     string outing = state?.LeisureTargetId;
                     if (saved && state != null && S.City.HasPlace(outing) && state.ActivityId == null && state.VisitId == null
                         && S.DistrictAccessBlocker(S.City.GetPlace(outing)) == null)
@@ -268,6 +115,8 @@ namespace PCShopSell.Game.UI
                 }
                 if (S.PersonRelationshipText(personId) is string relationship)
                     Line(w.Content, "感情状态 · " + relationship, 17, S.IsPlayerPartner(personId) ? Ui.Accent : Ui.Dim);
+                if (S.NextPartnerDateHint(personId) is string nextDate)
+                    Para(w.Content, "下次约会 · " + nextDate, 17, Ui.Accent);
                 if (NpcPerks.Describe(personId) is string perk && !string.IsNullOrEmpty(perk))
                 {
                     Para(w.Content, "交情好处 · " + perk, 16, Ui.Dim);
@@ -303,6 +152,10 @@ namespace PCShopSell.Game.UI
                     foreach (var relation in relations) Para(w.Content, relation.Name + " · " + relation.Relationship, 17, Ui.Dim);
                 }
                 Line(w.Content, "与你的相处记录", 20, Ui.Accent);
+                if (S.RelationshipIllustrationTitle(personId) is string illustrationTitle)
+                    Ui.Size(Ui.Button(w.Content, "回看 · " + illustrationTitle,
+                        () => OpenRelationshipMemory(personId, illustrationTitle), 17, Ui.ButtonSecondary), -1, 38);
+                BuildDateSceneMemories(w.Content, personId);
                 var memories = S.MemoriesOf(personId).ToArray();
                 const int pageSize = 8;
                 int pages = Math.Max(1, (memories.Length + pageSize - 1) / pageSize);
@@ -323,7 +176,7 @@ namespace PCShopSell.Game.UI
                         Ui.Size(Ui.Button(nav, "下一页", () => { memoryPage++; w.Rebuild(); }, 16, Ui.ButtonBg, memoryPage + 1 < pages), 100);
                     }
                 }
-                Ui.Size(Ui.Button(w.Content, fromConversation ? "返回对话" : "关闭资料", w.Close, 19), -1, 44);
+                Ui.Size(Ui.Button(w.Content, fromConversation ? "返回对话" : "关闭资料", w.Close, 19, Ui.ButtonSecondary), -1, 44);
             }, !fromConversation, true, onClosed);
         }
 
@@ -434,6 +287,7 @@ namespace PCShopSell.Game.UI
         private static string InvitationInterest(CityActivityDefinition activity, CityPersonDefinition person, string personId)
         {
             if (activity == null) return "赛车";
+            if (GameSession.LikesPersonalActivity(personId, activity.Id)) return GameSession.PersonalInterest(personId);
             if (personId == Npcs.Zhou && activity.Id == "oldmarket_visit") return "在青湾旧物市场淘旧电子";
             string interest = person?.Interest ?? "";
             if (activity.Id == interest)
@@ -485,7 +339,7 @@ namespace PCShopSell.Game.UI
                 if (choosingRace)
                 {
                     Ui.Size(Ui.Button(w.Content, "‹ 返回活动列表", () =>
-                    { choosingRace = false; w.ResetScrollOnRebuild = true; w.Rebuild(); }, 17), -1, 38);
+                    { choosingRace = false; w.ResetScrollOnRebuild = true; w.Rebuild(); }, 17, Ui.ButtonSecondary), -1, 38);
                     BuildRaceInvitationChoices(w, personId, raceTrack, track => raceTrack = track);
                     return;
                 }
@@ -546,6 +400,7 @@ namespace PCShopSell.Game.UI
                     string liked = item.Interest == null ? "" : "  <color=#80551F>· 对方喜欢</color>";
                     var button = Ui.Size(Ui.Button(list, $"<b>{item.Title}</b>{liked}\n{ActivityDescriptionText(item.Info)}", () =>
                     { selectedId = item.Id; w.Rebuild(); }, 17, Ui.SelectedButton(selected.Id == item.Id)), -1, 59);
+                    AddVenueButtonIcon(button, item.Activity, null, 42);
                     button.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
                     button.name = "CityActivityOffer_" + item.Id;
                 }
@@ -610,7 +465,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(w.Content,"推荐可赴约时间",()=>{proposed=S.SuggestCityActivityStart(definitionId,personId);w.Rebuild();},17),-1,40);
                 PersonSummary(w.Content, personId, S.CityPerson(personId)?.Name ?? "朋友", "约定时间前后 1 小时内到场");
                 bool employee = S.Employees.Any(e => S.PersonIdOf(e.Person) == personId);
-                if (employee) Ui.Size(Ui.Button(w.Content, (approveEmployee ? "✓ 已批准" : "明确批准") + "所选员工在活动出发/参加期间离岗", () => { approveEmployee = !approveEmployee; w.Rebuild(); }, 18, approveEmployee ? Ui.Warn : Ui.ButtonBg), -1, 48);
+                if (employee) Ui.Size(Ui.Button(w.Content, (approveEmployee ? "✓ 已批准" : "明确批准") + "所选员工在活动出发/参加期间离岗", () => { approveEmployee = !approveEmployee; w.Rebuild(); }, 18, Ui.SelectedButton(approveEmployee)), -1, 48);
                 if (employee) Para(w.Content, "受邀员工出发后将暂时离岗。", 16, Ui.Warn);
                 string blocker = S.CityActivityInvitationBlocker(def.Id, personId, proposed, approveEmployee);
                 if (blocker != null) Ui.Notice(w.Content, blocker);
@@ -637,11 +492,10 @@ namespace PCShopSell.Game.UI
 
         public void OpenCityActivitySettlement(string activityId) => OpenCityActivitySettlement(activityId, null);
 
-        private void OpenCityActivitySettlement(string activityId, Action onComplete)
+        private void OpenCityActivitySettlement(string activityId, Action onComplete, string returnLabel = null)
         {
-            if (OpeningMealRestricted) return;
+            if (OpeningMealRestricted || activityId == _deferredActivitySettlementId) return;
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
-            if (activityId == _finishingActivityCgId && activity?.State == CityActivityPhase.Completed) return;
             if (string.IsNullOrEmpty(activity?.SettlementSummary) || !_openCityActivitySettlements.Add(activity.Id)) return;
             if (activity.State == CityActivityPhase.NoShow)
             {
@@ -662,11 +516,9 @@ namespace PCShopSell.Game.UI
                 var dishProp = definition?.Id == "dinner" ? (choice == 0 ? EventCgProp.Meal : EventCgProp.Stew) : EventCgProp.None;
                 illustration = new EventCgFrame("friend_meal", dishProp, activity.HostId, service, seated: true);
             }
-            bool animateOnOpen = true;
-            OpenWindow(solo ? "活动结算" : "相处结算", illustration != null ? 1180 : solo ? 780 : 960, 650, w =>
+            OpenActivitySettlementWindow(solo ? "活动结算" : "相处结算", illustration != null ? 1180 : solo ? 780 : 960,
+                (w, reveal) =>
             {
-                var reveal = animateOnOpen ? NewUiReveal() : null;
-                animateOnOpen = false;
                 var overview = Ui.Row(w.Content, illustration != null ? 84 : 98, 14);
                 var heading = SettlementCard(overview, "ActivityOverview", 2);
                 reveal?.Fade(heading, 0f);
@@ -692,26 +544,9 @@ namespace PCShopSell.Game.UI
                     ? $"{activity.ActualEnd - activity.ActualStart} 分钟" : "—";
                 Line(duration, minutes, 24);
 
-                RectTransform details;
-                RectTransform memoryColumn;
-                if (illustration != null)
-                {
-                    var spread = Ui.Row(w.Content, -1, 12);
-                    var layout = spread.GetComponent<HorizontalLayoutGroup>();
-                    layout.childAlignment = TextAnchor.UpperLeft;
-                    layout.childForceExpandHeight = false;
-
-                    memoryColumn = Ui.Size(Ui.Rect(spread, "ActivityIllustrationColumn"), 0, -1, 1.2f);
-                    Ui.VList(memoryColumn, 8, 0);
-                    w.DialogIllustration = BuildEventCg(memoryColumn, illustration, 320);
-
-                    details = Ui.Size(Ui.Rect(spread, "ActivityResultsColumn"), 0, -1, 1);
-                    Ui.VList(details, 8, 0);
-                }
-                else
-                {
-                    details = memoryColumn = w.Content;
-                }
+                var (memoryColumn, details) = illustration != null
+                    ? BuildActivitySettlementColumns(w, illustration, 320)
+                    : (w.Content, w.Content);
 
                 if (activity.PlayerStatsAfter == null || activity.PlayerStatsAfter.Length == 0)
                 {
@@ -740,30 +575,60 @@ namespace PCShopSell.Game.UI
                         Line(memory, solo ? "体验内容" : "一起做过", 18, Ui.Accent);
                         Para(memory, string.Join("、", interactions), 17);
                     }
-                    if ((illustration != null || GameSession.IsInteractiveFishingActivity(activity) || GameSession.IsOnsiteSport(activity) || GameSession.IsKaraokeActivity(activity)
-                        || activity.VenueId == GameSession.OldMarketVenueId)
-                        && !string.IsNullOrWhiteSpace(activity.EventSettlementNote))
-                        Para(memory, activity.EventSettlementNote.Trim(), 17);
-                    if (!(soloMeal && activity.State == CityActivityPhase.Completed) && !string.IsNullOrWhiteSpace(activity.EndReason))
+                    string eventNote = activity.EventSettlementNote?.Trim();
+                    if (!string.IsNullOrEmpty(eventNote)) Para(memory, eventNote, 17);
+                    if (!(soloMeal && activity.State == CityActivityPhase.Completed) && !string.IsNullOrWhiteSpace(activity.EndReason)
+                        && eventNote != activity.EndReason)
                         Para(memory, activity.EndReason, 16, Ui.Dim);
                 }
 
-                var footer = Ui.Row(w.Content, 44, 10);
                 bool completed = activity.State == CityActivityPhase.Completed && !activity.HasPartialSettlement;
                 string status = activity.HasPartialSettlement ? "已提前结算"
                     : completed && !solo ? "已记入人脉记录" : GameSession.CityPhaseText(activity.State);
-                Ui.Size(Ui.Label(footer, status, 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
                 bool hasFarewell = S.PendingCommunityActivityClue(activity.Id) >= 0
                     || !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
-                string doneLabel = hasFarewell ? "继续交谈" : onComplete != null ? "返回餐厅" : solo ? "完成" : "收好这段回忆";
-                Ui.Size(Ui.Button(footer, doneLabel, () =>
+                string doneLabel = hasFarewell ? "继续交谈" : returnLabel ?? (solo ? "完成" : "收好这段回忆");
+                BuildActivitySettlementFooter(w, status, completed, doneLabel, () =>
                 {
                     w.Close();
-                    if (hasFarewell) OpenActivityFarewell(activity);
+                    if (hasFarewell) OpenActivityFarewell(activity, onComplete);
                     else onComplete?.Invoke();
-                }, 18, Ui.ButtonHot), 200, 44);
+                });
+            }, () => _openCityActivitySettlements.Remove(activityId));
+        }
+
+        private void OpenActivitySettlementWindow(string title, float width, Action<Window, UiReveal> build, Action onClosed)
+        {
+            bool animateOnOpen = true;
+            OpenWindow(title, width, 650, w =>
+            {
+                var reveal = animateOnOpen ? NewUiReveal() : null;
+                animateOnOpen = false;
+                build(w, reveal);
                 PlayUiReveal(reveal);
-            }, onClosed: () => _openCityActivitySettlements.Remove(activityId), fitContent: true);
+            }, onClosed: onClosed, fitContent: true);
+        }
+
+        private (RectTransform Illustration, RectTransform Results) BuildActivitySettlementColumns(Window w,
+            EventCgFrame illustration, float height)
+        {
+            var spread = Ui.Row(w.Content, -1, 12);
+            var layout = spread.GetComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childForceExpandHeight = false;
+            var memory = Ui.Size(Ui.Rect(spread, "ActivityIllustrationColumn"), 0, -1, 1.2f);
+            Ui.VList(memory, 8, 0);
+            if (illustration != null) w.DialogIllustration = BuildEventCg(memory, illustration, height);
+            var details = Ui.Size(Ui.Rect(spread, "ActivityResultsColumn"), 0, -1, 1);
+            Ui.VList(details, 8, 0);
+            return (memory, details);
+        }
+
+        private static void BuildActivitySettlementFooter(Window w, string status, bool completed, string doneLabel, Action done)
+        {
+            var footer = Ui.Row(w.Content, 44, 10);
+            Ui.Size(Ui.Label(footer, status, 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
+            Ui.Size(Ui.Button(footer, doneLabel, done, 18, Ui.ButtonHot), 200, 44);
         }
 
         private void OpenCityActivityNoShow(CityActivity activity)
@@ -850,19 +715,33 @@ namespace PCShopSell.Game.UI
             string values = before.HasValue ? $"{before.Value:0.#} → {after:0.#}" : $"{after:0.#}";
             var valueText = Ui.Size(Ui.Label(row, values, 16, TextAnchor.MiddleLeft, Ui.Dim), 0, -1, 1);
             if (!before.HasValue) return;
-            double delta = Math.Round(after - before.Value, 1);
+            BuildSettlementDelta(row, after - before.Value, reveal, delay,
+                current => valueText.text = $"{before.Value:0.#} → {before.Value + current:0.#}");
+        }
+
+        private static void SettlementDelta(Transform parent, string label, double delta, UiReveal reveal, float delay)
+        {
+            var row = Ui.Row(parent, 30, 6);
+            Ui.Size(Ui.Label(row, label, 16), 0, -1, 1);
+            BuildSettlementDelta(row, delta, reveal, delay);
+        }
+
+        private static void BuildSettlementDelta(Transform row, double change, UiReveal reveal, float delay,
+            Action<double> updateValue = null)
+        {
+            double delta = Math.Round(change, 1);
             var color = delta > 0 ? Ui.Good : delta < 0 ? Ui.FlatDown : Ui.Dim;
-            var deltaText = Ui.Size(Ui.Label(row, $"<b>{delta:+0.#;-0.#;0}</b>", 22, TextAnchor.MiddleRight, color), 68);
+            var label = Ui.Size(Ui.Label(row, $"<b>{delta:+0.#;-0.#;0}</b>", 22, TextAnchor.MiddleRight, color), 68);
             if (reveal == null || delta == 0) return;
-            reveal.Add(valueText.transform, delay, .34f, progress =>
+            reveal.Add(label.transform, delay, .34f, progress =>
             {
-                double change = (after - before.Value) * progress;
-                valueText.text = $"{before.Value:0.#} → {before.Value + change:0.#}";
-                deltaText.text = $"<b>{Math.Round(change, 1):+0.#;-0.#;0}</b>";
+                double current = change * progress;
+                updateValue?.Invoke(current);
+                label.text = $"<b>{Math.Round(current, 1):+0.#;-0.#;0}</b>";
             });
         }
 
-        private void OpenActivityFarewell(CityActivity activity)
+        private void OpenActivityFarewell(CityActivity activity, Action onClosed = null)
         {
             if (OpeningMealRestricted || S.IsGameOver) return;
             var session = S;
@@ -904,7 +783,7 @@ namespace PCShopSell.Game.UI
                 });
             }
 
-            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null,
+            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null, onClosed: onClosed,
                 start: ctx => ShowFarewell(ctx, 0));
         }
 
@@ -1009,7 +888,7 @@ namespace PCShopSell.Game.UI
                     BuildExhibitionActivity(w, a);
                     BuildOutdoorBatchProcurement(w, a);
                     if (manual && !karaoke) BuildManualActivityFinish(w, a);
-                    Ui.Size(Ui.Button(w.Content, manual ? "收起活动面板" : parkWalk ? "继续散步" : "收起面板 / 继续活动", CloseAllWindows, 19, Ui.ButtonBg), -1, 46);
+                    Ui.Size(Ui.Button(w.Content, manual ? "收起活动面板" : parkWalk ? "继续散步" : "收起面板 / 继续活动", CloseAllWindows, 19, Ui.ButtonSecondary), -1, 46);
                 }
                 else if (a.Active)
                 {
@@ -1025,14 +904,14 @@ namespace PCShopSell.Game.UI
                             ? "同行者到齐后直接开饭。" : "请在约定时间前后 1 小时到场。", 18);
                     else
                         Ui.Size(Ui.Button(w.Content, action, () => GoToScheduledCityActivity(activityId), 19,
-                            early == null ? Ui.ButtonHot : Ui.ButtonBg, why == null), -1, 46).Tip(early);
+                            early == null ? Ui.ButtonHot : Ui.ButtonSecondary, why == null), -1, 46).Tip(early);
                     if (why != null) Para(w.Content, why, 16, Ui.Dim);
                 }
                 if (a.Active)
                 {
                     bool runningNow = a.State == CityActivityPhase.Running;
                     string end = runningNow ? parkWalk ? "结束散步" : "提前离开" : "取消预约";
-                    Ui.Size(Ui.Button(w.Content, end, () => ConfirmEndCityActivity(a, freeWalk), 18, Ui.Warn), -1, 44);
+                    Ui.Size(Ui.Button(w.Content, end, () => ConfirmEndCityActivity(a, freeWalk), 18, freeWalk ? Ui.ButtonSecondary : Ui.ButtonDanger), -1, 44);
                 }
                 if(a.State==CityActivityPhase.Scheduled&&a.DefinitionId.StartsWith("expo_",StringComparison.Ordinal))
                     foreach(var participant in a.Participants)
@@ -1070,7 +949,8 @@ namespace PCShopSell.Game.UI
                 : activity.EntryPaid ? "保留已发生费用和阶段效果。你仍留在当前场所。"
                 : "尚未发生的活动费不扣除。取消预约与中途离开分别记录。";
             if (running && activity.Participants.Length > 0) explanation += "基础好感按实际完成进度结算。";
-            ConfirmBusiness("结束本次安排", explanation, () => { CloseAllWindows(); S.CancelCityActivity(activity.Id, true); });
+            ConfirmBusiness("结束本次安排", explanation, () => { CloseAllWindows(); S.CancelCityActivity(activity.Id, true); },
+                danger: !freeWalk && activity.EntryPaid);
         }
 
         private static string CityParticipantText(CityParticipantPhase p) => p == CityParticipantPhase.NotDeparted ? "尚未出发" : p == CityParticipantPhase.Travelling ? "正在赴约" : p == CityParticipantPhase.Waiting ? "已到场等候" : p == CityParticipantPhase.Participating ? "正在参加" : "已离场";
@@ -1098,13 +978,13 @@ namespace PCShopSell.Game.UI
             _cityActivityEnd = Ui.Size(Ui.Button(row, "取消邀约", () =>
             {
                 if (_cityHudActivityId != null) OpenCityActivityDetail(_cityHudActivityId);
-            }, 18, Ui.Warn), -1, 40, 1);
+            }, 18, Ui.ButtonDanger), -1, 40, 1);
             Ui.Size(Ui.Button(row, "收起", () =>
             {
                 if (_cityHudActivityId != null) _dismissedCityActivityHud.Add(_cityHudActivityId);
                 _cityActivityHud.gameObject.SetActive(false);
                 RefreshWorldHintVisibility();
-            }, 16), 72, 40).Tip("只隐藏这条提醒；导航和邀约保留，仍可从日程查看。");
+            }, 16, Ui.ButtonSecondary), 72, 40).Tip("只隐藏这条提醒；导航和邀约保留，仍可从日程查看。");
             _cityActivityHud.gameObject.SetActive(false);
         }
         public void UpdateCityLifeHud(float dt)
@@ -1161,7 +1041,7 @@ namespace PCShopSell.Game.UI
             _cityActivityGo.gameObject.SetActive(!(automaticMeal && here));
             _cityActivityEnd.gameObject.SetActive(!automaticMeal || !running);
             _cityActivityGo.interactable = !travelling && CityActivityMenuOrTravelBlocker(a.Id) == null && !_ctrl.Placing;
-            Ui.SetButtonFill(_cityActivityGo, early && !here ? Ui.ButtonBg : Ui.ButtonHot);
+            Ui.SetButtonFill(_cityActivityGo, early && !here ? Ui.ButtonSecondary : Ui.ButtonHot);
             _cityActivityGo.GetComponentInChildren<Text>().text = travelling ? "正在前往"
                 : running && GameSession.IsCookTasting(a) ? "继续新菜试吃"
                 : running && GameSession.IsManualPlayActivity(a) ? "继续活动"
@@ -1211,7 +1091,7 @@ namespace PCShopSell.Game.UI
                 Preset("员工、多店与共享预算", "staff", "查看实际当班、采购与后台经营；邀请唯一员工离岗再看服务。 ");
                 Preset("展会、人物与故事路线", "expo", "准备展期与已认识的人，从正常活动入口体验展位及原创模型。 ");
 #if UNITY_EDITOR
-                Ui.Size(Ui.Button(content, "品牌展会验收：社区资格、报名、接待与交付", OpenExpoAcceptance, 19, Ui.ButtonHot), -1, 48);
+                Ui.Size(Ui.Button(content, "品牌展会验收：桥东资格、报名、接待与交付", OpenExpoAcceptance, 19, Ui.ButtonHot), -1, 48);
 #endif
                 Preset("自有物业与每周房产行情", "assets", "准备4处商铺、1套自住房和1套带NPC住户住宅，覆盖自用、出租与空置；全款购入，并提供8日报价样本，可直接查看住宅和商铺的售价及周租涨跌。 ");
                 Preset("夜班精力、自由排班与加班费", "night", "20:00开局，员工日薪200、12小时夜班预计280。玩家精力归零但仍能行动；测试四小时提醒、实际睡眠、跨午夜工时与读档。 ");

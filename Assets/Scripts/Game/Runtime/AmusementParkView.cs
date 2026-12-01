@@ -15,14 +15,14 @@ namespace PCShopSell.Game.Runtime
         internal static void Build(Transform root, Place place, float width, float depth)
         {
             bool garden = place.Id == CityLifeCatalog.GardenAmusementVenue;
-            var pale = Mats.Lit(ArtDirection.Hex("EBDAC0"));
+            var pale = Mats.Lit(ArtDirection.Hex(garden?"E1EFEC":"DEDCD1"));
             var red = Mats.Lit(ArtDirection.Hex("A7514E"));
             var blue = Mats.Lit(ArtDirection.Hex("3F6874"));
             var gold = Mats.Glow(ArtDirection.Hex("CC9B53"), ArtDirection.Hex("FFD68E") * 1.7f);
             var floor = IndustrialMaterials.Surface("paving", ArtDirection.Hex("C7AE8B"), new Vector2(width / 5, depth / 5));
             var plot = Prims.Box(root, "AmusementPaving", new Vector3(0, .035f, depth * .5f), new Vector3(width, .1f, depth), floor, true);
             plot.AddComponent<PlaceMarker>().PlaceId = place.Id;
-            Prims.Box(root, "TicketGate", new Vector3(0, 3.7f, .7f), new Vector3(11f, 1.1f, .65f), garden ? red : blue);
+            Prims.Box(root, "TicketGate", new Vector3(0, 3.7f, .7f), new Vector3(11f, 1.1f, .65f), garden ? Mats.Lit(ArtDirection.Hex("4C7C8A")) : blue);
             Prims.SignText(root, place.Name, new Vector3(0, 3.7f, .34f), 10.3f, .85f, ArtDirection.Cream);
             foreach (int side in new[] { -1, 1 })
             {
@@ -32,6 +32,26 @@ namespace PCShopSell.Game.Runtime
             Prims.Box(root, "TicketCounter", new Vector3(garden ? -8f : 5.3f, .65f, 6), new Vector3(4.1f, 1.3f, 2.2f), blue);
             Prims.Box(root, "CounterTop", new Vector3(garden ? -8f : 5.3f, 1.34f, 6), new Vector3(4.4f, .15f, 2.4f), pale);
 
+            var flowers=new StreetPlanting(maintained:true);
+            var joinery=new MiniatureDetailMesh();
+            var wood=DistrictFinishes.Tile("walnut",Vector2.one*.4f);
+            float counterX=garden?-8f:5.3f;
+            foreach(int side in new[]{-1,1})
+            {
+                joinery.Box(new Vector3(counterX+side*1.96f,1.8f,6.75f),new Vector3(.12f,3.4f,.13f),wood);
+                QuarterModules.Add(root,"Bench",new Vector3(side*(width*.43f),.10f,3),Vector3.one);
+                for(int row=0;row<8;row++)
+                    flowers.Add(row%5==0?PlantSpecies.Spirea:row%5==4?PlantSpecies.Hedge:PlantSpecies.Hydrangea,
+                        new Vector3(side*(width*.47f),.11f,2.5f+row*1.27f),1.65f,1.04f+(row%3)*.11f,18+side*6+row/4);
+            }
+            if(garden)
+            {
+                var cap=new Vector3(counterX,3.48f,6.68f);
+                GardenStructures.Plate(root,"售票台白瓷顶",cap,new Vector3(5.4f,.23f,3.85f),DistrictFinishes.Tile("pearlCeramic",new Vector2(2,1)));
+                GardenStructures.SolarFins(joinery,cap+Vector3.up*.12f,3.8f,2.3f,3);
+            }
+            else QuarterModules.Add(root,"StripedCanopy",new Vector3(counterX,3.34f,6.83f),new Vector3(.65f,1.1f,2.40f));
+            joinery.Build(root,"售票亭木构");flowers.Build(root,"游园花境");
             float radius = WheelRadius(garden);
             // Clear the neighboring coaster as the larger garden wheel passes through its lower arc.
             var wheel = Child(root, "FerrisWheel", new Vector3(garden ? -26 : -11, radius + EyeAtBottom - CabinEye.y, garden ? 29 : 16));
@@ -41,10 +61,15 @@ namespace PCShopSell.Game.Runtime
                 for (int step = 0; step < 36; step++)
                 {
                     Vector3 a = WheelOffset(radius, step / 36f), b = WheelOffset(radius, (step + 1) / 36f);
-                    Beam(rim, "RimSection", a + Vector3.forward * z, b + Vector3.forward * z, garden ? .48f : .32f, pale);
+                    Beam(rim, "RimSection", a + Vector3.forward * z, b + Vector3.forward * z, garden ? .77f : .40f, pale);
+                    if(garden)
+                    {
+                        Beam(rim,"InnerRim",a*.967f+Vector3.forward*z,b*.967f+Vector3.forward*z,.37f,pale);
+                        Beam(rim,"RimTruss",a*.967f+Vector3.forward*z,b+Vector3.forward*z,.21f,gold);
+                    }
                     if (step % 3 == 0)
                     {
-                        Beam(rim, "Spoke", Vector3.forward * z, a + Vector3.forward * z, .26f, blue);
+                        Beam(rim, "Spoke", Vector3.forward * z, a + Vector3.forward * z, garden ? .47f : .31f, garden ? pale : blue);
                         Prims.Box(rim, "RimLight", a + Vector3.forward * z * 1.36f, Vector3.one * .72f, gold);
                     }
                 }
@@ -62,9 +87,15 @@ namespace PCShopSell.Game.Runtime
                 cabin.localRotation = Quaternion.Euler(0, garden ? -37f : -103f, 0);
                 Beam(carriage, "CabinSuspension", new Vector3(0, 0, .85f * cabinSide),
                     new Vector3(0, 1.52f, cabinOffset), .24f, blue);
-                Material body = i % 3 == 0 ? blue : i % 3 == 1 ? red : pale;
+                Material body = garden ? pale : i % 3 == 0 ? blue : i % 3 == 1 ? red : pale;
                 Prims.Box(cabin, "CarFloor", new Vector3(0, -.57f, 0), new Vector3(3.2f, .16f, 2.5f), body);
-                Prims.Box(cabin, "CabinRoof", new Vector3(0, 1.46f, 0), new Vector3(3.24f, .15f, 2.58f), interior);
+                Prims.Box(cabin, "CabinRoof", new Vector3(0, 1.46f, 0), new Vector3(3.38f, .25f, 2.72f), garden ? pale : interior);
+                if(garden)
+                {
+                    Prims.Shape(PrimitiveType.Sphere,cabin,"弧面观景舱顶",new Vector3(0,1.55f,0),new Vector3(3.52f,.64f,2.82f),pale);
+                    Prims.Box(cabin,"CabinFascia",new Vector3(0,1.29f,0),new Vector3(3.31f,.15f,2.64f),body);
+                    Prims.Box(cabin,"CabinApron",new Vector3(0,-.41f,0),new Vector3(3.24f,.39f,2.55f),body);
+                }
                 foreach (float x in new[] { -1.52f, 1.52f })
                 {
                     Prims.Box(cabin, "SideSill", new Vector3(x, -.31f, 0), new Vector3(.10f, .37f, 2.41f), body);
@@ -79,16 +110,39 @@ namespace PCShopSell.Game.Runtime
                 Prims.Box(cabin, "BenchBack", new Vector3(0, .22f, -1.06f), new Vector3(2.68f, .57f, .17f), upholstery);
                 if (i == 0) Child(cabin, "SeatedEye", CabinEye);
             }
-            foreach (float side in new[] { -1f, 1f })
-                Beam(wheel, "SupportLeg", new Vector3(side * (garden ? 10f : 6f), -wheel.localPosition.y, -2.4f * cabinSide),
-                    new Vector3(0, 0, -.85f * cabinSide), garden ? 1.25f : .85f, blue);
+            // Both A-frames stay behind the boarding side. The feet, axle bearings and
+            // high cross-braces give the wheel a readable silhouette from across the water.
+            float spread=garden?15.2f:7.2f;
+            var baseStone=DistrictFinishes.Tile("cutStone",Vector2.one);
+            for(int frame=0;frame<2;frame++)
+            {
+                float z=-(2.45f+frame*(garden?6.2f:4.0f))*cabinSide;
+                var bearing=new Vector3(0,0,z*.45f);
+                Prims.Box(wheel,"轴承座",bearing,new Vector3(garden?3.6f:2.55f,garden?3.1f:2.1f,1.16f),blue);
+                foreach(int side in new[]{-1,1})
+                {
+                    var foot=new Vector3(side*spread,-wheel.localPosition.y+.42f,z);
+                    Beam(wheel,"SupportLeg",foot,bearing,garden?1.54f:1.03f,blue);
+                    Prims.Box(wheel,"支脚基座",foot,new Vector3(garden?3.1f:2.1f,.82f,garden?3.6f:2.7f),baseStone);
+                    var inner=Vector3.Lerp(foot,bearing,.42f);
+                    Beam(wheel,"下支架",inner,new Vector3(0,-wheel.localPosition.y*.74f,z),garden?.54f:.37f,blue);
+                }
+            }
             Prims.Box(wheel, "Axle", Vector3.zero, new Vector3(2.7f, 2.7f, 2.6f), red);
             if (!garden) return;
 
             for (int i = 0; i < 72; i++)
             {
                 Vector3 a = CoasterTrack(i / 72f), b = CoasterTrack((i + 1) / 72f);
-                Beam(root, "CoasterTrack", a, b, .49f, red);
+                var tangent=(b-a).normalized;var right=Vector3.Cross(Vector3.up,tangent).normalized*.75f;
+                Beam(root, "CoasterTrack", a+right, b+right, .25f, red);
+                Beam(root, "CoasterTrack", a-right, b-right, .25f, red);
+                Beam(root, "Sleeper", a-right*1.12f, a+right*1.12f,.18f,blue);
+                if(i%6==0)
+                {
+                    var next=CoasterTrack((i+6)/72f);
+                    Beam(root,"Track diagonal brace",new Vector3(a.x,.55f,a.z),next-Vector3.up*.45f,.17f,blue);
+                }
                 if (i % 6 == 0) Beam(root, "CoasterSupport", new Vector3(a.x, .1f, a.z), a, .65f, pale);
             }
             var carousel = Child(root, "Carousel", new Vector3(6, 0, 11));
@@ -111,11 +165,27 @@ namespace PCShopSell.Game.Runtime
                 Prims.Box(carousel, "CanopyLight", seat.localPosition * 1.38f + Vector3.up * 4.35f, Vector3.one * .32f, gold);
             }
             var stall = Child(root, "RingTossStall", new Vector3(26, 0, 9));
-            Prims.Box(stall, "Awning", new Vector3(0, 3.1f, 1f), new Vector3(6f, .4f, 4f), red);
+            var enamel = Mats.Lit(ArtDirection.Hex("2F615B"));
+            var clay = Mats.Lit(ArtDirection.Hex("B56B44"));
+            var linen = Mats.Lit(ArtDirection.Hex("E8D9B9"));
+            var stallTimber = DistrictFinishes.Tile("walnut", new Vector2(2, 1));
+            var canopy = DistrictFinishes.Tile("venueCanvas", new Vector2(3, 1), ArtDirection.Hex("386962"));
+            var ivoryHem = DistrictFinishes.Tile("venueCanvas", Vector2.one, ArtDirection.Hex("EFE4C9"));
+            Prims.Box(stall, "Awning", new Vector3(0, 3.1f, 1f), new Vector3(6f, .4f, 4f), canopy);
             Prims.SignText(stall, "投圈摊", new Vector3(0, 3.1f, -1.08f), 3.4f, .54f, ArtDirection.Cream);
-            Prims.Box(stall, "PrizeShelf", new Vector3(0, .68f, 1.75f), new Vector3(5.5f, 1.32f, 2.2f), pale);
-            foreach (int x in new[] { -1, 0, 1 })
-                Prims.Shape(PrimitiveType.Cylinder, stall, "TossBottle", new Vector3(x * 1.5f, 1.63f, 1.84f), new Vector3(.32f, .29f, .32f), x == 0 ? red : blue);
+            for (int i = -4; i <= 4; i++)
+                Prims.Box(stall, "CanopyHem", new Vector3(i * .62f, 2.81f, -1.04f), new Vector3(.62f, .2f, .09f), i % 2 == 0 ? canopy : ivoryHem);
+            foreach (float x in new[] { -2.63f, 2.63f })
+                Prims.Box(stall, "AwningPost", new Vector3(x, 1.58f, 1.98f), new Vector3(.13f, 3.04f, .13f), stallTimber);
+            Prims.Box(stall, "PrizeShelf", new Vector3(0, .68f, 1.75f), new Vector3(5.5f, 1.32f, 2.2f), stallTimber);
+            foreach (float x in new[] { -1.5f, 0, 1.5f })
+            {
+                var glaze = x == 0 ? clay : enamel;
+                Prims.Shape(PrimitiveType.Cylinder, stall, "TossBottle", new Vector3(x, 1.58f, 1.84f), new Vector3(.32f, .24f, .32f), glaze);
+                Prims.Shape(PrimitiveType.Sphere, stall, "BottleShoulder", new Vector3(x, 1.82f, 1.84f), new Vector3(.32f, .20f, .32f), glaze);
+                Prims.Shape(PrimitiveType.Cylinder, stall, "BottleNeck", new Vector3(x, 1.96f, 1.84f), new Vector3(.14f, .13f, .14f), glaze);
+                Prims.Shape(PrimitiveType.Cylinder, stall, "BottleLip", new Vector3(x, 2.07f, 1.84f), new Vector3(.18f, .027f, .18f), linen);
+            }
         }
 
         internal static Vector3 CoasterTrack(float loops)
@@ -158,7 +228,8 @@ namespace PCShopSell.Game.Runtime
         private readonly AmusementRide _ride;
         private readonly bool _garden;
         private readonly int _seat;
-        private float _yaw, _pitch;
+        private FigureMotion _dateCompanion;
+        private float _yaw, _pitch, _dateFraming;
         internal readonly RenderTexture Texture;
 
         internal AmusementRideCamera(PlaceVisual venue, Camera worldCamera, AmusementRide ride, int seat)
@@ -178,7 +249,7 @@ namespace PCShopSell.Game.Runtime
             _camera.enabled = false;
             _camera.cullingMask &= ~(1 << ShopBeacon.StreetPropertyEffectLayer);
             _camera.orthographic = false;
-            _camera.fieldOfView = ride == AmusementRide.FerrisWheel ? 54f : 52f;
+            _camera.fieldOfView = ride == AmusementRide.FerrisWheel ? 54f : ride == AmusementRide.RingToss ? 47f : 52f;
             _camera.nearClipPlane = .12f;
             _camera.farClipPlane = 3300;
             _camera.targetTexture = Texture;
@@ -200,7 +271,41 @@ namespace PCShopSell.Game.Runtime
         internal Vector2 RingViewport(float aim, float power) => _camera.WorldToViewportPoint(
             _stall.TransformPoint(new Vector3(aim * (1.5f / .58f), 1.89f, 1.84f + (power - .6f) * 3.6f)));
 
-        internal void Render(float progress)
+        internal bool BeginDateShot(GameSession session, string personId)
+        {
+            if (_wheelSeat == null || session.CityPerson(personId) is not CityPersonDefinition person) return false;
+            var cabin = _wheelSeat.parent;
+            var figure = Prims.FigureForPerson(cabin, person.Name, CrowdView.PersonClothing(personId),
+                ArtDirection.Cream, 1, personId);
+            CityNpcClothing.Apply(figure, session, personId);
+            figure.transform.localPosition = new Vector3(.78f, -.49f, -.65f);
+            _dateCompanion = figure.GetComponent<FigureMotion>();
+            _dateCompanion.LocomotionEnabled = false;
+            _dateCompanion.SetFurnitureSeatPose(.45f, 1);
+            return true;
+        }
+
+        internal void EndDateShot()
+        {
+            if (_dateCompanion == null) return;
+            _dateCompanion.gameObject.SetActive(false);
+            Kill.It(_dateCompanion.gameObject);
+            _dateCompanion = null;
+        }
+
+        internal void RenderDateShot(float elapsed, bool heldHands)
+        {
+            _dateFraming = Ease(0, .8f) * (1f - Ease(7.0f, 7.8f));
+            float looking = Ease(1.3f, 3.35f) * (1f - Ease(6.2f, 7.8f));
+            float reach = heldHands ? Ease(4.2f, 5.2f) * (1f - Ease(6.3f, 7.25f)) : 0f;
+            Render(.5f, looking, reach);
+
+            float Ease(float start, float end) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, elapsed));
+        }
+
+        internal void Render(float progress) => Render(progress, 0, 0);
+
+        private void Render(float progress, float dateTurn, float dateReach)
         {
             Vector3 at, angles;
             if (_ride == AmusementRide.FerrisWheel)
@@ -229,16 +334,32 @@ namespace PCShopSell.Game.Runtime
             }
             else
             {
-                at = _stall.TransformPoint(new Vector3(0, 2.75f, -4.9f));
-                angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.5f, 1.5f)) - at).eulerAngles;
+                at = _stall.TransformPoint(new Vector3(-.35f, 2.56f, -5.6f));
+                angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.82f, 1.55f)) - at).eulerAngles;
             }
-            _camera.transform.SetPositionAndRotation(at, Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z));
+            var rotation = Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z);
+            if (_dateCompanion != null)
+            {
+                var cabin = _wheelSeat.parent;
+                // The cabins face different shorelines. Briefly frame their own panorama even if the player had looked away.
+                rotation = Quaternion.Slerp(rotation, Quaternion.Euler(angles), _dateFraming);
+                var companion = _dateCompanion.transform;
+                companion.localRotation = Quaternion.Euler(0, Mathf.Lerp(-18f, -65f, dateTurn), 0);
+                _dateCompanion.SetFurnitureSeatPose(.45f, 1f);
+                if (dateReach > 0f) _dateCompanion.OfferSeatedHand(cabin.TransformPoint(new Vector3(.23f, .32f, -.28f)), dateReach);
+                var closePosition = cabin.TransformPoint(new Vector3(-.42f, .76f, .15f));
+                var closeRotation = Quaternion.LookRotation(cabin.TransformPoint(new Vector3(.69f, .61f, -.62f)) - closePosition);
+                at = Vector3.Lerp(at, closePosition, dateTurn);
+                rotation = Quaternion.Slerp(rotation, closeRotation, dateTurn);
+            }
+            _camera.transform.SetPositionAndRotation(at, rotation);
             _camera.backgroundColor = _worldCamera.backgroundColor;
             _camera.Render();
         }
 
         public void Dispose()
         {
+            EndDateShot();
             if (_wheel != null) AmusementParkView.TurnWheel(_wheel, AmusementParkView.WheelRadius(_garden), 0);
             if (_carousel != null) _carousel.localRotation = Quaternion.identity;
             if (_camera != null) Kill.It(_camera.gameObject);

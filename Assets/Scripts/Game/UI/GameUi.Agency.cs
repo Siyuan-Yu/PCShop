@@ -344,7 +344,7 @@ namespace PCShopSell.Game.UI
                 string why = S.CloseShopBlocker(own);
                 if (why != null) Para(settlement, "办理前需处理：" + why, 16, Ui.Warn);
                 Ui.Size(Ui.Button(settlement, own.OwnsProperty ? "结束自营" : "退租店铺",
-                    () => ConfirmCloseShop(own), 18, Ui.Warn), -1, 44).name = "AgencyCloseShop_" + p.Id;
+                    () => ConfirmCloseShop(own), 18, Ui.ButtonDanger), -1, 44).name = "AgencyCloseShop_" + p.Id;
             }
             else if (pending)
             {
@@ -475,7 +475,7 @@ namespace PCShopSell.Game.UI
                     string blocker = S.RetailTypeBlocker(kind);
                     bool enabled = blocker == null;
                     bool active = enabled && selected == kind;
-                    string label = (active ? "✓ " : "") + RetailShopTypes.Name(kind);
+                    string label = RetailShopTypes.Name(kind);
                     if (!enabled) label += " · " + blocker;
                     var button = Ui.Size(Ui.Button(row, label, () =>
                     {
@@ -500,7 +500,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 animateSelection = false;
-                string carShopHint = S.DistrictAccessTier < 1 ? "解锁社区后可到中介签分店合同" : "请在中介的「委托店长开店」办理";
+                string carShopHint = S.DistrictAccessTier < 1 ? "桥东开放后，到中介签分店合同" : "请在中介的「委托店长开店」办理";
                 var carShop = Ui.Size(Ui.Button(w.Content, "二手车行 · " + carShopHint, null, 17, interactable: false), -1, 42);
                 carShop.name = "OpeningKind_cars";
                 ItemButtonPortrait(carShop, "vehicle:c_city", 34);
@@ -510,7 +510,10 @@ namespace PCShopSell.Game.UI
                 Para(w.Content,"家具城开店清单："+string.Join("、",GameSession.OpeningFurniture(selected).Select(id=>FurnitureCatalog.Get(id).Name)),16,Ui.Good);
                 Ui.Size(Ui.Button(w.Content,"确认开一家"+RetailShopTypes.Name(selected),()=>
                 {
-                    if(S.ConfirmOpeningKind(placeId,selected)){w.Close();RebuildDock();UpdateQuestTracker();}
+                    if (!S.ConfirmOpeningKind(placeId, selected)) return;
+                    w.Close();
+                    RebuildDock();
+                    RefreshOpeningTutorialHandoff();
                 },19,Ui.ButtonHot,S.RetailTypeBlocker(selected) == null),-1,46).name="ConfirmOpeningKind";
             },closable:false);
         }

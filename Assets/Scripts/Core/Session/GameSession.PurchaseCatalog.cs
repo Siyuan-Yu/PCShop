@@ -98,13 +98,15 @@ namespace PCShopSell.Core.Session
                     foreach (var p in PartCatalog.All.Where(p => StallSells(source, p)))
                         Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Part, Id = p.Id, Name = p.Name,
                             Price = StallPrice(source, p),
-                            UnitKg = Stock.SpaceOf(p, true, 1) * Backpack.KgPerSpace, StockSpace = Stock.SpaceOf(p, true, 1) },
+                            UnitKg = Stock.SpaceOf(p, 1) * Backpack.KgPerSpace, StockSpace = Stock.SpaceOf(p, 1) },
                             PartCatalog.CategoryName(p.Category));
                 if (ShopAt(source) != null || IsVacant(source) || VentureAt(source.Id) != null) continue;
-                foreach (var gift in Gifts.All.Where(g => CityRetailGoodsAvailable(source, g)))
-                    Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Gift, Id = gift.Id, Name = gift.Name + (UsesWholesalePackMinimum(source) ? "（批发）" : ""),
+                // Keep off-week fish in the planning catalog so a recurring line survives the rotation.
+                foreach (var gift in Gifts.All.Where(g => IsRetailWholesaleProduct(source, g)))
+                    Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Gift, Id = gift.Id, Name = gift.Name + (UsesWholesalePackMinimum(source) && !IsFarmFishWholesale(source, gift.Id) ? "（批发）" : ""),
                         Price = CityRetailWholesalePrice(source, gift), UnitKg = gift.WeightKg, StockSpace = Stock.GoodsSpace(gift.Id, 1) },
-                        ShelfKinds.ForGift(gift.Id)?.Name ?? "其他商品", ClothingProducts.SeasonGroup(gift.Id));
+                        IsFarmFishWholesale(source, gift.Id) ? "鱼类" : ShelfKinds.ForGift(gift.Id)?.Name ?? "其他商品",
+                        ClothingProducts.SeasonGroup(gift.Id));
                 if (source.Business == MallBusiness)
                     foreach (var furniture in FurnitureShops.GroupPurchaseVariants(FurnitureCatalog.All.Where(f => !f.Starter), f => f))
                         Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Furniture, Id = furniture.Id, Name = furniture.Name,
@@ -202,7 +204,7 @@ namespace PCShopSell.Core.Session
         }
 
         public static double PurchaseStockSpace(PurchaseLine line) =>
-            line.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(line.PartId) ? Stock.SpaceOf(PartCatalog.Get(line.PartId), true, line.Count)
+            line.Kind == PurchaseGoodsKind.Part && PartCatalog.Exists(line.PartId) ? Stock.SpaceOf(PartCatalog.Get(line.PartId), line.Count)
             : line.Kind == PurchaseGoodsKind.Gift ? Stock.GoodsSpace(line.PartId, line.Count) : 0;
 
         public Money PurchaseInventoryValue(PurchaseLine line) =>
@@ -213,7 +215,7 @@ namespace PCShopSell.Core.Session
         {
             Kind = line.Kind == PurchaseGoodsKind.Part ? CourierItemKind.Part : line.Kind == PurchaseGoodsKind.Gift ? CourierItemKind.Goods
                 : line.Kind == PurchaseGoodsKind.Rice ? CourierItemKind.Rice : line.Kind == PurchaseGoodsKind.Ingredient ? CourierItemKind.Ingredient : CourierItemKind.Furniture,
-            Id = line.PartId, Count = line.Count, Kg = line.Count * 0.5, Boxed = true, ExpireDay = line.ExpireDay
+            Id = line.PartId, Count = line.Count, Kg = line.Count * 0.5, ExpireDay = line.ExpireDay
         };
 
         private string PurchaseOpeningBlocker(Place source, int arrivalMinute)

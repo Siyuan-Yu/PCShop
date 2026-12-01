@@ -23,16 +23,22 @@ namespace PCShopSell.Core.Session
         public double ComfortMinC { get; }
         public double ComfortMaxC { get; }
         public string VisualPreset { get; }
+        public string TopMesh { get; }
+        public string BottomMesh { get; }
+        public string BottomColor { get; }
+        public bool StarterOnly => Outfits.Starters.Contains(this);
         public string ColorHex { get; }
         public double WeightKg { get; }
         public OutfitDef(string id, string name, long priceYuan, int charmBonus, string description,
             int tier = 0, string occasion = "daily", double minC = 23, double maxC = 32,
-            string visual = "short", string color = "BF7753", string seasons = "summer")
+            string visual = "short", string color = "BF7753", string seasons = "summer",
+            string topMesh = null, string bottomMesh = null, string bottomColor = null)
         {
+            TopMesh=topMesh; BottomMesh=bottomMesh; BottomColor=bottomColor;
             Id=id; Name=name; WholesaleBasePrice=Money.FromYuan(priceYuan); Price=WholesaleBasePrice.Scale(.95); CharmBonus=Math.Min(9,Math.Max(0,charmBonus)); Description=description;
             Tier=tier; OccasionTags=occasion; ComfortMinC=minC; ComfortMaxC=maxC; VisualPreset=visual; ColorHex=color; SeasonTags=seasons;
             FictionalBrandId=new[]{"巷日","远迹","序章","岚序"}[Math.Max(0,Math.Min(3,tier))];
-            WeightKg=visual=="winter"?1.8:visual=="short"?.35:visual=="formal"?1.1:.75;
+            WeightKg=id=="tee"?.35:visual=="winter"?1.8:visual=="short"?.35:visual=="formal"?1.1:.75;
         }
         public bool IsOccasion(string occasion) => OccasionTags.Split(',').Contains(occasion);
         public string TierName => new[]{"平价","品质","精品","奢侈"}[Tier];
@@ -41,9 +47,17 @@ namespace PCShopSell.Core.Session
     public static class Outfits
     {
         public const string Default="tee";
-        public static readonly IReadOnlyList<OutfitDef> All=new[]
+        public static readonly IReadOnlyList<OutfitDef> Starters=new[]
         {
-            new OutfitDef("tee","地摊 T 恤",0,0,"洗得发白，但是舒服。"),
+            new OutfitDef("tee","旧夹克与棉衫",0,0,"轻薄的棕色旧夹克，搭配奶白棉衫和深蓝长裤。",visual:"paintedJacket",color:"946F48"),
+            new OutfitDef("starter_shirt","短袖布衬衫",0,0,"浅色布衬衫和灰蓝直筒裤。",color:"C1C1B2",topMesh:"short",bottomMesh:"NpcBottom-painted_pants",bottomColor:"606569"),
+            new OutfitDef("starter_shorts","灰色短袖",0,0,"素灰短袖和及膝运动短裤。",color:"8E9494",topMesh:"StarterPlain-short",bottomMesh:"NpcBottom-painted_shorts",bottomColor:"595A5C"),
+            new OutfitDef("starter_skirt","浅藕色短袖",0,0,"浅藕色上衣和灰色及膝裙。",color:"B29E96",topMesh:"StarterPlain-short",bottomMesh:"NpcBottom-painted_skirt",bottomColor:"6A6663"),
+            new OutfitDef("starter_wide","麦色七分袖",0,0,"麦色七分袖上衣和深蓝阔腿布裤。",minC:18,maxC:28,seasons:"spring,autumn",color:"C3AA88",topMesh:"StarterQuarterSleeve",bottomMesh:"NpcBottom-starter_wide",bottomColor:"435264"),
+            new OutfitDef("starter_longskirt","米灰长袖衫",0,0,"米灰长袖衫和深褐半身长裙。",minC:16,maxC:26,seasons:"spring,autumn",visual:"long",color:"B5ADA1",topMesh:"StarterPlain-long",bottomMesh:"NpcBottom-painted_longskirt",bottomColor:"69625F"),
+        };
+        public static readonly IReadOnlyList<OutfitDef> All=Starters.Concat(new[]
+        {
             new OutfitDef("cotton_short","巷日·棉风短袖套装",99,1,"轻棉短袖和及膝短裤。",0,"daily",23,32,"short","8CB5AE"),
             new OutfitDef("sport_basic","巷日·晨练运动套装",169,1,"透气短袖与宽松运动短裤。",0,"sport,daily",22,32,"sport","6B98B0"),
             new OutfitDef("shirt","干净衬衫",280,2,"至少看起来像个正经老板。",0,"business,daily",18,28,"long","EAECEF","spring,autumn"),
@@ -68,7 +82,7 @@ namespace PCShopSell.Core.Session
             new OutfitDef("lux_jacket","岚序·暮线夹克",12000,8,"都市夹克，价格代表工艺而非恒温能力。",3,"daily,business",12,24,"jacket","6B5E62","spring,autumn"),
             new OutfitDef("lux_winter","岚序·北岸厚装",18000,8,"厚外套与保暖长裤，冬日出门使用。",3,"daily",-2,17,"winter","697684","winter"),
             new OutfitDef("lux_formal","岚序·星序西装",28000,9,"正式套装；衣着印象不替代履约信任。",3,"business",16,26,"formal","303747","spring,autumn"),
-        };
+        }).ToArray();
         public static OutfitDef Get(string id)=>All.FirstOrDefault(x=>x.Id==id);
     }
 }

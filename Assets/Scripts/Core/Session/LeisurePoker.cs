@@ -9,7 +9,7 @@ namespace PCShopSell.Core.Session
     [Serializable]
     public sealed class PokerSeat
     {
-        public string Name, Action;
+        public string Name, Action, PersonId;
         public int Stack, StreetBet, Invested;
         public int First = -1, Second = -1;
         public bool Folded, Pending, MayRaise;
@@ -35,9 +35,14 @@ namespace PCShopSell.Core.Session
         public bool CanRaise => PlayerTurn && CanRaiseSeat(0);
         public bool CanPlayNextHand => !HandActive && Players[0].Stack > 0;
 
-        internal void OpenTable(GameRandom random, int buyIn)
+        internal void OpenTable(GameRandom random, int buyIn, string companionId, string companionName)
         {
-            foreach (var seat in Players) seat.Stack = buyIn;
+            string[] names = { "你", "一号位", "二号位", "三号位", "四号位", "五号位", "六号位", "七号位" };
+            Players = new PokerSeat[random.Next(4, 9)];
+            for (int i = 0; i < Players.Length; i++)
+                Players[i] = new PokerSeat { Name = names[i], Stack = buyIn };
+            Players[1].PersonId = companionId;
+            Players[1].Name = companionName ?? names[1];
             NextHand(random);
         }
 

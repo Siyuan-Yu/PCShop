@@ -168,8 +168,8 @@ namespace PCShopSell.Game.UI
             b.Tip($"点一下：1 {unit}；长按连续调整并立即应用，无需输入数量。");
         }
 
-        private static readonly Color CartColumn = new Color(0.12f, 0.15f, 0.18f);
-        private static readonly Color CartCard = new Color(0.19f, 0.23f, 0.27f);
+        private static readonly Color CartColumn = Ui.FlatBand;
+        private static readonly Color CartCard = Ui.FlatWell;
 
         /// <summary>商品行右边的“加入购物车”按钮；showCount 时前面写购物车里已经有几件。</summary>
         private void CartAddButton(Window w, Transform row, string key, Func<bool> add, string label, float width, bool enabled = true, bool showCount = true,double? maxAmount=null)
@@ -188,14 +188,14 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Label(head, kinds == 0 ? "<b>购物车</b>　还是空的，在商品旁选择数量"
                 : $"<b>购物车</b>　{kinds} 样 · 共 {S.CartKg:0.##} 千克", 18, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
             if (kinds == 0) return;
-            Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); w.Rebuild(); }, 15, Ui.ButtonBg), 70);
+            Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 70);
 
             foreach(var line in S.Cart.Where(l=>l.Registered).ToArray())
             {
                 var item=line;var asset=Ui.Row(parent,48,8);
                 ItemPortrait(asset, item.Key, 42);
-                Ui.Size(ProductText(asset,item.Name+" ×"+item.Amount+" · "+item.Price+"\n<size=14>结账后登记为已购资产，不占背包或货车空间</size>",16),-1,-1,1);
-                Ui.Size(Ui.Button(asset,"移除",()=>{S.RemoveFromCart(item.Key,item.Amount);w.Rebuild();},15),64,38);
+                Ui.Size(ProductText(asset,item.Name+" ×"+item.Amount+" · "+item.Price+"\n<size=15>结账后登记为已购资产，不占背包或货车空间</size>",16),-1,-1,1);
+                Ui.Size(Ui.Button(asset,"移除",()=>{S.RemoveFromCart(item.Key,item.Amount);w.Rebuild();},15, Ui.ButtonSecondary),64,38);
             }
             var quote = S.QuoteCart(defaultToShop);
             var (fee, minutes, cars) = (quote.fee, quote.minutes, quote.cars);
@@ -252,11 +252,11 @@ namespace PCShopSell.Game.UI
             billText.rectTransform.Fill();
 
             RectTransform pay = Ui.Row(parent, 46, 8);
-            if(physical)Ui.Size(Ui.Button(pay, "背得动的都放背包", () => { S.CartFillBag(); w.Rebuild(); }, 15, Ui.ButtonBg), 170);
-            if(physical)Ui.Size(Ui.Button(pay, "全部叫车", () => { S.CartAllToTruck(); w.Rebuild(); }, 15, Ui.ButtonBg), 110);
+            if(physical)Ui.Size(Ui.Button(pay, "背得动的都放背包", () => { S.CartFillBag(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 170);
+            if(physical)Ui.Size(Ui.Button(pay, "全部叫车", () => { S.CartAllToTruck(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 110);
             string why = quote.blocker;
             var checkout = Ui.Button(pay, why ?? "结账（付合计）", () => CheckoutCart(w, defaultToShop),
-                why == null ? 18 : 14, why == null ? Ui.ButtonHot : Ui.ButtonBg, why == null);
+                why == null ? 18 : 14, Ui.ButtonHot, why == null);
             checkout.name = "CartCheckout";
             Ui.Size(checkout, -1, -1, 1);
         }
@@ -279,7 +279,7 @@ namespace PCShopSell.Game.UI
 
         private static RectTransform CartColumnBox(Transform row, out RectTransform list)
         {
-            Image box = Ui.Panel(row, "CartColumn", CartColumn);
+            Image box = Ui.FlatPanel(row, "CartColumn", CartColumn);
             Ui.Size(box, -1, 190, 1);
             list = Ui.Scroll(box.transform, -1);
             ((RectTransform)list.parent.parent).Fill();
@@ -348,7 +348,7 @@ namespace PCShopSell.Game.UI
                     (Money fee, int minutes) = S.CourierQuote(shop);
                     bool chosen = shop == current;
                     string sub = $"每辆运费 {fee}，约 {minutes} 分钟到";
-                    Ui.Size(Ui.Button(w.Content, $"{S.CourierDestName(shop)}{(chosen ? "  ✓" : "")}\n<size=13>{sub}</size>", () =>
+                    Ui.Size(Ui.Button(w.Content, $"{S.CourierDestName(shop)}{(chosen ? "  ✓" : "")}\n<size=15>{sub}</size>", () =>
                     {
                         S.SetCourierDest(shop);
                         w.Close();
@@ -358,7 +358,7 @@ namespace PCShopSell.Game.UI
                 Option(null);
                 foreach (OwnedShop s in S.MyShops) Option(s);
                 if (!S.HasShop) Line(w.Content, "还没有店铺，去房产中介租一间才能送店里。", 15, Ui.Dim);
-                Ui.Size(Ui.Button(w.Content, "取消", w.Close, 18), -1, 44);
+                Ui.Size(Ui.Button(w.Content, "取消", w.Close, 18, Ui.ButtonSecondary), -1, 44);
             });
         }
 
@@ -388,7 +388,7 @@ namespace PCShopSell.Game.UI
                         var (fee, minutes) = S.TruckQuote(address);
                         string note = address == S.CurrentPlace ? "你就在这里" : blocker ?? $"每辆 {fee} · 约 {minutes} 分钟";
                         bool chosen = address == selected;
-                        Ui.Size(Ui.Button(column, S.PlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=14>" + note + "</size>", () =>
+                        Ui.Size(Ui.Button(column, S.PlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=15>" + note + "</size>", () =>
                         {
                             bool chosenAddress = forCart ? S.SelectCartResidence(address) : S.SelectTruckDestination(address);
                             if (!chosenAddress) { w.Rebuild(); return; }
@@ -408,22 +408,23 @@ namespace PCShopSell.Game.UI
             string category = null;
             OpenWindow("叫货车 · " + GameSession.TruckDriverName, 1180, 860, w =>
             {
-                Para(w.Content, $"每辆货车最多装 {Ui.Emphasize($"{GameSession.CourierCapacityKg:0} 千克")}，运费按路程算。先选送到哪，再把左边的东西装车。" +
-                    "在家或店内可搬后仓和临时存放的货物。摆着的家具先收进后仓。", 15, Ui.Dim);
+                Para(w.Content, $"每辆限重 {GameSession.CourierCapacityKg:0} 千克，已摆放的家具需先收纳。", 15, Ui.Dim);
                 Place dest = S.TruckDestination;
                 RectTransform destRow = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(destRow, "送到", 17, TextAnchor.MiddleLeft, Ui.Dim), 44);
-                Ui.Size(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 320)
+                Ui.FitButtonWidth(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 42)
                     .name = "CourierDestination";
                 string destWhy = S.TruckDestBlocker;
                 (Money fee, int minutes) = S.TruckQuote(dest);
                 Ui.Size(Ui.Label(destRow, destWhy ?? $"每辆 {fee}，约 {minutes} 分钟到", 15, TextAnchor.MiddleLeft, destWhy != null ? Ui.Warn : Ui.Dim), -1, -1, 1);
+                BuildTruckDeliveryStatus(w);
 
-                RectTransform cols = Ui.Row(w.Content, 520, 10);
+                RectTransform cols = Ui.Row(w.Content, 0, 10);
+                cols.GetComponent<LayoutElement>().flexibleHeight = 1;
                 RectTransform hereCol = CartColumnBox(cols, out RectTransform hereList);
                 RectTransform loadCol = CartColumnBox(cols, out RectTransform loadList);
-                Ui.Size(hereCol, -1, 520, 1);
-                Ui.Size(loadCol, -1, 520, 1);
+                Ui.Size(hereCol, -1, 0, 1);
+                Ui.Size(loadCol, -1, 0, 1);
 
                 const float headerHeight = 36;
                 var hereScroll = hereList.GetComponentInParent<ScrollRect>();
@@ -446,10 +447,10 @@ namespace PCShopSell.Game.UI
                     LayoutRebuilder.ForceRebuildLayoutImmediate(hereList);
                     hereScroll.StopMovement();
                     hereScroll.verticalNormalizedPosition = 1;
-                });
+                }, fitWidth: true);
                 filter.name = "TruckItemCategory";
                 filter.interactable = categories.Length > 1;
-                Ui.Size(filter, 200, headerHeight);
+                Ui.Size(filter, height: headerHeight);
                 BuildTruckAvailableItems(w, hereList, loadCol, items, category, destWhy == null);
 
                 int cars = S.TruckCars;
@@ -463,7 +464,7 @@ namespace PCShopSell.Game.UI
                 }
 
                 RectTransform go = Ui.Row(w.Content, 48, 8);
-                Ui.Size(Ui.Button(go, "清空装货单", () => { S.ClearTruckLoad(); w.Rebuild(); }, 16, Ui.ButtonBg), 140);
+                Ui.Size(Ui.Button(go, "清空装货单", () => { S.ClearTruckLoad(); w.Rebuild(); }, 16, Ui.ButtonSecondary), 140);
                 string why = S.TruckBlocker;
                 var send = Ui.Button(go, why ?? $"出发（运费 {S.TruckFreight}）", () =>
                 {
@@ -473,11 +474,44 @@ namespace PCShopSell.Game.UI
                         w.Close();
                     }
                     else w.Rebuild();
-                }, why == null ? 18 : 15, why == null ? Ui.ButtonHot : Ui.ButtonBg, why == null);
+                }, why == null ? 18 : 15, Ui.ButtonHot, why == null);
                 send.name = "TruckDispatch";
                 Ui.Size(send, -1, -1, 1);
 
-            }, true, true, () => S.ClearTruckLoad());
+            }, true, true, () => S.ClearTruckLoad(), scrollContent: false);
+        }
+
+        private void BuildTruckDeliveryStatus(Window w)
+        {
+            var deliveries = S.Couriers;
+            if (deliveries.Count == 0) return;
+
+            var row = Ui.Row(w.Content, 36, 10);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            var progress = ActivityProgress.Create(row, ActivityProgressKind.Delivery);
+            var label = Ui.Size(Ui.Label(row, "", 17), 0, 36, 1);
+            long shownMinute = -1;
+            w.RefreshContent = () =>
+            {
+                long now = S.Clock.Now.TotalMinutes;
+                if (shownMinute == now) return;
+                shownMinute = now;
+                var next = deliveries.OrderBy(run => run.DueMinute).FirstOrDefault();
+                if (next == null)
+                {
+                    w.RequestRebuild();
+                    return;
+                }
+
+                long travelMinutes = next.EstimatedArrivalMinute - next.DispatchMinute;
+                progress.gameObject.SetActive(travelMinutes > 0);
+                if (travelMinutes > 0) progress.SetProgress((now - next.DispatchMinute) / (float)travelMinutes);
+                bool waitingToUnload = travelMinutes > 0 && now >= next.EstimatedArrivalMinute && next.DueMinute > now;
+                string status = waitingToUnload ? "等候卸货" : "货车配送中";
+                string destination = deliveries.Count > 1 ? "下一辆送到 " : "送到 ";
+                label.text = $"{status} · {destination}{S.CourierRunDestName(next)} · 剩 {Math.Max(0, next.DueMinute - now)} 分钟";
+            };
+            w.RefreshContent();
         }
 
         private void BuildTruckAvailableItems(Window w, RectTransform list, RectTransform loadCol,
@@ -495,7 +529,7 @@ namespace PCShopSell.Game.UI
                 card.gameObject.AddComponent<Image>().color = CartCard;
                 ItemPortrait(card, item.Key, 34);
                 string have = item.ByWeight ? $"{left:0.##} 千克" : $"×{left:0}";
-                Ui.Size(Ui.Label(card, $"  {item.Name} {have}<size=13><color=#655E52>　{item.Where} · 每{(item.ByWeight ? "千克" : "件")} {item.UnitKg:0.##} 千克</color></size>", 15), -1, -1, 1);
+                Ui.Size(Ui.Label(card, $"  {item.Name} {have}<size=15><color=#655E52>　{item.Where} · 每{(item.ByWeight ? "千克" : "件")} {item.UnitKg:0.##} 千克</color></size>", 15), -1, -1, 1);
                 HoldButton(w, card, "装车", Ui.ButtonBg, left, item.ByWeight ? "千克" : "件", n => S.AddToTruck(item.Key, n), 90, canLoad);
                 var drag = card.gameObject.AddComponent<CartDragItem>();
                 drag.Dropped = (pos, cam) =>
@@ -535,7 +569,7 @@ namespace PCShopSell.Game.UI
                     if (!finalReview) { confirm.Close(); return; }
                     finalReview = false;
                     confirm.Rebuild();
-                }, 18), -1, 46, 1);
+                }, 18, Ui.ButtonSecondary), -1, 46, 1);
                 var submit = Ui.Size(Ui.Button(row, finalReview ? "清空并" + action : "继续", () =>
                 {
                     if (S.CloseShopBlocker(shop) is string reason)
@@ -553,7 +587,7 @@ namespace PCShopSell.Game.UI
                     CloseAllWindows();
                     CloseDock();
                     if (!S.CloseShop(shop.Place.Id) && S.InPlayerShop) OpenDock();
-                }, 18, Ui.Warn, blocker == null), -1, 46, 1);
+                }, 18, finalReview ? Ui.ButtonDanger : Ui.ButtonHot, blocker == null), -1, 46, 1);
                 submit.name = finalReview ? "ConfirmCloseShop" : "ReviewCloseShop";
             }, fitContent: true);
         }

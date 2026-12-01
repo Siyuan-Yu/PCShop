@@ -78,7 +78,9 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(VerticalWrapMode.Truncate, caption.verticalOverflow);
                 Assert.That(caption.preferredWidth, Is.LessThanOrEqualTo(button.GetComponent<LayoutElement>().preferredWidth - 16));
                 string LabelName(PCShopSell.Core.World.Place place) => place.Name.Split(new[] { " · " }, StringSplitOptions.None).Last();
-                StringAssert.Contains(s.City.StreetName(s.Home.StreetId), dropdown.options[0].text);
+                var districts = new[] { home, vacant, occupied }.Select(s.DistrictTierOf).Distinct().OrderBy(tier => tier)
+                    .Select(tier => GameSession.DistrictName(tier) + "片区");
+                CollectionAssert.AreEqual(districts, dropdown.options.Where(o => !o.text.StartsWith("<b>")).Select(o => o.text));
                 Assert.True(dropdown.options.Any(option => option.text.EndsWith(LabelName(s.Home) + " · 主住所")));
                 Assert.True(dropdown.options.Any(option => option.text.EndsWith(LabelName(occupied) + " · 有租户")));
                 Assert.AreEqual(VerticalWrapMode.Truncate, dropdown.itemText.verticalOverflow);

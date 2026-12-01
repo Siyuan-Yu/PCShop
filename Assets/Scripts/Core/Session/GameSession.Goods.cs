@@ -74,25 +74,9 @@ namespace PCShopSell.Core.Session
         }
         public ShelfFill DisplayFill(int index)
         {
-            var kind=ShelfKindAt(index);int limit=DisplayLimitAt(index);
-            var result=new ShelfFill(kind,DisplayCapacityKg(kind,limit),limit);if(kind==null)return result;
-            var displays=DisplayIndexes().Where(i=>_shopLayout[i].Item==kind.Id).ToArray();
-            int total=displays.Sum(DisplayLimitAt),skip=displays.TakeWhile(i=>i!=index).Sum(DisplayLimitAt);
-            var pool=ShelfPlanner.Fill(PlayerShop.Stock,kind,DisplayCapacityKg(kind,total),total);
-            int left=limit;
-            foreach(var goods in pool.Goods)
-            {
-                int count=Math.Min(left,Math.Max(0,goods.Value-skip));skip=Math.Max(0,skip-goods.Value);
-                if(count<=0)continue;result.Goods.Add(new KeyValuePair<string,int>(goods.Key,count));
-                result.UsedKg+=ShelfPlanner.GoodsKg(goods.Key)*count;left-=count;
-            }
-            foreach(var part in pool.Parts)
-            {
-                int count=Math.Min(left,Math.Max(0,part.Count-skip));skip=Math.Max(0,skip-part.Count);
-                if(count<=0)continue;result.Parts.Add(new StockLine(part.Part,part.Boxed,count));
-                result.UsedKg+=ShelfPlanner.PartKg(part.Part,part.Boxed)*count;left-=count;
-            }
-            return result;
+            var kind = ShelfKindAt(index);
+            int limit = DisplayLimitAt(index);
+            return PlayerShop.ShelfFillAt(index, kind) ?? new ShelfFill(kind, DisplayCapacityKg(kind, limit), limit);
         }
         private static double DisplayCapacityKg(ShelfKind kind,int count) => kind==null?0:
             count*(kind.IsGoods?kind.GiftIds.Select(ShelfPlanner.GoodsKg).DefaultIfEmpty(1).Max():8);
@@ -100,7 +84,7 @@ namespace PCShopSell.Core.Session
         {
             if (PlayerShop == null) return;
             var kg = new Dictionary<string, double>();var limits=new Dictionary<string,int>();
-            var slots = new List<(int index,string kind,double kg,int items)>();
+            var slots = new List<(int index, string kind, double kg, int items, bool display)>();
             for (int i=0; i<_shopLayout.Count; i++)
             {
                 PlacedFurniture p = _shopLayout[i];
@@ -110,7 +94,7 @@ namespace PCShopSell.Core.Session
                 {
                     kg[p.Item]=(kg.TryGetValue(p.Item,out double v)?v:0)+d.ShelfKg;
                     limits[p.Item]=(limits.TryGetValue(p.Item,out int previous)?previous:0)+d.ShelfItems;
-                    slots.Add((i,p.Item,d.ShelfKg,d.ShelfItems));
+                    slots.Add((i, p.Item, d.ShelfKg, d.ShelfItems, false));
                 }
                 else if(d.Fixture==FixtureKind.Display && ShelfKinds.Get(p.Item) is ShelfKind kind)
                 {
@@ -118,7 +102,7 @@ namespace PCShopSell.Core.Session
                     kg[p.Item]=(kg.TryGetValue(p.Item,out double v)?v:0)+DisplayCapacityKg(kind,count);
                     int previous=limits.TryGetValue(p.Item,out int old)?old:0;
                     limits[p.Item]=previous+count;
-                    slots.Add((i,p.Item,DisplayCapacityKg(kind,count),count));
+                    slots.Add((i, p.Item, DisplayCapacityKg(kind, count), count, true));
                 }
             }
             PlayerShop.SetShelfCapacity(kg,limits,slots);
@@ -158,7 +142,7 @@ namespace PCShopSell.Core.Session
                     bool chill = i < fits;
                     var source = chill && RetailCount(ShopLocker, g) > 0 ? ShopLocker : Backpack;
                     var batch = TakeRetailFromBag(source, g);
-                    AddRetailToBag(chill ? _focus.Fridge : ShopLocker, g, 1, batch.ExpireDay, chill);
+                    AddRetailToBag(chill ? _focus.Fridge : ShopLocker, g, 1, batch.ExpireDay, chill, batch.MarketFish);
                 }
                 ApplyCargoLimit();
                 if (notify) Say(fits == 0 ? $"「{g.Name}」×{count} 已放入后仓。" : fits == count
@@ -174,7 +158,7 @@ namespace PCShopSell.Core.Session
             }
             ApplyCargoLimit();
             ShelfKind k = ShelfKinds.ForGift(giftId);
-            string tail = k != null && ShelvesOfKind(k.Id) == 0 ? $"（还没有摆「{k.Name}」的货架，顾客买不到）" : "";
+            string tail = k != null && !HasAutomaticGoodsShelf(giftId) ? $"（还没有陈列「{k.Name}」，顾客买不到）" : "";
             if(notify)Say($"把「{g.Name}」{(count > 1 ? "×" + count : "")}放进了店里。{tail}");
             return true;
         }

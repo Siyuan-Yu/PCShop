@@ -99,6 +99,7 @@ namespace PCShopSell.Core.Shop
 
         /// <summary>结账时用的付款方式（结账后才有值）。</summary>
         public PayChannel PaidWith { get; internal set; }
+        public bool PaidByPlayer { get; internal set; }
 
         public CustomerState State { get; internal set; }
         public LeaveReason Reason { get; internal set; }
@@ -116,13 +117,14 @@ namespace PCShopSell.Core.Shop
         public long RetailBudgetCents;
         internal bool RetailPreferenceAssigned;
         internal string ReferralProductId;
-        internal bool ReferralBoxed, ReferralReserved;
+        internal bool ReferralReserved;
         internal bool StoryReferral, ReferralStockReturned;
         public int GoodsExpiryDay = -1;
         public bool GoodsChilled;
 
-        public bool ItemBoxed { get; internal set; }
         public Money Spend { get; internal set; }
+        public bool FromDisplay { get; internal set; }
+        public int? PickupShelfIndex { get; internal set; }
 
         /// <summary>从展示台上直接抱走的整机档次；-1 表示不是买展示机。</summary>
         public int DisplayTier { get; internal set; } = -1;
@@ -156,7 +158,7 @@ namespace PCShopSell.Core.Shop
         public bool CompanyBuildPackage;
         public string ProductName => CompanyBuildPackage ? "自有装机套餐" : PartCatalog.TierName(Tier) + "整机";
         public bool PartsReserved;
-        internal int ReservedPartMask, BoxedPartMask;
+        internal int ReservedPartMask;
         private static readonly int FullKitMask = PartCatalog.Categories.Aggregate(0, (mask, category) => mask | (1 << (int)category));
         public int Mistakes;
         public int EmployeeMinutesLeft;
@@ -181,11 +183,10 @@ namespace PCShopSell.Core.Shop
 
         public IEnumerable<PartDef> ReservedParts => PartCatalog.BuildList(Tier).Where(HasReservedPart);
 
-        internal void HoldPart(PartDef part, bool boxed)
+        internal void HoldPart(PartDef part)
         {
             int bit = 1 << (int)part.Category;
             ReservedPartMask |= bit;
-            if (boxed) BoxedPartMask |= bit;
             PartsReserved = ReservedPartMask == FullKitMask;
         }
     }
@@ -234,12 +235,6 @@ namespace PCShopSell.Core.Shop
 
         /// <summary>杂货的“愿买概率”要再乘这个系数：来买配件的人，多半不买别的。</summary>
         public double GoodsBuyFactor = 0.5;
-
-        /// <summary>盒装比散件贵的比例。</summary>
-        public double BoxedPremium = 0.12;
-
-        /// <summary>盒装让顾客犹豫离开的概率乘以这个系数。</summary>
-        public double BoxedTrust = 0.85;
 
         /// <summary>每小时客流系数（0~23 点）。营业时间由店主决定，夜里几乎没人。</summary>
         public double[] HourFactors =
@@ -311,6 +306,9 @@ namespace PCShopSell.Core.Shop
 
         public const string SalesCategory = "零售";
         public const string BuildCategory = "装机";
+        public const int DisplayPremiumPercent = 10;
+
+        public static Money DisplaySalePrice(Money price) => price.Scale(1 + DisplayPremiumPercent / 100.0);
 
         private readonly GameClock _clock;
         private readonly Ledger _ledger;
@@ -378,7 +376,7 @@ namespace PCShopSell.Core.Shop
         internal void AdjustPersonalReputation(double delta) =>
             (_reputationOwner ?? this).RestoreBusinessAwareness(Reputation + delta);
 
-        /// <summary>售价 = 市场价 × 加价倍率（盒装再加溢价）。范围 0.9~3.0。</summary>
+        /// <summary>售价 = 市场价 × 加价倍率。范围 0.9~3.0。</summary>
         public double Markup
         {
             get => _markup;
@@ -414,12 +412,13 @@ namespace PCShopSell.Core.Shop
         /// 某类货没有货架就买不到。没设（null，单元测试里）= 后仓的货都能买。
         /// </summary>
         private IReadOnlyDictionary<string,int> _shelfItemLimits;
-        private Dictionary<string,(int index,double kg,int items)[]> _shelfSlots;
+        private Dictionary<string, (int index, double kg, int items, bool display)[]> _shelfSlots;
         public void SetShelfCapacity(IReadOnlyDictionary<string, double> kgByKind,IReadOnlyDictionary<string,int> itemLimits=null,
-            IReadOnlyList<(int index,string kind,double kg,int items)> slots=null)
+            IReadOnlyList<(int index, string kind, double kg, int items, bool display)> slots = null)
         {
             _shelfItemLimits=itemLimits;
-            _shelfSlots=slots?.GroupBy(s=>s.kind).ToDictionary(g=>g.Key,g=>g.Select(s=>(s.index,s.kg,s.items)).ToArray());
+            _shelfSlots = slots?.GroupBy(s => s.kind).ToDictionary(g => g.Key,
+                g => g.OrderByDescending(s => s.display).Select(s => (s.index, s.kg, s.items, s.display)).ToArray());
             _shelfKg = kgByKind == null ? null : new Dictionary<string, double>(kgByKind.Count);
             if (kgByKind != null)
                 foreach (var kv in kgByKind) _shelfKg[kv.Key] = kv.Value;
@@ -445,13 +444,44 @@ namespace PCShopSell.Core.Shop
             return index < 0 ? null : AllocateShelfSlots(kind,slots)[index];
         }
 
-        private ShelfFill[] AllocateShelfSlots(ShelfKind kind,(int index,double kg,int items)[] slots)
+        public Dictionary<int, ShelfFill> ShelfFillsByIndex(ShelfKind kind)
+        {
+            var byIndex = new Dictionary<int, ShelfFill>();
+            if (_shelfSlots == null || !_shelfSlots.TryGetValue(kind.Id, out var slots)) return byIndex;
+            var fills = AllocateShelfSlots(kind, slots);
+            for (int i = 0; i < fills.Length; i++) byIndex.Add(slots[i].index, fills[i]);
+            return byIndex;
+        }
+
+        private ShelfFill[] AllocateShelfSlots(ShelfKind kind, (int index, double kg, int items, bool display)[] slots)
         {
             var fills = slots.Select(s=>new ShelfFill(kind,s.kg,s.items)).ToArray();
             if (kind.Id == "secondhand") FillResaleShelves(fills);
             else ShelfPlanner.FillShelves(Stock,kind,fills);
             return fills;
         }
+
+        private (int? ShelfIndex, bool FromDisplay) PickShelfSource(ShelfKind kind, Func<ShelfFill, int> units)
+        {
+            if (kind == null || _shelfSlots == null || !_shelfSlots.TryGetValue(kind.Id, out var slots)
+                || !slots.Any(slot => slot.display)) return default;
+
+            var counts = AllocateShelfSlots(kind, slots).Select(units).ToArray();
+            int total = counts.Sum();
+            if (total == 0) return default;
+
+            // 同款商品同时摆在多个陈列位时，按各处实际陈列的件数选拿货位置。
+            int pick = counts.Count(count => count > 0) > 1 ? Random.Next(0, total) : 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                pick -= counts[i];
+                if (pick < 0) return (slots[i].index, slots[i].display);
+            }
+            return default;
+        }
+
+        internal (int? ShelfIndex, bool FromDisplay) GoodsPickup(string id) =>
+            PickShelfSource(ShelfKinds.ForGift(id), fill => fill.GoodsCount(id));
 
         public ShelfFill ShelfFillOf(ShelfKind kind)
         {
@@ -461,8 +491,8 @@ namespace PCShopSell.Core.Shop
             {
                 var fills = AllocateShelfSlots(kind,slots);
                 var combined = new ShelfFill(kind,ShelfCapacityOf(kind),limit) { UsedKg = fills.Sum(f=>f.UsedKg) };
-                foreach (var group in fills.SelectMany(f=>f.Parts).GroupBy(l=>(l.Part,l.Boxed)))
-                    combined.Parts.Add(new StockLine(group.Key.Part,group.Key.Boxed,group.Sum(l=>l.Count)));
+                foreach (var group in fills.SelectMany(f=>f.Parts).GroupBy(l=>l.Part))
+                    combined.Parts.Add(new StockLine(group.Key,group.Sum(l=>l.Count)));
                 foreach (var group in fills.SelectMany(f=>f.Goods).GroupBy(l=>l.Key))
                     combined.Goods.Add(new KeyValuePair<string,int>(group.Key,group.Sum(l=>l.Value)));
                 combined.Resale.AddRange(fills.SelectMany(f=>f.Resale));
@@ -484,7 +514,7 @@ namespace PCShopSell.Core.Shop
             return list;
         }
 
-        /// <summary>某种配件（盒装 + 散件）在货架上摆着几件。</summary>
+        /// <summary>某种配件在货架上摆着几件。</summary>
         public int OnShelf(PartDef part) => ShelfFillOf(part.Category).PartCount(part);
 
         public int OnShelfGoods(string giftId)
@@ -667,22 +697,21 @@ namespace PCShopSell.Core.Shop
         public bool IsOpen => OpenStatusOf?.Invoke(_clock.Now)??IsOpenAt(_clock.Now);
 
         /// <summary>当前售价。</summary>
-        public Money PriceOf(PartDef part, bool boxed) => PriceOf(part, boxed, _markup);
+        public Money PriceOf(PartDef part) => PriceOf(part, _markup);
 
-        public Money PriceOf(PartDef part, bool boxed, double globalMarkup)
+        public Money PriceOf(PartDef part, double globalMarkup)
         {
             double promotion = TemporaryPriceFactorOf?.Invoke(part.Id) ?? 1;
-            if(_fixedSalePrices.TryGetValue(FixedPartKey(part,boxed),out var fixedPrice))return Money.FromYuan(fixedPrice).Scale(promotion);
+            if(_fixedSalePrices.TryGetValue(FixedPartKey(part),out var fixedPrice))return Money.FromYuan(fixedPrice).Scale(promotion);
             double markup = _partMarkups.TryGetValue(part.Id, out double individual) ? individual : globalMarkup;
-            double k = markup * (boxed ? 1.0 + Settings.BoxedPremium : 1.0);
-            return Money.FromYuan((long)Math.Round(_market.PriceOf(part).Yuan * k)).Scale(promotion);
+            return Money.FromYuan((long)Math.Round(_market.PriceOf(part).Yuan * markup)).Scale(promotion);
         }
 
-        /// <summary>同一套配件按本店当前盒装零售价分卖的合计。</summary>
+        /// <summary>同一套配件按本店当前零售价分卖的合计。</summary>
         public Money BuildPartsRetailValue(int tier)
         {
             Money total = Money.Zero;
-            foreach (var part in PartCatalog.BuildList(tier)) total += PriceOf(part, true);
+            foreach (var part in PartCatalog.BuildList(tier)) total += PriceOf(part);
             return total;
         }
 
@@ -721,7 +750,7 @@ namespace PCShopSell.Core.Shop
             ShopCustomer c = _queue.Find(x => x.Id == customerId);
             if (c == null) return -1;
             bool cash = c.CarriesCash && (Accepted & PaymentMethods.Cash) != 0;
-            CompleteSale(c);
+            CompleteSale(c, playerCheckout: true);
             return cash ? Settings.CheckoutMinutesCash : Settings.CheckoutMinutesQr;
         }
 
@@ -739,9 +768,8 @@ namespace PCShopSell.Core.Shop
             foreach (var order in _orders.Where(o => o.Tier == part.Tier && !o.HasReservedPart(part))
                          .OrderBy(o => o.DueAt.TotalMinutes).ThenBy(o => o.Id))
             {
-                bool? boxed = Stock.TakeOne(part);
-                if (!boxed.HasValue) break;
-                order.HoldPart(part, boxed.Value);
+                if (!Stock.TakeOne(part)) break;
+                order.HoldPart(part);
             }
         }
 
@@ -773,7 +801,6 @@ namespace PCShopSell.Core.Shop
         {
             BuildOrder o = _orders.Find(x => x.Id == id);
             if (o == null || !o.PartsReserved) return false;
-            o.BoxedPartMask = 0;
             return true;
         }
 
@@ -791,10 +818,9 @@ namespace PCShopSell.Core.Shop
         private void ReturnReservedParts(BuildOrder order)
         {
             foreach (PartDef part in order.ReservedParts)
-                Stock.ForceAdd(part, (order.BoxedPartMask & (1 << (int)part.Category)) != 0, 1);
+                Stock.ForceAdd(part, 1);
             order.PartsReserved = false;
             order.ReservedPartMask = 0;
-            order.BoxedPartMask = 0;
         }
 
         public Action<GameTimestamp> WorkMinute;
@@ -832,7 +858,7 @@ namespace PCShopSell.Core.Shop
         public bool DisassembleDisplay(int tier)
         {
             if (!_display.Remove(tier)) return false;
-            foreach (PartDef p in PartCatalog.BuildList(tier)) Stock.ForceAdd(p, false, 1);
+            foreach (PartDef p in PartCatalog.BuildList(tier)) Stock.ForceAdd(p, 1);
             return true;
         }
 
@@ -873,11 +899,20 @@ namespace PCShopSell.Core.Shop
 
         private void OnDayAdvanced(GameDate previous, GameDate today)
         {
-            if (TodayCustomers > 0)
+            var boardingRevenue = Money.Zero;
+            if (RetailKind == PetShopCatalog.ShopKind && ShopId != null)
+            {
+                string accountId = _ledger.SalesAccountOfShop?.Invoke(ShopId);
+                foreach (var entry in _ledger.Entries)
+                    if (entry.Date == previous && entry.Category == FinanceReport.PetBoardingCategory
+                        && FinanceReport.IsShopSale(entry, ShopId, accountId))
+                        boardingRevenue += entry.Amount;
+            }
+            if (TodayCustomers > 0 || boardingRevenue.IsPositive)
             {
                 _day.Date = previous;
                 _day.Customers = TodayCustomers;
-                _day.Revenue = TodaySales;
+                _day.Revenue = TodaySales + boardingRevenue;
                 DayClosed?.Invoke(_day);
             }
             _day = new DayReport();
@@ -984,7 +1019,7 @@ namespace PCShopSell.Core.Shop
             CustomerArrived?.Invoke(c);
         }
 
-        internal void ArriveReferral(PartDef part, string goodsId, bool boxed, long budgetCents, bool reserved,
+        internal void ArriveReferral(PartDef part, string goodsId, long budgetCents, bool reserved,
             string personId = null, bool storyReferral = false)
         {
             var now = _clock.Now;
@@ -993,7 +1028,7 @@ namespace PCShopSell.Core.Shop
             {
                 PersonId = personId,
                 StoryReferral = storyReferral,
-                ReferralProductId = part?.Id ?? goodsId, ReferralBoxed = boxed, ReferralReserved = reserved,
+                ReferralProductId = part?.Id ?? goodsId, ReferralReserved = reserved,
                 RetailBudgetCents = budgetCents,
             };
             _active.Add(customer);
@@ -1013,14 +1048,17 @@ namespace PCShopSell.Core.Shop
             string id = customer.ReferralProductId;
             PartDef part = PartCatalog.Exists(id) ? PartCatalog.Get(id) : null;
             string goodsId = part == null ? id : null;
-            bool boxed = customer.ReferralBoxed;
             bool reserved = customer.ReferralReserved;
-            Money price = goodsId == null ? PriceOf(part, boxed) : GoodsPriceOf(goodsId);
-            double intent = goodsId == null ? PartPurchaseIntentAtPrice(part, boxed, price.Yuan)
-                : GoodsPurchaseIntentAtPrice(goodsId, price);
+            Money price = goodsId == null ? PriceOf(part) : GoodsPriceOf(goodsId);
             bool available = reserved || (goodsId == null
-                ? ShelfFillOf(part.Category).Parts.Any(line => line.Part == part && line.Boxed == boxed && line.Count > 0)
+                ? ShelfFillOf(part.Category).Parts.Any(line => line.Part == part && line.Count > 0)
                 : OnShelfGoods(goodsId) > 0);
+            var source = !available || reserved ? default : goodsId == null
+                ? PickShelfSource(ShelfKinds.ForCategory(part.Category), fill => fill.PartCount(part))
+                : GoodsPickup(goodsId);
+            if (source.FromDisplay) price = DisplaySalePrice(price);
+            double intent = goodsId == null ? PartPurchaseIntentAtPrice(part, price)
+                : GoodsPurchaseIntentAtPrice(goodsId, price);
             bool withinBudget = RetailBudgetCovers(price, customer.RetailBudgetCents);
             if (!available || !withinBudget || !Random.Chance(Math.Min(1, intent + (reserved ? .18 : .08))))
             {
@@ -1035,14 +1073,15 @@ namespace PCShopSell.Core.Shop
             }
             if (!reserved)
             {
-                bool removed = goodsId == null ? Stock.TryRemove(part, boxed, 1) : Stock.TryRemoveGoods(goodsId, 1);
+                bool removed = goodsId == null ? Stock.TryRemove(part, 1) : Stock.TryRemoveGoods(goodsId, 1);
                 if (!removed) { Leave(customer, LeaveReason.NoStock); return; }
             }
             customer.Item = part;
             customer.ReferralReserved = false;
-            customer.ItemBoxed = boxed;
             customer.GoodsId = goodsId;
             customer.Spend = price;
+            customer.FromDisplay = source.FromDisplay;
+            customer.PickupShelfIndex = source.ShelfIndex;
             customer.State = CustomerState.WaitingCheckout;
             customer.WaitingSince = now;
             customer.CheckoutStartedSeconds = CheckoutClock?.Invoke() ?? double.NaN;
@@ -1134,10 +1173,10 @@ namespace PCShopSell.Core.Shop
                 return;
             }
 
-            double leave = 1.0 - PartPurchaseIntentAtPrice(c.Item,c.ItemBoxed,PriceOf(c.Item,c.ItemBoxed).Yuan);
+            double leave = 1.0 - PartPurchaseIntentAtPrice(c.Item, c.Spend);
             if (Random.Chance(leave))
             {
-                Stock.ForceAdd(c.Item, c.ItemBoxed, 1);
+                Stock.ForceAdd(c.Item, 1);
                 c.Item = null;
                 Leave(c, LeaveReason.TooExpensive);
                 return;
@@ -1145,7 +1184,7 @@ namespace PCShopSell.Core.Shop
 
             if (!CanPay(c))
             {
-                Stock.ForceAdd(c.Item, c.ItemBoxed, 1);
+                Stock.ForceAdd(c.Item, 1);
                 c.Item = null;
                 Leave(c, LeaveReason.NoCash);
                 return;
@@ -1206,7 +1245,7 @@ namespace PCShopSell.Core.Shop
             {
                 // Choose the seasonal pool first so a larger off-season catalog cannot drown out demand.
                 var seasonal=lines.FindAll(l=>ClothingProducts.IsInSeason(l.Key,now.TotalMinutes));
-                if(Random.Chance(.9))lines=seasonal;
+                if(Random.Chance(ClothingProducts.SeasonalCustomerShare))lines=seasonal;
                 else if(seasonal.Count<lines.Count)lines=lines.FindAll(l=>!ClothingProducts.IsInSeason(l.Key,now.TotalMinutes));
                 if(lines.Count==0){Leave(c,LeaveReason.NoStock);return true;}
                 double temp = RetailTemperature?.Invoke() ?? 22;
@@ -1216,7 +1255,18 @@ namespace PCShopSell.Core.Shop
                 foreach (var l in lines) { pick -= ClothingProducts.SeasonDemandAt(l.Key, temp); if (pick < 0) { id = l.Key; break; } }
             }
             else id = lines[Random.Next(0, lines.Count)].Key;
+            var source = GoodsPickup(id);
             var price = GoodsPriceOf(id);
+            if (source.FromDisplay)
+            {
+                price = DisplaySalePrice(price);
+                if ((clothing || group.Key == "models")
+                    && !RetailBudgetCovers(price, c.RetailBudgetCents, clothing ? 1 : ModelBudgetFactor(id)))
+                {
+                    Leave(c, LeaveReason.OverBudget);
+                    return true;
+                }
+            }
             if (!Random.Chance(GoodsPurchaseIntentAtPrice(id, price))) return false;
             if (!CanPay(c))
             {
@@ -1228,6 +1278,8 @@ namespace PCShopSell.Core.Shop
             Stock.TryRemoveGoods(id, 1);
             c.GoodsId = id;
             c.Spend = price;
+            c.FromDisplay = source.FromDisplay;
+            c.PickupShelfIndex = source.ShelfIndex;
             c.State = CustomerState.WaitingCheckout;
             c.WaitingSince = now;
             c.CheckoutStartedSeconds=CheckoutClock?.Invoke()??double.NaN;
@@ -1249,7 +1301,8 @@ namespace PCShopSell.Core.Shop
             if (tier < 0 || !CanPay(c)) return false;
             _display.Remove(tier);
             c.DisplayTier = tier;
-            c.Spend = BuildPrice(tier);
+            c.FromDisplay = true;
+            c.Spend = DisplaySalePrice(BuildPrice(tier));
             c.State = CustomerState.WaitingCheckout;
             c.WaitingSince = now;
             c.CheckoutStartedSeconds=CheckoutClock?.Invoke()??double.NaN;
@@ -1272,25 +1325,28 @@ namespace PCShopSell.Core.Shop
 
         private bool TryPickIn(ShopCustomer c, PartCategory cat)
         {
-            var candidates = new List<(PartDef part, bool boxed)>();
-            foreach (StockLine l in ShelfFillOf(cat).Parts) candidates.Add((l.Part, l.Boxed));
+            var candidates = new List<PartDef>();
+            foreach (StockLine l in ShelfFillOf(cat).Parts) candidates.Add(l.Part);
             if (candidates.Count == 0) return false;
 
-            (PartDef part, bool boxed) pick = candidates[0];
+            PartDef pick = candidates[0];
             int bestDiff = int.MaxValue;
             foreach (var cand in candidates)
             {
-                int diff = Math.Abs(cand.part.Tier - c.BuildTier) * 8 + Random.Next(0, 4);
+                int diff = Math.Abs(cand.Tier - c.BuildTier) * 8 + Random.Next(0, 4);
                 if (diff < bestDiff)
                 {
                     bestDiff = diff;
                     pick = cand;
                 }
             }
-            Stock.TryRemove(pick.part, pick.boxed, 1);
-            c.Item = pick.part;
-            c.ItemBoxed = pick.boxed;
-            c.Spend = PriceOf(pick.part, pick.boxed);
+            var source = PickShelfSource(ShelfKinds.ForCategory(cat), fill => fill.PartCount(pick));
+            if (!Stock.TryRemove(pick, 1)) return false;
+            c.Item = pick;
+            c.Spend = PriceOf(pick);
+            c.FromDisplay = source.FromDisplay;
+            c.PickupShelfIndex = source.ShelfIndex;
+            if (c.FromDisplay) c.Spend = DisplaySalePrice(c.Spend);
             return true;
         }
 
@@ -1300,12 +1356,13 @@ namespace PCShopSell.Core.Shop
             return c.CarriesCash && (Accepted & PaymentMethods.Cash) != 0;
         }
 
-        private void CompleteSale(ShopCustomer c, bool selfCheckout = false)
+        private void CompleteSale(ShopCustomer c, bool selfCheckout = false, bool playerCheckout = false)
         {
             if (c.GoodsId != null && c.GoodsExpiryDay >= 0 && c.GoodsExpiryDay < _clock.Today.TotalDays)
             { Leave(c, LeaveReason.NoStock, countAsLost: false); return; }
             c.Spend = FinalSalePrice?.Invoke(c) ?? c.Spend;
             c.PaidWith = selfCheckout ? PayChannel.SelfCheckout : c.CarriesCash && (Accepted & PaymentMethods.Cash) != 0 ? PayChannel.Cash : PayChannel.QrCode;
+            c.PaidByPlayer = playerCheckout;
             _queue.Remove(c);
             _active.Remove(c);
             c.State = CustomerState.Paid;
@@ -1326,7 +1383,7 @@ namespace PCShopSell.Core.Shop
             }
             else
             {
-                _ledger.Credit(_clock.Today, SalesCategory, c.Spend, c.Item.Name + (c.ItemBoxed ? "（盒装）" : "（散件）"), LedgerAttribution.ForShop(ShopId, transactionKind: "销售"));
+                _ledger.Credit(_clock.Today, SalesCategory, c.Spend, c.Item.Name, LedgerAttribution.ForShop(ShopId, transactionKind: "销售"));
                 AdjustShopAwareness(SaleAwarenessGain);
             }
             TodaySales += c.Spend;
@@ -1343,14 +1400,14 @@ namespace PCShopSell.Core.Shop
                     || c.GoodsId != null && (c.GoodsExpiryDay < 0 || c.GoodsExpiryDay >= _clock.Today.TotalDays)));
             if (c.ReferralReserved)
             {
-                if (PartCatalog.Exists(c.ReferralProductId)) Stock.ForceAdd(PartCatalog.Get(c.ReferralProductId), c.ReferralBoxed, 1);
+                if (PartCatalog.Exists(c.ReferralProductId)) Stock.ForceAdd(PartCatalog.Get(c.ReferralProductId), 1);
                 else Stock.ForceAddGoods(c.ReferralProductId, 1);
                 c.ReferralReserved = false;
             }
             c.ResaleId=0;c.ResaleName=null;
             if (c.State == CustomerState.WaitingCheckout && c.Item != null)
             {
-                Stock.ForceAdd(c.Item, c.ItemBoxed, 1);
+                Stock.ForceAdd(c.Item, 1);
                 c.Item = null;
             }
             if (c.State == CustomerState.WaitingCheckout && c.GoodsId != null)

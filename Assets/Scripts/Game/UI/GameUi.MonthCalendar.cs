@@ -19,6 +19,8 @@ namespace PCShopSell.Game.UI
             public ScheduleEntry Entry;
             public string Label, ContractId, HistoryBrandId;
             public bool Completed;
+            public SportSeason Season;
+            public LeagueRound Round;
         }
 
         private void BuildMonthCalendar(Window w)
@@ -45,13 +47,22 @@ namespace PCShopSell.Game.UI
             const int gap = 4, cellHeight = 62, weekdayHeight = 26;
             int offset = (int)monthStart.Weekday;
             int rows = (offset + GameDate.DaysPerMonth + GameDate.DaysPerWeek - 1) / GameDate.DaysPerWeek;
-            var month = Ui.Size(Ui.Rect(w.Content, "CalendarMonthGrid"), -1, weekdayHeight + rows * (cellHeight + gap));
+            int bandsHeight = days.SelectMany(group => group).Count(i => i.Round != null && i.Entry.Minute / 1440 == i.Round.StartDay) * 22;
+            var month = Ui.Size(Ui.Rect(w.Content, "CalendarMonthGrid"), -1, weekdayHeight + bandsHeight + rows * (cellHeight + gap));
             Ui.VList(month, gap, 0);
             var weekdays = Ui.Row(month, weekdayHeight, gap);
             foreach (string weekday in new[] { "一", "二", "三", "四", "五", "六", "日" })
-                Ui.Size(Ui.Label(weekdays, weekday, 16, TextAnchor.MiddleCenter, Ui.Dim), 0, weekdayHeight, 1);
+                Ui.Size(Ui.Label(weekdays, weekday, 18, TextAnchor.MiddleCenter, Ui.Dim), 0, weekdayHeight, 1);
             for (int rowIndex = 0; rowIndex < rows; rowIndex++)
             {
+                int monday = first + rowIndex * 7 - offset;
+                var league = days[monday].FirstOrDefault(item => item.Season != null);
+                if (league != null)
+                {
+                    var strip = Ui.Size(Ui.Panel(month, "CompetitionWeek", league.Completed ? Ui.FlatWell : Ui.SelectedButton(true)), -1, 18);
+                    strip.raycastTarget = false;
+                    Ui.Label(strip.transform, league.Label + "　" + WeekLabel(league.Round), 15, TextAnchor.MiddleCenter, Ui.TextColor).rectTransform.Fill();
+                }
                 var row = Ui.Row(month, cellHeight, gap);
                 for (int column = 0; column < GameDate.DaysPerWeek; column++)
                 {
@@ -59,12 +70,12 @@ namespace PCShopSell.Game.UI
                     if (number < 0 || number >= GameDate.DaysPerMonth)
                     { Ui.Size(Ui.Rect(row, "CalendarEmptyDay"), 0, cellHeight, 1); continue; }
                     int day = first + number;
-                    BuildCalendarDateCell(row, new GameDate(day), day == today, days[day].ToArray(), cellHeight, () => Select(day));
+                    BuildCalendarDateCell(row, new GameDate(day), day == today, days[day].Where(i => i.Season == null).ToArray(), cellHeight, () => Select(day));
                 }
             }
 
             var selected = days[_calendarDay].ToArray();
-            var agenda = Ui.PaperPanel(w.Content, "CalendarDayDetails").rectTransform;
+            var agenda = Ui.FlatPanel(w.Content, "CalendarDayDetails", Ui.FlatWell).rectTransform;
             Ui.VList(agenda, 5, 10);
             var heading = Ui.Row(agenda, 34);
             Ui.Trim(heading, "AgendaDateRule", Ui.FlatCardEdge, 0);
@@ -74,7 +85,7 @@ namespace PCShopSell.Game.UI
             else
             {
                 Ui.Size(Ui.Label(heading, selected.Length + " 项安排", 16, TextAnchor.MiddleRight, Ui.Dim), 110);
-                var list = Ui.Scroll(agenda, 590 - rows * cellHeight);
+                var list = Ui.Scroll(agenda, 590 - bandsHeight - rows * cellHeight);
                 list.parent.parent.GetComponent<Image>().color = Color.clear;
                 foreach (var item in selected) BuildCalendarDayItem(list, item, w);
             }
@@ -88,7 +99,7 @@ namespace PCShopSell.Game.UI
         {
             bool selected = date.TotalDays == _calendarDay;
             var fill = selected ? Ui.SelectedButton(true) : Ui.FlatBand;
-            var button = Ui.Size(Ui.Button(row, "", select, 17, fill), 0, height, 1);
+            var button = Ui.Size(Ui.Button(row, "", select, 20, fill), 0, height, 1);
             button.name = "CalendarDay_" + date.TotalDays;
             if (!selected) Ui.FlatBorder(button.image, Ui.FlatCardEdge);
             button.gameObject.AddComponent<RectMask2D>();
@@ -202,6 +213,20 @@ namespace PCShopSell.Game.UI
                     cursor = at + 1;
                 }
             }
+            foreach (LeagueSport sport in Enum.GetValues(typeof(LeagueSport)))
+            {
+                if (sport == LeagueSport.Football && !S.FootballUnlocked) continue;
+                var season = S.Season(sport, new GameDate(first).Year);
+                foreach (var round in season.Rounds.Where(r => r.StartDay >= first && r.EndDay < first + 30 && S.City.HasPlace(r.Venue)))
+                for (int day = round.StartDay; day <= round.EndDay; day++)
+                {
+                    var entry = new ScheduleEntry { Minute = day * 1440L, Kind = "league", HasTime = false, DestinationId = round.Venue,
+                        Text = season.Preview(round) + " · " + S.City.GetPlace(round.Venue).Name + " · " + S.LeagueHours(round)
+                            + (round.Complete ? " · " + season.Result(round) : "") };
+                    items.Add(new CalendarItem { Entry = entry, Season = season, Round = round, Completed = round.Complete,
+                        Label = (season.Football ? "足球联赛" : "赛车锦标赛") + (round.Complete ? " ✓" : "") });
+                }
+            }
             return items.OrderBy(i => i.Entry.Minute).ThenBy(i => i.Entry.Kind).ToList();
         }
 
@@ -234,14 +259,19 @@ namespace PCShopSell.Game.UI
             RectTransform Actions() => actions ??= Ui.Row(card, 40, 8);
             void ActionButton(string title, Action click, Color? color = null) =>
                 Ui.Size(Ui.Button(Actions(), title, click, 16, color), 160, 36);
+            if (item.Season != null) ActionButton("赛历与积分", () => OpenLeague(item.Season.Sport, item.Season.Year));
             if (e.ActivityId != null)
             {
                 string id = e.ActivityId;
                 ActionButton("查看活动详情", () => OpenCityActivityDetail(id));
                 if (!item.Completed) ScheduleActivityGoButton(Actions(), id);
             }
-            if (e.VenueSponsorId != null)
-                ActionButton("查看赞助活动", () => OpenVenueSponsorReport(e.VenueSponsorId));
+            if (e.VenueSponsorId != null && S.VenueSponsorships.FirstOrDefault(a => a.Id == e.VenueSponsorId) is VenueSponsorship sponsor)
+            {
+                ActionButton(sponsor.Completed ? "查看活动结算" : "查看活动详情", () => OpenVenueSponsorReport(sponsor.Id));
+                if (!sponsor.Completed && S.City.HasPlace(sponsor.VenueId))
+                    ActionButton(VenueSponsorGoLabel(sponsor), () => GoToVenueSponsor(sponsor), Ui.ButtonHot);
+            }
             if (e.ExpoId != null)
             {
                 string id = e.ExpoId;
@@ -259,12 +289,16 @@ namespace PCShopSell.Game.UI
                 ActionButton("查看品牌专场记录", () =>
                 { _brandId = item.HistoryBrandId; _brandTab = BrandKolTab; _kolPage = "专场记录"; OpenBrandBusiness(); });
             if (e.Kind == "parcel" || e.Kind == "cook" || e.Kind == "repair" || e.Kind == "repairing")
-                ActionButton("前往住处", () => { CloseAllWindows(); _ctrl.GoToPlace(S.Home); });
+                ActionButton("前往住处", () => { CloseAllWindows(); _ctrl.GoToPlace(S.Home); }, Ui.ButtonHot);
             if (e.Kind == "work" && S.WorkPlace != null)
-                ActionButton("前往打工地点", () => { CloseAllWindows(); _ctrl.GoToPlace(S.WorkPlace); });
+                ActionButton("前往打工地点", () => { CloseAllWindows(); _ctrl.GoToPlace(S.WorkPlace); }, Ui.ButtonHot);
             if (e.Kind == "loan") ActionButton("查看贷款", () => OpenLoansApp(showRecords: true));
             if (e.Kind == "wallet_return" && S.WalletReturnStation is Place station)
-                ActionButton(S.CurrentPlace == station ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination);
+            {
+                bool atStation = S.CurrentPlace == station;
+                ActionButton(atStation ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination,
+                    atStation ? Ui.ButtonBg : Ui.ButtonHot);
+            }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>
                 {
@@ -276,11 +310,11 @@ namespace PCShopSell.Game.UI
                     var place = S.City.GetPlace(e.DestinationId);
                     CloseAllWindows();
                     _ctrl.GoToPlace(place);
-                });
+                }, Ui.ButtonHot);
             if (e.Kind == "repair")
             {
-                string target = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute)?.TargetId;
-                if (target != null) ActionButton("取消维修（不退款）", () => { S.CancelRepair(target); w.Rebuild(); }, Ui.Warn);
+                var visit = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute && !v.Working);
+                if (visit != null) ActionButton("取消预约…", () => ConfirmCancelRepair(w, visit), Ui.ButtonSecondary);
             }
         }
     }

@@ -13,38 +13,143 @@ namespace PCShopSell.Game.UI
         private const KeyCode StockHotkey = KeyCode.J;
         private const KeyCode RacingHotkey = KeyCode.T;
 
-        private RectTransform _hudTopRow;
+        private const int HudTopInset = 6;
+        private const int HudCompactTopHeight = 54;
+        private const int HudStackedPrimaryHeight = 38;
+        private const int HudStackedStatusHeight = 42;
+        private const int HudStackedTopHeight = HudStackedPrimaryHeight + HudStackedStatusHeight + 4;
+        private const int HudOverlayReferenceHeight = 78;
+        private const int HudFunctionGap = 4;
+        private const int HudFunctionHeight = 60;
+        private const int HudStatusGap = 6;
+        private const int HudDateWidth = 254, HudCashWidth = 250;
+        private const int HudLocationWidth = 208, HudStatsWidth = 324;
+        private const int HudFoldWidth = 166, HudNoticeWidth = 134, HudMenuWidth = 106;
+        private const int HudSystemWidth = HudFoldWidth + HudNoticeWidth + HudMenuWidth + 2 * HudStatusGap;
+        private int _hudTopHeight = HudCompactTopHeight;
+        private RectTransform _hudTopBar, _hudTopRow, _hudStatusRow;
+        private Text _hudHunger, _hudHealth, _hudStress, _hudEnergy, _hudFame;
+        private Image _hudEnergyFill;
+        private LayoutElement _hudTimeLayout;
+        private float _hudTimePreferredWidth;
+        private RectTransform _hudTravelRow;
         private RectTransform _hudFunctionBar;
         private RectTransform _hudShortcutRow;
+        private Text _hudBackpackCaption;
+        private (double carried, double limit)? _shownBackpackLoad;
         private Button _hudFoldButton;
         private bool _hudFunctionsCollapsed;
         private bool HudFunctionsVisible => !_hudFunctionsCollapsed;
-        private float HudFunctionOffset => HudFunctionsVisible ? 54 : 0;
+        private const int HudTravelHeight = 62;
+        private const int HudTravelTop = 8 + HudTravelHeight;
+        private const int HudTravelButtonHeight = 48;
+        private float HudFunctionOffset => _hudTopHeight - HudOverlayReferenceHeight
+            + (HudFunctionsVisible ? HudFunctionGap + HudFunctionHeight + 2 : 0);
         private float _appliedHudFunctionOffset = -1;
         private RectTransform _appliedShopDock, _appliedHomeDock;
         private Button _brandButton;
         private Button _stockMarketButton;
-        private Button _racingButton;
+        private Button _racingButton, _footballButton;
         private float _fittedHudWidth;
+        private float _fittedTravelWidth;
         private Button _pauseButton;
         private Text _pauseLabel;
         private readonly List<(Button button, int speed)> _speedButtons = new List<(Button, int)>();
+
+        private RectTransform BuildHudStatusRow(string name)
+        {
+            var row = Ui.Row(_hudTopBar, 36, HudStatusGap);
+            row.name = name;
+            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(7, 7, 0, 0);
+            return row;
+        }
+
+        private static void PlaceHudTileIcon(Image icon)
+        {
+            if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 7, -15, -37, -15);
+        }
+
+        private static Text HudTileText(Transform tile, string text, int size, Color color, bool upper)
+        {
+            var label = Ui.Label(tile, text, size, TextAnchor.MiddleLeft, color);
+            if (upper) label.rectTransform.Anchor(0, 1, 1, 1, 46, -20, 10, 1);
+            else label.rectTransform.Anchor(0, 0, 1, 0, 46, 1, 10, -22);
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            return label;
+        }
+
+        private void BuildHudPlayerStats(Transform parent)
+        {
+            var stats = Ui.Size(Ui.Panel(parent, "HudPlayerStats", Color.clear), HudStatsWidth);
+            stats.Tip(StatsTip);
+            var upper = Ui.Row(stats.transform, 20, 4).Anchor(0, .5f, 1, 1, 6, 2, 6, 0);
+            var lower = Ui.Row(stats.transform, 20, 4).Anchor(0, 0, 1, .5f, 6, 0, 6, 2);
+
+            _hudHunger = BuildHudStat(upper, UiIcon.Hunger);
+            _hudHealth = BuildHudStat(upper, UiIcon.Health);
+            _hudStress = BuildHudStat(upper, UiIcon.Stress);
+            _hudEnergy = BuildHudStat(lower, UiIcon.Energy, width: 196, surface: Ui.SelectionSurface);
+            _hudFame = BuildHudStat(lower, UiIcon.Prestige, width: 112);
+
+            _hudEnergy.rectTransform.Anchor(0, 0, 0, 1, 26, 0, -137, 0);
+            var energyCell = _hudEnergy.transform.parent;
+            _hudEnergyFill = Ui.Bar(energyCell, 0, Ui.ButtonHot);
+            var track = _hudEnergyFill.transform.parent.GetComponent<Image>();
+            track.color = new Color32(220, 193, 152, 255);
+            track.rectTransform.Anchor(0, .5f, 1, .5f, 137, -4, 7, -4);
+            track.raycastTarget = _hudEnergyFill.raycastTarget = false;
+        }
+
+        private static Text BuildHudStat(Transform parent, UiIcon icon, int width = 0, Color? surface = null)
+        {
+            var cell = Ui.Size(Ui.Panel(parent, "HudStat_" + icon, surface ?? Ui.HudTile), width, flexWidth: 1);
+            Ui.Round(cell);
+            cell.raycastTarget = false;
+            var artwork = Ui.Artwork(cell.transform, icon);
+            if (artwork != null) artwork.rectTransform.Anchor(0, .5f, 0, .5f, 5, -9, -23, -9);
+            var label = Ui.Label(cell.transform, "", 16);
+            label.fontStyle = FontStyle.Bold;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.rectTransform.Anchor(0, 0, 1, 1, 26, 0, 4, 0);
+            return label;
+        }
+
+        private void RefreshHudPlayerStats(PlayerStats player)
+        {
+            _hudHunger.text = $"饱腹 {System.Math.Ceiling(player.Hunger):0}";
+            _hudHunger.color = player.Hunger <= HungerCriticalThreshold ? Ui.Warn
+                : player.Hunger <= HungerWarningThreshold ? Ui.Accent : Ui.TextColor;
+            _hudHealth.text = $"健康 {player.Health:0}";
+            _hudStress.text = $"压力 {player.Stress:0}";
+            _hudStress.color = player.Stress >= PlayerStats.HighStressThreshold ? Ui.Warn : Ui.TextColor;
+            _hudFame.text = $"名望 {S.PlayerShop.Reputation:0.0}";
+
+            bool exhausted = S.EnergyExhausted;
+            _hudEnergy.text = exhausted ? $"精力耗尽 {Ui.Hm(S.EnergyAwakeMinutesLeft)}"
+                : $"精力 {player.Energy:0}/{player.MaxEnergy:0}";
+            _hudEnergy.color = exhausted ? Ui.Warn : Ui.TextColor;
+            float energy = exhausted ? 0 : Mathf.Clamp01((float)(player.Energy / player.MaxEnergy));
+            _hudEnergyFill.rectTransform.anchorMax = new Vector2(energy, 1);
+            _hudEnergyFill.enabled = energy > 0;
+        }
 
         private void BuildHudTimeControls(Transform parent)
         {
             const int padding = 3;
             const int gap = 2;
-            const int pauseWidth = 72;
-            const int speedWidth = 40;
+            const int pauseWidth = 88;
+            const int speedWidth = 54;
             var panel = Ui.FlatPanel(parent, "HudTimeControls", Ui.ChromeWell, Ui.ChromeEdge);
-            Ui.Size(panel, padding * 2 + pauseWidth + TimeController.Speeds.Length * (speedWidth + gap));
-            var controls = Ui.Row(panel.transform, 42, gap).Fill();
-            controls.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(padding, padding, 5, 5);
+            _hudTimePreferredWidth = padding * 2 + pauseWidth + TimeController.Speeds.Length * (speedWidth + gap);
+            _hudTimeLayout = Ui.Size(panel, _hudTimePreferredWidth).GetComponent<LayoutElement>();
+            var controls = Ui.Row(panel.transform, 36, gap).Fill();
+            controls.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(padding, padding, 1, 1);
+            controls.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-            _pauseButton = Ui.Size(Ui.Button(controls, "暂停", () => S.Time.TogglePause(), 16), pauseWidth);
+            _pauseButton = Ui.Size(Ui.Button(controls, "暂停", () => S.Time.TogglePause(), 17, Ui.HudTile), pauseWidth, 36);
             _pauseButton.name = "HudPauseTime";
             _pauseLabel = _pauseButton.GetComponentInChildren<Text>();
-            _pauseLabel.rectTransform.Anchor(0, 0, 1, 1, padding, 0, padding, 0);
+            _pauseLabel.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
             _pauseLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _pauseButton.Tip(() => S.Time.IsHeld
                 ? "窗口打开或装修时自动暂停，结束后恢复。"
@@ -53,10 +158,10 @@ namespace PCShopSell.Game.UI
             {
                 int speed = TimeController.Speeds[i];
                 string label = TimeController.SpeedLabel(speed);
-                var button = Ui.Size(Ui.Button(controls, label, () => S.Time.SetSpeed(speed), 16), speedWidth);
+                var button = Ui.Size(Ui.Button(controls, label, () => S.Time.SetSpeed(speed), 17, Ui.HudTile), speedWidth, 36);
                 button.name = "HudSpeed_" + speed;
                 var caption = button.GetComponentInChildren<Text>();
-                caption.rectTransform.Anchor(0, 0, 1, 1, padding, 0, padding, 0);
+                caption.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
                 caption.horizontalOverflow = HorizontalWrapMode.Overflow;
                 button.Tip($"{label} 游戏速度 · 快捷键 {i + 1}");
                 _speedButtons.Add((button, speed));
@@ -67,36 +172,47 @@ namespace PCShopSell.Game.UI
         {
             bool tutorialPaused = S.OpeningClockFrozen || S.RequiredTutorialPaused;
             bool paused = !S.Time.IsRunning || tutorialPaused || S.ManualActivityClockPaused;
-            Ui.SetButtonFill(_pauseButton, paused ? Ui.FlatRow : Ui.ButtonBg);
+            Ui.SetButtonFill(_pauseButton, paused ? Ui.ButtonHot : Ui.HudTile);
             _pauseLabel.text = S.ManualActivityClockPaused ? "活动暂停" : S.Time.IsHeld ? "窗口暂停"
                 : tutorialPaused ? "教学暂停" : S.Time.IsUserPaused ? "继续" : "暂停";
             foreach (var (button, speed) in _speedButtons)
-                Ui.SetButtonFill(button, S.Time.Speed == speed ? Ui.ButtonHot : Ui.ButtonBg);
+                Ui.SetButtonFill(button, S.Time.Speed == speed ? Ui.SelectedButton(true) : Ui.HudTile);
         }
 
         private void BuildHudSystemControls(Transform parent)
         {
             _hudFunctionsCollapsed = PlayerPrefs.GetInt("petshop:hud-functions-collapsed", 0) != 0;
-            _hudFoldButton = Ui.Size(Ui.Button(parent, "收起功能栏 ▴  Tab", ToggleHudFunctions, 16), 166);
+            _hudFoldButton = Ui.Size(Ui.Button(parent, "收起功能栏 ▴  Tab", ToggleHudFunctions, 17, Ui.HudTile), HudFoldWidth);
             _hudFoldButton.name = "HudFoldFunctions";
             _hudFoldButton.Tip("Tab · 收起或展开功能栏");
-            _noticeButtonText = Ui.Size(HudPanelButton(parent, "通知", NoticeHotkey, OpenNoticeHistory,
-                "查看本次会话的通知记录。"), 108, -1, 0).GetComponentInChildren<Text>();
-            _noticeButtonText.transform.parent.name = "HudNotifications";
+            var notice = Ui.Size(HudPanelButton(parent, "通知", NoticeHotkey, OpenNoticeHistory,
+                "查看本次会话的通知记录。", Ui.HudTile, iconSize: 24, labelSize: 17), HudNoticeWidth, -1, 0);
+            notice.name = "HudNotifications";
+            var badge = Ui.Panel(notice.transform, "UnreadCount", Ui.PendingSurface);
+            badge.raycastTarget = false;
+            badge.rectTransform.Anchor(1, .5f, 1, .5f, -62, -11, 32, -11);
+            _noticeCountText = Ui.Label(badge.transform, "", 15, TextAnchor.MiddleCenter, Ui.Accent);
+            _noticeCountText.fontStyle = FontStyle.Bold;
+            _noticeCountText.rectTransform.Fill();
+            badge.gameObject.SetActive(false);
             Ui.Size(HudPanelButton(parent, "菜单", KeyCode.Escape, OpenSystemPanel,
-                "存档、读档、重新开始和音效设置。"), 116, -1, 0).name = "HudMenu";
+                "存档、读档、重新开始和音效设置。", Ui.HudTile, iconSize: 24, labelSize: 17), HudMenuWidth, -1, 0).name = "HudMenu";
         }
 
         private void BuildHudShortcuts(Transform parent)
         {
-            _hudFunctionBar = Ui.Panel(parent, "HudFunctionBar", Ui.Chrome).rectTransform
-                .Anchor(0, 1, 1, 1, 12, -126, 12, 76);
-            var row = Ui.Row(_hudFunctionBar, 46, 8).Fill();
+            _hudFunctionBar = Ui.Panel(parent, "HudFunctionBar", Ui.Chrome).rectTransform;
+            PlaceHudFunctionBar();
+            var row = Ui.Row(_hudFunctionBar, 52, 8).Fill();
             _hudShortcutRow = row;
             row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(10, 10, 5, 5);
-            HudPanelButton(row, "我的", KeyCode.M, OpenMyPanel, "个人资料、饮食、住处、我的资产与人物关系。");
-            HudPanelButton(row, "背包", KeyCode.B, ToggleBackpack, "身上带的物品与负重。");
+            HudPanelButton(row, "我的", KeyCode.U, OpenMyPanel, "个人资料、饮食、住处、我的资产与人物关系。");
+            var backpack = HudPanelButton(row, "背包", KeyCode.B, ToggleBackpack, "身上带的物品与负重。");
+            backpack.name = "HudBackpack";
+            _hudBackpackCaption = backpack.GetComponentInChildren<Text>();
+            _hudBackpackCaption.lineSpacing = .9f;
             HudPanelButton(row, "手机", KeyCode.P, OpenPhone, "通讯录与智能手机应用。");
+            HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看青湾地图、预览路线并前往地点。").name = "HudMap";
             var contacts = HudPanelButton(row, "联系人", ContactsHotkey, OpenContactsPanel, "直接打开手机里的通讯录。");
             contacts.name = "HudContacts";
             HudPanelButton(row, "任务", QuestHotkey, OpenQuests, "当前任务与待办。");
@@ -112,24 +228,45 @@ namespace PCShopSell.Game.UI
             _stockMarketButton.Tip(() => S?.HasSmartphone == true
                 ? $"打开手机里的「证券」 · 快捷键 {HotkeyLabel(StockHotkey)}"
                 : "购买智能手机后可用。");
-            _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
-            _brandButton.name = "HudBrand";
             if (!GameSession.FirstChapterTrial)
             {
                 const string racingDescription = "查看赛场和比赛安排。";
                 _racingButton = HudPanelButton(row, "赛车", RacingHotkey, () =>
                 {
-                    if (S?.RacingUnlocked == true) OpenRacingDestinations();
+                    if (S?.RacingUnlocked == true) OpenLeague(LeagueSport.Racing);
                 }, racingDescription);
                 _racingButton.name = "HudRacing";
                 _racingButton.interactable = S?.RacingUnlocked == true;
                 _racingButton.Tip(() => S?.RacingAccessBlocker
                     ?? $"{racingDescription} 快捷键 {HotkeyLabel(RacingHotkey)}");
             }
+            _footballButton = HudPanelButton(row, "足球", KeyCode.Y, () => OpenLeague(LeagueSport.Football),
+                "查看五人制赛历和积分，前往桥东运动场。");
+            _footballButton.name = "HudFootball";
+            _footballButton.interactable = S?.FootballUnlocked == true;
+            _footballButton.Tip(() => S?.FootballAccessBlocker ?? "五人制联赛 · 快捷键 Y");
+            _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
+            _brandButton.name = "HudBrand";
+            _brandButton.gameObject.SetActive(S?.BrandManagementUnlocked == true);
             // Reserve space for the icon, title and key hint before fitting the row into narrow windows.
             foreach (RectTransform child in row)
-                child.GetComponent<LayoutElement>().minWidth = child == contacts.transform ? 128 : 104;
+                child.GetComponent<LayoutElement>().minWidth = child == backpack.transform ? 156 : child == contacts.transform ? 128 : 104;
             _hudFunctionBar.gameObject.SetActive(HudFunctionsVisible);
+        }
+
+        private void PlaceHudFunctionBar()
+        {
+            int top = HudTopInset + _hudTopHeight + HudFunctionGap;
+            _hudFunctionBar.Anchor(0, 1, 1, 1, 12, -top - HudFunctionHeight, 12, top);
+        }
+
+        private void RefreshHudBackpackLoad()
+        {
+            var load = (S.CarriedKg, S.CarryLimitKg);
+            if (_shownBackpackLoad == load) return;
+            _shownBackpackLoad = load;
+            string ink = ColorUtility.ToHtmlStringRGB(S.CarriedKg > S.CarryLimitKg ? Ui.Warn : Ui.Dim);
+            _hudBackpackCaption.text = $"<b>背包</b>\n<size=15><color=#{ink}>{load.CarriedKg:0.##}/{load.CarryLimitKg:0.##} 千克</color></size>";
         }
 
         private void ToggleHudFunctions()
@@ -185,16 +322,52 @@ namespace PCShopSell.Game.UI
 
         private void FitHudTopRow()
         {
-            float availableWidth = ((RectTransform)_hudTopRow.parent).rect.width;
-            if (availableWidth <= 0 || Mathf.Approximately(availableWidth, _fittedHudWidth)) return;
-            _fittedHudWidth = availableWidth;
-            FitHudRow(_hudTopRow, availableWidth);
-            FitHudRow(_hudShortcutRow, _hudFunctionBar.rect.width);
+            float availableWidth = _hudTopBar.rect.width;
+            float primaryWidth = HudRowPreferredWidth(_hudTopRow) - _hudTimeLayout.preferredWidth + _hudTimePreferredWidth;
+            bool stacked = availableWidth < primaryWidth + HudRowPreferredWidth(_hudStatusRow)
+                || availableWidth * _hudCanvas.scaleFactor < 1440;
+            int height = stacked ? HudStackedTopHeight : HudCompactTopHeight;
+            if (availableWidth > 0 && (!Mathf.Approximately(availableWidth, _fittedHudWidth) || _hudTopHeight != height))
+            {
+                _fittedHudWidth = availableWidth;
+                _hudTopHeight = height;
+                _hudTimeLayout.preferredWidth = stacked ? HudSystemWidth : _hudTimePreferredWidth;
+                _hudTopBar.offsetMin = new Vector2(_hudTopBar.offsetMin.x, -HudTopInset - height);
+                if (stacked)
+                {
+                    _hudTopRow.Anchor(0, 1, 1, 1, 0, -1 - HudStackedPrimaryHeight, 0, 1);
+                    _hudStatusRow.Anchor(0, 0, 1, 0, 0, 1, 0, -1 - HudStackedStatusHeight);
+                    FitHudRow(_hudTopRow, availableWidth);
+                    FitHudRow(_hudStatusRow, availableWidth);
+                }
+                else
+                {
+                    _hudTopRow.Anchor(0, 0, 0, 1, 0, 4, -primaryWidth, 4);
+                    _hudStatusRow.Anchor(0, 0, 1, 1, primaryWidth, 4, 0, 4);
+                    _hudTopRow.localScale = _hudStatusRow.localScale = Vector3.one;
+                }
+                PlaceHudFunctionBar();
+                FitHudRow(_hudShortcutRow, _hudFunctionBar.rect.width);
+                ApplyHudFunctionLayout();
+            }
+            float travelWidth = ((RectTransform)_hudTravelRow.parent).rect.width;
+            if (travelWidth > 0 && !Mathf.Approximately(travelWidth, _fittedTravelWidth))
+            {
+                _fittedTravelWidth = travelWidth;
+                FitHudRow(_hudTravelRow, travelWidth);
+            }
         }
 
         private static void FitHudRow(RectTransform row, float availableWidth)
         {
             if (availableWidth <= 0) return;
+            float rowWidth = Mathf.Max(availableWidth, HudRowPreferredWidth(row));
+            row.sizeDelta = new Vector2(rowWidth - availableWidth, row.sizeDelta.y);
+            row.localScale = Vector3.one * (availableWidth / rowWidth);
+        }
+
+        private static float HudRowPreferredWidth(RectTransform row)
+        {
             var layout = row.GetComponent<HorizontalLayoutGroup>();
             float preferredWidth = layout.padding.horizontal;
             int visible = 0;
@@ -204,10 +377,7 @@ namespace PCShopSell.Game.UI
                 preferredWidth += LayoutUtility.GetPreferredWidth(child);
                 visible++;
             }
-            preferredWidth += Mathf.Max(0, visible - 1) * layout.spacing;
-            float rowWidth = Mathf.Max(availableWidth, preferredWidth);
-            row.sizeDelta = new Vector2(rowWidth - availableWidth, 0);
-            row.localScale = Vector3.one * (availableWidth / rowWidth);
+            return preferredWidth + Mathf.Max(0, visible - 1) * layout.spacing;
         }
 
     }

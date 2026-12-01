@@ -74,7 +74,7 @@ namespace PCShopSell.Tests
                 var at = s.Clock.Now;
                 s.MainShop.Sim.RestoreOrders(new[] { new BuildOrder(1, 0, Money.FromYuan(3000), at, at.AddMinutes(600)),
                     new BuildOrder(2, 0, Money.FromYuan(3000), at, at.AddMinutes(700)) }, 3);
-                s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("cpu0"), true, 1);
+                s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("cpu0"), 1);
                 var coverage = s.ProcurementCoverageFor(s.MainShop.Place.Id, PurchaseGoodsKind.Part, "cpu0");
                 Assert.Zero(coverage.FreeStock); Assert.AreEqual(1, coverage.ContractMissing); Assert.AreEqual(9, coverage.Uncovered);
                 Assert.True(s.PlaceUnifiedOnlinePurchase(s.MainShop.Place.Id, "s_mid", "cpu0", 1));

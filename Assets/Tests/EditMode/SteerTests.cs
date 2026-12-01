@@ -13,7 +13,7 @@ namespace PCShopSell.Tests
         // 测试地图：st(0,0) — s1(10,0) — pc(20,0) — home(20,-50)；st — mk(-100,0)。
         private static GameSession AtStreet(string node = "st", long cash = 5000)
         {
-            GameSession s = GameSessionTests.Make(cash, 10 * 60);
+            GameSession s = GameSessionTests.Make(cash, 10 * 60, fixedStreetShop: true);
             s.Leave();
             s.ArriveAtNode(node);
             return s;
@@ -40,10 +40,41 @@ namespace PCShopSell.Tests
                 for(double offset=-roadWidth/2.0-1.3;offset<=roadWidth/2.0+1.3;offset+=.2)
                 {
                     var want=new MapPoint(middle.X-dy/length*offset,middle.Y+dx/length*offset);
-                    var args=new object[]{want,0.0};var actual=(MapPoint)constrain.Invoke(s,args);
+                    var actual=(MapPoint)constrain.Invoke(s,new object[]{want});
                     Assert.That(actual.X,Is.EqualTo(want.X).Within(.00001),"Street width "+roadWidth+" offset "+offset);
                     Assert.That(actual.Y,Is.EqualTo(want.Y).Within(.00001),"Street width "+roadWidth+" offset "+offset);
                 }
+            }
+        }
+
+        [Test]
+        public void RiverParkFootpathReachesTheWholeRingAndLeavesTheWaterClosed()
+        {
+            using(var session=DistrictProgressionTests.Make())
+            {
+                var place=session.City.GetPlace("life_park");
+                var walk=new ParkPondWalk(place.Width,place.Depth,place.Heading,session.DoorOf(place));
+                var constrain=typeof(GameSession).GetMethod("Constrain",BindingFlags.Instance|BindingFlags.NonPublic);
+                double Deviation(MapPoint desired)
+                {
+                    var actual=(MapPoint)constrain.Invoke(session,new object[]{desired});
+                    return Math.Abs(actual.X-desired.X)+Math.Abs(actual.Y-desired.Y);
+                }
+                var entry=walk.Centerline(3*ParkPondWalk.Segments/4);
+                Assert.That(Deviation(walk.World(new MapPoint(0,entry.Y*.5))),Is.LessThan(.001));
+                for(int i=0;i<ParkPondWalk.Segments;i++)
+                {
+                    var point=walk.World(walk.Centerline(i));
+                    Assert.That(Deviation(point),Is.LessThan(.001));
+                    Assert.That(walk.HeightAt(point.X,point.Y),Is.EqualTo(ParkPondWalk.Top).Within(.001));
+                }
+                var water=walk.World(new MapPoint(0,walk.CenterZ));
+                Assert.That(Deviation(water),Is.GreaterThan(1));
+                Assert.That(walk.HeightAt(water.X,water.Y),Is.Zero);
+                var outerBend=walk.World(new MapPoint(12.208,19.405));
+                Assert.That(walk.HeightAt(outerBend.X,outerBend.Y),Is.EqualTo(ParkPondWalk.Top).Within(.001));
+                Assert.That(session.SetVehicle(VehicleKind.Taxi),Is.True);
+                Assert.That(Deviation(walk.World(walk.Centerline(ParkPondWalk.Segments/4))),Is.GreaterThan(1));
             }
         }
 
@@ -105,6 +136,7 @@ namespace PCShopSell.Tests
         {
             using (var s = AtStreet("st"))
             {
+                s.Time.SetSpeed(1);
                 if (automatic) Assert.IsTrue(s.GoTo("mk"));
                 else s.SetSteer(-1, 0);
                 for (int i = 0; i < 10; i++) s.Tick(.1);
@@ -142,6 +174,7 @@ namespace PCShopSell.Tests
         {
             using(var s=AtStreet("st"))
             {
+                s.Time.SetSpeed(1);
                 Walk(s,0,1,100);double x=s.PlayerPosition.X;
                 Walk(s,1,1,2);
                 double intended=CityTravelTiming.PlayerScaledSecondsMeters(Vehicles.Walk,

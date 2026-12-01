@@ -96,7 +96,7 @@ namespace PCShopSell.EditorTools
             _game.Ui.DebugSelectTab(5);
             Frame(0);
             Shot("vs1_employees_staff_tab");
-            ClickGuideButton("贴招聘告示");
+            ClickGuideButton($"贴招聘告示（{GameSession.RecruitmentNoticeFee}）");
             _game.Ui.CloseAllWindows();
             s.Clock.Restore(s.Clock.Today, 23 * 60 + 59);
             s.AdvanceClock(2);

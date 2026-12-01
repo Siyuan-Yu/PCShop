@@ -102,7 +102,7 @@ namespace PCShopSell.Game.UI
             var items = CalendarMonthItems(first);
             if (limit / 1440 >= first + 30) items.AddRange(CalendarMonthItems(first + 30));
             // One four-day exhibition is one activity in this compact list, not four repeated rows.
-            var unique = items.Where(i => !i.Completed).GroupBy(i => i.Entry.Kind == "brand_expo" ? "expo:" + i.Entry.ExpoId
+            var unique = items.Where(i => !i.Completed && (i.Season == null || i.Season.Joined && i.Entry.Minute / 1440 == Math.Max(now / 1440, i.Round.StartDay))).GroupBy(i => i.Entry.Kind == "brand_expo" ? "expo:" + i.Entry.ExpoId
                 : i.Entry.Kind + ":" + i.Entry.Minute + ":" + i.Entry.ActivityId + ":" + i.ContractId + ":" + i.Entry.Text)
                 .Select(group => group.OrderBy(i => i.Entry.Minute).First());
             _upcomingScheduleItems = unique.Where(i => UpcomingScheduleEligible(i, now, limit))
@@ -129,6 +129,8 @@ namespace PCShopSell.Game.UI
         {
             var e = item.Entry;
             if (UpcomingScheduleSortAt(item, now) > limit) return false;
+            if (e.VenueSponsorId != null)
+                return S.VenueSponsorships.Any(a => a.Id == e.VenueSponsorId && !a.Completed && a.Ends > now);
             if (e.ActivityId != null && S.CityActivities.FirstOrDefault(a => a.Id == e.ActivityId)?.State == CityActivityPhase.Running) return false;
             if (e.Kind == "brand_expo")
             {
@@ -144,6 +146,8 @@ namespace PCShopSell.Game.UI
             var e = item.Entry;
             if (e.Kind == "brand_expo") return "展会报到";
             if (e.Kind == "repair") return "师傅上门";
+            if (e.VenueSponsorId != null)
+                return S.VenueSponsorships.FirstOrDefault(a => a.Id == e.VenueSponsorId)?.Title ?? item.Label;
             if (e.ActivityId != null)
             {
                 var activity = S.CityActivities.FirstOrDefault(a => a.Id == e.ActivityId);
@@ -172,7 +176,7 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, new GameDate((int)(item.Entry.Minute / 1440)).ToString(), 20, Ui.Accent);
                 BuildCalendarDayItem(w.Content, item, w);
                 var actions = Ui.Row(w.Content, 42, 10);
-                Ui.Size(Ui.Button(actions, "返回", w.Close, 18), -1, 42, 1);
+                Ui.Size(Ui.Button(actions, "返回", w.Close, 18, Ui.ButtonSecondary), -1, 42, 1);
                 Ui.Size(Ui.Button(actions, "查看当天日程", () =>
                 {
                     w.Close();

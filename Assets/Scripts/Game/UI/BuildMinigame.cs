@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Shop;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -186,26 +187,28 @@ namespace PCShopSell.Game.UI
                 Slot(PartCategory.Storage, 560, 350, 120, 80);
                 Slot(PartCategory.PowerCase, 20, 450, 300, 90);
 
-                status = Ui.Label(w.Content, "", 19);
-                Ui.Size(status, -1, 30);
+                var progressRow = Ui.Row(w.Content, ActivityProgress.Height, 10);
+                var progress = ActivityProgress.Create(progressRow, ActivityProgressKind.Assembly);
+                status = Ui.Size(Ui.Label(progressRow, "", 19), 0, ActivityProgress.Height, 1);
                 void UpdateStatus()
                 {
-                    status.text = $"已装 {placed.Count}/6 · 失误 {mistakes} 次";
+                    status.text = $"已装 {placed.Count}/{need.Count} · 失误 {mistakes} 次";
+                    progress.SetProgress(placed.Count / (float)need.Count);
                     foreach (var required in need)
                     {
                         bool installed = placed.Contains(required.Category);
-                        string socket = required.Socket == null ? "" : "\n<size=13>接口 " + required.Socket + "</size>";
+                        string socket = required.Socket == null ? "" : "\n<size=15>接口 " + required.Socket + "</size>";
                         requirementLabels[required.Category].text = $"<b>{PartCatalog.CategoryName(required.Category)}</b> · "
                             + (installed ? "<color=#386047>✓ 已装</color>" : "<color=#80551F>待装</color>")
                             + "\n" + required.Name + socket;
                     }
-                    if (finish != null) finish.interactable = placed.Count == 6;
+                    if (finish != null) finish.interactable = placed.Count == need.Count;
                 }
 
                 Transform dragLayer = w.Root;
                 foreach (PartDef p in cards)
                 {
-                    Button cardBtn = Ui.Button(bench.transform, $"{p.Name}\n<size=13>{PartCatalog.CategoryName(p.Category)} · {PartCatalog.TierName(p.Tier)}{(p.Socket != null ? " · " + p.Socket : "")}</size>", null, 15,
+                    Button cardBtn = Ui.Button(bench.transform, $"{p.Name}\n<size=15>{PartCatalog.CategoryName(p.Category)} · {PartCatalog.TierName(p.Tier)}{(p.Socket != null ? " · " + p.Socket : "")}</size>", null, 15,
                         Ui.ButtonBg);
                     var card = cardBtn.gameObject.AddComponent<DragCard>();
                     card.Init(p, dragLayer, (dc, screen) =>
@@ -228,6 +231,7 @@ namespace PCShopSell.Game.UI
                         }
                         if (part.Category != hit.Value)
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast($"{part.Name} 不是装在这里的。");
@@ -236,6 +240,7 @@ namespace PCShopSell.Game.UI
                         }
                         if ((hit == PartCategory.Cpu || hit == PartCategory.Memory) && !placed.Contains(PartCategory.Motherboard))
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast("先把主板装进机箱。");
@@ -244,6 +249,7 @@ namespace PCShopSell.Game.UI
                         }
                         if (part.Tier != order.Tier)
                         {
+                            SoundFx.Play(Sfx.Error);
                             mistakes++;
                             order.Mistakes = mistakes;
                             Toast(part.Socket != null && part.Socket != need.First(x => x.Category == part.Category).Socket
@@ -253,6 +259,7 @@ namespace PCShopSell.Game.UI
                             return false;
                         }
                         placed.Add(hit.Value);
+                        SoundFx.Play(Sfx.PartLatch);
                         RectTransform slot = slots[hit.Value];
                         dc.transform.SetParent(slot, false);
                         var rt = (RectTransform)dc.transform;
@@ -272,12 +279,13 @@ namespace PCShopSell.Game.UI
                 {
                     if (S.CompleteBuild(order.Id, mistakes))
                     {
+                        SoundFx.Play(Sfx.Coin);
                         Toast($"交付成功，收款 {order.Price} · 技术 +2" + (order.ReputationReward > 0 ? $" · 名望 +{order.ReputationReward:0.#}" : ""));
                         w.Close();
                         RebuildDock();
                     }
                 }, 20, Ui.ButtonHot, false), 360);
-                Ui.Size(Ui.Button(row, "先不装了", w.Close, 18), 160);
+                Ui.Size(Ui.Button(row, "先不装了", w.Close, 18, Ui.ButtonSecondary), 160);
                 UpdateStatus();
             });
         }

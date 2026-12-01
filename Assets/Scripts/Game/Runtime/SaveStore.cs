@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
 using UnityEngine;
@@ -23,6 +24,11 @@ namespace PCShopSell.Game
         public static string CityTestPath => Path.Combine(SaveDirectory,"city-life-test.json");
         public const int SlotCount = 20;
         public const int AutomaticSlot = 0;
+        public const int SlotNameLimit = 20;
+
+        // Put this optional metadata first so renaming can preserve the entire game payload.
+        private static readonly Regex SlotNamePrefix = new Regex(
+            @"\A(\s*\{\s*)(?:""saveSlotName""\s*:\s*""(?:\\.|[^""\\])*""\s*,\s*)?");
 
         private static string SlotPath(int slot, bool automatic)
         {
@@ -60,10 +66,14 @@ namespace PCShopSell.Game
         [Serializable]
         private sealed class SlotHeader
         {
-            public string savedAt, saveCampaignId, rngState, currentPlace, shopCustomName;
+            public string savedAt, saveCampaignId, saveSlotName, rngState, currentPlace, shopCustomName, leasePlace;
             public int day, minute;
             public long balanceCents;
+            public SaveShop[] extraShops;
         }
+
+        [Serializable]
+        private sealed class SlotNameMetadata { public string saveSlotName; }
 
         public sealed class SlotInfo
         {
@@ -72,14 +82,20 @@ namespace PCShopSell.Game
             public bool Automatic;
             public string SavedAt;
             public string Campaign;
+            public string Name;
             public string Place;
             public string ShopName;
-            public int Day, Minute;
+            public int Day, Minute, Slot, ShopCount;
             public long BalanceCents;
             public DateTime Stamp;
         }
 
         public static SlotInfo InspectSlot(bool automatic) => InspectSlot(LegacySlot(automatic), automatic);
+
+        public static SlotInfo LatestReadable() =>
+            Enumerable.Range(1, SlotCount).Select(slot => InspectSlot(slot, false))
+                .Append(InspectSlot(true)).Where(info => info.Readable)
+                .OrderByDescending(info => info.Stamp).FirstOrDefault();
 
         public static SlotInfo InspectSlot(int slot, bool automatic)
         {
@@ -93,23 +109,25 @@ namespace PCShopSell.Game
 
         private static SlotInfo InspectPath(string path, int slot, bool automatic)
         {
-            var info = new SlotInfo { Automatic = automatic };
+            var info = new SlotInfo { Automatic = automatic, Slot = slot };
             foreach (string candidate in new[] { path, path + ".bak" })
             {
                 if (!File.Exists(candidate)) continue;
                 info.Exists = true;
                 try
                 {
-                    var data = JsonUtility.FromJson<SlotHeader>(File.ReadAllText(candidate));
-                    if (data != null && ulong.TryParse(data.rngState, out _) && data.day >= 0)
+                    var data = ReadSlotHeader(File.ReadAllText(candidate));
+                    if (data != null)
                     {
                         info.SavedAt = data.savedAt;
                         info.Campaign = CampaignId(data.saveCampaignId, slot, automatic);
+                        info.Name = data.saveSlotName;
                         info.Day = data.day;
                         info.Minute = data.minute;
                         info.Place = data.currentPlace;
                         info.ShopName = data.shopCustomName;
                         info.BalanceCents = data.balanceCents;
+                        info.ShopCount = (string.IsNullOrEmpty(data.leasePlace) ? 0 : 1) + (data.extraShops?.Length ?? 0);
                         info.Stamp = File.GetLastWriteTimeUtc(candidate);
                         info.Readable = true;
                         return info;
@@ -118,6 +136,137 @@ namespace PCShopSell.Game
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException) { }
             }
             return info;
+        }
+
+        private static SlotHeader ReadSlotHeader(string json)
+        {
+            var data = JsonUtility.FromJson<SlotHeader>(json);
+            return data != null && ulong.TryParse(data.rngState, out _) && data.day >= 0 ? data : null;
+        }
+
+        public static bool TryRenameSlot(int slot, string name)
+        {
+            name = name?.Trim() ?? "";
+            if (slot < 1 || slot > SlotCount || name.Length > SlotNameLimit || name.Any(char.IsControl))
+                return false;
+
+            string path = SlotPath(slot, false);
+            foreach (string candidate in new[] { path, path + ".bak" })
+            {
+                if (!File.Exists(candidate)) continue;
+                try
+                {
+                    string json = File.ReadAllText(candidate);
+                    var header = ReadSlotHeader(json);
+                    if (header == null) continue;
+                    if (name == (header.saveSlotName ?? "")) return true;
+                    WriteSlotJson(candidate, WithSlotName(json, name), keepBackup: false, stamp: File.GetLastWriteTimeUtc(candidate));
+                    return true;
+                }
+                catch (ArgumentException) { } // Try the backup if the primary JSON is invalid.
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("无法重命名存档：" + e.Message);
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        public static bool TryCopySlot(int sourceSlot, int targetSlot)
+        {
+            if (sourceSlot < 1 || sourceSlot > SlotCount || targetSlot < 1 || targetSlot > SlotCount
+                || sourceSlot == targetSlot || IsOccupied(targetSlot) || !InspectSlot(sourceSlot, false).Readable)
+                return false;
+
+            string source = SlotPath(sourceSlot, false);
+            string target = SlotPath(targetSlot, false);
+            string staged = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            bool backupPublished = false;
+            try
+            {
+                bool hasPrimary = File.Exists(source);
+                File.Copy(hasPrimary ? source : source + ".bak", staged);
+                if (hasPrimary && File.Exists(source + ".bak")) File.Copy(source + ".bak", staged + ".bak");
+                if (HasFile(target)) return false;
+                if (File.Exists(staged + ".bak"))
+                {
+                    File.Move(staged + ".bak", target + ".bak");
+                    backupPublished = true;
+                }
+                File.Move(staged, target);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                PCShop_SyncStorage();
+#endif
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                if (backupPublished) RemoveStagedSlotFile(target + ".bak");
+                Debug.LogWarning("无法复制存档：" + e.Message);
+                return false;
+            }
+            finally
+            {
+                RemoveStagedSlotFile(staged);
+                RemoveStagedSlotFile(staged + ".bak");
+            }
+        }
+
+        public static bool TryDeleteSlot(int slot)
+        {
+            if (slot < 1 || slot > SlotCount) return false;
+            string path = SlotPath(slot, false);
+            string suffix = "." + Guid.NewGuid().ToString("N") + ".deleted";
+            var staged = new List<string>(2);
+            try
+            {
+                // Move both versions out of the slot before removing either one.
+                foreach (string file in new[] { path + ".bak", path })
+                {
+                    if (!File.Exists(file)) continue;
+                    File.Move(file, file + suffix);
+                    staged.Add(file);
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                foreach (string file in staged)
+                {
+                    try { File.Move(file + suffix, file); }
+                    catch (Exception restore) when (restore is IOException || restore is UnauthorizedAccessException)
+                    {
+                        Debug.LogWarning($"无法还原档位，存档仍保存在 {file + suffix}：{restore.Message}");
+                    }
+                }
+                Debug.LogWarning("无法删除存档：" + e.Message);
+                return false;
+            }
+            if (staged.Count == 0) return false;
+            foreach (string file in staged) RemoveStagedSlotFile(file + suffix);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            PCShop_SyncStorage();
+#endif
+            return true;
+        }
+
+        private static void RemoveStagedSlotFile(string path)
+        {
+            if (!File.Exists(path)) return;
+            try { File.Delete(path); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("无法清理存档临时文件：" + e.Message);
+            }
+        }
+
+        private static string WithSlotName(string json, string name)
+        {
+            var prefix = SlotNamePrefix.Match(json);
+            if (!prefix.Success) throw new ArgumentException("存档格式无效。", nameof(json));
+            string metadata = string.IsNullOrEmpty(name) ? "" : JsonUtility.ToJson(new SlotNameMetadata { saveSlotName = name });
+            if (metadata.Length > 0) metadata = metadata.Substring(1, metadata.Length - 2) + ",";
+            return prefix.Groups[1].Value + metadata + json.Substring(prefix.Length);
         }
 
         public static void Save(GameSession session, bool automatic = false) =>
@@ -129,17 +278,41 @@ namespace PCShopSell.Game
             data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
             data.saveCampaignId = CampaignId(campaignId, slot, automatic);
             string path = session.IsCityLifeTest ? CityTestPath : SlotPath(slot, automatic);
+            string json = JsonUtility.ToJson(data);
+            if (!automatic && !session.IsCityLifeTest)
+            {
+                var previous = InspectPath(path, slot, false);
+                if (previous.Campaign == data.saveCampaignId && !string.IsNullOrEmpty(previous.Name))
+                    json = WithSlotName(json, previous.Name);
+            }
+            WriteSlotJson(path, json, keepBackup: true);
+        }
+
+        private static void WriteSlotJson(string path, string json, bool keepBackup, DateTime? stamp = null)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonUtility.ToJson(data));
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, json);
+                if (stamp.HasValue) File.SetLastWriteTimeUtc(temp, stamp.Value);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (File.Exists(path)) { File.Copy(path, path + ".bak", true); File.Delete(path); }
-            File.Move(temp, path);
-            PCShop_SyncStorage();
+                if (File.Exists(path))
+                {
+                    if (keepBackup) File.Copy(path, path + ".bak", true);
+                    File.Delete(path);
+                }
+                File.Move(temp, path);
+                PCShop_SyncStorage();
 #else
-            if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
-            else File.Move(temp, path);
+                if (File.Exists(path)) File.Replace(temp, path, keepBackup ? path + ".bak" : null);
+                else File.Move(temp, path);
 #endif
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
 
         public static GameSession Load(CityLayout city, bool automatic = false) =>

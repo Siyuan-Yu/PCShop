@@ -11,6 +11,7 @@ namespace PCShopSell.Game.UI
     /// </summary>
     public sealed partial class GameUi
     {
+        private const float SmartphoneWidth = 420, SmartphoneHeight = 630;
         private const float PhoneAppWidth = 1500, PhoneAppHeight = 880;
         private Window _phoneWindow;
         private Window _phoneStoreWindow;
@@ -33,7 +34,7 @@ namespace PCShopSell.Game.UI
             if (S == null) return;
             if (_phoneWindow != null && !_phoneWindow.Closed) return;
             _phoneWindow = S.HasSmartphone
-                ? OpenWindow("手机", 440, 850, BuildSmartphone, scrollContent:false)
+                ? OpenWindow("手机", SmartphoneWidth, SmartphoneHeight, BuildSmartphone, scrollContent: false)
                 : OpenWindow("按键手机", 380, 620, BuildFeaturePhone);
             if(S.HasSmartphone)
             {
@@ -88,74 +89,39 @@ namespace PCShopSell.Game.UI
 
         // ---------- 智能手机 ----------
 
-        private static Color AppColor(string id)
-        {
-            switch (id)
-            {
-                case PhoneApps.Store: return new Color(0.20f, 0.50f, 0.90f);
-                case PhoneApps.Contacts: return new Color(0.25f, 0.65f, 0.35f);
-                case PhoneApps.Settings: return Ui.InfoInk;
-                case PhoneApps.Schedule: return new Color(0.90f, 0.45f, 0.25f);
-                case PhoneApps.FoodDelivery: return Ui.Accent;
-                case PhoneApps.Shop: return new Color(0.88f, 0.28f, 0.35f);
-                case PhoneApps.Loans: return new Color(0.82f, 0.59f, 0.19f);
-                case PhoneApps.Live: return new Color(0.72f, 0.46f, 0.19f);
-                case PhoneApps.Securities: return Ui.Accent;
-                default: return Ui.TextColor;
-            }
-        }
-
-        private static string AppGlyph(string id)
-        {
-            switch (id)
-            {
-                case PhoneApps.Store: return "商";
-                case PhoneApps.Contacts: return "话";
-                case PhoneApps.Settings: return "设";
-                case PhoneApps.Schedule: return "历";
-                case PhoneApps.FoodDelivery: return "餐";
-                case PhoneApps.Shop: return "购";
-                case PhoneApps.Loans: return "借";
-                case PhoneApps.Live: return "播";
-                case PhoneApps.Securities: return "券";
-                default: return "?";
-            }
-        }
-
         private void BuildSmartphone(Window w)
         {
-            var layout=w.Content.GetComponent<VerticalLayoutGroup>();
-            layout.padding=new RectOffset(12,12,8,8);layout.spacing=6;
-            RectTransform bar = Ui.Row(w.Content, 28);
-            Ui.Size(Ui.Label(bar, GameSession.ClockText(S.Clock.MinuteOfDay), 19, TextAnchor.MiddleLeft), 120);
-            Ui.Size(Ui.Label(bar, "5G　电量 100%", 16, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
+            RectTransform bar = Ui.Row(w.Content, 32);
+            Ui.Size(Ui.Label(bar, GameSession.ClockText(S.Clock.MinuteOfDay), 20, TextAnchor.MiddleLeft), 96);
+            Ui.Size(Ui.Label(bar, "5G　电量 100%", 17, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
 
             BuildPhoneDesktop(w);
-            Ui.Size(Ui.Button(w.Content, "收起", w.Close, 15), -1, 36);
+            Ui.Size(Ui.Button(w.Content, "收起", w.Close, 19), -1, 52);
         }
 
         private void BuildPhoneDesktop(Window w)
         {
+            Image wall = Ui.FlatPanel(w.Content, "Wallpaper", Ui.PanelBg);
+            Ui.Size(wall).GetComponent<LayoutElement>().flexibleHeight = 1;
+            var grid = wall.gameObject.AddComponent<GridLayoutGroup>();
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 3;
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.cellSize = new Vector2(110, 100);
+            grid.spacing = new Vector2(12, 8);
+            grid.padding = new RectOffset(8, 8, 10, 10);
 
-            Image wall = Ui.Panel(w.Content, "Wallpaper", Ui.FlatBand);
-            Ui.Size(wall).GetComponent<LayoutElement>().flexibleHeight=1;
-            Ui.VList(wall.rectTransform, 14, 14);
-            var apps = PhoneApps.All.Where(a => S.HasApp(a.Id)).ToList();
-            for (int i = 0; i < apps.Count; i += 4)
+            foreach (var app in PhoneApps.All)
             {
-                RectTransform row = Ui.Row(wall.transform, 104, 10);
-                for (int j = i; j < apps.Count && j < i + 4; j++)
+                if (!S.HasApp(app.Id))
                 {
-                    PhoneAppDef a = apps[j];
-                    string glyphColor = ColorUtility.ToHtmlStringRGB(AppColor(a.Id));
-                    Button b = Ui.Button(row, $"<size=34><color=#{glyphColor}><b>{AppGlyph(a.Id)}</b></color></size>\n<size=13>{a.Name}</size>", () => LaunchApp(w, a.Id), 13);
-                    b.name = "PhoneApp_" + a.Id;
-                    Ui.Size(b, 84, 100);
-                    if(a.Id==PhoneApps.Securities)BuildStockAppIcon(b,true);
+                    Ui.Rect(wall.transform, "EmptyAppSlot");
+                    continue;
                 }
+                var button = Ui.Button(wall.transform, app.Name, () => LaunchApp(w, app.Id), 18, Color.clear);
+                button.name = "PhoneApp_" + app.Id;
+                Ui.ButtonArtwork(button, Ui.PhoneIcon(app.Id), stacked: true, size: 64);
             }
-            Ui.Size(Ui.Label(wall.transform, PhoneApps.All.All(a => S.HasApp(a.Id))
-                ? "" : "更多 app 在「应用商店」", 15, TextAnchor.MiddleCenter, Ui.Dim), -1, 36);
         }
 
         private void LaunchApp(Window w, string id)
@@ -175,6 +141,7 @@ namespace PCShopSell.Game.UI
             {
                 case PhoneApps.Contacts: OpenContactsPanel(w); break;
                 case PhoneApps.Settings: OpenInvitationSettings(); break;
+                case PhoneApps.Map: OpenLakeMap(); break;
                 case PhoneApps.Schedule: OpenSchedulePanel(); break;
                 case PhoneApps.FoodDelivery: OpenMealDeliveryApp(); break;
                 case PhoneApps.Shop: OpenOnlinePanel(); break;
@@ -190,7 +157,7 @@ namespace PCShopSell.Game.UI
             {
                 var heading = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(heading, "NPC 主动邀约", 22, color: Ui.Accent), 0, 42, 1);
-                Ui.Size(Ui.Button(heading, "返回手机", () => { w.Close(); _phoneStoreWindow?.Close(); }, 16), 124, 36);
+                Ui.Size(Ui.Button(heading, "返回手机", () => { w.Close(); _phoneStoreWindow?.Close(); }, 16, Ui.ButtonSecondary), 124, 36);
                 var row = Ui.Row(w.Content, 76, 8);
                 AddMode(InvitationMode.More, "更多邀约", "随机邀约出现机会 ×2");
                 AddMode(InvitationMode.Standard, "标准", "按原有频率接收邀约");
@@ -211,23 +178,21 @@ namespace PCShopSell.Game.UI
         {
             var top = Ui.Row(w.Content, 42, 10);
             Ui.Size(Ui.Label(top, "免费下载", 17, TextAnchor.MiddleLeft, Ui.Dim), 0, 42, 1);
-            Ui.Size(Ui.Button(top, "‹ 返回手机", w.Close, 17), 130, 40);
+            Ui.Size(Ui.Button(top, "‹ 返回手机", w.Close, 17, Ui.ButtonSecondary), 130, 40);
 
             var list = PhoneFlexibleScroll(w.Content, "PhoneStoreList");
             var apps = PhoneApps.All.Where(app => app.Id != PhoneApps.Store).ToArray();
             for (int i = 0; i < apps.Length; i += 2)
             {
-                var row = Ui.Row(list, 100, 12);
+                var row = Ui.Row(list, 88, 10);
                 for (int j = i; j < Math.Min(i + 2, apps.Length); j++)
                 {
                     var app = apps[j];
                     bool installed = S.HasApp(app.Id);
-                    var card = Ui.Size(Ui.Row(row, 100, 10), 0, 100, 1);
-                    var icon = Ui.Size(Ui.FlatPanel(card, "PhoneAppIcon", Ui.FlatBand), 64, 64);
-                    icon.raycastTarget = false;
-                    if (app.Id == PhoneApps.Securities) BuildStockAppBars(icon.transform, false);
-                    else Ui.Label(icon.transform, AppGlyph(app.Id), 28, TextAnchor.MiddleCenter, AppColor(app.Id)).rectTransform.Fill();
-                    Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=15><color=#655E52>{app.Description}</color></size>", 18), 0, 84, 1);
+                    var card = Ui.Size(Ui.Row(row, 88, 8), 0, 88, 1);
+                    var icon = Ui.Artwork(card, Ui.PhoneIcon(app.Id));
+                    if (icon != null) Ui.Size(icon, 46, 46);
+                    Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=15><color=#615951>{app.Description}</color></size>", 16), 0, 80, 1);
                     Ui.Size(Ui.Button(card, installed ? "打开" : "下载", () =>
                     {
                         if (installed) LaunchApp(w, app.Id);
@@ -236,9 +201,9 @@ namespace PCShopSell.Game.UI
                             _phoneWindow.Rebuild();
                             w.Rebuild();
                         }
-                    }, 16), 84, 40).name = "PhoneDownload_" + app.Id;
+                    }, 16, installed ? Ui.ButtonBg : Ui.ButtonSecondary), 72, 36).name = "PhoneDownload_" + app.Id;
                 }
-                if (i + 1 == apps.Length) Ui.Size(Ui.Rect(row, "EmptyAppCell"), 0, 100, 1);
+                if (i + 1 == apps.Length) Ui.Size(Ui.Rect(row, "EmptyAppCell"), 0, 88, 1);
             }
         }
 
@@ -250,23 +215,6 @@ namespace PCShopSell.Game.UI
             var layout=content.GetComponent<VerticalLayoutGroup>();layout.padding=new RectOffset(6,6,6,6);layout.spacing=6;
             return content;
         }
-        private static void BuildStockAppIcon(Button button,bool desktop)
-        {
-            var text=button.GetComponentInChildren<Text>();text.text=desktop?"证券":"";text.fontSize=13;text.alignment=TextAnchor.LowerCenter;
-            BuildStockAppBars(button.transform, desktop);
-        }
-
-        private static void BuildStockAppBars(Transform parent, bool desktop)
-        {
-            var icon=Ui.Rect(parent,"SecuritiesChartIcon").Anchor(.2f,desktop?.36f:.2f,.8f,desktop?.84f:.8f);
-            float[] heights={.32f,.56f,.85f};
-            for(int i=0;i<heights.Length;i++)
-            {
-                var bar=Ui.Panel(icon,"StockAppBar",AppColor(PhoneApps.Securities));bar.raycastTarget=false;
-                bar.rectTransform.Anchor(i*.34f,.03f,i*.34f+.24f,heights[i]);
-            }
-        }
-
         // ---------- 通讯录 ----------
 
         /// <summary>通讯录：查看人物资料或打开聊天。</summary>
@@ -275,49 +223,6 @@ namespace PCShopSell.Game.UI
         private void OpenContactsPanel(Window phone)
         {
             OpenPeopleWorkspace("contacts", w => BuildContactsContent(w), phone);
-        }
-
-        private void BuildContactsContent(Window w, bool closeOnDriverCall = true)
-        {
-            RectTransform driver = ContactListRow(w.Content, 52);
-            PortraitThumb(driver, "truck_driver", 44, null);
-            Ui.Size(Ui.Label(driver, $"<b>{GameSession.TruckDriverName}</b> · 同城送货", 17), -1, -1, 1);
-            var call = Ui.Button(driver, "联系司机", () =>
-            {
-                if (closeOnDriverCall) w.Close();
-                OpenTruckWindow();
-            }, 15, Ui.ButtonBg);
-            call.name = "CallTruck";
-            Ui.Size(call, 150);
-            var met = S.SavedConversationContacts().ToList();
-            if (met.Count == 0)
-            {
-                Line(w.Content, "还没有联系人 · 首次当面交谈后自动加入通讯录", 17, Ui.Dim);
-                return;
-            }
-            RectTransform list = PhoneFlexibleScroll(w.Content, closeOnDriverCall ? "PeopleContactsList" : "MyContactsList");
-            foreach (ContactInfo def in met)
-            {
-                ContactInfo n = def;
-                int rel = S.Relation(n.Id);
-                RectTransform row = ContactListRow(list, 48);
-                PortraitThumb(row, n.Id, 44, () => OpenCityPersonProfile(n.Id));
-                Ui.Size(Ui.Label(row, $"<b>{PersonNameWithKolBadge(n.Id, n.Name)}</b>  {n.Role}", 17), 0, 44, 1);
-                Ui.Size(Ui.Label(row, $"{Npcs.LevelName(rel)} {rel}", 16, TextAnchor.MiddleLeft, Ui.Good), 100);
-                Ui.Size(Ui.Button(row,"人物资料",()=>OpenCityPersonProfile(n.Id),15),100);
-                Ui.Size(Ui.Button(row, "发消息", () =>
-                    OpenPersonDialogue(n.Id, parent: w, remote: true), 15, Ui.ButtonBg), 100);
-            }
-        }
-
-        private static RectTransform ContactListRow(Transform parent, float height)
-        {
-            var row = Ui.Row(parent, height, 6);
-            row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(6, 6, 1, 1);
-            var backing = row.gameObject.AddComponent<Image>();
-            backing.color = Ui.PanelBg2;
-            backing.raycastTarget = false;
-            return row;
         }
 
     }

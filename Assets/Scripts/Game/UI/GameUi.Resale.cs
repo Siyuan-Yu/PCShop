@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -267,9 +269,9 @@ namespace PCShopSell.Game.UI
                 button.image.rectTransform.Anchor(0, 0, 1, 1, 0, 0, 96);
                 if (guided) _openingUsedDeskAction = button;
             }
-            Button Secondary(string caption, Action action)
+            Button Secondary(string caption, Action action, bool danger = false)
             {
-                var button = Ui.Button(actions, caption, action, 16, Ui.Warn);
+                var button = Ui.Button(actions, caption, action, 16, danger ? Ui.ButtonDanger : Ui.ButtonSecondary);
                 button.image.rectTransform.Anchor(1, 0, 1, 1, -90);
                 return button;
             }
@@ -295,9 +297,23 @@ namespace PCShopSell.Game.UI
                     Line(parent, item.ArtifactIdentified ? "收购师判断 · " + GameSession.UsedConditionName(item)
                         : "收购师暂时看不准真伪。", 16, Ui.Dim);
                 var bid = UsedAmountEditor(parent, "我的报价", guided ? item.Asking : Draft(item.Asking), 1, 1, 1000000, SaveDraft);
+                var feedback = Ui.Panel(parent, "UsedOfferFeedback", Ui.WarningSurface);
+                feedback.raycastTarget = false;
+                Ui.VList(feedback.rectTransform, 0, 8);
+                var feedbackText = Para(feedback.transform, "", 16, Ui.Warn);
+                feedback.gameObject.SetActive(false);
                 Primary("BuyUsed_", "出价收购", () =>
                 {
-                    if (!S.OfferUsedPrice(id, bid())) return;
+                    if (!S.OfferUsedPrice(id, bid(), out var blocker))
+                    {
+                        feedbackText.text = blocker ?? "这位卖家已不再等待报价。";
+                        feedback.gameObject.SetActive(true);
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(parent);
+                        parent.GetComponentInParent<ScrollRect>().verticalNormalizedPosition = 0f;
+                        SoundFx.Play(Sfx.Error);
+                        return;
+                    }
+                    PlayUsedDeskInteraction(FigureInteraction.Register);
                     if (guided) S.RecordOpeningUsedDeskPurchase(id);
                     Complete(true, 1);
                 });
@@ -308,7 +324,12 @@ namespace PCShopSell.Game.UI
             if (!item.Inspected)
             {
                 Line(parent, $"收购成本 ¥{item.Cost:N0} · 尚未鉴定", 17, Ui.Dim);
-                Primary("InspectUsed_", "检查状态", () => Complete(S.InspectUsed(id), 2));
+                Primary("InspectUsed_", "检查状态", () =>
+                {
+                    if (!S.InspectUsed(id)) return;
+                    PlayUsedDeskInteraction(FigureInteraction.Inspect);
+                    Complete(true, 2);
+                });
                 return;
             }
 
@@ -345,7 +366,7 @@ namespace PCShopSell.Game.UI
                 if (TryListUsedItem(id, price())) Complete(true, NextQueuedTab());
             });
             Secondary("丢弃", () => ConfirmBusiness("丢弃旧物", "将损失这件旧物及收购成本。",
-                () => Complete(S.DiscardUsed(id), 2)));
+                () => Complete(S.DiscardUsed(id), 2), danger: true), danger: true);
         }
 
         private bool TryListUsedItem(int id, long price)
@@ -353,6 +374,13 @@ namespace PCShopSell.Game.UI
             if (S.ListUsedItem(id, price, out var blocker)) return true;
             Popup("暂时无法上架", blocker);
             return false;
+        }
+
+        private void PlayUsedDeskInteraction(FigureInteraction action)
+        {
+            var interior = _ctrl.Interior;
+            if (interior?.NearUsedBuyDesk == true)
+                interior.PlayOwnerInteraction(action, interior.UsedBuyDeskWorld - Vector3.up * .30f);
         }
 
         private static Func<long> UsedAmountEditor(Transform parent, string label, long amount, long step,
@@ -397,8 +425,10 @@ namespace PCShopSell.Game.UI
             foreach(var customer in S.PlayerShop.Queue)
             {
                 int id=customer.Id;var row=Ui.Row(C,58,5);
-                Ui.Size(Ui.Label(row,customer.ItemName+"\n应收 "+customer.Spend,16),-1,58,1);
+                string display = customer.FromDisplay ? $" · 展示台 +{ShopSimulation.DisplayPremiumPercent}%" : "";
+                Ui.Size(Ui.Label(row, $"{customer.ItemName}\n应收 {customer.Spend}{display}", 16), -1, 58, 1);
                 var checkout=Ui.Button(row,"结账",()=>_ctrl.Checkout(id),17,Ui.ButtonHot,_ctrl.CanRequestCheckout);
+
                 Ui.Size(checkout,90,40).name="UsedCheckout_"+id;
                 _openingCounterButtons[id] = checkout;
                 _counterRefresh.Add(()=>checkout.interactable=_ctrl.CanRequestCheckout);
@@ -412,11 +442,12 @@ namespace PCShopSell.Game.UI
         }
         private static void BuildUsedSale(Transform parent, UsedItem sold)
         {
-            long price = sold.SalePrice > 0 ? sold.SalePrice : sold.Price;
+            Money price = sold.SaleProceeds.IsPositive ? sold.SaleProceeds : Money.FromYuan(sold.Price);
+            Money cost = Money.FromYuan(sold.Cost);
             double reputation = GameSession.UsedSaleReputation(sold);
             string reward = reputation > 0 ? $" · 名望 +{reputation:0.#}" : "";
-            Line(parent, $"已售出 · {UsedItemTitle(sold)} · 收入 ¥{price:N0} · 成本 ¥{sold.Cost:N0} · 毛利 ¥{price - sold.Cost:N0}{reward}",
-                15, price >= sold.Cost ? Ui.Good : Ui.Warn).name = "UsedSold_" + sold.Id;
+            Line(parent, $"已售出 · {UsedItemTitle(sold)} · 收入 {price} · 成本 {cost} · 毛利 {price - cost}{reward}",
+                15, price >= cost ? Ui.Good : Ui.Warn).name = "UsedSold_" + sold.Id;
         }
         private void BuildUsedStock(Transform parent, Window owner = null, bool shelfOnly = false, bool pricingOnly = false,
             int[] displayed = null, int shelfPage = 0, Action<int> changeShelfPage = null)

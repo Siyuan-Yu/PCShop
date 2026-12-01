@@ -6,8 +6,41 @@ namespace PCShopSell.Core.Session
 {
     public enum SponsorGuideStep { Inactive, Talk, Activities, Sponsor }
 
+    public static partial class Quests
+    {
+        public static readonly QuestDef VenueSponsorSideQuest = new QuestDef
+        {
+            Id = "three_shop_sponsorships",
+            Title = "让三家店参与街坊活动",
+            Short = "用任意 3 家店各赞助并完成一场活动。",
+            Hint = "用任意 3 家店各赞助并完成一场活动。场所负责举办，你可以选择是否到场。",
+            Progress = s => $"已完成赞助 {s.VenueSponsorSideQuestShopCount}/{GameSession.VenueSponsorSideQuestShopGoal} 家",
+            Done = s => s.VenueSponsorSideQuestShopCount >= GameSession.VenueSponsorSideQuestShopGoal
+        };
+    }
+
     public sealed partial class GameSession
     {
+        internal const int VenueSponsorSideQuestShopGoal = 3;
+        internal int VenueSponsorSideQuestShopCount => System.Math.Min(VenueSponsorSideQuestShopGoal,
+            _venueSponsorships.Where(a => a.FeeCents > 0 && a.Completed && !a.Cancelled && !string.IsNullOrEmpty(a.ShopId))
+                .Select(a => string.IsNullOrEmpty(a.ShopAccount)
+                    ? ShopAt(a.ShopId)?.SalesAccountId ?? a.ShopId
+                    : a.ShopAccount)
+                .Distinct().Count());
+
+        public bool VenueSponsorSideQuestAvailable => QuestCompleted("third_shop");
+
+        private void RefreshVenueSponsorSideQuest()
+        {
+            if (IsGameOver || !VenueSponsorSideQuestAvailable) return;
+            var quest = Quests.VenueSponsorSideQuest;
+            if (QuestCompleted(quest.Id)) return;
+            if (quest.Done(this)) CompleteQuest(quest);
+            else if (Flags.Add("tutorial:issued:" + quest.Id))
+                Say($"可选支线「{quest.Title}」已加入任务。{quest.Progress(this)}。");
+        }
+
         private const string VenueSponsorGuideId = "venue_sponsorship";
         private const string SponsorGuideIssued = "tutorial:issued:" + VenueSponsorGuideId;
         private const string SponsorGuideTalked = "tutorial:venue-sponsorship:talked";
@@ -24,8 +57,10 @@ namespace PCShopSell.Core.Session
         private Place VenueSponsorGuidePlace => City.HasPlace(VenueSponsorGuidePlaceId)
             ? City.GetPlace(VenueSponsorGuidePlaceId) : null;
         private bool VenueSponsorGuideContactOnDuty => IsOnDutyVenueNpc(VenueSponsorGuidePlace, CityPersonState(VenueSponsorGuidePersonId));
-        public bool VenueSponsorGuidePaused => VenueSponsorGuideStep != SponsorGuideStep.Inactive && CurrentPlace != null
-            && CurrentPlace.Id == VenueSponsorGuidePlaceId && CanPauseForTutorial && HasVenueSponsorship(CurrentPlace)
+        public bool VenueSponsorGuidePaused => CanFollowVenueSponsorGuide;
+
+        private bool CanFollowVenueSponsorGuide => VenueSponsorGuideStep != SponsorGuideStep.Inactive && CurrentPlace != null
+            && CurrentPlace.Id == VenueSponsorGuidePlaceId && CanFollowTutorial && HasVenueSponsorship(CurrentPlace)
             && MyShops.Any() && VenueSponsorGuideContactOnDuty && !AutomaticMealAt(CurrentPlace);
 
         private void RefreshVenueSponsorGuide()
@@ -39,7 +74,8 @@ namespace PCShopSell.Core.Session
                 return;
             Flags.Add(SponsorGuideIssued);
             Meet(VenueSponsorGuidePersonId, VenueSponsorFamiliarity - 1);
-            Say("新任务「认识街坊活动」：去街坊餐厅找杜建川聊聊。");
+            if (!OpeningGuidesFinished)
+                Say("新任务「认识街坊活动」：去街坊餐厅找杜建川聊聊。");
         }
 
         public QuestDef VenueSponsorGuideQuest()
@@ -71,7 +107,7 @@ namespace PCShopSell.Core.Session
         private string TryFinishVenueSponsorGuideChat(string personId, bool remote)
         {
             if (remote || personId != VenueSponsorGuidePersonId || VenueSponsorGuideStep != SponsorGuideStep.Talk
-                || !VenueSponsorGuidePaused) return null;
+                || !CanFollowVenueSponsorGuide) return null;
             double missing = VenueSponsorFamiliarity - RelationPoints(personId);
             if (missing > 0) AddSocialRelation(personId, missing);
             Flags.Add(SponsorGuideTalked);
@@ -80,15 +116,15 @@ namespace PCShopSell.Core.Session
 
         public void ViewVenueSponsorGuideActivities(Place place)
         {
-            if (place == CurrentPlace && VenueSponsorGuideStep == SponsorGuideStep.Activities && VenueSponsorGuidePaused)
+            if (place == CurrentPlace && VenueSponsorGuideStep == SponsorGuideStep.Activities && CanFollowVenueSponsorGuide)
                 Flags.Add(SponsorGuideViewedActivities);
         }
 
         public void FinishVenueSponsorGuide(Place place)
         {
-            if (place == CurrentPlace && VenueSponsorGuideStep == SponsorGuideStep.Sponsor && VenueSponsorGuidePaused
-                && Flags.Add("tutorial:" + VenueSponsorGuideId))
-                Say("已完成「认识街坊活动」。以后可以到其他场所查看活动，和熟悉的工作人员谈赞助。");
+            if (place == CurrentPlace && VenueSponsorGuideStep == SponsorGuideStep.Sponsor && CanFollowVenueSponsorGuide
+                && VenueSponsorGuideQuest() is QuestDef quest)
+                CompleteQuest(quest);
         }
     }
 }

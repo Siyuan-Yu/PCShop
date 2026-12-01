@@ -186,6 +186,7 @@ namespace PCShopSell.Core.Session
         public EmployeePurchaseTrip EmployeeTrip(string id) => _employeeTrips.FirstOrDefault(x => x.EmployeeId == id && !x.Returned);
         public string EmployeeStatus(EmployeeAssignment row)
         {
+            if(row.Person.Wellbeing?.OnLeave(Clock.Now.TotalMinutes)==true)return "带薪休假中";
             var post = CompanyPostOf(row.Person.Id);
             if (post != null) return post.ManagedStoreId != null ? "公司任命店长" : CompanyDepartmentName(post.Department) + (post.Leader ? "负责人" : "专员");
             if (row.Role == EmployeeRole.Unassigned) return "待安排工作";
@@ -243,7 +244,7 @@ namespace PCShopSell.Core.Session
 
         public bool HireBuyer(int index)
         {
-            if (IsGameOver || !InPlayerShop || index < 0 || index >= _candidates.Count) return false;
+            if (IsGameOver || !AtRecruitmentInterview || index < 0 || index >= _candidates.Count) return false;
             string capacity=StaffCapacityBlocker(_focus);if(capacity!=null)return Fail(capacity);
             if (!CandidateAvailable(_candidates[index])) return Fail("这位应聘者已经离开了。");
             var hired=_candidates[index];AddShopEmployee(_focus,EmployeeRole.Buyer,hired);_employeeHireShops[hired.Id]=_focus.Place.Id;
@@ -255,9 +256,12 @@ namespace PCShopSell.Core.Session
 
         public bool DismissEmployee(string id)
         {
+            if(EmployeeAuthorityBlocker(id) is string authority)return Fail(authority);
             var row = FindEmployee(id);
             if (row == null || IsGameOver) return false;
-            if (_employeeTrips.Any(t => t.EmployeeId == id)) return Fail("员工或货物还在路上，等本次进货结束再辞退。");
+            if (EmployeeHandoverPending(id)) return Fail("员工或货物还在路上，等本次进货结束再辞退。");
+            SettleEmployeeExitPay(row.Person);
+            if(row.Person.Wellbeing!=null)row.Person.Wellbeing.EmploymentEndedAt=Clock.Now.TotalMinutes;
             ForgetCompanyEmployee(id);
             if (row.Role == EmployeeRole.Unassigned)
             {
@@ -283,6 +287,7 @@ namespace PCShopSell.Core.Session
 
         public bool ConfigureEmployeePurchase(string id, EmployeePurchasePlan plan)
         {
+            if(EmployeeAuthorityBlocker(id) is string authority)return Fail(authority);
             var row = FindEmployee(id);
             if (row == null || row.Role != EmployeeRole.Buyer || plan == null || !IsPurchaseTransport(plan.Transport)) return Fail("请选择进货员和有效的运输方式。");
             var copy = plan.Copy();
@@ -359,7 +364,7 @@ namespace PCShopSell.Core.Session
                     if (offer.Kind == PurchaseGoodsKind.Part && item.Count > StallRemaining(offer.Source, PartCatalog.Get(offer.Id)))
                         blocker = blocker ?? offer.SupplierName + "的" + offer.Name + "超过今天剩余额度";
                     if (offer.Kind == PurchaseGoodsKind.Gift && item.Count > CitySupplierRemaining(offer.Source.Id, offer.Id))
-                        blocker = blocker ?? offer.Source.Name + "的" + offer.Name + "超过本日供货配额";
+                        blocker = blocker ?? offer.Name + " · " + WholesaleRemainingText(offer.Source.Id, offer.Id);
                     if (item.Count > EmployeeSupplyAvailable(id,offer,Clock.Today.TotalDays)) blocker=blocker??offer.Name+"超过今日剩余库存";
                     if (item.Count < PurchaseMinimum(offer)) blocker = blocker ?? offer.Source.Name + "的"+offer.Name+"当前起订量为" + PurchaseMinimum(offer) + "件";
                 }
@@ -416,7 +421,7 @@ namespace PCShopSell.Core.Session
             // and unspent purchase claims are planning figures, not cash already spent.
             // Fit the trip (goods + actual travel/freight) to the real balance; partial
             // selection below continues through every later line when one cannot fit.
-            if (Ledger.Balance < q.Total) blocker = blocker ?? $"现金不足（本趟需 {q.Total}，现有 {Ledger.Balance}）";
+            if (ShopAvailableCash(row.Shop) < q.Total) blocker = blocker ?? $"经营资金不足（本趟需 {q.Total}，现有 {ShopAvailableCash(row.Shop)}）";
             q.Error = planningOnly?null:blocker;
             q.RequiredTotal = q.Total; q.Budget = q.Total;
             return q;
@@ -542,7 +547,7 @@ namespace PCShopSell.Core.Session
                 return full;
             }
             best.RequiredTotal = full.Total;
-            var available=Ledger.Balance;
+            var available=ShopAvailableCash(FindEmployee(id)?.Shop);
             if(available<Money.Zero)available=Money.Zero;
             best.Budget = full.Total > available ? available : full.Total;
             best.Skipped.AddRange(skipped);
@@ -552,12 +557,15 @@ namespace PCShopSell.Core.Session
 
         public bool DispatchEmployeePurchase(string id, EmployeePurchasePlan executionPlan = null)
         {
+            if(EmployeeAuthorityBlocker(id) is string authority)return Fail(authority);
             var row = FindEmployee(id);
             var savedPlan = row?.Person.PurchasePlan;
             int today = Clock.Today.TotalDays;
             if (savedPlan?.FirstDay > today) return Fail("采购安排明天开始，今天只保存清单。");
-            if (savedPlan?.Daily == true && (!savedPlan.ScheduledOn(today) || !SupplierPlanHasDay(savedPlan, today)))
+            if (savedPlan?.Daily == true && !savedPlan.ScheduledOn(today))
                 return Fail("今天不在该采购计划的星期安排内。");
+            if (savedPlan?.Daily == true && !SupplierPlanHasDay(savedPlan, today))
+                return Fail("采购清单今天没有可执行的货源。");
             if (savedPlan?.Daily == true && savedPlan.LastDay >= today) return Fail("该进货员今天已经执行过采购计划。");
             var q = QuoteEmployeePurchase(id, executionPlan);
             if (q.Error != null) return Fail(q.Error + "。");
@@ -572,7 +580,7 @@ namespace PCShopSell.Core.Session
             var transportMotor=UsesPurchaseCourier(q.Transport)?null:EmployeeTransportMotor(q.Transport);
             if(!UsesPurchaseCourier(q.Transport)&&transportMotor==null)return Fail("当前没有可供员工使用的空闲车辆。");
             // 统一预付并锁定本趟报价与货源额度，途中不重复扣款。
-            if (!Ledger.CanAfford(q.Total)) return false;
+            if (ShopAvailableCash(row.Shop)<q.Total) return false;
             for (int i = 0; i < q.Lines.Count; i++)
             {
                 var line = q.Lines[i];
@@ -701,9 +709,15 @@ namespace PCShopSell.Core.Session
             string blocker = "当天的采购时间已结束";
             if (new GameDate((int)(trip.DepartAt / GameClock.MinutesPerDay)) == now.Date)
             {
-                var quote = QuoteEmployeePurchase(trip.EmployeeId, new EmployeePurchasePlan { Transport = trip.Transport, Items = remaining });
-                if (quote.Error == null && DispatchEmployeePurchase(row, quote, trip.SkippedNote)) return;
-                blocker = quote.Error ?? "车辆或资金不可用";
+                var plan = row.Person.PurchasePlan;
+                if (plan?.Daily == true && !plan.MatchesWeekday((int)now.Date.Weekday))
+                    blocker = $"当前安排为{plan.FrequencyText}，今天不再出发";
+                else
+                {
+                    var quote = QuoteEmployeePurchase(trip.EmployeeId, new EmployeePurchasePlan { Transport = trip.Transport, Items = remaining });
+                    if (quote.Error == null && DispatchEmployeePurchase(row, quote, trip.SkippedNote)) return;
+                    blocker = quote.Error ?? "车辆或资金不可用";
+                }
             }
             row.Person.LastPurchaseNote = $"分趟采购结束，还有 {remaining.Sum(item => item.Count)} 件未买。{blocker}。";
             if (!string.IsNullOrEmpty(trip.SkippedNote)) row.Person.LastPurchaseNote += "\n\n此前未购\n" + trip.SkippedNote;

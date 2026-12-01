@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,19 +12,27 @@ namespace PCShopSell.Game.UI
     /// <summary>人物立绘、店里的人（店员 / 老板）和对话框：点人物弹出对话框，说话在上面，选项在下面，随交情解锁更多。</summary>
     public sealed partial class GameUi
     {
+        private const float NpcPortraitAspect = 3f / 4f;
         private static readonly Dictionary<string, Texture2D> PortraitCache = new Dictionary<string, Texture2D>();
 
-        /// <summary>按稳定人物ID加载动漫头像（Resources/PortraitsAnime）；动态人物使用动漫备用图。旧复古头像已移出 Resources，不进游戏包。</summary>
+        /// <summary>按资源 ID 加载 3:4 立绘，优先使用确认的私服立绘。</summary>
         public static Texture2D PortraitOf(string npcId)
         {
             npcId = string.IsNullOrWhiteSpace(npcId) ? "default" : npcId;
             if (!PortraitCache.TryGetValue(npcId, out Texture2D tex) || tex == null)
             {
-                tex = Resources.Load<Texture2D>("PortraitsAnime/" + npcId)
+                tex = Resources.Load<Texture2D>("RelationshipPortraits/Private/" + npcId)
+                    ?? Resources.Load<Texture2D>("PortraitsAnime/" + npcId)
                     ?? Resources.Load<Texture2D>("PortraitsAnime/default");
                 PortraitCache[npcId] = tex;
             }
             return tex;
+        }
+
+        private Texture2D PortraitForPerson(string personId)
+        {
+            var recruit = NpcArtCatalog.Recruit(_ctrl?.Session?.CityPerson(personId)?.RecruitAppearance ?? 0);
+            return PortraitOf(recruit?.id ?? personId);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -33,13 +42,22 @@ namespace PCShopSell.Game.UI
             ScenePortraits.Clear();
         }
 
-        private static RawImage FitPortrait(RectTransform frame, string portraitId, float padding = 0)
+        private RawImage FitPortrait(RectTransform frame, string portraitId, float padding = 0)
         {
             var holder = Ui.Rect(frame, "PortraitViewport").Fill(padding);
+            holder.gameObject.AddComponent<RectMask2D>();
             var raw = Ui.Rect(holder, "Image").Fill().gameObject.AddComponent<RawImage>();
-            raw.texture = PortraitOf(portraitId);
-            FitImageToParent(raw);
+            var fitter = raw.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            SetPortraitTexture(raw, PortraitForPerson(portraitId));
             return raw;
+        }
+
+        private static void SetPortraitTexture(RawImage image, Texture2D texture)
+        {
+            image.texture = texture;
+            var fitter = image.GetComponent<AspectRatioFitter>();
+            if (texture != null) fitter.aspectRatio = (float)texture.width / texture.height;
         }
 
         private static void FitImageToParent(RawImage image)
@@ -53,6 +71,7 @@ namespace PCShopSell.Game.UI
         private static void CropPortraitToSquare(RawImage image)
         {
             if (image.texture == null) return;
+            if (image.texture.width == image.texture.height) return;
             var crop = new Rect(.12f, .48f, .76f, .5f);
             float aspect = (float)image.texture.width / image.texture.height;
             float width = Mathf.Min(crop.width, crop.height / aspect);
@@ -66,10 +85,13 @@ namespace PCShopSell.Game.UI
 
         private RectTransform PortraitCard(Transform parent, string portraitId, string title, string subtitle, float width, System.Action onClick, bool unknown = false, string tagText = "交谈")
         {
-            float height = width * 4f / 3f;
-            Image frame = Ui.Panel(parent, "Portrait", Ui.PanelBg2);
-            Ui.Size(frame, width, height);
-            frame.GetComponent<LayoutElement>().minWidth = width;
+            var slot = Ui.Size(Ui.Rect(parent, "PortraitSlot"), width, width / NpcPortraitAspect);
+            slot.GetComponent<LayoutElement>().minWidth = width;
+            Image frame = Ui.Panel(slot, "Portrait", Ui.PanelBg2);
+            frame.rectTransform.Fill();
+            var frameRatio = frame.gameObject.AddComponent<AspectRatioFitter>();
+            frameRatio.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            frameRatio.aspectRatio = NpcPortraitAspect;
 
             var raw = FitPortrait(frame.rectTransform, portraitId, 3);
             var imgRt = raw.rectTransform;
@@ -94,7 +116,7 @@ namespace PCShopSell.Game.UI
             Image bar = Ui.Panel(frame.transform, "Caption", new Color(0, 0, 0, 0.62f));
             bar.raycastTarget = false;
             bar.rectTransform.Anchor(0, 0, 1, 0, 3, 3, 3, -34);
-            Text cap = Ui.Label(bar.transform, unknown ? "？？？" : $"<b>{title}</b>　<size=14>{subtitle}</size>", 18, TextAnchor.MiddleCenter);
+            Text cap = Ui.Label(bar.transform, unknown ? "？？？" : $"<b>{title}</b>　<size=15>{subtitle}</size>", 18, TextAnchor.MiddleCenter);
             cap.raycastTarget = false;
             cap.rectTransform.Fill(2);
 
@@ -112,7 +134,7 @@ namespace PCShopSell.Game.UI
 
         private static string PersonNameWithKolBadge(string personId, string name) =>
             KolMarket.Get(personId) == null ? name
-                : $"{name}  <size=14><color=#{ColorUtility.ToHtmlStringRGB(Ui.Accent)}>KOL</color></size>";
+                : $"{name}  <size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Accent)}>KOL</color></size>";
 
         private RectTransform PersonSummary(Transform parent, string personId, string name, string detail, int height = 54,
             System.Action onClick = null, Color? ink = null, Color? muted = null)
@@ -120,7 +142,7 @@ namespace PCShopSell.Game.UI
             var row = Ui.Row(parent, height, 9);
             PortraitThumb(row, personId, Mathf.Min(48, height - 4), onClick);
             string secondary = ColorUtility.ToHtmlStringRGB(muted ?? Ui.Dim);
-            var label = Ui.Label(row, $"<b>{name}</b>\n<size=14><color=#{secondary}>{detail}</color></size>", 17, color: ink);
+            var label = Ui.Label(row, $"<b>{name}</b>\n<size=15><color=#{secondary}>{detail}</color></size>", 17, color: ink);
             Ui.Size(label, -1, -1, 1);
             return row;
         }
@@ -138,7 +160,7 @@ namespace PCShopSell.Game.UI
             imgRt.anchorMin = imgRt.anchorMax = Vector2.one * .5f;
             imgRt.sizeDelta = Vector2.one * (size - 4f);
             var raw = imgRt.gameObject.AddComponent<RawImage>();
-            raw.texture = PortraitOf(portraitId);
+            raw.texture = PortraitForPerson(portraitId);
             CropPortraitToSquare(raw);
             if (dimmed) raw.color = new Color(.52f, .52f, .52f);
             if (raw.texture == null)
@@ -166,7 +188,7 @@ namespace PCShopSell.Game.UI
         {
             var locations = p.Kind == PlaceKind.Wholesaler ? S.WholesaleStallsAt(p) : new[] { p };
             var present = locations.SelectMany(place => S.PeopleInPlace(place.Id))
-                .Where(person => S.CityPerson(person.PersonId) != null).ToArray();
+                .Where(person => S.CityPerson(person.PersonId) != null && ShowVenueOrderRosterPerson(w, person)).ToArray();
             var activity = S.RunningCityActivity is CityActivity running && running.VenueId == p.Id
                 ? running : S.PendingVenueActivity(p);
 
@@ -180,7 +202,7 @@ namespace PCShopSell.Game.UI
             bool fishing = p.Id == GameSession.FishingVenueId;
             bool hospital = p.Business == GameSession.HospitalBusiness;
             bool sport = p.Business is "venue_court" or "venue_golf";
-            Ui.Size(Ui.Label(people, fishing ? "钓场在场人物" : sport ? "球场在场人物" : hospital ? "医院在场人物" : "店内在场人物", 17), -1, 30);
+            Ui.Size(Ui.Label(people, fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物", 17), -1, 30);
             float portraitArea = Mathf.Max(140, bodyHeight - 40);
             float portraitWidth = rosterWidth >= 190 ? 100 : 82;
             float portraitRowHeight = portraitWidth * 4f / 3f + 64;
@@ -189,7 +211,8 @@ namespace PCShopSell.Game.UI
             if (S.NpcVenueStaffingBlocker(p) is string staffing)
                 Para(portraits, staffing, 16, Ui.Warn);
             else if (present.Length == 0) Para(portraits, "此刻没有其他人在场。", 16, Ui.Dim);
-            bool OnDuty(CityPersonState person) => S.IsOnDutyVenueNpc(S.City.GetPlace(person.LocationPlaceId), person);
+            bool OnDuty(CityPersonState person) => S.IsOnDutyVenueNpc(S.City.GetPlace(person.LocationPlaceId), person)
+                || (_venueWalkInOrder?.Window == w && person.Task == CityPersonTask.Working);
             bool Companion(CityPersonState person) => activity?.Participants.Any(participant =>
                 participant.PersonId == person.PersonId && participant.Phase != CityParticipantPhase.Left) == true;
             bool sponsorGuide = p.Id == GameSession.VenueSponsorGuidePlaceId;
@@ -236,7 +259,7 @@ namespace PCShopSell.Game.UI
         private void OrgNode(Transform parent, string portraitId, string name, string title, bool top, bool locked,
             System.Action onClick, float portraitWidth = 44, float columnWidth = 72, string tooltip = null, string controlId = null)
         {
-            float portraitHeight = portraitWidth * 4f / 3f;
+            float portraitHeight = portraitWidth / NpcPortraitAspect;
             RectTransform row = Ui.Row(parent, portraitHeight + 64, 0);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             RectTransform col = Ui.Rect(row, "Node");
@@ -293,6 +316,8 @@ namespace PCShopSell.Game.UI
 
         // ---------- 对话框 ----------
 
+        private const string DialogueInviteActivity = "DialogueInviteActivity";
+
         private sealed class TalkOpt
         {
             public string Label, Blocker, Id;
@@ -306,6 +331,8 @@ namespace PCShopSell.Game.UI
             public Window W;
             public ScrollRect ReplyScroll;
             public string SpeakerId;
+            public EventCgFrame Illustration;
+            public bool ShowRelationshipReaction, AlternateRelationshipReaction;
             public TalkOpt[] Replies;
             public bool AwaitingDecision;
             public string ExitLabel { get; private set; }
@@ -345,9 +372,14 @@ namespace PCShopSell.Game.UI
             var ctx = new TalkCtx { Reply = firstReply };
             start?.Invoke(ctx);
             var ink = Ui.TextColor;
-            return OpenWindow(name + "　" + role, 930, 520, w =>
+            bool illustratedScene = ctx.Illustration != null;
+            int dialogueHeight = illustratedScene ? 650 : 520;
+            int illustrationHeight = illustratedScene ? 340 : 222;
+            return OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
             {
                 ctx.W = w;
+                var panel = (RectTransform)w.Content.parent;
+                panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, dialogueHeight);
                 if (makeOptions != null)
                 {
                     w.LiveConversation = true;
@@ -362,13 +394,23 @@ namespace PCShopSell.Game.UI
                 frame.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
                 var reading = Ui.Row(frame.transform, -1, 1).Fill(1);
                 var identity = Ui.Panel(reading, "DialogueIdentity", Ui.PanelBg2);
-                Ui.Size(identity, 184, -1, 0);
+                Ui.Size(identity, ctx.Illustration == null ? 184 : illustratedScene ? 630 : 410, -1, 0);
                 var identityLayout = Ui.VList(identity.rectTransform, 5, 12);
                 identityLayout.childAlignment = TextAnchor.MiddleCenter;
-                var portrait = PortraitCard(identity.transform, speakerId, speakerName, "", 148,
-                    () => OpenCityPersonProfile(speakerId, fromConversation: true), tagText: null);
-                portrait.Find("Caption").gameObject.SetActive(false);
-                portrait.GetComponentInChildren<Button>().Tip("查看人物资料");
+                if (ctx.Illustration == null || BuildEventCg(identity.transform, ctx.Illustration, illustrationHeight) == null)
+                {
+                    var portrait = PortraitCard(identity.transform, speakerId, speakerName, "", 148,
+                        () => OpenCityPersonProfile(speakerId, fromConversation: true), tagText: null);
+                    portrait.Find("Caption").gameObject.SetActive(false);
+                    portrait.GetComponentInChildren<Button>().Tip("查看人物资料");
+                    if (ctx.ShowRelationshipReaction)
+                    {
+                        var reaction = ctx.AlternateRelationshipReaction
+                            ? Resources.Load<Texture2D>("RelationshipPortraits/Alternate/" + speakerId) : null;
+                        reaction ??= Resources.Load<Texture2D>("RelationshipPortraits/Reaction/" + speakerId);
+                        if (reaction != null) SetPortraitTexture(portrait.GetComponentInChildren<RawImage>(), reaction);
+                    }
+                }
                 Ui.Label(identity.transform, PersonNameWithKolBadge(speakerId, speakerName), 22, TextAnchor.MiddleCenter, Ui.Accent).fontStyle = FontStyle.Bold;
                 Ui.Label(identity.transform, speakerRole, 15, TextAnchor.MiddleCenter, Ui.Dim);
                 Ui.Label(identity.transform, "熟悉度 " + S.Relation(speakerId), 16, TextAnchor.MiddleCenter, Ui.Good);
@@ -387,15 +429,19 @@ namespace PCShopSell.Game.UI
                 ctx.ReplyScroll.GetComponent<Image>().color = Color.clear;
                 bool nearby = remote || S.CityPersonState(portraitId) == null || S.CitySamePlace(portraitId);
                 string district = options != null && ctx.Reply == null ? DistrictDialogueContext(portraitId, remote) : null;
-                string currentGreeting = S.IsPlayerPartner(portraitId) ? "你来了，正好想跟你说会儿话。" : greeting;
+                string currentGreeting = S.PartnerConversation(portraitId) ?? greeting;
                 string text = ctx.Reply ?? (nearby ? district ?? currentGreeting : "对方已经离开了，等下次见面再聊吧。");
                 var line = Para(replyBody, Ui.EmphasizeReading(text), 22, ink);
                 line.name = "DialogueReplyText";
                 line.lineSpacing = 1.2f;
                 if (mainlineHeight > 0) BuildDialogueMainline(speech.transform, mainline, mainlineHeight);
                 var actions = options == null ? ctx.Replies : options.Where(opt => !opt.Mainline).ToArray();
-                string exitLabel = ctx.Replies != null || ctx.AwaitingDecision ? null : ctx.ExitLabel ?? "结束对话";
-                BuildDialogueFooter(w, actions, exitLabel);
+                if (ctx.Replies != null || ctx.AwaitingDecision)
+                {
+                    int readingHeight = ctx.Illustration == null ? 330 : illustrationHeight + 124;
+                    BuildDialogueReplies(w, actions, dialogueHeight, readingHeight);
+                }
+                else BuildDialogueFooter(w, actions, ctx.ExitLabel ?? "结束对话");
             }, true, true, onClosed, scrollContent: false, showTitleBar: false);
         }
 
@@ -426,6 +472,57 @@ namespace PCShopSell.Game.UI
             }
         }
 
+        private static void BuildDialogueReplies(Window w, TalkOpt[] options, int dialogueHeight, int readingHeight)
+        {
+            const int gap = 6;
+            const int rowHeight = 40;
+            var footer = Ui.Rect(w.Content, "DialogueFooter");
+            var actions = Ui.Rect(footer, "DialogueOptions");
+            Ui.VList(actions, gap, 0);
+            var buttons = options.Select(option => BuildTalkOption(actions, option, -1, rowHeight, fullRow: true)).ToArray();
+
+            var layout = w.Content.GetComponent<VerticalLayoutGroup>();
+            float width = w.Content.rect.width - layout.padding.horizontal;
+            float listHeight = MeasureRows(width);
+            float footerHeight = Mathf.Max(2 * rowHeight + gap, listHeight);
+            float reservedHeight = readingHeight + layout.padding.vertical + layout.spacing;
+            var panel = (RectTransform)w.Content.parent;
+            float maxHeight = w.Root.rect.height - 32 - 2 * Mathf.Abs(panel.anchoredPosition.y);
+            float height = Mathf.Clamp(reservedHeight + footerHeight, dialogueHeight, Mathf.Max(dialogueHeight, maxHeight));
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            float availableHeight = height - reservedHeight;
+            Ui.Size(footer, -1, Mathf.Min(footerHeight, availableHeight));
+
+            if (listHeight <= availableHeight)
+                actions.Anchor(0, 0, 1, 0, 0, 0, 0, -listHeight);
+            else
+            {
+                var content = Ui.Scroll(footer);
+                content.GetComponent<VerticalLayoutGroup>().padding = new RectOffset();
+                var scroll = content.GetComponentInParent<ScrollRect>();
+                ((RectTransform)scroll.transform).Fill();
+                actions.SetParent(content, false);
+                MeasureRows(width + scroll.viewport.offsetMax.x);
+            }
+
+            float MeasureRows(float listWidth)
+            {
+                float total = Mathf.Max(0, buttons.Length - 1) * gap;
+                foreach (var button in buttons)
+                {
+                    var caption = button.GetComponentInChildren<Text>();
+                    var rect = caption.rectTransform;
+                    float textWidth = listWidth - rect.offsetMin.x + rect.offsetMax.x;
+                    var settings = caption.GetGenerationSettings(new Vector2(textWidth, 0));
+                    float textHeight = caption.cachedTextGeneratorForLayout.GetPreferredHeight(caption.text, settings) / caption.pixelsPerUnit;
+                    float buttonHeight = Mathf.Max(rowHeight, Mathf.Ceil(textHeight) + rect.offsetMin.y - rect.offsetMax.y);
+                    Ui.Size(button, -1, buttonHeight);
+                    total += buttonHeight;
+                }
+                return total;
+            }
+        }
+
         private static void BuildDialogueFooter(Window w, IReadOnlyList<TalkOpt> options, string exitLabel)
         {
             const int columns = 5;
@@ -434,16 +531,25 @@ namespace PCShopSell.Game.UI
             const int gap = 6;
             const int endWidth = 146;
             const int visibleRows = 2;
-            const int footerHeight = visibleRows * rowHeight + (visibleRows - 1) * gap;
+            var invitation = options?.FirstOrDefault(opt => opt.Id == DialogueInviteActivity);
+            if (invitation != null)
+                options = options.Where(opt => opt.Id != DialogueInviteActivity).ToArray();
+
             int count = options?.Count ?? 0;
             int rows = (count + columns - 1) / columns;
+            bool sharesBottomRow = invitation != null && rows == visibleRows && count < columns * visibleRows;
+            int reservedBottom = invitation != null && !sharesBottomRow ? rowHeight + gap : 0;
+            int footerRows = reservedBottom > 0 && rows >= visibleRows ? visibleRows + 1 : visibleRows;
+            int footerHeight = footerRows * rowHeight + (footerRows - 1) * gap;
             var footer = Ui.Size(Ui.Rect(w.Content, "DialogueFooter"), -1, footerHeight);
             if (exitLabel != null)
             {
-                var end = Ui.Button(footer, exitLabel, w.Close, 16, exitLabel == "结束对话" ? Ui.Warn : Ui.ButtonHot);
+                var end = Ui.Button(footer, exitLabel, w.Close, 17, Ui.ButtonDanger);
                 end.name = "DialogueEnd";
                 ((RectTransform)end.transform).Anchor(1, 0, 1, 0, -endWidth, 0, 0, -rowHeight);
             }
+            if (invitation != null)
+                BuildTalkOption(footer, invitation, optionWidth, rowHeight).Anchor(0, 0, 0, 0, 0, 0, -optionWidth, -rowHeight);
             if (count == 0) return;
 
             RectTransform actions;
@@ -459,7 +565,8 @@ namespace PCShopSell.Game.UI
                 Ui.VList(actions);
             }
             optionsArea.name = "DialogueOptions";
-            optionsArea.Anchor(0, 0, 1, 1, 0, 0, exitLabel != null ? endWidth + gap : 0, rows == 1 ? rowHeight + gap : 0);
+            int reservedTop = invitation == null && rows == 1 ? rowHeight + gap : 0;
+            optionsArea.Anchor(0, 0, 1, 1, 0, reservedBottom, exitLabel != null ? endWidth + gap : 0, reservedTop);
             var list = actions.GetComponent<VerticalLayoutGroup>();
             list.padding = new RectOffset();
             list.spacing = gap;
@@ -468,25 +575,30 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(actions, rowHeight, gap);
                 row.name = "DialogueOptionRow";
+                if (sharesBottomRow && i == columns)
+                    row.GetComponent<HorizontalLayoutGroup>().padding.left = optionWidth + gap;
                 for (int j = i; j < Mathf.Min(i + columns, count); j++)
                     BuildTalkOption(row, options[j], optionWidth, rowHeight);
             }
         }
 
-        private static void BuildTalkOption(Transform row, TalkOpt opt, int width, int height)
+        private static RectTransform BuildTalkOption(Transform row, TalkOpt opt, int width, int height, bool fullRow = false)
         {
             string label = opt.Invitation ? "＋ " + opt.Label : opt.Label;
-            if (opt.Blocker != null && !opt.SeparateBlocker && label.Length * 16 <= width - 8 && opt.Blocker.Length * 13 <= width - 8)
-                label += "\n<size=13>" + opt.Blocker + "</size>";
-            Color fill = opt.Mainline || opt.Hot || opt.Invitation ? Ui.ButtonHot : Ui.ButtonBg;
+            if (opt.Blocker != null && !opt.SeparateBlocker
+                && (fullRow || (label.Length * 17 <= width - 28 && opt.Blocker.Length * 15 <= width - 28)))
+                label += "\n<size=15><color=#7A7268>" + opt.Blocker + "</color></size>";
+            Color fill = opt.Mainline || opt.Invitation ? Ui.ButtonHot : Ui.ButtonBg;
             var button = Ui.Size(Ui.Button(row, label, opt.Act, 16, fill, opt.Blocker == null), width, height, 0);
             var caption = button.GetComponentInChildren<Text>();
-            caption.rectTransform.Fill(3);
+            caption.rectTransform.Anchor(0, 0, 1, 1, 14, 6, 14, 6);
             caption.lineSpacing = .92f;
-            caption.verticalOverflow = VerticalWrapMode.Truncate;
+            if (fullRow) caption.alignment = TextAnchor.MiddleLeft;
+            else caption.verticalOverflow = VerticalWrapMode.Truncate;
             if (opt.Id != null) button.name = opt.Id;
             if (opt.Blocker != null) button.Tip(opt.Label + "\n" + opt.Blocker);
-            else if (label.Length * 16 > width - 8) button.Tip(opt.Label);
+            else if (!fullRow && label.Length * 16 > width - 8) button.Tip(opt.Label);
+            return (RectTransform)button.transform;
         }
 
         public void OpenPersonDialogue(string personId,Place place=null,Window parent=null,string firstReply=null,StaffDef staff=null,PlaceRoster roster=null,System.Action onClosed=null,int initialPage=0,bool remote=false)
@@ -502,11 +614,12 @@ namespace PCShopSell.Game.UI
             }
             if(remote){string why=S.RemoteConversationBlocker(personId);if(why!=null){Toast(why);return;}}
             else if(definition!=null&&!S.CitySamePlace(personId)){OpenCityPersonProfile(personId,onClosed);return;}
+            if (!remote) _ctrl.GreetScenePerson(personId);
             string name=definition?.Name??npc?.Name??staff.Name;
             string role=definition!=null?S.CityPersonRole(personId):npc?.Role??staff.Role;
             string greeting = S.HasGreeted(personId)
-                ? npc?.Intro ?? staff?.LineFor(S.Clock.Today.TotalDays) ?? "你好，今天过得怎么样？"
-                : name + "看向你，等你开口。";
+                ? npc?.Intro ?? staff?.LineFor(S.Clock.Today.TotalDays) ?? "找我有事？"
+                : name + "抬起头。";
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;
@@ -515,7 +628,21 @@ namespace PCShopSell.Game.UI
                 var options = new List<TalkOpt>();
                 bool near = !remote && (definition == null || S.CitySamePlace(personId));
                 bool canTalk = remote || near;
-                void Reply(string text) { ctx.Show(text); parent?.RequestRebuild(); }
+                void Reply(string text)
+                {
+                    ctx.Illustration = null;
+                    ctx.ShowRelationshipReaction = false;
+                    ctx.Show(text);
+                    parent?.RequestRebuild();
+                }
+                void ReplyReaction(string text)
+                {
+                    ctx.Illustration = null;
+                    ctx.ShowRelationshipReaction = true;
+                    ctx.AlternateRelationshipReaction = true;
+                    ctx.Show(text);
+                    parent?.RequestRebuild();
+                }
                 if (confirmingBreakup)
                 {
                     ctx.AwaitingDecision = true;
@@ -602,7 +729,7 @@ namespace PCShopSell.Game.UI
                 options.Add(new TalkOpt { Label = "聊一聊", Hot = true, Blocker = canTalk ? null : "对方已离开",
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
-                AddRelationshipStoryOption(options, ctx, personId, remote, Reply);
+                AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
                 options.Add(new TalkOpt { Label = "交流物价", Blocker = canTalk ? null : "对方已离开",
                     Act = () => Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text))) });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
@@ -613,7 +740,8 @@ namespace PCShopSell.Game.UI
                 } });
                 options.Add(new TalkOpt { Label = "送礼", Blocker = !near ? "需要当面送礼" : S.PersonGiftBlocker(personId), Act = () => OpenPersonGiftGrid(personId, name, ctx) });
                 if (definition != null)
-                    options.Add(new TalkOpt { Label = "邀请活动", Invitation = true, Blocker = canTalk ? S.CityInviteBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId) });
+                    options.Add(new TalkOpt { Id = DialogueInviteActivity, Label = "邀请活动", Invitation = true,
+                        Blocker = canTalk ? S.CityInviteBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId) });
                 if (S.IsPlayerPartner(personId))
                 {
                     options.Add(new TalkOpt { Label = "聊聊心事", Blocker = canTalk ? null : "对方已离开", Act = () => Reply(S.PartnerConversation(personId)) });
@@ -628,19 +756,12 @@ namespace PCShopSell.Game.UI
                     && S.Relation(personId) >= GameSession.ConfessionMinFamiliarity)
                     options.Add(new TalkOpt { Label = "表白", Hot = true,
                         Blocker = remote ? "需要当面表白" : S.ConfessionBlocker(personId),
-                        Act = () => Reply(S.ConfessToPerson(personId)) });
-                if (personId == "life_creator" && near && !S.HasStartedRelationshipStory(personId)
-                    && S.CityStory("romance") is CityStoryProgress story && story.Stage == 2)
-                {
-                    var outing = S.CityActivities.FirstOrDefault(activity => activity.Id == story.ActivityId && activity.Active);
-                    options.Add(new TalkOpt { Label = outing == null ? "约去河岸钓鱼" : "查看河岸邀约", Act = () =>
-                    {
-                        if (outing != null) { OpenCityActivityDetail(outing.Id); return; }
-                        var scheduled = S.ScheduleCityStoryActivity("romance");
-                        Reply(scheduled == null ? "这次没约上，我们再找个合适的时间吧。"
-                            : "好，我们约在 " + CityTime(scheduled.ScheduledStart) + " 到河岸见。");
-                    } });
-                }
+                        Act = () =>
+                        {
+                            string answer = S.ConfessToPerson(personId);
+                            if (S.IsPlayerPartner(personId)) ReplyReaction(answer);
+                            else Reply(answer);
+                        } });
                 if (npc != null && place != null)
                     options.AddRange(NpcDialogueActions(npc, place, parent, ctx).Where(o => o.Label.StartsWith("砍价") || o.Label.StartsWith("聊聊行情") || o.Label.StartsWith("交心打听")));
                 var creator = S.Creator(personId);
@@ -849,7 +970,8 @@ namespace PCShopSell.Game.UI
                         },
                     });
                 }
-                o.Add(new TalkOpt { Label = "邀请活动", Invitation = true, Blocker = S.CityInviteBlocker(n.Id), Act = () => OpenInvitePanel(n.Id) });
+                o.Add(new TalkOpt { Id = DialogueInviteActivity, Label = "邀请活动", Invitation = true,
+                    Blocker = S.CityInviteBlocker(n.Id), Act = () => OpenInvitePanel(n.Id) });
                 if (stall != null)
                 {
                     bool open = S.IsWholesalerOpen;

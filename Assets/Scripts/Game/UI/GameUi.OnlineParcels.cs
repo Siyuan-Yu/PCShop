@@ -39,7 +39,7 @@ namespace PCShopSell.Game.UI
                         Price = S.OnlinePrice(ParcelKind.Furniture, f.Id), Have = S.FurnitureInStock(f.Id) > 0 ? $"背包 ×{S.FurnitureInStock(f.Id)}" : "",
                     }).ToArray();
                 case 2:
-                    return Outfits.All.Where(x => x.Id != Outfits.Default).Select(o => new ParcelEntry
+                    return Outfits.All.Where(x => !x.StarterOnly).Select(o => new ParcelEntry
                     {
                         Key = "outfit:" + o.Id, Id = o.Id, Kind = ParcelKind.Outfit, Name = o.Name, Single = true,
                         Detail = $"魅力 +{o.CharmBonus} · {o.Description}", Price = S.OnlinePrice(ParcelKind.Outfit, o.Id),
@@ -72,7 +72,7 @@ namespace PCShopSell.Game.UI
             var splitSize = goods.parent.GetComponent<LayoutElement>();
             splitSize.flexibleHeight = 0; splitSize.minHeight = splitSize.preferredHeight = 640;
 
-            Ui.Size(Ui.Label(goods, $"现金 {S.Ledger.Balance} · 家具和礼品享门店价 85 折" + (_onlineTab == 3 ? "　" + (destination == null ? "送到家里的礼品会放进背包" : "礼品送达后放进所选门店后仓") : ""), 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 24);
+            Ui.Size(Ui.Label(goods, "家具和礼品享门店价 85 折" + (_onlineTab == 3 ? "　" + (destination == null ? "送到家里的礼品会放进背包" : "礼品送达后放进所选门店后仓") : ""), 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 24);
             var list = GoodsList(goods, 200);
             int NumberOf(ParcelEntry e) => _parcelCart.TryGetValue(e.Key, out int n) ? n : 0;
             foreach (var entry in entries)
@@ -81,7 +81,7 @@ namespace PCShopSell.Game.UI
                 int n = NumberOf(e);
                 var row = Ui.Row(list, 62, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                if (n > 0) row.gameObject.AddComponent<Image>().color = Ui.FlatRow;
+                if (n > 0) Ui.StylePaperRow(row.gameObject.AddComponent<Image>());
                 CompactProduct(row, e.Key, e.Name, e.Kg, e.Detail, false, e.Single ? "穿戴物品，不计背包负重" : null);
                 Ui.Size(Ui.Label(row, e.Price.ToString(), 18, TextAnchor.MiddleLeft, Ui.Good), 100);
                 if (e.Single)
@@ -105,7 +105,7 @@ namespace PCShopSell.Game.UI
             foreach (var e in picked) total += e.Price * NumberOf(e);
             var head = Ui.Row(side, 34, 8);
             Ui.Size(Ui.Label(head, picked.Length == 0 ? "<b>待下单</b>　还是空的" : $"<b>待下单</b>　{picked.Length} 样", 20, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
-            if (picked.Length > 0) Ui.Size(Ui.Button(head, "清空", () => { foreach (var e in entries) _parcelCart.Remove(e.Key); w.Rebuild(); }, 15, Ui.ButtonBg), 64, 30);
+            if (picked.Length > 0) Ui.Size(Ui.Button(head, "清空", () => { foreach (var e in entries) _parcelCart.Remove(e.Key); w.Rebuild(); }, 15, Ui.ButtonSecondary), 64, 30);
             var picks = GoodsList(side, 120);
             if (picked.Length == 0) Para(picks, "拖动滑杆或输入数量。\n下单后几天送到所选地点。", 16, Ui.Dim);
             foreach (var item in picked)
@@ -114,10 +114,10 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(picks, 46, 6);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 ItemPortrait(row, e.Key, 42);
-                var label = Ui.Label(row, $"{e.Name} <color=#80551F>×{count}</color>\n<size=14><color=#655E52>{e.Price * count}</color></size>", 17, TextAnchor.MiddleLeft);
+                var label = Ui.Label(row, $"{e.Name} <color=#80551F>×{count}</color>\n<size=15><color=#655E52>{e.Price * count}</color></size>", 17, TextAnchor.MiddleLeft);
                 label.verticalOverflow = VerticalWrapMode.Truncate;
                 Ui.Size(label, -1, -1, 1);
-                Ui.Size(Ui.Button(row, "移除", () => { _parcelCart.Remove(e.Key); w.Rebuild(); }, 15, Ui.ButtonBg), 58, 34);
+                Ui.Size(Ui.Button(row, "移除", () => { _parcelCart.Remove(e.Key); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
             }
             Ui.Size(Ui.Label(side, $"送到 {S.CourierDestName(destination)} · {GameSession.DeliveryDays} 天后送达", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 28);
             Ui.Size(Ui.Label(side, $"合计 <b><color=#80551F>{total}</color></b>", 28, TextAnchor.MiddleRight), -1, 40);

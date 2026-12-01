@@ -31,6 +31,7 @@ namespace PCShopSell.Game.UI
             OpenWindow($"{mall.Name} · 家具回收", 1240, 720, w =>
             {
                 if (session.CurrentPlace != mall) { w.Close(); return; }
+                ShowAvailableCash(w);
                 Line(w.Content, $"回收单价 · 家具标价 × {GameSession.FurnitureBuybackRate:P0}", 16, Ui.Accent);
                 BuildStoreSplit(w.Content, out var goods, out var summary);
 
@@ -53,8 +54,8 @@ namespace PCShopSell.Game.UI
                         pickup = shops[i].Place.Id;
                         w.ResetScrollOnRebuild = true;
                         w.RequestRebuild();
-                    });
-                    Ui.Size(choice, -1, 42, 1).name = "FurnitureBuybackShop";
+                    }, fitWidth: true);
+                    Ui.Size(choice, height: 42).name = "FurnitureBuybackShop";
                 }
 
                 var stock = selected?.Locker.FurnitureLines
