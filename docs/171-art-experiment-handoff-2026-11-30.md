@@ -6,7 +6,7 @@
 
 手机证券、银行证券和居家工作台投资页共用 1672 × 941 的暖炭色全屏布局。三个主页签均为 144 × 45，左侧个股详情为 645 × 706，右侧行情表为 991 × 706，底栏集中显示待成交订单、费用和现金净变动。Unity 同尺寸复拍核对了手机和工作台两处入口的 12 个区域，两者的坐标和尺寸一致。工作台沿用自己的时间设置，× 和 Esc 返回先前的工作台页面。[定稿、精确尺寸与两张实机截图](art-direction/concept/证券交互-2026-11-29/README.md) · [早期按钮配色稿](art-direction/concept/证券交互-2026-11-29/按钮配色评审)
 
-点股票行看走势，在原行用加减键调整股数，底栏一次成交。表头可切换步长，「…」可指定股数。折线和 K 线保留历史买卖标记，「成交明细」可查交易记录。公司资料放在个股详情顶部，股权与治理在公园阶段开放。首次买股提示按当前可交易股票的一股含费价格判断，资金足够才提供购买引导，玩家可随时离开。银行借款教学由问号按钮打开。[交易界面](../Assets/Scripts/Game/UI/GameUi.StockPhone.cs) · [买入条件](../Assets/Scripts/Core/Session/GameSession.StockMarket.cs) · [银行说明入口](../Assets/Scripts/Game/UI/GameUi.Bank.cs)
+点股票行看走势，在原行用加减键调整股数，底栏一次成交。表头可切换步长，「…」可指定股数。折线和 K 线保留历史买卖标记，「成交明细」可查交易记录。公司资料放在个股详情顶部，股权与治理在林荫里阶段开放。首次买股提示按当前可交易股票的一股含费价格判断，资金足够才提供购买引导，玩家可随时离开。银行借款教学由问号按钮打开。[交易界面](../Assets/Scripts/Game/UI/GameUi.StockPhone.cs) · [买入条件](../Assets/Scripts/Core/Session/GameSession.StockMarket.cs) · [银行说明入口](../Assets/Scripts/Game/UI/GameUi.Bank.cs)
 
 ## 恋爱、赴约与回看
 
@@ -23,16 +23,16 @@
 | 顾客取展示台上的货 | 依实际取货来源加价 10%。普通货架上的同款商品按原价出售。员工在鉴定、修复或喷漆工位作业时面朝台面，按家具朝向寻找站位。[交易定价](../Assets/Scripts/Core/Shop/ShopSimulation.Pricing.cs) · [员工工位](../Assets/Scripts/Game/Runtime/ShopInteriorView.cs) |
 | 查看店铺柜台、员工或市场 | 柜台用带正负号的百分数显示客流和购买意愿。员工列表按人物取头像，显示岗位、班次与采购待办。批发市场单列每周鱼货限额和余量。赛场根据实际接待状态显示原因与自助入口。[门店界面](../Assets/Scripts/Game/UI/GameUi.Shop.cs) · [批发市场](../Assets/Scripts/Game/UI/GameUi.SupplyBrief.cs) · [赛场接待](../Assets/Scripts/Game/UI/GameUi.Racing.cs) |
 | 在家休息 | 休息进度随模拟处理推进，使用每帧的处理时间预算，独立于玩家选择的游戏倍速。[时间推进](../Assets/Scripts/Game/Runtime/GameController.cs) · [休息进度条](../Assets/Scripts/Game/UI/GameUi.SleepBanner.cs) |
-| 夜间经过湖边与夜市 | 城郊湖畔、夜市增加巡逻路线。警员沿道路节点间可达路径移动，每天从可用人员里分配通常两至三人值班。手电装在人物手上，光束随朝向移动；平时和警戒时用不同颜色。[路线与值班](../Assets/Scripts/Core/Session/Police.cs) · [光束表现](../Assets/Scripts/Game/Runtime/WorldViews.cs) |
+| 夜间经过湖边与夜市 | 旧塔湖畔、夜市增加巡逻路线。警员沿道路节点间可达路径移动，每天从可用人员里分配通常两至三人值班。手电装在人物手上，光束随朝向移动；平时和警戒时用不同颜色。[路线与值班](../Assets/Scripts/Core/Session/Police.cs) · [光束表现](../Assets/Scripts/Game/Runtime/WorldViews.cs) |
 | 切换场景或参与活动 | 11 首配乐覆盖主菜单、店铺经营与扩张、夜间、赛车、展会、街机、牌室、游乐场、湖畔和球场。经营与扩张配乐切换时保持节拍位置。设置可单独调整音乐音量，歌房、开场与带旋律的约会接管音乐。[场景选曲与淡入淡出](../Assets/Scripts/Game/Runtime/GameController.Music.cs) · [配乐资源](../Assets/Resources/ShopMusic) |
 | 装机、拆盒、搬货或运动 | 配件扣合、拆箱、放货、鱼漂入水、咬钩、收线、划桨和踢球增加动作音效。[音效实现](../Assets/Scripts/Game/Runtime/SoundFx.cs) · [音乐制作工具](../tools/audio/render_shop_music.py) |
 
 ## 城市场景、物件与地图提案
 
-- **已建场所。** 四区 23 处休闲场所中，城郊 8 处、社区 6 处、公园 5 处、花园 4 处。另核对 19 处公共服务设施，其中 18 处补概念和场景外观，城郊站沿用既有模型。设施目录可逐点查看概念、同机位实拍、反向镜头和转镜；两批整体观感的 95% 美术验收仍待确认。[休闲场所逐处复核](art-direction/concept/休闲场所-2026-11-29/实机建模复核/逐处目录.md) · [公共服务设施](art-direction/concept/公共服务设施-2026-11-29/README.md)
+- **已建场所。** 四区 23 处休闲场所中，旧塔 8 处、社区 6 处、公园 5 处、花园 4 处。另核对 19 处公共服务设施，其中 18 处补概念和场景外观，旧塔站沿用既有模型。设施目录可逐点查看概念、同机位实拍、反向镜头和转镜；两批整体观感的 95% 美术验收仍待确认。[休闲场所逐处复核](art-direction/concept/休闲场所-2026-11-29/实机建模复核/逐处目录.md) · [公共服务设施](art-direction/concept/公共服务设施-2026-11-29/README.md)
 - **物件与工作台提案。** 195 张单件图、29 张分组图、3 张总览覆盖家具、零售商品、电脑配件、整机、收购品与旧物。索引按游戏标识关联图片，并记录适用物件的占地尺寸。另有居家办公、装机、收购鉴定、二手修复、模型喷漆五种工作台的实机与提案对照。[物件图册](art-direction/concept/全物件逐项概念图-20261129/物件图册.html) · [物件索引](art-direction/concept/全物件逐项概念图-20261129/图件索引.tsv) · [工作台实机与提案](art-direction/concept/工作台实机提案-20261129/五张工作台-实机与提案.jpg)
-- **地图交互提案。** 顶栏与手机拟共用区域地图入口，可切换四区、优先查看娱乐地点，也可浏览全部地点。后续方案直接点实景中的建筑，选中后单独放大。品牌移至赛车后并在社区阶段开放是同轮提出的导航要求。本次归档收录地图原型和演示图，品牌排序及解锁要求保留为待落实项。[地图点选餐厅动效](art-direction/concept/地图交互-20261129/点选餐厅动效.webp) · [地图评审目录](art-direction/concept/地图交互-20261129/README.md)
-- **Steam 宣传片 v28。** [从这间小店开始](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v28.mp4) · [门店实拍](../output/steam-trailer-preview/PETSHOP-门店实拍-v28.mp4) · [门店经营与剪辑](../output/steam-trailer-preview/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-preview/v28-城市生活与航拍.zip) · [城郊至公园连续航拍](../output/steam-trailer-preview/城郊到公园-连续航拍-v28.mp4) · [定稿说明与镜头时间](steam-trailer-v28.md)
+- **地图交互提案。** 顶栏与手机拟共用区域地图入口，可切换四区、优先查看娱乐地点，也可浏览全部地点。后续方案直接点实景中的建筑，选中后单独放大。品牌移至赛车后并在桥东阶段开放是同轮提出的导航要求。本次归档收录地图原型和演示图，品牌排序及解锁要求保留为待落实项。[地图点选餐厅动效](art-direction/concept/地图交互-20261129/点选餐厅动效.webp) · [地图评审目录](art-direction/concept/地图交互-20261129/README.md)
+- **Steam 宣传片 v28。** [从这间小店开始](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-从这间小店开始-v28.mp4) · [门店实拍](../output/steam-trailer-preview/PETSHOP-门店实拍-v28.mp4) · [门店经营与剪辑](../output/steam-trailer-preview/v28-门店经营与剪辑.zip) · [城市生活与航拍](../output/steam-trailer-preview/v28-城市生活与航拍.zip) · [旧塔至公园连续航拍](../output/steam-trailer-preview/城郊到公园-连续航拍-v28.mp4) · [定稿说明与镜头时间](steam-trailer-v28.md)
 
 ## 验证记录
 

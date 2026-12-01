@@ -93,7 +93,7 @@ namespace PCShopSell.Core.Session
                 new EventCgFrame("event_phone_message", personId: r.PersonId),
                 Choose("回复顾客评论 · " + EventScript.AttributeHint(("魅力", EffectiveCharm)), _ => Reply(0)),
                 Choose("询问具体使用意见 · " + EventScript.AttributeHint(("智力", Player.Intelligence), ("魅力", EffectiveCharm)), _ => Reply(1)),
-                Choose("征求同意后转发", _ => Reply(2)), Choose("暂不回复", _ => { r.Reviewed = true; return "本次没有回复，不发奖励。"; }));
+                Choose("征求同意后转发", _ => Reply(2)), Choose("暂不回复", _ => { r.Reviewed = true; return "这条评价暂时没回复。"; }));
         }
         private EventDef BindWrongChange(EventDef template)
         {
@@ -156,10 +156,10 @@ namespace PCShopSell.Core.Session
                     if (!Random.Chance(chance)) return "对方没接受原价，本次没有成交。";
                 }
                 _cityReferrals.Add(quote);
-                return "已记录真实十件订单，报价 " + quote.Total + "。请在门店订单／城市履历确认接单，再实际备货交付；当前没有收入。";
+                return "团长同意按这个价订十件，合计 " + quote.Total + "。去门店订单确认接单。交齐货后入账。";
             }
             return ShopEventScene(template, shop, $"社区团长向{ShopTitle(shop)}询价：{quote.ProductName} ×10，原价合计 {quote.Total}。"
-                + "按店型备货、装机或制作，全量交付后才入账；价格按真实商品和折扣计算。",
+                + "这笔单要交齐十件才入账。",
                 Choose("报九五折 · " + Money.FromCents(quote.FullPriceCents).Scale(.95), _ => Record(9500)),
                 Choose("报九折 · " + Money.FromCents(quote.FullPriceCents).Scale(.9), _ => Record(9000)),
                 Choose("坚持原价 · " + EventScript.AttributeHint(("魅力", EffectiveCharm), ("智力", Player.Intelligence)), _ => Record(10000)),

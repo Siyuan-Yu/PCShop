@@ -338,6 +338,8 @@ namespace PCShopSell.Game.Runtime
             }
             if(_commuteVehicle!=null)_commuteVehicle.SetActive(!publicSpace || nightRide);
             _taxi.SetActive(v == VehicleKind.Taxi && s.Trip != null);
+            if (_taxi.activeSelf && dt > 0 && s.IsWalking)
+                AmbientFx.Exhaust(_taxi.transform.position - _root.transform.forward * 1.9f + Vector3.up * .3f, 9f);
             bool ridingScooter = _commuteVehicle != null && (nightRide || !publicSpace && (v == VehicleKind.EBike || v == VehicleKind.Tricycle));
             _figure.SetActive(ridingScooter || publicSpace || (!(v == VehicleKind.Taxi && s.Trip != null) && v != VehicleKind.Car && v != VehicleKind.Van));
             _motion.LocomotionEnabled = !atFixture && !nightRide && !ridingScooter && (publicSpace || v is VehicleKind.Walk or VehicleKind.Taxi or VehicleKind.EBike);

@@ -11,7 +11,7 @@
 
 ## 自己开 MCN
 
-- 社区只能接触现有 MCN；进入公园阶段后开放自办公司。
+- 社区只能接触现有 MCN；进入林荫里阶段后开放自办公司。
 - 沿用原经营条件：有自己的门店、知名度25、成立费用¥50,000。基础日支出、签约创作者、资源和广告分成继续使用原系统。
 - 这次增加的是阶段限制和认识渠道，**没有新增玩家可租用、装修的 MCN 专用办公室**。玩家自己的公司仍在经营管理界面操作。
 - 旧存档已经成立的公司保留；已有付费推广、代言或 MCN 合约的合作对象保留联系方式，不重新收费认识。
@@ -31,6 +31,6 @@
 - [等待创作者到场](previews/community-mcn/community-mcn-waiting.png)
 - [交换名片后的本人聊天](previews/community-mcn/community-mcn-dialogue.png)
 - [社区禁止成立公司](previews/community-mcn/community-mcn-locked.png)
-- [公园阶段满足条件可成立](previews/community-mcn/park-mcn-found.png)
+- [林荫里阶段满足条件可成立](previews/community-mcn/park-mcn-found.png)
 - [成立后开始运营](previews/community-mcn/park-mcn-operating.png)
 - [本次执行记录](validation/56-mcn-flow-graphics.txt)

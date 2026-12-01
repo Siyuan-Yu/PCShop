@@ -17,7 +17,7 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<CompanyGovernance> GovernanceCompanies { get { EnsureGovernanceCompanies(); return _companyGovernance; } }
         public IReadOnlyList<CompanyInvestor> CompanyInvestors => _companyInvestors;
         public bool CompanyGovernanceUnlocked => DistrictAccessTier >= 2;
-        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "公园片区开放后解锁股权与治理" : IsGameOver ? "当前不能操作" : null;
+        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "林荫里片区开放后解锁股权与治理" : IsGameOver ? "当前不能操作" : null;
         public string GovernanceName(string ticker) => ticker?.StartsWith("listed:",StringComparison.Ordinal)==true ? CompanyName(Company(ticker.Substring(7))) : StockDefinition(ticker)?.Name ?? "公司";
         public string ShareholderName(string owner) => owner==PlayerShareholderId?"你":owner==PublicShareholderId?"公众股东":_companyInvestors.Find(x=>x.Id==owner)?.Name??"机构股东";
         public string ShareholderPortrait(string owner) => owner==PlayerShareholderId?null:_companyInvestors.Find(x=>x.Id==owner)?.PersonId;

@@ -75,7 +75,7 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = "rent", Title = "租一间铺子", Target = QuestTarget.Agency,
-                Short = $"去{K("安居房产中介")}租一间铺子",
+                Short = $"去{K("安居房产·旧塔店")}租一间铺子",
                 Hint = $"签约要付{K("首周租金 + 押金 + 中介费")}，{K("预留开店设备和进货费用")}。",
                 Done = s => s.HasShop,
                 Progress = s => s.PendingLease != null
@@ -84,9 +84,9 @@ namespace PCShopSell.Core.Session
             },
             new QuestDef
             {
-                Id = "mall", Title = "购齐开店设施", Target = QuestTarget.Mall,
+                Id = "mall", Title = "买齐开店用的家具", Target = QuestTarget.Mall,
                 Short = $"去{K("宜居家具城")}买收银台和货架",
-                Hint = "备齐该店型所需的开店设施。",
+                Hint = "先看任务清单，再去宜居家具城买本店要用的设施。",
                 QuietTransition = true,
                 Done = s => s.HasShop && s.MissingOpeningFurniture().Length == 0,
                 RewardFor=s=>s.OpeningRewardText("mall"),
@@ -94,7 +94,7 @@ namespace PCShopSell.Core.Session
             },
             new QuestDef
             {
-                Id = "place", Title = "歇业装修，把设施摆好", Target = QuestTarget.Renovate,
+                Id = "place", Title = "把收银台和卖货的地方摆好", Target = QuestTarget.Renovate,
                 Short = $"在店里{K("装修")}，摆好收银台和货架",
                 Hint = $"摆完{K("第二天开业")}。",
                 Done = s => s.HasShop && s.ShopFitList().Where(n => n.Required).All(n => n.Placed >= 1),
@@ -117,7 +117,7 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = "sale", Title = "开业，卖出第一单", Target = QuestTarget.Counter,
-                Short = $"守在店里，给顾客{K("结账")}",
+                Short = $"留在店里，给第一位顾客{K("结账")}",
                 Hint = $"{K("没人看店就关门")}。",
                 Done = s => s.Ledger.Entries.Any(e => e.Category == ShopSimulation.SalesCategory || e.Category == "餐饮"&&e.Amount.IsPositive),
             },
@@ -145,15 +145,15 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = "scooter", Title = "买一辆小电驴", Target = QuestTarget.ScooterDealer,
-                Short = $"去{K("顺丰车行")}买一辆小电驴",
-                Hint = $"在顺丰车行的「小电驴」页选购。设为通勤车后，可以在底栏切换到{K("小电驴")}，更快往返家和店铺。",
+                Short = $"去{K("启程车行")}买一辆小电驴",
+                Hint = $"在启程车行的「小电驴」页选购。设为通勤车后，可以在底栏切换到{K("小电驴")}，更快往返家和店铺。",
                 Done = s => s.Owns(VehicleKind.EBike),
             },
             new QuestDef
             {
                 Id = "bank_securities", Title = "了解借款和证券", Target = QuestTarget.BankSecurities,
-                Short = $"去{K("城郊银行")}了解借款和证券交易",
-                Hint = $"到{K("城郊银行")}柜台，点借款旁的问号可查看利息和还款规则，再打开「证券交易」。",
+                Short = $"去{K("旧塔支行")}了解借款和证券交易",
+                Hint = $"到{K("旧塔支行")}柜台，点借款旁的问号可查看利息和还款规则，再打开「证券交易」。",
                 Lesson = true,
                 LessonReady = s => s.AtBank && s.BankBlocker() == null,
                 QuietTransition = true,
@@ -184,9 +184,9 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = "racing_enrollment", Title = "办理赛车登记", Target = QuestTarget.RacingEnrollment,
-                Short = "到城郊赛场车库门口按 F，找负责人办理登记",
+                Short = "到旧塔赛场车库门口按 F，找负责人办理登记",
                 Hint = $"{K("结清所有贷款")}，攒够 {K($"{Money.FromYuan(GameSession.RacingCashMinimumYuan)} 自有现金")}后，"
-                    + $"到{K("城郊赛场车库")}门口按 F，再找负责人免费办理登记。办完即可解锁赛车。",
+                    + $"到{K("旧塔赛场车库")}门口按 F，再找负责人免费办理登记。办完即可解锁赛车。",
                 Done = s => s.RacingUnlocked,
                 Skip = s => !s.RacingEnrollmentAvailable,
                 Progress = s => $"自有现金 {s.CommunityOwnCash} / {Money.FromYuan(GameSession.RacingCashMinimumYuan)}"
@@ -194,15 +194,15 @@ namespace PCShopSell.Core.Session
             },
             new QuestDef
             {
-                Id = "community_goal", Title = GameSession.FirstChapterTrial ? "城郊经营目标" : "城郊到社区 · 引荐条件", Target = QuestTarget.CommunityGoal,
-                Short = "扩大城郊经营，结清贷款并攒够自有现金",
-                Hint = $"在城郊{K($"开业至少 {DistrictNarrativeCatalog.CommunityShopMinimum} 家门店")}，{K("结清所有贷款")}，{K($"自有现金达到 {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元")}。"
+                Id = "community_goal", Title = GameSession.FirstChapterTrial ? "旧塔经营目标" : "从旧塔到桥东", Target = QuestTarget.CommunityGoal,
+                Short = "在旧塔开店、攒本钱，结清贷款",
+                Hint = $"在旧塔{K($"开业至少 {DistrictNarrativeCatalog.CommunityShopMinimum} 家门店")}，{K("结清所有贷款")}，{K($"自有现金达到 {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元")}。"
                     + "门店打烊后仍计入，装修当天的门店从次日开始计。\n"
-                    + (GameSession.FirstChapterTrial ? "三项同时达标即可完成试玩主线，可继续在城郊经营。"
+                    + (GameSession.FirstChapterTrial ? "三项同时达标即可完成试玩主线，可继续在旧塔经营。"
                         : $"三项同时达标后，李秀兰将在 {DistrictNarrativeCatalog.InvitationDelayDays} 天后主动联系。"),
                 Done = s => GameSession.FirstChapterTrial ? s.FirstChapterTrialCompleted : s.CommunityInvitationScheduledOrStarted,
                 Skip = s => !s.City.IsLakeCity,
-                Progress = s => $"城郊开业 {s.DistrictOperatingShops(0)}/{DistrictNarrativeCatalog.CommunityShopMinimum} 家 · "
+                Progress = s => $"旧塔开业 {s.DistrictOperatingShops(0)}/{DistrictNarrativeCatalog.CommunityShopMinimum} 家 · "
                     + $"自有现金 {s.CommunityOwnCash} / {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元\n"
                     + (s.HasOutstandingLoans ? "贷款：待结清" : "贷款：无"),
             },
@@ -250,7 +250,7 @@ namespace PCShopSell.Core.Session
                 var purchase = source.Copy();
                 int required = GameSession.OpeningFurniture(s.RetailKind).Length;
                 var missing = s.MissingOpeningFurniture().Select(FurnitureCatalog.Get).ToArray();
-                purchase.Title = RetailShopTypes.Name(s.RetailKind) + " · 购齐开店设施";
+                purchase.Title = RetailShopTypes.Name(s.RetailKind) + " · 买齐开店用的家具";
                 purchase.Short = missing.Length == 0 ? "开店设施已备齐"
                     : "去家具城买" + string.Join("、", missing.Select(f => f.Name));
                 purchase.Hint = missing.Length == 0 ? purchase.Short

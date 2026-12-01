@@ -9,7 +9,7 @@ namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
-        public string ResidenceName(int tier) => tier == 3 ? "花园独栋别墅" : tier == 2 ? "公园豪华公寓" : tier == 1 ? "宜居改善住宅" : "城郊老破小出租屋";
+        public string ResidenceName(int tier) => tier == 3 ? "云庭独栋别墅" : tier == 2 ? "林荫里公寓" : tier == 1 ? "宜居改善住宅" : "旧塔街出租屋";
         public Place ResidencePlace(int tier)
         {
             string id = tier == 0 ? "home" : "home_tier" + tier;
@@ -23,7 +23,7 @@ namespace PCShopSell.Core.Session
         {
             if (IsGameOver || tier < 0 || tier > 3) return "当前无法办理住宅交易";
             if (purchase && mortgage) return "住宅仅支持全款购买";
-            if (purchase && tier == 0) return "城郊旧居仅提供租赁";
+            if (purchase && tier == 0) return "旧塔住宅仅提供租赁";
             if (HomePriceCents > 0) return tier == HomeTier ? "这是你的自有住宅" : "请先出售现有自住房，再更换住宅";
             if (!purchase && ResidencePlace(tier) == Home) return "当前已租住这里";
             var target = ResidencePlace(tier);

@@ -82,7 +82,7 @@
 
 ### 开放条件与 IPO
 
-解锁花园由现有主线状态判断。花园开放后，玩家可以直接买 NPC 股票，即使自家公司还未上市。自己的公司仍需满足经营资格，上市由玩家自行决定。花园前可以经营全资公司、安排公司人员、配置门店归属与预览上市。现有证券教学可提前保留行情和新闻入口。旧档已有持仓建议可查、可正常分红和卖出，新增买入和治理按花园门槛控制。做空开仓、旧空仓退出和已有特殊标的沿用兼容审查，避免读档后出现无法处理的持仓。
+解锁花园由现有主线状态判断。云庭开放后，玩家可以直接买 NPC 股票，即使自家公司还未上市。自己的公司仍需满足经营资格，上市由玩家自行决定。花园前可以经营全资公司、安排公司人员、配置门店归属与预览上市。现有证券教学可提前保留行情和新闻入口。旧档已有持仓建议可查、可正常分红和卖出，新增买入和治理按花园门槛控制。做空开仓、旧空仓退出和已有特殊标的沿用兼容审查，避免读档后出现无法处理的持仓。
 
 IPO 建议条件为至少一家实际营业的公司门店、有完整盈利月、公司现金覆盖近期工资、租金和货款。申请页同屏给出资格、发行股数、发行价、预计公司到账、发行后持股及经营范围。首发由 NPC 认购新股。玩家出售旧股的收入归卖方，新股认购款进入公司账户，增发前预览原股东的认购和稀释结果。
 
@@ -144,7 +144,7 @@ IPO 金额、参会持股比例、董事提名的持股与信任门槛、满意�
 
 | 现有入口 | 后续接入点 |
 | --- | --- |
-| [花园与街区进度](../Assets/Scripts/Core/Session/GameSession.Districts.cs) · [主线配置](../Assets/Scripts/Core/Session/DistrictNarrativeCatalog.cs) | 湖城的花园为 `DistrictAccessTier` 第 3 层，对接真实主线解锁，顾及试玩专用进度。 |
+| [花园与街区进度](../Assets/Scripts/Core/Session/GameSession.Districts.cs) · [主线配置](../Assets/Scripts/Core/Session/DistrictNarrativeCatalog.cs) | 青湾市的花园为 `DistrictAccessTier` 第 3 层，对接真实主线解锁，顾及试玩专用进度。 |
 | [品牌注册及归属](../Assets/Scripts/Core/Session/GameSession.Brands.cs) · [品牌状态](../Assets/Scripts/Core/Session/BrandBusinessState.cs) · [品牌报表](../Assets/Scripts/Core/Session/GameSession.BrandOverview.cs) | 保留原品牌 ID 和合作进度。现有品牌报表按当前门店关系归集，公司财务需要为业务发生时的公司归属留记录。 |
 | [证券行情及结算](../Assets/Scripts/Core/Session/GameSession.StockMarket.cs) · [上市标的](../Assets/Scripts/Core/Session/CityAssets.cs) · [证券页](../Assets/Scripts/Game/UI/GameUi.StockPhone.cs) | 当前 UI 从固定标的目录取股票。报价可成交量与持有人名册分别处理。现有固定股本分红口径要接支持增发后的实际股本。 |
 | [员工岗位与招聘](../Assets/Scripts/Core/Session/GameSession.EmployeeAssignments.cs) · [员工调动与采购](../Assets/Scripts/Core/Session/GameSession.Workforce.cs) · [工资和班次](../Assets/Scripts/Core/Session/GameSession.Payroll.cs) · [员工界面](../Assets/Scripts/Game/UI/GameUi.Employees.cs) | 复用员工 ID、岗位、班次、在途限制和工资结算，补雇主、管理职务、满意度、精力和部门工时。 |

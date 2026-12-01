@@ -117,28 +117,32 @@ namespace PCShopSell.Core.Session
         public double LaunchX => PachinkoBoard.OutletX + Math.Sin(LaunchAngle) * .074;
         public double LaunchY => PachinkoBoard.OutletY + Math.Cos(LaunchAngle) * .074;
 
+        private void TryLaunch(int[] wallet)
+        {
+            if (LaunchDelay > 1e-9 || (uint)Tier >= wallet.Length || wallet[Tier] <= 0 || Balls.Count >= MaxLiveBalls) return;
+            double angle = LaunchAngle;
+            Balls.Add(new PachinkoBall
+            {
+                X = LaunchX, Y = LaunchY,
+                VX = Math.Sin(angle) * .57, VY = Math.Cos(angle) * .57, Tier = Tier
+            });
+            LaunchDelay = .20;
+            wallet[Tier]--;
+            Launched++;
+        }
+
         internal void Step(double dt, bool held, int[] wallet)
         {
-            LaunchDelay = Math.Max(0, LaunchDelay - dt);
-            RewardFlash = Math.Max(0, RewardFlash - dt);
-            if (held && LaunchDelay == 0 && (uint)Tier < wallet.Length && wallet[Tier] > 0 && Balls.Count < MaxLiveBalls)
-            {
-                double angle = LaunchAngle;
-                Balls.Add(new PachinkoBall
-                {
-                    X = LaunchX, Y = LaunchY,
-                    VX = Math.Sin(angle) * .57, VY = Math.Cos(angle) * .57, Tier = Tier
-                });
-                LaunchDelay = .20;
-                wallet[Tier]--;
-                Launched++;
-            }
-
             Accumulator += dt;
             const double tick = 1.0 / 120;
             var board = Board;
+            // Keep a tap shorter than a physics tick responsive, even if released next frame.
+            if (held && Accumulator < tick) TryLaunch(wallet);
             while (Accumulator >= tick)
             {
+                if (held) TryLaunch(wallet);
+                LaunchDelay = Math.Max(0, LaunchDelay - tick);
+                RewardFlash = Math.Max(0, RewardFlash - tick);
                 BoardTime += tick;
                 for (int i = Balls.Count - 1; i >= 0; i--)
                 {

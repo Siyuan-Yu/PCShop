@@ -97,7 +97,7 @@ namespace PCShopSell.Game.UI
             _workbenchLauncher.interactable=S.CanUseHomeWorkbench || CanStartWorkbenchSetup;
             _workbenchLauncher.GetComponentInChildren<Text>().text = S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
                 : S.HomeWorkbenchInstalled ? "居家工作台" : S.OwnsHomeWorkbench ? "居家工作台 · 待安装"
-                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 米家有售";
+                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 新桥数码有售";
             if(_homeWorkbench!=null&&!S.CanUseHomeWorkbench)_homeWorkbench.Close();
             UpdateWorkbenchDayBar();
         }

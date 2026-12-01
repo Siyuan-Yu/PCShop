@@ -67,8 +67,8 @@ namespace PCShopSell.Core.Session
         {
             switch(p?.Business)
             {
-                case "venue_court":return "篮球场";
-                case "venue_golf":return "高尔夫练习场";
+                case "venue_court":return p.Name;
+                case "venue_golf":return p.Name;
                 case "venue_ktv":return "练歌房";
                 case "venue_restaurant":return "家常餐馆";
                 case "venue_bar":return "休闲吧";

@@ -433,8 +433,8 @@ namespace PCShopSell.Game.Runtime
             white.Build(root,"RoadBoundaryLines",Mats.Lit(ArtDirection.Cream),resources);
             yellow.Build(root,"LaneMarkings",Mats.Lit(ArtDirection.Brass),resources);
             var aqua=Mats.Lit(ArtDirection.Hex("9ED8D7"),.18f);
-            gardenArrows.Build(root,"花园路面导向嵌线",aqua,resources,castsShadows:false);
-            gardenEdge.Build(root,"花园双线道缘",aqua,resources,castsShadows:false);
+            gardenArrows.Build(root,"云庭路面导向嵌线",aqua,resources,castsShadows:false);
+            gardenEdge.Build(root,"云庭双线道缘",aqua,resources,castsShadows:false);
             if (HasStarterArt && BuildsPlace(_city.GetPlace(StarterHome)) && BuildsPlace(_city.GetPlace(StarterShop))
                 && BuildsPlace(_city.GetPlace(StarterStation)))
                 BuildQuarterFootpaths(root, resources, pavingIndex);
@@ -758,7 +758,7 @@ namespace PCShopSell.Game.Runtime
                     planting.Build(parent,"临街常绿花境");
                 }
             }
-            courts.Build(parent,"花园门前石板步道",DistrictFinishes.Tile("graniteWalk",Vector2.one),
+            courts.Build(parent,"云庭门前石板步道",DistrictFinishes.Tile("graniteWalk",Vector2.one),
                 parent.GetComponent<CityLandscapeResources>());
             foreach(var pair in gardens)
             {

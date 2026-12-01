@@ -14,7 +14,8 @@ namespace PCShopSell.Game.UI
             bool replay = activity == null;
             string visualVariant = replay ? session.PartnerDateReplayVariant(person, chapter) : session.PartnerDateVisualVariant(person);
             int choice = replay ? replayChoice : -1;
-            float recallTime = Mathf.Clamp(2 + recall.Length * .11f, 4.5f, 9f);
+            bool openingHasStageDirection = scene.Opening.StartsWith("（", StringComparison.Ordinal);
+            float recallTime = string.IsNullOrEmpty(recall) ? 0 : Mathf.Clamp(2 + recall.Length * .11f, 4.5f, 9f);
             float decision = recallTime + Mathf.Clamp(2 + scene.Opening.Length * .13f, 5f, 10f);
             float duration = decision + Mathf.Clamp(2 + Mathf.Max(scene.First.Line.Length, scene.Second.Line.Length) * .14f, 7f, 12f);
             string Select(int answer)
@@ -38,7 +39,7 @@ namespace PCShopSell.Game.UI
                 continueReply: replay ? null : () => Select(1),
                 narration: t => t < recallTime ? recall : t <= decision || choice < 0 ? scene.Opening : scene.Reply(choice).Line,
                 decisionAt: decision,
-                narrationIsAction: t => t >= recallTime && (t <= decision || choice < 0),
+                narrationIsAction: t => openingHasStageDirection && t >= recallTime && (t <= decision || choice < 0),
                 continuousAnimation: true, separateResponses: true);
         }
 

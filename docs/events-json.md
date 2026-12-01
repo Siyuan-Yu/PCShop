@@ -59,7 +59,7 @@ Unity 菜单 `PCShop/事件/事件清单与触发` 可以看清单、校验格�
 
 ## C# 示例：老同学雪中送炭
 
-`classmate_help` 使用 `code: true`，开局计日第 3–30 天且连续 3 天现金为负时可进入候选。饭局和 ¥5,000 无息借款走实际预约与贷款流程。代码在 `EventCatalog.cs` 和 `GameSession.Events.cs`。赛车组另外要求已完成城郊首跑。
+`classmate_help` 使用 `code: true`，开局计日第 3–30 天且连续 3 天现金为负时可进入候选。饭局和 ¥5,000 无息借款走实际预约与贷款流程。代码在 `EventCatalog.cs` 和 `GameSession.Events.cs`。赛车组另外要求已完成旧塔首跑。
 
 ## 外部事件编辑器
 `ExternalTools/EventEditor`（WinForms，`dotnet build -c Release`，运行 `bin/Release/net10.0-windows/EventEditor.exe`）：

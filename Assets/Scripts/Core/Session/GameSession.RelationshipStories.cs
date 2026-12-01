@@ -109,7 +109,7 @@ namespace PCShopSell.Core.Session
                 candidate => candidate % 1440 >= 8 * 60 && candidate % 1440 + definition.Minutes <= 23 * 60);
             if (start < 0) return ("最近的班次和日程碰不上。等排班空下来再约吧。", -1);
             var venue = City.GetPlace(definition.VenueId);
-            return ($"{story.Invitation}\n\n{new GameTimestamp(start)} · {venue.Name}\n预计费用 {VenuePriceRange(definition)}，到场开始时结算。", start);
+            return ($"{story.Invitation}\n\n{new GameTimestamp(start)} · {venue.Name}\n费用约 {VenuePriceRange(definition)}，到场开始后支付。", start);
         }
 
         public string AcceptRelationshipStoryInvitation(string personId, long start, bool remote)
@@ -126,7 +126,7 @@ namespace PCShopSell.Core.Session
             progress.OutingAnswer = 0;
             progress.InvitationAnswered = true;
             progress.MissedAppointment = false;
-            return $"约好了。{new GameTimestamp(start)} 在{City.GetPlace(activity.VenueId).Name}见。";
+            return $"已加入日程 · {new GameTimestamp(start)} · {City.GetPlace(activity.VenueId).Name}";
         }
 
         public void DeferRelationshipStoryInvitation(string personId)

@@ -19,7 +19,7 @@ namespace PCShopSell.Core.Session
             (ResidenceHasHere(FurnitureRole.Wardrobe) || CurrentPlace!=null &&
              (IsCityClothingRetail(CurrentPlace)&&IsPlaceOpen(CurrentPlace) || MyShops.Any(s=>s.Place==CurrentPlace&&s.Layout.Any(f=>f.Id=="fitting_mirror"))));
         public bool IsCityClothingRetail(Place p)=>p!=null&&(p.Id=="shop02"||p.Id=="clothing_boutique")&&!IsMyShop(p)&&!IsVacant(p)&&VentureAt(p.Id)==null;
-        public IReadOnlyList<OutfitDef> CityClothingSelection(Place p)=>Outfits.All.Where(o=>o.Id!=Outfits.Default &&
+        public IReadOnlyList<OutfitDef> CityClothingSelection(Place p)=>Outfits.All.Where(o=>!o.StarterOnly &&
             (p?.Id=="clothing_boutique"?o.Tier>=2:p?.Id=="shop02"?o.Tier<=1:false)).ToArray();
         public bool BuyCityClothing(Place shop,string outfitId)
         {

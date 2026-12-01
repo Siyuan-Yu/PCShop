@@ -48,7 +48,7 @@ namespace PCShopSell.Tests
             var data = GameSessionTests.Layout();
             data.places = data.places.Concat(new[]
             {
-                new LayoutPlaceData { id = "phone", name = "米家", kind = "shop", node = "dl", size = "small", business = GameSession.PhoneBusiness },
+                new LayoutPlaceData { id = "phone", name = "新桥数码", kind = "shop", node = "dl", size = "small", business = GameSession.PhoneBusiness },
                 new LayoutPlaceData { id = "mall", name = "家具城", kind = "shop", node = "dl", size = "large", business = GameSession.MallBusiness },
                 new LayoutPlaceData { id = "workbench_second_home", name = "第二住处", kind = "home", node = "home", street = "s_start" }
             }).ToArray();

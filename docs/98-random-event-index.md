@@ -106,13 +106,13 @@
 | 42 | 湿地驾驶体验 | `race_track_visit_rain` |
 | 43 | 夜校同学爱好赛车 | `race_ning_study` |
 | 44 | 罗师傅请你尝新菜 | `act_dinner_cook` |
-| 45 | 同桌家常馆的邀请 | `act_dinner_chef` |
+| 45 | 街坊餐厅的邀请 | `act_dinner_chef` |
 | 46 | 社区餐厅领班约饭 | `act_dinner_linhe` |
 | 47 | 农贸市场的王婶请客 | `act_dinner_farm` |
 | 48 | 练歌房的新歌 | `act_ktv_singer` |
 | 49 | 音响助理的调试局 | `act_ktv_fuzhi` |
 | 50 | 合唱团的练习 | `act_ktv_luoya` |
-| 51 | 灯塔吧台的新饮品 | `act_bar_bartender` |
+| 51 | 街坊酒吧的新饮品 | `act_bar_bartender` |
 | 52 | 跑团领队的聚会 | `act_bar_taoran` |
 | 53 | 饮品研发助理的试饮 | `act_bar_zengyu` |
 | 54 | 社区篮球教练的邀请 | `act_court_coach` |
@@ -181,11 +181,11 @@
 | 117 | 健身房体验 | `life_gym_trial` |
 | 118 | 图书漂流 | `life_book_swap` |
 | 119 | 夜校开班 | `life_night_class` |
-| 120 | 社区集市 | `life_street_fair` |
+| 120 | 桥东集市 | `life_street_fair` |
 | 121 | 献血车 | `life_blood_donation` |
 | 122 | 走丢的孩子 | `life_lost_child` |
 | 123 | 屋顶漏水 | `life_roof_leak` |
-| 124 | 社区花灯会 | `life_festival_lantern` |
+| 124 | 桥东花灯会 | `life_festival_lantern` |
 | 125 | 熟人约你出去走走 | 独立流程 |
 | 126 | 林远航来了 | 独立流程 |
 

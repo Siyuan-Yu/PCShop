@@ -233,7 +233,8 @@ namespace PCShopSell.Game.UI
             colors.selectedColor = new Color(.95f, .95f, .95f);
             colors.pressedColor = new Color(.89f, .89f, .89f);
             colors.disabledColor = Color.white;
-            colors.fadeDuration = 0;
+            // Hover/press tint eases over a few frames; the scale spring lives in FlatStyledButton.
+            colors.fadeDuration = .06f;
             button.colors = colors;
         }
 

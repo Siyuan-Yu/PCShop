@@ -1468,7 +1468,7 @@
 - 陆栀（`life_creator`）：工作中认识的朋友
 - 杜建川（`life_chef`）：常来吃饭的熟客
 
-## 杜建川 · 同桌家常馆主厨
+## 杜建川 · 街坊餐厅主厨
 
 - ID：`life_chef`；29岁；关键人物；商户与街坊
 - 住处：`life_home_s_sports`；工作/学习：`life_restaurant`
@@ -1503,7 +1503,7 @@
 - 沈远（`life_enterprise`）：常来吃饭的熟客
 - 温音（`life_singer`）：常来吃饭的熟客
 
-## 温音 · 拾音练歌房接待
+## 温音 · 街坊歌房接待
 
 - ID：`life_singer`；30岁；城市居民；商户与街坊
 - 住处：`life_home_s_expo`；工作/学习：`life_ktv`
@@ -1537,7 +1537,7 @@
 - 杜建川（`life_chef`）：常来吃饭的熟客
 - 夏澄（`life_bartender`）：交流饮品与创作的朋友
 
-## 夏澄 · 灯塔吧台店员
+## 夏澄 · 街坊酒吧店员
 
 - ID：`life_bartender`；31岁；城市居民；商户与街坊
 - 住处：`life_home_s_newtown`；工作/学习：`life_bar`
@@ -1958,13 +1958,13 @@
 - 陆栀（`life_creator`）：原创模型供货往来
 - 程弈（`life_maker`）：核对过初版模型制作记录
 
-## 唐蔚 · 社区商业街运营负责人
+## 唐蔚 · 桥东商业街运营负责人
 
 - ID：`story_tangwei`；38岁；关键人物；商户与街坊
 - 住处：`life_home_s_services`；工作/学习：`agency_s_services`
 - 日常时段：09:00—18:00；跨午夜时结束时间属于次日
 - 闲暇地点：life_court、life_market、life_restaurant_tier2
-- 初识：李秀兰和陈启明介绍的社区运营联系人，也可提前在社区中介碰面。
+- 初识：李秀兰和陈启明介绍的社区运营联系人，也可提前在安居房产·桥东店碰面。
 - 兴趣：走访街边小店
 - 想做的事：把共同事务安排清楚，让新商户也知道如何参与。
 
@@ -2895,7 +2895,7 @@
 - 司雨（`resident_siyu`）：在附近休息时认识的街坊
 - 罗雅（`resident_luoya`）：在附近休息时认识的街坊
 
-## 罗雅 · 社区合唱团成员
+## 罗雅 · 桥东合唱团成员
 
 - ID：`resident_luoya`；58岁；城市居民；花园生活
 - 住处：`life_home_s_newtown`；工作/学习：`life_service`

@@ -18,7 +18,7 @@ namespace PCShopSell.Tests
             var s = new GameSession(CityLayout.FromData(GameSessionTests.Layout()), 778, Money.FromYuan(3000000),
                 GameTimestamp.From(new GameDate(0), 600), false);
             s.EventsEnabled = false; s.PlayerShop.Settings.BaseCustomersPerHour = 0;
-            CompanyWellbeingRegressionTests.Tier(s,3); // 这组资产集成场景保持花园阶段，早期证券交易由专用回归覆盖。
+            CompanyWellbeingRegressionTests.Tier(s,3); // 这组资产集成场景保持云庭开放状态，早期证券交易由专用回归覆盖。
             GameSessionTests.Teleport(s, "agency"); return s;
         }
         private static GameSession Reload(GameSession s) => GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));

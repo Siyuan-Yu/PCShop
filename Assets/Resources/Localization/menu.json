@@ -110,9 +110,9 @@
     },
     {
       "key": "loading_trial_world",
-      "zh": "正在布置城郊街区…",
-      "ja": "郊外の街を準備中…",
-      "en": "Preparing the outskirts…"
+      "zh": "正在布置旧塔街区…",
+      "ja": "旧塔地区を準備中…",
+      "en": "Preparing the Old Tower district…"
     },
     {
       "key": "story",
@@ -620,19 +620,19 @@
     },
     {
       "key": "welcome",
-      "zh": "欢迎来到电脑城",
-      "ja": "PCショップの街へようこそ",
-      "en": "Welcome to the Shopping Street"
+      "zh": "欢迎来到青湾市",
+      "ja": "青湾市へようこそ",
+      "en": "Welcome to Qingwan"
     },
     {
       "key": "intro_body",
-      "zh": "你刚到这座城，肚子已经饿了。先用家里的电饭锅煮顿饭，再去中介找一间铺子，开自己的店。",
-      "ja": "街に着いたばかりで、お腹も空いています。まずは家の炊飯器でご飯を炊きましょう。それから不動産屋で、自分のお店にする物件を探しましょう。",
-      "en": "You just arrived in town and you're hungry. Cook a meal in your rice cooker, then visit the property agency to find a place for your shop."
+      "zh": "你在青湾的旧塔街租了间房。米和电饭锅都在桌边，先吃顿热的。吃完去安居房产看看铺面。",
+      "ja": "青湾市の旧塔街に部屋を借りました。まずは炊飯器でご飯を炊きましょう。食事を済ませたら、不動産屋で店の物件を探します。",
+      "en": "You've rented a room on Old Tower Street in Qingwan. Cook a meal first, then visit the property agency to look at shops."
     },
     {
       "key": "intro_existing",
-      "zh": "照顾好自己，也照顾好小店。新的任务会随着经营进展出现。",
+      "zh": "店里的事可以从左上角的任务查看。经营有了新进展，那里会出现新的待办。",
       "ja": "自分の体調とお店の両方を大切に。経営が進むと新しいタスクが登場します。",
       "en": "Look after yourself and your shop. New tasks will appear as your business grows."
     },

@@ -55,7 +55,7 @@ namespace PCShopSell.Game
                     for(int i=0;i<3;i++)
                         _lifeBookViews[i]=Prims.Box(fittings,"CommunityBook"+i,new Vector3(noticeX-.42f+i*.38f,.42f,-.34f),
                             new Vector3(.11f,.29f,.21f),Mats.Lit(i==0?ArtDirection.Blue:i==1?ArtDirection.Cream:ArtDirection.Sage));
-                    Prims.SignText(fittings,"社区图书角",new Vector3(noticeX,.58f,-.30f),1.16f,.19f,ArtDirection.Cream);
+                    Prims.SignText(fittings,"桥东图书角",new Vector3(noticeX,.58f,-.30f),1.16f,.19f,ArtDirection.Cream);
                     Prims.SignText(fittings,"夜校 · 19:00",new Vector3(noticeX,2.13f,-.24f),1.30f,.19f,ArtDirection.Ink);
                     float guitarX=(float)service.Place.Width*.46f;
                     var body=Prims.Shape(PrimitiveType.Sphere,fittings,"街坊吉他",new Vector3(guitarX,.39f,-.32f),new Vector3(.37f,.47f,.14f),timber);

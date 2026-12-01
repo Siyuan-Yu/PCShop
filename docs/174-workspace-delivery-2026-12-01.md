@@ -13,7 +13,7 @@
 
 ## 同批宠物与宣传内容
 
-随行和代养中的猫狗共用脚掌动作，按移动距离推进步态。代养区调整了行走、停步、转身和嗅闻等行为。本次同时归档股市涨跌与行情群像 4 张，以及《从这间小店开始》v29 至 v37 的全部 9 个 MP4。视频清单列出各文件实测时长与大小。
+随行和代养中的猫狗共用脚掌动作，按移动距离推进步态。代养区调整了行走、停步、转身和嗅闻等行为。本次同时归档股市涨跌与行情群像 4 张，以及《从这间小店开始》v29 至 v37 的全部 9 个 MP4。视频清单列出各文件实测时长与大小。 当前交付目录仅保留[主片 v44](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v44.mp4)，旧版主片链接指向归档提交。
 
 ## 游戏脚本与 Unity 元数据（15 个文件）
 
@@ -77,15 +77,53 @@
 
 | 状态 | 文件 | 内容 |
 | --- | --- | --- |
-| 新增 | [PETSHOP-从这间小店开始-v29.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v29.mp4) | 51.37 秒，24.81 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v30.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v30.mp4) | 66.67 秒，20.59 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v31.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v31.mp4) | 73.70 秒，20.32 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v32.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v32.mp4) | 78.80 秒，21.19 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v33.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v33.mp4) | 82.83 秒，22.28 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v34.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v34.mp4) | 82.83 秒，22.53 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v35.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v35.mp4) | 86.77 秒，23.23 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v36.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v36.mp4) | 86.77 秒，22.99 MiB。 |
-| 新增 | [PETSHOP-从这间小店开始-v37.mp4](../output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v37.mp4) | 86.77 秒，23.20 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v29.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v29.mp4) | 51.37 秒，24.81 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v30.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v30.mp4) | 66.67 秒，20.59 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v31.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v31.mp4) | 73.70 秒，20.32 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v32.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v32.mp4) | 78.80 秒，21.19 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v33.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v33.mp4) | 82.83 秒，22.28 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v34.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v34.mp4) | 82.83 秒，22.53 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v35.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v35.mp4) | 86.77 秒，23.23 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v36.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v36.mp4) | 86.77 秒，22.99 MiB。 |
+| 新增 | [PETSHOP-从这间小店开始-v37.mp4](https://github.com/Siyuan-Yu/PCShop/blob/97fdc5e60738283ed10775a092b9d54deddfd3e9/output/steam-trailer-preview/PETSHOP-%E4%BB%8E%E8%BF%99%E9%97%B4%E5%B0%8F%E5%BA%97%E5%BC%80%E5%A7%8B-v37.mp4) | 86.77 秒，23.20 MiB。 |
+
+### v38 旧塔首店签约镜头
+
+约 00:08.13–00:11.07 展示安居房产·旧塔店的「街尾空铺」。镜头按游戏签约单的标的、费用、条款和签名顺序重排。新档报价为小店 48㎡，首周租金 ¥2,000、押金 ¥2,000、中介费 ¥1,000，本次实付 ¥5,000，付款后余额 ¥10,000。原片中的「小林」签名和签约章按原节奏出现。全片共 2,603 帧，逐帧核对了合同镜头前后的画面，并校验了原片的 AAC 音轨。
+
+### v39 货架与宠物寄养区复拍
+
+00:14.40–00:20.33 的旧塔首店保留逐件上货，从过道斜拍，货架与收银台同时入镜。桥东宠物用品、林荫里旧物、云庭电脑配件三镜的正交相机尺寸由 0.94 调到 1.88，取景宽度加倍。
+
+00:25.20–00:27.77 在小型寄养区使用游戏里的三只猫狗模型复拍。小狗走几步后嗅闻、抬头摆尾，灰猫停步抬爪，橘猫错开节奏走动回望。这段使用为宣传片编排的动作。按实拍机位逐帧取蒙皮网格，检查三只动物的屏幕轮廓、平面包围盒，以及与围栏、睡垫、食盆和猫砂盆的距离。77 帧内，相邻动物轮廓的最小水平间隔为 45 像素（1280×720）。成片维持 2,603 帧，AAC 音轨数据已与 v38 校验一致。
+
+### v40 宠物造型与步态
+
+寄养区与随行猫狗共用新版造型和落脚逻辑。肩胸通过前倾的颈部接到头部，前肢承重、后腿经跗关节连到脚掌。迈步按四足依次离地，肩胛随步幅移动，承重爪在世界坐标保留落点。灰猫和橘猫共用腿部结构，以毛色和背纹区分。
+
+宣传片在 00:25.20–00:27.77 使用新版模型复拍了三只住客。离线拍摄每帧施加姿势后，使用 Unity 的 SkinnedMeshRenderer.BakeMesh 单独取得每只宠物当帧的网格再拍摄，避免在同一编辑器帧内反复渲染时沿用上一姿势。另录 96 帧固定侧面慢走，在同一地砖上比较改动前后的颈肩轮廓、抬脚和落脚。主片维持 2,603 帧，寄养镜头前后的画面与 v39 逐帧核对，音轨相同。[造型概念](art-direction/implemented/宠物造型与步态-20261201/造型概念.png) · [固定侧面步态对照](art-direction/implemented/宠物造型与步态-20261201/固定侧面步态对照.mp4) · [寄养区实机](art-direction/implemented/宠物造型与步态-20261201/寄养区实机.mp4)
+
+### v41 座驾升级、赛车锦标赛与五人制足球
+
+主片长 1 分 37.70 秒，共 2,931 帧，1280 × 720，30 fps。座驾升级的跑车在 00:43.70 切入真实赛道，保留追车视角、名次、计时、速度表和小地图。00:47.43 展示赛车总览右侧的车队积分榜，00:49.77 切到游戏里的赛车夺冠演出。
+
+00:56.27 进入五人制比赛，保留比分、比赛时间和雷达。原来的禁区远景长 123 帧，本版取中场争球与推进的连续 62 帧，约 2.07 秒。00:58.33 展示足球赛历与积分，01:00.67 转到球队举杯，01:03.07 接回电影院。
+
+比赛镜头以独立拍摄会话运行游戏的比赛模拟。两张积分榜沿用「青湾市运动界面·队徽版」的原始概念稿，画面从整页略推向右侧榜单，保留稿内的排名和数据。举杯画面取自游戏年度夺冠演出。赛事段分别使用游戏内 Circuit 和 Court 配乐。
+
+[赛车总览原稿](art-direction/implemented/宣传片赛事段-20261201/06-赛车总览.png) · [足球赛历与积分原稿](art-direction/implemented/宣传片赛事段-20261201/02-足球赛历与积分.png) · [赛事段预览](art-direction/implemented/宣传片赛事段-20261201/座驾升级与赛事.mp4)
+
+### v42 赛车超车实拍
+
+00:43.70–00:47.43 替换为 112 帧连续的追车实机。拍摄车使用游戏内三级动力、电池、轮胎与转向改装，在正常竞速模拟中从第 3 名升到第 1 名。入镜速度为 167 km/h，出镜速度为 249 km/h，段内峰值 250 km/h。以 30 fps 原速剪入，逐帧核对名次、碰撞计数和赛中 HUD。主片其他 2,819 帧以及音轨与 v41 一致。[赛车镜头](art-direction/implemented/宣传片赛事段-20261201/赛车超车实拍.mp4)
+
+### v43 开局造型与新版剧情 CG
+
+主片长 1 分 39.90 秒。00:02.90 开始使用角色创建界面的两张游戏内试穿实拍，先看七分袖造型，再切回主角棕夹克。00:05.10 接新版起步出租屋插画 opening_arrival_v2。赛车与足球保留实机举杯的开头，各在 00:52.97、01:03.87 接游戏内 championship_racing、championship_football 冠军纪念 CG。赛车的连续超车取自 v42 原镜头。
+
+### v44 裁员后的出租屋
+
+开场裁员通知与字幕后，00:02.90 直接切到旧塔出租屋。移除角色创建与试穿的 66 帧，恢复对应时长的原混音。主片共 2,931 帧，长 1 分 37.70 秒。
 
 ## 项目文档（2 个文件）
 

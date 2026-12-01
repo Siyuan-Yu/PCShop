@@ -286,7 +286,7 @@ namespace PCShopSell.Core.World
         public string StreetName(string id)
         {
             foreach (var street in Streets) if (street.id == id) return street.name;
-            return id == "s_electronics" ? "电子市场街" : id == "s_oldhomes" ? "老居民街" : "创业商业街";
+            return id == "s_electronics" ? "电子市场街" : id == "s_oldhomes" ? "老居民街" : "兴业街";
         }
 
         public string PlaceAddressCode(Place place)

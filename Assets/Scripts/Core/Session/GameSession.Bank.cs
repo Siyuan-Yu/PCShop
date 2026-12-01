@@ -7,7 +7,7 @@ using PCShopSell.Core.World;
 namespace PCShopSell.Core.Session
 {
     /// <summary>
-    /// 城郊银行：活期存款（月息 0.3%，按天复利计入存款）和柜台借款。
+    /// 旧塔支行：活期存款（月息 0.3%，按天复利计入存款）和柜台借款。
     /// 柜台和手机借款共用申请、动作验证和还款流程。
     /// 利息、到期扣款、还款提醒都一样，只是给没有智能手机的玩家多一个办理渠道。
     /// </summary>
@@ -77,7 +77,7 @@ namespace PCShopSell.Core.Session
         public string BankBlocker()
         {
             if (IsGameOver || IsWorking) return "当前不能办理银行业务。";
-            if (!AtBank) return "请到城郊银行柜台办理。";
+            if (!AtBank) return "请到旧塔支行柜台办理。";
             return BankClosureReason(CurrentPlace);
         }
 

@@ -57,7 +57,7 @@ namespace PCShopSell.Core.Session
         public bool HomeWorkbenchInTransit => _parcels.Any(item => item.Kind == ParcelKind.Furniture && item.Id == HomeWorkbenchId)
             || _couriers.Any(run => run.Items.Any(item => item.Kind == CourierItemKind.Furniture && item.Id == HomeWorkbenchId));
         public string HomeWorkbenchPurchaseBlocker => CurrentPlace?.Business != PhoneBusiness || !IsPlaceOpen(CurrentPlace)
-            ? "请到营业中的米家购买" : OwnsHomeWorkbench ? "已拥有居家办公台" : HomeWorkbenchInTransit ? "居家办公台正在送货" : null;
+            ? "请到营业中的新桥数码购买" : OwnsHomeWorkbench ? "已拥有居家办公台" : HomeWorkbenchInTransit ? "居家办公台正在送货" : null;
         public bool CanUseHomeWorkbench => !IsGameOver && CanDecorateCurrentResidence && (HomeWorkbenchInstalled || DebugHomeWorkbenchEnabled)
             && !IsWorking && !CityActivityExclusive && Trip == null;
 

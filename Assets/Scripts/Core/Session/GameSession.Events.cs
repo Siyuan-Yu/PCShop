@@ -396,7 +396,7 @@ namespace PCShopSell.Core.Session
                 "life_restaurant" => time.Hour is >= 18 or < 6 ? "event_restaurant_evening" : "friend_meal",
                 "life_ktv" => "event_karaoke",
                 "life_bar" => "event_lighthouse_bar",
-                "life_court" => "event_basketball_court",
+                CityLifeCatalog.BasketballVenueId => "event_basketball_court",
                 "life_golf" => "event_golf_range",
                 FishingVenueId => "event_fishing_pond",
                 "life_hike" or "life_park" => "event_park_trail",
@@ -892,7 +892,7 @@ namespace PCShopSell.Core.Session
                 return ShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。",
                     Choose("约顿饭", s => Reconnect(s) + "\n" + s.ScheduleLegacyCityMeeting(personId, "dinner", "legacy-lin-reunion:" + s.Clock.Today.TotalDays)),
                     ChooseConversation("在店里聊会儿", personId,
-                        _ => "你还记得吗？小时候我们从学校回来，路过卖零件的铺子，总要隔着玻璃看半天。我那时哪想得到，现在会来你开的店里坐。",
+                        _ => "小时候放学，你老趴在零件铺玻璃上看。我隔天还看见你的鼻印。现在倒好，我能推门进来。哎，你别光站着，老板也得坐啊。",
                         Reconnect));
             }
 
@@ -901,15 +901,15 @@ namespace PCShopSell.Core.Session
             string SupplySources(GameSession s) => string.Join("、", s.EmployeePurchaseCatalog().Where(o => shop.RetailKind == "computer"
                 ? o.Kind == PurchaseGoodsKind.Part : o.Kind == PurchaseGoodsKind.Gift && RetailShopTypes.Sells(shop.RetailKind, o.Id))
                 .Select(o => o.Source.Name).Distinct().Take(2));
-            return ShopEventScene(template, shop, $"李秀兰来看看{ShopTitle(shop)}，顺便问你刚接手铺面有没有什么不清楚的。",
-                ChooseConversation("问下次交租日", personId, s => $"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。你记在日历上，省得到时忙忘了。", s =>
+            return ShopEventScene(template, shop, $"李秀兰推开{ShopTitle(shop)}的门，伸手试了试门轴。「这门还响呢。刚接手吧，有什么没弄懂的，当面问。」",
+                ChooseConversation("问下次交租日", personId, s => $"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。写下来啊。到时候你忙你的，我照日子来。", s =>
                 {
                     Mark();
                     s.Meet(personId, 22);
                     return "已存下李秀兰的号码。";
                 }),
                 ChooseConversation("问问附近去哪儿进货", personId, s => SupplySources(s) is { Length: > 0 } sources
-                    ? $"你可以先去{sources}转一圈。问清楚起订量再下单，刚开店用不着把每样货都备满。"
+                    ? $"你可以先去{sources}转一圈。问清楚起订量再下单，铺子刚开，先少拿两样。看客人真买什么，再回来补。"
                     : "附近有些店也做批发。你告诉我想进什么货，回头我帮你留意一下。", s =>
                 {
                     Mark();
@@ -930,9 +930,9 @@ namespace PCShopSell.Core.Session
         {
             var shop = ShopAt(CurrentPlace) ?? InspectionShop();
             if (shop == null) return null;
-            return ShopEventScene(template, shop, $"张绍文下班后到{ShopTitle(shop)}歇脚，问你有空聊两句吗？",
+            return ShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」",
                 ChooseConversation("就在店里坐会儿 · 15 分钟", Npcs.Zhang,
-                    _ => "下班从你店门口过，见灯还亮着，就想进来坐会儿。这条街晚上安静得多，白天的事聊一聊，也就放下了。", s =>
+                    _ => "我想在你这儿坐会儿。今天讲了四遍同一道题，最后一排还问我第几页。好了，不讲那题了，你今天卖出什么了？", s =>
                 {
                     s.EventRest(15);
                     s.AddRelation(Npcs.Zhang, 2);

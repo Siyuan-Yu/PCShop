@@ -39,7 +39,7 @@ namespace PCShopSell.Game
         public bool InInterior => Session != null && Session.InPlayerShop&&!Session.IsDedicatedVenue(Session.CurrentPlace);
         /// <summary>在自己的出租屋里（真实的小屋，不是街上弹窗）。</summary>
         public bool InHome => Session != null && Session.CurrentPlace != null && Session.CurrentPlace == Session.Home;
-        // 米家在街边打开购买窗口，不使用可走动的店内场景。
+        // 新桥数码在街边打开购买窗口，不使用可走动的店内场景。
         private bool VisitingShop => Session?.CurrentPlace is Place p && !Session.InPlayerShop &&
             p.Business == Gifts.TobaccoBusiness;
         /// <summary>在任意室内场景（店里或家里）：街道隐藏，镜头跟着老板。</summary>
@@ -49,6 +49,9 @@ namespace PCShopSell.Game
         private CameraRig _rig;
         private DayNightLighting _lighting;
         private CityRainView _rain;
+        private AmbientFx _ambient;
+        /// <summary>氛围粒子（灰尘、蒸汽、落叶…）；世界还没建好时为 null。</summary>
+        internal AmbientFx Ambient => _ambient;
         private AvatarView _avatar;
         private PoliceView _police;
         private CrowdView _crowd;
@@ -127,10 +130,15 @@ namespace PCShopSell.Game
             _rain = new GameObject("CityRain").AddComponent<CityRainView>();
             _rain.transform.SetParent(transform, false);
             _rain.Initialize(Cam);
+            if (_ambient != null) Kill.It(_ambient.gameObject);
+            _ambient = new GameObject("AmbientFx").AddComponent<AmbientFx>();
+            _ambient.transform.SetParent(transform, false);
+            _ambient.Initialize(Cam);
 
             _actors = new GameObject("Actors").transform;
             _avatar = new AvatarView(_actors);
             Interior = new ShopInteriorView(_actors, City.PlayerShop().Size);
+            Interior.SalePaid = OnSalePaid;
             HomeRoom = new HomeRoomView(_actors);
             Ui ??= new GameUi(this);
         }
@@ -173,6 +181,7 @@ namespace PCShopSell.Game
             EnsureInterior(s.PlayerShop.Size, DistrictRoomArt.District(s.City, s.CurrentShop.Place.StreetId));
 
             Session = s;
+            PlayerCharacterModel.UseIdentity(s.Identity);
             s.DeferRestAdvances = true;
             s.TimeAdvanceStarted += Ui.ShowTimeAdvance;
             Ui.HideTimeAdvance();
@@ -237,11 +246,13 @@ namespace PCShopSell.Game
 
         // ---------- 对 UI 暴露的操作 ----------
 
-        public void NewGame() => EnterGame(() =>
+        public void NewGame() => EnterGame(() => Ui.CreateCharacter(identity =>
         {
-            StartSession(NewSession());
+            var session = NewSession();
+            session.InitializeCharacter(identity);
+            StartSession(session);
             Ui.ShowOpeningCinematic();
-        });
+        }));
 
         internal void EnterGame(Action enter)
         {
@@ -767,6 +778,7 @@ namespace PCShopSell.Game
             if (scooterTutorialPaused && !initialize)
             {
                 _rain.SetPaused(true);
+                _ambient?.SetPaused(true);
                 return;
             }
             if (!scooterTutorialPaused && !_communityRevealActive) _worldVisualTime += dt;
@@ -809,6 +821,11 @@ namespace PCShopSell.Game
             {
                 Interior.SetCeilingMeshesHidden(Placing || PetFocusActive);
                 Interior.Update(Session, worldDt, dt);
+                if (_celebrateNewShop && Interior.HasCounter)
+                {
+                    _celebrateNewShop = false;
+                    AmbientFx.Confetti(Interior.CounterWorld - Vector3.up * 1.2f, 30);
+                }
             }
             UpdatePetFocus();
             if (InHome) HomeRoom.Update(Session, dt, Session.Clock.MinuteOfDay);
@@ -825,6 +842,8 @@ namespace PCShopSell.Game
             {
                 _wasRoomKind = RoomKind;
                 SnapCamera();
+                // 进店 / 回家 / 出门时镜头是瞬间跳过去的：盖一层暗色再淡掉，不显得突兀。
+                if (!initialize) Ui?.SceneFade();
             }
             else if (!_communityRevealActive)
             {
@@ -835,16 +854,36 @@ namespace PCShopSell.Game
                 && venue.VenueInterior != null && venue.VenueInterior.activeInHierarchy;
             UpdateWeather(room || InPachinkoRoom, room || insideVenue);
             _rain.SetPaused(scooterTutorialPaused || _communityRevealActive);
+            _ambient?.SetPaused(scooterTutorialPaused || _communityRevealActive);
 
             bool chasing = Session.Police.AnyChasing;
             if (chasing && !_wasChasing) Ui.Toast("被交警发现了！");
             _wasChasing = chasing;
         }
 
+        /// <summary>当前所在房间的地面范围（世界坐标），不在店 / 家里时为 null。</summary>
+        private Bounds? RoomFloor()
+        {
+            if ((InHome || InVisit) && ActiveResidence != null)
+            {
+                var view = ActiveResidence;
+                return new Bounds(HomeRoomView.Origin + new Vector3(view.Width / 2, 1.2f, view.Depth / 2), new Vector3(view.Width, 2.4f, view.Depth));
+            }
+            if ((InInterior || VisitingShop) && Interior != null)
+                return new Bounds(ShopInteriorView.Origin + new Vector3(Interior.Width / 2, 1.2f, Interior.Depth / 2), new Vector3(Interior.Width, 2.4f, Interior.Depth));
+            return null;
+        }
+
+        /// <summary>冬天、没下雨的日子里每四天有一天飘雪（只是氛围，不影响玩法；游戏里的冬天气温只有十来度，所以不看气温）。</summary>
+        private bool IsSnowDay() => Session != null && !Session.CityIsRaining
+            && CityWeather.Season(Session.Clock.Now.TotalMinutes) == "冬"
+            && Session.Clock.Today.TotalDays % 4 == 1;
+
         private void UpdateWeather(bool room, bool sheltered)
         {
             bool raining = Session.CityIsRaining && !sheltered;
             _rain.Sync(raining);
+            _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay());
             float paintedDaylight = 0, heading = 0;
             Vector3 quarterCenter = Vector3.zero;
             if (!room && City.IsLakeCity && World.Places.TryGetValue("home",out var oldHome))
@@ -861,6 +900,7 @@ namespace PCShopSell.Game
                 _office?.Root.transform.eulerAngles.y ?? 0f,
                 (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
                 interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0);
+            _lighting.Breathe(Time.time);
             Ui.SetInteriorBackdrop(room || _office != null);
         }
 
@@ -1545,6 +1585,17 @@ namespace PCShopSell.Game
             if (!rebuild && Interior != null && Interior.Size == size && Interior.District == district) return;
             Interior?.Destroy();
             Interior = new ShopInteriorView(_actors, size, district);
+            Interior.SalePaid = OnSalePaid;
+        }
+
+        private bool _celebrateNewShop;
+
+        /// <summary>柜台收了钱：柜台上方飘一个 +¥ 并闪几颗小星星。</summary>
+        private void OnSalePaid(Vector3 counterLabel, Money spend)
+        {
+            if (!InInterior || Session == null || spend.Cents <= 0) return;
+            AmbientFx.Sparkle(counterLabel - Vector3.up * 1.1f);
+            Ui?.SaleFloat(counterLabel, spend);
         }
 
         private void EnsureActiveShopRoom() => EnsureInterior(Session.PlayerShop.Size,
@@ -1568,6 +1619,7 @@ namespace PCShopSell.Game
         private void OnShopExpanded(PCShopSell.Core.Shop.ShopSize size)
         {
             EnsureInterior(size, DistrictRoomArt.District(City, Session.CurrentShop.Place.StreetId), true);
+            _celebrateNewShop = true;
             SyncCrowdDoor();
             SnapCamera();
         }

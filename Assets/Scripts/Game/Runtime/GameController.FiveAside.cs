@@ -14,14 +14,14 @@ namespace PCShopSell.Game
         private bool _footballNavigation, _footballAbandoned;
         private int _footballContact;
 
-        internal void StartFiveAside()
+        internal void StartFiveAside(bool league = false)
         {
-            if (_footballMatch != null || !Session.BeginFiveAside()) return;
+            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside())) return;
             _footballSession = Session;
             try
             {
                 Ui.CloseAllWindows();
-                _footballPitch = new FiveAsidePitch(transform, Cam);
+                _footballPitch = new FiveAsidePitch(transform, Cam, Session.PlayingSeason?.Squad, Session.PlayingRound?.Rival ?? 0);
                 _footballMatch = new FiveAsideMatch();
                 _footballRemainder = 0;
                 _footballAbandoned = false;
@@ -38,6 +38,7 @@ namespace PCShopSell.Game
             }
             catch
             {
+                _footballSession.CancelFiveAsideSetup();
                 ReleaseFiveAside();
                 throw;
             }
@@ -93,13 +94,18 @@ namespace PCShopSell.Game
             if (_footballMatch == null || (!_footballMatch.Finished && !_footballAbandoned)) return;
             var session = _footballSession;
             int minutes = _footballMatch.CityMinutes;
-            ReleaseFiveAside(minutes);
+            var season = session.PlayingSeason;
+            ReleaseFiveAside(minutes, _footballMatch.Goals[0], _footballMatch.Goals[1], _footballAbandoned);
             _autosaveDue = true;
             if (Session == session && !session.IsGameOver && session.PendingEvent == null &&
-                session.CurrentPlace?.Id == GameSession.LifeFitnessPlace) Ui.OnEnteredPlace(session.CurrentPlace);
+                session.CurrentPlace?.Id == CityLifeCatalog.FiveAsideVenueId)
+            {
+                if (season == null) Ui.OnEnteredPlace(session.CurrentPlace);
+                else Ui.ShowLeagueResult(season);
+            }
         }
 
-        private void ReleaseFiveAside(int minutes = 0)
+        private void ReleaseFiveAside(int minutes = 0, int goals = 0, int conceded = 0, bool retired = true)
         {
             if (_footballSession == null) return;
             _footballPitch?.Close();
@@ -110,7 +116,7 @@ namespace PCShopSell.Game
             if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = _footballNavigation;
             var session = _footballSession;
             _footballSession = null;
-            session.EndFiveAside(minutes);
+            session.EndFiveAside(minutes, goals, conceded, retired);
         }
     }
 }

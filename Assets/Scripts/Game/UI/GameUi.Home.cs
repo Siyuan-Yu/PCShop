@@ -1185,7 +1185,7 @@ namespace PCShopSell.Game.UI
                 if (S.CanUseHomeWorkbench) return null;
                 if (!S.DebugHomeWorkbenchEnabled && !S.HomeWorkbenchInstalled)
                 {
-                    if (!S.OwnsHomeWorkbench) return S.HomeWorkbenchInTransit ? "居家办公台正在送货" : "到米家购买居家办公台";
+                    if (!S.OwnsHomeWorkbench) return S.HomeWorkbenchInTransit ? "居家办公台正在送货" : "到新桥数码购买居家办公台";
                     if (!S.CanDecorateCurrentResidence) return "到收货的住处安装";
                     if (S.FurnitureToPlace(false, GameSession.HomeWorkbenchId) == 0)
                         return "工作台不在当前住处，请到收货地址，或先把它存入这里的后仓。";
@@ -1281,10 +1281,11 @@ namespace PCShopSell.Game.UI
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;
             _myPortrait ??= new AvatarPreview(portrait: true);
             string outfit = S.Outfit.Id;
-            if (_myPortraitOutfit != outfit)
+            string portraitKey = outfit + "|" + S.Identity.Hair + "|" + S.Identity.Face + "|" + S.Identity.Brows + "|" + S.Identity.Eyes + "|" + S.Identity.Skin + "|" + S.Identity.HairRgb;
+            if (_myPortraitOutfit != portraitKey)
             {
                 _myPortrait.Render(outfit);
-                _myPortraitOutfit = outfit;
+                _myPortraitOutfit = portraitKey;
             }
             return _myPortrait.Texture;
         }
@@ -1326,7 +1327,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(info, 0, 280, 1);
             var layout = Ui.VList(info, 8, 5);
             layout.childAlignment = TextAnchor.MiddleLeft;
-            Line(info, "玩家", 38);
+            Line(info, S.Identity.Name, 32);
             double fame = S.HasShop ? S.PlayerShop.Reputation : 0;
             Line(info, $"名望 {fame:0.#} · {PersonStanding.Label(fame)}", 24, Ui.Accent).name = "MyStanding";
 

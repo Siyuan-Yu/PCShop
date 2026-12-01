@@ -14,7 +14,7 @@ namespace PCShopSell.Game.Runtime
         private readonly Transform _court, _stage, _ball, _player, _keeper, _net;
         private readonly Transform _guide, _reticle;
         private readonly Transform[] _dashes = new Transform[14];
-        private readonly List<GameObject> _basketballProps = new List<GameObject>();
+        private readonly List<GameObject> _hiddenProps = new List<GameObject>();
         private readonly Camera _camera;
         private readonly FigureMotion _playerMotion, _keeperMotion;
         private readonly float _goalZ, _spotZ;
@@ -26,8 +26,8 @@ namespace PCShopSell.Game.Runtime
             _spotZ = _goalZ - FootballGoalDistance;
             foreach (Transform child in _court)
             {
-                if (!child.gameObject.activeSelf || !BasketballProp(child.name)) continue;
-                _basketballProps.Add(child.gameObject);
+                if (!child.gameObject.activeSelf || !CameraObstruction(child.name)) continue;
+                _hiddenProps.Add(child.gameObject);
                 child.gameObject.SetActive(false);
             }
 
@@ -35,7 +35,7 @@ namespace PCShopSell.Game.Runtime
             _net = Child(_stage, "GoalNet");
             _net.localPosition = FieldPoint(0, 0, _goalZ);
             BuildGoal(_stage, _net);
-            BuildMarkings();
+            BuildMarkings(_stage, _goalZ, _spotZ);
             _ball = BuildBall(_stage);
 
             var shooter = Prims.Figure(_stage, "PenaltyPlayer", ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player);
@@ -150,7 +150,7 @@ namespace PCShopSell.Game.Runtime
                 _stage.gameObject.SetActive(false);
                 Kill.It(_stage.gameObject);
             }
-            foreach (var prop in _basketballProps)
+            foreach (var prop in _hiddenProps)
                 if (prop != null) prop.SetActive(true);
         }
 
@@ -188,16 +188,29 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        private void BuildMarkings()
+        internal static void BuildPracticeGround(Transform root, float width, float depth)
+        {
+            Prims.Box(root, "PracticeTurf", new Vector3(0,.11f,depth/2), new Vector3(width-1,.04f,depth-.4f),
+                DistrictFinishes.Tile("venueFairway", new Vector2(width/4,depth/4), ArtDirection.Hex("84AB86")));
+            var layout = Child(root, "PenaltyEquipment");
+            var net = Child(layout, "GoalNet");
+            float goal = depth - 2.1f, spot = goal - FootballGoalDistance;
+            net.localPosition = FieldPoint(0,0,goal);
+            BuildGoal(layout, net);
+            BuildMarkings(layout, goal, spot);
+            BuildBall(layout).localPosition = FieldPoint(0,FootballBallRadius,spot);
+        }
+
+        private static void BuildMarkings(Transform stage, float goal, float spot)
         {
             const float halfWidth = 4.2f;
             const float depth = 3.9f;
             var paint = Mats.Unlit(ArtDirection.Cream);
             foreach (float x in new[] { -halfWidth, halfWidth })
-                Prims.Box(_stage, "PenaltyAreaLine", FieldPoint(x, 0, _goalZ - depth / 2), new Vector3(.075f, .017f, depth), paint);
-            foreach (float z in new[] { _goalZ, _goalZ - depth })
-                Prims.Box(_stage, "PenaltyAreaLine", FieldPoint(0, 0, z), new Vector3(halfWidth * 2, .017f, .075f), paint);
-            Prims.Shape(PrimitiveType.Cylinder, _stage, "PenaltySpot", FieldPoint(0, 0, _spotZ), new Vector3(.24f, .012f, .24f), paint);
+                Prims.Box(stage, "PenaltyAreaLine", FieldPoint(x, 0, goal - depth / 2), new Vector3(.075f, .017f, depth), paint);
+            foreach (float z in new[] { goal, goal - depth })
+                Prims.Box(stage, "PenaltyAreaLine", FieldPoint(0, 0, z), new Vector3(halfWidth * 2, .017f, .075f), paint);
+            Prims.Shape(PrimitiveType.Cylinder, stage, "PenaltySpot", FieldPoint(0, 0, spot), new Vector3(.24f, .012f, .24f), paint);
         }
 
         internal static Transform BuildBall(Transform stage)
@@ -220,9 +233,8 @@ namespace PCShopSell.Game.Runtime
 
         private static Vector3 FieldPoint(float x, float y, float z) => new Vector3(x, SurfaceY + y, z);
 
-        private static bool BasketballProp(string name) => name is "Basketball" or "HoopPost" or "Backboard" or "CenterLine"
-            or "EntranceFascia" or "SignSupportLeft" or "SignSupportRight" or "Painted lettering"
-            || name.StartsWith("Court markings and open hoop net", System.StringComparison.Ordinal);
+        private static bool CameraObstruction(string name) => name is "PenaltyEquipment" or "EntranceFascia"
+            or "SignSupportLeft" or "SignSupportRight" or "Painted lettering";
 
         private static Transform Child(Transform parent, string name)
         {

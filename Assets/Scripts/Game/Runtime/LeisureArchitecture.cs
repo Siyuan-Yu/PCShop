@@ -264,7 +264,7 @@ namespace PCShopSell.Game.Runtime
                             m.Box(V(side*(w*.5f+.016f),.15f+row*.14f,z),.028f,.12f,.31f,Finish("quarterClay","B6947F"));
                         }
                 }
-                foliage.Build(root,"城郊屋面花槽");
+                foliage.Build(root,"旧塔屋面花槽");
             }
             if(song) foreach(int side in new[]{-1,1})
                 m.Box(V(side*w*.35f,h+.80f,d*.75f),w*.18f,1.17f,d*.3f,Roof(p,4,3));

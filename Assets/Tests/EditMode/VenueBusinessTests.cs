@@ -18,13 +18,14 @@ namespace PCShopSell.Tests
             {
                 var data = seed.CreateSave();
                 data.shopState = 1;
-                data.leasePlace = "life_court";
+                data.districtProgress = new DistrictProgress { UnlockedTier = 1 };
+                data.leasePlace = CityLifeCatalog.BasketballVenueId;
                 data.leaseRentCents = 100000;
                 data.leaseDepositCents = 200000;
                 var s = GameSession.Load(city, data);
                 s.EventsEnabled = false;
                 s.PlayerShop.Reputation = 100;
-                GameSessionTests.Teleport(s, "life_court");
+                GameSessionTests.Teleport(s, CityLifeCatalog.BasketballVenueId);
                 return s;
             }
         }
@@ -34,7 +35,7 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                Assert.AreEqual("我的篮球场",s.ShopTitle(s.CurrentShop));
+                Assert.AreEqual("我的桥东运动场",s.ShopTitle(s.CurrentShop));
                 Assert.False(s.SetShopMainCategory("clothing"));
                 Assert.False(s.PlayerShop.TradingEnabled);Assert.False(s.PlayerShop.IsOpen);
                 Assert.False(s.VenueOpen(s.CurrentPlace));Assert.IsNull(s.CurrentShop.Employee,"原教练不自动受雇");
@@ -77,7 +78,7 @@ namespace PCShopSell.Tests
                     Assert.AreEqual(2,loaded.PlayerShop.Stock.GoodsCount("flower_rose"));
                     Assert.AreEqual(s.CurrentShop.Layout.Count,loaded.CurrentShop.Layout.Count);Assert.False(loaded.PlayerShop.TradingEnabled);
                     CollectionAssert.AreEqual(s.PlayerShop.DisplayPcs,loaded.PlayerShop.DisplayPcs,"原展示整机继续保留，不能因场馆迁移而自动拆除");
-                    Assert.NotNull(loaded.VenueOperation("life_court"));
+                    Assert.NotNull(loaded.VenueOperation(CityLifeCatalog.BasketballVenueId));
                 }
             }
         }
@@ -94,7 +95,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(CityActivityPhase.Completed,activity.State,activity.EndReason);
                 Assert.AreEqual(0,activity.EntryCostCents);Assert.AreEqual(cash,s.Ledger.Balance);
                 Assert.Less(s.Player.Energy,energy);Assert.Greater(s.Clock.Now.TotalMinutes,time.TotalMinutes);
-                Assert.AreEqual(0,s.VenueOperation("life_court").TotalRevenueCents);
+                Assert.AreEqual(0,s.VenueOperation(CityLifeCatalog.BasketballVenueId).TotalRevenueCents);
                 StringAssert.Contains("支出 ¥0",activity.SettlementSummary);
             }
         }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -213,6 +213,7 @@ namespace PCShopSell.Core.Session
         /// </summary>
         private void CheckCalendarReminders(GameTimestamp from, GameTimestamp to)
         {
+            AdvanceSportSeasons(from.TotalMinutes, to.TotalMinutes);
             CheckExpoCalendarReminders(from.TotalMinutes, to.TotalMinutes);
             if (!HasCalendar) return;
             long f = from.TotalMinutes, t = to.TotalMinutes;

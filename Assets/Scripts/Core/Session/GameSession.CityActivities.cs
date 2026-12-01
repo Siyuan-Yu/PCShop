@@ -247,6 +247,7 @@ namespace PCShopSell.Core.Session
             if(travel>=int.MaxValue/4)return "目的地路线不可达";
             if(Clock.Now.TotalMinutes+routeMinutes>start+15)return "按真实路线来不及到达，请选择稍晚时段";
             long occupiedFrom=start-travel,occupiedUntil=end+travel;
+            if (OrganizedRaceOverlaps(occupiedFrom, occupiedUntil)) return "这段时间已安排赛车比赛";
             foreach(var existing in _cityActivities.Where(a=>a.Active))
             {
                 if(!City.HasPlace(existing.VenueId))continue;

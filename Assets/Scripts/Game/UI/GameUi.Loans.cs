@@ -111,7 +111,7 @@ namespace PCShopSell.Game.UI
             string blocker = S.AppBlocker(PhoneApps.Loans);
             if (blocker != null)
             {
-                Toast(S.HasSmartphone ? blocker : "没有智能手机，借款和还款请到「城郊银行」柜台办理。");
+                Toast(S.HasSmartphone ? blocker : "没有智能手机，借款和还款请到「旧塔支行」柜台办理。");
                 return;
             }
             var draft = new PhoneLoanDeskDraft { Amount = _loanAmountYuan.ToString(), ShowRecords = showRecords };

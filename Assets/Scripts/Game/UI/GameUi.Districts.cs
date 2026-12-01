@@ -63,7 +63,7 @@ namespace PCShopSell.Game.UI
             title.Anchor(.19f, .12f, .81f, .32f, 0, 0, 0, 0);
             _communityRevealTitle = title.gameObject.AddComponent<CanvasGroup>();
             _communityRevealTitle.alpha = 0;
-            var text = Ui.Label(title, "<size=28>第二章</size>\n社区已解锁", 56, TextAnchor.MiddleCenter, Color.white);
+            var text = Ui.Label(title, "<size=28>第二章</size>\n桥东已开放", 56, TextAnchor.MiddleCenter, Color.white);
             text.fontStyle = FontStyle.Bold;
             text.rectTransform.Fill(16);
             var hint = Ui.Label(_communityRevealOverlay, "Esc 跳过", 16, TextAnchor.MiddleRight, Color.white);
@@ -133,14 +133,14 @@ namespace PCShopSell.Game.UI
             {
                 if (S.FirstChapterTrialCompleted)
                 {
-                    Para(content, "试玩主线已完成 · 可以留在城郊继续经营。", 18, Ui.Good);
+                    Para(content, "试玩主线已完成 · 可以留在旧塔继续经营。", 18, Ui.Good);
                     return;
                 }
                 if (S.DistrictInvitationStatus == null)
                 {
                     if (GameSession.FirstChapterTrial && S.CurrentQuest()?.Target != QuestTarget.CommunityGoal)
                     {
-                        Line(content, "城郊试玩主线", 19, Ui.Accent);
+                        Line(content, "旧塔试玩主线", 19, Ui.Accent);
                         ProgressLine(content, Quests.Get("community_goal"), 16);
                     }
                     return;
@@ -161,7 +161,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if(_districtStoryWindow!=null){_districtStoryWindow.Rebuild();return;}
-            _districtStoryWindow=OpenWindow(GameSession.FirstChapterTrial ? "城郊经营目标" : "主线 · 街区引荐",820,700,w=>
+            _districtStoryWindow=OpenWindow(GameSession.FirstChapterTrial ? "旧塔经营目标" : "主线 · 街区引荐",820,700,w=>
             {
                 var node=S.CurrentDistrictNode;var state=S.DistrictStoryState;
                 Line(w.Content,"道路已开放至："+GameSession.DistrictName(S.DistrictAccessTier),20,Ui.Good);
@@ -170,8 +170,8 @@ namespace PCShopSell.Game.UI
                     if (S.FirstChapterTrialCompleted)
                     {
                         Para(w.Content, "试玩主线已完成", 24, Ui.Good);
-                        Para(w.Content, "已达成：城郊至少 5 家开业门店、自有现金 100 万元、无未偿还贷款。", 18);
-                        Para(w.Content, "你可以继续在城郊经营。后续片区在完整版中开放。", 18);
+                        Para(w.Content, "已达成：旧塔至少 5 家开业门店、自有现金 100 万元、无未偿还贷款。", 18);
+                        Para(w.Content, "你可以继续在旧塔经营。后续片区在完整版中开放。", 18);
                         Ui.Size(Ui.Button(w.Content, "继续经营", w.Close, 18, Ui.ButtonHot), -1, 42);
                         return;
                     }
@@ -202,7 +202,7 @@ namespace PCShopSell.Game.UI
                     }
                     else Para(body,state.MeetingNodeId==node.Id
                         ? (S.AtCurrentDistrictMeeting?"你已到达会面点，请留意下方约定时间。":"已约好见面。请按约定前往，双方到场后再交谈。")
-                        : node.Id=="community.trial" ? "唐蔚会到城郊中介旁收取图页。若她还在忙，请关闭窗口等待约见安排。" : node.Id=="community.meeting" ? "联系陈启明，请他帮忙约唐蔚出来。" : "联系对方约好时间，再前往会面点。",19);
+                        : node.Id=="community.trial" ? "唐蔚会到安居房产·旧塔店旁收取图页。若她还在忙，请关闭窗口等待约见安排。" : node.Id=="community.meeting" ? "联系陈启明，请他帮忙约唐蔚出来。" : "联系对方约好时间，再前往会面点。",19);
                     if(state.MeetingNodeId==node.Id)Para(body,S.DistrictMeetingDescription,17,Ui.Good);
                     if(state.MeetingNodeId==node.Id)Para(body,S.DistrictNodeTerms,17);
                 }
@@ -211,7 +211,7 @@ namespace PCShopSell.Game.UI
                     var contact=node.Id=="community.trial"?null:S.DistrictMeetingContact ?? DistrictNavigationContact(node.People);
                     if(contact!=null)BuildDistrictPersonNavigation(body,contact, allowPhone: true);
                     if (node.Id == "community.trial" && S.City.HasPlace(node.PlaceId))
-                        Ui.Size(Ui.Button(body, "前往城郊中介等候", () => NavigateToDistrictMeeting(node.PlaceId),
+                        Ui.Size(Ui.Button(body, "前往安居房产·旧塔店等候", () => NavigateToDistrictMeeting(node.PlaceId),
                             18, Ui.ButtonHot), -1, 44);
                 }
                 if(node.Id!="community.search"&&state.MeetingNodeId==node.Id&&!S.AtCurrentDistrictMeeting)
@@ -438,7 +438,7 @@ namespace PCShopSell.Game.UI
         private string DistrictConversationResult(DistrictNarrativeNode node, string personId) => node.Id switch
         {
             "community.meeting" => "那就拜托你了。先去问问李秀兰吧，那几个箱子托给了谁，她最清楚。",
-            "community.clue" => "远航和维成的号码给你发过去了。哪天你想去公园走走，跟我说一声。",
+            "community.clue" => "远航和维成的号码给你发过去了。你哪天想去旧塔小公园，叫我一声。",
             "community.trial" => DistrictCharacterLine(node, personId) ?? "三页都齐了。谢谢你，我这就把那些小店补进名册。",
             _ => "好，那就这么定了。"
         };
@@ -524,7 +524,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
 
-            void SharePlans() => ctx.Show("我想去城郊公园走走，远航想约你在街坊餐厅吃顿饭。维成爱淘旧物，你陪他去青湾旧物市场逛一趟，挑件合他心意的东西送他。",
+            void SharePlans() => ctx.Show("我想去旧塔小公园走走，远航想约你在街坊餐厅吃顿饭。维成爱淘旧物，你陪他去青湾旧物市场逛一趟，挑件合他心意的东西送他。",
                 new TalkOpt { Label = "记下联系方式", Hot = true, Act = finish });
             ctx.Show("那天要清空屋子，东西太多，人又都往不同地方走。三张图后来我、林远航、周维成各收了一张。",
                 new TalkOpt { Label = "为什么分开保管？", Act = () =>
@@ -547,14 +547,14 @@ namespace PCShopSell.Game.UI
             {
                 var body=Ui.Scroll(w.Content,560);
                 Para(body,"可直接选择任意一段：自动完成此前主线、开放此前区域、补齐本段门店与资金，并立即收到邀请。回复消息后亲自验收本段任务，完成后才开放下一区域。",18);
-                string[] labels={"① 城郊 → 社区：5家店＋自有现金100万","② 社区 → 公园：品牌展会与订单交付","③ 公园 → 花园：企业竞标与三期交付"};
+                string[] labels={"① 旧塔 → 桥东：5家店＋自有现金100万","② 桥东 → 林荫里：品牌展会与订单交付","③ 林荫里 → 云庭：企业竞标与三期交付"};
                 for(int stage=1;stage<=3;stage++)
                 {
                     int chapter=stage;string why=S.DebugDistrictAcceptanceBlocker(stage);
                     Ui.Size(Ui.Button(body,labels[stage-1],()=>{S.DebugEnterDistrictAcceptance(chapter);w.Rebuild();},17,Ui.ButtonHot,why==null),-1,58).name="DistrictPrerequisites_"+stage;
                     if(why!=null)Line(body,why,15,Ui.Dim);
                 }
-                Para(body,"第一段准备5家城郊店和100万元自有现金；第二段准备6家社区店、3000万元净资产和真实品牌；第三段准备公园供货店、知名度100的品牌和10万元周转金。重复点击只补缺口，不重复创建门店，也不重置当前任务进度。",16);
+                Para(body,"第一段准备5家旧塔的店和100万元自有现金；第二段准备6家桥东的店、3000万元净资产和真实品牌；第三段准备林荫里的供货门店、知名度100的品牌和10万元周转金。重复点击只补缺口，不重复创建门店，也不重置当前任务进度。",16);
                 Para(body,"后两段验收会准备3种商品各至少150件。第三段仅跳过行业月营收的入场门槛，不生成虚构营业收入；参展、签约代言人、竞标和交付仍由玩家完成。",16,Ui.Warn);
                 BuildCommunityConditionsCheat(body,w.Rebuild);
                 Line(body,"当前通行："+GameSession.DistrictName(S.DistrictAccessTier),18,Ui.Good);

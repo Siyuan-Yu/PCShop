@@ -26,7 +26,7 @@ namespace PCShopSell.Tests
             Assert.True(s.OpeningMealTutorialPending);
             var listing=s.Listings.Where(l=>l.Size==ShopSize.Small && l.OpenDay<=0
                 && s.DistrictAccessBlocker(city.GetPlace(l.PlaceId))==null).OrderBy(l=>s.LeaseCost(l).Cents).FirstOrDefault();
-            Assert.NotNull(listing,"新档须有可立即租用的城郊小店");
+            Assert.NotNull(listing,"新档须有可立即租用的旧塔小店");
             var rows=new System.Collections.Generic.List<string>{"种子\t店型\t铺位\t初始现金\t签约报价\t每周租金\t必需家具原价\t扣租赁和家具后余额（未扣运输、进货、生活费）"};
             foreach(string kind in new[]{"computer","restaurant","clothing","models","secondhand",PetShopCatalog.ShopKind})
             {

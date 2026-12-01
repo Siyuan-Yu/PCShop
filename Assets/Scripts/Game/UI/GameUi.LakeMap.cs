@@ -17,7 +17,7 @@ namespace PCShopSell.Game.UI
         {
             if (S == null || _ctrl.World == null || (_lakeMapWindow != null && !_lakeMapWindow.Closed)) return;
             var page = new LakeMapPage(this);
-            _lakeMapWindow = CenterPhoneApp(OpenWindow("湖城地图", 1790, 850, page.Build,
+            _lakeMapWindow = CenterPhoneApp(OpenWindow("青湾地图", 1790, 850, page.Build,
                 onClosed: () => _lakeMapWindow = null, scrollContent: false));
         }
 
@@ -252,7 +252,11 @@ namespace PCShopSell.Game.UI
                 _chosen = _badges.Find(b => b.Place == _selected);
                 string blocked = Session.CityDestinationTravelBlocker(_selected, out int minutes, out var fare);
                 _details.text = _selected == null ? "选择一个地点" : "<b>" + Session.PlaceTitle(_selected)
-                    + "</b>　" + (blocked ?? (Session.CurrentVehicle.Name + " · 约 " + minutes + " 分钟"
+                    + "</b>　" + (_selected.Id switch {
+                        CityLifeCatalog.PenaltyVenueId => "足球射门　",
+                        CityLifeCatalog.FiveAsideVenueId => "篮球 / 五人制足球　",
+                        _ => ""
+                    }) + (blocked ?? (Session.CurrentVehicle.Name + " · 约 " + minutes + " 分钟"
                     + (fare.IsPositive ? " · " + fare : "")));
                 _go.interactable = _routeButton.interactable = blocked == null;
                 _path = _showRoute && blocked == null ? Session.DestinationRoutePoints(_selected) : Array.Empty<MapPoint>();

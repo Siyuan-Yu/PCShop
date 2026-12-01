@@ -22,7 +22,7 @@ namespace PCShopSell.Core.Session
             {
                 if(IsGameOver)return "当前不能创办公司";
                 if(HasMcn)return "已经成立MCN公司";
-                if(City.IsLakeCity&&DistrictAccessTier<2)return "进入公园阶段后才能开办自己的MCN公司";
+                if(City.IsLakeCity&&DistrictAccessTier<2)return "林荫里开放后可开办自己的 MCN 公司";
                 if(!HasShop||PlayerShop.Reputation<25)return "需要自己的门店和名望25";
                 if(Ledger.Balance<PCShopSell.Core.Common.Money.FromYuan(50000))return "成立公司需要¥50,000";
                 return null;
@@ -31,13 +31,13 @@ namespace PCShopSell.Core.Session
         public string KolContactBlocker(string person)
         {
             if(!BrandPeople.Contains(person)&&KolMarket.Get(person)==null)return "没有这位合作创作者";
-            return City.IsLakeCity&&!IsMet(person)?"先去社区澄光传媒认识对方、交换业务名片":null;
+            return City.IsLakeCity&&!IsMet(person)?"先去桥东的澄光传媒认识对方、交换业务名片":null;
         }
         private string McnVisitBlocker()
         {
             if(IsGameOver||IsWorking||_sleeping||CityActivityExclusive)return "请先结束当前工作或活动";
-            if(DistrictAccessTier<1)return "先进入社区阶段";
-            if(CurrentPlace?.Id!=CommunityMcnId)return "请到社区MCN联合接待处找公司人事办理";
+            if(DistrictAccessTier<1)return "先开放桥东";
+            if(CurrentPlace?.Id!=CommunityMcnId)return "请到桥东 MCN 联合接待处找公司人事办理";
             if(!IsPlaceOpen(CurrentPlace))return "MCN接待时间09:00—18:00";
             return null;
         }

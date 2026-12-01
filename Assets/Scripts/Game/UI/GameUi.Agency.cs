@@ -500,7 +500,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 animateSelection = false;
-                string carShopHint = S.DistrictAccessTier < 1 ? "解锁社区后可到中介签分店合同" : "请在中介的「委托店长开店」办理";
+                string carShopHint = S.DistrictAccessTier < 1 ? "桥东开放后，到中介签分店合同" : "请在中介的「委托店长开店」办理";
                 var carShop = Ui.Size(Ui.Button(w.Content, "二手车行 · " + carShopHint, null, 17, interactable: false), -1, 42);
                 carShop.name = "OpeningKind_cars";
                 ItemButtonPortrait(carShop, "vehicle:c_city", 34);

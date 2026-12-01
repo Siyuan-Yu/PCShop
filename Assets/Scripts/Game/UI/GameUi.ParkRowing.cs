@@ -18,7 +18,7 @@ namespace PCShopSell.Game.UI
                 if (S.StrokeParkRowing(right)) SoundFx.Play(Sfx.Paddle);
             }
             CloseAllWindows();
-            _parkRowingWindow = OpenWindow("宜居社区公园 · 划船", 1920, 1080, w =>
+            _parkRowingWindow = OpenWindow("桥东公园 · 划船", 1920, 1080, w =>
             {
                 var texture = Resources.Load<Texture2D>("EventCg/community_park_rowing");
                 var stage = Ui.Rect(w.Content, "RowingLake").Fill();
@@ -48,7 +48,7 @@ namespace PCShopSell.Game.UI
                     else S.ReturnParkRowingToDock();
                 }
 
-                var header = BuildLeisureHeader(w, "宜居社区公园 · 划船", "收桨靠岸", DockOrFinish);
+                var header = BuildLeisureHeader(w, "桥东公园 · 划船", "收桨靠岸", DockOrFinish);
                 var dock = header.GetComponentInChildren<Button>();
                 var dockText = dock.GetComponentInChildren<Text>();
                 var panel = Ui.FlatPanel(w.Content, "RowingControls", Ui.PanelBg).rectTransform

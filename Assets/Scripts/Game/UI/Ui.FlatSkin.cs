@@ -360,9 +360,62 @@ namespace PCShopSell.Game.UI
             private Color _enabledInk;
             private Color? _requestedFill;
 
+            private UiFx.PressFx _fx;
+            private bool _hover, _down;
+
+            public override void OnPointerEnter(PointerEventData eventData)
+            {
+                base.OnPointerEnter(eventData);
+                _hover = true;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerExit(PointerEventData eventData)
+            {
+                base.OnPointerExit(eventData);
+                _hover = _down = false;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerDown(PointerEventData eventData)
+            {
+                base.OnPointerDown(eventData);
+                if (eventData.button == PointerEventData.InputButton.Left) _down = true;
+                RefreshPressFx();
+            }
+
+            public override void OnPointerUp(PointerEventData eventData)
+            {
+                base.OnPointerUp(eventData);
+                _down = false;
+                RefreshPressFx();
+            }
+
+            protected override void OnDisable()
+            {
+                base.OnDisable();
+                _hover = _down = false;
+                _fx?.Reset();
+            }
+
+            private void RefreshPressFx()
+            {
+                if (!UiFx.Enabled || !IsInteractable())
+                {
+                    _fx?.SetTarget(0);
+                    return;
+                }
+                _fx ??= new UiFx.PressFx(this);
+                _fx.SetTarget(_down ? -.05f : _hover ? .035f : 0f);
+            }
+
             public override void OnPointerClick(PointerEventData eventData)
             {
-                if (eventData.button == PointerEventData.InputButton.Left) PlayClick();
+                if (eventData.button == PointerEventData.InputButton.Left)
+                {
+                    PlayClick();
+                    if (image != null && image.sprite != null && image.sprite == _pillPlate) UiFx.MarkTab();
+                }
                 base.OnPointerClick(eventData);
             }
 
@@ -386,9 +439,16 @@ namespace PCShopSell.Game.UI
             public void ApplyFill(Color fill, bool amberSelected = false)
             {
                 if (_requestedFill == fill && _amberSelected == amberSelected) return;
+                bool existing = _requestedFill.HasValue;
+                bool wasHighlighted = existing && (_requestedFill == FlatRow || _requestedFill == ButtonHot);
                 _requestedFill = fill;
                 _amberSelected = amberSelected;
                 RefreshStyle();
+                bool highlighted = fill == FlatRow || fill == ButtonHot;
+                if (!highlighted || !UiFx.Enabled || !isActiveAndEnabled) return;
+                // 已有控件被切换成选中/强调：弹一下。重建出来的新标签在刚点过标签页时从略小弹出。
+                if (existing && !wasHighlighted) UiFx.Pop(transform, .08f, .26f);
+                else if (!existing && fill == FlatRow && UiFx.RecentTab) UiFx.PopIn(transform, .9f, .26f);
             }
 
             private void RefreshStyle()

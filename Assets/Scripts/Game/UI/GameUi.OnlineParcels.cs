@@ -39,7 +39,7 @@ namespace PCShopSell.Game.UI
                         Price = S.OnlinePrice(ParcelKind.Furniture, f.Id), Have = S.FurnitureInStock(f.Id) > 0 ? $"背包 ×{S.FurnitureInStock(f.Id)}" : "",
                     }).ToArray();
                 case 2:
-                    return Outfits.All.Where(x => x.Id != Outfits.Default).Select(o => new ParcelEntry
+                    return Outfits.All.Where(x => !x.StarterOnly).Select(o => new ParcelEntry
                     {
                         Key = "outfit:" + o.Id, Id = o.Id, Kind = ParcelKind.Outfit, Name = o.Name, Single = true,
                         Detail = $"魅力 +{o.CharmBonus} · {o.Description}", Price = S.OnlinePrice(ParcelKind.Outfit, o.Id),

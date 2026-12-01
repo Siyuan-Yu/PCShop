@@ -122,7 +122,16 @@ namespace PCShopSell.Game.UI
                 };
                 Ui.Label(_onsiteRoundResult, s.Message, 28, TextAnchor.MiddleCenter, resultColor)
                     .rectTransform.Anchor(0, .05f, 1, .62f, 12, 0, 12, 0);
+                // 命中 / 得分：结果卡弹入并喷一小簇礼花（同一回合重建窗口时不重复播）
+                int celebration = s.Round * 1000 + s.Number;
+                if (s.LastSportResult == OnsiteSportResult.Success && _onsiteCelebrated != celebration)
+                {
+                    _onsiteCelebrated = celebration;
+                    UiFx.PopIn(_onsiteRoundResult, .9f, .3f);
+                    UiFx.Confetti(_onsiteRoundResult, new Vector2(0, 10), 22);
+                }
             }
+            else _onsiteCelebrated = -1;
             var activityId = activity.Id;
             void QuitActivity()
             {

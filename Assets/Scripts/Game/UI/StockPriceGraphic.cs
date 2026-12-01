@@ -98,6 +98,8 @@ namespace PCShopSell.Game.UI
 
         public void Initialize(StockQuote[][] series, Color[] colors)
         {
+            // 刚打开窗口 / 刚点标签时从左到右画出来（幕布取背后深色底板的颜色）；紧凑的行内迷你图不做。
+            if (!_compact) UiFx.WipeIfFresh(rectTransform);
             _series = series;
             _colors = colors;
             raycastTarget = false;

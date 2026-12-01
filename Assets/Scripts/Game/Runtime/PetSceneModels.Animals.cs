@@ -24,23 +24,17 @@ namespace PCShopSell.Game.Runtime
             Color pink = new Color(.77f, .46f, .43f);
             Material coatMat = Mats.Lit(fur, 0), lightMat = Mats.Lit(cream, 0);
             Material darkMat = Mats.Lit(dark, 0), inkMat = Mats.Lit(Ink, 0), pinkMat = Mats.Lit(pink, 0);
-            float bodyY = dog ? .303f : .252f, bodyLength = dog ? .51f : .44f;
-            Vector3 bodySize = dog ? new Vector3(.292f, .31f, bodyLength) : new Vector3(.244f, .228f, bodyLength);
-            Ball(root, "Body", new Vector3(0, bodyY, -.025f), bodySize, coatMat);
-            Ball(root, "Chest", new Vector3(0, bodyY + .012f, dog ? .159f : .145f),
-                dog ? new Vector3(.218f, .278f, .17f) : new Vector3(.174f, .197f, .125f), lightMat);
-            if (dog)
-                Saddle(root, bodyY, bodySize, darkMat);
-            else if (tabby)
-                for (int i = 0; i < 3; i++)
-                {
-                    float z = -.145f + i * .101f;
-                    BackStripe(root, i, z, bodyY, bodySize, darkMat);
-                }
-
-            head = Joint(root, "PetHead", new Vector3(0, dog ? .438f : .351f, dog ? .231f : .205f));
+            var trunk = Joint(root, "Spine", Vector3.zero);
+            BuildTorso(trunk, dog, tabby, coatMat, darkMat);
+            Vector3 poll = new Vector3(0, dog ? .498f : .414f, dog ? .331f : .289f);
+            Vector3 brisket = new Vector3(0, dog ? .331f : .278f, dog ? .170f : .141f);
+            Vector3 neckAxis = poll - brisket;
+            var neck = Ball(trunk, "Neck", brisket + neckAxis*.48f,
+                new Vector3(dog ? .178f : .142f, neckAxis.magnitude + .115f, dog ? .188f : .152f),coatMat);
+            neck.transform.localRotation=Quaternion.FromToRotation(Vector3.up,neckAxis);
+            head = Joint(trunk, "PetHead", poll);
             var skull = Ball(head, "Head", Vector3.zero,
-                dog ? new Vector3(.288f, .295f, .278f) : new Vector3(.286f, .246f, .237f), coatMat);
+                dog ? new Vector3(.264f, .242f, .279f) : new Vector3(.277f, .236f, .240f), coatMat);
             if (dog)
             {
                 // 额头白线是头部同一曲面上的色块，不额外叠一张会浮起的贴片。
@@ -54,18 +48,18 @@ namespace PCShopSell.Game.Runtime
                 dog ? new Vector3(.046f, .034f, .029f) : new Vector3(.026f, .021f, .013f), dog ? inkMat : pinkMat);
             for (int side = -1; side <= 1; side += 2)
             {
-                Ball(head, "Eye", new Vector3(side * (dog ? .073f : .075f), dog ? .008f : -.003f, dog ? .122f : .103f),
+                Ball(head, "Eye", new Vector3(side * (dog ? .083f : .076f), dog ? .002f : -.003f, dog ? .109f : .103f),
                     new Vector3(dog ? .030f : .036f, dog ? .041f : .044f, .022f), inkMat);
                 if (dog)
                 {
-                    var ear = Ball(head, "FloppyEar", new Vector3(side * .135f, .010f, -.023f), new Vector3(.104f, .182f, .145f), darkMat);
-                    ear.transform.localRotation = Quaternion.Euler(-8, 0, side * 12);
+                    var ear = Ball(head, "FloppyEar", new Vector3(side * .124f, -.021f, -.018f), new Vector3(.081f, .189f, .136f), darkMat);
+                    ear.transform.localRotation = Quaternion.Euler(10, 0, -side * 8);
                 }
                 else
                 {
                     var ear = Joint(head, "Ear", new Vector3(side * .088f, .079f, -.014f));
                     ear.localRotation = Quaternion.Euler(-6, 0, -side * 15);
-                    ear.localScale = new Vector3(.107f, .135f, .078f);
+                    ear.localScale = new Vector3(.120f, .121f, .083f);
                     ear.gameObject.AddComponent<MeshFilter>().sharedMesh = EarMesh();
                     ear.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { coatMat, pinkMat };
                     for (int j = 0; j < 2; j++)
@@ -79,40 +73,55 @@ namespace PCShopSell.Game.Runtime
             legs = new Transform[4];
             for (int i = 0; i < 4; i++)
             {
-                float hipY = dog ? .278f : .229f;
+                bool hind = i < 2;
+                float hipY = dog ? .303f : .262f;
                 var hip = Joint(root, "PetHip", new Vector3((i % 2 == 0 ? -1 : 1) * (dog ? .096f : .078f), hipY,
                     (i < 2 ? -.170f : .155f)));
                 legs[i] = hip;
-                float segment = (hipY - .028f) * .56f;
-                float width = dog ? .079f : .060f;
+                float heel = hind ? (dog ? .068f : .050f) : 0;
+                float segment = (hipY - .028f - heel) * (hind ? .555f : .523f);
+                float width = dog ? .082f : .066f;
                 var knee = Joint(hip, "Knee", Vector3.down * segment);
                 var ankle = Joint(knee, "Ankle", Vector3.down * segment);
-                Ball(hip, "UpperLeg", Vector3.down * segment * .47f, new Vector3(width, segment * 1.32f, width * 1.16f), coatMat);
-                Ball(knee, "LowerLeg", Vector3.down * segment * .48f, new Vector3(width * .78f, segment * 1.25f, width * .83f), coatMat);
-                Ball(ankle, "Paw", new Vector3(0,-.007f,.012f), new Vector3(width, .042f, width * 1.38f), lightMat);
+                // A single tapered sleeve spans the knee; Skin blends it across both bones.
+                string legKey = (dog ? "Dog" : "Cat") + (hind ? "Thigh" : "Foreleg");
+                var limb = RingMesh(legKey, 16, 18, (t, angle) =>
+                {
+                    float top = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .16f, t));
+                    float thigh = Mathf.Exp(-Mathf.Pow((t - .27f) / .27f, 2));
+                    float radius = width * (.43f + (hind ? .48f : .25f) * thigh - .10f * t);
+                    radius *= top * Mathf.Sqrt(Mathf.Clamp01((1-t) / .10f));
+                    return new Vector3(radius * Mathf.Cos(angle), Mathf.Lerp(.080f, -2 * segment + .004f, t),
+                        radius * (hind ? 1.25f : 1.07f) * Mathf.Sin(angle));
+                });
+                Part(hip, "LegSleeve", limb, coatMat);
+                float toeLead = heel*.52f;
+                if (hind)
+                {
+                    var hock=Ball(ankle,"Hock",new Vector3(0,-heel*.46f,toeLead*.48f),
+                        new Vector3(width*.70f,heel*1.47f,width*.74f),coatMat);
+                    hock.transform.localRotation=Quaternion.Euler(-26,0,0);
+                }
+                Ball(ankle, "Paw", new Vector3(0,-heel-.005f,toeLead+.015f),
+                    new Vector3(width*1.05f,.046f,width*1.49f), Mats.Lit(Color.Lerp(fur,cream,.68f),0));
             }
-            tail = Joint(root, "TailPivot", new Vector3(0, dog ? .336f : .29f, dog ? -.26f : -.234f));
-            if (dog)
-                Tube(tail, "ShortTail", Vector3.zero, new Vector3(0, .055f, -.095f), .060f, darkMat);
-            else
+            tail = Joint(trunk, "TailPivot", new Vector3(0, dog ? .335f : .286f, dog ? -.234f : -.214f));
+            var tailMesh = RingMesh(dog ? "DogTail" : "CatTail", 24, 14, (t, angle) =>
             {
-                var elbow = new Vector3(0, .103f, -.085f);
-                var tip = new Vector3(0, .331f, -.065f);
-                Tube(tail, "TailBase", Vector3.zero, elbow + elbow.normalized * .015f, .045f, darkMat);
-                Tube(tail, "TailTip", elbow - (tip - elbow).normalized * .015f, tip, .043f, darkMat);
-                Ball(tail, "TailEnd", tip, Vector3.one * .043f, darkMat);
-                if (tabby)
-                    for (int i = 0; i < 2; i++)
-                    {
-                        Vector3 point = Vector3.Lerp(elbow, tip, .34f + i * .37f);
-                        var band = Ball(tail, "TailStripe", point, new Vector3(.044f, .022f, .044f), inkMat);
-                        band.transform.localRotation = Quaternion.FromToRotation(Vector3.up, tip - elbow);
-                    }
-            }
+                Vector3 Center(float u) => dog
+                    ? new Vector3(0, .08f*u, -.142f*u)
+                    : new Vector3(.020f*u*u, .30f*u+.024f*Mathf.Sin(u*Mathf.PI), -.174f*Mathf.Sin(u*Mathf.PI*.97f));
+                Vector3 tangent = (Center(t+.001f)-Center(t-.001f)).normalized;
+                Vector3 radial = Vector3.Cross(tangent, Vector3.right).normalized;
+                float radius = Mathf.Lerp(dog ? .040f : .037f, dog ? .032f : .018f, t);
+                radius *= Mathf.Sqrt(Mathf.Clamp01((1-t)/.08f));
+                return Center(t) + radius*(Vector3.Cross(radial,tangent)*Mathf.Cos(angle) + radial*Mathf.Sin(angle));
+            });
+            Part(tail, "Tail", tailMesh, dog ? darkMat : coatMat);
             // 全身只保留一只蒙皮 Renderer。同色部件跨关节共用一个子网格，
             // 四种毛色只替换材质；头、四个髋、尾仍由原动作独立驱动。
-            Skin(root, dog ? "Dog" : tabby ? "Tabby" : "Cat", head, tail, legs);
-            for (int i = 0; i < legs.Length; i++) PosePaw(legs[i], i, dog, 0, 0, 0);
+            Skin(root, trunk, dog ? "Dog" : tabby ? "Tabby" : "Cat", head, tail, legs);
+            for (int i = 0; i < legs.Length; i++) PlacePaw(legs[i], i, dog, legs[i].localPosition, RestPaw(legs[i].localPosition));
             return figure;
         }
 
@@ -127,11 +136,66 @@ namespace PCShopSell.Game.Runtime
             return joint;
         }
 
-        private static void Tube(Transform parent, string name, Vector3 from, Vector3 to, float width, Material material)
+        private static void Part(Transform parent, string name, Mesh mesh, params Material[] materials)
         {
-            var part = Prims.Shape(PrimitiveType.Cylinder, parent, name, (from + to) * .5f,
-                new Vector3(width, Vector3.Distance(from, to) * .5f, width), material);
-            part.transform.localRotation = Quaternion.FromToRotation(Vector3.up, to - from);
+            var part = Joint(parent, name, Vector3.zero);
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = materials;
+        }
+
+        private static Mesh RingMesh(string key, int rings, int sides, System.Func<float,float,Vector3> vertex,
+            System.Func<float,float,bool> marking = null)
+        {
+            if (AnimalMeshes.TryGetValue(key, out var cached)) return cached;
+            var points = new Vector3[(rings+1)*sides];
+            var coat = new List<int>();
+            var patch = new List<int>();
+            for (int i=0; i<=rings; i++)
+                for (int j=0; j<sides; j++)
+                {
+                    int a=i*sides+j, b=i*sides+(j+1)%sides;
+                    points[a]=vertex(i/(float)rings, j*2*Mathf.PI/sides);
+                    if (i==rings) continue;
+                    var faces = marking != null && marking((i+.5f)/rings, (j+.5f)*2*Mathf.PI/sides) ? patch : coat;
+                    faces.Add(a); faces.Add(b); faces.Add(a+sides);
+                    faces.Add(b); faces.Add(b+sides); faces.Add(a+sides);
+                }
+            var mesh = new Mesh { name=key, vertices=points, subMeshCount=marking==null ? 1 : 2 };
+            mesh.SetTriangles(coat,0);
+            if (marking!=null) mesh.SetTriangles(patch,1);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            AnimalMeshes.Add(key,mesh);
+            return mesh;
+        }
+
+        private static void BuildTorso(Transform root, bool dog, bool tabby, Material fur, Material marking)
+        {
+            // Rings broaden at the hips and shoulders, then draw in below the last rib.
+            bool Patch(float t,float a)
+            {
+                float up=Mathf.Sin(a);
+                if (dog) return t>.14f && t<.70f && a<Mathf.PI;
+                float stripe = Mathf.Repeat(t-.16f, .19f);
+                return t>.16f && t<.63f && stripe<.040f && up>.21f;
+            }
+            var mesh = RingMesh(dog ? "DogBody" : tabby ? "TabbyBody" : "CatBody", 54, 40, (t,a) =>
+            {
+                if (dog)
+                {
+                    float dx=(t-.42f)/.28f;
+                    float span=.055f+1.14f*Mathf.Sqrt(Mathf.Clamp01(1-dx*dx));
+                    float end=Mathf.PI*.5f+span, start=Mathf.PI*.5f-span;
+                    a=a<Mathf.PI ? Mathf.Lerp(start,end,a/Mathf.PI) : Mathf.Lerp(end,start+2*Mathf.PI,(a-Mathf.PI)/Mathf.PI);
+                }
+                float envelope = Mathf.Sqrt(Mathf.Max(0, 4*t*(1-t)));
+                float haunch = Mathf.Exp(-Mathf.Pow((t-.22f)/.20f,2));
+                float shoulder = Mathf.Exp(-Mathf.Pow((t-.76f)/.22f,2));
+                float width = (dog ? .139f : .107f) * envelope * (.90f+.32f*haunch+.32f*shoulder);
+                float depth = (dog ? .138f : .102f) * envelope * (.89f+.19f*haunch+.29f*shoulder);
+                float axisY = (dog ? .309f : .258f) + .018f*Mathf.Sin(t*Mathf.PI);
+                return new Vector3(width*Mathf.Cos(a),axisY+depth*Mathf.Sin(a),Mathf.Lerp(dog?-.289f:-.265f,dog?.252f:.236f,t));
+            }, dog || tabby ? (System.Func<float,float,bool>)Patch : null);
+            Part(root,"Torso",mesh,dog||tabby ? new[]{fur,marking} : new[]{fur});
         }
 
         private static Mesh PaintBlaze()
@@ -168,61 +232,6 @@ namespace PCShopSell.Game.Runtime
             return AnimalMeshes[key] = mesh;
         }
 
-        private static void Saddle(Transform root, float bodyY, Vector3 size, Material material)
-        {
-            const string key = "DogFlushSaddle";
-            if (!AnimalMeshes.TryGetValue(key, out var mesh))
-            {
-                var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var triangles = new List<int>();
-                const int rows = 24, columns = 24;
-                for (int row = 0; row <= rows; row++)
-                    for (int col = 0; col <= columns; col++)
-                    {
-                        float u = row * Mathf.PI / rows, z = -.08f + Mathf.Cos(u) * .137f;
-                        float cut = (z + .025f) / (size.z * .5f), radius = Mathf.Sqrt(1 - cut * cut);
-                        float a = Mathf.PI * .5f + (col / (float)columns * 2 - 1) * Mathf.Sin(u) * 1.04f;
-                        var normal = new Vector3(Mathf.Cos(a) * radius / size.x, Mathf.Sin(a) * radius / size.y, cut / size.z).normalized;
-                        vertices.Add(new Vector3(size.x * .5f * radius * Mathf.Cos(a), bodyY + size.y * .5f * radius * Mathf.Sin(a), z) + normal * .0015f);
-                        normals.Add(normal);
-                        if (row == 0 || col == 0) continue;
-                        int k = row * (columns+1) + col, prior = k - columns - 1;
-                        triangles.Add(prior-1); triangles.Add(k); triangles.Add(prior);
-                        triangles.Add(prior-1); triangles.Add(k-1); triangles.Add(k);
-                    }
-                mesh = new Mesh {name=key}; mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetTriangles(triangles,0); mesh.RecalculateBounds(); AnimalMeshes.Add(key,mesh);
-            }
-            var part = Joint(root, "Saddle", Vector3.zero); part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
-        }
-
-        private static void BackStripe(Transform root, int index, float z, float bodyY, Vector3 size, Material material)
-        {
-            string key = "CatBackStripe" + index;
-            if (!AnimalMeshes.TryGetValue(key, out var mesh))
-            {
-                var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var triangles = new List<int>();
-                // 扁片严格贴合椭球上半面，不把条纹做成凸在背上的三根圆棍。
-                const int segments = 24;
-                for (int j = 0; j <= segments; j++)
-                    for (int edge = 0; edge < 2; edge++)
-                    {
-                        float zz = z + (edge == 0 ? -.014f : .014f);
-                        float cut = (zz + .025f) / (size.z * .5f), radius = Mathf.Sqrt(1 - cut * cut);
-                        float a = Mathf.Lerp(16, 164, j / (float)segments) * Mathf.Deg2Rad;
-                        Vector3 normal = new Vector3(Mathf.Cos(a) * radius / size.x, Mathf.Sin(a) * radius / size.y, cut / size.z).normalized;
-                        vertices.Add(new Vector3(size.x * .5f * radius * Mathf.Cos(a), bodyY + size.y * .5f * radius * Mathf.Sin(a), zz) + normal * .0012f);
-                        normals.Add(normal);
-                        if (j == 0 || edge != 0) continue;
-                        int k = j * 2;
-                        triangles.Add(k - 2); triangles.Add(k + 1); triangles.Add(k - 1);
-                        triangles.Add(k - 2); triangles.Add(k); triangles.Add(k + 1);
-                    }
-                mesh = new Mesh {name=key}; mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetTriangles(triangles,0); mesh.RecalculateBounds(); AnimalMeshes.Add(key,mesh);
-            }
-            var part = Joint(root, "BackStripe", Vector3.zero);
-            part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh; part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
-        }
-
         private static Mesh EarMesh()
         {
             if (_ear != null) return _ear;
@@ -238,37 +247,152 @@ namespace PCShopSell.Game.Runtime
             _ear.RecalculateNormals(); _ear.RecalculateBounds(); return _ear;
         }
 
-        // A planted paw travels backwards in body space by exactly the distance the body advances.
-        internal static void PosePaw(Transform hip, int index, bool dog, float radians, float weight, float swipe)
+        private static Material _groundShade;
+        internal static Transform AddGroundShade(Transform figure,bool dog)
+        {
+            if (_groundShade==null)
+            {
+                const int size=48;
+                var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+                var pixels=new Color32[size*size];
+                for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+                {
+                    float u=(x+.5f)*2/size-1, v=(y+.5f)*2/size-1;
+                    float falloff=Mathf.Clamp01(1-u*u-v*v);
+                    pixels[y*size+x]=new Color32(255,255,255,(byte)(255*falloff*falloff));
+                }
+                texture.SetPixels32(pixels); texture.Apply(false,true);
+                _groundShade=new Material(Mats.Unlit(new Color(.105f,.081f,.060f,.28f))){name="Pet ground shade",mainTexture=texture};
+            }
+            var shade=Prims.Shape(PrimitiveType.Quad,figure,"GroundShade",Vector3.up*.002f,
+                new Vector3(dog?.52f:.42f,dog?.88f:.72f,1),_groundShade);
+            shade.transform.localRotation=Quaternion.Euler(90,0,0);
+            var renderer=shade.GetComponent<Renderer>();
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            return shade.transform;
+        }
+
+        private static Vector3 RestPaw(Vector3 hip) => new Vector3(hip.x,.028f,hip.z);
+
+        // Two-link IK. The toes stay level while the rear knee and the fore elbow fold in opposite directions.
+        private static void PlacePaw(Transform hip, int index, bool dog, Vector3 restHip, Vector3 localTarget)
         {
             var knee = hip.GetChild(0);
             var ankle = knee.GetChild(0);
-            float cycle = dog ? .46f : .36f;
-            float phase = Mathf.Repeat(radians / (2 * Mathf.PI) + (index % 2) * .5f + (index >= 2 ? .78f : 0), 1);
-            const float stance = .62f;
-            float reach = cycle * stance;
-            float z = reach * .5f - phase * cycle;
-            float lift = 0;
-            if (phase > stance)
-            {
-                float swing = (phase - stance) / (1 - stance);
-                z = reach * (Mathf.SmoothStep(0, 1, swing) - .5f);
-                lift = Mathf.Pow(Mathf.Sin(Mathf.PI * swing), 2) * (dog ? .067f : .049f);
-            }
-            z *= weight;
-            float down = hip.localPosition.y - .028f - lift * weight;
-            float length = -knee.localPosition.y;
-            float bend = Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(z*z + down*down) / (2*length))) * Mathf.Rad2Deg;
-            float upper = -Mathf.Atan2(z, down) * Mathf.Rad2Deg + (index < 2 ? -bend : bend);
-            float lower = index < 2 ? 2*bend : -2*bend;
-            hip.localRotation = Quaternion.Euler(upper - swipe*67, 0, 0);
-            knee.localRotation = Quaternion.Euler(lower, 0, 0);
-            ankle.localRotation = Quaternion.Euler(-upper-lower, 0, 0);
+            float heel=index<2 ? (dog ? .068f : .050f) : 0;
+            Vector3 heelTarget=localTarget+new Vector3(0,heel,-heel*.52f);
+            Vector3 stride=heelTarget-restHip;
+            stride.y=0;
+            float length=-knee.localPosition.y;
+            float down=restHip.y-heelTarget.y;
+            float reach=Mathf.Sqrt(Mathf.Max(0,3.99f*length*length-down*down));
+            // The shoulder blade glides along the ribcage as the forepaw reaches.
+            Vector3 residual=Vector3.ClampMagnitude(stride*(index<2 ? .84f : .70f),reach);
+            hip.localPosition=restHip+stride-residual;
+            Vector3 delta=heelTarget-hip.localPosition;
+            float distance = Mathf.Clamp(delta.magnitude,.002f,2*length-.00001f);
+            Vector3 axis = delta.normalized;
+            Vector3 pole = Vector3.ProjectOnPlane(index < 2 ? Vector3.forward : Vector3.back, axis).normalized;
+            Vector3 joint = axis*(distance*.5f) + pole*Mathf.Sqrt(Mathf.Max(0,length*length-distance*distance*.25f));
+            hip.localRotation = Quaternion.FromToRotation(Vector3.down,joint);
+            Quaternion shin = Quaternion.FromToRotation(Vector3.down,axis*distance-joint);
+            knee.localRotation = Quaternion.Inverse(hip.localRotation)*shin;
+            ankle.localRotation = Quaternion.Inverse(shin);
         }
 
-        private static void Skin(Transform root, string variant, Transform head, Transform tail, Transform[] legs)
+        internal sealed class Gait
         {
-            var joints = new List<Transform> { root, head, tail };
+            private struct Step
+            {
+                public Vector3 Anchor, Nominal, Landing, RestHip;
+                public float Elapsed, Duration;
+                public bool Swing;
+            }
+
+            private readonly Step[] _feet = new Step[4];
+            private bool _ready;
+            private Transform _trunk;
+            private float _liftDelay;
+            private int _nextLeg;
+            private static readonly int[] WalkOrder = {0,2,1,3};
+
+            internal void Reset() => _ready=false;
+
+            internal void Advance(Transform[] legs, bool dog, float dt, float swipe)
+            {
+                Transform root=legs[0].parent;
+                float stride=dog ? .105f : .084f;
+                float scale=Mathf.Abs(root.lossyScale.z);
+                if (_trunk==null)
+                {
+                    _trunk=root.Find("Spine");
+                    for (int i=0;i<4;i++) _feet[i].RestHip=legs[i].localPosition;
+                }
+                var first=root.TransformPoint(RestPaw(_feet[0].RestHip));
+                if (!_ready || (first-_feet[0].Nominal).sqrMagnitude > scale*scale*.36f)
+                {
+                    for (int i=0;i<4;i++)
+                    {
+                        Vector3 hip=_feet[i].RestHip;
+                        Vector3 rest=root.TransformPoint(RestPaw(hip));
+                        _feet[i]=new Step { Anchor=rest, Nominal=rest, RestHip=hip };
+                    }
+                    _ready=true; _liftDelay=0; _nextLeg=0;
+                }
+                int airborne=0;
+                float load=0, roll=0;
+                for (int i=0;i<4;i++) if (_feet[i].Swing) airborne++;
+                _liftDelay-=dt;
+                int firstBeat=_nextLeg;
+                for (int beat=0;beat<4;beat++)
+                {
+                    int order=(firstBeat+beat)%4, i=WalkOrder[order];
+                    ref Step foot=ref _feet[i];
+                    Vector3 nominal=root.TransformPoint(RestPaw(foot.RestHip));
+                    Vector3 drift=nominal-foot.Anchor;
+                    drift.y=0;
+                    Vector3 travel=nominal-foot.Nominal;
+                    travel.y=0;
+                    foot.Nominal=nominal;
+                    // A four-beat walk: rear paw advances first, then the forepaw on that side.
+                    float threshold=stride*scale*(.64f+.09f*order);
+                    if (!foot.Swing && dt>0 && _liftDelay<=0 && airborne<2 && drift.magnitude>threshold)
+                    {
+                        _nextLeg=(order+1)%4; airborne++;
+                        float speed=travel.magnitude/Mathf.Max(.001f,dt);
+                        foot.Duration=Mathf.Clamp(stride*scale/Mathf.Max(.001f,speed),.11f,dog ? .23f : .27f);
+                        _liftDelay=foot.Duration*(dog ? .42f : .54f);
+                        Vector3 lead=Vector3.ClampMagnitude(travel*(foot.Duration*1.55f/Mathf.Max(.001f,dt)),stride*scale*1.35f);
+                        foot.Landing=nominal+lead;
+                        foot.Elapsed=0; foot.Swing=true;
+                    }
+                    Vector3 target=foot.Anchor;
+                    float lift=0;
+                    if (foot.Swing)
+                    {
+                        foot.Elapsed+=dt;
+                        float t=Mathf.Clamp01(foot.Elapsed/foot.Duration);
+                        target=Vector3.Lerp(foot.Anchor,foot.Landing,Mathf.SmoothStep(0,1,t));
+                        lift=Mathf.Pow(Mathf.Sin(t*Mathf.PI),2)*(dog ? .065f : .054f);
+                        load+=lift;
+                        roll+=lift*(i%2==0 ? 1 : -1);
+                        if (t>=1) { foot.Anchor=foot.Landing; foot.Swing=false; }
+                    }
+                    Vector3 local=root.InverseTransformPoint(target);
+                    local.y=.028f+lift;
+                    float reach=i==2 ? Mathf.Max(0,swipe) : i==3 ? Mathf.Max(0,-swipe) : 0;
+                    local+=new Vector3(0,.11f*reach,.068f*reach);
+                    PlacePaw(legs[i],i,dog,foot.RestHip,local);
+                }
+                _trunk.localPosition=new Vector3(roll*(dog ? .09f : .16f),load*(dog ? .12f : .065f),0);
+                _trunk.localRotation=Quaternion.Euler(0,0,roll*(dog ? 12 : 18));
+            }
+        }
+
+        private static void Skin(Transform root, Transform trunk, string variant, Transform head, Transform tail, Transform[] legs)
+        {
+            var joints = new List<Transform> { root, trunk, head, tail };
             foreach (var hip in legs)
             {
                 var knee = hip.GetChild(0);
@@ -297,7 +421,19 @@ namespace PCShopSell.Game.Runtime
                     var source = filter.sharedMesh; int offset = vertices.Count;
                     foreach (var position in source.vertices) vertices.Add(matrix.MultiplyPoint3x4(position));
                     foreach (var normal in source.normals) normals.Add(normalMatrix.MultiplyVector(normal).normalized);
-                    for (int i = 0; i < source.vertexCount; i++) weights.Add(new BoneWeight {boneIndex0=bone, weight0=1});
+                    if (filter.name == "LegSleeve")
+                    {
+                        int knee = System.Array.IndexOf(bones, bones[bone].GetChild(0));
+                        float joint = bones[knee].localPosition.y;
+                        foreach (var v in source.vertices)
+                        {
+                            float lower = Mathf.SmoothStep(0,1,Mathf.InverseLerp(joint+.032f,joint-.032f,v.y));
+                            weights.Add(lower<=.5f
+                                ? new BoneWeight { boneIndex0=bone, weight0=1-lower, boneIndex1=knee, weight1=lower }
+                                : new BoneWeight { boneIndex0=knee, weight0=lower, boneIndex1=bone, weight1=1-lower });
+                        }
+                    }
+                    else for (int i=0;i<source.vertexCount;i++) weights.Add(new BoneWeight {boneIndex0=bone,weight0=1});
                     var sourceMaterials = filter.GetComponent<MeshRenderer>().sharedMaterials;
                     for (int sub = 0; sub < source.subMeshCount; sub++)
                     {
@@ -313,7 +449,7 @@ namespace PCShopSell.Game.Runtime
                 mesh.RecalculateBounds(); AnimalMeshes.Add(key,mesh);
             }
             var renderer = root.gameObject.AddComponent<SkinnedMeshRenderer>(); renderer.sharedMesh = mesh;
-            renderer.sharedMaterials = materials.ToArray(); renderer.bones = bones; renderer.rootBone = root; renderer.quality = SkinQuality.Bone1;
+            renderer.sharedMaterials = materials.ToArray(); renderer.bones = bones; renderer.rootBone = root; renderer.quality = SkinQuality.Bone2;
             renderer.localBounds = new Bounds(mesh.bounds.center, mesh.bounds.size + Vector3.one * .4f);
             foreach (var filter in filters)
             { Object.DestroyImmediate(filter.GetComponent<MeshRenderer>()); Object.DestroyImmediate(filter); }

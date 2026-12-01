@@ -20,7 +20,7 @@ namespace PCShopSell.Game.UI
             string season = CityWeather.Season(minute);
             double temperature = S.CityAirTemperature;
             string category = season switch { "夏" => "夏装", "冬" => "冬装", _ => "春秋装" };
-            var suggested = Outfits.All.Where(item => item.Id != Outfits.Default && ClothingProducts.IsInSeason(item.ProductId, minute))
+            var suggested = Outfits.All.Where(item => !item.StarterOnly && ClothingProducts.IsInSeason(item.ProductId, minute))
                 .OrderBy(item => Math.Max(0, Math.Max(item.ComfortMinC - temperature, temperature - item.ComfortMaxC)))
                 .ThenBy(item => item.WholesaleBasePrice.Cents).FirstOrDefault();
             string advice = suggested?.VisualPreset switch

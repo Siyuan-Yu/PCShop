@@ -652,6 +652,7 @@ namespace PCShopSell.Game.UI
             var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
             spacer.GetComponent<LayoutElement>().flexibleHeight = 1;
             var call = Ui.Size(Ui.Button(controls, "", () => S.PokerMove(PokerAction.Call), 22, Ui.ButtonHot), -1, 57);
+            var callLabel = call.GetComponentInChildren<Text>();
             var row = Ui.Row(controls, 48, 8);
             bool editingRaise = false;
             var raise = Ui.Size(Ui.Button(row, "加注…", () => editingRaise = true, 20, Ui.ButtonBg), 0, 46, 1);
@@ -694,7 +695,7 @@ namespace PCShopSell.Game.UI
                 due.transform.parent.gameObject.SetActive(turn);
                 row.gameObject.SetActive(turn);
                 call.gameObject.SetActive(turn && !editingRaise);
-                call.GetComponentInChildren<Text>().text = state.ToCall == 0 ? "过牌" : $"跟注 ¥{state.ToCall}";
+                callLabel.text = state.ToCall == 0 ? "过牌" : $"跟注 ¥{state.ToCall}";
                 if (!state.CanRaise) editingRaise = false;
                 raise.gameObject.SetActive(state.CanRaise && !editingRaise);
                 raisePanel.gameObject.SetActive(state.CanRaise && editingRaise);

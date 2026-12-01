@@ -261,6 +261,7 @@ namespace PCShopSell.Game.UI
 
         private static Text Line(Transform parent, string text, int size = 19, Color? color = null)
         {
+            if (Ui.IsEmptyStateText(parent, text, size, color)) return Ui.EmptyState(parent, text, size);
             Text t = Ui.Label(parent, text, size, TextAnchor.MiddleLeft, color);
             Ui.Size(t, -1, size + 12);
             if (size >= 20 || (size >= 16 && color == Ui.Warn)) t.fontStyle = FontStyle.Bold;
@@ -302,7 +303,7 @@ namespace PCShopSell.Game.UI
             {
                 if (S.WalletReturnStation == p) w.RequestRebuild();
             };
-            SectionBand(w.Content, GameSession.FirstChapterTrial ? "城郊地铁" : "城市地铁 · 全站互通");
+            SectionBand(w.Content, GameSession.FirstChapterTrial ? "旧塔地铁" : "城市地铁 · 全站互通");
             Line(w.Content,$"票价 {GameSession.MetroFare}，约 {GameSession.MetroMinutes} 分钟。运营 6:00–23:00。",18,Ui.Dim);
             foreach(var destination in S.City.OfKind(PlaceKind.Station).Where(x=>x!=p))
             {
@@ -425,7 +426,7 @@ namespace PCShopSell.Game.UI
             {
                 Line(w.Content, $"卷帘门拉着，门上贴着“{GameSession.VacantTitle}”。", 19);
                 Line(w.Content, $"规格：{GameSession.SizeName(p.Size)}（{PCShopSell.Core.Shop.RealEstate.SizeArea(p.Size)}），离地铁站约 {S.StationDistance(p):0} 米。", 18, Ui.Dim);
-                Line(w.Content, "联系人：安居房产中介。想租就去中介那里签约。", 18, Ui.Dim);
+                Line(w.Content, "联系人：安居房产·旧塔店。想租就去中介那里签约。", 18, Ui.Dim);
                 Ui.Size(Ui.Button(w.Content, "去房产中介", () =>
                 {
                     w.Close();

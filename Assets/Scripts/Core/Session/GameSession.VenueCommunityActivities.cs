@@ -73,7 +73,7 @@ namespace PCShopSell.Core.Session
             FishingVenueId => FishingCommunity,
             OldMarketVenueId => MarketCommunity,
             LifeFitnessPlace => FitnessCommunity,
-            CityLifeCatalog.CommunityFootballVenueId => FootballCommunity,
+            CityLifeCatalog.PenaltyVenueId => FootballCommunity,
             CityLifeCatalog.BilliardsVenue => BilliardsCommunity,
             CityLifeCatalog.CommunityCinema or CityLifeCatalog.ParkCinema => CinemaCommunity,
             "race_0" or "race_1" => RacePracticeCommunity,

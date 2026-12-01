@@ -99,7 +99,7 @@ namespace PCShopSell.Core.Session
                     Choose("现在盘点 · 30分钟", _ => { AddShopTask("audit", shop, 30); return "到店从经营待办开始；盘点期间暂停接待，完成后出核对结果。"; }),
                     Choose("打烊后盘点", _ => { var t = AddShopTask("audit", shop, 30); long end = Clock.Today.TotalDays * 1440L + shop.Sim.CloseMinute; t.At = end > Clock.Now.TotalMinutes ? end : end + 1440; return "已加入经营待办，打烊后到店开始。"; }));
             var choices = new List<EventChoice>();
-            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调已按现有规则改善室内舒适，电费沿用账单。"));
+            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调开着，继续接待。电费计入本店账单。"));
             else
             {
                 choices.Add(ViewEventDetails("查看空调规格",
@@ -119,7 +119,7 @@ namespace PCShopSell.Core.Session
                 return "已安排晚间宣传，18点后营业时带来潜在顾客，成交仍取决于实际商品。";
             }, s => eveningHours && s.Ledger.CanAfford(Money.FromYuan(1000)), "需要晚间营业时段和¥1,000预算"));
             choices.Add(Choose("照常营业", _ => "保持当前营业安排，不额外扣费。"));
-            return ShopEventScene(template, shop, ShopTitle(shop) + "所在街区气温达到" + CityAirTemperature.ToString("0") + "℃。空调按实际设施生效，不另收一笔虚构电费。", choices.ToArray());
+            return ShopEventScene(template, shop, ShopTitle(shop) + "外面已经" + CityAirTemperature.ToString("0") + "℃。店里能不能凉快下来，要看空调装没装、开没开。", choices.ToArray());
         }
         private EventDef BindDeliveryException(EventDef template)
         {
@@ -143,7 +143,7 @@ namespace PCShopSell.Core.Session
                 if (record != null) { record.DeliveryAt = at; record.State = "查件中"; }
                 return mode == "search" ? "已申请查件，原预计到货时间延后三小时，仍按原订单收货。" : "已等待物流处理，原预计到货时间延后两天。";
             }
-            return ShopEventScene(template, ShopAt(order.ShopId), "网购订单#" + order.Id + "的包裹在转运中失联，实付" + Money.FromCents(order.TotalCents) + "。请选择查件或取消投递索赔。",
+            return ShopEventScene(template, ShopAt(order.ShopId), "网购订单#" + order.Id + "的包裹在中转站没扫到。你当时付了" + Money.FromCents(order.TotalCents) + "。可以先查件，也可以取消投递申请赔付。",
                 Choose("等物流处理 · 延后两天", _ => Process("wait")), Choose("申请查件 · 延后三小时", _ => Process("search")), Choose("取消投递并索赔", _ => Process("claim")));
         }
         private EventDef BindSupplierSample(EventDef template)

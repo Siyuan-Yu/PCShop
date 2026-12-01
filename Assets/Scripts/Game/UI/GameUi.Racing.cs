@@ -124,7 +124,7 @@ namespace PCShopSell.Game.UI
 
         private void OpenMotorWorkshop()
         {
-            if(S.CurrentPlace?.Kind!=PlaceKind.Dealer&&S.CurrentPlace?.Id!="motor_scooter_mod"){Toast("请到对应车行或顺丰改车办理整备。");return;}
+            if(S.CurrentPlace?.Kind!=PlaceKind.Dealer&&S.CurrentPlace?.Id!="motor_scooter_mod"){Toast("请到对应车行或启程改装办理整备。");return;}
             OpenWindow("车辆整备",1100,850,w=>
             {
                 ShowAvailableCash(w);
@@ -165,7 +165,7 @@ namespace PCShopSell.Game.UI
                     long sale=(long)(model.Price*.6*v.Condition/100);
                     Ui.Size(Ui.Button(actions,"回收出售 · ¥"+sale.ToString("N0"),()=>ConfirmBusiness("出售车辆",model.Name+"将从车库移除，收到 ¥"+sale.ToString("N0"),()=>{S.SellMotor(v.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger,S.CurrentPlace?.Kind==PlaceKind.Dealer&&S.MotorAvailable(v)),-1,36,1);
                 }
-                if(S.Garage.Count==0)Para(w.Content,"还没有车辆，先到顺丰车行购买第一辆小电驴。",19);
+                if(S.Garage.Count==0)Para(w.Content,"还没有车辆，先到启程车行购买第一辆小电驴。",19);
                 foreach (var vehicle in Vehicles.All)
                 {
                     var kind = vehicle.Kind;
@@ -192,6 +192,7 @@ namespace PCShopSell.Game.UI
                     }
                     return;
                 }
+                Ui.Size(Ui.Button(w.Content, "年度锦标赛 · 赛历与积分", () => OpenLeague(LeagueSport.Racing), 19, Ui.ButtonHot), -1, 42);
                 BuildRacingIntroduction(w);
                 Line(w.Content,"比赛胜场 "+S.RacingWins+" · 参赛和练习使用对应片区的入库车辆",20,Ui.Accent);
                 Para(w.Content, $"周一大赛冠军 ¥{RacingSchedule.ChampionPrize(RaceMeeting.Major):N0} · 三日小赛冠军 ¥{RacingSchedule.ChampionPrize(RaceMeeting.Small):N0}。同日优先举行大赛，最多10名车友同场。", 17);
@@ -212,19 +213,19 @@ namespace PCShopSell.Game.UI
             {
                 case RacingIntroStep.GetVehicle:
                     destination = "dealer";
-                    instruction = "先到顺丰车行买一辆小电驴或三轮车。";
+                    instruction = "先到启程车行买一辆小电驴或三轮车。";
                     break;
                 case RacingIntroStep.GetParking:
                     destination = GameSession.StarterRaceGarageId;
-                    instruction = "到城郊赛场车库全款购买一个车位。";
+                    instruction = "到旧塔赛场车库全款购买一个车位。";
                     break;
                 case RacingIntroStep.ParkVehicle:
                     destination = GameSession.StarterRaceGarageId;
-                    instruction = "把小电驴或三轮车停入城郊车库。通勤车入库时会取消通勤用途，也可从其他车库调入。";
+                    instruction = "把小电驴或三轮车停入旧塔赛场车库。通勤车入库时会取消通勤用途，也可从其他车库调入。";
                     break;
                 case RacingIntroStep.Drive:
                     destination = GameSession.StarterRaceTrackId;
-                    instruction = $"在城郊赛车报名点选择入库车辆，报名练习或参加正式比赛，每场 {RacingSchedule.SessionLaps} 圈。";
+                    instruction = $"在旧塔试车场选择入库车辆，报名练习或参加正式比赛，每场 {RacingSchedule.SessionLaps} 圈。";
                     break;
                 default: return;
             }
@@ -292,6 +293,7 @@ namespace PCShopSell.Game.UI
             bool collectorTrial = track.Id == "race_3" && S.HasCollectorTrial;
             if (bookings.Length == 0 && !collectorTrial && view.Tab == RaceReceptionTab.Special) view.Tab = RaceReceptionTab.Registration;
             var tabs = Ui.Row(w.Content, 42, 8);
+            Ui.Size(Ui.Button(tabs, "年度锦标赛", () => OpenLeague(LeagueSport.Racing), 18, Ui.ButtonHot), 148, 40);
             Tab("报名参赛", RaceReceptionTab.Registration, 154);
             Tab("自由练习", RaceReceptionTab.Practice, 132);
             if (bookings.Length > 0 || collectorTrial) Tab("专属活动", RaceReceptionTab.Special, 132);
@@ -317,7 +319,13 @@ namespace PCShopSell.Game.UI
                 return;
             }
 
-            var days = Enumerable.Range(0, 7).Select(today.AddDays).Where(d => RacingSchedule.On(d) != RaceMeeting.None).ToArray();
+            var days = Enumerable.Range(0, 7).Select(today.AddDays).Where(d => S.MeetingAt(track.Id, d) != RaceMeeting.None).ToArray();
+            if (days.Length == 0)
+            {
+                Line(columns, "本周没有小赛或大赛", 20);
+                Ui.Button(columns, "查看赛事日程", () => OpenLeague(LeagueSport.Racing));
+                return;
+            }
             if (!days.Any(d => d.TotalDays == view.SelectedDay))
                 view.SelectedDay = days[0].TotalDays;
             var date = new GameDate(view.SelectedDay.Value);
@@ -328,7 +336,7 @@ namespace PCShopSell.Game.UI
                 var entry = S.RaceRegistrationAt(track.Id, day);
                 string status = entry?.Started == true ? "已参赛" : entry != null ? "已报名" : "可报名";
                 string label = (day == today ? "今天 · " : "") + RaceDateText(day) + "\n"
-                    + RacingSchedule.Name(RacingSchedule.On(day)) + "  ·  " + status;
+                    + RacingSchedule.Name(S.MeetingAt(track.Id, day)) + "  ·  " + status;
                 var button = Ui.Size(Ui.Button(scheduleBody, label, () =>
                 {
                     view.SelectedDay = day.TotalDays;
@@ -355,7 +363,7 @@ namespace PCShopSell.Game.UI
                 var bookedDay = new GameDate(next.Day);
                 var footer = Ui.Row(w.Content, 39, 10);
                 Ui.Size(Ui.Label(footer, "已加入日程", 17, TextAnchor.MiddleLeft, Ui.Good), 94);
-                Ui.Size(Ui.Label(footer, $"{RaceDateText(bookedDay)} · 全天 · {RacingSchedule.Name(RacingSchedule.On(bookedDay))}", 16, TextAnchor.MiddleLeft), 0, 39, 1);
+                Ui.Size(Ui.Label(footer, $"{RaceDateText(bookedDay)} · {(next.Organized == RaceMeeting.None ? "全天" : GameSession.ClockText(next.StartMinute))} · {RacingSchedule.Name(S.MeetingAt(track.Id, bookedDay))}", 16, TextAnchor.MiddleLeft), 0, 39, 1);
                 Ui.Size(Ui.Button(footer, "查看日程", () => OpenCalendar(next.Day), 16), 106, 34);
             }
 
@@ -419,7 +427,7 @@ namespace PCShopSell.Game.UI
         private void BuildRaceMeetingDetail(Transform parent, RaceTrack track, GameDate date, RaceRegistration registration,
             bool canStart, RaceReceptionView view, Window w)
         {
-            var meeting = RacingSchedule.On(date);
+            var meeting = S.MeetingAt(track.Id, date);
             bool today = date == S.Clock.Today;
             var header = Ui.Row(parent, 59, 12);
             Metric(0, RacingSchedule.Name(meeting), $"{RaceDateText(date)} · 全天 · {track.Laps} 圈", Ui.TextColor);
@@ -696,7 +704,7 @@ namespace PCShopSell.Game.UI
             }
 
             var timing = RaceHudSurface(_drivingHud,"RaceTiming",surface).Anchor(0,1,0,1,30,-151,-330,26);
-            string mode = race.PaidPractice ? "自由练习" : race.Practice ? "计时练习" : RacingSchedule.Name(race.Meeting);
+            string mode = S.PlayingRound != null ? $"年度锦标赛 · 第 {S.PlayingRound.Number} 站" : race.PaidPractice ? "自由练习" : race.Practice ? "计时练习" : RacingSchedule.Name(race.Meeting);
             RaceLabel(timing,race.Track.Name+"  /  "+mode,18,Color.white).rectTransform.Anchor(0,1,1,1,11,-35,8,4);
             RaceLabel(timing,race.Practice ? "练习" : "POS",16,RaceGold).rectTransform.Anchor(0,1,0,1,12,-67,-114,40);
             RaceLabel(timing,"LAP",16,RaceGold).rectTransform.Anchor(.5f,1,1,1,2,-67,8,40);
@@ -938,7 +946,7 @@ namespace PCShopSell.Game.UI
                 if (entry.Player || string.IsNullOrEmpty(entry.PersonId)) Ui.Size(Ui.Rect(row, "PortraitSpace"), 28);
                 else PortraitThumb(row, entry.PersonId, 28, null);
                 int delta = !entry.Player && changes.TryGetValue(entry.PersonId, out var change) ? change.After - change.Before : 0;
-                AddCells(row, entry.Name + (entry.Invited ? " · 受邀" : ""), entry.Vehicle,
+                AddCells(row, entry.Name + (entry.Player ? " · 你" : entry.Invited ? " · 受邀" : ""), entry.Vehicle,
                     $"{entry.Seconds:0.00} 秒", delta == 0 ? "—" : $"{delta:+0;-0}", color,
                     delta > 0 ? Ui.Good : delta < 0 ? Ui.Warn : Ui.Dim);
             }

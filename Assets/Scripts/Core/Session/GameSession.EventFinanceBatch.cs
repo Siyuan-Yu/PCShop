@@ -95,13 +95,13 @@ namespace PCShopSell.Core.Session
                     if (a == null) return "骑手当前无法前来，未安排。";
                     a.ServiceConfirmed = true; a.ServiceChoice = 0; return water ? "已约骑手来店门边歇脚喝水，实际相处20分钟后增加交情。" : "已约骑手来歇脚20分钟；没有充电或额外收入。";
                 }
-                return ShopEventScene(template, shop, "骑手想在" + ShopTitle(shop) + "门边歇脚20分钟。", Choose("让他歇会儿", _ => Invite(false)), Choose("招呼他喝水休息", _ => Invite(true)), Choose("这次不方便", _ => "你婉拒了，不扣交情。"));
+                return ShopEventScene(template, shop, ShopTitle(shop) + "门口停下一辆车。骑手摘下头盔问：「我坐二十分钟行吗？下一单还没派下来。」", Choose("让他歇会儿", _ => Invite(false)), Choose("招呼他喝水休息", _ => Invite(true)), Choose("这次不方便", _ => "你婉拒了，不扣交情。"));
             }
             if (n == 94)
             {
                 var check = _inspectionFollowups.First(x => ShopAt(x.Key) != null); var shop = ShopAt(check.Key);
                 bool fitted = IsSpecialBusiness(shop) ? SpecialFitGap(shop) == null : !shop.Sim.NotFitted;
-                return ShopEventScene(template, shop, ShopTitle(shop) + "此前有整改记录，将于" + new GameDate(check.Value) + "复查。按实际设施和进货单据核验。",
+                return ShopEventScene(template, shop, ShopTitle(shop) + "此前有整改记录，将于" + new GameDate(check.Value) + "复查。到时会看店里的设施和进货单。",
                     ViewEventDetails("查看待整改项", "设施：" + (fitted ? "已配齐" : "尚未配齐") + "；进货单据：" + (shop.Sim.Stock.IsEmpty || HasPurchaseReceipt(shop) ? "无需补充" : "待补充") + "。原复查时间不变。"),
                     Choose("按原定日期复查", _ => "沿用原复查记录，不重复结算。"));
             }
@@ -134,7 +134,7 @@ namespace PCShopSell.Core.Session
             if (n == 98)
             {
                 var shop = MyShops.First(SubsidyEligible); string flag = SubsidyFlag(shop);
-                return ShopEventScene(template, shop, ShopTitle(shop) + "开店已满30天且有实际成交，可申请本年度¥3,000经营补贴，审核3天。",
+                return ShopEventScene(template, shop, ShopTitle(shop) + "已满足经营补贴的申请条件。补贴 ¥3,000，交表后三天出结果。",
                     Choose("申请经营补贴", _ => { if (!SubsidyEligible(shop)) return "本年度已申请或条件已变化。"; Flags.Add(flag); var t = AddShopTask("subsidy", shop); t.Started = true; t.At = Clock.Now.TotalMinutes + 3 * 1440L; t.Status = "审核中"; return "已申请，三天后按门店状态审核到账。"; }),
                     Choose("暂不申请", _ => "未提交申请。"));
             }

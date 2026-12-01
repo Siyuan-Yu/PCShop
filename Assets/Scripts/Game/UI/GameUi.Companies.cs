@@ -58,7 +58,7 @@ namespace PCShopSell.Game.UI
             if (companies.Length == 0)
             {
                 Line(body, "暂无公司", 23, Ui.Accent);
-                Para(body, "到湖城企业服务中心办理公司登记。", 17);
+                Para(body, "到青湾企业服务中心办理公司登记。", 17);
                 CompanyCenterLink(body);
                 CompanyButton(body, "上市公司股权与治理", () => OpenCompanyGovernance(), governanceBlocker);
                 return;

@@ -15,14 +15,16 @@ namespace PCShopSell.Game.Runtime
         private Vector2 _focus;
         private float _size = 8.7f;
 
-        internal FiveAsidePitch(Transform parent, Camera camera)
+        internal static readonly string[] AwayKits = { "CE512C", "BD493D", "4C61AE", "824FA4", "47783B", "A65D26", "49774B", "8B4A3A", "394D80", "D79B41" };
+
+        internal FiveAsidePitch(Transform parent, Camera camera, string[] squad = null, int rival = 0)
         {
             _camera = camera;
             _oldOrtho = camera.orthographic;
             _oldSize = camera.orthographicSize;
             _oldPosition = camera.transform.position;
             _oldRotation = camera.transform.rotation;
-            _root = new GameObject("ParkFiveAsidePitch").transform;
+            _root = new GameObject("CommunityFiveAsidePitch").transform;
             _root.SetParent(parent, false);
             _root.position = new Vector3(8100, 0, 8100);
             BuildGround();
@@ -37,10 +39,15 @@ namespace PCShopSell.Game.Runtime
             _ball = FootballPenaltyView.BuildBall(_root);
             string[] people = { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer",
                 "life_enterprise", "resident_zengyu", "life_coach", "res_coder", "keeper_phone" };
+            if (squad?.Length == 5) System.Array.Copy(squad, people, 5);
+            if (rival > 0)
+            {
+                for (int i = 0; i < 5; i++) people[i + 5] = PCShopSell.Core.Session.SportSeason.RivalPlayer(rival, i);
+            }
             for (int i = 0; i < people.Length; i++)
             {
                 var player = Prims.FigureForPerson(_root, "Footballer" + i, ArtDirection.Clay, ArtDirection.Cream, 1, people[i]);
-                Color kit = ArtDirection.Hex(i == 0 ? "F3B344" : i == 5 ? "7E5BA6" : i < 5 ? "167F88" : "CE512C");
+                Color kit = ArtDirection.Hex(i == 0 ? "F3B344" : i == 5 ? "7E5BA6" : i < 5 ? "167F88" : AwayKits[rival]);
                 player.GetComponent<PlayerCharacterModel>().DressNpc("short", kit,
                     ArtDirection.Hex(i < 5 ? "153E56" : "FBDFBB"), kit, ArtDirection.Cream, "shorts");
                 _players[i] = player.transform;
@@ -147,6 +154,31 @@ namespace PCShopSell.Game.Runtime
             _camera.orthographicSize=Mathf.Max(_size,12.2f/Mathf.Max(.5f,_camera.aspect));
             _camera.transform.position=look+new Vector3(0,15.7f,-26);
             _camera.transform.LookAt(look);
+        }
+
+        internal Transform FrameChampions(float elapsed)
+        {
+            bool portrait = elapsed >= 1.6f;
+            float gather = Mathf.SmoothStep(0, 1, Mathf.Clamp01(elapsed / 1.6f));
+            _marker.gameObject.SetActive(false);
+            for (int i = 0; i < 10; i++)
+            {
+                if (i >= 5) { _players[i].gameObject.SetActive(false); continue; }
+                float x = (i - 2) * 1.12f;
+                var pos = Vector3.Lerp(new Vector3(x * 2.3f, .07f, i % 2 * 2.3f + 1.8f),
+                    new Vector3(x, .07f, Mathf.Abs(x) * .2f), gather);
+                _players[i].localPosition = pos;
+                _players[i].localRotation = Quaternion.Euler(0,180,0);
+                if (portrait && _motion[i] != null)
+                    _motion[i].SetReachPose(_root.TransformPoint(pos + new Vector3(.24f,1.89f,-.15f)), .95f,0,false);
+            }
+            _ball.localPosition = new Vector3(-2.8f,.22f,-.55f);
+            var target = _root.TransformPoint(Vector3.up * (portrait ? 1.05f : .7f));
+            _camera.orthographic = true;
+            _camera.orthographicSize = portrait ? 2.2f : Mathf.Lerp(6,4,gather);
+            _camera.transform.position = target + (portrait ? new Vector3(.7f,1.05f,-10) : new Vector3(3,7,-12));
+            _camera.transform.LookAt(target);
+            return _root;
         }
 
         internal void Close()

@@ -65,6 +65,8 @@ namespace PCShopSell.Game.UI
             Builder?.Invoke(this);
             if (!Closed && FitContent) GameUi.FitWindowToContent(this);
             Ui.RestoreScroll(Root, Root, scrolled);
+            // 刚点了标签页：新页内容快速淡入，而不是硬切。
+            if (UiFx.RecentTab && !Closed) UiFx.Stagger(Content, 8, .018f, .14f);
             if (ResetScrollOnRebuild)
             {
                 ResetScrollOnRebuild = false;
@@ -318,6 +320,7 @@ namespace PCShopSell.Game.UI
             weatherButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
             _dateText = HudTileText(weatherButton.transform, "", 15, Ui.Dim, upper: true);
             _timeWeatherText = HudTileText(weatherButton.transform, "", 18, Ui.TextColor, upper: false);
+            _weatherIcon = weatherIcon;
             weatherButton.Tip(()=>"点击查看天气预报与穿衣建议\n"+S.Clock.Today+" "+Ui.WeekdayName(S.Clock.Today.Weekday)+"\n"+S.CityWeatherForecast);
             var cashButton = Ui.Size(Ui.Button(row, "", OpenLedger, 17, Ui.HudTile), HudCashWidth, flexWidth: 1);
             cashButton.name = "HudCash";
@@ -435,6 +438,9 @@ namespace PCShopSell.Game.UI
 
         private void UpdateHud()
         {
+            if (S.PendingChampionship is SportSeason champion && !AnyModalOpen && !MainMenuOpen && !S.IsGameOver &&
+                !S.IsTimeAdvancing && !S.IsWorking && !S.Racing && !S.FiveAsideInProgress && !S.RequiredTutorialPaused && S.PendingEvent == null)
+                MaybePlayChampionship(champion);
             GameTimestamp now = S.Clock.Now;
             var noticeBadge = _noticeCountText.transform.parent.gameObject;
             if (noticeBadge.activeSelf != (_unreadNotices > 0)) noticeBadge.SetActive(_unreadNotices > 0);
@@ -443,11 +449,13 @@ namespace PCShopSell.Game.UI
             _brandButton.gameObject.SetActive(S.BrandManagementUnlocked);
             _stockMarketButton.interactable = S.HasSmartphone;
             if (_racingButton != null) _racingButton.interactable = S.RacingUnlocked;
+            _footballButton.interactable = S.FootballUnlocked;
             FitHudTopRow();
             RefreshHudBackpackLoad();
             _dateText.text = (S.IsCityLifeTest ? "测试 " : "") +
                 $"{now.Date.Year}年{now.Date.Month}/{now.Date.Day} {Ui.WeekdayName(now.Date.Weekday)}";
             _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  <size=15>{S.WeatherSummary}</size>";
+            TintWeatherIconByDaylight(now.MinuteOfDay);
             RefreshHudTimeControls();
 
             PlayerStats p = S.Player;
@@ -1123,6 +1131,7 @@ namespace PCShopSell.Game.UI
             if (_toasts.Count > ToastMaxCards) RemoveToastAt(0);
             LayoutToastCards();
             RevealAppearance(bg.transform, .18f, .25f);
+            UiFx.PopIn(bg.transform, .93f, .24f);
         }
 
         private void RemoveToastAt(int index)
@@ -1224,14 +1233,23 @@ namespace PCShopSell.Game.UI
             w.Rebuild();
             RefreshWindowHeader(w);
             if (showTitleBar && !w.Closed) RevealAppearance(prt, .14f, .72f);
+            if (!w.Closed) UiFx.WindowOpen(dim, fullScreen ? null : prt, w.Content, fullScreen);
             return w;
         }
 
         private void RefreshWindowHeader(Window w)
         {
             if (w.TimeStatusText != null)
-                w.TimeStatusText.text = w.TimeStatusOverride
+            {
+                string status = w.TimeStatusOverride
                     ?? (S?.Time.IsRunning == true && !S.OpeningClockFrozen && !S.RequiredTutorialPaused && !S.ManualActivityClockPaused ? "时间在推进" : "时间已暂停");
+                if (w.TimeStatusText.text != status)
+                {
+                    bool changed = !string.IsNullOrEmpty(w.TimeStatusText.text);
+                    w.TimeStatusText.text = status;
+                    if (changed) UiFx.Pop(w.TimeStatusText.transform, .12f, .3f);
+                }
+            }
             if (w.AvailableCashText == null || S == null) return;
             Money balance = S.Ledger.Balance;
             if (w.ShownAvailableCash == balance) return;
@@ -1285,8 +1303,7 @@ namespace PCShopSell.Game.UI
             w.Closed = true;
             _windows.Remove(w);
             if (w.Holds && S != null && S.Time.IsHeld) S.Time.Release();
-            w.Root.gameObject.SetActive(false);
-            Kill.It(w.Root.gameObject);
+            UiFx.WindowClose(w.Root, w.Root.childCount > 0 ? w.Root.Find("Panel") as RectTransform : null);
             w.OnClosed?.Invoke();
         }
 

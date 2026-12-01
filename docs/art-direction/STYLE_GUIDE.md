@@ -1,4 +1,4 @@
-﻿# PCShopSell / PETSHOP 美术风格定稿：「手绘老城」
+# PCShopSell / PETSHOP 美术风格定稿：「手绘老城」
 
 > **场景分区，2026 年 11 月 25 日更新。** 下文的偏暖日照、老墙面与褪色材质用于城郊。从社区开始采用当代生活街区的自然日光，公园采用新建公共空间的材质，花园采用近未来建筑与设施。各地的街景双视角、全景和赛场看台见[四区场景概念](四区场景复核/分区概念/README.md)。
 
@@ -1697,6 +1697,66 @@ Unity.exe -batchmode -projectPath <工程> -executeMethod PCShopSell.EditorTools
 - 这些对比图只用于说明方向，**不要把示意图当作视觉验收**；验收仍以 §28.6 的重跑审计为准。
 
 给 Codex 的补充：做完 §28.1 后，用同样的 3 个画面（2560×1080、1600×1200、1920×1080）各出一张 HUD 图，与上面的「改后」对照；若 Expand 之外还有溢出，按 §28.1 第 3 条锚点贴边处理。
+
+
+## 29. 界面动效规范与已落地实现（2026-12-01 用户要求全部做进游戏）
+
+引擎：`Assets/Scripts/Game/UI/UiFx.cs`。所有动效统一遵守：
+- 时钟不受「时间暂停」影响（窗口打开时游戏时间被 Hold，动效照常播）。
+- 缩放一律按「倍数叠加」，与已有 `UiReveal.Emphasize`、按钮反馈叠在一起不会互相覆盖，结束后精确回到 1。
+- 只在运行时播放；编辑器非运行状态（冒烟、截图、EditMode 测试）默认关闭，保证截图和测试稳定。验收用 `UiFxAuditFromBatch`（`Assets/Editor/GameSceneBuilder.UiFxAudit.cs`）手动推进时间。
+- 没有动效的界面（空状态之外）布局尺寸不变，不挤占 §24 的一屏预算。
+
+| 位置 | 动效 | 时长 | 入口 |
+|---|---|---|---|
+| 所有按钮 | 悬停放大 3.5%、按下缩小 5%（宽按钮横向变化按比例收小）、松开带回弹；底色过渡 | 弹簧 ≈150ms；底色 60ms | `Ui.FlatSkin.cs` `FlatStyledButton` + `UiFx.PressFx` |
+| 所有窗口 | 打开：背景遮罩淡入 + 面板从 95.5% 弹到 100% + 内容前 14 项依次淡入；关闭：整体淡出并略缩，期间不再响应点击（根节点改名 `Closing_`） | 开 160/240ms；关 100ms | `GameUi.OpenWindow` / `CloseWindow` → `UiFx.WindowOpen/WindowClose` |
+| 标签页 | 点击后新选中的标签从 90% 弹出；新页内容前 8 项快速淡入 | 260ms / 140ms | `FlatStyledButton.ApplyFill`、`Window.Rebuild` |
+| 选中/强调切换 | 已存在的控件被切成强调色或选中色（如底栏出行方式、「我的店」）时弹一下 | 260ms | `FlatStyledButton.ApplyFill` |
+| 空状态 | 窗口内「还没有…/暂无…」灰字换成「浮动图标 + 文字」卡（只在窗口里，店铺面板/HUD 不动） | 图标漂浮循环 2.6s | `Ui.Motion.cs` `Ui.EmptyState`，由 `GameUi.Line` 自动接管 |
+| 现金变动 | 数字短暂变绿/红并渐回、现金卡弹一下并盖一层同色淡光；原有金额滚动和飘字保留 | 700ms | `GameUi.Motion.cs` `FlashHudCash` |
+| 完成/购买提示 | 任务完成窗口：礼花纸屑喷出再落下淡出（原有标题强调保留）；toast 卡从 93% 弹入 | 1.1–1.7s / 240ms | `UiFx.Confetti`、`GameUi.Toast` |
+| 图表 | 刚打开窗口或刚点标签时，现金流水/经营趋势/报价走势从左到右画出来（实时刷新不重画，避免闪烁） | 500ms | `AssetTrendGraphic`、`ReportPriceTrendGraphic` `OnEnable` → `UiFx.WipeIfFresh` |
+| 任务卡 | 换任务时晃一下并微弹；进度条平滑推进（同一任务内） | 420ms / 350ms | `GameUi.Quests.cs` `SetQuestCard` |
+| 昼夜 | 顶栏天气图标 5:30–7:30 渐亮、18:00–20:00 渐冷，夜里偏冷蓝 | 随游戏时间 | `GameUi.Motion.cs` `TintWeatherIconByDaylight` |
+
+**没有做的（需要另行立项）**：营业时店门口的人流粒子/招牌灯闪烁（属于 3D 场景特效，不是界面）；切换场景/进店的整屏过渡（涉及加载流程，风险较大）；「时间已暂停」角标重设计（属于视觉改版，不是动效）；股票图的画出动画（深色底板，需要单独的遮罩色）。
+
+**验收**：`Unity -batchmode -executeMethod PCShopSell.EditorTools.GameSceneBuilder.UiFxAuditFromBatch`。检查项：窗口打开/关闭终态（透明度 1、缩放 1、退场后销毁）、空状态出现、标签弹出后回到 1、纸屑/闪光层播完销毁、现金卡缩放回 1、按钮悬停>1、按下<1、松开回弹并回到 1；截图在 `docs/previews/ui-fx/`。
+## 30. 场景氛围粒子（2026-12-01 用户要求按方案全做）
+
+入口：`Assets/Scripts/Game/Runtime/AmbientFx.cs`（由 `GameController` 在建世界时创建，和 `CityRainView` 同级）；专用着色器 `Assets/Resources/Shaders/AmbientParticle.shader`（支持每粒子颜色，URP/Unlit 不支持）。
+
+共同约束：世界空间、无光照、不用软粒子/拖尾/后处理/深度读取（WebGL 试玩版同样可跑）；6 个 ParticleSystem 共用，总上限约 660 粒（WebGL 降到 60%）；随「教学暂停/社区揭幕」暂停；下雨时不出落叶；进店/出店时按场景整体铺满或清空，不从空气里一粒一粒冒。
+
+| 效果 | 触发 | 参数 | 入口 |
+|---|---|---|---|
+| 室内灰尘 | 在店、家、串门房间内；铺满整间地面（不飘出墙外）；白天更亮、夜里变淡 | 40–150 粒，寿命 7–11s，4–9px 小点，慢速噪声漂移 | `AmbientFx.Sync(..., RoomFloor())` |
+| 街道落叶/纸屑 | 室外、没下雨、夜色不深；跟着镜头；四色随机（青绿/黄/橙/纸白），水平贴地旋转飘落 | 约 25 粒，寿命 6–9s | `AmbientFx.Sync` |
+| 成交飘字 + 小星星 | 玩家在店里时顾客付款：柜台上方浮起「+¥xx」（UI 层，随镜头走，同屏最多 4 条错开高度），柜台面闪 7 颗小星 | 1.15s | `ShopInteriorView.SalePaid` → `GameController.OnSalePaid` → `GameUi.SaleFloat` / `AmbientFx.Sparkle` |
+| 电饭煲蒸汽 | 煮饭中每秒 11 粒、保温 2.6 粒；原来的 5 个小球只在没有粒子（编辑器测试）时兜底 | — | `RiceCookerVisual.Tick` → `AmbientFx.Steam` |
+| 餐馆灶台 | 炒菜中白色蒸汽（出锅前更旺）；糊锅冒黑烟 | 3–10 粒/秒 | `ShopInteriorView.SpecialBusinesses.cs` |
+| 彩纸 | 搬进/扩建新店后第一次进店，在柜台前喷出；五人制进球时比分牌处喷出 UI 礼花并弹一下 | 30 片 | `GameController.OnShopExpanded`、`GameUi.RefreshFiveAsideHud` |
+| 飘雪 | 冬季（90 天一季的第 4 季）、没下雨的日子里每四天有一天，只在室外；和落叶互斥 | 12–36 粒/秒，寿命 3–4s | `GameController.IsSnowDay` → `AmbientFx.Sync` |
+| 路灯呼吸 | 夜里室外，真实灯光亮度 ±6%（每盏相位不同），约 1/37 的灯偶尔闪一下；0.1 秒更新一次，白天和室内不动 | — | `DayNightLighting.Breathe` |
+| 出租车尾气 | 打车行驶中车尾淡灰小烟 | 9 粒/秒 | `WorldViews`（出租车显示处）→ `AmbientFx.Exhaust` |
+| 进店/出门过渡 | 镜头在街道、店、家之间瞬间跳转时，盖一层暗色再淡掉（起始 92%，0.28 秒）；放在提示层里，窗口和提示在它上面 | 280ms | `GameController.SyncViews` → `GameUi.SceneFade` |
+| 运动命中 | 现场运动（点球、投篮等）一回合结果为「命中」时，结果卡弹入并喷一簇礼花；同一回合重建窗口不重复播 | 300ms | `GameUi.OnsitePlay.cs` |
+| 股票图 | 刚打开窗口 / 点标签时从左到右画出来（行内迷你图不做） | 500ms | `StockPriceGraphic.Initialize` → `UiFx.WipeIfFresh` |
+| 时间状态 | 窗口顶栏「时间在推进 / 时间已暂停」切换时弹一下 | 300ms | `GameUi.RefreshWindowHeader` |
+
+**说明**：游戏里的「冬季」气温只有十来度，所以飘雪不看气温，只看季节、天气和日期。
+
+**仍然没做的**：窗户与招牌的发光呼吸——这些发光材质是共享的（同一批），整体呼吸会变成整座城市一起明暗，要做得先给招牌单独标记发光材质；足球场/KTV/影院的 3D 观众欢呼（没有可靠的挂接点，`SportSeason`/`FiveAside` 还在被另一条改动线修改，目前只有 UI 礼花）；「时间已暂停」角标的视觉重设计（属于改版，不是动效）；价格涨跌箭头（没有明确位置，需先定做在哪张表上）。
+
+**验收**：`Unity -batchmode -executeMethod PCShopSell.EditorTools.GameSceneBuilder.AmbientFxAuditFromBatch`（`Assets/Editor/GameSceneBuilder.AmbientFxAudit.cs`）。检查项：店里/家里有灰尘、成交飘字出现 2 条并播完销毁、粒子总数 ≤ 660、街上（晴天）有落叶且没有室内灰尘、回到店里灰尘重新铺满；截图在 `docs/previews/ambient-fx/`，总览图 `docs/art-direction/concept/ui-redesign/ambient-fx/ambient_fx_overview.png`。
+## 31. 货架与展示台招牌：图标不写字
+
+- 3D 货架招牌不再写字：奶油色圆牌（外圈用品类色）里放该品类的代表商品小模型，与货架上摆的是同一套 SceneProps，画风天然一致。实现在 `ShopFixtures.Signs.cs`。
+- 内存条 / 固态硬盘斜放 30 度；服装的模型是叠好的衣服看不出是什么，改用一件 T 恤图形（颜色按档次）；手机货架和手机展示台用一部手机图形，整机展示台用一台显示器图形。
+- 分档的品类（服装四档、宠物用品三档）在圆牌右侧用 1 到 4 颗小圆点表示档次，代替名字里的「平价 / 品质 / 精品 / 奢侈」。
+- 门头店名不动。点开货架界面和悬停提示里仍然写品类名。
+- 预览：`concept/ui-redesign/shelf-signs/`。
 
 ## 32. CG 全部换为新画风（2026-12-01）
 

@@ -229,7 +229,7 @@ namespace PCShopSell.Game.UI
             _questPanel.gameObject.SetActive(visible);
             if (!hasCard || S.IsGameOver || _ctrl.Placing) return;
             if (S.FirstChapterTrialCompleted)
-                SetQuestCard("试玩完成", "城郊经营目标已达成", "可以继续在城郊经营。", progress: "5 家店 · 100 万元自有现金 · 无贷款");
+                SetQuestCard("试玩完成", "旧塔经营目标已达成", "可以继续在旧塔经营。", progress: "5 家店 · 100 万元自有现金 · 无贷款");
             else if (showMallTravel)
                 SetQuestCard("当前任务", q.Title, "去宜居家具城买齐开店设施。", GuideLocation(q.Target, q.GuideDestination),
                     actionLabel: OpeningMallTravelLabel, action: S.StartOpeningMallTravel, travelDestination: S.OpeningFurnitureMall);
@@ -259,11 +259,14 @@ namespace PCShopSell.Game.UI
             _trackedQuestTravelLesson = !S.OpeningGuidesFinished && travelDestination != null && travelQuestId != null
                 ? $"tutorial:quest-shortcut:{travelQuestId}:{travelDestination.Id}" : null;
             bool showProgress = !string.IsNullOrEmpty(progress);
+            // 任务换了：任务条晃一下提醒；同一任务内进度条平滑推进。
+            bool newQuest = !string.IsNullOrEmpty(_questTitle.text) && _questTitle.text != title && _questPanel.gameObject.activeInHierarchy;
             _questHeading.text = heading;
             _questTitle.text = title;
             _questProgress.text = progress ?? "";
             _questProgressBar.gameObject.SetActive(completion.HasValue);
-            if (completion.HasValue) _questProgressFill.Anchor(0, 0, Mathf.Clamp01(completion.Value), 1);
+            if (completion.HasValue) SetQuestFill(Mathf.Clamp01(completion.Value), newQuest);
+            if (newQuest) { UiFx.Shake(_questPanel.transform); UiFx.Pop(_questPanel.transform, .03f, .3f); }
             float textTop = completion.HasValue ? 116 : showProgress ? 99 : 77;
             _questText.rectTransform.offsetMax = new Vector2(-16, -textTop);
             _questText.text = QuestPaperInk(next)
@@ -278,6 +281,29 @@ namespace PCShopSell.Game.UI
                 _questDetails.Anchor(hasAction ? .74f : 0, 0, 1, 0, hasAction ? 4 : 14, 12, 14, -49);
             }
             RefreshToastPlacement();
+        }
+
+        private float _questFillShown, _questFillTarget = -1;
+        private int _questFillSerial;
+
+        private void SetQuestFill(float value, bool jump)
+        {
+            if (!UiFx.Enabled || jump || _questFillTarget < 0)
+            {
+                _questFillShown = _questFillTarget = value;
+                _questProgressFill.Anchor(0, 0, value, 1);
+                return;
+            }
+            if (Mathf.Approximately(_questFillTarget, value)) return;
+            float from = _questFillShown;
+            _questFillTarget = value;
+            int serial = ++_questFillSerial;
+            UiFx.Run(_questProgressFill, .35f, p =>
+            {
+                if (serial != _questFillSerial) return;
+                _questFillShown = Mathf.Lerp(from, value, UiFx.OutCubic(p));
+                _questProgressFill.Anchor(0, 0, _questFillShown, 1);
+            });
         }
 
         private static string QuestPaperInk(string text) => Ui.EmphasizeReading(text?.Replace("<color=#FFC966>", "<color=#80551F>"));
@@ -305,8 +331,8 @@ namespace PCShopSell.Game.UI
                 int found = 3 - leads.Length;
                 if (leads.Length == 0)
                 {
-                    SetQuestCard(heading, node.Title, "去城郊中介旁等唐蔚来收图页。", progress: "已找到图页 3/3",
-                        actionLabel: "前往城郊中介", action: () => NavigateToDistrictMeeting("agency"), completion: 1);
+                    SetQuestCard(heading, node.Title, "去安居房产·旧塔店旁等唐蔚来收图页。", progress: "已找到图页 3/3",
+                        actionLabel: "前往安居房产·旧塔店", action: () => NavigateToDistrictMeeting("agency"), completion: 1);
                     return;
                 }
                 int lead = leads.FirstOrDefault(S.CommunityBoxAvailable);
@@ -364,8 +390,8 @@ namespace PCShopSell.Game.UI
             }
             if (node.Id == "community.trial" && S.City.HasPlace(node.PlaceId))
             {
-                SetQuestCard(heading, node.Title, "去城郊中介旁等唐蔚来收图页。", progress: mapProgress,
-                    actionLabel: "前往城郊中介", action: () => NavigateToDistrictMeeting(node.PlaceId), completion: mapCompletion);
+                SetQuestCard(heading, node.Title, "去安居房产·旧塔店旁等唐蔚来收图页。", progress: mapProgress,
+                    actionLabel: "前往安居房产·旧塔店", action: () => NavigateToDistrictMeeting(node.PlaceId), completion: mapCompletion);
                 return;
             }
             SetQuestPersonHint(heading, node.Title, contact, node.Objective, mapProgress, mapCompletion, allowPhone: true);
@@ -421,12 +447,12 @@ namespace PCShopSell.Game.UI
                     return QuestPlaceAction("前往银行", S.BankPlace);
                 case QuestTarget.VenueSponsorship:
                     return destination == null ? default : QuestPlaceAction("前往" + destination.Name, destination);
-                case QuestTarget.ScooterDealer: return QuestPlaceAction("前往顺丰车行", ScooterDealer);
+                case QuestTarget.ScooterDealer: return QuestPlaceAction("前往启程车行", ScooterDealer);
                 case QuestTarget.RacingEnrollment:
                     if (S.RacingUnlocked || S.RacingQualificationBlocker != null) return default;
                     if (S.CurrentPlace?.Id == GameSession.StarterRaceGarageId)
                         return ("找负责人办理登记", OpenMotorGarage, null);
-                    return ("前往城郊赛场车库", () =>
+                    return ("前往旧塔赛场车库", () =>
                     {
                         if (!ResumeQuestTravel(GameSession.StarterRaceGarageId))
                             S.BeginCityTravel(GameSession.StarterRaceGarageId, enter: false);
@@ -509,6 +535,7 @@ namespace PCShopSell.Game.UI
             bool animateOnOpen = true;
             _questPopup = OpenWindow(done != null ? "任务完成" : "新任务", 620, 420, w =>
             {
+                bool firstBuild = animateOnOpen;
                 var reveal = animateOnOpen ? NewUiReveal() : null;
                 animateOnOpen = false;
                 if (done != null)
@@ -516,6 +543,7 @@ namespace PCShopSell.Game.UI
                     var title = Line(w.Content, "✓ " + done.Title, 23, Ui.Good);
                     reveal?.Fade(title.transform, .03f);
                     reveal?.Emphasize(title.transform, .03f);
+                    if (firstBuild) UiFx.Confetti(w.Root, new Vector2(0, 150));
                     string rewardText = done.RewardText(S, completed: onContinue != null);
                     if (!string.IsNullOrEmpty(rewardText))
                     {
@@ -686,7 +714,7 @@ namespace PCShopSell.Game.UI
             }
             if(S.RetailKind!="computer")
             {
-                if(target==QuestTarget.Market)return S.RetailKind=="restaurant"?"地点：农贸市场 · 采购大米与配菜":S.RetailKind=="secondhand"?"位置：自己的店 → 柜台 · 收购旧物":S.RetailKind==PetShopCatalog.ShopKind?"地点：城外批发街 · 暖爪宠物用品批发市场":"地点：对应品类的批发店 · 或手机网购";
+                if(target==QuestTarget.Market)return S.RetailKind=="restaurant"?"地点：农贸市场 · 采购大米与配菜":S.RetailKind=="secondhand"?"位置：自己的店 → 柜台 · 收购旧物":S.RetailKind==PetShopCatalog.ShopKind?"地点：水塔北路 · 暖爪宠物用品批发市场":"地点：对应品类的批发店 · 或手机网购";
                 if(target==QuestTarget.Stock)return "位置：自己的店 → 右侧“库存”页";
                 if(target==QuestTarget.Counter)return "位置：自己的店 → 右侧“柜台”页";
             }
@@ -704,9 +732,9 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Counter: return "位置：自己的店 · 收银台";
                 case QuestTarget.Staff: return "位置：自己的店 → 右侧“员工”页";
                 case QuestTarget.PhoneShop: return "地点：商业街 · <color=#80551F>手机店</color>";
-                case QuestTarget.BankSecurities: return "地点：城郊银行柜台";
-                case QuestTarget.CommunityGoal: return "片区：城郊";
-                case QuestTarget.RacingEnrollment: return "地点：城郊赛场车库";
+                case QuestTarget.BankSecurities: return "地点：旧塔支行柜台";
+                case QuestTarget.CommunityGoal: return "片区：旧塔";
+                case QuestTarget.RacingEnrollment: return "地点：旧塔赛场车库";
                 case QuestTarget.ScooterDealer:
                     return ScooterDealer is Place dealer
                         ? $"地点：{S.City.StreetName(dealer.StreetId)} · <color=#80551F>{dealer.Name}</color>"
@@ -719,7 +747,7 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Finance: return "入口：资产 → 经营中的店铺。";
                 case QuestTarget.Enterprise: return "入口：电脑店 → 订单 → 企业采购订单。";
                 case QuestTarget.Direct: return "入口：经营 → 店 → 直供协议与账款。";
-                case QuestTarget.Ventures: return "地点：安居房产中介";
+                case QuestTarget.Ventures: return "地点：安居房产·旧塔店";
                 case QuestTarget.Park: return "入口：前往园区 → 园区管理";
                 case QuestTarget.Creators: return "入口：品牌 → “代言人（KOL）”。";
                 case QuestTarget.Property: return "入口：资产 → 我的物业；购买前往所属中介。";

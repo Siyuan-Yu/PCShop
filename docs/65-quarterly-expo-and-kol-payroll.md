@@ -6,7 +6,7 @@
 
 ## 入口与季度日程
 
-独立展会验收档现补齐城郊5店、社区1店及社区住宅，详见[第67篇](67-expo-acceptance-business-base.md)。
+独立展会验收档现补齐旧塔5店、社区1店及社区住宅，详见[第67篇](67-expo-acceptance-business-base.md)。
 
 现场显示与到场交互已接入3D会展中心，具体入口、场景和操作见[第66篇](66-expo-scene-and-onsite-interaction.md)。本篇保留摊位、费用和结算规则。
 

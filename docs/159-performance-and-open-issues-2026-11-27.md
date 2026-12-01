@@ -36,14 +36,14 @@ Unity 2022.3.6f1，RTX 3070（Unity 报告图形内存 8,018 MB），1920×1080�
 
 | 取景 | 平均 FPS | P99 帧耗时 | 样本最长帧 |
 | --- | ---: | ---: | ---: |
-| 城郊首店外 | 163.5 | 8.60 ms | 16.13 ms |
-| 社区中介附近 | 142.5 | 12.67 ms | 22.93 ms |
-| 公园中介附近 | 137.4 | 17.58 ms | 19.11 ms |
-| 花园中介附近 | 141.1 | 22.04 ms | 22.52 ms |
+| 旧塔首店外 | 163.5 | 8.60 ms | 16.13 ms |
+| 安居房产·桥东店附近 | 142.5 | 12.67 ms | 22.93 ms |
+| 安居房产·林荫里店附近 | 137.4 | 17.58 ms | 19.11 ms |
+| 安居房产·云庭店附近 | 141.1 | 22.04 ms | 22.52 ms |
 | 赛场入口 | 166.9 | 8.19 ms | 9.40 ms |
 | 起步店室内 | 228.9 | 7.02 ms | 11.78 ms |
 | 居家室内 | 312.4 | 4.88 ms | 7.19 ms |
-| JSON 读档后城郊 | 164.2 | 8.63 ms | 10.37 ms |
+| JSON 读档后旧塔 | 164.2 | 8.63 ms | 10.37 ms |
 | 花园 4 倍速 | 138.6 | 22.42 ms | 33.54 ms |
 
 P99 是 99% 采样帧不超过的耗时；60 FPS 的每帧预算约 16.67 ms。公园、花园仍有超过该预算的慢帧，不能宣称全程稳定 60 FPS。正式游戏默认目标帧率仍为 60，本表是解除上限后的编辑器样本，不能直接当作发行包或其他显卡的帧率。
@@ -62,7 +62,7 @@ Unity 进程内引擎分配统计约 1.66–1.70 GB，图形驱动分配统计�
 
 该检查覆盖本次镜头，不能证明地图每个角落、每名 NPC、全部商品和所有事件 CG 都已验收。纯色表面和原有低细节造型不能仅凭“没有贴图”断定加载失败；本轮未将有效的纯色材质当作错误替换。
 
-[城郊](validation/2026-11-27-performance/graphics/20261127-203748/suburb-1x.png) · [社区](validation/2026-11-27-performance/graphics/20261127-203748/community-1x.png) · [公园](validation/2026-11-27-performance/graphics/20261127-203748/park-1x.png) · [花园](validation/2026-11-27-performance/graphics/20261127-203748/garden-1x.png) · [赛场](validation/2026-11-27-performance/graphics/20261127-203748/race-1x.png) · [店内](validation/2026-11-27-performance/graphics/20261127-203748/shop-1x.png) · [居家](validation/2026-11-27-performance/graphics/20261127-203748/home-1x.png) · [读档后](validation/2026-11-27-performance/graphics/20261127-203748/suburb-reload.png)。截图通过游戏相机渲染，不包含 Screen Space Overlay 的 HUD；不是概念图。
+[旧塔](validation/2026-11-27-performance/graphics/20261127-203748/suburb-1x.png) · [社区](validation/2026-11-27-performance/graphics/20261127-203748/community-1x.png) · [公园](validation/2026-11-27-performance/graphics/20261127-203748/park-1x.png) · [花园](validation/2026-11-27-performance/graphics/20261127-203748/garden-1x.png) · [赛场](validation/2026-11-27-performance/graphics/20261127-203748/race-1x.png) · [店内](validation/2026-11-27-performance/graphics/20261127-203748/shop-1x.png) · [居家](validation/2026-11-27-performance/graphics/20261127-203748/home-1x.png) · [读档后](validation/2026-11-27-performance/graphics/20261127-203748/suburb-reload.png)。截图通过游戏相机渲染，不包含 Screen Space Overlay 的 HUD；不是概念图。
 
 ## 剩余问题与如何继续修
 

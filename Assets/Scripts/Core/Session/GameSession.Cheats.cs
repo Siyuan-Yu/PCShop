@@ -48,7 +48,7 @@ namespace PCShopSell.Core.Session
         {
             if(visible)Flags.Add(InvitationTestEnabledFlag); else Flags.Remove(InvitationTestEnabledFlag);
             InitializeCityPeople();
-            Say(DebugInvitationPersonEnabled?"小游已出现在安居房产中介附近，好感已满，可用于邀约与聊天验收。":"小游已隐藏；相关验收邀约已结束，历史记录保留。");
+            Say(DebugInvitationPersonEnabled?"小游已出现在安居房产·旧塔店附近，好感已满，可用于邀约与聊天验收。":"小游已隐藏；相关验收邀约已结束，历史记录保留。");
         }
 
         private void RemoveInvitationTestPerson()

@@ -363,8 +363,8 @@ namespace PCShopSell.Game.Runtime
         {
             var outfit = PCShopSell.Core.Session.Outfits.Get(outfitId) ?? PCShopSell.Core.Session.Outfits.Get("tee");
             Color top = ArtDirection.Hex(outfit.ColorHex);
-            Color trousers = ArtDirection.Hex(outfit.VisualPreset == "formal" ? "303040" : outfit.VisualPreset == "paintedJacket" ? "3C3D43" : "34394F");
-            figure.GetComponent<PlayerCharacterModel>().Dress(outfit.VisualPreset, top, trousers);
+            Color trousers = ArtDirection.Hex(outfit.BottomColor ?? (outfit.VisualPreset == "formal" ? "303040" : outfit.VisualPreset == "paintedJacket" ? "3C3D43" : "34394F"));
+            figure.GetComponent<PlayerCharacterModel>().Dress(outfit.VisualPreset, top, trousers, outfit.TopMesh, outfit.BottomMesh);
         }
 
         /// <summary>扇形网格（视野锥），在 XZ 平面，朝 +Z。</summary>

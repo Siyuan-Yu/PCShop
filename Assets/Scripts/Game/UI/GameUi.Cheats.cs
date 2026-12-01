@@ -25,7 +25,7 @@ namespace PCShopSell.Game.UI
             {
                 Ui.Size(Ui.Button(w.Content, "随机事件批量验收", OpenEventAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatEventAcceptance";
                 Ui.Size(Ui.Button(w.Content, "城市生活验收预置（独立测试档）", OpenCityAcceptance, 18, Ui.Warn), -1, 48);
-                Ui.Size(Ui.Button(w.Content, "社区资格与品牌展会验收", OpenExpoAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatBrandExpo";
+                Ui.Size(Ui.Button(w.Content, "桥东资格与品牌展会验收", OpenExpoAcceptance, 18, Ui.ButtonHot), -1, 48).name = "CheatBrandExpo";
                 Ui.Size(Ui.Button(w.Content,"KOL直播验收（独立测试档）",()=>
                 {
                     CloseAllWindows();_ctrl.StartCityLifePreset("kol_live");_ctrl.Ui.OpenKolManagement();
@@ -51,7 +51,7 @@ namespace PCShopSell.Game.UI
                     S.DebugSetInvitationPerson(!S.DebugInvitationPersonEnabled);
                     w.Rebuild();
                 },18,Ui.ButtonSecondary),-1,48)
-                    .Tip("小游仅用于验收。出现后在安居房产中介附近散步；隐藏会结束他的进行中邀约，保留历史记录。");
+                    .Tip("小游仅用于验收。出现后在安居房产·旧塔店附近散步；隐藏会结束他的进行中邀约，保留历史记录。");
                 RectTransform money = Ui.Row(w.Content, 44, 8);
                 Ui.Size(Ui.Button(money, "现金 +1 万", () => S.DebugAddCash(10000), 17), -1, -1, 1);
                 Ui.Size(Ui.Button(money, "现金 +10 万", () => S.DebugAddCash(100000), 17), -1, -1, 1);

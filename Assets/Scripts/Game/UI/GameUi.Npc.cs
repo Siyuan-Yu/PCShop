@@ -202,7 +202,7 @@ namespace PCShopSell.Game.UI
             bool fishing = p.Id == GameSession.FishingVenueId;
             bool hospital = p.Business == GameSession.HospitalBusiness;
             bool sport = p.Business is "venue_court" or "venue_golf";
-            Ui.Size(Ui.Label(people, fishing ? "钓场在场人物" : sport ? "球场在场人物" : hospital ? "医院在场人物" : "店内在场人物", 17), -1, 30);
+            Ui.Size(Ui.Label(people, fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物", 17), -1, 30);
             float portraitArea = Mathf.Max(140, bodyHeight - 40);
             float portraitWidth = rosterWidth >= 190 ? 100 : 82;
             float portraitRowHeight = portraitWidth * 4f / 3f + 64;
@@ -429,7 +429,7 @@ namespace PCShopSell.Game.UI
                 ctx.ReplyScroll.GetComponent<Image>().color = Color.clear;
                 bool nearby = remote || S.CityPersonState(portraitId) == null || S.CitySamePlace(portraitId);
                 string district = options != null && ctx.Reply == null ? DistrictDialogueContext(portraitId, remote) : null;
-                string currentGreeting = S.IsPlayerPartner(portraitId) ? "你来了，正好想跟你说会儿话。" : greeting;
+                string currentGreeting = S.PartnerConversation(portraitId) ?? greeting;
                 string text = ctx.Reply ?? (nearby ? district ?? currentGreeting : "对方已经离开了，等下次见面再聊吧。");
                 var line = Para(replyBody, Ui.EmphasizeReading(text), 22, ink);
                 line.name = "DialogueReplyText";
@@ -618,8 +618,8 @@ namespace PCShopSell.Game.UI
             string name=definition?.Name??npc?.Name??staff.Name;
             string role=definition!=null?S.CityPersonRole(personId):npc?.Role??staff.Role;
             string greeting = S.HasGreeted(personId)
-                ? npc?.Intro ?? staff?.LineFor(S.Clock.Today.TotalDays) ?? "你好，今天过得怎么样？"
-                : name + "看向你，等你开口。";
+                ? npc?.Intro ?? staff?.LineFor(S.Clock.Today.TotalDays) ?? "找我有事？"
+                : name + "抬起头。";
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;

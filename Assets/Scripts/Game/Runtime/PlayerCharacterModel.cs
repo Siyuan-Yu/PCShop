@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace PCShopSell.Game.Runtime
 {
     /// <summary>Shared rig and materials for sculpted characters.</summary>
-    internal sealed class PlayerCharacterModel : MonoBehaviour
+    internal sealed partial class PlayerCharacterModel : MonoBehaviour
     {
         internal const float HipHeight = .755f, LegSegment = .3425f, AnkleHeight = .07f;
 
@@ -140,18 +140,24 @@ namespace PCShopSell.Game.Runtime
             }
             _top = Renderer(visual, "Shirt");
             _legs = Renderer(visual, "Trousers");
+            _look = current;
+            _hair = Renderer(visual, "Hairstyle");
             Apply(_core, "PaintedCore");
+            Apply(_hair, "CreatorHair" + _look.Hair);
         }
 
-        internal void Dress(string cut, Color shirt, Color trousers)
+        internal void Dress(string cut, Color shirt, Color trousers, string topMesh = null, string bottomMesh = null)
         {
             bool shortSleeve = cut is "short" or "sport";
+            if (bottomMesh != null) SetPaint(Paint.Shoe, "706961", .12f);
+            else if (PaintedSample) SetPaint(Paint.Shoe, "89613E", .12f, 4);
+            else SetPaint(Paint.Shoe, "6C5744", .23f, 4);
             Apply(_core, shortSleeve ? "PaintedCoreShort" : "PaintedCore");
             _paint[(int)Paint.Top] = PlayerPaint(shirt, .14f, cut == "paintedJacket" ? 5 : 0);
             _paint[(int)Paint.Trim] = PlayerPaint(Color.Lerp(shirt, ArtDirection.Hex("5E352A"), .23f), .12f, cut == "paintedJacket" ? 5 : 0);
             _paint[(int)Paint.Pants] = PlayerPaint(Color.Lerp(trousers, ArtDirection.Hex("677186"), .18f), .10f, 10);
-            Apply(_top, cut == "paintedJacket" ? "PaintedJacket" : shortSleeve ? "short" : cut is "winter" or "formal" ? cut : "long");
-            Apply(_legs, shortSleeve ? "shorts" : cut == "paintedJacket" ? "PaintedTrousers" : "trousers");
+            Apply(_top, topMesh ?? (cut == "paintedJacket" ? "PaintedJacket" : shortSleeve ? "short" : cut is "winter" or "formal" ? cut : "long"));
+            Apply(_legs, bottomMesh ?? (shortSleeve ? "shorts" : cut == "paintedJacket" ? "PaintedTrousers" : "trousers"));
         }
 
         internal void DressNpc(string cut, Color shirt, Color trousers, Color layer, Color accent, string bottom=null)
@@ -224,12 +230,15 @@ namespace PCShopSell.Game.Runtime
             var model = GetModel(id, renderer == _core && _cookingGrip);
             if (renderer.sharedMesh != model.Mesh)
             {
+                if (_look != null && renderer.sharedMesh != null)
+                    for (int i = 0; i < renderer.sharedMesh.subMeshCount; i++) renderer.SetPropertyBlock(null, i);
                 renderer.sharedMesh = model.Mesh;
                 renderer.bones = _bones;
             }
             var materials = new Material[model.Paints.Length];
             for (int i = 0; i < materials.Length; i++) materials[i] = _paint[(int)model.Paints[i]];
             renderer.sharedMaterials = materials;
+            ApplyLook(renderer, model);
         }
 
         internal void SetCookingGrip(bool gripping)
@@ -304,10 +313,17 @@ namespace PCShopSell.Game.Runtime
             string cacheKey = PaintedSample ? id + ":painted" : id;
             if (gripping) cacheKey += ":spatula";
             if (Meshes.TryGetValue(cacheKey, out var model) && model.Mesh != null) return model;
-            var asset = Resources.Load<TextAsset>("Characters/PlayerB-" + id);
-            if (asset == null) throw new InvalidOperationException("Missing player character mesh " + id);
-
-            using var bytes = new MemoryStream(asset.bytes, false);
+            bool creatorCore = id == "PaintedCore" || id == "PaintedCoreShort";
+            ArraySegment<byte> data;
+            if (id.StartsWith("CreatorHair", StringComparison.Ordinal))
+                data = HairData(int.Parse(id.Substring("CreatorHair".Length)));
+            else
+            {
+                var asset = Resources.Load<TextAsset>("Characters/PlayerB-" + id);
+                if (asset == null) throw new InvalidOperationException("Missing player character mesh " + id);
+                data = new ArraySegment<byte>(asset.bytes);
+            }
+            using var bytes = new MemoryStream(data.Array, data.Offset, data.Count, false);
             using var body = new BinaryReader(bytes);
             uint format = body.ReadUInt32();
             bool authoredSurface = format == 0x324D4250;
@@ -341,6 +357,11 @@ namespace PCShopSell.Game.Runtime
                 float surfaceMark = authoredInk ? 2 : outlinedBow ? 1 : 0;
                 int vertexCount = reader.ReadInt32();
                 int indexCount = reader.ReadInt32();
+                if (creatorCore && paint == Paint.Hair)
+                {
+                    reader.BaseStream.Seek((long)vertexCount * (authoredSurface ? 68 : 44) + indexCount * 2L, SeekOrigin.Current);
+                    continue;
+                }
                 int offset = positions.Count;
                 for (int vertex = 0; vertex < vertexCount; vertex++)
                 {
@@ -426,7 +447,8 @@ namespace PCShopSell.Game.Runtime
             mesh.RecalculateBounds();
             if (PaintedSample) AddSeatedCloth(mesh, positions, normals, weights, cloth,
                 id == "NpcBottom-singer" || id.Contains("skirt") || id.EndsWith("labcoat",StringComparison.Ordinal),
-                id.Contains("painted_") ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
+                id.Contains("painted_") || id == "NpcBottom-starter_wide" ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
+            if (creatorCore) AddCreatorShapes(mesh, positions, weights, triangles);
             model = new ModelMesh { Mesh = mesh, Paints = paints.ToArray() };
             Meshes[cacheKey] = model;
             return model;

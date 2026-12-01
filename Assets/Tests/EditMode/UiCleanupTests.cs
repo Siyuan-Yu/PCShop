@@ -523,25 +523,20 @@ namespace PCShopSell.Tests
             Assert.False(session.QuestCompleted(Quests.VenueSponsorSideQuest.Id));
         }
 
-        [TestCase("life_court")]
-        [TestCase("life_court_mid")]
-        [TestCase("life_fitness")]
-        [TestCase("life_golf")]
-        public void SportVenueKeepsRosterBesideCompactPassOptions(string venueId)
+        [TestCase(CityLifeCatalog.PenaltyVenueId, 1, false)]
+        [TestCase(CityLifeCatalog.BasketballVenueId, 4, true)]
+        [TestCase(GameSession.LifeFitnessPlace, 0, false)]
+        [TestCase(CityLifeCatalog.GolfVenueId, 4, false)]
+        public void SportVenueOffersLocalPracticeAndPeople(string venueId, int expectedPasses, bool hasFiveAside)
         {
             using var rig = new Rig(DistrictProgressionTests.Make());
             var venue = rig.S.City.GetPlace(venueId);
             GameSessionTests.Teleport(rig.S, venueId);
             rig.Ui.OpenCityVenue(venue);
-            var roster = rig.Components<Transform>().Single(t => t.name == "People");
-            var goods = roster.parent.Find("Goods");
-            Assert.NotNull(goods);
-            var passes = goods.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("SportPass_")).ToArray();
-            Assert.AreEqual(4, passes.Length);
-            Assert.That(passes.All(button => button.GetComponent<LayoutElement>().preferredHeight == 36));
-            string text = string.Join("\n", goods.GetComponentsInChildren<Text>().Select(label => label.text));
-            StringAssert.Contains("全部用完结算 2 小时", text);
-            StringAssert.Contains("全部用完结算 6 小时", text);
+            var buttons = rig.Components<Button>().ToArray();
+            Assert.AreEqual(expectedPasses, buttons.Count(button => button.name.StartsWith("SportPass_")));
+            Assert.AreEqual(hasFiveAside, buttons.Any(button => button.name == "CommunityFiveAside"));
+            Assert.True(rig.Components<Text>().Any(label => label.text == "在场人物"));
         }
 
         [Test]
@@ -608,18 +603,18 @@ namespace PCShopSell.Tests
             var blocked = CheckQuest();
             StringAssert.Contains("现金需达到", rig.Ui.QuestTrackerText);
             Assert.That(blocked.GetComponentsInChildren<Button>().Any(button =>
-                button.GetComponentInChildren<Text>()?.text == "前往城郊赛场车库"), Is.False);
+                button.GetComponentInChildren<Text>()?.text == "前往旧塔赛场车库"), Is.False);
             rig.Ui.CloseAllWindows();
             rig.Ui.OpenRacingDestinations();
             StringAssert.Contains("现金需达到", rig.Text);
             Assert.That(rig.Components<Button>().Any(button =>
-                button.GetComponentInChildren<Text>()?.text == "前往城郊赛场车库"), Is.False);
+                button.GetComponentInChildren<Text>()?.text == "前往旧塔赛场车库"), Is.False);
             rig.Ui.CloseAllWindows();
 
             rig.S.DebugAddCash(1000);
             rig.Ui.OpenQuestWindow();
             CheckQuest().GetComponentsInChildren<Button>()
-                .Single(button => button.GetComponentInChildren<Text>()?.text == "前往城郊赛场车库").onClick.Invoke();
+                .Single(button => button.GetComponentInChildren<Text>()?.text == "前往旧塔赛场车库").onClick.Invoke();
             var garage = rig.S.City.GetPlace(GameSession.StarterRaceGarageId);
             Assert.That(rig.S.Trip?.TargetNode, Is.EqualTo(garage.NodeId));
             Assert.That(rig.S.CityIntent.EnterOnArrival, Is.False);
@@ -654,7 +649,7 @@ namespace PCShopSell.Tests
                 .Select(button => button.GetComponentInChildren<Text>()?.text).ToArray();
             Assert.That(captions, Has.None.EqualTo("经营待办").And.None.EqualTo("社区生活").And.None.EqualTo("社区生活待办"));
             rig.ClickCaption("图书");
-            StringAssert.Contains("社区图书角", rig.Text);
+            StringAssert.Contains("桥东图书角", rig.Text);
             rig.ClickCaption("刮开");
             Assert.That(rig.Components<RectTransform>().Any(rect => rect.name == "ScratchTicketSurface"), Is.True);
         }
@@ -1109,7 +1104,7 @@ namespace PCShopSell.Tests
             Assert.That(HasButton("聊聊"), Is.True);
             Assert.That(HasButton("谈品牌代言与直播"), Is.False);
             var cash = session.Ledger.Balance;
-            Assert.That(session.KolSigningBlocker(singer, 90, 1, remote: true), Does.Contain("解锁社区片区"));
+            Assert.That(session.KolSigningBlocker(singer, 90, 1, remote: true), Does.Contain("解锁桥东片区"));
             Assert.That(session.SignKolAmbassador(singer, 90, 1, remote: true), Is.False);
             Assert.That(session.Ledger.Balance, Is.EqualTo(cash));
             Assert.That(session.ActiveKolAmbassador(singer), Is.Null);
@@ -1730,7 +1725,7 @@ namespace PCShopSell.Tests
         {
             using (var r = new Rig())
             {
-                r.Ui.OpenMyPanel(); StringAssert.Contains("到米家购买居家办公台", r.Button("MyHomeWorkbench").GetComponentInChildren<Text>().text);
+                r.Ui.OpenMyPanel(); StringAssert.Contains("到新桥数码购买居家办公台", r.Button("MyHomeWorkbench").GetComponentInChildren<Text>().text);
                 r.S.HomeBox.AddFurniture(GameSession.HomeWorkbenchId, 1); r.Ui.RebuildWindows();
                 StringAssert.Contains("在任一可入住的自家住宅摆放居家办公台", r.Button("MyHomeWorkbench").GetComponentInChildren<Text>().text);
                 HomeWorkbenchTests.MoveAndInstallWorkbench(r.S);
@@ -1748,7 +1743,7 @@ namespace PCShopSell.Tests
             r.Ui.QuestPopups = false;
             r.S.PlayerShop.Reputation = 2;
             var place = r.S.City.Places.Single(p => p.Business == GameSession.PhoneBusiness);
-            Assert.AreEqual("米家", place.Name);
+            Assert.AreEqual("新桥数码", place.Name);
             Assert.IsFalse(GameSession.IsCommercialPremises(place));
             GameSessionTests.Teleport(r.S, place.Id);
             r.Ui.OnEnteredPlace(place);

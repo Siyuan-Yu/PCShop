@@ -148,14 +148,14 @@ namespace PCShopSell.Core.Session
             if (n == 107)
             {
                 string attributes = EventScript.AttributeHint(("智力", Player.Intelligence));
-                return EventScene(template, "朋友推荐一笔高风险私人投资。投入 ¥10,000，30 天后结算。成功总回款 ¥20,000，失败会损失全部本金。",
+                return EventScene(template, "朋友来电，说手头有笔私人投资，问你要不要跟一份。投 ¥10,000，30 天后结算。做成共收回 ¥20,000，失败则本金全亏。",
                     ViewEventDetails("核验风险和约定",
                         $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n"
                         + "成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n结果" + attributes + "。"),
                     Choose("投入 ¥10,000 · " + attributes, _ => StartPrivateInvestment() ? "投资已登记，30 天后结算。" : "现金不足或已有待到期投资。"),
                     Choose("不参与", _ => "本次未投入。"));
             }
-            return EventScene(template, "你有可处理的随身旧物，可以带去青湾旧物市场，按实物和数量出售。",
+            return EventScene(template, "身上有用不着的旧物。可以带去青湾旧物市场问问价，再决定卖多少。",
                 ViewEventDetails("查看可卖的闲置", string.Join("\n", EventIdleItems.Select(item =>
                     $"{item.Name} ×{item.Count} · 回收单价 {item.Price}"))),
                 Choose("记下出售安排", _ => { Flags.Add("event-idle-sale"); return "已记下出售安排，到青湾旧物市场交货后收款。"; }),

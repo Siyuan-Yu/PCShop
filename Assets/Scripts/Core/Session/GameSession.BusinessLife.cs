@@ -67,7 +67,7 @@ namespace PCShopSell.Core.Session
         public long HomePriceCents {get;private set;}
         public long HomeMortgageCents {get;private set;}
         public long HomeMonthlyPrincipalCents {get;private set;}
-        public string HomeTitle => City.HasPlace(_residentialHomeId)?City.GetPlace(_residentialHomeId).Name:HomeTier==3 ? "花园独栋别墅" : HomeTier==2 ? "公园豪华公寓" : HomeTier==1 ? "宜居改善住宅" : "城郊老破小出租屋";
+        public string HomeTitle => City.HasPlace(_residentialHomeId)?City.GetPlace(_residentialHomeId).Name:HomeTier==3 ? "云庭独栋别墅" : HomeTier==2 ? "林荫里公寓" : HomeTier==1 ? "宜居改善住宅" : "旧塔街出租屋";
         public Money CurrentHomeRent => HomePriceCents>0 ? Money.Zero : Money.FromCents(_homeLeaseRentCents);
         public Money HomePurchasePrice => HomeTier > 0 && !City.HasPlace(_residentialHomeId)
             && ResidencePlace(HomeTier) == null ? ResidencePrice(HomeTier) : ResidentialPrice(Home);

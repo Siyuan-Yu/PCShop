@@ -12,7 +12,7 @@ namespace PCShopSell.Game.UI
             string news = S.Market.News.Count > 0 ? S.Market.News[S.Market.News.Count - 1].Headline : null;
             var tips = new List<string>
             {
-                "租铺子去商业街中段的安居房产中介，挂牌上写着多少天后能租的要看清楚，有的要等好几个月。",
+                "租铺子去商业街中段的安居房产·旧塔店，挂牌上写着多少天后能租的要看清楚，有的要等好几个月。",
                 "家具城卖货架、收银台，还有招牌灯箱、空调这些店里用的。",
                 "手机店除了卖手机，还能给店里开收款码、装自助结账和监控。",
                 "配件进货去电子市场的档口，坐地铁就到，工作日才开门。",

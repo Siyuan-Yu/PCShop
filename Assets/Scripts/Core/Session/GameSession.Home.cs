@@ -175,12 +175,12 @@ namespace PCShopSell.Core.Session
                 case ParcelKind.Furniture:
                     FurnitureDef f = FurnitureCatalog.Get(id);
                     if (f == null || f.Starter) return false;
-                    if (f.Id == HomeWorkbenchId) return Fail("居家办公台在米家出售。");
+                    if (f.Id == HomeWorkbenchId) return Fail("居家办公台在新桥数码出售。");
                     name = f.Name;
                     break;
                 case ParcelKind.Outfit:
                     OutfitDef o = Outfits.Get(id);
-                    if (o == null || id == Outfits.Default) return false;
+                    if (o == null || o.StarterOnly) return false;
                     if (_ownedOutfits.Contains(id) || _parcels.Any(p => p.Kind == ParcelKind.Outfit && p.Id == id)) return Fail("这件已经有了（或者在路上）。");
                     name = o.Name;
                     count = 1;

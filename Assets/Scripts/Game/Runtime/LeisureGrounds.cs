@@ -67,6 +67,46 @@ namespace PCShopSell.Game.Runtime
             BallSeams(ball.transform, steel);
         }
 
+        internal static void FiveAsideGoals(Transform root, float width, float depth)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                var frame = new GameObject("CommunityGoal").transform;
+                frame.SetParent(root, false);
+                frame.localPosition = V(side * (width * .5f - 1.15f), .14f, depth * .46f);
+                frame.localRotation = Quaternion.Euler(0, side * 90, 0);
+                frame.localScale = new Vector3(.62f, .76f, .70f);
+                var net = new GameObject("GoalNet").transform;
+                net.SetParent(frame, false);
+                FootballPenaltyView.BuildGoal(frame, net);
+            }
+        }
+
+        internal static void Fitness(Transform root, float width, float depth)
+        {
+            var pad = DistrictFinishes.Tile("venueCourtCivic", new Vector2(width/5, depth/5), ArtDirection.Hex("D2DCD6"));
+            Prims.Box(root, "ExercisePad", V(0,.11f,depth/2), V(width-1,.04f,depth-.6f), pad);
+            var frame = new VenueMesh();
+            var metal = Finish("steel", "557572");
+            var grips = Mats.Lit(ArtDirection.Brass);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 1.55f, z = depth * .67f, height = 2.0f + i * .18f;
+                frame.Rod(V(x,.14f,z), V(x,height,z),.10f,metal);
+                frame.Rod(V(x+1.48f,.14f,z), V(x+1.48f,height,z),.10f,metal);
+                frame.Rod(V(x,height,z), V(x+1.48f,height,z),.09f,grips);
+            }
+            foreach (float x in new[] { -width*.24f, width*.24f })
+            foreach (float side in new[] { -.34f, .34f })
+            {
+                float z = depth * .31f;
+                frame.Rod(V(x+side,.14f,z),V(x+side,1.05f,z),.09f,metal);
+                frame.Rod(V(x+side,.14f,z+2),V(x+side,1.05f,z+2),.09f,metal);
+                frame.Rod(V(x+side,1.05f,z),V(x+side,1.05f,z+2),.09f,grips);
+            }
+            frame.Build(root, "健身单杠与双杠");
+        }
+
         internal static Vector3 HoopCenter(float depth) => new Vector3(0, 2.98f, depth - 1.55f);
 
         internal static void BallSeams(Transform ball, Material steel)

@@ -887,8 +887,8 @@ namespace PCShopSell.Game.UI
                 _openingMealFocus = background ? "ArrivalStory" : "HungerStory";
                 _openingMealIntroNext.GetComponentInChildren<Text>().text = background ? "看看房间" : "找点吃的";
                 text = background
-                    ? ("换个地方，重新开始", $"公司裁员，你失去了上一份工作。\n你带着不多的行李来到{Ui.Emphasize("城郊")}，暂时租下了这间老旧的小屋。\n现在手头还有 {Ui.Emphasize(S.Ledger.Balance.ToString())}，往后的日子得慢慢打算。\n先放下行李，看看这个暂时属于自己的落脚处吧。")
-                    : ("肚子有点饿了", $"在房间里走了几步，你才发觉自己一路奔波，还没有好好吃过东西。\n肚子饿得直叫。桌上放着{Ui.Emphasize("电饭锅")}，家里也还有大米。\n先别急着出门，给自己做顿热饭吧。");
+                    ? ("旧塔街的第一天", $"上一家公司裁了员。你拎着箱子来到{Ui.Emphasize("青湾市")}，在旧塔街租下这间房。\n先把箱子搁门边。摸了摸口袋，手头还有 {Ui.Emphasize(S.Ledger.Balance.ToString())}。")
+                    : ("先吃顿热饭", $"到现在还没吃上一口热的。桌上有{Ui.Emphasize("电饭锅")}，米也够。先把饭煮上。");
             }
             else if (movement)
             {

@@ -97,7 +97,7 @@ namespace PCShopSell.Core.Trade
                 "正品，包装完好，就是贵了点。", "官方授权，放心。", "比电脑城还贵？"),
             new OnlineStore("s_cheap", "超低价电脑配件批发", StoreQuality.Shoddy, 0.74, 0.32, 4.8, 98000, true,
                 "便宜！好评！（返现 5 元）", "收到的内存点不亮，客服说是我不会装。", "好评好评好评", "显卡有矿渣味……"),
-            new OnlineStore("s_mid", "华强北老陈", StoreQuality.Good, 0.84, 0.05, 4.5, 3100, true,
+            new OnlineStore("s_mid", "水塔北路老陈", StoreQuality.Good, 0.84, 0.05, 4.5, 3100, true,
                 "价格实在，偶尔有一件小问题，换货快。", "老板人不错。", "发货慢了一天。"),
             new OnlineStore("s_zhou", "周维成电子（同行推荐）", StoreQuality.Good, 0.80, 0.03, 4.3, 860, false,
                 "同行都在这拿货，懂的都懂。", "没有花里胡哨的页面，东西靠谱。"),

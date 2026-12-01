@@ -44,7 +44,7 @@
 | P2 | `GameSession.AssetReports.cs`、`GameSession.CityFinance.cs`、`Finance/LedgerAttribution.cs` | 有结构化账目，但部分分类仍依赖中文类别；多个报表重复扫描完整账本，长期游戏成本增长 | 增加稳定交易类型与业务发生时归属，按账本Revision建日期/门店索引；保持原始流水和去重信息，不简单删旧账来提速 |
 | P2 | `GameSession.Save.cs`、`SaveData*.cs`、`SaveStore.cs` | 持久化字段跨多个时代，多处迁移与运行逻辑交织；反序列化对非法业务组合的检查分散 | 后续明确当前版本DTO和读取边界验证；本轮车辆已迈出一步，其余存档结构尚未重写 |
 | P2 | `GameSession.Districts.cs`、`DistrictNarrativeCatalog.cs` | 新品牌晋升路线与旧IPO/股价验收分支并存；编辑器凭据受宏保护，但旧提示仍让人以为IPO已完成 | 收敛到已确认的新主线，旧验收从普通玩法提示移出；先确认废弃节点，再删掉相关兼容支路 |
-| P2 | `GameSession.RegionalGarages.cs`、`GameSession.Racing.cs` | 车间仍按特定地点ID/城郊整备定位，转运为即时付费服务，地区与赛场为固定四套 | 若增加新车行/更多地区，改为地点能力配置和转运订单。即时运输目前是既定简化，不能凭审查新增玩家等待成本 |
+| P2 | `GameSession.RegionalGarages.cs`、`GameSession.Racing.cs` | 车间仍按特定地点ID/旧塔整备定位，转运为即时付费服务，地区与赛场为固定四套 | 若增加新车行/更多地区，改为地点能力配置和转运订单。即时运输目前是既定简化，不能凭审查新增玩家等待成本 |
 | P2 | `ShopInteriorView.cs`1672行、`GameUi.Home.cs`1207行、`ShopSimulation.cs`1108行 | 建模、摆放、交互热点和生命周期集中；商店模拟包含商品、顾客、排队、订单等多个职责 | 以摆放/交互/可视实体、排队/销售/订单分界逐步抽离；保持现有数据和调用契约，拆分不是只剪文件 |
 
 ## 玩法层面的简化与未完成

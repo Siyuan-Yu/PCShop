@@ -171,7 +171,7 @@ namespace PCShopSell.EditorTools
             _game.Ui.CloseAllWindows();_game.Ui.OpenBackpackPanel();Capture("pages-in-backpack");
             Must(s.DistrictStoryState.CommunityPieces==7,"三份图页已齐");
             AttendMeeting("交付三份图页");
-            Must(s.DistrictAccessTier==1&&s.CurrentDistrictNode==null,"交付后移除任务物品、结束第一段、只开放社区");
+            Must(s.DistrictAccessTier==1&&s.CurrentDistrictNode==null,"交付后移除任务物品、结束第一段、只开放桥东");
             Guide("completed");Must(!Buttons().Any(b=>b.name.StartsWith("DistrictFindPerson_")||b.name=="DistrictGoToMeeting"),"完成后不残留主线导航");
             Log("COMMUNITY WALKTHROUGH COMPLETE - production navigation, conversations, outings and delivery");
         });

@@ -46,6 +46,7 @@ namespace PCShopSell.Core.Session
                 d.modelCommissions = _modelCommissions.Values.Select(book => book.Copy()).ToArray();
                 SavePetBoarding(d);
                 SaveRacing(d);
+                d.sportSeasons = _sportSeasons.Select(s => s.Copy()).ToArray();
                 SaveFishing(d);
                 SaveOutdoorBatch(d);
                 SaveCustomerBatch(d);
@@ -75,6 +76,7 @@ namespace PCShopSell.Core.Session
             var d = new SaveData
             {
                 version=2,
+                playerIdentity = Identity.Copy(),
                 foodShelfLifeVersion = FoodShelfLifeVersion,
                 rngState = Random.State.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 day = Clock.Today.TotalDays,
@@ -210,6 +212,7 @@ namespace PCShopSell.Core.Session
 
         private void Restore(SaveData d, ulong rng)
         {
+            SetIdentity(d.playerIdentity);
             Random.State = rng;
             Clock.Restore(new GameDate(d.day), d.minute);
             RestorePropertyMarket(d);
@@ -231,6 +234,16 @@ namespace PCShopSell.Core.Session
             CurrentPlace = d.currentPlace != null && City.HasPlace(d.currentPlace) ? City.GetPlace(d.currentPlace) : null;
             if (CurrentPlace != null && CurrentPlace.NodeId != PlayerNodeId) PlayerNodeId = CurrentPlace.NodeId;
             LoadRacing(d);
+            _sportSeasons.Clear();
+            _sportSeasons.AddRange((d.sportSeasons ?? Array.Empty<SportSeason>()).Select(s => s.Copy()));
+            PendingChampionship = null;
+            foreach (var season in _sportSeasons)
+            {
+                season.RefreshCompetitorNames(Identity.Name);
+                NoteChampionship(season);
+            }
+            _playingSeason = null;
+            _playingRound = null;
             Vehicle = (VehicleKind)d.vehicle;
             if (!CanUse(Vehicle)) Vehicle = VehicleKind.Walk;
             Cargo.Clear();

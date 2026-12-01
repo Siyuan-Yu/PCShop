@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Tests
 {
-    /// <summary>城郊银行：存款月息 0.3%，柜台借款和手机借款同一套接口。</summary>
+    /// <summary>旧塔支行：存款月息 0.3%，柜台借款和手机借款同一套接口。</summary>
     public class BankTests
     {
         private static GameSession Make(bool phone)
@@ -19,7 +19,7 @@ namespace PCShopSell.Tests
             CityLayoutData data = GameSessionTests.Layout();
             data.places = data.places.Concat(new[]
             {
-                new LayoutPlaceData { id = GameSession.BankPlaceId, name = "城郊银行", kind = "shop", node = "dl", size = "small", business = GameSession.BankBusiness,
+                new LayoutPlaceData { id = GameSession.BankPlaceId, name = "旧塔支行", kind = "shop", node = "dl", size = "small", business = GameSession.BankBusiness,
                     explicitEntrance = true, openMinute = 0, closeMinute = 1440 },
             }).ToArray();
             var s = new GameSession(CityLayout.FromData(data), 7, Money.FromYuan(30000), GameTimestamp.From(new GameDate(0), 10 * 60), true, true, false, false);
@@ -43,7 +43,7 @@ namespace PCShopSell.Tests
         {
             using var s = Make(true);
             const string ticker = "rival_pc";
-            Assert.That(s.StockTradeBlocker(ticker, 1, "buy"), Does.Contain("先到城郊银行"));
+            Assert.That(s.StockTradeBlocker(ticker, 1, "buy"), Does.Contain("先到旧塔支行"));
             Assert.False(s.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
             GoToBank(s);
             Assert.IsNull(s.StockTradeBlocker(ticker, 1, "buy"));

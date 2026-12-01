@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Session
         {
             string protection = CommercialPremisesBlocker(City.HasPlace(placeId) ? City.GetPlace(placeId) : null);
             if (protection != null) return protection;
-            if(kind=="cars" && DistrictAccessTier<1)return "二手车行需要先解锁社区片区";
+            if(kind=="cars" && DistrictAccessTier<1)return "二手车行需要先解锁桥东片区";
             var d = Ventures.Get(kind); var l = _listings.Find(x => x.PlaceId == placeId);
             if (!HasShop) return "先把主店开起来";
             if (d == null || l == null || l.OpenDay > Clock.Today.TotalDays || l.CloseDay < Clock.Today.TotalDays) return "请选择当前可签约的空铺";

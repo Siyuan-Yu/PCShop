@@ -52,7 +52,7 @@ namespace PCShopSell.Game.UI
             if (_brandTab == BrandKolTab) { BuildKolBrandPage(body, w, state.Brands); return; }
             if (state.Brands.Length == 0)
             {
-                Para(body, "请到湖城企业服务中心登记公司。", 19);
+                Para(body, "请到青湾企业服务中心登记公司。", 19);
                 CompanyCenterLink(body);
                 return;
             }

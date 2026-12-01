@@ -238,10 +238,10 @@ namespace PCShopSell.Core.Session
             },1);return true;
         }
         public bool CartAddSmartphone() => CartAddRegistered("phone","智能手机",PhonePrice,BuySmartphone,
-            ()=>HasSmartphone?"已经拥有智能手机":CurrentPlace?.Business!=PhoneBusiness?"请到米家购买智能手机":null);
+            ()=>HasSmartphone?"已经拥有智能手机":CurrentPlace?.Business!=PhoneBusiness?"请到新桥数码购买智能手机":null);
         public bool CartAddOutfit(Place place,string id)
         {
-            var outfit=Outfits.Get(id);if(outfit==null)return false;
+            var outfit=Outfits.Get(id);if(outfit==null || outfit.StarterOnly)return false;
             return CartAddRegistered("outfit:"+id,outfit.Name,outfit.Price,()=>BuyCityClothing(place,id),
                 ()=>!IsCityClothingRetail(place)||CurrentPlace!=place?"请到服装店购买":OwnedOutfits.Contains(id)?"已拥有同款":null);
         }

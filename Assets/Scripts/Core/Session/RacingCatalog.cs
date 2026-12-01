@@ -35,15 +35,15 @@ namespace PCShopSell.Core.Session
             new MotorModel("v_basic","五菱宏途",VehicleKind.Van,28000,110,3.8,62,57,65,66),
             new MotorModel("v_cargo","丰运·小货王",VehicleKind.Van,46000,120,4.2,68,60,74,75),
             new MotorModel("c_city","青禾·家悦",VehicleKind.Car,68000,150,5.2,75,76,78,82),
-            new MotorModel("c_k27","宝骐·弯刀 K27",VehicleKind.Car,428000,255,11.4,96,103,98,89),
-            new MotorModel("c_gt62","奔岚·巡星 62",VehicleKind.Car,990000,304,12.8,94,87,106,99),
-            new MotorModel("c_r6","奥铂·远行 R6",VehicleKind.Car,780000,278,12.1,100,86,98,107),
-            new MotorModel("c_68","丰川·弦 68",VehicleKind.Car,160000,216,8.5,91,102,90,88),
-            new MotorModel("c_redr","本原·赤线 R",VehicleKind.Car,285000,246,10.2,98,99,100,94),
+            new MotorModel("c_k27","宝玛 M27",VehicleKind.Car,428000,255,11.4,96,103,98,89),
+            new MotorModel("c_gt62","奔仕 E62",VehicleKind.Car,990000,304,12.8,94,87,106,99),
+            new MotorModel("c_r6","奥笛 R6",VehicleKind.Car,780000,278,12.1,100,86,98,107),
+            new MotorModel("c_68","丰野·卡罗 68",VehicleKind.Car,160000,216,8.5,91,102,90,88),
+            new MotorModel("c_redr","本町·思跃 R",VehicleKind.Car,285000,246,10.2,98,99,100,94),
             new MotorModel("c_streetgt","众禾·街锋 GT",VehicleKind.Car,106000,205,8.1,89,93,87,94),
             new MotorModel("c_su7","大米苏七",VehicleKind.Car,218000,230,9,83,82,91,89),
-            new MotorModel("c_718","宝石泰718",VehicleKind.Car,580000,260,10,94,96,98,94),
-            new MotorModel("c_921","宝石泰921",VehicleKind.Car,1280000,300,12,96,91,102,99),
+            new MotorModel("c_718","保时泰 718",VehicleKind.Car,580000,260,10,94,96,98,94),
+            new MotorModel("c_921","保时泰 921",VehicleKind.Car,1280000,300,12,96,91,102,99),
             new MotorModel("c_lambo","蓝宝石基尼·星矢",VehicleKind.Car,2680000,330,14,91,86,96,88),
             new MotorModel("c_fa","法梭利·赤焰",VehicleKind.Car,3800000,350,15,98,94,105,101)
         };
@@ -174,20 +174,20 @@ namespace PCShopSell.Core.Session
         private const double CourseScale = 1.5;
         public static readonly RaceTrack[] All={
             MakeStarter(),
-            Make(1,"社区俱乐部","s_market",120,-128,170,115,new[] {
+            Make(1,"桥东赛道","s_market",120,-128,170,115,new[] {
                 -71d, -61,   72, -61,   100, -52,   109, -32,   100, -14,
                 79, -8,   61, -14,   42, -4,   42, 23,   102, 49,
                 50, 73,   26, 58,   1, 33,   -21, 33,   -49, 58,
                 -68, 65,   -90, 60,   -105, 43,   -109, 23,   -99, 5,
                 -78, -3,   -51, -15
             }),
-            Make(2,"公园竞速场","s_sports",348,90,220,145,new[] {
+            Make(2,"林荫里竞速场","s_sports",348,90,220,145,new[] {
                 -105d, -77,   70, -79,   125, -61,   141, -25,   133, 0,
                 108, 9,   81, 1,   54, 7,   56, 34,   90, 48,
                 100, 68,   81, 83,   40, 82,   4, 65,   -40, 62,
                 -93, 78,   -124, 61,   -136, 26,   -121, -18
             }),
-            Make(3,"花园大奖赛","s_night",70,418,270,165,new[] {
+            Make(3,"云庭赛道","s_night",70,418,270,165,new[] {
                 -139d, -87,   139, -70,   166, -52,   158, -26,   126, -16,
                 77, -27,   51, -13,   53, 14,   83, 32,   127, 35,
                 151, 51,   141, 76,   111, 91,   70, 93,   31, 77,
@@ -282,7 +282,7 @@ namespace PCShopSell.Core.Session
             StraightTo(-15, -47);
             points.RemoveAt(points.Count - 1);
 
-            var track = Create(0, "城郊赛车报名点", "s_start", -437, -120, 130, 90, points.ToArray());
+            var track = Create(0, "旧塔试车场", "s_start", -437, -120, 130, 90, points.ToArray());
             track.CourseRevision = 2;
             int changeOfDirection = (esses + essesEnd) / 2;
             track.Kerbs = new[] { (hairpin, hairpinEnd, -1), (esses, changeOfDirection, 1), (changeOfDirection, essesEnd, -1) };

@@ -217,7 +217,7 @@ namespace PCShopSell.Core.Session
                 _cityPeople.Add(p.PersonId,p);
                 if (d.Id == CityLifeCatalog.InvitationTestPersonId)
                 {
-                    p.Address="安居房产中介附近"; p.LocationPlaceId=null;
+                    p.Address="安居房产·旧塔店附近"; p.LocationPlaceId=null;
                     p.Task=CityPersonTask.Leisure; p.TaskLabel="在中介附近散步，随时可以邀约";
                 }
                 if(AuthoredCityWorkAt(p,Clock.Now.TotalMinutes))

@@ -62,9 +62,9 @@ namespace PCShopSell.Core.Session
             get
             {
                 if (!IsBrandCreationAcceptance) return "仅用于品牌创建测试档";
-                if (CanSleepAt(_initialHome)) return "城郊住处已可使用";
+                if (CanSleepAt(_initialHome)) return "旧塔住处已可使用";
                 if (PropertyAt(_initialHome.Id) != null || ResidentialTenants(_initialHome.Id).Length > 0)
-                    return "城郊住处已有租约或住户";
+                    return "旧塔住处已有租约或住户";
                 return null;
             }
         }
@@ -84,7 +84,7 @@ namespace PCShopSell.Core.Session
                 UseMode = "vacant",
                 LastSettledMonth = BrandDay / 30
             });
-            Say("城郊住处已加入当前测试档，可从底栏住宅下拉选择。");
+            Say("旧塔住处已加入当前测试档，可从底栏住宅下拉选择。");
             return true;
         }
 
@@ -100,7 +100,7 @@ namespace PCShopSell.Core.Session
             var community = new System.Collections.Generic.Queue<Place>(available.Where(p => DistrictTierOf(p) == 1));
             bool useMainShop = DistrictTierOf(MainShop.Place) == 0;
             if (suburb.Count < 3 * industryCount - (useMainShop ? 1 : 0) || community.Count < 2 * industryCount)
-                throw new InvalidOperationException($"品牌创建验收档的可用铺位不足（城郊 {suburb.Count}，社区 {community.Count}）");
+                throw new InvalidOperationException($"品牌创建验收档的可用铺位不足（旧塔 {suburb.Count}，桥东 {community.Count}）");
 
             var kinds = BrandKinds.Take(industryCount).ToArray();
             foreach (string kind in kinds)
@@ -138,18 +138,18 @@ namespace PCShopSell.Core.Session
 
             var residence = ResidencePlace(1);
             var agency = residence == null ? null : City.Places.FirstOrDefault(p => p.Kind == PlaceKind.Agency && AgencyServes(p, residence));
-            if (agency == null) throw new InvalidOperationException("品牌创建验收档找不到社区住宅或所属中介");
+            if (agency == null) throw new InvalidOperationException("品牌创建验收档找不到桥东住宅或所属中介");
             var previousPlace = CurrentPlace;
             try
             {
                 CurrentPlace = agency;
                 if (!RentResidentialHome(residence.Id))
-                    throw new InvalidOperationException("品牌创建验收档租住社区住宅失败");
+                    throw new InvalidOperationException("品牌创建验收档租住桥东住宅失败");
             }
             finally { CurrentPlace = previousPlace; }
 
             if (!DebugRestoreBrandCreationSuburbHome())
-                throw new InvalidOperationException("品牌创建验收档无法保留城郊住处");
+                throw new InvalidOperationException("品牌创建验收档无法保留旧塔住处");
 
             PlaceAcquiredMotor(NewMotor(MotorCatalog.Legacy(VehicleKind.EBike).Id), true, null);
 
@@ -165,12 +165,12 @@ namespace PCShopSell.Core.Session
             if(!DebugPrepareExpoBusinessBase())throw new InvalidOperationException("季度展会验收经营基础准备失败");
             foreach(var talent in KolMarket.All)Meet(talent.Id,25);
             foreach(var part in PartCatalog.All.Where(p=>p.Id!="cpu0"&&p.Id!="gpu0").Take(6).Concat(new[]{PartCatalog.Get("cpu0"),PartCatalog.Get("gpu0")}))MainShop.Sim.Stock.ForceAdd(part,Math.Max(0,150-MainShop.Sim.Stock.Count(part)));
-            Say("4天季度展会测试档：城郊5店、社区1店已开业并配备店员，住在社区；8种展品各150件，现金150万，知名度320。请亲自升级品牌、签约KOL、预订摊位并委托海报。");
+            Say("4天季度展会测试档：旧塔5店、桥东1店已开业并配备店员，住在桥东；8种展品各150件，现金150万，知名度320。请亲自升级品牌、签约KOL、预订摊位并委托海报。");
         }
 
         public string DebugExpoBusinessBaseBlocker => !IsBrandExpoAcceptance?"仅用于独立展会验收档":
             IsGameOver||IsWorking||_sleeping||CityActivityExclusive||BrandExpoExclusive||Trip!=null?"请先结束当前工作、活动、参展或出行":
-            HomePriceCents>0&&DistrictTierOf(Home)!=1?"当前有其他片区的自住房，请先在中介处理后再补齐社区住处":null;
+            HomePriceCents>0&&DistrictTierOf(Home)!=1?"当前有其他片区的自住房，请先在中介处理后再补齐桥东住处":null;
 
         public bool DebugExpoBusinessBaseReady => IsBrandExpoAcceptance&&DistrictPrerequisiteBlocker(1)==null
             &&DistrictOperatingShops(1)>=1&&DistrictTierOf(Home)==1;
@@ -188,7 +188,7 @@ namespace PCShopSell.Core.Session
             var residence=ResidencePlace(1);
             var agency=City.Places.FirstOrDefault(p=>p.Kind==PlaceKind.Agency&&AgencyServes(p,residence));
             if(additions.Length!=suburbNeed+communityNeed)return Fail("可用铺位不足，未修改验收档");
-            if(DistrictTierOf(Home)!=1&&(residence==null||agency==null||ResidentialTenants(residence.Id).Length>0))return Fail("社区空置住宅不可用，未修改验收档");
+            if(DistrictTierOf(Home)!=1&&(residence==null||agency==null||ResidentialTenants(residence.Id).Length>0))return Fail("桥东空置住宅不可用，未修改验收档");
 
             var keep=_focus;var placeBefore=CurrentPlace;
             try
@@ -211,7 +211,7 @@ namespace PCShopSell.Core.Session
                 if(DistrictTierOf(Home)!=1)
                 {
                     CurrentPlace=agency;
-                    if(!RentResidentialHome(residence.Id))throw new InvalidOperationException("社区住宅租住未完成");
+                    if(!RentResidentialHome(residence.Id))throw new InvalidOperationException("桥东住宅租住未完成");
                 }
                 var brand=_brands.Brands.FirstOrDefault(b=>b.Id=="acceptance-expo");
                 if(brand!=null)brand.ShopIds=brand.ShopIds.Concat(MyShops.Where(s=>s.RetailKind==brand.Kind&&DistrictTierOf(s.Place)<=1).Select(s=>s.Place.Id)).Distinct().ToArray();
@@ -222,7 +222,7 @@ namespace PCShopSell.Core.Session
                 TopUpExpoAcceptanceCash();RefreshBrandTraffic();
             }
             finally{CurrentPlace=placeBefore;SetFocus(keep);}
-            Say("验收经营基础已补齐：城郊"+DistrictOperatingShops(0)+"家、社区"+DistrictOperatingShops(1)+"家开业门店；社区住处"+HomeTitle+"，周租"+CurrentHomeRent+"。租约、库存、工资与房租按正常系统继续结算。");
+            Say("验收经营基础已补齐：旧塔"+DistrictOperatingShops(0)+"家、桥东"+DistrictOperatingShops(1)+"家开业门店；桥东住处"+HomeTitle+"，周租"+CurrentHomeRent+"。租约、库存、工资与房租按正常系统继续结算。");
             return true;
         }
 
@@ -246,12 +246,12 @@ namespace PCShopSell.Core.Session
                 p.Route=null;p.LocationPlaceId=CommunityMcnId;p.X=stand.X;p.Y=stand.Y;p.ActivityId=null;p.VisitId=null;
             }
             RefreshBrandTraffic();
-            Say("KOL直播独立测试档：17:55，社区与品牌已开放，15位KOL已认识；初级名额3人，可支付现金升级。请亲自签约、排班，18:00开始观看直播。未预签约或预发收益。");
+            Say("KOL直播独立测试档：17:55，桥东与品牌已开放，15位KOL已认识；初级名额3人，可支付现金升级。请亲自签约、排班，18:00开始观看直播。未预签约或预发收益。");
         }
 
         private void PrepareBrandExpoAcceptance()
         {
-            if (!IsCityLifeTest || !City.IsLakeCity) throw new InvalidOperationException("品牌展会预置需要独立湖城测试档");
+            if (!IsCityLifeTest || !City.IsLakeCity) throw new InvalidOperationException("品牌展会预置需要独立青湾测试档");
             Flags.Add(ExpoAcceptanceFlag);
             _district = new DistrictProgress { UnlockedTier = 1, Chapter = 1 };
             SetSmartphone(true);
@@ -275,7 +275,7 @@ namespace PCShopSell.Core.Session
             Meet(employee.PersonId, 25);
             ApplyUpgrades();
             Leave(); ArriveAtNode(City.GetPlace("life_expo").NodeId);
-            Say("品牌展会独立测试档：社区已开放，品牌、样品和员工已准备。先在季度展会页报名；之后可从作弊窗口推进到开幕。接待和订单仍需实际完成。");
+            Say("品牌展会独立测试档：桥东已开放，品牌、样品和员工已准备。先在季度展会页报名；之后可从作弊窗口推进到开幕。接待和订单仍需实际完成。");
         }
 
         public string DebugExpoOpeningBlocker

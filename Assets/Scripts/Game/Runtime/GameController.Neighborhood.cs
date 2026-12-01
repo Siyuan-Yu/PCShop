@@ -193,7 +193,7 @@ namespace PCShopSell.Game
             }
             var shop=StreetGroup("旧街店前住户","expansion_shop_s_oldhomes_02");
             if(shop!=null)Person(shop,"quarter_shop_customer",new Vector3(2.08f,.07f,-1.50f),-27,"566D78");
-            var stop=StreetGroup("城郊站候车街坊","metro_a");
+            var stop=StreetGroup("旧塔站候车街坊","metro_a");
             if(stop!=null)
             {
                 float side=(float)World.Places["metro_a"].Place.Width*.50f;

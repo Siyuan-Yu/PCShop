@@ -243,7 +243,7 @@ namespace PCShopSell.Core.Session
                     walkInPeople: 4, barDrink: BarDrinkStyle.LemonSoda),
                 new CityVenueService(65, "温热乌龙，有淡淡焙火香。", hunger: 4, energy: 9, mood: 6, relation: 5,
                     walkInPeople: 4, barDrink: BarDrinkStyle.HotOolong)),
-            WithServices(A("court","组队打球","life_court",60,300,0,-8,6,"在球场完成三回合投篮","在场上热身，开始练球。","打球结束。","定点投篮","加强投篮练习"),
+            WithServices(A("court","约打篮球",BasketballVenueId,60,300,0,-8,6,"在球场完成三回合投篮","在场上热身，开始练球。","打球结束。","定点投篮","加强投篮练习"),
                 new CityVenueService(300, "在场上完成三回合投篮练习。", energy: -8, mood: 8, health: 2, relation: 8),
                 new CityVenueService(300, "加强练习更耗精力，锻炼效果更好。", energy: -13, mood: 10, health: 4, relation: 5)),
             WithServices(A("golf","练习场体验","life_golf",90,150,0,-5,7,"挑选练习位置","轮流挥杆，留一点时间交流。","归还器材，留下新的合作话题。","基础挥杆","轮流击球","聊生意","聊日常"),
@@ -253,7 +253,7 @@ namespace PCShopSell.Core.Session
             WithServices(A("hike","青湾郊游","life_hike",90,0,0,-8,7,"选择步道","走到观景平台，看看沿途风景。","从步道回到入口，自己选择下一站。","轻松路线","观景平台","聊生活","分享经历"),
                 new CityVenueService(0, "沿平缓步道散步，体力消耗较低。", energy: -5, mood: 9, health: 2, relation: 8, walkInPeople: 6),
                 new CityVenueService(0, "走得更远，到观景平台看湖，运动量更大。", energy: -12, mood: 14, health: 4, relation: 6, walkInPeople: 6)),
-            WithServices(A("park_walk", "社区公园散步", GameSession.CommunityParkId, 45, 0, 0, -2, 5,
+            WithServices(A("park_walk", "桥东公园散步", GameSession.CommunityParkId, 45, 0, 0, -2, 5,
                 "沿湖边步道走走", "可以在湖岸歇一会儿。", "在公园入口分别", "沿湖散步", "去长椅歇一会儿", "聊最近的生活"),
                 new CityVenueService(0, "走一圈湖边步道。", energy: -2, mood: 7, relation: 5, walkInPeople: 6),
                 new CityVenueService(0, "在岸边坐坐，看看水面。", energy: 2, mood: 6, relation: 5, walkInPeople: 6)),
@@ -326,8 +326,8 @@ namespace PCShopSell.Core.Session
                 Id=InvitationTestPersonId, Name="小游", Role="邀约验收伙伴", Age=28,
                 HomeId="agency", WorkId=null, WorkStart=0, WorkEnd=0, Recruitable=false,
                 Interest="聚餐、唱歌、运动和逛展", Goal="陪你走遍城市里的活动场所。",
-                Experience="我最近时间很自由，没约出去的时候，一般就在安居房产中介门外附近散步。",
-                Topics=new[]{"想去哪里玩？在聊天里邀请我，我们按日程碰面。","吃饭、唱歌、运动和逛展，我都愿意试试。","没约出去的时候，在中介附近就能找到我。","我认识中介的陈启明、同桌家常馆的杜建川、练歌房的温音，还有打球的郑禾。想打听谁，可以问我。"},
+                Experience="我最近时间很自由，没约出去的时候，一般就在安居房产·旧塔店门外附近散步。",
+                Topics=new[]{"想去哪里玩？在聊天里邀请我，我们按日程碰面。","吃饭、唱歌、运动和逛展，我都愿意试试。","没约出去的时候，在中介附近就能找到我。","我认识中介的陈启明、街坊餐厅的杜建川、练歌房的温音，还有打球的郑禾。想打听谁，可以问我。"},
                 Stories=new[]{"我们已经是很熟的朋友，也留好了联系方式。","我喜欢慢慢走遍一条街，再和朋友找个地方坐坐。"}
             });
             int i=0;
@@ -389,8 +389,8 @@ namespace PCShopSell.Core.Session
                     Stories=new[]{"最开始只有几位朋友愿意看我的内容。","我想先把一件有用的作品做好。","合作和私人相处是两回事，我会分别认真对待。"}});
             var ids=new[]{"life_ming","life_ning","life_qiao","life_creator","life_enterprise","life_chef","life_singer","life_bartender","life_coach","life_golfer","life_curator","life_tenant","life_teacher","life_gardener","life_maker","life_librarian"};
             var names=new[]{"许明","顾宁","乔禾","陆栀","沈远","杜建川","温音","夏澄","郑禾","陶川","任帆","袁岚","宋青","方林","程弈","叶书"};
-            var roles=new[]{"待业维修员","夜校学生兼店员","仓储协调员","原创模型创作者（27岁）","云帆企业采购联系人","同桌家常馆主厨","拾音练歌房接待","灯塔吧台店员","社区篮球教练","练习场教练","会展策划","文创街租户","社区老师","公园维护员","模型工艺师","社区图书管理员"};
-            var works=new[]{(string)null,null,null,"life_studio","life_company","life_restaurant","life_ktv","life_bar","life_court","life_golf","life_expo","life_unit_s_creative_0","life_service","life_park","life_studio","life_service"};
+            var roles=new[]{"待业维修员","夜校学生兼店员","仓储协调员","原创模型创作者（27岁）","云帆企业采购联系人","街坊餐厅主厨","街坊歌房接待","街坊酒吧店员","桥东篮球教练","练习场教练","会展策划","文创街租户","社区老师","公园维护员","模型工艺师","社区图书管理员"};
+            var works=new[]{(string)null,null,null,"life_studio","life_company","life_restaurant","life_ktv","life_bar",BasketballVenueId,"life_golf","life_expo","life_unit_s_creative_0","life_service","life_park","life_studio","life_service"};
             var interests=new[]{"原创模型","唱歌与会计","篮球和路线规划","原创模型与摄影","可靠的交付","当季家常菜","原创旋律","无酒精饮品","社区运动","户外交流","布展设计","老街手艺","邻里教育","河岸生态","机械结构","地方史"};
             var goals=new[]{"攒一套维修工具，先把基本工作做好。","用下班后的时间念完夜校，不想把生活只过成排班表。","搬来城里后想找一份稳定工作，也照顾好一起租房的朋友。","做一个属于这座城市的原创模型系列，作品不借别人的角色。","给小团队找到可靠供货方，试单合格再谈长期合作。","保留一道街坊吃得起的家常菜。","把自己写的旋律留在练歌房里。","让不喝酒的人也能自在参加聚会。","组织一支下班后能打球的队伍。","把练习场做成普通人也敢来的地方。","让展会的新人摊主也能被看见。","续租老铺前，先算清这几年的收支。","把邻里课堂恢复成每周一次。","沿河多留一段可以坐下来的地方。","用简单结构做耐玩的原创模型。","把老居民讲的故事整理成小册子。"};
             for(int j=0;j<ids.Length;j++) result.Add(new CityPersonDefinition{Id=ids[j],Name=names[j],Role=roles[j],HomeId=Home(i++),WorkId=works[j],
@@ -506,7 +506,7 @@ namespace PCShopSell.Core.Session
                     new[] { "racer_0", "life_coach", "一起组织入门运动课程" },
                     new[] { "racer_1", "life_qiao", "帮助车友运输整备配件" },
                     new[] { "racer_2", "life_maker", "交流机械结构与轮胎调校" },
-                    new[] { "racer_3", LiangJing, "为花园车友聚会介绍收藏车" },
+                    new[] { "racer_3", LiangJing, "为云庭车友聚会介绍收藏车" },
                     new[] { InvitationTestPersonId, Rosters.AgentChen.Id, "在中介附近常一起散步的街坊" },
                     new[] { InvitationTestPersonId, "life_chef", "常一起吃饭的朋友" },
                     new[] { InvitationTestPersonId, "life_singer", "一起练歌的朋友" },

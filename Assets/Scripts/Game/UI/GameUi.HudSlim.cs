@@ -49,7 +49,7 @@ namespace PCShopSell.Game.UI
         private RectTransform _appliedShopDock, _appliedHomeDock;
         private Button _brandButton;
         private Button _stockMarketButton;
-        private Button _racingButton;
+        private Button _racingButton, _footballButton;
         private float _fittedHudWidth;
         private float _fittedTravelWidth;
         private Button _pauseButton;
@@ -212,7 +212,7 @@ namespace PCShopSell.Game.UI
             _hudBackpackCaption = backpack.GetComponentInChildren<Text>();
             _hudBackpackCaption.lineSpacing = .9f;
             HudPanelButton(row, "手机", KeyCode.P, OpenPhone, "通讯录与智能手机应用。");
-            HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看湖城地图、预览路线并前往地点。").name = "HudMap";
+            HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看青湾地图、预览路线并前往地点。").name = "HudMap";
             var contacts = HudPanelButton(row, "联系人", ContactsHotkey, OpenContactsPanel, "直接打开手机里的通讯录。");
             contacts.name = "HudContacts";
             HudPanelButton(row, "任务", QuestHotkey, OpenQuests, "当前任务与待办。");
@@ -233,13 +233,18 @@ namespace PCShopSell.Game.UI
                 const string racingDescription = "查看赛场和比赛安排。";
                 _racingButton = HudPanelButton(row, "赛车", RacingHotkey, () =>
                 {
-                    if (S?.RacingUnlocked == true) OpenRacingDestinations();
+                    if (S?.RacingUnlocked == true) OpenLeague(LeagueSport.Racing);
                 }, racingDescription);
                 _racingButton.name = "HudRacing";
                 _racingButton.interactable = S?.RacingUnlocked == true;
                 _racingButton.Tip(() => S?.RacingAccessBlocker
                     ?? $"{racingDescription} 快捷键 {HotkeyLabel(RacingHotkey)}");
             }
+            _footballButton = HudPanelButton(row, "足球", KeyCode.Y, () => OpenLeague(LeagueSport.Football),
+                "查看五人制赛历和积分，前往桥东运动场。");
+            _footballButton.name = "HudFootball";
+            _footballButton.interactable = S?.FootballUnlocked == true;
+            _footballButton.Tip(() => S?.FootballAccessBlocker ?? "五人制联赛 · 快捷键 Y");
             _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
             _brandButton.name = "HudBrand";
             _brandButton.gameObject.SetActive(S?.BrandManagementUnlocked == true);

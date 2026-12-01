@@ -433,6 +433,14 @@ namespace PCShopSell.Game.Runtime
             motion.LocomotionEnabled = true;
         }
 
+        internal GameObject PrepareCreatorStage()
+        {
+            _furniture.Sync(FurnitureCatalog.StartHomeLayout(), Room);
+            _owner.transform.localPosition = new Vector3(Width * .52f, 0, Depth * .57f);
+            _owner.GetComponent<FigureMotion>().LocomotionEnabled = false;
+            return _owner;
+        }
+
         public void ResetOwner()
         {
             CancelBedWalk();

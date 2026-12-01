@@ -20,10 +20,11 @@ namespace PCShopSell.Game.Runtime
         private sealed class PetActor
         {
             public GameObject Figure;
-            public Transform Head, Tail;
+            public Transform Head, Tail, GroundShade;
             public Transform[] Legs;
             public bool Dog;
-            public float HeadRestY, WalkPhase, WalkWeight, WanderSpeed;
+            public float HeadRestY, WalkWeight, WanderSpeed;
+            public readonly PetSceneModels.Gait Gait = new PetSceneModels.Gait();
         }
 
         private readonly Dictionary<long, PetActor> _petActors = new Dictionary<long, PetActor>();
@@ -119,7 +120,7 @@ namespace PCShopSell.Game.Runtime
                 {
                     var figure = PetSceneModels.BuildAnimal(_root,stay.Dog,stay.Coat,out var head,out var tail,out var legs);
                     figure.transform.localPosition = PetIdleTarget(i);
-                    actor = new PetActor { Figure = figure, Dog = stay.Dog, Head = head, HeadRestY = head.localPosition.y, Tail = tail, Legs = legs };
+                    actor = new PetActor { Figure = figure, GroundShade=PetSceneModels.AddGroundShade(figure.transform,stay.Dog), Dog = stay.Dog, Head = head, HeadRestY = head.localPosition.y, Tail = tail, Legs = legs };
                     _petActors.Add(stay.Id,actor);
                 }
                 UpdatePetPose(stay.Id,actor,i,realDt,idleDt);
@@ -218,7 +219,8 @@ namespace PCShopSell.Game.Runtime
             float across = Mathf.Min(.29f, _petArea.width / (columns * 3.4f));
             float along = Mathf.Repeat(beat + slot, 2) < 1 ? 1 : -1;
             return ClampToPetArea(new Vector3(x + Mathf.Cos(beat * 1.6f + slot) * across,
-                .052f, z + along * depth));        }
+                .067f, z + along * depth));
+        }
 
         private void UpdatePetPose(long id, PetActor actor, int slot, float dt, float idleDt)
         {
@@ -290,10 +292,10 @@ namespace PCShopSell.Game.Runtime
                 next = Vector3.Lerp(previous, next, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.65f, .98f, alignment)));
             }
             figure.localPosition = next;
+            actor.GroundShade.localPosition=Vector3.up*(.069f-next.y);
             float distance = Vector2.Distance(new Vector2(next.x, next.z), new Vector2(previous.x, previous.z));
             float pivotTravel = Quaternion.Angle(previousFacing, figure.localRotation) * Mathf.Deg2Rad * (actor.Dog ? .15f : .12f);
             distance = Mathf.Max(distance, pivotTravel);
-            actor.WalkPhase = Mathf.Repeat(actor.WalkPhase + distance * (2 * Mathf.PI / (actor.Dog ? .46f : .36f)), Mathf.PI * 2);
             float poseDt = acting ? dt : moveDt;
             float walk = acting && _petAction == PetShopCatalog.Wand && t >= .34f ? 0
                 : Mathf.Clamp01(distance / Mathf.Max(.001f, poseDt * .45f));
@@ -316,11 +318,8 @@ namespace PCShopSell.Game.Runtime
             float wag = actor.Dog ? (acting ? 39f : 7f + curious * 19f) : 9f;
             actor.Tail.localRotation = Quaternion.Euler(Mathf.Sin(idle * 2f) * 5f,
                 Mathf.Sin(wagTime * (actor.Dog ? 7f : 2.3f)) * wag, 0);
-            paw += groom * (.73f + .17f * Mathf.Sin(moment * 9f));            for (int i = 0; i < actor.Legs.Length; i++)
-            {
-                float swipe = i == 2 ? Mathf.Max(0, paw) : i == 3 ? Mathf.Max(0, -paw) : 0;
-                PetSceneModels.PosePaw(actor.Legs[i], i, actor.Dog, actor.WalkPhase, actor.WalkWeight, swipe);
-            }
+            paw += groom * (.73f + .17f * Mathf.Sin(moment * 9f));
+            actor.Gait.Advance(actor.Legs, actor.Dog, poseDt, paw);
         }
 
         private void UpdatePetOwners(GameSession session, OwnedShop shop, IReadOnlyList<PetStay> stays, float dt)

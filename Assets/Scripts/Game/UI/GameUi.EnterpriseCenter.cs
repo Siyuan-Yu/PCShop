@@ -37,7 +37,7 @@ namespace PCShopSell.Game.UI
                     var companies = S.Companies.ToArray();
                     if (S.DistrictAccessTier < 3)
                     {
-                        Line(body, "花园开放后可在此办理上市。", 18, Ui.Warn);
+                        Line(body, "云庭开放后可在此办理上市。", 18, Ui.Warn);
                         return;
                     }
                     if (companies.Length == 0) { Line(body, "请先办理公司登记。", 18, Ui.Dim); return; }

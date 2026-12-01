@@ -67,17 +67,17 @@ namespace PCShopSell.Game.UI
             if(dog.Stage=="stray")
             {Action("基础用品与登记¥800，之后到服务站办理","收养",()=>{S.AdoptLifeDog();w.Rebuild();});Action("与救助者现场交接","联系救助",()=>{S.RescueLifeDog();w.Rebuild();});}
             if(dog.Stage=="adopted")Action("从家里带出门，实际步行10分钟","遛狗",()=>{if(S.WalkLifeDog()){var task=S.LifeTasks.First(t=>t.Kind=="dog-walk");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}}});
-            Action("服务站购买，¥40/份","买3份犬粮",()=>{if(!S.BuyLifeDogFood(3))Toast("请到营业中的社区服务站购买，并留够现金和载重。");w.Rebuild();},portrait:LifeEventGoods.DogFood.Id);
+            Action("服务站购买，¥40/份","买3份犬粮",()=>{if(!S.BuyLifeDogFood(3))Toast("请到营业中的桥东服务站购买，并留够现金和载重。");w.Rebuild();},portrait:LifeEventGoods.DogFood.Id);
         }
         if(_lifeEventTab==5&&S.LifeGymReady)
         {
             Line(w.Content,"健身场 · 已完成"+S.LifeGymRounds+"/3轮",20,Ui.Accent);
             foreach(var mode in new[]{0,1,2,3}){int m=mode;Action(new[]{"快走10分钟","器械10分钟","拉伸10分钟","休息5分钟"}[m],"选择",()=>{if(S.LifeGymRound(m)){var task=S.LifeTasks.First(t=>t.Kind=="gym");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}}});}
-            Action("公园健身场","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(GameSession.LifeFitnessPlace));});
+            Action("林荫里健身场","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(GameSession.LifeFitnessPlace));});
         }
         if(_lifeEventTab==2&&S.Flags.Contains("life:library-invited"))
         {
-            Line(w.Content,"社区图书角",20,Ui.Accent);
+            Line(w.Content,"桥东图书角",20,Ui.Accent);
             for(int b=0;b<3;b++)
             {
                 int n=b;var book=LifeEventGoods.Books[b];string old=LifeEventGoods.Books.FirstOrDefault(x=>x.Id!=book.Id&&S.Backpack.GiftCount(x.Id)>0)?.Id;
@@ -88,7 +88,7 @@ namespace PCShopSell.Game.UI
         {string id=book.Id;Action(book.Name+" · 在家阅读30分钟","阅读",()=>{if(S.ReadLifeBook(id)&&S.CurrentPlace==S.Home){var task=S.LifeTasks.First(t=>t.Kind=="read");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);return;}}_lifeEventTab=0;w.Rebuild();},portrait:id);}
         if(_lifeEventTab==3&&S.Flags.Contains("life:school-invited"))
         {
-            Line(w.Content,"社区夜校 · 19:00晚课",20,Ui.Accent);var c=S.LifeCourse;
+            Line(w.Content,"桥东夜校 · 19:00晚课",20,Ui.Accent);var c=S.LifeCourse;
             if(c==null||c.Lessons>=4)
                 for(int n=0;n<3;n++){int course=n;Action(new[]{"经营记账","采购实务","沟通练习"}[n]+" · 四节¥1,000","报名",()=>{S.EnrollLifeCourse(course,false);w.Rebuild();});
                     if(S.IsMet("life_ning"))Action("与顾宁一起上这门课","同行报名",()=>{S.EnrollLifeCourse(course,true);w.Rebuild();});}

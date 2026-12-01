@@ -633,7 +633,7 @@ namespace PCShopSell.Game.Runtime
                     new Vector3(tile, .02f, .6f), (column + row) % 2 == 0 ? white : dark);
 
             PaintSlot(0, (float)RaceSimulation.PlayerGridDistance, Mats.Lit(ArtDirection.Brass));
-            for (int i = 0; i < RaceSimulation.RivalCount; i++)
+            for (int i = 0; i < SportSeason.RacingDrivers - 1; i++)
                 PaintSlot((float)RaceSimulation.RivalLaneOffset(i, halfRoad), (float)RaceSimulation.RivalGridDistance(i), white);
 
             void PaintSlot(float x, float z, Material color)

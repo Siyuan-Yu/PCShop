@@ -254,7 +254,7 @@ namespace PCShopSell.Game.UI
         private void BuildKolMarket(Transform parent, Window w)
         {
             Para(parent,"到MCN付介绍费拿名片，和主播本人谈合约。签约后在“我的代言人”分配品牌。",17,Ui.Dim);
-            Line(parent,"三家公司共用社区MCN联合接待处 · 09:00—18:00",16,Ui.Dim);
+            Line(parent,"三家公司共用桥东 MCN 联合接待处 · 09:00—18:00",16,Ui.Dim);
             foreach(var agency in BrandAgency.All)
             {
                 var company=agency;

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
 using UnityEngine;
@@ -67,7 +67,7 @@ namespace PCShopSell.Game.Runtime
             Color cc = CategoryColor(cat);
             Prims.Box(root, "Sign", new Vector3(0, 1.93f, -0.1f), new Vector3(1.0f, 0.14f, 0.04f), Mats.Lit(cc));
 
-            Prims.SignText(root, PartCatalog.CategoryName(cat), new Vector3(0, 1.93f, -0.125f), 0.9f, 0.13f, ArtDirection.Cream);
+            PartShelfIcon(root, cat, cc);
             var display = new ShelfDisplay { Category = cat, Pos = pos };
             for (int row = 0; row < Rows; row++)
                 for (int col = 0; col < 3; col++)
@@ -99,7 +99,7 @@ namespace PCShopSell.Game.Runtime
             var kind = Core.Inventory.ShelfKinds.Get(kindId);
             Color cc = GoodsColor(kindId);
             Prims.Box(root, "Sign", new Vector3(0, 1.93f, -0.1f), new Vector3(1.0f, 0.14f, 0.04f), Mats.Lit(cc));
-            Prims.SignText(root,Core.Inventory.ShelfKinds.NameOf(kindId),new Vector3(0,1.93f,-.125f),.94f,.12f,ArtDirection.Cream);
+            GoodsShelfIcon(root, kindId, cc);
 
             var display = new ShelfDisplay { Goods = true, Category = PartCategory.Gpu, KindId = kindId };
             const int perRow = 3;
@@ -187,7 +187,7 @@ namespace PCShopSell.Game.Runtime
             slot.Tower.Show(PartCatalog.Find(PartCategory.PowerCase,tier).Id);
         }
 
-        private static Transform BuildDisplayDesk(Transform parent, Vector3 pos, int district, string name, string caption)
+        private static Transform BuildDisplayDesk(Transform parent, Vector3 pos, int district, string name, bool phone)
         {
             var root = PropForms.Group(parent, name, pos);
 
@@ -213,7 +213,7 @@ namespace PCShopSell.Game.Runtime
             else if (district == 0)
             {
                 PropForms.Box(root, "DisplaySign", 0,.691f,-.442f,.9f,.109f,.021f,PropForms.Ink);
-                Prims.SignText(root, caption, new Vector3(0,.693f,-.457f),.78f,.078f,ArtDirection.Cream);
+                DeskSignGlyph(root, phone);
             }
             return root;
         }
@@ -221,7 +221,7 @@ namespace PCShopSell.Game.Runtime
         /// <summary>整机展示台：两个机位，没摆机器时隐藏。</summary>
         public static List<PcSlot> BuildPcDesk(Transform parent, Vector3 pos, int district = 0)
         {
-            var root = BuildDisplayDesk(parent, pos, district, "PcDesk", "商 品 展 示");
+            var root = BuildDisplayDesk(parent, pos, district, "PcDesk", false);
             Material edge = FixtureEdge(district);
             var slots = new List<PcSlot>();
             for (int i = 0; i < 2; i++)
@@ -247,7 +247,7 @@ namespace PCShopSell.Game.Runtime
 
         private static void BuildPhoneDesk(Transform parent, int district)
         {
-            var root = BuildDisplayDesk(parent, Vector3.zero, district, "PhoneDesk", "手 机 体 验");
+            var root = BuildDisplayDesk(parent, Vector3.zero, district, "PhoneDesk", true);
             Material stand = FixtureEdge(district);
             Material screen = Mats.Lit(ArtDirection.Hex("547581"), .43f);
             var finishes = new[] { "363B3F", "CBC0A7", "50685F" };
@@ -268,7 +268,7 @@ namespace PCShopSell.Game.Runtime
         {
             BuildShelfFrame(root, district);
             PropForms.Box(root, "PhoneShelfSign", 0, 1.93f, -.1f, 1f, .14f, .04f, FixtureEdge(district));
-            Prims.SignText(root, "智 能 手 机", new Vector3(0, 1.93f, -.125f), .9f, .12f, ArtDirection.Cream);
+            PhoneShelfIcon(root, ArtDirection.Hex("5F6956"));
             Material box = PropForms.Pigment("C7BCA4");
             Material label = PropForms.Pigment("717F79");
             for (int row = 0; row < Rows; row++)

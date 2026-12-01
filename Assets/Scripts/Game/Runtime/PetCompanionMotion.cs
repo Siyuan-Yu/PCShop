@@ -9,13 +9,14 @@ namespace PCShopSell.Game.Runtime
         private Transform[] _legs;
         private bool _dog, _hasPrevious;
         private Vector3 _previous;
-        private float _phase, _walk, _clock;
+        private readonly PetSceneModels.Gait _gait = new PetSceneModels.Gait();
+        private float _clock;
         internal bool Playing = true;
 
         internal void Bind(bool dog, Transform head, Transform tail, Transform[] legs)
-        { _dog = dog; _head = head; _tail = tail; _legs = legs; }
+        { _dog = dog; _head = head; _tail = tail; _legs = legs; PetSceneModels.AddGroundShade(transform,dog); }
 
-        internal void ResetTravel() { _hasPrevious = false; _walk = 0; }
+        internal void ResetTravel() { _hasPrevious = false; _gait.Reset(); }
 
         internal void Advance(float dt, bool active)
         {
@@ -30,15 +31,12 @@ namespace PCShopSell.Game.Runtime
             if (active)
             {
                 _clock += dt;
-                _phase = Mathf.Repeat(_phase + distance * (2 * Mathf.PI / (_dog ? .46f : .36f)), Mathf.PI * 2);
-                _walk = Mathf.MoveTowards(_walk, Mathf.Clamp01(distance / Mathf.Max(.001f, dt * .45f)), dt * 9);
                 if (movement.sqrMagnitude > .00001f)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(movement), dt * 350);
             }
             _head.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2.1f) * 2, 0, 0);
             _tail.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2) * 5, Mathf.Sin(_clock * (_dog ? 7 : 3)) * (_dog ? 17 : 12), 0);
-            for (int i = 0; i < _legs.Length; i++)
-                PetSceneModels.PosePaw(_legs[i], i, _dog, _phase, _walk, 0);
+            _gait.Advance(_legs, _dog, active ? dt : 0, 0);
         }
 
         private void LateUpdate() => Advance(Time.deltaTime, Playing);

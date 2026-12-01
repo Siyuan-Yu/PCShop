@@ -40,7 +40,7 @@ namespace PCShopSell.Core.Session
     {
         public static readonly GiftDef Nutrition=new GiftDef("community:nutrition","献血营养包","实际完成献血和留观后领取，可自行食用。",80,.5,"献血车");
         public static readonly GiftDef[] Lanterns=Enumerable.Range(0,6).Select(i=>new GiftDef("community:lantern:"+i,
-            (i>=3?"精制":"纸艺")+new[]{"圆月灯","莲花灯","方宫灯"}[i%3],"亲手制作的挂灯，可在花灯会现场悬挂。",i>=3?1000:300,.3,"社区花灯会")).ToArray();
+            (i>=3?"精制":"纸艺")+new[]{"圆月灯","莲花灯","方宫灯"}[i%3],"亲手制作的挂灯，可在花灯会现场悬挂。",i>=3?1000:300,.3,"桥东花灯会")).ToArray();
         public static GiftDef Get(string id)=>id==Nutrition.Id?Nutrition:Lanterns.FirstOrDefault(x=>x.Id==id);
     }
     public sealed partial class GameSession
@@ -80,7 +80,7 @@ namespace PCShopSell.Core.Session
             if(!CanOfferNeighborhood(n))return null;
             if(n==121)
             {
-                _blood=new BloodDonationState{Stage="invited",Day=Clock.Today.TotalDays,Message="献血车停在社区服务站，09:00–17:00登记。"};
+                _blood=new BloodDonationState{Stage="invited",Day=Clock.Today.TotalDays,Message="献血车停在桥东服务站，09:00–17:00登记。"};
                 return EventScene(template,"服务站门前的献血车开放登记。先检查，再献血和留观，全程约40分钟。",
                     Choose("登记检查",_=>{BeginBloodCheck();return "到服务站实际检查10分钟；身体不合格可改天再来。";}),Choose("暂不参加",_=>"没有扣属性，可在社区生活里查看献血车。"));
             }
@@ -99,8 +99,8 @@ namespace PCShopSell.Core.Session
                     Choose("请师傅 · ¥2,000",_=>RequestLeakRepair()?"已付维修费，师傅正赶来；到店后维修60分钟。":"暂时无法叫修，未扣款。"),
                     Choose("到店放桶",_=>"到漏水的门店，从社区生活选择放桶，实际操作5分钟。"),Choose("稍后处理",_=>"漏点保留，雨天会积水；不会随机销毁库存。"));
             }
-            _festival=new LanternFestivalState{Version=1,Active=true,FirstDay=Clock.Today.TotalDays,Message="连续三晚18:00–22:00，社区服务站前举办花灯会。"};
-            return EventScene(template,"连续三晚18:00–22:00，社区服务站前有猜灯谜、做挂灯和小摊。可独自来，也可约熟人同行。",
+            _festival=new LanternFestivalState{Version=1,Active=true,FirstDay=Clock.Today.TotalDays,Message="连续三晚18:00–22:00，桥东服务站前举办花灯会。"};
+            return EventScene(template,"连续三晚18:00–22:00，桥东服务站前有猜灯谜、做挂灯和小摊。可独自来，也可约熟人同行。",
                 Choose("去看看",_=>"花灯会已记入社区生活，现场选择玩法。"),Choose("约朋友",_=>"在花灯会页选择具体熟人和可用时段，不会默认增加房东关系。"));
         }
         public bool BeginBloodCheck()
@@ -124,7 +124,7 @@ namespace PCShopSell.Core.Session
         public bool EscortLostChild()
         {
             if(!ChildHere||!NeighborhoodIdle||_child.Helper!=null)return false;
-            _child.Stage="following";_child.Message="孩子跟在身边，请陪同到社区服务站交接。";return true;
+            _child.Stage="following";_child.Message="孩子跟在身边，请陪同到桥东服务站交接。";return true;
         }
         private NeighborhoodWorker NeighborhoodDispatch(string name,string target)
         {

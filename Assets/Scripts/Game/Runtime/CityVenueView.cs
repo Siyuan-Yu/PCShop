@@ -99,7 +99,15 @@ namespace PCShopSell.Game.Runtime
             switch (kind)
             {
                 case "服装": Clothing(root, width, depth); break;
-                case "court": LeisureGrounds.Court(root,width,depth,p.Tier); break;
+                case "court":
+                    if (p.Id == CityLifeCatalog.PenaltyVenueId) FootballPenaltyView.BuildPracticeGround(root, width, depth);
+                    else if (p.Id == GameSession.LifeFitnessPlace) LeisureGrounds.Fitness(root, width, depth);
+                    else
+                    {
+                        LeisureGrounds.Court(root, width, depth, p.Tier);
+                        if (p.Id == CityLifeCatalog.FiveAsideVenueId) LeisureGrounds.FiveAsideGoals(root, width, depth);
+                    }
+                    break;
                 case "golf": LeisureGrounds.Range(root,width,depth); break;
                 case "expo": Expo(root,width,depth); break;
                 case "oldmarket": LeisureGrounds.Market(root,width,depth); break;

@@ -188,7 +188,14 @@ namespace PCShopSell.Game.Runtime
 
         private void OnCustomerLeft(ShopCustomer c) => _leaveReasons[c.Id] = c.Reason;
 
-        private void OnCustomerPaid(ShopCustomer c) => _payments[c.Id] = (c.PaidWith, c.PaidByPlayer);
+        /// <summary>顾客付了钱：柜台上方的世界坐标 + 金额（给飘字和闪光用）。</summary>
+        public System.Action<Vector3, PCShopSell.Core.Common.Money> SalePaid;
+
+        private void OnCustomerPaid(ShopCustomer c)
+        {
+            _payments[c.Id] = (c.PaidWith, c.PaidByPlayer);
+            if (_hasCounter) SalePaid?.Invoke(CounterWorld, c.Spend);
+        }
 
         private static string PayText(PayChannel p)
         {

@@ -293,7 +293,7 @@ namespace PCShopSell.Game.UI
         {
             BuildMcnHeader(w);
             if (S.KolAmbassadorAccessBlocker == null)
-                Ui.Size(Ui.Button(w.Content, "社区MCN · 介绍创作者", OpenCommunityMcn, 18), -1, 40);
+                Ui.Size(Ui.Button(w.Content, "桥东 MCN · 介绍创作者", OpenCommunityMcn, 18), -1, 40);
             if (!S.HasMcn) return;
             Para(w.Content, "和创作者本人交谈，选择“谈MCN合作”即可洽谈工作室合约。", 17);
             foreach (var c in S.CreatorPartners.Where(c => c.McnUntilDay > S.Clock.Today.TotalDays))

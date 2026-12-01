@@ -212,7 +212,7 @@ namespace PCShopSell.Game
         {
             // An event already raised before the reveal remains pending behind the unlock notice.
             if (Session.PendingEvent is EventDef pending) OnEventRaised(pending);
-            Ui.Popup("第二章 · 社区片区已解锁", "通往社区片区的道路已开放。现在可以去社区逛街、看房和选店址。");
+            Ui.Popup("第二章 · 桥东片区已解锁", "去桥东的路开了。现在可以去逛街、看房和选店址。");
         }
 
         private void RememberRealProgress()

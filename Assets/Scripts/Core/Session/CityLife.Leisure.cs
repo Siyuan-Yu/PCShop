@@ -40,8 +40,8 @@ namespace PCShopSell.Core.Session
             Add("leisure_billiards", "打一局台球", BilliardsVenue, 40, 35, 6, "开一局台球", walkInPeople: 2);
             AddCinema(CommunityCinema, "community", 40);
             AddCinema(ParkCinema, "park", 55);
-            AddRide("community_ferris", "社区摩天轮", CommunityFerrisVenue, "沿着湖岸看宜居社区。", 60, 10, "乘坐摩天轮");
-            AddRide("garden_ferris", "花园摩天轮", GardenAmusementVenue, "升到湖湾上方，俯瞰跨湖桥和赛道岛。", 150, 14, "乘坐摩天轮");
+            AddRide("community_ferris", "桥东摩天轮", CommunityFerrisVenue, "沿着湖岸看桥东。", 60, 10, "乘坐摩天轮");
+            AddRide("garden_ferris", "云庭摩天轮", GardenAmusementVenue, "升到湖湾上方，俯瞰跨湖桥和赛道岛。", 150, 14, "乘坐摩天轮");
             AddRide("garden_coaster", "过山车", GardenAmusementVenue, "沿湖侧轨道爬升，再越过转弯和下坡。", 120, 12, "选座上车");
             AddRide("garden_carousel", "旋转木马", GardenAmusementVenue, "挑一匹木马或坐进马车。", 70, 8, "选座乘坐");
             AddRide("garden_ringtoss", "投圈摊", GardenAmusementVenue, "一局三个圈，套中瓶子可以带走奖品。", 50, 7, "去投圈");
@@ -85,16 +85,16 @@ namespace PCShopSell.Core.Session
             Add("poker", "陆衡", "牌庄荷官", PokerVenue, Home(0), 1080, 120, "买好筹码就能上桌，一手牌打完再离桌。");
             Add("claw", "柯洁宁", "抓娃娃店员", ClawVenue, Home(0), 600, 1320, "每天我都要重新摆好被抓乱的奖品。");
             Add("billiards", "沈卓", "台球厅前台", BilliardsVenue, Home(1), 600, 1380, "我在柜台登记开台，也负责擦球和换杆头。");
-            Add("cinema_community", "何映宁", "社区电影院售票员", CommunityCinema, Home(1), 600, 1380, "附近的熟客常问今天放什么，我会把场次提前写好。");
-            Add("cinema_park", "陶昕然", "公园电影院售票员", ParkCinema, Home(4), 600, 1380, "我开门前先去放映厅检查一遍，再回柜台售票。");
+            Add("cinema_community", "何映宁", "桥东电影院售票员", CommunityCinema, Home(1), 600, 1380, "附近的熟客常问今天放什么，我会把场次提前写好。");
+            Add("cinema_park", "陶昕然", "林荫里电影院售票员", ParkCinema, Home(4), 600, 1380, "我开门前先去放映厅检查一遍，再回柜台售票。");
             Add("oldmarket", "许秋实", "旧物市场摊主", GameSession.OldMarketVenueId, Home(0), 540, 1320, "淘货次数在我这里买，几处摊位都能用。");
-            Add("ferris_day", "孟春禾", "社区摩天轮售票员", CommunityFerrisVenue, Home(1), 540, 960, "坐到最高处的时候，往左看能认出公园旁那条路。");
-            Add("ferris_evening", "蒋晓岚", "社区摩天轮晚班售票员", CommunityFerrisVenue, Home(2), 930, 1440, "天黑以后，沿岸的灯会一盏接一盏亮起来。");
-            Add("amusement_day", "陆晓晴", "花园游乐园售票员", GardenAmusementVenue, Home(7), 600, 1020, "每个项目单独买票，同行的人可以一直一起玩。");
-            Add("amusement_evening", "林星河", "花园游乐园晚班售票员", GardenAmusementVenue, Home(7), 990, 1380, "摩天轮看得到湖对岸的灯。过山车前排也还有空位。");
+            Add("ferris_day", "孟春禾", "桥东摩天轮售票员", CommunityFerrisVenue, Home(1), 540, 960, "坐到最高处的时候，往左看能认出公园旁那条路。");
+            Add("ferris_evening", "蒋晓岚", "桥东摩天轮晚班售票员", CommunityFerrisVenue, Home(2), 930, 1440, "天黑以后，沿岸的灯会一盏接一盏亮起来。");
+            Add("amusement_day", "陆晓晴", "云庭游乐园售票员", GardenAmusementVenue, Home(7), 600, 1020, "每个项目单独买票，同行的人可以一直一起玩。");
+            Add("amusement_evening", "林星河", "云庭游乐园晚班售票员", GardenAmusementVenue, Home(7), 990, 1380, "摩天轮看得到湖对岸的灯。过山车前排也还有空位。");
             Add("bar_backup", "苏昀", "街坊酒吧吧台调酒师", "life_bar", Home(0), 1080, 120, "晚班我和夏澄一起照看吧台。");
             Add("bar_neighborhood", "庄宁", "邻里酒吧吧台调酒师", "life_bar_tier2", Home(1), 1080, 120, "我会根据客人喜欢的酸甜度调整配方。");
-            Add("bar_park", "沈汐", "云庭酒吧吧台调酒师", "life_bar_tier3", Home(4), 1080, 120, "熟客最喜欢一杯闻着有茶香的热饮。");
+            Add("bar_park", "沈汐", "林荫里酒吧调酒师", "life_bar_tier3", Home(4), 1080, 120, "熟客最喜欢一杯闻着有茶香的热饮。");
             Add("bar_garden", "郭苒", "星苑酒吧吧台调酒师", "life_bar_tier4", Home(7), 1080, 120, "夜里来喝杯热茶的人也不少。");
 
             // Keep existing venue hours. These attendants cover the gaps around the established staff.
@@ -110,11 +110,11 @@ namespace PCShopSell.Core.Session
             KaraokeShifts("tier3", Home(4), "叶晓晨", "白知秋", "何畅");
             KaraokeShifts("tier4", Home(7), "宋言", "钟雨亭", "冯初晴");
 
-            Add("court_morning", "严牧", "青湾球场早班管理员", "life_court", Home(0), 420, 555, "开场前我会检查篮筐和球场地面。");
-            Add("court_evening", "董正", "青湾球场晚班管理员", "life_court", Home(0), 1065, 1320, "傍晚来打球的人多，记得把球放回器材架。");
-            Add("court_mid_duty", "罗谦", "社区运动场管理员", "life_court_mid", Home(1), 540, 1260, "使用球场和器材可以来找我登记。");
-            Add("fitness_duty", "毛雪", "公园健身场管理员", "life_fitness", Home(4), 540, 1260, "我负责场地登记，也会巡查器材。");
-            Add("golf_evening", "柳新禾", "练习场晚班管理员", "life_golf", Home(3), 1065, 1140, "日落前还有几轮练球时间，球杆可以来这里还。");
+            Add("court_morning", "严牧", "旧塔点球场早班管理员", PenaltyVenueId, Home(0), 420, 900, "开场前我会检查球门、球网和点球点。");
+            Add("court_evening", "董正", "旧塔点球场晚班管理员", PenaltyVenueId, Home(0), 885, 1320, "傍晚来踢点球的人多，踢完记得把球放回架上。");
+            Add("court_mid_duty", "罗谦", "桥东运动场管理员", BasketballVenueId, Home(1), 540, 1260, "使用球场和器材可以来找我登记。");
+            Add("fitness_duty", "毛雪", "林荫里健身场管理员", "life_fitness", Home(4), 540, 1260, "我负责场地登记，也会巡查器材。");
+            Add("golf_evening", "柳新禾", "云庭高尔夫练习场晚班管理员", "life_golf", Home(3), 1065, 1140, "日落前还有几轮练球时间，球杆可以来这里还。");
             Add("expo_reception", "许冉", "会展中心前台", "life_expo", Home(6), 540, 1080, "到场的观众可以找我咨询展厅和场次。");
             Add("fishing_night", "汪润", "青湾垂钓场夜班管理员", GameSession.FishingVenueId, Home(0), 0, 375, "夜里也能租杆，沿池边走记得留意灯光。");
             Add("fishing_evening", "唐明川", "青湾垂钓场晚班管理员", GameSession.FishingVenueId, Home(0), 1065, 15, "我负责晚上的钓位登记和租杆归还。");

@@ -28,7 +28,7 @@ namespace PCShopSell.Game.UI
                 if(blood.Stage is "invited" or "retry")Action("09:00–17:00 · 检查10分钟","登记检查",()=>{S.BeginBloodCheck();Start("blood-check");});
                 foreach(var t in S.LifeTasks.Where(t=>t.Kind.StartsWith("blood-")))
                     Action((t.Kind=="blood-check"?"检查":t.Kind=="blood-donate"?"献血":"留观")+" · 剩"+t.Remaining+"分钟",t.Started?"收起继续":"继续",()=>{if(t.Started){CloseWindowSilently(w);S.Time.SetPaused(false);}else Start(t.Kind);});
-                if(blood.Stage!="done")Action("社区服务站前","前往献血车",()=>Go(GameSession.LifeServicePlace));
+                if(blood.Stage!="done")Action("桥东服务站前","前往献血车",()=>Go(GameSession.LifeServicePlace));
             }
             if(_neighborhoodTab==0&&S.Backpack.GiftCount(NeighborhoodGoods.Nutrition.Id)>0)Action("营养包 ×"+S.Backpack.GiftCount(NeighborhoodGoods.Nutrition.Id),"食用一份",()=>{S.EatNeighborhoodNutrition();w.Rebuild();});
             var child=S.LostChild;
@@ -76,7 +76,7 @@ namespace PCShopSell.Game.UI
             var festival=S.LanternFestival;
             if(_neighborhoodTab==3&&festival!=null)
             {
-                Line(w.Content,"社区花灯会 · 三晚18:00–22:00",20,Ui.Accent);Line(w.Content,festival.Message,17);
+                Line(w.Content,"桥东花灯会 · 三晚18:00–22:00",20,Ui.Accent);Line(w.Content,festival.Message,17);
                 if(festival.Active)
                 {
                     Action(S.FestivalOpen?"正在举办":"尚未开场，时间到后再来","前往花灯会",()=>Go(GameSession.LifeServicePlace));

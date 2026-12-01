@@ -37,8 +37,8 @@ namespace PCShopSell.Core.Session
         public static string CommunityBoxName(int index) => new[]{"绿绳旧居资料箱","蓝绳街铺资料箱","红绳市场资料箱"}[index];
         public static string CommunityPieceName(int index) => new[]{"旧居街图页","商业街图页","批发市场图页"}[index];
         public static string CommunityLeadHint(int index) => new[]{
-            "我把旧居街那一页放进绿绳箱了，就在城郊平地散步公园附近的街边空地。",
-            "商业街那一页放在蓝绳箱里，我已托人放到青湾球场附近的街边空地。还记得小时候一起打球吗？图上画着球场附近的老铺子。",
+            "我把旧塔街那一页放进绿绳箱了，就在旧塔小公园附近的街边空地。",
+            "兴业街那一页在蓝绳箱里，我托人放在旧塔点球场旁边的空地了。还记得小时候一起打球吗？图上画着球场附近的老铺子。",
             "市场那一页在红绳箱里，我已经送到批发市场站附近的街边空地。纸上有那座旧水塔。"}[index];
         public bool CommunityHasClue(int index) => index>=0&&index<3&&(_district.CommunityClues&(1<<index))!=0;
         public bool CommunityHasPiece(int index) => index>=0&&index<3&&(_district.CommunityPieces&(1<<index))!=0;
@@ -217,7 +217,7 @@ namespace PCShopSell.Core.Session
             _district.CommunityBoxesInspected|=1<<index;_district.CommunityPieces|=1<<index;
             RefreshDistrictNarrative();
             Show("找到图页", "已获得任务物品："+CommunityPieceName(index)+"。\n"+(_district.CommunityPieces==7?
-                "三页已经找齐。唐蔚会到城郊中介旁收取图页，请在主线查看约见。":"其他图页可按任意顺序寻找。"));
+                "三页已经找齐。唐蔚会到安居房产·旧塔店旁收取图页，请在主线查看约见。":"其他图页可按任意顺序寻找。"));
             return true;
         }
         private bool CanDeliverCommunityPages => !_district.CommunityMapDelivered

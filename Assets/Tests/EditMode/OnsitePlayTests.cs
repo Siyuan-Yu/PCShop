@@ -72,15 +72,31 @@ namespace PCShopSell.Tests
             Assert.IsTrue(s.SelectOnsiteSportMode(mode));Assert.IsTrue(s.AimOnsiteSport(angle));Assert.IsTrue(s.BeginOnsiteCharge());for(int i=0;i<(int)Math.Round(power*1000);i++)s.StepOnsiteSport(.001);Assert.IsTrue(s.ReleaseOnsiteShot());for(int i=0;i<3100;i++)s.StepOnsiteSport(.001);Assert.AreEqual("result",s.CurrentOnsite.Phase);
         }
 
-        [TestCase("life_court", 54, 300)]
-        [TestCase("life_court_mid", 54, 300)]
-        [TestCase("life_fitness", 54, 300)]
+        [Test]
+        public void FootballUnlockAndBasketballAppointmentsFollowTheCommunityGround()
+        {
+            using var outskirts = DistrictProgressionTests.Make();
+            var penalty = CityLifeCatalog.SportPasses(CityLifeCatalog.PenaltyVenueId);
+            Assert.AreEqual(CityLifeCatalog.FootballPenaltyId, penalty.Single().Id);
+            Assert.False(outskirts.FootballUnlocked);
+            Assert.False(outskirts.JoinLeague(LeagueSport.Football, "青湾队"));
+
+            var save = outskirts.CreateSave();
+            save.districtProgress = new DistrictProgress { UnlockedTier = 1 };
+            using var community = GameSession.Load(outskirts.City, save);
+            Assert.True(community.FootballUnlocked);
+            var venue = CityLifeCatalog.BasketballVenueId;
+            foreach (var id in new[] { "court", "social_54", "social_55", "social_56" })
+                Assert.AreEqual(venue, CityLifeCatalog.Activity(id).VenueId, id);
+            Assert.True(community.Season(LeagueSport.Football, community.Clock.Today.Year).Rounds.All(round => round.Venue == venue));
+        }
+
+        [TestCase(CityLifeCatalog.BasketballVenueId, 54, 300)]
         [TestCase("life_golf", 57, 150)]
         public void VenuePassChargesOnceAndSettlesTimeAfterTheLastAttempt(string venue, int sport, int price)
         {
             using var s = Make();
             At(s, venue);
-            // 社区运动场现有足球和篮球两类服务；本用例验证篮球/高尔夫时长票。
             var passes = CityLifeCatalog.SportPasses(venue).Where(pass=>pass.LogicalId is "court" or "golf").ToArray();
             Assert.That(passes.Select(pass => pass.Minutes), Is.EqualTo(new[] { 120, 240, 360, 480 }));
             Assert.That(passes.Select(pass => CityLifeCatalog.ManualPlayAttempts(pass.Minutes)), Is.EqualTo(new[] { 3, 6, 9, 12 }));

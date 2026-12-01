@@ -72,9 +72,11 @@ namespace PCShopSell.Game.UI
                 Ui.Panel(signatureBox, "SignatureLine", Ui.FlatButtonEdge).rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -1);
                 var pending = Ui.Label(signatureBox, "待签署", 15, TextAnchor.LowerLeft, Ui.Dim);
                 pending.rectTransform.Fill(4);
-                var stroke = Ui.Rect(signatureBox, "SignatureInk").Fill(2).gameObject.AddComponent<ContractSignatureGraphic>();
-                stroke.color = Ui.TextColor;
-                stroke.raycastTarget = false;
+                var mask = Ui.Rect(signatureBox, "SignatureReveal").Fill(2).gameObject.AddComponent<RectMask2D>();
+                var signature = SignatureLabel(mask.transform, S.Identity.Name);
+                signature.rectTransform.Fill();
+                signature.enabled = false;
+                mask.padding = new Vector4(0, 0, 200, 0);
                 var stamp = Ui.Label(signing, "已签约", 21, TextAnchor.MiddleLeft, Ui.Warn);
                 stamp.fontStyle = FontStyle.Bold;
                 stamp.gameObject.SetActive(false);
@@ -91,14 +93,23 @@ namespace PCShopSell.Game.UI
                         contract.Close();
                         return;
                     }
-                    var reveal = NewUiReveal();
-                    if (reveal == null || contract.Closed) { contract.Close(); return; }
-                    contract.Closable = false;
+                    if (contract.Closed) return;
                     back.interactable = confirm.interactable = false;
                     balance.text = $"{balanceLabel}  {S.Ledger.Balance}";
                     pending.gameObject.SetActive(false);
-                    reveal.Add(stroke.transform, 0, .68f, progress => stroke.Progress = progress);
-                    reveal.Add(stamp.transform, .68f, .32f, progress =>
+                    signature.enabled = true;
+                    var reveal = NewUiReveal();
+                    if (reveal == null)
+                    {
+                        mask.padding = Vector4.zero;
+                        stamp.gameObject.SetActive(true);
+                        back.GetComponentInChildren<Text>().text = "完成";
+                        back.interactable = true;
+                        return;
+                    }
+                    contract.Closable = false;
+                    reveal.Add(mask.transform, 0, .68f, progress => mask.padding = new Vector4(0, 0, mask.rectTransform.rect.width * (1-progress), 0));
+                    reveal.Add(stamp.transform, .68f, .80f, progress =>
                     {
                         if (progress > 0) stamp.gameObject.SetActive(true);
                         if (progress >= 1f) contract.Close();
@@ -114,57 +125,4 @@ namespace PCShopSell.Game.UI
         }
     }
 
-    [RequireComponent(typeof(CanvasRenderer))]
-    internal sealed class ContractSignatureGraphic : MaskableGraphic
-    {
-        private static readonly Vector2[][] Strokes =
-        {
-            new[] { new Vector2(32, 31), new Vector2(33, 21), new Vector2(30, 9), new Vector2(26, 11) },
-            new[] { new Vector2(21, 24), new Vector2(14, 16), new Vector2(8, 13) },
-            new[] { new Vector2(42, 24), new Vector2(52, 17) },
-            new[] { new Vector2(60, 26), new Vector2(89, 29) },
-            new[] { new Vector2(76, 35), new Vector2(75, 24), new Vector2(71, 9) },
-            new[] { new Vector2(75, 26), new Vector2(69, 19), new Vector2(60, 13) },
-            new[] { new Vector2(75, 24), new Vector2(84, 17) },
-            new[] { new Vector2(85, 26), new Vector2(113, 29) },
-            new[] { new Vector2(101, 37), new Vector2(99, 24), new Vector2(95, 8) },
-            new[] { new Vector2(99, 27), new Vector2(92, 18), new Vector2(85, 14) },
-            new[] { new Vector2(99, 26), new Vector2(110, 17), new Vector2(123, 15) },
-            new[] { new Vector2(19, 6), new Vector2(60, 8), new Vector2(105, 7), new Vector2(122, 10) },
-        };
-
-        private float _progress;
-        public float Progress { set { _progress = value; SetVerticesDirty(); } }
-
-        protected override void OnPopulateMesh(VertexHelper mesh)
-        {
-            mesh.Clear();
-            Rect rect = GetPixelAdjustedRect();
-            float length = 0;
-            foreach (var path in Strokes)
-                for (int i = 1; i < path.Length; i++) length += Vector2.Distance(path[i - 1], path[i]);
-
-            float remaining = _progress * length;
-            foreach (var path in Strokes)
-            {
-                for (int i = 1; i < path.Length && remaining > 0; i++)
-                {
-                    Vector2 start = path[i - 1], end = path[i];
-                    float segment = Vector2.Distance(start, end);
-                    Vector2 offset = rect.min;
-                    Vector2 a = start + offset;
-                    Vector2 b = Vector2.Lerp(start, end, Mathf.Min(1, remaining / segment)) + offset;
-                    Vector2 normal = Vector2.Perpendicular((b - a).normalized) * 1.1f;
-                    int index = mesh.currentVertCount;
-                    mesh.AddVert(a + normal, color, Vector2.zero);
-                    mesh.AddVert(b + normal, color, Vector2.zero);
-                    mesh.AddVert(b - normal, color, Vector2.zero);
-                    mesh.AddVert(a - normal, color, Vector2.zero);
-                    mesh.AddTriangle(index, index + 1, index + 2);
-                    mesh.AddTriangle(index, index + 2, index + 3);
-                    remaining -= segment;
-                }
-            }
-        }
-    }
 }

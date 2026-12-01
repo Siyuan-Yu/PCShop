@@ -6,7 +6,7 @@
 
 | 内容 | 已接入的行为 | 复拍与入口 |
 | --- | --- | --- |
-| 开始界面 | 复核湖城封面的长宽比、左侧遮阳棚、标题与副标题比例、暖米色按钮的棕边和投影。最近可读存档仍显示日期、现金和店铺数。有可继续的进度时首项为「继续游戏」，首次打开首项为「新游戏」。正式透明字标待入库，目前使用 PETSHOP 文字。 | [设计稿、上一版与本轮复拍](art-direction/implemented/menu-20261128/index.html) · [开始界面源码](../Assets/Scripts/Game/UI/GameUi.MainMenu.cs) |
+| 开始界面 | 复核青湾市封面的长宽比、左侧遮阳棚、标题与副标题比例、暖米色按钮的棕边和投影。最近可读存档仍显示日期、现金和店铺数。有可继续的进度时首项为「继续游戏」，首次打开首项为「新游戏」。正式透明字标待入库，目前使用 PETSHOP 文字。 | [设计稿、上一版与本轮复拍](art-direction/implemented/menu-20261128/index.html) · [开始界面源码](../Assets/Scripts/Game/UI/GameUi.MainMenu.cs) |
 | 商店可用现金 | 商店窗口标题栏右侧、暂停提示左侧显示现金图标和琥珀金额，与街道 HUD 共用个人余额。金额有变化时刷新。适用于批发市场、家具城、零售、现场餐饮购买、旧物市集、家具回收、车辆交易和整备、宠物用品购买窗口，以及手机网购和外卖。窗口内原有重复余额已移至标题栏。 | [实体批发](art-direction/implemented/store-opening-20261128/cash-wholesale.png) · [车行](art-direction/implemented/store-opening-20261128/cash-dealership.png) · [手机网购](art-direction/implemented/store-opening-20261128/cash-online.png) · [共用窗口标题栏](../Assets/Scripts/Game/UI/GameUi.cs) |
 | 结账和收款按钮 | 玩家店内柜台有顾客可结账时，按钮优先用琥珀主操作样式。二手店结账、餐馆结账、交付收款及模型委托收款沿用同一优先规则。教学聚光中保留按钮本身的琥珀底色。没有可结账项目时，禁用按钮维持灰色。采购窗口的购物车已有对应的结账样式。 | [首单教学实拍](art-direction/implemented/store-opening-20261128/checkout.png) · [柜台操作](../Assets/Scripts/Game/UI/GameUi.Shop.cs) |
 | 宠物寄养营业额 | 「今日经营」营业额、门店收入明细、经营趋势与关店日报计入本店实际收到的寄养款。首周预付款在接单当天入账，首周余款扣除预付款，续周按实际收款日入账。仅有寄养收入的当天也生成日报。旧档中可根据门店和订单来源识别当前租期的已收款，加载时补营业额归属，保留现金余额与原流水。 | [寄养收款](../Assets/Scripts/Core/Session/GameSession.PetBoarding.cs) · [账目与旧档归属](../Assets/Scripts/Core/Session/GameSession.CityFinance.cs) |

@@ -102,7 +102,7 @@ namespace PCShopSell.Game.UI
             var items = CalendarMonthItems(first);
             if (limit / 1440 >= first + 30) items.AddRange(CalendarMonthItems(first + 30));
             // One four-day exhibition is one activity in this compact list, not four repeated rows.
-            var unique = items.Where(i => !i.Completed).GroupBy(i => i.Entry.Kind == "brand_expo" ? "expo:" + i.Entry.ExpoId
+            var unique = items.Where(i => !i.Completed && (i.Season == null || i.Season.Joined && i.Entry.Minute / 1440 == Math.Max(now / 1440, i.Round.StartDay))).GroupBy(i => i.Entry.Kind == "brand_expo" ? "expo:" + i.Entry.ExpoId
                 : i.Entry.Kind + ":" + i.Entry.Minute + ":" + i.Entry.ActivityId + ":" + i.ContractId + ":" + i.Entry.Text)
                 .Select(group => group.OrderBy(i => i.Entry.Minute).First());
             _upcomingScheduleItems = unique.Where(i => UpcomingScheduleEligible(i, now, limit))

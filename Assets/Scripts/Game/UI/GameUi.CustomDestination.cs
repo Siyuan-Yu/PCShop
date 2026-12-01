@@ -200,7 +200,7 @@ namespace PCShopSell.Game.UI
             if (place.Kind == PlaceKind.Wholesaler || S.HasRetailWholesale(place)
                 || place.Business is GameSession.MallBusiness or GameSession.FarmBusiness) types |= DestinationType.Supply;
             if (place.Kind == PlaceKind.Home) types |= DestinationType.Residence;
-            if (venues.Contains(place.Id) || RaceTracks.Get(place.Id) != null || place.Kind == PlaceKind.Garage)
+            if (venues.Contains(place.Id) || S.IsDedicatedVenue(place) || RaceTracks.Get(place.Id) != null || place.Kind == PlaceKind.Garage)
                 types |= DestinationType.Leisure;
             if (S.PropertyAt(place.Id) != null) types |= DestinationType.Property;
             if (place.Kind is PlaceKind.Agency or PlaceKind.Station || place.Business is GameSession.BankBusiness or GameSession.HospitalBusiness)
@@ -215,7 +215,9 @@ namespace PCShopSell.Game.UI
             {
                 GameSession.BankBusiness => "存款 贷款 还款",
                 GameSession.MallBusiness => "家具 货架 收银台",
-                "venue_court" => "篮球 打球",
+                "venue_court" when place.Id == CityLifeCatalog.PenaltyVenueId => "足球 射门 点球",
+                "venue_court" when place.Id == CityLifeCatalog.FiveAsideVenueId => "篮球 投篮 打球 足球 五人制 5v5 联赛",
+                "venue_court" => "健身 器械 快走 拉伸",
                 _ when place.Kind == PlaceKind.Wholesaler => "批发 进货",
                 _ when place.Kind == PlaceKind.Home => "回家 住宅",
                 _ => ""

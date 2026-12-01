@@ -83,7 +83,7 @@ namespace PCShopSell.Game.UI
         private void OpenPracticeTicket(Place place, string activityId, bool ring = false)
         {
             var session = S;
-            bool football = false;
+            bool football = place.Id == CityLifeCatalog.PenaltyVenueId;
             int selected = 0;
             bool showPeople = !ring && place.Id == GameSession.VenueSponsorGuidePlaceId && S.VenueSponsorGuideStep == SponsorGuideStep.Talk;
             var sponsor = new VenueSponsorView();
@@ -112,25 +112,25 @@ namespace PCShopSell.Game.UI
                     BuildVenueWalkIn(w, w.Content);
                     return;
                 }
+                if (!ring && place.Id == GameSession.LifeFitnessPlace && booking == null)
+                {
+                    Line(w.Content, "林荫里健身场", 24);
+                    if (session.LifeGymReady)
+                        Ui.Size(Ui.Button(w.Content, "健身体验", () => OpenLifeEventPanel(5), 19, Ui.ButtonHot), -1, 44);
+                    Ui.Size(Ui.Button(w.Content, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), -1, 42);
+                    if (!here) Ui.Size(Ui.Button(w.Content, "前往健身场", () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18), -1, 42);
+                    return;
+                }
                 var all = ring ? new[] { CityLifeCatalog.Activity("garden_ringtoss") }
                     : booking != null ? new[] { session.CityActivityService(booking) } : CityLifeCatalog.SportPasses(place.Id);
                 if (all.Length == 0) return;
                 var tabs = Ui.Row(w.Content, 48, 8);
-                bool community = !ring && booking == null && place.Id == CityLifeCatalog.CommunityFootballVenueId;
-                if (community)
-                {
-                    void Tab(string text, bool value) => Ui.Size(Ui.Button(tabs, text, () =>
-                    { football = value; selected = 0; w.Rebuild(); }, 20, value == football ? Ui.ButtonHot : Ui.ButtonBg), 0, 46, 1);
-                    Tab("自由投篮", false);
-                    Tab("足球点球", true);
-                }
-                else Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null ? all[0].Name : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
-                if (!ring && booking == null && place.Id == GameSession.LifeFitnessPlace)
-                    Ui.Size(Ui.Button(tabs, "五人制足球", () => OpenFiveAsideRegistration(place), 19, Ui.ButtonHot), 158, 44).name = "ParkFiveAside";
+                Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null ? all[0].Name : football ? "足球射门" : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
+                if (!ring && booking == null && place.Id == CityLifeCatalog.FiveAsideVenueId)
+                    Ui.Size(Ui.Button(tabs, "五人制足球", () => OpenFiveAsideRegistration(place), 19, Ui.ButtonHot, session.FootballUnlocked), 158, 44).name = "CommunityFiveAside";
                 if (!ring)
                     Ui.Size(Ui.Button(tabs, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), 118, 44);
-                var options = community ? all.Where(d => (d.Id == CityLifeCatalog.FootballPenaltyId) == football).ToArray() : all;
-                if (options.Length == 0) return;
+                var options = all;
                 selected = Mathf.Clamp(selected, 0, options.Length - 1);
                 var definition = options[selected];
                 bool penalty = definition.Id == CityLifeCatalog.FootballPenaltyId;

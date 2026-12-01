@@ -269,6 +269,12 @@ namespace PCShopSell.Game.Runtime
                         var stove=stoves[order.Stove];
                         Color color=order.Stage==DiningStage.Burnt?Color.black:session.Clock.Now.TotalMinutes>=order.ReadyAt?new Color(.3f,.8f,.25f):new Color(.95f,.6f,.2f);
                         Good("fire:"+order.Id,OnStove(stove, new Vector3(-.37f,1.005f,-.04f)),color, platedMeal: true);
+                        if(dt>0)
+                        {
+                            var pan=_root.TransformPoint(OnStove(stove, new Vector3(-.37f,1.12f,-.04f)));
+                            if(order.Stage==DiningStage.Burnt)AmbientFx.Smoke(pan,10f);
+                            else AmbientFx.Steam(pan,session.Clock.Now.TotalMinutes>=order.ReadyAt?3f:7f);
+                        }
                     }
                 }
                 else

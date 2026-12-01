@@ -7,6 +7,13 @@ namespace PCShopSell.Game
 {
     public sealed partial class GameController
     {
+        internal Transform ChampionshipFinish()
+        {
+            if (!World.Places.TryGetValue("race_3", out var venue)) return null;
+            var track = venue.Root.GetComponentInChildren<RaceTrackView>(true);
+            return track == null ? null : track.transform.Find("CircuitScenery/StartingGantry");
+        }
+
         private const float RaceDefaultPitch=18f;
         private const float RaceFollowDistance=12.5f, RaceFastFollowDistance=14f;
         private RaceTrackView _raceView;
@@ -94,7 +101,9 @@ namespace PCShopSell.Game
                 _crowdSyncTimer = 0;
                 Cam.orthographic=_raceWasOrthographic;Cam.fieldOfView=_raceOldFov;
                 if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=_raceNavigationEvents;
+                var season = Session.PlayingSeason;
                 string report=Session.FinishRace();_autosaveDue=true;Ui.EndDrivingHud(report);SnapCamera();
+                Ui.MaybePlayChampionship(season);
             }
             return true;
         }

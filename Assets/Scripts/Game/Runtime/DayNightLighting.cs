@@ -110,6 +110,30 @@ namespace PCShopSell.Game.Runtime
             return 0;
         }
 
+        private float _lampNight, _nextBreath;
+        private bool _lampsIndoors;
+
+        /// <summary>
+        /// 夜里的路灯轻轻“呼吸”（亮度 ±6%，每盏相位不同），个别灯偶尔闪一下。
+        /// 只动真正的灯光，不动共享的发光材质（窗户、招牌共用同一批，动了会变成整座城一起明暗）。
+        /// 0.1 秒更新一次，白天、室内不做事。
+        /// </summary>
+        public void Breathe(float time)
+        {
+            if (_lampNight < .6f || _lampsIndoors || time < _nextBreath) return;
+            _nextBreath = time + .1f;
+            float baseline = _lampNight * 1.8f;
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                var lamp = _lamps[i];
+                if (lamp == null) continue;
+                int id = lamp.GetInstanceID() & 1023;
+                float level = 1f + .06f * Mathf.Sin(time * .9f + id * .0614f);
+                if (id % 37 == 0 && Mathf.PerlinNoise(time * 7f, id) > .78f) level *= .55f;
+                lamp.intensity = baseline * level;
+            }
+        }
+
         private LightShadows? _sunShadows;
 
         /// <summary>编辑模式（俯视图）：关掉太阳阴影，墙的长影子不会盖住房间；退出时恢复。</summary>
@@ -131,6 +155,8 @@ namespace PCShopSell.Game.Runtime
         public void Apply(float minuteOfDay, bool interior, bool raining = false, float quarterWeight = 0f, float quarterYaw = 0f, Vector3 quarterCenter = default, float townWeight = 0, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0)
         {
             float night = NightFactor(minuteOfDay);
+            _lampNight = night;
+            _lampsIndoors = interior;
             Shader.SetGlobalFloat("_OldTownNightFactor", night);
             Shader.SetGlobalFloat("_CityRain", raining ? 1 : 0);
             float districtDay = interior ? 0 : Mathf.Clamp01(townWeight) * (1 - night);

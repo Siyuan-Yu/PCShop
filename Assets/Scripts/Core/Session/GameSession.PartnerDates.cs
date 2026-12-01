@@ -92,7 +92,7 @@ namespace PCShopSell.Core.Session
             choice = ReadMomentChoice(person, false);
             if (moment != null && choice >= 0 && !string.IsNullOrEmpty(moment.Response(false, choice).Recall))
                 return moment.Response(false, choice).Recall;
-            return "上次和你见面以后，我又想起了我们一起待着的那一会儿。";
+            return "";
         }
 
         public (string PersonId, int Chapter, PartnerDateChapter Scene, string Recall) PartnerDate(CityActivity activity)
@@ -115,8 +115,10 @@ namespace PCShopSell.Core.Session
                 && story.OutingCompletedDay >= Clock.Today.TotalDays) return default;
             var scene = PartnerDateCatalog.Chapter(person, chapter);
             if (scene == null) return default;
-            string recall = chapter == 0 ? FirstPartnerDateRecall(person)
-                : memories.First(m => m.Chapter == 0).Scene.Reply(memories.First(m => m.Chapter == 0).Choice).Recall;
+            if (chapter == 0) return (person, chapter, scene, FirstPartnerDateRecall(person));
+
+            var previous = memories.First(m => m.Chapter == 0);
+            string recall = HasHeardPartnerDateFollowUp(previous) ? "" : previous.Scene.Reply(previous.Choice).Recall;
             return (person, chapter, scene, recall);
         }
 
@@ -150,24 +152,24 @@ namespace PCShopSell.Core.Session
             catch (FormatException) { return; }
             Flags.Add(PartnerDatePrefix + person + ":" + chapter + ":" + choice + ":" + Clock.Today.TotalDays + ":" + parts[2]);
             Flags.Add("partner-date-visual:" + person + ":" + chapter + ":" + (PartnerDateVisualVariant(person) ?? "original"));
-            RememberSocial(person, scene.Reply(choice).Recall);
+            if (chapter == 1 && parts[2].Length > 0) Flags.Add(PartnerDateFollowUpKey(person, 0));
+            RememberSocial(person, $"「{scene.Title}」 · {scene.Reply(choice).Label}");
         }
 
-        private string LatestPartnerDateRecall(string person)
-        {
-            var memory = PartnerDateMemories(person).OrderByDescending(m => m.Chapter).FirstOrDefault();
-            return memory?.Scene.Reply(memory.Choice).Recall;
-        }
+        private static string PartnerDateFollowUpKey(string person, int chapter) =>
+            $"partner-date-follow-up:{person}:{chapter}";
+
+        private bool HasHeardPartnerDateFollowUp(PartnerDateMemory memory) =>
+            Flags.Contains(PartnerDateFollowUpKey(memory.PersonId, memory.Chapter))
+            || Flags.Contains($"partner-date-recalled:{memory.PersonId}:{memory.Chapter + 1}");
 
         private string TryPartnerDateFollowUp(string person)
         {
             if (!IsPlayerPartner(person)) return null;
             var memory = PartnerDateMemories(person).OrderByDescending(m => m.Chapter).FirstOrDefault();
-            if (memory == null || memory.Day >= Clock.Today.TotalDays
-                || !Flags.Add("partner-date-follow-up:" + person + ":" + memory.Chapter)) return null;
-            string line = memory.Scene.Reply(memory.Choice).Recall;
-            RememberSocial(person, line);
-            return line;
+            if (memory == null || memory.Day >= Clock.Today.TotalDays || HasHeardPartnerDateFollowUp(memory)) return null;
+            Flags.Add(PartnerDateFollowUpKey(person, memory.Chapter));
+            return memory.Scene.Reply(memory.Choice).Recall;
         }
     }
 }

@@ -119,7 +119,7 @@ namespace PCShopSell.Tests
                     Assert.AreEqual(dropdown.options.Count * item.sizeDelta.y, dropdown.template.sizeDelta.y);
                     Assert.IsNull(dropdown.template.GetComponent<ScrollRect>());
                 }
-                var labels = new[] { "全部片区", "城郊片区", "社区片区", "公园片区", "花园片区" };
+                var labels = new[] { "全部片区", "旧塔片区", "桥东片区", "林荫里片区", "云庭片区" };
                 CollectionAssert.AreEqual(labels.Take(s.DistrictAccessTier + 2), district.options.Select(option => option.text));
                 int bankDistrict = s.DistrictTierOf(bank);
                 district.value = bankDistrict + 1;

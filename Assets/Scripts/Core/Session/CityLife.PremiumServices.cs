@@ -109,7 +109,7 @@ namespace PCShopSell.Core.Session
             Add(47, "王婶家的家常饭", "life_restaurant", 90, 0, new CityVenueService(0, hunger: 80, energy: 8, mood: 18, nutrition: 5, relation: 8), "一起吃家常饭", "聊农贸市场", "听家常往事");
             Add(48, "新伴奏试唱专场", "life_ktv", 120, 2000, new CityVenueService(2000, energy: -4, mood: 18, charm: 1, relation: 7), "选歌试唱", "合唱新歌", "反馈伴奏效果");
             Add(49, "音响调试试听", "life_ktv", 90, 0, new CityVenueService(0, energy: -5, mood: 10, relation: 5), "试听设备", "比较人声", "比较低频", "检查杂音");
-            Add(50, "社区合唱团排练", "life_ktv", 120, 3000, new CityVenueService(3000, energy: -8, mood: 21, charm: 1, relation: 7), "热身与排练", "一起合唱", "休息交流");
+            Add(50, "桥东合唱团排练", "life_ktv", 120, 3000, new CityVenueService(3000, energy: -8, mood: 21, charm: 1, relation: 7), "热身与排练", "一起合唱", "休息交流");
             Add(59, "邵安的周末技巧钓鱼", GameSession.FishingVenueId, 120, 800, new CityVenueService(800, energy: 2, mood: 16, intelligence: 1, relation: 8), "选位抛竿", "请教选饵", "交流提竿技巧");
             Add(60, "乔松的湖畔钓叙", GameSession.FishingVenueId, 180, 1800, new CityVenueService(1800, mood: 12, relation: 8), "安静陪钓", "请教园艺", "听往事", "换远处钓位");
             return AddOutdoorEventActivities(all.ToArray());
