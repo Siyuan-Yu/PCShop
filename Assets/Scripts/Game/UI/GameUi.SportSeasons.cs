@@ -24,11 +24,12 @@ namespace PCShopSell.Game.UI
             image.raycastTarget = false;
             Ui.Size(image.rectTransform, size, size);
         }
-        private void LeagueEntrant(Transform parent, SportSeason season, int team, int size)
+        private RectTransform LeagueEntrant(Transform parent, SportSeason season, int team, int size)
         {
             var row = Ui.Row(parent, size, 9);
             if (season.Football) LeagueBadge(row, season.Crest(team), size);
             Ui.Size(Ui.Label(row, LeagueCompetitor(season, team), size > 48 ? 24 : 18), 0, size, 1);
+            return row;
         }
         private static string LeagueCompetitor(SportSeason season, int index) =>
             season.Names[index] + (!season.Football && index == 0 ? " · 你" : "");
@@ -41,7 +42,8 @@ namespace PCShopSell.Game.UI
             if (year == 0) year = nowYear;
             string[] labels = { "总览", football ? "赛历与积分" : "赛事日程", football ? "我的球队" : "车手与车库", "历届冠军" };
             UiIcon[] icons = { football ? UiIcon.Football : UiIcon.Racing, UiIcon.Calendar, football ? UiIcon.Contacts : UiIcon.Garage, UiIcon.Prestige };
-            OpenWindow(football ? "足球" : "赛车", 1300, 800, w =>
+            string title = football ? "足球" : "赛车";
+            var window = OpenWindow(title, 1300, 800, w =>
             {
                 var nav = Ui.Row(w.Content, 44, 6);
                 for (int i = 0; i < labels.Length; i++)
@@ -57,7 +59,7 @@ namespace PCShopSell.Game.UI
                 columns.GetComponent<LayoutElement>().flexibleHeight = 1;
                 if (tab == 3)
                 {
-                    var list = Ui.Scroll(LeagueColumn(columns, "历届冠军"));
+                    var list = LeagueList(LeagueColumn(columns, "历届冠军", football, innerTab: true));
                     var archive = S.SeasonHistory(sport).ToArray();
                     if (archive.Length == 0) Line(list, "首个赛季结束后，这里会留下年度冠军。", 19, Ui.Dim);
                     foreach (var entry in archive)
@@ -73,21 +75,21 @@ namespace PCShopSell.Game.UI
                 }
                 if (tab == 2)
                 {
-                    var club = LeagueColumn(columns, football ? "球队资料" : "我的车手资料");
+                    var club = LeagueColumn(columns, football ? "球队资料" : "我的车手资料", football, innerTab: true);
                     LeagueEntrant(club, season, 0, 94);
                     if (!season.Joined) Ui.Size(Ui.Button(club,"报名本赛季",()=>LeagueIdentity(season, w),18,Ui.ButtonHot),-1,42);
                     else if (football && !season.Finished) Ui.Size(Ui.Button(club,"更换队徽",()=>LeagueIdentity(season, w)),-1,40);
                     if (football)
                     {
-                        var roster = LeagueColumn(columns,"五人阵容");
+                        var roster = LeagueColumn(columns, "五人阵容", football, innerTab: true);
                         foreach (string person in season.Squad)
                             PersonSummary(roster, person, S.CityPerson(person)?.Name ?? person, S.CityPersonRole(person), onClick:()=>OpenCityPerson(person));
                         Ui.Size(Ui.Button(club,"桥东友谊赛",()=>OpenFiveAsideRegistration(S.City.GetPlace(CityLifeCatalog.FiveAsideVenueId))),-1,42);
                     }
                     else
                     {
-                        var garage=LeagueColumn(columns,"入库车辆与改装");
-                        var list=Ui.Scroll(garage);
+                        var garage=LeagueColumn(columns, "入库车辆与改装", football, innerTab: true);
+                        var list=LeagueList(garage);
                         foreach (var car in S.Garage.Where(v=>MotorCatalog.Get(v.ModelId)?.Kind==VehicleKind.Car))
                         {
                             var row=Ui.Row(list,64,8);
@@ -102,9 +104,9 @@ namespace PCShopSell.Game.UI
                 }
                 if (tab == 1)
                 {
-                    var schedule = LeagueColumn(columns, $"第 {year} 年　{(football ? "双循环赛程" : "八站锦标赛")}");
+                    var schedule = LeagueColumn(columns, $"第 {year} 年　{(football ? "双循环赛程" : "八站锦标赛")}", football, innerTab: true);
                     if (!football && year==nowYear) Ui.Size(Ui.Button(schedule,"组织小赛 / 大赛",()=>OrganizeClubRace()),-1,40);
-                    var list = Ui.Scroll(schedule);
+                    var list = LeagueList(schedule);
                     foreach (var round in season.Rounds)
                     {
                         var row=Ui.Row(list,40,6);
@@ -114,10 +116,10 @@ namespace PCShopSell.Game.UI
                         if(round.Complete) Ui.Size(Ui.Button(row,season.Result(round),()=>OpenLeagueRound(season,round),16),90,34);
                         else Ui.Size(Ui.Label(row,round==next?"下一场":"待赛",16),82,36);
                     }
-                    LeagueBoard(LeagueColumn(columns,"积分榜"), season, table, true);
+                    LeagueBoard(LeagueColumn(columns, "积分榜", football, standings: true), season, table, true);
                     return;
                 }
-                var feature=LeagueColumn(columns,season.Title+"　·　第 "+year+" 年");
+                var feature=LeagueColumn(columns, season.Title + "　·　第 " + year + " 年", football);
                 if (season.Finished)
                 {
                     Line(feature,"年度冠军",21,Ui.Accent); LeagueEntrant(feature,season,table[0].Team,88);
@@ -126,9 +128,30 @@ namespace PCShopSell.Game.UI
                 else if(next!=null && S.City.HasPlace(next.Venue))
                 {
                     bool active = S.Clock.Today.TotalDays >= next.StartDay;
-                    Line(feature,(active?"本周":"下一场")+$"　·　第 {next.Number} / {season.Rounds.Length} "+(football?"轮":"站"),21,Ui.Accent);
-                    LeagueEntrant(feature,season,0,64);
-                    if (football) LeagueEntrant(feature,season,next.Rival,64);
+                    if (football)
+                    {
+                        var pitch = SportLeagueDecoration.Add(feature, SportLeagueDecoration.Part.Pitch, true);
+                        pitch.SetSiblingIndex(1);
+                        pitch.Anchor(0, 1, 1, 1, 7, -221, 7, 45);
+                    }
+                    var round = Line(feature,(active?"本周":"下一场")+$"　·　第 {next.Number} / {season.Rounds.Length} "+(football?"轮":"站"),21,Ui.Accent);
+                    var entrant = LeagueEntrant(feature, season, 0, 64);
+                    if (football)
+                    {
+                        round.color = Ui.ReadableInk(Ui.TextColor, Ui.FlatWell);
+                        LeagueEntrant(feature, season, next.Rival, 64);
+                    }
+                    else
+                    {
+                        SportLeagueDecoration.Add(entrant, SportLeagueDecoration.Part.RaceLane, false);
+                        var driver = entrant.GetComponentInChildren<Text>();
+                        driver.GetComponent<LayoutElement>().ignoreLayout = true;
+                        driver.rectTransform.Anchor(0, 0, SportLeagueDecoration.RaceIdentityWidth, 1, 0, 1, 6, 1);
+                        var station = SportLeagueDecoration.Add(feature, SportLeagueDecoration.Part.RaceStation, false);
+                        station.SetSiblingIndex(1);
+                        station.Anchor(0, 1, 1, 1, 9, -81, 9, 52);
+                        round.color = Ui.ReadableInk(Ui.Accent, Ui.Chrome);
+                    }
                     var place=S.City.GetPlace(next.Venue);
                     Line(feature,place.Name+"　·　"+WeekLabel(next),21);
                     Line(feature,S.LeagueHours(next),17,Ui.Dim);
@@ -149,19 +172,26 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(shortcuts,"赛场与练习",OpenRacingDestinations),0,40,1);
                     Ui.Size(Ui.Button(shortcuts,"组织小赛 / 大赛",OrganizeClubRace),0,40,1);
                 }
-                var standings=LeagueColumn(columns,football?"球队积分榜":"车手积分榜");
+                var standings=LeagueColumn(columns, football ? "球队积分榜" : "车手积分榜", football, standings: true);
                 LeagueBoard(standings, season, table, false);
                 Ui.Size(Ui.Button(standings,"完整积分榜",()=>{tab=1;w.Rebuild();}),-1,38);
             }, scrollContent:false);
+            if (window.TitleText?.text == title)
+            {
+                var bar = window.TitleText.rectTransform.parent;
+                bar.GetComponent<Image>().color = SportLeagueDecoration.TitleColor(football);
+                SportLeagueDecoration.Add(bar, SportLeagueDecoration.Part.Title, football);
+            }
         }
         private void LeagueBoard(Transform parent, SportSeason season, LeagueRow[] standings, bool full)
         {
-            var list=Ui.Scroll(parent);
+            var list = LeagueList(parent);
             for(int i=0;i<standings.Length;i++)
             {
                 var entry=standings[i];
                 if(!full && i>=5 && entry.Team!=0) continue;
                 var row=Ui.Row(list,42,7);
+                SportLeagueDecoration.Add(row, SportLeagueDecoration.Part.TableRow, season.Football, entry.Team == 0);
                 Ui.Size(Ui.Label(row,(i+1).ToString(),17),30,38);
                 if (season.Football) LeagueBadge(row,season.Crest(entry.Team),34);
                 Ui.Size(Ui.Label(row,LeagueCompetitor(season, entry.Team),17,color:entry.Team==0?Ui.Accent:Ui.TextColor),0,38,1);
@@ -275,11 +305,22 @@ namespace PCShopSell.Game.UI
                 }
             }, fitContent: season.Football);
         }
-        private RectTransform LeagueColumn(Transform parent, string title)
+        private static RectTransform LeagueList(Transform parent)
+        {
+            var content = Ui.Scroll(parent);
+            Ui.Size((RectTransform)content.parent.parent, -1, 0).GetComponent<LayoutElement>().flexibleHeight = 1;
+            return content;
+        }
+
+        private RectTransform LeagueColumn(Transform parent, string title, bool football,
+            bool standings = false, bool innerTab = false)
         {
             var card = Ui.FlatPanel(parent, title, Ui.FlatWell).rectTransform;
             Ui.Size(card, 0, -1, 1); Ui.VList(card, 5, 10);
-            Line(card, title, 21);
+            var artwork = innerTab ? SportLeagueDecoration.Part.InnerColumn : SportLeagueDecoration.Part.Column;
+            SportLeagueDecoration.Add(card, artwork, football, standings);
+            var heading = Line(card, title, 21);
+            if (!football) heading.color = Ui.ReadableInk(Ui.TextColor, Ui.Chrome);
             return card;
         }
         private void ChooseLeagueCar(LeagueRound round)

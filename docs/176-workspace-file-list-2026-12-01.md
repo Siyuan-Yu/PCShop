@@ -4,6 +4,26 @@
 
 相对基线 12c24597，本轮共 375 项，新增 86 项、修改 279 项、移出当前目录 10 项。逐项记录相对仓库根目录的路径，旧版主片可从 Git 历史取回。
 
+## 足球与赛车窗口增补（15 项）
+
+主题化交付从 `8d346af8` 起算。下列清单单独记录该次增补。[定稿和验收](art-direction/implemented/赛车足球UI主题化-20261201/README.md)
+
+- 修改 `Assets/Scripts/Game/UI/GameUi.SportSeasons.cs`
+- 新增 `Assets/Scripts/Game/UI/SportLeagueDecoration.cs`
+- 新增 `Assets/Scripts/Game/UI/SportLeagueDecoration.cs.meta`
+- 新增 `docs/art-direction/concept/赛车足球UI主题化-20261201/实现说明.md`
+- 新增 `docs/art-direction/concept/赛车足球UI主题化-20261201/赛车总览-赛道主题.jpg`
+- 新增 `docs/art-direction/concept/赛车足球UI主题化-20261201/足球总览-绿茵场主题.jpg`
+- 新增 `docs/art-direction/implemented/赛车足球UI主题化-20261201/README.md`
+- 新增 `docs/art-direction/implemented/赛车足球UI主题化-20261201/赛车总览-实拍.jpg`
+- 新增 `docs/art-direction/implemented/赛车足球UI主题化-20261201/足球总览-实拍.jpg`
+- 新增 `docs/art-direction/implemented/赛车足球UI主题化-20261201/赛车四页-实拍.jpg`
+- 新增 `docs/art-direction/implemented/赛车足球UI主题化-20261201/足球四页-实拍.jpg`
+- 修改 `README.md`
+- 修改 `docs/10-current-content.md`
+- 修改 `docs/176-current-content-and-delivery-2026-12-01.md`
+- 修改 `docs/176-workspace-file-list-2026-12-01.md`
+
 ## 编辑器入口与既有测试（17 项）
 
 - 新增 `Assets/Editor/GameSceneBuilder.AmbientFxAudit.cs`
