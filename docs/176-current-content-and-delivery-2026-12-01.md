@@ -37,7 +37,7 @@
 
 普通周按开放安排组织赛车小赛或大赛，正式锦标赛周暂停两类普通赛事。场地碰撞、赛车名次、改装、车库以及三区复杂度递增的赛道共用原有赛车模拟。车辆目录和地图按正式名显示。五人制有短传、直塞、蓄力射门、切人、抢断、铲球和场内规则。篮球在桥东运动场，五球点球在旧塔点球场，高尔夫在云庭高尔夫练习场。林荫里健身场用于健身活动。[赛车和足球界面](../Assets/Scripts/Game/UI/GameUi.SportSeasons.cs) · [联赛概念图与现行差异](art-direction/concept/体育联赛交互与队徽-20261201/README.md) · [场地操作](173-current-game-and-changes-2026-11-30.md#场地运动)
 
-夺冠时先播放游戏内 3D 镜头，再进入手绘纪念插画，可从历届冠军回看。足球用合力举杯近景，赛车用驾驶座接杯。镜头通过玩家造型、姓名或队徽关联赛季，手绘画面采用近景避开对主角脸和性别的预设。[足球插画](../Assets/Resources/EventCg/championship_football.jpg) · [赛车插画](../Assets/Resources/EventCg/championship_racing.jpg) · [实时演出](../Assets/Scripts/Game/Runtime/ChampionshipFilm.cs)
+夺冠时先播放游戏内 3D 镜头，再进入手绘纪念插画，可从历届冠军回看。足球用合力举杯近景，赛车用驾驶座接杯。镜头通过玩家造型、姓名或队徽关联赛季，本轮更新的手绘画面采用接杯近景，移除了画面内的彩纸和闪光，也避开对主角脸和性别的预设。[足球插画](../Assets/Resources/EventCg/championship_football.jpg) · [赛车插画](../Assets/Resources/EventCg/championship_racing.jpg) · [实时演出](../Assets/Scripts/Game/Runtime/ChampionshipFilm.cs)
 
 ## 本轮文案、美术和交互
 
@@ -52,7 +52,7 @@
 
 本轮同时归档按新画风重绘的股市大涨和大跌宣传画，分别使用偏灰的日光和阴冷雨景。两张图属于宣传素材。[股市大涨](art-direction/implemented/股市涨跌宣传片CG/大涨.png) · [股市大跌](art-direction/implemented/股市涨跌宣传片CG/大跌.png)
 
-[宣传片 v44](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v44.mp4) 为当前交付主片，时长 1 分 37.70 秒。保留开局、经营、宠物、球场与赛车，开头从裁员直接进入旧塔出租屋。两段赛事实拍和两张交互概念仍可单独查看。v28–v37 主片留在 Git 历史，通用旧版素材分包仍可查阅；本地把两份 ZIP 合在一起的重复总包按项目规则留在本地。[视频分段、旧版本及素材索引](174-workspace-delivery-2026-12-01.md) · [赛车超车实拍](art-direction/implemented/宣传片赛事段-20261201/赛车超车实拍.mp4) · [座驾升级与赛事素材](art-direction/implemented/宣传片赛事段-20261201/座驾升级与赛事.mp4)
+[宣传片 v45](../output/steam-trailer-preview/PETSHOP-从这间小店开始-v45.mp4) 为当前交付主片，时长 1 分 37.70 秒。本版重拍宠物寄养区的全景和连续步态。[寄养区全景与近景](art-direction/implemented/宠物造型与步态-20261201/寄养区全景与近景.mp4)保留开局、经营、宠物、球场与赛车，开头从裁员直接进入旧塔出租屋。两段赛事实拍和两张交互概念仍可单独查看。v28–v37 主片留在 Git 历史，通用旧版素材分包仍可查阅；本地把两份 ZIP 合在一起的重复总包按项目规则留在本地。[视频分段、旧版本及素材索引](174-workspace-delivery-2026-12-01.md) · [赛车超车实拍](art-direction/implemented/宣传片赛事段-20261201/赛车超车实拍.mp4) · [座驾升级与赛事素材](art-direction/implemented/宣传片赛事段-20261201/座驾升级与赛事.mp4)
 
 此次提交包括工程源码、Unity 元数据、正式游戏资源、实拍与概念图、宣传片、制作工具、更新后的文档以及已退出交付目录的旧版主片记录。Git 忽略的 Unity 派生缓存、本地日志与重复总包属于本机工作文件。
 

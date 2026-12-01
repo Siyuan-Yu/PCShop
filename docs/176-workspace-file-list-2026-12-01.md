@@ -2,7 +2,7 @@
 
 [当前玩法与本轮说明](176-current-content-and-delivery-2026-12-01.md)
 
-相对基线 12c24597，本轮共 372 项，新增 85 项、修改 277 项、移出当前目录 10 项。逐项记录相对仓库根目录的路径，旧版主片可从 Git 历史取回。
+相对基线 12c24597，本轮共 375 项，新增 86 项、修改 279 项、移出当前目录 10 项。逐项记录相对仓库根目录的路径，旧版主片可从 Git 历史取回。
 
 ## 编辑器入口与既有测试（17 项）
 
@@ -24,7 +24,7 @@
 - 修改 `Assets/Tests/EditMode/UiCleanupTests.cs`
 - 修改 `Assets/Tests/EditMode/VenueBusinessTests.cs`
 
-## 游戏美术、音视频与元数据（16 项）
+## 游戏美术、音视频与元数据（18 项）
 
 - 新增 `Assets/Resources/Characters/PlayerB-NpcBottom-starter_wide.bytes`
 - 新增 `Assets/Resources/Characters/PlayerB-NpcBottom-starter_wide.bytes.meta`
@@ -36,6 +36,8 @@
 - 新增 `Assets/Resources/Characters/PlayerB-StarterQuarterSleeve.bytes.meta`
 - 新增 `Assets/Resources/Characters/PlayerHairstyles.bytes`
 - 新增 `Assets/Resources/Characters/PlayerHairstyles.bytes.meta`
+- 修改 `Assets/Resources/EventCg/championship_football.jpg`
+- 修改 `Assets/Resources/EventCg/championship_racing.jpg`
 - 新增 `Assets/Resources/Shaders/AmbientParticle.shader`
 - 新增 `Assets/Resources/Shaders/AmbientParticle.shader.meta`
 - 新增 `Assets/Resources/UiArt/Icons/Football.png`
@@ -231,7 +233,7 @@
 - 新增 `Assets/Scripts/Game/UI/UiFx.cs`
 - 新增 `Assets/Scripts/Game/UI/UiFx.cs.meta`
 
-## 玩法、技术和交付文档（145 项）
+## 玩法、技术和交付文档（146 项）
 
 - 修改 `README.md`
 - 修改 `docs/00-overview.md`
@@ -362,6 +364,7 @@
 - 新增 `docs/art-direction/implemented/创建角色与初始服装-20261201/初始服装-六款游戏内试穿.png`
 - 修改 `docs/art-direction/implemented/四区休闲场所室内-20261130/README.md`
 - 新增 `docs/art-direction/implemented/宠物造型与步态-20261201/固定侧面步态对照.mp4`
+- 新增 `docs/art-direction/implemented/宠物造型与步态-20261201/寄养区全景与近景.mp4`
 - 新增 `docs/art-direction/implemented/宠物造型与步态-20261201/寄养区实机.jpg`
 - 新增 `docs/art-direction/implemented/宠物造型与步态-20261201/寄养区实机.mp4`
 - 新增 `docs/art-direction/implemented/宠物造型与步态-20261201/造型概念.png`
@@ -391,5 +394,5 @@
 - 移出当前目录 `output/steam-trailer-preview/PETSHOP-从这间小店开始-v35.mp4`
 - 移出当前目录 `output/steam-trailer-preview/PETSHOP-从这间小店开始-v36.mp4`
 - 移出当前目录 `output/steam-trailer-preview/PETSHOP-从这间小店开始-v37.mp4`
-- 新增 `output/steam-trailer-preview/PETSHOP-从这间小店开始-v44.mp4`
+- 新增 `output/steam-trailer-preview/PETSHOP-从这间小店开始-v45.mp4`
 - 新增 `tools/bake_creator_hair.py`
