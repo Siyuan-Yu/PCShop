@@ -70,8 +70,27 @@ namespace PCShopSell.Tests
             }
             finally
             {
-                foreach (var clip in clips) if (clip != null) UnityEngine.Object.DestroyImmediate(clip);
+                // 磁盘上的音频资源不能销毁，只销毁程序合成的临时音效。
+                foreach (var clip in clips) if (clip != null && !UnityEditor.EditorUtility.IsPersistent(clip)) UnityEngine.Object.DestroyImmediate(clip);
                 Array.Copy(original, clips, clips.Length);
+            }
+        }
+
+        [Test]
+        public void EverySoundEffectAndAmbienceLoopHasAnAudioFile()
+        {
+            foreach (Sfx sfx in Enum.GetValues(typeof(Sfx)))
+            {
+                var clip = Resources.Load<AudioClip>("Sfx/" + sfx);
+                Assert.NotNull(clip, "缺少音效文件 Resources/Sfx/" + sfx);
+                Assert.AreEqual(1, clip.channels, sfx + " 应为单声道");
+                Assert.Less(clip.length, 4f, sfx + " 过长");
+            }
+            foreach (var name in new[] { "Amb_Street", "Amb_Shop", "Amb_Lake", "Amb_Park", "Amb_Night", "Amb_Rain" })
+            {
+                var clip = Resources.Load<AudioClip>("Sfx/Ambience/" + name);
+                Assert.NotNull(clip, "缺少环境声 " + name);
+                Assert.Greater(clip.length, 15f, name + " 太短，循环会很明显");
             }
         }
 

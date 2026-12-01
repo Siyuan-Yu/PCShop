@@ -4,38 +4,13 @@ using UnityEngine;
 
 namespace PCShopSell.Game.Runtime
 {
-    public enum Sfx
-    {
-        Click,
-        Coin,
-        Bell,
-        Error,
-        Success,
-        Purchase,
-        Arrival,
-        Notification,
-        ShopGuestLeaves,
-        Cooking,
-        Dining,
-        CatMeow,
-        DogBark,
-        PhoneRing,
-        PartLatch,
-        BoxOpen,
-        StockThud,
-        FloatSplash,
-        FishBite,
-        Reel,
-        Paddle,
-        Kick,
-        TyreScrub,
-    }
-
     /// <summary>
-    /// 程序合成并缓存短音效。
+    /// 播放短音效。优先读取 Resources/Sfx/&lt;枚举名&gt; 的音频文件（由 tools/audio/render_sfx.py 生成），
+    /// 找不到时，最早的 23 个音效退回到程序合成版本。
+    /// 枚举与每个音效的音量、冷却在 SoundFx.Catalog.g.cs（自动生成）。
     /// 音量与静音存在 PlayerPrefs，菜单里可调。批处理（自动测试）下不出声。
     /// </summary>
-    public static class SoundFx
+    public static partial class SoundFx
     {
         private const string MuteKey = "pcss_sfx_mute";
         private const string VolumeKey = "pcss_sfx_volume";
@@ -51,7 +26,7 @@ namespace PCShopSell.Game.Runtime
             for (int i = 0; i < Clips.Length; i++)
             {
                 if (Clips[i] != null) continue;
-                Clips[i] = Make((Sfx)i);
+                Clips[i] = Load((Sfx)i);
                 yield return null;
             }
         }
@@ -84,31 +59,7 @@ namespace PCShopSell.Game.Runtime
             int index = (int)sfx;
             float now = Time.unscaledTime;
             if (now < NextPlayTime[index] || Muted || Volume <= 0.001f) return;
-            var (gain, cooldown) = sfx switch
-            {
-                Sfx.PartLatch => (.68f, .08f),
-                Sfx.BoxOpen => (.58f, .23f),
-                Sfx.StockThud => (.60f, .22f),
-                Sfx.FloatSplash => (.58f, .25f),
-                Sfx.FishBite => (.63f, .35f),
-                Sfx.Reel => (.54f, .22f),
-                Sfx.Paddle => (.46f, .26f),
-                Sfx.TyreScrub => (.29f,.24f),
-                Sfx.Kick => (.67f, .16f),
-                Sfx.Click => (0.32f, 0.065f),
-                Sfx.Coin => (0.78f, 0.28f),
-                Sfx.Bell => (0.56f, 0.8f),
-                Sfx.Error => (0.68f, 0.25f),
-                Sfx.Arrival => (0.62f, 0.35f),
-                Sfx.Notification => (0.60f, 0.30f),
-                Sfx.PhoneRing => (0.62f, 0.85f),
-                Sfx.ShopGuestLeaves => (0.55f, 0.85f),
-                Sfx.Cooking => (0.45f, 1.7f),
-                Sfx.Dining => (0.38f, 3.2f),
-                Sfx.CatMeow => (0.46f, 4f),
-                Sfx.DogBark => (0.40f, 4f),
-                _ => (0.80f, 0.20f),
-            };
+            var (gain, cooldown) = Tuning(sfx);
             NextPlayTime[index] = now + cooldown;
 
             if (_source == null)
@@ -123,8 +74,16 @@ namespace PCShopSell.Game.Runtime
             AudioClip clip = Clips[index];
             if (clip == null)
                 using (PCShopSell.Core.Common.RuntimePerformanceProbe.Measure("Audio.BuildClip."+sfx))
-                    clip = Clips[index] = Make(sfx);
-            _source.PlayOneShot(clip, gain);
+                    clip = Clips[index] = Load(sfx);
+            if (clip != null) _source.PlayOneShot(clip, gain);
+        }
+
+        /// <summary>读音频文件；没有文件时，原有的 23 个音效退回程序合成，新增的返回 null（不出声）。</summary>
+        private static AudioClip Load(Sfx sfx)
+        {
+            var clip = Resources.Load<AudioClip>("Sfx/" + sfx);
+            if (clip != null) return clip;
+            return sfx <= Sfx.TyreScrub ? Make(sfx) : null;
         }
 
         private static AudioClip Make(Sfx sfx)
