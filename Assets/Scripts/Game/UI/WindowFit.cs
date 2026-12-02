@@ -12,6 +12,8 @@ namespace PCShopSell.Game.UI
         private Vector2 _lastAvailable;
         private float _dialogWidth, _illustrationHeight;
         private bool _layingOut;
+        internal float BottomWidth;
+        internal System.Action BottomResized;
 
         public void FitContent(RectTransform content, RectTransform body, RectTransform illustration = null)
         {
@@ -38,6 +40,22 @@ namespace PCShopSell.Game.UI
             if (_rect == null) _rect = transform as RectTransform;
             if (_rect == null || !(_rect.parent is RectTransform parent)) return;
             Vector2 available = parent.rect.size;
+            if (BottomWidth > 0 && available.x > 80 && available.y > 76)
+            {
+                if (available != _lastAvailable)
+                {
+                    _lastAvailable = available;
+                    _layingOut = true;
+                    try
+                    {
+                        _rect.localScale = Vector3.one;
+                        _rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Min(BottomWidth, available.x - 80));
+                        BottomResized?.Invoke();
+                    }
+                    finally { _layingOut = false; }
+                }
+                return;
+            }
             if (_content != null && available.x > 32 && available.y > 32 && available != _lastAvailable)
             {
                 _lastAvailable = available;

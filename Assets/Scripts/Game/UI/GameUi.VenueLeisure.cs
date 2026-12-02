@@ -739,6 +739,7 @@ namespace PCShopSell.Game.UI
         }
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class VenueDrinkGraphic : MaskableGraphic
     {
         public BarDrinkStyle Drink;
@@ -765,6 +766,54 @@ namespace PCShopSell.Game.UI
                 Polygon(color, points);
             }
             Ellipse(.51f, .09f, .46f, .075f, new Color(.11f, .08f, .07f, .53f));
+            if (Drink >= BarDrinkStyle.Beer)
+            {
+                Color tone = ArtDirection.Hex(Drink switch
+                {
+                    BarDrinkStyle.Beer => "C69A48",
+                    BarDrinkStyle.Whisky => "AA663B",
+                    BarDrinkStyle.Mojito => "92A770",
+                    BarDrinkStyle.GinTonic => "C7C9A8",
+                    BarDrinkStyle.RedWine => "824555",
+                    BarDrinkStyle.Sake => "D5C4A0",
+                    BarDrinkStyle.Umeshu => "B87551",
+                    _ => "B2AD78"
+                });
+                Color glass = ArtDirection.Hex("C4C3AE");
+                bool stem = Drink is BarDrinkStyle.RedWine or BarDrinkStyle.Martini;
+                bool wide = Drink is BarDrinkStyle.Whisky or BarDrinkStyle.Sake or BarDrinkStyle.Umeshu;
+                float lip = wide ? .68f : .88f;
+                float foot = stem ? .40f : .16f;
+                float radius = wide ? .32f : .27f;
+                if (Drink == BarDrinkStyle.Martini) radius = .39f;
+                float baseRadius = Drink == BarDrinkStyle.Martini ? .048f : stem ? .16f : radius * .78f;
+                if (stem)
+                {
+                    Polygon(glass, new(.474f, .14f), new(.526f, .14f), new(.526f, .44f), new(.474f, .44f));
+                    Ellipse(.5f, .14f, .19f, .043f, glass);
+                }
+                Polygon(glass, new(.5f-radius, lip), new(.5f+radius, lip), new(.5f+baseRadius, foot), new(.5f-baseRadius, foot));
+                Ellipse(.5f, foot, baseRadius, .045f, glass);
+                float fillTop = lip - .12f;
+                float fillRadius = Mathf.Lerp(baseRadius, radius, (fillTop - foot) / (lip - foot)) * .89f;
+                Polygon(tone, new(.5f-fillRadius, fillTop), new(.5f+fillRadius, fillTop),
+                    new(.5f+baseRadius*.84f, foot+.018f), new(.5f-baseRadius*.84f, foot+.018f));
+                Ellipse(.5f, fillTop, fillRadius, .052f, Color.Lerp(tone, Color.white, .24f));
+                Ellipse(.5f, lip, radius, .051f, Color.Lerp(glass, Color.white, .35f));
+                Ellipse(.5f, lip, radius * .86f, .036f, Color.Lerp(tone, glass, .54f));
+                if (Drink == BarDrinkStyle.Beer)
+                    Ellipse(.5f, lip, radius * .86f, .046f, ArtDirection.Hex("E9D8A9"));
+                if (Drink is BarDrinkStyle.Mojito or BarDrinkStyle.GinTonic)
+                {
+                    Ellipse(.71f, lip-.02f, .09f, .062f, ArtDirection.Hex("738747"));
+                    Ellipse(.74f, lip+.04f, .07f, .035f, ArtDirection.Hex("A0AD62"));
+                }
+                if (Drink == BarDrinkStyle.Whisky)
+                    Polygon(new Color(1f, .94f, .80f, .58f), new(.53f,.40f), new(.65f,.43f), new(.69f,.54f), new(.55f,.56f));
+                if (Drink == BarDrinkStyle.Martini)
+                    Ellipse(.56f, lip, .071f, .046f, ArtDirection.Hex("7A824E"));
+                return;
+            }
             bool hot = Drink == BarDrinkStyle.HotOolong;
             bool sparkling = Drink is BarDrinkStyle.LemonSoda or BarDrinkStyle.BerrySoda or BarDrinkStyle.MintAppleSoda;
             Color body = hot ? ArtDirection.Hex("B97C50") : new Color(.91f, .9f, .75f, .6f);

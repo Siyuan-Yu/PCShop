@@ -44,12 +44,14 @@ Shader "PCShop/Layered town canopy"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
-            half _DistrictDaylight;
+            #include "../Shaders/OutdoorDistrict.hlsl"
             half4 ColorPass(Vary i):SV_Target
             {
+                half district=OutdoorDistrictWeight(i.world.xz);
+                half districtDay=OutdoorDistrictDaylight(district,_OldTownNightFactor);
                 half3 raw=Albedo(i).rgb;
                 half3 paint=raw*half3(1.02,.91,1.03);
-                paint=lerp(paint,raw*half3(.98,1.06,.91),_DistrictDaylight);
+                paint=lerp(paint,raw*half3(.91,1.04,1.01),districtDay);
                 paint*=lerp(half3(1,1,1),_LeafTone.rgb,step(.097,i.uv.y));
                 if(_SummerPetals>.5 && i.uv.x<.5 && i.uv.y>.103 && i.uv.y<.49)
                 {
@@ -75,7 +77,8 @@ Shader "PCShop/Layered town canopy"
                     half lower=1.-smoothstep(.17,.85,frac((i.uv.y-.103)*2.));
                     half leafSun=smoothstep(.18,.61,Luminance(raw));
                     lit*=lerp(half3(1,1,1),(1.-.13*body)*(1.-.14*lower)*half3(.94+.16*tips,1.03,.92-.14*tips),day);
-                    lit+=day*sun.shadowAttenuation*leafSun*leafSun*half3(.18,.14,.035);
+                    lit+=day*sun.shadowAttenuation*leafSun*leafSun
+                        *lerp(half3(.18,.14,.035),half3(.11,.14,.09),districtDay);
                 }
                 // Distant foliage still needs distinct underleaf, mids and sunlit tips. Protect bark and blossom.
                 if(_ForestPigment>.5 && i.uv.y>.097)
@@ -86,8 +89,9 @@ Shader "PCShop/Layered town canopy"
                     half3 mids=lerp(half3(.48,.56,1.09),half3(1.04,1.06,1.24),highSlope);
                     half3 forest=lit*lerp(mids,half3(1.04,1.08,1.18),tips)
                         +lerp(half3(0,.001,.010),half3(.013,.016,.023),highSlope)*(1.-tips);
-                    lit=lerp(lit,forest,_DistrictDaylight*green);
+                    lit=lerp(lit,forest,districtDay*green);
                 }
+                lit*=OutskirtsPigment(district,_OldTownNightFactor);
                 return half4(MixFog(lit,i.fog),1);
             }
             ENDHLSL

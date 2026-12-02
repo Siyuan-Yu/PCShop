@@ -6,6 +6,8 @@ namespace PCShopSell.Game.Runtime
     public sealed partial class StreetWorldBuilder
     {
         private const float WalkupHeight = 10.06f;
+        private const float DistrictColorFadeStart = 65f, DistrictColorFadeEnd = 160f;
+        internal static readonly int OutdoorDistrictFade = Shader.PropertyToID("_OutdoorDistrictFade");
         private readonly System.Collections.Generic.List<Vector3> _quarterTrees = new System.Collections.Generic.List<Vector3>();
         // Coordinates in the surveyed garden frame. Street, reverse-yard and overhead paintings
         // agree on the two rear trees, the lower road bend and the tree beside the kitchen garden.
@@ -87,7 +89,23 @@ namespace PCShopSell.Game.Runtime
             float distance = Vector2.Distance(point, closest);
             var island = Vector2.Max(_starterCircuit.min, Vector2.Min(_starterCircuit.max, world));
             distance = Mathf.Min(distance, Vector2.Distance(world, island));
-            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(65, 160, distance));
+            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DistrictColorFadeStart, DistrictColorFadeEnd, distance));
+        }
+
+        internal bool SetOutdoorDistrictShaderBounds()
+        {
+            if (!HasStarterArt) return false;
+            if (!_quarterBounds.HasValue) FindResidentialBounds();
+
+            Shader.SetGlobalVector("_OutskirtsFrame",
+                new Vector4(_quarterOrigin.x, _quarterOrigin.y, _quarterAlong.x, _quarterAlong.y));
+            Shader.SetGlobalVector("_OutskirtsMainland",
+                new Vector4(_mainlandLawn.xMin, _mainlandLawn.yMin, _mainlandLawn.xMax, _mainlandLawn.yMax));
+            Shader.SetGlobalVector("_OutskirtsCircuit",
+                new Vector4(_starterCircuit.xMin, _starterCircuit.yMin, _starterCircuit.xMax, _starterCircuit.yMax));
+            Shader.SetGlobalVector(OutdoorDistrictFade,
+                new Vector4(DistrictColorFadeStart, DistrictColorFadeEnd, 1, 0));
+            return true;
         }
 
         private Vector2 DoorXZ(Place place)

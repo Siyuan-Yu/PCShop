@@ -287,6 +287,7 @@ namespace PCShopSell.Game.Runtime
             Desk("Counter",V(0,0,depth-2.50f),width*.76f,LeisureRoomLayout.BarCounterHeight);
             PropForms.Group(room,LeisureVenueEntrance.Reception,V(width*.10f,.09f,depth-1.48f));
             DisplayShelf(depth-.35f,width*.72f,true);
+            LightAt(V(0, 2.8f, depth - .86f), 4.2f, 3.5f);
             int pendants=tier==3?3:2;
             for(int j=0;j<pendants;j++)
             {

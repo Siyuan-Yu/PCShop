@@ -53,6 +53,7 @@ namespace PCShopSell.Game
         /// <summary>氛围粒子（灰尘、蒸汽、落叶…）；世界还没建好时为 null。</summary>
         internal AmbientFx Ambient => _ambient;
         private AvatarView _avatar;
+        internal Vector3 PlayerAvatarPosition => _avatar?.Position ?? Vector3.zero;
         private PoliceView _police;
         private CrowdView _crowd;
         private Transform _actors;
@@ -128,7 +129,7 @@ namespace PCShopSell.Game
             checkpoints.Initialize(this);
             var search=new GameObject("CommunitySearch").AddComponent<CommunitySearchView>();
             search.transform.SetParent(transform,false);search.Initialize(this);
-            _lighting = new DayNightLighting(Cam, FindSun(), FindVolume(), World.NightLights);
+            _lighting = new DayNightLighting(Cam, FindSun(), FindVolume(), World.NightLights, World);
             _rain = new GameObject("CityRain").AddComponent<CityRainView>();
             _rain.transform.SetParent(transform, false);
             _rain.Initialize(Cam);
@@ -840,6 +841,7 @@ namespace PCShopSell.Game
             VisitRoom?.SetActive(InVisit);
             World.Root.SetActive(!room);
             World.SetVenueFocus(Session.CurrentPlace?.Id);
+            CityVenueView.SyncBarLights(Session, World);
             var pachinkoRoom = SyncPachinkoRoom();
             var officePosition = SyncOffice();
             _avatar.Update(Session, dt, World, officePosition ?? pachinkoRoom?.OwnerWorld, officePosition.HasValue ? _officeFacing : pachinkoRoom?.OwnerFacing ?? Vector3.zero);
@@ -937,9 +939,8 @@ namespace PCShopSell.Game
                 heading = oldHome.Root.transform.eulerAngles.y;
             }
             _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null, raining, paintedDaylight, heading, quarterCenter,
-                !room && City.IsLakeCity ? World.OuterDistrictWeight(new Vector2((float)Session.PlayerPosition.X,(float)Session.PlayerPosition.Y)) : 0,
-                _office?.Root.transform.eulerAngles.y ?? 0f,
-                (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
+                roomYaw: _office?.Root.transform.eulerAngles.y ?? 0f,
+                oldRoom: (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
                 interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0);
             _lighting.Breathe(Time.time);
             Ui.SetInteriorBackdrop(room || _office != null);
@@ -998,6 +999,7 @@ namespace PCShopSell.Game
 
         private void HandleKeys()
         {
+            if (Ui.HandleBottomDialogueInput()) return;
             if (PetFocusActive) { HandlePetFocusKeys(); return; }
             if (Ui.MainMenuOpen)
             {
@@ -1710,8 +1712,8 @@ namespace PCShopSell.Game
             bool editing = Placing && _rig.Edit;
             if (editing) _rig.SetEdit(false);
             _rig.SetInterior(interior || home || closeView!=null);
-            if(closeView!=null)_rig.SetPlaceAngles(closeView.Root.transform.eulerAngles.y + (closeView.Place.Model == "office_tower" ? 34f : InPachinkoRoom ? 18f : 0f),
-                closeView.Place.Model == "office_tower" ? 34f : InPachinkoRoom ? 49f : 61f);
+            if(closeView!=null)_rig.SetPlaceAngles(closeView.Root.transform.eulerAngles.y + (closeView.Place.Model == "office_tower" ? 34f : InPachinkoRoom ? 18f : closeView.Place.Business == "venue_bar" ? 12f : 0f),
+                closeView.Place.Model == "office_tower" ? 34f : InPachinkoRoom ? 49f : closeView.Place.Business == "venue_bar" ? 37f : 61f);
             else if(interior||home)_rig.SetPlaceAngles(CameraRig.DefaultYaw,CameraRig.DefaultPitch);
             _rig.MinSize = home ? HomeRoomView.MinZoom : interior ? ShopInteriorView.MinZoom : 5f;
             float size = closeView!=null?9.5f:16f;

@@ -25,6 +25,7 @@ Shader "PCShop/Painted street paving"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/OutdoorDistrict.hlsl"
             TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
             TEXTURE2D(_Variation);SAMPLER(sampler_Variation);
             CBUFFER_START(UnityPerMaterial)
@@ -38,7 +39,7 @@ Shader "PCShop/Painted street paving"
                 Output o;o.world=TransformObjectToWorld(v.pos.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(v.normal);
                 o.uv=TRANSFORM_TEX(v.uv,_BaseMap);o.fog=ComputeFogFactor(o.pos.z);return o;
             }
-            half _DistrictDaylight, _PatinaStrength;
+            half _PatinaStrength;
             half4 Frag(Output i):SV_Target
             {
                 half3 pigment=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb;
@@ -48,7 +49,10 @@ Shader "PCShop/Painted street paving"
                 pigment*=lerp(half3(.79,.79,.78),half3(1.37,1.35,1.29),_Asphalt);
                 pigment+=_Asphalt*dust*half3(.037,.023,.017);
                 half gray=dot(pigment,half3(.27,.59,.14));
-                pigment=lerp(pigment,gray*half3(.85,.96,1.06),_Asphalt*_DistrictDaylight*.65);
+                half district=OutdoorDistrictWeight(i.world.xz);
+                half districtDay=OutdoorDistrictDaylight(district,_OldTownNightFactor);
+                pigment=lerp(pigment,gray*half3(.94,.99,1.05),lerp(.26,.72,_Asphalt)*districtDay);
+                pigment*=OutskirtsPigment(district,_OldTownNightFactor);
                 half3 n=normalize(i.normal);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world),i.world,half4(1,1,1,1));
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));

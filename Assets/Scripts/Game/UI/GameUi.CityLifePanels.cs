@@ -54,6 +54,7 @@ namespace PCShopSell.Game.UI
 
         public void OpenCityPerson(string personId)
         {
+            if (TryOpenBarPerson(personId)) return;
             if (CanTalkToScenePerson(personId)) OpenPersonDialogue(personId);
             else OpenCityPersonProfile(personId);
         }
@@ -226,7 +227,8 @@ namespace PCShopSell.Game.UI
             if (here && place.Business == "venue_bar" && S.OnsiteActivityAt(place, activityId) == null
                 && S.OnsiteActivityAt(place) == null)
             {
-                OpenBarCounter(place, activityId);
+                if (BarRoomAvailable(place)) OpenBarRoom(place);
+                else OpenBarCounter(place, activityId);
                 return;
             }
             if (place.Business is "venue_court" or "venue_golf")
@@ -997,7 +999,7 @@ namespace PCShopSell.Game.UI
             var runningActivity = S.RunningCityActivity;
             bool activityCg = HasVenueActivityCg(runningActivity) || GameSession.RideAt(runningActivity) != AmusementRide.None;
             if (S.IsGameOver || ExpoHudOpen || OpeningMealRestricted || _ctrl.PetFocusActive
-                || activityCg
+                || activityCg || GameSession.IsBarWalkIn(runningActivity)
                 || S.FishingActive || OnsiteInputActive || KaraokeInputActive || GameSession.IsOnsiteSport(runningActivity))
             {
                 _cityHudActivityId = null;

@@ -1014,7 +1014,7 @@
 - 不出现人物，不出现文字，和主题相关：湖边老城、多业态街区、暮色暖光。
 - 画面左侧约 40% 必须是安静的暗色区域，供菜单使用；建筑和灯光集中在右侧 60%。
 - 封面更换时必须保留这个版式，并保证左侧文字区域背景亮度均匀，按钮文字对比度足够。
-- 封面文件继续放在 `Assets/Resources/Menu/PetShopMenuCover.png`，`GameUi.MainMenu.cs` 里用满屏 `RawImage` + `AspectRatioFitter(EnvelopeParent)`，不改。
+- 正式封面使用 `Assets/Resources/Menu/MenuCover_Dusk.jpg` 和 `MenuCover_Night.jpg`，打开主菜单时按设备本地时间选择。背景通过满屏 `RawImage` 和 `AspectRatioFitter(EnvelopeParent)` 裁切，标题规格见[正式封面定稿](concept/cover/正式封面-20261202/给Codex的指令.md)。
 
 ### 20.3 开始界面版式（1080 基准，换算自设计稿）
 

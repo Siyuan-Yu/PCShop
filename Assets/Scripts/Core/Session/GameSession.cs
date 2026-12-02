@@ -490,6 +490,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Minute.SettleEmployeeWellbeing")) SettleEmployeeWellbeing(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.PreparePetVisits")) PreparePetVisits(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickCityPeople")) TickCityPeople(to.TotalMinutes);
+            TickBarSeating();
             using (RuntimePerformanceProbe.Measure("Minute.TickPetShopStaff")) TickPetShopStaff();
             using (RuntimePerformanceProbe.Measure("Minute.TickBrandDeliveries")) TickBrandDeliveries(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickDistrictNarrative")) TickDistrictNarrative(from.TotalMinutes, to.TotalMinutes);

@@ -24,6 +24,7 @@ namespace PCShopSell.Core.Session
 
         public bool CanUse(VehicleKind kind)
         {
+            if (BarVehicleBlocker(kind) != null) return false;
             if(kind==VehicleKind.Van)return false;
             if (!Owns(kind)) return false;
             if (kind != VehicleKind.Walk && kind != VehicleKind.Taxi && !MotorUsable(CommuteMotor(kind))) return false;
@@ -33,6 +34,7 @@ namespace PCShopSell.Core.Session
         /// <summary>换出行方式（路上不能换）。随身的货放不下时不能换成更小的。</summary>
         public bool SetVehicle(VehicleKind kind)
         {
+            if (BarVehicleBlocker(kind) is string buzzed) return Fail(buzzed);
             if(kind==VehicleKind.Van)return Fail("货车仅供员工进货，不能作为玩家通勤车。");
             if (kind == Vehicle) return true;
             if (Trip != null) return Fail("在路上不能换交通方式。");

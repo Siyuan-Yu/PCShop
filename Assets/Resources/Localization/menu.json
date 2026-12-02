@@ -86,9 +86,27 @@
 },
     {
       "key": "game_title",
-      "zh": "PETSHOP",
+      "zh": "等我解套，就请你吃饭",
       "ja": "PETSHOP",
       "en": "PETSHOP"
+    },
+    {
+      "key": "menu_title_line1",
+      "zh": "等我解套，",
+      "ja": "",
+      "en": ""
+    },
+    {
+      "key": "menu_title_line2",
+      "zh": "就请你吃饭",
+      "ja": "PETSHOP",
+      "en": "PETSHOP"
+    },
+    {
+      "key": "menu_title_aside",
+      "zh": "（还没解）",
+      "ja": "",
+      "en": ""
     },
     {
       "key": "tagline",

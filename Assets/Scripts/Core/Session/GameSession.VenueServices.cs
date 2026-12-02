@@ -29,7 +29,7 @@ namespace PCShopSell.Core.Session
         public CityPersonState BartenderAt(Place place) => place?.Business != "venue_bar" ? null : PeopleInPlace(place.Id)
             .Where(person => IsOnDutyVenueNpc(place, person)
                 && CityPerson(person.PersonId)?.Role is string role
-                && (role.Contains("吧台") || role.Contains("调酒")))
+                && (person.PersonId == "life_bartender" || role.Contains("吧台") || role.Contains("调酒")))
             .OrderBy(person => person.PersonId != "life_bartender")
             .FirstOrDefault();
 
@@ -218,7 +218,8 @@ namespace PCShopSell.Core.Session
             return LeaveBlocker ?? (checkDepartureTime ? CityActivityEarlyDepartureHint(a) : null);
         }
         public string VenueServiceBlocker(string definitionId, int choice, string activityId = null,
-            IReadOnlyList<string> walkInCompanions = null, bool playerTreat = false, bool checkPrice = true)
+            IReadOnlyList<string> walkInCompanions = null, bool playerTreat = false, bool checkPrice = true,
+            CityActivity afterBarDrink = null)
         {
             var def = CityLifeCatalog.Activity(definitionId);
             var booking = PendingVenueActivity(CurrentPlace, activityId);
@@ -232,10 +233,12 @@ namespace PCShopSell.Core.Session
             if (def == null || CurrentPlace?.Id != def.VenueId) return "到场后才能选择服务";
             if (choice < 0 || choice >= def.ServiceCount) return "请选择菜单或服务项目";
             if (LeisureServiceBlocker(def.VenueId) is string leisureBlocker) return leisureBlocker;
-            if (IsGameOver || _sleeping || IsWorking || CityActivityExclusive) return "请先结束正在进行的事情";
+            if (IsGameOver || _sleeping || IsWorking || CityActivityExclusive && afterBarDrink == null) return "请先结束正在进行的事情";
             if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
             int duration = matchingPass ? booking.Duration : def.Minutes;
-            if (!CityVenueFits(CurrentPlace, Clock.Now.TotalMinutes, duration)) return "该服务无法在闭店前完成";
+            long start = afterBarDrink == null ? Clock.Now.TotalMinutes
+                : Math.Max(Clock.Now.TotalMinutes, afterBarDrink.ActualStart + afterBarDrink.Duration);
+            if (!CityVenueFits(CurrentPlace, start, duration)) return "该服务无法在闭店前完成";
             if (def.Id.StartsWith("expo_") && !CityExpoDay(Clock.Now.TotalMinutes, (def.LogicalId ?? def.Id) == "expo_comic")) return "本场展会尚未开放";
             if (OnsiteActivityAt(CurrentPlace, activityId) != null) return "请从预约卡片进入现场活动";
             if (definitionId.StartsWith("fishing_premium", StringComparison.Ordinal) && !matchingPass)
@@ -263,7 +266,7 @@ namespace PCShopSell.Core.Session
             {
                 if(VenueOperation(CurrentPlace.Id).CustomersHere.Length+people>VenueCapacity(CurrentPlace))return "场地容量已满，请等待顾客结束后再使用";
             }
-            if (walkIn) return CityActivityBlockerForVenue(def, walkInCompanions, Clock.Now.TotalMinutes, false,
+            if (walkIn) return CityActivityBlockerForVenue(def, walkInCompanions, start, false,
                 CurrentPlace, startOnSite: true);
             if (booking == null) return CityActivityBlocker(definitionId, Array.Empty<string>(), Clock.Now.TotalMinutes);
             if (reservedPass && !matchingPass) return "请按已预约的项目开始";
@@ -309,14 +312,14 @@ namespace PCShopSell.Core.Session
         }
 
         public bool SelectVenueService(string definitionId, int choice, string activityId = null, bool barHoneyAdded = false,
-            IReadOnlyList<string> walkInCompanions = null, bool playerTreat = false)
+            IReadOnlyList<string> walkInCompanions = null, bool playerTreat = false, bool barWalkIn = false)
         {
             if (walkInCompanions == null) PrepareVenueCompanions(CurrentPlace, activityId);
             string why = VenueServiceBlocker(definitionId, choice, activityId, walkInCompanions, playerTreat);
             if (why != null) return Fail(why);
             var def = CityLifeCatalog.Activity(definitionId);
             string source = walkInCompanions != null && CurrentPlace?.Business == "venue_restaurant"
-                ? "walk-in:meal:" : "walk-in:";
+                ? "walk-in:meal:" : barWalkIn ? BarWalkInSource : "walk-in:";
             var booking = PendingVenueActivity(CurrentPlace, activityId)
                 ?? ScheduleCityActivityAt(definitionId, walkInCompanions ?? Array.Empty<string>(), Clock.Now.TotalMinutes,
                     false, source + _nextCityActivity, null, startOnSite: walkInCompanions != null);
@@ -326,8 +329,10 @@ namespace PCShopSell.Core.Session
             booking.ServiceChoice = choice;
             booking.BarHoneyAdded = IsBarDrinkService(def) && barHoneyAdded;
             booking.ServiceConfirmed = true;
+            if (barWalkIn) booking.Reminder = true;
             PrepareVenueCompanions(CurrentPlace, booking.Id);
             TickCityActivities(Clock.Now.TotalMinutes, IsInteractiveFishingActivity(booking) ? booking.Id : null);
+            if (barWalkIn) return booking.Active;
             if (IsParkWalk(def))
                 Say("已选择" + VenueServiceName(def, choice) + "，免费散步。");
             else if (!UsesManualVenuePass(booking))

@@ -5,6 +5,21 @@ namespace PCShopSell.Core.Session
 {
     public static partial class CityLifeCatalog
     {
+        private static class BarMenu
+        {
+            internal static readonly (string Id, string Name, BarDrinkStyle Style, int Price, string Taste, int Mood, int Energy, int Relation, int Alcohol)[] Drinks =
+            {
+                ("beer", "精酿啤酒", BarDrinkStyle.Beer, 68, "麦香微苦", 10, -3, 6, 1),
+                ("whisky", "威士忌", BarDrinkStyle.Whisky, 120, "烟熏醇厚", 14, -5, 7, 2),
+                ("mojito", "莫吉托", BarDrinkStyle.Mojito, 98, "薄荷清爽", 12, -4, 6, 1),
+                ("gin_tonic", "金汤力", BarDrinkStyle.GinTonic, 92, "杜松清冽", 11, -4, 6, 1),
+                ("red_wine", "红酒", BarDrinkStyle.RedWine, 88, "果香柔和", 11, -3, 6, 1),
+                ("sake", "清酒", BarDrinkStyle.Sake, 85, "米香清淡", 10, -3, 6, 1),
+                ("umeshu", "梅酒", BarDrinkStyle.Umeshu, 78, "酸甜顺口", 10, -3, 5, 1),
+                ("martini", "马天尼", BarDrinkStyle.Martini, 105, "干冽利落", 13, -5, 6, 2)
+            };
+        }
+
         // Extra services are separate definitions so existing saved choice numbers keep their meaning.
         private static CityActivityDefinition[] ExpandPremiumServices(CityActivityDefinition[] originals)
         {
@@ -31,6 +46,8 @@ namespace PCShopSell.Core.Session
                         AddDrink("mint_apple", "青苹果薄荷", BarDrinkStyle.MintAppleSoda, 90, "青苹果汁加薄荷，清爽微酸。", 10, 6, 9);
                         AddDrink("jasmine_cold_brew", "茉莉冷泡", BarDrinkStyle.JasmineColdBrew, 75, "冷泡茉莉茶，茶味清淡。", 5, 10, 6);
                         AddDrink("peach_black_tea", "蜜桃冰红茶", BarDrinkStyle.PeachBlackTea, 100, "红茶带蜜桃香，口感柔和。", 15, 5, 10);
+                        foreach (var drink in BarMenu.Drinks)
+                            AddDrink(drink.Id, drink.Name, drink.Style, drink.Price, drink.Taste, 2, drink.Energy, drink.Mood, drink.Relation, drink.Alcohol);
                         break;
                     case "court":
                         Add("私人技战术指导", 90, 1200, "专业指导脚步与投篮，运动量更大，侧重身体训练。", new CityVenueService(1200, energy: -20, mood: 16, health: 5, relation: 8));
@@ -84,15 +101,16 @@ namespace PCShopSell.Core.Session
                             effects.Nutrition, effects.Health, effects.Charm, effects.Intelligence, effects.Relation, effects.WalkInPeople) });
                 }
 
-                void AddDrink(string id, string name, BarDrinkStyle style, int price, string description, int hunger, int energy, int mood)
+                void AddDrink(string id, string name, BarDrinkStyle style, int price, string description, int hunger, int energy, int mood,
+                    int relation = 6, int alcohol = 0)
                 {
                     // Separate entries keep the original drinks and conversation choices at their saved indices.
                     all.Add(new CityActivityDefinition { Id = source.Id + "_drink_" + id, LogicalId = source.Id,
                         Name = name, VenueId = source.VenueId, Minutes = source.Minutes, PriceMultiplier = source.PriceMultiplier,
                         ServiceOptionCount = 1, Choices = new[] { name, "聊近况", "认识同桌" },
                         StartText = source.StartText, MidText = description, EndText = source.EndText,
-                        DefaultService = new CityVenueService(price, description, hunger, energy, mood, relation: 6,
-                            walkInPeople: 4, barDrink: style) });
+                        DefaultService = new CityVenueService(price, description, hunger, energy, mood, relation: relation,
+                            walkInPeople: 4, barDrink: style, alcohol: alcohol) });
                 }
             }
             return all.ToArray();

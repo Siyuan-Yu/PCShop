@@ -26,6 +26,7 @@ Shader "PCShop/Painted meadow"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/OutdoorDistrict.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_Lawn); SAMPLER(sampler_Lawn);
             TEXTURE2D(_Soil); SAMPLER(sampler_Soil);
@@ -34,7 +35,7 @@ Shader "PCShop/Painted meadow"
             TEXTURE2D(_SoilPigment); SAMPLER(sampler_SoilPigment);
             TEXTURE2D(_PlantingZones); SAMPLER(sampler_PlantingZones);
             float4 _LandBounds;
-            half _DistrictLandscape;
+            half _OldTownNightFactor;
             struct Attributes {float4 positionOS:POSITION;half3 normalOS:NORMAL;};
             struct Varyings {float4 pos:SV_POSITION;float3 world:TEXCOORD0;half3 n:TEXCOORD1;float fog:TEXCOORD2;};
             Varyings Vert(Attributes v)
@@ -45,6 +46,7 @@ Shader "PCShop/Painted meadow"
             half4 Frag(Varyings i):SV_Target
             {
                 float2 p=i.world.xz;
+                half district=OutdoorDistrictWeight(p);
                 half3 patch=SAMPLE_TEXTURE2D(_Variation,sampler_Variation,p/88.).rgb;
                 float2 rotated=float2(.8*p.x+.6*p.y,-.6*p.x+.8*p.y);
                 half3 fine=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,p/5.2+patch.rg*.12).rgb;
@@ -66,17 +68,17 @@ Shader "PCShop/Painted meadow"
                 // Managed turf keeps the brushwork of the original ground plate. Light and dark
                 // blades shift together, while exposed earth keeps its own hue.
                 half lawnFill=0;
-                if (_DistrictLandscape>.001)
+                if (district>.001)
                 {
                     half3 nearGrass=SAMPLE_TEXTURE2D(_Lawn,sampler_Lawn,p/9.2+patch.rg*.11).rgb;
                     half3 broadGrass=SAMPLE_TEXTURE2D(_Lawn,sampler_Lawn,rotated/19.5).rgb;
                     half3 turf=lerp(nearGrass,broadGrass,.17)*half3(.97,.95,1.05);
                     half painterly=SAMPLE_TEXTURE2D(_Variation,sampler_Variation,rotated/4.8+patch.rg*.29).g;
                     half mow=smoothstep(.19,.69,patch.g*.72+painterly*.28);
-                    turf*=lerp(half3(.59,.66,.74),half3(1.35,1.18,.99),mow);
+                    turf*=lerp(half3(.59,.66,.74),half3(1.20,1.19,1.07),mow);
                     half3 zones=SAMPLE_TEXTURE2D(_PlantingZones,sampler_PlantingZones,saturate(fieldUV)).rgb;
                     half grove=smoothstep(.38,.89,field.b)*coverage;
-                    lawnFill=saturate(zones.b+zones.r*.87+zones.g*.48)*coverage*_DistrictLandscape;
+                    lawnFill=saturate(zones.b+zones.r*.87+zones.g*.48)*coverage*district;
                     // Exposed lawns keep warm broken blades. Sheltered turf reads deeper and cooler.
                     turf*=exp2((balance-.5)*1.20*coverage);
                     turf*=lerp(half3(1,1,1),half3(.78,.93,.93),zones.r);
@@ -91,9 +93,9 @@ Shader "PCShop/Painted meadow"
                     half3 lawnLight=lerp(half3(1.06,1.13,1.15),half3(1.31,1.45,1.40),exposed);
                     lawnLight+=zones.g*exposed*half3(.13,0.,.05);
                     half3 paintedBlades=lawnLight*exp2(dab*half3(1.83,1.36,.77));
-                    // Only the villa lawns have gold blades among deeper olive cover.
+                    // A few warm blades remain visible in gardens among the natural greens.
                     half goldTips=smoothstep(-.08,.30,dab+(painterly-.5)*.45);
-                    paintedBlades*=exp2(zones.g*exposed*(goldTips*.85-.13)*half3(1.20,.96,.87));
+                    paintedBlades*=exp2(zones.g*exposed*(goldTips*.38-.10)*half3(1.20,.96,.87));
                     // Broad sweeps of warm sun and cool grass must survive minification over the lake.
                     half broad=SAMPLE_TEXTURE2D(_Variation,sampler_Variation,rotated/74.+.21).g;
                     half3 glade=lerp(half3(.64,.78,.81),half3(1.07,1.05,.94),smoothstep(.27,.67,broad));
@@ -107,9 +109,10 @@ Shader "PCShop/Painted meadow"
                     // clearings receive less fill so high grass and bare soil keep their contrast.
                     half meadowFill=managed*(1.-grove*.52)*(1.-.57*smoothstep(.27,.76,mow));
                     meadowLight*=1.+meadowFill*half3(.36,.26,.32);
-                    turf*=meadowLight;
-                    pigment=lerp(pigment,lerp(turf,soil*1.12,dry*.13),_DistrictLandscape*.80);
+                    turf*=meadowLight*.94;
+                    pigment=lerp(pigment,lerp(turf,soil*half3(.88,1.0,1.03),dry*.13),district*.88);
                 }
+                pigment*=OutskirtsPigment(district,_OldTownNightFactor);
                 half3 normal=normalize(i.n);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
                 half3 light=SampleSH(normal)*ao.indirectAmbientOcclusion+

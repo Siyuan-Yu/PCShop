@@ -97,6 +97,7 @@ namespace PCShopSell.Core.Session
             string business = City.HasPlace(p.LocationPlaceId) ? City.GetPlace(p.LocationPlaceId).Business : null;
             // Outdoor workplaces keep their people visible at the actual venue.
             if (business == "venue_court" || business == "venue_golf" || business == "venue_park" || business == "venue_hike") return false;
+            if (business == "venue_bar" && p.Task == CityPersonTask.Leisure) return true;
             return p.Task == CityPersonTask.Home || p.Task == CityPersonTask.Working || p.Task == CityPersonTask.Shopping
                 || p.Task == CityPersonTask.Waiting && p.LocationPlaceId == p.WorkPlaceId;
         }
@@ -592,6 +593,7 @@ namespace PCShopSell.Core.Session
                     {
                         target = outing;
                         desiredTask = p.LocationPlaceId == outing && City.GetPlace(outing).Kind == PlaceKind.Shop
+                            && City.GetPlace(outing).Business != "venue_bar"
                             ? CityPersonTask.Shopping : CityPersonTask.Leisure;
                     }
                 }
@@ -682,7 +684,8 @@ namespace PCShopSell.Core.Session
             if (person.LeisureTargetId != null && City.HasPlace(person.LeisureTargetId))
             {
                 var place = City.GetPlace(person.LeisureTargetId);
-                if (person.LocationPlaceId == place.Id && IsPlaceOpen(place) && (!working || !employed && outingEnd >= 0))
+                if (person.LocationPlaceId == place.Id && (IsPlaceOpen(place)
+                    || place.Business == "venue_bar" && now < person.LeisureNextMove) && (!working || !employed && outingEnd >= 0))
                 {
                     if (person.LeisureNextMove == 0) person.LeisureNextMove = now + preferredStay;
                     if (now < person.LeisureNextMove) return place.Id;

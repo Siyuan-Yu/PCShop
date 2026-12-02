@@ -48,6 +48,9 @@ namespace PCShopSell.Game.UI
         internal GameUi Owner;
         internal bool OpeningMealSystem;
         internal bool WindowSound;
+        internal Button[] DialogueKeys;
+        internal Button DialogueSubmit;
+        internal Image DialogueGradient;
         // Owned by the loading coroutine, not by session/menu window cleanup.
         internal bool PreserveDuringTransition;
 
@@ -222,6 +225,7 @@ namespace PCShopSell.Game.UI
             if (S.IsTimeAdvancing) { RefreshTimeAdvance(); return; }
             UpdateFishingInteraction(dt);
             UpdateOnsitePlay(dt);
+            UpdateBarRoom();
             MaybeResumeLeisure();
             PresentPendingDateScene();
             EnsureQuarterlyExpoWindow();
@@ -404,7 +408,7 @@ namespace PCShopSell.Game.UI
                     VehicleKind.Tricycle => UiIcon.Tricycle,
                     _ => UiIcon.Car
                 });
-                button.Tip(() => VehicleTip(S.CommuteVehicle(kind)));
+                button.Tip(() => S.BarVehicleBlocker(kind) ?? VehicleTip(S.CommuteVehicle(kind)));
                 _vehicleButtons.Add((button, kind));
             }
             var separation = Ui.Size(Ui.Rect(brow, "TravelDivider"), 40, 34);
@@ -497,6 +501,7 @@ namespace PCShopSell.Game.UI
             bool finishing = S.HasShop && !shopOpen && S.ShopFinishingService(S.CurrentShop);
             _placeText.text = where;
             _hudShopState.text = !S.HasShop ? "还没有店铺" : $"{shopName}：{(shopOpen ? "营业中" : finishing ? "打烊收尾" : "关门")}";
+            if (S.BarBuzzed) _hudShopState.text += " · 微醺";
             _hudShopState.color = shopOpen ? Ui.ChromeGood : S.HasShop && !finishing ? Ui.ChromeWarn : Ui.ChromeGold;
 
             bool warnStorage = S.HasTempHere && S.TempMinutesLeftHere <= 1440 && !S.IsGameOver && !AnyModalOpen && !_ctrl.Placing;
@@ -588,7 +593,7 @@ namespace PCShopSell.Game.UI
         private void UpdateLabels()
         {
             Camera cam = _ctrl.Cam;
-            bool show = !_ctrl.InRoom && !_ctrl.InPachinkoRoom;
+            bool show = !_ctrl.InRoom && !_ctrl.InPachinkoRoom && S.CurrentPlace?.Business != "venue_bar";
             if (!show)
             {
                 if (_streetLabelsVisible)
@@ -1219,7 +1224,7 @@ namespace PCShopSell.Game.UI
 
         // ---------- 窗口 ----------
 
-        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false, bool animateOpen = true, Sfx? openingSound = Sfx.WindowOpen)
+        public Window OpenWindow(string title, float width, float height, Action<Window> builder, bool holds = true, bool closable = true, Action onClosed = null, bool scrollContent = true, bool allowDuringOpeningMeal = false, bool systemWindow = false, bool showTitleBar = true, bool fullScreen = false, bool fitContent = false, bool animateOpen = true, Sfx? openingSound = Sfx.WindowOpen, bool bottomDocked = false)
         {
             bool system = systemWindow || _windows.Any(window => window.OpeningMealSystem && !window.Closed);
             if (OpeningMealRestricted && !allowDuringOpeningMeal && !system)
@@ -1228,6 +1233,7 @@ namespace PCShopSell.Game.UI
                 showTitleBar = true;
                 fullScreen = false;
                 fitContent = false;
+                bottomDocked = false;
                 builder = BuildOpeningMealReminder;
             }
             var w = new Window { Builder = builder, Holds = holds, Owner = this, OnClosed = onClosed, Closable = closable, FitContent = fitContent };
@@ -1245,6 +1251,11 @@ namespace PCShopSell.Game.UI
                 w.Fitter = prt.gameObject.AddComponent<WindowFit>();
                 w.Fitter.Fit();
                 prt.anchoredPosition = new Vector2(0, -10 * _windows.Count);
+                if (bottomDocked)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    DockDialogue(w, prt, true);
+                }
             }
 
             const float titleBarHeight = 56;

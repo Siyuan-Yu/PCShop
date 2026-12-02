@@ -274,7 +274,7 @@ namespace PCShopSell.Game.UI
             _questText.rectTransform.offsetMax = new Vector2(-16, -textTop);
             _questText.text = QuestPaperInk(next)
                 + (string.IsNullOrEmpty(status) ? "" : $"\n<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>{status}</color></size>");
-            _questPanel.rectTransform.offsetMin = new Vector2(16, -(82 + HudFunctionOffset + textTop + 118));
+            _questPanel.rectTransform.offsetMin = new Vector2(16, -(QuestTrackerTop + textTop + 118));
             _questAction = action;
             _questActionText.text = actionLabel ?? "";
             bool hasAction = action != null;

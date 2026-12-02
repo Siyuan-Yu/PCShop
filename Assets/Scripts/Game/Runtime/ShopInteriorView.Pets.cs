@@ -119,7 +119,13 @@ namespace PCShopSell.Game.Runtime
                 if (!_petActors.TryGetValue(stay.Id,out var actor))
                 {
                     var figure = PetSceneModels.BuildAnimal(_root,stay.Dog,stay.Coat,out var head,out var tail,out var legs);
-                    figure.transform.localPosition = PetIdleTarget(i);
+                    // Re-enter the pen with each guest already on its own leg of the wander route.
+                    float cycle = PetIdleCycle(i);
+                    float beat = Mathf.Floor(cycle);
+                    Vector3 from = PetIdleTarget(i, beat - 1);
+                    Vector3 to = PetIdleTarget(i, beat);
+                    figure.transform.localPosition = Vector3.Lerp(from, to, Mathf.Clamp01((cycle - beat) * 2f));
+                    figure.transform.localRotation = Quaternion.LookRotation(FlatPetDirection(to - from));
                     actor = new PetActor { Figure = figure, GroundShade=PetSceneModels.AddGroundShade(figure.transform,stay.Dog), Dog = stay.Dog, Head = head, HeadRestY = head.localPosition.y, Tail = tail, Legs = legs };
                     _petActors.Add(stay.Id,actor);
                 }
@@ -208,13 +214,14 @@ namespace PCShopSell.Game.Runtime
             return direction.sqrMagnitude > .0001f ? direction.normalized : Vector3.forward;
         }
 
-        private Vector3 PetIdleTarget(int slot)
+        private float PetIdleCycle(int slot) => _petTime / (4.8f + .49f * (slot % 3)) + slot * .61f;
+
+        private Vector3 PetIdleTarget(int slot, float beat)
         {
             int columns = _petArea.width < 3.4f ? 3 : 4;
             float x = Mathf.Lerp(_petArea.xMin+.42f,_petArea.xMax-.42f,(slot%columns+.5f)/columns);
             float z = Mathf.Lerp(_petArea.yMin+.55f,_petArea.yMax-.63f,(slot/columns+.5f)/3f);
             // Each guest keeps its own lane; longer steps alternate with a pause to investigate.
-            float beat = Mathf.Floor(_petTime / (4.8f + .49f * (slot % 3)) + slot * .61f);
             float depth = Mathf.Min(.51f, _petArea.height * .19f);
             float across = Mathf.Min(.29f, _petArea.width / (columns * 3.4f));
             float along = Mathf.Repeat(beat + slot, 2) < 1 ? 1 : -1;
@@ -230,7 +237,7 @@ namespace PCShopSell.Game.Runtime
             bool acting = id == _petActionId && PetActionPlaying && _petApproach == null;
             float t = acting ? _petActionTime / _petActionDuration : 0;
             float paw = 0, headPitch = 0, headTilt = 0;
-            Vector3 idleTarget = PetIdleTarget(slot);
+            Vector3 idleTarget = PetIdleTarget(slot, Mathf.Floor(PetIdleCycle(slot)));
             float moveDt = idleDt;
             if (!acting && PetActionPlaying && _petApproach == null)
             {

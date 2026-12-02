@@ -185,7 +185,8 @@ namespace PCShopSell.Tests
                     ui.CloseAllWindows();ui.OpenPersonDialogue("keeper_agent", remote: true);
                     Assert.False(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Any(b=>(b.GetComponentInChildren<Text>()?.text??"").Contains("这次需要我做什么")));
                     var arrange=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>(b.GetComponentInChildren<Text>()?.text??"").Contains("请陈启明约唐蔚"));
-                    Assert.AreEqual("DialogueMainline", arrange.transform.parent.parent.parent.parent.name);
+                    var mainline = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>()).Single(r => r.name == "DialogueMainline");
+                    Assert.True(arrange.transform.IsChildOf(mainline));
                     Assert.True(arrange.interactable);arrange.onClick.Invoke();
                     Assert.AreEqual(CityLifeCatalog.TangWei,s.DistrictMeetingContact);
                     Assert.IsNull(s.DistrictPersonObjective("keeper_agent"));

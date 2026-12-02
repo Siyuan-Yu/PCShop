@@ -136,6 +136,24 @@ namespace PCShopSell.Core.Session
                     Ledger.ForceDebit(Clock.Today,"场馆维护",Money.FromYuan(VenueMaintenanceYuan(shop.Place)),ShopTitle(shop)+" 日常维护",
                         LedgerAttribution.ForShop(shop.Place.Id,"venue-maintenance:"+shop.Place.Id+":"+state.MaintenanceDay,"场馆维护"));
                 }
+                if (shop.Place.Business == "venue_bar")
+                {
+                    foreach (var old in state.CustomersHere) ReleaseVenueCustomer(old);
+                    state.CustomersHere = Array.Empty<VenueCustomer>();
+                    if (!VenueOpen(shop.Place)) continue;
+                    foreach (var patron in BarPatrons(shop.Place))
+                    {
+                        var person = CityPerson(patron.PersonId);
+                        string source = $"bar-patron:{shop.Place.Id}:{patron.PersonId}:{patron.Leaves}";
+                        if (Ledger.HasSource(source)) continue;
+                        Ledger.Credit(Clock.Today, "场馆服务", Money.FromCents(state.PriceCents), person.Name + " 在吧台消费",
+                            LedgerAttribution.ForShop(shop.Place.Id, source, "场馆服务"));
+                        state.Customers++;
+                        state.RevenueCents += state.PriceCents;
+                        state.TotalRevenueCents += state.PriceCents;
+                    }
+                    continue;
+                }
                 var remaining=new List<VenueCustomer>();
                 foreach(var customer in state.CustomersHere)
                 {

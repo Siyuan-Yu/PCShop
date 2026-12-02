@@ -72,7 +72,14 @@ namespace PCShopSell.Core.Session
         };
 
         private static string CohortHome(string cohort)=>cohort=="old"||cohort=="wholesale"?"life_home_s_oldhomes":cohort=="community"||cohort=="food"?"life_home_s_services":cohort=="garden"?"life_home_s_newtown":"life_home_s_sports";
-        private static string[] CohortLeisure(string cohort)=>cohort=="garden"?new[]{"life_bar_tier4","life_golf","life_restaurant_tier4"}:cohort=="park"||cohort=="culture"||cohort=="leisure"?new[]{"life_park","life_fitness","life_bar_tier3"}:cohort=="wholesale"?new[]{"metro_b","model_market","clothing_wholesale"}:new[]{"life_court","life_market","life_restaurant_tier2"};
+        private static string[] CohortLeisure(string cohort) => cohort switch
+        {
+            "garden" => new[] { "life_bar_tier4", "life_golf", "life_restaurant_tier4" },
+            "park" or "culture" or "leisure" => new[] { "life_park", "life_fitness", "life_bar_tier3" },
+            "wholesale" => new[] { "metro_b", "model_market", "clothing_wholesale" },
+            "food" => new[] { "life_court", "life_market", "life_restaurant_tier2", "life_bar_tier2" },
+            _ => new[] { "life_court", "life_market", "life_restaurant_tier2", "life_bar" }
+        };
         private static string CircleName(string cohort)=>cohort=="old"?"旧街邻里":cohort=="community"?"社区生活":cohort=="park"?"林荫里工作圈":cohort=="garden"?"云庭生活":cohort=="wholesale"?"批发物流":cohort=="culture"?"创作与收藏":cohort=="food"?"餐饮与夜班":"运动与闲暇";
 
         private static void ConfigureNarrativePeople(List<CityPersonDefinition> people)

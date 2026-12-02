@@ -8,6 +8,8 @@ namespace PCShopSell.Core.Session
     {
         public int cityLayoutVersion;
         public int cityLifeVersion;
+        public long barBuzzUntil;
+        public BarTreatRecord[] barTreats;
         public int energyPayrollVersion;
         public long exhaustedAt = -1;
         public int exhaustionReminder;
@@ -69,9 +71,11 @@ namespace PCShopSell.Core.Session
             SaveRelationshipStories(d);
             SaveCityVisits(d);
             SaveVenueSponsorships(d);
+            SaveBar(d);
         }
         private void LoadCityLife(SaveData d)
         {
+            LoadBar(d);
             _lastAutomaticMealMinute=d.cityLifeVersion>0?d.cityLastAutomaticMealMinute:-1;
             IsCityLifeTest=d.cityLifeTest;
             _nextCityVisit=Math.Max(1,d.cityNextVisit);_cityExtraDefinitions.Clear();

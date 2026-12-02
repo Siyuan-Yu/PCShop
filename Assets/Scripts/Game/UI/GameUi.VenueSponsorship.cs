@@ -534,6 +534,7 @@ namespace PCShopSell.Game.UI
                 if (S.MarketHuntRemaining > 0) OpenMarketHunt();
                 else OpenOldMarket(venue, null, showReception: true);
             }
+            else if (GameSession.IsBarWalkIn(S.RunningCityActivity)) OpenBarRoom(venue);
             else if (GameSession.IsBarVisit(S.RunningCityActivity)) OpenBarCounter(venue);
             else if (S.RunningCityActivity is CityActivity activity) TryOpenVenueActivityCg(activity);
         }

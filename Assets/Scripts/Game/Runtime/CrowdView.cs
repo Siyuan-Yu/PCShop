@@ -211,7 +211,19 @@ namespace PCShopSell.Game.Runtime
             out Vector3 feet, out Quaternion facing, out float seatHeight, out int seatIndex)
         {
             feet = default; facing = Quaternion.identity; seatHeight = 0; seatIndex = 0;
-            if (person == null || person.Route != null || person.ActivityId == null || session.CurrentPlace == null) return false;
+            var place = session.CurrentPlace;
+            if (person == null || person.Route != null || place == null) return false;
+            if (place.Business == "venue_bar" && person.LocationPlaceId == place.Id && person.Task == CityPersonTask.Leisure)
+            {
+                foreach (var patron in session.BarPatrons(place))
+                {
+                    if (patron.PersonId != person.PersonId) continue;
+                    seatIndex = patron.Seat;
+                    return CityVenueView.TryRoomSpot(place, _streets, seatIndex, out feet, out facing, out seatHeight);
+                }
+                return false;
+            }
+            if (person.ActivityId == null) return false;
             var activity = session.RunningCityActivity;
             if (activity == null || person.ActivityId != activity.Id) return false;
             for (int i = 0; i < activity.Participants.Length; i++)

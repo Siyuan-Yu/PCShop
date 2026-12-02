@@ -302,8 +302,11 @@ namespace PCShopSell.Game.UI
 
         private void ApplyHudFunctionLayout()
         {
-            if (_appliedHudFunctionOffset == HudFunctionOffset && _appliedShopDock == _dock && _appliedHomeDock == _homeDock)
+            bool barHeader = _barHud != null;
+            if (_appliedHudFunctionOffset == HudFunctionOffset && _appliedShopDock == _dock && _appliedHomeDock == _homeDock
+                && _appliedBarHeader == barHeader)
                 return;
+            _appliedBarHeader = barHeader;
             _appliedHudFunctionOffset = HudFunctionOffset;
             _appliedShopDock = _dock;
             _appliedHomeDock = _homeDock;
@@ -313,8 +316,8 @@ namespace PCShopSell.Game.UI
             if (_questPanel != null)
             {
                 var rect = _questPanel.rectTransform;
-                rect.offsetMax = new Vector2(rect.offsetMax.x, -82 - shift);
-                rect.offsetMin = new Vector2(16, -(82 + shift - _questText.rectTransform.offsetMax.y + 118));
+                rect.offsetMax = new Vector2(rect.offsetMax.x, -QuestTrackerTop);
+                rect.offsetMin = new Vector2(16, -(QuestTrackerTop - _questText.rectTransform.offsetMax.y + 118));
             }
             foreach (var button in new[] { _shopDockToggle, _homeDockToggle })
                 if (button != null)
@@ -343,6 +346,9 @@ namespace PCShopSell.Game.UI
             }
             RefreshToastPlacement();
         }
+
+        private bool _appliedBarHeader;
+        private float QuestTrackerTop => 82 + HudFunctionOffset + (_barHud != null ? 52 : 0);
 
         private void FitHudTopRow()
         {

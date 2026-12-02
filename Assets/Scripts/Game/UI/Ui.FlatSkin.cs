@@ -156,13 +156,6 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        internal static void StyleAwningStripe(Image stripe)
-        {
-            stripe.sprite = _titlePlate ??= BuildPlate(14, false, topOnly: true);
-            stripe.type = Image.Type.Sliced;
-            stripe.rectTransform.localScale = new Vector3(1, -1, 1);
-        }
-
         private static void SurfaceShadow(Image image, float offset, float opacity)
         {
             var shadow = image.GetComponent<Shadow>() ?? image.gameObject.AddComponent<Shadow>();

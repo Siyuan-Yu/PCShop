@@ -41,7 +41,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if(p.Id==GameSession.CommunityMcnId){OpenCommunityMcn();return;}
-            if (p.Id == CityLifeCatalog.PachinkoVenue) { OpenCityVenue(p, activityId); return; }
+            if (p.Id == CityLifeCatalog.PachinkoVenue || p.Business == "venue_bar") { OpenCityVenue(p, activityId); return; }
             if(S.IsOwnedVenue(p)){OpenVenueManagement(p);return;}
             if (UsesCityVenuePanel(p)) { OpenCityVenue(p, activityId); return; }
             if (IsCarryStore(p))

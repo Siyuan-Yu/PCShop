@@ -15,8 +15,7 @@ from scene_prop_mesh import DEST
 
 PRODUCTS = (
     "flower_pot flower_rose flower_sun model_garden_conservatory model_garden_mushroom "
-    "model_garden_sprout model_harbor_beacon model_harbor_flagship model_harbor_skiff "
-    "model_harbor_tide model_rainbot_nightwatch model_rainbot_workshop model_starlight_lamp "
+    "model_garden_sprout model_starlight_lamp "
     "model_starlight_observatory used_3"
 ).split()
 FISH = (

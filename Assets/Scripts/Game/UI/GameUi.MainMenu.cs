@@ -12,8 +12,9 @@ namespace PCShopSell.Game.UI
     {
         private Window _mainMenu;
         private bool _canResumeMainMenu;
-        private Texture2D _mainMenuCover;
-        private Texture2D _mainMenuLogo;
+        private Texture2D _menuCoverDusk, _menuCoverNight;
+        private Font _menuTitleFont;
+        private bool _useNightMenuCover;
         private const float MenuLeft = .034f;
         private const float MenuButtonWidth = .24f;
         public bool MainMenuOpen => _mainMenu != null && !_mainMenu.Closed;
@@ -42,6 +43,8 @@ namespace PCShopSell.Game.UI
         {
             CloseAllWindows();
             _canResumeMainMenu = canResume;
+            int localHour = DateTime.Now.Hour;
+            _useNightMenuCover = localHour < 6 || localHour >= 18;
             SetGameplayUiVisible(false);
             _mainMenu = OpenWindow(L("game_title"), 1920, 1080, BuildMainMenu, true, false, () =>
             {
@@ -106,58 +109,25 @@ namespace PCShopSell.Game.UI
         {
             var cover = Ui.Rect(w.Content, "MenuCover").Fill();
             cover.gameObject.AddComponent<RectMask2D>();
-            if (_mainMenuCover == null) _mainMenuCover = Resources.Load<Texture2D>("Menu/PetShopMenuCover");
-            if (_mainMenuCover != null)
+            var background = _useNightMenuCover
+                ? _menuCoverNight ??= Resources.Load<Texture2D>("Menu/MenuCover_Night")
+                : _menuCoverDusk ??= Resources.Load<Texture2D>("Menu/MenuCover_Dusk");
+            if (background != null)
             {
                 var art = Ui.Rect(cover, "CoverArt").Fill().gameObject.AddComponent<RawImage>();
-                art.texture = _mainMenuCover;
+                art.texture = background;
                 art.raycastTarget = false;
+                // Keep the racetrack at the right edge and balance it against the lower Ferris wheel.
+                art.rectTransform.pivot = new Vector2(1, .30f);
                 var fitter = art.gameObject.AddComponent<AspectRatioFitter>();
                 fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fitter.aspectRatio = _mainMenuCover.width / (float)_mainMenuCover.height;
+                fitter.aspectRatio = background.width / (float)background.height;
             }
 
-            var awning = Ui.Rect(w.Content, "MenuAwning").Anchor(MenuLeft, .896f, .373f, .95f);
-            var green = new Color32(91, 122, 94, 255);
-            var cream = new Color32(239, 230, 207, 255);
-            const int stripeCount = 21;
-            for (int i = 0; i < stripeCount; i++)
-            {
-                var stripe = Ui.Panel(awning, "AwningStripe", i % 2 == 0 ? green : cream);
-                stripe.rectTransform.Anchor(i / (float)stripeCount, 0, (i + 1f) / stripeCount, 1);
-                stripe.raycastTarget = false;
-                Ui.StyleAwningStripe(stripe);
-            }
-
-            _mainMenuLogo ??= Resources.Load<Texture2D>("Menu/PetShopLogo");
-            var logo = Ui.Rect(w.Content, "MenuLogo").Anchor(MenuLeft, .75f, .384f, .89f);
-            if (_mainMenuLogo != null)
-            {
-                var graphic = Ui.Rect(logo, "LogoArtwork").Fill().gameObject.AddComponent<RawImage>();
-                graphic.texture = _mainMenuLogo;
-                graphic.raycastTarget = false;
-                var fit = graphic.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fit.aspectRatio = _mainMenuLogo.width / (float)_mainMenuLogo.height;
-            }
-            else
-            {
-                var title = Ui.Label(logo, L("game_title"), 144, TextAnchor.MiddleLeft, Ui.ChromeInk);
-                title.fontStyle = FontStyle.Bold;
-                title.resizeTextForBestFit = true;
-                title.resizeTextMinSize = 32;
-                title.resizeTextMaxSize = 144;
-                title.rectTransform.Fill();
-            }
-            var subtitle = Ui.Label(w.Content, L("tagline"), 35, TextAnchor.MiddleLeft, Ui.ChromeInk);
-            subtitle.fontStyle = FontStyle.Bold;
-            subtitle.resizeTextForBestFit = true;
-            subtitle.resizeTextMinSize = 24;
-            subtitle.resizeTextMaxSize = 35;
-            subtitle.rectTransform.Anchor(MenuLeft + .017f, .696f, .389f, .741f);
+            BuildMenuTitle(w.Content);
             if (GameSession.FirstChapterTrial)
                 Ui.Label(w.Content, L("trial_edition"), 17, TextAnchor.MiddleLeft, Ui.ChromeGold)
-                    .rectTransform.Anchor(MenuLeft, .652f, .389f, .684f);
+                    .rectTransform.Anchor(MenuLeft, .678f, .389f, .678f, 0, 2, 0, -22);
 
             var latest = SaveStore.LatestReadable();
             bool hasSaves = latest != null || SaveStore.Exists;
@@ -205,6 +175,36 @@ namespace PCShopSell.Game.UI
             {
                 var control = MainMenuAction(actions, key, action, icon, primary, enabled);
                 control.image.rectTransform.Anchor(MenuLeft, 1 - y - .09f, MenuLeft + MenuButtonWidth, 1 - y);
+            }
+        }
+
+        private void BuildMenuTitle(RectTransform parent)
+        {
+            _menuTitleFont ??= Resources.Load<Font>("Fonts/LXGWWenKaiLite-Regular");
+            var title = Ui.Rect(parent, "MenuTitle").Anchor(MenuLeft, 1, 1, 1, 0, -324);
+            string firstLine = L("menu_title_line1");
+            var cream = new Color32(246, 236, 212, 255);
+            if (!string.IsNullOrEmpty(firstLine))
+            {
+                var first = Line("MenuTitleLine1", firstLine, 92, 73, 0, cream, 9);
+                Line("MenuTitleAside", L("menu_title_aside"), 38, 124, first.preferredWidth + 8,
+                    new Color32(226, 206, 168, 255), 3);
+            }
+            Line("MenuTitleLine2", L("menu_title_line2"), 150, string.IsNullOrEmpty(firstLine) ? 73 : 181, 0, cream, 9);
+
+            Text Line(string name, string line, int size, int top, float left, Color32 ink, float outline)
+            {
+                if (string.IsNullOrEmpty(line)) return null;
+                var text = Ui.Label(title, line, size, TextAnchor.UpperLeft);
+                text.name = name;
+                text.font = _menuTitleFont != null ? _menuTitleFont : Ui.Font;
+                text.color = ink;
+                text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                text.supportRichText = false;
+                text.rectTransform.pivot = new Vector2(0, 1);
+                text.rectTransform.Anchor(0, 1, 1, 1, left, -top - size, 0, top);
+                text.gameObject.AddComponent<MenuTitleStroke>().Width = outline;
+                return text;
             }
         }
 

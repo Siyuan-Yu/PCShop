@@ -29,14 +29,31 @@ namespace PCShopSell.Game.Runtime
         {
             feet = default; facing = Quaternion.identity; seatHeight = 0;
             var place = session.CurrentPlace;
-            if (place == null || session.RunningCityActivity?.VenueId != place.Id ||
-                !LeisureRoomLayout.TrySpot(place, index, out var spot) || streets == null ||
+            return place != null && session.RunningCityActivity?.VenueId == place.Id
+                && TryRoomSpot(place, streets, index, out feet, out facing, out seatHeight);
+        }
+
+        internal static bool TryRoomSpot(Place place, StreetWorldBuilder streets, int index,
+            out Vector3 feet, out Quaternion facing, out float seatHeight)
+        {
+            feet = default; facing = Quaternion.identity; seatHeight = 0;
+            if (!LeisureRoomLayout.TrySpot(place, index, out var spot) || streets == null ||
                 !streets.Places.TryGetValue(place.Id, out var site) || site.VenueInterior == null) return false;
             var room = site.VenueInterior.transform;
             feet = room.TransformPoint(new Vector3(spot.X, spot.Floor, spot.Z));
             facing = room.rotation * Quaternion.Euler(0, spot.Facing, 0);
             seatHeight = spot.SeatHeight;
             return true;
+        }
+
+        internal static void SyncBarLights(GameSession session, StreetWorldBuilder streets)
+        {
+            var place = session.CurrentPlace;
+            if (place?.Business != "venue_bar" || !streets.Places.TryGetValue(place.Id, out var site)
+                || site.VenueInterior == null) return;
+            var state = site.VenueInterior.GetComponent<BarRoomLights>();
+            if (state == null) state = site.VenueInterior.AddComponent<BarRoomLights>();
+            state.SetNight(session.Clock.MinuteOfDay >= 1080 || session.Clock.MinuteOfDay < 120);
         }
         public static void Build(Transform root, Place p, float width, float depth, Material districtLawn = null)
         {
@@ -519,6 +536,21 @@ namespace PCShopSell.Game.Runtime
                 if (!rowing) Prims.Box(root, "FishingRod", new Vector3(side * 2.1f, .65f, 2), new Vector3(.06f, 1.2f, .06f), Mats.Lit(ArtDirection.Brass));
             }
             Prims.SignText(root, rowing ? "湖边散步 · 小船码头" : "河岸 · 垂钓 · 散步", new Vector3(0, 2, depth - .13f), width - 1, .65f, ArtDirection.Cream);
+        }
+    }
+
+    internal sealed class BarRoomLights : MonoBehaviour
+    {
+        private Light[] _lights;
+        private bool? _night;
+
+        internal void SetNight(bool night)
+        {
+            if (_night == night) return;
+            _night = night;
+            _lights ??= GetComponentsInChildren<Light>(true);
+            foreach (var lamp in _lights)
+                if (lamp.name == "室内暖光") lamp.enabled = night;
         }
     }
 }

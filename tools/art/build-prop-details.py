@@ -1367,14 +1367,58 @@ BUILDERS = {
 
 from kitchen_catalog_models import BUILDERS as KITCHEN_AND_SHELF
 from catalogue_structure import BUILDERS as STRUCTURAL_REPAIRS
+from harbor_miniatures import BUILDERS as HARBOR, pose
+from rain_alley_miniatures import nightwatch, workshop
 
 BUILDERS.update(KITCHEN_AND_SHELF)
 BUILDERS.update(STRUCTURAL_REPAIRS)
+BUILDERS.update(HARBOR)
+
+
+def courier_in_display_pose(model):
+    courier(model)
+    # Domed fabric cap, with the bill and mail strap still visible below the canopy.
+    model.blob((-0.019, 0.548, 0.012), (0.130, 0.049, 0.093), "botsuit", 20, 8)
+    pose(model, -23)
+
+
+def repairer_in_display_pose(model):
+    mechanic(model)
+    pose(model, -26)
+
+
+mechanic = BUILDERS[102][1]
+BUILDERS.update(
+    {
+        101: ("model_rainbot_courier", courier_in_display_pose),
+        102: ("model_rainbot_repairer", repairer_in_display_pose),
+        103: ("model_rainbot_nightwatch", nightwatch),
+        111: ("model_rainbot_workshop", lambda model: workshop(model, mechanic)),
+    }
+)
+
+
+def miniature_surfaces(model):
+    # Warm, worn paint and canvas weave from the corresponding painted concept.
+    for mat in model.materials:
+        if mat in model.decals or mat in {"glass", "cabinglass", "rubber"}:
+            continue
+        model.grain(mat, [(124, 132), (121, 174), (162, 167), (165, 128)], 0.74)
+        tile = np.asarray(model.decals[mat], dtype=float)
+        yy, xx = np.mgrid[:256, :256]
+        edge = np.minimum.reduce([xx, yy, 255 - xx, 255 - yy])
+        patina = 13 * np.exp(-edge / 7) - 5 * np.exp(-(((edge - 13) / 8) ** 2))
+        model.decals[mat] = Image.fromarray(
+            np.uint8(np.clip(tile + patina[:, :, None], 0, 255))
+        )
+
 
 if __name__ == "__main__":
     for number in [int(arg) for arg in sys.argv[1:]] or BUILDERS:
         key, build = BUILDERS[number]
         model = Prop(number)
         build(model)
+        if number in {98, 99, 100, 101, 102, 103, 110, 111}:
+            miniature_surfaces(model)
         model.finish(key)
         print(f"{number:03} {key}: {len(model.faces)} triangles", flush=True)

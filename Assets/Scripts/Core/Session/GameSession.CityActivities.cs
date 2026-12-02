@@ -533,7 +533,8 @@ namespace PCShopSell.Core.Session
             double aisle=venue.ExplicitEntrance?.6:-.6;
             var front=new MapPoint(door.X+nx*aisle,door.Y+ny*aisle);
             var side=new MapPoint(front.X+tx*lateral,front.Y+ty*lateral);
-            var points=new[]{start,front,side,end};
+            bool alreadyAtBar = seat == 0 && IsBarWalkIn(a) && DistanceCity(start, end) < .18;
+            var points=alreadyAtBar ? new[]{start,end} : new[]{start,front,side,end};
             if (venue.ExplicitEntrance && venue.Business=="venue_restaurant" && LeisureRoomLayout.TrySpot(venue,seat,out var dining))
             {
                 double heading=venue.Heading*Math.PI/180;
@@ -545,7 +546,9 @@ namespace PCShopSell.Core.Session
             var meters=Enumerable.Range(0,points.Length-1).Select(i=>DistanceCity(points[i],points[i+1])*City.TravelDistanceScale).ToArray();
             return new CityRoute{IntentId=a.Id+":seat:"+seat,TargetPlaceId=a.VenueId,Nodes=Array.Empty<string>(),
                 X=points.Select(p=>p.X).ToArray(),Y=points.Select(p=>p.Y).ToArray(),Meters=meters,DepartMinute=now,
-                ArriveMinute=now+Math.Max(1,(seat == 0 ? CityTravelTiming.PlayerMinutes(meters.Sum(),Vehicles.Walk) : CityTravelTiming.NpcMinutes(meters.Sum(),Vehicles.Walk)))};
+                ArriveMinute=alreadyAtBar ? now
+                    : now + Math.Max(1, seat == 0 ? CityTravelTiming.PlayerMinutes(meters.Sum(),Vehicles.Walk)
+                        : CityTravelTiming.NpcMinutes(meters.Sum(),Vehicles.Walk))};
         }
         private void TickCityActivities(long now, string startingAppointmentId = null)
         {
@@ -670,14 +673,17 @@ namespace PCShopSell.Core.Session
                     foreach(var shop in _shops)shop.Sim.PlayerPresent=false;
                     if (a.ServiceConfirmed && a.ServiceChoice >= 0 && a.DefinitionId != "fishing" && !IsVenueSport(a)
                         && !IsCookTasting(a) && !IsAutomaticMeal(a))
-                        ChooseCityActivity(a.Id, a.ServiceChoice);
+                    {
+                        if (IsBarWalkIn(a)) ChooseCityActivity(a.Id, a.ServiceChoice, out _);
+                        else ChooseCityActivity(a.Id, a.ServiceChoice);
+                    }
                     if (IsAutomaticMeal(a))
                         Say($"已入座，开始{serviceTitle}。");
                     else if (IsDrinkTasting(a))
                         Say($"开始{def.Name}。三杯尝完后，统一结算 {a.Duration} 分钟。");
                     else if (IsManualPlayActivity(a))
                         Say($"开始{serviceTitle}。操作时暂停游戏时间，结束后结算。");
-                    else
+                    else if (!IsBarWalkIn(a))
                         Say("开始"+serviceTitle+"："+def.StartText+"。世界时间和后台经营正常继续。");
                 }
                 // A service ending exactly at closing has fulfilled its full duration.
@@ -857,6 +863,7 @@ namespace PCShopSell.Core.Session
                 a.RewardApplied=true;var def=CityActivityService(a);
                 CompletePartnerDate(a);
                 var service = def.Service(a.ServiceChoice);
+                ApplyBarBuzz(service.Alcohol, now);
                 SettleAmusementPrize(a);
                 foreach(var participant in a.Participants)
                 {

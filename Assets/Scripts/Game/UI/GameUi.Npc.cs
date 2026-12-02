@@ -335,6 +335,9 @@ namespace PCShopSell.Game.UI
             public bool ShowRelationshipReaction, AlternateRelationshipReaction;
             public TalkOpt[] Replies;
             public bool AwaitingDecision;
+            public int LastRelation;
+            public string Badge;
+            public bool FeedbackPending;
             public string ExitLabel { get; private set; }
             public string Reply
             {
@@ -357,6 +360,7 @@ namespace PCShopSell.Game.UI
                 Replies = replies;
                 ExitLabel = exitLabel;
                 if (W == null) return;
+                FeedbackPending = true;
                 W.ResetScrollOnRebuild = true;
                 W.Rebuild();
             }
@@ -367,19 +371,17 @@ namespace PCShopSell.Game.UI
 
         private Window OpenDialogue(string portraitId, string name, string role, string greeting,
             System.Func<TalkCtx, List<TalkOpt>> makeOptions, string firstReply = null, System.Action onClosed = null,
-            bool remote = false, System.Action<TalkCtx> start = null)
+            bool remote = false, System.Action<TalkCtx> start = null, string badge = null)
         {
-            var ctx = new TalkCtx { Reply = firstReply };
+            var ctx = new TalkCtx { Reply = firstReply, Badge = badge, LastRelation = S.Relation(portraitId) };
             start?.Invoke(ctx);
             var ink = Ui.TextColor;
             bool illustratedScene = ctx.Illustration != null;
             int dialogueHeight = illustratedScene ? 650 : 520;
-            int illustrationHeight = illustratedScene ? 340 : 222;
             var dialogue = OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
             {
                 ctx.W = w;
                 var panel = (RectTransform)w.Content.parent;
-                panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, dialogueHeight);
                 if (makeOptions != null)
                 {
                     w.LiveConversation = true;
@@ -389,12 +391,24 @@ namespace PCShopSell.Game.UI
                 string speakerId = ctx.SpeakerId ?? portraitId;
                 string speakerName = speakerId == portraitId ? name : S.CityPerson(speakerId)?.Name ?? speakerId;
                 string speakerRole = speakerId == portraitId ? role : S.CityPersonRole(speakerId);
+                if (!illustratedScene && ctx.Illustration == null)
+                {
+                    DockDialogue(w, panel, true);
+                    BuildBottomDialogue(w, ctx, portraitId, speakerId, speakerName, speakerRole, greeting, remote, makeOptions);
+                    return;
+                }
+                if (!illustratedScene) DockDialogue(w, panel, false);
+                w.Content.GetComponent<VerticalLayoutGroup>().enabled = true;
+                w.DialogueKeys = null;
+                w.DialogueSubmit = null;
+                const int eventHeight = 650, illustrationHeight = 340;
+                panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, eventHeight);
 
                 var frame = Ui.Panel(w.Content, "DialogueReadingPanel", Ui.FlatWellEdge);
                 frame.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
                 var reading = Ui.Row(frame.transform, -1, 1).Fill(1);
                 var identity = Ui.Panel(reading, "DialogueIdentity", Ui.PanelBg2);
-                Ui.Size(identity, ctx.Illustration == null ? 184 : illustratedScene ? 630 : 410, -1, 0);
+                Ui.Size(identity, ctx.Illustration == null ? 184 : 630, -1, 0);
                 var identityLayout = Ui.VList(identity.rectTransform, 5, 12);
                 identityLayout.childAlignment = TextAnchor.MiddleCenter;
                 if (ctx.Illustration == null || BuildEventCg(identity.transform, ctx.Illustration, illustrationHeight) == null)
@@ -439,14 +453,14 @@ namespace PCShopSell.Game.UI
                 if (ctx.Replies != null || ctx.AwaitingDecision)
                 {
                     int readingHeight = ctx.Illustration == null ? 330 : illustrationHeight + 124;
-                    BuildDialogueReplies(w, actions, dialogueHeight, readingHeight);
+                    BuildDialogueReplies(w, actions, eventHeight, readingHeight);
                 }
                 else BuildDialogueFooter(w, actions, ctx.ExitLabel ?? "结束对话");
             }, true, true, () =>
             {
                 if (_sceneConversation is { } bubble && bubble.Window == ctx.W) bubble.ClosedAt = Time.unscaledTime;
                 onClosed?.Invoke();
-            }, scrollContent: false, showTitleBar: false);
+            }, scrollContent: false, showTitleBar: false, bottomDocked: !illustratedScene);
             if (!remote && ctx.W == dialogue && !dialogue.Closed && !string.IsNullOrEmpty(portraitId) && S.CitySamePlace(portraitId))
                 _sceneConversation = new SceneConversation
                 {
@@ -613,7 +627,7 @@ namespace PCShopSell.Game.UI
             return (RectTransform)button.transform;
         }
 
-        public void OpenPersonDialogue(string personId,Place place=null,Window parent=null,string firstReply=null,StaffDef staff=null,PlaceRoster roster=null,System.Action onClosed=null,int initialPage=0,bool remote=false)
+        public void OpenPersonDialogue(string personId,Place place=null,Window parent=null,string firstReply=null,StaffDef staff=null,PlaceRoster roster=null,System.Action onClosed=null,int initialPage=0,bool remote=false,string badge=null)
         {
             var definition=S.CityPerson(personId);var npc=Npcs.All.FirstOrDefault(n=>n.Id==personId);
             staff=staff??Rosters.Get(personId)??Residents.Get(personId)?.Person;
@@ -785,7 +799,7 @@ namespace PCShopSell.Game.UI
                         Reply(S.CreatorStory(creator));
                     } });
                 return options;
-            }, firstReply, () => { parent?.RequestRebuild(); onClosed?.Invoke(); },remote:remote);
+            }, firstReply, () => { parent?.RequestRebuild(); onClosed?.Invoke(); },remote:remote,badge:badge);
             if (!remote && personId == GameSession.VenueSponsorGuidePersonId && S.VenueSponsorGuidePaused)
                 _venueSponsorGuideDialogue = dialogue;
         }

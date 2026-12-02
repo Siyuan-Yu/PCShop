@@ -20,6 +20,7 @@ namespace PCShopSell.Game.Runtime
         private readonly Camera _cam;
         private readonly UniversalAdditionalCameraData _cameraData;
         private readonly bool _usesPostProcessing;
+        private readonly bool _usesOutdoorDistrictShading;
         private readonly Volume _volume;
         private readonly float _baseVolumeWeight;
         private readonly Light _sun;
@@ -46,11 +47,13 @@ namespace PCShopSell.Game.Runtime
         internal static Color InteriorBackdrop(int district = 0) =>
             InteriorBackdrops[Mathf.Clamp(district, 0, InteriorBackdrops.Length - 1)];
 
-        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
+        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps, StreetWorldBuilder world = null)
         {
             _cam = cam;
             _cameraData = cam.GetUniversalAdditionalCameraData();
             _usesPostProcessing = _cameraData.renderPostProcessing;
+            _usesOutdoorDistrictShading = world?.SetOutdoorDistrictShaderBounds() == true;
+            if (!_usesOutdoorDistrictShading) Shader.SetGlobalVector(StreetWorldBuilder.OutdoorDistrictFade, Vector4.zero);
             _volume = volume;
             _baseVolumeWeight = volume.weight;
             _sun = sun;
@@ -71,8 +74,8 @@ namespace PCShopSell.Game.Runtime
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var split=profile.Add<SplitToning>(true);
-            split.shadows.Override(new Color(.44f,.48f,.55f));
-            split.highlights.Override(new Color(.54f,.52f,.47f));
+            split.shadows.Override(_usesOutdoorDistrictShading ? new Color(.48f,.50f,.52f) : new Color(.44f,.48f,.55f));
+            split.highlights.Override(_usesOutdoorDistrictShading ? Color.gray : new Color(.54f,.52f,.47f));
             split.balance.Override(-8);
             _grade = profile.Add<ColorAdjustments>(true);
             _vignette = profile.Add<Vignette>(true);
@@ -164,8 +167,11 @@ namespace PCShopSell.Game.Runtime
             Shader.SetGlobalFloat("_DistrictLandscape", interior ? 0 : Mathf.Clamp01(townWeight));
             float ungradedDaylight = interior ? 0f : Mathf.Clamp01(quarterWeight) * (1f - night);
             Shader.SetGlobalVector("_OldQuarterFigureZone", new Vector4(quarterCenter.x,quarterCenter.z,ungradedDaylight,0));
-            _volume.weight = interior ? 0f : _baseVolumeWeight * (1f - ungradedDaylight);
-            _cameraData.renderPostProcessing = !interior && _usesPostProcessing && ungradedDaylight < .999f;
+            // A wide view can show several districts at once. Keep the camera's grade
+            // independent of the player and let outdoor surfaces pick their own pigment.
+            float cameraGrade = _usesOutdoorDistrictShading ? 1f : 1f - ungradedDaylight;
+            _volume.weight = interior ? 0f : _baseVolumeWeight * cameraGrade;
+            _cameraData.renderPostProcessing = !interior && _usesPostProcessing && cameraGrade > .001f;
             // These time ranges have identical Blend and NightFactor results. Avoid
             // re-uploading every emissive material and ambient probe every game minute.
             float lightingMinute = minuteOfDay >= 480 && minuteOfDay <= 1020 ? 600
@@ -186,12 +192,16 @@ namespace PCShopSell.Game.Runtime
             _lastLampCount = _lamps.Count;
 
             var (a, b, t) = Blend(minuteOfDay);
+            float daylightBlend = districtDay;
+            if (_usesOutdoorDistrictShading && !interior)
+                daylightBlend = a == _day ? (b == _day ? 1f : 1f - t) : b == _day ? t : 0f;
 
             _cam.backgroundColor = interior ? InteriorBackdrop(interiorDistrict)
                 : Color.Lerp(a.SkyColor, b.SkyColor, t);
             if (!interior && raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
             Color ambient=interior?Color.Lerp(new Color(.68f,.68f,.67f),new Color(.45f,.45f,.47f),night):Color.Lerp(a.AmbientColor,b.AmbientColor,t);
-            ambient = Color.Lerp(ambient, new Color(.75f,.81f,.89f), districtDay * (raining ? .63f : 1f));
+            Color openSky = _usesOutdoorDistrictShading ? new Color(.70f,.75f,.81f) : new Color(.75f,.81f,.89f);
+            ambient = Color.Lerp(ambient, openSky, daylightBlend * (raining ? .63f : 1f));
             if (interior && oldRoom) ambient*=new Color(.94f,.92f,.88f);
             RenderSettings.ambientLight=ambient;
             RenderSettings.ambientSkyColor=ambient;
@@ -209,23 +219,22 @@ namespace PCShopSell.Game.Runtime
             _sun.color = interior ? new Color(1f, 0.93f, 0.82f) : Color.Lerp(a.SunColor, b.SunColor, t);
             _sun.intensity = interior ? Mathf.Lerp(.94f,.23f,night) : Mathf.Lerp(a.SunIntensity, b.SunIntensity, t);
             _sun.transform.rotation = Quaternion.Euler(interior ? new Vector3(39f, 217f+roomYaw, 0) : Vector3.Lerp(a.SunEuler, b.SunEuler, t));
-            if (quarterWeight > 0 && !interior)
+            if (!_usesOutdoorDistrictShading && quarterWeight > 0 && !interior)
                 _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation,
                     Quaternion.Euler(38f,quarterYaw-48f,0),quarterWeight*(1f-night));
             _sun.shadowStrength = interior ? Mathf.Lerp(.62f,.34f,night) : Mathf.Lerp(.74f,.64f,night);
             _skyFill.color=new Color(.76f,.86f,1f);_skyFill.intensity=interior?Mathf.Lerp(.40f,.22f,night):Mathf.Lerp(.42f,.26f,night);
             _bounceFill.color=new Color(1f,.92f,.78f);_bounceFill.intensity=interior?.24f:Mathf.Lerp(.35f,.12f,night);
             if(interior && oldRoom){_skyFill.intensity*=.88f;_bounceFill.intensity*=.84f;}
-            if (!interior && townWeight > 0)
+            if (daylightBlend > 0)
             {
-                float daylight = townWeight * (1 - night);
-                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation, TownDaylightRotation, daylight);
-                _sun.color = Color.Lerp(_sun.color, new Color(1,.985f,.947f), daylight);
-                _sun.intensity = Mathf.Lerp(_sun.intensity, 1.76f, daylight);
-                _sun.shadowStrength = Mathf.Lerp(_sun.shadowStrength, .83f, daylight);
-                _skyFill.intensity = Mathf.Lerp(_skyFill.intensity, .45f, daylight);
-                _bounceFill.color = Color.Lerp(_bounceFill.color, new Color(.92f,.96f,1f), daylight);
-                _bounceFill.intensity = Mathf.Lerp(_bounceFill.intensity, .30f, daylight);
+                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation, TownDaylightRotation, daylightBlend);
+                _sun.color = Color.Lerp(_sun.color, new Color(1,.99f,.97f), daylightBlend);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, _usesOutdoorDistrictShading ? 1.65f : 1.76f, daylightBlend);
+                _sun.shadowStrength = Mathf.Lerp(_sun.shadowStrength, .83f, daylightBlend);
+                _skyFill.intensity = Mathf.Lerp(_skyFill.intensity, .45f, daylightBlend);
+                _bounceFill.color = Color.Lerp(_bounceFill.color, new Color(.92f,.96f,1f), daylightBlend);
+                _bounceFill.intensity = Mathf.Lerp(_bounceFill.intensity, .30f, daylightBlend);
             }
             if (raining)
             {
@@ -236,9 +245,9 @@ namespace PCShopSell.Game.Runtime
 
             _bloom.intensity.Override(Mathf.Lerp(a.BloomIntensity, b.BloomIntensity, t));
             _bloom.threshold.Override(Mathf.Lerp(a.BloomThreshold, b.BloomThreshold, t));
-            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t) + .32f * districtDay);
-            _grade.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t) + (interior ? 0 : (1-night)*5));
-            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t) - 9 * districtDay);
+            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t) + (_usesOutdoorDistrictShading ? .16f : .32f) * daylightBlend);
+            _grade.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t) + (interior ? 0 : (1-night)*(_usesOutdoorDistrictShading ? 3 : 5)));
+            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t) - (_usesOutdoorDistrictShading ? 6 : 9) * daylightBlend);
             _vignette.intensity.Override(Mathf.Lerp(a.Vignette, b.Vignette, t));
             _grain.intensity.Override(Mathf.Lerp(a.FilmGrain, b.FilmGrain, t));
 

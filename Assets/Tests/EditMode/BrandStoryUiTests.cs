@@ -29,10 +29,14 @@ namespace PCShopSell.Tests
             try
             {
                 ui.OpenContactsPanel();
-                var singer = Labels().Single(t => t.text.Contains("<b>温音"));
-                Assert.That(singer.text, Does.Contain(">KOL<").And.Contain(s.CityPersonRole("life_singer")));
-                Assert.That(Labels().Single(t => t.text.Contains("<b>夏澄")).text, Does.Not.Contain("KOL"));
-                singer.transform.parent.GetComponentsInChildren<Button>()
+                Button Contact(string id) => ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Button>())
+                    .Single(b => b.name == "Contact_" + id);
+                var singer = Contact("life_singer");
+                var singerText = string.Join(" ", singer.GetComponentsInChildren<Text>().Select(t => t.text));
+                Assert.That(singerText, Does.Contain("温音").And.Contain(">KOL<").And.Contain(s.CityPersonRole("life_singer")));
+                Assert.That(Contact("life_bartender").GetComponentsInChildren<Text>().Any(t => t.text.Contains(">KOL<")), Is.False);
+                singer.onClick.Invoke();
+                ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Button>())
                     .Single(b => b.GetComponentInChildren<Text>()?.text == "发消息").onClick.Invoke();
                 var identity = Labels().Where(t => t.transform.parent.name == "DialogueIdentity").Select(t => t.text).ToArray();
                 Assert.That(identity.Any(text => text.Contains("温音") && text.Contains(">KOL<")), Is.True);
@@ -88,31 +92,32 @@ namespace PCShopSell.Tests
                     Assert.IsTrue(Has("聊一聊"));
                     Assert.IsFalse(Has("打个招呼"));
                     Assert.IsFalse(Has("返回上一级"));
-                    Assert.Greater(((RectTransform)scroll.transform).rect.height,300);
+                    Assert.That(((RectTransform)scroll.transform).rect.height, Is.InRange(90f, 120f));
                     RectTransform Area(string name) => ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>()).Single(r => r.name == name);
-                    Assert.Greater(Area("DialogueSpeech").rect.width, 3 * Area("DialogueIdentity").rect.width);
+                    Assert.Greater(Area("DialogueSpeech").rect.width, 3 * Area("DialogueBust").rect.width);
                     float readingHeight = Area("DialogueReadingPanel").rect.height;
                     void AssertFixedDialogueLayout(bool canEnd = true)
                     {
                         Canvas.ForceUpdateCanvases();
                         var panel = (RectTransform)Area("DialogueReadingPanel").GetComponentInParent<WindowFit>().transform;
-                        Assert.That(panel.rect.width, Is.EqualTo(930f).Within(.1f));
-                        Assert.That(panel.rect.height, Is.EqualTo(520f).Within(.1f));
-                        Assert.That(Area("DialogueReadingPanel").rect.height, Is.EqualTo(readingHeight).Within(.1f));
+                        Assert.That(panel.rect.width, Is.EqualTo(Mathf.Min(1420, ((RectTransform)panel.parent).rect.width - 80)).Within(.1f));
+                        Assert.That(panel.pivot, Is.EqualTo(new Vector2(.5f, 0)));
+                        Assert.That(panel.anchoredPosition.y, Is.EqualTo(60f).Within(.1f));
+                        Assert.That(Area("DialogueReadingPanel").rect.height, Is.GreaterThanOrEqualTo(readingHeight - .1f));
                         if (!canEnd) { Assert.False(Has("结束对话")); return; }
                         var end = (RectTransform)Find("结束对话").transform;
                         var bottomRight = panel.InverseTransformPoint(end.TransformPoint(new Vector3(end.rect.xMax, end.rect.yMin)));
-                        Assert.That(panel.rect.xMax - bottomRight.x, Is.EqualTo(14f).Within(.1f));
-                        Assert.That(bottomRight.y - panel.rect.yMin, Is.EqualTo(12f).Within(.1f));
-                        Assert.That(end.rect.width, Is.EqualTo(146f).Within(.1f));
-                        Assert.That(end.rect.height, Is.EqualTo(40f).Within(.1f));
-                        Assert.AreEqual(Ui.ButtonDanger, end.GetComponent<Image>().color);
+                        Assert.That(panel.rect.xMax - bottomRight.x, Is.EqualTo(panel.rect.width >= 1020 ? 36f : 16f).Within(.1f));
+                        Assert.That(bottomRight.y - panel.rect.yMin, Is.EqualTo(14f).Within(.1f));
+                        Assert.That(end.rect.width, Is.EqualTo(170f).Within(.1f));
+                        Assert.That(end.rect.height, Is.EqualTo(54f).Within(.1f));
+                        Assert.AreEqual((Color)new Color32(122, 114, 104, 255), end.GetComponent<Image>().color);
 
                         var invite = Area("DialogueInviteActivity");
                         Assert.AreEqual("DialogueFooter", invite.parent.name);
                         var bottomLeft = panel.InverseTransformPoint(invite.TransformPoint(new Vector3(invite.rect.xMin, invite.rect.yMin)));
-                        Assert.That(bottomLeft.x - panel.rect.xMin, Is.EqualTo(14f).Within(.1f));
-                        Assert.That(bottomLeft.y, Is.EqualTo(bottomRight.y).Within(.1f));
+                        Assert.That(bottomLeft.x - panel.rect.xMin, Is.GreaterThan(Area("DialogueBust").rect.width));
+                        Assert.That(bottomLeft.y, Is.GreaterThanOrEqualTo(bottomRight.y - .1f));
                     }
                     AssertFixedDialogueLayout();
                     var knownBefore = p.KnownTopics.ToArray();
@@ -121,7 +126,8 @@ namespace PCShopSell.Tests
                     Assert.IsTrue(s.IsMet("ake"));
                     CollectionAssert.AreEqual(knownBefore, p.KnownTopics);
                     string introduction = Reply().text;
-                    StringAssert.Contains("你好，我是", introduction);
+                    StringAssert.Contains("柯承安", introduction);
+                    StringAssert.Contains("阿柯", introduction);
                     Find("聊一聊").onClick.Invoke();
                     var reply = Reply().text;
                     Assert.AreNotEqual(introduction, reply);
@@ -150,12 +156,13 @@ namespace PCShopSell.Tests
                         .First(seed => new GameRandom(seed).Chance(GameSession.ConfessionChance(71)));
                     Find("表白").onClick.Invoke();
                     Assert.IsTrue(s.IsPlayerPartner("ake"));
-                    StringAssert.Contains("交往", Reply().text);
+                    StringAssert.Contains("明天直播", Reply().text);
                     Assert.IsTrue(Has("聊聊心事"));
                     Canvas.ForceUpdateCanvases();
                     var optionRow = Find("聊一聊").transform.parent;
                     var optionWidths = optionRow.GetComponentsInChildren<Button>().Select(b => b.GetComponent<RectTransform>().rect.width).ToArray();
-                    Assert.That(optionWidths.Max() - optionWidths.Min(), Is.LessThan(.1f));
+                    Assert.That(optionWidths.Min(), Is.GreaterThanOrEqualTo(120f));
+                    Assert.That(optionWidths.Max(), Is.GreaterThan(optionWidths.Min()));
                     AssertFixedDialogueLayout();
                     Find("谈谈分手").onClick.Invoke();
                     AssertFixedDialogueLayout(canEnd: false);
@@ -172,10 +179,11 @@ namespace PCShopSell.Tests
                     ui.OpenCityActivitySettlement(outing.Id);
                     Assert.False(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text=="记下线索"));
                     Find("继续交谈").onClick.Invoke();
-                    var farewellWindow = Find("继续").GetComponentInParent<WindowFit>();
+                    Button Continue() => Buttons().Single(b => b.name == "DialogueContinue");
+                    var farewellWindow = Continue().GetComponentInParent<WindowFit>();
                     Assert.NotNull(farewellWindow);
                     AssertFixedDialogueLayout(canEnd: false);
-                    Find("继续").onClick.Invoke();
+                    Continue().onClick.Invoke();
                     Assert.NotNull(Find("记下线索"));
                     Assert.AreSame(farewellWindow,Find("记下线索").GetComponentInParent<WindowFit>());
                     Assert.False(Has("结束对话"), "The final page uses the story's own exit button");

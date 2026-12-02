@@ -98,18 +98,22 @@ namespace PCShopSell.Core.Session
         public int WalkInCapacity(int choice) => Math.Max(1, Service(choice).WalkInPeople);
         public int ServicePriceYuan(int choice) => Service(choice).PriceYuan * PriceMultiplier;
     }
-    public enum BarDrinkStyle { None, LemonSoda, HotOolong, BerrySoda, MintAppleSoda, JasmineColdBrew, PeachBlackTea }
+    public enum BarDrinkStyle
+    {
+        None, LemonSoda, HotOolong, BerrySoda, MintAppleSoda, JasmineColdBrew, PeachBlackTea,
+        Beer, Whisky, Mojito, GinTonic, RedWine, Sake, Umeshu, Martini
+    }
 
     public readonly struct CityVenueService
     {
         public readonly string Description;
         public readonly int PriceYuan, Hunger, Energy, Mood, Nutrition, Health, Charm, Intelligence, Relation;
-        public readonly int WalkInPeople;
+        public readonly int WalkInPeople, Alcohol;
         public readonly BarDrinkStyle BarDrink;
 
         public CityVenueService(int priceYuan, string description = null, int hunger = 0, int energy = 0, int mood = 0,
             int nutrition = 0, int health = 0, int charm = 0, int intelligence = 0, int relation = 0, int walkInPeople = 1,
-            BarDrinkStyle barDrink = BarDrinkStyle.None)
+            BarDrinkStyle barDrink = BarDrinkStyle.None, int alcohol = 0)
         {
             PriceYuan = priceYuan;
             Description = description;
@@ -123,6 +127,7 @@ namespace PCShopSell.Core.Session
             Relation = relation;
             WalkInPeople = walkInPeople;
             BarDrink = barDrink;
+            Alcohol = alcohol;
         }
     }
     [Serializable] public sealed class CityActivityParticipant

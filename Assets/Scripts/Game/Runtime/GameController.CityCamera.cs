@@ -35,6 +35,9 @@ namespace PCShopSell.Game
             if(visual.Place.Id==GameSession.LifeServicePlace||visual.Place.Id==GameSession.LifeFairPlace)
                 return visual.Root.transform.TransformPoint(new Vector3(0,.8f,-2));
             float depth=visual.Place.ExplicitEntrance?Mathf.Max(6,(float)visual.Place.Depth):8;
+            if (visual.Place.Business == "venue_bar" && visual.VenueInterior != null)
+                return visual.VenueInterior.transform.TransformPoint(new Vector3(0, 1.10f, depth * .62f))
+                    + CameraRig.Rotation * Vector3.right * (_rig.Size * Cam.aspect * .11f);
             if (visual.Place.Model == "office_tower") return visual.Root.transform.TransformPoint(new Vector3(0,1,depth*.5f));
             if (visual.Place.Id == CityLifeCatalog.PachinkoVenue)
             {

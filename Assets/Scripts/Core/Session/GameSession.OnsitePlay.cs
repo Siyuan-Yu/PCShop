@@ -112,7 +112,7 @@ namespace PCShopSell.Core.Session
                 || IsOnsiteActivity(activity) || IsOutdoorBatchActivity(activity)
                 || IsCookTasting(activity) || IsAutomaticMeal(activity) || IsRestaurantMeal(activity) || IsParkWalkActivity(activity)
                 || IsOldMarketVisit(activity) || IsParkRowing(activity) || RideAt(activity) != AmusementRide.None
-                || IsKaraokeActivity(activity) || IsBarVisit(activity)
+                || IsKaraokeActivity(activity) || IsBarVisit(activity) && !IsBarWalkIn(activity)
                 || CityLifeCatalog.LeisureService(activity) != LeisureGame.None
                 || activity.DefinitionId is StreetMusicActivityId or NightSchoolActivityId);
         public bool ManualActivityClockPaused => IsManualPlayActivity(RunningCityActivity);
