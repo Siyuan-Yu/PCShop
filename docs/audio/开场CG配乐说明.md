@@ -33,6 +33,11 @@ ffmpeg -i <原视频>.mp4 -i cg_score.wav -map 0:v -map 1:a -c:v copy -c:a aac -
 
 视频画面不重编码（`-c:v copy`），只替换音轨。原版视频保存在 git 历史里，需要时 `git checkout <旧提交> -- Assets/StreamingAssets/Opening/OpeningCg.mp4` 即可取回。
 
+## 接入核对
+
+- 画面不变：新旧视频的视频流逐位一致（`-map 0:v -c copy` 的 MD5 均为 `44558842ed4478af8ea5759ebab9e607`），仍是 1280×720、H.264、24 fps、1800 kbps，清晰度没有变化。只替换了音轨：AAC 立体声、44.1 kHz、160 kbps，时长仍是 32.5 秒。
+- 不需要改代码：`GameUi.OpeningCinematic.cs` 直接读取这个文件，音量仍由“音效音量”控制，静音时不输出音频。文件路径和 `.meta` 都没变，只是替换了同名文件。
+
 ## 局限
 
 - 全部是代码合成，没有真人演奏和采样音色；本地只做了频谱和响度检查，听感需要人耳验收。
