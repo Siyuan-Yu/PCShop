@@ -37,7 +37,7 @@ namespace PCShopSell.Game.Runtime
         private Texture2D _forestSource;
         private Vector4 _forestSeason;
         private Vector4 _season;
-        private int _seasonDay = -1;
+        private int _seasonIndex = -2;
         private float _lastMinute = -1;
         private bool _lastInterior, _lastRain, _lastOldRoom;
         private int _lastInteriorDistrict = -1;
@@ -201,18 +201,13 @@ namespace PCShopSell.Game.Runtime
         /// <param name="interior">在店里时用暖色室内光。</param>
         public void Apply(float minuteOfDay, bool interior, bool raining = false, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0, long absoluteMinute = 0)
         {
-            int day = (int)(absoluteMinute / 1440 % 360);
-            bool seasonChanged = _seasonDay != day || interior != _lastInterior;
+            int seasonIndex = interior ? -1 : CityWeather.SeasonIndex(absoluteMinute);
+            bool seasonChanged = _seasonIndex != seasonIndex;
             if (seasonChanged)
             {
-                _seasonDay = day;
+                _seasonIndex = seasonIndex;
                 _season = Vector4.zero;
-                if (!interior)
-                {
-                    int current = CityWeather.SeasonIndex(absoluteMinute);
-                    _season[current] = CityWeather.SeasonProgress(absoluteMinute);
-                    _season[(current + 3) % 4] = 1 - _season[current];
-                }
+                if (!interior) _season[seasonIndex] = 1f;
                 Shader.SetGlobalVector(SeasonId, _season);
             }
             if (!interior && (seasonChanged || _forestAtlas!=null && !_forestAtlas.IsCreated()))

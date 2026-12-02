@@ -19,6 +19,7 @@ namespace PCShopSell.Core.Session
     {
         public string Id, Name, StreetId, Kind, State;
         public bool Managed;
+        public bool IncompleteHistory;
         public int FirstDay;
         public long[] IncomeDays, ExpenseDays;
         public readonly Dictionary<string, long> IncomeSources = new Dictionary<string, long>();
@@ -42,11 +43,20 @@ namespace PCShopSell.Core.Session
 
     public sealed partial class GameSession
     {
+        private readonly List<ManagedVenture> _closedVentureReports = new List<ManagedVenture>();
+
         private void RecordVentureFinance(ManagedVenture venture, int day, long sales, long variable, long wages, long rent)
         {
             var row = new VentureFinanceDay { Day = day, SalesCents = sales, VariableCents = variable, WageCents = wages, RentCents = rent };
-            venture.FinanceDays = (venture.FinanceDays ?? Array.Empty<VentureFinanceDay>()).Where(d => d.Day != day && d.Day >= day - 30)
-                .Concat(new[] { row }).OrderBy(d => d.Day).ToArray();
+            var days = venture.FinanceDays ?? Array.Empty<VentureFinanceDay>();
+            int index = Array.FindIndex(days, d => d.Day == day);
+            if (index >= 0) days[index] = row;
+            else
+            {
+                Array.Resize(ref days, days.Length + 1);
+                days[days.Length - 1] = row;
+            }
+            venture.FinanceDays = days;
         }
 
         public AssetStoreReport[] AssetStoreReports(int days = 7)
@@ -65,12 +75,24 @@ namespace PCShopSell.Core.Session
             foreach (var shop in MyShops.Where(s => s.Rented))
                 reports[shop.Place.Id] = Create(shop.Place.Id, ShopTitle(shop), shop.Place.StreetId,
                     RetailShopTypes.Name(shop.RetailKind), (shop.Sim.IsOpen ? "营业中" : "休息 / 暂停") + (shop.OwnsProperty ? " · 自有" : " · 租赁"), false);
-            foreach (var v in _ventures)
+            void AddVenture(ManagedVenture v, bool active)
             {
-                var report = Create(v.PlaceId, Ventures.Get(v.Kind).Name + " · " + VentureLocationName(v), VentureLocation(v).StreetId,
-                    Ventures.Get(v.Kind).Name, (v.Paused ? "暂停营业" : "营业中") + " · 店长托管", true);
-                reports[v.PlaceId] = report;
-                foreach (var day in v.FinanceDays ?? Array.Empty<VentureFinanceDay>())
+                int expectedFrom = Math.Max(first, v.OpenDay + 1);
+                int expectedTo = Math.Min(to.TotalDays, v.LastSettledDay);
+                if (active && includeFormerStores && v.OpenDay > to.TotalDays) return;
+                if (!active && (v.OpenDay > to.TotalDays || v.LastSettledDay < first)) return;
+                if (!reports.TryGetValue(v.PlaceId, out var report))
+                {
+                    string kind = Ventures.Get(v.Kind).Name;
+                    report = Create(v.PlaceId, kind + " · " + VentureLocationName(v), VentureLocation(v).StreetId, kind,
+                        active ? (v.Paused ? "暂停营业" : "营业中") + " · 店长托管" : "已停止经营 · 店长托管", true);
+                    reports[v.PlaceId] = report;
+                }
+                var financeDays = (v.FinanceDays ?? Array.Empty<VentureFinanceDay>())
+                    .Where(d => d.Day >= first && d.Day <= to.TotalDays).ToArray();
+                if (expectedTo >= expectedFrom && financeDays.Count(d => d.Day >= expectedFrom && d.Day <= expectedTo) < expectedTo - expectedFrom + 1)
+                    report.IncompleteHistory = true;
+                foreach (var day in financeDays)
                 {
                     report.Add(day.Day, "门店营业收入", day.SalesCents);
                     report.Add(day.Day, "商品与食材成本", -day.VariableCents);
@@ -78,11 +100,16 @@ namespace PCShopSell.Core.Session
                     report.Add(day.Day, "店铺租金", -day.RentCents);
                 }
             }
+            foreach (var v in _ventures) AddVenture(v, true);
+            if (includeFormerStores)
+                for (int i = _closedVentureReports.Count - 1; i >= 0; i--) AddVenture(_closedVentureReports[i], false);
+
             foreach (var entry in Ledger.Entries)
             {
                 if (entry.Date < from || entry.Date > to) continue;
                 string id = entry.ShopId;
-                if (id == null && entry.Category == "物业维护") id = entry.Attribution?.PropertyId;
+                if (id == null && entry.Category == "物业维护" && entry.Attribution?.PropertyId is string propertyId
+                    && reports.ContainsKey(propertyId)) id = propertyId;
                 if (id == null) continue;
                 bool ownedMaintenance = entry.Category == "物业维护" && id == entry.Attribution?.PropertyId;
                 if (entry.BusinessKind != LedgerBusinessKind.Operating && !ownedMaintenance) continue;

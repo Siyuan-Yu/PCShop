@@ -38,6 +38,9 @@ namespace PCShopSell.Tests
             }
         }
         private static bool BedWindow(GameUi ui)=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.name=="SleepWakePreview");
+        private static void ChooseSleep(GameUi ui, string caption) => ui.Canvases
+            .SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
+            .Single(button => button.GetComponentInChildren<Text>()?.text == caption).onClick.Invoke();
         private static void Frame(GameSession s,GameController c,HomeRoomView room,float dt=.05f)
         {
             s.Tick(dt);room.SetActive(c.InHome);if(c.InHome)room.Update(s,dt,s.Clock.MinuteOfDay);
@@ -101,17 +104,20 @@ namespace PCShopSell.Tests
                 long slept = 0;
                 s.ResidenceSleepFinished += minutes => slept = minutes;
                 button.onClick.Invoke();
-                for (int i = 0; i < 3000 && slept == 0; i++) Frame(s, c, room);
+                for (int i = 0; i < 3000 && !BedWindow(ui); i++) Frame(s, c, room);
 
                 Assert.AreSame(vacant, s.CurrentPlace);
-                Assert.AreEqual(480, slept);
-                Assert.False(BedWindow(ui));
+                Assert.True(BedWindow(ui));
+                Assert.Zero(slept);
+                ChooseSleep(ui, "小睡 2 小时");
+                for (int i = 0; i < 3000 && slept == 0; i++) Frame(s, c, room);
+                Assert.AreEqual(120, slept);
                 Assert.AreSame(home, s.Home);
             }, session);
         }
         [TestCase("inside", 1)] [TestCase("inside", 8)]
         [TestCase("street", 1)] [TestCase("street", 8)] [TestCase("door", 1)]
-        public void HomeShortcutReachesBedAndSleepsWithOneClick(string origin, int speed)
+        public void HomeShortcutReachesBedAndWaitsForSleepChoice(string origin, int speed)
         {
             WithHome((s,c,room,ui)=>
             {
@@ -131,11 +137,21 @@ namespace PCShopSell.Tests
                     .Single(button => button.name == "ShortcutGo_4").onClick.Invoke();
                 if (origin == "door") Assert.AreSame(s.Home, s.CurrentPlace, "在门口应该立即进屋");
                 Assert.False(s.Time.IsUserPaused);Assert.AreEqual(speed,s.Time.Speed);
-                for(int i=0;i<2000&&slept==0;i++)Frame(s,c,room);
+                for(int i=0;i<2000&&!BedWindow(ui);i++)Frame(s,c,room);
                 if (origin != "inside") Assert.AreEqual(s.Home.Id, destinationAtEntry, "进屋回调必须带有床边目的地");
-                Assert.AreSame(s.Home,s.CurrentPlace);Assert.AreEqual(480,slept,"回家后必须继续走到床并睡满八小时");
-                Assert.False(BedWindow(ui));
+                Assert.AreSame(s.Home,s.CurrentPlace);
                 Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
+                Assert.True(BedWindow(ui));
+                Assert.False(s.CitySleepRequested);
+                long beforeChoosing = s.Clock.Now.TotalMinutes;
+                for (int i = 0; i < 10; i++) Frame(s, c, room);
+                Assert.AreEqual(beforeChoosing, s.Clock.Now.TotalMinutes);
+                Assert.Zero(slept);
+
+                ChooseSleep(ui, "睡 8 小时");
+                for (int i = 0; i < 2000 && slept == 0; i++) Frame(s, c, room);
+                Assert.AreEqual(480, slept);
+                Assert.False(ui.AnyModalOpen);
             });
         }
 
@@ -324,8 +340,8 @@ namespace PCShopSell.Tests
                 c.GoHomeToSleep();s.Time.SetPaused(true);var at=room.OwnerWorld;
                 for(int i=0;i<10;i++)Frame(s,c,room);
                 Assert.AreEqual(at,room.OwnerWorld);Assert.True(s.CitySleepRequested);Assert.Zero(slept);
-                s.Time.SetSpeed(1);for(int i=0;i<500&&slept==0;i++)Frame(s,c,room);
-                Assert.AreEqual(480,slept);Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
+                s.Time.SetSpeed(1);for(int i=0;i<500&&!BedWindow(ui);i++)Frame(s,c,room);
+                Assert.True(BedWindow(ui));Assert.Zero(slept);Assert.AreEqual(HomeRoomView.Bed,room.NearbyId);
             });
         }
     }

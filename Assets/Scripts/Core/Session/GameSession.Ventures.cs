@@ -55,8 +55,11 @@ namespace PCShopSell.Core.Session
                 for (int i=0; i<d.HardwareCount; i++) PlayerShop.Stock.TakeOne(p);
             }
             Ledger.ForceDebit(Clock.Today, "企业投资", VentureOpeningCost(l, d), d.Name + "开办及周转金");
-            _ventures.Add(new ManagedVenture { PlaceId = placeId, Kind = kind, OpenDay = Clock.Today.TotalDays, LastSettledDay = Clock.Today.TotalDays,
-                CapitalCents = capital.Cents, DepositCents = RealEstate.Deposit(l.Rent).Cents, RentCents = l.Rent.Cents, RentStartDay = Clock.Today.TotalDays, ReserveCents = 500000 });
+            int day = Clock.Today.TotalDays;
+            var venture = new ManagedVenture { PlaceId = placeId, Kind = kind, OpenDay = day, LastSettledDay = day,
+                CapitalCents = capital.Cents, DepositCents = RealEstate.Deposit(l.Rent).Cents, RentCents = l.Rent.Cents, RentStartDay = day, ReserveCents = 500000 };
+            RecordVentureFinance(venture, day, 0, 0, 0, l.Rent.Cents);
+            _ventures.Add(venture);
             _vacant.Remove(placeId); _listings.Remove(l);
             CompleteQuest(Quests.Get("branch"));
             Say(d.Name + "已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
@@ -104,6 +107,7 @@ namespace PCShopSell.Core.Session
             Money refund=VentureExitValue(v);
             if(refund.IsPositive) Ledger.Credit(Clock.Today,"企业清算",refund,Ventures.Get(v.Kind).Name);
             else if(refund.IsNegative) Ledger.ForceDebit(Clock.Today,"企业清算",-refund,Ventures.Get(v.Kind).Name);
+            _closedVentureReports.Add(v);
             _ventures.Remove(v);
             var ownedPremises = PropertyAt(id);
             if (ownedPremises != null) { ownedPremises.UseMode = "vacant"; ownedPremises.TenantName = ""; }

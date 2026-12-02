@@ -152,15 +152,21 @@ namespace PCShopSell.Game.UI
             var row=Ui.Row(parent,-1,16);Ui.Size(row).GetComponent<LayoutElement>().flexibleHeight=1;
             var flow=WbColumn(row,"WorkbenchPersonalFinance",.85f);WbHeading(flow,"收支");
             var segments=Ui.Row(flow,34,6);WbSegment(segments,new[]{"昨日","近7日","本月"},_workbenchPeriod,n=>{_workbenchPeriod=n;w.RequestRebuild();},"WorkbenchPeriod_",100,32);
-            var range=WorkbenchDates(true);var cash=S.WorkbenchPersonalCash(range.from,range.to);
-            if(_workbenchPeriod==0&&S.Clock.Today.TotalDays==0)cash=(Money.Zero,Money.Zero);
-            WbStat(flow,"收入","+"+cash.income,Ui.Good);WbStat(flow,"支出","−"+cash.expense,Ui.Warn);
+            var range=WorkbenchDates(true);
+            bool hasDays = _workbenchPeriod != 0 || S.Clock.Today.TotalDays > 0;
+            var cash = hasDays ? S.WorkbenchPersonalCash(range.from, range.to) : (income: Money.Zero, expense: Money.Zero);
+            WbStat(flow,"玩家收入","+"+cash.income,Ui.Good);WbStat(flow,"玩家支出","−"+cash.expense,Ui.Warn);
+            WbText(flow, "收入含经营、工资、租金和分红。退款、借款本金、资产买卖与调拨见现金流水。", 13, WbDim);
             WbStat(flow,"证券浮动盈亏",StockUnrealized.ToString(),StockUnrealized.IsNegative?Ui.Warn:Ui.Good);
             var graph=Ui.Rect(flow,"WorkbenchCashBars");Ui.Size(graph).GetComponent<LayoutElement>().flexibleHeight=1;
             var bars=graph.gameObject.AddComponent<WorkbenchCashGraphic>();bars.raycastTarget=false;
             int days=Math.Max(1,range.to.TotalDays-range.from.TotalDays+1);bars.Income=new double[days];bars.Expense=new double[days];
-            for(int i=0;i<days;i++){var d=new GameDate(range.from.TotalDays+i);var f=S.WorkbenchPersonalCash(d,d);bars.Income[i]=f.income.Yuan;bars.Expense[i]=f.expense.Yuan;}
-            var dates=Ui.Row(flow,22,4);for(int i=0;i<Math.Min(7,days);i++){int offset=(int)Math.Round(i*(days-1d)/Math.Max(1,Math.Min(7,days)-1));var d=new GameDate(range.from.TotalDays+offset);Ui.Size(Ui.Label(dates,d.Month+"/"+d.Day,12,TextAnchor.MiddleCenter,WbDim),0,22,1);}
+            if (hasDays)
+                for(int i=0;i<days;i++){var d=new GameDate(range.from.TotalDays+i);var f=S.WorkbenchPersonalCash(d,d);bars.Income[i]=f.income.Yuan;bars.Expense[i]=f.expense.Yuan;}
+            var dates=Ui.Row(flow,22,4);
+            if (hasDays)
+                for(int i=0;i<Math.Min(7,days);i++){int offset=(int)Math.Round(i*(days-1d)/Math.Max(1,Math.Min(7,days)-1));var d=new GameDate(range.from.TotalDays+offset);Ui.Size(Ui.Label(dates,d.Month+"/"+d.Day,12,TextAnchor.MiddleCenter,WbDim),0,22,1);}
+            else WbText(dates, "暂无昨日记录", 13, WbDim);
             WbLink(flow,"完整账本",OpenLedger,"WorkbenchLedger",36);
             var right=Ui.Rect(row,"WorkbenchFinanceRight");Ui.Size(right,0,-1,1.2f);Ui.VList(right,12,0);
             var assets=WbColumn(right,"WorkbenchAssetList",1.2f);WbHeading(assets,"资产与住处");

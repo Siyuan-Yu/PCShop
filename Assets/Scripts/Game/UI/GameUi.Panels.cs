@@ -548,8 +548,8 @@ namespace PCShopSell.Game.UI
                 Entry(S.CanSave ? "save" : "cannot_save", OpenSaveMenu, UiIcon.Save, enabled: S.CanSave);
                 Entry("load", () => OpenLoadMenu(), UiIcon.Folder, enabled: SaveStore.Exists);
                 Entry("settings", OpenSettingsMenu, UiIcon.Settings);
-                if (!GameSession.FirstChapterTrial && Application.platform != RuntimePlatform.WebGLPlayer)
-                    Ui.Size(Ui.Button(w.Content, WorkshopMenuLabel, OpenWorkshopManager, 25), -1, 52);
+                if (CanShowWorkshopMenu)
+                    Entry("workshop", OpenWorkshopManager, UiIcon.Workbench);
                 Entry("help", OpenHelpMenu, UiIcon.Help);
                 Entry("about", OpenAboutMenu, UiIcon.About);
                 Entry("return_title", () => ShowMainMenu(true), UiIcon.Door);
@@ -593,7 +593,8 @@ namespace PCShopSell.Game.UI
                 { _ledgerDay = start + span; _ledgerPage = 0; w.Rebuild(); }, 17, Ui.ButtonBg, start + span <= today), 110);
                 Ui.Size(Ui.Button(dates, "回到当前", () => { _ledgerDay = today; _ledgerPage = 0; w.Rebuild(); }, 17), 110);
 
-                var entries = S.Ledger.Entries.Where(e => e.Date >= from && e.Date <= to).ToList();
+                var entries = S.Ledger.Entries.Where(e => e.IsPlayerCash && e.Amount != Money.Zero
+                    && e.Date >= from && e.Date <= to).ToList();
                 var dailyIncome = new long[end - start + 1];
                 var dailyExpense = new long[dailyIncome.Length];
                 foreach (var entry in entries)
@@ -607,8 +608,8 @@ namespace PCShopSell.Game.UI
                 var totals = Ui.Row(w.Content, 68, 8);
                 foreach (var (name, amount, tint) in new[]
                 {
-                    ("收入", income, Ui.Good), ("支出", expense, Ui.Warn),
-                    ("净收支", income - expense, Ui.Accent), ("当前现金", S.Ledger.Balance, Ui.TextColor)
+                    ("现金流入", income, Ui.Good), ("现金流出", expense, Ui.Warn),
+                    ("钱包净变动", income - expense, Ui.Accent), ("当前现金", S.Ledger.Balance, Ui.TextColor)
                 })
                 {
                     var metric = Ui.Size(Ui.FlatPanel(totals, "LedgerTotal", Ui.FlatWell), 0, 68, 1);
@@ -623,14 +624,14 @@ namespace PCShopSell.Game.UI
                     value.verticalOverflow = VerticalWrapMode.Truncate;
                 }
                 var legend = Ui.Row(w.Content, 34);
-                Ui.Size(Ui.Label(legend, "每日现金收支", 20), 0, -1, 1).fontStyle = FontStyle.Bold;
-                Ui.Size(Ui.Label(legend, "● 收入", 15, TextAnchor.MiddleRight, Ui.Good), 74);
-                Ui.Size(Ui.Label(legend, "● 支出  ·  元", 15, TextAnchor.MiddleRight, AssetTrendGraphic.ExpenseColor), 105);
+                Ui.Size(Ui.Label(legend, "钱包流水 · 含内部调拨", 20), 0, -1, 1).fontStyle = FontStyle.Bold;
+                Ui.Size(Ui.Label(legend, "● 流入", 15, TextAnchor.MiddleRight, Ui.Good), 74);
+                Ui.Size(Ui.Label(legend, "● 流出  ·  元", 15, TextAnchor.MiddleRight, AssetTrendGraphic.ExpenseColor), 105);
                 var chart = Ui.Size(Ui.Rect(w.Content, "LedgerCashTrend"), -1, 180);
                 chart.gameObject.AddComponent<AssetTrendGraphic>().Initialize(dailyIncome, dailyExpense, start, compact: false, groupedBars: true);
 
                 var filters = Ui.Row(w.Content, 36);
-                string[] filterNames = { "全部明细", "只看收入", "只看支出" };
+                string[] filterNames = { "全部明细", "只看流入", "只看流出" };
                 for (int i = 0; i < filterNames.Length; i++)
                 {
                     int filter = i;

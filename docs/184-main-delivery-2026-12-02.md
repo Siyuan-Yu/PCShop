@@ -26,7 +26,7 @@ Unity Player Settings 的默认图标槽（128 × 128）引用项目中的 1024 
 
 ## 宣传片、音轨与文案
 
-- 已有正式成片挂在 GitHub 的 `trailer-v71` 发布页。本轮归档工作区中 2560 × 1440 的 v71 情绪配乐预览，文件大小为 61,118,154 字节。[既有正式发布](https://github.com/Siyuan-Yu/PCShop/releases/tag/trailer-v71) · [仓库预览视频](../output/steam-trailer-preview/PETSHOP-v71-情绪配乐版-2560x1440.mp4)
+- 已有正式成片挂在 GitHub 的 `trailer-v71` 发布页。本轮归档工作区中 2560 × 1440 的 v71 情绪配乐预览，文件大小为 61,118,154 字节。[既有正式发布](https://github.com/Siyuan-Yu/PCShop/releases/tag/trailer-v71) · [仓库预览视频](https://github.com/Siyuan-Yu/PCShop/blob/cc5d84c7442289049c5c9d93f41096718ed9586c/output/steam-trailer-preview/PETSHOP-v71-%E6%83%85%E7%BB%AA%E9%85%8D%E4%B9%90%E7%89%88-2560x1440.mp4)
 - 约 98.7 秒的纯配乐与含音效版分别保留。按镜头设计的段落、重拍与转场时间由配乐脚本记录，游戏音效和新合成的效果音由音效脚本叠加。[纯配乐](audio/宣传片/宣传片-情绪配乐-v71-98秒.mp3) · [含音效版](audio/宣传片/宣传片-情绪配乐-v71-98秒-含音效.mp3) · [配乐脚本](../tools/audio/render_trailer_score.py) · [音效脚本](../tools/audio/render_trailer_sfx.py) · [音乐来源台账](audio/音乐来源台账.md)
 - 《等我解套，就请你吃饭》的正式名称、英语候选、宣传语、商店页文案、预告片字幕和胶囊图字样均有原文。商标和平台检索状态沿用文案中的记录。[命名与宣传文案](marketing/命名与宣传文案.md)
 

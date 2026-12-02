@@ -186,7 +186,7 @@ namespace PCShopSell.Game.UI
                 string district = GameText.Format("{0}片区", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(place))));
                 string blocker = GameText.Dialogue(ShortcutBlocker(kind, place));
                 if (blocker != null) return $"{address}\n{district} · {blocker}";
-                string sleep = "\n" + GameText.Translate("走到床边后自动睡 8 小时");
+                string sleep = "\n" + GameText.Translate("走到床边后选择睡多久");
                 if (kind == SleepShortcut && (place == S.CurrentPlace || S.IsTravelingToResidence(place)))
                     return $"{address}\n{district}{sleep}";
                 if (place == S.CurrentPlace) return $"{address}\n{district} · " + GameText.Translate("已到达");

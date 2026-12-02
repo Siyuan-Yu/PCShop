@@ -494,7 +494,7 @@ namespace PCShopSell.Game
             int result = room.WalkToBed(walkDelta);
             if (result == 0) return;
             CancelHomeBedTrip();
-            if (result > 0) Ui.StartShortcutSleep();
+            if (result > 0) Ui.OpenBedWindow();
             else Ui.Toast("床边的路被家具挡住了，请先留出通道。");
         }
 

@@ -873,11 +873,29 @@ namespace PCShopSell.Game.UI
             Line(C, GameText.Translate("货架陈列"), 20).name = "StockShelvesHeading";
             _expandedStockShelves.RemoveWhere(p=>!S.ShopLayout.Contains(p));
             var shelfIdx = S.ShelfIndexes();
-            _openingShelfCategoryButton = null;
-            int tutorialIndex = S.OpeningShelfTutorialPaused ? S.OpeningShelfTutorialIndex() : -1;
+            _openingShelfCategoryButtons.Clear();
+            _openingShelfList = null;
+            bool tutorial = S.OpeningShelfTutorialPaused;
+            bool allAssigned = tutorial && shelfIdx.All(i => S.ShelfKindAt(i) != null);
+            var parent = (RectTransform)C;
+            if (tutorial)
+            {
+                parent = _openingShelfList = Ui.Rect(C, "OpeningShelfList");
+                Ui.VList(parent, C.GetComponent<VerticalLayoutGroup>().spacing, 0);
+            }
             if (shelfIdx.Count == 0) Line(C, GameText.Translate("尚未摆放货架。"), 16, Ui.Dim);
             for (int si = 0; si < shelfIdx.Count; si++)
-                BuildStockShelf(shop, shelfIdx[si], si + 1, shelfIdx[si] == tutorialIndex);
+                BuildStockShelf(parent, shop, shelfIdx[si], si + 1,
+                    tutorial && (allAssigned || S.ShelfKindAt(shelfIdx[si]) == null));
+            for (int i = 0; i < _openingShelfCategoryButtons.Count; i++)
+            {
+                _openingShelfCategoryButtons[i].navigation = new Navigation
+                {
+                    mode = Navigation.Mode.Explicit,
+                    selectOnUp = i > 0 ? _openingShelfCategoryButtons[i - 1] : null,
+                    selectOnDown = i + 1 < _openingShelfCategoryButtons.Count ? _openingShelfCategoryButtons[i + 1] : null,
+                };
+            }
 
             // Stock is shared with the shelf planner. Split its live result from the
             // remainder, instead of displaying all Stock as if everything were on sale.
@@ -917,7 +935,7 @@ namespace PCShopSell.Game.UI
             if(rows==0)Line(warehouse,GameText.Translate("后仓是空的。"),16,Ui.Dim);
         }
 
-        private void BuildStockShelf(ShopSimulation shop, int layoutIndex, int number, bool tutorialTarget)
+        private void BuildStockShelf(RectTransform parent, ShopSimulation shop, int layoutIndex, int number, bool tutorialTarget)
         {
             var placed = S.ShopLayout[layoutIndex];
             var furniture = FurnitureCatalog.Get(placed.Id);
@@ -925,9 +943,9 @@ namespace PCShopSell.Game.UI
             var fill = shop.ShelfFillAt(layoutIndex, kind) ?? new ShelfFill(kind, furniture.ShelfKg, furniture.ShelfItems);
             bool expanded = _expandedStockShelves.Contains(placed);
             Color tanEdge = new Color32(193, 163, 120, 255);
-            Color cardEdge = kind == null ? new Color32(181, 124, 29, 255) : tanEdge;
-            var cardImage = Ui.FlatPanel(C, $"StockShelf_{layoutIndex}", new Color32(248, 236, 218, 255), cardEdge);
-            if (kind == null) Ui.FlatBorder(cardImage, cardEdge, 1.5f);
+            Color cardEdge = tutorialTarget || kind == null ? new Color32(181, 124, 29, 255) : tanEdge;
+            var cardImage = Ui.FlatPanel(parent, $"StockShelf_{layoutIndex}", new Color32(248, 236, 218, 255), cardEdge);
+            if (tutorialTarget || kind == null) Ui.FlatBorder(cardImage, cardEdge, 1.5f);
             var card = cardImage.rectTransform;
             Ui.VList(card, 4, 8);
 
@@ -942,7 +960,7 @@ namespace PCShopSell.Game.UI
                 new Color32(248, 196, 95, 255)), 0, 38, 1).Tip(kind == null ? "设置陈列品类" : "更换陈列品类");
             Ui.FlatBorder(categoryButton.image, new Color32(148, 102, 24, 255));
             categoryButton.GetComponentInChildren<Text>().fontStyle = FontStyle.Bold;
-            if (tutorialTarget) _openingShelfCategoryButton = categoryButton;
+            if (tutorialTarget) _openingShelfCategoryButtons.Add(categoryButton);
 
             var capacity = Ui.Size(Ui.Rect(row, "ShelfLoad"), 158, 46, 0);
             Ui.VList(capacity, 2, 0);
@@ -1156,7 +1174,7 @@ namespace PCShopSell.Game.UI
         }
         private void OpenFinanceTrend(string shopId)
         {
-            string scope = shopId == null ? "全部门店" : S.ShopTitle(S.ShopAt(shopId));
+            string scope = shopId == null ? "经营账本" : S.ShopTitle(S.ShopAt(shopId));
             OpenWorkspace("finance-trend", shopId ?? "all", "经营趋势 · " + scope, 960, 680, w =>
             {
                 var days = FinanceReport.OperatingDaily(S.Ledger, S.Clock.Today, 14, shopId, S.ShopAt(shopId)?.SalesAccountId);

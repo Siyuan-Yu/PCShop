@@ -471,88 +471,183 @@ namespace PCShopSell.Game.UI
 
         private void RefreshOpeningKindChoice()
         {
-            string placeId=S.PendingShopKindPlaceId;
-            if(placeId==null||AnyModalOpen||PopupOpen||S.IsGameOver)return;
-            string selected=RetailShopTypes.Default;
-            bool animateSelection = false;
-            OpenWindow("准备开什么店？",720,720,w=>
+            string placeId = S.PendingShopKindPlaceId;
+            if (placeId == null || AnyModalOpen || PopupOpen || S.IsGameOver) return;
+            var place = S.City.GetPlace(placeId);
+            var options = RetailShopTypes.All.Concat(S.Workshop.AvailableShops)
+                .Where(id => S.RetailTypeBlocker(id) == null)
+                .Select(id =>
+                {
+                    var custom = S.Workshop.Shop(id);
+                    string kind = custom?.baseKind ?? id;
+                    return (Id: id, Kind: kind, Name: custom?.name ?? GameText.Translate(RetailShopTypes.Name(kind)),
+                        Portrait: OpeningKindPortrait(kind), Custom: custom,
+                        Description: string.IsNullOrWhiteSpace(custom?.description)
+                            ? GameText.Translate(OpeningKindSummary(kind)) : custom.description,
+                        Fixtures: GameSession.OpeningFurniture(kind));
+                })
+                .Where(option => !string.IsNullOrWhiteSpace(option.Name) && !string.IsNullOrWhiteSpace(option.Description)
+                    && option.Fixtures.Length > 0)
+                .ToArray();
+            if (options.Length == 0) return;
+
+            const int pageSize = 12;
+            const int cellWidth = 220;
+            const int cellHeight = 104;
+            var pages = options.Length <= pageSize
+                ? new[] { (Title: "", Options: options) }
+                : options.GroupBy(option => option.Custom == null)
+                    .SelectMany(category =>
+                    {
+                        var entries = category.ToArray();
+                        int count = (entries.Length + pageSize - 1) / pageSize;
+                        string title = GameText.Translate(category.Key ? "零售" : "工坊店型");
+                        return Enumerable.Range(0, count)
+                            .Select(page => (Title: count == 1 ? title : $"{title} {page + 1}",
+                                Options: entries.Skip(page * pageSize).Take(pageSize).ToArray()));
+                    }).ToArray();
+            int Columns(int count) => count <= 6 ? 3 : 4;
+            int maxColumns = pages.Max(page => Columns(page.Options.Length));
+            int maxRows = pages.Max(page => (page.Options.Length + Columns(page.Options.Length) - 1) / Columns(page.Options.Length));
+            int pageIndex = 0;
+            string selected = options.FirstOrDefault(option => option.Id == RetailShopTypes.Default).Id ?? options[0].Id;
+            int width = maxColumns == 3 ? 720 : maxColumns * cellWidth + (maxColumns - 1) * 8 + 34;
+            int height = 250 + maxRows * (cellHeight + 8) + (pages.Length > 1 ? 42 : 0);
+
+            OpenWindow("准备开什么店？", width, height, w =>
             {
                 w.TitleText.text = GameText.Translate("准备开什么店？");
-                string street = GameText.Translate(S.City.StreetName(S.City.GetPlace(placeId).StreetId));
+                string street = GameText.Translate(S.City.StreetName(place.StreetId));
                 Line(w.Content, GameText.Format("{0} · 已签约", street), 21, Ui.Accent);
-                Para(w.Content, GameText.Translate("确认店型后即可准备开业。租金已经支付。"), 17);
-                const int columns = 3;
-                RectTransform row = null;
-                for (int i = 0; i < RetailShopTypes.All.Length; i++)
+                Line(w.Content, GameText.Translate("确认店型后即可准备开业。租金已经支付。"), 17);
+
+                if (pages.Length > 1)
                 {
-                    if (i % columns == 0) row = Ui.Row(w.Content, 104, 8);
-                    string kind = RetailShopTypes.All[i];
-                    string blocker = S.RetailTypeBlocker(kind);
-                    bool enabled = blocker == null;
-                    bool active = enabled && selected == kind;
-                    string label = GameText.Translate(RetailShopTypes.Name(kind));
-                    if (!enabled) label += " · " + GameText.Translate(blocker);
-                    var button = Ui.Size(Ui.Button(row, label, () =>
+                    var tabs = Ui.Row(w.Content, 34, 8);
+                    void ChoosePage(int index)
                     {
-                        if (selected == kind) return;
-                        selected = kind;
-                        animateSelection = true;
+                        if (index < 0 || index >= pages.Length || pageIndex == index) return;
+                        pageIndex = index;
+                        selected = pages[index].Options[0].Id;
                         w.Rebuild();
-                    }, 18, Ui.SelectedButton(active), enabled), 0, 104, 1);
-                    button.name = "OpeningKind_" + kind;
+                    }
+                    bool overflow = pages.Length > 5;
+                    int first = overflow ? pageIndex / 4 * 4 : 0;
+                    int stop = overflow ? Mathf.Min(pages.Length, first + 4) : pages.Length;
+                    if (overflow)
+                        Ui.Size(Ui.Button(tabs, "‹", () => ChoosePage(first - 1), 18, interactable: first > 0), 32, 34);
+                    for (int i = first; i < stop; i++)
+                    {
+                        int next = i;
+                        Ui.Tab(tabs, pages[i].Title, () => ChoosePage(next), i == pageIndex);
+                    }
+                    if (overflow)
+                        Ui.Size(Ui.Button(tabs, "›", () => ChoosePage(stop), 18, interactable: stop < pages.Length), 32, 34);
+                }
+
+                var shown = pages[pageIndex].Options;
+                var cards = new (Button Button, RectTransform Portrait)[shown.Length];
+                System.Action<int> selectCard = null;
+                int columns = Columns(shown.Length);
+                RectTransform row = null;
+                for (int i = 0; i < maxRows * columns; i++)
+                {
+                    if (i % columns == 0)
+                    {
+                        row = Ui.Row(w.Content, cellHeight, 8);
+                        row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                    }
+                    if (i >= shown.Length)
+                    {
+                        Ui.Size(Ui.Rect(row, "OpeningKindGridSpace"), cellWidth, cellHeight);
+                        continue;
+                    }
+                    int index = i;
+                    var option = shown[i];
+                    var button = Ui.Size(Ui.Button(row, option.Name, () =>
+                    {
+                        if (option.Id == selected) return;
+                        selected = option.Id;
+                        selectCard(index);
+                    }, 18), cellWidth, cellHeight);
+                    Ui.DisableButtonScaleFeedback(button);
+                    button.name = "OpeningKind_" + option.Id;
                     var caption = button.GetComponentInChildren<Text>();
                     caption.rectTransform.Anchor(0, 0, 1, .36f, 6, 5, 6);
-                    caption.resizeTextForBestFit = true;
-                    caption.resizeTextMinSize = 14;
-                    caption.resizeTextMaxSize = 18;
-
+                    FitText(caption, 14, 18);
                     var portrait = Ui.Rect(button.transform, "OpeningKindPortrait");
                     portrait.anchorMin = portrait.anchorMax = new Vector2(.5f, 1);
                     portrait.sizeDelta = new Vector2(55, 55);
                     portrait.anchoredPosition = new Vector2(0, -34);
-                    FillItemPortrait(portrait, OpeningKindPortrait(kind)).Fill();
-                    if (active && animateSelection)
-                    {
-                        var reveal = NewUiReveal();
-                        reveal?.Emphasize(portrait, 0);
-                        PlayUiReveal(reveal);
-                    }
+                    FillItemPortrait(portrait, option.Portrait).Fill();
+                    cards[index] = (button, portrait);
                 }
-                animateSelection = false;
-                var customKinds = S.Workshop.AvailableShops.ToArray();
-                if (customKinds.Length != 0)
-                {
-                    var choices = new[] { "" }.Concat(customKinds).ToArray();
-                    Ui.Size(Ui.Choice(w.Content, choices.Select(id => S.Workshop.Shop(id)?.name ?? GameText.Translate("选择工坊店型")),
-                        System.Math.Max(0, System.Array.IndexOf(choices, selected)), index =>
-                        {
-                            selected = index == 0 ? RetailShopTypes.Default : choices[index];
-                            w.Rebuild();
-                        }), -1, 42);
-                }
-                string carShopHint = S.DistrictAccessTier < 1 ? "桥东开放后，到中介签分店合同" : "请在中介的「委托店长开店」办理";
-                var carShop = Ui.Size(Ui.Button(w.Content, GameText.Translate("二手车行") + " · " + GameText.Translate(carShopHint),
-                    null, 17, interactable: false), -1, 42);
-                carShop.name = "OpeningKind_cars";
-                ItemButtonPortrait(carShop, "vehicle:c_city", 34);
-                var place = S.City.GetPlace(placeId);
-                var custom = S.Workshop.Shop(selected);
-                string baseKind = custom?.baseKind ?? selected;
-                Line(w.Content, GameText.Format("新店 {0} · 预计每日入店约 {1:N0} 人",
-                    NewShopHours, S.ExpectedDailyShopEntrants(place, baseKind, asNewShop: true)), 17, Ui.Good);
-                Para(w.Content, custom?.description ?? GameText.Translate(RetailShopTypes.Description(baseKind)), 16, Ui.Dim);
-                string fixtures = string.Join(GameText.Translate("、"),
-                    GameSession.OpeningFurniture(baseKind).Select(id => GameText.Translate(FurnitureCatalog.Get(id).Name)));
-                Para(w.Content, GameText.Format("家具城开店清单：{0}", fixtures), 16, Ui.Good);
-                string business = custom?.name ?? GameText.Translate(RetailShopTypes.Name(baseKind));
-                Ui.Size(Ui.Button(w.Content, GameText.Format("确认开一家{0}", business), () =>
+
+                var details = Ui.Size(Ui.FlatPanel(w.Content, "OpeningKindDetails", Ui.FlatWell), -1, 112).rectTransform;
+                var strip = Ui.Row(details, 112, 10).Fill(10);
+                var identity = Ui.Row(strip, -1, 5);
+                Ui.Size(identity, 140);
+                var badge = Ui.Size(Ui.Rect(identity, "OpeningKindDetailPortrait"), 42, 42);
+                var name = Ui.Size(Ui.Label(identity, "", 16), 0, -1, 1);
+                FitText(name, 14, 16);
+                Ui.Size(Ui.Panel(strip, "OpeningKindDivider", Ui.Edge), 1);
+                var summary = Ui.Size(Ui.Rect(strip, "OpeningKindSummary"), 0, -1, 1);
+                Ui.VList(summary, 0, 0);
+                var traffic = DetailText(summary, 19, 17, Ui.Good);
+                traffic.fontStyle = FontStyle.Bold;
+                var hours = DetailText(summary, 16, 14, Ui.TextColor);
+                var checklist = DetailText(summary, 28, 14, Ui.TextColor);
+                var description = DetailText(summary, 29, 14, Ui.Dim);
+                var confirm = Ui.Size(Ui.Button(strip, "", () =>
                 {
                     if (!S.ConfirmOpeningKind(placeId, selected)) return;
                     w.Close();
                     RebuildDock();
                     RefreshOpeningTutorialHandoff();
-                },19,Ui.ButtonHot,S.RetailTypeBlocker(selected) == null),-1,46).name="ConfirmOpeningKind";
-            }, closable: false, fitContent: true);
+                }, 17, Ui.ButtonHot), 190, 46);
+                confirm.name = "ConfirmOpeningKind";
+                var confirmationText = confirm.GetComponentInChildren<Text>();
+                FitText(confirmationText, 14, 17);
+
+                selectCard = index => RefreshSelection(index);
+                RefreshSelection(System.Array.FindIndex(shown, option => option.Id == selected), animate: false);
+
+                void RefreshSelection(int index, bool animate = true)
+                {
+                    var option = shown[index];
+                    for (int i = 0; i < cards.Length; i++)
+                        Ui.SetButtonFill(cards[i].Button, Ui.SelectedButton(i == index));
+                    if (animate) UiFx.Pop(cards[index].Portrait, .12f);
+                    Ui.Clear(badge);
+                    FillItemPortrait(badge, option.Portrait).Fill();
+                    name.text = option.Name;
+                    traffic.text = GameText.Format("预计每日入店约 {0:N0} 人",
+                        S.ExpectedDailyShopEntrants(place, option.Kind, asNewShop: true));
+                    hours.text = GameText.Format("营业时间 {0}", NewShopHours);
+                    string fixtures = string.Join(GameText.Translate("、"),
+                        option.Fixtures.Select(id => GameText.Translate(FurnitureCatalog.Get(id).Name)));
+                    checklist.text = GameText.Format("家具城开店清单：{0}", fixtures);
+                    description.text = option.Description;
+                    confirmationText.text = GameText.Format("确认开一家{0}", option.Name);
+                    confirm.interactable = S.RetailTypeBlocker(option.Id) == null;
+                }
+            }, closable: false, scrollContent: false);
+        }
+
+        private static void FitText(Text label, int min, int max)
+        {
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = min;
+            label.resizeTextMaxSize = max;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+
+        private static Text DetailText(Transform parent, int height, int size, Color color)
+        {
+            var text = Ui.Size(Ui.Label(parent, "", size, color: color), -1, height);
+            FitText(text, 13, size);
+            text.Tip(() => text.text);
+            return text;
         }
 
         private static string OpeningKindPortrait(string kind) => kind switch
@@ -563,6 +658,16 @@ namespace PCShopSell.Game.UI
             "secondhand" => "oldmarket:watch",
             "restaurant" => "kitchen:meal",
             _ => "pet:mid:bowl"
+        };
+
+        private static string OpeningKindSummary(string kind) => kind switch
+        {
+            "models" => "批发现货模型，限定款到漫展采购。",
+            "clothing" => "从服装批发店进货，按品类陈列。",
+            "secondhand" => "收购旧物，鉴定后定价上架。",
+            "restaurant" => "备料做菜，安排上菜和桌边收款。",
+            RetailShopTypes.Default => "从暖爪进货，宠物屋可接代养。",
+            _ => RetailShopTypes.Description(kind)
         };
 
     }

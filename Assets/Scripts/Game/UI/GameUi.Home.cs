@@ -73,13 +73,6 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        internal void StartShortcutSleep()
-        {
-            if (S.IsTimeAdvancing || _sleepTransition?.Closed == false || !S.CanSleepAt(S.CurrentPlace)) return;
-            if (CanAnimateUi) _ctrl.StartCoroutine(PlaySleepTransition(S.SleepEightHours, null));
-            else S.SleepEightHours();
-        }
-
         private Window _sleepTransition;
         internal bool ResidenceSleepTransitionActive => _sleepTransition is { Closed: false };
 

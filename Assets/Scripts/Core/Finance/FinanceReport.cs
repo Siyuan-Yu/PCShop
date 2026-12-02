@@ -18,9 +18,11 @@ namespace PCShopSell.Core.Finance
 
     public sealed class CashPeriodSummary
     {
-        public Money Income, Expense, ClosingBalance, InternalNet;
+        public Money Income, Expense, ClosingBalance, InternalIn, InternalOut;
+        public Money InternalNet => InternalIn - InternalOut;
         public Money Net => Income - Expense;
         public Money OpeningBalance => ClosingBalance - Net - InternalNet;
+        public Money FinancingIn, FinancingOut;
         public long[] IncomeDays, ExpenseDays;
         public readonly Dictionary<string, long> IncomeSources = new Dictionary<string, long>();
         public readonly Dictionary<string, long> ExpenseSources = new Dictionary<string, long>();
@@ -29,7 +31,7 @@ namespace PCShopSell.Core.Finance
     /// <summary>从账本里按天汇总，给“经营报表”画图用。</summary>
     public static class FinanceReport
     {
-        /// <summary>按入账日期汇总所有实际现金收付，内部调拨单列以便核对余额。</summary>
+        /// <summary>按入账日期汇总玩家钱包现金收付，内部调拨单列以便核对余额。</summary>
         public static CashPeriodSummary CashSummary(Ledger ledger, GameDate from, GameDate to)
         {
             int days = System.Math.Max(0, to.TotalDays - from.TotalDays + 1);
@@ -39,16 +41,23 @@ namespace PCShopSell.Core.Finance
             };
             foreach (var entry in ledger.Entries)
             {
+                if (!entry.IsPlayerCash) continue;
                 if (entry.Date > to) { result.ClosingBalance -= entry.Amount; continue; }
                 if (entry.Date < from || entry.Amount == Money.Zero) continue;
                 if (entry.BusinessKind == LedgerBusinessKind.InternalTransfer)
                 {
-                    result.InternalNet += entry.Amount;
+                    if (entry.Amount.IsPositive) result.InternalIn += entry.Amount;
+                    else result.InternalOut -= entry.Amount;
                     continue;
                 }
 
                 bool income = entry.Amount.IsPositive;
                 var amount = entry.Amount.Abs();
+                if (entry.BusinessKind == LedgerBusinessKind.Financing)
+                {
+                    if (income) result.FinancingIn += amount;
+                    else result.FinancingOut += amount;
+                }
                 int day = entry.Date.TotalDays - from.TotalDays;
                 if (income)
                 {
@@ -61,8 +70,9 @@ namespace PCShopSell.Core.Finance
                     result.ExpenseDays[day] += amount.Cents;
                 }
                 var sources = income ? result.IncomeSources : result.ExpenseSources;
-                sources.TryGetValue(entry.Category, out long previous);
-                sources[entry.Category] = previous + amount.Cents;
+                string category = entry.Category ?? "未分类";
+                sources.TryGetValue(category, out long previous);
+                sources[category] = previous + amount.Cents;
             }
             return result;
         }
@@ -74,13 +84,12 @@ namespace PCShopSell.Core.Finance
             foreach (var e in ledger.Entries)
             {
                 if (e.Date < from || e.Date > to) continue;
-                if (shopId != null && (e.Amount.IsPositive && IsOperatingSale(e)
-                    ? !IsShopSale(e, shopId, salesAccountId) : e.ShopId != shopId)) continue;
+                if (shopId != null && !MatchesShopScope(e, shopId, salesAccountId)) continue;
                 switch (e.BusinessKind)
                 {
                     case LedgerBusinessKind.Operating:
                         if (e.Amount.IsPositive) result.OperatingIn += e.Amount; else result.OperatingOut -= e.Amount;
-                        if (IsOperatingSale(e)) result.Sales += e.Amount;
+                        if (e.Amount.IsPositive && IsOperatingSale(e)) result.Sales += e.Amount;
                         if (e.ShopId == null) { if (e.Amount.IsPositive) result.UnassignedOperatingIn += e.Amount; else result.UnassignedOperatingOut -= e.Amount; }
                         break;
                     case LedgerBusinessKind.Personal: result.PersonalNet += e.Amount; break;
@@ -100,12 +109,30 @@ namespace PCShopSell.Core.Finance
 
         internal static bool IsOperatingSale(string category, LedgerAttribution attribution) =>
             attribution?.BusinessKind == LedgerBusinessKind.Operating
-            && (category == RetailCategory || category == BuildCategory || category == PetBoardingCategory
+            && (category == RetailCategory || category == BuildCategory || category == PetBoardingCategory || category == "二手车销售"
                 || attribution.TransactionKind == "销售");
+
+        public static bool IsPlayerIncomeAndSpending(LedgerEntry entry)
+        {
+            if (!entry.IsPlayerCash || entry.Amount == Money.Zero) return false;
+            if (entry.BusinessKind == LedgerBusinessKind.InternalTransfer) return false;
+            if (entry.BusinessKind == LedgerBusinessKind.Financing)
+                return entry.Amount.IsNegative && entry.Category is ("贷款利息" or "房贷利息");
+            if (entry.BusinessKind == LedgerBusinessKind.AssetInvestment)
+                return entry.Amount.IsPositive ? entry.Category is ("店长工资" or "物业租金" or "股票分红")
+                    : entry.Category == "物业维护";
+            if (entry.Category is "借款借出" or "借款已收回" or "企业清算") return false;
+            return entry.Amount.IsNegative || !(entry.Category?.EndsWith("退款", System.StringComparison.Ordinal) == true
+                || entry.Category is "退还预付租金和押金" or "账单抵扣退回" or "运费" or "维修");
+        }
 
         public static bool IsShopSale(LedgerEntry entry, string shopId, string salesAccountId) =>
             entry.Amount.IsPositive && IsOperatingSale(entry)
             && (salesAccountId == null ? entry.ShopId == shopId : entry.Attribution.SalesAccountId == salesAccountId);
+
+        public static bool MatchesShopScope(LedgerEntry entry, string shopId, string salesAccountId) =>
+            entry.Amount.IsPositive && IsOperatingSale(entry)
+                ? IsShopSale(entry, shopId, salesAccountId) : entry.ShopId == shopId;
 
         public static List<DayFinance> OperatingDaily(Ledger ledger, GameDate today, int days, string shopId = null, string salesAccountId = null)
         {

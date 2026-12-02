@@ -39,6 +39,13 @@ namespace PCShopSell.Game
             UpdateStinger(quiet);
             if (quiet)
             {
+                // A new game starts with its cinematic, so neither previous track should crossfade back in.
+                if (Ui.NewGameIntroActive && _musicTrack != null)
+                {
+                    _music?.Stop();
+                    _outgoingMusic?.Stop();
+                    _musicTrack = null;
+                }
                 if (_music != null) _music.mute = true;
                 if (_outgoingMusic != null) _outgoingMusic.mute = true;
                 _musicPresence = 0;

@@ -31,6 +31,93 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void WalletReportIgnoresCompanyCashAndSeparatesFinancingAndTransfers()
+        {
+            var from = new GameDate(7);
+            var to = new GameDate(13);
+            Money Amount(long yuan) => Money.FromYuan(yuan);
+            var ledger = new Ledger();
+            ledger.Restore(Amount(1100), new[]
+            {
+                new LedgerEntry(from, "打工", Amount(100), null, Amount(1100)),
+                new LedgerEntry(from, "零售", Amount(500), null, Amount(1100), cashAccountId: "company"),
+                new LedgerEntry(from, "贷款到账", Amount(300), null, Amount(1400)),
+                new LedgerEntry(to, "银行存入", Amount(-50), null, Amount(1350)),
+                new LedgerEntry(to, "银行取出", Amount(50), null, Amount(1400)),
+                new LedgerEntry(to.AddDays(1), "工资", Amount(-70), null, Amount(1400), cashAccountId: "company"),
+                new LedgerEntry(to.AddDays(1), "偿还贷款", Amount(-300), null, Amount(1100))
+            });
+
+            var report = FinanceReport.CashSummary(ledger, from, to);
+            Assert.AreEqual(Amount(1000), report.OpeningBalance);
+            Assert.AreEqual(Amount(1400), report.ClosingBalance);
+            Assert.AreEqual(Amount(400), report.Income);
+            Assert.AreEqual(Amount(300), report.FinancingIn);
+            Assert.AreEqual(Amount(50), report.InternalIn);
+            Assert.AreEqual(Amount(50), report.InternalOut);
+        }
+
+        [Test]
+        public void PlayerIncomeRecognizesOldWagesRentAndDividendsWithoutCountingPrincipal()
+        {
+            using var session = GameSessionTests.Make(200000);
+            var date = session.Clock.Today;
+            session.Ledger.Credit(date, "店长工资", Money.FromYuan(200), attribution: LedgerAttribution.ForAsset("company"));
+            session.Ledger.Credit(date, "物业租金", Money.FromYuan(250), attribution: LedgerAttribution.ForAsset("home"));
+            session.Ledger.Credit(date, "股票分红", Money.FromYuan(60), attribution: LedgerAttribution.ForAsset("stock"));
+            session.Ledger.Credit(date, "贷款到账", Money.FromYuan(1000));
+            session.Ledger.Credit(date, "银行取出", Money.FromYuan(300));
+            session.Ledger.Credit(date, "进货退款", Money.FromYuan(200));
+            session.Ledger.ForceDebit(date, "贷款利息", Money.FromYuan(80));
+
+            using var loaded = GameSession.Load(session.City, session.CreateSave());
+            var cash = loaded.WorkbenchPersonalCash(date, date);
+            Assert.AreEqual(Money.FromYuan(510), cash.income);
+            Assert.AreEqual(Money.FromYuan(80), cash.expense);
+        }
+
+        [Test]
+        public void FastFoodPriceSnapshotsMatchFixedMenuPrices()
+        {
+            using var session = GameSessionTests.Make(200000);
+            session.EventsEnabled = false;
+            int group = System.Array.IndexOf(GameSession.PriceGroups, GameSession.FastFoodBusiness);
+            double menuPrice = GameSession.FastFoodMenu.Average(item => (double)item.Price.Cents);
+            Assert.That(group, Is.GreaterThanOrEqualTo(0));
+            Assert.AreEqual(menuPrice, session.CurrentMarketPriceSnapshot.Prices[group]);
+
+            session.Clock.Restore(new GameDate(10), 23 * 60 + 59);
+            session.Clock.Advance(1);
+            Assert.AreEqual(menuPrice, session.PriceDays.Last().Prices[group]);
+        }
+
+        [Test]
+        public void ManagedStoreHistorySurvivesLaterSettlementClosureAndReload()
+        {
+            using var session = GameSessionTests.Make(200000);
+            session.EventsEnabled = false;
+            session.Clock.Restore(new GameDate(40), 23 * 60 + 59);
+            var save = session.CreateSave();
+            save.business.Ventures = new[]
+            {
+                new ManagedVenture
+                {
+                    Kind = "flowers", PlaceId = "tea", OpenDay = 0, LastSettledDay = 40, ReserveCents = 500000,
+                    FinanceDays = new[] { new VentureFinanceDay { Day = 1, SalesCents = 10000, WageCents = 1500 } }
+                }
+            };
+            using var loaded = GameSession.Load(session.City, save);
+            loaded.EventsEnabled = false;
+            loaded.Clock.Advance(1);
+            Assert.True(loaded.CloseVenture("tea"));
+            using var reopened = GameSession.Load(loaded.City, loaded.CreateSave());
+            var report = reopened.AssetStoreReports(new GameDate(1), new GameDate(1)).Single(r => r.Id == "tea");
+            Assert.AreEqual(10000, report.IncomeCents);
+            Assert.AreEqual(1500, report.ExpenseCents);
+            Assert.False(report.IncompleteHistory);
+        }
+
+        [Test]
         public void EconomicReportDefaultsToWeeklyAndKeepsRecordingWhenPopupIsDisabled()
         {
             using (var session = GameSessionTests.Make(200000))

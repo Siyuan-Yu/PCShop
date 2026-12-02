@@ -78,7 +78,7 @@ namespace PCShopSell.Game.UI
                 "物价" or "定价" => UiIcon.Pricing, "品牌" => UiIcon.Brand, "赛车" => UiIcon.Racing, "足球" or "青湾五人制联赛" => UiIcon.Football,
                 "现金流水" or "账本" => UiIcon.Ledger, "叫货车" => UiIcon.Truck,
                 "睡觉" => UiIcon.Sleep, "电饭锅" or "电饭煲" => UiIcon.Cooker, "冰箱" => UiIcon.Fridge,
-                "工作台" or "居家工作台" => UiIcon.Workbench, "衣柜" => UiIcon.Wardrobe, "维修" => UiIcon.Repair,
+                "工作台" or "居家工作台" or "创意工坊" => UiIcon.Workbench, "衣柜" => UiIcon.Wardrobe, "维修" => UiIcon.Repair,
                 "装机台" => UiIcon.Assembly, "车站" => UiIcon.Station, "车库" or "车行" => UiIcon.Garage,
                 "房产中介" => UiIcon.Agency, "设置" => UiIcon.Settings, "帮助" => UiIcon.Help, "关于" => UiIcon.About,
                 "读档" or "加载存档" => UiIcon.Folder, "保存游戏" or "存档" => UiIcon.Save,

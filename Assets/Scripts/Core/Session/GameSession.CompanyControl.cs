@@ -131,7 +131,8 @@ namespace PCShopSell.Core.Session
                 {
                     g.LastRetentionPayDay=day;ChangeGovernanceCash(g,-20000);
                     company.Expenses=company.Expenses.Concat(new[]{new CompanyExpense{Day=day-1,Cents=20000,Label="留任店长工资"}}).ToArray();
-                    Ledger.Credit(new GameDate(day),"店长工资",Money.FromYuan(200),GovernanceName(g.Ticker),LedgerAttribution.ForAsset(g.Ticker,"retention:pay:"+g.Ticker+":"+day));
+                    Ledger.Credit(new GameDate(day),"店长工资",Money.FromYuan(200),GovernanceName(g.Ticker),
+                        new LedgerAttribution(LedgerBusinessKind.Personal, activityId:g.Ticker, sourceEventId:"retention:pay:"+g.Ticker+":"+day, transactionKind:"工资"));
                 }
                 if(company!=null&&g.ManagerId!=PlayerShareholderId)
                 {

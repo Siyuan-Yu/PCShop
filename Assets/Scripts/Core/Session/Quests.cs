@@ -101,10 +101,10 @@ namespace PCShopSell.Core.Session
             },
             new QuestDef
             {
-                Id = "shelf", Title = "设置第一个配件货架", Target = QuestTarget.Stock,
-                Short = $"把货架设成{K("处理器或显卡")}",
-                Hint = $"顾客{K("只买货架上的货")}。",
-                Done = s => ShelvesSet(s) >= 1,
+                Id = "shelf", Title = "设置店内货架", Target = QuestTarget.Stock,
+                Short = "在库存里为每个货架选择品类",
+                Hint = "所有已摆放的货架都设好后，再继续开店教学。",
+                Done = OpeningShelvesReady,
             },
             new QuestDef
             {
@@ -216,14 +216,10 @@ namespace PCShopSell.Core.Session
         // ---------- 判断用 ----------
 
         /// <summary>开店引导所需的货架或专用经营设施是否设置完成。</summary>
-        private static int ShelvesSet(GameSession s)
+        private static bool OpeningShelvesReady(GameSession s)
         {
-            if (!s.HasShop) return 0;
-            if (s.RetailKind == "secondhand") return s.ShelvesOfKind("secondhand");
-            if (s.RetailKind == "restaurant") return GameSession.HasRestaurantDrinkShelf(s.CurrentShop) ? 1 : 0;
-            if(s.IsSpecialBusiness(s.CurrentShop))return s.SpecialFitGap(s.CurrentShop)==null?1:0;
-            if(s.RetailKind!="computer")return s.ShelfIndexes().Count(i=>s.ShelfKindAt(i)?.GiftIds.Any(id=>RetailShopTypes.Sells(s.RetailKind,id))==true);
-            return FurnitureCatalog.ShelfCategories.Count(c => s.ShelvesOfKind(ShelfKinds.ForCategory(c).Id) > 0);
+            var (configured, total, hasShopCategory) = s.OpeningShelfProgress();
+            return total > 0 && configured == total && hasShopCategory;
         }
 
         private static int StockCount(GameSession s) => s.RetailKind=="restaurant"
@@ -306,35 +302,24 @@ namespace PCShopSell.Core.Session
                     : "购买本店可售商品。可自提入库，或叫货车送到店。";
                 return purchase;
             }
+            if (source?.Id == "shelf" && s.FirstStaffingShop is OwnedShop openingShop)
+            {
+                var shelf = source.Copy();
+                shelf.Short = openingShop.RetailKind switch
+                {
+                    "restaurant" => Text("设置所有货架，至少一架摆饮料"),
+                    "secondhand" => Text("设置所有货架，至少一架摆二手转售品"),
+                    _ => Text(source.Short)
+                };
+                shelf.Progress = session =>
+                {
+                    var (configured, total, _) = session.OpeningShelfProgress();
+                    return Text("已设置 {0}/{1} 个货架", configured, total);
+                };
+                return shelf;
+            }
             if(source==null||s.RetailKind=="computer")return source;
             var q=source.Copy();
-            if (q.Id == "shelf")
-            {
-                if (s.RetailKind == "secondhand")
-                {
-                    q.Title = "设置二手转售品货架";
-                    q.Short = $"把货架设成{K("二手转售品")}";
-                    q.Hint = "在「库存」选货架，或到货架旁按 F。通过「选择摆什么」或「换品类」，选择「零售商品 → 二手转售品」。";
-                }
-                else if (s.RetailKind == "restaurant")
-                {
-                    q.Title = "设置饮料货架";
-                    q.Short = $"把货架设成{K("饮料")}";
-                    q.Hint = GameSession.RestaurantDrinkShelfHint;
-                }
-                else if (s.IsSpecialBusiness(s.CurrentShop))
-                {
-                    q.Title = "准备经营设施";
-                    q.Short = "按开店清单摆齐设施";
-                    q.Hint = "设施摆齐后才可接待顾客。";
-                }
-                else
-                {
-                    q.Title = "设置第一个商品货架";
-                    q.Short = "把货架设成与本店商品对应的品类";
-                    q.Hint = "顾客只买货架上已陈列的商品。";
-                }
-            }
             if(q.Id=="stock")
             {
                 q.Short=s.RetailKind=="restaurant"?"准备大米和配菜":s.RetailKind=="secondhand"?"准备可出售的二手商品":"准备本店品类的第一批商品";
@@ -342,7 +327,6 @@ namespace PCShopSell.Core.Session
             }
             if(s.RetailKind==PetShopCatalog.ShopKind)
             {
-                if(q.Id=="shelf") q.Short="把货架设成基础宠物用品，陈列首批商品";
                 if(q.Id=="stock") q.Short="到暖爪宠物用品批发市场补货";
                 if(q.Id=="sale" && s.OpeningPetIntakeLessonAvailable)
                     q.Short="先在柜台接待送养的主人，再完成第一笔商品结账。";

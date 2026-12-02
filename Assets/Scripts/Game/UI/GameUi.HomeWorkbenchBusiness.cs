@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Catalog;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
@@ -355,7 +356,8 @@ namespace PCShopSell.Game.UI
         private void BuildWorkbenchShopLedger(Transform parent, OwnedShop shop, PCShopSell.Core.Time.GameDate from, PCShopSell.Core.Time.GameDate to)
         {
             var body = Ui.FlatPanel(parent, "WorkbenchShopLedger", Ui.FlatCard, Ui.ButtonHot).rectTransform; Ui.VList(body, 4, 12);
-            var entries = S.Ledger.Entries.Where(e => e.ShopId == shop.Place.Id && e.BusinessKind == PCShopSell.Core.Finance.LedgerBusinessKind.Operating && e.Date >= from && e.Date <= to).ToArray();
+            var entries = S.Ledger.Entries.Where(e => e.BusinessKind == LedgerBusinessKind.Operating && e.Date >= from && e.Date <= to
+                && FinanceReport.MatchesShopScope(e, shop.Place.Id, shop.SalesAccountId)).ToArray();
             string Signed(Money m) => (m.IsNegative ? "-" : "+") + m.Abs();
             WbHeading(body, S.ShopTitle(shop) + " · 收支明细", 17);
             if (entries.Length == 0) { WbText(body, "这段时间没有经营收支。", 16, WbDim); return; }
@@ -375,22 +377,25 @@ namespace PCShopSell.Game.UI
 
         private void BuildWorkbenchReport(Transform parent, Window w)
         {
-            var range = WorkbenchDates(); var summary = S.GetCityFinance(range.from, range.to);
+            var range = WorkbenchDates();
+            var stores = WbVisibleShops().Select(shop => (Shop: shop, Finance: S.GetCityFinance(range.from, range.to, shop.Place.Id))).ToArray();
+            Money sales = Money.FromCents(stores.Sum(row => row.Finance.Sales.Cents));
+            Money expenses = Money.FromCents(stores.Sum(row => row.Finance.OperatingOut.Cents));
+            Money net = Money.FromCents(stores.Sum(row => row.Finance.OperatingNet.Cents));
             var strip = Ui.Row(parent, 66, 10); strip.name = "WorkbenchOperatingSummary";
-            WbStripCard(strip, "销售", summary.Sales.ToString()); WbStripCard(strip, "经营支出", summary.OperatingOut.ToString());
-            WbStripCard(strip, "现金净额", summary.OperatingNet.ToString(), summary.OperatingNet.IsNegative ? Ui.FlatDown : Ui.FlatUp);
+            WbStripCard(strip, "销售", sales.ToString()); WbStripCard(strip, "经营支出", expenses.ToString());
+            WbStripCard(strip, "现金净额", net.ToString(), net.IsNegative ? Ui.FlatDown : Ui.FlatUp);
             var row = Ui.Row(parent, -1, 12); Ui.Size(row, -1, -1, 1).GetComponent<LayoutElement>().flexibleHeight = 1;
-            var report = WbColumn(row, "WorkbenchShopReports", 1.2f); WbHeading(report, "门店收支");
+            var report = WbColumn(row, "WorkbenchShopReports", 1.2f); WbHeading(report, "自营门店收支");
             var list = WbScroll(report, "WorkbenchShopReportList");
             var widths = new[] { 86f, 86f, 86f };
-            foreach (var group in WbVisibleShops().GroupBy(s => s.Place.StreetId ?? "").OrderBy(g => S.City.StreetName(g.Key)))
+            foreach (var group in stores.GroupBy(store => store.Shop.Place.StreetId ?? "").OrderBy(g => S.City.StreetName(g.Key)))
             {
-                var totals = group.Select(s => S.GetCityFinance(range.from, range.to, s.Place.Id)).ToArray();
+                var totals = group.Select(store => store.Finance).ToArray();
                 WbGroupBar(list, "WorkbenchReportStreet_" + group.Key, S.City.StreetName(group.Key), group.Count() + " 家 · 销售 " + Money.FromCents(totals.Sum(t => t.Sales.Cents)) + " / 净额 " + Money.FromCents(totals.Sum(t => t.OperatingNet.Cents)), null);
                 WbTable(list, new[] { "门店", "销售", "支出", "净额" }, widths, true);
-                foreach (var shop in group)
+                foreach (var (shop, result) in group)
                 {
-                    var result = S.GetCityFinance(range.from, range.to, shop.Place.Id);
                     string shopId = shop.Place.Id; bool open = _workbenchReportShop == shopId;
                     var line = WbTable(list, new[] { (open ? "▾  " : "▸  ") + S.ShopTitle(shop) + (shop.Sim.IsOpen ? "" : " · 休息"), result.Sales.ToString(), result.OperatingOut.ToString(), result.OperatingNet.ToString() }, widths, false,
                         new[] { default(Color), default(Color), default(Color), result.OperatingNet.IsNegative ? Ui.FlatDown : Ui.FlatUp }, 32);

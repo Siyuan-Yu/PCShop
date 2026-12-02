@@ -17,8 +17,10 @@ namespace PCShopSell.Game.UI
         private bool _useNightMenuCover;
         private const float MenuLeft = .034f;
         private const float MenuButtonWidth = .24f;
+        private const float MenuInfoRight = .377f;
         public bool MainMenuOpen => _mainMenu != null && !_mainMenu.Closed;
-        internal bool SceneControlsMusic => KaraokeInputActive || _openingCinematic is { Closed: false }
+        internal bool NewGameIntroActive => _openingCinematic is { Closed: false } || _newCharacterWindow is { Closed: false };
+        internal bool SceneControlsMusic => KaraokeInputActive || NewGameIntroActive
             || (_dateWindow is { Closed: false } && _dateMelodySource != null);
         private static string L(string key) => MenuLocalization.Get(key);
 
@@ -136,7 +138,7 @@ namespace PCShopSell.Game.UI
             {
                 var record = Ui.Panel(w.Content, "MenuSaveSummary", Ui.HudTile);
                 Ui.StyleMenuPlate(record, Ui.Accent);
-                record.rectTransform.Anchor(MenuLeft, .618f, .377f, .678f);
+                record.rectTransform.Anchor(MenuLeft, .618f, MenuInfoRight, .678f);
                 var stripe = Ui.Panel(record.transform, "SummaryStripe", Ui.ButtonHot);
                 Ui.Round(stripe);
                 stripe.raycastTarget = false;
@@ -165,18 +167,15 @@ namespace PCShopSell.Game.UI
             }, UiIcon.Shop, !canResume);
             Place(canResume ? .63f : .575f, "load", () => OpenLoadMenu(_canResumeMainMenu), UiIcon.Folder, enabled: hasSaves);
             Place(.74f, "settings", OpenSettingsMenu, UiIcon.Settings);
-            if (!GameSession.FirstChapterTrial && Application.platform != RuntimePlatform.WebGLPlayer)
-            {
-                var button = Ui.Button(actions, WorkshopMenuLabel, OpenWorkshopManager, 20);
-                button.name = "MenuWorkshop";
-                ((RectTransform)button.transform).Anchor(MenuLeft + MenuButtonWidth + .012f, .17f,
-                    MenuLeft + MenuButtonWidth + .14f, .26f);
-            }
-
-            var secondary = Ui.Row(actions, 86, 14).Anchor(MenuLeft, .066f, .356f, .142f);
-            Ui.Size(MainMenuAction(secondary, "help", OpenHelpMenu, UiIcon.Help, compact: true), 0, -1, 1);
-            Ui.Size(MainMenuAction(secondary, "about", OpenAboutMenu, UiIcon.About, compact: true), 0, -1, 1);
-            Ui.Size(MainMenuAction(secondary, "quit", OpenQuitMenu, UiIcon.Door, compact: true), 0, -1, 1.20f);
+            bool showWorkshop = CanShowWorkshopMenu;
+            var secondary = Ui.Row(actions, 86, 12).Anchor(MenuLeft, .066f, showWorkshop ? MenuInfoRight : .356f, .142f);
+            secondary.name = "MenuUtilities";
+            if (showWorkshop)
+                Ui.Size(MainMenuAction(secondary, "workshop", OpenWorkshopManager, UiIcon.Workbench, compact: true),
+                    0, -1, 1.50f).name = "MenuWorkshop";
+            Ui.Size(MainMenuAction(secondary, "help", OpenHelpMenu, UiIcon.Help, compact: true), 0, -1, .90f);
+            Ui.Size(MainMenuAction(secondary, "about", OpenAboutMenu, UiIcon.About, compact: true), 0, -1, 1.25f);
+            Ui.Size(MainMenuAction(secondary, "quit", OpenQuitMenu, UiIcon.Door, compact: true), 0, -1, 1.35f);
 
             void Place(float y, string key, Action action, UiIcon icon, bool primary = false, bool enabled = true)
             {
@@ -229,12 +228,12 @@ namespace PCShopSell.Game.UI
             Ui.UseCaptionWeight(button, FontStyle.Bold);
             caption.verticalOverflow = VerticalWrapMode.Truncate;
             caption.resizeTextForBestFit = true;
-            caption.resizeTextMinSize = 24;
+            caption.resizeTextMinSize = compact ? 20 : 24;
             caption.resizeTextMaxSize = size;
 
             var artwork = Ui.Artwork(button.transform, icon);
             caption.alignment = artwork == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-            float captionLeft = artwork == null ? 12 : compact ? 66 : 140;
+            float captionLeft = artwork == null ? 12 : compact ? 59 : 140;
             caption.rectTransform.Anchor(0, 0, 1, 1, captionLeft, 4, emphasized ? 64 : 12, 4);
             if (artwork != null)
             {
@@ -250,7 +249,7 @@ namespace PCShopSell.Game.UI
                 }
                 else
                 {
-                    int iconSize = compact ? 44 : 76;
+                    int iconSize = compact ? 38 : 76;
                     float inset = compact ? 13 : 25;
                     artwork.rectTransform.Anchor(0, .5f, 0, .5f,
                         inset, -iconSize * .5f, -inset - iconSize, -iconSize * .5f);

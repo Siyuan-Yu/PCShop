@@ -12,7 +12,7 @@
 
 ## 开场、签约与招聘
 
-- 新游戏接入裁员开场 CG，画面表现公司业务受挫、裁员、离职和主角来到出租屋重新开始。影片以办公室、道具和第一人称取景为主，为日后自定义主角外貌留出空间。可按 `Esc` 或点跳过。影片缺失、解码失败或播放停滞时回到开场教学。出租屋里的饥饿引导有独立插图。[游戏内影片](../Assets/StreamingAssets/Opening/OpeningCg.mp4) · [影片预览](../output/opening-cg-preview/opening-cg-v02.mp4) · [接入代码](../Assets/Scripts/Game/UI/GameUi.OpeningCinematic.cs)
+- 新游戏接入裁员开场 CG，画面表现公司业务受挫、裁员、离职和主角来到出租屋重新开始。影片以办公室、道具和第一人称取景为主，为日后自定义主角外貌留出空间。可按 `Esc` 或点跳过。影片缺失、解码失败或播放停滞时回到开场教学。出租屋里的饥饿引导有独立插图。[游戏内影片](../Assets/StreamingAssets/Opening/OpeningCg.mp4) · [影片预览](https://github.com/Siyuan-Yu/PCShop/blob/cc5d84c7442289049c5c9d93f41096718ed9586c/output/opening-cg-preview/opening-cg-v02.mp4) · [接入代码](../Assets/Scripts/Game/UI/GameUi.OpeningCinematic.cs)
 - 云帆技术服务公司是青湾市内有实际地点的企业，并进入游戏内交易所。行业为软件服务，主营企业管理软件、实施交付和运维。证券新闻涉及签约、验收延期、云资源成本、交付标准化和缩减低毛利项目。开场 HR 在后续街区重遇仍是叙事设计项，当前源码未确认已接入专属重遇剧情。[上市公司配置](../Assets/Scripts/Core/Session/CityAssets.cs) · [证券新闻](../Assets/Scripts/Core/Session/GameSession.StockMarket.cs)
 - 普通商铺签约成功回执显示本次实付、首周租金和押金，提前签约时补交房时间。签约后可选择店型。确认租铺任务完成后，高亮家具城任务入口，随后购买设施并装修。教学暂停与高亮使用界面已有按钮。
 - 首单既可以是普通零售结账，也可以是符合条件的宠物寄养接单。柜台教学识别已到店待办理的寄养单。点结账或接待寄养后，角色走到收银台附近再执行，抵达时重新核对订单。

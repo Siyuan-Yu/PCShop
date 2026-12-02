@@ -11,8 +11,8 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private static string WorkshopMenuLabel => MenuLocalization.Current == GameLanguage.English ? "Workshop"
-            : MenuLocalization.Current == GameLanguage.Japanese ? "ワークショップ" : "创意工坊";
+        private static bool CanShowWorkshopMenu =>
+            !GameSession.FirstChapterTrial && Application.platform != RuntimePlatform.WebGLPlayer;
 
         private void OpenWorkshopManager()
         {
@@ -23,6 +23,7 @@ namespace PCShopSell.Game.UI
             string notice = null;
             OpenWindow("创意工坊", 1000, 730, window =>
             {
+                MenuTitle(window, "workshop");
                 var actions = Ui.Row(window.Content, 44, 8);
                 Ui.Size(Ui.Button(actions, "打开本地作品目录", () =>
                 {

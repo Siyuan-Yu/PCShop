@@ -132,7 +132,9 @@ namespace PCShopSell.Core.Session
             d.brandStories=_brandStories.Select(s=>s.Copy()).ToArray();
             d.hasBusiness=true;
             d.business=new BusinessSave { Debts=_supplierDebts.Select(x=>x.Copy()).ToArray(), Shipments=_directShipments.Select(x=>x.Copy()).ToArray(), Contracts=_contracts.Select(x=>x.Copy()).ToArray(),
-                Ventures=_ventures.Select(x=>x.Copy()).ToArray(),Properties=_properties.Select(x=>x.Copy()).ToArray(),Creators=_creators.Select(x=>x.Copy()).ToArray(),
+                Ventures=_ventures.Select(x=>x.Copy()).ToArray(),
+                ClosedVentureReports=_closedVentureReports.Select(x=>x.Copy()).ToArray(),
+                Properties=_properties.Select(x=>x.Copy()).ToArray(),Creators=_creators.Select(x=>x.Copy()).ToArray(),
                 HasMcn=HasMcn,RomanceId=RomanceId,ParkPlaceId=ParkPlaceId,ParkReadyDay=ParkReadyDay,NextDebtId=_nextDebtId,LastOfferWeek=_lastOfferWeek,LastBusinessDay=_lastBusinessDay,DirectAgreement=DirectAgreement,FundUnits=FundUnits,
                 HomeTier=HomeTier,HomePriceCents=HomePriceCents,HomeMortgageCents=HomeMortgageCents,HomeMonthlyPrincipalCents=HomeMonthlyPrincipalCents};
         }
@@ -148,6 +150,11 @@ namespace PCShopSell.Core.Session
             _directShipments.Clear();_directShipments.AddRange((b.Shipments??Array.Empty<DirectShipment>()).Where(x=>PartCatalog.Exists(x.PartId) && x.Count>0).Select(x=>x.Copy()));
             _contracts.Clear();_contracts.AddRange((b.Contracts??Array.Empty<EnterpriseContract>()).Select(x=>x.Copy()));
             _ventures.Clear();_ventures.AddRange((b.Ventures??Array.Empty<ManagedVenture>()).Where(x=>(City.HasPlace(x.PlaceId) || IsParkVenture(x)) && Ventures.Get(x.Kind)!=null).Select(x=>x.Copy()));
+            _closedVentureReports.Clear();
+            _closedVentureReports.AddRange((b.ClosedVentureReports ?? Array.Empty<ManagedVenture>())
+                .Where(v => v != null && !string.IsNullOrEmpty(v.PlaceId)
+                    && (City.HasPlace(v.PlaceId) || IsParkVenture(v)) && Ventures.Get(v.Kind) != null)
+                .Select(v => v.Copy()));
             _properties.Clear();_properties.AddRange((b.Properties??Array.Empty<OwnedProperty>()).Where(x=>City.HasPlace(x.PlaceId)).Select(x=>x.Copy()));
             foreach(var c in b.Creators??Array.Empty<CreatorState>()) {int i=_creators.FindIndex(x=>x.Id==c.Id);if(i>=0)_creators[i]=c.Copy();}
             _nextDebtId=Math.Max(1,b.NextDebtId);_lastOfferWeek=b.LastOfferWeek;_lastBusinessDay=b.LastBusinessDay;DirectAgreement=b.DirectAgreement;FundUnits=Math.Max(0,b.FundUnits);

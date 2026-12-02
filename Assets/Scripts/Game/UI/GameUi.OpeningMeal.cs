@@ -15,6 +15,7 @@ namespace PCShopSell.Game.UI
         public IReadOnlyList<Button> PassThroughButtons { get; set; }
         public RectTransform PassThroughArea { get; set; }
         public RectTransform PassThroughViewport { get; set; }
+        public Scrollbar PassThroughScrollbar { get; set; }
 
         public override bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
         {
@@ -23,6 +24,9 @@ namespace PCShopSell.Game.UI
             var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
             if (PassThroughButtons != null)
             {
+                if (PassThroughScrollbar != null && PassThroughScrollbar.gameObject.activeInHierarchy
+                    && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)PassThroughScrollbar.transform, screenPoint, camera))
+                    return false;
                 foreach (var button in PassThroughButtons)
                 {
                     if (button == null || !button.IsInteractable() || !button.gameObject.activeInHierarchy) continue;
@@ -285,7 +289,9 @@ namespace PCShopSell.Game.UI
         private Window _openingRenovationConfirmWindow;
         private Button _openingRenovationStartButton, _openingRenovationConfirmButton;
         private Window _openingShelfChooser;
-        private Button _openingShelfCategoryButton, _openingShelfKindOption;
+        private RectTransform _openingShelfList;
+        private readonly List<Button> _openingShelfCategoryButtons = new List<Button>();
+        private Button _openingShelfKindOption;
         private readonly Dictionary<int, Button> _openingCounterButtons = new Dictionary<int, Button>();
         private System.Action _refreshOpeningRestaurantTables;
         private (int id, RestaurantJob job)? _openingCounterPendingAction, _openingCounterRejectedAction;
@@ -327,6 +333,7 @@ namespace PCShopSell.Game.UI
             Window top = AnyModalOpen ? _windows[_windows.Count - 1] : null;
             bool recruiting = top != null && top == _openingRecruitWindow;
             bool showLesson = false;
+            bool shelfListGuide = false;
             bool staffRolesHelp = false;
             bool counterLesson = false;
             bool travelLesson = false;
@@ -375,7 +382,8 @@ namespace PCShopSell.Game.UI
             }
             else if (canShow && S.OpeningShelfTutorialPaused)
             {
-                (target, text) = OpeningShelfGuideTarget(top);
+                (target, targetArea, text) = OpeningShelfGuideTarget(top);
+                shelfListGuide = top == null && targetArea != null;
             }
             else if (canShow && _ctrl.InInterior && (top == null || top == _openingUsedDeskWindow)
                 && S.OpeningUsedDeskLessonItem() is UsedItem usedItem && !_ctrl.CheckoutPending)
@@ -446,7 +454,7 @@ namespace PCShopSell.Game.UI
             RequiredTravelGuideVisible = show && travelLesson;
             S.FocusOpeningTravelTutorial(RequiredTravelGuideVisible);
             S.FocusOpeningCounterTutorial(show && counterLesson);
-            var allowedButtons = recruiting ? _openingRecruitChoices : null;
+            var allowedButtons = recruiting ? _openingRecruitChoices : shelfListGuide ? _openingShelfCategoryButtons : null;
             SetRequiredGuideTarget(show ? target : null, show ? targetArea : null, allowedButtons);
             if (_firstUseGuideRoot != null) _firstUseGuideRoot.gameObject.SetActive(show);
             if (!show || _tutorialCanvas == null) return;
@@ -494,7 +502,8 @@ namespace PCShopSell.Game.UI
             var viewport = groupScroll != null ? groupScroll.viewport : null;
             _firstUseInputBlock.PassThroughArea = targetArea;
             _firstUseInputBlock.PassThroughViewport = viewport;
-            if (viewport != null)
+            _firstUseInputBlock.PassThroughScrollbar = shelfListGuide ? groupScroll?.verticalScrollbar : null;
+            if (viewport != null && !shelfListGuide)
             {
                 var group = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, targetArea);
                 float topGap = viewport.rect.yMax - group.max.y;
@@ -538,9 +547,10 @@ namespace PCShopSell.Game.UI
             GuideRect(_firstUseGuideFrame[2].rectTransform, hole.xMin - edge, hole.yMin - edge, edge, hole.height + edge * 2);
             GuideRect(_firstUseGuideFrame[3].rectTransform, hole.xMax, hole.yMin - edge, edge, hole.height + edge * 2);
             foreach (var frame in _firstUseGuideFrame) frame.color = color;
-            if (targetArea != null && targetArea == _openingStaffCandidates)
+            if (shelfListGuide || targetArea != null && targetArea == _openingStaffCandidates)
             {
-                const float hintWidth = 222, hintHeight = 74, gap = 16, margin = 12;
+                const float hintHeight = 74, gap = 16, margin = 12;
+                float hintWidth = shelfListGuide ? 300 : 222;
                 float left = hole.xMin - gap - hintWidth;
                 bool onLeft = left >= margin;
                 float side = onLeft ? left : hole.xMax + gap;
@@ -666,14 +676,14 @@ namespace PCShopSell.Game.UI
             return (_openingRenovationStartButton, $"点「{label}」\n进入摆放模式，布置开店设施");
         }
 
-        private (Button target, string text) OpeningShelfGuideTarget(Window top)
+        private (Button target, RectTransform area, string text) OpeningShelfGuideTarget(Window top)
         {
+            var (configured, total, _) = S.OpeningShelfProgress();
+            string progress = GameText.Format("已设置 {0}/{1} 个货架", configured, total);
             if (top != null)
             {
-                if (top != _openingShelfChooser) return (null, null);
-                string name = S.OpeningShelfTutorialKind()?.Name;
-                string explanation = S.RetailKind == "restaurant" ? "堂食顾客可以加购货架上的饮料" : "后仓有货时会自动摆上货架";
-                return (_openingShelfKindOption, $"点「{name}」设置这架货架\n{explanation}");
+                if (top != _openingShelfChooser) return (null, null, null);
+                return (_openingShelfKindOption, top.Content, GameText.Translate("为这架货架选择一个品类。") + "\n" + progress);
             }
 
             if (!DockOpen) OpenDock();
@@ -681,14 +691,15 @@ namespace PCShopSell.Game.UI
             {
                 var inventory = _tabButtons.FirstOrDefault(entry => entry.tab == ShopTab.Stock).b;
                 if (!ReferenceEquals(inventory, _requiredGuideTarget)) Canvas.ForceUpdateCanvases();
-                return (inventory, "教学暂停 · 打开「库存」，设置首个货架。");
+                return (inventory, null, GameText.Translate("打开「库存」，为所有货架设置品类。"));
             }
 
-            if (_tab != ShopTab.Stock || _openingShelfCategoryButton == null || !_openingShelfCategoryButton.gameObject.activeInHierarchy)
+            if (_tab != ShopTab.Stock || _openingShelfList == null || !_openingShelfList.gameObject.activeInHierarchy)
                 SelectTab(ShopTab.Stock);
-            RevealFirstUseDockControl(_openingShelfCategoryButton);
-            string label = S.ShelfKindAt(S.OpeningShelfTutorialIndex())?.Name ?? "选择摆什么";
-            return (_openingShelfCategoryButton, $"点「{label}」\n选择货架上要摆的商品品类");
+            var first = _openingShelfCategoryButtons.FirstOrDefault();
+            RevealFirstUseDockControl(first);
+            string instruction = configured < total ? "点任一高亮货架，设置陈列品类。" : "请至少一架陈列本店主营商品。";
+            return (first, _openingShelfList, GameText.Translate(instruction) + "\n" + progress);
         }
 
         private (Button target, string text) OpeningCounterGuideTarget(bool petIntake)

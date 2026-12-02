@@ -73,6 +73,11 @@ namespace PCShopSell.Game.UI
                 styled.ApplyFill(fill, amberSelected);
         }
 
+        internal static void DisableButtonScaleFeedback(Button button)
+        {
+            if (button is FlatStyledButton styled) styled.AnimateScaleFeedback = false;
+        }
+
         internal static void SetButtonPlate(Button button, Sprite normal, Sprite disabled)
         {
             if (button is FlatStyledButton styled) styled.SetPlate(normal, disabled);
@@ -347,6 +352,7 @@ namespace PCShopSell.Game.UI
         private sealed class FlatStyledButton : Button
         {
             public bool Quiet { get; set; }
+            public bool AnimateScaleFeedback { get; set; } = true;
             private Text _caption, _shortcutHint;
             private FontStyle? _captionWeight;
             private Image _icon;
@@ -408,7 +414,7 @@ namespace PCShopSell.Game.UI
 
             private void RefreshPressFx()
             {
-                if (!UiFx.Enabled || !IsInteractable())
+                if (!AnimateScaleFeedback || !UiFx.Enabled || !IsInteractable())
                 {
                     _fx?.SetTarget(0);
                     return;
@@ -458,7 +464,7 @@ namespace PCShopSell.Game.UI
                 _amberSelected = amberSelected;
                 RefreshStyle();
                 bool highlighted = fill == FlatRow || fill == ButtonHot;
-                if (!highlighted || !UiFx.Enabled || !isActiveAndEnabled) return;
+                if (!AnimateScaleFeedback || !highlighted || !UiFx.Enabled || !isActiveAndEnabled) return;
                 // 已有控件被切换成选中/强调：弹一下。重建出来的新标签在刚点过标签页时从略小弹出。
                 if (existing && !wasHighlighted) UiFx.Pop(transform, .08f, .26f);
                 else if (!existing && fill == FlatRow && UiFx.RecentTab) UiFx.PopIn(transform, .9f, .26f);

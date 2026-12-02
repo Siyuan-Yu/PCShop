@@ -342,6 +342,17 @@
       "zhTW": "設定"
     },
     {
+      "key": "workshop",
+      "zh": "创意工坊",
+      "ja": "ワークショップ",
+      "en": "Workshop",
+      "ko": "창작마당",
+      "es": "Taller creativo",
+      "ptBR": "Oficina",
+      "fr": "Atelier créatif",
+      "zhTW": "創意工坊"
+    },
+    {
       "key": "about",
       "zh": "关于",
       "ja": "このゲームについて",

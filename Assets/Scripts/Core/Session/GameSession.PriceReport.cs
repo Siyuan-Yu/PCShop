@@ -43,10 +43,17 @@ namespace PCShopSell.Core.Session
                 (FastFoodBusiness, "快餐"), ("vehicles", "载具"), ("smartphone", "智能手机"), (ClothingProducts.Business, "服装"),
                 ("home-price", "住宅售价"), ("home-rent", "住宅周租"), ("shop-price", "商铺售价"), ("shop-rent", "商铺周租")
             }).ToArray();
+        private static readonly string[] UpdatedPriceQuotes = { FarmBusiness, Gifts.TobaccoBusiness, FastFoodBusiness, ClothingProducts.Business };
+        private const int CurrentPriceSchema = 2;
         public static readonly string[] PriceGroups = StandardPriceCategories.Select(category => category.Name).ToArray();
         public static readonly IReadOnlyList<(string Id, string Name)> MarketPriceCategories = StandardPriceCategories
             .Concat(ModelProducts.SeriesIds.Select(series => (series, ModelPriceReportName(series)))).ToArray();
         public static int PropertyPriceGroupStart => PriceGroups.Length - 4;
+        public static bool HasComparablePriceQuote(PriceDay day, int group) => day != null
+            && (group >= StandardPriceCategories.Length || day.SchemaVersion >= CurrentPriceSchema
+                || !UpdatedPriceQuotes.Contains(StandardPriceCategories[group].Id));
+        public static bool IsWholesalePriceGroup(int group) => group < StandardPriceCategories.Length
+            && (StandardPriceCategories[group].Id == FarmBusiness || StandardPriceCategories[group].Id == ClothingProducts.Business);
         public static string ModelPriceReportName(string series) => ModelProducts.SeriesName(series) + "（模型行情）";
         private readonly List<PriceDay> _priceDays = new List<PriceDay>();
         public const double MarketPriceAlertThreshold = .05;
@@ -59,7 +66,7 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<PriceDay> PriceDays => _priceDays;
         // A live quote is separate from the daily historical snapshot.
         public PriceDay CurrentMarketPriceSnapshot => new PriceDay
-        { Day = Clock.Today.TotalDays, SchemaVersion = 1, Prices = CurrentMarketPrices(Clock.Today.TotalDays).ToArray() };
+        { Day = Clock.Today.TotalDays, SchemaVersion = CurrentPriceSchema, Prices = CurrentMarketPrices(Clock.Today.TotalDays).ToArray() };
         public EconomicReportCadence ReportCadence { get; private set; }
         public bool EconomicReportAutomatic => !Flags.Contains(EconomicReportDisabled);
         public bool EconomicReportPending { get; private set; }
@@ -107,14 +114,16 @@ namespace PCShopSell.Core.Session
         {
             var prices = PartCatalog.Categories.Select(c => PartCatalog.All.Where(p => p.Category == c)
                 .Average(p => (double)Market.PriceOf(p).Cents)).ToList();
-            prices.Add(Ingredients.All.Where(i => !FishingCatalog.HasCatchBonus(i.Id)).Select(i => (double)i.Price.Cents)
-                .Append(Pantry.RicePricePerKg.Cents).Average() * IndustryCycles.WholesaleMarketFactor(FarmBusiness, day, Market.CommoditySeed));
-            prices.Add(Gifts.All.Where(g => g.SoldAt == Gifts.TobaccoBusiness).Average(g => (double)g.Price.Cents) * IndustryCycles.WholesaleMarketFactor(Gifts.TobaccoBusiness, day, Market.CommoditySeed));
+            double WholesaleQuote(GiftDef item) =>
+                item.WholesalePrice.Scale(IndustryCycles.GoodsFactor(item, day, Market.CommoditySeed)).Cents;
+            prices.Add(Gifts.All.Where(g => g.SoldAt == FarmBusiness
+                && (g.IngredientId == null || !FishingCatalog.HasCatchBonus(g.IngredientId))).Average(WholesaleQuote));
+            prices.Add(Gifts.All.Where(g => g.SoldAt == Gifts.TobaccoBusiness).Average(g => (double)CityGoodsRetailPrice(g).Cents));
             prices.Add(FurnitureCatalog.All.Where(f => !f.Starter).Average(f => (double)f.Price.Cents));
-            prices.Add(FastFoodCatalog.All.Average(f => (double)f.Price.Cents) * IndustryCycles.WholesaleMarketFactor(FastFoodBusiness, day, Market.CommoditySeed));
+            prices.Add(FastFoodMenu.Average(f => (double)f.Price.Cents));
             prices.Add(Vehicles.All.Where(v => v.Purchasable).Average(v => (double)v.Price.Cents));
             prices.Add(PhonePrice.Cents);
-            prices.Add(ClothingProducts.All.Average(o => o.Price.Cents * IndustryCycles.GoodsFactor(o, day, Market.CommoditySeed)));
+            prices.Add(ClothingProducts.All.Average(WholesaleQuote));
             prices.AddRange(_propertyPriceFactors.Select(v => v * 10000));
             return prices;
         }
@@ -125,18 +134,20 @@ namespace PCShopSell.Core.Session
             var existing = _priceDays.FirstOrDefault(p => p.Day == day);
             if (existing != null)
             {
-                if (existing.SchemaVersion < 1)
+                if (existing.SchemaVersion < CurrentPriceSchema)
                 {
-                    existing.Prices[7] = CurrentMarketPrices(day)[7];
-                    existing.SchemaVersion = 1;
+                    var updated = CurrentMarketPrices(day);
+                    for (int i = 0; i < updated.Count; i++)
+                        if (!HasComparablePriceQuote(existing, i)) existing.Prices[i] = updated[i];
+                    existing.SchemaVersion = CurrentPriceSchema;
                 }
                 return;
             }
             var prices = CurrentMarketPrices(day);
             var yesterday = _priceDays.LastOrDefault();
-            _priceDays.Add(new PriceDay { Day = day, SchemaVersion = 1, Prices = prices.ToArray() });
+            _priceDays.Add(new PriceDay { Day = day, SchemaVersion = CurrentPriceSchema, Prices = prices.ToArray() });
             if (announceMoves && yesterday?.Day == day - 1)
-                RecordMarketPriceMoves(day, yesterday.Prices, prices, yesterday.SchemaVersion);
+                RecordMarketPriceMoves(day, yesterday, prices);
             int elapsed = day - EconomicReportAnchorDay;
             if (EconomicReportAutomatic && _priceDays.Count > 1 && elapsed > 0 && elapsed % EconomicReportPeriodDays == 0)
             {
@@ -145,7 +156,7 @@ namespace PCShopSell.Core.Session
             }
         }
 
-        private void RecordMarketPriceMoves(int day, double[] previous, List<double> current, int previousSchema = 1)
+        private void RecordMarketPriceMoves(int day, PriceDay previous, List<double> current)
         {
             var moves = new List<MarketPriceMove>();
             void Compare(string id, string name, double before, double after)
@@ -156,7 +167,8 @@ namespace PCShopSell.Core.Session
                     moves.Add(new MarketPriceMove { CategoryId = id, Name = name, Change = change });
             }
             for (int i = 0; i < StandardPriceCategories.Length; i++)
-                if (i != 7 || previousSchema >= 1) Compare(StandardPriceCategories[i].Id, StandardPriceCategories[i].Name, previous[i], current[i]);
+                if (HasComparablePriceQuote(previous, i))
+                    Compare(StandardPriceCategories[i].Id, StandardPriceCategories[i].Name, previous.Prices[i], current[i]);
 
             // Wholesale and retail prices share the model series multiplier.
             foreach (string series in ModelProducts.SeriesIds)
@@ -188,6 +200,7 @@ namespace PCShopSell.Core.Session
                 ? (EconomicReportCadence)data.economicReportCadence : EconomicReportCadence.Weekly;
             EconomicReportPending = data.weeklyPricesPending && EconomicReportAutomatic;
             MarketPriceAlertDay = data.marketPriceAlertDay;
+            bool currentAlertSchema = _priceDays.Any(p => p.Day == MarketPriceAlertDay && p.SchemaVersion >= CurrentPriceSchema);
             MarketPriceAlerts = (data.marketPriceAlerts ?? Array.Empty<MarketPriceMove>())
                 .Where(move => move != null)
                 .Select(move =>
@@ -195,11 +208,11 @@ namespace PCShopSell.Core.Session
                     string name = move.Name?.Replace("（模型批发）", "（模型行情）");
                     var category = MarketPriceCategories.FirstOrDefault(item => item.Id == move.CategoryId || item.Name == name);
                     return new MarketPriceMove { CategoryId = category.Id, Name = category.Name, Change = move.Change };
-                }).Where(move => move.CategoryId != null).ToArray();
+                }).Where(move => move.CategoryId != null && (currentAlertSchema || !UpdatedPriceQuotes.Contains(move.CategoryId))).ToArray();
             // Keep historical quotes, but compare tomorrow against today's quotes under the new rules.
             if (string.IsNullOrEmpty(data.commodityPriceSeed) && _priceDays.LastOrDefault() is PriceDay latest
                 && latest.Day == Clock.Today.TotalDays)
-                { latest.Prices = CurrentMarketPrices(latest.Day).ToArray(); latest.SchemaVersion = 1; }
+                { latest.Prices = CurrentMarketPrices(latest.Day).ToArray(); latest.SchemaVersion = CurrentPriceSchema; }
             RecordPriceDay();
         }
     }

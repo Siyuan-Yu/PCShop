@@ -909,7 +909,7 @@ namespace PCShopSell.Core.Shop
                         && FinanceReport.IsShopSale(entry, ShopId, accountId))
                         boardingRevenue += entry.Amount;
             }
-            if (TodayCustomers > 0 || boardingRevenue.IsPositive)
+            if (TodayCustomers > 0 || TodaySales.IsPositive || boardingRevenue.IsPositive)
             {
                 _day.Date = previous;
                 _day.Customers = TodayCustomers;

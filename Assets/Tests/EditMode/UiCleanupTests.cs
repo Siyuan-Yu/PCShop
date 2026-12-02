@@ -2141,6 +2141,7 @@ namespace PCShopSell.Tests
             Assert.AreEqual("place", session.CurrentQuest().Id);
             GameSessionTests.Teleport(session, "pc");
             foreach (string id in GameSession.OpeningFurniture("clothing")) session.CurrentShop.Layout.Add(new PlacedFurniture { Id = id });
+            session.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Shelf });
             Assert.AreEqual("shelf", session.CurrentQuest().Id);
             if (!matchingShortcut) session.SetCityShortcut("stall_cpu", agencySlot: false);
             if (marketClosed) session.Clock.Restore(new GameDate(18), 21 * 60 + 52); // 周五打烊
@@ -2148,8 +2149,14 @@ namespace PCShopSell.Tests
             session.VisitOpeningShelfStock();
             var shelfKind = session.OpeningShelfTutorialKind();
             Assert.NotNull(shelfKind);
-            rig.Ui.OpenShelfKindChooser(session.OpeningShelfTutorialIndex());
+            var shelves = session.ShelfIndexes();
+            rig.Ui.OpenShelfKindChooser(shelves[1]);
+            rig.Button("ShelfKind_" + shelfKind.Id).onClick.Invoke();
+            Assert.AreEqual("shelf", session.CurrentQuest().Id);
+            Assert.False(rig.Ui.RequiredTravelGuideVisible);
+            Assert.AreEqual((1, 2, true), session.OpeningShelfProgress());
 
+            rig.Ui.OpenShelfKindChooser(shelves[0]);
             rig.Button("ShelfKind_" + shelfKind.Id).onClick.Invoke();
 
             Assert.AreEqual("stock", session.CurrentQuest().Id);

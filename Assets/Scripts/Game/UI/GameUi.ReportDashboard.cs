@@ -57,24 +57,25 @@ namespace PCShopSell.Game.UI
         private void BuildCashDashboard(Transform parent, GameDate from, GameDate to, int selectedDay, Action<int> selectDay)
         {
             var cash = FinanceReport.CashSummary(S.Ledger, from, to);
-            var entries = S.Ledger.Entries.Where(e => e.Date >= from && e.Date <= to
-                && e.BusinessKind != LedgerBusinessKind.InternalTransfer).ToArray();
+            var entries = S.Ledger.Entries.Where(e => e.IsPlayerCash && e.Date >= from && e.Date <= to
+                && e.Amount != Money.Zero && e.BusinessKind != LedgerBusinessKind.InternalTransfer).ToArray();
             var cards = Ui.Row(parent, 106, 8);
-            ReportCard(cards, "现金变化", SignedReportCash(cash.Net + cash.InternalNet), "期初 " + cash.OpeningBalance + " → 期末 " + cash.ClosingBalance,
+            ReportCard(cards, "钱包现金变化", SignedReportCash(cash.Net + cash.InternalNet), "期初 " + cash.OpeningBalance + " → 期末 " + cash.ClosingBalance,
                 (cash.Net + cash.InternalNet).IsNegative ? Ui.Warn : Ui.Good);
-            ReportCard(cards, "实际收入", cash.Income.ToString(), "含经营、资产交易及借款等现金流入", Ui.Good);
-            ReportCard(cards, "实际支出", cash.Expense.ToString(), "含进货、工资、租金及生活等现金流出", Ui.Warn);
+            ReportCard(cards, "现金流入", cash.Income.ToString(), "其中融资流入 " + cash.FinancingIn, Ui.Good);
+            ReportCard(cards, "现金流出", cash.Expense.ToString(), "其中融资流出 " + cash.FinancingOut, Ui.Warn);
             var largest = entries.Where(e => e.Amount.IsNegative).OrderBy(e => e.Amount.Cents).ToArray();
             string insight = largest.Length == 0 ? "本期没有现金支出记录。" :
                 $"本期最大单笔支出：{largest[0].Date.Month}/{largest[0].Date.Day} · {largest[0].Category} · {ReportMoney(-largest[0].Amount.Cents)}。";
-            if (cash.InternalNet != Money.Zero) insight += " 内部调拨 " + SignedReportCash(cash.InternalNet) + "，单独计入余额。";
+            if (cash.InternalIn != Money.Zero || cash.InternalOut != Money.Zero)
+                insight += " 内部调拨净额 " + SignedReportCash(cash.InternalNet) + "，单列计入余额。";
             ReportText(parent, insight, 17, Ui.Accent, 36);
             var body = Ui.Row(parent, 460, 10);
             var left = ReportPanel(body, "CashOverview", 460, 1.65f);
             var right = ReportPanel(body, "CashDetails", 460);
             ReportText(left, "每日收支", 18, Ui.Accent, 28);
-            ReportText(left, "<color=#" + ColorUtility.ToHtmlStringRGB(Ui.Good) + ">● 收入</color>                         <color=#"
-                + ColorUtility.ToHtmlStringRGB(Ui.Warn) + ">● 支出</color>   / 元", 14, Ui.Dim, 20);
+            ReportText(left, "<color=#" + ColorUtility.ToHtmlStringRGB(Ui.Good) + ">● 流入</color>                         <color=#"
+                + ColorUtility.ToHtmlStringRGB(Ui.Warn) + ">● 流出</color>   / 元", 14, Ui.Dim, 20);
             var chart = Ui.Size(Ui.Rect(left, "EconomicCashTrend"), -1, 160).gameObject.AddComponent<AssetTrendGraphic>();
             chart.Tip("点击柱状图查看当天");
             chart.DaySelected = selectDay;
@@ -93,7 +94,8 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(list, 32, 4);
                 Ui.Trim(row, "ReportRowRule", Ui.FlatCardEdge, 0);
-                Ui.Size(Ui.Button(row, report.Name, () => OpenAssetSources(new[] { report }, from, to), 15), 0, 32, 1);
+                string label = report.IncompleteHistory ? report.Name + " · 记录不全" : report.Name;
+                Ui.Size(Ui.Button(row, label, () => OpenAssetSources(new[] { report }, from, to), 15), 0, 32, 1);
                 ReportCell(row, ReportMoney(report.IncomeCents), 108, Ui.Good);
                 ReportCell(row, ReportMoney(report.ExpenseCents), 108, Ui.Warn);
                 ReportCell(row, SignedReportCash(Money.FromCents(report.IncomeCents - report.ExpenseCents)), 108,
@@ -116,7 +118,7 @@ namespace PCShopSell.Game.UI
             var date = new GameDate(day);
             ReportText(right, $"{date.Month}/{date.Day} · 当天明细", 19, Ui.Accent, 30);
             int index = day - from.TotalDays;
-            ReportText(right, "收入 " + ReportMoney(cash.IncomeDays[index]) + "    支出 " + ReportMoney(cash.ExpenseDays[index]), 16);
+            ReportText(right, "流入 " + ReportMoney(cash.IncomeDays[index]) + "    流出 " + ReportMoney(cash.ExpenseDays[index]), 16);
             var daily = entries.Where(e => e.Date.TotalDays == day).OrderByDescending(e => Math.Abs(e.Amount.Cents)).ToArray();
             Transform detail = daily.Length > 4 ? Ui.Scroll(right, 124) : right;
             foreach (var e in daily)
@@ -126,12 +128,12 @@ namespace PCShopSell.Game.UI
                 ReportCell(row, SignedReportCash(e.Amount), 140, e.Amount.IsNegative ? Ui.Warn : Ui.Good);
             }
             if (daily.Length == 0) ReportText(detail, "当天没有收支记录。", 16, Ui.Dim);
-            ReportText(parent, "现金差额包含进货、资产交易与借还款，不等于经营利润。门店明细保留各项成本分类。", 15, Ui.Dim, 28);
+            ReportText(parent, "钱包流入和流出按实际收付统计，内部调拨单列。门店收支按各门店账户统计。", 15, Ui.Dim, 28);
         }
 
         private double? ReportPriceValue(PriceDay day, int group)
         {
-            if (day == null || (group == 7 && day.SchemaVersion < 1)) return null;
+            if (!GameSession.HasComparablePriceQuote(day, group)) return null;
             // Series indices are reproducible from the day and the saved commodity seed.
             if (IsModelPriceGroup(group))
                 return IndustryCycles.ModelFactor(ModelPriceSeries(group), day.Day, S.Market.CommoditySeed) * 100;
@@ -156,7 +158,8 @@ namespace PCShopSell.Game.UI
             var history = S.PriceDays;
             var alertSnapshot = live && state.AlertDay.HasValue && state.AlertDay.Value < S.Clock.Today.TotalDays
                 ? history.FirstOrDefault(d => d.Day == state.AlertDay.Value) : null;
-            var current = live ? alertSnapshot ?? S.CurrentMarketPriceSnapshot : history.LastOrDefault(d => d.Day >= start && d.Day <= end);
+            var current = live ? alertSnapshot ?? S.CurrentMarketPriceSnapshot
+                : end == S.Clock.Today.TotalDays ? S.CurrentMarketPriceSnapshot : history.FirstOrDefault(d => d.Day == end);
             if (current == null) { ReportText(parent, "本期暂无价格记录。", 18, Ui.Dim); return; }
             // Do not substitute an arbitrarily old observation for a missing previous close.
             var baseline = history.FirstOrDefault(d => d.Day == (live ? current.Day - 1 : start - 1));
@@ -245,7 +248,9 @@ namespace PCShopSell.Game.UI
                 ReportText(right, ReportPriceGroupName(selected), 21, Ui.Accent, 26);
                 ReportText(right, PriceQuote(current, selected), 28, Ui.Accent, 30).fontStyle = FontStyle.Bold;
                 ReportText(right, isModel ? "系列价格指数 · 100 = 基准价 · 同系列一起涨跌"
-                    : IsPropertyPriceGroup(selected) ? "挂牌指数 · 100 = 基准水平" : "品类参考均价 · 非单件商品成交价", 14, Ui.Dim, 20);
+                    : IsPropertyPriceGroup(selected) ? "挂牌指数 · 100 = 基准水平"
+                    : GameSession.IsWholesalePriceGroup(selected) ? "标准批发均价 · 供货条件以供应商为准"
+                    : "零售参考均价 · 按品类统计", 14, Ui.Dim, 20);
                 var points = history.Where(d => d.Day >= (live ? Math.Max(0, current.Day - 29) : start - 1) && d.Day <= current.Day
                     && d.Day != current.Day).Append(current)
                     .Select(d => (d.Day, Value: ReportPriceValue(d, selected)))

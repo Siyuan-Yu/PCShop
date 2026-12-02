@@ -112,6 +112,7 @@ namespace PCShopSell.Core.Session
         public DirectShipment[] Shipments;
         public EnterpriseContract[] Contracts;
         public ManagedVenture[] Ventures;
+        public ManagedVenture[] ClosedVentureReports;
         public OwnedProperty[] Properties;
         public CreatorState[] Creators;
         public int NextDebtId = 1, LastOfferWeek = -1, LastBusinessDay = -1, HomeTier;

@@ -150,8 +150,11 @@ namespace PCShopSell.Core.Session
                 if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
                 else Flags.Add(QuestCompletionNoticePrefix + quest.Id);
             }
-            string reward = quest.RewardText(this, formatCash: cash => PresentText(NoticeRenderer, (FormattableString)$"现金 {cash}"));
-            SayFormatted($"任务完成「{quest.Title}」，奖励 {reward}。");
+            if (newReward)
+            {
+                string reward = quest.RewardText(this, formatCash: cash => PresentText(NoticeRenderer, (FormattableString)$"现金 {cash}"));
+                SayFormatted($"任务完成「{quest.Title}」，奖励 {reward}。");
+            }
             return true;
         }
 
@@ -177,6 +180,7 @@ namespace PCShopSell.Core.Session
             MigrateOpeningStockProgress();
             MigrateSecondhandShelfProgress();
             MigrateRestaurantShelfProgress();
+            MigrateOpeningShelfSetup();
             // Ignore the old directory's arbitrary selection/skip state, preserving real achievements.
             Flags.RemoveWhere(f => f.StartsWith("tutorial:track:", StringComparison.Ordinal) || f.StartsWith("tutorial:defer:", StringComparison.Ordinal));
             // Observe every milestone, including out-of-order achievements; all flags use the existing save format.

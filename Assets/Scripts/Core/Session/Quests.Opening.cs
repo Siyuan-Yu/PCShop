@@ -229,6 +229,52 @@ namespace PCShopSell.Core.Session
         }
 
         private const string OpeningShelfStockSeen = "tutorial:opening-shelf-stock";
+        private const string OpeningShelfSetupMigrationFlag = "tutorial:opening-all-shelves-checked";
+
+        public (int Configured, int Total, bool HasShopCategory) OpeningShelfProgress()
+        {
+            var shop = FirstStaffingShop;
+            if (shop == null) return default;
+            int configured = 0, total = 0;
+            bool hasShopCategory = false;
+            foreach (var item in shop.Layout)
+            {
+                if (FurnitureCatalog.Get(item.Id)?.Fixture != FixtureKind.Shelf) continue;
+                total++;
+                var kind = ShelfKinds.Get(item.Item);
+                if (kind == null) continue;
+                configured++;
+                hasShopCategory |= OpeningShelfMatchesShop(shop, kind);
+            }
+            return (configured, total, hasShopCategory);
+        }
+
+        public bool OpeningShelfMatchesShop(ShelfKind kind) => FirstStaffingShop is OwnedShop shop
+            && OpeningShelfMatchesShop(shop, kind);
+
+        private bool OpeningShelfMatchesShop(OwnedShop shop, ShelfKind kind) => shop.RetailKind switch
+        {
+            "restaurant" => kind.Id == "drink",
+            "secondhand" => kind.Id == "secondhand",
+            "computer" => kind.IsParts,
+            _ => kind.GiftIds.Any(id => RetailShopTypes.Sells(shop.RetailKind, id)
+                || Workshop.Shop(shop.WorkshopKind)?.products.Contains(id) == true)
+        };
+
+        private void MigrateOpeningShelfSetup()
+        {
+            if (OpeningGuidesFinished || QuestCompleted("sale") || !QuestCompleted("place")
+                || OpeningRewardKind("rent") != null || Flags.Contains(OpeningShelfSetupMigrationFlag)
+                || FirstStaffingShop is not OwnedShop shop || IsDedicatedVenue(shop.Place)
+                || !RetailShopTypes.All.Contains(shop.RetailKind)) return;
+
+            var (configured, total, hasShopCategory) = OpeningShelfProgress();
+            if (total == 0) return;
+            Flags.Add(OpeningShelfSetupMigrationFlag);
+            if (configured == total && hasShopCategory) return;
+            Flags.Remove("tutorial:shelf");
+            Flags.Remove(QuestCompletionNoticePrefix + "shelf");
+        }
 
         public bool OpeningShelfTutorialPaused => !QuestCompleted("shelf") && !QuestCompleted("sale")
             && QuestCompleted("place") && CanPauseForTutorial && InPlayerShop && !InLayoutHistoryPlace
@@ -242,14 +288,6 @@ namespace PCShopSell.Core.Session
             if (OpeningShelfTutorialPaused) Flags.Add(OpeningShelfStockSeen);
         }
 
-        public int OpeningShelfTutorialIndex()
-        {
-            var shelves = ShelfIndexes();
-            foreach (int index in shelves)
-                if (ShelfKindAt(index) == null) return index;
-            return shelves.Count == 0 ? -1 : shelves[0];
-        }
-
         public ShelfKind OpeningShelfTutorialKind()
         {
             if (RetailKind == "restaurant") return ShelfKinds.Get("drink");
@@ -258,9 +296,9 @@ namespace PCShopSell.Core.Session
                 return ShelfKinds.PartKinds.FirstOrDefault(kind => PartCatalog.InCategory(kind.Category)
                     .Any(part => PlayerShop.Stock.CountAll(part) > 0)) ?? ShelfKinds.Get("cpu");
 
-            var categories = ShelfKinds.GoodsKinds.Where(kind => kind.GiftIds.Any(id => RetailShopTypes.Sells(RetailKind, id)));
-            return categories.FirstOrDefault(kind => kind.GiftIds.Any(id => RetailShopTypes.Sells(RetailKind, id)
-                && PlayerShop.Stock.GoodsCount(id) > 0)) ?? categories.FirstOrDefault();
+            var categories = ShelfKinds.GoodsKinds.Where(OpeningShelfMatchesShop);
+            return categories.FirstOrDefault(kind => kind.GiftIds.Any(id => PlayerShop.Stock.GoodsCount(id) > 0))
+                ?? categories.FirstOrDefault();
         }
 
         private const string OpeningCounterTabSeen = "tutorial:opening-counter-tab-confirmed";

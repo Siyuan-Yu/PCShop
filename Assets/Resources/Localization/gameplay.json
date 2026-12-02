@@ -3576,6 +3576,105 @@
       "zhTW": "請到房仲選「委託店長開店」"
     },
     {
+      "key": "shop.choose.tabs.retail",
+      "zh": "零售",
+      "en": "Retail",
+      "ja": "小売",
+      "ko": "소매",
+      "es": "Comercio",
+      "ptBR": "Varejo",
+      "fr": "Commerce",
+      "zhTW": "零售"
+    },
+    {
+      "key": "shop.choose.tabs.workshop",
+      "zh": "工坊店型",
+      "en": "Workshop",
+      "ja": "ワークショップ",
+      "ko": "창작마당",
+      "es": "Workshop",
+      "ptBR": "Oficina",
+      "fr": "Workshop",
+      "zhTW": "工作坊店型"
+    },
+    {
+      "key": "shop.choose.traffic",
+      "zh": "预计每日入店约 {0:N0} 人",
+      "en": "About {0:N0} visitors a day",
+      "ja": "来店見込みは1日約{0:N0}人",
+      "ko": "하루 예상 방문 약 {0:N0}명",
+      "es": "Unas {0:N0} visitas al día",
+      "ptBR": "Cerca de {0:N0} visitas por dia",
+      "fr": "Environ {0:N0} visites par jour",
+      "zhTW": "預估每天約 {0:N0} 人到店"
+    },
+    {
+      "key": "shop.choose.opening_hours",
+      "zh": "营业时间 {0}",
+      "en": "Hours {0}",
+      "ja": "営業時間 {0}",
+      "ko": "영업시간 {0}",
+      "es": "Horario {0}",
+      "ptBR": "Horário {0}",
+      "fr": "Horaires {0}",
+      "zhTW": "營業時間 {0}"
+    },
+    {
+      "key": "shop.choose.brief.models",
+      "zh": "批发现货模型，限定款到漫展采购。",
+      "en": "Buy stock models wholesale and pick up limited editions at conventions.",
+      "ja": "在庫品は卸売で、限定品はイベントで仕入れます。",
+      "ko": "일반 모델은 도매로, 한정판은 행사장에서 매입해요.",
+      "es": "Compra modelos al por mayor y consigue las ediciones limitadas en convenciones.",
+      "ptBR": "Compre modelos no atacado e busque edições limitadas em convenções.",
+      "fr": "Achetez les modèles en gros et les éditions limitées en convention.",
+      "zhTW": "批發現貨模型，限定款到漫展採購。"
+    },
+    {
+      "key": "shop.choose.brief.clothing",
+      "zh": "从服装批发店进货，按品类陈列。",
+      "en": "Buy clothes wholesale and display them by category.",
+      "ja": "問屋で衣類を仕入れ、種類別に陳列します。",
+      "ko": "옷을 도매로 매입해 품목별로 진열해요.",
+      "es": "Compra ropa al por mayor y exhíbela por categorías.",
+      "ptBR": "Compre roupas no atacado e exponha por categoria.",
+      "fr": "Achetez les vêtements en gros et présentez-les par catégorie.",
+      "zhTW": "從服裝批發店進貨，按品類陳列。"
+    },
+    {
+      "key": "shop.choose.brief.secondhand",
+      "zh": "收购旧物，鉴定后定价上架。",
+      "en": "Buy, appraise and price secondhand goods for sale.",
+      "ja": "中古品を買い取り、鑑定して値付けし、店頭に並べます。",
+      "ko": "중고품을 매입하고 감정한 뒤 가격을 정해 진열해요.",
+      "es": "Compra, tasa y pon a la venta artículos de segunda mano.",
+      "ptBR": "Compre, avalie e precifique itens usados para venda.",
+      "fr": "Achetez, estimez et mettez en vente des objets d’occasion.",
+      "zhTW": "收購舊物，鑑定後定價上架。"
+    },
+    {
+      "key": "shop.choose.brief.restaurant",
+      "zh": "备料做菜，安排上菜和桌边收款。",
+      "en": "Prepare dishes, serve guests and take payment at the table.",
+      "ja": "仕込みと調理をして、配膳とテーブル会計を行います。",
+      "ko": "재료를 손질해 요리하고, 서빙과 테이블 계산을 해요.",
+      "es": "Prepara platos, atiende a los clientes y cobra en la mesa.",
+      "ptBR": "Prepare os pratos, sirva os clientes e cobre na mesa.",
+      "fr": "Préparez les plats, servez les clients et encaissez à table.",
+      "zhTW": "備料做菜，安排上菜和桌邊收款。"
+    },
+    {
+      "key": "shop.choose.brief.pet",
+      "zh": "从暖爪进货，宠物屋可接代养。",
+      "en": "Stock pet supplies from Warm Paws and offer pet boarding.",
+      "ja": "ぬくもりの足あとから仕入れ、ペットを預かります。",
+      "ko": "웜파우에서 용품을 들여오고 반려동물 돌봄을 제공해요.",
+      "es": "Compra suministros en Patas Cálidas y ofrece alojamiento para mascotas.",
+      "ptBR": "Compre na Patas Quentes e hospede animais de estimação.",
+      "fr": "Approvisionnez-vous chez Pattes Douces et proposez une pension pour animaux.",
+      "zhTW": "從暖爪進貨，寵物屋可接代養。"
+    },
+    {
       "key": "shop.choose.hours",
       "zh": "新店 {0} · 预计每日入店约 {1:N0} 人",
       "en": "Hours {0} · About {1:N0} visitors a day",
@@ -7061,6 +7160,127 @@
       "ptBR": "Os clientes só compram o que estiver exposto.",
       "fr": "Les clients achètent uniquement les produits en rayon.",
       "zhTW": "顧客只會購買已上架的商品。"
+    },
+    {
+      "key": "quest.shelf.setup.title",
+      "zh": "设置店内货架",
+      "en": "Set up the shop shelves",
+      "ja": "店の棚を設定する",
+      "ko": "매장 진열대 설정",
+      "es": "Configura las estanterías",
+      "ptBR": "Configure as prateleiras",
+      "fr": "Configurez les rayons",
+      "zhTW": "設定店內貨架"
+    },
+    {
+      "key": "quest.shelf.setup.short",
+      "zh": "在库存里为每个货架选择品类",
+      "en": "In Stock, choose a category for each shelf.",
+      "ja": "在庫画面で棚ごとに品目を選ぶ。",
+      "ko": "재고에서 각 진열대의 품목을 고르세요.",
+      "es": "En Inventario, elige una categoría para cada estantería.",
+      "ptBR": "No Estoque, escolha uma categoria para cada prateleira.",
+      "fr": "Dans Stock, choisissez une catégorie pour chaque rayon.",
+      "zhTW": "在庫存裡為每個貨架選擇品類"
+    },
+    {
+      "key": "quest.shelf.setup.hint",
+      "zh": "所有已摆放的货架都设好后，再继续开店教学。",
+      "en": "Set up every placed shelf to continue the tutorial.",
+      "ja": "設置した棚をすべて設定すると、開店チュートリアルが進みます。",
+      "ko": "배치한 진열대를 모두 설정하면 개점 안내가 이어집니다.",
+      "es": "Configura todas las estanterías colocadas para continuar.",
+      "ptBR": "Configure todas as prateleiras instaladas para continuar.",
+      "fr": "Configurez tous les rayons installés pour continuer.",
+      "zhTW": "所有已擺放的貨架都設好後，再繼續開店教學。"
+    },
+    {
+      "key": "quest.shelf.setup.progress",
+      "zh": "已设置 {0}/{1} 个货架",
+      "en": "Shelves set up: {0}/{1}",
+      "ja": "設定済みの棚：{0}/{1}",
+      "ko": "설정한 진열대 {0}/{1}개",
+      "es": "Estanterías listas: {0}/{1}",
+      "ptBR": "Prateleiras prontas: {0}/{1}",
+      "fr": "Rayons configurés : {0}/{1}",
+      "zhTW": "已設定 {0}/{1} 個貨架"
+    },
+    {
+      "key": "quest.shelf.setup.drink",
+      "zh": "设置所有货架，至少一架摆饮料",
+      "en": "Set up every shelf. Use at least one for drinks.",
+      "ja": "すべての棚を設定し、1つ以上を飲み物用にする。",
+      "ko": "모든 진열대를 설정하고 하나 이상은 음료용으로 지정하세요.",
+      "es": "Configura todas las estanterías. Dedica al menos una a bebidas.",
+      "ptBR": "Configure todas as prateleiras. Reserve pelo menos uma para bebidas.",
+      "fr": "Configurez tous les rayons, dont au moins un pour les boissons.",
+      "zhTW": "設定所有貨架，至少一架擺飲料"
+    },
+    {
+      "key": "quest.shelf.setup.resale",
+      "zh": "设置所有货架，至少一架摆二手转售品",
+      "en": "Set up every shelf. Use at least one for secondhand goods.",
+      "ja": "すべての棚を設定し、1つ以上を中古品用にする。",
+      "ko": "모든 진열대를 설정하고 하나 이상은 중고품용으로 지정하세요.",
+      "es": "Configura todas las estanterías. Dedica al menos una a artículos usados.",
+      "ptBR": "Configure todas as prateleiras. Reserve pelo menos uma para produtos usados.",
+      "fr": "Configurez tous les rayons, dont au moins un pour les articles d’occasion.",
+      "zhTW": "設定所有貨架，至少一架擺二手轉售品"
+    },
+    {
+      "key": "quest.shelf.setup.pick",
+      "zh": "为这架货架选择一个品类。",
+      "en": "Choose a category for this shelf.",
+      "ja": "この棚の品目を選んでください。",
+      "ko": "이 진열대의 품목을 고르세요.",
+      "es": "Elige una categoría para esta estantería.",
+      "ptBR": "Escolha uma categoria para esta prateleira.",
+      "fr": "Choisissez une catégorie pour ce rayon.",
+      "zhTW": "為這架貨架選擇一個品類。"
+    },
+    {
+      "key": "quest.shelf.setup.open_stock",
+      "zh": "打开「库存」，为所有货架设置品类。",
+      "en": "Open Stock to set up every shelf.",
+      "ja": "「在庫」を開き、すべての棚の品目を設定してください。",
+      "ko": "「재고」를 열어 모든 진열대의 품목을 설정하세요.",
+      "es": "Abre Inventario para configurar todas las estanterías.",
+      "ptBR": "Abra o Estoque para configurar todas as prateleiras.",
+      "fr": "Ouvrez Stock pour configurer tous les rayons.",
+      "zhTW": "打開「庫存」，為所有貨架設定品類。"
+    },
+    {
+      "key": "quest.shelf.setup.select",
+      "zh": "点任一高亮货架，设置陈列品类。",
+      "en": "Select any highlighted shelf to choose its category.",
+      "ja": "強調表示された棚を選び、品目を設定してください。",
+      "ko": "강조된 진열대를 골라 품목을 설정하세요.",
+      "es": "Selecciona cualquier estantería resaltada para elegir su categoría.",
+      "ptBR": "Selecione uma prateleira destacada para escolher a categoria.",
+      "fr": "Sélectionnez un rayon en surbrillance pour choisir sa catégorie.",
+      "zhTW": "點任一高亮貨架，設定陳列品類。"
+    },
+    {
+      "key": "quest.shelf.setup.match",
+      "zh": "请至少一架陈列本店主营商品。",
+      "en": "Use at least one shelf for your shop’s main goods.",
+      "ja": "お店の主力商品を置く棚を1つ以上設定してください。",
+      "ko": "매장의 주력 상품용 진열대를 하나 이상 지정하세요.",
+      "es": "Dedica al menos una estantería a los productos principales de la tienda.",
+      "ptBR": "Reserve uma prateleira para os produtos principais da loja.",
+      "fr": "Réservez au moins un rayon aux produits principaux du commerce.",
+      "zhTW": "請至少一架陳列本店主營商品。"
+    },
+    {
+      "key": "quest.shelf.setup.match_options",
+      "zh": "至少一架要陈列本店主营商品，请从可用品类中选择。",
+      "en": "Choose an available category for your shop’s main goods.",
+      "ja": "お店の主力商品を並べるため、選択可能な品目から選んでください。",
+      "ko": "매장 주력 상품을 진열할 수 있는 품목을 선택하세요.",
+      "es": "Elige una categoría disponible para los productos principales de la tienda.",
+      "ptBR": "Escolha uma categoria disponível para os produtos principais da loja.",
+      "fr": "Choisissez une catégorie disponible pour les produits principaux du commerce.",
+      "zhTW": "至少一架要陳列本店主營商品，請從可用品類中選擇。"
     },
     {
       "key": "quest.stock.parts.short",

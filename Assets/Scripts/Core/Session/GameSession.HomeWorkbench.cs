@@ -127,8 +127,7 @@ namespace PCShopSell.Core.Session
         }
         public (Money income,Money expense) WorkbenchPersonalCash(GameDate from,GameDate to)
         {
-            var entries=Ledger.Entries.Where(e=>e.CashAccountId==null&&e.Date>=from&&e.Date<=to && e.BusinessKind!=LedgerBusinessKind.InternalTransfer
-                && e.BusinessKind!=LedgerBusinessKind.AssetInvestment && e.BusinessKind!=LedgerBusinessKind.Financing);
+            var entries=Ledger.Entries.Where(e=>e.Date>=from&&e.Date<=to && FinanceReport.IsPlayerIncomeAndSpending(e));
             return (Money.FromCents(entries.Where(e=>e.Amount.IsPositive).Sum(e=>e.Amount.Cents)),Money.FromCents(-entries.Where(e=>e.Amount.IsNegative).Sum(e=>e.Amount.Cents)));
         }
         public bool SetWorkbenchHours(string shopId,int openHour,int closeHour,bool allDay)

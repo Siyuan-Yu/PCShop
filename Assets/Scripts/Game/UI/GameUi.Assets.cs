@@ -224,6 +224,8 @@ namespace PCShopSell.Game.UI
                 w.TitleText.text = GameText.Translate("门店收支来源");
                 string title = scope.Length == 1 ? AssetReportName(scope[0]) : GameText.Format("所选{0}家门店", scope.Length);
                 Line(w.Content, title + " · " + AssetReportDate(from) + "—" + AssetReportDate(to), 20, Ui.Accent);
+                if (scope.Any(report => report.IncompleteHistory))
+                    Line(w.Content, GameText.Translate("部分托管结算记录缺失，金额仅合计留存的记录。"), 16, Ui.Warn);
                 foreach (bool income in new[] { true, false })
                 {
                     var sources = MergeAssetSources(scope, income);

@@ -177,7 +177,7 @@ namespace PCShopSell.Game.UI
                 foreach (bool income in new[] { true, false })
                 {
                     var sources = income ? cash.IncomeSources : cash.ExpenseSources;
-                    Line(w.Content, (income ? "总收入 " + cash.Income : "总支出 " + cash.Expense),
+                    Line(w.Content, (income ? "钱包流入 " + cash.Income : "钱包流出 " + cash.Expense),
                         21, income ? Ui.Good : AssetTrendGraphic.ExpenseColor);
                     if (sources.Count == 0) Line(w.Content, "本期暂无记录。", 17, Ui.Dim);
                     foreach (var source in sources.OrderByDescending(s => s.Value))
@@ -187,6 +187,8 @@ namespace PCShopSell.Game.UI
                         Ui.Size(Ui.Label(row, Money.FromCents(source.Value).ToString(), 17, TextAnchor.MiddleRight), 160, 30);
                     }
                 }
+                if (cash.InternalIn != Money.Zero || cash.InternalOut != Money.Zero)
+                    Line(w.Content, $"内部调拨 · 转入 {cash.InternalIn} · 转出 {cash.InternalOut}", 17, Ui.Dim);
             });
         }
 

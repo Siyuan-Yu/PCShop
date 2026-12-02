@@ -15,6 +15,7 @@ namespace PCShopSell.Core.Finance
         public Money BalanceAfter { get; }
         public string EntryId { get; }
         public string CashAccountId { get; }
+        public bool IsPlayerCash => string.IsNullOrEmpty(CashAccountId);
         public LedgerAttribution Attribution { get; }
         public string ShopId => Attribution?.ShopId;
         public string SourceEventId => Attribution?.SourceEventId;

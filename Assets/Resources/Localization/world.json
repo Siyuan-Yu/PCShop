@@ -474,15 +474,15 @@
       "zhTW": "{0}片區"
     },
     {
-      "key": "world.travel.auto_sleep",
-      "zh": "走到床边后自动睡 8 小时",
-      "en": "Sleep for 8 hours on reaching the bed.",
-      "ja": "ベッドに着くと自動で8時間眠ります。",
-      "ko": "침대까지 가면 자동으로 8시간 잡니다.",
-      "es": "Al llegar a la cama, dormirás 8 horas.",
-      "ptBR": "Ao chegar à cama, você dormirá 8 horas.",
-      "fr": "Vous dormirez 8 h en arrivant au lit.",
-      "zhTW": "走到床邊後會自動睡 8 小時。"
+      "key": "world.travel.choose_sleep_duration",
+      "zh": "走到床边后选择睡多久",
+      "en": "Choose how long to sleep when you reach the bed.",
+      "ja": "ベッドに着いたら睡眠時間を選べます。",
+      "ko": "침대에 도착하면 수면 시간을 선택할 수 있어요.",
+      "es": "Al llegar a la cama, elige cuánto tiempo dormir.",
+      "ptBR": "Ao chegar à cama, escolha por quanto tempo dormir.",
+      "fr": "Choisissez la durée de votre sommeil en arrivant au lit.",
+      "zhTW": "走到床邊後選擇睡多久"
     },
     {
       "key": "world.travel.duration",

@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "key": "shop.report.partial_managed_history",
+      "zh": "部分托管结算记录缺失，金额仅合计留存的记录。",
+      "en": "Some managed-store records are missing. Totals reflect the available records.",
+      "ja": "一部の委託店舗の精算記録がありません。残っている記録のみを集計しています。",
+      "ko": "일부 위탁 매장의 정산 기록이 누락되어 남아 있는 기록만 합산했어요.",
+      "es": "Faltan algunos registros de tiendas delegadas. Los totales reflejan los registros disponibles.",
+      "ptBR": "Faltam alguns registros de lojas gerenciadas. Os totais consideram os registros disponíveis.",
+      "fr": "Il manque des relevés de magasins en gestion déléguée. Les totaux reprennent les relevés disponibles.",
+      "zhTW": "部分委託經營的結算紀錄缺失，金額只合計留存的紀錄。"
+    },
+    {
       "key": "shop.counter.wait.late",
       "zh": "已等 {0:0} 秒，请尽快结账",
       "en": "Waiting {0:0}s · Ring them up soon",

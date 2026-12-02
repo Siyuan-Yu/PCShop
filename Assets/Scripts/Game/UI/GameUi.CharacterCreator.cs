@@ -19,6 +19,7 @@ namespace PCShopSell.Game.UI
             "原款点眼 圆点眼 小圆眼 宽椭圆 细椭圆 长竖眼 短竖眼 微上挑 微下垂 杏仁眼 窄弧眼 豆形眼".Split(' ')
         };
         private static Font _latinSignatureFont, _chineseSignatureFont, _japaneseSignatureFont;
+        private Window _newCharacterWindow;
 
         private static Text SignatureLabel(Transform parent, string name)
         {
@@ -60,9 +61,17 @@ namespace PCShopSell.Game.UI
             label.text = name;
         }
 
-        internal void CreateCharacter(Action<PlayerIdentity> begin) => OpenCharacterEditor(new PlayerIdentity(), begin);
+        internal void CreateCharacter(Action<PlayerIdentity> begin)
+        {
+            var window = OpenCharacterEditor(new PlayerIdentity(), begin);
+            _newCharacterWindow = window;
+            window.OnClosed += () =>
+            {
+                if (_newCharacterWindow == window) _newCharacterWindow = null;
+            };
+        }
 
-        private void OpenCharacterEditor(PlayerIdentity draft, Action<PlayerIdentity> complete, string equippedOutfit = null)
+        private Window OpenCharacterEditor(PlayerIdentity draft, Action<PlayerIdentity> complete, string equippedOutfit = null)
         {
             bool editing = equippedOutfit != null;
             string titleText = editing ? "重新捏脸" : "创建角色";
@@ -99,7 +108,7 @@ namespace PCShopSell.Game.UI
                 hero.Destroy();
             }
 
-            OpenWindow(titleText, 0, 0, w =>
+            return OpenWindow(titleText, 0, 0, w =>
             {
                 var portrait = Ui.Rect(w.Content, "角色外观预览").Fill().gameObject.AddComponent<RawImage>();
                 portrait.texture = hero.Texture;
