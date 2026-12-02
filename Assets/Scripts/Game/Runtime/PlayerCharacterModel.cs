@@ -21,6 +21,8 @@ namespace PCShopSell.Game.Runtime
 
         private static readonly Dictionary<string, ModelMesh> Meshes = new Dictionary<string, ModelMesh>();
         private SkinnedMeshRenderer _core, _top, _legs;
+        private static readonly Dictionary<Mesh, Mesh> WorkshopSleeves = new Dictionary<Mesh, Mesh>();
+        private bool _workshopTorso;
         private Transform[] _bones;
         private string _coreId, _topId, _legwearId;
         private bool _bedPose;
@@ -233,17 +235,44 @@ namespace PCShopSell.Game.Runtime
             if (renderer == _top) _topId = id;
             if (renderer == _legs) _legwearId = id;
             var model = GetModel(id, renderer == _core && _cookingGrip, _bedPose && renderer == _legs && IsSkirt(id));
-            if (renderer.sharedMesh != model.Mesh)
+            var geometry = renderer == _top && _workshopTorso ? SleevesOf(model.Mesh) : model.Mesh;
+            if (renderer.sharedMesh != geometry)
             {
                 if (_look != null && renderer.sharedMesh != null)
                     for (int i = 0; i < renderer.sharedMesh.subMeshCount; i++) renderer.SetPropertyBlock(null, i);
-                renderer.sharedMesh = model.Mesh;
+                renderer.sharedMesh = geometry;
                 renderer.bones = _bones;
             }
             var materials = new Material[model.Paints.Length];
             for (int i = 0; i < materials.Length; i++) materials[i] = _paint[(int)model.Paints[i]];
             renderer.sharedMaterials = materials;
             ApplyLook(renderer, model);
+        }
+
+        internal void ApplyWorkshopLook(string id)
+        {
+            if (WorkshopLibrary.AttachFigurePart(id + ":head", _bones[2])) _core.enabled = false;
+            _workshopTorso = WorkshopLibrary.AttachFigurePart(id + ":torso", _bones[1]);
+            if (_workshopTorso && _topId != null) Apply(_top, _topId);
+        }
+
+        private static Mesh SleevesOf(Mesh original)
+        {
+            if (WorkshopSleeves.TryGetValue(original, out var cached) && cached != null) return cached;
+            var mesh = Instantiate(original);
+            mesh.name = original.name + " · 工坊袖部";
+            var weights = original.boneWeights;
+            bool IsChest(int vertex) => weights[vertex].boneIndex0 is 0 or 1 or 17;
+            for (int section = 0; section < original.subMeshCount; section++)
+            {
+                int[] source = original.GetTriangles(section);
+                var keep = new List<int>();
+                for (int i = 0; i < source.Length; i += 3)
+                    if (!(IsChest(source[i]) && IsChest(source[i + 1]) && IsChest(source[i + 2])))
+                    { keep.Add(source[i]); keep.Add(source[i + 1]); keep.Add(source[i + 2]); }
+                mesh.SetTriangles(keep, section, false);
+            }
+            return WorkshopSleeves[original] = mesh;
         }
 
         private static bool IsSkirt(string id) => id.Contains("skirt") || id == "NpcBottom-singer";

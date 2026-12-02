@@ -457,7 +457,7 @@ namespace PCShopSell.Game.UI
             var s = S.CurrentOnsite;
             if (s == null) { ReturnFromOnsitePlay(); return; }
             if (_windows.LastOrDefault() != _onsiteWindow
-                || s.IsBasketball && Application.isPlaying && !Application.isBatchMode && !Application.isFocused)
+                || Application.isPlaying && !Application.isBatchMode && !Application.isFocused)
             {
                 if (s.IsBasketball)
                 {

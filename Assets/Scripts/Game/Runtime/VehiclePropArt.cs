@@ -25,6 +25,39 @@ namespace PCShopSell.Game.Runtime
 
         internal static Transform Car(Transform parent, string id, Color paint, MotorWheelMotion motion = null)
         {
+            var custom = WorkshopContent.Active.CarAppearance(id);
+            if (custom != null)
+            {
+                var source = WorkshopLibrary.Model(id);
+                if (source == null) return Car(parent, custom.baseCar, paint, motion);
+                var frame = Group(parent, id);
+                var bodyModel = UnityEngine.Object.Instantiate(source, frame);
+                bodyModel.hideFlags = HideFlags.None;
+                bodyModel.SetActive(true);
+                var authoredWheel = WorkshopLibrary.Model(id + ":wheel");
+                foreach (int side in new[] { -1, 1 })
+                {
+                    foreach (int axleSide in new[] { -1, 1 })
+                    {
+                        var center = new Vector3(side * custom.halfWidth, custom.wheelRadius, axleSide * custom.halfAxle);
+                        if (authoredWheel == null)
+                        {
+                            Wheel(frame, center, custom.wheelRadius, .16f, side, true, motion: motion);
+                            continue;
+                        }
+                        var pivot = Group(frame, "工坊车轮", center);
+                        var tireModel = UnityEngine.Object.Instantiate(authoredWheel, pivot);
+                        tireModel.hideFlags = HideFlags.None;
+                        var bounds = tireModel.GetComponent<MeshFilter>().sharedMesh.bounds;
+                        float size = Mathf.Max(.001f, Mathf.Max(bounds.extents.y, bounds.extents.z));
+                        tireModel.transform.localScale = Vector3.one * (custom.wheelRadius / size);
+                        tireModel.transform.localPosition = -bounds.center * (custom.wheelRadius / size);
+                        tireModel.SetActive(true);
+                        motion?.Add(pivot, custom.wheelRadius);
+                    }
+                }
+                return frame;
+            }
             Body form = FormFor(id);
             var root = Group(parent, id ?? "汽车");
             Color finish = form == Body.Wedge

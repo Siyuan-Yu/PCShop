@@ -122,6 +122,7 @@ namespace PCShopSell.Core.Session
         private GarageVehicle NewMotor(string model)=>new GarageVehicle{Id="motor_"+(++_motorSerial),ModelId=model};
         public bool DealerSells(string modelId)
         {
+            if (!Workshop.Usable(modelId)) return false;
             var m=MotorCatalog.Get(modelId);if(m==null||CurrentPlace?.Kind!=PlaceKind.Dealer)return false;
             return MotorCatalog.SoldBy(CurrentPlace.Id,m.Kind);
         }
@@ -157,6 +158,7 @@ namespace PCShopSell.Core.Session
         public string MotorWorkshopBlocker(GarageVehicle v)
         {
             if(v==null||IsGameOver||Racing)return "当前不能改装";
+            if (!Workshop.Usable(v.ModelId)) return "缺少这辆车的工坊作品";
             if(!MotorAvailable(v))return "车辆正在运输或被扣押";
             if(!v.Commuter&&MotorCatalog.Get(v.ModelId).Kind!=VehicleKind.Van&&v.GarageId!="garage_0")return "请先将车辆调入旧塔赛场车库，再到车间整备";
             bool scooter=MotorCatalog.Get(v.ModelId).Kind==VehicleKind.EBike;
@@ -204,6 +206,7 @@ namespace PCShopSell.Core.Session
                 && (Clock.MinuteOfDay < appointment.StartMinute || Clock.MinuteOfDay > appointment.StartMinute + 30))
                 return $"本场可开赛时间 {ClockText(appointment.StartMinute)}—{ClockText(appointment.StartMinute + 30)}";
             if(!league&&!practice&&CurrentRaceMeeting==RaceMeeting.None)return "今天没有比赛；下一场 "+RacingSchedule.Next(Clock.Today)+"，现在可报名练习";
+            if (v != null && !Workshop.Usable(v.ModelId)) return "缺少这辆车的工坊作品";
             if(v==null||!MotorAvailable(v))return "请准备一辆空闲且未被扣押的自有车辆";
             if(!MotorCatalog.CanRace(MotorCatalog.Get(v.ModelId).Kind))return "货车仅供员工进货，不可比赛或练习";
             if(v.Commuter)return "通勤车不能比赛或练习，请先在当地车库改为入库车辆";
@@ -347,7 +350,7 @@ namespace PCShopSell.Core.Session
             _garage.Clear();_regionalGarages.Clear();_raceRecords.Clear();_usedMotors.Clear();_boughtMotorLeads.Clear();_motorSerial=d.racing?.Serial??0;
             _raceInvitations.Clear();
             _raceInvitations.AddRange((d.racing?.Invitations ?? Array.Empty<RaceInvitation>())
-                .Where(i => i != null && i.Day >= Clock.Today.TotalDays && LikesRacing(i.PersonId) && RaceTracks.Get(i.TrackId) != null && City.HasPlace(i.TrackId))
+                .Where(i => i != null && i.Day >= Clock.Today.TotalDays && (LikesRacing(i.PersonId) || Workshop.KnowsClubDriver(i.PersonId)) && RaceTracks.Get(i.TrackId) != null && City.HasPlace(i.TrackId))
                 .GroupBy(i => (i.PersonId, i.Day)).Select(group => group.First().Copy()));
             _raceRegistrations.Clear();
             _raceRegistrations.AddRange((d.racing?.Registrations ?? Array.Empty<RaceRegistration>())
@@ -356,7 +359,7 @@ namespace PCShopSell.Core.Session
                 .GroupBy(r => (r.TrackId, r.Day)).Select(group => group.OrderByDescending(r => r.Started).First().Copy()));
             _lastRaceOpponentResults.Clear();
             foreach (var result in d.racing?.OpponentResults ?? Array.Empty<RaceOpponentResult>())
-                if (result != null && LikesRacing(result.PersonId) && RaceTracks.Get(result.TrackId) != null
+                if (result != null && (LikesRacing(result.PersonId) || Workshop.KnowsClubDriver(result.PersonId)) && RaceTracks.Get(result.TrackId) != null
                     && result.Day >= 0 && result.Place > 0 && result.Place <= result.Competitors && result.Seconds > 0)
                     _lastRaceOpponentResults[result.PersonId] = result.Copy();
             _regionalGarages.AddRange((d.racing?.RegionalGarages??Array.Empty<RegionalGarageLease>()).Where(g=>RegionalGarages.Get(g.PlaceId)!=null).Select(g=>g.Copy()));

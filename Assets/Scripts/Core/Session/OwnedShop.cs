@@ -24,6 +24,7 @@ namespace PCShopSell.Core.Session
     public sealed class OwnedShop
     {
         public string RetailKind = RetailShopTypes.Default;
+        public string WorkshopKind;
         public string CustomName;
         public string SalesAccountId { get; internal set; } = System.Guid.NewGuid().ToString("N");
         public int SalesStartDay => Lease?.StartDay ?? 0;

@@ -47,6 +47,18 @@ namespace PCShopSell.Game.UI
         private bool _dockCollapsed;
         private string _dockShopId;
 
+        private void RefreshShopTabLanguage()
+        {
+            foreach (var (button, tab) in _tabButtons)
+            {
+                if (button == null) continue;
+                var text = button.GetComponentInChildren<Text>();
+                text.font = Ui.Font;
+                text.text = GameText.Translate(tab == ShopTab.Orders && S.RetailKind == "secondhand"
+                    ? "记录" : Tabs.First(t => t.tab == tab).name);
+            }
+        }
+
         private void BuildShopDockToggle(Transform parent)
         {
             _shopDockToggle=Ui.Button(parent,"收起店铺面板 ▴",ToggleShopDock,17);
@@ -116,7 +128,7 @@ namespace PCShopSell.Game.UI
             foreach (var (tab, name) in Tabs)
             {
                 ShopTab t = tab;
-                var button = Ui.Button(tabs, name, () =>
+                var button = Ui.Button(tabs, GameText.Translate(name), () =>
                 {
                     if (t == ShopTab.Staff) S.VisitOpeningStaffTab();
                     if (t == ShopTab.Stock) S.VisitOpeningShelfStock();
@@ -376,11 +388,7 @@ namespace PCShopSell.Game.UI
             _refreshPricing = null;
             _pricingShop = null;
             Ui.Clear(_dockContent);
-            foreach (var (button, tab) in _tabButtons)
-            {
-                button.GetComponentInChildren<Text>().text = tab == ShopTab.Orders && S.RetailKind == "secondhand"
-                    ? "记录" : Tabs.First(t => t.tab == tab).name;
-            }
+            RefreshShopTabLanguage();
             S.VisitQuestTarget(TargetFor(_tab));
             switch (_tab)
             {

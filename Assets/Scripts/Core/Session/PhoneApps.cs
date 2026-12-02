@@ -35,14 +35,14 @@ namespace PCShopSell.Core.Session
         public static readonly IReadOnlyList<PhoneAppDef> All = new[]
         {
             new PhoneAppDef(Store, "应用商店", "下载各种 app。"),
-            new PhoneAppDef(Contacts, "通讯录", "认识的人，打电话约出去。"),
+            new PhoneAppDef(Contacts, "通讯录", "联系已认识的人，发起邀约。"),
             new PhoneAppDef(Settings, "设置", "选择接收 NPC 主动邀约的频率。"),
             new PhoneAppDef(Map, "地图", "查看青湾地点和前往路线。"),
-            new PhoneAppDef(Schedule, "日历", "系统自带。约好的朋友、师傅上门、快递、焖饭一目了然，约会和师傅上门前 30 分钟会提醒。"),
+            new PhoneAppDef(Schedule, "日历", "查看约会、上门服务、配送和焖饭安排。约会及上门服务提前 30 分钟提醒。"),
             new PhoneAppDef(FoodDelivery, "外卖", "点餐，或设置缺饭时自动订餐。"),
-            new PhoneAppDef(Shop, "网购", "家具、衣服、礼品、大米与电脑配件，直接选购。"),
+            new PhoneAppDef(Shop, "网购", "购买家具、服装、礼品、大米和电脑配件。"),
             new PhoneAppDef(Loans, "周转借款", "月息 20% 单利，最长 12 个月；到期自动扣本金和利息，现金不足可扣为负数。"),
-            new PhoneAppDef(Live, "街坊直播", "观看街坊的直播、关注主播、提问和送礼。"),
+            new PhoneAppDef(Live, "街坊直播", "看直播、关注主播、提问和送礼。"),
             new PhoneAppDef(Securities, "证券", "行情、自选、持仓、新闻；买卖股票与借股做空。"),
         };
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
+using PCShopSell.Core.Session;
 
 namespace PCShopSell.Core.Inventory
 {
@@ -81,13 +82,18 @@ namespace PCShopSell.Core.Inventory
 
         public static IEnumerable<ShelfKind> PartKinds => All.Where(k => k.IsParts);
 
-        public static IEnumerable<ShelfKind> GoodsKinds => All.Where(k => k.IsGoods);
+        public static IEnumerable<ShelfKind> Available => All.Concat(WorkshopContent.Active.AvailableProducts.Select(WorkshopShelf));
+        public static IEnumerable<ShelfKind> GoodsKinds => Available.Where(k => k.IsGoods);
 
-        public static ShelfKind Get(string id) => id == null ? null : All.FirstOrDefault(k => k.Id == id);
+        public static ShelfKind Get(string id) => id == null ? null : All.FirstOrDefault(k => k.Id == id)
+            ?? (WorkshopContent.Active.Product(id) is GiftDef product ? WorkshopShelf(product) : null);
 
         public static ShelfKind ForCategory(PartCategory c) => All.First(k => k.IsParts && k.Category == c);
 
-        public static ShelfKind ForGift(string giftId) => All.FirstOrDefault(k => k.IsGoods && k.GiftIds.Contains(giftId));
+        public static ShelfKind ForGift(string giftId) => All.FirstOrDefault(k => k.IsGoods && k.GiftIds.Contains(giftId))
+            ?? (WorkshopContent.Active.Product(giftId) is GiftDef product ? WorkshopShelf(product) : null);
+
+        private static ShelfKind WorkshopShelf(GiftDef product) => new ShelfKind(product.Id, product.Name, product.Id);
 
         public static string NameOf(string id) => Get(id)?.Name ?? "未设置";
     }

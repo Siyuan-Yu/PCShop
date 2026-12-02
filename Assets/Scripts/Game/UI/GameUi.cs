@@ -223,7 +223,8 @@ namespace PCShopSell.Game.UI
         {
             if (S == null) return;
             if (S.IsTimeAdvancing) { RefreshTimeAdvance(); return; }
-            UpdateFishingInteraction(dt);
+            bool acceptsInput = !Application.isPlaying || Application.isFocused || Application.isBatchMode;
+            if (acceptsInput) UpdateFishingInteraction(dt);
             UpdateOnsitePlay(dt);
             UpdateBarRoom();
             MaybeResumeLeisure();
@@ -240,11 +241,11 @@ namespace PCShopSell.Game.UI
             ApplyHudFunctionLayout();
             var selectedControl = EventSystem.current?.currentSelectedGameObject;
             var selectedInput = selectedControl != null ? selectedControl.GetComponent<InputField>() : null;
-            if (Input.GetKeyDown(KeyCode.Tab) && !S.RequiredTutorialPaused && !AnyModalOpen && !_ctrl.Placing
+            if (acceptsInput && Input.GetKeyDown(KeyCode.Tab) && !S.RequiredTutorialPaused && !AnyModalOpen && !_ctrl.Placing
                 && (selectedInput == null || !selectedInput.isFocused)
                 && !FishingInputActive && !OnsiteInputActive && !MainMenuOpen)
                 ToggleHudFunctions();
-            if (S.ScooterTutorialPaused) HoldRepeat.CancelActiveHold();
+            if (!acceptsInput || S.ScooterTutorialPaused) HoldRepeat.CancelActiveHold();
             else HoldRepeat.AdvanceActiveHold(Time.unscaledDeltaTime);
             bool pointerBusy = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0);
             foreach (var window in _windows.ToArray())
@@ -353,7 +354,7 @@ namespace PCShopSell.Game.UI
             if (cashIcon != null) Ui.UseCaptionIcon(cashButton, cashIcon);
             PlaceHudTileIcon(cashIcon);
             cashButton.GetComponentInChildren<Text>().gameObject.SetActive(false);
-            var cashCaption = HudTileText(cashButton.transform, "可用现金", Ui.SecondaryTextSize, Ui.Dim, upper: true);
+            var cashCaption = HudTileText(cashButton.transform, GameText.Translate("可用现金"), Ui.SecondaryTextSize, Ui.Dim, upper: true);
             _cashText = HudTileText(cashButton.transform, "", 23, Ui.Accent, upper: false);
             _cashText.name = "HudCashAmount";
             _cashText.fontStyle = FontStyle.Bold;
@@ -478,9 +479,13 @@ namespace PCShopSell.Game.UI
             _footballButton.interactable = S.FootballUnlocked;
             FitHudTopRow();
             RefreshHudBackpackLoad();
-            _dateText.text = (S.IsCityLifeTest ? "测试 " : "") +
-                $"{now.Date.Year}年{now.Date.Month}/{now.Date.Day} {Ui.WeekdayName(now.Date.Weekday)}";
-            _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  {Ui.SecondaryText(S.WeatherSummary)}";
+            string weekday = GameText.Translate(Ui.WeekdayName(now.Date.Weekday));
+            _dateText.text = (S.IsCityLifeTest ? GameText.Translate("测试") + " " : "")
+                + GameText.Format("{0}年{1}/{2} {3}", now.Date.Year, now.Date.Month, now.Date.Day, weekday);
+            var season = GameText.Translate(CityWeather.Season(now.TotalMinutes));
+            var skies = GameText.Translate(S.CityIsRaining ? "小雨" : "晴");
+            string weather = GameText.Format("{0} · {1} · {2:0}℃", season, skies, S.CityAirTemperature);
+            _timeWeatherText.text = $"<b>{Ui.Hm(now.MinuteOfDay)}</b>  {Ui.SecondaryText(weather)}";
             TintWeatherIconByDaylight(now.MinuteOfDay);
             RefreshHudTimeControls();
 
@@ -492,16 +497,18 @@ namespace PCShopSell.Game.UI
             if (S.Trip != null)
             {
                 Place target = S.City.PlaceAtNode(S.Trip.TargetNode);
-                where = $"{S.CurrentVehicle.Name}前往 {(target != null ? S.PlaceTitle(target) : "路口")}";
+                where = GameText.Format("{0}前往 {1}", GameText.Translate(S.CurrentVehicle.Name),
+                    GameText.Translate(target != null ? S.PlaceTitle(target) : "路口"));
             }
-            else if (S.CurrentPlace != null) where = "在 " + S.PlaceTitle(S.CurrentPlace);
-            else where = "在街上";
-            string shopName = S.MyShopCount > 1 ? S.ShopTitle(S.CurrentShop) : "店";
+            else if (S.CurrentPlace != null) where = GameText.Format("在 {0}", GameText.Translate(S.PlaceTitle(S.CurrentPlace)));
+            else where = GameText.Translate("在街上");
+            string shopName = S.MyShopCount > 1 ? S.ShopTitle(S.CurrentShop) : GameText.Translate("店");
             bool shopOpen = S.HasShop && S.IsPlaceOpen(S.PlayerShopPlace);
             bool finishing = S.HasShop && !shopOpen && S.ShopFinishingService(S.CurrentShop);
             _placeText.text = where;
-            _hudShopState.text = !S.HasShop ? "还没有店铺" : $"{shopName}：{(shopOpen ? "营业中" : finishing ? "打烊收尾" : "关门")}";
-            if (S.BarBuzzed) _hudShopState.text += " · 微醺";
+            _hudShopState.text = !S.HasShop ? GameText.Translate("还没有店铺")
+                : GameText.Format("{0}：{1}", shopName, GameText.Translate(shopOpen ? "营业中" : finishing ? "打烊收尾" : "关门"));
+            if (S.BarBuzzed) _hudShopState.text += " · " + GameText.Translate("微醺");
             _hudShopState.color = shopOpen ? Ui.ChromeGood : S.HasShop && !finishing ? Ui.ChromeWarn : Ui.ChromeGold;
 
             bool warnStorage = S.HasTempHere && S.TempMinutesLeftHere <= 1440 && !S.IsGameOver && !AnyModalOpen && !_ctrl.Placing;
@@ -515,7 +522,7 @@ namespace PCShopSell.Game.UI
             else if (_ctrl.Placing) _hintText.text = _ctrl.PlacingShop
                 ? "左键放置 · R 旋转 · X 收纳 · Esc 取消 · Q/E 转视角 · V 复位"
                 : "左键选位置 · 侧栏确认 · R 旋转 · X 收回 · Esc 取消 · Q/E 转视角 · V 复位";
-            else if (_ctrl.InInterior) _hintText.text = early ? "WASD 移动 · 靠近人物或设施按 F 交互 · 门口按 F 离店" : "";
+            else if (_ctrl.InInterior) _hintText.text = early ? GameText.Translate("WASD 移动 · 靠近人物或设施按 F 交互 · 门口按 F 离店") : "";
             else if (_ctrl.InPachinkoRoom) _hintText.text = "WASD / 方向键走动 · F 与店员交谈、使用机台或离店";
             else if (S.CurrentPlace?.Model == "office_tower") _hintText.text = "WASD 走动 · 左侧前台按 F 办理 · 门口按 F 离开";
             else if (S.Trip != null) _hintText.text = $"快捷前往中，约 {S.Trip.EstimateRemainingMinutes(S.Time.SecondsPerMinuteAt1x)} 分钟 · 按 WASD 随时接管";
@@ -533,9 +540,11 @@ namespace PCShopSell.Game.UI
                 _hintText.text = _ctrl.VisitRoom?.NearbyLabel is string visitHint
                     ? "按 F：" + visitHint
                     : !early ? "" : S.CanSleepAt(S.CurrentPlace) ? "WASD 在屋里走动 · 走近床或房门按 F" : "WASD 在屋里走动 · 走近住户或房门按 F";
-            else if (_ctrl.InHome) _hintText.text = _ctrl.HomeRoom.NearbyId != null ? $"<color=#DDC18B>按 F：{_ctrl.HomeRoom.NearbyLabel}</color>" : early ? "WASD 在屋里走动 · 靠近家具按 F 交互 · 摆放家具请打开右侧住处面板" : "";
+            else if (_ctrl.InHome) _hintText.text = _ctrl.HomeRoom.NearbyId != null
+                ? $"<color=#DDC18B>{GameText.Format("按 F：{0}", GameText.Translate(_ctrl.HomeRoom.NearbyLabel))}</color>"
+                : early ? GameText.Translate("WASD 在屋里走动 · 靠近家具按 F 交互 · 摆放家具请打开右侧住处面板") : "";
             else if (S.CurrentPlace != null) _hintText.text = early ? "按 WASD 离开 · 空格暂停" : "";
-            else _hintText.text = early ? "WASD 移动 · F 进入 · 空格暂停 · 右键拖动 / 滚轮缩放" : "";
+            else _hintText.text = early ? GameText.Translate("WASD 移动 · F 进入 · 空格暂停 · 右键拖动 / 滚轮缩放") : "";
             RefreshWorldHintVisibility();
 
             _chaseText.transform.parent.gameObject.SetActive(S.Police.AnyChasing && S.CurrentPlace == null);
@@ -1324,8 +1333,8 @@ namespace PCShopSell.Game.UI
         {
             if (w.TimeStatusText != null)
             {
-                string status = w.TimeStatusOverride
-                    ?? (S?.Time.IsRunning == true && !S.OpeningClockFrozen && !S.RequiredTutorialPaused && !S.ManualActivityClockPaused ? "时间在推进" : "时间已暂停");
+                string status = GameText.Translate(w.TimeStatusOverride
+                    ?? (S?.Time.IsRunning == true && !S.OpeningClockFrozen && !S.RequiredTutorialPaused && !S.ManualActivityClockPaused ? "时间在推进" : "时间已暂停"));
                 if (w.TimeStatusText.text != status)
                 {
                     bool changed = !string.IsNullOrEmpty(w.TimeStatusText.text);
@@ -1483,20 +1492,20 @@ namespace PCShopSell.Game.UI
             string selectedPayment = null;
             EventChoice detailsChoice = null;
             int purchaseChoice = -1, purchaseQuantity = 1;
-            string reading = Ui.EmphasizeReading(def.Body);
             int visibleChoices = choices[null].Count() + (selections.Length == 0 ? 0 : selections.Max(group => group.Count()));
             float width = !appointment && visibleChoices >= 6 ? 1060 : def.Cg != null ? 960 : 760;
-            string title = def.Title;
+            string titlePrefix = "";
 #if UNITY_EDITOR
-            if (_eventBatchCurrent > 0) title = $"#{_eventBatchCurrent:00} · {title}";
+            if (_eventBatchCurrent > 0) titlePrefix = $"#{_eventBatchCurrent:00} · ";
 #endif
-            OpenWindow(title, width, 500, w =>
+            OpenWindow(def.Title, width, 500, w =>
             {
                 if (S == null || S.PendingEvent != def)
                 {
                     w.Close();
                     return;
                 }
+                w.TitleText.text = titlePrefix + GameText.Translate(def.Title);
                 if (purchaseChoice >= 0)
                 {
                     BuildOnlinePurchase(w, purchaseChoice);
@@ -1504,9 +1513,9 @@ namespace PCShopSell.Game.UI
                 }
                 if (detailsChoice != null)
                 {
-                    Para(w.Content, detailsChoice.Text, 22, Ui.Accent).fontStyle = FontStyle.Bold;
-                    Para(w.Content, Ui.EmphasizeReading(detailsChoice.Details), 20);
-                    Ui.Size(Ui.Button(w.Content, "返回上一页", () =>
+                    Para(w.Content, GameText.Translate(detailsChoice.Text), 22, Ui.Accent).fontStyle = FontStyle.Bold;
+                    Para(w.Content, Ui.EmphasizeReading(GameText.Dialogue(detailsChoice.Details)), 20);
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate("返回上一页"), () =>
                     {
                         detailsChoice = null;
                         w.ResetScrollOnRebuild = true;
@@ -1520,12 +1529,13 @@ namespace PCShopSell.Game.UI
                     BuildAppointment(w);
                     return;
                 }
-                Para(w.Content, reading, 20);
+                Para(w.Content, Ui.EmphasizeReading(GameText.Dialogue(def.Body)), 20);
                 if (selections.Length > 0)
                 {
                     var selector = Ui.Row(w.Content, 42, 10);
-                    Ui.Size(Ui.Label(selector, def.SelectionPrompt ?? "请选择", 17, color: Ui.Dim), 96);
-                    Ui.Size(Ui.Choice(selector, selections.Select(group => group.First().Choice.Selection.Value.Label),
+                    var prompt = Ui.Label(selector, GameText.Translate(def.SelectionPrompt ?? "请选择"), 17, color: Ui.Dim);
+                    Ui.Size(prompt, Mathf.Max(96, prompt.preferredWidth + 8));
+                    Ui.Size(Ui.Choice(selector, selections.Select(group => GameText.Translate(group.First().Choice.Selection.Value.Label)),
                         selected, index => { selected = index; w.RequestRebuild(); }), 0, 42, 1).name = "EventChoiceSelection";
                 }
                 var entries = selections.Length > 0 ? selections[selected].Concat(choices[null]).ToArray() : choices[null].ToArray();
@@ -1537,8 +1547,9 @@ namespace PCShopSell.Game.UI
                     foreach (var (choice, index) in group)
                     {
                         bool enabled = S.IsChoiceEnabled(choice);
-                        string label = enabled || string.IsNullOrEmpty(choice.DisabledReason) ? choice.Text
-                            : $"{choice.Text}\n<size=15><color=#9C4634>{choice.DisabledReason}</color></size>";
+                        string label = GameText.Translate(choice.Text);
+                        if (!enabled && !string.IsNullOrEmpty(choice.DisabledReason))
+                            label += $"\n<size=15><color=#9C4634>{GameText.Translate(choice.DisabledReason)}</color></size>";
                         var button = Ui.Button(parent, label, () => SelectChoice(w, index), 19, interactable: enabled);
                         Ui.VList((RectTransform)button.transform, 0, 8, expandHeight: true);
                         Ui.Size(button, 0, -1, 1).GetComponent<LayoutElement>().minHeight = 44;
@@ -1587,19 +1598,20 @@ namespace PCShopSell.Game.UI
                 var (part, destination, maxQuantity) = def.Choices[index].OnlinePurchase.Value;
                 var product = Ui.Row(w.Content, 54, 10);
                 ItemPortrait(product, part.Id, 50);
-                Ui.Size(Ui.Label(product, part.Name, 22), 0, 54, 1);
-                Line(w.Content, $"送到 {S.ShopTitle(destination)} · 次日 10:00 · 本次限购 {maxQuantity} 件", 17, Ui.Dim);
+                Ui.Size(Ui.Label(product, GameText.Translate(part.Name), 22), 0, 54, 1);
+                Line(w.Content, GameText.Format("送到 {0} · 次日 10:00 · 本次限购 {1} 件", S.ShopTitle(destination), maxQuantity), 17, Ui.Dim);
                 var quantity = Ui.Row(w.Content, 42, 10);
-                Ui.Size(Ui.Label(quantity, "采购数量", 18), 94);
+                var quantityLabel = Ui.Label(quantity, GameText.Translate("采购数量"), 18);
+                Ui.Size(quantityLabel, Mathf.Max(94, quantityLabel.preferredWidth + 8));
                 var prices = Line(w.Content, "", 18);
                 var status = Line(w.Content, "", 17);
                 var actions = Ui.Row(w.Content, 46, 8);
-                Ui.Size(Ui.Button(actions, "返回上一页", () =>
+                Ui.FitButtonWidth(Ui.Button(actions, GameText.Translate("返回上一页"), () =>
                 {
                     purchaseChoice = -1;
                     w.ResetScrollOnRebuild = true;
                     w.Rebuild();
-                }, 18), 150, 46);
+                }, 18), 46);
                 var pay = Ui.Size(Ui.Button(actions, "", null, 19, Ui.ButtonHot), 0, 46, 1);
                 var payText = pay.GetComponentInChildren<Text>();
                 pay.onClick.AddListener(() =>
@@ -1616,24 +1628,25 @@ namespace PCShopSell.Game.UI
                 void Refresh()
                 {
                     var quote = S.QuoteOnlinePartOrder(part, purchaseQuantity, destination, maxQuantity);
-                    prices.text = $"单价 {quote.UnitPrice} · 运费 {Online1788.ShippingFee}"
-                        + (quote.Discount.IsPositive ? $" · 采购券减 {quote.Discount}" : "");
-                    status.text = quote.Blocker ?? $"可用现金 {S.Ledger.Balance}";
+                    prices.text = GameText.Format("单价 {0} · 运费 {1}", quote.UnitPrice, Online1788.ShippingFee)
+                        + (quote.Discount.IsPositive ? " · " + GameText.Format("采购券减 {0}", quote.Discount) : "");
+                    status.text = GameText.Translate(quote.Blocker) ?? GameText.Format("可用现金 {0}", S.Ledger.Balance);
                     status.color = quote.Blocker == null ? Ui.Dim : Ui.Warn;
-                    payText.text = $"确认付款 · {quote.Total}";
+                    payText.text = GameText.Format("确认付款 · {0}", quote.Total);
                     pay.interactable = quote.Blocker == null;
                 }
             }
 
             void BuildAppointment(Window w)
             {
-                Para(w.Content, reading, 19);
+                Para(w.Content, Ui.EmphasizeReading(GameText.Dialogue(def.Body)), 19);
                 var packages = Ui.Row(w.Content, 42, 6);
-                Ui.Size(Ui.Label(packages, "套餐", 17, color: Ui.Dim), 84, -1);
+                var packageLabel = Ui.Label(packages, GameText.Translate("套餐"), 17, color: Ui.Dim);
+                Ui.Size(packageLabel, Mathf.Max(84, packageLabel.preferredWidth + 8), -1);
                 for (int i = 0; i < selections.Length; i++)
                 {
                     int index = i;
-                    string label = selections[i].First().Choice.Selection.Value.Label;
+                    string label = GameText.Translate(selections[i].First().Choice.Selection.Value.Label);
                     Ui.Size(Ui.Button(packages, label, () =>
                     {
                         if (selected == index) return;
@@ -1647,11 +1660,12 @@ namespace PCShopSell.Game.UI
                 if (chosen.Choice == null) chosen = options[0];
                 selectedPayment = chosen.Choice.Appointment.Value.Payment;
                 var payment = Ui.Row(w.Content, 42, 6);
-                Ui.Size(Ui.Label(payment, "谁付钱", 17, color: Ui.Dim), 84, -1);
+                var paymentLabel = Ui.Label(payment, GameText.Translate("谁付钱"), 17, color: Ui.Dim);
+                Ui.Size(paymentLabel, Mathf.Max(84, paymentLabel.preferredWidth + 8), -1);
                 foreach (var item in options)
                 {
                     string label = item.Choice.Appointment.Value.Payment;
-                    Ui.Size(Ui.Button(payment, label, () =>
+                    Ui.Size(Ui.Button(payment, GameText.Translate(label), () =>
                     {
                         if (selectedPayment == label) return;
                         selectedPayment = label;
@@ -1661,17 +1675,18 @@ namespace PCShopSell.Game.UI
 
                 var details = chosen.Choice.Appointment.Value;
                 bool available = S.IsChoiceEnabled(chosen.Choice);
-                string fare = details.AskHost ? "对方同意后免费" : $"到场付 {details.Price}";
-                string summary = available ? $"{EventAppointmentTime(details.Start)} · {details.Minutes} 分钟 · {fare}"
-                    : $"{details.Minutes} 分钟 · {fare} · {chosen.Choice.DisabledReason}";
+                string fare = details.AskHost ? GameText.Translate("对方同意后免费") : GameText.Format("到场付 {0}", details.Price);
+                string duration = GameText.Format("{0} 分钟", details.Minutes);
+                string summary = available ? $"{EventAppointmentTime(details.Start)} · {duration} · {fare}"
+                    : $"{duration} · {fare} · {GameText.Translate(chosen.Choice.DisabledReason)}";
                 Para(w.Content, summary, 19, available ? Ui.Accent : Ui.Warn).name = "EventAppointmentSummary";
-                if (details.Note != null) Para(w.Content, details.Note, 16, Ui.Dim);
-                Ui.Size(Ui.Button(w.Content, details.AskHost ? "商量请客" : "确认预约", () => SelectChoice(w, chosen.Index),
+                if (details.Note != null) Para(w.Content, GameText.Translate(details.Note), 16, Ui.Dim);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate(details.AskHost ? "商量请客" : "确认预约"), () => SelectChoice(w, chosen.Index),
                     20, Ui.ButtonHot, available), -1, 46).name = "EventAppointmentConfirm";
 
                 var secondary = Ui.Row(w.Content, 36, 6);
                 foreach (var entry in choices[null])
-                    Ui.Size(Ui.Button(secondary, entry.Choice.Text, () => SelectChoice(w, entry.Index),
+                    Ui.Size(Ui.Button(secondary, GameText.Translate(entry.Choice.Text), () => SelectChoice(w, entry.Index),
                         16, Ui.ButtonBg, S.IsChoiceEnabled(entry.Choice)), -1, 36, 1);
             }
         }
@@ -1681,7 +1696,7 @@ namespace PCShopSell.Game.UI
             var time = new GameTimestamp(start);
             int days = time.Date.TotalDays - S.Clock.Today.TotalDays;
             string hour = $"{time.MinuteOfDay / 60:00}:{time.MinuteOfDay % 60:00}";
-            return days == 0 ? "今天 " + hour : days == 1 ? "明天 " + hour : time.ToString();
+            return days == 0 ? GameText.Format("今天 {0}", hour) : days == 1 ? GameText.Format("明天 {0}", hour) : time.ToString();
         }
 
         /// <summary>开局介绍。</summary>

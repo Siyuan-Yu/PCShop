@@ -102,7 +102,7 @@ namespace PCShopSell.Core.Session
                             PartCatalog.CategoryName(p.Category));
                 if (ShopAt(source) != null || IsVacant(source) || VentureAt(source.Id) != null) continue;
                 // Keep off-week fish in the planning catalog so a recurring line survives the rotation.
-                foreach (var gift in Gifts.All.Where(g => IsRetailWholesaleProduct(source, g)))
+                foreach (var gift in Gifts.Available.Where(g => IsRetailWholesaleProduct(source, g)))
                     Add(new PurchaseOffer { Source = source, Kind = PurchaseGoodsKind.Gift, Id = gift.Id, Name = gift.Name + (UsesWholesalePackMinimum(source) && !IsFarmFishWholesale(source, gift.Id) ? "（批发）" : ""),
                         Price = CityRetailWholesalePrice(source, gift), UnitKg = gift.WeightKg, StockSpace = Stock.GoodsSpace(gift.Id, 1) },
                         IsFarmFishWholesale(source, gift.Id) ? "鱼类" : ShelfKinds.ForGift(gift.Id)?.Name ?? "其他商品",

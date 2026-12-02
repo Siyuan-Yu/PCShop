@@ -2,6 +2,7 @@ using System.Linq;
 using System.Collections.Generic;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -152,21 +153,21 @@ namespace PCShopSell.Game.UI
         public bool OpeningMealRestricted => S != null && S.OpeningMealTutorialPending && !MainMenuOpen && !S.IsGameOver;
 
         public void RemindOpeningMeal() => Toast(OpeningMealPreludePending
-            ? OpeningMealIntroPending ? "先看看自己的处境，点击“看看房间”继续。"
+            ? GameText.Translate(OpeningMealIntroPending ? "先看看自己的处境，点击“看看房间”继续。"
                 : OpeningMovementPending ? "先按 WASD 或方向键，在房间里实际走动几步。"
-                : "肚子饿了，点击“找点吃的”后再做饭。"
-            : "先做饭。" + OpeningMealNextAction);
+                : "肚子饿了，点击“找点吃的”后再做饭。")
+            : GameText.Format("先做饭。{0}", OpeningMealNextAction));
 
-        private string OpeningMealNextAction => S.OpeningMealStep == 1
+        private string OpeningMealNextAction => GameText.Translate(S.OpeningMealStep == 1
             ? "等饭自然煮好，再打开电饭锅吃一碗、打包剩饭。"
             : S.OpeningMealStep >= 2 ? (S.OpeningMealEaten ? "已经吃过饭了，打开电饭锅，把剩饭全部装进背包。" : "饭好了，打开电饭锅，先吃一碗。")
-            : "走近高亮的电饭锅，按 F，选好米量和做法后开始焖饭。";
+            : "走近高亮的电饭锅，按 F，选好米量和做法后开始焖饭。");
 
         private void BuildOpeningMealReminder(Window w)
         {
-            Para(w.Content, "先完成这一顿饭，再做其他事情。", 22, Ui.Accent);
+            Para(w.Content, GameText.Translate("先完成这一顿饭，再做其他事情。"), 22, Ui.Accent);
             Para(w.Content, OpeningMealNextAction, 19);
-            Para(w.Content, "可以继续走路、调整镜头；Esc 仍可保存、设置或退出。", 16, Ui.Dim);
+            Para(w.Content, GameText.Translate("可以继续走路、调整镜头；Esc 仍可保存、设置或退出。"), 16, Ui.Dim);
             Ui.Size(Ui.Button(w.Content, "知道了，先做饭", w.Close, 19, Ui.ButtonHot), -1, 46);
         }
 
@@ -347,7 +348,7 @@ namespace PCShopSell.Game.UI
                 && travelDestination == S.OpeningFurnitureMall)
             {
                 travelTarget = _questActionButton;
-                travelHint = $"点任务卡「{OpeningMallTravelLabel}」\n购齐开店设施";
+                travelHint = GameText.Format("点任务卡「{0}」\n购齐开店设施", GameText.Translate(OpeningMallTravelLabel));
             }
             bool petIntakeLesson = canShow && top == null && _ctrl.InInterior && !_ctrl.CheckoutPending
                 && !_ctrl.OpeningPetIntakeInstructionFollowed && S.OpeningPetIntakeLessonAvailable
@@ -397,7 +398,7 @@ namespace PCShopSell.Game.UI
                     if (staffing == OpeningStaffLesson.StaffTab)
                     {
                         target = _tabButtons.FirstOrDefault(entry => entry.tab == ShopTab.Staff).b;
-                        text = "教学暂停 · 点「员工」\n看看这家店需要哪些岗位";
+                        text = "教学暂停 · 打开「员工」，查看必需岗位。";
                     }
                     else
                     {
@@ -419,7 +420,7 @@ namespace PCShopSell.Game.UI
                             staffRolesHelp = staffing == OpeningStaffLesson.Roles;
                             target = purchase ? _openingStaffPurchaseButton : _openingStaffRolesHelpButton;
                             showLesson = purchase;
-                            text = purchase ? "在进货员这一行\n点「安排进货」，设置采购清单"
+                            text = purchase ? "在进货员栏点「安排进货」，设置采购清单。"
                                 : "点问号查看本店岗位";
                         }
                         if (!ReferenceEquals(target, _requiredGuideTarget)) RevealFirstUseDockControl(target);
@@ -507,7 +508,7 @@ namespace PCShopSell.Game.UI
                 }
             }
             var size = ((RectTransform)_tutorialCanvas.transform).rect.size;
-            _firstUseGuideText.text = text;
+            _firstUseGuideText.text = GameText.Translate(text);
             _recruitGuideDim.enabled = recruiting;
             foreach (var dim in _firstUseGuideDim) dim.enabled = !recruiting;
             foreach (var frame in _firstUseGuideFrame) frame.gameObject.SetActive(!recruiting);
@@ -655,7 +656,7 @@ namespace PCShopSell.Game.UI
             {
                 var tab = _tabButtons.FirstOrDefault(entry => entry.tab == ShopTab.Renovate).b;
                 if (!ReferenceEquals(tab, _requiredGuideTarget)) Canvas.ForceUpdateCanvases();
-                return (tab, "已经到店了\n点「装修」查看开业设施清单");
+                return (tab, "打开「装修」，查看开业设施清单。");
             }
 
             if (_tab != ShopTab.Renovate || _openingRenovationStartButton == null || !_openingRenovationStartButton.gameObject.activeInHierarchy)
@@ -680,7 +681,7 @@ namespace PCShopSell.Game.UI
             {
                 var inventory = _tabButtons.FirstOrDefault(entry => entry.tab == ShopTab.Stock).b;
                 if (!ReferenceEquals(inventory, _requiredGuideTarget)) Canvas.ForceUpdateCanvases();
-                return (inventory, "教学暂停 · 点「库存」\n设置店里的第一架货架");
+                return (inventory, "教学暂停 · 打开「库存」，设置首个货架。");
             }
 
             if (_tab != ShopTab.Stock || _openingShelfCategoryButton == null || !_openingShelfCategoryButton.gameObject.activeInHierarchy)
@@ -770,7 +771,7 @@ namespace PCShopSell.Game.UI
 
             if (_tab != ShopTab.Counter) SelectTab(ShopTab.Counter);
             RevealFirstUseDockControl(_openingUsedDeskButton);
-            return (_openingUsedDeskButton, "点「打开收购鉴定台」\n在这里收购、鉴定并上架旧物");
+            return (_openingUsedDeskButton, "打开「收购鉴定台」。");
         }
 
         private void RevealFirstUseDockControl(Button button)
@@ -885,10 +886,14 @@ namespace PCShopSell.Game.UI
                 }
                 else GuideRect(_guideCard, (size.x - 620) * .5f, (size.y - 340) * .5f, 620, 340);
                 _openingMealFocus = background ? "ArrivalStory" : "HungerStory";
-                _openingMealIntroNext.GetComponentInChildren<Text>().text = background ? "看看房间" : "找点吃的";
+                var next = _openingMealIntroNext.GetComponentInChildren<Text>();
+                next.font = Ui.Font;
+                next.text = GameText.Translate(background ? "看看房间" : "找点吃的");
+                var cookerName = GameText.Translate("电饭锅").ToLower(MenuLocalization.FormatCulture(MenuLocalization.Current));
                 text = background
-                    ? ("旧塔街的第一天", $"上一家公司裁了员。你拎着箱子来到{Ui.Emphasize("青湾市")}，在旧塔街租下这间房。\n先把箱子搁门边。摸了摸口袋，手头还有 {Ui.Emphasize(S.Ledger.Balance.ToString())}。")
-                    : ("先吃顿热饭", $"到现在还没吃上一口热的。桌上有{Ui.Emphasize("电饭锅")}，米也够。先把饭煮上。");
+                    ? ("旧塔街的第一天", GameText.Format("上一家公司裁了员。你拎着箱子来到{0}，在旧塔街租下这间房。\n先把箱子搁门边。摸了摸口袋，手头还有 {1}。",
+                        Ui.Emphasize(GameText.Translate("青湾市")), Ui.Emphasize(S.Ledger.Balance.ToString())))
+                    : ("先吃顿热饭", GameText.Format("到现在还没吃上一口热的。桌上有{0}，米也够。先把饭煮上。", Ui.Emphasize(cookerName)));
             }
             else if (movement)
             {
@@ -898,7 +903,8 @@ namespace PCShopSell.Game.UI
                 Vector3 sp = _ctrl.Cam.WorldToScreenPoint(_ctrl.HomeRoom.OwnerWorld + Vector3.up * .8f);
                 if (sp.z > 0) { var c = GuidePoint(canvasRt, sp, size); hole = new Rect(c - new Vector2(280, 190), new Vector2(560, 380)); hasHole = true; }
                 PositionOpeningMovementCard(size, hasHole ? hole : (Rect?)null);
-                text = ("先在房间里走走", $"按 {Ui.Emphasize("W / A / S / D")} 移动，也可以用 {Ui.Emphasize("方向键")}。");
+                text = ("在房间移动", GameText.Format("按 {0} 移动，也可以用 {1}。",
+                    Ui.Emphasize("W / A / S / D"), Ui.Emphasize(GameText.Translate("方向键"))));
             }
             else if (cookerOpen)
             {
@@ -934,7 +940,7 @@ namespace PCShopSell.Game.UI
                     GuideRect(_guideCard, x, Mathf.Clamp(hole.center.y - height * .5f, 80, size.y - height - 50), width, height);
                 }
                 if (!compactCookerGuide)
-                    _guideFoot.text = $"只需点击高亮区域 · {Ui.Emphasize("Esc")} 可暂时关闭窗口";
+                    _guideFoot.text = GameText.Format("只需点击高亮区域 · {0} 可暂时关闭窗口", Ui.Emphasize("Esc"));
             }
             else
             {
@@ -942,10 +948,13 @@ namespace PCShopSell.Game.UI
                 Vector3 sp = _ctrl.HomeRoom.CookerWorld is Vector3 cooker ? _ctrl.Cam.WorldToScreenPoint(cooker + Vector3.down * .45f) : new Vector3(0, 0, -1);
                 if (sp.z > 0) { Vector2 c = GuidePoint(canvasRt, sp, size); hole = new Rect(c - GuideHoleSize * .5f, GuideHoleSize); hasHole = true; }
                 GuideRect(_guideCard, (size.x - 880) * .5f, 150, 880, string.IsNullOrEmpty(text.body) ? 96 : 154);
-                _guideFoot.text = $"按 {Ui.Emphasize("WASD / 方向键")} 移动，走近后按 {Ui.Emphasize("F")} 打开。";
+                _guideFoot.text = GameText.Format("按 {0} 移动，走近后按 {1} 打开。",
+                    Ui.Emphasize(GameText.Translate("WASD / 方向键")), Ui.Emphasize("F"));
             }
             DrawGuideSpotlight(size, hasHole ? (Rect?)hole : null);
-            _guideTitle.text = text.title; _guideBody.text = text.body;
+            _guideTitle.font = _guideBody.font = _guideFoot.font = Ui.Font;
+            _guideTitle.text = GameText.Translate(text.title);
+            _guideBody.text = GameText.Translate(text.body);
         }
 
         private void PositionOpeningMovementCard(Vector2 size, Rect? spotlight)
@@ -1030,12 +1039,14 @@ namespace PCShopSell.Game.UI
 
         private (string title, string body) OpeningMealControlText(int step)
         {
-            if (step == 2) return ("先吃一碗", $"点 {Ui.Emphasize("「现在吃一碗」")}。");
-            if (step == 3) return ("带上剩饭", $"点 {Ui.Emphasize("「全部装进背包」")}。饭点或饿了会自动吃。");
+            if (step == 2) return ("先吃一碗", GameText.Format("点 {0}。", HighlightCookerOption("现在吃一碗")));
+            if (step == 3) return ("带上剩饭", GameText.Format("点 {0}。饭点或饿了会自动吃。", HighlightCookerOption("全部装进背包")));
             if (_openingMealCookStage == 0) return ("选米量", "大米会从背包和家中后仓取用，开焖时扣除。");
-            if (_openingMealCookStage == 1) return ("选做法", $"选 {Ui.Emphasize("白饭")} 就可以，灰色选项表示食材不足。");
-            return ("开始焖饭", $"开焖后约 {Ui.Emphasize($"{PCShopSell.Core.Home.Pantry.CookMinutes} 分钟")}煮好。");
+            if (_openingMealCookStage == 1) return ("选做法", GameText.Format("选择{0}。灰色选项表示食材不足。", HighlightCookerOption("白饭")));
+            return ("开始焖饭", GameText.Format("开焖后约 {0} 分钟煮好。", Ui.Emphasize(PCShopSell.Core.Home.Pantry.CookMinutes.ToString())));
         }
+
+        private static string HighlightCookerOption(string name) => Ui.Emphasize(GameText.Format("「{0}」", GameText.Translate(name)));
 
         private Camera TutorialCam => _tutorialCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _tutorialCanvas.worldCamera;
 
@@ -1046,9 +1057,9 @@ namespace PCShopSell.Game.UI
                 case 0:
                     return ("打开电饭锅", "");
                 case 2:
-                    return ("饭好了，先吃一碗", $"打开电饭锅，点 {Ui.Emphasize("「现在吃一碗」")}。");
+                    return ("饭好了，先吃一碗", GameText.Format("打开电饭锅，点 {0}。", HighlightCookerOption("现在吃一碗")));
                 default:
-                    return ("带上剩饭", $"打开电饭锅，点 {Ui.Emphasize("「全部装进背包」")}。");
+                    return ("带上剩饭", GameText.Format("打开电饭锅，点 {0}。", HighlightCookerOption("全部装进背包")));
             }
         }
 

@@ -21,7 +21,7 @@
 ## 本次产物
 
 - 构建标识：`macOS-20261118-195623`，Unity 报告 `MAC_BUILD_RESULT Succeeded`。
-- 应用目录：`F:/PCShopSell/output/macOS-20261118-195623/PETSHOP.app`。
+- 当时的应用目录为 `F:/PCShopSell/output/macOS-20261118-195623/PETSHOP.app`，本地副本已于 2026-12-02 清理。
 - 应用构建大小：218,214,676 字节；交付 ZIP 大小：146,833,416 字节。
 - 已核对主启动文件为包含 x86_64 与 arm64 的通用 Mach-O，压缩时保留执行权限。
 - ZIP SHA256：`59F2F71E144F29E970D8B7ECA4A23506196B57FA40D9DFEDAC3FA3C21CBA2426`。

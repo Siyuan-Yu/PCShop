@@ -110,13 +110,15 @@ namespace PCShopSell.Core.Session
                 SetFocus(ShopAt(placeId));SetOpeningShopKind(kind);RefreshQuestProgress();
                 SetFocus(previous);
             }
-            Say("已确认经营"+RetailShopTypes.Name(kind)+(PendingLease?.PlaceId==placeId?"，交房后发放尚未领取的开店任务奖励。":"。"));
+            Say("已确认经营"+(Workshop.Shop(kind)?.name ?? RetailShopTypes.Name(kind))+(PendingLease?.PlaceId==placeId?"，交房后发放尚未领取的开店任务奖励。":"。"));
             return true;
         }
         private void SetOpeningShopKind(string kind)
         {
             if(IsDedicatedVenue(_focus.Place))return;
-            _focus.RetailKind=RetailShopTypes.Valid(kind);_focus.Sim.RetailKind=_focus.RetailKind;
+            var workshopShop = Workshop.Shop(kind);
+            _focus.WorkshopKind = workshopShop != null ? kind : null;
+            _focus.RetailKind=RetailShopTypes.Valid(workshopShop?.baseKind ?? kind);_focus.Sim.RetailKind=_focus.RetailKind;
             if(!Flags.Contains(OpeningChoicePrefix+_focus.Place.Id))Flags.Add("shop:main-category:"+_focus.Place.Id);
             UpdateShopFit();
         }
@@ -582,7 +584,7 @@ namespace PCShopSell.Core.Session
                 guide.Hint = waiting.Value switch
                 {
                     QuestTarget.Counter => $"{guide.Short} 应聘者 {NextCandidateArrivalText} 到店。",
-                    QuestTarget.Bed => $"回家休息，下一批应聘者 {NextCandidateArrivalText} 到店，18:00 离开。",
+                    QuestTarget.Bed => $"回家休息。应聘者 {NextCandidateArrivalText} 到店，18:00 离开。",
                     _ => $"可以先到店。应聘者 {NextCandidateArrivalText} 到店后，在「员工」页选择要聘用的人。"
                 };
                 return guide;
@@ -597,7 +599,7 @@ namespace PCShopSell.Core.Session
             return guide;
         }
 
-        internal const string RestaurantOpeningServiceHint = "把大米和配菜放进冰箱。来客后在柜台查看订单，备料、下锅、出锅上菜。顾客吃完后收桌并收款。可以先到「员工」招聘服务员和厨师。";
+        internal const string RestaurantOpeningServiceHint = "大米和配菜放入冰箱。到柜台接单，备料、下锅、出锅上菜。用餐后收桌、收款。可在「员工」招聘服务员和厨师。";
 
         internal bool ExpansionStorefrontComplete(int number)
         {
@@ -693,7 +695,7 @@ namespace PCShopSell.Core.Session
                     if (food.Sum(store => store.RiceKg) >= .25
                         && RecipeIngredients.Any(id => food.Sum(store => store.IngredientCount(id)) > 0))
                         return Step(QuestTarget.Stock, "把大米和配菜放进新店冰箱",
-                            "到冰箱旁按 F，把大米和至少一种配菜从背包或后仓放进冰箱。临时存放的食材可先取回。", shop.Place);
+                            "到冰箱旁按 F，存入大米和至少一种配菜。食材可从背包、后仓取用，临时存放的食材先取回。", shop.Place);
                     if (IncomingItems().Any(item => item.Kind == CourierItemKind.Rice
                         || item.Kind == CourierItemKind.Ingredient && RecipeIngredients.Contains(item.Id)))
                         return Step(QuestTarget.Stock, "等待食材送到新店",
@@ -709,7 +711,7 @@ namespace PCShopSell.Core.Session
                         && shop.Sim.Stock.GoodsCount(id) > 0));
                 if (stockedShelf != null)
                     return Step(QuestTarget.Stock, $"把货架设为「{stockedShelf.Name}」",
-                        "店里已有这类商品。设置对应货架后，后仓的商品会自动陈列。", shop.Place);
+                        "设置对应货架，后仓现货将自动陈列。", shop.Place);
                 bool hasGoodsToUnload = kind == "computer"
                     ? Cargo.Lines().Any()
                     : new[] { Backpack, shop.Locker, shop.Temp }.Any(store => store.GiftLines
@@ -727,7 +729,7 @@ namespace PCShopSell.Core.Session
             }
 
             if (shop.RenovationDay >= Clock.Today.TotalDays)
-                return Step(QuestTarget.Bed, "装修结束，等明天开业", "这家店今天歇业装修。次日营业时回店接待顾客。");
+                return Step(QuestTarget.Bed, "装修结束，等明天开业", "装修当天歇业，次日营业时回店接客。");
 
             if (!OpeningStaffDone(shop)) return OpeningStaffGuide(guide, shop);
 

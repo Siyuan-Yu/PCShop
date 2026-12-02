@@ -360,6 +360,7 @@ namespace PCShopSell.Game.Runtime
                 Color accent = cut == "patrol" ? ArtDirection.Hex("DBC84C") : ArtDirection.Brass;
                 if(art!=null)art.Dress(model);
                 else model.DressNpc("painted_jacket", body, ArtDirection.Hex("3E4350"), ArtDirection.Hex("E5DACC"), accent);
+                if (PCShopSell.Core.Session.WorkshopContent.IsCustom(personId)) model.ApplyWorkshopLook(personId);
             }
             return root;
         }

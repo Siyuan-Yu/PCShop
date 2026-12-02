@@ -116,6 +116,7 @@ namespace PCShopSell.Core.Session
                 }
                 _cityPeople.Add(copy.PersonId,copy);
             }
+            InitializeWorkshopPeople();
             InitializeCityPeople();
             RestoreDistinctEmployeeNames();
             foreach (var person in _cityExtraDefinitions.Values)

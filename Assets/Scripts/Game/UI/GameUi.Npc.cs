@@ -32,7 +32,7 @@ namespace PCShopSell.Game.UI
         private Texture2D PortraitForPerson(string personId)
         {
             var recruit = NpcArtCatalog.Recruit(_ctrl?.Session?.CityPerson(personId)?.RecruitAppearance ?? 0);
-            return PortraitOf(recruit?.id ?? personId);
+            return WorkshopLibrary.Portrait(personId) ?? PortraitOf(recruit?.id ?? personId);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -381,6 +381,7 @@ namespace PCShopSell.Game.UI
             var dialogue = OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
             {
                 ctx.W = w;
+                if (w.TitleText != null) w.TitleText.text = GameText.Translate(name) + "　" + GameText.Translate(role);
                 var panel = (RectTransform)w.Content.parent;
                 if (makeOptions != null)
                 {
@@ -416,7 +417,7 @@ namespace PCShopSell.Game.UI
                     var portrait = PortraitCard(identity.transform, speakerId, speakerName, "", 148,
                         () => OpenCityPersonProfile(speakerId, fromConversation: true), tagText: null);
                     portrait.Find("Caption").gameObject.SetActive(false);
-                    portrait.GetComponentInChildren<Button>().Tip("查看人物资料");
+                    portrait.GetComponentInChildren<Button>().Tip(GameText.Translate("查看人物资料"));
                     if (ctx.ShowRelationshipReaction)
                     {
                         var reaction = ctx.AlternateRelationshipReaction
@@ -425,10 +426,10 @@ namespace PCShopSell.Game.UI
                         if (reaction != null) SetPortraitTexture(portrait.GetComponentInChildren<RawImage>(), reaction);
                     }
                 }
-                Ui.Label(identity.transform, PersonNameWithKolBadge(speakerId, speakerName), 22, TextAnchor.MiddleCenter, Ui.Accent).fontStyle = FontStyle.Bold;
-                Ui.Label(identity.transform, speakerRole, 15, TextAnchor.MiddleCenter, Ui.Dim);
-                Ui.Label(identity.transform, "熟悉度 " + S.Relation(speakerId), 16, TextAnchor.MiddleCenter, Ui.Good);
-                if (S.IsPlayerPartner(speakerId)) Ui.Label(identity.transform, "你的伴侣", 16, TextAnchor.MiddleCenter, Ui.Accent);
+                Ui.Label(identity.transform, PersonNameWithKolBadge(speakerId, GameText.Translate(speakerName)), 22, TextAnchor.MiddleCenter, Ui.Accent).fontStyle = FontStyle.Bold;
+                Ui.Label(identity.transform, GameText.Translate(speakerRole), 15, TextAnchor.MiddleCenter, Ui.Dim);
+                Ui.Label(identity.transform, GameText.Translate("熟悉度") + " " + S.Relation(speakerId), 16, TextAnchor.MiddleCenter, Ui.Good);
+                if (S.IsPlayerPartner(speakerId)) Ui.Label(identity.transform, GameText.Translate("你的伴侣"), 16, TextAnchor.MiddleCenter, Ui.Accent);
 
                 var speech = Ui.Panel(reading, "DialogueSpeech", Ui.FlatWell);
                 Ui.Size(speech, -1, -1, 1);
@@ -445,7 +446,7 @@ namespace PCShopSell.Game.UI
                 string district = options != null && ctx.Reply == null ? DistrictDialogueContext(portraitId, remote) : null;
                 string currentGreeting = S.PartnerConversation(portraitId) ?? greeting;
                 string text = ctx.Reply ?? (nearby ? district ?? currentGreeting : "对方已经离开了，等下次见面再聊吧。");
-                var line = Para(replyBody, Ui.EmphasizeReading(text), 22, ink);
+                var line = Para(replyBody, Ui.EmphasizeReading(GameText.Dialogue(text)), 22, ink);
                 line.name = "DialogueReplyText";
                 line.lineSpacing = 1.2f;
                 if (mainlineHeight > 0) BuildDialogueMainline(speech.transform, mainline, mainlineHeight);
@@ -475,7 +476,8 @@ namespace PCShopSell.Game.UI
         {
             var strip = Ui.Rect(speech, "DialogueMainline").Anchor(0, 0, 1, 0, 18, 14, 18, -14 - height);
             var layout = Ui.Row(strip, -1, 10).Fill();
-            Ui.Size(Ui.Label(layout, "主线", 16, color: Ui.Accent), 44);
+            var mainline = Ui.Label(layout, GameText.Translate("主线"), 16, color: Ui.Accent);
+            Ui.Size(mainline, Mathf.Max(44, mainline.preferredWidth + 4));
             RectTransform actions;
             if (options.Length > 4)
             {
@@ -570,7 +572,7 @@ namespace PCShopSell.Game.UI
             var footer = Ui.Size(Ui.Rect(w.Content, "DialogueFooter"), -1, footerHeight);
             if (exitLabel != null)
             {
-                var end = Ui.Button(footer, exitLabel, w.Close, 17, Ui.ButtonDanger);
+                var end = Ui.Button(footer, GameText.Translate(exitLabel), w.Close, 17, Ui.ButtonDanger);
                 end.name = "DialogueEnd";
                 ((RectTransform)end.transform).Anchor(1, 0, 1, 0, -endWidth, 0, 0, -rowHeight);
             }
@@ -610,10 +612,12 @@ namespace PCShopSell.Game.UI
 
         private static RectTransform BuildTalkOption(Transform row, TalkOpt opt, int width, int height, bool fullRow = false)
         {
-            string label = opt.Invitation ? "＋ " + opt.Label : opt.Label;
-            if (opt.Blocker != null && !opt.SeparateBlocker
-                && (fullRow || (label.Length * 17 <= width - 28 && opt.Blocker.Length * 15 <= width - 28)))
-                label += "\n<size=15><color=#7A7268>" + opt.Blocker + "</color></size>";
+            string captionText = GameText.Translate(opt.Label);
+            string blocker = GameText.Translate(opt.Blocker);
+            string label = opt.Invitation ? "＋ " + captionText : captionText;
+            if (blocker != null && !opt.SeparateBlocker
+                && (fullRow || (label.Length * 17 <= width - 28 && blocker.Length * 15 <= width - 28)))
+                label += "\n<size=15><color=#7A7268>" + blocker + "</color></size>";
             Color fill = opt.Mainline || opt.Invitation ? Ui.ButtonHot : Ui.ButtonBg;
             var button = Ui.Size(Ui.Button(row, label, opt.Act, 16, fill, opt.Blocker == null), width, height, 0);
             var caption = button.GetComponentInChildren<Text>();
@@ -622,8 +626,8 @@ namespace PCShopSell.Game.UI
             if (fullRow) caption.alignment = TextAnchor.MiddleLeft;
             else caption.verticalOverflow = VerticalWrapMode.Truncate;
             if (opt.Id != null) button.name = opt.Id;
-            if (opt.Blocker != null) button.Tip(opt.Label + "\n" + opt.Blocker);
-            else if (!fullRow && label.Length * 16 > width - 8) button.Tip(opt.Label);
+            if (blocker != null) button.Tip(captionText + "\n" + blocker);
+            else if (!fullRow && label.Length * 16 > width - 8) button.Tip(captionText);
             return (RectTransform)button.transform;
         }
 

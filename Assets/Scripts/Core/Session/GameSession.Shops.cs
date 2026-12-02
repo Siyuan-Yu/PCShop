@@ -52,10 +52,11 @@ namespace PCShopSell.Core.Session
 
         public string ShopTitle(OwnedShop s)
         {
-            if (!string.IsNullOrEmpty(s.CustomName)) return s.CustomName;
+            string status = WorkshopShopAvailable(s) ? "" : " · 待恢复工坊";
+            if (!string.IsNullOrEmpty(s.CustomName)) return s.CustomName + status;
             if(IsDedicatedVenue(s.Place))return "我的"+VenueBusinessName(s.Place);
             int i = _shops.IndexOf(s);
-            return "我的" + RetailShopTypes.Name(s.RetailKind) + (i > 0 ? "·" + ChineseNumber(i + 1) + "店" : "");
+            return "我的" + (Workshop.Shop(s.WorkshopKind)?.name ?? RetailShopTypes.Name(s.RetailKind)) + (i > 0 ? "·" + ChineseNumber(i + 1) + "店" : "") + status;
         }
 
         public bool TryRenameShop(OwnedShop shop, string name, out string reason)
@@ -84,9 +85,10 @@ namespace PCShopSell.Core.Session
         {
             var sim = new ShopSimulation(shop.Place.Id, shop.Place.Size, Clock, Ledger, Market, Random)
             {
-                TradingEnabled = !IsDedicatedVenue(shop.Place) && shop.RetailKind!="restaurant",
+                TradingEnabled = WorkshopShopAvailable(shop) && !IsDedicatedVenue(shop.Place) && shop.RetailKind!="restaurant",
                 CheckoutClock = ()=>CurrentPlace==shop.Place&&!_sleeping&&!IsWorking?_activeCheckoutSeconds:double.NaN,
                 RetailKind = shop.RetailKind,
+                CustomRetailSelection = id => Workshop.ShopStocks(shop.WorkshopKind, id),
                 LocationFactor = LocationFactorOf(shop.Place),
                 CompetitionFactorOf = () => ShopCompetitionFactor(shop.Place),
                 StreetTrafficFactorOf = () => StreetTrafficMultiplier(shop.Place.StreetId)*NeighborhoodShopTraffic(shop.Place.Id),
@@ -343,7 +345,7 @@ namespace PCShopSell.Core.Session
             ShopSimulation sim = s.Sim;
             return new SaveShop
             {
-                retailKind = s.RetailKind, customName = s.CustomName, goodsLots = SaveRetailLots(sim),
+                retailKind = s.RetailKind, customName = s.CustomName, workshopKind = s.WorkshopKind, goodsLots = SaveRetailLots(sim),
                 salesAccountId = s.SalesAccountId,
                 emergencyLighting = s.EmergencyLighting,
                 awareness = sim.Awareness, reputation = sim.ShopReputation,
@@ -389,7 +391,7 @@ namespace PCShopSell.Core.Session
         {
             if (d == null || !City.HasPlace(d.place) || _shops.Any(x => x.Place.Id == d.place)) return;
             Place place = City.GetPlace(d.place);
-            var shop = new OwnedShop { Place = place, RetailKind = RetailShopTypes.Valid(string.IsNullOrEmpty(d.retailKind) ? "computer" : d.retailKind), CustomName = d.customName };
+            var shop = new OwnedShop { Place = place, RetailKind = RetailShopTypes.Valid(string.IsNullOrEmpty(d.retailKind) ? "computer" : d.retailKind), CustomName = d.customName, WorkshopKind = d.workshopKind };
             if (!string.IsNullOrEmpty(d.salesAccountId)) shop.SalesAccountId = d.salesAccountId;
             shop.EmergencyLighting = d.emergencyLighting;
             shop.Lease = new ShopLease { PlaceId = place.Id, Rent = Money.FromCents(d.rentCents), Deposit = Money.FromCents(d.depositCents), StartDay = d.startDay, SignedDay = d.signedDay };

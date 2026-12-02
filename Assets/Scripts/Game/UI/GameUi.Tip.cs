@@ -105,6 +105,7 @@ namespace PCShopSell.Game.UI
         }
 
         private readonly Dictionary<KeyCode, Button> _hudPanelButtons = new Dictionary<KeyCode, Button>();
+        private readonly Dictionary<Text, string> _hudPanelCaptions = new Dictionary<Text, string>();
 
         private static string HotkeyLabel(KeyCode key) => key == KeyCode.Escape ? "Esc" : key.ToString();
 
@@ -112,11 +113,16 @@ namespace PCShopSell.Game.UI
             Color? bg = null, int iconSize = 40, int labelSize = 20)
         {
             string shortcut = HotkeyLabel(key);
-            var button = Ui.Size(Ui.Button(row, title, open, labelSize, bg ?? (row == _hudShortcutRow ? Ui.HudTile : Ui.ChromeButton)), 0, -1, 1)
-                .Tip($"<b>{title}</b>　快捷键：{shortcut}\n{description}");
+            var button = Ui.Size(Ui.Button(row, GameText.Translate(title), open, labelSize,
+                bg ?? (row == _hudShortcutRow ? Ui.HudTile : Ui.ChromeButton)), 0, -1, 1)
+                .Tip(() => GameText.Format("<b>{0}</b>　快捷键：{1}\n{2}", GameText.Translate(title), shortcut, GameText.Translate(description)));
             if (row == _hudShortcutRow) Ui.StyleTab(button);
             Ui.ButtonArtwork(button, title == "股市" ? UiIcon.Stocks : Ui.WindowIcon(title), shortcut, size: iconSize);
-            button.GetComponentInChildren<Text>().resizeTextForBestFit = false;
+            var caption = button.GetComponentInChildren<Text>();
+            caption.resizeTextForBestFit = true;
+            caption.resizeTextMinSize = 13;
+            caption.resizeTextMaxSize = labelSize;
+            _hudPanelCaptions.Add(caption, title);
             Ui.UseCaptionWeight(button, FontStyle.Normal);
             _hudPanelButtons.Add(key, button);
             return button;

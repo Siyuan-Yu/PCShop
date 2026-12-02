@@ -23,6 +23,14 @@ namespace PCShopSell.Game.UI
             var size=Ui.Choice(resolution,sizes.Select(r=>r.x+" × "+r.y),Math.Max(0,selected),i=>{draft.Width=sizes[i].x;draft.Height=sizes[i].y;w.RequestRebuild();});size.name="DisplayResolution";Ui.Size(size,-1,42,1);
             Para(w.Content,MenuLocalization.Format("display_current",Screen.width+" × "+Screen.height)+" · "+L("display_hint"),16,Ui.Dim);
             var apply=Ui.Button(w.Content,L("display_apply"),()=>PreviewDisplay(w,draft.Copy()),18,Ui.ButtonHot);apply.name="ApplyDisplay";Ui.Size(apply,-1,42);
+
+            var background = Ui.Row(w.Content, 42);
+            Ui.Size(Ui.Label(background, L("window_focus"), 18), 300);
+            var backgroundOptions = new[] { L("window_focus_pause"), L("window_focus_continue") };
+            var backgroundChoice = Ui.Choice(background, backgroundOptions, GameDisplaySettings.RunInBackground ? 1 : 0,
+                i => GameDisplaySettings.RunInBackground = i == 1);
+            backgroundChoice.name = "RunInBackground";
+            Ui.Size(backgroundChoice, -1, 42, 1);
 #endif
         }
         private void PreviewDisplay(Window parent,GameDisplayConfig requested)

@@ -1,760 +1,1423 @@
 {
   "entries": [
-{
-  "key": "loading_baked_details",
-  "zh": "读取建筑与绿化部件…",
-  "ja": "建物と緑地のパーツを読み込み中…",
-  "en": "Preparing shared building and garden models…"
-},
-{
-  "key": "loading_baked_map",
-  "zh": "读取预生成地图…",
-  "ja": "事前生成したマップを読み込み中…",
-  "en": "Loading the prepared map…"
-},
-{
-  "key": "loading_elapsed",
-  "zh": "已用 {0} 秒",
-  "ja": "経過 {0} 秒",
-  "en": "{0} seconds elapsed"
-},
-{
-  "key": "loading_background_hint",
-  "zh": "切换到其他窗口后仍会继续加载",
-  "ja": "他のウィンドウに切り替えても読み込みを続けます",
-  "en": "Loading continues while you use another window"
-},
-{
-  "key": "loading_forest_layout",
-  "zh": "安排树木与灌木的位置…",
-  "ja": "樹木と低木を配置中…",
-  "en": "Placing trees and shrubs…"
-},
-{
-  "key": "loading_forest_meshes",
-  "zh": "生成树林显示数据…",
-  "ja": "森林の描画データを生成中…",
-  "en": "Preparing woodland meshes…"
-},
-{
-  "key": "loading_shore_details",
-  "zh": "布置桥梁与湖岸细节…",
-  "ja": "橋と湖岸の細部を準備中…",
-  "en": "Preparing bridges and shoreline details…"
-},
-{
-  "key": "loading_world",
-  "zh": "正在加载街区",
-  "ja": "街を読み込み中",
-  "en": "Loading the neighborhood"
-},
-{
-  "key": "loading_ground",
-  "zh": "准备地图与地形…",
-  "ja": "地図と地形を準備中…",
-  "en": "Preparing the map and terrain…"
-},
-{
-  "key": "loading_roads",
-  "zh": "铺设道路与人行道…",
-  "ja": "道路と歩道を準備中…",
-  "en": "Preparing roads and pavements…"
-},
-{
-  "key": "loading_buildings",
-  "zh": "布置建筑与场馆…",
-  "ja": "建物と施設を準備中…",
-  "en": "Preparing buildings and venues…"
-},
-{
-  "key": "loading_scenery",
-  "zh": "布置树林与街景…",
-  "ja": "木々と街並みを準備中…",
-  "en": "Preparing trees and scenery…"
-},
-{
-  "key": "loading_people",
-  "zh": "准备人物与室内设施…",
-  "ja": "人物と室内設備を準備中…",
-  "en": "Preparing characters and interiors…"
-},
-{
-  "key": "loading_session",
-  "zh": "准备进入游戏…",
-  "ja": "ゲームを準備中…",
-  "en": "Getting ready to play…"
-},
+    {
+      "key": "loading_baked_details",
+      "zh": "读取建筑与绿化部件…",
+      "ja": "建物と緑地のパーツを読み込み中…",
+      "en": "Preparing shared building and garden models…",
+      "ko": "건물과 정원 모델 준비 중…",
+      "es": "Preparando edificios y jardines…",
+      "ptBR": "Preparando prédios e jardins…",
+      "fr": "Préparation des bâtiments et des jardins…",
+      "zhTW": "正在準備共用的建築與庭園模型…"
+    },
+    {
+      "key": "loading_baked_map",
+      "zh": "读取预生成地图…",
+      "ja": "事前生成したマップを読み込み中…",
+      "en": "Loading the prepared map…",
+      "ko": "지도 불러오는 중…",
+      "es": "Cargando el mapa…",
+      "ptBR": "Carregando o mapa…",
+      "fr": "Chargement de la carte…",
+      "zhTW": "正在載入預先生成的地圖…"
+    },
+    {
+      "key": "loading_elapsed",
+      "zh": "已用 {0} 秒",
+      "ja": "経過 {0} 秒",
+      "en": "{0} seconds elapsed",
+      "ko": "{0}초 경과",
+      "es": "{0} s transcurridos",
+      "ptBR": "{0} s decorridos",
+      "fr": "{0} s écoulées",
+      "zhTW": "已過 {0} 秒"
+    },
+    {
+      "key": "loading_background_hint",
+      "zh": "切换到其他窗口后仍会继续加载",
+      "ja": "他のウィンドウに切り替えても読み込みを続けます",
+      "en": "Loading continues while you use another window",
+      "ko": "다른 창을 사용해도 로딩은 계속됩니다.",
+      "es": "La carga continúa al cambiar de ventana.",
+      "ptBR": "O carregamento continua mesmo se você mudar de janela.",
+      "fr": "Le chargement continue si vous changez de fenêtre.",
+      "zhTW": "切換到其他視窗後仍會繼續載入。"
+    },
+    {
+      "key": "loading_forest_layout",
+      "zh": "安排树木与灌木的位置…",
+      "ja": "樹木と低木を配置中…",
+      "en": "Placing trees and shrubs…",
+      "ko": "나무와 관목 배치 중…",
+      "es": "Colocando árboles y arbustos…",
+      "ptBR": "Distribuindo árvores e arbustos…",
+      "fr": "Mise en place des arbres et des buissons…",
+      "zhTW": "正在配置樹木與灌木…"
+    },
+    {
+      "key": "loading_forest_meshes",
+      "zh": "生成树林显示数据…",
+      "ja": "森林の描画データを生成中…",
+      "en": "Preparing woodland meshes…",
+      "ko": "숲의 3D 모델 준비 중…",
+      "es": "Preparando los modelos del bosque…",
+      "ptBR": "Preparando os modelos da floresta…",
+      "fr": "Préparation des modèles de la forêt…",
+      "zhTW": "正在準備林地模型…"
+    },
+    {
+      "key": "loading_shore_details",
+      "zh": "布置桥梁与湖岸细节…",
+      "ja": "橋と湖岸の細部を準備中…",
+      "en": "Preparing bridges and shoreline details…",
+      "ko": "다리와 물가 준비 중…",
+      "es": "Preparando puentes y orillas…",
+      "ptBR": "Preparando pontes e margens…",
+      "fr": "Préparation des ponts et des berges…",
+      "zhTW": "正在準備橋梁與岸邊細節…"
+    },
+    {
+      "key": "loading_world",
+      "zh": "正在加载街区",
+      "ja": "街を読み込み中",
+      "en": "Loading the neighborhood",
+      "ko": "동네 불러오는 중",
+      "es": "Cargando el barrio",
+      "ptBR": "Carregando o bairro",
+      "fr": "Chargement du quartier",
+      "zhTW": "正在載入街區"
+    },
+    {
+      "key": "loading_ground",
+      "zh": "准备地图与地形…",
+      "ja": "地図と地形を準備中…",
+      "en": "Preparing the map and terrain…",
+      "ko": "지도와 지형 준비 중…",
+      "es": "Preparando el mapa y el terreno…",
+      "ptBR": "Preparando o mapa e o terreno…",
+      "fr": "Préparation de la carte et du terrain…",
+      "zhTW": "正在準備地圖及地形…"
+    },
+    {
+      "key": "loading_roads",
+      "zh": "铺设道路与人行道…",
+      "ja": "道路と歩道を準備中…",
+      "en": "Preparing roads and pavements…",
+      "ko": "도로와 보도 준비 중…",
+      "es": "Preparando calles y aceras…",
+      "ptBR": "Preparando ruas e calçadas…",
+      "fr": "Préparation des rues et des trottoirs…",
+      "zhTW": "正在準備道路與人行道…"
+    },
+    {
+      "key": "loading_buildings",
+      "zh": "布置建筑与场馆…",
+      "ja": "建物と施設を準備中…",
+      "en": "Preparing buildings and venues…",
+      "ko": "건물과 시설 준비 중…",
+      "es": "Preparando edificios y locales…",
+      "ptBR": "Preparando prédios e estabelecimentos…",
+      "fr": "Préparation des bâtiments et des établissements…",
+      "zhTW": "正在準備建築與場所…"
+    },
+    {
+      "key": "loading_scenery",
+      "zh": "布置树林与街景…",
+      "ja": "木々と街並みを準備中…",
+      "en": "Preparing trees and scenery…",
+      "ko": "나무와 풍경 준비 중…",
+      "es": "Preparando árboles y paisajes…",
+      "ptBR": "Preparando as árvores e a paisagem…",
+      "fr": "Préparation des arbres et du paysage…",
+      "zhTW": "正在準備樹木與景觀…"
+    },
+    {
+      "key": "loading_people",
+      "zh": "准备人物与室内设施…",
+      "ja": "人物と室内設備を準備中…",
+      "en": "Preparing characters and interiors…",
+      "ko": "주민과 실내 공간 준비 중…",
+      "es": "Preparando personajes e interiores…",
+      "ptBR": "Preparando personagens e interiores…",
+      "fr": "Préparation des personnages et des intérieurs…",
+      "zhTW": "正在準備人物與室內空間…"
+    },
+    {
+      "key": "loading_session",
+      "zh": "准备进入游戏…",
+      "ja": "ゲームを準備中…",
+      "en": "Getting ready to play…",
+      "ko": "게임 시작 준비 중…",
+      "es": "Preparando la partida…",
+      "ptBR": "Preparando a partida…",
+      "fr": "Préparation de la partie…",
+      "zhTW": "正在準備進入遊戲…"
+    },
     {
       "key": "game_title",
       "zh": "等我解套，就请你吃饭",
       "ja": "PETSHOP",
-      "en": "PETSHOP"
+      "en": "PETSHOP",
+      "ko": "PETSHOP",
+      "es": "PETSHOP",
+      "ptBR": "PETSHOP",
+      "fr": "PETSHOP",
+      "zhTW": "等我解套，就請你吃飯"
     },
     {
       "key": "menu_title_line1",
       "zh": "等我解套，",
       "ja": "",
-      "en": ""
+      "en": "",
+      "ko": "",
+      "es": "",
+      "ptBR": "",
+      "fr": "",
+      "zhTW": "等我解套，"
     },
     {
       "key": "menu_title_line2",
       "zh": "就请你吃饭",
       "ja": "PETSHOP",
-      "en": "PETSHOP"
+      "en": "PETSHOP",
+      "ko": "PETSHOP",
+      "es": "PETSHOP",
+      "ptBR": "PETSHOP",
+      "fr": "PETSHOP",
+      "zhTW": "就請你吃飯"
     },
     {
       "key": "menu_title_aside",
       "zh": "（还没解）",
       "ja": "",
-      "en": ""
+      "en": "",
+      "ko": "",
+      "es": "",
+      "ptBR": "",
+      "fr": "",
+      "zhTW": "（還沒解）"
     },
     {
       "key": "tagline",
       "zh": "从第一家小店，到自己的商业版图",
       "ja": "はじめての小さな店から、街じゅうへ",
-      "en": "Start with one shop. Grow across the city."
+      "en": "Start with one shop. Grow across the city.",
+      "ko": "작은 가게 하나로 시작해, 도시 곳곳으로 사업을 넓혀 보세요.",
+      "es": "Empieza con una tienda y haz crecer tu negocio por toda la ciudad.",
+      "ptBR": "Comece com uma loja e leve seu negócio a outros cantos da cidade.",
+      "fr": "Commencez avec une boutique, puis étendez votre activité à toute la ville.",
+      "zhTW": "從第一家小店開始，把生意做到城市各處。"
     },
     {
       "key": "menu_save_summary",
       "zh": "第{0}年{1}月{2}日 · 现金 {3} · 店铺 {4} 家",
       "ja": "{0}年{1}月{2}日 · 現金 {3} · 店舗 {4} 軒",
-      "en": "Year {0}, {1}/{2} · Cash {3} · Shops {4}"
+      "en": "Year {0}, {1}/{2} · Cash {3} · Shops {4}",
+      "ko": "{0}년 {1}/{2} · 현금 {3} · 점포 {4}곳",
+      "es": "Año {0}, {1}/{2} · Efectivo {3} · Tiendas {4}",
+      "ptBR": "Ano {0}, {1}/{2} · Saldo {3} · Lojas {4}",
+      "fr": "An {0}, {1}/{2} · Liquidités {3} · Boutiques {4}",
+      "zhTW": "第 {0} 年 {1}/{2} · 現金 {3} · 門市 {4} 家"
     },
     {
       "key": "trial_edition",
       "zh": "第一章试玩版",
       "ja": "第1章 体験版",
-      "en": "Chapter One Demo"
+      "en": "Chapter One Demo",
+      "ko": "1장 체험판",
+      "es": "Demo del capítulo 1",
+      "ptBR": "Demo do capítulo 1",
+      "fr": "Démo du chapitre 1",
+      "zhTW": "第一章試玩版"
     },
     {
       "key": "loading_trial_world",
       "zh": "正在布置旧塔街区…",
       "ja": "旧塔地区を準備中…",
-      "en": "Preparing the Old Tower district…"
+      "en": "Preparing the Old Tower district…",
+      "ko": "오래된 탑 지구 준비 중…",
+      "es": "Preparando el barrio de la Torre Antigua…",
+      "ptBR": "Preparando o bairro da Torre Antiga…",
+      "fr": "Préparation du quartier de la Vieille Tour…",
+      "zhTW": "正在準備舊塔街區…"
     },
     {
       "key": "story",
       "zh": "备好第一批宠物用品，迎来第一位顾客。\n在这条商业街上，经营一家属于自己的店。",
       "ja": "ペット用品を仕入れて、最初のお客様を迎えよう。\nこの商店街で、自分だけのお店を育てよう。",
-      "en": "Stock your first pet supplies and welcome your first customer.\nBuild a business of your own on a lively shopping street."
+      "en": "Stock your first pet supplies and welcome your first customer.\nBuild a business of your own on a lively shopping street.",
+      "ko": "반려동물 용품을 들여놓고 첫 손님을 맞이하세요.\n활기찬 상점가에 나만의 가게를 꾸려 보세요.",
+      "es": "Abastece tu tienda de mascotas y recibe a tu primer cliente.\nHaz crecer tu propio negocio en un barrio lleno de vida.",
+      "ptBR": "Abasteça sua loja de produtos para pets e receba seu primeiro cliente.\nConstrua seu negócio numa rua comercial cheia de vida.",
+      "fr": "Approvisionnez votre animalerie et accueillez votre premier client.\nDéveloppez votre commerce dans un quartier animé.",
+      "zhTW": "進第一批寵物用品，迎接第一位顧客。\n在熱鬧的商街開一間自己的店。"
     },
     {
       "key": "computer_line",
       "zh": "准备开张",
       "ja": "開店準備完了",
-      "en": "READY FOR BUSINESS"
+      "en": "READY FOR BUSINESS",
+      "ko": "영업 준비 완료",
+      "es": "TODO LISTO PARA ABRIR",
+      "ptBR": "TUDO PRONTO PARA ABRIR",
+      "fr": "PRÊT À OUVRIR",
+      "zhTW": "準備開店"
     },
     {
       "key": "development",
       "zh": "开发中版本",
       "ja": "開発中バージョン",
-      "en": "In development"
+      "en": "In development",
+      "ko": "개발 중",
+      "es": "En desarrollo",
+      "ptBR": "Em desenvolvimento",
+      "fr": "En cours de développement",
+      "zhTW": "開發中"
     },
     {
       "key": "main_menu",
       "zh": "主菜单",
       "ja": "メインメニュー",
-      "en": "Main Menu"
+      "en": "Main Menu",
+      "ko": "메인 메뉴",
+      "es": "Menú principal",
+      "ptBR": "Menu principal",
+      "fr": "Menu principal",
+      "zhTW": "主選單"
     },
     {
       "key": "resume",
       "zh": "继续游戏",
       "ja": "ゲームを再開",
-      "en": "Resume Game"
+      "en": "Resume Game",
+      "ko": "이어 하기",
+      "es": "Continuar",
+      "ptBR": "Continuar",
+      "fr": "Reprendre",
+      "zhTW": "繼續遊戲"
     },
     {
       "key": "start",
       "zh": "新游戏",
       "ja": "ゲーム開始",
-      "en": "Start Game"
+      "en": "Start Game",
+      "ko": "게임 시작",
+      "es": "Jugar",
+      "ptBR": "Jogar",
+      "fr": "Jouer",
+      "zhTW": "開始遊戲"
     },
     {
       "key": "new_game",
       "zh": "新游戏",
       "ja": "ニューゲーム",
-      "en": "New Game"
+      "en": "New Game",
+      "ko": "새 게임",
+      "es": "Nueva partida",
+      "ptBR": "Novo jogo",
+      "fr": "Nouvelle partie",
+      "zhTW": "新遊戲"
     },
     {
       "key": "load",
       "zh": "加载存档",
       "ja": "セーブデータをロード",
-      "en": "Load Game"
+      "en": "Load Game",
+      "ko": "불러오기",
+      "es": "Cargar partida",
+      "ptBR": "Carregar jogo",
+      "fr": "Charger une partie",
+      "zhTW": "讀取遊戲"
     },
     {
       "key": "settings",
       "zh": "设置",
       "ja": "設定",
-      "en": "Settings"
+      "en": "Settings",
+      "ko": "설정",
+      "es": "Ajustes",
+      "ptBR": "Configurações",
+      "fr": "Paramètres",
+      "zhTW": "設定"
     },
     {
       "key": "about",
       "zh": "关于",
       "ja": "このゲームについて",
-      "en": "About"
+      "en": "About",
+      "ko": "게임 소개",
+      "es": "Acerca del juego",
+      "ptBR": "Sobre o jogo",
+      "fr": "À propos du jeu",
+      "zhTW": "關於遊戲"
     },
     {
       "key": "help",
       "zh": "帮助",
       "ja": "ヘルプ",
-      "en": "Help"
+      "en": "Help",
+      "ko": "도움말",
+      "es": "Ayuda",
+      "ptBR": "Ajuda",
+      "fr": "Aide",
+      "zhTW": "說明"
     },
     {
       "key": "quit",
       "zh": "退出游戏",
       "ja": "ゲームを終了",
-      "en": "Quit Game"
+      "en": "Quit Game",
+      "ko": "게임 종료",
+      "es": "Salir del juego",
+      "ptBR": "Sair do jogo",
+      "fr": "Quitter le jeu",
+      "zhTW": "離開遊戲"
     },
     {
       "key": "close",
       "zh": "关闭",
       "ja": "閉じる",
-      "en": "Close"
+      "en": "Close",
+      "ko": "닫기",
+      "es": "Cerrar",
+      "ptBR": "Fechar",
+      "fr": "Fermer",
+      "zhTW": "關閉"
     },
     {
       "key": "cancel",
       "zh": "取消",
       "ja": "キャンセル",
-      "en": "Cancel"
+      "en": "Cancel",
+      "ko": "취소",
+      "es": "Cancelar",
+      "ptBR": "Cancelar",
+      "fr": "Annuler",
+      "zhTW": "取消"
     },
     {
       "key": "language",
       "zh": "语言 / Language",
       "ja": "言語 / Language",
-      "en": "Language"
+      "en": "Language",
+      "ko": "언어",
+      "es": "Idioma",
+      "ptBR": "Idioma",
+      "fr": "Langue",
+      "zhTW": "語言"
     },
     {
       "key": "language_hint",
-      "zh": "可在设置中选择：中文 / 日本語 / English",
-      "ja": "設定で言語を選択：中文 / 日本語 / English",
-      "en": "Choose 中文 / 日本語 / English in Settings"
+      "zh": "可在设置中切换语言。",
+      "ja": "設定で言語を変更できます。",
+      "en": "Change the game language in Settings.",
+      "ko": "설정에서 게임 언어를 바꿀 수 있습니다.",
+      "es": "Puedes cambiar el idioma en Ajustes.",
+      "ptBR": "Você pode mudar o idioma nas configurações.",
+      "fr": "Vous pouvez changer la langue dans les paramètres.",
+      "zhTW": "可在設定中切換語言。"
     },
     {
       "key": "language_saved",
       "zh": "选择后立即切换，下次启动会记住。",
       "ja": "選択するとすぐに切り替わり、次回起動時も保持されます。",
-      "en": "Changes apply immediately and are remembered next time."
+      "en": "Changes apply immediately and are remembered next time.",
+      "ko": "변경 사항은 즉시 적용되며 다음 실행 시에도 유지됩니다.",
+      "es": "El cambio se aplica al instante y se guarda.",
+      "ptBR": "A mudança é aplicada na hora e fica salva.",
+      "fr": "Le changement s’applique immédiatement et est enregistré.",
+      "zhTW": "變更會立即套用並自動儲存。"
     },
     {
       "key": "audio",
       "zh": "声音",
       "ja": "サウンド",
-      "en": "Audio"
+      "en": "Audio",
+      "ko": "소리",
+      "es": "Sonido",
+      "ptBR": "Áudio",
+      "fr": "Son",
+      "zhTW": "音效"
     },
     {
       "key": "sound_off",
       "zh": "音效：关闭",
       "ja": "効果音：オフ",
-      "en": "Sound Effects: Off"
+      "en": "Sound Effects: Off",
+      "ko": "효과음 끔",
+      "es": "Efectos de sonido desactivados",
+      "ptBR": "Efeitos sonoros desativados",
+      "fr": "Effets sonores désactivés",
+      "zhTW": "音效：關閉"
     },
     {
       "key": "sound_on",
       "zh": "音效：开启",
       "ja": "効果音：オン",
-      "en": "Sound Effects: On"
+      "en": "Sound Effects: On",
+      "ko": "효과음 켬",
+      "es": "Efectos de sonido activados",
+      "ptBR": "Efeitos sonoros ativados",
+      "fr": "Effets sonores activés",
+      "zhTW": "音效：開啟"
     },
     {
       "key": "volume",
       "zh": "音量 {0}%",
       "ja": "音量 {0}%",
-      "en": "Volume {0}%"
+      "en": "Volume {0}%",
+      "ko": "효과음 음량 {0}%",
+      "es": "Volumen {0} %",
+      "ptBR": "Volume {0}%",
+      "fr": "Volume {0} %",
+      "zhTW": "音量 {0}%"
     },
     {
       "key": "music_volume",
       "zh": "音乐音量 {0}%",
       "ja": "音楽の音量 {0}%",
-      "en": "Music volume {0}%"
+      "en": "Music volume {0}%",
+      "ko": "음악 음량 {0}%",
+      "es": "Música {0} %",
+      "ptBR": "Música {0}%",
+      "fr": "Musique {0} %",
+      "zhTW": "音樂音量 {0}%"
     },
     {
       "key": "settings_saved",
       "zh": "设置自动保存。",
       "ja": "設定は自動的に保存されます。",
-      "en": "Settings are saved automatically."
+      "en": "Settings are saved automatically.",
+      "ko": "설정은 자동으로 저장됩니다.",
+      "es": "Los ajustes se guardan automáticamente.",
+      "ptBR": "As configurações são salvas automaticamente.",
+      "fr": "Les paramètres sont enregistrés automatiquement.",
+      "zhTW": "設定會自動儲存。"
     },
     {
       "key": "save_available",
       "zh": "已有存档，可选择手动或自动存档继续。",
       "ja": "セーブデータがあります。手動・自動セーブを選んで再開できます。",
-      "en": "A saved game is available. Choose a manual or automatic save."
+      "en": "A saved game is available. Choose a manual or automatic save.",
+      "ko": "불러올 수 있는 저장 기록이 있습니다.",
+      "es": "Puedes cargar un guardado manual o automático.",
+      "ptBR": "Você pode carregar um jogo salvo manual ou automático.",
+      "fr": "Vous pouvez charger une sauvegarde manuelle ou automatique.",
+      "zhTW": "已有存檔，可選擇讀取手動或自動存檔。"
     },
     {
       "key": "no_saves",
       "zh": "还没有存档，开始一段新旅程吧。",
       "ja": "セーブデータはまだありません。新しい物語を始めましょう。",
-      "en": "No saved games yet. Start a new story."
+      "en": "No saved games yet. Start a new story.",
+      "ko": "저장된 게임이 없습니다.",
+      "es": "Aún no hay partidas guardadas.",
+      "ptBR": "Ainda não há jogos salvos.",
+      "fr": "Aucune sauvegarde pour le moment.",
+      "zhTW": "目前沒有存檔。"
     },
     {
       "key": "load_description",
       "zh": "选择要读取的存档。损坏时会尝试恢复备份，原文件会保留。",
       "ja": "ロードするデータを選択してください。破損時はバックアップからの復元を試み、元のファイルは保持します。",
-      "en": "Choose a save. If it cannot be read, recovery will be attempted without deleting the original files."
+      "en": "Choose a save. If it cannot be read, recovery will be attempted without deleting the original files.",
+      "ko": "불러올 기록을 선택하세요. 읽을 수 없는 경우 원본은 보존하고 복구를 시도합니다.",
+      "es": "Elige una partida. Si no se puede leer, se intentará recuperarla sin borrar los archivos originales.",
+      "ptBR": "Escolha um jogo salvo. Se ele não abrir, o jogo tentará recuperá-lo sem apagar os arquivos originais.",
+      "fr": "Choisissez une sauvegarde. Si elle est illisible, le jeu tentera de la récupérer en conservant les fichiers d’origine.",
+      "zhTW": "選擇要讀取的存檔。若無法讀取，會保留原檔並嘗試復原。"
     },
     {
       "key": "pick_save_slot",
       "zh": "选择下方的手动存档位。自动存档单独保存。",
       "ja": "下の手動セーブ枠を選んでください。オートセーブは別の枠に保存されます。",
-      "en": "Choose a manual save slot below. Autosaves use a separate slot."
+      "en": "Choose a manual save slot below. Autosaves use a separate slot.",
+      "ko": "수동 저장 슬롯을 선택하세요. 자동 저장은 별도로 관리합니다.",
+      "es": "Elige una ranura de guardado manual. El autoguardado usa una ranura aparte.",
+      "ptBR": "Escolha um espaço para salvar. O salvamento automático fica em um espaço separado.",
+      "fr": "Choisissez un emplacement de sauvegarde manuelle. La sauvegarde automatique est à part.",
+      "zhTW": "選擇手動存檔欄位。自動存檔有獨立欄位。"
     },
     {
       "key": "pick_load_slot",
       "zh": "选择要读取的自动存档或手动存档。",
       "ja": "読み込むオートセーブまたは手動セーブを選んでください。",
-      "en": "Choose an autosave or a manual save to load."
+      "en": "Choose an autosave or a manual save to load.",
+      "ko": "불러올 자동 저장 또는 수동 저장을 선택하세요.",
+      "es": "Elige un guardado manual o automático.",
+      "ptBR": "Escolha um jogo salvo manual ou automático.",
+      "fr": "Choisissez une sauvegarde manuelle ou automatique.",
+      "zhTW": "選擇要讀取的手動或自動存檔。"
     },
     {
       "key": "save_slot_number",
       "zh": "存档 {0}",
       "ja": "セーブ {0}",
-      "en": "Save {0}"
+      "en": "Save {0}",
+      "ko": "저장 기록 {0}",
+      "es": "Partida {0}",
+      "ptBR": "Jogo salvo {0}",
+      "fr": "Sauvegarde {0}",
+      "zhTW": "存檔 {0}"
     },
     {
       "key": "rename_save",
       "zh": "重命名存档",
       "ja": "セーブ名の変更",
-      "en": "Rename save"
+      "en": "Rename save",
+      "ko": "이름 바꾸기",
+      "es": "Cambiar nombre",
+      "ptBR": "Renomear",
+      "fr": "Renommer",
+      "zhTW": "重新命名"
     },
     {
       "key": "save_slot_actions_hint",
       "zh": "右键打开存档操作",
       "ja": "右クリックでセーブ操作を表示",
-      "en": "Right-click a save for actions"
+      "en": "Right-click a save for actions",
+      "ko": "저장 기록을 마우스 오른쪽 버튼으로 클릭하면 옵션이 열립니다.",
+      "es": "Haz clic derecho en una partida para ver sus opciones.",
+      "ptBR": "Clique com o botão direito no jogo salvo para ver as opções.",
+      "fr": "Faites un clic droit sur une sauvegarde pour afficher ses options.",
+      "zhTW": "以滑鼠右鍵開啟存檔選項"
     },
     {
       "key": "save_slot_actions",
       "zh": "存档操作",
       "ja": "セーブ操作",
-      "en": "Save actions"
+      "en": "Save actions",
+      "ko": "저장 기록 옵션",
+      "es": "Opciones del guardado",
+      "ptBR": "Opções do jogo salvo",
+      "fr": "Options de la sauvegarde",
+      "zhTW": "存檔選項"
     },
     {
       "key": "copy_save_to_slot",
       "zh": "复制到存档 {0}",
       "ja": "セーブ {0} にコピー",
-      "en": "Copy to slot {0}"
+      "en": "Copy to slot {0}",
+      "ko": "{0}번 슬롯에 복사",
+      "es": "Copiar a la ranura {0}",
+      "ptBR": "Copiar para o espaço {0}",
+      "fr": "Copier vers l’emplacement {0}",
+      "zhTW": "複製到欄位 {0}"
     },
     {
       "key": "copy_save_no_slot",
       "zh": "复制存档（无空档位）",
       "ja": "コピー（空きスロットなし）",
-      "en": "Copy save (no empty slot)"
+      "en": "Copy save (no empty slot)",
+      "ko": "복사할 빈 슬롯 없음",
+      "es": "Sin ranura libre para copiar",
+      "ptBR": "Sem espaço livre para copiar",
+      "fr": "Aucun emplacement libre",
+      "zhTW": "沒有空白欄位可複製"
     },
     {
       "key": "copied_save",
       "zh": "已复制到存档 {0}。",
       "ja": "セーブ {0} にコピーしました。",
-      "en": "Copied to slot {0}."
+      "en": "Copied to slot {0}.",
+      "ko": "{0}번 슬롯에 복사했습니다.",
+      "es": "Se copió a la ranura {0}.",
+      "ptBR": "Copiado para o espaço {0}.",
+      "fr": "Copie effectuée vers l’emplacement {0}.",
+      "zhTW": "已複製到欄位 {0}。"
     },
     {
       "key": "copy_save_failed",
       "zh": "复制失败。请确认原存档可读，并检查是否还有空档位。",
       "ja": "コピーできませんでした。元のデータと空きスロットを確認してください。",
-      "en": "Could not copy the save. Check the source save and ensure an empty slot is available."
+      "en": "Could not copy the save. Check the source save and ensure an empty slot is available.",
+      "ko": "복사할 수 없습니다. 원본 기록과 빈 슬롯을 확인하세요.",
+      "es": "No se pudo copiar. Revisa el guardado original y comprueba que haya una ranura libre.",
+      "ptBR": "Não foi possível copiar. Verifique o jogo salvo original e se há um espaço livre.",
+      "fr": "Impossible de copier. Vérifiez la sauvegarde d’origine et la présence d’un emplacement libre.",
+      "zhTW": "無法複製，請確認原存檔及空白欄位。"
     },
     {
       "key": "delete_save",
       "zh": "删除存档",
       "ja": "セーブを削除",
-      "en": "Delete save"
+      "en": "Delete save",
+      "ko": "저장 기록 삭제",
+      "es": "Borrar guardado",
+      "ptBR": "Excluir jogo salvo",
+      "fr": "Supprimer la sauvegarde",
+      "zhTW": "刪除存檔"
     },
     {
       "key": "delete_save_prompt",
       "zh": "确定删除存档 {0} 及其备用版本？删除后无法撤销。",
       "ja": "セーブ {0} とそのバックアップを削除しますか？この操作は取り消せません。",
-      "en": "Delete slot {0} and its backup? This cannot be undone."
+      "en": "Delete slot {0} and its backup? This cannot be undone.",
+      "ko": "{0}번 슬롯과 백업을 삭제할까요? 삭제하면 되돌릴 수 없습니다.",
+      "es": "¿Borrar la ranura {0} y su copia de respaldo? No se puede deshacer.",
+      "ptBR": "Excluir o espaço {0} e sua cópia de segurança? Esta ação é irreversível.",
+      "fr": "Supprimer l’emplacement {0} et sa copie de secours ? Cette action est irréversible.",
+      "zhTW": "要刪除欄位 {0} 及其備份嗎？刪除後無法復原。"
     },
     {
       "key": "delete_save_failed",
       "zh": "删除失败。请检查存档文件后重试。",
       "ja": "削除できませんでした。セーブファイルを確認して再試行してください。",
-      "en": "Could not delete the save. Check the files and try again."
+      "en": "Could not delete the save. Check the files and try again.",
+      "ko": "삭제할 수 없습니다. 파일을 확인한 뒤 다시 시도하세요.",
+      "es": "No se pudo borrar. Revisa los archivos y vuelve a intentarlo.",
+      "ptBR": "Não foi possível excluir. Verifique os arquivos e tente novamente.",
+      "fr": "Impossible de supprimer la sauvegarde. Vérifiez les fichiers, puis réessayez.",
+      "zhTW": "無法刪除。請確認檔案後再試。"
     },
     {
       "key": "deleted_save",
       "zh": "已删除存档 {0}。",
       "ja": "セーブ {0} を削除しました。",
-      "en": "Deleted slot {0}."
+      "en": "Deleted slot {0}.",
+      "ko": "{0}번 저장 기록을 삭제했습니다.",
+      "es": "Se borró la ranura {0}.",
+      "ptBR": "O espaço {0} foi excluído.",
+      "fr": "L’emplacement {0} a été supprimé.",
+      "zhTW": "已刪除欄位 {0}。"
     },
     {
       "key": "rename_save_default",
       "zh": "留空恢复默认名称。",
       "ja": "空欄にすると既定の名前に戻ります。",
-      "en": "Leave blank to restore the default name."
+      "en": "Leave blank to restore the default name.",
+      "ko": "비워 두면 기본 이름으로 돌아갑니다.",
+      "es": "Deja el campo vacío para recuperar el nombre original.",
+      "ptBR": "Deixe em branco para restaurar o nome padrão.",
+      "fr": "Laissez le champ vide pour rétablir le nom par défaut.",
+      "zhTW": "留空可恢復預設名稱。"
     },
     {
       "key": "save_slot_name",
       "zh": "保存名称",
       "ja": "名前を保存",
-      "en": "Save name"
+      "en": "Save name",
+      "ko": "저장 기록 이름",
+      "es": "Nombre de la partida",
+      "ptBR": "Nome do jogo salvo",
+      "fr": "Nom de la sauvegarde",
+      "zhTW": "存檔名稱"
     },
     {
       "key": "rename_save_failed",
       "zh": "名称未保存，请检查存档后重试。",
       "ja": "名前を保存できませんでした。セーブデータを確認して再試行してください。",
-      "en": "Name not saved. Check the save and try again."
+      "en": "Name not saved. Check the save and try again.",
+      "ko": "이름을 저장할 수 없습니다. 저장 기록을 확인하고 다시 시도하세요.",
+      "es": "No se pudo guardar el nombre. Revisa el guardado y vuelve a intentarlo.",
+      "ptBR": "Não foi possível salvar o nome. Verifique o jogo salvo e tente novamente.",
+      "fr": "Impossible d’enregistrer le nom. Vérifiez la sauvegarde, puis réessayez.",
+      "zhTW": "無法儲存名稱，請確認存檔後再試。"
     },
     {
       "key": "current_save_slot",
       "zh": "当前档位",
       "ja": "使用中",
-      "en": "Current slot"
+      "en": "Current slot",
+      "ko": "현재 슬롯",
+      "es": "Ranura actual",
+      "ptBR": "Espaço atual",
+      "fr": "Emplacement actuel",
+      "zhTW": "目前欄位"
     },
     {
       "key": "empty_save_slot",
       "zh": "空档位",
       "ja": "空きスロット",
-      "en": "Empty slot"
+      "en": "Empty slot",
+      "ko": "빈 슬롯",
+      "es": "Ranura vacía",
+      "ptBR": "Espaço vazio",
+      "fr": "Emplacement vide",
+      "zhTW": "空白欄位"
     },
     {
       "key": "save_in_empty_slot",
       "zh": "存到这里",
       "ja": "ここにセーブ",
-      "en": "Save here"
+      "en": "Save here",
+      "ko": "여기에 저장",
+      "es": "Guardar aquí",
+      "ptBR": "Salvar aqui",
+      "fr": "Sauvegarder ici",
+      "zhTW": "儲存於此"
     },
     {
       "key": "unreadable_save_slot",
       "zh": "存档无法读取",
       "ja": "読み込み不可",
-      "en": "Save unreadable"
+      "en": "Save unreadable",
+      "ko": "읽을 수 없는 저장 기록",
+      "es": "Guardado ilegible",
+      "ptBR": "Jogo salvo ilegível",
+      "fr": "Sauvegarde illisible",
+      "zhTW": "無法讀取存檔"
     },
     {
       "key": "slot_game_date",
       "zh": "第{0}年",
       "ja": "{0}年目",
-      "en": "Year {0}"
+      "en": "Year {0}",
+      "ko": "{0}년",
+      "es": "Año {0}",
+      "ptBR": "Ano {0}",
+      "fr": "An {0}",
+      "zhTW": "第 {0} 年"
     },
     {
       "key": "slot_in_town",
       "zh": "在街上",
       "ja": "街中",
-      "en": "In town"
+      "en": "In town",
+      "ko": "시내",
+      "es": "En la ciudad",
+      "ptBR": "Na cidade",
+      "fr": "En ville",
+      "zhTW": "市區"
     },
     {
       "key": "slot_versions",
       "zh": "手动 / 自动",
       "ja": "手動 / 自動",
-      "en": "Manual / Auto"
+      "en": "Manual / Auto",
+      "ko": "수동 / 자동",
+      "es": "Manual / automático",
+      "ptBR": "Manual / automático",
+      "fr": "Manuelle / automatique",
+      "zhTW": "手動／自動"
     },
     {
       "key": "overwrite_save",
       "zh": "覆盖存档",
       "ja": "上書きセーブ",
-      "en": "Overwrite Save"
+      "en": "Overwrite Save",
+      "ko": "덮어쓰기",
+      "es": "Sobrescribir guardado",
+      "ptBR": "Sobrescrever jogo salvo",
+      "fr": "Écraser la sauvegarde",
+      "zhTW": "覆蓋存檔"
     },
     {
       "key": "overwrite_save_prompt",
       "zh": "要用当前进度覆盖 {0} 号档位吗？",
       "ja": "枠 {0} に現在の進行状況を上書きしますか？",
-      "en": "Overwrite slot {0} with your current progress?"
+      "en": "Overwrite slot {0} with your current progress?",
+      "ko": "{0}번 슬롯을 현재 진행 상황으로 덮어쓸까요?",
+      "es": "¿Sobrescribir la ranura {0} con el progreso actual?",
+      "ptBR": "Sobrescrever o espaço {0} com o progresso atual?",
+      "fr": "Écraser l’emplacement {0} avec votre progression actuelle ?",
+      "zhTW": "要以目前進度覆蓋欄位 {0} 嗎？"
     },
     {
       "key": "saved_in_slot",
       "zh": "已保存到 {0} 号档位。",
       "ja": "枠 {0} にセーブしました。",
-      "en": "Saved to slot {0}."
+      "en": "Saved to slot {0}.",
+      "ko": "{0}번 슬롯에 저장했습니다.",
+      "es": "Partida guardada en la ranura {0}.",
+      "ptBR": "Jogo salvo no espaço {0}.",
+      "fr": "Partie sauvegardée dans l’emplacement {0}.",
+      "zhTW": "已儲存至欄位 {0}。"
     },
     {
       "key": "autosaved",
       "zh": "已自动存档。",
       "ja": "オートセーブしました。",
-      "en": "Autosaved."
+      "en": "Autosaved.",
+      "ko": "자동 저장 완료.",
+      "es": "Guardado automático completado.",
+      "ptBR": "Salvamento automático concluído.",
+      "fr": "Sauvegarde automatique effectuée.",
+      "zhTW": "已自動儲存。"
     },
     {
       "key": "autosaved_in_slot",
       "zh": "已自动保存到 {0} 号档位。",
       "ja": "枠 {0} にオートセーブしました。",
-      "en": "Autosaved to slot {0}."
+      "en": "Autosaved to slot {0}.",
+      "ko": "{0}번 슬롯에 자동 저장했습니다.",
+      "es": "Autoguardado en la ranura {0}.",
+      "ptBR": "Jogo salvo automaticamente no espaço {0}.",
+      "fr": "Sauvegarde automatique dans l’emplacement {0}.",
+      "zhTW": "已自動儲存至欄位 {0}。"
     },
     {
       "key": "autosave_slots_full",
       "zh": "存档位已满，请在游戏菜单手动选择一个档位保存。",
       "ja": "セーブ枠がいっぱいです。ゲームメニューから上書きする枠を選んでください。",
-      "en": "All save slots are full. Open the game menu to choose a slot to overwrite."
+      "en": "All save slots are full. Open the game menu to choose a slot to overwrite.",
+      "ko": "모든 슬롯이 찼습니다. 게임 메뉴에서 덮어쓸 슬롯을 고르세요.",
+      "es": "Todas las ranuras están ocupadas. Abre el menú y elige cuál sobrescribir.",
+      "ptBR": "Todos os espaços estão ocupados. Abra o menu e escolha qual sobrescrever.",
+      "fr": "Tous les emplacements sont occupés. Ouvrez le menu pour choisir lequel écraser.",
+      "zhTW": "存檔欄位已滿，請在遊戲選單中選擇要覆蓋的欄位。"
     },
     {
       "key": "manual_save",
       "zh": "手动存档",
       "ja": "手動セーブ",
-      "en": "Manual Save"
+      "en": "Manual Save",
+      "ko": "수동 저장",
+      "es": "Guardado manual",
+      "ptBR": "Salvamento manual",
+      "fr": "Sauvegarde manuelle",
+      "zhTW": "手動存檔"
     },
     {
       "key": "auto_save",
       "zh": "自动存档",
       "ja": "オートセーブ",
-      "en": "Autosave"
+      "en": "Autosave",
+      "ko": "자동 저장",
+      "es": "Autoguardado",
+      "ptBR": "Salvamento automático",
+      "fr": "Sauvegarde automatique",
+      "zhTW": "自動存檔"
     },
     {
       "key": "empty_slot",
       "zh": "此位置没有存档。",
       "ja": "セーブデータがありません。",
-      "en": "This slot is empty."
+      "en": "This slot is empty.",
+      "ko": "비어 있는 슬롯입니다.",
+      "es": "Esta ranura está vacía.",
+      "ptBR": "Este espaço está vazio.",
+      "fr": "Cet emplacement est vide.",
+      "zhTW": "此欄位尚無存檔。"
     },
     {
       "key": "save_time",
       "zh": "保存时间：{0}",
       "ja": "保存日時：{0}",
-      "en": "Saved: {0}"
+      "en": "Saved: {0}",
+      "ko": "저장 시각 {0}",
+      "es": "Guardado el {0}",
+      "ptBR": "Salvo em {0}",
+      "fr": "Sauvegarde du {0}",
+      "zhTW": "儲存時間 {0}"
     },
     {
       "key": "backup_available",
       "zh": "找到存档或备份，可尝试读取。",
       "ja": "セーブまたはバックアップが見つかりました。ロードを試せます。",
-      "en": "A save or backup is available to load."
+      "en": "A save or backup is available to load.",
+      "ko": "불러올 수 있는 저장 기록 또는 백업이 있습니다.",
+      "es": "Hay una partida o una copia de respaldo disponible.",
+      "ptBR": "Há um jogo salvo ou uma cópia de segurança disponível.",
+      "fr": "Une sauvegarde ou une copie de secours est disponible.",
+      "zhTW": "有可讀取的存檔或備份。"
     },
     {
       "key": "load_auto",
       "zh": "读取自动存档",
       "ja": "オートセーブをロード",
-      "en": "Load Autosave"
+      "en": "Load Autosave",
+      "ko": "자동 저장 불러오기",
+      "es": "Cargar autoguardado",
+      "ptBR": "Carregar salvamento automático",
+      "fr": "Charger la sauvegarde automatique",
+      "zhTW": "讀取自動存檔"
     },
     {
       "key": "load_manual",
       "zh": "读取手动存档",
       "ja": "手動セーブをロード",
-      "en": "Load Manual Save"
+      "en": "Load Manual Save",
+      "ko": "수동 저장 불러오기",
+      "es": "Cargar guardado manual",
+      "ptBR": "Carregar salvamento manual",
+      "fr": "Charger la sauvegarde manuelle",
+      "zhTW": "讀取手動存檔"
     },
     {
       "key": "load_confirm",
       "zh": "读取后，当前未保存的进度会丢失。是否继续？",
       "ja": "ロードすると、現在の未保存の進行状況は失われます。続けますか？",
-      "en": "Loading will replace your current unsaved progress. Continue?"
+      "en": "Loading will replace your current unsaved progress. Continue?",
+      "ko": "불러오면 저장하지 않은 진행 상황이 사라집니다. 계속할까요?",
+      "es": "Al cargar, perderás el progreso sin guardar. ¿Continuar?",
+      "ptBR": "Carregar a partida vai descartar o progresso não salvo. Continuar?",
+      "fr": "Le chargement effacera votre progression non sauvegardée. Continuer ?",
+      "zhTW": "讀取後會失去未儲存的進度。要繼續嗎？"
     },
     {
       "key": "new_confirm",
       "zh": "开始新游戏会替换当前未保存的进度，已有存档文件会保留。",
       "ja": "ニューゲームを開始すると現在の未保存の進行状況が失われます。保存済みファイルは保持されます。",
-      "en": "Starting a new game replaces unsaved progress. Existing save files will be kept."
+      "en": "Starting a new game replaces unsaved progress. Existing save files will be kept.",
+      "ko": "새 게임을 시작하면 저장하지 않은 진행 상황이 사라집니다. 기존 저장 파일은 보존됩니다.",
+      "es": "Si empiezas una partida nueva, perderás el progreso sin guardar. Tus partidas guardadas se conservarán.",
+      "ptBR": "Começar um novo jogo descarta o progresso não salvo. Os jogos salvos serão mantidos.",
+      "fr": "Une nouvelle partie effacera la progression non sauvegardée. Vos sauvegardes existantes seront conservées.",
+      "zhTW": "開始新遊戲會失去未儲存的進度，現有存檔會保留。"
     },
     {
       "key": "load_failed",
       "zh": "无法读取存档",
       "ja": "ロードできませんでした",
-      "en": "Could Not Load Save"
+      "en": "Could Not Load Save",
+      "ko": "불러오기 실패",
+      "es": "No se pudo cargar",
+      "ptBR": "Não foi possível carregar",
+      "fr": "Échec du chargement",
+      "zhTW": "無法讀取存檔"
     },
     {
       "key": "load_failed_body",
       "zh": "存档及备份暂时无法读取，原文件已保留。请返回选择其他存档。",
       "ja": "セーブとバックアップを読み込めませんでした。元のファイルは保持されています。別のセーブを選択してください。",
-      "en": "The save and its recovery copies could not be read. Original files have been kept. Try another save."
+      "en": "The save and its recovery copies could not be read. Original files have been kept. Try another save.",
+      "ko": "저장 기록과 백업을 읽을 수 없습니다. 원본 파일은 보존했습니다. 다른 기록을 선택하세요.",
+      "es": "No se pudieron leer la partida ni sus copias. Los archivos originales se conservan. Prueba con otro guardado.",
+      "ptBR": "Não foi possível ler o jogo salvo nem suas cópias. Os arquivos originais foram mantidos. Tente outro jogo salvo.",
+      "fr": "La sauvegarde et ses copies de secours sont illisibles. Les fichiers d’origine sont conservés. Essayez une autre sauvegarde.",
+      "zhTW": "無法讀取存檔或備份，原始檔案仍保留。請嘗試其他存檔。"
     },
     {
       "key": "loaded",
       "zh": "存档已加载。",
       "ja": "ロードしました。",
-      "en": "Game loaded."
+      "en": "Game loaded.",
+      "ko": "게임을 불러왔습니다.",
+      "es": "Partida cargada.",
+      "ptBR": "Jogo carregado.",
+      "fr": "Partie chargée.",
+      "zhTW": "已讀取存檔。"
     },
     {
       "key": "loaded_backup",
       "zh": "已从可用的备用存档恢复。",
       "ja": "利用可能なバックアップから復元しました。",
-      "en": "Recovered from an available backup save."
+      "en": "Recovered from an available backup save.",
+      "ko": "백업에서 복구했습니다.",
+      "es": "Partida recuperada desde una copia de respaldo.",
+      "ptBR": "Jogo recuperado de uma cópia de segurança.",
+      "fr": "Partie récupérée depuis une copie de secours.",
+      "zhTW": "已從備份復原。"
     },
     {
       "key": "help_goal",
       "zh": "先开好一家小店",
       "ja": "まずは小さなお店から",
-      "en": "Your First Shop"
+      "en": "Your First Shop",
+      "ko": "첫 가게 열기",
+      "es": "Tu primera tienda",
+      "ptBR": "Sua primeira loja",
+      "fr": "Votre première boutique",
+      "zhTW": "開第一間店"
     },
     {
       "key": "help_goal_body",
-      "zh": "从家里出发，去房产中介租铺面，添置设备、采购配件，再开门接待顾客。左上角任务条会提示当前要做的事。",
-      "ja": "自宅を出て不動産屋で店舗を借り、設備とパーツを揃えて開店しましょう。画面左上のタスクに次の目標が表示されます。",
-      "en": "Visit the property agency, rent a shop, furnish it, and buy parts. Open for business and serve customers. The task tracker shows your next objective."
+      "zh": "到中介租铺，按任务清单备齐设施与货品，再开门接待顾客。下一步见左上角任务条。",
+      "ja": "不動産屋で店舗を借り、クエストを進めながら什器と商品をそろえましょう。次にすることは画面左上で確認できます。",
+      "en": "Rent a shop at the agency, follow the checklist to furnish and stock it, then open for business. Check the task tracker in the top left for your next step.",
+      "ko": "부동산에서 점포를 빌리고, 목록에 따라 설비와 상품을 갖춘 뒤 문을 여세요. 다음 할 일은 왼쪽 위에서 확인할 수 있습니다.",
+      "es": "Alquila un local en la inmobiliaria, reúne el equipo y la mercancía de la lista y abre tu tienda. El panel de tareas de arriba a la izquierda indica el siguiente paso.",
+      "ptBR": "Alugue um ponto na imobiliária, siga a lista para equipar e abastecer a loja e abra as portas. Veja o próximo passo no painel de tarefas no canto superior esquerdo.",
+      "fr": "Louez un local à l’agence, équipez et approvisionnez votre boutique en suivant la liste, puis ouvrez. La prochaine étape figure dans le suivi des tâches, en haut à gauche.",
+      "zhTW": "到房仲租店面，按任務清單備妥設備和商品，再開門接客。下一步請看左上角的任務欄。"
     },
     {
       "key": "controls",
       "zh": "基本操作",
       "ja": "基本操作",
-      "en": "Controls"
+      "en": "Controls",
+      "ko": "조작 방법",
+      "es": "Controles",
+      "ptBR": "Controles",
+      "fr": "Commandes",
+      "zhTW": "基本操作"
     },
     {
       "key": "controls_body",
-      "zh": "WASD / 方向键：移动\nF：与附近的门、家具或柜台交互\n滚轮：缩放；Q / E：转动街道视角；V：复位\n空格：暂停 / 继续；1–4：调整倍速\nB：背包；P：手机；C：日程；T：任务\nEsc / 右键：关闭当前窗口；Esc：打开游戏菜单",
-      "ja": "WASD / 矢印キー：移動\nF：近くのドア・家具・カウンターを操作\nホイール：ズーム／Q・E：街の視点回転／V：視点リセット\nSpace：一時停止・再開／1–4：ゲーム速度\nB：バッグ／P：携帯／C：予定／T：タスク\nEsc / 右クリック：ウィンドウを閉じる／Esc：ゲームメニュー",
-      "en": "WASD / Arrow keys: Move\nF: Interact with a nearby door, object, or counter\nMouse wheel: Zoom; Q / E: Rotate street view; V: Reset view\nSpace: Pause / resume; 1–4: Game speed\nB: Backpack; P: Phone; C: Schedule; T: Tasks\nEsc / Right-click: Close a window; Esc: Open the game menu"
+      "zh": "WASD／方向键移动，F 与附近设施交互。\n滚轮缩放，Q／E 旋转，V 复位。\n空格暂停或继续，1–4 调倍速。\n地图 M、背包 B、手机 P、日程 C、任务 R。\nEsc 关闭当前窗口，无窗口时打开菜单。",
+      "ja": "WASD／矢印キーで移動、F で近くの設備を操作。\nホイールで拡大縮小、Q／E で回転、V で視点を戻す。\nSpace で一時停止／再開、1–4 で速度変更。\nM 地図、B 持ち物、P スマホ、C 予定、R クエスト。\nEsc でウィンドウを閉じる。ウィンドウがなければメニューを開く。",
+      "en": "WASD or arrow keys to move. F to interact nearby.\nScroll to zoom. Q/E to rotate. V to reset the view.\nSpace to pause or resume. 1–4 to change speed.\nM for map, B for backpack, P for phone, C for schedule, R for tasks.\nEsc closes the current window or opens the menu when no window is open.",
+      "ko": "이동: WASD 또는 방향키. 근처 사물과 상호작용: F.\n휠로 확대·축소, Q/E로 회전, V로 시점 초기화.\n스페이스바로 일시 정지·재개, 1–4로 속도 변경.\n지도 M, 가방 B, 휴대전화 P, 일정 C, 할 일 R.\nEsc로 창을 닫습니다. 열린 창이 없으면 메뉴를 엽니다.",
+      "es": "WASD o flechas para moverte y F para interactuar.\nRueda para acercar o alejar, Q/E para girar y V para restaurar la vista.\nEspacio para pausar o reanudar y 1–4 para cambiar la velocidad.\nMapa M, mochila B, teléfono P, agenda C y tareas R.\nEsc cierra la ventana activa o abre el menú si no hay ninguna abierta.",
+      "ptBR": "Use WASD ou as setas para se mover e F para interagir.\nUse a roda do mouse para controlar o zoom, Q/E para girar e V para restaurar a câmera.\nEspaço pausa ou retoma a partida, e 1–4 muda a velocidade.\nMapa M, mochila B, celular P, agenda C e tarefas R.\nEsc fecha a janela atual ou abre o menu se nenhuma estiver aberta.",
+      "fr": "Déplacez-vous avec WASD ou les flèches et interagissez avec F.\nMolette pour zoomer, Q/E pour tourner la caméra et V pour la recentrer.\nEspace pour mettre en pause ou reprendre, 1 à 4 pour régler la vitesse.\nCarte M, sac B, téléphone P, agenda C et tâches R.\nÉchap ferme la fenêtre active ou ouvre le menu si aucune fenêtre n’est ouverte.",
+      "zhTW": "WASD／方向鍵移動，F 與附近設備互動。\n滾輪縮放，Q／E 旋轉，V 重設視角。\n空白鍵暫停或繼續，1–4 調整速度。\n地圖 M、背包 B、手機 P、行事曆 C、任務 R。\nEsc 關閉目前視窗，沒有視窗時會開啟選單。"
     },
     {
       "key": "help_save",
       "zh": "保存与继续",
       "ja": "セーブと再開",
-      "en": "Saving and Resuming"
+      "en": "Saving and Resuming",
+      "ko": "저장과 이어 하기",
+      "es": "Guardar y continuar",
+      "ptBR": "Salvar e continuar",
+      "fr": "Sauvegarder et reprendre",
+      "zhTW": "儲存與繼續"
     },
     {
       "key": "help_save_body",
-      "zh": "按 Esc 打开游戏菜单，从 9 个档位中选择一个保存。自动档跟随当前档位，可分别读取手动档或自动档。到达目的地后才能存档。",
-      "ja": "Escでゲームメニューを開き、9つの枠からセーブ先を選べます。手動セーブとオートセーブは同じ枠で個別に読み込めます。移動中は到着後にセーブしてください。",
-      "en": "Press Esc to choose one of nine save slots. The current slot holds separate manual and automatic saves. Finish travelling before saving."
+      "zh": "按 Esc 打开菜单，选择手动档位保存。自动存档可单独读取。事件待处理、比赛或时间结算期间暂停存档。",
+      "ja": "Esc でメニューを開き、手動セーブの枠を選びます。オートセーブは別に読み込めます。未処理のイベント、試合中、時間経過の処理中はセーブできません。",
+      "en": "Press Esc to choose a manual save slot. You can load the autosave separately. Saving is unavailable during pending events, matches, or time advancement.",
+      "ko": "Esc로 메뉴를 열고 수동 저장 슬롯을 고르세요. 자동 저장은 별도로 불러올 수 있습니다. 미처리 이벤트, 경기 또는 시간 정산 중에는 저장할 수 없습니다.",
+      "es": "Pulsa Esc y elige una ranura manual. El autoguardado se carga por separado. No puedes guardar durante una competición, un evento pendiente o mientras avanza el tiempo.",
+      "ptBR": "Pressione Esc para escolher um espaço de salvamento manual. O salvamento automático pode ser carregado separadamente. Não é possível salvar durante uma partida, um evento pendente ou o avanço do tempo.",
+      "fr": "Appuyez sur Échap et choisissez un emplacement manuel. La sauvegarde automatique se charge séparément. La sauvegarde est indisponible pendant une compétition, un événement en attente ou une avance du temps.",
+      "zhTW": "按 Esc 開啟選單，選擇手動存檔欄位。自動存檔可單獨讀取。事件待處理、比賽或時間結算期間暫停存檔。"
     },
     {
       "key": "about_body",
-      "zh": "一款以商业街创业为主题的模拟经营游戏。\n从进货和接待顾客开始，经营宠物用品店或选择其他店型。\n\n感谢你参与试玩，帮助我们打磨这个商业街的故事。",
-      "ja": "商店街で自分のお店を育てる経営シミュレーションです。\nペット用品店や好きな業種を選び、仕入れと接客から始めましょう。\n\nプレイテストにご参加いただき、ありがとうございます。",
-      "en": "A business simulation about starting your own shop.\nRun a pet supply shop or choose another business, then start stocking shelves and serving customers.\n\nThank you for helping shape this shopping-street story."
+      "zh": "在青湾市租铺、进货、开店。从一家小店起步，拓展门店，也能投资、参加比赛和结识街坊。",
+      "ja": "青湾市で店舗を借り、仕入れをしてお店を開きましょう。小さな店から事業を広げ、投資や大会、住民との交流も楽しめます。",
+      "en": "Rent a shop in Qingwan, stock it, and open for business. Grow beyond your first shop, invest, enter competitions, and meet your neighbors.",
+      "ko": "칭완시에서 점포를 빌려 상품을 들이고 장사를 시작하세요. 작은 가게에서 출발해 사업을 키우고, 투자나 대회에 도전하고, 동네 사람들과 친해질 수도 있습니다.",
+      "es": "Alquila un local en Qingwan, abastece tu tienda y abre al público. Haz crecer tu negocio, invierte, compite y conoce a tus vecinos.",
+      "ptBR": "Alugue um ponto em Qingwan, abasteça sua loja e abra as portas. Faça o negócio crescer, invista, participe de competições e conheça a vizinhança.",
+      "fr": "Louez un local à Qingwan, constituez votre stock et ouvrez boutique. Développez votre commerce, investissez, participez aux compétitions et faites connaissance avec le voisinage.",
+      "zhTW": "在青灣市租店面、進貨、開店。從一家小店拓展門市，也能投資、參加比賽，結識街坊鄰居。"
     },
     {
       "key": "quit_confirm",
       "zh": "确定要退出游戏吗？",
       "ja": "ゲームを終了しますか？",
-      "en": "Quit the game?"
+      "en": "Quit the game?",
+      "ko": "게임을 종료할까요?",
+      "es": "¿Salir del juego?",
+      "ptBR": "Sair do jogo?",
+      "fr": "Quitter le jeu ?",
+      "zhTW": "要離開遊戲嗎？"
     },
     {
       "key": "quit_unsaved",
       "zh": "退出后，未保存的进度会丢失。确定退出吗？",
       "ja": "終了すると未保存の進行状況は失われます。終了しますか？",
-      "en": "Unsaved progress will be lost when you quit. Exit now?"
+      "en": "Unsaved progress will be lost when you quit. Exit now?",
+      "ko": "저장하지 않은 진행 상황은 사라집니다. 종료할까요?",
+      "es": "Perderás el progreso sin guardar. ¿Salir ahora?",
+      "ptBR": "O progresso não salvo será perdido. Sair agora?",
+      "fr": "Vous perdrez votre progression non sauvegardée. Quitter maintenant ?",
+      "zhTW": "未儲存的進度會遺失。要離開嗎？"
     },
     {
       "key": "game_menu",
       "zh": "游戏菜单",
       "ja": "ゲームメニュー",
-      "en": "Game Menu"
+      "en": "Game Menu",
+      "ko": "게임 메뉴",
+      "es": "Menú de pausa",
+      "ptBR": "Menu do jogo",
+      "fr": "Menu de pause",
+      "zhTW": "遊戲選單"
     },
     {
       "key": "save",
       "zh": "保存游戏",
       "ja": "ゲームをセーブ",
-      "en": "Save Game"
+      "en": "Save Game",
+      "ko": "게임 저장",
+      "es": "Guardar partida",
+      "ptBR": "Salvar jogo",
+      "fr": "Sauvegarder",
+      "zhTW": "儲存遊戲"
     },
     {
       "key": "cannot_save",
-      "zh": "旅途中无法存档",
-      "ja": "移動中はセーブできません",
-      "en": "Cannot Save While Travelling"
+      "zh": "当前无法保存。结束比赛、处理事件或等待结算完成后再试。",
+      "ja": "現在はセーブできません。試合やイベントを終えるか、時間経過の処理が完了してからお試しください。",
+      "en": "Saving is unavailable. Finish the match or event, or wait for time advancement to finish.",
+      "ko": "지금은 저장할 수 없습니다. 경기나 이벤트를 끝내거나, 시간 정산이 끝난 뒤 다시 시도하세요.",
+      "es": "No se puede guardar ahora. Termina la competición o el evento, o espera a que termine el avance de tiempo.",
+      "ptBR": "Não é possível salvar agora. Termine a partida ou o evento, ou espere o avanço do tempo terminar.",
+      "fr": "Sauvegarde indisponible. Terminez la compétition ou l’événement, ou attendez la fin de l’avance du temps.",
+      "zhTW": "目前無法儲存。請在比賽、事件或結算完成後再試。"
     },
     {
       "key": "saved",
       "zh": "已保存游戏。",
       "ja": "セーブしました。",
-      "en": "Game saved."
+      "en": "Game saved.",
+      "ko": "저장했습니다.",
+      "es": "Partida guardada.",
+      "ptBR": "Jogo salvo.",
+      "fr": "Partie sauvegardée.",
+      "zhTW": "已儲存遊戲。"
     },
     {
       "key": "save_failed",
       "zh": "无法保存，请检查存储空间与目录权限。",
       "ja": "セーブできませんでした。空き容量と保存先のアクセス権を確認してください。",
-      "en": "Could not save. Check free space and access to the save folder."
+      "en": "Could not save. Check free space and access to the save folder.",
+      "ko": "저장할 수 없습니다. 디스크 용량과 저장 폴더 권한을 확인하세요.",
+      "es": "No se pudo guardar. Revisa el espacio libre y el acceso a la carpeta de guardado.",
+      "ptBR": "Não foi possível salvar. Verifique o espaço livre e a permissão da pasta de salvamento.",
+      "fr": "Impossible de sauvegarder. Vérifiez l’espace libre et l’accès au dossier de sauvegarde.",
+      "zhTW": "無法儲存。請確認磁碟空間與存檔資料夾權限。"
     },
     {
       "key": "return_title",
       "zh": "返回主菜单",
       "ja": "タイトルに戻る",
-      "en": "Return to Main Menu"
+      "en": "Return to Main Menu",
+      "ko": "메인 메뉴로 돌아가기",
+      "es": "Volver al menú principal",
+      "ptBR": "Voltar ao menu principal",
+      "fr": "Retour au menu principal",
+      "zhTW": "返回主選單"
     },
     {
       "key": "welcome",
       "zh": "欢迎来到青湾市",
       "ja": "青湾市へようこそ",
-      "en": "Welcome to Qingwan"
+      "en": "Welcome to Qingwan",
+      "ko": "칭완시에 오신 것을 환영합니다",
+      "es": "Bienvenido a Qingwan",
+      "ptBR": "Boas-vindas a Qingwan",
+      "fr": "Bienvenue à Qingwan",
+      "zhTW": "歡迎來到青灣市"
     },
     {
       "key": "intro_body",
       "zh": "你在青湾的旧塔街租了间房。米和电饭锅都在桌边，先吃顿热的。吃完去安居房产看看铺面。",
       "ja": "青湾市の旧塔街に部屋を借りました。まずは炊飯器でご飯を炊きましょう。食事を済ませたら、不動産屋で店の物件を探します。",
-      "en": "You've rented a room on Old Tower Street in Qingwan. Cook a meal first, then visit the property agency to look at shops."
+      "en": "You’ve rented a room on Old Tower Street in Qingwan. Make something to eat, then head to the real estate agency to look for a shop.",
+      "ko": "칭완시 오래된 탑 거리에 방을 얻었습니다. 먼저 밥을 해 먹고, 부동산에 들러 점포를 알아보세요.",
+      "es": "Has alquilado una habitación en la calle de la Torre Antigua, en Qingwan. Prepara algo de comer y luego visita la inmobiliaria para buscar un local.",
+      "ptBR": "Você alugou um quarto na Rua da Torre Antiga, em Qingwan. Prepare uma refeição e depois vá à imobiliária procurar um ponto comercial.",
+      "fr": "Vous avez loué une chambre rue de la Vieille Tour, à Qingwan. Préparez un repas, puis passez à l’agence pour chercher un local.",
+      "zhTW": "你在青灣市舊塔街租了一間房。先煮飯，再到房仲找店面。"
     },
     {
       "key": "intro_existing",
       "zh": "店里的事可以从左上角的任务查看。经营有了新进展，那里会出现新的待办。",
-      "ja": "自分の体調とお店の両方を大切に。経営が進むと新しいタスクが登場します。",
-      "en": "Look after yourself and your shop. New tasks will appear as your business grows."
+      "ja": "体調に気を配りながら、お店を切り盛りしましょう。経営が進むと新しいクエストが発生します。",
+      "en": "Look after yourself and your shop. New tasks will appear as your business grows.",
+      "ko": "자신과 가게를 돌보세요. 사업이 커지면 새로운 할 일이 나타납니다.",
+      "es": "Cuida de ti y de tu tienda. Aparecerán nuevas tareas a medida que crezca el negocio.",
+      "ptBR": "Cuide de você e da sua loja. Novas tarefas aparecem conforme o negócio cresce.",
+      "fr": "Prenez soin de vous et de votre boutique. De nouvelles tâches apparaîtront à mesure que votre activité se développera.",
+      "zhTW": "照顧自己，也打理好店面。生意擴大時會開放新任務。"
     },
     {
       "key": "intro_move",
       "zh": "WASD 移动，靠近门或家具按 F 交互。",
       "ja": "WASDで移動し、ドアや家具の近くでFを押すと操作できます。",
-      "en": "Move with WASD. Press F near a door or object to interact."
+      "en": "Move with WASD. Press F near a door or object to interact.",
+      "ko": "WASD로 이동합니다. 문이나 시설 근처에서 F를 눌러 상호작용하세요.",
+      "es": "Muévete con WASD. Pulsa F cerca de una puerta o un objeto para interactuar.",
+      "ptBR": "Mova-se com WASD. Perto de uma porta ou de um objeto, pressione F para interagir.",
+      "fr": "Déplacez-vous avec WASD. Près d’une porte ou d’un objet, appuyez sur F pour interagir.",
+      "zhTW": "用 WASD 移動。靠近門或設備時按 F 互動。"
     },
     {
       "key": "intro_tasks",
       "zh": "左上角显示当前任务。点“详情”可以查看做法。",
-      "ja": "左上のタスクに次の目標が表示されます。手順ボタンから説明を確認できます。",
-      "en": "The task tracker shows your next objective. Open its instructions when you need guidance."
+      "ja": "画面左上に次の目標が表示されます。「詳細」を開くと手順を確認できます。",
+      "en": "The task tracker shows your next objective. Open its instructions when you need guidance.",
+      "ko": "다음 목표는 할 일 목록에 표시됩니다. 자세한 안내가 필요하면 목록을 여세요.",
+      "es": "El panel de tareas muestra tu próximo objetivo. Ábrelo para consultar los detalles.",
+      "ptBR": "O painel de tarefas mostra seu próximo objetivo. Abra-o para ver os detalhes.",
+      "fr": "Le suivi des tâches indique votre prochain objectif. Ouvrez-le pour lire les consignes.",
+      "zhTW": "任務欄會顯示下一個目標，需要時可開啟查看說明。"
     },
     {
       "key": "begin_business",
       "zh": "开始经营",
       "ja": "経営を始める",
-      "en": "Begin Your Story"
+      "en": "Begin Your Story",
+      "ko": "이야기 시작",
+      "es": "Empezar la historia",
+      "ptBR": "Começar a história",
+      "fr": "Commencer l’histoire",
+      "zhTW": "開始故事"
     },
     {
       "key": "display",
       "zh": "显示",
       "ja": "画面",
-      "en": "Display"
+      "en": "Display",
+      "ko": "화면",
+      "es": "Pantalla",
+      "ptBR": "Tela",
+      "fr": "Affichage",
+      "zhTW": "顯示"
+    },
+    {
+      "key": "window_focus",
+      "zh": "切出窗口后",
+      "ja": "ウィンドウが非アクティブのとき",
+      "en": "When the window loses focus",
+      "ko": "다른 창으로 전환할 때",
+      "es": "Al cambiar de ventana",
+      "ptBR": "Ao trocar de janela",
+      "fr": "Quand la fenêtre devient inactive",
+      "zhTW": "切換到其他視窗時"
+    },
+    {
+      "key": "window_focus_pause",
+      "zh": "暂停",
+      "ja": "一時停止",
+      "en": "Pause",
+      "ko": "일시 정지",
+      "es": "Pausar",
+      "ptBR": "Pausar",
+      "fr": "Mettre en pause",
+      "zhTW": "暫停"
+    },
+    {
+      "key": "window_focus_continue",
+      "zh": "在后台继续运行",
+      "ja": "バックグラウンドで続行",
+      "en": "Keep running in background",
+      "ko": "백그라운드에서 계속 실행",
+      "es": "Seguir en segundo plano",
+      "ptBR": "Continuar em segundo plano",
+      "fr": "Continuer en arrière-plan",
+      "zhTW": "在背景繼續執行"
     },
     {
       "key": "display_mode",
       "zh": "显示模式",
       "ja": "画面モード",
-      "en": "Display mode"
+      "en": "Display mode",
+      "ko": "화면 모드",
+      "es": "Modo de pantalla",
+      "ptBR": "Modo de exibição",
+      "fr": "Mode d’affichage",
+      "zhTW": "顯示模式"
     },
     {
       "key": "display_windowed",
       "zh": "窗口",
       "ja": "ウィンドウ",
-      "en": "Windowed"
+      "en": "Windowed",
+      "ko": "창 모드",
+      "es": "Ventana",
+      "ptBR": "Janela",
+      "fr": "Fenêtré",
+      "zhTW": "視窗模式"
     },
     {
       "key": "display_borderless",
       "zh": "无边框全屏",
       "ja": "ボーダーレス",
-      "en": "Borderless fullscreen"
+      "en": "Borderless fullscreen",
+      "ko": "테두리 없는 전체 화면",
+      "es": "Pantalla completa sin bordes",
+      "ptBR": "Tela cheia sem bordas",
+      "fr": "Plein écran sans bordure",
+      "zhTW": "無邊框全螢幕"
     },
     {
       "key": "display_exclusive",
       "zh": "独占全屏",
       "ja": "フルスクリーン",
-      "en": "Exclusive fullscreen"
+      "en": "Exclusive fullscreen",
+      "ko": "전용 전체 화면",
+      "es": "Pantalla completa exclusiva",
+      "ptBR": "Tela cheia exclusiva",
+      "fr": "Plein écran exclusif",
+      "zhTW": "獨佔全螢幕"
     },
     {
       "key": "display_resolution",
       "zh": "分辨率",
       "ja": "解像度",
-      "en": "Resolution"
+      "en": "Resolution",
+      "ko": "해상도",
+      "es": "Resolución",
+      "ptBR": "Resolução",
+      "fr": "Résolution",
+      "zhTW": "解析度"
     },
     {
       "key": "display_current",
       "zh": "当前实际：{0}",
       "ja": "現在：{0}",
-      "en": "Current: {0}"
+      "en": "Current: {0}",
+      "ko": "현재 {0}",
+      "es": "Actual: {0}",
+      "ptBR": "Atual: {0}",
+      "fr": "Actuelle : {0}",
+      "zhTW": "目前 {0}"
     },
     {
       "key": "display_hint",
       "zh": "窗口可拖动边缘调整大小；无边框使用桌面分辨率。",
       "ja": "ウィンドウはサイズ変更可能。ボーダーレスはデスクトップ解像度。",
-      "en": "Windows are resizable; borderless uses desktop resolution."
+      "en": "Windows are resizable; borderless uses desktop resolution.",
+      "ko": "창 크기는 조절할 수 있습니다. 테두리 없는 모드는 바탕 화면 해상도를 사용합니다.",
+      "es": "Puedes cambiar el tamaño de la ventana. El modo sin bordes usa la resolución del escritorio.",
+      "ptBR": "A janela pode ser redimensionada. O modo sem bordas usa a resolução da área de trabalho.",
+      "fr": "La fenêtre est redimensionnable. Le mode sans bordure utilise la résolution du bureau.",
+      "zhTW": "視窗大小可調整，無邊框模式採用桌面解析度。"
     },
     {
       "key": "display_apply",
       "zh": "应用显示设置",
       "ja": "適用",
-      "en": "Apply display settings"
+      "en": "Apply display settings",
+      "ko": "화면 설정 적용",
+      "es": "Aplicar cambios de pantalla",
+      "ptBR": "Aplicar configurações de tela",
+      "fr": "Appliquer les paramètres d’affichage",
+      "zhTW": "套用顯示設定"
     },
     {
       "key": "display_preview",
       "zh": "保留显示设置？",
       "ja": "設定を保存しますか？",
-      "en": "Keep display settings?"
+      "en": "Keep display settings?",
+      "ko": "이 설정을 유지할까요?",
+      "es": "¿Conservar estos ajustes de pantalla?",
+      "ptBR": "Manter estas configurações de tela?",
+      "fr": "Conserver ces paramètres d’affichage ?",
+      "zhTW": "要保留這些顯示設定嗎？"
     },
     {
       "key": "display_countdown",
       "zh": "请在{0}秒内确认，否则自动恢复。",
       "ja": "{0}秒後に元の設定へ戻ります。",
-      "en": "Confirm within {0} seconds or settings will revert."
+      "en": "Confirm within {0} seconds or settings will revert.",
+      "ko": "{0}초 안에 확인하지 않으면 이전 설정으로 돌아갑니다.",
+      "es": "Confirma en {0} s o se restaurarán los ajustes anteriores.",
+      "ptBR": "Confirme em {0} s ou o jogo voltará às configurações anteriores.",
+      "fr": "Confirmez dans les {0} s pour conserver ces réglages.",
+      "zhTW": "請在 {0} 秒內確認，逾時將恢復原設定。"
     },
     {
       "key": "display_keep",
       "zh": "保留",
       "ja": "保存",
-      "en": "Keep"
+      "en": "Keep",
+      "ko": "유지",
+      "es": "Conservar",
+      "ptBR": "Manter",
+      "fr": "Conserver",
+      "zhTW": "保留"
     },
     {
       "key": "display_restore",
       "zh": "恢复原设置",
       "ja": "元に戻す",
-      "en": "Revert"
+      "en": "Revert",
+      "ko": "되돌리기",
+      "es": "Revertir",
+      "ptBR": "Reverter",
+      "fr": "Rétablir",
+      "zhTW": "還原"
     },
     {
       "key": "display_saved",
       "zh": "显示设置已保存",
       "ja": "設定を保存しました",
-      "en": "Display settings saved"
+      "en": "Display settings saved",
+      "ko": "화면 설정을 저장했습니다.",
+      "es": "Ajustes de pantalla guardados.",
+      "ptBR": "Configurações de tela salvas.",
+      "fr": "Paramètres d’affichage enregistrés.",
+      "zhTW": "已儲存顯示設定。"
     }
   ]
 }

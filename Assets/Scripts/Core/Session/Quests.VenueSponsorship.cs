@@ -13,7 +13,7 @@ namespace PCShopSell.Core.Session
             Id = "three_shop_sponsorships",
             Title = "让三家店参与街坊活动",
             Short = "用任意 3 家店各赞助并完成一场活动。",
-            Hint = "用任意 3 家店各赞助并完成一场活动。场所负责举办，你可以选择是否到场。",
+            Hint = "由 3 家不同门店各赞助 1 场活动，待活动结束。到场可选。",
             Progress = s => $"已完成赞助 {s.VenueSponsorSideQuestShopCount}/{GameSession.VenueSponsorSideQuestShopGoal} 家",
             Done = s => s.VenueSponsorSideQuestShopCount >= GameSession.VenueSponsorSideQuestShopGoal
         };
@@ -91,12 +91,12 @@ namespace PCShopSell.Core.Session
                 GuideDestination = venue,
                 Short = step switch
                 {
-                    SponsorGuideStep.Activities => "打开「近期活动」，看看接下来有什么活动。",
+                    SponsorGuideStep.Activities => "打开「近期活动」。",
                     SponsorGuideStep.Sponsor => "打开「赞助活动」，查看赞助方案。",
                     _ when VenueSponsorGuideContactOnDuty => "去街坊餐厅找杜建川聊一聊。",
                     _ => "杜建川还没到岗，等他值班时再去聊。"
                 },
-                Hint = "到街坊餐厅找杜建川聊天，再查看近期活动和赞助方案。是否赞助由你决定。",
+                Hint = "到街坊餐厅与杜建川交谈，再查看「近期活动」和赞助方案。无需出资。",
                 Progress = session => step == SponsorGuideStep.Talk
                     ? $"熟悉度 {session.Relation(VenueSponsorGuidePersonId)} / {VenueSponsorFamiliarity} · 通常 09:00–18:00 值班"
                     : step == SponsorGuideStep.Activities ? "已交谈 · 待查看近期活动" : "已查看近期活动 · 待打开赞助方案",

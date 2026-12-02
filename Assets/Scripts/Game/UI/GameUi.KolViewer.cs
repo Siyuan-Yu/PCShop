@@ -87,7 +87,7 @@ namespace PCShopSell.Game.UI
             else if (_kolLobbyFilter == 2) rooms = rooms.Where(r => S.IsFollowingKol(r.PersonId)).ToArray();
             if (rooms.Length == 0)
             {
-                Para(w.Content, _kolLobbyFilter == 1 ? "签约主播会显示在这里。" : "关注主播后，就可以在这里找到他们。", 18, Ui.Dim);
+                Para(w.Content, _kolLobbyFilter == 1 ? "签约主播会显示在这里。" : "尚未关注主播。", 18, Ui.Dim);
             }
             var ordered = rooms.OrderByDescending(r => r.IsLive).ToArray();
             var audience = new Dictionary<string, Text>();

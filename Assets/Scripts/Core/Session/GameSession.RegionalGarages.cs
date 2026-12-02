@@ -110,7 +110,7 @@ namespace PCShopSell.Core.Session
         public GarageVehicle CommuteMotor(VehicleKind kind)
         {  return kind==VehicleKind.Van?null:_garage.FirstOrDefault(v => v.Commuter && MotorCatalog.Get(v.ModelId).Kind == kind)?.Copy(); }
         private bool MotorBusy(GarageVehicle v) => v != null && (_raceVehicle == v.Id || _employeeTrips.Any(t => !t.Returned && t.VehicleId == v.Id));
-        private bool MotorUsable(GarageVehicle v) => v != null && !v.Impounded && !MotorBusy(v);
+        private bool MotorUsable(GarageVehicle v) => v != null && Workshop.Usable(v.ModelId) && !v.Impounded && !MotorBusy(v);
         private GarageVehicle EmployeeTransportMotor(VehicleKind kind)
         {
 

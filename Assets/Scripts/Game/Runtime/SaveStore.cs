@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game
@@ -344,7 +345,7 @@ namespace PCShopSell.Game
                 {
                     var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                     if (data == null || string.IsNullOrEmpty(data.rngState)) throw new InvalidDataException("存档数据不完整");
-                    GameSession session = GameSession.Load(city, data);
+                    GameSession session = GameSession.Load(city, data, WorkshopLibrary.Installed(data.workshopSelected));
                     bool sourceAutomatic = AutomaticPaths().Any(autoPath => path == autoPath || path == autoPath + ".bak");
                     int sourceSlot = slot;
                     if (sourceAutomatic)
@@ -366,6 +367,15 @@ namespace PCShopSell.Game
             LastLoadMessage = paths.Any(File.Exists) ? "存档无法读取，原文件已保留。" : "没有存档。";
             return null;
         }
+        internal static void BackupBeforeWorkshopChange(SaveData data, int slot)
+        {
+            string name = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N") + ".json";
+            string json = JsonUtility.ToJson(data);
+            if (slot > 0 && InspectSlot(slot, false) is { Name: { Length: > 0 } slotName } previous && previous.Campaign == data.saveCampaignId)
+                json = WithSlotName(json, slotName);
+            WriteSlotJson(Path.Combine(SaveDirectory, "WorkshopBackups", name), json, keepBackup: false);
+        }
+
         public static GameSession LoadCityLifeTest(CityLayout city)
         {
             foreach(string path in new[]{CityTestPath,CityTestPath+".bak"})

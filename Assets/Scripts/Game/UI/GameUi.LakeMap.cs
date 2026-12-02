@@ -33,7 +33,9 @@ namespace PCShopSell.Game.UI
             private AgencyStreetMap _view;
             private Window _window;
             private bool _centerPlayer = true, _showRoute;
-            private RectTransform _routeLayer, _pinLayer, _playerMarker;
+            private const float PlayerLabelHeight = 36f, PlayerPinSize = 26f;
+            private float _playerLabelWidth;
+            private RectTransform _routeLayer, _pinLayer, _playerMarker, _playerLabel, _playerPin;
             private Text _details;
             private Button _go, _routeButton;
             private readonly List<Image> _segments = new();
@@ -66,6 +68,7 @@ namespace PCShopSell.Game.UI
 
             public void Build(Window window)
             {
+                window.TitleText.text = GameText.Translate("青湾地图");
                 _window = window;
                 _segments.Clear();
                 _badges.Clear();
@@ -74,7 +77,8 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < 4; i++)
                 {
                     int tier = i;
-                    var tab = Ui.Tab(tabs, GameSession.DistrictName(i), () => Switch(tier), _district == tier, 100);
+                    var tab = Ui.Tab(tabs, GameText.Translate(GameSession.DistrictName(i)), () => Switch(tier), _district == tier, 100);
+                    FitMapButton(tab, 100, 46);
                     tab.interactable = !GameSession.FirstChapterTrial || tier == 0;
                 }
                 Ui.Size(Ui.Rect(tabs, "Spacer"), 0, 40, 1);
@@ -82,7 +86,8 @@ namespace PCShopSell.Game.UI
                 Legend(tabs, UiIcon.Leisure, "休闲");
                 Ui.Size(Ui.Button(tabs, "−", () => _view.ZoomBy(1 / 1.35f)), 42, 40);
                 Ui.Size(Ui.Button(tabs, "+", () => _view.ZoomBy(1.35f)), 42, 40);
-                Ui.Size(Ui.Button(tabs, "片区全景", () => _view.ResetView()), 110, 40);
+                var overview = Ui.Button(tabs, GameText.Translate("片区全景"), () => _view.ResetView());
+                FitMapButton(overview, 110, 40);
 
                 var map = Ui.Rect(window.Content, "LakeMapViewport");
                 map.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
@@ -90,9 +95,11 @@ namespace PCShopSell.Game.UI
                 map.gameObject.AddComponent<RectMask2D>();
                 var footer = Ui.Row(window.Content, 46, 8);
                 _details = Ui.Size(Ui.Label(footer, "", 19), 0, 44, 1);
-                Ui.Size(Ui.Button(footer, "回到我的位置", Locate), 168, 44);
-                _routeButton = Ui.Size(Ui.Button(footer, "预览路线", ToggleRoute), 148, 44);
-                _go = Ui.Size(Ui.Button(footer, "立即前往", Travel, 20, Ui.ButtonHot), 190, 44);
+                var locate = Ui.Button(footer, GameText.Translate("回到我的位置"), Locate);
+                FitMapButton(locate, 168, 44);
+                _routeButton = Ui.Button(footer, GameText.Translate("收起路线"), ToggleRoute);
+                FitMapButton(_routeButton, 148, 44);
+                _go = Ui.Size(Ui.Button(footer, GameText.Translate("立即前往"), Travel, 20, Ui.ButtonHot), 190, 44);
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate(window.Content);
 
@@ -103,14 +110,23 @@ namespace PCShopSell.Game.UI
                 _view.Initialize(Game, new AgencyStreetMap.ViewState(), places,
                     Mathf.Max(1,map.rect.width), Mathf.Max(1,map.rect.height), navigationDistrict: _district);
                 foreach (var p in places) AddBadge(p);
-                var marker = Ui.FlatPanel(map, "PlayerLocation", Ui.Good);
-                marker.raycastTarget = false;
-                _playerMarker = marker.rectTransform;
-                Ui.Label(marker.transform, "我的位置", 16, TextAnchor.MiddleCenter, Color.white).rectTransform.Fill();
-                var dot = Ui.FlatPanel(marker.transform, "PlayerPin", Ui.Good);
-                dot.raycastTarget = false;
-                Ui.FlatBorder(dot, Color.white, 1.5f);
-                dot.rectTransform.Anchor(.5f, 0, .5f, 0, -4, -10, -4, 2);
+                _playerMarker = Ui.Rect(map, "PlayerLocation").Fill();
+                var label = Ui.FlatPanel(_playerMarker, "PlayerLabel", new Color32(32, 79, 188, 255), Color.white);
+                label.raycastTarget = false;
+                _playerLabel = label.rectTransform;
+                var caption = Ui.Label(label.transform, GameText.Translate("我的位置"), 23, TextAnchor.MiddleCenter, Color.white);
+                caption.fontStyle = FontStyle.Bold;
+                _playerLabelWidth = Mathf.Max(128, caption.preferredWidth + 22);
+                caption.rectTransform.Fill();
+
+                var ring = AgencyBlock(_playerMarker, "PlayerPin", new Color32(21, 47, 101, 255),
+                    0, 0, PlayerPinSize, PlayerPinSize);
+                ring.sprite = CircleSprite();
+                _playerPin = ring.rectTransform;
+                var rim = AgencyBlock(ring.transform, "Rim", Color.white, 3, 3, 20, 20);
+                rim.sprite = ring.sprite;
+                var dot = AgencyBlock(ring.transform, "Dot", new Color32(43, 101, 255, 255), 6, 6, 14, 14);
+                dot.sprite = ring.sprite;
                 _view.Selected = Select;
                 _view.NavigatorLabelAt = HitBadge;
                 _view.NavigatorHovered = Hover;
@@ -123,7 +139,17 @@ namespace PCShopSell.Game.UI
             private static void Legend(Transform row, UiIcon icon, string label)
             {
                 Ui.Size(Ui.Artwork(row, icon), 30, 32);
-                Ui.Size(Ui.Label(row, label, 17), 46, 36);
+                var caption = Ui.Label(row, GameText.Translate(label), 17);
+                caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+                Ui.Size(caption, Mathf.Max(46, caption.preferredWidth + 12), 36);
+            }
+
+            private static void FitMapButton(Button button, float minimum, float height)
+            {
+                var caption = button.GetComponentInChildren<Text>();
+                caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+                const float textPadding = 36;
+                Ui.Size(button, Mathf.Max(minimum, Mathf.Ceil(caption.preferredWidth) + textPadding), height);
             }
 
             private void AddBadge(Place place)
@@ -137,7 +163,7 @@ namespace PCShopSell.Game.UI
                 _badges.Add(new Badge { Place = place, Roof = tr.TransformPoint(top),
                     Left = tr.TransformPoint(top - Vector3.right * local.extents.x),
                     Right = tr.TransformPoint(top + Vector3.right * local.extents.x),
-                    Category = category, Name = Session.PlaceTitle(place) });
+                    Category = category, Name = GameText.Translate(Session.PlaceTitle(place)) });
             }
 
             private void EnsurePlate(Badge badge)
@@ -161,13 +187,21 @@ namespace PCShopSell.Game.UI
             {
                 _occupied.Clear();
                 Vector2 player = _view.Project(Game.World.StreetPosition(Session.PlayerPosition));
-                Rect playerBox = new Rect(player.x - 44, player.y - 34, 88, 28);
                 bool playerVisible = player.x >= 0 && player.y >= 0 && player.x <= _view.Width && player.y <= _view.Height;
                 _playerMarker.gameObject.SetActive(playerVisible);
                 if (playerVisible)
                 {
-                    AgencyAt(_playerMarker, playerBox.x, playerBox.y, playerBox.width, playerBox.height);
-                    _occupied.Add(playerBox);
+                    const float pinRadius = PlayerPinSize / 2;
+                    const float gap = 5f;
+                    var pin = new Rect(player.x - pinRadius, player.y - pinRadius, PlayerPinSize, PlayerPinSize);
+                    float labelX = Mathf.Clamp(player.x - _playerLabelWidth / 2, 0, Mathf.Max(0, _view.Width - _playerLabelWidth));
+                    float labelY = pin.yMin - gap - PlayerLabelHeight;
+                    if (labelY < 0) labelY = pin.yMax + gap;
+                    var label = new Rect(labelX, labelY, _playerLabelWidth, PlayerLabelHeight);
+                    AgencyAt(_playerPin, pin.x, pin.y, pin.width, pin.height);
+                    AgencyAt(_playerLabel, label.x, label.y, label.width, label.height);
+                    _occupied.Add(pin);
+                    _occupied.Add(label);
                 }
                 DrawBadge(_chosen);
                 if (_hover != _chosen) DrawBadge(_hover);
@@ -251,16 +285,16 @@ namespace PCShopSell.Game.UI
             {
                 _chosen = _badges.Find(b => b.Place == _selected);
                 string blocked = Session.CityDestinationTravelBlocker(_selected, out int minutes, out var fare);
-                _details.text = _selected == null ? "选择一个地点" : "<b>" + Session.PlaceTitle(_selected)
+                _details.text = _selected == null ? GameText.Translate("选择一个地点") : "<b>" + GameText.Translate(Session.PlaceTitle(_selected))
                     + "</b>　" + (_selected.Id switch {
-                        CityLifeCatalog.PenaltyVenueId => "足球射门　",
-                        CityLifeCatalog.FiveAsideVenueId => "篮球 / 五人制足球　",
+                        CityLifeCatalog.PenaltyVenueId => GameText.Translate("足球射门") + "　",
+                        CityLifeCatalog.FiveAsideVenueId => GameText.Translate("篮球 / 五人制足球") + "　",
                         _ => ""
-                    }) + (blocked ?? (Session.CurrentVehicle.Name + " · 约 " + minutes + " 分钟"
+                    }) + (GameText.Translate(blocked) ?? (GameText.Format("{0} · 约 {1} 分钟", GameText.Translate(Session.CurrentVehicle.Name), minutes)
                     + (fare.IsPositive ? " · " + fare : "")));
                 _go.interactable = _routeButton.interactable = blocked == null;
                 _path = _showRoute && blocked == null ? Session.DestinationRoutePoints(_selected) : Array.Empty<MapPoint>();
-                _routeButton.GetComponentInChildren<Text>().text = _showRoute ? "收起路线" : "预览路线";
+                _routeButton.GetComponentInChildren<Text>().text = GameText.Translate(_showRoute ? "收起路线" : "预览路线");
                 RefreshMap();
             }
 
@@ -315,7 +349,7 @@ namespace PCShopSell.Game.UI
             private void Travel()
             {
                 if (Session.CityDestinationTravelBlocker(_selected,out _,out _) is string blocker)
-                { _ui.Toast(blocker); UpdateSelection(); return; }
+                { _ui.Toast(GameText.Translate(blocker)); UpdateSelection(); return; }
                 _ui.CloseAllWindows();
                 Game.GoToPlace(_selected);
             }

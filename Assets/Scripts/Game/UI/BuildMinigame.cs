@@ -128,7 +128,7 @@ namespace PCShopSell.Game.UI
 
             OpenWindow($"装机：{order.ProductName}（报价 {order.Price}）", 1460, 800, w =>
             {
-                Text tip = Ui.Label(w.Content, "对照右侧订单清单，把指定型号拖到对应位置。先装主板，再装 CPU 和内存。", 18);
+                Text tip = Ui.Label(w.Content, "按右侧订单拖入指定配件。先装主板，再装 CPU 和内存。", 18);
                 Ui.Size(tip, -1, 30);
 
                 RectTransform body = Ui.Rect(w.Content, "Body");

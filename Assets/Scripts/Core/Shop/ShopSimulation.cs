@@ -336,6 +336,7 @@ namespace PCShopSell.Core.Shop
         public double TrafficMultiplier { get; set; } = 1.0;
         public double CityRetailDemandMultiplier { get; set; } = 1.0;
         public Func<ShopCustomer, string> RetailInterestOf;
+        public Func<string, bool> CustomRetailSelection;
         public Func<ShopCustomer, long> RetailBudgetOf;
         public Func<double> RetailTemperature;
 
@@ -1208,9 +1209,10 @@ namespace PCShopSell.Core.Shop
         {
             List<KeyValuePair<string, int>> lines = GoodsOnShelves();
             if (lines.Count == 0) return false;
-            var primary=lines.FindAll(l=>RetailShopTypes.Sells(RetailKind,l.Key));
+            bool MainProduct(string id) => CustomRetailSelection?.Invoke(id) == true || RetailShopTypes.Sells(RetailKind, id);
+            var primary=lines.FindAll(l=>MainProduct(l.Key));
             if(primary.Count>0 && primary.Count<lines.Count)
-                lines=Random.Chance(.8)?primary:lines.FindAll(l=>!RetailShopTypes.Sells(RetailKind,l.Key));
+                lines=Random.Chance(.8)?primary:lines.FindAll(l=>!MainProduct(l.Key));
             var groups=lines.GroupBy(l=>RetailShopTypes.GoodsKind(l.Key)).ToArray();
             var group=groups[groups.Length==1?0:Random.Next(0,groups.Length)];
             lines=group.ToList();

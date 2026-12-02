@@ -195,6 +195,8 @@ namespace PCShopSell.Game
             EnsureInterior(s.PlayerShop.Size, DistrictRoomArt.District(s.City, s.CurrentShop.Place.StreetId));
 
             Session = s;
+            WorkshopContent.Activate(s.Workshop);
+            WorkshopLibrary.SetProfile(s.Workshop);
             AttachSessionAudio(s);
             DetectShopOpenings(restoring: true);
             s.RefreshAchievements(notify: false);
@@ -259,7 +261,11 @@ namespace PCShopSell.Game
         public void NewGame() => EnterGame(() => Ui.ShowOpeningCinematic(cinematicSeen =>
             Ui.CreateCharacter(identity =>
             {
+                WorkshopContent.Activate(WorkshopContent.Empty);
                 var session = NewSession();
+                var selections = WorkshopPacksForNewGame;
+                if (selections.Length != 0 && !GameSession.FirstChapterTrial)
+                    session.SetWorkshopForNewGame(new WorkshopContent(null, selections, WorkshopLibrary.Installed(selections)));
                 session.InitializeCharacter(identity);
                 StartSession(session);
                 Ui.ShowIntro(cinematicSeen);
@@ -409,6 +415,7 @@ namespace PCShopSell.Game
             if (s == null) return false;
             StartSession(s, automatic ? 0 : slot, campaignId);
             Ui.Toast(MenuLocalization.Get(SaveStore.LastLoadMessage.Contains("备用") ? "loaded_backup" : "loaded"));
+            if (!s.Workshop.AllAvailable) Ui.Toast("这个存档缺少工坊作品，可在创意工坊查看并恢复。");
             return true;
         }
 
@@ -661,9 +668,24 @@ namespace PCShopSell.Game
         // 结算遮罩期间暂停交互和场景同步，给世界结算留出更多的每帧时间。
         private const double TimeAdvanceBudgetMilliseconds = 12.0;
 
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused) return;
+            Session?.SetSteer(0, 0);
+            _orbiting = _raceOrbiting = false;
+            HoldRepeat.CancelActiveHold();
+            if (Session?.ActiveRace is { } race) race.Paused = true;
+            if (_footballMatch != null)
+            {
+                _footballMatch.Paused = true;
+                _footballMatch.CancelShot();
+            }
+        }
+
         private void Update()
         {
-            GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
+            bool acceptsInput = Application.isFocused || Application.isBatchMode;
+            if (acceptsInput) GameDisplaySettings.ClampWindowSize(Time.unscaledTime);
             UpdateMusic();
             if (!_bootstrapped) return;
             UpdateAmbience();
@@ -678,7 +700,7 @@ namespace PCShopSell.Game
             UpdateAchievements();
             if (Session == null)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) Ui?.CloseTopWindow();
+                if (acceptsInput && Input.GetKeyDown(KeyCode.Escape)) Ui?.CloseTopWindow();
                 return;
             }
             float dt = Time.unscaledDeltaTime;
@@ -696,13 +718,16 @@ namespace PCShopSell.Game
             if (UpdateFiveAside(dt)) return;
             if(UpdateRacing(dt))return;
             if (UpdateCommunityReveal(dt)) return;
-            HandleKeys();
-            if (Session.IsTimeAdvancing) return;
-            HandleMovement(dt);
-            if (Session.IsTimeAdvancing) return;
-            UpdatePlacement();
-            if (!Ui.AnyModalOpen && !Placing && !PetFocusActive && !Session.RequiredTutorialPaused) HandleClicks();
-            if (Session.IsTimeAdvancing) return;
+            if (acceptsInput)
+            {
+                HandleKeys();
+                if (Session.IsTimeAdvancing) return;
+                HandleMovement(dt);
+                if (Session.IsTimeAdvancing) return;
+                UpdatePlacement();
+                if (!Ui.AnyModalOpen && !Placing && !PetFocusActive && !Session.RequiredTutorialPaused) HandleClicks();
+                if (Session.IsTimeAdvancing) return;
+            }
 
             using (SimulationMarker.Auto()) Session.Tick(dt);
             if (Session.IsTimeAdvancing) return;
@@ -1605,9 +1630,7 @@ namespace PCShopSell.Game
         {
             _steamAchievements.Queue(achievement.Id);
             if (!_steamAchievements.Connected)
-                Ui.Toast(MenuLocalization.Current == GameLanguage.English
-                    ? "Achievement unlocked · " + achievement.EnglishName
-                    : "成就解锁 · " + achievement.Name);
+                Ui.Toast(GameText.Format("成就解锁 · {0}", GameText.Translate(achievement.Name)));
         }
 
         private void UpdateAchievements()

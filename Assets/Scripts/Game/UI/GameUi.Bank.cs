@@ -97,7 +97,7 @@ namespace PCShopSell.Game.UI
                 w.Rebuild();
                 OpenWindow("柜台借款说明", 640, 300, lesson =>
                 {
-                    Para(lesson.Content, "填好金额和期限，先核对利息、应还金额和扣款日期。需要借款时，再点「申请借款」完成验证。", 18);
+                    Para(lesson.Content, "输入金额和期限，核对利息、应还金额与扣款日。确认要借款时点「申请借款」。", 18);
                     Para(lesson.Content, "提前结清按实际已用月份计息。到期时先扣现金，现金不足时会划转活期存款。", 17, Ui.Dim);
                 });
             }, 18, guiding && !S.BankBorrowHelpRead ? Ui.ButtonHot : Ui.ButtonBg), 38, 38);

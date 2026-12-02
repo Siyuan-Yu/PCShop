@@ -15,6 +15,7 @@ namespace PCShopSell.Game.Runtime
     public static class GameDisplaySettings
     {
         private const int MinimumWindowWidth = 1280, MinimumWindowHeight = 720;
+        private const string BackgroundKey = "pcss_run_in_background";
         private static float _nextWindowSizeCheck;
         public const string WidthKey="pcss_display_width",HeightKey="pcss_display_height",ModeKey="pcss_display_mode";
         public static readonly FullScreenMode[] Modes={FullScreenMode.Windowed,FullScreenMode.FullScreenWindow,FullScreenMode.ExclusiveFullScreen};
@@ -22,6 +23,17 @@ namespace PCShopSell.Game.Runtime
         private static Action<bool> _finished;
         private static double _deadline;
         private static DisplayChangeGuard _guard;
+        public static bool RunInBackground
+        {
+            get => PlayerPrefs.GetInt(BackgroundKey, 0) != 0;
+            set
+            {
+                PlayerPrefs.SetInt(BackgroundKey, value ? 1 : 0);
+                Application.runInBackground = value;
+                PlayerPrefs.Save();
+            }
+        }
+
         public static bool PreviewActive=>_restore!=null;
         public static double PreviewDeadline=>_deadline;
         public static int SecondsLeft=>(int)Math.Max(0,Math.Ceiling(_deadline-Time.realtimeSinceStartupAsDouble));
@@ -63,6 +75,9 @@ namespace PCShopSell.Game.Runtime
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
+#if UNITY_STANDALONE || UNITY_EDITOR
+            Application.runInBackground = RunInBackground;
+#endif
 #if UNITY_STANDALONE && !UNITY_EDITOR
             Apply(Saved());
 #endif

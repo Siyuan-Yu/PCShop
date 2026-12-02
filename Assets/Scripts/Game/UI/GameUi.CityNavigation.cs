@@ -377,7 +377,7 @@ namespace PCShopSell.Game.UI
             OpenWindow(S.PlaceTitle(place)+" · 在场人物",760,650,w=>
             {
                 var people=S.PeopleInPlace(place.Id).ToArray();
-                if(people.Length==0)Para(w.Content,"此刻没有可交谈的人在这里。人员按实际日程和活动到场。",20);
+                if(people.Length==0)Para(w.Content,"当前无人可交谈。到场人员随日程和活动变化。",20);
                 foreach(var p in people){string id=p.PersonId;var def=S.CityPerson(id);if(def==null)continue;
                     OrgNode(w.Content, id, def.Name, S.CityPersonRole(id), p.WorkPlaceId == place.Id, false, () => OpenCityPerson(id),
                         tooltip: CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料");}

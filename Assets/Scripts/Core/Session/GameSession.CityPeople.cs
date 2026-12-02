@@ -84,7 +84,7 @@ namespace PCShopSell.Core.Session
             string role=def?.Role??npc?.Role??staff?.Role;
             return PersonStanding.ForNpc(personId,role,def?.Age??35,def?.KeyCharacter==true||npc!=null,npc?.StallId!=null);
         }
-        public IEnumerable<CityPersonState> PeopleInPlace(string placeId) => _cityPeople.Values.Where(p=>p.LocationPlaceId==placeId && p.Route==null);
+        public IEnumerable<CityPersonState> PeopleInPlace(string placeId) => _cityPeople.Values.Where(p=>p.LocationPlaceId==placeId && p.Route==null && Workshop.Usable(p.PersonId));
         // Coordinates stay at the entrance as a route anchor while the person is inside.
         // They are not a street position until a commute actually starts.
         public bool CityPersonInside(CityPersonState p)
@@ -187,6 +187,7 @@ namespace PCShopSell.Core.Session
 
         public bool CitySamePlace(string personId)
         {
+            if (!Workshop.Usable(personId)) return false;
             var person = CityPersonState(personId);
             if (person == null) return false;
             if (CurrentPlace != null)
@@ -537,6 +538,7 @@ namespace PCShopSell.Core.Session
             _cityTickPeople.AddRange(_cityPeople.Values);
             foreach(var p in _cityTickPeople)
             {
+                if (!Workshop.Usable(p.PersonId)) continue;
                 var d=CityPerson(p.PersonId); if(d==null)continue;
                 jobs.TryGetValue(p.PersonId,out var employment);
                 if (employment?.Shop == null) p.WorkPlaceId = CityNpcWorkplace(d, p.HomePlaceId);

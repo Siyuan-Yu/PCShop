@@ -4,6 +4,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -368,10 +369,10 @@ namespace PCShopSell.Game.UI
             string discount = agent == null ? ""
                 : $"与{agent.Name}的熟悉度每增加 1 点，中介费减免 {RealEstate.AgentDiscountPerRapport * 100:0.#} 个百分点，最多减免 {RealEstate.MaxAgentDiscount * 100:0.#}%。\n";
             HelpLink(parent, "租赁与客流说明",
-                $"新店按所选店型、{NewShopHours}正常营业估算。知名度、品牌口碑、街道人流、周末和同类分流会影响客流，实际人数也受开门和值守时长影响。餐馆还受座位周转影响。\n"
-                + "新租报价随地段、面积和周行情变化。签约付首周租金、一周押金和半周中介费，之后周日扣租。\n"
+                $"按所选店型及 {NewShopHours} 正常营业估算客流。实际客流受知名度、品牌口碑、街道人流、周末、同类竞争及开门和值守时长影响。餐馆另受座位周转影响。\n"
+                + "新租报价随地段、面积和周行情变化。签约付首周租金、1 周押金及半周中介费。后续每周日扣租。\n"
                 + discount
-                + "已签租金保留签约价。提前签约到交房日才能使用。退租前请清理库存，主动退租不退押金。");
+                + "租金按签约价。提前签约的铺面到交房日开放。退租前清空库存，主动退租不退押金。");
         }
 
         private void AgencyEntryWarning(Transform parent, int openDay, bool alreadySigned = false)
@@ -476,8 +477,10 @@ namespace PCShopSell.Game.UI
             bool animateSelection = false;
             OpenWindow("准备开什么店？",720,720,w=>
             {
-                Line(w.Content,S.City.StreetName(S.City.GetPlace(placeId).StreetId)+" · 已签约",21,Ui.Accent);
-                Para(w.Content,"确认店型后即可准备开业。租金已经支付。",17);
+                w.TitleText.text = GameText.Translate("准备开什么店？");
+                string street = GameText.Translate(S.City.StreetName(S.City.GetPlace(placeId).StreetId));
+                Line(w.Content, GameText.Format("{0} · 已签约", street), 21, Ui.Accent);
+                Para(w.Content, GameText.Translate("确认店型后即可准备开业。租金已经支付。"), 17);
                 const int columns = 3;
                 RectTransform row = null;
                 for (int i = 0; i < RetailShopTypes.All.Length; i++)
@@ -487,8 +490,8 @@ namespace PCShopSell.Game.UI
                     string blocker = S.RetailTypeBlocker(kind);
                     bool enabled = blocker == null;
                     bool active = enabled && selected == kind;
-                    string label = RetailShopTypes.Name(kind);
-                    if (!enabled) label += " · " + blocker;
+                    string label = GameText.Translate(RetailShopTypes.Name(kind));
+                    if (!enabled) label += " · " + GameText.Translate(blocker);
                     var button = Ui.Size(Ui.Button(row, label, () =>
                     {
                         if (selected == kind) return;
@@ -497,7 +500,11 @@ namespace PCShopSell.Game.UI
                         w.Rebuild();
                     }, 18, Ui.SelectedButton(active), enabled), 0, 104, 1);
                     button.name = "OpeningKind_" + kind;
-                    button.GetComponentInChildren<Text>().rectTransform.Anchor(0, 0, 1, .36f, 6, 5, 6);
+                    var caption = button.GetComponentInChildren<Text>();
+                    caption.rectTransform.Anchor(0, 0, 1, .36f, 6, 5, 6);
+                    caption.resizeTextForBestFit = true;
+                    caption.resizeTextMinSize = 14;
+                    caption.resizeTextMaxSize = 18;
 
                     var portrait = Ui.Rect(button.transform, "OpeningKindPortrait");
                     portrait.anchorMin = portrait.anchorMax = new Vector2(.5f, 1);
@@ -512,22 +519,40 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 animateSelection = false;
+                var customKinds = S.Workshop.AvailableShops.ToArray();
+                if (customKinds.Length != 0)
+                {
+                    var choices = new[] { "" }.Concat(customKinds).ToArray();
+                    Ui.Size(Ui.Choice(w.Content, choices.Select(id => S.Workshop.Shop(id)?.name ?? GameText.Translate("选择工坊店型")),
+                        System.Math.Max(0, System.Array.IndexOf(choices, selected)), index =>
+                        {
+                            selected = index == 0 ? RetailShopTypes.Default : choices[index];
+                            w.Rebuild();
+                        }), -1, 42);
+                }
                 string carShopHint = S.DistrictAccessTier < 1 ? "桥东开放后，到中介签分店合同" : "请在中介的「委托店长开店」办理";
-                var carShop = Ui.Size(Ui.Button(w.Content, "二手车行 · " + carShopHint, null, 17, interactable: false), -1, 42);
+                var carShop = Ui.Size(Ui.Button(w.Content, GameText.Translate("二手车行") + " · " + GameText.Translate(carShopHint),
+                    null, 17, interactable: false), -1, 42);
                 carShop.name = "OpeningKind_cars";
                 ItemButtonPortrait(carShop, "vehicle:c_city", 34);
                 var place = S.City.GetPlace(placeId);
-                Line(w.Content,$"新店 {NewShopHours} · 预计每日入店约 {S.ExpectedDailyShopEntrants(place,selected,asNewShop:true):N0} 人",17,Ui.Good);
-                Para(w.Content,RetailShopTypes.Description(selected),16,Ui.Dim);
-                Para(w.Content,"家具城开店清单："+string.Join("、",GameSession.OpeningFurniture(selected).Select(id=>FurnitureCatalog.Get(id).Name)),16,Ui.Good);
-                Ui.Size(Ui.Button(w.Content,"确认开一家"+RetailShopTypes.Name(selected),()=>
+                var custom = S.Workshop.Shop(selected);
+                string baseKind = custom?.baseKind ?? selected;
+                Line(w.Content, GameText.Format("新店 {0} · 预计每日入店约 {1:N0} 人",
+                    NewShopHours, S.ExpectedDailyShopEntrants(place, baseKind, asNewShop: true)), 17, Ui.Good);
+                Para(w.Content, custom?.description ?? GameText.Translate(RetailShopTypes.Description(baseKind)), 16, Ui.Dim);
+                string fixtures = string.Join(GameText.Translate("、"),
+                    GameSession.OpeningFurniture(baseKind).Select(id => GameText.Translate(FurnitureCatalog.Get(id).Name)));
+                Para(w.Content, GameText.Format("家具城开店清单：{0}", fixtures), 16, Ui.Good);
+                string business = custom?.name ?? GameText.Translate(RetailShopTypes.Name(baseKind));
+                Ui.Size(Ui.Button(w.Content, GameText.Format("确认开一家{0}", business), () =>
                 {
                     if (!S.ConfirmOpeningKind(placeId, selected)) return;
                     w.Close();
                     RebuildDock();
                     RefreshOpeningTutorialHandoff();
                 },19,Ui.ButtonHot,S.RetailTypeBlocker(selected) == null),-1,46).name="ConfirmOpeningKind";
-            },closable:false);
+            }, closable: false, fitContent: true);
         }
 
         private static string OpeningKindPortrait(string kind) => kind switch

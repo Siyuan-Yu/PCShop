@@ -910,6 +910,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildCooker(Window w)
         {
+            if (w.TitleText != null) w.TitleText.text = GameText.Translate("电饭锅");
             S.RefreshCooking();
             Pantry pantry = S.Pantry;
             CookJob job = pantry.Cooking;
@@ -950,13 +951,13 @@ namespace PCShopSell.Game.UI
 
             string Stats() => $"饱腹 {S.Player.Hunger:0}  健康 {S.Player.Health:0}   可用大米：{S.HomeCookingRiceKg:0.##} 千克   背包里的饭盒：{S.Backpack.Lunchboxes} 盒";
             var stats = Line(w.Content, Stats(), 17);
-            Line(w.Content, "米量", 17);
+            Line(w.Content, GameText.Translate("米量"), 17);
             var riceRow = Ui.Row(w.Content, 44);
             riceRow.name = "OpeningMealRice";
             foreach (double amount in new[] { 0.25, 0.5, 1, 1.5, 2.5 })
             {
                 bool selected = cookedBowls == 0 && Math.Abs(chosenKg - amount) < 1e-6;
-                Ui.Size(Ui.Button(riceRow, $"{amount} 千克", () =>
+                Ui.Size(Ui.Button(riceRow, GameText.Format("{0} 千克", amount), () =>
                 {
                     _cookKg = amount;
                     if (S.OpeningMealTutorialPending) _openingMealCookStage = 1;
@@ -964,14 +965,14 @@ namespace PCShopSell.Game.UI
                 }, 17, Ui.SelectedButton(selected), controlsEnabled && rice >= amount), 90);
             }
 
-            Line(w.Content, "做法", 17);
+            Line(w.Content, GameText.Translate("做法"), 17);
             var recipeRow = Ui.Row(w.Content, 44);
             recipeRow.name = "OpeningMealRecipe";
             void RecipeOption(IngredientDef recipe)
             {
                 string id = recipe?.Id;
                 bool enough = recipe == null || canConfigure && S.HomeCookingIngredientCount(id) >= need;
-                Ui.Size(Ui.Button(recipeRow, recipe?.DishName ?? "白饭", () =>
+                Ui.Size(Ui.Button(recipeRow, GameText.Translate(recipe?.DishName ?? "白饭"), () =>
                 {
                     _cookIngredient = id;
                     if (S.OpeningMealTutorialPending) _openingMealCookStage = 2;
@@ -1028,7 +1029,7 @@ namespace PCShopSell.Game.UI
                 int readyMinuteOfDay = (int)(job.ReadyMinute % GameTimestamp.MinutesPerDay);
                 actions.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var progress = ActivityProgress.Create(actions, ActivityProgressKind.Cooking);
-                Ui.Size(Ui.Label(actions, $"焖饭中 · 预计 {Ui.Hm(readyMinuteOfDay)} 煮好", 18), 0, 48, 1);
+                Ui.Size(Ui.Label(actions, GameText.Format("焖饭中 · 预计 {0} 煮好", Ui.Hm(readyMinuteOfDay)), 18), 0, 48, 1);
                 long shownMinute = -1;
                 w.RefreshContent = () =>
                 {
@@ -1048,13 +1049,13 @@ namespace PCShopSell.Game.UI
             }
             else if (cookedBowls > 0)
             {
-                display.text = "饭好了";
+                display.text = GameText.Translate("饭好了");
                 BuildCookerTakeActions(w, actions, pantry);
             }
             else
             {
-                display.text = "待机";
-                var start = Ui.Button(actions, $"开始焖饭 · {Pantry.CookMinutes} 分钟", () =>
+                display.text = GameText.Translate("待机");
+                var start = Ui.Button(actions, GameText.Format("开始焖饭 · {0} 分钟", Pantry.CookMinutes), () =>
                 {
                     if (S.CookRice(_cookKg, _cookIngredient, _cookFish))
                     {
@@ -1105,14 +1106,14 @@ namespace PCShopSell.Game.UI
         private void BuildCookerTakeActions(Window w, Transform actions, Pantry pantry)
         {
             actions.name = "OpeningMealTake";
-            Ui.Size(Ui.Button(actions, "现在吃一碗", () => TakeFood(S.EatBowlAtHome), 18, Ui.ButtonHot),
+            Ui.Size(Ui.Button(actions, GameText.Translate("现在吃一碗"), () => TakeFood(S.EatBowlAtHome), 18, Ui.ButtonHot),
                 0, 48, 1).name = "OpeningMealEat";
-            Ui.Size(Ui.Button(actions, "装 1 盒进背包", () => TakeFood(() => S.PackLunch(1)), 17), 0, 48, 1);
-            Ui.Size(Ui.Button(actions, "全部装进背包", () => TakeFood(() => S.PackLunch(pantry.CookedBowls)), 17),
+            Ui.Size(Ui.Button(actions, GameText.Translate("装 1 盒进背包"), () => TakeFood(() => S.PackLunch(1)), 17), 0, 48, 1);
+            Ui.Size(Ui.Button(actions, GameText.Translate("全部装进背包"), () => TakeFood(() => S.PackLunch(pantry.CookedBowls)), 17),
                 0, 48, 1).name = "OpeningMealPackAll";
 
             if (S.CanOpenFridge && !S.OpeningMealTutorialPending)
-                Ui.Size(Ui.Button(actions, "存入冰箱", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("存入冰箱"), () =>
                 {
                     S.ChillCookedFood(pantry.CookedBowls);
                     w.Rebuild();
@@ -1357,7 +1358,7 @@ namespace PCShopSell.Game.UI
             double fame = S.HasShop ? S.PlayerShop.Reputation : 0;
             Line(info, $"名望 {fame:0.#} · {PersonStanding.Label(fame)}", 24, Ui.Accent).name = "MyStanding";
             if (!GameSession.FirstChapterTrial && !S.IsCityLifeTest)
-                Ui.Size(Ui.Button(info, MenuLocalization.Current == GameLanguage.English ? "Achievements" : "查看成就",
+                Ui.Size(Ui.Button(info, GameText.Translate("查看成就"),
                     OpenAchievements, 17, Ui.ButtonBg), 136, 38);
 
             var condition = MyCard(top, "MyCondition", 0, 320, 1);

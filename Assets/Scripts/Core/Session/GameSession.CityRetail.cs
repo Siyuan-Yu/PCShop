@@ -86,6 +86,7 @@ namespace PCShopSell.Core.Session
         public const int FarmFishWeeklyLimit = 10;
 
         private static bool IsRetailWholesaleProduct(Place source, GiftDef product) => source != null && product != null && !product.LimitedEdition
+            && WorkshopContent.Active.Usable(product.Id)
             && (product.IsSoldAt(source.Business) || source.Business == FarmBusiness && RetailProducts.IsDrink(product.Id))
             && (!ClothingProducts.IsClothing(product.Id) || source.Id == "clothing_wholesale");
 

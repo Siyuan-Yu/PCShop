@@ -17,7 +17,9 @@ namespace PCShopSell.Core.Session
             shop.Stock.GoodsLots.Select(l => l.Copy()).ToArray();
         public string PendingRetailKind { get; private set; } = RetailShopTypes.Default;
         public string RetailKind => _focus.RetailKind;
-        public string RetailTypeBlocker(string kind) => RetailShopTypes.All.Contains(kind) ? null : "请选择店铺类型";
+        public string RetailTypeBlocker(string kind) => WorkshopContent.IsCustom(kind)
+            ? Workshop.Shop(kind) != null && Workshop.Usable(kind) ? null : "请启用对应的工坊作品"
+            : RetailShopTypes.All.Contains(kind) ? null : "请选择店铺类型";
         public bool SignRetailLease(string placeId, bool newShop, string kind)
         {
             if(City.HasPlace(placeId)&&IsDedicatedVenue(City.GetPlace(placeId)))return SignLease(placeId,newShop);
@@ -41,6 +43,7 @@ namespace PCShopSell.Core.Session
             if (kind != RetailKind && _modelCommissions.TryGetValue(_focus.Place.Id, out var commissionBook))
                 commissionBook.Orders.RemoveAll(order => order.Stage == ModelCommissionStage.Offered);
             _focus.RetailKind=kind;PlayerShop.RetailKind=kind;
+            _focus.WorkshopKind = null;
             NormalizeRestaurantIngredientStorage(_focus);
             MoveIncompatibleWorkshopStaffToStandby(_focus, notify: true);
             if(kind!=PetShopCatalog.ShopKind)_petBoarding.Remove(_focus.Place.Id);
@@ -101,6 +104,7 @@ namespace PCShopSell.Core.Session
             && !IsVacant(source) && VentureAt(source.Id) == null && Gifts.All.Any(g => CityRetailGoodsAvailable(source, g));
         public bool BuyRetailWholesale(string sourceId, string id, int count, bool toBag, string shopId)
         {
+            if (!Workshop.Usable(id)) return Fail("请先启用商品所属的工坊作品。");
             if (IsGameOver || IsWorking || !City.HasPlace(sourceId)) return false;
             var source = City.GetPlace(sourceId); var def = Gifts.Get(id);
             if (CurrentPlace != source || !HasRetailWholesale(source) || !IsPlaceOpen(source) || !IsRetailWholesaleProduct(source, def) || count < 1 || count > 100)

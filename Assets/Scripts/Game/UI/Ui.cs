@@ -116,8 +116,11 @@ namespace PCShopSell.Game.UI
         public static void InvalidateFont() => _font = null;
         public static Font BundledFont(GameLanguage language)
         {
-            string resource = language == GameLanguage.Japanese
-                ? "Fonts/NotoSansCJKjp-Regular" : "Fonts/NotoSansCJKsc-Regular";
+            // The Japanese face has proportional Latin quotation marks and retains CJK coverage.
+            string resource = language is GameLanguage.Japanese or GameLanguage.English or GameLanguage.Spanish
+                or GameLanguage.BrazilianPortuguese or GameLanguage.French
+                ? "Fonts/NotoSansCJKjp-Regular"
+                : "Fonts/NotoSansCJKsc-Regular";
             return Resources.Load<Font>(resource);
         }
 

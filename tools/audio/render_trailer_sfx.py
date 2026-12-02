@@ -109,6 +109,50 @@ def passby(rng, dur=1.6, f0=420, f1=260, noise=.35):
     return x * env / max(np.abs(x * env).max(), 1e-6)
 
 
+def engine(rng, dur, rpm_fn, cyl=6, doppler=None, intake=.25, edge=1.6):
+    """发动机：按点火频率（转速 / 60 × 缸数 / 2）逐拍打出排气脉冲，每个脉冲过一个排气管共鸣，
+    再加进气的嘶声和轻微饱和。比锯齿波叠加得更像真发动机，低频不堆，听起来是清亮的「呜——」。
+    rpm_fn(t) 返回每个采样点的转速；doppler(t) 返回音调倍率（驶过时用）。"""
+    n = int(dur * RATE)
+    t = np.arange(n) / RATE
+    rpm = rpm_fn(t) * (1 + .008 * np.sin(2 * np.pi * 6.3 * t) + .004 * np.sin(2 * np.pi * 2.1 * t + 1))
+    shift = doppler(t) if doppler is not None else 1.0
+    fire = rpm / 60 * cyl / 2 * shift
+    ph = np.cumsum(fire) / RATE
+    idx = np.nonzero(np.diff(np.floor(ph)) > 0)[0] + 1
+    imp = np.zeros(n)
+    amp = 1 + rng.normal(0, .10, idx.size)
+    amp[1::2] *= .82  # 两排气缸不完全一样，带一点起伏的颗粒感
+    imp[idx] = amp
+    ir_t = np.arange(int(.04 * RATE)) / RATE
+    ir = (1.3 * np.sin(2 * np.pi * 125 * ir_t) * np.exp(-ir_t * 85)
+          + .9 * np.sin(2 * np.pi * 245 * ir_t) * np.exp(-ir_t * 110)
+          + .4 * edge * np.sin(2 * np.pi * 490 * ir_t) * np.exp(-ir_t * 150)
+          + .2 * edge * np.sin(2 * np.pi * 980 * ir_t) * np.exp(-ir_t * 200))
+    from scipy.signal import fftconvolve
+    x = fftconvolve(imp, ir)[:n]
+    load = np.clip((rpm - 2500) / 5000, 0, 1)
+    x += _bp(rng.uniform(-1, 1, n), 700, 3200) * (.04 + .22 * load) * intake * 4
+    x = _hp(_lp(np.tanh(1.5 * x / max(np.abs(x).max(), 1e-6)), 3600), 110)
+    return x / max(np.abs(x).max(), 1e-6)
+
+
+def rpm_curve(points):
+    """points: [(秒, 转速), ...]，线性插值；换挡处写两个很近的点表示转速骤降。"""
+    ts, rs = zip(*points)
+    return lambda t: np.interp(t, ts, rs)
+
+
+def passby_engine(rng, dur, rpm0, rpm1, cyl=6, intake=.25):
+    """车辆驶过：多普勒让音调先高后低，音量先升后降。"""
+    def dop(t):
+        x = t / dur
+        return 1.07 - .14 / (1 + np.exp(-(x - .5) * 11))
+    env = lambda n: np.sin(np.pi * np.arange(n) / n) ** 1.6
+    x = engine(rng, dur, rpm_curve([(0, rpm0), (dur, rpm1)]), cyl, dop, intake)
+    return x * env(x.size)
+
+
 def fan_hum(rng, dur):
     n = int(dur * RATE)
     t = np.arange(n) / RATE
@@ -122,9 +166,6 @@ def build(total):
 
     # ---- 0 到 5 秒：被裁员、空宿舍、「明天起，给自己打工」
     T.add(table_slam(rng), .42, .95)
-    T.ambience(fan_hum(rng, 1.6), 1.17, 2.62, .012, .25, .35)
-    T.amb("Amb_Street", 1.17, 2.62, .012, fade_in=.25, fade_out=.35)
-
     # ---- 5 到 17 秒：签合同、开张、顾客进店、收银雨
     T.sfx("WindowOpen", 4.97, .5)
     T.sfx("TabSwitch", 6.25, .3)
@@ -181,15 +222,15 @@ def build(total):
 
     # ---- 42 到 58.6 秒：街道、赛车、足球、夺冠
     T.amb("Amb_Street", 42.1, 44.5, .03, fade_in=.2, fade_out=.3)
-    T.add(passby(rng, 1.8, 330, 260), 41.9, .25, -.3)
-    T.add(passby(rng, 1.6, 240, 190, .5), 43.1, .25, .3)
-    T.add(passby(rng, 1.5, 300, 230), 43.7, .28, -.2)
-    T.add(passby(rng, 1.3, 460, 300), 44.7, .38, -.3)
-    T.add(passby(rng, 1.3, 430, 290), 45.15, .36, .3)
-    T.sfx("TyreScrub", 45.7, .4, .2)
-    T.add(passby(rng, 1.1, 470, 310), 46.4, .36, -.2)
-    T.sfx("TyreScrub", 46.9, .4, -.2)
-    T.add(passby(rng, 1.0, 440, 300), 47.25, .34, .3)
+    # 街道俯拍：电动车、货车、小轿车依次远远驶过（音量小）
+    T.add(passby_engine(rng, 1.8, 5200, 4800, 2, .1), 41.9, .16, -.3)
+    T.add(passby_engine(rng, 1.8, 3300, 3000, 4, .15), 43.0, .2, .3)
+    T.add(passby_engine(rng, 1.6, 4200, 3700, 4, .2), 43.6, .22, -.2)
+    # 赛道追尾镜头：青色赛车与白色赛车并排，持续的发动机声，中途换挡
+    T.add(engine(rng, 3.75, rpm_curve([(0, 5200), (1.2, 7000), (1.28, 5100), (2.6, 7100), (2.68, 5300), (3.75, 6200)]), 6), 44.5, .33, -.25)
+    T.add(engine(rng, 3.75, rpm_curve([(0, 4800), (1.5, 6900), (1.58, 4900), (3.0, 7000), (3.75, 6400)]), 6, edge=1.2), 44.5, .27, .3)
+    T.sfx("TyreScrub", 45.7, .35, .2)
+    T.sfx("TyreScrub", 46.9, .35, -.2)
     T.sfx("RaceLap", 47.7, .4)
     T.amb("Amb_Park", 48.23, 50.07, .02, fade_in=.2, fade_out=.3)
     T.sfx("WhistleShort", 48.3, .5)
@@ -200,6 +241,7 @@ def build(total):
     T.sfx("TabSwitch", 52.2, .35)
     T.sfx("TabSwitch", 53.4, .35)
     T.sfx("Confirm", 53.95, .4)
+    T.add(engine(rng, 1.4, rpm_curve([(0, 5600), (.9, 6700), (1.4, 3600)]), 6), 54.2, .3, -.1)
     T.sfx("RaceFinish", 54.25, .5)
     T.sfx("GoalCheer", 55.65, .6)
     T.sfx("Success", 55.7, .4)
@@ -241,5 +283,4 @@ def build(total):
     T.amb("Amb_Lake", 86.0, 95.0, .028, fade_in=.8, fade_out=.8)
     T.sfx("LevelUp", 95.1, .5)
     T.sfx("Success", 95.2, .3)
-    T.amb("Amb_Night", 96.5, total, .03, fade_in=.5, fade_out=.8)
     return T.buf[:int(total * RATE)]

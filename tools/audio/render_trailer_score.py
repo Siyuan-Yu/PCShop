@@ -74,8 +74,8 @@ def place(m, rms, name=""):
 # 1 失业：安静、略带惆怅，但是温暖（不用小调、不用低音长鸣）
 def s1():
     m = section(0, 4.97, 8)
-    for p in (55, 62, 66, 69):  # G6/9 柔和铺底
-        m.note(strings, p, 0, 6.5, .03, 0, .4, attack=.3, lp=2600)
+    for i, p in enumerate((55, 62, 66, 69)):  # G6/9 柔和铺底：钢琴和弦自然衰减，不用持续的合成弦乐
+        m.note(ep, p, i * .06, 5, .045, -.2 + .13 * i, .4, bright=.35)
     m.note(ep, 67, .3, 2, .11, -.1, .35, bright=.6)
     m.note(ep, 71, 1.5, 2, .11, .0, .35, bright=.6)
     m.note(ep, 74, 3, 3, .12, .1, .4, bright=.6)
@@ -94,23 +94,28 @@ def s2():
     guitar_arp(m, CH_A1, 0, .10)
     bass_line(m, CH_A1[1:], 0, .14)
     melody_ep(m, MEL_A1, 0, .14, 0, .7)
-    pad(m, CH_A1[2:], 0, .028, 2400)
     for s, d, p in MEL_A1:
         if s >= 8:
             m.note(flute, p, s, d * .96, .06, .15, .3)
-    drums_pop(m, 8, 2, kick_beats=(0,), snare_beats=(), hats=False, level=.55, brushes=True)
-    for p in (62, 67, 69, 74):
-        m.note(strings, p, 16, 4, .05, 0, .4, attack=.25)
-    m.note(ep, 81, 16, 3.5, .11, 0, .4, bright=.6)
-    m.note(bass, 38, 16, 3.8, .17, 0, .05)
+    drums_pop(m, 4, 1, kick_beats=(0,), snare_beats=(), hats=True, level=.4, brushes=True)
+    drums_pop(m, 8, 2, kick_beats=(0, 2.5), snare_beats=(1, 3), hats=True, level=.6, brushes=True)
+    # 第 5 小节：不用长音，用跳动的琶音和鼓点把情绪推向字幕
+    for i in range(8):
+        m.note(nylon, (62, 66, 69, 74)[i % 4] + (12 if i > 3 else 0), 16 + i * .5, .5, .08, -.2 + .08 * i, .3)
+    m.note(ep, 81, 16, 2.5, .11, 0, .4, bright=.7)
+    m.note(bass, 38, 16, 1.8, .17, 0, .05)
+    m.note(bass, 38, 18, 1.8, .15, 0, .05)
+    drums_pop(m, 16, 1, kick_beats=(0, 2), snare_beats=(1, 3), hats=True, level=.7, brushes=True)
+    for i in range(4):
+        m.put(snare2(.12 + .2 * i / 4), 19 + i * .25, 1, .05, .1)
     place(m, .075, "找店")
 
 
 # 3 字幕与扩张：升温
 def s3():
     m = section(17.10, 8.90, 16)
-    for p in (55, 62, 66, 69):
-        m.note(strings, p, 0, 4, .035, 0, .4, attack=.3, lp=2400)
+    for i, p in enumerate((55, 62, 66, 69)):
+        m.note(ep, p, i * .05, 4, .04, -.2 + .13 * i, .4, bright=.4)
     for t, p in ((.6, 79), (2.0, 83), (3.2, 86)):
         m.note(glock, p, t, 1.4, .09, .2, .45)
     chords = shift(CH_A2[:3], 4)
@@ -120,20 +125,20 @@ def s3():
     melody_ep(m, mel, 0, .15)
     for s, d, p in mel:
         m.note(nylon, p, s, d * .9, .05, .3, .2)
-    drums_pop(m, 8, 1, kick_beats=(0, 2), snare_beats=(1, 3), level=.6, brushes=True)
-    drums_pop(m, 12, 0 + 1, kick_beats=(0, 1, 2, 3), snare_beats=(), hats=False, level=.6)
+    drums_pop(m, 4, 1, kick_beats=(0, 2.5), snare_beats=(1, 3), level=.5, brushes=True)
+    drums_pop(m, 8, 1, kick_beats=(0, 2), snare_beats=(1, 3), level=.7, brushes=True)
+    drums_pop(m, 12, 0 + 1, kick_beats=(0, 1, 2, 3), snare_beats=(), hats=False, level=.65)
     for i in range(16):
         m.put(snare2(.08 + .3 * i / 16), 12 + i * .25, 1, .05, .1)
-    for p in (62, 67, 71, 74):
-        m.note(strings, p, 12, 4, .035, 0, .35, attack=.25)
+    for i in range(8):  # 短促的八分音符和弦，推向股市
+        for p in (62, 67, 71, 74):
+            m.note(ep, p, 12 + i * .5, .3, .018 + .012 * i / 7, -.2 + .13 * (p % 4), .3, bright=.9)
     place(m, .082, "扩张")
 
 
 # 4 暴涨：欢呼
 def s4():
     m = section(26.0, 2.73, 4, tail=2.0)
-    for p in (55, 59, 62, 67):
-        m.note(strings, p, 0, 4.5, .045, 0, .35, attack=.35, lp=3400)
     ladder = [67, 71, 74, 79, 83, 86, 91, 95]
     for i, p in enumerate(ladder):
         lv = .07 + .05 * i / 7
@@ -152,13 +157,13 @@ def s5():
     m = section(28.73, 3.57, 6, tail=2.5)
     m.put(kick2(.45), 0, 1, 0, .05)
     m.put(tom2(95, .35), 0, 1, -.1, .15)
-    for p in (57, 60, 64, 67):  # Am7
-        m.note(strings, p, 0, 3.2, .05, 0, .4, attack=.12, lp=2600)
+    for i, p in enumerate((57, 60, 64, 67)):  # Am7：钢琴和弦
+        m.note(ep, p, i * .05, 3.2, .06, -.2 + .13 * i, .4, bright=.45)
     m.note(bass, 33, 0, 3.5, .17, 0, .05)
     for t, p in ((.5, 79), (1.6, 76), (2.7, 72)):
         m.note(ep, p, t, 1.6, .12, .1, .4, bright=.55)
-    for p in (53, 57, 60, 64):  # Fmaj7，缓缓回到暖色
-        m.note(strings, p, 3.2, 3, .045, 0, .4, attack=.4, lp=2600)
+    for i, p in enumerate((53, 57, 60, 64)):  # Fmaj7，缓缓回到暖色
+        m.note(ep, p, 3.2 + i * .05, 3, .055, -.2 + .13 * i, .4, bright=.45)
     for t, p in ((4.2, 67), (4.9, 72), (5.5, 76)):
         m.note(ep, p, t, 1.4, .11, -.1, .4, bright=.6)
     place(m, .075, "暴跌")
@@ -170,11 +175,12 @@ def s6():
     guitar_arp(m, CH_A1, 0, .09)
     bass_line(m, CH_A1[1:], 0, .14)
     melody_ep(m, MEL_RET, 0, .13, 0, .8)
-    pad(m, CH_RET, 0, .026, 2600)
-    drums_pop(m, 8, 2, kick_beats=(0, 2), snare_beats=(), hats=True, level=.5, brushes=True)
+    drums_pop(m, 4, 1, kick_beats=(0, 2), snare_beats=(), hats=True, level=.45, brushes=True)
+    drums_pop(m, 8, 2, kick_beats=(0, 2, 3.5), snare_beats=(1, 3), hats=True, level=.65, brushes=True)
     for s, d, p in MEL_RET:
         if s >= 8:
-            m.note(cello, p - 12, s, d * .96, .08, -.2, .3)
+            m.note(nylon, p, s, d * .9, .07, -.2, .3)
+            m.note(glock, p + 12, s, d, .035, .3, .4)
     place(m, .085, "重整")
 
 
@@ -258,8 +264,8 @@ def s8b():
 # 9 黑场换气
 def s9():
     m = section(58.60, 1.50, 2, tail=2.5)
-    for p in (55, 62, 67, 71):
-        m.note(strings, p, 0, 2.5, .03, 0, .45, attack=.05, lp=2200)
+    for i, p in enumerate((55, 62, 67, 71)):
+        m.note(ep, p, i * .05, 2.5, .04, -.2 + .13 * i, .45, bright=.35)
     m.note(ep, 79, .3, 1.8, .07, .1, .45, bright=.4)
     place(m, .035, "换气")
 
@@ -269,18 +275,17 @@ def s10():
     m = section(60.10, 11.40, 16, tail=3)
     guitar_arp(m, CH_B, 0, .10, -.15)
     for start, length, bassn, voicing in CH_B:
-        m.note(cello, bassn + 12, start, length - .2, .09, 0, .35)
-        for p in voicing:
-            m.note(strings, p, start, length, .03, 0, .4, attack=.5, lp=3000)
+        m.note(bass, bassn, start, 1.8, .15, 0, .05)
+        m.note(bass, bassn, start + 2, 1.6, .13, 0, .05)
     melody_ep(m, MEL_B, 0, .16, 0, .9)
     for s, d, p in MEL_B:
         m.note(nylon, p, s, d * .9, .05, .3, .2)
         if s >= 8:
-            m.note(strings, p, s, d, .05, -.2, .3, attack=.08, lp=3200)
             m.note(flute, p, s, d * .96, .05, .1, .3)
         if s >= 12:
             m.note(glock, p + 12, s, d, .045, .3, .4)
-    drums_pop(m, 8, 2, kick_beats=(0,), snare_beats=(), hats=False, level=.4, brushes=True)
+    drums_pop(m, 4, 1, kick_beats=(0,), snare_beats=(), hats=True, level=.35, brushes=True)
+    drums_pop(m, 8, 2, kick_beats=(0, 2.5), snare_beats=(1, 3), hats=True, level=.55, brushes=True)
     place(m, .08, "恋爱")
 
 
@@ -295,8 +300,9 @@ def s11():
         if s >= 8:
             m.note(flute, p, s, d * .96, .07, .1, .3)
     drums_pop(m, 0, 4, kick_beats=(0, 2.5), snare_beats=(1, 3), level=.65, brushes=True)
-    for p in (55, 59, 62, 67):
-        m.note(strings, p, 16, 4, .04, 0, .4, attack=.25)
+    for i in range(8):  # 短促的八分音符和弦，推向终章
+        for p in (62, 67, 71, 74):
+            m.note(ep, p, 16 + i * .5, .3, .02 + .012 * i / 7, -.2 + .13 * (p % 4), .3, bright=.9)
     for i in range(16):
         m.put(snare2(.08 + .3 * i / 16), 16 + i * .25, 1, .05, .12)
     place(m, .095, "社交")
@@ -307,12 +313,18 @@ def s12():
     m = section(84.13, 10.87, 16, tail=3)
     guitar_arp(m, CH_A1, 0, .12)
     bass_line(m, CH_A1, 0, .22, "eighth")
-    pad(m, CH_A1, 0, .045, 2800)
     melody_ep(m, MEL_RET, 0, .17)
     for s, d, p in MEL_RET:
         m.note(glock, p + 12, s, d, .055, .3, .35)
-        m.note(strings, p, s, d, .05, -.25, .3, attack=.06, lp=3200)
+        m.note(nylon, p, s, d * .9, .07, .3, .25)
         m.note(flute, p, s, d * .96, .06, .1, .3)
+    # 过载电吉他：G–D–Em–C 的开放和弦（每小节三下）加十六分闷音，终章的底
+    for b in range(4):
+        root, ch = PROG_G[b]
+        for off, dur in ((0, 1.4), (1.5, 1.4), (3, 1)):
+            power(m, ch, b * 4 + off, dur, .03, mute=False, gain=4.2)
+        for i in range(8):
+            power(m, ch, b * 4 + i * .5, .22, .022, mute=True, gain=5)
     drums_pop(m, 0, 3, kick_beats=(0, 1, 2, 3), snare_beats=(1, 3), level=1.1, crash_first=True)
     for i in range(16):
         m.put(snare2(.12 + .32 * i / 16), 12 + i * .25, 1, .05, .15)
@@ -323,14 +335,14 @@ def s12():
 # 13 标题：收束
 def s13():
     m = section(95.00, 3.70, 8, tail=3.5)
-    for p in (55, 59, 62, 67, 71):
-        m.note(strings, p, 0, 8, .065, 0, .4, attack=.15)
-    for p in (55, 62, 67):
-        m.note(brass2, p, 0, 4, .04, 0, .2)
+    for i, p in enumerate((55, 59, 62, 67, 71)):  # 钢琴和弦自然衰减收尾，不用持续的合成弦乐和铜管
+        m.note(ep, p, i * .05, 6, .075, -.3 + .15 * i, .4, bright=.5)
+    for i, p in enumerate((67, 71, 74, 79)):
+        m.note(nylon, p, i * .25, .8, .07, -.3 + .2 * i, .3)
     m.note(ep, 83, 0, 3, .17, 0, .4)
     m.note(ep, 79, 2, 6, .14, 0, .4)
     m.note(glock, 91, 0, 3, .06, .3, .4)
-    m.note(bass, 43, 0, 7, .22, 0, .05)
+    m.note(bass, 43, 0, 2.5, .22, 0, .05)
     m.put(crash2(.3), 0, 1, 0, .35)
     m.put(kick2(.55), 0, 1, 0, .04)
     place(m, .14, "收束")

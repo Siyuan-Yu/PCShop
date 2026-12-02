@@ -165,6 +165,7 @@ namespace PCShopSell.Core.Session
         {
             if (IsGameOver) return "游戏已经结束";
             if (string.IsNullOrEmpty(personId) || CityPersonState(personId) == null) return "找不到这位人物";
+            if (!Workshop.Usable(personId)) return "请先启用这位居民的工坊作品";
             return !IsMet(personId) ? "先当面聊一聊" : InviteFamiliarityBlocker(personId);
         }
 

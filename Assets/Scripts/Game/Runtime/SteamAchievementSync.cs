@@ -77,6 +77,7 @@ namespace PCShopSell.Game.Runtime
                     return;
                 }
                 Native.InitDispatch();
+                SteamWorkshop.Attach(_appId);
                 _stats = stats;
                 _nextAttempt = 0;
             }
@@ -114,6 +115,7 @@ namespace PCShopSell.Game.Runtime
             {
                 try
                 {
+                    if (callback.Id == 703) SteamWorkshop.HandleCall(_pipe, callback.Data, callback.Size);
                     if (callback.Id != UserStatsStoredCallback || callback.Size < 12 || callback.Data == IntPtr.Zero) continue;
                     var result = Marshal.PtrToStructure<StatsStored>(callback.Data);
                     if ((result.GameId & 0xffffffUL) != _appId || _staged.Count == 0) continue;
@@ -138,6 +140,7 @@ namespace PCShopSell.Game.Runtime
 
         internal void Shutdown()
         {
+            SteamWorkshop.Detach();
             if (_initialized) Native.Shutdown();
             _initialized = false;
             _stats = IntPtr.Zero;

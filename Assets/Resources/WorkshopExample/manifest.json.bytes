@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "revision": 1,
+  "id": "qingwan-model-club",
+  "name": "青湾灯塔模型社",
+  "description": "一间可经营的模型店，一位会去模型工坊上班的居民，以及一辆可入库改装的赛车。",
+  "preview": "preview.png",
+  "shops": [
+    {
+      "id": "model_shop",
+      "name": "灯塔模型专卖店",
+      "description": "在模型批发行进货，把港灯模型摆上货架后营业。",
+      "baseKind": "models",
+      "products": [
+        "harbor_beacon"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "harbor_beacon",
+      "name": "青湾·港灯模型",
+      "description": "暖白灯塔配一圈黛绿的岸基，适合放在店里的第一排。",
+      "price": 148,
+      "weight": 0.35,
+      "model": "beacon.glb"
+    }
+  ],
+  "people": [
+    {
+      "id": "lin_jin",
+      "name": "林津",
+      "role": "模型工坊店员",
+      "home": "life_home_s_creative",
+      "work": "model_workshop",
+      "interest": "做港口模型，也喜欢下班去试车。",
+      "firstEncounter": "我是林津。你喜欢灯塔模型的话，下次来工坊，我把没上色的那件也拿给你看。",
+      "topics": [
+        "灯塔那圈红色我留着最后涂，每次都得先擦干净画笔。",
+        "下班再去试车吧，我还差两个底座没装。"
+      ],
+      "workStart": 540,
+      "workEnd": 1080,
+      "clubDriver": true,
+      "head": "head.glb",
+      "torso": "jacket.glb"
+    }
+  ],
+  "cars": [
+    {
+      "id": "club_gt",
+      "name": "青湾·港风 GT",
+      "baseCar": "c_streetgt",
+      "price": 126000,
+      "body": "club_gt.glb",
+      "wheel": "club_wheel.glb",
+      "halfAxle": 1.1,
+      "halfWidth": 0.83,
+      "wheelRadius": 0.3
+    }
+  ]
+}

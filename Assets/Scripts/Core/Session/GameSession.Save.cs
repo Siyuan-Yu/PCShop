@@ -27,6 +27,12 @@ namespace PCShopSell.Core.Session
             try
             {
                 SaveData d = CreateSaveOfMain();
+                if (Workshop.Packs.Length != 0 || Workshop.Selected.Length != 0)
+                {
+                    d.workshopPacks = Workshop.Packs;
+                    d.workshopSelected = Workshop.Selected;
+                    d.shopWorkshopKind = MainShop.WorkshopKind;
+                }
                 d.storeEmployeeRequestsReduced = true;
                 d.districtProgress = _district.Copy();
                 d.extraShops = _shops.Skip(1).Where(s => s.Rented).Select(SaveShopOf).ToArray();
@@ -200,15 +206,22 @@ namespace PCShopSell.Core.Session
             return d;
         }
 
-        public static GameSession Load(CityLayout city, SaveData d)
+        public static GameSession Load(CityLayout city, SaveData d, IEnumerable<WorkshopPack> installed = null)
         {
             if (d == null) throw new ArgumentNullException(nameof(d));
-            MigrateWeightUnits(d);
-            MigrateFoodShelfLife(d);
-            ulong rng = ulong.Parse(d.rngState ?? "1", System.Globalization.CultureInfo.InvariantCulture);
-            var s = new GameSession(city, rng, Money.Zero, GameTimestamp.From(new GameDate(d.day), d.minute), false, !d.noPhone);
-            using (RuntimePerformanceProbe.Measure("Load.Restore")) s.Restore(d, rng);
-            return s;
+            var profile = new WorkshopContent(d.workshopPacks, d.workshopSelected, installed);
+            var previous = WorkshopContent.Active;
+            WorkshopContent.Activate(profile);
+            try
+            {
+                MigrateWeightUnits(d);
+                MigrateFoodShelfLife(d);
+                ulong rng = ulong.Parse(d.rngState ?? "1", System.Globalization.CultureInfo.InvariantCulture);
+                var s = new GameSession(city, rng, Money.Zero, GameTimestamp.From(new GameDate(d.day), d.minute), false, !d.noPhone) { Workshop = profile };
+                using (RuntimePerformanceProbe.Measure("Load.Restore")) s.Restore(d, rng);
+                return s;
+            }
+            finally { WorkshopContent.Activate(previous); }
         }
 
         private void Restore(SaveData d, ulong rng)
@@ -271,9 +284,10 @@ namespace PCShopSell.Core.Session
                 ? PCShopSell.Core.Home.RetailShopTypes.Valid(string.IsNullOrEmpty(d.shopRetailKind) ? "computer" : d.shopRetailKind)
                 : PCShopSell.Core.Home.RetailShopTypes.Default;
             _focus.CustomName = _focus.Rented ? d.shopCustomName : null;
+            _focus.WorkshopKind = _focus.Rented ? d.shopWorkshopKind : null;
             if (_focus.Rented) _focus.EmergencyLighting = d.shopEmergencyLighting;
             PlayerShop.RetailKind = _focus.RetailKind;
-            PendingRetailKind = PCShopSell.Core.Home.RetailShopTypes.Valid(d.pendingRetailKind);
+            PendingRetailKind = Workshop.Shop(d.pendingRetailKind) != null ? d.pendingRetailKind : PCShopSell.Core.Home.RetailShopTypes.Valid(d.pendingRetailKind);
             CancelProtectedPendingLease();
             PlayerShop.RestoreOrders(Array.Empty<BuildOrder>(), d.nextOrderId);
             PlayerShop.Stock.Clear();

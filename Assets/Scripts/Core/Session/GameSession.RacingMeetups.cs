@@ -78,8 +78,9 @@ namespace PCShopSell.Core.Session
         private readonly Dictionary<string, RaceOpponentResult> _lastRaceOpponentResults = new Dictionary<string, RaceOpponentResult>();
         public RaceSettlement LastRaceSettlement { get; private set; }
 
-        public static IReadOnlyList<string> ClubRaceInvitees => CityLifeCatalog.RacingEnthusiasts;
-        public static bool LikesRacing(string personId) => Array.IndexOf(CityLifeCatalog.RacingEnthusiasts, personId) >= 0;
+        public static IReadOnlyList<string> ClubRaceInvitees => CityLifeCatalog.RacingEnthusiasts.Concat(WorkshopContent.Active.ClubDrivers).ToArray();
+        public static bool LikesRacing(string personId) => Array.IndexOf(CityLifeCatalog.RacingEnthusiasts, personId) >= 0
+            || WorkshopContent.Active.ClubDrivers.Contains(personId);
         public IReadOnlyList<RaceInvitation> RaceInvitations => _raceInvitations.Where(i => i.Day >= Clock.Today.TotalDays)
             .OrderBy(i => i.Day).Select(i => i.Copy()).ToArray();
 
@@ -303,7 +304,7 @@ namespace PCShopSell.Core.Session
         public bool RaceAttendeeHere(string personId, string trackId)
         {
             var person = CityPersonState(personId);
-            return person != null && person.Route == null && person.LocationPlaceId == trackId
+            return Workshop.Usable(personId) && person != null && person.Route == null && person.LocationPlaceId == trackId
                 && person.ActivityId == null && person.VisitId == null && RaceDestination(personId, Clock.Today) == trackId;
         }
 
@@ -312,7 +313,7 @@ namespace PCShopSell.Core.Session
             var track = RaceTracks.Get(trackId);
             if (track == null || CurrentRaceMeeting == RaceMeeting.None)
                 return Array.Empty<string>();
-            return CityLifeCatalog.RacingEnthusiasts.Where(id => RaceAttendeeHere(id, trackId))
+            return ClubRaceInvitees.Where(id => RaceAttendeeHere(id, trackId))
                 .OrderByDescending(id => RaceInviteFor(id, Clock.Today.TotalDays) != null)
                 .ThenByDescending(id => id == track.Npc)
                 .ThenBy(id => (ConversationSeed(id) + Clock.Today.TotalDays * 17L) % 101)

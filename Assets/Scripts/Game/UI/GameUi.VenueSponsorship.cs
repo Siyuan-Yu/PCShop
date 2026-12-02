@@ -245,12 +245,12 @@ namespace PCShopSell.Game.UI
         private string VenueCommunityDescription(Place venue) => S.VenueCommunityType(venue) switch
         {
             VenueCommunityKind.Restaurant => "到店选一份试菜套餐，和到场的街坊同桌吃饭、聊天。",
-            VenueCommunityKind.Fishing => "和街坊一起租竿、选钓位，现场下竿钓鱼。",
+            VenueCommunityKind.Fishing => "租竿、选钓位，现场垂钓。",
             VenueCommunityKind.Billiards => "和到场街坊搭伴打台球，现场参加短局。",
-            VenueCommunityKind.Cinema => "到场选场次、取票，和街坊一起看电影。",
-            VenueCommunityKind.Football => "和街坊一起到球场，亲手完成五轮点球。",
+            VenueCommunityKind.Cinema => "选场次、取票后观影。",
+            VenueCommunityKind.Football => "到球场完成 5 轮点球。",
             VenueCommunityKind.Golf => "到练习位实际挥杆，记录击球和落点表现。",
-            VenueCommunityKind.Fitness => "和街坊一起训练三轮，每轮可选快走、器械或拉伸。",
+            VenueCommunityKind.Fitness => "完成 3 轮训练，每轮选快走、器械或拉伸。",
             VenueCommunityKind.Market => "按本场主题逛旧物档口，挑选实物并鉴别。",
             VenueCommunityKind.Racing => RaceTracks.Get(venue.Id)?.Tier >= 2
                 ? "到赛场接待处选观赛或参赛，按当天赛程参加。"

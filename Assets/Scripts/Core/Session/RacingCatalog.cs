@@ -59,7 +59,8 @@ namespace PCShopSell.Core.Session
             return Performance(car);
         }
 
-        public static MotorModel Get(string id)=>All.FirstOrDefault(m=>m.Id==id);
+        public static MotorModel Get(string id)=>All.FirstOrDefault(m=>m.Id==id) ?? WorkshopContent.Active.Car(id);
+        public static IEnumerable<MotorModel> Available => All.Concat(WorkshopContent.Active.AvailableCars);
         // Physical shape, racing category and dealer category are different concepts.
         // Adding a transport type must not silently classify it as a racing car.
         private sealed class Category

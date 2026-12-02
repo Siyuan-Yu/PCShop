@@ -67,11 +67,14 @@ namespace PCShopSell.Core.Home
         public static GiftDef Get(string id) => All.FirstOrDefault(g => g.Id == id)
             ?? (id == RetailProducts.CompanyModel.Id ? RetailProducts.CompanyModel : id == RetailProducts.CompanyApparel.Id ? RetailProducts.CompanyApparel : null)
             ?? PCShopSell.Core.Session.OldMarketCatalog.Gifts.FirstOrDefault(g => g.Id == id)
-            ?? PCShopSell.Core.Session.LifeEventGoods.Get(id) ?? PCShopSell.Core.Session.NeighborhoodGoods.Get(id);
+            ?? PCShopSell.Core.Session.LifeEventGoods.Get(id) ?? PCShopSell.Core.Session.NeighborhoodGoods.Get(id)
+            ?? PCShopSell.Core.Session.WorkshopContent.Active.Product(id);
+
+        public static IEnumerable<GiftDef> Available => All.Concat(PCShopSell.Core.Session.WorkshopContent.Active.AvailableProducts);
 
         public static bool IsCigarette(string id) => id == Cig || id == CigHi;
 
-        public static IEnumerable<GiftDef> SoldAtBusiness(string business) => All.Where(g => g.IsSoldAt(business));
+        public static IEnumerable<GiftDef> SoldAtBusiness(string business) => Available.Where(g => g.IsSoldAt(business));
     }
 
     /// <summary>

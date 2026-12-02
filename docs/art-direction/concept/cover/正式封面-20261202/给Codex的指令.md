@@ -2,14 +2,14 @@
 
 游戏正式名定为《等我解套，就请你吃饭》。本次替换主菜单（`GameUi.MainMenu.cs` 的 `BuildMainMenu`）的背景图和标题外观，**菜单按钮的布局、功能和样式不动**。
 
-## 一、文件（同目录）
+## 一、定稿文件与游戏资源
 
 | 文件 | 用途 |
 | --- | --- |
 | `定稿A-金色黄昏-效果图.jpg` | 定稿效果图 A（默认封面） |
 | `定稿B-暗调黄昏-效果图.jpg` | 定稿效果图 B（夜间封面） |
-| `游戏用背景/MenuCover_Dusk.jpg` | A 的游戏用背景，3840×2160（4K），左侧压暗已烘焙 |
-| `游戏用背景/MenuCover_Night.jpg` | B 的游戏用背景，3840×2160（4K），左侧压暗已烘焙 |
+| [MenuCover_Dusk.jpg](../../../../../Assets/Resources/Menu/MenuCover_Dusk.jpg) | A 的游戏用背景，3840×2160（4K），左侧压暗已烘焙 |
+| [MenuCover_Night.jpg](../../../../../Assets/Resources/Menu/MenuCover_Night.jpg) | B 的游戏用背景，3840×2160（4K），左侧压暗已烘焙 |
 | `底图/*-无压暗.jpg` | 同上两张的无压暗版本，只作存档，不进游戏 |
 | `合成效果图.py` | 生成效果图的 PIL 脚本，标题坐标、字号、颜色以它为准 |
 
@@ -25,7 +25,7 @@
 
 ## 三、资源接入
 
-1. 把 `游戏用背景/` 下两张图复制到 `Assets/Resources/Menu/`，文件名不变。导入设置：Texture Type `Default`，不生成 Mipmap，Wrap `Clamp`，Max Size `4096`（**不要用 2048**，会把 4K 图压回 2K 以下），压缩选高质量。同一时间只加载其中一张。
+1. 两张图统一存放在 `Assets/Resources/Menu/`。导入设置：Texture Type `Default`，不生成 Mipmap，Wrap `Clamp`，Max Size `4096`（**不要用 2048**，会把 4K 图压回 2K 以下），压缩选高质量。同一时间只加载其中一张。
 2. `BuildMainMenu` 里把 `Resources.Load<Texture2D>("Menu/PetShopMenuCover")` 换成按时间选择的两张之一。缓存字段按名字分别缓存，或每次打开时重新判断后加载。`RectMask2D` + `RawImage` + `AspectRatioFitter.EnvelopeParent` 的铺满方式保持不变。
 3. 确认没有其他引用后，删除 `Assets/Resources/Menu/PetShopMenuCover.png` 及其 `.meta`（目前只有 `GameUi.MainMenu.cs` 引用；`GameSceneBuilder.UiAlignCapture.cs` 只是截图入口名，不加载这张图）。
 

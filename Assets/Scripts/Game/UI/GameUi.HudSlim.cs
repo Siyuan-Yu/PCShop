@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -136,17 +137,17 @@ namespace PCShopSell.Game.UI
 
         private void RefreshHudPlayerStats(PlayerStats player)
         {
-            _hudHunger.text = $"饱腹 {System.Math.Ceiling(player.Hunger):0}";
+            _hudHunger.text = GameText.Format("饱腹 {0:0}", System.Math.Ceiling(player.Hunger));
             _hudHunger.color = player.Hunger <= HungerCriticalThreshold ? Ui.Warn
                 : player.Hunger <= HungerWarningThreshold ? Ui.Accent : Ui.TextColor;
-            _hudHealth.text = $"健康 {player.Health:0}";
-            _hudStress.text = $"压力 {player.Stress:0}";
+            _hudHealth.text = GameText.Format("健康 {0:0}", player.Health);
+            _hudStress.text = GameText.Format("压力 {0:0}", player.Stress);
             _hudStress.color = player.Stress >= PlayerStats.HighStressThreshold ? Ui.Warn : Ui.TextColor;
-            _hudFame.text = $"名望 {S.PlayerShop.Reputation:0.0}";
+            _hudFame.text = GameText.Format("名望 {0:0.0}", S.PlayerShop.Reputation);
 
             bool exhausted = S.EnergyExhausted;
-            _hudEnergy.text = exhausted ? $"精力耗尽 {Ui.Hm(S.EnergyAwakeMinutesLeft)}"
-                : $"精力 {player.Energy:0}/{player.MaxEnergy:0}";
+            _hudEnergy.text = exhausted ? GameText.Format("精力耗尽 {0}", Ui.Hm(S.EnergyAwakeMinutesLeft))
+                : GameText.Format("精力 {0:0}/{1:0}", player.Energy, player.MaxEnergy);
             _hudEnergy.color = exhausted ? Ui.Warn : Ui.TextColor;
             float energy = exhausted ? 0 : Mathf.Clamp01((float)(player.Energy / player.MaxEnergy));
             _hudEnergyFill.rectTransform.anchorMax = new Vector2(energy, 1);
@@ -166,15 +167,17 @@ namespace PCShopSell.Game.UI
             controls.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(padding, padding, 1, 1);
             controls.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-            _pauseButton = Ui.Size(Ui.Button(controls, "暂停", () => S.Time.TogglePause(), 17, Ui.HudTile), pauseWidth, 36);
+            _pauseButton = Ui.Size(Ui.Button(controls, GameText.Translate("暂停"), () => S.Time.TogglePause(), 17, Ui.HudTile), pauseWidth, 36);
             Ui.UseCaptionWeight(_pauseButton, FontStyle.Normal);
             _pauseButton.name = "HudPauseTime";
             _pauseLabel = _pauseButton.GetComponentInChildren<Text>();
             _pauseLabel.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
-            _pauseLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _pauseButton.Tip(() => S.Time.IsHeld
+            _pauseLabel.resizeTextForBestFit = true;
+            _pauseLabel.resizeTextMinSize = 13;
+            _pauseLabel.resizeTextMaxSize = 17;
+            _pauseButton.Tip(() => GameText.Translate(S.Time.IsHeld
                 ? "窗口打开或装修时自动暂停，结束后恢复。"
-                : S.Time.IsUserPaused ? "继续 · 快捷键 空格" : "暂停 · 快捷键 空格");
+                : S.Time.IsUserPaused ? "继续 · 快捷键 空格" : "暂停 · 快捷键 空格"));
             for (int i = 0; i < TimeController.Speeds.Length; i++)
             {
                 int speed = TimeController.Speeds[i];
@@ -185,7 +188,8 @@ namespace PCShopSell.Game.UI
                 var caption = button.GetComponentInChildren<Text>();
                 caption.rectTransform.Anchor(0, 0, 1, 1, 8, 6, 8, 6);
                 caption.horizontalOverflow = HorizontalWrapMode.Overflow;
-                button.Tip($"{label} 游戏速度 · 快捷键 {i + 1}");
+                int shortcut = i + 1;
+                button.Tip(() => GameText.Format("{0} 游戏速度 · 快捷键 {1}", label, shortcut));
                 _speedButtons.Add((button, speed));
             }
         }
@@ -195,18 +199,41 @@ namespace PCShopSell.Game.UI
             bool tutorialPaused = S.OpeningClockFrozen || S.RequiredTutorialPaused;
             bool paused = !S.Time.IsRunning || tutorialPaused || S.ManualActivityClockPaused;
             Ui.SetButtonFill(_pauseButton, paused ? Ui.ButtonHot : Ui.HudTile);
-            _pauseLabel.text = S.ManualActivityClockPaused ? "活动暂停" : S.Time.IsHeld ? "窗口暂停"
-                : tutorialPaused ? "教学暂停" : S.Time.IsUserPaused ? "继续" : "暂停";
+            _pauseLabel.text = GameText.Translate(S.ManualActivityClockPaused ? "活动暂停" : S.Time.IsHeld ? "窗口暂停"
+                : tutorialPaused ? "教学暂停" : S.Time.IsUserPaused ? "继续" : "暂停");
             foreach (var (button, speed) in _speedButtons)
                 Ui.SetButtonFill(button, S.Time.Speed == speed ? Ui.SelectedButton(true) : Ui.HudTile);
+        }
+
+        private void RefreshHudLanguage()
+        {
+            foreach (var caption in _hudPanelCaptions)
+            {
+                caption.Key.font = Ui.Font;
+                caption.Key.text = GameText.Translate(caption.Value);
+            }
+            _pauseLabel.font = Ui.Font;
+            _hudHunger.font = _hudHealth.font = _hudStress.font = _hudFame.font = _hudEnergy.font = _placeText.font = _hudShopState.font = Ui.Font;
+            _hintText.font = Ui.Font;
+            _cashCaption.font = Ui.Font;
+            _cashCaption.text = GameText.Translate("可用现金");
+            _dateText.font = _timeWeatherText.font = Ui.Font;
+            UpdateHudFoldCaption();
+        }
+
+        private void UpdateHudFoldCaption()
+        {
+            var caption = _hudFoldButton.GetComponentInChildren<Text>();
+            caption.font = Ui.Font;
+            caption.text = GameText.Translate(HudFunctionsVisible ? "收起功能栏 ▲  Tab" : "展开功能栏 ▼  Tab");
         }
 
         private void BuildHudSystemControls(Transform parent)
         {
             _hudFunctionsCollapsed = PlayerPrefs.GetInt("petshop:hud-functions-collapsed", 0) != 0;
-            _hudFoldButton = Ui.Size(Ui.Button(parent, "收起功能栏 ▴  Tab", ToggleHudFunctions, 17, Ui.HudTile), HudFoldWidth);
+            _hudFoldButton = Ui.Size(Ui.Button(parent, "", ToggleHudFunctions, 17, Ui.HudTile), HudFoldWidth);
             _hudFoldButton.name = "HudFoldFunctions";
-            _hudFoldButton.Tip("Tab · 收起或展开功能栏");
+            _hudFoldButton.Tip(() => GameText.Translate("Tab · 收起或展开功能栏"));
             var notice = Ui.Size(HudPanelButton(parent, "通知", NoticeHotkey, OpenNoticeHistory,
                 "查看本次会话的通知记录。", Ui.HudTile, iconSize: 24, labelSize: 17), HudNoticeWidth, -1, 0);
             notice.name = "HudNotifications";
@@ -250,8 +277,9 @@ namespace PCShopSell.Game.UI
             _stockMarketButton.interactable = S?.HasSmartphone == true;
             _stockMarketButton.name = "HudStockMarket";
             _stockMarketButton.Tip(() => S?.HasSmartphone == true
-                ? $"打开手机里的「证券」 · 快捷键 {HotkeyLabel(StockHotkey)}"
-                : "购买智能手机后可用。");
+                ? GameText.Format("<b>{0}</b>　快捷键：{1}\n{2}", GameText.Translate("股市"),
+                    HotkeyLabel(StockHotkey), GameText.Translate("打开手机里的「证券」。"))
+                : GameText.Translate("购买智能手机后可用。"));
             if (!GameSession.FirstChapterTrial)
             {
                 const string racingDescription = "查看赛场和比赛安排。";
@@ -261,14 +289,15 @@ namespace PCShopSell.Game.UI
                 }, racingDescription);
                 _racingButton.name = "HudRacing";
                 _racingButton.interactable = S?.RacingUnlocked == true;
-                _racingButton.Tip(() => S?.RacingAccessBlocker
-                    ?? $"{racingDescription} 快捷键 {HotkeyLabel(RacingHotkey)}");
+                _racingButton.Tip(() => GameText.Translate(S?.RacingAccessBlocker)
+                    ?? GameText.Format("<b>{0}</b>　快捷键：{1}\n{2}", GameText.Translate("赛车"),
+                        HotkeyLabel(RacingHotkey), GameText.Translate(racingDescription)));
             }
             _footballButton = HudPanelButton(row, "足球", KeyCode.Y, () => OpenLeague(LeagueSport.Football),
                 "查看五人制赛历和积分，前往桥东运动场。");
             _footballButton.name = "HudFootball";
             _footballButton.interactable = S?.FootballUnlocked == true;
-            _footballButton.Tip(() => S?.FootballAccessBlocker ?? "五人制联赛 · 快捷键 Y");
+            _footballButton.Tip(() => GameText.Translate(S?.FootballAccessBlocker ?? "五人制联赛 · 快捷键 Y"));
             _brandButton = HudPanelButton(row, "品牌", KeyCode.L, OpenBrandOverview, "品牌、展会、代言人与直播。");
             _brandButton.name = "HudBrand";
             _brandButton.gameObject.SetActive(S?.BrandManagementUnlocked == true);
@@ -311,7 +340,7 @@ namespace PCShopSell.Game.UI
             _appliedShopDock = _dock;
             _appliedHomeDock = _homeDock;
             _hudFunctionBar.gameObject.SetActive(HudFunctionsVisible);
-            _hudFoldButton.GetComponentInChildren<Text>().text = HudFunctionsVisible ? "收起功能栏 ▴  Tab" : "展开功能栏 ▾  Tab";
+            UpdateHudFoldCaption();
             float shift = HudFunctionOffset;
             if (_questPanel != null)
             {

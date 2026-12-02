@@ -108,11 +108,12 @@ namespace PCShopSell.Core.Session
         internal void UpdateShopFit()
         {
             if(IsDedicatedVenue(PlayerShopPlace)){PlayerShop.TradingEnabled=false;return;}
-            PlayerShop.TradingEnabled=RetailKind!="restaurant";
+            PlayerShop.TradingEnabled=WorkshopShopAvailable(_focus) && RetailKind!="restaurant";
             if(RetailKind!="computer")
                 foreach(int index in DisplayIndexes())
                     if(string.IsNullOrEmpty(_shopLayout[index].Item))
-                        _shopLayout[index].Item=ShelfKinds.GoodsKinds.FirstOrDefault(k=>k.GiftIds.Any(id=>RetailShopTypes.Sells(RetailKind,id)))?.Id;
+                        _shopLayout[index].Item=(ShelfKinds.GoodsKinds.FirstOrDefault(k=>k.GiftIds.Any(id=>Workshop.ShopStocks(_focus.WorkshopKind,id)))
+                            ?? ShelfKinds.GoodsKinds.FirstOrDefault(k=>k.GiftIds.Any(id=>RetailShopTypes.Sells(RetailKind,id))))?.Id;
             PlayerShop.NotFitted = HasShop && !ShopFitted;
             PlayerShop.FixedDisplayDesks = DisplayIndexes().Count(IsComputerDisplay);
             ApplyShelfCapacity();

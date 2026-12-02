@@ -139,7 +139,7 @@ namespace PCShopSell.Core.Session
             string blocker = LeaseBlocker(l, newShop);
             if (blocker != null) return Fail(blocker + "。");
             newShop = newShop && HasShop;
-            string openingKind = RetailShopTypes.Valid(retailKind);
+            string openingKind = Workshop.Shop(retailKind) != null && Workshop.Usable(retailKind) ? retailKind : RetailShopTypes.Valid(retailKind);
 
             Place place = City.GetPlace(placeId);
             Money deposit = RealEstate.Deposit(l.Rent);

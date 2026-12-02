@@ -165,6 +165,13 @@ namespace PCShopSell.Game.UI
             }, UiIcon.Shop, !canResume);
             Place(canResume ? .63f : .575f, "load", () => OpenLoadMenu(_canResumeMainMenu), UiIcon.Folder, enabled: hasSaves);
             Place(.74f, "settings", OpenSettingsMenu, UiIcon.Settings);
+            if (!GameSession.FirstChapterTrial && Application.platform != RuntimePlatform.WebGLPlayer)
+            {
+                var button = Ui.Button(actions, WorkshopMenuLabel, OpenWorkshopManager, 20);
+                button.name = "MenuWorkshop";
+                ((RectTransform)button.transform).Anchor(MenuLeft + MenuButtonWidth + .012f, .17f,
+                    MenuLeft + MenuButtonWidth + .14f, .26f);
+            }
 
             var secondary = Ui.Row(actions, 86, 14).Anchor(MenuLeft, .066f, .356f, .142f);
             Ui.Size(MainMenuAction(secondary, "help", OpenHelpMenu, UiIcon.Help, compact: true), 0, -1, 1);
@@ -264,17 +271,38 @@ namespace PCShopSell.Game.UI
                 BuildDisplayOptions(w,display);
                 SectionBand(w.Content, L("language"));
                 Para(w.Content, L("language_saved"), 17, Ui.Dim);
-                var languages = Ui.Row(w.Content, 55, 10);
-                foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
+                var supportedLanguages = new[]
                 {
-                    var chosen = language;
-                    string nativeName = chosen == GameLanguage.Chinese ? "简体中文" : chosen == GameLanguage.Japanese ? "日本語" : "English";
-                    Ui.Size(Ui.Button(languages, nativeName + (MenuLocalization.Current == chosen ? " ✓" : ""), () =>
+                    (GameLanguage.Chinese, "简体中文"), (GameLanguage.TraditionalChinese, "繁體中文"),
+                    (GameLanguage.English, "English"), (GameLanguage.Japanese, "日本語"),
+                    (GameLanguage.Korean, "한국어"), (GameLanguage.Spanish, "Español"),
+                    (GameLanguage.BrazilianPortuguese, "Português (Brasil)"), (GameLanguage.French, "Français")
+                };
+                RectTransform languages = null;
+                for (int i = 0; i < supportedLanguages.Length; i++)
+                {
+                    if (i % 4 == 0) languages = Ui.Row(w.Content, 48, 10);
+                    var (chosen, nativeName) = supportedLanguages[i];
+                    bool selected = MenuLocalization.Current == chosen;
+                    var button = Ui.Button(languages, nativeName, () =>
                     {
+                        if (MenuLocalization.Current == chosen) return;
                         MenuLocalization.Current = chosen;
                         Ui.InvalidateFont();
-                        foreach (var window in _windows.ToArray()) window.RequestRebuild();
-                    }, 21, Ui.SelectedButton(MenuLocalization.Current == chosen)), -1, -1, 1);
+                        foreach (var window in _windows.ToArray())
+                        {
+                            if (window.TitleText != null) window.TitleText.font = Ui.Font;
+                            if (window.TimeStatusText != null) window.TimeStatusText.font = Ui.Font;
+                            window.RequestRebuild();
+                        }
+                        RefreshHudLanguage();
+                        if (S != null)
+                        {
+                            RefreshQuestLanguage();
+                            RefreshShopTabLanguage();
+                        }
+                    }, 17, Ui.SelectedButton(selected));
+                    Ui.Size(button, -1, -1, 1);
                 }
                 SectionBand(w.Content, L("audio"));
                 Ui.Size(Ui.Button(w.Content, SoundFx.Muted ? L("sound_off") : L("sound_on"), () =>

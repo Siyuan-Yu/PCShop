@@ -64,7 +64,7 @@ namespace PCShopSell.Core.Session
 
         public bool DistrictRoadOpen(int tier) => !City.IsLakeCity || tier <= DistrictAccessTier;
         public string DistrictAccessBlocker(Place place) => place != null && !DistrictRoadOpen(DistrictTierOf(place))
-            ? FirstChapterTrial ? "试玩版开放旧塔片区。" : "前方" + DistrictName(DistrictTierOf(place)) + "片区暂未开放，请先完成对应的主线引荐。可在任务界面查看进度。" : null;
+            ? FirstChapterTrial ? "试玩版开放旧塔片区。" : $"{DistrictName(DistrictTierOf(place))}尚未开放。到「任务」查看主线引荐。" : null;
         public bool TryDistrictRoadStop(MapPoint from, MapPoint to, out MapPoint stop, out int tier)
         {
             stop = to; tier = 0;
@@ -76,7 +76,7 @@ namespace PCShopSell.Core.Session
         {
             if (_lastDistrictGate == tier && Clock.Now.TotalMinutes-_lastDistrictGateMinute < 10) return;
             _lastDistrictGate = tier; _lastDistrictGateMinute = Clock.Now.TotalMinutes;
-            if (FirstChapterTrial) { Show("试玩区域边界", "试玩版开放旧塔片区。你可以返回旧塔继续经营。"); return; }
+            if (FirstChapterTrial) { Show("试玩区域边界", "试玩范围为旧塔。返回旧塔继续经营。"); return; }
             Show("前方暂不通行", "通往" + DistrictName(tier) + "的道路尚未开放。\n完成“" + DistrictName(tier-1) + " → " + DistrictName(tier) + "”主线引荐后放行。\n请在任务界面查看主线；满足资金条件不会直接开路。");
         }
         private int BlockedDistrictOnTrip(Trip trip)

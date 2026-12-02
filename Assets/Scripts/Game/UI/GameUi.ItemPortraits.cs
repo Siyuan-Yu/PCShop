@@ -98,6 +98,14 @@ namespace PCShopSell.Game.UI
             var image = art.gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
             string id = ItemArtId(key);
+            if (WorkshopContent.IsCustom(id) && WorkshopLibrary.Portrait(id) is Texture2D workshopImage)
+            {
+                image.texture = workshopImage;
+                var fitter = art.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = (float)workshopImage.width / workshopImage.height;
+                return rect;
+            }
             if (id.StartsWith("vehicle:", StringComparison.Ordinal))
             {
                 string model = id.Substring("vehicle:".Length);

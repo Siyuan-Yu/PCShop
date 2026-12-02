@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Session
         private static IEnumerable<QuestDef> GrowthSteps()
         {
             yield return Step("pricing", 1, QuestTarget.Pricing, "试着调一次价", "在「定价」里改一个价格，再点确认",
-                $"拖动统一加价滑杆，点{K("确认统一加价")}。也可以选任意商品调价，改完点「确定」。两种方法任选其一。",
+                $"任选一种：拖动滑杆后点{K("「确认统一加价」")}，或调整一件商品后点{K("「确定」")}。",
                 s => s.Flags.Contains("tutorial:pricing-confirmed") || s.QuestLessonRead("pricing"), null);
             yield return Step("workbench", 1, QuestTarget.Renovate, "准备整机工作区", $"摆好{K("装机台")}和{K("展示桌")}",
                 $"有了它们才能{K("接整机单")}。",
@@ -44,7 +44,7 @@ namespace PCShopSell.Core.Session
                 s => s.HasShop && s.AppBlocker(PhoneApps.Shop) == null && s.RestockTargets.Any() && s.RestockDailyBudgetYuan > 0 && s.RestockReserveDays >= 7,
                 null);
             yield return Step("automation", 2, QuestTarget.Staff, "把装机交给店员", $"安排一名{K("装机员")}",
-                $"在员工管理里将一名员工安排为{K("装机员")}，并保持{K("自动装机")}开启。",
+                $"在「员工」安排{K("装机员")}，开启{K("「自动装机」")}。",
                 s => s.Assembler != null && s.AutoBuildEnabled,
                 null);
             yield return Step("cashflow", 2, QuestTarget.Finance, "留住能周转的现金", "看懂资产与负债",
@@ -55,7 +55,7 @@ namespace PCShopSell.Core.Session
                 s => s.EnterpriseContracts.Any(c => !c.PersonalReferral && c.Settled && c.Completed == c.Count && c.Failed == 0)
                     || s.CityReferrals.Any(o => o.Count > 1 && o.Fulfilled), EnterpriseProgress);
             yield return Step("direct", 3, QuestTarget.Direct, "建立稳定直供", $"和{K("周维成")}签直供，进一次货",
-                $"进价只要{K("市场价 84%")}。",
+                $"直供进价为市场价的 {K("84%")}。",
                 null,
                 s => s.DirectAgreement ? null : $"名望 {s.PlayerShop.Reputation:0}/10 · 周维成交情 {s.Relation(Npcs.Zhou)}/40");
             yield return Step("branch", 3, QuestTarget.Ventures, "开设第一家托管门店", $"开一家{K("托管门店")}",
@@ -66,7 +66,7 @@ namespace PCShopSell.Core.Session
                 $"看{K("收入能否覆盖成本")}。",
                 s => s.QuestLessonRead("branch_review"), null,
                 true, s => s.ManagedVentures.Any(v => !s.IsParkVenture(v) && v.LastSettledDay > v.OpenDay));
-            yield return Step("park_plan", 4, QuestTarget.Park, "先算一遍园区预算", "了解园区的总花费",
+            yield return Step("park_plan", 4, QuestTarget.Park, "核对园区预算", "了解园区的总花费",
                 $"要{K("名望 35")}，买地加改造至少 {K("¥350,000")}。",
                 s => s.QuestLessonRead("park_plan"), null, true);
             yield return Step("park", 4, QuestTarget.Park, "迎来园区第一家店", "让园区第一家店入驻",

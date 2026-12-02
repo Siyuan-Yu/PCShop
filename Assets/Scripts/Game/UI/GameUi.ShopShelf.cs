@@ -149,7 +149,7 @@ namespace PCShopSell.Game.UI
                     w.Close();owner?.Rebuild();RebuildDock();
                     if (guidedKind != null && S.QuestCompleted("shelf")) RefreshOpeningTutorialHandoff();
                 }
-                foreach(var section in ShelfKinds.All.Where(k=>group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
+                foreach(var section in ShelfKinds.Available.Where(k=>group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
                 {
                     const int columns = 5;
                     Line(w.Content, section.Key, 16, Ui.Accent);
@@ -335,7 +335,7 @@ namespace PCShopSell.Game.UI
                     }, 17), 0, 42, 1);
                 }
                 var options = new[] { (Id: "computer", Name: "电脑整机") }
-                    .Concat(ShelfKinds.All.Select(kind => (kind.Id, kind.Name))).ToArray();
+                    .Concat(ShelfKinds.Available.Select(kind => (kind.Id, kind.Name))).ToArray();
                 const int columns = 4;
                 for (int start = 0; start < options.Length; start += columns)
                 {

@@ -245,7 +245,7 @@ namespace PCShopSell.Game.UI
         private void BuildGovernanceStore(Transform parent,OwnedShop shop)
         {
             var box=CompanyCard(parent,S.ShopTitle(shop));
-            Line(box,S.PlayerManagesShop(shop)?"你可以经营":"公司管理层经营",16,S.PlayerManagesShop(shop)?Ui.Good:Ui.Dim);
+            Line(box,S.PlayerManagesShop(shop)?"可由玩家经营":"公司管理层经营",16,S.PlayerManagesShop(shop)?Ui.Good:Ui.Dim);
             Line(box,$"员工 {S.EmployeesForShop(shop).Length} 人 · 订单 {shop.Sim.Orders.Count()} · 在途采购 {S.EmployeePurchaseTrips.Count(t=>t.ShopId==shop.Place.Id)}",14,Ui.Dim);
             Line(box,"库存、员工满意度、合同与待交付业务保留",14,Ui.Dim);
         }

@@ -300,7 +300,7 @@ namespace PCShopSell.Core.Session
     {
         public ShopEmergencyLighting emergencyLighting;
         public double awareness, reputation;
-        public string retailKind, customName;
+        public string retailKind, customName, workshopKind;
         public string salesAccountId;
         public GoodsLot[] goodsLots;
         public string place;

@@ -103,6 +103,7 @@ namespace PCShopSell.Game.Runtime
             wanted.Clear();
             foreach (var state in session.CityPeople)
             {
+                if (!session.Workshop.Usable(state.PersonId)) continue;
                 var definition = session.CityPerson(state.PersonId); if (definition == null) continue;
                 bool atReception = TryLeisureReception(session, state, out Vector3 reception);
                 bool atFixture = TryParticipantSpot(session, state, out var feet, out _, out _, out _);

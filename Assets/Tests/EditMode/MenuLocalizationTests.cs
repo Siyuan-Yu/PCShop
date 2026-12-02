@@ -90,7 +90,11 @@ namespace PCShopSell.Tests
                 foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
                 {
                     string text = MenuLocalization.Get(entry.key, language);
-                    Assert.IsFalse(string.IsNullOrWhiteSpace(text), entry.key + " / " + language);
+                    bool usedOnCover = language == GameLanguage.Chinese || language == GameLanguage.TraditionalChinese;
+                    if (!usedOnCover && (entry.key == "menu_title_line1" || entry.key == "menu_title_aside"))
+                        Assert.AreEqual("", text, entry.key + " / " + language);
+                    else
+                        Assert.IsFalse(string.IsNullOrWhiteSpace(text), entry.key + " / " + language);
                     Assert.DoesNotThrow(() => string.Format(text, "123"), entry.key + " / " + language);
                     Assert.AreEqual(entry.zh.Contains("{0}"), text.Contains("{0}"), entry.key);
                 }

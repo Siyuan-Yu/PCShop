@@ -19,6 +19,7 @@ namespace PCShopSell.Game.Runtime
             if (string.IsNullOrEmpty(id)) return null;
             const string faulty = ":faulty";
             if (id.EndsWith(faulty, StringComparison.Ordinal)) id = id.Substring(0, id.Length - faulty.Length);
+            if (PCShopSell.Core.Session.WorkshopContent.IsCustom(id)) return WorkshopLibrary.Model(id);
             if (!Models.TryGetValue(id, out var model))
             {
                 model = Resources.Load<GameObject>("SceneProps/" + id.Replace(':','_'));
@@ -47,6 +48,7 @@ namespace PCShopSell.Game.Runtime
             var model = Load(id);
             if (model == null) return;
             var display = Instantiate(model, parent, false).transform;
+            if (!display.gameObject.activeSelf) display.gameObject.SetActive(true);
             display.name = id;
             display.localPosition = at;
             display.localScale = Fit(display.GetComponent<MeshFilter>().sharedMesh, limits);

@@ -342,7 +342,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("交易规则", 710, 370, w =>
             {
                 Para(w.Content, $"股票最低买入 1 股。用行内加减设置数量，点「成交！」统一结算。个股单日涨跌上限 ±{GameSession.StockDailyLimitPercent}%，第 {GameSession.StockEarlyMarketDays + 1} 天起波动加大。", 17);
-                Para(w.Content, $"做空冻结自有保证金和卖出所得，每日借股费 {GameSession.StockBorrowDailyRate:P2}。担保比例降至 {GameSession.StockMaintenanceRatio:P0} 时自动平仓。", 17);
+                Para(w.Content, $"做空冻结自有保证金和卖出款。每日借股费 {GameSession.StockBorrowDailyRate:P2}，担保比例降至 {GameSession.StockMaintenanceRatio:P0} 时自动平仓。", 17);
                 Ui.Size(Ui.Button(w.Content, "账户与费用明细", OpenStockFees, 17), -1, 36);
             }, fitContent: true);
         }

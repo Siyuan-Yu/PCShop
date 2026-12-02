@@ -33,7 +33,7 @@ namespace PCShopSell.Game.UI
                 Para(w.Content, S.RetailKind == "restaurant"
                     ? "食材优先存入冰箱，未摆冰箱或装不下时放进门店后仓。饮料等商品按货架品类和容量自动陈列。"
                     : "将手边商品转入经营库存；货架按所选品类和容量自动陈列，余货留在后仓。", 18);
-                var items = Gifts.All.Where(g => S.GoodsAvailableToList(g.Id) > 0).ToArray();
+                var items = Gifts.Available.Where(g => S.GoodsAvailableToList(g.Id) > 0).ToArray();
                 var list = Ui.Scroll(w.Content, 510);
                 if (items.Length == 0) Para(list, "手边暂无可入库商品。可先采购，或直接送货到本店后仓。", 18, Ui.Dim);
                 foreach (var product in items)
@@ -157,7 +157,7 @@ namespace PCShopSell.Game.UI
             }
             else if(wholesale)
             {
-                var products = Gifts.All.Where(g => S.CityRetailGoodsAvailable(source, g));
+                var products = Gifts.Available.Where(g => S.CityRetailGoodsAvailable(source, g));
                 if (farm) products = products.OrderBy(g => RetailProducts.IsDrink(g.Id));
                 foreach (var product in products)
                 {

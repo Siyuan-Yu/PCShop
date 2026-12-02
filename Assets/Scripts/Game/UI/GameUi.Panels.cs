@@ -8,6 +8,7 @@ using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Market;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -74,7 +75,7 @@ namespace PCShopSell.Game.UI
                     Toast(S.CanSleepAt(p) ? "已到住处。按 B 查看本住宅后仓，走近床按 F 休息。" : "走近在家的住户按 F 交谈，走回门口按 F 告辞。");
                     break;
                 case PlaceKind.Home:
-                    Toast("回到出租屋了。走近床、衣柜、电饭锅、纸箱或门，头顶出现提示时按 F；看房间信息点右上角“我的”。");
+                    Toast(GameText.Translate("回到出租屋了。走近床、衣柜、电饭锅、纸箱或门，头顶出现提示时按 F；看房间信息点右上角“我的”。"));
                     break;
                 case PlaceKind.Shop when p.Business == GameSession.FastFoodBusiness && !S.IsVacant(p) && S.VentureAt(p.Id) == null && !S.IsPlayerPropertyOccupied(p.Id):
                     OpenPlaceWindow(p, BuildFastFood, StoreWindowWidth, 900);
@@ -547,6 +548,8 @@ namespace PCShopSell.Game.UI
                 Entry(S.CanSave ? "save" : "cannot_save", OpenSaveMenu, UiIcon.Save, enabled: S.CanSave);
                 Entry("load", () => OpenLoadMenu(), UiIcon.Folder, enabled: SaveStore.Exists);
                 Entry("settings", OpenSettingsMenu, UiIcon.Settings);
+                if (!GameSession.FirstChapterTrial && Application.platform != RuntimePlatform.WebGLPlayer)
+                    Ui.Size(Ui.Button(w.Content, WorkshopMenuLabel, OpenWorkshopManager, 25), -1, 52);
                 Entry("help", OpenHelpMenu, UiIcon.Help);
                 Entry("about", OpenAboutMenu, UiIcon.About);
                 Entry("return_title", () => ShowMainMenu(true), UiIcon.Door);

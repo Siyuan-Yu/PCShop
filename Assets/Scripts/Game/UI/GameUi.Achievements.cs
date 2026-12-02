@@ -9,18 +9,19 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
+        private const int AchievementCardHeight = 97;
+
         private void OpenAchievements()
         {
             int selected = 0;
             var categories = GameSession.AchievementCategories;
-            bool english = MenuLocalization.Current == GameLanguage.English;
             int total = categories.Sum(category => category.Achievements.Count);
             S.RefreshAchievements(notify: false);
-            OpenWindow(english ? "Achievements" : "成就", 1480, 710, w =>
+            OpenWindow("成就", 1480, 770, w =>
             {
+                w.TitleText.text = GameText.Translate("成就");
                 var heading = Ui.Row(w.Content, 36);
-                Line(heading, english ? $"This save · {S.EarnedAchievements.Count} / {total}"
-                    : $"本存档已解锁 · {S.EarnedAchievements.Count} / {total}", 22, Ui.Accent);
+                Line(heading, GameText.Format("本存档已解锁 · {0} / {1}", S.EarnedAchievements.Count, total), 22, Ui.Accent);
                 for (int start = 0; start < categories.Count; start += 5)
                 {
                     var tabs = Ui.Row(w.Content, 38, 7);
@@ -28,7 +29,7 @@ namespace PCShopSell.Game.UI
                     {
                         int index = i;
                         var group = categories[index];
-                        var button = Ui.Size(Ui.Button(tabs, english ? group.EnglishName : group.Name, () =>
+                        var button = Ui.Size(Ui.Button(tabs, GameText.Translate(group.Name), () =>
                         {
                             if (index == selected) return;
                             selected = index;
@@ -41,19 +42,19 @@ namespace PCShopSell.Game.UI
                 var achievements = categories[selected].Achievements;
                 for (int i = 0; i < achievements.Count; i += 2)
                 {
-                    var row = Ui.Row(w.Content, 79, 12);
-                    BuildAchievementCard(row, achievements[i], english);
-                    if (i + 1 < achievements.Count) BuildAchievementCard(row, achievements[i + 1], english);
+                    var row = Ui.Row(w.Content, AchievementCardHeight, 12);
+                    BuildAchievementCard(row, achievements[i]);
+                    if (i + 1 < achievements.Count) BuildAchievementCard(row, achievements[i + 1]);
                 }
             });
         }
 
-        private void BuildAchievementCard(Transform parent, AchievementDefinition achievement, bool english)
+        private void BuildAchievementCard(Transform parent, AchievementDefinition achievement)
         {
             bool earned = S.HasAchievement(achievement.Id);
             var card = Ui.Size(Ui.FlatPanel(parent, achievement.Id, earned ? Ui.SelectionSurface : Ui.FlatWell, Ui.PaperBorder),
-                0, 79, 1);
-            var row = Ui.Row(card.transform, 69, 11).Fill(6);
+                0, AchievementCardHeight, 1);
+            var row = Ui.Row(card.transform, AchievementCardHeight - 12, 11).Fill(6);
             if (achievement.Icon.StartsWith("item:", StringComparison.Ordinal))
                 ItemPortrait(row, achievement.Icon.Substring(5), 53);
             else if (achievement.Icon.StartsWith("venue:", StringComparison.Ordinal)
@@ -74,28 +75,33 @@ namespace PCShopSell.Game.UI
                 if (art != null) Ui.Size(art, 53, 53);
             }
 
-            var text = Ui.Size(Ui.Rect(row, "AchievementText"), 0, 66, 1);
+            var text = Ui.Size(Ui.Rect(row, "AchievementText"), 0, AchievementCardHeight - 12, 1);
             Ui.VList(text, 2, 0);
             var title = Ui.Row(text, 27, 8);
-            var name = Ui.Size(Ui.Label(title, english ? achievement.EnglishName : achievement.Name, 19), 0, 27, 1);
+            var name = Ui.Size(Ui.Label(title, GameText.Translate(achievement.Name), 19), 0, 27, 1);
             name.fontStyle = FontStyle.Bold;
-            string difficulty = achievement.Difficulty switch
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 15;
+            name.resizeTextMaxSize = 19;
+            string difficulty = GameText.Translate(achievement.Difficulty switch
             {
-                AchievementDifficulty.Easy => english ? "Easy" : "容易",
-                AchievementDifficulty.Progress => english ? "Progress" : "进阶",
-                _ => english ? "Rare" : "稀有"
-            };
+                AchievementDifficulty.Easy => "容易",
+                AchievementDifficulty.Progress => "进阶",
+                _ => "稀有"
+            });
             Color accent = achievement.Difficulty switch
             {
                 AchievementDifficulty.Easy => Ui.Good,
                 AchievementDifficulty.Progress => Ui.Accent,
                 _ => Ui.Warn
             };
-            Ui.Size(Ui.Label(title, difficulty, 15, TextAnchor.MiddleRight, accent), 54, 27);
-            Ui.Size(Ui.Label(title, earned ? (english ? "Unlocked" : "已解锁") : (english ? "Locked" : "未解锁"),
-                15, TextAnchor.MiddleRight, earned ? Ui.Good : Ui.Dim), 72, 27);
-            var description = Ui.Size(Ui.Label(text, english ? achievement.EnglishDescription : achievement.Description, 16,
-                TextAnchor.UpperLeft, Ui.TextColor), -1, 39);
+            var difficultyText = Ui.Label(title, difficulty, 15, TextAnchor.MiddleRight, accent);
+            Ui.Size(difficultyText, Mathf.Max(54, difficultyText.preferredWidth + 6), 27);
+            var status = Ui.Label(title, GameText.Translate(earned ? "已解锁" : "未解锁"),
+                15, TextAnchor.MiddleRight, earned ? Ui.Good : Ui.Dim);
+            Ui.Size(status, Mathf.Max(72, status.preferredWidth + 6), 27);
+            var description = Ui.Size(Ui.Label(text, GameText.Translate(achievement.Description), 16,
+                TextAnchor.UpperLeft, Ui.TextColor), -1, AchievementCardHeight - 43);
             description.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
     }

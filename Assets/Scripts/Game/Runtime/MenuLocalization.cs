@@ -1,16 +1,33 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace PCShopSell.Game.Runtime
 {
-    public enum GameLanguage { Chinese, Japanese, English }
+    public enum GameLanguage { Chinese, Japanese, English, Korean, Spanish, BrazilianPortuguese, French, TraditionalChinese }
 
     /// <summary>Menu text is data-driven; language preference is independent of game saves.</summary>
     public static class MenuLocalization
     {
         public const string PreferenceKey = "pcss_language";
-        [Serializable] public sealed class Entry { public string key, zh, ja, en; }
+        [Serializable]
+        public sealed class Entry
+        {
+            public string key, zh, ja, en, ko, es, ptBR, fr, zhTW;
+
+            public string For(GameLanguage language) => language switch
+            {
+                GameLanguage.English => en,
+                GameLanguage.Japanese => ja,
+                GameLanguage.Korean => ko,
+                GameLanguage.Spanish => es,
+                GameLanguage.BrazilianPortuguese => ptBR,
+                GameLanguage.French => fr,
+                GameLanguage.TraditionalChinese => zhTW,
+                _ => zh
+            };
+        }
         [Serializable] public sealed class Catalog { public Entry[] entries; }
         private static Dictionary<string, Entry> _entries;
         public static GameLanguage Current
@@ -18,11 +35,31 @@ namespace PCShopSell.Game.Runtime
             get
             {
                 string code = PlayerPrefs.GetString(PreferenceKey, "zh-CN");
-                return code == "ja" ? GameLanguage.Japanese : code == "en" ? GameLanguage.English : GameLanguage.Chinese;
+                return code switch
+                {
+                    "en" => GameLanguage.English,
+                    "ja" => GameLanguage.Japanese,
+                    "ko" => GameLanguage.Korean,
+                    "es" => GameLanguage.Spanish,
+                    "pt-BR" => GameLanguage.BrazilianPortuguese,
+                    "fr" => GameLanguage.French,
+                    "zh-TW" => GameLanguage.TraditionalChinese,
+                    _ => GameLanguage.Chinese
+                };
             }
             set
             {
-                PlayerPrefs.SetString(PreferenceKey, value == GameLanguage.Japanese ? "ja" : value == GameLanguage.English ? "en" : "zh-CN");
+                PlayerPrefs.SetString(PreferenceKey, value switch
+                {
+                    GameLanguage.English => "en",
+                    GameLanguage.Japanese => "ja",
+                    GameLanguage.Korean => "ko",
+                    GameLanguage.Spanish => "es",
+                    GameLanguage.BrazilianPortuguese => "pt-BR",
+                    GameLanguage.French => "fr",
+                    GameLanguage.TraditionalChinese => "zh-TW",
+                    _ => "zh-CN"
+                });
                 PlayerPrefs.Save();
             }
         }
@@ -42,8 +79,24 @@ namespace PCShopSell.Game.Runtime
         {
             EnsureLoaded();
             if (!_entries.TryGetValue(key, out var entry)) throw new ArgumentException("Unknown menu text: " + key);
-            return language == GameLanguage.Japanese ? entry.ja : language == GameLanguage.English ? entry.en : entry.zh;
+            return entry.For(language);
         }
-        public static string Format(string key, params object[] args) => string.Format(Get(key), args);
+        internal static CultureInfo FormatCulture(GameLanguage language) => language switch
+        {
+            GameLanguage.English => CultureInfo.GetCultureInfo("en-US"),
+            GameLanguage.Japanese => CultureInfo.GetCultureInfo("ja-JP"),
+            GameLanguage.Korean => CultureInfo.GetCultureInfo("ko-KR"),
+            GameLanguage.Spanish => CultureInfo.GetCultureInfo("es-ES"),
+            GameLanguage.BrazilianPortuguese => CultureInfo.GetCultureInfo("pt-BR"),
+            GameLanguage.French => CultureInfo.GetCultureInfo("fr-FR"),
+            GameLanguage.TraditionalChinese => CultureInfo.GetCultureInfo("zh-TW"),
+            _ => CultureInfo.CurrentCulture
+        };
+
+        public static string Format(string key, params object[] args)
+        {
+            var language = Current;
+            return string.Format(FormatCulture(language), Get(key, language), args);
+        }
     }
 }

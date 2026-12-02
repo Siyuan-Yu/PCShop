@@ -33,7 +33,7 @@ namespace PCShopSell.Game.UI
             return step switch
             {
                 SponsorGuideStep.Talk => (SponsorGuideControl(top, SponsorGuidePortraitControl), "点杜建川的头像，跟他打声招呼"),
-                SponsorGuideStep.Activities => (_venueSponsorGuideView.Events, "点「近期活动」，看看接下来有什么活动"),
+                SponsorGuideStep.Activities => (_venueSponsorGuideView.Events, "打开「近期活动」。"),
                 SponsorGuideStep.Sponsor => (_venueSponsorGuideView.Sponsor, "点「赞助活动」查看方案，是否出资由你决定"),
                 _ => (null, null)
             };

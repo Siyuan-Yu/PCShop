@@ -37,7 +37,6 @@ public static class MacPlayerBuild
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
-            PlayerSettings.runInBackground = true;
             CityMapBaker.SelectEdition(false);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

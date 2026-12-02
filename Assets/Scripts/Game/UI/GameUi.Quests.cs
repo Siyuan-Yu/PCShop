@@ -81,7 +81,7 @@ namespace PCShopSell.Game.UI
             _questActionButton.name = "QuestPrimaryAction";
             _questActionText = _questActionButton.GetComponentInChildren<Text>();
             ((RectTransform)_questActionButton.transform).Anchor(0, 0, .74f, 0, 14, 10, 4, -56);
-            var help = Ui.Button(_questPanel.transform, "详情", OpenTrackedQuestDetails, HudActionCaptionSize);
+            var help = Ui.Button(_questPanel.transform, GameText.Translate("详情"), OpenTrackedQuestDetails, HudActionCaptionSize);
             _questDetails = ((RectTransform)help.transform).Anchor(.74f, 0, 1, 0, 4, 10, 14, -56);
             var close = Ui.Button(_questPanel.transform, "×", () =>
             {
@@ -135,7 +135,7 @@ namespace PCShopSell.Game.UI
             _trackedQuestTravelDestination = null;
             _trackedQuestTravelLesson = null;
             if (OpeningMealPreludePending) { _questPanel.gameObject.SetActive(false); return; }
-            QuestDef q = S.CurrentQuest();
+            QuestDef q = GuideQuestForLanguage();
             bool openingGuidesFinished = S.OpeningGuidesFinished;
             var sponsorGuide = S.VenueSponsorGuideQuest();
             var district = S.CurrentDistrictNode;
@@ -171,7 +171,7 @@ namespace PCShopSell.Game.UI
                     else
                     {
                         if (openingGuidesFinished) S.Flags.Add(QuestAnnouncementSeenPrefix + next.Id);
-                        Toast("新任务：" + next.Title);
+                        Toast(GameText.Format("新任务：{0}", GameText.Translate(next.Title)));
                     }
                 }
             }
@@ -191,7 +191,7 @@ namespace PCShopSell.Game.UI
                 if (canAnnounce)
                 {
                     SoundFx.Play(Sfx.Success);
-                    OpenQuestPopup(Quests.ForShop(done, S), null, () => S.ConfirmQuestCompletion(done.Id));
+                    OpenQuestPopup(Quests.ForShop(done, S, QuestFormatter), null, () => S.ConfirmQuestCompletion(done.Id));
                 }
                 return;
             }
@@ -262,21 +262,22 @@ namespace PCShopSell.Game.UI
             _trackedQuestTravelLesson = !S.OpeningGuidesFinished && travelDestination != null && travelQuestId != null
                 ? $"tutorial:quest-shortcut:{travelQuestId}:{travelDestination.Id}" : null;
             bool showProgress = !string.IsNullOrEmpty(progress);
+            title = GameText.Translate(title);
             // 任务换了：任务条晃一下提醒；同一任务内进度条平滑推进。
             bool newQuest = !string.IsNullOrEmpty(_questTitle.text) && _questTitle.text != title && _questPanel.gameObject.activeInHierarchy;
-            _questHeading.text = heading;
+            _questHeading.text = GameText.Translate(heading);
             _questTitle.text = title;
-            _questProgress.text = progress ?? "";
+            _questProgress.text = GameText.Translate(progress) ?? "";
             _questProgressBar.gameObject.SetActive(completion.HasValue);
             if (completion.HasValue) SetQuestFill(Mathf.Clamp01(completion.Value), newQuest);
             if (newQuest) { UiFx.Shake(_questPanel.transform); UiFx.Pop(_questPanel.transform, .03f, .3f); }
             float textTop = completion.HasValue ? 116 : showProgress ? 99 : 77;
             _questText.rectTransform.offsetMax = new Vector2(-16, -textTop);
             _questText.text = QuestPaperInk(next)
-                + (string.IsNullOrEmpty(status) ? "" : $"\n<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>{status}</color></size>");
+                + (string.IsNullOrEmpty(status) ? "" : $"\n<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>{GameText.Translate(status)}</color></size>");
             _questPanel.rectTransform.offsetMin = new Vector2(16, -(QuestTrackerTop + textTop + 118));
             _questAction = action;
-            _questActionText.text = actionLabel ?? "";
+            _questActionText.text = GameText.Translate(actionLabel) ?? "";
             bool hasAction = action != null;
             if (_questActionButton.gameObject.activeSelf != hasAction)
             {
@@ -309,7 +310,25 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private static string QuestPaperInk(string text) => Ui.EmphasizeReading(text?.Replace("<color=#FFC966>", "<color=#80551F>"));
+        private static string QuestPaperInk(string text) => Ui.EmphasizeReading(GameText.Quest(text)?.Replace("<color=#FFC966>", "<color=#80551F>"));
+
+        private static Func<string, object[], string> QuestFormatter =>
+            MenuLocalization.Current == GameLanguage.Chinese ? null : GameText.Format;
+
+        private QuestDef GuideQuestForLanguage() => S.CurrentQuest(QuestFormatter);
+
+        private void RefreshQuestLanguage()
+        {
+            if (_questTitle == null) return;
+            _questHeading.font = _questTitle.font = _questProgress.font = _questText.font = _questActionText.font = Ui.Font;
+            var details = _questDetails.GetComponentInChildren<Text>();
+            details.font = Ui.Font;
+            details.text = GameText.Translate("详情");
+            UpdateQuestTracker();
+        }
+
+        private string LocalizedQuestReward(QuestDef quest, bool completed = false) =>
+            QuestPaperInk(quest.RewardText(S, completed, cash => GameText.Format("现金 {0}", cash)));
 
         private void OpenTrackedQuestDetails()
         {
@@ -482,7 +501,7 @@ namespace PCShopSell.Game.UI
         private (string label, Action action, Place travel) QuestPlaceAction(string label, Place place)
         {
             if (place == null) return default;
-            return S.CurrentPlace == place ? ("打开" + place.Name, () => OnEnteredPlace(place), null)
+            return S.CurrentPlace == place ? (GameText.Format("打开{0}", GameText.Translate(place.Name)), () => OnEnteredPlace(place), null)
                 : (label, () =>
                 {
                     if (!ResumeQuestTravel(place.Id) && !HandleOpeningPlaceTravel(place)) S.BeginCityTravel(place.Id);
@@ -507,6 +526,13 @@ namespace PCShopSell.Game.UI
 
         private string ProgressOf(QuestDef q)
         {
+            if (q.Target == QuestTarget.Cooker)
+            {
+                if (S.Pantry.Cooking != null)
+                    return GameText.Format("还要 {0} 分钟", S.Pantry.CookMinutesLeft(S.Clock.Now.TotalMinutes));
+                if (S.Pantry.CookedBowls > 0)
+                    return GameText.Format("锅里有 {0} 碗熟饭", S.Pantry.CookedBowls);
+            }
             string text = q.Progress?.Invoke(S);
             return string.IsNullOrEmpty(text) ? null : text;
         }
@@ -535,30 +561,31 @@ namespace PCShopSell.Game.UI
             bool animateOnOpen = true;
             _questPopup = OpenWindow(done != null ? "任务完成" : "新任务", 620, 420, w =>
             {
+                w.TitleText.text = GameText.Translate(done != null ? "任务完成" : "新任务");
                 bool firstBuild = animateOnOpen;
                 var reveal = animateOnOpen ? NewUiReveal() : null;
                 animateOnOpen = false;
                 if (done != null)
                 {
-                    var title = Line(w.Content, "✓ " + done.Title, 23, Ui.Good);
+                    var title = Line(w.Content, "✓ " + GameText.Translate(done.Title), 23, Ui.Good);
                     reveal?.Fade(title.transform, .03f);
                     reveal?.Emphasize(title.transform, .03f);
                     if (firstBuild) UiFx.Confetti(w.Root, new Vector2(0, 150));
-                    string rewardText = done.RewardText(S, completed: onContinue != null);
+                    string rewardText = LocalizedQuestReward(done, completed: onContinue != null);
                     if (!string.IsNullOrEmpty(rewardText))
                     {
-                        var reward = Para(w.Content, "获得：" + rewardText, 18, Ui.Accent);
+                        var reward = Para(w.Content, GameText.Format("获得：{0}", rewardText), 18, Ui.Accent);
                         reveal?.Fade(reward.transform, .09f);
                     }
                 }
                 if (next != null)
                 {
-                    Line(w.Content, "接下来：" + next.Title, 21, Ui.Accent);
-                    if (!optionalNotice) Para(w.Content, GuideLocation(next.Target, next.GuideDestination), 16, Ui.Dim);
+                    Line(w.Content, GameText.Format("接下来：{0}", GameText.Translate(next.Title)), 21, Ui.Accent);
+                    if (!optionalNotice) Para(w.Content, QuestPaperInk(GuideLocation(next.Target, next.GuideDestination)), 16, Ui.Dim);
                     Para(w.Content, QuestPaperInk(next.Short), 18);
                     if (!optionalNotice) ProgressLine(w.Content, next, 16);
                 }
-                Ui.Size(Ui.Button(w.Content, "继续游戏", () =>
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("继续游戏"), () =>
                 {
                     onContinue?.Invoke();
                     w.Close();
@@ -576,48 +603,50 @@ namespace PCShopSell.Game.UI
 
         private void BuildGuideWindow(Window w)
         {
+            w.TitleText.text = GameText.Translate("当前任务");
             BuildDistrictMessage(w.Content);
             if (S.VenueSponsorSideQuestAvailable)
             {
                 var side = Quests.VenueSponsorSideQuest;
                 bool completed = S.QuestCompleted(side.Id);
                 var card = QuestDetailCard(w.Content, "VenueSponsorSideQuest", 1);
-                SectionBand(card, "可选支线");
+                SectionBand(card, GameText.Translate("可选支线"));
                 var row = Ui.Row(card, 34, 8);
-                Ui.Size(Line(row, side.Title, 21, Ui.Accent), 0, -1, 1);
+                Ui.Size(Line(row, GameText.Translate(side.Title), 21, Ui.Accent), 0, -1, 1);
                 Line(row, completed ? "已完成 · " + side.Progress(S) : side.Progress(S), 17, Ui.Good);
                 if (!completed)
                 {
-                    Para(card, side.Hint, 17);
-                    Para(card, "完成奖励　" + side.RewardText(S), 17, Ui.Good);
+                    Para(card, QuestPaperInk(side.Hint), 17);
+                    Para(card, GameText.Format("完成奖励　{0}", LocalizedQuestReward(side)), 17, Ui.Good);
                 }
             }
-            var q = S.VenueSponsorGuideQuest() ?? S.CurrentQuest();
+            var q = S.VenueSponsorGuideQuest() ?? GuideQuestForLanguage();
             if (q == null)
             {
                 int n = Quests.All.Count(x => S.QuestCompleted(x.Id));
                 if (!S.FirstChapterTrialCompleted && !S.VenueSponsorSideQuestAvailable)
-                    Para(w.Content, $"暂时没有新任务（已完成 {n} 个）。继续经营，达到下一阶段的条件时会弹出新任务。", 20);
-                Ui.Size(Ui.Button(w.Content, "继续", w.Close, 18, Ui.ButtonHot), -1, 42);
+                    Para(w.Content, GameText.Format("暂时没有新任务（已完成 {0} 个）。继续经营，达到下一阶段的条件时会弹出新任务。", n), 20);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("继续"), w.Close, 18, Ui.ButtonHot), -1, 42);
                 return;
             }
             var heading = Ui.Row(w.Content, 46, 14);
-            Ui.Size(Line(heading, q.Title, 27, Ui.Accent), 0, -1, 1);
-            Ui.Size(Ui.Label(heading, "进行中", 16, TextAnchor.MiddleCenter, Ui.Accent), 80);
+            Ui.Size(Line(heading, GameText.Translate(q.Title), 27, Ui.Accent), 0, -1, 1);
+            var state = Ui.Label(heading, GameText.Translate("进行中"), 16, TextAnchor.MiddleCenter, Ui.Accent);
+            Ui.Size(state, Mathf.Max(80, state.preferredWidth + 8));
 
             var columns = Ui.Row(w.Content, -1, 16);
             var objective = QuestDetailCard(columns, "QuestObjective", 1.35f);
-            SectionBand(objective, "任务目标");
+            SectionBand(objective, GameText.Translate("任务目标"));
             Para(objective, QuestPaperInk(q.Hint), 18);
             Ui.Size(Ui.Panel(objective, "QuestObjectiveRule", Ui.Edge), -1, 1);
-            Line(objective, "下一步", 20, Ui.Accent);
+            Line(objective, GameText.Translate("下一步"), 20, Ui.Accent);
             string nextStep = q.Target == QuestTarget.RacingEnrollment
                 ? S.RacingQualificationBlocker ?? q.Short : q.Short;
             Para(objective, QuestPaperInk(nextStep), 18,
                 q.Target == QuestTarget.RacingEnrollment && S.RacingQualificationBlocker != null ? Ui.Warn : Ui.TextColor);
 
             var status = QuestDetailCard(columns, "QuestStatus", 1);
-            SectionBand(status, "达成进度");
+            SectionBand(status, GameText.Translate("达成进度"));
             if (q.Target == QuestTarget.RacingEnrollment)
             {
                 Para(status, (S.HasOutstandingLoans ? "○ 待结清贷款" : "✓ 贷款已结清"), 18,
@@ -628,31 +657,31 @@ namespace PCShopSell.Game.UI
             else
             {
                 string progress = ProgressOf(q);
-                Para(status, progress == null ? "完成左侧目标后自动更新。" : QuestPaperInk(progress.Replace(" · ", "\n")), 18,
+                Para(status, progress == null ? GameText.Translate("完成左侧目标后自动更新。") : QuestPaperInk(progress.Replace(" · ", "\n")), 18,
                     progress == null ? Ui.Dim : Ui.TextColor);
             }
             string location = GuideLocation(q.Target, q.GuideDestination);
             if (!string.IsNullOrEmpty(location))
             {
                 Ui.Size(Ui.Panel(status, "QuestLocationRule", Ui.Edge), -1, 1);
-                Line(status, "办理地点 / 入口", 20, Ui.Accent);
+                Line(status, GameText.Translate("办理地点 / 入口"), 20, Ui.Accent);
                 Para(status, QuestPaperInk(location), 18);
             }
-            Para(w.Content, "完成奖励　" + QuestPaperInk(q.RewardText(S)), 18, Ui.Good);
+            Para(w.Content, GameText.Format("完成奖励　{0}", LocalizedQuestReward(q)), 18, Ui.Good);
             if (q.Target == QuestTarget.RacingEnrollment || q.Target == QuestTarget.BankSecurities)
             {
                 var (label, action, _) = QuestAction(q.Target, q.GuideDestination);
                 if (action != null)
-                    Ui.Size(Ui.Button(w.Content, label, () => { w.Close(); action(); }, 18, Ui.ButtonHot), -1, 44);
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate(label), () => { w.Close(); action(); }, 18, Ui.ButtonHot), -1, 44);
                 else
-                    Ui.Size(Ui.Button(w.Content, "继续经营", w.Close, 18, Ui.ButtonHot), -1, 44);
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate("继续经营"), w.Close, 18, Ui.ButtonHot), -1, 44);
                 return;
             }
             if (q.Lesson)
             {
                 bool canComplete = S.CanCompleteQuestLesson(q.Id);
-                if (!canComplete) Para(w.Content, "按上面的指引操作后，回来确认完成。", 16, Ui.Dim);
-                Ui.Size(Ui.Button(w.Content, "已了解，完成这一步", () =>
+                if (!canComplete) Para(w.Content, GameText.Translate("按上面的指引操作后，回来确认完成。"), 16, Ui.Dim);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("已了解，完成这一步"), () =>
                 {
                     if (!S.CompleteQuestLesson(q.Id)) return;
                     w.Close();
@@ -664,8 +693,8 @@ namespace PCShopSell.Game.UI
                 var (label, action, _) = QuestAction(q.Target, q.GuideDestination);
                 var actions = Ui.Row(w.Content, 52, 12);
                 if (action != null)
-                    Ui.Size(Ui.Button(actions, label, () => { w.Close(); action(); }, 18, Ui.ButtonHot), 0, 52, 1);
-                Ui.Size(Ui.Button(actions, "继续游戏", w.Close, 18), 0, 52, 1);
+                    Ui.Size(Ui.Button(actions, GameText.Translate(label), () => { w.Close(); action(); }, 18, Ui.ButtonHot), 0, 52, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("继续游戏"), w.Close, 18), 0, 52, 1);
             }
         }
 
@@ -702,15 +731,16 @@ namespace PCShopSell.Game.UI
         {
             if (destination != null)
             {
-                string suffix = target == QuestTarget.Renovate ? " → 装修"
-                    : target == QuestTarget.Stock ? " → 库存" : target == QuestTarget.Counter ? " → 柜台" : "";
+                string step = target == QuestTarget.Renovate ? "装修"
+                    : target == QuestTarget.Stock ? "库存" : target == QuestTarget.Counter ? "柜台" : null;
                 string name = S.ShopAt(destination) is OwnedShop shop ? S.ShopTitle(shop) : destination.Name;
-                return $"地点：{name}{suffix}";
+                string location = GameText.Format("地点：{0}", GameText.Translate(name));
+                return step == null ? location : location + " → " + GameText.Translate(step);
             }
             if (target == QuestTarget.Market && S.ShopSupplyMarketId(S.RetailKind) is string marketId)
             {
                 var market = S.PurchaseDestination(S.City.GetPlace(marketId));
-                return $"地点：{S.City.StreetName(market.StreetId)} · <color=#80551F>{market.Name}</color>";
+                return QuestStreetLocation(market);
             }
             if(S.RetailKind!="computer")
             {
@@ -724,7 +754,7 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Bed: return "位置：家里 · 床边";
                 case QuestTarget.Agency:
                     return S.City.HasPlace("agency") && S.City.GetPlace("agency") is Place agency
-                        ? $"地点：{S.City.StreetName(agency.StreetId)} · <color=#80551F>{agency.Name}</color>"
+                        ? QuestStreetLocation(agency)
                         : "";
                 case QuestTarget.Renovate: return "位置：自己的店 → 右侧“装修”页";
                 case QuestTarget.Stock: return "位置：自己的店 · 货架";
@@ -737,7 +767,7 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.RacingEnrollment: return "地点：旧塔赛场车库";
                 case QuestTarget.ScooterDealer:
                     return ScooterDealer is Place dealer
-                        ? $"地点：{S.City.StreetName(dealer.StreetId)} · <color=#80551F>{dealer.Name}</color>"
+                        ? QuestStreetLocation(dealer)
                         : "";
                 case QuestTarget.Mall: return "地点：商业街 · <color=#80551F>宜居家具城</color>";
                 case QuestTarget.Upgrades: return "设备在街上的对应商店购买，家具在店铺“装修”页摆放。";
@@ -754,5 +784,8 @@ namespace PCShopSell.Game.UI
                 default: return "";
             }
         }
+
+        private string QuestStreetLocation(Place place) => GameText.Format("地点：{0} · {1}",
+            GameText.Translate(S.City.StreetName(place.StreetId)), $"<color=#80551F>{GameText.Translate(place.Name)}</color>");
     }
 }
