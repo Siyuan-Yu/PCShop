@@ -165,8 +165,8 @@ namespace PCShopSell.Game.UI
             {
                 Para(w.Content, text, 18);
                 RectTransform row = Ui.Row(w.Content, 46, 8);
-                Ui.Size(Ui.Button(row, "取消", () => { w.Close(); SoundFx.Play(Sfx.Cancel); }, 18, Ui.ButtonSecondary), -1, -1, 1);
-                Ui.Size(Ui.Button(row, confirmLabel, () => { CloseAllWindows(); SoundFx.Play(Sfx.Confirm); action(); }, 18,
+                Ui.Size(Ui.Button(row, GameText.Translate("取消"), () => { w.Close(); SoundFx.Play(Sfx.Cancel); }, 18, Ui.ButtonSecondary), -1, -1, 1);
+                Ui.Size(Ui.Button(row, GameText.Translate(confirmLabel), () => { CloseAllWindows(); SoundFx.Play(Sfx.Confirm); action(); }, 18,
                     danger ? Ui.ButtonDanger : Ui.ButtonHot), -1, -1, 1);
             }, fitContent: true);
         }

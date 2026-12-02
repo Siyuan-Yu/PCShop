@@ -311,7 +311,7 @@ namespace PCShopSell.Core.Session
                 var food = Backpack.Food.Packed.FirstOrDefault(b => b.Count > 0 && FastFoodCatalog.Packed(b.Id)?.Drink != true && (b.ExpireDay < 0 || Clock.Today.TotalDays <= b.ExpireDay));
                 if (food == null) return Fail("请先实际购买或做好一份未过期餐食，饮料不能代替夜宵。");
                 food.Count--; if (food.Count == 0) Backpack.Food.Packed.Remove(food); state.Delivered = true; ApplyCargoLimit();
-                reply = "已在岗亭当面交付 " + food.Name + "，餐食从背包扣除，茅宁仍在工作地点。"; return true;
+                reply = PresentText(NoticeRenderer, (FormattableString)$"已在岗亭当面交付 {food.Name}，餐食从背包扣除，茅宁仍在工作地点。"); return true;
             }
             if (choice == 1)
             {

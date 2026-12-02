@@ -25,7 +25,7 @@ namespace PCShopSell.Core.Session
             return variant is "sun" or "stars" ? variant : null;
         }
 
-        public string NextPartnerDateHint(string person)
+        public string NextPartnerDateHint(string person, Func<string, string, string> format = null)
         {
             if (!IsPlayerPartner(person) || RelationshipIllustrationTitle(person) == null) return null;
             var memories = PartnerDateMemories(person).ToArray();
@@ -35,7 +35,8 @@ namespace PCShopSell.Core.Session
             var moment = RelationshipMoments.For(person);
             if (scene == null || moment == null) return null;
             var activity = CityLifeCatalog.Activity(RelationshipStoryCatalog.For(person)?.ActivityId ?? moment?.Activity);
-            return activity == null ? null : scene.Title + " · " + activity.Name;
+            if (activity == null) return null;
+            return format == null ? scene.Title + " · " + activity.Name : format(scene.Title, activity.Name);
         }
 
         public sealed class PartnerDateMemory

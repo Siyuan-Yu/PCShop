@@ -22,23 +22,24 @@ namespace PCShopSell.Core.Session
     {
         public const int AskAboutOthersMinRelation = 30;
         private static readonly string[] CasualTopics = { "work", "interest", "life", "friends" };
-        public IEnumerable<PersonCircleLink> PersonCircle(string speakerId)
+        public IEnumerable<PersonCircleLink> PersonCircle(string speakerId, Func<string, FormattableString, string> render = null)
         {
             var links = CityLifeCatalog.Relations.Where(r => r.From == speakerId)
-                .Select(r => new PersonCircleLink { PersonId = r.To, Relationship = r.Kind }).ToList();
+                .Select(r => new PersonCircleLink { PersonId = r.To, Relationship = PresentText(render, r.Kind) }).ToList();
             foreach (var activity in _cityActivities.Where(a => a.State == CityActivityPhase.Completed
                 && a.Participants.Any(p => p.PersonId == speakerId)))
                 foreach (var participant in activity.Participants.Where(p => p.PersonId != speakerId))
-                    links.Add(new PersonCircleLink { PersonId = participant.PersonId, Relationship = "一起参加过" + (CityActivityService(activity)?.Name ?? "活动") });
+                    links.Add(new PersonCircleLink { PersonId = participant.PersonId,
+                        Relationship = PresentText(render, (FormattableString)$"一起参加过{CityActivityService(activity)?.Name ?? "活动"}") });
             var worker = Employees.FirstOrDefault(e => e.Person.PersonId == speakerId);
             if (worker != null)
                 foreach (var colleague in Employees.Where(e => e.Shop == worker.Shop && e.Person.PersonId != speakerId))
-                    links.Add(new PersonCircleLink { PersonId = colleague.Person.PersonId, Relationship = "同一家店工作的同事" });
+                    links.Add(new PersonCircleLink { PersonId = colleague.Person.PersonId, Relationship = PresentText(render, "同一家店工作的同事") });
             return links.Where(link => !string.IsNullOrEmpty(link.PersonId) && link.PersonId != speakerId && CityPerson(link.PersonId) != null
                 && (link.PersonId!=CityLifeCatalog.InvitationTestPersonId || DebugInvitationPersonEnabled))
                 .GroupBy(link => link.PersonId).Select(group => new PersonCircleLink {
                     PersonId = group.Key, Name = CityPerson(group.Key).Name,
-                    Relationship = string.Join("；", group.Select(link => link.Relationship).Distinct())
+                    Relationship = string.Join(PresentText(render, "；"), group.Select(link => link.Relationship).Distinct())
                 }).OrderBy(link => link.Name).ToArray();
         }
         public string RemoteConversationBlocker(string id)
@@ -58,7 +59,8 @@ namespace PCShopSell.Core.Session
             if (targetId == null) return circle.Length == 0 ? "目前没有可以打听的熟人" : null;
             return circle.Any(link => link.PersonId == targetId) ? null : "对方不认识这个人，不能随便打听";
         }
-        public string AskAboutPerson(string speakerId, string targetId, bool remote = false)
+        public string AskAboutPerson(string speakerId, string targetId, bool remote = false,
+            Func<string, FormattableString, string> render = null)
         {
             string why = AskAboutOthersBlocker(speakerId, targetId, remote);
             if (why != null) return why;
@@ -66,15 +68,27 @@ namespace PCShopSell.Core.Session
             var link = PersonCircle(speakerId).First(person => person.PersonId == targetId);
             var speaker = CityPersonState(speakerId); var target = CityPersonState(targetId);
             string name = CityPerson(speakerId)?.Name ?? "对方";
-            string text = link.Name + "啊，我认识。我们是" + link.Relationship + "。\n";
-            string work = target?.WorkPlaceId;
-            text += work != null && City.HasPlace(work) ? "对方在「" + City.GetPlace(work).Name + "」工作，做的是" + CityPersonRole(targetId) + "。" : "对方平时是" + CityPersonRole(targetId) + "。";
+            var workplace = City.HasPlace(target?.WorkPlaceId) ? City.GetPlace(target.WorkPlaceId) : null;
+            string role = CityPersonRole(targetId);
+            FormattableString opening = $"{link.Name}啊，我认识。我们是{link.Relationship}。";
+            FormattableString work = workplace == null ? (FormattableString)$"对方平时是{role}。"
+                : $"对方在「{workplace.Name}」工作，做的是{role}。";
+            string text = opening + "\n" + work;
+            string display = text;
+            if (render != null)
+            {
+                string relation = PersonCircle(speakerId, render).First(person => person.PersonId == targetId).Relationship;
+                if (workplace != null) work = $"对方在「{ConversationPlaceName(workplace, render)}」工作，做的是{role}。";
+                display = PresentText(render, (FormattableString)$"{link.Name}啊，我认识。我们是{relation}。") + "\n" + PresentText(render, work);
+            }
             if (speaker != null) speaker.KnownRelations = (speaker.KnownRelations ?? Array.Empty<string>()).Union(new[] { targetId }).ToArray();
             Flags.Add("heard:" + targetId);
             if (target != null) target.KnownTopics = (target.KnownTopics ?? Array.Empty<string>()).Union(new[] { "work" }).ToArray();
             if (Relation(speakerId) >= 50 && ConversationTraits(targetId)[0].Name is string interest)
             {
-                text += $"\n对方平时喜欢{interest}，有机会你们可以自己聊聊。";
+                FormattableString hobby = $"对方平时喜欢{interest}，有机会你们可以自己聊聊。";
+                text += "\n" + hobby;
+                display += "\n" + PresentText(render, hobby);
                 if (target != null) target.KnownTopics = target.KnownTopics.Union(new[] { "trait:0" }).ToArray();
             }
             string key = speakerId + ":about:" + targetId;
@@ -85,7 +99,15 @@ namespace PCShopSell.Core.Session
                 RememberSocial(speakerId, "向" + name + "打听了" + link.Name + "。\n" + text);
             }
             OnCityStoryTalk(speakerId, "friends");
-            return text;
+            return display;
+        }
+
+        private string ConversationPlaceName(World.Place place, Func<string, FormattableString, string> render)
+        {
+            if (ShopAt(place.Id) is OwnedShop shop) return ShopTitle(shop, render);
+            return place.Kind == World.PlaceKind.Home && place.DoorNumber > 0
+                ? PresentText(render, (FormattableString)$"{City.StreetName(place.StreetId)} · {place.DoorNumber}号住宅")
+                : PresentText(render, place.Name);
         }
 
         public IEnumerable<ContactInfo> SavedConversationContacts() => Contacts().Concat(_cityPeople.Values
@@ -131,7 +153,7 @@ namespace PCShopSell.Core.Session
             if (!IsMet(id))
             {
                 Meet(id, 3);
-                Say($"已将{person?.Name ?? Npcs.Get(id)?.Name ?? Rosters.Get(id)?.Name}存入通讯录。");
+                SayFormatted($"已将{person?.Name ?? Npcs.Get(id)?.Name ?? Rosters.Get(id)?.Name}存入通讯录。");
             }
             _lifeContact[id] = Clock.Now.TotalMinutes;
             return true;
@@ -279,7 +301,11 @@ namespace PCShopSell.Core.Session
             return CityTalk(id, firstUnheard ?? firstAvailable, remote, awardFamiliarity: !chattedToday, render: render);
         }
 
-        public string SharePersonalExperience(string id) => CasualStoryReply(id, false)?.Invoke() ?? CityTalk(id, "work");
+        public string SharePersonalExperience(string id, Func<string, FormattableString, string> render = null)
+        {
+            string line = CasualStoryReply(id, false)?.Invoke();
+            return line == null ? CityTalk(id, "work", render: render) : PresentText(render, line);
+        }
 
         private Func<string> CasualStoryReply(string id, bool remote)
         {

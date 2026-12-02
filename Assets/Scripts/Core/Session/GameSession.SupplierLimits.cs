@@ -70,12 +70,13 @@ namespace PCShopSell.Core.Session
             for(int attempt=0;attempt<attempts;attempt++){if(SupplierPlanHasDay(plan,next))return next;next=plan.NextOnOrAfter(next+1);}
             return -1;
         }
-        public string EmployeePurchaseNextText(string employeeId)
+        public string EmployeePurchaseNextText(string employeeId, Func<string, FormattableString, string> render = null)
         {
             int next = NextEmployeePurchaseDay(employeeId);
-            if (next < 0) return "暂无可执行配额，请调整清单";
+            if (next < 0) return PresentText(render, "暂无可执行配额，请调整清单");
             var date = new GameDate(next);
-            return $"下次采购 {date}（周{"一二三四五六日"[(int)date.Weekday]}）上班后";
+            string weekday = new[] { "周一", "周二", "周三", "周四", "周五", "周六", "周日" }[(int)date.Weekday];
+            return PresentText(render, (FormattableString)$"下次采购 {date}（{weekday}）上班后");
         }
         private static int ReservationCount(EmployeePurchasePlan plan,PurchaseLine line,int weekday)
         {

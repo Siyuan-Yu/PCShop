@@ -224,6 +224,8 @@ namespace PCShopSell.Game.UI
             _hudBackpackLoad.font = Ui.Font;
             _shownBackpackLoad = (-1, -1);
             UpdateHudFoldCaption();
+            if (_cityActivityHud != null)
+                foreach (var label in _cityActivityHud.GetComponentsInChildren<Text>(true)) label.font = Ui.Font;
         }
 
         private void UpdateHudFoldCaption()

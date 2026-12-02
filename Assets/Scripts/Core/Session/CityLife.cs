@@ -172,6 +172,9 @@ namespace PCShopSell.Core.Session
         public bool Reminder, EntryPaid, MealApplied, MidApplied, RewardApplied, NoShowNoticeRead, HostPays;
         public bool PlayerTreat;
         public string EventGiftId, EventSettlementNote;
+        public int[] FishingTotals;
+        public FormattableString FishingSummaryCopy => FishingTotals?.Length != 5 ? null
+            : (FormattableString)$"本次抛竿 {FishingTotals[0]} 次，钓获 {FishingTotals[1]} 条；带走 {FishingTotals[2]}、放生 {FishingTotals[3]}、赠送 {FishingTotals[4]}。未收起的鱼已放回水中。";
         public string CookTastingEffects;
         public int KaraokeSongIndex, KaraokeDifficulty = 1;
         public bool KaraokeSang;
@@ -183,6 +186,7 @@ namespace PCShopSell.Core.Session
         public CityActivity Copy() => new CityActivity {Id=Id,DefinitionId=DefinitionId,SourceId=SourceId,VenueId=VenueId,HostId=HostId,
             EndReason=EndReason,ServiceDefinitionId=ServiceDefinitionId,ServiceConfirmed=ServiceConfirmed,ServiceChoice=ServiceChoice,PlayerIntentId=PlayerIntentId,PlayerVenueRoute=PlayerVenueRoute?.Copy(),OccupiedFrom=OccupiedFrom,OccupiedUntil=OccupiedUntil,EmployeeLeaveApproved=EmployeeLeaveApproved,ScheduledStart=ScheduledStart,ActualStart=ActualStart,ActualEnd=ActualEnd,
             EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,
+            FishingTotals=FishingTotals?.ToArray(),
             CookTastingEffects=CookTastingEffects,BarHoneyAdded=BarHoneyAdded,
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
             Duration=Duration,Grace=Grace,Stage=Stage,Seat=Seat,State=State,ManualOperationMinute=ManualOperationMinute,RendezvousReady=RendezvousReady,SettlementSummary=SettlementSummary,CommunityClueMask=CommunityClueMask,CommunityClueShownMask=CommunityClueShownMask,FarewellRead=FarewellRead,EntryCostCents=EntryCostCents,EntryCostRecorded=EntryCostRecorded,

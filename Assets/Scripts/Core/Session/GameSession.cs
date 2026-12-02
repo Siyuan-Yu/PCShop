@@ -541,24 +541,27 @@ namespace PCShopSell.Core.Session
         }
 
         /// <summary>昨日营业小结：成交多少、流失多少、为什么，再给一句建议。</summary>
-        public static string DayReportText(DayReport r)
+        public static string DayReportText(DayReport r) => DayReportText(r,null);
+
+        private static string DayReportText(DayReport r, Func<string, FormattableString, string> render)
         {
-            string s = $"昨日营业：进店 {r.Customers} 人，成交 {r.Paid} 单，营业额 {r.Revenue}";
-            if (r.Orders > 0) s += $"，装机单 {r.Orders} 个";
+            string Format(FormattableString text) => PresentText(render,text);
+            string s = Format($"昨日营业：进店 {r.Customers} 人，成交 {r.Paid} 单，营业额 {r.Revenue}");
+            if (r.Orders > 0) s += Format($"，装机单 {r.Orders} 个");
             if (r.Lost > 0)
             {
                 var why = new System.Collections.Generic.List<string>();
-                if (r.LostTooExpensive > 0) why.Add($"价格或预算 {r.LostTooExpensive}");
-                if (r.LostImpatient > 0) why.Add($"等太久 {r.LostImpatient}");
-                if (r.LostNoStock > 0) why.Add($"没货 {r.LostNoStock}");
-                if (r.LostNoCash > 0) why.Add($"没带现金 {r.LostNoCash}");
-                if (r.LostClosed > 0) why.Add($"关门 {r.LostClosed}");
-                s += $"，走了 {r.Lost} 人（{string.Join("、", why)}）";
+                if (r.LostTooExpensive > 0) why.Add(Format($"价格或预算 {r.LostTooExpensive}"));
+                if (r.LostImpatient > 0) why.Add(Format($"等太久 {r.LostImpatient}"));
+                if (r.LostNoStock > 0) why.Add(Format($"没货 {r.LostNoStock}"));
+                if (r.LostNoCash > 0) why.Add(Format($"没带现金 {r.LostNoCash}"));
+                if (r.LostClosed > 0) why.Add(Format($"关门 {r.LostClosed}"));
+                s += Format($"，走了 {r.Lost} 人（{string.Join(PresentText(render,"、"), why)}）");
             }
-            s += "。";
-            if (r.LostNoStock >= 1) s += "有人因为缺货空手走了，该进货了。";
-            else if (r.LostImpatient >= 2) s += "排队的人等烦了，记得及时结账或者雇个人。";
-            else if (r.LostTooExpensive >= 2 && r.LostTooExpensive >= r.Paid) s += "不少顾客因价格或预算离开，可以调低售价。";
+            s += PresentText(render,"。");
+            if (r.LostNoStock >= 1) s += PresentText(render,"有人因为缺货空手走了，该进货了。");
+            else if (r.LostImpatient >= 2) s += PresentText(render,"排队的人等烦了，记得及时结账或者雇个人。");
+            else if (r.LostTooExpensive >= 2 && r.LostTooExpensive >= r.Paid) s += PresentText(render,"不少顾客因价格或预算离开，可以调低售价。");
             return s;
         }
 

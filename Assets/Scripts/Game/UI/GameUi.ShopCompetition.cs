@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,7 +22,7 @@ namespace PCShopSell.Game.UI
                 foreach (string id in RetailShopTypes.All)
                 {
                     string kind = id;
-                    Ui.Size(Ui.Button(w.Content, RetailShopTypes.Name(kind), () => { _competitionPreviewKind = kind; w.Close(); RebuildWindows(); }, 18), -1, 42);
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate(RetailShopTypes.Name(kind)), () => { _competitionPreviewKind = kind; w.Close(); RebuildWindows(); }, 18), -1, 42);
                 }
             });
         }
@@ -30,17 +31,17 @@ namespace PCShopSell.Game.UI
         {
             string kind = CompetitionPreviewKind(place);
             int count = S.ShopCompetitionCount(place, kind);
-            return $"{GameSession.ShopCompetitionRadiusMeters:0}米内同类自营店 {count} 家（含本店） · 客流保留 1/{count}"
-                + $"\n分流后预计每日入店约 {S.ExpectedDailyShopEntrants(place, kind):N0} 人";
+            return GameText.Format("{0:0}米内同类自营店 {1} 家（含本店） · 客流保留 1/{1}\n分流后预计每日入店约 {2:N0} 人",
+                GameSession.ShopCompetitionRadiusMeters,count,S.ExpectedDailyShopEntrants(place,kind));
         }
 
         private void BuildCompetitionEntry(Transform parent)
         {
             if (S.IsDedicatedVenue(S.PlayerShopPlace)) return;
             var place = S.PlayerShopPlace;
-            var button = Ui.Size(Ui.Button(parent, $"同类店 {S.ShopCompetitionCount(place)}", () => OpenShopCompetition(place), 16), 108, 38);
+            var button = Ui.Size(Ui.Button(parent,GameText.Format("同类店 {0}",S.ShopCompetitionCount(place)), () => OpenShopCompetition(place), 16), 132, 40);
             button.name = "ShopCompetitionEntry";
-            button.Tip("查看附近同类店和客流分流");
+            button.Tip(GameText.Translate("查看附近同类店和客流分流"));
         }
 
         private void AddCompetitionRing(RectTransform overlay, AgencyStreetMap view, Place place)
@@ -61,14 +62,16 @@ namespace PCShopSell.Game.UI
 
         private void OpenShopCompetition(Place place, bool agencyDetails)
         {
-            OpenWindow("店铺商圈 · " + S.PlaceTitle(place), 1180, 880, w =>
+            OpenWindow(GameText.Format("店铺商圈 · {0}",LocalizedPlaceTitle(place.Id)), 1180, 880, w =>
             {
                 Para(w.Content, CompetitionSummary(place), 19, Ui.Accent).name = "ShopCompetitionSummary";
                 if (agencyDetails) BuildAgencyShopNotes(w.Content, place);
-                if (!S.IsMyShop(place) && !S.IsPendingShop(place)) Ui.Size(Ui.Button(w.Content, "试算店型：" + RetailShopTypes.Name(CompetitionPreviewKind(place)) + " · 点击更换", ChooseCompetitionKind, 17), -1, 36);
+                if (!S.IsMyShop(place) && !S.IsPendingShop(place)) Ui.Size(Ui.Button(w.Content,GameText.Format("试算店型：{0} · 点击更换",
+                    GameText.Translate(RetailShopTypes.Name(CompetitionPreviewKind(place)))), ChooseCompetitionKind, 17), -1, 36);
                 HelpLink(w.Content,"商圈规则","橙圈半径40米，每店统计自己圈内的同类自营店，含本店共N家时客流保留1/N。不同店型、空铺、待交付店不计入；临时关门仍计入，退租或转型后重算。整日预估会随营业时间、知名度、品牌口碑、街道人流和同类店数量变化。");
                 var others = S.NearbyCompetingShops(place, CompetitionPreviewKind(place));
-                Para(w.Content, others.Count == 0 ? "圈内暂无其他同类自营店。" : "圈内同类店：" + string.Join("、", others.Select(S.ShopTitle)), 16);
+                Para(w.Content, others.Count == 0 ? GameText.Translate("圈内暂无其他同类自营店。")
+                    : GameText.Format("圈内同类店：{0}",string.Join(GameText.Translate("、"), others.Select(shop=>S.ShopTitle(shop,GameText.Render)))), 16);
                 if (_ctrl.World != null)
                 {
                     var holder = Ui.Rect(w.Content, "CompetitionStreetFrame"); Ui.Size(holder, -1, 560);
@@ -91,7 +94,7 @@ namespace PCShopSell.Game.UI
                     view.Changed = () => { Ui.Clear(overlay); AddCompetitionRing(overlay, view, place); AddCompetitionMarkers(overlay, view, place); };
                     view.Changed();
                 }
-                Ui.Size(Ui.Button(w.Content, "关闭", w.Close, 18, Ui.ButtonSecondary), -1, 40);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("关闭"), w.Close, 18, Ui.ButtonSecondary), -1, 40);
             });
         }
 
@@ -117,11 +120,12 @@ namespace PCShopSell.Game.UI
                 }
                 Rect box = AgencyNameBox(point, 210, occupied, view.Width, view.Height, 44); occupied.Add(box);
                 var panel = AgencyBlock(overlay, "CompetitionName_" + target.Id, selected ? Ui.Accent : new Color(.08f,.16f,.14f,.95f), box.x, box.y, box.width, box.height);
-                var label = Ui.Label(panel.transform, name + "\n" + RetailShopTypes.Name(kind) + (competing ? " · 参与分流" : ""), 14, TextAnchor.MiddleCenter, selected ? AgencyInk : Color.white);
+                var label = Ui.Label(panel.transform, name + "\n" + GameText.Translate(RetailShopTypes.Name(kind))
+                    + (competing ? " · " + GameText.Translate("参与分流") : ""), 14, TextAnchor.MiddleCenter, selected ? AgencyInk : Color.white);
                 label.rectTransform.Fill(2); label.raycastTarget = false;
             }
-            Mark(place, S.IsMyShop(place) ? "本店" : "拟开店铺", CompetitionPreviewKind(place), true);
-            foreach (var shop in S.MyShops) if (shop.Place != place) Mark(shop.Place, S.ShopTitle(shop), shop.RetailKind, false);
+            Mark(place, GameText.Translate(S.IsMyShop(place) ? "本店" : "拟开店铺"), CompetitionPreviewKind(place), true);
+            foreach (var shop in S.MyShops) if (shop.Place != place) Mark(shop.Place, S.ShopTitle(shop,GameText.Render), shop.RetailKind, false);
         }
     }
 }

@@ -820,7 +820,8 @@ namespace PCShopSell.Core.Session
             if(ShopStaff(shop,EmployeeRole.Assembler).Any(e=>CityEmployeeAvailable(e,shop)))return shop.EmployeeBuilding?"装机值守，收银需等待":"可销售（装机员兼收银）";
             return "暂停服务：无人值守";
         }
-        public string CityTalk(string id, string topic, bool remote = false) => CityTalk(id, topic, remote, awardFamiliarity: true);
+        public string CityTalk(string id, string topic, bool remote = false, Func<string, FormattableString, string> render = null)
+            => CityTalk(id, topic, remote, awardFamiliarity: true, render: render);
 
         private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity,
             Func<string, FormattableString, string> render = null)
@@ -841,15 +842,19 @@ namespace PCShopSell.Core.Session
             if (topic == "friends")
             {
                 var circle = PersonCircle(id).ToArray();
-                if (circle.Length > 0) return AskAboutPerson(id, circle[Clock.Today.TotalDays % circle.Length].PersonId,remote);
+                if (circle.Length > 0) return AskAboutPerson(id, circle[Clock.Today.TotalDays % circle.Length].PersonId, remote, render);
             }
             string text=d.Topics!=null&&d.Topics.Length>index?d.Topics[index]:d.Goal;
-            FormattableString copy = null;
+            FormattableString copy = null, displayCopy = null;
             if (topic == "work")
             {
-                copy = p.WorkPlaceId != null && City.HasPlace(p.WorkPlaceId)
-                    ? (FormattableString)$"我现在的工作在{City.GetPlace(p.WorkPlaceId).Name}。\n{text}"
-                    : (FormattableString)$"我现在没有固定岗位。\n{text}";
+                var workplace = City.HasPlace(p.WorkPlaceId) ? City.GetPlace(p.WorkPlaceId) : null;
+                if (workplace == null) copy = $"我现在没有固定岗位。\n{text}";
+                else
+                {
+                    copy = $"我现在的工作在{workplace.Name}。\n{text}";
+                    if (render != null) displayCopy = $"我现在的工作在{ConversationPlaceName(workplace, render)}。\n{text}";
+                }
             }
             if (topic == "interest" && ConversationTraits(id)[0].Name is string interest)
             {
@@ -859,7 +864,7 @@ namespace PCShopSell.Core.Session
             if (copy != null) text = copy.ToString();
             RememberSocial(id, (remote ? PhoneConversationPrefix : "") + (fresh ? NewTopicPrefix : RepeatedTopicPrefix) + text);
             OnCityStoryTalk(id,topic);
-            return PresentText(render, text, copy);
+            return PresentText(render, text, displayCopy ?? copy);
         }
         public string CityHearStory(string id,bool remote=false)
         {

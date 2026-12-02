@@ -87,7 +87,7 @@ namespace PCShopSell.Core.Session
             string reason = ShelvesOfKind(ShelfKinds.ForCategory(c.DesiredCategory).Id) == 0 ? "没有设置对应货架"
                 : PartCatalog.All.Any(p => p.Category == c.DesiredCategory && PlayerShop.Stock.CountAll(p) > 0) ? "货架容量或型号不能满足需求"
                 : PartCatalog.All.Any(p => p.Category == c.DesiredCategory && PendingOnlineCount(p.Id) > 0) ? "货物还在配送中" : "库存售罄";
-            Say($"有顾客想买{c.DesiredPart.Name}，但{reason}，空手走了。");
+            SayFormatted($"有顾客想买{c.DesiredPart.Name}，但{reason}，空手走了。");
         }
 
         /// <summary>自动补货统一使用网购，旧档商家偏好不再参与选择。</summary>

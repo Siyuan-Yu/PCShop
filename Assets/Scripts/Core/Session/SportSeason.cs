@@ -194,11 +194,14 @@ namespace PCShopSell.Core.Session
             }
             return title;
         }
-        public string Result(LeagueRound r)
+        public string Result(LeagueRound r) => ResultCopy(r)?.ToString() ?? "";
+
+        public FormattableString ResultCopy(LeagueRound r)
         {
-            if (!r.Complete) return "";
-            if (Football) return $"{r.Scores[0]}∶{r.Scores[r.Rival]}" + (r.Missed || r.Retired ? " 弃赛" : "");
-            return r.Missed ? "缺席" : r.Retired ? "退赛" : $"第 {r.Scores[0]} 名";
+            if (!r.Complete) return null;
+            if (Football)
+                return r.Missed || r.Retired ? (FormattableString)$"{r.Scores[0]}∶{r.Scores[r.Rival]} 弃赛" : $"{r.Scores[0]}∶{r.Scores[r.Rival]}";
+            return r.Missed ? (FormattableString)$"缺席" : r.Retired ? (FormattableString)$"退赛" : $"第 {r.Scores[0]} 名";
         }
         internal void Settle(LeagueRound r, int home, int away, int[] places, bool missed, bool retired, int[] scorerGoals = null)
         {

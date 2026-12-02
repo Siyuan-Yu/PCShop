@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
@@ -37,7 +39,7 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        public string PachinkoCabinetHint(int machine) => $"{machine + 1} 号机 · {PachinkoBoard.Machines[machine].Name}";
+        public string PachinkoCabinetHint(int machine) => GameText.Format("{0} 号机 · {1}", machine + 1, GameText.Translate(PachinkoBoard.Machines[machine].Name));
 
         public void OpenPachinkoMachine(int machine) => OpenPachinkoExchange(machine);
 
@@ -46,17 +48,17 @@ namespace PCShopSell.Game.UI
             var session = S;
             if (session.CurrentPlace?.Id != CityLifeCatalog.PachinkoVenue) return;
             var board = machine is int index ? PachinkoBoard.Machines[index] : null;
-            string title = board == null ? session.CurrentPlace.Name + " · 换珠" : $"{machine + 1} 号机 · {board.Name}";
+            string title = board == null ? GameText.Format("{0} · 换珠", LocalizedPlaceTitle(session.CurrentPlace.Id)) : PachinkoCabinetHint(machine.Value);
             bool selling = false;
             OpenWindow(title, 770, 490, w =>
             {
                 var tradeBlocker = session.PachinkoTradeBlocker;
-                if (board != null) Line(w.Content, board.Description, 17, Ui.Dim);
+                if (board != null) Line(w.Content, GameText.Translate(board.Description), 17, Ui.Dim);
                 var toolbar = Ui.Row(w.Content, 43, 8);
-                Ui.Tab(toolbar, "买入", () => SelectMode(false), !selling, 110);
-                Ui.Tab(toolbar, "卖出", () => SelectMode(true), selling, 110);
+                Ui.Tab(toolbar, GameText.Translate("买入"), () => SelectMode(false), !selling, 110);
+                Ui.Tab(toolbar, GameText.Translate("卖出"), () => SelectMode(true), selling, 110);
                 var cash = Ui.Size(Ui.Label(toolbar, "", 17, TextAnchor.MiddleRight, Ui.Accent), 0, -1, 1);
-                var sellAll = selling ? Ui.Size(Ui.Button(toolbar, "全部卖出…", null, 16, Ui.ButtonDanger), 132, 38) : null;
+                var sellAll = selling ? Ui.Size(Ui.Button(toolbar, GameText.Translate("全部卖出…"), null, 16, Ui.ButtonDanger), 132, 38) : null;
                 var booking = board == null ? null : session.PendingVenueActivity(session.CurrentPlace);
                 string playBlocker = board == null ? null
                     : booking != null && CityLifeCatalog.LeisureService(booking) != LeisureGame.Pachinko ? "请先完成当前的预约。"
@@ -65,10 +67,10 @@ namespace PCShopSell.Game.UI
                 Button play = null;
 
                 var heading = Ui.Row(w.Content, 32, 8);
-                Ui.Size(Ui.Label(heading, "弹珠", 16, color: Ui.Dim), 0, -1, 1);
-                Ui.Size(Ui.Label(heading, "持有", 16, TextAnchor.MiddleCenter, Ui.Dim), 104);
-                Ui.Size(Ui.Label(heading, selling ? "回收单价 / 回收比例" : "买入单价", 16, TextAnchor.MiddleCenter, Ui.Dim), 190);
-                Ui.Size(Ui.Label(heading, "交易", 16, TextAnchor.MiddleCenter, Ui.Dim), 136);
+                Ui.Size(Ui.Label(heading, GameText.Translate("弹珠"), 16, color: Ui.Dim), 0, -1, 1);
+                Ui.Size(Ui.Label(heading, GameText.Translate("持有"), 16, TextAnchor.MiddleCenter, Ui.Dim), 104);
+                Ui.Size(Ui.Label(heading, GameText.Translate(selling ? "回收单价 / 回收比例" : "买入单价"), 16, TextAnchor.MiddleCenter, Ui.Dim), 190);
+                Ui.Size(Ui.Label(heading, GameText.Translate("交易"), 16, TextAnchor.MiddleCenter, Ui.Dim), 136);
                 var tiers = GameSession.PachinkoTiers;
                 var rows = new (Text Count, Button Trade)[tiers.Length];
                 for (int i = 0; i < tiers.Length; i++)
@@ -77,11 +79,12 @@ namespace PCShopSell.Game.UI
                     var kind = tiers[i];
                     var row = Ui.Row(w.Content, 45, 8);
                     string tint = ColorUtility.ToHtmlStringRGB(LeisurePlayStage.PachinkoBeadColor(i));
-                    Ui.Size(Ui.Label(row, $"<color=#{tint}>●</color> {kind.Name}", 19), 0, -1, 1);
+                    Ui.Size(Ui.Label(row, $"<color=#{tint}>●</color> {GameText.Translate(kind.Name)}", 19), 0, -1, 1);
                     var count = Ui.Size(Ui.Label(row, "", 18, TextAnchor.MiddleCenter), 104);
-                    string price = selling ? $"{Money.FromYuan(kind.Sell)} / {(double)kind.Sell / kind.Buy:P0}" : Money.FromYuan(kind.Buy).ToString();
+                    string price = selling ? GameText.Format("{0} / {1:P0}", Money.FromYuan(kind.Sell), (double)kind.Sell / kind.Buy)
+                        : GameText.Amount(Money.FromYuan(kind.Buy));
                     Ui.Size(Ui.Label(row, price, 17, TextAnchor.MiddleCenter, Ui.Accent), 190);
-                    var trade = Ui.Size(Ui.Button(row, selling ? "卖 1 珠" : "买 1 珠", null, 17, Ui.ButtonHot), 136, 42);
+                    var trade = Ui.Size(Ui.Button(row, GameText.Translate(selling ? "卖 1 珠" : "买 1 珠"), null, 17, Ui.ButtonHot), 136, 42);
                     var hold = trade.gameObject.AddComponent<HoldRepeat>();
                     hold.Owner = w;
                     hold.Key = $"Pachinko:{selling}:{tier}";
@@ -97,16 +100,16 @@ namespace PCShopSell.Game.UI
                 }
 
                 var actions = Ui.Row(w.Content, 47, 8);
-                Ui.Size(Ui.Label(actions, "点按交易 1 珠，长按连续交易", 16, color: Ui.Dim), 0, -1, 1);
-                if (machine is int selectedMachine) play = Ui.Size(Ui.Button(actions, "开始游玩", () =>
+                Ui.Size(Ui.Label(actions, GameText.Translate("点按交易 1 珠，长按连续交易"), 16, color: Ui.Dim), 0, -1, 1);
+                if (machine is int selectedMachine) play = Ui.Size(Ui.Button(actions, GameText.Translate("开始游玩"), () =>
                 {
                     if (S != session || !session.StartPachinkoMachine(selectedMachine)) return;
                     w.Close();
                     OpenLeisurePlay();
                 }, 18, Ui.ButtonHot), 136, 44);
                 if (sellAll != null) sellAll.onClick.AddListener(ConfirmSellAll);
-                if (tradeBlocker != null) Para(w.Content, tradeBlocker, 16, Ui.Warn);
-                if (playBlocker != null && playBlocker != tradeBlocker) Para(w.Content, playBlocker, 16, Ui.Warn);
+                if (tradeBlocker != null) Para(w.Content, GameText.Dialogue(tradeBlocker), 16, Ui.Warn);
+                if (playBlocker != null && playBlocker != tradeBlocker) Para(w.Content, GameText.Dialogue(playBlocker), 16, Ui.Warn);
                 RefreshTrade();
 
                 void SelectMode(bool sell)
@@ -119,12 +122,12 @@ namespace PCShopSell.Game.UI
 
                 void RefreshTrade()
                 {
-                    cash.text = $"现金 {session.Ledger.Balance}";
+                    cash.text = GameText.Format("现金 {0}", session.Ledger.Balance);
                     bool canTrade = session.PachinkoTradeBlocker == null;
                     for (int tier = 0; tier < rows.Length; tier++)
                     {
                         int count = session.PachinkoBeadCount(tier);
-                        rows[tier].Count.text = $"{count:N0} 珠";
+                        rows[tier].Count.text = GameText.Format("{0:N0} 珠", count);
                         rows[tier].Trade.interactable = canTrade && (selling ? count > 0
                             : session.PachinkoBeadSpace(tier) > 0 && session.Ledger.CanAfford(Money.FromYuan(tiers[tier].Buy)));
                     }
@@ -139,10 +142,10 @@ namespace PCShopSell.Game.UI
                     OpenWindow("全部卖出弹珠", 520, 232, confirm =>
                     {
                         int count = Enumerable.Range(0, tiers.Length).Sum(session.PachinkoBeadCount);
-                        Para(confirm.Content, $"卖出持有的全部 {count:N0} 珠，可收回 {session.PachinkoBeadValue}。", 18);
+                        Para(confirm.Content, GameText.Format("卖出持有的全部 {0:N0} 珠，可收回 {1}。", count, session.PachinkoBeadValue), 18);
                         var buttons = Ui.Row(confirm.Content, 44, 8);
-                        Ui.Size(Ui.Button(buttons, "取消", confirm.Close, 17, Ui.ButtonSecondary), 0, -1, 1);
-                        Ui.Size(Ui.Button(buttons, "确认全部卖出", () =>
+                        Ui.Size(Ui.Button(buttons, GameText.Translate("取消"), confirm.Close, 17, Ui.ButtonSecondary), 0, -1, 1);
+                        Ui.Size(Ui.Button(buttons, GameText.Translate("确认全部卖出"), () =>
                         {
                             if (S == session && !w.Closed && session.SellPachinkoBeads(null)) RefreshTrade();
                             confirm.Close();
@@ -173,7 +176,7 @@ namespace PCShopSell.Game.UI
 
             bool community = S.HasVenueSponsorship(place);
             var sponsor = new VenueSponsorView();
-            OpenWindow(place.Name, 980, community ? 620 : kind == LeisureGame.Cinema ? 560 : 510, w =>
+            OpenWindow(LocalizedPlaceTitle(place.Id), 980, community ? 620 : kind == LeisureGame.Cinema ? 560 : 510, w =>
             {
                 BuildVenueSponsorHeader(w, place, sponsor);
                 if (BuildVenueSponsorPage(w, place, sponsor, w.Content)) return;
@@ -185,7 +188,7 @@ namespace PCShopSell.Game.UI
                     : CityLifeCatalog.Activities.Where(a => !a.EventOnly && a.VenueId == place.Id).ToArray();
                 var friend = booking?.Participants.FirstOrDefault();
                 if (friend != null)
-                    PersonSummary(goods, friend.PersonId, S.CityPerson(friend.PersonId)?.Name ?? "同行者", "今天与你相约");
+                    PersonSummary(goods, friend.PersonId, GameText.Translate(S.CityPerson(friend.PersonId)?.Name ?? "同行者"), GameText.Translate("今天与你相约"));
                 else
                     Line(goods, CityPlaceHours(place), 19, Ui.Dim);
 
@@ -193,7 +196,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (kind == LeisureGame.Pachinko)
                     {
-                        Para(goods, "走到任意机台旁按 F 换珠或游玩。三台都支持各档弹珠。", 18, Ui.Dim);
+                        Para(goods, GameText.Translate("走到任意机台旁按 F 换珠或游玩。三台都支持各档弹珠。"), 18, Ui.Dim);
                         continue;
                     }
                     bool confirmed = booking?.ServiceConfirmed == true;
@@ -204,23 +207,24 @@ namespace PCShopSell.Game.UI
                     var cost = S.CityActivityEntryPrice(service, confirmed ? booking.ServiceChoice : 0, booking);
                     string price = kind switch
                     {
-                        LeisureGame.Poker => $"换筹码 ¥{GameSession.PokerBuyInYuan}",
-                        LeisureGame.Claw => $"投币 ¥{GameSession.ClawPriceYuan}/次",
-                        _ => cost.IsPositive ? cost + (canInvite ? "／人" : "") : "免费"
+                        LeisureGame.Poker => GameText.Format("换筹码 {0}", Money.FromYuan(GameSession.PokerBuyInYuan)),
+                        LeisureGame.Claw => GameText.Format("投币 {0}/次", Money.FromYuan(GameSession.ClawPriceYuan)),
+                        _ => cost.IsPositive ? canInvite ? GameText.Format("{0}/人", cost) : GameText.Amount(cost) : GameText.Translate("免费")
                     };
-                    string title = kind == LeisureGame.Cinema ? service.Choices[0] : service.Name;
+                    string title = kind == LeisureGame.Cinema ? GameText.Translate(service.Choices[0])
+                        : GameText.Render(service.Name, GameSession.VenueActivityNameCopy(service));
                     bool showBlocker = here && blocker != null;
                     string effects = VenuePlayerEffects(service.Service(confirmed ? booking.ServiceChoice : 0),
                         canInvite || booking?.Participants.Length > 0, compact: true);
                     var row = Ui.Row(goods, showBlocker ? 72 : 58, 9);
                     AddVenueServiceIcon(row, service, confirmed ? booking.ServiceChoice : 0, 48);
-                    string label = $"<b>{title}</b>　<size=15>{ActivityDescriptionText($"{service.Minutes} 分钟")}"
+                    string label = $"<b>{title}</b>　<size=15>{ActivityDescriptionText(GameText.Format("{0} 分钟", service.Minutes))}"
                         + (effects.Length == 0 ? "" : "\n" + effects)
-                        + (showBlocker ? "\n" + ActivityDescriptionText(blocker) : "") + "</size>";
+                        + (showBlocker ? "\n" + ActivityDescriptionText(LocalizedLeisureBlocker(blocker)) : "") + "</size>";
                     Ui.Size(Ui.Label(row, label, 21), 0, -1, 1);
                     Ui.Size(Ui.Label(row, price, 18, TextAnchor.MiddleRight, Ui.Accent), 141, 44);
                     string caption = kind == LeisureGame.Cinema ? canInvite ? "选择这场" : "购票入场" : service.Choices[0];
-                    Ui.Size(Ui.Button(row, caption, () =>
+                    Ui.Size(Ui.Button(row, GameText.Translate(caption), () =>
                     {
                         if (canInvite)
                         {
@@ -231,7 +235,7 @@ namespace PCShopSell.Game.UI
                             : S.SelectVenueService(service.Id, 0, booking?.Id);
                         if (started) EnterPlay();
                         else w.Rebuild();
-                    }, 17, Ui.ButtonHot, blocker == null).Tip(blocker), 160, 38).name = "Leisure_" + service.Id;
+                    }, 17, Ui.ButtonHot, blocker == null).Tip(LocalizedLeisureBlocker(blocker)), 160, 38).name = "Leisure_" + service.Id;
 
                     void EnterPlay()
                     {
@@ -246,13 +250,13 @@ namespace PCShopSell.Game.UI
                 }
 
                 if (here)
-                    Ui.Size(Ui.Button(goods, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), -1, 39);
+                    Ui.Size(Ui.Button(goods, GameText.Translate("返回街上"), () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), -1, 39);
                 else
-                    Ui.Size(Ui.Button(w.Content, "前往" + place.Name, () =>
+                    Ui.Size(Ui.Button(w.Content, GameText.Format("前往{0}", LocalizedPlaceTitle(place.Id)), () =>
                     {
                         CloseAllWindows();
                         _ctrl.GoToPlace(place);
-                    }, 18, Ui.ButtonHot, S.ClosedReason(place) == null).Tip(S.ClosedReason(place)), -1, 40);
+                    }, 18, Ui.ButtonHot, S.ClosedReason(place) == null).Tip(GameText.Dialogue(S.ClosedReason(place))), -1, 40);
             }, fitContent: !community);
             return true;
         }
@@ -262,23 +266,23 @@ namespace PCShopSell.Game.UI
             int machine = _managedPachinkoMachine;
             int draft = S.PachinkoPayoutForMachine(machine);
             var row = Ui.Row(parent, 37, 8);
-            Ui.Size(Ui.Label(row, "机台返奖", 18, color: Ui.Accent), 82);
-            Ui.Size(Ui.Choice(row, new[] { "1 号机", "2 号机", "3 号机" }, machine, i =>
+            Ui.Size(Ui.Label(row, GameText.Translate("机台返奖"), 18, color: Ui.Accent), 82);
+            Ui.Size(Ui.Choice(row, Enumerable.Range(1, 3).Select(number => GameText.Format("{0} 号机",number)), machine, i =>
             {
                 _managedPachinkoMachine = i;
                 window.Rebuild();
             }), 107, 33);
             var value = Ui.Size(Ui.Label(row, "", 17), 0, 33, 1);
-            void Refresh() => value.text = $"{draft} 珠 / 次 · 预计返奖 {S.PachinkoCustomerReturnRate(draft, shop.PriceCents):P0}";
+            void Refresh() => value.text = GameText.Format("{0} 珠 / 次 · 预计返奖 {1:P0}",draft,S.PachinkoCustomerReturnRate(draft,shop.PriceCents));
             Refresh();
             var adjust = Ui.Row(parent, 38, 8);
             Ui.Size(Ui.Slider<Slider>(adjust, GameSession.PachinkoMinimumPayout, GameSession.PachinkoMaximumPayout, draft,
                 amount => { draft = Mathf.RoundToInt(amount); Refresh(); }, wholeNumbers: true), 0, 29, 1);
-            Ui.Size(Ui.Button(adjust, "应用设置", () =>
+            Ui.Size(Ui.Button(adjust, GameText.Translate("应用设置"), () =>
             {
                 if (S.ConfigurePachinkoMachine(machine, draft)) window.Rebuild();
-            }, 17, Ui.ButtonHot), 104, 35);
-            Line(parent, $"今日进账 {Money.FromCents(shop.RevenueCents)} · 返奖 {Money.FromCents(shop.PachinkoPaidCents)}", 16, Ui.Dim);
+            }, 17, Ui.ButtonHot), 150, 35);
+            Line(parent, GameText.Format("今日进账 {0} · 返奖 {1}",Money.FromCents(shop.RevenueCents),Money.FromCents(shop.PachinkoPaidCents)), 16, Ui.Dim);
         }
 
         private void OpenLeisurePlay()
@@ -302,12 +306,12 @@ namespace PCShopSell.Game.UI
             LeisurePlayStage closeup = null;
             bool pointerHeld = false;
             CloseAllWindows();
-            _leisureGameWindow = OpenWindow(venue.Name, 1920, 1080, w =>
+            _leisureGameWindow = OpenWindow(LocalizedPlaceTitle(venue.Id), 1920, 1080, w =>
             {
                 var content = w.Content;
                 bool native = state.Pachinko != null || state.Poker != null;
                 Ui.Panel(content, "LeisureBackground", native ? Ui.PanelBg : Ui.ChromeWell).rectTransform.Fill();
-                string title = state.Pachinko is PachinkoPlay machine ? $"{machine.Machine + 1} 号机 · {machine.Board.Name}" : "德州扑克";
+                string title = state.Pachinko is PachinkoPlay machine ? PachinkoCabinetHint(machine.Machine) : GameText.Translate("德州扑克");
                 void Leave()
                 {
                     if (state.Poker?.HandActive == true) { exitAfterHand = true; return; }
@@ -321,8 +325,8 @@ namespace PCShopSell.Game.UI
                     closeup?.Dispose();
                     closeup = new LeisurePlayStage(venue, state, S.EquippedOutfit);
                     var header = Ui.Panel(content, "VenueHeader", Ui.Chrome).rectTransform.Anchor(.005f,.94f,.995f,.994f);
-                    Ui.Label(header, venue.Name, 26, color: Ui.ChromeInk).rectTransform.Anchor(.012f,0,.48f,1);
-                    string detail = state.Poker != null ? $"{title} · {state.Poker.Players.Length} 人桌" : title;
+                    Ui.Label(header, LocalizedPlaceTitle(venue.Id), 26, color: Ui.ChromeInk).rectTransform.Anchor(.012f,0,.48f,1);
+                    string detail = state.Poker != null ? title + " · " + GameText.Format("{0} 人桌", state.Poker.Players.Length) : title;
                     Ui.Label(header, detail, 20, TextAnchor.MiddleRight, Ui.ChromeDim).rectTransform.Anchor(.5f,0,.989f,1);
                     var frame = Ui.FlatPanel(content, "LeisureStage", Ui.ChromeWell).rectTransform.Anchor(.005f,.009f,.70f,.934f);
                     stage = Ui.Rect(frame, "设备特写").Fill();
@@ -338,14 +342,14 @@ namespace PCShopSell.Game.UI
                     titleLabel.fontStyle = FontStyle.Bold;
                     titleLabel.rectTransform.Anchor(.03f,0,.72f,1);
                     if (state.Poker != null)
-                        Ui.Label(band, $"{state.Poker.Players.Length} 人桌", 20, TextAnchor.MiddleRight, Ui.ChromeDim).rectTransform.Anchor(.73f,0,.965f,1);
-                    exit = Ui.Button(panel, "结束游玩", Leave, 21, Ui.ButtonBg);
+                        Ui.Label(band, GameText.Format("{0} 人桌", state.Poker.Players.Length), 20, TextAnchor.MiddleRight, Ui.ChromeDim).rectTransform.Anchor(.73f,0,.965f,1);
+                    exit = Ui.Button(panel, GameText.Translate("结束游玩"), Leave, 21, Ui.ButtonBg);
                     exit.GetComponent<RectTransform>().Anchor(.025f,.015f,.975f,.074f);
                     controls = Ui.Rect(panel, "ControlStack").Anchor(.025f,.086f,.975f,.927f);
                 }
                 else
                 {
-                    exit = BuildLeisureHeader(w, venue.Name, "结束游玩", Leave).GetComponentInChildren<Button>();
+                    exit = BuildLeisureHeader(w, LocalizedPlaceTitle(venue.Id), GameText.Translate("结束游玩"), Leave).GetComponentInChildren<Button>();
                     stage = Ui.FlatPanel(content, "LeisureStage", Ui.ChromeWell).rectTransform.Anchor(.018f,.034f,.742f,.902f);
                     panel = Ui.FlatPanel(content, "LeisureControls", Ui.Chrome).rectTransform.Anchor(.753f,.034f,.982f,.902f);
                     controls = Ui.Rect(panel, "ControlStack").Anchor(.045f,.025f,.955f,.976f);
@@ -366,13 +370,13 @@ namespace PCShopSell.Game.UI
 
                 Text Readout(string caption, int height = 41, Color? ink = null)
                 {
-                    var label = Ui.Label(controls, caption, 21, color: ink ?? Ui.TextColor);
+                    var label = Ui.Label(controls, GameText.Translate(caption), 21, color: ink ?? Ui.TextColor);
                     return Ui.Size(label, -1, height);
                 }
 
                 Button Hold(string title)
                 {
-                    var button = Ui.Size(Ui.Button(controls, title, null, 22, Ui.ButtonHot), -1, 64);
+                    var button = Ui.Size(Ui.Button(controls, GameText.Translate(title), null, 22, Ui.ButtonHot), -1, 64);
                     button.gameObject.AddComponent<FishingHoldInput>().Held = value => pointerHeld = value;
                     return button;
                 }
@@ -403,8 +407,8 @@ namespace PCShopSell.Game.UI
                         if (exitAfterHand && state.Poker?.HandActive == false) { Finish(); return; }
                         if (exitAfterBeads && S.CanFinishLeisure) { Finish(); return; }
                         exit.interactable = !exitAfterBeads && (state.Poker?.HandActive == true || state.Pachinko != null || S.CanFinishLeisure);
-                        exitText.text = exitAfterBeads ? "弹珠落定后离开"
-                            : state.Poker?.HandActive == true ? exitAfterHand ? "本手结束后离桌" : "打完这手离桌" : "结束游玩";
+                        exitText.text = GameText.Translate(exitAfterBeads ? "弹珠落定后离开"
+                            : state.Poker?.HandActive == true ? exitAfterHand ? "本手结束后离桌" : "打完这手离桌" : "结束游玩");
                         draw();
                     };
                     draw();
@@ -431,7 +435,7 @@ namespace PCShopSell.Game.UI
                     {
                         int tier = i;
                         string tint = ColorUtility.ToHtmlStringRGB(LeisurePlayStage.PachinkoBeadColor(i));
-                        var tierName = $"<color=#{tint}>●</color>　{GameSession.PachinkoTiers[i].Name}";
+                        var tierName = $"<color=#{tint}>●</color>　{GameText.Translate(GameSession.PachinkoTiers[i].Name)}";
                         var button = Ui.Size(Ui.Button(controls, "", () => S.SelectPachinkoTier(tier), 24, Ui.ButtonBg), -1, 54);
                         tierButtons[i] = button;
                         var name = button.GetComponentInChildren<Text>();
@@ -443,8 +447,8 @@ namespace PCShopSell.Game.UI
                     }
                     PlayBand(controls, "发射方向");
                     var aim = Ui.Row(controls, 59, 8);
-                    Ui.Size(Ui.Button(aim, "向左", () => S.AimPachinko(-.11), 20, Ui.ButtonBg), 0, 58, 1);
-                    Ui.Size(Ui.Button(aim, "向右", () => S.AimPachinko(.11), 20, Ui.ButtonBg), 0, 58, 1);
+                    Ui.Size(Ui.Button(aim, GameText.Translate("向左"), () => S.AimPachinko(-.11), 20, Ui.ButtonBg), 0, 58, 1);
+                    Ui.Size(Ui.Button(aim, GameText.Translate("向右"), () => S.AimPachinko(.11), 20, Ui.ButtonBg), 0, 58, 1);
                     Readout("A / D 或 ← / → 转动发射口", 30, Ui.Dim).alignment = TextAnchor.MiddleCenter;
                     var status = Readout("", 34, Ui.Accent);
                     var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
@@ -460,12 +464,12 @@ namespace PCShopSell.Game.UI
                         for (int i = 0; i < tierLabels.Length; i++)
                         {
                             if (lastTier != p.Tier) Ui.SetButtonFill(tierButtons[i], i == p.Tier ? Ui.SelectionSurface : Ui.ButtonBg);
-                            tierLabels[i].text = $"{S.PachinkoBeadCount(i)} 珠"
+                            tierLabels[i].text = GameText.Format("{0:N0} 珠", S.PachinkoBeadCount(i))
                                 + (p.Tier == i ? "　✓" : "");
                         }
                         lastTier = p.Tier;
-                        status.text = p.RewardFlash > 0 ? p.LastReward > 0 ? $"入槽 · 返 {p.LastReward} 珠" : "落空"
-                            : !S.HasPachinkoBeads && p.Balls.Count == 0 ? "弹珠已用完，可结束游玩后补珠。" : "";
+                        status.text = p.RewardFlash > 0 ? p.LastReward > 0 ? GameText.Format("入槽 · 返 {0} 珠", p.LastReward) : GameText.Translate("落空")
+                            : !S.HasPachinkoBeads && p.Balls.Count == 0 ? GameText.Translate("弹珠已用完，可结束游玩后补珠。") : "";
                         fire.interactable = !exitAfterBeads && S.PachinkoBeadCount(p.Tier) > 0;
                     };
                 }
@@ -516,9 +520,9 @@ namespace PCShopSell.Game.UI
                     return () =>
                     {
                         board.SetVerticesDirty();
-                        score.text = $"你 {pool.PlayerScore} : {pool.OpponentScore} {pool.OpponentName}\n先打进 3 球获胜";
-                        message.text = pool.Message;
-                        power.text = $"力度 {pool.Power:P0}";
+                        score.text = GameText.Format("你 {0} : {1} {2}\n先打进 3 球获胜", pool.PlayerScore, pool.OpponentScore, GameText.Translate(pool.OpponentName));
+                        message.text = LocalizedPoolMessage(pool);
+                        power.text = GameText.Format("力度 {0:P0}", pool.Power);
                         fire.interactable = pool.CanShoot;
                     };
                 }
@@ -539,16 +543,16 @@ namespace PCShopSell.Game.UI
                     var counts = Readout("", 48, Ui.ChromeInk);
                     Readout("A/D 或 ←/→ 左右对准\n空格投币，再按空格落爪", 67, Ui.ChromeInk);
                     var lateral = Ui.Row(controls, 47, 8);
-                    var left = Ui.Size(Ui.Button(lateral, "← 左移", () => MoveClaw(-.13), 17, Ui.ChromeButton), 0, 44, 1);
-                    var right = Ui.Size(Ui.Button(lateral, "右移 →", () => MoveClaw(.13), 17, Ui.ChromeButton), 0, 44, 1);
+                    var left = Ui.Size(Ui.Button(lateral, GameText.Translate("← 左移"), () => MoveClaw(-.13), 17, Ui.ChromeButton), 0, 44, 1);
+                    var right = Ui.Size(Ui.Button(lateral, GameText.Translate("右移 →"), () => MoveClaw(.13), 17, Ui.ChromeButton), 0, 44, 1);
                     var freight = S.CourierQuote(toShop: false).fee;
-                    Readout($"装不下会送到家，新叫车 {freight}\n付不起运费则放弃这次的奖品", 70, Ui.Dim);
+                    Readout(GameText.Format("装不下会送到家，新叫车 {0}\n付不起运费则放弃这次的奖品", freight), 70, Ui.Dim);
                     var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
                     spacer.GetComponent<LayoutElement>().flexibleHeight = 1;
                     int lastPressFrame = -1;
-                    string insertCaption = $"投币 · ¥{GameSession.ClawPriceYuan}";
+                    string insertCaption = GameText.Format("投币 · {0}", Money.FromYuan(GameSession.ClawPriceYuan));
                     var grab = Ui.Size(Ui.Button(controls, insertCaption, PressClaw, 22, Ui.ButtonHot), -1, 60);
-                    BuildPartnerActivityChoices(w, S.RunningCityActivity, controls, "继续游玩");
+                    BuildPartnerActivityChoices(w, S.RunningCityActivity, controls, GameText.Translate("继续游玩"));
                     var grabCaption = grab.GetComponentInChildren<Text>();
                     return () =>
                     {
@@ -560,10 +564,10 @@ namespace PCShopSell.Game.UI
                             if (Input.GetKeyDown(KeyCode.Space)) PressClaw();
                         }
                         cabinet.Render(claw);
-                        message.text = claw.Message;
-                        counts.text = $"已抓 {claw.Attempts} 次 · 获得 {claw.PrizesWon} 件";
+                        message.text = LocalizedClawMessage(claw.Message);
+                        counts.text = GameText.Format("已抓 {0} 次 · 获得 {1} 件", claw.Attempts, claw.PrizesWon);
                         left.interactable = right.interactable = !claw.Animating;
-                        grabCaption.text = claw.Sweeping ? "现在落爪" : claw.Animating ? "抓取中" : insertCaption;
+                        grabCaption.text = claw.Sweeping ? GameText.Translate("现在落爪") : claw.Animating ? GameText.Translate("抓取中") : insertCaption;
                         grab.interactable = claw.Sweeping || (!claw.Animating && claw.HasGifts
                             && S.Ledger.CanAfford(Money.FromYuan(GameSession.ClawPriceYuan)));
                     };
@@ -612,7 +616,7 @@ namespace PCShopSell.Game.UI
         private static Text PlayBand(Transform parent, string caption)
         {
             var bg = Ui.Size(Ui.Panel(parent, "分栏", Ui.FlatBand), -1, 39);
-            var label = Ui.Label(bg.transform, caption, 23);
+            var label = Ui.Label(bg.transform, GameText.Translate(caption), 23);
             label.fontStyle = FontStyle.Bold;
             label.rectTransform.Anchor(.023f,0,.98f,1);
             return label;
@@ -621,7 +625,7 @@ namespace PCShopSell.Game.UI
         private static Text Metric(Transform parent, string caption)
         {
             var bg = Ui.Size(Ui.FlatPanel(parent, "统计", Ui.ButtonBg, Ui.FlatCardEdge), 0, 91, 1);
-            Ui.Label(bg.transform, caption, 18, color: Ui.Dim).rectTransform.Anchor(.06f,.55f,.95f,1);
+            Ui.Label(bg.transform, GameText.Translate(caption), 18, color: Ui.Dim).rectTransform.Anchor(.06f,.55f,.95f,1);
             var number = Ui.Label(bg.transform, "", 34);
             number.fontStyle = FontStyle.Bold;
             number.rectTransform.Anchor(.06f,.02f,.95f,.59f);
@@ -630,6 +634,113 @@ namespace PCShopSell.Game.UI
 
         private static readonly string[] CardRanks = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" };
         private static readonly string[] CardSuits = { "♣", "♦", "♥", "♠" };
+
+        private static readonly Regex PokerActionAmount = new(@"^(小盲|大盲|全下|加注到) ¥([0-9]+)$");
+        private static readonly Regex PokerWinnings = new(@"^你赢得 ¥([0-9]+) 筹码。$");
+        private static readonly Regex ClawPrize = new(@"^抓到了「(.+?)」，(.*)$");
+        private static readonly Regex ClawDelivery = new(@"^(现金不足以支付|已付) (¥[0-9,.]+) 运费(，已放弃这次的奖品。|送到家。)$");
+        private static readonly Regex PachinkoRecap = new(@"^发射 (\d+) 珠 · 返珠 (\d+)$");
+        private static readonly Regex PokerRecap = new(@"^打完 (\d+) 手 · 带走筹码 ¥(\d+)$");
+        private static readonly Regex ClawRecap = new(@"^抓取 (\d+) 次 · 获得 (\d+) 件$");
+        private static readonly Regex PoolRecap = new(@"^你 (\d+) : (\d+) (.+)$");
+        private static readonly Regex PokerBuyIn = new(@"^需要 (¥[0-9,.]+) 换筹码$");
+
+        private static string LocalizedPokerAction(string action)
+        {
+            if (string.IsNullOrEmpty(action)) return action;
+            var match = PokerActionAmount.Match(action);
+            if (!match.Success || !long.TryParse(match.Groups[2].Value, out long amount)) return GameText.Translate(action);
+            string template = match.Groups[1].Value switch
+            {
+                "小盲" => "小盲 {0}",
+                "大盲" => "大盲 {0}",
+                "全下" => "全下 {0}",
+                _ => "加注到 {0}"
+            };
+            return GameText.Format(template, Money.FromYuan(amount));
+        }
+
+        private static string LocalizedPokerMessage(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return message;
+            var match = PokerWinnings.Match(message);
+            if (match.Success && long.TryParse(match.Groups[1].Value, out long amount))
+                return GameText.Format("你赢得 {0} 筹码。", Money.FromYuan(amount));
+            const string win = "拿下这一手。";
+            if (message.EndsWith(win, StringComparison.Ordinal))
+            {
+                string names = string.Join(GameText.Translate("、"), message[..^win.Length].Split('、').Select(GameText.Translate));
+                return GameText.Format("{0}拿下这一手。", names);
+            }
+            int separator = message.IndexOf(" · ", StringComparison.Ordinal);
+            if (separator > 0)
+                return GameText.Translate(message[..separator]) + " · " + LocalizedPokerAction(message[(separator + 3)..]);
+            return GameText.Dialogue(message);
+        }
+
+        private static string LocalizedPoolMessage(BilliardsPlay pool)
+        {
+            string message = pool.Message;
+            string opponent = GameText.Translate(pool.OpponentName);
+            const string scratch = "白球入袋，已重摆白球。";
+            bool didScratch = message.StartsWith(scratch, StringComparison.Ordinal);
+            if (didScratch) message = message[scratch.Length..];
+            string caption = message == pool.OpponentName + "先打进三球。"
+                ? GameText.Format("{0}先打进三球。", opponent)
+                : message == "轮到" + pool.OpponentName + "。" ? GameText.Format("轮到{0}。", opponent) : GameText.Dialogue(message);
+            return didScratch ? GameText.Format("白球入袋，已重摆白球。{0}", caption) : caption;
+        }
+
+        private static string LocalizedClawMessage(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return message;
+            var match = ClawPrize.Match(message);
+            if (!match.Success) return GameText.Dialogue(message);
+            string prize = GameText.Translate(match.Groups[1].Value);
+            string outcome = match.Groups[2].Value;
+            var delivery = ClawDelivery.Match(outcome);
+            if (delivery.Success && TryLeisureMoney(delivery.Groups[2].Value, out var amount))
+                return GameText.Format(delivery.Groups[1].Value == "已付"
+                    ? "抓到了「{0}」，已付 {1} 运费送到家。"
+                    : "抓到了「{0}」，现金不足以支付 {1} 运费，已放弃这次的奖品。", prize, amount);
+            return GameText.Format("抓到了「{0}」，{1}", prize, GameText.Dialogue(outcome));
+        }
+
+        private static bool TryLeisureMoney(string value, out Money amount)
+        {
+            amount = Money.Zero;
+            if (!decimal.TryParse(value.TrimStart('¥'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal yuan)
+                || yuan < 0 || yuan > long.MaxValue / 100m) return false;
+            amount = Money.FromCents((long)(yuan * 100));
+            return true;
+        }
+
+        private static string LocalizedLeisureBlocker(string blocker)
+        {
+            if (string.IsNullOrEmpty(blocker)) return blocker;
+            var match = PokerBuyIn.Match(blocker);
+            return match.Success && TryLeisureMoney(match.Groups[1].Value, out Money amount)
+                ? GameText.Format("需要 {0} 换筹码", amount) : GameText.Dialogue(blocker);
+        }
+
+        private static string LocalizedLeisureRecap(string note)
+        {
+            if (string.IsNullOrEmpty(note) || MenuLocalization.Current == GameLanguage.Chinese) return note;
+            var match = PachinkoRecap.Match(note);
+            if (match.Success) return GameText.Format("发射 {0} 珠 · 返珠 {1}", match.Groups[1].Value, match.Groups[2].Value);
+            match = PokerRecap.Match(note);
+            if (match.Success && long.TryParse(match.Groups[2].Value, out long chips) && chips <= long.MaxValue / 100)
+                return GameText.Format("打完 {0} 手 · 带走筹码 {1}", match.Groups[1].Value, Money.FromYuan(chips));
+            match = ClawRecap.Match(note);
+            if (match.Success) return GameText.Format("抓取 {0} 次 · 获得 {1} 件", match.Groups[1].Value, match.Groups[2].Value);
+            match = PoolRecap.Match(note);
+            if (match.Success) return GameText.Format("你 {0} : {1} {2}", match.Groups[1].Value,
+                match.Groups[2].Value, GameText.Translate(match.Groups[3].Value));
+            const string screening = " · 已散场";
+            return note.EndsWith(screening, StringComparison.Ordinal)
+                ? GameText.Format("{0} · 已散场", GameText.Translate(note[..^screening.Length]))
+                : GameText.Dialogue(note);
+        }
 
         private void StepLeisureWithAudio(LeisurePlay state, bool held)
         {
@@ -691,7 +802,7 @@ namespace PCShopSell.Game.UI
             var turnBand = Ui.Size(Ui.Panel(controls, "行动状态", Ui.PendingSurface), -1, 57);
             var status = Ui.Label(turnBand.transform, "", 23, color: Ui.Accent);
             status.rectTransform.Anchor(.025f,0,.975f,1);
-            PokerInfo("小盲 / 大盲").text = $"¥{PokerPlay.SmallBlind} / ¥{PokerPlay.BigBlind}";
+            PokerInfo("小盲 / 大盲").text = GameText.Format("{0} / {1}", Money.FromYuan(PokerPlay.SmallBlind), Money.FromYuan(PokerPlay.BigBlind));
             var stack = PokerInfo("你的筹码");
             var due = PokerInfo("待跟注");
             var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
@@ -704,8 +815,8 @@ namespace PCShopSell.Game.UI
             var callLabel = call.GetComponentInChildren<Text>();
             var row = Ui.Row(controls, 48, 8);
             bool editingRaise = false;
-            var raise = Ui.Size(Ui.Button(row, "加注…", () => editingRaise = true, 20, Ui.ButtonBg), 0, 46, 1);
-            Ui.Size(Ui.Button(row, "弃牌", () => S.PokerMove(PokerAction.Fold), 20, Ui.ButtonBg), 0, 46, 1);
+            var raise = Ui.Size(Ui.Button(row, GameText.Translate("加注…"), () => editingRaise = true, 20, Ui.ButtonBg), 0, 46, 1);
+            Ui.Size(Ui.Button(row, GameText.Translate("弃牌"), () => S.PokerMove(PokerAction.Fold), 20, Ui.ButtonBg), 0, 46, 1);
             var raisePanel = Ui.Rect(controls, "RaiseControls");
             Ui.Size(raisePanel, -1, 156);
             Ui.VList(raisePanel, 8, 0);
@@ -714,8 +825,8 @@ namespace PCShopSell.Game.UI
             var slider = Ui.Size(Ui.Slider(raisePanel, 20, 400, 40, value => amount = Mathf.RoundToInt(value)), -1, 36);
             slider.wholeNumbers = true;
             var raiseActions = Ui.Row(raisePanel, 47, 7);
-            Ui.Size(Ui.Button(raiseActions, "取消", () => editingRaise = false, 17, Ui.ButtonSecondary), 0, 41, 1);
-            Ui.Size(Ui.Button(raiseActions, "确认加注", () =>
+            Ui.Size(Ui.Button(raiseActions, GameText.Translate("取消"), () => editingRaise = false, 17, Ui.ButtonSecondary), 0, 41, 1);
+            Ui.Size(Ui.Button(raiseActions, GameText.Translate("确认加注"), () =>
             {
                 if (S.PokerMove(PokerAction.Raise, amount))
                 {
@@ -723,7 +834,7 @@ namespace PCShopSell.Game.UI
                     SoundFx.Play(Sfx.ChipDrop);
                 }
             }, 18, Ui.ButtonHot), 0, 41, 1);
-            var next = Ui.Size(Ui.Button(controls, "再打一手", () =>
+            var next = Ui.Size(Ui.Button(controls, GameText.Translate("再打一手"), () =>
             {
                 if (!state.CanPlayNextHand) return;
                 S.PokerNextHand();
@@ -732,28 +843,29 @@ namespace PCShopSell.Game.UI
             return () =>
             {
                 bool turn = state.PlayerTurn;
-                pot.text = $"底池 ¥{(state.HandActive ? state.Pot : state.LastPot)}";
+                pot.text = GameText.Format("底池 {0}", Money.FromYuan(state.HandActive ? state.Pot : state.LastPot));
                 for (int i = 0; i < publicCards.Length; i++) Display(publicCards[i], state.Community[i], false, placeholder: true);
                 for (int i = 0; i < seats.Length; i++)
                 {
                     var player = state.Players[i];
-                    string dealer = i == state.Dealer ? " · 庄位" : "";
-                    string action = string.IsNullOrEmpty(player.Action) ? "" : $"\n<size=15>{player.Action}</size>";
-                    seats[i].text = $"{player.Name}{dealer}　¥{player.Stack}{action}";
+                    string dealer = i == state.Dealer ? " · " + GameText.Translate("庄位") : "";
+                    string action = string.IsNullOrEmpty(player.Action) ? "" : $"\n<size=15>{LocalizedPokerAction(player.Action)}</size>";
+                    seats[i].text = $"{GameText.Translate(player.Name)}{dealer}　{GameText.Amount(Money.FromYuan(player.Stack))}{action}";
                     seats[i].transform.parent.GetComponent<Image>().color = i == state.Turn ? Ui.SelectionSurface : Ui.PanelBg;
                     bool show = i == 0 || state.Showdown && !player.Folded;
                     bool hide = i != 0 && player.Folded;
                     Display(pairs[i * 2], hide ? -1 : player.First, !show);
                     Display(pairs[i * 2 + 1], hide ? -1 : player.Second, !show);
                 }
-                status.text = turn ? "轮到你" : state.Message;
-                street.text = !state.HandActive ? "本手结束" : state.Street switch { 0 => "翻牌前", 1 => "翻牌圈", 2 => "转牌圈", _ => "河牌圈" };
-                stack.text = $"¥{state.Players[0].Stack}";
-                due.text = $"¥{state.ToCall}";
+                status.text = turn ? GameText.Translate("轮到你") : LocalizedPokerMessage(state.Message);
+                street.text = GameText.Translate(!state.HandActive ? "本手结束"
+                    : state.Street switch { 0 => "翻牌前", 1 => "翻牌圈", 2 => "转牌圈", _ => "河牌圈" });
+                stack.text = GameText.Amount(Money.FromYuan(state.Players[0].Stack));
+                due.text = GameText.Amount(Money.FromYuan(state.ToCall));
                 due.transform.parent.gameObject.SetActive(turn);
                 row.gameObject.SetActive(turn);
                 call.gameObject.SetActive(turn && !editingRaise);
-                callLabel.text = state.ToCall == 0 ? "过牌" : $"跟注 ¥{state.ToCall}";
+                callLabel.text = state.ToCall == 0 ? GameText.Translate("过牌") : GameText.Format("跟注 {0}", Money.FromYuan(state.ToCall));
                 if (!state.CanRaise) editingRaise = false;
                 raise.gameObject.SetActive(state.CanRaise && !editingRaise);
                 raisePanel.gameObject.SetActive(state.CanRaise && editingRaise);
@@ -769,7 +881,8 @@ namespace PCShopSell.Game.UI
                         lastMin = min; lastMax = max;
                     }
                     slider.interactable = max > min;
-                    raiseLabel.text = $"加注到 ¥{amount}\n<size=17>本次再投入 ¥{amount - state.Players[0].StreetBet}</size>";
+                    raiseLabel.text = GameText.Format("加注到 {0}\n<size=17>本次再投入 {1}</size>", Money.FromYuan(amount),
+                        Money.FromYuan(amount - state.Players[0].StreetBet));
                 }
                 else lastMin = -1;
                 next.gameObject.SetActive(state.CanPlayNextHand);
@@ -778,7 +891,7 @@ namespace PCShopSell.Game.UI
             Text PokerInfo(string caption)
             {
                 var item = Ui.Size(Ui.FlatPanel(controls, "牌局数据", Ui.ButtonBg, Ui.FlatCardEdge), -1, 62);
-                Ui.Label(item.transform, caption, 21).rectTransform.Anchor(.03f,0,.52f,1);
+                Ui.Label(item.transform, GameText.Translate(caption), 21).rectTransform.Anchor(.03f,0,.52f,1);
                 var value = Ui.Label(item.transform, "", 23, TextAnchor.MiddleRight);
                 value.rectTransform.Anchor(.52f,0,.97f,1);
                 return value;

@@ -91,7 +91,7 @@ namespace PCShopSell.Game.UI
             void Add(string label, Action open, bool enabled = true)
             {
                 if (count++ % 3 == 0) row = Ui.Row(parent, 38, 8);
-                Ui.Size(Ui.Button(row, "回看 · " + label, open, 16, Ui.ButtonSecondary, enabled), 0, 38, 1);
+                Ui.Size(Ui.Button(row, GameText.Format("回看 · {0}", GameText.Translate(label)), open, 16, Ui.ButtonSecondary, enabled), 0, 38, 1);
             }
 
             foreach (string venue in new[] { CityLifeCatalog.CommunityFerrisVenue, CityLifeCatalog.GardenAmusementVenue })
@@ -109,7 +109,7 @@ namespace PCShopSell.Game.UI
                 Add(DateTitle(scene), () =>
                 {
                     if (details.Length == 1) PlayActivityDate(scene, personId, details[0]);
-                    else OpenWindow(DateTitle(scene), 610, 460, w =>
+                    else OpenWindow(GameText.Translate(DateTitle(scene)), 610, 460, w =>
                     {
                         foreach (string detail in details)
                             Ui.Size(Ui.Button(w.Content, ScreeningLabel(detail),
@@ -178,12 +178,15 @@ namespace PCShopSell.Game.UI
         {
             bool responseRow = separateResponses && hasChoices;
             var header = Ui.Panel(parent, "DateSceneHeader", Ui.Chrome).rectTransform.Anchor(0, .92f, 1, 1);
-            Ui.Label(header, title, 25, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
+            Ui.Label(header, GameText.Translate(title), 25, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
             var stage = Ui.Rect(parent, "DateSceneImage").Anchor(.035f, responseRow ? .23f : .13f, .965f, .905f);
             var footer = Ui.Panel(parent, "DateSceneFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, responseRow ? .212f : .112f);
             var subtitle = Ui.Label(footer, "", 19, color: Ui.ChromeInk);
+            subtitle.resizeTextForBestFit = true;
+            subtitle.resizeTextMinSize = 14;
+            subtitle.resizeTextMaxSize = 19;
             subtitle.rectTransform.Anchor(.025f, responseRow ? .48f : 0, responseRow ? .975f : hasChoices ? .65f : .875f, 1);
-            var skip = Ui.Button(footer, "跳过", null, 17, Ui.ButtonSecondary);
+            var skip = Ui.Button(footer, GameText.Translate("跳过"), null, 17, Ui.ButtonSecondary);
             ((RectTransform)skip.transform).Anchor(.90f, responseRow ? .07f : .14f, .983f, responseRow ? .43f : .86f);
             var options = Ui.Row(footer, -1, 8).Anchor(responseRow ? .025f : .655f, responseRow ? .07f : .14f, .89f, responseRow ? .43f : .86f);
             return (stage, subtitle, options, skip);
@@ -198,13 +201,13 @@ namespace PCShopSell.Game.UI
         {
             float decisionTime = Mathf.Clamp(decisionAt, 0, duration);
             var session = S;
-            string name = session.CityPerson(personId)?.Name ?? "";
+            string name = GameText.Translate(session.CityPerson(personId)?.Name) ?? "";
             float elapsed = 0;
             // Narrative time waits for an answer; the optional performance clock keeps idle motion alive.
             float animationElapsed = 0;
             bool decided = holdHands == null;
             string reply = null;
-            _dateWindow = OpenWindow(title, 0, 0, w =>
+            _dateWindow = OpenWindow(GameText.Translate(title), 0, 0, w =>
             {
                 bool responseRow = separateResponses && holdHands != null;
                 var shell = BuildDateSceneShell(w.Content, title, holdHands != null, separateResponses);
@@ -224,13 +227,13 @@ namespace PCShopSell.Game.UI
                 shell.Skip.onClick.AddListener(Finish);
                 if (holdHands != null)
                 {
-                    Ui.Size(Ui.Button(options, responseLabel, () =>
+                    Ui.Size(Ui.Button(options, GameText.Translate(responseLabel), () =>
                     {
                         if (decided || !Available()) return;
                         reply = holdHands();
                         decided = true;
                     }, 17, Ui.ButtonHot), 0, -1, 1);
-                    Ui.Size(Ui.Button(options, continueLabel, () =>
+                    Ui.Size(Ui.Button(options, GameText.Translate(continueLabel), () =>
                     {
                         if (decided || !Available()) return;
                         reply = continueReply?.Invoke();
@@ -239,11 +242,21 @@ namespace PCShopSell.Game.UI
                 }
 
                 float lastDraw = -1;
+                string lastLine = null;
+                bool lastAction = false;
                 void Draw()
                 {
                     options.gameObject.SetActive(!decided && elapsed >= decisionTime);
-                    string speaker = reply == null && narrationIsAction?.Invoke(elapsed) == true ? "" : name + "：";
-                    subtitle.text = speaker + (reply ?? narration?.Invoke(elapsed) ?? (elapsed > decisionTime ? recalledReply : null) ?? (elapsed < duration * .4f ? lines.Start : lines.End));
+                    bool action = reply == null && narrationIsAction?.Invoke(elapsed) == true;
+                    string line = reply ?? narration?.Invoke(elapsed) ?? (elapsed > decisionTime ? recalledReply : null)
+                        ?? (elapsed < duration * .4f ? lines.Start : lines.End);
+                    if (line != lastLine || action != lastAction)
+                    {
+                        string copy = GameText.Dialogue(line);
+                        subtitle.text = action || string.IsNullOrEmpty(copy) ? copy : GameText.Format("{0}：{1}", name, copy);
+                        lastLine = line;
+                        lastAction = action;
+                    }
                     float drawTime = continuousAnimation ? animationElapsed : elapsed;
                     if (drawTime != lastDraw)
                     {

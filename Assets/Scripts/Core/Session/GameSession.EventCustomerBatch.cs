@@ -135,13 +135,19 @@ namespace PCShopSell.Core.Session
                 if (r.RefundAt > 0 && now >= r.RefundAt && shop != null && CurrentPlace?.Id == shop.Place.Id && shop.Sim.IsOpen && Ledger.CanAfford(Money.FromCents(r.ChangeCents)))
                 {
                     if (RefundEventChange(r.Key))
-                        QueueCustomerFeedback("顾客已取回找零", $"{ShopTitle(shop)}已补还顾客找零 {-Money.FromCents(r.ChangeCents)}，待退款已结清。");
+                        _customerEventFeedback.Enqueue(new CustomerEventFeedback {
+                            Title = "顾客已取回找零", Body = $"{ShopTitle(shop)}已补还顾客找零 {-Money.FromCents(r.ChangeCents)}，待退款已结清。",
+                            ShopId = shop.Place.Id, RefundCents = r.ChangeCents
+                        });
                 }
                 if (!r.Refunded && !r.ComplaintApplied && Clock.Today.TotalDays >= r.ChangeDay + 2 && shop != null)
                 {
                     r.ComplaintApplied = true;
                     shop.Sim.AdjustShopReputation(-2);
-                    QueueCustomerFeedback("顾客投诉", $"{ShopTitle(shop)}的顾客因少找零钱提出投诉，门店口碑 −2。仍需退还 {Money.FromCents(r.ChangeCents)}。");
+                    _customerEventFeedback.Enqueue(new CustomerEventFeedback {
+                        Title = "顾客投诉", Body = $"{ShopTitle(shop)}的顾客因少找零钱提出投诉，门店口碑 −2。仍需退还 {Money.FromCents(r.ChangeCents)}。",
+                        ShopId = shop.Place.Id, RefundCents = r.ChangeCents
+                    });
                 }
             }
         }
@@ -190,6 +196,10 @@ namespace PCShopSell.Core.Session
     {
         public string Title, Body;
         public string ComplaintTaskId;
+        public string ShopId, Outcome;
+        public long PaidCents, RefundCents;
+        public double Reputation, Fame;
+        public int Visitors;
     }
 
     public sealed partial class SaveData

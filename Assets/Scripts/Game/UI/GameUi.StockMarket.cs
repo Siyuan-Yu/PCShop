@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
@@ -11,16 +12,28 @@ namespace PCShopSell.Game.UI
     {
         private static string StockSignedMoney(Money amount) => amount.IsPositive ? "+" + amount : amount.ToString();
 
+        private static string StockOrderAction(bool shortMode, bool opening, bool pending) =>
+            GameText.Translate((shortMode, opening, pending) switch
+            {
+                (true, true, true) => "待做空",
+                (true, false, true) => "待平仓",
+                (false, true, true) => "待买入",
+                (false, false, true) => "待卖出",
+                (true, true, false) => "做空",
+                (true, false, false) => "平仓",
+                (false, true, false) => "买入",
+                _ => "卖出"
+            });
+
         private string StockOrderSummary(IReadOnlyDictionary<string, long> orders, bool shortMode, bool pending = true)
         {
-            string opening = shortMode ? "做空" : "买入";
-            string closing = shortMode ? "平仓" : "卖出";
-            string prefix = pending ? "待" : "";
             if (orders.Count > 2)
                 return string.Join(" · ", orders.GroupBy(order => order.Value > 0).OrderByDescending(group => group.Key)
-                    .Select(group => $"{prefix}{(group.Key ? opening : closing)} {group.Count()} 笔 · {group.Sum(order => Math.Abs(order.Value)):N0} 股"));
+                    .Select(group => GameText.Format("{0} {1} 笔 · {2:N0} 股", StockOrderAction(shortMode, group.Key, pending),
+                        group.Count(), group.Sum(order => Math.Abs(order.Value)))));
             return string.Join(" · ", orders.Select(order =>
-                $"{prefix}{(order.Value > 0 ? opening : closing)} {StockTitle(order.Key)} {Math.Abs(order.Value):N0} {(order.Key == "hardware" ? "份" : "股")}"));
+                GameText.Format(order.Key == "hardware" ? "{0} {1} {2:N0} 份" : "{0} {1} {2:N0} 股",
+                    StockOrderAction(shortMode, order.Value > 0, pending), StockTitle(order.Key), Math.Abs(order.Value))));
         }
 
         private void ExecuteStockDraft(Window w, bool shortMode, StockBatchQuote shownQuote)
@@ -49,7 +62,7 @@ namespace PCShopSell.Game.UI
                     if (!session.TradeStockBatch(orders, shortMode, acknowledgeReserve)) return false;
                     draft.Clear();
                     return true;
-                }, $" · 现金变动 {StockSignedMoney(quote.Net)} · 手续费 {quote.Fees}");
+                }, GameText.Format(" · 现金变动 {0} · 手续费 {1}", StockSignedMoney(quote.Net), quote.Fees));
                 w.Rebuild();
             }
 
@@ -63,11 +76,11 @@ namespace PCShopSell.Game.UI
             OpenWindow("成交会动用预留资金", 680, 360, confirmation =>
             {
                 Line(confirmation.Content, label, 21, Ui.Accent);
-                Para(confirmation.Content, $"现金净变动 {StockSignedMoney(quote.Net)}（手续费 {quote.Fees}），成交后现金 {quote.CashAfter}。", 17);
-                Para(confirmation.Content, $"未来账单及资金保护额 {quote.Reserve}，成交后低于预留额 {quote.Reserve - quote.CashAfter}。", 17, Ui.Warn);
+                Para(confirmation.Content, GameText.Format("现金净变动 {0}（手续费 {1}），成交后现金 {2}。", StockSignedMoney(quote.Net), quote.Fees, quote.CashAfter), 17);
+                Para(confirmation.Content, GameText.Format("未来账单及资金保护额 {0}，成交后低于预留额 {1}。", quote.Reserve, quote.Reserve - quote.CashAfter), 17, Ui.Warn);
                 var actions = Ui.Row(confirmation.Content, 44, 8);
-                Ui.Size(Ui.Button(actions, "取消", confirmation.Close, 18, Ui.ButtonSecondary), -1, -1, 1);
-                Ui.Size(Ui.Button(actions, "仍然成交", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("取消"), confirmation.Close, 18, Ui.ButtonSecondary), -1, -1, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("仍然成交"), () =>
                 {
                     if (confirmation.Closed || w.Closed || S != session) return;
                     confirmation.Close();
@@ -91,10 +104,10 @@ namespace PCShopSell.Game.UI
         {
             var session = S;
             var draft = StockDraft(shortMode);
-            string open = shortMode ? "做空" : "买入";
-            string close = shortMode ? "平仓" : "卖出";
-            string unit = id == "hardware" ? "份" : "股";
-            OpenWindow(StockTitle(id) + " · 快捷交易", 620, 410, tools =>
+            string open = StockOrderAction(shortMode, opening: true, pending: false);
+            string close = StockOrderAction(shortMode, opening: false, pending: false);
+            bool index = id == "hardware";
+            OpenWindow(GameText.Format("{0} · 快捷交易", StockTitle(id)), 620, 410, tools =>
             {
                 long signed = draft.TryGetValue(id, out long current) ? current : 0;
                 long held = StockHeld(id, shortMode);
@@ -114,13 +127,13 @@ namespace PCShopSell.Game.UI
                     var button = Ui.Size(Ui.Button(tools.Content, text, () => Apply(quantity), 17, Ui.ButtonBg, enabled), -1, 35);
                     button.name = name + id;
                 }
-                Quick($"最大{open} · {max:N0} {unit}", "StockQuickBuyMax_", max, max > 0);
-                Quick($"全部{close} · {held:N0} {unit}", "StockQuickSellAll_", -held, held > 0 && held <= GameSession.StockOrderLimit);
-                Quick("取消本股草稿", "StockDraftRemove_", 0, signed != 0);
+                Quick(GameText.Format(index ? "最大{0} · {1:N0} 份" : "最大{0} · {1:N0} 股", open, max), "StockQuickBuyMax_", max, max > 0);
+                Quick(GameText.Format(index ? "全部{0} · {1:N0} 份" : "全部{0} · {1:N0} 股", close, held), "StockQuickSellAll_", -held, held > 0 && held <= GameSession.StockOrderLimit);
+                Quick(GameText.Translate("取消本股草稿"), "StockDraftRemove_", 0, signed != 0);
 
                 string input = (signed == 0 ? GameSession.StockLotSize : Math.Abs(signed)).ToString();
                 var manual = Ui.Row(tools.Content, 38, 6);
-                Ui.Size(Ui.Label(manual, id == "hardware" ? "指定份数" : "指定股数", 16), 96, 38);
+                Ui.Size(Ui.Label(manual, GameText.Translate(index ? "指定份数" : "指定股数"), 16), 165, 38);
                 var field = Ui.TextInput(manual, input, "", value => input = value);
                 field.contentType = InputField.ContentType.IntegerNumber;
                 field.characterLimit = 7;
@@ -130,14 +143,14 @@ namespace PCShopSell.Game.UI
                 {
                     long position = StockHeld(id, shortMode);
                     error.text = !long.TryParse(input, out long units) || units < 1 || units > GameSession.StockOrderLimit
-                        ? $"请输入 1–{GameSession.StockOrderLimit:N0} 的整数"
-                        : !opening && units > position ? $"数量超过实际{(shortMode ? "做空股数" : "持股")}"
+                        ? GameText.Format("请输入 1–{0:N0} 的整数", GameSession.StockOrderLimit)
+                        : !opening && units > position ? GameText.Translate(shortMode ? "数量超过实际做空股数" : "数量超过实际持股")
                         : "";
                     if (error.text.Length == 0) Apply(opening ? units : -units);
                 }
                 if (id != "hardware")
-                    Ui.Size(Ui.Button(manual, "待" + open, () => Manual(true), 16, Ui.ButtonHot, CanOpenStockPosition(id, shortMode)), -1, 36, 1);
-                Ui.Size(Ui.Button(manual, "待" + close, () => Manual(false), 16, Ui.ButtonSecondary, held > 0), -1, 36, 1);
+                    Ui.Size(Ui.Button(manual, StockOrderAction(shortMode, opening: true, pending: true), () => Manual(true), 16, Ui.ButtonHot, CanOpenStockPosition(id, shortMode)), -1, 36, 1);
+                Ui.Size(Ui.Button(manual, StockOrderAction(shortMode, opening: false, pending: true), () => Manual(false), 16, Ui.ButtonSecondary, held > 0), -1, 36, 1);
                 error = Ui.Label(tools.Content, "", 15, color: Ui.Warn);
                 Ui.Size(error, -1, 25);
             }, holds: false);
@@ -156,16 +169,16 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(choices, choice.ToString(), () => { amount = choice; confirmation.Rebuild(); },
                         16, Ui.SelectedButton(amount == choice)), -1, 38, 1);
                 }
-                Para(confirmation.Content, $"本次冻结 {amount} · 补充后可用现金 {S.Ledger.Balance - amount}", 17);
+                Para(confirmation.Content, GameText.Format("本次冻结 {0} · 补充后可用现金 {1}", amount, S.Ledger.Balance - amount), 17);
                 bool hasPosition = S.StockState(id)?.ShortUnits > 0;
                 bool affordable = S.Ledger.Balance >= amount;
                 if (!hasPosition || !affordable)
-                    Para(confirmation.Content, hasPosition ? "可用现金不足" : "这只股票已经没有做空持仓", 15, Ui.Warn);
-                Ui.Size(Ui.Button(confirmation.Content, "确认补充保证金", () =>
+                    Para(confirmation.Content, GameText.Translate(hasPosition ? "可用现金不足" : "这只股票已经没有做空持仓"), 15, Ui.Warn);
+                Ui.Size(Ui.Button(confirmation.Content, GameText.Translate("确认补充保证金"), () =>
                 {
                     if (confirmation.Closed || w.Closed) return;
                     confirmation.Close();
-                    RunStockAction($"{StockTitle(id)} · 补充保证金 {amount}", () => S.AddStockShortMargin(id, amount));
+                    RunStockAction(GameText.Format("{0} · 补充保证金 {1}", StockTitle(id), amount), () => S.AddStockShortMargin(id, amount));
                     w.Rebuild();
                 }, 18, Ui.ButtonHot, hasPosition && affordable), -1, 44);
             });
@@ -175,12 +188,12 @@ namespace PCShopSell.Game.UI
         {
             OpenWindow("账户与费用明细", 680, 525, w =>
             {
-                Line(w.Content, "已实现盈亏 " + S.StockTotalRealized + " · 冻结自有保证金 " + S.StockFrozenMargin, 18, Ui.Accent);
-                Para(w.Content, "借股费每天按市值0.03%收取。冻结或释放保证金属于账户转账。", 15, Ui.Dim);
+                Line(w.Content, GameText.Format("已实现盈亏 {0} · 冻结自有保证金 {1}", S.StockTotalRealized, S.StockFrozenMargin), 18, Ui.Accent);
+                Para(w.Content, GameText.Translate("借股费每天按市值0.03%收取。冻结或释放保证金属于账户转账。"), 15, Ui.Dim);
                 var entries = S.Ledger.Entries.Where(e => StockIds.Contains(e.Attribution?.PropertyId)).Reverse().Take(12).ToArray();
-                if (entries.Length == 0) Para(w.Content, "暂无证券流水。", 15, Ui.Dim);
+                if (entries.Length == 0) Para(w.Content, GameText.Translate("暂无证券流水。"), 15, Ui.Dim);
                 foreach (var entry in entries)
-                    StockText(w.Content, $"{entry.Date} · {entry.Category}  {entry.Amount}", 15);
+                    StockText(w.Content, LocalizedDate(entry.Date) + " · " + GameText.Translate(entry.Category) + "  " + entry.Amount, 15);
             });
         }
 
@@ -188,7 +201,7 @@ namespace PCShopSell.Game.UI
         {
             _stockTradeFailed = failure != null;
             _stockTradeRevealPending = failure == null;
-            _stockTradeFeedback = failure == null ? $"已完成 · {label}" : $"未完成 · {label} · {failure}";
+            _stockTradeFeedback = failure == null ? GameText.Format("已完成 · {0}", label) : GameText.Format("未完成 · {0} · {1}", label, GameText.Translate(failure));
         }
 
         private void RunStockAction(string label, Func<bool> trade, string receipt = null)

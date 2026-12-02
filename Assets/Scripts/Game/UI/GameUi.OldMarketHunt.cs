@@ -42,7 +42,7 @@ namespace PCShopSell.Game.UI
                 ?? S.MarketHuntSuggestedSpot?.Stall ?? S.ActiveVenueMarketTheme;
             int selected = -1;
             float animationLeft = 0;
-            _marketHuntWindow = OpenWindow("青湾旧物市场 · 淘旧物", 1920, 1080, w =>
+            _marketHuntWindow = OpenWindow(GameText.Translate("青湾旧物市场 · 淘旧物"), 1920, 1080, w =>
             {
                 var texture = Resources.Load<Texture2D>("EventCg/" + HuntStallArt[stall]);
                 float aspect = texture == null ? 16f / 9f : (float)texture.width / texture.height;
@@ -91,7 +91,7 @@ namespace PCShopSell.Game.UI
                     var suggested = S.MarketHuntSuggestedSpot;
                     var hint = Ui.FlatPanel(scene, "StallMoveHint", Ui.Chrome, Ui.ChromeEdge);
                     hint.raycastTarget = false;
-                    var hintText = Ui.Label(hint.transform, "A / D 或 ← / → 换摊 · 点击实物挑选", 17, color: Ui.ChromeInk);
+                    var hintText = Ui.Label(hint.transform, GameText.Translate("A / D 或 ← / → 换摊 · 点击实物挑选"), 17, color: Ui.ChromeInk);
                     float hintWidth = Mathf.Ceil(hintText.preferredWidth) + 32;
                     hint.rectTransform.Anchor(0, 0, 0, 0, 16, 16, -16 - hintWidth, -54);
                     hintText.rectTransform.Anchor(0, 0, 1, 1, 12, 0, 12, 0);
@@ -110,14 +110,14 @@ namespace PCShopSell.Game.UI
                     {
                         var spot = OldMarketHuntCatalog.Spots[selected];
                         var box = BuildMarketHuntCard(scene, "ConfirmHunt", "准备淘货");
-                        Line(box, spot.Label, 23);
-                        if (spot == suggested) Para(box, "同行推荐 · 至少是成色很好的旧物", 17, Ui.Good);
-                        Para(box, $"消耗 1 次 · 游戏内 {OldMarketHuntCatalog.MinutesPerSearch} 分钟", 17, Ui.Dim);
+                        Line(box, GameText.Translate(spot.Label), 23);
+                        if (spot == suggested) Para(box, GameText.Translate("同行推荐 · 至少是成色很好的旧物"), 17, Ui.Good);
+                        Para(box, GameText.Format("消耗 1 次 · 游戏内 {0} 分钟", OldMarketHuntCatalog.MinutesPerSearch), 17, Ui.Dim);
                         string blocker = S.MarketHuntSearchBlocker(spot);
-                        if (blocker != null) Para(box, blocker, 17, Ui.Warn);
+                        if (blocker != null) Para(box, GameText.Dialogue(blocker), 17, Ui.Warn);
                         var confirmationButtons = Ui.Row(box, 44, 8);
-                        Ui.Size(Ui.Button(confirmationButtons, "继续逛", () => { selected = -1; w.RequestRebuild(); }, 17), 118, 44);
-                        Ui.Size(Ui.Button(confirmationButtons, "开始淘", () =>
+                        Ui.Size(Ui.Button(confirmationButtons, GameText.Translate("继续逛"), () => { selected = -1; w.RequestRebuild(); }, 17), 118, 44);
+                        Ui.Size(Ui.Button(confirmationButtons, GameText.Translate("开始淘"), () =>
                         {
                             if (S.BeginMarketHunt(spot.Id)) animationLeft = HuntSearchSeconds;
                             w.RequestRebuild();
@@ -152,7 +152,7 @@ namespace PCShopSell.Game.UI
                     Vector2 center = targetIndex < 0 ? new Vector2(.39f, .44f) : HuntRegions[targetIndex].center;
                     var lens = BuildHuntLens(scene, texture);
                     var status = BuildMarketHuntCard(scene, "SearchProgress", "正在翻找");
-                    if (targetIndex >= 0) Line(status, OldMarketHuntCatalog.Spots[targetIndex].Label, 23);
+                    if (targetIndex >= 0) Line(status, GameText.Translate(OldMarketHuntCatalog.Spots[targetIndex].Label), 23);
                     var bar = Ui.Row(status, ActivityProgress.Height);
                     var progressBar = ActivityProgress.Create(bar, ActivityProgressKind.Search);
                     void RenderSearch()
@@ -179,16 +179,16 @@ namespace PCShopSell.Game.UI
                 var recipients = S.MarketHuntGiftRecipients.ToArray();
                 const int recipientsPerRow = 2;
                 var content = BuildMarketHuntCard(scene, "HuntReward", "淘到了");
-                ItemLabel(content, GameSession.UsedItemPortrait(result), GameSession.UsedItemName(result), 21, 68, Ui.TextColor);
-                Line(content, $"{GameSession.UsedConditionName(result)} · {GameSession.UsedWeight(result):0.##} 千克", 17);
-                Para(content, OldMarketHuntCatalog.GradeDetails[result.MarketGrade], 17, Ui.Dim);
+                ItemLabel(content, GameSession.UsedItemPortrait(result), LocalizedUsedItemName(result), 21, 68, Ui.TextColor);
+                Line(content, GameText.Format("{0} · {1:0.##} 千克", GameText.Translate(GameSession.UsedConditionName(result)), GameSession.UsedWeight(result)), 17);
+                Para(content, GameText.Dialogue(OldMarketHuntCatalog.GradeDetails[result.MarketGrade]), 17, Ui.Dim);
                 var value = Ui.Row(content, 38, 8);
-                Ui.Size(Ui.Label(value, "二手店参考价", 16, color: Ui.Dim), 0, 38, 1);
-                var price = Ui.Label(value, Money.FromYuan(GameSession.UsedValue(result)).ToString(), 24, TextAnchor.MiddleRight, Ui.Good);
+                Ui.Size(Ui.Label(value, GameText.Translate("二手店参考价"), 16, color: Ui.Dim), 0, 38, 1);
+                var price = Ui.Label(value, GameText.Amount(Money.FromYuan(GameSession.UsedValue(result))), 24, TextAnchor.MiddleRight, Ui.Good);
                 price.fontStyle = FontStyle.Bold;
                 Ui.Size(price, 156, 38);
                 bool canCarry = GameSession.UsedWeight(result) <= S.FreeKg + 1e-9 && !S.IsGameOver;
-                if (!canCarry) Line(content, "背包空间不足，腾出负重后再领取。", 17, Ui.Warn);
+                if (!canCarry) Line(content, GameText.Translate("背包空间不足，腾出负重后再领取。"), 17, Ui.Warn);
 
                 void ResolveFind(Func<bool> resolve)
                 {
@@ -203,7 +203,7 @@ namespace PCShopSell.Game.UI
                 void GiftButton(RectTransform row, string personId)
                 {
                     string name = S.CityPerson(personId)?.Name ?? "同行者";
-                    Ui.Size(Ui.Button(row, "送给" + name, () => ResolveFind(() => S.GiftMarketFindToCompanion(personId)),
+                    Ui.Size(Ui.Button(row, GameText.Format("送给{0}", GameText.Translate(name)), () => ResolveFind(() => S.GiftMarketFindToCompanion(personId)),
                         18, Ui.ButtonBg), 0, 46, 1).name = "MarketHuntGift_" + personId;
                 }
 
@@ -215,7 +215,7 @@ namespace PCShopSell.Game.UI
                     }
                 var actions = Ui.Row(content, 48, 8);
                 if (recipients.Length == 1) GiftButton(actions, recipients[0]);
-                Ui.Size(Ui.Button(actions, "收进背包", () => ResolveFind(S.ClaimMarketFind),
+                Ui.Size(Ui.Button(actions, GameText.Translate("收进背包"), () => ResolveFind(S.ClaimMarketFind),
                     18, Ui.ButtonHot, canCarry), 0, 46, 1);
                 Refresh();
             }, onClosed: () => _marketHuntWindow = null, scrollContent: false, showTitleBar: false, fullScreen: true);
@@ -228,53 +228,53 @@ namespace PCShopSell.Game.UI
                 .Anchor(0, 1, 1, 1, 16, -70, 16, 10);
             var icon = Ui.Artwork(header, UiIcon.Leisure);
             if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 16, -18, -52, -18);
-            var title = Ui.Label(header, "青湾旧物市场", 23, color: Ui.ChromeInk);
+            var title = Ui.Label(header, GameText.Translate("青湾旧物市场"), 23, color: Ui.ChromeInk);
             title.fontStyle = FontStyle.Bold;
             title.rectTransform.Anchor(0, .45f, 0, 1, 64, 0, -320, 4);
-            Ui.Label(header, $"{Ui.Hm(S.Clock.MinuteOfDay)} · 淘旧物", 16, color: Ui.ChromeDim)
+            Ui.Label(header, GameText.Format("{0} · 淘旧物", Ui.Hm(S.Clock.MinuteOfDay)), 16, color: Ui.ChromeDim)
                 .rectTransform.Anchor(0, 0, 0, .45f, 64, 4, -320, 0).name = "VenueClock";
 
             var tabs = Ui.Row(header, 42, 8).Anchor(.5f, .5f, .5f, .5f, -280, -21, -280, -21);
             tabs.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            Ui.Size(Ui.Button(tabs, "‹", () => move(stall - 1), 22, Ui.ChromeButton, browsing), 40, 40).Tip("上一摊 · A 或 ←");
+            Ui.Size(Ui.Button(tabs, "‹", () => move(stall - 1), 22, Ui.ChromeButton, browsing), 40, 40).Tip(GameText.Translate("上一摊 · A 或 ←"));
             for (int i = 0; i < OldMarketHuntCatalog.Stalls.Length; i++)
             {
                 int index = i;
-                var tab = Ui.Tab(tabs, OldMarketHuntCatalog.Stalls[i], () => move(index), i == stall, tabWidth);
+                var tab = Ui.Tab(tabs, GameText.Translate(OldMarketHuntCatalog.Stalls[i]), () => move(index), i == stall, tabWidth);
                 tab.name = "MarketHuntStall_" + index;
                 tab.interactable = browsing;
             }
-            Ui.Size(Ui.Button(tabs, "›", () => move(stall + 1), 22, Ui.ChromeButton, browsing), 40, 40).Tip("下一摊 · D 或 →");
+            Ui.Size(Ui.Button(tabs, "›", () => move(stall + 1), 22, Ui.ChromeButton, browsing), 40, 40).Tip(GameText.Translate("下一摊 · D 或 →"));
 
             if (S.MarketHuntPassSize > 0)
             {
                 var pass = Ui.FlatPanel(header, "MarketHuntPass", Ui.ChromeButton, Ui.ChromeEdge);
                 pass.rectTransform.Anchor(1, .5f, 1, .5f, -362, -20, 152, -20);
-                Ui.Label(pass.transform, OldMarketHuntCatalog.Tiers[S.MarketHuntTier], 16, color: Ui.ChromeDim)
+                Ui.Label(pass.transform, GameText.Translate(OldMarketHuntCatalog.Tiers[S.MarketHuntTier]), 16, color: Ui.ChromeDim)
                     .rectTransform.Anchor(0, 0, .36f, 1, 12, 0, 0, 0);
-                var remaining = Ui.Label(pass.transform, $"剩 {S.MarketHuntRemaining} / {S.MarketHuntPassSize} 次", 19,
+                var remaining = Ui.Label(pass.transform, GameText.Format("剩 {0} / {1} 次", S.MarketHuntRemaining, S.MarketHuntPassSize), 19,
                     TextAnchor.MiddleRight, Ui.ChromeGold);
                 remaining.fontStyle = FontStyle.Bold;
                 remaining.rectTransform.Anchor(.36f, 0, 1, 1, 0, 0, 12, 0);
             }
-            Ui.Button(header, "返回柜台", returnToReception, 17, Ui.ButtonDanger).GetComponent<RectTransform>()
+            Ui.Button(header, GameText.Translate("返回柜台"), returnToReception, 17, Ui.ButtonDanger).GetComponent<RectTransform>()
                 .Anchor(1, .5f, 1, .5f, -140, -20, 12, -20);
         }
 
         private void ShowMarketHuntTip(string personId, OldMarketHuntSpot spot, Action select)
         {
             string name = S.CityPerson(personId)?.Name ?? "同行者";
-            OpenWindow(name, 520, 220, w =>
+            OpenWindow(GameText.Translate(name), 560, 220, w =>
             {
                 var row = Ui.Row(w.Content, 78, 12);
                 PortraitThumb(row, personId, 64, null);
                 string stall = OldMarketHuntCatalog.Stalls[spot.Stall];
-                Ui.Size(Ui.Label(row, $"还剩一次吧？我看「{stall}」的{spot.Label}挺靠谱，要不要去看看？",
+                Ui.Size(Ui.Label(row, GameText.Format("还剩一次吧？我看「{0}」的{1}挺靠谱，要不要去看看？", GameText.Translate(stall), GameText.Translate(spot.Label)),
                     20), 0, 78, 1);
 
                 var actions = Ui.Row(w.Content, 44, 8);
-                Ui.Size(Ui.Button(actions, "继续逛", w.Close, 17), 110, 44);
-                Ui.Size(Ui.Button(actions, "看看这件", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("继续逛"), w.Close, 17), 110, 44);
+                Ui.Size(Ui.Button(actions, GameText.Translate("看看这件"), () =>
                 {
                     w.Close();
                     select();
@@ -296,7 +296,7 @@ namespace PCShopSell.Game.UI
             hit.navigation = new Navigation { mode = Navigation.Mode.None };
             hit.onClick.AddListener(() => select());
 
-            var tag = Ui.StyleTab(Ui.Button(scene, spot.Label, select, 17, Ui.SelectedButton(selected)));
+            var tag = Ui.StyleTab(Ui.Button(scene, GameText.Translate(spot.Label), select, 17, Ui.SelectedButton(selected)));
             var caption = tag.GetComponentInChildren<Text>();
             float halfWidth = Mathf.Max(76, Mathf.Ceil(caption.preferredWidth) + 32) * .5f;
             tag.GetComponent<RectTransform>().Anchor(bounds.center.x, bounds.yMax, bounds.center.x, bounds.yMax, -halfWidth, 5, -halfWidth, -45);
@@ -305,7 +305,7 @@ namespace PCShopSell.Game.UI
                 var badge = Ui.FlatPanel(scene, "CompanionRecommendation", Ui.Chrome, Ui.ChromeGold);
                 badge.raycastTarget = false;
                 badge.rectTransform.Anchor(bounds.center.x, bounds.yMax, bounds.center.x, bounds.yMax, -46, 48, -46, -73);
-                Ui.Label(badge.transform, "同行推荐", 15, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
+                Ui.Label(badge.transform, GameText.Translate("同行推荐"), 15, TextAnchor.MiddleCenter, Ui.ChromeGold).rectTransform.Fill();
             }
         }
 
@@ -321,7 +321,7 @@ namespace PCShopSell.Game.UI
 
             var header = Ui.Size(Ui.Panel(panel, "HuntCardHeader", Ui.Chrome), -1, 42);
             Ui.StyleWindow(card, header);
-            var heading = Ui.Label(header.transform, title, 18, color: Ui.ChromeInk);
+            var heading = Ui.Label(header.transform, GameText.Translate(title), 18, color: Ui.ChromeInk);
             heading.fontStyle = FontStyle.Bold;
             heading.rectTransform.Anchor(0, 0, 1, 1, 16, 0, 16, 0);
             var body = Ui.Rect(panel, name == "HuntReward" ? "FoundItem" : "HuntCardBody");

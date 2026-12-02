@@ -27,7 +27,8 @@ namespace PCShopSell.Core.Session
             if (PendingChampionship == season)
                 PendingChampionship = _sportSeasons.FirstOrDefault(s => !s.CelebrationSeen && s.Finished && s.Table()[0].Team == 0);
         }
-        public string LastLeagueReport { get; private set; }
+        public string LastLeagueReport => LastLeagueReportCopy?.ToString();
+        public FormattableString LastLeagueReportCopy { get; private set; }
         public IEnumerable<SportSeason> SeasonHistory(LeagueSport sport) =>
             _sportSeasons.Where(s => s.Sport == sport && s.Finished).OrderByDescending(s => s.Year);
         public SportSeason Season(LeagueSport sport, int year) =>
@@ -79,7 +80,9 @@ namespace PCShopSell.Core.Session
                 if (round?.EndDay == day) Say(s.Title + "本轮今天截止 · " + LeagueHours(round));
             }
         }
-        public string LeagueHours(LeagueRound round)
+        public string LeagueHours(LeagueRound round) => LeagueHoursCopy(round).ToString();
+
+        public FormattableString LeagueHoursCopy(LeagueRound round)
         {
             LeagueHours(round, out int open, out int last);
             return $"{ClockText(open)} 开放 · 最晚 {ClockText(last)} 开赛";
@@ -121,7 +124,7 @@ namespace PCShopSell.Core.Session
         {
             _playingSeason = Season(sport, Clock.Today.Year);
             _playingRound = _playingSeason.Next(Clock.Today.TotalDays);
-            LastLeagueReport = null;
+            LastLeagueReportCopy = null;
         }
         internal void FinishLeagueRound(int home, int away, int[] places, bool retired, int[] scorerGoals = null)
         {
@@ -133,8 +136,11 @@ namespace PCShopSell.Core.Session
             var table = season.Table();
             NoteChampionship(season);
             int after = Array.FindIndex(table, x => x.Team == 0) + 1;
-            LastLeagueReport = $"{season.Result(round)}　+{season.Points(round, 0)} 分　年度排名 {before} → {after}"
-                + (season.Finished ? "　年度冠军：" + season.Names[table[0].Team] : "");
+            FormattableString score = season.ResultCopy(round);
+            int points = season.Points(round, 0);
+            LastLeagueReportCopy = season.Finished
+                ? (FormattableString)$"{score}　+{points} 分　年度排名 {before} → {after}　年度冠军：{season.Names[table[0].Team]}"
+                : $"{score}　+{points} 分　年度排名 {before} → {after}";
             _playingSeason = null;
             _playingRound = null;
         }

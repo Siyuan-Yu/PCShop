@@ -184,18 +184,23 @@ namespace PCShopSell.Core.Session
         }
         public EmployeeAssignment FindEmployee(string id) => Employees.FirstOrDefault(x => x.Person.Id == id);
         public EmployeePurchaseTrip EmployeeTrip(string id) => _employeeTrips.FirstOrDefault(x => x.EmployeeId == id && !x.Returned);
-        public string EmployeeStatus(EmployeeAssignment row)
+        public string EmployeeStatus(EmployeeAssignment row, Func<string, FormattableString, string> render = null)
         {
-            if(row.Person.Wellbeing?.OnLeave(Clock.Now.TotalMinutes)==true)return "带薪休假中";
+            if(row.Person.Wellbeing?.OnLeave(Clock.Now.TotalMinutes)==true)return PresentText(render, "带薪休假中");
             var post = CompanyPostOf(row.Person.Id);
-            if (post != null) return post.ManagedStoreId != null ? "公司任命店长" : CompanyDepartmentName(post.Department) + (post.Leader ? "负责人" : "专员");
-            if (row.Role == EmployeeRole.Unassigned) return "待安排工作";
+            if (post != null)
+            {
+                if (post.ManagedStoreId != null) return PresentText(render, "公司任命店长");
+                string department = CompanyDepartmentName(post.Department);
+                return PresentText(render, post.Leader ? (FormattableString)$"{department}负责人" : $"{department}专员");
+            }
+            if (row.Role == EmployeeRole.Unassigned) return PresentText(render, "待安排工作");
             var trip = EmployeeTrip(row.Person.Id);
-            if (trip != null) return Clock.Now.TotalMinutes < trip.BoughtAt ? "去批发市场路上" : "返店途中";
-            if(!row.Person.OnDuty(Clock.Now))return "休息中";
-            if(CityEmployeeAvailable(row.Person,row.Shop))return "实际在岗";
+            if (trip != null) return PresentText(render, Clock.Now.TotalMinutes < trip.BoughtAt ? "去批发市场路上" : "返店途中");
+            if(!row.Person.OnDuty(Clock.Now))return PresentText(render, "休息中");
+            if(CityEmployeeAvailable(row.Person,row.Shop))return PresentText(render, "实际在岗");
             var person=CityPersonState(PersonIdOf(row.Person));
-            return person?.ActivityId!=null?"场所活动中（店内无服务能力）":person?.Route!=null?"班内移动中，未到店":"班内未在店";
+            return PresentText(render, person?.ActivityId!=null?"场所活动中（店内无服务能力）":person?.Route!=null?"班内移动中，未到店":"班内未在店");
         }
 
         public string EmployeeTransferBlocker(string id, string destination)
@@ -317,13 +322,13 @@ namespace PCShopSell.Core.Session
             return ConfigureEmployeePurchase(id, saved);
         }
 
-        public string EmployeePurchaseStorageText(string employeeId)
+        public string EmployeePurchaseStorageText(string employeeId, Func<string, FormattableString, string> render = null)
         {
             var row = FindEmployee(employeeId);
             if (row?.Shop == null) return "";
             var stock = row.Shop.Sim.Stock;
             double kg = Backpack.KgPerSpace;
-            return $"店内后仓容量不限 · 已存 {stock.UsedSpace * kg:0.##} 千克 · 自运超载会分趟";
+            return PresentText(render, (FormattableString)$"店内后仓容量不限 · 已存 {stock.UsedSpace * kg:0.##} 千克 · 自运超载会分趟");
         }
 
         private static bool UsesPurchaseCourier(VehicleKind transport) => transport == VehicleKind.Walk || transport == VehicleKind.Taxi;

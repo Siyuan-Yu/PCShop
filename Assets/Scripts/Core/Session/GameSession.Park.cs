@@ -16,7 +16,10 @@ namespace PCShopSell.Core.Session
         public bool IsParkVenture(ManagedVenture v) => HasPark && v.PlaceId.StartsWith(ParkPlaceId+"/unit/",StringComparison.Ordinal);
         public ManagedVenture ParkUnit(int slot) => HasPark ? VentureAt(ParkSlotId(slot)) : null;
         public Place VentureLocation(ManagedVenture v) => City.GetPlace(IsParkVenture(v) ? ParkPlaceId : v.PlaceId);
-        public string VentureLocationName(ManagedVenture v) => IsParkVenture(v) ? "电脑乐园 · "+(int.Parse(v.PlaceId.Substring(v.PlaceId.LastIndexOf('/')+1))+1)+" 号铺" : VentureLocation(v).Name;
+        public string VentureLocationName(ManagedVenture v, Func<string, FormattableString, string> render = null)
+            => IsParkVenture(v)
+                ? PresentText(render, (FormattableString)$"电脑乐园 · {int.Parse(v.PlaceId.Substring(v.PlaceId.LastIndexOf('/') + 1)) + 1} 号铺")
+                : PresentText(render, VentureLocation(v).Name);
         public Money ParkLandPrice(ShopListing l) => Money.Max(Money.FromYuan(300000),l.Rent*120);
         public string ParkPurchaseBlocker(ShopListing l)
         {
@@ -53,26 +56,27 @@ namespace PCShopSell.Core.Session
             }
             return 1+Math.Min(.24,neighbors*.08);
         }
-        public string ParkUnitBlocker(int slot,string kind)
+        public string ParkUnitBlocker(int slot,string kind, Func<string, FormattableString, string> render = null)
         {
             var d=Ventures.Get(kind);
             if(!HasPark || Clock.Today.TotalDays<ParkReadyDay)return "园区尚未完工";
             if(slot<0 || slot>=6 || ParkUnit(slot)!=null || d==null)return "请选择一个空铺位";
-            if(PlayerShop.Reputation<d.MinReputation)return $"名望需要 {d.MinReputation:0}";
-            if(d.HardwareCount>0 && PartCatalog.BuildList(d.HardwareTier).Any(p=>PlayerShop.Stock.CountAll(p)<d.HardwareCount))return $"需要从主店调拨 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件";
+            if(PlayerShop.Reputation<d.MinReputation)return PresentText(render, (FormattableString)$"名望需要 {d.MinReputation:0}");
+            if(d.HardwareCount>0 && PartCatalog.BuildList(d.HardwareTier).Any(p=>PlayerShop.Stock.CountAll(p)<d.HardwareCount))
+                return PresentText(render, (FormattableString)$"需要从主店调拨 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件");
             if(Ledger.Balance<Money.FromYuan(d.Capital+5000))return "装修及周转金不足";
             return null;
         }
         public bool OpenParkUnit(int slot,string kind)
         {
-            if(IsGameOver)return false;string why=ParkUnitBlocker(slot,kind);if(why!=null)return Fail(why);
+            if(IsGameOver)return false;string why=ParkUnitBlocker(slot,kind,NoticeRenderer);if(why!=null)return Fail(why);
             var d=Ventures.Get(kind);Money capital=Money.FromYuan(d.Capital);
             if(d.HardwareCount>0)foreach(var p in PartCatalog.BuildList(d.HardwareTier))
             {capital+=Market.PriceOf(p)*d.HardwareCount;for(int i=0;i<d.HardwareCount;i++)PlayerShop.Stock.TakeOne(p);}
             Ledger.ForceDebit(Clock.Today,"园区投资",Money.FromYuan(d.Capital+5000),d.Name+"入驻");
             _ventures.Add(new ManagedVenture{PlaceId=ParkSlotId(slot),Kind=kind,OpenDay=Clock.Today.TotalDays,LastSettledDay=Clock.Today.TotalDays,CapitalCents=capital.Cents,ReserveCents=500000});
             CompleteQuest(Quests.Get("park"));
-            Say(d.Name+"入驻园区，可在分店经营页管理周转金、定价与维护。");return true;
+            SayFormatted($"{d.Name}入驻园区，可在分店经营页管理周转金、定价与维护。");return true;
         }
         public bool MoveParkUnit(int from,int to)
         {

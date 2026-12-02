@@ -1,12 +1,16 @@
+using System;
+
 namespace PCShopSell.Core.Session
 {
     public sealed class ExpoMoment
     {
         public readonly string Title,Prompt;
+        public readonly FormattableString PromptCopy;
         public readonly string[] Options,Feedback;
         public readonly int[] Scores,Heat;
-        public ExpoMoment(string title,string prompt,string[] options,int[] scores,int[] heat,string[] feedback)
-        {Title=title;Prompt=prompt;Options=options;Scores=scores;Heat=heat;Feedback=feedback;}
+        public ExpoMoment(string title,string prompt,string[] options,int[] scores,int[] heat,string[] feedback,
+            FormattableString promptCopy = null)
+        {Title=title;Prompt=prompt;Options=options;Scores=scores;Heat=heat;Feedback=feedback;PromptCopy=promptCopy;}
     }
     public static class ExpoMoments
     {
@@ -63,7 +67,8 @@ namespace PCShopSell.Core.Session
                 new[] { "请代言人介绍品牌", "回答现场观众的问题", "和代言人一起演示展品" },
                 new[] { 8, 16, 12 }, new[] { 11, 5, 8 },
                 new[] { lead + "从品牌故事讲起，吸引了更多观众。", lead + "逐一回应实际问题，观众更信任品牌。",
-                    lead + "用展品展示了一个具体用途，观众留下来继续体验。" });
+                    lead + "用展品展示了一个具体用途，观众留下来继续体验。" },
+                $"{presenters}已经在舞台等你。观众聚在{brand}的展品旁，接下来怎么开场？");
         }
     }
 }

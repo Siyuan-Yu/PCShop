@@ -121,16 +121,18 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        public string AppLoanOfferBlocker(long yuan, int months, bool atBank)
+        public string AppLoanOfferBlocker(long yuan, int months, bool atBank, Func<string, FormattableString, string> render = null)
         {
-            if (IsGameOver || IsWorking) return "当前不能办理贷款。";
+            string Message(string copy, FormattableString template = null) => render == null ? copy : render(copy, template);
+            string Formatted(FormattableString copy) => Message(copy.ToString(), copy);
+            if (IsGameOver || IsWorking) return Message("当前不能办理贷款。");
             string blocker = atBank ? BankBlocker() : AppBlocker(PhoneApps.Loans);
-            if (blocker != null) return blocker;
+            if (blocker != null) return Message(blocker);
             long available = AppLoanAvailableYuan;
-            if (available == 0) return "暂无可借额度。结清已有贷款或提高名望后可再申请。";
+            if (available == 0) return Message("暂无可借额度。结清已有贷款或提高名望后可再申请。");
             if (yuan < AppLoanAmountStep || yuan % AppLoanAmountStep != 0 || months < 1 || months > AppLoanMaximumMonths)
-                return $"金额按 ¥{AppLoanAmountStep} 调整，期限为 1–{AppLoanMaximumMonths} 个月。";
-            return yuan > available ? $"超出可借额度，当前最多可借 {Money.FromYuan(available)}。" : null;
+                return Formatted($"金额按 ¥{AppLoanAmountStep} 调整，期限为 1–{AppLoanMaximumMonths} 个月。");
+            return yuan > available ? Formatted($"超出可借额度，当前最多可借 {Money.FromYuan(available)}。") : null;
         }
         /// <summary>事件里朋友借钱给玩家：到账本金，无息，期限 months 个月（1 个月 = 30 天），到期自动扣款，和手机借款共用还款提醒。</summary>
         internal string AcceptFriendLoan(string personId, long yuan, int months) => AcceptFriendLoan(personId, yuan, months, out _);

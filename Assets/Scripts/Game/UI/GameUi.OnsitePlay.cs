@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Home;
 using PCShopSell.Game.Runtime;
@@ -33,7 +34,7 @@ namespace PCShopSell.Game.UI
             _onsiteHeld = _onsiteWasHeld = _onsiteBasketballMouseHeld = false;
             _onsiteBasketballMouseLook = state.IsBasketball && !OnsiteReadyToFinish(activity);
             if (_onsiteBasketballMouseLook) S.CancelOnsiteBasketballCharge();
-            _onsiteWindow=OpenWindow("现场活动",1920,1080,BuildOnsitePlay,holds:false,closable:false,onClosed:()=>
+            _onsiteWindow=OpenWindow(GameText.Translate("现场活动"),1920,1080,BuildOnsitePlay,holds:false,closable:false,onClosed:()=>
             {
                 _onsiteHeld = _onsiteWasHeld = _onsiteBasketballMouseLook = _onsiteBasketballMouseHeld = false;
                 CaptureBasketballMouse(false);
@@ -45,7 +46,7 @@ namespace PCShopSell.Game.UI
         private string OnsiteLayoutKey(OnsitePlayState s)=>s==null?"ended":s.Number+":"+s.Phase+":"+s.Pending+":"+s.Round+":"+s.Feedback+":"+s.Attempts+":"+s.Subject+":"+s.Base+":"+s.Flavor+":"+s.Sweet+":"+string.Join(",",s.TalkMasks)+":"+s.ProcurementDecided+":"+s.Mode+":"+s.Selected;
         private void BuildOnsitePlay(Window w)
         {
-            var s=S.CurrentOnsite;if(s==null){Line(w.Content,"本场已结束，关闭后可查看日程结算。",22);return;}
+            var s=S.CurrentOnsite;if(s==null){Line(w.Content,GameText.Translate("本场已结束，关闭后可查看日程结算。"),22);return;}
             _onsiteLayoutKey=OnsiteLayoutKey(s);_onsiteStatus=_onsiteReadout=null;_onsitePower=null;
             _onsiteRoundResult = null;
             _onsiteBasketballControls = _onsiteBasketballAimDot = null;
@@ -67,7 +68,7 @@ namespace PCShopSell.Game.UI
                 raw.raycastTarget = false;
             }
             var header=Ui.Panel(w.Content,"OnsiteHeader",Ui.Chrome);header.rectTransform.Anchor(0,.91f,1,1);
-            Ui.Label(header.transform,S.CityActivityService(S.RunningCityActivity)?.Name,27,color:Ui.Accent).rectTransform.Anchor(.02f,0,.53f,1);
+            Ui.Label(header.transform,GameText.Translate(S.CityActivityService(S.RunningCityActivity)?.Name),27,color:Ui.Accent).rectTransform.Anchor(.02f,0,.53f,1);
             var activity = S.RunningCityActivity;
             bool sport = GameSession.IsOnsiteSport(activity);
             bool drinkTasting = GameSession.IsDrinkTasting(activity);
@@ -77,9 +78,9 @@ namespace PCShopSell.Game.UI
             if (s.IsBasketball)
             {
                 var score = Ui.Panel(w.Content, "BasketballPracticeScore", Ui.Chrome).rectTransform.Anchor(.025f, .80f, .22f, .882f);
-                string scoreText = s.Number == 56 ? $"比分 {s.BasketballPoints} : {s.OpponentScore}"
-                    : venueBasketball ? $"已投 {s.Round} 球　得分 {s.BasketballPoints} 分"
-                    : $"完成 {s.Round} 回合　得分 {s.BasketballPoints} 分";
+                string scoreText = s.Number == 56 ? GameText.Format("比分 {0} : {1}", s.BasketballPoints, s.OpponentScore)
+                    : venueBasketball ? GameText.Format("已投 {0} 球　得分 {1} 分", s.Round, s.BasketballPoints)
+                    : GameText.Format("完成 {0} 回合　得分 {1} 分", s.Round, s.BasketballPoints);
                 Ui.Label(score, scoreText, 20, TextAnchor.MiddleCenter, Ui.Accent)
                     .rectTransform.Fill(6);
                 var hint = Ui.Panel(w.Content, "BasketballControls", Ui.Chrome).rectTransform;
@@ -99,20 +100,19 @@ namespace PCShopSell.Game.UI
                 }
             }
             if (drinkTasting)
-                Ui.Label(header.transform, $"时间暂停 · 尝完三杯计入 {activity.Duration} 分钟", 19).rectTransform.Anchor(.52f,0,.83f,1);
+                Ui.Label(header.transform, GameText.Format("时间暂停 · 尝完三杯计入 {0} 分钟", activity.Duration), 19).rectTransform.Anchor(.52f,0,.83f,1);
             else if (practice)
-                Ui.Label(header.transform, $"剩余 {S.ManualAttemptsLeft} 次 · 时间暂停", 19).rectTransform.Anchor(.52f,0,.83f,1);
+                Ui.Label(header.transform, GameText.Format("剩余 {0} 次 · 时间暂停", S.ManualAttemptsLeft), 19).rectTransform.Anchor(.52f,0,.83f,1);
             else
-                Ui.Label(header.transform, $"时间暂停 · 完成后结算 {activity.Duration} 分钟", 19).rectTransform.Anchor(.52f,0,.83f,1);
+                Ui.Label(header.transform, GameText.Format("时间暂停 · 完成后结算 {0} 分钟", activity.Duration), 19).rectTransform.Anchor(.52f,0,.83f,1);
             if (sport && s.Phase == "result")
             {
                 _onsiteRoundResult = Ui.Panel(w.Content, "OnsiteRoundResult", Ui.PanelBg2).rectTransform;
                 _onsiteRoundResult.Anchor(.32f, .77f, .68f, .875f);
                 bool golf = s.Number >= 57;
-                string unit = golf ? "杆" : "回合";
-                string tally = s.Number == 56 ? $"{(s.Round == 5 ? "终场" : "当前")}比分 {s.BasketballPoints} : {s.OpponentScore}"
-                    : s.IsBasketball ? $"累计得分 {s.BasketballPoints} 分" : $"累计命中 {s.Success} 次";
-                Ui.Label(_onsiteRoundResult, $"第 {s.Round} {unit} · {tally}", 20, TextAnchor.MiddleCenter, Ui.Dim)
+                string tally = s.Number == 56 ? GameText.Format(s.Round == 5 ? "终场比分 {0} : {1}" : "当前比分 {0} : {1}", s.BasketballPoints, s.OpponentScore)
+                    : s.IsBasketball ? GameText.Format("累计得分 {0} 分", s.BasketballPoints) : GameText.Format("累计命中 {0} 次", s.Success);
+                Ui.Label(_onsiteRoundResult, GameText.Format(golf ? "第 {0} 杆 · {1}" : "第 {0} 回合 · {1}", s.Round, tally), 20, TextAnchor.MiddleCenter, Ui.Dim)
                     .rectTransform.Anchor(0, .60f, 1, .96f, 12, 0, 12, 0);
                 Color resultColor = golf ? Ui.Accent : s.LastSportResult switch
                 {
@@ -120,7 +120,7 @@ namespace PCShopSell.Game.UI
                     OnsiteSportResult.Miss or OnsiteSportResult.Blocked => Ui.Warn,
                     _ => Ui.Accent
                 };
-                Ui.Label(_onsiteRoundResult, s.Message, 28, TextAnchor.MiddleCenter, resultColor)
+                Ui.Label(_onsiteRoundResult, LocalizedOnsiteMessage(s), 28, TextAnchor.MiddleCenter, resultColor)
                     .rectTransform.Anchor(0, .05f, 1, .62f, 12, 0, 12, 0);
                 // 命中 / 得分：结果卡弹入并喷一小簇礼花（同一回合重建窗口时不重复播）
                 int celebration = s.Round * 1000 + s.Number;
@@ -135,12 +135,12 @@ namespace PCShopSell.Game.UI
             var activityId = activity.Id;
             void QuitActivity()
             {
-                string explanation = drinkTasting ? "提前离开会结束这次品尝。" : "已付费用会保留。";
-                if (activity.Participants.Length > 0) explanation += "基础好感按实际完成进度结算。";
-                ConfirmAction("提前结束活动", explanation, "确认离开", () => S.CancelCityActivity(activityId, early: true), danger: true);
+                string explanation = GameText.Translate(drinkTasting ? "提前离开会结束这次品尝。" : "已付费用会保留。");
+                if (activity.Participants.Length > 0) explanation += "\n" + GameText.Translate("基础好感按实际完成进度结算。");
+                ConfirmAction(GameText.Translate("提前结束活动"), explanation, GameText.Translate("确认离开"), () => S.CancelCityActivity(activityId, early: true), danger: true);
             }
             if (!practice || !readyToFinish)
-                Ui.Button(header.transform, practice ? "提前结算" : "提前离开", () =>
+                Ui.Button(header.transform, GameText.Translate(practice ? "提前结算" : "提前离开"), () =>
             {
                 if (practice) FinishOnsiteSportAndReturn();
                 else QuitActivity();
@@ -149,19 +149,19 @@ namespace PCShopSell.Game.UI
             body.rectTransform.Anchor(.735f, .22f, .988f, _onsiteIllustratedBar ? .83f : .90f);
             body.gameObject.SetActive(!venueBasketball);
             var list=Ui.Rect(body.transform,"Actions");list.Anchor(0,0,1,1,16,12,16,12);var layout=list.gameObject.AddComponent<VerticalLayoutGroup>();layout.spacing=5;layout.childControlHeight=true;layout.childControlWidth=true;layout.childForceExpandHeight=false;
-            void Label(string text)=>Ui.Size(Ui.Label(list,text,18),-1,34);
-            void Button(string label, Action action, bool enabled = true, bool selected = false)
-                => Ui.Size(Ui.Button(list, label, () => { action(); if (!w.Closed) w.RequestRebuild(); },
+            void Label(string text)=>Ui.Size(Ui.Label(list,GameText.Translate(text),18),-1,34);
+            Button Button(string label, Action action, bool enabled = true, bool selected = false)
+                => Ui.Size(Ui.Button(list, GameText.Translate(label), () => { action(); if (!w.Closed) w.RequestRebuild(); },
                     17, Ui.SelectedButton(selected), enabled), -1, 38);
             if (drinkTasting)
             {
                 var menu = GameSession.DrinkTastingMenu;
-                Label($"已品尝 {s.Round}/{menu.Count} 杯");
+                Label(GameText.Format("已品尝 {0}/{1} 杯", s.Round, menu.Count));
                 for (int i = 0; i < menu.Count; i++)
                 {
                     int drink = i;
                     bool tasted = (s.Mask & (1 << drink)) != 0;
-                    Button((tasted ? "✓ 已尝 · " : "品尝 · ") + menu[drink], () =>
+                    Button(GameText.Format(tasted ? "✓ 已尝 · {0}" : "品尝 · {0}", GameText.Translate(menu[drink])), () =>
                     {
                         if (S.SipOnsiteDrink(drink) && S.RunningCityActivity?.Id != activityId) w.Close();
                     }, !tasted);
@@ -172,13 +172,13 @@ namespace PCShopSell.Game.UI
                 Label(S.RunningCityActivity.PlayerTreat?"本场你请客，完成后额外交情":"请客人与话题分别影响相处反馈");
                 var guests=S.RunningCityActivity.Participants;for(int i=0;i<guests.Length;i++)
                 {
-                    int person=i;Label((s.TalkMasks[i]!=0?"✓ ":"")+S.CityPerson(guests[i].PersonId)?.Name);
+                    int person=i;Label((s.TalkMasks[i]!=0?"✓ ":"")+GameText.Translate(S.CityPerson(guests[i].PersonId)?.Name));
                     var row = Ui.Row(list, 38, 5);
                     string[] topics = { "路线", "预算", "近况" };
                     for (int j = 0; j < topics.Length; j++)
                     {
                         int topic = j;
-                        Ui.Size(Ui.Button(row, topics[j], () =>
+                        Ui.Size(Ui.Button(row, GameText.Translate(topics[j]), () =>
                         {
                             if (!S.TalkOnsiteGuest(person, topic)) return;
                             string personId = guests[person].PersonId;
@@ -200,14 +200,14 @@ namespace PCShopSell.Game.UI
                 else if(s.Pending=="taste")Label("你接过杯子，慢慢尝了一口。");
                 else if(s.Phase=="mixed")
                 {
-                    Ui.Size(Ui.Label(list,"曾玉：这杯好了，尝尝看？",21,color:Ui.Accent),-1,64);
-                    Button("接过来，尝一口",()=>S.TasteOnsiteMix());
+                    Ui.Size(Ui.Label(list,GameText.Translate("曾玉：这杯好了，尝尝看？"),21,color:Ui.Accent),-1,64);
+                    Button("接过来，尝一口",()=>S.TasteOnsiteMix()).name = "OnsiteTasteMix";
                 }
                 else if(s.Attempts>=3)
-                    Ui.Size(Ui.Label(list,"曾玉：今天先喝到这里吧，下次我再换个搭配。",21,color:Ui.Accent),-1,100);
+                    Ui.Size(Ui.Label(list,GameText.Translate("曾玉：今天先喝到这里吧，下次我再换个搭配。"),21,color:Ui.Accent),-1,100);
                 else
                 {
-                    Ui.Size(Ui.Label(list,s.Round==0?"曾玉：我想试试几个搭配，你想先尝哪杯？":"曾玉：要不要再换个口味？",21,color:Ui.Accent),-1,92);
+                    Ui.Size(Ui.Label(list,GameText.Translate(s.Round==0?"曾玉：我想试试几个搭配，你想先尝哪杯？":"曾玉：要不要再换个口味？"),21,color:Ui.Accent),-1,92);
                     string[] replies={"柠檬苏打吧，清爽一点。","蜂蜜咖啡，浓一些怎么样？","我想尝尝偏甜的姜汁乌龙。"};
                     for (int i = 0; i < replies.Length; i++)
                     {
@@ -222,7 +222,7 @@ namespace PCShopSell.Game.UI
                                 _ => "好，姜先泡一会儿，等味道出来再加乌龙。我调好你尝尝，不够甜我们再添。"
                             };
                             OpenActivityReply("resident_zengyu", reply, "回到吧台");
-                        });
+                        }).name = "OnsiteMix_" + option;
                     }
                 }
             }
@@ -251,9 +251,9 @@ namespace PCShopSell.Game.UI
                     {
                         if (S.CurrentOnsite is OnsitePlayState current) S.AimOnsiteSport(current.Angle + degrees);
                     }
-                    Ui.Size(Ui.Button(aim, "← 方向", () => MoveAim(-3), 17, interactable: canAim), -1, 38, 1);
-                    Ui.Size(Ui.Button(aim, "方向 →", () => MoveAim(3), 17, interactable: canAim), -1, 38, 1);
-                    Label("方向 " + s.Angle.ToString("0") + "° · 回合 " + s.Round);
+                    Ui.Size(Ui.Button(aim, GameText.Translate("← 方向"), () => MoveAim(-3), 17, interactable: canAim), -1, 38, 1);
+                    Ui.Size(Ui.Button(aim, GameText.Translate("方向 →"), () => MoveAim(3), 17, interactable: canAim), -1, 38, 1);
+                    Label(GameText.Format("方向 {0:0}° · 回合 {1}", s.Angle, s.Round));
                 }
                 if (s.Number == 55 && s.Round >= 3 && s.Mask == 7)
                 {
@@ -279,7 +279,7 @@ namespace PCShopSell.Game.UI
                         int topic = i;
                         Button(captions[i], () =>
                         {
-                            if (S.DecideOnsiteProcurement(topic)) ReplyFromCompanion(replies[topic] + "\n\n<size=16>" + s.Message + "</size>");
+                            if (S.DecideOnsiteProcurement(topic)) ReplyFromCompanion(GameText.Dialogue(replies[topic]) + "\n\n<size=16>" + LocalizedOnsiteMessage(s) + "</size>");
                         }, !s.ProcurementDecided);
                     }
                 }
@@ -287,15 +287,15 @@ namespace PCShopSell.Game.UI
             }
             else if(s.Number==76)
             {
-                Label("调整角度和远近，拍下喜欢的构图");for(int i=0;i<3;i++){int n=i;Button((s.Subject==i?"● ":"")+Gifts.Get(GameSession.OnsitePhotoSubjects[i])?.Name,()=>FramePhoto(n,s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure));}
+                Label("调整角度和远近，拍下喜欢的构图");for(int i=0;i<3;i++){int n=i;Button((s.Subject==i?"● ":"")+GameText.Translate(Gifts.Get(GameSession.OnsitePhotoSubjects[i])?.Name),()=>FramePhoto(n,s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure));}
                 void Frame(double yaw,double pitch,double distance,double offset,int exposure)=>FramePhoto(s.Subject,yaw,pitch,distance,offset,exposure);
-                void Pair(string left,string right,Action a,Action b){var row=Ui.Row(list,38,5);Ui.Size(Ui.Button(row,left,()=>{a();w.RequestRebuild();},17),-1,36,1);Ui.Size(Ui.Button(row,right,()=>{b();w.RequestRebuild();},17),-1,36,1);}
+                void Pair(string left,string right,Action a,Action b){var row=Ui.Row(list,38,5);Ui.Size(Ui.Button(row,GameText.Translate(left),()=>{a();w.RequestRebuild();},17),-1,36,1);Ui.Size(Ui.Button(row,GameText.Translate(right),()=>{b();w.RequestRebuild();},17),-1,36,1);}
                 Pair("向左绕拍","向右绕拍",()=>Frame(s.PhotoYaw-15,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure),()=>Frame(s.PhotoYaw+15,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure));
                 Pair("降低机位","抬高机位",()=>Frame(s.PhotoYaw,s.PhotoPitch-10,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure),()=>Frame(s.PhotoYaw,s.PhotoPitch+10,s.PhotoDistance,s.PhotoOffset,(int)s.Exposure));
                 Pair("拉近","拉远",()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance-.5,s.PhotoOffset,(int)s.Exposure),()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance+.5,s.PhotoOffset,(int)s.Exposure));
                 Pair("构图左移","构图右移",()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset-.3,(int)s.Exposure),()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset+.3,(int)s.Exposure));
-                Button("曝光："+new[]{"偏暗","正常","偏亮"}[(int)s.Exposure],()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,((int)s.Exposure+1)%3));
-                Button("拍照并保存",()=>{if(!_ctrl.CaptureOnsitePhoto())Toast("照片未保存，请检查现场、相机和写入空间。");});Button("查看相册",OpenOnsiteAlbum);
+                Button(GameText.Format("曝光：{0}", GameText.Translate(new[]{"偏暗","正常","偏亮"}[(int)s.Exposure])),()=>Frame(s.PhotoYaw,s.PhotoPitch,s.PhotoDistance,s.PhotoOffset,((int)s.Exposure+1)%3));
+                Button("拍照并保存",()=>{if(!_ctrl.CaptureOnsitePhoto())Toast(GameText.Translate("照片未保存，请检查现场、相机和写入空间。"));});Button("查看相册",OpenOnsiteAlbum);
             }
             if (activity.DefinitionId == "golf" && s.Phase is not ("charging" or "flight"))
             {
@@ -307,13 +307,13 @@ namespace PCShopSell.Game.UI
             var rail=Ui.Panel(w.Content,"OnsiteBottom",Ui.Chrome);
             if (s.IsBasketball) rail.rectTransform.Anchor(.25f, .03f, .75f, .135f);
             else rail.rectTransform.Anchor(0, 0, 1, .19f);
-            _onsiteStatus=Ui.Label(rail.transform,_onsiteRoundResult == null ? s.Message : "",21,color:Ui.Accent);_onsiteStatus.rectTransform.Anchor(.025f,s.Number==53?.18f:.48f,.70f,.98f);
+            _onsiteStatus=Ui.Label(rail.transform,_onsiteRoundResult == null ? LocalizedOnsiteMessage(s) : "",21,color:Ui.Accent);_onsiteStatus.rectTransform.Anchor(.025f,s.Number==53?.18f:.48f,.70f,.98f);
             _onsiteReadout=Ui.Label(rail.transform,"",18);_onsiteReadout.rectTransform.Anchor(.025f,.10f,.70f,.48f);
             if (s.IsBasketball)
             {
                 _onsiteStatus.fontSize = 17;
                 _onsiteStatus.rectTransform.Anchor(.035f, .06f, .70f, .39f);
-                _onsiteReadout.text = $"蓄力 {s.Power:P0}";
+                _onsiteReadout.text = GameText.Format("蓄力 {0:P0}", s.Power);
                 _onsiteReadout.rectTransform.Anchor(.035f, .62f, .70f, .95f);
                 var meter = Ui.Panel(rail.transform, "PowerBackground", Ui.PanelBg2);
                 meter.rectTransform.Anchor(.035f, .41f, .70f, .59f);
@@ -324,7 +324,7 @@ namespace PCShopSell.Game.UI
             }
             if (readyToFinish)
             {
-                Ui.Button(rail.transform, "结束并结算", () =>
+                Ui.Button(rail.transform, GameText.Translate("结束并结算"), () =>
                 {
                     if (practice)
                     {
@@ -338,8 +338,8 @@ namespace PCShopSell.Game.UI
                 string action = s.BasketballDrill ? s.Number == 54 ? "练习脚步" : s.Mode == 0 ? "运球" : "急停转向"
                     : s.Number == 55 ? "跳投" : s.Number <= 56 ? "投篮" : "击球";
                 bool canCharge = s.Phase != "flight";
-                string chargeLabel = canCharge ? (s.IsBasketball ? "左键 / 空格蓄力" : "按住蓄力") + "\n松手" + action
-                    : s.BasketballDrill ? "正在练习…" : "球在飞行中…";
+                string chargeLabel = canCharge ? GameText.Format(s.IsBasketball ? "左键 / 空格蓄力\n松手{0}" : "按住蓄力\n松手{0}", GameText.Translate(action))
+                    : GameText.Translate(s.BasketballDrill ? "正在练习…" : "球在飞行中…");
                 var charge = Ui.Button(rail.transform, chargeLabel, null, 23, Ui.ButtonHot, canCharge);
                 charge.GetComponent<RectTransform>().Anchor(.73f,.2f,.98f,.85f);
                 if (canCharge) charge.gameObject.AddComponent<FishingHoldInput>().Held = v => _onsiteHeld = v;
@@ -352,7 +352,7 @@ namespace PCShopSell.Game.UI
                 }
             }
             else if (!drinkTasting)
-                Ui.Button(rail.transform,"完成现场步骤后结算",null,19,Ui.ButtonBg,false).GetComponent<RectTransform>().Anchor(.74f,.3f,.98f,.75f);
+                Ui.Button(rail.transform,GameText.Translate("完成现场步骤后结算"),null,19,Ui.ButtonBg,false).GetComponent<RectTransform>().Anchor(.74f,.3f,.98f,.75f);
 
             void ReplyFromCompanion(string line)
             {
@@ -365,10 +365,60 @@ namespace PCShopSell.Game.UI
             ? S.CanFinishOnsiteSport && S.ManualAttemptsLeft == 0
             : S.CanFinishManualCityActivity(activity.Id);
 
-        private string BasketballControlHint(bool readyToFinish) => readyToFinish ? "本场已完成 · 点击「结束并结算」"
+        private static readonly Regex MadeBasket = new(@"^进球！ \+(\d+) 分$");
+        private static readonly Regex SavedPhoto = new(@"^照片已保存，构图评分(\d+)/100；本场(\d+)张。$");
+        private static readonly (Regex Pattern, string Template)[] OnsiteRecaps =
+        {
+            (new Regex(@"^射门 (\d+) 球 · 进球 (\d+) 球$"), "射门 {0} 球 · 进球 {1} 球"),
+            (new Regex(@"^投篮 (\d+) 次 · 得分 (\d+) 分$"), "投篮 {0} 次 · 得分 {1} 分"),
+            (new Regex(@"^击球 (\d+) 杆 · 命中目标 (\d+) 次$"), "击球 {0} 杆 · 命中目标 {1} 次"),
+            (new Regex(@"^打完五回合 · 你 (\d+) : (\d+) 张绍文$"), "打完五回合 · 你 {0} : {1} 张绍文"),
+            (new Regex(@"^完成 (\d+) 回合 · 投篮得分 (\d+) 分$"), "完成 {0} 回合 · 投篮得分 {1} 分"),
+            (new Regex(@"^实际回合(\d+)，成功(\d+)，照片(\d+)。$"), "实际回合{0}，成功{1}，照片{2}。"),
+        };
+
+        private static string LocalizedOnsiteRecap(string note)
+        {
+            if (string.IsNullOrEmpty(note) || MenuLocalization.Current == GameLanguage.Chinese) return note;
+            return string.Join("\n", note.Split('\n').Select(line =>
+            {
+                foreach (var (pattern, template) in OnsiteRecaps)
+                {
+                    var match = pattern.Match(line);
+                    if (match.Success)
+                        return GameText.Format(template, match.Groups.Cast<Group>().Skip(1).Select(group => (object)group.Value).ToArray());
+                }
+                return GameText.Dialogue(line);
+            }));
+        }
+
+        private static string LocalizedOnsiteMessage(OnsitePlayState state)
+        {
+            string copy = state.Message;
+            if (string.IsNullOrEmpty(copy) || MenuLocalization.Current == GameLanguage.Chinese) return copy;
+            if (copy.StartsWith("落点距目标 ", StringComparison.Ordinal))
+                return GameText.Format("落点距目标 {0:0.0} 米 · 实际飞行 {1:0.0} 米", state.SportTargetError, state.Distance);
+            var basket = MadeBasket.Match(copy);
+            if (basket.Success)
+                return GameText.Format("进球！ +{0} 分", basket.Groups[1].Value);
+            var photo = SavedPhoto.Match(copy);
+            if (photo.Success)
+                return GameText.Format("照片已保存，构图评分{0}/100；本场{1}张。", photo.Groups[1].Value, photo.Groups[2].Value);
+            foreach (string drink in GameSession.DrinkTastingMenu)
+                if (copy == "已品尝" + drink + "。")
+                    return GameText.Format("已品尝{0}。", GameText.Translate(drink));
+            foreach (string ending in new[] { "对这个话题很有兴趣，分享了自己的经验。", "聊了近况，但这不是对方最感兴趣的话题。" })
+                if (copy.EndsWith(ending, StringComparison.Ordinal))
+                    return GameText.Format(ending.StartsWith("对", StringComparison.Ordinal)
+                        ? "{0}对这个话题很有兴趣，分享了自己的经验。"
+                        : "{0}聊了近况，但这不是对方最感兴趣的话题。", GameText.Translate(copy[..^ending.Length]));
+            return GameText.Dialogue(copy);
+        }
+
+        private string BasketballControlHint(bool readyToFinish) => GameText.Translate(readyToFinish ? "本场已完成 · 点击「结束并结算」"
             : _onsiteBasketballMouseLook
             ? "WASD / 方向键移动 · 鼠标瞄准\n左键 / 空格蓄力 · V 回正 · Tab 显示鼠标"
-            : "Tab 继续瞄准";
+            : "Tab 继续瞄准");
 
         private void CaptureBasketballMouse(bool capture)
         {
@@ -419,10 +469,11 @@ namespace PCShopSell.Game.UI
             if (activity == null || shot == null || activity.Id != _onsiteSportActivityId || !S.CanFinishOnsiteSport) return;
             var session = S;
             int rounds = shot.Round;
-            string headline = shot.IsFootballPenalty ? $"{shot.Success} 球命中" : shot.IsBasketball ? $"{shot.BasketballPoints} 分"
-                : rounds == 0 ? "未出杆" : shot.Phase == "result" ? $"距目标 {shot.SportTargetError:0.0} 米" : $"最佳距目标 {shot.BestGolfTargetError:0.0} 米";
+            string headline = shot.IsFootballPenalty ? GameText.Format("{0} 球命中", shot.Success) : shot.IsBasketball ? GameText.Format("{0} 分", shot.BasketballPoints)
+                : rounds == 0 ? GameText.Translate("未出杆") : shot.Phase == "result"
+                    ? GameText.Format("距目标 {0:0.0} 米", shot.SportTargetError) : GameText.Format("最佳距目标 {0:0.0} 米", shot.BestGolfTargetError);
             int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, S.CityActivityService(activity));
-            string unit = shot.IsFootballPenalty ? "球" : shot.IsBasketball ? "次" : "杆";
+            string roundsLabel = GameText.Format(shot.IsFootballPenalty ? "已踢 {0} / {1} 球" : shot.IsBasketball ? "已用 {0} / {1} 次" : "已打 {0} / {1} 杆", rounds, total);
             if (!FinishActivityBeforeShowingSettlement(activity.Id, S.FinishOnsiteSport)) return;
             if ((shot.IsBasketball || shot.IsFootballPenalty) && rounds == total)
             {
@@ -433,7 +484,7 @@ namespace PCShopSell.Game.UI
             }
             var frame = CopySportFrame(_ctrl.OnsiteTexture);
             _onsiteWindow?.Close();
-            ShowSportReceipt(session, activity, frame, headline, $"已用 {rounds} / {total} {unit}");
+            ShowSportReceipt(session, activity, frame, headline, roundsLabel);
         }
 
         private void ReturnFromOnsitePlay()
@@ -521,30 +572,34 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if (_onsiteStatus != null)
-                _onsiteStatus.text = showRoundResult ? "" : s.Message;
+                _onsiteStatus.text = showRoundResult ? "" : LocalizedOnsiteMessage(s);
             if (_onsiteReadout != null)
             {
                 if (s.IsBasketball)
-                    _onsiteReadout.text = $"蓄力 {s.Power:P0}";
-                else _onsiteReadout.text=s.Number is 51 or 53?"":s.Pending!=null?"现场操作中":s.Number>=57&&s.Number<=58?$"力度{s.Power:P0} · 方向{s.Angle:0}° · 已打{s.Round}杆 · 目标({s.TargetX:0}, {s.TargetZ:0})米 · 风偏{s.Wind:+0.0;-0.0;0}米":s.Number==76?$"已保存{s.PhotoCount}张 · 合格{s.GoodPhotos}张 · 当前构图{S.OnsitePhotoScore}分":"聊完后选择「结束并结算」。";
+                    _onsiteReadout.text = GameText.Format("蓄力 {0:P0}", s.Power);
+                else _onsiteReadout.text = s.Number is 51 or 53 ? "" : s.Pending != null ? GameText.Translate("现场操作中")
+                    : s.Number is 57 or 58 ? GameText.Format("力度{0:P0} · 方向{1:0}° · 已打{2}杆 · 目标({3:0}, {4:0})米 · 风偏{5:+0.0;-0.0;0}米",
+                        s.Power, s.Angle, s.Round, s.TargetX, s.TargetZ, s.Wind)
+                    : s.Number == 76 ? GameText.Format("已保存{0}张 · 合格{1}张 · 当前构图{2}分", s.PhotoCount, s.GoodPhotos, S.OnsitePhotoScore)
+                    : GameText.Translate("聊完后选择「结束并结算」。");
             }
             if (_onsitePower != null) _onsitePower.rectTransform.Anchor(0, 0, (float)s.Power, 1);
         }
         public void OpenOnsiteAlbum()
         {
-            OpenWindow("拍摄相册",850,720,w=>
+            OpenWindow(GameText.Translate("拍摄相册"),850,720,w=>
             {
                 foreach(var p in S.OnsitePhotos.Reverse())
-                {var photo=p;Line(w.Content,(Gifts.Get(p.SubjectId)?.Name??p.SubjectId)+" · 构图"+p.Score+"分 · "+p.Width+"×"+p.Height,18);Ui.Size(Ui.Button(w.Content,"查看照片",()=>OpenOnsitePhoto(photo),17),-1,38);}
-                if(S.OnsitePhotos.Length==0)Line(w.Content,"尚无已保存照片。",18);
+                {var photo=p;Line(w.Content,GameText.Format("{0} · 构图{1}分 · {2}×{3}", GameText.Translate(Gifts.Get(p.SubjectId)?.Name ?? p.SubjectId), p.Score, p.Width, p.Height),18);Ui.Size(Ui.Button(w.Content,GameText.Translate("查看照片"),()=>OpenOnsitePhoto(photo),17),-1,38);}
+                if(S.OnsitePhotos.Length==0)Line(w.Content,GameText.Translate("尚无已保存照片。"),18);
             });
         }
         private void OpenOnsitePhoto(OnsitePhoto photo)
         {
             Texture2D texture=null;
-            OpenWindow("照片 · "+(Gifts.Get(photo.SubjectId)?.Name??photo.SubjectId),1000,700,w=>
+            OpenWindow(GameText.Format("照片 · {0}", GameText.Translate(Gifts.Get(photo.SubjectId)?.Name ?? photo.SubjectId)),1000,700,w=>
             {
-                string path=_ctrl.OnsitePhotoPath(photo.File);if(!File.Exists(path)){Para(w.Content,"此设备上没有原照片，拍摄记录仍保留。",18);return;}
+                string path=_ctrl.OnsitePhotoPath(photo.File);if(!File.Exists(path)){Para(w.Content,GameText.Translate("此设备上没有原照片，拍摄记录仍保留。"),18);return;}
                 texture=new Texture2D(2,2);texture.LoadImage(File.ReadAllBytes(path));var rect=Ui.Rect(w.Content,"ActualSavedPhoto");Ui.Size(rect,-1,550);var image=rect.gameObject.AddComponent<RawImage>();image.texture=texture;
             },onClosed:()=>{if(texture!=null)UnityEngine.Object.Destroy(texture);});
         }

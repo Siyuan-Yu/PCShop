@@ -225,7 +225,7 @@ namespace PCShopSell.Game.UI
             if (capacity == 0)
             {
                 Line(C,"在「装修」摆好宠物屋后开始接单。",17,Ui.Dim);
-                Ui.Size(Ui.Button(C,"打开装修",() => SelectTab(ShopTab.Renovate),17),-1,40);
+                Ui.Size(Ui.Button(C,GameText.Translate("打开装修"),() => SelectTab(ShopTab.Renovate),17),-1,40);
                 return;
             }
             if (ArrivedPetOffer(shop) is PetStay offer)

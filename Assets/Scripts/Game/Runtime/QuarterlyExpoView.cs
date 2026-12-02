@@ -41,7 +41,9 @@ namespace PCShopSell.Game.Runtime
         }
         private static Transform Child(Transform parent,string name){var g=new GameObject(name).transform;g.SetParent(parent,false);return g;}
         private static Text Label(Transform parent,string text,Vector3 at,float width,float height,Color color)
-        {var root=Child(parent,"ExpoLabel");root.localPosition=at;Prims.SignText(root,text,Vector3.zero,width,height,color);var t=root.GetComponentInChildren<Text>();t.raycastTarget=false;return t;}
+            => Label(parent, () => GameText.Translate(text), at, width, height, color);
+        private static Text Label(Transform parent,Func<string> copy,Vector3 at,float width,float height,Color color)
+        {var root=Child(parent,"ExpoLabel");root.localPosition=at;Prims.SignText(root,copy,Vector3.zero,width,height,color);var t=root.GetComponentInChildren<Text>();t.raycastTarget=false;return t;}
         public Vector3 LocalPoint(string zone)
         {
             const string personPrefix = "person:";
@@ -82,7 +84,7 @@ namespace PCShopSell.Game.Runtime
                 var presenters = (e?.KolIds ?? Array.Empty<string>()).Union(endorsers).ToArray();
                 string key=(e?.Id??"public")+":"+(e?.Booth??-1)+":"+string.Join(",",e?.Products.Select(p=>p.ProductId)??Array.Empty<string>())+":"+string.Join(",",presenters)+":"+(e?.DesignerId??"")+":"+(e?.DesignerId!=null&&e.PosterReadyAt<=session.Clock.Now.TotalMinutes);
                 if(changed||key!=_layoutKey){_layoutKey=key;Build(e, presenters, endorsers);_progressKey=null;FocusZone="overview";}
-                string progress=(e?.Decision??-1)+":"+(e?.Heat??0)+":"+(e?.Trust??0)+":"+session.Clock.Today.TotalDays+":"+(e?.Attending==true)+":"+(e?.Finished==true)+":"+string.Join(",",endorsers.Where(session.ExpoPersonArrived));
+                string progress=MenuLocalization.Current+":"+(e?.Decision??-1)+":"+(e?.Heat??0)+":"+(e?.Trust??0)+":"+session.Clock.Today.TotalDays+":"+(e?.Attending==true)+":"+(e?.Finished==true)+":"+string.Join(",",endorsers.Where(session.ExpoPersonArrived));
                 if(progress!=_progressKey){_progressKey=progress;Refresh(e, endorsers);}
                 foreach(var pair in _kols)
                 {
@@ -128,7 +130,9 @@ namespace PCShopSell.Game.Runtime
             _booth=Child(_live,"PlayerBooth");_booth.localPosition=new Vector3(0,0,_depth*.46f);
             float boothWidth=10+(e?.Booth??0)*4;
             PointBox(_booth,"BoothCarpet",new Vector3(0,.16f,0),new Vector3(boothWidth,.08f,6),Mats.Lit(ArtDirection.Sage),"booth");
-            Label(_booth,e==null?"品牌体验区":brand+" · "+GameSession.ExpoBoothName(e.Booth),new Vector3(0,2.3f,2.4f),boothWidth,.65f,ArtDirection.Ink);
+            Label(_booth, () => e == null ? GameText.Translate("品牌体验区")
+                : brand + " · " + GameText.Translate(GameSession.ExpoBoothName(e.Booth)),
+                new Vector3(0,2.3f,2.4f),boothWidth,.65f,ArtDirection.Ink);
             if(e!=null)for(int n=0;n<e.Products.Length;n++)
             {
                 var product=e.Products[n];var pod=Child(_booth,"ExhibitPod_"+product.ProductId);
@@ -201,12 +205,16 @@ namespace PCShopSell.Game.Runtime
             EventEffect=active?ExpoMoments.EffectAt(e.Day,decision):null;
             string zone=active?ExpoMoments.ZoneAt(e.Day,decision):"reception";
             if(active)FocusZone=zone;
-            _dayLabel.text="第"+(_session.Clock.Today.TotalDays%90-74)+"天 · "+_session.BrandExpoTheme(_session.Clock.Today.TotalDays)+(e?.Finished==true?" · 已闭展":active?" · "+_session.CurrentExpoMoment(e.Id)?.Title:" · 展品体验与品牌交流");
+            _dayLabel.text=GameText.Format("第 {0} 天",_session.Clock.Today.TotalDays%90-74)+" · "+
+                GameText.Translate(_session.BrandExpoTheme(_session.Clock.Today.TotalDays))+" · "+
+                GameText.Translate(e?.Finished==true?"已闭展":active?_session.CurrentExpoMoment(e.Id)?.Title:"展品体验与品牌交流");
             _highlight.SetActive(active);_highlight.transform.localPosition=LocalPoint(zone)+Vector3.up*.06f;
             foreach(var p in _eventProps){p.Value.SetActive(active&&p.Key==EventEffect);p.Value.transform.localPosition=LocalPoint(zone)+new Vector3(2,0,-1);}
             if(e!=null)foreach(var product in e.Products)
             {
-                _stockLabels[product.ProductId].text=e.StockReturned?"已退回 "+(product.Reserved-product.Sold):"余 "+(product.Reserved-product.Sold)+" / "+product.Reserved;
+                _stockLabels[product.ProductId].text=e.StockReturned
+                    ? GameText.Format("已退回 {0}",product.Reserved-product.Sold)
+                    : GameText.Format("余 {0} / {1}",product.Reserved-product.Sold,product.Reserved);
                 for(int n=0;n<4;n++)_stockBoxes[product.ProductId][n].SetActive(!e.StockReturned&&product.Reserved-product.Sold>n*25);
             }
             int audience=e?.Finished==true?6:Mathf.Clamp(8+(e?.Booth??0)*3+(e?.Heat??0)/6,8,26);if(EventEffect=="empty")audience=6;

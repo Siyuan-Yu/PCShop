@@ -26,7 +26,7 @@ namespace PCShopSell.Core.Session
         public static Money VentureOpeningFunds(VentureDef def) => Money.FromYuan(def.Capital + 5000);
         public Money VentureOpeningCost(ShopListing listing, VentureDef def) =>
             VentureOpeningFunds(def) + listing.Rent + RealEstate.Deposit(listing.Rent) + AgentFeeFor(listing.Rent, ListingPlace(listing));
-        public string VentureBlocker(string placeId, string kind)
+        public string VentureBlocker(string placeId, string kind, Func<string, FormattableString, string> render = null)
         {
             string protection = CommercialPremisesBlocker(City.HasPlace(placeId) ? City.GetPlace(placeId) : null);
             if (protection != null) return protection;
@@ -37,16 +37,17 @@ namespace PCShopSell.Core.Session
             if (InAgency && !AgencyServes(CurrentPlace, City.GetPlace(placeId))) return "请到房源所属片区的中介签约";
             if (IsMyShop(City.GetPlace(placeId)) || VentureAt(placeId) != null) return "这间铺子已在经营";
             if (_ventures.Count(x => !IsParkVenture(x)) >= 6) return "最多管理 6 家委托经营的门店";
-            if (PlayerShop.Reputation < d.MinReputation) return $"名望需要 {d.MinReputation:0}";
+            if (PlayerShop.Reputation < d.MinReputation) return PresentText(render, (FormattableString)$"名望需要 {d.MinReputation:0}");
             if ((kind == "esports" || kind == "stay") && l.Size == ShopSize.Small) return "该业态需要中型或大型铺面";
-            if (d.HardwareCount > 0 && PartCatalog.BuildList(d.HardwareTier).Any(p => PlayerShop.Stock.CountAll(p) < d.HardwareCount)) return $"主店需备齐 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件";
+            if (d.HardwareCount > 0 && PartCatalog.BuildList(d.HardwareTier).Any(p => PlayerShop.Stock.CountAll(p) < d.HardwareCount))
+                return PresentText(render, (FormattableString)$"主店需备齐 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件");
             if (Ledger.Balance < VentureOpeningCost(l, d)) return "现金不足（含装修、首周租金、押金、中介费和 5,000 周转金）";
             return null;
         }
         public bool OpenVenture(string placeId, string kind)
         {
             if (IsGameOver || !InAgency) return Fail("请到房产中介签分店合同。");
-            string why = VentureBlocker(placeId, kind); if (why != null) return Fail(why);
+            string why = VentureBlocker(placeId, kind, NoticeRenderer); if (why != null) return Fail(why);
             var l = _listings.Find(x => x.PlaceId == placeId); var d = Ventures.Get(kind);
             Money capital = Money.FromYuan(d.Capital);
             if (d.HardwareCount > 0) foreach (var p in PartCatalog.BuildList(d.HardwareTier))
@@ -62,7 +63,7 @@ namespace PCShopSell.Core.Session
             _ventures.Add(venture);
             _vacant.Remove(placeId); _listings.Remove(l);
             CompleteQuest(Quests.Get("branch"));
-            Say(d.Name + "已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
+            SayFormatted($"{d.Name}已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
             return true;
         }
         public bool TransferVentureCash(string id, long yuan, bool withdraw)
@@ -115,7 +116,7 @@ namespace PCShopSell.Core.Session
             _vacant.Add(id);
             // 自有物业保留，不会因为关闭门店而消失。
             if (PropertyAt(id)==null) AddListing(City.GetPlace(id),Clock.Today.TotalDays,Clock.Today.TotalDays+45,Money.FromCents(v.RentCents));
-            Say($"门店已关闭，清算 {refund}（周转金、押金、设备装修残值 30% × 状态）。");
+            SayFormatted($"门店已关闭，清算 {refund}（周转金、押金、设备装修残值 30% × 状态）。");
             return true;
         }
         private void SettleVentures(GameDate today)
@@ -142,7 +143,7 @@ namespace PCShopSell.Core.Session
                 long cost=rent+wages+(long)(sales*costRatio);
                 if(v.Paused || v.ReserveCents<cost)
                 {
-                    if(!v.Paused) Say(Ventures.Get(v.Kind).Name+"周转金不足，店长已暂停营业；补资后手动恢复。");
+                    if(!v.Paused) SayFormatted($"{d.Name}周转金不足，店长已暂停营业；补资后手动恢复。");
                     v.Paused=true; sales=0; cost=rent+wages/5; demand=0;
                     // 欠的固定费用由总部承担，子账户不无限挂负数。
                     long shortfall=Math.Max(0,cost-v.ReserveCents);

@@ -1,201 +1,201 @@
-﻿api_name,field,english,schinese
-ACH_FIRST_LEASE,name,The First Shop Key,第一把店钥匙
-ACH_FIRST_LEASE,description,Sign the lease or purchase for your first shop.,签下第一间店铺。
-ACH_FIRST_COUNTER,name,Please Pay Here,请到这边结账
-ACH_FIRST_COUNTER,description,Place a checkout counter in one of your shops.,在自己的门店摆放一个收银台。
-ACH_FIRST_STOCK,name,Stock Has Arrived,货到了
-ACH_FIRST_STOCK,description,Complete the opening stock purchase.,完成首批开店进货。
-ACH_FIRST_SALE,name,Open for Business,开张大吉
-ACH_FIRST_SALE,description,Record the first sale in one of your shops.,在自己的门店完成首笔营业收入。
-ACH_FIRST_HIRE,name,A Helping Hand,有人搭把手
-ACH_FIRST_HIRE,description,Hire your first shop employee.,雇用第一名店员。
-ACH_FIRST_WAGE,name,Earned by Hand,亲手赚来的
-ACH_FIRST_WAGE,description,Receive your first part-time wage.,收到第一笔打工工资。
-ACH_FIRST_PRICE,name,Your Own Price Tag,自己划的价签
-ACH_FIRST_PRICE,description,Confirm a change to your shop pricing.,确认一次店内定价。
-ACH_QR_PAYMENT,name,Scan to Pay,扫码收款
-ACH_QR_PAYMENT,description,Enable QR payments for a shop.,为门店开通收款码。
-ACH_SECOND_SHOP,name,A Second Sign,第二块招牌
-ACH_SECOND_SHOP,description,Get two directly managed shops ready to open.,让两家直营网点满足开业条件。
-ACH_OPENING_TEAM,name,A Team in Place,各司其职
-ACH_OPENING_TEAM,description,Complete the opening staffing and assignments milestone.,完成开局的招聘和开店分工。
-ACH_THIRD_SHOP,name,Three Shops at Dawn,三家店的早晨
-ACH_THIRD_SHOP,description,Get three directly managed shops ready to open.,让三家直营网点满足开业条件。
-ACH_FIVE_SHOPS,name,A Local Chain,连成一片
-ACH_FIVE_SHOPS,description,Get five directly managed shops ready to open at the same time.,让五家直营网点同时满足开业条件。
-ACH_RETAIL_50,name,Familiar Faces,熟客盈门
-ACH_RETAIL_50,description,Complete 50 shop sales in one campaign.,在一局内完成 50 笔门店成交。
-ACH_RETAIL_500,name,Business as Usual,生意做熟了
-ACH_RETAIL_500,description,Complete 500 shop sales in one campaign.,在一局内完成 500 笔门店成交。
-ACH_REVENUE_100K,name,One Hundred Thousand,十万流水
-ACH_REVENUE_100K,description,"Reach ¥100,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥100,000。"
-ACH_REVENUE_1M,name,A Million Through the Till,百万流水
-ACH_REVENUE_1M,description,"Reach ¥1,000,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥1,000,000。"
-ACH_SALES_DAY_10K,name,A Busy Day,忙碌的一天
-ACH_SALES_DAY_10K,description,"Reach ¥10,000 in shop sales in a single in-game day.","同一个游戏日内门店成交收入达到 ¥10,000。"
-ACH_THREE_TRADES,name,Three Trades,三门生意
-ACH_THREE_TRADES,description,Operate directly managed shops in three different industries at once.,同时经营三种业态的直营网点。
-ACH_MANAGED_BRANCH,name,In Good Hands,有人替你看店
-ACH_MANAGED_BRANCH,description,Open a managed branch outside an industrial park.,开设一家园区之外的托管门店。
-ACH_STORE_REPUTATION,name,The Talk of the Street,街坊都知道
-ACH_STORE_REPUTATION,description,Raise a shop's local reputation to 90.,一家门店的店铺口碑达到 90。
-ACH_FIRST_PC_ORDER,name,The First Build,第一台交付
-ACH_FIRST_PC_ORDER,description,Deliver your first assembled computer.,完成第一笔整机交付。
-ACH_PC_ORDERS_20,name,Twenty Builds,二十台装好了
-ACH_PC_ORDERS_20,description,Deliver 20 assembled computers in one campaign.,在一局内完成 20 笔整机交付。
-ACH_ENTERPRISE_CONTRACT,name,Corporate Delivery,企业来验货
-ACH_ENTERPRISE_CONTRACT,description,Complete a formal enterprise contract in full and on time.,按时交齐一份正式企业合同。
-ACH_DIRECT_SUPPLY,name,Straight From the Source,源头拿货
-ACH_DIRECT_SUPPLY,description,Sign a direct supply agreement and make a direct purchase.,签订直供协议并完成一次直供采购。
-ACH_FIRST_RESTAURANT_ORDER,name,First Table Served,第一桌上菜
-ACH_FIRST_RESTAURANT_ORDER,description,Finish the first paid meal service at your restaurant.,在自己的餐馆结清第一桌餐费。
-ACH_RESTAURANT_100,name,A Full Dining Room,今天坐满了
-ACH_RESTAURANT_100,description,Complete 100 paid meal services in one campaign.,在一局内完成 100 次有收入的餐馆上菜。
-ACH_RESTAURANT_TIPS,name,Thanks for the Service,客人说谢谢
-ACH_RESTAURANT_TIPS,description,Receive 20 restaurant tips in one campaign.,在一局内收到 20 笔餐饮小费。
-ACH_FIRST_MODEL_JOB,name,First Coat of Paint,第一单上色
-ACH_FIRST_MODEL_JOB,description,Deliver a paid model commission.,交付一件付费模型委托。
-ACH_MODEL_JOBS_25,name,A Workshop of Your Own,手作工坊
-ACH_MODEL_JOBS_25,description,Deliver 25 paid model commissions in one campaign.,在一局内交付 25 件付费模型委托。
-ACH_SECONDHAND_SALES,name,A Second Life,旧物新生
-ACH_SECONDHAND_SALES,description,Complete 15 used-item resales in one campaign.,在一局内完成 15 笔二手店转售。
-ACH_PET_SHOP,name,Pet Shop Open,宠物用品上架
-ACH_PET_SHOP,description,Get a pet supply shop ready to open.,让一家宠物用品店满足开业条件。
-ACH_PET_HOUSE,name,A Place to Stay,给它留个位置
-ACH_PET_HOUSE,description,Place a boarding facility in a pet supply shop.,在宠物用品店摆放代养设施。
-ACH_FIRST_PET,name,The First Little Guest,第一位小客人
-ACH_FIRST_PET,description,Accept the first pet boarding booking.,接收第一笔宠物代养订单。
-ACH_FIRST_PET_SETTLEMENT,name,Visiting Day,主人来探望
-ACH_FIRST_PET_SETTLEMENT,description,Settle the first week of a pet boarding booking.,完成第一次宠物代养周结。
-ACH_PERFECT_PET,name,In Top Form,精神十足
-ACH_PERFECT_PET,description,Settle a boarding week with a pet above 95 condition.,以高于 95 的状态完成一次宠物代养周结。
-ACH_CAT_AND_DOG,name,Cats and Dogs,猫狗同屋
-ACH_CAT_AND_DOG,description,Board a cat and a dog in the same shop at the same time.,在同一家店同时代养猫和狗。
-ACH_PET_FOUR,name,Four Little Guests,小客人满屋
-ACH_PET_FOUR,description,Board four pets in the same shop at once.,在同一家店同时接待四只代养宠物。
-ACH_PET_SETTLEMENTS_20,name,Twenty Weeks of Care,二十次守约
-ACH_PET_SETTLEMENTS_20,description,Settle 20 pet boarding weeks in one campaign.,在一局内完成 20 次宠物代养周结。
-ACH_PET_PLAY,name,A Little Playtime,陪它玩一会儿
-ACH_PET_PLAY,description,Play with a pet in your care.,实际和一只代养宠物玩耍。
-ACH_PET_REVENUE_50K,name,A Trusted Boarder,代养口碑做起来了
-ACH_PET_REVENUE_50K,description,"Earn ¥50,000 from pet boarding in one campaign.","一局内累计获得 ¥50,000 宠物代养收入。"
-ACH_FIRST_MEAL,name,The First Hot Meal,第一锅热饭
-ACH_FIRST_MEAL,description,Finish cooking your first batch of rice at home.,在家做成第一锅饭。
-ACH_FULL_NIGHT,name,A Full Night's Rest,好好睡一觉
-ACH_FULL_NIGHT,description,Sleep for eight hours in one session at home.,在自家住处一次睡满 8 小时。
-ACH_NEW_LOOK,name,A New Face in the Mirror,镜子里的新面孔
-ACH_NEW_LOOK,description,Save an appearance change from your home wardrobe.,通过家中衣柜确认一次新外观。
-ACH_OUTFITS_5,name,Five Ways to Dress,五套换着穿
-ACH_OUTFITS_5,description,Own five different outfits at once.,同时拥有五套不同的衣服。
-ACH_OUTFITS_15,name,A Well-Stocked Wardrobe,衣柜装得下
-ACH_OUTFITS_15,description,Own fifteen different outfits at once.,同时拥有十五套不同的衣服。
-ACH_HOME_WORKBENCH,name,A Bench of Your Own,在家也能动手
-ACH_HOME_WORKBENCH,description,Install a home workbench in a residence.,在住处装好居家工作台。
-ACH_HOME_OWNER,name,A Home of Your Own,自己的房本
-ACH_HOME_OWNER,description,Buy a home.,买下一套住宅。
-ACH_TWO_HOMES,name,Two Lights Left On,两盏为我留的灯
-ACH_TWO_HOMES,description,Own two homes at the same time.,同时拥有两套住宅。
-ACH_MEAL_DELIVERY,name,Dinner Delivered,饭送到门口
-ACH_MEAL_DELIVERY,description,Enable meal delivery.,开通外卖服务。
-ACH_MONTH_OF_LIFE,name,A Month in Qingwan,在青湾住满一个月
-ACH_MONTH_OF_LIFE,description,Spend 30 in-game days in one campaign.,在同一局内度过 30 个游戏日。
-ACH_FIRST_METRO,name,Next Stop,下一站
-ACH_FIRST_METRO,description,Take the metro to another station.,坐一次地铁抵达另一站。
-ACH_E_BIKE,name,Two Electric Wheels,骑着小电驴出发
-ACH_E_BIKE,description,Own your first electric scooter.,拥有第一辆小电驴。
-ACH_FIRST_CAR,name,Four Wheels,四个轮子
-ACH_FIRST_CAR,description,Own your first passenger car.,拥有第一辆轿车。
-ACH_GARAGE_FIVE,name,A Lineup in the Garage,车库排成一列
-ACH_GARAGE_FIVE,description,Own five different vehicle models at once.,同时拥有五款不同车型。
-ACH_COMMUNITY_DISTRICT,name,Across the Bridge,走进桥东
-ACH_COMMUNITY_DISTRICT,description,Unlock the Qiaodong district through the main story.,通过主线开放桥东片区。
-ACH_PARK_DISTRICT,name,Under the Trees,走进林荫里
-ACH_PARK_DISTRICT,description,Unlock the Linyinli district through the main story.,通过主线开放林荫里片区。
-ACH_GARDEN_DISTRICT,name,Into Yunting,走进云庭
-ACH_GARDEN_DISTRICT,description,Unlock the Yunting district through the main story.,通过主线开放云庭片区。
-ACH_FIRST_OUTING,name,See You There,约好了就见面
-ACH_FIRST_OUTING,description,Complete a city activity with a companion present.,完成一场有同伴到场的城市活动。
-ACH_TEN_OUTINGS,name,Ten Days Out,十次相约
-ACH_TEN_OUTINGS,description,Complete ten city activities with companions present in one campaign.,在一局内完成十场有同伴到场的城市活动。
-ACH_RELATIONSHIP_STORY,name,An Honest Conversation,把话说开
-ACH_RELATIONSHIP_STORY,description,Finish a relationship story and make its final choice.,完成一段人物关系剧情并作出结局选择。
-ACH_FIRST_BRAND,name,Your Name on the Label,街上有了自己的牌子
-ACH_FIRST_BRAND,description,Create your own brand.,创建一个自有品牌。
-ACH_BRAND_LEVEL_2,name,An Established Brand,中级品牌
-ACH_BRAND_LEVEL_2,description,Upgrade a brand to the intermediate level.,把一个品牌提升到中级。
-ACH_BRAND_LEVEL_3,name,A Leading Brand,高级品牌
-ACH_BRAND_LEVEL_3,description,Upgrade a brand to the advanced level.,把一个品牌提升到高级。
-ACH_FIRST_EXPO,name,Your First Booth,第一次摆展台
-ACH_FIRST_EXPO,description,Attend and complete a brand exhibition.,实际参加并完成一次品牌展会。
-ACH_EXPO_ORDERS,name,Beyond the Booth,展台之外的订单
-ACH_EXPO_ORDERS,description,Complete a showcase and its deliveries that qualify for the main story.,完成达成主线评审的展会及其订单交付。
-ACH_SUPPLY_TENDER,name,"Three Deliveries, On Time",三次如约交货
-ACH_SUPPLY_TENDER,description,Win a brand tender and fulfill all three deliveries.,拿下品牌竞标并完成全部三期交付。
-ACH_FIRST_FOLLOW,name,See You Next Stream,下次开播见
-ACH_FIRST_FOLLOW,description,Follow a livestream creator.,关注一位主播。
-ACH_FIRST_STREAM_GIFT,name,A Little Something,送出一点心意
-ACH_FIRST_STREAM_GIFT,description,Send your first paid livestream gift.,在直播间送出第一份付费礼物。
-ACH_FIRST_AMBASSADOR,name,A Face for the Brand,有人为品牌站台
-ACH_FIRST_AMBASSADOR,description,Sign a livestream creator for your brand.,签下一位品牌主播。
-ACH_THREE_SPECIALS,name,Three Brand Specials,连续开播
-ACH_THREE_SPECIALS,description,Settle three brand livestream specials for a single brand.,同一品牌完成三场已结算的品牌专场直播。
-ACH_FIRST_DEPOSIT,name,Money Set Aside,存一点备用金
-ACH_FIRST_DEPOSIT,description,Make your first cash deposit at the bank.,第一次向银行存入现金。
-ACH_BANK_INTEREST,name,Interest Earned,存款生息
-ACH_BANK_INTEREST,description,Earn interest on your bank deposits.,第一次收到银行存款利息。
-ACH_FIRST_EQUITY,name,Your First Security,买下第一笔证券
-ACH_FIRST_EQUITY,description,Make your first purchase in the securities market.,在证券市场完成第一笔买入。
-ACH_FIRST_DIVIDEND,name,A Letter to Shareholders,股东的来信
-ACH_FIRST_DIVIDEND,description,Receive your first stock dividend.,收到第一笔股票分红。
-ACH_SHORT_PROFIT,name,Profit on the Way Down,看跌也能赚
-ACH_SHORT_PROFIT,description,Close a short position at a net profit.,有一笔做空平仓取得净收益。
-ACH_DEBT_CLEARED,name,Paid in Full,把欠款还上
-ACH_DEBT_CLEARED,description,Repay a loan in full.,完整结清一笔贷款。
-ACH_STOCK_REALIZED_50K,name,Profit Realized,到手才算数
-ACH_STOCK_REALIZED_50K,description,"Reach ¥50,000 in cumulative realized investment profit.","证券累计已实现净收益达到 ¥50,000。"
-ACH_INDUSTRIAL_PARK,name,The Park Lights Up,园区亮灯
-ACH_INDUSTRIAL_PARK,description,Open the first managed business in your industrial park.,让自有园区的第一家托管店入驻。
-ACH_FIRST_IPO,name,Listed Today,今日挂牌
-ACH_FIRST_IPO,description,Take your first company public.,让第一家自有公司正式上市。
-ACH_NET_WORTH_2M,name,Two Million in Net Worth,两百万家业
-ACH_NET_WORTH_2M,description,"Reach a net worth of ¥2,000,000.","净资产达到 ¥2,000,000。"
-ACH_FIRST_FISH,name,A Bite on the Line,浮漂动了
-ACH_FIRST_FISH,description,Catch your first fish.,亲手钓到第一条鱼。
-ACH_FISH_25,name,A Regular at the Lake,常在湖边坐
-ACH_FISH_25,description,Catch 25 fish in one campaign.,在一局内亲手钓到 25 条鱼。
-ACH_FISH_100,name,A Hundred Catches,百尾入篓
-ACH_FISH_100,description,Catch 100 fish in one campaign.,在一局内亲手钓到 100 条鱼。
-ACH_FISH_SALE,name,Today's Catch for Sale,鱼获换零钱
-ACH_FISH_SALE,description,Make your first sale of a catch.,出售第一笔鱼获。
-ACH_OLD_GOODS,name,A Find at the Stall,旧货摊这一件
-ACH_OLD_GOODS,description,Buy an old item at the secondhand market.,在旧物市场买下一件旧物。
-ACH_OLD_GOODS_INSPECT_5,name,An Eye for Old Things,识货的眼睛
-ACH_OLD_GOODS_INSPECT_5,description,Inspect five different items at the secondhand market.,在旧物市场检查五种不同的旧物。
-ACH_OLD_MARKET_HUNT,name,Something Worth Taking Home,淘到手了
-ACH_OLD_MARKET_HUNT,description,Keep an item found during a secondhand hunt.,把一件淘到的旧物实际取走。
-ACH_FIRST_PACHINKO,name,The First Ball,第一颗弹珠
-ACH_FIRST_PACHINKO,description,Launch a ball and finish a pachinko session.,实际发射弹珠并正常结束一次弹珠机游玩。
-ACH_PACHINKO_20,name,A Rattle of Pachinko Balls,弹珠叮当响
-ACH_PACHINKO_20,description,Return at least 20 balls in a completed pachinko session.,一次弹珠机游玩返珠至少 20 颗并正常结算。
-ACH_POKER_10,name,Ten Hands at the Table,坐够十手
-ACH_POKER_10,description,Play ten hands of Texas Hold'em and settle the session.,在同一次德扑游玩中打完十手并离桌结算。
-ACH_RACE_LICENSE,name,Cleared to Race,能上赛道了
-ACH_RACE_LICENSE,description,Complete racing registration.,完成赛车登记。
-ACH_RACE_FIRST_WIN,name,First Across the Line,第一次冲线第一
-ACH_RACE_FIRST_WIN,description,Win your first official race.,取得第一场正式赛车胜利。
-ACH_RACE_FIVE_WINS,name,Five Wins on the Track,五次冲线第一
-ACH_RACE_FIVE_WINS,description,Win five official races in one campaign.,在一局内取得五场正式赛车胜利。
-ACH_RACING_UPGRADE,name,Back From the Workshop,改好再试
-ACH_RACING_UPGRADE,description,Complete a vehicle upgrade.,完成一次车辆改装。
-ACH_RACE_CHAMPION,name,Qingwan Racing Champion,青湾赛车冠军
-ACH_RACE_CHAMPION,description,Win the Qingwan racing season championship.,赢得青湾赛车锦标赛赛季总冠军。
-ACH_FOOTBALL_TEAM,name,Five on the Field,五人到齐
-ACH_FOOTBALL_TEAM,description,Enter the Qingwan five-a-side league with your own team.,报名青湾五人制联赛并组建自己的队伍。
-ACH_FOOTBALL_WIN,name,Three Points,赢下这一轮
-ACH_FOOTBALL_WIN,description,Win your first Qingwan five-a-side league match.,在青湾五人制联赛取得第一场胜利。
-ACH_FOOTBALL_HAT_TRICK,name,Hat-Trick,帽子戏法
-ACH_FOOTBALL_HAT_TRICK,description,Score three goals with a single player in an official league match.,在一场正式联赛里由同一名队员打进三球。
-ACH_FOOTBALL_CHAMPION,name,Qingwan Five-a-Side Champion,青湾五人制冠军
-ACH_FOOTBALL_CHAMPION,description,Win the Qingwan five-a-side season championship.,赢得青湾五人制联赛赛季总冠军。
-ACH_DUAL_CHAMPION,name,Two Championship Trophies,两座冠军奖杯
-ACH_DUAL_CHAMPION,description,Win both season championships in the same campaign.,在同一局中同时取得赛车和五人制两类赛季总冠军。
+﻿api_name,field,english,schinese,tchinese,japanese,koreana,spanish,brazilian,french
+ACH_FIRST_LEASE,name,The First Shop Key,第一把店钥匙,第一把店面鑰匙,はじめての店の鍵,첫 가게 열쇠,La llave del primer local,A chave da primeira loja,Les clés du premier local
+ACH_FIRST_LEASE,description,Sign the lease or purchase for your first shop.,签下第一间店铺。,簽下第一間店面。,最初の店舗の契約を結ぶ。,첫 가게 계약을 맺으세요.,Firma el contrato de tu primer local.,Assine o contrato da sua primeira loja.,Signez le contrat de votre premier local.
+ACH_FIRST_COUNTER,name,Please Pay Here,请到这边结账,請到這裡結帳,お会計はこちら,계산은 여기서,"Paga aquí, por favor",Pode pagar aqui,On règle ici
+ACH_FIRST_COUNTER,description,Place a checkout counter in one of your shops.,在自己的门店摆放一个收银台。,在自己的門市擺放一座收銀台。,自分の店にレジ台を置く。,내 가게에 계산대를 놓으세요.,Coloca un mostrador de caja en tu tienda.,Instale um balcão de caixa na sua loja.,Installez un comptoir-caisse dans votre boutique.
+ACH_FIRST_STOCK,name,Stock Has Arrived,货到了,貨到了,商品が届いた,첫 물건이 왔다,Ya llegó la mercancía,A mercadoria chegou,Le stock est arrivé
+ACH_FIRST_STOCK,description,Complete the opening stock purchase.,完成首批开店进货。,完成開店的第一批進貨。,開店用の商品を初めて仕入れる。,개점을 위한 첫 상품을 들여오세요.,Completa la primera compra de mercancía para abrir.,Conclua a primeira compra de estoque para abrir.,Faites vos premiers achats de stock pour l’ouverture.
+ACH_FIRST_SALE,name,Open for Business,开张大吉,開張大吉,祝・開店,개업을 축하합니다,Inauguración,Portas abertas,La boutique est ouverte
+ACH_FIRST_SALE,description,Record the first sale in one of your shops.,在自己的门店完成首笔营业收入。,在自己的門市完成第一筆交易。,自分の店で初めて売上を上げる。,내 가게에서 첫 매출을 올리세요.,Consigue la primera venta en uno de tus locales.,Faça a primeira venda em uma das suas lojas.,Réalisez la première vente de votre boutique.
+ACH_FIRST_HIRE,name,A Helping Hand,有人搭把手,有人搭把手,頼れる助っ人,일손이 하나 더,Una mano amiga,Uma mãozinha,Un coup de main
+ACH_FIRST_HIRE,description,Hire your first shop employee.,雇用第一名店员。,聘用第一位店員。,最初の店員を雇う。,첫 매장 직원을 고용하세요.,Contrata a tu primer empleado.,Contrate o primeiro funcionário da loja.,Recrutez votre premier employé.
+ACH_FIRST_WAGE,name,Earned by Hand,亲手赚来的,靠自己賺來的,初めての給料,내 손으로 번 돈,Ganado con esfuerzo,Ganhei com meu esforço,Gagné à la sueur du front
+ACH_FIRST_WAGE,description,Receive your first part-time wage.,收到第一笔打工工资。,領到第一筆打工薪水。,アルバイトで初めて給料を受け取る。,아르바이트 첫 급여를 받으세요.,Cobra tu primer sueldo de un trabajo a tiempo parcial.,Receba o primeiro pagamento de um bico.,Touchez votre premier salaire d’un petit boulot.
+ACH_FIRST_PRICE,name,Your Own Price Tag,自己划的价签,自己寫的價牌,自分でつけた値札,내가 붙인 가격표,Mi propia etiqueta,Minha própria etiqueta,L’étiquette faite maison
+ACH_FIRST_PRICE,description,Confirm a change to your shop pricing.,确认一次店内定价。,確認一次店內售價。,店の商品価格を一度確定する。,가게의 판매가를 한 번 확정하세요.,Confirma un precio de venta en tu tienda.,Confirme um preço na sua loja.,Validez un prix de vente dans votre boutique.
+ACH_QR_PAYMENT,name,Scan to Pay,扫码收款,掃碼收款,QRコードでお会計,QR로 결제하세요,Escanea para pagar,É só escanear,Un scan et c’est payé
+ACH_QR_PAYMENT,description,Enable QR payments for a shop.,为门店开通收款码。,為門市開通收款 QR Code。,店にQRコード決済を導入する。,매장에 QR 결제를 설정하세요.,Habilita el cobro por QR en un local.,Ative os pagamentos por QR em uma loja.,Activez le paiement par QR code dans une boutique.
+ACH_SECOND_SHOP,name,A Second Sign,第二块招牌,第二塊招牌,二つ目の看板,두 번째 간판,Un segundo letrero,A segunda placa,Une deuxième enseigne
+ACH_SECOND_SHOP,description,Get two directly managed shops ready to open.,让两家直营网点满足开业条件。,讓兩間直營門市達到開業條件。,直営店2軒の開店条件を満たす。,직영점 두 곳의 개점 조건을 충족하세요.,Deja listos para abrir dos locales bajo tu gestión directa.,Prepare duas lojas de gestão própria para abrir.,Préparez deux boutiques en gestion directe pour l’ouverture.
+ACH_OPENING_TEAM,name,A Team in Place,各司其职,各司其職,それぞれの持ち場,제자리에 한 명씩,Cada quien en su puesto,Cada um no seu posto,Chacun à son poste
+ACH_OPENING_TEAM,description,Complete the opening staffing and assignments milestone.,完成开局的招聘和开店分工。,完成開局的招募與開店分工。,開店時の採用と役割分担を終える。,첫 개점에 필요한 직원을 고용하고 역할을 나누세요.,Contrata al equipo inicial y asigna los puestos para abrir.,Contrate a equipe inicial e distribua as funções para abrir.,Constituez l’équipe de départ et attribuez les postes.
+ACH_THIRD_SHOP,name,Three Shops at Dawn,三家店的早晨,三間店的早晨,三軒の朝,세 가게의 아침,"Una mañana, tres tiendas",Uma manhã em três lojas,Le matin des trois boutiques
+ACH_THIRD_SHOP,description,Get three directly managed shops ready to open.,让三家直营网点满足开业条件。,讓三間直營門市達到開業條件。,直営店3軒の開店条件を満たす。,직영점 세 곳의 개점 조건을 충족하세요.,Deja listos para abrir tres locales bajo tu gestión directa.,Prepare três lojas de gestão própria para abrir.,Préparez trois boutiques en gestion directe pour l’ouverture.
+ACH_FIVE_SHOPS,name,A Local Chain,连成一片,連成一片,街に広がる看板,동네를 잇는 가게들,Una cadena de barrio,Uma rede de bairro,Un réseau de quartier
+ACH_FIVE_SHOPS,description,Get five directly managed shops ready to open at the same time.,让五家直营网点同时满足开业条件。,讓五間直營門市同時達到開業條件。,直営店5軒の開店条件を同時に満たす。,직영점 다섯 곳이 동시에 개점 조건을 충족하게 하세요.,Ten cinco locales de gestión directa listos para abrir a la vez.,Tenha cinco lojas de gestão própria prontas para abrir ao mesmo tempo.,Ayez cinq boutiques en gestion directe prêtes à ouvrir en même temps.
+ACH_RETAIL_50,name,Familiar Faces,熟客盈门,熟客盈門,見慣れた顔ぶれ,익숙한 얼굴들,Caras conocidas,Caras conhecidas,Des visages familiers
+ACH_RETAIL_50,description,Complete 50 shop sales in one campaign.,在一局内完成 50 笔门店成交。,在同一個存檔中完成 50 筆門市交易。,同じセーブで、店頭での販売を50件達成する。,한 회차에서 매장 판매 50건을 완료하세요.,Completa 50 ventas en tiendas en una misma partida.,Conclua 50 vendas nas lojas em uma só partida.,Réalisez 50 ventes en boutique dans une même partie.
+ACH_RETAIL_500,name,Business as Usual,生意做熟了,生意做熟了,商いも板について,장사에 손이 붙었다,Ya tienes experiencia,De tanto vender,Les affaires tournent
+ACH_RETAIL_500,description,Complete 500 shop sales in one campaign.,在一局内完成 500 笔门店成交。,在同一個存檔中完成 500 筆門市交易。,同じセーブで、店頭での販売を500件達成する。,한 회차에서 매장 판매 500건을 완료하세요.,Completa 500 ventas en tiendas en una misma partida.,Conclua 500 vendas nas lojas em uma só partida.,Réalisez 500 ventes en boutique dans une même partie.
+ACH_REVENUE_100K,name,One Hundred Thousand,十万流水,十萬營業額,売上10万元,매출 10만 위안,Cien mil en ventas,Cem mil em vendas,Cent mille en caisse
+ACH_REVENUE_100K,description,"Reach ¥100,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥100,000。","單一存檔的門市累計成交收入達 ¥100,000。",同じセーブで、店の売上累計を10万元にする。,한 회차에서 매장 누적 매출 10만 위안을 달성하세요.,Acumula 100 000 yuanes en ventas de tus locales en una partida.,Some 100 mil yuans em vendas nas lojas em uma partida.,Cumulez 100 000 yuans de ventes en boutique dans une partie.
+ACH_REVENUE_1M,name,A Million Through the Till,百万流水,百萬營業額,売上100万元,매출 100만 위안,Un millón en caja,Um milhão no caixa,Un million en caisse
+ACH_REVENUE_1M,description,"Reach ¥1,000,000 in lifetime shop sales in one campaign.","一局内门店成交收入累计达到 ¥1,000,000。","單一存檔的門市累計成交收入達 ¥1,000,000。",同じセーブで、店の売上累計を100万元にする。,한 회차에서 매장 누적 매출 100만 위안을 달성하세요.,Acumula un millón de yuanes en ventas de tus locales en una partida.,Some 1 milhão de yuans em vendas nas lojas em uma partida.,Cumulez un million de yuans de ventes en boutique dans une partie.
+ACH_SALES_DAY_10K,name,A Busy Day,忙碌的一天,忙碌的一天,大忙しの一日,정신없는 하루,Un día de mucho trabajo,Um dia cheio,Une journée bien remplie
+ACH_SALES_DAY_10K,description,"Reach ¥10,000 in shop sales in a single in-game day.","同一个游戏日内门店成交收入达到 ¥10,000。","同一個遊戲日內，門市成交收入達 ¥10,000。",ゲーム内の1日に店で1万元を売り上げる。,게임 속 하루 동안 매장 매출 1만 위안을 달성하세요.,Vende 10 000 yuanes en tus locales en un solo día del juego.,Venda 10 mil yuans nas lojas em um único dia de jogo.,Réalisez 10 000 yuans de ventes en boutique en une journée de jeu.
+ACH_THREE_TRADES,name,Three Trades,三门生意,三門生意,三つの商い,세 가지 장사,Tres oficios,Três negócios,Trois métiers
+ACH_THREE_TRADES,description,Operate directly managed shops in three different industries at once.,同时经营三种业态的直营网点。,同時經營三種業態的直營門市。,異なる3業種の直営店を同時に経営する。,업종이 다른 직영점 세 곳을 동시에 운영하세요.,Gestiona locales propios de tres ramos distintos al mismo tiempo.,Administre lojas próprias de três ramos diferentes ao mesmo tempo.,Exploitez en même temps des boutiques en gestion directe dans trois secteurs différents.
+ACH_MANAGED_BRANCH,name,In Good Hands,有人替你看店,有人幫你顧店,任せて安心,믿고 맡긴 가게,En buenas manos,Em boas mãos,Entre de bonnes mains
+ACH_MANAGED_BRANCH,description,Open a managed branch outside an industrial park.,开设一家园区之外的托管门店。,在園區以外開設一間委託經營的門市。,産業団地の外で委託店舗を開く。,산업단지 밖에 위탁 매장을 여세요.,Abre una sucursal delegada fuera de un parque industrial.,Abra uma filial delegada fora de um parque industrial.,Ouvrez une succursale en gestion déléguée hors d’un parc d’activités.
+ACH_STORE_REPUTATION,name,The Talk of the Street,街坊都知道,街坊都知道,街で評判の店,동네에 소문난 가게,De boca en boca,Na boca do bairro,Tout le quartier en parle
+ACH_STORE_REPUTATION,description,Raise a shop's local reputation to 90.,一家门店的店铺口碑达到 90。,讓一間門市的口碑達到 90。,一つの店の評判を90まで上げる。,매장 한 곳의 평판을 90까지 올리세요.,Eleva a 90 la reputación de uno de tus locales.,Aumente a reputação de uma loja para 90.,Faites monter la réputation d’une boutique à 90.
+ACH_FIRST_PC_ORDER,name,The First Build,第一台交付,第一台交機,最初の一台,첫 조립 PC 납품,El primer equipo montado,O primeiro PC montado,Le premier PC assemblé
+ACH_FIRST_PC_ORDER,description,Deliver your first assembled computer.,完成第一笔整机交付。,完成第一筆組裝電腦交機。,組み立てたPCを初めて納品する。,조립 PC를 처음으로 납품하세요.,Entrega tu primera computadora montada.,Entregue seu primeiro computador montado.,Livrez votre premier ordinateur assemblé.
+ACH_PC_ORDERS_20,name,Twenty Builds,二十台装好了,二十台裝好了,組み上げた二十台,스무 대 조립 완료,Veinte equipos listos,Vinte PCs prontos,Vingt PC prêts à livrer
+ACH_PC_ORDERS_20,description,Deliver 20 assembled computers in one campaign.,在一局内完成 20 笔整机交付。,在同一個存檔中完成 20 筆組裝電腦交機。,同じセーブで組み立てPCを20台納品する。,한 회차에서 조립 PC를 20대 납품하세요.,Entrega 20 computadoras montadas en una partida.,Entregue 20 computadores montados em uma partida.,Livrez 20 ordinateurs assemblés dans une même partie.
+ACH_ENTERPRISE_CONTRACT,name,Corporate Delivery,企业来验货,企業來驗貨,法人のお客様,기업 고객의 검수,Pedido de empresa,Entrega corporativa,Livraison aux entreprises
+ACH_ENTERPRISE_CONTRACT,description,Complete a formal enterprise contract in full and on time.,按时交齐一份正式企业合同。,依時交齊一份正式企業合約。,正式な法人契約の品を期限内にすべて納品する。,정식 기업 계약의 물량을 기한 안에 모두 납품하세요.,Entrega en el plazo previsto todo lo acordado en un contrato empresarial formal.,Entregue no prazo tudo o que foi acordado em um contrato empresarial formal.,Honorez intégralement un contrat d’entreprise dans les délais.
+ACH_DIRECT_SUPPLY,name,Straight From the Source,源头拿货,源頭進貨,仕入れは産地から,공급처에서 바로,Directo del proveedor,Direto da fonte,À la source
+ACH_DIRECT_SUPPLY,description,Sign a direct supply agreement and make a direct purchase.,签订直供协议并完成一次直供采购。,簽下直供合約並完成一次直供採購。,直接仕入れの契約を結び、一度発注する。,직거래 공급 계약을 맺고 한 번 구매하세요.,Firma un acuerdo de suministro directo y haz una compra directa.,Assine um acordo de fornecimento direto e faça uma compra.,Signez un accord d’approvisionnement direct et passez une commande.
+ACH_FIRST_RESTAURANT_ORDER,name,First Table Served,第一桌上菜,第一桌上菜,最初のテーブル,첫 테이블 손님,La primera mesa,A primeira mesa,Première table servie
+ACH_FIRST_RESTAURANT_ORDER,description,Finish the first paid meal service at your restaurant.,在自己的餐馆结清第一桌餐费。,在自己的餐廳結清第一桌餐費。,自分の飲食店で、最初の客席の会計を終える。,내 식당의 첫 테이블에서 식사 대금을 받으세요.,Cobra la primera mesa en tu restaurante.,Receba o pagamento da primeira mesa do seu restaurante.,Encaissez le premier repas à une table de votre restaurant.
+ACH_RESTAURANT_100,name,A Full Dining Room,今天坐满了,今天客滿,今日は満席,오늘은 만석,Hoy no queda sitio,Hoje lotou,La salle est pleine
+ACH_RESTAURANT_100,description,Complete 100 paid meal services in one campaign.,在一局内完成 100 次有收入的餐馆上菜。,在同一個存檔中完成 100 次有收入的餐廳供餐。,同じセーブで、代金を受け取る食事の提供を100回行う。,한 회차에서 식당 식사 100건을 유료로 제공하세요.,Sirve 100 comidas pagadas en tu restaurante en una partida.,Sirva 100 refeições pagas no restaurante em uma partida.,Servez 100 repas payants au restaurant dans une partie.
+ACH_RESTAURANT_TIPS,name,Thanks for the Service,客人说谢谢,客人說謝謝,ごちそうさま,잘 먹었습니다,Gracias por el servicio,Obrigado pelo atendimento,Merci pour le service
+ACH_RESTAURANT_TIPS,description,Receive 20 restaurant tips in one campaign.,在一局内收到 20 笔餐饮小费。,在同一個存檔中收到 20 筆餐飲小費。,同じセーブで飲食店のチップを20回受け取る。,한 회차에서 식당 팁을 20번 받으세요.,Recibe 20 propinas en el restaurante en una partida.,Receba 20 gorjetas no restaurante em uma partida.,Recevez 20 pourboires au restaurant dans une partie.
+ACH_FIRST_MODEL_JOB,name,First Coat of Paint,第一单上色,第一件上色委託,最初のひと塗り,첫 색을 입히다,La primera capa de pintura,A primeira demão,La première couche de peinture
+ACH_FIRST_MODEL_JOB,description,Deliver a paid model commission.,交付一件付费模型委托。,交付一件付費模型委託。,有償の模型依頼を1件納品する。,유료 모형 의뢰 한 건을 납품하세요.,Entrega un encargo remunerado de maquetas.,Entregue a primeira encomenda paga de modelismo.,Livrez une commande rémunérée de modélisme.
+ACH_MODEL_JOBS_25,name,A Workshop of Your Own,手作工坊,手作工坊,手づくり工房,나만의 모형 공방,Tu propio taller,Minha oficina,L’atelier prend vie
+ACH_MODEL_JOBS_25,description,Deliver 25 paid model commissions in one campaign.,在一局内交付 25 件付费模型委托。,在同一個存檔中交付 25 件付費模型委託。,同じセーブで、有償の模型依頼を25件納品する。,한 회차에서 유료 모형 의뢰 25건을 납품하세요.,Entrega 25 encargos remunerados de maquetas en una partida.,Entregue 25 encomendas pagas de modelismo em uma partida.,Livrez 25 commandes rémunérées de modélisme dans une partie.
+ACH_SECONDHAND_SALES,name,A Second Life,旧物新生,舊物新生,古いものに新しい出番,헌 물건의 새 삶,Una segunda vida,Uma segunda vida,Une seconde vie
+ACH_SECONDHAND_SALES,description,Complete 15 used-item resales in one campaign.,在一局内完成 15 笔二手店转售。,在同一個存檔中完成 15 筆二手商品轉售。,同じセーブで、中古品の再販を15件行う。,한 회차에서 중고품 판매 15건을 완료하세요.,Completa 15 reventas de segunda mano en una partida.,Conclua 15 revendas de artigos usados em uma partida.,Revendez 15 articles d’occasion dans une même partie.
+ACH_PET_SHOP,name,Pet Shop Open,宠物用品上架,寵物用品上架,ペット用品、そろいました,반려동물용품 진열 완료,Todo listo para las mascotas,Tudo pronto para os pets,Tout pour les animaux
+ACH_PET_SHOP,description,Get a pet supply shop ready to open.,让一家宠物用品店满足开业条件。,讓一間寵物用品店達到開業條件。,ペット用品店1軒の開店条件を満たす。,반려동물용품점 한 곳의 개점 조건을 충족하세요.,Prepara una tienda de mascotas para abrir.,Prepare uma loja de produtos para pets para abrir.,Préparez une boutique pour animaux à l’ouverture.
+ACH_PET_HOUSE,name,A Place to Stay,给它留个位置,給牠留個位置,お泊まりの場所,너를 위한 자리,Un lugar donde quedarse,Um cantinho para ficar,Un coin pour dormir
+ACH_PET_HOUSE,description,Place a boarding facility in a pet supply shop.,在宠物用品店摆放代养设施。,在寵物用品店擺放代養設施。,ペット用品店にペット預かり室を設置する。,반려동물용품점에 돌봄실을 마련하세요.,Instala un espacio de alojamiento en una tienda de mascotas.,Instale um espaço de hospedagem em uma loja de produtos para pets.,Aménagez un espace de garde dans une boutique pour animaux.
+ACH_FIRST_PET,name,The First Little Guest,第一位小客人,第一位小客人,最初の小さなお客様,첫 번째 작은 손님,El primer huésped,O primeiro hóspede,Le premier petit pensionnaire
+ACH_FIRST_PET,description,Accept the first pet boarding booking.,接收第一笔宠物代养订单。,接下第一筆寵物代養訂單。,最初のペット預かり予約を受ける。,첫 위탁 돌봄 예약을 받으세요.,Acepta tu primera reserva de alojamiento para mascotas.,Aceite a primeira reserva de hospedagem para pets.,Acceptez votre première réservation de garde.
+ACH_FIRST_PET_SETTLEMENT,name,Visiting Day,主人来探望,飼主來探望,飼い主さんが来た,보호자가 찾아왔다,Día de visita,Dia de visita,Jour de visite
+ACH_FIRST_PET_SETTLEMENT,description,Settle the first week of a pet boarding booking.,完成第一次宠物代养周结。,完成第一次寵物代養的週結算。,ペット預かりの最初の週を精算する。,반려동물 돌봄 첫 주 요금을 정산하세요.,Liquida la primera semana de alojamiento de una mascota.,Feche a primeira semana de hospedagem de um pet.,Réglez la première semaine de garde d’un animal.
+ACH_PERFECT_PET,name,In Top Form,精神十足,精神十足,元気いっぱい,기운이 펄펄,En plena forma,Cheio de energia,En pleine forme
+ACH_PERFECT_PET,description,Settle a boarding week with a pet above 95 condition.,以高于 95 的状态完成一次宠物代养周结。,在寵物狀態高於 95 時完成一次代養週結算。,ペットのコンディションが95を超えた状態で週の精算をする。,반려동물 상태가 95를 넘을 때 주간 요금을 정산하세요.,Liquida una semana de alojamiento con la mascota en un estado superior a 95.,Feche uma semana de hospedagem com o pet em condição acima de 95.,Terminez une semaine de garde avec un animal dont la forme dépasse 95.
+ACH_CAT_AND_DOG,name,Cats and Dogs,猫狗同屋,貓狗同屋,犬も猫も一緒,한 지붕 아래 고양이와 개,Perros y gatos bajo un techo,Gato e cachorro juntos,Comme chien et chat
+ACH_CAT_AND_DOG,description,Board a cat and a dog in the same shop at the same time.,在同一家店同时代养猫和狗。,在同一間店同時代養貓和狗。,同じ店で犬と猫を同時に預かる。,한 매장에서 고양이와 개를 동시에 돌보세요.,Aloja un perro y un gato a la vez en el mismo local.,Hospede um gato e um cachorro ao mesmo tempo na mesma loja.,Gardez un chat et un chien en même temps dans la même boutique.
+ACH_PET_FOUR,name,Four Little Guests,小客人满屋,小客人滿屋,小さなお客様でいっぱい,네 마리 손님,Cuatro huéspedes pequeños,Quatro hóspedes de uma vez,Quatre petits pensionnaires
+ACH_PET_FOUR,description,Board four pets in the same shop at once.,在同一家店同时接待四只代养宠物。,在同一間店同時代養四隻寵物。,同じ店でペットを4匹同時に預かる。,한 매장에서 반려동물 네 마리를 동시에 돌보세요.,Aloja a cuatro mascotas a la vez en el mismo local.,Hospede quatro pets ao mesmo tempo na mesma loja.,Gardez quatre animaux à la fois dans la même boutique.
+ACH_PET_SETTLEMENTS_20,name,Twenty Weeks of Care,二十次守约,二十次守約,二十週のお世話,스무 번의 돌봄 약속,Veinte semanas de cuidados,Vinte semanas de cuidados,Vingt semaines de garde
+ACH_PET_SETTLEMENTS_20,description,Settle 20 pet boarding weeks in one campaign.,在一局内完成 20 次宠物代养周结。,在同一個存檔中完成 20 次寵物代養週結算。,同じセーブで、ペット預かりの週の精算を20回する。,한 회차에서 반려동물 돌봄 주간 정산을 20번 마치세요.,Liquida 20 semanas de alojamiento para mascotas en una partida.,Faça 20 fechamentos semanais de hospedagem em uma partida.,Réglez 20 semaines de garde d’animaux dans une même partie.
+ACH_PET_PLAY,name,A Little Playtime,陪它玩一会儿,陪牠玩一會兒,ちょっと遊ぼう,잠깐 같이 놀까?,A jugar un rato,Hora de brincar,On joue un peu ?
+ACH_PET_PLAY,description,Play with a pet in your care.,实际和一只代养宠物玩耍。,和一隻代養寵物實際玩耍。,預かっているペットと遊ぶ。,돌보고 있는 반려동물과 직접 놀아 주세요.,Juega con una mascota a tu cuidado.,Brinque com um pet que estiver sob seus cuidados.,Jouez avec un animal que vous gardez.
+ACH_PET_REVENUE_50K,name,A Trusted Boarder,代养口碑做起来了,代養做出口碑,お預かりの評判店,믿고 맡기는 곳,Un alojamiento de confianza,Hospedagem de confiança,Une pension qui a fait ses preuves
+ACH_PET_REVENUE_50K,description,"Earn ¥50,000 from pet boarding in one campaign.","一局内累计获得 ¥50,000 宠物代养收入。","單一存檔的寵物代養收入累計達 ¥50,000。",同じセーブで、ペット預かりの売上累計を5万元にする。,한 회차에서 반려동물 돌봄으로 5만 위안을 버세요.,Gana 50 000 yuanes alojando mascotas en una partida.,Ganhe 50 mil yuans com hospedagem para pets em uma partida.,Gagnez 50 000 yuans grâce à la garde d’animaux dans une partie.
+ACH_FIRST_MEAL,name,The First Hot Meal,第一锅热饭,第一鍋熱飯,最初の炊きたてごはん,첫 따끈한 밥,La primera comida caliente,A primeira comida quentinha,Le premier repas chaud
+ACH_FIRST_MEAL,description,Finish cooking your first batch of rice at home.,在家做成第一锅饭。,在家煮好第一鍋飯。,自宅で初めてごはんを炊き上げる。,집에서 처음으로 밥을 지으세요.,Cocina tu primera tanda de arroz en casa.,Termine de cozinhar a primeira panela de arroz em casa.,Faites cuire votre première portion de riz à la maison.
+ACH_FULL_NIGHT,name,A Full Night's Rest,好好睡一觉,好好睡一覺,ぐっすり八時間,푹 자고 일어나서,Una noche de descanso,Uma noite bem dormida,Une bonne nuit de sommeil
+ACH_FULL_NIGHT,description,Sleep for eight hours in one session at home.,在自家住处一次睡满 8 小时。,在自己的住處一次睡滿 8 小時。,自宅で一度に8時間眠る。,집에서 한 번에 8시간 동안 주무세요.,Duerme ocho horas seguidas en casa.,Durma oito horas seguidas em casa.,Dormez huit heures d’affilée chez vous.
+ACH_NEW_LOOK,name,A New Face in the Mirror,镜子里的新面孔,鏡子裡的新面孔,鏡の中の新しい顔,거울 속 새 모습,Una cara nueva en el espejo,Um novo rosto no espelho,Un nouveau visage dans le miroir
+ACH_NEW_LOOK,description,Save an appearance change from your home wardrobe.,通过家中衣柜确认一次新外观。,在家中衣櫃確認一次新造型。,自宅のクローゼットで外見の変更を確定する。,집 옷장에서 바꾼 외모를 저장하세요.,Guarda un cambio de aspecto desde el armario de casa.,Salve uma mudança de aparência pelo guarda-roupa de casa.,Validez un changement d’apparence depuis votre armoire.
+ACH_OUTFITS_5,name,Five Ways to Dress,五套换着穿,五套輪著穿,五通りのおしゃれ,다섯 벌 돌려 입기,Cinco conjuntos para elegir,Cinco looks para alternar,Cinq façons de s’habiller
+ACH_OUTFITS_5,description,Own five different outfits at once.,同时拥有五套不同的衣服。,同時擁有五套不同的衣服。,異なる服を5着同時に持つ。,서로 다른 옷 다섯 벌을 동시에 보유하세요.,Ten cinco conjuntos distintos a la vez.,Tenha cinco trajes diferentes ao mesmo tempo.,Possédez cinq tenues différentes en même temps.
+ACH_OUTFITS_15,name,A Well-Stocked Wardrobe,衣柜装得下,衣櫃裝得下,充実のクローゼット,빼곡한 옷장,Un armario bien surtido,Guarda-roupa cheio,Une garde-robe bien fournie
+ACH_OUTFITS_15,description,Own fifteen different outfits at once.,同时拥有十五套不同的衣服。,同時擁有十五套不同的衣服。,異なる服を15着同時に持つ。,서로 다른 옷 열다섯 벌을 동시에 보유하세요.,Ten quince conjuntos distintos a la vez.,Tenha quinze trajes diferentes ao mesmo tempo.,Possédez quinze tenues différentes en même temps.
+ACH_HOME_WORKBENCH,name,A Bench of Your Own,在家也能动手,在家也能動手,家でもひと仕事,집에서도 일손을,Un banco de trabajo en casa,Um canto para trabalhar em casa,Un établi à la maison
+ACH_HOME_WORKBENCH,description,Install a home workbench in a residence.,在住处装好居家工作台。,在住處裝好居家工作台。,住まいに在宅用の作業台を設置する。,거주지에 가정용 작업대를 설치하세요.,Instala un banco de trabajo en una vivienda.,Instale uma bancada de trabalho em uma residência.,Installez un établi dans un logement.
+ACH_HOME_OWNER,name,A Home of Your Own,自己的房本,自己的權狀,わが家の登記簿,내 집 장만,Una casa propia,Minha casa própria,"Chez soi, pour de bon"
+ACH_HOME_OWNER,description,Buy a home.,买下一套住宅。,買下一間住宅。,住宅を一軒購入する。,주택 한 채를 사세요.,Compra una vivienda.,Compre uma residência.,Achetez un logement.
+ACH_TWO_HOMES,name,Two Lights Left On,两盏为我留的灯,兩盞為我留的燈,二つの灯りが待つ家,나를 기다리는 불빛 둘,Dos luces encendidas,Duas luzes acesas,Deux lumières allumées
+ACH_TWO_HOMES,description,Own two homes at the same time.,同时拥有两套住宅。,同時擁有兩間住宅。,住宅を同時に二軒所有する。,주택 두 채를 동시에 보유하세요.,Ten dos viviendas en propiedad al mismo tiempo.,Tenha duas residências ao mesmo tempo.,Possédez deux logements en même temps.
+ACH_MEAL_DELIVERY,name,Dinner Delivered,饭送到门口,餐點送到門口,ごはんが玄関に届く,현관까지 온 한 끼,Comida en la puerta,Comida na porta,Repas à domicile
+ACH_MEAL_DELIVERY,description,Enable meal delivery.,开通外卖服务。,開通外送訂餐服務。,食事の宅配サービスを有効にする。,식사 배달 서비스를 신청하세요.,Activa el servicio de comida a domicilio.,Ative o serviço de entrega de refeições.,Activez le service de livraison de repas.
+ACH_MONTH_OF_LIFE,name,A Month in Qingwan,在青湾住满一个月,在青灣住滿一個月,青湾でひと月,칭완에서 한 달,Un mes en Qingwan,Um mês em Qingwan,Un mois à Qingwan
+ACH_MONTH_OF_LIFE,description,Spend 30 in-game days in one campaign.,在同一局内度过 30 个游戏日。,在同一個存檔中度過 30 個遊戲日。,同じセーブで、ゲーム内の30日を過ごす。,한 회차에서 게임 속 30일을 보내세요.,Pasa 30 días del juego en una misma partida.,Passe 30 dias de jogo em uma só partida.,Passez 30 jours de jeu dans une même partie.
+ACH_FIRST_METRO,name,Next Stop,下一站,下一站,次の駅へ,다음 역입니다,Próxima parada,Próxima estação,Prochain arrêt
+ACH_FIRST_METRO,description,Take the metro to another station.,坐一次地铁抵达另一站。,搭一次捷運抵達另一站。,地下鉄に乗って別の駅に着く。,지하철을 타고 다른 역에 도착하세요.,Viaja en metro hasta otra estación.,Pegue o metrô e desça em outra estação.,Prenez le métro jusqu’à une autre station.
+ACH_E_BIKE,name,Two Electric Wheels,骑着小电驴出发,騎電動機車出發,電動スクーターで出発,전동 스쿠터로 출발,Dos ruedas eléctricas,Duas rodas elétricas,Deux roues électriques
+ACH_E_BIKE,description,Own your first electric scooter.,拥有第一辆小电驴。,擁有第一輛電動機車。,初めて電動スクーターを手に入れる。,첫 전동 스쿠터를 마련하세요.,Consigue tu primera moto eléctrica.,Adquira sua primeira scooter elétrica.,Obtenez votre premier scooter électrique.
+ACH_FIRST_CAR,name,Four Wheels,四个轮子,四個輪子,四つの車輪,네 바퀴가 생겼다,Cuatro ruedas,Quatro rodas,Quatre roues
+ACH_FIRST_CAR,description,Own your first passenger car.,拥有第一辆轿车。,擁有第一輛轎車。,初めて乗用車を手に入れる。,첫 승용차를 마련하세요.,Consigue tu primer automóvil.,Adquira seu primeiro carro de passeio.,Obtenez votre première voiture.
+ACH_GARAGE_FIVE,name,A Lineup in the Garage,车库排成一列,車庫排成一列,ガレージに勢ぞろい,차고에 나란히,Una fila en el garaje,Enfileirados na garagem,Garés côte à côte
+ACH_GARAGE_FIVE,description,Own five different vehicle models at once.,同时拥有五款不同车型。,同時擁有五款不同車型。,異なる5車種を同時に所有する。,서로 다른 차종 다섯 가지를 동시에 보유하세요.,Ten cinco modelos de vehículo distintos a la vez.,Tenha cinco modelos de veículos diferentes ao mesmo tempo.,Possédez cinq modèles de véhicules différents en même temps.
+ACH_COMMUNITY_DISTRICT,name,Across the Bridge,走进桥东,走進橋東,橋を渡って,다리를 건너,Al otro lado del puente,Do outro lado da ponte,De l’autre côté du pont
+ACH_COMMUNITY_DISTRICT,description,Unlock Eastbridge through the main story.,通过主线开放桥东片区。,透過主線開放橋東街區。,メインストーリーを進めて橋東を開放する。,메인 스토리를 진행해 다리 동쪽 지구를 여세요.,Desbloquea Puente Este en la historia principal.,Desbloqueie Ponte Leste pela história principal.,Débloquez Pont-Est dans l’histoire principale.
+ACH_PARK_DISTRICT,name,Under the Trees,走进林荫里,走進林蔭里,木陰の向こうへ,가로수 아래로,Bajo los árboles,À sombra das árvores,Sous les arbres
+ACH_PARK_DISTRICT,description,Unlock Shaded Lanes through the main story.,通过主线开放林荫里片区。,透過主線開放林蔭里街區。,メインストーリーを進めて林蔭里を開放する。,메인 스토리를 진행해 가로수길 지구를 여세요.,Desbloquea el Barrio Arbolado en la historia principal.,Desbloqueie Alameda pela história principal.,Débloquez les Allées ombragées dans l’histoire principale.
+ACH_GARDEN_DISTRICT,name,Into Cloud Gardens,走进云庭,走進雲庭,雲庭へ,구름 정원으로,Hacia los Jardines de las Nubes,Rumo aos Jardins das Nuvens,Aux Jardins des Nuages
+ACH_GARDEN_DISTRICT,description,Unlock Cloud Gardens through the main story.,通过主线开放云庭片区。,透過主線開放雲庭街區。,メインストーリーを進めて雲庭を開放する。,메인 스토리를 진행해 구름 정원 지구를 여세요.,Desbloquea los Jardines de las Nubes en la historia principal.,Desbloqueie os Jardins das Nuvens pela história principal.,Débloquez les Jardins des Nuages dans l’histoire principale.
+ACH_FIRST_OUTING,name,See You There,约好了就见面,說好就見面,じゃあ現地で,거기서 만나,Nos vemos allí,A gente se vê lá,On se retrouve là-bas
+ACH_FIRST_OUTING,description,Complete a city activity with a companion present.,完成一场有同伴到场的城市活动。,完成一場有同伴到場的城市活動。,同行者と一緒に街のアクティビティを一つ終える。,동행이 참석한 도시 활동을 한 번 마치세요.,Completa una actividad en la ciudad con alguien que te acompañe.,Conclua uma atividade na cidade com companhia.,Terminez une activité en ville avec quelqu’un qui vous accompagne.
+ACH_TEN_OUTINGS,name,Ten Days Out,十次相约,十次相約,十回のお出かけ,열 번의 약속,Diez planes en compañía,Dez encontros,Dix sorties ensemble
+ACH_TEN_OUTINGS,description,Complete ten city activities with companions present in one campaign.,在一局内完成十场有同伴到场的城市活动。,在同一個存檔中完成十場有同伴到場的城市活動。,同じセーブで、同行者と街のアクティビティを10回終える。,한 회차에서 동행이 참석한 도시 활동을 열 번 마치세요.,Completa diez actividades en la ciudad en compañía en una sola partida.,Conclua dez atividades na cidade com companhia em uma partida.,Terminez dix activités en ville en bonne compagnie dans une même partie.
+ACH_RELATIONSHIP_STORY,name,An Honest Conversation,把话说开,把話說開,本音で話そう,속마음을 꺼내다,Hablemos con sinceridad,Uma conversa sincera,Une conversation à cœur ouvert
+ACH_RELATIONSHIP_STORY,description,Finish a relationship story and make its final choice.,完成一段人物关系剧情并作出结局选择。,完成一段人物關係劇情，並選擇結局。,人物との関係を描く物語を最後まで進め、結末を選ぶ。,인물 관계 이야기를 끝까지 진행하고 결말을 선택하세요.,Completa la historia de una relación y toma la decisión final.,Conclua uma história de relacionamento e faça a escolha final.,Terminez l’histoire d’une relation et faites le dernier choix.
+ACH_FIRST_BRAND,name,Your Name on the Label,街上有了自己的牌子,街上有了自己的牌子,自分の名を冠した商品,내 이름을 건 상표,Tu nombre en la etiqueta,Seu nome na etiqueta,Votre nom sur l’étiquette
+ACH_FIRST_BRAND,description,Create your own brand.,创建一个自有品牌。,建立一個自有品牌。,自社ブランドを作る。,자체 브랜드를 만드세요.,Crea tu propia marca.,Crie sua própria marca.,Créez votre propre marque.
+ACH_BRAND_LEVEL_2,name,An Established Brand,中级品牌,中級品牌,軌道に乗ったブランド,자리를 잡은 브랜드,Una marca consolidada,Uma marca consolidada,Une marque bien établie
+ACH_BRAND_LEVEL_2,description,Upgrade a brand to the intermediate level.,把一个品牌提升到中级。,將一個品牌提升到中級。,ブランドを中級まで育てる。,브랜드 하나를 중급까지 키우세요.,Lleva una marca al nivel intermedio.,Eleve uma marca ao nível intermediário.,Faites passer une marque au niveau intermédiaire.
+ACH_BRAND_LEVEL_3,name,A Leading Brand,高级品牌,高級品牌,ひときわ目立つブランド,앞서가는 브랜드,Una marca líder,Uma marca de destaque,Une marque de référence
+ACH_BRAND_LEVEL_3,description,Upgrade a brand to the advanced level.,把一个品牌提升到高级。,將一個品牌提升到高級。,ブランドを上級まで育てる。,브랜드 하나를 고급까지 키우세요.,Lleva una marca al nivel avanzado.,Eleve uma marca ao nível avançado.,Faites passer une marque au niveau avancé.
+ACH_FIRST_EXPO,name,Your First Booth,第一次摆展台,第一次擺攤位,はじめてのブース,첫 전시 부스,Tu primer puesto,Seu primeiro estande,Votre premier stand
+ACH_FIRST_EXPO,description,Attend and complete a brand exhibition.,实际参加并完成一次品牌展会。,實際參加並完成一次品牌展會。,ブランド展示会に参加し、最後までやり遂げる。,브랜드 박람회에 참가해 끝까지 마치세요.,Participa en una feria de marcas y complétala.,Participe de uma feira de marcas até o fim.,Participez à un salon de marques et allez jusqu’au bout.
+ACH_EXPO_ORDERS,name,Beyond the Booth,展台之外的订单,展台之外的訂單,ブースの外へ広がる商い,부스 밖으로 이어진 주문,Más allá del puesto,Além do estande,Au-delà du stand
+ACH_EXPO_ORDERS,description,Complete a showcase and its deliveries that qualify for the main story.,完成达成主线评审的展会及其订单交付。,完成符合主線評審條件的展會，並交付展會訂單。,メインストーリーの審査条件を満たす展示会を終え、受注品を納品する。,메인 스토리 심사 기준을 충족하는 박람회를 마치고 주문을 납품하세요.,Completa una exposición y entrega sus pedidos para superar la evaluación de la historia principal.,Conclua uma feira e entregue os pedidos que contam para a avaliação da história principal.,Terminez un salon et ses livraisons répondant aux critères de l’histoire principale.
+ACH_SUPPLY_TENDER,name,"Three Deliveries, On Time",三次如约交货,三次如約交貨,三度、約束どおりに,세 번 모두 제때,Tres entregas a tiempo,Três entregas no prazo,"Trois livraisons, trois engagements tenus"
+ACH_SUPPLY_TENDER,description,Win a brand tender and fulfill all three deliveries.,拿下品牌竞标并完成全部三期交付。,贏得品牌競標並完成三期交付。,ブランドの入札を勝ち取り、3回の納品をすべて終える。,브랜드 입찰을 따내고 세 차례 물량을 모두 납품하세요.,Gana una licitación de marca y completa las tres entregas.,Vença uma licitação de marca e conclua as três entregas.,Remportez un appel d’offres pour une marque et honorez les trois livraisons.
+ACH_FIRST_FOLLOW,name,See You Next Stream,下次开播见,下次開台見,次の配信でまた,다음 방송에서 봐요,Hasta el próximo directo,Até a próxima live,À la prochaine diffusion
+ACH_FIRST_FOLLOW,description,Follow a livestream creator.,关注一位主播。,追蹤一位實況主。,配信者を1人フォローする。,스트리머 한 명을 팔로우하세요.,Sigue a un creador que haga directos.,Siga um streamer.,Suivez un créateur qui diffuse en direct.
+ACH_FIRST_STREAM_GIFT,name,A Little Something,送出一点心意,送出一點心意,ささやかな差し入れ,작은 마음을 담아,Un pequeño detalle,Uma lembrancinha,Une petite attention
+ACH_FIRST_STREAM_GIFT,description,Send your first paid livestream gift.,在直播间送出第一份付费礼物。,在實況中送出第一份付費禮物。,配信で初めて有料ギフトを贈る。,라이브 방송에서 첫 유료 선물을 보내세요.,Envía tu primer regalo de pago durante un directo.,Envie seu primeiro presente pago em uma live.,Envoyez votre premier cadeau payant pendant un direct.
+ACH_FIRST_AMBASSADOR,name,A Face for the Brand,有人为品牌站台,有人為品牌站台,ブランドの顔,브랜드의 얼굴,El rostro de la marca,O rosto da marca,Un visage pour la marque
+ACH_FIRST_AMBASSADOR,description,Sign a livestream creator for your brand.,签下一位品牌主播。,簽下一位品牌代言實況主。,ブランドのために配信者と契約を結ぶ。,브랜드 홍보를 맡길 스트리머와 계약하세요.,Contrata a un creador de directos para tu marca.,Feche contrato com um streamer para sua marca.,Signez avec un créateur de directs pour représenter votre marque.
+ACH_THREE_SPECIALS,name,Three Brand Specials,连续开播,連續開台,三つの特別配信,세 번의 브랜드 특집,Tres directos especiales,Três lives especiais,Trois directs pour une marque
+ACH_THREE_SPECIALS,description,Settle three brand livestream specials for a single brand.,同一品牌完成三场已结算的品牌专场直播。,同一品牌完成三場已結算的品牌專場直播。,同じブランドの特別配信3回の精算を終える。,같은 브랜드의 특집 라이브 방송을 세 번 정산하세요.,Liquida tres directos especiales de una misma marca.,Feche o balanço de três lives especiais da mesma marca.,Bouclez le bilan de trois directs dédiés à une même marque.
+ACH_FIRST_DEPOSIT,name,Money Set Aside,存一点备用金,存點備用金,いざというときの貯金,비상금 마련,Un dinero de reserva,Dinheiro guardado,De l’argent de côté
+ACH_FIRST_DEPOSIT,description,Make your first cash deposit at the bank.,第一次向银行存入现金。,第一次向銀行存入現金。,銀行で初めて現金を預け入れる。,은행에 처음으로 현금을 예금하세요.,Haz tu primer ingreso en efectivo en el banco.,Faça seu primeiro depósito em dinheiro no banco.,Effectuez votre premier dépôt d’espèces à la banque.
+ACH_BANK_INTEREST,name,Interest Earned,存款生息,存款生息,貯金がふくらむ,예금에 붙은 이자,El dinero da intereses,O depósito rendeu,Les premiers intérêts
+ACH_BANK_INTEREST,description,Earn interest on your bank deposits.,第一次收到银行存款利息。,第一次收到銀行存款利息。,初めて銀行預金の利息を受け取る。,은행 예금 이자를 처음으로 받으세요.,Cobra los primeros intereses de tus depósitos bancarios.,Receba os primeiros juros dos seus depósitos bancários.,Touchez vos premiers intérêts sur un dépôt bancaire.
+ACH_FIRST_EQUITY,name,Your First Security,买下第一笔证券,買下第一筆證券,初めての証券,첫 증권 매수,La primera inversión,O primeiro investimento,Le premier titre
+ACH_FIRST_EQUITY,description,Make your first purchase in the securities market.,在证券市场完成第一笔买入。,在證券市場完成第一筆買入。,証券市場で初めて買い付ける。,증권 시장에서 첫 매수를 완료하세요.,Haz tu primera compra en el mercado de valores.,Faça sua primeira compra no mercado de valores.,Effectuez votre premier achat sur le marché des titres.
+ACH_FIRST_DIVIDEND,name,A Letter to Shareholders,股东的来信,股東的來信,株主への知らせ,주주에게 온 편지,Carta al accionista,Uma carta aos acionistas,Une lettre aux actionnaires
+ACH_FIRST_DIVIDEND,description,Receive your first stock dividend.,收到第一笔股票分红。,收到第一筆股票股利。,初めて株の配当金を受け取る。,주식 배당금을 처음으로 받으세요.,Cobra tu primer dividendo de acciones.,Receba seu primeiro dividendo de ações.,Touchez votre premier dividende sur des actions.
+ACH_SHORT_PROFIT,name,Profit on the Way Down,看跌也能赚,看跌也能賺,下げ相場でも利益,하락장에서도 수익,Ganar cuando baja,Lucro na queda,Gagner à la baisse
+ACH_SHORT_PROFIT,description,Close a short position at a net profit.,有一笔做空平仓取得净收益。,有一筆空單平倉後獲得淨利。,空売りを買い戻し、純利益を出す。,공매도 포지션을 청산해 순이익을 내세요.,Cierra una posición corta con beneficio neto.,Encerre uma posição vendida com lucro líquido.,Clôturez une position courte avec un bénéfice net.
+ACH_DEBT_CLEARED,name,Paid in Full,把欠款还上,把欠款還清,返済完了,빚을 다 갚았다,Deuda saldada,Dívida quitada,Dette soldée
+ACH_DEBT_CLEARED,description,Repay a loan in full.,完整结清一笔贷款。,完整結清一筆貸款。,ローンを1件完済する。,대출 한 건을 전액 상환하세요.,Paga un préstamo en su totalidad.,Quite um empréstimo por completo.,Remboursez un prêt intégralement.
+ACH_STOCK_REALIZED_50K,name,Profit Realized,到手才算数,到手才算數,確定してこその利益,손에 넣어야 수익,Beneficio de verdad,Lucro no bolso,Les gains sont encaissés
+ACH_STOCK_REALIZED_50K,description,"Reach ¥50,000 in cumulative realized investment profit.","证券累计已实现净收益达到 ¥50,000。","證券累計已實現淨利達 ¥50,000。",証券取引の確定純利益を累計5万元にする。,증권 거래의 누적 실현 순이익 5만 위안을 달성하세요.,Acumula 50 000 yuanes de beneficio neto realizado en valores.,Acumule 50 mil yuans de lucro líquido realizado em operações com títulos.,Cumulez 50 000 yuans de gains nets réalisés sur vos placements.
+ACH_INDUSTRIAL_PARK,name,The Park Lights Up,园区亮灯,園區亮燈,団地に灯がともる,산업단지에 불이 켜졌다,Se encienden las luces del parque,O parque acendeu,Le parc s’allume
+ACH_INDUSTRIAL_PARK,description,Open the first managed business in your industrial park.,让自有园区的第一家托管店入驻。,讓自有園區的第一間委託經營門市進駐。,自分の産業団地に最初の委託店舗を入居させる。,소유한 산업단지에 첫 위탁 매장을 들이세요.,Abre el primer negocio delegado en tu parque industrial.,Abra o primeiro negócio delegado no seu parque industrial.,Ouvrez le premier commerce en gestion déléguée dans votre parc d’activités.
+ACH_FIRST_IPO,name,Listed Today,今日挂牌,今日掛牌,本日上場,오늘 상장합니다,Hoy salimos a bolsa,Estreia na bolsa,Première cotation
+ACH_FIRST_IPO,description,Take your first company public.,让第一家自有公司正式上市。,讓第一間自有公司正式上市。,自分の会社を初めて上場させる。,내 회사 한 곳을 처음으로 상장하세요.,Saca a bolsa tu primera empresa propia.,Leve sua primeira empresa à bolsa.,Introduisez votre première société en bourse.
+ACH_NET_WORTH_2M,name,Two Million in Net Worth,两百万家业,兩百萬家業,純資産200万元,200만 위안의 자산,Dos millones de patrimonio,Patrimônio de dois milhões,Deux millions de patrimoine
+ACH_NET_WORTH_2M,description,"Reach a net worth of ¥2,000,000.","净资产达到 ¥2,000,000。","淨資產達 ¥2,000,000。",純資産を200万元にする。,순자산 200만 위안을 달성하세요.,Alcanza un patrimonio neto de dos millones de yuanes.,Alcance um patrimônio líquido de 2 milhões de yuans.,Atteignez un patrimoine net de deux millions de yuans.
+ACH_FIRST_FISH,name,A Bite on the Line,浮漂动了,浮標動了,ウキが動いた,찌가 움직였다,Algo pica,Mordeu a isca,Ça mord
+ACH_FIRST_FISH,description,Catch your first fish.,亲手钓到第一条鱼。,親手釣到第一條魚。,初めて魚を自分で釣り上げる。,첫 물고기를 직접 낚으세요.,Pesca tu primer pez.,Pesque seu primeiro peixe.,Attrapez votre premier poisson.
+ACH_FISH_25,name,A Regular at the Lake,常在湖边坐,常在湖邊坐,湖畔の常連,호숫가 단골,Habitual del lago,De casa na beira do lago,Un habitué du lac
+ACH_FISH_25,description,Catch 25 fish in one campaign.,在一局内亲手钓到 25 条鱼。,在同一個存檔中親手釣到 25 條魚。,同じセーブで魚を25匹釣り上げる。,한 회차에서 물고기 25마리를 직접 낚으세요.,Pesca 25 peces en una partida.,Pesque 25 peixes em uma partida.,Attrapez 25 poissons dans une même partie.
+ACH_FISH_100,name,A Hundred Catches,百尾入篓,百尾入簍,釣果は百匹,물고기 백 마리,Cien capturas,Cem peixes no cesto,Cent prises au compteur
+ACH_FISH_100,description,Catch 100 fish in one campaign.,在一局内亲手钓到 100 条鱼。,在同一個存檔中親手釣到 100 條魚。,同じセーブで魚を100匹釣り上げる。,한 회차에서 물고기 100마리를 직접 낚으세요.,Pesca 100 peces en una partida.,Pesque 100 peixes em uma partida.,Attrapez 100 poissons dans une même partie.
+ACH_FISH_SALE,name,Today's Catch for Sale,鱼获换零钱,漁獲換零用錢,釣れた魚で小遣い稼ぎ,잡은 물고기가 용돈으로,La pesca del día,Pescado por trocado,La pêche du jour est à vendre
+ACH_FISH_SALE,description,Make your first sale of a catch.,出售第一笔鱼获。,賣出第一筆漁獲。,釣った魚を初めて売る。,낚은 물고기를 처음으로 판매하세요.,Vende por primera vez algo que hayas pescado.,Faça a primeira venda da sua pescaria.,Vendez votre première prise.
+ACH_OLD_GOODS,name,A Find at the Stall,旧货摊这一件,舊貨攤的這一件,露店で見つけた一品,노점에서 찾은 물건,Un hallazgo en el mercadillo,Um achado na feira,Une trouvaille au marché
+ACH_OLD_GOODS,description,Buy an old item at the secondhand market.,在旧物市场买下一件旧物。,在舊物市場買下一件舊物。,古物市場で中古品を1つ買う。,중고 시장에서 물건 하나를 사세요.,Compra un objeto usado en el mercadillo.,Compre um item usado no mercado de segunda mão.,Achetez un objet d’occasion au marché aux puces.
+ACH_OLD_GOODS_INSPECT_5,name,An Eye for Old Things,识货的眼睛,識貨的眼睛,目利きの眼,물건 보는 눈,Buen ojo para lo antiguo,Olho bom pra garimpar,L’œil du chineur
+ACH_OLD_GOODS_INSPECT_5,description,Inspect five different items at the secondhand market.,在旧物市场检查五种不同的旧物。,在舊物市場檢查五種不同的舊物。,古物市場で異なる5種類の品を調べる。,중고 시장에서 서로 다른 물건 다섯 가지를 살펴보세요.,Examina cinco objetos diferentes en el mercadillo.,Examine cinco objetos diferentes no mercado de segunda mão.,Examinez cinq objets différents au marché aux puces.
+ACH_OLD_MARKET_HUNT,name,Something Worth Taking Home,淘到手了,淘到手了,掘り出し物を持ち帰ろう,진짜 건졌다,Este se viene a casa,Esse vai pra casa,"Ça, je l’emporte"
+ACH_OLD_MARKET_HUNT,description,Keep an item found during a secondhand hunt.,把一件淘到的旧物实际取走。,把一件淘到的舊物實際帶走。,古物探しで見つけた品を1つ持ち帰る。,중고품을 찾다가 발견한 물건 하나를 실제로 가져가세요.,Quédate con un objeto que hayas encontrado al rebuscar entre artículos usados.,Leve um item que encontrou garimpando usados.,Emportez un objet trouvé en chinant au marché.
+ACH_FIRST_PACHINKO,name,The First Ball,第一颗弹珠,第一顆彈珠,はじめてのパチンコ玉,첫 파친코 구슬,La primera bola,A primeira bolinha,La première bille
+ACH_FIRST_PACHINKO,description,Launch a ball and finish a pachinko session.,实际发射弹珠并正常结束一次弹珠机游玩。,發射彈珠並正常結束一次柏青哥遊玩。,玉を打ち、パチンコを1回最後まで遊ぶ。,구슬을 쏘고 파친코 한 판을 끝까지 마치세요.,Lanza una bola y termina una sesión de pachinko.,Lance uma bolinha e conclua uma sessão de pachinko.,Lancez une bille et terminez une session de pachinko.
+ACH_PACHINKO_20,name,A Rattle of Pachinko Balls,弹珠叮当响,彈珠叮噹響,出玉がじゃらじゃら,구슬이 달그락,Lluvia de bolas,Chuva de bolinhas,Une pluie de billes
+ACH_PACHINKO_20,description,Return at least 20 balls in a completed pachinko session.,一次弹珠机游玩返珠至少 20 颗并正常结算。,一次柏青哥遊玩返還至少 20 顆彈珠並正常結算。,1回のパチンコで出玉20個以上を獲得し、精算する。,파친코 한 판에서 구슬을 20개 이상 돌려받고 정산하세요.,Recibe al menos 20 bolas y liquida la sesión de pachinko.,Receba pelo menos 20 bolinhas e finalize a sessão de pachinko.,Récupérez au moins 20 billes et soldez la partie de pachinko.
+ACH_POKER_10,name,Ten Hands at the Table,坐够十手,坐滿十手,テーブルで十ハンド,테이블에서 열 핸드,Diez manos en la mesa,Dez mãos na mesa,Dix mains à la table
+ACH_POKER_10,description,Play ten hands of Texas Hold'em and settle the session.,在同一次德扑游玩中打完十手并离桌结算。,在同一次德州撲克遊玩中打完十手，並離桌結算。,テキサスホールデムを同じ卓で10ハンド遊び、退席して精算する。,텍사스 홀덤 한 세션에서 열 핸드를 마치고 자리에서 일어나 정산하세요.,Juega diez manos de Texas Hold’em en una sesión y liquídala al levantarte.,Jogue dez mãos de Texas Hold’em na mesma sessão e acerte as contas ao sair.,Jouez dix mains de Texas Hold’em dans la même session et quittez la table en soldant vos gains.
+ACH_RACE_LICENSE,name,Cleared to Race,能上赛道了,能上賽道了,コースに出られる,이제 트랙으로,Luz verde para correr,Pista liberada,Autorisation de prendre la piste
+ACH_RACE_LICENSE,description,Complete racing registration.,完成赛车登记。,完成賽車登記。,レースの参加登録を済ませる。,레이싱 참가 등록을 완료하세요.,Completa la inscripción para competir.,Conclua seu cadastro para disputar corridas.,Finalisez votre inscription aux courses.
+ACH_RACE_FIRST_WIN,name,First Across the Line,第一次冲线第一,第一次拿下第一名,最初のトップチェッカー,처음으로 가장 먼저,Primero en cruzar la meta,O primeiro a cruzar a linha,Premier sur la ligne
+ACH_RACE_FIRST_WIN,description,Win your first official race.,取得第一场正式赛车胜利。,贏得第一場正式賽車。,公式レースで初勝利を挙げる。,첫 공식 레이스에서 우승하세요.,Gana tu primera carrera oficial.,Vença sua primeira corrida oficial.,Remportez votre première course officielle.
+ACH_RACE_FIVE_WINS,name,Five Wins on the Track,五次冲线第一,五次衝線第一,五度のトップチェッカー,다섯 번의 1위,Cinco victorias en pista,Cinco vitórias na pista,Cinq victoires sur circuit
+ACH_RACE_FIVE_WINS,description,Win five official races in one campaign.,在一局内取得五场正式赛车胜利。,在同一個存檔中贏得五場正式賽車。,同じセーブで公式レースに5回勝つ。,한 회차에서 공식 레이스 다섯 번을 우승하세요.,Gana cinco carreras oficiales en una partida.,Vença cinco corridas oficiais em uma partida.,Remportez cinq courses officielles dans une même partie.
+ACH_RACING_UPGRADE,name,Back From the Workshop,改好再试,改好再試,改造したらもう一走,손보고 다시 달리기,De vuelta del taller,De volta da oficina,Retour de l’atelier
+ACH_RACING_UPGRADE,description,Complete a vehicle upgrade.,完成一次车辆改装。,完成一次車輛改裝。,車を一度改造する。,차량 개조를 한 번 완료하세요.,Completa una mejora de un vehículo.,Conclua uma melhoria em um veículo.,Améliorez un véhicule.
+ACH_RACE_CHAMPION,name,Qingwan Racing Champion,青湾赛车冠军,青灣賽車冠軍,青湾レース王者,칭완 레이싱 챔피언,Campeón de carreras de Qingwan,Campeão de corrida de Qingwan,Champion des courses de Qingwan
+ACH_RACE_CHAMPION,description,Win the Qingwan racing season championship.,赢得青湾赛车锦标赛赛季总冠军。,贏得青灣賽車錦標賽賽季總冠軍。,青湾レース選手権でシーズン総合優勝する。,칭완 레이싱 챔피언십 시즌 종합 우승을 차지하세요.,Gana el campeonato de la temporada de carreras de Qingwan.,Vença a temporada do campeonato de corridas de Qingwan.,Remportez le championnat de la saison de courses de Qingwan.
+ACH_FOOTBALL_TEAM,name,Five on the Field,五人到齐,五人到齊,五人そろった,다섯 명 다 모였다,Cinco en la cancha,Cinco em campo,Cinq sur le terrain
+ACH_FOOTBALL_TEAM,description,Enter the Qingwan five-a-side league with your own team.,报名青湾五人制联赛并组建自己的队伍。,組建自己的隊伍，報名青灣五人制足球聯賽。,自分のチームを結成し、青湾の5人制サッカーリーグに登録する。,팀을 꾸려 칭완 풋살 리그에 등록하세요.,Forma tu equipo e inscríbelo en la liga de fútbol 5 de Qingwan.,Monte sua equipe e inscreva-a na liga de futebol de cinco de Qingwan.,Composez votre équipe et inscrivez-la à la ligue de foot à cinq de Qingwan.
+ACH_FOOTBALL_WIN,name,Three Points,赢下这一轮,拿下三分,勝ち点3,승점 3점,Tres puntos,Três pontos,Trois points
+ACH_FOOTBALL_WIN,description,Win your first Qingwan five-a-side league match.,在青湾五人制联赛取得第一场胜利。,在青灣五人制足球聯賽贏得第一場比賽。,青湾の5人制サッカーリーグで初勝利を挙げる。,칭완 풋살 리그에서 첫 승리를 거두세요.,Gana tu primer partido en la liga de fútbol 5 de Qingwan.,Vença seu primeiro jogo na liga de futebol de cinco de Qingwan.,Remportez votre premier match dans la ligue de foot à cinq de Qingwan.
+ACH_FOOTBALL_HAT_TRICK,name,Hat-Trick,帽子戏法,帽子戲法,ハットトリック,해트트릭,Triplete,Três gols no mesmo jogo,Le triplé
+ACH_FOOTBALL_HAT_TRICK,description,Score three goals with a single player in an official league match.,在一场正式联赛里由同一名队员打进三球。,在一場正式聯賽中，由同一位球員踢進三球。,公式リーグ戦で同じ選手が3点決める。,공식 리그 경기에서 같은 선수가 세 골을 넣으세요.,Marca tres goles con un mismo jugador en un partido oficial de liga.,Marque três gols com o mesmo jogador em uma partida oficial da liga.,Marquez trois buts avec le même joueur lors d’un match officiel de ligue.
+ACH_FOOTBALL_CHAMPION,name,Qingwan Five-a-Side Champion,青湾五人制冠军,青灣五人制足球冠軍,青湾5人制サッカー王者,칭완 풋살 챔피언,Campeón de fútbol 5 de Qingwan,Campeão de futebol de cinco de Qingwan,Champion de foot à cinq de Qingwan
+ACH_FOOTBALL_CHAMPION,description,Win the Qingwan five-a-side season championship.,赢得青湾五人制联赛赛季总冠军。,贏得青灣五人制足球聯賽賽季總冠軍。,青湾の5人制サッカーリーグでシーズン総合優勝する。,칭완 풋살 리그 시즌 종합 우승을 차지하세요.,Gana el campeonato de la temporada de fútbol 5 de Qingwan.,Vença a temporada da liga de futebol de cinco de Qingwan.,Remportez le championnat de la saison de foot à cinq de Qingwan.
+ACH_DUAL_CHAMPION,name,Two Championship Trophies,两座冠军奖杯,兩座冠軍獎盃,二つの優勝トロフィー,두 개의 우승 트로피,Dos trofeos de campeón,Dois troféus de campeão,Deux trophées de champion
+ACH_DUAL_CHAMPION,description,Win both season championships in the same campaign.,在同一局中同时取得赛车和五人制两类赛季总冠军。,在同一個存檔中同時拿下賽車與五人制足球的賽季總冠軍。,同じセーブでレースと5人制サッカーの両方でシーズン総合優勝する。,한 회차에서 레이싱과 풋살 시즌 종합 우승을 둘 다 차지하세요.,Gana los títulos de temporada de carreras y fútbol 5 en una misma partida.,Vença as temporadas de corrida e futebol de cinco na mesma partida.,"Remportez les deux championnats de saison, en course et en foot à cinq, dans une même partie."

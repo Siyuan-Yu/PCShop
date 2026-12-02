@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -81,11 +82,11 @@ namespace PCShopSell.Game.UI
             chart.DaySelected = selectDay;
             chart.Initialize(cash.IncomeDays, cash.ExpenseDays, from.TotalDays, false, true);
             var heading = Ui.Row(left, 32);
-            Ui.Size(Ui.Label(heading, "门店收支", 18, color: Ui.Accent), 0, 32, 1);
+            Ui.Size(Ui.Label(heading, GameText.Translate("门店收支"), 18, color: Ui.Accent), 0, 32, 1);
             Ui.Size(Ui.Button(heading, "总账分类明细", () => OpenEconomicCashSources(cash, from, to), 15), 132, 30);
             var headers = Ui.Row(left, 30, 4);
             Ui.Trim(headers, "ReportHeadingRule", Ui.FlatWellEdge, 0);
-            Ui.Size(Ui.Label(headers, "门店", 15, color: Ui.Dim), 0, 30, 1);
+            Ui.Size(Ui.Label(headers, GameText.Translate("门店"), 15, color: Ui.Dim), 0, 30, 1);
             foreach (var name in new[] { "收入", "总支出", "现金差额" }) ReportCell(headers, name, 108, Ui.Dim);
             var reports = S.AssetStoreReports(from, to);
             Transform list = left;

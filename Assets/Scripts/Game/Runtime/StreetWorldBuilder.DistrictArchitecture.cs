@@ -388,7 +388,7 @@ namespace PCShopSell.Game.Runtime
             detail.Box(new Vector3(0,signY,-.15f),new Vector3(signWidth,signHeight,.22f),tailor?wood:fascia);
             Prims.SignText(root,p.Name,new Vector3(0,signY,-.27f),signWidth*.94f,tailor||gardenRetail?.29f:.54f,ArtDirection.Cream);
             if(p.Kind==PlaceKind.Agency)
-                Prims.SignText(root,_city.AgencyCoverageName(p)+" · 租售办理",new Vector3(0,2.19f,-.29f),w*.6f,.32f,ArtDirection.Cream);
+                Prims.SignText(root,() => GameText.Format("{0} · 租售办理", GameText.Translate(_city.AgencyCoverageName(p))),new Vector3(0,2.19f,-.29f),w*.6f,.32f,ArtDirection.Cream);
             if(p.Business==GameSession.HospitalBusiness)
             {
                 var red=Mats.Lit(ArtDirection.Clay);

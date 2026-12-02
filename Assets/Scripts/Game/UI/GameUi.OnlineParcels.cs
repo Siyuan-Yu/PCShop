@@ -80,7 +80,7 @@ namespace PCShopSell.Game.UI
             {
                 var e = entry;
                 int n = NumberOf(e);
-                var row = Ui.Row(list, 62, 10);
+                var row = Ui.Row(list, e.Kind == ParcelKind.Furniture ? 130 : 80, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 if (n > 0) Ui.StylePaperRow(row.gameObject.AddComponent<Image>());
                 CompactProduct(row, e.Key, e.Name, e.Kg, e.Detail, false, e.Single ? GameText.Translate("穿戴物品，不计背包负重") : null,

@@ -57,7 +57,7 @@ namespace PCShopSell.Game.UI
 
             var head = Ui.Row(side, 34, 8);
             Ui.Size(Ui.Label(head, picked.Count == 0 ? "<b>待下单</b>　还是空的" : $"<b>待下单</b>　{picked.Count} 样 · {space:0.#} 格", 20, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
-            if (picked.Count > 0) Ui.Size(Ui.Button(head, "清空", () => { _cart.Clear(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 64, 30);
+            if (picked.Count > 0) Ui.Size(Ui.Button(head, GameText.Translate("清空"), () => { _cart.Clear(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 64, 30);
             RectTransform picks = GoodsList(side, 120);
             if (picked.Count == 0) Para(picks, "拖动滑杆或输入数量。\n次日 10:00 统一送到收货点。", 16, Ui.Dim);
             foreach (var item in picked)
@@ -68,13 +68,13 @@ namespace PCShopSell.Game.UI
                 var label = Ui.Label(row, $"{part.Name} <color=#80551F>×{item.count}</color>\n<size=15><color=#655E52>{item.price * item.count}</color></size>", 17, TextAnchor.MiddleLeft);
                 label.verticalOverflow = VerticalWrapMode.Truncate;
                 Ui.Size(label, -1, -1, 1);
-                Ui.Size(Ui.Button(row, "移除", () => { _cart.Remove(part.Id); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
+                Ui.Size(Ui.Button(row, GameText.Translate("移除"), () => { _cart.Remove(part.Id); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
             }
             Ui.Size(Ui.Label(side, $"送到 {S.CourierDestName(destination)}　运费 {Online1788.ShippingFee}", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 28);
             var couponDiscount = S.EventProcurementCouponQuote(total - Online1788.ShippingFee, destination == null);
             if (couponDiscount.IsPositive) Ui.Size(Ui.Label(side, "采购券 −¥500 · 取消后不退券", 15, TextAnchor.MiddleLeft, Ui.Good), -1, 28);
             Ui.Size(Ui.Label(side, $"合计 <b><color=#80551F>{total - couponDiscount}</color></b>", 28, TextAnchor.MiddleRight), -1, 40);
-            var order = Ui.Button(side, "下单", () =>
+            var order = Ui.Button(side, GameText.Translate("下单"), () =>
             {
                 var lines = _cart.Where(kv => kv.Value > 0).Select(kv => (PartCatalog.Get(kv.Key), kv.Value)).ToList();
                 void Place()

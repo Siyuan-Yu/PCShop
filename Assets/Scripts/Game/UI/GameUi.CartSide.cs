@@ -92,24 +92,25 @@ namespace PCShopSell.Game.UI
 
             if (kind == "furn" && FurnitureCatalog.Get(id) is FurnitureDef furniture)
             {
-                use = furniture.Description;
-                if (id == FurnitureCatalog.HomeWorkbench) facts.Add("配送至所选住宅");
-                else if (furniture.IsHeavy) facts.Add("需用货车运送");
+                use = GameText.Translate(furniture.Description);
+                if (id == FurnitureCatalog.HomeWorkbench) facts.Add(GameText.Translate("配送至所选住宅"));
+                else if (furniture.IsHeavy) facts.Add(GameText.Translate("需用货车运送"));
 
                 facts.Add(furniture.Slot == FurnitureSlot.Wall
-                    ? $"墙面摆放 · 宽 {furniture.Width:0.##} 米"
-                    : $"地面摆放 · 宽 {furniture.Width:0.##} × 深 {furniture.Depth:0.##} 米");
+                    ? GameText.Format("墙面摆放 · 宽 {0:0.##} 米", furniture.Width)
+                    : GameText.Format("地面摆放 · 宽 {0:0.##} × 深 {1:0.##} 米", furniture.Width, furniture.Depth));
                 var shops = FurnitureShops.For(furniture);
                 if (shops.Length > 0)
-                    facts.Add("适用店型　" + (shops.Length == FurnitureShops.AllKinds.Length ? "所有店型" : string.Join("、", shops)));
+                    facts.Add(GameText.Format("适用店型　{0}", shops.Length == FurnitureShops.AllKinds.Length
+                        ? GameText.Translate("所有店型") : string.Join(GameText.Translate("、"), shops.Select(GameText.Translate))));
 
-                if (furniture.Appeal > 0 && !use.Contains("客流") && !use.Contains("睡眠"))
-                    facts.Add(furniture.ForShop ? "摆放后可提升门店客流" : "摆在住处可略微提高睡眠质量");
+                if (furniture.Appeal > 0 && !furniture.Description.Contains("客流") && !furniture.Description.Contains("睡眠"))
+                    facts.Add(GameText.Translate(furniture.ForShop ? "摆放后可提升门店客流" : "摆在住处可略微提高睡眠质量"));
             }
             else if ((kind == "part" || kind == "") && PartCatalog.Exists(id))
             {
                 var part = PartCatalog.Get(id);
-                use = part.Category switch
+                use = GameText.Translate(part.Category switch
                 {
                     PartCategory.Cpu => "用于装机，需选用同接口的主板。",
                     PartCategory.Motherboard => "用于连接整机配件，需选用同接口的 CPU。",
@@ -117,31 +118,31 @@ namespace PCShopSell.Game.UI
                     PartCategory.Gpu => "整机装配需要一张显卡。选电源时要计入显卡和 CPU 的功耗。",
                     PartCategory.Storage => "整机装配需要一块硬盘，用于存放系统和数据。",
                     _ => "为整机供电。额定功率至少应覆盖 CPU 与显卡功耗之和，再留出 100 瓦。"
-                };
-                facts.Add($"{PartCatalog.CategoryName(part.Category)} · {PartCatalog.TierName(part.Tier)}");
-                if (!string.IsNullOrEmpty(part.Socket)) facts.Add("接口 " + part.Socket);
+                });
+                facts.Add(GameText.Translate(PartCatalog.CategoryName(part.Category)) + " · " + GameText.Translate(PartCatalog.TierName(part.Tier)));
+                if (!string.IsNullOrEmpty(part.Socket)) facts.Add(GameText.Format("接口 {0}", part.Socket));
                 if (part.Watts > 0)
-                    facts.Add((part.Category == PartCategory.PowerCase ? "额定功率 " : "功耗 ") + part.Watts + " 瓦");
+                    facts.Add(GameText.Format(part.Category == PartCategory.PowerCase ? "额定功率 {0} 瓦" : "功耗 {0} 瓦", part.Watts));
             }
             else if (kind == "outfit" && Outfits.Get(id) is OutfitDef outfit)
             {
-                use = outfit.Description + "\n购买后在个人衣柜中换穿。";
-                facts.Add($"适温 {outfit.ComfortMinC:0.#}—{outfit.ComfortMaxC:0.#}℃ · 魅力 +{outfit.CharmBonus}");
+                use = GameText.Translate(outfit.Description) + "\n" + GameText.Translate("购买后在个人衣柜中换穿。");
+                facts.Add(GameText.Format("适温 {0:0.#}—{1:0.#}℃ · 魅力 +{2}", outfit.ComfortMinC, outfit.ComfortMaxC, outfit.CharmBonus));
             }
             else if ((kind is "gift" or "wholesale" or "expo" || key == "rice")
                 && Gifts.Get(key == "rice" ? "produce:rice" : id) is GiftDef goods)
             {
-                use = goods.Description;
+                use = GameText.Translate(goods.Description);
                 var ingredient = Ingredients.GetRiceCookerRecipe(goods.IngredientId);
-                if (ingredient != null) facts.Add("电饭锅食谱　" + ingredient.DishName);
-                if (goods.ShelfDays > 0) facts.Add($"保鲜 {goods.ShelfDays} 天");
-                if (ShelfKinds.ForGift(goods.Id) is ShelfKind shelf) facts.Add("货架品类　" + shelf.Name);
-                if (kind == "expo") facts.Add("本届每款限购 5 件");
+                if (ingredient != null) facts.Add(GameText.Format("电饭锅食谱　{0}", GameText.Translate(ingredient.DishName)));
+                if (goods.ShelfDays > 0) facts.Add(GameText.Format("保鲜 {0} 天", goods.ShelfDays));
+                if (ShelfKinds.ForGift(goods.Id) is ShelfKind shelf) facts.Add(GameText.Format("货架品类　{0}", GameText.Translate(shelf.Name)));
+                if (kind == "expo") facts.Add(GameText.Translate("本届每款限购 5 件"));
             }
 
-            string summary = "单价 " + price;
-            if (kg > 0) summary += $" · 每件 {kg:0.###} 千克";
-            if (minimumOrder > 1) summary += $" · {minimumOrder} 件起订";
+            string summary = GameText.Format("单价 {0}", price);
+            if (kg > 0) summary += " · " + GameText.Format("每件 {0:0.###} 千克", kg);
+            if (minimumOrder > 1) summary += " · " + GameText.Format("{0} 件起订", minimumOrder);
 
             OpenWindow("商品详情", 570, 340, w =>
             {
@@ -150,11 +151,11 @@ namespace PCShopSell.Game.UI
                 var caption = Ui.Rect(header, "ProductCaption");
                 Ui.Size(caption, 0, -1, 1);
                 Ui.VList(caption, 4, 0).childAlignment = TextAnchor.MiddleLeft;
-                Para(caption, name, 25).fontStyle = FontStyle.Bold;
+                Para(caption, GameText.Translate(name), 25).fontStyle = FontStyle.Bold;
                 Para(caption, summary, 17, Ui.Good);
                 if (!string.IsNullOrWhiteSpace(use)) Para(w.Content, use, 20);
                 if (facts.Count > 0) Para(w.Content, string.Join("\n", facts), 17, Ui.Dim);
-                if (!string.IsNullOrEmpty(warning)) Para(w.Content, warning, 17, Ui.Warn);
+                if (!string.IsNullOrEmpty(warning)) Para(w.Content, GameText.Translate(warning), 17, Ui.Warn);
             }, allowDuringOpeningMeal: true, fitContent: true, animateOpen: false);
         }
 
@@ -186,7 +187,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
             if (!line.HomeDeliveryOnly)
                 HoldButton(w, row, moveText, Ui.ButtonBg, moveMax, line.ByWeight ? "千克" : "件", move, 78, refreshQuantity: true);
-            Ui.Size(Ui.Button(row, "移除", () =>
+            Ui.Size(Ui.Button(row, GameText.Translate("移除"), () =>
             {
                 if (remove(amount)) w.RequestQuantityRebuild(false);
             }, 15, Ui.ButtonSecondary), 58, 34);
@@ -198,7 +199,7 @@ namespace PCShopSell.Game.UI
             int kinds = S.Cart.Count;
             Ui.Size(Ui.Label(head, kinds == 0 ? "<b>购物车</b>　还是空的"
                 : $"<b>购物车</b>　{kinds} 样 · {S.CartKg:0.##} 千克", 20, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
-            if (kinds > 0) Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); RefreshCart(); }, 15, Ui.ButtonSecondary), 64, 30);
+            if (kinds > 0) Ui.Size(Ui.Button(head, GameText.Translate("清空"), () => { S.ClearCart(); RefreshCart(); }, 15, Ui.ButtonSecondary), 64, 30);
 
             bool physical = S.Cart.Any(l => !l.Registered);
             double truckKg = S.CartTruckKg;
@@ -222,7 +223,7 @@ namespace PCShopSell.Game.UI
                             Ui.BodyTextSize, TextAnchor.MiddleLeft);
                         label.verticalOverflow = VerticalWrapMode.Truncate;
                         Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
-                        Ui.Size(Ui.Button(row, "移除", () =>
+                        Ui.Size(Ui.Button(row, GameText.Translate("移除"), () =>
                         {
                             if (S.RemoveFromCart(line.Key, line.Amount)) RefreshCart();
                         }, 15, Ui.ButtonSecondary), 58, 34);
@@ -250,7 +251,7 @@ namespace PCShopSell.Game.UI
                     var destRow = Ui.Row(side, 34, 8);
                     if (truckKg > 1e-9)
                     {
-                        Ui.Size(Ui.Label(destRow, "送到", 16, TextAnchor.MiddleLeft, Ui.Dim), 40);
+                        Ui.Size(Ui.Label(destRow, GameText.Translate("送到"), 16, TextAnchor.MiddleLeft, Ui.Dim), 40);
                         Ui.Size(CourierDestinationButton(destRow, w, quote.destination, 15, quote.residence, RefreshCart), -1, 32, 1);
                         Ui.Size(Ui.Label(destRow, $"约 {quote.minutes} 分钟", 14, TextAnchor.MiddleRight, Ui.Dim), 80);
                     }

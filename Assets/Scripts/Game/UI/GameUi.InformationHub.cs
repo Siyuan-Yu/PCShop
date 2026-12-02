@@ -32,7 +32,7 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < names.Length; i++)
                 {
                     int target = i;
-                    Ui.Tab(tabs, GameText.Translate(names[i]), () => SwitchTab(target), tab == i).name = "MarketTab_" + i;
+                    Ui.Tab(tabs, GameText.Translate(names[i]), () => SwitchTab(target), tab == i, 220).name = "MarketTab_" + i;
                 }
                 Ui.Size(Ui.Rect(tabs, "MarketTabSpacer"), 0, 38, 1);
                 Ui.Size(Ui.Button(tabs, GameText.Translate("订阅物价信息"), OpenMarketPriceSubscriptions, 16), 166, 34).name = "MarketOpenPriceSubscriptions";
@@ -97,7 +97,7 @@ namespace PCShopSell.Game.UI
             var header = Ui.Row(w.Content, 38, 12);
             var tabs = Ui.Size(Ui.Row(header, 38, 6), 0, 38, 1);
             void Tab(string id, string title, Action open)
-            { Ui.Tab(tabs, GameText.Translate(title), open, selected == id, 108).name = "PeopleTab_" + id; }
+            { Ui.Tab(tabs, GameText.Translate(title), open, selected == id, 182).name = "PeopleTab_" + id; }
             Tab("contacts", "通讯录", OpenContactsPanel);
             Tab("relations", "关系图", OpenRelationsPanel);
             if (_peopleReturnPhone != null && !_peopleReturnPhone.Closed)

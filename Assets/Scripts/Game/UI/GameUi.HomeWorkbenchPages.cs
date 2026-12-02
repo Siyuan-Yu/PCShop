@@ -7,6 +7,7 @@ using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace PCShopSell.Game.UI
             var middle = WbColumn(columns, "WorkbenchShopSettings", .9f);
             var right = WbColumn(columns, "WorkbenchShopPricing", 1.4f);
             var sim = shop.Sim;
-            WbHeading(middle, S.ShopTitle(shop), 21);
+            WbHeading(middle, S.ShopTitle(shop,GameText.Render), 21);
             var badges = Ui.Row(middle, 24, 8); WbChip(badges, sim.IsOpen ? "营业中" : "休息", sim.IsOpen ? 'g' : 'n');
             if (!S.IsOwnedVenue(shop.Place) && WbStockCount(shop) == 0) WbChip(badges,"缺货",'r');
             var settings = WbScroll(middle, "WorkbenchShopSettingsList");
@@ -43,7 +44,8 @@ namespace PCShopSell.Game.UI
             WbStat(overview,"今日收入",S.GetCityFinance(S.Clock.Today,S.Clock.Today,shop.Place.Id).Sales.ToString(),null,15);
             WbStat(overview,"近7日收支差额",S.GetCityFinance(new GameDate(Math.Max(0,S.Clock.Today.TotalDays-6)),S.Clock.Today,shop.Place.Id).OperatingNet.ToString(),null,15);
             int tasks=S.ShopEventTasks.Count(t=>t.ShopId==shop.Place.Id);
-            WbStat(overview,"待处理",tasks>0?tasks+" 项事件":WbStockCount(shop)==0?"库存已空":"暂无",null,15);
+            WbStat(overview,"待处理",tasks>0?GameText.Format("{0} 项事件",tasks)
+                :GameText.Translate(WbStockCount(shop)==0?"库存已空":"暂无"),null,15);
             if (S.IsOwnedVenue(shop.Place))
             {
                 WbLink(settings,"服务价格、营业与值守",()=>OpenVenueManagement(shop.Place),"WorkbenchVenue");
@@ -57,29 +59,31 @@ namespace PCShopSell.Game.UI
             int closeHour=sim.AllDay?ShopSimulation.DefaultCloseMinute/60:sim.CloseMinute/60%24;
             Ui.Size(Ui.Choice(hours,options,openHour,i=>{S.SetWorkbenchHours(shop.Place.Id,i,closeHour,false);w.RequestRebuild();}),86,32).name="WorkbenchOpenHour";
             Ui.Size(Ui.Choice(hours,options,closeHour,i=>{S.SetWorkbenchHours(shop.Place.Id,openHour,i,false);w.RequestRebuild();}),86,32).name="WorkbenchCloseHour";
-            Ui.Size(Ui.Button(hours,sim.AllDay?"不限时 ✓":"不限时",()=>{S.SetWorkbenchHours(shop.Place.Id,openHour,closeHour,!sim.AllDay);w.RequestRebuild();},14),0,32,1).name="WorkbenchAllDay";
-            var markup=Ui.Row(operations,34,6);Ui.Size(Ui.Label(markup,"统一加价",15),0,32,1);
+            Ui.Size(Ui.Button(hours,GameText.Translate("不限时")+(sim.AllDay?" ✓":""),()=>{S.SetWorkbenchHours(shop.Place.Id,openHour,closeHour,!sim.AllDay);w.RequestRebuild();},14),0,32,1).name="WorkbenchAllDay";
+            var markup=Ui.Row(operations,34,6);Ui.Size(Ui.Label(markup,GameText.Translate("统一加价"),15),0,32,1);
             void Markup(double delta){S.SetWorkbenchMarkup(shop.Place.Id,Math.Max(ShopSettings.MinMarkup,Math.Min(ShopSettings.MaxMarkup,sim.Markup+delta)));w.RequestRebuild();}
             Ui.Size(Ui.Button(markup,"−",()=>Markup(-.05),19),30,30).name="WorkbenchMarkupMinus_"+shop.Place.Id;
             Ui.Size(Ui.Label(markup,sim.Markup.ToString("0.00")+"×",16,TextAnchor.MiddleCenter),66,30).name="WorkbenchMarkup_"+shop.Place.Id;
             Ui.Size(Ui.Button(markup,"+",()=>Markup(.05),19),30,30).name="WorkbenchMarkupPlus_"+shop.Place.Id;
             var team=Section("WorkbenchShopTeam","员工与进货员");
             var staff=S.Employees.Where(e=>e.Shop==shop).ToArray();
-            WbText(team,"员工 "+staff.Length+" 人 · 进货员 "+(staff.Any(e=>e.Role==EmployeeRole.Buyer)?"已安排":"未指定"),15);
-            foreach(var employee in staff) WbText(team,employee.Person.Name+" · "+GameSession.RoleName(employee.Role)+" · "+S.EmployeeStatus(employee),14,WbDim);
+            WbText(team,GameText.Format("员工 {0} 人 · 进货员 {1}",staff.Length,
+                GameText.Translate(staff.Any(e=>e.Role==EmployeeRole.Buyer)?"已安排":"未指定")),15);
+            foreach(var employee in staff) WbText(team,GameText.Translate(employee.Person.Name)+" · "
+                +GameText.Translate(GameSession.RoleName(employee.Role))+" · "+GameText.Translate(S.EmployeeStatus(employee)),14,WbDim);
             WbLink(team,"员工与排班",OpenEmployeesPanel,"WorkbenchShopStaff",32);
             WbLink(team,"进货员与记录",()=>OpenShopBuyers(shop),"WorkbenchShopBuyers",32);
             var receipt=S.LatestShopPurchaseReceipt(shop.Place.Id);
-            WbText(team,"最近到货 · "+ArrivalText(receipt),14,WbDim);
+            WbText(team,GameText.Format("最近到货 · {0}",GameText.Translate(ArrivalText(receipt))),14,WbDim);
             var orders=Section("WorkbenchShopOrders","订单与装机");
-            Ui.Size(Ui.Button(orders,"自动装机  "+(shop.AutoBuild?"开 ✓":"关"),()=>{S.ToggleAutoBuildAt(shop);w.RequestRebuild();},15),-1,32).name="WorkbenchAutoBuild_"+shop.Place.Id;
-            WbLink(orders,"订单 "+sim.Orders.Count+" 单  ›",()=>OpenWorkbenchOrders(shop),"WorkbenchOrders_"+shop.Place.Id,32);
+            Ui.Size(Ui.Button(orders,GameText.Translate("自动装机")+"  "+GameText.Translate(shop.AutoBuild?"开 ✓":"关"),()=>{S.ToggleAutoBuildAt(shop);w.RequestRebuild();},15),-1,38).name="WorkbenchAutoBuild_"+shop.Place.Id;
+            WbLink(orders,GameText.Format("订单 {0} 单",sim.Orders.Count)+"  ›",()=>OpenWorkbenchOrders(shop),"WorkbenchOrders_"+shop.Place.Id,32);
 
             WbHeading(right,"货架与定价",21);
-            var heading=Ui.Row(right,30,8);Ui.Size(Ui.Label(heading,"商品",14,color:WbDim),0,30,1);
-            Ui.Size(Ui.Label(heading,"陈列 / 库存",14,TextAnchor.MiddleRight,WbDim),84,30);
-            Ui.Size(Ui.Label(heading,"售价",14,TextAnchor.MiddleCenter,WbDim),154,30);
-            Ui.Size(Ui.Label(heading,"购买欲望",14,TextAnchor.MiddleRight,WbDim),78,30);
+            var heading=Ui.Row(right,38,8);Ui.Size(Ui.Label(heading,GameText.Translate("商品"),14,color:WbDim),0,38,1);
+            Ui.Size(Ui.Label(heading,GameText.Translate("陈列 / 库存"),14,TextAnchor.MiddleRight,WbDim),94,38);
+            Ui.Size(Ui.Label(heading,GameText.Translate("售价"),14,TextAnchor.MiddleCenter,WbDim),154,38);
+            Ui.Size(Ui.Label(heading,GameText.Translate("购买欲望"),14,TextAnchor.MiddleRight,WbDim),92,38);
             var shelf=WbScroll(right,"WorkbenchShelfPriceList");
             int count=0;
             foreach(var kind in ShelfKinds.All)
@@ -99,9 +103,10 @@ namespace PCShopSell.Game.UI
                 }
             }
             if(count==0) WbText(shelf,"尚未陈列商品",17,WbDim);
-            var back=sim.Stock.GoodsLines().Select(l=>Gifts.Get(l.Key).Name+" "+l.Value).Concat(sim.Stock.Lines().Select(l=>l.Part.Name+" "+l.Count)).ToArray();
+            var back=sim.Stock.GoodsLines().Select(l=>GameText.Translate(Gifts.Get(l.Key).Name)+" "+l.Value)
+                .Concat(sim.Stock.Lines().Select(l=>GameText.Translate(l.Part.Name)+" "+l.Count)).ToArray();
             var warehouse=WbScroll(right,"WorkbenchWarehouse");Ui.Size(warehouse.parent.parent.GetComponent<RectTransform>(),-1,72).GetComponent<LayoutElement>().flexibleHeight=0;
-            WbText(warehouse,"后仓库存："+(back.Length==0?"空":string.Join(" / ",back)),14,WbDim);
+            WbText(warehouse,GameText.Format("后仓库存：{0}",back.Length==0?GameText.Translate("空"):string.Join(" / ",back)),14,WbDim);
             var purchase=Ui.Row(right,46,8);WbFlex(purchase);
             WbAction(purchase,"本店采购",()=>OpenCityProcurementFor(shop),"WorkbenchShopProcurement",170,true,44);
         }
@@ -110,20 +115,20 @@ namespace PCShopSell.Game.UI
             (long min,long max) range,Func<long,double> intent,Func<long,bool> apply)
         {
             var row=Ui.Row(parent,66,8);row.name=name;WbDivider(row);
-            Ui.Size(Bold(Ui.Label(row,title,16)),0,-1,1);Ui.Size(Ui.Label(row,stock,15,TextAnchor.MiddleRight),84,-1);
+            Ui.Size(Bold(Ui.Label(row,GameText.Translate(title),16)),0,-1,1);Ui.Size(Ui.Label(row,stock,15,TextAnchor.MiddleRight),94,-1);
             var step=Ui.Row(row,34,3);Ui.Size(step,154,34,0);
             step.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight=false;
             Text value=null,intentText=null;Image bar=null;
-            void Refresh(){long current=price();value.text="¥"+current.ToString("N0");double chance=intent(current);intentText.text=chance>=.65?"高":chance>=.35?"中":"低";bar.color=chance>=.65?Ui.Good:chance>=.35?Ui.ButtonHot:Ui.Warn;bar.rectTransform.anchorMax=new Vector2((float)Math.Max(.05,Math.Min(1,chance)),1);}
+            void Refresh(){long current=price();value.text="¥"+current.ToString("N0");double chance=intent(current);intentText.text=GameText.Translate(chance>=.65?"高":chance>=.35?"中":"低");bar.color=chance>=.65?Ui.Good:chance>=.35?Ui.ButtonHot:Ui.Warn;bar.rectTransform.anchorMax=new Vector2((float)Math.Max(.05,Math.Min(1,chance)),1);}
             void Change(int direction){long current=price();long next=Math.Max(range.min,Math.Min(range.max,current+direction));if(next!=current&&apply(next)){Refresh();}else if(next!=current)w.RequestRebuild();}
             var minus=Ui.Size(Ui.Button(step,"−",()=>Change(-1),19),30,32);minus.name=name+"_Minus";
             value=Ui.Size(Ui.Label(step,"",16,TextAnchor.MiddleCenter),88,32);value.name=name+"_Price";
             var plus=Ui.Size(Ui.Button(step,"+",()=>Change(1),19),30,32);plus.name=name+"_Plus";
             foreach(var b in new[]{minus,plus}){var repeat=b.GetComponent<HoldRepeat>();repeat.Owner=w;repeat.Key=name+b.name;}
-            var desire=Ui.Row(row,26,5);Ui.Size(desire,78,26,0);
+            var desire=Ui.Row(row,26,5);Ui.Size(desire,92,26,0);
             desire.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight=false;
             var track=Ui.Panel(desire,"IntentTrack",Ui.FlatBand);Ui.Size(track,0,5,1);bar=Ui.Panel(track.transform,"Intent",Ui.Good);bar.rectTransform.Fill();bar.raycastTarget=false;
-            intentText=Ui.Size(Ui.Label(desire,"",14,TextAnchor.MiddleRight),20,24);Refresh();
+            intentText=Ui.Size(Ui.Label(desire,"",14,TextAnchor.MiddleRight),46,24);Refresh();
         }
 
         private void OpenWorkbenchCooperation()
@@ -171,11 +176,11 @@ namespace PCShopSell.Game.UI
             var right=Ui.Rect(row,"WorkbenchFinanceRight");Ui.Size(right,0,-1,1.2f);Ui.VList(right,12,0);
             var assets=WbColumn(right,"WorkbenchAssetList",1.2f);WbHeading(assets,"资产与住处");
             var list=WbScroll(assets,"WorkbenchAssetRows");
-            WbTable(list,new[]{"物业","产权","周租金","押金"},new[]{64f,96f,96f},true);
-            foreach(var shop in S.MyShops) WbTable(list,new[]{S.ShopTitle(shop),shop.OwnsProperty?"自有":"租赁",shop.OwnsProperty?"—":shop.Lease?.Rent.ToString()??"—",shop.OwnsProperty?"—":shop.Lease?.Deposit.ToString()??"—"},new[]{64f,96f,96f},height:40);
-            WbTable(list,new[]{S.HomeTitle,"住处",S.CurrentHomeRent.ToString(),"—"},new[]{64f,96f,96f},height:40);
+            WbTable(list,new[]{"物业","产权","周租金","押金"},new[]{88f,96f,96f},true);
+            foreach(var shop in S.MyShops) WbTable(list,new[]{S.ShopTitle(shop,GameText.Render),GameText.Translate(shop.OwnsProperty?"自有":"租赁"),shop.OwnsProperty?"—":shop.Lease?.Rent.ToString()??"—",shop.OwnsProperty?"—":shop.Lease?.Deposit.ToString()??"—"},new[]{88f,96f,96f},height:40);
+            WbTable(list,new[]{GameText.Translate(S.HomeTitle),GameText.Translate("住处"),S.CurrentHomeRent.ToString(),"—"},new[]{88f,96f,96f},height:40);
             var links=Ui.Row(assets,32,6);WbAction(links,"物业与资产",OpenCityProperties,"WorkbenchProperties",128);
-            WbAction(links,"载具 · "+S.CurrentVehicle.Name,OpenFleetPanel,"WorkbenchVehicles",156);
+            WbAction(links,GameText.Format("载具 · {0}",GameText.Translate(S.CurrentVehicle.Name)),OpenFleetPanel,"WorkbenchVehicles",156);
             WbAction(links,"更多资产 ›",()=>OpenWorkbenchAssetLinks(),"WorkbenchAssets",128);
             var debt=WbColumn(right,"WorkbenchDebtList",.8f);WbHeading(debt,"借款与到期");
             var loans=WbScroll(debt,"WorkbenchLoanRows");bool first=true;
@@ -203,30 +208,34 @@ namespace PCShopSell.Game.UI
         {
             var row=Ui.Row(parent,-1,16);Ui.Size(row).GetComponent<LayoutElement>().flexibleHeight=1;
             var contacts=WbColumn(row,"WorkbenchContactsBody",1.38f);
-            var head=Ui.Row(contacts,36,10);Ui.Size(Bold(Ui.Label(head,"通讯录",21)),0,34,1);
-            var input=Ui.Size(Ui.TextInput(head,_wbContactSearch,"搜索姓名",null),210,34);input.name="WorkbenchContactSearch";
+            var head=Ui.Row(contacts,36,10);Ui.Size(Bold(Ui.Label(head,GameText.Translate("通讯录"),21)),0,34,1);
+            var input=Ui.Size(Ui.TextInput(head,_wbContactSearch,GameText.Translate("搜索姓名"),null),210,34);input.name="WorkbenchContactSearch";
             var list=WbScroll(contacts,"WorkbenchContactList");
             void Populate()
             {
                 Ui.Clear(list);bool highlighted=false;
-                foreach(var contact in S.SavedConversationContacts().Where(c=>string.IsNullOrEmpty(_wbContactSearch)||c.Name.IndexOf(_wbContactSearch,StringComparison.OrdinalIgnoreCase)>=0))
+                bool Matches(string name) => string.IsNullOrEmpty(_wbContactSearch)
+                    || name.IndexOf(_wbContactSearch,StringComparison.OrdinalIgnoreCase)>=0
+                    || GameText.Translate(name).IndexOf(_wbContactSearch,StringComparison.OrdinalIgnoreCase)>=0;
+                foreach(var contact in S.SavedConversationContacts().Where(c=>Matches(c.Name)))
                 {
                     string id=contact.Id;
-                    var person=PersonSummary(list,id,PersonNameWithKolBadge(id,contact.Name),contact.Role,64,()=>OpenCityPersonProfile(id),ink:WbInk,muted:WbDim);
+                    var person=PersonSummary(list,id,PersonNameWithKolBadge(id,GameText.Translate(contact.Name)),ProfileRoleText(contact.Role),64,()=>OpenCityPersonProfile(id),ink:WbInk,muted:WbDim);
                     person.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight=false;
-                    WbChip(person,Npcs.LevelName(S.Relation(id))+" "+S.Relation(id));
+                    WbChip(person,GameText.Translate(Npcs.LevelName(S.Relation(id)))+" "+S.Relation(id));
                     bool urgent=!highlighted&&id=="landlady"&&
                         (S.EventBills.Any(b=>!b.Settled&&b.Day<=S.Clock.Today.TotalDays&&(b.Kind??"").Contains("rent"))
                         || (S.PendingEvent?.Title??"").Contains("租"));
                     WbAction(person,"打电话",()=>OpenPersonDialogue(id,remote:true),"WorkbenchKnownContact_"+id,96,urgent,36);if(urgent)highlighted=true;
                 }
                 WbHeading(list,"员工",18);
-                foreach(var worker in S.Employees.Where(e=>string.IsNullOrEmpty(_wbContactSearch)||e.Person.Name.IndexOf(_wbContactSearch,StringComparison.OrdinalIgnoreCase)>=0))
+                foreach(var worker in S.Employees.Where(e=>Matches(e.Person.Name)))
                 {
                     var employee=worker;string id=S.PersonIdOf(worker.Person);
-                    var person=PersonSummary(list,id,employee.Person.Name,GameSession.RoleName(employee.Role)+" · "+S.EmployeeStatus(employee),64,ink:WbInk,muted:WbDim);
+                    var person=PersonSummary(list,id,GameText.Translate(employee.Person.Name),
+                        GameText.Translate(GameSession.RoleName(employee.Role))+" · "+GameText.Translate(S.EmployeeStatus(employee)),64,ink:WbInk,muted:WbDim);
                     person.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight=false;
-                    Ui.Size(Ui.Button(person,"打电话",()=>OpenPersonDialogue(id,remote:true),16,Ui.ButtonSecondary,S.RemoteConversationBlocker(id)==null),96,36).name="WorkbenchContact_"+employee.Person.Id;
+                    Ui.Size(Ui.Button(person,GameText.Translate("打电话"),()=>OpenPersonDialogue(id,remote:true),16,Ui.ButtonSecondary,S.RemoteConversationBlocker(id)==null),112,40).name="WorkbenchContact_"+employee.Person.Id;
                 }
                 if(!S.Employees.Any())WbText(list,"尚无员工",16,WbDim);
             }

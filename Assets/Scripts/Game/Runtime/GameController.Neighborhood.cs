@@ -136,13 +136,15 @@ namespace PCShopSell.Game
                     {
                         Prims.Shape(PrimitiveType.Sphere,view.transform,"Lamp"+i,new Vector3(-1.7f+i*1.7f,2,0),Vector3.one*.65f,Mats.Glow(ArtDirection.Clay,new Color(1,.5f,.1f)));
                         Prims.Box(view.transform,"SquareLamp"+i,new Vector3(-1.7f+i*1.7f,2,0),new Vector3(.55f,.85f,.55f),_communityPaperLight);
-                        Prims.SignText(view.transform,"挂灯位"+(i+1),new Vector3(-1.7f+i*1.7f,.7f,0),1.5f,.22f,ArtDirection.Cream);
+                        int slot = i + 1;
+                        Prims.SignText(view.transform,() => GameText.Format("挂灯位 {0}", slot),new Vector3(-1.7f+i*1.7f,.7f,0),1.5f,.22f,ArtDirection.Cream);
                     }
                     Prims.Box(view.transform,"CraftTable",new Vector3(0,.5f,1.3f),new Vector3(2,.9f,.6f),Mats.Lit(ArtDirection.Sage));
                     for(int i=0;i<4;i++)
                     {
                         Prims.Shape(PrimitiveType.Sphere,view.transform,"FestivalDecoration"+i,new Vector3(-3+i*2,3.4f,1.8f),Vector3.one*.4f,Mats.Glow(ArtDirection.Clay,new Color(1,.55f,.1f)));
-                        Prims.SignText(view.transform,"灯谜"+(i%3+1),new Vector3(-3+i*2,2.9f,1.8f),1,.2f,ArtDirection.Cream);
+                        int riddle = i % 3 + 1;
+                        Prims.SignText(view.transform,() => GameText.Format("灯谜 {0}", riddle),new Vector3(-3+i*2,2.9f,1.8f),1,.2f,ArtDirection.Cream);
                     }
                     Prims.SignText(view.transform,"花灯会 · 猜谜／做灯／逛摊",new Vector3(0,3.1f,0),5,.35f,ArtDirection.Cream);
                 }

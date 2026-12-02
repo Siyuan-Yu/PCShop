@@ -13,7 +13,21 @@ namespace PCShopSell.Core.Session
     [Serializable] public sealed class FishingState
     {
         public const double BiteWindowSeconds = 3;
-        public string ActivityId, PendingFishId, Message;
+        public string ActivityId, PendingFishId;
+        public string Message;
+        [NonSerialized] public FormattableString MessageCopy;
+
+        public void SetMessage(string message)
+        {
+            Message = message;
+            MessageCopy = null;
+        }
+
+        public void SetMessageCopy(FormattableString message)
+        {
+            Message = message.ToString();
+            MessageCopy = message;
+        }
         public FishingPhase Phase;
         public int Spot, Bait, SpeciesRoll, Casts, Catches, Kept, Released, Gifts, Style;
         public int[] Baits = { 6, 4, 2 };
@@ -70,9 +84,9 @@ namespace PCShopSell.Core.Session
         {
             if (_fishing?.ActivityId != activity.Id) return;
             _fishing.Phase = FishingPhase.Ended; _fishing.PendingFishId = null;
-            _fishing.Message = $"本场结束，共钓获 {_fishing.Catches} 条；已带走的鱼保留在背包。";
-            activity.EventSettlementNote = (activity.EventSettlementNote ?? "")
-                + $"\n本次抛竿 {_fishing.Casts} 次，钓获 {_fishing.Catches} 条；带走 {_fishing.Kept}、放生 {_fishing.Released}、赠送 {_fishing.Gifts}。未收起的鱼已放回水中。";
+            _fishing.SetMessageCopy($"本场结束，共钓获 {_fishing.Catches} 条；已带走的鱼保留在背包。");
+            activity.FishingTotals = new[] { _fishing.Casts, _fishing.Catches, _fishing.Kept, _fishing.Released, _fishing.Gifts };
+            activity.EventSettlementNote = (activity.EventSettlementNote ?? "") + "\n" + activity.FishingSummaryCopy;
         }
         public void CloseFishingInterface()
         {
@@ -111,7 +125,7 @@ namespace PCShopSell.Core.Session
             if (!FishingActive || _fishing.Phase != FishingPhase.Ready || spot < 0 || spot >= 3) return false;
             if (_fishing.Spot == spot) return true;
             _fishing.Spot = spot; MoveToFishingSpot(RunningCityActivity, spot);
-            _fishing.Message = "已换到" + FishingCatalog.Spots[spot] + "。"; return true;
+            _fishing.SetMessageCopy($"已换到{FishingCatalog.Spots[spot]}。"); return true;
         }
         public bool SelectFishingBait(int bait)
         {
@@ -138,7 +152,7 @@ namespace PCShopSell.Core.Session
             _fishing.WaitSeconds = wait * .5;
             _fishing.SpeciesRoll = Random.Next(0, 10000); _fishing.MotionSeed = Random.Next(0, 10000) / 100.0;
             _fishing.Phase = FishingPhase.Casting; _fishing.PhaseSeconds = 0;
-            _fishing.Message = $"甩出 {_fishing.CastDistance:0.0} 米，消耗一份{FishingCatalog.Baits[_fishing.Bait]}。";
+            _fishing.SetMessageCopy($"甩出 {_fishing.CastDistance:0.0} 米，消耗一份{FishingCatalog.Baits[_fishing.Bait]}。");
             return true;
         }
         public bool HookFishingFish()
@@ -148,7 +162,7 @@ namespace PCShopSell.Core.Session
             _fishing.Phase = FishingPhase.Fighting; _fishing.PhaseSeconds = 0; _fishing.FightSeconds = 0;
             _fishing.ControlPosition = .5; _fishing.ControlVelocity = 0; _fishing.FishPosition = .5;
             _fishing.CatchProgress = .3; _fishing.LineTension = .15;
-            _fishing.Message = "鱼在挣扎！让绿区跟住鱼，张力太高就松手放线。"; return true;
+            _fishing.SetMessage("鱼在挣扎！让绿区跟住鱼，张力太高就松手放线。"); return true;
         }
         // Real seconds, independent of the world's clock speed. No random success roll.
         public void AdvanceFishingInteraction(double seconds, bool reelHeld)
@@ -170,7 +184,7 @@ namespace PCShopSell.Core.Session
                 {
                     _fishing.Phase = FishingPhase.Bite;
                     _fishing.PhaseSeconds = 0;
-                    _fishing.Message = FishingHint;
+                    _fishing.SetMessage(FishingHint);
                 }
                 else if (_fishing.Phase == FishingPhase.Bite && _fishing.PhaseSeconds >= FishingState.BiteWindowSeconds)
                     LoseFishingFish("提竿太迟，鱼吐出了钩；这一份鱼饵已经用掉。");
@@ -199,11 +213,11 @@ namespace PCShopSell.Core.Session
         {
             var fish = FishingCatalog.Get(_fishing.PendingFishId);
             _fishing.Phase = FishingPhase.Landed; _fishing.Catches++; _fishCaughtTotal++; _fishingExperience += 2;
-            _fishing.Message = $"钓到{fish.Name} · {fish.Rarity} · {fish.Kg:0.##} 千克 · 回收 ¥{fish.SalePrice}";
+            _fishing.SetMessageCopy($"钓到{fish.Name} · {fish.Rarity} · {fish.Kg:0.##} 千克 · 回收 ¥{fish.SalePrice}");
         }
         private void LoseFishingFish(string reason)
         {
-            _fishing.Phase = FishingPhase.Ready; _fishing.PendingFishId = null; _fishing.Message = reason;
+            _fishing.Phase = FishingPhase.Ready; _fishing.PendingFishId = null; _fishing.SetMessage(reason);
         }
         public bool KeepCaughtFish()
         {
@@ -211,13 +225,13 @@ namespace PCShopSell.Core.Session
             if (fish == null) return false;
             if (!CanCarry(fish.Kg)) return false;
             Backpack.Food.AddIngredient(fish.Id, 1); _fishing.Kept++; ApplyCargoLimit();
-            FinishFishDisposition("已把" + fish.Name + "放入背包食材，可做饭、储存、送人或到钓场回收。" ); return true;
+            FinishFishDisposition($"已把{fish.Name}放入背包食材，可做饭、储存、送人或到钓场回收。"); return true;
         }
         public bool ReleaseCaughtFish()
         {
             if (!FishingActive || _fishing.Phase != FishingPhase.Landed) return false;
             _fishing.Released++; Player.Mood = Math.Min(100, Player.Mood + 1);
-            FinishFishDisposition("鱼已放回水中，心情 +1。" ); return true;
+            FinishFishDisposition($"鱼已放回水中，心情 +1。"); return true;
         }
         public bool GiveCaughtFish(string personId)
         {
@@ -230,11 +244,11 @@ namespace PCShopSell.Core.Session
             _fishing.GiftedPeople = _fishing.GiftedPeople.Concat(new[] { personId }).ToArray();
             AwardCityActivityRelation(RunningCityActivity, personId, Math.Min(5, 2 + fish.SalePrice / 200));
             RememberSocial(personId, "在青湾垂钓场当面收到你钓到的" + fish.Name + "。" );
-            _fishing.Gifts++; FinishFishDisposition("已把" + fish.Name + "送给" + CityPerson(personId)?.Name + "，不会再加入背包。" ); return true;
+            _fishing.Gifts++; FinishFishDisposition($"已把{fish.Name}送给{CityPerson(personId)?.Name}，不会再加入背包。"); return true;
         }
-        private void FinishFishDisposition(string message)
+        private void FinishFishDisposition(FormattableString message)
         {
-            _fishing.PendingFishId = null; _fishing.Phase = FishingPhase.Ready; _fishing.Message = message;
+            _fishing.PendingFishId = null; _fishing.Phase = FishingPhase.Ready; _fishing.SetMessageCopy(message);
         }
         public bool BuyFishingBait(int bait)
         {

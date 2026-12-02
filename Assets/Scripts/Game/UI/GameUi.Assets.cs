@@ -54,7 +54,7 @@ namespace PCShopSell.Game.UI
             {
                 int choice = i;
                 Ui.Tab(tabs, GameText.Translate(new[]{"商铺","住宅","车产"}[i]), () => { _assetPage = choice; w.Rebuild(); },
-                    _assetPage == i).name = "AssetPage_" + i;
+                    _assetPage == i, 205).name = "AssetPage_" + i;
             }
             if (_assetPage < 2) BuildAssetProperties(w, _assetPage == 1);
             else BuildAssetVehicles(w);

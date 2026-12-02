@@ -37,6 +37,7 @@ namespace PCShopSell.Core.Session
         public int HealthCost = 6, MoodCost = 8;
         public bool ReadyToPay, Paid;
         public string LastNote;
+        [NonSerialized] public FormattableString LastNoteCopy;
         public PlayerWorkDay[] Days = Enumerable.Range(0, 7).Select(_ => new PlayerWorkDay()).ToArray();
         public int EndDay => StartDay + 6;
         public int ScheduledShiftCount => Days.Count(day => day.State != WorkDayState.Rest);
@@ -186,9 +187,16 @@ namespace PCShopSell.Core.Session
             day.StressPerHour = impact.stressPerHour;
             c.WorkingIndex = index;
             SetSteer(0, 0); StopTrip();
-            c.LastNote = day.LateMinutes == 0 ? "已到岗，按排班时间工作，结束后恢复操作。" : $"迟到 {day.LateMinutes} 分钟，按每 30 分钟扣 ¥{c.LatePenaltyPerHalfHour}（不足 30 分钟按 30 计）。";
-            Say(c.LastNote);
+            SetPlayerWorkNote(c, day.LateMinutes == 0 ? (FormattableString)$"已到岗，按排班时间工作，结束后恢复操作。"
+                : $"迟到 {day.LateMinutes} 分钟，按每 30 分钟扣 ¥{c.LatePenaltyPerHalfHour}（不足 30 分钟按 30 计）。");
             return true;
+        }
+
+        private void SetPlayerWorkNote(PlayerWorkContract contract, FormattableString copy)
+        {
+            contract.LastNote = copy.ToString();
+            contract.LastNoteCopy = copy;
+            SayFormatted(copy);
         }
 
         private void ServeWorkMeal()
@@ -234,14 +242,12 @@ namespace PCShopSell.Core.Session
                     Player.Mood = Math.Max(0, Player.Mood - c.MoodCost);
                     if (day.LateMinutes == 0 && WorkAptitudeFor(WorkPlace) == WorkAptitude.Stamina && Player.Stamina < 85)
                         Player.Stamina++;
-                    c.LastNote = $"收工到账 ¥{day.EarnedYuan} · 表现奖金 ¥{day.BonusYuan} · 迟到扣 ¥{deduction}。健康 −{c.HealthCost}，心情 −{c.MoodCost}。已提供收工餐。";
-                    Say(c.LastNote);
+                    SetPlayerWorkNote(c, $"收工到账 ¥{day.EarnedYuan} · 表现奖金 ¥{day.BonusYuan} · 迟到扣 ¥{deduction}。健康 −{c.HealthCost}，心情 −{c.MoodCost}。已提供收工餐。");
                 }
                 else
                 {
                     day.State = WorkDayState.Absent;
-                    c.LastNote = $"第 {c.StartDay + i + 1} 天没有到岗，当天 ¥{c.DailyWageYuan} 工资全扣。";
-                    Say(c.LastNote);
+                    SetPlayerWorkNote(c, $"第 {c.StartDay + i + 1} 天没有到岗，当天 ¥{c.DailyWageYuan} 工资全扣。");
                 }
             }
             if (to.TotalMinutes >= (long)c.EndDay * 1440 + c.ShiftEnd &&
@@ -249,8 +255,7 @@ namespace PCShopSell.Core.Session
             {
                 c.ReadyToPay = false;
                 c.Paid = true;
-                c.LastNote = $"一周合同已结束，累计实发工资 ¥{c.EarnedYuan}，迟到/缺勤合计扣 ¥{c.DeductionsYuan}。工资已每日到账，可再签下一周。";
-                Say(c.LastNote);
+                SetPlayerWorkNote(c, $"一周合同已结束，累计实发工资 ¥{c.EarnedYuan}，迟到/缺勤合计扣 ¥{c.DeductionsYuan}。工资已每日到账，可再签下一周。");
             }
         }
 
@@ -300,6 +305,7 @@ namespace PCShopSell.Core.Session
             {
                 SettleCompletedWorkPay(Clock.Today);
                 c.LastNote = "此前已完成班次的工资已补发，之后每天收工后自动到账。";
+                c.LastNoteCopy = null;
             }
             if (c.WorkingIndex < 0 || c.WorkingIndex >= 7 || c.Days[c.WorkingIndex].State != WorkDayState.Working) c.WorkingIndex = -1;
             if (c.WorkingIndex >= 0 && CurrentPlace != WorkPlace)

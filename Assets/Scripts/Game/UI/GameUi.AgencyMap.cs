@@ -18,8 +18,8 @@ namespace PCShopSell.Game.UI
 
         private void BuildAgencyMap(RectTransform map, Place[] units, Window w, Place agency, System.Action refreshProperty)
         {
-            AgencyMapText(map, S.City.AgencyCoverageName(agency) + " · 商铺集中区", 23, 16, 6, 280, 34, Ui.TextColor);
-            AgencyMapControl(map,_showAgencyFlow?"✓ 街道人流":"街道人流","AgencyTrafficToggle",300,118,()=>
+            AgencyMapText(map, GameText.Format("{0} · 商铺集中区",GameText.Translate(S.City.AgencyCoverageName(agency))), 23, 16, 6, 280, 34, Ui.TextColor);
+            AgencyMapControl(map,_showAgencyFlow?"✓ 街道人流":"街道人流","AgencyTrafficToggle",276,132,()=>
             {
                 _showAgencyFlow = !_showAgencyFlow;
                 SoundFx.Play(_showAgencyFlow ? Sfx.ToggleOn : Sfx.ToggleOff);
@@ -29,9 +29,9 @@ namespace PCShopSell.Game.UI
             {
                 for (int i = 0; i < 3; i++)
                 {
-                    float x = 425 + i * 40;
+                    float x = 414 + i * 48;
                     AgencyBlock(map,"StreetFlowKey",AgencyStreetMap.PedestrianBandColor(i),x,18,17,10);
-                    AgencyMapText(map,i==0?"少":i==1?"中":"多",14,x+21,8,18,30,Ui.TextColor);
+                    AgencyMapText(map,i==0?"少":i==1?"中":"多",14,x+15,8,35,30,Ui.TextColor);
                 }
             }
             var raw = Ui.Rect(map, "StreetViewport");
@@ -80,8 +80,13 @@ namespace PCShopSell.Game.UI
 
         private static void AgencyMapControl(Transform parent, string label, string name, float x, float width, System.Action action)
         {
-            var button = Ui.Button(parent, label, action, 17);
+            var button = Ui.Button(parent, GameText.Translate(label), action, 17);
             button.name = name;
+            var caption = button.GetComponentInChildren<Text>();
+            caption.resizeTextForBestFit = true;
+            caption.resizeTextMinSize = 12;
+            caption.resizeTextMaxSize = caption.fontSize;
+            caption.verticalOverflow = VerticalWrapMode.Truncate;
             AgencyAt((RectTransform)button.transform, x, 7, width, 32);
         }
 
@@ -128,7 +133,7 @@ namespace PCShopSell.Game.UI
                         AgencyMapGlow(outlines, view, "PropertyOutline_" + place.Id, building,
                             tint.Value, selected, dashed: upcoming);
                     if (!visible) continue;
-                    string title = S.IsMyShop(place) ? S.PlaceTitle(place) : place.Name;
+                    string title = S.IsMyShop(place) ? LocalizedPlaceTitle(place.Id) : GameText.Translate(place.Name);
                     var pin = DrawPin(pins, "AgencyPlacePin_" + place.Id, roof, tint.Value);
                     var button = pin.gameObject.AddComponent<Button>();
                     button.targetGraphic = pin;
@@ -138,7 +143,7 @@ namespace PCShopSell.Game.UI
             }
 
             if (_ctrl.World.Places.TryGetValue(agency.Id, out var agentBuilding))
-                Badge(view.ProjectRoof(agentBuilding), "CurrentAgencyMarker", "<b>● 当前中介 · 你在这里</b>\n" + agency.Name,
+                Badge(view.ProjectRoof(agentBuilding), "CurrentAgencyMarker", $"<b>● {GameText.Translate("当前中介 · 你在这里")}</b>\n{GameText.Translate(agency.Name)}",
                     AgencyLocationColor, Color.white, 232, showPin: true);
             if (_agencySelectedId != null && _ctrl.World.Places.TryGetValue(_agencySelectedId, out var chosen)
                 && chosen.Place.Kind != PlaceKind.Agency)
@@ -146,8 +151,8 @@ namespace PCShopSell.Game.UI
                 var place = chosen.Place;
                 var tint = AgencyPropertyMapColor(place);
                 string status = AgencyStatus(place, AgencyListing(place));
-                string title = S.IsMyShop(place) ? S.PlaceTitle(place) : place.Name;
-                Badge(view.ProjectRoof(chosen), "SelectedPropertyMarker", $"<b>✓ 已选中 · {status}</b>\n{title}",
+                string title = S.IsMyShop(place) ? LocalizedPlaceTitle(place.Id) : GameText.Translate(place.Name);
+                Badge(view.ProjectRoof(chosen), "SelectedPropertyMarker", $"<b>✓ {GameText.Format("已选中 · {0}", GameText.Translate(status))}</b>\n{title}",
                     tint ?? Ui.PanelBg, tint.HasValue ? Color.white : AgencyInk, 256, showPin: !tint.HasValue);
             }
 
@@ -166,7 +171,7 @@ namespace PCShopSell.Game.UI
                 var panel = Ui.FlatPanel(labels, name, tint, new Color(1, 1, 1, .9f));
                 panel.raycastTarget = false;
                 AgencyAt(panel.rectTransform, box.x, box.y, box.width, box.height);
-                var label = Ui.Label(panel.transform, text + (visible ? "" : "（画面外）"), 15, TextAnchor.MiddleCenter, ink);
+                var label = Ui.Label(panel.transform, text + (visible ? "" : GameText.Translate("（画面外）")), 15, TextAnchor.MiddleCenter, ink);
                 label.rectTransform.Fill(3);
                 label.raycastTarget = false;
             }
@@ -344,7 +349,10 @@ namespace PCShopSell.Game.UI
         private static void AgencyMapText(Transform parent, string text, int size, float x, float y, float width, float height,
             Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
-            var label = Ui.Label(parent, text, size, anchor, color);
+            var label = Ui.Label(parent, GameText.Translate(text), size, anchor, color);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = Mathf.Min(12, size);
+            label.resizeTextMaxSize = size;
             AgencyAt(label.rectTransform, x, y, width, height);
         }
 

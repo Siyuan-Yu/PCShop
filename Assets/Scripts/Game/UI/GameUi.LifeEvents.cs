@@ -31,71 +31,78 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(w.Content, 42, 8);
                 if (portrait != null) ItemPortrait(row, portrait, 36);
-                Ui.Size(Ui.Label(row, GameText.Dialogue(info), 17), 0, 40, 1);
-                Ui.Size(Ui.Button(row, GameText.Translate(label), run, 17, primary ? Ui.ButtonHot : Ui.ButtonBg, enabled), 182, 38);
+                Ui.Size(Ui.Label(row, GameText.Dialogue(info), 17), 0, 42, 1);
+                Ui.Size(Ui.Button(row, GameText.Translate(label), run, 17, primary ? Ui.ButtonHot : Ui.ButtonBg, enabled), 208, 42);
             }
             foreach(var task in S.LifeTasks.Where(t=>_lifeEventTab==0))
             {
                 var t=task;string name=t.Kind switch{"blood-check"=>"献血检查","blood-donate"=>"献血","blood-observe"=>"献血留观","child-handoff"=>"孩子交接","child-reunion"=>"家人确认","leak-repair"=>"屋顶维修","leak-bucket"=>"放接水桶","lantern-craft"=>"制作花灯","lantern-riddle"=>"观察灯谜","lantern-browse"=>"逛花灯会","festival-visit"=>"花灯会同行","donation"=>"募书登记","disinfect"=>"到店消毒","rest"=>"在家休息","read"=>"阅读","chat"=>"电话聊天","gym"=>"健身训练","adopt"=>"收养登记","dog-walk"=>"遛狗","book-feedback"=>"募书反馈","lesson"=>"夜校课堂",_=>"朋友邀约"};
-                string place=t.Place!=null&&S.City.HasPlace(t.Place)?S.City.GetPlace(t.Place).Name:"随身进行";
-                Line(w.Content,name+" · "+place+" · "+(t.Activity!=null?"见活动日程":t.Kind=="book-feedback"?new GameTimestamp(t.At).ToString():"还需"+t.Remaining+"分钟"),18,Ui.Accent);
+                string place=t.Place!=null&&S.City.HasPlace(t.Place)?LocalizedPlaceTitle(t.Place):"随身进行";
+                string status = t.Activity!=null ? GameText.Translate("见活动日程")
+                    : t.Kind=="book-feedback" ? GameText.Render(null,$"{new GameTimestamp(t.At)}")
+                    : GameText.Format("还需{0}分钟",t.Remaining);
+                Line(w.Content,GameText.Translate(name)+" · "+GameText.Translate(place)+" · "+status,18,Ui.Accent);
                 if(t.Place!=null&&S.City.HasPlace(t.Place)&&S.CurrentPlace?.Id!=t.Place)
                     Action("到场后继续","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(t.Place));}, primary:true);
                 if(t.Activity!=null)Action("需与人物实际同场","查看预约",()=>OpenCityActivityDetail(t.Activity));
-                else if(t.Kind=="leak-repair")Line(w.Content,"师傅到场后自动施工，可离店；无需按开始。",17);
+                else if(t.Kind=="leak-repair")Line(w.Content,GameText.Translate("师傅到场后自动施工，可离店；无需按开始。"),17);
                 else if (t.Kind == "chat" && !t.Started)
-                    Action("打给" + (S.CityPerson(t.Person)?.Name ?? "老朋友"), "拨打电话", () => OpenLifeTaskCall(w, t.Id, t.Person));
+                    Action(GameText.Format("打给{0}",GameText.Translate(S.CityPerson(t.Person)?.Name ?? "老朋友")), "拨打电话", () => OpenLifeTaskCall(w, t.Id, t.Person));
                 else if(t.Kind!="book-feedback")
-                    Action(t.Fee>0?"开始时支付¥"+t.Fee:t.Kind=="dog-walk"?"需在街上实际走动20米以上":"实际时间推进，离开暂停",t.Started?"暂停":"开始",()=>
+                    Action(t.Fee>0?GameText.Format("开始时支付{0}",Money.FromYuan(t.Fee)):t.Kind=="dog-walk"?"需在街上实际走动20米以上":"实际时间推进，离开暂停",t.Started?"暂停":"开始",()=>
                     {if(t.Started){S.PauseLifeTask(t.Id);w.Rebuild();}else if(S.StartLifeTask(t.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}});
         }
-        if(_lifeEventTab==0&&S.LifeDonationTotal>0)Line(w.Content,"募书累计登记¥"+S.LifeDonationTotal+" · 购书余款¥"+S.LifeLibraryUnspent,17);
+        if(_lifeEventTab==0&&S.LifeDonationTotal>0)Line(w.Content,GameText.Format("募书累计登记{0} · 购书余款{1}",
+            Money.FromYuan(S.LifeDonationTotal),Money.FromYuan(S.LifeLibraryUnspent)),17);
         if(_lifeEventTab==0&&S.FluIllUntil>S.Clock.Now.TotalMinutes)
         {
-            Action("流感症状，对症药¥20，每天一次","吃药",()=>{S.TakeLifeFluMedicine();w.Rebuild();});
+            Action(GameText.Format("流感症状，对症药 {0}，每天一次", Money.FromYuan(20)),"吃药",()=>{S.TakeLifeFluMedicine();w.Rebuild();});
             if(S.NearbyHospital()!=null)Action("到医院实际看诊","前往医院",()=>{CloseAllWindows();_ctrl.GoToPlace(S.NearbyHospital());});
         }
-        if(_lifeEventTab==0&&S.FluProtectionUntil>S.Clock.Now.TotalMinutes)Line(w.Content,"店内防护至 "+new GameTimestamp(S.FluProtectionUntil),17);
+        if(_lifeEventTab==0&&S.FluProtectionUntil>S.Clock.Now.TotalMinutes)Line(w.Content,GameText.Render(null,$"店内防护至 {new GameTimestamp(S.FluProtectionUntil)}"),17);
         var dog=S.LifeDog;
         if(_lifeEventTab==1&&dog!=null&&dog.Stage!="rescued")
         {
-            Line(w.Content,"小狗 · "+(dog.Stage=="adopted"?"已收养":dog.Stage=="adopting"?"登记安置中":"等待救助")+" · 饱食度"+dog.Hunger+" · 亲近"+dog.Bond,20,Ui.Accent);
+            Line(w.Content,GameText.Format("小狗 · {0} · 饱食度{1} · 亲近{2}",
+                GameText.Translate(dog.Stage=="adopted"?"已收养":dog.Stage=="adopting"?"登记安置中":"等待救助"),dog.Hunger,dog.Bond),20,Ui.Accent);
             string site=dog.Stage=="stray"?dog.Place:dog.Stage=="adopting"?GameSession.LifeServicePlace:S.Home.Id;
-            if(S.City.HasPlace(site))Action(S.City.GetPlace(site).Name,"前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(site));});
-            Action("消耗一份实际犬粮，每天一次","喂食",()=>{if(!S.FeedLifeDog())Toast("需在狗旁、带犬粮，今天尚未喂过。");w.Rebuild();});
+            if(S.City.HasPlace(site))Action(LocalizedPlaceTitle(site),"前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(site));});
+            Action("消耗一份实际犬粮，每天一次","喂食",()=>{if(!S.FeedLifeDog())Toast(GameText.Translate("需在狗旁、带犬粮，今天尚未喂过。"));w.Rebuild();});
             if(dog.Stage=="adopting")
             {var task=S.LifeTasks.FirstOrDefault(t=>t.Kind=="adopt");if(task!=null)Action("到服务站完成收养登记","办理安置",()=>{if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}});}
             if(dog.Stage=="stray")
             {Action("基础用品与登记¥800，之后到服务站办理","收养",()=>{S.AdoptLifeDog();w.Rebuild();});Action("与救助者现场交接","联系救助",()=>{S.RescueLifeDog();w.Rebuild();});}
             if(dog.Stage=="adopted")Action("从家里带出门，实际步行10分钟","遛狗",()=>{if(S.WalkLifeDog()){var task=S.LifeTasks.First(t=>t.Kind=="dog-walk");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}}});
-            Action("服务站购买，¥40/份","买3份犬粮",()=>{if(!S.BuyLifeDogFood(3))Toast("请到营业中的桥东服务站购买，并留够现金和载重。");w.Rebuild();},portrait:LifeEventGoods.DogFood.Id);
+            Action("服务站购买，¥40/份","买3份犬粮",()=>{if(!S.BuyLifeDogFood(3))Toast(GameText.Translate("请到营业中的桥东服务站购买，并留够现金和载重。"));w.Rebuild();},portrait:LifeEventGoods.DogFood.Id);
         }
         if(_lifeEventTab==5&&S.LifeGymReady)
         {
-            Line(w.Content,"健身场 · 已完成"+S.LifeGymRounds+"/3轮",20,Ui.Accent);
+            Line(w.Content,GameText.Format("健身场 · 已完成{0}/3轮",S.LifeGymRounds),20,Ui.Accent);
             foreach(var mode in new[]{0,1,2,3}){int m=mode;Action(new[]{"快走10分钟","器械10分钟","拉伸10分钟","休息5分钟"}[m],"选择",()=>{if(S.LifeGymRound(m)){var task=S.LifeTasks.First(t=>t.Kind=="gym");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}}});}
             Action("林荫里健身场","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(GameSession.LifeFitnessPlace));});
         }
         if(_lifeEventTab==2&&S.Flags.Contains("life:library-invited"))
         {
-            Line(w.Content,"桥东图书角",20,Ui.Accent);
+            Line(w.Content,GameText.Translate("桥东图书角"),20,Ui.Accent);
             for(int b=0;b<3;b++)
             {
                 int n=b;var book=LifeEventGoods.Books[b];string old=LifeEventGoods.Books.FirstOrDefault(x=>x.Id!=book.Id&&S.Backpack.GiftCount(x.Id)>0)?.Id;
-                Action(book.Name+" · 架上"+S.LifeBookStock[b]+"本"+(old!=null?" · 交出"+PCShopSell.Core.Home.Gifts.Get(old).Name:""),S.Flags.Contains("life:first-book")?"用随身书交换":"首次领一本",()=>{if(!S.BorrowLifeBook(n,old))Toast("请到服务站与叶书见面，并带书交换。");w.Rebuild();},portrait:book.Id);
+                string status = GameText.Format("{0} · 架上{1}本",GameText.Translate(book.Name),S.LifeBookStock[b]);
+                if (old != null) status += " · " + GameText.Format("交出{0}",GameText.Translate(PCShopSell.Core.Home.Gifts.Get(old).Name));
+                Action(status,S.Flags.Contains("life:first-book")?"用随身书交换":"首次领一本",()=>{if(!S.BorrowLifeBook(n,old))Toast(GameText.Translate("请到服务站与叶书见面，并带书交换。"));w.Rebuild();},portrait:book.Id);
             }
         }
         foreach(var book in LifeEventGoods.Books.Where(b=>_lifeEventTab==2&&S.Backpack.GiftCount(b.Id)>0))
-        {string id=book.Id;Action(book.Name+" · 在家阅读30分钟","阅读",()=>{if(S.ReadLifeBook(id)&&S.CurrentPlace==S.Home){var task=S.LifeTasks.First(t=>t.Kind=="read");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);return;}}_lifeEventTab=0;w.Rebuild();},portrait:id);}
+        {string id=book.Id;Action(GameText.Format("{0} · 在家阅读30分钟",GameText.Translate(book.Name)),"阅读",()=>{if(S.ReadLifeBook(id)&&S.CurrentPlace==S.Home){var task=S.LifeTasks.First(t=>t.Kind=="read");if(S.StartLifeTask(task.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);return;}}_lifeEventTab=0;w.Rebuild();},portrait:id);}
         if(_lifeEventTab==3&&S.Flags.Contains("life:school-invited"))
         {
-            Line(w.Content,"桥东夜校 · 19:00晚课",20,Ui.Accent);var c=S.LifeCourse;
+            Line(w.Content,GameText.Translate("桥东夜校 · 19:00晚课"),20,Ui.Accent);var c=S.LifeCourse;
             if(c==null||c.Lessons>=4)
-                for(int n=0;n<3;n++){int course=n;Action(new[]{"经营记账","采购实务","沟通练习"}[n]+" · 四节¥1,000","报名",()=>{S.EnrollLifeCourse(course,false);w.Rebuild();});
+                for(int n=0;n<3;n++){int course=n;Action(GameText.Format("{0} · 四节¥1,000",GameText.Translate(new[]{"经营记账","采购实务","沟通练习"}[n])),"报名",()=>{S.EnrollLifeCourse(course,false);w.Rebuild();});
                     if(S.IsMet("life_ning"))Action("与顾宁一起上这门课","同行报名",()=>{S.EnrollLifeCourse(course,true);w.Rebuild();});}
             else
             {
-                Line(w.Content,"已上"+c.Lessons+"/4节 · 正确练习"+c.Score+"次",18);
+                Line(w.Content,GameText.Format("已上{0}/4节 · 正确练习{1}次",c.Lessons,c.Score),18);
                 bool active=S.CityActivities.Any(a=>a.Id==c.Activity&&a.Active);
                 Action(active?"本节已预约，完成后可约下节":"约下节或补未完成的课，不再交学费","预约下一节",()=>{S.BookLifeLesson();w.Rebuild();},!active);
                 if(c.Activity!=null)
@@ -109,14 +116,16 @@ namespace PCShopSell.Game.UI
             Action("到场可以合唱或打赏","查看街头听歌",()=>OpenCityActivityDetail(music.Activity));
         if(_lifeEventTab==4&&S.Flags.Contains("life:fair-invited"))
         {
-            Line(w.Content,"周末禾田集市",20,Ui.Accent);var stall=S.LifeStall;
+            Line(w.Content,GameText.Translate("周末禾田集市"),20,Ui.Accent);var stall=S.LifeStall;
             if(stall!=null&&!stall.Done)
-            {Line(w.Content,stall.Name+" · 余"+stall.Remaining+"件 · 已售"+stall.Sold+"件 · 单价"+Money.FromCents(stall.Price),18);Line(w.Content,stall.Message??"等待顾客",17);Action("四小时租期，到场领回未售物品",stall.Ended?"领回未售":"收摊",()=>{S.EndLifeFair();w.Rebuild();});}
+            {Line(w.Content,GameText.Format("{0} · 余{1}件 · 已售{2}件 · 单价{3}",GameText.Translate(stall.Name),stall.Remaining,stall.Sold,Money.FromCents(stall.Price)),18);
+                Line(w.Content,GameText.Dialogue(stall.Message??"等待顾客"),17);Action("四小时租期，到场领回未售物品",stall.Ended?"领回未售":"收摊",()=>{S.EndLifeFair();w.Rebuild();});}
             else foreach(var item in S.EventIdleItems)
             {
-                var i=item;var original=i.Furniture?PCShopSell.Core.Home.FurnitureCatalog.Get(i.Id).Price:PCShopSell.Core.Home.Gifts.Get(i.Id).Price;ItemLabel(w.Content,i.Id,i.Name+" ×"+i.Count+" · 寄售1件，摊位费¥200",18);
-                foreach(int p in new[]{100,90,70}){int price=p;Action("单价 "+original.Scale(price/100.0)+"（原价"+p+"%）","摆摊1件",()=>{if(S.StartLifeFair(i.Id,i.Furniture,1,price)){CloseWindowSilently(w);S.Time.SetPaused(false);}else Toast("请在周末17点前到禾田集市，并留足摊位费。");});}
-                if(i.Count>1)Action("全部"+i.Count+"件，原价九折","全部寄售",()=>{if(S.StartLifeFair(i.Id,i.Furniture,i.Count,90)){CloseWindowSilently(w);S.Time.SetPaused(false);}});
+                var i=item;var original=i.Furniture?PCShopSell.Core.Home.FurnitureCatalog.Get(i.Id).Price:PCShopSell.Core.Home.Gifts.Get(i.Id).Price;
+                ItemLabel(w.Content,i.Id,GameText.Format("{0} ×{1} · 寄售1件，摊位费¥200",GameText.Translate(i.Name),i.Count),18);
+                foreach(int p in new[]{100,90,70}){int price=p;Action(GameText.Format("单价 {0}（原价{1}%）",original.Scale(price/100.0),p),"摆摊1件",()=>{if(S.StartLifeFair(i.Id,i.Furniture,1,price)){CloseWindowSilently(w);S.Time.SetPaused(false);}else Toast(GameText.Translate("请在周末17点前到禾田集市，并留足摊位费。"));});}
+                if(i.Count>1)Action(GameText.Format("全部{0}件，原价九折",i.Count),"全部寄售",()=>{if(S.StartLifeFair(i.Id,i.Furniture,i.Count,90)){CloseWindowSilently(w);S.Time.SetPaused(false);}});
             }
             Action("禾田集市","前往",()=>{CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(GameSession.LifeFairPlace));});
         }
@@ -131,7 +140,7 @@ namespace PCShopSell.Game.UI
             var session = S;
             var friend = session.CityPerson(personId);
             if (friend == null || !session.StartLifeTask(taskId)) return;
-            OpenDialogue(personId, friend.Name, session.CityPersonRole(personId) + " · 电话", "", null, remote: true,
+            OpenDialogue(personId, friend.Name, GameText.Format("{0} · 电话", GameText.Translate(session.CityPersonRole(personId))), "", null, remote: true,
                 onClosed: () =>
                 {
                     if (S != session) return;
@@ -148,17 +157,17 @@ namespace PCShopSell.Game.UI
             {
                 var lesson = S.LifeTasks.FirstOrDefault(t => t.Activity == activity.Id && t.Kind == "lesson");
                 if (lesson == null) return;
-                Line(w.Content, S.LifeLessonQuestion, 19, Ui.Accent);
+                Line(w.Content, GameText.Dialogue(S.LifeLessonQuestion), 19, Ui.Accent);
                 if (lesson.Mode >= 0)
                 {
-                    Line(w.Content, "本节已作答，可以结算。", 17, Ui.Good);
+                    Line(w.Content, GameText.Translate("本节已作答，可以结算。"), 17, Ui.Good);
                     return;
                 }
                 var answers = S.LifeLessonAnswers;
                 for (int i = 0; i < answers.Length; i++)
                 {
                     int choice = i;
-                    Ui.Size(Ui.Button(w.Content, answers[i], () =>
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate(answers[i]), () =>
                     {
                         if (!S.AnswerLifeLesson(choice, out var reply)) return;
                         w.RequestRebuild();
@@ -171,11 +180,11 @@ namespace PCShopSell.Game.UI
                 var music = S.LifeTasks.FirstOrDefault(t => t.Activity == activity.Id && t.Kind == "music");
                 if (music == null) return;
                 var row = Ui.Row(w.Content, 42, 6);
-                Ui.Size(Ui.Button(row, $"参与合唱 · 看魅力（当前魅力 {S.EffectiveCharm:0.#}）",
+                Ui.Size(Ui.Button(row, GameText.Format("参与合唱 · 看魅力（当前魅力 {0:0.#}）",S.EffectiveCharm),
                     () => { S.SingLifeMusic(); w.RequestRebuild(); }, 17, Ui.ButtonBg, music.Count == 0), -1, 42, 1);
                 foreach (var amount in new[] { 200, 1000 })
-                    Ui.Size(Ui.Button(row, $"打赏 ¥{amount:N0}", () => { S.TipLifeMusic(amount); w.RequestRebuild(); }, 17, Ui.ButtonBg, music.Mode == 0), -1, 42, 1);
-                if (music.Message != null) Para(w.Content, music.Message, 17);
+                    Ui.Size(Ui.Button(row, GameText.Format("打赏 {0}",Money.FromYuan(amount)), () => { S.TipLifeMusic(amount); w.RequestRebuild(); }, 17, Ui.ButtonBg, music.Mode == 0), -1, 42, 1);
+                if (music.Message != null) Para(w.Content, GameText.Dialogue(music.Message), 17);
             }
         }
     }

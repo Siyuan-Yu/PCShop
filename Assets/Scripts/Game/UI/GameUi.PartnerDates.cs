@@ -1,5 +1,6 @@
 using System;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,9 +16,10 @@ namespace PCShopSell.Game.UI
             string visualVariant = replay ? session.PartnerDateReplayVariant(person, chapter) : session.PartnerDateVisualVariant(person);
             int choice = replay ? replayChoice : -1;
             bool openingHasStageDirection = scene.Opening.StartsWith("（", StringComparison.Ordinal);
-            float recallTime = string.IsNullOrEmpty(recall) ? 0 : Mathf.Clamp(2 + recall.Length * .11f, 4.5f, 9f);
-            float decision = recallTime + Mathf.Clamp(2 + scene.Opening.Length * .13f, 5f, 10f);
-            float duration = decision + Mathf.Clamp(2 + Mathf.Max(scene.First.Line.Length, scene.Second.Line.Length) * .14f, 7f, 12f);
+            float recallTime = string.IsNullOrEmpty(recall) ? 0 : Mathf.Clamp(2 + GameText.Dialogue(recall).Length * .11f, 4.5f, 9f);
+            float decision = recallTime + Mathf.Clamp(2 + GameText.Dialogue(scene.Opening).Length * .13f, 5f, 10f);
+            float duration = decision + Mathf.Clamp(2 + Mathf.Max(GameText.Dialogue(scene.First.Line).Length,
+                GameText.Dialogue(scene.Second.Line).Length) * .14f, 7f, 12f);
             string Select(int answer)
             {
                 var available = session.PartnerDate(activity);

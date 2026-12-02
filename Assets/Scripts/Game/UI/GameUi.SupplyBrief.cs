@@ -4,6 +4,7 @@ using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -103,7 +104,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildDailySupplyMovers(Transform parent, bool models, bool refreshWithCounter = false)
         {
-            var row = BuildSupplyBriefRow(parent, "DailySupplyMovers", "今日行情", 94);
+            var row = BuildSupplyBriefRow(parent, "DailySupplyMovers",GameText.Translate("今日行情"),108);
             var rise = AddMoveTile("TopGainer");
             var fall = AddMoveTile("TopLoser");
             int shownDay = -1;
@@ -154,8 +155,8 @@ namespace PCShopSell.Game.UI
                 Color surface = exists ? (rising ? Ui.SuccessSurface : Ui.WarningSurface) : Ui.FlatWell;
                 card.tile.color = surface;
                 Ui.FlatBorder(card.tile, Color.Lerp(surface, ink, .45f));
-                card.caption.text = exists ? $"<size=15>{(rising ? "领涨" : "领跌")}</size>\n<b>{move.Name}</b>"
-                    : emptyText ?? (rising ? "今日无上涨" : "今日无下跌");
+                card.caption.text = exists ? $"<size=15>{GameText.Translate(rising ? "领涨" : "领跌")}</size>\n<b>{GameText.Translate(move.Name)}</b>"
+                    : GameText.Translate(emptyText ?? (rising ? "今日无上涨" : "今日无下跌"));
                 card.caption.color = ink;
                 card.amount.text = exists ? PriceMovement(move.Change * 100) : "";
                 card.amount.color = ink;

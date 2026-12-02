@@ -8,6 +8,7 @@ using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -42,10 +43,10 @@ namespace PCShopSell.Game.UI
         private Text _wbClockText;
         private long _wbShownMinute = long.MinValue;
         private static Text WbText(Transform parent,string text,int size=18,Color? color=null)
-        {var t=Ui.Label(parent,text,size,TextAnchor.MiddleLeft,color??WbInk);Ui.Size(t,-1,size*1.6f);return t;}
+        {var t=Ui.Label(parent,GameText.Translate(text),size,TextAnchor.MiddleLeft,color??WbInk);Ui.Size(t,-1,size*1.6f);return t;}
         private static Button WbButton(Transform parent,string label,Action action,string name=null,bool selected=false,bool enabled=true)
         {
-            var b=Ui.Size(Ui.Button(parent,label,action,17,selected ? Ui.Chrome : Ui.ButtonBg,enabled),-1,40,1);
+            var b=Ui.Size(Ui.Button(parent,GameText.Translate(label),action,17,selected ? Ui.Chrome : Ui.ButtonBg,enabled),-1,40,1);
             if(name!=null)b.name=name;return b;
         }
         private static RectTransform WbScroll(Transform parent,string name)
@@ -81,7 +82,7 @@ namespace PCShopSell.Game.UI
         {
             if(_workbenchLauncher==null)
             {
-                _workbenchLauncher=Ui.Button(_dockCanvas.transform,"居家工作台",OpenHomeWorkbench,17,Ui.ButtonHot);
+                _workbenchLauncher=Ui.Button(_dockCanvas.transform,GameText.Translate("居家工作台"),OpenHomeWorkbench,17,Ui.ButtonHot);
                 _workbenchLauncher.name="HomeWorkbenchLauncher";
                 ((RectTransform)_workbenchLauncher.transform).Anchor(1,1,1,1,-232,-108,18,68);
                 _workbenchLauncher.Tip(() => WorkbenchAccessReason);
@@ -95,9 +96,9 @@ namespace PCShopSell.Game.UI
             bool visible=S.CanDecorateCurrentResidence&&!_ctrl.Placing&&!S.IsGameOver&&!MainMenuOpen;
             _workbenchLauncher.gameObject.SetActive(visible);
             _workbenchLauncher.interactable=S.CanUseHomeWorkbench || CanStartWorkbenchSetup;
-            _workbenchLauncher.GetComponentInChildren<Text>().text = S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
+            _workbenchLauncher.GetComponentInChildren<Text>().text = GameText.Translate(S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
                 : S.HomeWorkbenchInstalled ? "居家工作台" : S.OwnsHomeWorkbench ? "居家工作台 · 待安装"
-                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 新桥数码有售";
+                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 新桥数码有售");
             if(_homeWorkbench!=null&&!S.CanUseHomeWorkbench)_homeWorkbench.Close();
             UpdateWorkbenchDayBar();
         }
@@ -171,7 +172,7 @@ namespace PCShopSell.Game.UI
             paper.color = Ui.PanelBg; paper.raycastTarget = false;
             padding.padding = new RectOffset(16,16,10,14); padding.spacing = 12;
             var title = Ui.Row(w.Content, 40, 12); title.name = "WorkbenchStatusBar";
-            _wbClockText = Ui.Size(WbText(title, S.Clock.Now + " · 在家", 19), 0, 36, 1.2f);
+            _wbClockText = Ui.Size(WbText(title, GameText.Render(null,$"{S.Clock.Now} · 在家"), 19), 0, 36, 1.2f);
             var cash = Bold(Ui.Size(WbText(title, "", 24, Ui.Accent), 0, 36, 1));
             var worth = Ui.Size(WbText(title, "", 20), 0, 36, 1);
             var stress = Ui.Size(WbText(title, "", 16), 125, 36);
@@ -185,9 +186,9 @@ namespace PCShopSell.Game.UI
             }
             w.RefreshContent = () =>
             {
-                cash.text = "现金 " + S.Ledger.Balance; worth.text = "净资产 " + S.NetWorth();
-                stress.text = $"压力 {S.Player.Stress:0}/100"; stress.color = S.Player.Stress >= 70 ? Ui.Warn : WbDim;
-                pause.GetComponentInChildren<Text>().text = S.Time.IsRunning ? "暂停" : "继续";
+                cash.text = GameText.Format("现金 {0}",S.Ledger.Balance); worth.text = GameText.Format("净资产 {0}",S.NetWorth());
+                stress.text = GameText.Format("压力 {0:0}/100",S.Player.Stress); stress.color = S.Player.Stress >= 70 ? Ui.Warn : WbDim;
+                pause.GetComponentInChildren<Text>().text = GameText.Translate(S.Time.IsRunning ? "暂停" : "继续");
                 foreach (var pair in speeds) Ui.SetButtonFill(pair.button, Ui.SelectedButton(S.Time.Speed == pair.speed));
             };
             BuildWorkbenchDayBar(w.Content);
@@ -244,7 +245,7 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < tabs.Length; i++)
             {
                 int index = i;
-                var button = Ui.Size(Ui.Button(nav, tabs[i], () => { _workbenchTab = index; w.RequestRebuild(); }, 23, _workbenchTab == i ? Ui.Chrome : Ui.ButtonBg), -1, 70);
+                var button = Ui.Size(Ui.Button(nav, GameText.Translate(tabs[i]), () => { _workbenchTab = index; w.RequestRebuild(); }, 23, _workbenchTab == i ? Ui.Chrome : Ui.ButtonBg), -1, 70);
                 button.name = "WorkbenchTab_" + i;
                 int badge = i == 0 ? todos : i == 1 ? shops : 0;
                 if (badge > 0)
@@ -254,9 +255,9 @@ namespace PCShopSell.Game.UI
                 }
             }
             var flex = Ui.Rect(nav, "NavSpace"); Ui.Size(flex).GetComponent<LayoutElement>().flexibleHeight = 1;
-            Ui.Size(Ui.Button(nav, "生活托管", OpenHomeAutomation, 17, Ui.ButtonSecondary), -1, 44).name = "WorkbenchAutomation";
+            Ui.Size(Ui.Button(nav, GameText.Translate("生活托管"), OpenHomeAutomation, 17, Ui.ButtonSecondary), -1, 44).name = "WorkbenchAutomation";
             var a = S.HomeAutomation; int enabled = new[] { a.Meals,a.Takeaway,a.Sleep,a.Clothing,a.Supplies }.Count(x => x);
-            Ui.Size(Ui.Label(nav, "已开启 " + enabled + " 项", 14, TextAnchor.MiddleCenter, WbDim), -1, 24);
+            Ui.Size(Ui.Label(nav, GameText.Format("已开启 {0} 项",enabled), 14, TextAnchor.MiddleCenter, WbDim), -1, 24);
             var body = Ui.Rect(workspace, "WorkbenchBody"); Ui.Size(body, 0, -1, 1); Ui.VList(body, 12, 0);
             switch (_workbenchTab)
             {
@@ -269,17 +270,17 @@ namespace PCShopSell.Game.UI
         }
         private static Button WbMainTab(Transform parent,string label,Action action,string name,bool selected)
         {
-            var b=Ui.Button(parent,label,action,18,selected ? Ui.Chrome : Ui.ButtonBg);
+            var b=Ui.Button(parent,GameText.Translate(label),action,18,selected ? Ui.Chrome : Ui.ButtonBg);
             b.name=name;Ui.Size(b,136,38,0);return b;
         }
         private static Button WbSubTab(Transform parent,string label,Action action,string name,bool selected,float width=120,float height=32)
         {
-            var b=Ui.Button(parent,label,action,16,selected ? Ui.Chrome : Ui.ButtonBg);
+            var b=Ui.Button(parent,GameText.Translate(label),action,16,selected ? Ui.Chrome : Ui.ButtonBg);
             b.name=name;Ui.Size(b,width,height,0);return b;
         }
         private static Button WbControl(Transform parent,string label,Action action,string name,bool selected)
         {
-            var b=Ui.Button(parent,label,action,16,selected ? Ui.Chrome : Ui.ButtonBg);b.name=name;return b;
+            var b=Ui.Button(parent,GameText.Translate(label),action,16,selected ? Ui.Chrome : Ui.ButtonBg);b.name=name;return b;
         }
         /// <summary>两色全高日进度带；外壳常驻，逐帧只推进填充、刻线和时间文字。</summary>
         private void BuildWorkbenchDayBar(Transform parent)
@@ -298,7 +299,7 @@ namespace PCShopSell.Game.UI
             string[] periods = { "凌晨","上午","下午","夜晚" };
             for (int i=0;i<4;i++)
             {
-                var label=Bold(Ui.Label(track.transform,periods[i],13,TextAnchor.UpperCenter,Ui.Chrome));
+                var label=Bold(Ui.Label(track.transform,GameText.Translate(periods[i]),13,TextAnchor.UpperCenter,Ui.Chrome));
                 label.rectTransform.Anchor(i/4f,.65f,(i+1)/4f,1,0,0,0,5);label.raycastTarget=false;
             }
             for(int i=0;i<=4;i++)
@@ -320,7 +321,7 @@ namespace PCShopSell.Game.UI
             var now = S.Clock.Now;
             if (_wbShownMinute == now.TotalMinutes) return;
             _wbShownMinute = now.TotalMinutes;
-            if (_wbClockText != null) _wbClockText.text = now + " · 在家";
+            if (_wbClockText != null) _wbClockText.text = GameText.Render(null,$"{now} · 在家");
             float progress = Mathf.Clamp01(S.Clock.MinuteOfDay / 1440f);
             _wbDayFill.rectTransform.anchorMax = new Vector2(progress, 1);
             _wbDayMarker.anchorMin = new Vector2(progress, 0);
@@ -398,21 +399,21 @@ namespace PCShopSell.Game.UI
                 HomeAutomationSettings Copy(){var a=S.HomeAutomation;return new HomeAutomationSettings{Meals=a.Meals,Takeaway=a.Takeaway,Sleep=a.Sleep,Clothing=a.Clothing,Supplies=a.Supplies,SleepHour=a.SleepHour,WakeHour=a.WakeHour,MealTier=a.MealTier,DailyMealBudget=a.DailyMealBudget,SupplyId=a.SupplyId};}
                 void Apply(Action<HomeAutomationSettings> edit){var next=Copy();edit(next);if(S.SetHomeAutomation(next)){w.RequestRebuild();_homeWorkbench?.RequestRebuild();}}
                 void Toggle(string key,string title,bool enabled,Action<HomeAutomationSettings> edit)
-                {Ui.Size(Ui.Button(w.Content,title+" · "+(enabled?"开 ✓":"关"),()=>Apply(edit),18,Ui.SelectedButton(enabled)),-1,40).name="Automation_"+key;}
+                {Ui.Size(Ui.Button(w.Content,GameText.Translate(title)+" · "+GameText.Translate(enabled?"开 ✓":"关"),()=>Apply(edit),18,Ui.SelectedButton(enabled)),-1,40).name="Automation_"+key;}
                 Toggle("Meals","自动吃饭 · 先用已有饭食",current.Meals,a=>a.Meals=!a.Meals);
                 Toggle("Takeaway","自动点饭 · 食物不足时",current.Takeaway,a=>a.Takeaway=!a.Takeaway);
-                var meal=Ui.Row(w.Content,38,7);Line(meal,"外卖餐档",17);
-                Ui.Size(Ui.Choice(meal,GameSession.DeliveryMeals.Select(m=>m.Name+" ¥"+m.Price).ToArray(),current.MealTier,i=>Apply(a=>a.MealTier=i)),-1,38,1).name="AutomationMealTier";
+                var meal=Ui.Row(w.Content,38,7);Line(meal,GameText.Translate("外卖餐档"),17);
+                Ui.Size(Ui.Choice(meal,GameSession.DeliveryMeals.Select(m=>GameText.Translate(m.Name)+" "+Money.FromYuan(m.Price)).ToArray(),current.MealTier,i=>Apply(a=>a.MealTier=i)),-1,38,1).name="AutomationMealTier";
                 var budgets=new[]{0,25,50,60,100,200,600,1600,5000,current.DailyMealBudget}.Distinct().OrderBy(n=>n).ToArray();
-                Line(meal,"每日预算",17);Ui.Size(Ui.Choice(meal,budgets.Select(n=>"¥"+n).ToArray(),Array.IndexOf(budgets,current.DailyMealBudget),i=>Apply(a=>a.DailyMealBudget=budgets[i])),-1,38,1).name="AutomationBudget";
+                Line(meal,GameText.Translate("每日预算"),17);Ui.Size(Ui.Choice(meal,budgets.Select(n=>"¥"+n).ToArray(),Array.IndexOf(budgets,current.DailyMealBudget),i=>Apply(a=>a.DailyMealBudget=budgets[i])),-1,38,1).name="AutomationBudget";
                 Toggle("Sleep","自动睡觉 · 需要床",current.Sleep,a=>a.Sleep=!a.Sleep);
                 var sleep=Ui.Row(w.Content,38,7);var hours=Enumerable.Range(0,24).Select(i=>i.ToString("00")+":00").ToArray();
-                Line(sleep,"入睡",17);Ui.Size(Ui.Choice(sleep,hours,current.SleepHour,i=>Apply(a=>a.SleepHour=i)),150,38);Line(sleep,"起床",17);Ui.Size(Ui.Choice(sleep,hours,current.WakeHour,i=>Apply(a=>a.WakeHour=i)),150,38);
+                Line(sleep,GameText.Translate("入睡"),17);Ui.Size(Ui.Choice(sleep,hours,current.SleepHour,i=>Apply(a=>a.SleepHour=i)),150,38);Line(sleep,GameText.Translate("起床"),17);Ui.Size(Ui.Choice(sleep,hours,current.WakeHour,i=>Apply(a=>a.WakeHour=i)),150,38);
                 Toggle("Clothing","自动换衣 · 使用已有衣服与衣柜",current.Clothing,a=>a.Clothing=!a.Clothing);
                 Toggle("Supplies","自动取用 · 后仓饭食及每日消耗品",current.Supplies,a=>a.Supplies=!a.Supplies);
-                string[] supply={Gifts.Fruit,Gifts.Snack,Gifts.Soda};Ui.Size(Ui.Choice(w.Content,supply.Select(id=>Gifts.Get(id).Name).ToArray(),Array.IndexOf(supply,current.SupplyId),i=>Apply(a=>a.SupplyId=supply[i])),-1,38);
-                Line(w.Content,"已有可用饭食 "+S.WorkbenchMealsAvailable+" 份 · 今日点饭已花 ¥"+S.WorkbenchMealSpent,18,Ui.Accent);
-                Para(w.Content,"办公台安装后，生活托管会在你入住的住宅运行，使用当前住处的设施和后仓。缺货、缺设施或预算不足时会提醒。",16,Ui.Dim);
+                string[] supply={Gifts.Fruit,Gifts.Snack,Gifts.Soda};Ui.Size(Ui.Choice(w.Content,supply.Select(id=>GameText.Translate(Gifts.Get(id).Name)).ToArray(),Array.IndexOf(supply,current.SupplyId),i=>Apply(a=>a.SupplyId=supply[i])),-1,38);
+                Line(w.Content,GameText.Format("已有可用饭食 {0} 份 · 今日点饭已花 {1}",S.WorkbenchMealsAvailable,Money.FromYuan(S.WorkbenchMealSpent)),18,Ui.Accent);
+                Para(w.Content,GameText.Translate("办公台安装后，生活托管会在你入住的住宅运行，使用当前住处的设施和后仓。缺货、缺设施或预算不足时会提醒。"),16,Ui.Dim);
             });
         }
     }

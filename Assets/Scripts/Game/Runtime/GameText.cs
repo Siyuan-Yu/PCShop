@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Time;
 using UnityEngine;
 
@@ -75,7 +77,29 @@ namespace PCShopSell.Game.Runtime
         {
             var language = MenuLocalization.Current;
             var format = language == GameLanguage.Chinese ? source : Find(source, language) ?? source;
-            return arguments.Length == 0 ? format : string.Format(MenuLocalization.FormatCulture(language), format, arguments);
+            if (arguments.Length == 0) return format;
+            var culture = MenuLocalization.FormatCulture(language);
+            var values = arguments;
+            if (language != GameLanguage.Chinese)
+            {
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    if (arguments[i] is not Money amount) continue;
+                    if (ReferenceEquals(values, arguments)) values = (object[])arguments.Clone();
+                    values[i] = FormatAmount(amount, culture);
+                }
+            }
+            return string.Format(culture, format, values);
+        }
+
+        internal static string Amount(Money amount) => MenuLocalization.Current == GameLanguage.Chinese
+            ? amount.ToString() : FormatAmount(amount, MenuLocalization.FormatCulture(MenuLocalization.Current));
+
+        private static string FormatAmount(Money amount, CultureInfo culture)
+        {
+            string sign = amount.IsNegative ? culture.NumberFormat.NegativeSign : "";
+            string number = Math.Abs(amount.Cents / 100m).ToString(amount.Cents % 100 == 0 ? "N0" : "N2", culture);
+            return sign + "¥" + number;
         }
 
         internal static string Render(string source, FormattableString template)

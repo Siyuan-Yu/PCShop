@@ -12,6 +12,7 @@ namespace PCShopSell.Game.Runtime
         private RawImage _screenHost, _screenProduct;
         private Text _screenHostLabel, _screenProductLabel;
         private string _screenArtKey;
+        private GameLanguage _screenArtLanguage;
         public string ScreenPersonId { get; private set; }
         public string ScreenProductId { get; private set; }
 
@@ -44,12 +45,17 @@ namespace PCShopSell.Game.Runtime
             string person = present.Length == 0 ? null : present[turn % present.Length];
             string product = exhibit?.Products?.Length > 0 ? exhibit.Products[turn % exhibit.Products.Length].ProductId : null;
             string key = person + ":" + product;
-            if (_screenArtKey == key) return;
-            _screenArtKey = key; ScreenPersonId = person; ScreenProductId = product;
-            BrandShowcaseArt.ApplyHost(_screenHost, person);
-            BrandShowcaseArt.ApplyProduct(_screenProduct, product);
-            _screenHostLabel.text = person == null ? "" : _session.CityPerson(person).Name;
-            _screenProductLabel.text = product == null ? "" : _session.BrandProductName(product);
+            bool sameArt = _screenArtKey == key;
+            if (sameArt && _screenArtLanguage == MenuLocalization.Current) return;
+            _screenArtLanguage = MenuLocalization.Current;
+            if (!sameArt)
+            {
+                _screenArtKey = key; ScreenPersonId = person; ScreenProductId = product;
+                BrandShowcaseArt.ApplyHost(_screenHost, person);
+                BrandShowcaseArt.ApplyProduct(_screenProduct, product);
+            }
+            _screenHostLabel.text = person == null ? "" : GameText.Translate(_session.CityPerson(person).Name);
+            _screenProductLabel.text = product == null ? "" : GameText.Translate(_session.BrandProductName(product));
         }
     }
 }

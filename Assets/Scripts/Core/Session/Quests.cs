@@ -38,6 +38,7 @@ namespace PCShopSell.Core.Session
 
         /// <summary>进度文字（例如“货架 3/6”）。</summary>
         public Func<GameSession, string> Progress;
+        public Func<GameSession, FormattableString> ProgressCopy;
 
         /// <summary>完成奖励的说明；没有奖励为 null。</summary>
         public string Reward;
@@ -191,6 +192,7 @@ namespace PCShopSell.Core.Session
                 Skip = s => !s.RacingEnrollmentAvailable,
                 Progress = s => $"自有现金 {s.CommunityOwnCash} / {Money.FromYuan(GameSession.RacingCashMinimumYuan)}"
                     + $" · {(s.HasOutstandingLoans ? "有待还贷款" : "无贷款")}",
+                ProgressCopy = s => $"自有现金 {s.CommunityOwnCash} / {Money.FromYuan(GameSession.RacingCashMinimumYuan)} · {(s.HasOutstandingLoans ? "有待还贷款" : "无贷款")}",
             },
             new QuestDef
             {

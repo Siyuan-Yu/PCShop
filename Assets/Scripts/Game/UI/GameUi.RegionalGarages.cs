@@ -75,7 +75,7 @@ namespace PCShopSell.Game.UI
             var parked = categoryMotors.Where(v => !v.Commuter).ToArray();
             var heading = Ui.Row(vehicles, 36);
             Ui.Size(Ui.Label(heading, $"本区车库 · 已停 {parked.Length} 辆", 20, TextAnchor.MiddleLeft, Ui.Accent), 0, 36, 1);
-            Ui.Size(Ui.Button(heading, "从其他车库调入", () =>
+            Ui.Size(Ui.Button(heading, GameText.Translate("从其他车库调入"), () =>
                 OpenWindow("调入" + MotorCatalog.ClassName(_garageMotorClass), 680, 575, transfer =>
                     BuildMotorTransferPanel(transfer, garage, _garageMotorClass, "garage:" + p.Id,
                         () => { transfer.Close(); w.Rebuild(); })), 17), 168, 36);
@@ -146,7 +146,7 @@ namespace PCShopSell.Game.UI
             string blocker = S.RacingEnrollmentBlocker;
             Ui.Size(Ui.Label(row, blocker ?? "资格已满足，免费登记后即可解锁赛车。", 17,
                 TextAnchor.MiddleLeft, blocker == null ? Ui.Good : Ui.Warn), 0, -1, 1);
-            Ui.Size(Ui.Button(row, "办理赛车登记", () =>
+            Ui.Size(Ui.Button(row, GameText.Translate("办理赛车登记"), () =>
             {
                 if (S.UnlockRacingAtGarage()) w.Rebuild();
             }, 18, Ui.ButtonHot, blocker == null), 190, 42);

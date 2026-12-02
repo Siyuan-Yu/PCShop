@@ -3,6 +3,7 @@ using System.Text;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,25 +13,32 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         /// <summary>开店清单（富文本，一项一行）。</summary>
+        private static string LocalizedFitGap(string gap) =>
+            string.Join(GameText.Translate("、"),gap.Split('、').Select(GameText.Translate));
+
         private string FitChecklistText()
         {
-            if(S.IsSpecialBusiness(S.CurrentShop))return S.SpecialFitGap(S.CurrentShop)==null?"专用经营设施已摆齐。":"还需摆好："+S.SpecialFitGap(S.CurrentShop);
+            if(S.IsSpecialBusiness(S.CurrentShop))return S.SpecialFitGap(S.CurrentShop) is string specialGap
+                ? GameText.Format("还需摆好：{0}",LocalizedFitGap(specialGap))
+                : GameText.Translate("专用经营设施已摆齐。");
             var sb = new StringBuilder();
             var list = S.ShopFitList();
             string gap = S.ShopFitGap();
             sb.Append(gap == null
-                ? "<color=#386047>开业条件满足：收银台和货架都摆好了。</color>"
-                : $"<color=#9C4634>还不能开业，差：{gap}。</color>");
+                ? "<color=#386047>" + GameText.Translate("开业条件满足：收银台和货架都摆好了。") + "</color>"
+                : "<color=#9C4634>" + GameText.Format("还不能开业，差：{0}。",LocalizedFitGap(gap)) + "</color>");
 
             FixtureNeed counter = list.First(n => n.Kind == FixtureKind.Counter);
             sb.Append('\n').Append(FitLine(counter, "收银台", true));
 
             FixtureNeed shelf = list.First(n => n.Kind == FixtureKind.Shelf);
             string shelfState = shelf.Placed >= shelf.Want ? "<color=#386047>✓</color>" : shelf.Placed >= FurnitureCatalog.MinShelves ? "<color=#80551F>◐</color>" : "<color=#9C4634>✗</color>";
-            sb.Append(S.RetailKind == "computer" ? $"\n{shelfState} 货架（建议 6 个：每类配件一个，至少一个）已摆 {shelf.Placed}/{shelf.Want}" : $"\n{shelfState} 商品货架（至少一个，按销售品类设置）已摆 {shelf.Placed} 个");
-            if (shelf.Owned > 0) sb.Append($"，买了没摆 {shelf.Owned} 个");
+            sb.Append('\n').Append(shelfState).Append(' ').Append(S.RetailKind=="computer"
+                ? GameText.Format("货架（建议 6 个：每类配件一个，至少一个）已摆 {0}/{1}",shelf.Placed,shelf.Want)
+                : GameText.Format("商品货架（至少一个，按销售品类设置）已摆 {0} 个",shelf.Placed));
+            if (shelf.Owned > 0) sb.Append(GameText.Format("，买了没摆 {0} 个",shelf.Owned));
             int unset = S.ShelfIndexes().Count(ix => S.ShelfKindAt(ix) == null);
-            if (unset > 0) sb.Append($"<color=#655E52>　{unset} 个货架还没设置摆什么（去“库存”页设置）</color>");
+            if (unset > 0) sb.Append("<color=#655E52>").Append(GameText.Format("　{0} 个货架还没设置摆什么（去“库存”页设置）",unset)).Append("</color>");
 
             if (S.IsPetShop(S.CurrentShop))
                 sb.Append('\n').Append(FitLine(list.First(n => n.FurnitureId == PetShopCatalog.SmallHouse), "宠物屋（接代养用）", true));
@@ -42,8 +50,8 @@ namespace PCShopSell.Game.UI
         private static string FitLine(FixtureNeed n, string label, bool required)
         {
             string mark = n.Placed >= n.Want ? "<color=#386047>✓</color>" : required ? "<color=#9C4634>✗</color>" : "<color=#80551F>○</color>";
-            string s = $"{mark} {label}　已摆 {n.Placed}/{n.Want}";
-            if (n.Owned > 0) s += $"，买了没摆 {n.Owned} 个";
+            string s = mark + " " + GameText.Format("{0}　已摆 {1}/{2}",GameText.Translate(label),n.Placed,n.Want);
+            if (n.Owned > 0) s += GameText.Format("，买了没摆 {0} 个",n.Owned);
             return s;
         }
 
@@ -65,7 +73,7 @@ namespace PCShopSell.Game.UI
             _shopFitTitle.rectTransform.Anchor(0, 1, 1, 1, 14, -31, 148, 6);
             _shopFitDetail = Ui.Label(_shopFitWarning, "", 17, TextAnchor.UpperLeft, Ui.TextColor);
             _shopFitDetail.rectTransform.Anchor(0, 0, 1, 1, 14, ShopFitDetailBottom, 148, ShopFitDetailTop);
-            var action = Ui.Button(_shopFitWarning, "去装修", GoToShopFitAction, 17, Ui.ButtonHot);
+            var action = Ui.Button(_shopFitWarning, GameText.Translate("去装修"), GoToShopFitAction, 17, Ui.ButtonHot);
             action.name = "ShopFitWarningAction";
             ((RectTransform)action.transform).Anchor(1, .5f, 1, .5f, -134, -20, 10, -20);
             _shopFitActionLabel = action.GetComponentInChildren<Text>();
@@ -84,9 +92,9 @@ namespace PCShopSell.Game.UI
             {
                 string missing = fitted ? null : S.ShopFitGap();
                 var action = ShopFitAction(fitted, missing);
-                string detail = fitted ? "今天可以继续摆放设施。" : missing == null ? "请先确认经营类型。" : $"缺少：{missing}" + action.hint;
-                _shopFitTitle.text = fitted ? "今日歇业装修 · 明天恢复营业" : "暂不能开业";
-                _shopFitActionLabel.text = action.label;
+                string detail = fitted ? GameText.Translate("今天可以继续摆放设施。") : missing == null ? GameText.Translate("请先确认经营类型。") : GameText.Format("缺少：{0}", LocalizedFitGap(missing)) + GameText.Dialogue(action.hint);
+                _shopFitTitle.text = GameText.Translate(fitted ? "今日歇业装修 · 明天恢复营业" : "暂不能开业");
+                _shopFitActionLabel.text = GameText.Translate(action.label);
                 if (visibilityChanged || _shopFitDetail.text != detail)
                 {
                     _shopFitDetail.text = detail;
@@ -145,25 +153,26 @@ namespace PCShopSell.Game.UI
         private void BuildRenovate()
         {
             _renovationStockSignature=RenovationStockSignature();
-            Line(C,GameSession.SizeName(S.PlayerShop.Size)+" · 最多 "+S.ShopShelfLimit+" 个货架 · 已摆 "+S.ShelvesPlaced+" 个",18,Ui.Accent).name="RenovationShopCapacity";
+            Line(C,GameText.Format("{0} · 最多 {1} 个货架 · 已摆 {2} 个",GameText.Translate(GameSession.SizeName(S.PlayerShop.Size)),
+                S.ShopShelfLimit,S.ShelvesPlaced),18,Ui.Accent).name="RenovationShopCapacity";
             if (S.CurrentShop.RetailKind == "restaurant")
-                Line(C, $"餐桌 {GameSession.RestaurantTablesPlaced(S.CurrentShop)} / {GameSession.RestaurantTableLimit(S.PlayerShop.Size)} 张", 17, Ui.Accent);
-            SectionBand(C, "开业设施清单");
+                Line(C, GameText.Format("餐桌 {0} / {1} 张",GameSession.RestaurantTablesPlaced(S.CurrentShop),GameSession.RestaurantTableLimit(S.PlayerShop.Size)), 17, Ui.Accent);
+            SectionBand(C, GameText.Translate("开业设施清单"));
             Para(C, FitChecklistText(), 17);
             if (S.IsPetShop(S.CurrentShop)) BuildPetRenovation();
             string label = S.IsRenovating ? "继续摆放" : S.ShopFitted ? "重新布置" : "开始装修";
-            _openingRenovationStartButton = Ui.Size(Ui.Button(C, label, () => StartPlacement(true), 20, Ui.ButtonHot), -1, 52);
+            _openingRenovationStartButton = Ui.Size(Ui.Button(C, GameText.Translate(label), () => StartPlacement(true), 20, Ui.ButtonHot), -1, 52);
             var furniture=S.FurnitureToPlaceList(true).Where(kv=>kv.Value>0&&FurnitureCatalog.Get(kv.Key)!=null)
                 .OrderBy(kv=>FurnitureCatalog.Get(kv.Key).IsFixture?0:1).ThenBy(kv=>FurnitureCatalog.Get(kv.Key).Name).ToArray();
-            Line(C,"待摆放物品 · "+furniture.Length+" 种",18,Ui.Accent).name="RenovationInventoryHeading";
-            if(furniture.Length==0)Line(C,"本店暂无待摆放物品。",16,Ui.Dim);
+            Line(C,GameText.Format("待摆放物品 · {0} 种",furniture.Length),18,Ui.Accent).name="RenovationInventoryHeading";
+            if(furniture.Length==0)Line(C,GameText.Translate("本店暂无待摆放物品。"),16,Ui.Dim);
             foreach(var item in furniture)
             {
                 string id=item.Key;var def=FurnitureCatalog.Get(id);
                 var row=Ui.Row(C,56,8);row.name="RenovationItem_"+id;
                 ItemPortrait(row, "furn:" + id, 48);
-                Ui.Size(Ui.Label(row,def.Name+" ×"+item.Value,18),-1,-1,1);
-                Ui.Size(Ui.Button(row,"摆放",()=>StartPlacement(true,id),18,Ui.ButtonBg),88,-1);
+                Ui.Size(Ui.Label(row,GameText.Translate(def.Name)+" ×"+item.Value,18),-1,-1,1);
+                Ui.Size(Ui.Button(row,GameText.Translate("摆放"),()=>StartPlacement(true,id),18,Ui.ButtonBg),114,-1);
             }
         }
 

@@ -5,6 +5,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 using static PCShopSell.Game.UI.StockExchangeLayout;
@@ -73,7 +74,7 @@ namespace PCShopSell.Game.UI
             string blocker = S.AppBlocker(PhoneApps.Securities);
             if (blocker != null)
             {
-                Ui.Notice(host, blocker);
+                Ui.Notice(host, GameText.Translate(blocker));
                 return;
             }
             EnsureStockSessionState();
@@ -94,7 +95,7 @@ namespace PCShopSell.Game.UI
             ClosePhone();
             if (_stockWindow != null && !_stockWindow.Closed)
             {
-                _stockWindow.TitleText.text = "证券";
+                _stockWindow.TitleText.text = GameText.Translate("证券");
                 _stockWindow.Root.SetAsLastSibling();
                 _stockWindow.Rebuild();
                 return;
@@ -128,7 +129,7 @@ namespace PCShopSell.Game.UI
             _stockAtBank = true;
             if (_stockWindow != null && !_stockWindow.Closed)
             {
-                _stockWindow.TitleText.text = "银行 · 证券交易";
+                _stockWindow.TitleText.text = GameText.Translate("银行 · 证券交易");
                 _stockWindow.Root.SetAsLastSibling();
                 _stockWindow.Rebuild();
                 return;
@@ -145,8 +146,8 @@ namespace PCShopSell.Game.UI
             };
         }
 
-        private string StockTitle(string id) => id == "hardware" ? "硬件景气指数" : S.StockDefinition(id)?.Name ?? id;
-        private static Text StockText(Transform parent, string text, int font = 16, Color? color = null) => Para(parent, text, font, color);
+        private string StockTitle(string id) => GameText.Translate(id == "hardware" ? "硬件景气指数" : S.StockDefinition(id)?.Name ?? id);
+        private static Text StockText(Transform parent, string text, int font = 16, Color? color = null) => Para(parent, GameText.Translate(text), font, color);
         private static readonly Color StockPane = new Color32(52, 48, 43, 255);
         private static readonly Color StockSelectedRow = new Color32(81, 70, 48, 255);
         private static readonly Color StockRule = new Color32(94, 88, 76, 255);
@@ -172,7 +173,7 @@ namespace PCShopSell.Game.UI
         private static Text StockLabel(Transform parent, string text, int font, Color ink, float x, float y,
             float width, float height, TextAnchor align = TextAnchor.MiddleLeft, bool bold = false)
         {
-            var label = Ui.Label(parent, text, font, align, ink);
+            var label = Ui.Label(parent, GameText.Translate(text), font, align, ink);
             if (bold) label.fontStyle = FontStyle.Bold;
             StockFit(label, Mathf.Min(label.fontSize, Ui.SecondaryTextSize));
             Place(label, x, y - 4, width, height);
@@ -182,8 +183,9 @@ namespace PCShopSell.Game.UI
         private static Button StockButton(Transform parent, string label, Action click, int font, Color fill,
             Plate plate, float x, float y, float width, float height, bool enabled = true)
         {
-            var button = Ui.Button(parent, label, click, font, fill, enabled);
+            var button = Ui.Button(parent, GameText.Translate(label), click, font, fill, enabled);
             StockExchangeLayout.Button(button, plate);
+            StockFit(button.GetComponentInChildren<Text>(), Ui.SecondaryTextSize);
             Place(button, x, y, width, height);
             return button;
         }
@@ -221,7 +223,7 @@ namespace PCShopSell.Game.UI
                     else OpenPhone();
                 }, 22, Color.clear);
                 Place(back, 24, 12, 43, 42);
-                back.Tip(atBank ? "返回银行" : "返回手机");
+                back.Tip(GameText.Translate(atBank ? "返回银行" : "返回手机"));
                 iconHost = back.transform;
             }
             var icon = Ui.Artwork(iconHost, UiIcon.Stocks);
@@ -249,18 +251,21 @@ namespace PCShopSell.Game.UI
             market.Tip(() =>
             {
                 var ranks = S.CityEquities.OrderBy(e => S.StockDayChange(e.Id)).ToArray();
-                if (ranks.Length == 0) return S.StockTradingStatus;
+                if (ranks.Length == 0) return GameText.Translate(S.StockTradingStatus);
                 string high = ranks.Last().Id, low = ranks.First().Id;
-                return S.StockTradingStatus + "\n领涨  " + (S.StockDayChange(high) > 0 ? StockTitle(high) + " " + StockMoveText(S.StockDayChange(high)) : "—")
-                    + "\n领跌  " + (S.StockDayChange(low) < 0 ? StockTitle(low) + " " + StockMoveText(S.StockDayChange(low)) : "—");
+                return GameText.Translate(S.StockTradingStatus) + "\n"
+                    + GameText.Format("领涨  {0}", S.StockDayChange(high) > 0 ? StockTitle(high) + " " + StockMoveText(S.StockDayChange(high)) : "—")
+                    + "\n" + GameText.Format("领跌  {0}", S.StockDayChange(low) < 0 ? StockTitle(low) + " " + StockMoveText(S.StockDayChange(low)) : "—");
             });
-            string next = S.StockNextQuote;
-            int boundary = next.LastIndexOf(' ');
-            string nextTime = boundary >= 0 ? next.Substring(boundary + 1) : next;
+            var next = S.NextStockQuoteTime;
+            string nextTime = next is GameTimestamp nextQuote ? GameSession.ClockText(nextQuote.MinuteOfDay)
+                : GameText.Translate("下一交易日");
             var quote = S.StockQuotes("hardware").LastOrDefault();
-            string latest = quote == null ? "暂无报价" : GameSession.ClockText((int)(quote.Minute % 1440)) + " 报价";
-            var timing = StockLabel(bar, latest + " · 下次 " + nextTime, 16, Ui.ChromeInk, 1378, 5, 183, 53, TextAnchor.MiddleCenter);
-            timing.Tip(() => "上次报价 " + StockQuoteTime + "\n下次报价 " + S.StockNextQuote);
+            string latest = quote == null ? GameText.Translate("暂无报价")
+                : GameText.Format("{0} 报价", GameSession.ClockText((int)(quote.Minute % 1440)));
+            var timing = StockLabel(bar, GameText.Format("{0} · 下次 {1}", latest, nextTime), 16, Ui.ChromeInk, 1378, 5, 183, 53, TextAnchor.MiddleCenter);
+            timing.Tip(() => GameText.Format("上次报价 {0}\n下次报价 {1}", StockQuoteTime,
+                next is GameTimestamp timestamp ? LocalizedStockTimestamp(timestamp) : nextTime));
             StockButton(bar, "?", OpenStockHelp, 19, Ui.ButtonBg, Plate.Paper, 1571, 16, 35, 33).Tip("交易规则");
             if (!_stockEmbedded)
             {
@@ -288,7 +293,10 @@ namespace PCShopSell.Game.UI
             - Money.FromCents(S.CityFundCostCents) + S.StockShortUnrealized;
 
         private string StockQuoteTime => S.StockQuotes("hardware").LastOrDefault() is StockQuote quote
-            ? new GameTimestamp(quote.Minute).ToString() : "暂无报价";
+            ? LocalizedStockTimestamp(new GameTimestamp(quote.Minute)) : GameText.Translate("暂无报价");
+
+        private static string LocalizedStockTimestamp(GameTimestamp time) =>
+            GameText.Format("第{0}年{1}月{2}日 {3}", time.Date.Year, time.Date.Month, time.Date.Day, Ui.Hm(time.MinuteOfDay));
 
         private static Color StockMoveInk(double change) => change > 0 ? Ui.Good : change < 0 ? Ui.Warn : Ui.Dim;
         private static string StockMoveText(double change) =>
@@ -343,7 +351,7 @@ namespace PCShopSell.Game.UI
             {
                 Para(w.Content, $"股票最低买入 1 股。用行内加减设置数量，点「成交！」统一结算。个股单日涨跌上限 ±{GameSession.StockDailyLimitPercent}%，第 {GameSession.StockEarlyMarketDays + 1} 天起波动加大。", 17);
                 Para(w.Content, $"做空冻结自有保证金和卖出款。每日借股费 {GameSession.StockBorrowDailyRate:P2}，担保比例降至 {GameSession.StockMaintenanceRatio:P0} 时自动平仓。", 17);
-                Ui.Size(Ui.Button(w.Content, "账户与费用明细", OpenStockFees, 17), -1, 36);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("账户与费用明细"), OpenStockFees, 17), -1, 36);
             }, fitContent: true);
         }
 
@@ -392,13 +400,13 @@ namespace PCShopSell.Game.UI
                 var quote = shownQuote = S.PreviewStockBatch(draft, shortMode, calculateReserve: false);
                 net.text = StockSignedMoney(quote.Net);
                 net.color = quote.Net.IsNegative ? Ui.ChromeWarn : quote.Net.IsPositive ? Ui.ChromeGood : Ui.ChromeInk;
-                fees.text = "手续费  " + quote.Fees;
+                fees.text = GameText.Format("手续费  {0}", quote.Fees);
                 bool ready = quote.Blocker == null;
                 string emptyStatus = candidate != null && guideStock == null
                     ? $"现金不足，最便宜的可交易股票 1 股需 {oneShareCost}（含手续费）"
-                    : S.StockOpeningProgressBlocker(shortMode) ?? (S.StockMarketOpen ? "暂无待成交订单" : S.StockTradingStatus);
+                    : S.StockOpeningProgressBlocker(shortMode, GameText.Render) ?? GameText.Translate(S.StockMarketOpen ? "暂无待成交订单" : S.StockTradingStatus);
                 status.text = _stockTradeFeedback ?? (draft.Count == 0 ? emptyStatus
-                    : ready ? StockOrderSummary(draft, shortMode) : quote.Blocker);
+                    : ready ? StockOrderSummary(draft, shortMode) : GameText.Translate(quote.Blocker));
                 status.color = _stockTradeFeedback != null ? (_stockTradeFailed ? Ui.ChromeWarn : Ui.ChromeGood)
                     : !ready && draft.Count > 0 ? Ui.ChromeWarn : Ui.ChromeInk;
                 clear.interactable = draft.Count > 0;
@@ -500,7 +508,7 @@ namespace PCShopSell.Game.UI
         private void BuildStockQuoteHeader(Window w, Transform table, int count, bool shortMode, Action refresh)
         {
             StockLabel(table, "行情", 25, Ui.ChromeInk, 16, 4, 59, 48, bold: true);
-            StockLabel(table, count + " 只股票", 18, Ui.ChromeDim, 79, 6, 166, 44);
+            StockLabel(table, GameText.Format("{0} 只股票", count), 18, Ui.ChromeDim, 79, 6, 166, 44);
             foreach (bool mode in new[] { false, true })
             {
                 bool chosen = mode;
@@ -514,7 +522,7 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 17, Ui.SelectedButton(active), active ? Plate.Selected : Plate.Paper,
                     mode ? 760 : 637, 9, mode ? 97 : 114, 40, enabled);
-                if (!enabled) button.Tip(() => S.StockOpeningProgressBlocker(true));
+                if (!enabled) button.Tip(() => S.StockOpeningProgressBlocker(true, GameText.Render));
                 button.name = "StockMode_" + (mode ? "short" : "spot");
             }
             StockButton(table, "只看自选", () => { _stockWatchOnly = !_stockWatchOnly; w.Rebuild(); }, 17,
@@ -532,7 +540,8 @@ namespace PCShopSell.Game.UI
             }
             void SortButton(string title, int column, int x, int width)
             {
-                var button = Ui.Button(heading, _stockSort == column ? title + " ▾" : title, () => Sort(column), 17, Color.clear);
+                string caption = GameText.Translate(title);
+                var button = Ui.Button(heading, _stockSort == column ? caption + " ▼" : caption, () => Sort(column), 17, Color.clear);
                 Place(button, x, 0, width, 46);
                 button.GetComponentInChildren<Text>().rectTransform.Anchor(0, 0, 1, 1, 1, 6, 1, 0);
             }
@@ -542,7 +551,7 @@ namespace PCShopSell.Game.UI
             StockLabel(heading, "持股比例", 17, Ui.ChromeInk, 612, 0, 84, 46, TextAnchor.MiddleCenter);
             StockLabel(heading, shortMode ? "开仓均价" : "成本价", 17, Ui.ChromeInk, 698, 0, 73, 46, TextAnchor.MiddleCenter);
             StockLabel(heading, "待成交", 17, Ui.ChromeInk, 784, 0, 73, 46, TextAnchor.MiddleCenter);
-            string StepLabel() => "×" + StockStep + " 股";
+            string StepLabel() => GameText.Format("×{0} 股", StockStep);
             Text stepLabel = null;
             var cycle = Ui.Button(heading, StepLabel(), () =>
             {
@@ -717,7 +726,7 @@ namespace PCShopSell.Game.UI
                 }
                 var governance = StockButton(card, "股权与治理", () => OpenCompanyGovernance(id, w),
                     18, Ui.ChromeButton, Plate.History, 332, 11, 159, 44, blocker == null);
-                governance.Tip(blocker);
+                governance.Tip(GameText.Translate(blocker));
                 governance.name = "StockGovernance_" + id;
                 if (blocker != null)
                 {
@@ -804,7 +813,7 @@ namespace PCShopSell.Game.UI
             Surface(card, Plate.Plot);
             Ui.Size(card, 0, 65, 1);
             Ui.VList(card, 0, 6);
-            Ui.Size(Ui.Label(card, caption, Ui.SecondaryTextSize, color: Ui.ChromeDim), -1, 22);
+            Ui.Size(Ui.Label(card, GameText.Translate(caption), Ui.SecondaryTextSize, color: Ui.ChromeDim), -1, 22);
             Ui.Size(StockFit(Bold(Ui.Label(card, value, 24, color: ink ?? Ui.ChromeInk)), Ui.CompactButtonTextSize), -1, 30);
         }
 
@@ -893,9 +902,9 @@ namespace PCShopSell.Game.UI
             var filters = new[] { (string)null }.Concat(news.Select(item => item.StockId).Distinct()).ToArray();
             int filter = Mathf.Max(0, Array.IndexOf(filters, _stockNewsFilter));
             var heading = Ui.Row(inbox, 42, 6);
-            StockFlex(Bold(Ui.Label(heading, "市场新闻", 21)), 42);
+            StockFlex(Bold(Ui.Label(heading, GameText.Translate("市场新闻"), 21)), 42);
             if (filters.Length > 1)
-                Ui.Size(Ui.Choice(heading, filters.Select(id => id == null ? "全部股票" : StockTitle(id)), filter,
+                Ui.Size(Ui.Choice(heading, filters.Select(id => id == null ? GameText.Translate("全部股票") : StockTitle(id)), filter,
                     index => { _stockNewsFilter = filters[index]; w.Rebuild(); }), 208, 34);
             var list = StockScroll(inbox, "StockNewsScroll");
             var visible = news.Where(item => filter == 0 || item.StockId == filters[filter]).Take(30).ToArray();
@@ -907,7 +916,7 @@ namespace PCShopSell.Game.UI
             _stockSelectedNews = visible.Contains(_stockSelectedNews) ? _stockSelectedNews : visible[0];
             foreach (var item in visible)
             {
-                var read = Ui.Size(Ui.Button(list, $"<b>{item.Headline}</b>\n<size=15>{new GameTimestamp(item.Minute)}</size>", () =>
+                var read = Ui.Size(Ui.Button(list, $"<b>{GameText.Translate(item.Headline)}</b>\n<size=15>{LocalizedStockTimestamp(new GameTimestamp(item.Minute))}</size>", () =>
                 {
                     if (_stockSelectedNews == item) return;
                     _stockSelectedNews = item;
@@ -917,15 +926,15 @@ namespace PCShopSell.Game.UI
                 WbDivider(read.image.rectTransform, StockRule);
             }
             var article = _stockSelectedNews;
-            Line(detail, article.Headline, 22, Ui.Accent);
-            StockText(detail, new GameTimestamp(article.Minute).ToString(), 15, Ui.Dim);
+            Line(detail, GameText.Translate(article.Headline), 22, Ui.Accent);
+            StockText(detail, LocalizedStockTimestamp(new GameTimestamp(article.Minute)), 15, Ui.Dim);
             StockText(detail, article.Detail, 17);
             var ticker = Ui.Row(detail, 42, 8);
             ticker.gameObject.AddComponent<Image>().color = Ui.ChromeButton;
             ticker.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(8, 6, 0, 0);
             string id = article.StockId;
             StockFlex(Ui.Label(ticker, $"{StockTitle(id)}　{S.CityInvestmentPrice(id)}　{StockMoveText(S.StockDayChange(id))}", 16), 42);
-            Ui.Size(Ui.Button(ticker, "查看该股行情", () =>
+            Ui.Size(Ui.Button(ticker, GameText.Translate("查看该股行情"), () =>
             {
                 _stockPage = StockPage.Exchange;
                 _stockShortMode = _stockWatchOnly = _stockCompanyDetails = false;

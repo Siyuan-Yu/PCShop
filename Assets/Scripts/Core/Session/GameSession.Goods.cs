@@ -43,7 +43,8 @@ namespace PCShopSell.Core.Session
             if (_shopLayout[layoutIndex].Item == kindId) return true;
             _shopLayout[layoutIndex].Item = kindId;
             ApplyShelfCapacity();
-            Say(kindId == null ? "这个货架清空了，什么都不摆。" : $"这个货架改摆「{ShelfKinds.NameOf(kindId)}」。");
+            if (kindId == null) Say("这个货架清空了，什么都不摆。");
+            else SayFormatted($"这个货架改摆「{ShelfKinds.NameOf(kindId)}」。");
             if (!QuestCompleted("shelf") && CurrentShop == FirstStaffingShop) RefreshQuestProgress();
             return true;
         }

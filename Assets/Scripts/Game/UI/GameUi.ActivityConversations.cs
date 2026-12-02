@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -130,10 +131,10 @@ namespace PCShopSell.Game.UI
                 ctx.SpeakerId = person.Id;
                 var replies = new List<TalkOpt>();
                 var nextSpeaker = index + 1 < speakers.Length && topic.Topic != null
-                    ? new TalkOpt { Label = $"听{speakers[index + 1].Name}说说", Act = () => ShowTopic(ctx, index + 1) }
+                    ? new TalkOpt { Label = GameText.Format("听{0}说说", GameText.Translate(speakers[index + 1].Name)), Act = () => ShowTopic(ctx, index + 1) }
                     : null;
                 if (topic.Reply != null)
-                    replies.Add(new TalkOpt { Label = topic.Reply, Act = () =>
+                    replies.Add(new TalkOpt { Id = "ActivityConversationReply", Label = topic.Reply, Act = () =>
                     {
                         if (nextSpeaker != null) ctx.Show(topic.Answer, nextSpeaker);
                         else ctx.Finish(topic.Answer, returnLabel);
@@ -150,13 +151,13 @@ namespace PCShopSell.Game.UI
                 {
                     null => null,
                     "greet" => Greet(),
-                    "story" => session.SharePersonalExperience(person.Id),
-                    _ => session.CityTalk(person.Id, topic.Topic)
+                    "story" => session.SharePersonalExperience(person.Id, GameText.Render),
+                    _ => session.CityTalk(person.Id, topic.Topic, render: GameText.Render)
                 };
-                string line = string.Join("\n\n", new[] { topic.Line, personal }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                string line = string.Join("\n\n", new[] { topic.Line, personal }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(GameText.Dialogue));
                 if (line.Length == 0) line = "难得有空在一起待会儿。你最近还好吗？";
                 if (index == 0 && !string.IsNullOrWhiteSpace(detail))
-                    line += "\n\n<size=16><color=#655E52>" + detail + "</color></size>";
+                    line += "\n\n<size=16><color=#655E52>" + GameText.Dialogue(detail) + "</color></size>";
                 if (replies.Count > 0) ctx.Show(line, replies.ToArray());
                 else ctx.Finish(line, returnLabel);
 

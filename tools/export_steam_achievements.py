@@ -24,6 +24,16 @@ LEVELS = {
     "Progress": ("进阶", 2, "#bc8850"),
     "Rare": ("稀有", 3, "#b47659"),
 }
+STEAM_LANGUAGES = {
+    "english": "en",
+    "schinese": "zh",
+    "tchinese": "zhTW",
+    "japanese": "ja",
+    "koreana": "ko",
+    "spanish": "es",
+    "brazilian": "ptBR",
+    "french": "fr",
+}
 SIZE = 256
 DRAW_SIZE = SIZE * 2
 
@@ -118,6 +128,20 @@ def write_csv(name, header, rows):
         writer.writerows(rows)
 
 
+def export_localization(rows):
+    catalog = json.loads((ASSETS / "Localization/gameplay.json").read_text(encoding="utf-8-sig"))
+    entries = {entry["key"]: entry for entry in catalog["entries"]}
+    localized = []
+    for api, _, _, name, description, *_ in rows:
+        for field, chinese in (("name", name), ("description", description)):
+            key = f"achievement.{api[4:].lower()}.{field}"
+            entry = entries[key]
+            if entry["zh"] != chinese or any(not entry[code] for code in STEAM_LANGUAGES.values()):
+                raise ValueError(f"成就文案缺失或与运行时不一致：{key}")
+            localized.append([api, field, *(entry[code] for code in STEAM_LANGUAGES.values())])
+    write_csv("achievements-localization.csv", ["api_name", "field", *STEAM_LANGUAGES], localized)
+
+
 def export():
     groups = read_groups()
     item_regions = read_item_regions()
@@ -135,9 +159,7 @@ def export():
               ["api_name", "setid", "permission", "spoiler", "archived",
                "progress_stat_name", "progress_stat_min", "progress_stat_max"],
               [(api, "", "Client", "false", "false", "", "", "") for api, *_ in rows])
-    write_csv("achievements-localization.csv", ["api_name", "field", "english", "schinese"],
-              [(api, field, english, chinese) for api, _, _, name, desc, en_name, en_desc in rows
-               for field, english, chinese in (("name", en_name, name), ("description", en_desc, desc))])
+    export_localization(rows)
     table = ["# 首发成就明细", "", "难度为项目设计分级。Steam 的稀有标记由玩家实际解锁率决定。", "",
              "徽章总览按下表顺序从左到右、从上到下排列。", "",
              "| 玩法 | 容易 | 进阶 | 稀有 | 合计 |",

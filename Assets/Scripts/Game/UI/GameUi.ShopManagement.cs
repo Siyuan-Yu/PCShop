@@ -101,9 +101,9 @@ namespace PCShopSell.Game.UI
                     view.Select(active ? null : id);
                     view.Procurement = !active && procurement;
                     w.Rebuild();
-                }, 17, Ui.SelectedButton(active)), -1, 68);
+                }, 17, Ui.SelectedButton(active)), -1, 92);
                 button.name = "ManagedShop_" + id;
-                var row = Ui.Row(button.transform, 52, 6).Anchor(0, 0, 1, 1, 16, 8, 16, 8);
+                var row = Ui.Row(button.transform, 76, 6).Anchor(0, 0, 1, 1, 16, 8, 16, 8);
                 string sales = selected == null ? S.GetCityFinance(today, today, id).OperatingIn.ToString() : "";
                 string cash = selected == null ? SignedReportCash(S.GetCityFinance(from, today, id).OperatingNet) : "";
                 BuildManagedShopCells(row, selected != null, S.ShopTitle(shop, GameText.Render) + "\n" + S.City.StreetName(shop.Place.StreetId),
@@ -159,7 +159,7 @@ namespace PCShopSell.Game.UI
                 if (bold) text.fontStyle = FontStyle.Bold;
             }
 
-            Cell(name, compact ? 134 : 192);
+            Cell(name, compact ? 188 : 236);
             Cell(status, compact ? 84 : 106, statusColor);
             Cell(buyer, compact ? 112 : 150, buyerMissing ? Ui.Warn : label, !heading);
             Cell(arrival, compact ? 108 : 146);

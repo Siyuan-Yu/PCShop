@@ -28,7 +28,7 @@ namespace PCShopSell.Game.UI
         private string ScreeningLabel(string detail)
         {
             var parts = detail.Split('/');
-            return S.City.GetPlace(parts[0]).Name + " · " + parts[1];
+            return GameText.Format("{0} · {1}", LocalizedPlaceTitle(parts[0]), GameText.Translate(parts[1]));
         }
 
         private void PresentPendingDateScene()
@@ -61,7 +61,7 @@ namespace PCShopSell.Game.UI
             const string singBack = "对，就是这句。它现在有个结尾了。";
             const string listenOn = "好，我唱给你听。最后这个音，要轻轻收住。";
             string rememberedReply = music ? (responded ? singBack : listenOn) : hands && responded ? session.DateHandReply(person) : null;
-            float duration = scene == DateScene.Confession ? Mathf.Clamp(3.5f + detail.Length * .14f, 7f, 18f)
+            float duration = scene == DateScene.Confession ? Mathf.Clamp(3.5f + (lines.Start.Length + lines.End.Length) * .14f, 7f, 18f)
                 : scene == DateScene.Melody ? 8.4f : 7f;
             DateWalkCamera trail = null;
             AudioSource score = null;
@@ -156,11 +156,12 @@ namespace PCShopSell.Game.UI
                         : detail.EndsWith("/night", StringComparison.Ordinal) ? "慢点，转弯这里的路暗些。" : "转过来就能看见湖。我想等你一起看。",
                         "还有一段路，咱们慢慢走。");
                 case DateScene.Duet:
-                    return ("《" + detail + "》都唱完了，你还在打拍子。", "我也一样。听，一、二……这回我们一起停。");
+                    return (GameText.Format("《{0}》都唱完了，你还在打拍子。", GameText.Translate(detail)), "我也一样。听，一、二……这回我们一起停。");
                 case DateScene.Confession:
-                    int pause = detail.IndexOfAny(new[] { '。', '！', '？', '，' }, Math.Min(4, detail.Length));
-                    return pause >= 0 && pause < detail.Length - 1
-                        ? (detail.Substring(0, pause + 1), detail.Substring(pause + 1)) : ("……", detail);
+                    string confession = GameText.Dialogue(detail);
+                    int pause = confession.IndexOfAny(new[] { '。', '！', '？', '，', '.', '!', '?', ',' }, Math.Min(4, confession.Length));
+                    return pause >= 0 && pause < confession.Length - 1
+                        ? (confession.Substring(0, pause + 1), confession.Substring(pause + 1).TrimStart()) : ("……", confession);
                 case DateScene.Rabbit:
                     var choices = detail.Split('/');
                     string patch = choices[0] == "0" ? "翻过来看，你挑的小太阳！今天出门它也晒着太阳了。"

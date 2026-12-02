@@ -202,15 +202,15 @@ namespace PCShopSell.Game.UI
             bool fishing = p.Id == GameSession.FishingVenueId;
             bool hospital = p.Business == GameSession.HospitalBusiness;
             bool sport = p.Business is "venue_court" or "venue_golf";
-            Ui.Size(Ui.Label(people, fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物", 17), -1, 30);
+            Ui.Size(Ui.Label(people, GameText.Translate(fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物"), 17), -1, 30);
             float portraitArea = Mathf.Max(140, bodyHeight - 40);
             float portraitWidth = rosterWidth >= 190 ? 100 : 82;
             float portraitRowHeight = portraitWidth * 4f / 3f + 64;
             bool compact = present.Length > 1 && present.Length * (portraitRowHeight + 4) + 8 > portraitArea;
             var portraits = Ui.Scroll(people, portraitArea);
             if (S.NpcVenueStaffingBlocker(p) is string staffing)
-                Para(portraits, staffing, 16, Ui.Warn);
-            else if (present.Length == 0) Para(portraits, "此刻没有其他人在场。", 16, Ui.Dim);
+                Para(portraits, GameText.Translate(staffing), 16, Ui.Warn);
+            else if (present.Length == 0) Para(portraits, GameText.Translate("此刻没有其他人在场。"), 16, Ui.Dim);
             bool OnDuty(CityPersonState person) => S.IsOnDutyVenueNpc(S.City.GetPlace(person.LocationPlaceId), person)
                 || (_venueWalkInOrder?.Window == w && person.Task == CityPersonTask.Working);
             bool Companion(CityPersonState person) => activity?.Participants.Any(participant =>
@@ -224,11 +224,12 @@ namespace PCShopSell.Game.UI
                 string id=state.PersonId;var def=S.CityPerson(id);
                 bool onDuty = OnDuty(state);
                 bool companion = Companion(state);
-                string role = onDuty ? S.CityPersonRole(id) + " · 值班" : companion ? "同行" : S.CityPersonRole(id);
-                string tooltip = CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料";
+                string role = onDuty ? GameText.Format("{0} · 值班", GameText.Translate(S.CityPersonRole(id)))
+                    : GameText.Translate(companion ? "同行" : S.CityPersonRole(id));
+                string tooltip = GameText.Translate(CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料");
                 if (compact)
                 {
-                    var row = PersonSummary(portraits, id, def.Name, role, onClick: () => OpenCityPerson(id),
+                    var row = PersonSummary(portraits, id, GameText.Translate(def.Name), role, onClick: () => OpenCityPerson(id),
                         muted: onDuty ? Ui.Accent : companion ? Ui.Good : Ui.Dim);
                     var button = row.GetComponentInChildren<Button>();
                     if (button != null)
@@ -238,7 +239,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 else
-                    OrgNode(portraits, id, def.Name, role, onDuty, false,
+                    OrgNode(portraits, id, GameText.Translate(def.Name), role, onDuty, false,
                         () => OpenCityPerson(id), portraitWidth, rosterWidth - 26, tooltip,
                         GuideContact(state) ? SponsorGuidePortraitControl : null);
             }
@@ -427,7 +428,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 Ui.Label(identity.transform, PersonNameWithKolBadge(speakerId, GameText.Translate(speakerName)), 22, TextAnchor.MiddleCenter, Ui.Accent).fontStyle = FontStyle.Bold;
-                Ui.Label(identity.transform, GameText.Translate(speakerRole), 15, TextAnchor.MiddleCenter, Ui.Dim);
+                Ui.Label(identity.transform, ProfileRoleText(speakerRole), 15, TextAnchor.MiddleCenter, Ui.Dim);
                 Ui.Label(identity.transform, GameText.Translate("熟悉度") + " " + S.Relation(speakerId), 16, TextAnchor.MiddleCenter, Ui.Good);
                 if (S.IsPlayerPartner(speakerId)) Ui.Label(identity.transform, GameText.Translate("你的伴侣"), 16, TextAnchor.MiddleCenter, Ui.Accent);
 
@@ -742,13 +743,13 @@ namespace PCShopSell.Game.UI
                 }
                 if (discussingPeople)
                 {
-                    foreach (var person in S.PersonCircle(personId))
+                    foreach (var person in S.PersonCircle(personId, GameText.Render))
                     {
                         string targetId = person.PersonId;
                         options.Add(new TalkOpt {
                             Label = "谈谈" + person.Name,
                             Blocker = S.AskAboutOthersBlocker(personId, targetId, remote),
-                            Act = () => Reply(S.AskAboutPerson(personId, targetId, remote))
+                            Act = () => Reply(S.AskAboutPerson(personId, targetId, remote, GameText.Render))
                         });
                     }
                     options.Add(new TalkOpt { Label = "返回聊天", Act = () => { discussingPeople = false; ctx.W.ResetScrollOnRebuild = true; ctx.W.Rebuild(); } });

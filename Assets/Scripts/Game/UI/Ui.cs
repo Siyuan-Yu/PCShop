@@ -46,7 +46,8 @@ namespace PCShopSell.Game.UI
             $"<size={SecondaryTextSize}><color=#{ColorUtility.ToHtmlStringRGB(ink ?? Dim)}>{text}</color></size>";
 
         private const string ReadingTag = @"(?<tag></?[a-zA-Z]+(?:=[^<>]+)?>)";
-        private const string SignedReadingMoney = @"(?<signedMoney>[+−-][¥￥]\s*[\d,]+(?:\.\d+)?)";
+        private const string ReadingMoney = @"[¥￥]\s*\d+(?:[.,\u00A0\u202F]\d+)*";
+        private const string SignedReadingMoney = @"(?<signedMoney>[+−-]" + ReadingMoney + ")";
         private static readonly Regex SignedMoneyHighlights = new Regex(ReadingTag + "|" + SignedReadingMoney);
         private static readonly Regex ReadingHighlights = new Regex(
             ReadingTag + "|" + SignedReadingMoney
@@ -55,7 +56,7 @@ namespace PCShopSell.Game.UI
             + @"|(?<focus>"
             + string.Join("|", CityInvestments.All.Select(company => Regex.Escape(company.Name)))
             + @"|(?:硬件|电脑配件|服装|文创|模型手办|餐饮|零售|宠物用品|汽车|物流|地产|房地产|家具)行业"
-            + @"|「[^「」<>\r\n]{1,18}」|[¥￥]\s*[\d,]+(?:\.\d+)?"
+            + @"|「[^「」<>\r\n]{1,18}」|" + ReadingMoney
             + @"|第\d+年\d+月\d+日(?:\s+[0-2]?\d:[0-5]\d)?"
             + @"|(?<!\d)[0-2]?\d:[0-5]\d"
             + @"|(?<![0-9.])\d+(?:\.\d+)?\s*(?:%|％|万元|元|千克|个游戏小时|游戏分钟|游戏小时|游戏日|小时|分钟|天|家店)"

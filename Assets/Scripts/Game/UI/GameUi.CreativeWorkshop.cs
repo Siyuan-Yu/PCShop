@@ -25,18 +25,18 @@ namespace PCShopSell.Game.UI
             {
                 MenuTitle(window, "workshop");
                 var actions = Ui.Row(window.Content, 44, 8);
-                Ui.Size(Ui.Button(actions, "打开本地作品目录", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("打开本地作品目录"), () =>
                 {
                     try { Directory.CreateDirectory(WorkshopLibrary.LocalFolder); Application.OpenURL(new Uri(WorkshopLibrary.LocalFolder).AbsoluteUri); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { notice = e.Message; window.Rebuild(); }
                 }), 0, 42, 1);
-                Ui.Size(Ui.Button(actions, "安装样板", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("安装样板"), () =>
                 {
                     try { notice = WorkshopLibrary.InstallExample() ? "样板已加入本地作品。" : "样板已安装。"; items = Scan(); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { notice = e.Message; }
                     window.Rebuild();
                 }), 0, 42, 1);
-                Ui.Size(Ui.Button(actions, "从样板新建草稿", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("从样板新建草稿"), () =>
                 {
                     try
                     {
@@ -48,11 +48,11 @@ namespace PCShopSell.Game.UI
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { notice = e.Message; }
                     window.Rebuild();
                 }), 0, 42, 1);
-                Ui.Size(Ui.Button(actions, "刷新作品", () => { items = Scan(); notice = SteamWorkshop.Notice; window.Rebuild(); }), 0, 42, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("刷新作品"), () => { items = Scan(); notice = SteamWorkshop.Notice; window.Rebuild(); }), 0, 42, 1);
                 if (SteamWorkshop.HubUrl is string workshopUrl)
-                    Ui.Size(Ui.Button(actions, "打开 Steam 工坊", () => Application.OpenURL(workshopUrl)), 0, 42, 1);
-                if (!string.IsNullOrWhiteSpace(notice)) Line(window.Content, notice, 16, Ui.Accent);
-                Line(window.Content, current ? "为当前存档启用作品" : "为下一次新游戏启用作品", 19);
+                    Ui.Size(Ui.Button(actions, GameText.Translate("打开 Steam 工坊"), () => Application.OpenURL(workshopUrl)), 0, 42, 1);
+                if (!string.IsNullOrWhiteSpace(notice)) Line(window.Content, GameText.Dialogue(notice), 16, Ui.Accent);
+                Line(window.Content, GameText.Translate(current ? "为当前存档启用作品" : "为下一次新游戏启用作品"), 19);
 
                 foreach (var item in items)
                 {
@@ -68,10 +68,11 @@ namespace PCShopSell.Game.UI
                     var details = Ui.Size(Ui.Rect(row, "作品信息"), 0, 58, 1);
                     Ui.VList(details, 3, 0);
                     Line(details, item.Name, 20);
-                    Line(details, item.Error ?? (item.SteamId == 0 ? "本地作品" : "Steam 订阅") + " · 第 " + item.Pack.revision + " 版", 16, Ui.Dim);
+                    Line(details, item.Error != null ? GameText.Translate(item.Error)
+                        : GameText.Format("{0} · 第 {1} 版", GameText.Translate(item.SteamId == 0 ? "本地作品" : "Steam 订阅"), item.Pack.revision), 16, Ui.Dim);
                     if (item.Error != null) continue;
                     string id = item.Pack.id;
-                    Ui.Size(Ui.Button(row, selected.Contains(id) ? "已选 · 取消" : "启用", () =>
+                    Ui.Size(Ui.Button(row, GameText.Translate(selected.Contains(id) ? "已选 · 取消" : "启用"), () =>
                     {
                         if (!selected.Remove(id))
                         {
@@ -83,15 +84,15 @@ namespace PCShopSell.Game.UI
                     }, 17, Ui.SelectedButton(selected.Contains(id))), 120, 42);
 
                     if (!string.IsNullOrEmpty(item.Pack.description)) Para(pane, item.Pack.description, 17);
-                    string contents = string.Join("、", (item.Pack.shops ?? Array.Empty<WorkshopShop>()).Select(x => x.name)
+                    string contents = string.Join(GameText.Translate("、"), (item.Pack.shops ?? Array.Empty<WorkshopShop>()).Select(x => x.name)
                         .Concat((item.Pack.people ?? Array.Empty<WorkshopPerson>()).Select(x => x.name))
                         .Concat((item.Pack.cars ?? Array.Empty<WorkshopCar>()).Select(x => x.name)));
                     if (contents.Length > 0) Para(pane, contents, 16, Ui.Dim);
                     var modelFiles = WorkshopLibrary.Files(item.Pack).Where(f => f.EndsWith(".glb", StringComparison.Ordinal)).ToArray();
                     if (modelFiles.Length != 0)
-                        Ui.Size(Ui.Button(pane, "检查并预览模型", () => OpenWorkshopModelPreview(item, modelFiles)), -1, 36);
+                        Ui.Size(Ui.Button(pane, GameText.Translate("检查并预览模型"), () => OpenWorkshopModelPreview(item, modelFiles)), -1, 36);
                     if (item.SteamId == 0 && SteamWorkshop.Ready)
-                        Ui.Size(Ui.Button(pane, "上传为 Steam 私密作品", () =>
+                        Ui.Size(Ui.Button(pane, GameText.Translate("上传为 Steam 私密作品"), () =>
                         {
                             notice = SteamWorkshop.Publish(item);
                             window.Rebuild();
@@ -103,11 +104,11 @@ namespace PCShopSell.Game.UI
                     var pack = saved.FirstOrDefault(p => p.id == id);
                     if (items.Any(i => i.Error == null && i.Pack.id == id && (pack == null || WorkshopContent.Compatible(pack, i.Pack)))) continue;
                     var missing = Ui.Row(window.Content, 42, 8);
-                    Ui.Size(Line(missing, (pack?.name ?? id) + " · 缺少兼容版本", 17, Ui.Warn), 0, 42, 1);
-                    Ui.Size(Ui.Button(missing, "停用", () => { selected.Remove(id); window.Rebuild(); }), 100, 40);
+                    Ui.Size(Line(missing, GameText.Format("{0} · 缺少兼容版本", pack?.name ?? id), 17, Ui.Warn), 0, 42, 1);
+                    Ui.Size(Ui.Button(missing, GameText.Translate("停用"), () => { selected.Remove(id); window.Rebuild(); }), 100, 40);
                 }
-                if (items.Count == 0) Line(window.Content, "暂无作品。可安装样板。", 17, Ui.Dim);
-                Ui.Size(Ui.Button(window.Content, current ? "应用到当前存档" : "用于下一次新游戏", () =>
+                if (items.Count == 0) Line(window.Content, GameText.Translate("暂无作品。可安装样板。"), 17, Ui.Dim);
+                Ui.Size(Ui.Button(window.Content, GameText.Translate(current ? "应用到当前存档" : "用于下一次新游戏"), () =>
                 {
                     if (current)
                     {
@@ -144,14 +145,14 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Choice(window.Content, models, index, value => { index = value; window.Rebuild(); }), -1, 42);
                 try { current = new WorkshopModelPreview(Path.Combine(item.Folder, models[index])); }
                 catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
-                { Para(window.Content, error.Message, 19, Ui.Warn); return; }
+                { Para(window.Content, GameText.Translate(error.Message), 19, Ui.Warn); return; }
                 var image = Ui.Size(Ui.Rect(window.Content, "WorkshopModel"), -1, 420).gameObject.AddComponent<RawImage>();
                 image.texture = current.Image;
                 image.raycastTarget = false;
                 current.Draw(angle);
                 var buttons = Ui.Row(window.Content, 42, 8);
-                Ui.Size(Ui.Button(buttons, "左转", () => current.Draw(angle -= 30)), 0, 40, 1);
-                Ui.Size(Ui.Button(buttons, "右转", () => current.Draw(angle += 30)), 0, 40, 1);
+                Ui.Size(Ui.Button(buttons, GameText.Translate("左转"), () => current.Draw(angle -= 30)), 0, 40, 1);
+                Ui.Size(Ui.Button(buttons, GameText.Translate("右转"), () => current.Draw(angle += 30)), 0, 40, 1);
             }, onClosed: () => current?.Dispose());
         }
     }

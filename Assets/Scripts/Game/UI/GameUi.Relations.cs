@@ -32,7 +32,7 @@ namespace PCShopSell.Game.UI
                 foreach (var memory in memories.Skip(page * pageSize).Take(pageSize))
                 {
                     Line(list, SocialMemoryTime(memory.Minute), 17, Ui.Accent);
-                    Para(list, GameText.Dialogue(memory.Text), 18);
+                    Para(list, LocalizedSocialMemory(memory.Text), 18);
                 }
             });
         }
@@ -127,13 +127,18 @@ namespace PCShopSell.Game.UI
                 foreach(var entry in shown)
                 {
                     bool active = person.Id == entry.Id;
-                    var row = Ui.Size(Ui.FlatPanel(list, "Contact_" + entry.Id, active ? Ui.SelectionSurface : Ui.FlatWell), -1,60);
+                    var row = Ui.Size(Ui.FlatPanel(list, "Contact_" + entry.Id, active ? Ui.SelectionSurface : Ui.FlatWell), -1,82);
                     var rt = row.rectTransform;
                     var b = row.gameObject.AddComponent<Button>(); b.targetGraphic = row;
                     b.onClick.AddListener(() => { _contactSel = entry.Id; Refresh(); });
-                    SocialFace(Ui.Rect(rt,"Face").Anchor(0,0,0,1,5,4,-53,4),entry.Id);
-                    Ui.Label(rt, PersonNameWithKolBadge(entry.Id,GameText.Translate(entry.Name)), 19).rectTransform.Anchor(0,.45f,1,1,64,0,45,0);
-                    Ui.Label(rt, ProfileRoleText(entry.Role), 16, color:Ui.Dim).rectTransform.Anchor(0,0,1,.48f,64,1,43,0);
+                    SocialFace(Ui.Rect(rt,"Face").Anchor(0,.5f,0,.5f,5,-24,-53,-24),entry.Id);
+                    Ui.Label(rt, PersonNameWithKolBadge(entry.Id,GameText.Translate(entry.Name)), 19).rectTransform.Anchor(0,.56f,1,1,64,0,45,4);
+                    var role = Ui.Label(rt, ProfileRoleText(entry.Role), 16, color:Ui.Dim);
+                    role.rectTransform.Anchor(0,0,1,.56f,64,5,43,0);
+                    role.resizeTextForBestFit = true;
+                    role.resizeTextMinSize = 14;
+                    role.resizeTextMaxSize = 16;
+                    role.verticalOverflow = VerticalWrapMode.Truncate;
                     Ui.Label(rt, entry.Level.ToString(), 18, TextAnchor.MiddleRight,active?Ui.Accent:Ui.Dim).rectTransform.Fill(10);
                 }
                 BuildAddressDetail(detail, person, contacts, w, id => {
@@ -189,7 +194,7 @@ namespace PCShopSell.Game.UI
             var known=contacts.ToDictionary(c=>c.Id);
             var links=SocialTies.Of(person.Id).Where(t=>known.ContainsKey(t.Key)).ToDictionary(t=>t.Key,t=>t.Value);
             var heard=S.CityPersonState(person.Id)?.KnownRelations ?? Array.Empty<string>();
-            foreach(var link in S.PersonCircle(person.Id))
+            foreach(var link in S.PersonCircle(person.Id, GameText.Render))
                 if(heard.Contains(link.PersonId) && known.ContainsKey(link.PersonId)) links[link.PersonId]=link.Relationship;
             var related = SocialScroll(ties, 46);
             if (links.Count == 0)
@@ -238,7 +243,7 @@ namespace PCShopSell.Game.UI
             foreach(var memory in memories.Take(3))
             {
                 Line(timeline,SocialMemoryTime(memory.Minute),16,Ui.Accent);
-                Para(timeline,GameText.Dialogue(memory.Text),18);
+                Para(timeline,LocalizedSocialMemory(memory.Text),18);
             }
             if(memories.Length==0) Para(timeline,GameText.Translate("还没有相处记录。"),17,Ui.Dim);
         }
@@ -256,7 +261,7 @@ namespace PCShopSell.Game.UI
                 case Npcs.Zhang: amount=v=>NpcPerks.TrafficBonus(v)-1; benefit="客流加成"; break;
                 default:
                     string description=NpcPerks.Describe(person.Id);
-                    if(!string.IsNullOrEmpty(description)) Para(panel,description,17,Ui.Good);
+                    if(!string.IsNullOrEmpty(description)) Para(panel,GameText.Dialogue(description),17,Ui.Good);
                     return;
             }
             double current=amount(person.Level);

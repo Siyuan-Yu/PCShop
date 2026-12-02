@@ -153,13 +153,14 @@ namespace PCShopSell.Game.UI
         private void HoldButton(Window w, Transform parent, string text, Color color, double max, string unit,
             Func<double, bool> commit, float width, bool enabled = true, bool refreshQuantity = false)
         {
-            var b = Ui.Button(parent, text, null, 15, color, enabled && max > 1e-9);
+            string label = GameText.Translate(text);
+            var b = Ui.Button(parent, label, null, 15, color, enabled && max > 1e-9);
             b.name = "Hold_" + text;
             Ui.Size(b, width, 34);
             var hold = b.gameObject.AddComponent<HoldRepeat>();
             hold.Owner=w;hold.Key=parent.name+"|"+b.name;
             hold.Max = Math.Max(1, (int)Math.Ceiling(max - 1e-9));
-            hold.Label = n => n <= 1 ? text : $"{text} ×{n}";
+            hold.Label = n => n <= 1 ? label : $"{label} ×{n}";
             hold.Commit = n =>
             {
                 bool changed = commit(Math.Min(n, max));
@@ -167,7 +168,7 @@ namespace PCShopSell.Game.UI
                 else if (changed) w.RequestQuantityRebuild(false);
             };
             b.onClick.AddListener(hold.ClickOnce);
-            b.Tip($"点一下：1 {unit}；长按连续调整并立即应用，无需输入数量。");
+            b.Tip(GameText.Format("点一下：1 {0}。长按连续调整并立即应用。",GameText.Translate(unit)));
         }
 
         private static readonly Color CartColumn = Ui.FlatBand;
@@ -190,14 +191,14 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Label(head, kinds == 0 ? "<b>购物车</b>　还是空的，在商品旁选择数量"
                 : $"<b>购物车</b>　{kinds} 样 · 共 {S.CartKg:0.##} 千克", 18, TextAnchor.MiddleLeft, Ui.Accent), -1, -1, 1);
             if (kinds == 0) return;
-            Ui.Size(Ui.Button(head, "清空", () => { S.ClearCart(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 70);
+            Ui.Size(Ui.Button(head, GameText.Translate("清空"), () => { S.ClearCart(); w.Rebuild(); }, 15, Ui.ButtonSecondary), 70);
 
             foreach(var line in S.Cart.Where(l=>l.Registered).ToArray())
             {
                 var item=line;var asset=Ui.Row(parent,48,8);
                 ItemPortrait(asset, item.Key, 42);
                 Ui.Size(ProductText(asset,item.Name+" ×"+item.Amount+" · "+item.Price+"\n<size=15>结账后登记为已购资产，不占背包或货车空间</size>",16),-1,-1,1);
-                Ui.Size(Ui.Button(asset,"移除",()=>{S.RemoveFromCart(item.Key,item.Amount);w.Rebuild();},15, Ui.ButtonSecondary),64,38);
+                Ui.Size(Ui.Button(asset,GameText.Translate("移除"),()=>{S.RemoveFromCart(item.Key,item.Amount);w.Rebuild();},15, Ui.ButtonSecondary),64,38);
             }
             var quote = S.QuoteCart(defaultToShop);
             var (fee, minutes, cars) = (quote.fee, quote.minutes, quote.cars);
@@ -234,7 +235,7 @@ namespace PCShopSell.Game.UI
             RectTransform destRow = Ui.Row(parent, 40, 8);
             if (truckKg > 1e-9)
             {
-                Ui.Size(Ui.Label(destRow, "送到", 16, TextAnchor.MiddleLeft, Ui.Dim), 40);
+                Ui.Size(Ui.Label(destRow, GameText.Translate("送到"), 16, TextAnchor.MiddleLeft, Ui.Dim), 40);
                 Ui.Size(CourierDestinationButton(destRow, w, quote.destination, 15, quote.residence), 300);
                 Ui.Size(Ui.Label(destRow, $"约 {minutes} 分钟到，每辆面包车最多装 {GameSession.CourierCapacityKg:0} 千克", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, -1, 1);
             }
@@ -416,7 +417,7 @@ namespace PCShopSell.Game.UI
                 Para(w.Content, $"每辆限重 {GameSession.CourierCapacityKg:0} 千克，已摆放的家具需先收纳。", 15, Ui.Dim);
                 Place dest = S.TruckDestination;
                 RectTransform destRow = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Label(destRow, "送到", 17, TextAnchor.MiddleLeft, Ui.Dim), 44);
+                Ui.Size(Ui.Label(destRow, GameText.Translate("送到"), 17, TextAnchor.MiddleLeft, Ui.Dim), 44);
                 Ui.FitButtonWidth(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 42)
                     .name = "CourierDestination";
                 string destWhy = S.TruckDestBlocker;

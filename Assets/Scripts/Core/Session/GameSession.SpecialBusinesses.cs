@@ -147,9 +147,14 @@ namespace PCShopSell.Core.Session
         }
         public static double UsedSaleReputation(UsedItem item) =>
             item.Inspected && item.Product == ArtifactProduct && item.Condition == UsedCondition.Good ? ArtifactSaleReputation : 0;
-        public static string SellerSpeech(UsedItem i) => SellerStatements[Math.Max(0,Math.Min(3,i.Statement))]
-            + (i.Product == ArtifactProduct ? " 我觉得这件是老物件，你仔细看看。"
-                : " 我说的状态是：" + ConditionName(i.Claim) + "。");
+        public static string SellerSpeech(UsedItem item, Func<string, FormattableString, string> render = null)
+        {
+            string statement = SellerStatements[Math.Max(0, Math.Min(3, item.Statement))];
+            FormattableString detail = item.Product == ArtifactProduct
+                ? null : (FormattableString)$" 我说的状态是：{ConditionName(item.Claim)}。";
+            string source = detail == null ? " 我觉得这件是老物件，你仔细看看。" : detail.ToString();
+            return render == null ? statement + source : render(statement, null) + render(source, detail);
+        }
         public bool IsSpecialBusiness(OwnedShop shop)=>shop!=null&&(shop.RetailKind=="restaurant"||shop.RetailKind=="secondhand");
         public SpecialBusinessState SpecialBusiness(string shopId)
         {
@@ -513,13 +518,15 @@ namespace PCShopSell.Core.Session
         public string RestaurantIngredientBlocker(OwnedShop shop, DiningOrder order) =>
             RestaurantOrderIngredients(shop, order).Blocker;
 
-        public (string Blocker, bool MissingFish) RestaurantOrderIngredients(OwnedShop shop, DiningOrder order)
+        public (string Blocker, bool MissingFish) RestaurantOrderIngredients(OwnedShop shop, DiningOrder order,
+            Func<string, FormattableString, string> render = null)
         {
             _specialBusinesses.TryGetValue(shop.Place.Id, out var state);
-            return RestaurantOrderIngredients(shop, state, order, Clock.Now.TotalMinutes);
+            return RestaurantOrderIngredients(shop, state, order, Clock.Now.TotalMinutes, render);
         }
 
-        private (string Blocker, bool MissingFish) RestaurantOrderIngredients(OwnedShop shop, SpecialBusinessState state, DiningOrder order, long minute)
+        private (string Blocker, bool MissingFish) RestaurantOrderIngredients(OwnedShop shop, SpecialBusinessState state, DiningOrder order, long minute,
+            Func<string, FormattableString, string> render = null)
         {
             double riceStock = KitchenRice(shop);
             double rice = riceStock;
@@ -554,11 +561,11 @@ namespace PCShopSell.Core.Session
             var fish = order.Fish;
             int fishCount = fish == null ? 0 : Available(fish.Id);
             bool missingFish = fish != null && fishCount < 1;
-            string blocker = RestaurantShortage(order.Recipe, 1, fish, rice, ingredient, fishCount);
+            string blocker = RestaurantShortage(order.Recipe, 1, fish, rice, ingredient, fishCount, render);
             if (reserved != null && ((rice < .25 - 1e-9 && rice < riceStock)
                 || (ingredient < 1 && reserved.ContainsKey(recipeIngredient))
                 || (missingFish && reserved.ContainsKey(fish.Id))))
-                blocker += "部分库存已留给优先预订。";
+                blocker += render?.Invoke("部分库存已留给优先预订。", null) ?? "部分库存已留给优先预订。";
             return (blocker, missingFish);
         }
 
@@ -566,18 +573,20 @@ namespace PCShopSell.Core.Session
             RestaurantShortage(recipe, servings, fish, KitchenRice(shop), KitchenIngredientCount(shop, RecipeIngredients[recipe]),
                 fish == null ? 0 : KitchenIngredientCount(shop, fish.Id));
 
-        private static string RestaurantShortage(int recipe, int servings, FishDefinition fish, double rice, int ingredient, int fishCount)
+        private static string RestaurantShortage(int recipe, int servings, FishDefinition fish, double rice, int ingredient, int fishCount,
+            Func<string, FormattableString, string> render = null)
         {
             double riceShort = .25 * servings - rice;
             int ingredientShort = servings - ingredient;
             int fishShort = fish == null ? 0 : servings - fishCount;
             if (riceShort <= 1e-9 && ingredientShort <= 0 && fishShort <= 0) return null;
 
-            string pantry = riceShort > 1e-9 ? $"冰箱缺大米 {riceShort:0.###} 千克。" : "";
-            string fridge = ingredientShort > 0 ? $"{Ingredients.Get(RecipeIngredients[recipe]).Name} {ingredientShort} 份" : "";
+            string Copy(FormattableString template) => render?.Invoke(template.ToString(), template) ?? template.ToString();
+            string pantry = riceShort > 1e-9 ? Copy($"冰箱缺大米 {riceShort:0.###} 千克。") : "";
+            string fridge = ingredientShort > 0 ? Copy($"{Ingredients.Get(RecipeIngredients[recipe]).Name} {ingredientShort} 份") : "";
             if (fishShort > 0)
-                fridge += (fridge.Length == 0 ? "" : "、") + $"{fish.Name} {fishShort} 条";
-            return pantry + (fridge.Length == 0 ? "" : "冰箱缺" + fridge + "。");
+                fridge += (fridge.Length == 0 ? "" : render?.Invoke("、", null) ?? "、") + Copy($"{fish.Name} {fishShort} 条");
+            return pantry + (fridge.Length == 0 ? "" : Copy($"冰箱缺{fridge}。"));
         }
 
         private bool ConsumeRecipe(OwnedShop shop,int recipe, FishDefinition fish = null)

@@ -35,7 +35,7 @@ namespace PCShopSell.Game.UI
         private static string ShelfMarketMovement(double? change)
         {
             string movement = change.HasValue ? PriceMovement(change.Value) : "—";
-            string text = change.HasValue && movement == "—" ? "行情持平" : $"行情 {movement}";
+            string text = change.HasValue && movement == "—" ? GameText.Translate("行情持平") : GameText.Format("行情 {0}", movement);
             Color color = change.HasValue ? PriceMovementColor(change.Value) : Ui.Dim;
             return $"<size=15><color=#{ColorUtility.ToHtmlStringRGB(color)}> · {text}</color></size>";
         }
@@ -77,17 +77,17 @@ namespace PCShopSell.Game.UI
                 FurnitureDef shelf = FurnitureCatalog.Get(S.ShopLayout[layoutIndex].Id);
                 var fill = kind == null ? null : shop.ShelfFillAt(layoutIndex, kind) ?? new ShelfFill(kind, shelf.ShelfKg, shelf.ShelfItems);
                 string market = kind == null || kind.Id == "secondhand" ? ""
-                    : kind.IsParts ? ShelfMarketMovement(PartShelfMarketChange(kind.Category)) : "　|　行情较昨日";
+                    : kind.IsParts ? ShelfMarketMovement(PartShelfMarketChange(kind.Category)) : "  |  " + GameText.Translate("行情较昨日");
                 string title = kind == null
-                    ? $"<b>这个货架还空着</b>\n<size=15>最多 {shelf.ShelfItems} 件 · {shelf.ShelfKg:0} 千克</size>"
-                    : $"<b>{kind.Name}</b>\n<size=15>本架 {fill.UsedKg:0.##}/{fill.CapacityKg:0} 千克 · {fill.Total}/{fill.CapacityItems} 件{(fill.Full ? " · 已满" : "")}</size>{market}";
+                    ? "<b>" + GameText.Translate("这个货架还空着") + "</b>\n<size=15>" + GameText.Format("最多 {0} 件 · {1:0} 千克", shelf.ShelfItems, shelf.ShelfKg) + "</size>"
+                    : "<b>" + GameText.Translate(kind.Name) + "</b>\n<size=15>" + GameText.Format("本架 {0:0.##}/{1:0} 千克 · {2}/{3} 件", fill.UsedKg, fill.CapacityKg, fill.Total, fill.CapacityItems) + (fill.Full ? " · " + GameText.Translate("已满") : "") + "</size>" + market;
                 Ui.Size(Ui.Label(head, title, 19, TextAnchor.MiddleLeft), 0, -1, 1);
                 if (kind != null && kind.Id != "secondhand")
                     Ui.Size(HelpLink(head, "调价说明", "长按加减号可加速。调价时可预览购买意愿，确认后生效。"), 152, 36);
-                Ui.Size(Ui.Button(head, kind == null ? "选择摆什么" : "换品类", () => OpenShelfKindChooser(layoutIndex, w), 17, kind == null ? Ui.ButtonHot : Ui.ButtonBg), 138, 36);
+                Ui.Size(Ui.Button(head, GameText.Translate(kind == null ? "选择摆什么" : "换品类"), () => OpenShelfKindChooser(layoutIndex, w), 17, kind == null ? Ui.ButtonHot : Ui.ButtonBg), 138, 36);
                 if (kind == null)
                 {
-                    Line(w.Content, "选好品类后，从后仓自动上架。", 17, Ui.Dim);
+                    Line(w.Content, GameText.Translate("选好品类后，从后仓自动上架。"), 17, Ui.Dim);
                     return;
                 }
 
@@ -119,9 +119,9 @@ namespace PCShopSell.Game.UI
         {
             if (pages <= 1) return;
             var row = Ui.Row(parent, 34, 8);
-            Ui.Size(Ui.Button(row, "上一页", () => change(page - 1), 16, interactable: page > 0), 106);
+            Ui.Size(Ui.Button(row, GameText.Translate("上一页"), () => change(page - 1), 16, interactable: page > 0), 106);
             Ui.Size(Ui.Label(row, $"{page + 1} / {pages}", 16, TextAnchor.MiddleCenter), 0, -1, 1);
-            Ui.Size(Ui.Button(row, "下一页", () => change(page + 1), 16, interactable: page + 1 < pages), 106);
+            Ui.Size(Ui.Button(row, GameText.Translate("下一页"), () => change(page + 1), 16, interactable: page + 1 < pages), 106);
         }
 
         /// <summary>选这个货架摆哪一类货：一个小窗口，点哪类就是哪类。owner 是从货架窗口打开的就一起刷新。</summary>
@@ -141,14 +141,14 @@ namespace PCShopSell.Game.UI
                 }
                 var shop=S.PlayerShop;var current=S.ShelfKindAt(layoutIndex);
                 string help = requireShopCategory ? GameText.Translate("至少一架要陈列本店主营商品，请从可用品类中选择。")
-                    : "先选大类，再选具体品类；所有店都能混合陈列，后仓现货会自动摆上来。";
+                    : GameText.Translate("先选大类，再选具体品类；所有店都能混合陈列，后仓现货会自动摆上来。");
                 Line(w.Content, help, 15, Ui.Dim);
                 var groups=Ui.Row(w.Content,38,6);
                 Button firstGroup = null;
                 foreach(string name in new[]{"全部","服装","电脑配件","模型手办","宠物用品","零售商品"})
                 {
                     string choice=name;
-                    var button=Ui.Size(Ui.Button(groups,choice,()=>{group=choice;w.Rebuild();},16,Ui.SelectedButton(group==choice)),-1,38,1);
+                    var button=Ui.Size(Ui.Button(groups,GameText.Translate(choice),()=>{group=choice;w.Rebuild();},16,Ui.SelectedButton(group==choice)),-1,38,1);
                     button.name="ShelfGroup_"+choice;
                     firstGroup ??= button;
                 }
@@ -161,7 +161,7 @@ namespace PCShopSell.Game.UI
                 foreach(var section in ShelfKinds.Available.Where(k=>group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
                 {
                     const int columns = 5;
-                    Line(w.Content, section.Key, 16, Ui.Accent);
+                    Line(w.Content, GameText.Translate(section.Key), 16, Ui.Accent);
                     RectTransform row=null;int n=0;
                     foreach(var kind in section)
                     {
@@ -169,10 +169,10 @@ namespace PCShopSell.Game.UI
                         if(n++ % columns == 0)row=Ui.Row(w.Content, 56, 6);
                         int count=kind.Id=="secondhand"?S.SpecialBusiness(S.CurrentShop.Place.Id).Used.Count(i=>i.Owned&&!i.Sold):kind.IsParts?PartCatalog.InCategory(kind.Category).Sum(p=>shop.Stock.CountAll(p)):kind.GiftIds.Sum(id=>shop.Stock.GoodsCount(id));
                         int shelves=S.ShelvesOfKind(kind.Id);
-                        string info=$"在库 {count} 件 · {(shelves==0?"尚未陈列":shelves+" 个货架")}";
+                        string info=GameText.Format("在库 {0} 件 · {1}", count, shelves == 0 ? GameText.Translate("尚未陈列") : GameText.Format("{0} 个货架", shelves));
                         bool available = !requireShopCategory || S.OpeningShelfMatchesShop(kind);
                         bool highlighted = guidedKind?.Id == kind.Id;
-                        string name = kind.Name + (current?.Id == kind.Id ? " ✓" : "");
+                        string name = GameText.Translate(kind.Name) + (current?.Id == kind.Id ? " ✓" : "");
                         var button=Ui.Size(Ui.Button(row,$"<b>{name}</b>\n{Ui.SecondaryText(info)}",()=>Pick(option.Id),17,
                             Ui.SelectedButton(guided ? highlighted : current?.Id == kind.Id), available),0,-1,1);
                         button.name="ShelfKind_"+kind.Id;
@@ -183,7 +183,7 @@ namespace PCShopSell.Game.UI
                         Ui.Size(Ui.Rect(row, "Pad"), 0, -1, 1);
                 }
                 var actions=Ui.Row(w.Content,46,8);
-                Ui.Size(Ui.Button(actions,"清空这个货架",()=>Pick(null),17,Ui.ButtonSecondary,current!=null && !guided),-1,46,1);
+                Ui.Size(Ui.Button(actions,GameText.Translate("清空这个货架"),()=>Pick(null),17,Ui.ButtonSecondary,current!=null && !guided),-1,46,1);
                 Ui.Size(Ui.Button(actions,"取消",w.Close,17, Ui.ButtonSecondary),160,46);
                 if (guided) _openingShelfKindOption ??= firstGroup;
             });
@@ -213,7 +213,7 @@ namespace PCShopSell.Game.UI
                     BuildPartShelfDisplay(display, slot.part, slot.count);
             }
             else
-                Ui.Size(Ui.Label(display, "暂无陈列", 16, TextAnchor.MiddleCenter, Ui.Dim), 0, -1, 1);
+                Ui.Size(Ui.Label(display, GameText.Translate("暂无陈列"), 16, TextAnchor.MiddleCenter, Ui.Dim), 0, -1, 1);
 
             ShelfBoard(frame.transform);
             if (!hasStock) return;
@@ -252,10 +252,10 @@ namespace PCShopSell.Game.UI
             }
 
             var tag = Ui.Size(Ui.PaperPanel(parent, "ShelfLabel"), 0, -1, 1).rectTransform;
-            var name = Ui.Label(tag, part.Name, 17, TextAnchor.MiddleLeft);
+            var name = Ui.Label(tag, GameText.Translate(part.Name), 17, TextAnchor.MiddleLeft);
             name.fontStyle = FontStyle.Bold;
             name.rectTransform.Anchor(0, 1, 1, 1, 10, -25, 10, 3);
-            Ui.Label(tag, $"{PartCatalog.TierName(part.Tier)} · 每件 {PartUnitKg(part):0.##} 千克", 14,
+            Ui.Label(tag, GameText.Format("{0} · 每件 {1:0.##} 千克", GameText.Translate(PartCatalog.TierName(part.Tier)), PartUnitKg(part)), 14,
                 TextAnchor.MiddleLeft, Ui.Dim).rectTransform.Anchor(0, 1, 1, 1, 10, -44, 10, 24);
             ShelfSaleTag(w, tag, part.Id, shop.PriceOf(part).Yuan,
                 shop.PartPriceRange(part), value => shop.PartPurchaseIntentAtPrice(part, value),
@@ -270,26 +270,25 @@ namespace PCShopSell.Game.UI
             OpenCompactWindow("展示台", 980, w =>
             {
                 var indexes=S.DisplayIndexes();
-                if(indexes.Count==0){Para(w.Content,"先购买并摆放一张展示台，再选择展示品类。",19);return;}
+                if(indexes.Count==0){Para(w.Content,GameText.Translate("先购买并摆放一张展示台，再选择展示品类。"),19);return;}
                 if(!indexes.Contains(selected))selected=indexes[0];
                 if (indexes.Count > 1)
                 {
                     var selector=Ui.Row(w.Content,40,6);
                     int current = indexes.ToList().IndexOf(selected);
-                    string name = S.IsComputerDisplay(selected) ? "电脑整机" : ShelfKinds.NameOf(S.ShopLayout[selected].Item);
+                    string name = GameText.Translate(S.IsComputerDisplay(selected) ? "电脑整机" : ShelfKinds.NameOf(S.ShopLayout[selected].Item));
                     void Select(int index) { selected = indexes[index]; w.Rebuild(); }
-                    Ui.Size(Ui.Button(selector, "上一张", () => Select(current - 1), 16, interactable: current > 0), 106);
-                    Ui.Size(Ui.Label(selector, $"展示台 {current + 1}/{indexes.Count} · {name}", 17, TextAnchor.MiddleCenter), 0, -1, 1);
-                    Ui.Size(Ui.Button(selector, "下一张", () => Select(current + 1), 16, interactable: current + 1 < indexes.Count), 106);
+                    Ui.Size(Ui.Button(selector, GameText.Translate("上一张"), () => Select(current - 1), 16, interactable: current > 0), 106);
+                    Ui.Size(Ui.Label(selector, GameText.Format("展示台 {0}/{1} · {2}", current + 1, indexes.Count, name), 17, TextAnchor.MiddleCenter), 0, -1, 1);
+                    Ui.Size(Ui.Button(selector, GameText.Translate("下一张"), () => Select(current + 1), 16, interactable: current + 1 < indexes.Count), 106);
                 }
-                Ui.Size(Ui.Button(w.Content,"更换这张展示台的品类",()=>OpenDisplayKindPicker(selected,w),18,Ui.ButtonSecondary),-1,42);
+                Ui.Size(Ui.Button(w.Content,GameText.Translate("更换这张展示台的品类"),()=>OpenDisplayKindPicker(selected,w),18,Ui.ButtonSecondary),-1,42);
                 if(!S.IsComputerDisplay(selected)){BuildGoodsDisplay(w,selected);return;}
                 ShopSimulation shop = S.PlayerShop;
                 int shown = shop.DisplayPcs.Count;
-                Para(w.Content, "用库存配件装好整机摆上展示台（店正中间）：想买整机的顾客看到就直接抱去收银台结账，不用等你装。" +
-                                $"展台上的机器越多越显眼，想买整机的顾客也越多。展台没有合适的机器且订单未满时，顾客会下装机单（{shop.Settings.BuildOrderDueDays} 天内交付）。", 15, Ui.Dim);
-                Para(w.Content, $"展示机售价在装机订单价的基础上 +{ShopSimulation.DisplayPremiumPercent}%。订单价为配件分卖总价 × 1.20 再加手工费。", 15, Ui.Accent);
-                Line(w.Content, $"展台上 <b>{shown}/{shop.DisplaySlots}</b> 台　·　想买整机的顾客占 <b>{shop.BuildChance:P0}</b>（展台空着时 {shop.Settings.BuildOrderChance:P0}）", 17);
+                Para(w.Content, GameText.Format("用库存配件装机并摆上展示台，顾客可直接购买。摆得越多，感兴趣的顾客越多。展台没有合适的整机且订单未满时，顾客可下单，需在 {0} 天内交付。", shop.Settings.BuildOrderDueDays), 15, Ui.Dim);
+                Para(w.Content, GameText.Format("展示机售价比装机订单高 {0}%。装机订单价为配件分卖总价 × 1.20，再加手工费。", ShopSimulation.DisplayPremiumPercent), 15, Ui.Accent);
+                Line(w.Content, GameText.Format("展台上 <b>{0}/{1}</b> 台 · 想买整机的顾客占 <b>{2:P0}</b>（展台空着时 {3:P0}）", shown, shop.DisplaySlots, shop.BuildChance, shop.Settings.BuildOrderChance), 17);
 
                 Image table = Ui.FlatPanel(w.Content, "Table", Ui.FlatBand);
                 Ui.Size(table, -1, 470);
@@ -305,13 +304,13 @@ namespace PCShopSell.Game.UI
                     int t = tier;
                     bool ready = PartCatalog.BuildList(t).All(p => shop.Stock.CountAll(p) > 0);
                     bool canAdd = ready && shown < shop.DisplaySlots;
-                    Ui.Size(Ui.Button(acts, "装一台摆上去", () =>
+                    Ui.Size(Ui.Button(acts, GameText.Translate("装一台摆上去"), () =>
                     {
-                        if (S.AssembleDisplayPc(t)) Toast($"{PartCatalog.TierName(t)}整机摆上展示台了");
+                        if (S.AssembleDisplayPc(t)) Toast(GameText.Format("{0}整机已摆上展示台", GameText.Translate(PartCatalog.TierName(t))));
                         RebuildWindows();
                     }, 17, Ui.ButtonHot, canAdd), 196);
                     bool has = shop.DisplayCount(t) > 0;
-                    Ui.Size(Ui.Button(acts, "拆回配件", () =>
+                    Ui.Size(Ui.Button(acts, GameText.Translate("拆回配件"), () =>
                     {
                         S.DisassembleDisplayPc(t);
                         RebuildWindows();
@@ -319,16 +318,16 @@ namespace PCShopSell.Game.UI
                 }
 
                 int orders = shop.Orders.Count;
-                Line(w.Content, orders > 0 ? $"现在有 {orders} 个订单等你处理。" : "现在没有订单。", 17, orders > 0 ? Ui.Warn : Ui.Dim);
+                Line(w.Content, orders > 0 ? GameText.Format("有 {0} 个订单待处理。", orders) : GameText.Translate("现在没有订单。"), 17, orders > 0 ? Ui.Warn : Ui.Dim);
                 RectTransform bar = Ui.Row(w.Content, 46);
                 if (orders > 0)
-                    Ui.Size(Ui.Button(bar, "去处理订单", () =>
+                    Ui.Size(Ui.Button(bar, GameText.Translate("去处理订单"), () =>
                     {
                         w.Close();
                         OpenDock();
                         SelectTab(ShopTab.Orders);
                     }, 19, Ui.ButtonSecondary), 300);
-                Ui.Size(Ui.Button(bar, "关闭", w.Close, 19, Ui.ButtonSecondary), 200);
+                Ui.Size(Ui.Button(bar, GameText.Translate("关闭"), w.Close, 19, Ui.ButtonSecondary), 200);
             });
         }
 
@@ -338,7 +337,7 @@ namespace PCShopSell.Game.UI
             {
                 void Option(Transform row, string id, string name)
                 {
-                    Ui.Size(Ui.Button(row, name, () =>
+                    Ui.Size(Ui.Button(row, GameText.Translate(name), () =>
                     {
                         if (!S.SetDisplayKind(layoutIndex, id)) return;
                         w.Close();
@@ -360,31 +359,31 @@ namespace PCShopSell.Game.UI
         }
         private void BuildGoodsDisplay(Window w,int index)
         {
-            var kind=S.ShelfKindAt(index);if(kind==null){Para(w.Content,"请选择展示品类。",18);return;}
+            var kind=S.ShelfKindAt(index);if(kind==null){Para(w.Content,GameText.Translate("请选择展示品类。"),18);return;}
             int limit=S.DisplayLimitAt(index);
-            Para(w.Content, $"从后仓自动补货。从这张展示台拿走的商品，售价 +{ShopSimulation.DisplayPremiumPercent}%。", 17, Ui.Dim);
+            Para(w.Content, GameText.Format("从后仓自动补货。本展示台售出的商品加价 {0}%。", ShopSimulation.DisplayPremiumPercent), 17, Ui.Dim);
             var quantity=Ui.Row(w.Content,44,8);
-            Ui.Size(Ui.Label(quantity,"这张展示台摆放数量",18),230);
+            Ui.Size(Ui.Label(quantity,GameText.Translate("这张展示台摆放数量"),18),230);
             QuantityStepper(w,quantity,"display_"+index,limit,1,6,1,
-                value=>S.SetDisplayLimit(index,(int)value),unit:"件");
+                value=>S.SetDisplayLimit(index,(int)value),unit:GameText.Translate("件"));
             var fill=S.DisplayFill(index);
-            Line(w.Content,kind.Name+" · 可陈列 "+fill.Total+"/"+limit+" 件",21,Ui.Accent);
+            Line(w.Content,GameText.Format("{0} · 可陈列 {1}/{2} 件", GameText.Translate(kind.Name), fill.Total, limit),21,Ui.Accent);
             Transform list = w.Content;
             if (fill.Total == 0)
-                Para(list, kind.Id == "secondhand" ? "暂无可陈列的二手商品。" : "后仓暂时没有这一品类的商品，可先批发进货，再到“库存”中上架。", 18, Ui.Dim);
+                Para(list, GameText.Translate(kind.Id == "secondhand" ? "暂无可陈列的二手商品。" : "后仓暂时没有这一品类的商品，可先批发进货，再到“库存”中上架。"), 18, Ui.Dim);
             foreach(var item in fill.Goods)
             {
                 var product=Gifts.Get(item.Key);if(product==null)continue;
                 var row=Ui.Row(list,52,10);
                 ItemPortrait(row, product.Id, 44);
-                Ui.Size(ProductText(row,ProductLabel(product.Name,product.WeightKg,"陈列 "+item.Value+" 件"),18),-1,-1,1);
+                Ui.Size(ProductText(row,ProductLabel(product.Name,product.WeightKg,GameText.Format("陈列 {0} 件", item.Value)),18),-1,-1,1);
                 Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(S.PlayerShop.GoodsPriceOf(item.Key)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
             }
             foreach(var line in fill.Parts)
             {
                 var row=Ui.Row(list,52,10);
                 ItemPortrait(row, line.Part.Id, 44);
-                Ui.Size(ProductText(row,ProductLabel(line.Part.Name,PartUnitKg(line.Part),"陈列 "+line.Count+" 件"),18),-1,-1,1);
+                Ui.Size(ProductText(row,ProductLabel(line.Part.Name,PartUnitKg(line.Part),GameText.Format("陈列 {0} 件", line.Count)),18),-1,-1,1);
                 Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(S.PlayerShop.PriceOf(line.Part)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
             }
             foreach (var offer in fill.Resale)
@@ -395,9 +394,9 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Label(row, ShopSimulation.DisplaySalePrice(Money.FromYuan(offer.Price)).ToString(), 20, TextAnchor.MiddleLeft, Ui.Good), 120);
             }
             if (kind.Id != "secondhand")
-                Ui.Size(Ui.Button(w.Content, "从背包或后仓上架商品", OpenRetailListing, 18), -1, 42);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("从背包或后仓上架商品"), OpenRetailListing, 18), -1, 42);
             else if (S.RetailKind == "secondhand")
-                Ui.Size(Ui.Button(w.Content, "打开收购鉴定台", OpenUsedDesk, 18), -1, 42);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("打开收购鉴定台"), OpenUsedDesk, 18), -1, 42);
         }
 
         private void BuildDisplayStand(Transform row, int tier, ShopSimulation shop)
@@ -411,14 +410,15 @@ namespace PCShopSell.Game.UI
 
             Image screen = Ui.FlatPanel(rt, "Screen", Ui.FlatWell, Ui.FlatWellEdge);
             screen.rectTransform.Anchor(.04f, .48f, .96f, .98f);
-            Text sn = Ui.Label(screen.transform, $"<b>{PartCatalog.TierName(tier)}整机</b>", 23, TextAnchor.MiddleCenter);
+            Text sn = Ui.Label(screen.transform, "<b>" + GameText.Format("{0}整机", GameText.Translate(PartCatalog.TierName(tier))) + "</b>", 23, TextAnchor.MiddleCenter);
             FillItemPortrait(screen.transform, "pcbuild:" + tier).Anchor(.04f, .25f, .45f, .92f);
             sn.rectTransform.Anchor(.46f, .55f, 1, 1);
             Money displayPrice = ShopSimulation.DisplaySalePrice(shop.BuildPrice(tier));
             Text sp = Ui.Label(screen.transform, $"<b>{displayPrice}</b>", 25, TextAnchor.MiddleCenter, Ui.Accent);
             sp.rectTransform.Anchor(.46f, .25f, 1, .58f);
             int onShow = shop.DisplayCount(tier);
-            string status = (onShow > 0 ? $"展台上 {onShow} 台 · " : "展台上没有 · ") + (ready ? "配件齐" : $"缺 {missing.Count} 样");
+            string status = (onShow > 0 ? GameText.Format("展台上 {0} 台", onShow) : GameText.Translate("展台上没有"))
+                + " · " + (ready ? GameText.Translate("配件齐") : GameText.Format("缺 {0} 样", missing.Count));
             Text ss = Ui.Label(screen.transform, status, 16,
                 TextAnchor.MiddleCenter, ready ? Ui.Good : Ui.Warn);
             ss.rectTransform.Anchor(0, 0, 1, 0.26f);
@@ -431,12 +431,14 @@ namespace PCShopSell.Game.UI
             foreach (PartDef p in parts)
             {
                 int have = shop.Stock.CountAll(p);
-                string mark = $"<color=#{ColorUtility.ToHtmlStringRGB(have > 0 ? Ui.Good : Ui.Warn)}>{(have > 0 ? "有" : "缺")}</color>";
-                string pn = p.Name.Replace("电源机箱套装", "").Trim();
-                sb.Append($"{mark} <b>{PartCatalog.CategoryName(p.Category)}</b> {pn}  ×{have}\n");
+                string mark = $"<color=#{ColorUtility.ToHtmlStringRGB(have > 0 ? Ui.Good : Ui.Warn)}>{GameText.Translate(have > 0 ? "有" : "缺")}</color>";
+                string pn = MenuLocalization.Current == GameLanguage.Chinese
+                    ? p.Name.Replace("电源机箱套装", "").Trim() : GameText.Translate(p.Name);
+                sb.Append($"{mark} <b>{GameText.Translate(PartCatalog.CategoryName(p.Category))}</b> {pn}  ×{have}\n");
             }
             Money retail = shop.BuildPartsRetailValue(tier);
-            sb.Append($"<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>配件市价参考 {cost}\n配件分卖合计 {retail}\n展示机比配件分卖多收 {displayPrice - retail}</color></size>");
+            sb.Append($"<size=15><color=#{ColorUtility.ToHtmlStringRGB(Ui.Dim)}>"
+                + GameText.Format("配件市价参考 {0}\n配件分卖合计 {1}\n展示机比配件分卖多收 {2}", cost, retail, displayPrice - retail) + "</color></size>");
             Text ct = Ui.Label(card.transform, sb.ToString(), 14, TextAnchor.MiddleLeft);
             ct.rectTransform.Fill(8);
         }

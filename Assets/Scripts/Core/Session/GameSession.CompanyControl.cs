@@ -38,11 +38,15 @@ namespace PCShopSell.Core.Session
             if(_companySystemDepth>0)return null;var row=FindEmployee(id);var company=CompanyOfEmployee(id);
             return row?.Shop!=null?ShopAuthorityBlocker(row.Shop):CompanyOfficeBlocker(company);
         }
-        public string CompanyControlStatus(CompanyGovernance g)
+        public string CompanyControlStatus(CompanyGovernance g, Func<string, FormattableString, string> render = null,
+            Func<string, string> shareholderName = null)
         {
-            if(g==null)return "暂无股权记录";
-            if(g.HandoverAt>=0)return ShareholderName(g.PendingControllerId)+"控股 · 待交接";
-            return ShareholderName(g.ControllerId)+"管理 · 总经理 "+ShareholderName(g.ManagerId);
+            if (g == null) return render == null ? "暂无股权记录" : render("暂无股权记录", null);
+            string Name(string id) => shareholderName == null ? ShareholderName(id) : shareholderName(id);
+            FormattableString copy = g.HandoverAt >= 0
+                ? (FormattableString)$"{Name(g.PendingControllerId)}控股 · 待交接"
+                : (FormattableString)$"{Name(g.ControllerId)}管理 · 总经理 {Name(g.ManagerId)}";
+            return render == null ? copy.ToString() : render(copy.ToString(), copy);
         }
         private void ObserveCompanyControl(CompanyGovernance g)
         {

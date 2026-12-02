@@ -38,14 +38,14 @@ namespace PCShopSell.Game.UI
                 var booking = here ? S.PendingVenueActivity(place, activityId) : null;
                 if (!GameSession.IsInteractiveFishingActivity(booking)) booking = null;
                 var goods = BuildRosterFrame(w, place, 460, scrollGoods: true, rosterWidth: 165);
-                Line(goods, booking == null ? "购买抛竿次数" : S.CityActivityService(booking).Name, 24, Ui.Accent);
+                Line(goods, GameText.Translate(booking == null ? "购买抛竿次数" : S.CityActivityService(booking).Name), 24, Ui.Accent);
                 if (booking != null)
                 {
                     foreach (var companion in booking.Participants)
-                        Line(goods, (S.CityPerson(companion.PersonId)?.Name ?? "同行者")
+                        Line(goods, GameText.Translate(S.CityPerson(companion.PersonId)?.Name ?? "同行者")
                             + " · " + CityParticipantText(companion.Phase), 17);
                 }
-                Para(goods, "含租杆和 12 份鱼饵。垂钓时游戏时钟暂停，收竿后按已用次数结算时间。", 17, Ui.Dim);
+                Para(goods, GameText.Translate("含租杆和 12 份鱼饵。垂钓时游戏时钟暂停，收竿后按已用次数结算时间。"), 17, Ui.Dim);
                 var definitions = booking == null
                     ? FishingCatalog.Passes.Select(pass => CityLifeCatalog.Activity(pass.Id)).Where(pass => !pass.EventOnly).ToArray()
                     : new[] { S.CityActivityService(booking) };
@@ -55,14 +55,14 @@ namespace PCShopSell.Game.UI
                 var footer = Ui.Row(w.Content, 46, 10);
                 if (!here)
                 {
-                    Ui.Size(Ui.Button(footer, "前往钓场", () => { CloseAllWindows(); _ctrl.GoToPlace(place); },
+                    Ui.Size(Ui.Button(footer, GameText.Translate("前往钓场"), () => { CloseAllWindows(); _ctrl.GoToPlace(place); },
                         18, Ui.ButtonHot), 0, 46, 1);
                     return;
                 }
 
                 int count = FishingCatalog.Fish.Sum(fish => S.Backpack.Food.IngredientCount(fish.Id));
-                Ui.Size(Ui.Button(footer, $"鱼获回收 · 背包 {count} 条", () => OpenFishBuyback(w), 17), 0, 46, 1);
-                Ui.Size(Ui.Button(footer, "返回街上", () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), 180, 46);
+                Ui.Size(Ui.Button(footer, GameText.Format("鱼获回收 · 背包 {0} 条",count), () => OpenFishBuyback(w), 17), 0, 46, 1).name = "FishingBuyback";
+                Ui.Size(Ui.Button(footer, GameText.Translate("返回街上"), () => { w.Close(); _ctrl.LeaveCurrentPlace(); }, 17, Ui.ButtonDanger), 180, 46);
             }, scrollContent: false);
         }
 
@@ -79,7 +79,7 @@ namespace PCShopSell.Game.UI
         {
             var fish = S.CurrentFishing;
             _fishingRenderedPhase = fish?.Phase ?? FishingPhase.Ended;
-            w.TimeStatusOverride = "时间暂停 · 收竿后结算";
+            w.TimeStatusOverride = GameText.Translate("时间暂停 · 收竿后结算");
             var panel = w.Root.Find("Panel") as RectTransform;
             if (w.Fitter != null) w.Fitter.enabled = false;
             if (panel != null) { panel.localScale = Vector3.one; panel.Fill(); }
@@ -98,7 +98,7 @@ namespace PCShopSell.Game.UI
             _fishingWater.State = fish;
             var header = Ui.Panel(w.Content, "FishingSceneHeader", Ui.Chrome);
             header.rectTransform.Anchor(0, 1, 1, 1, 0, -88, 0, 0);
-            Ui.Label(header.transform, "青湾垂钓场", 32, color: Ui.Accent).rectTransform.Anchor(0, 0, .33f, 1, 34, 12, 0, 12);
+            Ui.Label(header.transform, GameText.Translate("青湾垂钓场"), 32, color: Ui.Accent).rectTransform.Anchor(0, 0, .33f, 1, 34, 12, 0, 12);
             var companions = S.FishingCompanions;
             if (companions.Length > 0)
             {
@@ -106,7 +106,7 @@ namespace PCShopSell.Game.UI
                 foreach (string person in companions)
                 {
                     PortraitThumb(roster, person, 34, null);
-                    Ui.Size(Ui.Label(roster, S.CityPerson(person)?.Name ?? "同行者", 16, color: Ui.Accent), 78, 38);
+                    Ui.Size(Ui.Label(roster, GameText.Translate(S.CityPerson(person)?.Name ?? "同行者"), 16, color: Ui.Accent), 78, 38);
                 }
             }
             if (fish?.Phase == FishingPhase.Ready && S.RunningCityActivity is CityActivity outing)
@@ -121,14 +121,14 @@ namespace PCShopSell.Game.UI
                     foreach (int topic in topics)
                     {
                         bool unused = !outing.Choices.Contains(topic.ToString()) && (outing.DefinitionId != "social_60" || fish.Style == 0);
-                        Ui.Size(Ui.Button(talks, service.Choices[topic], () =>
+                        Ui.Size(Ui.Button(talks, GameText.Dialogue(service.Choices[topic]), () =>
                         {
                             if (SelectCityActivityOption(outing, service, topic, "继续钓鱼")) w.RequestRebuild();
                         }, 17, Ui.ButtonBg, unused), -1, 40);
                     }
                 }
             }
-            Ui.Label(header.transform, $"剩余 {S.ManualAttemptsLeft} 次 · 本场钓获 {fish?.Catches ?? 0} 条 · 时间暂停", 18, TextAnchor.MiddleCenter)
+            Ui.Label(header.transform, GameText.Format("剩余 {0} 次 · 本场钓获 {1} 条 · 时间暂停", S.ManualAttemptsLeft, fish?.Catches ?? 0), 18, TextAnchor.MiddleCenter)
                 .rectTransform.Anchor(.32f, 0, .76f, 1, 0, 12, 0, 12);
             void FinishFishing()
             {
@@ -140,7 +140,7 @@ namespace PCShopSell.Game.UI
                 var activity = S.CityActivities.FirstOrDefault(a => a.Id == fish?.ActivityId);
                 ShowVenueActivitySettlement(activity, venue, "返回钓场");
             }
-            Ui.Button(header.transform, S.FishingActive ? "收竿并结算" : "返回钓场", FinishFishing,
+            Ui.Button(header.transform, GameText.Translate(S.FishingActive ? "收竿并结算" : "返回钓场"), FinishFishing,
                 19, Ui.ButtonBg, !S.FishingActive || fish?.Phase == FishingPhase.Ready)
                 .GetComponent<RectTransform>().Anchor(.83f, 0, 1, 1, 12, 20, 30, 20);
             if (S.FishingActive && fish.Phase == FishingPhase.Landed)
@@ -153,7 +153,7 @@ namespace PCShopSell.Game.UI
                 var wait = Ui.Panel(w.Content, "WatchFloat", Ui.Chrome);
                 wait.raycastTarget = false;
                 wait.rectTransform.Anchor(.36f, .055f, .64f, .112f);
-                Ui.Label(wait.transform, fish.Phase == FishingPhase.Casting ? "浮漂即将落水" : "看着浮漂，鱼咬钩时提竿",
+                Ui.Label(wait.transform, GameText.Translate(fish.Phase == FishingPhase.Casting ? "浮漂即将落水" : "看着浮漂，鱼咬钩时提竿"),
                     19, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(8);
                 return;
             }
@@ -163,18 +163,18 @@ namespace PCShopSell.Game.UI
                 var hint = Ui.Panel(w.Content, "BiteAtFloat", Ui.PanelBg);
                 hint.raycastTarget = false;
                 _fishingBiteHint = hint.rectTransform;
-                Ui.Label(hint.transform, "咬钩了！", 22, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(6);
+                Ui.Label(hint.transform, GameText.Translate("咬钩了！"), 22, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(6);
                 var bite = Ui.Panel(w.Content, "LiftRod", Ui.PanelBg).rectTransform.Anchor(.34f, .055f, .66f, .16f);
                 _fishingReadout = Ui.Label(bite, "", 20, color: Ui.Accent);
                 _fishingReadout.rectTransform.Anchor(.05f, .1f, .55f, .90f);
-                _fishingAction = Ui.Button(bite, "提竿", null, 22, Ui.ButtonHot);
+                _fishingAction = Ui.Button(bite, GameText.Translate("提竿"), null, 22, Ui.ButtonHot);
                 _fishingAction.GetComponent<RectTransform>().Anchor(.58f, .19f, .96f, .81f);
                 _fishingAction.gameObject.AddComponent<FishingHoldInput>().Held = value => _fishingPointerHeld = value;
                 RefreshFishingGraphics();
                 return;
             }
 
-            _fishingStatus = Ui.Label(w.Content, S.FishingHint, 22, TextAnchor.MiddleCenter, Ui.Accent);
+            _fishingStatus = Ui.Label(w.Content, GameText.Translate(S.FishingHint), 22, TextAnchor.MiddleCenter, Ui.Accent);
             var status = Ui.Panel(w.Content, "FishingHint", Ui.PanelBg).rectTransform.Anchor(.32f, .80f, .68f, .857f);
             status.GetComponent<Image>().raycastTarget = false;
             _fishingStatus.rectTransform.SetParent(status, false);
@@ -185,8 +185,8 @@ namespace PCShopSell.Game.UI
             _fishingReadout.rectTransform.Anchor(.025f, .72f, .70f, .99f);
             if (!S.FishingActive)
             {
-                _fishingReadout.text = fish?.Message ?? "本场垂钓已结束。";
-                _fishingStatus.text = "收竿休息，下次再来。"; return;
+                _fishingReadout.text = fish == null ? GameText.Translate("本场垂钓已结束。") : GameText.Render(fish.Message, fish.MessageCopy);
+                _fishingStatus.text = GameText.Translate("收竿休息，下次再来。"); return;
             }
             if (fish.Phase == FishingPhase.Fighting)
             {
@@ -194,7 +194,7 @@ namespace PCShopSell.Game.UI
                 control.GetComponent<Image>().raycastTarget = false;
                 var track = Ui.Rect(control, "FishControlTrack").Anchor(.30f, .07f, .70f, .84f);
                 _fishingTrack = track.gameObject.AddComponent<FishingFightGraphic>(); _fishingTrack.raycastTarget = false;
-                Ui.Label(control, "让绿区跟住鱼", 18, TextAnchor.MiddleCenter).rectTransform.Anchor(0, .84f, 1, .98f);
+                Ui.Label(control, GameText.Translate("让绿区跟住鱼"), 18, TextAnchor.MiddleCenter).rectTransform.Anchor(0, .84f, 1, .98f);
             }
             if (fish.Phase == FishingPhase.Ready && S.ManualAttemptsLeft > 0)
             {
@@ -202,7 +202,7 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < 3; i++)
                 {
                     int index = i;
-                    var dock = Ui.Button(w.Content, (fish.Spot == i ? "● " : "") + FishingCatalog.Spots[i], () => { S.SelectFishingSpot(index); w.Rebuild(); }, 17,
+                    var dock = Ui.Button(w.Content, (fish.Spot == i ? "● " : "") + GameText.Translate(FishingCatalog.Spots[i]), () => { S.SelectFishingSpot(index); w.Rebuild(); }, 17,
                         Ui.SelectedButton(fish.Spot == i));
                     float dockX = _fishingWater.DockCenter(i);
                     dock.GetComponent<RectTransform>().Anchor(dockX - .058f, .185f, dockX + .058f, .228f);
@@ -211,7 +211,7 @@ namespace PCShopSell.Game.UI
                     var hitImage = dockHit.gameObject.AddComponent<Image>(); hitImage.color = Color.clear;
                     var hitButton = dockHit.gameObject.AddComponent<Button>(); hitButton.targetGraphic = hitImage;
                     hitButton.onClick.AddListener(() => { if (S.SelectFishingSpot(index)) w.Rebuild(); });
-                    var bait = Ui.Size(Ui.Button(baits, FishingCatalog.Baits[i] + " ×" + fish.Baits[i], () => { S.SelectFishingBait(index); w.Rebuild(); }, 17,
+                    var bait = Ui.Size(Ui.Button(baits, GameText.Translate(FishingCatalog.Baits[i]) + " ×" + fish.Baits[i], () => { S.SelectFishingBait(index); w.Rebuild(); }, 17,
                         Ui.SelectedButton(fish.Bait == i)), -1, 36, 1);
                     ItemButtonPortrait(bait, i == 0 ? "fishing:dough" : i == 1 ? "fishing:worm" : "fishing:lure", 28);
                 }
@@ -225,13 +225,13 @@ namespace PCShopSell.Game.UI
             {
                 var progress = Ui.Row(rail.transform, ActivityProgress.Height, 10).Anchor(.025f, .35f, .35f, .62f);
                 progress.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                Ui.Size(Ui.Label(progress, "收鱼进度", 16), 100, ActivityProgress.Height);
+                Ui.Size(Ui.Label(progress, GameText.Translate("收鱼进度"), 16), 100, ActivityProgress.Height);
                 _fishingProgress = ActivityProgress.Create(progress, ActivityProgressKind.Fishing, dark: true);
                 var tension = Ui.Rect(rail.transform, "TensionMeter"); tension.Anchor(.39f, .35f, .69f, .62f);
                 _fishingTension = FishingMeter(tension, "鱼线张力", Ui.Warn);
             }
             if (fish.Phase == FishingPhase.Ready && S.ManualAttemptsLeft == 0)
-                Ui.Button(rail.transform, "收竿并结算", FinishFishing, 20, Ui.ButtonHot)
+                Ui.Button(rail.transform, GameText.Translate("收竿并结算"), FinishFishing, 20, Ui.ButtonHot)
                     .GetComponent<RectTransform>().Anchor(.72f, .25f, .985f, .85f);
             else
             {
@@ -244,7 +244,7 @@ namespace PCShopSell.Game.UI
             if (fish.Phase == FishingPhase.Ready && S.ManualAttemptsLeft > 0)
             {
                 int selected = fish.Bait;
-                Ui.Button(rail.transform, "补饵 +5 · ¥" + new[] { 100, 200, 500 }[selected], () => { S.BuyFishingBait(selected); w.Rebuild(); }, 16)
+                Ui.Button(rail.transform, GameText.Format("补饵 +5 · ¥{0:N0}", new[] { 100, 200, 500 }[selected]), () => { S.BuyFishingBait(selected); w.Rebuild(); }, 16)
                     .GetComponent<RectTransform>().Anchor(.57f, .31f, .69f, .65f);
             }
             RefreshFishingGraphics();
@@ -267,28 +267,28 @@ namespace PCShopSell.Game.UI
             Ui.VList(details, 4, 0).childAlignment = TextAnchor.MiddleLeft;
             void Caption(string text, int font, int height, Color color)
                 => Ui.Size(Ui.Label(details, text, font, TextAnchor.MiddleLeft, color), -1, height);
-            Caption("本次鱼获", 16, 23, Ui.Dim);
-            Caption(fish?.Name ?? "鱼已上岸", 24, 34, Ui.Accent);
+            Caption(GameText.Translate("本次鱼获"), 16, 23, Ui.Dim);
+            Caption(GameText.Translate(fish?.Name ?? "鱼已上岸"), 24, 34, Ui.Accent);
             if (fish != null)
             {
-                Caption($"{fish.Rarity} · {fish.Kg:0.##} 千克", 17, 25, Ui.TextColor);
-                Caption($"回收价 {Money.FromYuan(fish.SalePrice)}", 17, 25, Ui.TextColor);
+                Caption(GameText.Format("{0} · {1:0.##} 千克", GameText.Translate(fish.Rarity), fish.Kg), 17, 25, Ui.TextColor);
+                Caption(GameText.Format("回收价 {0}", Money.FromYuan(fish.SalePrice)), 17, 25, Ui.TextColor);
             }
 
             var actions = Ui.Row(result, 48, 12);
             bool canKeep = fish != null && fish.Kg <= S.FreeKg + 1e-9;
-            Ui.Size(Ui.Button(actions, "带走 · 放入背包", () => { if (S.KeepCaughtFish()) w.Rebuild(); }, 17,
-                Ui.ButtonHot, canKeep).Tip(canKeep ? "放进背包食材。" : "背包负重不足。"), 0, 48, 1);
-            Ui.Size(Ui.Button(actions, "放生 · 心情 +1", () => { if (S.ReleaseCaughtFish()) w.Rebuild(); }, 17), 0, 48, 1);
+            Ui.Size(Ui.Button(actions, GameText.Translate("带走 · 放入背包"), () => { if (S.KeepCaughtFish()) w.Rebuild(); }, 17,
+                Ui.ButtonHot, canKeep).Tip(GameText.Translate(canKeep ? "放进背包食材。" : "背包负重不足。")), 0, 48, 1);
+            Ui.Size(Ui.Button(actions, GameText.Translate("放生 · 心情 +1"), () => { if (S.ReleaseCaughtFish()) w.Rebuild(); }, 17), 0, 48, 1);
             var companions = S.FishingCompanions;
             if (companions.Length == 0) return;
             var gifts = Ui.Row(result, 42, 8);
             foreach (string id in companions)
-                Ui.Size(Ui.Button(gifts, "送给 " + S.CityPerson(id)?.Name, () => { if (S.GiveCaughtFish(id)) w.Rebuild(); }, 17), 0, 42, 1);
+                Ui.Size(Ui.Button(gifts, GameText.Format("送给 {0}", GameText.Translate(S.CityPerson(id)?.Name ?? id)), () => { if (S.GiveCaughtFish(id)) w.Rebuild(); }, 17), 0, 42, 1);
         }
         private static Image FishingMeter(Transform parent, string name, Color color)
         {
-            var row = Ui.Row(parent, 22, 10); Ui.Size(Ui.Label(row, name, 16), 100, 22);
+            var row = Ui.Row(parent, 22, 10); Ui.Size(Ui.Label(row, GameText.Translate(name), 16), 100, 22);
             row.Fill();
             var back = Ui.Panel(row, "MeterBackground", Ui.ButtonBg); Ui.Size(back, -1, 22, 1);
             var fill = Ui.Panel(back.transform, "MeterFill", color); fill.raycastTarget = false;
@@ -340,33 +340,37 @@ namespace PCShopSell.Game.UI
             {
                 Vector2 p = _fishingWater.BobberPosition;
                 _fishingBiteHint.Anchor(p.x - .063f, p.y + .039f, p.x + .063f, p.y + .090f);
-                _fishingReadout.text = $"还剩 {Math.Max(0, FishingState.BiteWindowSeconds - f.PhaseSeconds):0.0} 秒";
+                _fishingReadout.text = GameText.Format("还剩 {0:0.0} 秒", Math.Max(0, FishingState.BiteWindowSeconds - f.PhaseSeconds));
                 return;
             }
             if (_fishingStatus == null) return;
-            _fishingStatus.text = f.Phase switch
+            _fishingStatus.text = GameText.Translate(f.Phase switch
             {
                 FishingPhase.Ready => "选钓位，按住水面甩竿",
                 FishingPhase.Charging => "松手甩出",
                 FishingPhase.Fighting => f.LineTension >= .65 ? "鱼线绷紧了，松手！" : "按住收线，松开放线",
                 FishingPhase.Ended => "收竿休息，下次再来。",
                 _ => ""
-            };
+            });
             if (_fishingTrack != null) { _fishingTrack.State = f; _fishingTrack.ZoneSize = (float)S.FishingControlSize; _fishingTrack.SetVerticesDirty(); }
             void Meter(Image img, double amount) { if (img != null) img.rectTransform.Anchor(0, 0, (float)amount, 1); }
             Meter(_fishingPower, f.CastPower); Meter(_fishingTension, f.LineTension);
             if (_fishingProgress != null) _fishingProgress.SetProgress((float)f.CatchProgress);
             if (_fishingPower != null) _fishingPower.transform.parent.parent.gameObject.SetActive(f.Phase == FishingPhase.Charging);
             if (_fishingTension != null) _fishingTension.color = f.LineTension >= .65 ? new Color(.95f, .30f, .15f) : Ui.Accent;
-            if (_fishingReadout != null) _fishingReadout.text = f.Phase == FishingPhase.Charging ? $"力度 {f.CastPower:P0} · 预计落点 {4 + 26 * f.CastPower:0.0} 米"
-                : f.Phase == FishingPhase.Fighting ? (f.LineTension >= .65 ? "松开放线，张力就会下降" : FishingCatalog.Get(f.PendingFishId)?.BehaviorHint)
-                : f.Phase == FishingPhase.Ready ? (S.FishingCastBlocker ?? (f.Message?.StartsWith("本次包含") == true
-                    ? "选好鱼饵就可以甩竿" : f.Message)) : f.Message;
+            if (_fishingReadout != null) _fishingReadout.text = f.Phase switch
+            {
+                FishingPhase.Charging => GameText.Format("力度 {0:P0} · 预计落点 {1:0.0} 米", f.CastPower, 4 + 26 * f.CastPower),
+                FishingPhase.Fighting => GameText.Translate(f.LineTension >= .65 ? "松开放线，张力就会下降" : FishingCatalog.Get(f.PendingFishId)?.BehaviorHint),
+                FishingPhase.Ready when S.FishingCastBlocker is string blocker => GameText.Translate(blocker),
+                FishingPhase.Ready when f.Message?.StartsWith("本次包含", StringComparison.Ordinal) == true => GameText.Translate("选好鱼饵就可以甩竿"),
+                _ => GameText.Render(f.Message, f.MessageCopy)
+            };
             if (_fishingAction != null) _fishingAction.interactable = f.Phase == FishingPhase.Ready
                 ? S.FishingCastBlocker == null : f.Phase != FishingPhase.Waiting && f.Phase != FishingPhase.Casting;
-            if (_fishingActionText != null) _fishingActionText.text = f.Phase == FishingPhase.Ready ? "按住甩竿"
+            if (_fishingActionText != null) _fishingActionText.text = GameText.Translate(f.Phase == FishingPhase.Ready ? "按住甩竿"
                 : f.Phase == FishingPhase.Charging ? "松手甩出" : f.Phase == FishingPhase.Bite ? "提竿！"
-                : f.Phase == FishingPhase.Fighting ? "按住收线 · 松开放线" : "等鱼咬钩…";
+                : f.Phase == FishingPhase.Fighting ? "按住收线 · 松开放线" : "等鱼咬钩…");
         }
         private void OpenFishBuyback(Window venue)
         {
@@ -375,8 +379,8 @@ namespace PCShopSell.Game.UI
             {
                 var tabs = Ui.Row(w.Content, 40);
                 void Select(bool all) { showAll = all; w.ResetScrollOnRebuild = true; w.Rebuild(); }
-                Ui.Size(Ui.Button(tabs, "背包鱼获", () => Select(false), 17, Ui.SelectedButton(!(showAll))), -1, 40, 1);
-                Ui.Size(Ui.Button(tabs, "全部鱼种", () => Select(true), 17, Ui.SelectedButton(showAll)), -1, 40, 1);
+                Ui.Size(Ui.Button(tabs, GameText.Translate("背包鱼获"), () => Select(false), 17, Ui.SelectedButton(!(showAll))), -1, 40, 1);
+                Ui.Size(Ui.Button(tabs, GameText.Translate("全部鱼种"), () => Select(true), 17, Ui.SelectedButton(showAll)), -1, 40, 1);
                 var list = Ui.Scroll(w.Content, 410);
                 bool hasFish = false;
                 foreach (var fish in FishingCatalog.Fish)
@@ -387,20 +391,21 @@ namespace PCShopSell.Game.UI
                     var row = Ui.Row(list, 60, 10);
                     ItemPortrait(row, fish.Id, 50);
                     string info = showAll
-                        ? $"{fish.Rarity} · {new[] { "近岸", "中水", "远水" }[fish.Habitat]} · 偏好{FishingCatalog.Baits[fish.Bait]} · {fish.MovementName}"
-                        : $"{fish.Kg:0.##} 千克/条 · 背包 {count} 条";
-                    Ui.Size(ProductText(row, $"<b>{fish.Name}</b>\n<size=15>{info}</size>", 18), -1, -1, 1);
-                    string price = Money.FromYuan(fish.SalePrice) + "／条";
+                        ? GameText.Format("{0} · {1} · 偏好{2} · {3}", GameText.Translate(fish.Rarity), GameText.Translate(new[] { "近岸", "中水", "远水" }[fish.Habitat]),
+                            GameText.Translate(FishingCatalog.Baits[fish.Bait]), GameText.Translate(fish.MovementName))
+                        : GameText.Format("{0:0.##} 千克/条 · 背包 {1} 条", fish.Kg, count);
+                    Ui.Size(ProductText(row, $"<b>{GameText.Translate(fish.Name)}</b>\n<size=15>{info}</size>", 18), -1, -1, 1);
+                    string price = GameText.Format("{0}／条", Money.FromYuan(fish.SalePrice));
                     Ui.Size(Ui.Label(row, price, 17, TextAnchor.MiddleRight, Ui.Good), 118);
                     if (count > 0)
-                        Ui.Size(Ui.Button(row, "卖出 1 条", () =>
+                        Ui.Size(Ui.Button(row, GameText.Translate("卖出 1 条"), () =>
                         {
                             if (!S.SellFishingCatch(fish.Id, 1)) return;
                             venue.RequestRebuild();
                             w.Rebuild();
                         }, 16, Ui.ButtonBg), 108, 36);
                 }
-                if (!hasFish) Line(list, "背包里还没有鱼获。", 17, Ui.Dim);
+                if (!hasFish) Line(list, GameText.Translate("背包里还没有鱼获。"), 17, Ui.Dim);
             }, scrollContent: false);
         }
     }

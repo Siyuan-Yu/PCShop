@@ -226,7 +226,7 @@
       "en": "Rent a shop at Anju Realty in Old Tower.",
       "ja": "旧塔の安居不動産で店を借りる。",
       "ko": "오래된 탑 지구의 안쥐 부동산에서 점포를 빌리세요.",
-      "es": "Alquila un local en la oficina de Anju del barrio de la Torre Antigua.",
+      "es": "Alquila un local en la oficina de Anju del barrio de la Torre Vieja.",
       "ptBR": "Alugue um ponto na imobiliária Anju, no bairro da Torre Antiga.",
       "fr": "Louez un local à l’agence Anju, dans le quartier de la Vieille Tour.",
       "zhTW": "到安居房仲舊塔店租店面。"
@@ -468,7 +468,7 @@
       "en": "Old Tower",
       "ja": "旧塔",
       "ko": "오래된 탑",
-      "es": "Torre Antigua",
+      "es": "Torre Vieja",
       "ptBR": "Torre Antiga",
       "fr": "Vieille Tour",
       "zhTW": "舊塔"
@@ -488,7 +488,7 @@
       "key": "map.park",
       "zh": "林荫里",
       "en": "Shaded Lanes",
-      "ja": "林荫里",
+      "ja": "林蔭里",
       "ko": "가로수길",
       "es": "Barrio Arbolado",
       "ptBR": "Alameda",
@@ -2668,7 +2668,7 @@
       "en": "Anju Realty · Old Tower",
       "ja": "安居不動産・旧塔店",
       "ko": "안쥐 부동산 · 오래된 탑 지점",
-      "es": "Inmobiliaria Anju · Torre Antigua",
+      "es": "Inmobiliaria Anju · Torre Vieja",
       "ptBR": "Imobiliária Anju · Torre Antiga",
       "fr": "Agence Anju · Vieille Tour",
       "zhTW": "安居房仲・舊塔店"
@@ -2932,7 +2932,7 @@
       "en": "First day in Old Tower",
       "ja": "旧塔街、最初の日",
       "ko": "오래된 탑 거리에서의 첫날",
-      "es": "Primer día en la Torre Antigua",
+      "es": "Primer día en la Torre Vieja",
       "ptBR": "Primeiro dia na Torre Antiga",
       "fr": "Premier jour à la Vieille Tour",
       "zhTW": "在舊塔街的第一天"
@@ -2943,7 +2943,7 @@
       "en": "After getting laid off, you came to {0} with a suitcase and rented this room in Old Tower.\nYou set the suitcase by the door and check your pockets. You’ve got {1} left.",
       "ja": "会社をリストラされ、スーツケースひとつで{0}へ。旧塔街で、この部屋を借りた。\nひとまず荷物はドアの脇に。ポケットを探ると、手元にはまだ{1}ある。",
       "ko": "회사에서 잘리고 여행 가방 하나를 들고 {0}에 왔다. 오래된 탑 거리에 방 한 칸을 빌렸다.\n가방은 문 옆에 내려놓았다. 주머니를 뒤져 보니 {1}이 남아 있다.",
-      "es": "Tras perder tu empleo, llegaste a {0} con una maleta y alquilaste esta habitación en la Torre Antigua.\nDejas la maleta junto a la puerta y te registras los bolsillos. Te quedan {1}.",
+      "es": "Tras perder tu empleo, llegaste a {0} con una maleta y alquilaste esta habitación en la Torre Vieja.\nDejas la maleta junto a la puerta y te registras los bolsillos. Te quedan {1}.",
       "ptBR": "Depois de perder o emprego, você chegou a {0} com uma mala e alugou este quarto na Torre Antiga.\nVocê deixa a mala ao lado da porta e confere os bolsos. Ainda tem {1}.",
       "fr": "Après votre licenciement, vous avez débarqué à {0} avec une valise et loué cette chambre dans le quartier de la Vieille Tour.\nVous posez la valise près de la porte et fouillez vos poches. Il vous reste {1}.",
       "zhTW": "上一間公司裁員後，你提著行李箱來到{0}，在舊塔街租了這間房。\n先把行李箱放在門邊。摸摸口袋，手上還有 {1}。"
@@ -3095,7 +3095,7 @@
       "key": "place.agency.park",
       "zh": "安居房产·林荫里店",
       "en": "Anju Realty · Shaded Lanes",
-      "ja": "安居不動産・林荫里店",
+      "ja": "安居不動産・林蔭里店",
       "ko": "안쥐 부동산 · 가로수길 지점",
       "es": "Inmobiliaria Anju · Barrio Arbolado",
       "ptBR": "Imobiliária Anju · Alameda",
@@ -4340,7 +4340,7 @@
       "en": "Old Tower rental room",
       "ja": "旧塔街の借り部屋",
       "ko": "오래된 탑 거리 셋방",
-      "es": "Habitación en la Torre Antigua",
+      "es": "Habitación en la Torre Vieja",
       "ptBR": "Quarto alugado na Torre Antiga",
       "fr": "Chambre louée à la Vieille Tour",
       "zhTW": "舊塔街租屋處"
@@ -5581,7 +5581,7 @@
       "key": "achievement.park_district.description",
       "zh": "通过主线开放林荫里片区。",
       "en": "Unlock Shaded Lanes through the main story.",
-      "ja": "メインストーリーを進めて林荫里を開放する。",
+      "ja": "メインストーリーを進めて林蔭里を開放する。",
       "ko": "메인 스토리를 진행해 가로수길 지구를 여세요.",
       "es": "Desbloquea el Barrio Arbolado en la historia principal.",
       "ptBR": "Desbloqueie Alameda pela história principal.",
@@ -7376,7 +7376,7 @@
       "en": "Visit the Old Tower bank branch to learn about loans and trading.",
       "ja": "旧塔支店で融資と証券取引の話を聞く。",
       "ko": "오래된 탑 지점에서 대출과 증권 거래를 알아보세요.",
-      "es": "Infórmate sobre préstamos y valores en la sucursal de la Torre Antigua.",
+      "es": "Infórmate sobre préstamos y valores en la sucursal de la Torre Vieja.",
       "ptBR": "Vá à agência da Torre Antiga para conhecer os empréstimos e as operações com títulos.",
       "fr": "Renseignez-vous sur les prêts et la bourse à l’agence de la Vieille Tour.",
       "zhTW": "到舊塔分行了解貸款和證券交易。"
@@ -7387,7 +7387,7 @@
       "en": "At the Old Tower branch, open the help next to Loans to see interest and repayment rules. Then open Securities Trading.",
       "ja": "旧塔支店の窓口で「融資」の横にある「？」を選び、利息と返済のルールを確認してから「証券取引」を開きます。",
       "ko": "오래된 탑 지점 창구에서 ‘대출’ 옆 물음표를 눌러 이자와 상환 규칙을 확인한 뒤 ‘증권 거래’를 여세요.",
-      "es": "En la sucursal de la Torre Antigua, abre la ayuda junto a Préstamos para consultar intereses y reglas de pago. Luego abre Negociación de valores.",
+      "es": "En la sucursal de la Torre Vieja, abre la ayuda junto a Préstamos para consultar intereses y reglas de pago. Luego abre Negociación de valores.",
       "ptBR": "Na agência da Torre Antiga, abra a ajuda ao lado de Empréstimos para ver juros e regras de pagamento. Depois, abra Negociação de títulos.",
       "fr": "À l’agence de la Vieille Tour, ouvrez l’aide près de Prêts pour voir les taux et les modalités de remboursement. Ouvrez ensuite Transactions sur titres.",
       "zhTW": "到舊塔分行櫃台，點「貸款」旁的問號查看利息和還款規則，再開啟「證券交易」。"
@@ -7486,7 +7486,7 @@
       "en": "Press F at the Old Tower track garage to register for free.",
       "ja": "旧塔サーキットのガレージ前でFを押すと、無料で登録できます。",
       "ko": "오래된 탑 경기장 차고에서 F 키를 눌러 무료 등록을 하세요.",
-      "es": "Pulsa F en el garaje del circuito de la Torre Antigua para inscribirte gratis.",
+      "es": "Pulsa F en el garaje del circuito de la Torre Vieja para inscribirte gratis.",
       "ptBR": "Aperte F na garagem da pista da Torre Antiga para se inscrever de graça.",
       "fr": "Appuyez sur F au garage du circuit de la Vieille Tour pour vous inscrire gratuitement.",
       "zhTW": "到舊塔賽場車庫按 F，免費登記。"
@@ -7497,7 +7497,7 @@
       "en": "Old Tower business goals",
       "ja": "旧塔の経営目標",
       "ko": "오래된 탑 지구 경영 목표",
-      "es": "Objetivos de la Torre Antigua",
+      "es": "Objetivos de la Torre Vieja",
       "ptBR": "Metas da Torre Antiga",
       "fr": "Objectifs de la Vieille Tour",
       "zhTW": "舊塔經營目標"
@@ -7508,7 +7508,7 @@
       "en": "From Old Tower to Eastbridge",
       "ja": "旧塔から橋東へ",
       "ko": "오래된 탑에서 다리 동쪽으로",
-      "es": "De la Torre Antigua a Puente Este",
+      "es": "De la Torre Vieja a Puente Este",
       "ptBR": "Da Torre Antiga à Ponte Leste",
       "fr": "De la Vieille Tour à Pont-Est",
       "zhTW": "從舊塔到橋東"
@@ -7519,7 +7519,7 @@
       "en": "Open shops in Old Tower, build up cash, and clear your loans.",
       "ja": "旧塔で店を出して資金を貯め、ローンを完済する。",
       "ko": "오래된 탑에서 가게를 열고 현금을 모아 대출을 갚으세요.",
-      "es": "Abre tiendas en la Torre Antigua, reúne capital y liquida los préstamos.",
+      "es": "Abre tiendas en la Torre Vieja, reúne capital y liquida los préstamos.",
       "ptBR": "Abra lojas na Torre Antiga, junte capital e quite os empréstimos.",
       "fr": "Ouvrez des boutiques dans la Vieille Tour, constituez votre capital et remboursez les prêts.",
       "zhTW": "在舊塔開店、累積資金，並結清貸款。"
@@ -7530,7 +7530,7 @@
       "en": "Old Tower business goals reached",
       "ja": "旧塔の経営目標を達成",
       "ko": "오래된 탑 지구 경영 목표 달성",
-      "es": "Objetivos de la Torre Antigua cumplidos",
+      "es": "Objetivos de la Torre Vieja cumplidos",
       "ptBR": "Metas da Torre Antiga cumpridas",
       "fr": "Objectifs de la Vieille Tour atteints",
       "zhTW": "已達成舊塔經營目標"
@@ -7541,7 +7541,7 @@
       "en": "You can keep running your shops in Old Tower.",
       "ja": "引き続き旧塔で経営を続けられます。",
       "ko": "오래된 탑에서 계속 가게를 운영할 수 있어요.",
-      "es": "Puedes seguir con tus negocios en la Torre Antigua.",
+      "es": "Puedes seguir con tus negocios en la Torre Vieja.",
       "ptBR": "Você pode continuar tocando os negócios na Torre Antiga.",
       "fr": "Vous pouvez continuer à gérer vos boutiques dans la Vieille Tour.",
       "zhTW": "可以繼續在舊塔經營。"

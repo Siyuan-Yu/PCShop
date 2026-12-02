@@ -536,7 +536,7 @@ namespace PCShopSell.Game.UI
                     return GameText.Format("锅里有 {0} 碗熟饭", S.Pantry.CookedBowls);
             }
             string text = q.Progress?.Invoke(S);
-            return string.IsNullOrEmpty(text) ? null : text;
+            return string.IsNullOrEmpty(text) ? null : GameText.Render(text, q.ProgressCopy?.Invoke(S));
         }
 
         private void ProgressLine(Transform parent, QuestDef q, int size)

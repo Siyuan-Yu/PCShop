@@ -217,7 +217,7 @@ namespace PCShopSell.Game.UI
                     if (mine)
                     {
                         AgencyMapGlow(outlines, view, "OwnedPropertyOutline_" + place.Id, building, PropertyOwnedColor, highlighted);
-                        button = Ui.Button(markers, "已购", null, 14, PropertyOwnedColor);
+                        button = Ui.Button(markers, GameText.Translate("已购"), null, 14, PropertyOwnedColor);
                         Ui.FlatBorder(button.image, Ui.PanelBg, highlighted ? 2 : 1);
                         var caption = button.GetComponentInChildren<Text>();
                         caption.fontStyle = FontStyle.Bold;

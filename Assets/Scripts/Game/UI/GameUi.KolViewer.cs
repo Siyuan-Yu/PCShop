@@ -32,7 +32,7 @@ namespace PCShopSell.Game.UI
         private static string KolTimestamp(long at)
         {
             var date = new GameDate((int)(at / 1440));
-            return date + " · " + Ui.WeekdayName(date.Weekday) + " " + KolTime((int)(at % 1440));
+            return LocalizedDate(date) + " · " + GameText.Translate(Ui.WeekdayName(date.Weekday)) + " " + KolTime((int)(at % 1440));
         }
 
         private static void TrackKolWindow(Window w, Func<string> refresh)
@@ -58,7 +58,7 @@ namespace PCShopSell.Game.UI
         private void BuildKolLobby(Window w)
         {
             var bar = Ui.Row(w.Content, 42, 10);
-            Ui.Size(Ui.Button(bar, "‹ 返回手机", () => { w.Close(); OpenPhone(); }, 17, Ui.ButtonSecondary), 145, 40);
+            Ui.Size(Ui.Button(bar, GameText.Translate("‹ 返回手机"), () => { w.Close(); OpenPhone(); }, 17, Ui.ButtonSecondary), 145, 40);
             Ui.Size(Ui.Label(bar, "直播大厅", 23, color: Ui.Accent), -1, 40, 1);
             var rooms = KolMarket.All.Select(t => S.GetKolRoom(t.Id)).ToArray();
             int live = rooms.Count(r => r.IsLive);
@@ -358,7 +358,7 @@ namespace PCShopSell.Game.UI
             Line(w.Content, "本场展示 · " + sponsor + "的" + category, 18);
             BuildKolBrandResult(w.Content, result, result.RivalKind != null);
             if (brand == null || S.KolAmbassadorAccessBlocker != null) return;
-            Ui.Size(Ui.Button(w.Content, "查看品牌专场记录", () =>
+            Ui.Size(Ui.Button(w.Content, GameText.Translate("查看品牌专场记录"), () =>
             {
                 w.Close();
                 _brandTab = BrandKolTab;

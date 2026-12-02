@@ -290,7 +290,8 @@ namespace PCShopSell.Core.Session
             if(t==null||t.Mode>=0||choice<0||choice>2||a?.State!=CityActivityPhase.Running||!LifeHere(LifeServicePlace))return false;
             t.Mode = choice;
             int lesson = LifeLessonIndex;
-            reply = (choice == LifeCorrect[lesson] ? "对。" : "咱们再捋一下。") + LifeLessonExplanations[lesson];
+            string prefix = choice == LifeCorrect[lesson] ? "对。" : "咱们再捋一下。";
+            reply = PresentText(NoticeRenderer,prefix) + PresentText(NoticeRenderer,LifeLessonExplanations[lesson]);
             return true;
         }
         private bool LifeActivityReady(CityActivity a)=>NeighborhoodActivityReady(a)&&(a.DefinitionId!=NightSchoolActivityId||_lifeTasks.Any(t=>t.Activity==a.Id&&t.Kind=="lesson"&&t.Mode>=0));
@@ -306,7 +307,9 @@ namespace PCShopSell.Core.Session
                 int correct=LifeCorrect[LifeLessonIndex];_lifeCourse.Lessons++;if(t.Mode==correct)_lifeCourse.Score++;
                 int reward=_lifeCourse.Score/2;if(reward>_lifeCourse.Granted){Player.Intelligence=Math.Min(100,Player.Intelligence+reward-_lifeCourse.Granted);_lifeCourse.Granted=reward;}
                 if(_lifeCourse.Lessons>=4)Flags.Add("life:course-completed:"+_lifeCourse.Course);
-                _lifeCourse.Activity=null;Say("本节课完成，已上"+_lifeCourse.Lessons+"/4节。请约下一节。");
+                _lifeCourse.Activity=null;
+                if (_lifeCourse.Lessons >= 4) Say("四节课都上完了。");
+                else SayFormatted($"本节课完成，已上{_lifeCourse.Lessons}/4节。请约下一节。");
             }
         }
         internal void RecordLifeNoise(string place)

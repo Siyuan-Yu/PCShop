@@ -60,11 +60,15 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<RaceRecord> RacingRecords=>_raceRecords.Select(r=>r.Copy()).ToArray();
         public int RacingWins=>_raceRecords.Sum(r=>r.Wins);
         public RaceMeeting CurrentRaceMeeting=>MeetingAt(CurrentPlace?.Id, Clock.Today);
-        public string RaceMeetingSummary()
+        public string RaceMeetingSummary(Func<string, FormattableString, string> render = null)
         {
-            var meeting=CurrentRaceMeeting;var next=RacingSchedule.Next(Clock.Today);
-            return (meeting==RaceMeeting.None?"今天无比赛，可报名自由练习":RacingSchedule.Name(meeting)+" · 全天 · 参赛 ¥"+RacingSchedule.Fee(meeting)+" · 冠军 ¥"+RacingSchedule.ChampionPrize(meeting))
-                +"\n下一场："+next+" · "+RacingSchedule.Name(RacingSchedule.On(next));
+            string Format(FormattableString value) => render == null ? value.ToString() : render(value.ToString(), value);
+            var meeting = CurrentRaceMeeting;
+            var next = RacingSchedule.Next(Clock.Today);
+            string description = meeting == RaceMeeting.None
+                ? (render == null ? "今天无比赛，可报名自由练习" : render("今天无比赛，可报名自由练习", null))
+                : Format($"{RacingSchedule.Name(meeting)} · 全天 · 参赛 ¥{RacingSchedule.Fee(meeting)} · 冠军 ¥{RacingSchedule.ChampionPrize(meeting)}");
+            return description + "\n" + Format($"下一场：{next} · {RacingSchedule.Name(RacingSchedule.On(next))}");
         }
         public const string StarterRaceTrackId = "race_0";
         public const string StarterRaceGarageId = "garage_0";
@@ -73,18 +77,24 @@ namespace PCShopSell.Core.Session
         public bool RacingEnrollmentAvailable => !FirstChapterTrial
             && City.HasPlace(StarterRaceGarageId) && City.HasPlace(StarterRaceTrackId);
         public bool RacingUnlocked => Flags.Contains(RacingAccessFlag);
-        public string RacingAccessBlocker => FirstChapterTrial ? "赛车场暂未开放。"
-            : RacingUnlocked ? null : RacingQualificationBlocker ?? "请到旧塔赛场车库门口按 F，找负责人办理赛车登记。";
-        public string RacingQualificationBlocker
+        public string RacingAccessBlocker => RacingAccessReason();
+
+        public string RacingAccessReason(Func<string, FormattableString, string> render = null)
         {
-            get
-            {
-                if (!RacingEnrollmentAvailable || IsGameOver) return "当前无法办理赛车登记。";
-                if (HasOutstandingLoans) return "请先结清所有贷款，再来办理赛车登记。";
-                if (Ledger.Balance < Money.FromYuan(RacingCashMinimumYuan))
-                    return $"现金需达到 {Money.FromYuan(RacingCashMinimumYuan)} 才能办理赛车登记。";
-                return null;
-            }
+            string reason = FirstChapterTrial ? "赛车场暂未开放。" : RacingUnlocked ? null
+                : RacingRegistrationReason(render) ?? "请到旧塔赛场车库门口按 F，找负责人办理赛车登记。";
+            return render == null ? reason : render(reason, null);
+        }
+
+        public string RacingQualificationBlocker => RacingRegistrationReason();
+
+        private string RacingRegistrationReason(Func<string, FormattableString, string> render = null)
+        {
+            if (!RacingEnrollmentAvailable || IsGameOver) return "当前无法办理赛车登记。";
+            if (HasOutstandingLoans) return "请先结清所有贷款，再来办理赛车登记。";
+            if (Ledger.Balance >= Money.FromYuan(RacingCashMinimumYuan)) return null;
+            FormattableString message = $"现金需达到 {Money.FromYuan(RacingCashMinimumYuan)} 才能办理赛车登记。";
+            return render == null ? message.ToString() : render(message.ToString(), message);
         }
         public string RacingEnrollmentBlocker => RacingUnlocked ? "已办理赛车登记。"
             : RacingQualificationBlocker ?? (CurrentPlace?.Id != StarterRaceGarageId || Trip != null
@@ -299,12 +309,17 @@ namespace PCShopSell.Core.Session
             if (league)
             {
                 FinishLeagueRace(r, v);
+                LastRaceSettlement.ExtraAfterCopy = LastRaceSettlement.Extra;
+                LastRaceSettlement.ExtraCopy = LastLeagueReportCopy;
                 LastRaceSettlement.Extra = (LastRaceSettlement.Extra + "\n" + LastLeagueReport).Trim();
             }
             if (r.PaidPractice)
             {
-                string laps = r.Lap == 0 ? "未完成整圈" : $"完成 {r.Lap} 圈 · 最快单圈 {r.BestLap:0.00} 秒";
-                laps += $" · 结算 {minutes} 游戏分钟";
+                LastRaceSettlement.ExtraAfterCopy = LastRaceSettlement.Extra;
+                LastRaceSettlement.ExtraCopy = r.Lap == 0
+                    ? (FormattableString)$"未完成整圈 · 结算 {minutes} 游戏分钟"
+                    : (FormattableString)$"完成 {r.Lap} 圈 · 最快单圈 {r.BestLap:0.00} 秒 · 结算 {minutes} 游戏分钟";
+                string laps = LastRaceSettlement.ExtraCopy.ToString();
                 LastRaceSettlement.Extra = string.IsNullOrEmpty(LastRaceSettlement.Extra) ? laps : laps + "\n" + LastRaceSettlement.Extra;
             }
             if (!string.IsNullOrEmpty(LastRaceSettlement.Extra)) LastRaceReport += "\n" + LastRaceSettlement.Extra;

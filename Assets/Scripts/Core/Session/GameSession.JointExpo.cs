@@ -15,26 +15,35 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        public string ExpoStartBlocker(string id)
+        public string ExpoStartBlocker(string id, Func<string, FormattableString, string> render = null)
         {
             var e = _brands.Exhibits.FirstOrDefault(x => x.Id == id);
-            if (e == null || e.Format != 2 || e.Attending || e.Finished || e.Missed) return ExpoIndividualStartBlocker(id);
+            if (e == null || e.Format != 2 || e.Attending || e.Finished || e.Missed)
+            {
+                string reason = ExpoIndividualStartBlocker(id);
+                return reason == null ? null : PresentText(render, reason);
+            }
             foreach (var entry in _brands.Exhibits.Where(x => x.Format == 2 && x.Day == e.Day && !x.Attending && !x.Finished && !x.Missed))
             {
                 string blocker = ExpoIndividualStartBlocker(entry.Id);
-                if (blocker != null) return (Brand(entry.BrandId)?.Name ?? "品牌") + "：" + blocker;
+                if (blocker != null)
+                    return PresentText(render, (FormattableString)$"{Brand(entry.BrandId)?.Name ?? "品牌"}：{blocker}");
             }
             return null;
         }
 
         public int ExpoJointBrandCount(int day) => _brands.Exhibits.Count(e => e.Format == 2 && e.Day == day && !e.Finished && !e.Missed);
 
-        public string ExpoActionBlocker(string id)
+        public string ExpoActionBlocker(string id, Func<string, FormattableString, string> render = null)
         {
             var e = _brands.Exhibits.FirstOrDefault(x => x.Id == id);
-            if (e == null || !e.Attending || e.Finished || e.Missed || e.Decision >= 24) return "本品牌当前没有待处理的现场环节";
+            if (e == null || !e.Attending || e.Finished || e.Missed || e.Decision >= 24)
+                return PresentText(render, "本品牌当前没有待处理的现场环节");
             var pending = _brands.Exhibits.Where(x => x.Format == 2 && x.Day == e.Day && x.Attending && !x.Finished && !x.Missed && x.Decision < e.Decision).ToArray();
-            return pending.Length == 0 ? null : "本品牌本段已处理，请切换到" + string.Join("、", pending.Select(x => Brand(x.BrandId)?.Name ?? "其他品牌"));
+            if (pending.Length == 0) return null;
+            var names = pending.Select(x => Brand(x.BrandId)?.Name ?? "其他品牌").ToArray();
+            return PresentText(render, "本品牌本段已处理，请切换到" + string.Join("、", names),
+                (FormattableString)$"本品牌本段已处理，请切换到{names}");
         }
 
         private void CompleteJointExpoRound(BrandExhibit acted)

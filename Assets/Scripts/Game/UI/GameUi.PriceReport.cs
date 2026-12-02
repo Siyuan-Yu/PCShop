@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -94,8 +95,8 @@ namespace PCShopSell.Game.UI
                     Ui.Size(label, 154, -1);
                 }
                 var actions = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Button(actions, "知道了", w.Close, 17, Ui.ButtonSecondary), -1, 42, 1);
-                Ui.Size(Ui.Button(actions, "订阅物价信息", () => { w.Close(); OpenMarketPriceSubscriptions(); }, 16), -1, 42, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("知道了"), w.Close, 17, Ui.ButtonSecondary), -1, 42, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("订阅物价信息"), () => { w.Close(); OpenMarketPriceSubscriptions(); }, 16), -1, 42, 1);
                 Ui.Size(Ui.Button(actions, "查看物价", () => { w.Close(); OpenMarketPanel(); }, 17, Ui.ButtonHot), -1, 42, 1);
             });
         }

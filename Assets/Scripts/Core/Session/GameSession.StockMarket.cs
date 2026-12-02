@@ -113,15 +113,19 @@ namespace PCShopSell.Core.Session
         public double StockMarginRatio(string id)
         {var e=StockState(id);return e==null||e.ShortUnits<=0?0:e.ShortCollateralCents/(double)(e.PriceCents*e.ShortUnits);}
         public string StockTradingStatus => StockMarketOpen ? "工作日全天可交易" : "周末休市";
-        public string StockNextQuote
+        public string StockNextQuote => NextStockQuoteTime is GameTimestamp quote
+            ? quote.Date + " " + ClockText(quote.MinuteOfDay) : "下一交易日";
+
+        public GameTimestamp? NextStockQuoteTime
         {
             get
             {
-                for(int day=Clock.Today.TotalDays;day<=Clock.Today.TotalDays+7;day++)
-                    if(!new GameDate(day).IsWeekend)
-                        foreach(int slot in new[]{600,780,960})
-                            if(day*1440L+slot>Clock.Now.TotalMinutes)return new GameDate(day)+" "+ClockText(slot);
-                return "下一交易日";
+                for (int day = Clock.Today.TotalDays; day <= Clock.Today.TotalDays + 7; day++)
+                    if (!new GameDate(day).IsWeekend)
+                        foreach (int slot in new[] { 600, 780, 960 })
+                            if (day * 1440L + slot > Clock.Now.TotalMinutes)
+                                return new GameTimestamp(day * 1440L + slot);
+                return null;
             }
         }
         private string StockName(string id) => id=="hardware"?"硬件景气指数":StockDefinition(id)?.Name??id;
@@ -424,11 +428,12 @@ namespace PCShopSell.Core.Session
 
         private static readonly Money StockShortUnlockBalance = Money.FromYuan(1_000_000);
 
-        public string StockOpeningProgressBlocker(bool shortMode)
+        public string StockOpeningProgressBlocker(bool shortMode, Func<string, FormattableString, string> render = null)
         {
-            if (shortMode)
-                return Ledger.PeakBalance >= StockShortUnlockBalance ? null : $"可用现金达 {StockShortUnlockBalance} 解锁做空";
-            return BankPlace != null && !HasVisitedBank ? $"先到{BankPlace.Name}一次，即可买入" : null;
+            FormattableString reason = shortMode
+                ? Ledger.PeakBalance >= StockShortUnlockBalance ? null : (FormattableString)$"可用现金达 {StockShortUnlockBalance} 解锁做空"
+                : BankPlace == null || HasVisitedBank ? null : (FormattableString)$"先到{BankPlace.Name}一次，即可买入";
+            return reason == null ? null : render == null ? reason.ToString() : render(reason.ToString(), reason);
         }
 
         public string StockTradeBlocker(string id,long units,string action) =>

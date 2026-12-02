@@ -82,7 +82,7 @@ namespace PCShopSell.Game.UI
             {
                 int page = i;
                 bool locked = page == 4 && governanceBlocker != null;
-                var tab = Ui.Tab(tabs, GameText.Translate(CompanyPages[i]), locked ? null : () => { _companyPage = page; window.Rebuild(); }, page == _companyPage);
+                var tab = Ui.Tab(tabs, GameText.Translate(CompanyPages[i]), locked ? null : () => { _companyPage = page; window.Rebuild(); }, page == _companyPage, 240);
                 tab.name = "CompanyPage_" + page;
                 if (locked)
                 {
@@ -285,7 +285,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (project.Id != CompanyProject.Promotion && state.Delivered(project.Id))
                 {
-                    Line(panel, "已交付", 16, Ui.Good);
+                    Line(panel, GameText.Translate("已交付"), 16, Ui.Good);
                     continue;
                 }
                 var blocker = S.CompanyProjectBlocker(company, project);
@@ -428,7 +428,7 @@ namespace PCShopSell.Game.UI
             {
                 if (S.TrainCompanyEmployee(company.BrandId, current.Person.Id)) window.Rebuild();
             }, S.CompanyDepartmentLeader(company, CompanyDepartment.Personnel) == null ? "请先任命人事部负责人" : null);
-            Ui.Size(Ui.Button(detail,"辞退…",()=>ConfirmAction("辞退公司员工","结清工资和加班费，解除雇佣及公司职务；原岗位将出现空缺。","确认辞退",()=>{S.DismissEmployee(current.Person.Id);window.RequestRebuild();},danger:true),16,Ui.ButtonDanger),-1,36);
+            Ui.Size(Ui.Button(detail,GameText.Translate("辞退…"),()=>ConfirmAction("辞退公司员工","结清工资和加班费，解除雇佣及公司职务；原岗位将出现空缺。","确认辞退",()=>{S.DismissEmployee(current.Person.Id);window.RequestRebuild();},danger:true),16,Ui.ButtonDanger),-1,36);
         }
 
         private string CompanyUnitId(EmployeeAssignment row)

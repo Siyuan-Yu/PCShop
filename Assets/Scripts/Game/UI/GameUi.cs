@@ -22,6 +22,7 @@ namespace PCShopSell.Game.UI
         public RectTransform Content;
         public Text TitleText;
         public Text TimeStatusText;
+        internal string DefaultTitleSource, DefaultTitleShown;
         internal Text AvailableCashText;
         internal Money? ShownAvailableCash;
         internal Button CloseButton;
@@ -81,6 +82,15 @@ namespace PCShopSell.Game.UI
                     scroll.verticalNormalizedPosition = 1;
                 }
             }
+        }
+
+        internal void RefreshTitleLanguage()
+        {
+            if (TitleText == null) return;
+            TitleText.font = Ui.Font;
+            if (TitleText.text != DefaultTitleShown) return;
+            DefaultTitleShown = GameText.Translate(DefaultTitleSource);
+            TitleText.text = DefaultTitleShown;
         }
 
         public void Close() => Owner.CloseWindow(this);
@@ -513,11 +523,11 @@ namespace PCShopSell.Game.UI
             {
                 Place target = S.City.PlaceAtNode(S.Trip.TargetNode);
                 where = GameText.Format("{0}前往 {1}", GameText.Translate(S.CurrentVehicle.Name),
-                    GameText.Translate(target != null ? S.PlaceTitle(target) : "路口"));
+                    target != null ? LocalizedPlaceTitle(target.Id) : GameText.Translate("路口"));
             }
-            else if (S.CurrentPlace != null) where = GameText.Format("在 {0}", GameText.Translate(S.PlaceTitle(S.CurrentPlace)));
+            else if (S.CurrentPlace != null) where = GameText.Format("在 {0}", LocalizedPlaceTitle(S.CurrentPlace.Id));
             else where = GameText.Translate("在街上");
-            string shopName = S.MyShopCount > 1 ? S.ShopTitle(S.CurrentShop) : GameText.Translate("店");
+            string shopName = S.MyShopCount > 1 ? S.ShopTitle(S.CurrentShop, GameText.Render) : GameText.Translate("店");
             bool shopOpen = S.HasShop && S.IsPlaceOpen(S.PlayerShopPlace);
             bool finishing = S.HasShop && !shopOpen && S.ShopFinishingService(S.CurrentShop);
             _placeText.text = where;
@@ -528,37 +538,37 @@ namespace PCShopSell.Game.UI
 
             bool warnStorage = S.HasTempHere && S.TempMinutesLeftHere <= 1440 && !S.IsGameOver && !AnyModalOpen && !_ctrl.Placing;
             _storageWarning.gameObject.SetActive(warnStorage);
-            if (warnStorage) _storageWarning.GetComponentInChildren<Text>().text = S.TempDueHere
-                ? "临时存放已到期 · 点击清理（可稍后处理）" : "临时存放不足1天 · 点击整理";
+            if (warnStorage) _storageWarning.GetComponentInChildren<Text>().text = GameText.Translate(S.TempDueHere
+                ? "临时存放已到期 · 点击清理（可稍后处理）" : "临时存放不足1天 · 点击整理");
 
             if (_hintBaseDay < -1000000) _hintBaseDay = S.Clock.Today.TotalDays;
             bool early = S.Clock.Today.TotalDays - _hintBaseDay < 2;
-            if (S.IsGameOver) _hintText.text = "游戏结束：" + S.GameOverReason;
-            else if (_ctrl.Placing) _hintText.text = _ctrl.PlacingShop
+            if (S.IsGameOver) _hintText.text = GameText.Format("游戏结束：{0}", GameText.Translate(S.GameOverReason));
+            else if (_ctrl.Placing) _hintText.text = GameText.Translate(_ctrl.PlacingShop
                 ? "左键放置 · R 旋转 · X 收纳 · Esc 取消 · Q/E 转视角 · V 复位"
-                : "左键选位置 · 侧栏确认 · R 旋转 · X 收回 · Esc 取消 · Q/E 转视角 · V 复位";
+                : "左键选位置 · 侧栏确认 · R 旋转 · X 收回 · Esc 取消 · Q/E 转视角 · V 复位");
             else if (_ctrl.InInterior) _hintText.text = early ? GameText.Translate("WASD 移动 · 靠近人物或设施按 F 交互 · 门口按 F 离店") : "";
-            else if (_ctrl.InPachinkoRoom) _hintText.text = "WASD / 方向键走动 · F 与店员交谈、使用机台或离店";
-            else if (S.CurrentPlace?.Model == "office_tower") _hintText.text = "WASD 走动 · 左侧前台按 F 办理 · 门口按 F 离开";
-            else if (S.Trip != null) _hintText.text = $"快捷前往中，约 {S.Trip.EstimateRemainingMinutes(S.Time.SecondsPerMinuteAt1x)} 分钟 · 按 WASD 随时接管";
+            else if (_ctrl.InPachinkoRoom) _hintText.text = GameText.Translate("WASD / 方向键走动 · F 与店员交谈、使用机台或离店");
+            else if (S.CurrentPlace?.Model == "office_tower") _hintText.text = GameText.Translate("WASD 走动 · 左侧前台按 F 办理 · 门口按 F 离开");
+            else if (S.Trip != null) _hintText.text = GameText.Format("快捷前往中，约 {0} 分钟 · 按 WASD 随时接管", S.Trip.EstimateRemainingMinutes(S.Time.SecondsPerMinuteAt1x));
             else if (S.NearbyCommunityBox>=0)
-                _hintText.text = "<color=#DDC18B>按 F 调查"+GameSession.CommunityBoxName(S.NearbyCommunityBox)+"，取回这一份图页</color>";
+                _hintText.text = $"<color=#DDC18B>{GameText.Format("按 F 调查{0}，取回这一份图页", GameText.Translate(GameSession.CommunityBoxName(S.NearbyCommunityBox)))}</color>";
             else if (S.NearbyPlace is Place residence && residence.Kind == PlaceKind.Home)
-                _hintText.text = $"<color=#DDC18B>按 F {(S.CanSleepAt(residence) ? "回家" : "查看住户")} · {S.PlaceTitle(residence)}</color>";
+                _hintText.text = $"<color=#DDC18B>{GameText.Format(S.CanSleepAt(residence) ? "按 F 回家 · {0}" : "按 F 查看住户 · {0}", LocalizedPlaceTitle(residence.Id))}</color>";
             else if (S.NearbyPlace is Place shopfront && S.ShopfrontEntryBlocker(shopfront) != null)
-                _hintText.text = $"<color=#DDC18B>按 F 查看铺位 · {S.PlaceTitle(shopfront)}</color>";
+                _hintText.text = $"<color=#DDC18B>{GameText.Format("按 F 查看铺位 · {0}", LocalizedPlaceTitle(shopfront.Id))}</color>";
             else if (S.NearbyPlace is Place nearby)
                 _hintText.text = S.ClosedReason(nearby) is string closed
-                    ? $"<color=#9C4634>{closed}</color>"
-                    : $"<color=#DDC18B>按 F {(nearby.Business == GameSession.PhoneBusiness ? "打开" : "进入")} {S.PlaceTitle(nearby)}</color>";
+                    ? $"<color=#9C4634>{GameText.Translate(closed)}</color>"
+                    : $"<color=#DDC18B>{GameText.Format(nearby.Business == GameSession.PhoneBusiness ? "按 F 打开 {0}" : "按 F 进入 {0}", LocalizedPlaceTitle(nearby.Id))}</color>";
             else if (_ctrl.InVisit)
                 _hintText.text = _ctrl.VisitRoom?.NearbyLabel is string visitHint
-                    ? "按 F：" + visitHint
-                    : !early ? "" : S.CanSleepAt(S.CurrentPlace) ? "WASD 在屋里走动 · 走近床或房门按 F" : "WASD 在屋里走动 · 走近住户或房门按 F";
+                    ? GameText.Format("按 F：{0}", GameText.Translate(visitHint))
+                    : !early ? "" : GameText.Translate(S.CanSleepAt(S.CurrentPlace) ? "WASD 在屋里走动 · 走近床或房门按 F" : "WASD 在屋里走动 · 走近住户或房门按 F");
             else if (_ctrl.InHome) _hintText.text = _ctrl.HomeRoom.NearbyId != null
                 ? $"<color=#DDC18B>{GameText.Format("按 F：{0}", GameText.Translate(_ctrl.HomeRoom.NearbyLabel))}</color>"
                 : early ? GameText.Translate("WASD 在屋里走动 · 靠近家具按 F 交互 · 摆放家具请打开右侧住处面板") : "";
-            else if (S.CurrentPlace != null) _hintText.text = early ? "按 WASD 离开 · 空格暂停" : "";
+            else if (S.CurrentPlace != null) _hintText.text = early ? GameText.Translate("按 WASD 离开 · 空格暂停") : "";
             else _hintText.text = early ? GameText.Translate("WASD 移动 · F 进入 · 空格暂停 · 右键拖动 / 滚轮缩放") : "";
             RefreshWorldHintVisibility();
 
@@ -610,7 +620,7 @@ namespace PCShopSell.Game.UI
 
         private const int StreetLabelSize = 18;
         private const int StreetLabelHeight = 36;
-        private static readonly string StreetClosedStatus = "\n" + Ui.SecondaryText("关门", Ui.ChromeWarn);
+        private static string StreetClosedStatus => "\n" + Ui.SecondaryText(GameText.Translate("关门"), Ui.ChromeWarn);
         private bool _streetLabelsVisible = true;
         private float _labelContentAt;
 
@@ -791,25 +801,27 @@ namespace PCShopSell.Game.UI
         private string LabelText(Place p)
         {
             var venture = S.VentureAt(p.Id);
-            if (venture != null) return S.PlaceTitle(p) + "\n" + (venture.Paused
-                ? Ui.SecondaryText("停业 · 点击管理", Ui.Warn) : Ui.SecondaryText("营业中 · 点击管理", Ui.Good));
-            if (p.Id == S.ParkPlaceId) return "电脑乐园\n" + Ui.SecondaryText("点击查看布局", Ui.ReadableInk(Ui.Dim, LabelColor(p)));
+            if (venture != null) return GameText.Translate(S.PlaceTitle(p)) + "\n" + (venture.Paused
+                ? Ui.SecondaryText(GameText.Translate("停业 · 点击管理"), Ui.Warn)
+                : Ui.SecondaryText(GameText.Translate("营业中 · 点击管理"), Ui.Good));
+            if (p.Id == S.ParkPlaceId) return GameText.Translate("电脑乐园") + "\n"
+                + Ui.SecondaryText(GameText.Translate("点击查看布局"), Ui.ReadableInk(Ui.Dim, LabelColor(p)));
             if (S.IsPlayerPropertyOccupied(p.Id) && !S.IsMyShop(p))
-                return p.Name + "\n" + Ui.SecondaryText("已购 · " + OwnedPropertyStatus(p));
+                return GameText.Translate(p.Name) + "\n" + Ui.SecondaryText(GameText.Translate("已购") + " · " + GameText.Translate(OwnedPropertyStatus(p)));
             switch (p.Kind)
             {
                 case PlaceKind.Wholesaler:
-                    return p.Name + (S.IsWholesalerOpen ? "" : StreetClosedStatus);
+                    return GameText.Translate(p.Name) + (S.IsWholesalerOpen ? "" : StreetClosedStatus);
                 case PlaceKind.Dealer:
-                    return p.Name + (S.IsDealerOpen ? "" : StreetClosedStatus);
+                    return GameText.Translate(p.Name) + (S.IsDealerOpen ? "" : StreetClosedStatus);
                 case PlaceKind.Shop when S.IsMyShop(p):
-                    return S.PlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText("营业中", Ui.ChromeGood) : StreetClosedStatus);
+                    return LocalizedPlaceTitle(p.Id) + (S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText(GameText.Translate("营业中"), Ui.ChromeGood) : StreetClosedStatus);
                 case PlaceKind.Agency:
-                    return p.Name + (!S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText("已打烊", Ui.Warn)
-                        : S.HasShop ? "" : "\n" + Ui.SecondaryText("先来这里租铺子", Ui.Accent));
+                    return GameText.Translate(p.Name) + (!S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText(GameText.Translate("已打烊"), Ui.Warn)
+                        : S.HasShop ? "" : "\n" + Ui.SecondaryText(GameText.Translate("先来这里租铺子"), Ui.Accent));
                 default:
-                    return S.PlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p)
-                        ? "\n" + Ui.SecondaryText("已打烊", Ui.ReadableInk(Ui.Warn, LabelColor(p))) : "");
+                    return LocalizedPlaceTitle(p.Id) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p)
+                        ? "\n" + Ui.SecondaryText(GameText.Translate("已打烊"), Ui.ReadableInk(Ui.Warn, LabelColor(p))) : "");
             }
         }
 
@@ -1292,7 +1304,9 @@ namespace PCShopSell.Game.UI
                 bar.raycastTarget = false;
                 var icon = Ui.Artwork(bar.transform, Ui.WindowIcon(title));
                 if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 14, -18, -50, -18);
-                w.TitleText = Ui.Label(bar.transform, GameText.Translate(title), 28);
+                w.DefaultTitleSource = title;
+                w.DefaultTitleShown = GameText.Translate(title);
+                w.TitleText = Ui.Label(bar.transform, w.DefaultTitleShown, 28);
                 w.TitleText.rectTransform.Anchor(0, 0, 1, 1, icon == null ? 18 : 59, 4, closable ? 168 : 126, 4);
                 w.TitleText.fontStyle = FontStyle.Bold;
                 w.TitleText.verticalOverflow = VerticalWrapMode.Truncate;

@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -145,7 +146,7 @@ namespace PCShopSell.Game.UI
                 Para(confirmation.Content, terms, 19);
                 Ui.Size(Ui.Button(confirmation.Content, "确认办理", () => { if (submitted) return; submitted = true; if (action()) { confirmation.Close(); parent?.Rebuild(); } else submitted = false; }, 19,
                     danger ? Ui.ButtonDanger : Ui.ButtonHot, enabled), -1, 48);
-                Ui.Size(Ui.Button(confirmation.Content, "返回", confirmation.Close, 19, Ui.ButtonSecondary), -1, 44);
+                Ui.Size(Ui.Button(confirmation.Content, GameText.Translate("返回"), confirmation.Close, 19, Ui.ButtonSecondary), -1, 44);
             }, fitContent: true);
         }
     }

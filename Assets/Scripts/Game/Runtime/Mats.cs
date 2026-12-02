@@ -235,6 +235,29 @@ namespace PCShopSell.Game.Runtime
         }
     }
 
+    internal sealed class LocalizedSign : MonoBehaviour
+    {
+        private UnityEngine.UI.Text _label;
+        private System.Func<string> _copy;
+        private string _rendered;
+
+        internal void Initialize(UnityEngine.UI.Text label, System.Func<string> copy)
+        {
+            _label = label;
+            _copy = copy;
+            Refresh();
+        }
+
+        internal void Refresh()
+        {
+            if (_label == null || _copy == null) return;
+            _label.font = PCShopSell.Game.UI.Ui.Font;
+            if (_rendered != null && _label.text != _rendered) return;
+            _rendered = _copy() ?? "";
+            _label.text = _rendered;
+        }
+    }
+
     public static class Prims
     {
         private static readonly Dictionary<PrimitiveType,Mesh> DecorativeMeshes=new Dictionary<PrimitiveType,Mesh>();
@@ -278,7 +301,10 @@ namespace PCShopSell.Game.Runtime
             return go;
         }
 
-        public static void SignText(Transform parent, string text, Vector3 at, float width, float height, Color color)
+        public static void SignText(Transform parent, string text, Vector3 at, float width, float height, Color color) =>
+            SignText(parent, () => GameText.Translate(text), at, width, height, color);
+
+        internal static void SignText(Transform parent, System.Func<string> copy, Vector3 at, float width, float height, Color color)
         {
             var canvas = new GameObject("Painted lettering", typeof(RectTransform), typeof(Canvas));
             canvas.transform.SetParent(parent, false);
@@ -286,9 +312,21 @@ namespace PCShopSell.Game.Runtime
             canvas.transform.localScale = Vector3.one * 0.01f;
             canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             var rect = (RectTransform)canvas.transform; rect.sizeDelta = new Vector2(width * 100, height * 100);
-            var label = PCShopSell.Game.UI.Ui.Label(rect, text, Mathf.RoundToInt(Mathf.Min(height * 76, width * 90 / Mathf.Max(1, text.Length))), TextAnchor.MiddleCenter, color);
+            var label = PCShopSell.Game.UI.Ui.Label(rect, "", Mathf.Max(1, Mathf.RoundToInt(height * 76)), TextAnchor.MiddleCenter, color);
             label.fontStyle = FontStyle.Bold;
+            label.raycastTarget = false;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 1;
+            label.resizeTextMaxSize = label.fontSize;
             PCShopSell.Game.UI.Ui.Fill(label.rectTransform);
+            canvas.AddComponent<LocalizedSign>().Initialize(label, copy);
+        }
+
+        internal static void RefreshSignLanguage()
+        {
+            foreach (var sign in Object.FindObjectsByType<LocalizedSign>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                sign.Refresh();
         }
 
         public static GameObject ParkedCar(Transform parent, Vector3 at, Color paint)

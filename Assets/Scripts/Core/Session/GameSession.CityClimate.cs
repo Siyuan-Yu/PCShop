@@ -63,10 +63,12 @@ namespace PCShopSell.Core.Session
             double felt=SimpleFeltAt(placeId,CityAirTemperature);
             return felt<minimum-1?"偏冷：普通厚衣更合适":felt>maximum+1?"偏热：轻薄衣物更合适":"体感舒适";
         }
-        public string CityShopClimateSummary(string placeId)
+        public string CityShopClimateSummary(string placeId, Func<string, string> translate = null)
         {
             bool ac=HasSeasonalAircon(placeId),fan=HasSeasonalFan(placeId);
-            return (ac?"空调改善室内冷暖":fan?"风扇热天改善舒适":"设施随季节发挥作用")+" · "+SimpleComfortAt(placeId,18,29);
+            string equipment = ac ? "空调改善室内冷暖" : fan ? "风扇热天改善舒适" : "设施随季节发挥作用";
+            string comfort = SimpleComfortAt(placeId, 18, 29);
+            return translate == null ? equipment + " · " + comfort : translate(equipment) + " · " + translate(comfort);
         }
         private double SeasonalSleepFacilityBonus(string placeId)
         {
@@ -76,9 +78,22 @@ namespace PCShopSell.Core.Session
         }
         public void InitializeCityClimate() { } // Legacy callers only; deliberately no simulation.
         public bool SetCityClimateDevice(string placeId,string deviceId,CityClimateMode mode,double setpoint) => false;
-        public string CityWeatherForecast
+        public string CityWeatherForecast => FormatCityWeatherForecast();
+
+        public string FormatCityWeatherForecast(Func<string, FormattableString, string> render = null)
         {
-            get {var lines=new List<string>();for(int day=0;day<3;day++){long start=(Clock.Now.TotalMinutes/1440+day)*1440;var ts=Enumerable.Range(0,24).Select(h=>CityOutdoorTemperature(start+h*60)).ToArray();lines.Add(new[]{"今天","明天","后天"}[day]+$" {ts.Min():0}—{ts.Max():0}℃ · "+(ts.Max()>27?"推荐轻薄衣物":ts.Min()<15?"推荐普通保暖衣物":"普通换季衣物"));}return string.Join("\n",lines);}
+            var lines = new List<string>();
+            string[] dates = { "今天", "明天", "后天" };
+            for (int day = 0; day < dates.Length; day++)
+            {
+                long start = (Clock.Now.TotalMinutes / 1440 + day) * 1440;
+                var temperatures = Enumerable.Range(0, 24).Select(hour => CityOutdoorTemperature(start + hour * 60)).ToArray();
+                double minimum = temperatures.Min(), maximum = temperatures.Max();
+                string advice = maximum > 27 ? "推荐轻薄衣物" : minimum < 15 ? "推荐普通保暖衣物" : "普通换季衣物";
+                FormattableString line = $"{dates[day]} {minimum:0}—{maximum:0}℃ · {advice}";
+                lines.Add(render == null ? line.ToString() : render(line.ToString(), line));
+            }
+            return string.Join("\n", lines);
         }
         public void TickCityClimate(long from,long to)
         {

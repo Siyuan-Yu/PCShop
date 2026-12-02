@@ -91,9 +91,13 @@ namespace PCShopSell.Game.UI
                 {
                     var role = EmployeeRoleChoices[start + i];
                     bool active = role == selected;
-                    string label = venue && role == EmployeeRole.Cashier ? "场馆值守" : GameSession.RoleName(role);
+                    string label = GameText.Translate(venue && role == EmployeeRole.Cashier ? "场馆值守" : GameSession.RoleName(role));
                     var button = Ui.Button(row, label, () => select(role), 20, Ui.SelectedButton(active));
                     Ui.Size(button, 0, -1, 1);
+                    var caption = button.GetComponentInChildren<Text>();
+                    caption.resizeTextForBestFit = true;
+                    caption.resizeTextMinSize = 14;
+                    caption.resizeTextMaxSize = caption.fontSize;
                     onBuilt?.Invoke(role, button);
                 }
                 for (int i = count; i < columns; i++) Ui.Size(Ui.Rect(row, "EmptyRoleColumn"), 0, -1, 1);
@@ -230,7 +234,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildEmployeeWorkHeader(Transform parent, Employee employee)
         {
-            var header = PersonSummary(parent, S.PersonIdOf(employee), employee.Name, "日薪 " + employee.DailyWage);
+            var header = PersonSummary(parent, S.PersonIdOf(employee), GameText.Translate(employee.Name), GameText.Format("日薪 {0}", employee.DailyWage));
             Ui.Size(BuildWorkAttributeRow(header,
                 (employee.Intelligence, GameSession.EmployeeCharm(employee), employee.Dexterity, employee.Stamina)), 600, 48);
         }
@@ -241,9 +245,9 @@ namespace PCShopSell.Game.UI
             if (role == EmployeeRole.Unassigned) return;
             var shops = S.MyShops.Select(shop => (shop, reason: S.EmployeeRoleShopBlocker(shop, role)))
                 .OrderBy(row => row.reason != null).ToArray();
-            Line(parent, "工作门店", 18).Tip(GameSession.EmployeeRoleShopHint(role));
+            Line(parent, GameText.Translate("工作门店"), 18).Tip(GameText.Translate(GameSession.EmployeeRoleShopHint(role)));
             if (shops.Length == 0)
-                Line(parent, "目前没有可安排的门店。", 17, Ui.Warn);
+                Line(parent, GameText.Translate("目前没有可安排的门店。"), 17, Ui.Warn);
             Transform list = scrollLongList && shops.Length > 8 ? Ui.Scroll(parent, 204) : parent;
             for (int start = 0; start < shops.Length; start += 2)
             {
@@ -252,8 +256,8 @@ namespace PCShopSell.Game.UI
                 {
                     var (shop, reason) = shops[index];
                     string target = shop.Place.Id;
-                    string label = S.ShopTitle(shop) + " · " + S.City.StreetName(shop.Place.StreetId);
-                    if (reason != null) label += "\n<size=15>" + reason + "</size>";
+                    string label = S.ShopTitle(shop, GameText.Render) + " · " + GameText.Translate(S.City.StreetName(shop.Place.StreetId));
+                    if (reason != null) label += "\n<size=15>" + GameText.Translate(reason) + "</size>";
                     Ui.Size(Ui.Button(row, label, () => select(target), 16,
                         Ui.SelectedButton(target == selected && reason == null), reason == null), 0, 44, 1);
                 }
@@ -267,7 +271,7 @@ namespace PCShopSell.Game.UI
             var (duties, effect, attributes) = EmployeeRolePreview(employee, role, shop);
             var panel = Ui.FlatPanel(parent, "EmployeeRolePreview", Ui.FlatBand).rectTransform;
             Ui.VList(panel, 4, 10);
-            Line(panel, EmployeeRoleLabel(role, shop) + " · " + duties, 18, Ui.Accent).fontStyle = FontStyle.Bold;
+            Line(panel, GameText.Translate(EmployeeRoleLabel(role, shop)) + " · " + duties, 18, Ui.Accent).fontStyle = FontStyle.Bold;
             var columns = Ui.Row(panel, -1, 10);
             if (attributes != null) AddColumn("岗位看重", attributes, 17, Ui.TextColor);
             AddColumn("预计上岗效果", effect.Replace(" · ", "\n"), 21, role == EmployeeRole.Unassigned ? Ui.TextColor : Ui.Good);
@@ -277,7 +281,7 @@ namespace PCShopSell.Game.UI
             {
                 var column = Ui.Size(Ui.FlatPanel(columns, title, Ui.FlatWell), 0, -1, 1).rectTransform;
                 Ui.VList(column, 4, 10);
-                Para(column, title, 16, Ui.Accent).fontStyle = FontStyle.Bold;
+                Para(column, GameText.Translate(title), 16, Ui.Accent).fontStyle = FontStyle.Bold;
                 var value = Para(column, body, fontSize, ink);
                 if (fontSize >= 20) value.fontStyle = FontStyle.Bold;
             }
@@ -292,40 +296,40 @@ namespace PCShopSell.Game.UI
             string Dexterity(string impact) => Skill("动手能力", employee.Dexterity, impact);
             string Intelligence(string impact) => Skill("智力", employee.Intelligence, impact);
             string Charm(string impact) => Skill("魅力", charm, impact);
-            static string Skill(string name, int score, string impact) => $"<b>{name} {score}</b> · {impact}";
+            static string Skill(string name, int score, string impact) => $"<b>{GameText.Translate(name)} {score}</b> · {GameText.Translate(impact)}";
 
             return role switch
             {
                 EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) =>
-                    ("接待到场顾客", GameText.Translate("到岗值守，维持场馆营业"), "<b>出勤</b> · 按排班到岗"),
+                    (GameText.Translate("接待到场顾客"), GameText.Translate("到岗值守，维持场馆营业"), GameText.Translate("<b>出勤</b> · 按排班到岗")),
                 EmployeeRole.Cashier =>
-                    ("给顾客结账", GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)), Dexterity("越高，结账越快")),
+                    (GameText.Translate("给顾客结账"), GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)), Dexterity("越高，结账越快")),
                 EmployeeRole.Assembler =>
-                    ("组装订单电脑", GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}", GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
-                        $"<b>动手能力 {employee.Dexterity} · 智力 {employee.Intelligence}</b>\n提高装机速度和普通整机售价\n<b>已装 {employee.BuildsCompleted} 台</b> · 经验缩短装机时间"),
+                    (GameText.Translate("组装订单电脑"), GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}", GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
+                        GameText.Format("<b>动手能力 {0} · 智力 {1}</b>\n提高装机速度和普通整机售价\n<b>已装 {2} 台</b> · 经验缩短装机时间", employee.Dexterity, employee.Intelligence, employee.BuildsCompleted)),
                 EmployeeRole.Buyer =>
-                    ("按计划外出进货", GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),
+                    (GameText.Translate("按计划外出进货"), GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),
                         Intelligence("越高，进货折扣越大")),
                 EmployeeRole.Salesperson =>
-                    ("向顾客推介商品", GameText.Format("在店上班时，购买意愿个人加成 +{0:0.##} 个百分点", GameSession.EmployeeSalesBonus(employee) * 100),
+                    (GameText.Translate("向顾客推介商品"), GameText.Format("在店上班时，购买意愿个人加成 +{0:0.##} 个百分点", GameSession.EmployeeSalesBonus(employee) * 100),
                         Charm("越高，顾客越愿意购买")),
                 EmployeeRole.Chef =>
-                    ("备料、下锅、出锅和清锅", $"每步厨房操作 {GameSession.RestaurantEmployeeOperationMinutes(employee, role)} 分钟", Dexterity("越高，厨房操作越快")),
+                    (GameText.Translate("备料、下锅、出锅和清锅"), GameText.Format("每步厨房操作 {0} 分钟", GameSession.RestaurantEmployeeOperationMinutes(employee, role)), Dexterity("越高，厨房操作越快")),
                 EmployeeRole.Waiter =>
-                    ("上菜、桌边收款和收桌", $"每步服务 {GameSession.RestaurantEmployeeOperationMinutes(employee, role)} 分钟 · 小费概率 {GameSession.WaiterTipChance(charm):0.#%}（最高为菜价的 {GameSession.WaiterTipUpperRate(charm):0.#%}）",
+                    (GameText.Translate("上菜、桌边收款和收桌"), GameText.Format("每步服务 {0} 分钟 · 小费概率 {1:0.#%}（最高为菜价的 {2:0.#%}）", GameSession.RestaurantEmployeeOperationMinutes(employee, role), GameSession.WaiterTipChance(charm), GameSession.WaiterTipUpperRate(charm)),
                         Dexterity("影响服务速度") + "\n" + Charm("影响小费概率和上限")),
                 EmployeeRole.Appraiser =>
-                    ("判断成色并收购旧物", $"识别真实成色概率 {GameSession.AppraiserAccuracy(employee.Intelligence):0.#%}", Intelligence("越高，鉴定越准")),
+                    (GameText.Translate("判断成色并收购旧物"), GameText.Format("识别真实成色概率 {0:0.#%}", GameSession.AppraiserAccuracy(employee.Intelligence)), Intelligence("越高，鉴定越准")),
                 EmployeeRole.ModelPainter =>
-                    ("在喷漆台处理客带模型", $"加工速度 ×{GameSession.ModelPainterSpeed(employee):0.##} · 品质 {GameSession.ModelPainterQuality(employee):0.#}/10",
+                    (GameText.Translate("在喷漆台处理客带模型"), GameText.Format("加工速度 ×{0:0.##} · 品质 {1:0.#}/10", GameSession.ModelPainterSpeed(employee), GameSession.ModelPainterQuality(employee)),
                         Dexterity("同时提高加工速度和品质")),
                 EmployeeRole.Repairer =>
-                    ("在二手修复台修复旧物", $"修复速度 ×{GameSession.UsedRepairSpeed(employee):0.##} · 成功率 {GameSession.UsedRepairSuccessChance(employee):0.#%}",
+                    (GameText.Translate("在二手修复台修复旧物"), GameText.Format("修复速度 ×{0:0.##} · 成功率 {1:0.#%}", GameSession.UsedRepairSpeed(employee), GameSession.UsedRepairSuccessChance(employee)),
                         Dexterity("更影响修复速度") + "\n" + Intelligence("更影响修复成功率")),
                 EmployeeRole.PetKeeper =>
-                    ("给宠物喂食、换水、清理和陪玩", $"最多照顾 {GameSession.PetsPerKeeper} 只宠物 · 每只状态每天 +{GameSession.PetKeeperCareBonus(employee)}",
-                        $"<b>魅力 {charm} · 动手能力 {employee.Dexterity}</b>\n提高每日照料的状态加成"),
-                _ => ("暂未分配工作", GameText.Translate("待安排期间照常发薪"), null)
+                    (GameText.Translate("给宠物喂食、换水、清理和陪玩"), GameText.Format("最多照顾 {0} 只宠物 · 每只状态每天 +{1}", GameSession.PetsPerKeeper, GameSession.PetKeeperCareBonus(employee)),
+                        GameText.Format("<b>魅力 {0} · 动手能力 {1}</b>\n提高每日照料的状态加成", charm, employee.Dexterity)),
+                _ => (GameText.Translate("暂未分配工作"), GameText.Translate("待安排期间照常发薪"), null)
             };
         }
 

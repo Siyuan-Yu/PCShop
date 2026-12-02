@@ -73,6 +73,20 @@ namespace PCShopSell.Core.Session
         public static int PriceLimit(int tier) => Bands[tier][Bands[tier].Length - 1].Max;
         public static OldMarketHuntSpot Spot(string id) => string.IsNullOrEmpty(id) ? null : Spots.FirstOrDefault(spot => spot.Id == id);
 
+        public static FormattableString ModelNameCopy(UsedItem item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.MarketModelName) || !ValidTier(item.MarketTier)
+                || (uint)item.MarketGrade >= Editions.Length || Spot(item.MarketSpotId) is not { } spot) return null;
+            string type = ProductType(spot, item.MarketTier);
+            string series = Series[item.MarketTier], edition = Editions[item.MarketGrade];
+            string brand = Brands.FirstOrDefault(candidate => item.MarketModelName == candidate + type + " · " + series + edition);
+            if (brand == null) return null;
+            return $"{brand}{type} · {series}{edition}";
+        }
+
+        private static string ProductType(OldMarketHuntSpot spot, int tier) => spot.Id != "radio" ? spot.ProductName
+            : tier == 0 ? "便携收音机" : "台式收音机";
+
         internal static int ApplyCompanionTip(int tier, int roll)
         {
             var bands = Bands[tier];
@@ -90,8 +104,7 @@ namespace PCShopSell.Core.Session
                 poolRoll -= bands[grade++].Weight;
             var band = bands[grade];
             int price = band.Min + (band.Max - band.Min) * variant / (Brands.Length - 1);
-            string type = spot.Id == "radio" && tier == 0 ? "便携收音机" :
-                spot.Id == "radio" ? "台式收音机" : spot.ProductName;
+            string type = ProductType(spot, tier);
             return new UsedItem
             {
                 Id = id, Product = spot.ShelfProduct, Owned = true, Inspected = true,

@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -38,8 +39,8 @@ namespace PCShopSell.Game.UI
 
             if (leisureHeader != null)
             {
-                view.Events = Ui.Button(leisureHeader, "近期活动", () => Go(VenueSponsorPage.Activities), 20);
-                view.Sponsor = Ui.Button(leisureHeader, "✦  赞助活动", () => Go(VenueSponsorPage.Sponsor), 20, Ui.ButtonHot);
+                view.Events = Ui.Button(leisureHeader, GameText.Translate("近期活动"), () => Go(VenueSponsorPage.Activities), 20);
+                view.Sponsor = Ui.Button(leisureHeader, "✦  " + GameText.Translate("赞助活动"), () => Go(VenueSponsorPage.Sponsor), 20, Ui.ButtonHot);
                 ((RectTransform)view.Events.transform).Anchor(.62f, .15f, .715f, .85f);
                 ((RectTransform)view.Sponsor.transform).Anchor(.725f, .15f, .84f, .85f);
                 var title = leisureHeader.GetComponentsInChildren<Text>().FirstOrDefault(t => t.text == place.Name);
@@ -48,12 +49,12 @@ namespace PCShopSell.Game.UI
             else if (view.Events == null && w.TitleText != null)
             {
                 var header = w.TitleText.rectTransform.parent;
-                view.Events = Ui.Button(header, "近期活动", () => Go(VenueSponsorPage.Activities), 18);
-                view.Sponsor = Ui.Button(header, "✦  赞助活动", () => Go(VenueSponsorPage.Sponsor), 18, Ui.ButtonHot);
-                ((RectTransform)view.Events.transform).Anchor(1, 0, 1, 1, -350, 8, 246, 8);
-                ((RectTransform)view.Sponsor.transform).Anchor(1, 0, 1, 1, -236, 8, 104, 8);
-                w.TitleText.rectTransform.offsetMax = new Vector2(-460, w.TitleText.rectTransform.offsetMax.y);
-                if (w.TimeStatusText != null) w.TimeStatusText.rectTransform.Anchor(1, 0, 1, 1, -454, 0, 360, 0);
+                view.Events = Ui.Button(header, GameText.Translate("近期活动"), () => Go(VenueSponsorPage.Activities), 18);
+                view.Sponsor = Ui.Button(header, "✦  " + GameText.Translate("赞助活动"), () => Go(VenueSponsorPage.Sponsor), 18, Ui.ButtonHot);
+                ((RectTransform)view.Events.transform).Anchor(1, 0, 1, 1, -447, 8, 282, 8);
+                ((RectTransform)view.Sponsor.transform).Anchor(1, 0, 1, 1, -272, 8, 104, 8);
+                w.TitleText.rectTransform.offsetMax = new Vector2(-563, w.TitleText.rectTransform.offsetMax.y);
+                if (w.TimeStatusText != null) w.TimeStatusText.rectTransform.Anchor(1, 0, 1, 1, -557, 0, 457, 0);
             }
             if (view.Sponsor == null) return;
             if (place.Id == GameSession.VenueSponsorGuidePlaceId)
@@ -201,7 +202,7 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, CityTime(starts), 17);
                 Para(w.Content, $"报名预付 {fee}，参加时抵扣项目费用。活动取消或结束后，未使用的金额自动退回。", 17);
                 var row = Ui.Row(w.Content, 44, 8);
-                Ui.Size(Ui.Button(row, "返回", w.Close, 17), 96, 42);
+                Ui.Size(Ui.Button(row, GameText.Translate("返回"), w.Close, 17), 96, 42);
                 string blocker = S.Ledger.CanAfford(fee) ? null : "可用现金不足";
                 Ui.Size(Ui.Button(row, "支付 " + fee + " 并报名", () => Register(w), 18,
                     Ui.ButtonHot, blocker == null).Tip(blocker), 0, 42, 1);
@@ -280,7 +281,7 @@ namespace PCShopSell.Game.UI
                     FitPortrait(portrait, contact.PersonId).raycastTarget = false;
                     Ui.Size(ProductText(row, $"{S.CityPerson(contact.PersonId)?.Name} · 熟悉度 "
                         + $"{S.Relation(contact.PersonId)} / {GameSession.VenueSponsorFamiliarity}", 18), 0, 70, 1);
-                    Ui.Size(Ui.Button(row, "交谈", () => OpenPersonDialogue(contact.PersonId, onClosed: w.RequestRebuild), 17), 96, 40);
+                    Ui.Size(Ui.Button(row, GameText.Translate("交谈"), () => OpenPersonDialogue(contact.PersonId, onClosed: w.RequestRebuild), 17), 96, 40);
                 }
                 Para(parent, blocker, 18, Ui.Dim);
                 return false;
@@ -574,7 +575,7 @@ namespace PCShopSell.Game.UI
             {
                 BuildVenueCommunityDetails(w.Content, activity);
                 var actions = Ui.Row(w.Content, 42, 8);
-                Ui.FitButtonWidth(Ui.Button(actions, "返回", w.Close, 18, Ui.ButtonSecondary), 42);
+                Ui.FitButtonWidth(Ui.Button(actions, GameText.Translate("返回"), w.Close, 18, Ui.ButtonSecondary), 42);
                 if (S.City.HasPlace(activity.VenueId))
                     Ui.FitButtonWidth(Ui.Button(actions, VenueSponsorGoLabel(activity), () => GoToVenueSponsor(activity),
                         18, Ui.ButtonHot), 42);

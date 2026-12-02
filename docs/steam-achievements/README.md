@@ -4,7 +4,7 @@
 
 - [首发成就明细](首发成就明细.md)记录全部 100 个中文名称、难度、达成条件和 Steam API 名。每个名称链接到对应徽章。
 - [徽章总览](徽章总览.png)和 `icons/` 中的 200 张 PNG 使用现有的功能图标、商品图集和场馆图集。深棕边框和暖纸色沿用游戏面板。彩色版的 1、2、3 枚菱形分别代表容易、进阶和稀有，锁定图为同构图灰度版。源图来自游戏当前资源，导出的 Steam 徽章位于发布资源目录外。
-- [定义 CSV](achievements-definitions.csv)和[简中、英文文案 CSV](achievements-localization.csv)与运行时 API 名一致。Steam 成就暂提供简体中文和英文文案。
+- [定义 CSV](achievements-definitions.csv)和[八语文案 CSV](achievements-localization.csv)与运行时 API 名一致。文案采用游戏内的简中、繁中、英语、日语、韩语、西班牙语、巴西葡语和法语。
 
 ## 游戏内解锁
 
@@ -14,12 +14,12 @@
 
 ## Steam 后台配置
 
-1. 在 Steamworks 该游戏的成就管理中启用英文和简体中文。将定义 CSV、文案 CSV 和 `icons/` 下的 PNG 一起导入 Base Game 成就，检查待保存预览，再发布应用设置。各成就由客户端按 API 名解锁。 [Steamworks 批量导入格式](https://partner.steamgames.com/doc/features/achievements/ach_guide#bulk-import-export)
+1. 在 Steamworks 该游戏的成就管理中启用 CSV 中的八种语言。将定义 CSV、文案 CSV 和 `icons/` 下的 PNG 一起导入 Base Game 成就，检查待保存预览，再发布应用设置。各成就由客户端按 API 名解锁。 [Steamworks 批量导入格式](https://partner.steamgames.com/doc/features/achievements/ach_guide#bulk-import-export)
 2. 在 `Assets/Resources/SteamAchievementsAppId.txt` 填写该游戏的正式 Steam App ID。仓库初始值为 `0`，此时只启用游戏内成就。Windows 64 位版本会校验 Steam 客户端返回的 App ID。通过 Steam 启动时由客户端提供启动上下文。本地联调所需的 `steam_appid.txt` 只放在本地播放器旁。 [Steam API 初始化](https://partner.steamgames.com/doc/api/steam_api)
 3. 拥有该 App ID 授权的 Steam 账号可在测试分支验证实际解锁、覆盖层通知和离线恢复。发布前核对后台显示的名称、图标和数量。Steam 管理后台状态与玩家实际解锁率仍待正式 App ID 联调。
 
 ## 重新导出
 
-更新 `AchievementCatalog.cs` 后，在项目根目录运行 `py tools/export_steam_achievements.py`。脚本依赖 Pillow，会根据同一份运行时定义重导出总表、两个 CSV 和图标。
+更新 `AchievementCatalog.cs` 或成就文案目录后，在项目根目录运行 `py tools/export_steam_achievements.py`。脚本依赖 Pillow，会根据同一份运行时定义与本地化目录重导出总表、两个 CSV 和图标。
 
 Windows 插件使用 Valve 签名的 Steamworks SDK 1.65 可再分发库。已核对 Authenticode 签名和 SHA-256 `E6D9BAFB9A41E42FBA7B21553DB49F8719027AF3F0DEB23FF86CFC44D60E776D`。文件来自 Steamworks.NET 标签 `2025.165.0` 所指提交 `ea51b029a5dbcb47a99d3c1fac930b811672ed32`。 [Valve SDK 说明](https://partner.steamgames.com/doc/sdk) · [固定版本分发文件](https://github.com/rlabrecque/Steamworks.NET/tree/ea51b029a5dbcb47a99d3c1fac930b811672ed32/com.rlabrecque.steamworks.net/Plugins)

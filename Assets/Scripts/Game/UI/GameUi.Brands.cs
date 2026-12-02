@@ -4,6 +4,7 @@ using PCShopSell.Core.Session;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Time;
+using PCShopSell.Core.World;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
 
@@ -70,7 +71,7 @@ namespace PCShopSell.Game.UI
                 BrandButton(body,GameText.Translate("报名年度竞标 · ¥1,000"),()=>S.EnterBrandTender(brand.Id,_brandShop,_brandProduct),w,_brandProduct!=null);
                 foreach(var t in state.Tenders.Where(t=>t.BrandId==brand.Id).Reverse().Take(5))
                 {
-                    Line(body,GameText.Format("企业采购 · 截止 {0} · 原供应商：{1}",BrandDate(new GameDate(t.Deadline)),GameText.Translate(S.BrandRivalName(brand.Kind))),19,Ui.Accent);
+                    Line(body,GameText.Format("企业采购 · 截止 {0} · 原供应商：{1}",LocalizedDate(new GameDate(t.Deadline)),GameText.Translate(S.BrandRivalName(brand.Kind))),19,Ui.Accent);
                     if(t.Result!=null)Para(body,GameText.Dialogue(t.Result),17);
                     if(t.Stage<2)
                     {
@@ -99,7 +100,7 @@ namespace PCShopSell.Game.UI
             foreach(var o in state.Orders.Where(o=>o.BrandId==brand.Id&&!o.Done&&!o.Failed))
             {
                 Line(body, $"{GameText.Translate(S.BrandProductName(o.ProductId))} ×{o.Count} · {BrandOrderDeadline(o)}", 18);
-                Para(body,GameText.Format("从 {0} 发货 · 货款 {1} · 运费¥30",BrandPlaceTitle(o.ShopId),Money.FromCents(o.UnitCents*o.Count)),16);
+                Para(body,GameText.Format("从 {0} 发货 · 货款 {1} · 运费¥30",LocalizedPlaceTitle(o.ShopId),Money.FromCents(o.UnitCents*o.Count)),16);
                 if(o.Shipped)Para(body,GameText.Format("运输中 · 剩余约 {0} 分钟，到货后结算",Math.Max(0,o.Arrival-S.Clock.Now.TotalMinutes)),17,Ui.Good);
                 else BrandButton(body,GameText.Translate("从指定门店发货 · 到货后结算"),()=>S.FulfilBrandOrder(o.Id),w);
             }
@@ -109,17 +110,38 @@ namespace PCShopSell.Game.UI
         private string BrandOrderDeadline(BrandOrder order)
         {
             if (order.Done) return GameText.Translate("已交付");
-            long deadline = (order.Due + 1L) * GameClock.MinutesPerDay;
-            if (order.Failed || deadline < S.Clock.Now.TotalMinutes) return GameText.Translate("已过交期");
-            if (deadline == S.Clock.Now.TotalMinutes) return GameText.Translate("已到交期");
-            if (MenuLocalization.Current == GameLanguage.Chinese) return S.Clock.OrderDeadlineText(deadline);
-            return GameText.Format("交付截止 {0}", BrandDate(new GameDate(order.Due)));
+            return order.Failed ? GameText.Translate("已过交期") : LocalizedOrderDeadline((order.Due + 1L) * GameClock.MinutesPerDay);
         }
 
-        private static string BrandDate(GameDate date) => GameText.Format("第{0}年{1}月{2}日",date.Year,date.Month,date.Day);
+        private string LocalizedOrderDeadline(long deadline, bool countdown = false)
+        {
+            if (deadline < S.Clock.Now.TotalMinutes) return GameText.Translate("已过交期");
+            if (deadline == S.Clock.Now.TotalMinutes) return GameText.Translate("已到交期");
+            if (MenuLocalization.Current == GameLanguage.Chinese) return S.Clock.OrderDeadlineText(deadline);
+            if (!countdown) return GameText.Render(null, $"交付截止 {new GameTimestamp(deadline)}");
 
-        private string BrandPlaceTitle(string id) => S.ShopAt(id) is OwnedShop shop ? S.ShopTitle(shop, GameText.Render)
-            : GameText.Translate(S.PlaceTitle(S.City.GetPlace(id)));
+            long left = deadline - S.Clock.Now.TotalMinutes;
+            long days = left / GameClock.MinutesPerDay;
+            long remainder = left % GameClock.MinutesPerDay;
+            string duration = days > 0 ? GameText.Format("{0} 天", days) : "";
+            if (remainder > 0) duration = (duration + " " + SleepDurationText(remainder)).TrimStart();
+            return GameText.Format("剩余 {0}", duration);
+        }
+
+        private static string LocalizedDate(GameDate date) => GameText.Format("第{0}年{1}月{2}日",date.Year,date.Month,date.Day);
+
+        private string LocalizedPlaceTitle(string id)
+        {
+            if (S.ShopAt(id) is OwnedShop shop) return S.ShopTitle(shop, GameText.Render);
+            if (!S.City.HasPlace(id)) return id;
+            var place = S.City.GetPlace(id);
+            string title = S.PlaceTitle(place);
+            return title == place.Name ? LocalizedCityPlaceName(place) : GameText.Translate(title);
+        }
+
+        private string LocalizedCityPlaceName(Place place) => place.Kind == PlaceKind.Home && place.DoorNumber > 0
+            ? GameText.Format("{0} · {1}号住宅", GameText.Translate(S.City.StreetName(place.StreetId)), place.DoorNumber)
+            : GameText.Translate(place.Name);
 
         private static string BrandFocusLabel(string f)=>f=="buyers"?"采购洽谈":f=="media"?"媒体接待":"设计展示";
         private void OpenBrandContact(string person)=>OpenPersonDialogue(person,remote:!S.CitySamePlace(person)&&S.RemoteConversationBlocker(person)==null);

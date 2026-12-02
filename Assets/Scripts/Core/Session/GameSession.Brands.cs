@@ -32,11 +32,17 @@ namespace PCShopSell.Core.Session
         public long BrandRivalMonthlySales(string kind,int day) => (kind=="computer"?24000000L:kind=="clothing"?12000000L:16000000L)*(90+(day/30*17)%21)/100;
         public string BrandRivalName(string kind) => kind=="computer"?"兴华电脑城":kind=="clothing"?"潮流服饰":"纸风车潮玩";
         public long BrandSuburbRevenue(string kind) => BrandRevenue(MyShops.Where(s=>s.RetailKind==kind&&DistrictTierOf(s.Place)==0),BrandDay-30,BrandDay);
-        public string BrandQualificationText(string kind)
+        public string BrandQualificationText(string kind) => BrandQualificationText(kind,null);
+
+        public string BrandQualificationText(string kind,Func<string, FormattableString, string> render)
         {
             var q=_brands.Qualifications.FirstOrDefault(x=>x.Kind==kind);
             var shops=MyShops.Where(s=>s.RetailKind==kind&&!s.Sim.NotFitted).ToArray();
-            return $"同业门店 {shops.Length}/5 · 旧塔 {shops.Count(s=>DistrictTierOf(s.Place)==0)}/3 · 桥东 {shops.Count(s=>DistrictTierOf(s.Place)==1)}/2\n旧塔近30日营收 {Money.FromCents(BrandSuburbRevenue(kind))} / 同行领先基准 {Money.FromCents(BrandRivalMonthlySales(kind,BrandDay))}\n连续领先 {q?.LeadingDays??0}/14 天 · 桥东持续经营 {q?.CommunityDays??0}/30 天";
+            int oldTower = shops.Count(s=>DistrictTierOf(s.Place)==0);
+            int eastbridge = shops.Count(s=>DistrictTierOf(s.Place)==1);
+            var revenue = Money.FromCents(BrandSuburbRevenue(kind));
+            var benchmark = Money.FromCents(BrandRivalMonthlySales(kind,BrandDay));
+            return PresentText(render,(FormattableString)$"同业门店 {shops.Length}/5 · 旧塔 {oldTower}/3 · 桥东 {eastbridge}/2\n旧塔近30日营收 {revenue} / 同行领先基准 {benchmark}\n连续领先 {q?.LeadingDays??0}/14 天 · 桥东持续经营 {q?.CommunityDays??0}/30 天");
         }
         public string BrandFoundBlocker(string kind)
         {

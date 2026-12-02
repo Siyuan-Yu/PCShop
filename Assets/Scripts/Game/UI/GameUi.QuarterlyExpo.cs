@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -18,9 +19,10 @@ namespace PCShopSell.Game.UI
         private void BuildQuarterlyExpoBooking(Transform body,Window w,BrandRecord brand,BrandBusinessState state)
         {
             int day=S.NextBrandExpoDay;
-            Line(body,"云帆会展中心 · 每季度一次 · 每届4天",22,Ui.Accent);
-            Line(body,new GameDate(day)+"—"+new GameDate(day+3)+" · 每日09:00—17:00 · 展前7天截止报名",17);
-            Line(body,"预订本季度摊位",22,Ui.Accent);
+            Line(body,GameText.Translate("云帆会展中心 · 每季度一次 · 每届4天"),22,Ui.Accent);
+            Line(body,GameText.Format("{0}—{1} · 每日09:00—17:00",LocalizedDate(new GameDate(day)),LocalizedDate(new GameDate(day + 3))),17);
+            Line(body,GameText.Translate("展前7天截止报名"),17);
+            Line(body,GameText.Translate("预订本季度摊位"),22,Ui.Accent);
             if (_expoDraftBrand != brand.Id)
             {
                 _expoDraftBrand = brand.Id;
@@ -31,19 +33,35 @@ namespace PCShopSell.Game.UI
             }
             var sizes=Ui.Row(body,40,6);
             for(int n=0;n<3;n++)
-            {int size=n;Ui.Size(Ui.Button(sizes,GameSession.ExpoBoothName(size)+" · ¥"+GameSession.ExpoBoothFee(size).ToString("N0"),()=>{_expoBooth=size;_expoProducts.Clear();w.Rebuild();},17,Ui.SelectedButton(_expoBooth==size)),-1,40,1);}
-            Line(body,"需 "+GameSession.ExpoMinProducts(_expoBooth)+"—"+GameSession.ExpoMaxProducts(_expoBooth)+"种展品，每种100件；至少 "+GameSession.ExpoMinKols(_expoBooth)+"位签约代言人"+(_expoBooth>0?"，另需海报":""),18,Ui.Accent);
+            {int size=n;Ui.Size(Ui.Button(sizes,GameText.Translate(GameSession.ExpoBoothName(size))+" · "+Money.FromYuan(GameSession.ExpoBoothFee(size)),()=>{_expoBooth=size;_expoProducts.Clear();w.Rebuild();},17,Ui.SelectedButton(_expoBooth==size)),-1,40,1);}
+            Line(body,GameText.Format("需 {0}—{1} 种展品，每种100件；至少 {2} 位签约代言人",
+                GameSession.ExpoMinProducts(_expoBooth),GameSession.ExpoMaxProducts(_expoBooth),GameSession.ExpoMinKols(_expoBooth)),18,Ui.Accent);
+            if (_expoBooth > 0) Line(body,GameText.Translate("另需海报"),16,Ui.Dim);
             BuildExpoBookingEndorsers(body, w, brand, state, day);
             BuildExpoBookingStock(body, w, brand);
             long dayWages=_expoKols.Sum(p=>S.ExpoKolDayQuote(p,_expoBooth));
-            Line(body,"报名付款 ¥"+GameSession.ExpoBoothFee(_expoBooth).ToString("N0")+" · 海报 ¥"+GameSession.ExpoPosterFee(_expoBooth).ToString("N0")+" · 4天站台费约¥"+(dayWages*4).ToString("N0"),17,Ui.Warn);
-            string reason=S.ExpoBookingBlocker(brand.Id,_expoDraftShop,_expoBooth,_expoProducts.ToArray(),_expoKols.ToArray());
+            var fee = Money.FromYuan(GameSession.ExpoBoothFee(_expoBooth));
+            var poster = Money.FromYuan(GameSession.ExpoPosterFee(_expoBooth));
+            var wages = Money.FromYuan(dayWages * 4);
+            Line(body,GameText.Format("报名付款 {0} · 海报 {1} · 4天站台费约{2}",fee,poster,wages),17,Ui.Warn);
+            string reason=S.ExpoBookingBlocker(brand.Id,_expoDraftShop,_expoBooth,_expoProducts.ToArray(),_expoKols.ToArray(),GameText.Render);
             if(reason!=null)Line(body,reason,16,Ui.Dim);
-            Ui.Size(Ui.Button(body,"确认预订摊位…",()=>ConfirmBusiness("预订4天展会",GameSession.ExpoBoothName(_expoBooth)+"支付¥"+GameSession.ExpoBoothFee(_expoBooth)+"；所选每种展品100件转交展务，未售库存闭展退回；邀请"+_expoKols.Count+"位已签约代言人，4天站台费约¥"+(dayWages*4)+"，按天结算。海报另行委托，开幕后需亲自连续参与4天。",()=>{if(S.BookQuarterlyExpo(brand.Id,_expoDraftShop,_expoBooth,_expoProducts.ToArray(),_expoKols.ToArray())) { _expoPage="overview";w.Rebuild();OpenExpoBookingReceipt(brand.Id,day); } else w.Rebuild();}),18,Ui.ButtonHot,reason==null),-1,44).name="ExpoBookBooth";
+            Ui.Size(Ui.Button(body,GameText.Translate("确认预订摊位…"),()=>
+            {
+                string terms = GameText.Format("{0}需支付{1}。每种展品移交100件，未售库存闭展时退回。邀请{2}位已签约代言人，4天站台费约{3}，按天结算。海报另行委托，需亲自连续参展4天。",
+                    GameText.Translate(GameSession.ExpoBoothName(_expoBooth)),fee,_expoKols.Count,wages);
+                ConfirmBusiness(GameText.Translate("预订4天展会"),terms,()=>
+                {
+                    bool booked = S.BookQuarterlyExpo(brand.Id,_expoDraftShop,_expoBooth,_expoProducts.ToArray(),_expoKols.ToArray());
+                    if (booked) _expoPage = "overview";
+                    w.Rebuild();
+                    if (booked) OpenExpoBookingReceipt(brand.Id,day);
+                });
+            },18,Ui.ButtonHot,reason==null),-1,44).name="ExpoBookBooth";
         }
         private void BuildExpoBookingStock(Transform body, Window w, BrandRecord brand)
         {
-            Line(body, "展品供货门店", 18, Ui.Accent);
+            Line(body, GameText.Translate("展品供货门店"), 18, Ui.Accent);
             var sources = S.MyShops.Where(s => s.RetailKind == brand.Kind && brand.ShopIds.Contains(s.Place.Id))
                 .Select(s => new
                 {
@@ -55,13 +73,13 @@ namespace PCShopSell.Game.UI
             {
                 _expoDraftShop = null;
                 _expoProducts.Clear();
-                Para(body, "这个品牌还没有可供货的门店。", 17, Ui.Warn);
+                Para(body, GameText.Translate("这个品牌还没有可供货的门店。"), 17, Ui.Warn);
                 return;
             }
 
             int selected = Math.Max(0, Array.FindIndex(sources, s => s.Shop.Place.Id == _expoDraftShop));
             _expoDraftShop = sources[selected].Shop.Place.Id;
-            Ui.Size(Ui.Choice(body, sources.Select(s => $"{S.ShopTitle(s.Shop)} · 可供 {s.Ready} 种展品"), selected, i =>
+            Ui.Size(Ui.Choice(body, sources.Select(s => GameText.Format("{0} · 可供 {1} 种展品",S.ShopTitle(s.Shop,GameText.Render),s.Ready)), selected, i =>
             {
                 _expoDraftShop = sources[i].Shop.Place.Id;
                 _expoProducts.Clear();
@@ -69,14 +87,15 @@ namespace PCShopSell.Game.UI
             }), -1, 36).name = "ExpoStockSource";
             var goods = S.BrandProducts(_expoDraftShop).Distinct().ToArray();
             _expoProducts.RemoveWhere(p => !goods.Contains(p) || S.BrandProductCount(_expoDraftShop, p) < 100);
-            Line(body, $"从这家门店的库存扣除展品，每种需100件。当前已选 {_expoProducts.Count} 种。", 15, Ui.Dim);
+            Line(body, GameText.Format("从这家门店的库存扣除展品，每种需100件。当前已选 {0} 种。",_expoProducts.Count), 15, Ui.Dim);
             if (sources[selected].Ready < GameSession.ExpoMinProducts(_expoBooth))
-                Para(body, $"这家店只有 {sources[selected].Ready} 种商品达到100件，可以更换供货门店或先补货。", 16, Ui.Warn);
+                Para(body, GameText.Format("这家店只有 {0} 种商品达到100件，可以更换供货门店或先补货。",sources[selected].Ready), 16, Ui.Warn);
             foreach (string product in goods.OrderByDescending(p => S.BrandProductCount(_expoDraftShop, p) >= 100))
             {
                 int count = S.BrandProductCount(_expoDraftShop, product);
                 bool picked = _expoProducts.Contains(product);
-                Ui.Size(Ui.Button(body, (picked ? "✓ " : "＋ ") + S.BrandProductName(product) + $" · 现货 {count} / 需100", () =>
+                Ui.Size(Ui.Button(body, (picked ? "✓ " : "＋ ") + GameText.Format("{0} · 现货 {1} / 需100",
+                    GameText.Translate(S.BrandProductName(product)),count), () =>
                 {
                     if (!_expoProducts.Remove(product)) _expoProducts.Add(product);
                     w.Rebuild();
@@ -89,24 +108,25 @@ namespace PCShopSell.Game.UI
             var talents = S.ExpoAvailableKols(brand.Id, day);
             _expoKols.RemoveWhere(p => !talents.Contains(p));
             int required = GameSession.ExpoMinKols(_expoBooth);
-            Line(body, $"{brand.Name}的站台代言人 · 可邀请 {talents.Length} 位 · 已选 {_expoKols.Count}/{required} 位（最低）", 18, Ui.Accent);
-            Para(body, "只可邀请分配给该品牌、且合约覆盖全部4天展期的代言人。", 16, Ui.Dim);
-            Line(body, "每日站台费按直播报价的" + (_expoBooth + 3) + "倍计算，报名后锁定。", 16, Ui.Dim);
+            Line(body, GameText.Format("{0}的站台代言人 · 可邀请 {1} 位 · 已选 {2}/{3} 位（最低）",brand.Name,talents.Length,_expoKols.Count,required), 18, Ui.Accent);
+            Para(body, GameText.Translate("只可邀请分配给该品牌、且合约覆盖全部4天展期的代言人。"), 16, Ui.Dim);
+            Line(body, GameText.Format("每日站台费按直播报价的{0}倍计算，报名后锁定。",_expoBooth + 3), 16, Ui.Dim);
 
             long now = S.Clock.Now.TotalMinutes;
             var contracts = S.KolStreaming.Contracts.Where(c => !c.Ended && c.SignedAt <= now && now < c.EndAt).ToArray();
             var expiring = contracts.Where(c => c.BrandId == brand.Id && !talents.Contains(c.PersonId)).ToArray();
             if (expiring.Length > 0)
-                Para(body, "合约无法覆盖全程：" + string.Join("、", expiring.Select(c => S.CityPerson(c.PersonId).Name)), 16, Ui.Warn);
+                Para(body, GameText.Format("合约无法覆盖全程：{0}",string.Join(GameText.Translate("、"),
+                    expiring.Select(c => GameText.Translate(S.CityPerson(c.PersonId).Name)))), 16, Ui.Warn);
             if (talents.Length == 0 && expiring.Length == 0)
             {
-                var elsewhere = contracts.Select(c => S.CityPerson(c.PersonId).Name + " · "
-                    + (state.Brands.FirstOrDefault(b => b.Id == c.BrandId)?.Name ?? "待分配品牌")).ToArray();
-                Para(body, elsewhere.Length == 0 ? "目前还没有签约代言人。"
-                    : $"当前报名品牌是 {brand.Name}。已签约：" + string.Join("、", elsewhere), 16, Ui.Warn);
+                var elsewhere = contracts.Select(c => GameText.Translate(S.CityPerson(c.PersonId).Name) + " · "
+                    + (state.Brands.FirstOrDefault(b => b.Id == c.BrandId)?.Name ?? GameText.Translate("待分配品牌"))).ToArray();
+                Para(body, elsewhere.Length == 0 ? GameText.Translate("目前还没有签约代言人。")
+                    : GameText.Format("当前报名品牌是 {0}。已签约：{1}",brand.Name,string.Join(GameText.Translate("、"), elsewhere)), 16, Ui.Warn);
             }
             if (talents.Length > 0 && talents.Length < required)
-                Para(body, $"{GameSession.ExpoBoothName(_expoBooth)}还缺 {required - talents.Length} 位可参展代言人。", 16, Ui.Warn);
+                Para(body, GameText.Format("{0}还缺 {1} 位可参展代言人。",GameText.Translate(GameSession.ExpoBoothName(_expoBooth)),required - talents.Length), 16, Ui.Warn);
 
             for (int n = 0; n < talents.Length; n += 2)
             {
@@ -121,11 +141,12 @@ namespace PCShopSell.Game.UI
                     var name = Ui.Rect(info, "Name");
                     Ui.Size(name, 0, 96, 1);
                     Ui.VList(name, 3, 0);
-                    Line(name, S.CityPerson(person).Name, 18);
-                    Line(name, $"每日站台费 ¥{S.ExpoKolDayQuote(person, _expoBooth):N0}", 16);
-                    Line(name, $"4天合计 ¥{S.ExpoKolDayQuote(person, _expoBooth) * 4:N0}", 16, Ui.Dim);
+                    Line(name, GameText.Translate(S.CityPerson(person).Name), 18);
+                    long dailyQuote = S.ExpoKolDayQuote(person,_expoBooth);
+                    Line(name, GameText.Format("每日站台费 {0}",Money.FromYuan(dailyQuote)), 16);
+                    Line(name, GameText.Format("4天合计 {0}",Money.FromYuan(dailyQuote * 4)), 16, Ui.Dim);
                     bool picked = _expoKols.Contains(person);
-                    Ui.Size(Ui.Button(card, picked ? "✓ 已选择" : "邀请站台", () =>
+                    Ui.Size(Ui.Button(card, GameText.Translate(picked ? "✓ 已选择" : "邀请站台"), () =>
                     {
                         if (!_expoKols.Remove(person)) _expoKols.Add(person);
                         w.Rebuild();
@@ -137,9 +158,9 @@ namespace PCShopSell.Game.UI
 
         private void BuildLegacyExpoCard(Transform card,Window w,BrandExhibit e)
         {
-            if(e.Finished||e.Missed){Line(card,e.Finished?"已结束":"已错过",17);return;}
-            Line(card,"旧存档报名按原接待规则完成；新报名统一采用4天摊位制。",16,Ui.Dim);
-            string why=S.BrandExpoBlocker(e.Id);if(why!=null)Line(card,why,16);
+            if(e.Finished||e.Missed){Line(card,GameText.Translate(e.Finished ? "已结束" : "已错过"),17);return;}
+            Line(card,GameText.Translate("旧存档报名按原接待规则完成；新报名统一采用4天摊位制。"),16,Ui.Dim);
+            string why=S.BrandExpoBlocker(e.Id);if(why!=null)Line(card,GameText.Translate(why),16);
             var row=Ui.Row(card,38,6);foreach(string option in new[]{"buyers","media","design"}){string c=option;BrandButton(row,BrandFocusLabel(c),()=>S.ActBrandExpo(e.Id,c),w,why==null);}
         }
         public bool ExpoHudOpen=>_quarterlyExpoWindow!=null&&!_quarterlyExpoWindow.Closed;
@@ -172,62 +193,87 @@ namespace PCShopSell.Game.UI
                 BuildExpoBrandPicker(w.Content, w, e);
                 var nav=Ui.Row(w.Content,38,4);
                 string[] zones={"overview","booth","stage","reception"},names={"总览","展台","舞台","接待"};
-                for(int n=0;n<zones.Length;n++){string zone=zones[n];Ui.Size(Ui.Button(nav,names[n],()=>_ctrl.FocusExpo(zone),17),-1,38,1);}
+                for(int n=0;n<zones.Length;n++){string zone=zones[n];Ui.Size(Ui.Button(nav,GameText.Translate(names[n]),()=>_ctrl.FocusExpo(zone),17),-1,38,1);}
                 if (e?.Attending == true) BuildExpoAutoControls(nav, w, e.Day);
-                Line(w.Content,"点选场景切换区域 · 滚轮缩放 · 右拖旋转",15,Ui.Dim);
+                Line(w.Content,GameText.Translate("点选场景切换区域 · 滚轮缩放 · 右拖旋转"),15,Ui.Dim);
                 var body=w.Content;
                 if (e != null && !e.Attending) BuildExpoEndorsers(body, e, true);
                 if(e==null)
                 {
-                    Line(body,S.BrandExpoTheme(S.Clock.Today.TotalDays),23,Ui.Accent);
+                    Line(body,GameText.Translate(S.BrandExpoTheme(S.Clock.Today.TotalDays)),23,Ui.Accent);
                     var legacy=S.BrandBusiness.Exhibits.FirstOrDefault(x=>x.Format!=2&&x.Day==S.Clock.Today.TotalDays&&!x.Finished&&!x.Missed);
                     if(legacy!=null)
                     {
-                        Para(body,"本届保留旧存档已支付的参展安排，可继续原接待流程。",19);
-                        Ui.Size(Ui.Button(body,"继续原报名接待",()=>{w.Close();_brandTab=BrandExpoTab;OpenBrandBusiness();},18),-1,44);
+                        Para(body,GameText.Translate("本届保留旧存档已支付的参展安排，可继续原接待流程。"),19);
+                        Ui.Size(Ui.Button(body,GameText.Translate("继续原报名接待"),()=>{w.Close();_brandTab=BrandExpoTab;OpenBrandBusiness();},18),-1,44);
                     }
-                    else Para(body,"本届未报名，可以参观展厅。下一届展位在“品牌 → 展会”筹备。",19);
+                    else Para(body,GameText.Translate("本届未报名，可以参观展厅。下一届展位在“品牌 → 展会”筹备。"),19);
                 }
                 else if(e.Attending && S.ExpoActionBlocker(e.Id)!=null)
                 {
-                    Line(body, "本品牌本段已处理", 22, Ui.Good);
-                    Para(body, S.ExpoActionBlocker(e.Id), 19);
+                    Line(body, GameText.Translate("本品牌本段已处理"), 22, Ui.Good);
+                    Para(body, S.ExpoActionBlocker(e.Id, GameText.Render), 19);
                     BuildExpoPendingBrands(body, w, e);
                 }
                 else if(e.Attending)
                 {
-                    Line(body,"第"+Math.Min(4,e.Decision/6+1)+" / 4天 · "+S.Clock.Now,20,Ui.Accent);
-                    Line(body,"热度 "+e.Heat+" · 信任 "+e.Trust+" · 已售 "+e.Products.Sum(p=>p.Sold)+"件",19,Ui.Good);
-                    var moment=S.CurrentExpoMoment(e.Id);Line(body,moment.Title,24,Ui.Accent);Para(body,moment.Prompt,22);
-                    for(int n=0;n<3;n++){int choice=n;Ui.Size(Ui.Button(body,moment.Options[n],()=>{_autoExpoChoosing=false;PerformExpoChoice(e.Id,choice,w);},20,Ui.ButtonBg),-1,68).name="ExpoChoice_"+n;}
-                    if(e.LastFeedback!=null)Para(body,e.LastFeedback,17,Ui.Good);
-                    Line(body,"现场营收 "+Money.FromCents(e.RevenueCents)+" · 今日第"+(e.Decision%6+1)+" / 6段",17);
-                    Line(body,S.ExpoJointBrandCount(e.Day)>1?"各品牌分别选择，全部处理完本段后统一推进时间。":"选定后推进现场；夜间自动休息，可随时保存。",15,Ui.Dim);
+                    Line(body,GameText.Render(null, $"第 {Math.Min(4, e.Decision / 6 + 1)} / 4 天 · {S.Clock.Now}"),20,Ui.Accent);
+                    Line(body,GameText.Format("热度 {0} · 信任 {1} · 已售 {2} 件", e.Heat, e.Trust, e.Products.Sum(p => p.Sold)),19,Ui.Good);
+                    var moment=S.CurrentExpoMoment(e.Id);Line(body,GameText.Translate(moment.Title),24,Ui.Accent);Para(body,GameText.Render(moment.Prompt, moment.PromptCopy),22);
+                    for(int n=0;n<3;n++){int choice=n;Ui.Size(Ui.Button(body,GameText.Translate(moment.Options[n]),()=>{_autoExpoChoosing=false;PerformExpoChoice(e.Id,choice,w);},20,Ui.ButtonBg),-1,68).name="ExpoChoice_"+n;}
+                    if(e.LastFeedback!=null)Para(body,LocalizedExpoFeedback(e.LastFeedback),17,Ui.Good);
+                    Line(body,GameText.Format("现场营收 {0} · 今日第 {1} / 6 段", Money.FromCents(e.RevenueCents), e.Decision % 6 + 1),17);
+                    Line(body,GameText.Translate(S.ExpoJointBrandCount(e.Day)>1?"各品牌分别选择，全部处理完本段后统一推进时间。":"选定后推进现场；夜间自动休息，可随时保存。"),15,Ui.Dim);
                 }
                 else if(e.Finished||e.Missed)
                 {
-                    Line(body,e.Finished?"本届参展结束":"本届未完成参展",23,Ui.Accent);
-                    foreach(var p in e.Products)Line(body,S.BrandProductName(p.ProductId)+" · 售出"+p.Sold+" / 100 · 退回"+(100-p.Sold),18);
-                    Line(body,"现场营收 "+Money.FromCents(e.RevenueCents),19,Ui.Good);
-                    Ui.Size(Ui.Button(body,"查看本届结算",()=>{w.Close();OpenExpoSettlement(e.Id);},18),-1,40);
+                    Line(body,GameText.Translate(e.Finished ? "本届参展结束" : "未完成参展"),23,Ui.Accent);
+                    foreach(var p in e.Products)Line(body,GameText.Format("{0} · 售出 {1} / 100 · 退回 {2}", GameText.Translate(S.BrandProductName(p.ProductId)), p.Sold, 100 - p.Sold),18);
+                    Line(body,GameText.Format("现场营收 {0}", Money.FromCents(e.RevenueCents)),19,Ui.Good);
+                    Ui.Size(Ui.Button(body,GameText.Translate("查看本届结算"),()=>{w.Close();OpenExpoSettlement(e.Id);},18),-1,40);
                 }
                 else
                 {
-                    Line(body,GameSession.ExpoBoothName(e.Booth)+" · 参展报到",23,Ui.Accent);
-                    Line(body,e.Products.Length+"种展品 · "+e.Products.Sum(p=>p.Reserved)+"件备货",19);
+                    Line(body,GameText.Format("{0} · 参展报到", GameText.Translate(GameSession.ExpoBoothName(e.Booth))),23,Ui.Accent);
+                    Line(body,GameText.Format("{0} 种展品 · {1} 件备货", e.Products.Length, e.Products.Sum(p => p.Reserved)),19);
                     int arrived=e.KolIds.Count(person=>{var p=S.CityPersonState(person);return p!=null&&p.LocationPlaceId=="life_expo"&&p.Route==null&&string.IsNullOrEmpty(p.ActivityId);});
-                    Line(body,"KOL已到场 "+arrived+" / "+e.KolIds.Length,19,Ui.Good);
-                    var why=S.ExpoStartBlocker(e.Id);if(why!=null)Para(body,why,18);
-                    Ui.Size(Ui.Button(body,S.ExpoJointBrandCount(e.Day)>1?"同届品牌联合报到…":"报到并开始4天参展…",()=>ConfirmBusiness("连续4天参展","本届共有"+S.ExpoJointBrandCount(e.Day)+"个品牌，统一报到。每个品牌分别处理现场事件，共用4天时间；各自库存、收入、站台费和结算独立。可保存后继续。",()=>{if(S.StartQuarterlyExpo(e.Id)){CloseAllWindows();OpenQuarterlyExpo(e.Id);}else w.Rebuild();}),19,Ui.ButtonHot,why==null),-1,48).name="ExpoOnsiteStart";
-                    if(why!=null&&S.Clock.MinuteOfDay<600)Ui.Size(Ui.Button(body,"在会场等10分钟",()=>{S.AdvanceClock(10);w.Rebuild();},18),-1,42);
+                    Line(body,GameText.Format("KOL 已到场 {0} / {1}", arrived, e.KolIds.Length),19,Ui.Good);
+                    var why=S.ExpoStartBlocker(e.Id, GameText.Render);if(why!=null)Para(body,why,18);
+                    Ui.Size(Ui.Button(body,GameText.Translate(S.ExpoJointBrandCount(e.Day) > 1 ? "同届品牌联合报到…" : "报到并参加4天展会…"),()=>ConfirmBusiness("连续4天参展",GameText.Format("本届 {0} 个品牌联合报到，各有 24 次现场互动，共用 4 天时间。展务安排餐宿，各品牌独立管理库存、站台费与结算。本品牌 4 天站台费约 {1}，其他品牌按各自报价结算。中途可以保存后再继续。", S.ExpoJointBrandCount(e.Day), Money.FromYuan(e.KolDayQuotes.Sum() * 4)),()=>{if(S.StartQuarterlyExpo(e.Id)){CloseAllWindows();OpenQuarterlyExpo(e.Id);}else w.Rebuild();}),19,Ui.ButtonHot,why==null),-1,48).name="ExpoOnsiteStart";
+                    if(why!=null&&S.Clock.MinuteOfDay<600)Ui.Size(Ui.Button(body,GameText.Translate("在会场等10分钟"),()=>{S.AdvanceClock(10);w.Rebuild();},18),-1,42);
                 }
-                if(e!=null&&e.Journal.Length>0)HelpLink(body,"本届现场记录",string.Join("\n",e.Journal));
-                if(e?.Attending==true)Ui.Size(Ui.Button(body,"保存现场进度",OpenSaveMenu,18, Ui.ButtonSecondary),-1,40);
-                else if(S.BrandExpoExclusive)Ui.Size(Ui.Button(body,"返回正在进行的品牌",()=>{S.SelectExpoBrand(S.ActiveBrandExpo.Id);w.Rebuild();},18, Ui.ButtonSecondary),-1,42);
-                else Ui.Size(Ui.Button(body,"离开展馆",()=>{w.Close();_ctrl.LeaveCurrentPlace();},18,Ui.ButtonDanger),-1,42);
+                if(e!=null&&e.Journal.Length>0)HelpLink(body,GameText.Translate("本届现场记录"),string.Join("\n", e.Journal.Select(LocalizedExpoJournalEntry)));
+                if(e?.Attending==true)Ui.Size(Ui.Button(body,GameText.Translate("保存现场进度"),OpenSaveMenu,18, Ui.ButtonSecondary),-1,40);
+                else if(S.BrandExpoExclusive)Ui.Size(Ui.Button(body,GameText.Translate("返回正在进行的品牌"),()=>{S.SelectExpoBrand(S.ActiveBrandExpo.Id);w.Rebuild();},18, Ui.ButtonSecondary),-1,42);
+                else Ui.Size(Ui.Button(body,GameText.Translate("离开展馆"),()=>{w.Close();_ctrl.LeaveCurrentPlace();},18,Ui.ButtonDanger),-1,42);
             },holds:true,closable:false);
             _quarterlyExpoWindow.LiveConversation=true;
             _quarterlyExpoWindow.LiveKey=()=>S.Clock.Now.TotalMinutes+":"+S.ExpoAtVenue?.Id+":"+string.Join(",",S.ExpoAtVenue?.KolIds.Select(p=>S.CityPersonState(p)?.LocationPlaceId)??System.Array.Empty<string>());
+        }
+
+        private static string LocalizedExpoJournalEntry(string entry)
+        {
+            // Older saves keep each round as a single line with the original labels and outcome.
+            var parts = System.Text.RegularExpressions.Regex.Match(entry,
+                @"^第(\d+)天 · (.+?)：(.+?)。(.*)$");
+            if (!parts.Success) return GameText.Translate(entry);
+            return GameText.Format("第 {0} 天 · {1}：{2}。{3}", parts.Groups[1].Value,
+                GameText.Translate(parts.Groups[2].Value), GameText.Translate(parts.Groups[3].Value),
+                LocalizedExpoFeedback(parts.Groups[4].Value));
+        }
+
+        private static string LocalizedExpoFeedback(string feedback)
+        {
+            if (string.IsNullOrEmpty(feedback)) return feedback;
+            foreach (string template in new[] { "{0}从品牌故事讲起，吸引了更多观众。", "{0}逐一回应实际问题，观众更信任品牌。",
+                "{0}用展品展示了一个具体用途，观众留下来继续体验。" })
+            {
+                string outcome = template.Substring(3);
+                if (feedback.Length <= outcome.Length || !feedback.EndsWith(outcome, System.StringComparison.Ordinal)) continue;
+                var people = feedback.Substring(0, feedback.Length - outcome.Length).Split('、');
+                return GameText.Format(template, string.Join(GameText.Translate("、"), people.Select(GameText.Translate)));
+            }
+            return GameText.Translate(feedback);
         }
         private void EnsureQuarterlyExpoWindow()
         {

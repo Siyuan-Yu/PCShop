@@ -166,7 +166,7 @@ namespace PCShopSell.Game.UI
                     var row = Ui.Row(details, 48, 8);
                     Ui.Size(Ui.Label(row, worker.Name + " · 当班调酒师", 20, color: Ui.Accent), 0, 46, 1);
                     if (!drinking)
-                        Ui.Size(Ui.Button(row, "交谈", () => OpenCityPerson(worker.Id), 16), 82, 36);
+                        Ui.Size(Ui.Button(row, GameText.Translate("交谈"), () => OpenCityPerson(worker.Id), 16), 82, 36);
                 }
                 if (drinking)
                 {
@@ -403,7 +403,7 @@ namespace PCShopSell.Game.UI
                     foreach (int index in topics)
                     {
                         Button check = null;
-                        check = Ui.Size(Ui.Button(checks, S.EventActivityChoiceLabel(service, index), () =>
+                        check = Ui.Size(Ui.Button(checks, S.EventActivityChoiceLabel(service, index, GameText.Render), () =>
                         {
                             if (SelectCityActivityOption(activity, service, index, "回到包间")) check.interactable = false;
                         }, 16, Ui.ButtonBg, !activity.Choices.Contains(index.ToString())), 0, 40, 1);

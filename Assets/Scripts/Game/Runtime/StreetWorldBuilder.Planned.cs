@@ -412,7 +412,7 @@ namespace PCShopSell.Game.Runtime
                 Color fascia=p.Business==GameSession.HospitalBusiness?ArtDirection.Sage:p.Kind==PlaceKind.Agency?AgencyColor(p):shopAccent;
                 Prims.Box(root,"Fascia",new Vector3(0,3.3f,-.2f),new Vector3(w-.4f,.9f,.16f),Mats.Lit(fascia));
                 Prims.SignText(root,p.Name,new Vector3(0,3.3f,-.31f),w-.8f,.65f,ArtDirection.Cream);
-                if(p.Kind==PlaceKind.Agency)Prims.SignText(root,_city.AgencyCoverageName(p)+" · 租售办理",new Vector3(0,2.25f,-.3f),w-1,.45f,ArtDirection.Cream);
+                if(p.Kind==PlaceKind.Agency)Prims.SignText(root,() => GameText.Format("{0} · 租售办理", GameText.Translate(_city.AgencyCoverageName(p))),new Vector3(0,2.25f,-.3f),w-1,.45f,ArtDirection.Cream);
                 var open=Prims.Box(root,"OpenLamp",new Vector3(w*.38f,2.5f,-.24f),new Vector3(.4f,.25f,.08f),Mats.Unlit(UiGreen));
                 var closed=Prims.Box(root,"ClosedLamp",new Vector3(w*.38f,2.5f,-.24f),new Vector3(.4f,.25f,.08f),Mats.Unlit(ArtDirection.Clay));
                 Places[p.Id].OpenOnly.Add(open);Places[p.Id].ClosedOnly.Add(closed);

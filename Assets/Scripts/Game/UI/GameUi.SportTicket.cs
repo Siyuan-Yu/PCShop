@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Session;
@@ -114,7 +115,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (!ring && place.Id == GameSession.LifeFitnessPlace && booking == null)
                 {
-                    Line(w.Content, "林荫里健身场", 24);
+                    Line(w.Content, GameText.Translate("林荫里健身场"), 24);
                     if (session.LifeGymReady)
                         Ui.Size(Ui.Button(w.Content, "健身体验", () => OpenLifeEventPanel(5), 19, Ui.ButtonHot), -1, 44);
                     Ui.Size(Ui.Button(w.Content, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), -1, 42);

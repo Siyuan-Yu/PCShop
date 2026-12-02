@@ -450,9 +450,9 @@ namespace PCShopSell.Core.Session
         public int HomeCookingIngredientCount(string id) =>
             HomeCookingSupplies().Sum(source => source.IngredientCount(id));
 
-        public string HomeCookingFishWorkEffect(string fishId) =>
+        public string HomeCookingFishWorkEffect(string fishId, Func<string, string> translate = null) =>
             HomeCookingSupplies().Select(source => source.NextIngredient(fishId))
-                .FirstOrDefault(batch => batch != null) is { MarketFish: false } ? FishMealWorkEffect(fishId) : null;
+                .FirstOrDefault(batch => batch != null) is { MarketFish: false } ? FishMealWorkEffect(fishId, translate) : null;
 
         /// <summary>用电饭锅开始焖一锅饭（要有小桌上的电饭锅）。点了就开始，40 分钟后才好，期间锅里不能动；人可以去干别的。</summary>
         public bool CookRice(double kg, string ingredientId, string fishId = null)
@@ -639,7 +639,7 @@ namespace PCShopSell.Core.Session
             {
                 Player.Hunger = Math.Min(100, Player.Hunger + EatFrom(Pantry.Cooked));
                 _lastAutomaticMealMinute=mealMinute;
-                Say($"{meal}在家吃了自己做的饭。");
+                SayFormatted($"{meal}在家吃了自己做的饭。");
                 return;
             }
             if (CanOpenFridge && CurrentFridge.Food.Packed.Any(b => b.Count > 0)
@@ -647,7 +647,7 @@ namespace PCShopSell.Core.Session
             {
                 Player.Hunger = Math.Min(100, Player.Hunger + EatFrom(CurrentFridge.Food.Packed));
                 _lastAutomaticMealMinute=mealMinute;
-                Say($"{meal}吃了{(InPlayerShop ? "当前店铺" : "住处")}冰箱里的食物。");
+                SayFormatted($"{meal}吃了{(InPlayerShop ? "当前店铺" : "住处")}冰箱里的食物。");
                 return;
             }
             if (Backpack.Lunchboxes > 0)
@@ -663,16 +663,16 @@ namespace PCShopSell.Core.Session
                 var delivery = SelectedDeliveryMeal;
                 if (TryDeliverMeal(delivery, meal))
                 {
-                    Say($"{meal}{delivery.Name}到了，花费 ¥{delivery.Price}：{delivery.Effects}。");
+                    SayFormatted($"{meal}{delivery.Name}到了，花费 ¥{delivery.Price}：{delivery.Effects}。");
                     return;
                 }
-                Say($"{meal}没有即食食物，{delivery.Name}需 ¥{delivery.Price}，当前现金不足，未下单。");
+                SayFormatted($"{meal}没有即食食物，{delivery.Name}需 ¥{delivery.Price}，当前现金不足，未下单。");
                 return;
             }
             if (CurrentPlace == Home && OpeningMealTutorialPending && Pantry.CookedBowls > 0)
                 Say("第一锅饭已经煮好。打开电饭锅，先吃一碗，再把剩饭全部装进背包。");
             else
-                Say($"该吃{meal}了，可背包里没有即食食物。可以回家做饭打包，或到快餐店买外带食物。");
+                SayFormatted($"该吃{meal}了，可背包里没有即食食物。可以回家做饭打包，或到快餐店买外带食物。");
         }
 
         /// <summary>饿了随时从背包里拿一个饭盒吃（10 分钟）。</summary>

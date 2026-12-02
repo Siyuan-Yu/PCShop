@@ -67,9 +67,9 @@ namespace PCShopSell.Game.UI
                 if (!_expandedBrands.Contains(b.Id)) continue;
                 var tableHeader = Ui.Row(card, 28, 6);
                 Ui.Size(Ui.Label(tableHeader, "门店 / 状态", 16, color: Ui.Accent), -1, 28, 2);
-                Ui.Size(Ui.Label(tableHeader, "近7天营收", 16, color: Ui.Accent), -1, 28, 1);
-                Ui.Size(Ui.Label(tableHeader, "近7天支出", 16, color: Ui.Accent), -1, 28, 1);
-                Ui.Size(Ui.Label(tableHeader, "口碑", 16, color: Ui.Accent), 80, 28);
+                Ui.Size(Ui.Label(tableHeader, GameText.Translate("近7天营收"), 16, color: Ui.Accent), -1, 28, 1);
+                Ui.Size(Ui.Label(tableHeader, GameText.Translate("近7天支出"), 16, color: Ui.Accent), -1, 28, 1);
+                Ui.Size(Ui.Label(tableHeader, GameText.Translate("口碑"), 16, color: Ui.Accent), 80, 28);
                 foreach (var shop in shops)
                 {
                     var finance = S.GetCityFinance(new GameDate(S.BrandStatsFirstDay), S.Clock.Today, shop.Place.Id);

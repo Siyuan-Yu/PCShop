@@ -150,7 +150,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Choice(timing, times, draft.StartMinute / 15, index => { draft.StartMinute = index * 15; w.RequestRebuild(); }), 105, 37);
             Ui.Size(Ui.Label(timing, "至", 16, TextAnchor.MiddleCenter), 26, 37);
             Ui.Size(Ui.Choice(timing, times, draft.EndMinute / 15, index => { draft.EndMinute = index * 15; w.RequestRebuild(); }), 105, 37);
-            if (draft.EndMinute < draft.StartMinute) Ui.Size(Ui.Label(timing, "次日", 15, color: Ui.Dim), 42, 37);
+            if (draft.EndMinute < draft.StartMinute) Ui.Size(Ui.Label(timing, GameText.Translate("次日"), 15, color: Ui.Dim), 42, 37);
 
             draft.FirstDay = S.KolBrandScheduleAnchor(contract, draft.StartMinute, draft.FrequencyDays);
             long cursor = S.Clock.Now.TotalMinutes;
@@ -195,8 +195,8 @@ namespace PCShopSell.Game.UI
         private void BuildKolReports(Transform parent, BrandRecord brand)
         {
             var records = S.KolBrandHistory(brand.Id);
-            Line(parent, "近7天完成 " + S.KolBrandRecentSpecials(brand.Id) + " 场品牌专场", 19, Ui.Accent);
-            if (records.Length == 0) Para(parent, "品牌专场下播后，这里会显示本场累积的知名度和口碑。", 18, Ui.Dim);
+            Line(parent, GameText.Format("近7天完成 {0} 场品牌专场",S.KolBrandRecentSpecials(brand.Id)), 19, Ui.Accent);
+            if (records.Length == 0) Para(parent, GameText.Translate("品牌专场下播后，这里会显示本场累积的知名度和口碑。"), 18, Ui.Dim);
             var latest = records.FirstOrDefault();
             if (latest != null && latest.InfluenceAfter > latest.InfluenceBefore)
             {
@@ -204,9 +204,9 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(parent, 68, 8);
                 KolAvatar(row, latest.PersonId, 44, 60);
                 var details = Ui.Rect(row, "LatestKolReport"); Ui.Size(details, -1, 68, 1); Ui.VList(details, 4, 0);
-                Line(details, "最近一场 · " + S.CityPerson(latest.PersonId).Name + " · " + KolTimestamp(latest.EndsAt), 18, Ui.Accent);
-                Line(details, $"直播 {latest.LiveMinutes} 分钟 · 峰值在线 {latest.PeakViewers:N0} 人 · 直播费 {Money.FromCents(latest.FeeCents)}", 17);
-                if (records.Length > 1) Line(parent, "历史专场", 18, Ui.Accent);
+                Line(details, GameText.Format("最近一场 · {0} · {1}",GameText.Translate(S.CityPerson(latest.PersonId).Name),KolTimestamp(latest.EndsAt)),18,Ui.Accent);
+                Line(details, GameText.Format("直播 {0} 分钟 · 峰值在线 {1:N0} 人 · 直播费 {2}",latest.LiveMinutes,latest.PeakViewers,Money.FromCents(latest.FeeCents)),17);
+                if (records.Length > 1) Line(parent, GameText.Translate("历史专场"), 18, Ui.Accent);
             }
             foreach (var session in records.Skip(latest != null && latest.InfluenceAfter > latest.InfluenceBefore ? 1 : 0).Take(19))
             {
@@ -214,15 +214,16 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(card, 90, 10);
                 KolAvatar(row, session.PersonId, 60, 80);
                 var details = Ui.Rect(row, "KolReport"); Ui.Size(details, -1, 90, 1); Ui.VList(details, 4, 0);
-                Line(details, S.CityPerson(session.PersonId).Name + " · " + KolTimestamp(session.EndsAt), 18, Ui.Accent);
-                Line(details, $"直播 {session.LiveMinutes} 分钟 · 峰值在线 {session.PeakViewers:N0} 人 · 直播费 {Money.FromCents(session.FeeCents)}", 16);
-                string effects = session.LegacyMinutes == session.LiveMinutes ? "旧版直播记录"
+                Line(details, GameText.Translate(S.CityPerson(session.PersonId).Name) + " · " + KolTimestamp(session.EndsAt), 18, Ui.Accent);
+                Line(details, GameText.Format("直播 {0} 分钟 · 峰值在线 {1:N0} 人 · 直播费 {2}",session.LiveMinutes,session.PeakViewers,Money.FromCents(session.FeeCents)),16);
+                string effects = session.LegacyMinutes == session.LiveMinutes ? GameText.Translate("旧版直播记录")
                     : session.InfluenceAfter == session.InfluenceBefore
-                    ? "本场未新增品牌收益"
-                    : $"品牌知名度 {session.InfluenceBefore} → {session.InfluenceAfter}   ·   品牌口碑 {session.ReputationBefore} → {session.ReputationAfter}";
+                    ? GameText.Translate("本场未新增品牌收益")
+                    : GameText.Format("品牌知名度 {0} → {1} · 品牌口碑 {2} → {3}",
+                        session.InfluenceBefore,session.InfluenceAfter,session.ReputationBefore,session.ReputationAfter);
                 Line(details, effects, 17, Ui.Good);
             }
-            Para(parent, "直播收益计入品牌，同品类自营门店共享品牌知名度和口碑。", 16, Ui.Dim);
+            Para(parent, GameText.Translate("直播收益计入品牌，同品类自营门店共享品牌知名度和口碑。"), 16, Ui.Dim);
         }
 
         private void BuildKolBrandResult(Transform parent, KolLiveSession result, bool rival = false)
@@ -257,24 +258,25 @@ namespace PCShopSell.Game.UI
 
         private void BuildKolMarket(Transform parent, Window w)
         {
-            Para(parent,"到MCN付介绍费拿名片，和主播本人谈合约。签约后在“我的代言人”分配品牌。",17,Ui.Dim);
-            Line(parent,"三家公司共用桥东 MCN 联合接待处 · 09:00—18:00",16,Ui.Dim);
+            Para(parent,GameText.Translate("到MCN付介绍费拿名片，和主播本人谈合约。签约后在“我的代言人”分配品牌。"),17,Ui.Dim);
+            Line(parent,GameText.Translate("三家公司共用桥东 MCN 联合接待处 · 09:00—18:00"),16,Ui.Dim);
             foreach(var agency in BrandAgency.All)
             {
                 var company=agency;
-                var card=BrandCard(parent,company.Name+" · "+company.Specialty);
-                Para(card,company.Description,16);
+                string agencyName = GameText.Translate(company.Name);
+                var card=BrandCard(parent,agencyName+" · "+GameText.Translate(company.Specialty));
+                Para(card,GameText.Translate(company.Description),16);
                 var people=KolMarket.All.Where(k=>BrandAgency.ForPerson(k.Id).Id==company.Id).ToArray();
                 var preview=Ui.Row(card,70,8);
                 foreach(var person in people.Take(3))KolAvatar(preview,person.Id,50,68);
-                Line(preview,string.Join("、",people.Take(3).Select(p=>S.CityPerson(p.Id).Name))
-                    +(people.Length>3?"等":"")+" · "+people.Length+"位主播",17,Ui.Accent);
+                string names = string.Join(GameText.Translate("、"),people.Take(3).Select(p=>GameText.Translate(S.CityPerson(p.Id).Name)));
+                Line(preview,GameText.Format(people.Length>3 ? "{0}等 · {1}位主播" : "{0} · {1}位主播",names,people.Length),17,Ui.Accent);
                 var actions=Ui.Row(card,38,8);
-                Ui.Size(Ui.Button(actions,"了解旗下主播",()=>
+                Ui.Size(Ui.Button(actions,GameText.Translate("了解旗下主播"),()=>
                 {
                     _mcnAgencyId = company.Id; w.Close(); OpenCommunityMcn();
                 },17),-1,38,1).name="KolAgencyPreview_"+company.Id;
-                Ui.Size(Ui.Button(actions,"前往"+company.Name+"接待处",()=>
+                Ui.Size(Ui.Button(actions,GameText.Format("前往{0}接待处",agencyName),()=>
                 {
                     GoToBrandAgency(company.Id);
                 },17,Ui.ButtonHot),-1,38,1).name="KolAgencyVisit_"+company.Id;

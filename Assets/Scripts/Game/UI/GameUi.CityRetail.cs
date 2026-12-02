@@ -58,7 +58,7 @@ namespace PCShopSell.Game.UI
                     var card = Ui.Size(Ui.FlatPanel(row, "ModelCatalogItem_" + item.Id, Ui.ButtonBg), 0, 58, 1);
                     var content = Ui.Row(card.transform, 42, 8).Anchor(0, 0, 1, 1, 16, 9, 12, 7);
                     Ui.Size(Ui.Label(content, $"<b>{item.Name}</b>\n<size=15>零售参考价 {S.CityGoodsRetailPrice(item)} · {item.WeightKg:0.##} 千克{(item.LimitedEdition ? " · 限定" : "")}</size>", 17), 0, 42, 1);
-                    Ui.Size(Ui.Button(content, "详情", () => OpenWorkspace("product-info", item.Id, item.Name, 720, 540, detail =>
+                    Ui.Size(Ui.Button(content, GameText.Translate("详情"), () => OpenWorkspace("product-info", item.Id, item.Name, 720, 540, detail =>
                     {
                         Para(detail.Content, item.Description, 18);
                         foreach (var place in S.City.Places.Where(p => p.Business == ModelProducts.Business && !S.IsMyShop(p)))

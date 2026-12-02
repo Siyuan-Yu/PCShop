@@ -156,8 +156,8 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             MoveEmployeeWork(row, dest, role);
-            Say(role == EmployeeRole.Unassigned ? $"{row.Person.Name}已设为待安排，日薪不变。"
-                : $"{row.Person.Name}已安排在{ShopTitle(dest)}做{RoleName(role)}，日薪不变。");
+            if (role == EmployeeRole.Unassigned) SayFormatted($"{row.Person.Name}已设为待安排，日薪不变。");
+            else SayFormatted($"{row.Person.Name}已安排在{ShopTitle(dest)}做{RoleName(role)}，日薪不变。");
             return true;
         }
 

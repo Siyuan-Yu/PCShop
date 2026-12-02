@@ -30,9 +30,9 @@ namespace PCShopSell.Game.UI
         {
             if(_agencyMapDistrictId!=agency.Id){_agencyMapDistrictId=agency.Id;_agencyViewState=new AgencyStreetMap.ViewState();_agencyMyProperties=false;}
             var versions = Ui.Row(w.Content, 42, 8);
-            Ui.Size(Ui.Button(versions,"商铺",()=>{_agencyMyProperties=false;_agencyResidential=false;w.Rebuild();},21,Ui.SelectedButton(!_agencyMyProperties&&!_agencyResidential)),-1,42,1).name="AgencyCommercialTab";
-            Ui.Size(Ui.Button(versions,"住宅",()=>{_agencyMyProperties=false;_agencyResidential=true;w.Rebuild();},21,Ui.SelectedButton(!_agencyMyProperties&&_agencyResidential)),-1,42,1).name="AgencyResidentialTab";
-            Ui.Size(Ui.Button(versions,"我的房产",()=>{_agencyMyProperties=true;_agencyMyResidences=_agencyResidential;w.Rebuild();},21,
+            Ui.Size(Ui.Button(versions,GameText.Translate("商铺"),()=>{_agencyMyProperties=false;_agencyResidential=false;w.Rebuild();},21,Ui.SelectedButton(!_agencyMyProperties&&!_agencyResidential)),-1,42,1).name="AgencyCommercialTab";
+            Ui.Size(Ui.Button(versions,GameText.Translate("住宅"),()=>{_agencyMyProperties=false;_agencyResidential=true;w.Rebuild();},21,Ui.SelectedButton(!_agencyMyProperties&&_agencyResidential)),-1,42,1).name="AgencyResidentialTab";
+            Ui.Size(Ui.Button(versions,GameText.Translate("我的房产"),()=>{_agencyMyProperties=true;_agencyMyResidences=_agencyResidential;w.Rebuild();},21,
                 Ui.SelectedButton(_agencyMyProperties)),-1,42,1).name="AgencyOwnedTab";
             System.Action refreshProperty = null;
             BuildAgencyHeader(w, agency, () => refreshProperty?.Invoke());
@@ -78,10 +78,11 @@ namespace PCShopSell.Game.UI
                 var image = FitPortrait(portrait, agent.Id);
                 talk = image.gameObject.AddComponent<Button>();
                 talk.targetGraphic = image;
-                talk.Tip(CanTalkToScenePerson(agent.Id) ? $"和{agent.Name}交谈" : $"查看{agent.Name}的资料");
+                talk.Tip(GameText.Format(CanTalkToScenePerson(agent.Id) ? "和{0}交谈" : "查看{0}的资料",GameText.Translate(agent.Name)));
             }
             var district=S.City.AgencyDistrictFor(agency.StreetId);
-            string coverage=district==null?S.City.StreetName(agency.StreetId):string.Join("、",district.streets.Select(S.City.StreetName));
+            string coverage = district == null ? GameText.Translate(S.City.StreetName(agency.StreetId))
+                : string.Join(GameText.Translate("、"), district.streets.Select(street => GameText.Translate(S.City.StreetName(street))));
             var summary = Ui.Size(Ui.Label(header, "", 20), -1, 62, 1);
             RefreshSummary();
             if (talk != null)
@@ -95,10 +96,13 @@ namespace PCShopSell.Game.UI
             void RefreshSummary()
             {
                 int rapport = S.AgencyRapport(agency);
-                string detail = _agencyResidential ? "当前住处：" + S.HomeTitle
-                    : agent == null ? "按标准中介费办理" : $"熟悉度 {rapport} · 中介费减免 {AgencyDiscountPercent(rapport)}";
-                string coverageLine = agent == null ? $"负责：{coverage}" : $"负责人 {agent.Name} · 负责：{coverage}";
-                summary.text = $"<b>{S.City.AgencyCoverageName(agency)} · 本片区房源</b>　现金 {S.Ledger.Balance}\n<size=16>{coverageLine}\n<color=#655E52>{detail}</color></size>";
+                string detail = _agencyResidential ? GameText.Format("当前住处：{0}",LocalizedPlaceTitle(S.Home.Id))
+                    : agent == null ? GameText.Translate("按标准中介费办理")
+                    : GameText.Format("熟悉度 {0} · 中介费减免 {1}",rapport,AgencyDiscountPercent(rapport));
+                string coverageLine = agent == null ? GameText.Format("负责：{0}",coverage)
+                    : GameText.Format("负责人 {0} · 负责：{1}",GameText.Translate(agent.Name),coverage);
+                summary.text = GameText.Format("<b>{0} · 本片区房源</b>　现金 {1}\n<size=16>{2}\n<color=#655E52>{3}</color></size>",
+                    GameText.Translate(S.City.AgencyCoverageName(agency)), S.Ledger.Balance, coverageLine, detail);
             }
 
             if (_agencyMyProperties || _agencyResidential || S.DistrictAccessBlocker(agency) != null) return;
@@ -106,7 +110,7 @@ namespace PCShopSell.Game.UI
             {
                 var place = S.City.GetPlace(CityLifeCatalog.PachinkoVenue);
                 if (!S.IsOwnedVenue(place))
-                    Ui.Size(Ui.Button(header, "购买" + place.Name, () => OpenPachinkoTransfer(w), 17, Ui.ButtonHot), 150)
+                    Ui.Size(Ui.Button(header, GameText.Format("购买{0}",LocalizedPlaceTitle(place.Id)), () => OpenPachinkoTransfer(w), 17, Ui.ButtonHot), 150)
                         .name = "AgencyBuyPachinko";
             }
             if (!BusinessUnlocked) return;
@@ -120,13 +124,13 @@ namespace PCShopSell.Game.UI
             int openableKind = CanOpen(Ventures.All[_ventureKind]) ? _ventureKind : System.Array.FindIndex(Ventures.All, CanOpen);
             if (openableKind >= 0)
             {
-                Ui.Size(Ui.Button(header, "委托店长开店", () => { _ventureKind = openableKind; OpenSection(3); }, 16), 155)
+                Ui.Size(Ui.Button(header, GameText.Translate("委托店长开店"), () => { _ventureKind = openableKind; OpenSection(3); }, 16), 155)
                     .name = "AgencyOpenVenture";
             }
             bool canUsePark = S.HasPark ? S.AgencyServes(agency, S.City.GetPlace(S.ParkPlaceId))
                 : localListings.Any(l => S.ParkPurchaseBlocker(l) == null);
             if (canUsePark)
-                Ui.Size(Ui.Button(header, S.HasPark ? "园区管理" : "园区筹建", () => OpenSection(6), 16), 135)
+                Ui.Size(Ui.Button(header, GameText.Translate(S.HasPark ? "园区管理" : "园区筹建"), () => OpenSection(6), 16), 135)
                     .name = "AgencyOpenPark";
         }
 
@@ -141,7 +145,7 @@ namespace PCShopSell.Game.UI
                 Para(w.Content, "随店交付三台机台。接手后可在店内设置机台返奖和营业时间。", 17);
                 if (blocker != null) Para(w.Content, blocker, 17, Ui.Accent);
                 var row = Ui.Row(w.Content, 44, 8);
-                Ui.Size(Ui.Button(row, "返回", w.Close, 17), -1, 44, 1);
+                Ui.Size(Ui.Button(row, GameText.Translate("返回"), w.Close, 17), -1, 44, 1);
                 string action = alreadyOwnsProperty ? "确认自营" : $"确认购买 · {GameSession.PachinkoTransferPrice}";
                 Ui.Size(Ui.Button(row, action, () =>
                 {
@@ -174,7 +178,7 @@ namespace PCShopSell.Game.UI
             heading.resizeTextForBestFit = true;
             heading.resizeTextMinSize = 17;
             heading.resizeTextMaxSize = 23;
-            Ui.Size(Ui.Label(parent, status, 17, color: Ui.Accent), -1, 22);
+            Ui.Size(Ui.Label(parent, GameText.Dialogue(status), 17, color: Ui.Accent), -1, 22);
         }
 
         private static RectTransform AgencyPropertyCard(Transform parent, string name)
@@ -203,9 +207,9 @@ namespace PCShopSell.Game.UI
             if (!hasRental || !hasPurchase) return hasPurchase;
 
             var modes = Ui.Row(card, 40, 6);
-            Ui.Size(Ui.Button(modes, "租赁", () => { _agencyPurchaseSelected = false; rebuild(); },
+            Ui.Size(Ui.Button(modes, GameText.Translate("办理租赁"), () => { _agencyPurchaseSelected = false; rebuild(); },
                 17, Ui.SelectedButton(!(_agencyPurchaseSelected))), 0, 40, 1).name = "AgencyRentMode";
-            Ui.Size(Ui.Button(modes, "全款购买", () => { _agencyPurchaseSelected = true; rebuild(); },
+            Ui.Size(Ui.Button(modes, GameText.Translate("全款购买"), () => { _agencyPurchaseSelected = true; rebuild(); },
                 17, Ui.SelectedButton(_agencyPurchaseSelected)), 0, 40, 1).name = "AgencyPurchaseMode";
             return _agencyPurchaseSelected;
         }
@@ -215,15 +219,15 @@ namespace PCShopSell.Game.UI
         {
             Ui.Size(Ui.Panel(card, "AgencyPaymentDivider", Ui.Edge), -1, 1);
             var total = Ui.Row(card, 34);
-            Ui.Size(Ui.Label(total, cost.IsNegative ? "<b>本次净收</b>" : "<b>本次实付</b>", 22, color: Ui.Accent), 0, 34, 1);
+            Ui.Size(Ui.Label(total, $"<b>{GameText.Translate(cost.IsNegative ? "本次净收" : "本次实付")}</b>", 22, color: Ui.Accent), 0, 34, 1);
             Ui.Size(Ui.Label(total, $"<b>{cost.Abs()}</b>", 24, TextAnchor.MiddleRight, Ui.Accent), 210, 34);
             Money remaining = S.Ledger.Balance - cost;
             bool cashShort = cost.IsPositive && remaining.IsNegative;
-            Line(card, cashShort ? $"现金还差 {remaining.Abs()}" : $"办理后余额 {remaining}",
+            Line(card, cashShort ? GameText.Format("现金还差 {0}", remaining.Abs()) : GameText.Format("办理后余额 {0}", remaining),
                 17, remaining.IsNegative ? Ui.Warn : Ui.Good);
             if (blocker != null && (!cashShort || !blocker.StartsWith("现金", System.StringComparison.Ordinal)))
-                Para(card, blocker, 16, Ui.Warn);
-            var button = Ui.Size(Ui.Button(card, actionLabel, action, 18, Ui.ButtonHot, blocker == null), -1, 46);
+                Para(card, GameText.Translate(blocker), 16, Ui.Warn);
+            var button = Ui.Size(Ui.Button(card, GameText.Translate(actionLabel), action, 18, Ui.ButtonHot, blocker == null), -1, 46);
             if (name != null) button.name = name;
         }
 
@@ -232,8 +236,8 @@ namespace PCShopSell.Game.UI
         private string AgencyStatus(Place p, ShopListing listing)
         {
             if (p.Kind == PlaceKind.Agency) return p == S.CurrentPlace ? "房产中介 · 你在这里" : "房产中介";
-            if (OwnsPropertyAt(p)) return "已购 · " + OwnedPropertyStatus(p);
-            if (S.IsPendingShop(p)) return $"已租 · {S.ShopHandoverText(S.PendingLease.StartDay)}";
+            if (OwnsPropertyAt(p)) return GameText.Format("已购 · {0}",GameText.Translate(OwnedPropertyStatus(p)));
+            if (S.IsPendingShop(p)) return GameText.Format("已租 · {0}",GameText.Translate(S.ShopHandoverText(S.PendingLease.StartDay)));
             if (LeasesPropertyAt(p)) return "已租 · 经营";
             if (!GameSession.IsCommercialPremises(p)) return "不开放租购";
             if (listing == null) return "未挂牌出租 · 暂不可租";
@@ -254,10 +258,10 @@ namespace PCShopSell.Game.UI
             ShopListing l = AgencyListing(p);
             bool mine = S.IsMyShop(p);
             var overview = AgencyPropertyCard(parent, "AgencyPropertyOverview");
-            AgencyPropertyHeading(overview, $"{number:00}　{(mine ? S.PlaceTitle(p) : l != null ? UnitName(p) : p.Name)}", AgencyStatus(p, l));
+            AgencyPropertyHeading(overview, $"{number:00}　{(mine ? LocalizedPlaceTitle(p.Id) : l != null ? LocalizedUnitName(p) : GameText.Translate(p.Name))}", AgencyStatus(p, l));
             if (p.Kind == PlaceKind.Agency)
             {
-                Para(overview, "中介办事处不开放租购。", 18, Ui.Dim);
+                Para(overview, GameText.Translate("中介办事处不开放租购。"), 18, Ui.Dim);
                 return;
             }
             string blocked = GameSession.CommercialPremisesBlocker(p);
@@ -269,26 +273,26 @@ namespace PCShopSell.Game.UI
             bool dedicatedVenue = S.IsDedicatedVenue(p);
             var facts = AgencyPropertySummary(overview, RoomSpec.ForShop(p.Size));
             string sizeLabel = p.Size == ShopSize.Large ? "大型店铺" : p.Size == ShopSize.Medium ? "中型店铺" : "小型店铺";
-            Line(facts, sizeLabel, 27, Ui.Accent).name = "AgencyShopSize";
-            Line(facts, $"面积 {RealEstate.SizeArea(p.Size)}", 17, Ui.Dim);
+            Line(facts, GameText.Translate(sizeLabel), 27, Ui.Accent).name = "AgencyShopSize";
+            Line(facts, GameText.Format("面积 {0}",GameText.Translate(RealEstate.SizeArea(p.Size))), 17, Ui.Dim);
             if (!dedicatedVenue)
-                Para(facts, $"{GameSession.ShelfLimit(p.Size)} 个货架 · {GameSession.StaffLimit(p.Size)} 名员工", 16, Ui.Dim);
+                Para(facts, GameText.Format("{0} 个货架 · {1} 名员工",GameSession.ShelfLimit(p.Size),GameSession.StaffLimit(p.Size)), 16, Ui.Dim);
             else
-                Para(facts, "专用场地 · " + S.VenueBusinessName(p), 16, Ui.Dim);
+                Para(facts, GameText.Format("专用场地 · {0}",GameText.Translate(S.VenueBusinessName(p))), 16, Ui.Dim);
             var overviewActions = Ui.Row(overview, 38, 8);
             var entrants = S.ExpectedDailyShopEntrants(p, CompetitionPreviewKind(p));
-            var dailyEntrants = Ui.Size(Ui.Label(overviewActions, $"预计每日入店 <b><color=#386047>{entrants:N0}</color></b> 人", 17), 0, 38, 1);
+            var dailyEntrants = Ui.Size(Ui.Label(overviewActions, GameText.Format("预计每日入店 <b><color=#386047>{0:N0}</color></b> 人",entrants), 17), 0, 38, 1);
             dailyEntrants.name = "AgencyDailyEntrants";
-            Ui.Size(Ui.Button(overviewActions, dedicatedVenue ? "场地详情 ›" : "商圈详情与试算 ›", () =>
+            Ui.Size(Ui.Button(overviewActions, GameText.Translate(dedicatedVenue ? "场地详情 ›" : "商圈详情与试算 ›"), () =>
             {
                 if (dedicatedVenue)
-                    OpenWindow("场地详情 · " + p.Name, 660, 470, details =>
+                    OpenWindow(GameText.Format("场地详情 · {0}",GameText.Translate(p.Name)), 660, 470, details =>
                     {
                         BuildAgencyShopNotes(details.Content, p);
-                        Para(details.Content, $"只能延续原有服务。接手后需自己值守或另行招聘。每日维护 ¥{S.VenueMaintenanceYuan(p)}，租金及工资另计。", 17);
+                        Para(details.Content, GameText.Format("只能延续原有服务。接手后需自己值守或另行招聘。每日维护 ¥{0}，租金及工资另计。",S.VenueMaintenanceYuan(p)), 17);
                     });
                 else OpenShopCompetition(p, agencyDetails: true);
-            }, 15), 146, 38);
+            }, 15), 226, 38);
             BuildCommercialSettlement(AgencyPropertyCard(parent, "AgencySettlement"), p, w);
         }
 
@@ -305,8 +309,8 @@ namespace PCShopSell.Game.UI
             var purchase = S.PreviewCityPropertyPurchase(p.Id, false);
             bool managesLease = own != null && !own.OwnsProperty;
             bool hasRental = l != null || managesLease || pending;
-            Line(settlement, purchase != null ? (hasRental ? "办理结算" : "全款购买结算") :
-                l != null ? "租赁结算" : "房源管理", 21);
+            Line(settlement, GameText.Translate(purchase != null ? (hasRental ? "办理结算" : "全款购买结算") :
+                l != null ? "租赁结算" : "房源管理"), 21);
             if (AgencyPurchaseMode(settlement, p, () =>
             {
                 Ui.Clear(settlement);
@@ -314,7 +318,7 @@ namespace PCShopSell.Game.UI
             }, hasRental, purchase != null))
             {
                 if (purchase.HasTenant)
-                    Para(settlement, "购买的是产权，原商户继续经营。", 16, Ui.Dim);
+                    Para(settlement, GameText.Translate("购买的是产权，原商户继续经营。"), 16, Ui.Dim);
                 AgencyFeeLine(settlement, "全款售价", purchase.Price.ToString());
                 AgencyFeeLine(settlement, "交易费", purchase.Fee.ToString());
                 if (purchase.DepositCredit.IsPositive) AgencyFeeLine(settlement, "抵扣押金", "− " + purchase.DepositCredit);
@@ -342,8 +346,8 @@ namespace PCShopSell.Game.UI
                     AgencyFeeLine(settlement, "已交押金（主动退租不退）", own.Lease.Deposit.ToString());
                 }
                 string why = S.CloseShopBlocker(own);
-                if (why != null) Para(settlement, "办理前需处理：" + why, 16, Ui.Warn);
-                Ui.Size(Ui.Button(settlement, own.OwnsProperty ? "结束自营" : "退租店铺",
+                if (why != null) Para(settlement, GameText.Format("办理前需处理：{0}",GameText.Translate(why)), 16, Ui.Warn);
+                Ui.Size(Ui.Button(settlement, GameText.Translate(own.OwnsProperty ? "结束自营" : "退租店铺"),
                     () => ConfirmCloseShop(own), 18, Ui.ButtonDanger), -1, 44).name = "AgencyCloseShop_" + p.Id;
             }
             else if (pending)
@@ -353,7 +357,7 @@ namespace PCShopSell.Game.UI
                 AgencyEntryWarning(settlement, S.PendingLease.StartDay, alreadySigned: true);
             }
             else
-                Para(settlement, S.VentureAt(p.Id) != null ? "这间铺面已纳入你的资产。" : "这间铺面目前没有租购报价。", 17, Ui.Dim);
+                Para(settlement, GameText.Translate(S.VentureAt(p.Id) != null ? "这间铺面已纳入你的资产。" : "这间铺面目前没有租购报价。"), 17, Ui.Dim);
         }
 
         private void BuildAgencyShopNotes(Transform parent, Place place)
@@ -406,7 +410,7 @@ namespace PCShopSell.Game.UI
             var place = S.ListingPlace(l);
             var agency = S.AgencyFor(place);
             int rapport = S.AgencyRapport(agency);
-            string feeLabel = S.AgencyAgent(agency) == null ? "中介费" : $"中介费（熟悉度 {rapport} · 减免 {AgencyDiscountPercent(rapport)}）";
+            string feeLabel = S.AgencyAgent(agency) == null ? "中介费" : GameText.Format("中介费（熟悉度 {0} · 减免 {1}）",rapport,AgencyDiscountPercent(rapport));
             AgencyFeeLine(parent, "首周租金", l.Rent.ToString());
             AgencyFeeLine(parent, "押金（主动退租不退）", RealEstate.Deposit(l.Rent).ToString());
             AgencyFeeLine(parent, feeLabel, S.AgentFeeFor(l.Rent, place).ToString());
@@ -420,7 +424,7 @@ namespace PCShopSell.Game.UI
         private static void AgencyFeeLine(Transform parent, string label, string value)
         {
             var row = Ui.Row(parent, 26);
-            Ui.Size(Ui.Label(row, label, Ui.CompactButtonTextSize, TextAnchor.MiddleLeft, Ui.Dim), -1, 26, 1);
+            Ui.Size(Ui.Label(row, GameText.Translate(label), Ui.CompactButtonTextSize, TextAnchor.MiddleLeft, Ui.Dim), -1, 26, 1);
             Ui.Size(Ui.Label(row, value, Ui.BodyTextSize, TextAnchor.MiddleRight), 130, 26);
         }
 
@@ -466,6 +470,9 @@ namespace PCShopSell.Game.UI
                 }, "AgencyConfirmLease", height: (dedicatedVenue ? 710 : 610) + (advance ? 74 : 0),
                 warning: advance ? content => AgencyEntryWarning(content, listing.OpenDay) : null);
         }
+
+        private static string LocalizedUnitName(Place p) => p.Business == RealEstate.VacantBusiness ? GameText.Translate(p.Name)
+            : GameText.Format("{0}原址", GameText.Translate(p.Name));
 
         private static string UnitName(Place p) => p.Business == RealEstate.VacantBusiness ? p.Name : p.Name + "原址";
 

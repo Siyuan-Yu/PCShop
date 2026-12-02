@@ -67,9 +67,9 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Label(heading, "门店后仓", 19, color: Ui.Accent), -1, 32, 1);
                 Ui.Size(Ui.Label(heading, $"可回收 {stock.Sum(line => line.Value)} 件", 15, TextAnchor.MiddleRight, Ui.Dim), 160, 32);
                 var columns = Ui.Row(goods, 32, 8);
-                Ui.Size(Ui.Label(columns, "家具", 15, color: Ui.Dim), -1, 32, 1);
+                Ui.Size(Ui.Label(columns, GameText.Translate("家具"), 15, color: Ui.Dim), -1, 32, 1);
                 Ui.Size(Ui.Label(columns, "回收单价", 15, TextAnchor.MiddleRight, Ui.Dim), 96, 32);
-                Ui.Size(Ui.Label(columns, "数量", 15, TextAnchor.MiddleCenter, Ui.Dim), 184, 32);
+                Ui.Size(Ui.Label(columns, GameText.Translate("数量"), 15, TextAnchor.MiddleCenter, Ui.Dim), 184, 32);
 
                 var list = GoodsList(goods, 145);
                 if (stock.Length == 0) Line(list, "这个后仓没有可回收的家具。", 17, Ui.Dim);

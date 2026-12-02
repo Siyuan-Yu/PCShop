@@ -288,9 +288,10 @@ namespace PCShopSell.Game.UI
                         if (MenuLocalization.Current == chosen) return;
                         MenuLocalization.Current = chosen;
                         Ui.InvalidateFont();
+                        Prims.RefreshSignLanguage();
                         foreach (var window in _windows.ToArray())
                         {
-                            if (window.TitleText != null) window.TitleText.font = Ui.Font;
+                            window.RefreshTitleLanguage();
                             if (window.TimeStatusText != null) window.TimeStatusText.font = Ui.Font;
                             window.RequestRebuild();
                         }
@@ -298,6 +299,7 @@ namespace PCShopSell.Game.UI
                         if (S != null)
                         {
                             RefreshQuestLanguage();
+                            UpdateCityLifeHud(1);
                             if (_dock != null) RebuildDock(recordVisit: false);
                         }
                     }, 17, Ui.SelectedButton(selected));

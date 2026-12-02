@@ -49,7 +49,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("睡觉", 620, 410, w =>
             {
                 if (!S.CanSleepAt(S.CurrentPlace)) { w.Close(); return; }
-                w.TimeStatusOverride = $"当前 {Ui.Hm(S.Clock.MinuteOfDay)}";
+                w.TimeStatusOverride = GameText.Format("当前 {0}", Ui.Hm(S.Clock.MinuteOfDay));
                 RefreshWindowHeader(w);
                 BuildBed(w, showHelp, () => { showHelp = !showHelp; w.Rebuild(); }, sleep =>
                 {
@@ -168,7 +168,7 @@ namespace PCShopSell.Game.UI
 
         public void OpenStorageWindow()
         {
-            if((S.CurrentPlace!=S.Home && !S.HasSecondaryResidenceWarehouse)||!S.HasWarehouseHere){Toast("这里还没摆纸箱，摆一个纸箱后才能使用后仓。");return;}
+            if((S.CurrentPlace!=S.Home && !S.HasSecondaryResidenceWarehouse)||!S.HasWarehouseHere){Toast(GameText.Translate("这里还没摆纸箱，摆一个纸箱后才能使用后仓。"));return;}
             SoundFx.Play(Sfx.BoxOpen);
             OpenBackpackPanel();
         }
@@ -200,7 +200,7 @@ namespace PCShopSell.Game.UI
         /// <summary>店里的后仓（走到后仓前按 F，或右侧面板“库存”页、背包里打开）：吃的、礼品等放这里，配件放进来直接上货架。</summary>
         public void OpenShopLockerWindow()
         {
-            if(!S.InPlayerShop||!S.HasWarehouseHere){Toast("这里还没摆纸箱，摆一个纸箱后才能使用后仓。");return;}
+            if(!S.InPlayerShop||!S.HasWarehouseHere){Toast(GameText.Translate("这里还没摆纸箱，摆一个纸箱后才能使用后仓。"));return;}
             OpenBackpackPanel();
         }
 
@@ -227,7 +227,8 @@ namespace PCShopSell.Game.UI
         private static string TempLeftText(long minutes)
         {
             long d = minutes / 1440, h = minutes % 1440 / 60;
-            return d > 0 ? $"{d} 天" + (h > 0 ? $" {h} 小时" : "") : h > 0 ? $"{h} 小时" : $"{System.Math.Max(1, minutes)} 分钟";
+            return d > 0 ? GameText.Format("{0} 天",d) + (h > 0 ? " " + GameText.Format("{0} 小时",h) : "")
+                : h > 0 ? GameText.Format("{0} 小时",h) : GameText.Format("{0} 分钟",System.Math.Max(1,minutes));
         }
 
         /// <summary>
@@ -262,8 +263,8 @@ namespace PCShopSell.Game.UI
             if (hasTemp)
             {
                 Line(w.Content, S.TempDueHere
-                    ? $"—— 临时存放 {S.TempKgHere:0.##} 千克：已经放满 {GameSession.TempKeepDays} 天了，请尽快清理，可先关闭稍后处理 ——"
-                    : $"—— 临时存放 {S.TempKgHere:0.##} 千克（尚未归仓）：还能放 {TempLeftText(S.TempMinutesLeftHere)}，到期持续提醒清理 ——", 17, Ui.Warn);
+                    ? GameText.Format("临时存放 {0:0.##} 千克 · 已超过 {1} 天，请尽快整理。",S.TempKgHere,GameSession.TempKeepDays)
+                    : GameText.Format("临时存放 {0:0.##} 千克 · 还能放 {1}，到期会提醒整理。",S.TempKgHere,TempLeftText(S.TempMinutesLeftHere)), 17, Ui.Warn);
                 BagGrid(w.Content, tempStacks, 0, _boxSide == "temp" ? _boxSel : null, key =>
                 {
                     _boxSide = "temp";
@@ -271,9 +272,9 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 100);
                 RectTransform tempBar = Ui.Row(w.Content, 40, 8);
-                Ui.Size(Ui.Button(tempBar, "能放的都放进后仓", () => { S.TempFillBox(); w.Rebuild(); }, 15, Ui.ButtonHot), 170);
-                Ui.Size(Ui.Button(tempBar, "打电话叫货车搬走…", OpenTruckWindow, 15, Ui.ButtonBg), 170);
-                Ui.Size(Ui.Button(tempBar, "全部扔掉…", () => ConfirmAction("全部扔掉", $"临时存放里 {S.TempKgHere:0.##} 千克东西都扔掉，不退钱。", "扔掉", () =>
+                Ui.Size(Ui.Button(tempBar, GameText.Translate("能放的都放进后仓"), () => { S.TempFillBox(); w.Rebuild(); }, 15, Ui.ButtonHot), 170);
+                Ui.Size(Ui.Button(tempBar, GameText.Translate("打电话叫货车搬走…"), OpenTruckWindow, 15, Ui.ButtonBg), 170);
+                Ui.Size(Ui.Button(tempBar, GameText.Translate("全部扔掉…"), () => ConfirmAction("全部扔掉", GameText.Format("临时存放里 {0:0.##} 千克东西都扔掉，不退钱。",S.TempKgHere), "扔掉", () =>
                 {
                     S.TempDiscardAll();
                     w.Rebuild();
@@ -309,12 +310,12 @@ namespace PCShopSell.Game.UI
             bottom.name="StorageActions_"+_boxSide+"_"+key;
             if (key.StartsWith("quest-page:")) return;
             int n = pick.Count;
-            string one = key == "rice" ? "1 千克" : "一份";
-            string unit = key == "rice" ? "千克" : "份";
+            bool rice = key == "rice";
+            string unit = rice ? "千克" : "份";
             if (_boxSide != "bag" && key.StartsWith("furn:"))
             {
                 string fid = key.Substring(5);
-                Ui.Size(Ui.Button(bottom, "摆出来", () => PlaceFromStorage(shop, fid), 16, Ui.ButtonBg), 90);
+                Ui.Size(Ui.Button(bottom, GameText.Translate("摆出来"), () => PlaceFromStorage(shop, fid), 16, Ui.ButtonBg), 90);
             }
             if (_boxSide == "temp")
             {
@@ -328,29 +329,29 @@ namespace PCShopSell.Game.UI
                 if(key.StartsWith("stockgift:"))
                 {
                     string id=key.Substring(10);
-                    Ui.Size(Ui.Button(bottom,"拿一件",()=>{S.TakeShopGoodsIntoBag(id,1);w.Rebuild();RebuildDock();},16,Ui.ButtonBg),100);
-                    Ui.Size(Ui.Button(bottom,"全拿出来",()=>{S.TakeShopGoodsIntoBag(id,n);w.Rebuild();RebuildDock();},16),110);
+                    Ui.Size(Ui.Button(bottom,GameText.Translate("拿一件"),()=>{S.TakeShopGoodsIntoBag(id,1);w.Rebuild();RebuildDock();},16,Ui.ButtonBg),100);
+                    Ui.Size(Ui.Button(bottom,GameText.Translate("全拿出来"),()=>{S.TakeShopGoodsIntoBag(id,n);w.Rebuild();RebuildDock();},16),110);
                     return;
                 }
-                Ui.Size(Ui.Button(bottom, "拿" + one, () => { S.TakeFromBox(key); w.Rebuild(); }, 16, Ui.ButtonBg), 100);
-                Ui.Size(Ui.Button(bottom, "全拿出来", () => { S.TakeFromBox(key, n); w.Rebuild(); }, 16, Ui.ButtonBg), 110);
+                Ui.Size(Ui.Button(bottom, GameText.Translate(rice ? "拿 1 千克" : "拿一份"), () => { S.TakeFromBox(key); w.Rebuild(); }, 16, Ui.ButtonBg), 100);
+                Ui.Size(Ui.Button(bottom, GameText.Translate("全拿出来"), () => { S.TakeFromBox(key, n); w.Rebuild(); }, 16, Ui.ButtonBg), 110);
                 if (shop && key.StartsWith("gift:"))
                 {
                     string gid = key.Substring(5);
-                    Ui.Size(Ui.Button(bottom, "上架卖", () => ListBoxGoods(w, gid, 1), 16, Ui.ButtonBg), 80);
-                    Ui.Size(Ui.Button(bottom, "全上架", () => ListBoxGoods(w, gid, n), 16, Ui.ButtonBg), 80);
+                    Ui.Size(Ui.Button(bottom, GameText.Translate("上架卖"), () => ListBoxGoods(w, gid, 1), 16, Ui.ButtonBg), 80);
+                    Ui.Size(Ui.Button(bottom, GameText.Translate("全上架"), () => ListBoxGoods(w, gid, n), 16, Ui.ButtonBg), 80);
                 }
             }
             else
             {
                 bool toShelf = shop && key.StartsWith("part:");
-                Ui.Size(Ui.Button(bottom, toShelf ? "上货架一件" : "放" + one, () => StoreBoxItem(w, key, 1, shop), 16, Ui.ButtonBg), 100);
-                Ui.Size(Ui.Button(bottom, toShelf ? "全上货架" : "全放进去", () => StoreBoxItem(w, key, n, shop), 16, Ui.ButtonBg), 120);
+                Ui.Size(Ui.Button(bottom, GameText.Translate(toShelf ? "上货架一件" : rice ? "放 1 千克" : "放一份"), () => StoreBoxItem(w, key, 1, shop), 16, Ui.ButtonBg), 100);
+                Ui.Size(Ui.Button(bottom, GameText.Translate(toShelf ? "全上货架" : "全放进去"), () => StoreBoxItem(w, key, n, shop), 16, Ui.ButtonBg), 120);
                 if (shop && key.StartsWith("gift:"))
                 {
                     string gid = key.Substring(5);
-                    Ui.Size(Ui.Button(bottom, "上架卖", () => ListBoxGoods(w, gid, 1), 16, Ui.ButtonBg), 80);
-                    Ui.Size(Ui.Button(bottom, "全上架", () => ListBoxGoods(w, gid, n), 16, Ui.ButtonBg), 80);
+                    Ui.Size(Ui.Button(bottom, GameText.Translate("上架卖"), () => ListBoxGoods(w, gid, 1), 16, Ui.ButtonBg), 80);
+                    Ui.Size(Ui.Button(bottom, GameText.Translate("全上架"), () => ListBoxGoods(w, gid, n), 16, Ui.ButtonBg), 80);
                 }
             }
         }
@@ -409,9 +410,9 @@ namespace PCShopSell.Game.UI
                 double kg = GameSession.UsedWeight(item);
                 stacks.Add(new BagStack
                 {
-                    Key = "market-find:" + item.Id, Name = GameSession.UsedItemName(item),
+                    Key = "market-find:" + item.Id, Name = LocalizedUsedItemName(item),
                     Portrait = GameSession.UsedItemPortrait(item),
-                    Kind = $"{GameSession.UsedConditionName(item)} · 参考价 ¥{GameSession.UsedValue(item):N0} · 可带到自家的二手店入库",
+                    Kind = GameText.Format("{0} · 参考价 ¥{1:N0} · 可带到自家的二手店入库",GameText.Translate(GameSession.UsedConditionName(item)),GameSession.UsedValue(item)),
                     Count = 1, Kg = kg, Space = kg / Backpack.KgPerSpace, Color = Ui.Accent
                 });
             }
@@ -653,14 +654,14 @@ namespace PCShopSell.Game.UI
                     {
                         var start = new GameTimestamp(visit.StartMinute);
                         Line(details, $"已预约 · {S.DescribeDay(start.Date.TotalDays)} {Ui.Hm(start.MinuteOfDay)} · 已付 {visit.Price}", 17, Ui.Good);
-                        Ui.Size(Ui.Button(item, "取消预约…", () => ConfirmCancelRepair(w, visit), 17, Ui.ButtonSecondary), 132, 40);
+                        Ui.Size(Ui.Button(item, GameText.Translate("取消预约…"), () => ConfirmCancelRepair(w, visit), 17, Ui.ButtonSecondary), 132, 40);
                     }
                 }
                 if (S.HomeVisits.Any(visit => !visit.Working))
                     Para(w.Content, "请在约定时间留在家里，师傅会来上门维修。", 17, Ui.Dim);
                 var actions = Ui.Row(w.Content, 44);
                 actions.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
-                Ui.Size(Ui.Button(actions, "知道了", w.Close, 18, Ui.ButtonHot), 132, 44);
+                Ui.Size(Ui.Button(actions, GameText.Translate("知道了"), w.Close, 18, Ui.ButtonHot), 132, 44);
                 return;
             }
 
@@ -765,7 +766,7 @@ namespace PCShopSell.Game.UI
                     {
                         var visit = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute && !v.Working);
                         if (visit != null)
-                            Ui.Size(Ui.Button(row, "取消预约…", () => ConfirmCancelRepair(w, visit), 16, Ui.ButtonSecondary), 118, 40);
+                            Ui.Size(Ui.Button(row, GameText.Translate("取消预约…"), () => ConfirmCancelRepair(w, visit), 16, Ui.ButtonSecondary), 118, 40);
                     }
                 }
                 if (day == today) BuildScheduledEventFollowUps(w);
@@ -848,58 +849,62 @@ namespace PCShopSell.Game.UI
         {
             PlayerStats stats = S.Player;
             var status = Ui.Row(w.Content, 28, 12);
-            Ui.Size(Ui.Label(status, $"精力 <b>{stats.Energy:0}/{stats.MaxEnergy:0}</b>", 17), 130);
-            Ui.Size(Ui.Label(status, $"近 24 小时已睡 <b>{S.SleepHoursLast24:0.#}/8 小时</b>", 17), 225);
-            Ui.Size(Ui.Label(status, $"欠觉 <b>{stats.SleepDebt:0.##} 小时</b>", 17,
+            Ui.Size(Ui.Label(status, GameText.Format("精力 <b>{0:0}/{1:0}</b>", stats.Energy, stats.MaxEnergy), 17), 130);
+            Ui.Size(Ui.Label(status, GameText.Format("近 24 小时已睡 <b>{0:0.#}/8 小时</b>", S.SleepHoursLast24), 17), 225);
+            Ui.Size(Ui.Label(status, GameText.Format("欠觉 <b>{0:0.##} 小时</b>", stats.SleepDebt), 17,
                 color: stats.SleepDebt > 0 ? Ui.Accent : Ui.TextColor), -1, -1, 1).name = "SleepDebt";
-            if (S.EnergyExhausted) Line(w.Content, S.EnergyExhaustionText, 17, Ui.Warn);
+            if (S.EnergyExhausted) Line(w.Content, LocalizedExhaustion(), 17, Ui.Warn);
             bool primaryHome = S.CurrentPlace == S.Home;
             if (primaryHome && !S.HomeHas(FurnitureRole.Bed))
-                Line(w.Content, "屋里没有床，睡地铺恢复较慢。", 16, Ui.Warn);
+                Line(w.Content, GameText.Translate("屋里没有床，睡地铺恢复较慢。"), 16, Ui.Warn);
 
             int now = S.Clock.MinuteOfDay;
             const int dayMinutes = GameTimestamp.MinutesPerDay;
             string WakeLabel(int duration)
             {
                 int wake = now + duration;
-                return $"{(wake < dayMinutes ? "今天" : "明天")} {Ui.Hm(wake % dayMinutes)} 起床";
+                return GameText.Format(wake < dayMinutes ? "今天 {0} 起床" : "明天 {0} 起床", Ui.Hm(wake % dayMinutes));
             }
 
             var presets = Ui.Row(w.Content, 74, 8);
-            SleepPreset(presets, "睡 8 小时", WakeLabel(8 * 60), () => confirmSleep(() => S.SleepEightHours()),
+            SleepPreset(presets, GameText.Translate("睡 8 小时"), WakeLabel(8 * 60), () => confirmSleep(() => S.SleepEightHours()),
                 Ui.ButtonHot, S.IsSleepTime);
-            SleepPreset(presets, "小睡 2 小时", WakeLabel(2 * 60), () => confirmSleep(() => S.Nap()),
+            SleepPreset(presets, GameText.Translate("小睡 2 小时"), WakeLabel(2 * 60), () => confirmSleep(() => S.Nap()),
                 Ui.ButtonBg, true);
 
             var rule = Ui.Panel(w.Content, "SleepSectionRule", Ui.Edge);
             rule.raycastTarget = false;
             Ui.Size(rule, -1, 1);
-            Line(w.Content, "自选起床时间", 20);
+            Line(w.Content, GameText.Translate("自选起床时间"), 20);
             _wakeMinute = QuarterHourClock(_wakeMinute);
             int duration = (_wakeMinute - now + dayMinutes) % dayMinutes;
             var picker = ClockSelector(w.Content, "起床", _wakeMinute,
                 value => { _wakeMinute = value; w.RequestRebuild(); }, showLabel: false);
-            Ui.Size(Ui.Button(picker, "睡到这个时间", () => confirmSleep(() => S.SleepUntil(_wakeMinute)),
+            Ui.Size(Ui.Button(picker, GameText.Translate("睡到这个时间"), () => confirmSleep(() => S.SleepUntil(_wakeMinute)),
                 19, Ui.ButtonHot, S.IsSleepTime && duration > 0), 150, 42);
-            string preview = duration > 0 ? $"{WakeLabel(duration)} · 睡 {SleepDurationText(duration)}"
-                : "请选择与当前不同的起床时间";
+            string preview = duration > 0 ? GameText.Format("{0} · 睡 {1}", WakeLabel(duration), SleepDurationText(duration))
+                : GameText.Translate("请选择与当前不同的起床时间");
             Line(w.Content, preview, 17, Ui.Dim).name = "SleepWakePreview";
 
-            var help = Ui.Button(w.Content, (showHelp ? "▾ " : "▸ ") + "睡眠说明", toggleHelp, 16, Ui.PanelBg);
+            var help = Ui.Button(w.Content, (showHelp ? "▾ " : "▸ ") + GameText.Translate("睡眠说明"), toggleHelp, 16, Ui.PanelBg);
+            help.name = "SleepGuideToggle";
             help.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
             Ui.Size(help, -1, 28);
             if (showHelp)
             {
-                Para(w.Content, "小睡也计入近 24 小时的睡眠。精力耗尽后连续清醒 4 小时会疲劳晕倒，睡觉可结束倒计时。", 16, Ui.Dim);
-                Para(w.Content, S.WeatherSummary + " · " + S.CityComfortSummary
-                    + (primaryHome ? "。床、窗帘和室温会影响休息效果。" : "。这套住宅使用房间里配好的床。"), 16, Ui.Dim);
+                Para(w.Content, GameText.Translate("小睡也计入近 24 小时的睡眠。精力耗尽后连续清醒 4 小时会疲劳晕倒，睡觉可结束倒计时。"), 16, Ui.Dim);
+                Para(w.Content, GameText.Format(primaryHome ? "{0} · {1}。床、窗帘和室温会影响休息效果。"
+                    : "{0} · {1}。这套住宅使用房间里配好的床。", LocalizedWeatherSummary(), LocalizedComfortSummary()), 16, Ui.Dim);
             }
         }
 
+        private string LocalizedExhaustion() => GameText.Format("精力耗尽｜剩余清醒时间：{0}小时{1}分钟",
+            S.EnergyAwakeMinutesLeft / 60, S.EnergyAwakeMinutesLeft % 60);
+
         private static string SleepDurationText(long duration)
         {
-            string hours = duration >= 60 ? $"{duration / 60} 小时" : "";
-            string minutes = duration % 60 > 0 ? $"{duration % 60} 分钟" : "";
+            string hours = duration >= 60 ? GameText.Format("{0} 小时", duration / 60) : "";
+            string minutes = duration % 60 > 0 ? GameText.Format("{0} 分钟", duration % 60) : "";
             return (hours + " " + minutes).Trim();
         }
 
@@ -968,7 +973,8 @@ namespace PCShopSell.Game.UI
             bool enoughIngredient = ingredient == null || available >= need;
             bool enoughRice = rice >= Pantry.MinCookRiceKg;
 
-            string Stats() => $"饱腹 {S.Player.Hunger:0}  健康 {S.Player.Health:0}   可用大米：{S.HomeCookingRiceKg:0.##} 千克   背包里的饭盒：{S.Backpack.Lunchboxes} 盒";
+            string Stats() => GameText.Format("饱腹 {0:0}  健康 {1:0}   可用大米：{2:0.##} 千克   背包里的饭盒：{3} 盒",
+                S.Player.Hunger, S.Player.Health, S.HomeCookingRiceKg, S.Backpack.Lunchboxes);
             var stats = Line(w.Content, Stats(), 17);
             Line(w.Content, GameText.Translate("米量"), 17);
             var riceRow = Ui.Row(w.Content, 44);
@@ -1004,11 +1010,11 @@ namespace PCShopSell.Game.UI
 
             var fishRow = Ui.Row(w.Content, 40, 8);
             if (addedFish != null) ItemPortrait(fishRow, "ing:" + addedFish.Id, 34);
-            string fishLabel = addedFish != null ? $"本锅用 {addedFish.Name} 1 条"
-                : canConfigure && fishOptions.Length == 0 ? "暂无鱼可加" : "未加鱼";
+            string fishLabel = addedFish != null ? GameText.Format("本锅用 {0} 1 条", GameText.Translate(addedFish.Name))
+                : GameText.Translate(canConfigure && fishOptions.Length == 0 ? "暂无鱼可加" : "未加鱼");
             Ui.Size(Ui.Label(fishRow, fishLabel, 16, color: addedFish == null ? Ui.Dim : CookFishInk), 0, 40, 1);
             bool canAddFish = controlsEnabled && fishOptions.Length > 0;
-            var fishButton = Ui.Size(Ui.Button(fishRow, showFishPicker ? "收起选鱼" : "加鱼", () =>
+            var fishButton = Ui.Size(Ui.Button(fishRow, GameText.Translate(showFishPicker ? "收起选鱼" : "加鱼"), () =>
             {
                 _cookFishPickerOpen = !showFishPicker;
                 w.Rebuild();
@@ -1025,20 +1031,24 @@ namespace PCShopSell.Game.UI
             var preview = Ui.Size(Ui.Panel(w.Content, "CookerMealPreview", Ui.PanelBg2), -1, 124);
             var details = Ui.Rect(preview.transform, "CookerMealDetails").Anchor(0, 0, 1, 1, 10, 6, 166, 6);
             Ui.VList(details, 3, 0).childAlignment = TextAnchor.MiddleLeft;
-            string name = batch?.Name ?? GameSession.MealName(mealId);
-            Line(details, $"{name} · {(cookedBowls > 0 ? "剩 " : "约 ")}{bowls} 碗", 19, Ui.Accent).fontStyle = FontStyle.Bold;
+            string name = GameText.Translate(GameSession.MealName(fishSeparator < 0 ? mealId : mealId.Substring(0, fishSeparator)));
+            if (addedFish != null) name += " + " + GameText.Translate(addedFish.Name);
+            Line(details, GameText.Format(cookedBowls > 0 ? "{0} · 剩 {1} 碗" : "{0} · 约 {1} 碗", name, bowls), 19, Ui.Accent).fontStyle = FontStyle.Bold;
             double hunger = batch?.Hunger ?? Pantry.BaseBowlHunger + (ingredient?.HungerBonus ?? 0) + (addedFish?.MealHungerBonus ?? 0);
             double health = batch?.Health ?? (ingredient?.HealthBonus ?? 0) + (addedFish?.MealHealthBonus ?? 0);
-            Ui.Label(details, $"每碗 · 饱腹 +{hunger:0.#}" + (health > 0 ? $" · 健康 +{health:0.##}" : "")
-                + " · " + GameSession.MealEffects(mealId), 16);
-            if (cookedBowls == 0 && S.HomeCookingFishWorkEffect(addedFish?.Id) is string workEffect)
-                Ui.Label(details, $"首次吃这锅 · {workEffect}", 16, color: Ui.Good);
+            string effects = GameText.Format("营养 {0:+0.#;-0.#;0} · 心情 {1:+0.#;-0.#;0}", GameSession.MealNutrition(mealId),
+                GameSession.MealMood(mealId));
+            Ui.Label(details, GameText.Format("每碗 · 饱腹 +{0:0.#}", hunger)
+                + (health > 0 ? GameText.Format(" · 健康 +{0:0.##}", health) : "") + " · " + effects, 16);
+            if (cookedBowls == 0 && S.HomeCookingFishWorkEffect(addedFish?.Id, GameText.Translate) is string workEffect)
+                Ui.Label(details, GameText.Format("首次吃这锅 · {0}", workEffect), 16, color: Ui.Good);
             if (cookedBowls > 0)
-                Ui.Label(details, $"保质期 · {FoodExpiryBadge.Countdown(batch.ExpireDay, S.Clock.Now.TotalMinutes)}", 15, color: Ui.Dim);
+                Ui.Label(details, GameText.Format("保质期 · {0}", FoodExpiryBadge.Countdown(batch.ExpireDay, S.Clock.Now.TotalMinutes)), 15, color: Ui.Dim);
             else if (canConfigure && !enoughRice)
-                Ui.Label(details, "可用大米不足 0.25 千克。", 16, color: Ui.Warn);
+                Ui.Label(details, GameText.Translate("可用大米不足 0.25 千克。"), 16, color: Ui.Warn);
             else if (canConfigure && ingredient != null)
-                Ui.Label(details, $"本锅用 {ingredient.Name} {need * ingredient.WeightKg:0.##} 千克 · 库存 {available * ingredient.WeightKg:0.##} 千克",
+                Ui.Label(details, GameText.Format("本锅用 {0} {1:0.##} 千克 · 库存 {2:0.##} 千克", GameText.Translate(ingredient.Name),
+                    need * ingredient.WeightKg, available * ingredient.WeightKg),
                     15, color: enoughIngredient ? Ui.Dim : Ui.Warn);
 
             var display = BuildCookerDisplay(preview.transform);
@@ -1062,7 +1072,7 @@ namespace PCShopSell.Game.UI
                     shownMinute = remaining;
                     progress.SetProgress(1f - remaining / (float)Pantry.CookMinutes);
                     stats.text = Stats();
-                    display.text = $"<size=26><b>{remaining}</b></size> 分钟";
+                    display.text = GameText.Format("<size=26><b>{0}</b></size> 分钟", remaining);
                 };
                 w.RefreshContent();
             }
@@ -1353,7 +1363,7 @@ namespace PCShopSell.Game.UI
             var heading = Ui.Row(fact, 23, 6);
             var art = Ui.Artwork(heading, icon);
             if (art != null) Ui.Size(art, 24, 22);
-            Ui.Size(Ui.Label(heading, title, 15, color: Ui.Dim), 0, 23, 1);
+            Ui.Size(Ui.Label(heading, GameText.Translate(title), 15, color: Ui.Dim), 0, 23, 1);
             Ui.Size(Ui.Label(fact, "<b>" + value + "</b>", 20), -1, 32);
         }
 
@@ -1375,13 +1385,13 @@ namespace PCShopSell.Game.UI
             layout.childAlignment = TextAnchor.MiddleLeft;
             Line(info, S.Identity.Name, 32);
             double fame = S.HasShop ? S.PlayerShop.Reputation : 0;
-            Line(info, $"名望 {fame:0.#} · {PersonStanding.Label(fame)}", 24, Ui.Accent).name = "MyStanding";
+            Line(info, GameText.Format("名望 {0:0.#} · {1}", fame, GameText.Translate(PersonStanding.Label(fame))), 24, Ui.Accent).name = "MyStanding";
             if (!GameSession.FirstChapterTrial && !S.IsCityLifeTest)
                 Ui.Size(Ui.Button(info, GameText.Translate("查看成就"),
                     OpenAchievements, 17, Ui.ButtonBg), 136, 38);
 
             var condition = MyCard(top, "MyCondition", 0, 320, 1);
-            Line(condition, "身体状态", 28, Ui.Accent);
+            Line(condition, GameText.Translate("身体状态"), 28, Ui.Accent);
             void Meter(UiIcon icon, string label, double value, double max, bool warn = false)
             {
                 var row = Ui.Row(condition, 48, 12);
@@ -1389,7 +1399,7 @@ namespace PCShopSell.Game.UI
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var art = Ui.Artwork(row, icon);
                 if (art != null) Ui.Size(art, 44, 44);
-                Ui.Size(Ui.Label(row, label, 22, color: Ui.TextColor), 72, 44);
+                Ui.Size(Ui.Label(row, GameText.Translate(label), 20, color: Ui.TextColor), 130, 44);
                 Color fill = warn ? Ui.ButtonDanger : value / max <= .45 && icon != UiIcon.Stress ? Ui.ButtonHot : Ui.StatusGreen;
                 var bar = Ui.Bar(row, (float)(value / max), fill, 0, 12);
                 Ui.Size(bar.rectTransform.parent, flexWidth: 1);
@@ -1399,9 +1409,9 @@ namespace PCShopSell.Game.UI
             Meter(UiIcon.Energy, "精力", stats.Energy, Math.Max(1, stats.MaxEnergy), S.EnergyExhausted);
             Meter(UiIcon.Health, "健康", stats.Health, 100, stats.Health <= 25);
             Meter(UiIcon.Stress, "压力", stats.Stress, 100, stats.Stress >= PlayerStats.HighStressThreshold);
-            if (S.EnergyExhausted) Line(condition, S.EnergyExhaustionText, 15, Ui.Warn);
+            if (S.EnergyExhausted) Line(condition, LocalizedExhaustion(), 15, Ui.Warn);
 
-            Line(body, "个人能力", 28, Ui.Accent);
+            Line(body, GameText.Translate("个人能力"), 28, Ui.Accent);
             var skills = Ui.Row(body, 72, 8);
             Ability("智力", stats.Intelligence.ToString(), UiIcon.Intelligence);
             Ability("魅力", S.EffectiveCharm.ToString(), UiIcon.Charm);
@@ -1416,98 +1426,103 @@ namespace PCShopSell.Game.UI
                 heading.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var art = Ui.Artwork(heading, icon);
                 if (art != null) Ui.Size(art, 44, 44);
-                Ui.Size(Ui.Label(heading, $"{title}\n<size=24><b>{value}</b></size>", 17), 0, 48, 1);
+                Ui.Size(Ui.Label(heading, $"{GameText.Translate(title)}\n<size=24><b>{value}</b></size>", 17), 0, 48, 1);
             }
             var actions = Ui.Row(body, 44, 8);
-            Ui.Size(Ui.Button(actions, "天气与穿衣", OpenCityClimate, 17), 0, 44, 1);
-            var details = HelpLink(actions, "身体详细资料", $"欠觉 {stats.SleepDebt:0.#} 小时 · 营养 {stats.Nutrition:0.#}/100 · 心情 {stats.Mood:0.#}/100\n衣着魅力 +{S.Outfit.CharmBonus} · 现金 {S.Ledger.Balance}\n压力达到 {PlayerStats.HighStressThreshold:0} 时，到岗表现奖金减少 {GameSession.HighStressWorkPenalty}%。");
+            Ui.Size(Ui.Button(actions, GameText.Translate("天气与穿衣"), OpenCityClimate, 17), 0, 44, 1);
+            var details = HelpLink(actions, "身体详细资料", GameText.Format("欠觉 {0:0.#} 小时 · 营养 {1:0.#}/100 · 心情 {2:0.#}/100\n衣着魅力 +{3} · 现金 {4}\n压力达到 {5:0} 时，到岗表现奖金减少 {6}%。",
+                stats.SleepDebt, stats.Nutrition, stats.Mood, S.Outfit.CharmBonus, S.Ledger.Balance,
+                PlayerStats.HighStressThreshold, GameSession.HighStressWorkPenalty));
             Ui.Size(details, 0, 44, 1);
 
             string blocker = WorkbenchAccessReason;
             bool canOpenWorkbench = S.CanUseHomeWorkbench || CanStartWorkbenchSetup;
-            string workbenchLabel = CanStartWorkbenchSetup ? "安装居家工作台" : "居家工作台" + (blocker == null ? "" : " · " + blocker);
+            string workbenchLabel = GameText.Translate(CanStartWorkbenchSetup ? "安装居家工作台" : "居家工作台");
+            if (!CanStartWorkbenchSetup && blocker != null) workbenchLabel += " · " + GameText.Translate(blocker);
             Ui.Size(Ui.Button(actions, workbenchLabel, OpenHomeWorkbench, 17,
                 Ui.ButtonHot, canOpenWorkbench), 0, 44, 1).name = "MyHomeWorkbench";
             if (blocker == "回家后可用")
-                Ui.Size(Ui.Button(actions, "回家", () => { CloseModalWindows(); _ctrl.GoToPlace(S.Home); }, 17), 100, 44);
+                Ui.Size(Ui.Button(actions, GameText.Translate("回家"), () => { CloseModalWindows(); _ctrl.GoToPlace(S.Home); }, 17), 100, 44);
             BuildPlayerWorkSummary(body, w);
         }
 
         private void BuildMyFood(Window w, Transform body)
         {
             var pantry = S.Pantry;
-            Line(body, "饮食", 22, Ui.Accent);
+            Line(body, GameText.Translate("饮食"), 22, Ui.Accent);
             var stats = Ui.Row(body, 70, 6);
             MyFact(stats, "当前饱腹", $"{S.Player.Hunger:0} / 100");
-            MyFact(stats, "电饭锅熟饭", $"{pantry.CookedBowls} 碗");
-            if (pantry.Cooking != null) Line(body, $"焖饭剩余 {pantry.CookMinutesLeft(S.Clock.Now.TotalMinutes)} 分钟", 17, Ui.Good);
+            MyFact(stats, "电饭锅熟饭", GameText.Format("{0} 碗", pantry.CookedBowls));
+            if (pantry.Cooking != null) Line(body, GameText.Format("焖饭剩余 {0} 分钟", pantry.CookMinutesLeft(S.Clock.Now.TotalMinutes)), 17, Ui.Good);
             var ingredients = Ingredients.All.Select(def => (def, count: S.HomeCookingIngredientCount(def.Id)))
-                .Where(item => item.count > 0).Select(item => $"{item.def.Name} {item.count * item.def.WeightKg:0.##} 千克");
-            Para(body, $"背包和家中后仓 · 大米 {S.HomeCookingRiceKg:0.##} 千克" + string.Concat(ingredients.Select(label => " · " + label)), 17);
-            if (S.CanOpenFridge) Ui.Size(Ui.Button(body, "打开当前冰箱", OpenFridgeWindow, 17), -1, 38);
-            Ui.Size(Ui.Button(body, "自动订餐 · " + (S.MealDeliveryEnabled ? S.SelectedDeliveryMeal.Name + " ¥" + S.SelectedDeliveryMeal.Price + "/餐" : "关闭"),
+                .Where(item => item.count > 0).Select(item => GameText.Format("{0} {1:0.##} 千克", GameText.Translate(item.def.Name), item.count * item.def.WeightKg));
+            Para(body, GameText.Format("背包和家中后仓 · 大米 {0:0.##} 千克", S.HomeCookingRiceKg) + string.Concat(ingredients.Select(label => " · " + label)), 17);
+            if (S.CanOpenFridge) Ui.Size(Ui.Button(body, GameText.Translate("打开当前冰箱"), OpenFridgeWindow, 17), -1, 38);
+            Ui.Size(Ui.Button(body, GameText.Format("自动订餐 · {0}", S.MealDeliveryEnabled
+                ? GameText.Format("{0} ¥{1}/餐", GameText.Translate(S.SelectedDeliveryMeal.Name), S.SelectedDeliveryMeal.Price)
+                : GameText.Translate("关闭")),
                 () => OpenMealDeliverySettings(w), 17), -1, 38);
             HelpLink(body, "用餐与保存说明", "到饭点或饥饿时优先吃现有食物，缺餐时按订餐设置处理。冰箱内永久保存，取出后继续消耗剩余保质期。餐馆可用厨房现有大米和配菜做自己的餐食。");
         }
 
         private void BuildMyResidence(Window w, Transform body)
         {
-            Line(body, "我的租约与产权", 22, Ui.Accent);
+            Line(body, GameText.Translate("我的租约与产权"), 22, Ui.Accent);
             bool rented = S.HasResidentialLease(S.Home);
             var residence = MyCard(body, "MyCurrentResidence", -1, 161);
-            Line(residence, "主住处", 15, Ui.Dim);
-            Line(residence, S.HomeTitle + (rented ? " · 租住中" : " · 自有"), 23);
+            Line(residence, GameText.Translate("主住处"), 15, Ui.Dim);
+            Line(residence, LocalizedPlaceTitle(S.Home.Id) + " · " + GameText.Translate(rented ? "租住中" : "自有"), 23);
             var facts = Ui.Row(residence, 70, 6);
             MyFact(facts, rented ? "周租" : "购入价", rented ? S.CurrentHomeRent.ToString() : Money.FromCents(S.HomePriceCents).ToString());
-            MyFact(facts, "水电", S.HomeUtilities + "/月");
+            MyFact(facts, "水电", GameText.Format("{0}/月", S.HomeUtilities));
             MyFact(facts, "睡眠恢复", $"{S.PrimaryHomeSleepQuality:0.##}×");
 
             if (rented)
             {
-                var expand = Ui.Size(Ui.Button(body, _myLeaseExpanded ? "收起当前租约 ▴" : "查看当前租约 ▾",
+                var expand = Ui.Size(Ui.Button(body, GameText.Translate(_myLeaseExpanded ? "收起当前租约 ▲" : "查看当前租约 ▼"),
                     () => { _myLeaseExpanded = !_myLeaseExpanded; w.Rebuild(); }, 17), -1, 38);
                 expand.name = "MyLeaseDetails";
                 if (_myLeaseExpanded)
                 {
-                    Line(body, $"签约周租 {S.CurrentHomeRent} · 每周日扣款", 17);
+                    Line(body, GameText.Format("签约周租 {0} · 每周日扣款", S.CurrentHomeRent), 17);
                     if (S.NextResidentialRentDay(S.Home) is int day)
-                        Line(body, "下次扣租 · " + new GameDate(day) + " 周日", 16, Ui.Dim);
+                        Line(body, GameText.Format("下次扣租 · {0} 周日", LocalizedDate(new GameDate(day))), 16, Ui.Dim);
                 }
             }
 
             var otherLeases = S.RentedResidences.Where(place => place != S.Home).ToArray();
             if (otherLeases.Length > 0)
             {
-                Line(body, "其他租约", 19, Ui.Accent);
+                Line(body, GameText.Translate("其他租约"), 19, Ui.Accent);
                 foreach (var place in otherLeases)
                 {
-                    string due = S.NextResidentialRentDay(place) is int day ? $" · 下次扣租 {new GameDate(day)} 周日" : "";
-                    ResidenceRow(place, $"{place.Name} · 周租 {S.SignedResidentialRent(place)}{due}");
+                    string due = S.NextResidentialRentDay(place) is int day ? GameText.Format(" · 下次扣租 {0} 周日", LocalizedDate(new GameDate(day))) : "";
+                    ResidenceRow(place, GameText.Format("{0} · 周租 {1}", GameText.Translate(place.Name), S.SignedResidentialRent(place)) + due);
                 }
             }
 
-            Line(body, "自有住宅", 19, Ui.Accent);
+            Line(body, GameText.Translate("自有住宅"), 19, Ui.Accent);
             var owned = S.ResidentialPlaces.Where(place => place != S.Home)
                 .Select(place => (place, property: S.PropertyAt(place.Id))).Where(entry => entry.property != null).ToArray();
-            if (!rented) Line(body, S.HomeTitle + " · 自住", 17);
+            if (!rented) Line(body, LocalizedPlaceTitle(S.Home.Id) + " · " + GameText.Translate("自住"), 17);
             foreach (var (place, property) in owned)
                 if (property.UseMode == "vacant")
-                    ResidenceRow(place, place.Name + " · 自有空置");
+                    ResidenceRow(place, GameText.Translate(place.Name) + " · " + GameText.Translate("自有空置"));
                 else
-                    Line(body, $"{place.Name} · 出租 · 周租 {Money.FromCents(property.WeeklyRentCents)}", 17);
-            if (rented && owned.Length == 0) Line(body, "暂无", 16, Ui.Dim);
+                    Line(body, GameText.Format("{0} · 出租 · 周租 {1}", GameText.Translate(place.Name), Money.FromCents(property.WeeklyRentCents)), 17);
+            if (rented && owned.Length == 0) Line(body, GameText.Translate("暂无"), 16, Ui.Dim);
             if (S.HomeVisits.Any(visit => visit.Working))
-                Ui.Size(Ui.Button(body, "在家等维修完成", () => { S.WaitForRepair(); w.Rebuild(); }, 17, Ui.ButtonHot, _ctrl.InHome), -1, 38);
+                Ui.Size(Ui.Button(body, GameText.Translate("在家等维修完成"), () => { S.WaitForRepair(); w.Rebuild(); }, 17, Ui.ButtonHot, _ctrl.InHome), -1, 38);
 
             void ResidenceRow(Place place, string caption)
             {
                 var row = Ui.Row(body, 40, 8);
                 Ui.Size(Ui.Label(row, caption, 17), 0, 40, 1);
                 string blocker = _ctrl.Placing ? "完成装修后可以切换主住处" : S.PrimaryResidenceBlocker(place);
-                var button = Ui.Size(Ui.Button(row, "设为主住处", () => ConfirmPrimaryResidence(w, place), 16, Ui.ButtonBg,
+                var button = Ui.Size(Ui.Button(row, GameText.Translate("设为主住处"), () => ConfirmPrimaryResidence(w, place), 16, Ui.ButtonBg,
                     blocker == null), 148, 36);
                 button.name = "SetPrimaryResidence_" + place.Id;
-                if (blocker != null) button.Tip(blocker);
+                if (blocker != null) button.Tip(GameText.Translate(blocker));
             }
         }
 
@@ -1867,7 +1882,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildHomeDockToggle(Transform parent)
         {
-            _homeDockToggle = Ui.Button(parent, "收起住处面板 ▴", () =>
+            _homeDockToggle = Ui.Button(parent, GameText.Translate("收起住处面板 ▲"), () =>
             {
                 _homeDockCollapsed = HomeDockOpen;
                 RefreshHomeDockVisibility();
@@ -1894,7 +1909,7 @@ namespace PCShopSell.Game.UI
             if (showDock && _homeDock == null) BuildHomeDock();
             bool changed = _homeDock != null && _homeDock.gameObject.activeSelf != showDock;
             if (changed) _homeDock.gameObject.SetActive(showDock);
-            if (visible) _homeDockToggleLabel.text = showDock ? "收起住处面板 ▴" : "展开住处面板 ▾";
+            if (visible) _homeDockToggleLabel.text = GameText.Translate(showDock ? "收起住处面板 ▲" : "展开住处面板 ▼");
             if (showDock && (changed || force)) RefreshHomeDock(force: true);
         }
 
@@ -1905,7 +1920,7 @@ namespace PCShopSell.Game.UI
             var header = Ui.Panel(_homeDock, "HomeDockHeader", Ui.Chrome).rectTransform.Anchor(0, 1, 1, 1, 0, -76, 0, 0);
             var homeIcon = Ui.Artwork(header, UiIcon.Home);
             if (homeIcon != null) homeIcon.rectTransform.Anchor(0, 1, 0, 1, 12, -44, -48, 8);
-            Ui.Label(header, "<b>我的住处</b>", 28).rectTransform.Anchor(0, 1, 1, 1, homeIcon == null ? 13 : 59, -46, 102, 7);
+            Ui.Label(header, GameText.Translate("<b>我的住处</b>"), 28).rectTransform.Anchor(0, 1, 1, 1, homeIcon == null ? 13 : 59, -46, 102, 7);
             _homeDockTitle = Ui.Label(header, "", 17, color: Ui.Dim);
             _homeDockTitle.rectTransform.Anchor(0, 1, 1, 1, 13, -67, 102, 37);
             _homeDockTitle.resizeTextForBestFit = true;
@@ -1917,11 +1932,11 @@ namespace PCShopSell.Game.UI
             ((RectTransform)_homeDockContent.parent.parent).Anchor(0, 0, 1, 1, 5, 53, 5, 78);
             _homeDockContent.GetComponent<VerticalLayoutGroup>().spacing = 10;
             BuildHomeEnvironmentCards();
-            Ui.Size(Ui.Button(_homeDockContent, "开始装修", () => StartPlacement(false), 18, Ui.ButtonHot), -1, 44)
+            Ui.Size(Ui.Button(_homeDockContent, GameText.Translate("开始装修"), () => StartPlacement(false), 18, Ui.ButtonHot), -1, 44)
                 .name = "HomeDockBeginPlacement";
             _homeDockFurnitureList = Ui.Rect(_homeDockContent, "HomeDockFurnitureList");
             Ui.VList(_homeDockFurnitureList, 4, 0);
-            var details = Ui.Button(_homeDock, "查看我的住处资料 ›", () => OpenMyPanel(MyPage.Residence), 17);
+            var details = Ui.Button(_homeDock, GameText.Translate("查看我的住处资料 ›"), () => OpenMyPanel(MyPage.Residence), 17);
             details.name = "HomeDockResidence";
             ((RectTransform)details.transform).Anchor(0, 0, 1, 0, 10, 8, 10, -45);
             RefreshHomeDock(force: true);
@@ -1932,8 +1947,8 @@ namespace PCShopSell.Game.UI
             if (!HomeDockOpen || !S.CanDecorateCurrentResidence) return;
             RefreshHomeEnvironmentCards();
             var stored = S.FurnitureToPlaceList(false).Where(entry => entry.Value > 0 && FurnitureCatalog.Get(entry.Key) != null).ToArray();
-            string title = _ctrl.InHome ? S.HomeTitle : S.CurrentPlace.Name;
-            string tenure = S.HasResidentialLease(S.CurrentPlace) ? "租住中" : "自有";
+            string title = LocalizedPlaceTitle(S.CurrentPlace.Id);
+            string tenure = GameText.Translate(S.HasResidentialLease(S.CurrentPlace) ? "租住中" : "自有");
             if (!force && _homeDockStored.SequenceEqual(stored)
                 && _homeDockTitle.text == title && _homeDockTenure.text == tenure) return;
             _homeDockStored = stored;
@@ -2134,7 +2149,7 @@ namespace PCShopSell.Game.UI
             {
                 string id = entry.Key;
                 var row = HomeDockFurnitureRow(parent, id, FurnitureLabel(id, entry.Value), editing && _ctrl.PlaceId == id && !_ctrl.PlaceHoldsPlaced);
-                Ui.Size(Ui.Button(row, "摆放", () =>
+                Ui.Size(Ui.Button(row, GameText.Translate("摆放"), () =>
                 {
                     if (editing) _ctrl.SelectStock(id);
                     else StartPlacement(false, id);

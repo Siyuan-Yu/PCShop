@@ -1,4 +1,5 @@
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,7 +22,7 @@ namespace PCShopSell.Game.UI
             {
                 var label = _labels[i];
                 if (label == null) _labels[i] = label = Ui.Label(transform, "", 14, TextAnchor.MiddleCenter, Ui.TextColor);
-                label.text = Labels[i] + " " + _ratings[i].ToString("0");
+                label.text = GameText.Translate(Labels[i]) + " " + _ratings[i].ToString("0");
                 label.raycastTarget = false;
                 var rt = label.rectTransform;
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);

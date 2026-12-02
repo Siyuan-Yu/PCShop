@@ -1,5 +1,6 @@
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -13,14 +14,14 @@ namespace PCShopSell.Game.UI
 
         private void BuildExpoAutoControls(Transform parent, Window w, int day)
         {
-            Ui.Size(Ui.Button(parent, _autoExpoChoosing ? "暂停自动" : "自动选择", () =>
+            Ui.Size(Ui.Button(parent, GameText.Translate(_autoExpoChoosing ? "暂停自动" : "自动选择"), () =>
             {
                 _autoExpoChoosing = !_autoExpoChoosing;
                 _autoExpoSession = S; _autoExpoDay = day;
                 _autoExpoChoiceAt = Time.unscaledTime + 1.2f;
                 w.Rebuild();
             }, 17, Ui.SelectedButton(_autoExpoChoosing)), -1, 38, 1)
-                .Tip("自动选择现场评价更高的应对，每次间隔约1秒。多品牌依次处理，可随时暂停或手动接管。")
+                .Tip(GameText.Translate("自动选择现场评价更高的应对，每次间隔约1秒。多品牌依次处理，可随时暂停或手动接管。"))
                 .name = "ExpoAutoChoice";
         }
 
@@ -49,7 +50,7 @@ namespace PCShopSell.Game.UI
             if (!S.ChooseExpoAction(id, choice))
             {
                 _autoExpoChoosing = false;
-                Toast(S.ExpoActionBlocker(id) ?? "自动选择已暂停，请检查当前现场状态。");
+                Toast(S.ExpoActionBlocker(id, GameText.Render) ?? "自动选择已暂停，请检查当前现场状态。");
                 w.Rebuild(); return;
             }
             var state = S.BrandBusiness;
@@ -57,7 +58,8 @@ namespace PCShopSell.Game.UI
             if (result?.Finished == true || result?.Missed == true)
             { _autoExpoChoosing = false; w.Close(); OpenExpoSettlement(id); return; }
             if (result != null && S.ExpoJointBrandCount(result.Day) > 1)
-                Toast((state.Brands.FirstOrDefault(b => b.Id == result.BrandId)?.Name ?? "品牌") + "：" + result.LastFeedback);
+                Toast(GameText.Format("{0}：{1}", state.Brands.FirstOrDefault(b => b.Id == result.BrandId)?.Name
+                    ?? GameText.Translate("品牌"), LocalizedExpoFeedback(result.LastFeedback)));
             w.Rebuild();
         }
     }

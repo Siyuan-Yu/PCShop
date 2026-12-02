@@ -39,6 +39,7 @@ namespace PCShopSell.Game.UI
             }
 
             RawImage picture = null;
+            Text caption = null;
             var window = OpenWindow("OpeningCinematic", 0, 0, w =>
             {
                 picture = Ui.Rect(w.Content, "CinematicPicture").Fill().gameObject.AddComponent<RawImage>();
@@ -48,6 +49,7 @@ namespace PCShopSell.Game.UI
                 aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 aspect.aspectRatio = 16f / 9f;
 
+                caption = BuildOpeningCaption(picture.rectTransform);
                 _openingSkipFill = BuildOpeningSkipRing(w.Content);
             }, closable: false, scrollContent: false, allowDuringOpeningMeal: true,
                 showTitleBar: false, fullScreen: true);
@@ -78,7 +80,41 @@ namespace PCShopSell.Game.UI
                 _openingSkipFill = null;
                 _openingSkipStartedAt = null;
             };
-            _ctrl.StartCoroutine(PlayOpeningCinematic(window, player, picture));
+            _ctrl.StartCoroutine(PlayOpeningCinematic(window, player, picture, caption));
+        }
+
+        private static Text BuildOpeningCaption(RectTransform parent)
+        {
+            var panel = Ui.Panel(parent, "OpeningCaption", new Color(.045f, .047f, .053f, .9f));
+            panel.raycastTarget = false;
+            panel.rectTransform.Anchor(.11f, .065f, .89f, .19f);
+            var caption = Ui.Label(panel.transform, "", 27, TextAnchor.MiddleCenter, Color.white);
+            caption.rectTransform.Fill(12);
+            panel.gameObject.SetActive(false);
+            return caption;
+        }
+
+        private static string OpeningCaptionAt(double time)
+        {
+            // The captions follow the cuts in the 24 fps source.
+            int frame = (int)Math.Floor(time * 24 + .001);
+            return GameText.Translate(frame switch
+            {
+                >= 70 and < 147 => "客户续约｜仓配管理系统、门店管理系统。",
+                >= 147 and < 210 => "两项合同均未续约。企业应用交付组项目停止。",
+                >= 336 and < 401 => "云帆技术服务公司｜企业应用交付组岗位撤销通知。",
+                >= 610 and < 677 => "房租收据｜本期房租已收。",
+                _ => ""
+            });
+        }
+
+        private static void UpdateOpeningCaption(Text caption, double time, bool show)
+        {
+            string copy = show ? OpeningCaptionAt(time) : "";
+            var strip = caption.transform.parent.gameObject;
+            bool visible = !string.IsNullOrEmpty(copy);
+            if (strip.activeSelf != visible) strip.SetActive(visible);
+            if (visible && caption.text != copy) caption.text = copy;
         }
 
         private static Image BuildOpeningSkipRing(Transform parent)
@@ -129,7 +165,7 @@ namespace PCShopSell.Game.UI
             return true;
         }
 
-        private IEnumerator PlayOpeningCinematic(Window window, VideoPlayer player, RawImage picture)
+        private IEnumerator PlayOpeningCinematic(Window window, VideoPlayer player, RawImage picture, Text caption)
         {
             string error = null;
             bool ended = false;
@@ -156,6 +192,7 @@ namespace PCShopSell.Game.UI
                         picture.texture = player.texture;
                         picture.enabled = true;
                     }
+                    UpdateOpeningCaption(caption, player.time, picture.enabled && MenuLocalization.Current != GameLanguage.Chinese);
                     if (player.time > lastTime)
                     {
                         lastTime = player.time;

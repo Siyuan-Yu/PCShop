@@ -60,7 +60,7 @@ namespace PCShopSell.Game.UI
             var avatar = AddGiftParticles(combo.transform, KolGiftParticles.Medallion);
             avatar.rectTransform.Anchor(0, .5f, 0, .5f, 8, -26, -60, -26);
             avatar.Progress = 1;
-            Bold(Ui.Label(combo.transform, "我", 22, TextAnchor.MiddleCenter, ArtDirection.Hex("FFF5D9")))
+            Bold(Ui.Label(combo.transform, GameText.Translate("我"), 22, TextAnchor.MiddleCenter, ArtDirection.Hex("FFF5D9")))
                 .rectTransform.Anchor(0, .5f, 0, .5f, 8, -26, -60, -26);
             Bold(Ui.Label(combo.transform, $"你\n送出了 {gift.Name}", 19, color: ArtDirection.Hex("FFF5D9")))
                 .rectTransform.Anchor(0, 0, 1, 1, 70, 0, 128, 0);

@@ -60,27 +60,31 @@ namespace PCShopSell.Core.Session
         public string[] ExpoAvailableKols(string brandId,int day)=>_kol.Contracts.Where(c=>c.BrandId==brandId&&!c.Ended&&c.SignedAt<=Clock.Now.TotalMinutes&&c.EndAt>=(day+3)*1440L+1020)
             .Select(c=>c.PersonId).Distinct().ToArray();
         public string ExpoBookingBlocker(string brandId,string shopId,int booth,string[] products,string[] kols)
+            => ExpoBookingBlocker(brandId,shopId,booth,products,kols,null);
+
+        public string ExpoBookingBlocker(string brandId,string shopId,int booth,string[] products,string[] kols,
+            Func<string, FormattableString, string> render)
         {
             var b=Brand(brandId);int day=NextBrandExpoDay;
-            if(IsGameOver||BrandExpoExclusive||b==null||booth<0||booth>2)return "当前无法报名";
-            if(BrandDay>day-7)return "展前7天截止报名，请等下一季度";
-            if(_brands.Exhibits.Any(e=>e.BrandId==brandId&&e.Day==day))return "这个品牌本季度已经报名";
-            if(!BrandShops(b).Any(s=>s.Place.Id==shopId))return "请选择品牌关联的同业门店";
+            if(IsGameOver||BrandExpoExclusive||b==null||booth<0||booth>2)return PresentText(render,"当前无法报名");
+            if(BrandDay>day-7)return PresentText(render,"展前7天截止报名，请等下一季度");
+            if(_brands.Exhibits.Any(e=>e.BrandId==brandId&&e.Day==day))return PresentText(render,"这个品牌本季度已经报名");
+            if(!BrandShops(b).Any(s=>s.Place.Id==shopId))return PresentText(render,"请选择品牌关联的同业门店");
             if(products==null||products.Length<ExpoMinProducts(booth)||products.Length>ExpoMaxProducts(booth)||products.Distinct().Count()!=products.Length)
-                return $"{ExpoBoothName(booth)}需要选择 {ExpoMinProducts(booth)}—{ExpoMaxProducts(booth)} 种不同展品（已选 {products?.Length ?? 0} 种）";
-            if(products.Any(p=>!BrandProducts(shopId).Contains(p)||BrandProductCount(shopId,p)<100))return "每种展品需100件本店现货；报名后移交展务保管";
+                return PresentText(render,(FormattableString)$"{ExpoBoothName(booth)}需要选择 {ExpoMinProducts(booth)}—{ExpoMaxProducts(booth)} 种不同展品（已选 {products?.Length ?? 0} 种）");
+            if(products.Any(p=>!BrandProducts(shopId).Contains(p)||BrandProductCount(shopId,p)<100))return PresentText(render,"每种展品需100件本店现货；报名后移交展务保管");
             int selectedKols = kols?.Distinct().Count() ?? 0;
             if (selectedKols < ExpoMinKols(booth) || selectedKols != kols?.Length)
-                return $"{ExpoBoothName(booth)}需要至少 {ExpoMinKols(booth)} 位本品牌代言人（已选 {selectedKols} 位）";
+                return PresentText(render,(FormattableString)$"{ExpoBoothName(booth)}需要至少 {ExpoMinKols(booth)} 位本品牌代言人（已选 {selectedKols} 位）");
             var available=ExpoAvailableKols(brandId,day);
-            if(kols.Any(p=>!available.Contains(p)))return "只能邀请本品牌已签约且合约覆盖全部4天的KOL";
-            if(_brands.Exhibits.Any(e=>!e.Missed&&!e.Finished&&e.Day==day&&((e.KolIds??Array.Empty<string>()).Intersect(kols).Any())))return "某位KOL已有同期站台安排";
-            if(Ledger.Balance<Money.FromYuan(ExpoBoothFee(booth)))return "摊位资金不足";
+            if(kols.Any(p=>!available.Contains(p)))return PresentText(render,"只能邀请本品牌已签约且合约覆盖全部4天的KOL");
+            if(_brands.Exhibits.Any(e=>!e.Missed&&!e.Finished&&e.Day==day&&((e.KolIds??Array.Empty<string>()).Intersect(kols).Any())))return PresentText(render,"某位KOL已有同期站台安排");
+            if(Ledger.Balance<Money.FromYuan(ExpoBoothFee(booth)))return PresentText(render,"摊位资金不足");
             return null;
         }
         public bool BookQuarterlyExpo(string brandId,string shopId,int booth,string[] products,string[] kols)
         {
-            string why=ExpoBookingBlocker(brandId,shopId,booth,products,kols);if(why!=null)return Fail(why);
+            string why=ExpoBookingBlocker(brandId,shopId,booth,products,kols,NoticeRenderer);if(why!=null)return Fail(why);
             if(!Ledger.TryDebit(Clock.Today,"展会摊位",Money.FromYuan(ExpoBoothFee(booth)),"季度展会4天 · "+ExpoBoothName(booth)+" · 含展务餐宿",
                 new LedgerAttribution(LedgerBusinessKind.Operating,shopId:shopId,propertyId:brandId,sourceEventId:brandId+":expo:"+NextBrandExpoDay+":booth")))return false;
             foreach(string p in products)BrandTake(shopId,p,100);

@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -30,17 +31,17 @@ namespace PCShopSell.Game.UI
             {
                 var body = window.Content;
                 var tabs = Ui.Row(body, 42, 8);
-                Ui.Tab(tabs, "公司登记", () => { listing = false; window.Rebuild(); }, !listing);
-                Ui.Tab(tabs, "上市受理", () => { listing = true; window.Rebuild(); }, listing);
+                Ui.Tab(tabs, GameText.Translate("公司登记"), () => { listing = false; window.Rebuild(); }, !listing, 284).name = "EnterpriseRegistrationTab";
+                Ui.Tab(tabs, GameText.Translate("上市受理"), () => { listing = true; window.Rebuild(); }, listing, 180).name = "EnterpriseListingTab";
                 if (listing)
                 {
                     var companies = S.Companies.ToArray();
                     if (S.DistrictAccessTier < 3)
                     {
-                        Line(body, "云庭开放后可在此办理上市。", 18, Ui.Warn);
+                        Line(body, GameText.Translate("云庭开放后可在此办理上市。"), 18, Ui.Warn);
                         return;
                     }
-                    if (companies.Length == 0) { Line(body, "请先办理公司登记。", 18, Ui.Dim); return; }
+                    if (companies.Length == 0) { Line(body, GameText.Translate("请先办理公司登记。"), 18, Ui.Dim); return; }
                     CompanyRecord company = companies.FirstOrDefault(c => c.BrandId == selectedCompany) ?? companies[0];
                     selectedCompany = company.BrandId;
                     if (companies.Length > 1)
@@ -55,30 +56,30 @@ namespace PCShopSell.Game.UI
 
                 var industries = Ui.Row(body, 41, 7);
                 foreach (string option in GameSession.BrandKinds)
-                    Ui.Tab(industries, GameSession.CompanyIndustryName(option), () =>
+                    Ui.Tab(industries, GameText.Translate(GameSession.CompanyIndustryName(option)), () =>
                     {
                         kind = option; selectedShops.Clear(); preselect = true; window.Rebuild();
-                    }, option == kind);
+                    }, option == kind, 186).name = "EnterpriseIndustry_" + option;
                 var existing = S.Companies.FirstOrDefault(x => x.BrandId == "brand:" + kind);
                 if (existing != null)
                 {
-                    Line(body, S.CompanyName(existing) + " · 已登记", 22, Ui.Good);
+                    Line(body, GameText.Format("{0} · 已登记",S.CompanyName(existing)), 22, Ui.Good);
                     CompanyButton(body, "查看公司", () => OpenRegisteredCompany(existing.BrandId));
                     return;
                 }
                 var columns = Ui.Row(body, -1, 9);
                 var eligibility = CompanyCard(columns, "登记资格", 1);
-                Para(eligibility, S.BrandQualificationText(kind), 17);
+                Para(eligibility, S.BrandQualificationText(kind,GameText.Render), 17);
                 string blocked = S.CompanyRegistrationBlocker(kind);
-                Line(eligibility, blocked ?? "已符合登记资格", 17, blocked == null ? Ui.Good : Ui.Warn);
+                Line(eligibility, GameText.Translate(blocked ?? "已符合登记资格"), 17, blocked == null ? Ui.Good : Ui.Warn);
                 var application = CompanyCard(columns, "公司资料", 1.15f);
-                var input = Ui.TextInput(application, name, "公司名称（2–16 字）", value => name = value);
+                var input = Ui.TextInput(application, name, GameText.Translate("公司名称（2–16 字）"), value => name = value);
                 Ui.Size(input, -1, 38);
                 var positions = Ui.Row(application, 38, 7);
                 foreach (string option in new[] { "quality", "value" })
-                    Ui.Tab(positions, option == "quality" ? "品质定位" : "实惠定位",
+                    Ui.Tab(positions, GameText.Translate(option == "quality" ? "品质定位" : "实惠定位"),
                         () => { position = option; window.Rebuild(); }, option == position);
-                Line(application, "划入公司的自营门店", 18, Ui.Accent);
+                Line(application, GameText.Translate("划入公司的自营门店"), 18, Ui.Accent);
                 var eligible = S.MyShops.Where(s => s.RetailKind == kind && S.CompanyOfShop(s) == null).ToArray();
                 if (preselect)
                 {
@@ -88,13 +89,13 @@ namespace PCShopSell.Game.UI
                 foreach (var shop in eligible)
                 {
                     bool selected = selectedShops.Contains(shop.Place.Id);
-                    Ui.Size(Ui.Button(application, (selected ? "✓ " : "＋ ") + S.ShopTitle(shop), () =>
+                    Ui.Size(Ui.Button(application, (selected ? "✓ " : "＋ ") + S.ShopTitle(shop,GameText.Render), () =>
                     {
                         if (!selectedShops.Add(shop.Place.Id)) selectedShops.Remove(shop.Place.Id);
                         window.Rebuild();
                     }, 16, Ui.SelectedButton(selected)), -1, 34);
                 }
-                if (eligible.Length == 0) Line(application, "暂无同业自营门店", 16, Ui.Dim);
+                if (eligible.Length == 0) Line(application, GameText.Translate("暂无同业自营门店"), 16, Ui.Dim);
                 CompanyButton(application, "确认登记", () =>
                 {
                     if (S.RegisterCompany(kind, input.text, position, selectedShops)) window.Rebuild();
@@ -106,25 +107,25 @@ namespace PCShopSell.Game.UI
         {
             if (company.ListedDay >= 0)
             {
-                Line(parent, S.CompanyName(company) + " · 已挂牌", 23, Ui.Good);
-                Line(parent, $"发行价 {Money.FromCents(company.ListingPriceCents)} · 总股本 {S.CompanyShareCapital(company):N0} 股", 18);
+                Line(parent, GameText.Format("{0} · 已挂牌",S.CompanyName(company)), 23, Ui.Good);
+                Line(parent, GameText.Format("发行价 {0} · 总股本 {1:N0} 股",Money.FromCents(company.ListingPriceCents),S.CompanyShareCapital(company)), 18);
                 CompanyButton(parent, "前往股市", OpenCityInvestments);
                 return;
             }
             var row = Ui.Row(parent, -1, 10);
             var checks = CompanyCard(row, "上市资格", 1);
             var (income, cost) = S.CompanyLastMonth(company);
-            Line(checks, $"实际营业门店　{S.CompanyShops(company).Count(s => !s.Sim.NotFitted)} 家", 18);
-            Line(checks, $"上个完整月净额　{income - cost}", 18);
-            Line(checks, $"周转金　{Money.FromCents(company.ReserveCents)} / 需 {S.CompanyCashRequirement(company)}", 18);
+            Line(checks, GameText.Format("实际营业门店 {0} 家",S.CompanyShops(company).Count(s => !s.Sim.NotFitted)), 18);
+            Line(checks, GameText.Format("上个完整月净额 {0}",income - cost), 18);
+            Line(checks, GameText.Format("周转金 {0} / 需 {1}",Money.FromCents(company.ReserveCents),S.CompanyCashRequirement(company)), 18);
             string blocker = S.CompanyListingBlocker(company);
-            Line(checks, blocker ?? "已满足上市资格", 17, blocker == null ? Ui.Good : Ui.Warn);
+            Line(checks, GameText.Translate(blocker ?? "已满足上市资格"), 17, blocker == null ? Ui.Good : Ui.Warn);
             var preview = CompanyCard(row, "系统发行方案", 1);
             var price = S.CompanyListingPrice(company);
-            Line(preview, $"每股 {price}　新发 {GameSession.CompanyPublicShares:N0} 股", 19);
-            Line(preview, $"挂牌总股本　{GameSession.CompanyTotalShares:N0} 股", 18);
-            Line(preview, $"公司到账　{price * GameSession.CompanyPublicShares}", 19);
-            Line(preview, "挂牌后　创始人 80%　机构认购 20%", 18);
+            Line(preview, GameText.Format("每股 {0} · 新发 {1:N0} 股",price,GameSession.CompanyPublicShares), 19);
+            Line(preview, GameText.Format("挂牌总股本 {0:N0} 股",GameSession.CompanyTotalShares), 18);
+            Line(preview, GameText.Format("公司到账 {0}",price * GameSession.CompanyPublicShares), 19);
+            Line(preview, GameText.Translate("挂牌后 · 创始人 80% · 机构认购 20%"), 18);
             CompanyProgress(preview, 80);
             CompanyButton(preview, "确认发行并挂牌", () => { if (S.ListCompany(company.BrandId)) window.Rebuild(); }, blocker, true);
         }

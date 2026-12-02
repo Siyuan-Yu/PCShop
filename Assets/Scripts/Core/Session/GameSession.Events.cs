@@ -1803,17 +1803,19 @@ namespace PCShopSell.Core.Session
 
         public bool IsChoiceEnabled(EventChoice c) => c.Enabled == null || c.Enabled(this);
 
-        public string EventActivityChoiceLabel(CityActivityDefinition definition, int index)
+        public string EventActivityChoiceLabel(CityActivityDefinition definition, int index,
+            Func<string, FormattableString, string> render = null)
         {
             string label = definition.Choices[index];
             if (definition.Id == "social_49" && index > 0)
-                return label + " · " + EventScript.AttributeHint(("智力", Player.Intelligence));
+                return PresentText(render, (FormattableString)$"{label} · 看智力（当前智力 {Player.Intelligence:0.#}）");
             if ((definition.Id == "social_69" && index == 5) || (definition.Id == "social_70" && index == 3))
             {
                 string person = OutdoorPeople[(definition.Id == "social_69" ? 69 : 70) - 61];
-                return label + " · " + EventScript.AttributeHint(("智力", Player.Intelligence), ("交情", Relation(person)));
+                return PresentText(render,
+                    (FormattableString)$"{label} · 看智力、交情（当前智力 {Player.Intelligence:0.#}、交情 {Relation(person):0.#}）");
             }
-            return label;
+            return PresentText(render, label);
         }
 
         /// <summary>结算事件选项。禁用或只供查看的选项不结算。结果通过 Popup 告诉玩家。</summary>

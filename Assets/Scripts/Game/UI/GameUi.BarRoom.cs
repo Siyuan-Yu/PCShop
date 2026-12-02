@@ -236,7 +236,7 @@ namespace PCShopSell.Game.UI
             var effects = Ui.Size(Ui.Label(layout, "", 16, color: Ui.Good), -1, 24);
             _barOrderReason = Ui.Size(Ui.Label(layout, "", 14, color: Ui.Warn), -1, 21);
             var orderButtons = Ui.Row(layout, 42);
-            if (_barNextDrink) Ui.Size(Ui.Button(orderButtons, "返回", () => { _barNextDrink = false; BuildBarMenu(); }, 17), 66, 42);
+            if (_barNextDrink) Ui.Size(Ui.Button(orderButtons, GameText.Translate("返回"), () => { _barNextDrink = false; BuildBarMenu(); }, 17), 66, 42);
             _barOrder = Ui.Size(Ui.Button(orderButtons, "", () =>
             {
                 var drink = _barDrinks[_barSelectedDrink];

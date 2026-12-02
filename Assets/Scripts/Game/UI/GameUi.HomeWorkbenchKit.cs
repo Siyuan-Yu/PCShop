@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,21 +24,21 @@ namespace PCShopSell.Game.UI
 
         /// <summary>纸面卡片上的暖炭标题。</summary>
         private static Text WbHeading(Transform parent, string text, int size = 22) =>
-            Bold(Ui.Size(Ui.Label(parent, text, size, TextAnchor.MiddleLeft, Ui.TextColor), -1, size * 1.5f));
+            Bold(Ui.Size(Ui.Label(parent, GameText.Translate(text), size, TextAnchor.MiddleLeft, Ui.TextColor), -1, size * 1.5f));
 
         private static Text Bold(Text t) { t.fontStyle = FontStyle.Bold; return t; }
 
         /// <summary>紧凑操作按钮：固定宽度、不撑满整行；放在行里靠左，尾部用 WbFlex 把剩余空间让出去。</summary>
         private static Button WbAction(Transform parent, string label, Action action, string name, float width = 150, bool primary = false, float height = 32)
         {
-            var b = Ui.Button(parent, label, action, 15, primary ? Ui.ButtonHot : Ui.ButtonBg);
+            var b = Ui.Button(parent, GameText.Translate(label), action, 15, primary ? Ui.ButtonHot : Ui.ButtonBg);
             b.name = name; Ui.Size(b, width, height, 0); return b;
         }
 
         /// <summary>入口行：左对齐文字 + 右侧小箭头，用于“点进去看详情”的入口，比整条金色按钮安静。</summary>
         private static Button WbLink(Transform parent, string label, Action action, string name, float height = 40)
         {
-            var b = Ui.Button(parent, label, action, 16, Ui.FlatBand);
+            var b = Ui.Button(parent, GameText.Translate(label), action, 16, Ui.FlatBand);
             b.name = name;
             var text = b.GetComponentInChildren<Text>();
             if (text != null) { text.alignment = TextAnchor.MiddleLeft; text.rectTransform.Anchor(0, 0, 1, 1, 14, 0, 34, 0); }
@@ -59,7 +60,7 @@ namespace PCShopSell.Game.UI
             var layout = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.padding = new RectOffset(8, 8, 1, 1); layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false; layout.childAlignment = TextAnchor.MiddleCenter;
-            Ui.Label(chip, text, Ui.SecondaryTextSize, TextAnchor.MiddleCenter, WbKindInk(kind)).horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Label(chip, GameText.Translate(text), Ui.SecondaryTextSize, TextAnchor.MiddleCenter, WbKindInk(kind)).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Size(chip, -1, 24, 0);
         }
 
@@ -76,7 +77,7 @@ namespace PCShopSell.Game.UI
         private static Text WbStat(Transform parent, string label, string value, Color? valueColor = null, int size = 16)
         {
             var row = Ui.Row(parent, size + 12, 8);
-            Ui.Size(Ui.Label(row, label, size, TextAnchor.MiddleLeft, WbDim), 0, -1, 1);
+            Ui.Size(Ui.Label(row, GameText.Translate(label), size, TextAnchor.MiddleLeft, WbDim), 0, -1, 1);
             var text = Ui.Label(row, value, size, TextAnchor.MiddleRight, valueColor ?? WbInk); text.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Size(text, -1, -1, 0);
             WbDivider(row);
@@ -88,7 +89,7 @@ namespace PCShopSell.Game.UI
         {
             var row = Ui.Row(parent, 24, 8); row.name = "Meter_" + label;
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            Ui.Size(Ui.Label(row, label, 17, TextAnchor.MiddleLeft, WbDim), 64, -1, 0);
+            Ui.Size(Ui.Label(row, GameText.Translate(label), 17, TextAnchor.MiddleLeft, WbDim), 84, -1, 0);
             var fill = Ui.Bar(row, (float)(value / Math.Max(1, max)), warn ? Ui.Warn : Ui.Accent, 0, 12);
             fill.name = "Value";
             var track = fill.rectTransform.parent;
@@ -107,7 +108,7 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < cells.Length; i++)
             {
                 Color ink = header ? WbDim : (inks != null && i < inks.Length && inks[i].a > 0 ? inks[i] : WbInk);
-                var text = Ui.Label(row, cells[i], header ? Ui.SecondaryTextSize : Ui.CompactButtonTextSize,
+                var text = Ui.Label(row, header ? GameText.Translate(cells[i]) : cells[i], header ? Ui.SecondaryTextSize : Ui.CompactButtonTextSize,
                     i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, ink);
                 text.horizontalOverflow = i == 0 ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
                 if (i == 0) Ui.Size(text, 0, -1, 1); else Ui.Size(text, widths[i - 1], -1, 0);

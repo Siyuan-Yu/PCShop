@@ -9,6 +9,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -33,10 +34,10 @@ namespace PCShopSell.Game.UI
             WbMeter(me,"饱腹",S.Player.Hunger,100);WbMeter(me,"心情",S.Player.Mood,100);WbMeter(me,"营养",S.Player.Nutrition,100);
             var skills=Ui.Row(me,34,8);
             foreach(var pair in new[]{("智力",S.Player.Intelligence),("魅力",S.Player.Charm),("动手",S.Player.Skill),("体能",S.Player.Stamina)})
-                Ui.Size(Ui.Label(skills,pair.Item1+"  "+pair.Item2,15,TextAnchor.MiddleCenter),0,32,1);
+                Ui.Size(Ui.Label(skills,GameText.Translate(pair.Item1)+"  "+pair.Item2,15,TextAnchor.MiddleCenter),0,32,1);
             var home=WbColumn(right,"WorkbenchHomeVehicle");Ui.Size(home,-1,150);WbHeading(home,"住处与载具");
-            WbText(home,S.HomeTitle+" · 周租 "+S.CurrentHomeRent+" · "+S.CurrentVehicle.Name,15);
-            Ui.Size(Ui.Button(home,"背包与家中物品",OpenBackpackPanel,16,Ui.ButtonSecondary),-1,36).name="WorkbenchBackpack";
+            WbText(home,GameText.Format("{0} · 周租 {1} · {2}",GameText.Translate(S.HomeTitle),S.CurrentHomeRent,GameText.Translate(S.CurrentVehicle.Name)),15);
+            Ui.Size(Ui.Button(home,GameText.Translate("背包与家中物品"),OpenBackpackPanel,16,Ui.ButtonSecondary),-1,36).name="WorkbenchBackpack";
             var schedule=WbColumn(right,"WorkbenchRecentSchedule");WbHeading(schedule,"近期日程");
             BuildWorkbenchActivityRows(schedule,false,true);
             WbLink(schedule,"全部日程",OpenSchedulePanel,"WorkbenchCalendar",32);
@@ -52,10 +53,10 @@ namespace PCShopSell.Game.UI
             Ui.Size(card, -1, 102);   // 固定高度：标题最多两行，再加一行说明
             Ui.Size(Ui.Panel(card, "TodoRail", accent), 5, 90, 0);
             var text = Ui.Rect(card, "TodoText"); Ui.VList(text, 1, 0); Ui.Size(text, -1, 86, 1);
-            Bold(Ui.Size(Ui.Label(text, title, 19), -1, 48));
-            if (!string.IsNullOrEmpty(detail)) Ui.Size(Ui.Label(text, detail, 15, TextAnchor.MiddleLeft, WbDim), -1, 24);
-            if (button != null && action != null) Ui.Size(Ui.Button(card, button, action, 16, !_wbTodoPrimary ? Ui.ButtonHot : Ui.ButtonSecondary), 104, 34, 0).name = name + "_Action";
-            else if (button != null) Ui.Size(Ui.Label(card, button, 14, TextAnchor.MiddleCenter, WbDim), 104, 34, 0);
+            Bold(Ui.Size(Ui.Label(text, GameText.Translate(title), 19), -1, 48));
+            if (!string.IsNullOrEmpty(detail)) Ui.Size(Ui.Label(text, GameText.Translate(detail), 15, TextAnchor.MiddleLeft, WbDim), -1, 30);
+            if (button != null && action != null) Ui.Size(Ui.Button(card, GameText.Translate(button), action, 16, !_wbTodoPrimary ? Ui.ButtonHot : Ui.ButtonSecondary), 132, 38, 0).name = name + "_Action";
+            else if (button != null) Ui.Size(Ui.Label(card, GameText.Translate(button), 14, TextAnchor.MiddleCenter, WbDim), 132, 38, 0);
             if (button != null && action != null) _wbTodoPrimary = true;
         }
         private void GoWorkbenchStock(string id, bool shortMode)
@@ -124,7 +125,7 @@ namespace PCShopSell.Game.UI
                 string id = activity.Id;
                 WbTodo(list, "日程 · " + new PCShopSell.Core.Time.GameTimestamp(activity.ScheduledStart), "已安排", Ui.Good, "查看", () => OpenCityActivityDetail(id), "WorkbenchUpcoming_" + id); count++;
             }
-            if (count == 0) { var empty = Ui.Label(list, "今天没有待处理事项", 20, TextAnchor.MiddleCenter, WbDim); Ui.Size(empty, -1, 96); Ui.Size(Ui.Label(list, "出现需要你处理的事件、到期借款、缺货门店时会列在这里。", 14, TextAnchor.MiddleCenter, WbDim), -1, 24); }
+            if (count == 0) { var empty = Ui.Label(list, GameText.Translate("今天没有待处理事项"), 20, TextAnchor.MiddleCenter, WbDim); Ui.Size(empty, -1, 96); Ui.Size(Ui.Label(list, GameText.Translate("出现需要你处理的事件、到期借款、缺货门店时会列在这里。"), 14, TextAnchor.MiddleCenter, WbDim), -1, 48); }
         }
 
         // ---------- 经营 ----------
@@ -141,21 +142,23 @@ namespace PCShopSell.Game.UI
         {
             var row=Ui.Row(parent,-1,16);Ui.Size(row).GetComponent<LayoutElement>().flexibleHeight=1;
             var shops=WbColumn(row,"WorkbenchShopSelector");Ui.Size(shops,280,-1,0);
-            WbHeading(shops,"我的门店 · "+S.MyShops.Count+" 家");
-            var all=Ui.Size(Ui.Button(shops,"全部门店 · 总览",()=>{_workbenchShop="";w.RequestRebuild();},18,Ui.ButtonBg),-1,48);
+            WbHeading(shops,GameText.Format("我的门店 · {0} 家",S.MyShops.Count));
+            var all=Ui.Size(Ui.Button(shops,GameText.Translate("全部门店 · 总览"),()=>{_workbenchShop="";w.RequestRebuild();},18,Ui.ButtonBg),-1,48);
             all.name="WorkbenchShop_all";if(string.IsNullOrEmpty(_workbenchShop))Ui.FlatBorder(all.image,Ui.SelectionEdge,1.5f);
             var list=WbScroll(shops,"WorkbenchShopList");
             foreach(var group in S.MyShops.GroupBy(x=>x.Place.StreetId))
             {
-                Ui.Size(Bold(Ui.Label(list,S.City.StreetName(group.Key)+" · "+group.Count()+" 家",15)), -1,30);
+                Ui.Size(Bold(Ui.Label(list,GameText.Format("{0} · {1} 家",GameText.Translate(S.City.StreetName(group.Key)),group.Count()),15)), -1,30);
                 foreach(var shop in group)
                 {
                     var target=shop; bool selected=_workbenchShop==shop.Place.Id;
                     var button=Ui.Size(Ui.Button(list,"",()=>{_workbenchShop=target.Place.Id;w.RequestRebuild();},17),-1,112);
                     button.name="WorkbenchShop_"+shop.Place.Id;
                     var label=button.GetComponentInChildren<Text>();label.alignment=TextAnchor.MiddleLeft;
-                    label.text="<b>"+S.ShopTitle(shop)+"</b>\n<size=15>"+(shop.Sim.IsOpen?"营业中":"休息")
-                        +(!S.IsOwnedVenue(shop.Place)&&WbStockCount(shop)==0?"  · 缺货":"")+(!S.Employees.Any(e=>e.Shop==shop)?"  · 无人值守":"")+"\n今日 "+S.GetCityFinance(S.Clock.Today,S.Clock.Today,shop.Place.Id).Sales+"</size>";
+                    label.text="<b>"+S.ShopTitle(shop,GameText.Render)+"</b>\n<size=15>"+GameText.Translate(shop.Sim.IsOpen?"营业中":"休息")
+                        +(!S.IsOwnedVenue(shop.Place)&&WbStockCount(shop)==0?"  · "+GameText.Translate("缺货"):"")
+                        +(!S.Employees.Any(e=>e.Shop==shop)?"  · "+GameText.Translate("无人值守"):"")
+                        +"\n"+GameText.Format("今日 {0}",S.GetCityFinance(S.Clock.Today,S.Clock.Today,shop.Place.Id).Sales)+"</size>";
                     if(selected)Ui.FlatBorder(button.image,Ui.SelectionEdge,1.5f);
                 }
             }
@@ -346,7 +349,7 @@ namespace PCShopSell.Game.UI
         private static void WbStripCard(Transform parent, string head, string value, Color? color = null)
         {
             var card = Ui.FlatPanel(parent, "Strip_" + head).rectTransform; Ui.VList(card, 0, 8); Ui.Size(card, -1, 62, 1);
-            Ui.Size(Ui.Label(card, head, 14, TextAnchor.MiddleLeft, WbDim), -1, 18);
+            Ui.Size(Ui.Label(card, GameText.Translate(head), 14, TextAnchor.MiddleLeft, WbDim), -1, 23);
             var text = Ui.Label(card, value, 21, TextAnchor.MiddleLeft, color ?? WbInk); text.fontStyle = FontStyle.Bold; Ui.Size(text, -1, 32);
         }
 
@@ -392,12 +395,15 @@ namespace PCShopSell.Game.UI
             foreach (var group in stores.GroupBy(store => store.Shop.Place.StreetId ?? "").OrderBy(g => S.City.StreetName(g.Key)))
             {
                 var totals = group.Select(store => store.Finance).ToArray();
-                WbGroupBar(list, "WorkbenchReportStreet_" + group.Key, S.City.StreetName(group.Key), group.Count() + " 家 · 销售 " + Money.FromCents(totals.Sum(t => t.Sales.Cents)) + " / 净额 " + Money.FromCents(totals.Sum(t => t.OperatingNet.Cents)), null);
+                WbGroupBar(list, "WorkbenchReportStreet_" + group.Key, GameText.Translate(S.City.StreetName(group.Key)),
+                    GameText.Format("{0} 家 · 销售 {1} / 净额 {2}", group.Count(), Money.FromCents(totals.Sum(t => t.Sales.Cents)),
+                        Money.FromCents(totals.Sum(t => t.OperatingNet.Cents))), null);
                 WbTable(list, new[] { "门店", "销售", "支出", "净额" }, widths, true);
                 foreach (var (shop, result) in group)
                 {
                     string shopId = shop.Place.Id; bool open = _workbenchReportShop == shopId;
-                    var line = WbTable(list, new[] { (open ? "▾  " : "▸  ") + S.ShopTitle(shop) + (shop.Sim.IsOpen ? "" : " · 休息"), result.Sales.ToString(), result.OperatingOut.ToString(), result.OperatingNet.ToString() }, widths, false,
+                    var line = WbTable(list, new[] { (open ? "▾  " : "▸  ") + S.ShopTitle(shop,GameText.Render)
+                        + (shop.Sim.IsOpen ? "" : " · " + GameText.Translate("休息")), result.Sales.ToString(), result.OperatingOut.ToString(), result.OperatingNet.ToString() }, widths, false,
                         new[] { default(Color), default(Color), default(Color), result.OperatingNet.IsNegative ? Ui.FlatDown : Ui.FlatUp }, 32);
                     line.name = "WorkbenchReportShop_" + shopId;
                     var lineImage = line.gameObject.AddComponent<Image>();
@@ -409,7 +415,7 @@ namespace PCShopSell.Game.UI
                     if (open) BuildWorkbenchShopLedger(list, shop, range.from, range.to);
                 }
             }
-            Ui.Size(Ui.Label(report, "现金净额反映经营收付，不等于库存销售利润。", 13, TextAnchor.MiddleLeft, WbDim), -1, 20);
+            Ui.Size(Ui.Label(report, GameText.Translate("现金净额反映经营收付，不等于库存销售利润。"), 13, TextAnchor.MiddleLeft, WbDim), -1, 38);
             var market = WbColumn(row, "WorkbenchCategoryPrices"); WbHeading(market, "品类进货行情");
             var prices = WbScroll(market, "WorkbenchCategoryPriceList");
             var kinds = S.MyShops.Select(s => s.RetailKind).Concat(new[] { "clothing", "models", "computer" }).Distinct().Where(k => S.WorkbenchPrices(k).Length > 0).ToArray();
@@ -421,7 +427,7 @@ namespace PCShopSell.Game.UI
                 var head = Ui.Row(prices, 40, 10); head.name = "WorkbenchPrice_" + id;
                 var rowImage = head.gameObject.AddComponent<Image>(); rowImage.color = new Color(0, 0, 0, 0);
                 var rowClick = head.gameObject.AddComponent<Button>(); rowClick.targetGraphic = rowImage; rowClick.onClick.AddListener(() => OpenWorkbenchPriceHistory(id));
-                Ui.Size(Ui.Label(head, RetailShopTypes.Name(id), 16, TextAnchor.MiddleLeft), 0, -1, 1);
+                Ui.Size(Ui.Label(head, GameText.Translate(RetailShopTypes.Name(id)), 16, TextAnchor.MiddleLeft), 0, -1, 1);
                 Ui.Size(WbPriceGraph(head, history, 26), 84, 26, 0);
                 string changeText = change.HasValue ? change.Value.ToString("+0.0;-0.0;0.0") + "%" : "—";
                 var changeLabel = Ui.Label(head, changeText, 15, TextAnchor.MiddleRight, change.HasValue ? Ui.ChangeColor(change.Value, .05) : WbDim); changeLabel.raycastTarget = false;

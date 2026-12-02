@@ -62,6 +62,8 @@ namespace PCShopSell.Core.Session
     public sealed class RaceSettlement
     {
         public string Track, Vehicle, Extra, EventTitle;
+        public FormattableString ExtraCopy;
+        public string ExtraAfterCopy;
         public RaceMeeting Meeting;
         public bool Practice, Abandoned, PersonalBest;
         public int Position, Competitors, Collisions;

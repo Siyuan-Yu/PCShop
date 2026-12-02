@@ -31,24 +31,24 @@ namespace PCShopSell.Game.UI
                 var content = sheet.rectTransform;
                 Ui.VList(content, 6, 18);
                 Ui.Trim(content, "ContractPaperEdge", Ui.FlatWellEdge, 2);
-                var heading = Ui.Label(content, title, 32, TextAnchor.MiddleCenter);
+                var heading = Ui.Label(content, GameText.Translate(title), 32, TextAnchor.MiddleCenter);
                 heading.fontStyle = FontStyle.Bold;
                 Ui.Size(heading, -1, 42);
-                Ui.Size(Ui.Label(content, S.InAgency ? S.CurrentPlace.Name + "经办" : "房产中介经办",
+                Ui.Size(Ui.Label(content, S.InAgency ? GameText.Format("{0}经办", LocalizedPlaceTitle(S.CurrentPlace.Id)) : GameText.Translate("房产中介经办"),
                     15, TextAnchor.MiddleCenter, Ui.Dim), -1, 22);
                 Ui.Size(Ui.Panel(content, "ContractRule", Ui.FlatButtonEdge), -1, 1);
 
                 var columns = Ui.Row(content, -1, 18);
                 var subject = Ui.Size(Ui.Rect(columns, "ContractSubject"), 0, -1, 1);
                 Ui.VList(subject, 4, 0);
-                Line(subject, purchase ? "购买标的" : "租赁标的", 18, Ui.Accent);
+                Line(subject, GameText.Translate(purchase ? "购买标的" : "租赁标的"), 18, Ui.Accent);
                 var propertyName = Para(subject, property, 23);
                 propertyName.fontStyle = FontStyle.Bold;
                 Para(subject, details, 16, Ui.Dim);
 
                 var fees = Ui.Size(Ui.Rect(columns, "ContractFees"), 0, -1, 1);
                 Ui.VList(fees, 4, 0);
-                Line(fees, purchase ? "购买费用" : "首次应付", 18, Ui.Accent);
+                Line(fees, GameText.Translate(purchase ? "购买费用" : "首次应付"), 18, Ui.Accent);
                 buildFees(fees);
 
                 warning?.Invoke(content);
@@ -56,10 +56,10 @@ namespace PCShopSell.Game.UI
                 var amounts = Ui.Row(content, 55, 10);
                 var payable = Ui.Size(Ui.Rect(amounts, "ContractPayment"), 0, -1, 1);
                 Ui.VList(payable, 0, 0);
-                Line(payable, due.IsNegative ? "本次净退回" : "本次实付", 17, Ui.TextColor);
-                Line(payable, due.Abs().ToString(), 26, Ui.Good).fontStyle = FontStyle.Bold;
-                string balanceLabel = due.IsPositive ? "付款后余额" : "结算后余额";
-                var balance = Ui.Label(amounts, $"{balanceLabel}  {S.Ledger.Balance - due}", 18,
+                Line(payable, GameText.Translate(due.IsNegative ? "本次净退回" : "本次实付"), 17, Ui.TextColor);
+                Line(payable, GameText.Amount(due.Abs()), 26, Ui.Good).fontStyle = FontStyle.Bold;
+                string balanceLabel = GameText.Translate(due.IsPositive ? "付款后余额" : "结算后余额");
+                var balance = Ui.Label(amounts, balanceLabel + "  " + GameText.Amount(S.Ledger.Balance - due), 18,
                     TextAnchor.LowerRight, Ui.TextColor);
                 balance.fontStyle = FontStyle.Bold;
                 Ui.Size(balance, 240, -1);
@@ -69,28 +69,28 @@ namespace PCShopSell.Game.UI
                 if (blocker != null) Para(content, blocker, 16, Ui.Warn);
                 referral?.Invoke(content);
                 Ui.Size(Ui.Panel(content, "SignatureRule", Ui.FlatButtonEdge), -1, 1);
-                Line(content, purchase ? "买受人签名" : "承租人签名", 17, Ui.Accent);
+                Line(content, GameText.Translate(purchase ? "买受人签名" : "承租人签名"), 17, Ui.Accent);
                 var signing = Ui.Row(content, 60, 12);
                 var signatureBox = Ui.Size(Ui.Rect(signing, "ContractSignature"), 330, 60);
                 Ui.Panel(signatureBox, "SignatureLine", Ui.FlatButtonEdge).rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -1);
-                var pending = Ui.Label(signatureBox, "待签署", 15, TextAnchor.LowerLeft, Ui.Dim);
+                var pending = Ui.Label(signatureBox, GameText.Translate("待签署"), 15, TextAnchor.LowerLeft, Ui.Dim);
                 pending.rectTransform.Fill(4);
                 var mask = Ui.Rect(signatureBox, "SignatureReveal").Fill(2).gameObject.AddComponent<RectMask2D>();
                 var signature = SignatureLabel(mask.transform, S.Identity.Name);
                 signature.rectTransform.Fill();
                 signature.enabled = false;
-                var stamp = Ui.Label(signing, "已签约", 21, TextAnchor.MiddleLeft, Ui.Warn);
+                var stamp = Ui.Label(signing, GameText.Translate("已签约"), 21, TextAnchor.MiddleLeft, Ui.Warn);
                 stamp.fontStyle = FontStyle.Bold;
                 stamp.gameObject.SetActive(false);
 
                 var actions = Ui.Row(contract.Content, 44, 10);
-                var back = Ui.Size(Ui.Button(actions, "再看看", () =>
+                var back = Ui.Size(Ui.Button(actions, GameText.Translate("再看看"), () =>
                 {
                     contract.Close();
                     if (!submitted) SoundFx.Play(Sfx.Cancel);
                 }, 18, Ui.ButtonSecondary), 176, 44);
                 Button confirm = null;
-                confirm = Ui.Size(Ui.Button(actions, due.IsPositive ? "确认签约并付款" : "确认签约并结算", () =>
+                confirm = Ui.Size(Ui.Button(actions, GameText.Translate(due.IsPositive ? "确认签约并付款" : "确认签约并结算"), () =>
                 {
                     if (submitted || blocker != null) return;
                     submitted = true;
@@ -102,7 +102,7 @@ namespace PCShopSell.Game.UI
                     SoundFx.Play(Sfx.Confirm);
                     if (contract.Closed) return;
                     back.interactable = confirm.interactable = false;
-                    balance.text = $"{balanceLabel}  {S.Ledger.Balance}";
+                    balance.text = balanceLabel + "  " + GameText.Amount(S.Ledger.Balance);
                     pending.gameObject.SetActive(false);
                     signature.enabled = true;
                     var reveal = NewUiReveal();
@@ -110,7 +110,7 @@ namespace PCShopSell.Game.UI
                     {
                         mask.padding = Vector4.zero;
                         stamp.gameObject.SetActive(true);
-                        back.GetComponentInChildren<Text>().text = "完成";
+                        back.GetComponentInChildren<Text>().text = GameText.Translate("完成");
                         back.interactable = true;
                         return;
                     }

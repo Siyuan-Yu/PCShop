@@ -103,7 +103,7 @@ namespace PCShopSell.Game.UI
                 regular ? new Color32(232, 196, 106, 255) : greeted ? new Color32(207, 224, 207, 255) : new Color32(212, 222, 232, 255),
                 regular ? Ui.Accent : greeted ? Ui.Good : new Color32(58, 80, 104, 255));
             if (!string.IsNullOrEmpty(ctx.Badge)) DialoguePill(identity, ctx.Badge, 18, new Color32(220, 232, 214, 255), Ui.Good);
-            string jobText = GameText.Translate(role);
+            string jobText = ProfileRoleText(role);
             if (S.IsPlayerPartner(speaker)) jobText += " · " + GameText.Translate("你的伴侣");
             var job = Ui.Label(identity, jobText, 18, color: Ui.Dim);
             job.verticalOverflow = VerticalWrapMode.Truncate;

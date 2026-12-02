@@ -210,19 +210,23 @@ namespace PCShopSell.Core.Session
             int blockedTier = BlockedDistrictOnTrip(route);
             return blockedTier > 0 ? $"赴约路线经过尚未开放的{DistrictName(blockedTier)}片区" : null;
         }
-        public string CityActivityBlocker(string definitionId,IEnumerable<string> persons,long start,bool approveEmployee=false)
-            => CityActivityBlockerAt(definitionId, persons, start, approveEmployee, null);
+        public string CityActivityBlocker(string definitionId, IEnumerable<string> persons, long start, bool approveEmployee = false,
+            Func<string, FormattableString, string> render = null) =>
+            CityActivityBlockerAt(definitionId, persons, start, approveEmployee, null, render);
         private string CityActivityRacingAccessBlocker(string definitionId) =>
             definitionId is "race_watch" or "social_43" or "race_night" ? RacingAccessBlocker : null;
-        private string CityActivityBlockerAt(string definitionId,IEnumerable<string> persons,long start,bool approveEmployee,string venueId)
+        private string CityActivityBlockerAt(string definitionId, IEnumerable<string> persons, long start, bool approveEmployee, string venueId,
+            Func<string, FormattableString, string> render = null)
         {
             var def=CityLifeCatalog.Activity(definitionId)?.AtVenue(venueId);
             if(def==null||!City.HasPlace(def.VenueId))return "找不到活动或实际场所";
-            return CityActivityBlockerForVenue(def, persons, start, approveEmployee, City.GetPlace(def.VenueId));
+            return CityActivityBlockerForVenue(def, persons, start, approveEmployee, City.GetPlace(def.VenueId), render: render);
         }
         private string CityActivityBlockerForVenue(CityActivityDefinition def, IEnumerable<string> persons, long start,
-            bool approveEmployee, Place venue, int? playerTravel = null, bool startOnSite = false)
+            bool approveEmployee, Place venue, int? playerTravel = null, bool startOnSite = false,
+            Func<string, FormattableString, string> render = null)
         {
+            string Copy(FormattableString template) => render == null ? template.ToString() : render(template.ToString(), template);
             string definitionId = def.Id;
             if (CityActivityRacingAccessBlocker(definitionId) is string racingBlocker) return racingBlocker;
             if (def.Id == "race_night" && (start % 1440 < 19 * 60 || start % 1440 + def.Minutes > 23 * 60)) return "夜骑集合时间为 19:00–21:30";
@@ -243,7 +247,7 @@ namespace PCShopSell.Core.Session
             if (ids.Length > 1 && CityLifeCatalog.LeisureAt(venue.Id) is LeisureGame.Poker or LeisureGame.Billiards)
                 return "本场只约一位同行者。";
             if(ids.Length>5)return "一个活动最多六人（含玩家）";
-            if(IsOwnedVenue(venue)&&ids.Length+1>VenueCapacity(venue))return "该场地最多容纳 "+VenueCapacity(venue)+" 人（含玩家），请减少同行人数";
+            if(IsOwnedVenue(venue)&&ids.Length+1>VenueCapacity(venue))return Copy($"该场地最多容纳 {VenueCapacity(venue)} 人（含玩家），请减少同行人数");
             long end=start+def.Minutes;
             int routeMinutes = startOnSite ? 0 : playerTravel ?? CityTravelMinutes(venue);
             int travel = startOnSite ? 0 : CityActivityTravelReserve(venue, ids, start, routeMinutes);
@@ -264,11 +268,11 @@ namespace PCShopSell.Core.Session
                 if (startOnSite)
                 {
                     if (WalkInVenueCompanionBlocker(id, def) is string unavailable)
-                        return (CityPerson(id)?.Name ?? "同行者") + "：" + unavailable;
+                        return Copy($"{CityPerson(id)?.Name ?? "同行者"}：{unavailable}");
                     continue;
                 }
                 var p=CityPersonState(id);if(p==null)return "尚未认识或无法联系该人物";
-                if (RaceInviteOverlaps(id, occupiedFrom, occupiedUntil)) return CityPerson(id)?.Name + "已约好参加这段时间的比赛";
+                if (RaceInviteOverlaps(id, occupiedFrom, occupiedUntil)) return Copy($"{CityPerson(id)?.Name}已约好参加这段时间的比赛");
                 var route=PlanCityRoute(p,venue.Id,Clock.Now.TotalMinutes,start-3);if(route==null)return "人物到场路线不可达";
                 var row=Employees.FirstOrDefault(e=>PersonIdOf(e.Person)==id);
                 int personTravel=CityPersonActivityTravel(p,venue,start);
@@ -283,7 +287,7 @@ namespace PCShopSell.Core.Session
                     || def.EventOnly && p.WorkPlaceId == venue.Id;
                 // An outing at the person's workplace needs no commute between the outing and their shift.
                 int workTravel = p.WorkPlaceId == venue.Id ? 0 : personTravel;
-                if(row==null&&!hostedActivity&&!OnsiteWorkingMeeting(def.Id,id)&&!definitionId.StartsWith("expo_")&&p.WorkPlaceId!=null&&d!=null&&AuthoredCityWorkOverlaps(p,start-workTravel,end+workTravel))return d.Name+"届时还在工作，建议下班后再约";
+                if(row==null&&!hostedActivity&&!OnsiteWorkingMeeting(def.Id,id)&&!definitionId.StartsWith("expo_")&&p.WorkPlaceId!=null&&d!=null&&AuthoredCityWorkOverlaps(p,start-workTravel,end+workTravel))return Copy($"{d.Name}届时还在工作，建议下班后再约");
                 if(route.ArriveMinute>start+15)return "对方按真实路线来不及在宽限内到达，请晚一点预约";
             }
             int seats=_cityActivities.Where(a=>a.Active&&a.VenueId==venue.Id&&start<a.ScheduledStart+a.Duration&&end>a.ScheduledStart).Sum(a=>a.Participants.Length+1);
@@ -292,8 +296,9 @@ namespace PCShopSell.Core.Session
         public string CityActivityContactBlocker(string definitionId, string personId) =>
             IsCommunityLeadInvitation(definitionId, personId) ? RemoteConversationBlocker(personId) : CityInviteBlocker(personId);
 
-        public string CityActivityInvitationBlocker(string definitionId, string personId, long start, bool approveEmployee) =>
-            CityActivityContactBlocker(definitionId, personId) ?? CityActivityBlocker(definitionId, new[] { personId }, start, approveEmployee);
+        public string CityActivityInvitationBlocker(string definitionId, string personId, long start, bool approveEmployee,
+            Func<string, FormattableString, string> render = null) =>
+            CityActivityContactBlocker(definitionId, personId) ?? CityActivityBlocker(definitionId, new[] { personId }, start, approveEmployee, render);
 
         public CityActivity ScheduleCityActivityInvitation(string definitionId, string personId, long start, bool approveEmployee)
         {
@@ -574,7 +579,11 @@ namespace PCShopSell.Core.Session
                     CancelLockedCityAppointment(a, now);
                     continue;
                 }
-                if(!a.Reminder && now>=a.ScheduledStart-Math.Max(30,CityTravelMinutes(venue))) {a.Reminder=true;Say("日程提醒："+def.Name+"，请实际前往"+venue.Name+"。");}
+                if(!a.Reminder && now>=a.ScheduledStart-Math.Max(30,CityTravelMinutes(venue))) {
+                    a.Reminder = true;
+                    object activityName = (object)VenueActivityNameCopy(def) ?? def.Name;
+                    SayFormatted($"日程提醒：{activityName}，请实际前往{venue.Name}。");
+                }
                 if (a.State!=CityActivityPhase.Running && CurrentPlace==venue) PrepareVenueCompanions(venue);
                 bool participantsReady=true;
                 if(CurrentPlace==venue&&a.PlayerVenueRoute==null&&now>=a.ScheduledStart-CityArrivalWindowMinutes)a.PlayerVenueRoute=CityActivityLocalRoute(a,PlayerPosition,0,now);
@@ -688,7 +697,7 @@ namespace PCShopSell.Core.Session
                     else if (IsDrinkTasting(a))
                         Say($"开始{def.Name}。三杯尝完后，统一结算 {a.Duration} 分钟。");
                     else if (IsManualPlayActivity(a))
-                        Say($"开始{serviceTitle}。操作时暂停游戏时间，结束后结算。");
+                        SayFormatted($"开始{(object)VenueServiceNameCopy(def) ?? serviceTitle}。操作时暂停游戏时间，结束后结算。");
                     else if (!IsBarWalkIn(a))
                         Say("开始"+serviceTitle+"："+def.StartText+"。世界时间和后台经营正常继续。");
                 }
@@ -822,7 +831,12 @@ namespace PCShopSell.Core.Session
             }
             OnCityActivityChoice(a,choice);
             detail = outdoorReply ?? FishingInvitationChoiceReply(a, choice) ?? SocialBatchChoiceReply(a, choice);
-            if (detail == null && choice < def.ServiceCount) detail = def.Choices[choice] + "：" + CityActivityMidText(a);
+            if (detail == null && choice < def.ServiceCount)
+            {
+                string progress = CityActivityMidText(a);
+                if (!string.IsNullOrEmpty(progress))
+                    detail = PresentText(NoticeRenderer, (FormattableString)$"{def.Choices[choice]}：{progress}");
+            }
             return true;
         }
         public bool CancelCityActivity(string id,bool early=false)
@@ -999,7 +1013,7 @@ namespace PCShopSell.Core.Session
                 a.SettlementSummary=string.Join("\n",lines);
                 CityActivitySettled?.Invoke(a.Id);
             }
-            Say(reason+"；你仍在当前场所，可回店、回家或继续逛。");
+            SayFormatted($"{reason}；你仍在当前场所，可回店、回家或继续逛。");
         }
 
         private void ReleaseCityActivityPerson(CityPersonState person, long now)

@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -36,36 +38,36 @@ namespace PCShopSell.Game.UI
         private void BuildCommunityMcn(Window w,PCShopSell.Core.World.Place place)
         {
             bool here=S.CurrentPlace==place;
-            Line(w.Content,"桥东 · 创作者介绍 · 09:00—18:00",21,Ui.Accent);
-            if(here&&BusinessUnlocked)Ui.Size(Ui.Button(w.Content,S.HasMcn?"管理自办MCN工作室":"筹办自己的MCN工作室",()=>OpenBusinessSection(4),17),-1,36);
-            Para(w.Content,"选好公司和主播。付介绍费后收到业务名片，可以联系本人洽谈。",17);
+            Line(w.Content,GameText.Translate("桥东 · 创作者介绍 · 09:00—18:00"),21,Ui.Accent);
+            if(here&&BusinessUnlocked)Ui.Size(Ui.Button(w.Content,GameText.Translate(S.HasMcn ? "管理自办MCN工作室" : "筹办自己的MCN工作室"),()=>OpenBusinessSection(4),17),-1,36);
+            Para(w.Content,GameText.Translate("选好公司和主播。付介绍费后收到业务名片，可以联系本人洽谈。"),17);
             var agencies = Ui.Row(w.Content, 36, 6);
             foreach (var company in BrandAgency.All)
             {
                 var agency = company;
-                Ui.Size(Ui.Button(agencies, agency.Name, () => { _mcnAgencyId = agency.Id; w.Rebuild(); },
+                Ui.Size(Ui.Button(agencies, GameText.Translate(agency.Name), () => { _mcnAgencyId = agency.Id; w.Rebuild(); },
                     17, Ui.SelectedButton(_mcnAgencyId == agency.Id)), -1, 36, 1);
             }
             var selected = BrandAgency.Get(_mcnAgencyId) ?? BrandAgency.All[0];
-            Line(w.Content, selected.Specialty + " · " + selected.Description, 16, Ui.Dim);
+            Line(w.Content, GameText.Translate(selected.Specialty) + " · " + GameText.Translate(selected.Description), 16, Ui.Dim);
             if(!here)
             {
                 string blocker=S.DistrictAccessBlocker(place);
-                if(blocker!=null)Para(w.Content,blocker,17,Ui.Dim);
-                Ui.Size(Ui.Button(w.Content,"前往"+selected.Name+" · 桥东联合接待处",()=>{CloseAllWindows();S.BeginCityTravel(place.Id);},18,Ui.ButtonHot,blocker==null),-1,42);
+                if (blocker != null) Para(w.Content, GameText.Translate(blocker),17,Ui.Dim);
+                Ui.Size(Ui.Button(w.Content,GameText.Format("前往{0} · 桥东联合接待处", GameText.Translate(selected.Name)),()=>{CloseAllWindows();S.BeginCityTravel(place.Id);},18,Ui.ButtonHot,blocker==null),-1,42);
             }
             var list=Ui.Scroll(w.Content,520);
             foreach(string person in KolMarket.All.Select(p=>p.Id).Concat(GameSession.BrandPeople).Distinct()
                 .Where(p => BrandAgency.ForPerson(p).Id == selected.Id))
             {
-                string id=person;string name=S.CityPerson(id)?.Name??id;
+                string id=person;string name=GameText.Translate(S.CityPerson(id)?.Name) ?? id;
                 var card = BrandCard(list, "");
                 var header = Ui.Row(card, 80, 10);
                 KolAvatar(header, id, 60, 80);
-                Line(header, name + " · " + (KolMarket.Get(id)?.Topic ?? Creators.Get(id)?.Style ?? S.CityPerson(id)?.Interest), 19, Ui.Accent);
+                Line(header, name + " · " + GameText.Translate(KolMarket.Get(id)?.Topic ?? Creators.Get(id)?.Style ?? S.CityPerson(id)?.Interest), 19, Ui.Accent);
                 if(S.IsMet(id))
                 {
-                    Ui.Size(Ui.Button(card, S.CitySamePlace(id) ? "已存名片 · 当面交谈" : "已存名片 · 打电话",
+                    Ui.Size(Ui.Button(card, GameText.Translate(S.CitySamePlace(id) ? "已存名片 · 当面交谈" : "已存名片 · 打电话"),
                         () => OpenPersonDialogue(id, parent: w, remote: !S.CitySamePlace(id)),
                         17), -1, 38).name = "McnContact_" + id;
                     continue;
@@ -74,17 +76,17 @@ namespace PCShopSell.Game.UI
                 if(appointment!=null)
                 {
                     string why=S.McnExchangeBlocker(id);
-                    Para(card, why ?? "对方已到场，可以完成此前约好的介绍。", 17, Ui.Good);
-                    if (why != null) Para(card, "预计到场还需 " + Math.Max(0, appointment.Arrival - S.Clock.Now.TotalMinutes) + " 分钟。", 15, Ui.Dim);
-                    Ui.Size(Ui.Button(card, "见面介绍 · 交换业务名片", () => { S.ExchangeMcnContact(id); w.Rebuild(); }, 17, Ui.ButtonBg, why == null), -1, 38);
+                    Para(card, GameText.Translate(why ?? "对方已到场，可以完成此前约好的介绍。"), 17, Ui.Good);
+                    if (why != null) Para(card, GameText.Format("预计到场还需 {0} 分钟。", Math.Max(0, appointment.Arrival - S.Clock.Now.TotalMinutes)), 15, Ui.Dim);
+                    Ui.Size(Ui.Button(card, GameText.Translate("见面介绍 · 交换业务名片"), () => { S.ExchangeMcnContact(id); w.Rebuild(); }, 17, Ui.ButtonBg, why == null), -1, 38);
                 }
                 else
                 {
                     string why=S.McnIntroductionBlocker(id);
-                    if (here && why != null) Para(card, why, 16, Ui.Dim);
-                    string fee = S.McnIntroductionFee(id).ToString("N0");
-                    Ui.Size(Ui.Button(card, "安排介绍 · ¥" + fee, () =>
-                        ConfirmBusiness("安排介绍", "支付 ¥" + fee + " 取得" + name + "的业务名片。",
+                    if (here && why != null) Para(card, GameText.Translate(why), 16, Ui.Dim);
+                    var fee = Money.FromYuan(S.McnIntroductionFee(id));
+                    Ui.Size(Ui.Button(card, GameText.Format("安排介绍 · {0}", fee), () =>
+                        ConfirmBusiness("安排介绍", GameText.Format("支付 {0} 取得{1}的业务名片。", fee, name),
                             () => { S.RequestMcnIntroduction(id); w.Rebuild(); }), 17, Ui.ButtonBg, why == null), -1, 38)
                         .name = "McnIntroduce_" + id;
                 }

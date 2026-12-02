@@ -1,5 +1,7 @@
 # PCShopSell（工作名）
 
+[游戏八语本地化](185-game-localization-2026-12-02.md)记录剧情、人物、随机事件、经营子页、场景文字和成就的覆盖范围、文案入口与验证方法。
+
 2026-12-02 的[主分支交付](188-main-delivery-2026-12-02.md)汇总开场新配乐、创意工坊入口、开店教学、睡眠导航、经济报表和本地构建记录。
 
 2026-11-18：已生成 Intel／Apple Silicon 通用 Mac 本地包，并修正加载阶段 Unity 的“No cameras rendering”叠字；见[Mac 构建与加载相机](135-macos-build-and-loading-camera-2026-11-18.md)。

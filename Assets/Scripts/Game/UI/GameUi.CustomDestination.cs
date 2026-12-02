@@ -1,3 +1,4 @@
+using PCShopSell.Game.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -80,7 +81,7 @@ namespace PCShopSell.Game.UI
             travel.name = "DestinationTravel";
             Ui.Size(Ui.Rect(detail.transform, "ActionSpacing"), -1, 0).GetComponent<LayoutElement>().flexibleHeight = 1;
 
-            var go = Ui.Size(Ui.Button(detail.transform, "立即前往", null, 20, Ui.ButtonHot), -1, 46);
+            var go = Ui.Size(Ui.Button(detail.transform, GameText.Translate("立即前往"), null, 20, Ui.ButtonHot), -1, 46);
             go.name = "DestinationGo";
             var save = Ui.Size(Ui.Button(detail.transform, "保存到底栏", null, 18, Ui.ButtonSecondary), -1, 42);
             save.name = "DestinationSave";

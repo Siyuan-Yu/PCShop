@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using PCShopSell.Game.Runtime;
 using PCShopSell.Core.Home;
 
 namespace PCShopSell.Game.UI
@@ -8,9 +9,9 @@ namespace PCShopSell.Game.UI
     {
         private Action BuildRestaurantDrinkPricing()
         {
-            Line(C, "堂食加购饮料 · 购买意愿+20个百分点", 17, Ui.Accent);
+            Line(C, GameText.Translate("堂食加购饮料 · 购买意愿+20个百分点"), 17, Ui.Accent);
             var shop = S.PlayerShop;
-            var empty = Line(C, "可去农贸市场批发饮料。饮料上架后，堂食顾客结账时可加购。", 15, Ui.Dim);
+            var empty = Line(C, GameText.Translate("可去农贸市场批发饮料。饮料上架后，堂食顾客结账时可加购。"), 15, Ui.Dim);
             var drinks = Gifts.All.Where(product => RetailProducts.IsDrink(product.Id)).Select(product =>
             {
                 string id = product.Id;

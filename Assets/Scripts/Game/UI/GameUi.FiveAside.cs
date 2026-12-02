@@ -41,7 +41,7 @@ namespace PCShopSell.Game.UI
                 string why = here ? S.FiveAsideBlocker() : null;
                 if (why!=null) Line(w.Content,why,17,Ui.Warn);
                 var row=Ui.Row(w.Content,50,8);
-                Ui.Size(Ui.Button(row,"返回",w.Close,18),120,48);
+                Ui.Size(Ui.Button(row,GameText.Translate("返回"),w.Close,18),120,48);
                 Ui.Size(Ui.Button(row,here ? "上场比赛" : "前往桥东运动场",() =>
                 {
                     if (here) _ctrl.StartFiveAside();

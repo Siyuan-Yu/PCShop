@@ -115,7 +115,7 @@ namespace PCShopSell.Core.Session
             sim.DayClosed += r =>
             {
                 if (!shop.Rented) return;
-                Notice?.Invoke((MyShopCount > 1 ? ShopTitle(shop) + " " : "") + DayReportText(r));
+                Notice?.Invoke((MyShopCount > 1 ? ShopTitle(shop,NoticeRenderer) + " " : "") + DayReportText(r,NoticeRenderer));
                 if (shop.Place == CurrentPlace) AudioCue?.Invoke(SessionAudioCue.DaySettle);
             };
             sim.CustomerArrived += c =>
@@ -176,7 +176,9 @@ namespace PCShopSell.Core.Session
             sim.OrderExpired += o => ContractOrderResult(shop, o, false);
             sim.OrderPlaced += o =>
             {
-                Notice?.Invoke($"{(MyShopCount > 1 ? ShopTitle(shop) : "")}新装机订单：{o.ProductName} {o.Price}，{sim.Settings.BuildOrderDueDays} 天内交付。");
+                if (MyShopCount > 1)
+                    SayFormatted($"{ShopTitle(shop)}新装机订单：{o.ProductName} {o.Price}，{sim.Settings.BuildOrderDueDays} 天内交付。");
+                else SayFormatted($"新装机订单：{o.ProductName} {o.Price}，{sim.Settings.BuildOrderDueDays} 天内交付。");
                 AudioCue?.Invoke(SessionAudioCue.OrderPlaced);
             };
             sim.OrderExpired += o =>

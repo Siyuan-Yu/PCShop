@@ -9,6 +9,7 @@ using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 namespace PCShopSell.Game.UI
 {
@@ -16,11 +17,11 @@ namespace PCShopSell.Game.UI
     {
         private void BuildRetailLinks(Transform parent)
         {
-            Ui.Size(Line(parent, "经营类型：" + RetailShopTypes.Name(S.RetailKind), 17, Ui.Accent), -1, 28);
-            if(S.RetailKind=="restaurant")Line(parent,"堂食可加购已上架饮料 · 购买意愿+20个百分点",15,Ui.Dim);
+            Ui.Size(Line(parent,GameText.Format("经营类型：{0}",GameText.Translate(RetailShopTypes.Name(S.RetailKind))), 17, Ui.Accent), -1, 28);
+            if(S.RetailKind=="restaurant")Line(parent,GameText.Translate("堂食可加购已上架饮料 · 购买意愿+20个百分点"),15,Ui.Dim);
             var row = Ui.Row(parent, 40, 8);
-            Ui.Size(Ui.Button(row, "进货员 · " + S.Employees.Count(x=>x.Shop==S.CurrentShop&&x.Role==EmployeeRole.Buyer) + " 人", OpenShopBuyers, 17, Ui.ButtonBg), -1, -1, 1).name="ShopBuyersEntry";
-            Ui.Size(Ui.Button(row, "商品入库", OpenRetailListing, 17), 0, 40, 1);
+            Ui.Size(Ui.Button(row,GameText.Format("进货员 · {0} 人",S.Employees.Count(x=>x.Shop==S.CurrentShop&&x.Role==EmployeeRole.Buyer)), OpenShopBuyers, 17, Ui.ButtonBg), -1, -1, 1).name="ShopBuyersEntry";
+            Ui.Size(Ui.Button(row, GameText.Translate("商品入库"), OpenRetailListing, 17), 0, 40, 1).name="RetailStockIntake";
             if (S.IsPetShop(S.CurrentShop) && S.City.HasPlace(PetShopCatalog.SupplierId))
                 Ui.Size(Ui.Button(row, "前往暖爪批发市场", () => S.BeginCityTravel(PetShopCatalog.SupplierId), 17), 0, 40, 1)
                     .Tip(S.City.GetPlace(PetShopCatalog.SupplierId).Name);
@@ -310,7 +311,7 @@ namespace PCShopSell.Game.UI
                 strip.color = Ui.PanelBg2;
                 strip.raycastTarget = false;
                 Ui.Round(strip);
-                Ui.Size(Ui.Label(columnLabels, "商品", Ui.SecondaryTextSize, color: Ui.Dim), 0, -1, 1);
+                Ui.Size(Ui.Label(columnLabels, GameText.Translate("商品"), Ui.SecondaryTextSize, color: Ui.Dim), 0, -1, 1);
                 Ui.Size(Ui.Label(columnLabels, "批发单价", Ui.SecondaryTextSize, color: Ui.Dim), 120);
                 Ui.Size(Ui.Label(columnLabels, "订购数量", Ui.SecondaryTextSize, TextAnchor.MiddleCenter, Ui.Dim),
                     PurchaseTrackWidth + TrackedQuantityControlsWidth + rowGap + maximumCellWidth);
@@ -355,7 +356,7 @@ namespace PCShopSell.Game.UI
                 CompactProduct(row, item.Key, item.Name, item.Kg, detail, item.Kg <= 0,
                     inspect: () => OpenProductDetails(item.Key, item.Name, item.Kg, price, item.Detail, item.MinimumOrder, blocker));
                 Ui.Size(Ui.Label(row,price,Ui.BodyTextSize,TextAnchor.MiddleLeft,Ui.Good),farm || item.Price.Yuan >= 1000000 ? 120 : 96);
-                if(item.Preview!=null)Ui.Size(Ui.Button(row,"试穿",item.Preview,16),68,38);
+                if(item.Preview!=null)Ui.Size(Ui.Button(row,GameText.Translate("试穿"),item.Preview,16),68,38);
                 var setAmount = ShopQuantity(w, row, item.Key, item.Add, canAdd, max, item.AddCount, UpdateRow,
                     item.MinimumOrder, syncQuantities.Add);
                 if (supportsMaximum && limited)

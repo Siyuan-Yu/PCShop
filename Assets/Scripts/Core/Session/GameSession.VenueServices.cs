@@ -21,6 +21,14 @@ namespace PCShopSell.Core.Session
             string item = def.Choices != null && choice < def.Choices.Length ? def.Choices[choice] : def.Name;
             return def.Id == "ktv" ? "练歌包间 · " + item : item;
         }
+        public static FormattableString VenueServiceNameCopy(CityActivityDefinition definition) =>
+            definition != null && FishingCatalog.Passes.Any(pass => pass.Id == definition.Id)
+                ? (FormattableString)$"抛竿 {CityLifeCatalog.ManualPlayAttempts(definition.Minutes)} 次" : null;
+
+        public static FormattableString VenueActivityNameCopy(CityActivityDefinition definition) =>
+            definition != null && FishingCatalog.Passes.Any(pass => pass.Id == definition.Id)
+                ? (FormattableString)$"青湾垂钓 · {CityLifeCatalog.ManualPlayAttempts(definition.Minutes)} 次" : null;
+
         public static bool IsBarDrinkService(CityActivityDefinition def)
             => def != null && def.Service(0).BarDrink != BarDrinkStyle.None;
         public static bool IsBarVisit(CityActivity activity) => activity?.DefinitionId == "bar"
@@ -333,11 +341,19 @@ namespace PCShopSell.Core.Session
             PrepareVenueCompanions(CurrentPlace, booking.Id);
             TickCityActivities(Clock.Now.TotalMinutes, IsInteractiveFishingActivity(booking) ? booking.Id : null);
             if (barWalkIn) return booking.Active;
+            string service = VenueServiceName(def, choice);
             if (IsParkWalk(def))
-                Say("已选择" + VenueServiceName(def, choice) + "，免费散步。");
+                SayFormatted($"已选择{service}，免费散步。");
             else if (!UsesManualVenuePass(booking))
-                Say("已选择" + VenueServiceName(def, choice) + (booking.HostPays ? "，由邀请人请客。"
-                    : "，实付 " + CityActivityEntryPrice(def, choice, booking) + (IsOwnedVenue(CurrentPlace)?"（老板自用，不计营业收入）":"") + "。"));
+            {
+                if (booking.HostPays) SayFormatted($"已选择{service}，由邀请人请客。");
+                else
+                {
+                    Money price = CityActivityEntryPrice(def, choice, booking);
+                    if (IsOwnedVenue(CurrentPlace)) SayFormatted($"已选择{service}，实付 {price}（老板自用，不计营业收入）。");
+                    else SayFormatted($"已选择{service}，实付 {price}。");
+                }
+            }
             return true;
         }
 
