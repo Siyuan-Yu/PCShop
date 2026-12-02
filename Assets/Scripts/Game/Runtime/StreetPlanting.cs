@@ -14,13 +14,14 @@ namespace PCShopSell.Game.Runtime
         private readonly List<Color32> _shading = new();
         private readonly List<Vector3> _normals = new();
         private readonly List<int> _indices = new();
-        private static readonly Material[] Materials = new Material[2];
+        private static readonly Material[] Materials = new Material[3];
         private readonly bool _maintained;
 
         internal StreetPlanting(bool maintained=false) => _maintained=maintained;
 
         internal void Add(PlantSpecies species, Vector3 foot, float width, float height, int seed)
         {
+            if (species==PlantSpecies.Cabbage) { width*=1.27f; height*=1.31f; }
             int index=(int)species;
             bool floweringHead=_maintained && species==PlantSpecies.Hydrangea;
             // Draw each flower head on its own volume; keep the underlying mound and sprays leafy.
@@ -37,6 +38,12 @@ namespace PCShopSell.Game.Runtime
                     var center=foot+new Vector3(Mathf.Cos(angle)*width*spread,height*(.90f+cluster*.041f),Mathf.Sin(angle)*width*spread);
                     AddHydrangeaHead(center,width*(.145f+.017f*(cluster%2)),angle,(seed&15)==3 || (seed&15)==4?1:(seed&int.MaxValue)/3%3);
                 }
+            if (floweringHead)
+            {
+                // The fourth cell in the floret row holds whole seasonal flower sprays.
+                AddSpray(foot+Vector3.up*height*.54f,width*1.16f,height*1.14f,seed,15);
+                AddSpray(foot+Vector3.up*height*.57f,width*1.04f,height*1.02f,seed+3,15);
+            }
             for(int plane=0;plane<3;plane++)
             {
                 float angle=(seed*19+plane*60)*Mathf.Deg2Rad;
@@ -56,11 +63,26 @@ namespace PCShopSell.Game.Runtime
                         _uv.Add(new Vector2(u+(side<0?.002f:.248f),v+.001f+t*.248f));
                         _normals.Add((Vector3.up*.9f+right*(side*.25f)).normalized);
                         byte occlusion=(byte)(178+row*37);
-                        _shading.Add(new Color32(occlusion,occlusion,occlusion,255));
+                        _shading.Add(new Color32(occlusion,(byte)(seed%4==0?255:0),occlusion,255));
                     }
                 }
                 for(int row=0;row<2;row++){int a=start+row*2;_indices.AddRange(new[]{a,a+2,a+1,a+1,a+2,a+3});}
             }
+        }
+
+        private void AddSpray(Vector3 foot,float width,float height,int seed,int cell)
+        {
+            float angle=seed*1.91f;
+            var across=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*width;
+            int start=_positions.Count;
+            for(int y=0;y<2;y++) for(int x=0;x<2;x++)
+            {
+                _positions.Add(foot+(x-.5f)*across+Vector3.up*(height*y));
+                _normals.Add(Vector3.up);
+                _shading.Add(new Color32(224,(byte)((seed&3)==0?255:0),224,255));
+                _uv.Add(new Vector2((cell%4+.005f+x*.99f)*.25f,(3-cell/4+.005f+y*.99f)*.25f));
+            }
+            _indices.AddRange(new[]{start,start+2,start+1,start+1,start+2,start+3});
         }
 
         // A convex leaf mass keeps short flowers and clipped hedges readable from above;
@@ -125,16 +147,39 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        internal void Build(Transform parent,string name)
+        // The water garden shares the existing planting batch and atlas. Flat cards
+        // sit above the surface, the second card rises from the same root in winter.
+        internal void AddWaterPlant(Vector3 at, float size, float angle)
+        {
+            var right=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*size;
+            var back=new Vector3(-right.z,0,right.x);
+            for(int plane=0;plane<2;plane++)
+            {
+                var rise=plane==0?back:Vector3.up*size;
+                var center=plane==0?at:at+rise*.9f;
+                int start=_positions.Count;
+                for(int y=0;y<2;y++) for(int x=0;x<2;x++)
+                {
+                    _positions.Add(center+right*(2*x-1)+rise*(2*y-1));
+                    _uv.Add(new Vector2(plane*2+.001f+x*.998f,.001f+y*.998f));
+                    _normals.Add(Vector3.up);
+                    _shading.Add(new Color32(240,240,240,255));
+                }
+                _indices.AddRange(new[]{start,start+2,start+1,start+1,start+2,start+3});
+            }
+        }
+
+        internal void Build(Transform parent,string name,bool water=false)
         {
             if(_indices.Count==0)return;
-            int palette=_maintained?1:0;
+            int palette=water?2:_maintained?1:0;
             var material=Materials[palette];
             if(material==null)
             {
                 var source=Resources.Load<GameObject>("OldTown/StreetTree").transform.Find("Foliage").GetComponent<MeshRenderer>().sharedMaterial;
                 material=new Material(source){name="手绘灌木、芦苇与菜畦",enableInstancing=true};
                 material.SetTexture("_BaseMap",Resources.Load<Texture2D>(_maintained?"OldTown/Surfaces/summerBorders":"OldTown/Surfaces/gardenPlants"));
+                material.SetFloat("_PlantKind",water?3:_maintained?2:1);
                 material.SetFloat("_Cull",0);material.SetFloat("_Cutoff",.37f);
                 material.SetColor("_Pigment",Color.white);
                 Materials[palette]=material;

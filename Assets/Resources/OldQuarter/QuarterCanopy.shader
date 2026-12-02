@@ -3,6 +3,7 @@ Shader "PCShop/Old Quarter Canopy"
     Properties
     {
         [MainTexture] _BaseMap("Hand-painted canopy",2D)="white"{}
+        _Cultivar("Tree cultivar",Float)=.55
         _PaintedCrown("Crown with authored light and shadow", Range(0,1)) = 0
         _PaintGrouping("Leaf colour masses", Range(0,1)) = 0
         _PetalLift("Sunlit petal pigment", Range(0,.12)) = 0
@@ -11,6 +12,22 @@ Shader "PCShop/Old Quarter Canopy"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest" "RenderType"="TransparentCutout" "DisableBatching"="True" }
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "../Shaders/CitySeasons.hlsl"
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        CBUFFER_START(UnityPerMaterial)
+            float _PaintGrouping, _PaintedCrown, _PetalLift, _GroveContrast, _Cultivar;
+        CBUFFER_END
+        half4 QuarterCrown(float2 uv)
+        {
+            half cultivar=_Cultivar;
+            half flower=saturate(_PetalLift*24);
+            cultivar=lerp(cultivar,.37,flower);
+            float2 twig=float2(frac(uv.x*2),uv.y)*.5+float2(0,flower>.5?0:.5);
+            return SeasonCrown(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv),cultivar,flower,twig);
+        }
+        ENDHLSL
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
@@ -22,10 +39,6 @@ Shader "PCShop/Old Quarter Canopy"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-            CBUFFER_START(UnityPerMaterial)
-                float _PaintGrouping, _PaintedCrown, _PetalLift, _GroveContrast;
-            CBUFFER_END
             struct A { float4 pos:POSITION;float2 uv:TEXCOORD0; };
             struct V { float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;float fog:TEXCOORD2; };
             V Vert(A a)
@@ -35,13 +48,15 @@ Shader "PCShop/Old Quarter Canopy"
                 float height=length(TransformObjectToWorldDir(float3(0,1,0),false));
                 float3 viewPivot=TransformWorldToView(TransformObjectToWorld(float3(0,0,0)));
                 float3 viewPos=viewPivot+float3(a.pos.x*width,a.pos.y*height,0);
+                if (_PetalLift>0)
+                    viewPos.xy+=float2(a.pos.x*width*.11,a.pos.y*height*.13)*_CitySeason.x;
                 v.pos=mul(UNITY_MATRIX_P,float4(viewPos,1));
                 v.world=mul(UNITY_MATRIX_I_V,float4(viewPos,1)).xyz;
                 v.uv=a.uv;v.fog=ComputeFogFactor(v.pos.z);return v;
             }
             half4 Frag(V v):SV_Target
             {
-                half4 c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,v.uv);clip(c.a-.46);
+                half4 c=QuarterCrown(v.uv);clip(c.a-.46);
                 Light light=GetMainLight(TransformWorldToShadowCoord(v.world));
                 half power=max(light.color.r,max(light.color.g,light.color.b));
                 if (_PaintedCrown > .5)
@@ -65,7 +80,7 @@ Shader "PCShop/Old Quarter Canopy"
                     if (_PetalLift > 0)
                     {
                         half petal = smoothstep(.035h,.16h,Luminance(c.rgb)) * smoothstep(.35h,.80h,power);
-                        c.rgb = saturate(c.rgb + _PetalLift * petal * sqrt(saturate(c.rgb)));
+                        c.rgb = saturate(c.rgb + _CitySeason.x * _PetalLift * petal * sqrt(saturate(c.rgb)));
                     }
                     return half4(MixFog(c.rgb,v.fog),1);
                 }
@@ -75,7 +90,7 @@ Shader "PCShop/Old Quarter Canopy"
                     // flecks into the nearby pigment; retain the artist's light and dark shapes.
                     float2 dx = ddx(v.uv), dy = ddy(v.uv);
                     half3 broad = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, v.uv, dx*1.85, dy*1.85).rgb;
-                    c.rgb = lerp(c.rgb, broad, .16*_PaintGrouping);
+                    c.rgb = lerp(c.rgb, broad, .16*_PaintGrouping*(1-_CitySeason.z-_CitySeason.w));
                     half green = saturate((c.g-c.b)*10)*saturate((c.g-c.r+.055)*12);
                     half sunward = smoothstep(.10,.52,Luminance(c.rgb));
                     c.rgb *= lerp(half3(1,1,1),lerp(half3(.94,.94,.85),half3(1.17,.995,.76),sunward),green);
@@ -93,7 +108,6 @@ Shader "PCShop/Old Quarter Canopy"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             struct A { float4 vertex:POSITION;float2 uv:TEXCOORD0; };
             struct V { float4 position:SV_POSITION;float2 uv:TEXCOORD0; };
             V ShadowVert(A a)
@@ -101,10 +115,11 @@ Shader "PCShop/Old Quarter Canopy"
                 V v;float2 scale=float2(length(TransformObjectToWorldDir(float3(1,0,0),false)),
                     length(TransformObjectToWorldDir(float3(0,1,0),false)));
                 float3 pos=TransformWorldToView(TransformObjectToWorld(float3(0,0,0)));
+                if (_PetalLift>0) scale*=1.+float2(.11,.13)*_CitySeason.x;
                 v.position=mul(UNITY_MATRIX_P,float4(pos+float3(a.vertex.xy*scale,0),1));
                 v.uv=a.uv;return v;
             }
-            half4 ShadowFrag(V v):SV_Target {clip(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,v.uv).a-.5);return 0;}
+            half4 ShadowFrag(V v):SV_Target {clip(QuarterCrown(v.uv).a-.46);return 0;}
             ENDHLSL
         }
     }

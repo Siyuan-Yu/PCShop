@@ -19,6 +19,7 @@ Shader "PCShop/Old town grass verge"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/CitySeasons.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -37,7 +38,7 @@ Shader "PCShop/Old town grass verge"
                 half3 light=SampleSH(n)+sun.color*saturate(sun.direction.y)*sun.shadowAttenuation;
                 half3 pigment=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.world.xz/5.5).rgb;
                 half3 broad=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.world.zx/14.7).rgb;
-                return half4(lerp(pigment,broad,.34h)*_BaseColor.rgb*light,i.cover);
+                return half4(SeasonGrass(lerp(pigment,broad,.34h)*_BaseColor.rgb,broad.g,1.-sun.shadowAttenuation)*light,i.cover);
             }
             ENDHLSL
         }

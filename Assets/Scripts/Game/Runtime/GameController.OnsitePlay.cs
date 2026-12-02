@@ -88,6 +88,7 @@ namespace PCShopSell.Game
 
         private void OnDestroy()
         {
+            _lighting?.ReleaseSeasonAtlas();
             _steamAchievements.Shutdown();
             ReleaseFiveAside();
             HideOnsiteScene();

@@ -9,14 +9,21 @@ Shader "PCShop/Layered town canopy"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "CrownFacing.hlsl"
+        #include "../Shaders/CitySeasons.hlsl"
         TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
             half4 _LeafTone;
             half _Cutoff,_PaintedBough,_ForestPigment,_SummerPetals;
         CBUFFER_END
-        half _OldTownNightFactor;
+        TEXTURE2D(_CityForestAtlas); SAMPLER(sampler_CityForestAtlas);
+        half _OldTownNightFactor, _CityForestReady;
+        float2 AtlasOffset(half alpha)
+        {
+            float index=round(alpha*255.);
+            return float2(fmod(index,4.),floor(index*.25));
+        }
         struct Input {float4 pos:POSITION;half3 n:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;float2 offset:TEXCOORD2;half4 color:COLOR;};
-        struct Vary {float4 clip:SV_POSITION;float3 world:TEXCOORD0;float2 uv:TEXCOORD1;half3 n:TEXCOORD2;half shade:TEXCOORD3;float fog:TEXCOORD4;half paleBloom:TEXCOORD5;};
+        struct Vary {float4 clip:SV_POSITION;float3 world:TEXCOORD0;float2 uv:TEXCOORD1;half3 n:TEXCOORD2;half shade:TEXCOORD3;float fog:TEXCOORD4;half paleBloom:TEXCOORD5;half cultivar:TEXCOORD6;float2 atlasOffset:TEXCOORD7;};
         Vary LitVert(Input v)
         {
             Vary o;float3 view=GetWorldSpaceNormalizeViewDir(TransformObjectToWorld(v.pos.xyz));
@@ -30,9 +37,25 @@ Shader "PCShop/Layered town canopy"
                 float3 relief=right*sign(v.offset.x)*.72+view*.39+float3(0,.80+sign(v.offset.y)*.35,0);
                 o.n=normalize(relief);
             }
-            o.uv=v.uv;o.shade=v.color.r;o.paleBloom=v.color.g;o.fog=ComputeFogFactor(o.clip.z);return o;
+            o.cultivar=v.color.b;o.atlasOffset=AtlasOffset(v.color.a);o.uv=v.uv;o.shade=v.color.r;o.paleBloom=v.color.g;o.fog=ComputeFogFactor(o.clip.z);return o;
         }
-        half4 Albedo(Vary i){half4 p=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);clip(p.a-_Cutoff);return p;}
+        half4 Albedo(Vary i)
+        {
+            if(_ForestPigment>.5 && _CityForestReady>.5)
+            {
+                half4 cached=SAMPLE_TEXTURE2D(_CityForestAtlas,sampler_CityForestAtlas,(i.uv+i.atlasOffset)*float2(.25,.5));
+                clip(cached.a-_Cutoff);
+                return cached;
+            }
+            half4 p=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);
+            if(i.uv.y>.097)
+            {
+                half blossom=1-step(.025,abs(i.cultivar-.38));
+                p=SeasonCrown(p,i.cultivar,blossom,CrownBoughUV(i.uv));
+            }
+            clip(p.a-_Cutoff);
+            return p;
+        }
         ENDHLSL
         Pass
         {
@@ -47,11 +70,9 @@ Shader "PCShop/Layered town canopy"
             #include "../Shaders/OutdoorDistrict.hlsl"
             half4 ColorPass(Vary i):SV_Target
             {
-                half district=OutdoorDistrictWeight(i.world.xz);
-                half districtDay=OutdoorDistrictDaylight(district,_OldTownNightFactor);
                 half3 raw=Albedo(i).rgb;
                 half3 paint=raw*half3(1.02,.91,1.03);
-                paint=lerp(paint,raw*half3(.91,1.04,1.01),districtDay);
+                paint=lerp(paint,raw*half3(.91,1.04,1.01),_CityOutdoorDaylight);
                 paint*=lerp(half3(1,1,1),_LeafTone.rgb,step(.097,i.uv.y));
                 if(_SummerPetals>.5 && i.uv.x<.5 && i.uv.y>.103 && i.uv.y<.49)
                 {
@@ -59,9 +80,9 @@ Shader "PCShop/Layered town canopy"
                     half light=Luminance(raw);
                     half3 ivory=half3(1.08,1.0,.92)*(light*1.20+sqrt(light)*.21);
                     half tip=smoothstep(.17,.69,light);
-                    half3 pink=paint*lerp(half3(.78,.57,.74),half3(1.,.89,.95),tip);
+                    half3 pink=paint*lerp(half3(.90,.82,.85),half3(1.,.89,.95),tip);
                     half3 cultivar=lerp(pink,ivory,smoothstep(.1,.9,i.paleBloom));
-                    paint=lerp(paint,cultivar,petals*.96);
+                    paint=lerp(paint,cultivar,petals*.96*_CitySeason.x);
                 }
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world),i.world,half4(1,1,1,1));
                 half diffuse=.22+.78*saturate(dot(normalize(i.n),sun.direction)*.85+.18);
@@ -78,7 +99,7 @@ Shader "PCShop/Layered town canopy"
                     half leafSun=smoothstep(.18,.61,Luminance(raw));
                     lit*=lerp(half3(1,1,1),(1.-.13*body)*(1.-.14*lower)*half3(.94+.16*tips,1.03,.92-.14*tips),day);
                     lit+=day*sun.shadowAttenuation*leafSun*leafSun
-                        *lerp(half3(.18,.14,.035),half3(.11,.14,.09),districtDay);
+                        *lerp(half3(.18,.14,.035),half3(.11,.14,.09),_CityOutdoorDaylight);
                 }
                 // Distant foliage still needs distinct underleaf, mids and sunlit tips. Protect bark and blossom.
                 if(_ForestPigment>.5 && i.uv.y>.097)
@@ -89,9 +110,13 @@ Shader "PCShop/Layered town canopy"
                     half3 mids=lerp(half3(.48,.56,1.09),half3(1.04,1.06,1.24),highSlope);
                     half3 forest=lit*lerp(mids,half3(1.04,1.08,1.18),tips)
                         +lerp(half3(0,.001,.010),half3(.013,.016,.023),highSlope)*(1.-tips);
-                    lit=lerp(lit,forest,districtDay*green);
+                    lit=lerp(lit,forest,_CityOutdoorDaylight*green);
+                    // Cold haze lifts distant silhouettes while the shaded side keeps its depth.
+                    half brushFade=smoothstep(30.,320.,distance(_WorldSpaceCameraPos,i.world));
+                    lit+=brushFade*_CitySeason.w*half3(.018,.025,.030);
+                    lit*=1.+_CitySeason.x*half3(.19,.22,.19)+_CitySeason.z*half3(.08,.03,0);
+                    lit*=lerp(half3(1,1,1),half3(.84,.70,.55),_CitySeason.w);
                 }
-                lit*=OutskirtsPigment(district,_OldTownNightFactor);
                 return half4(MixFog(lit,i.fog),1);
             }
             ENDHLSL
@@ -105,7 +130,7 @@ Shader "PCShop/Layered town canopy"
             float3 _LightDirection;
             Vary ShadowVert(Input v)
             {
-                Vary o=(Vary)0;o.uv=v.uv;
+                Vary o=(Vary)0;o.uv=v.uv;o.cultivar=v.color.b;o.atlasOffset=AtlasOffset(v.color.a);
                 float3 world=CrownPosition(v.pos.xyz,v.tangent,v.offset,normalize(_LightDirection),1);
                 o.clip=TransformWorldToHClip(ApplyShadowBias(world,TransformObjectToWorldNormal(v.n),_LightDirection));
                 #if UNITY_REVERSED_Z

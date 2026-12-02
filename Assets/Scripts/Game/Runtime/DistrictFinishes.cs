@@ -81,7 +81,15 @@ namespace PCShopSell.Game.Runtime
             return best;
         }
 
-        private static Material _meadow;
+        private static Material _meadow, _circuitMeadow;
+        internal static Material CircuitMeadow()
+        {
+            if (_circuitMeadow != null) return _circuitMeadow;
+            _circuitMeadow = new Material(Meadow()) { name="赛道岛修剪草坪" };
+            _circuitMeadow.SetFloat("_CourseLawn",1);
+            return _circuitMeadow;
+        }
+
         internal static Material Meadow()
         {
             if (_meadow==null)
@@ -160,7 +168,7 @@ namespace PCShopSell.Game.Runtime
                 _glass.EnableKeyword("_EMISSION");
                 _glass.SetTexture("_EmissionMap",_glass.GetTexture("_BaseMap"));
             }
-            Mats.RestoreBakedGlow(_glass,new Color(1.30f,.68f,.29f),.06f);
+            Mats.RestoreBakedGlow(_glass,new Color(1.30f,.68f,.29f),.06f,.40f);
             return _glass;
         }
 

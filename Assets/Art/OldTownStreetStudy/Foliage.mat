@@ -33,6 +33,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 0
+    - _PlantKind: 5
     - _Cutoff: 0.48
     - _PaperFill: 0.69
     m_Colors:

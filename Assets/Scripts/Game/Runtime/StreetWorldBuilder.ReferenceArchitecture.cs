@@ -47,7 +47,7 @@ namespace PCShopSell.Game.Runtime
                 float planterX=-bw*.30f,planterZ=center+bd*.30f;
                 detail.Box(new Vector3(planterX,top+.50f,planterZ),new Vector3(bw*.27f,.40f,1.15f),stone);
                 for(int k=0;k<4;k++)
-                    roofPlants.Add(k==2?PlantSpecies.Hydrangea:PlantSpecies.Boxwood,
+                    roofPlants.Add(tier==1?PlantSpecies.Cabbage:k==2?PlantSpecies.Hydrangea:PlantSpecies.Boxwood,
                         new Vector3(planterX+(k-1.5f)*bw*.066f,top+.70f,planterZ),1.12f,.68f,seed+k);
                 roofPlants.Build(root,"住宅屋面种植槽");
             }

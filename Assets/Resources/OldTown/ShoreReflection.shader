@@ -22,19 +22,20 @@ Shader "PCShop/Painted shore reflection"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "CrownFacing.hlsl"
+            #include "../Shaders/CitySeasons.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 half4 _Pigment;
                 half _Cutoff,_LayeredCrown,_ParkPond;
             CBUFFER_END
             float _PCShopWorldVisualTime, _OldTownNightFactor;
-            struct Attributes {float4 pos:POSITION;float4 tangent:TANGENT;float2 uv:TEXCOORD0;float2 offset:TEXCOORD2;};
-            struct Varyings {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float2 uv:TEXCOORD1;};
+            struct Attributes {half4 color:COLOR;float4 pos:POSITION;float4 tangent:TANGENT;float2 uv:TEXCOORD0;float2 offset:TEXCOORD2;};
+            struct Varyings {float4 pos:SV_POSITION;half cultivar:TEXCOORD2;float3 world:TEXCOORD0;float2 uv:TEXCOORD1;};
             Varyings Vert(Attributes a)
             {
                 Varyings o;o.world=TransformObjectToWorld(a.pos.xyz);
                 if(_LayeredCrown>.5)o.world=CrownPosition(a.pos.xyz,a.tangent,a.offset,GetWorldSpaceNormalizeViewDir(o.world),-1);
-                o.pos=TransformWorldToHClip(o.world);o.uv=a.uv;return o;
+                o.pos=TransformWorldToHClip(o.world);o.cultivar=a.color.b;o.uv=a.uv;return o;
             }
             half4 Frag(Varyings i):SV_Target
             {
@@ -44,6 +45,8 @@ Shader "PCShop/Painted shore reflection"
                     sin(waterline*9.1-.4*t+cos(i.world.z*1.3))*.38;
                 float2 uv=i.uv+float2(wave*(.012+.012*_ParkPond),.002*sin(waterline*2.2+t*.31));
                 half4 pigment=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
+                if (_LayeredCrown>.5 && uv.y>.097)
+                    pigment=SeasonCrown(pigment,i.cultivar,1-step(.025,abs(i.cultivar-.38)),CrownBoughUV(uv));
                 clip(pigment.a-_Cutoff);
                 half depth=saturate(-i.world.y*.046);
                 half alpha=(.78-.33*depth)*(.77+.23*wave);

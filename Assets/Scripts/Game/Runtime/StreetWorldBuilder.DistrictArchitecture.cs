@@ -44,7 +44,7 @@ namespace PCShopSell.Game.Runtime
                     if(p.Model!="warehouse")
                     {
                         float x0=side*w*.33f, z0=d*.48f, width=w*.18f, depth=d*.50f;
-                        var soil=DistrictFinishes.Tile("cultivatedSoil",new Vector2(2,4));
+                        var soil=DistrictFinishes.Tile("cultivatedSoil",new Vector2(2,4),ArtDirection.Hex("C5C298"));
                         var coping=DistrictFinishes.Tile("cutStone",new Vector2(1,3),ArtDirection.Hex("D6CCB9"));
                         var mid=new Vector3(x0,h+.41f,z0);
                         detail.Box(mid,new Vector3(width,.28f,depth),coping);
@@ -62,7 +62,7 @@ namespace PCShopSell.Game.Runtime
                             int seed=col*11+row*3+side+2;
                             var foot=mid+new Vector3(((col+.5f)/cols-.5f)*(width-.22f),.18f,
                                 ((row+.5f)/rows-.5f)*(depth-.25f));
-                            var species=seed%6<2?PlantSpecies.Hydrangea:seed%11==0?PlantSpecies.Spirea:seed%7==0?PlantSpecies.SilverGrass:
+                            var species=district==1?PlantSpecies.Cabbage:seed%6<2?PlantSpecies.Hydrangea:seed%11==0?PlantSpecies.Spirea:seed%7==0?PlantSpecies.SilverGrass:
                                 seed%5==0?PlantSpecies.GoldenBush:PlantSpecies.Broadleaf;
                             hedge.Add(species,foot,.84f+(seed%4)*.084f,.46f+(seed%5)*.102f,seed);
                         }
@@ -163,6 +163,8 @@ namespace PCShopSell.Game.Runtime
                             Prims.Box(elevation,"窗洞外沿",center,size+reveal,stone);
                             Prims.Box(elevation,"窗框",center+Vector3.back*.086f,size,frame);
                             var panes=DistrictFinishes.Tile((bay+face)%2==0?"tailorPaneEast":"tailorPaneWest",Vector2.one);
+                            panes.EnableKeyword("_EMISSION");
+                            Mats.RestoreBakedGlow(panes,new Color(1.95f,.98f,.23f),0,.45f);
                             Prims.Box(elevation,"住家玻璃",center+Vector3.back*.159f,new Vector3(span-.14f,1.47f,.035f),panes);
                             var curtain=DistrictFinishes.Tile("ivoryPlaster",Vector2.one,ArtDirection.Hex("A7A89A"));
                             for(int fold=0;fold<3;fold++)

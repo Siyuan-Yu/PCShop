@@ -27,6 +27,7 @@ Shader "PCShop/LakeWater"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/CitySeasons.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "OutdoorDistrict.hlsl"
@@ -161,8 +162,7 @@ Shader "PCShop/LakeWater"
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world),i.world,half4(1,1,1,1));
                 half day=1-_OldTownNightFactor;
                 half3 dusk=lerp(half3(.30,.39,.48),half3(1,.96,.87),day);
-                half district=OutdoorDistrictWeight(i.world.xz);
-                half clearDay=OutdoorDistrictDaylight(district,_OldTownNightFactor)*(1.-_CityRain*.65);
+                half clearDay=_CityOutdoorDaylight*(1.-_CityRain*.65);
                 half3 clearWater=water*half3(.82,1.12,1.26)+half3(.012,.035,.055);
                 color=lerp(color,clearWater,clearDay*.86);
                 if(_Basin>1.5 && _Basin<2.5)
@@ -194,7 +194,7 @@ Shader "PCShop/LakeWater"
                 half lightPatch=pow(patch,5)*(.20+.80*windBreak);
                 // Distant sunlit ripples merge into broader, dimmer marks in the aerial view.
                 half glare=1;
-                if (_OutdoorDistrictFade.z>.5 && _Basin<.5)
+                if (_Basin<.5)
                     glare=lerp(1,.38,smoothstep(130.,420.,_WorldSpaceCameraPos.y-i.world.y));
                 color+=glare*clearDay*(.016*glint+.033*brokenLight+.024*silver)*half3(.70,1.,1.15);
                 color+=glare*sun.color*(.004*glint+.013*brokenLight+.12*spec)*sun.shadowAttenuation;
@@ -290,6 +290,57 @@ Shader "PCShop/LakeWater"
                     color+=clearDay*offshore*sun.shadowAttenuation*(lane*(.020+ridge*(.055+.15*facing))
                         +gleam*(longCrest*1.19+fleck*1.26+.045*ridge))*half3(.81,.94,1.);
                 }
+                // Glancing views see a broad reflection of the sky. Looking down from
+                // above, the body pigment and the lake bed dominate instead.
+                half value=Luminance(color);
+                half grazing=saturate((.90-abs(view.y))/.40);
+                half openLake=offshore*_LakeShore;
+                half reflectedSky=openLake*grazing*day*(1.-_CityRain*.76);
+                half3 spring=color*half3(.83,1.20,1.48)+day*half3(.024,.060,.095);
+                half3 summer=color*half3(.71,.99,1.12);
+                half warmth=saturate((1.-gust.r)*.64+reflection.a*.5);
+                half3 autumn=lerp(color*.69,value*half3(1.43,1.09,.81),.40+.50*warmth);
+                half3 winter=(min(value,.32)*.42+.054*day)*half3(.72,.91,1.03);
+                if(_LakeShore>.5)
+                {
+                    // Ripple normals break up the brightest reflected band at the shore.
+                    half reach=smoothstep(7.,138.,i.shore);
+                    half skyPatch=(.30+.70*reach)*(.72+.47*gust.g+.14*dot(n,view));
+                    spring+=reflectedSky*half3(.13,.58,1.04)*skyPatch;
+                    summer=summer*lerp(1.,.78,abs(view.y))+reflectedSky*half3(.117,.39,.54)*skyPatch;
+                    autumn*=1.-.18*abs(view.y);
+                    float3 observer=GetCameraPositionWS()-i.world;
+                    half distanceToEye=length(observer);
+                    // The distant, sunlit surface catches more sky than the near-shore strip.
+                    half horizon=smoothstep(.87,1.,length(observer.xz)/max(.01,distanceToEye));
+                    half warmBand=saturate(.075+.38*reach+.55*horizon);
+                    autumn+=reflectedSky*skyPatch*warmBand*half3(6.0,1.13,.099);
+                    winter=winter*lerp(1.,.65,abs(view.y))+reflectedSky*half3(.117,.194,.237);
+                }
+                else if(_Basin>.5 && _Basin<1.5)
+                {
+                    // Sheltered park pond, under an opening in the real canopy.
+                    spring*=half3(.55,.74,.67);
+                    summer*=half3(1.,1.13,.88);
+                    winter*=half3(.62,.77,.78);
+                }
+                else if(_Basin>1.5 && _Basin<2.5)
+                {
+                    // Pale pool tiles remain visible beneath warm autumn reflections.
+                    spring*=half3(1.31,1.16,1.01);
+                    summer+=half3(.044,.11,.10)*day;
+                    autumn=lerp(autumn,color*half3(.73,1.31,1.28),.89);
+                    winter*=half3(.64,1.28,1.44);
+                }
+                else if(_Basin>2.5)
+                {
+                    spring*=half3(1.12,1.10,.96);
+                    summer+=half3(.037,.052,.012)*day;
+                    autumn+=half3(.059,.051,.019)*day;
+                    winter+=half3(.032,.035,.028)*day;
+                }
+                color+=_CitySeason.x*(spring-color)+_CitySeason.y*(summer-color)
+                    +_CitySeason.z*(autumn-color)+_CitySeason.w*(winter-color);
                 return half4(MixFog(color,i.fog),1);
             }
             ENDHLSL

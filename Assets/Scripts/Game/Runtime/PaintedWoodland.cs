@@ -17,10 +17,15 @@ namespace PCShopSell.Game.Runtime
             var positions=new List<Vector3>();var uv=new List<Vector2>();var colors=new List<Color32>();
             var normals=new List<Vector3>();var indices=new List<int>();
             var up=Vector3.up;
+            // Store one cultivar per tree, including in the combined forest mesh.
+            byte cultivar = (byte)(species == 1 ? 38 : species == 2 ? (aspect == 1 || aspect == 4 ? 100 : 94) : species == 3 || aspect == 5 ? 240 : aspect == 2 && boughs ? 100 : (boughs && (aspect == 0 || aspect == 3) || grove && aspect == 2) ? 96 : 120 + aspect * 19);
+            // The forest atlas is resolved once per date. Keep the tile on the vertex
+            // so the 34k batched tree placements need just one texture lookup per pass.
+            byte seasonTile=cultivar switch { 38=>0,94=>1,100=>2,120=>3,139=>4,240=>5,96=>6,_=>7 };
             int Vertex(Vector3 pos,Vector3 normal,Vector2 tex,float shade)
             {
                 int index=positions.Count;positions.Add(pos*height);normals.Add(normal.normalized);uv.Add(tex);
-                byte light=(byte)(255*Mathf.Clamp01(shade));colors.Add(new Color32(light,(byte)(species==2 && aspect==3?255:0),light,255));return index;
+                byte light=(byte)(255*Mathf.Clamp01(shade));colors.Add(new Color32(light,(byte)(species==2 && aspect==3?255:0),cultivar,seasonTile));return index;
             }
             Vector2 Leaf(int slot,float x,float y)=>new Vector2((slot%2)*.5f+.009f+x*.482f,(1-slot/2)*.5f+.104f+y*.382f);
             void Quad(int a,int b,int c,int d){indices.Add(a);indices.Add(b);indices.Add(c);indices.Add(a);indices.Add(c);indices.Add(d);}
@@ -29,7 +34,7 @@ namespace PCShopSell.Game.Runtime
                 var axis=(to-from).normalized;
                 var n=Vector3.Cross(axis,Vector3.forward).normalized;var b=Vector3.Cross(axis,n);
                 int first=positions.Count;
-                const int sides=5;
+                int sides=grove && !detailed ? 3 : 5;
                 for(int i=0;i<=sides;i++)
                 {
                     float a=i*(2*Mathf.PI/sides);
@@ -51,7 +56,10 @@ namespace PCShopSell.Game.Runtime
                 int start=positions.Count;
                 for(int row=0;row<2;row++)for(int col=0;col<2;col++)
                 {
-                    float x=(col-.5f)*width,y=(row-.5f)*length;
+                    // Broader, overlapping fans fill the crown between branch tips. Preserve the
+                    // original trunk clearance and keep crowns in the far woodland compact.
+                    float x=(col-.5f)*width*(boughs?1.18f:1f);
+                    float y=(row-.5f)*length*(boughs?1.47f:species==2?1.14f:1f);
                     Vertex(center+new Vector3(x,y,0),up,Leaf(slot,flip?1-col:col,row),brightness);
                     cardOffsets.Add(new Vector2(x*height,y*height));
                 }
@@ -110,7 +118,7 @@ namespace PCShopSell.Game.Runtime
                 var joint=new Vector3(.028f*Mathf.Cos(turn),.31f,.028f*Mathf.Sin(turn));
                 var leader=joint+new Vector3(-.033f,.29f,.014f);
                 Limb(Vector3.zero,joint,.035f,.024f);Limb(joint,leader,.024f,.009f);
-                for(int branch=0;branch<3;branch++)
+                for(int branch=0;branch<(grove && !detailed?2:3);branch++)
                 {
                     float a=turn+branch*2.4f;
                     var tip=new Vector3(Mathf.Cos(a)*.20f,.49f+branch*.047f,Mathf.Sin(a)*.20f);
@@ -122,9 +130,9 @@ namespace PCShopSell.Game.Runtime
                     // 树冠中心也使用带透明叶缘的叶簇；旧实心壳采样图集底部的
                     // 纯绿条，正常俯视时会穿出叶片，形成大片绿色多边形。
                     // 两层保持不同三维中心，转镜头仍有体积，不改树位或外围轮廓。
-                    Clump(new Vector3(-.065f,.61f,.055f),breadth*.78f,.50f,aspect%2==0,.79f,0);
-                    Clump(new Vector3(.085f,.72f,-.06f),breadth*.70f,.45f,aspect%2!=0,.87f,species==3?3:0);
-                    int limbs=detailed?5:3;
+                    Clump(new Vector3(-.065f,.61f,.055f),breadth*.80f,.58f,aspect%2==0,.79f,0);
+                    Clump(new Vector3(.085f,.72f,-.06f),breadth*.74f,.52f,aspect%2!=0,.87f,species==3?3:0);
+                    int limbs=detailed?5:2;
                     float spread=.26f+aspect%3*.033f;
                     for(int j=0;j<limbs;j++)
                     {
@@ -134,7 +142,7 @@ namespace PCShopSell.Game.Runtime
                         Clump(center,breadth*(.53f+.065f*(j%2)),.35f+.045f*(j%2),
                             (j+aspect)%2==0,.83f+j*.033f,(j+species+aspect)%3==0?3:0);
                     }
-                    Clump(new Vector3(.037f,.814f+.021f*(aspect%3),.038f),breadth*.66f,.40f,aspect%2==0,1f,species);
+                    Clump(new Vector3(.037f,.814f+.021f*(aspect%3),.038f),breadth*.67f,.48f,aspect%2==0,1f,species);
                 }
                 else Clump(new Vector3(0,.672f,0),breadth,.70f,false,1f,species);
                 if(detailed && !grove)
@@ -185,9 +193,9 @@ namespace PCShopSell.Game.Runtime
 
         internal static MeshRenderer Plant(Transform parent,Vector3 foot,int height,int species,int seed,bool summer=true,int district=0)
         {
-            if(district==2 && species==2 && DistrictFinishes.BlossomCover(parent.TransformPoint(foot))<.12f)species=0;
             var go=new GameObject("庭荫树",typeof(MeshFilter),typeof(MeshRenderer));
             go.transform.SetParent(parent,false);go.transform.localPosition=foot;
+            if (district==3 && species==0 && (seed&3)!=0) species=2;
             bool boughs=district>0 && summer && (species==0 || species==3);
             go.GetComponent<MeshFilter>().sharedMesh=Template(height,species,(seed & 0x7fffffff)%6,true,boughs);
             ForestFloorShade.Footprint(parent,foot+Vector3.up*.055f,height*(boughs?.88f:1.28f),height*(boughs?.78f:1.12f));
@@ -195,7 +203,56 @@ namespace PCShopSell.Game.Runtime
             return renderer;
         }
 
-        internal static void Build(Transform root,BakedCityMap.ForestChunk chunk,CityLandscapeResources owner)
+        // At flight height a tree occupies just a few pixels. Keep the same
+        // pigment tile and silhouette, with two crown masses and one short trunk.
+        private static Mesh DistantTree(Mesh source)
+        {
+            var uv=source.uv;
+            int firstLeaf=System.Array.FindIndex(uv,tex=>tex.y>.097f);
+            var cultivar=source.colors32[0];
+            var bounds=source.bounds;
+            float height=bounds.max.y/1.10f, width=bounds.size.x;
+            var positions=new List<Vector3>();
+            var texcoords=new List<Vector2>();
+            var offsets=new List<Vector2>();
+            var colors=new List<Color32>();
+            var indices=new List<int>();
+            void Card(float y,float w,float h,int sourceStart,byte shade)
+            {
+                int first=positions.Count;
+                for(int row=0;row<2;row++)
+                for(int col=0;col<2;col++)
+                {
+                    var offset=new Vector2((col-.5f)*w,(row-.5f)*h);
+                    positions.Add(new Vector3(offset.x,y+offset.y,0));
+                    offsets.Add(offset);
+                    texcoords.Add(uv[sourceStart+row*2+col]);
+                    colors.Add(new Color32(shade,cultivar.g,cultivar.b,cultivar.a));
+                }
+                indices.AddRange(new[]{first,first+2,first+3,first,first+3,first+1});
+            }
+            Card(height*.61f,width*.96f,height*.55f,firstLeaf,206);
+            Card(height*.78f,width*.78f,height*.45f,uv.Length-4,249);
+            int foot=positions.Count;
+            for(int side=0;side<3;side++)
+            {
+                float angle=side*2*Mathf.PI/3;
+                positions.Add(new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*(height*.034f));
+                texcoords.Add(new Vector2(.05f+side*.10f,.016f)); offsets.Add(Vector2.zero);colors.Add(cultivar);
+            }
+            positions.Add(Vector3.up*height*.69f);texcoords.Add(new Vector2(.17f,.083f));
+            offsets.Add(Vector2.zero);colors.Add(cultivar);
+            indices.AddRange(new[]{foot,foot+1,foot+3,foot+1,foot+2,foot+3,foot+2,foot,foot+3});
+            var mesh=new Mesh{name="远景树冠"};
+            mesh.SetVertices(positions);mesh.SetUVs(0,texcoords);mesh.SetUVs(2,offsets);mesh.SetColors(colors);
+            mesh.normals=Enumerable.Repeat(Vector3.up,positions.Count).ToArray();
+            mesh.tangents=Enumerable.Repeat(new Vector4(1,0,0,1),positions.Count).ToArray();
+            mesh.SetTriangles(indices,0);mesh.bounds=bounds;
+            return mesh;
+        }
+
+        internal static void Build(Transform root,BakedCityMap.ForestChunk chunk,CityLandscapeResources owner,
+            Dictionary<Mesh,Mesh> distantTrees)
         {
             var mesh=new Mesh{name=chunk.Name,indexFormat=IndexFormat.UInt32};
             mesh.CombineMeshes(chunk.Parts.Select(p=>new CombineInstance{mesh=p.Mesh,transform=Matrix4x4.Translate(p.Position)}).ToArray());
@@ -207,7 +264,31 @@ namespace PCShopSell.Game.Runtime
                 _forest.SetTexture("_BaseMap",Resources.Load<Texture2D>("OldTown/Surfaces/summerGroves"));
                 _forest.SetFloat("_ForestPigment",1);
             }
-            go.GetComponent<MeshRenderer>().sharedMaterial=_forest;owner.Owned.Add(mesh);
+            var near=go.GetComponent<MeshRenderer>();near.sharedMaterial=_forest;owner.Owned.Add(mesh);
+            var farParts=new CombineInstance[chunk.Parts.Count];
+            for(int i=0;i<farParts.Length;i++)
+            {
+                var part=chunk.Parts[i];
+                if (!distantTrees.TryGetValue(part.Mesh,out var template))
+                {
+                    template=DistantTree(part.Mesh);
+                    distantTrees.Add(part.Mesh,template);
+                    owner.Owned.Add(template);
+                }
+                farParts[i]=new CombineInstance{mesh=template,transform=Matrix4x4.Translate(part.Position)};
+            }
+            var farMesh=new Mesh{name=chunk.Name+" 远景",indexFormat=IndexFormat.UInt32};
+            farMesh.CombineMeshes(farParts);
+            farMesh.bounds=mesh.bounds;
+            owner.Owned.Add(farMesh);
+            var far=new GameObject("远林",typeof(MeshFilter),typeof(MeshRenderer));
+            far.transform.SetParent(go.transform,false);
+            far.GetComponent<MeshFilter>().sharedMesh=farMesh;
+            var farRenderer=far.GetComponent<MeshRenderer>();farRenderer.sharedMaterial=_forest;
+            var lod=go.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{new LOD(.49f,new Renderer[]{near}),new LOD(0,new Renderer[]{farRenderer})});
+            lod.localReferencePoint=mesh.bounds.center;
+            lod.size=Mathf.Max(148,mesh.bounds.size.x,mesh.bounds.size.y,mesh.bounds.size.z);
             ForestFloorShade.Build(root,chunk,owner);
         }
     }

@@ -16,7 +16,7 @@ Shader "PCShop/Villa interior"
             CBUFFER_START(UnityPerMaterial)
                 half _RoomView;
             CBUFFER_END
-            float _OldTownNightFactor;
+            float _OldTownNightFactor; half4 _CitySeason;
             struct Attributes {float4 vertex:POSITION;float2 uv:TEXCOORD0;};
             struct Varyings {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float fog:TEXCOORD1;};
             Varyings Vert(Attributes v)
@@ -38,7 +38,7 @@ Shader "PCShop/Villa interior"
                 half3 daylight=pigment*half3(2.75,2.20,1.40)*(.47+1.29*lamp)+luma*half3(.035,.060,.064);
                 half3 lamplight=(pigment*.70+luma*.30)*half3(2.86,1.69,.76)*(.26+1.42*lamp);
                 half3 tint=_RoomView>1.5?half3(.71,.82,.89):_RoomView>.5?half3(.91,1.,.96):half3(1.,.96,.85);
-                return half4(MixFog(lerp(daylight,lamplight,night)*tint,i.fog),1.);
+                return half4(MixFog((lerp(daylight,lamplight,night)+lamp*luma*half3(1.8,.74,.12)*_CitySeason.w*(1.-night))*tint,i.fog),1.);
             }
             ENDHLSL
         }

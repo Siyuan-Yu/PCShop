@@ -49,10 +49,7 @@ Shader "PCShop/Painted street paving"
                 pigment*=lerp(half3(.79,.79,.78),half3(1.37,1.35,1.29),_Asphalt);
                 pigment+=_Asphalt*dust*half3(.037,.023,.017);
                 half gray=dot(pigment,half3(.27,.59,.14));
-                half district=OutdoorDistrictWeight(i.world.xz);
-                half districtDay=OutdoorDistrictDaylight(district,_OldTownNightFactor);
-                pigment=lerp(pigment,gray*half3(.94,.99,1.05),lerp(.26,.72,_Asphalt)*districtDay);
-                pigment*=OutskirtsPigment(district,_OldTownNightFactor);
+                pigment=lerp(pigment,gray*half3(.94,.99,1.05),lerp(.26,.72,_Asphalt)*_CityOutdoorDaylight);
                 half3 n=normalize(i.normal);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world),i.world,half4(1,1,1,1));
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));

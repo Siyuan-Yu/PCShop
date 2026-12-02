@@ -200,10 +200,10 @@ namespace PCShopSell.Game.Runtime
                 Box(root,"EntranceWall",new Vector3(side*(w*.27f+.5f),.44f,.22f),new Vector3(w*.46f-1,.88f,.3f),white);
                 Box(root,"EntryPier",new Vector3(side*1.05f,.9f,.22f),new Vector3(.35f,1.8f,.4f),dark);
                 Prims.Box(root,"EntryLight",new Vector3(side*1.05f,1.4f,-.005f),new Vector3(.12f,.45f,.035f),Mats.Glow(white,new Color(1,.75f,.4f)));
-                PaintedWoodland.Plant(root,new Vector3(side*w*.40f,.10f,d*.81f),side<0?7:6,side<0?3:0,seed+side,district:3);
+                PaintedWoodland.Plant(root,new Vector3(side*w*.40f,.10f,d*.81f),side<0?7:6,side<0?0:2,seed+side,district:3);
                 float treeX=side<0?-w*.45f:w*.40f;
                 float treeZ=d*(side<0?.34f:.14f);
-                PaintedWoodland.Plant(root,new Vector3(treeX,.10f,treeZ),4,side<0?0:3,seed+side+11,district:3);
+                PaintedWoodland.Plant(root,new Vector3(treeX,.10f,treeZ),side<0?6:5,2,seed+side+11,district:3);
             }
             for(int i=0;i<4;i++)Box(root,"EntrySteppingStone",new Vector3(0,.15f,.65f+i*d*.025f),new Vector3(1.6f,.12f,d*.019f),paving);
             Box(root,"EntryPathTurn",new Vector3(w*.07f,.15f,d*.12f),new Vector3(w*.14f+1,.12f,.9f),paving);

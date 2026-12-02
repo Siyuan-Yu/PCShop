@@ -85,7 +85,6 @@ public static class CharacterArtCapture
                 {light.enabled=true;light.intensity=.9f;light.color=Color.white;light.transform.rotation=Quaternion.Euler(52,-22,0);}
                 else light.enabled=false;
             }
-            Shader.SetGlobalVector("_OldQuarterFigureZone",Vector4.zero);
             var cam=game.Cam;cam.nearClipPlane=.1f;cam.farClipPlane=200;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=ArtDirection.Hex("E4E4E6");
             var data=cam.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.antialiasing=AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             var stage=new GameObject("三人模型").transform;stage.position=new Vector3(0,300,0);

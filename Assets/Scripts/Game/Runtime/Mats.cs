@@ -12,7 +12,7 @@ namespace PCShopSell.Game.Runtime
         private static Shader _unlit;
 
         /// <summary>夜里要亮起来的材质：原始发光色。由昼夜灯光按时间调亮度。</summary>
-        public static readonly List<(Material mat, Color baseEmission, float daylight)> NightGlow = new List<(Material, Color, float)>();
+        public static readonly List<(Material mat, Color baseEmission, float daylight, float winterDaylight)> NightGlow = new();
 
         private static Shader LitShader => _lit != null ? _lit : (_lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
         private static Shader UnlitShader => _unlit != null ? _unlit : (_unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"));
@@ -36,13 +36,13 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <summary>发光材质。nightOnly 为真时白天几乎不亮，夜里亮起来。</summary>
-        public static Material Glow(Color baseColor, Color emission, bool nightOnly = true)
+        public static Material Glow(Color baseColor, Color emission, bool nightOnly = true, float winterDaylight = 0)
         {
             emission *= 0.5f;
-            string key = $"G{baseColor}{emission}{nightOnly}";
+            string key = $"G{baseColor}{emission}{nightOnly}{winterDaylight}";
             if (Cache.TryGetValue(key, out Material m) && m != null)
             {
-                if (nightOnly) RegisterGlow(m,emission,.08f);
+                if (nightOnly) RegisterGlow(m,emission,.08f,winterDaylight);
                 return m;
             }
             m = new Material(LitShader) { name = key };
@@ -53,7 +53,7 @@ namespace PCShopSell.Game.Runtime
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             m.SetColor("_EmissionColor", emission);
             Cache[key] = m;
-            if (nightOnly) RegisterGlow(m,emission,.08f);
+            if (nightOnly) RegisterGlow(m,emission,.08f,winterDaylight);
             return m;
         }
 
@@ -82,12 +82,18 @@ namespace PCShopSell.Game.Runtime
         }
 
         private static readonly HashSet<Material> NightGlowMaterials=new HashSet<Material>();
-        private static void RegisterGlow(Material material,Color emission,float daylight)
+        private static void RegisterGlow(Material material,Color emission,float daylight,float winterDaylight=0)
         {
-            if (NightGlowMaterials.Add(material)) NightGlow.Add((material,emission,daylight));
+            if (!NightGlowMaterials.Add(material)) return;
+            // URP revalidates materials on import and may clear emission when the
+            // saved daytime colour is black. Restore it along with the baked record.
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            material.SetColor("_EmissionColor",emission*Mathf.Max(.08f,daylight));
+            NightGlow.Add((material,emission,daylight,winterDaylight));
         }
-        public static void RestoreBakedGlow(Material material,Color emission,float daylight)
-        { if(material!=null)RegisterGlow(material,emission,daylight); }
+        public static void RestoreBakedGlow(Material material,Color emission,float daylight,float winterDaylight=0)
+        { if(material!=null)RegisterGlow(material,emission,daylight,winterDaylight); }
         public static void ClearNightGlow()
         {
             NightGlowMaterials.Clear();
@@ -224,7 +230,7 @@ namespace PCShopSell.Game.Runtime
             m.SetTexture("_EmissionMap", _windowEmission);
             Color baseEmission = new Color(2.3f, 1.55f, .68f);
             m.SetColor("_EmissionColor", baseEmission * .19f);
-            RegisterGlow(m,baseEmission,.19f);
+            RegisterGlow(m,baseEmission,.19f,.40f);
             return m;
         }
     }

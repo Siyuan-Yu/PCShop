@@ -41,7 +41,7 @@ namespace PCShopSell.Game.Runtime
             data.Markers=_root.GetComponentsInChildren<PlaceMarker>(true).Select(m=>new BakedCityMap.MarkerRecord {Target=m.gameObject,PlaceId=m.PlaceId}).ToArray();
             data.GroundMarkers=_root.GetComponentsInChildren<GroundMarker>(true).Select(m=>m.gameObject).ToArray();
             data.NightLights=NightLights.ToArray();
-            data.Glows=Mats.NightGlow.Select(g=>new BakedCityMap.GlowRecord {Material=g.mat,Emission=g.baseEmission,Daylight=g.daylight}).ToArray();
+            data.Glows=Mats.NightGlow.Select(g=>new BakedCityMap.GlowRecord {Material=g.mat,Emission=g.baseEmission,Daylight=g.daylight,WinterDaylight=g.winterDaylight}).ToArray();
             data.Ramps=_lakeAccessSurfaces.Select(r=>new BakedCityMap.RampRecord {
                 A=r.A,B=r.B,Width=r.Width,PavedWidth=r.PavedWidth,Deck=r.Deck,DryStart=r.DryStart,DryEnd=r.DryEnd,
                 RampLength=r.RampLength,Raised=r.Raised,GroundAtA=r.GroundAtA,GroundAtB=r.GroundAtB }).ToArray();
@@ -58,7 +58,7 @@ namespace PCShopSell.Game.Runtime
         private void RestoreBakedMap(BakedCityMap data)
         {
             _root=data.transform;CityBounds=data.Bounds;LimitTrialScenery();Mats.ClearNightGlow();
-            foreach(var g in data.Glows)Mats.RestoreBakedGlow(g.Material,g.Emission,g.Daylight);
+            foreach(var g in data.Glows)Mats.RestoreBakedGlow(g.Material,g.Emission,g.Daylight,g.WinterDaylight);
             NightLights.AddRange(data.NightLights);
             foreach(var label in _root.GetComponentsInChildren<UnityEngine.UI.Text>(true))label.font=PCShopSell.Game.UI.Ui.Font;
             var residentialBlocks = _city.Blocks.Where(block => _city.HasPlace(block.homeId)).ToDictionary(block => block.homeId);
@@ -130,10 +130,11 @@ namespace PCShopSell.Game.Runtime
             ReportBuildStage("loading_forest_meshes");
             var owner=data.ForestRoot.GetComponent<CityLandscapeResources>()??data.ForestRoot.gameObject.AddComponent<CityLandscapeResources>();
             var forest=data.ForestData.Chunks;
+            var distantTrees=new Dictionary<Mesh,Mesh>();
             float deadline=Time.realtimeSinceStartup+.016f;
             for(int i=0;i<forest.Length;i++)
             {
-                PaintedWoodland.Build(data.ForestRoot,forest[i],owner);
+                PaintedWoodland.Build(data.ForestRoot,forest[i],owner,distantTrees);
                 ReportBuildProgress(.60f+.36f*(i+1)/Mathf.Max(1,forest.Length));
                 if(Time.realtimeSinceStartup>=deadline){yield return null;deadline=Time.realtimeSinceStartup+.016f;}
             }

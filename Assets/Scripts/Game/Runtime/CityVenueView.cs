@@ -226,6 +226,13 @@ namespace PCShopSell.Game.Runtime
                 garden.Lobe(stone,new Vector3(.26f,.073f,.16f),Mats.Lit(ArtDirection.Hex("848777")),i);
             }
             reflections.Add(PaintedWoodland.Plant(root,new Vector3(right+.46f,.11f,back+.50f),6,0,89,district:1));
+            var floating=new StreetPlanting();
+            for(int i=0;i<9;i++)
+            {
+                float x=Mathf.Lerp(-width*.10f,width*.36f,i/8f);
+                floating.AddWaterPlant(new Vector3(x,.27f,back-.8f-(i%3)*.5f),.30f+(i%3)*.08f,i*2.4f);
+            }
+            floating.Build(root,"钓池浮叶",water:true);
             margin.Build(root,"钓池岸边的蒲草");reflections.Build();
             var wood=IndustrialMaterials.Surface("wood",ArtDirection.Hex("A78052"),Vector2.one);
             var shelter=new Vector3(-width*.29f,0,depth*.28f);
@@ -394,31 +401,21 @@ namespace PCShopSell.Game.Runtime
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
 
             // Floating pads follow two sheltered banks and leave the boat landing and open water free.
-            var pads=new MiniatureDetailMesh();
-            var colors=new[]{Mats.Lit(ArtDirection.Hex("789E65")),Mats.Lit(ArtDirection.Hex("A5B776")),Mats.Lit(ArtDirection.Hex("608B68"))};
-            for(int patch=0;patch<3;patch++)
+            var pads=new StreetPlanting();
+            for(int patch=0;patch<4;patch++)
             {
-                int count=patch==1?14:9;
-                float clusterAngle=patch==0?.58f:patch==1?2.8f:4.56f;
+                int count=patch==1?9:6;
+                float clusterAngle=patch*1.65f+.48f;
                 for(int leaf=0;leaf<count;leaf++)
                 {
-                    float angle=clusterAngle+.32f*Mathf.Sin(leaf*2.40f)*Mathf.Sqrt((leaf+.5f)/count);
-                    float radial=.77f+.16f*(.5f+.5f*Mathf.Cos(leaf*1.77f+patch));
-                    var at=center+new Vector3(Mathf.Cos(angle)*radius.x*radial,.025f+.002f*(leaf%4),Mathf.Sin(angle)*radius.y*radial);
-                    float size=.17f+.14f*(.5f+.5f*Mathf.Sin(leaf*8.3f+patch));
-                    var part=pads.Part(colors[(leaf+patch)%colors.Length]);
-                    int first=part.V.Count;
-                    part.V.Add(at);
-                    for(int k=0;k<=10;k++)
-                    {
-                        float a=leaf*2.4f+k*.57f;
-                        part.V.Add(at+new Vector3(Mathf.Cos(a)*size,.012f,Mathf.Sin(a)*size*.84f));
-                        if(k==0)continue;
-                        part.T.Add(first);part.T.Add(first+k+1);part.T.Add(first+k);
-                    }
+                    float angle=clusterAngle+.45f*Mathf.Sin(leaf*2.40f)*Mathf.Sqrt((leaf+.5f)/count);
+                    float radial=.42f+.46f*(.5f+.5f*Mathf.Cos(leaf*1.77f+patch));
+                    var at=center+new Vector3(Mathf.Cos(angle)*radius.x*radial,.044f+.003f*(leaf%4),Mathf.Sin(angle)*radius.y*radial);
+                    float size=.43f+.48f*(.5f+.5f*Mathf.Sin(leaf*8.3f+patch));
+                    pads.AddWaterPlant(at,size,leaf*2.4f+patch);
                 }
             }
-            pads.Build(root,"岸边睡莲浮叶");
+            pads.Build(root,"四季水生花叶",water:true);
         }
 
         private static void Park(Transform root, float width, float depth, bool rowing)
@@ -477,7 +474,7 @@ namespace PCShopSell.Game.Runtime
                 {
                     var tree=trees[i];
                     var foot=BankAt(tree.angle,(float)park.WidthAt(tree.angle)+1.0f+(i%3)*.26f);
-                    var canopy=PaintedWoodland.Plant(root,foot,tree.height,i==3?1:0,i+21,district:2);
+                    var canopy=PaintedWoodland.Plant(root,foot,tree.height,i==3?1:i%2==0?2:0,i+21,district:2);
                     reflections.Add(canopy);
                 }
                 // Gaps between drifts expose the stone circuit. The long axis of each bed follows its local bank.

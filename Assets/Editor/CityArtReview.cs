@@ -51,7 +51,7 @@ namespace PCShopSell.EditorTools
                 extra.antialiasing=AntialiasingMode.None;
                 var sun=new GameObject("Sun").AddComponent<Light>();sun.type=LightType.Directional;sun.shadows=LightShadows.Soft;
                 var volume=new GameObject("PostVolume").AddComponent<Volume>();volume.priority=1;
-                lighting=new DayNightLighting(camera,sun,volume,world.NightLights,world);lighting.Apply(720,false);
+                lighting=new DayNightLighting(camera,sun,volume,world.NightLights);lighting.Apply(720,false);
                 frames=0;EditorApplication.update+=Render;
                 // Overview shadows must reach the city at the distant review camera position.
                 if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)pipeline.shadowDistance=1800;

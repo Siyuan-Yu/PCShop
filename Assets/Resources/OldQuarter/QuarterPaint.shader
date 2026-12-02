@@ -30,6 +30,7 @@ Shader "PCShop/Old Quarter Paint"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/CitySeasons.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_WindowMap); SAMPLER(sampler_WindowMap);
             TEXTURE2D(_Elevations); SAMPLER(sampler_Elevations);
@@ -200,13 +201,25 @@ Shader "PCShop/Old Quarter Paint"
                 half lit=lerp(.66,1.0,plane*_Ink+plane*(1-_Ink)*.25);
                 half castFloor = (_BrushSurface==3 || _BrushSurface==5) ? .79 : .62;
                 half cast=lerp(castFloor,1.0,sun.shadowAttenuation);
-                half3 tint=lerp(half3(.86,.88,.96),sun.color/max(.001,power),.30);
+                half3 tint=lerp(half3(.89,.93,1.0),sun.color/max(.001,power),.62);
+                if (_BrushSurface==1 || _BrushSurface==3 || _BrushSurface==4)
+                {
+                    half lo=min(albedo.r,min(albedo.g,albedo.b)), hi=max(albedo.r,max(albedo.g,albedo.b));
+                    // The old material atlas bakes yellow into cement, limewash and
+                    // asphalt. Remove that pigment bias before applying the city light.
+                    float2 tileXY=floor(frac(v.uv)*8.);
+                    int tile=(int)(tileXY.x+8*(7-tileXY.y));
+                    bool mineral=tile==36 || tile==52 || tile==54 || tile==55;
+                    half neutral=_BrushSurface==3 ? .96 : _BrushSurface==4 ? .71 :
+                        v.uv.x<1.5 && mineral ? .95 : (1.-smoothstep(.29,.70,(hi-lo)/max(hi,.02)))*.76;
+                    albedo=lerp(albedo,Luminance(albedo)*half3(.925,1.0,1.10),neutral);
+                }
                 half3 result=albedo*lit*cast*tint*clamp(.20+power*.70,.18,1.12);
                 if(_BrushSurface==4)
                 {
                     // The public street uses warm fired pavers; the canopy stands on a paler stone apron.
                     half street=step(.001,dot(abs(v.frontage),float4(1,1,1,1)));
-                    half3 pigment=lerp(half3(1.06,.92,.83),half3(1.44,1.25,1.11),street);
+                    half3 pigment=lerp(half3(.96,.96,.96),half3(1.26,1.26,1.26),street);
                     result*=lerp(half3(1,1,1),pigment,smoothstep(.45,.98,power)*lerp(.55,1.,sun.shadowAttenuation));
                 }
                 if (_BrushSurface==3)
@@ -218,7 +231,7 @@ Shader "PCShop/Old Quarter Paint"
                     half dry=BrushField(stone*float2(5.4,7.9))-.5;
                     half fine=(BrushField(stone*float2(15.2,12.1))-.5)*(1-smoothstep(.032,.091,footprint));
                     half day=smoothstep(.46,.98,power);
-                    result*=half3(1.34,1.26,1.22)*lerp(1.,1.144+.14*dry+.19*fine,day);
+                    result*=half3(1.27,1.27,1.27)*lerp(1.,1.144+.14*dry+.19*fine,day);
                 }
                 if (_BrushSurface==5)
                 {
@@ -227,7 +240,7 @@ Shader "PCShop/Old Quarter Paint"
                     result*=1+.22*aerial*smoothstep(.45,.98,power);
                 }
                 if (_BrushSurface==1)
-                    result *= lerp(half3(1,1,1), half3(1.33,1.24,1.13), grouping);
+                    result *= lerp(half3(1,1,1), half3(1.24,1.24,1.24), grouping);
                 if (_BrushSurface==1 && grouping>0)
                 {
                     half shade = (1-plane)*(1-smoothstep(.4,.8,abs(v.normal.y)));
@@ -244,7 +257,7 @@ Shader "PCShop/Old Quarter Paint"
                         half recess = (1-smoothstep(.24,.33,abs(bay.x-.5)))*(1-smoothstep(.23,.32,abs(bay.y-.53)));
                         half plaster = smoothstep(.075h,.175h,Luminance(albedo))*(1-recess);
                         half3 longFace = lerp(half3(1.00h,1.04h,1.11h),half3(1.15h,1.09h,1.11h),directWall);
-                        half3 endFace = lerp(half3(1.35h,1.29h,1.22h),half3(1.91h,1.74h,1.54h),directWall);
+                        half3 endFace = lerp(half3(1.28h,1.29h,1.31h),half3(1.74h,1.74h,1.74h),directWall);
                         result *= lerp(half3(1,1,1),lerp(longFace,endFace,endWall),plaster*dayPaint);
                     }
                     if (v.uv.x <= 1)
@@ -255,7 +268,7 @@ Shader "PCShop/Old Quarter Paint"
                         {
                             float2 wall = abs(v.normal.x)>abs(v.normal.z) ? v.world.zy : v.world.xy;
                             half brush = BrushField(wall*float2(1.10,.68))-.5h;
-                            half3 lime = lerp(half3(1.51h,1.44h,1.30h),half3(2.13h,1.81h,1.40h),saturate(directWall));
+                            half3 lime = lerp(half3(1.43h,1.44h,1.46h),half3(1.80h,1.81h,1.82h),saturate(directWall));
                             result *= lerp(half3(1,1,1),lime*(1+.12h*brush),dayPaint);
                         }
                         if (tile == 40) // Bark pigment follows the circumference and forks of the tree.
@@ -340,7 +353,13 @@ Shader "PCShop/Old Quarter Paint"
                         }
                     }
                 }
-                result+=half3(1.35,.64,.18)*lamp*saturate((.95-power)*1.8);
+                if (_BrushSurface==2)
+                    result=SeasonGrass(result,BrushField(v.world.xz*.32),1.-sun.shadowAttenuation);
+                // Overcast daylight lifts the painted contact shadows and cools warm limewash.
+                half daylightResponse=smoothstep(.20,.70,power);
+                result*=1.+daylightResponse*(.23*_CitySeason.x+.26*_CitySeason.y+.10*_CitySeason.z);
+                result+=half3(.015,.018,.022)*(_CitySeason.w*daylightResponse);
+                result+=half3(1.35,.64,.18)*max(.83*_CitySeason.w*smoothstep(.014,.25,lamp),lamp*saturate((.95-power)*1.8));
                 return half4(MixFog(result,v.fog),1);
             }
             ENDHLSL

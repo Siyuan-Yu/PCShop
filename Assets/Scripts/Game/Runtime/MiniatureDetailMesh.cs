@@ -188,9 +188,9 @@ namespace PCShopSell.Game.Runtime
         {
             seed = (seed & int.MaxValue) % 1024;
             var wood=IndustrialMaterials.Surface("wood",ArtDirection.Hex("98724D"),Vector2.one);
-            var dark=Mats.Lit(ArtDirection.Hex("3C643C"));var leaf=Mats.Lit(ArtDirection.Hex("799B3D"));
-            var light=Mats.Lit(ArtDirection.Hex("A7B848"));
-            var bloom=Mats.Lit(ArtDirection.Hex(seed%3==0?"EFC665":seed%3==1?"E4A4AB":"D8C5A2"));
+            var dark=CityVegetation.LeafPaint(ArtDirection.Hex("3C643C"),.95f);var leaf=CityVegetation.LeafPaint(ArtDirection.Hex("799B3D"),.57f);
+            var light=CityVegetation.LeafPaint(ArtDirection.Hex("A7B848"),.62f);
+            var bloom=CityVegetation.LeafPaint(ArtDirection.Hex(seed%3==0?"EFC665":seed%3==1?"E4A4AB":"D8C5A2"),.369f);
             if(box)
             {
                 Box(at+Vector3.up*.18f,new Vector3(width,.36f,depth),wood);

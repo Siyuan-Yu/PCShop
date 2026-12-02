@@ -6,6 +6,18 @@ namespace PCShopSell.Game.Runtime
     public static class CityVegetation
     {
         private static readonly Dictionary<int,Mesh[]> Trees=new Dictionary<int,Mesh[]>();
+        private static readonly Dictionary<(Color,float),Material> SeasonalLeaves = new();
+        internal static Material LeafPaint(Color color,float cultivar)
+        {
+            if (SeasonalLeaves.TryGetValue((color,cultivar),out var paint) && paint!=null) return paint;
+            var foliage=Resources.Load<GameObject>("OldTown/StreetTree").transform.Find("Foliage").GetComponent<MeshRenderer>().sharedMaterial;
+            paint=new Material(foliage){name="四季叶色",enableInstancing=true};
+            paint.SetColor("_Pigment",color);
+            paint.SetFloat("_PlantKind",4);
+            paint.SetFloat("_Cultivar",cultivar);
+            SeasonalLeaves[(color,cultivar)]=paint;
+            return paint;
+        }
         public static void Build(Transform parent,Vector3 at,int variant=0,bool warmPalette=false)
         {
             int seed=(variant&int.MaxValue)%12;
@@ -22,7 +34,8 @@ namespace PCShopSell.Game.Runtime
             }
             Color bottom=ArtDirection.Hex(blossom?"B97891":seed%3==0?"537C34":"608535");
             Color top=ArtDirection.Hex(blossom?"E9ADC2":warmPalette?"B4BC43":"A5B742");
-            var materials=new[]{Mats.Lit(bottom,.04f),Mats.Lit(top,.04f),Mats.Lit(ArtDirection.Hex("866342"),.06f)};
+            float cultivar=seed==8?.95f:blossom?.369f:.48f+.03f*(seed%7);
+            var materials=new[]{LeafPaint(bottom,cultivar),LeafPaint(top,cultivar),Mats.Lit(ArtDirection.Hex("866342"),.06f)};
             var root=new GameObject("Branched garden tree").transform;root.SetParent(parent,false);root.localPosition=at;
             root.localScale=Vector3.one*(.92f+seed%5*.06f);
             root.localRotation=Quaternion.Euler(0,seed*53,0);

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -27,6 +27,9 @@ namespace PCShopSell.Game.Runtime
         };
 
         private Camera _camera;
+        private StreetWorldBuilder _city;
+        private bool _petalPalette;
+        private ParticleSystem.MinMaxGradient _autumnPalette;
         private float _quality = 1;
         private bool _paused;
         private ParticleSystem _dust, _leaves, _snow, _steam, _smoke, _confetti, _sparkle;
@@ -34,10 +37,11 @@ namespace PCShopSell.Game.Runtime
         private readonly List<Object> _owned = new List<Object>();
         private Vector3 _dustAt = new Vector3(1e6f, 0, 0), _leavesAt = new Vector3(1e6f, 0, 0), _snowAt = new Vector3(1e6f, 0, 0);
 
-        public void Initialize(Camera camera)
+        public void Initialize(Camera camera, StreetWorldBuilder city = null)
         {
             Instance = this;
             _camera = camera;
+            _city = city;
             _quality = Application.platform == RuntimePlatform.WebGLPlayer ? .6f : 1f;
             var soft = MakeTexture(SoftDot, "Ambient soft dot");
             var leaf = MakeTexture(LeafShape, "Ambient leaf");
@@ -65,7 +69,8 @@ namespace PCShopSell.Game.Runtime
             main.startSpeed = 0;
             main.startSize = new ParticleSystem.MinMaxCurve(.23f, .39f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
-            main.startColor = LeafPalette();
+            _autumnPalette=LeafPalette();
+            main.startColor = _autumnPalette;
             FadeInOut(_leaves, .12f);
             var drift = _leaves.velocityOverLifetime;
             drift.enabled = true;
@@ -144,7 +149,7 @@ namespace PCShopSell.Game.Runtime
         /// <param name="floor">房间地面范围；有的话灰尘铺满整间屋、不飘到墙外。</param>
         /// <param name="snowing">会飘雪的冬日，只在室外显示。</param>
         /// <param name="autumn">秋天可在干燥的室外显示落叶。</param>
-        public void Sync(bool room, bool sheltered, bool raining, Bounds? floor, bool snowing, bool autumn)
+        public void Sync(bool room, bool sheltered, bool raining, Bounds? floor, bool snowing, bool autumn, bool spring = false)
         {
             float night = Shader.GetGlobalFloat(NightId);
             bool indoor = room || sheltered;
@@ -165,10 +170,20 @@ namespace PCShopSell.Game.Runtime
                     Mathf.Clamp(span * .9f, 8f, 16f), dust);
             else Zone(_dust, ref _dustAt, false, focus, Vector3.one, 0, Color.clear);
 
-            if (leaves)
+            bool petals=spring && !indoor && !raining && night<.85f && _city?.NearBlossoms(focus)==true;
+            if (leaves || petals)
             {
-                float side = Mathf.Clamp(span, 12f, 30f);
-                Zone(_leaves, ref _leavesAt, true, focus + Vector3.up * .85f, new Vector3(side, 1.4f, side), Mathf.Lerp(4f, 1.5f, night), new Color(1, 1, 1, .9f));
+                if (_petalPalette!=petals)
+                {
+                    _petalPalette=petals;
+                    var particles=_leaves.main;
+                    particles.startColor=petals ? new ParticleSystem.MinMaxGradient(new Color(.99f,.74f,.81f),new Color(1f,.94f,.88f)) : _autumnPalette;
+                    particles.startSize=petals ? new ParticleSystem.MinMaxCurve(.10f,.19f) : new ParticleSystem.MinMaxCurve(.23f,.39f);
+                }
+                float side=petals ? 9f : Mathf.Clamp(span,12f,30f);
+                float height=petals ? 2.4f : .85f;
+                float rate=Mathf.Lerp(4f,1.5f,night)*(petals?.55f:1f);
+                Zone(_leaves, ref _leavesAt, true, focus+Vector3.up*height, new Vector3(side,1.4f,side),rate,Color.white);
             }
             else Zone(_leaves, ref _leavesAt, false, focus, Vector3.one, 0, Color.clear);
 
@@ -416,8 +431,8 @@ namespace PCShopSell.Game.Runtime
             var gradient = new Gradient { mode = GradientMode.Fixed };
             gradient.SetKeys(new[]
             {
-                new GradientColorKey(new Color(.48f, .48f, .25f), .25f), new GradientColorKey(new Color(.70f, .54f, .27f), .5f),
-                new GradientColorKey(new Color(.66f, .38f, .17f), .75f), new GradientColorKey(new Color(.52f, .33f, .20f), 1f)
+                new GradientColorKey(new Color(.75f, .48f, .16f), .25f), new GradientColorKey(new Color(.70f, .54f, .27f), .5f),
+                new GradientColorKey(new Color(.72f, .32f, .12f), .75f), new GradientColorKey(new Color(.52f, .33f, .20f), 1f)
             }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
             var palette = new ParticleSystem.MinMaxGradient(gradient) { mode = ParticleSystemGradientMode.RandomColor };
             return palette;

@@ -29,6 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Cultivar: 0.95
     - _Cull: 2
     - _PaintGrouping: 1
     - _PaintedCrown: 1

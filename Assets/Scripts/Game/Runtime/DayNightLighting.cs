@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PCShopSell.Core.Session;
 using PCShopSell.Game.Procedural;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -20,7 +21,6 @@ namespace PCShopSell.Game.Runtime
         private readonly Camera _cam;
         private readonly UniversalAdditionalCameraData _cameraData;
         private readonly bool _usesPostProcessing;
-        private readonly bool _usesOutdoorDistrictShading;
         private readonly Volume _volume;
         private readonly float _baseVolumeWeight;
         private readonly Light _sun;
@@ -31,9 +31,13 @@ namespace PCShopSell.Game.Runtime
         private readonly Vignette _vignette;
         private readonly FilmGrain _grain;
         private float _lastRoomYaw;
-        private float _lastQuarterYaw;
-        private float _lastTownWeight = -1;
-        private float _lastQuarterWeight = -1;
+        private static readonly int SeasonId = Shader.PropertyToID("_CitySeason");
+        private Material _forestBrush;
+        private RenderTexture _forestAtlas;
+        private Texture2D _forestSource;
+        private Vector4 _forestSeason;
+        private Vector4 _season;
+        private int _seasonDay = -1;
         private float _lastMinute = -1;
         private bool _lastInterior, _lastRain, _lastOldRoom;
         private int _lastInteriorDistrict = -1;
@@ -47,13 +51,14 @@ namespace PCShopSell.Game.Runtime
         internal static Color InteriorBackdrop(int district = 0) =>
             InteriorBackdrops[Mathf.Clamp(district, 0, InteriorBackdrops.Length - 1)];
 
-        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps, StreetWorldBuilder world = null)
+        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
         {
+            Shader.SetGlobalTexture("_CitySeasonCrowns", Resources.Load<Texture2D>("OldTown/Surfaces/seasonCrowns"));
+            Shader.SetGlobalTexture("_CityWinterBoughs", Resources.Load<Texture2D>("OldTown/Surfaces/winterBoughs"));
+            Shader.SetGlobalTexture("_CityPlanting", Resources.Load<Texture2D>("OldTown/Surfaces/seasonPlanting"));
             _cam = cam;
             _cameraData = cam.GetUniversalAdditionalCameraData();
             _usesPostProcessing = _cameraData.renderPostProcessing;
-            _usesOutdoorDistrictShading = world?.SetOutdoorDistrictShaderBounds() == true;
-            if (!_usesOutdoorDistrictShading) Shader.SetGlobalVector(StreetWorldBuilder.OutdoorDistrictFade, Vector4.zero);
             _volume = volume;
             _baseVolumeWeight = volume.weight;
             _sun = sun;
@@ -74,8 +79,8 @@ namespace PCShopSell.Game.Runtime
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var split=profile.Add<SplitToning>(true);
-            split.shadows.Override(_usesOutdoorDistrictShading ? new Color(.48f,.50f,.52f) : new Color(.44f,.48f,.55f));
-            split.highlights.Override(_usesOutdoorDistrictShading ? Color.gray : new Color(.54f,.52f,.47f));
+            split.shadows.Override(new Color(.48f,.50f,.52f));
+            split.highlights.Override(Color.gray);
             split.balance.Override(-8);
             _grade = profile.Add<ColorAdjustments>(true);
             _vignette = profile.Add<Vignette>(true);
@@ -88,6 +93,45 @@ namespace PCShopSell.Game.Runtime
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.skybox = null;
             RenderSettings.fogMode = FogMode.Linear;
+        }
+
+        private void UpdateForestAtlas()
+        {
+            if (SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null) return;
+            if (_forestAtlas!=null && _forestAtlas.IsCreated() && _forestSeason==_season) return;
+            if (_forestAtlas==null)
+            {
+                _forestSource=Resources.Load<Texture2D>("OldTown/Surfaces/summerGroves");
+                _forestBrush=new Material(Resources.Load<Shader>("Shaders/SeasonForestAtlas"));
+                _forestAtlas=new RenderTexture(2048,1024,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
+                {
+                    name="四季远林树冠",useMipMap=true,autoGenerateMips=true,
+                    filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
+                };
+            }
+            var active=RenderTexture.active;
+            bool srgb=GL.sRGBWrite;
+            try
+            {
+                GL.sRGBWrite=_forestAtlas.sRGB;
+                Graphics.Blit(_forestSource,_forestAtlas,_forestBrush);
+            }
+            finally { GL.sRGBWrite=srgb;RenderTexture.active=active; }
+            _forestSeason=_season;
+            Shader.SetGlobalTexture("_CityForestAtlas",_forestAtlas);
+            Shader.SetGlobalFloat("_CityForestReady",1);
+        }
+
+        internal void ReleaseSeasonAtlas()
+        {
+            if(_forestAtlas==null)return;
+            Shader.SetGlobalFloat("_CityForestReady",0);
+            Shader.SetGlobalTexture("_CityForestAtlas",null);
+            _forestAtlas.Release();
+            Object.Destroy(_forestAtlas);
+            Object.Destroy(_forestBrush);
+            _forestAtlas=null;
+            _forestBrush=null;
         }
 
         /// <summary>0 = 白天，1 = 黄昏，2 = 夜晚；返回 (a, b, t)。</summary>
@@ -155,36 +199,41 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <param name="interior">在店里时用暖色室内光。</param>
-        public void Apply(float minuteOfDay, bool interior, bool raining = false, float quarterWeight = 0f, float quarterYaw = 0f, Vector3 quarterCenter = default, float townWeight = 0, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0)
+        public void Apply(float minuteOfDay, bool interior, bool raining = false, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0, long absoluteMinute = 0)
         {
+            int day = (int)(absoluteMinute / 1440 % 360);
+            bool seasonChanged = _seasonDay != day || interior != _lastInterior;
+            if (seasonChanged)
+            {
+                _seasonDay = day;
+                _season = Vector4.zero;
+                if (!interior)
+                {
+                    int current = CityWeather.SeasonIndex(absoluteMinute);
+                    _season[current] = CityWeather.SeasonProgress(absoluteMinute);
+                    _season[(current + 3) % 4] = 1 - _season[current];
+                }
+                Shader.SetGlobalVector(SeasonId, _season);
+            }
+            if (!interior && (seasonChanged || _forestAtlas!=null && !_forestAtlas.IsCreated()))
+                UpdateForestAtlas();
             float night = NightFactor(minuteOfDay);
             _lampNight = night;
             _lampsIndoors = interior;
             Shader.SetGlobalFloat("_OldTownNightFactor", night);
             Shader.SetGlobalFloat("_CityRain", raining ? 1 : 0);
-            float districtDay = interior ? 0 : Mathf.Clamp01(townWeight) * (1 - night);
-            Shader.SetGlobalFloat("_DistrictDaylight", districtDay);
-            Shader.SetGlobalFloat("_DistrictLandscape", interior ? 0 : Mathf.Clamp01(townWeight));
-            float ungradedDaylight = interior ? 0f : Mathf.Clamp01(quarterWeight) * (1f - night);
-            Shader.SetGlobalVector("_OldQuarterFigureZone", new Vector4(quarterCenter.x,quarterCenter.z,ungradedDaylight,0));
-            // A wide view can show several districts at once. Keep the camera's grade
-            // independent of the player and let outdoor surfaces pick their own pigment.
-            float cameraGrade = _usesOutdoorDistrictShading ? 1f : 1f - ungradedDaylight;
-            _volume.weight = interior ? 0f : _baseVolumeWeight * cameraGrade;
-            _cameraData.renderPostProcessing = !interior && _usesPostProcessing && cameraGrade > .001f;
+            Shader.SetGlobalFloat("_CityOutdoorDaylight",interior ? 0 : 1-night);
+            _volume.weight = interior ? 0 : _baseVolumeWeight;
+            _cameraData.renderPostProcessing = !interior && _usesPostProcessing;
             // These time ranges have identical Blend and NightFactor results. Avoid
             // re-uploading every emissive material and ambient probe every game minute.
             float lightingMinute = minuteOfDay >= 480 && minuteOfDay <= 1020 ? 600
                 : minuteOfDay < 300 || minuteOfDay >= 1200 ? 0 : minuteOfDay;
-            if (Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
-                && Mathf.Abs(quarterYaw - _lastQuarterYaw) < .01f
-                && (!interior || interiorDistrict == _lastInteriorDistrict) && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && Mathf.Abs(townWeight - _lastTownWeight) < .012f && Mathf.Abs(quarterWeight - _lastQuarterWeight) < .012f && raining == _lastRain
+            if (!seasonChanged && Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
+                && (!interior || interiorDistrict == _lastInteriorDistrict) && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && raining == _lastRain
                 && _lastGlowCount == Mats.NightGlow.Count && _lastLampCount == _lamps.Count) return;
             _lastRoomYaw=roomYaw;_lastOldRoom=oldRoom;
             _lastMinute = lightingMinute;
-            _lastQuarterYaw = quarterYaw;
-            _lastQuarterWeight = quarterWeight;
-            _lastTownWeight = townWeight;
             _lastInterior = interior;
             _lastInteriorDistrict = interiorDistrict;
             _lastRain = raining;
@@ -192,17 +241,20 @@ namespace PCShopSell.Game.Runtime
             _lastLampCount = _lamps.Count;
 
             var (a, b, t) = Blend(minuteOfDay);
-            float daylightBlend = districtDay;
-            if (_usesOutdoorDistrictShading && !interior)
+            float daylightBlend = 0;
+            if (!interior)
                 daylightBlend = a == _day ? (b == _day ? 1f : 1f - t) : b == _day ? t : 0f;
 
             _cam.backgroundColor = interior ? InteriorBackdrop(interiorDistrict)
                 : Color.Lerp(a.SkyColor, b.SkyColor, t);
             if (!interior && raining) _cam.backgroundColor *= new Color(.84f, .9f, .95f, 1);
             Color ambient=interior?Color.Lerp(new Color(.68f,.68f,.67f),new Color(.45f,.45f,.47f),night):Color.Lerp(a.AmbientColor,b.AmbientColor,t);
-            Color openSky = _usesOutdoorDistrictShading ? new Color(.70f,.75f,.81f) : new Color(.75f,.81f,.89f);
+            Color openSky = new Color(.70f,.75f,.81f);
             ambient = Color.Lerp(ambient, openSky, daylightBlend * (raining ? .63f : 1f));
             if (interior && oldRoom) ambient*=new Color(.94f,.92f,.88f);
+            float seasonLight = 1 - night;
+            ambient *= Color.Lerp(Color.white, new Color(1 + .10f*_season.z - .12f*_season.w,
+                1 - .06f*_season.z - .08f*_season.w, 1 - .20f*_season.z + .04f*_season.w), seasonLight);
             RenderSettings.ambientLight=ambient;
             RenderSettings.ambientSkyColor=ambient;
             RenderSettings.ambientEquatorColor=ambient*.83f;
@@ -219,9 +271,6 @@ namespace PCShopSell.Game.Runtime
             _sun.color = interior ? new Color(1f, 0.93f, 0.82f) : Color.Lerp(a.SunColor, b.SunColor, t);
             _sun.intensity = interior ? Mathf.Lerp(.94f,.23f,night) : Mathf.Lerp(a.SunIntensity, b.SunIntensity, t);
             _sun.transform.rotation = Quaternion.Euler(interior ? new Vector3(39f, 217f+roomYaw, 0) : Vector3.Lerp(a.SunEuler, b.SunEuler, t));
-            if (!_usesOutdoorDistrictShading && quarterWeight > 0 && !interior)
-                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation,
-                    Quaternion.Euler(38f,quarterYaw-48f,0),quarterWeight*(1f-night));
             _sun.shadowStrength = interior ? Mathf.Lerp(.62f,.34f,night) : Mathf.Lerp(.74f,.64f,night);
             _skyFill.color=new Color(.76f,.86f,1f);_skyFill.intensity=interior?Mathf.Lerp(.40f,.22f,night):Mathf.Lerp(.42f,.26f,night);
             _bounceFill.color=new Color(1f,.92f,.78f);_bounceFill.intensity=interior?.24f:Mathf.Lerp(.35f,.12f,night);
@@ -230,11 +279,34 @@ namespace PCShopSell.Game.Runtime
             {
                 _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation, TownDaylightRotation, daylightBlend);
                 _sun.color = Color.Lerp(_sun.color, new Color(1,.99f,.97f), daylightBlend);
-                _sun.intensity = Mathf.Lerp(_sun.intensity, _usesOutdoorDistrictShading ? 1.65f : 1.76f, daylightBlend);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, 1.65f, daylightBlend);
                 _sun.shadowStrength = Mathf.Lerp(_sun.shadowStrength, .83f, daylightBlend);
                 _skyFill.intensity = Mathf.Lerp(_skyFill.intensity, .45f, daylightBlend);
                 _bounceFill.color = Color.Lerp(_bounceFill.color, new Color(.92f,.96f,1f), daylightBlend);
                 _bounceFill.intensity = Mathf.Lerp(_bounceFill.intensity, .30f, daylightBlend);
+            }
+            if (!interior)
+            {
+                var tint = new Color(1f, .965f, .902f) * _season.x + new Color(1f,.945f,.824f) * _season.y
+                    + new Color(1f,.831f,.604f) * _season.z + new Color(.847f,.871f,.902f) * _season.w;
+                _sun.color *= Color.Lerp(Color.white, tint, seasonLight);
+                var angle = _sun.transform.eulerAngles;
+                angle.x += (12f*_season.y - 9f*_season.z - 15f*_season.w)*seasonLight;
+                _sun.transform.rotation = Quaternion.Euler(angle);
+                _sun.intensity *= 1 + seasonLight*(.08f*_season.y - .32f*_season.w);
+                _sun.shadowStrength *= 1 - seasonLight*(.13f*_season.x + .72f*_season.w);
+                _grade.colorFilter.Override(Color.Lerp(Color.white, new Color(1f,
+                    1f-.045f*_season.z-.025f*_season.w,1f-.16f*_season.z+.025f*_season.w),seasonLight));
+                // Keep the fog light enough for a high aerial camera to see the city.
+                float haze = seasonLight*(.10f*_season.x + .36f*_season.z + _season.w);
+                if (haze > 0)
+                {
+                    RenderSettings.fog = true;
+                    RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,
+                        Color.Lerp(new Color(.81f,.70f,.56f),new Color(.57f,.62f,.69f),_season.w),haze);
+                    RenderSettings.fogStartDistance = Mathf.Lerp(3200,210,haze);
+                    RenderSettings.fogEndDistance = Mathf.Lerp(10000,3100,haze);
+                }
             }
             if (raining)
             {
@@ -245,16 +317,19 @@ namespace PCShopSell.Game.Runtime
 
             _bloom.intensity.Override(Mathf.Lerp(a.BloomIntensity, b.BloomIntensity, t));
             _bloom.threshold.Override(Mathf.Lerp(a.BloomThreshold, b.BloomThreshold, t));
-            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t) + (_usesOutdoorDistrictShading ? .16f : .32f) * daylightBlend);
-            _grade.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t) + (interior ? 0 : (1-night)*(_usesOutdoorDistrictShading ? 3 : 5)));
-            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t) - (_usesOutdoorDistrictShading ? 6 : 9) * daylightBlend);
+            float seasonalExposure = Vector4.Dot(_season,new Vector4(.34f,-.035f,.18f,.39f))*seasonLight;
+            _grade.postExposure.Override(Mathf.Lerp(a.Exposure, b.Exposure, t) + seasonalExposure + .16f * daylightBlend);
+            _grade.saturation.Override(Mathf.Lerp(a.Saturation, b.Saturation, t) - 30f*_season.w*seasonLight + (interior ? 0 : (1-night)*3));
+            _grade.contrast.Override(Mathf.Lerp(a.Contrast, b.Contrast, t) - (16f*_season.w+6f*_season.x)*seasonLight - 6 * daylightBlend);
             _vignette.intensity.Override(Mathf.Lerp(a.Vignette, b.Vignette, t));
             _grain.intensity.Override(Mathf.Lerp(a.FilmGrain, b.FilmGrain, t));
 
             float glow = Mathf.Lerp(0.08f, 1f, night);
-            foreach (var (mat, baseEmission, daylight) in Mats.NightGlow)
+            foreach (var (mat, baseEmission, daylight, winterDaylight) in Mats.NightGlow)
             {
-                if (mat != null) mat.SetColor("_EmissionColor", baseEmission * Mathf.Max(glow,daylight));
+                if (mat == null) continue;
+                float windowGlow = Mathf.Lerp(daylight, Mathf.Max(daylight,winterDaylight), _season.w);
+                mat.SetColor("_EmissionColor", baseEmission * Mathf.Max(glow,windowGlow));
             }
             foreach (Light l in _lamps)
             {

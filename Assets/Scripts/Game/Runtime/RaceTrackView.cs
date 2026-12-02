@@ -106,7 +106,7 @@ namespace PCShopSell.Game.Runtime
             owner.Owned.Add(turfMesh);
             var turf=new GameObject("Infield",typeof(MeshFilter),typeof(MeshRenderer));
             turf.transform.SetParent(scenery,false);turf.GetComponent<MeshFilter>().sharedMesh=turfMesh;
-            turf.GetComponent<MeshRenderer>().sharedMaterial=districtLawn ?? DistrictFinishes.Meadow();
+            turf.GetComponent<MeshRenderer>().sharedMaterial=districtLawn ?? DistrictFinishes.CircuitMeadow();
             var vertices=new List<Vector3>();var indices=new List<int>();var uv=new List<Vector2>();
             var plants=new StreetPlanting();var door=transform.parent==null?Vector3.zero:scenery.InverseTransformPoint(transform.parent.position);
             var access=new Vector3(Mathf.Clamp(door.x,-x,x),0,Mathf.Clamp(door.z,-z,z));
@@ -281,8 +281,8 @@ namespace PCShopSell.Game.Runtime
                 var at=stand+new Vector3(x,.12f,14.1f-.92f*Mathf.Cos(t*5.3f)+.48f*Mathf.Sin(i*2.40f));
                 if(DistanceFromRacingLine(at)<Track.HalfRoad+5.8)continue;
                 PlantSpecies flower=Track.Tier==3?PlantSpecies.SilverGrass:PlantSpecies.Hydrangea;
-                bed.Add(i%6<2?flower:i%3==0?PlantSpecies.Spirea:PlantSpecies.Boxwood,at,
-                    1.24f+.25f*Mathf.Sin(i*.65f),.69f+.22f*Mathf.Cos(i*.53f),side*61+i+21);
+                bed.Add(i%6<4?flower:i%3==0?PlantSpecies.Spirea:PlantSpecies.Boxwood,at,
+                    1.39f+.25f*Mathf.Sin(i*.65f),.81f+.22f*Mathf.Cos(i*.53f),side*61+i+21);
             }
         }
 

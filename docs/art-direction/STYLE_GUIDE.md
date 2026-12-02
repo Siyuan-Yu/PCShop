@@ -567,7 +567,7 @@
   - `sculpt_npc_b.py`、`sculpt_npc_neighborhood.py`：几个命名角色。
   - `sculpt_npc_wardrobe.py`：所有 NPC 共用的头（`bake_head`，12 种）、上衣（`bake_top`，8 种：short、jacket、formal、coat、apron、uniform、track、patrol）、下装（`bake_bottom`，3 种：pants、shorts、skirt）。
 - **NPC 拼装**：`NpcLook`（`NaturalFigure.cs`）按立绘把人物对应到头型；`CityNpcClothing` 有 12 种服装风格、每种 3 套配色，另给房东、中介、厨师等少数人单独配色。
-- **老街区已有一种"手绘人物"效果**：`PlayerSoftClay.shader` 里的 `_OldQuarterFigureZone` 分支，用分级明暗加边缘墨线，但只在老街区附近生效（`DayNightLighting.cs` 里设置）。
+- 早期老街区曾用局部分级明暗和边缘墨线做手绘人物。2026-12-02 起，城郊人物与其他街区共用户外照明，见 §33。
 
 以上为改造前的通用流水线。本次三个样本使用 `tools/sculpt_character_samples.py`、PBM2 网格及 `PlayerPainted.shader`，沿用原 15 根骨骼，另补双马尾 2 根和衣摆 1 根；薄围裙、百褶裙使用显式曲面。运行时兼容 PBM1；其他人物资源和着色器不随三人试做批量替换。轮廓壳合入缓存网格的原子网格内，不额外增加 Renderer 或材质批次，但增加顶点与三角面，尚未作帧率基准测试。
 
@@ -645,7 +645,7 @@
 目标：让所有 3D 人物（主角、NPC、路人）在所有场景里都是统一的手绘风渲染，不再只在老街区才有。
 
 背景：
-- 着色器 Assets/Resources/Characters/PlayerSoftClay.shader 里，_OldQuarterFigureZone 分支（DayNightLighting.cs 约第 130 行设置）已经有分级明暗加边缘墨线，但只在老街区附近 24~40 米内生效。
+- 早期着色器曾在老街区附近 24–40 米内叠加分级明暗和边缘墨线。该局部光照已于 2026-12-02 随全城户外打光统一，见 §33。
 - 材质由 PlayerCharacterModel.PlayerPaint 创建，皮肤、头发、眼睛、皮革、布料靠 _SurfaceKind 区分。
 
 要做：
@@ -1761,3 +1761,13 @@ Unity.exe -batchmode -projectPath <工程> -executeMethod PCShopSell.EditorTools
 - 验收看数字：平均色彩浓度 `(max-min)/255` 在 0.12–0.19，超过 0.21 视为没改到位。重画时用"整体饱和度减半、粉笔质感"的强提示词，普通提示词只降一点。
 - **头像立绘不改**：`PortraitsAnime`、`RelationshipPortraits/Private`、`Alternate`、`KolStudio/Hosts` 保持原样，用户明确要求；调色版和"去 AI 味"重新设计版都试过并被否决，已恢复。
 - 未做：`prop_*`、`person_*` 抠图；DateRig 人物部件只做了调色，没有重画。
+
+## 33. 户外四季（2026-12-02 用户确认）
+
+- 城郊、社区、公园、花园和赛道共用社区一侧的户外白平衡、日光、天光和天气响应。城郊的旧瓦、砖墙和木料保有材质本色。灰泥、水泥和柏油在同一天光下呈中性。秋季暖光、冬季暖窗适用于各区。
+
+- 户外场景按 `CityWeather.Season` 在春、夏、秋、冬之间变化，只改植被、地面、水面和光照，不改建筑、道路、机位和玩法。实现、色值、素材清单和验收见[四季场景](../183-four-seasons-scenes.md)。
+- 8 个实机机位各有四季同机位概念图，覆盖四个区、摩天轮、钓鱼塘、湖心赛道和全城航拍：[全场景四季总表](concept/四季概念-20261202/00-全场景四季总表.jpg)。
+- 春：嫩黄绿新叶、樱花满开、偏冷的清晨柔光。夏：浓绿、正午强光、绣球和荷花。秋：银杏金黄加枫树橙红、落叶铺地、低角度暖光。冬：落叶树只剩枝干、常绿树保留、草地枯黄、阴天冷光、背阴处薄霜、窗户暖光。
+- 冬季地面和屋顶不积雪，湖面不结冰，屋顶保持原色；§30 的冬季空中飘雪保留。
+- 概念图是 AI 重绘，以色调和元素为准。笔触、描边和饱和度仍按本文 §4–§6 的手绘水粉规范，不照抄部分概念图的写实渲染质感。

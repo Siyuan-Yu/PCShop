@@ -79,7 +79,7 @@ namespace PCShopSell.Game.Runtime
             var stripe = DistrictFinishes.Tile("venueFairway",new Vector2(2,7),ArtDirection.Hex("88AE8D"));
             var turf = DistrictFinishes.Tile("venueFairway",new Vector2(13,8),ArtDirection.Hex("97B99B"));
             var paint = Mats.Lit(ArtDirection.Hex("FAF6E7"));
-            Prims.Box(_root,"Park grass",new Vector3(0,-.24f,0),new Vector3(120,.4f,80),DistrictFinishes.Tile("streetMeadow",new Vector2(22,14)));
+            Prims.Box(_root,"Park grass",new Vector3(0,-.24f,0),new Vector3(120,.4f,80),DistrictFinishes.Meadow());
             Prims.Box(_root,"Paving",Vector3.down*.06f,new Vector3(46,.12f,27),DistrictFinishes.Tile("graniteWalk",new Vector2(15,9)));
             Prims.Box(_root,"Turf",Vector3.up*.015f,new Vector3(43,.04f,24),turf);
             for (int i=0;i<5;i++)

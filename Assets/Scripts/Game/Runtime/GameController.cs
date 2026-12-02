@@ -129,14 +129,15 @@ namespace PCShopSell.Game
             checkpoints.Initialize(this);
             var search=new GameObject("CommunitySearch").AddComponent<CommunitySearchView>();
             search.transform.SetParent(transform,false);search.Initialize(this);
-            _lighting = new DayNightLighting(Cam, FindSun(), FindVolume(), World.NightLights, World);
+            _lighting?.ReleaseSeasonAtlas();
+            _lighting = new DayNightLighting(Cam, FindSun(), FindVolume(), World.NightLights);
             _rain = new GameObject("CityRain").AddComponent<CityRainView>();
             _rain.transform.SetParent(transform, false);
             _rain.Initialize(Cam);
             if (_ambient != null) Kill.It(_ambient.gameObject);
             _ambient = new GameObject("AmbientFx").AddComponent<AmbientFx>();
             _ambient.transform.SetParent(transform, false);
-            _ambient.Initialize(Cam);
+            _ambient.Initialize(Cam,World);
 
             _actors = new GameObject("Actors").transform;
             _avatar = new AvatarView(_actors);
@@ -926,22 +927,12 @@ namespace PCShopSell.Game
             bool raining = Session.CityIsRaining && !sheltered;
             _rain.Sync(raining);
             string season = CityWeather.Season(Session.Clock.Now.TotalMinutes);
-            _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay(season), season == "秋");
-            float paintedDaylight = 0, heading = 0;
-            Vector3 quarterCenter = Vector3.zero;
-            if (!room && City.IsLakeCity && World.Places.TryGetValue("home",out var oldHome))
-            {
-                var player = Session.PlayerPosition;
-                quarterCenter = World.ClosestOldQuarterPoint(new Vector3((float)player.X,0,(float)player.Y));
-                var distance = Vector2.Distance(new Vector2((float)player.X,(float)player.Y),
-                    new Vector2(quarterCenter.x,quarterCenter.z));
-                paintedDaylight = Mathf.SmoothStep(1,0,Mathf.InverseLerp(28,52,distance));
-                heading = oldHome.Root.transform.eulerAngles.y;
-            }
-            _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null, raining, paintedDaylight, heading, quarterCenter,
+            _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay(season), season == "秋", season == "春");
+            _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null, raining,
                 roomYaw: _office?.Root.transform.eulerAngles.y ?? 0f,
                 oldRoom: (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
-                interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0);
+                interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0,
+                absoluteMinute: Session.Clock.Now.TotalMinutes);
             _lighting.Breathe(Time.time);
             Ui.SetInteriorBackdrop(room || _office != null);
         }

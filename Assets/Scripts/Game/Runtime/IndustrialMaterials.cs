@@ -32,27 +32,37 @@ namespace PCShopSell.Game.Runtime
         }
         public static Material LamplitWindow()
         {
-            if (_lamplitGlass != null) return _lamplitGlass;
-            _lamplitGlass = new Material(Mats.Glow(ArtDirection.Hex("C88A42"),new Color(1.5f,.66f,.19f),false))
+            if (_lamplitGlass == null)
             {
-                name = "Miniature city / lit glass"
-            };
-            _lamplitGlass.SetTexture("_EmissionMap", Texture("lamplit_glass"));
-            _lamplitGlass.SetTexture("_BaseMap", Texture("lamplit_glass"));
-            _lamplitGlass.SetFloat("_Smoothness", .34f);
+                _lamplitGlass = new Material(Mats.Glow(ArtDirection.Hex("C88A42"),new Color(1.5f,.66f,.19f),false))
+                {
+                    name = "Miniature city / lit glass"
+                };
+                _lamplitGlass.SetTexture("_EmissionMap", Texture("lamplit_glass"));
+                _lamplitGlass.SetTexture("_BaseMap", Texture("lamplit_glass"));
+                _lamplitGlass.SetFloat("_Smoothness", .34f);
+            }
+            Mats.RestoreBakedGlow(_lamplitGlass,new Color(1.50f,.75f,.22f),.22f,.51f);
             return _lamplitGlass;
         }
         public static Material Surface(string kind,Color color,Vector2 repeat)
         {
-            string key=kind+color+repeat;
+            string key=kind=="meadow" ? kind+color : kind+color+repeat;
             if(Materials.TryGetValue(key,out var found)&&found!=null)return found;
+            if(kind=="meadow")
+            {
+                var lawn=new Material(DistrictFinishes.Meadow()){name="庭院草地",enableInstancing=true};
+                lawn.SetColor("_PlotTint",color);
+                Materials[key]=lawn;
+                return lawn;
+            }
             var mat=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="Industrial / "+kind};
             mat.SetColor("_BaseColor",color);mat.SetTexture("_BaseMap",Texture(kind));mat.mainTextureScale=repeat;
             mat.SetFloat("_Smoothness",kind=="metal"?.36f:kind=="wood"?.22f:.13f);
             mat.SetFloat("_Metallic",kind=="metal"?.55f:0);
-            if(kind=="brick"||kind=="claytiles"||kind=="paving"||kind=="wood"||kind=="concrete"||kind=="meadow")
+            if(kind=="brick"||kind=="claytiles"||kind=="paving"||kind=="wood"||kind=="concrete")
             {
-                mat.SetTexture("_BumpMap",NormalMap(kind));mat.SetFloat("_BumpScale",kind=="meadow"?.35f:.75f);mat.EnableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap",NormalMap(kind));mat.SetFloat("_BumpScale",.75f);mat.EnableKeyword("_NORMALMAP");
             }
             mat.enableInstancing=true;Materials[key]=mat;return mat;
         }

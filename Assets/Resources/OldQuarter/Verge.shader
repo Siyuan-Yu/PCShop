@@ -14,6 +14,7 @@ Shader "PCShop/Old Quarter Garden Strokes"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Shaders/CitySeasons.hlsl"
             struct Vertex { float4 pos:POSITION; half4 pigment:COLOR; };
             struct Stroke { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 color:COLOR; half fog:TEXCOORD1; };
             Stroke Vert(Vertex a)
@@ -27,7 +28,7 @@ Shader "PCShop/Old Quarter Garden Strokes"
             {
                 Light day=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half power=max(day.color.r,max(day.color.g,day.color.b));
-                half3 rgb=i.color*clamp(.18+.80*power,.18,1.17)*lerp(.62,1,day.shadowAttenuation);
+                half3 rgb=SeasonGrass(i.color,i.color.g,1.-day.shadowAttenuation)*clamp(.18+.80*power,.18,1.17)*lerp(.62,1,day.shadowAttenuation);
                 return half4(MixFog(rgb,i.fog),1);
             }
             ENDHLSL

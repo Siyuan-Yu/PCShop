@@ -348,10 +348,11 @@ namespace PCShopSell.Game.Runtime
             if(Baking)yield break;
             ReportBuildStage("loading_forest_meshes");
             var owner=root.GetComponent<CityLandscapeResources>();
+            var distantTrees=new Dictionary<Mesh,Mesh>();
             int done=0;
             foreach(var chunk in woodland.Values)
             {
-                PaintedWoodland.Build(root,chunk,owner);
+                PaintedWoodland.Build(root,chunk,owner,distantTrees);
                 ReportBuildProgress(.69f+.20f*++done/Mathf.Max(1,woodland.Count));
                 if(Time.realtimeSinceStartup>=deadline){yield return null;deadline=Time.realtimeSinceStartup+.016f;}
             }
@@ -653,6 +654,22 @@ namespace PCShopSell.Game.Runtime
                 }
             }
             foreach(var bed in shoreBeds.Values)bed.Build(detail,"湿地芦苇和灌木");
+            var floatingBeds=new Dictionary<Vector2Int,StreetPlanting>();
+            for(int i=0;i<shore.Count;i+=6)
+            {
+                var inward=(new Vector3(-25,0,90)-shore[i]).normalized;
+                var bank=shore[i]+inward*4;
+                if(!BuildsLakeSceneryAt(bank) || NearBridge(bank,8)) continue;
+                var sector=new Vector2Int(Mathf.FloorToInt(bank.x/90),Mathf.FloorToInt(bank.z/90));
+                if(!floatingBeds.TryGetValue(sector,out var pads)) floatingBeds[sector]=pads=new StreetPlanting();
+                for(int j=0;j<7;j++)
+                {
+                    var at=bank+Vector3.Cross(Vector3.up,inward)*(j-3)*1.1f+inward*Mathf.Sin(j*2.4f);
+                    at.y=LakeWaterLevel+.042f;
+                    pads.AddWaterPlant(at,.37f+.13f*(j%3),i+j*2.4f);
+                }
+            }
+            foreach(var bed in floatingBeds.Values) bed.Build(detail,"浅湾浮叶",water:true);
             var roads=new List<(Vector3 a,Vector3 b)>();
             foreach(var node in _city.Map.Nodes)foreach(var edge in _city.Map.NeighborsOf(node.Id))
                 if(string.CompareOrdinal(node.Id,edge.To)<0)roads.Add((LakeNode(node.Id),LakeNode(edge.To)));
@@ -856,7 +873,7 @@ namespace PCShopSell.Game.Runtime
                         foot.z=Mathf.Clamp(foot.z,1.35f,d-1.25f);
                     }
                     bool grove=!painted && DistrictFinishes.BlossomCover(root.TransformPoint(foot))>.12f;
-                    PaintedWoodland.Plant(root,foot,mainHeight,grove || index%7==0 && side<0?2:0,index*41+side*23,!painted,district);
+                    PaintedWoodland.Plant(root,foot,mainHeight,grove || side<0 && (district==1 || index%7==0)?2:0,index*41+side*23,!painted,district);
                     if (!painted && wideCourt)
                     {
                         var edge=new Vector3(side*w*.34f,.44f,d*(side<0?.23f:.41f));

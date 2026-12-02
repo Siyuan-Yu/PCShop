@@ -8,7 +8,7 @@ namespace PCShopSell.Game.Runtime
     // Only fixed presentation is baked. Session, guests and player furniture are never stored here.
     public sealed class BakedCityMap : MonoBehaviour
     {
-        public const int CurrentVersion=24;
+        public const int CurrentVersion=25;
         public const string ResourcePath="BakedCity/Map";
         public int Version=CurrentVersion;
         public string LayoutHash,SourceHash;
@@ -38,7 +38,7 @@ namespace PCShopSell.Game.Runtime
             public Light Neon;
         }
         [Serializable] public sealed class MarkerRecord { public GameObject Target;public string PlaceId; }
-        [Serializable] public sealed class GlowRecord { public Material Material;public Color Emission;public float Daylight; }
+        [Serializable] public sealed class GlowRecord { public Material Material;public Color Emission;public float Daylight,WinterDaylight; }
         [Serializable] public sealed class RampRecord
         {
             public Vector2 A,B;

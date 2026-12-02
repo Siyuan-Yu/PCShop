@@ -150,6 +150,7 @@ namespace PCShopSell.Game.Runtime
             {
                 var g=Group("Residents vegetable beds",x,z,yaw);
                 var soil=IndustrialMaterials.Surface("concrete",ArtDirection.Hex("86745A"),new Vector2(2,1));
+                var crops=new StreetPlanting();
                 Wall(g,0,2.23f,8.3f);
                 for(int k=0;k<3;k++)
                 {
@@ -161,8 +162,9 @@ namespace PCShopSell.Game.Runtime
                         Box(g,"Bed edging",V(cx,.17f,side*1.73f),V(1.84f,.26f,.10f),wood);
                     }
                     for(int j=0;j<4;j++)for(int i=0;i<2;i++)
-                        QuarterLeafCluster(g,(i+j+k)%2==0?"CrownA":"CrownB",V(cx+(i-.5f)*.66f,.42f+(k%2)*.12f,(j-1.5f)*.77f),new Vector2(.8f,.49f+(k%2)*.14f),"RouteLeaves");
+                        crops.Add(PlantSpecies.Cabbage,V(cx+(i-.5f)*.66f,.275f,(j-1.5f)*.77f),.84f,.91f+(k%2)*.22f,k*23+i*7+j);
                 }
+                crops.Build(g,"菜畦四时蔬果");
             }
             void FlowerBorder(float x,float z,float width,float yaw,int seed)
             {
@@ -207,16 +209,15 @@ namespace PCShopSell.Game.Runtime
                     Box(g,"Timber rail",V(0,2.51f,b),V(4.8f,.19f,.16f),wood);
                 for(int i=0;i<8;i++)
                     Box(g,"Vine slat",V((i-3.5f)*.62f,2.65f,0),V(.11f,.12f,2.78f),wood);
+                var vines=new StreetPlanting();
                 for(int j=0;j<2;j++)for(int k=0;k<5;k++)
-                    if(j==0||k!=2)QuarterLeafCluster(g,k%2==0?"CrownA":"CrownB",
-                        V((k-2)*.90f+.18f*Mathf.Sin(j+k),2.74f+.09f*Mathf.Cos(k),j-.48f),
-                        new Vector2(1.36f,.71f+.13f*Mathf.Sin(k)),"RouteLeaves");
+                    vines.Add(PlantSpecies.BeanTrellis,V((k-2)*.90f,2.61f,j-.48f),1.35f,.55f,k+j*7);
                 for(int k=0;k<5;k++)
                 {
                     float side=k%2==0?1:-1;
-                    QuarterLeafCluster(g,"CrownB",V(side*(1.94f-.08f*k),2.32f-.26f*k,side*.96f),
-                        new Vector2(.70f-.06f*k,.67f-.035f*k),"RouteLeaves");
+                    vines.Add(PlantSpecies.BeanTrellis,V(side*1.96f,1.08f+.26f*k,side*.96f),.65f,.91f,k+10);
                 }
+                vines.Build(g,"棚架时蔬");
                 if(seat)Bench(g,-.15f,.50f,0);
             }
             ShadeCourt(-30.4f,18f,90,9);Washing(-55.5f,32.9f,180);Bikes(-18.5f,31.6f,0);

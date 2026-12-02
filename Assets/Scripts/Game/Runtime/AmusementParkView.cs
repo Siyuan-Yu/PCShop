@@ -18,7 +18,7 @@ namespace PCShopSell.Game.Runtime
             var pale = Mats.Lit(ArtDirection.Hex(garden?"E1EFEC":"DEDCD1"));
             var red = Mats.Lit(ArtDirection.Hex("A7514E"));
             var blue = Mats.Lit(ArtDirection.Hex("3F6874"));
-            var gold = Mats.Glow(ArtDirection.Hex("CC9B53"), ArtDirection.Hex("FFD68E") * 1.7f);
+            var gold = Mats.Glow(ArtDirection.Hex("CC9B53"), ArtDirection.Hex("FFD68E") * 3.8f,winterDaylight:.50f);
             var floor = IndustrialMaterials.Surface("paving", ArtDirection.Hex("C7AE8B"), new Vector2(width / 5, depth / 5));
             var plot = Prims.Box(root, "AmusementPaving", new Vector3(0, .035f, depth * .5f), new Vector3(width, .1f, depth), floor, true);
             plot.AddComponent<PlaceMarker>().PlaceId = place.Id;
@@ -79,6 +79,7 @@ namespace PCShopSell.Game.Runtime
             float cabinOffset = garden ? 3.55f : -3.75f;
             var upholstery = Mats.Lit(ArtDirection.Hex("B8A08A"), .12f);
             var interior = Mats.Lit(ArtDirection.Hex("E1D4BF"), .2f);
+            var cabinLight=Mats.Glow(ArtDirection.Hex("F5E3B4"),new Color(6.0f,3.5f,1.12f),winterDaylight:.48f);
             var glass = Mats.Unlit(new Color(.66f, .82f, .86f, .07f));
             for (int i = 0; i < Cabins; i++)
             {
@@ -90,6 +91,7 @@ namespace PCShopSell.Game.Runtime
                 Material body = garden ? pale : i % 3 == 0 ? blue : i % 3 == 1 ? red : pale;
                 Prims.Box(cabin, "CarFloor", new Vector3(0, -.57f, 0), new Vector3(3.2f, .16f, 2.5f), body);
                 Prims.Box(cabin, "CabinRoof", new Vector3(0, 1.46f, 0), new Vector3(3.38f, .25f, 2.72f), garden ? pale : interior);
+                Prims.Box(cabin,"舱内暖光顶灯",new Vector3(0,1.29f,0),new Vector3(2.98f,.17f,2.37f),cabinLight);
                 if(garden)
                 {
                     Prims.Shape(PrimitiveType.Sphere,cabin,"弧面观景舱顶",new Vector3(0,1.55f,0),new Vector3(3.52f,.64f,2.82f),pale);
