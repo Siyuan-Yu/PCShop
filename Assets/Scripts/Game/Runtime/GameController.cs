@@ -210,6 +210,7 @@ namespace PCShopSell.Game
             ActiveSaveSlot = saveSlot;
             _saveCampaignId = campaignId ?? Guid.NewGuid().ToString("N");
             Ui.ResetGuideState();
+            s.NoticeRenderer = GameText.Render;
             s.Notice += OnNotice;
             s.Failed += OnFailed;
             s.Popup += OnPopup;
@@ -1625,7 +1626,7 @@ namespace PCShopSell.Game
 
         // ---------- 会话事件 ----------
 
-        private void OnNotice(string m) => Ui.Toast(m);
+        private void OnNotice(string m) => Ui.Toast(GameText.Dialogue(m));
         private void OnAchievementUnlocked(AchievementDefinition achievement)
         {
             _steamAchievements.Queue(achievement.Id);
@@ -1651,7 +1652,7 @@ namespace PCShopSell.Game
                 else if (cg != null && cg.Background is not ("event_stock_surge" or "event_stock_crash"))
                     SoundFx.Play(Sfx.Notification);
             }
-            Ui.Toast(message, Session.IsWorking || Session.BrandExpoExclusive ? null : cg);
+            Ui.Toast(GameText.Dialogue(message), Session.IsWorking || Session.BrandExpoExclusive ? null : cg);
         }
 
         private void OnFailed(string m) => SoundFx.Play(Sfx.Error);

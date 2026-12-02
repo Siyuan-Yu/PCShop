@@ -822,7 +822,8 @@ namespace PCShopSell.Core.Session
         }
         public string CityTalk(string id, string topic, bool remote = false) => CityTalk(id, topic, remote, awardFamiliarity: true);
 
-        private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity)
+        private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity,
+            Func<string, FormattableString, string> render = null)
         {
             var p=CityPersonState(id);var d=CityPerson(id);
             if(p==null||d==null)return null;
@@ -843,12 +844,22 @@ namespace PCShopSell.Core.Session
                 if (circle.Length > 0) return AskAboutPerson(id, circle[Clock.Today.TotalDays % circle.Length].PersonId,remote);
             }
             string text=d.Topics!=null&&d.Topics.Length>index?d.Topics[index]:d.Goal;
-            if(topic=="work")text=(p.WorkPlaceId!=null&&City.HasPlace(p.WorkPlaceId)?"我现在的工作在"+City.GetPlace(p.WorkPlaceId).Name+"。":"我现在没有固定岗位。")+"\n"+text;
+            FormattableString copy = null;
+            if (topic == "work")
+            {
+                copy = p.WorkPlaceId != null && City.HasPlace(p.WorkPlaceId)
+                    ? (FormattableString)$"我现在的工作在{City.GetPlace(p.WorkPlaceId).Name}。\n{text}"
+                    : (FormattableString)$"我现在没有固定岗位。\n{text}";
+            }
             if (topic == "interest" && ConversationTraits(id)[0].Name is string interest)
-                text = PersonalInterestLine(id) ?? $"我平时喜欢{interest}。有空的时候，也想给自己放个假。";
+            {
+                text = PersonalInterestLine(id);
+                if (text == null) copy = $"我平时喜欢{interest}。有空的时候，也想给自己放个假。";
+            }
+            if (copy != null) text = copy.ToString();
             RememberSocial(id, (remote ? PhoneConversationPrefix : "") + (fresh ? NewTopicPrefix : RepeatedTopicPrefix) + text);
             OnCityStoryTalk(id,topic);
-            return text;
+            return PresentText(render, text, copy);
         }
         public string CityHearStory(string id,bool remote=false)
         {

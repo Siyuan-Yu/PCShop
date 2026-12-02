@@ -82,6 +82,7 @@ namespace PCShopSell.Core.Session
                     a.HostId = person; a.HostPays = hostPays; a.PlayerTreat = treat; a.ServiceConfirmed = true; a.ServiceChoice = 0;
                     return "已加入日程。到场开始时付款。";
                 }, _ => start >= 0, "暂无双方可赴约的时段");
+                WithAppointmentCaption(choice, label, start, "暂无合适时段");
                 choices.Add(choice);
                 return (choice, start);
             }
@@ -106,6 +107,7 @@ namespace PCShopSell.Core.Session
                         : null;
                     string paymentQuote = hostPays ? "对方同意后免费" : price.ToString();
                     var (choice, start) = Offer($"{package} · {payment} · {paymentQuote}", definition, treat, hostPays, after: true);
+                    WithAppointmentCaption(choice, (FormattableString)$"{package} · {payment} · {paymentQuote}", start, "暂无合适时段");
                     choice.Selection = (definition, package);
                     choice.Appointment = (payment, start, activity.Minutes, price, hostPays, note);
                 }
@@ -125,7 +127,10 @@ namespace PCShopSell.Core.Session
             if (n == 62 && !starts.Values.Any(start => start >= 0)) return null;
             choices.Add(Choose("改天再约", _ => "本次未预约，不扣钱或交情。")); choices.Add(Choose("这次不参加", _ => "你婉拒了，交情不变。"));
             string location = City.GetPlace(venue).Name;
-            return EventScene(template, body + (n is 65 or 67 ? "\n地点：" + location : "\n同行：" + CityPerson(person).Name + " · " + location), choices.ToArray());
+            string host = CityPerson(person).Name;
+            var scene = EventScene(template, body + (n is 65 or 67 ? "\n地点：" + location : "\n同行：" + host + " · " + location), choices.ToArray());
+            scene.BodyTemplate = n is 65 or 67 ? (FormattableString)$"{body}\n地点：{location}" : (FormattableString)$"{body}\n同行：{host} · {location}";
+            return scene;
         }
         private long FindOutdoorStart(string def, string venue, string person, bool afterWork, long earliest)
         {

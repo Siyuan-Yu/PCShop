@@ -5,6 +5,7 @@ using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,7 +31,7 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < 3; i++)
             {
                 int selected = i;
-                string label = MotorCatalog.ClassName(i) + (counts == null ? "" : $" · {counts[i]}");
+                string label = GameText.Translate(MotorCatalog.ClassName(i)) + (counts == null ? "" : $" · {counts[i]}");
                 var tab = Ui.Size(Ui.Button(row, label, () => choose(selected), 19,
                     Ui.SelectedButton(category == i)), 0, 40, 1);
                 tab.GetComponent<LayoutElement>().minWidth = 0;
@@ -341,52 +342,58 @@ namespace PCShopSell.Game.UI
             var trucks=S.Garage.Where(v=>MotorCatalog.Get(v.ModelId).Kind==VehicleKind.Van).ToArray();
             if(trucks.Length>0)
             {
-                var fleet=BusinessCard(w.Content,"员工进货货车 · 全城车队 · "+trucks.Length+"辆 · 免车位");
-                foreach(var v in trucks)MotorIdentity(fleet,v.ModelId,MotorCatalog.Get(v.ModelId).Name,S.MotorLocationText(v)+" · 参考残值 ¥"+MotorCatalog.ResaleValue(v).ToString("N0"));
+                var fleet=BusinessCard(w.Content,GameText.Format("员工进货货车 · 全城车队 · {0}辆 · 免车位",trucks.Length));
+                foreach(var v in trucks)MotorIdentity(fleet,v.ModelId,MotorCatalog.Get(v.ModelId).Name,
+                    GameText.Format("{0} · 参考残值 {1}",S.MotorLocationText(v, GameText.Render),Money.FromYuan(MotorCatalog.ResaleValue(v))));
             }
             var region = Ui.Row(w.Content, 40, 8);
             foreach (var g in RegionalGarages.All.Where(garage => !GameSession.FirstChapterTrial || garage.Tier <= S.DistrictAccessTier))
             {
                 var target = g;
-                Ui.Size(Ui.Button(region, GameSession.DistrictName(g.Tier), () => { _assetMotorRegion = target.Tier; w.Rebuild(); }, 19,
+                Ui.Size(Ui.Button(region, GameText.Translate(GameSession.DistrictName(g.Tier)), () => { _assetMotorRegion = target.Tier; w.Rebuild(); }, 19,
                     Ui.SelectedButton(_assetMotorRegion == g.Tier)), -1, 40, 1);
             }
             BuildMotorClassTabs(w.Content, _assetMotorClass, c => { _assetMotorClass = c; w.Rebuild(); });
             var garage = RegionalGarages.All[_assetMotorRegion]; var lease = S.GarageLease(garage.Id); var all = S.Garage;
             var commuters = all.Where(v => v.Commuter && MotorCatalog.RaceClass(MotorCatalog.Get(v.ModelId).Kind) == _assetMotorClass).ToArray();
-            var commute = BusinessCard(w.Content, "通勤车辆 · 不占车库车位");
+            var commute = BusinessCard(w.Content, GameText.Translate("通勤车辆 · 不占车库车位"));
             foreach (var v in commuters)
                 MotorIdentity(commute, v.ModelId, MotorCatalog.Get(v.ModelId).Name,
-                    TravelSpeedText(MotorCatalog.CommuteSpec(v.ModelId)) + " · " + S.MotorLocationText(v));
-            if (commuters.Length == 0) Line(commute, "这一分类尚未指定通勤车", 17, Ui.Dim);
-            var info = BusinessCard(w.Content, garage.Name + " · 车位资产");
-            Line(info,"已购 "+(lease?.OwnedSpaces??0)+"位 · 停车 "+S.ParkedMotorCount(garage.Id)+"辆 · 空余 "+S.GarageFreeSpaces(garage.Id)+"位",18,Ui.Accent);
-            Line(info,"自有车位参考价值 ¥"+(garage.PriceYuan*(lease?.OwnedSpaces??0)).ToString("N0"),17);
-            if (lease?.RentedSpaces>0) Line(info, $"现有租用 {lease.RentedSpaces} 位 · 下次续租 {new GameDate(lease.NextRentDay)} · ¥{garage.RentYuan * lease.RentedSpaces:N0}", 16, Ui.Dim);
-            Ui.Size(Ui.Button(info, "地图定位车库", () => OpenGarageLocation(garage.Id), 17), -1, 36);
+                    TravelSpeedText(MotorCatalog.CommuteSpec(v.ModelId)) + " · " + S.MotorLocationText(v, GameText.Render));
+            if (commuters.Length == 0) Line(commute, GameText.Translate("这一分类尚未指定通勤车"), 17, Ui.Dim);
+            var info = BusinessCard(w.Content, GameText.Format("{0} · 车位资产", GameText.Translate(garage.Name)));
+            Line(info,GameText.Format("已购 {0}位 · 停车 {1}辆 · 空余 {2}位",lease?.OwnedSpaces??0,
+                S.ParkedMotorCount(garage.Id),S.GarageFreeSpaces(garage.Id)),18,Ui.Accent);
+            Line(info,GameText.Format("自有车位参考价值 {0}",Money.FromYuan(garage.PriceYuan*(lease?.OwnedSpaces??0))),17);
+            if (lease?.RentedSpaces>0) Line(info,GameText.Render(null,
+                $"现有租用 {lease.RentedSpaces} 位 · 下次续租 {new GameDate(lease.NextRentDay)} · {Money.FromYuan(garage.RentYuan * lease.RentedSpaces)}"),16,Ui.Dim);
+            Ui.Size(Ui.Button(info, GameText.Translate("地图定位车库"), () => OpenGarageLocation(garage.Id), 17), -1, 36);
             var parked = all.Where(v => !v.Commuter && v.GarageId == garage.Id && MotorCatalog.RaceClass(MotorCatalog.Get(v.ModelId).Kind) == _assetMotorClass).ToArray();
-            Line(w.Content, GameSession.DistrictName(garage.Tier) + " · " + MotorCatalog.ClassName(_assetMotorClass) + " · " + parked.Length + "辆", 21, Ui.Accent);
+            Line(w.Content, GameText.Format("{0} · {1} · {2}辆",GameText.Translate(GameSession.DistrictName(garage.Tier)),
+                GameText.Translate(MotorCatalog.ClassName(_assetMotorClass)),parked.Length),21,Ui.Accent);
             foreach (var v in parked)
             {
                 var card = MotorCard(w.Content, MotorCatalog.Get(v.ModelId));
-                Line(card, S.MotorLocationText(v) + " · 参考残值 ¥" + ((long)(MotorCatalog.Get(v.ModelId).Price * .6 * v.Condition / 100)).ToString("N0"), 17);
+                Line(card,GameText.Format("{0} · 参考残值 {1}",S.MotorLocationText(v, GameText.Render),
+                    Money.FromYuan((long)(MotorCatalog.Get(v.ModelId).Price * .6 * v.Condition / 100))),17);
                 BuildMotorPerformance(card, MotorCatalog.Performance(v), v.Condition);
             }
-            if (parked.Length == 0) Line(w.Content, "本区车库暂无这一类车辆", 18, Ui.Dim);
-            Para(w.Content, "管理车辆或购买车位，请到车库建筑旁按 F。", 16, Ui.Dim);
+            if (parked.Length == 0) Line(w.Content, GameText.Translate("本区车库暂无这一类车辆"), 18, Ui.Dim);
+            Para(w.Content, GameText.Translate("管理车辆或购买车位，请到车库建筑旁按 F。"), 16, Ui.Dim);
         }
 
         private void OpenGarageLocation(string id)
         {
             OpenWindow("车库位置", 960, 660, w =>
             {
-                Line(w.Content, RegionalGarages.Get(id).Name + " · " + RaceTracks.Get(RegionalGarages.Get(id).TrackId).Name + "接待建筑旁", 21, Ui.Accent);
+                Line(w.Content, GameText.Format("{0} · {1}接待建筑旁",GameText.Translate(RegionalGarages.Get(id).Name),
+                    GameText.Translate(RaceTracks.Get(RegionalGarages.Get(id).TrackId).Name)), 21, Ui.Accent);
                 var stage = Ui.Rect(w.Content, "GarageLocationMap"); Ui.Size(stage, -1, 450); stage.gameObject.AddComponent<RectMask2D>();
                 var drawing = Ui.Rect(stage, "Drawing").Fill(); var map = drawing.gameObject.AddComponent<AssetPropertyMap>();
                 // This public building is only a location marker, never player-owned real estate.
                 map.Initialize(S, new AssetPropertyMap.ViewState(), Array.Empty<Place>(),Array.Empty<Place>(), id);
                 Canvas.ForceUpdateCanvases(); map.FocusPlace(S.City.GetPlace(id));
-                Line(w.Content, "滚轮缩放 · 拖动地图 · 到车库门口按 F 管理", 16, Ui.Dim);
+                Line(w.Content, GameText.Translate("滚轮缩放 · 拖动地图 · 到车库门口按 F 管理"), 16, Ui.Dim);
             });
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -43,16 +44,17 @@ namespace PCShopSell.Game.UI
             });
             slider.name = key;
             var row = Ui.Row(parent, 40, 6);
-            save = Ui.Size(Ui.Button(row, "确认" + title, () => { apply(draft); ClearDraft(); }, 17, Ui.ButtonHot, false), -1, 40, 1);
+            save = Ui.Size(Ui.Button(row, GameText.Format("确认{0}", GameText.Translate(title)), () => { apply(draft); ClearDraft(); }, 17, Ui.ButtonHot, false), -1, 40, 1);
             save.name = "Save_" + key;
-            Ui.Size(Ui.Button(row, "还原", ClearDraft, 17, Ui.ButtonSecondary), 90, 40);
+            Ui.FitButtonWidth(Ui.Button(row, GameText.Translate("还原"), ClearDraft, 17, Ui.ButtonSecondary), 40);
             Preview();
             return Sync;
 
             void Preview()
             {
                 bool changed = Math.Abs(draft - saved) > .001;
-                label.text = title + $" {draft:0.00}×" + (changed ? " · 待确认" : " · 已保存");
+                label.text = GameText.Format("{0} {1:0.00}× · {2}", GameText.Translate(title), draft,
+                    GameText.Translate(changed ? "待确认" : "已保存"));
                 if (save != null) save.interactable = changed;
                 onPreview?.Invoke(draft);
             }
@@ -96,14 +98,14 @@ namespace PCShopSell.Game.UI
             void Render(Window w)
             {
                 if (state.Back.Count > 0)
-                    Ui.Size(Ui.Button(w.Content, "‹ 返回上一页", () => BackWorkspace(state), 16, Ui.ButtonSecondary), -1, 30).name = "WorkspaceBack";
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate("‹ 返回上一页"), () => BackWorkspace(state), 16, Ui.ButtonSecondary), -1, 30).name = "WorkspaceBack";
                 build(w);
             }
             if (state.Window == null || state.Window.Closed)
                 state.Window = OpenWindow(title, width, height, Render, scrollContent: scrollContent);
             else
             {
-                var w = state.Window; w.TitleText.text = title;
+                var w = state.Window; w.TitleText.text = GameText.Translate(title);
                 if (!isTab) ((RectTransform)w.Root.Find("Panel")).sizeDelta = new Vector2(width, height);
                 w.ResetScrollOnRebuild |= changing;
                 w.Builder = Render; w.Root.SetAsLastSibling(); w.Rebuild(); w.Fitter.Fit();
@@ -118,11 +120,11 @@ namespace PCShopSell.Game.UI
             var page = state.Back[state.Back.Count - 1]; state.Back.RemoveAt(state.Back.Count - 1);
             state.Page = page;
             var w = state.Window;
-            w.TitleText.text = page.Title;
+            w.TitleText.text = GameText.Translate(page.Title);
             ((RectTransform)w.Root.Find("Panel")).sizeDelta = new Vector2(page.Width, page.Height);
             w.Builder = win =>
             {
-                if (state.Back.Count > 0) Ui.Size(Ui.Button(win.Content, "‹ 返回上一页", () => BackWorkspace(state), 16, Ui.ButtonSecondary), -1, 30).name = "WorkspaceBack";
+                if (state.Back.Count > 0) Ui.Size(Ui.Button(win.Content, GameText.Translate("‹ 返回上一页"), () => BackWorkspace(state), 16, Ui.ButtonSecondary), -1, 30).name = "WorkspaceBack";
                 page.Build(win);
             };
             w.Rebuild(); w.Fitter.Fit(); Ui.RestoreScroll(w.Root, w.Root, page.Scroll);

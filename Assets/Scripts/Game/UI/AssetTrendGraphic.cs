@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -41,7 +42,7 @@ namespace PCShopSell.Game.UI
                 long maximum = Math.Max(100, income.Concat(expense).DefaultIfEmpty(0).Max());
                 for (int i = 0; i < 3; i++)
                 {
-                    var label = Ui.Label(transform, (maximum / 200.0 * i).ToString(maximum<10000?"0.##":"N0"), 12, TextAnchor.MiddleRight, Ui.Dim);
+                    var label = Ui.Label(transform, (maximum / 200.0 * i).ToString(maximum < 10000 ? "0.##" : "N0", MenuLocalization.FormatCulture(MenuLocalization.Current)), 12, TextAnchor.MiddleRight, Ui.Dim);
                     label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0, i / 2f);
                     label.rectTransform.pivot = new Vector2(1, .5f);
                     label.rectTransform.anchoredPosition = new Vector2(axisWidth, Mathf.Lerp(25,-12,i/2f));
@@ -52,7 +53,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (i != 0 && i != income.Length - 1 && (i % labelStep != 0 || income.Length - 1 - i < labelStep)) continue;
                     var day = new GameDate(firstDay + i);
-                    var label = Ui.Label(transform, day.Month + "/" + day.Day, 12, TextAnchor.MiddleCenter, Ui.Dim);
+                    var label = Ui.Label(transform, GameUi.AssetReportDate(day), 12, TextAnchor.MiddleCenter, Ui.Dim);
                     float x = groupedBars ? (i + .5f) / income.Length : income.Length == 1 ? .5f : i / (float)(income.Length - 1);
                     label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(x, 0);
                     label.rectTransform.pivot = new Vector2(.5f, 0);

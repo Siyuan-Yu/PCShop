@@ -18,7 +18,7 @@ namespace PCShopSell.Game.UI
             var sequel = S.PartnerDate(activity);
             if (sequel.Scene != null)
             {
-                Ui.Size(Ui.Button(parent, sequel.Scene.Title,
+                Ui.Size(Ui.Button(parent, GameText.Translate(sequel.Scene.Title),
                     () => OpenPartnerDate(activity, sequel.PersonId, sequel.Chapter, sequel.Scene, sequel.Recall, onClosed: refresh),
                     17, Ui.ButtonHot), -1, 40);
                 return;
@@ -28,7 +28,7 @@ namespace PCShopSell.Game.UI
             if (personId == null) return;
             var person = S.CityPerson(personId);
             string label = story ? "聊聊今天" : moment.Title;
-            Ui.Size(Ui.Button(parent, label, () => OpenDialogue(personId, person.Name, S.CityPersonRole(personId), "", null,
+            Ui.Size(Ui.Button(parent, GameText.Translate(label), () => OpenDialogue(personId, person.Name, S.CityPersonRole(personId), "", null,
                 onClosed: refresh, start: ctx =>
                 {
                     if (story) ShowRelationshipOutingDialogue(ctx, activity, personId, storyLine, returnLabel);
@@ -292,10 +292,11 @@ namespace PCShopSell.Game.UI
                     switch (step)
                     {
                         case RelationshipStoryStep.Invite:
-                            var (text, start) = S.PrepareRelationshipStoryInvitation(personId, remote);
+                            var (text, start) = S.PrepareRelationshipStoryInvitation(personId, remote, GameText.Render);
                             if (start < 0) { reply(text); break; }
                             ctx.Show(text,
-                                new TalkOpt { Label = "约好时间", Hot = true, Act = () => reply(S.AcceptRelationshipStoryInvitation(personId, start, remote)) },
+                                new TalkOpt { Label = "约好时间", Hot = true,
+                                    Act = () => reply(S.AcceptRelationshipStoryInvitation(personId, start, remote, GameText.Render)) },
                                 new TalkOpt { Label = "改天再约", Act = () => { S.DeferRelationshipStoryInvitation(personId); reply("好，等你有空再说。"); } });
                             break;
                         case RelationshipStoryStep.Appointment:

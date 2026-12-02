@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -65,10 +66,10 @@ namespace PCShopSell.Game.UI
             Ui.Size(screen, -1, 176);
             Ui.VList(screen.rectTransform, 6, 10);
             Color ink = new Color(0.08f, 0.16f, 0.08f);
-            Ui.Size(Ui.Label(screen.transform, $"信号 ||||　　{GameSession.ClockText(S.Clock.MinuteOfDay)}", 17, TextAnchor.MiddleLeft, ink), -1, 28);
+            Ui.Size(Ui.Label(screen.transform, GameText.Format("信号 ||||　　{0}", GameSession.ClockText(S.Clock.MinuteOfDay)), 17, TextAnchor.MiddleLeft, ink), -1, 28);
             Color lcd = new Color(0.22f, 0.33f, 0.20f);
-            Ui.Size(Ui.Button(screen.transform, "1  通讯录", () => OpenContactsPanel(w), 20, lcd), -1, 54);
-            Ui.Size(Ui.Button(screen.transform, "2  邀约设置", OpenInvitationSettings, 18, lcd), -1, 54);
+            Ui.Size(Ui.Button(screen.transform, "1  " + GameText.Translate("通讯录"), () => OpenContactsPanel(w), 20, lcd), -1, 54);
+            Ui.Size(Ui.Button(screen.transform, "2  " + GameText.Translate("邀约设置"), OpenInvitationSettings, 18, lcd), -1, 54);
 
             Color key = new Color(0.30f, 0.31f, 0.34f);
             string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" };
@@ -84,7 +85,7 @@ namespace PCShopSell.Game.UI
                 }
             }
 
-            Ui.Size(Ui.Label(w.Content, "从通讯录联系熟人。网购和下载应用需要智能手机。", 15, TextAnchor.UpperLeft, Ui.Dim), -1, 70);
+            Ui.Size(Ui.Label(w.Content, GameText.Translate("从通讯录联系熟人。网购和下载应用需要智能手机。"), 15, TextAnchor.UpperLeft, Ui.Dim), -1, 70);
         }
 
         // ---------- 智能手机 ----------
@@ -93,10 +94,10 @@ namespace PCShopSell.Game.UI
         {
             RectTransform bar = Ui.Row(w.Content, 32);
             Ui.Size(Ui.Label(bar, GameSession.ClockText(S.Clock.MinuteOfDay), 20, TextAnchor.MiddleLeft), 96);
-            Ui.Size(Ui.Label(bar, "5G　电量 100%", 17, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
+            Ui.Size(Ui.Label(bar, GameText.Translate("5G　电量 100%"), 17, TextAnchor.MiddleRight, Ui.Dim), -1, -1, 1);
 
             BuildPhoneDesktop(w);
-            Ui.Size(Ui.Button(w.Content, "收起", w.Close, 19), -1, 52);
+            Ui.Size(Ui.Button(w.Content, GameText.Translate("收起"), w.Close, 19), -1, 52);
         }
 
         private void BuildPhoneDesktop(Window w)
@@ -118,9 +119,13 @@ namespace PCShopSell.Game.UI
                     Ui.Rect(wall.transform, "EmptyAppSlot");
                     continue;
                 }
-                var button = Ui.Button(wall.transform, app.Name, () => LaunchApp(w, app.Id), 18, Color.clear);
+                var button = Ui.Button(wall.transform, GameText.Translate(app.Name), () => LaunchApp(w, app.Id), 18, Color.clear);
                 button.name = "PhoneApp_" + app.Id;
                 Ui.ButtonArtwork(button, Ui.PhoneIcon(app.Id), stacked: true, size: 64);
+                var caption = button.GetComponentInChildren<Text>();
+                caption.resizeTextForBestFit = true;
+                caption.resizeTextMinSize = 13;
+                caption.resizeTextMaxSize = 18;
             }
         }
 
@@ -156,18 +161,18 @@ namespace PCShopSell.Game.UI
             OpenPhoneAppWindow("设置", w =>
             {
                 var heading = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Label(heading, "NPC 主动邀约", 22, color: Ui.Accent), 0, 42, 1);
-                Ui.Size(Ui.Button(heading, "返回手机", () => { w.Close(); _phoneStoreWindow?.Close(); }, 16, Ui.ButtonSecondary), 124, 36);
+                Ui.Size(Ui.Label(heading, GameText.Translate("NPC 主动邀约"), 22, color: Ui.Accent), 0, 42, 1);
+                Ui.Size(Ui.Button(heading, GameText.Translate("返回手机"), () => { w.Close(); _phoneStoreWindow?.Close(); }, 16, Ui.ButtonSecondary), 164, 36);
                 var row = Ui.Row(w.Content, 76, 8);
                 AddMode(InvitationMode.More, "更多邀约", "随机邀约出现机会 ×2");
                 AddMode(InvitationMode.Standard, "标准", "按原有频率接收邀约");
                 AddMode(InvitationMode.DoNotDisturb, "免打扰", "暂停接收新的主动邀约");
-                Para(w.Content, "选择后立即生效。已经约好的活动可在日程中查看。", 16, Ui.Dim);
+                Para(w.Content, GameText.Translate("选择后立即生效。已经约好的活动可在日程中查看。"), 16, Ui.Dim);
 
                 void AddMode(InvitationMode mode, string label, string detail)
                 {
                     bool active = S.IncomingInvitations == mode;
-                    var button = Ui.Button(row, (active ? "✓ " : "") + label + "\n<size=15>" + detail + "</size>",
+                    var button = Ui.Button(row, (active ? "✓ " : "") + GameText.Translate(label) + "\n<size=15>" + GameText.Translate(detail) + "</size>",
                         () => { S.SetInvitationMode(mode); w.Rebuild(); }, 20, Ui.SelectedButton(active));
                     Ui.Size(button, 0, 76, 1).name = "InvitationMode_" + mode;
                 }
@@ -177,8 +182,8 @@ namespace PCShopSell.Game.UI
         private void BuildPhoneStore(Window w)
         {
             var top = Ui.Row(w.Content, 42, 10);
-            Ui.Size(Ui.Label(top, "免费下载", 17, TextAnchor.MiddleLeft, Ui.Dim), 0, 42, 1);
-            Ui.Size(Ui.Button(top, "‹ 返回手机", w.Close, 17, Ui.ButtonSecondary), 130, 40);
+            Ui.Size(Ui.Label(top, GameText.Translate("免费下载"), 17, TextAnchor.MiddleLeft, Ui.Dim), 0, 42, 1);
+            Ui.Size(Ui.Button(top, "‹ " + GameText.Translate("返回手机"), w.Close, 17, Ui.ButtonSecondary), 164, 40);
 
             var list = PhoneFlexibleScroll(w.Content, "PhoneStoreList");
             var apps = PhoneApps.All.Where(app => app.Id != PhoneApps.Store).ToArray();
@@ -200,8 +205,8 @@ namespace PCShopSell.Game.UI
                     card.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                     var icon = Ui.Artwork(card, Ui.PhoneIcon(app.Id));
                     if (icon != null) Ui.Size(icon, 46, 46);
-                    Ui.Size(Ui.Label(card, $"<b>{app.Name}</b>\n<size=15><color=#615951>{app.Description}</color></size>", 16), 0, 80, 1);
-                    Ui.Size(Ui.Button(card, installed ? "打开" : "下载", () =>
+                    Ui.Size(Ui.Label(card, $"<b>{GameText.Translate(app.Name)}</b>\n<size=15><color=#615951>{GameText.Translate(app.Description)}</color></size>", 16), 0, 80, 1);
+                    Ui.Size(Ui.Button(card, GameText.Translate(installed ? "打开" : "下载"), () =>
                     {
                         if (installed) LaunchApp(w, app.Id);
                         else if (S.InstallApp(app.Id))
@@ -209,7 +214,7 @@ namespace PCShopSell.Game.UI
                             _phoneWindow.Rebuild();
                             w.Rebuild();
                         }
-                    }, 16, installed ? Ui.ButtonBg : Ui.ButtonSecondary), 72, 40).name = "PhoneDownload_" + app.Id;
+                    }, 16, installed ? Ui.ButtonBg : Ui.ButtonSecondary), 108, 40).name = "PhoneDownload_" + app.Id;
                 }
             }
         }

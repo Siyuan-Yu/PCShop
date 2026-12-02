@@ -23,7 +23,7 @@ namespace PCShopSell.Game.UI
         {
             var row = Ui.Row(parent, 72, 12);
             MotorThumbnail(row, modelId, 72);
-            var text = Ui.Label(row, title + (string.IsNullOrEmpty(subtitle) ? "" : "\n" + subtitle), 17);
+            var text = Ui.Label(row, GameText.Translate(title) + (string.IsNullOrEmpty(subtitle) ? "" : "\n" + subtitle), 17);
             Ui.Size(text, 0, 72, 1).GetComponent<LayoutElement>().minWidth = 0;
         }
 

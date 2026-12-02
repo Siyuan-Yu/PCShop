@@ -2,6 +2,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -24,14 +25,14 @@ namespace PCShopSell.Game.UI
         private void BuildLifeEventTasks(Window w)
         {
             var tabs=Ui.Row(w.Content,40,6);
-            for(int i=0;i<7;i++){int tab=i;Ui.Size(Ui.Button(tabs,new[]{"待办","小狗","图书","夜校","集市","健身","街坊"}[i],()=>{_lifeEventTab=tab;w.Rebuild();},17,Ui.SelectedButton(_lifeEventTab==i)),-1,38,1);}
+            for(int i=0;i<7;i++){int tab=i;Ui.Size(Ui.Button(tabs,GameText.Translate(new[]{"待办","小狗","图书","夜校","集市","健身","街坊"}[i]),()=>{_lifeEventTab=tab;w.Rebuild();},17,Ui.SelectedButton(_lifeEventTab==i)),-1,38,1);}
             if(_lifeEventTab==6)DrawNeighborhood(w);
             void Action(string info,string label,System.Action run,bool enabled=true,string portrait=null,bool primary=false)
             {
                 var row = Ui.Row(w.Content, 42, 8);
                 if (portrait != null) ItemPortrait(row, portrait, 36);
-                Ui.Size(Ui.Label(row, info, 17), 0, 40, 1);
-                Ui.Size(Ui.Button(row, label, run, 17, primary ? Ui.ButtonHot : Ui.ButtonBg, enabled), 140, 38);
+                Ui.Size(Ui.Label(row, GameText.Dialogue(info), 17), 0, 40, 1);
+                Ui.Size(Ui.Button(row, GameText.Translate(label), run, 17, primary ? Ui.ButtonHot : Ui.ButtonBg, enabled), 182, 38);
             }
             foreach(var task in S.LifeTasks.Where(t=>_lifeEventTab==0))
             {

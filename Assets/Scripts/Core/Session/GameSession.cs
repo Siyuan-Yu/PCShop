@@ -82,6 +82,7 @@ namespace PCShopSell.Core.Session
 
         /// <summary>小提示（右上角飘字）。</summary>
         public event Action<string> Notice;
+        public Func<string, FormattableString, string> NoticeRenderer { get; set; }
 
         /// <summary>需要玩家看一眼的事件（标题，正文）。</summary>
         public event Action<string, string> Popup;
@@ -686,6 +687,11 @@ namespace PCShopSell.Core.Session
         private void Say(string message)
         {
             if (_quiet == 0) Notice?.Invoke(message);
+        }
+
+        private void SayFormatted(FormattableString message)
+        {
+            if (_quiet == 0 && Notice != null) Notice.Invoke(PresentText(NoticeRenderer, message));
         }
 
         private void Show(string title, string body) => Popup?.Invoke(title, body);

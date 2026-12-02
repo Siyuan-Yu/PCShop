@@ -130,30 +130,32 @@ namespace PCShopSell.Game.UI
         }
         private void BuildDebtList(Window w)
         {
-            var c=BusinessCard(w.Content,"直供账款 · 到期有足额现金时自动结清");
+            var c=BusinessCard(w.Content,GameText.Translate("直供账款 · 到期有足额现金时自动结清"));
             foreach(var debt in S.SupplierDebts)
             {
                 var d=debt;var row=Ui.Row(c,42);
                 int left=d.DueDay-S.Clock.Today.TotalDays;
-                Ui.Size(Ui.Label(row,$"#{d.Id}  {d.Amount}  · {(left>0 ? left+" 天后到期" : "已到期")}  · 含逾期费 {Money.FromCents(d.Fees)}",16),680);
-                BusinessAction(row,"立即结清",()=>S.RepaySupplier(d.Id),w,S.Ledger.Balance>=d.Amount);
+                string due = left > 0 ? GameText.Format("{0} 天后到期", left) : GameText.Translate("已到期");
+                Ui.Size(Ui.Label(row,GameText.Format("#{0}  {1}  · {2}  · 含逾期费 {3}", d.Id, d.Amount, due, Money.FromCents(d.Fees)),16),680);
+                BusinessAction(row,GameText.Translate("立即结清"),()=>S.RepaySupplier(d.Id),w,S.Ledger.Balance>=d.Amount);
             }
-            Para(c,"逾期暂停直供，日费为本金 0.1%、累计最多 10%；超过 30 天强制扣款并解除直供。",15,Ui.Dim);
+            Para(c,GameText.Translate("逾期暂停直供，日费为本金 0.1%、累计最多 10%；超过 30 天强制扣款并解除直供。"),15,Ui.Dim);
         }
         private void BuildDirectSupply(Window w)
         {
-            Para(w.Content,"周维成牵线的电脑配件直供。价格为市场价的 84%，同型号每批 3–30 件，次日 10:00 送到所选电脑店。配件保证合格。可付全款，或付 30% 首款并在 14 天内结清尾款。",17);
+            w.TitleText.text = GameText.Translate("直供协议与账款");
+            Para(w.Content,GameText.Translate("周维成牵线的电脑配件直供。价格为市场价的 84%，同型号每批 3–30 件，次日 10:00 送到所选电脑店。配件保证合格。可付全款，或付 30% 首款并在 14 天内结清尾款。"),17);
             if(!S.DirectAgreement)
             {
                 string why=S.DirectAgreementBlocker;
-                Line(w.Content,why??"条件已满足，签约无需费用。",17,why==null ? Ui.Good : Ui.Dim);
-                BusinessAction(w.Content,"签订直供协议",S.SignDirectAgreement,w,why==null);return;
+                Line(w.Content,GameText.Translate(why??"条件已满足，签约无需费用。"),17,why==null ? Ui.Good : Ui.Dim);
+                BusinessAction(w.Content,GameText.Translate("签订直供协议"),S.SignDirectAgreement,w,why==null);return;
             }
-            Line(w.Content,$"信用额度 {S.CreditLimit}    已用 {S.SupplierDebtTotal}",17);
+            Line(w.Content,GameText.Format("信用额度 {0}    已用 {1}",S.CreditLimit,S.SupplierDebtTotal),17);
             if (S.DirectSupplyShops.Any())
-                Ui.Size(Ui.Button(w.Content, "直供下单", () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("直供下单"), () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
             else
-                Line(w.Content, "需要一家可管理的电脑店才能继续下单。", 17, Ui.Dim);
+                Line(w.Content, GameText.Translate("需要一家可管理的电脑店才能继续下单。"), 17, Ui.Dim);
             if(S.SupplierDebts.Count>0) BuildDebtList(w);
         }
 
@@ -168,28 +170,29 @@ namespace PCShopSell.Game.UI
             if (deliveryShop < 0) deliveryShop = 0;
             OpenWindow("直供下单", 680, 420, w =>
             {
+                w.TitleText.text = GameText.Translate("直供下单");
                 var part = parts[selected];
                 var shop = shops[deliveryShop];
                 if (shops.Length == 1)
-                    Line(w.Content, "送到 " + S.ShopTitle(shop) + " · 次日 10:00", 17, Ui.Accent);
+                    Line(w.Content, GameText.Format("送到 {0} · 次日 10:00", GameText.Translate(S.ShopTitle(shop))), 17, Ui.Accent);
                 else
                 {
                     var delivery = Ui.Row(w.Content, 42, 8);
-                    Ui.Size(Ui.Label(delivery, "送到电脑店", 17), 110);
-                    Ui.Size(Ui.Choice(delivery, shops.Select(S.ShopTitle), deliveryShop,
+                    Ui.Size(Ui.Label(delivery, GameText.Translate("送到电脑店"), 17), 145);
+                    Ui.Size(Ui.Choice(delivery, shops.Select(shopOption => GameText.Translate(S.ShopTitle(shopOption))), deliveryShop,
                         index => { deliveryShop = index; w.Rebuild(); }), -1, 40, 1);
-                    Ui.Size(Ui.Label(delivery, "次日 10:00", 16), 95);
+                    Ui.Size(Ui.Label(delivery, GameText.Format("次日 {0}", "10:00"), 16), 140);
                 }
-                Ui.Size(Ui.Choice(w.Content, parts.Select(item => item.Name), selected,
+                Ui.Size(Ui.Choice(w.Content, parts.Select(item => GameText.Translate(item.Name)), selected,
                     index => { selected = index; w.Rebuild(); }), -1, 40);
                 var amount = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Label(amount, "数量", 17), 100);
+                Ui.Size(Ui.Label(amount, GameText.Translate("数量"), 17), 100);
                 PurchaseQuantity(w, amount, "directQuantity", quantity, 3, 30, value => quantity = (int)value);
-                Ui.Size(Ui.Choice(w.Content, new[] { "全款", "付 30% 首款，14 天内结清" }, credit ? 1 : 0,
+                Ui.Size(Ui.Choice(w.Content, new[] { GameText.Translate("全款"), GameText.Translate("付 30% 首款，14 天内结清") }, credit ? 1 : 0,
                     index => { credit = index == 1; w.Rebuild(); }), -1, 40);
                 Money total = S.DirectPrice(part) * quantity;
-                Line(w.Content, $"总货款 {total} · 本次实付 {(credit ? total.Scale(.3) : total)}", 18);
-                Ui.Size(Ui.Button(w.Content, "确认直供下单", () =>
+                Line(w.Content, GameText.Format("总货款 {0} · 本次实付 {1}", total, credit ? total.Scale(.3) : total), 18);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("确认直供下单"), () =>
                 {
                     if (S.PlaceUnifiedDirectPurchase(shop.Place.Id, part.Id, quantity, credit))
                     {

@@ -201,7 +201,11 @@ namespace PCShopSell.Game.UI
             float mainHeight = mainline.Length == 0 ? 0 : 10 + Mathf.Ceil(mainline.Length / 2f) * 52;
             float available = Mathf.Max(190, w.Root.rect.height - DialogueBottom - 16);
             float minimum = choosing && !continuing ? 188 : 220;
-            float total = Mathf.Min(available, Mathf.Max(DialogueHeight, minimum + height + mainHeight));
+            var speechSettings = line.GetGenerationSettings(new Vector2(width - 20, 0));
+            float preferredSpeech = speechSettings.font == null ? 0f
+                : line.cachedTextGeneratorForLayout.GetPreferredHeight(line.text, speechSettings) / line.pixelsPerUnit;
+            float speechLimit = Mathf.Clamp(preferredSpeech + 4, 119, 195);
+            float total = Mathf.Min(available, Mathf.Max(DialogueHeight, minimum + height + mainHeight + speechLimit - 119));
             panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, total);
             float visible = Mathf.Min(height + mainHeight, Mathf.Max(80, total - 135));
             if (height + mainHeight > visible)
@@ -230,11 +234,9 @@ namespace PCShopSell.Game.UI
                 }
             }
             float bodyHeight = total - 34;
-            float speechHeight = Mathf.Clamp(bodyHeight - visible - 63, 42, 119);
+            float speechHeight = Mathf.Clamp(bodyHeight - visible - 63, 42, speechLimit);
             speech.Anchor(0, 1, 1, 1, 0, -55 - speechHeight, 0, 55);
-            bool scrollText = line.GetGenerationSettings(new Vector2(width - 20, 0)).font != null
-                && line.cachedTextGeneratorForLayout.GetPreferredHeight(line.text, line.GetGenerationSettings(new Vector2(width - 20, 0)))
-                    / line.pixelsPerUnit > speechHeight - 2;
+            bool scrollText = preferredSpeech > speechHeight - 2;
             ctx.ReplyScroll.vertical = scrollText;
             if (ctx.ReplyScroll.verticalScrollbar != null) ctx.ReplyScroll.verticalScrollbar.gameObject.SetActive(scrollText);
             if (raw.texture != null)

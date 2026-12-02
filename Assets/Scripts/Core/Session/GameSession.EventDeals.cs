@@ -66,13 +66,16 @@ namespace PCShopSell.Core.Session
                     contents.Select(line => new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = line.Part.Id,
                         Count = line.Count, SourceId = "direct:zhou" }).ToArray());
                 AddRelation(Npcs.Zhou, 4);
-                return $"已付 {price}，货物将于 {arrival} 送到{ShopTitle(shop)}。交情 +4。";
+                return PresentText(NoticeRenderer, (FormattableString)$"已付 {price}，货物将于 {arrival} 送到{ShopTitle(shop)}。交情 +4。");
             }
-            var choices = shops.Select(shop => Choose($"送到{ShopTitle(shop)} · {price}", _ => Order(shop),
+            var choices = shops.Select(shop => ChooseFormatted($"送到{ShopTitle(shop)} · {price}", _ => Order(shop),
                 s => s.Ledger.CanAfford(price) && CanReceive(shop), "现金或可用仓位不足")).ToList();
             choices.Add(Choose("这次算了", _ => "周维成说，有合适的货再联系。"));
-            string comparison = retail > price ? $"比今日市价低 {retail - price}。" : $"今日市价 {retail}。";
-            return EventScene(template, $"周维成把 {gpu.Name} ×1 和 {ram.Name} ×2 打包卖 {price}。{comparison}次日 10:00 送店。", choices.ToArray());
+            FormattableString comparison = retail > price ? (FormattableString)$"比今日市价低 {retail - price}。" : $"今日市价 {retail}。";
+            FormattableString copy = $"周维成把 {gpu.Name} ×1 和 {ram.Name} ×2 打包卖 {price}。{comparison}次日 10:00 送店。";
+            var scene = EventScene(template, copy.ToString(), choices.ToArray());
+            scene.BodyTemplate = copy;
+            return scene;
         }
 
         internal OwnedShop JieTradeShop() => EventRetailShops().FirstOrDefault(shop =>
@@ -86,15 +89,15 @@ namespace PCShopSell.Core.Session
             var product = products[Random.Next(0, products.Length)];
             var price = EventPrice(shop, product).Scale(1.10);
             string label = product.Name;
-            return ShopEventScene(template, shop, $"唐俊杰想从{ShopTitle(shop)}收一件{label}，报价 {price}（当前零售价的 110%）。",
-                Choose($"卖给他 · {price}", s =>
+            return FormattedShopEventScene(template, shop, $"唐俊杰想从{ShopTitle(shop)}收一件{label}，报价 {price}（当前零售价的 110%）。",
+                ChooseFormatted($"卖给他 · {price}", s =>
                 {
                     if (s.ShopAt(shop.Place.Id) != shop || shop.RetailKind != "computer"
                         || !s.EventShelfProducts(shop).Any(line => line.Id == product.Id && line.Count > 0)
                         || !RemoveEventProduct(shop, product, 1)) return "这件配件已经不在货架上，本次未成交。";
                     shop.Sim.RecordBulkSale(label, 1, price, "唐俊杰调货");
                     s.AddRelation(Npcs.Jie, 3);
-                    return $"已交付{label}，实收 {price}。交情 +3。";
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已交付{label}，实收 {price}。交情 +3。");
                 }),
                 Choose("留在店里卖", _ => "唐俊杰说他再去问问。"));
         }
@@ -131,12 +134,12 @@ namespace PCShopSell.Core.Session
             var principal = Money.FromYuan(2000);
             double chance = EventScript.ProgressiveChance(.65, (Relation(Npcs.Lin), 70, .01));
             return EventScene(template, "林远航想借 ¥2,000 报培训班，约定 25 天后还 ¥2,200。",
-                Choose("借 ¥2,000 · 还款" + EventScript.AttributeHint(("与林远航的交情", Relation(Npcs.Lin))), s =>
+                ChooseFormatted($"借 ¥2,000 · 还款看与林远航的交情（当前与林远航的交情 {Relation(Npcs.Lin):0.#}）", s =>
                 {
                     if (s.HasLinLoan || !s.Ledger.TryDebit(s.Clock.Today, "借款借出", principal, "借给林远航")) return "借款未登记。";
                     s._linLoan = new LinLoanState { DueDay = s.Clock.Today.TotalDays + 25, Chance = chance };
                     s.AddRelation(Npcs.Lin, 10);
-                    return $"已借出 ¥2,000。约定 {new GameDate(s._linLoan.DueDay)} 还款，已记入日程。交情 +10。";
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已借出 ¥2,000。约定 {new GameDate(s._linLoan.DueDay)} 还款，已记入日程。交情 +10。");
                 }, s => !s.HasLinLoan && s.Ledger.CanAfford(principal), "有未还借款或现金不足"),
                 Choose("这次帮不了", _ => "林远航说他再想想别的办法。"));
         }

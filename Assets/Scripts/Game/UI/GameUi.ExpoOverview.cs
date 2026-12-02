@@ -3,6 +3,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -27,19 +28,21 @@ namespace PCShopSell.Game.UI
             var exhibit = state.Exhibits.Where(e => e.BrandId == brand.Id && !e.Finished && !e.Missed).OrderBy(e => e.Day).FirstOrDefault();
             if (exhibit != null && exhibit.Format != 2) { BuildLegacyExpoCard(body, w, exhibit); return; }
             int day = exhibit?.Day ?? S.NextBrandExpoDay;
-            var heading = BrandCard(body, "本季度展会 · 云帆会展中心");
-            Line(heading, new GameDate(day) + "—" + new GameDate(day + 3) + " · 每日09:00—17:00", 18);
-            Line(heading, exhibit == null ? "尚未报名 · 报名截止 " + new GameDate(day - 7)
-                : exhibit.Attending ? "现场进行中 · 第" + (exhibit.Decision / 6 + 1) + "天"
-                : "已报名 · " + (day > S.Clock.Today.TotalDays ? "距开幕" + (day - S.Clock.Today.TotalDays) + "天" : "已到展期"), 18, Ui.Accent);
-            Para(heading, "连续参加4天，每天6段现场互动；门店和房租照常结算。", 15, Ui.Dim);
+            var heading = BrandCard(body, GameText.Translate("本季度展会 · 云帆会展中心"));
+            Line(heading, GameText.Format("{0}—{1} · 每日09:00—17:00", BrandDate(new GameDate(day)), BrandDate(new GameDate(day + 3))), 18);
+            Line(heading, exhibit == null ? GameText.Format("尚未报名 · 报名截止 {0}", BrandDate(new GameDate(day - 7)))
+                : exhibit.Attending ? GameText.Format("现场进行中 · 第{0}天", exhibit.Decision / 6 + 1)
+                : day > S.Clock.Today.TotalDays ? GameText.Format("已报名 · 距开幕{0}天", day - S.Clock.Today.TotalDays)
+                : GameText.Translate("已报名 · 已到展期"), 18, Ui.Accent);
+            Para(heading, GameText.Translate("连续参加4天，每天6段现场互动；门店和房租照常结算。"), 15, Ui.Dim);
             if (exhibit != null && !exhibit.Attending)
-                Para(heading, "请于" + new GameDate(exhibit.Day) + "09:00—10:00亲自到云帆会展中心报到。已加入日程，前一天及出发前会提醒。", 18, Ui.Good);
+                Para(heading, GameText.Format("请于{0} 09:00—10:00亲自到云帆会展中心报到。已加入日程，前一天及出发前会提醒。",
+                    BrandDate(new GameDate(exhibit.Day))), 18, Ui.Good);
             if (exhibit == null)
             {
                 bool bookingOpen = S.Clock.Today.TotalDays <= day - 7;
-                Ui.Size(Ui.Button(body, "报名参展 · 选择摊位、展品与KOL", () => { _expoPage = "booking"; w.Rebuild(); }, 18, Ui.ButtonBg, bookingOpen), -1, 44);
-                if (!bookingOpen) Para(body, "本届报名已截止，可以到会展中心参观，下一季度再报名。", 17);
+                Ui.Size(Ui.Button(body, GameText.Translate("报名参展 · 选择摊位、展品与KOL"), () => { _expoPage = "booking"; w.Rebuild(); }, 18, Ui.ButtonBg, bookingOpen), -1, 44).name = "BrandExpoBooking";
+                if (!bookingOpen) Para(body, GameText.Translate("本届报名已截止，可以到会展中心参观，下一季度再报名。"), 17);
                 var latest = state.Exhibits.Where(e => e.BrandId == brand.Id).OrderByDescending(e => e.Day).FirstOrDefault();
                 if (latest != null) BuildExpoResult(body, latest);
                 ExpoTravelButton(body);
@@ -116,7 +119,7 @@ namespace PCShopSell.Game.UI
         {
             var place = S.City.GetPlace("life_expo");
             string why = S.DistrictAccessBlocker(place);
-            Ui.Size(Ui.Button(parent, "前往会展中心", () => { CloseAllWindows(); S.BeginCityTravel(place.Id); }, 17, Ui.ButtonHot, why == null), -1, 40, 1);
+            Ui.Size(Ui.Button(parent, GameText.Translate("前往会展中心"), () => { CloseAllWindows(); S.BeginCityTravel(place.Id); }, 17, Ui.ButtonHot, why == null), -1, 40, 1);
         }
 
         private void BuildExpoResult(Transform body, BrandExhibit e)

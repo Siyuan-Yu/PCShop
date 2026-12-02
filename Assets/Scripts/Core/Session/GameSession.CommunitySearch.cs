@@ -110,13 +110,14 @@ namespace PCShopSell.Core.Session
             &&a.VenueId==CommunityLeadVenue(index)&&CityActivityService(a)?.Id==CommunityLeadActivity(index)
             &&a.Participants.Any(p=>p.PersonId==CommunityLeadPerson(index))
             && (index != 2 || CommunityMarketGiftDelivered(a)));
-        public string CommunityLeadStatus(int index)
+        public string CommunityLeadStatus(int index, Func<string, object[], string> format = null)
         {
-            if(CommunityHasPiece(index))return "已找到："+CommunityPieceName(index);
-            if(CommunityHasClue(index))return "线索："+CommunityLeadHint(index);
-            if (CommunityHasOuting(index)) return "联系对方打听图页线索。";
-            return index == 2 ? "约周维成去青湾旧物市场，淘到一件旧物后送给他。"
-                : "一起完成一次" + CityLifeCatalog.Activity(CommunityLeadActivity(index)).Name + "，结束后对方会告诉你藏箱线索。";
+            if(CommunityHasPiece(index))return DistrictCopy(format,"已找到：{0}",DistrictCopy(format, CommunityPieceName(index)));
+            if(CommunityHasClue(index))return DistrictCopy(format,"线索：{0}",DistrictCopy(format, CommunityLeadHint(index)));
+            if (CommunityHasOuting(index)) return DistrictCopy(format,"联系对方打听图页线索。");
+            return index == 2 ? DistrictCopy(format,"约周维成去青湾旧物市场，淘到一件旧物后送给他。")
+                : DistrictCopy(format,"一起完成一次{0}，结束后对方会告诉你藏箱线索。",
+                    DistrictCopy(format,CityLifeCatalog.Activity(CommunityLeadActivity(index)).Name));
         }
         public string AskCommunityLead(int index,bool remote=false)
         {

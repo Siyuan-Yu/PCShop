@@ -33,6 +33,7 @@ namespace PCShopSell.Core.Session
         public string Day;
         public string TimeText;
         public string Text;
+        public FormattableString TextTemplate;
         public string Kind;
         public string ActivityId;
         public string DestinationId;
@@ -234,24 +235,39 @@ namespace PCShopSell.Core.Session
             AddWorkSchedule(l);
             var station = WalletReturnStation;
             if (station != null)
+            {
+                object status = AtWalletReturnStation && WalletWaitLeft > 0
+                    ? (FormattableString)$"站内再等 {WalletWaitLeft} 分钟"
+                    : (object)(AtWalletReturnStation ? "可以交还" : "前往站内等候");
                 l.Add(new ScheduleEntry { Minute = Clock.Today.TotalDays * 1440L, HasTime = false, Day = DescribeDay(Clock.Today.TotalDays),
                     Kind = "wallet_return", DestinationId = station.Id,
                     Text = "归还钱包 · " + station.Name + (AtWalletReturnStation
                         ? WalletWaitLeft > 0 ? $" · 站内再等 {WalletWaitLeft} 分钟" : " · 可以交还"
-                        : " · 前往站内等候") });
+                        : " · 前往站内等候"),
+                    TextTemplate = $"归还钱包 · {station.Name} · {status}" });
+            }
             foreach (var activity in _cityActivities.Where(a => a.Active))
             {
-                string companions = string.Join("、", activity.Participants.Select(p => CityPerson(p.PersonId)?.Name ?? "朋友"));
+                string[] names = activity.Participants.Select(p => CityPerson(p.PersonId)?.Name ?? "朋友").ToArray();
+                string companions = string.Join("、", names);
+                string venue = City.HasPlace(activity.VenueId) ? City.GetPlace(activity.VenueId).Name : "场所失效";
+                string service = CityActivityService(activity)?.Name ?? "活动";
+                string phase = CityPhaseText(activity.State);
                 l.Add(new ScheduleEntry { ActivityId = activity.Id, Minute = activity.ScheduledStart,
                     Day = DescribeDay((int)(activity.ScheduledStart / 1440)), TimeText = ClockText((int)(activity.ScheduledStart % 1440)), Kind = "city_activity",
-                    Text = (companions.Length == 0 ? "单人消费" : "和" + companions + "相约") + " · " + (City.HasPlace(activity.VenueId) ? City.GetPlace(activity.VenueId).Name : "场所失效") + " · " + (CityActivityService(activity)?.Name ?? "活动") + " · " + CityPhaseText(activity.State) });
+                    Text = (companions.Length == 0 ? "单人消费" : "和" + companions + "相约") + " · " + venue + " · " + service + " · " + phase,
+                    TextTemplate = names.Length == 0
+                        ? (FormattableString)$"单人消费 · {venue} · {service} · {phase}"
+                        : $"和{names}相约 · {venue} · {service} · {phase}" });
             }
             foreach (var loan in _appLoans.Where(x => !x.Repaid))
                 l.Add(new ScheduleEntry { Minute = (long)loan.DueDay * 1440, Day = DescribeDay(loan.DueDay), TimeText = "00:00",
-                    Kind = "loan", Text = $"贷款 #{loan.Id} 到期自动扣款 {loan.TotalDue}（含利息 {loan.TermInterest}）" });
+                    Kind = "loan", Text = $"贷款 #{loan.Id} 到期自动扣款 {loan.TotalDue}（含利息 {loan.TermInterest}）",
+                    TextTemplate = $"贷款 #{loan.Id} 到期自动扣款 {loan.TotalDue}（含利息 {loan.TermInterest}）" });
             foreach (var credit in _scheduledCredits)
                 l.Add(new ScheduleEntry { Minute = (long)credit.day * GameTimestamp.MinutesPerDay, Day = DescribeDay(credit.day),
-                    TimeText = "00:00", Kind = "npc_repayment", Text = $"{credit.memo} · 自动到账 {Money.FromCents(credit.cents)}" });
+                    TimeText = "00:00", Kind = "npc_repayment", Text = $"{credit.memo} · 自动到账 {Money.FromCents(credit.cents)}",
+                    TextTemplate = $"{credit.memo} · 自动到账 {Money.FromCents(credit.cents)}" });
             if (_linLoan != null)
             {
                 int day = Math.Max(_linLoan.DueDay, Clock.Today.TotalDays);
@@ -262,7 +278,8 @@ namespace PCShopSell.Core.Session
             if (_relativeReceivable.Amount > 0 && _relativeReceivable.DueDay > Clock.Today.TotalDays)
                 l.Add(new ScheduleEntry { Minute = (long)_relativeReceivable.DueDay * GameTimestamp.MinutesPerDay,
                     Day = DescribeDay(_relativeReceivable.DueDay), TimeText = "00:00", Kind = "npc_repayment",
-                    Text = $"{CityLifeCatalog.CousinName}（表哥）约定还款 · ¥{_relativeReceivable.Amount}" });
+                    Text = $"{CityLifeCatalog.CousinName}（表哥）约定还款 · ¥{_relativeReceivable.Amount}",
+                    TextTemplate = $"{CityLifeCatalog.CousinName}（表哥）约定还款 · ¥{_relativeReceivable.Amount}" });
             long now = Clock.Now.TotalMinutes;
             for (int i = 0; i < _appointments.Count; i++)
             {
@@ -273,6 +290,7 @@ namespace PCShopSell.Core.Session
                 {
                     Minute = start, Day = DescribeDay(a.Day), TimeText = ClockText(a.StartMinute), Kind = "appointment", Index = i,
                     Text = $"和{Npcs.Get(a.NpcId).Name}出去（{(a.Slot == OutingSlot.Evening ? "晚上" : "周末白天")}）",
+                    TextTemplate = $"和{Npcs.Get(a.NpcId).Name}出去（{(a.Slot == OutingSlot.Evening ? "晚上" : "周末白天")}）",
                 });
             }
             foreach (HomeVisit v in _visits)
@@ -285,6 +303,7 @@ namespace PCShopSell.Core.Session
                     {
                         Minute = end, Day = DescribeDay((int)(end / GameTimestamp.MinutesPerDay)), TimeText = ClockText((int)(end % GameTimestamp.MinutesPerDay)), Kind = "repairing",
                         Text = $"师傅正在修「{d?.Name ?? v.TargetId}」，还要 {RepairWorkMinutesLeft(v)} 分钟",
+                        TextTemplate = $"师傅正在修「{d?.Name ?? v.TargetId}」，还要 {RepairWorkMinutesLeft(v)} 分钟",
                     });
                     continue;
                 }
@@ -293,6 +312,7 @@ namespace PCShopSell.Core.Session
                 {
                     Minute = v.StartMinute, Day = DescribeDay(day), TimeText = ClockText((int)(v.StartMinute % GameTimestamp.MinutesPerDay)), Kind = "repair", Index = 0,
                     Text = $"师傅上门修「{d?.Name ?? v.TargetId}」（{v.Price} 已付，要在家）",
+                    TextTemplate = $"师傅上门修「{d?.Name ?? v.TargetId}」（{v.Price} 已付，要在家）",
                 });
             }
             if (Pantry.Cooking != null)
@@ -302,6 +322,7 @@ namespace PCShopSell.Core.Session
                 {
                     Minute = ready, Day = DescribeDay((int)(ready / GameTimestamp.MinutesPerDay)), TimeText = ClockText((int)(ready % GameTimestamp.MinutesPerDay)),
                     Kind = "cook", Text = $"电饭锅焖好{Pantry.Cooking.Batch.Name}（{Pantry.Cooking.Batch.Count} 碗）",
+                    TextTemplate = $"电饭锅焖好{Pantry.Cooking.Batch.Name}（{Pantry.Cooking.Batch.Count} 碗）",
                 });
             }
             foreach (Parcel p in _parcels)

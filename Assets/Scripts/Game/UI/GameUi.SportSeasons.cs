@@ -186,7 +186,7 @@ namespace PCShopSell.Game.UI
                 LeagueBoard(standings, season, table, false);
                 Ui.Size(Ui.Button(standings,"完整积分榜",()=>{tab=1;w.Rebuild();}),-1,38);
             }, scrollContent:false);
-            if (window.TitleText?.text == title)
+            if (window.TitleText?.text == GameText.Translate(title))
             {
                 var bar = window.TitleText.rectTransform.parent;
                 bar.GetComponent<Image>().color = SportLeagueDecoration.TitleColor(football);

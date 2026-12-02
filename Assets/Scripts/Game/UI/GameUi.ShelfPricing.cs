@@ -1,4 +1,5 @@
 ﻿using System;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,8 +11,8 @@ namespace PCShopSell.Game.UI
         {
             if (chance >= 1) return "100%";
             if (chance > .99) return "99%+";
-            if (chance > 0 && chance < .01) return "不足1%";
-            return chance.ToString("0%");
+            if (chance > 0 && chance < .01) return GameText.Translate("不足1%");
+            return chance.ToString("0%", MenuLocalization.FormatCulture(MenuLocalization.Current));
         }
 
         private RectTransform ShelfSaleTag(Window w, Transform parent, string key, long price, (long min, long max) range,
@@ -39,10 +40,10 @@ namespace PCShopSell.Game.UI
                     double bonus=shop.SalesPurchaseIntentBonus*100;
                     double mirror=MirrorBonus();
                     double restaurant=RestaurantBonus();
-                    demand.text=restaurant>0?$"购买意愿 {estimate} · 餐馆+{restaurant:0}"
+                    demand.text=restaurant>0?GameText.Format("购买意愿 {0} · 餐馆+{1:0}", estimate, restaurant)
                         :mirror>0
-                        ?$"购买意愿 {estimate} · {(bonus>0?"加成":"镜子")}+{bonus+mirror:0.#}"
-                        :bonus>0?$"购买意愿 {estimate} · 销售+{bonus:0.#}":$"购买意愿约 {estimate}";
+                        ?GameText.Format("购买意愿 {0} · {1}+{2:0.#}", estimate, GameText.Translate(bonus>0?"加成":"镜子"), bonus+mirror)
+                        :bonus>0?GameText.Format("购买意愿 {0} · 销售+{1:0.#}", estimate, bonus):GameText.Format("购买意愿约 {0}", estimate);
                 }
                 if (confirm != null) confirm.interactable = value != price;
             }
@@ -66,20 +67,20 @@ namespace PCShopSell.Game.UI
                 hold.Commit = n => { draft = Clamp(draft + direction * n); Preview(draft); RefreshLimits(); };
                 controls.Add((button, hold, direction));
                 button.onClick.AddListener(hold.ClickOnce);
-                button.Tip("点一下调整1元；长按连续调价，购买意愿实时预览。点确定后生效。");
+                button.Tip(GameText.Translate("点一下调整1元；长按连续调价，购买意愿实时预览。点确定后生效。"));
             }
             PriceButton("−", -1, .01f, .17f);
             PriceButton("+", 1, .62f, .78f);
-            confirm = Ui.Button(tag.transform, "确定", () => { setPrice(draft); w.RequestRebuild(); }, 13, Ui.ButtonHot, false);
+            confirm = Ui.Button(tag.transform, GameText.Translate("确定"), () => { setPrice(draft); w.RequestRebuild(); }, 13, Ui.ButtonHot, false);
             confirm.name = "ConfirmPrice_" + key;
-            confirm.Tip("确认这个商品的当前售价。");
+            confirm.Tip(GameText.Translate("确认这个商品的当前售价。"));
             ((RectTransform)confirm.transform).Anchor(.8f, .43f, .99f, .98f);
             demand = Ui.Label(tag.transform, "", 13, TextAnchor.MiddleCenter, Ui.Dim);
             demand.name = "PurchaseIntent_" + key;
-            tag.Tip(()=>"购买意愿计入当前有效加成，手办和服装还会考虑顾客预算。\n"+
-                $"在岗销售员：+{shop.SalesPurchaseIntentBonus*100:0.#}个百分点。"+
-                (MirrorBonus()>0?"\n全身镜：服装购买意愿 +5个百分点，多面不叠加。":"")+
-                (RestaurantBonus()>0?"\n餐馆：饮料购买意愿 +20个百分点，总意愿最高100%。\n堂食顾客结账时有机会加购一份已陈列饮料，按当前售价成交。":""));
+            tag.Tip(()=>GameText.Translate("购买意愿计入当前有效加成，手办和服装还会考虑顾客预算。")+"\n"+
+                GameText.Format("在岗销售员：+{0:0.#}个百分点。", shop.SalesPurchaseIntentBonus*100)+
+                (MirrorBonus()>0?"\n"+GameText.Translate("全身镜：服装购买意愿 +5个百分点，多面不叠加。"):"")+
+                (RestaurantBonus()>0?"\n"+GameText.Dialogue("餐馆：饮料购买意愿 +20个百分点，总意愿最高100%。\n堂食顾客结账时有机会加购一份已陈列饮料，按当前售价成交。"):""));
             demand.rectTransform.Anchor(.02f, .02f, .98f, .4f);
             Preview(draft); RefreshLimits();
             return tag.rectTransform;

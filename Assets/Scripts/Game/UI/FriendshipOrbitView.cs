@@ -179,7 +179,7 @@ namespace PCShopSell.Game.UI
             node.Root.anchoredPosition=Point(node);node.Root.sizeDelta=new Vector2(size,size);
             node.Rim.color=active||me?Ui.SelectionEdge:Inks[Tier(node.Person.Level)];
             node.Plate.color=active||me?Ui.SelectionSurface:Ui.ButtonBg;
-            string title=me?"我":node.Person.Name;
+            string title=GameText.Translate(me ? "我" : node.Person.Name);
             if(!me && (_zoom>1.3f||active)) title+=" "+node.Person.Level;
             if(node.Hidden>0) title+=" +"+node.Hidden;
             node.Caption.text=title;

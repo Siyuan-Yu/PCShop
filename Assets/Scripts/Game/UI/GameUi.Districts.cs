@@ -27,7 +27,7 @@ namespace PCShopSell.Game.UI
             if (!S.CommunityIntroAwaitingReply || _communityIntroCallWindow is { Closed: false }) return;
             if (incoming) SoundFx.Play(Sfx.PhoneRing);
             _communityIntroCallWindow = OpenDialogue("landlady", S.CityPerson("landlady")?.Name ?? "李秀兰",
-                S.CityPersonRole("landlady") + " · 电话", "", null, remote: true,
+                GameText.Translate(S.CityPersonRole("landlady")) + " · " + GameText.Translate("电话"), "", null, remote: true,
                 start: ctx => StartCommunityIntroDialogue(ctx, endCall: true));
             _popups.Add(_communityIntroCallWindow);
         }
@@ -63,10 +63,10 @@ namespace PCShopSell.Game.UI
             title.Anchor(.19f, .12f, .81f, .32f, 0, 0, 0, 0);
             _communityRevealTitle = title.gameObject.AddComponent<CanvasGroup>();
             _communityRevealTitle.alpha = 0;
-            var text = Ui.Label(title, "<size=28>第二章</size>\n桥东已开放", 56, TextAnchor.MiddleCenter, Color.white);
+            var text = Ui.Label(title, $"<size=28>{GameText.Translate("第二章")}</size>\n{GameText.Translate("桥东已开放")}", 56, TextAnchor.MiddleCenter, Color.white);
             text.fontStyle = FontStyle.Bold;
             text.rectTransform.Fill(16);
-            var hint = Ui.Label(_communityRevealOverlay, "Esc 跳过", 16, TextAnchor.MiddleRight, Color.white);
+            var hint = Ui.Label(_communityRevealOverlay, GameText.Translate("Esc 跳过"), 16, TextAnchor.MiddleRight, Color.white);
             hint.rectTransform.Anchor(.78f, 0, 1, 0, 0, 16, 24, -50);
         }
 
@@ -117,7 +117,9 @@ namespace PCShopSell.Game.UI
                     rt.sizeDelta=new Vector2(210,62);_districtPersonMarks[id]=button;
                     button.GetComponentInChildren<Text>().color=new Color(.12f,.08f,.01f);
                 }
-                button.GetComponentInChildren<Text>().text="!  "+(S.CityPerson(id)?.Name??id)+"\n"+(inside?"主线 · 在此建筑内":objective);
+                var caption = button.GetComponentInChildren<Text>();
+                caption.font = Ui.Font;
+                caption.text = "!  "+GameText.Translate(S.CityPerson(id)?.Name??id)+"\n"+GameText.Translate(inside?"主线 · 在此建筑内":objective);
                 // Viewport anchors remain stable across zoom, camera canvases and capture resolutions.
                 var markerRect=(RectTransform)button.transform;
                 markerRect.anchorMin=markerRect.anchorMax=new Vector2(sp.x,sp.y);
@@ -133,23 +135,23 @@ namespace PCShopSell.Game.UI
             {
                 if (S.FirstChapterTrialCompleted)
                 {
-                    Para(content, "试玩主线已完成 · 可以留在旧塔继续经营。", 18, Ui.Good);
+                    Para(content, GameText.Translate("试玩主线已完成 · 可以留在旧塔继续经营。"), 18, Ui.Good);
                     return;
                 }
                 if (S.DistrictInvitationStatus == null)
                 {
                     if (GameSession.FirstChapterTrial && S.CurrentQuest()?.Target != QuestTarget.CommunityGoal)
                     {
-                        Line(content, "旧塔试玩主线", 19, Ui.Accent);
+                        Line(content, GameText.Translate("旧塔试玩主线"), 19, Ui.Accent);
                         ProgressLine(content, Quests.Get("community_goal"), 16);
                     }
                     return;
                 }
-                Para(content,"主线 · 等待联系\n"+S.DistrictInvitationStatus,18,Ui.Accent);
-                Ui.Size(Ui.Button(content,"查看主线等待详情",OpenDistrictStory,18),-1,40).name="DistrictStoryMessage";
+                Para(content,GameText.Translate("主线 · 等待联系")+"\n"+S.DistrictInvitationText(GameText.Format),18,Ui.Accent);
+                Ui.Size(Ui.Button(content,GameText.Translate("查看主线等待详情"),OpenDistrictStory,18),-1,40).name="DistrictStoryMessage";
                 return;
             }
-            Ui.Size(Ui.Button(content,"主线消息 · "+node.Title,OpenDistrictStory,18,Ui.ButtonHot),-1,46).name="DistrictStoryMessage";
+            Ui.Size(Ui.Button(content,GameText.Format("主线消息 · {0}", GameText.Translate(node.Title)),OpenDistrictStory,18,Ui.ButtonHot),-1,46).name="DistrictStoryMessage";
         }
         public void OpenDistrictStory()
         {
@@ -161,64 +163,67 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if(_districtStoryWindow!=null){_districtStoryWindow.Rebuild();return;}
-            _districtStoryWindow=OpenWindow(GameSession.FirstChapterTrial ? "旧塔经营目标" : "主线 · 街区引荐",820,700,w=>
+            string title = GameSession.FirstChapterTrial ? "旧塔经营目标" : "主线 · 街区引荐";
+            _districtStoryWindow=OpenWindow(title,820,700,w=>
             {
+                w.TitleText.text = GameText.Translate(title);
                 var node=S.CurrentDistrictNode;var state=S.DistrictStoryState;
-                Line(w.Content,"道路已开放至："+GameSession.DistrictName(S.DistrictAccessTier),20,Ui.Good);
+                Line(w.Content,GameText.Format("道路已开放至：{0}", GameText.Translate(GameSession.DistrictName(S.DistrictAccessTier))),20,Ui.Good);
                 if(node==null)
                 {
                     if (S.FirstChapterTrialCompleted)
                     {
-                        Para(w.Content, "试玩主线已完成", 24, Ui.Good);
-                        Para(w.Content, "已达成：旧塔至少 5 家开业门店、自有现金 100 万元、无未偿还贷款。", 18);
-                        Para(w.Content, "你可以继续在旧塔经营。后续片区在完整版中开放。", 18);
-                        Ui.Size(Ui.Button(w.Content, "继续经营", w.Close, 18, Ui.ButtonHot), -1, 42);
+                        Para(w.Content, GameText.Translate("试玩主线已完成"), 24, Ui.Good);
+                        Para(w.Content, GameText.Translate("已达成：旧塔至少 5 家开业门店、自有现金 100 万元、无未偿还贷款。"), 18);
+                        Para(w.Content, GameText.Translate("你可以继续在旧塔经营。后续片区在完整版中开放。"), 18);
+                        Ui.Size(Ui.Button(w.Content, GameText.Translate("继续经营"), w.Close, 18, Ui.ButtonHot), -1, 42);
                         return;
                     }
                     if(state.PendingChapter>0)
                     {
-                        Para(w.Content,S.DistrictInvitationStatus+$"\n从首次达标起等待满 {Ui.Emphasize($"{DistrictNarrativeCatalog.InvitationDelayDays * 24} 小时")}；到期时若正在睡觉，会改为醒来 2 小时后主动联系。资金随后减少不会取消邀请。关闭窗口后时间才会继续。",18);
+                        Para(w.Content,S.DistrictInvitationText(GameText.Format)+"\n"+GameText.Format("从首次达标起等待满 {0}；到期时若正在睡觉，会改为醒来 2 小时后主动联系。资金随后减少不会取消邀请。关闭窗口后时间才会继续。",
+                            Ui.Emphasize(GameText.Format("{0} 小时", DistrictNarrativeCatalog.InvitationDelayDays * 24))),18);
                         return;
                     }
-                    Para(w.Content,S.DistrictAccessTier==3?"三段引荐已完成，可以继续经营和人物探索。":S.DistrictPrerequisiteBlocker(state.Chapter+1)??"继续经营，留意新的主线邀请。",18);
+                    Para(w.Content,GameText.Translate(S.DistrictAccessTier==3?"三段引荐已完成，可以继续经营和人物探索。":S.DistrictPrerequisiteBlocker(state.Chapter+1, GameText.Format)??"继续经营，留意新的主线邀请。"),18);
                     return;
                 }
-                Line(w.Content,node.Title,25,Ui.Accent);
-                Para(w.Content, $"完成奖励　现金 {Quests.CompletionCashReward}", 18, Ui.Good);
+                Line(w.Content,GameText.Translate(node.Title),25,Ui.Accent);
+                Para(w.Content, GameText.Format("完成奖励　{0}", GameText.Format("现金 {0}", Quests.CompletionCashReward)), 18, Ui.Good);
                 var body=Ui.Scroll(w.Content,430);
                 if(S.DistrictCommerceGameplay){BuildDistrictCommerceGameplay(body,w);return;}
                 if(S.DistrictCommerceActive)BuildDistrictCommerceProgress(body,w);
                 var person=S.DistrictMeetingContact ?? (state.MeetingNodeId==node.Id?node.People.FirstOrDefault():DistrictNavigationContact(node.People));
-                if(node.Id!="community.search"&&person!=null)PortraitCard(body,person,S.CityPerson(person)?.Name??person,"",84,()=>{},tagText:null);
+                if(node.Id!="community.search"&&person!=null)PortraitCard(body,person,GameText.Translate(S.CityPerson(person)?.Name??person),"",84,()=>{},tagText:null);
                 if(node.Id!="community.search")
                 {
                     if (S.AtCurrentDistrictMeeting && S.DistrictMeetingBlocker == null && person != null)
                     {
                         if (S.CitySamePlace(person))
-                            Ui.Size(Ui.Button(body, "与" + (S.CityPerson(person)?.Name ?? person) + "交谈",
+                            Ui.Size(Ui.Button(body, GameText.Format("与{0}交谈", GameText.Translate(S.CityPerson(person)?.Name ?? person)),
                                 () => OpenPersonDialogue(person, parent: w), 18, Ui.ButtonHot), -1, 42);
                         else
-                            Para(body, "走到主线联系人身边，再和对方交谈。", 19);
+                            Para(body, GameText.Translate("走到主线联系人身边，再和对方交谈。"), 19);
                     }
-                    else Para(body,state.MeetingNodeId==node.Id
+                    else Para(body,GameText.Translate(state.MeetingNodeId==node.Id
                         ? (S.AtCurrentDistrictMeeting?"你已到达会面点，请留意下方约定时间。":"已约好见面。请按约定前往，双方到场后再交谈。")
-                        : node.Id=="community.trial" ? "唐蔚会到安居房产·旧塔店旁收取图页。若她还在忙，请关闭窗口等待约见安排。" : node.Id=="community.meeting" ? "联系陈启明，请他帮忙约唐蔚出来。" : "联系对方约好时间，再前往会面点。",19);
-                    if(state.MeetingNodeId==node.Id)Para(body,S.DistrictMeetingDescription,17,Ui.Good);
-                    if(state.MeetingNodeId==node.Id)Para(body,S.DistrictNodeTerms,17);
+                        : node.Id=="community.trial" ? "唐蔚会到安居房产·旧塔店旁收取图页。若她还在忙，请关闭窗口等待约见安排。" : node.Id=="community.meeting" ? "联系陈启明，请他帮忙约唐蔚出来。" : "联系对方约好时间，再前往会面点。"),19);
+                    if(state.MeetingNodeId==node.Id)Para(body,S.GetDistrictMeetingDescription(GameText.Format),17,Ui.Good);
+                    if(state.MeetingNodeId==node.Id)Para(body,GameText.Dialogue(S.DistrictNodeTerms),17);
                 }
                 if(node.Id!="community.search"&&state.MeetingNodeId!=node.Id)
                 {
                     var contact=node.Id=="community.trial"?null:S.DistrictMeetingContact ?? DistrictNavigationContact(node.People);
                     if(contact!=null)BuildDistrictPersonNavigation(body,contact, allowPhone: true);
                     if (node.Id == "community.trial" && S.City.HasPlace(node.PlaceId))
-                        Ui.Size(Ui.Button(body, "前往安居房产·旧塔店等候", () => NavigateToDistrictMeeting(node.PlaceId),
+                        Ui.Size(Ui.Button(body, GameText.Translate("前往安居房产·旧塔店等候"), () => NavigateToDistrictMeeting(node.PlaceId),
                             18, Ui.ButtonHot), -1, 44);
                 }
                 if(node.Id!="community.search"&&state.MeetingNodeId==node.Id&&!S.AtCurrentDistrictMeeting)
                 {
                     string placeId=state.MeetingPlaceId??node.PlaceId;
                     if(S.City.HasPlace(placeId))
-                        Ui.Size(Ui.Button(body,(S.DistrictMeetingOutdoors?"前往街边会面点 · ":"前往会面地点门前 · ")+S.City.GetPlace(placeId).Name,
+                        Ui.Size(Ui.Button(body,GameText.Format(S.DistrictMeetingOutdoors?"前往街边会面点 · {0}":"前往会面地点门前 · {0}",GameText.Translate(S.City.GetPlace(placeId).Name)),
                             ()=>NavigateToDistrictMeeting(placeId),18,Ui.ButtonHot),-1,44).name="DistrictGoToMeeting";
                 }
                 if(node.Id=="community.search")
@@ -227,10 +232,10 @@ namespace PCShopSell.Game.UI
                     {
                         if(S.CommunityHasPiece(i))continue;
                         int lead=i;string id=GameSession.CommunityLeadPerson(i);
-                        Line(body,(S.CityPerson(id)?.Name??id)+" · "+GameSession.CommunityPieceName(i),19,Ui.Accent);
-                        Para(body,S.CommunityLeadStatus(i),17);
+                        Line(body,GameText.Translate(S.CityPerson(id)?.Name??id)+" · "+GameText.Translate(GameSession.CommunityPieceName(i)),19,Ui.Accent);
+                        Para(body,S.CommunityLeadStatus(i, GameText.Format),17);
                         if (S.CommunityBoxAvailable(lead))
-                            Ui.Size(Ui.Button(body, "前往藏箱地点", () =>
+                            Ui.Size(Ui.Button(body, GameText.Translate("前往藏箱地点"), () =>
                             {
                                 CloseAllWindows();
                                 S.GoToCommunityBox(lead);
@@ -239,16 +244,16 @@ namespace PCShopSell.Game.UI
                         var completedOuting=S.CommunityLeadCompletedActivity(lead);
                         if(completedOuting!=null)
                         {
-                            Ui.Size(Ui.Button(body,"查看活动结算 · 听取藏箱线索",()=>OpenCityActivitySettlement(completedOuting.Id),16),-1,38);
+                            Ui.Size(Ui.Button(body,GameText.Translate("查看活动结算 · 听取藏箱线索"),()=>OpenCityActivitySettlement(completedOuting.Id),16),-1,38);
                             continue;
                         }
                         var outing=S.CommunityLeadAppointment(lead);
                         if(!S.CommunityHasOuting(lead)&&outing!=null&&S.City.HasPlace(outing.VenueId))
                         {
                             string venue=outing.VenueId;
-                            Para(body,"已约好："+S.City.GetPlace(venue).Name+" · "+CityTime(outing.ScheduledStart),16,Ui.Good);
+                            Para(body,GameText.Format("已约好：{0} · {1}", GameText.Translate(S.City.GetPlace(venue).Name), CityTime(outing.ScheduledStart)),16,Ui.Good);
                             if(S.CurrentPlace?.Id!=venue)
-                                Ui.Size(Ui.Button(body,"前往活动地点 · "+S.City.GetPlace(venue).Name,()=>GoToScheduledCityActivity(outing.Id),16),-1,38).name="DistrictGoToActivity_"+id;
+                                Ui.Size(Ui.Button(body,GameText.Format("前往活动地点 · {0}",GameText.Translate(S.City.GetPlace(venue).Name)),()=>GoToScheduledCityActivity(outing.Id),16),-1,38).name="DistrictGoToActivity_"+id;
                         }
                         else BuildDistrictPersonNavigation(body,id, allowPhone: true);
                     }
@@ -256,17 +261,17 @@ namespace PCShopSell.Game.UI
                 else if(node.Id!="community.trial" || state.MeetingNodeId==node.Id)
                 {
                     string who=state.MeetingNodeId!=node.Id?(S.CityPerson(person)?.Name??person):(S.CityPerson(S.DistrictMeetingContact)?.Name??S.DistrictMeetingContact);
-                    Para(body,state.MeetingNodeId!=node.Id
-                        ? "联系"+who+"商量本次会面。"
-                        : "到场后与"+who+"交谈，完成当前事项。任务页不会代替对话或交付。",17,Ui.Good);
+                    Para(body,GameText.Format(state.MeetingNodeId!=node.Id
+                        ? "联系{0}商量本次会面。"
+                        : "到场后与{0}交谈，完成当前事项。任务页不会代替对话或交付。",GameText.Translate(who)),17,Ui.Good);
                     if(S.AtCurrentDistrictMeeting)
                     {
-                        string why=S.DistrictMeetingBlocker??S.DistrictCommerceBlocker;
-                        if(why!=null)Para(body,why,17,Ui.Warn);
+                        string why=S.GetDistrictMeetingBlocker(GameText.Format)??S.DistrictCommerceBlocker;
+                        if(why!=null)Para(body,GameText.Translate(why),17,Ui.Warn);
                     }
                 }
-                Ui.Size(Ui.Button(w.Content,"刷新进度",()=>{S.RefreshDistrictNarrative();w.Rebuild();},16),-1,36);
-                Para(w.Content,"会面需自行前往。此窗口打开时暂停时间；等人时请先关闭窗口。",15,Ui.Dim);
+                Ui.Size(Ui.Button(w.Content,GameText.Translate("刷新进度"),()=>{S.RefreshDistrictNarrative();w.Rebuild();},16),-1,36);
+                Para(w.Content,GameText.Translate("会面需自行前往。此窗口打开时暂停时间；等人时请先关闭窗口。"),15,Ui.Dim);
             },onClosed:()=>_districtStoryWindow=null);
         }
 
@@ -278,27 +283,27 @@ namespace PCShopSell.Game.UI
         }).FirstOrDefault();
 
         private string DistrictContactHint(string id, string name) => S.IsMet(id)
-            ? $"可在手机通讯录给{name}发消息，也可以当面聊。"
-            : $"先当面找{name}。认识后也可用手机通讯录联系。";
+            ? GameText.Format("可在手机通讯录给{0}发消息，也可以当面聊。", GameText.Translate(name))
+            : GameText.Format("先当面找{0}。认识后也可用手机通讯录联系。", GameText.Translate(name));
 
         private void BuildDistrictPersonNavigation(Transform body,string id,bool allowPhone = false)
         {
             var person=S.CityPersonState(id);if(person==null)return;
-            string name=S.CityPerson(id)?.Name??id;
+            string name=GameText.Translate(S.CityPerson(id)?.Name??id);
             if (allowPhone)
                 Para(body, DistrictContactHint(id, name), 17);
             if(S.CitySamePlace(id))
             {
-                Para(body,name+"就在附近。关闭任务窗口，走到本人身边按 F 交谈。",16,Ui.Good);return;
+                Para(body,GameText.Format("{0}就在附近。关闭任务窗口，走到本人身边按 F 交谈。", name),16,Ui.Good);return;
             }
             var place = S.DistrictPersonCurrentPlace(person);
             string blocker = S.DistrictAccessBlocker(place);
             if (place != null)
             {
-                Para(body, $"{name}目前在{place.Name}。", 17, Ui.Good);
-                if (blocker != null) Para(body, GameSession.DistrictName(S.DistrictTierOf(place)) + "片区尚未开放。", 16, Ui.Warn);
+                Para(body, GameText.Format("{0}目前在{1}。", name, GameText.Translate(place.Name)), 17, Ui.Good);
+                if (blocker != null) Para(body, GameText.Format("{0}片区尚未开放。", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(place)))), 16, Ui.Warn);
                 else if (place.Kind == PCShopSell.Core.World.PlaceKind.Home && place != S.Home)
-                    Para(body, "到门口按 F，点击在家住户的头像交谈。", 15, Ui.Dim);
+                    Para(body, GameText.Translate("到门口按 F，点击在家住户的头像交谈。"), 15, Ui.Dim);
             }
             else
             {
@@ -307,12 +312,13 @@ namespace PCShopSell.Game.UI
                 {
                     var point=S.StandOf(p);return (point.X-pos.X)*(point.X-pos.X)+(point.Y-pos.Y)*(point.Y-pos.Y);
                 }).FirstOrDefault();
-                Para(body,name+"目前在："+(landmark?.Name??"街道")+"附近"+(person.Route!=null?"，正在途中。":"。"),17,Ui.Good);
+                Para(body,GameText.Format(person.Route!=null?"{0}目前在：{1}附近，正在途中。":"{0}目前在：{1}附近。",
+                    name,GameText.Translate(landmark?.Name??"街道")),17,Ui.Good);
             }
-            Ui.Size(Ui.Button(body,"前往寻找 · "+name,()=>NavigateToDistrictPerson(id),17,Ui.ButtonHot,blocker == null)
-                .Tip(blocker),-1,40).name="DistrictFindPerson_"+id;
+            Ui.Size(Ui.Button(body,GameText.Format("前往寻找 · {0}",name),()=>NavigateToDistrictPerson(id),17,Ui.ButtonHot,blocker == null)
+                .Tip(GameText.Translate(blocker)),-1,40).name="DistrictFindPerson_"+id;
             if (person.Route != null)
-                Para(body, "对方仍在移动，导航使用出发时的位置。", 15, Ui.Dim);
+                Para(body, GameText.Translate("对方仍在移动，导航使用出发时的位置。"), 15, Ui.Dim);
         }
 
         private void NavigateToDistrictMeeting(string placeId)
@@ -358,21 +364,21 @@ namespace PCShopSell.Game.UI
             string time = DistrictSpeechTime(state.MeetingAt);
             if (!S.AtCurrentDistrictMeeting)
                 return isBroker ? DistrictBookedSpeech(node.Id)
-                    : $"咱们约的是{time}，在{DistrictSpeechMeetingPlace(state)}碰面。到那儿再细说。";
+                    : GameText.Format("咱们约的是{0}，在{1}碰面。到那儿再细说。", time, DistrictSpeechMeetingPlace(state));
             if (remote)
                 return "这事等见面再细聊吧。";
 
             var waiting = state.MeetingPeople.Where(id => id != personId)
                 .Where(id => S.CityPersonState(id)?.Route != null
                     || S.CityPersonState(id)?.LocationPlaceId != state.MeetingPlaceId)
-                .Select(id => S.CityPerson(id)?.Name ?? "另一位").ToArray();
-            string waitingFor = string.Join("、", waiting);
+                .Select(id => GameText.Translate(S.CityPerson(id)?.Name ?? "另一位")).ToArray();
+            string waitingFor = string.Join(GameText.Translate("、"), waiting);
             if (S.Clock.Now.TotalMinutes < state.MeetingAt)
                 return waiting.Length > 0
-                    ? $"你来得早。我跟{waitingFor}约的是{time}，人还在路上，先在这儿等会儿吧。"
-                    : $"你来得早。咱们约的是{time}，先在这儿等会儿吧。";
+                    ? GameText.Format("你来得早。我跟{0}约的是{1}，人还在路上，先在这儿等会儿吧。", waitingFor,time)
+                    : GameText.Format("你来得早。咱们约的是{0}，先在这儿等会儿吧。", time);
             if (waiting.Length > 0)
-                return $"{waitingFor}还在路上。咱们再等一会儿，人到齐了再聊。";
+                return GameText.Format("{0}还在路上。咱们再等一会儿，人到齐了再聊。", waitingFor);
             if (S.DistrictMeetingBlocker != null)
                 return "先在这儿等会儿吧，人到齐了再说。";
 
@@ -393,6 +399,10 @@ namespace PCShopSell.Game.UI
             var time = new PCShopSell.Core.Time.GameTimestamp(minute);
             int days = time.Date.TotalDays - S.Clock.Today.TotalDays;
             string day = days == 0 ? "今天" : days == 1 ? "明天" : days == 2 ? "后天" : days == -1 ? "昨天" : time.Date.ToString();
+            if (MenuLocalization.Current != GameLanguage.Chinese)
+                return days >= -1 && days <= 2
+                    ? GameText.Translate(day) + " " + Ui.Hm(time.MinuteOfDay)
+                    : GameText.Format("第{0}年{1}月{2}日 {3}", time.Date.Year, time.Date.Month, time.Date.Day, Ui.Hm(time.MinuteOfDay));
             string period = time.Hour < 6 ? "凌晨" : time.Hour < 12 ? "上午" : time.Hour < 13 ? "中午" : time.Hour < 19 ? "下午" : "晚上";
             int hour = (time.Hour + 11) % 12 + 1;
             return day + period + hour + "点" + (time.Minute == 0 ? "" : time.Minute + "分");
@@ -400,9 +410,9 @@ namespace PCShopSell.Game.UI
 
         private string DistrictSpeechMeetingPlace(DistrictProgress state)
         {
-            if (!S.City.HasPlace(state.MeetingPlaceId)) return "约好的地方";
-            string place = S.City.GetPlace(state.MeetingPlaceId).Name;
-            return place + (S.DistrictMeetingOutdoors ? "旁边的空地" : "门口");
+            if (!S.City.HasPlace(state.MeetingPlaceId)) return GameText.Translate("约好的地方");
+            string place = GameText.Translate(S.City.GetPlace(state.MeetingPlaceId).Name);
+            return GameText.Format(S.DistrictMeetingOutdoors ? "{0}旁边的空地" : "{0}门口", place);
         }
 
         private string DistrictBookedSpeech(string nodeId)
@@ -412,8 +422,8 @@ namespace PCShopSell.Game.UI
             string time = DistrictSpeechTime(state.MeetingAt);
             string place = DistrictSpeechMeetingPlace(state);
             return nodeId == "community.meeting"
-                ? $"我跟唐蔚说好了，{time}在{place}见。她会过去，你到时候找她就行。"
-                : $"那就说定了，{time}在{place}见。";
+                ? GameText.Format("我跟唐蔚说好了，{0}在{1}见。她会过去，你到时候找她就行。", time,place)
+                : GameText.Format("那就说定了，{0}在{1}见。", time,place);
         }
 
         private string DistrictCharacterLine(DistrictNarrativeNode node, string personId)
@@ -460,7 +470,7 @@ namespace PCShopSell.Game.UI
                 foreach(var brand in S.BrandBusiness.Brands)
                 {
                     string id=brand.Id;
-                    options.Add(new TalkOpt{Label="商定参与品牌："+brand.Name,Mainline=true,Blocker=local,
+                    options.Add(new TalkOpt{Label=GameText.Format("商定参与品牌：{0}",brand.Name),Mainline=true,Blocker=local,
                         Act=()=>reply(S.SelectDistrictCommerceBrand(id)?"已选定本次参与的品牌。":"该品牌尚不满足条件。")});
                 }
             if(state.MeetingNodeId!=node.Id)
@@ -481,7 +491,7 @@ namespace PCShopSell.Game.UI
             if(!S.AtCurrentDistrictMeeting && S.City.HasPlace(state.MeetingPlaceId))
             {
                 string placeId=state.MeetingPlaceId;
-                options.Add(new TalkOpt{Label="前往约定会面点 · "+S.City.GetPlace(placeId).Name,Mainline=true,Hot=true,Act=()=>
+                options.Add(new TalkOpt{Label=GameText.Format("前往约定会面点 · {0}",GameText.Translate(S.City.GetPlace(placeId).Name)),Mainline=true,Hot=true,Act=()=>
                 {
                     CloseAllWindows();
                     if(S.DistrictMeetingStreetNode is string streetNode)S.GoTo(streetNode);
@@ -494,7 +504,7 @@ namespace PCShopSell.Game.UI
                 :node.Id=="community.trial"?"交付三份图页，完成引荐"
                 :node.Id.EndsWith(".invitation")?"接受邀请，开始准备"
                 :"确认履约记录，完成引荐";
-            string meetingBlocker = S.DistrictMeetingBlocker;
+            string meetingBlocker = S.GetDistrictMeetingBlocker(GameText.Format);
             string unavailable = meetingBlocker == null ? S.DistrictCommerceBlocker
                 : S.Clock.Now.TotalMinutes < state.MeetingAt ? "会面时间还没到" : "会面条件还没满足";
             void FinishMeeting()

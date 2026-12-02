@@ -103,7 +103,7 @@ namespace PCShopSell.Core.Session
                         var offer = FindEventRace(person);
                         if (offer == null) continue;
                         rematchPerson ??= person;
-                        choices.Add(Choose($"与{CityPerson(person)?.Name}再战 · {EventRaceSummary(offer)}", s =>
+                        choices.Add(ChooseFormatted($"与{CityPerson(person)?.Name}再战 · {EventRaceSummary(offer)}", s =>
                             s.AcceptEventRace(offer) ? "复赛已写入日程，按实际名次结算。" : "场次已变化，请重新联系。"));
                     }
                     choices.Add(Choose("这次先不参加", _ => "你婉拒了，交情不变。"));
@@ -112,12 +112,15 @@ namespace PCShopSell.Core.Session
                 case "race_battery_old":
                     var batteryVehicle = _garage.First(v => BatteryEventVehicle(v) && !v.EventBatteryWorn);
                     batteryVehicle.EventBatteryWorn = true;
-                    return EventScene(template, $"{MotorCatalog.Get(batteryVehicle.ModelId).Name}（{batteryVehicle.Id}）的电池已经老化，动力下降 25%。每次驾驶有 40% 概率途中断电，退赛并支付救援 ¥1,500。更换需要 ¥{EventBatteryReplacementPrice(batteryVehicle):N0}、30 分钟。",
+                    FormattableString battery = $"{MotorCatalog.Get(batteryVehicle.ModelId).Name}（{batteryVehicle.Id}）的电池已经老化，动力下降 25%。每次驾驶有 40% 概率途中断电，退赛并支付救援 ¥1,500。更换需要 ¥{EventBatteryReplacementPrice(batteryVehicle):N0}、30 分钟。";
+                    var batteryScene = EventScene(template, battery.ToString(),
                         Choose("前往启程改装更换电池", s => s.BeginCityTravel("motor_scooter_mod") ? "已导航到启程改装，到场后在车辆整备中更换电池。" : "电池问题已保留，请方便时自行前往启程改装。"),
                         Choose("先继续用，承担故障风险", _ => "电池老化状态保留，不会因为关闭事件恢复。需要时到启程改装更换。"));
+                    batteryScene.BodyTemplate = battery;
+                    return batteryScene;
                 case "race_sponsor_sticker":
                     foreach (var v in _garage.Where(v => MotorAvailable(v) && MotorCatalog.CanRace(MotorCatalog.Get(v.ModelId).Kind) && v.SponsorRacesRemaining == 0))
-                        choices.Add(Choose($"签约{MotorCatalog.Get(v.ModelId).Name} · 5 场，每场 ¥3,000", s =>
+                        choices.Add(ChooseFormatted($"签约{MotorCatalog.Get(v.ModelId).Name} · 5 场，每场 ¥3,000", s =>
                         {
                             if (!s.MotorAvailable(v) || v.SponsorRacesRemaining != 0) return "车辆状态已变化，未签约。";
                             v.SponsorRacesRemaining = StickerContractRaces;
@@ -169,7 +172,7 @@ namespace PCShopSell.Core.Session
                     if (!s.AcceptEventRace(offer)) return "这场比赛已经约不上了。";
                     s._eventRaceBookings.Add(new EventRaceBooking { Kind = kind, Day = offer.Day, TrackId = offer.TrackId, PersonId = person });
                     s.Meet(person, 0);
-                    return "已记入日程，到场接待处选车后使用专属比赛入口。" + fee;
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已记入日程，到场接待处选车后使用专属比赛入口。{fee}");
                 })
             };
             if (charity) choices.Add(Choose("只捐款 · ¥500", s =>
@@ -180,8 +183,11 @@ namespace PCShopSell.Core.Session
             }, s => s.Ledger.CanAfford(Money.FromYuan(CharityDonation)), "现金不足 ¥500"));
             choices.Add(Choose("改天再约", _ => "这次不预约，之后有机会再约，交情不变。"));
             choices.Add(Choose("这次不参加", _ => "你婉拒了，交情不变。"));
-            return EventScene(template, (charity ? "车友发起慈善赛。" : "吴磊约你在赛道上比一场。") + fee
-                + "\n" + new GameDate(offer.Day) + " 全天 · " + RaceTracks.Get(offer.TrackId).Name, choices.ToArray());
+            string intro = charity ? "车友发起慈善赛。" : "吴磊约你在赛道上比一场。";
+            FormattableString copy = $"{intro}{fee}\n{new GameDate(offer.Day)} 全天 · {RaceTracks.Get(offer.TrackId).Name}";
+            var scene = EventScene(template, copy.ToString(), choices.ToArray());
+            scene.BodyTemplate = copy;
+            return scene;
         }
 
         public string EventRaceStartBlocker(string kind, string vehicleId)
@@ -292,7 +298,8 @@ namespace PCShopSell.Core.Session
             long start = SuggestCityActivityStart(activityId, person, earliest);
             bool available = CityActivityBlocker(activityId, new[] { person }, start) == null;
             if (!available && activityId == "race_watch") return null;
-            return EventScene(template, body + "\n建议时间：" + new GameTimestamp(start),
+            FormattableString copy = $"{body}\n建议时间：{new GameTimestamp(start)}";
+            var activity = EventScene(template, copy.ToString(),
                 Choose("确认赴约", s =>
                 {
                     var a = s.ScheduleCityActivity(activityId, new[] { person }, start, sourceId: "race-event:" + template.Id + ":" + s._nextCityActivity);
@@ -301,6 +308,8 @@ namespace PCShopSell.Core.Session
                     return "已写入日程，请实际到场完成活动。";
                 }, _ => available, "没有可赴约的时段"),
                 Choose("改天再约", _ => "本次未预约，交情不变。"), Choose("不参加", _ => "你婉拒了，交情不变。"));
+            activity.BodyTemplate = copy;
+            return activity;
         }
 
         private static bool IsRaceAidActivity(string id) => id?.StartsWith("race_aid_", StringComparison.Ordinal) == true;
@@ -330,7 +339,8 @@ namespace PCShopSell.Core.Session
                     if (blocker == null && CurrentPlace != hospital) blocker = LeaveBlocker;
                 }
             }
-            return IllustratedEvent(template, $"赛后，刚才同场的{CityPerson(person)?.Name}在弯道边摔倒，工作人员正在处理。你可以陪同去医院，或交给工作人员。",
+            FormattableString copy = $"赛后，刚才同场的{CityPerson(person)?.Name}在弯道边摔倒，工作人员正在处理。你可以陪同去医院，或交给工作人员。";
+            var aid = IllustratedEvent(template, copy.ToString(),
                 new EventCgFrame("event_race_track", personId: person),
                 Choose("现在去医院 · 到场支付 ¥1,500", s =>
                 {
@@ -339,12 +349,14 @@ namespace PCShopSell.Core.Session
                     a.ServiceConfirmed = true; a.ServiceChoice = 0;
                     s._raceAidPerson = null;
                     if (!s.BeginCityTravel(hospital.Id, a.Id))
-                        return $"陪诊已安排，请尽快前往{hospital.Name}。";
-                    s.Say($"现在前往{hospital.Name}，会合后开始陪诊。");
+                        return PresentText(s.NoticeRenderer, (FormattableString)$"陪诊已安排，请尽快前往{hospital.Name}。");
+                    s.SayFormatted($"现在前往{hospital.Name}，会合后开始陪诊。");
                     return null;
                 }, _ => blocker == null, blocker),
                 Choose("联系赛场工作人员", s => { s._raceAidPerson = null; return "工作人员接手救助，你没有额外支出或健康损失。"; }),
                 Choose("先离开", s => { s._raceAidPerson = null; return "你确认工作人员已在处理后离开。"; }));
+            aid.BodyTemplate = copy;
+            return aid;
         }
 
         private void AddEventRacingGear(string id, string name, string slot, int condition)

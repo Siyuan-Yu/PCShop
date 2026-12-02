@@ -111,7 +111,7 @@ namespace PCShopSell.Core.Session
             string reason = CityActivityBlockerAt(definition, new[] { person }, start, false, OldMarketVenueId);
             return EventScene(template, n == 71 ? "顾文约你去青湾旧物市场看钟表，聊聊老物件。还可以到柜台买次数，去钟表摊淘一淘。"
                 : "雷鸣约你去青湾旧物市场看旧电子。一起学怎么看品相，也可以到柜台买次数淘旧电子。",
-                Choose("约好时间 · " + new PCShopSell.Core.Time.GameTimestamp(start), s =>
+                ChooseFormatted($"约好时间 · {new PCShopSell.Core.Time.GameTimestamp(start)}", s =>
                 {
                     var a = s.ScheduleCityActivity(definition, new[] { person }, start);
                     if (a == null) return "日程已变化，未预约。";

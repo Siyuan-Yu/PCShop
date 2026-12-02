@@ -183,7 +183,7 @@ namespace PCShopSell.Game.UI
         {
             double relativeSpeed = vehicle.SpeedPerMinute * CityTravelTiming.PlayerSpeedFactor(vehicle.Kind)
                 / (Core.Session.Vehicles.Walk.SpeedPerMinute * CityTravelTiming.PlayerWalkSpeedFactor);
-            return $"通勤速度 · 步行的 {relativeSpeed:0.##} 倍";
+            return GameText.Format("通勤速度 · 步行的 {0:0.##} 倍",relativeSpeed);
         }
 
         private string VehicleTip(Core.Session.VehicleSpec v)

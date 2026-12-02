@@ -47,7 +47,7 @@ namespace PCShopSell.Core.Session
             return null;
         }
 
-        private string EventRaceSummary(RaceInvitation offer)
+        private FormattableString EventRaceSummary(RaceInvitation offer)
         {
             var day = new GameDate(offer.Day);
             var meeting = RacingSchedule.On(day);
@@ -81,7 +81,9 @@ namespace PCShopSell.Core.Session
                 string result = "已记入日程。请到场后自行报名。";
                 if (!lend) return result;
                 EventLendToNpc(Money.FromYuan(MingLoanAmount), "许明");
-                return result + "\n已借给许明 ¥3,000。" + ScheduleNpcRepayment(5, Money.FromYuan(MingLoanAmount), MingRepaymentMemo);
+                const string transfer = "已借给许明 ¥3,000。";
+                string schedule = ScheduleNpcRepayment(5, Money.FromYuan(MingLoanAmount), MingRepaymentMemo);
+                return PresentText(NoticeRenderer, (FormattableString)$"{result}\n{transfer}{schedule}");
             }
             var choices = new List<EventChoice>();
             if (ming)
@@ -91,7 +93,10 @@ namespace PCShopSell.Core.Session
             choices.Add(Choose("这次不去", _ => "你们约好有空再联系。"));
             string invitation = ming ? "许明最近还没找到工作，约你去比赛，也问能不能先借 ¥3,000 周转，五天后归还。"
                 : "许星澜邀你一起参加这场正式比赛。";
-            return EventScene(template, invitation + "\n" + EventRaceSummary(offer), choices.ToArray());
+            FormattableString body = $"{invitation}\n{EventRaceSummary(offer)}";
+            var scene = EventScene(template, body.ToString(), choices.ToArray());
+            scene.BodyTemplate = body;
+            return scene;
         }
 
         private IEnumerable<(CityActivityDefinition Activity, long Start)> ClubGatheringOptions()
@@ -119,7 +124,7 @@ namespace PCShopSell.Core.Session
             {
                 string name = option.Activity.Id == "dinner" ? "吃饭小聚" : "喝点东西";
                 string venue = City.GetPlace(option.Activity.VenueId).Name;
-                choices.Add(Choose($"{name} · {venue} · {new GameTimestamp(option.Start)}", s =>
+                choices.Add(ChooseFormatted($"{name} · {venue} · {new GameTimestamp(option.Start)}", s =>
                     s.ScheduleCityActivity(option.Activity.Id, new[] { Zhixia }, option.Start, sourceId: "legacy-racing-club:" + s.Clock.Today.TotalDays) != null
                         ? "聚会已记入日程，到场后再点单。" : "这个时段已经约不上了。"));
             }
@@ -129,12 +134,16 @@ namespace PCShopSell.Core.Session
                 {
                     if (!s.AcceptEventRace(offer)) return "这场比赛已经约不上了。";
                     s.Meet(Zhixia, 16);
-                    return "已记入日程。" + s.EventRaceSummary(offer);
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已记入日程。{s.EventRaceSummary(offer)}");
                 }));
             if (choices.Count == 0) return null;
             choices.Add(Choose("这次不参加", _ => "沈知夏说下次聚会再叫你。"));
-            return EventScene(template, "沈知夏在约车友小聚。可以到店吃饭或喝点东西，到场再点单。"
-                + (offer == null ? "" : "\n也可以约正式比赛：" + EventRaceSummary(offer)), choices.ToArray());
+            const string intro = "沈知夏在约车友小聚。可以到店吃饭或喝点东西，到场再点单。";
+            if (offer == null) return EventScene(template, intro, choices.ToArray());
+            var race = EventRaceSummary(offer);
+            var scene = EventScene(template, intro + "\n也可以约正式比赛：" + race, choices.ToArray());
+            scene.BodyTemplate = $"{intro}\n也可以约正式比赛：{race}";
+            return scene;
         }
 
         internal IEnumerable<GarageVehicle> EventTuningVehicles() => _garage.Where(v => RacingAccessBlocker == null && v.Condition < 100 && MotorAvailable(v)
@@ -143,7 +152,7 @@ namespace PCShopSell.Core.Session
         private EventDef BindEventTuning(EventDef template)
         {
             var fee = Money.FromYuan(EventTuningFee);
-            var choices = EventTuningVehicles().Select(vehicle => Choose(
+            var choices = EventTuningVehicles().Select(vehicle => ChooseFormatted(
                 $"{MotorCatalog.Get(vehicle.ModelId).Name} · {vehicle.Condition:0.#}% → {Math.Min(100, vehicle.Condition + 15):0.#}%",
                 s =>
                 {
@@ -155,11 +164,14 @@ namespace PCShopSell.Core.Session
                     s.AdvanceClock(EventTuningMinutes);
                     s.AddRelation(Jingxing, 6);
                     s.Player.Intelligence = Math.Min(100, s.Player.Intelligence + 1);
-                    return $"陆景行完成整备，车况恢复至 {repaired:0.#}%。交情 +6，智力 +1。";
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"陆景行完成整备，车况恢复至 {repaired:0.#}%。交情 +6，智力 +1。");
                 }, s => s.Ledger.CanAfford(fee), "现金不足")).ToList();
             if (choices.Count == 0) return null;
             choices.Add(Choose("这次先不整备", _ => "陆景行说，需要时再找他。"));
-            return EventScene(template, $"陆景行可以整备一辆车。费用 {fee}，用时 {EventTuningMinutes} 分钟，最多恢复 15 点车况。", choices.ToArray());
+            FormattableString body = $"陆景行可以整备一辆车。费用 {fee}，用时 {EventTuningMinutes} 分钟，最多恢复 15 点车况。";
+            var scene = EventScene(template, body.ToString(), choices.ToArray());
+            scene.BodyTemplate = body;
+            return scene;
         }
 
         internal bool CanOfferCollectorDrive => RacingAccessBlocker == null && DistrictAccessTier >= 3
@@ -169,13 +181,16 @@ namespace PCShopSell.Core.Session
         private EventDef BindCollectorDrive(EventDef template)
         {
             if (!CanOfferCollectorDrive) return null;
-            return EventScene(template, $"顾若宁想请你到{City.GetPlace(CollectorTrack).Name}试驾她的{MotorCatalog.Get(CollectorModel).Name}。她在场时可以借你跑两圈计时练习。",
+            FormattableString copy = $"顾若宁想请你到{City.GetPlace(CollectorTrack).Name}试驾她的{MotorCatalog.Get(CollectorModel).Name}。她在场时可以借你跑两圈计时练习。";
+            var scene = EventScene(template, copy.ToString(),
                 Choose("接受试驾邀请", s =>
                 {
                     s._collectorTrialThrough = s.Clock.Today.TotalDays + 7;
-                    return $"试驾已记入日程，有效至 {new GameDate(s._collectorTrialThrough)}。她白天在赛场时可从接待处开始。";
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"试驾已记入日程，有效至 {new GameDate(s._collectorTrialThrough)}。她白天在赛场时可从接待处开始。");
                 }),
                 Choose("这次先不试", _ => "顾若宁收起钥匙，说以后有机会再试。"));
+            scene.BodyTemplate = copy;
+            return scene;
         }
 
         public bool HasCollectorTrial => _collectorTrialThrough >= Clock.Today.TotalDays;

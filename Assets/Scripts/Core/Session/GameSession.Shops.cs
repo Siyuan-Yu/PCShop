@@ -50,13 +50,20 @@ namespace PCShopSell.Core.Session
 
         public const int MaxShopNameLength = 16;
 
-        public string ShopTitle(OwnedShop s)
+        public string ShopTitle(OwnedShop s) => ShopTitle(s, null);
+
+        public string ShopTitle(OwnedShop s, Func<string, FormattableString, string> render)
         {
-            string status = WorkshopShopAvailable(s) ? "" : " · 待恢复工坊";
+            string status = WorkshopShopAvailable(s) ? "" : PresentText(render, " · 待恢复工坊");
             if (!string.IsNullOrEmpty(s.CustomName)) return s.CustomName + status;
-            if(IsDedicatedVenue(s.Place))return "我的"+VenueBusinessName(s.Place);
-            int i = _shops.IndexOf(s);
-            return "我的" + (Workshop.Shop(s.WorkshopKind)?.name ?? RetailShopTypes.Name(s.RetailKind)) + (i > 0 ? "·" + ChineseNumber(i + 1) + "店" : "") + status;
+            if (IsDedicatedVenue(s.Place)) return PresentText(render, (FormattableString)$"我的{VenueBusinessName(s.Place)}");
+
+            string kind = Workshop.Shop(s.WorkshopKind)?.name ?? RetailShopTypes.Name(s.RetailKind);
+            int index = _shops.IndexOf(s);
+            string source = "我的" + kind + (index > 0 ? "·" + ChineseNumber(index + 1) + "店" : "");
+            if (render == null) return source + status;
+            var title = index > 0 ? (FormattableString)$"我的{kind}·第{index + 1}店" : $"我的{kind}";
+            return PresentText(render, source, title) + status;
         }
 
         public bool TryRenameShop(OwnedShop shop, string name, out string reason)

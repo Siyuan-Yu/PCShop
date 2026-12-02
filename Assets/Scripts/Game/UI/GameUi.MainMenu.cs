@@ -299,7 +299,7 @@ namespace PCShopSell.Game.UI
                         if (S != null)
                         {
                             RefreshQuestLanguage();
-                            RefreshShopTabLanguage();
+                            if (_dock != null) RebuildDock(recordVisit: false);
                         }
                     }, 17, Ui.SelectedButton(selected));
                     Ui.Size(button, -1, -1, 1);

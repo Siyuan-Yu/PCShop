@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Game.Runtime;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -296,17 +297,17 @@ namespace PCShopSell.Game.UI
             return role switch
             {
                 EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) =>
-                    ("接待到场顾客", "到岗值守，维持场馆营业", "<b>出勤</b> · 按排班到岗"),
+                    ("接待到场顾客", GameText.Translate("到岗值守，维持场馆营业"), "<b>出勤</b> · 按排班到岗"),
                 EmployeeRole.Cashier =>
-                    ("给顾客结账", $"收银 {GameSession.EmployeeCheckoutCycleMinutes(employee)} 分钟 / 单", Dexterity("越高，结账越快")),
+                    ("给顾客结账", GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)), Dexterity("越高，结账越快")),
                 EmployeeRole.Assembler =>
-                    ("组装订单电脑", $"装机 {GameSession.AssemblyMinutesOf(employee)} 分钟 / 台 · 普通订单整机售价 +{GameSession.AssemblyPriceBonus(employee):0.#%}",
+                    ("组装订单电脑", GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}", GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
                         $"<b>动手能力 {employee.Dexterity} · 智力 {employee.Intelligence}</b>\n提高装机速度和普通整机售价\n<b>已装 {employee.BuildsCompleted} 台</b> · 经验缩短装机时间"),
                 EmployeeRole.Buyer =>
-                    ("按计划外出进货", $"进货价优惠 {GameSession.EmployeePurchaseDiscount(employee):0.#%}",
+                    ("按计划外出进货", GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),
                         Intelligence("越高，进货折扣越大")),
                 EmployeeRole.Salesperson =>
-                    ("向顾客推介商品", $"在店上班时，购买意愿个人加成 +{GameSession.EmployeeSalesBonus(employee) * 100:0.##} 个百分点",
+                    ("向顾客推介商品", GameText.Format("在店上班时，购买意愿个人加成 +{0:0.##} 个百分点", GameSession.EmployeeSalesBonus(employee) * 100),
                         Charm("越高，顾客越愿意购买")),
                 EmployeeRole.Chef =>
                     ("备料、下锅、出锅和清锅", $"每步厨房操作 {GameSession.RestaurantEmployeeOperationMinutes(employee, role)} 分钟", Dexterity("越高，厨房操作越快")),
@@ -324,7 +325,7 @@ namespace PCShopSell.Game.UI
                 EmployeeRole.PetKeeper =>
                     ("给宠物喂食、换水、清理和陪玩", $"最多照顾 {GameSession.PetsPerKeeper} 只宠物 · 每只状态每天 +{GameSession.PetKeeperCareBonus(employee)}",
                         $"<b>魅力 {charm} · 动手能力 {employee.Dexterity}</b>\n提高每日照料的状态加成"),
-                _ => ("暂未分配工作", "待安排期间照常发薪", null)
+                _ => ("暂未分配工作", GameText.Translate("待安排期间照常发薪"), null)
             };
         }
 

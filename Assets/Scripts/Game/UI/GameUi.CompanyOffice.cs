@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Game.Runtime;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Session;
@@ -93,7 +94,7 @@ namespace PCShopSell.Game.UI
         {
             bool inside = S.CurrentPlace == office;
             string blocker = inside ? null : S.CityDestinationTravelBlocker(office, out _, out _);
-            CompanyButton(parent, inside ? office.Name + " · 当前所在" : "前往" + office.Name, () =>
+            CompanyButton(parent, GameText.Format(inside ? "{0} · 当前所在" : "前往{0}", GameText.Translate(office.Name)), () =>
             {
                 _receptionCompanyKey = companyKey;
                 CloseAllWindows();
@@ -184,13 +185,13 @@ namespace PCShopSell.Game.UI
         private void BuildOfficeCompanyStores(Transform parent, CompanyRecord company)
         {
             var shops = S.CompanyShops(company).ToArray();
-            if (shops.Length == 0) Line(parent, "暂无经营门店", 16, Ui.Dim);
+            if (shops.Length == 0) Line(parent, GameText.Translate("暂无经营门店"), 16, Ui.Dim);
             foreach (var shop in shops)
             {
-                var status = S.PlayerManagesShop(shop) ? "你可经营" : "公司管理层经营";
-                var title = $"{S.ShopTitle(shop)} · {status} · 口碑 {shop.Sim.ShopReputation:0.#}";
+                var status = GameText.Translate(S.PlayerManagesShop(shop) ? "你可经营" : "公司管理层经营");
+                var title = GameText.Format("{0} · {1} · 口碑 {2:0.#}", S.ShopTitle(shop, GameText.Render), status, shop.Sim.ShopReputation);
                 double promotion = S.CompanyPromotionTraffic(shop);
-                if (promotion > 0) title += " · 宣传客流 +" + promotion.ToString("P0");
+                if (promotion > 0) title += " · " + GameText.Format("宣传客流 +{0:P0}", promotion);
                 CompanyButton(parent, title, () =>
                 {
                     CloseAllWindows();

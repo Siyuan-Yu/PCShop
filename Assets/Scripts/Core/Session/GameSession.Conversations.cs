@@ -211,7 +211,8 @@ namespace PCShopSell.Core.Session
             return string.IsNullOrEmpty(story) ? text : string.IsNullOrEmpty(text) ? story : text + "\n\n" + story;
         }
 
-        public string CasualConversation(string id, bool remote, out Func<string> followUp)
+        public string CasualConversation(string id, bool remote, out Func<string> followUp,
+            Func<string, FormattableString, string> render = null)
         {
             followUp = null;
             if(remote){var why=RemoteConversationBlocker(id);if(why!=null)return why;}
@@ -237,7 +238,7 @@ namespace PCShopSell.Core.Session
                 var staff = Rosters.Get(id) ?? Residents.Get(id)?.Person;
                 string name = def?.Name ?? npc?.Name ?? staff?.Name;
                 if (CharacterIntroductions.TryGetValue(id, out var introduction)) return introduction;
-                return npc?.FirstMeet ?? $"你好，叫我{name}就行。";
+                return npc?.FirstMeet ?? PresentText(render, (FormattableString)$"你好，叫我{name}就行。");
             }
             string text;
             if (def == null)
@@ -247,7 +248,7 @@ namespace PCShopSell.Core.Session
             }
             else
             {
-                text = CasualCityTalk(id, remote, today);
+                text = CasualCityTalk(id, remote, today, render);
             }
             var person = CityPersonState(id);
             if ((followup || !remote && id == LuZhi) && CasualStoryReply(id, remote) != null)
@@ -257,7 +258,7 @@ namespace PCShopSell.Core.Session
             return text;
         }
 
-        private string CasualCityTalk(string id, bool remote, int today)
+        private string CasualCityTalk(string id, bool remote, int today, Func<string, FormattableString, string> render)
         {
             int count = CasualTopics.Length;
             int start = (ConversationSeed(id) % count + today % count) % count;
@@ -275,7 +276,7 @@ namespace PCShopSell.Core.Session
                 if (!heardToday) firstUnheard ??= topic;
             }
             // A different subject on the same day should still be ordinary small talk.
-            return CityTalk(id, firstUnheard ?? firstAvailable, remote, awardFamiliarity: !chattedToday);
+            return CityTalk(id, firstUnheard ?? firstAvailable, remote, awardFamiliarity: !chattedToday, render: render);
         }
 
         public string SharePersonalExperience(string id) => CasualStoryReply(id, false)?.Invoke() ?? CityTalk(id, "work");

@@ -94,10 +94,11 @@ namespace PCShopSell.Game.UI
                         holder.Anchor(.71f, 0f, 1f, .98f, 0, 0, 0, 0);
                     EventCgImage(holder, person.Id, character);
                 }
-                EventCgCaption(canvas, person.Name, .73f, .98f, TextAnchor.MiddleCenter);
+                EventCgCaption(canvas, PCShopSell.Game.Runtime.GameText.Translate(person.Name), .73f, .98f, TextAnchor.MiddleCenter);
             }
             if (!string.IsNullOrEmpty(frame.Caption))
-                EventCgCaption(canvas, frame.Caption, .02f, person == null ? .75f : .49f, TextAnchor.MiddleLeft);
+                EventCgCaption(canvas, PCShopSell.Game.Runtime.GameText.Render(frame.Caption, frame.CaptionTemplate),
+                    .02f, person == null ? .75f : .49f, TextAnchor.MiddleLeft);
             return canvas;
         }
 

@@ -75,8 +75,8 @@ namespace PCShopSell.Core.Session
                     ? score switch
                     {
                         < 35 => ("顾客只回了句「用着还行」，没再说下去。", 0d),
-                        < 70 => ($"顾客回道「{r.Product}拿到手和我预期差不多。要是下单前能看到更多细节，我会更放心。」", .5d),
-                        _ => ($"顾客回道「我买{r.Product}前还和别家比过。建议你把实物细节和退换条件放在一起，像我这样犹豫的顾客一下就能看明白。」", 1d)
+                        < 70 => (PresentText(NoticeRenderer, (FormattableString)$"顾客回道「{r.Product}拿到手和我预期差不多。要是下单前能看到更多细节，我会更放心。」"), .5d),
+                        _ => (PresentText(NoticeRenderer, (FormattableString)$"顾客回道「我买{r.Product}前还和别家比过。建议你把实物细节和退换条件放在一起，像我这样犹豫的顾客一下就能看明白。」"), 1d)
                     }
                     : score switch
                     {
@@ -87,13 +87,16 @@ namespace PCShopSell.Core.Session
                 double previous = shop.Sim.ShopReputation;
                 shop.Sim.AdjustShopReputation(reputation);
                 double gained = shop.Sim.ShopReputation - previous;
-                return gained > 0 ? $"{message}\n门店口碑 +{gained:0.##}" : message;
+                return gained > 0 ? PresentText(NoticeRenderer, (FormattableString)$"{message}\n门店口碑 +{gained:0.##}") : message;
             }
-            return ShopIllustratedEvent(template, shop, $"一位在{ShopTitle(shop)}买过{r.Product}、实付 ¥{r.PaidCents / 100.0:0.00} 的顾客发布了店铺推荐。",
+            FormattableString body = $"一位在{ShopTitle(shop)}买过{r.Product}、实付 ¥{r.PaidCents / 100.0:0.00} 的顾客发布了店铺推荐。";
+            var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("event_phone_message", personId: r.PersonId),
-                Choose("回复顾客评论 · " + EventScript.AttributeHint(("魅力", EffectiveCharm)), _ => Reply(0)),
-                Choose("询问具体使用意见 · " + EventScript.AttributeHint(("智力", Player.Intelligence), ("魅力", EffectiveCharm)), _ => Reply(1)),
+                ChooseFormatted($"回复顾客评论 · 看魅力（当前魅力 {EffectiveCharm:0.#}）", _ => Reply(0)),
+                ChooseFormatted($"询问具体使用意见 · 看智力、魅力（当前智力 {Player.Intelligence:0.#}、魅力 {EffectiveCharm:0.#}）", _ => Reply(1)),
                 Choose("征求同意后转发", _ => Reply(2)), Choose("暂不回复", _ => { r.Reviewed = true; return "这条评价暂时没回复。"; }));
+            scene.BodyTemplate = body;
+            return scene;
         }
         private EventDef BindWrongChange(EventDef template)
         {
@@ -106,12 +109,14 @@ namespace PCShopSell.Core.Session
                 Ledger.Credit(Clock.Today, "收银待退差额", Money.FromCents(r.ChangeCents), "盘点确认现金少找 · " + r.Product,
                     LedgerAttribution.ForShop(shop.Place.Id, r.Key + ":change", "待退款"));
             }
-            return ShopIllustratedEvent(template, shop, $"复核{ShopTitle(shop)}的一笔真实现金交易：{r.Product}，商品价款 ¥{r.PaidCents / 100.0:0.00}。"
-                + $"你确认少找了 ¥{r.ChangeCents / 100.0:0.00}，盘点差额已单独记为待退款；这不是商品利润。",
+            FormattableString body = $"复核{ShopTitle(shop)}的一笔真实现金交易：{r.Product}，商品价款 ¥{r.PaidCents / 100.0:0.00}。你确认少找了 ¥{r.ChangeCents / 100.0:0.00}，盘点差额已单独记为待退款；这不是商品利润。";
+            var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("regulars", EventCgProp.Banknotes, r.PersonId),
                 Choose("立即联系并补还", s => s.RefundEventChange(r.Key) ? "差额已补还，待退款已结清。" : "暂未补还，待退款仍保留，请到对应店铺处理。"),
                 Choose("联系顾客，约一小时后来取", _ => { r.RefundAt = Clock.Now.TotalMinutes + 60; return "已约顾客回来取款；请在这家门店等候并留足现金，到时结清差额。"; }),
                 Choose("暂不处理", _ => "待退款继续保留，未成为商品收入；拖延两天会影响该店口碑。"));
+            scene.BodyTemplate = body;
+            return scene;
         }
         public bool RefundEventChange(string key)
         {
@@ -156,13 +161,12 @@ namespace PCShopSell.Core.Session
                     if (!Random.Chance(chance)) return "对方没接受原价，本次没有成交。";
                 }
                 _cityReferrals.Add(quote);
-                return "团长同意按这个价订十件，合计 " + quote.Total + "。去门店订单确认接单。交齐货后入账。";
+                return PresentText(NoticeRenderer, (FormattableString)$"团长同意按这个价订十件，合计 {quote.Total}。去门店订单确认接单。交齐货后入账。");
             }
-            return ShopEventScene(template, shop, $"社区团长向{ShopTitle(shop)}询价：{quote.ProductName} ×10，原价合计 {quote.Total}。"
-                + "这笔单要交齐十件才入账。",
-                Choose("报九五折 · " + Money.FromCents(quote.FullPriceCents).Scale(.95), _ => Record(9500)),
-                Choose("报九折 · " + Money.FromCents(quote.FullPriceCents).Scale(.9), _ => Record(9000)),
-                Choose("坚持原价 · " + EventScript.AttributeHint(("魅力", EffectiveCharm), ("智力", Player.Intelligence)), _ => Record(10000)),
+            return FormattedShopEventScene(template, shop, $"社区团长向{ShopTitle(shop)}询价：{quote.ProductName} ×10，原价合计 {quote.Total}。这笔单要交齐十件才入账。",
+                ChooseFormatted($"报九五折 · {Money.FromCents(quote.FullPriceCents).Scale(.95)}", _ => Record(9500)),
+                ChooseFormatted($"报九折 · {Money.FromCents(quote.FullPriceCents).Scale(.9)}", _ => Record(9000)),
+                ChooseFormatted($"坚持原价 · 看魅力、智力（当前魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）", _ => Record(10000)),
                 Choose("这单不接", _ => "本次拒单，没有钱款和库存变化。"));
         }
         private void SaveCustomerBatch(SaveData d)

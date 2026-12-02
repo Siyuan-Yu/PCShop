@@ -11,9 +11,11 @@ namespace PCShopSell.Core.Session
         public string Id;
         public int Day;
         public string Title;
-        public string Goal;
+        public FormattableString GoalCopy;
+        public string Goal => GoalCopy.ToString();
         public Func<GameSession, bool> Check;
-        public Func<GameSession, string> Progress;
+        public Func<GameSession, FormattableString> ProgressCopy;
+        public string Progress(GameSession session) => ProgressCopy(session).ToString();
         public string PassText;
         public string FailText;
     }
@@ -58,18 +60,18 @@ namespace PCShopSell.Core.Session
             new MilestoneDef
             {
                 Id = "y1", Day = Year1Day, Title = "站稳一年",
-                Goal = $"第 {Year1Day} 天：身家 ≥ {Year1Wealth}，名望 ≥ {Year1Reputation:0}（奖励：自助结账平台）",
+                GoalCopy = $"第 {Year1Day} 天：身家 ≥ {Year1Wealth}，名望 ≥ {Year1Reputation:0}（奖励：自助结账平台）",
                 Check = s => s.NetWorth() >= Year1Wealth && s.PlayerShop.Reputation >= Year1Reputation,
-                Progress = s => $"身家 {s.NetWorth()} / {Year1Wealth}　名望 {s.PlayerShop.Reputation:0} / {Year1Reputation:0}",
+                ProgressCopy = s => $"身家 {s.NetWorth()} / {Year1Wealth}　名望 {s.PlayerShop.Reputation:0} / {Year1Reputation:0}",
                 PassText = "一年了，这条街上没人再把你当过路的。名望 +5，店里解锁「自助结账平台」：排队的顾客自动结账。",
                 FailText = "一年过去，生意不上不下。房东嘀咕着要涨租，店租 +10%。",
             },
             new MilestoneDef
             {
                 Id = "y2", Day = Year2Day, Title = "有名号的店",
-                Goal = $"第 {Year2Day} 天：身家 ≥ {Year2Wealth}，并且在房产中介换到中型以上的铺面",
+                GoalCopy = $"第 {Year2Day} 天：身家 ≥ {Year2Wealth}，并且在房产中介换到中型以上的铺面",
                 Check = s => s.NetWorth() >= Year2Wealth && s.HasShop && s.PlayerShop.Size != ShopSize.Small,
-                Progress = s => $"身家 {s.NetWorth()} / {Year2Wealth}　店面：{GameSession.SizeName(s.PlayerShop.Size)}",
+                ProgressCopy = s => $"身家 {s.NetWorth()} / {Year2Wealth}　店面：{GameSession.SizeName(s.PlayerShop.Size)}",
                 PassText = "两年下来，电脑城里提起你的店都会说一句“靠谱”。名望 +5。",
                 FailText = "两年了还是小打小闹，房东又提了租金。店租 +10%。",
             },

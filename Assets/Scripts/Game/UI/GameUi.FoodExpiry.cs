@@ -1,5 +1,6 @@
 ﻿using System;
 using PCShopSell.Core.Home;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,12 +15,12 @@ namespace PCShopSell.Game.UI
         private void Update() => Refresh();
         public static string Countdown(int? day, long now)
         {
-            if (!day.HasValue) return "无期限";
+            if (!day.HasValue) return GameText.Translate("无期限");
             long left = Math.Max(0, FoodBatch.ExpiryMinute(day.Value) - now);
-            if (left == 0) return "已到期";
-            if (left >= 1440) return "剩" + ((left + 1439) / 1440) + "天";
-            if (left >= 60) return "剩" + ((left + 59) / 60) + "小时";
-            return "剩" + left + "分";
+            if (left == 0) return MenuLocalization.Current == GameLanguage.Chinese ? "已到期" : GameText.Translate("食物已到期");
+            if (left >= 1440) return GameText.Format("剩{0}天", (left + 1439) / 1440);
+            if (left >= 60) return GameText.Format("剩{0}小时", (left + 59) / 60);
+            return GameText.Format("剩{0}分", left);
         }
         public void Refresh()
         {
@@ -43,7 +44,7 @@ namespace PCShopSell.Game.UI
             label.rectTransform.Fill();
             var badge = panel.gameObject.AddComponent<FoodExpiryBadge>();
             badge.Now = () => S.Clock.Now.TotalMinutes; badge.ExpireDay = day; badge.Label = label; badge.Refresh();
-            panel.rectTransform.Tip("第" + (day.Value + 1) + "天结束时到期。同种食物优先使用最早到期的批次。");
+            panel.rectTransform.Tip(GameText.Format("第{0}天结束时到期。同种食物优先使用最早到期的批次。", day.Value + 1));
         }
     }
 }

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
 {
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class CompanyDepartmentGlyph : MaskableGraphic
     {
         private CompanyDepartment _department;

@@ -28,15 +28,16 @@ namespace PCShopSell.Game.UI
         private int _dealerMotorClass;private string _dealerMotorPlace;
         private void BuildMotorPerformance(Transform parent,MotorModel model,double? condition=null,bool showSummary=true)
         {
-            if(showSummary)Line(parent,$"极速 {model.Speed:0} km/h · 加速 {model.Acceleration:0.0}"+
-                (condition.HasValue?$" · 车况 {condition.Value:0}%":""),17);
+            if(showSummary)Line(parent, condition.HasValue
+                ? GameText.Format("极速 {0:0} km/h · 加速 {1:0.0} · 车况 {2:0}%",model.Speed,model.Acceleration,condition.Value)
+                : GameText.Format("极速 {0:0} km/h · 加速 {1:0.0}",model.Speed,model.Acceleration),17);
             RectTransform detail=null;
             Button toggle=null;
-            toggle=Ui.Button(parent,"展开性能 ▾",()=>
+            toggle=Ui.Button(parent,GameText.Translate("展开性能 ▾"),()=>
             {
                 bool expanded=!detail.gameObject.activeSelf;
                 detail.gameObject.SetActive(expanded);
-                toggle.GetComponentInChildren<Text>().text=expanded?"收起性能 ▴":"展开性能 ▾";
+                toggle.GetComponentInChildren<Text>().text=GameText.Translate(expanded?"收起性能 ▴":"展开性能 ▾");
                 LayoutRebuilder.MarkLayoutForRebuild((RectTransform)parent);
             },16);
             Ui.Size(toggle,-1,32);
@@ -51,12 +52,12 @@ namespace PCShopSell.Game.UI
             graph.gameObject.AddComponent<MotorRadarGraphic>().Initialize(model);
             var details=Ui.Rect(row,"PerformanceDetails");Ui.Size(details,-1,210,1);
             var layout=Ui.VList(details,6,4);layout.childAlignment=TextAnchor.MiddleLeft;
-            Line(details,$"极速 {model.Speed:0} km/h",22,Ui.Accent);
-            Line(details,$"动力加速 {model.Acceleration:0.0}",17);
-            if(condition.HasValue)Line(details,$"车况 {condition.Value:0}% · 含当前改装",16,Ui.Dim);
-            Line(details,"六项统一评分 0—100",15,Ui.Dim);
-            Line(details,"越靠外，性能越强",15,Ui.Dim);
-            if(model.Kind==VehicleKind.Van)Line(details,"货车仅供员工采购，不可参赛",15,Ui.Dim);
+            Line(details,GameText.Format("极速 {0:0} km/h",model.Speed),22,Ui.Accent);
+            Line(details,GameText.Format("动力加速 {0:0.0}",model.Acceleration),17);
+            if(condition.HasValue)Line(details,GameText.Format("车况 {0:0}% · 含当前改装",condition.Value),16,Ui.Dim);
+            Line(details,GameText.Translate("六项统一评分 0—100"),15,Ui.Dim);
+            Line(details,GameText.Translate("越靠外，性能越强"),15,Ui.Dim);
+            if(model.Kind==VehicleKind.Van)Line(details,GameText.Translate("货车仅供员工采购，不可参赛"),15,Ui.Dim);
             return row;
         }
         private void BuildDealerVehicleCard(Window window, MotorModel model)

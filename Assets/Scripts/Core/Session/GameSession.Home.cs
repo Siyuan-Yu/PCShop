@@ -655,7 +655,7 @@ namespace PCShopSell.Core.Session
                 Player.Hunger = Math.Min(100, Player.Hunger + EatFrom(Backpack.Food.Packed));
                 _lastAutomaticMealMinute=mealMinute;
                 ApplyCargoLimit();
-                Say($"{meal}吃了背包里的食物，还剩 {Backpack.Lunchboxes} 份。");
+                SayFormatted($"{meal}吃了背包里的食物，还剩 {Backpack.Lunchboxes} 份。");
                 return;
             }
             if (MealDeliveryEnabled && HasSmartphone)

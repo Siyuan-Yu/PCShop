@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using PCShopSell.Game.Runtime;
 using System.Collections.Generic;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
@@ -52,19 +53,22 @@ namespace PCShopSell.Game.UI
 
             var nav = Ui.Row(parent, 40, 8);
             foreach (var page in new[] { "我的代言人", "代言人市场", "专场记录" })
-                Ui.Size(Ui.Button(nav, page, () => { _kolPage = page; w.Rebuild(); }, 18,
-                    Ui.SelectedButton(_kolPage == page)), -1, 40, 1);
+                Ui.Size(Ui.Button(nav, GameText.Translate(page), () => { _kolPage = page; w.Rebuild(); }, 18,
+                    Ui.SelectedButton(_kolPage == page)), -1, 40, 1).name = page switch
+                    {
+                        "代言人市场" => "KolMarketplace", "专场记录" => "KolReports", _ => "KolContracts"
+                    };
             if (_kolPage == "代言人市场") { BuildKolMarket(parent, w); return; }
             if (_kolPage == "专场记录")
             {
                 if (brands.Length == 0)
                 {
-                    Para(parent, "创立品牌并完成直播后可查看专场记录。", 18);
+                    Para(parent, GameText.Translate("创立品牌并完成直播后可查看专场记录。"), 18);
                     return;
                 }
                 int index = Math.Max(0, Array.FindIndex(brands, b => b.Id == _brandId));
                 var filter = Ui.Row(parent, 38, 8);
-                Ui.Size(Ui.Label(filter, "查看品牌", 17), 90, 38);
+                Ui.Size(Ui.Label(filter, GameText.Translate("查看品牌"), 17), 90, 38);
                 Ui.Size(Ui.Choice(filter, brands.Select(b => b.Name), index, i =>
                     { _brandId = brands[i].Id; w.RequestRebuild(); }), 280, 38);
                 BuildKolReports(parent, brands[index]);
@@ -75,8 +79,8 @@ namespace PCShopSell.Game.UI
             var contracts = S.KolStreaming.Contracts.Where(c => !c.Ended && c.SignedAt <= now && c.EndAt > now).ToArray();
             if (contracts.Length == 0)
             {
-                Para(parent, "还没有签约代言人。可以在代言人市场了解各家MCN。", 19);
-                Ui.Size(Ui.Button(parent, "前往代言人市场", () => { _kolPage = "代言人市场"; w.Rebuild(); }, 18, Ui.ButtonHot), -1, 40);
+                Para(parent, GameText.Translate("还没有签约代言人。可以在代言人市场了解各家MCN。"), 19);
+                Ui.Size(Ui.Button(parent, GameText.Translate("前往代言人市场"), () => { _kolPage = "代言人市场"; w.Rebuild(); }, 18, Ui.ButtonHot), -1, 40);
                 return;
             }
 

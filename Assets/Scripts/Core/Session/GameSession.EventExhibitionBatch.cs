@@ -34,13 +34,14 @@ namespace PCShopSell.Core.Session
                 long start = SuggestCityActivityStartAt(definition, person, 0, "life_expo"); long found = -1;
                 for (int i = 0; i < 93 * 1440; i += 15)
                     if (CityActivityBlockerAt(definition, guests, start + i, false, "life_expo") == null) { found = start + i; break; }
-                choices.Add(Choose(label + (found >= 0 ? " · " + new GameTimestamp(found) : " · 暂无时段"), s =>
+                var choice = Choose(label + (found >= 0 ? " · " + new GameTimestamp(found) : " · 暂无时段"), s =>
                 {
                     var a = s.ScheduleCityActivity(definition, guests, found, sourceId: "exhibit:" + number + ":" + s._nextCityActivity);
                     if (a == null) return "这个时段约不上了。换个时间再看看。";
                     a.HostId = person; a.HostPays = true; a.ServiceConfirmed = true; a.ServiceChoice = 0;
                     return "已加入日程。按约定时间去展会。";
-                }, _ => found >= 0, "没有展期内双方可到场的时段"));
+                }, _ => found >= 0, "没有展期内双方可到场的时段");
+                choices.Add(WithAppointmentCaption(choice, label, found, "暂无时段"));
             }
             Offer("确认赴约 · 普通入场免费", "social_" + number);
             if (number == 74) Offer("协助调试 · 完成后收 ¥1,500", "social_74_work");

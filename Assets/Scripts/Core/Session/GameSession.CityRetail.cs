@@ -60,22 +60,24 @@ namespace PCShopSell.Core.Session
                 if (!RespondCityCompetition(promotion.Id, response))
                     return VisualResult("这轮促销已处理，或门店已无法采取这个方案。", "rival");
                 if (response == "match")
-                    return VisualResult($"{product}临时九折，促销结束后恢复原价。", "rival", EventCgProp.Sale,
-                        caption: $"{product} · 临时九折");
+                    return FormattedVisualResult($"{product}临时九折，促销结束后恢复原价。",
+                        $"{product} · 临时九折", "rival", EventCgProp.Sale);
                 if (response == "position")
-                    return VisualResult($"已加强服务，员工基础日薪每人增加 ¥{PromotionServiceWageRaise}。本轮预计保留 {promotion.RetainedDemand:P0} 客流。",
-                        "rival", EventCgProp.Banknotes, caption: $"加强服务 · 预计保留 {promotion.RetainedDemand:P0} 客流");
+                    return FormattedVisualResult($"已加强服务，员工基础日薪每人增加 ¥{PromotionServiceWageRaise}。本轮预计保留 {promotion.RetainedDemand:P0} 客流。",
+                        $"加强服务 · 预计保留 {promotion.RetainedDemand:P0} 客流", "rival", EventCgProp.Banknotes);
                 double lostAwareness = awarenessBefore - shop.Sim.Awareness;
-                return VisualResult($"维持原价，门店人气减少 {lostAwareness:0.##}。促销结束后解除临时客流影响。",
-                    "rival", caption: $"维持原价 · 人气 −{lostAwareness:0.##}");
+                return FormattedVisualResult($"维持原价，门店人气减少 {lostAwareness:0.##}。促销结束后解除临时客流影响。",
+                    $"维持原价 · 人气 −{lostAwareness:0.##}", "rival");
             }
-            return ShopIllustratedEvent(template, shop, $"{promotion.RivalName}正在给{product}做九折促销，持续至 {new GameDate(promotion.EndDay)} 00:00。"
-                + $"\n受影响门店：{ShopTitle(shop)}。",
+            FormattableString copy = $"{promotion.RivalName}正在给{product}做九折促销，持续至 {new GameDate(promotion.EndDay)} 00:00。\n受影响门店：{ShopTitle(shop)}。";
+            var scene = ShopIllustratedEvent(template, shop, copy.ToString(),
                 new EventCgFrame("rival", EventCgProp.Sale, caption: promotion.RivalName),
-                ChooseCg($"只对{product}限时跟价", _ => Respond("match")),
-                ChooseCg($"加强服务 · 基础日薪每人 +¥{PromotionServiceWageRaise}", _ => Respond("position"),
+                ChooseFormattedCg($"只对{product}限时跟价", _ => Respond("match")),
+                ChooseFormattedCg($"加强服务 · 基础日薪每人 +¥{PromotionServiceWageRaise}", _ => Respond("position"),
                     s => s.Employees.Any(e => e.Shop == shop), "这家店目前没有员工"),
                 ChooseCg("维持原价 · 门店人气 −1", _ => Respond("maintain")));
+            scene.BodyTemplate = copy;
+            return scene;
         }
         private bool CompetitionMatchesShop(CityCompetition competition)
         {

@@ -3,6 +3,7 @@ using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 
 namespace PCShopSell.Game.UI
 {
@@ -170,7 +171,7 @@ namespace PCShopSell.Game.UI
             Line(w.Content, "为" + S.ShopTitle(shop) + "选购空调", 20, Ui.Accent);
             Ui.Size(Ui.Button(w.Content, "家具采购 · 冷暖空调¥1,200 / 大店空调¥3,600", () => { _onlineTab = 1; OpenOnlinePanel(target); }, 18), -1, 44);
         }
-        if (!HasShopEventFollowUps()) Line(w.Content, "暂时没有待处理事件。", 18, Ui.Dim);
+        if (!HasShopEventFollowUps()) Line(w.Content, GameText.Translate("暂时没有待处理事件。"), 18, Ui.Dim);
         }
     }
 }

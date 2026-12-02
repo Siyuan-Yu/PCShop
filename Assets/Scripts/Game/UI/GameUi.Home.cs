@@ -249,15 +249,16 @@ namespace PCShopSell.Game.UI
             columnSize.flexibleHeight = 1;
             var backpack = StorageWell(columns, "BackpackWell");
             var storage = StorageWell(columns, "WarehouseWell");
-            Line(backpack, $"背包 · {S.CarriedKg:0.##} / {S.CarryLimitKg:0.##} 千克", 19).name="WarehouseBagHeading";
+            Line(backpack, GameText.Format("背包 · {0:0.##} / {1:0.##} 千克", S.CarriedKg, S.CarryLimitKg), 19).name="WarehouseBagHeading";
             var bagStacks=CollectBag(includeQuestPages: true);
             var bagGrid=BagGrid(backpack,bagStacks,Mathf.CeilToInt((float)S.CurrentVehicle.CargoCapacity),_boxSide=="bag"?_boxSel:null,key=>
             {_boxSide="bag";_boxSel=key;w.Rebuild();},-1, columns: 7);
             bagGrid.parent.parent.name="WarehouseBackpackGrid";
 
             bool otherResidence = S.HasSecondaryResidenceWarehouse;
-            string warehouse = shop ? "本店后仓与商品库存" : otherResidence ? S.PlaceTitle(S.CurrentPlace) + " · 后仓" : "家中后仓";
-            Line(storage, warehouse + (shop ? "" : " · 容量不限"), 19).name="WarehouseStoreHeading";
+            string warehouse = shop ? GameText.Translate("本店后仓与商品库存")
+                : otherResidence ? GameText.Format("{0} · 后仓", GameText.Translate(S.PlaceTitle(S.CurrentPlace))) : GameText.Translate("家中后仓");
+            Line(storage, warehouse + (shop ? "" : " · " + GameText.Translate("容量不限")), 19).name="WarehouseStoreHeading";
             var boxStacks=CollectBox();
             var boxGrid=BagGrid(storage,boxStacks,7,_boxSide=="box"?_boxSel:null,key=>
             {_boxSide="box";_boxSel=key;w.Rebuild();},-1,true, columns: 7);
@@ -289,28 +290,28 @@ namespace PCShopSell.Game.UI
             var side = _boxSide == "temp" ? tempStacks : _boxSide == "box" ? boxStacks : bagStacks;
             BagStack pick = side.FirstOrDefault(s => s.Key == _boxSel);
             var tools=Ui.Row(w.Content,40);
-            Ui.Size(Ui.Button(tools,"全部入库（保留即食食物）",() =>
+            Ui.Size(Ui.Button(tools,GameText.Translate("全部入库（保留即食食物）"),() =>
             {
                 if (S.StoreBackpackInWarehouse() && shop) _ctrl.Interior?.PlayStockBox();
                 _boxSel = null;
                 w.Rebuild();
                 if (shop) RebuildDock();
             },17,Ui.ButtonHot,S.CanStoreBackpackInWarehouse),-1,-1,1);
-            if(S.CanOpenFridge)Ui.Size(Ui.Button(tools,"打开冰箱",()=>OpenFridgeWindow(),17),140);
+            if(S.CanOpenFridge)Ui.Size(Ui.Button(tools,GameText.Translate("打开冰箱"),()=>OpenFridgeWindow(),17),160);
             if(_boxSide=="bag"&&pick!=null)
             {
                 string selected=pick.Key;
-                if(selected.StartsWith("lunch:"))Ui.Size(Ui.Button(tools,"吃 / 喝一份",()=>{S.EatLunchboxNow(selected.Substring(6));w.Rebuild();},17),150);
+                if(selected.StartsWith("lunch:"))Ui.Size(Ui.Button(tools,GameText.Translate("吃 / 喝一份"),()=>{S.EatLunchboxNow(selected.Substring(6));w.Rebuild();},17),150);
                 else if(selected.StartsWith("gift:")&&GameSession.IsEdibleGift(selected.Substring(5)))
-                    Ui.Size(Ui.Button(tools,"吃 / 喝一份",()=>{S.ConsumeGift(selected.Substring(5));w.Rebuild();},17),150);
+                    Ui.Size(Ui.Button(tools,GameText.Translate("吃 / 喝一份"),()=>{S.ConsumeGift(selected.Substring(5));w.Rebuild();},17),150);
             }
             RectTransform bottom = Ui.Row(w.Content, 50);
             if (pick == null)
             {
-                Ui.Size(Ui.Label(bottom, "点一格看详情。", 16, TextAnchor.MiddleLeft, Ui.Dim), -1, -1, 1);
+                Ui.Size(Ui.Label(bottom, GameText.Translate("点一格看详情。"), 16, TextAnchor.MiddleLeft, Ui.Dim), -1, -1, 1);
                 return;
             }
-            Ui.Size(Ui.Label(bottom, $"<b>{pick.Name}</b> ×{pick.Count}　{pick.Kg:0.##} 千克", 17), shop && pick.Key.StartsWith("gift:") ? 220 : 300, -1, 1);
+            Ui.Size(Ui.Label(bottom, GameText.Format("<b>{0}</b> ×{1}　{2:0.##} 千克", GameText.Translate(pick.Name), pick.Count, pick.Kg), 17), shop && pick.Key.StartsWith("gift:") ? 220 : 300, -1, 1);
             string key = pick.Key;
             bottom.name="StorageActions_"+_boxSide+"_"+key;
             if (key.StartsWith("quest-page:")) return;
@@ -542,14 +543,22 @@ namespace PCShopSell.Game.UI
                         Color bg = sel ? Ui.SelectedButton(true) : Ui.FlatWell;
                         int count = cells[idx].n;
                         int? expiry = cells[idx].expiry >= 0 ? cells[idx].expiry : null;
-                        var cell = Ui.Size(Ui.Button(row, ShortName(st.Name), () => onPick(st.Key), 14, bg), 80, 80);
+                        string itemName = GameText.Translate(st.Name);
+                        bool compactName = MenuLocalization.Current == GameLanguage.Chinese || MenuLocalization.Current == GameLanguage.TraditionalChinese;
+                        string shortName = compactName ? ShortName(itemName) : itemName;
+                        var cell = Ui.Size(Ui.Button(row, shortName, () => onPick(st.Key), 14, bg), 80, 80);
                         cell.name="BagItem_"+st.Key;
                         Ui.FlatBorder(cell.image, sel ? Ui.SelectionEdge : Ui.FlatWellEdge, sel ? 2 : 1);
                         var title = cell.GetComponentInChildren<Text>();
                         title.fontStyle = FontStyle.Bold;
+                        title.resizeTextForBestFit = true;
+                        title.resizeTextMinSize = 11;
+                        title.resizeTextMaxSize = 14;
+                        title.verticalOverflow = VerticalWrapMode.Truncate;
                         float band = expiry.HasValue ? .2f : .02f;
-                        title.rectTransform.Anchor(0, band, 1, band + .21f, 2, 0, 2, 0);
-                        FillItemPortrait(cell.transform, st.Portrait ?? st.Key).Anchor(.18f, band + .21f, .82f, .98f);
+                        float nameHeight = compactName ? .21f : .33f;
+                        title.rectTransform.Anchor(0, band, 1, band + nameHeight, 2, 0, 2, 0);
+                        FillItemPortrait(cell.transform, st.Portrait ?? st.Key).Anchor(.18f, band + nameHeight, .82f, .98f);
                         string amount = st.Key == "rice" ? $"{st.Kg * count / st.Count:0.##}kg" : count > 0 ? $"×{count}" : "…";
                         var quantity = Ui.FlatPanel(cell.transform, "BagQuantity", Ui.PanelBg, Ui.FlatWellEdge);
                         quantity.raycastTarget = false;
@@ -566,10 +575,10 @@ namespace PCShopSell.Game.UI
                         {
                             var inventory = Ui.FlatPanel(cell.transform, "BagStoreInventory", Ui.PanelBg, Ui.FlatWellEdge);
                             inventory.raycastTarget = false;
-                            inventory.rectTransform.Anchor(0, 1, 0, 1, 2, -21, -30, 2);
-                            Ui.Label(inventory.transform, "商品", 11, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(1);
+                            inventory.rectTransform.Anchor(0, 1, 0, 1, 2, -21, -36, 2);
+                            Ui.Label(inventory.transform, GameText.Translate("商品"), 11, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Fill(1);
                         }
-                        cell.Tip(st.StoreInventory ? $"{st.Name}\n本店商品库存（含货架陈列）" : st.Name);
+                        cell.Tip(st.StoreInventory ? itemName + "\n" + GameText.Translate("本店商品库存（含货架陈列）") : itemName);
                         AddFoodExpiry(cell, st.Key, expiry);
                     }
                     else
@@ -731,18 +740,18 @@ namespace PCShopSell.Game.UI
             w.LiveConversation = false;
             int today = S.Clock.Today.TotalDays;
             var entries = S.Schedule().ToLookup(e => (int)(e.Minute / GameTimestamp.MinutesPerDay));
-            Line(w.Content, $"笔记本 · 接下来 {NotebookDays} 天", 17, Ui.Accent);
+            Line(w.Content, GameText.Format("笔记本 · 接下来 {0} 天", NotebookDays), 17, Ui.Accent);
             for (int day = today; day < today + NotebookDays; day++)
             {
                 var card = BrandCard(w.Content, "");
                 Line(card, DateLabel(day), 18, Ui.Accent);
-                if (!entries.Contains(day)) Line(card, "暂无安排", 16, Ui.Dim);
+                if (!entries.Contains(day)) Line(card, GameText.Translate("暂无安排"), 16, Ui.Dim);
                 foreach (var e in entries[day])
                 {
                     RectTransform row = Ui.Row(card, 44);
                     string color = e.Kind == "appointment" ? "#DDC18B" : (e.Kind == "repair" || e.Kind == "repairing") ? "#A9C9A9" : "#C8D0DA";
-                    Ui.Size(Ui.Label(row, e.HasTime ? e.TimeText : "全天", 18, TextAnchor.MiddleLeft, Ui.Dim), 80);
-                    Ui.Size(ProductText(row, $"<color={color}>{e.Text}</color>", 17), -1, -1, 1);
+                    Ui.Size(Ui.Label(row, e.HasTime ? e.TimeText : GameText.Translate("全天"), 18, TextAnchor.MiddleLeft, Ui.Dim), 80);
+                    Ui.Size(ProductText(row, $"<color={color}>{GameText.Render(e.Text, e.TextTemplate)}</color>", 17), -1, -1, 1);
                     if (e.ActivityId != null)
                     {
                         string id = e.ActivityId;
@@ -795,7 +804,24 @@ namespace PCShopSell.Game.UI
             var date = new PCShopSell.Core.Time.GameDate(totalDays);
             int delta = totalDays - S.Clock.Today.TotalDays;
             string rel = delta == 0 ? "（今天）" : delta == 1 ? "（明天）" : delta == 2 ? "（后天）" : "";
-            return $"{date.Month}月{date.Day}日 {Ui.WeekdayName(date.Weekday)}{rel}";
+            return GameText.Format("{0}{1}日 {2}{3}", CalendarMonth(date.Month), date.Day,
+                CalendarWeekday(date.Weekday, false), GameText.Translate(rel));
+        }
+
+        private static string CalendarMonth(int month)
+        {
+            var culture = MenuLocalization.FormatCulture(MenuLocalization.Current);
+            return MenuLocalization.Current == GameLanguage.Chinese
+                ? month + "月"
+                : culture.DateTimeFormat.GetMonthName(month);
+        }
+
+        private static string CalendarWeekday(GameWeekday day, bool shortName)
+        {
+            if (!shortName) return GameText.Translate(Ui.WeekdayName(day));
+            if (MenuLocalization.Current == GameLanguage.Chinese) return "一二三四五六日"[(int)day].ToString();
+            var culture = MenuLocalization.FormatCulture(MenuLocalization.Current);
+            return culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(((int)day + 1) % 7));
         }
 
         private static readonly Color Paper = new Color(0.95f, 0.91f, 0.80f);
@@ -1260,7 +1286,7 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < names.Length; i++)
             {
                 MyPage tab = pages[i];
-                var button = Ui.Size(Ui.Button(nav, names[i], () =>
+                var button = Ui.Size(Ui.Button(nav, GameText.Translate(names[i]), () =>
                 {
                     if (_myPage != tab) OpenMyPanel(tab);
                 }, 19, Ui.TabFill(_myPage == tab)), 0, 40, 1);
@@ -1588,6 +1614,9 @@ namespace PCShopSell.Game.UI
 
         public void OpenOnlinePanel() => OpenOnlinePanel(null);
 
+        private string OnlineDeliveryName(OwnedShop shop) =>
+            shop == null ? GameText.Translate("家里") : S.ShopTitle(shop, GameText.Render);
+
         private void OpenOnlinePanel(OwnedShop preferredShop)
         {
             string appBlock = S.AppBlocker(PhoneApps.Shop);
@@ -1605,7 +1634,7 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < names.Length; i++)
                 {
                     int tab = i;
-                    Ui.Size(Ui.Button(tabs, names[i], () =>
+                    Ui.Size(Ui.Button(tabs, GameText.Translate(names[i]), () =>
                     {
                         _onlineTab = tab;
                         w.Rebuild();
@@ -1615,10 +1644,10 @@ namespace PCShopSell.Game.UI
                 int selected = Array.IndexOf(destinations, destination);
                 if (selected < 0) { destination = null; selected = 0; }
                 var delivery = Ui.Row(w.Content, 42, 8);
-                Ui.Size(Ui.Label(delivery, "送到", 17), 44);
-                Ui.Size(Ui.Choice(delivery, destinations.Select(S.CourierDestName), selected,
+                Ui.Size(Ui.Label(delivery, GameText.Translate("送到"), 17), 92);
+                Ui.Size(Ui.Choice(delivery, destinations.Select(OnlineDeliveryName), selected,
                     index => { destination = destinations[index]; w.Rebuild(); }, fitWidth: true), height: 40).name = "OnlineDeliveryDestination";
-                Ui.Size(Ui.Label(delivery, _onlineTab == 5 ? "次日 10:00 送达" : $"{GameSession.DeliveryDays} 天后送达",
+                Ui.Size(Ui.Label(delivery, _onlineTab == 5 ? GameText.Translate("次日 10:00 送达") : GameText.Format("{0} 天后送达", GameSession.DeliveryDays),
                     16, color: Ui.Dim), -1, -1, 1);
                 if (_onlineTab == 5) { BuildOnline(w, destination); return; }
                 BuildOnlineParcels(w, destination);
@@ -1780,7 +1809,7 @@ namespace PCShopSell.Game.UI
                 Para(w.Content, "和唐俊杰一起拆下旧招牌，再把新招牌装好。", 18);
                 string why = S.SignHelpStartBlocker();
                 if (why != null) Ui.Notice(w.Content, why);
-                Ui.Size(Ui.Button(w.Content, "开始帮忙", () =>
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("开始帮忙"), () =>
                 {
                     if (!S.StartSignHelp()) { w.Rebuild(); return; }
                     CloseAllWindows();

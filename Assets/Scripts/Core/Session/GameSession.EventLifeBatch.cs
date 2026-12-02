@@ -86,7 +86,7 @@ namespace PCShopSell.Core.Session
         {
             if(!CanOfferLifeBatch(n))return null;
             if(n==111)return EventScene(template,"桥东服务站正在为图书角募书。到场登记，捐款用于实际补充可借阅的图书。",
-                new[]{500,2000,5000}.Select(f=>Choose("捐¥"+f+" · 到场登记10分钟",_=>{NewLifeTask("donation",LifeServicePlace,10,f);return "已记入社区生活待办，到场登记时才付款。";})).Concat(new[]{Choose("这次不捐",_=>"没有扣款。")}).ToArray());
+                new[]{500,2000,5000}.Select(f=>ChooseFormatted($"捐¥{f} · 到场登记10分钟",_=>{NewLifeTask("donation",LifeServicePlace,10,f);return "已记入社区生活待办，到场登记时才付款。";})).Concat(new[]{Choose("这次不捐",_=>"没有扣款。")}).ToArray());
             if(n==112)
             {
                 _fluSeasonUntil=Clock.Now.TotalMinutes+14*1440L;var shop=ShopBatchShop();
@@ -98,9 +98,12 @@ namespace PCShopSell.Core.Session
             {
                 string person=_noisePerson,place=_noisePlace;
                 EventChoice Reply(string text,bool quiet)=>Choose(text,_=>{var result=QueueLifeVisit("neighbor","social_113",person,place,quiet?1:0);if(HasLifeTask("neighbor"))_noiseHandled=true;return result;});
-                return IllustratedEvent(template,(CityPerson(person)?.Name??person)+"提到你在"+new GameTimestamp(_noiseAt)+"的夜间搬动或卸货影响休息。",
+                FormattableString body = $"{CityPerson(person)?.Name ?? person}提到你在{new GameTimestamp(_noiseAt)}的夜间搬动或卸货影响休息。";
+                var scene = IllustratedEvent(template,body.ToString(),
                     new EventCgFrame("event_neighbor_night", personId: person),
                     Reply("道歉说明情况",false),Reply("协商以后白天处理",true),Choose("不理会",_=>{_noiseHandled=true;AddRelation(person,-2);return "你没有回应，对方交情−2。";}));
+                scene.BodyTemplate = body;
+                return scene;
             }
             if(n==114)
             {

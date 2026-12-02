@@ -1,6 +1,7 @@
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Catalog;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,7 +37,7 @@ namespace PCShopSell.Game.UI
 
         private static string ProductLabel(string name, double kg, string detail = null, string unit = "每件",
             string weightSuffix = null) =>
-            name + "\n" + Ui.SecondaryText($"{unit} {kg:0.###} 千克")
+            GameText.Translate(name) + "\n" + Ui.SecondaryText(GameText.Format("{0} {1:0.###} 千克", GameText.Translate(unit), kg))
             + weightSuffix
             + (string.IsNullOrEmpty(detail) ? "" : "\n" + Ui.SecondaryText(detail));
     }

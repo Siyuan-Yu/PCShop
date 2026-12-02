@@ -133,14 +133,17 @@ namespace PCShopSell.Core.Session
             return yuan > available ? $"超出可借额度，当前最多可借 {Money.FromYuan(available)}。" : null;
         }
         /// <summary>事件里朋友借钱给玩家：到账本金，无息，期限 months 个月（1 个月 = 30 天），到期自动扣款，和手机借款共用还款提醒。</summary>
-        internal string AcceptFriendLoan(string personId, long yuan, int months)
+        internal string AcceptFriendLoan(string personId, long yuan, int months) => AcceptFriendLoan(personId, yuan, months, out _);
+
+        private string AcceptFriendLoan(string personId, long yuan, int months, out FormattableString copy)
         {
             string who = CityPerson(personId)?.Name ?? personId;
             var loan = new AppLoan { Id = _nextAppLoanId++, StartDay = Clock.Today.TotalDays, Months = Math.Max(1, months),
                 PrincipalCents = Money.FromYuan(yuan).Cents, NoInterest = true, Lender = personId };
             _appLoans.Add(loan);
             Ledger.Credit(Clock.Today, "贷款到账", loan.Principal, $"{who}无息借款 #{loan.Id}");
-            return $"{who}借给你 {loan.Principal}，不要利息；{new GameDate(loan.DueDay)} 自动扣回 {loan.TotalDue}（提前还也行）。";
+            copy = $"{who}借给你 {loan.Principal}，不要利息；{new GameDate(loan.DueDay)} 自动扣回 {loan.TotalDue}（提前还也行）。";
+            return copy.ToString();
         }
 
 

@@ -4,6 +4,7 @@ using UnityEngine;
 using PCShopSell.Core.World;
 using UnityEngine.UI;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
@@ -164,7 +165,7 @@ namespace PCShopSell.Game.UI
             var group = Ui.Row(parent, height, 1);
             group.name = "Shortcut_" + kind;
             Ui.Size(group, width, height);
-            var main = Ui.Size(Ui.Button(group, label, () => TravelShortcut(kind), HudActionCaptionSize, Ui.HudTile),
+            var main = Ui.Size(Ui.Button(group, GameText.Translate(label), () => TravelShortcut(kind), HudActionCaptionSize, Ui.HudTile),
                 width - ShortcutArrowWidth - 1, height);
             main.name = "ShortcutGo_" + kind;
             Ui.UseCaptionWeight(main, FontStyle.Normal);
@@ -180,17 +181,18 @@ namespace PCShopSell.Game.UI
             main.Tip(() =>
             {
                 var place = SelectedShortcut(kind);
-                if (place == null) return kind == OwnedShopShortcut ? "尚无经营中的商铺。" : label;
-                string address = ShortcutPlaceAddress(kind, place);
-                string district = GameSession.DistrictName(S.DistrictTierOf(place)) + "片区";
-                string blocker = ShortcutBlocker(kind, place);
+                if (place == null) return GameText.Translate(kind == OwnedShopShortcut ? "尚无经营中的商铺。" : label);
+                string address = GameText.Dialogue(ShortcutPlaceAddress(kind, place));
+                string district = GameText.Format("{0}片区", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(place))));
+                string blocker = GameText.Dialogue(ShortcutBlocker(kind, place));
                 if (blocker != null) return $"{address}\n{district} · {blocker}";
-                const string sleep = "\n走到床边后自动睡 8 小时";
+                string sleep = "\n" + GameText.Translate("走到床边后自动睡 8 小时");
                 if (kind == SleepShortcut && (place == S.CurrentPlace || S.IsTravelingToResidence(place)))
                     return $"{address}\n{district}{sleep}";
-                if (place == S.CurrentPlace) return $"{address}\n{district} · 已到达";
+                if (place == S.CurrentPlace) return $"{address}\n{district} · " + GameText.Translate("已到达");
                 S.CityDestinationTravelBlocker(place, out int minutes, out _, allowCurrentPlace: true);
-                return $"{address}\n{district} · {S.CurrentVehicle.Name}约 {minutes} 分钟" + (kind == SleepShortcut ? sleep : "");
+                return $"{address}\n{district} · " + GameText.Format("{0}约 {1} 分钟",
+                    GameText.Translate(S.CurrentVehicle.Name), minutes) + (kind == SleepShortcut ? sleep : "");
             });
             var category = Ui.Label(main.transform, "", 16, TextAnchor.MiddleLeft, Ui.Dim);
             var menu = new ShortcutMenu
@@ -202,11 +204,11 @@ namespace PCShopSell.Game.UI
             {
                 var arrow = Ui.Size(Ui.Button(group, "▾", OpenCustomDestinationPicker, HudActionCaptionSize, Ui.HudTile), ShortcutArrowWidth, height);
                 arrow.name = "ShortcutArrow_" + kind;
-                arrow.Tip("搜索目的地、立即前往或保存到底栏。");
+                arrow.Tip(() => GameText.Translate("搜索目的地、立即前往或保存到底栏。"));
                 return;
             }
 
-            var dropdown = Ui.Size(Ui.Choice(group, new[] { "暂无目的地" }, 0, index =>
+            var dropdown = Ui.Size(Ui.Choice(group, new[] { GameText.Translate("暂无目的地") }, 0, index =>
             {
                 if (index < 0 || index >= menu.Places.Length || menu.Places[index] is not Place place) return;
                 if (ShortcutBlocker(kind, place) == null) SelectShortcut(kind, place);
@@ -214,7 +216,7 @@ namespace PCShopSell.Game.UI
             }), ShortcutArrowWidth, height);
             dropdown.OptionHeader = index => index < menu.Places.Length && menu.Places[index] == null;
             dropdown.OptionBlocker = index => index < menu.Places.Length && menu.Places[index] is Place place
-                ? ShortcutBlocker(kind, place) : null;
+                ? GameText.Dialogue(ShortcutBlocker(kind, place)) : null;
             menu.Dropdown = dropdown;
             dropdown.name = "ShortcutArrow_" + kind;
             dropdown.captionText.gameObject.SetActive(false);
@@ -243,7 +245,7 @@ namespace PCShopSell.Game.UI
             template.pivot = new Vector2(1, 0);
             template.anchoredPosition = new Vector2(0, 4);
             template.sizeDelta = new Vector2(520, 366);
-            dropdown.Tip("选择目的地（只切换，不立即出发）");
+            dropdown.Tip(() => GameText.Translate("选择目的地（只切换，不立即出发）"));
         }
 
         private string ShortcutPlaceName(int kind,Place place)
@@ -251,7 +253,7 @@ namespace PCShopSell.Game.UI
             if (place == S.Home && kind is (SleepShortcut or CustomShortcut)) return S.HomeTitle;
             if (kind == SleepShortcut) return place?.Name ?? SleepShortcutLabel;
             if(place==null)return kind==3?"自定目的地":kind==OwnedShopShortcut?"我的店铺":kind==WholesaleShortcut?"批发市场":"中介";
-            if(S.ShopAt(place) is OwnedShop shop)return S.ShopTitle(shop);
+            if(S.ShopAt(place) is OwnedShop shop)return S.ShopTitle(shop, GameText.Render);
             if (kind == OwnedShopShortcut && S.VentureAt(place.Id) != null) return S.PlaceTitle(place);
             return place.Id=="stall_cpu"?"电子批发市场":place.Name;
         }
@@ -269,17 +271,26 @@ namespace PCShopSell.Game.UI
             return name.StartsWith(prefix, System.StringComparison.Ordinal) ? name.Substring(prefix.Length) : name;
         }
 
+        private string DisplayPlaceAddressCode(Place place)
+        {
+            string street = S.City.StreetName(place.StreetId);
+            bool numbered = street.Length >= 2 && char.IsDigit(street[0]) && char.IsDigit(street[1]);
+            if (!numbered) return place.DoorNumber > 0 ? GameText.Format("{0}号", place.DoorNumber) : GameText.Translate(street);
+            string streetCode = GameText.Format("{0}街", street.Substring(0, 2));
+            return place.DoorNumber > 0 ? GameText.Format("{0} {1}号", streetCode, place.DoorNumber) : streetCode;
+        }
+
         private string[] ShortcutOptionLabels(int kind, Place[] places) => places.Select((place, index) =>
         {
             if (place == null)
-                return GameSession.DistrictName(S.DistrictTierOf(places[index + 1])) + "片区";
+                return GameText.Format("{0}片区", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(places[index + 1]))));
 
             string name = NameWithoutStreetPrefix(ShortcutPlaceName(kind, place), S.City.StreetName(place.StreetId));
             string status = S.DistrictAccessBlocker(place) != null ? "片区未开放"
                 : kind == SleepShortcut ? place == S.Home ? "主住所" : !S.CanSleepAt(place) ? "有租户"
                     : S.HasResidentialLease(place) ? "已租" : "已购"
                 : S.ShopAt(place) is OwnedShop shop ? shop.OwnsProperty ? "已购" : "已租" : null;
-            return $"<b>{S.PlaceAddressCode(place)}</b> · {name}" + (status == null ? "" : $"\n<size=15>{status}</size>");
+            return $"<b>{DisplayPlaceAddressCode(place)}</b> · {GameText.Translate(name)}" + (status == null ? "" : $"\n<size=15>{GameText.Translate(status)}</size>");
         }).ToArray();
 
         private static int ShortcutOptionIndex(Place[] places, Place destination) =>
@@ -310,9 +321,10 @@ namespace PCShopSell.Game.UI
             }
             menu.Category.color = highlighted ? Ui.AmberInk : menu.Main.interactable ? Ui.Dim : Ui.ChromeDim;
             menu.Category.gameObject.SetActive(destination != null && !showPlaceName);
-            menu.Category.text = menu.Label;
+            menu.Category.font = menu.Caption.font = Ui.Font;
+            menu.Category.text = GameText.Translate(menu.Label);
             menu.Category.alignment = menu.Caption.alignment;
-            menu.Caption.text = destination == null || showPlaceName ? name : S.PlaceAddressCode(destination);
+            menu.Caption.text = destination == null || showPlaceName ? name : DisplayPlaceAddressCode(destination);
 
             float width = ShortcutBaseWidth(menu.Kind);
             if (showPlaceName)
@@ -343,7 +355,7 @@ namespace PCShopSell.Game.UI
                         Ui.SetButtonFill(menu.Main, canTravel ? Ui.ButtonHot : Ui.HudTile);
                 }
                 string selected=destination?.Id;
-                string name = destination == null ? menu.Label : ShortcutPlaceName(menu.Kind, destination);
+                string name = GameText.Translate(destination == null ? menu.Label : ShortcutPlaceName(menu.Kind, destination));
                 var labels = menu.Dropdown == null ? System.Array.Empty<string>() : ShortcutOptionLabels(menu.Kind, places);
                 string stamp=string.Join("|",places.Select(p=>p?.Id))+"/"+string.Join("|",labels)+"/"+selected+"/"+name+"/"+menu.Main.interactable;
                 if (menu.Stamp == stamp)
@@ -356,7 +368,7 @@ namespace PCShopSell.Game.UI
                 if(menu.Dropdown==null)continue;
                 menu.Dropdown.ClearOptions();
                 menu.Dropdown.AddOptions(places.Length == 0
-                    ? new List<Dropdown.OptionData> { new("暂无目的地") }
+                    ? new List<Dropdown.OptionData> { new(GameText.Translate("暂无目的地")) }
                     : places.Select((place, index) => new Dropdown.OptionData(labels[index], place == null ? null
                         : Ui.PlaceSprite(S.PlaceCategoryOf(place), S.PlaceTierOf(place)))).ToList());
                 menu.Dropdown.SetValueWithoutNotify(ShortcutOptionIndex(places, destination));

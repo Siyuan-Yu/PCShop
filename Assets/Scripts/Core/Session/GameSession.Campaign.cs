@@ -59,15 +59,17 @@ namespace PCShopSell.Core.Session
         public bool MilestonePassed(string id) => _milestoneResults.TryGetValue(id, out bool p) && p;
 
         /// <summary>所有目标（含第一个月）的当前状态，给界面画列表。</summary>
-        public List<GoalLine> Goals()
+        public List<GoalLine> Goals() => Goals(null);
+
+        public List<GoalLine> Goals(Func<string, FormattableString, string> render)
         {
             var list = new List<GoalLine>
             {
                 new GoalLine
                 {
-                    Id = "m1", Title = "第一个月", Day = MonthGoalDay,
-                    Goal = $"第 {MonthGoalDay} 天：身家 ≥ {MonthGoalNetWorth}，并且雇过至少 1 名员工",
-                    Progress = $"身家 {NetWorth()} / {MonthGoalNetWorth}　雇过人：{(Employee != null || EverHired ? "是" : "否")}",
+                    Id = "m1", Title = PresentText(render, "第一个月"), Day = MonthGoalDay,
+                    Goal = PresentText(render, (FormattableString)$"第 {MonthGoalDay} 天：身家 ≥ {MonthGoalNetWorth}，并且雇过至少 1 名员工"),
+                    Progress = PresentText(render, (FormattableString)$"身家 {NetWorth()} / {MonthGoalNetWorth}　雇过人：{(Employee != null || EverHired ? "是" : "否")}"),
                     State = !MonthGoalEvaluated ? GoalState.Pending : MonthGoalPassed ? GoalState.Passed : GoalState.Failed,
                 },
             };
@@ -75,15 +77,16 @@ namespace PCShopSell.Core.Session
             {
                 list.Add(new GoalLine
                 {
-                    Id = m.Id, Title = m.Title, Day = m.Day, Goal = m.Goal, Progress = m.Progress(this),
+                    Id = m.Id, Title = PresentText(render, m.Title), Day = m.Day,
+                    Goal = PresentText(render, m.GoalCopy), Progress = PresentText(render, m.ProgressCopy(this)),
                     State = !MilestoneEvaluated(m.Id) ? GoalState.Pending : MilestonePassed(m.Id) ? GoalState.Passed : GoalState.Failed,
                 });
             }
             list.Add(new GoalLine
             {
-                Id = "end", Title = "三年之后", Day = Campaign.TotalDays,
-                Goal = $"第 {Campaign.TotalDays} 天：看你把店经营成什么样（身家、店面、名望、人脉都会写进结局）",
-                Progress = $"现在身家 {NetWorth()}　店面 {SizeName(PlayerShop.Size)}　名望 {PlayerShop.Reputation:0}",
+                Id = "end", Title = PresentText(render, "三年之后"), Day = Campaign.TotalDays,
+                Goal = PresentText(render, (FormattableString)$"第 {Campaign.TotalDays} 天：看你把店经营成什么样（身家、店面、名望、人脉都会写进结局）"),
+                Progress = PresentText(render, (FormattableString)$"现在身家 {NetWorth()}　店面 {SizeName(PlayerShop.Size)}　名望 {PlayerShop.Reputation:0}"),
                 State = EndingId == null ? GoalState.Pending : GoalState.Passed,
             });
             return list;

@@ -5,6 +5,7 @@ using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -67,10 +68,11 @@ namespace PCShopSell.Game.UI
 
         private void BuildManagementPanel(Window w)
         {
+            w.TitleText.text = GameText.Translate("经营");
             var tabs = Ui.Row(w.Content, 42, 8);
             void Tab(string label, int tab, string name)
             {
-                Ui.Tab(tabs, label, () => OpenManagementPanel(tab), _managementTab == tab).name = name;
+                Ui.Tab(tabs, GameText.Translate(label), () => OpenManagementPanel(tab), _managementTab == tab).name = name;
             }
             Tab("店", 0, "ManagementShops");
             Tab("员工", 1, "ManagementEmployees");
@@ -98,11 +100,11 @@ namespace PCShopSell.Game.UI
             Ui.VList(overview, 6, 8);
             var top=Ui.Row(overview,56,8);
             Ui.Size(Ui.Artwork(top, UiIcon.Employees), 56, 56);
-            Ui.Size(Ui.Label(top,$"个人员工 {rows.Length} 人 · 基础日薪 ¥{rows.Sum(x=>x.Person.DailyWageYuan):N0}",22,color:Ui.TextColor),0,56,1).fontStyle=FontStyle.Bold;
-            Ui.Tab(top,"全部",()=>{_employeeAttentionOnly=false;w.Rebuild();},!_employeeAttentionOnly);
-            Ui.Tab(top,"需处理 "+rows.Count(S.EmployeeNeedsAttention),()=>{_employeeAttentionOnly=true;w.Rebuild();},_employeeAttentionOnly);
-            Ui.Size(Ui.Button(top,"在本店招人",()=>{w.Close();if(S.IsOwnedVenue(S.CurrentPlace))OpenVenueManagement(S.CurrentPlace);else{OpenDock();SelectTab(ShopTab.Staff);}},16,Ui.ButtonSecondary,S.InPlayerShop),160,34);
-            if(rows.Length==0){Para(w.Content,"暂无个人经营员工。公司员工在「公司 → 人事管理」查看。",18);return;}
+            Ui.Size(Ui.Label(top,GameText.Format("个人员工 {0} 人 · 基础日薪 ¥{1:N0}", rows.Length, rows.Sum(x=>x.Person.DailyWageYuan)),22,color:Ui.TextColor),0,56,1).fontStyle=FontStyle.Bold;
+            Ui.Tab(top,GameText.Translate("全部"),()=>{_employeeAttentionOnly=false;w.Rebuild();},!_employeeAttentionOnly);
+            Ui.Tab(top,GameText.Format("需处理 {0}", rows.Count(S.EmployeeNeedsAttention)),()=>{_employeeAttentionOnly=true;w.Rebuild();},_employeeAttentionOnly);
+            Ui.FitButtonWidth(Ui.Button(top,GameText.Translate("在本店招人"),()=>{w.Close();if(S.IsOwnedVenue(S.CurrentPlace))OpenVenueManagement(S.CurrentPlace);else{OpenDock();SelectTab(ShopTab.Staff);}},16,Ui.ButtonSecondary,S.InPlayerShop),34);
+            if(rows.Length==0){Para(w.Content,GameText.Translate("暂无个人经营员工。公司员工在「公司 → 人事管理」查看。"),18);return;}
             var visible=rows.Where(r=>!_employeeAttentionOnly||S.EmployeeNeedsAttention(r)).ToArray();
             if(!visible.Any(r=>r.Person.Id==_employeeFocus))_employeeFocus=visible.FirstOrDefault()?.Person.Id;
             var split=Ui.Row(w.Content,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
@@ -110,28 +112,29 @@ namespace PCShopSell.Game.UI
             var list=PhoneFlexibleScroll(left,"EmployeeRosterList");
             foreach(var group in visible.GroupBy(row=>row.Shop))
             {
-                Line(list,group.Key==null?"待安排":S.ShopTitle(group.Key)+$" · {S.StaffCommitted(group.Key)}/{GameSession.StaffLimit(group.Key.Place.Size)} 人",16,Ui.Dim);
                 var shop=group.Key;
-                if(shop?.Assembler!=null)Ui.Size(Ui.Button(list,"自动装机 · "+(shop.AutoBuild?"开":"关"),()=>{S.ToggleAutoBuildAt(shop);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,30);
+                Line(list,shop==null?GameText.Translate("待安排"):GameText.Format("{0} · {1}/{2} 人",
+                    S.ShopTitle(shop, GameText.Render), S.StaffCommitted(shop), GameSession.StaffLimit(shop.Place.Size)),16,Ui.Dim);
+                if(shop?.Assembler!=null)Ui.Size(Ui.Button(list,GameText.Format("自动装机 · {0}",GameText.Translate(shop.AutoBuild?"开":"关")),()=>{S.ToggleAutoBuildAt(shop);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,30);
                 foreach(var row in group)
                 {
                     var e=row.Person;var card=Ui.Panel(list,"EmployeeCard_"+e.Id,Ui.PanelBg).rectTransform;Ui.VList(card,2,6);
                     var head=Ui.Row(card,56,8);Action select=()=>{_employeeFocus=e.Id;_employeeToolId=null;w.RequestRebuild();};
                     PortraitThumb(head,S.PersonIdOf(e),56,select);
-                    Ui.Size(Ui.Button(head,e.Name+" · "+GameSession.RoleName(row.Role),select,18,Ui.SelectedButton(_employeeFocus==e.Id)),0,48,1).name="EmployeeDetails_"+e.Id;
+                    Ui.Size(Ui.Button(head,GameText.Translate(e.Name)+" · "+GameText.Translate(GameSession.RoleName(row.Role)),select,18,Ui.SelectedButton(_employeeFocus==e.Id)),0,48,1).name="EmployeeDetails_"+e.Id;
                     BuildEmployeeMorale(card,e,w);
                 }
             }
-            Ui.Size(Ui.Button(left,"查看车辆与占用",OpenFleetPanel,15,Ui.ButtonSecondary),-1,34);
+            Ui.Size(Ui.Button(left,GameText.Translate("查看车辆与占用"),OpenFleetPanel,15,Ui.ButtonSecondary),-1,34);
             var right=Ui.Panel(split,"EmployeeDetailPanel",Ui.PanelBg2).rectTransform;Ui.VList(right,5,10);Ui.Size(right,0,-1,1.2f);
             var detail=PhoneFlexibleScroll(right,"EmployeeDetailContent");
             var current=visible.FirstOrDefault(row=>row.Person.Id==_employeeFocus)??visible.FirstOrDefault();
-            if(current==null){Line(detail,"当前没有需处理的员工",18,Ui.Dim);return;}
+            if(current==null){Line(detail,GameText.Translate("当前没有需处理的员工"),18,Ui.Dim);return;}
             _employeeFocus=current.Person.Id;
             var title=Ui.Row(detail,60,10);PortraitThumb(title,S.PersonIdOf(current.Person),56,()=>OpenPersonDialogue(S.PersonIdOf(current.Person)));
             var text=Ui.Rect(title,"Identity");Ui.VList(text,2,0);Ui.Size(text,0,-1,1);
-            Line(text,current.Person.Name+" · "+GameSession.RoleName(current.Role),21,Ui.Accent);
-            Line(text,S.EmployeeStatus(current),15,Ui.Dim);
+            Line(text,GameText.Translate(current.Person.Name)+" · "+GameText.Translate(GameSession.RoleName(current.Role)),21,Ui.Accent);
+            Line(text,GameText.Dialogue(S.EmployeeStatus(current)),15,Ui.Dim);
             BuildEmployeeDetails(detail,current,w);
         }
 
@@ -163,21 +166,21 @@ namespace PCShopSell.Game.UI
         private void BuildEmployeeDetails(RectTransform card, EmployeeAssignment row, Window w)
         {
             var e = row.Person;
-            if (row.Shop != null) Line(card, "工作地点 · " + S.ShopTitle(row.Shop), 16);
+            if (row.Shop != null) Line(card, GameText.Format("工作地点 · {0}", S.ShopTitle(row.Shop, GameText.Render)), 16);
             BuildWorkAttributeRow(card, (e.Intelligence, GameSession.EmployeeCharm(e), e.Dexterity, e.Stamina));
             var (_, effect, _) = EmployeeRolePreview(e, row.Role, row.Shop);
-            Para(card, "效果 · " + effect, 17, Ui.Accent);
-            Para(card, S.EmployeePaySummary(e), 15, Ui.Dim);
+            Para(card, GameText.Format("效果 · {0}", effect), 17, Ui.Accent);
+            Para(card, S.EmployeePaySummary(e, GameText.Render), 15, Ui.Dim);
             BuildEmployeeWellbeingDetails(card,row,w);
             var destination = S.ShopAt(e.TransferShopId);
             if (destination != null)
-                Line(card, $"明天调往 {S.ShopTitle(destination)} · {EmployeeRoleLabel(S.PlannedEmployeeRole(row), destination)}", 17, Ui.Good);
+                Line(card, GameText.Format("明天调往 {0} · {1}", S.ShopTitle(destination, GameText.Render), GameText.Translate(EmployeeRoleLabel(S.PlannedEmployeeRole(row), destination))), 17, Ui.Good);
             var actions = Ui.Row(card, 36, 6);
-            Ui.Size(Ui.Button(actions, "安排工作", () => OpenEmployeeWork(e.Id, w), 16, Ui.ButtonSecondary), 0,36,1);
-            Ui.Size(Ui.Button(actions, "交谈", () => OpenPersonDialogue(S.PersonIdOf(e)), 16, Ui.ButtonSecondary),0,36,1);
-            Ui.Size(Ui.Button(actions, "辞退…", () => ConfirmAction("辞退员工", $"辞退{e.Name}，结清工资和加班费，同时取消未生效安排。正在进货时需先等人和货回店。", "确认辞退", () => { S.DismissEmployee(e.Id); w.RequestRebuild(); }, danger: true), 16, Ui.ButtonDanger),0,36,1);
-            if(destination!=null)Ui.Size(Ui.Button(card,"取消明日安排",()=>{S.CancelEmployeeTransfer(e.Id);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,32);
-            if(row.Role==EmployeeRole.Buyer)Ui.Size(Ui.Button(card,"安排进货",()=>OpenEmployeePurchase(e.Id,w),16,Ui.ButtonSecondary),-1,34);
+            Ui.Size(Ui.Button(actions, GameText.Translate("安排工作"), () => OpenEmployeeWork(e.Id, w), 16, Ui.ButtonSecondary), 0,36,1);
+            Ui.Size(Ui.Button(actions, GameText.Translate("交谈"), () => OpenPersonDialogue(S.PersonIdOf(e)), 16, Ui.ButtonSecondary),0,36,1);
+            Ui.Size(Ui.Button(actions, GameText.Translate("辞退…"), () => ConfirmAction(GameText.Translate("辞退员工"), GameText.Format("辞退{0}，结清工资和加班费，同时取消未生效安排。正在进货时需先等人和货回店。", GameText.Translate(e.Name)), GameText.Translate("确认辞退"), () => { S.DismissEmployee(e.Id); w.RequestRebuild(); }, danger: true), 16, Ui.ButtonDanger),0,36,1);
+            if(destination!=null)Ui.Size(Ui.Button(card,GameText.Translate("取消明日安排"),()=>{S.CancelEmployeeTransfer(e.Id);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,32);
+            if(row.Role==EmployeeRole.Buyer)Ui.Size(Ui.Button(card,GameText.Translate("安排进货"),()=>OpenEmployeePurchase(e.Id,w),16,Ui.ButtonSecondary),-1,34);
             if (row.Role != EmployeeRole.Buyer) return;
             Line(card, e.PurchasePlan.Daily ? "采购频率：" + e.PurchasePlan.FrequencyText
                 + " · " + S.EmployeePurchaseNextText(e.Id) : "定期采购：未启用或已暂停", 15, Ui.Dim);
@@ -197,7 +200,7 @@ namespace PCShopSell.Game.UI
         private static void WorkAttribute(Transform parent, string label, int score)
         {
             var card = Ui.Size(Ui.FlatPanel(parent, label, Ui.FlatBand), 0, -1, 1);
-            Ui.Label(card.transform, label, 15, TextAnchor.MiddleCenter, Ui.Dim)
+            Ui.Label(card.transform, GameText.Translate(label), 15, TextAnchor.MiddleCenter, Ui.Dim)
                 .rectTransform.Anchor(0, .53f, 1, 1, 8, 0, 8, 4);
             var value = Ui.Label(card.transform, score.ToString(), 22, TextAnchor.MiddleCenter);
             value.fontStyle = FontStyle.Bold;

@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Game.Runtime;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -37,14 +38,14 @@ namespace PCShopSell.Game.UI
             var card = Ui.Panel(parent, "CompanyCard", Ui.PanelBg2).rectTransform;
             Ui.VList(card, 7, 10);
             if (flex >= 0) Ui.Size(card, 0, -1, flex);
-            if (title != null) Line(card, title, 19, Ui.Accent);
+            if (title != null) Line(card, GameText.Translate(title), 19, Ui.Accent);
             return card;
         }
 
         private void CompanyButton(Transform parent, string label, Action action, string blocker = null, bool primary = false)
         {
-            Ui.Size(Ui.Button(parent, label, action, 16, primary ? Ui.ButtonHot : Ui.ButtonSecondary, blocker == null)
-                .Tip(blocker), -1, 36);
+            Ui.Size(Ui.Button(parent, GameText.Translate(label), action, 16, primary ? Ui.ButtonHot : Ui.ButtonSecondary, blocker == null)
+                .Tip(GameText.Translate(blocker)), -1, 36);
         }
 
         private void BuildCompanyWorkspace(Window window)
@@ -57,8 +58,8 @@ namespace PCShopSell.Game.UI
             var companies = S.Companies.ToArray();
             if (companies.Length == 0)
             {
-                Line(body, "暂无公司", 23, Ui.Accent);
-                Para(body, "到青湾企业服务中心办理公司登记。", 17);
+                Line(body, GameText.Translate("暂无公司"), 23, Ui.Accent);
+                Para(body, GameText.Translate("到青湾企业服务中心办理公司登记。"), 17);
                 CompanyCenterLink(body);
                 CompanyButton(body, "上市公司股权与治理", () => OpenCompanyGovernance(), governanceBlocker);
                 return;
@@ -81,14 +82,15 @@ namespace PCShopSell.Game.UI
             {
                 int page = i;
                 bool locked = page == 4 && governanceBlocker != null;
-                var tab = Ui.Tab(tabs, CompanyPages[i], locked ? null : () => { _companyPage = page; window.Rebuild(); }, page == _companyPage);
+                var tab = Ui.Tab(tabs, GameText.Translate(CompanyPages[i]), locked ? null : () => { _companyPage = page; window.Rebuild(); }, page == _companyPage);
+                tab.name = "CompanyPage_" + page;
                 if (locked)
                 {
                     tab.interactable = false;
-                    tab.Tip(governanceBlocker);
+                    tab.Tip(GameText.Translate(governanceBlocker));
                 }
             }
-            Line(body, S.CompanyName(company) + (company.ListedDay >= 0 ? " · 已挂牌" : ""), 23, Ui.Accent);
+            Line(body, company.ListedDay >= 0 ? GameText.Format("{0} · 已挂牌", S.CompanyName(company)) : S.CompanyName(company), 23, Ui.Accent);
             switch (_companyPage)
             {
                 case 1: BuildCompanyDepartments(body, window, company); break;
@@ -103,10 +105,11 @@ namespace PCShopSell.Game.UI
         {
             var staffRows=S.CompanyRoster(company).ToArray();foreach(var employee in staffRows)S.EmployeeWellbeingOf(employee.Person.Id);
             var team=Ui.Row(body,34,8);
-            Ui.Size(Ui.Label(team,$"员工 {staffRows.Length} 人 · 平均满意度 {(staffRows.Length==0?0:staffRows.Average(r=>r.Person.Wellbeing.Satisfaction)):0}",17,color:Ui.Dim),0,34,1);
-            Ui.Size(Ui.Button(team,"需处理 "+staffRows.Count(S.EmployeeNeedsAttention),()=>{_companyPage=2;_companyAttentionOnly=true;_companyUnit=null;_companyPerson=null;window.RequestRebuild();},16,Ui.ButtonSecondary),150,34);
+            var satisfaction = staffRows.Length == 0 ? 0 : staffRows.Average(r => r.Person.Wellbeing.Satisfaction);
+            Ui.Size(Ui.Label(team,GameText.Format("员工 {0} 人 · 平均满意度 {1:0}", staffRows.Length, satisfaction),17,color:Ui.Dim),0,34,1);
+            Ui.Size(Ui.Button(team,GameText.Format("需处理 {0}", staffRows.Count(S.EmployeeNeedsAttention)),()=>{_companyPage=2;_companyAttentionOnly=true;_companyUnit=null;_companyPerson=null;window.RequestRebuild();},16,Ui.ButtonSecondary),150,34);
             var accounting = CompanyCard(body, "资金与经营");
-            Line(accounting, "公司周转金　" + Money.FromCents(company.ReserveCents), 22);
+            Line(accounting, GameText.Format("公司周转金　{0}", Money.FromCents(company.ReserveCents)), 22);
             CompanyButton(accounting, "投入周转金", () => OpenCompanyNumber("投入公司周转金", "注入金额（元）",
                 "从个人现金转入公司，用于部门项目和生产。", 10000, value => S.FundCompany(company.BrandId, value), window));
             var shops = CompanyCard(body, "公司门店");
@@ -116,14 +119,14 @@ namespace PCShopSell.Game.UI
             {
                 string ticker = S.CompanyTicker(company);
                 long shares = S.CompanyPlayerShares(company);
-                Line(listing, $"报价 {S.CityInvestmentPrice(ticker)} · 持股 {shares:N0} / {S.CompanyShareCapital(company):N0}", 18);
+                Line(listing, GameText.Format("报价 {0} · 持股 {1:N0} / {2:N0}", S.CityInvestmentPrice(ticker), shares, S.CompanyShareCapital(company)), 18);
                 CompanyButton(listing, "前往股市", OpenCityInvestments);
                 CompanyButton(listing,"股东名册 / 董事会 / 控制权",()=>{_companyPage=4;window.Rebuild();}, S.CompanyGovernanceGate);
             }
             else
             {
-                Line(listing, "未挂牌 · 创始人持股 100%", 17);
-                Line(listing, S.CompanyListingBlocker(company, requireVisit: false) ?? "已满足上市资格", 16, Ui.Dim);
+                Line(listing, GameText.Translate("未挂牌 · 创始人持股 100%"), 17);
+                Line(listing, GameText.Translate(S.CompanyListingBlocker(company, requireVisit: false) ?? "已满足上市资格"), 16, Ui.Dim);
                 CompanyCenterLink(listing);
             }
         }
@@ -139,15 +142,15 @@ namespace PCShopSell.Game.UI
             foreach (var (label, accounts) in periods)
             {
                 var card = CompanyCard(body, label);
-                Line(card, $"流入 {accounts.Revenue}　支出 {accounts.Costs}　净额 {accounts.Revenue - accounts.Costs}", 19);
+                Line(card, GameText.Format("流入 {0}　支出 {1}　净额 {2}", accounts.Revenue, accounts.Costs, accounts.Revenue - accounts.Costs), 19);
             }
             var projects = CompanyCard(body, "部门项目");
             foreach (var state in company.Departments)
             foreach (var project in S.CompanyDepartmentProjects(state.Department))
             {
                 if (state.Project == (int)project.Id || state.Delivered(project.Id))
-                    Line(projects, project.Name + (state.Project == (int)project.Id
-                        ? $"　{state.WorkMinutes * 100 / project.Minutes}%" : "　已交付"), 17);
+                    Line(projects, GameText.Translate(project.Name) + (state.Project == (int)project.Id
+                        ? $"　{state.WorkMinutes * 100 / project.Minutes}%" : "　" + GameText.Translate("已交付")), 17);
             }
         }
 
@@ -165,14 +168,14 @@ namespace PCShopSell.Game.UI
                 var icon = Ui.Rect(label, "DepartmentIcon");
                 Ui.Size(icon, 25, 25);
                 icon.gameObject.AddComponent<CompanyDepartmentGlyph>().Configure(department, Ui.Accent);
-                Ui.Size(Ui.Label(label, GameSession.CompanyDepartmentName(department) + "\n" + DepartmentPurpose[(int)department], 15), 0, 42, 1);
+                Ui.Size(Ui.Label(label, GameText.Translate(GameSession.CompanyDepartmentName(department)) + "\n" + GameText.Translate(DepartmentPurpose[(int)department]), 15), 0, 42, 1);
             }
             var current = company.Departments.FirstOrDefault(d => d.Department == _companyDepartment);
-            string name = GameSession.CompanyDepartmentName(_companyDepartment);
+            string name = GameText.Translate(GameSession.CompanyDepartmentName(_companyDepartment));
             if (current == null)
             {
                 var empty = CompanyCard(body, name);
-                Line(empty, DepartmentAuthority[(int)_companyDepartment], 17);
+                Line(empty, GameText.Translate(DepartmentAuthority[(int)_companyDepartment]), 17);
                 CompanyButton(empty, "设立部门", () =>
                 {
                     if (S.EstablishCompanyDepartment(company.BrandId, _companyDepartment)) window.Rebuild();
@@ -181,17 +184,17 @@ namespace PCShopSell.Game.UI
             }
 
             var layout = Ui.Row(body, -1, 10);
-            var staff = CompanyCard(layout, name + " · 成员席位", 1.2f);
+            var staff = CompanyCard(layout, GameText.Format("{0} · 成员席位", name), 1.2f);
             var work = CompanyCard(layout, "负责人权限", 1);
             var members = company.Posts.Where(p => p.InDepartment(current.Department)).ToArray();
             var leader = members.FirstOrDefault(p => p.Leader);
             var pending = company.PendingPosts.Where(p => p.InDepartment(current.Department)).ToArray();
             var ordinary = members.Where(p => !p.Leader).ToArray();
-            Line(staff, "负责人 · 管理岗", 17, Ui.Accent);
+            Line(staff, GameText.Translate("负责人 · 管理岗"), 17, Ui.Accent);
             if (leader != null) BuildDepartmentMember(staff, window, leader);
             if (leader == null && !pending.Any(p => p.Leader))
                 CompanyButton(staff, "＋ 任命负责人", () => OpenCompanyStaffPicker(window, company, current.Department, true));
-            Line(staff, $"普通成员 · {ordinary.Length} / {current.OrdinarySeats} 席", 17, Ui.Accent);
+            Line(staff, GameText.Format("普通成员 · {0} / {1} 席", ordinary.Length, current.OrdinarySeats), 17, Ui.Accent);
             foreach (var group in ordinary.Select((post, i) => (post, i)).GroupBy(x => x.i / 3))
             {
                 var row = Ui.Row(staff, 50, 8);
@@ -205,7 +208,7 @@ namespace PCShopSell.Game.UI
                 if (worker == null) continue;
                 var row = Ui.Row(staff, 46, 7);
                 PortraitThumb(row, S.PersonIdOf(worker), 40, () => { _companyPerson = worker.Id; window.Rebuild(); });
-                Ui.Size(Ui.Label(row, worker.Name + " · 下个班次到岗", 16), 0, 42, 1);
+                Ui.Size(Ui.Label(row, GameText.Format("{0} · 下个班次到岗", GameText.Translate(worker.Name)), 16), 0, 42, 1);
                 Ui.Size(Ui.Button(row, "撤回安排", () =>
                 {
                     if (S.CancelCompanyPost(company.BrandId, worker.Id)) window.Rebuild();
@@ -215,7 +218,7 @@ namespace PCShopSell.Game.UI
             if (selected != null && S.FindEmployee(selected.EmployeeId) is EmployeeAssignment assignment)
             {
                 Line(staff, $"{assignment.Person.Name} · {DepartmentPosition(selected)}", 18, Ui.Accent);
-                Line(staff, selected.Leader ? DepartmentAuthority[(int)current.Department] : DepartmentWork[(int)current.Department], 16);
+                Line(staff, GameText.Translate(selected.Leader ? DepartmentAuthority[(int)current.Department] : DepartmentWork[(int)current.Department]), 16);
                 Line(staff, $"{Ui.Hm(assignment.Person.ShiftStart)}–{Ui.Hm(assignment.Person.ShiftEnd)} · 日薪 {assignment.Person.DailyWage}", 16, Ui.Dim);
                 BuildEmployeeMorale(staff,assignment.Person,window);
                 CompanyButton(staff,"员工档案 / 处理请求",()=>ShowEmployeeProfile(assignment.Person.Id));
@@ -243,8 +246,8 @@ namespace PCShopSell.Game.UI
         private void BuildCompanyDepartmentWork(Transform panel, Window window, CompanyRecord company, CompanyDepartmentState state, CompanyPost leader)
         {
             string leaderBlocker = leader == null ? "请先任命负责人" : null;
-            Line(panel, leader == null ? "负责人空缺" : S.FindEmployee(leader.EmployeeId)?.Person.Name ?? "负责人空缺", 18, Ui.Dim);
-            Line(panel, DepartmentAuthority[(int)state.Department], 17);
+            Line(panel, GameText.Translate(leader == null ? "负责人空缺" : S.FindEmployee(leader.EmployeeId)?.Person.Name ?? "负责人空缺"), 18, Ui.Dim);
+            Line(panel, GameText.Translate(DepartmentAuthority[(int)state.Department]), 17);
             if (state.Department == CompanyDepartment.Finance)
             {
                 Line(panel, "单项开支上限　" + Money.FromYuan(state.BudgetYuan), 19);
@@ -256,7 +259,7 @@ namespace PCShopSell.Game.UI
             if (state.Department == CompanyDepartment.Personnel)
             {
                 CompanyButton(panel, "核准招聘", () => OpenCompanyRecruiting(company), leaderBlocker);
-                CompanyButton(panel, "员工请求 · "+S.CompanyRoster(company).Count(S.EmployeeNeedsAttention), () => OpenCompanyShiftRequests(window, company), leaderBlocker);
+                CompanyButton(panel, GameText.Format("员工请求 · {0}", S.CompanyRoster(company).Count(S.EmployeeNeedsAttention)), () => OpenCompanyShiftRequests(window, company), leaderBlocker);
             }
             if (state.Department == CompanyDepartment.Marketing)
             {
@@ -271,8 +274,8 @@ namespace PCShopSell.Game.UI
             }
             foreach (var project in S.CompanyDepartmentProjects(state.Department))
             {
-                Line(panel, project.Name, 19, Ui.Accent);
-                Line(panel, project.Benefit, 16, Ui.Dim);
+                Line(panel, GameText.Translate(project.Name), 19, Ui.Accent);
+                Line(panel, GameText.Translate(project.Benefit), 16, Ui.Dim);
                 if (state.Project == (int)project.Id)
                 {
                     int percent = Math.Min(100, state.WorkMinutes * 100 / project.Minutes);
@@ -286,8 +289,8 @@ namespace PCShopSell.Game.UI
                     continue;
                 }
                 var blocker = S.CompanyProjectBlocker(company, project);
-                CompanyButton(panel, $"批准 · {Money.FromYuan(project.Cost)}", () => OpenCompanyProject(window, company, project), blocker, true);
-                if (blocker != null && blocker != leaderBlocker) Line(panel, blocker, 15, Ui.Warn);
+                CompanyButton(panel, GameText.Format("批准 · {0}", Money.FromYuan(project.Cost)), () => OpenCompanyProject(window, company, project), blocker, true);
+                if (blocker != null && blocker != leaderBlocker) Line(panel, GameText.Translate(blocker), 15, Ui.Warn);
             }
         }
 
@@ -375,17 +378,17 @@ namespace PCShopSell.Game.UI
             foreach(var employee in all)S.EmployeeWellbeingOf(employee.Person.Id);
             var groups = Ui.Row(body, 38, 7);
             int management = all.Count(r => S.CompanyPostOf(r.Person.Id)?.Leader == true);
-            Ui.Tab(groups, $"管理岗 {management}", () => { _companyAttentionOnly=false;_companyManagers = true; _companyPerson = null; window.Rebuild(); }, _companyManagers&&!_companyAttentionOnly);
-            Ui.Tab(groups, $"普通岗 {all.Length - management}", () => { _companyAttentionOnly=false;_companyManagers = false; _companyPerson = null; window.Rebuild(); }, !_companyManagers&&!_companyAttentionOnly);
-            Ui.Tab(groups,"员工请求 "+all.Count(S.EmployeeNeedsAttention),()=>{_companyAttentionOnly=true;_companyPerson=null;window.Rebuild();},_companyAttentionOnly);
-            Ui.Size(Ui.Button(groups, _companyUnit == null ? "全部部门与门店" : "清除工作单位筛选",
+            Ui.Tab(groups, GameText.Format("管理岗 {0}", management), () => { _companyAttentionOnly=false;_companyManagers = true; _companyPerson = null; window.Rebuild(); }, _companyManagers&&!_companyAttentionOnly);
+            Ui.Tab(groups, GameText.Format("普通岗 {0}", all.Length - management), () => { _companyAttentionOnly=false;_companyManagers = false; _companyPerson = null; window.Rebuild(); }, !_companyManagers&&!_companyAttentionOnly);
+            Ui.Tab(groups,GameText.Format("员工请求 {0}", all.Count(S.EmployeeNeedsAttention)),()=>{_companyAttentionOnly=true;_companyPerson=null;window.Rebuild();},_companyAttentionOnly);
+            Ui.Size(Ui.Button(groups, GameText.Translate(_companyUnit == null ? "全部部门与门店" : "清除工作单位筛选"),
                 () => { if (_companyUnit == null) OpenCompanyUnitFilter(window, company); else { _companyUnit = null; window.Rebuild(); } }, 16), 210, 34);
             var roster = all.Where(r => (_companyAttentionOnly?S.EmployeeNeedsAttention(r):(S.CompanyPostOf(r.Person.Id)?.Leader == true) == _companyManagers)
                 && (_companyUnit == null || _companyUnit == CompanyUnitId(r))).ToArray();
             if(!roster.Any(r=>r.Person.Id==_companyPerson))_companyPerson=roster.FirstOrDefault()?.Person.Id;
             var layout = Ui.Row(body, -1, 10);
             Ui.Size(layout).GetComponent<LayoutElement>().flexibleHeight=1;
-            var listShell = CompanyCard(layout, $"公司名册 · {roster.Length} / {all.Length} 人", .85f);
+            var listShell = CompanyCard(layout, GameText.Format("公司名册 · {0} / {1} 人", roster.Length, all.Length), .85f);
             var list=PhoneFlexibleScroll(listShell,"CompanyRosterList");
             foreach (var group in roster.Select((row, i) => (row, i)).GroupBy(x => x.i / 3))
             {
@@ -404,7 +407,7 @@ namespace PCShopSell.Game.UI
             var detailShell = CompanyCard(layout, "员工档案", 1.25f);
             var detail=PhoneFlexibleScroll(detailShell,"CompanyEmployeeDetail");
             var current = roster.FirstOrDefault(x => x.Person.Id == _companyPerson) ?? roster.FirstOrDefault();
-            if (current == null) { Line(detail, "该范围暂无员工", 17, Ui.Dim); return; }
+            if (current == null) { Line(detail, GameText.Translate("该范围暂无员工"), 17, Ui.Dim); return; }
             Line(detail, current.Person.Name + "　" + CompanyCurrentPosition(current), 20, Ui.Accent);
             Line(detail, "所属公司　" + S.CompanyName(company), 17);
             Line(detail, "岗位类型　" + (_companyManagers ? "管理岗" : "普通岗"), 17);

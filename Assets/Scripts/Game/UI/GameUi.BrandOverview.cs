@@ -5,6 +5,7 @@ using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,11 +24,11 @@ namespace PCShopSell.Game.UI
 
         private void BuildBrandOverview(Transform body, Window w, BrandBusinessState state)
         {
-            SectionBand(body, "所有品牌 · 共" + state.Brands.Length + "个");
+            SectionBand(body, GameText.Format("所有品牌 · 共{0}个", state.Brands.Length));
             var remaining = GameSession.BrandKinds.Where(kind => !state.Brands.Any(b => b.Kind == kind)).ToArray();
             if (remaining.Length > 0) CompanyCenterLink(body, primary: true);
             if (state.Brands.Length == 0) return;
-            Line(body, "统计区间：" + new GameDate(S.BrandStatsFirstDay) + "—" + S.Clock.Today + "（含今天）", 15, Ui.Dim);
+            Line(body, GameText.Render(null, $"统计区间：{new GameDate(S.BrandStatsFirstDay)}—{S.Clock.Today}（含今天）"), 15, Ui.Dim);
             long now = S.Clock.Now.TotalMinutes;
             var activeEndorsers = S.KolStreaming.Contracts.Where(c => !c.Ended && c.SignedAt <= now && now < c.EndAt)
                 .ToLookup(c => c.BrandId);
@@ -39,22 +40,22 @@ namespace PCShopSell.Game.UI
                 var card = BrandCard(body, "");
                 BuildBrandOverviewHeading(card, w, b, endorsers.Length);
                 var metrics = Ui.Row(card, 56, 8);
-                BrandMetric(metrics, "旗下门店", shops.Length + "家");
+                BrandMetric(metrics, "旗下门店", GameText.Format("{0}家", shops.Length));
                 BrandMetric(metrics, "近7天营收", S.BrandWeeklyRevenue(b.Id).ToString());
                 BrandMetric(metrics, "近7天支出", S.BrandWeeklyExpenses(b.Id).ToString());
                 BrandMetric(metrics, "口碑", b.Reputation.ToString());
                 BrandMetric(metrics, "知名度", b.Influence.ToString());
-                Line(card, "近7天实际到店 " + S.BrandActualVisits(b.Id) + "人次", 16, Ui.Dim);
+                Line(card, GameText.Format("近7天实际到店 {0}人次", S.BrandActualVisits(b.Id)), 16, Ui.Dim);
                 bool kolAvailable = S.KolAmbassadorAccessBlocker == null;
                 if (kolAvailable) BuildBrandOverviewEndorsers(card, b.Id, endorsers);
                 var actions = Ui.Row(card, 36, 8);
-                Ui.Size(Ui.Button(actions, _expandedBrands.Contains(b.Id) ? "收起旗下门店" : "展开旗下门店", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate(_expandedBrands.Contains(b.Id) ? "收起旗下门店" : "展开旗下门店"), () =>
                 {
                     if (!_expandedBrands.Remove(b.Id)) _expandedBrands.Add(b.Id);
                     w.Rebuild();
                 }, 17), -1, 36, 1).name = "BrandExpand_" + b.Id;
                 if (kolAvailable)
-                    Ui.Size(Ui.Button(actions, "查看品牌代言人", () =>
+                    Ui.Size(Ui.Button(actions, GameText.Translate("查看品牌代言人"), () =>
                     {
                         _brandId = b.Id;
                         _brandTab = BrandKolTab;
@@ -62,7 +63,7 @@ namespace PCShopSell.Game.UI
                         _selectedKolContract = endorsers.FirstOrDefault()?.Id;
                         w.Rebuild();
                     }, 17), -1, 36, 1);
-                Ui.Size(Ui.Button(actions, "修改品牌名…", () => OpenBrandRename(b, w), 17), 170, 36).name = "BrandRename_" + b.Id;
+                Ui.Size(Ui.Button(actions, GameText.Translate("修改品牌名…"), () => OpenBrandRename(b, w), 17), 182, 36).name = "BrandRename_" + b.Id;
                 if (!_expandedBrands.Contains(b.Id)) continue;
                 var tableHeader = Ui.Row(card, 28, 6);
                 Ui.Size(Ui.Label(tableHeader, "门店 / 状态", 16, color: Ui.Accent), -1, 28, 2);
@@ -88,18 +89,18 @@ namespace PCShopSell.Game.UI
         private void BuildBrandOverviewHeading(Transform card, Window w, BrandRecord brand, int endorsers)
         {
             var row = Ui.Row(card, 40, 8);
-            string title = brand.Name + " · " + RetailShopTypes.Name(brand.Kind)
-                + (brand.Position == "value" ? " · 实惠定位" : " · 品质定位");
+            string title = brand.Name + " · " + GameText.Translate(RetailShopTypes.Name(brand.Kind))
+                + " · " + GameText.Translate(brand.Position == "value" ? "实惠定位" : "品质定位");
             Ui.Size(Ui.Label(row, title, 20, color: Ui.Accent), 0, 40, 1);
             if (S.KolAmbassadorAccessBlocker != null) return;
-            Ui.Size(Ui.Label(row, $"{S.BrandLevelName(brand.Id)} · 代言名额 {endorsers}/{S.BrandKolCapacity(brand.Id)}",
-                15, color: Ui.Dim), 180, 40);
+            Ui.Size(Ui.Label(row, GameText.Format("{0} · 代言名额 {1}/{2}", GameText.Translate(S.BrandLevelName(brand.Id)), endorsers, S.BrandKolCapacity(brand.Id)),
+                15, color: Ui.Dim), 194, 40);
             if (brand.Level >= 2) return;
-            string blocker = S.KolUpgradeBlocker(brand.Id);
+            string blocker = S.KolUpgradeBlocker(brand.Id, GameText.Render);
             if (blocker != null)
                 Ui.Size(Ui.Label(row, blocker, 14, TextAnchor.MiddleRight, Ui.Dim), 165, 40);
-            var upgrade = Ui.Button(row, brand.Level == 0 ? "升级中级 · ¥20,000" : "升级高级 · ¥100,000", () =>
-                ConfirmBusiness("升级品牌", brand.Level == 0 ? "支付¥20,000，代言名额由3人增至7人。" : "支付¥100,000，代言名额由7人增至12人。",
+            var upgrade = Ui.Button(row, GameText.Translate(brand.Level == 0 ? "升级中级 · ¥20,000" : "升级高级 · ¥100,000"), () =>
+                ConfirmBusiness(GameText.Translate("升级品牌"), GameText.Translate(brand.Level == 0 ? "支付¥20,000，代言名额由3人增至7人。" : "支付¥100,000，代言名额由7人增至12人。"),
                     () => { S.UpgradeKolBrand(brand.Id); w.Rebuild(); }), 16, Ui.ButtonBg, blocker == null);
             Ui.Size(upgrade, 190, 34).name = "KolBrandUpgrade_" + brand.Id;
         }
@@ -108,7 +109,7 @@ namespace PCShopSell.Game.UI
         {
             if (endorsers.Length == 0)
             {
-                Line(card, "当前暂无代言人", 16, Ui.Dim);
+                Line(card, GameText.Translate("当前暂无代言人"), 16, Ui.Dim);
                 return;
             }
 
@@ -142,7 +143,7 @@ namespace PCShopSell.Game.UI
         private Text BrandMetric(Transform row, string label, string value)
         {
             var cell = Ui.Rect(row, "BrandMetric"); Ui.Size(cell, -1, 56, 1); Ui.VList(cell, 3, 0);
-            Ui.Size(Ui.Label(cell, label, 15, color: Ui.Dim), -1, 22);
+            Ui.Size(Ui.Label(cell, GameText.Translate(label), 15, color: Ui.Dim), -1, 22);
             return Ui.Size(Ui.Label(cell, value, 20, color: Ui.Accent), -1, 28);
         }
 

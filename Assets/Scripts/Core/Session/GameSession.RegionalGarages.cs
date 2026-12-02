@@ -117,11 +117,14 @@ namespace PCShopSell.Core.Session
             return _garage.Where(v => MotorCatalog.Get(v.ModelId).Kind == kind && MotorUsable(v) && !(v.Commuter && Vehicle == kind))
                 .OrderBy(v => v.Commuter).FirstOrDefault();
         }
-        public string MotorLocationText(GarageVehicle v)
+        public string MotorLocationText(GarageVehicle v) => MotorLocationText(v, null);
+
+        public string MotorLocationText(GarageVehicle v, Func<string, FormattableString, string> render)
         {
-            if (v == null) return "暂无车辆";
+            if (v == null) return PresentText(render, "暂无车辆");
             string place = MotorCatalog.Get(v.ModelId).Kind==VehicleKind.Van?"员工进货专用 · 免车位":v.Commuter ? "通勤车 · 不占车位" : RegionalGarages.Get(v.GarageId)?.Name ?? "待入库";
-            return place + (v.Impounded ? " · 被扣押" : MotorBusy(v) ? " · 使用中" : "");
+            string state = v.Impounded ? "被扣押" : MotorBusy(v) ? "使用中" : null;
+            return state == null ? PresentText(render,place) : PresentText(render,(FormattableString)$"{place} · {state}");
         }
 
         private string MotorSpaceBlocker(string garageId)

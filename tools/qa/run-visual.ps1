@@ -1,5 +1,5 @@
 ﻿param([string]$Mirror='D:/tmp/pcshop-suburb-day-mam5h57m/preview',[string]$Output='D:/tmp/pcshop-qa-visual-20261127',[int]$TimeoutSeconds=900,
-      [ValidateSet('QaRuntimeCapture','QaPerformanceCapture','RelationshipExperienceCapture')][string]$Capture='QaRuntimeCapture',
+      [ValidateSet('QaRuntimeCapture','QaPerformanceCapture','RelationshipExperienceCapture','LocalizationRuntimeCapture')][string]$Capture='QaRuntimeCapture',
       [switch]$GameView,[switch]$Hotspots,[string]$Scenario="",[switch]$PlayerLoop,[ValidateRange(0,300)][int]$SampleSeconds=0)
 $ErrorActionPreference='Stop'
 $src=(Resolve-Path "$PSScriptRoot/../..").Path.TrimEnd('\')
@@ -23,6 +23,7 @@ New-Item -ItemType Directory -Force $outputPath | Out-Null
 $old=$env:PCSHOP_QA_RESULTS;$env:PCSHOP_QA_RESULTS=$outputPath
 $arguments=@('-projectPath',('"'+$dst+'"'),'-executeMethod',($Capture+'.Run'),'-logFile',('"'+$outputPath+'/unity.log"'))
 if(!$GameView){$arguments=@('-batchmode')+$arguments}
+if($Capture -eq 'LocalizationRuntimeCapture'){$arguments+='-force-d3d11'}
 if($Hotspots){$arguments+='-pcshop-perf-hotspots'}
 if($PlayerLoop){$arguments+='-pcshop-perf-playerloop'}
 if($SampleSeconds -gt 0){$arguments+=@('-pcshop-perf-seconds',"$SampleSeconds")}

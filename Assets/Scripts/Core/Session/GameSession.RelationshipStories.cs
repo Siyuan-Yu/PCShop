@@ -93,26 +93,30 @@ namespace PCShopSell.Core.Session
             return reply;
         }
 
-        public (string text, long start) PrepareRelationshipStoryInvitation(string personId, bool remote)
+        public (string text, long start) PrepareRelationshipStoryInvitation(string personId, bool remote,
+            Func<string, FormattableString, string> render = null)
         {
             if (GetRelationshipStoryStep(personId, remote) != RelationshipStoryStep.Invite)
                 return ("这次约见还没准备好。", -1);
-            return BuildRelationshipStoryInvitation(RelationshipStoryCatalog.For(personId));
+            var (text, start, template) = BuildRelationshipStoryInvitation(RelationshipStoryCatalog.For(personId));
+            return (render?.Invoke(text, template) ?? text, start);
         }
 
-        private (string text, long start) BuildRelationshipStoryInvitation(RelationshipStory story)
+        private (string text, long start, FormattableString template) BuildRelationshipStoryInvitation(RelationshipStory story)
         {
             var definition = CityLifeCatalog.Activity(story.ActivityId);
-            if (definition == null || !City.HasPlace(definition.VenueId)) return ("暂时找不到合适的场所。", -1);
+            if (definition == null || !City.HasPlace(definition.VenueId)) return ("暂时找不到合适的场所。", -1, null);
             long earliest = Clock.Now.TotalMinutes + 60;
             long start = FindCityActivityStartAt(definition.Id, story.PersonId, earliest, null, out _,
                 candidate => candidate % 1440 >= 8 * 60 && candidate % 1440 + definition.Minutes <= 23 * 60);
-            if (start < 0) return ("最近的班次和日程碰不上。等排班空下来再约吧。", -1);
+            if (start < 0) return ("最近的班次和日程碰不上。等排班空下来再约吧。", -1, null);
             var venue = City.GetPlace(definition.VenueId);
-            return ($"{story.Invitation}\n\n{new GameTimestamp(start)} · {venue.Name}\n费用约 {VenuePriceRange(definition)}，到场开始后支付。", start);
+            FormattableString text = $"{story.Invitation}\n\n{new GameTimestamp(start)} · {venue.Name}\n费用约 {VenuePriceRange(definition)}，到场开始后支付。";
+            return (text.ToString(), start, text);
         }
 
-        public string AcceptRelationshipStoryInvitation(string personId, long start, bool remote)
+        public string AcceptRelationshipStoryInvitation(string personId, long start, bool remote,
+            Func<string, FormattableString, string> render = null)
         {
             if (GetRelationshipStoryStep(personId, remote) != RelationshipStoryStep.Invite)
                 return "这次约见的情况已经变了。";
@@ -126,7 +130,8 @@ namespace PCShopSell.Core.Session
             progress.OutingAnswer = 0;
             progress.InvitationAnswered = true;
             progress.MissedAppointment = false;
-            return $"已加入日程 · {new GameTimestamp(start)} · {City.GetPlace(activity.VenueId).Name}";
+            FormattableString text = $"已加入日程 · {new GameTimestamp(start)} · {City.GetPlace(activity.VenueId).Name}";
+            return render?.Invoke(text.ToString(), text) ?? text.ToString();
         }
 
         public void DeferRelationshipStoryInvitation(string personId)
@@ -147,13 +152,16 @@ namespace PCShopSell.Core.Session
                 string personId = story.PersonId;
                 if (!_relationshipStories.TryGetValue(personId, out var progress) || progress.InvitationAnswered
                     || GetRelationshipStoryStep(personId, remote: true) != RelationshipStoryStep.Invite) continue;
-                var (text, start) = BuildRelationshipStoryInvitation(story);
+                var (text, start, template) = BuildRelationshipStoryInvitation(story);
                 if (start < 0) continue;
+                FormattableString title = $"{CityPerson(personId).Name}约你见面";
                 Raise(new EventDef
                 {
                     Id = RelationshipInvitationPrefix + personId,
-                    Title = CityPerson(personId).Name + "约你见面",
+                    Title = title.ToString(),
+                    TitleTemplate = title,
                     Body = text,
+                    BodyTemplate = template,
                     Cg = new EventCgFrame("event_phone_message", personId: personId),
                     Choices =
                     {

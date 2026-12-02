@@ -80,7 +80,9 @@ namespace PCShopSell.Core.Session
             var wage=EmployeeNextShiftWage(e);
             return wage+Money.FromCents((long)Math.Round((decimal)wage.Cents*Math.Max(0,ShiftMinutes(start,end)-600)/300m,0,MidpointRounding.AwayFromZero));
         }
-        public string EmployeePaySummary(Employee e)
+        public string EmployeePaySummary(Employee e) => EmployeePaySummary(e, null);
+
+        public string EmployeePaySummary(Employee e, Func<string, FormattableString, string> render)
         {
             var schedule = e.Schedule ?? new EmployeeSchedule();
             int start = schedule.PendingAt >= 0 ? schedule.PendingStart : e.ShiftStart;
@@ -89,11 +91,22 @@ namespace PCShopSell.Core.Session
             int overtime = Math.Max(0, duration - 600);
             var total = EstimateShiftPay(e, start, end);
             var current = _employeePayroll.LastOrDefault(p => p.EmployeeId == e.Id);
-            string hours = $"{duration / 60.0:0.##} 小时" + (overtime > 0 ? $"（含加班 {overtime / 60.0:0.##} 小时）" : "");
-            string pay = $"预计工资 {total}" + (overtime > 0 ? $"（含加班费 {total - EmployeeNextShiftWage(e)}）" : "");
-            return $"{start / 60:00}:{start % 60:00}—{(end < start ? "次日" : "")}{end / 60:00}:{end % 60:00} · {hours} · {pay}"
-                + (schedule.PendingAt >= 0 ? "\n新日常排班从下一班生效，当前班次保留。" : "")
-                + (current == null ? "" : $"\n工资记录 · 基础工资 {Money.FromCents(current.DailyCents)}（{(current.BasePaid ? "已付" : "待付")}） · 加班费 {Money.FromCents(current.OvertimeCents)}，已付 {Money.FromCents(current.Shops.Sum(x => x.PaidOvertimeCents))}");
+            string hours = PresentText(render, (FormattableString)$"{duration / 60.0:0.##} 小时");
+            string pay = PresentText(render, (FormattableString)$"预计工资 {total}");
+            if (overtime > 0)
+            {
+                hours += PresentText(render, (FormattableString)$"（含加班 {overtime / 60.0:0.##} 小时）");
+                pay += PresentText(render, (FormattableString)$"（含加班费 {total - EmployeeNextShiftWage(e)}）");
+            }
+            string next = end < start ? PresentText(render, "次日") : "";
+            string summary = $"{start / 60:00}:{start % 60:00}—{next}{end / 60:00}:{end % 60:00} · {hours} · {pay}";
+            if (schedule.PendingAt >= 0) summary += "\n" + PresentText(render, "新日常排班从下一班生效，当前班次保留。");
+            if (current != null)
+            {
+                var paid = Money.FromCents(current.Shops.Sum(x => x.PaidOvertimeCents));
+                summary += "\n" + PresentText(render, (FormattableString)$"工资记录 · 基础工资 {Money.FromCents(current.DailyCents)}（{(current.BasePaid ? "已付" : "待付")}） · 加班费 {Money.FromCents(current.OvertimeCents)}，已付 {paid}");
+            }
+            return summary;
         }
         private void PrepareEmployeeShift(Employee e,long at)
         {

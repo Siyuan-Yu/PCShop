@@ -347,7 +347,13 @@ namespace PCShopSell.Core.Session
                     : raceAid ? "答应陪同前往" + City.GetPlace(def.VenueId).Name
                     : "约好到" + City.GetPlace(def.VenueId).Name + "参加" + def.Name + "；此时仅预约，尚未消费或完成活动。");
             if (!raceAid && (sourceId == null || !sourceId.StartsWith("walk-in:", StringComparison.Ordinal)))
-                Say("预约成立："+def.Name+"，请按日程实际前往。预计费用 "+VenuePriceRange(def)+(IsOwnedVenue(City.GetPlace(def.VenueId))?"（老板自用免费）。":"，到场开始时支付。"));
+            {
+                string estimate = VenuePriceRange(def);
+                if (IsOwnedVenue(venue))
+                    SayFormatted($"预约成立：{def.Name}，请按日程实际前往。预计费用 {estimate}（老板自用免费）。");
+                else
+                    SayFormatted($"预约成立：{def.Name}，请按日程实际前往。预计费用 {estimate}，到场开始时支付。");
+            }
             return activity;
         }
         public bool GoToCityActivity(string id)

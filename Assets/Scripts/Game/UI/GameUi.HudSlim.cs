@@ -213,11 +213,16 @@ namespace PCShopSell.Game.UI
                 caption.Key.text = GameText.Translate(caption.Value);
             }
             _pauseLabel.font = Ui.Font;
+            RefreshHudTimeControls();
             _hudHunger.font = _hudHealth.font = _hudStress.font = _hudFame.font = _hudEnergy.font = _placeText.font = _hudShopState.font = Ui.Font;
             _hintText.font = Ui.Font;
             _cashCaption.font = Ui.Font;
             _cashCaption.text = GameText.Translate("可用现金");
             _dateText.font = _timeWeatherText.font = Ui.Font;
+            foreach (var menu in _shortcutMenus) menu.Stamp = null;
+            RefreshShortcutMenus();
+            _hudBackpackLoad.font = Ui.Font;
+            _shownBackpackLoad = (-1, -1);
             UpdateHudFoldCaption();
         }
 
@@ -319,7 +324,7 @@ namespace PCShopSell.Game.UI
             if (_shownBackpackLoad == load) return;
             _shownBackpackLoad = load;
             _hudBackpackLoad.color = load.CarriedKg > load.CarryLimitKg ? Ui.Warn : Ui.Dim;
-            _hudBackpackLoad.text = $"{load.CarriedKg:0.##}/{load.CarryLimitKg:0.##} 千克";
+            _hudBackpackLoad.text = GameText.Format("{0:0.##}/{1:0.##} 千克", load.CarriedKg, load.CarryLimitKg);
         }
 
         private void ToggleHudFunctions()

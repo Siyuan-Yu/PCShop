@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Game.Runtime;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
@@ -68,14 +69,14 @@ namespace PCShopSell.Game.UI
                 product = cell;
             }
             ItemPortrait(product, itemKey);
-            string sub = head ?? (registered ? detail : "每件 " + kg.ToString("0.###") + " 千克");
+            string sub = head ?? (registered ? detail : GameText.Format("每件 {0:0.###} 千克", kg));
             if (!string.IsNullOrEmpty(detail) && (!registered || head != null)) sub += " · " + detail;
-            if (string.IsNullOrEmpty(sub) && registered) sub = "登记为已购资产，不占背包或货车空间";
+            if (string.IsNullOrEmpty(sub) && registered) sub = GameText.Translate("登记为已购资产，不占背包或货车空间");
             var label = Ui.Label(product, name + "\n" + Ui.SecondaryText(sub), Ui.BodyTextSize, TextAnchor.MiddleLeft);
             label.lineSpacing = 1f;
             string tip = hoverText ?? (name + "\n" + sub);
             if (inspectButton == null) label.Tip(tip);
-            else inspectButton.Tip(tip + "\n左键查看商品详情");
+            else inspectButton.Tip(tip + "\n" + GameText.Translate("左键查看商品详情"));
             label.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
         }

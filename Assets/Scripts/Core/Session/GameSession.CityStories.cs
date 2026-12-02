@@ -426,7 +426,9 @@ namespace PCShopSell.Core.Session
             var a=ScheduleCityActivity(definitionId,new[]{personId},start,false,source);
             if(a!=null&&hostedByPerson)a.HostId=personId;
             if (a != null && playerTreat) a.PlayerTreat = true;
-            return a==null?"预约未成立，请在日程选择可用时段；尚未消费或增加关系。":"已和"+(CityPerson(personId)?.Name??"同行者")+"约在"+new GameTimestamp(start)+"到"+City.GetPlace(a.VenueId).Name+"见面。请从城市日程实际前往，到场后按活动阶段结算。";
+            if (a == null) return "预约未成立，请在日程选择可用时段；尚未消费或增加关系。";
+            string name = CityPerson(personId)?.Name ?? "同行者";
+            return PresentText(NoticeRenderer, (FormattableString)$"已和{name}约在{new GameTimestamp(start)}到{City.GetPlace(a.VenueId).Name}见面。请从城市日程实际前往，到场后按活动阶段结算。");
         }
         internal string OfferCityReferralContract(string source,string client,int count,bool discount)
         {
@@ -494,16 +496,18 @@ namespace PCShopSell.Core.Session
                 if (ReferralShopFor(quote) != shop || _cityReferrals.Any(offer => offer.Id == quote.Id)) return "这笔报价已失效。";
                 quote.Discount = discount;
                 _cityReferrals.Add(quote);
-                return $"已记录{quote.ProductName} ×{count}，报价 {quote.Total}。可以在{ShopTitle(shop)}的订单页或城市履历确认接单。";
+                return PresentText(NoticeRenderer, (FormattableString)$"已记录{quote.ProductName} ×{count}，报价 {quote.Total}。可以在{ShopTitle(shop)}的订单页或城市履历确认接单。");
             }
             quote.Discount = true;
-            string discounted = quote.Total.ToString();
+            Money discounted = quote.Total;
             quote.Discount = false;
-            string terms = $"确认后 {IndustryReferralDays(shop, count)} 天内交付"
-                + (count == 1 ? "。" : "，保证金 5%，全数交付奖励 3%。");
-            return ShopEventScene(template, shop, $"{quote.Client}想向{ShopTitle(shop)}订购{quote.ProductName} ×{count}。{terms}",
-                Choose($"报{(count == 1 ? "七折熟客价" : "九五折合作价")} · {discounted}", _ => Record(true)),
-                Choose($"按正常价 · {quote.Total}", _ => Record(false)),
+            int days = IndustryReferralDays(shop, count);
+            FormattableString terms = count == 1 ? (FormattableString)$"确认后 {days} 天内交付。"
+                : $"确认后 {days} 天内交付，保证金 5%，全数交付奖励 3%。";
+            FormattableString discountQuote = count == 1 ? (FormattableString)$"报七折熟客价 · {discounted}" : $"报九五折合作价 · {discounted}";
+            return FormattedShopEventScene(template, shop, $"{quote.Client}想向{ShopTitle(shop)}订购{quote.ProductName} ×{count}。{terms}",
+                ChooseFormatted(discountQuote, _ => Record(true)),
+                ChooseFormatted($"按正常价 · {quote.Total}", _ => Record(false)),
                 Choose("这单暂时接不了", _ => "你婉拒了这笔订单。"));
         }
 

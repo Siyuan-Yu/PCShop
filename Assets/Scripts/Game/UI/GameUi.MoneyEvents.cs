@@ -1,6 +1,7 @@
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -19,7 +20,9 @@ namespace PCShopSell.Game.UI
                 else
                     Ui.Size(Ui.Button(row, ticket.ProgressPercent > 0 ? "继续刮" : "刮开", () => OpenEventScratch(w), 17), 108, 38);
             }
-            Line(w.Content, "住院保障 · " + (S.HasHospitalCoverage ? "有效至 " + new GameTimestamp(S.HospitalPolicyUntil) + " · 报销80%，不封顶" : "未生效或已到期"), 17);
+            Line(w.Content, S.HasHospitalCoverage
+                ? GameText.Render(null, $"住院保障 · 有效至 {new GameTimestamp(S.HospitalPolicyUntil)} · 报销80%，不封顶")
+                : GameText.Translate("住院保障 · 未生效或已到期"), 17);
             if (S.HospitalPolicyUntil > 0)
             {
                 var row = Ui.Row(w.Content, 38, 8); Ui.Size(Ui.Label(row, "年度保费¥3,000 · 自行续费", 17), -1, 38, 1);

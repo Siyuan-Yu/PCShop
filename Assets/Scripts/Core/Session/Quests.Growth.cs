@@ -150,7 +150,8 @@ namespace PCShopSell.Core.Session
                 if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
                 else Flags.Add(QuestCompletionNoticePrefix + quest.Id);
             }
-            Say($"任务完成「{quest.Title}」，奖励 {quest.RewardText(this)}。");
+            string reward = quest.RewardText(this, formatCash: cash => PresentText(NoticeRenderer, (FormattableString)$"现金 {cash}"));
+            SayFormatted($"任务完成「{quest.Title}」，奖励 {reward}。");
             return true;
         }
 

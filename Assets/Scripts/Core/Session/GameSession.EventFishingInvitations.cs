@@ -19,7 +19,8 @@ namespace PCShopSell.Core.Session
             int perPerson = number == 59 ? 800 : 1800;
             string body = number == 59 ? "邵安约周末到青湾垂钓场，实际选择钓位、鱼饵和提竿方式。钓具体验 120 分钟，双人共 ¥1,600，默认各付 ¥800。鱼获可以留作食材、出售、放生或送给同行者。"
                 : "乔松约你到青湾垂钓场，湖畔钓叙 180 分钟，双人共 ¥3,600，默认各付 ¥1,800。可以选择安静陪钓、请教园艺、听往事或到远处钓位，效果各不相同。";
-            body += start < 0 ? "\n暂时约不上，可以改天。" : "\n时间：" + new GameTimestamp(start);
+            FormattableString copy = start < 0 ? (FormattableString)$"{body}\n暂时约不上，可以改天。"
+                : $"{body}\n时间：{new GameTimestamp(start)}";
             string Book(GameSession s, bool treat)
             {
                 var activity = s.ScheduleCityActivity(definition, new[] { person }, start, sourceId: "fishing-invitation:" + number + ":" + s._nextCityActivity);
@@ -27,10 +28,12 @@ namespace PCShopSell.Core.Session
                 activity.HostId = person; activity.PlayerTreat = treat; activity.ServiceConfirmed = true; activity.ServiceChoice = 0;
                 return "约好了，时间和地点已记到日程。到场开始时再付。";
             }
-            return EventScene(template, body,
-                Choose($"确认赴约 · 我付 ¥{perPerson:N0}", s => Book(s, false), _ => start >= 0, "没有可赴约时段"),
-                Choose($"这次我请 · ¥{perPerson * 2:N0}", s => Book(s, true), _ => start >= 0, "没有可赴约时段"),
+            var scene = EventScene(template, copy.ToString(),
+                ChooseFormatted($"确认赴约 · 我付 ¥{perPerson:N0}", s => Book(s, false), _ => start >= 0, "没有可赴约时段"),
+                ChooseFormatted($"这次我请 · ¥{perPerson * 2:N0}", s => Book(s, true), _ => start >= 0, "没有可赴约时段"),
                 Choose("改天再约", _ => "本次不预约，不扣钱或交情。"), Choose("这次不参加", _ => "你婉拒了，之后仍可再约。"));
+            scene.BodyTemplate = copy;
+            return scene;
         }
         private string FishingInvitationChoiceReply(CityActivity activity, int choice)
         {

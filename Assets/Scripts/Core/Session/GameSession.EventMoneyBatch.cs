@@ -131,9 +131,12 @@ namespace PCShopSell.Core.Session
             {
                 var b = _eventBills.First(b => !b.Settled && (n == 101 ? b.Kind == "utilities" : b.Kind.StartsWith("rent-", StringComparison.Ordinal)) && BillOverpayment(b) > 0);
                 string place = City.HasPlace(b.PropertyId) ? City.GetPlace(b.PropertyId).Name : b.PropertyId;
-                return EventScene(template, place + "在" + new GameDate(b.Day) + "的账单已核实多付" + Money.FromCents(BillOverpayment(b)) + "。",
+                FormattableString body = $"{place}在{new GameDate(b.Day)}的账单已核实多付{Money.FromCents(BillOverpayment(b))}。";
+                var scene = EventScene(template, body.ToString(),
                     Choose("退回原款", _ => SettleEventBill(b.Id, false) ? "已按实际多付款退回，账单已结清。" : "这笔差额已处理。"),
                     Choose("抵扣下期账单", _ => SettleEventBill(b.Id, true) ? "已记入本处账单抵扣，下期实际少扣。" : "暂不能抵扣，请查看原租约。"), Choose("稍后处理", _ => "待退款仍保留，可从经营待办处理。"));
+                scene.BodyTemplate = body;
+                return scene;
             }
             if (n == 103)
                 return EventScene(template, "刮刮乐 ¥200 一张，买完自己刮，当场开奖。80%未中、12%中¥200、7%中¥1,000、1%中¥10,000。",
@@ -141,23 +144,28 @@ namespace PCShopSell.Core.Session
                     Choose("不买", _ => "没有消费。"));
             if (n == 106)
                 return EventScene(template, "住院保障¥3,000/年。保障期内入院，报销实际住院费用80%；不限次数，没有单次或累计上限。门诊不在保障内。",
-                    Choose(HasHospitalCoverage ? "续保一年 · ¥3,000" : "投保一年 · ¥3,000", _ => BuyHospitalPolicy() ? "保障已生效，有效至" + new GameTimestamp(_hospitalPolicyUntil) + "，到期需自行续费。" : "现金不足，未投保。"),
+                    Choose(HasHospitalCoverage ? "续保一年 · ¥3,000" : "投保一年 · ¥3,000", _ => BuyHospitalPolicy()
+                        ? PresentText(NoticeRenderer, (FormattableString)$"保障已生效，有效至{new GameTimestamp(_hospitalPolicyUntil)}，到期需自行续费。")
+                        : "现金不足，未投保。"),
                     ViewEventDetails("查看条款",
                         "一次投保保障360天。有效期内入院按实际住院费用报销80%，不封顶，门诊费用不报销。到期后保障结束，不会自动扣款。提前续保从原到期日接续。"),
                     Choose("暂不购买", _ => "没有扣款。"));
             if (n == 107)
             {
-                string attributes = EventScript.AttributeHint(("智力", Player.Intelligence));
+                FormattableString investigation = $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n结果看智力（当前智力 {Player.Intelligence:0.#}）。";
+                var details = ViewEventDetails("核验风险和约定", investigation.ToString());
+                details.DetailsTemplate = investigation;
                 return EventScene(template, "朋友来电，说手头有笔私人投资，问你要不要跟一份。投 ¥10,000，30 天后结算。做成共收回 ¥20,000，失败则本金全亏。",
-                    ViewEventDetails("核验风险和约定",
-                        $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n"
-                        + "成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n结果" + attributes + "。"),
-                    Choose("投入 ¥10,000 · " + attributes, _ => StartPrivateInvestment() ? "投资已登记，30 天后结算。" : "现金不足或已有待到期投资。"),
+                    details,
+                    ChooseFormatted($"投入 ¥10,000 · 看智力（当前智力 {Player.Intelligence:0.#}）", _ =>
+                        StartPrivateInvestment() ? "投资已登记，30 天后结算。" : "现金不足或已有待到期投资。"),
                     Choose("不参与", _ => "本次未投入。"));
             }
+            var items = EventIdleItems.Select(item => (FormattableString)$"{item.Name} ×{item.Count} · 回收单价 {item.Price}").ToArray();
+            var resale = ViewEventDetails("查看可卖的闲置", string.Join("\n", items.Select(item => item.ToString())));
+            resale.DetailsTemplate = $"{items}";
             return EventScene(template, "身上有用不着的旧物。可以带去青湾旧物市场问问价，再决定卖多少。",
-                ViewEventDetails("查看可卖的闲置", string.Join("\n", EventIdleItems.Select(item =>
-                    $"{item.Name} ×{item.Count} · 回收单价 {item.Price}"))),
+                resale,
                 Choose("记下出售安排", _ => { Flags.Add("event-idle-sale"); return "已记下出售安排，到青湾旧物市场交货后收款。"; }),
                 Choose("先留着", _ => "物品原样保留，没有收入。"));
         }

@@ -16,7 +16,7 @@ namespace PCShopSell.Game.UI
         {
             var badge = Ui.Size(Ui.Panel(parent, "PropertyTenure", owned ? PropertyOwnedColor : PropertyRentedColor), 60, 36);
             badge.raycastTarget = false;
-            Ui.Label(badge.transform, owned ? "已购" : "已租", 15, TextAnchor.MiddleCenter).rectTransform.Fill(6);
+            Ui.Label(badge.transform, GameText.Translate(owned ? "已购" : "已租"), 15, TextAnchor.MiddleCenter).rectTransform.Fill(6);
         }
 
         private int _assetPropertyListTab;
@@ -36,10 +36,10 @@ namespace PCShopSell.Game.UI
             if (!places.Any(place => place.Id == _assetPropertyId)) _assetPropertyId = null;
 
             var summary = Ui.Row(w.Content, 34, 8);
-            Ui.Size(Ui.Label(summary, $"我的{type}位置 · 已购 {owned.Length} 处 · 已租 {rented.Length} 处",
+            Ui.Size(Ui.Label(summary, GameText.Format("我的{0}位置 · 已购 {1} 处 · 已租 {2} 处", GameText.Translate(type), owned.Length, rented.Length),
                 22, TextAnchor.MiddleLeft, Ui.Accent), 0, 34, 1);
             if (!residential)
-                Ui.Size(Ui.Button(summary, "全部商铺经营收支", () => OpenAssetFinance(), 16), 168, 34);
+                Ui.Size(Ui.Button(summary, GameText.Translate("全部商铺经营收支"), () => OpenAssetFinance(), 16), 240, 34);
             var navigation = Ui.Row(w.Content, 36, 6);
             var stage = Ui.Size(Ui.Rect(w.Content, "PropertyCity"), -1, 609);
             var mapArea = Ui.Rect(stage, "CityMap");
@@ -69,7 +69,7 @@ namespace PCShopSell.Game.UI
             var regionButtons = new List<(string id, Button button)>();
             void AddRegion(LayoutAgencyDistrictData district)
             {
-                var button = Ui.Size(Ui.Button(navigation, district?.name ?? "全城", () =>
+                var button = Ui.Size(Ui.Button(navigation, GameText.Translate(district?.name ?? "全城"), () =>
                 {
                     _assetMapDistrict = district?.id;
                     view.FrameAssetRegion(district);
@@ -129,7 +129,7 @@ namespace PCShopSell.Game.UI
                 var headLayout = head.GetComponent<HorizontalLayoutGroup>();
                 headLayout.childAlignment = TextAnchor.UpperLeft;
                 headLayout.childForceExpandHeight = false;
-                var name = Ui.Size(Ui.Label(head, NameWithoutStreetPrefix(AssetPropertyName(place), street), 19,
+                var name = Ui.Size(Ui.Label(head, NameWithoutStreetPrefix(AssetPropertyName(place), GameText.Translate(street)), 19,
                     TextAnchor.MiddleLeft, Ui.Accent), 0, -1, 1);
                 name.fontStyle = FontStyle.Bold;
                 name.supportRichText = false;
@@ -138,27 +138,27 @@ namespace PCShopSell.Game.UI
                 var address = Ui.Row(popup, -1, 6);
                 address.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 LeaseBadge(address, mine);
-                Ui.Size(Ui.Label(address, street + " · " + AssetUseStatus(place, mine), 14), 0, -1, 1);
+                Ui.Size(Ui.Label(address, GameText.Translate(street) + " · " + AssetUseStatus(place, mine), 14), 0, -1, 1);
                 if (mine)
                 {
                     var property = S.PropertyAt(place.Id);
                     var value = place == S.Home ? S.HomePurchasePrice : S.PropertyMarketValue(property);
-                    Line(popup, "当前估值 " + value, 16);
-                    Line(popup, property?.AskingRentCents > 0 ? "挂牌周租 " + Money.FromCents(property.AskingRentCents)
-                        : "每周应收 " + S.PropertyRentReceivable(property), 16);
+                    Line(popup, GameText.Format("当前估值 {0}", value), 16);
+                    Line(popup, property?.AskingRentCents > 0 ? GameText.Format("挂牌周租 {0}", Money.FromCents(property.AskingRentCents))
+                        : GameText.Format("每周应收 {0}", S.PropertyRentReceivable(property)), 16);
                 }
                 else
                 {
-                    Line(popup, "签约周租 " + Money.FromCents(AssetLeasedRent(place)), 16);
-                    Line(popup, "当前新租参考 " + S.PropertyReferenceRent(place), 16, Ui.Dim);
+                    Line(popup, GameText.Format("签约周租 {0}", Money.FromCents(AssetLeasedRent(place))), 16);
+                    Line(popup, GameText.Format("当前新租参考 {0}", S.PropertyReferenceRent(place)), 16, Ui.Dim);
                 }
                 if (residential) BuildResidencePropertyActions(popup, place, w, showTravel: true);
                 var actions = Ui.Row(popup, 35, 5);
                 if (mine && S.PropertyAt(place.Id) != null)
-                    Ui.Size(Ui.Button(actions, "出租管理", () => OpenOwnedPropertyRental(place, w), 15), 0, 35, 1);
+                    Ui.Size(Ui.Button(actions, GameText.Translate("出租管理"), () => OpenOwnedPropertyRental(place, w), 15), 0, 35, 1);
                 if (!residential && (S.ShopAt(place) != null || S.VentureAt(place.Id) != null))
-                    Ui.Size(Ui.Button(actions, "经营收支", () => OpenAssetFinance(place.Id), 15), 0, 35, 1);
-                Ui.Size(Ui.Button(actions, "前往所属中介", () => GoToPropertyAgency(place), 15), 0, 35, 1);
+                    Ui.Size(Ui.Button(actions, GameText.Translate("经营收支"), () => OpenAssetFinance(place.Id), 15), 0, 35, 1);
+                Ui.Size(Ui.Button(actions, GameText.Translate("前往所属中介"), () => GoToPropertyAgency(place), 15), 0, 35, 1);
                 popup.gameObject.SetActive(true);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(popup);
                 RefreshMapOverlay();
@@ -168,19 +168,19 @@ namespace PCShopSell.Game.UI
             {
                 Ui.Clear(detail);
                 listButtons.Clear();
-                Line(detail, "我的" + type, 21, Ui.Accent);
+                Line(detail, GameText.Translate(residential ? "我的住宅" : "我的商铺"), 21, Ui.Accent);
                 var tabs = Ui.Row(detail, 36, 5);
-                Ui.Size(Ui.Button(tabs, "已购 · " + owned.Length, () => { _assetPropertyListTab = 0; RenderSide(); },
+                Ui.Size(Ui.Button(tabs, GameText.Format("已购 · {0}", owned.Length), () => { _assetPropertyListTab = 0; RenderSide(); },
                     16, Ui.SelectedButton(_assetPropertyListTab == 0)), 0, 36, 1);
-                Ui.Size(Ui.Button(tabs, "已租 · " + rented.Length, () => { _assetPropertyListTab = 1; RenderSide(); },
+                Ui.Size(Ui.Button(tabs, GameText.Format("已租 · {0}", rented.Length), () => { _assetPropertyListTab = 1; RenderSide(); },
                     16, Ui.SelectedButton(_assetPropertyListTab == 1)), 0, 36, 1);
                 bool mine = _assetPropertyListTab == 0;
                 var rows = mine ? owned : rented;
                 long rent = rows.Sum(place => mine ? S.PropertyRentReceivable(S.PropertyAt(place.Id)).Cents : AssetLeasedRent(place));
-                Line(detail, (mine ? "每周应收 " : "每周应付 ") + Money.FromCents(rent), 18, Ui.Accent);
-                Line(detail, "单击查看 · 双击定位", 14, Ui.Dim);
+                Line(detail, GameText.Format(mine ? "每周应收 {0}" : "每周应付 {0}", Money.FromCents(rent)), 18, Ui.Accent);
+                Line(detail, GameText.Translate("单击查看 · 双击定位"), 14, Ui.Dim);
                 var list = Ui.Scroll(detail, 459);
-                if (rows.Length == 0) Line(list, (mine ? "暂无已购" : "暂无已租") + type, 17, Ui.Dim);
+                if (rows.Length == 0) Line(list, GameText.Format(mine ? "暂无已购{0}" : "暂无已租{0}", GameText.Translate(type)), 17, Ui.Dim);
                 foreach (var place in rows)
                 {
                     var row = Ui.Row(list, 54, 5);
@@ -247,7 +247,7 @@ namespace PCShopSell.Game.UI
                         rect.anchoredPosition = new Vector2(0, nearTop ? -5 : 5);
                     }
                     button.onClick.AddListener(() => ShowInfo(place));
-                    button.Tip(AssetPropertyName(place) + " · " + (mine ? "已购" : "已租"));
+                    button.Tip(AssetPropertyName(place) + " · " + GameText.Translate(mine ? "已购" : "已租"));
                 }
                 PositionPopup();
             }
@@ -268,12 +268,12 @@ namespace PCShopSell.Game.UI
                 }
             }
             _assetFocusProperty = false;
-            var legend = Ui.Label(stage, Ui.Emphasize("■", PropertyOwnedColor) + " 已购     "
-                + Ui.Emphasize("●", PropertyRentedColor) + " 已租     滚轮缩放 · 拖动查看 · 点击标记或建筑查看详情", 15);
+            var legend = Ui.Label(stage, GameText.Format("{0} 已购     {1} 已租     滚轮缩放 · 拖动查看 · 点击标记或建筑查看详情",
+                Ui.Emphasize("■", PropertyOwnedColor), Ui.Emphasize("●", PropertyRentedColor)), 15);
             legend.rectTransform.Anchor(0, 0, 1, 0, 0, 0, 318, -25);
         }
 
-        private string AssetPropertyName(Place place) => S.ShopAt(place.Id) is OwnedShop shop ? S.ShopTitle(shop) : place.Name;
+        private string AssetPropertyName(Place place) => S.ShopAt(place.Id) is OwnedShop shop ? S.ShopTitle(shop, GameText.Render) : GameText.Translate(place.Name);
 
         private long AssetLeasedRent(Place place)
         {
@@ -283,8 +283,8 @@ namespace PCShopSell.Game.UI
             return S.PendingLease?.PlaceId == place.Id ? S.PendingLease.Rent.Cents : 0;
         }
 
-        private string AssetUseStatus(Place place, bool mine) => mine ? OwnedPropertyStatus(place)
+        private string AssetUseStatus(Place place, bool mine) => GameText.Translate(mine ? OwnedPropertyStatus(place)
             : place.Kind == PlaceKind.Home ? (place == S.Home ? "主住所" : "可入住")
-            : S.PendingLease?.PlaceId == place.Id ? "待交房" : "经营";
+            : S.PendingLease?.PlaceId == place.Id ? "待交房" : "经营");
     }
 }

@@ -80,9 +80,12 @@ namespace PCShopSell.Core.Session
                     CityPersonState(r.PersonId).VisitId = t.Id;
                     return "已邀请这位老顾客回店，按实际到店、挑选和结账处理。";
                 }
-                return ShopIllustratedEvent(template, shop, (CityPerson(r.PersonId)?.Name ?? r.PersonId) + "曾买过" + r.Product + "，想再来看看。",
+                FormattableString body = $"{CityPerson(r.PersonId)?.Name ?? r.PersonId}曾买过{r.Product}，想再来看看。";
+                var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                     new EventCgFrame("regulars_visit", personId: r.PersonId),
-                    Choose("推荐现货 · " + product.Name, _ => Invite(true)), Choose("请他到店慢慢选", _ => Invite(false)), Choose("下次再来", _ => { r.ReturnInvited = true; return "这次没有安排到店。"; }));
+                    ChooseFormatted($"推荐现货 · {product.Name}", _ => Invite(true)), Choose("请他到店慢慢选", _ => Invite(false)), Choose("下次再来", _ => { r.ReturnInvited = true; return "这次没有安排到店。"; }));
+                scene.BodyTemplate = body;
+                return scene;
             }
             if (n == 92) return BindFlashSale(template);
             if (n == 93)
@@ -95,14 +98,20 @@ namespace PCShopSell.Core.Session
                     if (a == null) return "骑手当前无法前来，未安排。";
                     a.ServiceConfirmed = true; a.ServiceChoice = 0; return water ? "已约骑手来店门边歇脚喝水，实际相处20分钟后增加交情。" : "已约骑手来歇脚20分钟；没有充电或额外收入。";
                 }
-                return ShopEventScene(template, shop, ShopTitle(shop) + "门口停下一辆车。骑手摘下头盔问：「我坐二十分钟行吗？下一单还没派下来。」", Choose("让他歇会儿", _ => Invite(false)), Choose("招呼他喝水休息", _ => Invite(true)), Choose("这次不方便", _ => "你婉拒了，不扣交情。"));
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}门口停下一辆车。骑手摘下头盔问：「我坐二十分钟行吗？下一单还没派下来。」",
+                    Choose("让他歇会儿", _ => Invite(false)), Choose("招呼他喝水休息", _ => Invite(true)), Choose("这次不方便", _ => "你婉拒了，不扣交情。"));
             }
             if (n == 94)
             {
                 var check = _inspectionFollowups.First(x => ShopAt(x.Key) != null); var shop = ShopAt(check.Key);
                 bool fitted = IsSpecialBusiness(shop) ? SpecialFitGap(shop) == null : !shop.Sim.NotFitted;
-                return ShopEventScene(template, shop, ShopTitle(shop) + "此前有整改记录，将于" + new GameDate(check.Value) + "复查。到时会看店里的设施和进货单。",
-                    ViewEventDetails("查看待整改项", "设施：" + (fitted ? "已配齐" : "尚未配齐") + "；进货单据：" + (shop.Sim.Stock.IsEmpty || HasPurchaseReceipt(shop) ? "无需补充" : "待补充") + "。原复查时间不变。"),
+                string equipment = fitted ? "已配齐" : "尚未配齐";
+                string paperwork = shop.Sim.Stock.IsEmpty || HasPurchaseReceipt(shop) ? "无需补充" : "待补充";
+                FormattableString details = $"设施：{equipment}；进货单据：{paperwork}。原复查时间不变。";
+                var review = ViewEventDetails("查看待整改项", details.ToString());
+                review.DetailsTemplate = details;
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}此前有整改记录，将于{new GameDate(check.Value)}复查。到时会看店里的设施和进货单。",
+                    review,
                     Choose("按原定日期复查", _ => "沿用原复查记录，不重复结算。"));
             }
             if (n == 95)
@@ -111,7 +120,7 @@ namespace PCShopSell.Core.Session
                 string Buy(int count) => PlaceOnlinePartOrder(part, count, shop, HotItemRumorPurchaseLimit)
                     ? "已按实时采购价下单，次日到货。涨价传闻不保证收益。"
                     : "未下单，请检查现金、容量和采购条件。";
-                return ShopEventScene(template, shop,
+                return FormattedShopEventScene(template, shop,
                     $"听说{part.Name}可能涨价。当前网购单价{price}，另计运费。本次限购 {HotItemRumorPurchaseLimit} 件，传闻没有保本承诺。",
                     Choose("少量试单 · 1件", _ => Buy(1)), Choose("备货 · 3件", _ => Buy(3)),
                     new EventChoice { Text = "自选采购数量", OnlinePurchase = (part, shop, HotItemRumorPurchaseLimit) },
@@ -120,7 +129,7 @@ namespace PCShopSell.Core.Session
             if (n == 96)
             {
                 var shop = EventRetailShops().First(s => !HasEventMembership(s));
-                return ShopEventScene(template, shop, ShopTitle(shop) + "可开通会员积分：会员实付累计满¥100积1分，50分抵后续一单¥100。不开储值。",
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}可开通会员积分：会员实付累计满¥100积1分，50分抵后续一单¥100。不开储值。",
                     Choose("开通会员 · ¥600", _ => {
                         if (HasEventMembership(shop) || ShopAt(shop.Place.Id) != shop) return "门店状态已变化或已开通。";
                         if (!Ledger.TryDebit(Clock.Today, "会员开通", Money.FromYuan(600), ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id))) return "现金不足，未开通。";
@@ -134,7 +143,7 @@ namespace PCShopSell.Core.Session
             if (n == 98)
             {
                 var shop = MyShops.First(SubsidyEligible); string flag = SubsidyFlag(shop);
-                return ShopEventScene(template, shop, ShopTitle(shop) + "已满足经营补贴的申请条件。补贴 ¥3,000，交表后三天出结果。",
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}已满足经营补贴的申请条件。补贴 ¥3,000，交表后三天出结果。",
                     Choose("申请经营补贴", _ => { if (!SubsidyEligible(shop)) return "本年度已申请或条件已变化。"; Flags.Add(flag); var t = AddShopTask("subsidy", shop); t.Started = true; t.At = Clock.Now.TotalMinutes + 3 * 1440L; t.Status = "审核中"; return "已申请，三天后按门店状态审核到账。"; }),
                     Choose("暂不申请", _ => "未提交申请。"));
             }
@@ -143,11 +152,15 @@ namespace PCShopSell.Core.Session
                     Choose("挂断电话", _ => "你挂断了，没有财产损失。"),
                     Choose("去银行核实", _ => { var t = new ShopEventTask { Id = "bank-check:" + (++_shopEventSequence), Kind = "bank", ShopId = BankPlaceId, Status = "到柜台核实", Remaining = 5 }; _shopEventTasks.Add(t); return "已记入经营待办，请到银行柜台核实。"; }),
                     Choose("仍转账 · 损失¥5,000", _ => Ledger.TryDebit(Clock.Today, "诈骗损失", Money.FromYuan(5000), "向虚假安全账户转账") ? "已实际损失¥5,000，不保证追回。" : "现金不足，未转账。"));
-            string nextDue = AppLoans.Where(l => !l.Repaid).OrderBy(l => l.DueDay).Select(l => new GameDate(l.DueDay).ToString()).FirstOrDefault() ?? "无待还借款";
-            return EventScene(template, "银行客户经理邀请你了解柜台业务。存款" + BankDeposit + "，借款待还" + AppLoanDebt + "，最近到期：" + nextDue + "。存款月息0.3%。",
+            var nextLoan = AppLoans.Where(l => !l.Repaid).OrderBy(l => l.DueDay).FirstOrDefault();
+            object nextDue = nextLoan == null ? "无待还借款" : (object)new GameDate(nextLoan.DueDay);
+            FormattableString bank = $"银行客户经理邀请你了解柜台业务。存款{BankDeposit}，借款待还{AppLoanDebt}，最近到期：{nextDue}。存款月息0.3%。";
+            var consultation = EventScene(template, bank.ToString(),
                 Choose("预约柜台咨询 · 30分钟", _ => { _shopEventTasks.Add(new ShopEventTask { Id = "bank-advice:" + (++_shopEventSequence), Kind = "bank", ShopId = BankPlaceId, Remaining = 30, Status = "待到柜台咨询" }); return "已加入经营待办，到银行营业时开始，不自动存款或借款。"; }),
                 ViewEventDetails("查看业务说明", "银行柜台可办理存款、取款、借款和还款，存款按月结息。预约咨询后，可在营业时到柜台办理。"),
                 Choose("暂不需要", _ => "没有资金或属性变化。"));
+            consultation.BodyTemplate = bank;
+            return consultation;
         }
         private EventDef BindFlashSale(EventDef template)
         {
@@ -158,19 +171,23 @@ namespace PCShopSell.Core.Session
             {
                 foreach (bool paid in new[] { false, true })
                 {
-                    var choice = Choose(paid ? $"付费推广 · {promotionFee}" : "免费分享", _ => {
-                        if (ShopAt(shop.Place.Id) != shop || !EventShelfProducts(shop).Any(p => p.Id == product.Id) || _eventFlashSales.Any(f => f.ShopId == shop.Place.Id && FlashScheduled(f))) return "商品已售罄或促销已开始。";
-                        if (paid && !Ledger.TryDebit(Clock.Today, "限时推广", promotionFee, product.Name, LedgerAttribution.ForShop(shop.Place.Id))) return "现金不足，未投放。";
+                    var choice = ChooseCg(paid ? $"付费推广 · {promotionFee}" : "免费分享", _ => {
+                        if (ShopAt(shop.Place.Id) != shop || !EventShelfProducts(shop).Any(p => p.Id == product.Id) || _eventFlashSales.Any(f => f.ShopId == shop.Place.Id && FlashScheduled(f)))
+                            return new EventCgResult("商品已售罄或促销已开始。", null);
+                        if (paid && !Ledger.TryDebit(Clock.Today, "限时推广", promotionFee, product.Name, LedgerAttribution.ForShop(shop.Place.Id)))
+                            return new EventCgResult("现金不足，未投放。", null);
                         _eventFlashSales.Add(new EventFlashSale { ShopId = shop.Place.Id, RetailKind = shop.RetailKind, ProductId = product.Id, SignedDay = shop.Lease?.SignedDay ?? -1, Until = Clock.Now.TotalMinutes + 120, Remaining = 5 });
                         _flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = shop.RetailKind, StartDay = Clock.Today.TotalDays, Remaining = paid ? 8 : 2, NextVisit = Clock.Now.TotalMinutes + 1 });
-                        return $"{product.Name}九折 2 小时、最多 5 笔成交，到期恢复价格。推广带来潜在顾客。";
+                        FormattableString result = $"{product.Name}九折 2 小时、最多 5 笔成交，到期恢复价格。推广带来潜在顾客。";
+                        return new EventCgResult(result.ToString(), null, result);
                     }, paid ? s => s.Ledger.CanAfford(promotionFee) : null, "现金不足");
+                    if (paid) choice.TextTemplate = $"付费推广 · {promotionFee}";
                     choice.Selection = (product.Id, product.Name);
                     choices.Add(choice);
                 }
             }
             choices.Add(Choose("暂不促销", _ => "未调整价格。"));
-            var scene = ShopEventScene(template, shop, ShopTitle(shop) + " · 所选商品九折 2 小时，限 5 笔成交。", choices.ToArray());
+            var scene = FormattedShopEventScene(template, shop, $"{ShopTitle(shop)} · 所选商品九折 2 小时，限 5 笔成交。", choices.ToArray());
             scene.SelectionPrompt = "促销商品";
             return scene;
         }

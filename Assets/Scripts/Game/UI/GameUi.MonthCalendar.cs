@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,7 +31,7 @@ namespace PCShopSell.Game.UI
             var monthStart = new GameDate(first);
             var days = CalendarMonthItems(first).ToLookup(i => (int)(i.Entry.Minute / GameTimestamp.MinutesPerDay));
             var navigation = Ui.Row(w.Content, 46, 8);
-            Ui.Size(Ui.Label(navigation, $"<b>{monthStart.Month}月</b>  <size=16>第{monthStart.Year}年</size>", 28), 0, -1, 1)
+            Ui.Size(Ui.Label(navigation, GameText.Format("<b>{0}</b>  <size=16>第{1}年</size>", CalendarMonth(monthStart.Month), monthStart.Year), 28), 0, -1, 1)
                 .name = "CalendarMonthTitle";
             void Select(int day)
             {
@@ -39,10 +40,10 @@ namespace PCShopSell.Game.UI
                 w.Rebuild();
             }
             Ui.Size(Ui.Button(navigation, "‹", () => Select(first - GameDate.DaysPerMonth), 24, Ui.ButtonBg, first > 0), 40, 38)
-                .Tip("上个月").name = "CalendarPreviousMonth";
-            Ui.Size(Ui.Button(navigation, "今天", () => Select(today), 17), 76, 38).name = "CalendarToday";
+                .Tip(GameText.Translate("上个月")).name = "CalendarPreviousMonth";
+            Ui.Size(Ui.Button(navigation, GameText.Translate("今天"), () => Select(today), 17), 76, 38).name = "CalendarToday";
             Ui.Size(Ui.Button(navigation, "›", () => Select(first + GameDate.DaysPerMonth), 24), 40, 38)
-                .Tip("下个月").name = "CalendarNextMonth";
+                .Tip(GameText.Translate("下个月")).name = "CalendarNextMonth";
 
             const int gap = 4, cellHeight = 62, weekdayHeight = 26;
             int offset = (int)monthStart.Weekday;
@@ -51,8 +52,8 @@ namespace PCShopSell.Game.UI
             var month = Ui.Size(Ui.Rect(w.Content, "CalendarMonthGrid"), -1, weekdayHeight + bandsHeight + rows * (cellHeight + gap));
             Ui.VList(month, gap, 0);
             var weekdays = Ui.Row(month, weekdayHeight, gap);
-            foreach (string weekday in new[] { "一", "二", "三", "四", "五", "六", "日" })
-                Ui.Size(Ui.Label(weekdays, weekday, 18, TextAnchor.MiddleCenter, Ui.Dim), 0, weekdayHeight, 1);
+            foreach (GameWeekday weekday in Enum.GetValues(typeof(GameWeekday)))
+                Ui.Size(Ui.Label(weekdays, CalendarWeekday(weekday, true), 18, TextAnchor.MiddleCenter, Ui.Dim), 0, weekdayHeight, 1);
             for (int rowIndex = 0; rowIndex < rows; rowIndex++)
             {
                 int monday = first + rowIndex * 7 - offset;
@@ -61,7 +62,7 @@ namespace PCShopSell.Game.UI
                 {
                     var strip = Ui.Size(Ui.Panel(month, "CompetitionWeek", league.Completed ? Ui.FlatWell : Ui.SelectedButton(true)), -1, 18);
                     strip.raycastTarget = false;
-                    Ui.Label(strip.transform, league.Label + "　" + WeekLabel(league.Round), 15, TextAnchor.MiddleCenter, Ui.TextColor).rectTransform.Fill();
+                    Ui.Label(strip.transform, GameText.Translate(league.Label) + "　" + GameText.Translate(WeekLabel(league.Round)), 15, TextAnchor.MiddleCenter, Ui.TextColor).rectTransform.Fill();
                 }
                 var row = Ui.Row(month, cellHeight, gap);
                 for (int column = 0; column < GameDate.DaysPerWeek; column++)
@@ -81,10 +82,10 @@ namespace PCShopSell.Game.UI
             Ui.Trim(heading, "AgendaDateRule", Ui.FlatCardEdge, 0);
             Ui.Size(Ui.Label(heading, "<b>" + DateLabel(_calendarDay) + "</b>", 20), 0, -1, 1).name = "CalendarSelectedDate";
             if (selected.Length == 0)
-                Line(agenda, "当天暂无安排", 17, Ui.Dim);
+                Line(agenda, GameText.Translate("当天暂无安排"), 17, Ui.Dim);
             else
             {
-                Ui.Size(Ui.Label(heading, selected.Length + " 项安排", 16, TextAnchor.MiddleRight, Ui.Dim), 110);
+                Ui.Size(Ui.Label(heading, GameText.Format("{0} 项安排", selected.Length), 16, TextAnchor.MiddleRight, Ui.Dim), 110);
                 var list = Ui.Scroll(agenda, 590 - bandsHeight - rows * cellHeight);
                 list.parent.parent.GetComponent<Image>().color = Color.clear;
                 foreach (var item in selected) BuildCalendarDayItem(list, item, w);
@@ -104,7 +105,7 @@ namespace PCShopSell.Game.UI
             if (!selected) Ui.FlatBorder(button.image, Ui.FlatCardEdge);
             button.gameObject.AddComponent<RectMask2D>();
             var caption = button.GetComponentInChildren<Text>();
-            caption.text = date.Day + (today ? "  今" : "");
+            caption.text = today ? GameText.Format("{0}  今", date.Day) : date.Day.ToString();
             caption.alignment = TextAnchor.MiddleLeft;
             caption.color = today || selected ? Ui.Accent : Ui.TextColor;
             caption.rectTransform.Anchor(0, 1, 1, 1, 8, -31, 8, 4);
@@ -115,14 +116,19 @@ namespace PCShopSell.Game.UI
             var chip = Ui.Panel(button.transform, "CalendarEvent", Color.Lerp(fill, color, .17f));
             chip.raycastTarget = false;
             chip.rectTransform.Anchor(0, 0, 1, 0, 5, 5, 5, -27);
-            string title = item.Label.Length > 12 ? item.Label.Substring(0, 11) + "…" : item.Label;
+            string title = GameText.Translate(item.Label);
             var label = Ui.Label(chip.transform, title, 15, TextAnchor.MiddleLeft, color);
             label.rectTransform.Fill(4);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 12;
+            label.resizeTextMaxSize = 15;
             if (items.Length > 1)
                 Ui.Label(button.transform, "+" + (items.Length - 1), 14, TextAnchor.MiddleRight, Ui.Dim)
                     .rectTransform.Anchor(0, 1, 1, 1, 8, -31, 8, 4);
-            button.Tip(date + "\n" + string.Join("\n", items.Select(i => (i.Entry.HasTime ? i.Entry.TimeText : "全天") + " " + i.Entry.Text)));
+            button.Tip(DateLabel(date.TotalDays) + "\n" + string.Join("\n", items.Select(i =>
+                (i.Entry.HasTime ? i.Entry.TimeText : GameText.Translate("全天")) + " " + GameText.Render(i.Entry.Text, i.Entry.TextTemplate))));
         }
 
         private static string CalendarEntryLabel(ScheduleEntry e)
@@ -252,12 +258,12 @@ namespace PCShopSell.Game.UI
             var layout = summary.GetComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.UpperLeft;
             layout.childForceExpandHeight = false;
-            Ui.Size(Ui.Label(summary, e.Kind == "wallet_return" ? "待办" : e.HasTime ? e.TimeText : "全天", 16, TextAnchor.UpperLeft, CalendarItemColor(item)), 116, 23);
-            Ui.Size(Para(summary, e.Text, 17, item.Completed ? Ui.Dim : Ui.TextColor), 0, -1, 1);
+            Ui.Size(Ui.Label(summary, e.Kind == "wallet_return" ? GameText.Translate("待办") : e.HasTime ? e.TimeText : GameText.Translate("全天"), 16, TextAnchor.UpperLeft, CalendarItemColor(item)), 116, 23);
+            Ui.Size(Para(summary, GameText.Render(e.Text, e.TextTemplate), 17, item.Completed ? Ui.Dim : Ui.TextColor), 0, -1, 1);
             RectTransform actions = null;
             RectTransform Actions() => actions ??= Ui.Row(card, 40, 8);
             void ActionButton(string title, Action click, Color? color = null) =>
-                Ui.Size(Ui.Button(Actions(), title, click, 16, color), 160, 36);
+                Ui.Size(Ui.Button(Actions(), GameText.Translate(title), click, 16, color), 160, 36);
             if (item.Season != null) ActionButton("赛历与积分", () => OpenLeague(item.Season.Sport, item.Season.Year));
             if (e.ActivityId != null)
             {

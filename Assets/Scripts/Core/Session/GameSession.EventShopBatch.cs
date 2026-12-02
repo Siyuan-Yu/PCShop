@@ -84,26 +84,28 @@ namespace PCShopSell.Core.Session
             if (number == 83)
             {
                 _shopCat = new ShopCatVisit { ShopId = shop.Place.Id, Until = Clock.Now.TotalMinutes + 20 };
-                return ShopEventScene(template, shop, "一只小猫来到" + ShopTitle(shop) + "门边，暂时趴着歇脚。",
+                return FormattedShopEventScene(template, shop, $"一只小猫来到{ShopTitle(shop)}门边，暂时趴着歇脚。",
                     Choose("放碗水", _ => { _shopCat.Water = true; _shopCat.Until = Clock.Now.TotalMinutes + 45; return "小猫喝了水，歇一会儿便会离开。"; }),
                     Choose("轻轻引到门外", _ => { _shopCat.Until = Clock.Now.TotalMinutes + 3; return "你把小猫引到门边，等它自己离开。"; }),
                     Choose("先不打扰", _ => "小猫暂时歇脚，没有成为店里的宠物。"));
             }
             if (number == 88)
-                return ShopEventScene(template, shop, ShopTitle(shop) + "的陈列可以换个摆法。调整摆设沿用当天歇业装修规则。",
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}的陈列可以换个摆法。调整摆设沿用当天歇业装修规则。",
                     Choose("自己调整", _ => { var t = AddShopTask("self-display", shop); t.Before = LayoutStamp(shop); return "已记下当前陈列。到店从经营待办打开装修，实际调整后才算完成。"; }),
                     Choose("请设计师 · ¥1,500 / 30分钟", _ => { AddShopTask("design", shop, 30); return "已预约，到店从经营待办开始，届时歇业装修并支付¥1,500。"; }),
                     Choose("暂不改", _ => "保持当前陈列。"));
             if (number == 89)
-                return ShopEventScene(template, shop, ShopTitle(shop) + "有库存变动待复核。盘点会核对实物和顾客预留，不随机扣款。",
+                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}有库存变动待复核。盘点会核对实物和顾客预留，不随机扣款。",
                     Choose("现在盘点 · 30分钟", _ => { AddShopTask("audit", shop, 30); return "到店从经营待办开始；盘点期间暂停接待，完成后出核对结果。"; }),
                     Choose("打烊后盘点", _ => { var t = AddShopTask("audit", shop, 30); long end = Clock.Today.TotalDays * 1440L + shop.Sim.CloseMinute; t.At = end > Clock.Now.TotalMinutes ? end : end + 1440; return "已加入经营待办，打烊后到店开始。"; }));
             var choices = new List<EventChoice>();
             if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调开着，继续接待。电费计入本店账单。"));
             else
             {
-                choices.Add(ViewEventDetails("查看空调规格",
-                    $"冷暖空调 {FurnitureCatalog.Get("aircon").Price}，大店空调 {FurnitureCatalog.Get("aircon_large").Price}。\n购入后需在店内安装，运行电费随门店账单结算。"));
+                FormattableString specs = $"冷暖空调 {FurnitureCatalog.Get("aircon").Price}，大店空调 {FurnitureCatalog.Get("aircon_large").Price}。\n购入后需在店内安装，运行电费随门店账单结算。";
+                var aircon = ViewEventDetails("查看空调规格", specs.ToString());
+                aircon.DetailsTemplate = specs;
+                choices.Add(aircon);
                 choices.Add(Choose("记下空调采购", _ =>
                 {
                     Flags.Add("shop-event:aircon:" + shop.Place.Id);
@@ -119,7 +121,7 @@ namespace PCShopSell.Core.Session
                 return "已安排晚间宣传，18点后营业时带来潜在顾客，成交仍取决于实际商品。";
             }, s => eveningHours && s.Ledger.CanAfford(Money.FromYuan(1000)), "需要晚间营业时段和¥1,000预算"));
             choices.Add(Choose("照常营业", _ => "保持当前营业安排，不额外扣费。"));
-            return ShopEventScene(template, shop, ShopTitle(shop) + "外面已经" + CityAirTemperature.ToString("0") + "℃。店里能不能凉快下来，要看空调装没装、开没开。", choices.ToArray());
+            return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}外面已经{CityAirTemperature:0}℃。店里能不能凉快下来，要看空调装没装、开没开。", choices.ToArray());
         }
         private EventDef BindDeliveryException(EventDef template)
         {
@@ -137,22 +139,25 @@ namespace PCShopSell.Core.Session
                     var t = new ShopEventTask { Id = "delivery-claim:" + order.Id, Kind = "claim", OrderId = order.Id, At = at,
                         Paid = order.TotalCents, ShopId = order.ShopId, Started = true, Status = "赔付处理中" }; _shopEventTasks.Add(t);
                     if (record != null) { record.State = "赔付处理中"; record.DeliveryAt = at; }
-                    return "已取消这笔货的投递，两天后按实付" + Money.FromCents(order.TotalCents) + "赔付，不再收到货物。";
+                    return PresentText(NoticeRenderer, (FormattableString)$"已取消这笔货的投递，两天后按实付{Money.FromCents(order.TotalCents)}赔付，不再收到货物。");
                 }
                 order.DeliverAtMinute = at;
                 if (record != null) { record.DeliveryAt = at; record.State = "查件中"; }
                 return mode == "search" ? "已申请查件，原预计到货时间延后三小时，仍按原订单收货。" : "已等待物流处理，原预计到货时间延后两天。";
             }
-            return ShopEventScene(template, ShopAt(order.ShopId), "网购订单#" + order.Id + "的包裹在中转站没扫到。你当时付了" + Money.FromCents(order.TotalCents) + "。可以先查件，也可以取消投递申请赔付。",
+            return FormattedShopEventScene(template, ShopAt(order.ShopId), $"网购订单#{order.Id}的包裹在中转站没扫到。你当时付了{Money.FromCents(order.TotalCents)}。可以先查件，也可以取消投递申请赔付。",
                 Choose("等物流处理 · 延后两天", _ => Process("wait")), Choose("申请查件 · 延后三小时", _ => Process("search")), Choose("取消投递并索赔", _ => Process("claim")));
         }
         private EventDef BindSupplierSample(EventDef template)
         {
             var shop = MyShops.First(s => s.RetailKind == "computer" && !s.Sim.NotFitted && !HasShopTask("sample", s));
             var part = PartCatalog.Get("gpu1"); var price = Market.PriceOf(part);
-            return EventScene(template, "周维成愿借一件" + part.Name + "给" + ShopTitle(shop) + "试用。次日10点送店，试完可归还或按" + price + "买下。",
+            FormattableString copy = $"周维成愿借一件{part.Name}给{ShopTitle(shop)}试用。次日10点送店，试完可归还或按{price}买下。";
+            var scene = EventScene(template, copy.ToString(),
                 Choose("收一件试用样品", _ => { var t = AddShopTask("sample", shop); t.PartId = part.Id; t.Paid = price.Cents; t.At = GameTimestamp.From(Clock.Today.AddDays(1), 600).TotalMinutes; t.Status = "在途"; return "样品已安排送店，借用品单独记录，不能当库存卖掉。"; }),
                 Choose("这次不需要", _ => "你婉拒了，不扣交情。"));
+            scene.BodyTemplate = copy;
+            return scene;
         }
         private EventDef BindSignHelp(EventDef template)
         {
@@ -161,14 +166,17 @@ namespace PCShopSell.Core.Session
             string store = City.GetPlace(venue).Name;
             long now = SuggestCityActivityStartAt(SignHelpActivityId, Npcs.Jie, 0, venue);
             long next = SuggestCityActivityStartAt(SignHelpActivityId, Npcs.Jie, Clock.Today.AddDays(1).TotalDays * 1440L + 540, venue);
-            EventChoice Offer(string text, long start) => Choose(text + " · " + new GameTimestamp(start), s => {
+            EventChoice Offer(string text, long start) => ChooseFormatted($"{text} · {new GameTimestamp(start)}", s => {
                 var a = s.ScheduleCityActivityAt(SignHelpActivityId, new[] { Npcs.Jie }, start, false, "sign-help:" + s._nextCityActivity, venue);
                 if (a == null) return "日程有变，未预约。";
                 a.HostId = Npcs.Jie;
-                return $"已加入日程。到{store}后点「开始帮忙」，一起换招牌，耗时 {a.Duration} 分钟。";
+                return PresentText(s.NoticeRenderer, (FormattableString)$"已加入日程。到{store}后点「开始帮忙」，一起换招牌，耗时 {a.Duration} 分钟。");
             }, s => start > s.Clock.Now.TotalMinutes && s.CityActivityBlockerAt(SignHelpActivityId, new[] { Npcs.Jie }, start, false, venue) == null, "暂无合适时段");
-            return EventScene(template, $"{person}想换{store}门口的招牌，请你过去搭把手。",
+            FormattableString copy = $"{person}想换{store}门口的招牌，请你过去搭把手。";
+            var scene = EventScene(template, copy.ToString(),
                 Offer("约最近时段", now), Offer("约明天帮忙", next), Choose("这次不方便", _ => "你婉拒了，不扣交情。"));
+            scene.BodyTemplate = copy;
+            return scene;
         }
 
         public CityActivity SignHelpAt(Place place) => place == null ? null :
@@ -225,7 +233,9 @@ namespace PCShopSell.Core.Session
             Money paid = ComplaintPaidTotal(receipt);
             Money compensation = paid * 2;
             int complaintCase = DrawComplaintCase();
-            string message = ComplaintMessage(complaintCase, receipt.Product ?? "本店商品", shop.RetailKind);
+            var message = ComplaintMessage(complaintCase, receipt.Product ?? "本店商品", shop.RetailKind);
+            var review = ViewEventDetails("查看顾客留言", message.ToString());
+            review.DetailsTemplate = message;
             string Reply(string mode)
             {
                 if (receipt.BadReview || ReceiptShop(receipt) != shop) return "这条评价已处理或门店已变化。";
@@ -236,12 +246,16 @@ namespace PCShopSell.Core.Session
                 InitializeComplaint(t, receipt, complaintCase);
                 t.Paid = mode == "pay" ? compensation.Cents : 0;
                 t.Status = "等待顾客回复";
-                return mode == "pay" ? "已支付" + compensation + "并提交处理说明，明天查看反馈。" : "已联系顾客，明天查看反馈。";
+                return mode == "pay" ? PresentText(NoticeRenderer, (FormattableString)$"已支付{compensation}并提交处理说明，明天查看反馈。")
+                    : "已联系顾客，明天查看反馈。";
             }
-            return ShopIllustratedEvent(template, shop, "一位购买过" + receipt.Product + "的顾客评价体验一般，本单实付" + paid + "。",
+            FormattableString body = $"一位购买过{receipt.Product}的顾客评价体验一般，本单实付{paid}。";
+            var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("event_online_review", personId: receipt.PersonId),
-                Choose("联系顾客跟进", _ => Reply("ask")), Choose("按实付双倍赔偿 · " + compensation, _ => Reply("pay"), s => s.Ledger.CanAfford(compensation), "现金不足"),
-                ViewEventDetails("查看顾客留言", message), Choose("公开回复", _ => Reply("reply")));
+                Choose("联系顾客跟进", _ => Reply("ask")), ChooseFormatted($"按实付双倍赔偿 · {compensation}", _ => Reply("pay"), s => s.Ledger.CanAfford(compensation), "现金不足"),
+                review, Choose("公开回复", _ => Reply("reply")));
+            scene.BodyTemplate = body;
+            return scene;
         }
 
         private int DrawComplaintCase()
@@ -257,10 +271,10 @@ namespace PCShopSell.Core.Session
             task.ComplaintProduct = receipt?.Product ?? "本店商品";
             task.ComplaintReceiptKey = receipt?.Key;
             task.ComplaintCompensation = receipt != null ? (ComplaintPaidTotal(receipt) * 2).Cents : 20000;
-            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind);
+            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind).ToString();
         }
 
-        private static string ComplaintMessage(int complaintCase, string product, string retailKind)
+        private static FormattableString ComplaintMessage(int complaintCase, string product, string retailKind)
         {
             string issue = retailKind switch
             {
@@ -410,7 +424,7 @@ namespace PCShopSell.Core.Session
                 3 => "订单和交付记录一致，私信明确要求付钱删评，已保留索款证据。",
                 _ => "对方确认商品正常，对售后回应表示满意。"
             } : "已找到订单，现有照片仍无法确认争议。";
-            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind)
+            task.Message = ComplaintMessage(task.ComplaintCase, task.ComplaintProduct, task.RetailKind).ToString()
                 + "\n\n核实结果：" + finding;
         }
 
@@ -448,7 +462,7 @@ namespace PCShopSell.Core.Session
             {
                 var quote = QuoteIndustryReferral(shop, count); if (quote == null) return;
                 quote.Id = key + ":" + count; quote.Client = "学生团购"; quote.CommunityOrder = true; quote.PriceBasisPoints = basis;
-                choices.Add(Choose(label + " · " + quote.ProductName + " ×" + count + " · " + quote.Total, _ => {
+                choices.Add(ChooseFormatted($"{label} · {quote.ProductName} ×{count} · {quote.Total}", _ => {
                     if (ReferralShopFor(quote) != shop || _cityReferrals.Any(o => o.Id.StartsWith(key, StringComparison.Ordinal))) return "订单已处理或门店已变化。";
                     if (_cityReferrals.Any(o => o.ShopId == shop.Place.Id && o.Count == count && !o.Settled)) return "请先处理同类待交订单。";
                     _cityReferrals.Add(quote); return "已记录报价，请在门店订单确认接单并实际交货，当前没有收入。";
@@ -456,7 +470,7 @@ namespace PCShopSell.Core.Session
             }
             Offer("学生价九五折", 1, 9500); Offer("三件起九折", 3, 9000); Offer("按原价", 1, 10000);
             choices.Add(Choose("这次不接", _ => "本次没有订单或钱款变动。"));
-            return ShopEventScene(template, shop, "几位学生向" + ShopTitle(shop) + "询价。按实际商品和数量报价，交付后才收款。", choices.ToArray());
+            return FormattedShopEventScene(template, shop, $"几位学生向{ShopTitle(shop)}询价。按实际商品和数量报价，交付后才收款。", choices.ToArray());
         }
         private static string LayoutStamp(OwnedShop shop) => string.Join(";", shop.Layout.Where(p => IsDisplayDecoration(p.Id)).OrderBy(p => p.Id).ThenBy(p => p.X).ThenBy(p => p.Z).ThenBy(p => p.Rot)
             .Select(p => p.Id + ":" + p.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + p.Z.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + p.Rot));

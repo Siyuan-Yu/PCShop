@@ -26,17 +26,20 @@ namespace PCShopSell.Core.Session
     public sealed class EventCgFrame
     {
         public readonly string Background, PersonId, Caption;
+        public readonly FormattableString CaptionTemplate;
         public readonly EventCgProp Prop;
         public readonly bool Seated;
         public readonly EventCgLighting Lighting;
 
         public EventCgFrame(string background, EventCgProp prop = EventCgProp.None, string personId = null,
-            string caption = null, bool seated = false, EventCgLighting lighting = EventCgLighting.Normal)
+            string caption = null, bool seated = false, EventCgLighting lighting = EventCgLighting.Normal,
+            FormattableString captionTemplate = null)
         {
             Background = background;
             Prop = prop;
             PersonId = personId;
             Caption = caption;
+            CaptionTemplate = captionTemplate;
             Seated = seated;
             Lighting = lighting;
         }
@@ -46,13 +49,20 @@ namespace PCShopSell.Core.Session
     {
         public readonly string Body;
         public readonly EventCgFrame Frame;
+        public readonly FormattableString BodyTemplate;
 
-        public EventCgResult(string body, EventCgFrame frame) { Body = body; Frame = frame; }
+        public EventCgResult(string body, EventCgFrame frame, FormattableString bodyTemplate = null)
+        {
+            Body = body;
+            Frame = frame;
+            BodyTemplate = bodyTemplate;
+        }
     }
 
     public sealed class EventChoice
     {
         public string Text;
+        public FormattableString TextTemplate;
         public (string Key, string Label)? Selection;
         public (string Payment, long Start, int Minutes, Money Price, bool AskHost, string Note)? Appointment;
         public (PartDef Part, OwnedShop Destination, int MaxQuantity)? OnlinePurchase;
@@ -63,9 +73,11 @@ namespace PCShopSell.Core.Session
 
         /// <summary>灰掉时显示的原因。</summary>
         public string DisabledReason;
+        public FormattableString DisabledReasonTemplate;
 
         /// <summary>只展示详情，返回后仍可选择当前事件的其他选项。</summary>
         public string Details;
+        public FormattableString DetailsTemplate;
 
         /// <summary>执行选择，返回结果文字。</summary>
         public Func<GameSession, string> Apply;
@@ -79,6 +91,7 @@ namespace PCShopSell.Core.Session
         public string Group;
         public string Title;
         public string Body;
+        public FormattableString TitleTemplate, BodyTemplate;
         public string SelectionPrompt;
         public EventCgFrame Cg;
         internal OwnedShop IllustrationShop;
@@ -410,8 +423,10 @@ namespace PCShopSell.Core.Session
             {
                 Id = LeisureInvitationId,
                 Title = friend.Name + "约你出去走走",
+                TitleTemplate = $"{friend.Name}约你出去走走",
                 Cg = new EventCgFrame(background, personId: friend.Id),
                 Body = $"「最近店里忙得过来了吗？有空一起去{venue}吧。」\n{activity.Name} · {time}",
+                BodyTemplate = $"「最近店里忙得过来了吗？有空一起去{venue}吧。」\n{activity.Name} · {time}",
                 Choices =
                 {
                     new EventChoice
@@ -422,7 +437,7 @@ namespace PCShopSell.Core.Session
                             var appointment = session.ScheduleCityActivity(activity.Id, people, start, sourceId: LeisureInvitationId);
                             if (appointment == null) return "这个时段约不上了，可以在人物对话里另约时间。";
                             appointment.HostId = friend.Id;
-                            return $"已约好 {time} 在{venue}见面，出发前可在日程查看。";
+                            return PresentText(session.NoticeRenderer, (FormattableString)$"已约好 {time} 在{venue}见面，出发前可在日程查看。");
                         }
                     },
                     new EventChoice { Text = "改天再约", Apply = _ => null }
@@ -448,12 +463,21 @@ namespace PCShopSell.Core.Session
         private void ShowEventCg(string title, EventCgResult result, OwnedShop shop = null)
         {
             if (string.IsNullOrEmpty(result?.Body)) return;
-            if (result.Frame != null && EventCgPopup != null) EventCgPopup(title, result.Body, ShopIllustration(shop, result.Frame));
-            else Show(title, result.Body);
+            string body = PresentText(NoticeRenderer, result.Body, result.BodyTemplate);
+            if (result.Frame != null && EventCgPopup != null) EventCgPopup(title, body, ShopIllustration(shop, result.Frame));
+            else Show(title, body);
         }
 
         private static EventCgResult VisualResult(string body, string background, EventCgProp prop = EventCgProp.None,
             string personId = null, string caption = null) => new EventCgResult(body, new EventCgFrame(background, prop, personId, caption));
+
+        private static EventCgResult FormattedVisualResult(FormattableString body, string background, EventCgProp prop,
+            string caption = null) => new EventCgResult(body.ToString(), new EventCgFrame(background, prop, caption: caption), body);
+
+        private static EventCgResult FormattedVisualResult(FormattableString body, FormattableString caption,
+            string background, EventCgProp prop = EventCgProp.None, string personId = null) =>
+            new EventCgResult(body.ToString(), new EventCgFrame(background, prop, personId,
+                caption.ToString(), captionTemplate: caption), body);
 
         private void SayEventCg(string body, EventCgFrame frame, OwnedShop shop = null)
         {
@@ -466,6 +490,22 @@ namespace PCShopSell.Core.Session
         {
             var choice = Choose(text, s => apply(s)?.Body, enabled, reason);
             choice.ApplyCg = apply;
+            return choice;
+        }
+
+        private static EventChoice ChooseFormattedCg(FormattableString text, Func<GameSession, EventCgResult> apply,
+            Func<GameSession, bool> enabled = null, string reason = null)
+        {
+            var choice = ChooseCg(text.ToString(), apply, enabled, reason);
+            choice.TextTemplate = text;
+            return choice;
+        }
+
+        private static EventChoice ChooseFormatted(FormattableString text, Func<GameSession, string> apply,
+            Func<GameSession, bool> enabled = null, string reason = null)
+        {
+            var choice = Choose(text.ToString(), apply, enabled, reason);
+            choice.TextTemplate = text;
             return choice;
         }
 
@@ -582,6 +622,14 @@ namespace PCShopSell.Core.Session
             return scene;
         }
 
+        private static EventDef FormattedShopEventScene(EventDef template, OwnedShop shop, FormattableString body,
+            params EventChoice[] choices)
+        {
+            var scene = ShopEventScene(template, shop, body.ToString(), choices);
+            scene.BodyTemplate = body;
+            return scene;
+        }
+
         private static EventDef ShopIllustratedEvent(EventDef template, OwnedShop shop, string body, EventCgFrame frame, params EventChoice[] choices)
         {
             var scene = ShopEventScene(template, shop, body, choices);
@@ -593,7 +641,10 @@ namespace PCShopSell.Core.Session
         {
             if (shop == null || frame == null) return frame;
             string title = ShopTitle(shop);
-            string caption = frame.Caption == null || frame.Caption == title ? title : title + " · " + frame.Caption;
+            bool combineCaption = frame.Caption != null && frame.Caption != title;
+            string caption = combineCaption ? title + " · " + frame.Caption : title;
+            object detail = (object)frame.CaptionTemplate ?? frame.Caption;
+            FormattableString captionTemplate = combineCaption ? (FormattableString)$"{title} · {detail}" : null;
             var (prop, light) = frame.Background switch
             {
                 "blackout" => (frame.Prop, EventCgLighting.Blackout),
@@ -617,12 +668,19 @@ namespace PCShopSell.Core.Session
             };
             // Computer-shop outage and leak already have dedicated painted states.
             if (background == frame.Background) (prop, light) = (frame.Prop, frame.Lighting);
-            return new EventCgFrame(background, prop, frame.PersonId, caption, frame.Seated, light);
+            return new EventCgFrame(background, prop, frame.PersonId, caption, frame.Seated, light, captionTemplate);
         }
 
         private static EventDef EventScene(EventDef template, string body, params EventChoice[] choices) =>
             new EventDef { Id = template.Id, Title = template.Title, Group = template.Group,
                 Body = body, Choices = choices.ToList() };
+
+        private static EventChoice WithAppointmentCaption(EventChoice choice, object label, long start, string unavailable)
+        {
+            choice.TextTemplate = start >= 0 ? (FormattableString)$"{label} · {new GameTimestamp(start)}"
+                : (FormattableString)$"{label} · {unavailable}";
+            return choice;
+        }
 
         internal OwnedShop InspectionShop() => CurrentShop?.Rented == true ? CurrentShop : MyShops.FirstOrDefault();
 
@@ -635,40 +693,50 @@ namespace PCShopSell.Core.Session
             if (shop?.Rented != true) return null;
             bool equipment = IsSpecialBusiness(shop) ? SpecialFitGap(shop) == null : !shop.Sim.NotFitted;
             bool receipts = shop.Sim.Stock.IsEmpty || HasPurchaseReceipt(shop);
-            string checks = $"开业设施：{(equipment ? "齐全" : "未齐")} · 进货记录：{(receipts ? "可核验" : "待补")}";
+            FormattableString checks = $"开业设施：{(equipment ? "齐全" : "未齐")} · 进货记录：{(receipts ? "可核验" : "待补")}";
             if (equipment && receipts)
-                return ShopIllustratedEvent(template, shop, $"{ShopTitle(shop)}\n{checks}。本次检查通过。",
+            {
+                FormattableString approved = $"{ShopTitle(shop)}\n{checks}。本次检查通过。";
+                var pass = ShopIllustratedEvent(template, shop, approved.ToString(),
                     new EventCgFrame("inspection", EventCgProp.Passed, caption: ShopTitle(shop)),
                     ChooseCg("确认检查结果", s => { shop.Sim.AdjustShopReputation(1); return VisualResult("检查通过，门店口碑 +1。", "inspection", EventCgProp.Passed, caption: "口碑 +1"); }));
+                pass.BodyTemplate = approved;
+                return pass;
+            }
 
             const int charmThreshold = EventScript.CharmThreshold;
             double Chance(GameSession s) => EventScript.ProgressiveChance(.35, (s.EffectiveCharm, charmThreshold, .01));
             var remediation = Money.FromYuan(300);
-            string ScheduleInspection(GameSession session, int days)
+            FormattableString ScheduleInspection(GameSession session, int days)
             {
                 int due = session.Clock.Today.TotalDays + days;
                 session._inspectionFollowups[shop.Place.Id] = due;
                 return $"请在 {new GameDate(due)} 前备齐开业设施和采购记录，届时复查。";
             }
-            return ShopIllustratedEvent(template, shop, $"{ShopTitle(shop)}\n{checks}。你可以付费整改，或争取 7 天整改宽限。",
+            FormattableString body = $"{ShopTitle(shop)}\n{checks}。你可以付费整改，或争取 7 天整改宽限。";
+            string charmHint = EventScript.AttributeHint(("魅力", EffectiveCharm));
+            var inspection = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("inspection", EventCgProp.Notice, caption: ShopTitle(shop)),
                 ChooseCg("现场整改 · ¥300", s =>
                 {
                     s.Ledger.ForceDebit(s.Clock.Today, "整改", remediation, ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id));
                     s.Flags.Add("inspection:receipts:" + shop.Place.Id);
-                    if (!equipment) return VisualResult("消防和单据现场处理完毕。开业设施仍需补齐。" + ScheduleInspection(s, 3),
+                    if (!equipment) return FormattedVisualResult($"消防和单据现场处理完毕。开业设施仍需补齐。{ScheduleInspection(s, 3)}",
                         "inspection", EventCgProp.Notice, caption: "已付 ¥300 · 3 天后复查");
                     shop.Sim.AdjustShopReputation(1);
                     return VisualResult("已补办并通过检查，门店口碑 +1。", "inspection", EventCgProp.Passed, caption: "已付 ¥300 · 口碑 +1");
                 }, s => s.Ledger.CanAfford(remediation), "现金不足"),
-                ChooseCg("争取 7 天宽限 · " + EventScript.AttributeHint(("魅力", EffectiveCharm)), s =>
+                ChooseCg("争取 7 天宽限 · " + charmHint, s =>
                 {
-                    if (s.Random.Chance(Chance(s))) return VisualResult(ScheduleInspection(s, 7),
+                    if (s.Random.Chance(Chance(s))) return FormattedVisualResult(ScheduleInspection(s, 7),
                         "inspection", EventCgProp.Calendar, caption: "争取到 7 天宽限");
                     s.Ledger.ForceDebit(s.Clock.Today, "罚款", Money.FromYuan(500), ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id));
                     shop.Sim.AdjustShopReputation(-2);
                     return VisualResult("未争取到宽限，罚款 ¥500，门店口碑 −2。", "inspection", EventCgProp.Fine, caption: "罚款 ¥500 · 口碑 −2");
                 }));
+            inspection.BodyTemplate = body;
+            inspection.Choices[1].TextTemplate = $"争取 7 天宽限 · 看魅力（当前魅力 {EffectiveCharm:0.#}）";
+            return inspection;
         }
 
         private readonly Dictionary<string, int> _inspectionFollowups = new Dictionary<string, int>();
@@ -687,7 +755,8 @@ namespace PCShopSell.Core.Session
             {
                 if (session.ShopAt(shop.Place.Id) != shop || shop.RetailKind != kind)
                     return VisualResult("门店状态已变化，本次未扣货。", "thief");
-                string result;
+                FormattableString result = null;
+                const string noStock = "该商品已不在库存，本次无需再扣。";
                 EventCgProp prop;
                 if (report && countingError)
                 {
@@ -704,19 +773,23 @@ namespace PCShopSell.Core.Session
                     int available = product.Part is PartDef part ? shop.Sim.Stock.Count(part) : shop.Sim.Stock.GoodsCount(product.Id);
                     int loss = Math.Min(available, missing);
                     bool deducted = loss > 0 && RemoveEventProduct(shop, product, loss);
-                    result = deducted
-                        ? $"{ShopTitle(shop)} · {product.Name} ×{loss} 已登记损耗。" : "该商品已不在库存，本次无需再扣。";
+                    if (deducted) result = $"{ShopTitle(shop)} · {product.Name} ×{loss} 已登记损耗。";
                     prop = deducted ? EventCgProp.Fine : EventCgProp.None;
                 }
                 if (camera) session.EventRest(15);
-                return VisualResult(result, "thief", prop, caption: product.Name);
+                return result == null ? VisualResult(noStock, "thief", prop, caption: product.Name)
+                    : FormattedVisualResult(result, "thief", prop, caption: product.Name);
             }
-            return ShopIllustratedEvent(template, shop, $"{ShopTitle(shop)}盘点发现{product.Name}少了 {missing} 件。可能是记错，也可能真的丢了。",
-                new EventCgFrame("thief", caption: $"{product.Name} · 少 {missing} 件"),
+            FormattableString body = $"{ShopTitle(shop)}盘点发现{product.Name}少了 {missing} 件。可能是记错，也可能真的丢了。";
+            FormattableString caption = $"{product.Name} · 少 {missing} 件";
+            var scene = ShopIllustratedEvent(template, shop, body.ToString(),
+                new EventCgFrame("thief", caption: caption.ToString(), captionTemplate: caption),
                 ChooseCg("复盘并核查", s => Investigate(s, false, true)),
                 ChooseCg("查看监控，找到线索就报警 · 15 分钟", s => Investigate(s, true, true),
                     _ => shop.Upgrades.Contains(ShopUpgrades.Cctv), "需要安装监控"),
                 ChooseCg("直接登记损耗", s => Investigate(s, false, false)));
+            scene.BodyTemplate = body;
+            return scene;
         }
 
         [Serializable]
@@ -797,15 +870,15 @@ namespace PCShopSell.Core.Session
             if (shop == null) return null;
             var fee = Money.FromYuan(200);
             string kind = shop.RetailKind;
-            return ShopEventScene(template, shop, $"地推人员愿意在{ShopTitle(shop)}附近发传单。明天起的两天内，预计有 2–4 位顾客在营业时来看。",
-                Choose($"发传单 · {fee}", s =>
+            return FormattedShopEventScene(template, shop, $"地推人员愿意在{ShopTitle(shop)}附近发传单。明天起的两天内，预计有 2–4 位顾客在营业时来看。",
+                ChooseFormatted($"发传单 · {fee}", s =>
                 {
                     if (s.ShopAt(shop.Place.Id) != shop || shop.RetailKind != kind
                         || !s.Ledger.TryDebit(s.Clock.Today, "推广", fee, "发传单 · " + ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id)))
                         return "推广未安排。";
                     s._flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = kind,
                         StartDay = s.Clock.Today.TotalDays + 1, Remaining = s.Random.Next(2, 5) });
-                    return $"已为{ShopTitle(shop)}安排传单推广，明天起开始到访。";
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已为{ShopTitle(shop)}安排传单推广，明天起开始到访。");
                 }, s => s.Ledger.CanAfford(fee), "现金不足"),
                 Choose("不用", _ => "地推人员去问下一家了。"));
         }
@@ -818,15 +891,23 @@ namespace PCShopSell.Core.Session
             var medicine = Money.FromYuan(20);
             var choices = new List<EventChoice>();
             if (hospital != null)
-                choices.Add(Choose($"前往{hospital.Name} · 门诊 {OutpatientFee}", s =>
-                    s.BeginCityTravel(hospital.Id) ? null : $"可以稍后从地图前往{hospital.Name}。"));
-            choices.Add(Choose($"买感冒药 · {medicine}", s =>
+            {
+                FormattableString visit = $"前往{hospital.Name} · 门诊 {OutpatientFee}";
+                var choice = Choose(visit.ToString(), s =>
+                    s.BeginCityTravel(hospital.Id) ? null : $"可以稍后从地图前往{hospital.Name}。");
+                choice.TextTemplate = visit;
+                choices.Add(choice);
+            }
+            FormattableString purchase = $"买感冒药 · {medicine}";
+            var medication = Choose(purchase.ToString(), s =>
             {
                 if (!s.Ledger.TryDebit(s.Clock.Today, "医疗", medicine, "感冒药")) return "现金不足。";
                 s.Player.Energy -= 5;
                 s._fluIllUntil = Math.Min(s._fluIllUntil, s.Clock.Now.TotalMinutes + 1440);
                 return "吃过药，身体稳住了。精力 −5。";
-            }, s => s.Ledger.CanAfford(medicine), "现金不足"));
+            }, s => s.Ledger.CanAfford(medicine), "现金不足");
+            medication.TextTemplate = purchase;
+            choices.Add(medication);
             choices.Add(Choose("继续手上的事", s =>
             {
                 s.Player.Health = Math.Max(0, s.Player.Health - 10);
@@ -862,7 +943,7 @@ namespace PCShopSell.Core.Session
             void Mark() => Flags.Add("event:intro:" + personId);
             if (personId == Npcs.Zhang)
             {
-                return ShopEventScene(template, shop, $"张绍文走进{ShopTitle(shop)}，问你开店这几天还顺利吗？",
+                return FormattedShopEventScene(template, shop, $"张绍文走进{ShopTitle(shop)}，问你开店这几天还顺利吗？",
                     ChooseConversation("坐下聊聊 · 15 分钟", personId,
                         _ => "刚开店的时候，有人肯坐下说说话就挺难得的。你忙你的，我不着急。对了，留个电话吧，哪天有空也来我家坐坐。", s =>
                     {
@@ -872,7 +953,7 @@ namespace PCShopSell.Core.Session
                         string address = s.LearnEventHome(personId);
                         if (address.Length == 0) return "你和张绍文互留了联系方式。";
                         s.Flags.Add("home-invitation:" + personId);
-                        return $"张绍文和你互留了号码，说有空可以去他家坐坐。住址已存到人物资料：{address}。";
+                        return PresentText(s.NoticeRenderer, (FormattableString)$"张绍文和你互留了号码，说有空可以去他家坐坐。住址已存到人物资料：{address}。");
                     }),
                     ChooseConversation("聊聊店里的生意", personId,
                         _ => "我路过几次，都看见你在忙。刚开始客人不多也正常。熟客多来几趟，慢慢就知道哪儿找你了。",
@@ -887,9 +968,10 @@ namespace PCShopSell.Core.Session
                     Mark();
                     s.Meet(personId, 20);
                     string address = s.LearnEventHome(personId);
-                    return address.Length == 0 ? "你存下了林远航的号码。" : $"你存下了林远航的号码。他说自己住在{address}，住址已记到人物资料。";
+                    return address.Length == 0 ? "你存下了林远航的号码。"
+                        : PresentText(s.NoticeRenderer, (FormattableString)$"你存下了林远航的号码。他说自己住在{address}，住址已记到人物资料。");
                 }
-                return ShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。",
+                return FormattedShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。",
                     Choose("约顿饭", s => Reconnect(s) + "\n" + s.ScheduleLegacyCityMeeting(personId, "dinner", "legacy-lin-reunion:" + s.Clock.Today.TotalDays)),
                     ChooseConversation("在店里聊会儿", personId,
                         _ => "小时候放学，你老趴在零件铺玻璃上看。我隔天还看见你的鼻印。现在倒好，我能推门进来。哎，你别光站着，老板也得坐啊。",
@@ -898,18 +980,19 @@ namespace PCShopSell.Core.Session
 
             shop = LandladyShop();
             if (shop == null) return null;
-            string SupplySources(GameSession s) => string.Join("、", s.EmployeePurchaseCatalog().Where(o => shop.RetailKind == "computer"
+            string[] SupplySources(GameSession s) => s.EmployeePurchaseCatalog().Where(o => shop.RetailKind == "computer"
                 ? o.Kind == PurchaseGoodsKind.Part : o.Kind == PurchaseGoodsKind.Gift && RetailShopTypes.Sells(shop.RetailKind, o.Id))
-                .Select(o => o.Source.Name).Distinct().Take(2));
-            return ShopEventScene(template, shop, $"李秀兰推开{ShopTitle(shop)}的门，伸手试了试门轴。「这门还响呢。刚接手吧，有什么没弄懂的，当面问。」",
-                ChooseConversation("问下次交租日", personId, s => $"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。写下来啊。到时候你忙你的，我照日子来。", s =>
+                .Select(o => o.Source.Name).Distinct().Take(2).ToArray();
+            return FormattedShopEventScene(template, shop, $"李秀兰推开{ShopTitle(shop)}的门，伸手试了试门轴。「这门还响呢。刚接手吧，有什么没弄懂的，当面问。」",
+                ChooseConversation("问下次交租日", personId, s => PresentText(s.NoticeRenderer, (FormattableString)$"下次是{new GameDate(NextShopRentDay(shop))}，这间铺子的周租是{s.RentOf(shop)}。写下来啊。到时候你忙你的，我照日子来。"), s =>
                 {
                     Mark();
                     s.Meet(personId, 22);
                     return "已存下李秀兰的号码。";
                 }),
                 ChooseConversation("问问附近去哪儿进货", personId, s => SupplySources(s) is { Length: > 0 } sources
-                    ? $"你可以先去{sources}转一圈。问清楚起订量再下单，铺子刚开，先少拿两样。看客人真买什么，再回来补。"
+                    ? PresentText(s.NoticeRenderer, "你可以先去" + string.Join("、", sources) + "转一圈。问清楚起订量再下单，铺子刚开，先少拿两样。看客人真买什么，再回来补。",
+                        $"你可以先去{sources}转一圈。问清楚起订量再下单，铺子刚开，先少拿两样。看客人真买什么，再回来补。")
                     : "附近有些店也做批发。你告诉我想进什么货，回头我帮你留意一下。", s =>
                 {
                     Mark();
@@ -930,7 +1013,7 @@ namespace PCShopSell.Core.Session
         {
             var shop = ShopAt(CurrentPlace) ?? InspectionShop();
             if (shop == null) return null;
-            return ShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」",
+            return FormattedShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」",
                 ChooseConversation("就在店里坐会儿 · 15 分钟", Npcs.Zhang,
                     _ => "我想在你这儿坐会儿。今天讲了四遍同一道题，最后一排还问我第几页。好了，不讲那题了，你今天卖出什么了？", s =>
                 {
@@ -974,19 +1057,22 @@ namespace PCShopSell.Core.Session
                 }
                 lease.Rent = lease.Rent.Scale(1.1);
                 s.AddRelation(Npcs.Landlady, negotiate ? -3 : 1);
-                return $"{ShopTitle(shop)}从{new GameDate(s.NextShopRentDay(shop))}起按新周租 {s.RentOf(shop)}缴费。";
+                return PresentText(s.NoticeRenderer, (FormattableString)$"{ShopTitle(shop)}从{new GameDate(s.NextShopRentDay(shop))}起按新周租 {s.RentOf(shop)}缴费。");
             }
             var choices = new List<EventChoice>();
             if (canSchedule)
                 choices.Add(Choose("约饭，当面再谈", s => s.ScheduleLegacyCityMeeting(Npcs.Landlady, "dinner",
                     $"legacy-rent-talk:{shop.Place.Id}:{lease.SignedDay}:{s.Clock.Today.TotalDays}")));
-            choices.Add(Choose("讨价还价 · " + EventScript.AttributeHint(("魅力", EffectiveCharm), ("与房东的交情", Relation(Npcs.Landlady))), s => Resolve(s, true)));
+            choices.Add(ChooseFormatted($"讨价还价 · 看魅力、与房东的交情（当前魅力 {EffectiveCharm:0.#}、与房东的交情 {Relation(Npcs.Landlady):0.#}）",
+                s => Resolve(s, true)));
             choices.Add(Choose("接受新周租", s => Resolve(s, false)));
-            string body = $"李秀兰想调整{ShopTitle(shop)}的租金。\n现周租 {before}，拟调整为 {proposed}，从{new GameDate(NextShopRentDay(shop))}起缴。";
-            return canSchedule
-                ? ShopEventScene(template, shop, body, choices.ToArray())
-                : IllustratedEvent(template, body, new EventCgFrame(Clock.Now.Hour >= 18 ? "event_restaurant_evening" : "friend_meal",
+            FormattableString body = $"李秀兰想调整{ShopTitle(shop)}的租金。\n现周租 {before}，拟调整为 {proposed}，从{new GameDate(NextShopRentDay(shop))}起缴。";
+            var rent = canSchedule
+                ? ShopEventScene(template, shop, body.ToString(), choices.ToArray())
+                : IllustratedEvent(template, body.ToString(), new EventCgFrame(Clock.Now.Hour >= 18 ? "event_restaurant_evening" : "friend_meal",
                     EventCgProp.Calendar, Npcs.Landlady, ShopTitle(shop), seated: true), choices.ToArray());
+            rent.BodyTemplate = body;
+            return rent;
         }
 
         private void CheckRentDinner()
@@ -1020,19 +1106,24 @@ namespace PCShopSell.Core.Session
                 session._eventReferrals.Add(new EventReferral { ShopId = shop.Place.Id, RetailKind = shop.RetailKind,
                     Product = product, Remaining = visitors, Reserved = reserved, BudgetCents = budget.Cents,
                     Earliest = Clock.Now.TotalMinutes + 45, Expires = Clock.Now.TotalMinutes + 2 * 1440 });
-                string message = $"张绍文会带 {visitors} 人在未来两天营业时到{ShopTitle(shop)}。"
-                    + (reserved > 0 ? $"已从可售库存留出{product.Name} ×{reserved}。" : "他们会按现货和价格挑选。");
-                return VisualResult(message, "regulars", reserved > 0 ? EventCgProp.Boxes : EventCgProp.Calendar,
-                    Npcs.Zhang, reserved > 0 ? $"已留货 · {product.Name} ×{reserved}" : $"预计到访 · {visitors} 人");
+                if (reserved > 0)
+                    return FormattedVisualResult($"张绍文会带 {visitors} 人在未来两天营业时到{ShopTitle(shop)}。已从可售库存留出{product.Name} ×{reserved}。",
+                        $"已留货 · {product.Name} ×{reserved}", "regulars", EventCgProp.Boxes, Npcs.Zhang);
+                return FormattedVisualResult($"张绍文会带 {visitors} 人在未来两天营业时到{ShopTitle(shop)}。他们会按现货和价格挑选。",
+                    $"预计到访 · {visitors} 人", "regulars", EventCgProp.Calendar, Npcs.Zhang);
             }
             bool familiar = Relation(Npcs.Zhang) >= 35;
-            return ShopIllustratedEvent(template, shop, $"张绍文想带 {visitors} 位朋友到{ShopTitle(shop)}看看。"
-                + (familiar ? $"他们想看{product.Name}，每人预算约 {budget}。" : "你可以先留出一款货让他们看。"),
+            FormattableString intro = familiar
+                ? (FormattableString)$"张绍文想带 {visitors} 位朋友到{ShopTitle(shop)}看看。他们想看{product.Name}，每人预算约 {budget}。"
+                : $"张绍文想带 {visitors} 位朋友到{ShopTitle(shop)}看看。你可以先留出一款货让他们看。";
+            var scene = ShopIllustratedEvent(template, shop, intro.ToString(),
                 new EventCgFrame("regulars", personId: Npcs.Zhang, caption: ShopTitle(shop)),
-                ChooseCg($"留货 · {product.Name} ×{visitors}", s => Visit(s, true),
+                ChooseFormattedCg($"留货 · {product.Name} ×{visitors}", s => Visit(s, true),
                     _ => product.Count >= visitors && product.ExpiryDay < 0, "陈列数量不足或该商品需要保鲜"),
                 ChooseCg("欢迎来看看", s => Visit(s, false)),
                 ChooseCg("这两天不方便", _ => VisualResult("张绍文说下次再带朋友来。", "regulars", personId: Npcs.Zhang, caption: "本次未安排到访")));
+            scene.BodyTemplate = intro;
+            return scene;
         }
 
         private void ShowReferralVisit(OwnedShop shop, ShopCustomer customer)
@@ -1169,9 +1260,11 @@ namespace PCShopSell.Core.Session
                 }
                 shop.Sim.RecordBulkSale(name, count, total);
                 if (discounted) shop.Sim.AdjustShopAwareness(1);
-                return VisualResult($"{ShopTitle(shop)} · 售出{name} ×{count}，实收 {total}。" + (discounted ? "团购折扣额外带来门店人气 +1。" : ""),
-                    "students", kind == "restaurant" ? EventCgProp.Takeout : discounted ? EventCgProp.Sale : EventCgProp.Boxes,
-                    caption: $"{name} ×{count} · 实收 {total}");
+                FormattableString copy = discounted
+                    ? (FormattableString)$"{ShopTitle(shop)} · 售出{name} ×{count}，实收 {total}。团购折扣额外带来门店人气 +1。"
+                    : $"{ShopTitle(shop)} · 售出{name} ×{count}，实收 {total}。";
+                return FormattedVisualResult(copy, $"{name} ×{count} · 实收 {total}", "students",
+                    kind == "restaurant" ? EventCgProp.Takeout : discounted ? EventCgProp.Sale : EventCgProp.Boxes);
             }
 
             var groups = lines.GroupBy(item => item.Group).Where(group => group.Sum(item => item.Count) >= StudentOrderQuantity).ToArray();
@@ -1185,9 +1278,9 @@ namespace PCShopSell.Core.Session
             int partialCount = partial.Sum(line => line.Count);
             var choices = new List<EventChoice>
             {
-                ChooseCg($"整单九五折 · 实收 {budget} · 估算毛利 {budget - Cost(full)}",
+                ChooseFormattedCg($"整单九五折 · 实收 {budget} · 估算毛利 {budget - Cost(full)}",
                     _ => Sell(full, budget, true)),
-                ChooseCg($"现价卖 {partialCount} 件 · 实收 {partialTotal} · 估算毛利 {partialTotal - Cost(partial)}",
+                ChooseFormattedCg($"现价卖 {partialCount} 件 · 实收 {partialTotal} · 估算毛利 {partialTotal - Cost(partial)}",
                     _ => Sell(partial, partialTotal), _ => partialCount > 0, "预算不足"),
             };
             var requestedPart = requested.First().Stock?.Part;
@@ -1198,12 +1291,16 @@ namespace PCShopSell.Core.Session
             if (alternative != null)
             {
                 var total = Total(alternative);
-                choices.Add(ChooseCg($"推荐{alternative[0].Item.Name} ×5 · 实收 {total} · 估算毛利 {total - Cost(alternative)}",
+                choices.Add(ChooseFormattedCg($"推荐{alternative[0].Item.Name} ×5 · 实收 {total} · 估算毛利 {total - Cost(alternative)}",
                     _ => Sell(alternative, total), s => s.ShopSalesBonus(shop) >= .1, "需在岗销售员且购买意愿加成至少 10 个百分点"));
             }
             choices.Add(ChooseCg("留给零售顾客", _ => VisualResult("这批货继续留在店里。", "students", caption: "未接团购")));
-            return ShopIllustratedEvent(template, shop, $"{ShopTitle(shop)} · 有学生想团购{requested.First().Name}，共 {StudentOrderQuantity} 份，总预算 {budget}。",
-                new EventCgFrame("students", caption: $"团购预算 · {budget}"), choices.ToArray());
+            FormattableString intro = $"{ShopTitle(shop)} · 有学生想团购{requested.First().Name}，共 {StudentOrderQuantity} 份，总预算 {budget}。";
+            FormattableString caption = $"团购预算 · {budget}";
+            var scene = ShopIllustratedEvent(template, shop, intro.ToString(),
+                new EventCgFrame("students", caption: caption.ToString(), captionTemplate: caption), choices.ToArray());
+            scene.BodyTemplate = intro;
+            return scene;
         }
 
         private Money EstimatedEventUnitCost(OwnedShop shop, EventStock item)
@@ -1247,7 +1344,8 @@ namespace PCShopSell.Core.Session
             bool witnessed = CityPeople.Any(person => person.PersonId != owner?.Id && person.Route == null
                 && (CurrentPlace != null ? person.LocationPlaceId == CurrentPlace.Id
                     : person.LocationPlaceId == null && DistanceCity(PlayerPosition, new MapPoint(person.X, person.Y)) <= 6));
-            return IllustratedEvent(template, $"路边有个钱包，里面有 ¥300 和一张留有联系方式的卡片。最近的失物代收点在{station.Name}。",
+            FormattableString description = $"路边有个钱包，里面有 ¥300 和一张留有联系方式的卡片。最近的失物代收点在{station.Name}。";
+            var found = IllustratedEvent(template, description.ToString(),
                 new EventCgFrame("wallet"),
                 Choose("送到地铁站服务台", s => s.AcceptWalletReturn(station, null)),
                 Choose("联系失主，约在地铁站归还", s => s.AcceptWalletReturn(station, owner.Id),
@@ -1273,6 +1371,8 @@ namespace PCShopSell.Core.Session
                     }
                     return VisualResult("获得 ¥300。周围没有人认领钱包。", "wallet", EventCgProp.Banknotes, caption: "获得 ¥300");
                 }));
+            found.BodyTemplate = description;
+            return found;
         }
 
         private string AcceptWalletReturn(Place station, string ownerId)
@@ -1283,7 +1383,7 @@ namespace PCShopSell.Core.Session
             if (AtWalletReturnStation) Time.SetPaused(false);
             else BeginCityTravel(station.Id);
             string recipient = ownerId == null ? "交给站务员" : "当面交给失主";
-            Say($"归还钱包已加入日程 · {station.Name}。请在站内等候 {WalletReturnWaitMinutes} 分钟，再{recipient}。");
+            SayFormatted($"归还钱包已加入日程 · {station.Name}。请在站内等候 {WalletReturnWaitMinutes} 分钟，再{recipient}。");
             return null;
         }
 
@@ -1354,8 +1454,10 @@ namespace PCShopSell.Core.Session
                 if (booking == null) return VisualResult("时段约不上，可以在人物对话中另约。", background, personId: ClassmateId, caption: "未能约上");
                 booking.HostId = ClassmateId;
                 booking.HostPays = true;
-                return VisualResult($"已加入日程 · {new GameTimestamp(when)} · {s.City.GetPlace(meal.VenueId).Name}。到场后可以选餐，这顿由陈志衡请客。",
-                    background, EventCgProp.Calendar, ClassmateId, $"已约好 · {new GameTimestamp(when)}");
+                FormattableString copy = $"已加入日程 · {new GameTimestamp(when)} · {s.City.GetPlace(meal.VenueId).Name}。到场后可以选餐，这顿由陈志衡请客。";
+                FormattableString caption = $"已约好 · {new GameTimestamp(when)}";
+                return new EventCgResult(copy.ToString(), new EventCgFrame(background, EventCgProp.Calendar,
+                    ClassmateId, caption.ToString(), captionTemplate: caption), copy);
             }
             string where = canMeet ? $"\n{City.GetPlace(meal.VenueId).Name} · {new GameTimestamp(start)} · 陈志衡请客。" : "";
             var choices = new List<EventChoice>();
@@ -1363,25 +1465,38 @@ namespace PCShopSell.Core.Session
             {
                 choices.Add(ChooseCg("接受饭局", s => ReserveMeal(s, start),
                     s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, start) == null, "这个时段暂不可用"));
-                choices.Add(ChooseCg($"改约 · {new GameTimestamp(later)}", s => ReserveMeal(s, later),
-                    s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, later) == null, "没有合适的备选时段"));
+                var reschedule = ChooseCg($"改约 · {new GameTimestamp(later)}", s => ReserveMeal(s, later),
+                    s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, later) == null, "没有合适的备选时段");
+                reschedule.TextTemplate = $"改约 · {new GameTimestamp(later)}";
+                choices.Add(reschedule);
             }
             if (help)
             {
-                choices.Add(ChooseCg("仅接受 ¥5,000 无息借款", s => VisualResult(s.AcceptFriendLoan(ClassmateId, 5000, 3),
-                    background, EventCgProp.Envelope, ClassmateId, "无息借款已到账 · ¥5,000")));
+                var loanFrame = new EventCgFrame(background, EventCgProp.Envelope, ClassmateId, "无息借款已到账 · ¥5,000");
+                choices.Add(ChooseCg("仅接受 ¥5,000 无息借款", s =>
+                {
+                    string body = s.AcceptFriendLoan(ClassmateId, 5000, 3, out var copy);
+                    return new EventCgResult(body, loanFrame, copy);
+                }));
                 if (canMeet)
                     choices.Add(ChooseCg("接受饭局和 ¥5,000 无息借款", s => {
                         var reservation = ReserveMeal(s, start);
-                        string loan = s.AcceptFriendLoan(ClassmateId, 5000, 3);
-                        return VisualResult(reservation.Body + "\n" + loan, background, EventCgProp.Envelope, ClassmateId, "无息借款已到账 · ¥5,000");
+                        string loan = s.AcceptFriendLoan(ClassmateId, 5000, 3, out var copy);
+                        return new EventCgResult(reservation.Body + "\n" + loan, loanFrame,
+                            $"{(object)reservation.BodyTemplate ?? reservation.Body}\n{copy}");
                     },
                         s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, start) == null, "这个饭局时段暂不可用"));
             }
             choices.Add(ChooseCg("这次先婉拒", _ => VisualResult("陈志衡说有空再聊。", background, personId: ClassmateId, caption: "本次未约")));
             string offer = help ? "\n他另外提出借你 ¥5,000 应急。无息，90 天到期自动扣款，可提前还。接受饭局本身不会借款。" : "";
-            return IllustratedEvent(template, "陈志衡想和你见面聊聊近况。" + where + offer,
+            const string introduction = "陈志衡想和你见面聊聊近况。";
+            FormattableString location = canMeet
+                ? (FormattableString)$"\n{City.GetPlace(meal.VenueId).Name} · {new GameTimestamp(start)} · 陈志衡请客。"
+                : null;
+            var scene = IllustratedEvent(template, introduction + where + offer,
                 new EventCgFrame(background, personId: ClassmateId), choices.ToArray());
+            scene.BodyTemplate = $"{introduction}{location}{offer}";
+            return scene;
         }
 
         [Serializable]
@@ -1410,19 +1525,23 @@ namespace PCShopSell.Core.Session
                 s._relativeReceivable.DueDay = due;
                 s._relativeReceivable.Extended = false;
                 s.RememberSocial(CityLifeCatalog.CousinId, $"你借给表哥 ¥{amount} 周转，约好 {new GameDate(due)} 归还。");
-                return RelativeLoanVisual($"已借给{CityLifeCatalog.CousinName} ¥{amount}，约定 {new GameDate(due)} 归还。", EventCgProp.Envelope,
-                    caption: $"借出 ¥{amount} · {new GameDate(due)} 归还");
+                FormattableString copy = $"已借给{CityLifeCatalog.CousinName} ¥{amount}，约定 {new GameDate(due)} 归还。";
+                FormattableString caption = $"借出 ¥{amount} · {new GameDate(due)} 归还";
+                return new EventCgResult(copy.ToString(), new EventCgFrame("lend", EventCgProp.Envelope,
+                    CityLifeCatalog.CousinId, caption.ToString(), captionTemplate: caption), copy);
             }
-            return IllustratedEvent(template, $"表哥{CityLifeCatalog.CousinName}要先垫一笔维修配件费，想借 ¥800，约定 {new GameDate(due)} 还款。"
-                + $"\n过往按时还清 {_relativeReceivable.Repaid} 笔，逾期后还清 {_relativeReceivable.LateRepaid} 笔，认亏 {_relativeReceivable.Defaults} 笔。",
+            FormattableString history = $"表哥{CityLifeCatalog.CousinName}要先垫一笔维修配件费，想借 ¥800，约定 {new GameDate(due)} 还款。\n过往按时还清 {_relativeReceivable.Repaid} 笔，逾期后还清 {_relativeReceivable.LateRepaid} 笔，认亏 {_relativeReceivable.Defaults} 笔。";
+            var scene = IllustratedEvent(template, history.ToString(),
                 new EventCgFrame("lend", personId: CityLifeCatalog.CousinId, caption: "借款请求 · ¥800"),
                 ChooseCg("借 ¥800", s => Lend(s, 800)),
                 ChooseCg("只借 ¥400", s => Lend(s, 400)),
                 ChooseCg("婉拒", s =>
                 {
                     s.RememberSocial(CityLifeCatalog.CousinId, "表哥来借钱周转。你解释了手头也要留周转金，他说理解。");
-                    return RelativeLoanVisual($"你说明手头也需要留周转金。{CityLifeCatalog.CousinName}点点头，说他再想想办法。", caption: "未借出");
+                    return RelativeLoanVisual("你说明手头也需要留周转金。周启成点点头，说他再想想办法。", caption: "未借出");
                 }));
+            scene.BodyTemplate = history;
+            return scene;
         }
 
         private void ReceiveRelativeRepayment(bool late)
@@ -1589,21 +1708,27 @@ namespace PCShopSell.Core.Session
             var price = Money.FromYuan(EmergencyLightPrice);
             var total = price * affected.Length;
             int broken = affected.Count(shop => shop.EmergencyLighting.Installed);
-            string details = broken > 0 ? $"其中 {broken} 家的应急灯已损坏。" : "";
+            FormattableString details = broken > 0 ? $"其中 {broken} 家的应急灯已损坏。" : (FormattableString)null;
+            FormattableString description = $"电力预计两小时后恢复。你经营的 {shops.Count} 家店里，有 {affected.Length} 家没有可用的应急灯。{details}\n每家安装或更换一盏，单价 {price}，合计 {total}。";
+            FormattableString install = $"为 {affected.Length} 家店安装应急灯 · {total}";
+            FormattableString insufficient = $"现金不足，需要 {total}";
+            FormattableString caption = $"{affected.Length} 家店缺少可用应急灯";
             var illustratedShop = affected.FirstOrDefault(shop => shop.Place == CurrentPlace) ?? affected[0];
-            return ShopIllustratedEvent(new EventDef { Id = "blackout", Title = "停电了" }, illustratedShop,
-                $"电力预计两小时后恢复。你经营的 {shops.Count} 家店里，有 {affected.Length} 家没有可用的应急灯。{details}\n每家安装或更换一盏，单价 {price}，合计 {total}。",
-                new EventCgFrame("blackout", caption: $"{affected.Length} 家店缺少可用应急灯"),
-                ChooseCg($"为 {affected.Length} 家店安装应急灯 · {total}", s =>
+            var outage = ShopIllustratedEvent(new EventDef { Id = "blackout", Title = "停电了" }, illustratedShop,
+                description.ToString(),
+                new EventCgFrame("blackout", caption: caption.ToString(), captionTemplate: caption),
+                ChooseCg(install.ToString(), s =>
                 {
                     foreach (var shop in affected)
                     {
                         s.Ledger.ForceDebit(s.Clock.Today, "装修", price, "应急灯安装", LedgerAttribution.ForShop(shop.Place.Id));
                         shop.EmergencyLighting.FailureDay = s.Clock.Today.TotalDays + s.Random.Next(45, 91);
                     }
-                    return VisualResult($"{affected.Length} 家店的应急灯已安装在后墙。停电期间会自动亮起。",
-                        "blackout_light", caption: $"已安装 {affected.Length} 盏 · 支出 {total}");
-                }, s => s.Ledger.CanAfford(total), $"现金不足，需要 {total}"),
+                    FormattableString installed = $"已安装 {affected.Length} 盏 · 支出 {total}";
+                    FormattableString body = $"{affected.Length} 家店的应急灯已安装在后墙。停电期间会自动亮起。";
+                    return new EventCgResult(body.ToString(),
+                        new EventCgFrame("blackout_light", caption: installed.ToString(), captionTemplate: installed), body);
+                }, s => s.Ledger.CanAfford(total), insufficient.ToString()),
                 ChooseCg("暂停营业，等两小时", s =>
                 {
                     s.EventRest(PowerCutMinutes);
@@ -1622,6 +1747,10 @@ namespace PCShopSell.Core.Session
                     return VisualResult("已点蜡烛。缺灯门店的到店客流暂为平时的40%，直到供电恢复。",
                         "blackout_candle", caption: "烛光营业 · 暂留 40% 客流");
                 }));
+            outage.BodyTemplate = description;
+            outage.Choices[0].TextTemplate = install;
+            outage.Choices[0].DisabledReasonTemplate = insufficient;
+            return outage;
         }
 
         private bool HasRetailStoryGoods(OwnedShop shop,string eventId)
@@ -1642,20 +1771,21 @@ namespace PCShopSell.Core.Session
             var target=RetailStoryTarget(template.Id);if(target==null)return null;
             string kind=target.RetailKind;
             var bound=new EventDef{Id=template.Id,Title=template.Title,Body=ShopTitle(target)+"："+template.Body,
+                BodyTemplate=$"{ShopTitle(target)}：{template.Body}",
                 MinDay=template.MinDay,CooldownDays=template.CooldownDays,Weight=template.Weight,IllustrationShop=target};
             if(template.Id=="review")
             {
                 string accusation=kind=="computer"?"配件是翻新的，冒充新品销售":kind=="clothing"?"衣服的吊牌与实际面料不符":kind=="models"?"模型手办是仿品，冒充正版销售":"商品的质量和来源有问题";
                 bound.Title=kind=="computer"?template.Title:kind=="clothing"?"网上有人质疑你家服装质量":kind=="models"?"网上有人质疑你家模型手办的正版来源":"网上有人质疑你家的商品";
-                bound.Body=$"有人在本地论坛发帖，质疑{ShopTitle(target)}的{accusation}，帖子下面已经有人跟帖。";
+                bound.BodyTemplate=$"有人在本地论坛发帖，质疑{ShopTitle(target)}的{accusation}，帖子下面已经有人跟帖。";
+                bound.Body=bound.BodyTemplate.ToString();
             }
             foreach(var original in template.Choices)
             {
                 var choice=original;
-                string text = choice.Text == "公开回应"
-                    ? "公开回应 · " + EventScript.AttributeHint(("魅力", EffectiveCharm), ("智力", Player.Intelligence))
-                    : choice.Text;
-                bound.Choices.Add(new EventChoice{Text=text,DisabledReason=choice.DisabledReason,
+                FormattableString response = choice.Text == "公开回应"
+                    ? (FormattableString)$"公开回应 · 看魅力、智力（当前魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）" : null;
+                bound.Choices.Add(new EventChoice{Text=response?.ToString() ?? choice.Text,TextTemplate=response,DisabledReason=choice.DisabledReason,
                     Enabled=session=>
                     {
                         if(choice.Enabled==null)return true;
@@ -1689,12 +1819,14 @@ namespace PCShopSell.Core.Session
         /// <summary>结算事件选项。禁用或只供查看的选项不结算。结果通过 Popup 告诉玩家。</summary>
         public bool ResolveEvent(int choiceIndex) => ResolveEvent(choiceIndex, 0);
 
-        public bool ResolveEvent(int choiceIndex, int quantity) => ResolveEvent(choiceIndex, quantity, false, out _);
+        public bool ResolveEvent(int choiceIndex, int quantity, Func<string, FormattableString, string> render = null) =>
+            ResolveEvent(choiceIndex, quantity, false, out _, render);
 
-        public bool ResolveEventConversation(int choiceIndex, out (string PersonId, string Text) reply) =>
-            ResolveEvent(choiceIndex, 0, true, out reply);
+        public bool ResolveEventConversation(int choiceIndex, out (string PersonId, string Text) reply,
+            Func<string, FormattableString, string> render = null) => ResolveEvent(choiceIndex, 0, true, out reply, render);
 
-        private bool ResolveEvent(int choiceIndex, int quantity, bool inDialogue, out (string PersonId, string Text) reply)
+        private bool ResolveEvent(int choiceIndex, int quantity, bool inDialogue, out (string PersonId, string Text) reply,
+            Func<string, FormattableString, string> render)
         {
             reply = default;
             EventDef def = PendingEvent;
@@ -1711,35 +1843,45 @@ namespace PCShopSell.Core.Session
             PendingEvent = null;
             int firstEntry = Ledger.Entries.Count;
             long startedAt = Clock.Now.TotalMinutes;
+            string title = PresentText(render, def.Title, def.TitleTemplate);
             if (choice.ApplyCg != null)
             {
                 var visual = choice.ApplyCg(this);
-                ShowEventCg(def.Title, new EventCgResult(WithEventCashChanges(visual?.Body, firstEntry, startedAt), visual?.Frame), def.IllustrationShop);
+                string body = PresentText(render, visual?.Body, visual?.BodyTemplate);
+                ShowEventCg(title, new EventCgResult(WithEventCashChanges(body, firstEntry, startedAt, render), visual?.Frame), def.IllustrationShop);
             }
             else
             {
-                string line = choice.Conversation?.Line(this);
-                string result = choice.Apply(this);
+                string line = PresentText(render, choice.Conversation?.Line(this));
+                string result = PresentText(render, choice.Apply(this));
                 if (choice.Conversation is { } conversation && !string.IsNullOrWhiteSpace(line))
                 {
                     if (inDialogue)
                     {
                         string dialogue = string.IsNullOrWhiteSpace(result) ? line
                             : line + "\n\n<size=16><color=#655E52>" + result + "</color></size>";
-                        reply = (conversation.PersonId, WithEventCashChanges(dialogue, firstEntry, startedAt));
+                        reply = (conversation.PersonId, WithEventCashChanges(dialogue, firstEntry, startedAt, render));
                     }
-                    else Show(def.Title, WithEventCashChanges(string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result, firstEntry, startedAt));
+                    else Show(title, WithEventCashChanges(string.IsNullOrWhiteSpace(result) ? line : line + "\n\n" + result,
+                        firstEntry, startedAt, render));
                 }
                 else
                 {
-                    result = WithEventCashChanges(result, firstEntry, startedAt);
-                    if (!string.IsNullOrEmpty(result)) Show(def.Title, result);
+                    result = WithEventCashChanges(result, firstEntry, startedAt, render);
+                    if (!string.IsNullOrEmpty(result)) Show(title, result);
                 }
             }
             return true;
         }
 
-        private string WithEventCashChanges(string result, int firstEntry, long startedAt)
+        private static string PresentText(Func<string, FormattableString, string> render, string source,
+            FormattableString template = null) => render?.Invoke(source, template) ?? source;
+
+        private static string PresentText(Func<string, FormattableString, string> render, FormattableString template) =>
+            PresentText(render, template.ToString(), template);
+
+        private string WithEventCashChanges(string result, int firstEntry, long startedAt,
+            Func<string, FormattableString, string> render)
         {
             Money income = Money.Zero, expense = Money.Zero;
             for (int i = firstEntry; i < Ledger.Entries.Count; i++)
@@ -1749,9 +1891,9 @@ namespace PCShopSell.Core.Session
                 else if (amount.IsNegative) expense += amount;
             }
             if (income.IsZero && expense.IsZero) return result;
-            string changes = income.IsPositive ? $"入账 +{income}" : "";
-            if (expense.IsNegative) changes += (income.IsPositive ? " · " : "") + $"扣款 {expense}";
-            if (Clock.Now.TotalMinutes != startedAt) changes = "处理期间 · " + changes;
+            string changes = income.IsPositive ? PresentText(render, (FormattableString)$"入账 +{income}") : "";
+            if (expense.IsNegative) changes += (income.IsPositive ? " · " : "") + PresentText(render, (FormattableString)$"扣款 {expense}");
+            if (Clock.Now.TotalMinutes != startedAt) changes = PresentText(render, (FormattableString)$"处理期间 · {changes}");
             return string.IsNullOrWhiteSpace(result) ? changes : result + "\n\n" + changes;
         }
 
@@ -1771,7 +1913,7 @@ namespace PCShopSell.Core.Session
             Ledger.ForceDebit(Clock.Today, "借款借出", amount, "借给" + borrower);
 
         internal string ScheduleNpcRepayment(int days, Money amount, string memo) =>
-            $"{ScheduleCredit(days, amount, memo)} 00:00 自动到账 {amount}，已加入日程。";
+            PresentText(NoticeRenderer, (FormattableString)$"{ScheduleCredit(days, amount, memo)} 00:00 自动到账 {amount}，已加入日程。");
 
         internal void EventRest(int minutes)
         {

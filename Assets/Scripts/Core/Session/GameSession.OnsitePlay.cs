@@ -372,14 +372,19 @@ namespace PCShopSell.Core.Session
             var choices=new List<EventChoice>();
             void Offer(string label,string def,bool treat=false,bool host=false)
             {
-                long at=Start(def);choices.Add(Choose(label,s=>
+                long at=Start(def);
+                var choice = ChooseCg(label,s=>
                 {
-                    var a=ScheduleCityActivityAt(def,guests,at,false,"onsite:"+n+":"+_nextCityActivity,place);if(a==null)return "暂无共同空闲时段，未扣款。";
+                    var a=ScheduleCityActivityAt(def,guests,at,false,"onsite:"+n+":"+_nextCityActivity,place);
+                    if(a==null)return new EventCgResult("暂无共同空闲时段，未扣款。", null);
                     a.HostId=host?person:treat?"player":person;a.HostPays=host;a.PlayerTreat=treat;a.ServiceChoice=0;
                     var time = new PCShopSell.Core.Time.GameTimestamp(at);
-                    return n == 56 ? $"已约好 {time} 在{venueName}会合。到场后再和张绍文商量费用。"
+                    FormattableString copy = n == 56 ? (FormattableString)$"已约好 {time} 在{venueName}会合。到场后再和张绍文商量费用。"
                         : $"已约好 {time} 在{venueName}会合。";
-                },s=>at>=0,"暂无共同空闲时段"));
+                    return new EventCgResult(copy.ToString(), null, copy);
+                },s=>at>=0,"暂无共同空闲时段");
+                if (n == 56) choice.TextTemplate = $"约好去{venueName}";
+                choices.Add(choice);
             }
             if(n is 51 or 53 or 76)Offer("确认赴约 · 邀请人招待",definition,host:true);
             else if (n == 56) Offer("约好去" + venueName, definition);

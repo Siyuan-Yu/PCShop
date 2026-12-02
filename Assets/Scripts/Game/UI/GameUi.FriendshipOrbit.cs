@@ -1,5 +1,6 @@
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,13 +17,13 @@ namespace PCShopSell.Game.UI
             var people=saved.Concat(S.Contacts().Where(p=>!savedIds.Contains(p.Id))).ToArray();
             var board=SocialBody(w,"FriendshipOrbit");
             var header=Ui.Row(board,42,6).Anchor(0,1,1,1,0,-45,0,0);
-            Ui.Size(Ui.Label(header,"<b>我的亲疏圈</b>",25),145,42);
-            Ui.Size(Ui.Label(header,"已认识 "+saved.Length+" 人",18,color:Ui.Dim),122,42);
+            Ui.Size(Ui.Label(header,"<b>" + GameText.Translate("我的亲疏圈") + "</b>",25),174,42);
+            Ui.Size(Ui.Label(header,GameText.Format("已认识 {0} 人", saved.Length),18,color:Ui.Dim),122,42);
             for(int k=0;k<FriendshipOrbitView.Thresholds.Length;k++)
             {
                 int value=FriendshipOrbitView.Thresholds[k];
                 string color=ColorUtility.ToHtmlStringRGB(FriendshipOrbitView.Inks[k]);
-                Ui.Size(Ui.Label(header,$"<color=#{color}>■</color> {Npcs.LevelName(value)}",17),92,42);
+                Ui.Size(Ui.Label(header,$"<color=#{color}>■</color> {GameText.Translate(Npcs.LevelName(value))}",16),102,42);
             }
             Ui.Size(Ui.Rect(header,"Space"),0,40,1);
             var mask=Ui.Rect(board,"Viewport").Anchor(0,0,1,1,0,91,0,51);
@@ -31,7 +32,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(header,"−",()=>orbit.ScaleBy(1/1.35f,Vector2.zero)),46,39);
             var zoom=Ui.Size(Ui.Label(header,"100%",18,TextAnchor.MiddleCenter),66,40);
             Ui.Size(Ui.Button(header,"+",()=>orbit.ScaleBy(1.35f,Vector2.zero)),46,39);
-            Ui.Size(Ui.Button(header,"全景",orbit.ResetView),91,39);
+            Ui.Size(Ui.Button(header,GameText.Translate("全景"),orbit.ResetView),91,39);
             var footer=SocialCard(board,"Selection").Anchor(0,0,1,0,0,0,0,-83);
             var face=Ui.Rect(footer,"Face").Anchor(0,.5f,0,.5f,14,-31,-75,-31);
             var name=Ui.Label(footer,"",21);name.fontStyle=FontStyle.Bold;
@@ -45,7 +46,7 @@ namespace PCShopSell.Game.UI
             var fill=Ui.Bar(footer,0,Ui.ButtonHot,220,9);
             ((RectTransform)fill.transform.parent).Anchor(.42f,.22f,.68f,.22f,0,0,0,-9);
             ContactInfo selected=null;
-            var action=SocialAction(footer,"在通讯录中查看",UiIcon.Contacts,()=>{
+            var action=SocialAction(footer,GameText.Translate("在通讯录中查看"),UiIcon.Contacts,()=>{
                 if(selected==null)return;
                 if(!savedIds.Contains(selected.Id)){OpenCityPersonProfile(selected.Id);return;}
                 _contactSel=selected.Id;_contactGroup=0;_contactSearch="";
@@ -58,13 +59,15 @@ namespace PCShopSell.Game.UI
             orbit.Initialize(people,_contactSel,PortraitForPerson,CircleSprite(),S.Outfit.Id,p=>{
                 selected=p;Ui.Clear(face);
                 action.interactable=p!=null;
-                if(p==null){name.text="还没有认识的人";return;}
-                _contactSel=p.Id;SocialFace(face,p.Id);name.text=p.Name;role.text=p.Role;
-                level.text="交情 "+p.Level+"　"+Npcs.LevelName(p.Level);
+                if(p==null){name.text=GameText.Translate("还没有认识的人");return;}
+                _contactSel=p.Id;SocialFace(face,p.Id);name.text=GameText.Translate(p.Name);role.text=ProfileRoleText(p.Role);
+                level.text=GameText.Format("交情 {0}　{1}", p.Level, GameText.Translate(Npcs.LevelName(p.Level)));
                 int target=(p.Level/20+1)*20;
-                next.text=target<=80?$"再积累 {target-p.Level} 点成为{Npcs.LevelName(target)}":"已达到挚友";
+                next.text = target <= 80
+                    ? GameText.Format("再积累 {0} 点成为{1}", target - p.Level, GameText.Translate(Npcs.LevelName(target)))
+                    : GameText.Translate("已达到挚友");
                 fill.rectTransform.anchorMax=new Vector2(p.Level/100f,1);
-                action.GetComponentInChildren<Text>().text=savedIds.Contains(p.Id)?"在通讯录中查看":"人物资料";
+                action.GetComponentInChildren<Text>().text=GameText.Translate(savedIds.Contains(p.Id) ? "在通讯录中查看" : "人物资料");
             }, z=>zoom.text=Mathf.RoundToInt(z*100)+"%");
         }
     }

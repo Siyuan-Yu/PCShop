@@ -2,6 +2,7 @@ using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -11,7 +12,7 @@ namespace PCShopSell.Game.UI
         public void OpenCityRetailPanel() => OpenMarketView(2);
         private void BuildCompetitionMarket(Window w)
         {
-                Line(w.Content, "本店与附近竞争动态", 19, Ui.Accent);
+                Line(w.Content, GameText.Translate("本店与附近竞争动态"), 19, Ui.Accent);
                 foreach (var e in S.CityCompetitions.OrderByDescending(e => e.StartDay).Take(9))
                 {
                     var item = e;
@@ -33,7 +34,7 @@ namespace PCShopSell.Game.UI
                         else Choose("改看其他已知货源", "alternative");
                     }
                 }
-                if (S.CityCompetitions.Count == 0) Para(w.Content, "暂时没有同行促销或供货变动的消息。", 17, Ui.Dim);
+                if (S.CityCompetitions.Count == 0) Para(w.Content, GameText.Translate("暂时没有同行促销或供货变动的消息。"), 17, Ui.Dim);
 
         }
 

@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -31,11 +32,11 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < names.Length; i++)
                 {
                     int target = i;
-                    Ui.Tab(tabs, names[i], () => SwitchTab(target), tab == i).name = "MarketTab_" + i;
+                    Ui.Tab(tabs, GameText.Translate(names[i]), () => SwitchTab(target), tab == i).name = "MarketTab_" + i;
                 }
                 Ui.Size(Ui.Rect(tabs, "MarketTabSpacer"), 0, 38, 1);
-                Ui.Size(Ui.Button(tabs, "订阅物价信息", OpenMarketPriceSubscriptions, 16), 144, 34).name = "MarketOpenPriceSubscriptions";
-                Ui.Size(Ui.Button(tabs, "经济简报", OpenEconomicReport, 16), 124, 34).name = "MarketOpenEconomicReport";
+                Ui.Size(Ui.Button(tabs, GameText.Translate("订阅物价信息"), OpenMarketPriceSubscriptions, 16), 166, 34).name = "MarketOpenPriceSubscriptions";
+                Ui.Size(Ui.Button(tabs, GameText.Translate("经济简报"), OpenEconomicReport, 16), 152, 34).name = "MarketOpenEconomicReport";
                 if (tab == 0)
                 {
                     BuildPriceDashboard(w.Content, Math.Max(0, S.Clock.Today.TotalDays - 7),
@@ -84,6 +85,7 @@ namespace PCShopSell.Game.UI
 
             void Build(Window w)
             {
+                w.TitleText.text = GameText.Translate("人物");
                 BuildPeopleNavigation(w, tab);
                 build(w);
             }
@@ -95,11 +97,11 @@ namespace PCShopSell.Game.UI
             var header = Ui.Row(w.Content, 38, 12);
             var tabs = Ui.Size(Ui.Row(header, 38, 6), 0, 38, 1);
             void Tab(string id, string title, Action open)
-            { Ui.Tab(tabs, title, open, selected == id, 108).name = "PeopleTab_" + id; }
+            { Ui.Tab(tabs, GameText.Translate(title), open, selected == id, 108).name = "PeopleTab_" + id; }
             Tab("contacts", "通讯录", OpenContactsPanel);
             Tab("relations", "关系图", OpenRelationsPanel);
             if (_peopleReturnPhone != null && !_peopleReturnPhone.Closed)
-                Ui.Size(Ui.Button(header, "‹ 返回手机", w.Close, 16, Ui.ButtonSecondary), 132, 38).name = "PeopleReturnPhone";
+                Ui.FitButtonWidth(Ui.Button(header, GameText.Translate("‹ 返回手机"), w.Close, 16, Ui.ButtonSecondary), 38).name = "PeopleReturnPhone";
         }
     }
 }

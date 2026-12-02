@@ -816,7 +816,7 @@ namespace PCShopSell.Game.UI
         {
             var session = S;
             bool acquainted = session.HasGreeted(personId);
-            string greeting = session.CasualConversation(personId, remote, out var followUp);
+            string greeting = session.CasualConversation(personId, remote, out var followUp, GameText.Render);
             const string photoShopStory = "conversation:landlady-photo-shop";
             if (personId == "landlady" && acquainted && !session.Flags.Contains(photoShopStory))
             {

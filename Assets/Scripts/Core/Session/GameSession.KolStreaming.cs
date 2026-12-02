@@ -27,14 +27,14 @@ namespace PCShopSell.Core.Session
 
         public KolLiveContract ActiveKolAmbassador(string person) =>
             KolPersonContract(person, Clock.Now.TotalMinutes)?.Copy();
-        public string KolUpgradeBlocker(string brandId)
+        public string KolUpgradeBlocker(string brandId, Func<string, FormattableString, string> render = null)
         {
-            if (KolAmbassadorAccessBlocker is string access) return access;
-            var b=Brand(brandId);if(IsGameOver||b==null)return "没有可升级的品牌";
-            if(b.Level>=2)return "已达到高级品牌";
+            if (KolAmbassadorAccessBlocker is string access) return PresentText(render, access);
+            var b=Brand(brandId);if(IsGameOver||b==null)return PresentText(render, "没有可升级的品牌");
+            if(b.Level>=2)return PresentText(render, "已达到高级品牌");
             int influence=b.Level==0?100:300;long price=b.Level==0?20000:100000;
-            if(b.Influence<influence)return "品牌知名度需要达到"+influence;
-            return Ledger.Balance<Money.FromYuan(price)?"升级需要¥"+price:null;
+            if(b.Influence<influence)return PresentText(render, (FormattableString)$"品牌知名度需要达到{influence}");
+            return Ledger.Balance<Money.FromYuan(price)?PresentText(render, (FormattableString)$"升级需要¥{price}"):null;
         }
         public bool UpgradeKolBrand(string brandId)
         {

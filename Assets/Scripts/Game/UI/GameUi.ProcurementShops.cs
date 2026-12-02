@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -47,59 +48,61 @@ namespace PCShopSell.Game.UI
             var listed = items.Where(item => item.Listed).ToArray();
             var buyers = ProcurementBuyers(id);
 
-            Line(content, "进货员与最近到货", 19, Ui.Accent);
+            Line(content, GameText.Translate("进货员与最近到货"), 19, Ui.Accent);
             var methods = S.ShopProcurementSummary(shop);
             if (buyers.Length == 0)
             {
                 var assignment = Ui.Row(content, 44);
-                Ui.Size(Ui.Label(assignment, BuyerText(buyers, methods, S.LatestShopPurchaseReceipt(id)), 15,
+                Ui.Size(Ui.Label(assignment, GameText.Dialogue(BuyerText(buyers, methods, S.LatestShopPurchaseReceipt(id))), 15,
                     TextAnchor.MiddleLeft, methods.Employee ? Ui.Warn : Ui.Dim), 0, 42, 1);
                 if (!S.IsOwnedVenue(shop.Place))
-                    Ui.Size(Ui.Button(assignment, "管理员工", () => OpenManagementShopEmployees(shop), 15), 92, 32);
+                    Ui.FitButtonWidth(Ui.Button(assignment, GameText.Translate("管理员工"), () => OpenManagementShopEmployees(shop), 15), 32);
             }
             foreach (var buyer in buyers)
             {
                 var row = Ui.Row(content, 48);
-                Ui.Size(Ui.Label(row, buyer.Person.Name + " · " + S.EmployeeStatus(buyer) + "\n" + BuyerScheduleText(buyer), 15), 0, 46, 1);
-                Ui.Size(Ui.Button(row, "安排进货", () => OpenEmployeePurchase(buyer.Person.Id, w), 17), 104, 44)
+                Ui.Size(Ui.Label(row, GameText.Translate(buyer.Person.Name) + " · " + GameText.Translate(S.EmployeeStatus(buyer))
+                    + "\n" + GameText.Dialogue(BuyerScheduleText(buyer)), 15), 0, 46, 1);
+                Ui.FitButtonWidth(Ui.Button(row, GameText.Translate("安排进货"), () => OpenEmployeePurchase(buyer.Person.Id, w), 17), 44)
                     .name = "ProcurementArrange_" + buyer.Person.Id;
             }
             var latest = S.LatestShopPurchaseReceipt(id);
             var history = Ui.Row(content, 35);
-            Ui.Size(Ui.Label(history, ArrivalText(latest) + (latest.HasValue ? " · " + latest.Value.Channel : ""), 16), 0, 34, 1);
+            Ui.Size(Ui.Label(history, GameText.Translate(ArrivalText(latest)) + (latest.HasValue ? " · " + GameText.Translate(latest.Value.Channel) : ""), 16), 0, 34, 1);
             if (S.EmployeePurchaseRecords(id).Length > 0)
-                Ui.Size(Ui.Button(history, "员工进货记录", () => OpenBuyerHistory(shop), 15), 112, 32);
+                Ui.FitButtonWidth(Ui.Button(history, GameText.Translate("员工进货记录"), () => OpenBuyerHistory(shop), 15), 32);
 
             var filters = Ui.Row(content, 41);
             int shortCount = listed.Count(item => item.Short);
-            Ui.Size(Ui.StyleTab(Ui.Button(filters, $"全部 {listed.Length}", () => { view.OnlyShort = false; w.Rebuild(); }, 17,
+            Ui.Size(Ui.StyleTab(Ui.Button(filters, GameText.Format("全部 {0}", listed.Length), () => { view.OnlyShort = false; w.Rebuild(); }, 17,
                 Ui.SelectedButton(!view.OnlyShort))), 100, 40);
-            Ui.Size(Ui.StyleTab(Ui.Button(filters, $"缺货 {shortCount}", () => { view.OnlyShort = true; w.Rebuild(); }, 17,
+            Ui.Size(Ui.StyleTab(Ui.Button(filters, GameText.Format("缺货 {0}", shortCount), () => { view.OnlyShort = true; w.Rebuild(); }, 17,
                 Ui.SelectedButton(view.OnlyShort))), 100, 40);
-            Ui.Size(Ui.TextInput(filters, view.Search, "搜补货商品", value => { view.Search = value; w.RequestRebuild(); }), 0, 36, 1);
-            Ui.Size(Ui.Button(filters, "添加商品", () => OpenProcurementAdd(w, shop, items, buyers), 17), 108, 40).name = "ProcurementAdd";
+            Ui.Size(Ui.TextInput(filters, view.Search, GameText.Translate("搜补货商品"), value => { view.Search = value; w.RequestRebuild(); }), 0, 36, 1);
+            Ui.FitButtonWidth(Ui.Button(filters, GameText.Translate("添加商品"), () => OpenProcurementAdd(w, shop, items, buyers), 17), 40).name = "ProcurementAdd";
 
             var columns = Ui.Row(content, 28);
-            Ui.Size(Ui.Label(columns, "商品", 14, color: Ui.Dim), 0, 28, 1);
+            Ui.Size(Ui.Label(columns, GameText.Translate("商品"), 14, color: Ui.Dim), 0, 28, 1);
             foreach (string title in new[] { "库存", "下限", "目标" })
-                Ui.Size(Ui.Label(columns, title, 14, TextAnchor.MiddleCenter, Ui.Dim), 50, 28);
+                Ui.Size(Ui.Label(columns, GameText.Translate(title), 14, TextAnchor.MiddleCenter, Ui.Dim), 50, 28);
             Ui.Size(Ui.Rect(columns, "Actions"), 62, 28);
 
             var visible = listed.Where(item => (!view.OnlyShort || item.Short)
                 && (string.IsNullOrWhiteSpace(view.Search)
-                    || (item.Offer.Name + item.Offer.Category).IndexOf(view.Search, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
+                    || (item.Offer.Name + item.Offer.Category).IndexOf(view.Search, StringComparison.OrdinalIgnoreCase) >= 0
+                    || (GameText.Translate(item.Offer.Name) + GameText.Translate(item.Offer.Category)).IndexOf(view.Search, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
             if (visible.Length == 0)
-                Line(content, listed.Length == 0 ? "还没有设置补货商品。" : "没有符合条件的商品。", 16, Ui.Dim);
+                Line(content, GameText.Translate(listed.Length == 0 ? "还没有设置补货商品。" : "没有符合条件的商品。"), 16, Ui.Dim);
 
             foreach (var item in visible)
             {
                 var row = Ui.Row(content, 44);
                 var coverage = item.Coverage;
-                Ui.Size(Ui.Label(row, item.Offer.Name, 16), 0, 44, 1);
+                Ui.Size(Ui.Label(row, GameText.Translate(item.Offer.Name), 16), 0, 44, 1);
                 Ui.Size(Ui.Label(row, coverage.FreeStock.ToString(), 16, TextAnchor.MiddleCenter, item.Short ? Ui.Warn : Ui.TextColor), 50, 44);
                 Ui.Size(Ui.Label(row, coverage.Lower.ToString(), 16, TextAnchor.MiddleCenter), 50, 44);
                 Ui.Size(Ui.Label(row, coverage.Target.ToString(), 16, TextAnchor.MiddleCenter), 50, 44);
-                Ui.Size(Ui.Button(row, "设置", () => OpenCityProcurementPolicy(id, item.Offer.Kind, item.Offer.Id, item.Offer.Name, w), 15), 62, 34);
+                Ui.Size(Ui.Button(row, GameText.Translate("设置"), () => OpenCityProcurementPolicy(id, item.Offer.Kind, item.Offer.Id, item.Offer.Name, w), 15), 62, 34);
             }
             AddProcurementCancellation(w, id, content);
         }

@@ -106,18 +106,21 @@ namespace PCShopSell.Core.Session
             if (CommunityIntroAwaitingReply) Flags.Add(CommunityIntroCallShownFlag);
         }
 
-        public string DistrictInvitationStatus
+        public string DistrictInvitationStatus => DistrictInvitationText();
+
+        public string DistrictInvitationText(Func<string, object[], string> format = null)
         {
-            get
-            {
-                if (_district.PendingChapter <= 0 || CurrentDistrictNode != null) return null;
-                if (_district.InvitationWaitingForWake) return "主线邀请已到期，将在醒来2小时后联系。";
-                long due = _district.InvitationDueAt;
-                long remaining = Math.Max(0, due - Clock.Now.TotalMinutes);
-                return "预计第" + (due / 1440 + 1) + "天 " + Hm((int)(due % 1440))
-                    + "主动联系，还需" + (remaining / 60) + "小时" + (remaining % 60) + "分钟。";
-            }
+            if (_district.PendingChapter <= 0 || CurrentDistrictNode != null) return null;
+            if (_district.InvitationWaitingForWake)
+                return DistrictCopy(format, "主线邀请已到期，将在醒来2小时后联系。");
+            long due = _district.InvitationDueAt;
+            long remaining = Math.Max(0, due - Clock.Now.TotalMinutes);
+            return DistrictCopy(format, "预计第{0}天 {1}主动联系，还需{2}小时{3}分钟。",
+                due / 1440 + 1, Hm((int)(due % 1440)), remaining / 60, remaining % 60);
         }
+
+        private static string DistrictCopy(Func<string, object[], string> format, string source, params object[] values) =>
+            source == null ? null : format?.Invoke(source, values) ?? (values.Length == 0 ? source : string.Format(source, values));
         private string[] ActiveDistrictChain(int chapter) => DistrictNodeChains[chapter-1];
         internal bool CommunityInvitationScheduledOrStarted =>
             _district.PendingChapter == 1 || _district.Chapter >= 1 || DistrictAccessTier >= 1;
@@ -133,29 +136,30 @@ namespace PCShopSell.Core.Session
             && (IsDedicatedVenue(shop.Place) ? VenueOperation(shop.Place.Id)?.Accepting == true : !shop.Sim.NotFitted));
         public Money CommunityOwnCash => Ledger.Balance - Money.FromCents(_appLoans.Where(loan => !loan.Repaid).Sum(loan => loan.PrincipalCents));
 
-        public string DistrictPrerequisiteBlocker(int chapter)
+        public string DistrictPrerequisiteBlocker(int chapter, Func<string, object[], string> format = null)
         {
-            if (chapter < 1 || chapter > 3) return "未知阶段";
-            if (FirstChapterTrial && chapter > 1) return "已到达试玩主线结尾";
-            if (!City.IsLakeCity) return "主线验收需要当前青湾地图";
-            if (DistrictAccessTier < chapter-1) return "请先完成上一段主线，开放"+DistrictName(chapter-1)+"道路";
+            if (chapter < 1 || chapter > 3) return DistrictCopy(format, "未知阶段");
+            if (FirstChapterTrial && chapter > 1) return DistrictCopy(format, "已到达试玩主线结尾");
+            if (!City.IsLakeCity) return DistrictCopy(format, "主线验收需要当前青湾地图");
+            if (DistrictAccessTier < chapter-1)
+                return DistrictCopy(format, "请先完成上一段主线，开放{0}道路", DistrictCopy(format, DistrictName(chapter-1)));
             if (chapter==1)
             {
                 int shops = DistrictOperatingShops(0);
                 if (shops < DistrictNarrativeCatalog.CommunityShopMinimum)
-                    return $"旧塔已开业的门店 {shops}/{DistrictNarrativeCatalog.CommunityShopMinimum}";
+                    return DistrictCopy(format, "旧塔已开业的门店 {0}/{1}", shops,DistrictNarrativeCatalog.CommunityShopMinimum);
                 if (CommunityOwnCash < Money.FromYuan(DistrictNarrativeCatalog.CommunityCashMinimumYuan))
-                    return $"自有现金尚未达到 {DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000} 万元";
-                if (HasOutstandingLoans) return "请先结清所有贷款";
+                    return DistrictCopy(format, "自有现金尚未达到 {0} 万元", DistrictNarrativeCatalog.CommunityCashMinimumYuan / 10_000);
+                if (HasOutstandingLoans) return DistrictCopy(format, "请先结清所有贷款");
             }
             if (chapter==2)
             {
-                if (DistrictOperatingShops(1)<6) return "桥东已开业的门店 "+DistrictOperatingShops(1)+"/6";
-                if (NetWorth()<Money.FromYuan(30000000)) return "净资产尚未达到3000万元";
-                if (!_brands.Brands.Any()) return "请先创立自己的行业品牌";
+                if (DistrictOperatingShops(1)<6) return DistrictCopy(format, "桥东已开业的门店 {0}/6", DistrictOperatingShops(1));
+                if (NetWorth()<Money.FromYuan(30000000)) return DistrictCopy(format, "净资产尚未达到3000万元");
+                if (!_brands.Brands.Any()) return DistrictCopy(format, "请先创立自己的行业品牌");
             }
             if(chapter==3 && !_brands.Brands.Any(DistrictBrandRevenueQualified))
-                return "需要一个品牌所属行业上个完整月营业额达到1亿元";
+                return DistrictCopy(format, "需要一个品牌所属行业上个完整月营业额达到1亿元");
             return null;
         }
         public void RefreshDistrictNarrative()
@@ -262,16 +266,21 @@ namespace PCShopSell.Core.Session
                 return purpose+"\n\n"+step;
             }
         }
-        public string DistrictNextAction
+        public string DistrictNextAction => GetDistrictNextAction();
+
+        private string GetDistrictNextAction(Func<string, object[], string> format = null)
         {
-            get
+            string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
+            if (CurrentDistrictNode == null) return DistrictInvitationText(format);
+            string contact = Copy(CityPerson(DistrictMeetingContact)?.Name ?? "主线联系人");
+            if (_district.MeetingNodeId != _district.NodeId)
+                return Copy("当前：{0}\n联系：{1}", Copy(CurrentDistrictNode.Objective), contact);
+            if (!AtCurrentDistrictMeeting)
             {
-                if(CurrentDistrictNode==null)return DistrictInvitationStatus;
-                string contact=CityPerson(DistrictMeetingContact)?.Name??"主线联系人";
-                if(_district.MeetingNodeId!=_district.NodeId)return "当前："+CurrentDistrictNode.Objective+"\n联系："+contact;
-                if(!AtCurrentDistrictMeeting)return "前往"+City.GetPlace(_district.MeetingPlaceId).Name+(DistrictMeetingOutdoors?"旁街边会面点":"门前")+"，找"+contact+"。";
-                return DistrictMeetingBlocker??("与"+contact+"交谈，确认“"+CurrentDistrictNode.Title+"”。");
+                string place = Copy(City.GetPlace(_district.MeetingPlaceId).Name);
+                return Copy("前往{0}，找{1}。", Copy(DistrictMeetingOutdoors ? "{0}旁街边会面点" : "{0}门前", place), contact);
             }
+            return GetDistrictMeetingBlocker(format) ?? Copy("与{0}交谈，确认“{1}”。", contact, Copy(CurrentDistrictNode.Title));
         }
         public Place DistrictPersonCurrentPlace(CityPersonState person)
         {
@@ -302,36 +311,45 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        public string DistrictMeetingDescription
+        public string DistrictMeetingDescription => GetDistrictMeetingDescription();
+
+        public string GetDistrictMeetingDescription(Func<string, object[], string> format = null)
         {
-            get
-            {
-                if(CurrentDistrictNode==null)return "暂无待处理主线消息";
-                if(_district.NodeId=="community.search")return "三位保管人分别交往、打听；取得对应线索后再去藏点找图页。";
-                string place=City.HasPlace(DistrictNodePlaceId)?City.GetPlace(DistrictNodePlaceId).Name:DistrictNodePlaceId;
-                string site=place+(DistrictMeetingOutdoors?"附近的街边空地":"门前");
-                if(_district.MeetingNodeId!=_district.NodeId)return "约见地点："+site+"。确认后人物沿实际道路赴约，玩家自行前往。";
-                bool timeReady=Clock.Now.TotalMinutes>=_district.MeetingAt;
-                var waiting=_district.MeetingPeople.Where(id=>CityPersonState(id)?.Route!=null
-                    ||CityPersonState(id)?.LocationPlaceId!=_district.MeetingPlaceId)
-                    .Select(id=>CityPerson(id)?.Name??id).ToArray();
-                return "地点："+site+"\n玩家位置："+(AtCurrentDistrictMeeting?"已到达":"尚未到达，请点击前往会面点")
-                    +"\n约定时间："+DistrictMeetingTime
-                    +"\n现在时间："+Clock.Today+" "+Hm(Clock.MinuteOfDay)
-                    +"\n时间状态："+(timeReady?"已到约定时间，可晚到，不会失约":"尚未到时间，还需"+DistrictMeetingWait)
-                    +"\n参与人物："+(waiting.Length==0?"已全部到场":string.Join("、",waiting)+"仍在赴约")
-                    +"\n下一步："+DistrictNextAction;
-            }
+            string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
+            if (CurrentDistrictNode == null) return Copy("暂无待处理主线消息");
+            if (_district.NodeId == "community.search") return Copy("三位保管人分别交往、打听；取得对应线索后再去藏点找图页。");
+            string place = City.HasPlace(DistrictNodePlaceId) ? City.GetPlace(DistrictNodePlaceId).Name : DistrictNodePlaceId;
+            string site = Copy(DistrictMeetingOutdoors ? "{0}附近的街边空地" : "{0}门前", Copy(place));
+            if (_district.MeetingNodeId != _district.NodeId)
+                return Copy("约见地点：{0}。确认后人物沿实际道路赴约，玩家自行前往。", site);
+
+            var now = Clock.Now;
+            var waiting = _district.MeetingPeople.Where(id => CityPersonState(id)?.Route != null
+                || CityPersonState(id)?.LocationPlaceId != _district.MeetingPlaceId)
+                .Select(id => Copy(CityPerson(id)?.Name ?? id)).ToArray();
+            return string.Join("\n",
+                Copy("地点：{0}", site),
+                Copy("玩家位置：{0}", Copy(AtCurrentDistrictMeeting ? "已到达" : "尚未到达，请点击前往会面点")),
+                Copy("约定时间：{0}", DistrictDateTime(_district.MeetingAt, format)),
+                Copy("现在时间：{0}", DistrictDateTime(now.TotalMinutes, format)),
+                Copy("时间状态：{0}", now.TotalMinutes >= _district.MeetingAt
+                    ? Copy("已到约定时间，可晚到，不会失约") : Copy("尚未到时间，还需{0}", DistrictMeetingWait(format))),
+                Copy("参与人物：{0}", waiting.Length == 0 ? Copy("已全部到场") : Copy("{0}仍在赴约", string.Join(Copy("、"), waiting))),
+                Copy("下一步：{0}", GetDistrictNextAction(format)));
         }
         public string DistrictMeetingTime => new PCShopSell.Core.Time.GameDate((int)(_district.MeetingAt/1440))
             +" "+Hm((int)(_district.MeetingAt%1440));
-        private string DistrictMeetingWait
+        private static string DistrictDateTime(long minute, Func<string, object[], string> format)
         {
-            get
-            {
-                long minutes=Math.Max(0,_district.MeetingAt-Clock.Now.TotalMinutes);
-                return (minutes>=60?minutes/60+"小时":"")+minutes%60+"分钟";
-            }
+            var time = new PCShopSell.Core.Time.GameTimestamp(minute);
+            return DistrictCopy(format, "第{0}年{1}月{2}日 {3}", time.Date.Year, time.Date.Month, time.Date.Day, Hm(time.MinuteOfDay));
+        }
+
+        private string DistrictMeetingWait(Func<string, object[], string> format)
+        {
+            long minutes = Math.Max(0, _district.MeetingAt - Clock.Now.TotalMinutes);
+            return minutes >= 60 ? DistrictCopy(format, "{0}小时{1}分钟", minutes / 60, minutes % 60)
+                : DistrictCopy(format, "{0}分钟", minutes % 60);
         }
         public string DistrictNodeTerms
         {
@@ -370,28 +388,34 @@ namespace PCShopSell.Core.Session
             }
             return CurrentPlace==place || CurrentPlace==null && DistanceCity(PlayerPosition,StandOf(place))<=5;
         }
-        public string DistrictMeetingBlocker
+        public string DistrictMeetingBlocker => GetDistrictMeetingBlocker();
+
+        public string GetDistrictMeetingBlocker(Func<string, object[], string> format = null)
         {
-            get
+            string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
+            if (IsGameOver || IsWorking || CityActivityExclusive) return Copy("请先结束当前工作或活动");
+            if (CurrentDistrictNode == null) return Copy("暂无主线");
+            if (DistrictCommerceGameplay) return Copy(DistrictCommerceBlocker);
+            if (_district.MeetingNodeId != _district.NodeId) return Copy("请先在任务界面确认约见");
+            if (!AtDistrictMeeting())
             {
-                if(IsGameOver||IsWorking||CityActivityExclusive)return "请先结束当前工作或活动";
-                if(CurrentDistrictNode==null)return "暂无主线";
-                if(DistrictCommerceGameplay)return DistrictCommerceBlocker;
-                if(_district.MeetingNodeId!=_district.NodeId)return "请先在任务界面确认约见";
-                if(!AtDistrictMeeting())return "请自行前往"+City.GetPlace(_district.MeetingPlaceId).Name+(DistrictMeetingOutdoors?"附近的街边会面点":"门前");
-                if(Clock.Now.TotalMinutes<_district.MeetingAt)return "约定 "+DistrictMeetingTime+"，还需等待"+DistrictMeetingWait+"。关闭窗口后时间才会继续。";
-                if(_district.MeetingPeople.Any(id=>CityPersonState(id)?.Route!=null || CityPersonState(id)?.LocationPlaceId!=_district.MeetingPlaceId))return "同行人物仍在赴约，请关闭窗口等待";
-                if (DistrictMeetingStreetNode is string streetNode)
-                {
-                    var meetingPoint = City.ViewPosition(streetNode);
-                    if (_district.MeetingPeople.Any(id =>
-                    {
-                        var person = CityPersonState(id);
-                        return person == null || DistanceCity(new MapPoint(person.X, person.Y), meetingPoint) > 4;
-                    })) return "人物正在前往街边会面点，请关闭窗口等待";
-                }
-                return null;
+                string place = Copy(City.GetPlace(_district.MeetingPlaceId).Name);
+                return Copy("请自行前往{0}", Copy(DistrictMeetingOutdoors ? "{0}附近的街边会面点" : "{0}门前", place));
             }
+            if (Clock.Now.TotalMinutes < _district.MeetingAt)
+                return Copy("约定 {0}，还需等待{1}。关闭窗口后时间才会继续。", DistrictDateTime(_district.MeetingAt, format), DistrictMeetingWait(format));
+            if (_district.MeetingPeople.Any(id => CityPersonState(id)?.Route != null || CityPersonState(id)?.LocationPlaceId != _district.MeetingPlaceId))
+                return Copy("同行人物仍在赴约，请关闭窗口等待");
+            if (DistrictMeetingStreetNode is string streetNode)
+            {
+                var meetingPoint = City.ViewPosition(streetNode);
+                if (_district.MeetingPeople.Any(id =>
+                {
+                    var person = CityPersonState(id);
+                    return person == null || DistanceCity(new MapPoint(person.X, person.Y), meetingPoint) > 4;
+                })) return Copy("人物正在前往街边会面点，请关闭窗口等待");
+            }
+            return null;
         }
         public bool BeginDistrictMeeting(string nodeId, string choice = null)
         {

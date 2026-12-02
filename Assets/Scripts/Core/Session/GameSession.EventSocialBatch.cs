@@ -73,7 +73,7 @@ namespace PCShopSell.Core.Session
             string venueId = SocialBatchVenue(number);
             string[] guests = SocialBatchGuests(number);
             long start = FindSocialBatchStart(definitionId, venueId, guests, number is 46 or 50);
-            string names = string.Join("、", guests.Select(person => CityPerson(person)?.Name ?? person));
+            var names = guests.Select(person => CityPerson(person)?.Name ?? person).ToArray();
             string body = number switch
             {
                 41 => "最近一次实际夺冠后，和同场车友吃顿庆功饭。整桌 ¥3,000，由你请客，赴宴开始时才支付。",
@@ -86,8 +86,10 @@ namespace PCShopSell.Core.Session
                 49 => "傅知请你帮忙试听设备。包间免费，完整参与后可获得 ¥1,500 劳务报酬。能否找出音响问题" + EventScript.AttributeHint(("智力", Player.Intelligence)) + "。",
                 _ => "罗雅邀请你和实际团员一起排练。两小时场地与指导原价 ¥3,000，由合唱团承担，你免费。包含热身、合唱和休息交流。"
             };
-            body += "\n同行：" + names + "\n地点：" + City.GetPlace(venueId).Name;
-            body += start < 0 ? "\n暂时没有双方都能赴约的时段，可以下次再约。" : "\n时间：" + new GameTimestamp(start);
+            string location = City.GetPlace(venueId).Name;
+            const string unavailable = "暂时没有双方都能赴约的时段，可以下次再约。";
+            string description = body + "\n同行：" + string.Join("、", names) + "\n地点：" + location;
+            description += start < 0 ? "\n" + unavailable : "\n时间：" + new GameTimestamp(start);
             var choices = new List<EventChoice>();
             choices.Add(Choose(number == 46 ? "确认赴约 · 我付 ¥1,000" : "确认赴约", s => s.BookSocialBatchActivity(number, venueId, guests, start, false, false),
                 _ => start >= 0, "暂时没有可赴约的时段"));
@@ -97,9 +99,14 @@ namespace PCShopSell.Core.Session
                 s => start >= 0 && s.Ledger.CanAfford(Money.FromYuan(FamilyGiftPrice)), "需要可赴约时间和 ¥1,000 伴手礼预算"));
             choices.Add(Choose("改天再约", _ => "本次未预约，也没有费用或交情损失。"));
             choices.Add(Choose("这次不参加", _ => "你婉拒了，交情不变，今后仍有机会再邀约。"));
-            return number == 41
-                ? IllustratedEvent(template, body, new EventCgFrame("friend_meal", EventCgProp.Meal, guests.FirstOrDefault(), seated: true), choices.ToArray())
-                : EventScene(template, body, choices.ToArray());
+            var scene = number == 41
+                ? IllustratedEvent(template, description, new EventCgFrame("friend_meal", EventCgProp.Meal, guests.FirstOrDefault(), seated: true), choices.ToArray())
+                : EventScene(template, description, choices.ToArray());
+            FormattableString soundCheck = $"傅知请你帮忙试听设备。包间免费，完整参与后可获得 ¥1,500 劳务报酬。能否找出音响问题看智力（当前智力 {Player.Intelligence:0.#}）。";
+            object introduction = number == 49 ? (object)soundCheck : body;
+            scene.BodyTemplate = start < 0 ? (FormattableString)$"{introduction}\n同行：{names}\n地点：{location}\n{unavailable}"
+                : (FormattableString)$"{introduction}\n同行：{names}\n地点：{location}\n时间：{new GameTimestamp(start)}";
+            return scene;
         }
 
         private string BookSocialBatchActivity(int number, string venueId, string[] guests, long start, bool treat, bool gift)
@@ -134,9 +141,10 @@ namespace PCShopSell.Core.Session
             int day = Clock.Today.TotalDays;
             int travel = CityTravelMinutes(City.GetPlace(StarterRaceTrackId));
             if ((long)Clock.MinuteOfDay + travel >= GameTimestamp.MinutesPerDay) day++;
-            return EventScene(template, "旧塔试车场开放人工洒水湿地训练。预约当天全天可到场，使用本区实际入库车辆。"
-                + "\n费用 ¥1,000，抓地力降至平常的 60%、制动降至 80%，成绩看你实际跑出的名次，车损另付维修费。"
-                + "\n日期：" + new GameDate(day),
+            const string guide = "旧塔试车场开放人工洒水湿地训练。预约当天全天可到场，使用本区实际入库车辆。"
+                + "\n费用 ¥1,000，抓地力降至平常的 60%、制动降至 80%，成绩看你实际跑出的名次，车损另付维修费。";
+            var date = new GameDate(day);
+            var practice = EventScene(template, guide + "\n日期：" + date,
                 Choose("预约湿地驾驶", s =>
                 {
                     if (s._eventRaceBookings.Any(b => b.Kind == "wet" && b.Day >= s.Clock.Today.TotalDays)) return "已有湿地训练预约。";
@@ -144,6 +152,8 @@ namespace PCShopSell.Core.Session
                     return "湿地训练已加入日程，到场选车后从专属入口开始，报名时才扣 ¥1,000。";
                 }),
                 Choose("改天再跑", _ => "本次不预约、不扣钱。"));
+            practice.BodyTemplate = $"{guide}\n日期：{date}";
+            return practice;
         }
 
         private void RecordSocialBatchRace(RaceSimulation race)

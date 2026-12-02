@@ -68,29 +68,48 @@ namespace PCShopSell.Core.Session
                 return null;
             }
         }
-        public string DistrictCommerceStatus
+        public string DistrictCommerceStatus => GetDistrictCommerceStatus();
+
+        public string GetDistrictCommerceStatus(System.Func<string, object[], string> format = null)
         {
-            get
+            string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
+            string Date(int day)
             {
-                var b=Brand(_district.CommerceBrandId);if(b==null)return "尚未选定品牌";
-                if(_district.Chapter==2)
-                {
-                    var e=DistrictCommerceExpo;var o=DistrictExpoReceipt;
-                    string exhibit=e==null?"尚未报名":e.Missed?"本届已错过":e.Finished?"展会已完成":e.Format==2?"4天展会 · 现场进度 "+e.Decision+"/24":"旧版展会 · 接待 "+e.Stage+"/3";
-                    string delivery=o==null?"尚未取得展会订单":o.Done?"展会订单已到货结算":o.Failed?"订单已逾期":o.Shipped?"订单运输中，尚未到货":"待发货 "+o.Count+" 件 · 截止第"+(o.Due+1)+"天";
-                    var best=DistrictBestExpo;
-                    string history=best==null?"历史：尚未完成展会":"历史最高评分 "+best.Score+" · "+new PCShopSell.Core.Time.GameDate(best.Day);
-                    string credit=e?.MainlineQualified==true?"历史成绩已达标，无需重新参展；接任务前的记录同样有效。": "接任务前的展会与交付记录同样计入；未达标可继续下一届。";
-                    string selected=e==null?"":"\n当前采用："+new PCShopSell.Core.Time.GameDate(e.Day)+" · 评分 "+e.Score;
-                    return b.Name+" · 当前知名度 "+b.Influence+"\n"+history+selected+"\n"+exhibit+"\n"+delivery+"\n"+credit;
-                }
-                var t=DistrictCommerceTender;if(t==null)return b.Name+" · 尚未报名企业竞标";
-                var trial=_brands.Orders.FirstOrDefault(o=>o.Id==t.Id+":trial");
-                int delivered=_brands.Orders.Count(o=>o.Id.StartsWith(t.Id+":delivery:")&&o.Done);
-                return b.Name+" · 需求调查 "+((t.Intel&1)!=0?"已完成":"未完成")+" · 对手调查 "+((t.Intel&2)!=0?"已完成":"未完成")
-                    +"\n试单："+(trial?.Done==true?"已到货":trial?.Shipped==true?"运输中":"待交付")+" · 我方评分 "+BrandTenderScore(t)+" / 对手 "+t.RivalScore
-                    +"\n正式合约交付 "+delivered+"/3"+(string.IsNullOrEmpty(t.Result)?"":" · "+t.Result);
+                var date = new PCShopSell.Core.Time.GameDate(day);
+                return Copy("第{0}年{1}月{2}日", date.Year, date.Month, date.Day);
             }
+
+            var brand = Brand(_district.CommerceBrandId);
+            if (brand == null) return Copy("尚未选定品牌");
+            if (_district.Chapter == 2)
+            {
+                var expo = DistrictCommerceExpo;
+                var order = DistrictExpoReceipt;
+                string exhibit = expo == null ? Copy("尚未报名") : expo.Missed ? Copy("本届已错过")
+                    : expo.Finished ? Copy("展会已完成")
+                    : expo.Format == 2 ? Copy("4天展会 · 现场进度 {0}/24", expo.Decision) : Copy("旧版展会 · 接待 {0}/3", expo.Stage);
+                string delivery = order == null ? Copy("尚未取得展会订单") : order.Done ? Copy("展会订单已到货结算")
+                    : order.Failed ? Copy("订单已逾期") : order.Shipped ? Copy("订单运输中，尚未到货")
+                    : Copy("待发货 {0} 件 · 截止第{1}天", order.Count, order.Due + 1);
+                var best = DistrictBestExpo;
+                string history = best == null ? Copy("历史：尚未完成展会") : Copy("历史最高评分 {0} · {1}", best.Score, Date(best.Day));
+                if (expo != null) history += "\n" + Copy("当前采用：{0} · 评分 {1}", Date(expo.Day), expo.Score);
+                string credit = Copy(expo?.MainlineQualified == true ? "历史成绩已达标，无需重新参展；接任务前的记录同样有效。"
+                    : "接任务前的展会与交付记录同样计入；未达标可继续下一届。");
+                return string.Join("\n", Copy("{0} · 当前知名度 {1}", brand.Name, brand.Influence), history, exhibit, delivery, credit);
+            }
+
+            var tender = DistrictCommerceTender;
+            if (tender == null) return Copy("{0} · 尚未报名企业竞标", brand.Name);
+            var trial = _brands.Orders.FirstOrDefault(o => o.Id == tender.Id + ":trial");
+            int delivered = _brands.Orders.Count(o => o.Id.StartsWith(tender.Id + ":delivery:") && o.Done);
+            string research = Copy("{0} · 需求调查 {1} · 对手调查 {2}", brand.Name,
+                Copy((tender.Intel & 1) != 0 ? "已完成" : "未完成"), Copy((tender.Intel & 2) != 0 ? "已完成" : "未完成"));
+            string shipment = Copy("试单：{0} · 我方评分 {1} / 对手 {2}",
+                Copy(trial?.Done == true ? "已到货" : trial?.Shipped == true ? "运输中" : "待交付"), BrandTenderScore(tender), tender.RivalScore);
+            string contract = Copy("正式合约交付 {0}/3", delivered);
+            if (!string.IsNullOrEmpty(tender.Result)) contract += " · " + Copy(tender.Result);
+            return string.Join("\n", research, shipment, contract);
         }
         private void RefreshDistrictCommerce()
         {

@@ -22,7 +22,12 @@ namespace PCShopSell.Game.UI
         private GameSession _cityHudSession;
         private readonly HashSet<string> _dismissedCityActivityHud = new HashSet<string>();
 
-        private static string CityTime(long minute) => new GameTimestamp(Math.Max(0, minute)).ToString();
+        private static string CityTime(long minute)
+        {
+            var time = new GameTimestamp(Math.Max(0, minute));
+            return GameText.Format("第{0}年{1}月{2}日 {3}", time.Date.Year, time.Date.Month, time.Date.Day,
+                $"{time.Hour:00}:{time.Minute:00}");
+        }
         private string CityPlaceHours(Place p)
         {
             if (S.IsOwnedVenue(p))
@@ -44,13 +49,21 @@ namespace PCShopSell.Game.UI
         /// <summary>名望一行字：数值 + 档位；看别人时再和玩家自己比一比。</summary>
         private string StandingText(double value, bool compareWithPlayer)
         {
-            string text = "名望 " + value.ToString("0") + " · " + PersonStanding.Label(value);
+            string text = GameText.Format("名望 {0:0} · {1}", value, GameText.Translate(PersonStanding.Label(value)));
             if (!compareWithPlayer || !S.HasShop) return text;
             double mine = S.PlayerShop.Reputation;
-            return text + (value > mine + 2 ? " · 比你高" : value < mine - 2 ? " · 比你低" : " · 和你相当");
+            return text + " · " + GameText.Translate(value > mine + 2 ? "比你高" : value < mine - 2 ? "比你低" : "和你相当");
         }
         private bool CanTalkToScenePerson(string personId) => S.CitySamePlace(personId)
             && (!_ctrl.InVisit || _ctrl.VisitRoom?.CanReachResident(personId) == true);
+
+        private static string ProfileRoleText(string role)
+        {
+            const string employed = "（受聘）";
+            if (role != null && role.EndsWith(employed, StringComparison.Ordinal))
+                return GameText.Format("{0}（受聘）", GameText.Translate(role.Substring(0, role.Length - employed.Length)));
+            return GameText.Translate(role);
+        }
 
         public void OpenCityPerson(string personId)
         {
@@ -64,10 +77,12 @@ namespace PCShopSell.Game.UI
             var npc = Npcs.Get(personId);
             var staff = Rosters.Get(personId) ?? Residents.Get(personId)?.Person;
             string name = definition?.Name ?? npc?.Name ?? staff?.Name;
-            if (name == null) { Toast("人物资料暂不可用。"); return; }
+            if (name == null) { Toast(GameText.Translate("人物资料暂不可用。")); return; }
             int memoryPage = 0;
             OpenWindow(name + " · 人物资料", 800, 800, w =>
             {
+                string displayName = GameText.Translate(name);
+                w.TitleText.text = GameText.Format("{0} · 人物资料", displayName);
                 var state = S.CityPersonState(personId);
                 string[] topics = state?.KnownTopics ?? Array.Empty<string>();
                 if (fromConversation)
@@ -77,108 +92,115 @@ namespace PCShopSell.Game.UI
                     w.LiveStamp = w.LiveKey();
                 }
                 var top = Ui.Row(w.Content, 270, 16);
-                PortraitCard(top, personId, name, "", 145, null);
+                PortraitCard(top, personId, displayName, "", 145, null);
                 var info = Ui.Rect(top, "PersonDetails"); Ui.VList(info, 6, 0); Ui.Size(info, -1, -1, 1);
-                Line(info, PersonNameWithKolBadge(personId, name), 25, Ui.Accent);
-                if(NpcNames.Alias(personId) is string alias)Line(info,"熟人称呼："+alias,15,Ui.Dim);
-                Para(info, definition != null ? S.CityPersonRole(personId) : npc?.Role ?? staff?.Role, 18);
-                Line(info, "熟悉度 " + S.Relation(personId), 17, Ui.Good);
+                Line(info, PersonNameWithKolBadge(personId, displayName), 25, Ui.Accent);
+                if(NpcNames.Alias(personId) is string alias)Line(info,GameText.Format("熟人称呼：{0}", GameText.Translate(alias)),15,Ui.Dim);
+                Para(info, ProfileRoleText(definition != null ? S.CityPersonRole(personId) : npc?.Role ?? staff?.Role), 18);
+                Line(info, GameText.Format("熟悉度 {0}", S.Relation(personId)), 17, Ui.Good);
                 Line(info, StandingText(S.PersonStandingOf(personId), true), 17, Ui.Accent).name = "PersonStanding";
                 Ui.Size(Ui.Bar(info, S.Relation(personId) / 100f, Ui.Accent), -1, 8);
-                Para(info, S.IsMet(personId) ? "已存入通讯录" : S.Flags.Contains("heard:" + personId) ? "从熟人口中听说过 · 尚未与本人交谈" : "首次交谈后加入通讯录", 16, Ui.Dim);
+                Para(info, GameText.Translate(S.IsMet(personId) ? "已存入通讯录" : S.Flags.Contains("heard:" + personId)
+                    ? "从熟人口中听说过 · 尚未与本人交谈" : "首次交谈后加入通讯录"), 16, Ui.Dim);
                 BuildWorkAttributeRow(info, S.CityPersonAttributes(personId));
                 if (!fromConversation)
                 {
                     var actions=Ui.Row(w.Content,38,6);
                     bool nearby=CanTalkToScenePerson(personId);
-                    Ui.Size(Ui.Button(actions,"现场交谈",()=>OpenPersonDialogue(personId),17,Ui.ButtonBg,nearby),-1,38,1).Tip(nearby?"与面前的人交谈":"需要实际到同一地点");
+                    Ui.Size(Ui.Button(actions,GameText.Translate("现场交谈"),()=>OpenPersonDialogue(personId),17,Ui.ButtonBg,nearby),-1,38,1)
+                        .Tip(GameText.Translate(nearby?"与面前的人交谈":"需要实际到同一地点"));
                     bool saved=S.SavedConversationContacts().Any(c=>c.Id==personId);
-                    Ui.Size(Ui.Button(actions,"打电话",()=>OpenPersonDialogue(personId,parent:w,remote:true),17,Ui.ButtonBg,saved),-1,38,1).Tip(saved?"使用通讯录里的联系方式":"先当面聊一聊");
+                    Ui.Size(Ui.Button(actions,GameText.Translate("打电话"),()=>OpenPersonDialogue(personId,parent:w,remote:true),17,Ui.ButtonBg,saved),-1,38,1)
+                        .Tip(GameText.Translate(saved?"使用通讯录里的联系方式":"先当面聊一聊"));
                     string inviteBlocker = S.CityInviteBlocker(personId);
-                    Ui.Size(Ui.Button(actions, inviteBlocker ?? "邀约", () => OpenInvitePanel(personId), 17, Ui.ButtonHot, inviteBlocker == null), -1, 38, 1);
+                    Ui.Size(Ui.Button(actions, GameText.Translate(inviteBlocker ?? "邀约"), () => OpenInvitePanel(personId), 17, Ui.ButtonHot, inviteBlocker == null), -1, 38, 1);
                     string outing = state?.LeisureTargetId;
                     if (saved && state != null && S.City.HasPlace(outing) && state.ActivityId == null && state.VisitId == null
                         && S.DistrictAccessBlocker(S.City.GetPlace(outing)) == null)
                     {
                         var place = S.City.GetPlace(outing);
                         if (state.Route?.TargetPlaceId == outing)
-                            Line(w.Content, $"正前往{place.Name} · 预计 {Ui.Hm((int)(state.Route.ArriveMinute % 1440))} 到达", 16, Ui.Dim);
+                            Line(w.Content, GameText.Format("正前往{0} · 预计 {1} 到达", GameText.Translate(place.Name),
+                                Ui.Hm((int)(state.Route.ArriveMinute % 1440))), 16, Ui.Dim);
                         else if (state.Route == null && state.LocationPlaceId == outing && state.LeisureNextMove > S.Clock.Now.TotalMinutes)
-                            Line(w.Content, $"在{place.Name} · 预计停留到 {Ui.Hm((int)(state.LeisureNextMove % 1440))}", 16, Ui.Dim);
+                            Line(w.Content, GameText.Format("在{0} · 预计停留到 {1}", GameText.Translate(place.Name),
+                                Ui.Hm((int)(state.LeisureNextMove % 1440))), 16, Ui.Dim);
                     }
                 }
-                Line(w.Content, "关于这个人", 20, Ui.Accent);
+                Line(w.Content, GameText.Translate("关于这个人"), 20, Ui.Accent);
                 var traits = S.ConversationTraits(personId);
                 for (int i = 0; i < traits.Length; i++)
                 {
                     if (!traits[i].Known) continue;
-                    string label = i == 0 || personId == "res_cook" ? "兴趣 · " : "";
-                    Para(w.Content, label + S.ConversationTraitText(personId, i), 17);
+                    string detail = GameText.Dialogue(S.ConversationTraitText(personId, i));
+                    Para(w.Content, i == 0 || personId == "res_cook" ? GameText.Format("兴趣 · {0}", detail) : detail, 17);
                 }
                 if (S.PersonRelationshipText(personId) is string relationship)
-                    Line(w.Content, "感情状态 · " + relationship, 17, S.IsPlayerPartner(personId) ? Ui.Accent : Ui.Dim);
+                    Line(w.Content, GameText.Format("感情状态 · {0}", GameText.Dialogue(relationship)), 17, S.IsPlayerPartner(personId) ? Ui.Accent : Ui.Dim);
                 if (S.NextPartnerDateHint(personId) is string nextDate)
-                    Para(w.Content, "下次约会 · " + nextDate, 17, Ui.Accent);
+                    Para(w.Content, GameText.Format("下次约会 · {0}", GameText.Dialogue(nextDate)), 17, Ui.Accent);
                 if (NpcPerks.Describe(personId) is string perk && !string.IsNullOrEmpty(perk))
                 {
-                    Para(w.Content, "交情好处 · " + perk, 16, Ui.Dim);
-                    if (npc?.IsTipster == true) Para(w.Content, TrustText(npc), 16, Ui.Dim);
+                    Para(w.Content, GameText.Format("交情好处 · {0}", GameText.Dialogue(perk)), 16, Ui.Dim);
+                    if (npc?.IsTipster == true) Para(w.Content, GameText.Dialogue(TrustText(npc)), 16, Ui.Dim);
                 }
                 if (definition != null)
-                    Line(w.Content, topics.Contains("life") ? "年龄：" + definition.Age + " 岁" : "年龄：尚未聊起", 17);
+                    Line(w.Content, topics.Contains("life") ? GameText.Format("年龄：{0} 岁", definition.Age)
+                        : GameText.Translate("年龄：尚未聊起"), 17);
                 bool publicWork = state != null && S.CurrentPlace != null && state.LocationPlaceId == state.WorkPlaceId && state.LocationPlaceId == S.CurrentPlace.Id;
                 string workplace = topics.Contains("work") || publicWork
                     ? state?.WorkPlaceId != null && S.City.HasPlace(state.WorkPlaceId) ? S.City.GetPlace(state.WorkPlaceId).Name : "目前没有固定工作地点"
                     : "尚未聊起";
-                Para(w.Content, "工作地点：" + workplace, 17);
-                Para(w.Content, "生活与住处：" + (topics.Contains("life") && state != null ? state.Address : "尚未聊起"), 17, Ui.Dim);
+                Para(w.Content, GameText.Format("工作地点：{0}", GameText.Translate(workplace)), 17);
+                Para(w.Content, GameText.Format("生活与住处：{0}", GameText.Translate(topics.Contains("life") && state != null ? state.Address : "尚未聊起")), 17, Ui.Dim);
                 if (topics.Contains("life") && state != null && S.City.HasPlace(state.HomePlaceId))
                 {
                     var home = S.City.GetPlace(state.HomePlaceId);
-                    Ui.Size(Ui.Button(w.Content, "前往住址", () => { CloseAllWindows(); _ctrl.GoToPlace(home); },
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate("前往住址"), () => { CloseAllWindows(); _ctrl.GoToPlace(home); },
                         17, Ui.ButtonBg, S.DistrictAccessBlocker(home) == null), -1, 38);
                 }
 
-                Line(w.Content, "生平与故事", 20, Ui.Accent);
+                Line(w.Content, GameText.Translate("生平与故事"), 20, Ui.Accent);
                 var stories = S.LearnedPersonStories(personId);
-                if (stories.Length == 0) Para(w.Content, "还没有听对方讲过自己的经历。以后随便聊聊时，慢慢了解。", 17, Ui.Dim);
+                if (stories.Length == 0) Para(w.Content, GameText.Translate("还没有听对方讲过自己的经历。以后随便聊聊时，慢慢了解。"), 17, Ui.Dim);
                 else
                 {
-                    foreach (var story in stories) Para(w.Content, story, 18);
-                    Para(w.Content, "这里只整理已经亲口听过的经历；尚未讲述的故事不会提前展开。", 15, Ui.Dim);
+                    foreach (var story in stories) Para(w.Content, GameText.Dialogue(story), 18);
+                    Para(w.Content, GameText.Translate("这里只整理已经亲口听过的经历；尚未讲述的故事不会提前展开。"), 15, Ui.Dim);
                 }
                 var relations = S.PersonCircle(personId).Where(relation => (state?.KnownRelations ?? Array.Empty<string>()).Contains(relation.PersonId)).ToArray();
                 if (relations.Length > 0)
                 {
-                    Line(w.Content, "提起过的人", 20, Ui.Accent);
-                    foreach (var relation in relations) Para(w.Content, relation.Name + " · " + relation.Relationship, 17, Ui.Dim);
+                    Line(w.Content, GameText.Translate("提起过的人"), 20, Ui.Accent);
+                    foreach (var relation in relations) Para(w.Content, GameText.Translate(relation.Name) + " · "
+                        + GameText.Dialogue(relation.Relationship), 17, Ui.Dim);
                 }
-                Line(w.Content, "与你的相处记录", 20, Ui.Accent);
+                Line(w.Content, GameText.Translate("与你的相处记录"), 20, Ui.Accent);
                 if (S.RelationshipIllustrationTitle(personId) is string illustrationTitle)
-                    Ui.Size(Ui.Button(w.Content, "回看 · " + illustrationTitle,
+                    Ui.Size(Ui.Button(w.Content, GameText.Format("回看 · {0}", GameText.Translate(illustrationTitle)),
                         () => OpenRelationshipMemory(personId, illustrationTitle), 17, Ui.ButtonSecondary), -1, 38);
                 BuildDateSceneMemories(w.Content, personId);
                 var memories = S.MemoriesOf(personId).ToArray();
                 const int pageSize = 8;
                 int pages = Math.Max(1, (memories.Length + pageSize - 1) / pageSize);
                 memoryPage = Math.Min(memoryPage, pages - 1);
-                if (memories.Length == 0) Para(w.Content, "还没有实际相处记录。", 17, Ui.Dim);
+                if (memories.Length == 0) Para(w.Content, GameText.Translate("还没有实际相处记录。"), 17, Ui.Dim);
                 else
                 {
                     foreach (var memory in memories.Skip(memoryPage * pageSize).Take(pageSize))
                     {
                         Line(w.Content, CityTime(memory.Minute), 15, Ui.Dim);
-                        Para(w.Content, memory.Text, 17);
+                        Para(w.Content, GameText.Dialogue(memory.Text), 17);
                     }
                     if (pages > 1)
                     {
                         var nav = Ui.Row(w.Content, 38);
-                        Ui.Size(Ui.Button(nav, "上一页", () => { memoryPage--; w.Rebuild(); }, 16, Ui.ButtonBg, memoryPage > 0), 100);
-                        Ui.Size(Ui.Label(nav, $"第 {memoryPage + 1}/{pages} 页 · 共 {memories.Length} 条", 16, TextAnchor.MiddleCenter), -1, 38, 1);
-                        Ui.Size(Ui.Button(nav, "下一页", () => { memoryPage++; w.Rebuild(); }, 16, Ui.ButtonBg, memoryPage + 1 < pages), 100);
+                        Ui.Size(Ui.Button(nav, GameText.Translate("上一页"), () => { memoryPage--; w.Rebuild(); }, 16, Ui.ButtonBg, memoryPage > 0), 100);
+                        Ui.Size(Ui.Label(nav, GameText.Format("第 {0}/{1} 页 · 共 {2} 条", memoryPage + 1, pages, memories.Length), 16, TextAnchor.MiddleCenter), -1, 38, 1);
+                        Ui.Size(Ui.Button(nav, GameText.Translate("下一页"), () => { memoryPage++; w.Rebuild(); }, 16, Ui.ButtonBg, memoryPage + 1 < pages), 100);
                     }
                 }
-                Ui.Size(Ui.Button(w.Content, fromConversation ? "返回对话" : "关闭资料", w.Close, 19, Ui.ButtonSecondary), -1, 44);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate(fromConversation ? "返回对话" : "关闭资料"), w.Close, 19, Ui.ButtonSecondary), -1, 44);
             }, !fromConversation, true, onClosed);
         }
 
