@@ -687,7 +687,7 @@ namespace PCShopSell.Core.Session
                     StartLeisurePlay(a);
                     foreach(var shop in _shops)shop.Sim.PlayerPresent=false;
                     if (a.ServiceConfirmed && a.ServiceChoice >= 0 && a.DefinitionId != "fishing" && !IsVenueSport(a)
-                        && !IsCookTasting(a) && !IsAutomaticMeal(a))
+                        && !IsCookTasting(a) && !IsAutomaticMeal(a) && a.DefinitionId != SignHelpActivityId)
                     {
                         if (IsBarWalkIn(a)) ChooseCityActivity(a.Id, a.ServiceChoice, out _);
                         else ChooseCityActivity(a.Id, a.ServiceChoice);
@@ -803,7 +803,7 @@ namespace PCShopSell.Core.Session
             detail = null;
             var a=_cityActivities.FirstOrDefault(x=>x.Id==activityId&&x.State==CityActivityPhase.Running);
             var def=CityActivityService(a);
-            if (def == null || IsOnsiteBasketball(a) || (IsAutomaticMeal(a) && !IsRestaurantMeal(a))
+            if (def == null || a.DefinitionId == SignHelpActivityId || IsOnsiteBasketball(a) || (IsAutomaticMeal(a) && !IsRestaurantMeal(a))
                 || choice < 0 || choice >= def.Choices.Length || CurrentPlace?.Id != a.VenueId) return false;
             if (IsCookTasting(a) && choice > 0) return Fail("请在新菜试吃页面尝过菜后，再给罗师傅具体意见。");
             if (a.DefinitionId == "social_60" && choice == 3 && FishingActive && _fishing.Phase != FishingPhase.Ready)
@@ -860,7 +860,8 @@ namespace PCShopSell.Core.Session
         private void EndCityActivity(CityActivity a,CityActivityPhase phase,string reason,long now)
         {
             if(!a.Active)return;
-            if (phase == CityActivityPhase.Completed && (!OutdoorCompletionReady(a) || !LifeActivityReady(a)||!OnsiteCompletionReady(a)))
+            if (phase == CityActivityPhase.Completed && (!OutdoorCompletionReady(a) || !LifeActivityReady(a)||!OnsiteCompletionReady(a)
+                || a.DefinitionId == SignHelpActivityId && !a.SignHelpSecured))
             { phase = CityActivityPhase.Interrupted; reason = "现场任务提前结束"; }
             double relationProgress = 1;
             if (a.State == CityActivityPhase.Running && a.ActualStart >= 0 && a.Participants.Length > 0

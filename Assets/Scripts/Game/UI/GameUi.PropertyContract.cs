@@ -15,7 +15,7 @@ namespace PCShopSell.Game.UI
 
         private void ShowPendingPropertyContractPopup()
         {
-            if (!PropertyContractOpen && !PopupOpen && _propertyContractPopups.Count > 0)
+            if (!_ctrl.Placing && S.PendingEvent == null && !PropertyContractOpen && !PopupOpen && _propertyContractPopups.Count > 0)
                 _propertyContractPopups.Dequeue().Invoke();
         }
 

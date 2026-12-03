@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Session
         private readonly List<EventRaceBooking> _eventRaceBookings = new List<EventRaceBooking>();
         private readonly List<RacingGear> _racingGear = new List<RacingGear>();
         private string[] _lastEventRaceOpponents = Array.Empty<string>();
-        private string _raceAidPerson, _riderMealPayer;
+        private string _raceAidPerson, _raceAidTrack, _riderMealPayer;
         private int _raceAidDay = -1;
         private long _riderMealNextPrompt;
         private EventRaceBooking _drivingEventBooking;
@@ -87,24 +87,24 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        private EventDef BindRacingBatchEvent(EventDef template)
+        private EventDef BindRacingBatchEvent(EventDef template, int? district)
         {
             if (!CanOfferRacingBatchEvent(template.Id)) return null;
             var choices = new List<EventChoice>();
             string body;
             switch (template.Id)
             {
-                case "race_rider_bet": return BindBookedRace(template, Rider, "rider");
-                case "race_charity": return BindBookedRace(template, Zhixia, "charity");
+                case "race_rider_bet": return BindBookedRace(template, Rider, "rider", district);
+                case "race_charity": return BindBookedRace(template, Zhixia, "charity", district);
                 case "race_rematch":
                     string rematchPerson = null;
                     foreach (string person in _lastEventRaceOpponents.Where(IsMet).Distinct())
                     {
-                        var offer = FindEventRace(person);
+                        var offer = FindEventRace(person, district);
                         if (offer == null) continue;
                         rematchPerson ??= person;
                         choices.Add(ChooseFormatted($"与{CityPerson(person)?.Name}再战 · {EventRaceSummary(offer)}", s =>
-                            s.AcceptEventRace(offer) ? "复赛已写入日程，按实际名次结算。" : "场次已变化，请重新联系。"));
+                            s.AcceptEventRace(offer, district) ? "复赛已写入日程，按实际名次结算。" : "场次已变化，请重新联系。"));
                     }
                     choices.Add(Choose("这次先不参加", _ => "你婉拒了，交情不变。"));
                     return IllustratedEvent(template, "上次实际同场的车友约你再比一场。报名费到场支付。",
@@ -130,7 +130,7 @@ namespace PCShopSell.Core.Session
                     body = "唐晓芸想在你的一辆赛车上贴手机店标识。只在使用签约车辆正式完赛后付费，总额 ¥15,000。";
                     break;
                 case "race_crash_help":
-                    return BindRaceAid(template);
+                    return BindRaceAid(template, district);
                 case "race_spectator":
                     return BindRacingActivity(template, "race_watch", Zhixia, "沈知夏邀请你到旧塔试车场观赛。实际到场看满一小时后增加见识。", false);
                 case "race_night_ride":
@@ -159,9 +159,9 @@ namespace PCShopSell.Core.Session
             return EventScene(template, body, choices.ToArray());
         }
 
-        private EventDef BindBookedRace(EventDef template, string person, string kind)
+        private EventDef BindBookedRace(EventDef template, string person, string kind, int? district)
         {
-            var offer = FindEventRace(person);
+            var offer = FindEventRace(person, district);
             if (offer == null) return null;
             bool charity = kind == "charity";
             string fee = charity ? "到场付 ¥2,000，完赛只颁纪念奖牌，不发奖金。" : "一对一跑两圈，无报名费。输家请 ¥2,000 夜宵，完赛后再约时间赴宴。";
@@ -169,7 +169,7 @@ namespace PCShopSell.Core.Session
             {
                 Choose("确认预约", s =>
                 {
-                    if (!s.AcceptEventRace(offer)) return "这场比赛已经约不上了。";
+                    if (!s.AcceptEventRace(offer, district)) return "这场比赛已经约不上了。";
                     s._eventRaceBookings.Add(new EventRaceBooking { Kind = kind, Day = offer.Day, TrackId = offer.TrackId, PersonId = person });
                     s.Meet(person, 0);
                     return PresentText(s.NoticeRenderer, (FormattableString)$"已记入日程，到场接待处选车后使用专属比赛入口。{fee}");
@@ -286,7 +286,7 @@ namespace PCShopSell.Core.Session
                     lines.Add($"手机店贴纸赞助到账 ¥3,000，合同剩余 {vehicle.SponsorRacesRemaining} 场。");
                 }
                 if (race.Collisions > 0 && _lastEventRaceOpponents.Length > 0 && _raceAidPerson == null)
-                { _raceAidPerson = _lastEventRaceOpponents[0]; _raceAidDay = Clock.Today.TotalDays; }
+                { _raceAidPerson = _lastEventRaceOpponents[0]; _raceAidDay = Clock.Today.TotalDays; _raceAidTrack = race.Track.Id; }
             }
             if (race.Collisions > 0) foreach (var gear in _racingGear.Where(g => g.Equipped)) gear.Condition = Math.Max(0, gear.Condition - Math.Min(20, race.Collisions * 2));
             return string.Join("\n", lines);
@@ -320,11 +320,19 @@ namespace PCShopSell.Core.Session
             a.VenueId == hospital.Id && IsRaceAidActivity(a) && a.Active
                 && (a.State == CityActivityPhase.Running || Clock.Now.TotalMinutes >= a.ScheduledStart - CityArrivalWindowMinutes));
 
-        private EventDef BindRaceAid(EventDef template)
+        private bool AtRaceAidSite()
+        {
+            var site = CurrentPlace ?? NearbyPlace;
+            return site != null && RaceTracks.Get(site.Id) != null
+                && (string.IsNullOrEmpty(_raceAidTrack) || site.Id == _raceAidTrack);
+        }
+
+        private EventDef BindRaceAid(EventDef template, int? district)
         {
             string person = _raceAidPerson;
-            var hospital = City.PublicPlaces.Where(p => p.Business == HospitalBusiness && CityActivityVenueAccessBlocker(p) == null)
-                .OrderBy(p => CityTravelMinutes(p)).FirstOrDefault();
+            var hospital = district.HasValue ? NearestLocalEventDestination(district.Value, place => place.Business == HospitalBusiness)
+                : City.PublicPlaces.Where(p => p.Business == HospitalBusiness && CityActivityVenueAccessBlocker(p) == null)
+                    .OrderBy(p => CityTravelMinutes(p)).FirstOrDefault();
             string activityId = hospital == null ? null : "race_aid_" + hospital.Id;
             long now = Clock.Now.TotalMinutes;
             long start = now;
@@ -382,7 +390,7 @@ namespace PCShopSell.Core.Session
 
         private bool TryShowRacingBatchFollowup()
         {
-            if (EventRaised == null) return false;
+            if (EventRaised == null || CityIntent != null) return false;
             if (_riderMealPayer != null && Clock.Now.TotalMinutes >= _riderMealNextPrompt)
             {
                 bool hosted = _riderMealPayer == Rider;
@@ -401,8 +409,12 @@ namespace PCShopSell.Core.Session
                     Choose("稍后安排", s => { s._riderMealNextPrompt = s.Clock.Now.TotalMinutes + 180; return "约定保留，三小时后再提醒。"; })), Clock.Today);
                 return true;
             }
-            if (_raceAidPerson != null && _raceAidDay == Clock.Today.TotalDays)
-            { RaiseEvent("race_crash_help"); return PendingEvent != null; }
+            if (_raceAidPerson != null && _raceAidDay == Clock.Today.TotalDays && AtRaceAidSite()
+                && EventCatalog.Get("race_crash_help") is EventDef aid)
+            {
+                Raise(aid, Clock.Today, CurrentEventDistrict());
+                return PendingEvent != null;
+            }
             return false;
         }
 
@@ -461,7 +473,7 @@ namespace PCShopSell.Core.Session
             data.eventRaceBookings = _eventRaceBookings.Select(b => b.Copy()).ToArray();
             data.racingGear = _racingGear.Select(g => g.Copy()).ToArray();
             data.lastEventRaceOpponents = _lastEventRaceOpponents.ToArray();
-            data.raceAidPerson = _raceAidPerson; data.raceAidDay = _raceAidDay; data.riderMealPayer = _riderMealPayer;
+            data.raceAidPerson = _raceAidPerson; data.raceAidDay = _raceAidDay; data.raceAidTrack = _raceAidTrack; data.riderMealPayer = _riderMealPayer;
             data.riderMealNextPrompt = _riderMealNextPrompt;
         }
         private void RestoreRacingBatchEvents(SaveData data)
@@ -473,6 +485,7 @@ namespace PCShopSell.Core.Session
             _lastEventRaceOpponents = data.lastEventRaceOpponents ?? Array.Empty<string>();
             _raceAidPerson = string.IsNullOrEmpty(data.raceAidPerson) ? null : data.raceAidPerson;
             _raceAidDay = data.raceAidDay;
+            _raceAidTrack = City.HasPlace(data.raceAidTrack) ? data.raceAidTrack : null;
             _riderMealPayer = string.IsNullOrEmpty(data.riderMealPayer) ? null : data.riderMealPayer;
             _riderMealNextPrompt = data.riderMealNextPrompt;
         }
@@ -507,7 +520,7 @@ namespace PCShopSell.Core.Session
         public EventRaceBooking[] eventRaceBookings;
         public RacingGear[] racingGear;
         public string[] lastEventRaceOpponents;
-        public string raceAidPerson, riderMealPayer;
+        public string raceAidPerson, raceAidTrack, riderMealPayer;
         public int raceAidDay;
         public long riderMealNextPrompt;
     }

@@ -493,7 +493,7 @@ namespace PCShopSell.Game.UI
             _onsiteWindow?.Close();
             var activity = S.CityActivities.FirstOrDefault(item => item.Id == id);
             if (!GameSession.IsVenueSport(activity) || S.IsGameOver) return;
-            ShowVenueActivitySettlement(activity, S.City.GetPlace(activity.VenueId), "返回球场");
+            PresentVenueActivitySettlement(id);
         }
         private void UpdateOnsitePlay(float dt)
         {

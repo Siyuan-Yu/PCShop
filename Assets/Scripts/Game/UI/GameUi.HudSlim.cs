@@ -14,11 +14,11 @@ namespace PCShopSell.Game.UI
         private const KeyCode StockHotkey = KeyCode.J;
         private const KeyCode RacingHotkey = KeyCode.T;
 
+        // Matches the single-row HUD at 1568 × 720 with a canvas scale of 2/3.
+        private const int HudTopLayoutWidth = 2352;
+        private const int HudSideInset = 12;
         private const int HudTopInset = 6;
-        private const int HudCompactTopHeight = 58;
-        private const int HudStackedPrimaryHeight = 48;
-        private const int HudStackedStatusHeight = 48;
-        private const int HudStackedTopHeight = HudStackedPrimaryHeight + HudStackedStatusHeight + 4;
+        private const int HudTopBarHeight = 58;
         private const int HudOverlayReferenceHeight = 78;
         private const int HudFunctionGap = 4;
         private const int HudFunctionHeight = 60;
@@ -28,14 +28,11 @@ namespace PCShopSell.Game.UI
         private const int HudDateWidth = 254, HudCashWidth = 250;
         private const int HudLocationWidth = 230, HudStatsWidth = 324;
         private const int HudFoldWidth = 166, HudNoticeWidth = 134, HudMenuWidth = 106;
-        private const int HudSystemWidth = HudFoldWidth + HudNoticeWidth + HudMenuWidth + 2 * HudStatusGap;
-        private int _hudTopHeight = HudCompactTopHeight;
-        private RectTransform _hudTopBar, _hudTopRow, _hudStatusRow;
+        private RectTransform _hudTopLayout;
+        private float _hudTopScale = 1;
         private Text _hudShopState;
         private Text _hudHunger, _hudHealth, _hudStress, _hudEnergy, _hudFame;
         private Image _hudEnergyFill;
-        private LayoutElement _hudTimeLayout;
-        private float _hudTimePreferredWidth;
         private RectTransform _hudTravelRow;
         private RectTransform _hudFunctionBar;
         private RectTransform _hudShortcutRow;
@@ -47,22 +44,22 @@ namespace PCShopSell.Game.UI
         private const int HudTravelHeight = 62;
         private const int HudTravelTop = 8 + HudTravelHeight;
         private const int HudTravelButtonHeight = 48;
-        private float HudFunctionOffset => _hudTopHeight - HudOverlayReferenceHeight
-            + (HudFunctionsVisible ? HudFunctionGap + HudFunctionHeight + 2 : 0);
+        private float HudFunctionOffset => (HudTopInset + HudTopBarHeight
+                + (HudFunctionsVisible ? HudFunctionGap + HudFunctionHeight : 0)) * _hudTopScale
+            - (HudTopInset + HudOverlayReferenceHeight) + (HudFunctionsVisible ? 2 : 0);
         private float _appliedHudFunctionOffset = -1;
         private RectTransform _appliedShopDock, _appliedHomeDock;
         private Button _brandButton;
         private Button _stockMarketButton;
         private Button _racingButton, _footballButton;
-        private float _fittedHudWidth;
         private float _fittedTravelWidth;
         private Button _pauseButton;
         private Text _pauseLabel;
         private readonly List<(Button button, int speed)> _speedButtons = new List<(Button, int)>();
 
-        private RectTransform BuildHudStatusRow(string name)
+        private static RectTransform BuildHudStatusRow(Transform parent, string name)
         {
-            var row = Ui.Row(_hudTopBar, 36, HudStatusGap);
+            var row = Ui.Row(parent, 36, HudStatusGap);
             row.name = name;
             row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(7, 7, 0, 0);
             return row;
@@ -161,8 +158,7 @@ namespace PCShopSell.Game.UI
             const int pauseWidth = 88;
             const int speedWidth = 56;
             var panel = Ui.FlatPanel(parent, "HudTimeControls", Ui.ChromeWell, Ui.ChromeEdge);
-            _hudTimePreferredWidth = padding * 2 + pauseWidth + TimeController.Speeds.Length * (speedWidth + gap);
-            _hudTimeLayout = Ui.Size(panel, _hudTimePreferredWidth).GetComponent<LayoutElement>();
+            Ui.Size(panel, padding * 2 + pauseWidth + TimeController.Speeds.Length * (speedWidth + gap));
             var controls = Ui.Row(panel.transform, 36, gap).Fill();
             controls.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(padding, padding, 1, 1);
             controls.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
@@ -221,6 +217,9 @@ namespace PCShopSell.Game.UI
             _dateText.font = _timeWeatherText.font = Ui.Font;
             foreach (var menu in _shortcutMenus) menu.Stamp = null;
             RefreshShortcutMenus();
+            _upcomingScheduleDirty = true;
+            _upcomingScheduleRefreshAt = 0;
+            UpdateUpcomingScheduleHud();
             _hudBackpackLoad.font = Ui.Font;
             _shownBackpackLoad = (-1, -1);
             UpdateHudFoldCaption();
@@ -258,7 +257,8 @@ namespace PCShopSell.Game.UI
         private void BuildHudShortcuts(Transform parent)
         {
             _hudFunctionBar = Ui.Panel(parent, "HudFunctionBar", Ui.Chrome).rectTransform;
-            PlaceHudFunctionBar();
+            int top = HudTopInset + HudTopBarHeight + HudFunctionGap;
+            _hudFunctionBar.Anchor(0, 1, 1, 1, HudSideInset, -top - HudFunctionHeight, HudSideInset, top);
             var row = Ui.Row(_hudFunctionBar, 52, 8).Fill();
             _hudShortcutRow = row;
             row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(10, 10, 5, 5);
@@ -312,12 +312,6 @@ namespace PCShopSell.Game.UI
             foreach (RectTransform child in row)
                 child.GetComponent<LayoutElement>().minWidth = HudFunctionButtonWidth;
             _hudFunctionBar.gameObject.SetActive(HudFunctionsVisible);
-        }
-
-        private void PlaceHudFunctionBar()
-        {
-            int top = HudTopInset + _hudTopHeight + HudFunctionGap;
-            _hudFunctionBar.Anchor(0, 1, 1, 1, 12, -top - HudFunctionHeight, 12, top);
         }
 
         private void RefreshHudBackpackLoad()
@@ -386,34 +380,15 @@ namespace PCShopSell.Game.UI
         private bool _appliedBarHeader;
         private float QuestTrackerTop => 82 + HudFunctionOffset + (_barHud != null ? 52 : 0);
 
-        private void FitHudTopRow()
+        private void FitHudLayout()
         {
-            float availableWidth = _hudTopBar.rect.width;
-            float primaryWidth = HudRowPreferredWidth(_hudTopRow) - _hudTimeLayout.preferredWidth + _hudTimePreferredWidth;
-            bool stacked = availableWidth < primaryWidth + HudRowPreferredWidth(_hudStatusRow)
-                || availableWidth * _hudCanvas.scaleFactor < 1440;
-            int height = stacked ? HudStackedTopHeight : HudCompactTopHeight;
-            if (availableWidth > 0 && (!Mathf.Approximately(availableWidth, _fittedHudWidth) || _hudTopHeight != height))
+            var viewport = (RectTransform)_hudCanvas.transform;
+            float width = viewport.rect.width;
+            float scale = Mathf.Min(1f, width / HudTopLayoutWidth);
+            if (scale > 0 && !Mathf.Approximately(scale, _hudTopScale))
             {
-                _fittedHudWidth = availableWidth;
-                _hudTopHeight = height;
-                _hudTimeLayout.preferredWidth = stacked ? HudSystemWidth : _hudTimePreferredWidth;
-                _hudTopBar.offsetMin = new Vector2(_hudTopBar.offsetMin.x, -HudTopInset - height);
-                if (stacked)
-                {
-                    _hudTopRow.Anchor(0, 1, 1, 1, 0, -1 - HudStackedPrimaryHeight, 0, 1);
-                    _hudStatusRow.Anchor(0, 0, 1, 0, 0, 1, 0, -1 - HudStackedStatusHeight);
-                    FitHudRow(_hudTopRow, availableWidth);
-                    FitHudRow(_hudStatusRow, availableWidth);
-                }
-                else
-                {
-                    _hudTopRow.Anchor(0, 0, 0, 1, 0, 4, -primaryWidth, 4);
-                    _hudStatusRow.Anchor(0, 0, 1, 1, primaryWidth, 4, 0, 4);
-                    _hudTopRow.localScale = _hudStatusRow.localScale = Vector3.one;
-                }
-                PlaceHudFunctionBar();
-                FitHudRow(_hudShortcutRow, _hudFunctionBar.rect.width);
+                _hudTopScale = scale;
+                _hudTopLayout.localScale = Vector3.one * scale;
                 ApplyHudFunctionLayout();
             }
             float travelWidth = ((RectTransform)_hudTravelRow.parent).rect.width;

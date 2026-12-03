@@ -179,9 +179,9 @@ namespace PCShopSell.Core.Session
         /// <summary>按真实时间推进世界：移动和静止都按同一个真实时间与倍速推进时钟。返回推进的整分钟数。</summary>
         public int Tick(double realSeconds)
         {
-            if (IsTimeAdvancing) return 0;
+            if (IsTimeAdvancing || HospitalAdmissionPending) return 0;
             _manualMoving = false;
-            if (Racing || IsGameOver || realSeconds <= 0 || double.IsNaN(realSeconds)) return 0;
+            if (Racing || IsGameOver || InLayoutHistoryPlace || realSeconds <= 0 || double.IsNaN(realSeconds)) return 0;
             if (CurrentPlace != null && !_sleeping && !IsWorking && PendingEvent == null
                 && !RequiredTutorialPaused && TryCompleteAutomaticMeal()) return 0;
             if (ManualActivityClockPaused)
@@ -194,7 +194,7 @@ namespace PCShopSell.Core.Session
             if (OpeningClockFrozen || RequiredTutorialPaused) return 0;
             if (!_sleeping && !IsWorking && !CityActivityExclusive && !BrandExpoExclusive && PendingEvent == null && Trip == null
                 && (TryShowRelativeOverdue() || TryShowLinOverdue() || TryShowMingAfterRace()
-                    || TryShowRacingBatchFollowup() || TryOfferRelationshipStoryInvitation() || TryOfferLeisureInvitation()
+                    || TryShowRacingBatchFollowup() || TryOfferBarStockInvite() || TryOfferRelationshipStoryInvitation() || TryOfferLeisureInvitation()
                     || TryRollDeferredDailyEvent())) return 0;
             _activeCheckoutSeconds+=Math.Min(realSeconds,TimeController.MaxTickSeconds);
             double scaled = Math.Min(realSeconds, TimeController.MaxTickSeconds) * Time.Speed * TimeController.WorldRate;
@@ -215,14 +215,14 @@ namespace PCShopSell.Core.Session
             }
             if (arrived != null && !IsGameOver && CurrentPlace == null && PlayerNodeId == arrived) TripArrived?.Invoke(arrived);
 
-            if (!IsGameOver) StepPolice(scaled);
+            if (!IsGameOver && !HospitalAdmissionPending) StepPolice(scaled);
             return minutes;
         }
 
         /// <summary>推进时钟并处理推进中触发的晕倒、住院。所有改变时间的操作都走这里。</summary>
         public void AdvanceClock(int minutes)
         {
-            if (IsTimeAdvancing) return;
+            if (IsTimeAdvancing || HospitalAdmissionPending) return;
             using (var advance = AdvanceClockSteps(minutes))
                 while (advance.MoveNext()) { }
         }

@@ -48,6 +48,41 @@ namespace PCShopSell.Tests
             Call(c,"UpdateHomeBedTrip",dt);Call(c,"UpdateCityTravel",dt);
         }
         [Test]
+        public void HomeShortcutFitsBothLinesInEveryLanguage()
+        {
+            var original = MenuLocalization.Current;
+            try
+            {
+                WithHome((s, c, room, ui) =>
+                {
+                    var shortcut = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
+                        .Single(button => button.name == "ShortcutGo_4");
+                    var address = shortcut.transform.Find("ShortcutDestinationCaption").GetComponent<Text>();
+                    var action = shortcut.transform.Find("ShortcutActionHint").GetComponent<Text>();
+                    foreach (GameLanguage language in Enum.GetValues(typeof(GameLanguage)))
+                    {
+                        MenuLocalization.Current = language;
+                        Ui.InvalidateFont();
+                        Call(ui, "RefreshHudLanguage");
+                        Canvas.ForceUpdateCanvases();
+                        Assert.That(action.rectTransform.offsetMin.y, Is.EqualTo(0), language.ToString());
+                        Assert.That(address.rectTransform.anchorMax.y, Is.EqualTo(action.rectTransform.anchorMin.y), language.ToString());
+                        foreach (var label in new[] { address, action })
+                        {
+                            Assert.AreEqual(HorizontalWrapMode.Overflow, label.horizontalOverflow, language.ToString());
+                            Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), language.ToString());
+                        }
+                    }
+                });
+            }
+            finally
+            {
+                MenuLocalization.Current = original;
+                Ui.InvalidateFont();
+            }
+        }
+
+        [Test]
         public void DropdownReachesAnOwnedVacantHomesBedAndCanSleepThere()
         {
             var session = DistrictProgressionTests.Make();

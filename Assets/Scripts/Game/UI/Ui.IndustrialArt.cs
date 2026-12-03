@@ -107,7 +107,7 @@ namespace PCShopSell.Game.UI
         }
 
         internal static void ButtonArtwork(Button button, UiIcon key, string shortcut = null, bool stacked = false,
-            int size = 40, int trailingSpace = 6)
+            int size = 40, int trailingSpace = 6, bool centered = false)
         {
             var caption = button.GetComponentInChildren<Text>();
             var icon = Artwork(button.transform, key);
@@ -128,7 +128,7 @@ namespace PCShopSell.Game.UI
             caption.resizeTextForBestFit = true;
             caption.resizeTextMinSize = 17;
             caption.resizeTextMaxSize = caption.fontSize;
-            button.gameObject.AddComponent<ButtonArtworkLayout>().Setup(caption, icon, Mathf.Max(24, size), right, stacked);
+            button.gameObject.AddComponent<ButtonArtworkLayout>().Setup(caption, icon, Mathf.Max(24, size), right, stacked, centered);
         }
     }
 
@@ -140,14 +140,16 @@ namespace PCShopSell.Game.UI
         private int _size;
         private float _right;
         private bool _stacked;
+        private bool _centered;
 
-        internal void Setup(Text caption, Image icon, int size, float right, bool stacked)
+        internal void Setup(Text caption, Image icon, int size, float right, bool stacked, bool centered)
         {
             _caption = caption;
             _icon = icon;
             _size = size;
             _right = right;
             _stacked = stacked;
+            _centered = centered;
             Arrange();
         }
 
@@ -169,6 +171,15 @@ namespace PCShopSell.Game.UI
                 _caption.rectTransform.Anchor(0, 0, 1, 1, 8, 7, 8, _size + 3);
                 _caption.verticalOverflow = VerticalWrapMode.Overflow;
                 _caption.alignment = TextAnchor.MiddleCenter;
+            }
+            else if (show && _centered)
+            {
+                const float gap = 8;
+                float contentWidth = Mathf.Min(bounds.x - 24, _size + gap + Mathf.Ceil(_caption.preferredWidth) + 2);
+                float left = (bounds.x - contentWidth) * .5f;
+                _icon.rectTransform.Anchor(0, .5f, 0, .5f, left, -_size * .5f, -left - _size, -_size * .5f);
+                _caption.rectTransform.Anchor(0, 0, 1, 1, left + _size + gap, 5, left, 5);
+                _caption.alignment = TextAnchor.MiddleLeft;
             }
             else
             {

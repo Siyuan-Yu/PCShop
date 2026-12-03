@@ -13,11 +13,13 @@ namespace PCShopSell.Core.Session
     [Serializable] public sealed class EventMember
     {
         public string ShopId, PersonId; public int SignedDay, Points; public long NetPaid;
+        public int LastMemberVisitDay = -1;
         public EventMember Copy() => (EventMember)MemberwiseClone();
     }
     [Serializable] public sealed class EventFlashSale
     {
         public string ShopId, RetailKind, ProductId; public int SignedDay, Remaining; public long Until;
+        public bool UnlimitedSales;
         public EventFlashSale Copy() => (EventFlashSale)MemberwiseClone();
     }
     [Serializable] public sealed class EventPurchaseCoupon
@@ -37,11 +39,26 @@ namespace PCShopSell.Core.Session
         private readonly List<EventFlashReservation> _eventFlashReservations = new List<EventFlashReservation>();
         private EventPurchaseCoupon _eventCoupon;
         private const int HotItemRumorPurchaseLimit = 20;
+        private const double FlashSaleFactor = .9;
+        public const string PaidPromotionTaskKind = "paid-shop-promotion";
+        private static readonly Money PaidPromotionFee = Money.FromYuan(1000);
+        private static readonly Money MemberSetupFee = Money.FromYuan(600);
+        public static readonly Money MemberPointSpend = Money.FromYuan(100);
+        public static readonly Money MemberReward = Money.FromYuan(20);
+        public static readonly Money MemberMinimumOrder = Money.FromYuan(100);
+        public const int MemberRewardPoints = 10;
         public EventMember[] EventMembers => _eventMembers.Select(m => m.Copy()).ToArray();
         public EventFlashSale[] EventFlashSales => _eventFlashSales.Where(f => FlashScheduled(f)).Select(f => f.Copy()).ToArray();
         public EventPurchaseCoupon EventCoupon => _eventCoupon?.Copy();
         private string MemberFlag(OwnedShop s) => "event-members:" + s.Place.Id + ":" + (s.Lease?.SignedDay ?? -1);
-        public bool HasEventMembership(OwnedShop shop) => shop != null && Flags.Contains(MemberFlag(shop));
+        public bool HasEventMembership(OwnedShop shop) => IsCompetingRetailShop(shop, requireOpen: false) && Flags.Contains(MemberFlag(shop));
+        public EventMember[] EventMembersFor(OwnedShop shop) => !HasEventMembership(shop) ? Array.Empty<EventMember>()
+            : _eventMembers.Where(member => MemberBelongsToShop(member, shop)).Select(member => member.Copy()).ToArray();
+        public EventPaidReceipt[] RecentMemberRedemptions(OwnedShop shop) => !HasEventMembership(shop) ? Array.Empty<EventPaidReceipt>()
+            : _eventPaidReceipts.Where(receipt => receipt.MemberDiscountCents > 0 && receipt.Day >= Clock.Today.TotalDays - 6
+                && ReceiptShop(receipt) == shop).Reverse().Select(receipt => receipt.Copy()).ToArray();
+        private static bool MemberBelongsToShop(EventMember member, OwnedShop shop) =>
+            member.ShopId == shop.Place.Id && member.SignedDay == (shop.Lease?.SignedDay ?? -1);
         private string SubsidyFlag(OwnedShop s) => "event-subsidy:" + s.Place.Id + ":" + (s.Lease?.SignedDay ?? -1) + ":" + Clock.Today.TotalDays / GameDate.DaysPerYear;
         private bool SubsidyEligible(OwnedShop s) => s != null && Clock.Today.TotalDays - (s.Lease?.SignedDay ?? Clock.Today.TotalDays) >= 30
             && !Flags.Contains(SubsidyFlag(s)) && _eventPaidReceipts.Any(r => ReceiptShop(r) == s);
@@ -56,7 +73,7 @@ namespace PCShopSell.Core.Session
         }
         internal bool CanOfferFinanceBatch(int n) => n switch {
             91 => ReturnReceipt() != null,
-            92 => HasSmartphone && EventRetailShops().Any(s => EventShelfProducts(s).Any() && !_eventFlashSales.Any(f => f.ShopId == s.Place.Id && FlashScheduled(f))),
+            92 => HasSmartphone && EventRetailShops().Any(CanOfferShopPromotion),
             93 => IsMet("res_rider") && ShopBatchShop() != null && !_cityActivities.Any(a => a.Active && a.DefinitionId == "social_93"),
             94 => _inspectionFollowups.Keys.Any(id => ShopAt(id) != null),
             95 => ShopBatchShop()?.RetailKind == "computer" && HasSmartphone,
@@ -66,7 +83,7 @@ namespace PCShopSell.Core.Session
             99 => HasSmartphone,
             100 => BankPlace != null && BankDeposit >= Money.FromYuan(1000) && !_shopEventTasks.Any(t => t.Kind == "bank" && !t.Done),
             _ => false };
-        private EventDef BindFinanceBatch(EventDef template, int n)
+        private EventDef BindFinanceBatch(EventDef template, int n, int? district = null)
         {
             if (!CanOfferFinanceBatch(n)) return null;
             if (n == 91)
@@ -126,16 +143,7 @@ namespace PCShopSell.Core.Session
                     new EventChoice { Text = "自选采购数量", OnlinePurchase = (part, shop, HotItemRumorPurchaseLimit) },
                     Choose("先不囤货", _ => "未采购，也没有额外收益。"));
             }
-            if (n == 96)
-            {
-                var shop = EventRetailShops().First(s => !HasEventMembership(s));
-                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}可开通会员积分：会员实付累计满¥100积1分，50分抵后续一单¥100。不开储值。",
-                    Choose("开通会员 · ¥600", _ => {
-                        if (HasEventMembership(shop) || ShopAt(shop.Place.Id) != shop) return "门店状态已变化或已开通。";
-                        if (!Ledger.TryDebit(Clock.Today, "会员开通", Money.FromYuan(600), ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id))) return "现金不足，未开通。";
-                        Flags.Add(MemberFlag(shop)); return "已开通，结账时登记实名会员积分，后续消费达到兑换条件自动抵扣。";
-                    }), Choose("暂不开通", _ => "保持原结账方式。"));
-            }
+            if (n == 96) return BindMemberOffer(template);
             if (n == 97)
                 return EventScene(template, Online1788.Shopping.Name + "发来采购券：商品满¥5,000减¥500，14天内限用一次，不含运费。",
                     Choose("领取采购券", _ => { _eventCoupon = new EventPurchaseCoupon { SupplierId = Online1788.Shopping.Id, Until = Clock.Now.TotalMinutes + 14 * 1440L }; return "已领取，符合条件的下一笔网购采购自动使用；取消订单按实付退款，券不退。"; }),
@@ -148,10 +156,19 @@ namespace PCShopSell.Core.Session
                     Choose("暂不申请", _ => "未提交申请。"));
             }
             if (n == 99)
-                return EventScene(template, "电话里的人自称银行工作人员，让你转¥5,000到所谓安全账户。这是诈骗。",
-                    Choose("挂断电话", _ => "你挂断了，没有财产损失。"),
-                    Choose("去银行核实", _ => { var t = new ShopEventTask { Id = "bank-check:" + (++_shopEventSequence), Kind = "bank", ShopId = BankPlaceId, Status = "到柜台核实", Remaining = 5 }; _shopEventTasks.Add(t); return "已记入经营待办，请到银行柜台核实。"; }),
-                    Choose("仍转账 · 损失¥5,000", _ => Ledger.TryDebit(Clock.Today, "诈骗损失", Money.FromYuan(5000), "向虚假安全账户转账") ? "已实际损失¥5,000，不保证追回。" : "现金不足，未转账。"));
+            {
+                var choices = new List<EventChoice> { Choose("挂断电话", _ => "你挂断了，没有财产损失。") };
+                if (BankPlace != null && (!district.HasValue || LocalEventPlace(BankPlace, district.Value)))
+                    choices.Add(Choose("去银行核实", _ =>
+                    {
+                        _shopEventTasks.Add(new ShopEventTask { Id = "bank-check:" + (++_shopEventSequence), Kind = "bank",
+                            ShopId = BankPlaceId, Status = "到柜台核实", Remaining = 5 });
+                        return "已记入经营待办，请到银行柜台核实。";
+                    }));
+                choices.Add(Choose("仍转账 · 损失¥5,000", _ => Ledger.TryDebit(Clock.Today, "诈骗损失", Money.FromYuan(5000), "向虚假安全账户转账")
+                    ? "已实际损失¥5,000，不保证追回。" : "现金不足，未转账。"));
+                return EventScene(template, "电话里的人自称银行工作人员，让你转¥5,000到所谓安全账户。这是诈骗。", choices.ToArray());
+            }
             var nextLoan = AppLoans.Where(l => !l.Repaid).OrderBy(l => l.DueDay).FirstOrDefault();
             object nextDue = nextLoan == null ? "无待还借款" : (object)new GameDate(nextLoan.DueDay);
             FormattableString bank = $"银行客户经理邀请你了解柜台业务。存款{BankDeposit}，借款待还{AppLoanDebt}，最近到期：{nextDue}。存款月息0.3%。";
@@ -164,59 +181,151 @@ namespace PCShopSell.Core.Session
         }
         private EventDef BindFlashSale(EventDef template)
         {
-            var shop = EventRetailShops().First(s => EventShelfProducts(s).Any() && !_eventFlashSales.Any(f => f.ShopId == s.Place.Id && FlashScheduled(f)));
+            var shop = EventRetailShops().First(CanOfferShopPromotion);
+            string kind = shop.RetailKind;
+            int signedDay = shop.Lease?.SignedDay ?? -1;
             var choices = new List<EventChoice>();
-            var promotionFee = Money.FromYuan(1000);
-            foreach (var product in EventShelfProducts(shop).GroupBy(item => item.Id).Select(group => group.First()))
+            bool SameShop() => shop.RetailKind == kind && (shop.Lease?.SignedDay ?? -1) == signedDay
+                && ShopAt(shop.Place.Id) == shop && IsCompetingRetailShop(shop, requireOpen: false);
+            if (!HasActiveFlashSale(shop))
             {
-                foreach (bool paid in new[] { false, true })
+                foreach (var product in EventShelfProducts(shop).GroupBy(item => item.Id).Select(group => group.First()))
                 {
-                    var choice = ChooseCg(paid ? $"付费推广 · {promotionFee}" : "免费分享", _ => {
-                        if (ShopAt(shop.Place.Id) != shop || !EventShelfProducts(shop).Any(p => p.Id == product.Id) || _eventFlashSales.Any(f => f.ShopId == shop.Place.Id && FlashScheduled(f)))
+                    var choice = ChooseCg("降价促销 · 免费 / 九折 24 小时", _ =>
+                    {
+                        if (!SameShop() || HasActiveFlashSale(shop) || !EventShelfProducts(shop).Any(p => p.Id == product.Id))
                             return new EventCgResult("商品已售罄或促销已开始。", null);
-                        if (paid && !Ledger.TryDebit(Clock.Today, "限时推广", promotionFee, product.Name, LedgerAttribution.ForShop(shop.Place.Id)))
-                            return new EventCgResult("现金不足，未投放。", null);
-                        _eventFlashSales.Add(new EventFlashSale { ShopId = shop.Place.Id, RetailKind = shop.RetailKind, ProductId = product.Id, SignedDay = shop.Lease?.SignedDay ?? -1, Until = Clock.Now.TotalMinutes + 120, Remaining = 5 });
-                        _flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = shop.RetailKind, StartDay = Clock.Today.TotalDays, Remaining = paid ? 8 : 2, NextVisit = Clock.Now.TotalMinutes + 1 });
-                        FormattableString result = $"{product.Name}九折 2 小时、最多 5 笔成交，到期恢复价格。推广带来潜在顾客。";
+                        long until = Clock.Now.TotalMinutes + GameTimestamp.MinutesPerDay;
+                        _eventFlashSales.Add(new EventFlashSale { ShopId = shop.Place.Id, RetailKind = kind, ProductId = product.Id,
+                            SignedDay = signedDay, Until = until, UnlimitedSales = true });
+                        _flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = kind,
+                            StartDay = Clock.Today.TotalDays, Remaining = 2, NextVisit = Clock.Now.TotalMinutes + 1 });
+                        FormattableString result = $"{product.Name}已打九折，持续到 {new GameTimestamp(until)}。";
                         return new EventCgResult(result.ToString(), null, result);
-                    }, paid ? s => s.Ledger.CanAfford(promotionFee) : null, "现金不足");
-                    if (paid) choice.TextTemplate = $"付费推广 · {promotionFee}";
+                    });
                     choice.Selection = (product.Id, product.Name);
                     choices.Add(choice);
                 }
             }
-            choices.Add(Choose("暂不促销", _ => "未调整价格。"));
-            var scene = FormattedShopEventScene(template, shop, $"{ShopTitle(shop)} · 所选商品九折 2 小时，限 5 笔成交。", choices.ToArray());
+            choices.Add(ChooseFormattedCg($"付费推广 · {PaidPromotionFee} / 24 小时", _ =>
+            {
+                if (!SameShop() || PaidPromotionUntil(shop) > 0)
+                    return new EventCgResult("门店已变更或已有付费推广。", null);
+                if (!Ledger.TryDebit(Clock.Today, "限时推广", PaidPromotionFee, ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id)))
+                    return new EventCgResult("现金不足，未投放。", null);
+                var task = AddShopTask(PaidPromotionTaskKind, shop);
+                task.At = Clock.Now.TotalMinutes + GameTimestamp.MinutesPerDay;
+                _streetTrafficAt = -1;
+                FormattableString result = $"{ShopTitle(shop)}的知名度和口碑各 +{ShopSimulation.PaidPromotionBonus:0%}，持续到 {new GameTimestamp(task.At)}。";
+                return new EventCgResult(result.ToString(), null, result);
+            }, _ => SameShop() && PaidPromotionUntil(shop) == 0 && Ledger.CanAfford(PaidPromotionFee),
+                PaidPromotionUntil(shop) > 0 ? "该店已有生效中的付费推广。" : "现金不足"));
+            choices.Add(Choose("忽视这次推广", _ => null));
+            var scene = FormattedShopEventScene(template, shop,
+                $"{ShopTitle(shop)}可以给单品打九折，或提高门店知名度和口碑，各 +{ShopSimulation.PaidPromotionBonus:0%}。两种推广均持续 24 小时。", choices.ToArray());
             scene.SelectionPrompt = "促销商品";
             return scene;
         }
-        private bool FlashScheduled(EventFlashSale f) => Clock.Now.TotalMinutes < f.Until && ShopAt(f.ShopId) is OwnedShop s && s.RetailKind == f.RetailKind && (s.Lease?.SignedDay ?? -1) == f.SignedDay;
-        private bool ValidFlash(EventFlashSale f) => f.Remaining > 0 && FlashScheduled(f);
-        private double FinanceFlashFactor(OwnedShop shop, string productId) => _eventFlashSales.Any(f => ValidFlash(f) && f.ShopId == shop.Place.Id && f.ProductId == productId) ? .9 : 1;
-        private EventMember MemberFor(OwnedShop shop, string personId)
+
+        private bool CanOfferShopPromotion(OwnedShop shop) =>
+            !HasActiveFlashSale(shop) && EventShelfProducts(shop).Any()
+            || PaidPromotionUntil(shop) == 0 && Ledger.CanAfford(PaidPromotionFee);
+
+        private bool HasActiveFlashSale(OwnedShop shop) => _eventFlashSales.Any(f => f.ShopId == shop.Place.Id && FlashScheduled(f));
+
+        private long PaidPromotionUntil(OwnedShop shop)
         {
-            if (!HasEventMembership(shop) || string.IsNullOrEmpty(personId)) return null;
-            var member = _eventMembers.FirstOrDefault(m => m.ShopId == shop.Place.Id && m.SignedDay == (shop.Lease?.SignedDay ?? -1) && m.PersonId == personId);
-            if (member == null) { member = new EventMember { ShopId = shop.Place.Id, SignedDay = shop.Lease?.SignedDay ?? -1, PersonId = personId }; _eventMembers.Add(member); }
-            return member;
+            if (!shop.Rented) return 0;
+            long now = Clock.Now.TotalMinutes;
+            int signedDay = shop.Lease?.SignedDay ?? -1;
+            foreach (var task in _shopEventTasks)
+                if (task.Kind == PaidPromotionTaskKind && !task.Done && task.At > now && task.ShopId == shop.Place.Id
+                    && task.RetailKind == shop.RetailKind && task.SignedDay == signedDay)
+                    return task.At;
+            return 0;
         }
+        private EventDef BindMemberOffer(EventDef template)
+        {
+            var shop = EventRetailShops().First(s => !HasEventMembership(s));
+            int today = Clock.Today.TotalDays;
+            var receipts = _eventPaidReceipts.Where(receipt => receipt.Day >= today - 6 && receipt.Day <= today
+                && receipt.PaidCents > 0 && ReceiptShop(receipt) == shop).ToArray();
+            var buyers = receipts.Where(receipt => !string.IsNullOrEmpty(receipt.PersonId))
+                .GroupBy(receipt => receipt.PersonId).ToArray();
+            int returning = buyers.Count(group => group.Count() >= 2);
+            string flag = MemberFlag(shop);
+            string kind = shop.RetailKind;
+            var title = ShopTitle(shop);
+
+            FormattableString recent = returning > 0
+                ? (FormattableString)$"{title}近 7 天有 {returning} 位顾客买过至少两笔。"
+                : $"{title}近 7 天还没有可识别的回购顾客。";
+            FormattableString rules = $"实付累计满 {MemberPointSpend} 积 1 分。满 {MemberRewardPoints} 分，之后单笔满 {MemberMinimumOrder} 自动抵 {MemberReward}。";
+            FormattableString summary = $"{recent}\n{rules}";
+
+            FormattableString sales = $"近 7 天成交 {receipts.Length} 笔，其中能识别 {buyers.Length} 位顾客，{returning} 位买过至少两笔。";
+            var examplePrice = Money.FromYuan(180);
+            FormattableString example = $"例如，会员累计实付 {MemberPointSpend * MemberRewardPoints} 后可兑换一次。下次买 {examplePrice}，抵掉 {MemberReward}，实付 {examplePrice - MemberReward}。";
+            const string limits = "只从开通后的实付开始积分，每单最多抵扣一次。匿名顾客不参加，积分不能充值或提现。";
+            FormattableString details = $"{sales}\n\n{example}\n{limits}";
+            var review = ViewEventDetails("查看回购记录与兑换示例", details.ToString());
+            review.DetailsTemplate = details;
+
+            var enable = ChooseFormatted($"开通积分 · {MemberSetupFee}", s =>
+            {
+                if (!s.EventRetailShops().Contains(shop) || shop.RetailKind != kind || s.MemberFlag(shop) != flag
+                    || s.HasEventMembership(shop)) return "门店状态已变化或已开通。";
+                if (!s.Ledger.TryDebit(s.Clock.Today, "会员开通", MemberSetupFee, title, LedgerAttribution.ForShop(shop.Place.Id)))
+                    return "现金不足，未开通。";
+                s.Flags.Add(flag);
+                return "积分已开通。结账时自动积分或抵扣，可从柜台底部的「会员积分」查看记录。";
+            }, s => s.Ledger.CanAfford(MemberSetupFee), "现金不足。");
+            return FormattedShopEventScene(template, shop, summary, enable, review, Choose("暂不开通", _ => null));
+        }
+
+        private bool FlashScheduled(EventFlashSale f) => Clock.Now.TotalMinutes < f.Until && ShopAt(f.ShopId) is OwnedShop s && s.RetailKind == f.RetailKind && (s.Lease?.SignedDay ?? -1) == f.SignedDay;
+        private bool ValidFlash(EventFlashSale f) => (f.UnlimitedSales || f.Remaining > 0) && FlashScheduled(f);
+        private double FinanceFlashFactor(OwnedShop shop, string productId) => _eventFlashSales.Any(f => ValidFlash(f) && f.ShopId == shop.Place.Id && f.ProductId == productId) ? FlashSaleFactor : 1;
+        private EventMember FindEventMember(OwnedShop shop, string personId) =>
+            !HasEventMembership(shop) || string.IsNullOrEmpty(personId) ? null
+                : _eventMembers.FirstOrDefault(member => member.PersonId == personId && MemberBelongsToShop(member, shop));
+
+        public int MemberPointsToReward(OwnedShop shop, string personId)
+        {
+            var member = FindEventMember(shop, personId);
+            return member == null ? -1 : Math.Max(0, MemberRewardPoints - member.Points);
+        }
+
+        public Money MembershipCheckoutDiscount(OwnedShop shop, ShopCustomer customer) =>
+            customer.Spend >= MemberMinimumOrder && MemberPointsToReward(shop, customer.PersonId) == 0 ? MemberReward : Money.Zero;
+
         private Money MemberSalePrice(OwnedShop shop, ShopCustomer c)
         {
-            var member = MemberFor(shop, c.PersonId);
-            if (member == null || member.Points < 50 || c.Spend < Money.FromYuan(100)) return c.Spend;
-            member.Points -= 50; return c.Spend - Money.FromYuan(100);
+            c.MemberDiscount = MembershipCheckoutDiscount(shop, c);
+            if (c.MemberDiscount.IsPositive) FindEventMember(shop, c.PersonId).Points -= MemberRewardPoints;
+            return c.Spend - c.MemberDiscount;
         }
         private void RecordFinanceSale(OwnedShop shop, ShopCustomer c)
         {
-            var member = MemberFor(shop, c.PersonId);
-            if (member != null) { long before = member.NetPaid / 10000; member.NetPaid += c.Spend.Cents; member.Points += (int)(member.NetPaid / 10000 - before); }
+            if (HasEventMembership(shop) && !string.IsNullOrEmpty(c.PersonId))
+            {
+                var member = FindEventMember(shop, c.PersonId);
+                if (member == null)
+                {
+                    member = new EventMember { ShopId = shop.Place.Id, SignedDay = shop.Lease?.SignedDay ?? -1, PersonId = c.PersonId };
+                    _eventMembers.Add(member);
+                }
+                long before = member.NetPaid / MemberPointSpend.Cents;
+                member.NetPaid += c.Spend.Cents;
+                member.Points += (int)(member.NetPaid / MemberPointSpend.Cents - before);
+                member.LastMemberVisitDay = Clock.Today.TotalDays;
+            }
             _eventFlashReservations.RemoveAll(r => r.ShopId == shop.Place.Id && r.CustomerId == c.Id);
         }
         private void ReserveFlashPrice(OwnedShop shop, ShopCustomer c)
         {
             string id = c.GoodsId ?? c.Item?.Id;
-            var flash = _eventFlashSales.FirstOrDefault(f => ValidFlash(f) && f.ShopId == shop.Place.Id && f.ProductId == id);
+            var flash = _eventFlashSales.FirstOrDefault(f => !f.UnlimitedSales && f.ShopId == shop.Place.Id && f.ProductId == id && ValidFlash(f));
             if (flash == null || _eventFlashReservations.Any(r => r.ShopId == shop.Place.Id && r.CustomerId == c.Id)) return;
             flash.Remaining--;
             _eventFlashReservations.Add(new EventFlashReservation { ShopId = shop.Place.Id, ProductId = id, CustomerId = c.Id, Until = flash.Until });
@@ -225,7 +334,7 @@ namespace PCShopSell.Core.Session
         {
             var r = _eventFlashReservations.FirstOrDefault(x => x.ShopId == shop.Place.Id && x.CustomerId == c.Id);
             if (r == null) return;
-            var flash = _eventFlashSales.FirstOrDefault(f => f.ShopId == r.ShopId && f.ProductId == r.ProductId && f.Until == r.Until);
+            var flash = _eventFlashSales.FirstOrDefault(f => !f.UnlimitedSales && f.ShopId == r.ShopId && f.ProductId == r.ProductId && f.Until == r.Until);
             if (flash != null && Clock.Now.TotalMinutes < flash.Until) flash.Remaining++;
             _eventFlashReservations.Remove(r);
         }
@@ -234,9 +343,9 @@ namespace PCShopSell.Core.Session
             var member = _eventMembers.FirstOrDefault(m => m.ShopId == receipt.ShopId && m.SignedDay == receipt.SignedDay && m.PersonId == receipt.PersonId);
             if (member == null) return;
             // Reverse the purchase's points. The additional compensation does not offset other purchases.
-            long before = member.NetPaid / 10000;
+            long before = member.NetPaid / MemberPointSpend.Cents;
             member.NetPaid = Math.Max(0, member.NetPaid - receipt.PaidCents);
-            member.Points -= (int)(before - member.NetPaid / 10000);
+            member.Points -= (int)(before - member.NetPaid / MemberPointSpend.Cents);
         }
         private Money ProcurementCouponDiscount(OnlineOrder order, Money total)
         {
@@ -299,6 +408,12 @@ namespace PCShopSell.Core.Session
         private void RestoreFinanceBatch(SaveData d)
         {
             _eventMembers.Clear(); _eventMembers.AddRange((d.eventMembers ?? Array.Empty<EventMember>()).Select(m => m.Copy()));
+            var recentSales = _eventPaidReceipts.Where(receipt => !string.IsNullOrEmpty(receipt.PersonId))
+                .GroupBy(receipt => (receipt.ShopId, receipt.SignedDay, receipt.PersonId))
+                .ToDictionary(group => group.Key, group => group.Max(receipt => receipt.Day));
+            foreach (var member in _eventMembers)
+                if (recentSales.TryGetValue((member.ShopId, member.SignedDay, member.PersonId), out int lastSale))
+                    member.LastMemberVisitDay = Math.Max(member.LastMemberVisitDay, lastSale);
             _eventFlashSales.Clear(); _eventFlashSales.AddRange((d.eventFlashSales ?? Array.Empty<EventFlashSale>()).Select(f => f.Copy()));
             _eventFlashReservations.Clear(); _eventFlashReservations.AddRange((d.eventFlashReservations ?? Array.Empty<EventFlashReservation>()).Select(r => r.Copy()));
             _eventCoupon = d.eventCoupon?.Copy();

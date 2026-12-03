@@ -28,6 +28,8 @@ namespace PCShopSell.Tests
             baseline.EventsEnabled = deferred.EventsEnabled = false;
             deferred.DeferRestAdvances = true;
             int completions = 0;
+            string admissionReason = null;
+            if (scenario == "hospital") deferred.HospitalAdmissionRequested += reason => admissionReason = reason;
             deferred.ResidenceSleepFinished += _ => completions++;
             deferred.Popup += (title, _) => { if (title == "你晕倒了" || title == "住院了") completions++; };
             void Begin(GameSession s)
@@ -37,6 +39,19 @@ namespace PCShopSell.Tests
             }
             Begin(baseline);
             Begin(deferred);
+            if (scenario == "hospital")
+            {
+                Assert.That(admissionReason, Does.Contain("低于住院线 15"));
+                Assert.True(deferred.HospitalAdmissionPending);
+                Assert.False(deferred.IsTimeAdvancing);
+                Assert.False(deferred.CanSave);
+                long collapsedAt = deferred.Clock.Now.TotalMinutes;
+                deferred.Tick(1);
+                deferred.AdvanceClock(10);
+                Assert.AreEqual(collapsedAt, deferred.Clock.Now.TotalMinutes);
+                Assert.True(deferred.ConfirmHospitalAdmission());
+                Assert.False(deferred.ConfirmHospitalAdmission());
+            }
             Assert.True(deferred.IsTimeAdvancing);
             Assert.False(deferred.CanSave);
             Assert.Throws<System.InvalidOperationException>(() => deferred.CreateSave());

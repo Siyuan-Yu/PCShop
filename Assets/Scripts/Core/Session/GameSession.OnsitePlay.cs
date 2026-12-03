@@ -114,7 +114,7 @@ namespace PCShopSell.Core.Session
                 || IsOldMarketVisit(activity) || IsParkRowing(activity) || RideAt(activity) != AmusementRide.None
                 || IsKaraokeActivity(activity) || IsBarVisit(activity) && !IsBarWalkIn(activity)
                 || CityLifeCatalog.LeisureService(activity) != LeisureGame.None
-                || activity.DefinitionId is StreetMusicActivityId or NightSchoolActivityId);
+                || activity.DefinitionId is StreetMusicActivityId or NightSchoolActivityId or SignHelpActivityId);
         public bool ManualActivityClockPaused => IsManualPlayActivity(RunningCityActivity);
 
         public static bool IsKaraokeActivity(CityActivity activity) => activity?.DefinitionId is "ktv" or "social_48" or "social_49" or "social_50"
@@ -228,6 +228,7 @@ namespace PCShopSell.Core.Session
 
         private double ManualParticipationProgress(CityActivity activity, long now)
         {
+            if (activity.DefinitionId == SignHelpActivityId) return 0;
             if (IsParkRowing(activity)) return _parkRowing?.ActivityId == activity.Id ? _parkRowing.Furthest : 0;
             if (IsCookTasting(activity))
             {
@@ -296,7 +297,8 @@ namespace PCShopSell.Core.Session
         public bool CanFinishManualCityActivity(string id)
         {
             var activity = RunningCityActivity;
-            return activity?.Id == id && IsManualPlayActivity(activity) && !UsesManualVenuePass(activity) && !IsKaraokeActivity(activity)
+            return activity?.Id == id && IsManualPlayActivity(activity) && activity.DefinitionId != SignHelpActivityId
+                && !UsesManualVenuePass(activity) && !IsKaraokeActivity(activity)
                 && CurrentPlace?.Id == activity.VenueId && !IsGameOver && !_sleeping && !IsWorking
                 && (activity.VenueId != OldMarketVenueId || _oldMarket.Pending == null)
                 && (!IsOldMarketVisit(activity) || _marketHunt.Pending == null && _marketHunt.Remaining == 0)

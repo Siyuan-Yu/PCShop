@@ -43,24 +43,38 @@ namespace PCShopSell.Game.UI
             _outline = hull.ToArray(); SetVerticesDirty();
         }
         private static float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+        private void Update()
+        {
+            if (!_emphasized || !_crispOutline || !UiFx.Enabled) return;
+            float pulse = .5f + .5f * Mathf.Cos(Time.unscaledTime * (2 * Mathf.PI / 1.2f));
+            canvasRenderer.SetAlpha(Mathf.Lerp(.7f, 1f, pulse));
+        }
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear(); if (_outline == null || _outline.Length < 3) return;
             Vector2 scale = _projectionSize.x > 0 && _projectionSize.y > 0
                 ? new Vector2(rectTransform.rect.width / _projectionSize.x, rectTransform.rect.height / _projectionSize.y)
                 : Vector2.one;
-            var fill = new Color(color.r, color.g, color.b, _crispOutline ? (_emphasized ? .30f : .22f) : .28f);
+            var fill = _crispOutline && _emphasized ? new Color(Ui.ChromeGold.r, Ui.ChromeGold.g, Ui.ChromeGold.b, .30f)
+                : new Color(color.r, color.g, color.b, _crispOutline ? .22f : .28f);
             Vector2 center = Vector2.zero; foreach (var point in _outline) center += point; center /= _outline.Length;
             mesh.AddVert(Vector2.Scale(center, scale), fill, Vector2.zero);
             foreach (var point in _outline) mesh.AddVert(Vector2.Scale(point, scale), fill, Vector2.zero);
             for (int i = 0; i < _outline.Length; i++) mesh.AddTriangle(0, i + 1, (i + 1) % _outline.Length + 1);
             if (_crispOutline)
             {
+                if (_emphasized)
+                {
+                    AddStroke(mesh, Color.white, 12, scale);
+                    AddStroke(mesh, Ui.Chrome, 7, scale);
+                    AddStroke(mesh, Ui.ChromeGold, 3, scale);
+                    return;
+                }
                 // A light outer stroke keeps the status color readable on grass, roofs and roads.
-                AddStroke(mesh, new Color32(255, 252, 243, 255), _emphasized ? 7 : 4.5f, scale, _dashed && !_emphasized);
-                if (_emphasized && _dashed)
-                    AddStroke(mesh, AgencyStreetMap.RentalAvailable, 4.5f, scale);
-                AddStroke(mesh, color, _emphasized && !_dashed ? 4 : 2.5f, scale, _dashed);
+                AddStroke(mesh, new Color32(255, 252, 243, 255), 4.5f, scale, _dashed);
+                AddStroke(mesh, color, 2.5f, scale, _dashed);
                 return;
             }
             for (int layer = 0; layer < 3; layer++)

@@ -18,7 +18,7 @@ namespace PCShopSell.Game.UI
         private void BuildRetailLinks(Transform parent)
         {
             Ui.Size(Line(parent,GameText.Format("经营类型：{0}",GameText.Translate(RetailShopTypes.Name(S.RetailKind))), 17, Ui.Accent), -1, 28);
-            if(S.RetailKind=="restaurant")Line(parent,GameText.Translate("堂食可加购已上架饮料 · 购买意愿+20个百分点"),15,Ui.Dim);
+            if(S.RetailKind=="restaurant")Line(parent,GameText.Translate("堂食可加购已上架饮料 · 购买意愿 +20%"),15,Ui.Dim);
             var row = Ui.Row(parent, 40, 8);
             Ui.Size(Ui.Button(row,GameText.Format("进货员 · {0} 人",S.Employees.Count(x=>x.Shop==S.CurrentShop&&x.Role==EmployeeRole.Buyer)), OpenShopBuyers, 17, Ui.ButtonBg), -1, -1, 1).name="ShopBuyersEntry";
             Ui.Size(Ui.Button(row, GameText.Translate("商品入库"), OpenRetailListing, 17), 0, 40, 1).name="RetailStockIntake";
@@ -93,6 +93,12 @@ namespace PCShopSell.Game.UI
         {
             public string Key,Name,Group,Detail,Season;
             public FurnitureDef Furniture;
+            public PartDef Part;
+            public OutfitDef Outfit;
+            public string WholesaleId;
+            public bool AvailableNow;
+            public readonly HashSet<string> Tags = new HashSet<string>();
+            public readonly Dictionary<string, (double Primary, double Secondary)> Rank = new Dictionary<string, (double, double)>();
             public double Kg;
             public int MinimumOrder;
             public Money Price;
@@ -101,18 +107,6 @@ namespace PCShopSell.Game.UI
             public Func<double> Remaining;
             public Func<string> Blocker;
             public Action Preview;
-        }
-        private static string FurniturePurchaseGroup(FurnitureDef item)
-        {
-            if(item.Role==FurnitureRole.Fridge || item.Role==FurnitureRole.Climate || item.Role==FurnitureRole.Cooker
-                || item.Id=="shop_dispenser" || item.Id=="shop_led")return "电器";
-            switch(item.Id)
-            {
-                case FurnitureCatalog.Curtain:
-                case "rug": case "plant": case "poster": case "shop_plant": case "shop_poster":
-                    return "装饰";
-                default:return "非电器";
-            }
         }
         private bool IsCarryStore(Place source) => source!=null && !S.IsMyShop(source) && !S.IsVacant(source)
             && S.VentureAt(source.Id)==null && !S.IsPlayerPropertyOccupied(source.Id)
@@ -176,6 +170,10 @@ namespace PCShopSell.Game.UI
                         addCount: count => S.CartAddRetailWholesale(source, item.Id,
                             S.CartAmount(key) == 0 ? Math.Max(minimum, count) : count),
                         minimumOrder: minimum);
+                    var offer = offers.Last();
+                    offer.WholesaleId = item.Id;
+                    offer.AvailableNow = available >= minimum;
+                    if (ClothingProducts.Outfit(item.Id) is OutfitDef outfit) offer.Group = outfit.TierName;
                 }
             }
             else if(source.Kind==PlaceKind.Wholesaler)
@@ -188,6 +186,7 @@ namespace PCShopSell.Game.UI
                         $"今日可购 {S.StallRemaining(market, part)}/{S.SupplierCapacity(market.Id, part.Id)} · 市价 {S.Market.PriceOf(part)}",
                         null, () => S.StallRemaining(market, part) - S.CartAmount(key),
                         addCount: count => S.CartAddStall(market, part, count));
+                    offers.Last().Part = part;
                 }
             }
             else if(S.IsCityClothingRetail(source))
@@ -195,9 +194,12 @@ namespace PCShopSell.Game.UI
                 foreach(var outfit in S.CityClothingSelection(source))
                 {
                     var item=outfit;
-                    Offer("outfit:"+item.Id,item.Name,item.TierName,item.WeightKg,item.Price,"适温 "+item.ComfortMinC+"—"+item.ComfortMaxC+"℃ · 购后加入个人衣柜",
+                    string detail = GameText.Format("适温 {0}—{1}℃ · 购后加入个人衣柜 · 魅力 +{2}",
+                        item.ComfortMinC, item.ComfortMaxC, item.CharmBonus);
+                    Offer("outfit:"+item.Id,item.Name,item.TierName,item.WeightKg,item.Price,detail,
                         ()=>S.CartAddOutfit(source,item.Id),()=>S.OwnedOutfits.Contains(item.Id)?0:Math.Max(0,1-S.CartAmount("outfit:"+item.Id)),
                         ()=>{_cityClothingPreview=item.Id;OpenWindow("试穿 · "+item.Name,900,500,CityClothingMirror);});
+                    offers.Last().Outfit = item;
                 }
             }
             else if(source.Kind==PlaceKind.Dealer)
@@ -214,7 +216,7 @@ namespace PCShopSell.Game.UI
                 foreach(var item in FurnitureCatalog.Purchasable(false).Concat(FurnitureCatalog.Purchasable(true)).GroupBy(f=>f.Id).Select(g=>g.First()))
                 {
                     var product=item;
-                    Offer("furn:"+product.Id,product.Name,FurniturePurchaseGroup(product),product.WeightKg,product.Price,product.Description,
+                    Offer("furn:"+product.Id,GameText.Translate(product.Name),null,product.WeightKg,product.Price,GameText.Translate(product.Description),
                         ()=>S.CartAddFurniture(product.Id, furnitureShopKind),furniture:product);
                 }
             }
@@ -267,39 +269,21 @@ namespace PCShopSell.Game.UI
                     .name = "OpenFurnitureBuyback";
             if(source.Business==GameSession.MallBusiness && S.MallStashCount>0)
                 Ui.Size(Ui.Button(links,"取寄存的货",()=>OpenWindow("家具城寄存",1000,760,detail=>BuildMallStash(detail,detail.Content)),16),150,36);
+            var filters = StoreFilters(offers, mall, wholesale);
+            string searchKey = source.Id + ":" + mode;
+            InputField search = null;
+            if (offers.Count >= filters.SearchThreshold)
+            {
+                search = Ui.Size(Ui.TextInput(links, _storeSearch.TryGetValue(searchKey, out var query) ? query : "",
+                    GameText.Translate(mall ? "搜索家具名字" : "搜索商品"), null), 290, 36);
+                search.name = "StoreProductSearch";
+            }
+            if (wholesale && offers.Any(offer => offer.Season != null)) BuildClothingPurchaseBrief(links);
             if(links.childCount==0)links.gameObject.SetActive(false);
-            // 家具城：第一层按「能开哪种店」，第二层再按设施类别；其余店铺保持原来的分类。
-            var tabs=mall
-                ?new List<string>{PurchaseFacets.All}.Concat(FurnitureShops.Tabs()).Distinct().ToList()
-                :new[]{PurchaseFacets.All}.Concat(offers.Select(o=>o.Group)).Distinct().ToList();
-            bool hasSeason=offers.Any(o=>o.Season!=null);
-            string tab=ShopTabs(w,source,tabs,label:hasSeason?"品质":mall?"适用店铺":null);
-            var selectedOffers = offers;
-            if (tab != PurchaseFacets.All)
-            {
-                if (mall)
-                {
-                    furnitureShopKind = FurnitureShops.AllKinds.First(k => RetailShopTypes.Name(k) == tab);
-                    selectedOffers = offers.Select(o => (offer: o, order: FurnitureShops.ShopOrder(furnitureShopKind, o.Furniture)))
-                        .Where(x => x.order >= 0).OrderBy(x => x.order)
-                        .Select(x => x.offer).ToList();
-                }
-                else selectedOffers = offers.Where(o => o.Group == tab).ToList();
-            }
-            string facility = PurchaseFacets.All;
-            if (mall)
-            {
-                selectedOffers = FurnitureShops.GroupPurchaseVariants(selectedOffers, offer => offer.Furniture).ToList();
-                var facilityTabs = new[] { PurchaseFacets.All, "电器", "非电器", "装饰" }
-                    .Where(group => group == PurchaseFacets.All || selectedOffers.Any(o => o.Group == group)).ToArray();
-                if (facilityTabs.Length > 2) facility = ShopTabs(w, source, facilityTabs, filterKey: "facility", label: "设施");
-            }
-            else if (source.Business == GameSession.PhoneBusiness)
-            {
+            var selectedOffers = FilterStoreOffers(w, source, offers, filters, out string primary);
+            if (mall) furnitureShopKind = FurnitureShopKind(primary);
+            if (source.Business == GameSession.PhoneBusiness)
                 selectedOffers = selectedOffers.OrderBy(offer => offer.Price.Cents).ToList();
-            }
-            string season = hasSeason ? ShopTabs(w, source, new[] { PurchaseFacets.All, "春秋装", "夏装", "冬装" },
-                filterKey: "season", label: "季节", afterTabs: BuildClothingPurchaseBrief) : PurchaseFacets.All;
             BuildPurchaseSupplyBrief(w.Content, source);
             const int rowGap = 10;
             const int maximumCellWidth = 72;
@@ -317,63 +301,76 @@ namespace PCShopSell.Game.UI
                     PurchaseTrackWidth + TrackedQuantityControlsWidth + rowGap + maximumCellWidth);
             }
             var list=GoodsList(w.Content);
-            var visible=selectedOffers.Where(o=>(facility==PurchaseFacets.All || o.Group==facility)
-                && (season==PurchaseFacets.All || o.Season==season)).ToList();
-            if(visible.Count==0)Para(list,offers.Count==0?"这里暂时没有可购买的商品。":"当前筛选下没有商品，可换一个店铺、设施或季节。",18,Ui.Dim);
             bool supportsMaximum = wholesale || expo || source.Kind == PlaceKind.Wholesaler;
-            var syncQuantities = new List<Action>(visible.Count);
-            foreach(var product in visible)
+            var syncQuantities = new List<Action>();
+            void BuildRows(string query)
             {
-                var item=product;double remaining=item.Remaining?.Invoke()??double.PositiveInfinity;
-                double amount = S.CartAmount(item.Key);
-                bool limited = !double.IsInfinity(remaining);
-                string blocker = storeOpen && remaining > 0 ? item.Blocker?.Invoke() : null;
-                double max = limited ? amount + Math.Max(0, remaining)
-                    : mall && item.Furniture != null ? GameSession.MallFurniturePurchaseLimit : 1000;
-                bool canAdd = storeOpen && max > 0 && blocker == null;
-                var row = Ui.Row(list, mall || source.Business == GameSession.PhoneBusiness ? 78 : 68, rowGap);
-                row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                var highlight = row.gameObject.AddComponent<Image>();
-                Button maximum = null;
-                Text limitStatus = null;
-                void UpdateRow(double value)
+                var visible = selectedOffers.Where(offer => MatchesStoreSearch(offer, query)).ToList();
+                if (visible.Count == 0)
+                    Para(list, GameText.Translate(offers.Count == 0 ? "这里暂时没有可购买的商品。" : "当前筛选下没有商品，可点「全部」。"), 18, Ui.Dim);
+                foreach(var product in visible)
                 {
-                    Ui.StylePaperRow(highlight, value > 0);
-                    if (maximum != null) maximum.interactable = canAdd && value < max;
-                    if (limitStatus != null) limitStatus.text = value < max ? "" : value > 0 ? "已选满" : "已拥有";
+                    var item=product;double remaining=item.Remaining?.Invoke()??double.PositiveInfinity;
+                    double amount = S.CartAmount(item.Key);
+                    bool limited = !double.IsInfinity(remaining);
+                    string blocker = storeOpen && remaining > 0 ? item.Blocker?.Invoke() : null;
+                    double max = limited ? amount + Math.Max(0, remaining)
+                        : mall && item.Furniture != null ? GameSession.MallFurniturePurchaseLimit : 1000;
+                    bool canAdd = storeOpen && max > 0 && blocker == null;
+                    var row = Ui.Row(list, mall || source.Business == GameSession.PhoneBusiness ? 78 : 68, rowGap);
+                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                    var highlight = row.gameObject.AddComponent<Image>();
+                    Button maximum = null;
+                    Text limitStatus = null;
+                    void UpdateRow(double value)
+                    {
+                        Ui.StylePaperRow(highlight, value > 0);
+                        if (maximum != null) maximum.interactable = canAdd && value < max;
+                        if (limitStatus != null) limitStatus.text = value < max ? "" : value > 0 ? "已选满" : "已拥有";
+                    }
+                    string detail=item.Season==null?item.Detail:item.Season+" · "+item.Detail;
+                    if (blocker != null) detail = "<color=#9C4634>" + blocker + "</color> · " + detail;
+                    string price = item.Price.ToString();
+                    if (farm) price += item.Key switch
+                    {
+                        "wholesale:produce:rice" => "/袋",
+                        "wholesale:" + Gifts.Drink => "/箱",
+                        "wholesale:" + Gifts.Soda => "/瓶",
+                        _ when item.Group == "鱼类" => "/条",
+                        _ => "/份"
+                    };
+                    CompactProduct(row, item.Key, item.Name, item.Kg, detail, item.Kg <= 0,
+                        inspect: () => OpenProductDetails(item.Key, item.Name, item.Kg, price, item.Detail, item.MinimumOrder, blocker),
+                        separateDescription: mall);
+                    Ui.Size(Ui.Label(row,price,Ui.BodyTextSize,TextAnchor.MiddleLeft,Ui.Good),farm || item.Price.Yuan >= 1000000 ? 120 : 96);
+                    if(item.Preview!=null)Ui.Size(Ui.Button(row,GameText.Translate("试穿"),item.Preview,16),68,38);
+                    var setAmount = ShopQuantity(w, row, item.Key, item.Add, canAdd, max, item.AddCount, UpdateRow,
+                        item.MinimumOrder, syncQuantities.Add);
+                    if (supportsMaximum && limited)
+                    {
+                        maximum = Ui.Size(Ui.Button(row, "最大", () => setAmount(max), 17), maximumCellWidth, QuantityControlHeight);
+                        maximum.GetComponent<LayoutElement>().minWidth = maximumCellWidth;
+                        maximum.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
+                        maximum.name = "QuantityMax_" + item.Key;
+                        maximum.Tip(() => max <= 0 ? "今日无可购库存" : S.CartAmount(item.Key) >= max ? "已选满" : null);
+                    }
+                    else if (limited)
+                    {
+                        limitStatus = Ui.Size(Ui.Label(row, "", Ui.SecondaryTextSize, TextAnchor.MiddleCenter, Ui.Dim), maximumCellWidth);
+                    }
+                    UpdateRow(amount);
                 }
-                string detail=item.Season==null?item.Detail:item.Season+" · "+item.Detail;
-                if (blocker != null) detail = "<color=#9C4634>" + blocker + "</color> · " + detail;
-                string price = item.Price.ToString();
-                if (farm) price += item.Key switch
-                {
-                    "wholesale:produce:rice" => "/袋",
-                    "wholesale:" + Gifts.Drink => "/箱",
-                    "wholesale:" + Gifts.Soda => "/瓶",
-                    _ when item.Group == "鱼类" => "/条",
-                    _ => "/份"
-                };
-                CompactProduct(row, item.Key, item.Name, item.Kg, detail, item.Kg <= 0,
-                    inspect: () => OpenProductDetails(item.Key, item.Name, item.Kg, price, item.Detail, item.MinimumOrder, blocker),
-                    separateDescription: mall);
-                Ui.Size(Ui.Label(row,price,Ui.BodyTextSize,TextAnchor.MiddleLeft,Ui.Good),farm || item.Price.Yuan >= 1000000 ? 120 : 96);
-                if(item.Preview!=null)Ui.Size(Ui.Button(row,GameText.Translate("试穿"),item.Preview,16),68,38);
-                var setAmount = ShopQuantity(w, row, item.Key, item.Add, canAdd, max, item.AddCount, UpdateRow,
-                    item.MinimumOrder, syncQuantities.Add);
-                if (supportsMaximum && limited)
-                {
-                    maximum = Ui.Size(Ui.Button(row, "最大", () => setAmount(max), 17), maximumCellWidth, QuantityControlHeight);
-                    maximum.GetComponent<LayoutElement>().minWidth = maximumCellWidth;
-                    maximum.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
-                    maximum.name = "QuantityMax_" + item.Key;
-                    maximum.Tip(() => max <= 0 ? "今日无可购库存" : S.CartAmount(item.Key) >= max ? "已选满" : null);
-                }
-                else if (limited)
-                {
-                    limitStatus = Ui.Size(Ui.Label(row, "", Ui.SecondaryTextSize, TextAnchor.MiddleCenter, Ui.Dim), maximumCellWidth);
-                }
-                UpdateRow(amount);
             }
+            BuildRows(search?.text);
+            if (search != null) search.onValueChanged.AddListener(query =>
+            {
+                _storeSearch[searchKey] = query;
+                Ui.Clear(list);
+                syncQuantities.Clear();
+                BuildRows(query);
+                list.anchoredPosition = Vector2.zero;
+                list.GetComponentInParent<ScrollRect>().StopMovement();
+            });
             bool defaultToShop = wholesale || expo || source.Kind == PlaceKind.Wholesaler;
             CartSidebar(w, cartColumn, defaultToShop);
             w.RefreshQuantityContent = () =>

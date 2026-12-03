@@ -134,7 +134,7 @@ namespace PCShopSell.Game.UI
         {
             Ui.Size(Ui.Button(w.Content, GameText.Format("结束并结算 · {0} 分钟", activity.Duration), () =>
             {
-                if (S.FinishManualCityActivity(activity.Id)) CloseWindowSilently(w);
+                FinishVenueActivity(w, activity, () => S.FinishManualCityActivity(activity.Id));
             }, 19, Ui.ButtonHot, S.CanFinishManualCityActivity(activity.Id)), -1, 46).name = "FinishManualCityActivity";
         }
         private void BuildOutdoorBatchProcurement(Window w, CityActivity activity)

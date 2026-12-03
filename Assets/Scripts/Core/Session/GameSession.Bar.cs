@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
@@ -42,9 +43,15 @@ namespace PCShopSell.Core.Session
         private readonly Dictionary<string, int> _barTreated = new Dictionary<string, int>();
         private long _barBuzzUntil;
         private int _barStockInviteDayNumber;
+        private string _barStockInvitePersonId;
+        private long _barStockInviteCheckedMinute = -1;
         public const string BarStockInviteKind = "bar_stock_invite";
+        private const string BarStockInviteAccepted = "tutorial:bar-stock:accepted";
         private const string BarStockInviteClosed = "tutorial:bar-stock:closed";
+        private const string BarStockBartenderId = "life_bartender";
         private const int BarStockInviteStart = 19 * 60, BarStockInviteEnd = 22 * 60;
+        private static string BarStockInviteHours => ClockText(BarStockInviteStart) + "–" + ClockText(BarStockInviteEnd);
+        private CityPersonDefinition BarStockInviter => CityPerson(_barStockInvitePersonId) ?? CityPerson(CityLifeCatalog.BankTellerId);
         private const string BarWalkInSource = "walk-in:bar:";
         private const int BarTreatYuan = 28, BarTreatRelation = 3;
         private static readonly string[] BarThanks = { "谢谢你的酒。", "难得有人请我，下一杯我来。", "这杯我收下了，谢谢你。" };
@@ -82,34 +89,61 @@ namespace PCShopSell.Core.Session
 
         private void TickBarSeating()
         {
-            OfferBarStockInvite();
             if (Clock.MinuteOfDay is >= 360 and < 1080) return;
             foreach (string id in BarPlaces)
                 if (City.HasPlace(id)) BarPatrons(City.GetPlace(id));
         }
 
-        private void OfferBarStockInvite()
+        private bool TryOfferBarStockInvite()
         {
-            if (_barStockInviteDayNumber > 0 || IsGameOver || !QuestLessonRead(BankLessonId)
+            long now = Clock.Now.TotalMinutes;
+            if (!EventsEnabled || EventRaised == null || PendingEvent != null || CityIntent != null
+                || Flags.Contains(BarStockInviteAccepted) || Flags.Contains(BarStockInviteClosed)
                 || IncomingInvitations == InvitationMode.DoNotDisturb || !City.HasPlace(BarPlaces[0])
-                || OperatingStorefrontCount >= 2
-                || !ShopStaff(FirstStaffingShop, EmployeeRole.Cashier).Any()) return;
+                || !QuestLessonRead(BankLessonId) || _barStockInviteCheckedMinute == now) return false;
+            _barStockInviteCheckedMinute = now;
+            // Older saves may have an automatically created date. Keep that date as a proposal.
+            if (_barStockInviteDayNumber == 0 && (OperatingStorefrontCount >= 2
+                || !ShopStaff(FirstStaffingShop, EmployeeRole.Cashier).Any())) return false;
             var bar = City.GetPlace(BarPlaces[0]);
-            if (DistrictAccessBlocker(bar) != null) return;
-            _barStockInviteDayNumber = Clock.Today.TotalDays + (Clock.MinuteOfDay < BarStockInviteEnd ? 1 : 2);
-            string when = _barStockInviteDayNumber == Clock.Today.TotalDays + 1 ? "今晚" : "明晚";
-            Say($"柜员给你留了句话：{when}去{bar.Name}坐坐？吧台的人也在聊云帆。邀约已记到日程。");
+            var inviter = BarStockInviter;
+            var bartender = CityPerson(BarStockBartenderId);
+            if (inviter == null || bartender == null || !LocalEventPlace(bar, CurrentEventDistrict())) return false;
+
+            int day = Math.Max(_barStockInviteDayNumber - 1, NextBarStockInviteDay);
+            FormattableString title = $"{inviter.Name}发来酒吧邀约";
+            FormattableString body = $"{bar.Name}的{bartender.Name}最近听到几条云帆的消息。{new GameDate(day)} {BarStockInviteHours} 有空去吧台聊聊吗？";
+            Raise(new EventDef
+            {
+                Id = BarStockInviteKind, Title = title.ToString(), TitleTemplate = title,
+                Body = body.ToString(), BodyTemplate = body,
+                Cg = new EventCgFrame("event_phone_message", personId: inviter.Id),
+                Choices =
+                {
+                    Choose("答应，加入日程", s => s.AcceptBarStockInvite(day)),
+                    Choose("婉拒邀约", s => { s.Flags.Add(BarStockInviteClosed); return null; })
+                }
+            }, Clock.Today);
+            return PendingEvent?.Id == BarStockInviteKind;
         }
 
-        private int? BarStockInviteDay => _barStockInviteDayNumber <= 0 || Flags.Contains(BarStockInviteClosed)
-            ? null : Math.Max(_barStockInviteDayNumber - 1, Clock.Today.TotalDays + (Clock.MinuteOfDay < BarStockInviteEnd ? 0 : 1));
-
-        public bool RescheduleBarStockInvite()
+        private string AcceptBarStockInvite(int day)
         {
-            if (IsGameOver || BarStockInviteDay is not int day) return false;
-            _barStockInviteDayNumber = day + 2;
-            Say("酒吧邀约已改到下一晚。");
-            return true;
+            _barStockInviteDayNumber = day + 1;
+            Flags.Add(BarStockInviteAccepted);
+            SayFormatted($"已加入日程 · {new GameDate(day)} {BarStockInviteHours} · {City.GetPlace(BarPlaces[0]).Name}。");
+            return null;
+        }
+
+        private int NextBarStockInviteDay => Clock.Today.TotalDays + (Clock.MinuteOfDay < BarStockInviteEnd ? 0 : 1);
+        private int? BarStockInviteDay
+        {
+            get
+            {
+                int day = _barStockInviteDayNumber - 1;
+                return day >= NextBarStockInviteDay && Flags.Contains(BarStockInviteAccepted)
+                    && !Flags.Contains(BarStockInviteClosed) ? day : null;
+            }
         }
 
         public bool DeclineBarStockInvite() => !IsGameOver && BarStockInviteDay.HasValue && Flags.Add(BarStockInviteClosed);
@@ -118,12 +152,13 @@ namespace PCShopSell.Core.Session
         {
             if (BarStockInviteDay is not int day || !City.HasPlace(BarPlaces[0])) return;
             var bar = City.GetPlace(BarPlaces[0]);
+            var inviter = BarStockInviter?.Name ?? "银行柜员";
+            FormattableString description = $"{bar.Name} · {inviter}的邀约，找吧台聊云帆";
             entries.Add(new ScheduleEntry
             {
                 Kind = BarStockInviteKind, DestinationId = bar.Id, Day = DescribeDay(day), HasTime = true,
-                Minute = day * 1440L + BarStockInviteStart, TimeText = ClockText(BarStockInviteStart) + "–" + ClockText(BarStockInviteEnd),
-                Text = $"{bar.Name} · 找吧台聊聊云帆",
-                TextTemplate = $"{bar.Name} · 找吧台聊聊云帆"
+                Minute = day * 1440L + BarStockInviteStart, TimeText = BarStockInviteHours,
+                Text = description.ToString(), TextTemplate = description
             });
         }
 
@@ -213,6 +248,7 @@ namespace PCShopSell.Core.Session
         {
             d.barBuzzUntil = _barBuzzUntil;
             d.barStockInviteDayNumber = _barStockInviteDayNumber;
+            d.barStockInvitePersonId = _barStockInvitePersonId;
             d.barTreats = _barTreated.Where(p => p.Value == BarNight)
                 .Select(p => new BarTreatRecord { personId = p.Key, night = p.Value }).ToArray();
         }
@@ -221,6 +257,7 @@ namespace PCShopSell.Core.Session
         {
             _barBuzzUntil = d.barBuzzUntil;
             _barStockInviteDayNumber = d.barStockInviteDayNumber;
+            _barStockInvitePersonId = d.barStockInvitePersonId;
             _barSeating.Clear();
             _barTreated.Clear();
             foreach (var record in d.barTreats ?? Array.Empty<BarTreatRecord>())

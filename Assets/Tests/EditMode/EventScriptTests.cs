@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
@@ -31,6 +32,55 @@ namespace PCShopSell.Tests
             Assert.GreaterOrEqual(EventCatalog.All.Count, 22);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OldBarBookingWaitsForANamedInvitationAndSavesThePlayersReply(bool accept)
+        {
+            using var fixture = DistrictProgressionTests.Make();
+            var save = fixture.CreateSave();
+            int day = fixture.Clock.Today.TotalDays;
+            save.flags = save.flags.Append("tutorial:read:bank_securities").ToArray();
+            save.barStockInviteDayNumber = day + 1;
+            using var session = GameSession.Load(fixture.City, save);
+            GameSessionTests.Teleport(session, session.Home.Id);
+            session.EventsEnabled = true;
+            session.Time.SetPaused(false);
+            EventDef delivered = null;
+            session.EventRaised += offer => delivered = offer;
+
+            Assert.False(session.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            session.Tick(.01);
+            Assert.AreEqual(GameSession.BarStockInviteKind, delivered?.Id);
+            Assert.AreEqual(CityLifeCatalog.BankTellerId, delivered.Cg.PersonId);
+            StringAssert.Contains("张淑琴", delivered.Title);
+            CollectionAssert.AreEqual(new[] { "答应，加入日程", "婉拒邀约" }, delivered.Choices.Select(choice => choice.Text));
+            Assert.False(session.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+
+            Assert.True(session.ResolveEvent(accept ? 0 : 1));
+            using var loaded = GameSession.Load(session.City, session.CreateSave());
+            var entries = loaded.Schedule().Where(entry => entry.Kind == GameSession.BarStockInviteKind).ToArray();
+            if (!accept)
+            {
+                Assert.IsEmpty(entries);
+                loaded.EventsEnabled = true;
+                loaded.Time.SetPaused(false);
+                loaded.EventRaised += _ => { };
+                loaded.Tick(.01);
+                Assert.AreNotEqual(GameSession.BarStockInviteKind, loaded.PendingEvent?.Id);
+                return;
+            }
+
+            var booking = entries.Single();
+            Assert.AreEqual(day * 1440L + 19 * 60, booking.Minute);
+            StringAssert.Contains("张淑琴", booking.Text);
+            loaded.Clock.Restore(new GameDate(day), 22 * 60 - 1);
+            Assert.True(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            loaded.Clock.Restore(new GameDate(day), 22 * 60);
+            Assert.False(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            loaded.Clock.Restore(new GameDate(day + 1), 19 * 60);
+            Assert.False(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+        }
+
         [Test]
         public void DebugEventPresetCanRaiseTheFirstTenInOrder()
         {
@@ -49,6 +99,28 @@ namespace PCShopSell.Tests
             Assert.IsNull(GameSession.DebugNumberedEvent(102));
             Assert.AreEqual("money_win_lottery", GameSession.DebugNumberedEvent(103).Id);
             Assert.AreEqual("life_festival_lantern", GameSession.DebugNumberedEvent(124).Id);
+        }
+
+        [Test]
+        public void DailyVenueEventsUseTheCurrentDistrictEvenAfterOtherDistrictsOpen()
+        {
+            using var s = DistrictProgressionTests.Make();
+            CompanyWellbeingRegressionTests.Tier(s, 3);
+            var policy = typeof(GameSession).GetMethod("DailyEventFitsLocation", BindingFlags.Instance | BindingFlags.NonPublic);
+            var currentDistrict = typeof(GameSession).GetMethod("CurrentEventDistrict", BindingFlags.Instance | BindingFlags.NonPublic);
+            bool Fits(string id) => (bool)policy.Invoke(s, new[] { EventCatalog.Get(id), currentDistrict.Invoke(s, null) });
+
+            GameSessionTests.Teleport(s, "metro_a");
+            Assert.False(Fits("life_book_swap"));
+            GameSessionTests.Teleport(s, "life_service");
+            Assert.True(Fits("life_book_swap"));
+            GameSessionTests.Teleport(s, "life_park");
+            Assert.False(Fits("life_book_swap"));
+            Assert.True(Fits("wallet"));
+            s.RaiseEvent("wallet");
+            Assert.That(s.PendingEvent?.Id, Is.EqualTo("wallet"));
+            Assert.True(s.ResolveEvent(0));
+            Assert.That(s.WalletReturnStation?.Id, Is.EqualTo("metro_park"));
         }
 
         [Test]
@@ -319,13 +391,17 @@ namespace PCShopSell.Tests
             var campaign = save.flyerCampaigns.Single();
             Assert.AreEqual(s.Clock.Today.TotalDays + 1, campaign.StartDay);
             Assert.That(campaign.Remaining, Is.InRange(2, 4));
+            Assert.That(s.FlyerPromoterShops().Select(p => p.Id), Is.EqualTo(new[] { "pc" }));
             using var loaded = GameSession.Load(s.City, save);
+            Assert.That(loaded.FlyerPromoterShops().Select(p => p.Id), Is.EqualTo(new[] { "pc" }));
             int arrivals = 0;
             loaded.ShopCustomerArrived += (_, _) => arrivals++;
             loaded.Clock.Restore(new GameDate(campaign.StartDay), 660);
             loaded.AdvanceClock(1);
             Assert.GreaterOrEqual(arrivals, 1);
             Assert.AreEqual(campaign.Remaining - 1, loaded.CreateSave().flyerCampaigns.Single().Remaining);
+            loaded.Clock.Restore(new GameDate(campaign.StartDay + 2), 660);
+            Assert.IsEmpty(loaded.FlyerPromoterShops());
         }
 
         [Test]

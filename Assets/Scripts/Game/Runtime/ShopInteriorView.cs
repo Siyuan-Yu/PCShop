@@ -174,6 +174,7 @@ namespace PCShopSell.Game.Runtime
         private Vector3 _assemblerStand, _salesStand;
         private Vector3 _deskFront;
         private bool _hasCounter;
+        private FixtureHandle _counterFixture;
         private bool _hasBench;
         private int _fxVersion = -1;
         private readonly List<Rect> _deskFoots = new List<Rect>();
@@ -864,6 +865,11 @@ namespace PCShopSell.Game.Runtime
         private bool NearDoorAt(Vector3 point) => Mathf.Abs(point.x - _doorX) < .9f && point.z < 1.1f;
 
         public Vector3 DoorWorld => Origin + new Vector3(_doorX, 2.0f, 0f);
+        private const float BuyerDoorSideOffset = 1.65f;
+        // The first buyer waits nearer the door. Additional buyers queue on the opposite side.
+        internal static readonly Vector2 FlyerPromoterDoorOffset = new Vector2(BuyerDoorSideOffset + 1.3f, -.95f);
+        internal Vector3 FlyerPromoterWorld => _root.TransformPoint(
+            new Vector3(_doorX + FlyerPromoterDoorOffset.x, .015f, FlyerPromoterDoorOffset.y));
 
         /// <summary>老板已经走出门槛（该回到街上了）。</summary>
         public bool OwnerOutside => _owner.transform.localPosition.z < -0.55f;
@@ -1073,6 +1079,9 @@ namespace PCShopSell.Game.Runtime
             _deskFoots.Clear();
             _walkAround.Clear();
             _hasCounter = false;
+            if (_counterFixture != null && _counterFixture.MembershipSign != null)
+                _counterFixture.MembershipSign.SetActive(false);
+            _counterFixture = null;
             _hasBench = false;
             _usedBuyDesk = null;
             _clerkStand = new Vector3(0.5f, 0, Depth * 0.55f);
@@ -1113,6 +1122,7 @@ namespace PCShopSell.Game.Runtime
                     case FixtureKind.Counter:
                         if (_hasCounter) break; // 摆了好几个收银台：只认第一个
                         _hasCounter = true;
+                        _counterFixture = h;
                         _counterPos = new Vector2(pos.x, pos.z);
                         _counterFoot = e.Foot;
                         _counterRot = rot;
@@ -1296,8 +1306,8 @@ namespace PCShopSell.Game.Runtime
         private Vector3 BuyerStandOutside(int index)
         {
             // Additional buyers line up along the wider left frontage.
-            const float doorClearance = 1.65f, spacing = .95f;
-            float x = index == 0 ? _doorX + doorClearance : _doorX - doorClearance - (index - 1) * spacing;
+            const float spacing = .95f;
+            float x = index == 0 ? _doorX + BuyerDoorSideOffset : _doorX - BuyerDoorSideOffset - (index - 1) * spacing;
             return new Vector3(x, 0, -.42f);
         }
 
@@ -1434,6 +1444,14 @@ namespace PCShopSell.Game.Runtime
                 CancelCheckoutWalk();
             }
             if (_fxVersion != _decor.Version) RebuildFixtures();
+            if (_counterFixture != null)
+            {
+                bool showMembership = s.HasEventMembership(s.CurrentShop);
+                if (showMembership && _counterFixture.MembershipSign == null)
+                    _counterFixture.MembershipSign = ShopFixtures.BuildMembershipSign(_counterFixture.transform, _counterSize.x, _counterSize.y);
+                if (_counterFixture.MembershipSign != null && _counterFixture.MembershipSign.activeSelf != showMembership)
+                    _counterFixture.MembershipSign.SetActive(showMembership);
+            }
             SyncSelfCheckout(shop);
             _owner.SetActive(s.InPlayerShop);
             UpdateNearbyShelf(s.InPlayerShop);
@@ -1616,6 +1634,13 @@ namespace PCShopSell.Game.Runtime
 
                 // 头顶的对话气泡：逛的时候说想买什么、店里有没有货；挑中了说要哪件、多少钱
                 string say = Say(c, v, shop, s.Clock.Now);
+                if (say != null && v.Phase == 0 && c.Id % 3 == 0)
+                {
+                    int left = s.MemberPointsToReward(s.CurrentShop, c.PersonId);
+                    if (left is >= 0 and <= 2)
+                        say = left == 0 ? GameText.Translate("今天想用一下积分。")
+                            : GameText.Format("还差 {0} 分就能抵 {1}。", left, GameSession.MemberReward);
+                }
                 if (say != null)
                     _emotes.Add(new EmoteInfo
                     {

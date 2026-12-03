@@ -155,7 +155,7 @@ namespace PCShopSell.Game.UI
             HoldRepeat.CancelActiveHold();
             foreach (var entry in _shortcutMenus)
                 if (entry.Dropdown?.IsChoiceOpen == true) entry.Dropdown.Hide();
-            FitHudTopRow();
+            FitHudLayout();
             Canvas.ForceUpdateCanvases();
         }
         private void BuildShortcutButton(Transform parent, string label, int kind)
@@ -170,7 +170,9 @@ namespace PCShopSell.Game.UI
             main.name = "ShortcutGo_" + kind;
             Ui.UseCaptionWeight(main, FontStyle.Normal);
             var caption = main.GetComponentInChildren<Text>();
+            caption.name = "ShortcutDestinationCaption";
             caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            caption.verticalOverflow = VerticalWrapMode.Truncate;
             caption.supportRichText = false;
             var icon = Ui.Rect(main.transform, "PlaceArtwork").gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
@@ -195,6 +197,9 @@ namespace PCShopSell.Game.UI
                     GameText.Translate(S.CurrentVehicle.Name), minutes) + (kind == SleepShortcut ? sleep : "");
             });
             var category = Ui.Label(main.transform, "", 16, TextAnchor.MiddleLeft, Ui.Dim);
+            category.name = "ShortcutActionHint";
+            category.horizontalOverflow = HorizontalWrapMode.Overflow;
+            category.verticalOverflow = VerticalWrapMode.Truncate;
             var menu = new ShortcutMenu
             {
                 Kind = kind, Main = main, Caption = caption, Category = category, Group = group, Icon = icon, Label = label
@@ -300,17 +305,15 @@ namespace PCShopSell.Game.UI
         {
             var category = S.PlaceCategoryOf(destination);
             var icon = destination == null ? null : Ui.PlaceSprite(category, S.PlaceTierOf(destination));
-            bool showPlaceName = destination != null && menu.Kind != SleepShortcut;
+            bool showAddress = destination != null && menu.Kind == SleepShortcut;
             menu.Icon.sprite = icon;
             menu.Icon.enabled = icon != null;
             int left = icon != null ? 50 : 10;
             const int right = 8;
             menu.Caption.alignment = icon != null ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
-            if (showPlaceName)
-                menu.Caption.rectTransform.Anchor(0, 0, 1, 1, left, 4, right, 4);
-            else
-                menu.Caption.rectTransform.Anchor(0, 0, 1, 1, left, 3, right, destination == null ? 4 : 21);
-            menu.Category.rectTransform.Anchor(0, 1, 1, 1, left, -22, right, 3);
+            menu.Caption.fontSize = showAddress ? menu.Category.fontSize : HudActionCaptionSize;
+            menu.Caption.rectTransform.Anchor(0, 0, 1, showAddress ? .5f : 1, left, showAddress ? 0 : 4, right, showAddress ? 0 : 4);
+            menu.Category.rectTransform.Anchor(0, .5f, 1, 1, left, 0, right, 0);
             bool highlighted = menu.Kind == OwnedShopShortcut && menu.Main.interactable;
             if (menu.Arrow != null)
             {
@@ -320,15 +323,13 @@ namespace PCShopSell.Game.UI
                 Ui.FlatBorder(menu.Dropdown.image, highlighted ? Ui.FlatHotEdge : Ui.HudPaperBorder, 1);
             }
             menu.Category.color = highlighted ? Ui.AmberInk : menu.Main.interactable ? Ui.Dim : Ui.ChromeDim;
-            menu.Category.gameObject.SetActive(destination != null && !showPlaceName);
+            menu.Category.gameObject.SetActive(showAddress);
             menu.Category.font = menu.Caption.font = Ui.Font;
             menu.Category.text = GameText.Translate(menu.Label);
             menu.Category.alignment = menu.Caption.alignment;
-            menu.Caption.text = destination == null || showPlaceName ? name : DisplayPlaceAddressCode(destination);
-
-            float width = ShortcutBaseWidth(menu.Kind);
-            if (showPlaceName)
-                width = Mathf.Max(width, Mathf.Ceil(menu.Caption.preferredWidth) + left + right + 4 + ShortcutArrowWidth + 1);
+            menu.Caption.text = showAddress ? DisplayPlaceAddressCode(destination) : name;
+            float textWidth = Mathf.Max(menu.Caption.preferredWidth, showAddress ? menu.Category.preferredWidth : 0);
+            float width = Mathf.Max(ShortcutBaseWidth(menu.Kind), Mathf.Ceil(textWidth) + left + right + 4 + ShortcutArrowWidth + 1);
             if (Mathf.Approximately(LayoutUtility.GetPreferredWidth(menu.Group), width)) return;
             Ui.Size(menu.Group, width);
             Ui.Size(menu.Main, width - ShortcutArrowWidth - 1);

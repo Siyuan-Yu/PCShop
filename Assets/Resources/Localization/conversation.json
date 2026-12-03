@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "key": "talk.bar.stock_quote",
+      "zh": "看云帆行情",
+      "en": "View Yunfan stock",
+      "ja": "雲帆の株価を見る",
+      "ko": "윈판 주가 보기",
+      "es": "Ver la cotización de Yunfan",
+      "ptBR": "Ver a cotação da Yunfan",
+      "fr": "Voir le cours de Yunfan",
+      "zhTW": "查看雲帆股價"
+    },
+    {
       "key": "talk.xiulan.photo.open",
       "zh": "今天路过旧居街，才发现那家老照相馆换招牌了。以前的老板还在门口认出我了。",
       "en": "I walked down Old Residence Street today. The old photo studio’s got a new sign, but the old owner was out front and still knew me on sight.",

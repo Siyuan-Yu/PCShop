@@ -365,9 +365,6 @@ namespace PCShopSell.Game.UI
                 W.ResetScrollOnRebuild = true;
                 W.Rebuild();
             }
-
-            public void Continue(string text, System.Action next) => Show(text,
-                new TalkOpt { Id = "DialogueContinue", Label = "继续", Hot = true, Act = next });
         }
 
         private Window OpenDialogue(string portraitId, string name, string role, string greeting,
@@ -402,7 +399,6 @@ namespace PCShopSell.Game.UI
                 if (!illustratedScene) DockDialogue(w, panel, false);
                 w.Content.GetComponent<VerticalLayoutGroup>().enabled = true;
                 w.DialogueKeys = null;
-                w.DialogueSubmit = null;
                 const int eventHeight = 650, illustrationHeight = 340;
                 panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, eventHeight);
 
@@ -654,6 +650,7 @@ namespace PCShopSell.Game.UI
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;
+            string barStockLead = null;
             if (!remote && firstReply == null && S.HasBarStockConversation(personId))
                 firstReply = "来，坐会儿。刚才也有客人在聊云帆，我听到几种说法。";
             var dialogue = OpenDialogue(personId, name, role + (remote ? " · 电话" : ""), greeting, ctx =>
@@ -766,18 +763,18 @@ namespace PCShopSell.Game.UI
                 bool barStock = near && S.HasBarStockConversation(personId);
                 options.Add(new TalkOpt { Label = "交流物价", Hot = barStock, Blocker = canTalk ? null : "对方已离开", Act = () =>
                 {
-                    string lead = barStock ? S.HearBarStockLead(personId, text => Ui.Emphasize(text)) : null;
-                    if (lead == null)
+                    barStockLead = barStock ? S.HearBarStockLead(personId, text => Ui.Emphasize(text)) : null;
+                    if (barStockLead == null)
                     {
                         Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text)));
                         return;
                     }
                     _upcomingScheduleDirty = true;
-                    if (S.AppBlocker(PhoneApps.Securities) != null) { Reply(lead); return; }
-                    ctx.Show(lead,
-                        new TalkOpt { Label = "看云帆行情", Act = () => { ctx.W.Close(); OpenOpeningStoryStock(); } },
-                        new TalkOpt { Label = "继续聊天", Act = () => Reply(lead) });
+                    Reply(barStockLead);
                 } });
+                if (barStockLead != null && ctx.Reply == barStockLead && S.AppBlocker(PhoneApps.Securities) == null)
+                    options.Add(new TalkOpt { Label = "看云帆行情", Hot = true,
+                        Act = () => { ctx.W.Close(); OpenOpeningStoryStock(); } });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
                 {
                     discussingPeople = true;
@@ -831,11 +828,10 @@ namespace PCShopSell.Game.UI
         private void StartCasualDialogue(TalkCtx ctx, string personId, bool remote, System.Action<string> reply)
         {
             var session = S;
-            bool acquainted = session.HasGreeted(personId);
-            string greeting = session.CasualConversation(personId, remote, out var followUp, GameText.Render);
             const string photoShopStory = "conversation:landlady-photo-shop";
-            if (personId == "landlady" && acquainted && !session.Flags.Contains(photoShopStory))
+            if (personId == "landlady" && session.HasGreeted(personId) && !session.Flags.Contains(photoShopStory))
             {
+                session.CasualConversation(personId, remote, out _, GameText.Render);
                 void Finish(string line)
                 {
                     session.Flags.Add(photoShopStory);
@@ -843,16 +839,13 @@ namespace PCShopSell.Game.UI
                 }
                 ctx.Show("今天路过旧居街，才发现那家老照相馆换招牌了。以前的老板还在门口认出我了。",
                     new TalkOpt { Label = "你以前常去吗？", Act = () =>
-                        ctx.Continue("你搬来之前，我每年都在那里拍全家福。老板知道我爸坐不久，总把椅子先留给他。", () =>
-                            Finish("后来人凑不齐，照片也就没再拍了。今天看到他拿着老相机，倒想把家里那几张翻出来看看。")) },
+                        Finish("你搬来之前，我每年都在那里拍全家福。老板知道我爸坐不久，总把椅子先留给他。"
+                            + "\n\n后来人凑不齐，照片也就没再拍了。今天看到他拿着老相机，倒想把家里那几张翻出来看看。") },
                     new TalkOpt { Label = "现在开了家什么店？", Act = () =>
                         Finish("还是照相馆。现在是他女儿看店，顺便帮人把老照片扫进手机里。我的那几张，改日也拿过去试试。") });
                 return;
             }
-            if (followUp != null)
-                ctx.Continue(greeting, () => reply(followUp() ?? "这事等下次有空再聊。"));
-            else
-                reply(greeting);
+            reply(session.CasualConversation(personId, remote, GameText.Render));
         }
 
         private void OpenPersonGiftGrid(string personId, string name, TalkCtx ctx)

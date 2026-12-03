@@ -46,12 +46,36 @@ namespace PCShopSell.Tests
         }
         [Test] public void MembershipChargesOnceAndLaterPurchaseRedeemsUsingActualNetPaid()
         {
-            using var s = Make(); var start = s.Ledger.Balance; Resolve(s, "shop_loyalty_card", 0);
+            using var s = Make();
+            Sale(s, 10000);
+            Sale(s, 20000);
+            Sale(s, 30000, null);
+            var start = s.Ledger.Balance;
+            s.RaiseEvent("shop_loyalty_card");
+            var offer = s.PendingEvent;
+            Assert.That(offer.Body, Does.Contain("近 7 天有 1 位顾客"));
+            Assert.That(offer.Choices[1].Details, Does.Contain("成交 3 笔，其中能识别 1 位顾客"));
+            Assert.IsFalse(s.ResolveEvent(1), "查看规则不会开通会员");
+            Assert.AreSame(offer, s.PendingEvent);
+            Assert.AreEqual(start, s.Ledger.Balance);
+            Assert.IsTrue(s.ResolveEvent(0));
+            Assert.IsEmpty(s.EventMembers, "开通前的订单不会补积会员积分");
             Assert.AreEqual(start - Money.FromYuan(600), s.Ledger.Balance); s.RaiseEvent("shop_loyalty_card"); Assert.IsNull(s.PendingEvent);
-            Sale(s, 500000); Assert.AreEqual(50, s.EventMembers.Single().Points);
-            using var loaded = Reload(s); var cash = loaded.Ledger.Balance; Sale(loaded, 30000);
-            Assert.AreEqual(cash + Money.FromYuan(200), loaded.Ledger.Balance); Assert.AreEqual(2, loaded.EventMembers.Single().Points);
-            Assert.AreEqual(520000, loaded.EventMembers.Single().NetPaid);
+            Sale(s, 100000);
+            Assert.AreEqual(10, s.EventMembers.Single().Points);
+            using var loaded = Reload(s);
+            var cash = loaded.Ledger.Balance;
+            Sale(loaded, 9000);
+            Assert.AreEqual(10, loaded.EventMembers.Single().Points, "未满 ¥100 的订单不使用积分");
+            Assert.IsEmpty(loaded.RecentMemberRedemptions(loaded.MainShop));
+            Sale(loaded, 18000);
+            Assert.AreEqual(cash + Money.FromYuan(250), loaded.Ledger.Balance);
+            Assert.AreEqual(2, loaded.EventMembers.Single().Points);
+            Assert.AreEqual(125000, loaded.EventMembers.Single().NetPaid);
+            using var afterRedemption = Reload(loaded);
+            var redemption = afterRedemption.RecentMemberRedemptions(afterRedemption.MainShop).Single();
+            Assert.AreEqual(2000, redemption.MemberDiscountCents);
+            Assert.AreEqual(16000, redemption.PaidCents);
         }
         [Test] public void AnonymousAndAnotherPersonDoNotSpendSomeoneElsesPoints()
         {
@@ -139,13 +163,50 @@ namespace PCShopSell.Tests
             Assert.AreEqual(cash - quote.Total, s.Ledger.Balance);
             Assert.IsFalse(s.ResolveEvent(2, 2));
         }
-        [TestCase(0)] [TestCase(1)]
-        public void FlashSaleIsActualProductPricingWithNoInstantIncomeAndExpires(int choice)
+        [Test]
+        public void FlashSaleIsActualProductPricingWithNoInstantIncomeAndExpires()
         {
-            using var s = Make(); Stock(s); var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0")); var cash = s.Ledger.Balance;
-            Resolve(s, "shop_flash_sale", choice); Assert.AreEqual(normal.Scale(.9), s.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
-            Assert.AreEqual(cash - Money.FromYuan(choice == 1 ? 1000 : 0), s.Ledger.Balance);
-            using var loaded = Reload(s); Time(loaded, loaded.EventFlashSales.Single().Until); Assert.AreEqual(normal, loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
+            using var s = Make(); Stock(s);
+            s.PlayerShop.RestoreFixedSalePrice("p:ram0", 500);
+            var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0")); var cash = s.Ledger.Balance;
+            long until = s.Clock.Now.TotalMinutes + GameTimestamp.MinutesPerDay;
+            Resolve(s, "shop_flash_sale", 0); Assert.AreEqual(normal.Scale(.9), s.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
+            Assert.AreEqual(cash, s.Ledger.Balance);
+            Assert.AreEqual(0, s.PlayerShop.PaidPromotionUntil);
+            using var loaded = Reload(s);
+            Assert.AreEqual(until, loaded.EventFlashSales.Single().Until);
+            Time(loaded, until - 1); Assert.AreEqual(normal.Scale(.9), loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
+            Time(loaded, until); Assert.AreEqual(normal, loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
+        }
+        [Test] public void PaidPromotionBoostsOnlyShopStandingForTwentyFourHoursAcrossSave()
+        {
+            using var s = Make();
+            Stock(s);
+            s.PlayerShop.Reputation = 25;
+            var part = PartCatalog.Get("ram0");
+            var price = s.PlayerShop.PriceOf(part);
+            var cash = s.Ledger.Balance;
+            double awareness = s.PlayerShop.Awareness;
+            double reputation = s.PlayerShop.ShopReputation;
+            var expires = s.Clock.Now.TotalMinutes + GameTimestamp.MinutesPerDay;
+            Resolve(s, "shop_flash_sale", 1);
+
+            Assert.AreEqual(cash - Money.FromYuan(1000), s.Ledger.Balance);
+            Assert.AreEqual(price, s.PlayerShop.PriceOf(part));
+            Assert.IsEmpty(s.EventFlashSales);
+            Assert.AreEqual(awareness, s.PlayerShop.Awareness);
+            Assert.AreEqual(reputation, s.PlayerShop.ShopReputation);
+            Assert.AreEqual(expires, s.PlayerShop.PaidPromotionUntil);
+
+            using var loaded = Reload(s);
+            At(loaded, null);
+            Time(loaded, expires - 1);
+            Assert.AreEqual(awareness * 1.2, loaded.PlayerShop.EffectiveShopAwareness, 1e-9);
+            Assert.AreEqual(reputation * 1.2, loaded.PlayerShop.EffectiveShopReputation, 1e-9);
+            Time(loaded, expires);
+            Assert.AreEqual(0, loaded.PlayerShop.PaidPromotionUntil);
+            Assert.AreEqual(awareness, loaded.PlayerShop.EffectiveShopAwareness, 1e-9);
+            Assert.AreEqual(reputation, loaded.PlayerShop.EffectiveShopReputation, 1e-9);
         }
         [Test] public void FollowupRequiresRealPreviousInspectionAndDoesNotSettleTwice()
         {
@@ -162,21 +223,43 @@ namespace PCShopSell.Tests
             Assert.AreEqual(cash, loaded.Ledger.Balance); Assert.AreEqual(rep, loaded.PlayerShop.ShopReputation);
             Assert.AreEqual(45, loaded.CreateSave().inspectionDays.Single());
         }
-        [Test] public void FlashQuotaIncludesWaitingCustomersAndSurvivesSaveWithoutADoubleDiscount()
+        [TestCase(false)] [TestCase(true)]
+        public void ShopSaleQuotesSurviveSaveAndOnlyLegacySalesUseAQuota(bool legacy)
         {
             using var s = Make(); Stock(s); s.PlayerShop.Markup = .5; s.PlayerShop.Accepted = PaymentMethods.Cash;
             var normal = s.PlayerShop.PriceOf(PartCatalog.Get("ram0"));
             Resolve(s, "shop_flash_sale", 0);
+            var save = s.CreateSave();
+            if (legacy)
+            {
+                var sale = save.eventFlashSales.Single();
+                sale.UnlimitedSales = false;
+                sale.Remaining = 5;
+                sale.Until = s.Clock.Now.TotalMinutes + 120;
+            }
+            using var saleSession = GameSession.Load(s.City, save);
+            At(saleSession, saleSession.MainShop.Place.Id);
             var arrive = typeof(ShopSimulation).GetMethod("ArriveReferral", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            for (int i = 0; i < 12; i++) arrive.Invoke(s.PlayerShop, new object[] { PartCatalog.Get("ram0"), null, true, 10000000L, false, null, false });
-            s.AdvanceClock(4);
-            Assert.GreaterOrEqual(s.PlayerShop.Queue.Count, 6);
-            Assert.AreEqual(5, s.PlayerShop.Queue.Count(c => c.Spend == normal.Scale(.9)));
-            Assert.AreEqual(0, s.EventFlashSales.Single().Remaining);
-            using var loaded = Reload(s); loaded.PlayerShop.CheckoutClock = () => double.NaN; var cash = loaded.Ledger.Balance;
+            for (int i = 0; i < 12; i++) arrive.Invoke(saleSession.PlayerShop, new object[] { PartCatalog.Get("ram0"), null, true, 10000000L, false, null, false });
+            saleSession.AdvanceClock(4);
+            Assert.GreaterOrEqual(saleSession.PlayerShop.Queue.Count, 6);
+            Assert.AreEqual(legacy ? 5 : saleSession.PlayerShop.Queue.Count, saleSession.PlayerShop.Queue.Count(c => c.Spend == normal.Scale(.9)));
+            using var loaded = Reload(saleSession); loaded.PlayerShop.CheckoutClock = () => double.NaN; var cash = loaded.Ledger.Balance;
             var queued = loaded.PlayerShop.Queue.ToArray(); var quoted = queued.Aggregate(Money.Zero, (sum, c) => sum + c.Spend);
             foreach (var c in queued) Assert.GreaterOrEqual(loaded.PlayerShop.Checkout(c.Id), 0);
-            Assert.AreEqual(cash + quoted, loaded.Ledger.Balance); Assert.AreEqual(0, loaded.EventFlashSales.Single().Remaining);
+            Assert.AreEqual(cash + quoted, loaded.Ledger.Balance);
+            Assert.AreEqual(legacy ? normal : normal.Scale(.9), loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
+        }
+        [Test] public void IgnoringShopPromotionClosesTheOfferWithoutLaunchingACampaign()
+        {
+            using var s = Make(); Stock(s);
+            var cash = s.Ledger.Balance;
+            Resolve(s, "shop_flash_sale", 2);
+            Assert.IsNull(s.PendingEvent);
+            Assert.AreEqual(cash, s.Ledger.Balance);
+            Assert.IsEmpty(s.EventFlashSales);
+            Assert.IsEmpty(s.CreateSave().flyerCampaigns);
+            Assert.AreEqual(0, s.PlayerShop.PaidPromotionUntil);
         }
         [Test] public void SubsidyRequiresThirtyDaysAndSalesThenPaysOnlyAfterThreeDaysOnce()
         {

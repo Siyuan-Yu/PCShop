@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Core.World;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
 
@@ -10,9 +11,14 @@ namespace PCShopSell.Game
     {
         private GameObject _eventCatView, _eventCatBowl;
         private readonly Dictionary<string, GameObject> _eventSampleViews = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, GameObject> _flyerPromoters = new Dictionary<string, GameObject>();
+        private readonly HashSet<string> _visibleFlyerPromoters = new HashSet<string>();
+        private readonly List<string> _retiredFlyerPromoters = new List<string>();
+
         private void SyncShopEventViews()
         {
             if (Session == null || World == null) return;
+            SyncFlyerPromoters();
             Transform Parent(string shopId) => InInterior && Session.CurrentPlace?.Id == shopId ? Interior.Root
                 : World.Places.TryGetValue(shopId, out PlaceVisual place) ? place.Root.transform : null;
             var cat = Session.EventCat;
@@ -56,6 +62,62 @@ namespace PCShopSell.Game
                 box.transform.SetParent(parent, false);
                 box.transform.localPosition = InInterior && Session.CurrentPlace?.Id == sample.ShopId ? new Vector3(Interior.Width - 1, 0, 1.2f) : new Vector3(-1.5f, 0, -1);
             }
+        }
+
+        private void SyncFlyerPromoters()
+        {
+            _visibleFlyerPromoters.Clear();
+            foreach (var shop in Session.FlyerPromoterShops())
+            {
+                if (!TryFlyerPromoterSpot(shop, out var parent, out var position, out var rotation)) continue;
+                if (!_visibleFlyerPromoters.Add(shop.Id)) continue;
+                if (!_flyerPromoters.TryGetValue(shop.Id, out var promoter) || promoter == null)
+                {
+                    promoter = Prims.Figure(parent, "FlyerPromoter", ArtDirection.Hex("50807A"), ArtDirection.Cream, 1.06f);
+                    promoter.GetComponent<FigureMotion>().EquipFlyers();
+                    _flyerPromoters[shop.Id] = promoter;
+                }
+                if (promoter.transform.parent != parent)
+                {
+                    promoter.transform.SetParent(parent, false);
+                    promoter.GetComponent<FigureMotion>().ResetMotion();
+                }
+                promoter.transform.SetPositionAndRotation(position, rotation);
+            }
+
+            _retiredFlyerPromoters.Clear();
+            foreach (var pair in _flyerPromoters)
+            {
+                if (_visibleFlyerPromoters.Contains(pair.Key)) continue;
+                Kill.It(pair.Value);
+                _retiredFlyerPromoters.Add(pair.Key);
+            }
+            foreach (string id in _retiredFlyerPromoters) _flyerPromoters.Remove(id);
+        }
+
+        private bool TryFlyerPromoterSpot(Place shop, out Transform parent, out Vector3 position, out Quaternion rotation)
+        {
+            parent = null;
+            position = default;
+            rotation = Quaternion.identity;
+            if (InRoom)
+            {
+                if (!InInterior || Session.CurrentPlace != shop) return false;
+                parent = Interior.Root;
+                position = Interior.FlyerPromoterWorld;
+                rotation = Quaternion.LookRotation(Vector3.back + Vector3.left * .45f);
+                return true;
+            }
+
+            if (!World.Places.TryGetValue(shop.Id, out var view)) return false;
+            parent = view.Root.transform;
+            var door = shop.ExplicitEntrance ? view.Entrance : StreetWorldBuilder.ToWorld(Session.DoorOf(shop));
+            var offset = ShopInteriorView.FlyerPromoterDoorOffset;
+            position = door + parent.right * offset.x + parent.forward * offset.y;
+            position.y = Mathf.Max(view.Entrance.y, World.StreetHeightAt(position.x, position.z))
+                + (shop.ExplicitEntrance ? .035f : .12f);
+            rotation = Quaternion.LookRotation(-parent.forward - parent.right * .45f);
+            return true;
         }
     }
 }

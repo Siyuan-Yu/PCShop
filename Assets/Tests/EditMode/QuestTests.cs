@@ -28,13 +28,38 @@ namespace PCShopSell.Tests
         public void Quests_AreInOrder_AndHaveText()
         {
             CollectionAssert.AreEqual(new[] { "first_meal", "rent", "mall", "place", "shelf", "stock", "sale", "hire", "phone", "qr" }, Quests.All.Take(10).Select(q => q.Id).ToArray());
-            CollectionAssert.AreEqual(new[] { "scooter", "bank_securities", "second_shop", "third_shop", "racing_enrollment" }, Quests.All.Skip(10).Take(5).Select(q => q.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "scooter", "bank_securities", "second_shop", "venue_sponsorship", "third_shop", "racing_enrollment" }, Quests.All.Skip(10).Take(6).Select(q => q.Id).ToArray());
             Assert.AreEqual(Quests.All.Count, Quests.All.Select(q => q.Id).Distinct().Count());
             foreach (QuestDef q in Quests.All)
             {
                 Assert.IsFalse(string.IsNullOrEmpty(q.Title) || string.IsNullOrEmpty(q.Short) || string.IsNullOrEmpty(q.Hint), q.Id);
                 Assert.That(q.Chapter, Is.InRange(0, Quests.Chapters.Length - 1));
             }
+        }
+
+        [Test]
+        public void LegacySponsorshipGuideWaitsForSecondShopAndPrecedesTheThird()
+        {
+            using var world = DistrictProgressionTests.Make();
+            using var s = new GameSession(world.City, 7, Money.FromYuan(50_000), world.Clock.Now);
+            foreach (var quest in Quests.All.TakeWhile(quest => quest.Id != "second_shop"))
+                s.Flags.Add("tutorial:" + quest.Id);
+            s.Flags.Add("tutorial:issued:second_shop");
+            s.Flags.Add("tutorial:issued:venue_sponsorship");
+            s.Flags.Add("tutorial:venue-sponsorship:talked");
+
+            Assert.AreEqual("second_shop", s.CurrentQuest()?.Id);
+            Assert.AreEqual(SponsorGuideStep.Inactive, s.VenueSponsorGuideStep);
+            Assert.False(s.VenueSponsorSideQuestAvailable);
+
+            s.Flags.Add("tutorial:second_shop");
+            Assert.AreEqual("venue_sponsorship", s.CurrentQuest()?.Id);
+            Assert.AreEqual(SponsorGuideStep.Activities, s.VenueSponsorGuideStep);
+            Assert.False(s.OtherIssuedQuests("venue_sponsorship", null).Any(q => q.Id == "third_shop"));
+
+            s.Flags.Add("tutorial:venue_sponsorship");
+            Assert.AreEqual("third_shop", s.CurrentQuest()?.Id);
+            Assert.AreEqual(SponsorGuideStep.Inactive, s.VenueSponsorGuideStep);
         }
 
         [Test]

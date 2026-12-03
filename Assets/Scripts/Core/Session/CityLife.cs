@@ -160,6 +160,8 @@ namespace PCShopSell.Core.Session
         public bool EmployeeLeaveApproved;
         public int Duration, Grace = 60, Stage, Seat;
         public bool RendezvousReady;
+        public int SignHelpRemovedFasteners, SignHelpTilt;
+        public bool SignHelpSecured;
         public string SettlementSummary;
         public bool HasPartialSettlement;
         public double PartialSettlementProgress;
@@ -191,6 +193,7 @@ namespace PCShopSell.Core.Session
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
             Duration=Duration,Grace=Grace,Stage=Stage,Seat=Seat,State=State,ManualOperationMinute=ManualOperationMinute,RendezvousReady=RendezvousReady,SettlementSummary=SettlementSummary,CommunityClueMask=CommunityClueMask,CommunityClueShownMask=CommunityClueShownMask,FarewellRead=FarewellRead,EntryCostCents=EntryCostCents,EntryCostRecorded=EntryCostRecorded,
             HasPartialSettlement=HasPartialSettlement,PartialSettlementProgress=PartialSettlementProgress,
+            SignHelpRemovedFasteners=SignHelpRemovedFasteners,SignHelpTilt=SignHelpTilt,SignHelpSecured=SignHelpSecured,
             PlayerStatsBefore=PlayerStatsBefore?.ToArray(),PlayerStatsAfter=PlayerStatsAfter?.ToArray(),Reminder=Reminder,EntryPaid=EntryPaid,MealApplied=MealApplied,PlayerTreat=PlayerTreat,
             MidApplied=MidApplied,RewardApplied=RewardApplied,NoShowNoticeRead=NoShowNoticeRead,HostPays=HostPays,Choices=Choices?.ToArray()??Array.Empty<string>(),
             Participants=(Participants??Array.Empty<CityActivityParticipant>()).Select(p=>p.Copy()).ToArray()};

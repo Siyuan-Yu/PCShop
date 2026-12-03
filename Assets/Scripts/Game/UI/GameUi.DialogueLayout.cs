@@ -67,12 +67,10 @@ namespace PCShopSell.Game.UI
             var mainline = options?.Where(o => o.Mainline).ToArray() ?? Array.Empty<TalkOpt>();
             bool choosing = ctx.Replies != null || ctx.AwaitingDecision;
             var choices = ctx.Replies ?? options?.Where(o => !o.Mainline).ToArray() ?? Array.Empty<TalkOpt>();
-            bool continuing = choosing && choices.Length == 1 && choices[0].Id == "DialogueContinue";
             if (!choosing)
                 choices = choices.OrderBy(o => o.Label == "聊一聊" ? 0 : o.Label == "交流物价" ? 1 :
                     o.Label == "谈论别人" ? 2 : o.Label == "送礼" ? 3 : o.Invitation ? 4 : 5).ToArray();
             w.DialogueKeys = Array.Empty<Button>();
-            w.DialogueSubmit = null;
 
             var frame = Ui.Rect(w.Content, "DialogueReadingPanel").Fill();
             var bust = Ui.FlatPanel(frame, "DialogueBust", Ui.PanelBg2).rectTransform;
@@ -153,13 +151,7 @@ namespace PCShopSell.Game.UI
             }
 
             var exit = GameText.Translate(ctx.ExitLabel ?? "结束对话");
-            if (continuing)
-            {
-                w.DialogueSubmit = BottomTalkButton(actions, choices[0], "继续 ▼", 170, 54, () => Act(choices[0]), emphasis: true);
-                ((RectTransform)w.DialogueSubmit.transform).Anchor(1, 0, 1, 0, -170, 0, 0, -54);
-                DialogueKeyHint(actions, GameText.Translate("空格 继续"), 182);
-            }
-            else if (choosing)
+            if (choosing)
             {
                 height = 36 + choices.Length * 60;
                 var list = Ui.Rect(actions, "DialogueReplyChoices").Anchor(0, 0, 1, 1, 0, 34, 0, 0);
@@ -200,7 +192,7 @@ namespace PCShopSell.Game.UI
 
             float mainHeight = mainline.Length == 0 ? 0 : 10 + Mathf.Ceil(mainline.Length / 2f) * 52;
             float available = Mathf.Max(190, w.Root.rect.height - DialogueBottom - 16);
-            float minimum = choosing && !continuing ? 188 : 220;
+            float minimum = choosing ? 188 : 220;
             var speechSettings = line.GetGenerationSettings(new Vector2(width - 20, 0));
             float preferredSpeech = speechSettings.font == null ? 0f
                 : line.cachedTextGeneratorForLayout.GetPreferredHeight(line.text, speechSettings) / line.pixelsPerUnit;
@@ -309,8 +301,6 @@ namespace PCShopSell.Game.UI
             if (w?.DialogueKeys == null || w.Closed) return false;
             if (Input.GetKeyDown(KeyCode.Escape)) { CloseTopWindow(); return true; }
             Button target = null;
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-                target = w.DialogueSubmit;
             for (int i = 0; i < Math.Min(9, w.DialogueKeys.Length); i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
                     target = w.DialogueKeys[i];

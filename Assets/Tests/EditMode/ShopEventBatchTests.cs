@@ -95,7 +95,7 @@ namespace PCShopSell.Tests
             s.Meet("zhou", 40); s.MainShop.RetailKind = "clothing"; s.MainShop.Sim.RetailKind = "clothing";
             s.RaiseEvent("shop_supplier_gift"); Assert.IsNull(s.PendingEvent);
         }
-        [Test] public void SignHelpUsesAnActualAppointmentWithJieAndWaitsForThirtyMinutes()
+        [Test] public void SignHelpRequiresHandsOnWorkAndSettlesThirtyMinutes()
         {
             using var s = Make(); s.Meet("jie", 40); int relation = s.Relation("jie"); Resolve(s, "shop_neighbor_help", 0);
             var a = s.CityActivities.Single(x => x.Active && x.DefinitionId == GameSession.SignHelpActivityId);
@@ -105,11 +105,24 @@ namespace PCShopSell.Tests
             Assert.AreEqual(CityActivityPhase.Gathering, a.State, a.EndReason);
             Assert.IsTrue(s.StartSignHelp(), a.EndReason);
             Assert.AreEqual(0, a.EntryCostCents);
-            s.AdvanceClock(29);
+            s.AdvanceClock(30);
             Assert.AreEqual(CityActivityPhase.Running, a.State, a.EndReason);
+            Assert.AreEqual(a.ActualStart, s.Clock.Now.TotalMinutes);
             Assert.AreEqual(relation, s.Relation("jie"));
-            s.AdvanceClock(1);
+            Assert.IsFalse(s.FinishManualCityActivity(a.Id));
+            Assert.IsFalse(s.FinishSignHelp(a.Id));
+            Assert.IsTrue(s.RemoveSignHelpFastener(a.Id, false));
+            Assert.IsFalse(s.RemoveSignHelpFastener(a.Id, false));
+            Assert.IsFalse(s.SecureSignHelp(a.Id));
+            Assert.IsTrue(s.RemoveSignHelpFastener(a.Id, true));
+            Assert.IsFalse(s.SecureSignHelp(a.Id));
+            Assert.IsTrue(s.AdjustSignHelpTilt(a.Id, true));
+            Assert.IsTrue(s.AdjustSignHelpTilt(a.Id, true));
+            Assert.IsTrue(s.SecureSignHelp(a.Id));
+            Assert.IsTrue(s.FinishSignHelp(a.Id));
             Assert.AreEqual(CityActivityPhase.Completed, a.State, a.EndReason); Assert.GreaterOrEqual(s.Relation("jie"), relation + 4);
+            Assert.AreEqual(30, a.ActualEnd - a.ActualStart);
+            Assert.IsFalse(s.FinishSignHelp(a.Id));
         }
 
         [Test]
@@ -129,8 +142,9 @@ namespace PCShopSell.Tests
             var ui = new GameUi(controller);
             s.CityPlaceEntered += ui.OnEnteredPlace;
             Text[] Labels() => ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Text>()).ToArray();
-            Button StartButton() => ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
-                .SingleOrDefault(button => button.name == "StartSignHelp");
+            Button FindButton(string name) => ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Button>())
+                .SingleOrDefault(button => button.name == name);
+            Button StartButton() => FindButton("StartSignHelp");
             try
             {
                 AtTime(s, activity.ScheduledStart - 90);
@@ -158,12 +172,20 @@ namespace PCShopSell.Tests
                 var cash = s.Ledger.Balance;
                 StartButton().onClick.Invoke();
                 Assert.That(s.RunningCityActivity, Is.SameAs(activity));
-                Assert.That(s.Time.IsRunning, Is.True);
-                Assert.That(Labels().Any(label => label.text.Contains("正在换招牌 · 剩余 30 分钟")), Is.True);
+                Assert.That(s.ManualActivityClockPaused, Is.True);
+                Assert.That(ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<RawImage>())
+                    .Any(image => image.texture?.name == "event_sign_help"), Is.True);
                 Assert.That(s.Ledger.Balance, Is.EqualTo(cash));
                 Assert.That(s.Cart, Is.Empty);
 
-                s.AdvanceClock(30);
+                FindButton("RemoveLeftFastener").onClick.Invoke();
+                FindButton("RemoveRightFastener").onClick.Invoke();
+                Assert.That(FindButton("SecureSignHelp").interactable, Is.False);
+                FindButton("RaiseSignLeft").onClick.Invoke();
+                FindButton("RaiseSignLeft").onClick.Invoke();
+                Assert.That(FindButton("SecureSignHelp").interactable, Is.True);
+                FindButton("SecureSignHelp").onClick.Invoke();
+                FindButton("FinishSignHelp").onClick.Invoke();
                 Assert.That(activity.State, Is.EqualTo(CityActivityPhase.Completed));
                 ui.CloseAllWindows();
                 ui.OnEnteredPlace(place);
@@ -291,14 +313,48 @@ namespace PCShopSell.Tests
             Assert.IsFalse(loaded.ShopEventTasks.Any(x => x.Id == t.Id));
             Assert.IsTrue(loaded.CreateSave().flyerCampaigns.Any() || loaded.Ledger.Entries.Any(e => e.Category == "设计退款"));
         }
-        [Test] public void AuditWaitsForActualOnsiteWorkAndNeverInventsA120YuanLoss()
+        [Test] public void ImmediateAuditClosesShopUntilSixtyOnsiteMinutesAndQueuesSettlement()
         {
             using var s = Make(); int iq = s.Player.Intelligence; Resolve(s, "shop_inventory_audit", 0); var t = s.ShopEventTasks.Single(x => x.Kind == "audit");
-            At(s, null); Assert.IsFalse(s.StartShopEventTask(t.Id)); At(s, s.MainShop.Place.Id); Assert.IsTrue(s.StartShopEventTask(t.Id));
-            s.AdvanceClock(12); At(s, null); s.AdvanceClock(5); Assert.AreEqual(18, s.ShopEventTasks.Single(x => x.Id == t.Id).Remaining);
-            using var loaded = Reload(s); At(loaded, loaded.MainShop.Place.Id); loaded.AdvanceClock(18);
+            Assert.IsTrue(t.Started); Assert.IsTrue(s.MainShop.Sim.ForcedClosed); Assert.AreEqual(60, t.Remaining);
+            s.AdvanceClock(12); At(s, null); s.AdvanceClock(5); Assert.AreEqual(48, s.ShopEventTasks.Single(x => x.Id == t.Id).Remaining);
+            using var loaded = Reload(s); At(loaded, loaded.MainShop.Place.Id); loaded.AdvanceClock(48);
             Assert.AreEqual(iq + 1, loaded.Player.Intelligence); Assert.IsFalse(loaded.MainShop.Sim.ForcedClosed);
             Assert.IsFalse(loaded.Ledger.Entries.Any(e => e.Category == "账目差额"));
+            var finished = loaded.CompletedShopEventTasks.Single(x => x.Id == t.Id);
+            Assert.IsTrue(finished.AuditReportReady); Assert.AreEqual(1, finished.AuditInsightGain);
+            using var settled = Reload(loaded);
+            Assert.AreEqual(t.Id, settled.TakeCustomerFeedback()?.AuditTaskId);
+        }
+        [TestCase(false)] [TestCase(true)]
+        public void DeferredAuditWaitsUntilClosingAndSettlesTheSavedOutcome(bool fails)
+        {
+            using var s = Make();
+            s.MainShop.Sim.SetHours(480, 780);
+            var cash = s.Ledger.Balance;
+            int insight = s.Player.Intelligence;
+            Resolve(s, "shop_inventory_audit", 1);
+            var task = s.ShopEventTasks.Single(x => x.Kind == "audit");
+            Assert.AreEqual(cash, s.Ledger.Balance);
+            Assert.AreEqual(s.Clock.Today.TotalDays * 1440L + 780, task.At);
+            Assert.IsTrue(task.AuditDeferred);
+            Assert.IsFalse(s.MainShop.Sim.ForcedClosed);
+            Assert.IsFalse(s.StartShopEventTask(task.Id));
+
+            var save = s.CreateSave();
+            save.shopEventTasks.Single(x => x.Id == task.Id).AuditWillFail = fails;
+            using var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save)));
+            AtTime(loaded, task.At);
+            At(loaded, loaded.MainShop.Place.Id);
+            Assert.IsTrue(loaded.StartShopEventTask(task.Id));
+            loaded.AdvanceClock(60);
+            Assert.IsFalse(loaded.MainShop.Sim.ForcedClosed);
+            var finished = loaded.CompletedShopEventTasks.Single(x => x.Id == task.Id);
+            Assert.AreEqual(fails ? "未查清" : "已完成", finished.Status);
+            Assert.AreEqual(!fails, finished.AuditReportReady);
+            Assert.AreEqual(fails ? 0 : 1, finished.AuditInsightGain);
+            Assert.AreEqual(insight + (fails ? 0 : 1), loaded.Player.Intelligence);
+            Assert.AreEqual(task.Id, loaded.TakeCustomerFeedback()?.AuditTaskId);
         }
         [Test] public void HeatRequiresRealHotWeatherAndExistingAirconDoesNotChargeAgain()
         {

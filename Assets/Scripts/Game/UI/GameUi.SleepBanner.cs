@@ -1,3 +1,5 @@
+using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +11,27 @@ namespace PCShopSell.Game.UI
         private RectTransform _timeAdvanceCard;
         private Text _timeAdvanceText;
         private ActivityProgress _sleepProgress;
+        private Image _timeAdvanceShield;
+
+        internal void ShowHospitalAdmission(string reason)
+        {
+            var session = S;
+            OpenWindow("你病倒了", 0, 0, w =>
+            {
+                w.Root.GetComponent<Image>().color = Color.black;
+                var card = Ui.FlatPanel(w.Content, "HospitalAdmission", Ui.FlatWindow).rectTransform;
+                card.Anchor(.19f, .26f, .81f, .74f);
+                Ui.VList(card, 12, 22);
+                Line(card, GameText.Translate("你病倒了"), 29);
+                Para(card, reason, 20);
+                Ui.Size(Ui.Rect(card, "Space"), -1, 0).GetComponent<LayoutElement>().flexibleHeight = 1;
+                Ui.Size(Ui.Button(card, GameText.Translate("接受住院治疗"), () =>
+                {
+                    if (S == session && session.ConfirmHospitalAdmission()) w.Close();
+                }, 20, Ui.ButtonHot), -1, 48).name = "ConfirmHospitalAdmission";
+            }, closable: false, scrollContent: false, systemWindow: true, showTitleBar: false,
+                fullScreen: true, animateOpen: false);
+        }
 
         internal void ShowTimeAdvance()
         {
@@ -17,15 +40,18 @@ namespace PCShopSell.Game.UI
             if (_timeAdvanceCanvas == null)
             {
                 _timeAdvanceCanvas = Ui.CreateCanvas("UI_TimeAdvance", 1000);
-                var shield = Ui.Panel(_timeAdvanceCanvas.transform, "InputShield", new Color(0, 0, 0, .6f));
-                shield.rectTransform.Fill();
-                shield.raycastTarget = true;
-                _timeAdvanceCard = CreateTimeAdvanceCard(shield.transform, ActivityProgressKind.Sleep, out _timeAdvanceText, out _sleepProgress);
+                _timeAdvanceShield = Ui.Panel(_timeAdvanceCanvas.transform, "InputShield", Color.black);
+                _timeAdvanceShield.rectTransform.Fill();
+                _timeAdvanceShield.raycastTarget = true;
+                _timeAdvanceCard = CreateTimeAdvanceCard(_timeAdvanceShield.transform, ActivityProgressKind.Sleep, out _timeAdvanceText, out _sleepProgress);
             }
             _timeAdvanceCanvas.gameObject.SetActive(true);
+            bool hospital = S.TimeAdvanceLabel == GameSession.HospitalTreatmentLabel;
+            bool fatigue = S.TimeAdvanceLabel == GameSession.FatigueRecoveryLabel;
+            _timeAdvanceShield.color = new Color(0, 0, 0, hospital || fatigue ? 1 : .6f);
             SetTimeAdvanceLayout(_timeAdvanceCard, _timeAdvanceText, _sleepProgress,
-                S.TimeAdvanceLabel is "正在休息" or "正在恢复体力");
-            _timeAdvanceText.text = S.TimeAdvanceLabel;
+                hospital || fatigue || S.TimeAdvanceLabel == "正在休息");
+            _timeAdvanceText.text = GameText.Translate(S.TimeAdvanceLabel);
             RefreshTimeAdvance();
         }
 

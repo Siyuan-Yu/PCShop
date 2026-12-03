@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Collections.Generic;
+using PCShopSell.Core.Shop;
 
 namespace PCShopSell.Core.Session
 {
@@ -40,7 +41,7 @@ namespace PCShopSell.Core.Session
             return 20+(int)(hash%71);
         }
         public static double EmployeeSalesBonus(Employee person)=>EmployeeCharm(person)*.0025*EmployeeWorkRate(person);
-        public double ShopSalesBonus(OwnedShop shop)=>Math.Min(.25,ShopStaff(shop,EmployeeRole.Salesperson)
+        public double ShopSalesBonus(OwnedShop shop)=>Math.Min(ShopSimulation.MaxSalesPurchaseIntentBonus,ShopStaff(shop,EmployeeRole.Salesperson)
             .Where(e=>CityEmployeeAvailable(e,shop)).Sum(EmployeeSalesBonus));
 
         public Employee RecruitEmployee(int index,string destination=null)

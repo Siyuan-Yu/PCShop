@@ -545,8 +545,16 @@ namespace PCShopSell.Game.UI
             if (AnyModalOpen || S.IsGameOver || S.IsWorking || S.IsTimeAdvancing || S.Racing || ExpoHudOpen
                 || S.CityActivityExclusive || S.FishingActive || OnsiteInputActive || KaraokeInputActive
                 || _ctrl.Placing || _ctrl.PetFocusActive || S.PendingEvent != null) return;
-            if (S.PendingVenueSponsorSettlement() is VenueSponsorship settlement)
-                OpenVenueSponsorReport(settlement.Id);
+            while (S.PendingVenueSponsorSettlement() is VenueSponsorship settlement)
+            {
+                if (!settlement.PlayerJoined || S.VenueCommunitySettledServices(settlement).Length == 0)
+                {
+                    OpenVenueSponsorReport(settlement.Id);
+                    return;
+                }
+                // The player already has a receipt for the experience. The business report is in the calendar.
+                settlement.SettlementNoticePending = false;
+            }
         }
 
         private string VenueSponsorGoLabel(VenueSponsorship activity) =>

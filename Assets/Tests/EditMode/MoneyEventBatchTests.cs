@@ -99,7 +99,14 @@ namespace PCShopSell.Tests
         }
         [Test] public void ScratchRequiresManualClearingAndCannotRerollOrPayTwiceAfterSave()
         {
-            using var s = Make(); var cash = s.Ledger.Balance; Assert.IsTrue(s.BuyEventScratchTicket()); var ticket = s.ScratchTicket;
+            using var s = Make();
+            var cash = s.Ledger.Balance;
+            int popups = 0;
+            s.Popup += (_, _) => popups++;
+            s.RaiseEvent("money_win_lottery");
+            Assert.IsTrue(s.ResolveEvent(0));
+            Assert.AreEqual(0, popups);
+            var ticket = s.ScratchTicket;
             Assert.AreEqual(cash - Money.FromYuan(200), s.Ledger.Balance); Assert.IsFalse(s.ClaimEventScratch()); Assert.IsFalse(s.BuyEventScratchTicket());
             for (int n = 0; n < 50; n++) Assert.IsTrue(s.ScratchEventCell(n));
             using var loaded = Reload(s); Assert.AreEqual(ticket.PrizeYuan, loaded.ScratchTicket.PrizeYuan); Assert.IsFalse(loaded.ScratchEventCell(0));

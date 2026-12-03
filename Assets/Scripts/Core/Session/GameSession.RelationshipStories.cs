@@ -143,7 +143,7 @@ namespace PCShopSell.Core.Session
         private bool TryOfferRelationshipStoryInvitation()
         {
             long hour = Clock.Now.TotalMinutes / 60;
-            if (hour == _relationshipInvitationHour || Clock.Now.Hour < 9 || Clock.Now.Hour >= 21 || !HasSmartphone
+            if (hour == _relationshipInvitationHour || Clock.Now.Hour < 9 || Clock.Now.Hour >= 21 || !HasSmartphone || CityIntent != null
                 || !EventsEnabled || EventRaised == null || IncomingInvitations == InvitationMode.DoNotDisturb) return false;
             _relationshipInvitationHour = hour;
 

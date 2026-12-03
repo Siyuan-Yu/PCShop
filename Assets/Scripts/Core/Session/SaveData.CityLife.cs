@@ -10,6 +10,7 @@ namespace PCShopSell.Core.Session
         public int cityLifeVersion;
         public long barBuzzUntil;
         public int barStockInviteDayNumber;
+        public string barStockInvitePersonId;
         public BarTreatRecord[] barTreats;
         public int energyPayrollVersion;
         public long exhaustedAt = -1;

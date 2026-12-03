@@ -292,7 +292,7 @@ namespace PCShopSell.Game.Runtime
             }
             Canopy(root,m,w*(district==0?.42f:.94f),district==0?.92f:.7f,district,district==0?Lacquer("77846D"):fascia,false);
             Sign(root,m,p.Name,w*.96f,district==3?3.55f:3.66f,district==3?-1.09f:-.22f,.88f,fascia,ArtDirection.Cream);
-            Prims.SignText(root,() => GameText.Format("{0} · 租售办理", GameText.Translate(coverage)),V(0,2.42f,-.21f),w*.20f,.18f,ArtDirection.Cream);
+            Prims.FormattedSignText(root,"{0} · 租售办理",coverage,V(0,2.42f,-.21f),w*.20f,.18f,ArtDirection.Cream);
             if(district==0)
                 foreach(int side in new[]{-1,1})m.Parts.FlowerBed(V(side*w*.30f,.14f,-.52f),w*.27f,.48f,4+side);
             m.Build(root,"房源橱窗和租售门厅");
@@ -435,7 +435,7 @@ namespace PCShopSell.Game.Runtime
                 Prims.Box(board,"牌架立柱",V(x,-.54f,.09f),V(.07f,1.00f,.08f),frame);
             Prims.Box(board,"搪瓷站牌",Vector3.zero,V(2.28f,.84f,.08f),frame);
             Prims.Box(board,"导向面",V(0,0,-.06f),V(2.15f,.72f,.035f),stone);
-            Prims.SignText(board,() => GameText.Format("{0}   进站 →",GameText.Translate(p.Name)),V(0,.02f,-.088f),2.02f,.39f,ArtDirection.Ink);
+            Prims.FormattedSignText(board,"{0}   进站 →",p.Name,V(0,.02f,-.088f),2.02f,.39f,ArtDirection.Ink);
             m.Build(root,"进站踏步、金属栏杆与顶棚构架");
         }
     }

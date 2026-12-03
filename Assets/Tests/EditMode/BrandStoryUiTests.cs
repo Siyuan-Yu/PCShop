@@ -178,19 +178,16 @@ namespace PCShopSell.Tests
                     Assert.True(s.CommunityHasClue(0));
                     ui.OpenCityActivitySettlement(outing.Id);
                     Assert.False(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text=="记下线索"));
-                    Find("继续交谈").onClick.Invoke();
-                    Button Continue() => Buttons().Single(b => b.name == "DialogueContinue");
-                    var farewellWindow = Continue().GetComponentInParent<WindowFit>();
-                    Assert.NotNull(farewellWindow);
-                    AssertFixedDialogueLayout(canEnd: false);
-                    Continue().onClick.Invoke();
-                    Assert.NotNull(Find("记下线索"));
-                    Assert.AreSame(farewellWindow,Find("记下线索").GetComponentInParent<WindowFit>());
+                    Find("询问线索").onClick.Invoke();
+                    var noteClue = Find("记下线索");
+                    Assert.NotNull(noteClue.GetComponentInParent<WindowFit>());
+                    Assert.Zero(s.PendingCommunityActivityClue(outing.Id));
                     Assert.False(Has("结束对话"), "The final page uses the story's own exit button");
                     Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text.Contains(GameSession.CommunityLeadHint(0))));
                     Assert.False(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text=="返回上一级"));
-                    Find("记下线索").onClick.Invoke();
-                    ui.OpenCityActivitySettlement(outing.Id);Find("收好这段回忆").onClick.Invoke();
+                    noteClue.onClick.Invoke();
+                    Assert.AreEqual(-1, s.PendingCommunityActivityClue(outing.Id));
+                    ui.OpenCityActivitySettlement(outing.Id);Find("继续游戏").onClick.Invoke();
                     Assert.False(ui.AnyModalOpen,"Reopening settlement must not repeat the clue dialogue");
                 }
                 finally

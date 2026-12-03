@@ -157,7 +157,7 @@ namespace PCShopSell.EditorTools
                 Must(activity.State==CityActivityPhase.Completed&&s.CommunityHasOuting(i),"实际参加并结算活动 "+i);
                 Must(s.CommunityHasClue(i),"活动结算直接取得线索，无需再次找人 "+i);
                 _game.Ui.CloseAllWindows();_game.Ui.OpenCityActivitySettlement(activity.Id);Frame(0);Capture("outing-settlement-"+i);
-                Click(Buttons().Any(b=>Label(b)=="继续交谈")?"继续交谈":"收好这段回忆");
+                Click(Buttons().Any(b=>Label(b)=="继续交谈")?"继续交谈":"继续游戏");
                 if(Buttons().Any(b=>b.name=="DialogueContinue"))Click("DialogueContinue",true);
                 Capture("outing-clue-"+i);
                 if(Buttons().Any(b=>Label(b)=="记下线索"))Click("记下线索");

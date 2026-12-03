@@ -22,9 +22,10 @@ namespace PCShopSell.Core.Session
         private bool IsCompetingRetailShop(OwnedShop shop,bool requireOpen=true)=>shop!=null && shop.Rented
             && RetailShopTypes.All.Contains(shop.RetailKind) && !IsSpecialBusiness(shop) && !(shop.Place.Business??"").StartsWith("venue_",StringComparison.Ordinal)
             && (!requireOpen || shop.Sim.IsOpen);
-        internal CityCompetition EventPromotion() => ActiveCityCompetition("promotion")
+        internal CityCompetition EventPromotion(int? district = null) => ActiveCityCompetition("promotion")
             .FirstOrDefault(e => e.RivalPlaceId != null && e.ProductId != null && e.Response == null
-                && PromotionRivalStillTrading(e) && ShopAt(e.ShopId)?.Sim.IsOpen == true);
+                && PromotionRivalStillTrading(e) && ShopAt(e.ShopId) is OwnedShop shop && shop.Sim.IsOpen
+                && (!district.HasValue || LocalEventPlace(shop.Place, district.Value)));
 
         private bool PromotionRivalStillTrading(CityCompetition promotion)
         {
@@ -46,9 +47,9 @@ namespace PCShopSell.Core.Session
             (_matchedPromotions.Contains((shop.Place.Id, shop.RetailKind, productId)) ? .9 : 1) * FinanceFlashFactor(shop, productId);
         public const int PromotionServiceWageRaise = 20;
 
-        private EventDef BindPriceWar(EventDef template)
+        private EventDef BindPriceWar(EventDef template, int? district = null)
         {
-            var promotion = EventPromotion();
+            var promotion = EventPromotion(district);
             if (promotion == null) return null;
             var shop = ShopAt(promotion.ShopId);
             string product = new EventStock { Id = promotion.ProductId }.Name;

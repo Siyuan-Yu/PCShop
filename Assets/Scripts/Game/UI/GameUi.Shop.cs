@@ -345,8 +345,7 @@ namespace PCShopSell.Game.UI
                         + (_tab == ShopTab.Orders ? PetOrdersSignature(S.CurrentShop) : PetCounterSignature(S.CurrentShop)) : "")
                 + "|" + shop.OpenMinute + ":" + shop.CloseMinute + ":" + shop.InHours(S.Clock.Now) + ":" + shop.Accepted
                 + "|" + S.ShopFinishingService(S.CurrentShop)
-                + "|" + S.Employee?.Id + ":" + (S.Employee != null && S.CityEmployeeAvailable(S.Employee, S.CurrentShop))
-                + "|" + S.Salesperson?.Id + ":" + (S.Salesperson != null ? GameSession.EmployeeCharm(S.Salesperson) : 0) + ":" + shop.SalesPurchaseIntentBonus
+                + "|" + S.HasEventMembership(S.CurrentShop)
                 + "|" + shop.ClothingMirrorPurchaseIntentBonus + "|" + shop.Orders.Count
                 + "|" + string.Join(",", shop.Queue.Select(c => c.Id))
                 + (S.IsSpecialBusiness(S.CurrentShop) ? "|" + SpecialCounterStructure() : "");
@@ -370,7 +369,10 @@ namespace PCShopSell.Game.UI
                 : customer.GoodsId != null ? "杂货" : "配件";
             string display = customer.FromDisplay ? GameText.Format("展示台 +{0}%", ShopSimulation.DisplayPremiumPercent) + " · " : "";
             string item = GameText.Format("{0}（{1}）", GameText.Translate(customer.ItemName), GameText.Translate(productType));
-            return $"{item} <color=#386047>{customer.Spend}</color>\n<size=15>{display}{patience}</size>";
+            Money discount = S.MembershipCheckoutDiscount(S.CurrentShop, customer);
+            string payment = discount.IsPositive ? GameText.Format("积分抵 {0} · 实收 {1}", discount, customer.Spend - discount)
+                : GameText.Amount(customer.Spend);
+            return $"{item} <color=#386047>{payment}</color>\n<size=15>{display}{patience}</size>";
         }
 
         private string CounterCheckoutHint() => GameText.Translate(_ctrl.CheckoutPending ? "正在前往收银台，WASD / 方向键可接管"
@@ -526,20 +528,13 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(C, GameText.Translate("模型委托 · 改胶与喷漆"), OpenModelCommissions, 16), -1, 36);
             BuildIndustryBrief(C);
             if (S.IsPetShop(ownedShop)) BuildPetBoardingCounter(ownedShop);
-            if(S.Salesperson!=null)
-                PersonSummary(C, S.PersonIdOf(S.Salesperson), GameText.Translate(S.Salesperson.Name) + " · " + GameText.Translate("销售员"),
-                    shop.SalesPurchaseIntentBonus>0?GameText.Format("在岗 · 购买意愿 +{0:0.#} 个百分点",shop.SalesPurchaseIntentBonus*100):GameText.Translate("未在岗"), 48);
             if(shop.RetailKind=="clothing" && shop.ClothingMirrorPurchaseIntentBonus>0)
-                Line(C,GameText.Translate("全身镜：服装购买意愿 +5个百分点（多面不叠加）"),16,Ui.Good);
-            if (S.Employee != null)
-                PersonSummary(C, S.PersonIdOf(S.Employee), GameText.Translate(S.Employee.Name) + " · " + GameText.Translate("收银员"),
-                    GameText.Translate(S.CityEmployeeAvailable(S.Employee, S.CurrentShop) ? "在岗" : "未在岗"), 48);
+                Line(C,GameText.Translate("全身镜：服装购买意愿 +5%（多面不叠加）"),16,Ui.Good);
 
             if (shop.Queue.Count > 0)
                 CounterText(CounterCheckoutHint, 17).Tip(() => PaymentText(shop.Accepted));
-            RectTransform list = shop.Queue.Count > 2 ? Ui.Scroll(C, 88) : Ui.Rect(C, "CheckoutQueue");
-            if (list.TryGetComponent<VerticalLayoutGroup>(out var queueLayout)) queueLayout.spacing = 4;
-            else Ui.VList(list, 4, 0);
+            var list = Ui.Rect(C, "CheckoutQueue");
+            Ui.VList(list, 4, 0);
             foreach (ShopCustomer c in shop.Queue)
             {
                 ShopCustomer cust = c;
@@ -556,9 +551,19 @@ namespace PCShopSell.Game.UI
                 Line(list, GameText.Translate("暂无顾客排队"), 16, Ui.Dim).Tip(() => PaymentText(shop.Accepted));
 
             int orders = shop.Orders.Count;
-            var actions = Ui.Row(C, 44, 8);
-            if (orders > 0) Ui.Size(Ui.Button(actions, GameText.Format("处理 {0} 个装机订单 →", orders), () => SelectTab(ShopTab.Orders), 17, Ui.ButtonHot), 0, 44, 1);
-            Ui.Size(Ui.Button(actions, GameText.Translate("经营报表"), OpenReportWindow, 17, Ui.ButtonSecondary), 0, 44, 1);
+            if (orders > 0)
+                Ui.Size(Ui.Button(C, GameText.Format("处理 {0} 个装机订单 →", orders),
+                    () => SelectTab(ShopTab.Orders), 17, Ui.ButtonHot), -1, 44);
+            var reportRow = Ui.Row(C, 44);
+            reportRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+            if (S.HasEventMembership(ownedShop))
+            {
+                Ui.FitButtonWidth(Ui.Button(reportRow, GameText.Translate("会员积分") + " ›",
+                    () => OpenShopMembershipRecords(ownedShop), 17, Ui.ButtonSecondary), 44).name = "ShopMembershipRecords";
+                Ui.Size(Ui.Rect(reportRow, "FooterSpace"), 0, -1, 1);
+            }
+            Ui.FitButtonWidth(Ui.Button(reportRow, GameText.Translate("经营报表"), OpenReportWindow, 17, Ui.ButtonSecondary), 44)
+                .name = "ShopOperatingReport";
         }
 
         private void OpenShopRename(OwnedShop shop)
@@ -829,17 +834,27 @@ namespace PCShopSell.Game.UI
             awareness.name = "ShopStandingLine";
             Text reputation = StandingCard(row, "口碑", out Text reputationNote, out GameObject reputationPresence);
             reputation.name = "ShopReputationLine";
+            var promotion = Para(parent, "", 15, Ui.Good);
+            promotion.name = "ShopPaidPromotion";
+            long shownUntil = -1;
             void Refresh()
             {
-                awareness.text = $"{shop.Awareness:0.0}";
+                awareness.text = $"{shop.EffectiveShopAwareness:0.0}";
                 double trafficBonus = (shop.StandingArrivalMultiplier - 1) * 100;
                 awarenessNote.text = GameText.Format("进店客流 {0:+0.#;-0.#;0}%",trafficBonus);
                 reputation.text = $"{shop.EffectiveShopReputation:0.0}";
                 reputationNote.text = GameText.Format("购买意愿 {0:+0.#;-0.#;0}%",shop.ReputationPurchaseIntentBonus * 100);
                 awarenessPresence.SetActive(shop.OwnerOnSite);
                 reputationPresence.SetActive(shop.OwnerOnSite);
+                long until = shop.PaidPromotionUntil;
+                if (shownUntil != until)
+                {
+                    shownUntil = until;
+                    if (until > 0) promotion.text = PaidShopPromotionText(until);
+                    promotion.gameObject.SetActive(until > 0);
+                }
             }
-            awareness.Tip(() => GameText.Format("知名度带来 {0:+0.#;-0.#;0}% 客流。",shop.Awareness)
+            awareness.Tip(() => GameText.Format("知名度带来 {0:+0.#;-0.#;0}% 客流。",shop.EffectiveShopAwareness)
                 + (shop.OwnerOnSite ? "\n" + GameText.Format("玩家在店时，进店客流再乘 {0:0.##}。",shop.OwnerTrafficMultiplier) : ""));
             reputation.Tip(() => GameText.Format("基础口碑 {0:0.0}。",shop.ShopReputation)
                 + (shop.OwnerOnSite ? "\n" + GameText.Format("玩家在店时，本店有效口碑升至 {0:0.0}。",shop.EffectiveShopReputation) : ""));
@@ -1347,6 +1362,20 @@ namespace PCShopSell.Game.UI
             }
             else AddScheduleButton(heading);
 
+            if (roster.Any(assignment => assignment.Shop == shop && assignment.Role == EmployeeRole.Salesperson))
+            {
+                var salesBonus = Para(C, "", 16, Ui.Good);
+                salesBonus.name = "ShopStaffSalesBonus";
+                void RefreshSalesBonus()
+                {
+                    string text = GameText.Format("在岗销售合计 · 购买意愿 +{0:0.#}%（上限 +{1:0.#}%）",
+                        shop.Sim.SalesPurchaseIntentBonus * 100, ShopSimulation.MaxSalesPurchaseIntentBonus * 100);
+                    if (salesBonus.text != text) salesBonus.text = text;
+                }
+                RefreshSalesBonus();
+                _staffRefresh.Add(RefreshSalesBonus);
+            }
+
             var staffList = Ui.Rect(C, "ShopStaffList");
             Ui.VList(staffList, 10, 0).padding = new RectOffset(0, 0, 4, 4);
             foreach (var assignment in roster)
@@ -1369,9 +1398,10 @@ namespace PCShopSell.Game.UI
                 void RefreshEmployeeCard()
                 {
                     var companyTransfer = S.PendingCompanyPostOf(worker.Id);
-                    bool companyIncoming = companyTransfer?.StoreId == S.CurrentShop.Place.Id;
-                    bool incoming = assignment.Shop != S.CurrentShop && worker.TransferShopId == S.CurrentShop.Place.Id;
-                    string role = GameText.Translate(GameSession.RoleName(companyIncoming ? companyTransfer.StoreRole : incoming ? S.PlannedEmployeeRole(assignment) : assignment.Role));
+                    bool companyIncoming = companyTransfer?.StoreId == shop.Place.Id;
+                    bool incoming = assignment.Shop != shop && worker.TransferShopId == shop.Place.Id;
+                    var role = companyIncoming ? companyTransfer.StoreRole : incoming ? S.PlannedEmployeeRole(assignment) : assignment.Role;
+                    string roleName = GameText.Translate(EmployeeRoleLabel(role, shop));
                     string state = companyIncoming ? GameText.Translate("下个班次调入") : incoming ? GameText.Format("明日调入 · 当前{0}",
                         assignment.Shop == null ? GameText.Translate("待安排") : S.ShopTitle(assignment.Shop,GameText.Render))
                         : ShopEmployeeWorkText(assignment);
@@ -1385,7 +1415,9 @@ namespace PCShopSell.Game.UI
                     var nextShop = S.ShopAt(worker.TransferShopId);
                     string next = nextShop != null && !incoming ? " · " + GameText.Format("明日调往：{0}",S.ShopTitle(nextShop,GameText.Render)) : "";
                     string shift = GameText.Format("班次 {0}—{1} · 日薪 {2}",Ui.Hm(worker.ShiftStart),Ui.Hm(worker.ShiftEnd),worker.DailyWage);
-                    string text = $"<b>{GameText.Translate(worker.Name)}</b> · {role}\n<size=15>{state}\n{shift}{next}</size>";
+                    string effect = assignment.Shop == shop && assignment.Role != EmployeeRole.Unassigned && !companyIncoming
+                        ? "\n" + EmployeeRoleEffect(worker, assignment.Role, shop) : "";
+                    string text = $"<b>{GameText.Translate(worker.Name)}</b> · {roleName}\n<size=15>{state}{effect}\n{shift}{next}</size>";
                     if (label.text != text) label.text = text;
                 }
                 RefreshEmployeeCard();
@@ -1542,8 +1574,14 @@ namespace PCShopSell.Game.UI
                 foreach (var (role, required) in S.OpeningStaffOverviewRoles(shop))
                 {
                     var row = Ui.Row(w.Content, 34, 8);
-                    string title = S.OpeningStaffRoleLabel(shop, role, required);
-                    Ui.Size(Ui.Label(row, $"<b>{title}</b>", 18), 176);
+                    string name = GameText.Translate(S.OpeningStaffRoleName(shop, role));
+                    string status = GameText.Translate(required ? "必须" : "可选");
+                    string title = GameText.Format("{0}（{1}）", name, required ? Ui.Emphasize(status, Ui.Warn) : status);
+                    var label = Ui.Size(Ui.Label(row, title, 18), 176);
+                    label.fontStyle = FontStyle.Bold;
+                    label.resizeTextForBestFit = true;
+                    label.resizeTextMinSize = 13;
+                    label.resizeTextMaxSize = 18;
                     Ui.Size(Ui.Label(row, S.OpeningStaffRoleDuty(shop, role), 18, color: Ui.Dim), 0, -1, 1);
                 }
             }, fitContent: true);

@@ -110,7 +110,19 @@ namespace PCShopSell.Core.Session
         }
 
         public bool QuestCompleted(string id) => Flags.Contains("tutorial:" + id);
+        public bool QuestSkipped(string id) => Flags.Contains("tutorial:skipped:" + id);
+        public bool QuestRewardReceived(string id) => Ledger.HasSource(Quests.CashRewardSource(id));
         public bool QuestLessonRead(string id) => Flags.Contains("tutorial:read:" + id);
+
+        public IEnumerable<QuestDef> OtherIssuedQuests(string currentId, Func<string, object[], string> format)
+        {
+            foreach (var quest in Quests.All)
+            {
+                if (quest.Id == currentId || QuestCompleted(quest.Id) || quest.Chapter > 0 && RetailKind != "computer"
+                    || !Flags.Contains("tutorial:issued:" + quest.Id) || !QuestStageReady(quest)) continue;
+                yield return Quests.ForShop(quest, this, format);
+            }
+        }
 
         public QuestDef PendingQuestCompletion()
         {
@@ -187,8 +199,13 @@ namespace PCShopSell.Core.Session
             foreach (var q in Quests.All)
             {
                 if (QuestCompleted(q.Id)) continue;
+                if (q.Id == "third_shop" && !QuestCompleted(VenueSponsorGuideId)) continue;
                 if (q.Done?.Invoke(this) == true) CompleteQuest(q);
-                else if (q.Skip?.Invoke(this) == true) Flags.Add("tutorial:" + q.Id);
+                else if (q.Skip?.Invoke(this) == true)
+                {
+                    Flags.Add("tutorial:skipped:" + q.Id);
+                    Flags.Add("tutorial:" + q.Id);
+                }
             }
             RefreshVenueSponsorGuide();
             RefreshVenueSponsorSideQuest();
@@ -211,8 +228,7 @@ namespace PCShopSell.Core.Session
             if (id == BankLessonId)
             {
                 ScheduleOpeningStockReport();
-                _venueSponsorGuideEarliestDay = Clock.Today.TotalDays + 1;
-                OfferBarStockInvite();
+                _barStockInvitePersonId = BankTellerOnDuty(CurrentPlace)?.PersonId;
             }
             RefreshQuestProgress();
             return true;
@@ -230,6 +246,8 @@ namespace PCShopSell.Core.Session
                 if (q.Id != "rent" && q.Target != QuestTarget.Cooker && q.Target != QuestTarget.CommunityGoal && !HasShop)
                     return false;
                 if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => QuestCompleted(x.Id))) return false;
+                if (q.Id == VenueSponsorGuideId)
+                    return VenueSponsorGuideSupported && DistrictAccessBlocker(VenueSponsorGuidePlace) == null;
                 if (Flags.Contains("tutorial:issued:" + q.Id)) return true;
                 return q.Id switch
                 {

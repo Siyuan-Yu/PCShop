@@ -52,6 +52,81 @@ namespace PCShopSell.Game.UI
         public static Color SelectedButton(bool selected) => selected ? FlatRow : ButtonBg;
         internal static Color TabFill(bool selected) => SelectedButton(selected);
 
+        internal static Button[] Segmented(Transform parent, string[] labels, int selectedIndex,
+            System.Action<int> onSelect, UiIcon[] icons = null, int height = 44)
+        {
+            var row = Row(parent, height, 8);
+            var buttons = new Button[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int index = i;
+                bool selected = i == selectedIndex;
+                var button = Size(Button(row, labels[i], () => onSelect(index), icons == null ? 20 : 22,
+                    selected ? Chrome : ButtonBg), 0, height, 1);
+                buttons[i] = button;
+                var label = button.GetComponentInChildren<Text>();
+                UseCaptionWeight(button, FontStyle.Bold);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 14;
+                label.resizeTextMaxSize = label.fontSize;
+                label.verticalOverflow = VerticalWrapMode.Truncate;
+                if (icons != null) ButtonArtwork(button, icons[i], size: 34, centered: true);
+                if (!selected)
+                {
+                    FlatBorder(button.image, FlatCardEdge, .75f);
+                    continue;
+                }
+                UseCaptionInk(button, ChromeInk);
+                var underline = Panel(button.transform, "SegmentSelectionLine", ChromeGold);
+                underline.raycastTarget = false;
+                underline.rectTransform.Anchor(0, 0, 1, 0, 10, 2, 10, -6);
+                Round(underline);
+            }
+            return buttons;
+        }
+
+        internal static Button SelectedRow(Transform parent, string caption, string status, Color statusColor,
+            Sprite icon, bool selected, System.Action onSelect)
+        {
+            var highlight = Tone("F5EACC");
+            var plate = FlatPanel(parent, "SelectableRow", selected ? highlight : ButtonBg,
+                selected ? ButtonHot : FlatCardEdge);
+            Size(plate, -1, 68);
+            if (selected) FlatBorder(plate, ButtonHot, 3);
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            SteadyButtonFeedback(button);
+            button.onClick.AddListener(() => onSelect());
+            if (selected)
+            {
+                var stripe = Panel(plate.transform, "SelectedRowStripe", ButtonHot);
+                stripe.raycastTarget = false;
+                stripe.rectTransform.Anchor(0, 0, 0, 1, 2, 7, -10, 7);
+                Round(stripe);
+            }
+            var artwork = Panel(plate.transform, "PropertyIcon", Color.white);
+            artwork.sprite = icon;
+            artwork.preserveAspect = true;
+            artwork.enabled = icon != null;
+            artwork.raycastTarget = false;
+            artwork.rectTransform.Anchor(0, .5f, 0, .5f, 20, -23, -66, -23);
+            var content = Row(plate.transform, 48, 12).Anchor(0, .5f, 1, .5f, 78, -24, selected ? 160 : 16, -24);
+            content.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            var name = Label(content, caption, 22);
+            name.fontStyle = FontStyle.Bold;
+            Size(name, Mathf.Clamp(name.preferredWidth + 6, 60, 560), 48);
+            var chip = Panel(content, "PropertyStatus", statusColor);
+            chip.raycastTarget = false;
+            Round(chip);
+            var state = Label(chip.transform, status, 15, TextAnchor.MiddleCenter, Color.white);
+            Size(chip, Mathf.Min(218, state.preferredWidth + 20), 26);
+            state.rectTransform.Fill(3);
+            if (selected)
+                Label(plate.transform, GameText.Translate("已选中 ›"), 18, TextAnchor.MiddleRight, Accent)
+                    .rectTransform.Anchor(1, 0, 1, 1, -154, 0, 18, 0);
+            return button;
+        }
+
         public static Button Tab(Transform parent, string title, System.Action select, bool selected, float width = 124)
         {
             if (parent.TryGetComponent<HorizontalLayoutGroup>(out _) && parent.TryGetComponent<LayoutElement>(out var row)
@@ -143,6 +218,12 @@ namespace PCShopSell.Game.UI
         internal static void Round(Image image)
         {
             image.sprite = RoundedPlate;
+            image.type = Image.Type.Sliced;
+        }
+
+        internal static void Capsule(Image image)
+        {
+            image.sprite = _pillPlate ??= BuildPlate(23, true);
             image.type = Image.Type.Sliced;
         }
 

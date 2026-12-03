@@ -303,6 +303,7 @@ namespace PCShopSell.Game.UI
         public void OpenCityVenue(Place place, string activityId = null)
         {
             if (place == null) return;
+            if (S.CurrentPlace == place && ShowActivityArrivalNotice(place, activityId)) return;
             if (TryOpenLeisureVenue(place, activityId)) return;
             if (S.AutomaticMealAt(place, activityId)) return;
             if (TryOpenSignHelp(place, activityId)) return;
@@ -378,7 +379,9 @@ namespace PCShopSell.Game.UI
             // Browsing a venue menu uses the same pause hold as other shop menus.
             // Closing releases only this hold and keeps the player at the venue.
             S.PrepareVenueCompanions(place, activityId);
-            OpenPlaceWindow(place, (w, p) => BuildCityVenue(w, p, activityId), 1140, 900,
+            if (_cityVenueMenu is { Closed: false }) _cityVenueMenu.Close();
+            _cityVenueMenuPlace = place;
+            _cityVenueMenu = OpenPlaceWindow(place, (w, p) => BuildCityVenue(w, p, activityId), 1140, 900,
                 holds: true, leaveOnClose: false, sponsor: S.HasVenueSponsorship(place) ? new VenueSponsorView() : null);
         }
 
@@ -464,7 +467,7 @@ namespace PCShopSell.Game.UI
                     BuildRaceInvitationChoices(w, personId, raceTrack, track => raceTrack = track);
                     return;
                 }
-                void ResetList() { page = 0; selectedId = null; w.RequestRebuild(); }
+                void ResetList() { page = 0; selectedId = null; w.ResetScrollOnRebuild = true; w.RequestRebuild(); }
                 var tabs = Ui.Row(w.Content, 40);
                 for (int i = 0; i < InvitationCategories.Length; i++)
                 {
@@ -504,60 +507,106 @@ namespace PCShopSell.Game.UI
                     : sort == 2 ? results.OrderBy(item => item.Activity?.Minutes ?? int.MaxValue)
                     : results.OrderByDescending(item => personId == Npcs.Zhou && item.Id == "oldmarket_visit" ? 2 : item.Interest != null ? 1 : 0);
                 var filtered = ordered.ToArray();
-                var items = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
-                var columns = Ui.Row(w.Content, 382, 12);
-                var list = Ui.Rect(columns, "InviteActivityList");
-                Ui.Size(list, 556);
+                int pages = Math.Max(1, (filtered.Length + pageSize - 1) / pageSize);
+                const float split = .51f, halfGap = 6f, pagerHeight = 38f;
+                const float detailInset = 14f, detailActionHeight = 44f;
+                var columns = Ui.Size(Ui.Rect(w.Content, "InviteActivityColumns"), -1, 382);
+                var left = Ui.Rect(columns, "InviteActivityPicker").Anchor(0, 0, split, 1, 0, 0, halfGap, 0);
+                var list = Ui.Rect(left, "InviteActivityList").Anchor(0, 0, 1, 1, 0, pagerHeight + 6, 0, 0);
                 Ui.VList(list, 5, 0);
-                if (items.Length == 0)
-                {
-                    Line(list, GameText.Translate("没有符合筛选条件的活动。"), 18, Ui.Dim);
-                    return;
-                }
-                int selectedIndex = Array.FindIndex(items, item => item.Id == selectedId);
-                var selected = items[Math.Max(0, selectedIndex)];
-                foreach (var item in items)
-                {
-                    string liked = item.Interest == null ? "" : "  <color=#80551F>· " + GameText.Translate("对方喜欢") + "</color>";
-                    var button = Ui.Size(Ui.Button(list, $"<b>{item.Title}</b>{liked}\n{ActivityDescriptionText(item.Info)}", () =>
-                    { selectedId = item.Id; w.Rebuild(); }, 17, Ui.SelectedButton(selected.Id == item.Id)), -1, 59);
-                    AddVenueButtonIcon(button, item.Activity, null, 42);
-                    button.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
-                    button.name = "CityActivityOffer_" + item.Id;
-                }
-                int pages = (filtered.Length + pageSize - 1) / pageSize;
-                if (pages > 1)
-                {
-                    var pager = Ui.Row(list, 38);
-                    Ui.Size(Ui.Button(pager, GameText.Translate("上一页"), () => { page--; selectedId = null; w.Rebuild(); }, 16, interactable: page > 0), 95);
-                    Ui.Size(Ui.Label(pager, $"{page + 1} / {pages}", 16, TextAnchor.MiddleCenter), -1, 38, 1);
-                    Ui.Size(Ui.Button(pager, GameText.Translate("下一页"), () => { page++; selectedId = null; w.Rebuild(); }, 16, interactable: page + 1 < pages), 95);
-                }
+                var pager = Ui.Row(left, pagerHeight).Anchor(0, 0, 1, 0, 0, 0, 0, -pagerHeight);
+                pager.gameObject.SetActive(pages > 1);
+                var previous = Ui.Size(Ui.Button(pager, GameText.Translate("上一页"), null, 16), 95, pagerHeight);
+                previous.name = "InviteActivityPreviousPage";
+                var pageNumber = Ui.Size(Ui.Label(pager, "", 16, TextAnchor.MiddleCenter), 0, pagerHeight, 1);
+                var next = Ui.Size(Ui.Button(pager, GameText.Translate("下一页"), null, 16), 95, pagerHeight);
+                next.name = "InviteActivityNextPage";
 
-                var detail = Ui.Size(Ui.Panel(columns, "InviteActivityDetails", Ui.PanelBg2), -1, -1, 1).rectTransform;
-                Ui.VList(detail, 8, 14);
-                Line(detail, selected.Title, 24, Ui.Accent);
-                Para(detail, selected.Info, 17, Ui.Dim);
-                string description = GameText.Translate(selected.Activity?.MidText ?? "邀请对方参加同一场比赛。");
-                Para(detail, description, 18, Ui.Dim);
-                if (selected.Interest != null) Para(detail, GameText.Format("{0}喜欢 · {1}", name, GameText.Translate(selected.Interest)), 16, Ui.Accent);
-                var benefits = InvitationAttributes.Select(entry =>
+                var detail = Ui.Panel(columns, "InviteActivityDetails", Ui.PanelBg2).rectTransform
+                    .Anchor(split, 0, 1, 1, halfGap);
+                var body = Ui.Scroll(detail);
+                var scroll = body.parent.parent.GetComponent<ScrollRect>();
+                ((RectTransform)scroll.transform).Anchor(0, 0, 1, 1, detailInset, detailInset + detailActionHeight + 8, detailInset, detailInset);
+                var bodyLayout = body.GetComponent<VerticalLayoutGroup>();
+                bodyLayout.spacing = 8;
+                bodyLayout.padding = new RectOffset();
+                var action = Ui.Button(detail, "", () =>
                 {
-                    var values = selected.Services.Select(entry.Value).DefaultIfEmpty().ToArray();
-                    int low = values.Min(), high = values.Max();
-                    if (high <= 0) return null;
-                    string change = low == high ? $"+{high}" : low > 0 ? $"+{low}～{high}" : GameText.Format("最高 +{0}", high);
-                    return Ui.Emphasize(GameText.Translate(entry.Label) + " " + change, Ui.Good);
-                }).Where(value => value != null).ToArray();
-                if (benefits.Length > 0) Para(detail, string.Join("　", benefits), 17, Ui.Dim);
-                if (selected.Services.Length > 1) Para(detail, GameText.Translate("效果随到场选择的服务而变化。"), 15, Ui.Dim);
-                Ui.Size(Ui.Button(detail, GameText.Translate(selected.Activity == null ? "选赛场和场次 ›" : "选时间 ›"), () =>
-                {
-                    if (selected.Activity != null) { OpenCityActivityOffer(selected.Id, personId); return; }
+                    if (selectedId == null) return;
+                    if (selectedId != "racing") { OpenCityActivityOffer(selectedId, personId); return; }
                     choosingRace = true;
                     w.ResetScrollOnRebuild = true;
                     w.Rebuild();
-                }, 19, Ui.ButtonHot), -1, 44);
+                }, 19, Ui.ButtonHot);
+                action.name = "InviteActivityChooseTime";
+                ((RectTransform)action.transform).Anchor(0, 0, 1, 0, detailInset, detailInset, detailInset, -detailInset - detailActionHeight);
+                var actionCaption = action.GetComponentInChildren<Text>();
+                previous.onClick.AddListener(() => TurnPage(-1));
+                next.onClick.AddListener(() => TurnPage(1));
+                ShowPage();
+
+                void TurnPage(int direction)
+                {
+                    int target = Mathf.Clamp(page + direction, 0, pages - 1);
+                    if (target == page) return;
+                    page = target;
+                    selectedId = null;
+                    ShowPage();
+                }
+
+                void ShowPage()
+                {
+                    page = Mathf.Clamp(page, 0, pages - 1);
+                    previous.interactable = page > 0;
+                    next.interactable = page + 1 < pages;
+                    pageNumber.text = $"{page + 1} / {pages}";
+                    Ui.Clear(list);
+                    Ui.Clear(body);
+                    scroll.StopMovement();
+                    body.anchoredPosition = Vector2.zero;
+
+                    var items = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
+                    action.gameObject.SetActive(items.Length > 0);
+                    if (items.Length == 0)
+                    {
+                        selectedId = null;
+                        Line(list, GameText.Translate("没有符合筛选条件的活动。"), 18, Ui.Dim);
+                        return;
+                    }
+
+                    int selectedIndex = Array.FindIndex(items, item => item.Id == selectedId);
+                    var selected = items[Math.Max(0, selectedIndex)];
+                    selectedId = selected.Id;
+                    foreach (var item in items)
+                    {
+                        string liked = item.Interest == null ? "" : "  <color=#80551F>· " + GameText.Translate("对方喜欢") + "</color>";
+                        var button = Ui.Size(Ui.Button(list, $"<b>{item.Title}</b>{liked}\n{ActivityDescriptionText(item.Info)}", () =>
+                        {
+                            if (selectedId == item.Id) return;
+                            selectedId = item.Id;
+                            ShowPage();
+                        }, 17, Ui.SelectedButton(selected.Id == item.Id)), -1, 59);
+                        AddVenueButtonIcon(button, item.Activity, null, 42);
+                        button.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
+                        button.name = "CityActivityOffer_" + item.Id;
+                    }
+
+                    Para(body, selected.Title, 24, Ui.Accent).fontStyle = FontStyle.Bold;
+                    Para(body, selected.Info, 17, Ui.Dim);
+                    Para(body, GameText.Translate(selected.Activity?.MidText ?? "邀请对方参加同一场比赛。"), 18, Ui.Dim);
+                    if (selected.Interest != null) Para(body, GameText.Format("{0}喜欢 · {1}", name, GameText.Translate(selected.Interest)), 16, Ui.Accent);
+                    var benefits = InvitationAttributes.Select(entry =>
+                    {
+                        var values = selected.Services.Select(entry.Value).DefaultIfEmpty().ToArray();
+                        int low = values.Min(), high = values.Max();
+                        if (high <= 0) return null;
+                        string change = low == high ? $"+{high}" : low > 0 ? $"+{low}～{high}" : GameText.Format("最高 +{0}", high);
+                        return Ui.Emphasize(GameText.Translate(entry.Label) + " " + change, Ui.Good);
+                    }).Where(value => value != null).ToArray();
+                    if (benefits.Length > 0) Para(body, string.Join("　", benefits), 17, Ui.Dim);
+                    if (selected.Services.Length > 1) Para(body, GameText.Translate("效果随到场选择的服务而变化。"), 15, Ui.Dim);
+                    actionCaption.text = GameText.Translate(selected.Activity == null ? "选赛场和场次 ›" : "选时间 ›");
+                }
             });
         }
 
@@ -568,29 +617,33 @@ namespace PCShopSell.Game.UI
             long proposed = S.SuggestCityActivityStart(definitionId, personId); bool approveEmployee = false;
             OpenWindow(GameText.Format("安排：{0}", GameText.Translate(def.Name)), 950, 770, w =>
             {
-                if (!S.City.HasPlace(def.VenueId)) { Line(w.Content, GameText.Translate("实际场所暂不可用。"), 18, Ui.Warn); return; }
+                w.Content.GetComponent<VerticalLayoutGroup>().enabled = false;
+                var body = Ui.Scroll(w.Content);
+                ((RectTransform)body.parent.parent).Anchor(0, 0, 1, 1, 14, 70, 14, 12);
+                body.GetComponent<VerticalLayoutGroup>().spacing = 8;
+                if (!S.City.HasPlace(def.VenueId)) { Line(body, GameText.Translate("实际场所暂不可用。"), 18, Ui.Warn); return; }
                 // Always choose a future quarter-hour; crossing midnight also advances the date.
                 long earliestStart=(S.Clock.Now.TotalMinutes/15+1)*15;
                 proposed=Math.Max((proposed+14)/15*15,earliestStart);
                 var venue = S.City.GetPlace(def.VenueId);
-                Line(w.Content, LocalizedPlaceTitle(venue.Id) + " · " + GameText.Translate(S.City.StreetName(venue.StreetId)) + " · " + CityPlaceHours(venue), 20, Ui.Accent);
-                Line(w.Content, GameText.Format("{0} 分钟 · 参考价 {1}", def.Minutes, GameText.Translate(S.VenuePriceRange(def))), 18);
+                Line(body, LocalizedPlaceTitle(venue.Id) + " · " + GameText.Translate(S.City.StreetName(venue.StreetId)) + " · " + CityPlaceHours(venue), 20, Ui.Accent);
+                Line(body, GameText.Format("{0} 分钟 · 参考价 {1}", def.Minutes, GameText.Translate(S.VenuePriceRange(def))), 18);
                 int journey = S.CityTravelMinutes(venue);
-                Line(w.Content, journey >= int.MaxValue / 8 ? GameText.Translate("当前路线不可达") : GameText.Format("路程约 {0} · 到场后付费", Ui.Emphasize(GameText.Format("{0} 分钟", journey))), 16, Ui.Dim);
-                var date=Ui.Row(w.Content,42,8);Ui.Size(Ui.Label(date,GameText.Translate("日期"),18),65);
+                Line(body, journey >= int.MaxValue / 8 ? GameText.Translate("当前路线不可达") : GameText.Format("路程约 {0} · 到场后付费", Ui.Emphasize(GameText.Format("{0} 分钟", journey))), 16, Ui.Dim);
+                var date=Ui.Row(body,42,8);Ui.Size(Ui.Label(date,GameText.Translate("日期"),18),65);
                 int today=(int)(earliestStart/1440);
                 int days=Math.Max(36,(int)(proposed/1440)-today+1);
                 Ui.Size(Ui.Choice(date,Enumerable.Range(0,days).Select(offset => GameText.Translate(S.DescribeDay(today + offset)) + " · " + LocalizedDate(new GameDate(today + offset))),(int)(proposed/1440)-today,value=>{proposed=(long)(today+value)*1440+proposed%1440;w.RequestRebuild();}),-1,42,1);
-                ClockSelector(w.Content,GameText.Translate("开始"),(int)(proposed%1440),value=>{proposed=proposed/1440*1440+value;w.RequestRebuild();},
+                ClockSelector(body,GameText.Translate("开始"),(int)(proposed%1440),value=>{proposed=proposed/1440*1440+value;w.RequestRebuild();},
                     proposed/1440==earliestStart/1440?(int)(earliestStart%1440):0);
-                Ui.Size(Ui.Button(w.Content,GameText.Translate("推荐可赴约时间"),()=>{proposed=S.SuggestCityActivityStart(definitionId,personId);w.Rebuild();},17),-1,40);
-                PersonSummary(w.Content, personId, GameText.Translate(S.CityPerson(personId)?.Name ?? "朋友"), GameText.Translate("约定时间前后 1 小时内到场"));
+                Ui.Size(Ui.Button(body,GameText.Translate("推荐可赴约时间"),()=>{proposed=S.SuggestCityActivityStart(definitionId,personId);w.Rebuild();},17),-1,40);
+                PersonSummary(body, personId, GameText.Translate(S.CityPerson(personId)?.Name ?? "朋友"), GameText.Translate("约定时间前后 1 小时内到场"));
                 bool employee = S.Employees.Any(e => S.PersonIdOf(e.Person) == personId);
-                if (employee) Ui.Size(Ui.Button(w.Content, GameText.Translate(approveEmployee ? "✓ 已批准所选员工在活动出发/参加期间离岗" : "明确批准所选员工在活动出发/参加期间离岗"), () => { approveEmployee = !approveEmployee; w.Rebuild(); }, 18, Ui.SelectedButton(approveEmployee)), -1, 48);
-                if (employee) Para(w.Content, GameText.Translate("受邀员工出发后将暂时离岗。"), 16, Ui.Warn);
+                if (employee) Ui.Size(Ui.Button(body, GameText.Translate(approveEmployee ? "✓ 已批准所选员工在活动出发/参加期间离岗" : "明确批准所选员工在活动出发/参加期间离岗"), () => { approveEmployee = !approveEmployee; w.Rebuild(); }, 18, Ui.SelectedButton(approveEmployee)), -1, 48);
+                if (employee) Para(body, GameText.Translate("受邀员工出发后将暂时离岗。"), 16, Ui.Warn);
                 string blocker = S.CityActivityInvitationBlocker(def.Id, personId, proposed, approveEmployee, GameText.Render);
-                if (blocker != null) Ui.Notice(w.Content, GameText.Translate(blocker));
-                var actions = Ui.Row(w.Content, 48, 8);
+                if (blocker != null) Ui.Notice(body, GameText.Translate(blocker));
+                var actions = Ui.Row(w.Content, 48, 8).Anchor(0, 0, 1, 0, 14, 12, 14, -60);
                 void ConfirmSchedule()
                 {
                     long start = proposed; bool approval = approveEmployee;
@@ -608,14 +661,12 @@ namespace PCShopSell.Game.UI
                     });
                 }
                 Ui.Size(Ui.Button(actions, GameText.Translate("确认邀约，加入日程"), () => ConfirmSchedule(), 19, Ui.ButtonHot, blocker == null), -1, 48, 1);
-            }, fitContent: true);
+            }, scrollContent: false);
         }
 
         private readonly HashSet<string> _openCityActivitySettlements = new HashSet<string>();
 
-        public void OpenCityActivitySettlement(string activityId) => OpenCityActivitySettlement(activityId, null);
-
-        private void OpenCityActivitySettlement(string activityId, Action onComplete, string returnLabel = null)
+        public void OpenCityActivitySettlement(string activityId)
         {
             if (OpeningMealRestricted || activityId == _deferredActivitySettlementId) return;
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
@@ -631,7 +682,9 @@ namespace PCShopSell.Game.UI
             int choice = Math.Max(0, activity.ServiceChoice);
             string service = GameText.Render(GameSession.VenueServiceName(definition, choice), GameSession.VenueServiceNameCopy(definition));
             EventCgFrame illustration = null;
-            if (activity.State == CityActivityPhase.Completed && activity.MealApplied
+            if (activity.State == CityActivityPhase.Completed && activity.DefinitionId == GameSession.SignHelpActivityId)
+                illustration = SignHelpScene();
+            else if (activity.State == CityActivityPhase.Completed && activity.MealApplied
                 && activity.HostId != null && activity.Participants.Any(p => p.PersonId == activity.HostId)
                 && (activity.SourceId?.StartsWith("friend_meal:", StringComparison.Ordinal) == true
                     || activity.SourceId?.StartsWith("classmate_help:", StringComparison.Ordinal) == true))
@@ -727,15 +780,17 @@ namespace PCShopSell.Game.UI
                 bool completed = activity.State == CityActivityPhase.Completed && !activity.HasPartialSettlement;
                 string status = activity.HasPartialSettlement ? "已提前结算"
                     : completed && !solo ? "已记入人脉记录" : GameSession.CityPhaseText(activity.State);
-                bool hasFarewell = S.PendingCommunityActivityClue(activity.Id) >= 0
-                    || !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
-                string doneLabel = hasFarewell ? "继续交谈" : returnLabel ?? (solo ? "完成" : "收好这段回忆");
+                bool storyContinues = S.PendingCommunityActivityClue(activity.Id) >= 0;
+                string doneLabel = storyContinues ? "询问线索" : solo ? "完成" : "继续游戏";
                 BuildActivitySettlementFooter(w, status, completed, doneLabel, () =>
                 {
                     w.Close();
-                    if (hasFarewell) OpenActivityFarewell(activity, onComplete);
-                    else onComplete?.Invoke();
-                });
+                    if (storyContinues) OpenActivityFarewell(activity);
+                }, !storyContinues && HasActivityFarewell(activity) ? () =>
+                {
+                    w.Close();
+                    OpenActivityFarewell(activity);
+                } : null);
             }, () => _openCityActivitySettlements.Remove(activityId));
         }
 
@@ -766,10 +821,13 @@ namespace PCShopSell.Game.UI
             return (memory, details);
         }
 
-        private static void BuildActivitySettlementFooter(Window w, string status, bool completed, string doneLabel, Action done)
+        private static void BuildActivitySettlementFooter(Window w, string status, bool completed, string doneLabel, Action done,
+            Action farewell = null)
         {
             var footer = Ui.Row(w.Content, 44, 10);
             Ui.Size(Ui.Label(footer, GameText.Translate(status), 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
+            if (farewell != null)
+                Ui.FitButtonWidth(Ui.Button(footer, GameText.Translate("和同行者道别"), farewell, 18), 44);
             Ui.Size(Ui.Button(footer, GameText.Translate(doneLabel), done, 18, Ui.ButtonHot), 200, 44);
         }
 
@@ -883,55 +941,59 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void OpenActivityFarewell(CityActivity activity, Action onClosed = null)
+        private static bool HasActivityFarewell(CityActivity activity) =>
+            !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
+
+        private void OpenActivityFarewell(CityActivity activity)
         {
             if (OpeningMealRestricted || S.IsGameOver) return;
             var session = S;
             int lead = session.PendingCommunityActivityClue(activity.Id);
             string leadId = lead < 0 ? null : GameSession.CommunityLeadPerson(lead);
-            var speakers = activity.FarewellRead ? Array.Empty<CityActivityParticipant>() : activity.Participants
-                .Where(p => p.PersonId != leadId && !string.IsNullOrWhiteSpace(p.FarewellLine)).ToArray();
-            string first = speakers.FirstOrDefault()?.PersonId ?? leadId;
-            if (first == null) return;
-
-            void ShowFarewell(TalkCtx ctx, int index)
+            var lines = activity.Participants
+                .Where(p => !activity.FarewellRead && p.PersonId != leadId && !string.IsNullOrWhiteSpace(p.FarewellLine))
+                .Select(p => (p.PersonId, Line: p.FarewellLine)).ToList();
+            if (lead >= 0)
             {
-                if (index < speakers.Length)
-                {
-                    var person = speakers[index];
-                    ctx.SpeakerId = person.PersonId;
-                    if (index + 1 < speakers.Length || lead >= 0)
-                        ctx.Continue(person.FarewellLine, () => ShowFarewell(ctx, index + 1));
-                    else
-                    {
-                        activity.FarewellRead = true;
-                        ctx.Show(person.FarewellLine);
-                    }
-                    return;
-                }
-
-                activity.FarewellRead = true;
-                ctx.SpeakerId = leadId;
                 string intro = lead switch
                 {
                     0 => "这一圈走得挺舒服。差点忘了，出门前你还问过我旧居街那页图。",
                     1 => "这顿饭吃得真踏实。对了，你问过的商业街那一页，我想起来放哪儿了。",
                     _ => "刚才挑的那件我很喜欢。你来这一趟还为了那张图吧？我知道该去哪里找。"
                 };
-                ctx.Continue(intro, () =>
+                lines.Add((leadId, GameText.Dialogue(intro) + "\n" + GameText.Dialogue(GameSession.CommunityLeadHint(lead))));
+            }
+            string first = leadId ?? lines.FirstOrDefault().PersonId;
+            if (first == null) return;
+
+            string text = lines.Count == 1 ? lines[0].Line : string.Join("\n\n", lines.Select(line =>
+                $"<b>{GameText.Translate(session.CityPerson(line.PersonId)?.Name ?? line.PersonId)}</b>\n{GameText.Dialogue(line.Line)}"));
+            void ShowFarewell(TalkCtx ctx)
+            {
+                if (lead < 0)
+                {
+                    activity.FarewellRead = true;
+                    ctx.Show(text);
+                    return;
+                }
+
+                ctx.Show(text, new TalkOpt { Label = "记下线索", Hot = true, Act = () =>
                 {
                     session.TakeCommunityActivityClue(activity.Id);
-                    ctx.Finish(GameSession.CommunityLeadHint(lead), "记下线索");
-                });
+                    activity.FarewellRead = true;
+                    ctx.W.Close();
+                } });
             }
 
-            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null, onClosed: onClosed,
-                start: ctx => ShowFarewell(ctx, 0));
+            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null,
+                start: ShowFarewell);
         }
 
         private void OpenCityActivityDetail(string activityId)
         {
             var running = S.RunningCityActivity;
+            if (running?.Id == activityId && running.DefinitionId == GameSession.SignHelpActivityId
+                && TryOpenSignHelp(S.CurrentPlace, activityId)) return;
             if (running?.Id == activityId && TryOpenAmusementRide(running)) return;
             if (running?.Id == activityId && TryOpenVenueActivityCg(running)) return;
             if (running?.Id == activityId && GameSession.IsOldMarketVisit(running))
@@ -1041,6 +1103,7 @@ namespace PCShopSell.Game.UI
                     string early = !here && why == null ? S.CityActivityEarlyDepartureHint(a) : null;
                     string action = signHelp ? here ? "打开帮忙页面" : "前往手机店"
                         : !here ? "前往赴约"
+                        : GameSession.IsCookTasting(a) ? "查看试吃预约"
                         : parkWalk && !a.ServiceConfirmed ? "选择散步路线"
                         : GameSession.IsOnsiteActivity(a) || a.ServiceConfirmed ? "打开现场预约" : "打开菜单 / 选择服务";
                     if (here && GameSession.IsAutomaticMeal(a))
@@ -1190,11 +1253,12 @@ namespace PCShopSell.Game.UI
             _cityActivityGo.interactable = !travelling && CityActivityMenuOrTravelBlocker(a.Id) == null && !_ctrl.Placing;
             Ui.SetButtonFill(_cityActivityGo, early && !here ? Ui.ButtonSecondary : Ui.ButtonHot);
             _cityActivityGo.GetComponentInChildren<Text>().text = GameText.Translate(travelling ? "正在前往"
+                : signHelp ? here ? "打开帮忙页面" : "前往手机店"
                 : running && GameSession.IsCookTasting(a) ? "继续新菜试吃"
                 : running && GameSession.IsManualPlayActivity(a) ? "继续活动"
-                : signHelp ? here ? "打开帮忙页面" : "前往手机店"
                 : raceAid ? here ? "继续陪诊" : "前往医院"
-                : here ? onsite ? "进入现场" : a.ServiceConfirmed && !running ? "查看现场预约" : parkWalk ? "选择散步路线" : "打开菜单 / 服务" : "前往赴约");
+                : here ? onsite ? "进入现场" : GameSession.IsCookTasting(a) ? "查看试吃预约"
+                    : a.ServiceConfirmed && !running ? "查看现场预约" : parkWalk ? "选择散步路线" : "打开菜单 / 服务" : "前往赴约");
             if (signHelp && a.State == CityActivityPhase.Running) _cityActivityDetails.GetComponentInChildren<Text>().text = GameText.Translate("帮忙进度");
             string phase = GameText.Translate(travelling ? "正在赴约" : GameSession.CityPhaseText(a.State));
             bool manual = GameSession.IsManualPlayActivity(a);

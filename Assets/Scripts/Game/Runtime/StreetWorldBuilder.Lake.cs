@@ -548,7 +548,7 @@ namespace PCShopSell.Game.Runtime
                 Prims.Box(gate,"ClosedBarrier",new Vector3(0,1.1f,0),new Vector3(10,.5f,.35f),Mats.Lit(ArtDirection.Clay),true);
                 for(int i=-4;i<=4;i++)Prims.Box(gate,"BarrierStripe",new Vector3(i,1.1f,-.19f),new Vector3(.4f,.5f,.03f),Mats.Lit(ArtDirection.Cream));
                 Prims.Box(gate,"BridgeSign",new Vector3(0,3.4f,0),new Vector3(10,1.5f,.3f),Mats.Lit(ArtDirection.Ink));
-                Prims.SignText(gate,() => GameText.Format("{0} · 暂未开放",GameText.Translate(bridge.name)),new Vector3(0,3.4f,-.18f),9.5f,1.2f,ArtDirection.Cream);
+                Prims.FormattedSignText(gate,"{0} · 暂未开放",bridge.name,new Vector3(0,3.4f,-.18f),9.5f,1.2f,ArtDirection.Cream);
             }
             var reflections=new LakesideReflections(root,LakeWaterLevel);
             foreach(var part in root.GetComponentsInChildren<MeshRenderer>())

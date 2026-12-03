@@ -233,7 +233,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void HudUsesOneFunctionRowAndKeepsSystemButtonsAboveIt()
+        public void HudScalesStatusAndFunctionRowsTogether()
         {
             using var rig = new Rig();
             var top = (RectTransform)rig.Components<Transform>().Single(t => t.name == "TopBar");
@@ -275,30 +275,45 @@ namespace PCShopSell.Tests
             {
                 var corners = new Vector3[4];
                 target.GetWorldCorners(corners);
-                Vector3 min = top.InverseTransformPoint(corners[0]);
-                Vector3 max = top.InverseTransformPoint(corners[2]);
+                Vector3 min = viewport.InverseTransformPoint(corners[0]);
+                Vector3 max = viewport.InverseTransformPoint(corners[2]);
                 return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
             }
 
-            foreach (int width in new[] { 1920, 1280, 1024 })
+            const int referenceWidth = 2352;
+            float referenceMenuWidth = 0;
+            float referencePriceWidth = 0;
+            foreach (int width in new[] { referenceWidth, 2016, 1920, 1280, 1024, 2560 })
             {
                 viewport.sizeDelta = new Vector2(width, 1080);
-                rig.Call("FitHudTopRow");
+                rig.Call("FitHudLayout");
                 LayoutRebuilder.ForceRebuildLayoutImmediate(row);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(statusRow);
-                bool stacked = width < 1440;
-                Assert.AreEqual(stacked ? 84 : 54, top.rect.height, .1);
-                if (stacked) Assert.That(Bounds(timeControls).yMin, Is.GreaterThanOrEqualTo(Bounds(menu).yMax));
-                else Assert.That(Bounds(timeControls).xMax, Is.LessThanOrEqualTo(Bounds(menu).xMin));
                 LayoutRebuilder.ForceRebuildLayoutImmediate(shortcuts);
+                float scale = Mathf.Min(1f, (float)width / referenceWidth);
+                Rect topRect = Bounds(top);
                 Rect menuRect = Bounds(menu);
-                Assert.LessOrEqual(menuRect.xMax, top.rect.xMax);
-                Assert.That(menuRect.yMin, Is.GreaterThanOrEqualTo(top.rect.yMin));
-                Assert.That(menuRect.yMax, Is.LessThanOrEqualTo(top.rect.yMax));
-                Assert.That(Bounds(price).yMax, Is.LessThan(top.rect.yMin));
+                Rect priceRect = Bounds(price);
+                if (width == referenceWidth)
+                {
+                    referenceMenuWidth = menuRect.width;
+                    referencePriceWidth = priceRect.width;
+                }
+                Assert.AreEqual(58 * scale, topRect.height, .1);
+                Assert.AreEqual(referenceMenuWidth * scale, menuRect.width, .1);
+                Assert.AreEqual(referencePriceWidth * scale, priceRect.width, .1);
+                Assert.That(topRect.xMin, Is.GreaterThan(viewport.rect.xMin));
+                Assert.That(topRect.xMax, Is.LessThan(viewport.rect.xMax));
+                Assert.AreEqual(Bounds(timeControls).center.y, menuRect.center.y, .1);
+                Assert.That(Bounds(timeControls).xMax, Is.LessThan(menuRect.xMin));
+                Assert.That(menuRect.xMax, Is.LessThanOrEqualTo(topRect.xMax));
+                Assert.That(menuRect.yMin, Is.GreaterThanOrEqualTo(topRect.yMin));
+                Assert.That(menuRect.yMax, Is.LessThanOrEqualTo(topRect.yMax));
+                Assert.AreEqual(4 * scale, topRect.yMin - Bounds(shortcuts).yMax, .1);
+                Assert.That(priceRect.yMax, Is.LessThan(topRect.yMin));
                 foreach (Button button in functions.GetComponentsInChildren<Button>())
                 {
-                    Assert.AreEqual(Bounds(price).center.y, Bounds((RectTransform)button.transform).center.y, .1);
+                    Assert.AreEqual(priceRect.center.y, Bounds((RectTransform)button.transform).center.y, .1);
                     Assert.That(Bounds((RectTransform)button.transform).xMax, Is.LessThanOrEqualTo(Bounds(shortcuts).xMax));
                 }
 
@@ -415,7 +430,7 @@ namespace PCShopSell.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void MealCgOpensOneSettlementBeforeReturningToTheRestaurant(bool withLin)
+        public void MealCgOpensOneSettlementAndLeavesThePlayerInControl(bool withLin)
         {
             using var rig = new Rig(DistrictProgressionTests.Make());
             const string restaurant = "life_restaurant";
@@ -461,13 +476,58 @@ namespace PCShopSell.Tests
                 StringAssert.Contains("林远航", rig.Text);
                 StringAssert.Contains("关系变化", rig.Text);
                 Assert.IsFalse(rig.Components<Text>().Any(t => t.name == "DialogueReplyText"));
-                rig.ClickCaption("继续交谈");
+                rig.ClickCaption("和同行者道别");
                 Assert.NotNull(rig.Components<Text>().SingleOrDefault(t => t.name == "DialogueReplyText"));
                 rig.ClickCaption("结束对话");
             }
-            else rig.ClickCaption("返回餐厅");
+            else rig.ClickCaption("完成");
             Assert.IsFalse(rig.Components<Transform>().Any(item => item.name == settlement));
+            Assert.False(rig.Ui.AnyModalOpen);
+            Assert.AreEqual(restaurant, rig.S.CurrentPlace?.Id);
+            Assert.IsFalse(rig.Components<Button>().Any(button => button.GetComponentInChildren<Text>()?.text == "点这份餐"));
+            rig.Ui.OpenCityVenue(rig.S.CurrentPlace);
             Assert.IsTrue(rig.Components<Button>().Any(button => button.GetComponentInChildren<Text>()?.text == "点这份餐"));
+        }
+
+        [Test]
+        public void TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu()
+        {
+            using var rig = new Rig(DistrictProgressionTests.Make());
+            var session = rig.S;
+            session.Meet("res_cook", 20);
+            session.RaiseEvent("act_dinner_cook");
+            Assert.AreEqual("act_dinner_cook", session.PendingEvent?.Id);
+            Assert.True(session.ResolveEvent(0));
+            var appointment = session.CityActivities.Single(a => a.DefinitionId == "social_44");
+            var venue = session.City.GetPlace(appointment.VenueId);
+            long early = appointment.ScheduledStart - GameSession.CityArrivalWindowMinutes - 1;
+            session.Clock.Restore(new GameDate((int)(early / 1440)), (int)(early % 1440));
+            session.ArriveAtNode(venue.NodeId);
+            typeof(GameSession).GetProperty("CurrentPlace").SetValue(session, venue);
+            rig.Ui.OnEnteredPlace(venue, appointment.Id);
+            Assert.False(rig.Ui.AnyModalOpen);
+
+            CityTestPeople.ApproachAppointment(session, appointment);
+            CityTestPeople.WaitForVenueStaff(session, appointment);
+            session.CityActivitySettled += rig.Ui.OpenCityActivitySettlement;
+            rig.Ui.OnEnteredPlace(venue, appointment.Id);
+            rig.ClickCaption("入座试吃");
+            for (int dish = 0; dish < GameSession.CookTastingDishes.Count; dish++)
+            {
+                rig.Button("CookTastingTaste").onClick.Invoke();
+                rig.Button($"CookTastingReview_{dish}_0").onClick.Invoke();
+                StringAssert.Contains(GameSession.CookTastingDishes[dish].Replies[0], rig.Text);
+                Assert.False(rig.Components<Text>().Any(label => label.name == "DialogueReplyText"));
+                if (dish + 1 < GameSession.CookTastingDishes.Count)
+                    rig.Button("ServeNextCookTastingDish").onClick.Invoke();
+            }
+            rig.Button("FinishCookTasting").onClick.Invoke();
+            Assert.AreEqual(CityActivityPhase.Completed, appointment.State);
+            Assert.AreEqual(1, rig.Components<Transform>().Count(t => t.name == "Window_相处结算"));
+            rig.ClickCaption("继续游戏");
+            Assert.False(rig.Ui.AnyModalOpen);
+            Assert.AreSame(venue, session.CurrentPlace);
+            Assert.False(rig.Components<Button>().Any(button => button.GetComponentInChildren<Text>()?.text == "点这份餐"));
         }
 
         [Test]
@@ -532,6 +592,7 @@ namespace PCShopSell.Tests
             var session = rig.S;
             rig.Ui.QuestPopups = false;
             session.Flags.Add("tutorial:issued:second_shop");
+            session.Flags.Add("tutorial:second_shop");
             session.Flags.Add("tutorial:third_shop");
             session.Flags.Add("tutorial:issued:venue_sponsorship");
             Assert.True(session.OpeningGuidesFinished);
@@ -643,6 +704,28 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void QuestJournalCanOpenParallelTasksAndCompletedGuides()
+        {
+            using var world = DistrictProgressionTests.Make();
+            using var rig = new Rig(new GameSession(world.City, 7, Money.FromYuan(99_999), world.Clock.Now));
+            rig.Ui.QuestPopups = false;
+            foreach (var quest in Quests.All.TakeWhile(q => q.Id != "racing_enrollment"))
+                rig.S.Flags.Add("tutorial:" + quest.Id);
+
+            rig.Ui.OpenQuests();
+            rig.Button("QuestJournal_three_shop_sponsorships").onClick.Invoke();
+            StringAssert.Contains("由 3 家不同门店各赞助", rig.Text);
+            Assert.AreEqual("racing_enrollment", rig.S.CurrentQuest()?.Id);
+
+            rig.Button("QuestJournalHistory").onClick.Invoke();
+            rig.Button("QuestJournal_venue_sponsorship").onClick.Invoke();
+            StringAssert.Contains("到街坊餐厅与杜建川交谈", rig.Text);
+            Assert.False(rig.Components<Button>().Any(b => b.name == "QuestJournal_racing_enrollment"));
+            rig.Button("QuestJournalActive").onClick.Invoke();
+            Assert.NotNull(rig.Button("QuestJournal_racing_enrollment"));
+        }
+
+        [Test]
         public void RacingQuestAndMenuOnlyOfferTravelWhenEligibleAndGarageShowsRegistrationFirst()
         {
             using var world = DistrictProgressionTests.Make();
@@ -655,7 +738,7 @@ namespace PCShopSell.Tests
 
             Transform CheckQuest()
             {
-                var window = rig.Components<Transform>().Single(t => t.name == "Window_当前任务");
+                var window = rig.Components<Transform>().Single(t => t.name == "Window_任务");
                 string text = string.Join("\n", window.GetComponentsInChildren<Text>().Select(label => label.text));
                 StringAssert.Contains("当前任务", text);
                 StringAssert.Contains("办理赛车登记", text);
@@ -882,11 +965,19 @@ namespace PCShopSell.Tests
             AssertAdjacent(shelves);
             AssertAdjacent(fridges);
             AssertAdjacent("aircon", "aircon_large");
-            r.Button("ShopTab_facility_电器").onClick.Invoke();
-            AssertAdjacent(fridges);
-            r.Button("ShopTab_facility_非电器").onClick.Invoke();
+            r.Button("ShopTab_家里").onClick.Invoke();
+            r.Button("ShopTab_purpose_睡眠").onClick.Invoke();
+            var sleep = r.Components<InputField>().Where(input => input.name.StartsWith(fieldPrefix)).Select(input => input.name).ToArray();
+            Assert.That(sleep[0], Is.EqualTo(fieldPrefix + "bed_good"));
+            Assert.That(sleep, Does.Contain(fieldPrefix + FurnitureCatalog.Curtain));
+            Assert.That(sleep, Does.Not.Contain(fieldPrefix + FurnitureCatalog.Shelf));
+            r.Button("ShopTab_" + RetailShopTypes.Name(PetShopCatalog.ShopKind)).onClick.Invoke();
             AssertAdjacent(shelves);
-            r.Button("ShopTab_facility_全部").onClick.Invoke();
+            var search = r.Components<InputField>().Single(input => input.name == "StoreProductSearch");
+            search.text = "重型货架";
+            CollectionAssert.AreEqual(new[] { fieldPrefix + FurnitureCatalog.RackHeavy },
+                r.Components<InputField>().Where(input => input.name.StartsWith(fieldPrefix)).Select(input => input.name).ToArray());
+            search.text = "";
             foreach (var kind in FurnitureShops.AllKinds)
             {
                 r.Button("ShopTab_" + RetailShopTypes.Name(kind)).onClick.Invoke();
@@ -899,6 +990,21 @@ namespace PCShopSell.Tests
                     AssertAdjacent(PetShopCatalog.ToyFixture(true, 0), PetShopCatalog.ToyFixture(true, 1), PetShopCatalog.ToyFixture(true, 2));
                 }
             }
+        }
+
+        [Test]
+        public void FurniturePurposeFollowsPlacementAndOpeningRequirements()
+        {
+            var beds = FurnitureCatalog.Get("bed_good");
+            var fridge = FurnitureCatalog.Get(FurnitureCatalog.FridgeSmall);
+            Assert.True(FurnitureFunctions.Of(beds, null).HasFlag(FurnitureFunction.Sleep));
+            Assert.True(FurnitureFunctions.Of(fridge, null).HasFlag(FurnitureFunction.Fridge));
+            Assert.True(FurnitureFunctions.Of(fridge, "restaurant").HasFlag(FurnitureFunction.Opening));
+            Assert.True(FurnitureFunctions.AtHome(fridge));
+            Assert.True(FurnitureFunctions.InShop(fridge, "restaurant"));
+            foreach (var item in FurnitureCatalog.Purchasable(false).Concat(FurnitureCatalog.Purchasable(true)))
+                Assert.True(FurnitureFunctions.Of(item, null) != FurnitureFunction.None
+                    || FurnitureShops.AllKinds.Any(kind => FurnitureFunctions.Of(item, kind) != FurnitureFunction.None), item.Id);
         }
 
         [Test]
@@ -1137,6 +1243,31 @@ namespace PCShopSell.Tests
                 Assert.True(r.Ui.CloseTopWindow());
                 Assert.False(r.S.Time.IsHeld);
             }
+        }
+
+        [Test]
+        public void CasualChatShowsTheWholeReplyAndKeepsTheNormalActions()
+        {
+            using var r = new Rig(DistrictProgressionTests.Make());
+            const string personId = "life_ming";
+            var person = r.S.CityPersonState(personId);
+            person.Route = null;
+            person.LocationPlaceId = r.S.CurrentPlace.Id;
+            r.S.Meet(personId, 10);
+            r.S.CasualConversation(personId, false, out _);
+            var story = r.S.CityPerson(personId).Stories[0];
+            r.Ui.OpenPersonDialogue(personId);
+
+            r.ClickCaption("聊一聊");
+
+            var reply = r.Components<Text>().Single(t => t.name == "DialogueReplyText").text;
+            StringAssert.Contains("\n\n" + story, reply);
+            Assert.False(r.Components<Button>().Any(b => b.name == "DialogueContinue"));
+            Assert.True(r.Button("DialogueEnd").interactable);
+            Assert.AreEqual(1, person.StoryChapter);
+
+            r.ClickCaption("聊一聊");
+            Assert.AreEqual(1, person.StoryChapter);
         }
 
         [Test]
@@ -2054,15 +2185,17 @@ namespace PCShopSell.Tests
             Assert.AreEqual(Ui.ButtonHot, action.image.color);
             Assert.AreEqual(Ui.FlatHotEdge, action.GetComponent<Outline>().effectColor);
             Assert.AreEqual(Color.white, action.GetComponentInChildren<Text>().color);
-            StringAssert.Contains("已备 0/4 项", rig.Ui.QuestTrackerText);
+            int required = GameSession.OpeningFurniture("restaurant").Length;
+            StringAssert.Contains($"已备 0/{required} 项", rig.Ui.QuestTrackerText);
+            StringAssert.Contains("还需购买 收银台、餐馆炒锅灶台", rig.Ui.QuestTrackerText);
 
             session.DebugGiveFurniture(FurnitureCatalog.ShopCounter, 1);
             rig.Ui.OpenQuestWindow();
             Canvas.ForceUpdateCanvases();
             Assert.AreEqual(Ui.ButtonHot, action.image.color, "任务卡的主操作不参与前台窗口的强调分配");
-            var guide = rig.Components<Transform>().Single(item => item.name == "Window_当前任务");
+            var guide = rig.Components<Transform>().Single(item => item.name == "Window_任务");
             string guideText = string.Join("\n", guide.GetComponentsInChildren<Text>().Select(item => item.text));
-            StringAssert.Contains("已备 1/4 项", guideText);
+            StringAssert.Contains($"已备 1/{required} 项", guideText);
             StringAssert.Contains("餐馆炒锅灶台", guideText);
             StringAssert.DoesNotContain("收银台", guideText);
             rig.Ui.CloseTopWindow();
@@ -2072,7 +2205,7 @@ namespace PCShopSell.Tests
             session.CurrentShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.ShopCounter });
             rig.Ui.DebugRefreshQuests();
             Assert.AreEqual("place", session.CurrentQuest().Id);
-            StringAssert.Contains("已摆 1/4 项", rig.Ui.QuestTrackerText);
+            StringAssert.Contains($"已摆 1/{required} 项", rig.Ui.QuestTrackerText);
             StringAssert.Contains("在店里摆放餐馆炒锅灶台", rig.Ui.QuestTrackerText);
             StringAssert.DoesNotContain("收银台", rig.Ui.QuestTrackerText);
             StringAssert.DoesNotContain("收银台", session.CurrentQuest().Hint);
@@ -2393,6 +2526,42 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void RenovationDefersDailyEventsAndPresentsQueuedWindowsOnceAfterExit()
+        {
+            using var rig = new Rig();
+            var placing = typeof(GameController).GetProperty(nameof(GameController.Placing));
+            placing.SetValue(rig.Controller, true);
+            rig.S.BeginLayoutHistory(true);
+            rig.S.Time.Hold();
+            rig.S.Clock.Restore(new GameDate(15), GameSession.EventMinutes.Last() - 1);
+            rig.S.EventsEnabled = true;
+            rig.S.AdvanceClock(1);
+            Assert.Null(rig.S.PendingEvent);
+            Assert.AreEqual(15, rig.S.CreateSave().deferredRandomEventDay);
+
+            rig.Ui.Popup("到货通知", "货已送到后仓。");
+            rig.S.EventRaised += rig.Ui.ShowEvent;
+            rig.S.RaiseEvent("wallet");
+            Assert.AreEqual("wallet", rig.S.PendingEvent?.Id);
+            rig.Call("ShowDeferredPlacementAnnouncement");
+            Assert.False(rig.Ui.AnyModalOpen);
+
+            placing.SetValue(rig.Controller, false);
+            rig.S.EndLayoutHistory();
+            rig.S.Time.Release();
+            rig.Call("ShowDeferredPlacementAnnouncement");
+            Assert.True(rig.Ui.AnyModalOpen);
+            StringAssert.DoesNotContain("货已送到后仓。", rig.Text);
+            rig.ClickCaption("留下现金");
+            Assert.Null(rig.S.PendingEvent);
+            rig.Call("ShowDeferredPlacementAnnouncement");
+            StringAssert.Contains("货已送到后仓。", rig.Text);
+            rig.Ui.CloseAllWindows();
+            rig.Call("ShowDeferredPlacementAnnouncement");
+            Assert.False(rig.Ui.AnyModalOpen);
+        }
+
+        [Test]
         public void WalletStationKeepsTimeRunningAndEnablesHandoffAfterWaiting()
         {
             using var r = new Rig();
@@ -2421,6 +2590,16 @@ namespace PCShopSell.Tests
             handoff.onClick.Invoke();
             Assert.That(r.S.WalletReturnStation, Is.Null);
             Assert.That(r.S.Time.IsHeld, Is.True);
+            using var loaded = GameSession.Load(r.S.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(r.S.CreateSave())));
+            Assert.AreEqual(station.Id, loaded.WalletReturns.Single().StationId);
+            r.Ui.CloseAllWindows();
+            r.Ui.QuestPopups = false;
+            r.Ui.OpenQuests();
+            Assert.False(r.Components<Button>().Any(button => button.name == "QuestJournal_event:wallet"));
+            r.Button("QuestJournalHistory").onClick.Invoke();
+            var wallet = r.Components<Button>().Single(button => button.name.StartsWith("QuestJournal_event:wallet:"));
+            wallet.onClick.Invoke();
+            StringAssert.Contains("钱包已交到服务台", r.Text);
         }
 
         [TestCase(false)]
@@ -2440,6 +2619,20 @@ namespace PCShopSell.Tests
             Assert.That(r.S.Trip?.TargetNode, Is.EqualTo(station.NodeId));
             Assert.That(r.S.CurrentPlace, Is.Not.EqualTo(station));
             Assert.That(r.S.WalletWaitLeft, Is.EqualTo(30));
+            r.Ui.CloseAllWindows();
+            r.Ui.QuestPopups = false;
+            r.Ui.DebugRefreshQuests();
+            StringAssert.Contains("归还钱包", r.Ui.QuestTrackerText);
+            r.Ui.OpenQuests();
+            Assert.NotNull(r.Button("QuestJournal_event:wallet"));
+            var original = r.S.CurrentQuest();
+            Assert.NotNull(original);
+            r.Button("QuestJournal_" + original.Id).onClick.Invoke();
+            r.Button("QuestJournalTrack").onClick.Invoke();
+            StringAssert.Contains(original.Title, r.Ui.QuestTrackerText);
+            r.Button("QuestJournal_event:wallet").onClick.Invoke();
+            r.Button("QuestJournalTrack").onClick.Invoke();
+            StringAssert.Contains("归还钱包", r.Ui.QuestTrackerText);
         }
 
         [Test]

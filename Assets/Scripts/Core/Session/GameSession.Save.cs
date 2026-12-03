@@ -15,7 +15,7 @@ namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
-        public bool CanSave => PendingEvent == null && !Racing && !FiveAsideInProgress && !IsTimeAdvancing;
+        public bool CanSave => PendingEvent == null && !Racing && !FiveAsideInProgress && !IsTimeAdvancing && !HospitalAdmissionPending;
 
         public SaveData CreateSave()
         {

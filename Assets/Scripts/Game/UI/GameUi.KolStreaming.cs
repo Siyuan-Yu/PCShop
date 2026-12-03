@@ -244,7 +244,7 @@ namespace PCShopSell.Game.UI
             var traffic = BrandCard(highlights, rival ? "基础客流加成（参考）" : "门店基础客流加成");
             Ui.Size(traffic, 0, 124, 1);
             Line(traffic, $"{before:0.0%} → {after:0.0%}", 22, Ui.Good);
-            Line(traffic, $"本场变化 {(after - before) * 100:+0.0;-0.0;0.0} 个百分点", 15, Ui.Dim);
+            Line(traffic, GameText.Format("本场变化 {0:+0.0;-0.0;0.0}%", (after - before) * 100), 15, Ui.Dim);
             Para(parent, rival ? "以该品牌的知名度和口碑折算，供参考。"
                 : "随品牌知名度和口碑持续生效。实际进店人数还受门店营业、地段等因素影响。", 16, Ui.Dim);
         }

@@ -298,41 +298,55 @@ namespace PCShopSell.Game.UI
             string Charm(string impact) => Skill("魅力", charm, impact);
             static string Skill(string name, int score, string impact) => $"<b>{GameText.Translate(name)} {score}</b> · {GameText.Translate(impact)}";
 
-            return role switch
+            var (duties, attributes) = role switch
             {
                 EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) =>
-                    (GameText.Translate("接待到场顾客"), GameText.Translate("到岗值守，维持场馆营业"), GameText.Translate("<b>出勤</b> · 按排班到岗")),
+                    (GameText.Translate("接待到场顾客"), GameText.Translate("<b>出勤</b> · 按排班到岗")),
                 EmployeeRole.Cashier =>
-                    (GameText.Translate("给顾客结账"), GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)), Dexterity("越高，结账越快")),
+                    (GameText.Translate("给顾客结账"), Dexterity("越高，结账越快")),
                 EmployeeRole.Assembler =>
-                    (GameText.Translate("组装订单电脑"), GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}", GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
+                    (GameText.Translate("组装订单电脑"),
                         GameText.Format("<b>动手能力 {0} · 智力 {1}</b>\n提高装机速度和普通整机售价\n<b>已装 {2} 台</b> · 经验缩短装机时间", employee.Dexterity, employee.Intelligence, employee.BuildsCompleted)),
                 EmployeeRole.Buyer =>
-                    (GameText.Translate("按计划外出进货"), GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),
-                        Intelligence("越高，进货折扣越大")),
+                    (GameText.Translate("按计划外出进货"), Intelligence("越高，进货折扣越大")),
                 EmployeeRole.Salesperson =>
-                    (GameText.Translate("向顾客推介商品"), GameText.Format("在店上班时，购买意愿个人加成 +{0:0.##} 个百分点", GameSession.EmployeeSalesBonus(employee) * 100),
-                        Charm("越高，顾客越愿意购买")),
+                    (GameText.Translate("向顾客推介商品"), Charm("越高，顾客越愿意购买")),
                 EmployeeRole.Chef =>
-                    (GameText.Translate("备料、下锅、出锅和清锅"), GameText.Format("每步厨房操作 {0} 分钟", GameSession.RestaurantEmployeeOperationMinutes(employee, role)), Dexterity("越高，厨房操作越快")),
+                    (GameText.Translate("备料、下锅、出锅和清锅"), Dexterity("越高，厨房操作越快")),
                 EmployeeRole.Waiter =>
-                    (GameText.Translate("上菜、桌边收款和收桌"), GameText.Format("每步服务 {0} 分钟 · 小费概率 {1:0.#%}（最高为菜价的 {2:0.#%}）", GameSession.RestaurantEmployeeOperationMinutes(employee, role), GameSession.WaiterTipChance(charm), GameSession.WaiterTipUpperRate(charm)),
-                        Dexterity("影响服务速度") + "\n" + Charm("影响小费概率和上限")),
+                    (GameText.Translate("上菜、桌边收款和收桌"), Dexterity("影响服务速度") + "\n" + Charm("影响小费概率和上限")),
                 EmployeeRole.Appraiser =>
-                    (GameText.Translate("判断成色并收购旧物"), GameText.Format("识别真实成色概率 {0:0.#%}", GameSession.AppraiserAccuracy(employee.Intelligence)), Intelligence("越高，鉴定越准")),
+                    (GameText.Translate("判断成色并收购旧物"), Intelligence("越高，鉴定越准")),
                 EmployeeRole.ModelPainter =>
-                    (GameText.Translate("在喷漆台处理客带模型"), GameText.Format("加工速度 ×{0:0.##} · 品质 {1:0.#}/10", GameSession.ModelPainterSpeed(employee), GameSession.ModelPainterQuality(employee)),
-                        Dexterity("同时提高加工速度和品质")),
+                    (GameText.Translate("在喷漆台处理客带模型"), Dexterity("同时提高加工速度和品质")),
                 EmployeeRole.Repairer =>
-                    (GameText.Translate("在二手修复台修复旧物"), GameText.Format("修复速度 ×{0:0.##} · 成功率 {1:0.#%}", GameSession.UsedRepairSpeed(employee), GameSession.UsedRepairSuccessChance(employee)),
-                        Dexterity("更影响修复速度") + "\n" + Intelligence("更影响修复成功率")),
+                    (GameText.Translate("在二手修复台修复旧物"), Dexterity("更影响修复速度") + "\n" + Intelligence("更影响修复成功率")),
                 EmployeeRole.PetKeeper =>
-                    (GameText.Translate("给宠物喂食、换水、清理和陪玩"), GameText.Format("最多照顾 {0} 只宠物 · 每只状态每天 +{1}", GameSession.PetsPerKeeper, GameSession.PetKeeperCareBonus(employee)),
+                    (GameText.Translate("给宠物喂食、换水、清理和陪玩"),
                         GameText.Format("<b>魅力 {0} · 动手能力 {1}</b>\n提高每日照料的状态加成", charm, employee.Dexterity)),
-                _ => (GameText.Translate("暂未分配工作"), GameText.Translate("待安排期间照常发薪"), null)
+                _ => (GameText.Translate("暂未分配工作"), null)
             };
+            return (duties, EmployeeRoleEffect(employee, role, shop), attributes);
         }
 
+        private string EmployeeRoleEffect(Employee employee, EmployeeRole role, OwnedShop shop) => role switch
+        {
+            EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) => GameText.Translate("到岗值守，维持场馆营业"),
+            EmployeeRole.Cashier => GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)),
+            EmployeeRole.Assembler => GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}",
+                GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
+            EmployeeRole.Buyer => GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),
+            EmployeeRole.Salesperson => GameText.Format("在店上班时，购买意愿个人加成 +{0:0.##}%", GameSession.EmployeeSalesBonus(employee) * 100),
+            EmployeeRole.Chef => GameText.Format("每步厨房操作 {0} 分钟", GameSession.RestaurantEmployeeOperationMinutes(employee, role)),
+            EmployeeRole.Waiter => GameText.Format("每步服务 {0} 分钟 · 小费概率 {1:0.#%}（最高为菜价的 {2:0.#%}）",
+                GameSession.RestaurantEmployeeOperationMinutes(employee, role), GameSession.WaiterTipChance(GameSession.EmployeeCharm(employee)),
+                GameSession.WaiterTipUpperRate(GameSession.EmployeeCharm(employee))),
+            EmployeeRole.Appraiser => GameText.Format("识别真实成色概率 {0:0.#%}", GameSession.AppraiserAccuracy(employee.Intelligence)),
+            EmployeeRole.ModelPainter => GameText.Format("加工速度 ×{0:0.##} · 品质 {1:0.#}/10", GameSession.ModelPainterSpeed(employee), GameSession.ModelPainterQuality(employee)),
+            EmployeeRole.Repairer => GameText.Format("修复速度 ×{0:0.##} · 成功率 {1:0.#%}", GameSession.UsedRepairSpeed(employee), GameSession.UsedRepairSuccessChance(employee)),
+            EmployeeRole.PetKeeper => GameText.Format("最多照顾 {0} 只宠物 · 每只状态每天 +{1}", GameSession.PetsPerKeeper, GameSession.PetKeeperCareBonus(employee)),
+            _ => GameText.Translate("待安排期间照常发薪")
+        };
 
 
     }

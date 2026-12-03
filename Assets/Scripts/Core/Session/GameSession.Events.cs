@@ -23,6 +23,14 @@ namespace PCShopSell.Core.Session
 
     public enum InvitationMode { Standard, More, DoNotDisturb }
 
+    [Serializable]
+    public sealed class WalletReturnRecord
+    {
+        public string StationId, OwnerId;
+        public long At;
+        public WalletReturnRecord Copy() => (WalletReturnRecord)MemberwiseClone();
+    }
+
     public sealed class EventCgFrame
     {
         public readonly string Background, PersonId, Caption;
@@ -82,6 +90,7 @@ namespace PCShopSell.Core.Session
         /// <summary>执行选择，返回结果文字。</summary>
         public Func<GameSession, string> Apply;
         internal Func<GameSession, EventCgResult> ApplyCg;
+        internal bool SuppressCashSummary;
     }
 
     public sealed class EventDef
@@ -141,7 +150,7 @@ namespace PCShopSell.Core.Session
 
         private bool TryRollDeferredDailyEvent()
         {
-            if (_deferredRandomEventDay == 0) return false;
+            if (_deferredRandomEventDay == 0 || CityIntent != null) return false;
             int day = _deferredRandomEventDay;
             _deferredRandomEventDay = 0;
             if (day != Clock.Today.TotalDays) return false;
@@ -157,7 +166,7 @@ namespace PCShopSell.Core.Session
             _randomEventDays.RemoveAll(d => day - d >= 7);
             if (_randomEventDays.Count(d => d == day) >= EventDayCap) return;
             if (_randomEventDays.Count >= EventWeekCap) return;
-            if (activityWasInProgress || CityActivityExclusive)
+            if (activityWasInProgress || CityActivityExclusive || IsWorking || InLayoutHistoryPlace || Trip != null || CityIntent != null)
             {
                 _deferredRandomEventDay = day;
                 return;
@@ -171,6 +180,7 @@ namespace PCShopSell.Core.Session
             bool invitationOnly = more && Random.Chance(.5);
 
             var eligible = new List<EventDef>();
+            int district = CurrentEventDistrict();
             bool raceEventsAvailable = RacingAccessBlocker == null;
             bool racingIntroComplete = raceEventsAvailable && RacingIntroduction == RacingIntroStep.Complete;
             foreach (EventDef def in EventCatalog.All)
@@ -181,6 +191,7 @@ namespace PCShopSell.Core.Session
                 if (def.MaxDay >= 0 && today.TotalDays > def.MaxDay) continue;
                 if (_eventLastDay.TryGetValue(def.Id, out int last) && today.TotalDays - last < def.CooldownDays) continue;
                 if (def.When != null && !def.When(this)) continue;
+                if (!DailyEventFitsLocation(def, district)) continue;
                 if (def.TriggerChance < 1 && !Random.Chance(def.TriggerChance)) continue;
                 eligible.Add(def);
             }
@@ -195,7 +206,7 @@ namespace PCShopSell.Core.Session
                 bool invitation = EventCatalog.IsIncomingInvitation(def);
                 if (invitationOnly && !invitation) return;
                 if (invitation && IncomingInvitations == InvitationMode.DoNotDisturb) return;
-                Raise(def, today);
+                Raise(def, today, district);
                 if (PendingEvent != null && !invitationOnly) _randomEventDays.Add(day);
                 return;
             }
@@ -248,44 +259,44 @@ namespace PCShopSell.Core.Session
             Raise(def, Clock.Today);
         }
 
-        private void Raise(EventDef def, GameDate today)
+        private void Raise(EventDef def, GameDate today, int? district = null)
         {
             if (CityActivityExclusive) return;
             def = def.Id switch
             {
                 "inspection" => BindInspection(def),
                 "regulars" => BindReferral(def),
-                "blackout" => BindBlackout(),
+                "blackout" => BindBlackout(district),
                 "thief" => BindStockDiscrepancy(def),
                 "students" => BindStudentOrder(def),
-                "rival" => BindPriceWar(def),
+                "rival" => BindPriceWar(def, district),
                 "wallet" => BindWallet(def),
-                "friend_meal" => BindClassmateDinner(def, false),
+                "friend_meal" => BindClassmateDinner(def, false, district),
                 "lend" => BindRelativeLoan(def),
-                "classmate_help" => BindClassmateDinner(def, true),
+                "classmate_help" => BindClassmateDinner(def, true, district),
                 "review" => BindRetailStory(def),
                 "flyer" => BindFlyers(def),
-                "cold" => BindCold(def),
+                "cold" => BindCold(def, district),
                 "intro_zhang" => BindShopIntroduction(def, Npcs.Zhang),
                 "intro_landlady" => BindShopIntroduction(def, Npcs.Landlady),
-                "intro_lin" => BindShopIntroduction(def, Npcs.Lin),
-                "zhang_visit" => BindZhangVisit(def),
+                "intro_lin" => BindShopIntroduction(def, Npcs.Lin, district),
+                "zhang_visit" => BindZhangVisit(def, district),
                 "zhang_family" => BindIndustryReferral(def, Npcs.Zhang),
                 "landlady_help" => BindIndustryReferral(def, Npcs.Landlady),
-                "landlady_rent" => BindRentNegotiation(def, RentNegotiationShop(), true),
+                "landlady_rent" => BindRentNegotiation(def, RentNegotiationShop(), true, district),
                 "zhou_deal" => BindZhouClearance(def),
                 "jie_loan" => BindJieLoan(def),
                 "jie_trade" => BindJieTrade(def),
-                "lin_visit" => BindLinVisit(def),
+                "lin_visit" => BindLinVisit(def, district),
                 "lin_loan" => BindLinLoan(def),
-                "race_xinglan_invite" => BindEventRace(def, "racer_0"),
-                "race_zhixia_club" => BindClubGathering(def),
+                "race_xinglan_invite" => BindEventRace(def, "racer_0", district),
+                "race_zhixia_club" => BindClubGathering(def, district),
                 "race_jingxing_tuning" => BindEventTuning(def),
                 "race_ruoning_rare" => BindCollectorDrive(def),
-                "race_ming_lunch" => BindEventRace(def, "life_ming"),
+                "race_ming_lunch" => BindEventRace(def, "life_ming", district),
                 "race_rider_bet" or "race_battery_old" or "race_rematch" or "race_sponsor_sticker"
                     or "race_crash_help" or "race_spectator" or "race_charity" or "race_maker_gear"
-                    or "race_night_ride" or "race_helmet_deal" => BindRacingBatchEvent(def),
+                    or "race_night_ride" or "race_helmet_deal" => BindRacingBatchEvent(def, district),
                 "race_prize_dinner" or "race_track_visit_rain" or "race_ning_study" or "act_dinner_cook"
                     or "act_dinner_chef" or "act_dinner_linhe" or "act_dinner_farm" or "act_ktv_singer"
                     or "act_ktv_fuzhi" or "act_ktv_luoya" => BindSocialBatchEvent(def),
@@ -296,7 +307,7 @@ namespace PCShopSell.Core.Session
                 "act_hike_gardener" => BindOutdoorBatchEvent(def, 63),
                 "act_hike_shiyang" => BindOutdoorBatchEvent(def, 64),
                 "act_snack_moxin" => BindOutdoorBatchEvent(def, 65),
-                "act_snack_maoning" => BindOutdoorBatchEvent(def, 66),
+                "act_snack_maoning" => BindOutdoorBatchEvent(def, 66, district),
                 "act_snack_rider" => BindOutdoorBatchEvent(def, 67),
                 "act_market_zhou" => BindOutdoorBatchEvent(def, 68),
                 "act_market_li" => BindOutdoorBatchEvent(def, 69),
@@ -308,10 +319,10 @@ namespace PCShopSell.Core.Session
                 "act_comic_creator" => BindExhibitionEvent(def, 75),
                 "act_comic_shenxiao" => BindExhibitionEvent(def, 77),
                 "shop_regular_review" => BindCustomerReview(def),
-                "shop_wrong_change" => BindWrongChange(def),
+                "shop_wrong_change" => BindWrongChange(def, requireCurrentShop: district.HasValue),
                 "shop_bulk_order" => BindCommunityBulkOrder(def),
                 "shop_lost_delivery" => BindShopBatch(def, 81),
-                "shop_price_war_leaflet" => BindShopBatch(def, 82),
+                "shop_price_war_leaflet" => BindShopBatch(def, 82, district),
                 "shop_cat_visitor" => BindShopBatch(def, 83),
                 "shop_supplier_gift" => BindShopBatch(def, 84),
                 "shop_neighbor_help" => BindShopBatch(def, 85),
@@ -328,7 +339,7 @@ namespace PCShopSell.Core.Session
                 "shop_loyalty_card" => BindFinanceBatch(def, 96),
                 "money_found_coupon" => BindFinanceBatch(def, 97),
                 "money_tax_refund" => BindFinanceBatch(def, 98),
-                "money_phone_scam" => BindFinanceBatch(def, 99),
+                "money_phone_scam" => BindFinanceBatch(def, 99, district),
                 "money_bank_manager" => BindFinanceBatch(def, 100),
                 "money_utility_refund" => BindMoneyBatch(def, 101),
                 "money_win_lottery" => BindMoneyBatch(def, 103),
@@ -341,7 +352,7 @@ namespace PCShopSell.Core.Session
                 "life_neighbor_noise" => BindLifeBatch(def, 113),
                 "life_pet_adopt" => BindLifeBatch(def, 114),
                 "life_street_music" => BindLifeBatch(def, 115),
-                "life_old_friend_text" => BindLifeBatch(def, 116),
+                "life_old_friend_text" => BindLifeBatch(def, 116, district),
                 "life_gym_trial" => BindLifeBatch(def, 117),
                 "life_book_swap" => BindLifeBatch(def, 118),
                 "life_night_class" => BindLifeBatch(def, 119),
@@ -356,7 +367,7 @@ namespace PCShopSell.Core.Session
                 "act_golf_golfer"=>BindOnsiteEvent(def,57),
                 "act_golf_enterprise"=>BindOnsiteEvent(def,58),
                 "act_comic_ningxi"=>BindOnsiteEvent(def,76),
-                "life_lost_child" => BindNeighborhood(def, 122),
+                "life_lost_child" => BindNeighborhood(def, 122, district),
                 "life_roof_leak" => BindNeighborhood(def, 123),
                 "life_festival_lantern" => BindNeighborhood(def, 124),
                 _ => def,
@@ -375,30 +386,29 @@ namespace PCShopSell.Core.Session
         private bool TryOfferLeisureInvitation()
         {
             long hour = Clock.Now.TotalMinutes / 60;
-            if (IncomingInvitations == InvitationMode.DoNotDisturb || !EventsEnabled || FirstChapterTrial
+            if (IncomingInvitations == InvitationMode.DoNotDisturb || !EventsEnabled || FirstChapterTrial || CityIntent != null
                 || EventRaised == null || EventCountOf(LeisureInvitationId) > 0
                 || _lastLeisureInvitationCheck == hour || Ledger.Balance < Money.FromYuan(50000)
                 || !HasShop || !QuestCompleted("sale")) return false;
             _lastLeisureInvitationCheck = hour;
-            var friend = _cityPeople.Values.Where(person => IsMet(person.PersonId) && Relation(person.PersonId) >= 30)
+            int district = CurrentEventDistrict();
+            var invitation = _cityPeople.Values.Where(person => IsMet(person.PersonId) && Relation(person.PersonId) >= 30)
                 .OrderByDescending(person => Relation(person.PersonId))
-                .Select(person => CityPerson(person.PersonId)).FirstOrDefault(person => person != null);
-            if (friend == null) return false;
-            var invitation = BuildLeisureInvitation(friend);
+                .Select(person => CityPerson(person.PersonId)).Where(person => person != null)
+                .Select(person => BuildLeisureInvitation(person, district)).FirstOrDefault(offer => offer != null);
             if (invitation == null) return false;
             Raise(invitation, Clock.Today);
             return true;
         }
 
-        private EventDef BuildLeisureInvitation(CityPersonDefinition friend)
+        private EventDef BuildLeisureInvitation(CityPersonDefinition friend, int? district = null)
         {
+            bool VenueAvailable(CityActivityDefinition option) => City.HasPlace(option?.VenueId)
+                && (district.HasValue ? LocalEventPlace(option.VenueId, district.Value) : DistrictAccessBlocker(City.GetPlace(option.VenueId)) == null);
             var activity = CityLifeCatalog.Activity(friend.Interest);
-            if (activity == null || !City.HasPlace(activity.VenueId)
-                || DistrictAccessBlocker(City.GetPlace(activity.VenueId)) != null
-                || activity.Id.StartsWith("expo_", StringComparison.Ordinal))
+            if (!VenueAvailable(activity) || activity.Id.StartsWith("expo_", StringComparison.Ordinal))
                 activity = CityLifeCatalog.Activity("dinner");
-            if (activity == null || !City.HasPlace(activity.VenueId)
-                || DistrictAccessBlocker(City.GetPlace(activity.VenueId)) != null) return null;
+            if (!VenueAvailable(activity)) return null;
             long start = SuggestCityActivityStart(activity.Id, friend.Id);
             var people = new[] { friend.Id };
             if (CityActivityBlocker(activity.Id, people, start) != null) return null;
@@ -855,14 +865,31 @@ namespace PCShopSell.Core.Session
             public string ShopId, RetailKind;
             public int StartDay, Remaining;
             public long NextVisit;
+            public bool HasPromoter;
             public FlyerCampaign Copy() => (FlyerCampaign)MemberwiseClone();
         }
 
+        private const int FlyerCampaignDays = 2;
         private readonly List<FlyerCampaign> _flyerCampaigns = new List<FlyerCampaign>();
+
+        public IEnumerable<Place> FlyerPromoterShops()
+        {
+            if (IsGameOver) yield break;
+            var now = Clock.Now;
+            foreach (var campaign in _flyerCampaigns)
+            {
+                // The promoter can start on the booking day. Referred customers start the next day.
+                if (!campaign.HasPromoter || now.Date.TotalDays < campaign.StartDay - 1
+                    || now.Date.TotalDays >= campaign.StartDay + FlyerCampaignDays) continue;
+                var shop = ShopAt(campaign.ShopId);
+                if (shop != null && shop.RetailKind == campaign.RetailKind && shop.Sim.InHours(now))
+                    yield return shop.Place;
+            }
+        }
 
         internal OwnedShop FlyerShop() => MyShops.Where(shop => RetailShopTypes.All.Contains(shop.RetailKind)
                 && !IsDedicatedVenue(shop.Place) && !_flyerCampaigns.Any(campaign => campaign.ShopId == shop.Place.Id))
-            .OrderBy(shop => shop.Place == CurrentPlace ? 0 : 1).FirstOrDefault();
+            .OrderBy(shop => shop.Place == (CurrentPlace ?? NearbyPlace) ? 0 : 1).FirstOrDefault();
 
         private EventDef BindFlyers(EventDef template)
         {
@@ -870,24 +897,25 @@ namespace PCShopSell.Core.Session
             if (shop == null) return null;
             var fee = Money.FromYuan(200);
             string kind = shop.RetailKind;
-            return FormattedShopEventScene(template, shop, $"地推人员愿意在{ShopTitle(shop)}附近发传单。明天起的两天内，预计有 2–4 位顾客在营业时来看。",
+            return FormattedShopEventScene(template, shop, $"有人愿意在{ShopTitle(shop)}门口发传单。今天起按营业时段派发，明天起两天内预计有 2–4 位顾客来店。",
                 ChooseFormatted($"发传单 · {fee}", s =>
                 {
                     if (s.ShopAt(shop.Place.Id) != shop || shop.RetailKind != kind
                         || !s.Ledger.TryDebit(s.Clock.Today, "推广", fee, "发传单 · " + ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id)))
                         return "推广未安排。";
                     s._flyerCampaigns.Add(new FlyerCampaign { ShopId = shop.Place.Id, RetailKind = kind,
-                        StartDay = s.Clock.Today.TotalDays + 1, Remaining = s.Random.Next(2, 5) });
-                    return PresentText(s.NoticeRenderer, (FormattableString)$"已为{ShopTitle(shop)}安排传单推广，明天起开始到访。");
+                        StartDay = s.Clock.Today.TotalDays + 1, Remaining = s.Random.Next(2, 5), HasPromoter = true });
+                    return PresentText(s.NoticeRenderer, (FormattableString)$"已安排人员在{ShopTitle(shop)}门口发传单，顾客明天起陆续到店。");
                 }, s => s.Ledger.CanAfford(fee), "现金不足"),
                 Choose("不用", _ => "地推人员去问下一家了。"));
         }
 
         internal bool CanOfferColdEvent => NearbyHospital() != null && (Player.Energy < 45 || Player.SleepDebt > 2 || Player.Health < 85);
 
-        private EventDef BindCold(EventDef template)
+        private EventDef BindCold(EventDef template, int? district)
         {
-            var hospital = NearbyHospital();
+            var hospital = district.HasValue
+                ? NearestLocalEventDestination(district.Value, place => place.Business == HospitalBusiness) : NearbyHospital();
             var medicine = Money.FromYuan(20);
             var choices = new List<EventChoice>();
             if (hospital != null)
@@ -936,7 +964,7 @@ namespace PCShopSell.Core.Session
             return person.Address;
         }
 
-        private EventDef BindShopIntroduction(EventDef template, string personId)
+        private EventDef BindShopIntroduction(EventDef template, string personId, int? district = null)
         {
             var shop = ShopAt(CurrentPlace) ?? InspectionShop();
             if (shop == null) return null;
@@ -971,11 +999,13 @@ namespace PCShopSell.Core.Session
                     return address.Length == 0 ? "你存下了林远航的号码。"
                         : PresentText(s.NoticeRenderer, (FormattableString)$"你存下了林远航的号码。他说自己住在{address}，住址已记到人物资料。");
                 }
-                return FormattedShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。",
-                    Choose("约顿饭", s => Reconnect(s) + "\n" + s.ScheduleLegacyCityMeeting(personId, "dinner", "legacy-lin-reunion:" + s.Clock.Today.TotalDays)),
-                    ChooseConversation("在店里聊会儿", personId,
+                var choices = new List<EventChoice>();
+                if (EventActivityIsLocal("dinner", district))
+                    choices.Add(Choose("约顿饭", s => Reconnect(s) + "\n" + s.ScheduleLegacyCityMeeting(personId, "dinner", "legacy-lin-reunion:" + s.Clock.Today.TotalDays)));
+                choices.Add(ChooseConversation("在店里聊会儿", personId,
                         _ => "小时候放学，你老趴在零件铺玻璃上看。我隔天还看见你的鼻印。现在倒好，我能推门进来。哎，你别光站着，老板也得坐啊。",
                         Reconnect));
+                return FormattedShopEventScene(template, shop, $"发小林远航听说{ShopTitle(shop)}开张了，特意过来看看。", choices.ToArray());
             }
 
             shop = LandladyShop();
@@ -1009,21 +1039,26 @@ namespace PCShopSell.Core.Session
             return signed + (Math.Max(0, today - signed) / GameDate.DaysPerWeek + 1) * GameDate.DaysPerWeek;
         }
 
-        private EventDef BindZhangVisit(EventDef template)
+        private EventDef BindZhangVisit(EventDef template, int? district)
         {
             var shop = ShopAt(CurrentPlace) ?? InspectionShop();
             if (shop == null) return null;
-            return FormattedShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」",
+            var choices = new List<EventChoice>
+            {
                 ChooseConversation("就在店里坐会儿 · 15 分钟", Npcs.Zhang,
                     _ => "我想在你这儿坐会儿。今天讲了四遍同一道题，最后一排还问我第几页。好了，不讲那题了，你今天卖出什么了？", s =>
                 {
                     s.EventRest(15);
                     s.AddRelation(Npcs.Zhang, 2);
                     return "交情 +2。";
-                }),
-                Choose("约到家常馆吃饭", s => s.ScheduleLegacyCityMeeting(Npcs.Zhang, "dinner", "legacy-zhang-chat:" + s.Clock.Today.TotalDays)),
-                Choose("约去市场逛逛", s => s.ScheduleLegacyCityMeeting(Npcs.Zhang, "market", "legacy-zhang-market:" + s.Clock.Today.TotalDays)),
-                ChooseConversation("今天忙，改天再聊", Npcs.Zhang, _ => "行，那我先回去了。下回路过再进来。", _ => null));
+                })
+            };
+            if (EventActivityIsLocal("dinner", district))
+                choices.Add(Choose("约到家常馆吃饭", s => s.ScheduleLegacyCityMeeting(Npcs.Zhang, "dinner", "legacy-zhang-chat:" + s.Clock.Today.TotalDays)));
+            if (EventActivityIsLocal("market", district))
+                choices.Add(Choose("约去市场逛逛", s => s.ScheduleLegacyCityMeeting(Npcs.Zhang, "market", "legacy-zhang-market:" + s.Clock.Today.TotalDays)));
+            choices.Add(ChooseConversation("今天忙，改天再聊", Npcs.Zhang, _ => "行，那我先回去了。下回路过再进来。", _ => null));
+            return FormattedShopEventScene(template, shop, $"张绍文从{ShopTitle(shop)}门口探了下头，手里还夹着一摞作业。「打烊了没？借我坐十几分钟。」", choices.ToArray());
         }
 
         private static string RentEventKey(OwnedShop shop) => $"event:rent:{shop.Place.Id}:{shop.Lease.SignedDay}";
@@ -1037,7 +1072,7 @@ namespace PCShopSell.Core.Session
         internal OwnedShop RentNegotiationShop() => LandladyShops().FirstOrDefault(shop => !Flags.Contains(RentEventKey(shop))
             && !_cityActivities.Any(a => a.Active && a.SourceId?.StartsWith($"legacy-rent-talk:{shop.Place.Id}:{shop.Lease.SignedDay}:", StringComparison.Ordinal) == true));
 
-        private EventDef BindRentNegotiation(EventDef template, OwnedShop shop, bool canSchedule)
+        private EventDef BindRentNegotiation(EventDef template, OwnedShop shop, bool canSchedule, int? district = null)
         {
             if (shop?.Lease == null) return null;
             var lease = shop.Lease;
@@ -1060,7 +1095,7 @@ namespace PCShopSell.Core.Session
                 return PresentText(s.NoticeRenderer, (FormattableString)$"{ShopTitle(shop)}从{new GameDate(s.NextShopRentDay(shop))}起按新周租 {s.RentOf(shop)}缴费。");
             }
             var choices = new List<EventChoice>();
-            if (canSchedule)
+            if (canSchedule && EventActivityIsLocal("dinner", district))
                 choices.Add(Choose("约饭，当面再谈", s => s.ScheduleLegacyCityMeeting(Npcs.Landlady, "dinner",
                     $"legacy-rent-talk:{shop.Place.Id}:{lease.SignedDay}:{s.Clock.Today.TotalDays}")));
             choices.Add(ChooseFormatted($"讨价还价 · 看魅力、与房东的交情（当前魅力 {EffectiveCharm:0.#}、与房东的交情 {Relation(Npcs.Landlady):0.#}）",
@@ -1292,7 +1327,7 @@ namespace PCShopSell.Core.Session
             {
                 var total = Total(alternative);
                 choices.Add(ChooseFormattedCg($"推荐{alternative[0].Item.Name} ×5 · 实收 {total} · 估算毛利 {total - Cost(alternative)}",
-                    _ => Sell(alternative, total), s => s.ShopSalesBonus(shop) >= .1, "需在岗销售员且购买意愿加成至少 10 个百分点"));
+                    _ => Sell(alternative, total), s => s.ShopSalesBonus(shop) >= .1, "需在岗销售员且购买意愿加成至少 +10%"));
             }
             choices.Add(ChooseCg("留给零售顾客", _ => VisualResult("这批货继续留在店里。", "students", caption: "未接团购")));
             FormattableString intro = $"{ShopTitle(shop)} · 有学生想团购{requested.First().Name}，共 {StudentOrderQuantity} 份，总预算 {budget}。";
@@ -1320,22 +1355,27 @@ namespace PCShopSell.Core.Session
 
         public const int WalletReturnWaitMinutes = 30;
         private string _walletDropOff, _walletOwnerId;
+        private readonly List<WalletReturnRecord> _walletReturns = new List<WalletReturnRecord>();
+        public IReadOnlyList<WalletReturnRecord> WalletReturns => _walletReturns;
         private int _walletWaitedMinutes;
         public Place WalletReturnStation => City.HasPlace(_walletDropOff) ? City.GetPlace(_walletDropOff) : null;
         public string WalletReturnOwnerName => CityPerson(_walletOwnerId)?.Name;
         public int WalletWaitLeft => _walletDropOff == null ? 0 : WalletReturnWaitMinutes - _walletWaitedMinutes;
         private bool AtWalletReturnStation => _walletDropOff != null && CurrentPlace?.Id == _walletDropOff && Trip == null;
         public bool WalletOwnerAtStation => AtWalletReturnStation && _walletOwnerId != null && CitySamePlace(_walletOwnerId);
-        internal bool CanFindWallet => _walletDropOff == null && City.Places.Any(p => p.Kind == PlaceKind.Station && DistrictAccessBlocker(p) == null);
+        internal bool CanFindWallet => _walletDropOff == null && LocalWalletStation() != null;
+        private Place LocalWalletStation() => Trip != null || CityIntent != null ? null
+            : NearestLocalEventDestination(CurrentEventDistrict(), place => place.Kind == PlaceKind.Station);
 
         private EventDef BindWallet(EventDef template)
         {
-            if (!CanFindWallet) return null;
-            var station = City.Places.Where(p => p.Kind == PlaceKind.Station && DistrictAccessBlocker(p) == null)
-                .OrderBy(p => DistanceCity(PlayerPosition, StandOf(p))).FirstOrDefault(p => CityActivityVenueAccessBlocker(p) == null);
+            if (_walletDropOff != null) return null;
+            var station = LocalWalletStation();
             if (station == null) return null;
+            int district = EventDistrictOf(station);
             var owner = CityPeople
                 .Where(person => City.HasPlace(person.HomePlaceId) && CityPerson(person.PersonId) != null
+                    && EventDistrictOf(City.GetPlace(person.HomePlaceId)) == district
                     && DistrictAccessBlocker(City.GetPlace(person.HomePlaceId)) == null)
                 .OrderBy(person => IsMet(person.PersonId))
                 .ThenBy(person => DistanceCity(PlayerPosition, StandOf(City.GetPlace(person.HomePlaceId))))
@@ -1377,13 +1417,15 @@ namespace PCShopSell.Core.Session
 
         private string AcceptWalletReturn(Place station, string ownerId)
         {
+            bool alreadyAtStation = CurrentPlace == station;
+            if (CityDestinationTravelBlocker(station, out _, out _, allowCurrentPlace: true) is string blocker) return blocker;
+            if (!alreadyAtStation && !BeginCityTravel(station.Id)) return "暂时无法前往失物代收点。";
             _walletDropOff = station.Id;
             _walletOwnerId = ownerId;
             _walletWaitedMinutes = 0;
-            if (AtWalletReturnStation) Time.SetPaused(false);
-            else BeginCityTravel(station.Id);
+            if (alreadyAtStation) Time.SetPaused(false);
             string recipient = ownerId == null ? "交给站务员" : "当面交给失主";
-            SayFormatted($"归还钱包已加入日程 · {station.Name}。请在站内等候 {WalletReturnWaitMinutes} 分钟，再{recipient}。");
+            SayFormatted($"归还钱包已加入任务 · {station.Name}。请在站内等候 {WalletReturnWaitMinutes} 分钟，再{recipient}。");
             return null;
         }
 
@@ -1417,6 +1459,7 @@ namespace PCShopSell.Core.Session
             _walletDropOff = null;
             _walletOwnerId = null;
             _walletWaitedMinutes = 0;
+            _walletReturns.Add(new WalletReturnRecord { StationId = CurrentPlace.Id, OwnerId = owner?.Id, At = Clock.Now.TotalMinutes });
             if (owner == null)
             {
                 ShowEventCg("钱包已交到服务台", VisualResult("站务员已登记失物，等失主来认领。",
@@ -1439,10 +1482,11 @@ namespace PCShopSell.Core.Session
         internal bool CanOfferClassmateDinner => CityPerson(ClassmateId) != null && City.HasPlace("life_restaurant")
             && !_cityActivities.Any(a => a.Active && a.Participants.Any(p => p.PersonId == ClassmateId) && a.DefinitionId == "dinner");
 
-        private EventDef BindClassmateDinner(EventDef template, bool help)
+        private EventDef BindClassmateDinner(EventDef template, bool help, int? district)
         {
             var meal = CityLifeCatalog.Activity("dinner");
-            bool canMeet = CanOfferClassmateDinner && meal != null;
+            bool canMeet = CanOfferClassmateDinner && meal != null
+                && (!district.HasValue || LocalEventPlace(meal.VenueId, district.Value));
             if (!help && !canMeet) return null;
             string background = help ? "classmate_help" : "friend_meal";
             long start = canMeet ? SuggestCityActivityStart(meal.Id, ClassmateId) : 0;
@@ -1642,12 +1686,12 @@ namespace PCShopSell.Core.Session
             {
                 var campaign = _flyerCampaigns[i];
                 var shop = ShopAt(campaign.ShopId);
-                if (shop == null || shop.RetailKind != campaign.RetailKind || now.Date.TotalDays >= campaign.StartDay + 2)
+                if (shop == null || shop.RetailKind != campaign.RetailKind || now.Date.TotalDays >= campaign.StartDay + FlyerCampaignDays)
                 {
                     _flyerCampaigns.RemoveAt(i);
                     continue;
                 }
-                if (now.Date.TotalDays < campaign.StartDay || now.TotalMinutes < campaign.NextVisit) continue;
+                if (campaign.Remaining <= 0 || now.Date.TotalDays < campaign.StartDay || now.TotalMinutes < campaign.NextVisit) continue;
                 if (shop.RetailKind == "restaurant")
                 {
                     if (!SpecialOpen(shop, now) || !TrySeatRestaurantGuest(shop, SpecialBusiness(shop.Place.Id), now)) continue;
@@ -1657,8 +1701,9 @@ namespace PCShopSell.Core.Session
                     if (!shop.Sim.IsOpenAt(now, CityPlayerCanWork(shop))) continue;
                     shop.Sim.Spawn(now);
                 }
-                if (--campaign.Remaining == 0) _flyerCampaigns.RemoveAt(i);
-                else campaign.NextVisit = now.TotalMinutes + 15;
+                campaign.Remaining--;
+                if (campaign.Remaining > 0) campaign.NextVisit = now.TotalMinutes + 15;
+                else if (!campaign.HasPromoter) _flyerCampaigns.RemoveAt(i);
             }
             ExpireIndustryReferrals(now);
             CheckRentDinner();
@@ -1691,10 +1736,10 @@ namespace PCShopSell.Core.Session
 
         internal bool NeedsEmergencyLighting => _shops.Any(shop => shop.Rented && !shop.EmergencyLighting.WorksOn(Clock.Today.TotalDays));
 
-        private EventDef BindBlackout()
+        private EventDef BindBlackout(int? district)
         {
             int day = Clock.Today.TotalDays;
-            var shops = MyShops;
+            var shops = MyShops.Where(shop => !district.HasValue || EventDistrictOf(shop.Place) == district.Value).ToList();
             var affected = shops.Where(shop => !shop.EmergencyLighting.WorksOn(day)).ToArray();
             if (affected.Length == 0) return null;
 
@@ -1845,17 +1890,19 @@ namespace PCShopSell.Core.Session
             PendingEvent = null;
             int firstEntry = Ledger.Entries.Count;
             long startedAt = Clock.Now.TotalMinutes;
+            var attributesBefore = EventAttributeValues();
             string title = PresentText(render, def.Title, def.TitleTemplate);
             if (choice.ApplyCg != null)
             {
                 var visual = choice.ApplyCg(this);
                 string body = PresentText(render, visual?.Body, visual?.BodyTemplate);
-                ShowEventCg(title, new EventCgResult(WithEventCashChanges(body, firstEntry, startedAt, render), visual?.Frame), def.IllustrationShop);
+                body = WithEventAttributeGains(WithEventCashChanges(body, firstEntry, startedAt, render), attributesBefore, render);
+                ShowEventCg(title, new EventCgResult(body, visual?.Frame), def.IllustrationShop);
             }
             else
             {
                 string line = PresentText(render, choice.Conversation?.Line(this));
-                string result = PresentText(render, choice.Apply(this));
+                string result = WithEventAttributeGains(PresentText(render, choice.Apply(this)), attributesBefore, render);
                 if (choice.Conversation is { } conversation && !string.IsNullOrWhiteSpace(line))
                 {
                     if (inDialogue)
@@ -1869,11 +1916,36 @@ namespace PCShopSell.Core.Session
                 }
                 else
                 {
-                    result = WithEventCashChanges(result, firstEntry, startedAt, render);
+                    if (!choice.SuppressCashSummary) result = WithEventCashChanges(result, firstEntry, startedAt, render);
                     if (!string.IsNullOrEmpty(result)) Show(title, result);
                 }
             }
             return true;
+        }
+
+        private double[] EventAttributeValues() => new double[]
+        {
+            Player.Intelligence, Player.Charm, Player.Skill, Player.Stamina,
+            Player.Health, Player.Energy, Player.Mood, Player.Hunger, Player.Nutrition
+        };
+
+        private static readonly string[] EventAttributeNames =
+        {
+            "见识", "魅力", "动手能力", "体能", "健康", "精力", "心情", "饱腹", "营养"
+        };
+
+        private string WithEventAttributeGains(string result, double[] before, Func<string, FormattableString, string> render)
+        {
+            double[] after = EventAttributeValues();
+            var gains = new List<string>();
+            for (int i = 0; i < before.Length; i++)
+            {
+                double gain = Math.Round(after[i] - before[i], 1);
+                if (gain > 0) gains.Add(PresentText(render, (FormattableString)$"{EventAttributeNames[i]} +{gain:0.#}"));
+            }
+            if (gains.Count == 0) return result;
+            string attributes = PresentText(render, "属性提升") + "\n" + string.Join(" · ", gains);
+            return string.IsNullOrWhiteSpace(result) ? attributes : result + "\n\n" + attributes;
         }
 
         private static string PresentText(Func<string, FormattableString, string> render, string source,
@@ -1943,6 +2015,7 @@ namespace PCShopSell.Core.Session
             d.walletDropOff = _walletDropOff;
             d.walletOwnerId = _walletOwnerId;
             d.walletWaitedMinutes = _walletWaitedMinutes;
+            d.walletReturns = _walletReturns.Select(record => record.Copy()).ToArray();
             d.inspectionShops = _inspectionFollowups.Keys.ToArray();
             d.inspectionDays = d.inspectionShops.Select(id => _inspectionFollowups[id]).ToArray();
         }
@@ -1961,12 +2034,23 @@ namespace PCShopSell.Core.Session
             _eventReferrals.AddRange((d.eventReferrals ?? Array.Empty<EventReferral>()).Where(visit => visit?.Product != null)
                 .Select(visit => visit.Copy()));
             _flyerCampaigns.Clear();
-            _flyerCampaigns.AddRange((d.flyerCampaigns ?? Array.Empty<FlyerCampaign>()).Where(campaign => campaign != null && campaign.Remaining > 0)
-                .Select(campaign => campaign.Copy()));
+            foreach (var saved in d.flyerCampaigns ?? Array.Empty<FlyerCampaign>())
+            {
+                if (saved == null || (!saved.HasPromoter && saved.Remaining <= 0)) continue;
+                var campaign = saved.Copy();
+                // Older saves shared this record with word-of-mouth promotions. Only recover actual leaflet bookings.
+                if (!campaign.HasPromoter && Clock.Today.TotalDays < campaign.StartDay + FlyerCampaignDays)
+                    campaign.HasPromoter = Ledger.Entries.Any(entry => entry.ShopId == campaign.ShopId
+                        && entry.Date.TotalDays == campaign.StartDay - 1 && entry.Category == "推广"
+                        && entry.Memo?.StartsWith("发传单 · ", StringComparison.Ordinal) == true);
+                _flyerCampaigns.Add(campaign);
+            }
             _walletDropOff = d.walletDropOff;
             if (WalletReturnStation?.Kind != PlaceKind.Station) _walletDropOff = null;
             _walletOwnerId = _walletDropOff != null ? d.walletOwnerId : null;
             _walletWaitedMinutes = _walletDropOff != null ? Math.Max(0, Math.Min(WalletReturnWaitMinutes, d.walletWaitedMinutes)) : 0;
+            _walletReturns.Clear();
+            _walletReturns.AddRange((d.walletReturns ?? Array.Empty<WalletReturnRecord>()).Where(record => record != null).Select(record => record.Copy()));
             _inspectionFollowups.Clear();
             for (int i = 0; i < Math.Min(d.inspectionShops?.Length ?? 0, d.inspectionDays?.Length ?? 0); i++)
                 _inspectionFollowups[d.inspectionShops[i]] = d.inspectionDays[i];
@@ -1997,6 +2081,7 @@ namespace PCShopSell.Core.Session
         public GameSession.EventReferral[] eventReferrals;
         public GameSession.FlyerCampaign[] flyerCampaigns;
         public string walletDropOff;
+        public WalletReturnRecord[] walletReturns;
         public string walletOwnerId;
         public int walletWaitedMinutes;
         public string[] inspectionShops;

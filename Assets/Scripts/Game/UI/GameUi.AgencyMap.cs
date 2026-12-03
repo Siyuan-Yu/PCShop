@@ -16,85 +16,118 @@ namespace PCShopSell.Game.UI
             new Dictionary<string, (Vector2, Vector2, float, float, double, string)[]>();
         private bool _showAgencyFlow = true;
 
-        private void BuildAgencyMap(RectTransform map, Place[] units, Window w, Place agency, System.Action refreshProperty)
+        private const int AgencyMapWidth = 1112, AgencyMapHeight = 612;
+        private static Texture2D _agencySpotlight;
+
+        private void BuildAgencyMap(RectTransform map, Place[] units, Window w, Place agency, System.Action refreshProperty) =>
+            BuildAgencyMapSurface(map, units, w, agency, refreshProperty, residential: false);
+
+        private void BuildAgencyMapSurface(RectTransform map, Place[] units, Window w, Place agency,
+            System.Action refreshProperty, bool residential)
         {
-            AgencyMapText(map, GameText.Format("{0} · 商铺集中区",GameText.Translate(S.City.AgencyCoverageName(agency))), 23, 16, 6, 280, 34, Ui.TextColor);
-            AgencyMapControl(map,_showAgencyFlow?"✓ 街道人流":"街道人流","AgencyTrafficToggle",276,132,()=>
+            string prefix = residential ? "Residential" : "Agency";
+            string SelectedId() => residential ? _residentialSelectedId : _agencySelectedId;
+            Place SelectedUnit() => units.FirstOrDefault(unit => unit.Id == SelectedId() && unit.Kind != PlaceKind.Agency);
+            string heading = GameText.Format(residential ? "{0} · 本片区住宅" : "{0} · 商铺集中区",
+                GameText.Translate(S.City.AgencyCoverageName(agency)));
+            AgencyMapText(map, $"<b>{heading}</b>", 22, 16, 6, 255, 35, Ui.TextColor);
+
+            var flow = Ui.Button(map, "", () =>
             {
                 _showAgencyFlow = !_showAgencyFlow;
                 SoundFx.Play(_showAgencyFlow ? Sfx.ToggleOn : Sfx.ToggleOff);
                 w.Rebuild();
-            });
-            if (_showAgencyFlow)
+            }, 17, Ui.Chrome);
+            flow.name = prefix + "TrafficToggle";
+            AgencyAt((RectTransform)flow.transform, 280, 8, 150, 32);
+            Ui.Round(flow.image);
+            var track = AgencyBlock(flow.transform, "TrafficSwitchTrack", _showAgencyFlow ? Ui.ChromeGold : Ui.ChromeEdge, 8, 6, 38, 20);
+            Ui.Round(track);
+            var thumb = AgencyBlock(track.transform, "TrafficSwitchThumb", Color.white, _showAgencyFlow ? 20 : 2, 2, 16, 16);
+            thumb.sprite = CircleSprite();
+            AgencyMapText(flow.transform, "<b>" + GameText.Translate("街道人流") + "</b>", 17, 54, 3, 88, 26, Ui.ChromeInk);
+            for (int i = 0; i < 3; i++)
             {
-                for (int i = 0; i < 3; i++)
-                {
-                    float x = 414 + i * 48;
-                    AgencyBlock(map,"StreetFlowKey",AgencyStreetMap.PedestrianBandColor(i),x,18,17,10);
-                    AgencyMapText(map,i==0?"少":i==1?"中":"多",14,x+15,8,35,30,Ui.TextColor);
-                }
+                float x = 448 + i * 54;
+                Ui.Round(AgencyBlock(map, "StreetFlowKey", AgencyStreetMap.PedestrianBandColor(i), x, 14, 18, 20));
+                AgencyMapText(map, i == 0 ? "少" : i == 1 ? "中" : "多", 15, x + 22, 8, 31, 30, Ui.Dim);
             }
-            var raw = Ui.Rect(map, "StreetViewport");
-            AgencyAt(raw, 0, 46, 1120, 650);
+
+            var raw = Ui.Rect(map, residential ? "ResidentialViewport" : "StreetViewport");
+            AgencyAt(raw, 4, 48, AgencyMapWidth, AgencyMapHeight);
             raw.gameObject.AddComponent<RawImage>();
             raw.gameObject.AddComponent<RectMask2D>();
             var view = raw.gameObject.AddComponent<AgencyStreetMap>();
-            view.Initialize(_ctrl, _agencyViewState, units, 1120, 650,
-                pedestrianBands: _showAgencyFlow ? AgencyPedestrianBands(units,agency) : null, agencyOverview: true);
-            var overlay = Ui.Rect(raw, "MapAnnotations").Fill();
-            var zoom = Ui.Label(map, "", 16, TextAnchor.MiddleCenter, Ui.Dim);
-            AgencyAt(zoom.rectTransform, 664, 8, 62, 30);
+            var district = residential ? AgencyStreetMap.DistrictPlaces(S, agency) : units;
+            view.Initialize(_ctrl, _agencyViewState, district, AgencyMapWidth, AgencyMapHeight,
+                residential: residential, pedestrianBands: _showAgencyFlow ? AgencyPedestrianBands(district, agency) : null, agencyOverview: true);
+            var overlay = Ui.Rect(raw, residential ? "ResidentialMarkers" : "MapAnnotations").Fill();
+            var zoomGroup = Ui.FlatPanel(map, "AgencyZoomGroup", Ui.ButtonBg, Ui.FlatCardEdge);
+            AgencyAt(zoomGroup.rectTransform, 738, 8, 148, 32);
+            var zoom = Ui.Label(zoomGroup.transform, "", 16, TextAnchor.MiddleCenter, Ui.Dim);
+            AgencyAt(zoom.rectTransform, 44, 0, 60, 32);
+            string animatedPin = null;
             view.Selected = id =>
             {
-                if (!view.CanSelect(id) || _agencySelectedId == id) return;
-                _agencySelectedId = id;
+                if (!view.CanSelect(id) || !units.Any(unit => unit.Id == id) || SelectedId() == id) return;
+                if (residential) _residentialSelectedId = id;
+                else _agencySelectedId = id;
+                animatedPin = id;
                 refreshProperty();
-                view.Changed?.Invoke();
+                if (!view.EnsureVisible(SelectedUnit())) view.Changed?.Invoke();
             };
             view.Changed = () =>
             {
                 zoom.text = $"{view.Zoom:0.0}×";
-                BuildAgencyMapAnnotations(overlay, view, units, agency);
+                BuildAgencyMapAnnotations(overlay, view, units, agency, SelectedId(), animatedPin, residential);
+                animatedPin = null;
             };
-            AgencyMapControl(map,"定位中介","AgencyFocusCurrent",548,108,()=>view.Focus(agency));
-            AgencyMapControl(map, "−", "AgencyZoomOut", 738, 44, () => view.ZoomBy(1 / 1.35f));
-            AgencyMapControl(map, "+", "AgencyZoomIn", 788, 44, () => view.ZoomBy(1.35f));
-            AgencyMapControl(map, "本片区", "AgencyResetView", 842, 80, view.ResetView);
-            AgencyMapControl(map, "放大这间", "AgencyFocusUnit", 932, 172,
-                () => { Place p = units.FirstOrDefault(u => u.Id == _agencySelectedId); if (p != null) view.Focus(p); });
+            AgencyMapControl(map, "定位中介", prefix + "FocusCurrent", 620, 110, () => view.Focus(agency));
+            ZoomButton("−", prefix + "ZoomOut", 0, () => view.ZoomBy(1 / 1.35f));
+            ZoomButton("+", prefix + "ZoomIn", 104, () => view.ZoomBy(1.35f));
+            AgencyMapControl(map, "本片区", prefix + "ResetView", 901, 84, view.ResetView);
+            AgencyMapControl(map, residential ? "放大这套" : "放大这间", prefix + "FocusUnit", 993, 110,
+                () => { if (SelectedUnit() is Place unit) view.Focus(unit); });
             view.Changed();
-            BuildAgencyMapLegend(map, residential: false);
+            view.EnsureVisible(SelectedUnit());
+            BuildAgencyMapLegend(map, residential);
+
+            void ZoomButton(string text, string name, float x, System.Action onClick)
+            {
+                var button = Ui.Button(zoomGroup.transform, text, onClick, 21, Color.clear);
+                button.name = name;
+                Ui.UseCaptionWeight(button, FontStyle.Bold);
+                AgencyAt((RectTransform)button.transform, x, 0, 44, 32);
+            }
         }
 
         private static void BuildAgencyMapLegend(Transform map, bool residential)
         {
-            AgencyMapText(map, "房源标记", 14, 16, 703, 90, 24, Ui.Dim);
-            AgencyMapKey(map, 120, AgencyStreetMap.RentalAvailable, residential ? "空房" : "现在可租");
-            AgencyMapKey(map, 246, AgencyStreetMap.RentalUpcoming, residential ? "有住户，可购产权" : "之后可租");
-            AgencyMapKey(map, 432, PropertyOwnedColor, "已购");
-            AgencyMapKey(map, 532, PropertyRentedColor, "已租");
-            AgencyMapKey(map, 632, AgencyLocationColor, "当前中介", pin: true);
+            AgencyMapText(map, "房源标记", 15, 16, 666, 82, 26, Ui.Dim);
+            AgencyMapKey(map, 101, AgencyStreetMap.RentalAvailable, residential ? "空房" : "现在可租", 100);
+            AgencyMapKey(map, 222, AgencyStreetMap.RentalUpcoming, residential ? "有住户，可购产权" : "之后可租", 134);
+            AgencyMapKey(map, 382, PropertyOwnedColor, "已购", 60);
+            AgencyMapKey(map, 468, PropertyRentedColor, "已租", 60);
+            AgencyMapKey(map, 555, Ui.Chrome, "当前中介", 124, pin: true);
             AgencyMapText(map, residential ? "点击住宅标记查看租购条件" : "点击建筑或标记查看租购条件",
-                14, 780, 702, 324, 26, Ui.Dim, TextAnchor.MiddleRight);
+                15, 730, 666, 374, 26, Ui.Dim, TextAnchor.MiddleRight);
         }
 
         private static void AgencyMapControl(Transform parent, string label, string name, float x, float width, System.Action action)
         {
             var button = Ui.Button(parent, GameText.Translate(label), action, 17);
             button.name = name;
-            var caption = button.GetComponentInChildren<Text>();
-            caption.resizeTextForBestFit = true;
-            caption.resizeTextMinSize = 12;
-            caption.resizeTextMaxSize = caption.fontSize;
-            caption.verticalOverflow = VerticalWrapMode.Truncate;
-            AgencyAt((RectTransform)button.transform, x, 7, width, 32);
+            Ui.UseCaptionWeight(button, FontStyle.Bold);
+            AgencyFitText(button.GetComponentInChildren<Text>(), 12);
+            AgencyAt((RectTransform)button.transform, x, 8, width, 32);
         }
 
-        private static void AgencyMapKey(Transform parent, float x, Color color, string text, bool pin = false)
+        private static void AgencyMapKey(Transform parent, float x, Color color, string text, float width, bool pin = false)
         {
-            var swatch = AgencyBlock(parent, "Legend", color, x, 709, 12, 12);
+            var swatch = AgencyBlock(parent, "Legend", color, x, 672, 14, 14);
             if (pin) swatch.sprite = CircleSprite();
-            AgencyMapText(parent, text, 14, x + 19, 702, 210, 26, Ui.TextColor);
+            else Ui.Round(swatch);
+            AgencyMapText(parent, text, 15, x + 21, 666, width, 26, Ui.TextColor);
         }
 
         private static void AgencyMapGlow(RectTransform overlay, AgencyStreetMap view, string name, PlaceVisual building,
@@ -102,8 +135,19 @@ namespace PCShopSell.Game.UI
         {
             var bounds = view.MainBuildingBounds(building);
             var corners = AgencyStreetMap.Corners(bounds).Select(building.Root.transform.TransformPoint).Select(view.Project).ToArray();
-            if (corners.All(p => p.x < -4) || corners.All(p => p.x > view.Width + 4)
-                || corners.All(p => p.y < -4) || corners.All(p => p.y > view.Height + 4)) return;
+            if (corners.All(p => p.x < -8) || corners.All(p => p.x > view.Width + 8)
+                || corners.All(p => p.y < -8) || corners.All(p => p.y > view.Height + 8)) return;
+            if (emphasized)
+            {
+                // Keep the true projected shape readable at district zoom, where the number pin
+                // can otherwise cover the entire roof and all three strokes.
+                var center = new Vector2(corners.Average(p => p.x), corners.Average(p => p.y));
+                float width = corners.Max(p => p.x) - corners.Min(p => p.x);
+                float height = corners.Max(p => p.y) - corners.Min(p => p.y);
+                var scale = new Vector2(Mathf.Max(1, 60 / Mathf.Max(1, width)), Mathf.Max(1, 45 / Mathf.Max(1, height)));
+                for (int i = 0; i < corners.Length; i++)
+                    corners[i] = center + Vector2.Scale(corners[i] - center, scale);
+            }
             var rect = Ui.Rect(overlay, name);
             rect.pivot = new Vector2(0, 1);
             rect.Fill();
@@ -111,82 +155,164 @@ namespace PCShopSell.Game.UI
                 corners, color, emphasized, crispOutline: true, projectionSize: new Vector2(view.Width, view.Height), dashed: dashed);
         }
 
-        private void BuildAgencyMapAnnotations(RectTransform overlay, AgencyStreetMap view, Place[] units, Place agency)
+        private void BuildAgencyMapAnnotations(RectTransform overlay, AgencyStreetMap view, Place[] units, Place agency,
+            string selectedId, string animatedPin, bool residential)
         {
             Ui.Clear(overlay);
             var outlines = Ui.Rect(overlay, "AgencyPropertyOutlines").Fill();
+            var selectedUnit = units.FirstOrDefault(unit => unit.Id == selectedId && unit.Kind != PlaceKind.Agency);
+            if (selectedUnit != null && _ctrl.World.Places.TryGetValue(selectedId, out var selectedVisual))
+                BuildAgencySpotlight(overlay, view, view.ProjectRoof(selectedVisual));
             var pins = Ui.Rect(overlay, "AgencyPlacePins").Fill();
             var labels = Ui.Rect(overlay, "AgencySelectedLabels").Fill();
-            var occupied = new List<Rect>();
-            foreach (var place in units)
+            Rect? selectionLabel = null;
+
+            Color? Tint(Place p) => !residential ? AgencyPropertyMapColor(p) : ResidentialMapColor(p);
+            string Title(Place p) => residential ? LocalizedCityPlaceName(p) : AgencyPropertyTitle(p);
+            string Status(Place p) => residential ? ResidentialBadge(p) : AgencyPropertyBadge(p, AgencyListing(p));
+            string Facts(Place p) => residential ? ResidentialRoomCaption(p, S.RoomForResidence(p))
+                : GameText.Translate(AgencyShopSize(p)) + " · " + GameText.Translate(RealEstate.SizeArea(p.Size));
+            bool OnMap(Vector2 point) => point.x >= 0 && point.x <= view.Width && point.y >= 0 && point.y <= view.Height;
+            void DrawUnit(Place place, int index, bool selected)
             {
                 if (place.Kind == PlaceKind.Agency || !view.CanSelect(place.Id)
-                    || !_ctrl.World.Places.TryGetValue(place.Id, out var building)) continue;
-                var tint = AgencyPropertyMapColor(place);
-                bool selected = place.Id == _agencySelectedId;
+                    || !_ctrl.World.Places.TryGetValue(place.Id, out var building)) return;
+                var tint = Tint(place);
+                bool upcoming = tint == AgencyStreetMap.RentalUpcoming;
+                if (selected || (residential ? tint == PropertyRentedColor || tint == PropertyOwnedColor
+                    : upcoming || tint == AgencyStreetMap.RentalAvailable))
+                    AgencyMapGlow(outlines, view, (residential ? "ResidenceOutline_" : "PropertyOutline_") + place.Id, building,
+                        tint ?? Ui.ButtonSecondary, selected, dashed: upcoming && !residential);
                 Vector2 roof = view.ProjectRoof(building);
-                bool visible = OnMap(roof);
-                if (tint.HasValue)
-                {
-                    bool upcoming = tint.Value == AgencyStreetMap.RentalUpcoming;
-                    if (upcoming || tint.Value == AgencyStreetMap.RentalAvailable)
-                        AgencyMapGlow(outlines, view, "PropertyOutline_" + place.Id, building,
-                            tint.Value, selected, dashed: upcoming);
-                    if (!visible) continue;
-                    string title = S.IsMyShop(place) ? LocalizedPlaceTitle(place.Id) : GameText.Translate(place.Name);
-                    var pin = DrawPin(pins, "AgencyPlacePin_" + place.Id, roof, tint.Value);
-                    var button = pin.gameObject.AddComponent<Button>();
-                    button.targetGraphic = pin;
-                    button.onClick.AddListener(() => view.Selected?.Invoke(place.Id));
-                    button.Tip(title + "\n" + AgencyStatus(place, AgencyListing(place)));
-                }
+                if (!OnMap(roof) || !selected && !tint.HasValue) return;
+                string number = (index + 1).ToString("00");
+                var pin = DrawPin(pins, (residential ? "ResidenceMap_" : "AgencyPlacePin_") + place.Id, roof,
+                    tint ?? Ui.ButtonSecondary, selected, selected || residential ? number : null);
+                var button = pin.gameObject.AddComponent<Button>();
+                button.targetGraphic = pin;
+                button.onClick.AddListener(() => view.Selected?.Invoke(place.Id));
+                button.Tip(Title(place) + "\n" + (residential ? ResidentialStatus(place) : AgencyStatus(place, AgencyListing(place))));
+                if (!selected) return;
+                if (animatedPin == place.Id) UiFx.Pop(pin.transform);
+                selectionLabel = AgencySelectionCallout(labels, view, roof, number, Title(place), Status(place),
+                    Facts(place), tint ?? Ui.ButtonSecondary);
             }
 
-            if (_ctrl.World.Places.TryGetValue(agency.Id, out var agentBuilding))
-                Badge(view.ProjectRoof(agentBuilding), "CurrentAgencyMarker", $"<b>● {GameText.Translate("当前中介 · 你在这里")}</b>\n{GameText.Translate(agency.Name)}",
-                    AgencyLocationColor, Color.white, 232, showPin: true);
-            if (_agencySelectedId != null && _ctrl.World.Places.TryGetValue(_agencySelectedId, out var chosen)
-                && chosen.Place.Kind != PlaceKind.Agency)
-            {
-                var place = chosen.Place;
-                var tint = AgencyPropertyMapColor(place);
-                string status = AgencyStatus(place, AgencyListing(place));
-                string title = S.IsMyShop(place) ? LocalizedPlaceTitle(place.Id) : GameText.Translate(place.Name);
-                Badge(view.ProjectRoof(chosen), "SelectedPropertyMarker", $"<b>✓ {GameText.Format("已选中 · {0}", GameText.Translate(status))}</b>\n{title}",
-                    tint ?? Ui.PanelBg, tint.HasValue ? Color.white : AgencyInk, 256, showPin: !tint.HasValue);
-            }
+            for (int i = 0; i < units.Length; i++)
+                if (units[i] != selectedUnit) DrawUnit(units[i], i, false);
+            if (selectedUnit != null) DrawUnit(selectedUnit, System.Array.IndexOf(units, selectedUnit), true);
 
-            bool OnMap(Vector2 point) => point.x >= 0 && point.x <= view.Width && point.y >= 0 && point.y <= view.Height;
-
-            void Badge(Vector2 roof, string name, string text, Color tint, Color ink, float width, bool showPin)
-            {
-                bool visible = OnMap(roof);
-                var box = AgencyNameBox(roof - Vector2.up * 13, width, occupied, view.Width, view.Height, 48);
-                occupied.Add(box);
-                if (visible)
-                {
-                    AgencyMapLine(labels, new Vector2(box.center.x, box.yMax), roof, tint);
-                    if (showPin) DrawPin(pins, name + "Pin", roof, tint).raycastTarget = false;
-                }
-                var panel = Ui.FlatPanel(labels, name, tint, new Color(1, 1, 1, .9f));
-                panel.raycastTarget = false;
-                AgencyAt(panel.rectTransform, box.x, box.y, box.width, box.height);
-                var label = Ui.Label(panel.transform, text + (visible ? "" : GameText.Translate("（画面外）")), 15, TextAnchor.MiddleCenter, ink);
-                label.rectTransform.Fill(3);
-                label.raycastTarget = false;
-            }
+            if (!_ctrl.World.Places.TryGetValue(agency.Id, out var agentBuilding)) return;
+            var agentRoof = view.ProjectRoof(agentBuilding);
+            if (!OnMap(agentRoof)) return;
+            var occupied = new List<Rect>();
+            if (selectionLabel.HasValue) occupied.Add(selectionLabel.Value);
+            var box = AgencyNameBox(agentRoof - Vector2.up * 13, 232, occupied, view.Width, view.Height, 47);
+            AgencyMapLine(labels, new Vector2(box.center.x, box.yMax), agentRoof, Ui.Chrome);
+            DrawPin(pins, "CurrentAgencyMarkerPin", agentRoof, Ui.Chrome).raycastTarget = false;
+            if (selectedUnit != null)
+                pins.Find((residential ? "ResidenceMap_" : "AgencyPlacePin_") + selectedId)?.SetAsLastSibling();
+            var agencyBadge = Ui.FlatPanel(labels, "CurrentAgencyMarker", Ui.ButtonBg, Ui.FlatCardEdge);
+            agencyBadge.raycastTarget = false;
+            AgencyAt(agencyBadge.rectTransform, box.x, box.y, box.width, box.height);
+            AgencyMapText(agencyBadge.transform, $"<b>● {GameText.Translate("当前中介 · 你在这里")}</b>",
+                15, 4, 3, box.width - 8, 21, AgencyInk, TextAnchor.MiddleCenter);
+            AgencyMapText(agencyBadge.transform, LocalizedPlaceTitle(agency.Id),
+                14, 4, 23, box.width - 8, 20, Ui.Dim, TextAnchor.MiddleCenter);
         }
 
-        private static Image DrawPin(Transform parent, string name, Vector2 roof, Color tint)
+        private Color ResidentialMapColor(Place p) => OwnsPropertyAt(p) ? PropertyOwnedColor : LeasesPropertyAt(p)
+            ? PropertyRentedColor : S.ResidentialTenants(p.Id).Length > 0 ? AgencyStreetMap.RentalUpcoming : AgencyStreetMap.RentalAvailable;
+
+        private string ResidentialBadge(Place p) => OwnsPropertyAt(p) ? "已购" : LeasesPropertyAt(p)
+            ? "已租" : S.ResidentialTenants(p.Id).Length > 0 ? "有住户，可购产权" : "空房";
+
+        private static Rect AgencySelectionCallout(Transform labels, AgencyStreetMap view, Vector2 roof, string number,
+            string title, string status, string facts, Color tint)
         {
-            const float size = 28;
-            var pin = AgencyBlock(parent, name, tint, roof.x - size / 2, roof.y - size / 2, size, size);
-            Ui.Round(pin);
-            Ui.FlatBorder(pin, Color.white, 1.6f);
+            const float width = 352, height = 76;
+            float x = Mathf.Clamp(roof.x - width / 2, 4, view.Width - width - 4);
+            bool above = roof.y > 104;
+            float y = above ? roof.y - 27 - height : Mathf.Min(roof.y + 29, view.Height - height - 3);
+            float arrowX = Mathf.Clamp(roof.x, x + 16, x + width - 16);
+            float arrowY = above ? y + height - 2 : y + 2;
+            var tip = Ui.Rect(labels, "SelectedPropertyArrow");
+            AgencyAt(tip, arrowX - 10, arrowY - 10, 20, 20);
+            tip.pivot = new Vector2(.5f, .5f);
+            tip.anchoredPosition = new Vector2(arrowX, -arrowY);
+            tip.localRotation = Quaternion.Euler(0, 0, 45);
+            AgencyBlock(tip, "Edge", Ui.ChromeGold, 0, 0, 20, 20);
+            AgencyBlock(tip, "Face", Ui.Chrome, 2, 2, 16, 16);
+            var panel = Ui.FlatPanel(labels, "SelectedPropertyMarker", Ui.Chrome, Ui.ChromeGold);
+            panel.raycastTarget = false;
+            Ui.FlatBorder(panel, Ui.ChromeGold, 2);
+            AgencyAt(panel.rectTransform, x, y, width, height);
+            AgencyMapText(panel.transform, "✓", 22, 14, 10, 25, 30, Ui.ChromeGold);
+            AgencyMapText(panel.transform, $"<b>{number}　{title}</b>", 21, 43, 8, width - 57, 33, Ui.ChromeInk);
+            var info = Ui.Row(panel.transform, 24, 10);
+            AgencyAt(info, 43, 43, width - 54, 24);
+            AgencyChip(info, GameText.Translate(status), tint, Color.white, 178);
+            Ui.Size(AgencyFitText(Ui.Label(info, facts, 15, color: Ui.ChromeDim), 12), 0, 24, 1);
+            return new Rect(x, y, width, height);
+        }
+
+        private static Image DrawPin(Transform parent, string name, Vector2 roof, Color tint, bool selected = false, string number = null)
+        {
+            float size = selected ? 44 : 24;
+            var pin = AgencyBlock(parent, name, selected ? Color.white : new Color(tint.r, tint.g, tint.b, .85f),
+                roof.x - size / 2, roof.y - size / 2, size, size);
             pin.raycastTarget = true;
-            var dot = AgencyBlock(pin.transform, "Dot", Color.white, 10, 10, 8, 8);
-            dot.sprite = CircleSprite();
+            if (selected)
+            {
+                pin.sprite = CircleSprite();
+                var ring = AgencyBlock(pin.transform, "GoldRing", Ui.ChromeGold, 3, 3, 38, 38);
+                ring.sprite = CircleSprite();
+                var center = AgencyBlock(pin.transform, "PinCenter", Ui.Chrome, 7, 7, 30, 30);
+                center.sprite = CircleSprite();
+            }
+            else
+            {
+                Ui.Round(pin);
+                Ui.FlatBorder(pin, new Color(1, 1, 1, .85f), 1.4f);
+                if (number == null) AgencyBlock(pin.transform, "Dot", Color.white, 9, 9, 6, 6).sprite = CircleSprite();
+            }
+            if (number != null)
+            {
+                var text = Ui.Label(pin.transform, number, selected ? 18 : 13, TextAnchor.MiddleCenter,
+                    selected ? Ui.ChromeGold : Color.white);
+                text.fontStyle = FontStyle.Bold;
+                text.rectTransform.Fill(1);
+            }
             return pin;
+        }
+
+        private static void BuildAgencySpotlight(Transform overlay, AgencyStreetMap view, Vector2 roof)
+        {
+            const float diameter = 1024;
+            if (_agencySpotlight == null)
+            {
+                const int pixels = 256;
+                _agencySpotlight = new Texture2D(pixels, pixels, TextureFormat.RGBA32, false)
+                {
+                    name = "AgencySpotlight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                var data = new Color32[pixels * pixels];
+                for (int y = 0; y < pixels; y++)
+                for (int x = 0; x < pixels; x++)
+                {
+                    var point = new Vector2((x + .5f) / pixels - .5f, (y + .5f) / pixels - .5f);
+                    float alpha = .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(140, 430, point.magnitude * diameter));
+                    data[y * pixels + x] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(alpha * 255));
+                }
+                _agencySpotlight.SetPixels32(data);
+                _agencySpotlight.Apply(false, true);
+            }
+            var shade = Ui.Rect(overlay, "AgencySpotlight").Fill().gameObject.AddComponent<RawImage>();
+            shade.texture = _agencySpotlight;
+            shade.raycastTarget = false;
+            shade.uvRect = new Rect(.5f - roof.x / diameter, .5f - (view.Height - roof.y) / diameter,
+                view.Width / diameter, view.Height / diameter);
         }
 
         private AgencyStreetMap.PedestrianBand[] AgencyTrafficBands((Vector2 from, Vector2 to, float height, float width, double strength, string street)[] bands)
@@ -303,8 +429,8 @@ namespace PCShopSell.Game.UI
 
         private static void BuildAgencyFloorPlan(Transform parent, RoomSpec room)
         {
-            var paper = Ui.Panel(parent, "AgencyFloorPlan", AgencyPaper);
-            const float thumbnailWidth = 170, thumbnailHeight = 110;
+            var paper = Ui.FlatPanel(parent, "AgencyFloorPlan", Ui.FlatWell, Ui.FlatCardEdge);
+            const float thumbnailWidth = 128, thumbnailHeight = 84;
             Ui.Size(paper, thumbnailWidth, thumbnailHeight);
             string caption = room.IsShop ? "临街入口 · 黄色区域留通道" : "右侧入口 · 黄色区域留通道 · 蓝色为窗";
             paper.Tip($"室内平面 {room.Width:0.#} × {room.Depth:0.#} 米\n{caption}");
@@ -312,13 +438,12 @@ namespace PCShopSell.Game.UI
             float scale = Mathf.Min(9, Mathf.Min((thumbnailWidth - 20) / (float)room.Width, (thumbnailHeight - 18) / (float)room.Depth));
             float width = (float)room.Width * scale, height = (float)room.Depth * scale;
             float x = (thumbnailWidth - width) / 2, y = (thumbnailHeight - height) / 2;
-            AgencyBlock(drawing, "Walls", AgencyInk, x - 3, y - 3, width + 6, height + 6);
+            AgencyBlock(drawing, "Walls", AgencyMuted, x - 2, y - 2, width + 4, height + 4);
             AgencyBlock(drawing, "Floor", new Color32(247, 242, 226, 255), x, y, width, height);
-            for (int i = 1; i < room.Width; i++) AgencyBlock(drawing, "Grid", new Color(0, .15f, .1f, .08f), x + i * scale, y, 1, height);
-            for (int i = 1; i < room.Depth; i++) AgencyBlock(drawing, "Grid", new Color(0, .15f, .1f, .08f), x, y + i * scale, width, 1);
             float doorX = x + (float)room.DoorClear.MinX * scale;
             float doorWidth = (float)(room.DoorClear.MaxX - room.DoorClear.MinX) * scale;
-            AgencyBlock(drawing, "DoorClearance", Ui.Accent, doorX, y + height - (float)room.DoorClear.MaxZ * scale,
+            var clearance = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, .20f);
+            AgencyBlock(drawing, "DoorClearance", clearance, doorX, y + height - (float)room.DoorClear.MaxZ * scale,
                 doorWidth, (float)(room.DoorClear.MaxZ-room.DoorClear.MinZ) * scale);
             if (room.IsShop)
                 AgencyBlock(drawing, "Door", AgencyFuture, doorX, y + height, doorWidth, 4);
@@ -328,7 +453,8 @@ namespace PCShopSell.Game.UI
                 AgencyBlock(drawing,"Window",new Color32(83,147,170,255),
                     x+(float)room.WindowMinX*scale,y-3,(float)(room.WindowMaxX-room.WindowMinX)*scale,4);
             }
-            AgencyMapText(drawing, $"{room.Width*room.Depth:0.#}㎡", 17, x, y, width, height, AgencyInk, TextAnchor.MiddleCenter);
+            AgencyMapText(drawing, $"<b>{GameText.Format("{0:0.#}㎡", room.Width * room.Depth)}</b>", 18,
+                x, y + height * .48f, width, height * .48f, AgencyMuted, TextAnchor.MiddleCenter);
         }
 
         private static void AgencyAt(RectTransform rt, float x, float y, float width, float height)
@@ -353,6 +479,7 @@ namespace PCShopSell.Game.UI
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = Mathf.Min(12, size);
             label.resizeTextMaxSize = size;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
             AgencyAt(label.rectTransform, x, y, width, height);
         }
 

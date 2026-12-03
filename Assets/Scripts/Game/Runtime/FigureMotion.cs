@@ -71,12 +71,68 @@ namespace PCShopSell.Game.Runtime
         private GameObject _interactionProp;
         private FigureInteraction _interactionPropKind;
         private Transform _carriedItem;
+        private GameObject _flyerInHand;
         private bool CanUseWorkPose => !InteractionPlaying && !_bedWakePose.HasValue && _scooter == null && !_seated
                 && _furnitureSeatBlend <= 0 && _reachWeight <= 0 && _blend < .1f;
         internal bool InteractionPlaying => _interaction != FigureInteraction.None;
         internal bool InteractionContact => !InteractionPlaying || _interactionTime >= _interactionDuration * .55f;
 
         internal void HoldItem(Transform item) => _carriedItem = item;
+
+        internal void EquipFlyers()
+        {
+            MakeFlyer(_hands[0], "FlyerStack", .032f);
+            _flyerInHand = MakeFlyer(_hands[1], "HandoutFlyer", .006f);
+            ApplyPose();
+
+            GameObject MakeFlyer(Transform hand, string name, float thickness)
+            {
+                var paper = new GameObject(name);
+                var grip = paper.transform;
+                grip.SetParent(hand, false);
+                grip.localPosition = new Vector3(0, -.086f, .037f);
+                grip.localRotation = Quaternion.Euler(72f, 0, 0);
+
+                Prims.Box(grip, "Paper", Vector3.zero, new Vector3(.185f, thickness, .265f), Mats.Lit(ArtDirection.Cream));
+                float face = thickness * .5f + .0015f;
+                Prims.Box(grip, "PrintedHeader", new Vector3(0, face, .077f),
+                    new Vector3(.156f, .003f, .047f), Mats.Lit(ArtDirection.Blue));
+                Prims.Box(grip, "PrintedIllustration", new Vector3(-.043f, face, -.026f),
+                    new Vector3(.063f, .003f, .118f), Mats.Lit(ArtDirection.Clay));
+                for (int i = 0; i < 3; i++)
+                    Prims.Box(grip, "PrintedLine", new Vector3(.042f, face, .019f - i * .032f),
+                        new Vector3(.056f, .003f, .010f), Mats.Lit(ArtDirection.Ink));
+                return paper;
+            }
+        }
+
+        private void ApplyFlyerPose()
+        {
+            const float cycleLength = 3.45f;
+            float step = _idleTime / cycleLength;
+            float phase = Mathf.Repeat(step, 1);
+            float direction = Mathf.FloorToInt(step) % 2 == 0 ? 1 : -1;
+            float pick = WakeEase(phase, .08f, .23f) - WakeEase(phase, .26f, .46f);
+            float offer = WakeEase(phase, .26f, .50f) - WakeEase(phase, .72f, .96f);
+            LeanAtHips(Quaternion.Euler(7 * pick + 5 * offer, 12 * offer * direction, 0));
+            _head.localRotation = Quaternion.Euler(20 * pick, -15 * pick + 11 * offer * direction, 0);
+
+            HoldPaper(0, new Vector3(-.17f, .94f, .20f), Quaternion.Euler(-68, -12, 0));
+            Vector3 rightGrip = new Vector3(.235f, .78f, .09f)
+                + pick * new Vector3(-.36f, .255f, .19f)
+                + offer * new Vector3(.03f + .088f * direction, .265f, .33f);
+            HoldPaper(1, rightGrip, Quaternion.Euler(-47 - 27 * pick - 15 * offer, 16 * offer * direction, -10 * offer));
+            bool hasSheet = phase >= .23f && phase < .71f;
+            if (_flyerInHand.activeSelf != hasSheet) _flyerInHand.SetActive(hasSheet);
+
+            void HoldPaper(int side, Vector3 wrist, Quaternion grip)
+            {
+                AimLimb(_arms[side], _elbows[side], _hands[side], wrist,
+                    new Vector3(side == 0 ? -.6f : .6f, -1, 0));
+                _hands[side].localRotation = Quaternion.Inverse(_arms[side].localRotation * _elbows[side].localRotation) * grip;
+            }
+        }
+
         public string ActivityKind { get; set; }
         public int ActivityOption { get; set; } = -1;
         public FigureWorkAction WorkAction
@@ -467,6 +523,7 @@ namespace PCShopSell.Game.Runtime
                 _cookingJointsPosed = false;
             }
             ApplySkeletonPose();
+            if (_flyerInHand != null) ApplyFlyerPose();
             _character.SetBedClothingPose(_bedWakePose.HasValue);
             if (_patrolLamp != null)
             {

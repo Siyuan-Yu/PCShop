@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Shop;
+using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
@@ -11,7 +12,7 @@ namespace PCShopSell.Core.Session
     {
         public string Key, ShopId, RetailKind, Product, PersonId;
         public int SignedDay, Day, CustomerId, ChangeDay;
-        public long PaidCents, ChangeCents, RefundAt;
+        public long PaidCents, ChangeCents, RefundAt, MemberDiscountCents;
         public bool ReturnInvited;
         public bool Cash, Reviewed, ChangeRecorded, Refunded, ComplaintApplied, BadReview;
         public EventPaidReceipt Copy() => (EventPaidReceipt)MemberwiseClone();
@@ -43,7 +44,7 @@ namespace PCShopSell.Core.Session
             _eventPaidReceipts.RemoveAll(r => r.Day < Clock.Today.TotalDays - 8 && (!r.ChangeRecorded || r.Refunded));
             _eventPaidReceipts.Add(new EventPaidReceipt { Key = key, ShopId = shop.Place.Id, RetailKind = shop.RetailKind,
                 SignedDay = shop.Lease?.SignedDay ?? -1, Day = Clock.Today.TotalDays, CustomerId = customer.Id, PersonId = customer.PersonId, PaidCents = customer.Spend.Cents,
-                Product = customer.ItemName, Cash = customer.PaidWith == PayChannel.Cash });
+                Product = customer.ItemName, Cash = customer.PaidWith == PayChannel.Cash, MemberDiscountCents = customer.MemberDiscount.Cents });
         }
         private OwnedShop ReceiptShop(EventPaidReceipt receipt)
         {
@@ -98,10 +99,17 @@ namespace PCShopSell.Core.Session
             scene.BodyTemplate = body;
             return scene;
         }
-        private EventDef BindWrongChange(EventDef template)
+        private EventPaidReceipt ChangeDiscrepancyReceipt(Place place, bool requireCurrentShop)
         {
-            var r = _eventPaidReceipts.FirstOrDefault(r => r.Cash && r.ChangeRecorded && !r.Refunded && ReceiptShop(r) != null)
-                ?? _eventPaidReceipts.LastOrDefault(r => r.Cash && !r.Refunded && r.Day >= Clock.Today.TotalDays - 1 && ReceiptShop(r) != null);
+            bool Matches(EventPaidReceipt receipt) => receipt.Cash && !receipt.Refunded && ReceiptShop(receipt) is OwnedShop shop
+                && (!requireCurrentShop || shop.Place == place);
+            return _eventPaidReceipts.FirstOrDefault(receipt => receipt.ChangeRecorded && Matches(receipt))
+                ?? _eventPaidReceipts.LastOrDefault(receipt => receipt.Day >= Clock.Today.TotalDays - 1 && Matches(receipt));
+        }
+
+        private EventDef BindWrongChange(EventDef template, bool requireCurrentShop)
+        {
+            var r = ChangeDiscrepancyReceipt(CurrentPlace, requireCurrentShop);
             if (r == null) return null; var shop = ReceiptShop(r);
             if (!r.ChangeRecorded)
             {
@@ -195,7 +203,7 @@ namespace PCShopSell.Core.Session
     public sealed class CustomerEventFeedback
     {
         public string Title, Body;
-        public string ComplaintTaskId;
+        public string ComplaintTaskId, AuditTaskId;
         public string ShopId, Outcome;
         public long PaidCents, RefundCents;
         public double Reputation, Fame;

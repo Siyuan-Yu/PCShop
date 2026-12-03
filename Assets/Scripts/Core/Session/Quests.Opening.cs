@@ -57,6 +57,22 @@ namespace PCShopSell.Core.Session
             });
         }
 
+        private static ShelfKind[] OpeningStockShelves(OwnedShop shop) => shop.Layout
+            .Where(item => FurnitureCatalog.Get(item.Id)?.Fixture == FixtureKind.Shelf)
+            .Select(item => ShelfKinds.Get(item.Item)).Where(shelf => shelf != null)
+            .Where(shelf => shop.RetailKind == "secondhand" ? shelf.Id == "secondhand"
+                : shop.RetailKind == "computer" ? shelf.IsParts : shelf.GiftIds.Any(id => RetailShopTypes.Sells(shop.RetailKind, id)))
+            .Distinct().ToArray();
+
+        internal string FirstStockPurchaseCopy(Func<string, object[], string> format)
+        {
+            string Text(string text, params object[] args) => format(text, args);
+            if (RetailKind == "restaurant") return Text("大米、青菜、鸡蛋或五花肉，任选一种采购");
+            var shelves = OpeningStockShelves(CurrentShop);
+            return shelves.Length == 0 ? Text("采购至少一种本店可售商品")
+                : Text("补货 {0}（任选一种）", string.Join(Text("、"), shelves.Select(shelf => Text(shelf.Name))));
+        }
+
         private void MigrateOpeningStockProgress()
         {
             // Older saves completed stock from the free furniture-store reward.
@@ -402,11 +418,43 @@ namespace PCShopSell.Core.Session
         private string OpeningRewardKind(string id)=>Flags.FirstOrDefault(f=>f.StartsWith("tutorial:reward:"+id+":"))?.Substring(("tutorial:reward:"+id+":").Length);
         public string[] MissingOpeningFurniture() => MissingOpeningFurniture(CurrentShop);
 
+        public string[] MissingOpeningFurnitureForKind(string kind)
+        {
+            var shop = CurrentShop?.Rented == true && CurrentShop.RetailKind == kind ? CurrentShop
+                : MyShops.FirstOrDefault(candidate => candidate.RetailKind == kind);
+            return shop != null ? MissingOpeningFurniture(shop) : MissingOpeningFurniture(OpeningFurniture(kind));
+        }
+
         private string[] MissingOpeningFurniture(OwnedShop shop)
         {
             if (shop?.Rented != true) return Array.Empty<string>();
-            return OpeningFurniture(shop.RetailKind).Where(id => !OpeningFurniturePlaced(shop, id)
-                && !FurnitureCatalog.All.Any(item => MatchesOpeningFurniture(id, item) && FurnitureOwnedUnplaced(item.Id) > 0)).ToArray();
+            return MissingOpeningFurniture(OpeningFurniture(shop.RetailKind).Where(id => !OpeningFurniturePlaced(shop, id)));
+        }
+
+        internal string[] MissingOpeningFurniture(IEnumerable<string> unplaced) => unplaced
+            .Where(id => !FurnitureCatalog.All.Any(item => MatchesOpeningFurniture(id, item) && FurnitureOwnedUnplaced(item.Id) > 0)).ToArray();
+
+        internal (string Short, string Hint) OpeningFurniturePlacementCopy(OwnedShop shop, string[] unplaced,
+            Func<string, object[], string> format)
+        {
+            string Text(string text, params object[] args) => format(text, args);
+            var groups = unplaced.GroupBy(id =>
+            {
+                bool Matches(string itemId) => MatchesOpeningFurniture(id, FurnitureCatalog.Get(itemId));
+                if (FurnitureCatalog.All.Any(item => MatchesOpeningFurniture(id, item)
+                    && FurnitureInStock(item.Id) + shop.Locker.FurnitureCount(item.Id) + shop.Temp.FurnitureCount(item.Id) > 0))
+                    return "在店里摆放{0}";
+                if (Couriers.Any(run => ForShop(run.ToShop, run.ShopId)
+                        && run.Items.Any(item => item.Kind == CourierItemKind.Furniture && Matches(item.Id)))
+                    || _parcels.Any(parcel => ForShop(parcel.ToShop, parcel.ShopId) && parcel.Kind == ParcelKind.Furniture && Matches(parcel.Id)))
+                    return "送货中 {0}";
+                return "还需搬到本店 {0}";
+            });
+            string summary = string.Join("\n", groups.Select(group => Text(group.Key,
+                string.Join(Text("、"), group.Select(id => Text(OpeningFurnitureName(id)))))));
+            return (summary, summary + "\n" + Text("设施到本店后，在「装修」中摆放。装修当天歇业。"));
+
+            bool ForShop(bool toShop, string shopId) => toShop && (shopId ?? MainShop.Place.Id) == shop.Place.Id;
         }
 
         private OwnedShop ExpansionStorefront(int number) => _shops
@@ -659,8 +707,9 @@ namespace PCShopSell.Core.Session
         private bool SecondStorefrontQuestReady() => ExpansionStorefront(2) != null || HasPendingStorefront
             || (CheapestExpansionListing() is ShopListing listing && Ledger.CanAfford(2 * LeaseCost(listing, newShop: true)));
 
-        internal QuestDef ExpansionOpeningGuide(QuestDef source, int number)
+        internal QuestDef ExpansionOpeningGuide(QuestDef source, int number, Func<string, object[], string> format)
         {
+            string Text(string text, params object[] args) => format(text, args);
             var shop = ExpansionStorefront(number);
             if (shop == null)
             {
@@ -682,28 +731,30 @@ namespace PCShopSell.Core.Session
             string kind = shop.RetailKind;
             string name = ShopTitle(shop);
             guide.Progress = _ => name;
+            guide.ProgressCopy = null;
             QuestDef Step(QuestTarget target, string next, string hint, Place destination = null)
             {
                 guide.Target = target;
                 guide.Short = next;
-                guide.Hint = $"{name} · {RetailShopTypes.Name(kind)}\n{hint}";
+                guide.Hint = $"{name} · {Text(RetailShopTypes.Name(kind))}\n{hint}";
                 guide.GuideDestination = destination;
                 return guide;
             }
 
             var required = OpeningFurniture(kind);
-            var missing = MissingOpeningFurniture(shop);
-            if (missing.Length > 0)
-                return Step(QuestTarget.Mall, "买" + string.Join("、", missing.Select(OpeningFurnitureName)),
-                    "还需购买\n" + string.Join("\n", missing.Select(id => FurnitureCatalog.Get(id).Name + " ×1 · " + FurnitureCatalog.Get(id).Price))
-                    + (kind == "restaurant" && missing.Contains(FurnitureCatalog.Shelf) ? "\n货架任选一种规格。" : "")
-                    + $"\n送货时选「{name}」。");
-
             var unplaced = required.Where(id => !OpeningFurniturePlaced(shop, id)).ToArray();
+            var missing = MissingOpeningFurniture(unplaced);
+            if (missing.Length > 0)
+            {
+                var (summary, hint) = Quests.FurniturePurchaseCopy(missing, Text);
+                return Step(QuestTarget.Mall, summary, hint + "\n" + Text("送货时选「{0}」。", name));
+            }
+
             if (unplaced.Length > 0)
-                return Step(QuestTarget.Renovate, "到新店装修，摆好开店设施",
-                    "在店铺「装修」中摆放\n" + string.Join("\n", unplaced.Select(OpeningFurnitureName))
-                    + "\n把设施送到新店后再摆放。装修当天歇业。", shop.Place);
+            {
+                var (summary, hint) = OpeningFurniturePlacementCopy(shop, unplaced, Text);
+                return Step(QuestTarget.Renovate, summary, hint, shop.Place);
+            }
 
             if (kind == "restaurant" && !HasRestaurantDrinkShelf(shop))
                 return Step(QuestTarget.Stock, "把货架设为「饮料」", RestaurantDrinkShelfHint, shop.Place);
@@ -712,11 +763,7 @@ namespace PCShopSell.Core.Session
                 && service.Orders.Any(order => order.Stage is DiningStage.Cooking or DiningStage.Ready or DiningStage.Eating or DiningStage.Checkout))
                 return FirstSale();
 
-            var shelves = shop.Layout.Where(item => FurnitureCatalog.Get(item.Id)?.Fixture == FixtureKind.Shelf)
-                .Select(item => ShelfKinds.Get(item.Item)).Where(shelf => shelf != null)
-                .Where(shelf => kind == "secondhand" ? shelf.Id == "secondhand"
-                    : kind == "computer" ? shelf.IsParts : shelf.GiftIds.Any(id => RetailShopTypes.Sells(kind, id)))
-                .Distinct().ToArray();
+            var shelves = OpeningStockShelves(shop);
             if (kind != "restaurant" && shelves.Length == 0)
             {
                 string category = kind == "secondhand" ? "二手转售品" : kind == "computer" ? "电脑配件" : RetailShopTypes.Name(kind) + "商品";
@@ -726,19 +773,27 @@ namespace PCShopSell.Core.Session
 
             if (kind == "restaurant")
             {
-                bool kitchenReady = KitchenRice(shop) >= .25 && RecipeIngredients.Any(id => KitchenIngredientCount(shop, id) > 0);
-                if (!kitchenReady)
+                double riceInFridge = KitchenRice(shop);
+                bool ingredientInFridge = RecipeIngredients.Any(id => KitchenIngredientCount(shop, id) > 0);
+                if (riceInFridge < .25 || !ingredientInFridge)
                 {
                     var food = new[] { shop.Fridge.Food, shop.Locker.Food, shop.Temp.Food, Backpack.Food };
-                    if (food.Sum(store => store.RiceKg) >= .25
-                        && RecipeIngredients.Any(id => food.Sum(store => store.IngredientCount(id)) > 0))
-                        return Step(QuestTarget.Stock, "把大米和配菜放进新店冰箱",
-                            "到冰箱旁按 F，存入大米和至少一种配菜。食材可从背包、后仓取用，临时存放的食材先取回。", shop.Place);
-                    if (IncomingItems().Any(item => item.Kind == CourierItemKind.Rice
-                        || item.Kind == CourierItemKind.Ingredient && RecipeIngredients.Contains(item.Id)))
-                        return Step(QuestTarget.Stock, "等待食材送到新店",
-                            "货车正在送货。到货后检查冰箱里的大米和配菜，少的再补。", shop.Place);
-                    return Supply("去农贸市场买大米和配菜", "买大米和至少一种配菜，送到这家餐馆后放进冰箱。");
+                    double riceReady = food.Sum(store => store.RiceKg);
+                    bool ingredientReady = RecipeIngredients.Any(id => food.Any(store => store.IngredientCount(id) > 0));
+                    string fridgeNeeds = MealNeeds(riceInFridge, ingredientInFridge);
+                    if (riceReady >= .25 && ingredientReady)
+                        return Step(QuestTarget.Stock, Text("存进冰箱 {0}", fridgeNeeds),
+                            Text("到冰箱旁按 F。食材可从背包、后仓取用，临时存放的食材先取回。"), shop.Place);
+
+                    var incoming = IncomingItems().ToArray();
+                    double riceExpected = riceReady + incoming.Where(item => item.Kind == CourierItemKind.Rice).Sum(item => item.Kg);
+                    bool ingredientExpected = ingredientReady || incoming.Any(item => item.Kind == CourierItemKind.Ingredient
+                        && item.Count > 0 && RecipeIngredients.Contains(item.Id));
+                    if (riceExpected >= .25 && ingredientExpected)
+                        return Step(QuestTarget.Stock, Text("送货中 {0}", MealNeeds(riceReady, ingredientReady)),
+                            Text("食材到货后，存进新店冰箱。"), shop.Place);
+                    return Supply(Text("还需购买 {0}", MealNeeds(riceExpected, ingredientExpected)),
+                        Text("按市场起订量采购，送到新店后放进冰箱。"));
                 }
             }
             else if (kind != "secondhand" && !shelves.Any(shelf => shop.Sim.ShelfFillOf(shelf).Total > 0))
@@ -763,7 +818,8 @@ namespace PCShopSell.Core.Session
                         && RetailShopTypes.Sells(kind, item.Id)))
                     return Step(QuestTarget.Stock, "等待首批货送到新店",
                         "货车正在送货。到货后在新店「库存」检查对应货架。", shop.Place);
-                return Supply("进新店的第一批货", $"采购和货架对应的商品（{string.Join("、", shelves.Select(shelf => shelf.Name))}），自提入库或送到「{name}」。");
+                string goods = string.Join(Text("、"), shelves.Select(shelf => Text(shelf.Name)));
+                return Supply(Text("补货 {0}（任选一种）", goods), Text("买至少一件货架对应的商品，带回店里入库或送到「{0}」。", name));
             }
 
             if (shop.RenovationDay >= Clock.Today.TotalDays)
@@ -798,6 +854,14 @@ namespace PCShopSell.Core.Session
             IEnumerable<CourierItem> IncomingItems() => Couriers
                 .Where(run => run.ToShop && (run.ShopId ?? MainShop.Place.Id) == shop.Place.Id)
                 .SelectMany(run => run.Items);
+
+            string MealNeeds(double rice, bool ingredient)
+            {
+                var needs = new List<string>(2);
+                if (rice < .25) needs.Add(Text("大米 {0:0.###} 千克", Math.Max(.001, Math.Ceiling((.25 - rice) * 1000 - 1e-9) / 1000)));
+                if (!ingredient) needs.Add(Text("配菜 1 份（青菜、鸡蛋或五花肉）"));
+                return string.Join(Text("、"), needs);
+            }
         }
 
         public string OpeningRewardText(string id)

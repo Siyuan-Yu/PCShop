@@ -41,17 +41,20 @@ namespace PCShopSell.Core.Session
             && !_cityActivities.Any(a => a.Active && a.DefinitionId == "social_" + n);
         private string OutdoorVenue(int n) => n == 61 ? FishingVenueId : n == 62 ? "life_hike" : n <= 64 ? CityPersonState(OutdoorPeople[n - 61])?.WorkPlaceId
             : n <= 67 ? "life_restaurant" : n == 70 ? "stall_gpu" : CityPersonState(OutdoorPeople[n - 61])?.WorkPlaceId;
-        private EventDef BindOutdoorBatchEvent(EventDef template, int n)
+        private EventDef BindOutdoorBatchEvent(EventDef template, int n, int? district = null)
         {
             if (!CanOfferOutdoorBatchEvent(n)) return null;
             string person = OutdoorPeople[n - 61], venue = OutdoorVenue(n);
+            string deliveryPlace = n == 66 ? CityPersonState(person).WorkPlaceId : null;
+            bool localDelivery = !district.HasValue || LocalEventPlace(deliveryPlace, district.Value);
             string body = n switch {
                 61 => "周国良约你到青湾垂钓场，租杆、选饵、真实甩竿遛鱼。双人基础服务各付 ¥300，也可由你请客付 ¥600。鱼获可当面送给老人。",
                 62 => "卢桥带队沿步道郊游。生态向导 ¥900/人、120 分钟；私享野餐 ¥2,200/人、180 分钟。到场后逐站行走，可休息或选择观景支线。",
                 63 => "方林邀请你沿公园步道看花。可以赏花、帮扶倒伏植物或巡查损坏设施；需要实际到现场完成，不收活动费。",
                 64 => "石扬带你在公园认三株植物。走到样株旁观察叶片，再选择香樟、桂花或银杏；答错可以继续，奖励按实际辨认结果结算。",
                 65 => "莫欣约你下班后吃夜宵。",
-                66 => "茅宁要值夜班。可约班前快餐（¥160/人），或买好实际餐食送到他的工作地点；送餐不收额外活动费，交付会消耗背包里的实物。也可改约下班后。",
+                66 => localDelivery ? "茅宁要值夜班。可约班前快餐（¥160/人），或买好实际餐食送到他的工作地点；送餐不收额外活动费，交付会消耗背包里的实物。也可改约下班后。"
+                    : "茅宁要值夜班。可以约他上班前或下班后吃顿快餐，每人 ¥160。",
                 67 => "吴磊想跑完单后一起吃夜宵，聊聊跑单和配送。",
                 68 => "周维成带你实际走访市场档口。看新品、核对供货条件后可自行选择型号和数量，现款采购按真实报价扣钱并运输，不会自动赠送配件。",
                 69 => "李承业陪你实地看货，比较本市场与真实网购报价；已签直供协议时再加入直供报价。走完三个核对节点，再判断哪家合算或暂缓采购。谈价仍可在属性不足时尝试，但会失败。",
@@ -120,7 +123,7 @@ namespace PCShopSell.Core.Session
             else if (n == 66)
             {
                 Offer("班前快餐 · AA ¥160", "social_66_before");
-                Offer("送餐到岗 · 自备实际餐食", "social_66_delivery", at: CityPersonState(person).WorkPlaceId);
+                if (localDelivery) Offer("送餐到岗 · 自备实际餐食", "social_66_delivery", at: deliveryPlace);
                 Offer("约下班快餐 · AA ¥160", "social_66", nextShiftEnd: true);
             }
             else Offer("确认赴约 · 活动免费，购物另付", "social_" + n);

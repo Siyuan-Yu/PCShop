@@ -139,9 +139,12 @@ namespace PCShopSell.Core.Session
                 return scene;
             }
             if (n == 103)
-                return EventScene(template, "刮刮乐 ¥200 一张，买完自己刮，当场开奖。80%未中、12%中¥200、7%中¥1,000、1%中¥10,000。",
-                    Choose("买一张 · ¥200", s => s.BuyEventScratchTicket() ? null : "没有买下，请检查现金或已有彩票。"),
-                    Choose("不买", _ => "没有消费。"));
+            {
+                var buy = Choose("买一张 · ¥200", s => s.BuyEventScratchTicket() ? null : "没有买下，请检查现金或已有彩票。");
+                buy.SuppressCashSummary = true;
+                return EventScene(template, "每张 ¥200，当场刮开，可能中 ¥200、¥1,000 或 ¥10,000。",
+                    buy, Choose("不买", _ => "没有消费。"));
+            }
             if (n == 106)
                 return EventScene(template, "住院保障¥3,000/年。保障期内入院，报销实际住院费用80%；不限次数，没有单次或累计上限。门诊不在保障内。",
                     Choose(HasHospitalCoverage ? "续保一年 · ¥3,000" : "投保一年 · ¥3,000", _ => BuyHospitalPolicy()

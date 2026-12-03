@@ -85,7 +85,8 @@ public sealed class CityMapBaker : IPreprocessBuildWithReport
             {
                 if(behavior is PlaceMarker||behavior is GroundMarker||behavior is CityLandscapeResources
                     ||behavior is RaceTrackView||behavior is QuarterlyExpoView)Object.DestroyImmediate(behavior);
-                else if(!(behavior is BakedCityMap)&&!(behavior is InteriorWindowLight)&&!(behavior is UnityEngine.UI.Text))
+                else if(!(behavior is BakedCityMap)&&!(behavior is InteriorWindowLight)&&!(behavior is UnityEngine.UI.Text)
+                    &&!(behavior is LocalizedSign sign && sign.CanBake))
                     throw new BuildFailedException("未声明的地图运行组件："+behavior.GetType().FullName);
             }
             // Serialize a stable font in the bake. Runtime applies the selected language.
@@ -152,7 +153,10 @@ public sealed class CityMapBaker : IPreprocessBuildWithReport
             if(!success||prefab==null)throw new BuildFailedException("预生成地图保存失败。");
             AssetDatabase.SaveAssets();
             var stored=prefab.GetComponent<BakedCityMap>();
+            var storedSigns=prefab.GetComponentsInChildren<LocalizedSign>(true);
             if(stored==null||stored.Places.Length!=world.Places.Count||stored.Markers.Any(m=>m.Target==null)
+                ||storedSigns.Length!=world.Root.GetComponentsInChildren<LocalizedSign>(true).Length
+                ||storedSigns.Any(sign=>!sign.CanBake)
                 ||stored.Details==null||stored.DetailRoots.Length!=stored.Details.Groups.Length||stored.DetailRoots.Any(r=>r==null)
                 ||stored.Details.Groups.Any(g=>g.Parts.Any(p=>p.Mesh==null
                     ||float.IsNaN(Quaternion.Dot(p.Rotation,p.Rotation))

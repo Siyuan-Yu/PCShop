@@ -14,11 +14,12 @@ namespace PCShopSell.Core.Session
         private int _collectorTrialThrough = -1;
         private bool _collectorTrialDriving, _mingAfterRace;
 
-        internal RaceInvitation FindEventRace(string personId)
+        internal RaceInvitation FindEventRace(string personId, int? district = null)
         {
             if (RacingAccessBlocker != null || CityPersonState(personId) == null) return null;
             var tracks = RaceTracks.All.Where(track => City.HasPlace(track.Id) && DistrictRoadOpen(track.Tier)
-                && DistrictAccessTier >= track.Tier && RacingWins >= track.RequiredWins)
+                && DistrictAccessTier >= track.Tier && RacingWins >= track.RequiredWins
+                && (!district.HasValue || LocalEventPlace(track.Id, district.Value)))
                 .Select(track => (Track: track, Travel: CityTravelMinutes(City.GetPlace(track.Id))))
                 .Where(track => track.Travel < int.MaxValue / 8).OrderBy(track => track.Travel).ToArray();
             long now = Clock.Now.TotalMinutes;
@@ -54,9 +55,9 @@ namespace PCShopSell.Core.Session
             return $"{day} 全天 · {RaceTracks.Get(offer.TrackId).Name} · {RacingSchedule.Name(meeting)} · 到场报名 ¥{RacingSchedule.Fee(meeting):N0}";
         }
 
-        private bool AcceptEventRace(RaceInvitation offer)
+        private bool AcceptEventRace(RaceInvitation offer, int? district = null)
         {
-            var current = FindEventRace(offer.PersonId);
+            var current = FindEventRace(offer.PersonId, district);
             if (current == null || current.Day != offer.Day || current.TrackId != offer.TrackId) return false;
             _raceInvitations.RemoveAll(i => i.Day < Clock.Today.TotalDays);
             _raceInvitations.Add(offer);
@@ -67,16 +68,16 @@ namespace PCShopSell.Core.Session
         private bool MingCanBorrow => !_scheduledCredits.Any(c => c.memo == MingRepaymentMemo || c.memo == "许明还钱")
             && Ledger.CanAfford(Money.FromYuan(MingLoanAmount));
 
-        private EventDef BindEventRace(EventDef template, string personId)
+        private EventDef BindEventRace(EventDef template, string personId, int? district)
         {
             bool ming = personId == Ming;
             if (ming && PersonHasWork(Ming)) return null;
-            var offer = FindEventRace(personId);
+            var offer = FindEventRace(personId, district);
             if (offer == null) return null;
             string Accept(bool lend)
             {
                 if (lend && (!MingCanBorrow || PersonHasWork(Ming))) return "这笔周转款未登记。";
-                if (!AcceptEventRace(offer)) return "这场比赛已经约不上了。";
+                if (!AcceptEventRace(offer, district)) return "这场比赛已经约不上了。";
                 Meet(personId, ming ? lend ? 16 : 12 : 18);
                 string result = "已记入日程。请到场后自行报名。";
                 if (!lend) return result;
@@ -99,13 +100,14 @@ namespace PCShopSell.Core.Session
             return scene;
         }
 
-        private IEnumerable<(CityActivityDefinition Activity, long Start)> ClubGatheringOptions()
+        private IEnumerable<(CityActivityDefinition Activity, long Start)> ClubGatheringOptions(int? district)
         {
             if (RacingAccessBlocker != null || CityPersonState(Zhixia) == null) yield break;
             foreach (string id in new[] { "dinner", "bar" })
             {
                 var activity = CityLifeCatalog.Activity(id);
-                if (!City.HasPlace(activity?.VenueId) || DistrictAccessBlocker(City.GetPlace(activity.VenueId)) != null) continue;
+                if (!City.HasPlace(activity?.VenueId) || DistrictAccessBlocker(City.GetPlace(activity.VenueId)) != null
+                    || district.HasValue && !LocalEventPlace(activity.VenueId, district.Value)) continue;
                 long start = SuggestCityActivityStart(id, Zhixia);
                 if (start > Clock.Now.TotalMinutes && CityActivityBlocker(id, new[] { Zhixia }, start) == null)
                     yield return (activity, start);
@@ -116,11 +118,11 @@ namespace PCShopSell.Core.Session
             && new[] { "dinner", "bar" }.Any(id => City.HasPlace(CityLifeCatalog.Activity(id)?.VenueId)
                 && DistrictAccessBlocker(City.GetPlace(CityLifeCatalog.Activity(id).VenueId)) == null);
 
-        private EventDef BindClubGathering(EventDef template)
+        private EventDef BindClubGathering(EventDef template, int? district)
         {
             if (!CanArrangeClubGathering) return null;
             var choices = new List<EventChoice>();
-            foreach (var option in ClubGatheringOptions())
+            foreach (var option in ClubGatheringOptions(district))
             {
                 string name = option.Activity.Id == "dinner" ? "吃饭小聚" : "喝点东西";
                 string venue = City.GetPlace(option.Activity.VenueId).Name;
@@ -128,11 +130,11 @@ namespace PCShopSell.Core.Session
                     s.ScheduleCityActivity(option.Activity.Id, new[] { Zhixia }, option.Start, sourceId: "legacy-racing-club:" + s.Clock.Today.TotalDays) != null
                         ? "聚会已记入日程，到场后再点单。" : "这个时段已经约不上了。"));
             }
-            var offer = FindEventRace(Zhixia);
+            var offer = FindEventRace(Zhixia, district);
             if (offer != null)
                 choices.Add(Choose("约正式比赛", s =>
                 {
-                    if (!s.AcceptEventRace(offer)) return "这场比赛已经约不上了。";
+                    if (!s.AcceptEventRace(offer, district)) return "这场比赛已经约不上了。";
                     s.Meet(Zhixia, 16);
                     return PresentText(s.NoticeRenderer, (FormattableString)$"已记入日程。{s.EventRaceSummary(offer)}");
                 }));

@@ -83,7 +83,15 @@ namespace PCShopSell.Game.UI
                 _ctrl.StartCoroutine(PlaySleepTransition(null, null, duration));
         }
 
-        private IEnumerator PlaySleepTransition(Func<bool> sleep, Action<bool> finishBedWindow, long completedDuration = 0)
+        internal bool TryPlayFatigueWakeUp(long duration, Action showResult)
+        {
+            if (!CanAnimateUi || duration <= 0 || S.IsGameOver || !S.CanSleepAt(S.CurrentPlace)) return false;
+            _ctrl.StartCoroutine(PlaySleepTransition(null, null, duration, fatigueRecovery: true, afterWake: showResult));
+            return true;
+        }
+
+        private IEnumerator PlaySleepTransition(Func<bool> sleep, Action<bool> finishBedWindow,
+            long completedDuration = 0, bool fatigueRecovery = false, Action afterWake = null)
         {
             var session = S;
             var residence = session.CurrentPlace;
@@ -98,6 +106,7 @@ namespace PCShopSell.Game.UI
             _sleepTransition = transition;
 
             bool slept = false;
+            bool finishedWake = false;
             bool TransitionActive() => !transition.Closed && S == session;
             void FinishBedWindow()
             {
@@ -116,9 +125,18 @@ namespace PCShopSell.Game.UI
                 var wake = Ui.Label(screen, "", 34, TextAnchor.MiddleCenter, Ui.ChromeInk);
                 wake.rectTransform.Anchor(.1f, .5f, .9f, .5f, 0, -54, 0, -54);
 
-                var closeEyes = new UiReveal();
-                closeEyes.Add(screen, 0, .18f, progress => fade.alpha = progress);
-                yield return closeEyes.Play();
+                if (fatigueRecovery)
+                {
+                    screen.GetComponent<Image>().color = Color.black;
+                    // Let the controller sync the destination room while the screen is covered.
+                    yield return null;
+                }
+                else
+                {
+                    var closeEyes = new UiReveal();
+                    closeEyes.Add(screen, 0, .18f, progress => fade.alpha = progress);
+                    yield return closeEyes.Play();
+                }
                 if (!TransitionActive()) yield break;
 
                 long duration = completedDuration;
@@ -138,7 +156,9 @@ namespace PCShopSell.Game.UI
                 {
                     wakingRoom = _ctrl.BeginResidenceWakeUp();
                     SoundFx.Play(Sfx.WakeUp);
-                    wake.text = $"<b>醒来 · {Ui.Hm(session.Clock.MinuteOfDay)}</b>\n<size=22>睡了 {SleepDurationText(duration)}</size>";
+                    string wakeTime = GameText.Format("醒来 · {0}", Ui.Hm(session.Clock.MinuteOfDay));
+                    string elapsed = GameText.Format(fatigueRecovery ? "休息了 {0}" : "睡了 {0}", SleepDurationText(duration));
+                    wake.text = $"<b>{wakeTime}</b>\n<size=22>{elapsed}</size>";
                     yield return new WaitForSecondsRealtime(.75f);
                     if (!TransitionActive()) yield break;
                 }
@@ -158,11 +178,16 @@ namespace PCShopSell.Game.UI
                         yield return null;
                     }
                 }
+                finishedWake = TransitionActive();
             }
             finally
             {
                 transition.Close();
-                if (S == session) FinishBedWindow();
+                if (S == session)
+                {
+                    FinishBedWindow();
+                    if (finishedWake) afterWake?.Invoke();
+                }
             }
         }
 
@@ -1666,10 +1691,6 @@ namespace PCShopSell.Game.UI
 
         private void OpenMall(Place p)
         {
-            const string firstShopFilterSeen = "tutorial:mall-shop-filter-seen";
-            bool useFirstShop = S.MainShop.Rented && S.PendingShopKindPlaceId == null && S.Flags.Add(firstShopFilterSeen);
-            _shopTabs[p.Id] = useFirstShop ? RetailShopTypes.Name(S.MainShop.RetailKind) : PurchaseFacets.All;
-            _shopTabs.Remove(p.Id + ":facility");
             OpenPlaceWindow(p, BuildCarryStore, StoreWindowWidth, 960);
         }
 
@@ -1677,26 +1698,72 @@ namespace PCShopSell.Game.UI
 
         /// <summary>店里货品分类的标签栏（窗口最上面），返回当前选中的那一类；每家店各记各的。</summary>
         private string ShopTabs(Window w, Place p, IList<string> tabs, string fallback = null, string filterKey = null,
-            string label = null, Action<Transform> afterTabs = null)
+            string label = null, Func<string, int> badge = null, Func<string, string> hint = null)
         {
             string key=filterKey==null?p.Id:p.Id+":"+filterKey;
-            if (!_shopTabs.TryGetValue(key, out string cur) || !tabs.Contains(cur)) cur = fallback ?? tabs[0];
+            if (!_shopTabs.TryGetValue(key, out string cur)) cur = fallback;
+            if (!tabs.Contains(cur)) cur = tabs[0];
+            _shopTabs[key] = cur;
             RectTransform bar = Ui.Row(w.Content, 42, 6);
-            if(label!=null)Ui.Size(Ui.Label(bar,label,17,TextAnchor.MiddleLeft,Ui.Dim),60);
+            if(label!=null)
+            {
+                var caption = Ui.Label(bar, GameText.Translate(label), 17, TextAnchor.MiddleLeft, Ui.Dim);
+                Ui.Size(caption, Mathf.Max(52, caption.preferredWidth + 10));
+            }
             foreach (string t in tabs)
             {
                 string tab = t;
                 bool on = tab == cur;
-                var b = Ui.Button(bar, tab, () =>
+                var b = Ui.Button(bar, GameText.Translate(tab), () =>
                 {
                     _shopTabs[key] = tab;
-                    if (!on) w.Rebuild();
+                    if (!on)
+                    {
+                        w.ResetScrollOnRebuild = true;
+                        w.Rebuild();
+                    }
                 }, 17, Ui.SelectedButton(on));
                 b.name = "ShopTab_" + (filterKey==null?"":filterKey+"_") + tab;
-                Ui.Size(b, afterTabs != null ? 86 : Mathf.Max(96, tab.Length * 19 + 36));
+                var caption = b.GetComponentInChildren<Text>();
+                int count = badge?.Invoke(tab) ?? 0;
+                Ui.Size(b, Mathf.Max(52, caption.preferredWidth + 24 + (count > 0 ? 23 : 0)), 42)
+                    .GetComponent<LayoutElement>().minWidth = 48;
+                caption.rectTransform.Anchor(0, 0, 1, 1, 6, 3, count > 0 ? 28 : 6, 3);
+                caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+                caption.verticalOverflow = VerticalWrapMode.Overflow;
+                caption.gameObject.AddComponent<ShopTabCaptionFit>().Caption = caption;
+                if (count > 0)
+                {
+                    var dot = Ui.Panel(b.transform, "MissingOpeningFurniture", Ui.ButtonDanger);
+                    dot.rectTransform.Anchor(1, .5f, 1, .5f, -27, -10, 7, -10);
+                    Ui.Round(dot);
+                    dot.raycastTarget = false;
+                    Ui.Label(dot.transform, count.ToString(), 15, TextAnchor.MiddleCenter, Color.white).rectTransform.Fill();
+                }
             }
-            afterTabs?.Invoke(bar);
+            if (hint?.Invoke(cur) is string note) Line(w.Content, note, 16, Ui.Accent);
             return cur;
+        }
+
+        // A filter label has one line. Measure against the width assigned by the row after layout.
+        private sealed class ShopTabCaptionFit : MonoBehaviour
+        {
+            public Text Caption;
+
+            private void OnRectTransformDimensionsChange()
+            {
+                if (Caption == null || Caption.rectTransform.rect.width <= 0) return;
+                float width = Caption.rectTransform.rect.width;
+                var settings = Caption.GetGenerationSettings(Vector2.zero);
+                var measure = Caption.cachedTextGeneratorForLayout;
+                int size = 17;
+                for (; size > 1; size--)
+                {
+                    settings.fontSize = size;
+                    if (measure.GetPreferredWidth(Caption.text, settings) / Caption.pixelsPerUnit <= width) break;
+                }
+                if (Caption.fontSize != size) Caption.fontSize = size;
+            }
         }
 
         /// <summary>货品列表：至少 minHeight 高，窗口里剩下的高度都给它（购物车空着时就很长）。</summary>
@@ -1743,7 +1810,7 @@ namespace PCShopSell.Game.UI
         private void MallRow(Window w, RectTransform list, FurnitureDef def)
         {
             RectTransform row = Ui.Row(list, 80);
-            Ui.Size(ProductText(row, ProductLabel(def.Name, def.WeightKg, def.Description), 18), -1, -1, 1);
+            Ui.Size(ProductText(row, ProductLabel(def.Name, def.WeightKg, GameText.Translate(def.Description)), 18), -1, -1, 1);
             Ui.Size(Ui.Label(row, def.Price.ToString(), 19, TextAnchor.MiddleLeft, Ui.Good), 90);
             int have = S.FurnitureOwnedUnplaced(def.Id);
             int placedShop = S.ShopLayout.Count(p => p.Id == def.Id) + S.HomeLayout.Count(p => p.Id == def.Id);
@@ -1781,57 +1848,6 @@ namespace PCShopSell.Game.UI
             S.PrepareVenueCompanions(place, activity.Id);
             OpenSignHelp(activity);
             return true;
-        }
-
-        private void OpenSignHelp(CityActivity activity)
-        {
-            var definition = S.CityActivityService(activity);
-            bool running = activity.State == CityActivityPhase.Running;
-            string blocker = running ? null : S.SignHelpStartBlocker();
-            var window = OpenWindow(definition.Name, 740, 400, w =>
-            {
-                if (!activity.Active || S.CurrentPlace?.Id != activity.VenueId)
-                {
-                    Line(w.Content, activity.EndReason ?? "这次帮忙已经结束。", 18);
-                    return;
-                }
-
-                Line(w.Content, $"{S.CurrentPlace.Name} · 耗时 {activity.Duration} 分钟", 18, Ui.Dim);
-                if (activity.State == CityActivityPhase.Running)
-                {
-                    var countdown = Line(w.Content, "", 20, Ui.Good);
-                    var progress = Para(w.Content, "", 18);
-                    void Refresh()
-                    {
-                        if (!activity.Active || S.CurrentPlace?.Id != activity.VenueId) { w.Close(); return; }
-                        long remaining = System.Math.Max(0, activity.ActualStart + activity.Duration - S.Clock.Now.TotalMinutes);
-                        countdown.text = $"正在换招牌 · 剩余 {remaining} 分钟";
-                        progress.text = activity.Stage == 0 ? definition.StartText : S.CityActivityMidText(activity);
-                    }
-                    w.RefreshContent = Refresh;
-                    Refresh();
-                    return;
-                }
-
-                Line(w.Content, $"约定 {CityTime(activity.ScheduledStart)}", 18, Ui.Dim);
-                Para(w.Content, "和唐俊杰一起拆下旧招牌，再把新招牌装好。", 18);
-                string why = S.SignHelpStartBlocker();
-                if (why != null) Ui.Notice(w.Content, why);
-                Ui.Size(Ui.Button(w.Content, GameText.Translate("开始帮忙"), () =>
-                {
-                    if (!S.StartSignHelp()) { w.Rebuild(); return; }
-                    CloseAllWindows();
-                    S.Time.SetPaused(false);
-                    OpenSignHelp(activity);
-                }, 20, Ui.ButtonHot, why == null), -1, 48).name = "StartSignHelp";
-            }, holds: !running && blocker == null);
-
-            if (!running && blocker != null)
-            {
-                window.LiveConversation = true;
-                window.LiveKey = () => S.SignHelpStartBlocker();
-                window.LiveStamp = window.LiveKey();
-            }
         }
 
         /// <summary>这家店卖的店铺设备（收款码、空调……）：买了当场装到自己店里。</summary>

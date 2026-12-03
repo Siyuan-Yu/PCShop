@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
@@ -39,6 +40,34 @@ namespace PCShopSell.Tests
             Assert.IsTrue(s.PlayerShop.Stock.IsEmpty, "新店是空的");
             Assert.IsFalse(s.MainShop.Sim.Stock.IsEmpty, "主店的货不动");
             Assert.AreEqual("我的电脑店·二店", s.PlaceTitle(s.City.GetPlace("tea")));
+        }
+
+        [Test]
+        public void RestaurantExpansionDistinguishesPurchasingFromPlacementAndFridgeStock()
+        {
+            using var s = GameSessionTests.Make(200000);
+            s.PlayerShop.Reputation = 80;
+            s.DebugAddListing("tea", 0, 60, Money.FromYuan(3000));
+            GameSessionTests.Teleport(s, "agency");
+            Assert.True(s.SignRetailLease("tea", true, "restaurant"));
+            var shop = s.ShopAt("tea");
+            var quest = Quests.Get("second_shop");
+            var required = GameSession.OpeningFurniture("restaurant");
+            foreach (string id in required.Where(id => id != FurnitureCatalog.Shelf && id != FurnitureCatalog.FridgeSmall))
+                shop.Layout.Add(new PlacedFurniture { Id = id });
+
+            Assert.AreEqual("还需购买 冰箱、货架", Quests.ForShop(quest, s).Short);
+            s.DebugGiveFurniture(FurnitureCatalog.FridgeSmall, 1);
+            Assert.AreEqual("还需购买 货架", Quests.ForShop(quest, s).Short);
+            s.DebugGiveFurniture(FurnitureCatalog.RackHeavy, 1);
+            Assert.AreEqual("在店里摆放冰箱、货架", Quests.ForShop(quest, s).Short);
+
+            shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.FridgeSmall });
+            shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.RackHeavy, Item = "drink" });
+            shop.Fridge.Food.RiceKg = 0.25;
+            Assert.AreEqual("还需购买 配菜 1 份（青菜、鸡蛋或五花肉）", Quests.ForShop(quest, s).Short);
+            s.Backpack.Food.AddIngredient("egg", 1);
+            Assert.AreEqual("存进冰箱 配菜 1 份（青菜、鸡蛋或五花肉）", Quests.ForShop(quest, s).Short);
         }
 
         [Test]

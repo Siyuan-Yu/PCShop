@@ -49,7 +49,7 @@ namespace PCShopSell.Game
         /// <summary>开始摆放。店里必须已经歇业装修（由界面先确认并调用 <c>BeginRenovation</c>）。</summary>
         public bool BeginPlacement(bool shop)
         {
-            if (Placing || Session.IsGameOver) return false;
+            if (Placing || Session.IsGameOver || Session.PendingEvent != null) return false;
             if (shop ? !InInterior || !Session.CanEditShop : !Session.CanDecorateCurrentResidence) return false;
             Ui.CloseAllWindows();
             _placeShop = shop;

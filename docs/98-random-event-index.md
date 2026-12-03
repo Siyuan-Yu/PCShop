@@ -153,11 +153,11 @@
 | 89 | 库存变动待复核 | `shop_inventory_audit` |
 | 90 | 热得没人逛 | `shop_summer_heat` |
 | 91 | 老客户回头 | `shop_old_customer_return` |
-| 92 | 朋友圈限时抢 | `shop_flash_sale` |
+| 92 | 朋友圈推广 | `shop_flash_sale` |
 | 93 | 骑手想歇个脚 | `shop_delivery_boy` |
 | 94 | 上次检查的回头看 | `shop_inspection_followup` |
 | 95 | 爆款传闻 | `shop_hot_item_rumor` |
-| 96 | 会员卡的点子 | `shop_loyalty_card` |
+| 96 | 回头客积分方案 | `shop_loyalty_card` |
 | 97 | 收到采购优惠券 | `money_found_coupon` |
 | 98 | 经营补贴申请 | `money_tax_refund` |
 | 99 | 诈骗电话 | `money_phone_scam` |
@@ -177,7 +177,7 @@
 | 113 | 邻居嫌吵 | `life_neighbor_noise` |
 | 114 | 流浪狗跟了你一路 | `life_pet_adopt` |
 | 115 | 街头艺人 | `life_street_music` |
-| 116 | 老友的消息 | `life_old_friend_text` |
+| 116 | 好友来访 | `life_old_friend_text` |
 | 117 | 健身房体验 | `life_gym_trial` |
 | 118 | 图书漂流 | `life_book_swap` |
 | 119 | 夜校开班 | `life_night_class` |

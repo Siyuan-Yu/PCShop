@@ -57,6 +57,13 @@ namespace PCShopSell.Core.Session
         public const int HospitalDays = 1;
         public const int HospitalHealthThreshold = 15;
         public const string HospitalBusiness = "医院";
+        public const string HospitalTreatmentLabel = "正在住院治疗";
+        public const string FatigueRecoveryLabel = "正在恢复体力";
+        public const string FatigueCollapseTitle = "你晕倒了";
+        public const int FatigueRecoveryMinutes = 480;
+        public event Action<string> HospitalAdmissionRequested;
+        private Action _hospitalAdmission;
+        public bool HospitalAdmissionPending => _hospitalAdmission != null;
         public static readonly Money OutpatientFee = Money.FromYuan(150);
         public const int OutpatientMinutes = 60;
         public const int OutpatientHealthRecovery = 20;
@@ -157,6 +164,7 @@ namespace PCShopSell.Core.Session
         public bool IsTimeAdvancing => _restAdvance != null;
         public string TimeAdvanceError { get; private set; }
         public string TimeAdvanceLabel { get; private set; }
+        public long TimeAdvanceElapsedMinutes => IsTimeAdvancing ? Clock.Now.TotalMinutes - _restStart : 0;
         public double TimeAdvanceProgress => _restMinutes <= 0 ? 0 :
             Math.Min(1, (Clock.Now.TotalMinutes - _restStart) / (double)_restMinutes);
         public event Action TimeAdvanceStarted;
@@ -290,7 +298,7 @@ namespace PCShopSell.Core.Session
             _sleeping = true;
             // The former 04:00 -> noon recovery was eight hours. Keep that duration
             // when exhaustion can happen in daytime, instead of forcing a 23-hour sleep.
-            AdvanceRest(480, "正在恢复体力", () =>
+            AdvanceRest(FatigueRecoveryMinutes, FatigueRecoveryLabel, () =>
             {
                 _sleeping = false;
                 RefreshDistrictNarrative();
@@ -298,16 +306,26 @@ namespace PCShopSell.Core.Session
                 Player.SleepDebt = Math.Min(8, Player.SleepDebt + 3);
                 Player.Energy = Math.Min(Player.MaxEnergy, 55);
                 ClearEnergyExhaustion();
-                Show("你晕倒了", "精力耗尽后连续清醒四小时，你因疲劳晕倒，被送回出租屋休息。身体和欠觉按原有规则恢复。");
+                Show(FatigueCollapseTitle, "精力耗尽后又清醒了 4 小时，你因疲劳晕倒，被送回住处休息。");
             });
         }
 
         private void Hospitalize()
         {
+            if (HospitalAdmissionPending) return;
             var hospital = NearbyHospital();
             bool covered = HasHospitalCoverage;
             bool dietDamage = Player.DietHealthLoss > 0;
-            RecoverAt(hospital, HospitalDays * GameTimestamp.MinutesPerDay - Clock.MinuteOfDay + WakeUpMinute, () =>
+            var causes = new List<string>();
+            if (Player.Hunger <= 0) causes.Add(PresentText(NoticeRenderer, "饱腹耗尽，持续掉健康。"));
+            if (Player.Energy <= 0) causes.Add(PresentText(NoticeRenderer, "精力耗尽，持续掉健康。"));
+            if (dietDamage) causes.Add(PresentText(NoticeRenderer, $"外卖造成的健康上限损失为 {Player.DietHealthLoss:0.#} 点。"));
+            if (_fluIllUntil > Clock.Now.TotalMinutes) causes.Add(PresentText(NoticeRenderer, "流感尚未痊愈。"));
+            causes.Add(PresentText(NoticeRenderer,
+                $"倒下时健康为 {Math.Floor(Player.Health * 10) / 10:0.#}，低于住院线 {HospitalHealthThreshold}。"));
+            string reason = string.Join("\n", causes);
+
+            void BeginTreatment() => RecoverAt(hospital, HospitalDays * GameTimestamp.MinutesPerDay - Clock.MinuteOfDay + WakeUpMinute, () =>
             {
                 Money bill = HospitalPerDay * HospitalDays;
                 var medicalCharge = Ledger.ForceDebit(Clock.Today, "医疗", bill, (hospital?.Name ?? "") + "住院");
@@ -317,19 +335,32 @@ namespace PCShopSell.Core.Session
                 Player.Hunger = 70;
                 Player.Energy = Player.MaxEnergy;
                 Player.SleepDebt = 0;
-                string reason = dietDamage ? "身体状况恶化，你病倒了。" : "长期挨饿、透支，你病倒了。";
-                Show("住院了", reason + $"住院 {HospitalDays} 天，医药费 {medicalCharge.Amount}。"
-                    + (dietDamage ? "健康上限已恢复至 100。" : "")
-                    + (reimbursed.IsPositive ? $"保险已报销 +{reimbursed}，自付 {bill - reimbursed}。" : "")
-                    + (hospital == null ? "" : $"你现在在{hospital.Name}门口。"));
-            });
+                var result = new List<string> { reason, PresentText(NoticeRenderer, $"住院 {HospitalDays} 天，医药费 {bill}。") };
+                if (dietDamage) result.Add(PresentText(NoticeRenderer, "健康上限已恢复至 100。"));
+                if (reimbursed.IsPositive) result.Add(PresentText(NoticeRenderer, $"保险报销 {reimbursed}，自付 {bill - reimbursed}。"));
+                if (hospital != null) result.Add(PresentText(NoticeRenderer, $"你现在在{hospital.Name}门口。"));
+                Show("住院了", string.Join("\n", result));
+            }, HospitalTreatmentLabel);
+
+            if (HospitalAdmissionRequested == null) { BeginTreatment(); return; }
+            _hospitalAdmission = BeginTreatment;
+            HospitalAdmissionRequested.Invoke(reason);
         }
 
-        private void RecoverAt(Place hospital, int minutes, Action finished)
+        public bool ConfirmHospitalAdmission()
+        {
+            var admit = _hospitalAdmission;
+            if (admit == null || IsTimeAdvancing) return false;
+            _hospitalAdmission = null;
+            admit();
+            return true;
+        }
+
+        private void RecoverAt(Place hospital, int minutes, Action finished, string label = "正在接受治疗")
         {
             MoveForCare(hospital ?? Home);
             _sleeping = true;
-            AdvanceRest(minutes, "正在接受治疗", () =>
+            AdvanceRest(minutes, label, () =>
             {
                 _sleeping = false;
                 if (hospital != null)

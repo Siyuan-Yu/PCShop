@@ -58,7 +58,7 @@ namespace PCShopSell.Core.Session
                     double brandPull = brand == null ? 0 : Math.Max(0,BrandStandingTraffic(brand))*.4;
                     string street = shop.Place.StreetId;
                     _streetTraffic.TryGetValue(street,out double pull);
-                    _streetTraffic[street] = Math.Min(.25,pull + shop.Sim.Awareness*.001 + brandPull);
+                    _streetTraffic[street] = Math.Min(.25,pull + shop.Sim.EffectiveShopAwareness*.001 + brandPull);
                 }
             }
             return streetId != null && _streetTraffic.TryGetValue(streetId,out double bonus) ? 1 + bonus : 1;

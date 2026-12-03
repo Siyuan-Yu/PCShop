@@ -172,7 +172,9 @@ namespace PCShopSell.Core.Session
                 QuietTransition = true,
                 Done = s => s.ExpansionStorefrontComplete(2),
                 Progress = s => $"已开业 {Math.Min(s.OperatingStorefrontCount, 2)}/2 家",
+                ProgressCopy = s => $"已开业 {Math.Min(s.OperatingStorefrontCount, 2)}/{2} 家",
             },
+            CreateVenueSponsorGuide(),
             new QuestDef
             {
                 Id = "third_shop", Title = "开第三家店", Target = QuestTarget.Agency,
@@ -181,6 +183,7 @@ namespace PCShopSell.Core.Session
                 QuietTransition = true,
                 Done = s => s.ExpansionStorefrontComplete(3),
                 Progress = s => $"已开业 {Math.Min(s.OperatingStorefrontCount, 3)}/3 家",
+                ProgressCopy = s => $"已开业 {Math.Min(s.OperatingStorefrontCount, 3)}/{3} 家",
             },
             new QuestDef
             {
@@ -230,12 +233,27 @@ namespace PCShopSell.Core.Session
             :s.RetailKind!="computer"?s.PlayerShop.Stock.GoodsLines().Where(g=>RetailShopTypes.Sells(s.RetailKind,g.Key)).Sum(g=>g.Value)
             :PartCatalog.All.Sum(p => s.PlayerShop.Stock.CountAll(p));
 
+        internal static (string Short, string Hint) FurniturePurchaseCopy(string[] missing, Func<string, object[], string> format)
+        {
+            string Text(string text, params object[] args) => format(text, args);
+            string names = string.Join(Text("、"), missing.Select(id => Text(GameSession.OpeningFurnitureName(id))));
+            string hint = Text("还需购买") + "\n" + string.Join("\n", missing.Select(id =>
+            {
+                var item = FurnitureCatalog.Get(id);
+                return Text("{0} ×1 · {1}", Text(item.Name), item.Price);
+            }));
+            if (missing.Contains(FurnitureCatalog.Shelf)) hint += "\n" + Text("货架任选一种规格。");
+            if (missing.Contains(FurnitureCatalog.FridgeSmall)) hint += "\n" + Text("冰箱任选一种规格。");
+            if (missing.Contains(PetShopCatalog.SmallHouse)) hint += "\n" + Text("宠物屋任选一种规格。");
+            return (Text("还需购买 {0}", names), hint);
+        }
+
         public static QuestDef ForShop(QuestDef source, GameSession s, Func<string, object[], string> format = null)
         {
             string Text(string text, params object[] args) => format?.Invoke(text, args)
                 ?? (args.Length == 0 ? text : string.Format(text, args));
             if (source?.Id == "second_shop" || source?.Id == "third_shop")
-                return s.ExpansionOpeningGuide(source, source.Id == "second_shop" ? 2 : 3);
+                return s.ExpansionOpeningGuide(source, source.Id == "second_shop" ? 2 : 3, Text);
             if (source?.Id == "hire" && s.FirstStaffingShop is OwnedShop staffingShop)
                 return s.OpeningStaffGuide(source, staffingShop);
             if (source?.Target == QuestTarget.Cooker)
@@ -249,27 +267,30 @@ namespace PCShopSell.Core.Session
             {
                 var purchase = source.Copy();
                 int required = GameSession.OpeningFurniture(s.RetailKind).Length;
-                var missing = s.MissingOpeningFurniture().Select(FurnitureCatalog.Get).ToArray();
+                var missing = s.MissingOpeningFurniture();
                 purchase.Title = Text("{0} · 买齐开店用的家具", Text(RetailShopTypes.Name(s.RetailKind)));
-                purchase.Short = missing.Length == 0 ? Text("开店设施已备齐")
-                    : Text("去家具城买{0}", string.Join(Text("、"), missing.Select(f => Text(f.Name))));
-                purchase.Hint = missing.Length == 0 ? purchase.Short
-                    : Text("还需购买") + "\n" + string.Join("\n", missing.Select(f => Text(f.Name) + " ×1 · " + f.Price));
-                if (s.RetailKind == "restaurant" && missing.Any(f => f.Id == FurnitureCatalog.Shelf))
-                    purchase.Hint += "\n" + Text("货架任选一种规格。");
+                (purchase.Short, purchase.Hint) = missing.Length == 0
+                    ? (Text("开店设施已备齐"), Text("开店设施已备齐")) : FurniturePurchaseCopy(missing, Text);
                 purchase.Progress = _ => Text("已备 {0}/{1} 项", required - missing.Length, required);
                 return purchase;
             }
-            if (source?.Id == "place" && s.HasShop)
+            if ((source?.Id == "place" || source?.Id == "workbench") && s.HasShop)
             {
                 var placement = source.Copy();
-                var required = s.ShopFitList().Where(n => n.Required).ToArray();
-                var remaining = required.Where(n => n.Placed == 0).Select(n => Text(n.Name)).ToArray();
-                placement.Short = remaining.Length == 0 ? Text("开店设施已摆齐")
-                    : Text("在店里摆放{0}", string.Join(Text("、"), remaining));
-                if (remaining.Length > 0)
-                    placement.Hint = Text("还需摆放") + "\n" + string.Join("\n", remaining) + "\n\n"
-                        + (format == null ? source.Hint : Text("摆完第二天开业。"));
+                var required = source.Id == "workbench" ? new[] { FurnitureCatalog.ShopBench, FurnitureCatalog.ShopDisplay }
+                    : GameSession.OpeningFurniture(s.RetailKind);
+                var remaining = required.Where(id => !GameSession.OpeningFurniturePlaced(s.CurrentShop, id)).ToArray();
+                var missing = s.MissingOpeningFurniture(remaining);
+                if (missing.Length > 0)
+                {
+                    placement.Target = QuestTarget.Mall;
+                    (placement.Short, placement.Hint) = FurniturePurchaseCopy(missing, Text);
+                }
+                else if (remaining.Length > 0)
+                {
+                    (placement.Short, placement.Hint) = s.OpeningFurniturePlacementCopy(s.CurrentShop, remaining, Text);
+                }
+                else placement.Short = Text("开店设施已摆齐");
                 placement.Progress = _ => Text("已摆 {0}/{1} 项", required.Length - remaining.Length, required.Length);
                 return placement;
             }
@@ -284,24 +305,24 @@ namespace PCShopSell.Core.Session
             if (source?.Id == "stock" && s.OpeningSupplyMarket is Place market)
             {
                 var purchase = source.Copy();
+                string requirements = s.FirstStockPurchaseCopy(Text);
                 if (!s.IsPlaceOpen(market))
                 {
                     var opens = s.NextOpeningSupplyMarketTime(market);
-                    string day = opens.Date == s.Clock.Today ? "今天" : opens.Date == s.Clock.Today.AddDays(1)
-                        ? "明天" : $"{opens.Date.Month}月{opens.Date.Day}日";
-                    string opening = $"{day} {opens.Hour}:{opens.Minute:00} 开门";
-                    bool atHome = s.CanSleepAt(s.CurrentPlace);
+                    string day = opens.Date == s.Clock.Today ? Text("今天") : opens.Date == s.Clock.Today.AddDays(1)
+                        ? Text("明天") : Text("{0}月{1}日", opens.Date.Month, opens.Date.Day);
+                    string opening = Text("{0} {1} 开门", day, $"{opens.Hour:00}:{opens.Minute:00}");
                     purchase.Target = QuestTarget.Bed;
-                    purchase.Short = $"{K(market.Name)}未营业，{(atHome ? "先在家休息" : "先回家休息")}。";
-                    purchase.Hint = $"到床边休息。{market.Name}{opening}，开门后再去买第一批货。";
+                    purchase.Short = requirements;
+                    purchase.Hint = Text("{0} · {1}", Text(market.Name), opening) + "\n" + Text("先休息，市场开门后再采购。") + "\n" + requirements;
                     purchase.Progress = _ => opening;
                     return purchase;
                 }
                 purchase.GuideDestination = market;
-                purchase.Short = format == null ? $"去{K(market.Name)}买第一批货" : Text("去{0}买第一批货", Text(market.Name));
+                purchase.Short = requirements;
                 purchase.Hint = s.RetailKind == "restaurant"
-                    ? "按起订量批发大米或配菜，可自提或叫车送到餐馆。做饭前把后仓和背包里的食材放进冰箱。"
-                    : "购买本店可售商品。可自提入库，或叫货车送到店。";
+                    ? Text("按起订量批发大米或配菜，可自提或叫车送到餐馆。做饭前把后仓和背包里的食材放进冰箱。")
+                    : Text("购买本店可售商品。可自提入库，或叫货车送到店。");
                 return purchase;
             }
             if (source?.Id == "shelf" && s.FirstStaffingShop is OwnedShop openingShop)
@@ -407,10 +428,11 @@ namespace PCShopSell.Core.Session
         /// <summary>当前任务；阶段条件未到或全部完成时返回 null，不预告未来任务。</summary>
         public QuestDef CurrentQuest(Func<string, object[], string> format = null)
         {
-            int i = QuestIndex();
-            if(i>=Quests.All.Count)return null;
-            if(RetailKind!="computer"&&Quests.All[i].Chapter>0)return null;
-            return Quests.ForShop(Quests.All[i], this, format);
+            int index = QuestIndex();
+            if (index >= Quests.All.Count) return null;
+            var quest = Quests.All[index];
+            if (RetailKind != "computer" && quest.Chapter > 0) return null;
+            return quest.Id == VenueSponsorGuideId ? VenueSponsorGuideQuest() : Quests.ForShop(quest, this, format);
         }
     }
 }

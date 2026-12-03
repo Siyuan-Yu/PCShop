@@ -40,7 +40,11 @@ namespace PCShopSell.Core.Session
             if (activity.DefinitionId == "social_59")
             {
                 if (choice == 1) return "邵安提醒：浅滩用面饵、芦苇边用蚯蚓、深水区用小鱼饵。搭配合适，等鱼更快、遛鱼绿区更宽；远投更容易遇到鲈鱼。";
-                if (choice == 2) { activity.Choices = activity.Choices.Union(new[] { "fishing-advice" }).ToArray(); return "邵安讲解了看漂和放线技巧，本场遛鱼绿区额外加宽 2 个百分点，仍需自己操作。"; }
+                if (choice == 2)
+                {
+                    activity.Choices = activity.Choices.Union(new[] { "fishing-advice" }).ToArray();
+                    return "邵安教你看漂和放线。本场遛鱼绿区宽度 +2%，仍需手动控线。";
+                }
             }
             if (activity.DefinitionId != "social_60" || choice == 0 || !FishingActive) return null;
             if (_fishing.Style != 0) return "本场已选定相处方式，不能反复切换领取不同奖励。";

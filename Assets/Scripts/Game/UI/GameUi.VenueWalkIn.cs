@@ -24,6 +24,8 @@ namespace PCShopSell.Game.UI
 
         private VenueWalkInOrder _venueWalkInOrder;
         private Window _venueActivityCgWindow;
+        private Window _cityVenueMenu;
+        private Place _cityVenueMenuPlace;
         private string _deferredActivitySettlementId;
 
         private static bool HasVenueActivityCg(CityActivity activity) => GameSession.IsRestaurantMeal(activity)
@@ -137,14 +139,15 @@ namespace PCShopSell.Game.UI
 
         private void CompleteVenueActivityCg(Window window, CityActivity activity)
         {
+            FinishVenueActivity(window, activity, () => S.FinishManualCityActivity(activity.Id));
+        }
+
+        private void FinishVenueActivity(Window window, CityActivity activity, Func<bool> finish)
+        {
             var session = S;
-            var place = session.CurrentPlace;
-            if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
+            if (!FinishActivityBeforeShowingSettlement(activity.Id, finish)) return;
             window.Close();
-            if (S != session || session.IsGameOver) return;
-            string returnLabel = GameSession.IsRestaurantMeal(activity) ? "返回餐厅"
-                : GameSession.IsParkWalkActivity(activity) ? "返回公园" : "返回游乐园";
-            ShowVenueActivitySettlement(activity, place, returnLabel);
+            if (S == session && !session.IsGameOver) PresentVenueActivitySettlement(activity.Id);
         }
 
         private bool FinishActivityBeforeShowingSettlement(string activityId, Func<bool> finish)
@@ -155,17 +158,26 @@ namespace PCShopSell.Game.UI
             finally { _deferredActivitySettlementId = previous; }
         }
 
-        private void ShowVenueActivitySettlement(CityActivity activity, Place place, string returnLabel)
+        internal void PresentVenueActivitySettlement(string activityId)
         {
-            var session = S;
-            void ReturnToVenue()
+            if (activityId == _deferredActivitySettlementId) return;
+            var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
+            if (string.IsNullOrEmpty(activity?.SettlementSummary)) return;
+            if (_ctrl.Placing)
             {
-                if (S == session && session.CurrentPlace == place && place != null && place.Kind != PlaceKind.Home
-                    && !session.IsGameOver && !AnyModalOpen) OpenCityVenue(place);
+                _placementAnnouncements.Enqueue(() => PresentVenueActivitySettlement(activityId));
+                return;
             }
+            CloseActivityVenueMenu(activity);
+            OpenCityActivitySettlement(activityId);
+        }
 
-            if (string.IsNullOrEmpty(activity?.SettlementSummary)) ReturnToVenue();
-            else OpenCityActivitySettlement(activity.Id, ReturnToVenue, returnLabel);
+        private void CloseActivityVenueMenu(CityActivity activity)
+        {
+            if (_cityVenueMenu is not { Closed: false } menu || _cityVenueMenuPlace?.Id != activity.VenueId) return;
+            _cityVenueMenu = null;
+            _cityVenueMenuPlace = null;
+            menu.Close();
         }
 
         private static string RestaurantDishArt(CityActivityDefinition definition, int choice)

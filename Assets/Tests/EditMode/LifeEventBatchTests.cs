@@ -83,9 +83,20 @@ namespace PCShopSell.Tests
             Assert.IsFalse(s.TipLifeMusic(200));Attend(s,a);Assert.IsTrue(s.TipLifeMusic(200));Assert.IsFalse(s.TipLifeMusic(1000));Assert.AreEqual(cash-Money.FromYuan(200),s.Ledger.Balance);
             Assert.IsTrue(s.FinishManualCityActivity(a.Id));Assert.AreEqual(CityActivityPhase.Completed,a.State,a.EndReason);
         }
-        [Test] public void PhoneChatBindsAnExistingFriendAndUsesFifteenRealMinutes()
+        [Test] public void BriefGreetingSettlesTheVisitingFriendsRelationshipWithoutTimeOrTask()
         {
-            using var s=Make();s.Meet("zhou",50);Resolve(s,"life_old_friend_text",0);var t=s.LifeTasks.Single(x=>x.Kind=="chat");Assert.AreEqual("zhou",t.Person);int relation=s.Relation("zhou");Assert.IsTrue(s.StartLifeTask(t.Id));s.AdvanceClock(14);Assert.AreEqual(relation,s.Relation("zhou"));s.AdvanceClock(1);Assert.AreEqual(relation+3,s.Relation("zhou"));
+            using var s = Make();
+            s.Meet("zhou", 50);
+            long time = s.Clock.Now.TotalMinutes;
+            int relation = s.Relation("zhou");
+            string settlement = null;
+            s.Popup += (title, body) => { if (title == "好友来访") settlement = body; };
+            Resolve(s, "life_old_friend_text", 0);
+            Assert.That(settlement, Does.Contain("好感度 −1"));
+            Assert.That(s.Relation("zhou"), Is.EqualTo(relation - 1));
+            Assert.That(s.Clock.Now.TotalMinutes, Is.EqualTo(time));
+            Assert.That(s.LifeTasks.Any(t => t.Kind == "chat"), Is.False);
+            Assert.That(s.ResolveEvent(0), Is.False);
         }
         [Test] public void FitnessNeedsThreeActualRoundsAndCannotBeRepeatedWithoutAnotherOffer()
         {

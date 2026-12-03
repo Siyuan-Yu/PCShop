@@ -61,9 +61,10 @@ namespace PCShopSell.Core.Session
         private bool NeighborhoodIdle=>!IsWorking&&!_sleeping&&!IsGameOver&&!CityActivityExclusive;
         private bool FestivalTask(LifeEventTask t)=>t.Kind.StartsWith("lantern-")&&RunningCityActivity?.DefinitionId=="social_124";
         private bool CurrentLeakLease=>_leak!=null&&ShopAt(_leak.Shop)?.Rented==true&&ShopAt(_leak.Shop).Lease.SignedDay==_leak.SignedDay&&ShopAt(_leak.Shop).RetailKind==_leak.Kind;
-        private CityPersonState ChildParentCandidate()=>_cityPeople.Values.Where(p=>p.PersonId!=CityLifeCatalog.InvitationTestPersonId&&p.Route==null
+        private CityPersonState ChildParentCandidate(int? district = null)=>_cityPeople.Values.Where(p=>p.PersonId!=CityLifeCatalog.InvitationTestPersonId&&p.Route==null
             &&string.IsNullOrEmpty(p.ActivityId)&&string.IsNullOrEmpty(p.VisitId)&&p.Task!=CityPersonTask.Working&&p.Task!=CityPersonTask.Waiting
             &&City.HasPlace(p.LocationPlaceId)&&City.GetPlace(p.LocationPlaceId).Kind!=PlaceKind.Home&&LifeAccessible(p.LocationPlaceId)
+            &&(!district.HasValue||LocalEventPlace(p.LocationPlaceId,district.Value))
             &&p.LocationPlaceId!=LifeFairPlace&&!Employees.Any(e=>e.Person.PersonId==p.PersonId)&&!_candidates.Any(e=>e.PersonId==p.PersonId))
             .OrderBy(p=>DistanceCity(new MapPoint(p.X,p.Y),StandOf(City.GetPlace(LifeFairPlace)))).FirstOrDefault();
         internal bool CanOfferNeighborhood(int n)
@@ -75,7 +76,7 @@ namespace PCShopSell.Core.Session
                 123=>CityIsRaining&&ShopBatchShop()!=null&&(_leak==null||_leak.Fixed||!CurrentLeakLease),
                 124=>LifeAccessible(LifeServicePlace)&&(_festival==null||Clock.Today.TotalDays>=_festival.FirstDay+3),_=>false};
         }
-        private EventDef BindNeighborhood(EventDef template,int n)
+        private EventDef BindNeighborhood(EventDef template, int n, int? district = null)
         {
             if(!CanOfferNeighborhood(n))return null;
             if(n==121)
@@ -86,7 +87,9 @@ namespace PCShopSell.Core.Session
             }
             if(n==122)
             {
-                var parent=ChildParentCandidate();_child=new LostChildState{Stage="waiting",Origin=LifeFairPlace,Place=LifeFairPlace,Parent=parent.PersonId,CluePlace=parent.LocationPlaceId,Message="集市门口有个孩子找不到家人。"};
+                var parent=ChildParentCandidate(district);
+                if (parent == null) return null;
+                _child=new LostChildState{Stage="waiting",Origin=LifeFairPlace,Place=LifeFairPlace,Parent=parent.PersonId,CluePlace=parent.LocationPlaceId,Message="集市门口有个孩子找不到家人。"};
                 // Hold a specific, already-present adult at their actual public location, never teleport them.
                 parent.VisitId="community-child";
                 return EventScene(template,"集市门口有个孩子在等家人。可以到场询问，陪去服务站，或联系工作人员。",

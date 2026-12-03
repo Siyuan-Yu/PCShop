@@ -309,10 +309,6 @@ namespace PCShopSell.Game.UI
             {
                 var bar = S.City.GetPlace(e.DestinationId);
                 ActionButton(S.CurrentPlace == bar ? "找吧台聊聊" : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
-                ActionButton("改到下一晚", () =>
-                {
-                    if (S.RescheduleBarStockInvite()) w.Close();
-                });
                 ActionButton("婉拒邀约", () =>
                 {
                     if (!S.DeclineBarStockInvite()) return;
@@ -350,7 +346,7 @@ namespace PCShopSell.Game.UI
             var guide = S.BartenderAt(bar);
             if (guide == null || !S.HasBarStockConversation(guide.PersonId))
             {
-                Toast("约的是 19:00–22:00。等到约定时间再找吧台聊吧。");
+                Toast(GameText.Translate("请在约定日 19:00–22:00 找吧台聊聊。"));
                 return;
             }
             CloseAllWindows();

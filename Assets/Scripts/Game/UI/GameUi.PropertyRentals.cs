@@ -174,26 +174,43 @@ namespace PCShopSell.Game.UI
             var properties = S.City.Places.Where(place => S.AgencyServes(agency, place)
                 && (place.Kind == PlaceKind.Home) == _agencyMyResidences && OwnsPropertyAt(place))
                 .OrderBy(place => place.StreetId).ThenBy(place => place.Name).ToArray();
-            var filters = Ui.Row(w.Content, 37, 8);
-            foreach (bool homes in new[] { false, true })
-                Ui.Size(Ui.Button(filters, GameText.Translate(homes ? "住宅" : "商铺"), () => { _agencyMyResidences = homes; w.Rebuild(); },
-                    17, Ui.SelectedButton(_agencyMyResidences == homes)), 110, 37);
+            var filters = Ui.Rect(w.Content, "AgencyOwnedFilters");
+            Ui.Size(filters, -1, 42);
+            var modes = Ui.Segmented(filters, new[] { GameText.Translate("商铺"), GameText.Translate("住宅") },
+                _agencyMyResidences ? 1 : 0, index =>
+                {
+                    if (_agencyMyResidences == (index == 1)) return;
+                    _agencyMyResidences = index == 1;
+                    w.Rebuild();
+                }, height: 42);
+            ((RectTransform)modes[0].transform.parent).Anchor(0, 0, 0, 1, 0, 0, -420, 0);
             var row = Ui.Row(w.Content, 650, 12);
             var list = Ui.Panel(row, "AgencyOwnedList", Ui.PanelBg2).rectTransform;
-            Ui.Size(list, 0, 650, 1);
+            Ui.Size(list, 0, 650, 1).GetComponent<LayoutElement>().minWidth = 0;
             Ui.VList(list, 5, 10);
             Line(list, GameText.Translate(_agencyMyResidences ? "本片区已购住宅" : "本片区已购商铺"), 20, Ui.Accent);
             var cards = Ui.Scroll(list, 590);
             var detail = Ui.Panel(row, "AgencyOwnedDetail", Ui.PanelBg2).rectTransform;
-            Ui.Size(detail, 480, 650);
+            Ui.Size(detail, 480, 650).GetComponent<LayoutElement>().minWidth = 480;
             Ui.VList(detail, 6, 10);
             var selected = properties.FirstOrDefault(place => place.Id == _agencyMyPropertyId) ?? properties.FirstOrDefault();
             if (selected == null) { Line(list, GameText.Translate("本片区暂无已购房源"), 17, Ui.Dim); return; }
             foreach (var place in properties)
             {
-                string label = GameText.Translate(AssetPropertyName(place)) + " · " + GameText.Translate(OwnedPropertyStatus(place));
-                Ui.Size(Ui.Button(cards, label, () => { _agencyMyPropertyId = place.Id; w.Rebuild(); },
-                    16, Ui.SelectedButton(place == selected)), -1, 44);
+                string rowName = "AgencyOwnedProperty_" + place.Id;
+                var category = _agencyMyResidences ? PlaceCategory.Home : PlaceCategory.Shop;
+                var icon = Ui.PlaceSprite(category, S.PlaceTierOf(place));
+                string status = OwnedPropertyStatus(place);
+                var rowButton = Ui.SelectedRow(cards, GameText.Translate(AssetPropertyName(place)), GameText.Translate(status),
+                    status == "空置" ? Ui.ButtonSecondary : Ui.Good, icon, place == selected, () =>
+                    {
+                        if (_agencyMyPropertyId == place.Id) return;
+                        _agencyMyPropertyId = place.Id;
+                        w.Rebuild();
+                        var current = w.Content.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == rowName);
+                        if (current != null) UiFx.Pop(current.transform);
+                    });
+                rowButton.name = rowName;
             }
             Line(detail, GameText.Translate(AssetPropertyName(selected)), 21);
             Line(detail, GameText.Translate(S.City.StreetName(selected.StreetId)) + " · " + GameText.Translate(OwnedPropertyStatus(selected)), 16, Ui.Dim);

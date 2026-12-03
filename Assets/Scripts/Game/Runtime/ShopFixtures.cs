@@ -359,6 +359,7 @@ namespace PCShopSell.Game.Runtime
     {
         public FixtureKind Kind;
         public ShelfDisplay Shelf;
+        public GameObject MembershipSign;
         public readonly List<ShopFixtures.PcSlot> Slots = new List<ShopFixtures.PcSlot>();
         public readonly List<GameObject> Glow = new List<GameObject>();
     }

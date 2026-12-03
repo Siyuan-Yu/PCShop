@@ -112,6 +112,29 @@ namespace PCShopSell.Game.Runtime
             PropForms.Box(root, "TerminalKeypad", .43f, 1.02f, -.17f, .128f, .053f, .16f, PropForms.Ink);
         }
 
+        internal static GameObject BuildMembershipSign(Transform counter, float width, float depth)
+        {
+            var sign = new GameObject("MembershipSign");
+            var root = sign.transform;
+            root.SetParent(counter, false);
+            root.localPosition = new Vector3(width * .5f - .16f, 1f, -depth * .5f + .12f);
+            PropForms.Box(root, "Stand", 0, .012f, 0, .23f, .024f, .10f, PropForms.Pigment("6E785C"));
+            PropForms.Box(root, "Card", 0, .105f, -.012f, .21f, .177f, .020f, PropForms.Cream);
+
+            var stamp = new VenueMesh();
+            var ink = PropForms.Pigment("4A6553");
+            var center = new Vector3(0, .108f, -.023f);
+            Vector3 Point(int i)
+            {
+                float angle = i * Mathf.PI / 5f;
+                float radius = i % 2 == 0 ? .057f : .025f;
+                return center + new Vector3(Mathf.Sin(angle) * radius, Mathf.Cos(angle) * radius, 0f);
+            }
+            for (int i = 0; i < 10; i++) stamp.Triangle(ink, center, Point(i), Point(i + 1));
+            stamp.Build(root, "LoyaltyStamp");
+            return sign;
+        }
+
         private static void BuildWorkBench(Transform root, FixtureHandle handle, float w, float d, int district)
         {
             Material frame = PropForms.Pigment("505752");

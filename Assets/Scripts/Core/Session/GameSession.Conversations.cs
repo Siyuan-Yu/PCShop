@@ -226,11 +226,15 @@ namespace PCShopSell.Core.Session
             ["resident_luoya"] = "罗雅。你先找地方坐，我把这句唱完。到最后一拍的时候，麻烦你敲一下桌子。",
         };
 
-        public string CasualConversation(string id, bool remote = false)
+        public string CasualConversation(string id, bool remote = false) => CasualConversation(id, remote, null);
+
+        public string CasualConversation(string id, bool remote, Func<string, FormattableString, string> render)
         {
-            string text = CasualConversation(id, remote, out var followUp);
+            string text = CasualConversation(id, remote, out var followUp, render);
             string story = followUp?.Invoke();
-            return string.IsNullOrEmpty(story) ? text : string.IsNullOrEmpty(text) ? story : text + "\n\n" + story;
+            if (string.IsNullOrEmpty(story)) return text;
+            story = PresentText(render, story);
+            return string.IsNullOrEmpty(text) ? story : PresentText(render, text) + "\n\n" + story;
         }
 
         public string CasualConversation(string id, bool remote, out Func<string> followUp,

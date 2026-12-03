@@ -22,8 +22,10 @@ namespace PCShopSell.Game.UI
         public RectTransform Content;
         public Text TitleText;
         public Text TimeStatusText;
+        internal RectTransform TitleExtras;
         internal string DefaultTitleSource, DefaultTitleShown;
         internal Text AvailableCashText;
+        internal Text AvailableCashLabel;
         internal Money? ShownAvailableCash;
         internal Button CloseButton;
         internal string TimeStatusOverride;
@@ -50,7 +52,6 @@ namespace PCShopSell.Game.UI
         internal bool OpeningMealSystem;
         internal bool WindowSound;
         internal Button[] DialogueKeys;
-        internal Button DialogueSubmit;
         internal Image DialogueGradient;
         // Owned by the loading coroutine, not by session/menu window cleanup.
         internal bool PreserveDuringTransition;
@@ -232,6 +233,7 @@ namespace PCShopSell.Game.UI
         public void Update(float dt)
         {
             if (S == null) return;
+            FitHudLayout();
             if (S.IsTimeAdvancing) { RefreshTimeAdvance(); return; }
             bool acceptsInput = !Application.isPlaying || Application.isFocused || Application.isBatchMode;
             if (acceptsInput) UpdateFishingInteraction(dt);
@@ -290,8 +292,9 @@ namespace PCShopSell.Game.UI
             if (!tutorialPaused) CheckCookTasting();
             if (MainMenuOpen) return;
             if (refreshSlowHud && slowPhase == 0 && !tutorialPaused) TryShowCompanyHandover();
-            if (!tutorialPaused && !QuestAnnouncementOpen)
+            if (!tutorialPaused && !QuestAnnouncementOpen && !_ctrl.Placing)
             {
+                ShowDeferredPlacementAnnouncement();
                 ShowPendingCommunityIntroCall();
                 UpdateEventBatch();
                 ShowPendingPropertyContractPopup();
@@ -341,12 +344,16 @@ namespace PCShopSell.Game.UI
         private void BuildHud()
         {
             Transform root = _hudCanvas.transform;
-            Image top = Ui.Panel(root, "TopBar", Ui.Chrome);
-            _hudTopBar = top.rectTransform;
-            _hudTopBar.Anchor(0, 1, 1, 1, 12, -HudTopInset - _hudTopHeight, 12, HudTopInset);
-            _hudTopRow = BuildHudStatusRow("Row");
-            _hudStatusRow = BuildHudStatusRow("HudStatusRow");
-            RectTransform row = _hudTopRow;
+            _hudTopLayout = Ui.Rect(root, "HudTopLayout");
+            _hudTopLayout.anchorMin = _hudTopLayout.anchorMax = new Vector2(.5f, 1);
+            _hudTopLayout.pivot = new Vector2(.5f, 1);
+            _hudTopLayout.anchoredPosition = Vector2.zero;
+            _hudTopLayout.sizeDelta = new Vector2(HudTopLayoutWidth, HudTopInset + HudTopBarHeight + HudFunctionGap + HudFunctionHeight);
+
+            var top = Ui.Panel(_hudTopLayout, "TopBar", Ui.Chrome).rectTransform;
+            top.Anchor(0, 1, 1, 1, HudSideInset, -HudTopInset - HudTopBarHeight, HudSideInset, HudTopInset);
+            var row = BuildHudStatusRow(top, "Row");
+            var statusRow = BuildHudStatusRow(top, "HudStatusRow");
 
             AddCheatButton(row);
             var weatherButton = Ui.Size(Ui.Button(row, "", OpenCityClimate, 17, Ui.HudTile), HudDateWidth, flexWidth: 1);
@@ -376,11 +383,14 @@ namespace PCShopSell.Game.UI
             cashButton.Tip("<b>总收支账本</b>：点击查看每天、每周、每月的全部收支和逐笔明细。\n资金紧张时可缩减经营、处置资产或打工继续，不会因现金为负自动清档。");
 
             BuildHudTimeControls(row);
+            float primaryWidth = HudRowPreferredWidth(row);
+            row.Anchor(0, 0, 0, 1, 0, 4, -primaryWidth, 4);
+            statusRow.Anchor(0, 0, 1, 1, primaryWidth, 4, 0, 4);
 
-            BuildHudLocation(_hudStatusRow);
-            BuildHudPlayerStats(_hudStatusRow);
-            BuildHudSystemControls(_hudStatusRow);
-            BuildHudShortcuts(root);
+            BuildHudLocation(statusRow);
+            BuildHudPlayerStats(statusRow);
+            BuildHudSystemControls(statusRow);
+            BuildHudShortcuts(_hudTopLayout);
 
             Image bottom = Ui.Panel(root, "BottomBar", Ui.Chrome);
             _travelBar = bottom.gameObject;
@@ -478,7 +488,8 @@ namespace PCShopSell.Game.UI
             _chaseText = Ui.Notice(root, "交警在追你！快跑或躲进店里！", 27);
             ((RectTransform)_chaseText.transform.parent).Anchor(.35f, 1, .65f, 1, 0, -130, 0, 75);
             _chaseText.transform.parent.gameObject.SetActive(false);
-            FitHudTopRow();
+            FitHudLayout();
+            ApplyHudFunctionLayout();
         }
 
         /// <summary>编辑器里才有的作弊工具按钮（打包时整段不编译）。</summary>
@@ -496,14 +507,10 @@ namespace PCShopSell.Game.UI
             _noticeCountText.text = Math.Min(99, unread).ToString();
             UpdateSleepBanner();
             if (_brandButton.gameObject.activeSelf != S.BrandManagementUnlocked)
-            {
                 _brandButton.gameObject.SetActive(S.BrandManagementUnlocked);
-                FitHudRow(_hudShortcutRow, _hudFunctionBar.rect.width);
-            }
             _stockMarketButton.interactable = S.HasSmartphone;
             if (_racingButton != null) _racingButton.interactable = S.RacingUnlocked;
             _footballButton.interactable = S.FootballUnlocked;
-            FitHudTopRow();
             RefreshHudBackpackLoad();
             string weekday = GameText.Translate(Ui.WeekdayName(now.Date.Weekday));
             _dateText.text = (S.IsCityLifeTest ? GameText.Translate("测试") + " " : "")
@@ -1033,7 +1040,8 @@ namespace PCShopSell.Game.UI
                     var c = FindCustomer(id);
                     const string act = "结账";
                     button.interactable = _ctrl.CanRequestCheckout;
-                    text.text = c != null ? $"{act} {c.Spend}\n<size=15>{c.ItemName}</size>" : act;
+                    text.text = c != null
+                        ? $"{act} {c.Spend - S.MembershipCheckoutDiscount(S.CurrentShop, c)}\n<size=15>{c.ItemName}</size>" : act;
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(kv.Value);
                     RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_labelCanvas.transform, sp, LabelCam, out Vector2 local);
                     lrt.anchoredPosition = local + ((RectTransform)_labelCanvas.transform).rect.size * 0.5f;
@@ -1377,39 +1385,50 @@ namespace PCShopSell.Game.UI
             Money balance = S.Ledger.Balance;
             if (w.ShownAvailableCash == balance) return;
             w.ShownAvailableCash = balance;
-            w.AvailableCashText.text = balance.ToString();
+            w.AvailableCashText.text = GameText.Amount(balance);
             w.AvailableCashText.color = balance.IsNegative ? Ui.ChromeWarn : Ui.ChromeGold;
         }
 
-        private void ShowAvailableCash(Window w)
+        private void ShowAvailableCash(Window w, string caption = "可用现金", bool capsule = false)
         {
             if (w.TitleText == null || w.TimeStatusText == null) return;
             var title = w.TitleText.rectTransform;
             var header = (RectTransform)title.parent;
             if (w.AvailableCashText == null)
             {
-                var badge = Ui.Panel(header, "WindowAvailableCash", Ui.ChromeButton);
-                Ui.FlatBorder(badge, Ui.ChromeEdge);
+                w.TitleExtras ??= Ui.Rect(header, "TitleExtras").Fill();
+                var badge = Ui.Panel(w.TitleExtras, "WindowAvailableCash", Ui.ChromeButton);
+                if (capsule) Ui.Capsule(badge);
+                else Ui.FlatBorder(badge, Ui.ChromeEdge);
                 badge.raycastTarget = false;
                 var icon = Ui.Artwork(badge.transform, UiIcon.Cash);
                 if (icon != null) icon.rectTransform.Anchor(0, .5f, 0, .5f, 4, -16, -48, -16);
-                Ui.Label(badge.transform, GameText.Translate("可用现金"), 17, TextAnchor.MiddleLeft, Ui.ChromeDim)
-                    .rectTransform.Anchor(0, 0, 0, 1, 52, 0, -122, 0);
+                var label = w.AvailableCashLabel = Ui.Label(badge.transform, GameText.Translate(caption), capsule ? 15 : 17,
+                    TextAnchor.MiddleLeft, Ui.ChromeDim);
+                label.rectTransform.Anchor(0, 0, 0, 1, capsule ? 48 : 52, 0, capsule ? -103 : -122, 0);
+                if (capsule) AgencyFitText(label, 12);
                 w.AvailableCashText = Ui.Label(badge.transform, "", 25, TextAnchor.MiddleRight, Ui.ChromeGold);
                 w.AvailableCashText.fontStyle = FontStyle.Bold;
                 w.AvailableCashText.resizeTextForBestFit = true;
                 w.AvailableCashText.resizeTextMinSize = 18;
                 w.AvailableCashText.resizeTextMaxSize = 25;
                 w.AvailableCashText.verticalOverflow = VerticalWrapMode.Truncate;
-                w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, 126, 0, 12, 0);
+                w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, capsule ? 105 : 126, 0, 12, 0);
             }
 
             const float gap = 14;
             float right = gap - w.TimeStatusText.rectTransform.offsetMin.x;
-            float width = Mathf.Clamp(header.rect.width - right - 218, 226, 270);
+            float width = capsule ? 250 : Mathf.Clamp(header.rect.width - right - 218, 226, 270);
             ((RectTransform)w.AvailableCashText.transform.parent)
-                .Anchor(1, .5f, 1, .5f, -right - width, -21, right, -21);
-            title.offsetMax = new Vector2(-right - width - gap, title.offsetMax.y);
+                .Anchor(1, .5f, 1, .5f, -right - width - (capsule ? 22 : 0), -21, right + (capsule ? 22 : 0), -21);
+            title.offsetMax = new Vector2(-right - width - gap - (capsule ? 22 : 0), title.offsetMax.y);
+            if (capsule)
+            {
+                w.AvailableCashLabel.font = Ui.Font;
+                w.AvailableCashLabel.text = GameText.Translate(caption);
+                w.AvailableCashText.font = Ui.Font;
+                w.ShownAvailableCash = null;
+            }
         }
 
         internal static void FitWindowToContent(Window w)
@@ -1446,6 +1465,8 @@ namespace PCShopSell.Game.UI
 
         private readonly System.Collections.Generic.List<Window> _popups = new System.Collections.Generic.List<Window>();
         private readonly Queue<(string Title, string Body, EventCgFrame Cg)> _scheduledPropertyPopups = new();
+        private readonly Queue<Action> _placementAnnouncements = new();
+        private EventDef _placementEvent;
         private bool PopupOpen
         {
             get
@@ -1463,6 +1484,11 @@ namespace PCShopSell.Game.UI
                 _scheduledPropertyPopups.Enqueue((title, body, cg));
                 return;
             }
+            if (_ctrl.Placing)
+            {
+                _placementAnnouncements.Enqueue(() => Popup(title, body, cg));
+                return;
+            }
             if (PropertyContractOpen)
             {
                 _propertyContractPopups.Enqueue(() => Popup(title, body, cg));
@@ -1470,6 +1496,16 @@ namespace PCShopSell.Game.UI
             }
             if (S.IsWorking) { Toast(title + "：" + body); _workMessages.Add(title); return; }
             OpenPopup(title, body, cg);
+        }
+
+        private void ShowDeferredPlacementAnnouncement()
+        {
+            if (_ctrl.Placing || AnyModalOpen || S.IsWorking || S.IsGameOver || S.Racing || S.CityActivityExclusive
+                || S.BrandExpoExclusive || OpeningMealRestricted || _ctrl.PetFocusActive) return;
+            var pending = _placementEvent;
+            _placementEvent = null;
+            if (pending != null && S.PendingEvent == pending) ShowEvent(pending);
+            else if (S.PendingEvent == null && _placementAnnouncements.Count > 0) _placementAnnouncements.Dequeue().Invoke();
         }
 
         private void ShowPendingScheduledPropertyPopup()
@@ -1514,6 +1550,9 @@ namespace PCShopSell.Game.UI
         /// <summary>随机事件：必须选一个选项才能继续（不可关闭）。</summary>
         public void ShowEvent(EventDef def)
         {
+            if (def == null || S?.PendingEvent != def) return;
+            if (_ctrl.Placing) { _placementEvent = def; return; }
+            if (_placementEvent == def) _placementEvent = null;
             if (S.IsWorking) { _workEvent = def; return; }
             var choices = def.Choices.Select((choice, index) => (Choice: choice, Index: index))
                 .ToLookup(entry => entry.Choice.Selection?.Key);
@@ -1613,6 +1652,7 @@ namespace PCShopSell.Game.UI
                     bool scratchLottery = def.Id == "money_win_lottery";
                     int? previousTicket = scratchLottery ? S.ScratchTicket?.Id : null;
                     if (!S.ResolveEvent(index, 0, GameText.Render)) return;
+                    if (def.Id == GameSession.BarStockInviteKind) _upcomingScheduleDirty = true;
                     w.Close();
                     if (scratchLottery && S.ScratchTicket is { Paid: false } ticket && ticket.Id != previousTicket)
                         OpenEventScratch();

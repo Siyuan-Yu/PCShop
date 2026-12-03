@@ -183,6 +183,7 @@ namespace PCShopSell.Game
                 Session.ShopGuestChanged -= OnShopGuestChanged;
                 Session.ResidenceSleepFinished -= Ui.OnResidenceSleepFinished;
                 Session.TimeAdvanceStarted -= Ui.ShowTimeAdvance;
+                Session.HospitalAdmissionRequested -= OnHospitalAdmissionRequested;
                 Session.Clock.DayAdvanced -= OnDayAdvanced;
                 Session.CityTravelRequested-=OnCityTravelRequested;
                 Session.CityPlaceEntered-=OnCityPlaceEntered;
@@ -206,6 +207,7 @@ namespace PCShopSell.Game
             PlayerCharacterModel.UseIdentity(s.Identity);
             s.DeferRestAdvances = true;
             s.TimeAdvanceStarted += Ui.ShowTimeAdvance;
+            s.HospitalAdmissionRequested += OnHospitalAdmissionRequested;
             Ui.HideTimeAdvance();
             _frameOldHomeExit = City.IsLakeCity && s.CurrentPlace?.Id == "home";
             ActiveSaveSlot = saveSlot;
@@ -718,6 +720,7 @@ namespace PCShopSell.Game
                 }
                 return;
             }
+            if (Session.HospitalAdmissionPending) return;
             if (UpdateFiveAside(dt)) return;
             if(UpdateRacing(dt))return;
             if (UpdateCommunityReveal(dt)) return;
@@ -1378,7 +1381,7 @@ namespace PCShopSell.Game
                     var queue = Session.PlayerShop.Queue;
                     world = Interior.CounterWorld;
                     label = queue.Count > 0
-                        ? $"收银：给顾客结账 {queue[0].ItemName} {queue[0].Spend}（{queue.Count} 人排队）"
+                        ? $"收银：给顾客结账 {queue[0].ItemName} {queue[0].Spend - Session.MembershipCheckoutDiscount(Session.CurrentShop, queue[0])}（{queue.Count} 人排队）"
                         : Session.CurrentShop.RetailKind == "restaurant" ? "餐馆经营（按 F）" : "收银台（现在没人排队）";
                     return true;
                 }
@@ -1791,26 +1794,46 @@ namespace PCShopSell.Game
             if (editing) EnterEditView(true);
         }
 
-        private void OnCityActivitySettled(string activityId) => Ui.OpenCityActivitySettlement(activityId);
+        private void OnCityActivitySettled(string activityId) => Ui.PresentVenueActivitySettlement(activityId);
 
         private void OnPopup(string title, string body) => OnEventCgPopup(title, body, null);
 
+        private void OnHospitalAdmissionRequested(string reason)
+        {
+            if (Placing) EndPlacement();
+            Ui.CloseAllWindows();
+            _pendingEnter = null;
+            CancelHomeBedTrip();
+            Ui.ShowHospitalAdmission(reason);
+        }
+
         private void OnEventCgPopup(string title, string body, EventCgFrame cg)
         {
-            if(Session?.BrandExpoExclusive==true&&title!="你晕倒了"&&title!="住院了"&&!GameSession.IsScheduledPropertyPopup(title)){Ui.Toast(title+"："+body);return;}
+            bool fainted = title == GameSession.FatigueCollapseTitle;
+            if(Session?.BrandExpoExclusive==true&&!fainted&&title!="住院了"&&!GameSession.IsScheduledPropertyPopup(title)){Ui.Toast(title+"："+body);return;}
 #if UNITY_EDITOR
             // This explicit test-only jump spans a week. Keep its ordinary shop
             // notification backlog from covering the exhibition controls.
             if (Session?.DebugExpoFastForwarding == true) return;
 #endif
-            if (title == "你晕倒了" || title == "住院了")
+            if (fainted || title == "住院了")
             {
+                if (Placing) EndPlacement();
                 Ui.CloseAllWindows();
                 _pendingEnter = null;
                 CancelHomeBedTrip();
-                if (Session.PendingEvent != null) Ui.ShowEvent(Session.PendingEvent);
-                Ui.Popup(title, body);
-                if (Session.CurrentPlace != null) Ui.OnEnteredPlace(Session.CurrentPlace);
+                void ShowRecoveryResult()
+                {
+                    if (Session.PendingEvent != null) Ui.ShowEvent(Session.PendingEvent);
+                    Ui.Popup(title, body);
+                    if (Session.CurrentPlace != null) Ui.OnEnteredPlace(Session.CurrentPlace);
+                }
+                if (fainted)
+                {
+                    long duration = Session.IsTimeAdvancing ? Session.TimeAdvanceElapsedMinutes : GameSession.FatigueRecoveryMinutes;
+                    if (Ui.TryPlayFatigueWakeUp(duration, ShowRecoveryResult)) return;
+                }
+                ShowRecoveryResult();
                 return;
             }
             Ui.Popup(title, body, cg);

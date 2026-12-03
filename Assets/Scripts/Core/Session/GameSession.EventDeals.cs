@@ -119,13 +119,15 @@ namespace PCShopSell.Core.Session
         private bool PersonHasWork(string id) => !string.IsNullOrEmpty(CityPersonState(id)?.WorkPlaceId)
             || Employees.Any(row => PersonIdOf(row.Person) == id);
 
-        private EventDef BindLinVisit(EventDef template)
+        private EventDef BindLinVisit(EventDef template, int? district)
         {
             string body = PersonHasWork(Npcs.Lin) ? "林远航打了个招呼，说最近工作上有点烦，想找个时间和你聊聊。"
                 : "林远航打了个招呼，说最近找活儿不太顺，想找个时间和你聊聊。";
-            return EventScene(template, body,
-                Choose("约个时间一起吃饭", s => s.ScheduleLegacyCityMeeting(Npcs.Lin, "dinner", "legacy-lin-meal:" + s.Clock.Today.TotalDays)),
-                Choose("寒暄两句，先去忙", _ => "你们简单打了个招呼，各自去忙了。"));
+            var choices = new List<EventChoice>();
+            if (EventActivityIsLocal("dinner", district))
+                choices.Add(Choose("约个时间一起吃饭", s => s.ScheduleLegacyCityMeeting(Npcs.Lin, "dinner", "legacy-lin-meal:" + s.Clock.Today.TotalDays)));
+            choices.Add(Choose("寒暄两句，先去忙", _ => "你们简单打了个招呼，各自去忙了。"));
+            return EventScene(template, body, choices.ToArray());
         }
 
         private EventDef BindLinLoan(EventDef template)

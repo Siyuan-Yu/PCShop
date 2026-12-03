@@ -61,7 +61,8 @@ namespace PCShopSell.Core.Shop
         public double ClothingMirrorPurchaseIntentBonus => HasClothingMirror?.Invoke()==true?.05:0;
         public double GoodsMirrorBonus(string id)=>ClothingProducts.IsClothing(id)?ClothingMirrorPurchaseIntentBonus:0;
         public double RestaurantDrinkPurchaseIntentBonus(string id) => RetailKind == "restaurant" && RetailProducts.IsDrink(id) ? .20 : 0;
-        public double SalesPurchaseIntentBonus => Math.Max(0,Math.Min(.25,SalesBonusOf?.Invoke()??0));
+        public const double MaxSalesPurchaseIntentBonus = .25;
+        public double SalesPurchaseIntentBonus => Math.Clamp(SalesBonusOf?.Invoke() ?? 0, 0, MaxSalesPurchaseIntentBonus);
         public double ReputationPurchaseIntentBonus => (EffectiveShopReputation - NeutralShopReputation) * .003;
         public double MarkupPurchaseIntent(double markup) => AssistedPurchaseIntent(ShopSettings.BuyChance(markup));
         private double AssistedPurchaseIntent(double baseline)=>Math.Max(0,Math.Min(1,baseline+SalesPurchaseIntentBonus+ReputationPurchaseIntentBonus));

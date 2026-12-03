@@ -32,8 +32,8 @@ namespace PCShopSell.Core.Session
                 Id = GameSession.SignHelpActivityId, Name = "帮唐俊杰换招牌", VenueId = "shop04", EventOnly = true,
                 Minutes = 30, ServiceOptionCount = 1, DefaultService = new CityVenueService(0, energy: -5, relation: 4),
                 Choices = new[] { "一起换招牌" },
-                StartText = "你和唐俊杰把旧招牌卸下来",
-                MidText = "你扶稳新招牌，唐俊杰把它固定在门口",
+                StartText = "唐俊杰托住旧招牌，你来卸下两侧的螺丝。",
+                MidText = "调整两侧高度，把招牌对齐后固定。",
                 EndText = "新招牌装好了，唐俊杰向你道谢"
             });
             Add("social_93", "骑手歇脚", "stall_cpu", 20, new CityVenueService(0, relation: 4), "歇脚聊会儿");

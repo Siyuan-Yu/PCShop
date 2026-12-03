@@ -12,11 +12,28 @@ namespace PCShopSell.Game.UI
     {
         private string CityActivityMenuOrTravelBlocker(string id)
         {
+            if (S.CityActivityExclusive && S.RunningCityActivity?.Id != id) return "正在参加活动，请先结束当前活动";
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == id && a.Active);
             if (activity != null && S.CurrentPlace?.Id == activity.VenueId && !S.IsWorking && !S.IsGameOver)
                 return null; // Browsing the current venue is not leaving or starting another activity.
             // Keep early departures clickable so the player can see when to leave.
             return S.CityActivityTravelBlocker(id, checkDepartureTime: false);
+        }
+
+        private bool ShowActivityArrivalNotice(Place place, string id)
+        {
+            if (id == null) return false;
+            var activity = S.CityActivities.FirstOrDefault(a => a.Id == id);
+            if (activity == null || !activity.Active || activity.VenueId != place.Id)
+            {
+                Toast(GameText.Translate("日程已经结束。"));
+                return true;
+            }
+            if (activity.State == CityActivityPhase.Running || GameSession.IsRaceAidActivity(activity)) return false;
+            long opensAt = activity.ScheduledStart - GameSession.CityArrivalWindowMinutes;
+            if (S.Clock.Now.TotalMinutes >= opensAt) return false;
+            Toast(GameText.Format("已到{0}。{1} 起可从日程打开预约。", LocalizedPlaceTitle(place.Id), CityTime(opensAt)));
+            return true;
         }
 
         private void GoToScheduledCityActivity(string id)
@@ -38,6 +55,7 @@ namespace PCShopSell.Game.UI
         }
         private string _openedCookTasting;
         private GameSession _cookTastingSession;
+        private Window _cookTastingWindow;
 
         private void CheckCookTasting()
         {
@@ -67,7 +85,8 @@ namespace PCShopSell.Game.UI
 
         private void OpenCookTasting(string id)
         {
-            OpenWindow(GameText.Translate("罗师傅的新菜试吃"), 900, 590, w =>
+            if (_cookTastingWindow is { Closed: false }) return;
+            _cookTastingWindow = OpenWindow(GameText.Translate("罗师傅的新菜试吃"), 900, 590, w =>
             {
                 var activity = S.CityActivities.FirstOrDefault(a => a.Id == id && a.Active);
                 if (!GameSession.IsCookTasting(activity) || S.CurrentPlace?.Id != activity.VenueId)
@@ -118,10 +137,7 @@ namespace PCShopSell.Game.UI
                         int choice = i;
                         Ui.Size(Ui.Button(w.Content, GameText.Translate(dish.Opinions[i]), () =>
                         {
-                            var reply = S.ReviewCooksDish(id, dishIndex, choice);
-                            if (reply == null) return;
-                            w.Rebuild();
-                            OpenActivityReply("res_cook", reply, "回到餐桌");
+                            if (S.ReviewCooksDish(id, dishIndex, choice) != null) w.Rebuild();
                         }, 19), -1, 42).name = $"CookTastingReview_{dishIndex}_{choice}";
                     }
                 }
@@ -134,9 +150,9 @@ namespace PCShopSell.Game.UI
                             if (S.ServeNextCooksDish(id, dishIndex)) w.Rebuild();
                         }, 20, Ui.ButtonHot), -1, 46).name = "ServeNextCookTastingDish";
                     else
-                        Ui.Size(Ui.Button(w.Content, GameText.Translate("结束试吃，和罗师傅道别"), () =>
+                        Ui.Size(Ui.Button(w.Content, GameText.Translate("结束试吃并结算"), () =>
                         {
-                            if (S.FinishManualCityActivity(id)) CloseWindowSilently(w);
+                            FinishVenueActivity(w, activity, () => S.FinishManualCityActivity(id));
                         }, 20, Ui.ButtonHot, S.CanFinishManualCityActivity(id)), -1, 46).name = "FinishCookTasting";
                 }
 
@@ -582,7 +598,7 @@ namespace PCShopSell.Game.UI
 
         private bool BuildOnsiteAppointment(Window w, Place place, string activityId = null)
         {
-            var activity = S.OnsiteActivityAt(place, activityId) ?? S.OnsiteActivityAt(place);
+            var activity = S.OnsiteActivityAt(place, activityId);
             if (activity == null) return false;
             var definition = S.CityActivityService(activity);
             var card = BrandCard(w.Content, null);

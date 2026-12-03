@@ -22,9 +22,21 @@ namespace PCShopSell.Core.Session
                 }
                 return;
             }
-            if (!Random.Chance(.25)) return;
+            bool allowOrdinaryIdentity = Random.Chance(.25);
+            int today = Clock.Today.TotalDays;
+            var returningMembers = HasEventMembership(shop) && customer.Intent is CustomerIntent.Retail or CustomerIntent.Goods
+                ? _eventMembers.Where(m => MemberBelongsToShop(m, shop) && m.Points >= MemberRewardPoints - 2
+                    && today - m.LastMemberVisitDay >= 2).ToArray()
+                : Array.Empty<EventMember>();
+            bool hasRelevantStock = returningMembers.Length != 0 && (customer.Intent == CustomerIntent.Retail
+                ? shop.Sim.ShelfFillOf(customer.DesiredCategory).Total > 0
+                : EventShelfProducts(shop).Any(item => item.Part == null));
+            bool preferMember = hasRelevantStock && shop.Sim.IsOpen && Random.Chance(.35);
+            if (!allowOrdinaryIdentity && !preferMember) return;
+            EventMember PreferredMember(string id) => preferMember ? Array.Find(returningMembers, member => member.PersonId == id) : null;
             InitializeCityPeople();
             var person = _cityPeople.Values.Where(p => p.PersonId != CityLifeCatalog.InvitationTestPersonId && p.Route == null && p.ActivityId == null && p.VisitId == null
+                && (allowOrdinaryIdentity || PreferredMember(p.PersonId) != null)
                 && !(p.LeisureTargetId != null && p.LeisureTargetId == p.LocationPlaceId && p.LeisureNextMove > Clock.Now.TotalMinutes)
                 && p.Task != CityPersonTask.Working && p.Task != CityPersonTask.Waiting
                 && !Employees.Any(e => e.Person.PersonId == p.PersonId)
@@ -32,12 +44,15 @@ namespace PCShopSell.Core.Session
                 && !_cityActivities.Any(activity => activity.Active && activity.Participants.Any(participant => participant.PersonId == p.PersonId))
                 && (p.Task == CityPersonTask.Leisure || p.Task == CityPersonTask.Home && p.WorkPlaceId == null)
                 && DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place)) <= 65)
-                .OrderBy(p => p.LocationPlaceId == shop.Place.Id ? 0 : 1)
+                .OrderBy(p => PreferredMember(p.PersonId) != null ? 0 : 1)
+                .ThenBy(p => p.LocationPlaceId == shop.Place.Id ? 0 : 1)
                 .ThenBy(p => DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place))).FirstOrDefault();
             if (person == null) return; // Fall back to an ordinary customer; do not manufacture a permanent contact.
             var route = PlanCityRoute(person, shop.Place.Id, Clock.Now.TotalMinutes);
             if (route == null) return;
             customer.PersonId = person.PersonId;
+            var memberVisit = PreferredMember(person.PersonId);
+            if (memberVisit != null) memberVisit.LastMemberVisitDay = today;
             person.VisitId = customer.VisitId; person.Task = CityPersonTask.Shopping; person.TaskLabel = "到" + ShopTitle(shop) + "购物";
             person.Route = route; person.LocationPlaceId = null;
 

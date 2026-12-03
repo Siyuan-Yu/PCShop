@@ -9,6 +9,7 @@ using PCShopSell.Core.Session;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Inventory;
+using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
 using PCShopSell.Game;
 using PCShopSell.Game.UI;
@@ -137,6 +138,37 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void CounterShowsEveryCheckoutInlineBeforeTheReport()
+        {
+            WithUi((s, ui) =>
+            {
+                var shop = s.PlayerShop;
+                var cpu = PartCatalog.Get("cpu0");
+                long now = s.Clock.Now.TotalMinutes;
+                var visits = shop.SaveCityCustomers();
+                visits.customers = Enumerable.Range(1, 5).Select(id => new CitySavedCustomer
+                {
+                    id = id, intent = (int)CustomerIntent.Retail, category = (int)cpu.Category,
+                    state = (int)CustomerState.WaitingCheckout, itemId = cpu.Id,
+                    arrived = now, ready = now, waiting = now, spendCents = 71000
+                }).ToArray();
+                visits.queue = visits.customers.Select(customer => customer.id).ToArray();
+                shop.RestoreCityCustomers(visits);
+                ui.OpenDock();
+                ui.DebugSelectTab(0);
+
+                var dock = ui.Canvases.SelectMany(canvas => canvas.GetComponentsInChildren<Transform>())
+                    .Single(panel => panel.name == "ShopDock");
+                var scroll = dock.GetComponentsInChildren<ScrollRect>().Single();
+                var queue = scroll.content.Find("CheckoutQueue");
+                Assert.NotNull(queue);
+                Assert.AreEqual(5, queue.GetComponentsInChildren<Button>().Length);
+                Assert.AreEqual(scroll.content.childCount - 1,
+                    Buttons(ui).Single(button => button.name == "ShopOperatingReport").transform.parent.GetSiblingIndex());
+            });
+        }
+
+        [Test]
         public void CounterRestoresScrollAfterContentShrinksAndGrows()
         {
             WithUi((s, ui) =>
@@ -237,16 +269,22 @@ namespace PCShopSell.Tests
                 Assert.NotNull(s.RecruitEmployee(0));
                 var idle=(System.Collections.Generic.List<Employee>)typeof(GameSession).GetField("_idleEmployees",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(s);
                 idle.Add(new Employee{Id="unrelated-standby",Name="其他待安排员工"});
-                ui.OpenDock();ui.DebugSelectTab(5);
+                ui.OpenDock();ui.DebugSelectTab(0);
                 Transform Dock()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="ShopDock");
                 Button Card(string id)=>Dock().GetComponentsInChildren<Button>().Single(b=>b.name=="ShopEmployeeChat_"+id);
                 string DialogName()=>ui.Canvases.SelectMany(c=>c.transform.Cast<Transform>()).Single(t=>t.name.StartsWith("Window_")).name;
+                var counterText = Dock().GetComponentsInChildren<Text>();
+                Assert.False(counterText.Any(t => t.text.Contains(cashier.Name) || t.text.Contains(buyer.Name)));
+                Assert.True(counterText.Any(t => t.text == "暂无顾客排队"));
+                ui.DebugSelectTab(5);
                 Assert.AreEqual(3,Dock().GetComponentsInChildren<Transform>().Count(t=>t.name.StartsWith("ShopEmployee_")&&!t.name.StartsWith("ShopEmployeeChat_")));
                 StringAssert.Contains("收银员",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("收银值守",Card(cashier.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains($"收银 {GameSession.EmployeeCheckoutCycleMinutes(cashier)} 分钟 / 单",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("日薪",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("班次",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("未安排进货",Card(buyer.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains("进货价优惠",Card(buyer.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("待安排工作",Card("local-standby").GetComponentInChildren<Text>().text);
                 Assert.False(Dock().GetComponentsInChildren<Text>().Any(t=>t.text.Contains("其他待安排员工")));
                 var state=s.CityPersonState(s.PersonIdOf(cashier));string place=state.LocationPlaceId;long now=s.Clock.Now.TotalMinutes;
@@ -260,9 +298,13 @@ namespace PCShopSell.Tests
                 typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 StringAssert.Contains("销售员",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("导购",Card(cashier.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains("购买意愿个人加成",Card(cashier.Id).GetComponentInChildren<Text>().text);
+                var salesBonus = Dock().GetComponentsInChildren<Text>().Single(t=>t.name=="ShopStaffSalesBonus");
+                StringAssert.Contains("上限 +25%",salesBonus.text);
                 state.LocationPlaceId=s.Home.Id;
                 typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 StringAssert.DoesNotContain("导购与销售接待",Card(cashier.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains("购买意愿 +0%",salesBonus.text);
                 Assert.True(Dock().GetComponentsInChildren<Text>().Any(t=>t.text == "招聘"), "员工页保留每日招聘区");
             });
         }

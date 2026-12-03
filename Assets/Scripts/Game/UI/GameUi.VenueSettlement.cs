@@ -13,17 +13,18 @@ namespace PCShopSell.Game.UI
         private void OpenCompletedVenueActivity(VenueSponsorship activity)
         {
             if (OpeningMealRestricted) return;
+            bool sponsored = activity.FeeCents > 0;
             var venue = S.City.HasPlace(activity.VenueId) ? S.City.GetPlace(activity.VenueId) : null;
             var services = S.VenueCommunitySettledServices(activity);
             var illustration = activity.Cancelled ? null : VenueSettlementIllustration(venue, activity, services.LastOrDefault());
-            OpenActivitySettlementWindow("活动结算", illustration != null ? 1180 : 960, (w, reveal) =>
+            OpenActivitySettlementWindow(sponsored ? "我的赞助活动 · 结算" : "活动结算", illustration != null ? 1180 : 960, (w, reveal) =>
             {
                 var overview = Ui.Row(w.Content, 98, 14);
                 var heading = SettlementCard(overview, "ActivityOverview", 2);
                 reveal?.Fade(heading, 0);
                 Line(heading, activity.Title, 24);
                 Para(heading, $"{venue?.Name ?? activity.VenueId} · {CityTime(activity.Starts)}", 16, Ui.Dim);
-                string sponsor = activity.FeeCents > 0 && !string.IsNullOrEmpty(activity.ShopName) ? activity.ShopName + "赞助" : null;
+                string sponsor = sponsored && !string.IsNullOrEmpty(activity.ShopName) ? activity.ShopName + "赞助" : null;
                 string participation = activity.PlayerJoined ? "你已参加" : activity.Cancelled ? null : "你未参加";
                 string note = string.Join(" · ", new[] { sponsor, participation }.Where(value => value != null));
                 if (note.Length > 0) Para(heading, note, 16, Ui.Dim);
@@ -38,7 +39,7 @@ namespace PCShopSell.Game.UI
                         progress => count.text = $"{Mathf.RoundToInt(activity.Arrived.Length * progress)} 人");
                 }
 
-                if (activity.FeeCents > 0)
+                if (sponsored)
                 {
                     var finance = SettlementCard(overview, "ActivityCost");
                     reveal?.Fade(finance, .08f);
@@ -82,7 +83,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
 
-                if ((!activity.Cancelled && activity.FeeCents > 0) || activity.Product != null)
+                if ((!activity.Cancelled && sponsored) || activity.Product != null)
                     BuildVenueSettlementShop(results, activity, reveal);
                 if (activity.PlayerJoined || !activity.Cancelled) BuildVenueSettlementRelationships(results, activity, services, reveal);
                 if (activity.PlayerJoined) BuildVenueSettlementPlayer(memory, activity, services, reveal);

@@ -37,6 +37,29 @@ namespace PCShopSell.Tests
                 s.AdvanceClock(1);Assert.AreEqual(1,faints);Assert.Greater(s.Clock.Now.TotalMinutes,start+240);Assert.Greater(s.Player.Energy,0);
             }
         }
+        [Test] public void DeferredFatigueRecoveryReportsTheWakeTimeInsideTheResidence()
+        {
+            using var s = Make();
+            s.Leave();
+            s.DeferRestAdvances = true;
+            long duration = -1;
+            Place wakePlace = null;
+            s.Popup += (title, _) =>
+            {
+                if (title != GameSession.FatigueCollapseTitle) return;
+                duration = s.TimeAdvanceElapsedMinutes;
+                wakePlace = s.CurrentPlace;
+            };
+            s.Player.Energy = 0;
+            s.AdvanceClock(240);
+            Assert.IsTrue(s.IsTimeAdvancing);
+            Assert.AreEqual(GameSession.FatigueRecoveryLabel, s.TimeAdvanceLabel);
+            Assert.AreEqual(-1, duration);
+            for (int i = 0; i <= GameSession.FatigueRecoveryMinutes && s.IsTimeAdvancing; i++) s.PumpTimeAdvance(0);
+            Assert.IsFalse(s.IsTimeAdvancing);
+            Assert.AreEqual(GameSession.FatigueRecoveryMinutes, duration);
+            Assert.AreEqual(s.Home, wakePlace);
+        }
         [Test] public void CrossingZeroMidAdvanceDoesNotCountEarlierTime()
         {using(var s=Make()){s.Player.Energy=.55;s.AdvanceClock(11);Assert.That(s.EnergyAwakeMinutesLeft,Is.InRange(239,240));}}
         [Test] public void SaveLoadPreservesCountdownAndWarnings()

@@ -37,8 +37,7 @@ namespace PCShopSell.Game.UI
             }
             bool ring = GameSession.RideAt(activity) == AmusementRide.RingToss;
             var place = session.City.GetPlace(activity.VenueId);
-            string back = ring ? "返回接待处" : "返回" + place.Name;
-            void Return() { if (S == session && session.CurrentPlace == place && !session.IsGameOver && !AnyModalOpen) OpenCityVenue(place); }
+            CloseActivityVenueMenu(activity);
             OpenWindow(ring ? "投圈结算" : "练习结算", 565, 435, w =>
             {
                 SportBackdrop(w, frame);
@@ -51,18 +50,22 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, $"计入 {Math.Max(0, activity.ActualEnd - activity.ActualStart)} 游戏分钟", 19);
                 Line(w.Content, "本次实付  " + PCShopSell.Core.Common.Money.FromCents(activity.EntryCostCents), 18, Ui.Dim);
                 var buttons = Ui.Row(w.Content, 54, 8);
-                Ui.Size(Ui.Button(buttons, "结算详情", () =>
+                Ui.Size(Ui.Button(buttons, GameText.Translate("结算详情"), () =>
                 {
                     w.Close();
-                    OpenCityActivitySettlement(activity.Id, Return, back);
+                    OpenCityActivitySettlement(activity.Id);
                 }, 18), 140, 50);
-                bool farewell = session.PendingCommunityActivityClue(activity.Id) >= 0 ||
-                    !activity.FarewellRead && activity.Participants.Any(p => !string.IsNullOrWhiteSpace(p.FarewellLine));
-                Ui.Size(Ui.Button(buttons, farewell ? "继续交谈" : back, () =>
+                bool storyContinues = session.PendingCommunityActivityClue(activity.Id) >= 0;
+                if (!storyContinues && HasActivityFarewell(activity))
+                    Ui.FitButtonWidth(Ui.Button(buttons, GameText.Translate("和同行者道别"), () =>
+                    {
+                        w.Close();
+                        OpenActivityFarewell(activity);
+                    }, 18), 50);
+                Ui.Size(Ui.Button(buttons, GameText.Translate(storyContinues ? "询问线索" : "继续游戏"), () =>
                 {
                     w.Close();
-                    if (farewell) OpenActivityFarewell(activity, Return);
-                    else Return();
+                    if (storyContinues) OpenActivityFarewell(activity);
                 }, 20, Ui.ButtonHot), 0, 50, 1);
             }, closable: false, scrollContent: false, onClosed: () =>
             {

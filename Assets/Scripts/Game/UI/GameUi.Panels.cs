@@ -19,6 +19,7 @@ namespace PCShopSell.Game.UI
         /// <summary>进入地点后打开对应面板。离开面板 = 回到街上。</summary>
         public void OnEnteredPlace(Place p, string activityId = null)
         {
+            if (ShowActivityArrivalNotice(p, activityId)) return;
             if (p.Model == "office_tower") { Toast("走到大厅左侧前台按 F，可办理公司业务。"); return; }
             if (TryOpenCookTasting(p, activityId)) return;
             if (S.IsWorking) { UpdateWorkScreen(); return; }
@@ -66,7 +67,7 @@ namespace PCShopSell.Game.UI
                     break;
                 case PlaceKind.Agency:
                     _agencyViewState = new AgencyStreetMap.ViewState();
-                    OpenPlaceWindow(p, BuildAgency, 1660, 1000);
+                    OpenPlaceWindow(p, BuildAgency, 1630, 972);
                     break;
                 case PlaceKind.Home when _ctrl.SleepTripArrived:
                     Toast("已到住处，正在走向床边。");
@@ -208,13 +209,13 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void OpenPlaceWindow(Place p, System.Action<Window, Place> build, float w = 640, float h = 520, bool holds = true, bool leaveOnClose = true, VenueSponsorView sponsor = null, string title = null)
+        private Window OpenPlaceWindow(Place p, System.Action<Window, Place> build, float w = 640, float h = 520, bool holds = true, bool leaveOnClose = true, VenueSponsorView sponsor = null, string title = null)
         {
             bool isRaceTrack = RaceTracks.Get(p.Id) != null;
             bool fixedLayout = p.Kind == PlaceKind.Agency || p.Kind == PlaceKind.Garage || isRaceTrack || p.Id == GameSession.EnterpriseCenterId;
             bool closesAtDoor = leaveOnClose && p.Business == GameSession.PhoneBusiness;
             string PlaceCaption() => title == null ? LocalizedPlaceTitle(p.Id) : GameText.Translate(title);
-            OpenWindow(PlaceCaption(), w, h, win =>
+            return OpenWindow(PlaceCaption(), w, h, win =>
             {
                 if (S.CurrentPlace != p)
                 {
@@ -247,8 +248,10 @@ namespace PCShopSell.Game.UI
                     var panel=win.Root.Find("Panel");
                     if(panel.Find("LeavePlaceFooter")==null)
                     {
-                        var footer=Ui.Rect(panel,"LeavePlaceFooter").Anchor(0,0,1,0,16,10,16,-50);
-                        Ui.Button(footer, GameText.Format("离开{0}", LocalizedPlaceTitle(p.Id)), () =>
+                        bool agency = p.Kind == PlaceKind.Agency;
+                        var footer = Ui.Rect(panel, "LeavePlaceFooter").Anchor(0, 0, 1, 0, agency ? 14 : 16,
+                            agency ? 12 : 10, agency ? 14 : 16, agency ? -58 : -50);
+                        var leave = Ui.Button(footer, GameText.Format("离开{0}", LocalizedPlaceTitle(p.Id)), () =>
                         {
                             if (S.CurrentPlace != p || S.IsWorking) return;
                             if (closesAtDoor) win.Close();
@@ -257,10 +260,12 @@ namespace PCShopSell.Game.UI
                                 CloseModalWindows();
                                 _ctrl.LeaveCurrentPlace();
                             }
-                        }, 17, Ui.ButtonDanger).GetComponent<RectTransform>().Fill().name = "LeavePlace";
+                        }, agency ? 21 : 17, agency ? Ui.ButtonSecondary : Ui.ButtonDanger);
+                        if (agency) Ui.ButtonArtwork(leave, UiIcon.Door, size: 30, centered: true);
+                        leave.GetComponent<RectTransform>().Fill().name = "LeavePlace";
                     }
                     var contentFrame = fixedLayout ? win.Content : (RectTransform)win.Content.parent.parent;
-                    contentFrame.offsetMin = new Vector2(0, 58);
+                    contentFrame.offsetMin = new Vector2(0, p.Kind == PlaceKind.Agency ? 70 : 58);
                 }
             }, holds, true, onClosed: closesAtDoor ? () =>
             {
@@ -397,7 +402,7 @@ namespace PCShopSell.Game.UI
             if (station == null) return;
             CloseAllWindows();
             if (S.CurrentPlace == station) OnEnteredPlace(station);
-            else S.BeginCityTravel(station.Id);
+            else if (!ResumeQuestTravel(station.Id)) S.BeginCityTravel(station.Id);
         }
 
         private void BuildWalletHandoff(Window w)
@@ -420,7 +425,7 @@ namespace PCShopSell.Game.UI
                 toOwner = Ui.Size(Ui.Button(actions, "还给" + owner, () => Complete(true), 16, Ui.ButtonHot), -1, 38, 1);
                 toOwner.name = "WalletReturnOwner";
             }
-            var toDesk = Ui.Size(Ui.Button(actions, "交给服务台", () => Complete(false), 16, Ui.ButtonBg), -1, 38, 1);
+            var toDesk = Ui.Size(Ui.Button(actions, GameText.Translate("交给服务台"), () => Complete(false), 16, Ui.ButtonBg), -1, 38, 1);
             toDesk.name = "WalletReturnDesk";
             w.RefreshContent = Refresh;
             Refresh();

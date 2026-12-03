@@ -132,15 +132,11 @@ namespace PCShopSell.Game.UI
                 .rectTransform.Anchor(.32f, 0, .76f, 1, 0, 12, 0, 12);
             void FinishFishing()
             {
-                var venue = S.CurrentPlace;
-                if (S.FishingActive && !FinishActivityBeforeShowingSettlement(fish.ActivityId,
-                    () => S.CancelCityActivity(fish.ActivityId, true))) return;
-                w.Close();
-                if (S.IsGameOver) return;
-                var activity = S.CityActivities.FirstOrDefault(a => a.Id == fish?.ActivityId);
-                ShowVenueActivitySettlement(activity, venue, "返回钓场");
+                if (S.FishingActive && S.RunningCityActivity is CityActivity activity)
+                    FinishVenueActivity(w, activity, () => S.CancelCityActivity(activity.Id, true));
+                else w.Close();
             }
-            Ui.Button(header.transform, GameText.Translate(S.FishingActive ? "收竿并结算" : "返回钓场"), FinishFishing,
+            Ui.Button(header.transform, GameText.Translate(S.FishingActive ? "收竿并结算" : "完成"), FinishFishing,
                 19, Ui.ButtonBg, !S.FishingActive || fish?.Phase == FishingPhase.Ready)
                 .GetComponent<RectTransform>().Anchor(.83f, 0, 1, 1, 12, 20, 30, 20);
             if (S.FishingActive && fish.Phase == FishingPhase.Landed)

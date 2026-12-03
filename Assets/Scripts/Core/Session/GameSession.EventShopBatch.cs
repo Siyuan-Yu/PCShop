@@ -22,8 +22,18 @@ namespace PCShopSell.Core.Session
         public int ComplaintCase;
         public long ComplaintCompensation;
         public string ComplaintReceiptKey, ComplaintProduct;
+        public bool AuditDelegated, AuditHasStart, AuditReportReady;
+        public bool AuditDeferred, AuditWillFail, AuditSettlementRecorded;
+        public int AuditInsightBefore, AuditInsightGain;
+        public ShopAuditSnapshot AuditStart, AuditEnd;
         public bool ComplaintVerificationPending => Kind == "complaint" && Status == "核实中" && !Done;
         public ShopEventTask Copy() => (ShopEventTask)MemberwiseClone();
+    }
+    [Serializable] public struct ShopAuditSnapshot
+    {
+        public int Parts, Goods, UsedGoods, WaitingCustomers, Sales;
+        public double RiceKg;
+        public long SalesCents;
     }
     [Serializable] public sealed class ShopCatVisit
     {
@@ -35,6 +45,8 @@ namespace PCShopSell.Core.Session
         public const string SignHelpActivityId = "social_85";
         public const string ComplaintResultTitle = "售后处理结果";
         private const int ComplaintVerificationMinutes = 3 * 60;
+        private const int SelfAuditMinutes = 60;
+        private const double DeferredAuditSuccessChance = .5;
 
         private readonly List<ShopEventTask> _shopEventTasks = new List<ShopEventTask>();
         private readonly HashSet<int> _eventDelayedOrders = new HashSet<int>();
@@ -42,8 +54,18 @@ namespace PCShopSell.Core.Session
         private int _shopEventSequence;
         public ShopCatVisit EventCat => _shopCat != null && _shopCat.Until > Clock.Now.TotalMinutes && ShopAt(_shopCat.ShopId) != null ? _shopCat.Copy() : null;
         public ShopEventTask[] ShopEventTasks => _shopEventTasks.Where(t => !t.Done).Select(t => t.Copy()).ToArray();
+        public ShopEventTask[] CompletedShopEventTasks => _shopEventTasks.Where(t => t.Done && (t.Kind switch
+        {
+            "sample" => t.Status is "已买下" or "已归还",
+            "self-display" => t.Status == "已完成",
+            "bank" => t.Started && t.Remaining <= 0,
+            "complaint" => t.Status == "已处理",
+            "design" => t.Started && t.Remaining == 0 && t.Message != null,
+            "audit" => t.AuditReportReady || t.Status == "未查清" || t.Started && t.Remaining == 0 && t.Message != null,
+            _ => false
+        })).Select(t => t.Copy()).ToArray();
         private OwnedShop ShopBatchShop() => MyShops.Where(s => !IsDedicatedVenue(s.Place) && !s.Sim.NotFitted)
-            .OrderBy(s => s.Place == CurrentPlace ? 0 : 1).FirstOrDefault();
+            .OrderBy(s => s.Place == (CurrentPlace ?? NearbyPlace) ? 0 : 1).FirstOrDefault();
         private OwnedShop TaskShop(ShopEventTask t)
         {
             var shop = ShopAt(t.ShopId);
@@ -71,11 +93,11 @@ namespace PCShopSell.Core.Session
             90 => CityAirTemperature >= 30 && ShopBatchShop() != null,
             _ => false };
         private static bool IsDisplayDecoration(string id) => id is "shop_plant" or "plant" or "shop_poster" or "poster";
-        private EventDef BindShopBatch(EventDef template, int number)
+        private EventDef BindShopBatch(EventDef template, int number, int? district = null)
         {
             if (!CanOfferShopBatch(number)) return null;
             if (number == 81) return BindDeliveryException(template);
-            if (number == 82) return BindPriceWar(template);
+            if (number == 82) return BindPriceWar(template, district);
             if (number == 84) return BindSupplierSample(template);
             if (number == 85) return BindSignHelp(template);
             if (number == 86) return BindReceiptComplaint(template);
@@ -94,10 +116,7 @@ namespace PCShopSell.Core.Session
                     Choose("自己调整", _ => { var t = AddShopTask("self-display", shop); t.Before = LayoutStamp(shop); return "已记下当前陈列。到店从经营待办打开装修，实际调整后才算完成。"; }),
                     Choose("请设计师 · ¥1,500 / 30分钟", _ => { AddShopTask("design", shop, 30); return "已预约，到店从经营待办开始，届时歇业装修并支付¥1,500。"; }),
                     Choose("暂不改", _ => "保持当前陈列。"));
-            if (number == 89)
-                return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}有库存变动待复核。盘点会核对实物和顾客预留，不随机扣款。",
-                    Choose("现在盘点 · 30分钟", _ => { AddShopTask("audit", shop, 30); return "到店从经营待办开始；盘点期间暂停接待，完成后出核对结果。"; }),
-                    Choose("打烊后盘点", _ => { var t = AddShopTask("audit", shop, 30); long end = Clock.Today.TotalDays * 1440L + shop.Sim.CloseMinute; t.At = end > Clock.Now.TotalMinutes ? end : end + 1440; return "已加入经营待办，打烊后到店开始。"; }));
+            if (number == 89) return BindInventoryAudit(template, shop);
             var choices = new List<EventChoice>();
             if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调开着，继续接待。电费计入本店账单。"));
             else
@@ -205,6 +224,51 @@ namespace PCShopSell.Core.Session
             TickCityActivities(Clock.Now.TotalMinutes);
             return activity.State == CityActivityPhase.Running;
         }
+
+        private CityActivity ActiveSignHelp(string id)
+        {
+            var activity = RunningCityActivity;
+            return activity != null && activity.Id == id && activity.DefinitionId == SignHelpActivityId
+                && CurrentPlace?.Id == activity.VenueId && CitySamePlace(Npcs.Jie)
+                && !_sleeping && !IsWorking && !IsGameOver ? activity : null;
+        }
+
+        public bool RemoveSignHelpFastener(string id, bool left)
+        {
+            var activity = ActiveSignHelp(id);
+            int fastener = left ? 1 : 2;
+            if (activity == null || (activity.SignHelpRemovedFasteners & fastener) != 0) return false;
+            activity.SignHelpRemovedFasteners |= fastener;
+            if (activity.SignHelpRemovedFasteners == 3) activity.SignHelpTilt = 2;
+            return true;
+        }
+
+        public bool AdjustSignHelpTilt(string id, bool raiseLeft)
+        {
+            var activity = ActiveSignHelp(id);
+            if (activity == null || activity.SignHelpRemovedFasteners != 3 || activity.SignHelpSecured) return false;
+            int tilt = Math.Max(-3, Math.Min(3, activity.SignHelpTilt + (raiseLeft ? -1 : 1)));
+            if (activity.SignHelpTilt == tilt) return false;
+            activity.SignHelpTilt = tilt;
+            return true;
+        }
+
+        public bool SecureSignHelp(string id)
+        {
+            var activity = ActiveSignHelp(id);
+            if (activity == null || activity.SignHelpRemovedFasteners != 3 || activity.SignHelpTilt != 0 || activity.SignHelpSecured)
+                return false;
+            activity.SignHelpSecured = true;
+            return true;
+        }
+
+        public bool FinishSignHelp(string id)
+        {
+            var activity = ActiveSignHelp(id);
+            return activity?.SignHelpSecured == true && SettleManualActivity(activity, activity.Duration,
+                CityActivityPhase.Completed, CityActivityService(activity).EndText);
+        }
+
         private EventPaidReceipt ComplaintReceipt() => _eventPaidReceipts.FirstOrDefault(r =>
             !r.BadReview && r.PaidCents > 0 && r.Day >= Clock.Today.TotalDays - 7 && ReceiptShop(r) != null);
 
@@ -501,17 +565,49 @@ namespace PCShopSell.Core.Session
         }
         private static string LayoutStamp(OwnedShop shop) => string.Join(";", shop.Layout.Where(p => IsDisplayDecoration(p.Id)).OrderBy(p => p.Id).ThenBy(p => p.X).ThenBy(p => p.Z).ThenBy(p => p.Rot)
             .Select(p => p.Id + ":" + p.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + p.Z.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + p.Rot));
-        private string AuditStamp(OwnedShop shop)
+        private EventDef BindInventoryAudit(EventDef template, OwnedShop shop)
+        {
+            string shopId = shop.Place.Id, kind = shop.RetailKind;
+            int signedDay = shop.Lease?.SignedDay ?? -1;
+            bool CanSchedule() => ShopAt(shopId) == shop && shop.RetailKind == kind
+                && (shop.Lease?.SignedDay ?? -1) == signedDay && !HasShopTask("audit", shop);
+            return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}有一批库存待复核。现在查要请顾客先离店，能查清这批货。晚些查，原来的出入库记录可能对不上。查清可获见识 +1。",
+                ChooseFormatted($"立刻盘点 · 暂停营业 {SelfAuditMinutes} 分钟", _ =>
+                {
+                    var task = AddShopTask("audit", shop, SelfAuditMinutes);
+                    if (CurrentPlace != shop.Place || !StartShopEventTask(task.Id))
+                        return "已加入经营待办。到店即可开始盘点。";
+                    Time.SetPaused(false);
+                    return null;
+                }, _ => CanSchedule(), "门店或待办状态已变化。"),
+                ChooseFormatted($"延后盘点 · {DeferredAuditSuccessChance:0%} 能查清", _ =>
+                {
+                    var task = AddShopTask("audit", shop, SelfAuditMinutes);
+                    task.AuditDeferred = true;
+                    task.AuditWillFail = !Random.Chance(DeferredAuditSuccessChance);
+                    long now = Clock.Now.TotalMinutes;
+                    long close = (long)Clock.Today.TotalDays * GameTimestamp.MinutesPerDay + shop.Sim.CloseMinute;
+                    task.At = shop.Sim.AllDay || !shop.Sim.InHours(Clock.Now) ? now + SelfAuditMinutes
+                        : close > now ? close : close + GameTimestamp.MinutesPerDay;
+                    task.Status = "待盘点";
+                    return PresentText(NoticeRenderer, (FormattableString)$"已加入经营待办。最早可在 {new GameTimestamp(task.At)} 到店盘点，需 {SelfAuditMinutes} 分钟。");
+                }, _ => CanSchedule(), "门店或待办状态已变化。"));
+        }
+
+        private ShopAuditSnapshot CaptureAudit(OwnedShop shop)
         {
             var receipts = _eventPaidReceipts.Where(r => ReceiptShop(r) == shop && r.Day == Clock.Today.TotalDays).ToArray();
-            string special = shop.RetailKind == "secondhand" ? "，二手实物" + SpecialBusiness(shop.Place.Id).Used.Count(i => i.Owned && !i.Sold) + "件"
-                : shop.RetailKind == "restaurant" ? "，大米" + KitchenRice(shop).ToString("0.##") + "kg" : "";
-            return "后仓配件" + shop.Sim.Stock.Lines().Sum(l => l.Count) + "件，零售商品" + shop.Sim.Stock.GoodsLines().Sum(l => l.Value) + "件" + special
-                + "，待结账" + shop.Sim.Queue.Count + "位，今日成交" + receipts.Length + "笔/" + Money.FromCents(receipts.Sum(r => r.PaidCents));
+            return new ShopAuditSnapshot
+            {
+                Parts = shop.Sim.Stock.Lines().Sum(l => l.Count), Goods = shop.Sim.Stock.GoodsLines().Sum(l => l.Value),
+                UsedGoods = shop.RetailKind == "secondhand" ? SpecialBusiness(shop.Place.Id).Used.Count(i => i.Owned && !i.Sold) : 0,
+                RiceKg = shop.RetailKind == "restaurant" ? KitchenRice(shop) : 0,
+                WaitingCustomers = shop.Sim.Queue.Count, Sales = receipts.Length, SalesCents = receipts.Sum(r => r.PaidCents)
+            };
         }
         public bool StartShopEventTask(string id)
         {
-            var t = _shopEventTasks.FirstOrDefault(x => x.Id == id && !x.Done && !x.Started); if (t == null) return false;
+            var t = _shopEventTasks.FirstOrDefault(x => x.Id == id && !x.Done && !x.Started && !x.AuditDelegated); if (t == null) return false;
             var shop = TaskShop(t);
             if (shop == null || CurrentPlace != shop.Place || Clock.Now.TotalMinutes < t.At) return Fail("请按约定时间到对应门店开始。");
             if (t.Kind == "sample")
@@ -527,7 +623,8 @@ namespace PCShopSell.Core.Session
                 { if (!BeginRenovation()) return; }
                 if (t.Kind == "design" && !Ledger.TryDebit(Clock.Today, "陈列设计", Money.FromYuan(1500), ShopTitle(shop), LedgerAttribution.ForShop(shop.Place.Id))) return;
                 t.Paid = t.Kind == "design" ? 150000 : 0;
-                t.Before = t.Kind == "audit" ? AuditStamp(shop) : LayoutStamp(shop);
+                if (t.Kind == "audit") { t.AuditStart = CaptureAudit(shop); t.AuditHasStart = true; }
+                else t.Before = LayoutStamp(shop);
                 t.DecorationCount = shop.Layout.Count(p => IsDisplayDecoration(p.Id));
                 if (t.Kind == "audit") { t.Status = shop.Sim.ForcedClosed ? "原已歇业" : "原营业"; shop.Sim.ForcedClosed = true; }
                 shop.Sim.ClearCustomers(); t.Started = true; t.LastMinute = Clock.Now.TotalMinutes; ok = true;
@@ -585,12 +682,27 @@ namespace PCShopSell.Core.Session
                 if (shop == null)
                 {
                     var changed = ShopAt(t.ShopId);
+                    if (t.AuditDelegated && t.Paid > 0)
+                    {
+                        Ledger.Credit(Clock.Today, "盘点服务退款", Money.FromCents(t.Paid), "原门店已停用", LedgerAttribution.ForShop(t.ShopId));
+                        Say("原门店已变更，盘点服务费已退回。");
+                    }
                     if (t.Kind == "audit" && t.Started && changed != null && (changed.Lease?.SignedDay ?? -1) == t.SignedDay)
                         changed.Sim.ForcedClosed = t.Status == "原已歇业" || changed.RenovationDay == Clock.Today.TotalDays;
                     if (t.Kind == "design" && t.Paid > 0) Ledger.Credit(Clock.Today, "设计退款", Money.FromCents(t.Paid), "原门店已停用");
                     if (t.Kind == "complaint")
                         QueueCustomerFeedback("售后跟进结束", "原门店的经营状态已变化，这次顾客反馈不再跟进。");
                     t.Done = true; continue;
+                }
+                if (t.Kind == PaidPromotionTaskKind)
+                {
+                    t.Done = now >= t.At;
+                    continue;
+                }
+                if (t.AuditDelegated)
+                {
+                    if (now >= t.At) FinishAudit(t, shop);
+                    continue;
                 }
                 if (t.Kind == "sample" && t.Status == "在途" && now >= t.At) { t.Status = "已到店"; Say("试用样品已送到" + ShopTitle(shop) + "，可在经营待办试用、归还或买下。"); }
                 if (t.Kind == "complaint" && now >= t.At)
@@ -627,7 +739,7 @@ namespace PCShopSell.Core.Session
                 long elapsed = Math.Max(0, Math.Min(1, now - t.LastMinute)); t.LastMinute = now;
                 if (CurrentPlace != shop.Place || IsWorking || _sleeping) continue;
                 if (t.Kind == "self-display")
-                { if (LayoutStamp(shop) == t.Before || shop.Layout.Count(p => IsDisplayDecoration(p.Id)) < t.DecorationCount) continue; t.Done = true; AddDisplayVisitors(shop); continue; }
+                { if (LayoutStamp(shop) == t.Before || shop.Layout.Count(p => IsDisplayDecoration(p.Id)) < t.DecorationCount) continue; t.Done = true; t.Status = "已完成"; AddDisplayVisitors(shop); continue; }
                 if (t.Remaining <= 0) continue;
                 t.Remaining -= (int)elapsed; if (t.Remaining > 0) continue;
                 if (t.Kind == "sample") { t.Status = "已试用"; t.Started = false; Say("样品已试用，可归还或买下。"); continue; }
@@ -636,13 +748,28 @@ namespace PCShopSell.Core.Session
                     if (RearrangeForDesigner(shop)) { AddDisplayVisitors(shop); t.Message = "设计师已实际调整陈列。"; }
                     else { Ledger.Credit(Clock.Today, "设计退款", Money.FromCents(t.Paid), "没有可安全调整的位置"); t.Message = "没有可安全调整的位置，设计费已退回。"; }
                 }
-                if (t.Kind == "audit")
-                {
-                    t.Message = "盘点完成：" + AuditStamp(shop) + "。起始记录：" + t.Before + "。到货和顾客预留分别核对，未确认损耗，不额外扣钱。";
-                    shop.Sim.ForcedClosed = t.Status == "原已歇业" || shop.RenovationDay == Clock.Today.TotalDays; Player.Intelligence = Math.Min(100, Player.Intelligence + 1);
-                }
+                if (t.Kind == "audit") { FinishAudit(t, shop); continue; }
                 t.Done = true; if (t.Message != null) Say(t.Message);
             }
+        }
+        private void FinishAudit(ShopEventTask task, OwnedShop shop)
+        {
+            task.AuditInsightBefore = Player.Intelligence;
+            if (!task.AuditDelegated)
+            {
+                shop.Sim.ForcedClosed = task.Status == "原已歇业" || shop.RenovationDay == Clock.Today.TotalDays;
+                if (!task.AuditWillFail) Player.Intelligence = Math.Min(100, Player.Intelligence + 1);
+            }
+            task.AuditInsightGain = Player.Intelligence - task.AuditInsightBefore;
+            if (!task.AuditWillFail)
+            {
+                task.AuditEnd = CaptureAudit(shop);
+                task.AuditReportReady = true;
+            }
+            task.Status = task.AuditWillFail ? "未查清" : "已完成";
+            task.AuditSettlementRecorded = true;
+            task.Done = true;
+            _customerEventFeedback.Enqueue(new CustomerEventFeedback { AuditTaskId = task.Id });
         }
         private void AddDisplayVisitors(OwnedShop shop)
         {

@@ -1,6 +1,358 @@
 {
   "entries": [
     {
+      "key": "energy.wake.recovering",
+      "zh": "正在恢复体力",
+      "en": "Recovering from exhaustion",
+      "ja": "疲労回復中",
+      "ko": "기력을 회복하는 중",
+      "es": "Recuperando fuerzas",
+      "ptBR": "Recuperando as forças",
+      "fr": "Vous reprenez des forces",
+      "zhTW": "正在恢復體力"
+    },
+    {
+      "key": "energy.wake.wake_time",
+      "zh": "醒来 · {0}",
+      "en": "Woke up · {0}",
+      "ja": "起床 · {0}",
+      "ko": "기상 · {0}",
+      "es": "Hora de despertar · {0}",
+      "ptBR": "Hora de acordar · {0}",
+      "fr": "Réveil · {0}",
+      "zhTW": "醒來 · {0}"
+    },
+    {
+      "key": "energy.wake.rest_duration",
+      "zh": "休息了 {0}",
+      "en": "Rested for {0}",
+      "ja": "休んだ時間：{0}",
+      "ko": "휴식 시간: {0}",
+      "es": "Descanso: {0}",
+      "ptBR": "Tempo de descanso: {0}",
+      "fr": "Temps de repos : {0}",
+      "zhTW": "休息了 {0}"
+    },
+    {
+      "key": "energy.wake.sleep_duration",
+      "zh": "睡了 {0}",
+      "en": "Slept for {0}",
+      "ja": "睡眠時間：{0}",
+      "ko": "수면 시간: {0}",
+      "es": "Tiempo de sueño: {0}",
+      "ptBR": "Tempo de sono: {0}",
+      "fr": "Temps de sommeil : {0}",
+      "zhTW": "睡了 {0}"
+    },
+    {
+      "key": "agency.redesign.market_details",
+      "zh": "商圈详情与试算",
+      "en": "Area & forecast",
+      "ja": "商圏と試算",
+      "ko": "상권과 예상 매출",
+      "es": "Zona y previsión",
+      "ptBR": "Área e projeção",
+      "fr": "Zone et prévisions",
+      "zhTW": "商圈詳情與試算"
+    },
+    {
+      "key": "agency.redesign.venue_details",
+      "zh": "场地详情",
+      "en": "Venue details",
+      "ja": "施設の詳細",
+      "ko": "시설 정보",
+      "es": "Ver local",
+      "ptBR": "Ver local",
+      "fr": "Voir le local",
+      "zhTW": "場地詳情"
+    },
+    {
+      "key": "agency.redesign.home_details",
+      "zh": "住宅详情",
+      "en": "Home details",
+      "ja": "住宅の詳細",
+      "ko": "주택 정보",
+      "es": "Ver vivienda",
+      "ptBR": "Ver imóvel",
+      "fr": "Voir le logement",
+      "zhTW": "住宅詳情"
+    },
+    {
+      "key": "agency.redesign.agent",
+      "zh": "片区负责人",
+      "en": "Local agent",
+      "ja": "地区担当",
+      "ko": "지역 담당자",
+      "es": "Agente de zona",
+      "ptBR": "Corretor da região",
+      "fr": "Agent du quartier",
+      "zhTW": "片區負責人"
+    },
+    {
+      "key": "agency.redesign.discount",
+      "zh": "中介费减免 {0}",
+      "en": "Fee discount {0}",
+      "ja": "仲介手数料 {0}引き",
+      "ko": "중개 수수료 {0} 할인",
+      "es": "Descuento de comisión: {0}",
+      "ptBR": "Desconto na comissão: {0}",
+      "fr": "Remise sur les frais : {0}",
+      "zhTW": "仲介費減免 {0}"
+    },
+    {
+      "key": "agency.redesign.area",
+      "zh": "本片区房源 · {0}",
+      "en": "Local listings · {0}",
+      "ja": "地区の物件 · {0}",
+      "ko": "지역 매물 · {0}",
+      "es": "Inmuebles de la zona · {0}",
+      "ptBR": "Imóveis da região · {0}",
+      "fr": "Biens du quartier · {0}",
+      "zhTW": "本片區房源 · {0}"
+    },
+    {
+      "key": "agency.redesign.streets",
+      "zh": "负责街道：{0}",
+      "en": "Streets covered: {0}",
+      "ja": "担当エリア：{0}",
+      "ko": "담당 거리: {0}",
+      "es": "Calles de la zona: {0}",
+      "ptBR": "Ruas atendidas: {0}",
+      "fr": "Rues couvertes : {0}",
+      "zhTW": "負責街道：{0}"
+    },
+    {
+      "key": "agency.redesign.shops_now",
+      "zh": "可租 {0} 间",
+      "en": "For rent: {0}",
+      "ja": "賃貸可 {0}件",
+      "ko": "임대 가능 {0}곳",
+      "es": "En alquiler: {0}",
+      "ptBR": "Para alugar: {0}",
+      "fr": "À louer : {0}",
+      "zhTW": "可租 {0} 間"
+    },
+    {
+      "key": "agency.redesign.shops_later",
+      "zh": "之后可租 {0} 间",
+      "en": "Available later: {0}",
+      "ja": "入居待ち {0}件",
+      "ko": "추후 임대 {0}곳",
+      "es": "Próximamente: {0}",
+      "ptBR": "Em breve: {0}",
+      "fr": "Bientôt disponibles : {0}",
+      "zhTW": "之後可租 {0} 間"
+    },
+    {
+      "key": "agency.redesign.homes_now",
+      "zh": "可租 {0} 套",
+      "en": "For rent: {0}",
+      "ja": "賃貸可 {0}戸",
+      "ko": "임대 가능 {0}세대",
+      "es": "En alquiler: {0}",
+      "ptBR": "Para alugar: {0}",
+      "fr": "À louer : {0}",
+      "zhTW": "可租 {0} 戶"
+    },
+    {
+      "key": "agency.redesign.homes_occupied",
+      "zh": "带住户 {0} 套",
+      "en": "With tenants: {0}",
+      "ja": "入居者あり {0}戸",
+      "ko": "세입자 있음 {0}세대",
+      "es": "Con inquilinos: {0}",
+      "ptBR": "Com inquilinos: {0}",
+      "fr": "Avec locataires : {0}",
+      "zhTW": "有住戶 {0} 戶"
+    },
+    {
+      "key": "agency.redesign.selected",
+      "zh": "已选中 ›",
+      "en": "Selected ›",
+      "ja": "選択中 ›",
+      "ko": "선택됨 ›",
+      "es": "Seleccionado ›",
+      "ptBR": "Selecionado ›",
+      "fr": "Sélectionné ›",
+      "zhTW": "已選取 ›"
+    },
+    {
+      "key": "agency.redesign.cash",
+      "zh": "你的现金",
+      "en": "Your cash",
+      "ja": "所持金",
+      "ko": "보유 현금",
+      "es": "Tu efectivo",
+      "ptBR": "Seu dinheiro",
+      "fr": "Votre trésorerie",
+      "zhTW": "你的現金"
+    },
+    {
+      "key": "agency.redesign.balance",
+      "zh": "办理后余额",
+      "en": "Balance after payment",
+      "ja": "支払い後の残高",
+      "ko": "결제 후 잔액",
+      "es": "Saldo tras el pago",
+      "ptBR": "Saldo após o pagamento",
+      "fr": "Solde après paiement",
+      "zhTW": "辦理後餘額"
+    },
+    {
+      "key": "agency.redesign.shortfall",
+      "zh": "现金还差",
+      "en": "Cash shortfall",
+      "ja": "不足額",
+      "ko": "부족한 금액",
+      "es": "Importe que falta",
+      "ptBR": "Valor que falta",
+      "fr": "Montant manquant",
+      "zhTW": "現金還差"
+    },
+    {
+      "key": "agency.redesign.cash_block",
+      "zh": "现金不足，暂时不能办理",
+      "en": "Insufficient funds",
+      "ja": "資金が足りません",
+      "ko": "현금이 부족해요",
+      "es": "Fondos insuficientes",
+      "ptBR": "Saldo insuficiente",
+      "fr": "Fonds insuffisants",
+      "zhTW": "現金不足，暫時無法辦理"
+    },
+    {
+      "key": "agency.redesign.staff",
+      "zh": "{0} 名员工",
+      "en": "Staff: {0}",
+      "ja": "従業員 {0}人",
+      "ko": "직원 {0}명",
+      "es": "Personal: {0}",
+      "ptBR": "Equipe: {0}",
+      "fr": "Personnel : {0}",
+      "zhTW": "{0} 名員工"
+    },
+    {
+      "key": "agency.redesign.residents",
+      "zh": "{0} 名住户",
+      "en": "Residents: {0}",
+      "ja": "入居者 {0}人",
+      "ko": "입주민 {0}명",
+      "es": "Residentes: {0}",
+      "ptBR": "Moradores: {0}",
+      "fr": "Résidents : {0}",
+      "zhTW": "{0} 名住戶"
+    },
+    {
+      "key": "agency.redesign.purchase",
+      "zh": "确认全款购买",
+      "en": "Confirm purchase",
+      "ja": "一括購入を確定",
+      "ko": "일시불 구매 확정",
+      "es": "Confirmar compra",
+      "ptBR": "Confirmar compra",
+      "fr": "Confirmer l’achat",
+      "zhTW": "確認全款購買"
+    },
+    {
+      "key": "agency.redesign.buy_rented",
+      "zh": "全款买下铺面",
+      "en": "Buy the unit outright",
+      "ja": "この店舗を一括購入",
+      "ko": "이 점포 일시불 매입",
+      "es": "Comprar el local al contado",
+      "ptBR": "Comprar o ponto à vista",
+      "fr": "Acheter le local comptant",
+      "zhTW": "全款買下店面"
+    },
+    {
+      "key": "agency.redesign.prepaid_credit",
+      "zh": "抵扣本周未使用租金",
+      "en": "Credit for unused rent",
+      "ja": "今週分の未使用家賃を相殺",
+      "ko": "이번 주 남은 임대료 차감",
+      "es": "Descuento por alquiler no usado",
+      "ptBR": "Desconto do aluguel não usado",
+      "fr": "Déduction du loyer non utilisé",
+      "zhTW": "折抵本週未使用租金"
+    },
+    {
+      "key": "activity.exit.farewell",
+      "zh": "和同行者道别",
+      "en": "Say goodbye",
+      "ja": "同行者にあいさつする",
+      "ko": "동행에게 인사하기",
+      "es": "Despedirse",
+      "ptBR": "Despedir-se",
+      "fr": "Dire au revoir",
+      "zhTW": "跟同行者道別"
+    },
+    {
+      "key": "activity.exit.ask_about_clue",
+      "zh": "询问线索",
+      "en": "Ask about the clue",
+      "ja": "手がかりを聞く",
+      "ko": "단서 물어보기",
+      "es": "Preguntar por la pista",
+      "ptBR": "Perguntar sobre a pista",
+      "fr": "Se renseigner sur l’indice",
+      "zhTW": "詢問線索"
+    },
+    {
+      "key": "activity.exit.details",
+      "zh": "结算详情",
+      "en": "Results",
+      "ja": "結果の詳細",
+      "ko": "결과 상세",
+      "es": "Ver resultados",
+      "ptBR": "Ver resultados",
+      "fr": "Voir les résultats",
+      "zhTW": "結算詳情"
+    },
+    {
+      "key": "activity.tasting.finish",
+      "zh": "结束试吃并结算",
+      "en": "Finish tasting",
+      "ja": "試食を終える",
+      "ko": "시식 마치기",
+      "es": "Terminar la degustación",
+      "ptBR": "Encerrar a degustação",
+      "fr": "Terminer la dégustation",
+      "zhTW": "結束試吃並查看結果"
+    },
+    {
+      "key": "activity.tasting.appointment",
+      "zh": "查看试吃预约",
+      "en": "View tasting reservation",
+      "ja": "試食の予約を見る",
+      "ko": "시식 예약 보기",
+      "es": "Ver la reserva de degustación",
+      "ptBR": "Ver reserva da degustação",
+      "fr": "Voir la réservation de dégustation",
+      "zhTW": "查看試吃預約"
+    },
+    {
+      "key": "activity.arrival.early",
+      "zh": "已到{0}。{1} 起可从日程打开预约。",
+      "en": "You’re at {0}. Open the appointment from your calendar from {1}.",
+      "ja": "{0}に到着しました。{1}から予定表で予約を確認できます。",
+      "ko": "{0}에 도착했어요. {1}부터 일정에서 예약을 열 수 있어요.",
+      "es": "Ya estás en {0}. A partir de {1} podrás abrir la cita desde la agenda.",
+      "ptBR": "Você chegou a {0}. A partir de {1}, abra o compromisso na agenda.",
+      "fr": "Vous êtes à {0}. Le rendez-vous sera accessible dans l’agenda à partir de {1}.",
+      "zhTW": "已到達{0}。{1} 起可從行程開啟預約。"
+    },
+    {
+      "key": "activity.arrival.finish_first",
+      "zh": "正在参加活动，请先结束当前活动",
+      "en": "Finish your current activity first.",
+      "ja": "先に参加中のアクティビティを終えてください。",
+      "ko": "지금 참여 중인 활동을 먼저 마치세요.",
+      "es": "Termina primero la actividad en curso.",
+      "ptBR": "Termine primeiro a atividade em andamento.",
+      "fr": "Terminez d’abord l’activité en cours.",
+      "zhTW": "請先結束目前的活動。"
+    },
+    {
       "key": "world.person.shen_zhixia",
       "zh": "沈知夏",
       "en": "Shen Zhixia",
@@ -4259,14 +4611,14 @@
     },
     {
       "key": "energy.fainted.body",
-      "zh": "精力耗尽后连续清醒四小时，你因疲劳晕倒，被送回出租屋休息。身体和欠觉按原有规则恢复。",
-      "en": "You stayed awake for four hours after running out of energy and passed out. You were taken back to your rental to rest. Health and sleep debt recover as usual.",
-      "ja": "体力が尽きたあと4時間起き続け、疲労で倒れた。借りている家に運ばれ、そこで休んだ。健康と睡眠不足は通常どおり回復する。",
-      "ko": "기력이 바닥난 뒤 네 시간 동안 계속 깨어 있다가 피로로 쓰러졌습니다. 임대 주택으로 옮겨져 휴식했습니다. 건강과 수면 부족은 평소처럼 회복됩니다.",
-      "es": "Has seguido despierto cuatro horas después de quedarte sin energía y te has desmayado. Te han llevado a tu vivienda de alquiler para que descanses. La salud y la falta de sueño se recuperan como de costumbre.",
-      "ptBR": "Você passou quatro horas sem dormir depois de ficar sem energia e desmaiou de cansaço. Levaram você de volta para a casa alugada para descansar. A saúde e a falta de sono se recuperam como de costume.",
-      "fr": "Vous êtes resté debout quatre heures après avoir épuisé votre énergie et vous vous êtes évanoui. On vous a ramené dans votre logement pour vous reposer. La santé et le manque de sommeil se rétablissent comme d’habitude.",
-      "zhTW": "精力耗盡後又清醒了四個小時，你累得昏倒，被送回租屋處休息。健康和睡眠不足依照平時的規則恢復。"
+      "zh": "精力耗尽后又清醒了 4 小时，你因疲劳晕倒，被送回住处休息。",
+      "en": "You stayed awake for another four hours after running out of energy and passed out from exhaustion. You were taken home to rest.",
+      "ja": "体力が尽きてから4時間起き続け、疲労で倒れました。家に運ばれ、そこで休みました。",
+      "ko": "기력이 바닥난 뒤에도 네 시간 동안 깨어 있다가 피로로 쓰러졌어요. 집으로 옮겨져 쉬었습니다.",
+      "es": "Seguiste en pie cuatro horas después de quedarte sin energía y te desmayaste del cansancio. Te llevaron a casa a descansar.",
+      "ptBR": "Você ficou mais quatro horas acordado depois de ficar sem energia e desmaiou de cansaço. Levaram você para casa para descansar.",
+      "fr": "Vous avez tenu quatre heures après avoir épuisé votre énergie, puis vous vous êtes évanoui de fatigue. On vous a ramené chez vous pour vous reposer.",
+      "zhTW": "精力耗盡後又清醒了 4 小時，你因疲勞昏倒，被送回住處休息。"
     },
     {
       "key": "world.place.old_market",
@@ -13287,6 +13639,17 @@
       "ptBR": "Resultado da atividade",
       "fr": "Bilan de l’activité",
       "zhTW": "活動結算"
+    },
+    {
+      "key": "venue.general.finish.sponsored",
+      "zh": "我的赞助活动 · 结算",
+      "en": "My sponsored event · Results",
+      "ja": "自分が協賛したイベントの結果",
+      "ko": "내가 후원한 행사 정산",
+      "es": "Resultados del evento que patrociné",
+      "ptBR": "Resultado do evento que patrocinei",
+      "fr": "Bilan de l’événement que j’ai parrainé",
+      "zhTW": "我的贊助活動 · 結算"
     },
     {
       "key": "venue.general.finish.social",
@@ -25178,17 +25541,6 @@
       "ptBR": "Descontos de fidelidade e compras",
       "fr": "Fidélité et remises sur les achats",
       "zhTW": "會員與採購優惠"
-    },
-    {
-      "key": "shop_event.member_scheme",
-      "zh": "{0} · 满{1}积1分，50分抵下次{1}",
-      "en": "{0} · Earn 1 point per {1}. Redeem 50 points for {1} off next time.",
-      "ja": "{0}・{1}ごとに1ポイント、50ポイントで次回{1}引き",
-      "ko": "{0} · {1}당 1점, 50점으로 다음 결제 {1} 할인",
-      "es": "{0} · 1 punto por cada {1}. Canjea 50 puntos por un descuento de {1} en la próxima compra.",
-      "ptBR": "{0} · Ganhe 1 ponto por {1}. Troque 50 pontos por {1} de desconto na próxima compra.",
-      "fr": "{0} · 1 point par tranche de {1}. Échangez 50 points contre {1} de remise au prochain achat.",
-      "zhTW": "{0}・每滿 {1} 積 1 點，50 點可折抵下次消費 {1}"
     },
     {
       "key": "shop_event.member_points",

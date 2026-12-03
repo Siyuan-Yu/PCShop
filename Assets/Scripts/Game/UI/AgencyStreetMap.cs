@@ -605,6 +605,24 @@ namespace PCShopSell.Game.UI
             RequestMapRender();
         }
         public void ResetView() { _state.Zoom = 1; _state.Offset = Vector2.zero; RequestMapRender(); }
+        internal bool EnsureVisible(Place place)
+        {
+            if (!ShowsPlace(place?.Id) || !_game.World.Places.TryGetValue(place.Id, out var visual)) return false;
+            var point = ProjectRoof(visual);
+            const float margin = 24;
+            if (point.x >= margin && point.x <= Width - margin && point.y >= margin && point.y <= Height - margin)
+                return false;
+            var bounds = MainBuildingBounds(visual);
+            var center = visual.Root.transform.TransformPoint(bounds.center);
+            var forward = _camera.transform.forward;
+            var ground = center - forward * ((center.y - _overview.y) / forward.y);
+            if (_districtOutline != null && _state.Zoom < FullDistrictPanZoom)
+                _state.Zoom = FullDistrictPanZoom;
+            _state.Offset = new Vector2(ground.x - _overview.x, ground.z - _overview.z);
+            RequestMapRender();
+            return true;
+        }
+
         public void Focus(Place p)
         {
             if (!ShowsPlace(p?.Id)) return;

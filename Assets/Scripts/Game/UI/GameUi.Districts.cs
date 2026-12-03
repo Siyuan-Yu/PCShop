@@ -38,19 +38,19 @@ namespace PCShopSell.Game.UI
             var node = session.CurrentDistrictNode;
             if (node?.Id != "community.intro") return;
             session.MarkCommunityIntroCallShown();
-            ctx.Continue("你那几家店都开起来了吧？我前两天去问租约，听陈启明提起隔壁街那边在找做生意的人。", () =>
-                ctx.Show("他认识那边负责商户事务的唐蔚。你要是想见她，我先跟陈启明打声招呼，你再跟他约个时间。",
-                    new TalkOpt { Id = "DistrictChoice_accept", Label = node.Choices.First(c => c.Id == "accept").Label, Hot = true, Act = () =>
-                    {
-                        if (S != session || !session.BeginDistrictMeeting(node.Id, "accept")) return;
-                        if (endCall) ctx.W.Close();
-                        else ctx.Show("好，我跟他说一声。你去找他就行。");
-                    } },
-                    new TalkOpt { Id = "DistrictChoice_later", Label = "晚点再聊", Act = () =>
-                    {
-                        if (endCall) ctx.W.Close();
-                        else ctx.Show("好，等你有空再说。");
-                    } }));
+            ctx.Show("你那几家店都开起来了吧？我前两天去问租约，听陈启明提起隔壁街那边在找做生意的人。" + "\n"
+                + "他认识那边负责商户事务的唐蔚。你要是想见她，我先跟陈启明打声招呼，你再跟他约个时间。",
+                new TalkOpt { Id = "DistrictChoice_accept", Label = node.Choices.First(c => c.Id == "accept").Label, Hot = true, Act = () =>
+                {
+                    if (S != session || !session.BeginDistrictMeeting(node.Id, "accept")) return;
+                    if (endCall) ctx.W.Close();
+                    else ctx.Show("好，我跟他说一声。你去找他就行。");
+                } },
+                new TalkOpt { Id = "DistrictChoice_later", Label = "晚点再聊", Act = () =>
+                {
+                    if (endCall) ctx.W.Close();
+                    else ctx.Show("好，等你有空再说。");
+                } });
         }
 
         public void BeginCommunityReveal()
@@ -128,31 +128,6 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private void BuildDistrictMessage(Transform content)
-        {
-            var node=S.CurrentDistrictNode;
-            if(node==null)
-            {
-                if (S.FirstChapterTrialCompleted)
-                {
-                    Para(content, GameText.Translate("试玩主线已完成 · 可以留在旧塔继续经营。"), 18, Ui.Good);
-                    return;
-                }
-                if (S.DistrictInvitationStatus == null)
-                {
-                    if (GameSession.FirstChapterTrial && S.CurrentQuest()?.Target != QuestTarget.CommunityGoal)
-                    {
-                        Line(content, GameText.Translate("旧塔试玩主线"), 19, Ui.Accent);
-                        ProgressLine(content, Quests.Get("community_goal"), 16);
-                    }
-                    return;
-                }
-                Para(content,GameText.Translate("主线 · 等待联系")+"\n"+S.DistrictInvitationText(GameText.Format),18,Ui.Accent);
-                Ui.Size(Ui.Button(content,GameText.Translate("查看主线等待详情"),OpenDistrictStory,18),-1,40).name="DistrictStoryMessage";
-                return;
-            }
-            Ui.Size(Ui.Button(content,GameText.Format("主线消息 · {0}", GameText.Translate(node.Title)),OpenDistrictStory,18,Ui.ButtonHot),-1,46).name="DistrictStoryMessage";
-        }
         public void OpenDistrictStory()
         {
             S.RefreshDistrictNarrative();
@@ -526,20 +501,21 @@ namespace PCShopSell.Game.UI
         {
             if (nodeId == "community.meeting")
             {
-                ctx.Continue("我在准备街区介绍会。新名册上漏了几家还在做生意的老铺子，有的连门牌都换过，照着新名册去找根本找不着。", () =>
-                    ctx.Continue("以前有人沿街走了一遍，把店名和出入口画在三张纸上。搬家那天图拆开装箱了，我只知道李秀兰在场。", () =>
-                        ctx.Show("我走不开，你愿意替我去问问李秀兰，把那三页找齐吗？",
-                            new TalkOpt { Label = "接受寻找三页商铺图的委托", Hot = true, Act = finish },
-                            new TalkOpt { Label = "我再想想", Act = () => ctx.Show("好。你想清楚了，再过来找我。") })));
+                ctx.Show("我在准备街区介绍会。新名册上漏了几家还在做生意的老铺子，有的连门牌都换过，照着新名册去找根本找不着。" + "\n"
+                    + "以前有人沿街走了一遍，把店名和出入口画在三张纸上。搬家那天图拆开装箱了，我只知道李秀兰在场。" + "\n"
+                    + "我走不开，你愿意替我去问问李秀兰，把那三页找齐吗？",
+                    new TalkOpt { Label = "接受寻找三页商铺图的委托", Hot = true, Act = finish },
+                    new TalkOpt { Label = "我再想想", Act = () => ctx.Show("好。你想清楚了，再过来找我。") });
                 return;
             }
 
-            void SharePlans() => ctx.Show("我想去旧塔小公园走走，远航想约你在街坊餐厅吃顿饭。维成爱淘旧物，你陪他去青湾旧物市场逛一趟，挑件合他心意的东西送他。",
+            const string plans = "我想去旧塔小公园走走，远航想约你在街坊餐厅吃顿饭。维成爱淘旧物，你陪他去青湾旧物市场逛一趟，挑件合他心意的东西送他。";
+            void SharePlans(string text) => ctx.Show(text,
                 new TalkOpt { Label = "记下联系方式", Hot = true, Act = finish });
             ctx.Show("那天要清空屋子，东西太多，人又都往不同地方走。三张图后来我、林远航、周维成各收了一张。",
                 new TalkOpt { Label = "为什么分开保管？", Act = () =>
-                    ctx.Continue("那三张当时已经拆开了，又赶上下雨。我们就各把一张夹进手边的资料箱，想着等安顿好了再拼回去。", SharePlans) },
-                new TalkOpt { Label = "我怎么联系他们？", Hot = true, Act = SharePlans });
+                    SharePlans("那三张当时已经拆开了，又赶上下雨。我们就各把一张夹进手边的资料箱，想着等安顿好了再拼回去。" + "\n" + plans) },
+                new TalkOpt { Label = "我怎么联系他们？", Hot = true, Act = () => SharePlans(plans) });
         }
 
 #if UNITY_EDITOR

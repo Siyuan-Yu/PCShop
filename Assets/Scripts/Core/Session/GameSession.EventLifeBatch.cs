@@ -51,6 +51,9 @@ namespace PCShopSell.Core.Session
         private string _noisePlace,_noisePerson; private bool _noiseHandled=true,_gymReady;
         private LifeDogState _lifeDog; private LifeCourseState _lifeCourse; private LifeStallState _lifeStall;
         public LifeEventTask[] LifeTasks=>_lifeTasks.Where(t=>!t.Done).Select(t=>t.Copy()).ToArray();
+        public LifeEventTask[] CompletedLifeEventTasks => _lifeTasks.Where(t => t.Done && t.Remaining <= 0
+            && (t.Activity == null || _cityActivities.Any(a => a.Id == t.Activity && a.State == CityActivityPhase.Completed)))
+            .Select(t => t.Copy()).ToArray();
         public LifeDogState LifeDog=>_lifeDog?.Copy(); public LifeCourseState LifeCourse=>_lifeCourse?.Copy(); public LifeStallState LifeStall=>_lifeStall?.Copy();
         public int[] LifeBookStock=>(int[])_lifeBookStock.Clone();
         public long FluIllUntil=>_fluIllUntil; public long FluProtectionUntil=>_fluProtectionUntil;
@@ -76,13 +79,13 @@ namespace PCShopSell.Core.Session
                 113=>!HasLifeTask("neighbor")&&!_noiseHandled&&Clock.Now.TotalMinutes-_noiseAt<2*1440&&CityPersonState(_noisePerson)!=null,
                 114=>LifeAccessible(LifeServicePlace)&&_lifeDog==null&&!Flags.Contains("life:dog-offered")&&CurrentPlace!=null,
                 115=>LifeAccessible(LifeServicePlace)&&CityPersonState("life_singer")!=null&&!HasLifeTask("music"),
-                116=>HasSmartphone&&LifeOldFriend()!=null&&!HasLifeTask("chat"),
+                116=>ShopAt(CurrentPlace)!=null&&LifeOldFriend()!=null&&!HasLifeTask("chat"),
                 117=>LifeAccessible(LifeFitnessPlace)&&!_gymReady,
                 118=>LifeAccessible(LifeServicePlace)&&CityPersonState("life_librarian")!=null&&!Flags.Contains("life:library-invited"),
                 119=>LifeAccessible(LifeServicePlace)&&CityPersonState("life_teacher")!=null&&(_lifeCourse==null||_lifeCourse.Lessons>=4),
                 120=>Clock.Today.IsWeekend&&LifeAccessible(LifeFairPlace)&&EventIdleItems.Length>0&&(_lifeStall==null||_lifeStall.Done),_=>false };
         }
-        private EventDef BindLifeBatch(EventDef template,int n)
+        private EventDef BindLifeBatch(EventDef template, int n, int? district = null)
         {
             if(!CanOfferLifeBatch(n))return null;
             if(n==111)return EventScene(template,"桥东服务站正在为图书角募书。到场登记，捐款用于实际补充可借阅的图书。",
@@ -123,6 +126,7 @@ namespace PCShopSell.Core.Session
                 string friend = LifeOldFriend();
                 const string definition = "social_116";
                 string meetingPlace = new[] { LifeServicePlace, "life_restaurant" }.Where(LifeAccessible)
+                    .Where(place => !district.HasValue || LocalEventPlace(place, district.Value))
                     .FirstOrDefault(place =>
                     {
                         long at = SuggestCityActivityStartAt(definition, friend, 0, place);
@@ -130,13 +134,24 @@ namespace PCShopSell.Core.Session
                     });
                 var choices = new List<EventChoice>
                 {
-                    Choose("聊近况 · 15分钟", _ => { var task = NewLifeTask("chat", null, 15); task.Person = friend; return "电话聊天已记入待办，实际聊完才增加这位朋友的交情。"; })
+                    ChooseCg("简单寒暄，先忙店里", s =>
+                    {
+                        int before = s.Relation(friend);
+                        s.AddRelation(friend, -1);
+                        s._lifeContact[friend] = s.Clock.Now.TotalMinutes;
+                        int change = s.Relation(friend) - before;
+                        FormattableString result = $"“行，你先忙吧，我改天再来。”\n本来想多聊几句，见你忙，就先走了。\n{CityPerson(friend)?.Name ?? friend} 好感度 {change:0;−0;0}";
+                        return new EventCgResult(result.ToString(), null, result);
+                    })
                 };
                 if (meetingPlace != null)
-                    choices.Add(Choose("约见面 · " + City.GetPlace(meetingPlace).Name, _ => QueueLifeVisit("friend", definition, friend, meetingPlace)));
-                choices.Add(Choose("稍后回复", _ => "没有强制推进时间，也不加魅力。"));
-                return IllustratedEvent(template, (CityPerson(friend)?.Name ?? friend) + "发来消息，问你最近过得怎样。",
-                    new EventCgFrame("event_phone_message", personId: friend), choices.ToArray());
+                    choices.Add(ChooseFormatted($"改天见面 · {City.GetPlace(meetingPlace).Name}", _ => QueueLifeVisit("friend", definition, friend, meetingPlace)));
+                choices.Add(Choose("改天再聊", _ => null));
+                FormattableString arrival = $"{CityPerson(friend)?.Name ?? friend}路过你的店，进来问问你最近过得怎么样。";
+                var visit = ShopIllustratedEvent(template, ShopAt(CurrentPlace), arrival.ToString(),
+                    new EventCgFrame("regulars", personId: friend), choices.ToArray());
+                visit.BodyTemplate = arrival;
+                return visit;
             }
             if(n==117)return EventScene(template,"林荫里健身场今天开放体验。做完几组，教练就帮你记几组。",
                 Choose("去体验",_=>{_gymReady=true;_gymRounds=0;return "到林荫里健身场选择快走、器械或拉伸，完成三轮约30分钟。";}),Choose("暂时不去",_=>"没有即时健康奖励。"));

@@ -29,9 +29,11 @@ namespace PCShopSell.Game.UI
             _upcomingScheduleHud.pivot = new Vector2(1, 1);
             _upcomingScheduleHud.anchoredPosition = RightHudRestPosition;
             _upcomingScheduleHud.sizeDelta = new Vector2(UpcomingScheduleWidth, 47 + 43 * UpcomingScheduleLimit);
-            var title = Ui.Label(_upcomingScheduleHud, "接下来的安排", 18);
+            var title = Ui.Label(_upcomingScheduleHud, GameText.Translate("接下来的安排"), 18);
+            _hudPanelCaptions.Add(title, "接下来的安排");
             title.rectTransform.Anchor(0, 1, .7f, 1, 14, -38, 0, 8);
-            var range = Ui.Label(_upcomingScheduleHud, "未来7天", 13, TextAnchor.MiddleRight, Ui.Dim);
+            var range = Ui.Label(_upcomingScheduleHud, GameText.Translate("未来7天"), 13, TextAnchor.MiddleRight, Ui.Dim);
+            _hudPanelCaptions.Add(range, "未来7天");
             range.rectTransform.Anchor(.7f, 1, 1, 1, 0, -38, 14, 8);
             var divider = Ui.Panel(_upcomingScheduleHud, "UpcomingDivider", Ui.Edge);
             divider.raycastTarget = false;
@@ -117,9 +119,10 @@ namespace PCShopSell.Game.UI
                 if (!active) continue;
                 var item = _upcomingScheduleItems[index];
                 bool soon = item.Entry.HasTime && item.Entry.Minute <= now + 60;
+                _upcomingScheduleTimes[index].font = _upcomingScheduleTitles[index].font = Ui.Font;
                 _upcomingScheduleTimes[index].text = UpcomingScheduleTime(item.Entry, now);
                 _upcomingScheduleTimes[index].color = soon ? Ui.Accent : Ui.Dim;
-                _upcomingScheduleTitles[index].text = UpcomingScheduleTitle(item);
+                _upcomingScheduleTitles[index].text = GameText.Dialogue(UpcomingScheduleTitle(item));
                 _upcomingScheduleTitles[index].color = soon ? Ui.Accent : Ui.TextColor;
             }
         }
@@ -162,10 +165,11 @@ namespace PCShopSell.Game.UI
         {
             var date = new GameDate((int)(e.Minute / 1440));
             long days = date.TotalDays - now / 1440;
-            string day = days == 0 ? "今天" : days == 1 ? "明天" : date.Month + "月" + date.Day + "日";
-            if (!e.HasTime) return e.Kind is "race_registration" or "race_invite" ? day + " 全天" : day;
-            if (days == 0 && e.Minute < now) return "已到时间";
-            if (days == 0 && e.Minute % 1440 >= 1080) day = "今晚";
+            string day = days == 0 ? GameText.Translate("今天") : days == 1 ? GameText.Translate("明天")
+                : GameText.Format("{0}月{1}日", date.Month, date.Day);
+            if (!e.HasTime) return e.Kind is "race_registration" or "race_invite" ? day + " " + GameText.Translate("全天") : day;
+            if (days == 0 && e.Minute < now) return GameText.Translate("已到时间");
+            if (days == 0 && e.Minute % 1440 >= 1080) day = GameText.Translate("今晚");
             return day + " " + GameSession.ClockText((int)(e.Minute % 1440));
         }
 
@@ -175,11 +179,12 @@ namespace PCShopSell.Game.UI
             var item = _upcomingScheduleItems[slot];
             OpenWindow(UpcomingScheduleTitle(item), 620, 610, w =>
             {
-                Line(w.Content, new GameDate((int)(item.Entry.Minute / 1440)).ToString(), 20, Ui.Accent);
+                var date = new GameDate((int)(item.Entry.Minute / 1440));
+                Line(w.Content, GameText.Format("第{0}年{1}月{2}日", date.Year, date.Month, date.Day), 20, Ui.Accent);
                 BuildCalendarDayItem(w.Content, item, w);
                 var actions = Ui.Row(w.Content, 42, 10);
                 Ui.Size(Ui.Button(actions, GameText.Translate("返回"), w.Close, 18, Ui.ButtonSecondary), -1, 42, 1);
-                Ui.Size(Ui.Button(actions, "查看当天日程", () =>
+                Ui.Size(Ui.Button(actions, GameText.Translate("查看当天日程"), () =>
                 {
                     w.Close();
                     OpenCalendar((int)(item.Entry.Minute / GameTimestamp.MinutesPerDay));
