@@ -89,12 +89,20 @@ namespace PCShopSell.Game.UI
         }
 
         private Window _districtStoryWindow;
-        private readonly Dictionary<string,Button> _districtPersonMarks=new Dictionary<string,Button>();
+        private readonly Dictionary<string, (Button Button, Text Caption)> _districtPersonMarks = new();
+        private readonly List<RectTransform> _visibleDistrictPersonMarks = new();
         private void UpdateDistrictPersonMarkers()
         {
-            var node=S.CurrentDistrictNode;var cam=_ctrl.Cam;
-            foreach(var mark in _districtPersonMarks.Values)mark.gameObject.SetActive(false);
-            if(node==null||cam==null||_ctrl.InRoom)return;
+            var node = S.CurrentDistrictNode;
+            var cam = _ctrl.Cam;
+            var visible = _visibleDistrictPersonMarks;
+            visible.Clear();
+            if (node == null || cam == null || _ctrl.InRoom)
+            {
+                foreach (var mark in _districtPersonMarks.Values)
+                    if (mark.Button.gameObject.activeSelf) mark.Button.gameObject.SetActive(false);
+                return;
+            }
             foreach(string id in node.People.Concat(new[]{S.DistrictMeetingContact}.Where(id=>id!=null)).Concat(S.DistrictStoryState.MeetingPeople).Distinct())
             {
                 string objective=S.DistrictPersonObjective(id);var state=S.CityPersonState(id);
@@ -104,27 +112,39 @@ namespace PCShopSell.Game.UI
                 if(inside && state.LocationPlaceId!=null && S.City.HasPlace(state.LocationPlaceId))point=S.StandOf(S.City.GetPlace(state.LocationPlaceId));
                 Vector3 sp=cam.WorldToViewportPoint(StreetWorldBuilder.ToWorld(point,3.3f));
                 if(sp.z<=0||sp.x<0||sp.x>1||sp.y<0||sp.y>1)continue;
-                if(!_districtPersonMarks.TryGetValue(id,out var button))
+                if (!_districtPersonMarks.TryGetValue(id, out var mark))
                 {
-                    string person=id;
-                    button=Ui.Button(_hudCanvas.transform,"",()=>
+                    var button = Ui.Button(_hudCanvas.transform,"",()=>
                     {
-                        if(S.CitySamePlace(person))OpenPersonDialogue(person);
+                        if(S.CitySamePlace(id))OpenPersonDialogue(id);
                         else OpenDistrictStory();
                     },18,new Color(.96f,.71f,.12f,.98f));
                     button.name="DistrictPersonMarker_"+id;
                     var rt=(RectTransform)button.transform;rt.anchorMin=rt.anchorMax=Vector2.zero;rt.pivot=new Vector2(.5f,0);
-                    rt.sizeDelta=new Vector2(210,62);_districtPersonMarks[id]=button;
-                    button.GetComponentInChildren<Text>().color=new Color(.12f,.08f,.01f);
+                    rt.sizeDelta = new Vector2(210, 62);
+                    mark = (button, button.GetComponentInChildren<Text>());
+                    mark.Caption.color = new Color(.12f, .08f, .01f);
+                    _districtPersonMarks.Add(id, mark);
                 }
-                var caption = button.GetComponentInChildren<Text>();
-                caption.font = Ui.Font;
-                caption.text = "!  "+GameText.Translate(S.CityPerson(id)?.Name??id)+"\n"+GameText.Translate(inside?"主线 · 在此建筑内":objective);
+                mark.Caption.font = Ui.Font;
+                mark.Caption.text = "!  "+GameText.Translate(S.CityPerson(id)?.Name??id)+"\n"+GameText.Translate(inside?"主线 · 在此建筑内":objective);
                 // Viewport anchors remain stable across zoom, camera canvases and capture resolutions.
-                var markerRect=(RectTransform)button.transform;
+                var markerRect = (RectTransform)mark.Button.transform;
                 markerRect.anchorMin=markerRect.anchorMax=new Vector2(sp.x,sp.y);
                 markerRect.anchoredPosition=Vector2.zero;
-                button.gameObject.SetActive(true);button.transform.SetAsLastSibling();
+                if (!markerRect.gameObject.activeSelf) markerRect.gameObject.SetActive(true);
+                visible.Add(markerRect);
+            }
+            foreach (var mark in _districtPersonMarks.Values)
+                if (mark.Button.gameObject.activeSelf && !visible.Contains((RectTransform)mark.Button.transform))
+                    mark.Button.gameObject.SetActive(false);
+
+            int firstOverlayIndex = _hudCanvas.transform.childCount - visible.Count;
+            for (int i = 0; i < visible.Count; i++)
+            {
+                if (visible[i].GetSiblingIndex() == firstOverlayIndex + i) continue;
+                foreach (var marker in visible) marker.SetAsLastSibling();
+                break;
             }
         }
 

@@ -149,7 +149,16 @@ namespace PCShopSell.Game.UI
         private readonly List<(Text label, string message, RectTransform illustration, float until)> _toasts = new();
         private readonly Dictionary<string, (RectTransform rt, Text text, Button button, Outline textEdge)> _labels =
             new Dictionary<string, (RectTransform, Text, Button, Outline)>();
-        private readonly List<(RectTransform rt, Text text, Button button)> _queueLabels = new List<(RectTransform, Text, Button)>();
+        private sealed class QueueLabel
+        {
+            public RectTransform Rect;
+            public Text Caption;
+            public Button Button;
+            public int CustomerId;
+            public (string ItemName, Money? Charge) Quote;
+        }
+
+        private readonly List<QueueLabel> _queueLabels = new();
         private RectTransform _toastList;
         private readonly Vector3[] _toastQuestCorners=new Vector3[4];
 
@@ -631,6 +640,8 @@ namespace PCShopSell.Game.UI
         private static string StreetClosedStatus => "\n" + Ui.SecondaryText(GameText.Translate("关门"), Ui.ChromeWarn);
         private bool _streetLabelsVisible = true;
         private float _labelContentAt;
+        private (StreetWorldBuilder World, int PlaceCount, Matrix4x4 View, Matrix4x4 Projection,
+            Rect Viewport, Matrix4x4 CanvasTransform, Rect CanvasRect) _streetLabelProjection;
 
         private void UpdateLabels()
         {
@@ -646,7 +657,17 @@ namespace PCShopSell.Game.UI
             bool refresh = !_streetLabelsVisible || _uiTime >= _labelContentAt;
             _streetLabelsVisible = true;
             if (refresh) _labelContentAt = _uiTime + .25f;
-            foreach (var kv in _ctrl.World.Places)
+            var world = _ctrl.World;
+            var canvasRt = (RectTransform)_labelCanvas.transform;
+            var labelCam = LabelCam;
+            var projection = (world, world.Places.Count, cam.worldToCameraMatrix, cam.projectionMatrix,
+                cam.pixelRect, canvasRt.localToWorldMatrix, canvasRt.rect);
+            if (!refresh && labelCam == null && _streetLabelProjection.Equals(projection)) return;
+            _streetLabelProjection = projection;
+            var canvasCenter = canvasRt.rect.size * .5f;
+            float maxX = cam.pixelWidth + 100;
+            float maxY = cam.pixelHeight + 50;
+            foreach (var kv in world.Places)
             {
                 PlaceVisual pv = kv.Value;
                 if (refresh && pv.Sign != null)
@@ -660,7 +681,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 Vector3 sp = cam.WorldToScreenPoint(pv.LabelPos);
-                bool visible = sp.z > 0 && sp.x > -100 && sp.x < cam.pixelWidth + 100 && sp.y > -50 && sp.y < cam.pixelHeight + 50;
+                bool visible = sp.z > 0 && sp.x > -100 && sp.x < maxX && sp.y > -50 && sp.y < maxY;
                 bool created = false;
                 if (!_labels.TryGetValue(kv.Key, out var label))
                 {
@@ -686,9 +707,8 @@ namespace PCShopSell.Game.UI
                 bool appeared = visible && !label.rt.gameObject.activeSelf;
                 label.rt.gameObject.SetActive(visible);
                 if (!visible) continue;
-                RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_labelCanvas.transform, sp, LabelCam, out Vector2 local);
-                var canvasRt = (RectTransform)_labelCanvas.transform;
-                label.rt.anchoredPosition = local + canvasRt.rect.size * 0.5f;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, sp, labelCam, out Vector2 local);
+                label.rt.anchoredPosition = local + canvasCenter;
                 if (!refresh && !created && !appeared) continue;
                 Place location = pv.Place;
                 var shop = S.ShopAt(location);
@@ -1021,35 +1041,45 @@ namespace PCShopSell.Game.UI
             int i = 0;
             if (_ctrl.InInterior)
             {
+                bool canCheckout = _ctrl.CanRequestCheckout;
+                var canvas = (RectTransform)_labelCanvas.transform;
+                var canvasCenter = canvas.rect.size * .5f;
+                var labelCamera = LabelCam;
                 foreach (var kv in _ctrl.Interior.QueueHeads())
                 {
                     if (i >= _queueLabels.Count)
                     {
-                        int slot = i;
-                        Button b = Ui.Button(_labelCanvas.transform, "", null, 16, new Color(0.85f, 0.6f, 0.1f, 0.92f));
+                        var created = new QueueLabel();
+                        Button b = Ui.Button(canvas, "结账", () => _ctrl.Checkout(created.CustomerId), 16, new Color(0.85f, 0.6f, 0.1f, 0.92f));
                         RectTransform rt = (RectTransform)b.transform;
                         rt.anchorMin = rt.anchorMax = Vector2.zero;
                         rt.pivot = new Vector2(0.5f, 0);
                         rt.sizeDelta = new Vector2(170, 44);
-                        _queueLabels.Add((rt, b.GetComponentInChildren<Text>(), b));
+                        created.Rect = rt;
+                        created.Caption = b.GetComponentInChildren<Text>();
+                        created.Button = b;
+                        _queueLabels.Add(created);
                     }
-                    var (lrt, text, button) = _queueLabels[i];
-                    int id = kv.Key;
-                    button.onClick.RemoveAllListeners();
-                    button.onClick.AddListener(() => _ctrl.Checkout(id));
-                    var c = FindCustomer(id);
-                    const string act = "结账";
-                    button.interactable = _ctrl.CanRequestCheckout;
-                    text.text = c != null
-                        ? $"{act} {c.Spend - S.MembershipCheckoutDiscount(S.CurrentShop, c)}\n<size=15>{c.ItemName}</size>" : act;
+                    var label = _queueLabels[i];
+                    label.CustomerId = kv.Key;
+                    label.Button.interactable = canCheckout;
+                    var customer = FindCustomer(kv.Key);
+                    Money? charge = customer == null ? (Money?)null : customer.Spend - S.MembershipCheckoutDiscount(S.CurrentShop, customer);
+                    var quote = (ItemName: customer?.ItemName, Charge: charge);
+                    if (label.Quote != quote)
+                    {
+                        label.Quote = quote;
+                        label.Caption.text = charge.HasValue ? $"结账 {charge.Value}\n<size=15>{quote.ItemName}</size>" : "结账";
+                    }
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(kv.Value);
-                    RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_labelCanvas.transform, sp, LabelCam, out Vector2 local);
-                    lrt.anchoredPosition = local + ((RectTransform)_labelCanvas.transform).rect.size * 0.5f;
-                    lrt.gameObject.SetActive(true);
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, sp, labelCamera, out Vector2 local);
+                    label.Rect.anchoredPosition = local + canvasCenter;
+                    if (!label.Rect.gameObject.activeSelf) label.Rect.gameObject.SetActive(true);
                     i++;
                 }
             }
-            for (; i < _queueLabels.Count; i++) _queueLabels[i].rt.gameObject.SetActive(false);
+            for (; i < _queueLabels.Count; i++)
+                if (_queueLabels[i].Rect.gameObject.activeSelf) _queueLabels[i].Rect.gameObject.SetActive(false);
         }
 
         private Camera LabelCam => _labelCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _labelCanvas.worldCamera;

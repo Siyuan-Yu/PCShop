@@ -169,7 +169,8 @@ public const double LunchboxKg = 0.5;
         /// <summary>折合成“格”（和载具的载货容量同一单位）。</summary>
         public double Space => WeightKg / KgPerSpace;
 
-        public bool IsEmpty => Food.RiceKg <= 0 && Food.Ingredient.Count == 0 && Food.Packed.Count == 0 && !GiftLines.Any() && !FurnitureLines.Any();
+        public bool IsEmpty => Food.RiceKg <= 0 && Food.Ingredient.Count == 0 && Food.Packed.Count == 0
+            && (_gifts.Count == 0 || !GiftLines.Any()) && (_furniture.Count == 0 || !FurnitureLines.Any());
 
         public void ClearGifts() => _gifts.Clear();
     }

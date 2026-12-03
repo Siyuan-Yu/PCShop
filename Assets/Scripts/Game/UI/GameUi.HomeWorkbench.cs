@@ -34,6 +34,7 @@ namespace PCShopSell.Game.UI
     {
         private Window _homeWorkbench;
         private Button _workbenchLauncher;
+        private Text _workbenchLauncherCaption;
         private int _workbenchTab,_workbenchPeriod,_workbenchBusinessTab;
         private string _workbenchShop;
         // 纸面内容与暖炭导航沿用 §18 定稿。
@@ -80,10 +81,23 @@ namespace PCShopSell.Game.UI
 
         private void RefreshWorkbenchAccess()
         {
+            bool visible = S.CanDecorateCurrentResidence && !_ctrl.Placing && !S.IsGameOver && !MainMenuOpen;
+            if (!visible)
+            {
+                if (_workbenchLauncher != null && _workbenchLauncher.gameObject.activeSelf)
+                    _workbenchLauncher.gameObject.SetActive(false);
+                if (_homeWorkbench != null)
+                {
+                    if (!S.CanUseHomeWorkbench) _homeWorkbench.Close();
+                    else UpdateWorkbenchDayBar();
+                }
+                return;
+            }
             if(_workbenchLauncher==null)
             {
                 _workbenchLauncher=Ui.Button(_dockCanvas.transform,GameText.Translate("居家工作台"),OpenHomeWorkbench,17,Ui.ButtonHot);
                 _workbenchLauncher.name="HomeWorkbenchLauncher";
+                _workbenchLauncherCaption = _workbenchLauncher.GetComponentInChildren<Text>();
                 ((RectTransform)_workbenchLauncher.transform).Anchor(1,1,1,1,-232,-108,18,68);
                 _workbenchLauncher.Tip(() => WorkbenchAccessReason);
             }
@@ -93,13 +107,13 @@ namespace PCShopSell.Game.UI
             float launcherTop = (besideHomeToggle ? 74 : 68) + HudFunctionOffset;
             if (launcherRect.offsetMin.x != launcherLeft || launcherRect.offsetMax.y != -launcherTop)
                 launcherRect.Anchor(1, 1, 1, 1, launcherLeft, -112 - HudFunctionOffset, besideHomeToggle ? 208 : 18, launcherTop);
-            bool visible=S.CanDecorateCurrentResidence&&!_ctrl.Placing&&!S.IsGameOver&&!MainMenuOpen;
-            _workbenchLauncher.gameObject.SetActive(visible);
-            _workbenchLauncher.interactable=S.CanUseHomeWorkbench || CanStartWorkbenchSetup;
-            _workbenchLauncher.GetComponentInChildren<Text>().text = GameText.Translate(S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
+            if (!_workbenchLauncher.gameObject.activeSelf) _workbenchLauncher.gameObject.SetActive(true);
+            bool canUse = S.CanUseHomeWorkbench;
+            _workbenchLauncher.interactable = canUse || CanStartWorkbenchSetup;
+            _workbenchLauncherCaption.text = GameText.Translate(S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
                 : S.HomeWorkbenchInstalled ? "居家工作台" : S.OwnsHomeWorkbench ? "居家工作台 · 待安装"
                 : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 新桥数码有售");
-            if(_homeWorkbench!=null&&!S.CanUseHomeWorkbench)_homeWorkbench.Close();
+            if (_homeWorkbench != null && !canUse) _homeWorkbench.Close();
             UpdateWorkbenchDayBar();
         }
         private bool _workbenchOpening;

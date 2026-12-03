@@ -1,0 +1,84 @@
+{
+  "baselineCommit": "e967b774",
+  "baseline": {
+    "filter": "PerformanceRegressionTests;SleepPerformanceTests;HomeWorkbenchTests;WarehouseCapacityTests;WarehouseBoxInteractionTests;ShopDockInteractionTests;DistrictUiTests;GameSessionTests.Police;EventSystemTests.RelativeLoan",
+    "total": 87,
+    "passed": 75,
+    "failed": 12,
+    "skipped": 0,
+    "seconds": 70.11,
+    "timeout": false
+  },
+  "optimized": {
+    "filter": "PerformanceRegressionTests;SleepPerformanceTests;HomeWorkbenchTests;WarehouseCapacityTests;WarehouseBoxInteractionTests;ShopDockInteractionTests;DistrictUiTests;GameSessionTests.Police;EventSystemTests.RelativeLoan",
+    "total": 87,
+    "passed": 75,
+    "failed": 12,
+    "skipped": 0,
+    "seconds": 47.37,
+    "timeout": false
+  },
+  "sameOutcomes": true,
+  "existingFailures": [
+    {
+      "name": "PCShopSell.Tests.DistrictUiTests.ResidenceDoorShowsAllResidentsBeforeCheckingEntry",
+      "result": "Failed",
+      "message": "Expected: False\r\n  But was:  True"
+    },
+    {
+      "name": "PCShopSell.Tests.DistrictUiTests.ThreeCheatButtonsLeadToChatAndCannotCompleteMeetingRemotely",
+      "result": "Failed",
+      "message": "Expected: False\r\n  But was:  True"
+    },
+    {
+      "name": "PCShopSell.Tests.HomeWorkbenchTests.CheatButtonOpensAndClosesWorkbenchWithoutBuyingOrRemovingFurniture",
+      "result": "Failed",
+      "message": "Expected: ¥200,000\r\n  But was:  ¥205,000"
+    },
+    {
+      "name": "PCShopSell.Tests.HomeWorkbenchTests.WorkbenchHasFiveRealPagesAndInlinePriceChangesActualShop",
+      "result": "Failed:Error",
+      "message": "System.InvalidOperationException : Sequence contains no matching element"
+    },
+    {
+      "name": "PCShopSell.Tests.PerformanceRegressionTests.ForestCrownsHaveTexturedLeafLayersInsteadOfExposedSolidGreenPanels(0,False)",
+      "result": "Failed",
+      "message": "去除实心壳后中心仍需有叶簇填充，不能留下空冠\r\n  Expected: greater than or equal to 24\r\n  But was:  20"
+    },
+    {
+      "name": "PCShopSell.Tests.PerformanceRegressionTests.ForestCrownsHaveTexturedLeafLayersInsteadOfExposedSolidGreenPanels(3,False)",
+      "result": "Failed",
+      "message": "去除实心壳后中心仍需有叶簇填充，不能留下空冠\r\n  Expected: greater than or equal to 24\r\n  But was:  20"
+    },
+    {
+      "name": "PCShopSell.Tests.ShopDockInteractionTests.CounterKeepsControlsAliveWhileUpdatingNumbersAndRebuildsChangedHours",
+      "result": "Failed:Error",
+      "message": "System.InvalidOperationException : Sequence contains more than one matching element"
+    },
+    {
+      "name": "PCShopSell.Tests.ShopDockInteractionTests.EmployeeTabShowsLocalWorkersAndStandbyAndUsesTheSharedNpcDialogue",
+      "result": "Failed",
+      "message": "员工页保留每日招聘区\r\n  Expected: True\r\n  But was:  False"
+    },
+    {
+      "name": "PCShopSell.Tests.WarehouseBoxInteractionTests.BAndBoxInteractionUseSameFixedWindowWithBackpackAboveWarehouse(False)",
+      "result": "Failed",
+      "message": "Expected: less than 1\r\n  But was:  1"
+    },
+    {
+      "name": "PCShopSell.Tests.WarehouseBoxInteractionTests.BAndBoxInteractionUseSameFixedWindowWithBackpackAboveWarehouse(True)",
+      "result": "Failed",
+      "message": "Expected: less than 1\r\n  But was:  1"
+    },
+    {
+      "name": "PCShopSell.Tests.WarehouseCapacityTests.MultipleAssemblersWorkOnDifferentOrdersWithoutDoubleCountingProgress",
+      "result": "Failed",
+      "message": "Expected: ¥1,006,000\r\n  But was:  ¥1,007,000"
+    },
+    {
+      "name": "PCShopSell.Tests.WarehouseCapacityTests.WarehouseUiUsesOneTilePerStackAndOpensWithBackpack",
+      "result": "Failed",
+      "message": "Expected: True\r\n  But was:  False"
+    }
+  ]
+}

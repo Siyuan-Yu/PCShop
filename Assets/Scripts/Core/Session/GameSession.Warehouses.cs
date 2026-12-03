@@ -68,13 +68,18 @@ namespace PCShopSell.Core.Session
         }
         private void NormalizeWarehouses()
         {
-            MergeStorage(HomeTemp,HomeBox);
-            foreach(var line in HomeTempParts.Lines().ToArray())HomeBoxParts.ForceAdd(line.Part,line.Count);
-            HomeTempParts.Clear();_homeTempSince=0;
-            foreach(var shop in _shops)
+            if (!HomeTemp.IsEmpty || HomeTemp.Food.RiceKg != 0) MergeStorage(HomeTemp, HomeBox);
+            if (!HomeTempParts.IsEmpty)
             {
-                shop.Sim.Stock.Capacity=WarehouseCapacity;
-                MergeStorage(shop.Temp,shop.Locker);shop.TempSince=0;
+                foreach (var line in HomeTempParts.Lines()) HomeBoxParts.ForceAdd(line.Part, line.Count);
+                HomeTempParts.Clear();
+            }
+            _homeTempSince = 0;
+            foreach (var shop in _shops)
+            {
+                shop.Sim.Stock.Capacity = WarehouseCapacity;
+                if (!shop.Temp.IsEmpty || shop.Temp.Food.RiceKg != 0) MergeStorage(shop.Temp, shop.Locker);
+                shop.TempSince = 0;
             }
         }
         private string ShopFixturePlacementBlocker(bool shop,FurnitureDef furniture,int ignore=-1)
