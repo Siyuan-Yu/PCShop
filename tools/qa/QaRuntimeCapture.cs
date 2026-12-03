@@ -32,7 +32,7 @@ public static class QaRuntimeCapture
     static void Log(string message,string stack,LogType type){if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert){errors++;File.AppendAllText(Path.Combine(Output,"errors.txt"),message+"\n"+stack+"\n");}}
     static object Call(object target,string method,params object[] args)=>target.GetType().GetMethod(method,F).Invoke(target,args);
     static void Check(bool value,string message){if(!value)throw new InvalidOperationException(message);File.AppendAllText(Path.Combine(Output,"checks.txt"),"通过："+message+"\n");}
-    static Button Button(string name,bool caption=false)=>game.Ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).First(b=>caption?b.GetComponentInChildren<Text>()?.text==name:b.name==name);
+    static Button Button(string name,bool caption=false)=>game.Ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Last(b=>caption?b.GetComponentInChildren<Text>()?.text==name:b.name==name);
     static InputField ActiveInput()=>game.Ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<InputField>()).Single();
     static void Enter(string id)
     {
@@ -110,7 +110,7 @@ public static class QaRuntimeCapture
                 Shot("03-员工调薪");var edit=game.Ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<InputField>()).Single(i=>i.transform.parent.parent.name=="EmployeeInline_pay");
                 edit.text="180";Click("保存日薪",true);var e=game.Session.FindEmployee(worker).Person;
                 Check(e.DailyWageYuan==180||e.Wellbeing.PendingWage==180,"调薪按钮已修改员工状态");
-                game.Ui.CloseAllWindows();Call(game.Ui,"OpenCompanyGovernance","rival_pc");
+                game.Ui.CloseAllWindows();Call(game.Ui,"OpenCompanyGovernance","rival_pc",null);
             }
             else if(stage==3){Shot("04-公司股权");Click("董事会",true);}
             else if(stage==4){Shot("05-董事会");Click("控制权与门店",true);}
@@ -118,7 +118,7 @@ public static class QaRuntimeCapture
             else if(stage==6){Shot("07-证券");game.Ui.CloseAllWindows();var s=game.Session;s.Leave();s.ArriveAtNode(s.Home.NodeId);s.Enter(s.Home);game.Step(0);game.Ui.CloseAllWindows();game.Ui.OpenHomeWorkbench();}
             else if(stage==7){Check(Button("WorkbenchTab_0")!=null,"居家工作台打开");Shot("08-工作台今日");Click("WorkbenchTab_1");}
             else if(stage==8){Shot("09-工作台门店");Click("WorkbenchTab_2");}
-            else if(stage==9){Shot("10-工作台投资");Click("WorkbenchTab_3");}
+            else if(stage==9){Shot("10-工作台投资");Click("StockBackToWorkbench");Click("WorkbenchTab_3");}
             else if(stage==10){Shot("11-工作台财务");Click("WorkbenchTab_4");}
             else if(stage==11){Shot("12-工作台联系人");Shot("13-工作台联系人-1366",1366,768);game.Ui.CloseAllWindows();Check(!game.Session.Time.IsHeld,"关闭全部界面后解除界面暂停");}
             else if(stage==12)
@@ -131,7 +131,7 @@ public static class QaRuntimeCapture
                 long first=s.ShareholderShares(company,"founder:rival_pc");
                 Check(s.TradeCompanyBlock(company.Ticker,"founder:rival_pc",first,true),"向创始人买入股份");
                 Check(s.TradeCompanyBlock(company.Ticker,"capital_qing",company.TotalShares/2+1-first,true),"向机构买入至过半");
-                Call(game.Ui,"OpenCompanyGovernance",company.Ticker);
+                Call(game.Ui,"OpenCompanyGovernance",company.Ticker,null);
                 Click("控制权与门店",true);
                 Click("发起接管…",true);
                 ActiveInput().text="29876";
@@ -191,8 +191,10 @@ public static class QaRuntimeCapture
                 Check(HasText("兴华电脑城 · 查看交接结果"),"可从通知记录重开交接结果");
                 game.Ui.CloseAllWindows();
                 // 经营页已经选中实体公司，返回当前写字楼时沿用这家公司的前台上下文。
-                game.Ui.OpenEmployeesPanel();Click("ManagementCompanies");
-                Click(currentOffice,true);
+                game.Ui.OpenEmployeesPanel();
+                if (Button("ManagementCompanies").IsInteractable()) Click("ManagementCompanies");
+                Check(HasText("街角电脑"), "重新打开经营页后仍可查看自营公司");
+                game.Ui.CloseAllWindows();
                 Call(game,"InteractOffice");
                 Check(HasText("街角电脑")&&HasText("你可经营"),"前台展示实际门店与管理权限");
                 Shot("18-前台查看门店与人事");

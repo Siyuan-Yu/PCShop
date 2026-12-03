@@ -140,6 +140,7 @@ namespace PCShopSell.Game.UI
                 case "city_activity": case "appointment": return "朋友邀约";
                 case "work": return "打工班次";
                 case "wallet_return": return "归还钱包";
+                case GameSession.BarStockInviteKind: return "酒吧邀约";
                 case "repair": case "repairing": return "上门维修";
                 case "parcel": return "快递到货";
                 case "loan": return "贷款到期";
@@ -304,6 +305,21 @@ namespace PCShopSell.Game.UI
                 ActionButton(atStation ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination,
                     atStation ? Ui.ButtonBg : Ui.ButtonHot);
             }
+            else if (e.Kind == GameSession.BarStockInviteKind && S.City.HasPlace(e.DestinationId))
+            {
+                var bar = S.City.GetPlace(e.DestinationId);
+                ActionButton(S.CurrentPlace == bar ? "找吧台聊聊" : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
+                ActionButton("改到下一晚", () =>
+                {
+                    if (S.RescheduleBarStockInvite()) w.Close();
+                });
+                ActionButton("婉拒邀约", () =>
+                {
+                    if (!S.DeclineBarStockInvite()) return;
+                    _upcomingScheduleDirty = true;
+                    w.Close();
+                });
+            }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>
                 {
@@ -321,6 +337,24 @@ namespace PCShopSell.Game.UI
                 var visit = S.HomeVisits.FirstOrDefault(v => v.StartMinute == e.Minute && !v.Working);
                 if (visit != null) ActionButton("取消预约…", () => ConfirmCancelRepair(w, visit), Ui.ButtonSecondary);
             }
+        }
+
+        private void OpenBarStockInviteDestination(Place bar)
+        {
+            if (S.CurrentPlace != bar)
+            {
+                CloseAllWindows();
+                _ctrl.GoToPlace(bar);
+                return;
+            }
+            var guide = S.BartenderAt(bar);
+            if (guide == null || !S.HasBarStockConversation(guide.PersonId))
+            {
+                Toast("约的是 19:00–22:00。等到约定时间再找吧台聊吧。");
+                return;
+            }
+            CloseAllWindows();
+            OpenPersonDialogue(guide.PersonId, bar);
         }
     }
 }

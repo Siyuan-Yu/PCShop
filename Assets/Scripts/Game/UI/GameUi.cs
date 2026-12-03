@@ -491,8 +491,9 @@ namespace PCShopSell.Game.UI
                 MaybePlayChampionship(champion);
             GameTimestamp now = S.Clock.Now;
             var noticeBadge = _noticeCountText.transform.parent.gameObject;
-            if (noticeBadge.activeSelf != (_unreadNotices > 0)) noticeBadge.SetActive(_unreadNotices > 0);
-            _noticeCountText.text = Math.Min(99, _unreadNotices).ToString();
+            int unread = Math.Max(_unreadNotices, S.OpeningStockReportUnread ? 1 : 0);
+            if (noticeBadge.activeSelf != (unread > 0)) noticeBadge.SetActive(unread > 0);
+            _noticeCountText.text = Math.Min(99, unread).ToString();
             UpdateSleepBanner();
             if (_brandButton.gameObject.activeSelf != S.BrandManagementUnlocked)
             {
@@ -1187,6 +1188,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("通知记录", 850, 700, w =>
             {
                 BuildRecentHandoverLinks(w.Content);
+                if (S.OpeningStockReportUnread) BuildOpeningStockReportLink(w.Content, w);
                 for (int i = _noticeHistory.Count - 1; i >= 0; i--)
                 {
                     var entry = Ui.FlatPanel(w.Content, "NoticeEntry").rectTransform;
@@ -1198,7 +1200,7 @@ namespace PCShopSell.Game.UI
                     messageSize.minHeight = 56;
                     row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 }
-                if (_noticeHistory.Count == 0) Line(w.Content, "还没有通知。", 18, Ui.Dim);
+                if (_noticeHistory.Count == 0 && !S.OpeningStockReportUnread) Line(w.Content, "还没有通知。", 18, Ui.Dim);
             }, fitContent: true);
         }
         public void Toast(string message, EventCgFrame cg = null)

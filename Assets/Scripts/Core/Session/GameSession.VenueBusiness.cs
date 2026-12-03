@@ -44,8 +44,8 @@ namespace PCShopSell.Core.Session
         private bool VenueHasNpcOnDuty(Place place) => place.Business == "venue_bar" ? BartenderAt(place) != null
             : PeopleInPlace(place.Id).Any(person => IsOnDutyVenueNpc(place, person));
 
-        // 教练授课、音响助理调试设备时，主持人本人提供这次预约服务。
-        // 不把普通聚会参与者算成值班人员，也不为其他客人的服务解除限制。
+        // 到场并正在等候这次预约的主持人，可以提供本场服务。
+        // 预约服务和常规值班独立，同场的其他服务仍需要值班人员。
         private bool AppointmentServiceHostPresent(Place place, CityActivity activity)
         {
             int number=OnsiteNumber(activity?.DefinitionId);
@@ -54,9 +54,8 @@ namespace PCShopSell.Core.Session
             string instructor=audio?"resident_fuzhi":number==54?"life_coach":"life_golfer";
             var person=CityPersonState(instructor);
             return activity.Participants.Any(p=>p.PersonId==instructor && p.Phase is CityParticipantPhase.Waiting or CityParticipantPhase.Participating)
-                && person!=null && person.LocationPlaceId==place.Id && person.WorkPlaceId==place.Id
-                && person.Route==null && person.ActivityId==activity.Id && string.IsNullOrEmpty(person.VisitId)
-                && (audio || AuthoredCityWorkAt(person,Clock.Now.TotalMinutes));
+                && person!=null && person.LocationPlaceId==place.Id && (!audio || person.WorkPlaceId==place.Id)
+                && person.Route==null && person.ActivityId==activity.Id && string.IsNullOrEmpty(person.VisitId);
         }
 
         public string NpcVenueStaffingBlocker(Place place, CityActivity activity=null) => UsesNpcVenueRoster(place)

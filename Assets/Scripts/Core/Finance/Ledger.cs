@@ -45,6 +45,7 @@ namespace PCShopSell.Core.Finance
         private readonly Dictionary<string, LedgerEntry> _sources = new Dictionary<string, LedgerEntry>();
         private long _nextEntryId = 1;
         internal Func<string, string> SalesAccountOfShop { get; set; }
+        internal Func<string, string> SalesRetailKindOfShop { get; set; }
         internal Func<LedgerAttribution, string, string> CashAccountOf { get; set; }
         internal Func<string, Money> CashAccountBalance { get; set; }
         internal Action<string, Money> ChangeCashAccount { get; set; }
@@ -170,7 +171,7 @@ namespace PCShopSell.Core.Finance
         {
             if (signedAmount.IsPositive && attribution?.ShopId is string shopId && FinanceReport.IsOperatingSale(category, attribution)
                 && SalesAccountOfShop?.Invoke(shopId) is string accountId)
-                attribution = attribution.AssignShopSale(shopId, accountId);
+                attribution = attribution.AssignShopSale(shopId, accountId, SalesRetailKindOfShop?.Invoke(shopId));
             if (Existing(attribution, signedAmount, out var existing)) return existing;
             string account=CashAccountOf?.Invoke(attribution,category);
             if (account == null)

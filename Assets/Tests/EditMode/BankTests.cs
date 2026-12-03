@@ -39,18 +39,19 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void FirstBankVisitUnlocksStockBuyingAndSurvivesReload()
+        public void PhoneAllowsStockTradesWithoutBankTutorialAfterReload()
         {
-            using var s = Make(true);
+            using var s = Make(false);
             const string ticker = "rival_pc";
-            Assert.That(s.StockTradeBlocker(ticker, 1, "buy"), Does.Contain("先到旧塔支行"));
             Assert.False(s.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
-            GoToBank(s);
+            s.SetSmartphone(true);
             Assert.IsNull(s.StockTradeBlocker(ticker, 1, "buy"));
-            s.Leave();
+            Assert.True(s.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
             using var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
-            Assert.True(loaded.TradeCityInvestment(ticker, 1, buy: true, acknowledgeReserve: true));
             Assert.AreEqual(1, loaded.CityInvestmentUnits(ticker));
+            Assert.True(loaded.TradeCityInvestment(ticker, 1, buy: false));
+            Assert.AreEqual(0, loaded.CityInvestmentUnits(ticker));
+            Assert.False(loaded.QuestLessonRead("bank_securities"));
         }
 
         [Test]

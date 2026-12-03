@@ -585,12 +585,17 @@ namespace PCShopSell.Core.Session
         public Money CompanyListingPrice(CompanyRecord company)
         {
             var (revenue, costs) = CompanyLastMonth(company);
-            decimal earnings = Math.Max(0, revenue.Cents - costs.Cents);
+            return Money.FromCents(CompanyOperatingValue(company, (revenue - costs).Cents, CompanyFounderShares));
+        }
+
+        private long CompanyOperatingValue(CompanyRecord company, long netCents, long shares)
+        {
+            decimal earnings = Math.Max(0, netCents);
             decimal usableCash = Math.Max(0, (company?.ReserveCents ?? 0) - CompanyCashRequirement(company).Cents);
             var shops = CompanyShops(company).Select(s => s.Place.Id).ToHashSet();
             decimal supplierDebt = _supplierDebts.Where(d => shops.Contains(d.ShopId)).Sum(d => d.Amount.Cents);
-            decimal priceCents = (earnings * 12 * 6 + usableCash - supplierDebt) / CompanyFounderShares;
-            return Money.FromCents((long)Math.Max(100m, Math.Min(1000000m, Math.Round(priceCents))));
+            decimal priceCents = (earnings * 12 * 6 + usableCash - supplierDebt) / Math.Max(1, shares);
+            return (long)Math.Max(100m, Math.Min(1000000m, Math.Round(priceCents)));
         }
 
         public string CompanyTicker(CompanyRecord company) => company == null ? null : "listed:" + company.BrandId;

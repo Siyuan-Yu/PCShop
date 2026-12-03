@@ -175,6 +175,7 @@ namespace PCShopSell.Game
                 Session.Popup -= OnPopup;
                 Session.EventCgPopup -= OnEventCgPopup;
                 Session.EventCgNotice -= OnEventCgNotice;
+                Session.StockCycleForecast -= OnStockCycleForecast;
                 Session.EventRaised -= OnEventRaised;
                 Session.ShopExpanded -= OnShopExpanded;
                 Session.TripArrived -= OnTripArrived;
@@ -216,6 +217,7 @@ namespace PCShopSell.Game
             s.Popup += OnPopup;
             s.EventCgPopup += OnEventCgPopup;
             s.EventCgNotice += OnEventCgNotice;
+            s.StockCycleForecast += OnStockCycleForecast;
             s.EventRaised += OnEventRaised;
             s.ShopExpanded += OnShopExpanded;
             s.EventsEnabled = !s.IsCityLifeTest && _eventsOn;
@@ -653,7 +655,7 @@ namespace PCShopSell.Game
                 Ui.OpenShopfront(p, shopfront);
                 return true;
             }
-            string closed = Session.ClosedReason(p);
+            string closed = Session.EntryClosedReason(p);
             if (closed == null) return false;
             SoundFx.Play(Sfx.Error);
             if (RaceTracks.Get(p.Id) != null && closed == Session.RacingAccessBlocker)
@@ -1653,6 +1655,12 @@ namespace PCShopSell.Game
                     SoundFx.Play(Sfx.Notification);
             }
             Ui.Toast(GameText.Dialogue(message), Session.IsWorking || Session.BrandExpoExclusive ? null : cg);
+        }
+
+        private void OnStockCycleForecast(int direction)
+        {
+            if (WorldCuesAllowed && !Ui.ResidenceSleepTransitionActive)
+                Ui.ShowStockCycleEffect(direction);
         }
 
         private void OnFailed(string m) => SoundFx.Play(Sfx.Error);

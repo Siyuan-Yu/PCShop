@@ -12,7 +12,17 @@ namespace PCShopSell.Core.Session
     {
         public string StockId, Headline, Detail;
         public long Minute;
+        public int ForecastDirection;
         public StockNews Copy() => (StockNews)MemberwiseClone();
+    }
+
+    [Serializable] public sealed class StockMarketCycle
+    {
+        public int ForecastDay, ForecastDirection, MarketDirection;
+        public int TradingDays, RemainingDays;
+        public double ReferencePrice;
+        public bool ForecastAnnounced;
+        public StockMarketCycle Copy() => (StockMarketCycle)MemberwiseClone();
     }
     public enum StockExecutionKind { Buy, Sell, Short, Cover, ForcedCover }
 
@@ -28,14 +38,18 @@ namespace PCShopSell.Core.Session
         public const int ExecutionHistoryVersion = 2;
         public int Version = ExecutionHistoryVersion;
         public int CompanyEventSeed;
+        public long OpeningReportAt;
+        public long OpeningReportBeforeCents, OpeningReportAfterCents;
         public long LastMinute=-1, IndexPriceCents=10000, IndexPreviousCloseCents=10000, IndexAvailableUnits=40000;
         public bool IndexWatched;
         public StockQuote[] IndexQuotes=Array.Empty<StockQuote>();
         public StockNews[] News=Array.Empty<StockNews>();
+        public StockMarketCycle Cycle;
         public List<StockExecution> Executions = new List<StockExecution>();
         public StockMarketState Copy() => new StockMarketState {Version=Version,LastMinute=LastMinute,IndexPriceCents=IndexPriceCents,
             IndexPreviousCloseCents=IndexPreviousCloseCents,IndexAvailableUnits=IndexAvailableUnits,IndexWatched=IndexWatched,CompanyEventSeed=CompanyEventSeed,
             IndexQuotes=Array.ConvertAll(IndexQuotes??Array.Empty<StockQuote>(),q=>q.Copy()),News=Array.ConvertAll(News??Array.Empty<StockNews>(),n=>n.Copy()),
-            Executions = Executions == null ? new List<StockExecution>() : new List<StockExecution>(Executions) };
+            OpeningReportAt = OpeningReportAt, OpeningReportBeforeCents = OpeningReportBeforeCents, OpeningReportAfterCents = OpeningReportAfterCents,
+            Cycle=Cycle?.Copy(), Executions = Executions == null ? new List<StockExecution>() : new List<StockExecution>(Executions) };
     }
 }

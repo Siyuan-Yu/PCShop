@@ -1392,7 +1392,7 @@ namespace PCShopSell.Game.UI
 
             var condition = MyCard(top, "MyCondition", 0, 320, 1);
             Line(condition, GameText.Translate("身体状态"), 28, Ui.Accent);
-            void Meter(UiIcon icon, string label, double value, double max, bool warn = false)
+            void Meter(UiIcon icon, string label, double value, double max, bool warn = false, double? displayMax = null)
             {
                 var row = Ui.Row(condition, 48, 12);
                 row.name = "MyStat_" + label;
@@ -1403,11 +1403,11 @@ namespace PCShopSell.Game.UI
                 Color fill = warn ? Ui.ButtonDanger : value / max <= .45 && icon != UiIcon.Stress ? Ui.ButtonHot : Ui.StatusGreen;
                 var bar = Ui.Bar(row, (float)(value / max), fill, 0, 12);
                 Ui.Size(bar.rectTransform.parent, flexWidth: 1);
-                Ui.Size(Ui.Label(row, $"{value:0} / {max:0}", 22, TextAnchor.MiddleRight, warn ? Ui.Warn : Ui.TextColor), 116, 44);
+                Ui.Size(Ui.Label(row, $"{value:0} / {displayMax ?? max:0}", 22, TextAnchor.MiddleRight, warn ? Ui.Warn : Ui.TextColor), 116, 44);
             }
             Meter(UiIcon.Hunger, "饱腹", stats.Hunger, 100, stats.Hunger <= 20);
             Meter(UiIcon.Energy, "精力", stats.Energy, Math.Max(1, stats.MaxEnergy), S.EnergyExhausted);
-            Meter(UiIcon.Health, "健康", stats.Health, 100, stats.Health <= 25);
+            Meter(UiIcon.Health, "健康", stats.Health, 100, stats.Health <= 25, stats.MaxHealth);
             Meter(UiIcon.Stress, "压力", stats.Stress, 100, stats.Stress >= PlayerStats.HighStressThreshold);
             if (S.EnergyExhausted) Line(condition, LocalizedExhaustion(), 15, Ui.Warn);
 

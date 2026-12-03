@@ -10,6 +10,7 @@ namespace PCShopSell.Core.Finance
         public LedgerBusinessKind BusinessKind { get; }
         public string ShopId { get; private set; }
         public string SalesAccountId { get; private set; }
+        public string SalesRetailKind { get; private set; }
         public string PropertyId { get; }
         public string ActivityId { get; }
         public string SourceEventId { get; }
@@ -32,12 +33,13 @@ namespace PCShopSell.Core.Finance
         public LedgerAttribution Product(string productId, int quantity, long unitCostCents) =>
             new LedgerAttribution(BusinessKind, ShopId, PropertyId, ActivityId, SourceEventId, TransactionKind)
             { ProductId = Clean(productId), Quantity = Math.Max(0, quantity), UnitCostCents = Math.Max(0, unitCostCents),
-                EmployeeId = EmployeeId, PayrollWorkday = PayrollWorkday, SalesAccountId = SalesAccountId };
-        internal LedgerAttribution AssignShopSale(string shopId, string salesAccountId)
+                EmployeeId = EmployeeId, PayrollWorkday = PayrollWorkday, SalesAccountId = SalesAccountId, SalesRetailKind = SalesRetailKind };
+        internal LedgerAttribution AssignShopSale(string shopId, string salesAccountId, string retailKind = null)
         {
             var copy = (LedgerAttribution)MemberwiseClone();
             copy.ShopId = Clean(shopId);
             copy.SalesAccountId = Clean(salesAccountId);
+            copy.SalesRetailKind = Clean(retailKind) ?? SalesRetailKind;
             return copy;
         }
         public static LedgerAttribution ForShop(string shopId, string sourceEventId = null, string transactionKind = null) =>

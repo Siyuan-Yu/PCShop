@@ -48,11 +48,28 @@ namespace PCShopSell.Tests
         {
             using var s=Make();var a=Book(s,number);long approach=a.ScheduledStart-120;
             s.Clock.Restore(new GameDate((int)(approach/1440)),(int)(approach%1440));
-            CompanyWellbeingRegressionTests.Advance(s,120);At(s,a.VenueId);
-            Assert.True(s.PrepareVenueCompanions(s.CurrentPlace,a.Id));
-            Assert.IsNull(s.NpcVenueStaffingBlocker(s.CurrentPlace,a));
-            Assert.IsNotNull(s.NpcVenueStaffingBlocker(s.CurrentPlace),"不能因此让其他消费者绕过值班检查");
+            CompanyWellbeingRegressionTests.Advance(s,120);
             var instructor=s.CityPersonState(number==54?"life_coach":"life_golfer");
+            var participant = a.Participants.Single(p => p.PersonId == instructor.PersonId);
+            for (int minute = 0; minute < GameSession.CityArrivalWindowMinutes && a.Active
+                && participant.Phase != CityParticipantPhase.Waiting; minute++)
+                CompanyWellbeingRegressionTests.Advance(s,1);
+            var venue = s.City.GetPlace(a.VenueId);
+            // 有其他教练或店员在场时，场馆可以正常接待普通顾客。本例只验证预约教练的例外。
+            foreach (var other in s.PeopleInPlace(a.VenueId).Where(p => p.PersonId != instructor.PersonId
+                && s.IsOnDutyVenueNpc(venue, p)))
+                other.LocationPlaceId = null;
+            Assert.IsNull(s.NpcVenueStaffingBlocker(venue,a),
+                $"当前 {s.Clock.Now}，预约 {new GameTimestamp(a.ScheduledStart)}，"
+                + $"教练在 {instructor.LocationPlaceId}，工作地 {instructor.WorkPlaceId}，"
+                + $"行程 {instructor.Route?.TargetPlaceId}，项目 {instructor.ActivityId}，"
+                + $"在场状态 {participant.Phase}");
+            Assert.IsNotNull(s.ClosedReason(venue),"不能因此让其他消费者绕过值班检查");
+            s.StopTrip();
+            s.Leave();
+            s.ArriveAtNode(venue.NodeId);
+            Assert.IsNull(s.EntryClosedReason(venue, a.Id));
+            Assert.True(s.Enter(venue, a.Id));
             var location=instructor.LocationPlaceId;instructor.LocationPlaceId=null;
             Assert.IsNotNull(s.NpcVenueStaffingBlocker(s.CurrentPlace,a),"教练未到场不能开课");
             instructor.LocationPlaceId=location;

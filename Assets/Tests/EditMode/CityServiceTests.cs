@@ -63,7 +63,9 @@ namespace PCShopSell.Tests
                         int previous=restored.EmployeeMinutesLeft;loaded.AdvanceClock(1);
                         Assert.Less(restored.EmployeeMinutesLeft,previous,$"No assembly progress at minute {minute}: open={loaded.MainShop.Sim.IsOpen}, worker={loaded.CityEmployeeAvailable(loaded.MainShop.Assembler,loaded.MainShop)}, auto={loaded.MainShop.AutoBuild}, queue={loaded.MainShop.Sim.Queue.Count}");
                     }
-                    Assert.False(loaded.MainShop.Sim.Orders.Any(o=>o.Id==700),$"left={restored.EmployeeMinutesLeft}; open={loaded.MainShop.Sim.IsOpen}; fit={loaded.MainShop.Sim.NotFitted}; auto={loaded.MainShop.AutoBuild}; staff={loaded.CityEmployeeAvailable(loaded.MainShop.Assembler,loaded.MainShop)}; place={loaded.CityPersonState(loaded.PersonIdOf(loaded.MainShop.Assembler))?.LocationPlaceId}");Assert.AreEqual(cash+order.Price,loaded.Ledger.Balance);
+                    Assert.False(loaded.MainShop.Sim.Orders.Any(o=>o.Id==700),$"left={restored.EmployeeMinutesLeft}; open={loaded.MainShop.Sim.IsOpen}; fit={loaded.MainShop.Sim.NotFitted}; auto={loaded.MainShop.AutoBuild}; staff={loaded.CityEmployeeAvailable(loaded.MainShop.Assembler,loaded.MainShop)}; place={loaded.CityPersonState(loaded.PersonIdOf(loaded.MainShop.Assembler))?.LocationPlaceId}");
+                    Assert.True(loaded.QuestCompleted("build"));
+                    Assert.AreEqual(cash+order.Price+Quests.CompletionCashReward,loaded.Ledger.Balance);
                     var paid=loaded.Ledger.Balance;loaded.AdvanceClock(3);Assert.AreEqual(paid,loaded.Ledger.Balance);
                 }
             }

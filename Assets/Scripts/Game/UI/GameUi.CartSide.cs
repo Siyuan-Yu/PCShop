@@ -44,7 +44,7 @@ namespace PCShopSell.Game.UI
         }
 
         private static void CompactProduct(Transform row, string itemKey, string name, double kg, string detail, bool registered,
-            string head = null, Action inspect = null, string hoverText = null)
+            string head = null, Action inspect = null, string hoverText = null, bool separateDescription = false)
         {
             Transform product = row;
             Button inspectButton = null;
@@ -69,16 +69,33 @@ namespace PCShopSell.Game.UI
                 product = cell;
             }
             ItemPortrait(product, itemKey);
-            string sub = head ?? (registered ? detail : GameText.Format("每件 {0:0.###} 千克", kg));
+            string weight = registered ? "" : GameText.Format("每件 {0:0.###} 千克", kg);
+            string sub = head ?? (registered ? detail : weight);
             if (!string.IsNullOrEmpty(detail) && (!registered || head != null)) sub += " · " + detail;
             if (string.IsNullOrEmpty(sub) && registered) sub = GameText.Translate("登记为已购资产，不占背包或货车空间");
-            var label = Ui.Label(product, name + "\n" + Ui.SecondaryText(sub), Ui.BodyTextSize, TextAnchor.MiddleLeft);
-            label.lineSpacing = 1f;
+            Text label;
+            if (separateDescription)
+            {
+                var caption = Ui.Size(Ui.Rect(product, "ProductCaption"), 0, -1, 1);
+                string title = string.IsNullOrEmpty(weight) ? name : name + "　" + Ui.SecondaryText(weight);
+                var heading = Ui.Label(caption, title, Ui.BodyTextSize);
+                heading.rectTransform.Anchor(0, 1, 1, 1, 0, -29, 6, 3);
+                heading.verticalOverflow = VerticalWrapMode.Truncate;
+                label = Ui.Label(caption, string.IsNullOrWhiteSpace(detail) && registered ? sub : detail,
+                    Ui.SecondaryTextSize, TextAnchor.UpperLeft, Ui.Dim);
+                label.rectTransform.Anchor(0, 0, 1, 1, 0, 3, 6, 29);
+            }
+            else
+            {
+                label = Ui.Label(product, name + "\n" + Ui.SecondaryText(sub), Ui.BodyTextSize, TextAnchor.MiddleLeft);
+                label.lineSpacing = 1f;
+                var sizing = Ui.Size(label, 0, -1, 1).GetComponent<LayoutElement>();
+                sizing.minWidth = 0;
+            }
+            label.verticalOverflow = VerticalWrapMode.Truncate;
             string tip = hoverText ?? (name + "\n" + sub);
             if (inspectButton == null) label.Tip(tip);
             else inspectButton.Tip(tip + "\n" + GameText.Translate("左键查看商品详情"));
-            label.verticalOverflow = VerticalWrapMode.Truncate;
-            Ui.Size(label, -1, -1, 1); { var le = label.GetComponent<LayoutElement>(); le.minWidth = 0; le.preferredWidth = 0; }
         }
 
         private void OpenProductDetails(string key, string name, double kg, string price, string detail,

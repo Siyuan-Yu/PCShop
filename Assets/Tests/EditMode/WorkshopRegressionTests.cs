@@ -73,7 +73,8 @@ namespace PCShopSell.Tests
                 var balance = s.Ledger.Balance;
                 Assert.IsTrue(s.CompleteBuild(order.Id, 0));
                 Assert.Greater(s.Clock.Now.TotalMinutes, start);
-                Assert.AreEqual(balance + order.Price, s.Ledger.Balance);
+                Assert.True(s.QuestCompleted("build"));
+                Assert.AreEqual(balance + order.Price + Quests.CompletionCashReward, s.Ledger.Balance);
                 Assert.IsFalse(s.CompleteBuild(order.Id, 0));
             }
         }
@@ -274,8 +275,37 @@ namespace PCShopSell.Tests
                 s.AdvanceClock(2);
                 Assert.AreEqual(before - Money.FromYuan(25), s.Ledger.Balance);
                 Assert.Greater(s.Player.Hunger, 70);
+                Assert.That(s.Player.MaxHealth, Is.EqualTo(95));
                 using (var loaded = GameSession.Load(s.City, s.CreateSave())) Assert.IsTrue(loaded.MealDeliveryEnabled);
             }
+        }
+
+        [Test]
+        public void DeliveryDamageSurvivesSleepAndReloadUntilHospitalization()
+        {
+            using var s = HomeTests.Make();
+            s.EventsEnabled = false;
+            s.SetSmartphone(true);
+            s.Player.Hunger = 40;
+            Assert.True(s.OrderDeliveryMeal(0), s.OrderDeliveryMealBlocker(0));
+            Assert.That(s.Player.Health, Is.EqualTo(95));
+            Assert.That(s.Player.MaxHealth, Is.EqualTo(95));
+            Assert.True(s.SleepEightHours());
+            Assert.That(s.Player.Health, Is.EqualTo(95));
+
+            var save = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()));
+            using var loaded = GameSession.Load(s.City, save);
+            loaded.EventsEnabled = false;
+            Assert.That(loaded.Player.MaxHealth, Is.EqualTo(95));
+            loaded.Player.Health = 19;
+            loaded.Player.Hunger = 40;
+            Money cash = loaded.Ledger.Balance;
+            Assert.True(loaded.OrderDeliveryMeal(0), loaded.OrderDeliveryMealBlocker(0));
+            Assert.That(loaded.Player.MaxHealth, Is.EqualTo(100));
+            Assert.That(loaded.Player.Health, Is.EqualTo(80));
+            Assert.That(loaded.Ledger.Entries.Count(entry =>
+                entry.Category == "医疗" && entry.Amount == -GameSession.HospitalPerDay), Is.EqualTo(1));
+            Assert.That(loaded.Ledger.Balance, Is.LessThan(cash));
         }
 
         [Test]

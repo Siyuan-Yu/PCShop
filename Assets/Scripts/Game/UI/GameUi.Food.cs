@@ -55,6 +55,9 @@ namespace PCShopSell.Game.UI
                 var details = Ui.Size(Ui.FlatPanel(columns, "MealDeliveryDetails", Ui.FlatBand), 380, -1, 0).rectTransform;
                 Ui.VList(details, 8, 16);
                 Line(details, GameText.Format("当前饱腹  {0:0} / 100", S.Player.Hunger), 19);
+                if (S.Player.DietHealthLoss > 0)
+                    Line(details, GameText.Translate("健康") + " " + GameText.Format("{0:0.#} / {1:0.#}", S.Player.Health, S.Player.MaxHealth), 19);
+                Para(details, GameText.Translate("便宜外卖每餐降低健康上限，住院后恢复。"), 16, Ui.Warn);
                 if (automatic)
                 {
                     BuildMealDeliverySettings(menu, Refresh, locked);

@@ -233,6 +233,7 @@ namespace PCShopSell.Core.Session
             var l = new List<ScheduleEntry>();
             AddExpoSchedule(l);
             AddWorkSchedule(l);
+            AddBarStockInviteSchedule(l);
             var station = WalletReturnStation;
             if (station != null)
             {

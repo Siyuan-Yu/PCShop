@@ -445,11 +445,11 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             if (CurrentPlace == null && Trip == null && NearbyPlace == place
-                && CityIntent.EnterOnArrival && ShopfrontEntryBlocker(place) == null && ClosedReason(place) == null)
+                && CityIntent.EnterOnArrival && ShopfrontEntryBlocker(place) == null && EntryClosedReason(place, CityIntent.ActivityId) == null)
             {
                 var intent = CityIntent;
                 CityIntent = null;
-                bool entered = EnterNearby();
+                bool entered = EnterNearby(intent.ActivityId);
                 if (entered) CityPlaceEntered?.Invoke(place, intent.ActivityId);
                 else CancelCitySleepTravel();
                 return entered;
@@ -492,7 +492,7 @@ namespace PCShopSell.Core.Session
                 Say($"{PlaceTitle(p)} · 已到门口。{shopfront}");
                 return;
             }
-            if (enter && ClosedReason(p) is string closed)
+            if (enter && EntryClosedReason(p, intent.ActivityId) is string closed)
             {
                 if (ReleaseClosedOpeningStockArrival()) return;
                 if(!intent.NotifiedClosed){intent.NotifiedClosed=true;Say(closed+"，已到门口。可在此等待开门，手动接管会取消自动进入。");}

@@ -912,7 +912,7 @@ namespace PCShopSell.Core.Session
             {
                 s.Player.Health = Math.Max(0, s.Player.Health - 10);
                 s.Player.Energy -= 10;
-                if (s.Player.Health < 15)
+                if (s.Player.Health < HospitalHealthThreshold)
                 {
                     s._pendingHospital = true;
                     s.ProcessPending();

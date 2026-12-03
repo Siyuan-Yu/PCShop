@@ -501,6 +501,9 @@ namespace PCShopSell.Game.UI
             const int pageSize = 12;
             const int cellWidth = 220;
             const int cellHeight = 104;
+            const int rowGap = 8;
+            const int tabsHeight = 40;
+            const int footerHeight = 112;
             var pages = options.Length <= pageSize
                 ? new[] { (Title: "", Options: options) }
                 : options.GroupBy(option => option.Custom == null)
@@ -518,8 +521,11 @@ namespace PCShopSell.Game.UI
             int maxRows = pages.Max(page => (page.Options.Length + Columns(page.Options.Length) - 1) / Columns(page.Options.Length));
             int pageIndex = 0;
             string selected = options.FirstOrDefault(option => option.Id == RetailShopTypes.Default).Id ?? options[0].Id;
-            int width = maxColumns == 3 ? 720 : maxColumns * cellWidth + (maxColumns - 1) * 8 + 34;
-            int height = 250 + maxRows * (cellHeight + 8) + (pages.Length > 1 ? 42 : 0);
+            int width = maxColumns == 3 ? 720 : maxColumns * cellWidth + (maxColumns - 1) * rowGap + 34;
+            // OpenWindow 的标题栏和上下内边距，再加两行说明文字。
+            const int headerAndPadding = 56 + 2 * 12 + (21 + 12) + (17 + 12);
+            int height = headerAndPadding + maxRows * cellHeight + footerHeight
+                + (maxRows + 2) * rowGap + (pages.Length > 1 ? tabsHeight + rowGap : 0);
 
             OpenWindow("准备开什么店？", width, height, w =>
             {
@@ -530,7 +536,7 @@ namespace PCShopSell.Game.UI
 
                 if (pages.Length > 1)
                 {
-                    var tabs = Ui.Row(w.Content, 34, 8);
+                    var tabs = Ui.Row(w.Content, tabsHeight, rowGap);
                     void ChoosePage(int index)
                     {
                         if (index < 0 || index >= pages.Length || pageIndex == index) return;
@@ -561,7 +567,7 @@ namespace PCShopSell.Game.UI
                 {
                     if (i % columns == 0)
                     {
-                        row = Ui.Row(w.Content, cellHeight, 8);
+                        row = Ui.Row(w.Content, cellHeight, rowGap);
                         row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                     }
                     if (i >= shown.Length)
@@ -590,28 +596,34 @@ namespace PCShopSell.Game.UI
                     cards[index] = (button, portrait);
                 }
 
-                var details = Ui.Size(Ui.FlatPanel(w.Content, "OpeningKindDetails", Ui.FlatWell), -1, 112).rectTransform;
-                var strip = Ui.Row(details, 112, 10).Fill(10);
-                var identity = Ui.Row(strip, -1, 5);
-                Ui.Size(identity, 140);
-                var badge = Ui.Size(Ui.Rect(identity, "OpeningKindDetailPortrait"), 42, 42);
-                var name = Ui.Size(Ui.Label(identity, "", 16), 0, -1, 1);
+                var footer = Ui.Size(Ui.Rect(w.Content, "OpeningKindDetails"), height: footerHeight);
+                const int sideInset = 8;
+                const int confirmWidth = 190;
+                var divider = Ui.Panel(footer, "OpeningKindDivider", Ui.FlatWellEdge);
+                divider.rectTransform.Anchor(0, 1, 1, 1, sideInset, -1, sideInset);
+                divider.raycastTarget = false;
+                var badge = Ui.Rect(footer, "OpeningKindDetailPortrait")
+                    .Anchor(0, .5f, 0, .5f, sideInset, -21, -50, -21);
+                var name = Ui.Label(footer, "", 16);
+                name.rectTransform.Anchor(0, 0, 0, 1, 58, 0, -144, 0);
                 FitText(name, 14, 16);
-                Ui.Size(Ui.Panel(strip, "OpeningKindDivider", Ui.Edge), 1);
-                var summary = Ui.Size(Ui.Rect(strip, "OpeningKindSummary"), 0, -1, 1);
+                var summary = Ui.Rect(footer, "OpeningKindSummary")
+                    .Anchor(0, 0, 1, 1, 160, 1, sideInset + confirmWidth + 16, 7);
                 Ui.VList(summary, 0, 0);
-                var traffic = DetailText(summary, 19, 17, Ui.Good);
+                var traffic = DetailText(summary, 22, 17, Ui.Good);
                 traffic.fontStyle = FontStyle.Bold;
-                var hours = DetailText(summary, 16, 14, Ui.TextColor);
-                var checklist = DetailText(summary, 28, 14, Ui.TextColor);
-                var description = DetailText(summary, 29, 14, Ui.Dim);
-                var confirm = Ui.Size(Ui.Button(strip, "", () =>
+                var hours = DetailText(summary, 20, 14, Ui.TextColor);
+                var checklist = DetailText(summary, 32, 14, Ui.TextColor);
+                var description = DetailText(summary, 30, 14, Ui.Dim);
+                var confirm = Ui.Button(footer, "", () =>
                 {
                     if (!S.ConfirmOpeningKind(placeId, selected)) return;
                     w.Close();
                     RebuildDock();
                     RefreshOpeningTutorialHandoff();
-                }, 17, Ui.ButtonHot), 190, 46);
+                }, 17, Ui.ButtonHot);
+                ((RectTransform)confirm.transform).Anchor(1, .5f, 1, .5f,
+                    -sideInset - confirmWidth, -23, sideInset, -23);
                 confirm.name = "ConfirmOpeningKind";
                 var confirmationText = confirm.GetComponentInChildren<Text>();
                 FitText(confirmationText, 14, 17);

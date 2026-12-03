@@ -208,7 +208,12 @@ namespace PCShopSell.Core.Session
         {
             if (!CanCompleteQuestLesson(id)) return false;
             Flags.Add("tutorial:read:" + id);
-            if (id == BankLessonId) _venueSponsorGuideEarliestDay = Clock.Today.TotalDays + 1;
+            if (id == BankLessonId)
+            {
+                ScheduleOpeningStockReport();
+                _venueSponsorGuideEarliestDay = Clock.Today.TotalDays + 1;
+                OfferBarStockInvite();
+            }
             RefreshQuestProgress();
             return true;
         }

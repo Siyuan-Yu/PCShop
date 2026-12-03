@@ -175,7 +175,7 @@ namespace PCShopSell.Core.Session
         private const double CourseScale = 1.5;
         public static readonly RaceTrack[] All={
             MakeStarter(),
-            Make(1,"桥东赛道","s_market",120,-128,170,115,new[] {
+            Make(1,"桥东赛道","s_market",120,-128,170,120,new[] {
                 -71d, -61,   72, -61,   100, -52,   109, -32,   100, -14,
                 79, -8,   61, -14,   42, -4,   42, 23,   102, 49,
                 50, 73,   26, 58,   1, 33,   -21, 33,   -49, 58,

@@ -403,7 +403,9 @@ namespace PCShopSell.Game.UI
                 Toggle("Meals","自动吃饭 · 先用已有饭食",current.Meals,a=>a.Meals=!a.Meals);
                 Toggle("Takeaway","自动点饭 · 食物不足时",current.Takeaway,a=>a.Takeaway=!a.Takeaway);
                 var meal=Ui.Row(w.Content,38,7);Line(meal,GameText.Translate("外卖餐档"),17);
-                Ui.Size(Ui.Choice(meal,GameSession.DeliveryMeals.Select(m=>GameText.Translate(m.Name)+" "+Money.FromYuan(m.Price)).ToArray(),current.MealTier,i=>Apply(a=>a.MealTier=i)),-1,38,1).name="AutomationMealTier";
+                var tiers = GameSession.DeliveryMeals.Select(m => GameText.Translate(m.Name) + " " + Money.FromYuan(m.Price)
+                    + (m.Health < 0 ? " · " + GameText.Format("健康上限 {0}", m.Health) : "")).ToArray();
+                Ui.Size(Ui.Choice(meal,tiers,current.MealTier,i=>Apply(a=>a.MealTier=i)),-1,38,1).name="AutomationMealTier";
                 var budgets=new[]{0,25,50,60,100,200,600,1600,5000,current.DailyMealBudget}.Distinct().OrderBy(n=>n).ToArray();
                 Line(meal,GameText.Translate("每日预算"),17);Ui.Size(Ui.Choice(meal,budgets.Select(n=>"¥"+n).ToArray(),Array.IndexOf(budgets,current.DailyMealBudget),i=>Apply(a=>a.DailyMealBudget=budgets[i])),-1,38,1).name="AutomationBudget";
                 Toggle("Sleep","自动睡觉 · 需要床",current.Sleep,a=>a.Sleep=!a.Sleep);

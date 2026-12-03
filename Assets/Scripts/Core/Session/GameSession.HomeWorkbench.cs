@@ -225,12 +225,10 @@ namespace PCShopSell.Core.Session
             var delivery=DeliveryMeals[a.MealTier];
             if(_workbenchMealSpent+delivery.Price>a.DailyMealBudget)
             {WorkbenchAlertState("meal","自动点饭达到每日预算，请调整预算或补充食物。",true);return true;}
-            if(!Ledger.TryDebit(Clock.Today,"餐饮",Money.FromYuan(delivery.Price),"生活托管 · "+meal+" · "+delivery.Name))
+            if(!TryDeliverMeal(delivery,"生活托管 · "+meal))
             {WorkbenchAlertState("meal","余额不足，自动点饭未扣款，请补充食物或现金。",true);return true;}
-            _workbenchMealSpent+=delivery.Price;_lastAutomaticMealMinute=Clock.Now.TotalMinutes;
-            Player.Hunger=Math.Min(100,Player.Hunger+delivery.Hunger);Player.Health=Math.Max(0,Math.Min(100,Player.Health+delivery.Health));
-            ApplyDiet(0,delivery.Mood);Player.Energy=Math.Min(Player.MaxEnergy,Player.Energy+delivery.Energy);
-            _workbenchAlerts.Remove("meal");Say("生活托管 · "+delivery.Name+"已送达，花费 ¥"+delivery.Price+"。");return true;
+            _workbenchMealSpent+=delivery.Price;
+            _workbenchAlerts.Remove("meal");Say("生活托管 · "+delivery.Name+"已送达，花费 ¥"+delivery.Price+"："+delivery.Effects+"。");return true;
         }
         private void SaveHomeWorkbench(SaveData d)
         {

@@ -70,7 +70,13 @@ namespace PCShopSell.Tests
             session.Ledger.Credit(date, "进货退款", Money.FromYuan(200));
             session.Ledger.ForceDebit(date, "贷款利息", Money.FromYuan(80));
 
-            using var loaded = GameSession.Load(session.City, session.CreateSave());
+            var before = session.Ledger.Balance;
+            int entryCount = session.Ledger.Entries.Count;
+            var save = session.CreateSave();
+            Assert.That(session.Ledger.Balance, Is.EqualTo(before), "保存不应触发任务奖励");
+            Assert.That(session.Ledger.Entries.Count, Is.EqualTo(entryCount));
+            using var loaded = GameSession.Load(session.City, save);
+            Assert.That(loaded.Ledger.Balance, Is.EqualTo(before));
             var cash = loaded.WorkbenchPersonalCash(date, date);
             Assert.AreEqual(Money.FromYuan(510), cash.income);
             Assert.AreEqual(Money.FromYuan(80), cash.expense);

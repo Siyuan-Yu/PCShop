@@ -21,7 +21,7 @@ namespace PCShopSell.Core.Session
         {
             if (!CanSave) throw new InvalidOperationException(IsTimeAdvancing
                 ? "请等待休息或治疗结算完成后再存档。" : "请先处理当前待选择事件再存档。");
-            QuestIndex(); // 固化已完成教学，再序列化 flags。
+            // 存档记录现状。任务进度由任务界面和玩法结算更新，序列化时不发奖励或改变下一步。
             OwnedShop keep = _focus;
             _focus = MainShop;
             try
@@ -127,6 +127,7 @@ namespace PCShopSell.Core.Session
                 hunger = Player.Hunger,
                 energy = Player.Energy,
                 health = Player.Health,
+                dietHealthLoss = Player.DietHealthLoss,
                 sleepDebt = Player.SleepDebt,
                 sleepSpans = _sleepHistory.SelectMany(span => span).ToArray(),
                 intelligence = Player.Intelligence,
@@ -268,6 +269,7 @@ namespace PCShopSell.Core.Session
             Player.Mood = d.hasDietStats ? Math.Max(0, Math.Min(100, d.mood)) : 50;
             Player.Hunger = d.hunger;
             Player.Energy = d.energy;
+            Player.RestoreDietHealthLoss(d.dietHealthLoss);
             Player.Health = d.health;
             Player.SleepDebt = d.sleepDebt;
             RestoreSleepHistory(d.sleepSpans);

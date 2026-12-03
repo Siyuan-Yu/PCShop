@@ -112,6 +112,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Init.PropertyMarket")) InitializePropertyMarket(seed);
             Player.EnergyChanged = SynchronizeEnergyExhaustion;
             Ledger = new Ledger(openingCash) { SalesAccountOfShop = id => ShopAt(id)?.SalesAccountId };
+            Ledger.SalesRetailKindOfShop = id => ShopAt(id) is { Rented: true } shop && !IsDedicatedVenue(shop.Place) ? shop.RetailKind : null;
             ConfigureCompanyCashAccounts();
             Time = new TimeController();
             using (RuntimePerformanceProbe.Measure("Init.Market")) Market = new HardwareMarket(Random, start.Date.TotalDays);
@@ -269,7 +270,7 @@ namespace PCShopSell.Core.Session
                 return Fail("还没走到门口。");
             if (place.NodeId != PlayerNodeId)
                 throw new InvalidOperationException($"玩家不在 {place.Name} 门口。");
-            string closed = ShopfrontEntryBlocker(place) ?? ClosedReason(place);
+            string closed = ShopfrontEntryBlocker(place) ?? EntryClosedReason(place, activityId);
             if (closed != null) return Fail(closed);
             if (OffNode) ClearEdge();
             SetFocus(ShopAt(place));
@@ -344,7 +345,12 @@ namespace PCShopSell.Core.Session
         /// <summary>
         /// 别人家的店打烊了就进不去，返回原因（null = 能进）。自己的店、家、地铁站、空铺、自己的生意和房产不拦。
         /// </summary>
-        public string ClosedReason(Place p)
+        public string ClosedReason(Place p) => ClosedReason(p, null);
+
+        public string EntryClosedReason(Place place, string activityId = null) =>
+            ClosedReason(place, UsesNpcVenueRoster(place) ? FindPendingVenueActivity(place, activityId) : null);
+
+        private string ClosedReason(Place p, CityActivity appointment)
         {
             string districtBlock = DistrictAccessBlocker(p);
             if (districtBlock != null) return districtBlock;
@@ -356,7 +362,8 @@ namespace PCShopSell.Core.Session
             if (WorkStaffEntry(p)) return null;
             if (p == null || ShopAt(p) != null || VentureAt(p.Id) != null || IsPlayerPropertyOccupied(p.Id)) return null;
             if (p.Kind == PlaceKind.Shop && IsVacant(p)) return null;
-            if (NpcVenueStaffingBlocker(p) is string staffing) return staffing;
+            if (UsesNpcVenueRoster(p) && CityVenueFits(p, Clock.Now.TotalMinutes, 1))
+                return NpcVenueStaffingBlocker(p, appointment);
             string hours = OpeningHoursText(p);
             if (hours == null || IsPlaceOpen(p)) return null;
             if (SupplierClosesOnWeekend(p) && Clock.Today.IsWeekend)
@@ -537,7 +544,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Minute.DeliverDirect")) DeliverDirect(to);
             if (from.Date == to.Date) TrackCreatorCampaigns(to);
 
-            if (!_sleeping && Player.Health < 15) _pendingHospital = true;
+            if (!_sleeping && Player.Health < HospitalHealthThreshold) _pendingHospital = true;
         }
 
         /// <summary>昨日营业小结：成交多少、流失多少、为什么，再给一句建议。</summary>

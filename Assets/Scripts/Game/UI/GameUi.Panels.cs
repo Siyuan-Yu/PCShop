@@ -113,9 +113,12 @@ namespace PCShopSell.Game.UI
             bool hasFlu = S.FluIllUntil > S.Clock.Now.TotalMinutes;
             bool canPay = S.Ledger.CanAfford(GameSession.OutpatientFee);
             Line(w.Content, GameText.Translate("门诊"), 22, Ui.Accent);
-            Line(w.Content, GameText.Format("健康 {0:0.#}/100", S.Player.Health) + (hasFlu ? " · " + GameText.Translate("流感中") : ""), 18);
+            Line(w.Content, GameText.Translate("健康") + " " + GameText.Format("{0:0.#} / {1:0.#}", S.Player.Health, S.Player.MaxHealth)
+                + (hasFlu ? " · " + GameText.Translate("流感中") : ""), 18);
             Para(w.Content, GameText.Format("看诊耗时 {0} 分钟，可恢复最多 {1} 点健康并处理流感。",GameSession.OutpatientMinutes,GameSession.OutpatientHealthRecovery), 18);
-            if (S.Player.Health >= 100 && !hasFlu)
+            if (S.Player.DietHealthLoss > 0)
+                Para(w.Content, GameText.Translate("饮食造成的健康上限损失需要住院恢复。"), 16, Ui.Warn);
+            if (S.Player.Health >= S.Player.MaxHealth && !hasFlu)
                 Para(w.Content, GameText.Translate("健康已满，仍可付费看诊。"), 16, Ui.Dim);
             Ui.Size(Ui.Button(w.Content, GameText.Format("支付 {0} 看诊",GameSession.OutpatientFee), () =>
             {
@@ -399,12 +402,17 @@ namespace PCShopSell.Game.UI
 
         private void BuildWalletHandoff(Window w)
         {
-            Line(w.Content, GameText.Translate("归还钱包"), 20, Ui.Accent);
-            var status = Line(w.Content, "", 16, Ui.Good);
+            var banner = Ui.Size(Ui.FlatPanel(w.Content, "WalletReturnBanner", Ui.SelectionSurface, Ui.SelectionEdge), -1, 38);
+            banner.raycastTarget = false;
+            var title = Ui.Label(banner.transform, GameText.Translate("归还钱包"), 19);
+            title.fontStyle = FontStyle.Bold;
+            title.rectTransform.Anchor(0, 0, 0, 1, 12, 0, -110, 0);
+            var status = Ui.Label(banner.transform, "", 16);
             status.name = "WalletWaitStatus";
+            status.rectTransform.Anchor(0, 0, 1, 1, 120, 0, 12, 0);
             var actions = Ui.Row(w.Content, 38, 6);
             string owner = S.WalletReturnOwnerName;
-            var resume = Ui.Size(Ui.Button(w.Content, "继续等候", () => S.Time.SetPaused(false), 16, Ui.ButtonSecondary), -1, 34);
+            var resume = Ui.Size(Ui.Button(w.Content, "继续等候", () => S.Time.SetPaused(false), 16, Ui.ButtonHot), -1, 38);
             resume.name = "WalletResumeWait";
             Button toOwner = null;
             if (owner != null)
@@ -412,7 +420,7 @@ namespace PCShopSell.Game.UI
                 toOwner = Ui.Size(Ui.Button(actions, "还给" + owner, () => Complete(true), 16, Ui.ButtonHot), -1, 38, 1);
                 toOwner.name = "WalletReturnOwner";
             }
-            var toDesk = Ui.Size(Ui.Button(actions, "交给服务台", () => Complete(false), 16, owner == null ? Ui.ButtonHot : Ui.ButtonBg), -1, 38, 1);
+            var toDesk = Ui.Size(Ui.Button(actions, "交给服务台", () => Complete(false), 16, Ui.ButtonBg), -1, 38, 1);
             toDesk.name = "WalletReturnDesk";
             w.RefreshContent = Refresh;
             Refresh();
@@ -426,12 +434,16 @@ namespace PCShopSell.Game.UI
                 }
                 int left = S.WalletWaitLeft;
                 bool ownerHere = S.WalletOwnerAtStation;
+                bool ready = left == 0;
+                bool canReturnToOwner = ready && ownerHere && toOwner != null;
                 status.text = left > 0 ? $"在站内等候 · 还需 {left} 分钟"
                     : owner == null ? "站务员可以登记失物。"
                     : ownerHere ? owner + "已到站，可以当面归还。" : "失主还没到站，可以继续等或交给服务台。";
                 resume.gameObject.SetActive(S.Time.IsUserPaused && (left > 0 || owner != null && !ownerHere));
-                toDesk.interactable = left == 0;
-                if (toOwner != null) toOwner.interactable = left == 0 && ownerHere;
+                Ui.SetButtonFill(resume, ready ? Ui.ButtonBg : Ui.ButtonHot);
+                toDesk.interactable = ready;
+                Ui.SetButtonFill(toDesk, ready && !canReturnToOwner ? Ui.ButtonHot : Ui.ButtonBg);
+                if (toOwner != null) toOwner.interactable = canReturnToOwner;
             }
 
             void Complete(bool giveToOwner)

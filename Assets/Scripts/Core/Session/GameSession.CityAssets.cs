@@ -286,6 +286,7 @@ namespace PCShopSell.Core.Session
             if (d.stockMarket == null || _stockMarket.Version < StockMarketState.ExecutionHistoryVersion)
                 RestoreLegacyStockExecutions();
             EnsureVacantUnitListings(Clock.Today.TotalDays);
+            RestoreOpeningStockReport();
             TickCityAssets();
         }
     }

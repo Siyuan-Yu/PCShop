@@ -30,7 +30,8 @@ namespace PCShopSell.Game.UI
             _wbTodoPrimary=false;BuildWorkbenchTodos(WbScroll(todo,"WorkbenchDecisionsList"),w);
             var right=Ui.Rect(row,"WorkbenchPersonalRight");Ui.VList(right,12,0);Ui.Size(right,0,-1,1);
             var me=WbColumn(right,"WorkbenchPersonalState");Ui.Size(me,-1,302);WbHeading(me,"我的状态");
-            WbMeter(me,"健康",S.Player.Health,100);WbMeter(me,"精力",S.Player.Energy,S.Player.MaxEnergy,S.Player.Energy.ToString("0")+"/"+S.Player.MaxEnergy.ToString("0"));
+            WbMeter(me,"健康",S.Player.Health,100,$"{S.Player.Health:0}/{S.Player.MaxHealth:0}");
+            WbMeter(me,"精力",S.Player.Energy,S.Player.MaxEnergy,S.Player.Energy.ToString("0")+"/"+S.Player.MaxEnergy.ToString("0"));
             WbMeter(me,"饱腹",S.Player.Hunger,100);WbMeter(me,"心情",S.Player.Mood,100);WbMeter(me,"营养",S.Player.Nutrition,100);
             var skills=Ui.Row(me,34,8);
             foreach(var pair in new[]{("智力",S.Player.Intelligence),("魅力",S.Player.Charm),("动手",S.Player.Skill),("体能",S.Player.Stamina)})

@@ -42,6 +42,7 @@ namespace PCShopSell.Core.Session
         public const double StockMaintenanceRatio = 1.3;
         public bool StockMarketOpen => !Clock.Today.IsWeekend;
         public IReadOnlyList<StockNews> StockNewsItems => _stockMarket.News;
+        public event Action<int> StockCycleForecast;
         public Money ShortPositionEquity => Money.FromCents(_cityEquities.Sum(e=>e.ShortCollateralCents-e.PriceCents*e.ShortUnits));
         public Money StockFrozenMargin => Money.FromCents(_cityEquities.Sum(e=>e.ShortMarginCents));
         public Money StockShortUnrealized => Money.FromCents(_cityEquities.Sum(e=>e.ShortBasisCents-e.PriceCents*e.ShortUnits));
@@ -122,8 +123,8 @@ namespace PCShopSell.Core.Session
             {
                 for (int day = Clock.Today.TotalDays; day <= Clock.Today.TotalDays + 7; day++)
                     if (!new GameDate(day).IsWeekend)
-                        foreach (int slot in new[] { 600, 780, 960 })
-                            if (day * 1440L + slot > Clock.Now.TotalMinutes)
+                        foreach (int slot in StockSlots)
+                            if (slot > 540 && day * 1440L + slot > Clock.Now.TotalMinutes)
                                 return new GameTimestamp(day * 1440L + slot);
                 return null;
             }
@@ -154,9 +155,9 @@ namespace PCShopSell.Core.Session
             }
             e.LastReason=e.LastReason??"等待下一次企业经营披露";
         }
-        private void AddStockNews(string id,long minute,string headline,string detail)
+        private void AddStockNews(string id,long minute,string headline,string detail,int forecastDirection=0)
         {
-            _stockMarket.News=_stockMarket.News.Concat(new[]{new StockNews{StockId=id,Minute=minute,Headline=headline,Detail=detail}}).Reverse().Take(100).Reverse().ToArray();
+            _stockMarket.News=_stockMarket.News.Concat(new[]{new StockNews{StockId=id,Minute=minute,Headline=headline,Detail=detail,ForecastDirection=forecastDirection}}).Reverse().Take(100).Reverse().ToArray();
         }
         private static StockQuote[] AppendStockQuote(StockQuote[] quotes,long minute,long cents) =>
             (quotes??Array.Empty<StockQuote>()).Concat(new[]{new StockQuote{Minute=minute,PriceCents=cents}}).Reverse().Take(270).Reverse().ToArray();
@@ -180,6 +181,7 @@ namespace PCShopSell.Core.Session
                     }
                 }
             _stockMarket.LastMinute=now;
+            PresentPendingStockForecast();
         }
         private double StockIndustryFactor(CityEquityDefinition d,int day)
         {
@@ -188,10 +190,84 @@ namespace PCShopSell.Core.Session
             double expo=d.Industry=="文创"&&day%30>=15&&day%30<=23?.08:0;
             return 1+seasonal+expo;
         }
+
+        private const int StockRetailSalesDays = 30, StockRetailMinimumActiveDays = 7;
+        private const double StockRetailShareThreshold = .25, StockRetailNewsThreshold = .01;
+
+        private Dictionary<string, (long Cents, HashSet<int> Days)> RecentRetailSales(int untilDay)
+        {
+            var sales = new Dictionary<string, (long Cents, HashSet<int> Days)>();
+            if (untilDay < StockRetailMinimumActiveDays) return sales;
+            var shops = MyShops.Where(shop => !IsDedicatedVenue(shop.Place)).ToArray();
+            var shopsByPlace = shops.ToDictionary(shop => shop.Place.Id);
+            var shopsByAccount = shops.ToDictionary(shop => shop.SalesAccountId);
+            int fromDay = untilDay - StockRetailSalesDays;
+            foreach (var entry in Ledger.Entries)
+            {
+                int day = entry.Date.TotalDays;
+                if (day < fromDay || day >= untilDay || entry.ShopId == null || !entry.Amount.IsPositive
+                    || entry.Category == "餐饮小费" || !FinanceReport.IsOperatingSale(entry)) continue;
+                string kind = entry.Attribution.SalesRetailKind;
+                if (kind == null)
+                {
+                    // Older saves can safely use the current classification when the same sales account still exists.
+                    bool matched = entry.Attribution.SalesAccountId is string account
+                        ? shopsByAccount.TryGetValue(account, out var shop) : shopsByPlace.TryGetValue(entry.ShopId, out shop) && day >= shop.SalesStartDay;
+                    if (!matched) continue;
+                    kind = entry.Category == "餐饮" ? "restaurant" : entry.Category == FinanceReport.BuildCategory ? "computer" : shop.RetailKind;
+                }
+                string industry = CityInvestments.RetailIndustry(kind);
+                if (industry == null) continue;
+                if (!sales.TryGetValue(industry, out var total)) total = (0, new HashSet<int>());
+                total.Days.Add(day);
+                sales[industry] = (total.Cents + entry.Amount.Cents, total.Days);
+            }
+            return sales;
+        }
+
+        private long LocalRetailSalesBenchmark(string industry, int day) => industry switch
+        {
+            "硬件" => BrandRivalMonthlySales("computer", day),
+            "文创" => BrandRivalMonthlySales("models", day),
+            "服装" => BrandRivalMonthlySales("clothing", day),
+            "餐饮" => 150_000 * 100L,
+            "宠物" => 120_000 * 100L,
+            "零售" => 180_000 * 100L,
+            _ => 0
+        };
+
+        private void UpdateRetailStockInfluence(CityEquityState stock, CityEquityDefinition company,
+            (long Cents, HashSet<int> Days) sales, int day, long minute)
+        {
+            long benchmark = LocalRetailSalesBenchmark(company.Industry, day);
+            double scale = benchmark > 0 && sales.Days?.Count >= StockRetailMinimumActiveDays ? sales.Cents / (double)benchmark : 0;
+            double weight = Math.Clamp((scale - StockRetailShareThreshold) / (1 - StockRetailShareThreshold), 0, 1);
+            bool wasMaterial = Math.Abs(stock.RetailValuationImpact) >= StockRetailNewsThreshold;
+            stock.RetailSales30DaysCents = sales.Cents;
+            stock.RetailValuationImpact = weight * (company.RivalKind == null ? .16 : -.20);
+            bool material = Math.Abs(stock.RetailValuationImpact) >= StockRetailNewsThreshold;
+            if (wasMaterial == material) return;
+            string detail = material ? RetailStockInfluenceText(company, stock)
+                : $"玩家门店近 30 日{company.Industry}销售额 {Money.FromCents(stock.RetailSales30DaysCents)}，对这家公司的估值影响已减弱。";
+            AddStockNews(stock.Id, minute, $"{company.Name} · {company.Industry}门店动态", detail);
+        }
+
+        private static string RetailStockInfluenceText(CityEquityDefinition company, CityEquityState stock)
+        {
+            string reason = stock.RetailValuationImpact < 0 ? "同业竞争压力" : "本地需求走强";
+            string impact = stock.RetailValuationImpact.ToString("+0.0%;-0.0%");
+            return $"玩家门店近 30 日{company.Industry}销售额 {Money.FromCents(stock.RetailSales30DaysCents)}。{reason}，估值参考 {impact}。";
+        }
+
+        public string StockRetailInfluenceSummary(string id) => StockState(id) is { } stock
+            && Math.Abs(stock.RetailValuationImpact) >= StockRetailNewsThreshold && CityInvestments.Get(id) is { } company
+            ? RetailStockInfluenceText(company, stock) : null;
+
         private void OpenStockDay(int day,long minute)
         {
             _stockMarket.IndexPreviousCloseCents=_stockMarket.IndexPriceCents;
             _stockMarket.IndexAvailableUnits=40000;
+            var retailSales = RecentRetailSales(day);
             foreach(var e in _cityEquities)
             {
                 var d=StockDefinition(e.Id);e.PreviousCloseCents=e.PriceCents;e.AvailableUnits=d.Liquidity;
@@ -203,11 +279,16 @@ namespace PCShopSell.Core.Session
                     e.QuarterProfitCents += e.YesterdayProfitCents;
                     long turnover = Math.Max(accounts.Revenue.Cents, accounts.Costs.Cents);
                     e.OperatingMargin = turnover > 0 ? e.YesterdayProfitCents / (double)turnover : 0;
-                    e.LastReason = e.YesterdayProfitCents >= 0 ? "所属门店经营净额改善报价" : "所属门店经营成本压低报价";
+                    var recent = CompanyAccounts(company, day - StockRetailSalesDays, day);
+                    var recentNet = recent.Revenue - recent.Costs;
+                    e.CompanyOperatingValueCents = CompanyOperatingValue(company, recentNet.Cents, d.TotalShares);
+                    e.LastReason = $"近 30 日营收 {recent.Revenue}，经营净额 {recentNet}，每股估值参考 {Money.FromCents(e.CompanyOperatingValueCents)}";
                     if (day % 7 == 0) AddStockNews(e.Id, minute, "经营周报：" + d.Name,
-                        $"实际门店营收 {accounts.Revenue}，经营净额 {accounts.Revenue - accounts.Costs}。");
+                        e.LastReason + "。");
                     continue;
                 }
+                retailSales.TryGetValue(d.Industry, out var industrySales);
+                UpdateRetailStockInfluence(e, d, industrySales, day, minute);
                 double baseline=d.RivalKind==null?d.DailyRevenueYuan:BrandRivalMonthlySales(d.RivalKind,day)/30d;
                 double audience=d.RivalKind==null?1:1+Math.Min(.15,(_kol.Rivals.FirstOrDefault(r=>r.Kind==d.RivalKind)?.Influence??0)*.0005);
                 e.YesterdayRevenueCents=(long)Math.Round(baseline*100*e.BusinessScale*StockIndustryFactor(d,day)*audience*_cityEquityRandom.Range(.94,1.06));
@@ -221,9 +302,40 @@ namespace PCShopSell.Core.Session
         }
         private static int StockEventSeed(ulong seed) => unchecked((int)(seed ^ (seed >> 32))) | 1;
 
+        public const string OpeningStoryStockId = "life_company";
+        private const string OpeningReportReadFlag = "stock:opening-report:read";
+        private bool HasOpeningStockReport => _stockMarket.OpeningReportAfterCents > 0;
+        public bool OpeningStockReportUnread => QuestLessonRead(BankLessonId) && HasOpeningStockReport && !Flags.Contains(OpeningReportReadFlag);
+        public string OpeningStockReportTitle => StockName(OpeningStoryStockId) + " · " + SoftwareServicesAnnouncement(StockCompanyChange.Returns).Headline;
+        public string OpeningStockReportDetail => SoftwareServicesAnnouncement(StockCompanyChange.Returns).Detail;
+        public string OpeningStockReportReaction => HasOpeningStockReport
+            ? $"公告前 {Money.FromCents(_stockMarket.OpeningReportBeforeCents)} → 公告后 {Money.FromCents(_stockMarket.OpeningReportAfterCents)}"
+            : null;
+
+        public void ReadOpeningStockReport()
+        {
+            if (HasOpeningStockReport) Flags.Add(OpeningReportReadFlag);
+        }
+
+        private void ScheduleOpeningStockReport()
+        {
+            if (HasOpeningStockReport || !QuestLessonRead(BankLessonId) || IsGameOver || StockState(OpeningStoryStockId) == null) return;
+            long now = Clock.Now.TotalMinutes;
+            if (_stockMarket.OpeningReportAt <= now && NextStockQuoteTime is GameTimestamp nextQuote)
+                _stockMarket.OpeningReportAt = nextQuote.TotalMinutes;
+        }
+
+        private void RestoreOpeningStockReport()
+        {
+            if (HasOpeningStockReport) return;
+            if (QuestLessonRead(BankLessonId)) ScheduleOpeningStockReport();
+            else _stockMarket.OpeningReportAt = 0;
+        }
+
         // The rumor and the future quote consult the same announcement schedule.
         private StockCompanyChange? ScheduledStockCompanyChange(string id, long minute)
         {
+            if (id == OpeningStoryStockId && minute == _stockMarket.OpeningReportAt) return StockCompanyChange.Returns;
             ulong key = unchecked((ulong)(uint)_stockMarket.CompanyEventSeed * 0x9E3779B97F4A7C15UL
                 ^ (ulong)minute * 0xBF58476D1CE4E5B9UL ^ (ulong)(uint)ConversationSeed(id) * 0x94D049BB133111EBUL);
             var eventRandom = new GameRandom(key);
@@ -290,21 +402,27 @@ namespace PCShopSell.Core.Session
         private double StockFundamentalDrift(CityEquityState equity, CityEquityDefinition company, int day)
         {
             double profitability = Math.Max(.35, Math.Min(1.6, .6 + equity.OperatingMargin / company.Margin * .4));
-            double fair = company.BaseCents * equity.BusinessScale * StockIndustryFactor(company, day) * profitability;
-            return Math.Max(-.025, Math.Min(.025, (fair / equity.PriceCents - 1) * .035));
+            double fair = company.BaseCents * equity.BusinessScale * StockIndustryFactor(company, day) * profitability
+                * (1 + equity.RetailValuationImpact);
+            return StockValueDrift(fair, equity.PriceCents);
         }
+
+        private static double StockValueDrift(double referenceCents, long priceCents) =>
+            Math.Clamp((referenceCents / priceCents - 1) * .035, -.025, .025);
 
         private void RepriceStocks(int day,long minute)
         {
             bool earlyMarket = day < StockEarlyMarketDays;
             double sentimentMultiplier = earlyMarket ? EarlyStockSentimentMultiplier : LaterStockSentimentMultiplier;
             double announcementMultiplier = earlyMarket ? EarlyStockAnnouncementMultiplier : LaterStockAnnouncementMultiplier;
+            double cycleDrift = StockCycleDrift(day);
             foreach(var e in _cityEquities)
             {
                 var d=StockDefinition(e.Id);
                 bool own = ListedCompanyOf(e.Id) != null;
                 // Gradual mean reversion plus public fundamentals and unpredictable market sentiment.
-                double shock = own ? Math.Max(-.03, Math.Min(.03, e.OperatingMargin * .04)) : StockFundamentalDrift(e, d, day);
+                double shock = !own ? StockFundamentalDrift(e, d, day) : e.CompanyOperatingValueCents > 0
+                    ? StockValueDrift(e.CompanyOperatingValueCents, e.PriceCents) : Math.Clamp(e.OperatingMargin * .04, -.03, .03);
                 if (!own && ScheduledStockCompanyChange(e.Id, minute) is StockCompanyChange change)
                 {
                     PublishStockCompanyChange(e, d, minute, change);
@@ -313,10 +431,18 @@ namespace PCShopSell.Core.Session
                 if (!own) e.OperatingMargin+=(d.Margin-e.OperatingMargin)*.005;
                 double volatility = d.Volatility * sentimentMultiplier;
                 shock+=_cityEquityRandom.Range(-volatility,volatility);
+                if (!own) shock += cycleDrift;
                 long next = (long)Math.Round(e.PriceCents * (1 + shock));
                 long maxMove = e.PreviousCloseCents * StockDailyLimitPercent / 100;
                 long dailyLimited = Math.Max(e.PreviousCloseCents - maxMove, Math.Min(e.PreviousCloseCents + maxMove, next));
+                long before = e.PriceCents;
                 e.PriceCents = Math.Max(100, Math.Min(1_000_000, dailyLimited));
+                if (e.Id == OpeningStoryStockId && minute == _stockMarket.OpeningReportAt)
+                {
+                    _stockMarket.OpeningReportBeforeCents = before;
+                    _stockMarket.OpeningReportAfterCents = e.PriceCents;
+                    Say("旧同事转来一条公告：云帆的核心项目延期了。点「通知」看看市场怎么反应。");
+                }
                 e.AvailableUnits=d.Liquidity;
                 e.Quotes=AppendStockQuote(e.Quotes,minute,e.PriceCents);
                 e.History=e.Quotes.Select(q=>q.PriceCents).ToArray();
@@ -328,7 +454,114 @@ namespace PCShopSell.Core.Session
             _stockMarket.IndexAvailableUnits=40000;
             _stockMarket.IndexQuotes=AppendStockQuote(_stockMarket.IndexQuotes,minute,_stockMarket.IndexPriceCents);
             _cityFundHistory=_stockMarket.IndexQuotes.Select(q=>q.PriceCents).ToArray();
-            if(minute%1440==StockSlots[StockSlots.Length-1])AnnounceMarketMood(day,minute);
+            if (minute % 1440 == StockSlots[StockSlots.Length - 1] && !UpdateStockCycle(day, minute))
+                AnnounceMarketMood(day, minute);
+        }
+
+        private const int StockCycleEarliestDays = 90;
+        private const int StockCycleTargetDays = 120;
+        private const int StockCycleClose = 960;
+        private const double StockForecastReliability = .70;
+
+        private double StockCycleDrift(int day)
+        {
+            var cycle = _stockMarket.Cycle;
+            if (cycle == null || day <= cycle.ForecastDay || cycle.RemainingDays <= 0 || cycle.TradingDays <= 0) return 0;
+            double elapsed = (cycle.TradingDays - cycle.RemainingDays + .5) / cycle.TradingDays;
+            return cycle.MarketDirection * (.010 + .007 * Math.Sin(Math.PI * elapsed));
+        }
+
+        private bool UpdateStockCycle(int day, long minute)
+        {
+            var cycle = _stockMarket.Cycle;
+            if (cycle != null && cycle.RemainingDays > 0)
+            {
+                if (day > cycle.ForecastDay && --cycle.RemainingDays == 0)
+                {
+                    var sample = _cityEquities.Where(stock => ListedCompanyOf(stock.Id) == null).ToArray();
+                    if (sample.Length > 0 && cycle.ReferencePrice > 0)
+                    {
+                        double move = sample.Average(stock => (double)stock.PriceCents) / cycle.ReferencePrice - 1;
+                        string actual = move > .00005 ? "上涨" : move < -.00005 ? "下跌" : "基本持平";
+                        string verdict = Math.Sign(move) == cycle.ForecastDirection && Math.Abs(move) > .00005
+                            ? "与预警方向一致。" : "预警方向未兑现。";
+                        AddStockNews(null, minute, "市场波段复盘",
+                            $"样本股均价{actual} {Math.Abs(move):P1}。{verdict}");
+                    }
+                }
+                return true;
+            }
+
+            int sinceForecast = day - (cycle?.ForecastDay ?? 0);
+            if (FirstChapterTrial || sinceForecast < StockCycleEarliestDays || !(HasVisitedBank || HasApp(PhoneApps.Securities)))
+                return false;
+            var stocks = _cityEquities.Where(stock => ListedCompanyOf(stock.Id) == null).ToArray();
+            if (stocks.Length == 0) return false;
+            int up = 0, down = 0;
+            foreach (var stock in stocks)
+            {
+                int streak = StockClosingStreak(stock);
+                if (streak > 0) up++;
+                if (streak < 0) down++;
+            }
+            bool clustered = Math.Max(up, down) >= Math.Min(stocks.Length, Math.Max(3, (stocks.Length + 2) / 3)) && up != down;
+            if (!clustered && sinceForecast < StockCycleTargetDays) return false;
+
+            int direction = clustered ? Math.Sign(up - down)
+                : stocks.Sum(stock => stock.PriceCents / (double)Math.Max(1, stock.PreviousCloseCents) - 1) >= 0 ? 1 : -1;
+            var forecastRandom = new GameRandom(unchecked((ulong)(uint)_stockMarket.CompanyEventSeed
+                ^ ((ulong)day + 1) * 0x9E3779B97F4A7C15UL));
+            int span = forecastRandom.Next(5, 11);
+            _stockMarket.Cycle = new StockMarketCycle
+            {
+                ForecastDay = day, ForecastDirection = direction,
+                MarketDirection = forecastRandom.Chance(StockForecastReliability) ? direction : -direction,
+                TradingDays = span, RemainingDays = span,
+                ReferencePrice = stocks.Average(stock => (double)stock.PriceCents)
+            };
+            bool rise = direction > 0;
+            string headline = rise ? "市场预警 · 可能走强" : "市场预警 · 可能走弱";
+            string context = clustered
+                ? $"有 {Math.Max(up, down)} 只样本股已连续至少两个交易日同向收盘。"
+                : "市场波动加大，近期资金动向已有变化。";
+            AddStockNews(null, minute, headline,
+                context + $"分析师预计未来 {span} 个交易日可能出现一轮{(rise ? "上涨" : "下跌")}。预测仍有变数。", direction);
+            return true;
+        }
+
+        private void PresentPendingStockForecast()
+        {
+            var cycle = _stockMarket.Cycle;
+            if (cycle == null || cycle.ForecastAnnounced || cycle.RemainingDays <= 0 || StockCycleForecast == null
+                || IsTimeAdvancing || _sleeping || IsWorking || CityActivityExclusive || BrandExpoExclusive || IsGameOver) return;
+            cycle.ForecastAnnounced = true;
+            bool rise = cycle.ForecastDirection > 0;
+            string direction = rise ? "走强" : "走弱";
+            AudioCue?.Invoke(rise ? SessionAudioCue.StockRally : SessionAudioCue.StockDrop);
+            SayEventCg($"股市预警 · 未来一至两周可能{direction}。可在证券新闻查看。",
+                new EventCgFrame(rise ? "event_stock_surge" : "event_stock_crash"));
+            StockCycleForecast.Invoke(cycle.ForecastDirection);
+        }
+
+        private static int StockClosingStreak(CityEquityState stock)
+        {
+            int seen = 0;
+            long latest = 0, middle = 0;
+            for (int i = stock.Quotes.Length - 1; i >= 0; i--)
+            {
+                var quote = stock.Quotes[i];
+                if (quote.Minute % 1440 != StockCycleClose) continue;
+                if (++seen == 1) latest = quote.PriceCents;
+                else if (seen == 2) middle = quote.PriceCents;
+                else
+                {
+                    long first = quote.PriceCents;
+                    if (latest > middle && middle > first && latest >= first * 1.05) return 1;
+                    if (latest < middle && middle < first && latest <= first * .95) return -1;
+                    break;
+                }
+            }
+            return 0;
         }
         private const double MarketMoodThreshold=.05;
         private const int MarketMoodCooldownDays=3;
@@ -424,17 +657,14 @@ namespace PCShopSell.Core.Session
             if(e.ShortUnits<=0)return;
             if(StockMarginRatio(e.Id)<=StockMaintenanceRatio)CloseStockShort(e,e.ShortUnits,true,minute);
         }
-        public string SecuritiesAccessBlocker => AtBank ? BankBlocker() : AppBlocker(PhoneApps.Securities);
+        public string SecuritiesAccessBlocker => AtBank && !HasApp(PhoneApps.Securities)
+            ? BankBlocker() : AppBlocker(PhoneApps.Securities);
 
         private static readonly Money StockShortUnlockBalance = Money.FromYuan(1_000_000);
 
-        public string StockOpeningProgressBlocker(bool shortMode, Func<string, FormattableString, string> render = null)
-        {
-            FormattableString reason = shortMode
-                ? Ledger.PeakBalance >= StockShortUnlockBalance ? null : (FormattableString)$"可用现金达 {StockShortUnlockBalance} 解锁做空"
-                : BankPlace == null || HasVisitedBank ? null : (FormattableString)$"先到{BankPlace.Name}一次，即可买入";
-            return reason == null ? null : render == null ? reason.ToString() : render(reason.ToString(), reason);
-        }
+        public string StockShortOpeningBlocker(Func<string, FormattableString, string> render = null) =>
+            Ledger.PeakBalance >= StockShortUnlockBalance ? null
+            : PresentText(render, (FormattableString)$"可用现金达 {StockShortUnlockBalance} 解锁做空");
 
         public string StockTradeBlocker(string id,long units,string action) =>
             StockTradeBlocker(id,units,action,checkCash:true);
@@ -448,9 +678,8 @@ namespace PCShopSell.Core.Session
             if(!StockMarketOpen)return "周末休市，周一至周五全天可交易";
             if(units<=0||units>StockOrderLimit)return "数量须为1—1,000,000的整数";
             if(action!="buy"&&action!="sell"&&action!="short"&&action!="cover")return "未知交易类型";
-            if (id != "hardware" && (action == "buy" || action == "short")
-                && StockOpeningProgressBlocker(action == "short") is string progressBlocker)
-                return progressBlocker;
+            if (id != "hardware" && action == "short" && StockShortOpeningBlocker() is string shortBlocker)
+                return shortBlocker;
             if(id!="hardware"&&(action=="buy"||action=="sell"))
             {string source=PublicShareTradeBlocker(id,units,action=="buy");if(source!=null)return source;}
             if (ListedCompanyOf(id) != null)

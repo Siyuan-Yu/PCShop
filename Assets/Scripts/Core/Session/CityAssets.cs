@@ -36,6 +36,8 @@ namespace PCShopSell.Core.Session
         public long[] History;
         public long PreviousCloseCents, AvailableUnits, ShortUnits, ShortBasisCents, ShortMarginCents, ShortCollateralCents, ShortRealizedCents;
         public long YesterdayRevenueCents, YesterdayProfitCents, QuarterProfitCents, LastDividendCents;
+        public long RetailSales30DaysCents, CompanyOperatingValueCents;
+        public double RetailValuationImpact;
         public double BusinessScale = 1, OperatingMargin;
         public bool Watched;
         public StockQuote[] Quotes = Array.Empty<StockQuote>();
@@ -45,6 +47,8 @@ namespace PCShopSell.Core.Session
             PreviousCloseCents=PreviousCloseCents,AvailableUnits=AvailableUnits,ShortUnits=ShortUnits,ShortBasisCents=ShortBasisCents,
             ShortMarginCents=ShortMarginCents,ShortCollateralCents=ShortCollateralCents,ShortRealizedCents=ShortRealizedCents,
             YesterdayRevenueCents=YesterdayRevenueCents,YesterdayProfitCents=YesterdayProfitCents,QuarterProfitCents=QuarterProfitCents,
+            RetailSales30DaysCents = RetailSales30DaysCents, RetailValuationImpact = RetailValuationImpact,
+            CompanyOperatingValueCents = CompanyOperatingValueCents,
             LastDividendCents=LastDividendCents,BusinessScale=BusinessScale,OperatingMargin=OperatingMargin,Watched=Watched,
             Quotes=Array.ConvertAll(Quotes??Array.Empty<StockQuote>(),q=>q.Copy()),LastReason=LastReason };
     }
@@ -86,6 +90,16 @@ namespace PCShopSell.Core.Session
             for (int i = 0; i < All.Length; i++) All[i].TotalShares = shares[i];
         }
         public static CityEquityDefinition Get(string id) => Array.Find(All, x => x.Id == id);
+        public static string RetailIndustry(string kind) => kind switch
+        {
+            "computer" => "硬件",
+            "models" or "model" => "文创",
+            "clothing" => "服装",
+            "restaurant" or "food" or "produce" => "餐饮",
+            "pet" => "宠物",
+            "flowers" or "secondhand" => "零售",
+            _ => null
+        };
         public static Money Fee(Money gross, bool hardware = false) => Money.FromCents(Math.Max(1,
             checked((gross.Cents * (hardware ? 5 : 2) + 999) / 1000)));
     }

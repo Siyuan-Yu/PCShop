@@ -84,7 +84,9 @@ namespace PCShopSell.Game.UI
             finally { _stockHost = null; _stockEmbedded = false; }
         }
 
-        public void OpenCityInvestments()
+        public void OpenCityInvestments() => OpenCityInvestments(null);
+
+        private void OpenCityInvestments(string focusStock)
         {
             string blocker = S.AppBlocker(PhoneApps.Securities);
             if (blocker != null) { Toast(blocker); return; }
@@ -92,6 +94,7 @@ namespace PCShopSell.Game.UI
             EnsureStockSessionState();
             // 仅在主动进入应用时清空，界面刷新及本次浏览期间切页保留当前操作。
             ResetStockOrderDrafts();
+            if (focusStock != null) SelectStockForStory(focusStock);
             ClosePhone();
             if (_stockWindow != null && !_stockWindow.Closed)
             {
@@ -113,7 +116,9 @@ namespace PCShopSell.Game.UI
             };
         }
 
-        private void OpenBankSecurities()
+        private void OpenBankSecurities() => OpenBankSecurities(null);
+
+        private void OpenBankSecurities(string focusStock)
         {
             string blocker = S.BankBlocker();
             if (blocker != null) { Toast(blocker); return; }
@@ -126,6 +131,7 @@ namespace PCShopSell.Game.UI
                 _stockLotStep = 0;
                 _bankWindow?.RequestRebuild();
             }
+            if (focusStock != null) SelectStockForStory(focusStock);
             _stockAtBank = true;
             if (_stockWindow != null && !_stockWindow.Closed)
             {
@@ -144,6 +150,48 @@ namespace PCShopSell.Game.UI
                 _stockAtBank = false;
                 if (_workbenchTab == 2) _homeWorkbench?.RequestRebuild();
             };
+        }
+
+        private void SelectStockForStory(string stockId)
+        {
+            _stockPage = StockPage.Exchange;
+            _stockShortMode = _stockWatchOnly = _stockCompanyDetails = false;
+            _stockExpanded = stockId;
+            _stockTradeFeedback = null;
+        }
+
+        private void BuildOpeningStockReportLink(Transform parent, Window notice)
+        {
+            var card = BrandCard(parent, "");
+            Line(card, "旧同事转来的公告", 19, Ui.Accent);
+            Para(card, S.OpeningStockReportTitle, 17);
+            Ui.Size(Ui.Button(card, "看看市场反应", () =>
+            {
+                notice.Close();
+                OpenOpeningStockReport();
+            }, 17, Ui.ButtonHot), -1, 40);
+        }
+
+        private void OpenOpeningStockReport()
+        {
+            OpenWindow("旧同事转来的公告", 660, 320, w =>
+            {
+                S.ReadOpeningStockReport();
+                Line(w.Content, S.OpeningStockReportTitle, 22, Ui.Accent);
+                Para(w.Content, S.OpeningStockReportDetail, 18);
+                Line(w.Content, S.OpeningStockReportReaction, 19);
+                if (S.AppBlocker(PhoneApps.Securities) == null || S.AtBank && S.BankBlocker() == null)
+                    Ui.Size(Ui.Button(w.Content, "看云帆行情", () => { w.Close(); OpenOpeningStoryStock(); }, 18, Ui.ButtonHot), -1, 44);
+                else if (S.BankPlace is { } bank && !S.AtBank)
+                    Ui.Size(Ui.Button(w.Content, "到旧塔支行看行情", () => { CloseAllWindows(); _ctrl.GoToPlace(bank); }, 18, Ui.ButtonHot), -1, 44);
+            });
+        }
+
+        private void OpenOpeningStoryStock()
+        {
+            if (S.AtBank && S.BankBlocker() == null)
+                OpenBankSecurities(GameSession.OpeningStoryStockId);
+            else OpenCityInvestments(GameSession.OpeningStoryStockId);
         }
 
         private string StockTitle(string id) => GameText.Translate(id == "hardware" ? "硬件景气指数" : S.StockDefinition(id)?.Name ?? id);
@@ -273,7 +321,7 @@ namespace PCShopSell.Game.UI
                 w.CloseButton = StockButton(bar, "×", w.Close, 25, Ui.ChromeButton, Plate.History, 1622, 12, 41, 41);
             }
             else StockButton(bar, "×", () => ReturnFromWorkbenchInvestment(w), 25, Ui.ChromeButton,
-                Plate.History, 1622, 12, 41, 41).Tip("返回居家工作台");
+                Plate.History, 1622, 12, 41, 41).Tip("返回居家工作台").name = "StockBackToWorkbench";
         }
 
         private static void StockFlex(Component component, float height)
@@ -404,7 +452,8 @@ namespace PCShopSell.Game.UI
                 bool ready = quote.Blocker == null;
                 string emptyStatus = candidate != null && guideStock == null
                     ? $"现金不足，最便宜的可交易股票 1 股需 {oneShareCost}（含手续费）"
-                    : S.StockOpeningProgressBlocker(shortMode, GameText.Render) ?? GameText.Translate(S.StockMarketOpen ? "暂无待成交订单" : S.StockTradingStatus);
+                    : (shortMode ? S.StockShortOpeningBlocker(GameText.Render) : null)
+                        ?? GameText.Translate(S.StockMarketOpen ? "暂无待成交订单" : S.StockTradingStatus);
                 status.text = _stockTradeFeedback ?? (draft.Count == 0 ? emptyStatus
                     : ready ? StockOrderSummary(draft, shortMode) : GameText.Translate(quote.Blocker));
                 status.color = _stockTradeFeedback != null ? (_stockTradeFailed ? Ui.ChromeWarn : Ui.ChromeGood)
@@ -513,7 +562,7 @@ namespace PCShopSell.Game.UI
             {
                 bool chosen = mode;
                 bool active = mode == shortMode;
-                bool enabled = !mode || S.StockOpeningProgressBlocker(true) == null || shortMode || S.CityEquities.Any(c => StockHeld(c.Id, true) > 0);
+                bool enabled = !mode || S.StockShortOpeningBlocker() == null || shortMode || S.CityEquities.Any(c => StockHeld(c.Id, true) > 0);
                 var button = StockButton(table, mode ? "做空" : "普通买卖", () =>
                 {
                     if (_stockShortMode == chosen) return;
@@ -522,7 +571,7 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, 17, Ui.SelectedButton(active), active ? Plate.Selected : Plate.Paper,
                     mode ? 760 : 637, 9, mode ? 97 : 114, 40, enabled);
-                if (!enabled) button.Tip(() => S.StockOpeningProgressBlocker(true, GameText.Render));
+                if (!enabled) button.Tip(() => S.StockShortOpeningBlocker(GameText.Render));
                 button.name = "StockMode_" + (mode ? "short" : "spot");
             }
             StockButton(table, "只看自选", () => { _stockWatchOnly = !_stockWatchOnly; w.Rebuild(); }, 17,
@@ -581,7 +630,7 @@ namespace PCShopSell.Game.UI
         private long StockHeld(string id, bool shortMode) =>
             shortMode ? S.StockState(id)?.ShortUnits ?? 0 : S.CityInvestmentUnits(id);
 
-        private bool CanOpenStockPosition(string id, bool shortMode) => id != "hardware" && S.StockOpeningProgressBlocker(shortMode) == null
+        private bool CanOpenStockPosition(string id, bool shortMode) => id != "hardware" && (!shortMode || S.StockShortOpeningBlocker() == null)
             && StockHeld(id, !shortMode) == 0;
 
         private void SetStockDraft(string id, bool shortMode, long units)
@@ -757,6 +806,9 @@ namespace PCShopSell.Game.UI
                 StockMetric(fundamentals, "昨日营收", revenue);
                 StockMetric(fundamentals, "最近每股分红", Money.FromCents(stock?.LastDividendCents ?? 0).ToString());
                 StockMetric(fundamentals, "我的持股比例", StockRatioText(S.StockOwnershipRatio(id)));
+                string outlook = S.StockRetailInfluenceSummary(id);
+                if (outlook == null && stock?.CompanyOperatingValueCents > 0) outlook = stock.LastReason;
+                if (outlook != null) StockText(info, outlook, 17, Ui.ChromeDim);
                 BuildStockShareOverview(info, id, blocker);
             }
             else
@@ -899,7 +951,8 @@ namespace PCShopSell.Game.UI
             Ui.VList(inbox, 7, 10);
             Ui.VList(detail, 7, 10);
             var news = S.StockNewsItems.Reverse().ToArray();
-            var filters = new[] { (string)null }.Concat(news.Select(item => item.StockId).Distinct()).ToArray();
+            var filters = new[] { (string)null }.Concat(news.Select(item => item.StockId)
+                .Where(id => !string.IsNullOrEmpty(id)).Distinct()).ToArray();
             int filter = Mathf.Max(0, Array.IndexOf(filters, _stockNewsFilter));
             var heading = Ui.Row(inbox, 42, 6);
             StockFlex(Bold(Ui.Label(heading, GameText.Translate("市场新闻"), 21)), 42);
@@ -928,7 +981,10 @@ namespace PCShopSell.Game.UI
             var article = _stockSelectedNews;
             Line(detail, GameText.Translate(article.Headline), 22, Ui.Accent);
             StockText(detail, LocalizedStockTimestamp(new GameTimestamp(article.Minute)), 15, Ui.Dim);
+            if (article.ForecastDirection != 0)
+                BuildEventCg(detail, new EventCgFrame(article.ForecastDirection > 0 ? "event_stock_surge" : "event_stock_crash"), 200);
             StockText(detail, article.Detail, 17);
+            if (string.IsNullOrEmpty(article.StockId)) return;
             var ticker = Ui.Row(detail, 42, 8);
             ticker.gameObject.AddComponent<Image>().color = Ui.ChromeButton;
             ticker.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(8, 6, 0, 0);
@@ -943,6 +999,28 @@ namespace PCShopSell.Game.UI
                 w.Rebuild();
                 RevealStock(w, id);
             }, 16), 133, 34);
+        }
+
+        internal void ShowStockCycleEffect(int direction)
+        {
+            if (!CanAnimateUi) return;
+            Color tint = direction > 0 ? new Color32(61, 159, 121, 255) : new Color32(171, 65, 57, 255);
+            var effect = Ui.Panel(_tipCanvas.transform, "StockCycleEffect", tint);
+            effect.rectTransform.Fill();
+            effect.raycastTarget = false;
+            var opacity = effect.gameObject.AddComponent<CanvasGroup>();
+            opacity.blocksRaycasts = opacity.interactable = false;
+            AddEdge(0);
+            AddEdge(1);
+            UiFx.Run(effect, 1.8f, progress => opacity.alpha = .13f * Mathf.Sin(progress * Mathf.PI),
+                done: () => Kill.It(effect.gameObject));
+
+            void AddEdge(float y)
+            {
+                var edge = Ui.Panel(effect.transform, "StockCycleEdge", tint);
+                edge.raycastTarget = false;
+                edge.rectTransform.Anchor(0, y, 1, y, 0, y == 0 ? 0 : -6, 0, y == 0 ? -6 : 0);
+            }
         }
     }
 }

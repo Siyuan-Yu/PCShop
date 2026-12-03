@@ -16,7 +16,22 @@ namespace PCShopSell.Core.Session
         public double Energy { get => _energy; set { _energy = Math.Max(0, Math.Min(MaxEnergy, value)); EnergyChanged?.Invoke(); } }
         public const double EnergyConsumptionMultiplier=.8;
         public void SpendEnergy(double amount) { if(amount>0)Energy=Math.Max(0,Energy-amount*EnergyConsumptionMultiplier); }
-        public double Health = 100;
+        private double _health = 100;
+        public double DietHealthLoss { get; private set; }
+        public double MaxHealth => 100 - DietHealthLoss;
+        public double Health { get => _health; set => _health = Math.Max(0, Math.Min(MaxHealth, value)); }
+
+        internal void ApplyDeliveryHealth(int change)
+        {
+            if (change < 0) DietHealthLoss = Math.Min(100, DietHealthLoss - change);
+            Health += change;
+        }
+
+        internal void RestoreDietHealthLoss(double loss)
+        {
+            DietHealthLoss = Math.Max(0, Math.Min(100, loss));
+            Health = _health;
+        }
         public const double HighStressThreshold = 70;
         public const double TiredEnergyThreshold = 25;
         public double Stress { get; private set; }
@@ -40,6 +55,7 @@ namespace PCShopSell.Core.Session
     {
         public static readonly Money HospitalPerDay = Money.FromYuan(200);
         public const int HospitalDays = 1;
+        public const int HospitalHealthThreshold = 15;
         public const string HospitalBusiness = "医院";
         public static readonly Money OutpatientFee = Money.FromYuan(150);
         public const int OutpatientMinutes = 60;
@@ -61,8 +77,8 @@ namespace PCShopSell.Core.Session
             RecoverAt(hospital, OutpatientMinutes, () =>
             {
                 _fluIllUntil = 0;
-                Player.Health = Math.Min(100, Player.Health + OutpatientHealthRecovery);
-                Show("门诊结束", $"已支付门诊费 {OutpatientFee}，用时 {OutpatientMinutes} 分钟。当前健康 {Player.Health:0.#}/100。");
+                Player.Health += OutpatientHealthRecovery;
+                Show("门诊结束", $"已支付门诊费 {OutpatientFee}，用时 {OutpatientMinutes} 分钟。当前健康 {Player.Health:0.#}/{Player.MaxHealth:0.#}。");
             });
             return true;
         }
@@ -251,8 +267,7 @@ namespace PCShopSell.Core.Session
 
             if (p.Hunger <= 0) p.Health -= 3 * h;
             if (p.Energy <= 0) p.Health -= 2 * h;
-            if (p.Hunger > 30 && p.Energy > 0) p.Health = Math.Min(100, p.Health + 0.5 * h);
-            p.Health = Math.Max(0, p.Health);
+            if (p.Hunger > 30 && p.Energy > 0) p.Health += 0.5 * h;
         }
 
         private void MoveForCare(Place place)
@@ -291,16 +306,20 @@ namespace PCShopSell.Core.Session
         {
             var hospital = NearbyHospital();
             bool covered = HasHospitalCoverage;
+            bool dietDamage = Player.DietHealthLoss > 0;
             RecoverAt(hospital, HospitalDays * GameTimestamp.MinutesPerDay - Clock.MinuteOfDay + WakeUpMinute, () =>
             {
                 Money bill = HospitalPerDay * HospitalDays;
                 var medicalCharge = Ledger.ForceDebit(Clock.Today, "医疗", bill, (hospital?.Name ?? "") + "住院");
                 var reimbursed = ReimburseEventHospital(medicalCharge, covered);
+                Player.RestoreDietHealthLoss(0);
                 Player.Health = 80;
                 Player.Hunger = 70;
                 Player.Energy = Player.MaxEnergy;
                 Player.SleepDebt = 0;
-                Show("住院了", $"长期挨饿、透支，你病倒了。住院 {HospitalDays} 天，医药费 {medicalCharge.Amount}。"
+                string reason = dietDamage ? "身体状况恶化，你病倒了。" : "长期挨饿、透支，你病倒了。";
+                Show("住院了", reason + $"住院 {HospitalDays} 天，医药费 {medicalCharge.Amount}。"
+                    + (dietDamage ? "健康上限已恢复至 100。" : "")
                     + (reimbursed.IsPositive ? $"保险已报销 +{reimbursed}，自付 {bill - reimbursed}。" : "")
                     + (hospital == null ? "" : $"你现在在{hospital.Name}门口。"));
             });

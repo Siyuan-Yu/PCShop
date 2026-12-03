@@ -16,11 +16,12 @@ namespace PCShopSell.Core.Session
             public readonly string Industry, Subject, Source, Horizon;
             public readonly double Pressure;
             public readonly int Priority;
-            public readonly bool Stock;
+            public readonly string StockId;
+            public bool Stock => StockId != null;
             public readonly PartCategory? Category;
 
             public MarketLead(string industry, string subject, string source, double pressure, int priority = 1,
-                string horizon = "接下来几天", bool stock = false, PartCategory? category = null)
+                string horizon = "接下来几天", string stockId = null, PartCategory? category = null)
             {
                 Industry = industry;
                 Subject = subject;
@@ -28,13 +29,13 @@ namespace PCShopSell.Core.Session
                 Pressure = pressure;
                 Priority = priority;
                 Horizon = horizon;
-                Stock = stock;
+                StockId = stockId;
                 Category = category;
             }
         }
 
         public string ExchangeMarketTalk(string id, bool remote = false, Place workplaceHint = null,
-            Func<string, string> emphasize = null)
+            Func<string, string> emphasize = null, string stockFocus = null)
         {
             if (IsGameOver) return "现在不能交谈。";
             if (remote && RemoteConversationBlocker(id) is string blocker) return blocker;
@@ -63,7 +64,9 @@ namespace PCShopSell.Core.Session
                 return 0;
             }
 
-            var leads = MarketConversationLeads(day).Concat(StockConversationLeads(day)).ToArray();
+            var stockLeads = StockConversationLeads(day);
+            var leads = (stockFocus == null ? MarketConversationLeads(day).Concat(stockLeads)
+                : stockLeads.Where(lead => lead.StockId == stockFocus)).ToArray();
             var familiar = leads.Where(lead => Affinity(lead) > 0).ToArray();
             var pool = leads;
             if (familiar.Length > 0)
@@ -72,7 +75,11 @@ namespace PCShopSell.Core.Session
             var ranked = pool.OrderByDescending(lead => Affinity(lead)).ThenByDescending(lead => lead.Priority)
                 .ThenByDescending(lead => Math.Abs(lead.Pressure)).Take(3).ToArray();
             if (ranked.Length == 0)
+            {
+                if (stockFocus != null)
+                    return $"{StockName(stockFocus)}这两天没传出新消息。有人说股价已经消化了之前的消息，也有人还在等公司下一份公告。";
                 return "这两天没听到谁准备改报价，也没摸清后面会怎么走。";
+            }
 
             var signal = talkRandom.Pick(ranked);
             int connection = Affinity(signal);
@@ -216,14 +223,14 @@ namespace PCShopSell.Core.Session
                 }
                 if (change is StockCompanyChange scheduled)
                     yield return new MarketLead(company.Industry, subject, StockRumorSource(company, scheduled),
-                        StockAnnouncementShock(scheduled), 4, "接下来几个交易日", stock: true);
+                        StockAnnouncementShock(scheduled), 4, "接下来几个交易日", stockId: company.Id);
                 else
                 {
                     double pressure = StockFundamentalDrift(equity, company, (int)(nextQuotes[0] / 1440));
                     if (Math.Abs(pressure) < .003) continue;
                     string source = pressure > 0 ? $"有人按{company.Name}的经营情况重算了一遍，觉得后面能赚的钱可能比现在的股价反映的多"
                         : $"有人在重新算{company.Name}的经营账，说现在的股价对后续利润估得有点乐观";
-                    yield return new MarketLead(company.Industry, subject, source, pressure, 1, "接下来几个交易日", stock: true);
+                    yield return new MarketLead(company.Industry, subject, source, pressure, 1, "接下来几个交易日", stockId: company.Id);
                 }
             }
         }
@@ -246,11 +253,7 @@ namespace PCShopSell.Core.Session
 
         private static string ConversationMarketIndustry(Place workplace, string shopKind, string role, bool tipster)
         {
-            string shopIndustry = shopKind switch
-            {
-                "computer" => "硬件", "clothing" => "服装", "models" or "model" => "文创",
-                "pet" => "宠物", "restaurant" or "food" or "produce" => "餐饮", "flowers" or "secondhand" => "零售", _ => null
-            };
+            string shopIndustry = CityInvestments.RetailIndustry(shopKind);
             if (shopIndustry != null) return shopIndustry;
             if (CityInvestments.Get(workplace?.Id) is CityEquityDefinition listedCompany) return listedCompany.Industry;
             if (tipster || workplace?.Kind == PlaceKind.Wholesaler) return "硬件";

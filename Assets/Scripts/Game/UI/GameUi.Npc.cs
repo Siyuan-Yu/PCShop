@@ -654,6 +654,8 @@ namespace PCShopSell.Game.UI
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;
+            if (!remote && firstReply == null && S.HasBarStockConversation(personId))
+                firstReply = "来，坐会儿。刚才也有客人在聊云帆，我听到几种说法。";
             var dialogue = OpenDialogue(personId, name, role + (remote ? " · 电话" : ""), greeting, ctx =>
             {
                 var options = new List<TalkOpt>();
@@ -761,8 +763,21 @@ namespace PCShopSell.Game.UI
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
-                options.Add(new TalkOpt { Label = "交流物价", Blocker = canTalk ? null : "对方已离开",
-                    Act = () => Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text))) });
+                bool barStock = near && S.HasBarStockConversation(personId);
+                options.Add(new TalkOpt { Label = "交流物价", Hot = barStock, Blocker = canTalk ? null : "对方已离开", Act = () =>
+                {
+                    string lead = barStock ? S.HearBarStockLead(personId, text => Ui.Emphasize(text)) : null;
+                    if (lead == null)
+                    {
+                        Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text)));
+                        return;
+                    }
+                    _upcomingScheduleDirty = true;
+                    if (S.AppBlocker(PhoneApps.Securities) != null) { Reply(lead); return; }
+                    ctx.Show(lead,
+                        new TalkOpt { Label = "看云帆行情", Act = () => { ctx.W.Close(); OpenOpeningStoryStock(); } },
+                        new TalkOpt { Label = "继续聊天", Act = () => Reply(lead) });
+                } });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
                 {
                     discussingPeople = true;

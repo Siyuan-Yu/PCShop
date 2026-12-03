@@ -114,7 +114,7 @@ namespace PCShopSell.Tests
         public void PublicStockTradingWorksBeforeParkWhileGovernanceIsLocked(int tier)
         {
             using var s=Ready(tier);var g=s.GovernanceOf("rival_pc");var cash=s.Ledger.Balance;
-            StringAssert.Contains("公园", s.CompanyGovernanceGate);
+            StringAssert.Contains("林荫里", s.CompanyGovernanceGate);
             Assert.False(s.TradeCompanyBlock(g.Ticker,"founder:rival_pc",10,true));
             Assert.False(s.ProposeCompanyResolution(g.Ticker,CompanyResolutionKind.Director,0));
             Assert.AreEqual(cash,s.Ledger.Balance);

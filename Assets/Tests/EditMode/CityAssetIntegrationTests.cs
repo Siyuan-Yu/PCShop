@@ -23,6 +23,40 @@ namespace PCShopSell.Tests
         }
         private static GameSession Reload(GameSession s) => GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
 
+        [Test]
+        public void StockForecastSurvivesReloadAndCountsTradingDaysOnly()
+        {
+            using var s = Make();
+            s.SetSmartphone(true);
+            // 星期五收盘，已满足最迟预警时间。只从收盘前一分钟推进。
+            var friday = new GameDate(123);
+            Assert.That(friday.Weekday, Is.EqualTo(GameWeekday.Friday));
+            s.Clock.Restore(friday, 16 * 60 - 1);
+            var initial = s.CreateSave();
+            initial.stockMarket.LastMinute = s.Clock.Now.TotalMinutes;
+            using var beforeClose = GameSession.Load(s.City, initial);
+            int forecasts = 0;
+            beforeClose.StockCycleForecast += _ => forecasts++;
+            beforeClose.Clock.Restore(friday, 16 * 60);
+            beforeClose.TickCityAssets();
+            var forecast = beforeClose.CreateSave().stockMarket.Cycle;
+            Assert.That(forecast, Is.Not.Null);
+            Assert.That(forecast.TradingDays, Is.InRange(5, 10));
+            Assert.That(forecast.RemainingDays, Is.EqualTo(forecast.TradingDays));
+            Assert.That(forecasts, Is.EqualTo(1));
+
+            using var restored = Reload(beforeClose);
+            restored.StockCycleForecast += _ => forecasts++;
+            restored.Clock.Restore(friday.AddDays(2), 16 * 60);
+            restored.TickCityAssets();
+            Assert.That(restored.CreateSave().stockMarket.Cycle.RemainingDays, Is.EqualTo(forecast.TradingDays));
+            restored.Clock.Restore(friday.AddDays(3), 16 * 60);
+            restored.TickCityAssets();
+            Assert.That(restored.CreateSave().stockMarket.Cycle.RemainingDays, Is.EqualTo(forecast.TradingDays - 1));
+            Assert.That(restored.StockNewsItems.Count(news => news.ForecastDirection != 0), Is.EqualTo(1));
+            Assert.That(forecasts, Is.EqualTo(1));
+        }
+
         [Test] public void LeaseConversionKeepsOperatingInstanceAndChargesExactPreviewOnce()
         {
             using (var s = Make())

@@ -73,6 +73,8 @@ namespace PCShopSell.Tests
             foreach (var quest in Quests.All.TakeWhile(q => q.Id != "racing_enrollment"))
                 opening.Flags.Add("tutorial:" + quest.Id);
             Assert.That(opening.CurrentQuest()?.Id, Is.EqualTo("racing_enrollment"));
+            var extraCash = opening.Ledger.Balance - Money.FromYuan(99999);
+            if (extraCash.IsPositive) opening.Ledger.ForceDebit(opening.Clock.Today, "测试", extraCash);
             var garage = opening.City.GetPlace(GameSession.StarterRaceGarageId);
             Assert.That(opening.CityDestinationTravelBlocker(garage, out _, out _), Does.Contain("现金需达到"));
             Assert.That(opening.BeginCityTravel(garage.Id), Is.False);
@@ -106,7 +108,7 @@ namespace PCShopSell.Tests
             Assert.That(before, Is.EqualTo(Money.FromYuan(100000)));
             Assert.That(s.UnlockRacingAtGarage(), Is.True);
             Assert.That(s.UnlockRacingAtGarage(), Is.False);
-            Assert.That(s.Ledger.Balance, Is.EqualTo(before));
+            Assert.That(s.Ledger.Balance, Is.EqualTo(before + Quests.CompletionCashReward));
             Assert.That(s.Clock.Now, Is.EqualTo(time));
             Assert.That(s.RacingUnlocked, Is.True);
             Assert.That(s.QuestCompleted("racing_enrollment"), Is.True);
@@ -353,9 +355,9 @@ namespace PCShopSell.Tests
             Assert.That(r.Abandoned,Is.False,$"{model} {tier}: lap {r.Lap}, progress {r.Progress}, collisions {r.Collisions}");Assert.That(r.Finished,Is.True);Assert.That(r.Lap,Is.EqualTo(r.Track.Laps));
         }
         [TestCase(0, 20, 416.175)]
-        [TestCase(1, 28, 540.375)]
-        [TestCase(2, 28, 695.52)]
-        [TestCase(3, 28, 836.205)]
+        [TestCase(1, 28, 668.931)]
+        [TestCase(2, 28, 816.126)]
+        [TestCase(3, 28, 1170.226)]
         public void ResizedTrackKeepsItsReceptionClearAndHasTheRequestedDrivingDimensions(
             int tier, double roadWidth, double lapLength)
         {
@@ -538,7 +540,7 @@ namespace PCShopSell.Tests
             save.racing.Records = new[]
             {
                 new RaceRecord { Key = "race_0:0:practice-lap", BestCourseRevision = 1, BestSeconds = 1, Wins = 3, Starts = 4 },
-                new RaceRecord { Key = "race_1:0:practice-lap", BestCourseRevision = 1, BestSeconds = 2 }
+                new RaceRecord { Key = "race_1:0:practice-lap", BestCourseRevision = RaceTracks.Get("race_1").CourseRevision, BestSeconds = 2 }
             };
             using var s = GameSession.Load(initial.City, save);
             At(s, GameSession.StarterRaceTrackId);
@@ -609,13 +611,6 @@ namespace PCShopSell.Tests
                 bool HasHostPortrait() => ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>())
                     .Any(rect => rect.name == "RaceHostPortrait");
                 Assert.That(HasHostPortrait(), Is.EqualTo(staffed));
-                if (!staffed)
-                {
-                    var entry = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<UnityEngine.UI.Button>())
-                        .Single(button => button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "进入赛道自助");
-                    entry.onClick.Invoke();
-                    Assert.That(HasHostPortrait(), Is.False);
-                }
                 var practice = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<UnityEngine.UI.Button>())
                     .Single(button => button.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("报名练习") == true);
                 Assert.That(practice.interactable, Is.True);

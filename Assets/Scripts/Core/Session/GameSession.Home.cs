@@ -557,7 +557,7 @@ namespace PCShopSell.Core.Session
             public DeliveryMeal(string name, int price, int health, int mood, int energy)
             { Name = name; Price = price; Hunger = 65; Health = health; Mood = mood; Energy = energy; }
             public string Effects => $"饱腹 +{Hunger}"
-                + (Health != 0 ? $" · 健康 {SignedDiet(Health)}" : "")
+                + (Health < 0 ? $" · 健康及上限 {SignedDiet(Health)}" : Health > 0 ? $" · 健康 {SignedDiet(Health)}" : "")
                 + (Mood != 0 ? $" · 心情 {SignedDiet(Mood)}" : "")
                 + (Energy != 0 ? $" · 精力 {SignedDiet(Energy)}" : "");
         }
@@ -610,6 +610,11 @@ namespace PCShopSell.Core.Session
             var delivery = DeliveryMeals[tier];
             if (!TryDeliverMeal(delivery, "手机点餐")) return Fail("现金不足，未下单。");
             Say($"{delivery.Name}已送达并用餐，花费 ¥{delivery.Price}：{delivery.Effects}。");
+            if (delivery.Health < 0 && Player.Health < HospitalHealthThreshold)
+            {
+                _pendingHospital = true;
+                ProcessPending();
+            }
             return true;
         }
 
@@ -619,7 +624,7 @@ namespace PCShopSell.Core.Session
                 return false;
             _lastAutomaticMealMinute = Clock.Now.TotalMinutes;
             Player.Hunger = Math.Min(100, Player.Hunger + delivery.Hunger);
-            Player.Health = Math.Max(0, Math.Min(100, Player.Health + delivery.Health));
+            Player.ApplyDeliveryHealth(delivery.Health);
             ApplyDiet(0, delivery.Mood);
             if (delivery.Energy > 0) Player.Energy = Math.Min(Player.MaxEnergy, Player.Energy + delivery.Energy);
             return true;

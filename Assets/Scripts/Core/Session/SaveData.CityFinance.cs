@@ -12,6 +12,7 @@ namespace PCShopSell.Core.Session
     {
         public int index, businessKind, quantity;
         public string entryId, shopId, salesAccountId, propertyId, activityId, sourceEventId, transactionKind, productId;
+        public string salesRetailKind;
         public long unitCostCents;
         public string employeeId;
         public int payrollWorkday = -1;

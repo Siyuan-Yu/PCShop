@@ -331,7 +331,7 @@ namespace PCShopSell.Game.UI
                 double max = limited ? amount + Math.Max(0, remaining)
                     : mall && item.Furniture != null ? GameSession.MallFurniturePurchaseLimit : 1000;
                 bool canAdd = storeOpen && max > 0 && blocker == null;
-                var row = Ui.Row(list, source.Business == GameSession.PhoneBusiness ? 78 : 68, rowGap);
+                var row = Ui.Row(list, mall || source.Business == GameSession.PhoneBusiness ? 78 : 68, rowGap);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var highlight = row.gameObject.AddComponent<Image>();
                 Button maximum = null;
@@ -354,7 +354,8 @@ namespace PCShopSell.Game.UI
                     _ => "/份"
                 };
                 CompactProduct(row, item.Key, item.Name, item.Kg, detail, item.Kg <= 0,
-                    inspect: () => OpenProductDetails(item.Key, item.Name, item.Kg, price, item.Detail, item.MinimumOrder, blocker));
+                    inspect: () => OpenProductDetails(item.Key, item.Name, item.Kg, price, item.Detail, item.MinimumOrder, blocker),
+                    separateDescription: mall);
                 Ui.Size(Ui.Label(row,price,Ui.BodyTextSize,TextAnchor.MiddleLeft,Ui.Good),farm || item.Price.Yuan >= 1000000 ? 120 : 96);
                 if(item.Preview!=null)Ui.Size(Ui.Button(row,GameText.Translate("试穿"),item.Preview,16),68,38);
                 var setAmount = ShopQuantity(w, row, item.Key, item.Add, canAdd, max, item.AddCount, UpdateRow,

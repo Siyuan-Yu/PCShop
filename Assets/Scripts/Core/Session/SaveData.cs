@@ -52,6 +52,7 @@ namespace PCShopSell.Core.Session
         public int weightUnitsVersion;
         public int foodShelfLifeVersion;
         public double hunger, energy, health, sleepDebt;
+        public double dietHealthLoss;
         public long[] sleepSpans;
         public bool hasDietStats;
         public double nutrition, mood;

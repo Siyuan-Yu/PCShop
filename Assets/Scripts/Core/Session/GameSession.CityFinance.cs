@@ -109,6 +109,7 @@ namespace PCShopSell.Core.Session
             d.cityLedgerAttributions = Ledger.Entries.Select((e, index) => new SaveCityLedgerAttribution {
                 index = index, entryId = e.EntryId, businessKind = (int)e.BusinessKind, shopId = e.ShopId,
                 salesAccountId = e.Attribution?.SalesAccountId,
+                salesRetailKind = e.Attribution?.SalesRetailKind,
                 propertyId = e.Attribution?.PropertyId, activityId = e.Attribution?.ActivityId, sourceEventId = e.SourceEventId,
                 transactionKind = e.Attribution?.TransactionKind, productId = e.Attribution?.ProductId,
                 employeeId=e.Attribution?.EmployeeId,payrollWorkday=e.Attribution?.PayrollWorkday??-1,
@@ -122,7 +123,7 @@ namespace PCShopSell.Core.Session
             var entries = Ledger.Entries.Select((e, i) => {
                 if (!metadata.TryGetValue(i, out var m)) return new LedgerEntry(e.Date, e.Category, e.Amount, e.Memo, e.BalanceAfter, (i + 1).ToString(), LedgerAttribution.FromCategory(e.Category),e.CashAccountId);
                 var a = new LedgerAttribution((LedgerBusinessKind)m.businessKind, m.shopId, m.propertyId, m.activityId, m.sourceEventId, m.transactionKind).Product(m.productId, m.quantity, m.unitCostCents).Payroll(m.employeeId,m.payrollWorkday);
-                if (!string.IsNullOrEmpty(m.salesAccountId)) a = a.AssignShopSale(m.shopId, m.salesAccountId);
+                if (!string.IsNullOrEmpty(m.salesAccountId)) a = a.AssignShopSale(m.shopId, m.salesAccountId, m.salesRetailKind);
                 return new LedgerEntry(e.Date, e.Category, e.Amount, e.Memo, e.BalanceAfter, m.entryId ?? (i + 1).ToString(), a,e.CashAccountId);
             }).ToArray();
             Ledger.Restore(Ledger.Balance, entries);

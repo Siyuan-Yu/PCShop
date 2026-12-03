@@ -39,7 +39,8 @@ namespace PCShopSell.Tests
                 Assert.True(s.SignDirectAgreement());var cash=s.Ledger.Balance;
                 var total=s.DirectPrice(PartCatalog.Get("cpu0"))*3;
                 Assert.True(s.OrderDirect("cpu0",3,true));
-                Assert.AreEqual(cash-total.Scale(.3),s.Ledger.Balance);
+                Assert.True(s.QuestCompleted("direct"));
+                Assert.AreEqual(cash-total.Scale(.3)+Quests.CompletionCashReward,s.Ledger.Balance);
                 Assert.AreEqual(total-total.Scale(.3),s.SupplierDebtTotal);
                 Assert.AreEqual(3,s.PendingOnlineCount("cpu0"));
                 using(var l=Reload(s))
@@ -101,7 +102,9 @@ namespace PCShopSell.Tests
                 Assert.True(s.PlayerShop.CompleteBuild(orders.Last().Id));
                 Assert.AreEqual(reputation + .4, s.PlayerShop.Reputation, 1e-9);
                 Assert.True(c.Settled);Assert.AreEqual(c.Count,c.Completed);
-                Assert.AreEqual(before+c.Total+c.Total.Scale(.03),s.Ledger.Balance);
+                Assert.True(s.QuestCompleted("build"));
+                Assert.True(s.QuestCompleted("enterprise"));
+                Assert.AreEqual(before+c.Total+c.Total.Scale(.03)+2*Quests.CompletionCashReward,s.Ledger.Balance);
                 Assert.Zero(s.ContractDeposits.Cents);
                 using(var l=Reload(s)){Assert.True(l.EnterpriseContracts.Single().Settled);Assert.False(l.CancelEnterprise(c.Id));Assert.AreEqual(s.Ledger.Balance,l.Ledger.Balance);}
             }
