@@ -1,6 +1,6 @@
 # 现有内容总览（当前归档：2026-11-04）
 
-**2026 年 12 月 3 日最新交付**　[性能巡检与重复计算优化](192-performance-playthrough-2026-12-03.md) · [表哥借款与交警追逐](191-loans-and-police-chase-2026-12-03.md) · [商店筛选、中介、任务与经营事件](190-main-delivery-2026-12-03.md)。
+**2026 年 12 月 3 日当前项目交接**　从[统一入口](193-current-project-handoff-2026-12-03.md)查看玩法、近期更新、验收证据和待办。专题见[性能巡检](192-performance-playthrough-2026-12-03.md)、[借款与交警追逐](191-loans-and-police-chase-2026-12-03.md)及[商店筛选、中介和经营事件](190-main-delivery-2026-12-03.md)。
 
 **当前完整交付（2026-12-01）**　[游戏玩法、正式名称和本轮改动](176-current-content-and-delivery-2026-12-01.md) · [逐文件清单](176-workspace-file-list-2026-12-01.md)。以下收录各阶段的玩法纪录与专题。
 
