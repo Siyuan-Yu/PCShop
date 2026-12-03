@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
@@ -14,8 +15,8 @@ namespace PCShopSell.Core.Session
     }
 
     /// <summary>
-    /// 交警：沿巡逻路线来回走，前方有扇形视野。看到骑三轮车的玩家就追，追上罚款，可能扣车。
-    /// 坐标为画面坐标，按真实秒推进（这是全游戏唯一的实时追逐）。
+    /// 交警沿路线巡逻。发现骑小电驴或三轮车的玩家后进入追逐，追上会罚款并可能扣车。
+    /// 移动与追逐计时都随世界倍速推进。
     /// </summary>
     public sealed class Officer
     {
@@ -25,8 +26,10 @@ namespace PCShopSell.Core.Session
         public const double SightHalfAngleDeg = 40;
         public const double CatchDistance = 1.3;
         public const double GiveUpDistance = 30;
-        public const double MaxChaseSeconds = 7;
+        public const double MinChaseSecondsAtNormalSpeed = 4;
+        public const double MaxChaseSecondsAtNormalSpeed = 7;
         public const double CooldownSeconds = 20;
+        private const double NormalSpeedScale = TimeController.DefaultSpeed * TimeController.WorldRate;
 
         private readonly List<MapPoint> _route = new List<MapPoint>();
         private int _leg;
@@ -57,8 +60,8 @@ namespace PCShopSell.Core.Session
             Position = _route[0];
         }
 
-        /// <summary>真实秒推进。返回 true 表示这一步追上了玩家。</summary>
-        internal bool Step(double dt, bool activeHours, MapPoint player, bool playerVisible)
+        /// <summary>推进巡逻或追逐。返回 true 表示这一步追上了玩家。</summary>
+        internal bool Step(double scaledSeconds, bool activeHours, MapPoint player, bool playerVisible)
         {
             if (!OnDutyToday || !activeHours)
             {
@@ -70,7 +73,7 @@ namespace PCShopSell.Core.Session
             switch (State)
             {
                 case OfficerState.Patrol:
-                    Patrol(dt);
+                    Patrol(scaledSeconds);
                     if (playerVisible && CanSee(player))
                     {
                         State = OfficerState.Chase;
@@ -84,33 +87,30 @@ namespace PCShopSell.Core.Session
                         StartCooldown();
                         return false;
                     }
-                    _timer += dt;
+                    _timer += scaledSeconds / NormalSpeedScale;
                     double dx = player.X - Position.X, dy = player.Y - Position.Y;
                     double d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d <= CatchDistance)
-                    {
-                        StartCooldown();
-                        return true;
-                    }
-                    if (d > GiveUpDistance || _timer > MaxChaseSeconds)
+                    if (d > GiveUpDistance || _timer > MaxChaseSecondsAtNormalSpeed)
                     {
                         StartCooldown();
                         return false;
                     }
-                    double stepLen = Math.Min(d, ChaseSpeed * dt);
-                    DirX = dx / d;
-                    DirY = dy / d;
-                    Position = new MapPoint(Position.X + DirX * stepLen, Position.Y + DirY * stepLen);
-                    if (d - stepLen <= CatchDistance)
+                    // Stop closing the distance at the edge of catch range.
+                    double toCatch = Math.Max(0, d - CatchDistance);
+                    double stepLen = Math.Min(toCatch, ChaseSpeed * scaledSeconds);
+                    if (d > 1e-6)
                     {
-                        StartCooldown();
-                        return true;
+                        DirX = dx / d;
+                        DirY = dy / d;
+                        Position = new MapPoint(Position.X + DirX * stepLen, Position.Y + DirY * stepLen);
                     }
-                    return false;
+                    if (_timer < MinChaseSecondsAtNormalSpeed || stepLen < toCatch) return false;
+                    StartCooldown();
+                    return true;
 
                 case OfficerState.Cooldown:
-                    _timer -= dt;
-                    ReturnToRoute(dt);
+                    _timer -= scaledSeconds;
+                    ReturnToRoute(scaledSeconds);
                     if (_timer <= 0) State = OfficerState.Patrol;
                     return false;
             }
@@ -254,13 +254,13 @@ namespace PCShopSell.Core.Session
         }
 
         /// <summary>返回是否有人追上了玩家。</summary>
-        internal bool Step(double dt, int minuteOfDay, MapPoint player, bool playerVisible)
+        internal bool Step(double scaledSeconds, int minuteOfDay, MapPoint player, bool playerVisible)
         {
             bool active = minuteOfDay >= ActiveFromMinute && minuteOfDay < ActiveToMinute;
             bool caught = false;
             foreach (Officer o in _officers)
             {
-                if (o.Step(dt, active, player, playerVisible)) caught = true;
+                if (o.Step(scaledSeconds, active, player, playerVisible)) caught = true;
             }
             return caught;
         }

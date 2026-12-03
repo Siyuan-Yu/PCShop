@@ -196,8 +196,9 @@ namespace PCShopSell.Core.Session
                 && (TryShowRelativeOverdue() || TryShowLinOverdue() || TryShowMingAfterRace()
                     || TryShowRacingBatchFollowup() || TryOfferBarStockInvite() || TryOfferRelationshipStoryInvitation() || TryOfferLeisureInvitation()
                     || TryRollDeferredDailyEvent())) return 0;
-            _activeCheckoutSeconds+=Math.Min(realSeconds,TimeController.MaxTickSeconds);
-            double scaled = Math.Min(realSeconds, TimeController.MaxTickSeconds) * Time.Speed * TimeController.WorldRate;
+            double frameSeconds = Math.Min(realSeconds, TimeController.MaxTickSeconds);
+            _activeCheckoutSeconds += frameSeconds;
+            double scaled = frameSeconds * Time.Speed * TimeController.WorldRate;
 
             int minutes = Time.Tick(realSeconds);
             bool waitingForWallet = minutes > 0 && AtWalletReturnStation && !_sleeping && !IsWorking;

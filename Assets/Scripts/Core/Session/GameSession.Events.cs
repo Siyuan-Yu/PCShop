@@ -1547,12 +1547,28 @@ namespace PCShopSell.Core.Session
         public sealed class RelativeReceivable
         {
             public int Amount, DueDay, Repaid, LateRepaid, Defaults;
-            public bool Extended;
+            public bool Extended, Partial;
             public RelativeReceivable Copy() => (RelativeReceivable)MemberwiseClone();
         }
 
         private RelativeReceivable _relativeReceivable = new RelativeReceivable();
-        internal bool CanOfferRelativeLoan => _relativeReceivable.Amount == 0 && Ledger.CanAfford(Money.FromYuan(2000));
+        private int RelativeLoanRequestYuan
+        {
+            get
+            {
+                long settled = (long)_relativeReceivable.Repaid + _relativeReceivable.LateRepaid + _relativeReceivable.Defaults;
+                return settled switch
+                {
+                    <= 0 => 800,
+                    1 => 2_000,
+                    2 => 5_000,
+                    _ => (int)Math.Min(int.MaxValue, (settled - 2) * 10_000)
+                };
+            }
+        }
+
+        internal bool CanOfferRelativeLoan => _relativeReceivable.Amount == 0
+            && Ledger.CanAfford(Money.FromYuan(Math.Max(2_000, RelativeLoanRequestYuan / 2)));
 
         private static EventCgResult RelativeLoanVisual(string body, EventCgProp prop = EventCgProp.None, string caption = null) =>
             VisualResult(body, "lend", prop, CityLifeCatalog.CousinId, caption);
@@ -1561,24 +1577,28 @@ namespace PCShopSell.Core.Session
         {
             if (!CanOfferRelativeLoan) return null;
             int due = Clock.Today.TotalDays + 3;
-            EventCgResult Lend(GameSession s, int amount)
+            int fullYuan = RelativeLoanRequestYuan;
+            int halfYuan = fullYuan / 2;
+            Money full = Money.FromYuan(fullYuan), half = Money.FromYuan(halfYuan);
+            EventCgResult Lend(GameSession s, int yuan, bool partial)
             {
-                if (!s.Ledger.TryDebit(s.Clock.Today, "借款借出", Money.FromYuan(amount), $"借给{CityLifeCatalog.CousinName}"))
+                var amount = Money.FromYuan(yuan);
+                if (s._relativeReceivable.Amount != 0 || !s.Ledger.TryDebit(s.Clock.Today, "借款借出", amount, $"借给{CityLifeCatalog.CousinName}"))
                     return RelativeLoanVisual("现金不足。", caption: "未借出");
-                s._relativeReceivable.Amount = amount;
+                s._relativeReceivable.Amount = yuan;
                 s._relativeReceivable.DueDay = due;
                 s._relativeReceivable.Extended = false;
-                s.RememberSocial(CityLifeCatalog.CousinId, $"你借给表哥 ¥{amount} 周转，约好 {new GameDate(due)} 归还。");
-                FormattableString copy = $"已借给{CityLifeCatalog.CousinName} ¥{amount}，约定 {new GameDate(due)} 归还。";
-                FormattableString caption = $"借出 ¥{amount} · {new GameDate(due)} 归还";
-                return new EventCgResult(copy.ToString(), new EventCgFrame("lend", EventCgProp.Envelope,
-                    CityLifeCatalog.CousinId, caption.ToString(), captionTemplate: caption), copy);
+                s._relativeReceivable.Partial = partial;
+                s.RememberSocial(CityLifeCatalog.CousinId, $"你借给表哥 {amount} 周转，约好 {new GameDate(due)} 归还。");
+                return FormattedVisualResult($"已借给{CityLifeCatalog.CousinName} {amount}，约定 {new GameDate(due)} 归还。",
+                    $"借出 {amount} · {new GameDate(due)} 归还", "lend", EventCgProp.Envelope, CityLifeCatalog.CousinId);
             }
-            FormattableString history = $"表哥{CityLifeCatalog.CousinName}要先垫一笔维修配件费，想借 ¥800，约定 {new GameDate(due)} 还款。\n过往按时还清 {_relativeReceivable.Repaid} 笔，逾期后还清 {_relativeReceivable.LateRepaid} 笔，认亏 {_relativeReceivable.Defaults} 笔。";
+            FormattableString history = $"表哥{CityLifeCatalog.CousinName}得先垫一笔货款，想借 {full}，约定 {new GameDate(due)} 还款。\n过往按时还清 {_relativeReceivable.Repaid} 笔，逾期后还清 {_relativeReceivable.LateRepaid} 笔，认亏 {_relativeReceivable.Defaults} 笔。";
+            FormattableString requestCaption = $"借款请求 · {full}";
             var scene = IllustratedEvent(template, history.ToString(),
-                new EventCgFrame("lend", personId: CityLifeCatalog.CousinId, caption: "借款请求 · ¥800"),
-                ChooseCg("借 ¥800", s => Lend(s, 800)),
-                ChooseCg("只借 ¥400", s => Lend(s, 400)),
+                new EventCgFrame("lend", personId: CityLifeCatalog.CousinId, caption: requestCaption.ToString(), captionTemplate: requestCaption),
+                ChooseFormattedCg($"借 {full}", s => Lend(s, fullYuan, false), s => s.Ledger.CanAfford(full), "现金不足"),
+                ChooseFormattedCg($"只借 {half}", s => Lend(s, halfYuan, true), s => s.Ledger.CanAfford(half), "现金不足"),
                 ChooseCg("婉拒", s =>
                 {
                     s.RememberSocial(CityLifeCatalog.CousinId, "表哥来借钱周转。你解释了手头也要留周转金，他说理解。");
@@ -1604,7 +1624,8 @@ namespace PCShopSell.Core.Session
         {
             var debt = _relativeReceivable;
             if (debt.Amount == 0 || debt.DueDay != today.TotalDays) return;
-            double chance = debt.Extended ? .5 : debt.Amount <= 400 ? .85 : .75;
+            bool partial = debt.Partial || debt.Amount <= 400;
+            double chance = debt.Extended ? .5 : partial ? .85 : .75;
             if (Random.Chance(chance)) ReceiveRelativeRepayment(debt.Extended);
             else ShowEventCg($"{CityLifeCatalog.CousinName}的借款已逾期", RelativeLoanVisual($"还有 ¥{debt.Amount} 没还。空下来可以决定催款、延期或认亏。",
                 EventCgProp.Notice, caption: $"逾期未还 · ¥{debt.Amount}"));

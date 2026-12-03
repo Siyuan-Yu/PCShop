@@ -385,6 +385,41 @@ namespace PCShopSell.Tests
             Assert.AreEqual("被交警抓到了", title);
         }
 
+        [TestCase(1, 8)]
+        [TestCase(2, 4)]
+        [TestCase(4, 2)]
+        [TestCase(8, 1)]
+        public void Police_CloseScooterEncounterLeavesTimeToReact(int speed, int reactionSeconds)
+        {
+            var layout = Layout();
+            layout.nodes.Single(n => n.id == "s1").x = .8;
+            using var s = new GameSession(CityLayout.FromData(layout), 7, Money.FromYuan(5000),
+                GameTimestamp.From(new GameDate(0), 10 * 60));
+            s.EventsEnabled = false;
+            s.Time.SetSpeed(speed);
+            Teleport(s, "dealer");
+            s.Flags.Add(GameSession.ScooterGuideCompleted);
+            Assert.IsTrue(s.BuyVehicle(VehicleKind.EBike));
+            Assert.IsTrue(s.SetVehicle(VehicleKind.EBike));
+            s.Police.Officers.Single().OnDutyToday = true;
+            s.Leave();
+            s.ArriveAtNode("st");
+            var before = s.Ledger.Balance;
+
+            const double frame = 1.0 / 16;
+            int reactionFrames = reactionSeconds * 16;
+            s.Tick(frame);
+            Assert.IsTrue(s.Police.AnyChasing);
+            for (int i = 0; i < reactionFrames - 1; i++) s.Tick(frame);
+            Assert.IsTrue(s.Police.AnyChasing);
+            Assert.AreEqual(before, s.Ledger.Balance);
+
+            s.Tick(frame);
+            s.Tick(frame);
+            Assert.IsFalse(s.Police.AnyChasing);
+            Assert.AreEqual(before - PoliceSystem.Fine, s.Ledger.Balance);
+        }
+
         [Test]
         public void Police_GivesUpWhenPlayerHidesInPlace()
         {

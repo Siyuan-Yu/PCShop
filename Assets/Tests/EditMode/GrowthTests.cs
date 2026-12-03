@@ -424,6 +424,58 @@ namespace PCShopSell.Tests
             Assert.IsTrue(repaid, "借钱有一定概率会还");
         }
 
+        [TestCase(0, 0, 0, 800)]
+        [TestCase(1, 0, 0, 2000)]
+        [TestCase(1, 1, 0, 5000)]
+        [TestCase(1, 1, 1, 10000)]
+        [TestCase(2, 1, 1, 20000)]
+        public void RelativeLoanRequestGrowsWithSettledLoanHistory(int repaid, int lateRepaid, int defaults, int expected)
+        {
+            using var s = Make(100000);
+            var save = s.CreateSave();
+            save.relativeReceivable.Repaid = repaid;
+            save.relativeReceivable.LateRepaid = lateRepaid;
+            save.relativeReceivable.Defaults = defaults;
+            using var loaded = GameSession.Load(s.City, save);
+
+            loaded.RaiseEvent("lend");
+            var offer = loaded.PendingEvent;
+            Assert.NotNull(offer);
+            var amount = Money.FromYuan(expected);
+            StringAssert.Contains(amount.ToString(), offer.Body);
+            StringAssert.Contains(amount.ToString(), offer.Cg.Caption);
+            Assert.AreEqual($"借 {amount}", offer.Choices[0].Text);
+            Assert.AreEqual($"只借 {Money.FromYuan(expected / 2)}", offer.Choices[1].Text);
+            Assert.IsTrue(loaded.ResolveEvent(2));
+            loaded.RaiseEvent("lend");
+            Assert.AreEqual($"借 {amount}", loaded.PendingEvent.Choices[0].Text);
+        }
+
+        [Test]
+        public void RelativeLoanDebitsAndSavesTheAffordableHalf()
+        {
+            using var s = Make(8000);
+            var save = s.CreateSave();
+            save.relativeReceivable.Repaid = 3;
+            using var loaded = GameSession.Load(s.City, save);
+            Money before = loaded.Ledger.Balance;
+
+            loaded.RaiseEvent("lend");
+            var offer = loaded.PendingEvent;
+            Assert.NotNull(offer);
+            Assert.IsFalse(loaded.IsChoiceEnabled(offer.Choices[0]));
+            Assert.IsTrue(loaded.IsChoiceEnabled(offer.Choices[1]));
+            Assert.IsTrue(loaded.ResolveEvent(1));
+            Assert.AreEqual(before - Money.FromYuan(5000), loaded.Ledger.Balance);
+
+            using var reloaded = GameSession.Load(s.City, loaded.CreateSave());
+            var debt = reloaded.CreateSave().relativeReceivable;
+            Assert.AreEqual(5000, debt.Amount);
+            Assert.IsTrue(debt.Partial);
+            reloaded.RaiseEvent("lend");
+            Assert.IsNull(reloaded.PendingEvent);
+        }
+
         [Test]
         public void EventHistory_SurvivesSaveLoad_SoCooldownHolds()
         {
