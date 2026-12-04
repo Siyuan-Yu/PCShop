@@ -1,6 +1,7 @@
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
@@ -188,7 +189,8 @@ namespace PCShopSell.Game.UI
         {
             var target = shop;
             Line(w.Content, GameText.Format("为{0}选购空调", S.ShopTitle(shop, GameText.Render)), 20, Ui.Accent);
-            Ui.Size(Ui.Button(w.Content, GameText.Format("家具采购 · 冷暖空调{0} / 大店空调{1}", Money.FromYuan(1200), Money.FromYuan(3600)), () => { _onlineTab = 1; OpenOnlinePanel(target); }, 18), -1, 44);
+            var price = S.OnlinePrice(ParcelKind.Furniture, FurnitureCatalog.AirConditioner);
+            Ui.Size(Ui.Button(w.Content, GameText.Format("家具采购 · 空调 {0}", price), () => { _onlineTab = 1; OpenOnlinePanel(target); }, 18), -1, 44);
         }
         if (!HasShopEventFollowUps()) Line(w.Content, GameText.Translate("暂时没有待处理事件。"), 18, Ui.Dim);
         }

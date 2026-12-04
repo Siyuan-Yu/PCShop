@@ -9,7 +9,9 @@ namespace PCShopSell.Core.Session
         public int cityLayoutVersion;
         public int cityLifeVersion;
         public long barBuzzUntil;
+        public int barStockQuestEarliestDay;
         public int barStockInviteDayNumber;
+        public int[] missedBarStockInviteDays;
         public string barStockInvitePersonId;
         public BarTreatRecord[] barTreats;
         public int energyPayrollVersion;

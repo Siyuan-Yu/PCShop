@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
@@ -343,6 +344,9 @@ namespace PCShopSell.Game.UI
         }
 
         public static T Tip<T>(this T c, string text) where T : Component => c.Tip(() => text);
+
+        internal static T FullAmountTip<T>(this T control, Money amount) where T : Component =>
+            GameText.UsesCompactAmount(amount) ? control.Tip(() => GameText.Amount(amount)) : control;
 
         public static VerticalLayoutGroup VList(RectTransform rt, float spacing = 6, int pad = 10, bool expandHeight = false)
         {

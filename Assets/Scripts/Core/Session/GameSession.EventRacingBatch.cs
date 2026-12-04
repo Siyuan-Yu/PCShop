@@ -200,14 +200,6 @@ namespace PCShopSell.Core.Session
             return Ledger.CanAfford(Money.FromYuan(fee)) ? null : kind == "wet" ? "湿地训练报名需要 ¥1,000" : kind == "charity" ? "报名需要 ¥2,000" : "请预留输了之后的 ¥2,000 夜宵费用";
         }
 
-        public bool CancelEventRaceBooking(string kind, string trackId, int day)
-        {
-            if (Racing) return false;
-            foreach (var booking in _eventRaceBookings.Where(b => b.Kind == kind && b.TrackId == trackId && b.Day == day).ToArray())
-                _raceInvitations.RemoveAll(i => i.PersonId == booking.PersonId && i.TrackId == trackId && i.Day == day);
-            return _eventRaceBookings.RemoveAll(b => b.Kind == kind && b.TrackId == trackId && b.Day == day) > 0;
-        }
-
         public bool StartEventRace(string kind, string vehicleId)
         {
             string reason = EventRaceStartBlocker(kind, vehicleId);

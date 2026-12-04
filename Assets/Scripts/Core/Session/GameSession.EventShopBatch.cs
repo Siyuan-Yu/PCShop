@@ -118,10 +118,11 @@ namespace PCShopSell.Core.Session
                     Choose("暂不改", _ => "保持当前陈列。"));
             if (number == 89) return BindInventoryAudit(template, shop);
             var choices = new List<EventChoice>();
-            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调开着，继续接待。电费计入本店账单。"));
+            if (HasSeasonalAircon(shop.Place.Id)) choices.Add(Choose("已有空调，照常营业", _ => "空调正在调节室温，店里照常接待。"));
             else
             {
-                FormattableString specs = $"冷暖空调 {FurnitureCatalog.Get("aircon").Price}，大店空调 {FurnitureCatalog.Get("aircon_large").Price}。\n购入后需在店内安装，运行电费随门店账单结算。";
+                var onlinePrice = OnlinePrice(ParcelKind.Furniture, FurnitureCatalog.AirConditioner);
+                FormattableString specs = $"空调网购价 {onlinePrice}。装在店里后客流 +{FurnitureCatalog.AirConditionerTrafficBonus * 100:0}%，多台不叠加。";
                 var aircon = ViewEventDetails("查看空调规格", specs.ToString());
                 aircon.DetailsTemplate = specs;
                 choices.Add(aircon);
@@ -140,7 +141,7 @@ namespace PCShopSell.Core.Session
                 return "已安排晚间宣传，18点后营业时带来潜在顾客，成交仍取决于实际商品。";
             }, s => eveningHours && s.Ledger.CanAfford(Money.FromYuan(1000)), "需要晚间营业时段和¥1,000预算"));
             choices.Add(Choose("照常营业", _ => "保持当前营业安排，不额外扣费。"));
-            return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}外面已经{CityAirTemperature:0}℃。店里能不能凉快下来，要看空调装没装、开没开。", choices.ToArray());
+            return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}外面已经{CityAirTemperature:0}℃。装了空调的店里会凉快些。", choices.ToArray());
         }
         private EventDef BindDeliveryException(EventDef template)
         {

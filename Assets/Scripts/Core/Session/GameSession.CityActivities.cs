@@ -839,9 +839,13 @@ namespace PCShopSell.Core.Session
             }
             return true;
         }
+        public static bool CanEndCityActivity(CityActivity activity) => activity?.Active == true
+            && (activity.State == CityActivityPhase.Running || activity.Participants.Length == 0 && !activity.HostPays);
+
         public bool CancelCityActivity(string id,bool early=false)
         {
-            var a=_cityActivities.FirstOrDefault(x=>x.Id==id&&x.Active);if(a==null)return false;
+            var a = _cityActivities.FirstOrDefault(activity => activity.Id == id);
+            if (!CanEndCityActivity(a)) return false;
             if (a.State == CityActivityPhase.Running && UsesManualVenuePass(a))
                 return SettleManualAttempts(a, UsedManualAttempts(a));
             if (a.State == CityActivityPhase.Running && IsParkRowing(a))

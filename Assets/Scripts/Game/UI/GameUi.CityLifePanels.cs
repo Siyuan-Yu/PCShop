@@ -1114,7 +1114,7 @@ namespace PCShopSell.Game.UI
                             early == null ? Ui.ButtonHot : Ui.ButtonSecondary, why == null), -1, 46).Tip(GameText.Dialogue(early));
                     if (why != null) Para(w.Content, GameText.Dialogue(why), 16, Ui.Dim);
                 }
-                if (a.Active)
+                if (GameSession.CanEndCityActivity(a))
                 {
                     bool runningNow = a.State == CityActivityPhase.Running;
                     string end = runningNow ? parkWalk ? "结束散步" : "提前离开" : "取消预约";
@@ -1150,6 +1150,7 @@ namespace PCShopSell.Game.UI
 
         private void ConfirmEndCityActivity(CityActivity activity, bool freeWalk)
         {
+            if (!GameSession.CanEndCityActivity(activity)) return;
             bool running = activity.State == CityActivityPhase.Running;
             string explanation = freeWalk
                 ? running ? "保留已有的阶段效果。" : "取消这次散步预约。"
@@ -1157,7 +1158,12 @@ namespace PCShopSell.Game.UI
                 : "尚未发生的活动费不扣除。取消预约与中途离开分别记录。";
             explanation = GameText.Translate(explanation);
             if (running && activity.Participants.Length > 0) explanation += "\n" + GameText.Translate("基础好感按实际完成进度结算。");
-            ConfirmBusiness(GameText.Translate("结束本次安排"), explanation, () => { CloseAllWindows(); S.CancelCityActivity(activity.Id, true); },
+            ConfirmBusiness(GameText.Translate("结束本次安排"), explanation, () =>
+            {
+                if (!GameSession.CanEndCityActivity(activity)) return;
+                CloseAllWindows();
+                S.CancelCityActivity(activity.Id, true);
+            },
                 danger: !freeWalk && activity.EntryPaid);
         }
 
@@ -1183,7 +1189,7 @@ namespace PCShopSell.Game.UI
                 else if (active?.Id == _cityHudActivityId && GameSession.IsManualPlayActivity(active)) OpenCityActivityDetail(active.Id);
                 else GoToScheduledCityActivity(_cityHudActivityId);
             }, 18, Ui.ButtonHot), -1, 40, 1);
-            _cityActivityEnd = Ui.Size(Ui.Button(row, GameText.Translate("取消邀约"), () =>
+            _cityActivityEnd = Ui.Size(Ui.Button(row, GameText.Translate("取消预约"), () =>
             {
                 if (_cityHudActivityId != null) OpenCityActivityDetail(_cityHudActivityId);
             }, 18, Ui.ButtonDanger), -1, 40, 1);
@@ -1242,14 +1248,14 @@ namespace PCShopSell.Game.UI
                 : running && a.DefinitionId == "dinner" ? "用餐详情"
                 : S.ActivityPartnerId(a) != null ? "约会详情"
                 : a.State == CityActivityPhase.Running ? a.HostPays ? "活动详情" : "本次消费" : "日程详情");
-            _cityActivityEnd.GetComponentInChildren<Text>().text = GameText.Translate(running ? "提前离开" : "取消邀约");
+            _cityActivityEnd.GetComponentInChildren<Text>().text = GameText.Translate(running ? "提前离开" : "取消预约");
             bool here = S.CurrentPlace?.Id == a.VenueId;
             bool automaticMeal = GameSession.IsAutomaticMeal(a);
             bool signHelp = a.DefinitionId == GameSession.SignHelpActivityId;
             bool travelling = !here && routeActivityId == a.Id;
             bool early = a.State != CityActivityPhase.Running && !travelling && S.CityActivityEarlyDepartureHint(a) != null;
             _cityActivityGo.gameObject.SetActive(!(automaticMeal && here));
-            _cityActivityEnd.gameObject.SetActive(!automaticMeal || !running);
+            _cityActivityEnd.gameObject.SetActive(GameSession.CanEndCityActivity(a) && (!automaticMeal || !running));
             _cityActivityGo.interactable = !travelling && CityActivityMenuOrTravelBlocker(a.Id) == null && !_ctrl.Placing;
             Ui.SetButtonFill(_cityActivityGo, early && !here ? Ui.ButtonSecondary : Ui.ButtonHot);
             _cityActivityGo.GetComponentInChildren<Text>().text = GameText.Translate(travelling ? "正在前往"

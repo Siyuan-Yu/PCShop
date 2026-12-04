@@ -57,9 +57,9 @@ namespace PCShopSell.Core.Session
                 s.MainShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.FittingMirror,X=7.1,Z=5.2});
                 foreach(var product in ClothingProducts.All)s.MainShop.Sim.Stock.ForceAddGoods(product.Id,3);
                 foreach(var id in new[]{"cotton_short","winter_basic","shirt","suit"})s.GrantOutfit(id);
-                s.MainShop.Layout.Add(new PlacedFurniture{Id="aircon_large",X=4.8,Z=5.8});
+                s.MainShop.Layout.Add(new PlacedFurniture{Id=FurnitureCatalog.AirConditioner,X=4.8,Z=5.8});
                 s.MainShop.Layout.Add(new PlacedFurniture{Id="fan_new",X=6.8,Z=1.9});
-                s._homeLayout.Add(new PlacedFurniture{Id="aircon",X=1.8,Z=4.5});
+                s._homeLayout.Add(new PlacedFurniture{Id=FurnitureCatalog.AirConditioner,X=1.8,Z=4.5});
                 s.InitializeCityClimate();
                 s.ApplyUpgrades();
             }

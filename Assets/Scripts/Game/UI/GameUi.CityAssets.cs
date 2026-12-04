@@ -40,7 +40,9 @@ namespace PCShopSell.Game.UI
                     ? S.City.Places.Where(p => p.Kind != PlaceKind.Home && S.PropertyAt(p.Id) != null)
                     : S.CityCommercialProperties;
                 var places = eligible.Where(p => !S.InAgency || S.AgencyServes(S.CurrentPlace, p)).ToArray();
-                Line(w.Content, $"已持有 {S.OwnedProperties.Count} 处 · 估值 {S.PropertyValue} · 现金 {S.Ledger.Balance}", 21, Ui.Accent);
+                var balance = S.Ledger.Balance;
+                Line(w.Content, $"已持有 {S.OwnedProperties.Count} 处 · 估值 {S.PropertyValue} · 现金 {GameText.CompactAmount(balance)}",
+                    21, Ui.Accent).FullAmountTip(balance);
                 HelpLink(w.Content, "物业交易说明", "物业只支持全款购买。售价与新租周租分别每周浮动；已签租约保留原价。购买产权不会接管租户的生意；原租约和人物关系保留，另有月维护费。确认购买前会列出房价、费用、押金抵扣和付款后余额。");
                 if (_cityPropertyTarget != null) Ui.Size(Ui.Button(w.Content, "查看全部物业", () => { _cityPropertyTarget = null; w.Rebuild(); }, 16), -1, 32);
                 if (_cityPropertyTarget == null)

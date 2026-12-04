@@ -121,7 +121,8 @@ namespace PCShopSell.Core.Session
             string source = line.SourceId ?? legacySource;
             if (line.Kind == PurchaseGoodsKind.Part)
                 source = PurchaseDestinationId(source) ?? source;
-            return (catalog ?? EmployeePurchaseCatalog()).Where(o => o.Kind == line.Kind && o.Id == line.PartId && (string.IsNullOrEmpty(source) || o.Source.Id == source))
+            string productId = line.Kind == PurchaseGoodsKind.Furniture ? FurnitureCatalog.Canonical(line.PartId) : line.PartId;
+            return (catalog ?? EmployeePurchaseCatalog()).Where(o => o.Kind == line.Kind && o.Id == productId && (string.IsNullOrEmpty(source) || o.Source.Id == source))
                 .OrderBy(o => o.Price.Cents).FirstOrDefault();
         }
 
@@ -139,6 +140,8 @@ namespace PCShopSell.Core.Session
             {
                 if (line == null) continue;
                 var copy = line.Copy();
+                if (copy.Kind == PurchaseGoodsKind.Furniture)
+                    copy.PartId = FurnitureCatalog.Canonical(copy.PartId);
                 if (IsFormerFarmRetailLine(copy, copy.SourceId ?? plan.SourceId))
                 {
                     copy.PartId = "produce:" + copy.PartId;

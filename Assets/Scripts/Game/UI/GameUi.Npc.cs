@@ -756,11 +756,11 @@ namespace PCShopSell.Game.UI
                 }
                 if (near && _ctrl.InPachinkoRoom && S.IsLeisureVenueWorker(S.CityPersonState(personId)))
                     options.Add(new TalkOpt { Label = "买卖弹珠", Blocker = S.PachinkoTradeBlocker, Act = () => OpenPachinkoExchange() });
-                options.Add(new TalkOpt { Label = "聊一聊", Hot = true, Blocker = canTalk ? null : "对方已离开",
+                bool barStock = near && S.HasBarStockConversation(personId);
+                options.Add(new TalkOpt { Label = "聊一聊", Hot = !barStock, Blocker = canTalk ? null : "对方已离开",
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
-                bool barStock = near && S.HasBarStockConversation(personId);
                 options.Add(new TalkOpt { Label = "交流物价", Hot = barStock, Blocker = canTalk ? null : "对方已离开", Act = () =>
                 {
                     barStockLead = barStock ? S.HearBarStockLead(personId, text => Ui.Emphasize(text)) : null;

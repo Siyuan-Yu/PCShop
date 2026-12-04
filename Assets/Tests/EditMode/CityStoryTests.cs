@@ -124,7 +124,7 @@ namespace PCShopSell.Tests
             }
         }
         [Test]
-        public void CancellingActivityClearsOnlyItsMatchingPersonRoute()
+        public void OnlyEndingAnActivityThatHasStartedClearsItsMatchingPersonRoute()
         {
             using(var s=Make())
             {
@@ -135,6 +135,8 @@ namespace PCShopSell.Tests
                 person.Route=new CityRoute{IntentId="this-appointment",TargetPlaceId=a.VenueId,
                     DepartMinute=s.Clock.Now.TotalMinutes,ArriveMinute=s.Clock.Now.TotalMinutes+20,
                     X=new[]{person.X,person.X+2},Y=new[]{person.Y,person.Y+2},Meters=new[]{2.8}};
+                Assert.False(s.CancelCityActivity(a.Id));Assert.NotNull(person.Route);
+                a.State = CityActivityPhase.Running;
                 Assert.True(s.CancelCityActivity(a.Id));Assert.IsNull(person.Route);Assert.IsNull(person.ActivityId);
                 Assert.False(a.EntryPaid);Assert.False(a.RewardApplied);
             }

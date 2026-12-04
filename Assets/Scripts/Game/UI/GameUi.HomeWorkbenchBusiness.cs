@@ -315,7 +315,7 @@ namespace PCShopSell.Game.UI
         {
             var strip = Ui.Row(parent, 66, 10); strip.name = "WorkbenchAssetSummary";
             WbStripCard(strip, "净资产", S.NetWorth().ToString()); WbStripCard(strip, "物业估值", S.PropertyValue.ToString());
-            WbStripCard(strip, "现金", S.Ledger.Balance.ToString());
+            WbStripCard(strip, "现金", GameText.CompactAmount(S.Ledger.Balance)).FullAmountTip(S.Ledger.Balance);
             WbStripCard(strip, "债务", S.TotalDebt.ToString(), S.TotalDebt.IsPositive ? Ui.FlatDown : (Color?)null);
             var row = Ui.Row(parent, -1, 12); Ui.Size(row, -1, -1, 1).GetComponent<LayoutElement>().flexibleHeight = 1;
 
@@ -347,11 +347,12 @@ namespace PCShopSell.Game.UI
             if (S.HasPark) WbLink(links, "园区管理", () => { _businessTab = 6; ShowBusinessPanel(false); }, "WorkbenchPark");
         }
 
-        private static void WbStripCard(Transform parent, string head, string value, Color? color = null)
+        private static Text WbStripCard(Transform parent, string head, string value, Color? color = null)
         {
             var card = Ui.FlatPanel(parent, "Strip_" + head).rectTransform; Ui.VList(card, 0, 8); Ui.Size(card, -1, 62, 1);
             Ui.Size(Ui.Label(card, GameText.Translate(head), 14, TextAnchor.MiddleLeft, WbDim), -1, 23);
             var text = Ui.Label(card, value, 21, TextAnchor.MiddleLeft, color ?? WbInk); text.fontStyle = FontStyle.Bold; Ui.Size(text, -1, 32);
+            return text;
         }
 
         private string _workbenchReportShop = "";

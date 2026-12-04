@@ -1414,13 +1414,14 @@ namespace PCShopSell.Game.Runtime
             HookShopInteractions(s);
             _visitedAddress=null;
             var climateShop=s.ShopAt(s.PlayerShopPlace.Id);
-            bool showUpgradeClimate=climateShop!=null&&climateShop.Upgrades.Contains(ShopUpgrades.AirCon)&&!climateShop.Layout.Any(p=>p.Id=="aircon"||p.Id=="aircon_large");
+            bool showUpgradeClimate = climateShop != null && climateShop.Upgrades.Contains(ShopUpgrades.AirCon)
+                && !climateShop.Layout.Any(p => FurnitureCatalog.Canonical(p.Id) == FurnitureCatalog.AirConditioner);
             if(showUpgradeClimate&&_upgradeClimate==null)
             {
-                var def=FurnitureCatalog.Get("aircon");
+                var def=FurnitureCatalog.Get(FurnitureCatalog.AirConditioner);
                 _upgradeClimate=FurnitureVisuals.Build(_root, def, false, district: District);
-                FurnitureVisuals.Place(_upgradeClimate,def,new PlacedFurniture{Id="aircon",X=Width*.7,Z=Depth},s.ShopRoom);
-                var marker=_upgradeClimate.AddComponent<PlacedVisual>();marker.Index=-1;marker.FurnitureId="aircon";
+                FurnitureVisuals.Place(_upgradeClimate,def,new PlacedFurniture{Id=def.Id,X=Width*.7,Z=Depth},s.ShopRoom);
+                var marker=_upgradeClimate.AddComponent<PlacedVisual>();marker.Index=-1;marker.FurnitureId=def.Id;
                 // A wall device needs a narrow click volume; it never blocks walking.
                 var click=_upgradeClimate.AddComponent<BoxCollider>();click.center=new Vector3(0,2.3f,0);click.size=new Vector3(1.2f,.7f,.35f);
             }

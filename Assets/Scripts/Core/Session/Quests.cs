@@ -166,6 +166,13 @@ namespace PCShopSell.Core.Session
             },
             new QuestDef
             {
+                Id = GameSession.BarStockInviteKind, Title = "酒吧邀约", Target = QuestTarget.BarStockInvite,
+                Short = "答应酒吧邀约，去吧台聊聊云帆。",
+                Hint = "接受邀约后，在约定时间去街坊酒吧，和吧台店员选择「交流物价」。错过当晚后，可在任务里重新预约。",
+                Skip = s => s.SkipBarStockQuest,
+            },
+            new QuestDef
+            {
                 Id = "second_shop", Title = "开第二家店", Target = QuestTarget.Agency,
                 Short = $"去{K("中介")}找间新铺，筹备第二家店",
                 Hint = "签租约、选店型，按清单装修和备货，在新店完成首单。",
@@ -252,6 +259,8 @@ namespace PCShopSell.Core.Session
         {
             string Text(string text, params object[] args) => format?.Invoke(text, args)
                 ?? (args.Length == 0 ? text : string.Format(text, args));
+            if (source?.Target == QuestTarget.BarStockInvite && !s.QuestCompleted(source.Id))
+                return s.BarStockQuestCopy(source, Text);
             if (source?.Id == "second_shop" || source?.Id == "third_shop")
                 return s.ExpansionOpeningGuide(source, source.Id == "second_shop" ? 2 : 3, Text);
             if (source?.Id == "hire" && s.FirstStaffingShop is OwnedShop staffingShop)

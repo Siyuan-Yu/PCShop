@@ -244,8 +244,8 @@ namespace PCShopSell.Game.UI
             int x, int labelWidth, int valueWidth, bool cash = false)
         {
             StockLabel(strip, title, 20, Ui.TextColor, x, 0, labelWidth, 48);
-            var value = StockLabel(strip, StockMoney(amount), cash ? 28 : 24, ink, x + labelWidth + 6, 0,
-                valueWidth, 48, bold: true);
+            var value = StockLabel(strip, GameText.CompactAmount(amount, fixedCents: true), cash ? 28 : 24, ink,
+                x + labelWidth + 6, 0, valueWidth, 48, bold: true).FullAmountTip(amount);
             if (cash) value.name = "StockAvailableCash";
             else
             {

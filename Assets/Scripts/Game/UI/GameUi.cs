@@ -389,7 +389,8 @@ namespace PCShopSell.Game.UI
             _cashText.resizeTextMaxSize = 23;
             _cashText.horizontalOverflow = HorizontalWrapMode.Wrap;
             BuildHudCashDelta(cashButton.transform, cashCaption);
-            cashButton.Tip("<b>总收支账本</b>：点击查看每天、每周、每月的全部收支和逐笔明细。\n资金紧张时可缩减经营、处置资产或打工继续，不会因现金为负自动清档。");
+            cashButton.Tip(() => S == null ? null : GameText.Format("可用现金 {0}", GameText.Amount(S.Ledger.Balance))
+                + "\n<b>总收支账本</b>：点击查看每天、每周、每月的全部收支和逐笔明细。\n资金紧张时可缩减经营、处置资产或打工继续，不会因现金为负自动清档。");
 
             BuildHudTimeControls(row);
             float primaryWidth = HudRowPreferredWidth(row);
@@ -1415,7 +1416,7 @@ namespace PCShopSell.Game.UI
             Money balance = S.Ledger.Balance;
             if (w.ShownAvailableCash == balance) return;
             w.ShownAvailableCash = balance;
-            w.AvailableCashText.text = GameText.Amount(balance);
+            w.AvailableCashText.text = GameText.CompactAmount(balance);
             w.AvailableCashText.color = balance.IsNegative ? Ui.ChromeWarn : Ui.ChromeGold;
         }
 
@@ -1443,22 +1444,21 @@ namespace PCShopSell.Game.UI
                 w.AvailableCashText.resizeTextMinSize = 18;
                 w.AvailableCashText.resizeTextMaxSize = 25;
                 w.AvailableCashText.verticalOverflow = VerticalWrapMode.Truncate;
-                w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, capsule ? 105 : 126, 0, 12, 0);
+                w.AvailableCashText.rectTransform.Anchor(0, 0, 1, 1, capsule ? 105 : 122, 0, 12, 0);
+                badge.Tip(() => S != null && GameText.UsesCompactAmount(S.Ledger.Balance)
+                    ? GameText.Amount(S.Ledger.Balance) : null);
             }
 
             const float gap = 14;
             float right = gap - w.TimeStatusText.rectTransform.offsetMin.x;
-            float width = capsule ? 250 : Mathf.Clamp(header.rect.width - right - 218, 226, 270);
+            float width = capsule ? 250 : Mathf.Clamp(header.rect.width - right - 218, 242, 270);
             ((RectTransform)w.AvailableCashText.transform.parent)
                 .Anchor(1, .5f, 1, .5f, -right - width - (capsule ? 22 : 0), -21, right + (capsule ? 22 : 0), -21);
             title.offsetMax = new Vector2(-right - width - gap - (capsule ? 22 : 0), title.offsetMax.y);
-            if (capsule)
-            {
-                w.AvailableCashLabel.font = Ui.Font;
-                w.AvailableCashLabel.text = GameText.Translate(caption);
-                w.AvailableCashText.font = Ui.Font;
-                w.ShownAvailableCash = null;
-            }
+            w.AvailableCashLabel.font = Ui.Font;
+            w.AvailableCashLabel.text = GameText.Translate(caption);
+            w.AvailableCashText.font = Ui.Font;
+            w.ShownAvailableCash = null;
         }
 
         internal static void FitWindowToContent(Window w)
@@ -1682,7 +1682,6 @@ namespace PCShopSell.Game.UI
                     bool scratchLottery = def.Id == "money_win_lottery";
                     int? previousTicket = scratchLottery ? S.ScratchTicket?.Id : null;
                     if (!S.ResolveEvent(index, 0, GameText.Render)) return;
-                    if (def.Id == GameSession.BarStockInviteKind) _upcomingScheduleDirty = true;
                     w.Close();
                     if (scratchLottery && S.ScratchTicket is { Paid: false } ticket && ticket.Id != previousTicket)
                         OpenEventScratch();
@@ -1707,6 +1706,8 @@ namespace PCShopSell.Game.UI
                 Ui.Size(quantityLabel, Mathf.Max(94, quantityLabel.preferredWidth + 8));
                 var prices = Line(w.Content, "", 18);
                 var status = Line(w.Content, "", 17);
+                status.Tip(() => S != null && GameText.UsesCompactAmount(S.Ledger.Balance)
+                    ? GameText.Amount(S.Ledger.Balance) : null);
                 var actions = Ui.Row(w.Content, 46, 8);
                 Ui.FitButtonWidth(Ui.Button(actions, GameText.Translate("返回上一页"), () =>
                 {
@@ -1732,7 +1733,7 @@ namespace PCShopSell.Game.UI
                     var quote = S.QuoteOnlinePartOrder(part, purchaseQuantity, destination, maxQuantity);
                     prices.text = GameText.Format("单价 {0} · 运费 {1}", quote.UnitPrice, Online1788.ShippingFee)
                         + (quote.Discount.IsPositive ? " · " + GameText.Format("采购券减 {0}", quote.Discount) : "");
-                    status.text = GameText.Translate(quote.Blocker) ?? GameText.Format("可用现金 {0}", S.Ledger.Balance);
+                    status.text = GameText.Translate(quote.Blocker) ?? GameText.Format("可用现金 {0}", GameText.CompactAmount(S.Ledger.Balance));
                     status.color = quote.Blocker == null ? Ui.Dim : Ui.Warn;
                     payText.text = GameText.Format("确认付款 · {0}", quote.Total);
                     pay.interactable = quote.Blocker == null;

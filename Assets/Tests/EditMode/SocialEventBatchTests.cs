@@ -50,6 +50,14 @@ namespace PCShopSell.Tests
             return s.CityActivities.Last(a => a.Active);
         }
 
+        private static void MissAppointment(GameSession session, CityActivity activity)
+        {
+            At(session, session.Home.Id);
+            CityTestPeople.ApproachAppointment(session, activity);
+            CompanyWellbeingRegressionTests.Advance(session, GameSession.CityArrivalWindowMinutes + 1);
+            Assert.AreEqual(CityActivityPhase.NoShow, activity.State, activity.EndReason);
+        }
+
         [TestCase("act_ktv_singer", 0)]
         [TestCase("act_dinner_linhe", 1000)]
         [TestCase("act_oldmarket_guwen", 0)]
@@ -368,16 +376,17 @@ namespace PCShopSell.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void FamilyGiftIsARealItemAndCancellationDoesNotConsumeIt(bool cancel)
+        public void FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt(bool miss)
         {
             using var s = Make(); var balance = s.Ledger.Balance;
             var a = Accept(s, "act_dinner_farm", 1);
             Assert.AreEqual(balance - Money.FromYuan(1000), s.Ledger.Balance);
             Assert.AreEqual(1, s.Backpack.GiftCount(Gifts.VisitHamper));
             using var loaded = Reload(s); var saved = loaded.CityActivities.Single(x => x.Id == a.Id);
-            if (cancel)
+            if (miss)
             {
-                Assert.IsTrue(loaded.CancelCityActivity(saved.Id));
+                Assert.IsFalse(loaded.CancelCityActivity(saved.Id));
+                MissAppointment(loaded, saved);
                 Assert.AreEqual(1, loaded.Backpack.GiftCount(Gifts.VisitHamper));
             }
             else
@@ -494,7 +503,7 @@ namespace PCShopSell.Tests
             using var s = Make(); var data = s.CreateSave();
             data.celebrationRaceKey = "race_0:600"; data.celebrationRacePeople = new[] { "racer_0" };
             using var loaded = GameSession.Load(s.City, data);
-            var first = Accept(loaded, "race_prize_dinner"); Assert.IsTrue(loaded.CancelCityActivity(first.Id));
+            var first = Accept(loaded, "race_prize_dinner"); MissAppointment(loaded, first);
             var retry = Accept(loaded, "race_prize_dinner"); Assert.That(retry.SourceId, Does.Contain(":retry:"));
             Attend(loaded, retry); loaded.AdvanceClock(91);
             loaded.RaiseEvent("race_prize_dinner"); Assert.IsNull(loaded.PendingEvent);

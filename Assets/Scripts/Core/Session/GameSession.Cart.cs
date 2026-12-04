@@ -253,7 +253,7 @@ namespace PCShopSell.Core.Session
         }
         public bool CartAddUpgrade(string id)
         {
-            var upgrade=PCShopSell.Core.Shop.ShopUpgrades.Get(id);if(upgrade==null)return false;
+            var upgrade=PCShopSell.Core.Shop.ShopUpgrades.Get(id);if(upgrade?.Offered!=true)return false;
             return CartAddRegistered("upgrade:"+id,upgrade.Name,upgrade.Price,()=>BuyUpgrade(id),
                 ()=>CurrentPlace?.Business!=upgrade.SoldAt?"请到对应商店购买":UpgradeBlocker(upgrade));
         }

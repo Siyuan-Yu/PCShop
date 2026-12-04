@@ -390,7 +390,7 @@ namespace PCShopSell.Game.UI
             +(S.RetailKind=="secondhand"?"|used:"+string.Join(";",S.SpecialBusiness(S.CurrentShop.Place.Id).Used.Select(i=>
                 $"{i.Id}:{i.Owned}:{i.Inspected}:{i.Listed}:{i.Sold}:{i.Price}:{i.Condition}:{i.RepairWorkRemaining > 0}"))
                 +"|"+string.Join(",",S.PlayerShop.Queue.Select(c=>c.ResaleId))
-                +$"|{S.PlayerShop.SalesPurchaseIntentBonus}|{S.PlayerShop.ReputationPurchaseIntentBonus}":"");
+                +$"|{S.PlayerShop.SalesPurchaseIntentBonus}|{S.PlayerShop.ReputationPurchaseIntentBonus}|{S.PlayerShop.FurniturePurchaseIntentBonus}":"");
 
         public void RebuildDock() => RebuildDock(recordVisit: true);
 
@@ -1098,6 +1098,8 @@ namespace PCShopSell.Game.UI
                 string label = System.Math.Abs(markup - shop.Markup) > .001 ? "预览购买意愿 {0}" : "参考购买意愿 {0}";
                 global.text = displayedCount > 0 ? GameText.Format(label, PurchaseEstimateText(total / displayedCount))
                     : GameText.Translate("购买意愿：暂无商品");
+                if (shop.FurniturePurchaseIntentBonus > 0)
+                    global.text += " · " + GameText.Format("家具加成 +{0:0.#}%", shop.FurniturePurchaseIntentBonus * 100);
             }
             var editor = Ui.Rect(C, "PricingMarkupEditor");
             Ui.VList(editor, 4, 0);

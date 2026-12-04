@@ -67,8 +67,7 @@ namespace PCShopSell.Game.Runtime
                 case "junk": Junk(root, c); break;
                 case FurnitureCatalog.HomeBox:
                 case FurnitureCatalog.ShopBox: FurniturePropArt.Carton(root,"Carton",Vector3.zero,new Vector3(w-.04f,.5f,d-.04f),c); break;
-                case "aircon_large":
-                case "aircon":
+                case FurnitureCatalog.AirConditioner:
                     FurniturePropArt.AirConditioner(root,w);
                     if(c){var click=root.gameObject.AddComponent<BoxCollider>();click.center=new Vector3(0,2.4f,-.15f);click.size=new Vector3(w,.5f,.35f);}
                     break;
@@ -101,7 +100,7 @@ namespace PCShopSell.Game.Runtime
                 "bed_board" => .70f, "bed_spring" => .82f, "bed_good" => .91f,
                 "wardrobe_cloth" => 1.67f, "wardrobe_wood" => 1.90f, "fitting_mirror" => 1.79f,
                 "table_cooker" => .95f, "stool" => StoolSeatHeight, "junk" => .60f,
-                "fridge_small" => .90f, "fridge" => 1.73f, "aircon" => .33f, "aircon_large" => .38f,
+                "fridge_small" => .90f, "fridge" => 1.73f, FurnitureCatalog.AirConditioner => .33f,
                 "curtain" => 1.40f, "rug" => .022f, "plant" => .78f, "shop_plant" => 1.28f,
                 "desk" => 1.10f, "sofa" => .84f, "shop_sofa" => .86f, "poster" => 1f,
                 "shop_poster" => 1.30f, "box" => .48f, "shop_box" => .50f, "shop_dispenser" => 1.22f,
@@ -115,7 +114,7 @@ namespace PCShopSell.Game.Runtime
             if (def.Id == FurnitureCatalog.Curtain) d = .25f;
             float bottom = def.Id switch
             {
-                "aircon" or "aircon_large" => 2.23f, "poster" => 1.05f,
+                FurnitureCatalog.AirConditioner => 2.23f, "poster" => 1.05f,
                 "shop_poster" => 1.05f, "curtain" => 1.02f, _ => 0f
             };
             var foot = new Vector3(0,bottom,def.Slot == FurnitureSlot.Wall ? -d * .5f : 0);

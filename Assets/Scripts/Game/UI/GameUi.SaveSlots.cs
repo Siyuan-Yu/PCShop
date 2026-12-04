@@ -333,8 +333,9 @@ namespace PCShopSell.Game.UI
 
         private static Text SaveSlotCash(Transform parent, SaveStore.SlotInfo info, float top, float height)
         {
-            var cash = SaveSlotLine(parent, Money.FromCents(info.BalanceCents).ToString(), 22, top, height,
-                info.BalanceCents < 0 ? Ui.Warn : Ui.Good);
+            var balance = Money.FromCents(info.BalanceCents);
+            var cash = SaveSlotLine(parent, GameText.CompactAmount(balance), 22, top, height,
+                balance.IsNegative ? Ui.Warn : Ui.Good).FullAmountTip(balance);
             cash.fontStyle = FontStyle.Bold;
             return cash;
         }

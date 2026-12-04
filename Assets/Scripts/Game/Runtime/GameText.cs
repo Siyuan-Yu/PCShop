@@ -12,6 +12,23 @@ namespace PCShopSell.Game.Runtime
     internal static class GameText
     {
         private const string QuestHighlight = "<color=#FFC966>";
+        private const decimal CompactAmountFromCents = 1_000_000_000m;
+        private static readonly (decimal Divisor, string Unit)[] ChineseAmountUnits =
+            { (1e16m, "京"), (1e12m, "兆"), (1e8m, "亿"), (1e4m, "万") };
+        private static readonly (decimal Divisor, string Unit)[] TraditionalChineseAmountUnits =
+            { (1e16m, "京"), (1e12m, "兆"), (1e8m, "億"), (1e4m, "萬") };
+        private static readonly (decimal Divisor, string Unit)[] JapaneseAmountUnits =
+            { (1e16m, "京"), (1e12m, "兆"), (1e8m, "億"), (1e4m, "万") };
+        private static readonly (decimal Divisor, string Unit)[] KoreanAmountUnits =
+            { (1e16m, "경"), (1e12m, "조"), (1e8m, "억"), (1e4m, "만") };
+        private static readonly (decimal Divisor, string Unit)[] EnglishAmountUnits =
+            { (1e15m, "Qa"), (1e12m, "T"), (1e9m, "B"), (1e6m, "M") };
+        private static readonly (decimal Divisor, string Unit)[] SpanishAmountUnits =
+            { (1e12m, "\u00a0B"), (1e6m, "\u00a0M") };
+        private static readonly (decimal Divisor, string Unit)[] PortugueseAmountUnits =
+            { (1e12m, "\u00a0tri"), (1e9m, "\u00a0bi"), (1e6m, "\u00a0mi") };
+        private static readonly (decimal Divisor, string Unit)[] FrenchAmountUnits =
+            { (1e12m, "\u00a0Bn"), (1e9m, "\u00a0Md"), (1e6m, "\u00a0M") };
         private static Dictionary<string, MenuLocalization.Entry> _bySource;
 
         private static Dictionary<string, MenuLocalization.Entry> Sources
@@ -86,19 +103,58 @@ namespace PCShopSell.Game.Runtime
                 {
                     if (arguments[i] is not Money amount) continue;
                     if (ReferenceEquals(values, arguments)) values = (object[])arguments.Clone();
-                    values[i] = FormatAmount(amount, culture);
+                    values[i] = FormatAmount(amount.Cents, culture);
                 }
             }
             return string.Format(culture, format, values);
         }
 
-        internal static string Amount(Money amount) => MenuLocalization.Current == GameLanguage.Chinese
-            ? amount.ToString() : FormatAmount(amount, MenuLocalization.FormatCulture(MenuLocalization.Current));
+        internal static string Amount(Money amount) => FormatAmount(amount.Cents, AmountCulture(MenuLocalization.Current));
 
-        private static string FormatAmount(Money amount, CultureInfo culture)
+        internal static bool UsesCompactAmount(Money amount) => Math.Abs((decimal)amount.Cents) >= CompactAmountFromCents;
+
+        internal static string CompactAmount(Money amount, bool fixedCents = false) => CompactAmount(amount.Cents, fixedCents);
+
+        // Cash animations can subtract balances whose difference exceeds the range of a single Money value.
+        internal static string CompactAmount(decimal cents, bool fixedCents = false)
         {
-            string sign = amount.IsNegative ? culture.NumberFormat.NegativeSign : "";
-            string number = Math.Abs(amount.Cents / 100m).ToString(amount.Cents % 100 == 0 ? "N0" : "N2", culture);
+            var language = MenuLocalization.Current;
+            var culture = AmountCulture(language);
+            decimal magnitude = Math.Abs(cents);
+            if (magnitude < CompactAmountFromCents) return FormatAmount(cents, culture, fixedCents);
+
+            var units = language switch
+            {
+                GameLanguage.TraditionalChinese => TraditionalChineseAmountUnits,
+                GameLanguage.Japanese => JapaneseAmountUnits,
+                GameLanguage.Korean => KoreanAmountUnits,
+                GameLanguage.English => EnglishAmountUnits,
+                GameLanguage.Spanish => SpanishAmountUnits,
+                GameLanguage.BrazilianPortuguese => PortugueseAmountUnits,
+                GameLanguage.French => FrenchAmountUnits,
+                _ => ChineseAmountUnits
+            };
+            decimal yuan = magnitude / 100m;
+            foreach (var (divisor, unit) in units)
+            {
+                if (yuan < divisor) continue;
+                decimal scaled = yuan / divisor;
+                // Keep the label short without rounding across unit boundaries.
+                decimal precision = scaled >= 1000 ? 1 : scaled >= 100 ? 10 : 100;
+                decimal display = decimal.Truncate(scaled * precision) / precision;
+                string sign = cents < 0 ? culture.NumberFormat.NegativeSign : "";
+                return sign + "¥" + display.ToString("0.##", culture) + unit;
+            }
+            return FormatAmount(cents, culture, fixedCents);
+        }
+
+        private static CultureInfo AmountCulture(GameLanguage language) => language == GameLanguage.Chinese
+            ? CultureInfo.InvariantCulture : MenuLocalization.FormatCulture(language);
+
+        private static string FormatAmount(decimal cents, CultureInfo culture, bool fixedCents = false)
+        {
+            string sign = cents < 0 ? culture.NumberFormat.NegativeSign : "";
+            string number = Math.Abs(cents / 100m).ToString(fixedCents || cents % 100 != 0 ? "N2" : "N0", culture);
             return sign + "¥" + number;
         }
 

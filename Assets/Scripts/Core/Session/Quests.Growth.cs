@@ -12,7 +12,7 @@ namespace PCShopSell.Core.Session
     public enum QuestTarget
     {
         Agency, Renovate, Stock, Market, Counter, Staff, PhoneShop, Upgrades, Mall,
-        Pricing, Orders, Restock, Finance, Enterprise, Direct, Ventures, Park, Creators, Property, Cooker, Bed, ScooterDealer, CommunityGoal, RacingEnrollment, BankSecurities, VenueSponsorship
+        Pricing, Orders, Restock, Finance, Enterprise, Direct, Ventures, Park, Creators, Property, Cooker, Bed, ScooterDealer, CommunityGoal, RacingEnrollment, BankSecurities, VenueSponsorship, BarStockInvite
     }
 
     public static partial class Quests
@@ -199,6 +199,7 @@ namespace PCShopSell.Core.Session
             foreach (var q in Quests.All)
             {
                 if (QuestCompleted(q.Id)) continue;
+                if (q.Id == "second_shop" && !QuestCompleted(BarStockInviteKind)) continue;
                 if (q.Id == "third_shop" && !QuestCompleted(VenueSponsorGuideId)) continue;
                 if (q.Done?.Invoke(this) == true) CompleteQuest(q);
                 else if (q.Skip?.Invoke(this) == true)
@@ -228,7 +229,7 @@ namespace PCShopSell.Core.Session
             if (id == BankLessonId)
             {
                 ScheduleOpeningStockReport();
-                _barStockInvitePersonId = BankTellerOnDuty(CurrentPlace)?.PersonId;
+                PrepareBarStockQuest();
             }
             RefreshQuestProgress();
             return true;
@@ -243,7 +244,7 @@ namespace PCShopSell.Core.Session
             if (q.Chapter == 0)
             {
                 // Basic instructions follow actual opening progress, never an old manually pinned task.
-                if (q.Id != "rent" && q.Target != QuestTarget.Cooker && q.Target != QuestTarget.CommunityGoal && !HasShop)
+                if (!HasShop && q.Id != "rent" && q.Target is not (QuestTarget.Cooker or QuestTarget.CommunityGoal or QuestTarget.BarStockInvite))
                     return false;
                 if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => QuestCompleted(x.Id))) return false;
                 if (q.Id == VenueSponsorGuideId)
@@ -255,6 +256,7 @@ namespace PCShopSell.Core.Session
                     "scooter" => OpeningQuestTimeReached(Math.Max(_phoneQuestEarliestDay, _scooterQuestEarliestDay))
                         && Ledger.CanAfford(2 * Money.FromYuan(MotorCatalog.Legacy(VehicleKind.EBike).Price)),
                     "bank_securities" => OpeningQuestTimeReached(_bankQuestEarliestDay),
+                    BarStockInviteKind => OpeningQuestTimeReached(_barStockQuestEarliestDay),
                     "second_shop" => SecondStorefrontQuestReady(),
                     _ => true
                 };

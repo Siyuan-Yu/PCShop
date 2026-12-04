@@ -75,7 +75,7 @@ namespace PCShopSell.Game.UI
         private static readonly (FurnitureFunction Function, string Label)[] ShopFurnitureUses =
         {
             (FurnitureFunction.Opening, OpeningFurnitureFilter), (FurnitureFunction.Checkout, "货架收银"),
-            (FurnitureFunction.Traffic, "客流"), (FurnitureFunction.Patience, "耐心"), (FurnitureFunction.Climate, "冷暖"),
+            (FurnitureFunction.Traffic, "客流"), (FurnitureFunction.PurchaseIntent, "购买意愿"), (FurnitureFunction.Climate, "冷暖"),
             (FurnitureFunction.Storage, "储物"), (FurnitureFunction.Specialist, "专用设备")
         };
 
@@ -119,7 +119,6 @@ namespace PCShopSell.Game.UI
                     : offer.Key switch
                     {
                         "upgrade:" + ShopUpgrades.Sign => FurnitureFunction.Traffic,
-                        "upgrade:" + ShopUpgrades.AirCon => FurnitureFunction.Climate | FurnitureFunction.Patience,
                         _ => FurnitureFunction.None
                     };
                 int required = furniture == null ? -1 : Array.FindIndex(missing, id => GameSession.MatchesOpeningFurniture(id, furniture));
@@ -128,8 +127,8 @@ namespace PCShopSell.Game.UI
                         offer.Tags.Add(use.Label);
                 offer.Rank[OpeningFurnitureFilter] = (-required, -(double)offer.Price.Cents);
                 offer.Rank["睡眠"] = (furniture?.BedQuality ?? 0, furniture?.SleepBonus ?? 0);
-                offer.Rank["客流"] = (furniture?.Appeal ?? ShopUpgrades.SignTrafficBonus - 1, 0);
-                offer.Rank["耐心"] = (furniture?.PatienceBonus ?? ShopUpgrades.AirConPatienceBonus, 0);
+                offer.Rank["客流"] = (furniture != null ? FurnitureFunctions.TrafficBonus(furniture) : ShopUpgrades.SignTrafficBonus - 1, 0);
+                offer.Rank["购买意愿"] = (furniture != null ? FurnitureFunctions.PurchaseIntentBonus(furniture) : 0, 0);
                 offer.Rank["储物"] = (furniture == null ? 0 : FurnitureFunctions.Capacity(furniture), 0);
             }
             return new StoreFilterRow
@@ -144,7 +143,7 @@ namespace PCShopSell.Game.UI
                         string.Join(GameText.Translate("、"), missing.Select(id => GameText.Translate(GameSession.OpeningFurnitureName(id))))),
                     "睡眠" => GameText.Translate("按睡眠质量从高到低排"),
                     "客流" => GameText.Translate("按客流加成从高到低排"),
-                    "耐心" => GameText.Translate("按顾客多等的分钟数从多到少排"),
+                    "购买意愿" => GameText.Translate("按购买意愿加成从高到低排"),
                     "储物" => GameText.Translate("按容量从大到小排"),
                     _ => null
                 }

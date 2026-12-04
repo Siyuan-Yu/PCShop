@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PCShopSell.Core.Home;
 
 namespace PCShopSell.Core.Session
 {
@@ -47,7 +48,8 @@ namespace PCShopSell.Core.Session
         private static readonly string[] SeasonNames = { "春", "夏", "秋", "冬" };
         public static int SeasonIndex(long minute) => (int)(minute / 1440 % 360) / 90;
         public static string Season(long minute) => SeasonNames[SeasonIndex(minute)];
-        public static bool IsDevice(string id) => id == "fan_fixed" || id == "fan_new" || id == "aircon" || id == "aircon_large";
+        public static bool IsDevice(string id) => id is "fan_fixed" or "fan_new"
+            || FurnitureCatalog.Canonical(id) == FurnitureCatalog.AirConditioner;
         public static bool IsFan(string id) => id != null && id.StartsWith("fan_", StringComparison.Ordinal);
     }
 }

@@ -79,6 +79,7 @@ namespace PCShopSell.Game.UI
             demand.name = "PurchaseIntent_" + key;
             tag.Tip(()=>GameText.Translate("购买意愿计入当前有效加成，手办和服装还会考虑顾客预算。")+"\n"+
                 GameText.Format("在岗销售员：+{0:0.#}%。", shop.SalesPurchaseIntentBonus*100)+
+                (shop.FurniturePurchaseIntentBonus > 0 ? "\n" + GameText.Format("家具加成 +{0:0.#}%", shop.FurniturePurchaseIntentBonus * 100) : "")+
                 (MirrorBonus()>0?"\n"+GameText.Translate("全身镜：服装购买意愿 +5%，多面不叠加。"):"")+
                 (RestaurantBonus()>0?"\n"+GameText.Dialogue("餐馆：饮料购买意愿 +20%，上限 100%。\n堂食顾客结账时有机会加购一份已陈列饮料，按当前售价成交。"):""));
             demand.rectTransform.Anchor(.02f, .02f, .98f, .4f);

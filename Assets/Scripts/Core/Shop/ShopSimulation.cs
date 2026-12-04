@@ -738,8 +738,10 @@ namespace PCShopSell.Core.Shop
             (CompetitionFactorOf?.Invoke() ?? 1.0) * ArrivalTrafficMultiplier * (PowerTrafficOf?.Invoke(at) ?? 1));
 
         public Func<double> StreetTrafficFactorOf;
+        internal Func<double> FacilityTrafficFactorOf;
         internal double ArrivalTrafficMultiplier => (StreetTrafficFactorOf?.Invoke() ?? 1.0)
-            * TrafficMultiplier * Math.Max(.5, Math.Min(1.5, CityRetailDemandMultiplier)) * StandingArrivalMultiplier;
+            * (FacilityTrafficFactorOf?.Invoke() ?? 1.0) * TrafficMultiplier
+            * Math.Max(.5, Math.Min(1.5, CityRetailDemandMultiplier)) * StandingArrivalMultiplier;
 
         internal static double ArrivalRatePerMinute(ShopSettings settings, GameTimestamp at, ShopSize size, double location, double traffic)
         {

@@ -122,7 +122,6 @@ namespace PCShopSell.Core.Session
             Cargo = new Stock(Vehicles.Walk.CargoCapacity);
 
             using (RuntimePerformanceProbe.Measure("Init.ShopSim")) _focus.Sim = CreateShopSim(_focus);
-            _basePatience = PlayerShop.Settings.PatienceMinutes;
 
             _realtyRng = new GameRandom(seed ^ 0x5EA1E57A7EUL);
             if (startWithShop)
@@ -194,7 +193,7 @@ namespace PCShopSell.Core.Session
             if (OpeningClockFrozen || RequiredTutorialPaused) return 0;
             if (!_sleeping && !IsWorking && !CityActivityExclusive && !BrandExpoExclusive && PendingEvent == null && Trip == null
                 && (TryShowRelativeOverdue() || TryShowLinOverdue() || TryShowMingAfterRace()
-                    || TryShowRacingBatchFollowup() || TryOfferBarStockInvite() || TryOfferRelationshipStoryInvitation() || TryOfferLeisureInvitation()
+                    || TryShowRacingBatchFollowup() || TryOfferRelationshipStoryInvitation() || TryOfferLeisureInvitation()
                     || TryRollDeferredDailyEvent())) return 0;
             double frameSeconds = Math.Min(realSeconds, TimeController.MaxTickSeconds);
             _activeCheckoutSeconds += frameSeconds;
@@ -512,7 +511,6 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Minute.TickSpecialBusinesses")) TickSpecialBusinesses(from,to);
             using (RuntimePerformanceProbe.Measure("Minute.TickModelCommissions")) TickModelCommissions(from, to);
             using (RuntimePerformanceProbe.Measure("Minute.TickEventFollowups")) TickEventFollowups(to);
-            using (RuntimePerformanceProbe.Measure("Minute.TickCityClimate")) TickCityClimate(from.TotalMinutes,to.TotalMinutes);
             foreach(var shop in _shops)shop.Sim.PlayerPresent=CityPlayerCanWork(shop);
             int minutes = (int)from.MinutesUntil(to);
             using (RuntimePerformanceProbe.Measure("Minute.UpdateBody")) UpdateBody(minutes);

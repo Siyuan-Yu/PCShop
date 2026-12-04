@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
@@ -159,7 +160,7 @@ namespace PCShopSell.Game.UI
             if (!history)
                 foreach (var shop in S.MyShops.Where(shop => S.Flags.Contains("shop-event:aircon:" + shop.Place.Id) && !S.HasSeasonalAircon(shop.Place.Id)))
                 {
-                    bool owned = S.FurnitureOwnedUnplaced("aircon") > 0 || S.FurnitureOwnedUnplaced("aircon_large") > 0;
+                    bool owned = S.FurnitureOwnedUnplaced(FurnitureCatalog.AirConditioner) > 0;
                     var (label, action, _) = owned ? QuestShopAction(ShopTab.Renovate, "打开装修", shop.Place)
                         : ("打开家具采购", (Action)(() => { _onlineTab = 1; OpenOnlinePanel(shop); }), null);
                     yield return Task("event:aircon:" + shop.Place.Id, "给门店装空调",

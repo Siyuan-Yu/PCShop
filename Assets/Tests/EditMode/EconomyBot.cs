@@ -28,7 +28,7 @@ namespace PCShopSell.Tests
         private static readonly string[] UpgradeOrder =
         {
             ShopUpgrades.Shelf1, ShopUpgrades.Sign, ShopUpgrades.Qr,
-            ShopUpgrades.AirCon, ShopUpgrades.Cctv, ShopUpgrades.Shelf2, ShopUpgrades.SelfCheckout, ShopUpgrades.Shelf3,
+            ShopUpgrades.Cctv, ShopUpgrades.Shelf2, ShopUpgrades.SelfCheckout, ShopUpgrades.Shelf3,
         };
 
         private GameSession _s;

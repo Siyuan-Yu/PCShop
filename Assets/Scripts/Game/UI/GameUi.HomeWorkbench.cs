@@ -188,6 +188,8 @@ namespace PCShopSell.Game.UI
             var title = Ui.Row(w.Content, 40, 12); title.name = "WorkbenchStatusBar";
             _wbClockText = Ui.Size(WbText(title, GameText.Render(null,$"{S.Clock.Now} · 在家"), 19), 0, 36, 1.2f);
             var cash = Bold(Ui.Size(WbText(title, "", 24, Ui.Accent), 0, 36, 1));
+            cash.Tip(() => S != null && GameText.UsesCompactAmount(S.Ledger.Balance)
+                ? GameText.Amount(S.Ledger.Balance) : null);
             var worth = Ui.Size(WbText(title, "", 20), 0, 36, 1);
             var stress = Ui.Size(WbText(title, "", 16), 125, 36);
             var pause = Ui.Size(WbControl(title, "继续", () => { S.Time.TogglePause(); w.RefreshContent?.Invoke(); }, "WorkbenchPause", false), 80, 34);
@@ -200,7 +202,8 @@ namespace PCShopSell.Game.UI
             }
             w.RefreshContent = () =>
             {
-                cash.text = GameText.Format("现金 {0}",S.Ledger.Balance); worth.text = GameText.Format("净资产 {0}",S.NetWorth());
+                cash.text = GameText.Format("现金 {0}", GameText.CompactAmount(S.Ledger.Balance));
+                worth.text = GameText.Format("净资产 {0}", S.NetWorth());
                 stress.text = GameText.Format("压力 {0:0}/100",S.Player.Stress); stress.color = S.Player.Stress >= 70 ? Ui.Warn : WbDim;
                 pause.GetComponentInChildren<Text>().text = GameText.Translate(S.Time.IsRunning ? "暂停" : "继续");
                 foreach (var pair in speeds) Ui.SetButtonFill(pair.button, Ui.SelectedButton(S.Time.Speed == pair.speed));

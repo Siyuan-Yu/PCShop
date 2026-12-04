@@ -31,7 +31,7 @@ namespace PCShopSell.Tests
             s.Player.Hunger=100;s.Player.Energy=100;s.Tick(.05);
         }
         [Test]
-        public void InvitationUsesStartingClassmateContactAndCancellationDoesNotCharge()
+        public void AcceptedInvitationUsesTheStartingClassmateAndCannotBeDeclined()
         {
             using(var s=Make())
             {
@@ -40,9 +40,13 @@ namespace PCShopSell.Tests
                 Assert.AreEqual("res_coder",a.HostId);
                 Assert.AreEqual("res_coder",a.Participants.Single().PersonId);
                 Assert.AreEqual(cash,s.Ledger.Balance);
-                Assert.True(s.CancelCityActivity(a.Id));Assert.AreEqual(cash,s.Ledger.Balance);
+                Assert.False(s.CancelCityActivity(a.Id));Assert.AreEqual(cash,s.Ledger.Balance);
                 using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
+                {
                     Assert.True(loaded.IsMet("res_coder"));
+                    Assert.True(loaded.CityActivities.Single(item => item.Id == a.Id).Active);
+                    Assert.False(loaded.CancelCityActivity(a.Id));
+                }
             }
         }
         [Test]

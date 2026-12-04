@@ -32,53 +32,65 @@ namespace PCShopSell.Tests
             Assert.GreaterOrEqual(EventCatalog.All.Count, 22);
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void OldBarBookingWaitsForANamedInvitationAndSavesThePlayersReply(bool accept)
+        [Test]
+        public void BarQuestFollowsSecuritiesThenLetsThePlayerRebookAfterMissingTheAppointment()
         {
             using var fixture = DistrictProgressionTests.Make();
-            var save = fixture.CreateSave();
-            int day = fixture.Clock.Today.TotalDays;
-            save.flags = save.flags.Append("tutorial:read:bank_securities").ToArray();
-            save.barStockInviteDayNumber = day + 1;
-            using var session = GameSession.Load(fixture.City, save);
-            GameSessionTests.Teleport(session, session.Home.Id);
-            session.EventsEnabled = true;
-            session.Time.SetPaused(false);
-            EventDef delivered = null;
-            session.EventRaised += offer => delivered = offer;
-
+            using var session = new GameSession(fixture.City, 7, Money.FromYuan(100_000), fixture.Clock.Now);
+            session.SetInvitationMode(InvitationMode.DoNotDisturb);
+            session.EventsEnabled = false;
+            foreach (var prerequisite in Quests.All.TakeWhile(q => q.Id != "bank_securities"))
+                session.Flags.Add("tutorial:" + prerequisite.Id);
+            var bank = session.BankPlace;
+            var day = session.Clock.Today;
+            GameSessionTests.Teleport(session, bank.Id);
+            StationWorker(session, CityLifeCatalog.BankTellerId, bank.Id);
+            session.VisitQuestTarget(QuestTarget.BankSecurities);
+            Assert.True(session.CompleteQuestLesson("bank_securities"));
+            Assert.False(session.CanAcceptBarStockInvite);
             Assert.False(session.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
-            session.Tick(.01);
-            Assert.AreEqual(GameSession.BarStockInviteKind, delivered?.Id);
-            Assert.AreEqual(CityLifeCatalog.BankTellerId, delivered.Cg.PersonId);
-            StringAssert.Contains("张淑琴", delivered.Title);
-            CollectionAssert.AreEqual(new[] { "答应，加入日程", "婉拒邀约" }, delivered.Choices.Select(choice => choice.Text));
-            Assert.False(session.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
-
-            Assert.True(session.ResolveEvent(accept ? 0 : 1));
             using var loaded = GameSession.Load(session.City, session.CreateSave());
-            var entries = loaded.Schedule().Where(entry => entry.Kind == GameSession.BarStockInviteKind).ToArray();
-            if (!accept)
-            {
-                Assert.IsEmpty(entries);
-                loaded.EventsEnabled = true;
-                loaded.Time.SetPaused(false);
-                loaded.EventRaised += _ => { };
-                loaded.Tick(.01);
-                Assert.AreNotEqual(GameSession.BarStockInviteKind, loaded.PendingEvent?.Id);
-                return;
-            }
+            Assert.False(loaded.CanAcceptBarStockInvite);
+            var invitationDay = day.AddDays(1);
+            loaded.Clock.Restore(invitationDay, 8 * 60);
+            var quest = loaded.CurrentQuest();
+            Assert.AreEqual(GameSession.BarStockInviteKind, quest?.Id);
+            StringAssert.Contains("张淑琴", quest.Short);
+            CollectionAssert.IsEmpty(loaded.OtherIssuedQuests(quest.Id, null).Where(q => q.Id == "second_shop"));
+            Assert.Null(loaded.PendingEvent);
+            Assert.True(loaded.AcceptBarStockInvite());
+            Assert.False(loaded.AcceptBarStockInvite());
+            Assert.AreEqual(GameSession.BarStockInviteKind, loaded.CurrentQuest()?.Id);
+            var booking = loaded.Schedule().Single(entry => entry.Kind == GameSession.BarStockInviteKind);
+            Assert.AreEqual(invitationDay.TotalDays * 1440L + 19 * 60, booking.Minute);
 
-            var booking = entries.Single();
-            Assert.AreEqual(day * 1440L + 19 * 60, booking.Minute);
-            StringAssert.Contains("张淑琴", booking.Text);
-            loaded.Clock.Restore(new GameDate(day), 22 * 60 - 1);
-            Assert.True(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
-            loaded.Clock.Restore(new GameDate(day), 22 * 60);
-            Assert.False(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
-            loaded.Clock.Restore(new GameDate(day + 1), 19 * 60);
-            Assert.False(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            loaded.Clock.Restore(invitationDay, 22 * 60);
+            using var rescheduled = GameSession.Load(loaded.City, loaded.CreateSave());
+            Assert.True(rescheduled.BarStockInviteMissed);
+            Assert.False(rescheduled.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            Assert.AreEqual(booking.Minute, rescheduled.MissedBarStockInvites(invitationDay.TotalDays, invitationDay.TotalDays + 1).Single().Minute);
+            Assert.True(rescheduled.AcceptBarStockInvite());
+            var nextBooking = rescheduled.Schedule().Single(entry => entry.Kind == GameSession.BarStockInviteKind);
+            Assert.AreEqual(booking.Minute + 1440, nextBooking.Minute);
+            const string bartender = "life_bartender";
+            rescheduled.Clock.Restore(invitationDay.AddDays(1), 19 * 60);
+            GameSessionTests.Teleport(rescheduled, nextBooking.DestinationId);
+            StationWorker(rescheduled, bartender, nextBooking.DestinationId);
+            Assert.IsNotEmpty(rescheduled.HearBarStockLead(bartender));
+            Assert.True(rescheduled.QuestCompleted(GameSession.BarStockInviteKind));
+            Assert.Null(rescheduled.HearBarStockLead(bartender));
+            Assert.False(rescheduled.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
+            using var completed = GameSession.Load(rescheduled.City, rescheduled.CreateSave());
+            Assert.AreEqual(booking.Minute, completed.MissedBarStockInvites(invitationDay.TotalDays, invitationDay.TotalDays + 1).Single().Minute);
+        }
+
+        private static void StationWorker(GameSession session, string personId, string placeId)
+        {
+            var worker = session.CityPersonState(personId);
+            worker.Route = null;
+            worker.ActivityId = worker.VisitId = null;
+            worker.Task = CityPersonTask.Working;
+            worker.WorkPlaceId = worker.LocationPlaceId = placeId;
         }
 
         [Test]

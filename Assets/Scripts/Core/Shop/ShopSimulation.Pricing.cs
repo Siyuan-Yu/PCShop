@@ -57,15 +57,18 @@ namespace PCShopSell.Core.Shop
         private void ClearFixedPartPrices(PartDef part) => _fixedSalePrices.Remove(FixedPartKey(part));
 
         public Func<double> SalesBonusOf { get; set; } = () => 0;
+        internal Func<double> FurniturePurchaseIntentBonusOf { get; set; }
         public Func<bool> HasClothingMirror { get; set; } = () => false;
-        public double ClothingMirrorPurchaseIntentBonus => HasClothingMirror?.Invoke()==true?.05:0;
+        public double ClothingMirrorPurchaseIntentBonus => HasClothingMirror?.Invoke() == true ? FurnitureCatalog.FittingMirrorPurchaseIntentBonus : 0;
         public double GoodsMirrorBonus(string id)=>ClothingProducts.IsClothing(id)?ClothingMirrorPurchaseIntentBonus:0;
         public double RestaurantDrinkPurchaseIntentBonus(string id) => RetailKind == "restaurant" && RetailProducts.IsDrink(id) ? .20 : 0;
         public const double MaxSalesPurchaseIntentBonus = .25;
         public double SalesPurchaseIntentBonus => Math.Clamp(SalesBonusOf?.Invoke() ?? 0, 0, MaxSalesPurchaseIntentBonus);
+        public double FurniturePurchaseIntentBonus => FurniturePurchaseIntentBonusOf?.Invoke() ?? 0;
         public double ReputationPurchaseIntentBonus => (EffectiveShopReputation - NeutralShopReputation) * .003;
         public double MarkupPurchaseIntent(double markup) => AssistedPurchaseIntent(ShopSettings.BuyChance(markup));
-        private double AssistedPurchaseIntent(double baseline)=>Math.Max(0,Math.Min(1,baseline+SalesPurchaseIntentBonus+ReputationPurchaseIntentBonus));
+        private double AssistedPurchaseIntent(double baseline) =>
+            Math.Clamp(baseline + SalesPurchaseIntentBonus + ReputationPurchaseIntentBonus + FurniturePurchaseIntentBonus, 0, 1);
         private double GoodsPurchaseChance(string id,double markup)=>AssistedPurchaseIntent(
             ShopSettings.BuyChance(markup)*(IsGoodsShop?1:Settings.GoodsBuyFactor)*(ModelProducts.IsModel(id)?Math.Min(1.4,IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)):1)+GoodsMirrorBonus(id)+RestaurantDrinkPurchaseIntentBonus(id));
         private static (long min, long max) SalePriceRange(double basis) =>

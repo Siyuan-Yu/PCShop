@@ -87,7 +87,7 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                var cash=s.Ledger.Balance;s.InitializeCityClimate();s.TickCityClimate(0,1440*30);
+                var cash=s.Ledger.Balance;s.InitializeCityClimate();s.AdvanceClock(1);
                 Assert.AreEqual(0,s.CityClimateZones.Count);Assert.AreEqual(cash,s.Ledger.Balance);
                 Assert.AreEqual(Money.Zero,s.CityClimateAccrued);Assert.False(s.SetCityClimateDevice(s.Home.Id,"any",CityClimateMode.Manual,18));
                 Assert.False(s.WeatherSummary.Contains("内"));Assert.False(s.CityShopClimateSummary(s.MainShop.Place.Id).Contains("kWh"));

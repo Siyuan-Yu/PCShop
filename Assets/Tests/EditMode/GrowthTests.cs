@@ -2,6 +2,7 @@
 using NUnit.Framework;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Core.Time;
@@ -25,7 +26,7 @@ namespace PCShopSell.Tests
             return s;
         }
 
-        /// <summary>升级要去卖它的店里买：收款码、自助结账、监控在手机店，灯箱、空调在家具城。</summary>
+        /// <summary>收款码、自助结账、监控在手机店，灯箱在家具城。</summary>
         private static bool Buy(GameSession s, string id)
         {
             GameSessionTests.Teleport(s, ShopUpgrades.Get(id).SoldAt == ShopUpgrades.FurnitureMall ? "mall" : "phone");
@@ -98,18 +99,41 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void SignAndAirCon_ChangeShopParameters()
+        public void InstalledAirConditionerAddsTrafficOnceAndTheLegacyUpgradeStillWorks()
         {
             GameSession s = InShop();
             int patience = s.PlayerShop.Settings.PatienceMinutes;
             Buy(s, ShopUpgrades.Sign);
-            Buy(s, ShopUpgrades.AirCon);
             Assert.AreEqual(ShopUpgrades.SignTrafficBonus, s.PlayerShop.TrafficMultiplier, 1e-9);
+            Assert.False(Buy(s, ShopUpgrades.AirCon));
+            Assert.False(ShopUpgrades.SoldBy(ShopUpgrades.FurnitureMall).Any(def => def.Id == ShopUpgrades.AirCon));
+            var time = s.Clock.Now;
+            double baseRate = s.PlayerShop.ArrivalRatePerMinute(time);
+            Assert.That(baseRate, Is.GreaterThan(0));
+            Assert.False(s.HasSeasonalAircon(s.PlayerShopPlace.Id));
+            s.MainShop.Layout.Add(new PlacedFurniture { Id = "aircon_large" });
             Assert.True(s.HasSeasonalAircon(s.PlayerShopPlace.Id));
-            s.Clock.Restore(new PCShopSell.Core.Time.GameDate(150),900);
-            long now=s.Clock.Now.TotalMinutes;s.TickCityClimate(now,now+1);
-            Assert.AreEqual(0,s.CityClimateZones.Count,"a facility does not create a room simulation");
-            Assert.AreEqual(patience + ShopUpgrades.AirConPatienceBonus, s.PlayerShop.Settings.PatienceMinutes);
+            Assert.AreEqual(baseRate * 1.2, s.PlayerShop.ArrivalRatePerMinute(time), 1e-9);
+            s.MainShop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.AirConditioner });
+            Assert.True(s.GrantUpgrade(ShopUpgrades.AirCon));
+            Assert.AreEqual(baseRate * 1.2, s.PlayerShop.ArrivalRatePerMinute(time), 1e-9);
+            s.MainShop.Layout.RemoveAll(item => FurnitureCatalog.Canonical(item.Id) == FurnitureCatalog.AirConditioner);
+            Assert.AreEqual(baseRate * 1.2, s.PlayerShop.ArrivalRatePerMinute(time), 1e-9);
+            Assert.AreEqual(patience, s.PlayerShop.Settings.PatienceMinutes);
+        }
+
+        [Test]
+        public void FurnitureAddsPurchaseIntentOncePerType()
+        {
+            using var s = InShop();
+            const double markup = 1.4;
+            double baseline = s.PlayerShop.MarkupPurchaseIntent(markup);
+            s.MainShop.Layout.Add(new PlacedFurniture { Id = "shop_sofa" });
+            s.MainShop.Layout.Add(new PlacedFurniture { Id = "shop_sofa" });
+            Assert.AreEqual(baseline + .06, s.PlayerShop.MarkupPurchaseIntent(markup), 1e-9);
+            s.MainShop.Layout.Add(new PlacedFurniture { Id = "shop_dispenser" });
+            Assert.AreEqual(baseline + .09, s.PlayerShop.MarkupPurchaseIntent(markup), 1e-9);
+            Assert.AreEqual(0, s.PlayerShop.SalesPurchaseIntentBonus);
         }
 
         [Test]

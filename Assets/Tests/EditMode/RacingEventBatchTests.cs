@@ -202,18 +202,18 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void NightRideIsAnEveningAppointmentAndCanBeCancelledWithoutInstantRewards()
+        public void AnAcceptedNightRideRemainsScheduledWithoutInstantRewards()
         {
             using var s = Make(); var mood = s.Player.Mood;
             s.RaiseEvent("race_night_ride"); Assert.NotNull(s.PendingEvent); Assert.IsTrue(s.ResolveEvent(0));
             var a = s.CityActivities.Single(x => x.DefinitionId == "race_night");
             Assert.GreaterOrEqual(a.ScheduledStart % 1440, 19 * 60); Assert.AreEqual(90, a.Duration);
-            Assert.AreEqual(mood, s.Player.Mood); Assert.IsTrue(s.CancelCityActivity(a.Id));
-            Assert.AreEqual(CityActivityPhase.Cancelled, a.State);
+            Assert.AreEqual(mood, s.Player.Mood); Assert.IsFalse(s.CancelCityActivity(a.Id));
+            Assert.AreEqual(CityActivityPhase.Scheduled, a.State);
         }
 
         [Test]
-        public void RematchRequiresAnActualRecordedOpponentAndBookingCancellationRemovesSpecialRace()
+        public void RematchRequiresAnActualRecordedOpponentAndSpecialRaceBookingsExpireAfterTheirDay()
         {
             using var s = Make(); s.RaiseEvent("race_rematch"); Assert.IsNull(s.PendingEvent);
             var data = s.CreateSave(); data.lastEventRaceOpponents = new[] { "racer_2" };
@@ -222,7 +222,10 @@ namespace PCShopSell.Tests
             loaded.RaiseEvent("race_rematch"); Assert.NotNull(loaded.PendingEvent); Assert.IsTrue(loaded.ResolveEvent(0));
             Assert.AreEqual("racer_2", loaded.RaceInvitations.Single().PersonId);
             s.RaiseEvent("race_rider_bet"); Assert.IsTrue(s.ResolveEvent(0)); var b = s.EventRaceBookings.Single();
-            Assert.IsTrue(s.CancelRaceInvitation(b.PersonId, b.TrackId, b.Day)); Assert.IsEmpty(s.EventRaceBookings);
+            Assert.That(s.RaceInvitations, Has.Some.Matches<RaceInvitation>(i => i.PersonId == b.PersonId && i.Day == b.Day));
+            s.Clock.Restore(new GameDate(b.Day + 1), 8 * 60);
+            Assert.IsEmpty(s.EventRaceBookings);
+            Assert.IsEmpty(s.RaceInvitations);
         }
 
         [Test]

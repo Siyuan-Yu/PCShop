@@ -331,7 +331,7 @@ namespace PCShopSell.Game.UI
                 var card = Ui.Size(Ui.FlatPanel(overview, name, Ui.FlatBand), 0, overviewHeight, 1).rectTransform;
                 Ui.VList(card, 0, 10);
                 Line(card, GameText.Translate(label), 15, Ui.Dim);
-                Line(card, value.ToString(), 26, ink);
+                Line(card, GameText.CompactAmount(value), 26, ink).FullAmountTip(value);
                 Line(card, detail, 15, Ui.Dim);
             }
         }

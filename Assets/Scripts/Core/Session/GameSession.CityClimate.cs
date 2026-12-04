@@ -35,11 +35,18 @@ namespace PCShopSell.Core.Session
         public bool HasSeasonalAircon(string placeId)
         {
             if(string.IsNullOrEmpty(placeId))return false;
-            var shop=ShopAt(placeId);
-            if(shop?.Rented==true&&shop.Upgrades.Contains(ShopUpgrades.AirCon))return true;
-            if(FacilityFurniture(placeId).Any(p=>p.Id=="aircon"||p.Id=="aircon_large"))return true;
+            var shop = ShopAt(placeId);
+            if (shop?.Rented == true ? ShopHasAirConditioner(shop) : FacilityFurniture(placeId).Any(IsPlacedAirConditioner))
+                return true;
             return City.HasPlace(placeId)&&new[]{"venue_restaurant","venue_ktv","venue_bar","venue_expo"}.Contains(City.GetPlace(placeId).Business);
         }
+
+        private static bool IsPlacedAirConditioner(PlacedFurniture furniture) =>
+            FurnitureCatalog.Canonical(furniture.Id) == FurnitureCatalog.AirConditioner;
+
+        private static bool ShopHasAirConditioner(OwnedShop shop) => shop.Rented
+            && (shop.Upgrades.Contains(ShopUpgrades.AirCon) || shop.Layout.Any(IsPlacedAirConditioner));
+
         private IEnumerable<PlacedFurniture> FacilityFurniture(string placeId)
         {
             if(string.IsNullOrEmpty(placeId))return Array.Empty<PlacedFurniture>();
@@ -94,18 +101,6 @@ namespace PCShopSell.Core.Session
                 lines.Add(render == null ? line.ToString() : render(line.ToString(), line));
             }
             return string.Join("\n", lines);
-        }
-        public void TickCityClimate(long from,long to)
-        {
-            if(to<=from)return;
-            // Only a lightweight seasonal facility query for customer patience; no room integration.
-            double outdoor=CityAirTemperature;
-            foreach(var shop in _shops.Where(s=>s.Rented))
-            {
-                int basic=_basePatience+shop.Layout.Select(p=>FurnitureCatalog.Get(p.Id)?.PatienceBonus??0).Sum();
-                double felt=SimpleFeltAt(shop.Place.Id,outdoor);bool suitable=felt>=18&&felt<=29;
-                shop.Sim.Settings.PatienceMinutes=basic+(suitable&&HasSeasonalAircon(shop.Place.Id)&&(outdoor<18||outdoor>27)?5:!suitable?-(int)Math.Floor(basic*.1):0);
-            }
         }
         public void SaveCityClimate(SaveData d)
         {

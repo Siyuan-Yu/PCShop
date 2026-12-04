@@ -171,6 +171,8 @@ namespace PCShopSell.Game.UI
                     Label = e.ActivityId != null && activities.TryGetValue(e.ActivityId, out var activity)
                         ? S.CityActivityService(activity)?.Name ?? CalendarEntryLabel(e) : CalendarEntryLabel(e)
                 }).ToList();
+            items.AddRange(S.MissedBarStockInvites(first, first + GameDate.DaysPerMonth)
+                .Select(entry => new CalendarItem { Entry = entry, Label = CalendarEntryLabel(entry), Completed = true }));
             foreach (var activity in activities.Values.Where(a => !a.Active))
             {
                 string label = S.CityActivityService(activity)?.Name ?? "活动";
@@ -305,16 +307,10 @@ namespace PCShopSell.Game.UI
                 ActionButton(atStation ? "查看站内交接" : "前往地铁站", OpenWalletReturnDestination,
                     atStation ? Ui.ButtonBg : Ui.ButtonHot);
             }
-            else if (e.Kind == GameSession.BarStockInviteKind && S.City.HasPlace(e.DestinationId))
+            else if (e.Kind == GameSession.BarStockInviteKind && !item.Completed && S.City.HasPlace(e.DestinationId))
             {
                 var bar = S.City.GetPlace(e.DestinationId);
                 ActionButton(S.CurrentPlace == bar ? "找吧台聊聊" : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
-                ActionButton("婉拒邀约", () =>
-                {
-                    if (!S.DeclineBarStockInvite()) return;
-                    _upcomingScheduleDirty = true;
-                    w.Close();
-                });
             }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>

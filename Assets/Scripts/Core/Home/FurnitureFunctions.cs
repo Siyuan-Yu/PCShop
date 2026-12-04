@@ -7,7 +7,7 @@ namespace PCShopSell.Core.Home
     [Flags]
     public enum FurnitureFunction
     {
-        None = 0, Opening = 1, Checkout = 2, Traffic = 4, Patience = 8, Climate = 16,
+        None = 0, Opening = 1, Checkout = 2, Traffic = 4, PurchaseIntent = 8, Climate = 16,
         Storage = 32, Specialist = 64, Sleep = 128, Fridge = 256, Decoration = 512, Seating = 1024
     }
 
@@ -15,9 +15,10 @@ namespace PCShopSell.Core.Home
     {
         public static bool AtHome(FurnitureDef furniture) => !furniture.ForShop || furniture.Role == FurnitureRole.Fridge;
 
-        public static bool InShop(FurnitureDef furniture, string kind) => FurnitureShops.ShopOrder(kind, furniture) >= 0
+        public static bool InShop(FurnitureDef furniture, string kind) => furniture != null
+            && (FurnitureShops.ShopOrder(kind, furniture) >= 0
             || furniture.Role == FurnitureRole.Fridge || CityWeather.IsDevice(furniture.Id)
-            || furniture.ForShop && (furniture.Role == FurnitureRole.Storage || furniture.Appeal > 0 || furniture.PatienceBonus > 0);
+            || furniture.ForShop && (furniture.Role == FurnitureRole.Storage || furniture.Appeal > 0 || furniture.PurchaseIntentBonus > 0));
 
         public static FurnitureFunction Of(FurnitureDef furniture, string shopKind)
         {
@@ -41,13 +42,19 @@ namespace PCShopSell.Core.Home
             if (GameSession.OpeningFurniture(shopKind).Any(required => GameSession.MatchesOpeningFurniture(required, furniture)))
                 functions |= FurnitureFunction.Opening;
             if (furniture.Fixture is FixtureKind.Shelf or FixtureKind.Counter) functions |= FurnitureFunction.Checkout;
-            if (furniture.Appeal > 0) functions |= FurnitureFunction.Traffic;
-            if (furniture.PatienceBonus > 0) functions |= FurnitureFunction.Patience;
+            if (TrafficBonus(furniture) > 0) functions |= FurnitureFunction.Traffic;
+            if (PurchaseIntentBonus(furniture) > 0) functions |= FurnitureFunction.PurchaseIntent;
             if (FurnitureShops.ShopOrder(shopKind, furniture) >= 0
                 && furniture.Fixture is not (FixtureKind.Shelf or FixtureKind.Counter) && furniture.Role != FurnitureRole.Fridge)
                 functions |= FurnitureFunction.Specialist;
             return functions;
         }
+
+        public static double TrafficBonus(FurnitureDef furniture) => furniture.Id == FurnitureCatalog.AirConditioner
+            ? FurnitureCatalog.AirConditionerTrafficBonus : furniture.Appeal * GameSession.DecorTrafficPerPoint;
+
+        public static double PurchaseIntentBonus(FurnitureDef furniture) => furniture.Id == FurnitureCatalog.FittingMirror
+            ? FurnitureCatalog.FittingMirrorPurchaseIntentBonus : furniture.PurchaseIntentBonus;
 
         public static double Capacity(FurnitureDef furniture) => furniture.Role == FurnitureRole.Fridge
             ? furniture.FridgeCapacityKg : furniture.ShelfKg > 0 ? furniture.ShelfKg : furniture.StockBonus;

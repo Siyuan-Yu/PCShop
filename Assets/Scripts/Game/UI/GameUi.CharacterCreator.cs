@@ -123,11 +123,12 @@ namespace PCShopSell.Game.UI
                 }
                 controls.Resized = FrameViewport;
                 controls.Rotate = delta => { yaw = Mathf.Repeat(yaw - delta, 360f); Refresh(); };
+                string ZoomAction() => GameText.Translate(targetDistance > .5f ? "面部近景" : "全身");
                 Text zoomLabel = null;
                 void Zoom(float next)
                 {
                     targetDistance = Mathf.Clamp01(next);
-                    zoomLabel.text = targetDistance > .5f ? "面部近景" : "全身";
+                    zoomLabel.text = ZoomAction();
                     if (!CanAnimateUi)
                     {
                         distance = targetDistance;
@@ -143,29 +144,33 @@ namespace PCShopSell.Game.UI
                 Ui.Artwork(title, UiIcon.Profile).rectTransform.Anchor(0,0,0,1,12,9,-48,9);
                 Ui.Label(title, titleText, 24, color:Ui.ChromeInk).rectTransform.Anchor(0,0,1,1,59,0,8,0);
 
-                var back = Ui.Button(w.Content, editing ? "取消" : naming ? "返回外观" : "返回", () =>
+                var panel = Ui.FlatPanel(w.Content, "外观操作", Ui.PanelBg, Ui.PaperBorder).rectTransform;
+                float halfHeight = naming ? 181 : pickingColor ? 224 : editing ? 233 : 261;
+                float width = pickingColor ? 540 : 400;
+                panel.Anchor(1, .5f, 1, .5f, -width - 32, -halfHeight, 32, -halfHeight);
+                var header = Ui.FlatPanel(panel, "栏头", Ui.Chrome, Ui.ChromeEdge).rectTransform.Anchor(0, 1, 1, 1, 0, -45);
+                var headerTitle = Ui.Label(header, naming ? "姓名与签名" : pickingColor ? "发色" : "调整外观", 21, color: Ui.ChromeInk);
+                headerTitle.rectTransform.Anchor(0, 0, 1, 1, 12, 0, 150, 0);
+                FitText(headerTitle, 16, 21);
+                var zoom = Ui.Button(header, ZoomAction(), () => Zoom(targetDistance > .5f ? AvatarPreview.CreatorFaceZoom : 1f), 16, Ui.ChromeButton);
+                ((RectTransform)zoom.transform).Anchor(1, .5f, 1, .5f, -142, -16, 8, -16);
+                zoomLabel = zoom.GetComponentInChildren<Text>();
+                FitText(zoomLabel, 14, 16);
+
+                var body = Ui.Rect(panel, "内容").Anchor(0, 0, 1, 1, 10, 67, 10, 53);
+                Ui.VList(body, 6, 2);
+                var divider = Ui.Panel(panel, "操作分隔线", Ui.FlatWellEdge);
+                divider.raycastTarget = false;
+                divider.rectTransform.Anchor(0, 0, 1, 0, 12, 64, 12, -65);
+                var actions = Ui.Row(panel, 44, 8).Anchor(0, 0, 1, 0, 12, 11, 12, -55);
+                var back = Ui.Size(Ui.Button(actions, editing ? "取消" : naming ? "返回外观" : "返回", () =>
                 {
                     if (!naming) { w.Close(); return; }
                     naming = false;
                     w.Rebuild();
-                });
-                ((RectTransform)back.transform).Anchor(0,0,0,0,32,30,-147,-78);
-                var zoom = Ui.Button(w.Content, targetDistance > .5f ? "面部近景" : "全身", () => Zoom(targetDistance > .5f ? AvatarPreview.CreatorFaceZoom : 1f));
-                ((RectTransform)zoom.transform).Anchor(0,0,0,0,160,30,-284,-78);
-                zoomLabel = zoom.GetComponentInChildren<Text>();
-
-                var panel = Ui.FlatPanel(w.Content, "外观操作", Ui.PanelBg, Ui.PaperBorder).rectTransform;
-                float halfHeight = naming ? 170 : pickingColor ? 213 : editing ? 204 : 231;
-                float width = pickingColor ? 540 : 400;
-                panel.Anchor(1,.5f,1,.5f,-width-32,-halfHeight,32,-halfHeight);
-                var header = Ui.FlatPanel(panel,"栏头",Ui.Chrome,Ui.ChromeEdge).rectTransform.Anchor(0,1,1,1,0,-45);
-                Ui.Label(header, naming ? "姓名与签名" : pickingColor ? "发色" : "调整外观", 21, color:Ui.ChromeInk)
-                    .rectTransform.Fill(10);
-                if (!editing)
-                    Ui.Label(header, naming ? "2 / 2" : "1 / 2", 16, TextAnchor.MiddleRight, Ui.ChromeDim).rectTransform.Fill(10);
-                var body = Ui.Rect(panel, "内容").Anchor(0,0,1,1,8,8,8,51);
-                Ui.VList(body, 6, 2);
-                var next = Ui.Button(w.Content, editing ? "保存外观" : naming ? "开始生活" : "下一步 · 取名", () =>
+                }, 17, Ui.ButtonSecondary), naming ? 124 : 84, 44);
+                FitText(back.GetComponentInChildren<Text>(), 14, 17);
+                var next = Ui.Size(Ui.Button(actions, editing ? "保存外观" : naming ? "开始生活" : "下一步 · 取名", () =>
                 {
                     if (editing || naming)
                     {
@@ -174,8 +179,8 @@ namespace PCShopSell.Game.UI
                         complete(draft);
                     }
                     else { naming = true; pickingColor = false; w.Rebuild(); }
-                }, 20, Ui.ButtonHot);
-                ((RectTransform)next.transform).Anchor(1,0,1,0,-235,30,32,-81);
+                }, 20, Ui.ButtonHot), 0, 44, 1);
+                FitText(next.GetComponentInChildren<Text>(), 15, 20);
 
                 if (naming)
                 {
@@ -200,8 +205,8 @@ namespace PCShopSell.Game.UI
                 else if (pickingColor)
                 {
                     BuildHairColor(body,draft,Refresh);
-                    var done = Ui.Button(panel, "完成", () => { pickingColor = false; w.Rebuild(); });
-                    ((RectTransform)done.transform).Anchor(1,0,1,0,-122,10,10,-50);
+                    var done = Ui.Size(Ui.Button(actions, "完成", () => { pickingColor = false; w.Rebuild(); }, 17, Ui.ButtonSecondary), 112, 44);
+                    done.transform.SetSiblingIndex(1);
                 }
                 else
                 {
@@ -256,7 +261,7 @@ namespace PCShopSell.Game.UI
                             Zoom(1f);
                         },i=>i==0 ? "原版棕夹克" : Outfits.Starters[i].Name);
                     Select(active);
-                    var shuffle = Ui.Button(panel,"随机外观",()=>
+                    var shuffle = Ui.Size(Ui.Button(actions, "随机外观", () =>
                     {
                         draft.Hair=random.Next(PlayerIdentity.HairCount);
                         draft.Face=random.Next(PlayerIdentity.FeatureCount);
@@ -270,8 +275,9 @@ namespace PCShopSell.Game.UI
                             draft.StarterOutfit=Outfits.Starters[outfitIndex].Id;
                         }
                         w.Rebuild();
-                    });
-                    ((RectTransform)shuffle.transform).Anchor(1,0,1,0,-130,-53,0,7);
+                    }, 17, Ui.ButtonSecondary), 124, 44);
+                    FitText(shuffle.GetComponentInChildren<Text>(), 14, 17);
+                    shuffle.transform.SetSiblingIndex(1);
                 }
                 FrameViewport();
             }, onClosed:ClosePreview,scrollContent:false,allowDuringOpeningMeal:true,showTitleBar:false,fullScreen:true);

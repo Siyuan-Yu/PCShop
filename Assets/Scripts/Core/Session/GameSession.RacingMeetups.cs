@@ -155,14 +155,16 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        public bool CancelRaceRegistration(string trackId, GameDate day)
+        public bool CanCancelRaceRegistration(string trackId, GameDate day)
         {
             if (Racing || day < Clock.Today) return false;
             var entry = FindRaceRegistration(trackId, day.TotalDays);
-            if (entry != null && !entry.Started && entry.Organized != RaceMeeting.None)
-                _raceInvitations.RemoveAll(i => i.Day == entry.Day && i.TrackId == trackId);
-            return _raceRegistrations.RemoveAll(r => r.TrackId == trackId && r.Day == day.TotalDays && !r.Started) > 0;
+            return entry != null && !entry.Started
+                && !_raceInvitations.Any(i => i.Day == entry.Day && i.TrackId == trackId);
         }
+
+        public bool CancelRaceRegistration(string trackId, GameDate day) => CanCancelRaceRegistration(trackId, day)
+            && _raceRegistrations.RemoveAll(r => r.TrackId == trackId && r.Day == day.TotalDays) > 0;
 
         private void RecordRaceRegistrationStart(string trackId)
         {
@@ -253,13 +255,6 @@ namespace PCShopSell.Core.Session
             _raceInvitations.RemoveAll(i => i.Day < Clock.Today.TotalDays);
             _raceInvitations.Add(new RaceInvitation { PersonId = personId, TrackId = trackId, Day = day.TotalDays });
             return name + "约好和你一起参加 " + day + " 的" + RaceTracks.Get(trackId).Name + "比赛，记得去报名。";
-        }
-
-        public bool CancelRaceInvitation(string personId, string trackId, int day)
-        {
-            if (Racing) return false;
-            _eventRaceBookings.RemoveAll(b => b.PersonId == personId && b.TrackId == trackId && b.Day == day);
-            return _raceInvitations.RemoveAll(i => i.PersonId == personId && i.TrackId == trackId && i.Day == day) > 0;
         }
 
         private bool RaceInviteOverlaps(string personId, long from, long until)

@@ -144,8 +144,9 @@ namespace PCShopSell.Game.UI
                 stripe.raycastTarget = false;
                 stripe.rectTransform.Anchor(0, 0, 0, 1, 16, 10, -28, 10);
                 var date = new GameDate(latest.Day);
-                var summary = Ui.Label(record.transform, string.Format(L("menu_save_summary"),
-                    date.Year, date.Month, date.Day, Money.FromCents(latest.BalanceCents), latest.ShopCount), 27);
+                var balance = Money.FromCents(latest.BalanceCents);
+                var summary = Ui.Label(record.transform, MenuLocalization.Format("menu_save_summary",
+                    date.Year, date.Month, date.Day, GameText.CompactAmount(balance), latest.ShopCount), 27).FullAmountTip(balance);
                 summary.fontStyle = FontStyle.Bold;
                 summary.resizeTextForBestFit = true;
                 summary.resizeTextMinSize = 20;
@@ -382,9 +383,9 @@ namespace PCShopSell.Game.UI
             }, allowDuringOpeningMeal: MainMenuOpen || allowDuringOpeningMeal, fitContent: true);
         }
 
-        private static void SectionBand(Transform parent, string title)
+        private static void SectionBand(Transform parent, string title, Color? fill = null)
         {
-            var band = Ui.Size(Ui.Panel(parent, "SectionBand", Ui.Chrome), -1, 38);
+            var band = Ui.Size(Ui.Panel(parent, "SectionBand", fill ?? Ui.Chrome), -1, 38);
             Ui.Label(band.transform, "<b>" + title + "</b>", 19).rectTransform.Anchor(0, 0, 1, 1, 18, 8, 14, 6);
         }
 

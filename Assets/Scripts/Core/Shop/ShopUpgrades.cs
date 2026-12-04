@@ -56,7 +56,6 @@ namespace PCShopSell.Core.Shop
         public const string Cctv = "cctv";
 
         public const double SignTrafficBonus = 1.15;
-        public const int AirConPatienceBonus = 5;
 
         /// <summary>卖升级的店的业态（和地图里 business 一致）。</summary>
         public const string PhoneShop = "手机";
@@ -72,7 +71,8 @@ namespace PCShopSell.Core.Shop
             new ShopUpgradeDef(Shelf2, "货架扩容 II", "库存容量再 +20 格。", 2000, Shelf1, 0, false),
             new ShopUpgradeDef(Shelf3, "货架扩容 III", "库存容量再 +30 格。", 3500, Shelf2, 0, false),
             new ShopUpgradeDef(Sign, "招牌灯箱", "夜里也亮的招牌，客流约 +15%。", 900, soldAt: FurnitureMall),
-            new ShopUpgradeDef(AirCon, "冷暖空调", "安装25㎡冷暖机；实际运行且舒适时顾客最多多等5分钟，实际用电月结。", 1800, soldAt: FurnitureMall),
+            // Keep the legacy upgrade ID so already-installed units still load.
+            new ShopUpgradeDef(AirCon, "空调", "", 1800, offered: false, soldAt: FurnitureMall),
             new ShopUpgradeDef(Cctv, "监控摄像头", "小偷不敢来了。", 600, soldAt: PhoneShop),
         };
 

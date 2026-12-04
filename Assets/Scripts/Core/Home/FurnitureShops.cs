@@ -39,9 +39,9 @@ namespace PCShopSell.Core.Home
         }
 
         public static string[] For(FurnitureDef item) =>
-            AllKinds.Where(kind => ShopOrder(kind, item) >= 0).Select(RetailShopTypes.Name).ToArray();
+            AllKinds.Where(kind => FurnitureFunctions.InShop(item, kind)).Select(RetailShopTypes.Name).ToArray();
 
-        public static bool IsUniversal(FurnitureDef item) => AllKinds.All(kind => ShopOrder(kind, item) >= 0);
+        public static bool IsUniversal(FurnitureDef item) => AllKinds.All(kind => FurnitureFunctions.InShop(item, kind));
 
         // Keep each family's original position in the catalogue, with its variants ordered by price.
         public static IEnumerable<T> GroupPurchaseVariants<T>(IEnumerable<T> items, Func<T, FurnitureDef> getFurniture) =>
@@ -59,7 +59,6 @@ namespace PCShopSell.Core.Home
             if (item.Role == FurnitureRole.Storage) return FurnitureCatalog.HomeBox;
             return item.Id switch
             {
-                "aircon_large" => "aircon",
                 "shop_sofa" => "sofa",
                 "shop_plant" => "plant",
                 "shop_poster" => "poster",

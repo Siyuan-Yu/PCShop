@@ -466,7 +466,7 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(list, 110, 7);
                 foreach (string person in people.Skip(first).Take(perRow))
-                    BuildRaceRosterCard(row, person, invited.Contains(person), arrived.Contains(person), today, track, date, w);
+                    BuildRaceRosterCard(row, person, invited.Contains(person), arrived.Contains(person), today, w);
                 for (int i = Math.Min(people.Length - first, perRow); i < perRow; i++)
                     Ui.Size(Ui.Rect(row, "EmptyRacerCell"), 0, -1, 1);
             }
@@ -485,11 +485,12 @@ namespace PCShopSell.Game.UI
                 return;
             }
             Ui.Size(Ui.Label(actions, GameText.Translate(canStart ? "开赛前选择本区车库的车辆" : "已报名 · 比赛当天全天可到场"), 16, TextAnchor.MiddleLeft, Ui.Dim), 0, 43, 1);
-            Ui.Size(Ui.Button(actions, GameText.Translate("取消报名"), () =>
-            {
-                if (S.CancelRaceRegistration(track.Id, date)) _upcomingScheduleDirty = true;
-                w.Rebuild();
-            }, 16, Ui.ButtonSecondary), 100, 36);
+            if (S.CanCancelRaceRegistration(track.Id, date))
+                Ui.Size(Ui.Button(actions, GameText.Translate("取消报名"), () =>
+                {
+                    if (S.CancelRaceRegistration(track.Id, date)) _upcomingScheduleDirty = true;
+                    w.Rebuild();
+                }, 16, Ui.ButtonSecondary), 100, 36);
             if (canStart)
                 Ui.Size(Ui.Button(actions, GameText.Translate("选车并开赛"), () =>
                 {
@@ -510,12 +511,12 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private void BuildRaceRosterCard(Transform row, string id, bool invited, bool arrived, bool today, RaceTrack track, GameDate date, Window w)
+        private void BuildRaceRosterCard(Transform row, string id, bool invited, bool arrived, bool today, Window w)
         {
             var npc = S.CityPerson(id);
             if (npc == null) return;
             var result = S.LastRaceOpponentResult(id);
-            var button = Ui.Size(Ui.Button(row, "", () => OpenRaceRosterPerson(id, invited, arrived, result, track, date, w),
+            var button = Ui.Size(Ui.Button(row, "", () => OpenRaceRosterPerson(id, arrived, result, w),
                 bg: invited ? Ui.Accent : Ui.Edge), 0, 110, 1);
             var card = Ui.Panel(button.transform, "RacerCard", Ui.PanelBg2).rectTransform.Fill(1);
             var content = Ui.VList(card, 0, 6);
@@ -533,7 +534,7 @@ namespace PCShopSell.Game.UI
             if (invited) Ui.Label(info, GameText.Translate(today && !arrived ? "受邀 · 未到" : "受你邀请"), 14, TextAnchor.MiddleLeft, Ui.Accent);
         }
 
-        private void OpenRaceRosterPerson(string id, bool invited, bool arrived, RaceOpponentResult result, RaceTrack track, GameDate date, Window parent)
+        private void OpenRaceRosterPerson(string id, bool arrived, RaceOpponentResult result, Window parent)
         {
             var npc = S.CityPerson(id);
             OpenWindow(GameText.Translate(npc.Name), 525, 350, w =>
@@ -547,14 +548,11 @@ namespace PCShopSell.Game.UI
                     Line(w.Content, string.Join(" · ", LocalizedDate(new GameDate(result.Day)),
                         GameText.Translate(RaceTracks.Get(result.TrackId)?.Name ?? result.TrackId), GameText.Translate(result.Vehicle)), 15, Ui.Dim);
                 }
-                var actions = Ui.Row(w.Content, 40, 8);
                 if (arrived)
+                {
+                    var actions = Ui.Row(w.Content, 40, 8);
                     Ui.Size(Ui.Button(actions, GameText.Translate("交谈"), () => OpenPersonDialogue(id, parent: w, onClosed: parent.Rebuild), 17), 108, 38);
-                if (invited && date >= S.Clock.Today)
-                    Ui.Size(Ui.Button(actions, GameText.Translate("取消邀请"), () =>
-                    {
-                        if (S.CancelRaceInvitation(id, track.Id, date.TotalDays)) { w.Close(); parent.Rebuild(); }
-                    }, 17, Ui.ButtonSecondary), 108, 38);
+                }
             });
         }
 
@@ -617,7 +615,6 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(list, title, () =>
                     { if (S.StartEventRace(kind, _raceSelection)) CloseWindowSilently(w); }, 18, Ui.ButtonBg, reason == null), -1, 44);
                     if (reason != null) Line(list, GameText.Dialogue(reason), 15, Ui.Dim);
-                    Ui.Size(Ui.Button(list, GameText.Translate("取消这项专属预约"), () => { S.CancelEventRaceBooking(kind, booking.TrackId, booking.Day); w.Rebuild(); }, 16, Ui.ButtonSecondary), -1, 34);
                 }
                 return;
             }
@@ -683,8 +680,7 @@ namespace PCShopSell.Game.UI
                 bool booked = bookings.Any(invite => invite.PersonId == person.Id && invite.TrackId == track.Id && invite.Day == date.TotalDays);
                 if (booked)
                 {
-                    Ui.Size(Ui.Button(card, GameText.Translate("已接受 · 取消邀请"), () =>
-                    { S.CancelRaceInvitation(person.Id, track.Id, date.TotalDays); w.Rebuild(); }, 16, Ui.ButtonSecondary), -1, 36);
+                    Line(card, GameText.Translate("已预约"), 16, Ui.Good);
                 }
                 else
                 {

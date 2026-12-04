@@ -10,6 +10,7 @@ using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
 using PCShopSell.Game;
+using PCShopSell.Game.Runtime;
 using PCShopSell.Game.UI;
 using UnityEditor;
 using UnityEngine;
@@ -91,6 +92,42 @@ namespace PCShopSell.Tests
                 UnityEngine.Object.DestroyImmediate(root);
                 if (previous == null && UnityEngine.EventSystems.EventSystem.current != null)
                     UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);
+            }
+        }
+
+        [TestCase(GameLanguage.Chinese, 999_999_999L, "¥9,999,999.99", "¥9,999,999.99")]
+        [TestCase(GameLanguage.Chinese, 1_000_000_000L, "¥1000万", "¥10,000,000")]
+        [TestCase(GameLanguage.Chinese, 9_999_999_999L, "¥9999万", "¥99,999,999.99")]
+        [TestCase(GameLanguage.Chinese, 12_500_000_000L, "¥1.25亿", "¥125,000,000")]
+        [TestCase(GameLanguage.Chinese, 100_000_000_000_000L, "¥1兆", "¥1,000,000,000,000")]
+        [TestCase(GameLanguage.Chinese, long.MinValue, "-¥9.22京", "-¥92,233,720,368,547,758.08")]
+        [TestCase(GameLanguage.TraditionalChinese, 12_500_000_000L, "¥1.25億", null)]
+        [TestCase(GameLanguage.Japanese, 12_500_000_000L, "¥1.25億", null)]
+        [TestCase(GameLanguage.Korean, 12_500_000_000L, "¥1.25억", null)]
+        [TestCase(GameLanguage.English, 12_500_000_000L, "¥125M", "¥125,000,000")]
+        [TestCase(GameLanguage.Spanish, 12_500_000_000L, "¥125\u00a0M", null)]
+        [TestCase(GameLanguage.BrazilianPortuguese, 12_500_000_000L, "¥125\u00a0mi", null)]
+        [TestCase(GameLanguage.French, 12_500_000_000L, "¥125\u00a0M", null)]
+        public void HudCashAbbreviatesLargeBalancesWithoutChangingTheFullAmount(GameLanguage language,
+            long cents, string displayed, string fullAmount)
+        {
+            bool hadLanguage = PlayerPrefs.HasKey(MenuLocalization.PreferenceKey);
+            string previousLanguage = PlayerPrefs.GetString(MenuLocalization.PreferenceKey);
+            try
+            {
+                MenuLocalization.Current = language;
+                using var rig = new Rig();
+                rig.S.Ledger.Restore(Money.FromCents(cents), null);
+                rig.Call("UpdateHudCashMotion");
+                Assert.AreEqual(displayed, rig.Components<Text>().Single(t => t.name == "HudCashAmount").text);
+                if (fullAmount != null)
+                    Assert.That(rig.Button("HudCash").GetComponent<TipTarget>().Text(), Does.Contain(fullAmount + "\n"));
+            }
+            finally
+            {
+                if (hadLanguage) PlayerPrefs.SetString(MenuLocalization.PreferenceKey, previousLanguage);
+                else PlayerPrefs.DeleteKey(MenuLocalization.PreferenceKey);
+                PlayerPrefs.Save();
             }
         }
 
@@ -964,7 +1001,9 @@ namespace PCShopSell.Tests
             r.Button("ShopTab_全部").onClick.Invoke();
             AssertAdjacent(shelves);
             AssertAdjacent(fridges);
-            AssertAdjacent("aircon", "aircon_large");
+            r.Button("ShopTab_purpose_冷暖").onClick.Invoke();
+            var climate = r.Components<InputField>().Where(input => input.name.StartsWith(fieldPrefix)).Select(input => input.name).ToArray();
+            CollectionAssert.AreEquivalent(new[] { fieldPrefix + "fan_new", fieldPrefix + FurnitureCatalog.AirConditioner }, climate);
             r.Button("ShopTab_家里").onClick.Invoke();
             r.Button("ShopTab_purpose_睡眠").onClick.Invoke();
             var sleep = r.Components<InputField>().Where(input => input.name.StartsWith(fieldPrefix)).Select(input => input.name).ToArray();
@@ -1002,6 +1041,11 @@ namespace PCShopSell.Tests
             Assert.True(FurnitureFunctions.Of(fridge, "restaurant").HasFlag(FurnitureFunction.Opening));
             Assert.True(FurnitureFunctions.AtHome(fridge));
             Assert.True(FurnitureFunctions.InShop(fridge, "restaurant"));
+            var aircon = FurnitureCatalog.Get("aircon_large");
+            Assert.AreSame(FurnitureCatalog.Get(FurnitureCatalog.AirConditioner), aircon);
+            Assert.False(FurnitureFunctions.Of(aircon, null).HasFlag(FurnitureFunction.Traffic));
+            Assert.True(FurnitureFunctions.Of(aircon, "restaurant").HasFlag(FurnitureFunction.Traffic));
+            Assert.True(FurnitureFunctions.Of(FurnitureCatalog.Get("shop_sofa"), "clothing").HasFlag(FurnitureFunction.PurchaseIntent));
             foreach (var item in FurnitureCatalog.Purchasable(false).Concat(FurnitureCatalog.Purchasable(true)))
                 Assert.True(FurnitureFunctions.Of(item, null) != FurnitureFunction.None
                     || FurnitureShops.AllKinds.Any(kind => FurnitureFunctions.Of(item, kind) != FurnitureFunction.None), item.Id);

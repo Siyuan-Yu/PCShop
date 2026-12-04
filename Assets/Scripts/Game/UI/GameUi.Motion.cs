@@ -1,9 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -107,8 +107,7 @@ namespace PCShopSell.Game.UI
         private void ShowHudCashDelta(decimal cents)
         {
             bool income = cents > 0;
-            string amount = (Math.Abs(cents) / 100m).ToString("N2", CultureInfo.InvariantCulture);
-            _cashDeltaText.text = (income ? "+¥" : "−¥") + amount;
+            _cashDeltaText.text = (income ? "+" : "−") + GameText.CompactAmount(Math.Abs(cents), fixedCents: true);
             _cashDeltaText.color = income ? Ui.Accent : Ui.Warn;
             _cashDeltaBadge.color = income ? Ui.SelectionSurface : Ui.WarningSurface;
             _cashDeltaTravel = income ? 6f : -6f;
@@ -131,7 +130,7 @@ namespace PCShopSell.Game.UI
 
         private void WriteHudCash(Money balance)
         {
-            _cashText.text = balance.ToString();
+            _cashText.text = GameText.CompactAmount(balance);
             _cashText.color = CashInk(balance);
         }
 

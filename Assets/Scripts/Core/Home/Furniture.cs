@@ -80,8 +80,8 @@ namespace PCShopSell.Core.Home
         /// <summary>装饰分：家里累计加一点睡眠质量，店里提升客流。</summary>
         public double Appeal { get; set; }
 
-        /// <summary>店里：顾客多等几分钟才走。</summary>
-        public int PatienceBonus { get; set; }
+        /// <summary>店内通用购买意愿加成；同款家具只计一次。</summary>
+        public double PurchaseIntentBonus { get; set; }
 
         /// <summary>店面设施（货架、收银台、整机展示桌、装机操作台）：店里必须自己买、自己摆。</summary>
         public FixtureKind Fixture { get; set; }
@@ -139,6 +139,9 @@ namespace PCShopSell.Core.Home
         public const string ClothingRack = "clothing_rack";
         public const string ClothingFold = "clothing_fold";
         public const string FittingMirror = "fitting_mirror";
+        public const double FittingMirrorPurchaseIntentBonus = .05;
+        public const string AirConditioner = "aircon";
+        public const double AirConditionerTrafficBonus = .20;
         public const string TableCooker = "table_cooker";
         public const string Curtain = "curtain";
 
@@ -154,7 +157,7 @@ namespace PCShopSell.Core.Home
 
         private static readonly Dictionary<string, double> Weights = new Dictionary<string, double>
         {
-            { "bed_spring", 45 }, { "bed_good", 80 }, { "wardrobe_wood", 50 }, { "fan_new", 4 }, { "aircon", 30 },
+            { "bed_spring", 45 }, { "bed_good", 80 }, { "wardrobe_wood", 50 }, { "fan_new", 4 }, { AirConditioner, 30 },
             { Curtain, 1.5 }, { "rug", 3 }, { "plant", 5 }, { "desk", 25 }, { "sofa", 40 }, { "poster", 0.3 },
             { "shop_plant", 6 }, { "shop_sofa", 40 }, { "shop_dispenser", 18 }, { "shop_poster", 0.5 }, { "shop_led", 22 },
             { ShopCounter, 60 }, { ShopDisplay, 50 }, { ShopBench, 45 }, { Shelf, 40 },
@@ -171,11 +174,12 @@ namespace PCShopSell.Core.Home
 
         public static readonly Money ShelfPrice = Money.FromYuan(300);
 
-        /// <summary>老版本按类别分的货架 id（"shelf_gpu"、"shelf_goods"……）统一当成现在的货架。</summary>
+        /// <summary>把旧存档里的家具型号映射到现用商品。</summary>
         public static string Canonical(string id)
         {
             // Retired refrigerators in existing saves keep their contents in the shared cold storage.
             if (id is "fridge_side" or "fridge_premium") return Fridge;
+            if (id == "aircon_large") return AirConditioner;
             return id == ClothingRack || id == ClothingFold || id != null && id.StartsWith("shelf_", StringComparison.Ordinal) ? Shelf : id;
         }
 
@@ -193,6 +197,7 @@ namespace PCShopSell.Core.Home
         public const int MinShelves = 1;
 
         public static readonly IReadOnlyList<FurnitureDef> All = Build();
+        internal static readonly FurnitureDef[] PurchaseIntentFurniture = All.Where(def => def.PurchaseIntentBonus > 0).ToArray();
 
         private static IReadOnlyList<FurnitureDef> Build()
         {
@@ -246,7 +251,7 @@ namespace PCShopSell.Core.Home
             Add(new FurnitureDef("bed_good", "实木床 + 乳胶床垫", "睡眠质量 ×1.25。", 2200, FurnitureSlot.Floor, 2.1, 1.3) { Role = FurnitureRole.Bed, BedQuality = 1.25 });
             Add(new FurnitureDef("wardrobe_wood", "实木衣柜", "结实好看，屋里显得体面。", 600, FurnitureSlot.Floor, 1.4, 0.6) { Role = FurnitureRole.Wardrobe, Appeal = 1 });
             Add(new FurnitureDef("fan_new", "落地扇", "热天改善所在室内的舒适体验；固定水电¥10/月。", 180, FurnitureSlot.Floor, 0.45, 0.45) { SleepBonus = 0, Utilities = Money.FromYuan(10) });
-            Add(new FurnitureDef("aircon", "二手冷暖空调", "改善所在室内的冷暖体验，自动生效；固定水电¥40/月。", 1200, FurnitureSlot.Wall, 1.1, 0.3) { SleepBonus = 0, Utilities = Money.FromYuan(40) });
+            Add(new FurnitureDef(AirConditioner, "空调", "店内客流 +20%，多台不叠加。家中安装可调节室温，水电 ¥40/月。", 1200, FurnitureSlot.Wall, 1.1, 0.3) { Utilities = Money.FromYuan(40) });
             Add(new FurnitureDef(Curtain, "窗帘", "挡光，晚上睡得安稳点。睡眠 +0.04。", 150, FurnitureSlot.Wall, 1.5, 0.1) { SleepBonus = 0.04 });
             Add(new FurnitureDef("rug", "小地毯", "遮住一块难看的地面。", 120, FurnitureSlot.Flat, 1.6, 1.2) { Appeal = 1 });
             Add(new FurnitureDef("plant", "绿萝盆栽", "屋里有点生气。", 60, FurnitureSlot.Floor, 0.4, 0.4) { Appeal = 1 });
@@ -257,8 +262,8 @@ namespace PCShopSell.Core.Home
 
             // ---- 店里的摆设：装修要歇业一天 ----
             Add(new FurnitureDef("shop_plant", "门店绿植", "客流 +。", 80, FurnitureSlot.Floor, 0.5, 0.5, true) { Appeal = 1 });
-            Add(new FurnitureDef("shop_sofa", "等候沙发", "排队的人能坐一会儿。客流 +，顾客多等 2 分钟。", 600, FurnitureSlot.Floor, 1.6, 0.8, true) { Appeal = 2, PatienceBonus = 2 });
-            Add(new FurnitureDef("shop_dispenser", "饮水机", "顾客多等 3 分钟。", 350, FurnitureSlot.Floor, 0.5, 0.5, true) { Appeal = 1, PatienceBonus = 3 });
+            Add(new FurnitureDef("shop_sofa", "等候沙发", "购买意愿 +6%，同款不叠加。", 600, FurnitureSlot.Floor, 1.6, 0.8, true) { PurchaseIntentBonus = .06 });
+            Add(new FurnitureDef("shop_dispenser", "饮水机", "购买意愿 +3%，同款不叠加。", 350, FurnitureSlot.Floor, 0.5, 0.5, true) { PurchaseIntentBonus = .03 });
             Add(new FurnitureDef("shop_poster", "品牌海报", "客流 +。", 120, FurnitureSlot.Wall, 1.0, 0.05, true) { Appeal = 1 });
             Add(new FurnitureDef("shop_led", "LED 灯屏", "夜里很显眼。客流 ++。", 900, FurnitureSlot.Wall, 1.6, 0.1, true) { Appeal = 3 });
             Add(new FurnitureDef(ShopBox, "店铺纸箱", "摆在店里即可使用不限容量的后仓；多个纸箱共用本店后仓。靠近按 F，或按 B 查看背包和后仓。", 20, FurnitureSlot.Floor, 0.6, 0.5, true) { Role = FurnitureRole.Storage, WeightKg = 1 });
@@ -271,11 +276,9 @@ namespace PCShopSell.Core.Home
             Add(new FurnitureDef(ShopDisplay, "展示台", "可摆 2 台整机或 1–6 件商品。从展示台拿货成交，售价 +10%。", 900, FurnitureSlot.Floor, 2.8, 1.2, true) { Fixture = FixtureKind.Display });
             Add(new FurnitureDef(ShopBench, "装机操作台", "接装机订单、拆装整机都在这张台子上。", 500, FurnitureSlot.Floor, 1.3, 0.7, true) { Fixture = FixtureKind.Bench });
 
-            Add(new FurnitureDef("aircon_large", "大店冷暖空调", "改善家或店铺的室内冷暖体验，自动生效；固定水电¥80/月。", 3600, FurnitureSlot.Wall, 1.4, 0.35) { WeightKg = 48, Utilities = Money.FromYuan(80) });
-
             foreach (FurnitureDef d in l)
             {
-                if (d.Id=="fan_fixed"||d.Id=="fan_new"||d.Id=="aircon"||d.Id=="aircon_large")d.Role=FurnitureRole.Climate;
+                if (d.Id is "fan_fixed" or "fan_new" or AirConditioner) d.Role = FurnitureRole.Climate;
                 if (d.WeightKg <= 0) d.WeightKg = Weights.TryGetValue(d.Id, out double kg) ? kg : 10;
             }
             return l;
@@ -346,7 +349,7 @@ namespace PCShopSell.Core.Home
         }
 
         public static IEnumerable<FurnitureDef> Purchasable(bool forShop) => All.Where(d =>
-            !d.Starter && d.Id != HomeWorkbench && (d.ForShop == forShop || d.Role == FurnitureRole.Fridge));
+            !d.Starter && d.Id != HomeWorkbench && (d.ForShop == forShop || d.Role == FurnitureRole.Fridge || d.Id == AirConditioner));
 
         /// <summary>开局时出租屋里摆好的家具。</summary>
         public static List<PlacedFurniture> StartHomeLayout() => new List<PlacedFurniture>

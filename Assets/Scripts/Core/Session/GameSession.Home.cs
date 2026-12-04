@@ -136,8 +136,6 @@ namespace PCShopSell.Core.Session
 
         public double ShopDecorAppeal => Math.Min(DecorMaxPoints, PlacedDefs(_shopLayout).Sum(d => d.Appeal));
 
-        public int ShopDecorPatience => PlacedDefs(_shopLayout).Sum(d => d.PatienceBonus);
-
         public double ShopDecorTrafficMultiplier => 1.0 + DecorTrafficPerPoint * ShopDecorAppeal;
 
         // ---------- 买 ----------
@@ -925,7 +923,7 @@ namespace PCShopSell.Core.Session
                 Pantry.Packed.Clear();
                 _renovationDay = -1;
                 if (d.homeComfort >= 1) AddFurniture("bed_spring", 1);
-                if (d.homeComfort >= 2) AddFurniture("aircon", 1);
+                if (d.homeComfort >= 2) AddFurniture(FurnitureCatalog.AirConditioner, 1);
                 if (d.homeComfort >= 3) AddFurniture(FurnitureCatalog.Curtain, 1);
                 ApplyCargoLimit();
                 return;

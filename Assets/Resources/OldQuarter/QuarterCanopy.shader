@@ -24,8 +24,13 @@ Shader "PCShop/Old Quarter Canopy"
             half cultivar=_Cultivar;
             half flower=saturate(_PetalLift*24);
             cultivar=lerp(cultivar,.37,flower);
-            float2 twig=float2(frac(uv.x*2),uv.y)*.5+float2(0,flower>.5?0:.5);
-            return SeasonCrown(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv),cultivar,flower,twig);
+            // Both painted cards use the full height. Keep the top edge in its own seasonal tile
+            // and derive the mip footprint before moving across the horizontal atlas seam.
+            float2 scaled=uv*float2(1,.5);
+            float2 local=clamp(scaled-float2(.5*step(.5,uv.x),0),0,.5);
+            float2 twig=local+float2(0,flower>.5?0:.5);
+            return SeasonCrown(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv),cultivar,flower,
+                local,twig,ddx(scaled),ddy(scaled));
         }
         ENDHLSL
         Pass

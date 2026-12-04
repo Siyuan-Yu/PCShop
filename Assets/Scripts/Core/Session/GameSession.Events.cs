@@ -129,7 +129,6 @@ namespace PCShopSell.Core.Session
         private readonly List<int> _randomEventDays = new List<int>();
         private readonly Dictionary<string, int> _eventLastDay = new Dictionary<string, int>();
         private readonly Dictionary<string, int> _eventCount = new Dictionary<string, int>();
-        private int _basePatience;
 
         /// <summary>随机事件开关。游戏运行时打开，单元测试默认关闭，保证老测试的数值不受影响。</summary>
         public bool EventsEnabled { get; set; }

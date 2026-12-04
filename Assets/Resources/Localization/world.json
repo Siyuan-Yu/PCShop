@@ -2278,6 +2278,17 @@
       "zhTW": "立扇"
     },
     {
+      "key": "furniture.ac",
+      "zh": "空调",
+      "en": "Air conditioner",
+      "ja": "エアコン",
+      "ko": "에어컨",
+      "es": "Aire acondicionado",
+      "ptBR": "Ar-condicionado",
+      "fr": "Climatiseur",
+      "zhTW": "冷氣"
+    },
+    {
       "key": "furniture.used_ac",
       "zh": "二手冷暖空调",
       "en": "Used reversible AC",
@@ -2444,14 +2455,36 @@
     },
     {
       "key": "furniture.ac_detail",
-      "zh": "改善所在室内的冷暖体验，自动生效；固定水电¥40/月。",
-      "en": "Automatically keeps the room more comfortable in hot or cold weather. Adds ¥40 per month to utilities.",
-      "ja": "暑い日も寒い日も、自動で室内を快適にします。光熱費は月40元増えます。",
-      "ko": "덥거나 추울 때 실내를 자동으로 쾌적하게 유지합니다. 공과금에 월 ¥40이 추가됩니다.",
-      "es": "Mantiene la estancia a una temperatura agradable de forma automática, haga frío o calor. Suma 40 ¥ al mes a los suministros.",
-      "ptBR": "Mantém o ambiente agradável automaticamente, no frio ou no calor. Acrescenta ¥40 por mês às contas.",
-      "fr": "Régule automatiquement la température de la pièce par temps chaud ou froid. Ajoute 40 ¥ par mois aux charges.",
-      "zhTW": "冷天或熱天都會自動調節室溫，每月水電費固定增加 ¥40。"
+      "zh": "店内客流 +20%，多台不叠加。家中安装可调节室温，水电 ¥40/月。",
+      "en": "Shop foot traffic +20%. Multiple units do not stack. At home, regulates room temperature and adds ¥40/month to utilities.",
+      "ja": "店舗の来客数 +20%。複数台の効果は重複しません。自宅では室温を調節し、光熱費が月40元増えます。",
+      "ko": "매장 방문객 +20%. 여러 대를 설치해도 중첩되지 않습니다. 집에서는 실내 온도를 조절하며 공과금이 월 ¥40 늘어납니다.",
+      "es": "Afluencia en tienda +20 %. El efecto no se acumula. En casa, regula la temperatura y suma 40 ¥ al mes a los suministros.",
+      "ptBR": "Fluxo de clientes +20%. Vários aparelhos não acumulam o efeito. Em casa, regula a temperatura e acrescenta ¥40 por mês às contas.",
+      "fr": "Fréquentation de la boutique +20 %. L’effet ne se cumule pas. À domicile, régule la température et ajoute 40 ¥ par mois aux charges.",
+      "zhTW": "店內客流 +20%，多台不疊加。家中安裝可調節室溫，水電 ¥40/月。"
+    },
+    {
+      "key": "furniture.shop_sofa_bonus",
+      "zh": "购买意愿 +6%，同款不叠加。",
+      "en": "Purchase intent +6%. The same item does not stack.",
+      "ja": "購買意欲 +6%。同じ家具の効果は重複しません。",
+      "ko": "구매 의향 +6%. 같은 가구의 효과는 중첩되지 않습니다.",
+      "es": "Intención de compra +6 %. El mismo artículo no acumula su efecto.",
+      "ptBR": "Intenção de compra +6%. O mesmo item não acumula seu efeito.",
+      "fr": "Intention d’achat +6 %. L’effet d’un même meuble ne se cumule pas.",
+      "zhTW": "購買意願 +6%，同款不疊加。"
+    },
+    {
+      "key": "furniture.shop_dispenser_bonus",
+      "zh": "购买意愿 +3%，同款不叠加。",
+      "en": "Purchase intent +3%. The same item does not stack.",
+      "ja": "購買意欲 +3%。同じ家具の効果は重複しません。",
+      "ko": "구매 의향 +3%. 같은 가구의 효과는 중첩되지 않습니다.",
+      "es": "Intención de compra +3 %. El mismo artículo no acumula su efecto.",
+      "ptBR": "Intenção de compra +3%. O mesmo item não acumula seu efeito.",
+      "fr": "Intention d’achat +3 %. L’effet d’un même meuble ne se cumule pas.",
+      "zhTW": "購買意願 +3%，同款不疊加。"
     },
     {
       "key": "furniture.large_ac_detail",
@@ -25962,14 +25995,14 @@
     },
     {
       "key": "shop_event.ac_prices",
-      "zh": "家具采购 · 冷暖空调{0} / 大店空调{1}",
-      "en": "Furniture orders · Heat pump {0} / Large-shop unit {1}",
-      "ja": "家具の仕入れ・冷暖房機{0}／大型店用{1}",
-      "ko": "가구 매입 · 냉난방 에어컨 {0} / 대형 매장용 {1}",
-      "es": "Compra de mobiliario · Bomba de calor {0} / Equipo para tienda grande {1}",
-      "ptBR": "Compra de móveis · Ar quente e frio {0} / Modelo para loja grande {1}",
-      "fr": "Achat d’équipement · Clim réversible {0} / Grand magasin {1}",
-      "zhTW": "傢俱採購・冷暖空調 {0}／大店空調 {1}"
+      "zh": "家具采购 · 空调 {0}",
+      "en": "Furniture orders · Air conditioner {0}",
+      "ja": "家具の仕入れ・エアコン {0}",
+      "ko": "가구 매입 · 에어컨 {0}",
+      "es": "Compra de mobiliario · Aire acondicionado {0}",
+      "ptBR": "Compra de móveis · Ar-condicionado {0}",
+      "fr": "Achat d’équipement · Climatiseur {0}",
+      "zhTW": "家具採購 · 冷氣 {0}"
     },
     {
       "key": "outing.manual_pending",

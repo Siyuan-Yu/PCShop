@@ -89,15 +89,15 @@
       "zhTW": "客流"
     },
     {
-      "key": "shop.filter.patience",
-      "zh": "耐心",
-      "en": "Patience",
-      "ja": "待ち時間",
-      "ko": "대기 인내심",
-      "es": "Paciencia",
-      "ptBR": "Paciência",
-      "fr": "Patience",
-      "zhTW": "耐心"
+      "key": "shop.filter.purchase_intent",
+      "zh": "购买意愿",
+      "en": "Purchase intent",
+      "ja": "購買意欲",
+      "ko": "구매 의향",
+      "es": "Intención de compra",
+      "ptBR": "Intenção de compra",
+      "fr": "Intention d’achat",
+      "zhTW": "購買意願"
     },
     {
       "key": "shop.filter.climate",
@@ -298,15 +298,26 @@
       "zhTW": "依客流加成由高到低排列"
     },
     {
-      "key": "shop.filter.patience_order",
-      "zh": "按顾客多等的分钟数从多到少排",
-      "en": "Most extra waiting time first",
-      "ja": "お客さんが長く待ってくれる順",
-      "ko": "손님 대기 시간 증가가 큰 순",
-      "es": "Mayor tiempo de espera adicional primero",
-      "ptBR": "Mais tempo de espera adicional primeiro",
-      "fr": "Plus fort gain de patience en premier",
-      "zhTW": "依顧客願意多等的分鐘數由多到少排列"
+      "key": "shop.filter.purchase_intent_order",
+      "zh": "按购买意愿加成从高到低排",
+      "en": "Largest purchase intent boost first",
+      "ja": "購買意欲の上昇幅が大きい順",
+      "ko": "구매 의향 증가 폭이 큰 순",
+      "es": "Mayor aumento de intención de compra primero",
+      "ptBR": "Maior aumento na intenção de compra primeiro",
+      "fr": "Plus forte hausse de l’intention d’achat en premier",
+      "zhTW": "依購買意願加成由高到低排列"
+    },
+    {
+      "key": "shop.pricing.furniture_bonus",
+      "zh": "家具加成 +{0:0.#}%",
+      "en": "Furniture bonus +{0:0.#}%",
+      "ja": "家具ボーナス +{0:0.#}%",
+      "ko": "가구 효과 +{0:0.#}%",
+      "es": "Bonificación de mobiliario +{0:0.#} %",
+      "ptBR": "Bônus de móveis +{0:0.#}%",
+      "fr": "Bonus de mobilier +{0:0.#} %",
+      "zhTW": "家具加成 +{0:0.#}%"
     },
     {
       "key": "shop.filter.capacity_order",

@@ -127,13 +127,16 @@ namespace PCShopSell.Core.Session
                 if (gift)
                 {
                     if (!Ledger.TryDebit(Clock.Today, "伴手礼采购", Money.FromYuan(FamilyGiftPrice), "家常臻选礼盒"))
-                    { CancelCityActivity(activity.Id); return "伴手礼预算不足，已取消预约，未扣餐费。"; }
+                    {
+                        EndCityActivity(activity, CityActivityPhase.Cancelled, "伴手礼预算不足，未扣餐费。", Clock.Now.TotalMinutes);
+                        return "伴手礼预算不足，已取消预约，未扣餐费。";
+                    }
                     Backpack.AddGift(Gifts.VisitHamper, 1); activity.EventGiftId = Gifts.VisitHamper;
                     ApplyCargoLimit();
                 }
             }
             return "已记入日程。请按预约时间到场，完成后结算活动奖励。"
-                + (gift ? "\n¥1,000 伴手礼已买入背包，请带上；取消活动不会吞掉礼盒。" : "");
+                + (gift ? "\n¥1,000 伴手礼已放入背包，请赴约时带上。" : "");
         }
 
         private EventDef BindWetPracticeInvitation(EventDef template)

@@ -45,7 +45,9 @@ namespace PCShopSell.Game.UI
             CenterPhoneApp(OpenWindow("送礼物 · " + S.CityPerson(person).Name, 1300, height, w =>
             {
                 var header = Ui.Row(w.Content, 34, 10);
-                Ui.Size(Ui.Label(header, "游戏现金 " + S.Ledger.Balance, 19, color: Ui.Good), 240, 34);
+                var balance = S.Ledger.Balance;
+                Ui.Size(Ui.Label(header, GameText.Format("现金 {0}", GameText.CompactAmount(balance)), 19, color: Ui.Good),
+                    240, 34).FullAmountTip(balance);
                 Ui.Size(Ui.Label(header, "共 6 档礼物 · 档位越高，送出后的直播间反馈越华丽", 17, TextAnchor.MiddleRight, Ui.Accent),
                     0, 34, 1);
                 for (int row = 0; row < 2; row++)

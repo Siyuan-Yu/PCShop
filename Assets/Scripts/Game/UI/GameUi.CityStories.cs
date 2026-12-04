@@ -179,7 +179,12 @@ namespace PCShopSell.Game.UI
                 if(activity.Active)
                 {
                     Ui.Size(Ui.Button(content,GameText.Translate("实际前往赴约"),()=>GoToScheduledCityActivity(activity.Id),18,Ui.ButtonHot),-1,46);
-                    Ui.Size(Ui.Button(content,GameText.Translate("取消/改约…"),()=>ConfirmAction("取消日程", "尚未发生的费用不会扣除，已经发生的消费保留。下次仍可重新安排这一步。", "确认取消",()=>{S.CancelCityActivity(activity.Id);parent.Rebuild();}),17),-1,42);return;
+                    if (GameSession.CanEndCityActivity(activity))
+                    {
+                        string end = activity.State == CityActivityPhase.Running ? "提前离开" : "取消预约";
+                        Ui.Size(Ui.Button(content, GameText.Translate(end), () => ConfirmEndCityActivity(activity, freeWalk: false), 17), -1, 42);
+                    }
+                    return;
                 }
             }
             Ui.Size(Ui.Button(content,GameText.Format("预约{0}…", GameText.Translate(title)),()=>ConfirmAction("预约实际活动", "双方按真实路线前往。预约只记入日程；不会提前消费或增加关系。若同行朋友是当班员工，本次确认同时批准其活动时段离岗；唯一当班员工离开后将暂停相应店内服务。活动中世界经营继续，展会按固定月历安排。", "确认预约并批准同行离岗",()=>{S.ScheduleCityStoryActivity(story.Id,false,true);parent.Rebuild();}),18,Ui.ButtonHot),-1,46);

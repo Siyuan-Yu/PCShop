@@ -58,6 +58,7 @@ namespace PCShopSell.Game.UI
                 Ui.Tab(toolbar, GameText.Translate("买入"), () => SelectMode(false), !selling, 110);
                 Ui.Tab(toolbar, GameText.Translate("卖出"), () => SelectMode(true), selling, 110);
                 var cash = Ui.Size(Ui.Label(toolbar, "", 17, TextAnchor.MiddleRight, Ui.Accent), 0, -1, 1);
+                cash.Tip(() => GameText.UsesCompactAmount(session.Ledger.Balance) ? GameText.Amount(session.Ledger.Balance) : null);
                 var sellAll = selling ? Ui.Size(Ui.Button(toolbar, GameText.Translate("全部卖出…"), null, 16, Ui.ButtonDanger), 132, 38) : null;
                 var booking = board == null ? null : session.PendingVenueActivity(session.CurrentPlace);
                 string playBlocker = board == null ? null
@@ -122,7 +123,7 @@ namespace PCShopSell.Game.UI
 
                 void RefreshTrade()
                 {
-                    cash.text = GameText.Format("现金 {0}", session.Ledger.Balance);
+                    cash.text = GameText.Format("现金 {0}", GameText.CompactAmount(session.Ledger.Balance));
                     bool canTrade = session.PachinkoTradeBlocker == null;
                     for (int tier = 0; tier < rows.Length; tier++)
                     {

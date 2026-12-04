@@ -36,7 +36,9 @@ namespace PCShopSell.Game.UI
             bool atBank = S.AtBank;
             OpenWindow("现金不足", 630, 300, w =>
             {
-                Line(w.Content, GameText.Format("当前现金 {0}", S.Ledger.Balance), 23, Ui.Warn);
+                var balance = S.Ledger.Balance;
+                Line(w.Content, GameText.Format("当前现金 {0}", GameText.CompactAmount(balance)), 23, Ui.Warn)
+                    .FullAmountTip(balance);
                 Para(w.Content, GameText.Format("需要周转时，可以到{0}柜台借款。银行设有日夜班，有柜员在岗时就能办理。柜台借款无需智能手机。", GameText.Translate(bank.Name)), 18);
                 var actions = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Button(actions, atBank ? GameText.Translate("查看借款") : GameText.Format("前往{0}", GameText.Translate(bank.Name)), () =>
@@ -250,7 +252,8 @@ namespace PCShopSell.Game.UI
             var card = Ui.Size(Ui.FlatPanel(parent, name), 0, 75, 1).rectTransform;
             Ui.VList(card, 0, 9);
             Ui.Size(Ui.Label(card, GameText.Translate(caption), 15, color: Ui.Dim), -1, 23);
-            var value = Ui.Size(Ui.Label(card, amount.ToString(), 22, color: Ui.Good), -1, 30);
+            var value = Ui.Size(Ui.Label(card, GameText.CompactAmount(amount), 22, color: Ui.Good), -1, 30)
+                .FullAmountTip(amount);
             value.fontStyle = FontStyle.Bold;
         }
 

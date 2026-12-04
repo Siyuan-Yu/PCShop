@@ -99,6 +99,7 @@ namespace PCShopSell.Core.Session
                 LocationFactor = LocationFactorOf(shop.Place),
                 CompetitionFactorOf = () => ShopCompetitionFactor(shop.Place),
                 StreetTrafficFactorOf = () => StreetTrafficMultiplier(shop.Place.StreetId)*NeighborhoodShopTraffic(shop.Place.Id),
+                FacilityTrafficFactorOf = () => ShopHasAirConditioner(shop) ? 1 + FurnitureCatalog.AirConditionerTrafficBonus : 1,
                 OwnerOnSiteOf = () => shop.Rented && CurrentPlace == shop.Place && !IsGameOver,
                 PaidPromotionUntilOf = () => PaidPromotionUntil(shop),
                 EmployeeOnDuty = t => ShopStaff(shop,EmployeeRole.Cashier).Concat(ShopStaff(shop,EmployeeRole.Assembler)).Any(e=>e.OnDuty(t)&&CityEmployeeAvailable(e,shop)),
@@ -110,6 +111,8 @@ namespace PCShopSell.Core.Session
             sim.TemporaryPriceFactorOf = id => EventPriceFactor(shop, id);
             sim.Settings.BuildOrdersStartDay = BuildOrdersStartDay;
             sim.SalesBonusOf = () => ShopSalesBonus(shop);
+            sim.FurniturePurchaseIntentBonusOf = () => FurnitureCatalog.PurchaseIntentFurniture
+                .Where(def => shop.Layout.Any(p => p.Id == def.Id)).Sum(def => def.PurchaseIntentBonus);
             sim.HasClothingMirror = () => shop.Layout.Any(p=>FurnitureCatalog.Canonical(p.Id)==FurnitureCatalog.FittingMirror);
             sim.WorkMinute = now => WithShop(shop, () => UpdateEmployeeWork(now));
             sim.EmployeeBusy = () => shop.EmployeeBuilding;

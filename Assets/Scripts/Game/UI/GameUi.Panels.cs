@@ -634,7 +634,8 @@ namespace PCShopSell.Game.UI
                     var padding = Ui.VList(metric.rectTransform, 0, 8);
                     padding.padding = new RectOffset(14, 14, 8, 8);
                     Ui.Size(Ui.Label(metric.transform, GameText.Translate(name), 17, color: Ui.Dim), -1, 21);
-                    var value = Ui.Size(Ui.Label(metric.transform, amount.ToString(), 25, color: tint), -1, 31);
+                    var value = Ui.Size(Ui.Label(metric.transform, GameText.CompactAmount(amount), 25, color: tint), -1, 31)
+                        .FullAmountTip(amount);
                     value.fontStyle = FontStyle.Bold;
                     value.resizeTextForBestFit = true;
                     value.resizeTextMinSize = 20;
@@ -676,12 +677,13 @@ namespace PCShopSell.Game.UI
                     Ui.VList(entry, 4, 8);
                     var header = Ui.Row(entry, 30);
                     Ui.Size(Ui.Label(header, LocalizedDate(e.Date) + "  " + GameText.Translate(e.Category), 18), 0, 30, 1);
-                    Ui.Size(Ui.Label(header, sign + e.Amount, 20, TextAnchor.MiddleRight,
-                        e.Amount.IsNegative ? Ui.Warn : Ui.Good), 120);
+                    Ui.Size(Ui.Label(header, sign + GameText.CompactAmount(e.Amount), 20, TextAnchor.MiddleRight,
+                        e.Amount.IsNegative ? Ui.Warn : Ui.Good), 120).FullAmountTip(e.Amount);
                     var details = Ui.Row(entry, -1, 8);
                     var memo = Ui.Label(details, GameText.Dialogue(e.Memo) ?? string.Empty, 17, TextAnchor.UpperLeft, Ui.Dim);
                     Ui.Size(memo, 0, -1, 1);
-                    Ui.Size(Ui.Label(details, GameText.Format("该笔后现金 {0}",e.BalanceAfter), 17, TextAnchor.UpperRight, Ui.Dim), 200);
+                    Ui.Size(Ui.Label(details, GameText.Format("该笔后现金 {0}", GameText.CompactAmount(e.BalanceAfter)),
+                        17, TextAnchor.UpperRight, Ui.Dim), 200).FullAmountTip(e.BalanceAfter);
                 }
             }, scrollContent: false);
         }

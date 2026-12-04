@@ -230,15 +230,14 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void CancellingBeforeArrivalReleasesAppointmentWithoutChargingUnservedMeal()
+        public void AnAcceptedAppointmentCannotBeCancelledBeforeArrival()
         {
             using(var s=MakeCitySocial())
             {
                 var a=MigrateLegacyInvite(s);int relation=s.Relation(Npcs.Li);var cash=s.Ledger.Balance;
-                Assert.IsTrue(s.CancelCityActivity(a.Id));Assert.AreEqual(CityActivityPhase.Cancelled,a.State);
-                Assert.AreEqual(relation,s.Relation(Npcs.Li),"Timely cancellation is not the obsolete instant-event no-show choice");
-                Assert.AreEqual(cash,s.Ledger.Balance);Assert.IsFalse(a.EntryPaid);Assert.IsFalse(a.RewardApplied);Assert.AreEqual(0,s.Appointments.Count);
-                Assert.IsFalse(s.CancelCityActivity(a.Id));Assert.AreEqual(relation,s.Relation(Npcs.Li));Assert.AreEqual(cash,s.Ledger.Balance);
+                Assert.False(s.CancelCityActivity(a.Id));Assert.True(a.Active);
+                Assert.AreEqual(relation,s.Relation(Npcs.Li));Assert.AreEqual(cash,s.Ledger.Balance);
+                Assert.IsFalse(a.EntryPaid);Assert.IsFalse(a.RewardApplied);Assert.AreEqual(1,s.Appointments.Count);
             }
         }
 

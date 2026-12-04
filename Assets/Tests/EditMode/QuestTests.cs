@@ -28,7 +28,8 @@ namespace PCShopSell.Tests
         public void Quests_AreInOrder_AndHaveText()
         {
             CollectionAssert.AreEqual(new[] { "first_meal", "rent", "mall", "place", "shelf", "stock", "sale", "hire", "phone", "qr" }, Quests.All.Take(10).Select(q => q.Id).ToArray());
-            CollectionAssert.AreEqual(new[] { "scooter", "bank_securities", "second_shop", "venue_sponsorship", "third_shop", "racing_enrollment" }, Quests.All.Skip(10).Take(6).Select(q => q.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "scooter", "bank_securities", GameSession.BarStockInviteKind, "second_shop", "venue_sponsorship", "third_shop", "racing_enrollment" },
+                Quests.All.Skip(10).Take(7).Select(q => q.Id).ToArray());
             Assert.AreEqual(Quests.All.Count, Quests.All.Select(q => q.Id).Distinct().Count());
             foreach (QuestDef q in Quests.All)
             {

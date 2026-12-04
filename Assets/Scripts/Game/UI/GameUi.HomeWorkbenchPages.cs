@@ -152,7 +152,8 @@ namespace PCShopSell.Game.UI
         private void BuildWorkbenchFinance(Transform parent,Window w)
         {
             var strip=Ui.Row(parent,78,12);strip.name="WorkbenchAssetSummary";
-            WbStripCard(strip,"现金",S.Ledger.Balance.ToString());WbStripCard(strip,"净资产",S.NetWorth().ToString());
+            WbStripCard(strip, "现金", GameText.CompactAmount(S.Ledger.Balance)).FullAmountTip(S.Ledger.Balance);
+            WbStripCard(strip, "净资产", S.NetWorth().ToString());
             WbStripCard(strip,"物业估值",S.PropertyValue.ToString());WbStripCard(strip,"债务",S.TotalDebt.ToString(),S.TotalDebt.IsPositive?Ui.Warn:WbInk);
             var row=Ui.Row(parent,-1,16);Ui.Size(row).GetComponent<LayoutElement>().flexibleHeight=1;
             var flow=WbColumn(row,"WorkbenchPersonalFinance",.85f);WbHeading(flow,"收支");
