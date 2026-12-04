@@ -19,8 +19,9 @@ namespace PCShopSell.Game.UI
         private IEnumerable<Place> CompanyOffices() => CompanyOfficeIds.Where(S.City.HasPlace).Select(S.City.GetPlace);
 
         private IEnumerable<CompanyGovernance> RelatedCompanyGovernance() => S.GovernanceCompanies.Where(g =>
-            g.ControllerId == GameSession.PlayerShareholderId || g.LastPlayerHandoverAt > 0
-                || S.ShareholderShares(g, GameSession.PlayerShareholderId) > 0);
+            !S.StockRetired(g.Ticker) && !S.StockPendingListing(g.Ticker)
+                && (g.ControllerId == GameSession.PlayerShareholderId || g.LastPlayerHandoverAt > 0
+                    || S.ShareholderShares(g, GameSession.PlayerShareholderId) > 0));
 
         private void TryShowCompanyHandover()
         {

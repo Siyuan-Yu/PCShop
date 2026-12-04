@@ -72,13 +72,17 @@ namespace PCShopSell.Core.Session
                 Investor("founder:"+ticker,GovernanceName(ticker)+"创始人",cap/5);
                 SetHolding(g,"founder:"+ticker,remaining*45/100);
                 SetHolding(g,"capital_qing",remaining*15/100);SetHolding(g,"capital_qiao",remaining*10/100);
-                g.CashCents=Math.Max(10000000,cap/10);
+                g.CashCents = OutletForStock(ticker) is ListedOutlet outlet ? InitialOutletCash(outlet) : Math.Max(10000000, cap/10);
             }
             long allocated=g.Holders.Sum(h=>h.Shares);SetHolding(g,PublicShareholderId,total-allocated);
             long publicCash=Math.Max(10000000,total*Math.Max(100,stock?.PriceCents??company?.ListingPriceCents??100));
             Investor("public:"+ticker,"公众资金池",publicCash);
             if(stock!=null)stock.Units=player;
-            if(player>total/2)g.ControllerId=g.ManagerId=PlayerShareholderId;
+            if (player > total / 2)
+            {
+                g.ControllerId = PlayerShareholderId;
+                if (!CompanyRequiresNpcManager(ticker)) g.ManagerId = PlayerShareholderId;
+            }
             _companyGovernance.Add(g);return g;
         }
         private static void SetHolding(CompanyGovernance g,string owner,long shares)
@@ -110,7 +114,9 @@ namespace PCShopSell.Core.Session
                     var g=saved.Copy();g.Holders=g.Holders.Where(h=>h.Shares>=0&&!string.IsNullOrEmpty(h.OwnerId)).GroupBy(h=>h.OwnerId).Select(h=>new CompanyShareholder{OwnerId=h.Key,Shares=h.Sum(x=>x.Shares)}).ToArray();
                     long sum=g.Holders.Sum(h=>h.Shares);if(sum!=g.TotalShares)throw new InvalidOperationException("公司股本与股东名册不一致："+g.Ticker);
                     if(ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold)g.PlayerDirector=false;
-                    _companyGovernance.Add(g);if(StockState(g.Ticker) is CityEquityState stock)stock.Units=ShareholderShares(g,PlayerShareholderId);
+                    _companyGovernance.Add(g);
+                    if (StockState(g.Ticker) is CityEquityState stock && !stock.Delisted)
+                        stock.Units = ShareholderShares(g, PlayerShareholderId);
                 }
             }
             EnsureGovernanceCompanies();
@@ -133,6 +139,7 @@ namespace PCShopSell.Core.Session
         public string CompanyBlockTradeBlocker(string ticker,string investorId,long units,bool buy)
         {
             if(CompanyGovernanceGate!=null)return CompanyGovernanceGate;
+            if (StockListingBlocker(ticker) is string listing) return listing;
             if(SecuritiesAccessBlocker!=null)return SecuritiesAccessBlocker;
             if(!StockMarketOpen)return "周末休市";
             var g=GovernanceOf(ticker);var investor=_companyInvestors.Find(i=>i.Id==investorId);

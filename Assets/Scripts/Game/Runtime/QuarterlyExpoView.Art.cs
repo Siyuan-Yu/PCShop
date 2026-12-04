@@ -31,10 +31,10 @@ namespace PCShopSell.Game.Runtime
         private void BuildScreenArtwork(float width)
         {
             _screenArtKey = null;
-            _screenHost = WorldArtwork(_stage, "ExpoScreenHost", new Vector3(-width * .33f, 2.9f, 2.08f), 2.9f, 3.7f);
-            _screenProduct = WorldArtwork(_stage, "ExpoScreenProduct", new Vector3(width * .33f, 2.9f, 2.08f), 3.7f, 3.7f);
-            _screenHostLabel = Label(_stage, "", new Vector3(-width * .33f, .85f, 2.05f), 3.6f, .35f, ArtDirection.Cream);
-            _screenProductLabel = Label(_stage, "", new Vector3(width * .33f, .85f, 2.05f), 3.8f, .35f, ArtDirection.Cream);
+            _screenHost = WorldArtwork(_stage, "ExpoScreenHost", new Vector3(-width * .3734f, 2.16f, 2.025f), 1.72f, 1.84f);
+            _screenProduct = WorldArtwork(_stage, "ExpoScreenProduct", new Vector3(width * .3734f, 2.16f, 2.025f), 1.72f, 1.84f);
+            _screenHostLabel = Label(_stage, "", new Vector3(-width * .3734f, .98f, 2.022f), 1.85f, .30f, ArtDirection.Ink);
+            _screenProductLabel = Label(_stage, "", new Vector3(width * .3734f, .98f, 2.022f), 1.85f, .30f, ArtDirection.Ink);
         }
 
         private void RefreshScreenArtwork(BrandExhibit exhibit)

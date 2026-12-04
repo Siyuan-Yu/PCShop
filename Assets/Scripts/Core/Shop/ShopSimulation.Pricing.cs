@@ -56,6 +56,8 @@ namespace PCShopSell.Core.Shop
         private static string FixedPartKey(PartDef part) => "p:" + part.Id;
         private void ClearFixedPartPrices(PartDef part) => _fixedSalePrices.Remove(FixedPartKey(part));
 
+        internal Func<string, double> ExpoRetailFactorOf { get; set; }
+        internal Func<string, double> ExpoGoodsIntentOf { get; set; }
         public Func<double> SalesBonusOf { get; set; } = () => 0;
         internal Func<double> FurniturePurchaseIntentBonusOf { get; set; }
         public Func<bool> HasClothingMirror { get; set; } = () => false;
@@ -70,7 +72,7 @@ namespace PCShopSell.Core.Shop
         private double AssistedPurchaseIntent(double baseline) =>
             Math.Clamp(baseline + SalesPurchaseIntentBonus + ReputationPurchaseIntentBonus + FurniturePurchaseIntentBonus, 0, 1);
         private double GoodsPurchaseChance(string id,double markup)=>AssistedPurchaseIntent(
-            ShopSettings.BuyChance(markup)*(IsGoodsShop?1:Settings.GoodsBuyFactor)*(ModelProducts.IsModel(id)?Math.Min(1.4,IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)):1)+GoodsMirrorBonus(id)+RestaurantDrinkPurchaseIntentBonus(id));
+            ShopSettings.BuyChance(markup)*(IsGoodsShop?1:Settings.GoodsBuyFactor)*(ModelProducts.IsModel(id)?Math.Min(1.4,IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)):1)+GoodsMirrorBonus(id)+RestaurantDrinkPurchaseIntentBonus(id)+(ExpoGoodsIntentOf?.Invoke(id) ?? 0));
         private static (long min, long max) SalePriceRange(double basis) =>
             (Math.Max(1, (long)Math.Round(basis * ShopSettings.MinMarkup)), Math.Max(1, (long)Math.Round(basis * ShopSettings.MaxMarkup)));
 
@@ -83,7 +85,7 @@ namespace PCShopSell.Core.Shop
         private double PartPurchaseIntentAtPrice(PartDef part, Money price)
         {
             double basis = _market.PriceOf(part).Yuan;
-            return basis > 0 ? MarkupPurchaseIntent(price.Cents / 100.0 / basis) : 0;
+            return basis > 0 ? Math.Min(1, MarkupPurchaseIntent(price.Cents / 100.0 / basis) + _market.ExpoIntent(part.Category)) : 0;
         }
 
         public double GoodsPurchaseIntentAtPrice(string id, long yuan) =>
@@ -130,7 +132,7 @@ namespace PCShopSell.Core.Shop
             return true;
         }
 
-        public double GoodsReferencePrice(string id) => (Gifts.Get(id)?.Price.Cents??0)/100.0*IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed);
+        public double GoodsReferencePrice(string id) => (Gifts.Get(id)?.Price.Cents??0)/100.0*IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)*(ExpoRetailFactorOf?.Invoke(id) ?? 1);
         public (long min, long max) GoodsPriceRange(string id) => SalePriceRange(GoodsReferencePrice(id));
         public bool SetGoodsSalePrice(string id, long yuan)
         {

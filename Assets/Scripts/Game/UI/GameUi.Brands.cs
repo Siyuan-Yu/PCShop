@@ -21,10 +21,12 @@ namespace PCShopSell.Game.UI
             OpenBrandBusiness();
         }
 
+        private bool ExpoBookingView => _brandTab == BrandExpoTab && _expoPage == "booking";
+
         public void OpenBrandBusiness()
         {
             if (!S.BrandManagementUnlocked) return;
-            OpenWorkspace("brands", "brands", "品牌", 1160, S.BrandBusiness.Brands.Length == 0 ? 310 : 840,
+            OpenWorkspace("brands", "brands", "品牌", ExpoBookingView ? 1230 : 1160, S.BrandBusiness.Brands.Length == 0 ? 310 : ExpoBookingView ? 880 : 840,
                 BuildBrandBusiness, scrollContent: false);
         }
         private void BrandButton(Transform parent,string label,Func<bool> action,Window w,bool enabled=true)
@@ -47,8 +49,8 @@ namespace PCShopSell.Game.UI
                     w.Rebuild();
                 }, tab == _brandTab, tab == BrandKolTab ? 192 : 140).name = "BrandPage_" + tab;
             }
-            if(S.DistrictCommerceActive)Ui.Size(Ui.Button(w.Content,GameText.Format("主线 · {0}", GameText.Translate(S.CurrentDistrictNode.Title)),OpenDistrictStory,17,Ui.ButtonBg),-1,36);
-            var body = state.Brands.Length == 0 && _brandTab == BrandOverviewTab
+            if(S.DistrictCommerceActive && !ExpoBookingView)Ui.Size(Ui.Button(w.Content,GameText.Format("主线 · {0}", GameText.Translate(S.CurrentDistrictNode.Title)),OpenDistrictStory,17,Ui.ButtonBg),-1,36);
+            var body = ExpoBookingView || state.Brands.Length == 0 && _brandTab == BrandOverviewTab
                 ? w.Content : PhoneFlexibleScroll(w.Content, "BrandBusinessList");
             if (_brandTab == BrandOverviewTab) { BuildBrandOverview(body, w, state); return; }
             if (_brandTab == BrandKolTab) { BuildKolBrandPage(body, w, state.Brands); return; }
@@ -96,6 +98,7 @@ namespace PCShopSell.Game.UI
                     if(t.Stage==2)Para(body,GameText.Format("供应席位履约中 · 第{0}/3期；每期30件，30天内交付。",t.LastRound+1),17,Ui.Good);
                 }
             }
+            if (ExpoBookingView) return;
             Line(body,GameText.Translate("待交付订单"),22,Ui.Accent);
             foreach(var o in state.Orders.Where(o=>o.BrandId==brand.Id&&!o.Done&&!o.Failed))
             {

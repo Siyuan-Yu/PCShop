@@ -30,6 +30,7 @@ namespace PCShopSell.Tests
         private static void Arrive(GameSession s,BrandExhibit e)
         {
             Day(s,e.Day);At(s,"life_expo");s.Player.Energy=s.Player.MaxEnergy;s.Player.Health=100;
+            ExpoTestFlow.AtZone(s, "reception");
             foreach(string id in e.KolIds){var p=s.CityPersonState(id);p.LocationPlaceId="life_expo";p.Route=null;p.ActivityId=null;p.VisitId=null;}
         }
         private static QuarterlyExpoView View(GameSession s,out GameObject root)
@@ -63,6 +64,7 @@ namespace PCShopSell.Tests
                 At(s, "life_expo");
                 s.Player.Energy = s.Player.MaxEnergy;
                 s.Player.Health = 100;
+                ExpoTestFlow.AtZone(s, "reception");
                 Assert.True(s.StartQuarterlyExpo(e.Id));
                 var view = View(s, out var root);
                 try
@@ -74,9 +76,10 @@ namespace PCShopSell.Tests
                     float booth = endorser.transform.localPosition.z;
                     Assert.True(view.FocusPerson("ake"));
                     Assert.AreEqual("person:ake", view.FocusZone);
-                    for (int i = 0; i < GameSession.ExpoEndorserStageDecision; i++) Assert.True(s.ChooseExpoAction(e.Id, 0));
+                    ExpoTestFlow.Choose(s, e.Id, ExpoTestFlow.Best);
+                    ExpoTestFlow.ReadyRound(s, e.Id);
                     view.Sync(s, 0, true);
-                    Assert.AreEqual("stage", view.FocusZone);
+                    Assert.AreEqual("performance", view.EventEffect);
                     Assert.Greater(endorser.transform.localPosition.z, booth);
                     StringAssert.Contains(s.CityPerson("ake").Name, s.CurrentExpoMoment(e.Id).Prompt);
                     int trust = s.ActiveBrandExpo.Trust;
@@ -111,7 +114,8 @@ namespace PCShopSell.Tests
                     view.Sync(s,0,true);var booth=view.LiveRoot.transform.Find("PlayerBooth");
                     var products=booth.GetComponentsInChildren<ExpoProductMarker>().Where(p=>p.transform.parent.name.StartsWith("ExhibitPod_")).ToArray();
                     Assert.AreEqual(count,products.Length);CollectionAssert.AreEquivalent(e.Products.Select(p=>p.ProductId),products.Select(p=>p.ProductId));
-                    Assert.AreEqual(10+size*4,booth.Find("BoothCarpet").localScale.x,.001f);Assert.AreEqual(hosts,view.VisibleKols);
+                    Assert.AreEqual(10+size*3,booth.Find("BoothCarpet").GetComponent<BoxCollider>().size.x,.001f);
+                    Assert.AreEqual(hosts,view.VisibleKols);
                     CollectionAssert.AreEquivalent(e.KolIds,view.LiveRoot.GetComponentsInChildren<ExpoKolMarker>().Select(k=>k.PersonId));
                     Assert.AreEqual(size>0,booth.Find("CommissionedPoster")!=null);
                 }finally{UnityEngine.Object.DestroyImmediate(root);}
@@ -138,17 +142,34 @@ namespace PCShopSell.Tests
                 var e=Book(s);Arrive(s,e);Assert.True(s.StartQuarterlyExpo(e.Id));var view=View(s,out var root);
                 try
                 {
-                    view.Sync(s,0,true);int build=view.BuildVersion;Assert.AreEqual("queue",view.EventEffect);Assert.AreEqual("aisle",view.FocusZone);
-                    Assert.True(s.ChooseExpoAction(e.Id,1));view.Sync(s,0,true);
-                    Assert.AreEqual(build,view.BuildVersion);Assert.AreEqual("performance",view.EventEffect);Assert.AreEqual("stage",view.FocusZone);
+                    view.Sync(s,0,true);
+                    int build=view.BuildVersion;
+                    Assert.IsNull(view.EventEffect);
+                    ExpoTestFlow.ReadyRound(s, e.Id);
+                    view.Sync(s, 0, true);
+                    Assert.AreEqual("queue", view.EventEffect);
+                    Assert.True(s.ChooseExpoAction(e.Id,1));
+                    ExpoTestFlow.ReadyRound(s, e.Id);
+                    view.Sync(s,0,true);
+                    Assert.AreEqual(build,view.BuildVersion);Assert.AreEqual("performance",view.EventEffect);
                     Assert.True(view.LiveRoot.transform.Find("CurrentExpoEvent/Event_performance").gameObject.activeSelf);
                     Assert.False(view.LiveRoot.transform.Find("CurrentExpoEvent/Event_queue").gameObject.activeSelf);
                     var actual=s.ActiveBrandExpo.Products.Single();var pod=view.LiveRoot.transform.Find("PlayerBooth/ExhibitPod_"+actual.ProductId);
                     Assert.True(pod.GetComponentsInChildren<Text>().Any(t=>t.text=="余 "+(100-actual.Sold)+" / 100"));
-                    for(int n=0;n<6;n++){Assert.True(s.ChooseExpoAction(e.Id,0));view.Sync(s,0,true);}
+                    for(int n=1;n<7;n++)
+                    {
+                        ExpoTestFlow.Choose(s, e.Id, _ => 0);
+                        ExpoTestFlow.AdvanceDayIfDone(s);
+                        view.Sync(s,0,true);
+                    }
                     actual=s.ActiveBrandExpo.Products.Single();Assert.AreEqual((int)Math.Ceiling((100-actual.Sold)/25d),pod.Cast<Transform>().Count(t=>t.name=="ReservedCarton"&&t.gameObject.activeSelf));
                     Assert.LessOrEqual(view.VisibleVisitors,26);Assert.AreEqual(build,view.BuildVersion);
-                    for(int n=7;n<24;n++)Assert.True(s.ChooseExpoAction(e.Id,0));view.Sync(s,0,true);
+                    for(int n=7;n<QuarterlyExpoRules.Rounds;n++)
+                    {
+                        ExpoTestFlow.Choose(s, e.Id, _ => 0);
+                        ExpoTestFlow.AdvanceDayIfDone(s);
+                    }
+                    view.Sync(s,0,true);
                     Assert.True(s.BrandBusiness.Exhibits.Single().StockReturned);
                     Assert.Zero(pod.Cast<Transform>().Count(t=>t.name=="ReservedCarton"&&t.gameObject.activeSelf));
                     Assert.IsNull(view.EventEffect);Assert.AreEqual(build,view.BuildVersion);
@@ -159,12 +180,14 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                var e=Book(s);Arrive(s,e);Assert.True(s.StartQuarterlyExpo(e.Id));Assert.True(s.ChooseExpoAction(e.Id,0));
+                var e=Book(s);Arrive(s,e);Assert.True(s.StartQuarterlyExpo(e.Id));
+                ExpoTestFlow.Choose(s, e.Id, ExpoTestFlow.Best);
+                ExpoTestFlow.ReadyRound(s, e.Id);
                 using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
                 {
                     var view=View(loaded,out var root);try
                     {
-                        view.Sync(loaded,0,true);Assert.AreEqual("performance",view.EventEffect);Assert.AreEqual("stage",view.FocusZone);
+                        view.Sync(loaded,0,true);Assert.AreEqual("performance",view.EventEffect);
                         long cash=loaded.Ledger.Balance.Cents,time=loaded.Clock.Now.TotalMinutes;
                         At(loaded,null);Assert.False(loaded.ChooseExpoAction(e.Id,0));Assert.AreEqual(1,loaded.ActiveBrandExpo.Decision);Assert.AreEqual(cash,loaded.Ledger.Balance.Cents);Assert.AreEqual(time,loaded.Clock.Now.TotalMinutes);
                         view.Sync(loaded,0,true);Assert.False(view.Open);
@@ -216,12 +239,16 @@ namespace PCShopSell.Tests
                 try
                 {
                     ui.OpenQuarterlyExpo(e.Id);Assert.False(ui.ExpoHudOpen);Assert.False(s.Time.IsHeld);
-                    Arrive(s,e);Assert.True(s.StartQuarterlyExpo(e.Id));ui.OnEnteredPlace(s.CurrentPlace);Assert.True(ui.ExpoHudOpen);Assert.True(s.Time.IsHeld);
+                    Arrive(s,e);Assert.True(s.StartQuarterlyExpo(e.Id));
+                    ExpoTestFlow.ReadyRound(s, e.Id);
+                    ui.OnEnteredPlace(s.CurrentPlace);Assert.True(ui.ExpoHudOpen);Assert.False(s.Time.IsHeld);
                     var windows=(List<Window>)typeof(GameUi).GetField("_windows",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(ui);var w=windows.Single();
                     Assert.Zero(w.Root.GetComponent<Image>().color.a);Assert.False(w.Root.GetComponent<Image>().raycastTarget);
-                    var panel=(RectTransform)w.Root.Find("Panel");Assert.GreaterOrEqual(panel.anchorMin.x,.68f);Assert.False(panel.GetComponent<WindowFit>().enabled);
+                    var map = (RectTransform)w.Content.Find("ExpoMiniMap");
+                    Assert.AreEqual(1f, map.anchorMin.x);
+                    Assert.AreEqual(6, map.GetComponentsInChildren<Button>().Length);
                     Assert.AreEqual(3,w.Root.GetComponentsInChildren<Button>().Count(b=>b.name.StartsWith("ExpoChoice_")));Assert.False(w.Closable);
-                    Canvas.ForceUpdateCanvases();Assert.Greater(panel.rect.width,400);Assert.Greater(panel.rect.height,500);
+                    Canvas.ForceUpdateCanvases();Assert.Greater(map.rect.width,300);Assert.Greater(map.rect.height,160);
                     Assert.True(ui.CloseTopWindow()==false);Assert.True(ui.ExpoHudOpen);
                 }finally
                 {
@@ -230,37 +257,32 @@ namespace PCShopSell.Tests
                 }
             }
         }
-        [Test] public void ControllerFramesTheRealVenueMovesTheExistingPlayerAndRestoresTheStreetView()
+        [Test]
+        public void VenueNavigationReachesZonesFromTheRealEntranceInRotatedWorld()
         {
-            using(var s=Make())
+            using var s = Make();
+            var e = Book(s);
+            Arrive(s, e);
+            var view = View(s, out var hall);
+            try
             {
-                var e=Book(s);Arrive(s,e);var view=View(s,out var hall);var root=new GameObject("ExpoControllerTest");root.SetActive(false);
-                var actors=new GameObject("ExpoTestActors");var camRoot=new GameObject("ExpoTestCamera");var camera=camRoot.AddComponent<Camera>();camera.enabled=false;camera.aspect=16f/9;
-                float oldYaw=CameraRig.Yaw,oldPitch=CameraRig.Pitch;
-                try
+                view.Sync(s, 0, true);
+                var gate = QuarterlyExpoRules.Zone("gate");
+                var start = new Vector2((float)gate.X, (float)gate.Z);
+                foreach (var zone in QuarterlyExpoRules.Zones.Where(zone => zone.Id != "gate"))
                 {
-                    var ctrl=root.AddComponent<GameController>();var world=new StreetWorldBuilder(s.City,1);
-                    world.Places["life_expo"]=new PlaceVisual{Place=s.City.GetPlace("life_expo"),Root=hall,VenueInterior=hall};
-                    var rig=new CameraRig(camera);var avatar=new AvatarView(actors.transform);
-                    void Prop(string name,object value)=>typeof(GameController).GetProperty(name).SetValue(ctrl,value);
-                    void Field(string name,object value)=>typeof(GameController).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).SetValue(ctrl,value);
-                    Prop("Session",s);Prop("City",s.City);Prop("World",world);Prop("Cam",camera);Field("_rig",rig);Field("_avatar",avatar);
-                    var sync=typeof(GameController).GetMethod("SyncExpoView",BindingFlags.Instance|BindingFlags.NonPublic);var realPosition=s.PlayerPosition;
-                    avatar.Update(s,.1f);sync.Invoke(ctrl,new object[]{.1f});ctrl.SnapCamera();
-                    Assert.Less(Vector3.Distance(view.PlayerPoint("overview"),avatar.Position),.01f);
-                    Assert.Greater(camera.orthographicSize,20);Assert.That(camera.WorldToViewportPoint(view.WorldPoint("overview")).x,Is.InRange(.1f,.6f));
-                    ctrl.FocusExpo("stage");for(int n=0;n<120;n++){avatar.Update(s,.1f);sync.Invoke(ctrl,new object[]{.1f});}
-                    Assert.Less(Vector3.Distance(view.PlayerPoint("stage"),avatar.Position),.01f);Assert.AreEqual(realPosition.X,s.PlayerPosition.X);Assert.AreEqual(realPosition.Y,s.PlayerPosition.Y);
-                    Assert.AreEqual(1,actors.GetComponentsInChildren<FigureMotion>().Count(m=>m.PresentationAnimation));
-                    At(s,null);avatar.Update(s,.1f);sync.Invoke(ctrl,new object[]{.1f});ctrl.SnapCamera();
-                    Assert.False(view.Open);Assert.AreEqual(16,camera.orthographicSize);Assert.AreEqual(StreetWorldBuilder.ToWorld(s.PlayerPosition),avatar.Position);
-                    Assert.False(actors.GetComponentInChildren<FigureMotion>().PresentationAnimation);
-                }finally
-                {
-                    UnityEngine.Object.DestroyImmediate(root);UnityEngine.Object.DestroyImmediate(hall);UnityEngine.Object.DestroyImmediate(actors);UnityEngine.Object.DestroyImmediate(camRoot);
-                    CameraRig.Yaw=oldYaw;CameraRig.Pitch=oldPitch;
+                    float front = zone.Id == "stage" ? -3.55f : zone.Id == "reception" ? -1.65f : 0;
+                    var route = new Queue<Vector2>();
+                    view.RouteAcrossHall(start, new Vector2((float)zone.X, (float)zone.Z + front), route);
+                    Assert.IsNotEmpty(route, zone.Id);
+                    var end = route.Last();
+                    Assert.True(QuarterlyExpoRules.AtZone(zone.Id, end.x, end.y), zone.Id);
                 }
+                var world = view.ExpoFloorPoint(gate.X, gate.Z);
+                Assert.True(view.TryExpoFloorPoint(new Ray(world + Vector3.up * 10, Vector3.down), out var hit));
+                Assert.Less(Vector2.Distance(start, hit), .05f);
             }
+            finally { UnityEngine.Object.DestroyImmediate(hall); }
         }
     }
 }

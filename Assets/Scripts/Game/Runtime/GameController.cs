@@ -959,8 +959,9 @@ namespace PCShopSell.Game
             _rain.Sync(raining);
             string season = CityWeather.Season(Session.Clock.Now.TotalMinutes);
             _ambient?.Sync(room, sheltered && !room, raining, RoomFloor(), IsSnowDay(season), season == "秋", season == "春");
-            _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null, raining,
-                roomYaw: _office?.Root.transform.eulerAngles.y ?? 0f,
+            bool expoHall = _expoView != null && _expoView.Open;
+            _lighting.Apply(Session.Clock.MinuteOfDay, room || _office!=null || expoHall, raining,
+                roomYaw: expoHall ? _expoView.transform.eulerAngles.y : _office?.Root.transform.eulerAngles.y ?? 0f,
                 oldRoom: (InHome || InVisit) ? ActiveResidence?.District == 0 : (InInterior || VisitingShop) && Interior.District == 0,
                 interiorDistrict: InHome || InVisit ? ActiveResidence?.District ?? 0 : 0,
                 absoluteMinute: Session.Clock.Now.TotalMinutes);
@@ -1049,9 +1050,16 @@ namespace PCShopSell.Game
             if(Ui.ExpoHudOpen)
             {
                 if(!GameUi.PointerOverUi)_rig.Zoom(Input.mouseScrollDelta.y);
-                HandleCameraOrbit();HandleExpoPointer();
-                if(Input.GetKeyDown(KeyCode.V))FocusExpo("overview");
-                if(Input.GetKeyDown(KeyCode.F)&&Session.BrandExpoExclusive)FocusExpo(ExpoMoments.ZoneAt(Session.ActiveBrandExpo.Day,Session.ActiveBrandExpo.Decision));
+                if(!ExpoHallOverview) HandleCameraOrbit();
+                HandleExpoPointer();
+                if (Input.GetKeyDown(KeyCode.Space)) Ui.ToggleExpoFloorPause();
+                if(Input.GetKeyDown(KeyCode.V))
+                {
+                    if(ExpoHallOverview) SetExpoHallOverview(false);
+                    else FocusExpo(Session.ExpoWalkable ? "gate" : "overview");
+                }
+                if (Input.GetKeyDown(KeyCode.F) && Session.ActiveBrandExpo is BrandExhibit e && e.Decision < GameSession.ExpoRoundCount(e))
+                    FocusExpo(GameSession.ExpoRoundZone(e));
                 if(Input.GetKeyDown(KeyCode.Escape))Ui.CloseTopWindow();
                 return;
             }
@@ -1773,10 +1781,15 @@ namespace PCShopSell.Game
                 _rig.MaxSize = Mathf.Max(size, _rig.MaxSize);
             }
             _roomOverviewSize = size;
+            _rig.ExhibitionLens = ExpoView?.Open==true && Session.ExpoWalkable && !ExpoHallOverview;
             if(ExpoView?.Open==true)
             {
-                _rig.SetInterior(true);_rig.SetPlaceAngles(ExpoView.transform.eulerAngles.y,52f);
-                _rig.MinSize=7f;_rig.MaxSize=45f;size=ExpoView.CameraSize(Cam.aspect);
+                bool panorama=ExpoHallOverview || !Session.ExpoWalkable && ExpoView.FocusZone=="overview";
+                _rig.SetInterior(true);
+                _rig.SetPlaceAngles(ExpoView.transform.eulerAngles.y+(panorama?QuarterlyExpoView.OverviewYaw:0),
+                    panorama?QuarterlyExpoView.OverviewPitch:41f);
+                size=panorama ? QuarterlyExpoView.OverviewSize(Cam.aspect) : Session.ExpoWalkable ? 9.8f : ExpoView.CameraSize(Cam.aspect);
+                _rig.MinSize=panorama?size:7f;_rig.MaxSize=panorama?size:45f;
             }
             else if(ExpoView?.MonthlyOpen==true)
             {
@@ -1810,7 +1823,11 @@ namespace PCShopSell.Game
         private void OnEventCgPopup(string title, string body, EventCgFrame cg)
         {
             bool fainted = title == GameSession.FatigueCollapseTitle;
-            if(Session?.BrandExpoExclusive==true&&!fainted&&title!="住院了"&&!GameSession.IsScheduledPropertyPopup(title)){Ui.Toast(title+"："+body);return;}
+            if ((Session?.BrandExpoExclusive == true || Ui.ExpoHudOpen) && !fainted && title != "住院了")
+            {
+                Ui.Toast(title + "：" + body);
+                return;
+            }
 #if UNITY_EDITOR
             // This explicit test-only jump spans a week. Keep its ordinary shop
             // notification backlog from covering the exhibition controls.

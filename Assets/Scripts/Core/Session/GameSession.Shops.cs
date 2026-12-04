@@ -98,6 +98,7 @@ namespace PCShopSell.Core.Session
                 CustomRetailSelection = id => Workshop.ShopStocks(shop.WorkshopKind, id),
                 LocationFactor = LocationFactorOf(shop.Place),
                 CompetitionFactorOf = () => ShopCompetitionFactor(shop.Place),
+                RetailDemandSharedByMarket = t => InSharedComputerMarket(shop, t),
                 StreetTrafficFactorOf = () => StreetTrafficMultiplier(shop.Place.StreetId)*NeighborhoodShopTraffic(shop.Place.Id),
                 FacilityTrafficFactorOf = () => ShopHasAirConditioner(shop) ? 1 + FurnitureCatalog.AirConditionerTrafficBonus : 1,
                 OwnerOnSiteOf = () => shop.Rented && CurrentPlace == shop.Place && !IsGameOver,
@@ -107,6 +108,8 @@ namespace PCShopSell.Core.Session
             };
             sim.OpenStatusOf=t=>IsSpecialBusiness(shop)?SpecialOpen(shop,t):sim.IsOpenAt(t);
             sim.PowerTrafficOf = t => ShopPowerTraffic(shop, t);
+            sim.ExpoRetailFactorOf = id => ExpoGoodsRetailFactor(id, Clock.Today.TotalDays);
+            sim.ExpoGoodsIntentOf = ExpoProductIntent;
             sim.FinalSalePrice = c => MemberSalePrice(shop, c);
             sim.TemporaryPriceFactorOf = id => EventPriceFactor(shop, id);
             sim.Settings.BuildOrdersStartDay = BuildOrdersStartDay;
@@ -327,6 +330,7 @@ namespace PCShopSell.Core.Session
             _vacant.Add(placeId);
             if (PropertyAt(placeId) == null) AddListing(City.GetPlace(placeId), Clock.Today.TotalDays, Clock.Today.TotalDays + 45, rent);
             WithShop(MainShop, ApplyUpgrades);
+            RefreshCityCompetitionDay(Clock.Today.TotalDays);
             Show(wasOwned ? "自营已结束" : "退租了", title + (wasOwned ? "已结束自营，产权保留为空置物业" : $"已退租，已交押金 {lostDeposit} 不退还，不会再次扣款")
                 + "。店内货物和装修已清空" + (releasedStaff > 0 ? $"，{releasedStaff} 名员工转为待安排" : "")
                 + (wasMain && MyShopCount > 0 ? $"。现在{ShopTitle(MainShop)}是主店。" : MyShopCount == 0 ? "。目前没有自营店，可到中介重新租铺。" : "。"));

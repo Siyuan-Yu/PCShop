@@ -77,6 +77,7 @@ namespace PCShopSell.Core.Session
             else
             {
                 if (s.Number != 70 || !s.CreditGranted || shop == null) return Fail("需要先在本场谈成账期。");
+                if (count < CompetitionSupplyMinimum(PurchaseDestination(place).Id, part.Id)) return Fail("未达到本次起订量。");
                 if (!IsWholesalerOpen || !StallSells(place, part) || count > StallRemaining(place, part)) return Fail("档口已休息或当日实际供货不足。");
                 Money total = StallPrice(place, part) * count, paid = total.Scale(.3), debt = total - paid;
                 if (HasOverdueDebt || SupplierDebtTotal + debt > CreditLimit) return Fail("有逾期货款或超出当前授信额度。");

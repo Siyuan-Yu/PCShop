@@ -604,7 +604,7 @@ namespace PCShopSell.Core.Session
         public CityEquityDefinition StockDefinition(string id)
         {
             var company = ListedCompanyOf(id);
-            if (company == null) return CityInvestments.Get(id);
+            if (company == null) return CityInvestments.Get(id) ?? SuccessorStockDefinition(id);
             return new CityEquityDefinition(id, CompanyName(company), "以所属门店实际经营财报定价。", (int)company.ListingPriceCents,
                 CompanyIndustryName(Brand(company.BrandId).Kind), 0, .08, .008, 15000, totalShares: _companyGovernance.FirstOrDefault(g=>g.Ticker==id)?.TotalShares??CompanyTotalShares);
         }

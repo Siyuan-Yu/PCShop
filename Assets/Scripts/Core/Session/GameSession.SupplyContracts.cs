@@ -82,7 +82,7 @@ namespace PCShopSell.Core.Session
             Say("周维成牵线签下直供：每个型号至少 3 件，市场价 84%，次日 10:00 送店。可付 30% 首款，其余 14 天内结清。");
             return true;
         }
-        public Money DirectPrice(PartDef p) => Market.PriceOf(p).Scale(.84);
+        public Money DirectPrice(PartDef p) => Market.WholesaleReferencePriceOf(p).Scale(.84);
         public double IncomingShopSpace => Online.Pending.Where(o => OnlineOrderDestination(o) == _focus).Sum(o => o.Lines.Sum(l => Stock.SpaceOf(PartCatalog.Get(l.PartId), l.Count)))
             + _directShipments.Where(x => DirectShipmentDestination(x) == _focus).Sum(x => Stock.SpaceOf(PartCatalog.Get(x.PartId), x.Count))
             + _employeeTrips.Where(t => !t.Delivered && EmployeePurchaseDestination(t) == _focus).Sum(t => t.Items.Sum(PurchaseStockSpace))

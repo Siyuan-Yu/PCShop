@@ -171,7 +171,9 @@ namespace PCShopSell.Core.Session
             if (!CityWithinHours((int)(minute % 1440), definition.WorkStart, definition.WorkEnd)) return false;
             var workplace=City.GetPlace(person.WorkPlaceId);
             if (!CityNpcWorkAllowed(workplace, person.HomePlaceId)) return false;
-            if(workplace.Kind==PlaceKind.Shop&&IsVacant(workplace))return false;
+            if (workplace.Kind == PlaceKind.Shop && IsVacant(workplace)
+                && !(person.PersonId.StartsWith("market-owner:", StringComparison.Ordinal) && _competitionPreparingOpenings.Contains(workplace.Id)))
+                return false;
             if (CityLifeCatalog.LeisureAt(workplace.Id) != LeisureGame.None && IsOwnedVenue(workplace)) return false;
             if (workplace.Id.StartsWith("expansion_shop_", StringComparison.Ordinal) &&
                 (IsMyShop(workplace) || VentureAt(workplace.Id) != null || IsPlayerPropertyOccupied(workplace.Id))) return false;
@@ -298,11 +300,11 @@ namespace PCShopSell.Core.Session
 
         public string CityActivityInvitationBlocker(string definitionId, string personId, long start, bool approveEmployee,
             Func<string, FormattableString, string> render = null) =>
-            CityActivityContactBlocker(definitionId, personId) ?? CityActivityBlocker(definitionId, new[] { personId }, start, approveEmployee, render);
+            CityActivityContactBlocker(definitionId, personId) ?? CompetitionInvitationCooldown(personId, start) ?? CityActivityBlocker(definitionId, new[] { personId }, start, approveEmployee, render);
 
         public CityActivity ScheduleCityActivityInvitation(string definitionId, string personId, long start, bool approveEmployee)
         {
-            if (CityActivityContactBlocker(definitionId, personId) is string reason) { Fail(reason); return null; }
+            if ((CityActivityContactBlocker(definitionId, personId) ?? CompetitionInvitationCooldown(personId, start)) is string reason) { Fail(reason); return null; }
             if (IsCommunityLeadInvitation(definitionId, personId))
             {
                 var appointment = ScheduleCityActivity(definitionId, new[] { personId }, start, approveEmployee,
@@ -925,6 +927,7 @@ namespace PCShopSell.Core.Session
             }
             SettleRelationshipStoryOuting(a, phase);
             RecordActivityFarewells(a, phase);
+            RecordCompetitionOuting(a, phase);
             var billiards = _leisurePlay?.ActivityId == a.Id ? _leisurePlay.Billiards : null;
             EndLeisurePlay(a);
             EndFishingActivity(a);

@@ -190,3 +190,20 @@
 | 126 | 林远航来了 | 独立流程 |
 
 [事件配置与编辑器](events-json.md) · [当前游戏完整内容归档](97-current-game-content-2026-11-13.md)
+
+## 物价窗口的竞争事件
+
+以下为预定事件，不在随机池，预告与应对入口为「物价 → 竞争事件」。旧编号 6「隔壁又降价了」和 82「对面贴了降价单」并入同行促销，保留旧存档与事件入口兼容。行业抽检仍在原随机池。
+
+| 事件 | 配置 ID | 渠道 |
+| --- | --- | --- |
+| 同行促销 | `scheduled-promotion` | 同行 |
+| 同行开业酬宾 | `scheduled-opening` | 同行 |
+| 同行挖角 | `scheduled-poach` | 同行 |
+| 同行扫货 | `scheduled-quota` | 同行 |
+| 同行散播差评 | `scheduled-reviews` | 同行 |
+| 供应商调整起订量 | `scheduled-terms` | 供应商 |
+| 供应商涨价 | `scheduled-price` | 供应商 |
+| 供应商断供或延期 | `scheduled-shortage` | 供应商 |
+| 商圈施工 | `scheduled-road` | 商圈 |
+| 房东涨租 | `scheduled-rent` | 房东 |

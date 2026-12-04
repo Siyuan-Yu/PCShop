@@ -60,14 +60,28 @@ namespace PCShopSell.Core.Session
             return step%2==1?Stage[daily*3+step/2]:Events[(day/90*3+daily*3+step/2)%Events.Length];
         }
 
-        public static ExpoMoment BrandIntroduction(string brand, string[] presenters)
+        private static readonly int[] WalkableEvents = { 0, 1, 3, 4, 5, 8, 10, 11 };
+        private static readonly string[] WalkableZones = { "booth", "talk", "rival", "booth", "talk", "rival", "booth", "reception" };
+        private static readonly int[] WalkableStage = { 0, 4, 7, 11 };
+        private static int WalkableEventIndex(int day, int round) => (day / 90 * 2 + round / 3 * 2 + (round % 3 == 2 ? 1 : 0)) % WalkableEvents.Length;
+        public static string WalkableZoneAt(int day, int round) =>
+            round % 3 == 1 ? "stage" : WalkableZones[WalkableEventIndex(day, round)];
+        public static string WalkableEffectAt(int day, int round) =>
+            round % 3 == 1 ? "performance" : Effects[WalkableEvents[WalkableEventIndex(day, round)]];
+        public static ExpoMoment WalkableAt(int day, int round) =>
+            round % 3 == 1 ? Stage[WalkableStage[round / 3]] : Events[WalkableEvents[WalkableEventIndex(day, round)]];
+
+        public static ExpoMoment BrandIntroduction(string brand, string[] presenters, bool walkable)
         {
+            if (presenters.Length == 0)
+                return M("开幕日 · 品牌舞台介绍", "主持人请你向观众介绍品牌。接下来怎么开场？",
+                    "从品牌的实际用途讲起并演示展品", "先宣称我们的展品适合所有人", "简短讲完品牌历史", 0, 1);
             string lead = string.Join("、", presenters);
             return new ExpoMoment("开幕日 · 品牌舞台介绍", lead + "已经在舞台等你。观众聚在" + brand + "的展品旁，接下来怎么开场？",
                 new[] { "请代言人介绍品牌", "回答现场观众的问题", "和代言人一起演示展品" },
-                new[] { 8, 16, 12 }, new[] { 11, 5, 8 },
+                walkable ? new[] { 3, 18, -8 } : new[] { 8, 16, 12 }, walkable ? new[] { 2, 8, 12 } : new[] { 11, 5, 8 },
                 new[] { lead + "从品牌故事讲起，吸引了更多观众。", lead + "逐一回应实际问题，观众更信任品牌。",
-                    lead + "用展品展示了一个具体用途，观众留下来继续体验。" },
+                    walkable ? "联演吸引了围观，却没有留足时间介绍品牌和回答问题。" : lead + "用展品展示了一个具体用途，观众留下来继续体验。" },
                 $"{presenters}已经在舞台等你。观众聚在{brand}的展品旁，接下来怎么开场？");
         }
     }

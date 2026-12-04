@@ -27,6 +27,7 @@ namespace PCShopSell.Game.UI
 
         private void UpdateAutoExpoChoices()
         {
+            UpdateExpoFloorOverlay();
             if (!_autoExpoChoosing) return;
             if (_autoExpoSession != S || S.IsGameOver || !ExpoHudOpen || S.CurrentPlace?.Id != "life_expo"
                 || !S.BrandExpoExclusive || S.ActiveBrandExpo.Day != _autoExpoDay)

@@ -364,7 +364,7 @@ namespace PCShopSell.Core.Session
             if(!CanServeSpecialShop(shop,now,SpecialPlayer(shop)))return;
             if(inHours&&minute>=state.NextVisit)
             {
-                state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,45)/ShopPowerTraffic(shop,now));
+                state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,45)/(ShopPowerTraffic(shop,now) * shop.Sim.CityRetailDemandMultiplier));
                 if (state.Used.Count(i => i.WaitingForPurchase) < UsedSellerQueueLimit && UsedStockCount(state) < UsedStockLimit(shop))
                     state.Used.Add(CreateSeller(state,minute));
             }
@@ -816,7 +816,7 @@ namespace PCShopSell.Core.Session
             }
             TickRestaurantWorkers(shop,state,now,canServe);
             if(!open||minute<state.NextVisit)return;
-            state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,RestaurantVisitMinutes)/ShopPowerTraffic(shop,now));
+            state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,RestaurantVisitMinutes)/(ShopPowerTraffic(shop,now) * shop.Sim.CityRetailDemandMultiplier));
             TrySeatRestaurantGuest(shop, state, now);
             OfferRestaurantFishOrder(state, minute);
         }

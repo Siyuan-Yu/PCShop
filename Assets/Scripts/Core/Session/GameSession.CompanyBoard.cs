@@ -10,12 +10,15 @@ namespace PCShopSell.Core.Session
     {
         public static string CompanyResolutionName(CompanyResolutionKind kind) => kind==CompanyResolutionKind.Director?"董事提名":kind==CompanyResolutionKind.Manager?"任免总经理":kind==CompanyResolutionKind.Budget?"经营预算":kind==CompanyResolutionKind.Expansion?"经营扩张":kind==CompanyResolutionKind.Promotion?"推广投入":kind==CompanyResolutionKind.Dividend?"现金分红":"增发股份";
         public bool CompanyBoardMember(CompanyGovernance g) => g!=null&&(g.PlayerDirector&&ShareholderRatio(g,PlayerShareholderId)>=CompanyDirectorThreshold||MajorityShareholder(g)==PlayerShareholderId);
-        public string CompanyMeetingBlocker(CompanyGovernance g) => CompanyGovernanceGate??(g==null?"没有这家公司":ShareholderRatio(g,PlayerShareholderId)<CompanyMeetingThreshold?"持股达到 1% 后可参加股东会议":null);
+        public string CompanyMeetingBlocker(CompanyGovernance g) => CompanyGovernanceGate
+            ?? (g == null ? "没有这家公司" : StockListingBlocker(g.Ticker)
+                ?? (ShareholderRatio(g, PlayerShareholderId) < CompanyMeetingThreshold ? "持股达到 1% 后可参加股东会议" : null));
         public string CompanyBoardBlocker(CompanyGovernance g) => CompanyMeetingBlocker(g)??(!CompanyBoardMember(g)?"请先通过董事提名，或取得过半表决权":g.HandoverAt>=0?"请先完成控制权交接":null);
         public string CompanyNominationBlocker(CompanyGovernance g) => CompanyMeetingBlocker(g)??(CompanyBoardMember(g)?"已经拥有董事权限":ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold?"持股达到 5% 后可申请董事席位":g.Trust<60?"公司信任须达到 60":g.Resolutions.Any(r=>!r.Closed&&r.Kind==CompanyResolutionKind.Director)?"已有待表决提名":null);
         public long GovernanceAvailableDistribution(CompanyGovernance g)
         {
             var own=GovernanceOwnedCompany(g);long reserve=own!=null?CompanyCashRequirement(own).Cents:Math.Max(0,(StockState(g.Ticker)?.YesterdayRevenueCents??0)*7);
+            if (OutletForStock(g.Ticker) is ListedOutlet outlet) reserve = outlet.ArrearsCents + DailyOutletBills(outlet) * 7;
             long earnings=own!=null?Math.Max(0,CompanyLastMonth(own).Revenue.Cents-CompanyLastMonth(own).Costs.Cents):Math.Max(0,StockState(g.Ticker)?.QuarterProfitCents??0);
             if(own!=null&&g.DistributedProfitMonth==Clock.Today.TotalDays/GameDate.DaysPerMonth)earnings=Math.Max(0,earnings-g.DistributedProfitCents);
             return Math.Max(0,Math.Min(earnings,GovernanceCash(g).Cents-reserve));
@@ -25,7 +28,7 @@ namespace PCShopSell.Core.Session
             var g=GovernanceOf(ticker);string why=kind==CompanyResolutionKind.Director?CompanyNominationBlocker(g):CompanyBoardBlocker(g);if(why!=null)return why;
             if(g.Resolutions.Any(r=>!r.Closed))return "请先完成当前议案";
             if(kind==CompanyResolutionKind.Director)return null;
-            if(kind==CompanyResolutionKind.Manager)return candidate==PlayerShareholderId||_companyInvestors.Any(i=>i.Id==candidate&&!i.Id.StartsWith("public:",StringComparison.Ordinal))?null:"请选择总经理";
+            if (kind == CompanyResolutionKind.Manager) return CompanyManagerCandidateBlocker(ticker, candidate);
             if(value<=0||value>100000000000L)return "请输入有效额度";
             if(kind==CompanyResolutionKind.Budget)return value<10000||value>1000000000?"每日自主开支预算须为 ¥100—¥10,000,000":null;
             if(kind==CompanyResolutionKind.Issue)
@@ -97,7 +100,11 @@ namespace PCShopSell.Core.Session
                 case CompanyResolutionKind.Director:
                     if(ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold||g.Trust<60)return "候选人持股或信任已不满足条件";
                     g.PlayerDirector=true;break;
-                case CompanyResolutionKind.Manager:g.ManagerId=motion.CandidateId;g.RetainedShopIds=Array.Empty<string>();break;
+                case CompanyResolutionKind.Manager:
+                    if (CompanyManagerCandidateBlocker(g.Ticker, motion.CandidateId) is string managerBlocker) return managerBlocker;
+                    g.ManagerId = motion.CandidateId;
+                    g.RetainedShopIds = Array.Empty<string>();
+                    break;
                 case CompanyResolutionKind.Budget:g.DailyBudgetCents=motion.Value;break;
                 case CompanyResolutionKind.Issue:return IssueCompanyShares(g,motion);
                 case CompanyResolutionKind.Dividend:

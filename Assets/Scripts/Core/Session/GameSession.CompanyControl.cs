@@ -63,11 +63,21 @@ namespace PCShopSell.Core.Session
             AddStockNews(g.Ticker,Clock.Now.TotalMinutes,"控制权变更预告",ShareholderName(controller)+"持股超过 50%，将在 "+new GameTimestamp(g.HandoverAt)+"完成管理权交接。个人门店不受影响，公司员工、订单、库存和在途任务保留。");
             Say(GovernanceName(g.Ticker)+"已产生新控股人，请到公司治理查看交接及留任安排。");
         }
-        public string CompanyTakeoverBlocker(CompanyGovernance g) => CompanyGovernanceGate??(g==null?"没有公司":MajorityShareholder(g)!=PlayerShareholderId?"须持有超过 50% 表决权，50% 不构成控股":g.HandoverAt>=0?"已有待完成交接":g.ControllerId==PlayerShareholderId?"你已控制这家公司":null);
+        public string CompanyTakeoverBlocker(CompanyGovernance g) => CompanyGovernanceGate
+            ?? (g == null ? "没有公司" : StockListingBlocker(g.Ticker)
+                ?? (MajorityShareholder(g) != PlayerShareholderId ? "须持有超过 50% 表决权，50% 不构成控股"
+                    : g.HandoverAt >= 0 ? "已有待完成交接" : g.ControllerId == PlayerShareholderId ? "你已控制这家公司" : null));
+
+        public bool CompanyRequiresNpcManager(string ticker) => OutletForStock(ticker) != null;
+        private string CompanyManagerCandidateBlocker(string ticker, string candidate)
+        {
+            if (candidate == PlayerShareholderId) return CompanyRequiresNpcManager(ticker) ? "此门店由职业经理经营，请选择一位总经理。" : null;
+            return _companyInvestors.Any(i => i.Id == candidate && !i.Id.StartsWith("public:", StringComparison.Ordinal)) ? null : "请选择总经理";
+        }
         public bool ReorganizeControlledCompany(string ticker,string managerId,long dailyBudgetCents)
         {
             var g=GovernanceOf(ticker);string why=CompanyTakeoverBlocker(g);if(why!=null)return Fail(why);
-            if(managerId!=PlayerShareholderId&&!_companyInvestors.Any(i=>i.Id==managerId&&!i.Id.StartsWith("public:",StringComparison.Ordinal)))return Fail("请选择总经理");
+            if (CompanyManagerCandidateBlocker(ticker, managerId) is string managerBlocker) return Fail(managerBlocker);
             if(dailyBudgetCents<10000||dailyBudgetCents>1000000000)return Fail("每日预算须为 ¥100—¥10,000,000");
             g.DailyBudgetCents=dailyBudgetCents;PrepareCompanyHandover(g,PlayerShareholderId,managerId);return true;
         }
@@ -86,13 +96,16 @@ namespace PCShopSell.Core.Session
             EnsureGovernanceCompanies();
             foreach(var g in _companyGovernance.ToArray())
             {
+                if (StockListingBlocker(g.Ticker) != null) continue;
                 ResolveCompanyMotions(g,now);
                 if(g.HandoverAt>=0&&now>=g.HandoverAt)
                 {
                     if(MajorityShareholder(g)!=g.PendingControllerId){g.HandoverAt=-1;g.PendingControllerId=g.PendingManagerId=null;continue;}
                     bool playerInvolved = g.ControllerId==PlayerShareholderId || g.PendingControllerId==PlayerShareholderId
                         || GovernanceOwnedCompany(g)!=null;
-                    g.ControllerId=g.PendingControllerId;g.ManagerId=g.PendingManagerId;
+                    g.ControllerId = g.PendingControllerId;
+                    g.ManagerId = CompanyRequiresNpcManager(g.Ticker) && g.PendingManagerId == PlayerShareholderId
+                        ? "founder:" + g.Ticker : g.PendingManagerId;
                     if (playerInvolved) g.LastPlayerHandoverAt=now;
                     g.RetainedShopIds=g.RetentionAccepted&&g.RetentionOfferShopId!=null?new[]{g.RetentionOfferShopId}:Array.Empty<string>();
                     g.PendingControllerId=g.PendingManagerId=null;g.HandoverAt=-1;g.PlayerDirector=g.ControllerId==PlayerShareholderId||g.PlayerDirector;
@@ -126,7 +139,9 @@ namespace PCShopSell.Core.Session
             {
                 if(g.LastOperatingDay>=day-1)continue;g.LastOperatingDay=day-1;
                 var stock=StockState(g.Ticker);var company=GovernanceOwnedCompany(g);
-                if(company==null&&stock!=null)
+                if (stock?.Delisted == true || stock?.PendingListing == true) continue;
+                var outlet = OutletForStock(g.Ticker);
+                if(company==null&&stock!=null && outlet == null)
                 {
                     ChangeGovernanceCash(g,stock.YesterdayProfitCents);
                     if(g.PromotionUntilDay>day)stock.BusinessScale=Math.Min(3,stock.BusinessScale+.001);
@@ -153,6 +168,7 @@ namespace PCShopSell.Core.Session
                 long earnings=stock?.YesterdayProfitCents??0;
                 int targetTrust=earnings>=0?70:45;
                 long required=company!=null?CompanyCashRequirement(company).Cents:Math.Max(0,(stock?.YesterdayRevenueCents??0)*7);
+                if (outlet != null) required = outlet.ArrearsCents + DailyOutletBills(outlet) * 7;
                 if(GovernanceCash(g).Cents<required)targetTrust-=15;
                 if(company!=null&&CompanyRoster(company).Any(r=>r.Person.Wellbeing?.Satisfaction<40))targetTrust-=10;
                 g.Trust=Math.Max(0,Math.Min(100,g.Trust+Math.Sign(targetTrust-g.Trust)));

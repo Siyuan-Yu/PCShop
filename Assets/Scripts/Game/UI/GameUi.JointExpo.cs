@@ -16,8 +16,22 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Label(row, GameText.Translate("当前品牌"), 16), 106, 38);
             int index = System.Math.Max(0, System.Array.FindIndex(exhibits, e => e.Id == selected?.Id));
             Ui.Size(Ui.Choice(row, exhibits.Select(e => (brands.FirstOrDefault(b => b.Id == e.BrandId)?.Name ?? GameText.Translate("品牌"))
-                + " · " + GameText.Translate(e.Finished ? "已结束" : !e.Attending ? "待报到" : S.ExpoActionBlocker(e.Id) == null ? "待处理" : "本段已处理")), index, choice =>
-            { S.SelectExpoBrand(exhibits[choice].Id); _ctrl.FocusExpo("booth"); w.Rebuild(); }), 0, 38, 1).name = "ExpoBrandPicker";
+                + " · " + GameText.Translate(ExpoPickerStatus(e))), index, choice =>
+            {
+                S.SelectExpoBrand(exhibits[choice].Id);
+                if (exhibits[choice].FlowVersion == 0) _ctrl.FocusExpo("booth");
+                w.Rebuild();
+            }), 0, 38, 1).name = "ExpoBrandPicker";
+        }
+
+        private string ExpoPickerStatus(BrandExhibit e)
+        {
+            if (e.Finished) return "已结束";
+            if (!e.Attending) return "待报到";
+            if (e.FlowVersion == 0) return S.ExpoActionBlocker(e.Id) == null ? "待处理" : "本段已处理";
+            if (S.ExpoMomentIsOpen(e)) return "待处理";
+            return S.ExpoMomentStart(e) / 1440 == S.Clock.Today.TotalDays && e.Decision < GameSession.ExpoRoundCount(e)
+                ? "待下一环节" : "今日已处理";
         }
 
         private void BuildExpoPendingBrands(Transform parent, Window w, BrandExhibit selected)

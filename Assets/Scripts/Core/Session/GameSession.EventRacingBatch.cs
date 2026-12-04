@@ -81,7 +81,9 @@ namespace PCShopSell.Core.Session
             string reason = EventBatteryRepairBlocker(vehicleId);
             if (reason != null) return Fail(reason);
             var v = _garage.Find(g => g.Id == vehicleId);
-            if (!Ledger.TryDebit(Clock.Today, "更换电池", Money.FromYuan(EventBatteryReplacementPrice(v)), MotorCatalog.Get(v.ModelId).Name)) return false;
+            Money price = Money.FromYuan(EventBatteryReplacementPrice(v));
+            if (!Ledger.TryDebit(Clock.Today, "更换电池", price, MotorCatalog.Get(v.ModelId).Name)) return false;
+            RecordDealerWorkshopPayment(price);
             v.EventBatteryWorn = false;
             AdvanceClock(30);
             return true;

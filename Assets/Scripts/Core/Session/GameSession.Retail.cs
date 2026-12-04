@@ -49,9 +49,8 @@ namespace PCShopSell.Core.Session
             if(kind!=PetShopCatalog.ShopKind)_petBoarding.Remove(_focus.Place.Id);
             PlayerShop.TradingEnabled=kind!="restaurant";
             if(IsSpecialBusiness(_focus))PlayerShop.ClearCustomers();
-            foreach(var competition in _cityCompetitions.Where(e=>e.ShopId==_focus.Place.Id && e.RetailKind!=kind))competition.Ended=true;
-            ApplyCityRetailDemand();
             UpdateShopFit();
+            RefreshCityCompetitionDay(Clock.Today.TotalDays);
             Say("本店主售已改为"+RetailShopTypes.Name(kind)+"，顾客将按此品类进店选购。");return true;
         }
         private void MigrateStoreMainCategories()
@@ -71,7 +70,11 @@ namespace PCShopSell.Core.Session
                 shop.Sim.ClearCustomers();shop.RetailKind=inferred;shop.Sim.RetailKind=inferred;
                 Flags.Add("shop:main-category:"+shop.Place.Id);
             }
-            foreach(var competition in _cityCompetitions.Where(e=>!CompetitionMatchesShop(e)))competition.Ended=true;
+            foreach (var competition in _cityCompetitions.Where(e => !e.Ended && !CompetitionMatchesShop(e)))
+            {
+                competition.Cancelled = competition.Scheduled;
+                competition.Ended = true;
+            }
             ApplyCityRetailDemand();
         }
         private int RetailCount(Backpack bag, GiftDef def) => def == null ? 0 : def.IngredientId != null ? bag.Food.Ingredient.Where(b => b.Id == def.IngredientId).Sum(b => b.Count)
@@ -120,6 +123,7 @@ namespace PCShopSell.Core.Session
                     LedgerAttribution.ForShop(null, transactionKind: "采购").Product(id, count, CityRetailWholesalePrice(source, def).Cents))) return Fail("现金不足。");
                 AddRetailToBag(Backpack, def, count, expiry); ApplyCargoLimit();
                 RecordCitySupplierPurchase(source.Id, id, count);
+                CompetitionPurchaseFamiliarity(source);
                 Say(def.Name + "×" + count + "已放入背包。"); return true;
             }
             var dest = ShopAt(shopId);
@@ -130,7 +134,11 @@ namespace PCShopSell.Core.Session
             if (Stock.GoodsSpace(id, count) > free + 1e-9) return Fail("收货店的仓储空间不足，请减少数量。");
             bool sent = Ship(dest, "进货", cost, source.Name + "批发 " + def.Name + "×" + count,
                 new CourierItem { Kind = CourierItemKind.Goods, Id = id, Count = count, ExpireDay = expiry }, "买了");
-            if (sent) RecordCitySupplierPurchase(source.Id, id, count);
+            if (sent)
+            {
+                RecordCitySupplierPurchase(source.Id, id, count);
+                CompetitionPurchaseFamiliarity(source);
+            }
             return sent;
         }
         public string GoodsExpiryText(string id)

@@ -36,6 +36,7 @@ namespace PCShopSell.Game.UI
         public Action OnClosed;
         public bool Holds;
         public bool LiveConversation;
+        public float LiveInterval = 1f;
         public Func<string> LiveKey;
         internal string LiveStamp;
         internal float LiveRefreshAt;
@@ -251,8 +252,11 @@ namespace PCShopSell.Game.UI
             MaybeResumeLeisure();
             PresentPendingDateScene();
             EnsureQuarterlyExpoWindow();
-            _expoHudGate.interactable=!ExpoHudOpen;
-            _labelCanvas.enabled=!ExpoHudOpen&&!_ctrl.PetFocusActive;
+            bool expoOpen = ExpoHudOpen;
+            _expoHudGate.interactable = _expoHudGate.blocksRaycasts = !expoOpen;
+            _expoHudGate.alpha = expoOpen ? 0 : 1;
+            _dockCanvas.enabled = !expoOpen;
+            _labelCanvas.enabled = !expoOpen && !_ctrl.PetFocusActive;
             RefreshShopDockVisibility();
             RefreshHomeDockVisibility();
             using (UpdateUpcomingScheduleHudMarker.Auto()) UpdateUpcomingScheduleHud();
@@ -275,7 +279,7 @@ namespace PCShopSell.Game.UI
                 window.RefreshContent?.Invoke();
                 if (window.LiveConversation && Time.unscaledTime >= window.LiveRefreshAt)
                 {
-                    window.LiveRefreshAt = Time.unscaledTime + 1;
+                    window.LiveRefreshAt = Time.unscaledTime + window.LiveInterval;
                     string stamp = window.LiveKey?.Invoke();
                     if (stamp != window.LiveStamp) { window.LiveStamp = stamp; window.RequestRebuild(); }
                 }
@@ -1640,7 +1644,7 @@ namespace PCShopSell.Game.UI
                         selected, index => { selected = index; w.RequestRebuild(); }), 0, 42, 1).name = "EventChoiceSelection";
                 }
                 var entries = selections.Length > 0 ? selections[selected].Concat(choices[null]).ToArray() : choices[null].ToArray();
-                int columns = entries.Length >= 6 ? 2 : 1;
+                int columns = entries.Length >= 6 || def.Id.StartsWith("scheduled-", StringComparison.Ordinal) ? 2 : 1;
                 for (int first = 0; first < entries.Length; first += columns)
                 {
                     var group = entries.Skip(first).Take(columns);

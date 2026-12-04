@@ -123,7 +123,7 @@ namespace PCShopSell.Core.Session
         public int StallBoughtToday(Place stall, PartDef part) =>
             WholesaleStallsAt(stall).Sum(source => SourceBoughtToday(source, part));
 
-        public int StallRemaining(Place stall, PartDef part) => Math.Max(0, SupplierCapacity(stall.Id,part.Id) - StallBoughtToday(stall, part));
+        public int StallRemaining(Place stall, PartDef part) => Math.Max(0, CompetitionSupplyLimit(PurchaseDestination(stall).Id, part.Id, SupplierCapacity(stall.Id,part.Id)) - StallBoughtToday(stall, part));
 
         private void RecordStallPurchase(Place stall, PartDef part, int count)
         {

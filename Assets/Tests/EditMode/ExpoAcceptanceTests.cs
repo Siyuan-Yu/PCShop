@@ -67,7 +67,9 @@ namespace PCShopSell.Tests
                     Assert.NotNull(s.CityPropertyPurchaseBlocker(id, false), id);
                     Assert.NotNull(s.VentureBlocker(id, "branch"), id);
                 }
-                Assert.AreEqual(6, s.CityCommercialProperties.Count(place => s.DistrictTierOf(place) == 1));
+                var communityCommerce = s.CityCommercialProperties.Where(place => s.DistrictTierOf(place) == 1).ToArray();
+                Assert.GreaterOrEqual(communityCommerce.Length, 6);
+                Assert.False(communityCommerce.Any(place => ids.Contains(place.Id)));
 
                 var save = s.CreateSave();
                 save.pendingPlace = "life_mcn";
@@ -137,7 +139,7 @@ namespace PCShopSell.Tests
                 Assert.True(McnSigningTest.Sign(s,"acceptance-expo","momo"));
                 long cash = s.Ledger.Balance.Cents;
                 Assert.True(s.RegisterBrandExpo("acceptance-expo", s.MainShop.Place.Id, "cpu0", "buyers"));
-                Assert.AreEqual(cash - 500000, s.Ledger.Balance.Cents);
+                Assert.AreEqual(cash - 2_500_000, s.Ledger.Balance.Cents);
                 Assert.AreEqual(50, s.MainShop.Sim.Stock.Count(PartCatalog.Get("cpu0")));
                 var exhibit = s.BrandBusiness.Exhibits.Single();
                 Assert.False(s.AssignBrandExpoPerson(exhibit.Id, "life_creator", false));
@@ -170,8 +172,14 @@ namespace PCShopSell.Tests
                 Assert.True(s.DebugAdvanceToExpoOpening());
                 Assert.False(s.ActBrandExpo(id, "buyers"));
                 Assert.True(s.Enter(s.City.GetPlace("life_expo")));
+                Assert.False(s.StartQuarterlyExpo(id));
+                ExpoTestFlow.AtZone(s, "reception");
                 Assert.True(s.StartQuarterlyExpo(id));
-                for(int i=0;i<24;i++){var m=s.CurrentExpoMoment(id);Assert.True(s.ChooseExpoAction(id,System.Array.IndexOf(m.Scores,m.Scores.Max())));}
+                for (int i = 0; i < QuarterlyExpoRules.Rounds; i++)
+                {
+                    ExpoTestFlow.Choose(s, id, ExpoTestFlow.Best);
+                    ExpoTestFlow.AdvanceDayIfDone(s);
+                }
                 var order = s.BrandBusiness.Orders.Single();
                 Assert.AreEqual(20, order.Count); Assert.False(order.Done); Assert.False(order.Shipped);
                 s.MainShop.Sim.Stock.ForceAdd(PartCatalog.Get("cpu0"),20);

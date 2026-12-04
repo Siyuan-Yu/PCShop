@@ -51,6 +51,7 @@ namespace PCShopSell.Core.Session
         public CityEquityState StockState(string id) => _cityEquities.Find(e=>e.Id==id);
         public double StockOwnershipRatio(string id)
         {
+            if (StockListingBlocker(id) != null) return 0;
             var g=GovernanceOf(id);return ShareholderRatio(g,PlayerShareholderId);
         }
         public StockQuote[] StockQuotes(string id) => id=="hardware"?_stockMarket.IndexQuotes:StockState(id)?.Quotes??Array.Empty<StockQuote>();
@@ -92,7 +93,7 @@ namespace PCShopSell.Core.Session
         public void ToggleStockWatch(string id)
         {if(id=="hardware")_stockMarket.IndexWatched=!_stockMarket.IndexWatched;else if(StockState(id)!=null)StockState(id).Watched=!StockState(id).Watched;}
         public long StockAvailable(string id) => id=="hardware"?_stockMarket.IndexAvailableUnits:StockState(id)?.AvailableUnits??0;
-        public long StockBorrowAvailable(string id) => ListedCompanyOf(id) != null ? 0 : Math.Max(0,Math.Min(StockPublicShares(id),(StockDefinition(id)?.Liquidity??0)/2-(StockState(id)?.ShortUnits??0)));
+        public long StockBorrowAvailable(string id) => StockListingBlocker(id) != null || ListedCompanyOf(id) != null ? 0 : Math.Max(0,Math.Min(StockPublicShares(id),(StockDefinition(id)?.Liquidity??0)/2-(StockState(id)?.ShortUnits??0)));
         public long StockPreviousClose(string id)
         {
             // 展示基准跟随最新报价所属的交易日，不能因开市重置限价基准而提前归零。
@@ -147,24 +148,26 @@ namespace PCShopSell.Core.Session
             var d=StockDefinition(e.Id);
             e.PreviousCloseCents=e.PreviousCloseCents>0?e.PreviousCloseCents:e.PriceCents;
             if(e.BusinessScale<=0)e.BusinessScale=1;
+            if (e.Delisted) return;
             if(e.Quotes==null||e.Quotes.Length==0)
             {
                 if(e.OperatingMargin==0)e.OperatingMargin=d.Margin;
-                e.AvailableUnits=d.Liquidity;
+                e.AvailableUnits = e.PendingListing ? 0 : d.Liquidity;
                 e.Quotes=new[]{new StockQuote{Minute=Clock.Now.TotalMinutes,PriceCents=e.PriceCents}};
             }
             e.LastReason=e.LastReason??"等待下一次企业经营披露";
         }
-        private void AddStockNews(string id,long minute,string headline,string detail,int forecastDirection=0)
-        {
-            _stockMarket.News=_stockMarket.News.Concat(new[]{new StockNews{StockId=id,Minute=minute,Headline=headline,Detail=detail,ForecastDirection=forecastDirection}}).Reverse().Take(100).Reverse().ToArray();
-        }
+        private void AddStockNews(string id, long minute, string headline, string detail, int forecastDirection = 0) =>
+            AddStockNews(new StockNews { StockId = id, Minute = minute, Headline = headline, Detail = detail, ForecastDirection = forecastDirection });
+        private void AddStockNews(StockNews news) =>
+            _stockMarket.News = _stockMarket.News.Append(news).TakeLast(100).ToArray();
         private static StockQuote[] AppendStockQuote(StockQuote[] quotes,long minute,long cents) =>
             (quotes??Array.Empty<StockQuote>()).Concat(new[]{new StockQuote{Minute=minute,PriceCents=cents}}).Reverse().Take(270).Reverse().ToArray();
         // Quotes and settlements are driven only by world time. Reading a page never consumes randomness.
         public void TickCityAssets()
         {
             long now=Clock.Now.TotalMinutes;
+            TickListedBusinesses(Clock.Now);
             if(_stockMarket.LastMinute<0){_stockMarket.LastMinute=now;return;}
             if(now<=_stockMarket.LastMinute)return;
             int first=(int)(_stockMarket.LastMinute/1440),last=(int)(now/1440);
@@ -270,7 +273,9 @@ namespace PCShopSell.Core.Session
             var retailSales = RecentRetailSales(day);
             foreach(var e in _cityEquities)
             {
+                if (e.Delisted || e.PendingListing) continue;
                 var d=StockDefinition(e.Id);e.PreviousCloseCents=e.PriceCents;e.AvailableUnits=d.Liquidity;
+                if (OutletForStock(e.Id) != null) continue; // Disclosed from the physical outlet's own day book.
                 if (ListedCompanyOf(e.Id) is CompanyRecord company)
                 {
                     var accounts = CompanyAccounts(company, day - 1, day);
@@ -418,17 +423,21 @@ namespace PCShopSell.Core.Session
             double cycleDrift = StockCycleDrift(day);
             foreach(var e in _cityEquities)
             {
+                if (e.Delisted || e.PendingListing) continue;
                 var d=StockDefinition(e.Id);
                 bool own = ListedCompanyOf(e.Id) != null;
+                var outlet = OutletForStock(e.Id);
+                bool actualOutlet = outlet != null;
                 // Gradual mean reversion plus public fundamentals and unpredictable market sentiment.
-                double shock = !own ? StockFundamentalDrift(e, d, day) : e.CompanyOperatingValueCents > 0
+                double shock = actualOutlet ? StockValueDrift(outlet.History.Count > 0 ? e.CompanyOperatingValueCents : d.BaseCents, e.PriceCents)
+                    : !own ? StockFundamentalDrift(e, d, day) : e.CompanyOperatingValueCents > 0
                     ? StockValueDrift(e.CompanyOperatingValueCents, e.PriceCents) : Math.Clamp(e.OperatingMargin * .04, -.03, .03);
-                if (!own && ScheduledStockCompanyChange(e.Id, minute) is StockCompanyChange change)
+                if (!own && !actualOutlet && ScheduledStockCompanyChange(e.Id, minute) is StockCompanyChange change)
                 {
                     PublishStockCompanyChange(e, d, minute, change);
                     shock += StockAnnouncementShock(change) * announcementMultiplier;
                 }
-                if (!own) e.OperatingMargin+=(d.Margin-e.OperatingMargin)*.005;
+                if (!own && !actualOutlet) e.OperatingMargin+=(d.Margin-e.OperatingMargin)*.005;
                 double volatility = d.Volatility * sentimentMultiplier;
                 shock+=_cityEquityRandom.Range(-volatility,volatility);
                 if (!own) shock += cycleDrift;
@@ -478,7 +487,7 @@ namespace PCShopSell.Core.Session
             {
                 if (day > cycle.ForecastDay && --cycle.RemainingDays == 0)
                 {
-                    var sample = _cityEquities.Where(stock => ListedCompanyOf(stock.Id) == null).ToArray();
+                    var sample = _cityEquities.Where(stock => !stock.Delisted && !stock.PendingListing && ListedCompanyOf(stock.Id) == null).ToArray();
                     if (sample.Length > 0 && cycle.ReferencePrice > 0)
                     {
                         double move = sample.Average(stock => (double)stock.PriceCents) / cycle.ReferencePrice - 1;
@@ -495,7 +504,7 @@ namespace PCShopSell.Core.Session
             int sinceForecast = day - (cycle?.ForecastDay ?? 0);
             if (FirstChapterTrial || sinceForecast < StockCycleEarliestDays || !(HasVisitedBank || HasApp(PhoneApps.Securities)))
                 return false;
-            var stocks = _cityEquities.Where(stock => ListedCompanyOf(stock.Id) == null).ToArray();
+            var stocks = _cityEquities.Where(stock => !stock.Delisted && !stock.PendingListing && ListedCompanyOf(stock.Id) == null).ToArray();
             if (stocks.Length == 0) return false;
             int up = 0, down = 0;
             foreach (var stock in stocks)
@@ -569,7 +578,7 @@ namespace PCShopSell.Core.Session
         private void AnnounceMarketMood(int day,long minute)
         {
             if(Clock.Now.TotalMinutes-minute>180||day-_lastMarketMoodDay<MarketMoodCooldownDays)return;
-            var quoted = _cityEquities.Where(e => e.PreviousCloseCents > 0).ToArray();
+            var quoted = _cityEquities.Where(e => !e.Delisted && !e.PendingListing && e.PreviousCloseCents > 0).ToArray();
             if (quoted.Length == 0) return;
             var largestPosition = quoted.Where(e => e.Units > 0 || e.ShortUnits > 0)
                 .OrderByDescending(e => (e.Units + (double)e.ShortUnits) * e.PriceCents).FirstOrDefault();
@@ -606,6 +615,7 @@ namespace PCShopSell.Core.Session
             SettleGovernanceOperatingDay(day);
             foreach(var e in _cityEquities)
             {
+                if (e.Delisted || e.PendingListing) continue;
                 if(e.ShortUnits>0)
                 {
                     long fee=Math.Max(1,(long)Math.Ceiling(e.PriceCents*e.ShortUnits*StockBorrowDailyRate));
@@ -674,6 +684,7 @@ namespace PCShopSell.Core.Session
             string app=SecuritiesAccessBlocker;if(app!=null)return app;
             var e=StockState(id);
             if(id!="hardware"&&e==null)return "没有这只股票";
+            if (StockListingBlocker(id) is string listing) return listing;
             if(IsGameOver)return "当前不能交易";
             if(!StockMarketOpen)return "周末休市，周一至周五全天可交易";
             if(units<=0||units>StockOrderLimit)return "数量须为1—1,000,000的整数";
@@ -829,12 +840,12 @@ namespace PCShopSell.Core.Session
             string why=StockTradeBlocker(id,units,"cover");if(why!=null)return Fail(why+"。");
             CloseStockShort(StockState(id),units,false,Clock.Now.TotalMinutes);ConsumeStockLiquidity(id,units);return true;
         }
-        private void CloseStockShort(CityEquityState e,long units,bool forced,long minute)
+        private void CloseStockShort(CityEquityState e,long units,bool forced,long minute,bool liquidation = false)
         {
             if(e==null||units<=0||units>e.ShortUnits)return;
             long basis=StockPortion(e.ShortBasisCents,units,e.ShortUnits),margin=StockPortion(e.ShortMarginCents,units,e.ShortUnits);
             long collateral=basis+margin;
-            var gross=Money.FromCents(e.PriceCents*units);var fee=CityInvestments.Fee(gross);
+            var gross=Money.FromCents(e.PriceCents*units);var fee=liquidation ? Money.Zero : CityInvestments.Fee(gross);
             long net=collateral-gross.Cents-fee.Cents,profit=net-margin;
             string key=StockEffect(e.Id,forced?"forced-cover":"cover",minute);var date=new GameDate((int)(minute/1440));
             if(margin>0)Ledger.Credit(date,"释放做空保证金",Money.FromCents(margin),StockName(e.Id),new LedgerAttribution(LedgerBusinessKind.InternalTransfer,propertyId:e.Id,sourceEventId:key+":margin"));
@@ -843,6 +854,11 @@ namespace PCShopSell.Core.Session
             e.ShortUnits-=units;e.ShortBasisCents-=basis;e.ShortMarginCents-=margin;e.ShortCollateralCents-=collateral;e.ShortRealizedCents+=basis-gross.Cents-fee.Cents;
             _cityAssetEffects.Add(key);
             RecordStockExecution(e.Id, forced ? StockExecutionKind.ForcedCover : StockExecutionKind.Cover, minute, e.PriceCents, units);
+            if (liquidation)
+            {
+                SayFormatted($"{StockName(e.Id)}退市。已结清 {units} 股借股，到账 {Money.FromCents(net)}。");
+                return;
+            }
             string message=StockName(e.Id)+(forced?"已自动买回平仓":"已买回归还")+units+"股，释放到账 "+Money.FromCents(net)+"。";
             if(forced)AddStockNews(e.Id,minute,"账户自动平仓",message+" 原因：担保比例达到130%警戒线或可用现金不足以支付持仓费用。");
             Say(message);

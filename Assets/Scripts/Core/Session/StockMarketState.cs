@@ -8,12 +8,21 @@ namespace PCShopSell.Core.Session
         public long Minute, PriceCents;
         public StockQuote Copy() => (StockQuote)MemberwiseClone();
     }
+    public enum ListedOutletNewsKind { None, WeeklyReport, PaymentWarning, PaymentRecovered, Delisted, Reopened, Listed }
     [Serializable] public sealed class StockNews
     {
         public string StockId, Headline, Detail;
         public long Minute;
         public int ForecastDirection;
-        public StockNews Copy() => (StockNews)MemberwiseClone();
+        public ListedOutletNewsKind OutletKind;
+        public long OutletValueCents;
+        public ListedOutletTradingDay OutletReport;
+        public StockNews Copy()
+        {
+            var copy = (StockNews)MemberwiseClone();
+            copy.OutletReport = OutletReport?.Copy();
+            return copy;
+        }
     }
 
     [Serializable] public sealed class StockMarketCycle

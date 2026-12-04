@@ -370,7 +370,7 @@ namespace PCShopSell.Core.Session
             {
                 var gift = Gifts.Get(key.Substring(5));
                 if (!Backpack.TakeGift(gift.Id)) return Fail("礼物已经不在背包里。");
-                name = gift.Name; value = gift.Price.Yuan; preferred = npc?.GiftItemId == gift.Id || id == "res_cook" && (gift.Id == Gifts.Cig || gift.Id == Gifts.CigHi);
+                name = gift.Name; value = gift.Price.Yuan; preferred = npc?.GiftItemId == gift.Id || CompetitionPreferredGift(id) == gift.Id || id == "res_cook" && (gift.Id == Gifts.Cig || gift.Id == Gifts.CigHi);
             }
             else if (key == "rice") { Backpack.Food.RiceKg -= .5; name = "0.5 千克大米"; value = 3; }
             else

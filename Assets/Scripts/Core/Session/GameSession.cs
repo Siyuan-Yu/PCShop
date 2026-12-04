@@ -334,7 +334,7 @@ namespace PCShopSell.Core.Session
             get
             {
                 int m = Clock.MinuteOfDay;
-                return m >= DealerOpenMinute && m < DealerCloseMinute;
+                return m >= DealerOpenMinute && m < DealerCloseMinute && ListedOutletBlocker(CurrentPlace) == null;
             }
         }
 
@@ -354,6 +354,7 @@ namespace PCShopSell.Core.Session
         {
             string districtBlock = DistrictAccessBlocker(p);
             if (districtBlock != null) return districtBlock;
+            if (ListedOutletBlocker(p) is string outletBlocker) return outletBlocker;
             if (p?.Business == BankBusiness) return BankClosureReason(p);
             if (p != null && RaceTracks.Get(p.Id) != null && RacingAccessBlocker is string racingBlock) return racingBlock;
             if (RacingGarageEntryBlocker(p?.Id) is string garageBlock) return garageBlock;
@@ -395,6 +396,7 @@ namespace PCShopSell.Core.Session
         public bool IsPlaceOpen(Place p)
         {
             if (p == null) return false;
+            if (ListedOutletBlocker(p) != null) return false;
             if (p.Business == BankBusiness) return BankTellerOnDuty(p) != null;
             if(NeighborhoodVenueFits(p,Clock.Now.TotalMinutes,1))return true;
             var track=RaceTracks.Get(p.Id);if(track!=null)return RacingUnlocked && (CurrentRaceMeeting != RaceMeeting.None || track.IsOpenAt(Clock.MinuteOfDay));
@@ -408,7 +410,7 @@ namespace PCShopSell.Core.Session
             if (venture != null && venture.Paused) return false;
             switch (p.Kind)
             {
-                case PlaceKind.Dealer: return IsDealerOpen;
+                case PlaceKind.Dealer: return Clock.MinuteOfDay >= DealerOpenMinute && Clock.MinuteOfDay < DealerCloseMinute;
                 case PlaceKind.Shop when p.Business == FarmBusiness: return IsFarmMarketOpen;
                 case PlaceKind.Shop:
                 case PlaceKind.Agency:
@@ -488,9 +490,14 @@ namespace PCShopSell.Core.Session
         private void OnTimeAdvancedCore(GameTimestamp from, GameTimestamp to)
         {
             bool dailyEventDue = false;
+            bool competitionSlotDue = false;
             foreach (int eventMinute in EventMinutes)
-                if (Crosses(from, to, eventMinute)) { dailyEventDue = true; break; }
-            bool activityAtEventTime = dailyEventDue && CityActivityExclusive;
+            {
+                if (Crosses(from, to, eventMinute)) dailyEventDue = true;
+                long slot = (long)from.Date.TotalDays * GameTimestamp.MinutesPerDay + eventMinute;
+                if (from.TotalMinutes < slot && slot <= to.TotalMinutes) competitionSlotDue = true;
+            }
+            bool activityAtEventTime = (dailyEventDue || competitionSlotDue) && CityActivityExclusive;
             using (RuntimePerformanceProbe.Measure("Minute.TickCityAssets")) TickCityAssets();
             using (RuntimePerformanceProbe.Measure("Minute.TickKolStreams")) TickKolStreams(from.TotalMinutes,to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickEmployeePayroll")) TickEmployeePayroll(from.TotalMinutes, to.TotalMinutes);
@@ -503,6 +510,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Minute.TickBrandDeliveries")) TickBrandDeliveries(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickDistrictNarrative")) TickDistrictNarrative(from.TotalMinutes, to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickCityActivities")) TickCityActivities(to.TotalMinutes);
+            if (BrandExpoExclusive) TickWalkableExpo(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickVenueSponsorships")) TickVenueSponsorships(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.TickVenueBusinesses")) TickVenueBusinesses(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.NormalizeWarehouses")) NormalizeWarehouses();
@@ -533,7 +541,10 @@ namespace PCShopSell.Core.Session
             if (!_pendingFaint) UpdatePlayerWork(to);
             using (RuntimePerformanceProbe.Measure("Minute.ExpireCandidates")) ExpireCandidates();
             using (RuntimePerformanceProbe.Measure("Minute.RefreshRecruitmentCandidates")) RefreshRecruitmentCandidates();
-            if (dailyEventDue) RollDailyEvent(to.Date, activityAtEventTime);
+            if (competitionSlotDue && _activeMarketCompetition != null) _activeMarketCompetition.PopupDue = true;
+            bool competitionRaised = _activeMarketCompetition?.PopupDue == true
+                && TryRaiseScheduledCompetition(to.Date, activityAtEventTime);
+            if (dailyEventDue && !competitionRaised) RollDailyEvent(to.Date, activityAtEventTime);
             using (RuntimePerformanceProbe.Measure("Minute.CheckAppointments")) CheckAppointments(to);
             using (RuntimePerformanceProbe.Measure("Minute.DeliverOnlineOrders")) DeliverOnlineOrders(to);
             using (RuntimePerformanceProbe.Measure("Minute.DeliverCouriers")) DeliverCouriers(to);
@@ -576,9 +587,8 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Day.TickPropertyMarket")) TickPropertyMarket();
             using (RuntimePerformanceProbe.Measure("Day.Market")) Market.OnNewDay(today);
             var commodityNews = IndustryCycles.CommodityEventOn(today.TotalDays, Market.CommoditySeed);
-            if (commodityNews.IsActive(today.TotalDays) && commodityNews.StartDay == today.TotalDays
-                && CanReceiveMarketPriceAlert(commodityNews.Key))
-                Notice?.Invoke($"行业新闻 · {commodityNews.Name} · {commodityNews.Headline}。");
+            if (commodityNews.IsActive(today.TotalDays) && commodityNews.StartDay == today.TotalDays)
+                Popup?.Invoke("行业大事件", commodityNews.Headline + "。");
             using (RuntimePerformanceProbe.Measure("Day.RecordPriceDay")) RecordPriceDay(announceMoves: true);
             if (Market.News.Count > 0)
             {

@@ -138,7 +138,9 @@ namespace PCShopSell.Core.Session
         }
         public string MotorPurchaseBlocker(string modelId,bool forCommute=true,string garageId=null)
         {
+            if (ListedOutletBlocker(CurrentPlace) is string closed) return closed;
             if(!DealerSells(modelId)||!IsDealerOpen)return "请在对应车行营业时间购买";
+            if (DealerStockCount(CurrentPlace, modelId) == 0) return "这款车暂时无现货。";
             string why=MotorStorageBlocker(modelId,forCommute,garageId);if(why!=null)return why;
             return Ledger.CanAfford(Money.FromYuan(MotorCatalog.Get(modelId).Price))?null:"购车现金不足";
         }
@@ -149,9 +151,15 @@ namespace PCShopSell.Core.Session
         {
             string why=MotorPurchaseBlocker(modelId,forCommute,garageId);if(why!=null)return Fail(why);
             var m=MotorCatalog.Get(modelId);
+            if (OutletAt(CurrentPlace?.Id) is ListedOutlet outlet)
+            {
+                BeginOutletTrading(outlet);
+                if (DealerStockCount(CurrentPlace, modelId) == 0) return Fail("这款车暂时无现货。");
+            }
             bool firstScooter = m.Kind == VehicleKind.EBike && !Owns(VehicleKind.EBike)
                 && !Flags.Contains(ScooterGuideCompleted) && !Flags.Contains("guide:scooter:purchased");
             if(!Ledger.TryDebit(Clock.Today,"购车",Money.FromYuan(m.Price),m.Name))return Fail("购车现金不足。");
+            RecordPlayerDealerPurchase(m);
             PlaceAcquiredMotor(NewMotor(modelId),forCommute,garageId);
             if (firstScooter)
             {
@@ -167,6 +175,7 @@ namespace PCShopSell.Core.Session
         }
         public string MotorWorkshopBlocker(GarageVehicle v)
         {
+            if (ListedOutletBlocker(CurrentPlace) is string closed) return closed;
             if(v==null||IsGameOver||Racing)return "当前不能改装";
             if (!Workshop.Usable(v.ModelId)) return "缺少这辆车的工坊作品";
             if(!MotorAvailable(v))return "车辆正在运输或被扣押";
@@ -180,7 +189,9 @@ namespace PCShopSell.Core.Session
         {
             var v=_garage.Find(g=>g.Id==id);if(part<0||part>3)return false;string why=MotorWorkshopBlocker(v);if(why!=null)return Fail(why);
             if(MotorCatalog.Level(v,part)>=3)return false;
-            if(!Ledger.TryDebit(Clock.Today,"车辆改装",Money.FromYuan(MotorCatalog.UpgradePrice(v,part)),MotorCatalog.PartName(v,part)))return Fail("改装资金不足。");
+            Money price = Money.FromYuan(MotorCatalog.UpgradePrice(v, part));
+            if(!Ledger.TryDebit(Clock.Today,"车辆改装",price,MotorCatalog.PartName(v,part)))return Fail("改装资金不足。");
+            RecordDealerWorkshopPayment(price);
             MotorCatalog.IncrementPart(v,part);
             AdvanceClock(30);return true;
         }
@@ -188,14 +199,20 @@ namespace PCShopSell.Core.Session
         public bool RepairMotor(string id)
         {
             var v=_garage.Find(g=>g.Id==id);string why=MotorWorkshopBlocker(v);if(why!=null)return Fail(why);
-            if(v.Condition>=100)return false;if(!Ledger.TryDebit(Clock.Today,"车辆整备",Money.FromYuan(MotorRepairPrice(v)),MotorCatalog.Get(v.ModelId).Name))return Fail("维修资金不足。");
+            if(v.Condition>=100)return false;
+            Money price = Money.FromYuan(MotorRepairPrice(v));
+            if(!Ledger.TryDebit(Clock.Today,"车辆整备",price,MotorCatalog.Get(v.ModelId).Name))return Fail("维修资金不足。");
+            RecordDealerWorkshopPayment(price);
             v.Condition=100;AdvanceClock(30);return true;
         }
         public bool SellMotor(string id)
         {
+            if (ListedOutletBlocker(CurrentPlace) is string closed) return Fail(closed);
             var v=_garage.Find(g=>g.Id==id);if(v==null||Racing||IsGameOver||CurrentPlace?.Kind!=PlaceKind.Dealer||!IsDealerOpen||!MotorAvailable(v))return false;
-            var m=MotorCatalog.Get(v.ModelId);if(v.Commuter&&Vehicle==m.Kind&&!SetVehicle(VehicleKind.Walk))return false;
             var price=Money.FromYuan(MotorCatalog.ResaleValue(v));
+            if (DealerTradeInFundsBlocker(price) is string shortage) return Fail(shortage);
+            var m=MotorCatalog.Get(v.ModelId);if(v.Commuter&&Vehicle==m.Kind&&!SetVehicle(VehicleKind.Walk))return false;
+            RecordDealerTradeIn(price);
             _garage.Remove(v);
             if(price.IsPositive)Ledger.Credit(Clock.Today,"载具出售",price,m.Name);
             return true;

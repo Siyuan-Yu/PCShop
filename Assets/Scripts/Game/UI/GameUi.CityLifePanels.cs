@@ -670,7 +670,9 @@ namespace PCShopSell.Game.UI
         {
             if (OpeningMealRestricted || activityId == _deferredActivitySettlementId) return;
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
-            if (string.IsNullOrEmpty(activity?.SettlementSummary) || !_openCityActivitySettlements.Add(activity.Id)) return;
+            if (string.IsNullOrEmpty(activity?.SettlementSummary) || _openCityActivitySettlements.Contains(activity.Id)) return;
+            if (OpenCompetitionOuting(activity)) return;
+            _openCityActivitySettlements.Add(activity.Id);
             if (activity.State == CityActivityPhase.NoShow)
             {
                 OpenCityActivityNoShow(activity);

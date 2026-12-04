@@ -52,7 +52,7 @@ namespace PCShopSell.Game.UI
             ReportText(text, value, 28, color, 32).fontStyle = FontStyle.Bold;
             ReportText(text, note, 17, Ui.Dim, 23);
         }
-        private static void ReportCell(Transform parent, string text, float width, Color? color = null)
+        private static Text ReportCell(Transform parent, string text, float width, Color? color = null)
             => Ui.Size(Ui.Label(parent, text, 16, TextAnchor.MiddleRight, color), width, 30);
 
         private void BuildCashDashboard(Transform parent, GameDate from, GameDate to, int selectedDay, Action<int> selectDay)
@@ -135,14 +135,15 @@ namespace PCShopSell.Game.UI
         private double? ReportPriceValue(PriceDay day, int group)
         {
             if (!GameSession.HasComparablePriceQuote(day, group)) return null;
-            // Series indices are reproducible from the day and the saved commodity seed.
             if (IsModelPriceGroup(group))
-                return IndustryCycles.ModelFactor(ModelPriceSeries(group), day.Day, S.Market.CommoditySeed) * 100;
+                return S.MarketModelAverage(ModelPriceSeries(group), day.Day);
+            if (IsPropertyPriceGroup(group)) return S.MarketPropertyAverage(day, group - GameSession.PropertyPriceGroupStart);
             return day.Prices[group] / 100;
         }
 
         private double? ComparePrice(PriceDay current, PriceDay baseline, int group)
         {
+            if (IsPropertyPriceGroup(group) && !S.ComparableMarketPropertyQuotes(current, baseline)) return null;
             double? before = ReportPriceValue(baseline, group);
             return before > 0 ? (ReportPriceValue(current, group) / before - 1) * 100 : null;
         }
@@ -151,8 +152,7 @@ namespace PCShopSell.Game.UI
         {
             double? value = ReportPriceValue(day, group);
             if (!value.HasValue) return "—";
-            return IsPropertyPriceGroup(group) || IsModelPriceGroup(group) ? value.Value.ToString("0.00")
-                : "¥" + value.Value.ToString("#,0.##");
+            return "¥" + value.Value.ToString("#,0.##");
         }
         private void BuildPriceDashboard(Transform parent, int start, int end, ReportPriceViewState state, Action rebuild, bool live)
         {
@@ -215,7 +215,7 @@ namespace PCShopSell.Game.UI
                 .OrderByDescending(g => state.Filter == 0 ? Math.Abs(changes[g] ?? 0) : 0).ToArray();
             var header = Ui.Row(left, 28, 4);
             Ui.Size(Ui.Label(header, "品类", 15, color: Ui.Dim), 0, 28, 1);
-            ReportCell(header, state.Filter == ModelPriceFilter ? "系列指数" : "参考报价", 112, Ui.Dim);
+            ReportCell(header, "参考均价", 112, Ui.Dim);
             ReportCell(header, live ? alertSnapshot == null ? "较昨日" : "较前一日" : "较期初", 96, Ui.Dim);
             if (live) ReportCell(header, "较 7 日前", 96, Ui.Dim);
             else ReportCell(header, "基准报价", 112, Ui.Dim);
@@ -248,8 +248,8 @@ namespace PCShopSell.Game.UI
                 string series = isModel ? ModelPriceSeries(selected) : null;
                 ReportText(right, ReportPriceGroupName(selected), 21, Ui.Accent, 26);
                 ReportText(right, PriceQuote(current, selected), 28, Ui.Accent, 30).fontStyle = FontStyle.Bold;
-                ReportText(right, isModel ? "系列价格指数 · 100 = 基准价 · 同系列一起涨跌"
-                    : IsPropertyPriceGroup(selected) ? "挂牌指数 · 100 = 基准水平"
+                ReportText(right, isModel ? "系列款式参考均价"
+                    : IsPropertyPriceGroup(selected) ? "平均挂牌价"
                     : GameSession.IsWholesalePriceGroup(selected) ? "标准批发均价 · 供货条件以供应商为准"
                     : "零售参考均价 · 按品类统计", 14, Ui.Dim, 20);
                 var points = history.Where(d => d.Day >= (live ? Math.Max(0, current.Day - 29) : start - 1) && d.Day <= current.Day
@@ -274,7 +274,7 @@ namespace PCShopSell.Game.UI
             }
             else ReportText(right, "选择左侧品类查看详情。", 17, Ui.Dim);
             var actions = Ui.Row(parent, 34);
-            Ui.Size(Ui.Label(actions, "模型系列与房产显示指数，其他商品显示元。", 14, color: Ui.Dim), 0, 34, 1);
+            Ui.Size(Ui.Rect(actions, "PriceActionsSpacer"), 0, 34, 1);
             if (selected >= 0 && IsModelPriceGroup(selected))
                 Ui.Size(Ui.Button(actions, "查看系列商品", () =>
                 {

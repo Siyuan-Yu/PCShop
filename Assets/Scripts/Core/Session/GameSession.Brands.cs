@@ -129,11 +129,11 @@ namespace PCShopSell.Core.Session
         public double BrandTraffic(OwnedShop shop)
         {
             var b = _brands.Brands.FirstOrDefault(x => x.Kind == shop.RetailKind);
-            if (b == null) return 0;
+            if (b == null) return ExpoShopTraffic(shop.Place.Id);
             double boost = b.ShopIds.Contains(shop.Place.Id)
                 ? BrandBackgroundTraffic(b) + BrandPromotionTraffic(b.Id)
                 : BrandStandingTraffic(b);
-            return Math.Max(-.30,Math.Min(.60,boost));
+            return Math.Max(-.30,Math.Min(.60,boost + ExpoShopTraffic(shop.Place.Id)));
         }
         public double BrandAudienceFit(string person,string kind)=>person=="life_designer"?(kind=="clothing"?1.3:.5):person=="life_creator"?(kind=="models"?1.3:.6):kind=="computer"?1.2:.6;
         public int NextBrandExpoDay => BrandDay/90*90+75>=BrandDay?BrandDay/90*90+75:BrandDay/90*90+165;
@@ -146,7 +146,7 @@ namespace PCShopSell.Core.Session
         }
         public string BrandProductName(string id) => PartCatalog.Exists(id)?PartCatalog.Get(id).Name:Gifts.Get(id)?.Name??id;
         private long BrandProductPrice(string id) => PartCatalog.Exists(id)?Market.PriceOf(PartCatalog.Get(id)).Cents:
-            Gifts.Get(id)==null?0:Gifts.Get(id).Price.Scale(IndustryCycles.GoodsFactor(Gifts.Get(id),BrandDay,Market.CommoditySeed)).Cents;
+            Gifts.Get(id)==null?0:Gifts.Get(id).Price.Scale(IndustryCycles.GoodsFactor(Gifts.Get(id),BrandDay,Market.CommoditySeed) * ExpoGoodsRetailFactor(id, BrandDay)).Cents;
         public int BrandProductCount(string shopId,string id)
         {var s=ShopAt(shopId);return s==null||!s.Rented?0:PartCatalog.Exists(id)?s.Sim.Stock.Count(PartCatalog.Get(id)):s.Sim.Stock.GoodsCount(id);}
         private bool BrandTake(string shopId,string id,int count)

@@ -375,6 +375,7 @@ namespace PCShopSell.Core.Session
             foreach (OwnedShop shop in _shops) ClearUnstaffedAssembly(shop);
             LoadCityAssets(d);
             LoadCompanyGovernance(d);
+            TickCityAssets();
             LoadResidentialLeases(d);
             if (d.shopFootfallVersion < 2) MigrateWeeklyCommercialRent();
             LoadCityProcurement(d);

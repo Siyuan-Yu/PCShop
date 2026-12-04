@@ -154,6 +154,9 @@ namespace PCShopSell.Core.Session
                 if(EmployeeActuallyWorking(row)&&p.LastMinute<from)
                 {
                     int minutes=(int)Math.Max(0,Math.Min(to,end)-Math.Max(from,start));
+                    if (row.Shop?.Sim.CompetitionClosingMinutes > 0)
+                        for (long minute = Math.Max(from, start); minute < Math.Min(to, end); minute++)
+                            if (!row.Shop.Sim.InHours(new GameTimestamp(minute))) minutes--;
                     var shopId = row.Shop?.Place.Id;
                     var shop=p.Shops.FirstOrDefault(x=>x.ShopId==shopId);
                     if(shop==null){shop=new EmployeeWorkMinutes{ShopId=shopId};p.Shops.Add(shop);}

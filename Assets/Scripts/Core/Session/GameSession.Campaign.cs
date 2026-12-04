@@ -49,7 +49,7 @@ namespace PCShopSell.Core.Session
             if (shop == null || shop.Lease == null || PropertyAt(shop.Lease.PlaceId) != null) return Money.Zero;
             double mult = 1.0 + Campaign.RentHikePerFail * Math.Min(3, RentHikes);
             mult *= 1.0 - NpcPerks.RentDiscount(Relation(Npcs.Landlady));
-            return shop.Lease.Rent.Scale(mult);
+            return shop.Lease.Rent.Scale(mult * CompetitionRentFactor(shop));
         }
 
         internal void AddRentHike() => RentHikes = Math.Min(3, RentHikes + 1);

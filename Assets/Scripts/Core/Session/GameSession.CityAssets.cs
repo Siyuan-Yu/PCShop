@@ -216,6 +216,8 @@ namespace PCShopSell.Core.Session
         public void SaveCityAssets(SaveData d)
         {
             d.stockMarket=_stockMarket.Copy();
+            d.listedCarOutlet = _listedCarOutlet.Copy();
+            d.listedComputerOutlet = _listedComputerOutlet.Copy();
             d.cityAssetsSchema = 1; d.cityOwnedShopPlaces = _shops.Where(s => s.OwnsProperty).Select(s => s.Place.Id).ToArray();
             d.cityEquities = _cityEquities.Select(e => e.Copy()).ToArray(); d.cityEquityRandom = _cityEquityRandom.State.ToString(CultureInfo.InvariantCulture);
             d.cityEquityLastDay = _cityEquityLastDay; d.cityFundCostCents = CityFundCostCents; d.cityFundRealizedCents = CityFundRealizedCents;
@@ -260,9 +262,14 @@ namespace PCShopSell.Core.Session
                 foreach (var company in _companies.Where(x => x.ListedDay >= 0)) EnsureCompanyTicker(company);
                 foreach (var saved in d.cityEquities ?? Array.Empty<CityEquityState>())
                 {
-                    int i = _cityEquities.FindIndex(e => e.Id == saved.Id); if (i < 0) continue;
-                    var state = saved.Copy(); state.PriceCents = Math.Max(100, Math.Min(1000000, state.PriceCents)); state.Units = Math.Max(0, state.Units); state.CostCents = Math.Max(0, state.CostCents);
-                    _cityEquities[i] = state;
+                    int i = _cityEquities.FindIndex(e => e.Id == saved.Id);
+                    if (i < 0 && SuccessorStockDefinition(saved.Id) == null) continue;
+                    var state = saved.Copy();
+                    state.PriceCents = state.Delisted ? state.LiquidationPerShareCents : Math.Clamp(state.PriceCents, 100, 1_000_000);
+                    state.Units = Math.Max(0, state.Units);
+                    state.CostCents = Math.Max(0, state.CostCents);
+                    if (i < 0) _cityEquities.Add(state);
+                    else _cityEquities[i] = state;
                 }
                 if (ulong.TryParse(d.cityEquityRandom, out ulong rng)) _cityEquityRandom.State = rng;
                 _cityEquityLastDay = Math.Max(0, Math.Min(Clock.Today.TotalDays, d.cityEquityLastDay));
@@ -277,6 +284,10 @@ namespace PCShopSell.Core.Session
                 _cityEquityLastDay = Clock.Today.TotalDays;
             }
             _stockMarket=d.stockMarket?.Copy()??new StockMarketState {LastMinute=Clock.Now.TotalMinutes,IndexPriceCents=HardwareMarketIndex.Cents,IndexPreviousCloseCents=HardwareMarketIndex.Cents};
+            _listedCarOutlet = d.listedCarOutlet?.PlaceId == ListedCarPlaceId && StockState(d.listedCarOutlet.Ticker) != null
+                ? d.listedCarOutlet.Copy() : NewCarOutlet();
+            _listedComputerOutlet = d.listedComputerOutlet?.PlaceId == ListedComputerPlaceId && StockState(d.listedComputerOutlet.Ticker) != null
+                ? d.listedComputerOutlet.Copy() : NewComputerOutlet();
             if (_stockMarket.CompanyEventSeed == 0) _stockMarket.CompanyEventSeed = StockEventSeed(_cityEquityRandom.State);
             _stockMarket.LastMinute=Math.Min(Clock.Now.TotalMinutes,Math.Max(0,_stockMarket.LastMinute));
             _stockMarket.News=_stockMarket.News??Array.Empty<StockNews>();
@@ -287,7 +298,6 @@ namespace PCShopSell.Core.Session
                 RestoreLegacyStockExecutions();
             EnsureVacantUnitListings(Clock.Today.TotalDays);
             RestoreOpeningStockReport();
-            TickCityAssets();
         }
     }
 

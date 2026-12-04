@@ -166,7 +166,7 @@ namespace PCShopSell.Core.Session
         public bool HasPartialSettlement;
         public double PartialSettlementProgress;
         public int CommunityClueMask, CommunityClueShownMask;
-        public bool FarewellRead;
+        public bool FarewellRead, CompetitionTalkRead;
         public long EntryCostCents;
         public bool EntryCostRecorded;
         public double[] PlayerStatsBefore, PlayerStatsAfter;
@@ -191,7 +191,7 @@ namespace PCShopSell.Core.Session
             FishingTotals=FishingTotals?.ToArray(),
             CookTastingEffects=CookTastingEffects,BarHoneyAdded=BarHoneyAdded,
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
-            Duration=Duration,Grace=Grace,Stage=Stage,Seat=Seat,State=State,ManualOperationMinute=ManualOperationMinute,RendezvousReady=RendezvousReady,SettlementSummary=SettlementSummary,CommunityClueMask=CommunityClueMask,CommunityClueShownMask=CommunityClueShownMask,FarewellRead=FarewellRead,EntryCostCents=EntryCostCents,EntryCostRecorded=EntryCostRecorded,
+            Duration=Duration,Grace=Grace,Stage=Stage,Seat=Seat,State=State,ManualOperationMinute=ManualOperationMinute,RendezvousReady=RendezvousReady,SettlementSummary=SettlementSummary,CommunityClueMask=CommunityClueMask,CommunityClueShownMask=CommunityClueShownMask,FarewellRead=FarewellRead,CompetitionTalkRead=CompetitionTalkRead,EntryCostCents=EntryCostCents,EntryCostRecorded=EntryCostRecorded,
             HasPartialSettlement=HasPartialSettlement,PartialSettlementProgress=PartialSettlementProgress,
             SignHelpRemovedFasteners=SignHelpRemovedFasteners,SignHelpTilt=SignHelpTilt,SignHelpSecured=SignHelpSecured,
             PlayerStatsBefore=PlayerStatsBefore?.ToArray(),PlayerStatsAfter=PlayerStatsAfter?.ToArray(),Reminder=Reminder,EntryPaid=EntryPaid,MealApplied=MealApplied,PlayerTreat=PlayerTreat,

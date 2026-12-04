@@ -65,7 +65,7 @@ namespace PCShopSell.Core.Session
         {
             stall = PurchaseDestination(stall);
             double f = StallBaseFactor + StallVariation(stall.Id) - BargainBonus(stall.Id) - NpcPerks.StallDiscount(Relation(Npcs.Jie)) - StallOwnerDiscount(stall);
-            return Money.FromYuan((long)Math.Round(Market.PriceOf(part).Yuan * f));
+            return Money.FromYuan((long)Math.Round(Market.WholesaleReferencePriceOf(part).Yuan * f * CompetitionSupplyPrice(stall.Id, part.Id)));
         }
 
         public bool HasBargainedToday(Place stall) =>
@@ -93,6 +93,7 @@ namespace PCShopSell.Core.Session
             stall = PurchaseDestination(stall);
             if (!IsWholesalerOpen) return Fail($"批发市场工作日 {Hm(WholesalerOpenMinute)}–{Hm(WholesalerCloseMinute)} 营业。");
             if (count <= 0) return false;
+            if (count < CompetitionSupplyMinimum(stall.Id, part.Id)) return Fail("本次采购低于供应商的起订量。");
             int remaining = StallRemaining(stall, part);
             if (count > remaining)
                 return Fail(remaining <= 0 ? $"老板说{part.Name}今天不能再多给你了，明天再来。" : $"老板说{part.Name}今天最多再给你 {remaining} 个。这个型号的当日实货已不足。");
@@ -111,6 +112,7 @@ namespace PCShopSell.Core.Session
                 Cargo.TryAdd(part, count);
             }
             RecordStallPurchase(stall, part, count);
+            CompetitionPurchaseFamiliarity(stall);
             var purchaseOwner = Npcs.OwnerOf(stall.Id);
             if (purchaseOwner != null) RememberSocial(purchaseOwner.Id, $"在{stall.Name}购入{part.Name} ×{count}。");
             if (_stallCheckoutMinutes.HasValue) _stallCheckoutMinutes += 2;
@@ -165,7 +167,7 @@ namespace PCShopSell.Core.Session
         // ---------- 网购 ----------
 
         public Money OnlinePrice(OnlineStore store, PartDef part) =>
-            Online1788.PriceOf(store, Market.PriceOf(part)).Scale(1.0 - NpcPerks.OnlineDiscount(Relation(Npcs.Zhou)));
+            Online1788.PriceOf(store, Market.WholesaleReferencePriceOf(part)).Scale(1.0 - NpcPerks.OnlineDiscount(Relation(Npcs.Zhou)));
 
         public const int OnlinePartOrderLimit = 1000;
 

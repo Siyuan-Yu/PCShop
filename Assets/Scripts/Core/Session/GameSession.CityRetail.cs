@@ -17,13 +17,13 @@ namespace PCShopSell.Core.Session
         private readonly Dictionary<string, int> _citySupplierPurchases = new Dictionary<string, int>();
         private readonly Dictionary<string, int> _cityExpoModels = new Dictionary<string, int>();
         private readonly HashSet<(string shop, string kind, string product)> _matchedPromotions = new HashSet<(string, string, string)>();
-        private int _cityCompetitionSlot = -1, _cityRetailTickDay = -1;
+        private int _cityRetailTickDay = -1;
         public IReadOnlyList<CityCompetition> CityCompetitions => _cityCompetitions;
         private bool IsCompetingRetailShop(OwnedShop shop,bool requireOpen=true)=>shop!=null && shop.Rented
             && RetailShopTypes.All.Contains(shop.RetailKind) && !IsSpecialBusiness(shop) && !(shop.Place.Business??"").StartsWith("venue_",StringComparison.Ordinal)
             && (!requireOpen || shop.Sim.IsOpen);
         internal CityCompetition EventPromotion(int? district = null) => ActiveCityCompetition("promotion")
-            .FirstOrDefault(e => e.RivalPlaceId != null && e.ProductId != null && e.Response == null
+            .FirstOrDefault(e => !e.Scheduled && e.RivalPlaceId != null && e.ProductId != null && e.Response == null
                 && PromotionRivalStillTrading(e) && ShopAt(e.ShopId) is OwnedShop shop && shop.Sim.IsOpen
                 && (!district.HasValue || LocalEventPlace(shop.Place, district.Value)));
 
@@ -31,6 +31,9 @@ namespace PCShopSell.Core.Session
         {
             if (!City.HasPlace(promotion.RivalPlaceId)) return false;
             var place = City.GetPlace(promotion.RivalPlaceId);
+            if (promotion.Kind == "opening")
+                return !IsMyShop(place) && !IsPendingShop(place) && VentureAt(place.Id) == null && PropertyAt(place.Id) == null
+                    && (promotion.StartApplied ? _competitionOpenings.Contains(place.Id) : IsVacant(place));
             return !IsVacant(place) && ShopAt(place) == null && VentureAt(place.Id) == null && !IsPlayerPropertyOccupied(place.Id);
         }
 
@@ -40,7 +43,9 @@ namespace PCShopSell.Core.Session
             && (shop.RetailKind == "computer" && place.Business == "电脑"
                 || shop.RetailKind == "clothing" && place.Business == "服装" && place.Id != "clothing_wholesale"
                 || shop.RetailKind == "models" && (place.Business == "模型手办" || place.Business == "潮玩模型")
-                || shop.RetailKind == PetShopCatalog.ShopKind && place.Business == "宠物用品"))
+                || shop.RetailKind == PetShopCatalog.ShopKind && place.Business == "宠物用品"
+                || _competitionOpenings.Contains(place.Id) && _cityCompetitions.Any(e => e.Kind == "opening" && e.StartApplied
+                    && e.RivalPlaceId == place.Id && e.RetailKind == shop.RetailKind)))
             .OrderBy(place => DistanceCity(StandOf(shop.Place), StandOf(place))).FirstOrDefault();
 
         private double EventPriceFactor(OwnedShop shop, string productId) =>
@@ -83,7 +88,7 @@ namespace PCShopSell.Core.Session
         private bool CompetitionMatchesShop(CityCompetition competition)
         {
             var shop=ShopAt(competition.ShopId);
-            return IsCompetingRetailShop(shop,false) && shop.RetailKind==competition.RetailKind;
+            return competition.Scheduled ? IsScheduledCompetitionRelevant(competition) : IsCompetingRetailShop(shop,false) && shop.RetailKind==competition.RetailKind;
         }
         public bool CityComicExpoOpen => CurrentPlace?.Id == "life_expo" && Clock.Today.Day >= 22 && Clock.Today.Day <= 24 && IsPlaceOpen(CurrentPlace);
         public const int FarmFishWeeklyLimit = 10;
@@ -110,13 +115,14 @@ namespace PCShopSell.Core.Session
         public Money CityRetailWholesalePrice(Place source, GiftDef product)
         {
             if (product == null) return Money.Zero;
-            bool small = ActiveCityCompetition("terms").Any(e => e.SupplierId == source?.Id && e.Response == "small");
-            return product.WholesalePrice.Scale(IndustryCycles.GoodsFactor(product, Clock.Today.TotalDays, Market.CommoditySeed) * (small ? 1.08 : 1));
+            bool small = ActiveCityCompetition("terms").Any(e => !e.Scheduled && e.SupplierId == source?.Id && e.Response == "small");
+            return product.WholesalePrice.Scale(IndustryCycles.GoodsFactor(product, Clock.Today.TotalDays, Market.CommoditySeed) * (small ? 1.08 : 1) * CompetitionSupplyPrice(source?.Id, product.Id) * ExpoGoodsWholesaleFactor(product.Id, Clock.Today.TotalDays));
         }
-        public Money CityGoodsRetailPrice(GiftDef product) => ModelProducts.IsModel(product.Id)
-            ? product.Price.Scale(IndustryCycles.GoodsFactor(product, Clock.Today.TotalDays, Market.CommoditySeed))
-            : product.Price;
-        private IEnumerable<CityCompetition> ActiveCityCompetition(string kind = null) => _cityCompetitions.Where(e => !e.Ended && CompetitionMatchesShop(e) && e.StartDay <= Clock.Today.TotalDays && Clock.Today.TotalDays < e.EndDay && (kind == null || e.Kind == kind));
+        public Money CityGoodsRetailPrice(GiftDef product) => product.Price.Scale(
+            (ModelProducts.IsModel(product.Id) ? IndustryCycles.GoodsFactor(product, Clock.Today.TotalDays, Market.CommoditySeed) : 1)
+            * ExpoGoodsRetailFactor(product.Id, Clock.Today.TotalDays));
+        private IEnumerable<CityCompetition> ActiveCityCompetition(string kind = null) =>
+            _cityCompetitions.Where(e => !e.Scheduled && (kind == null || e.Kind == kind) && CompetitionActive(e) && CompetitionMatchesShop(e));
         private string FishWeekCounterPrefix => "week:" + Clock.Today.TotalDays / GameDate.DaysPerWeek + "|";
         private bool IsFarmFishWholesale(string sourceId, string productId) => City.HasPlace(sourceId)
             && IsFarmFishWholesale(City.GetPlace(sourceId), productId);
@@ -131,25 +137,26 @@ namespace PCShopSell.Core.Session
             bool weeklyFish = IsFarmFishWholesale(sourceId, productId);
             if (weeklyFish && !FarmFishInRotation(productId, Clock.Today.TotalDays)) return 0;
             int limit = weeklyFish ? FarmFishWeeklyLimit
-                : ActiveCityCompetition("quota").Any(e => e.SupplierId == sourceId && e.ProductId == productId) ? 4 : SupplierCapacity(sourceId,productId);
+                : ActiveCityCompetition("quota").Any(e => !e.Scheduled && e.SupplierId == sourceId && e.ProductId == productId) ? 4
+                : CompetitionSupplyLimit(sourceId, productId, SupplierCapacity(sourceId, productId));
             _citySupplierPurchases.TryGetValue(SupplierCounterKey(sourceId, productId), out int used);
             if(productId=="produce:rice")return Math.Max(0,limit-(used+1)/2);
             return Math.Max(0, limit - used);
         }
-        public int CitySupplierMinimum(string sourceId) => ActiveCityCompetition("terms").Any(e => e.SupplierId == sourceId && e.Response != "small") ? 3 : 1;
+        public int CitySupplierMinimum(string sourceId) => ActiveCityCompetition("terms").Any(e => !e.Scheduled && e.SupplierId == sourceId && e.Response != "small") ? 3 : 1;
         private static bool UsesWholesalePackMinimum(Place source) => source!=null&&source.Kind==PlaceKind.Shop
             && (source.Business==FarmBusiness||source.Business==Gifts.TobaccoBusiness||source.Business==FastFoodBusiness);
         public int CitySupplierMinimum(string sourceId,string productId)
         {
             if (IsFarmFishWholesale(sourceId, productId)) return 1;
-            int minimum=CitySupplierMinimum(sourceId);
+            int minimum = Math.Max(CitySupplierMinimum(sourceId), CompetitionSupplyMinimum(sourceId, productId));
             if(!City.HasPlace(sourceId)||!UsesWholesalePackMinimum(City.GetPlace(sourceId)))return minimum;
             // Wholesale rice is packed in half-kilogram bags.
             int regular=productId=="produce:rice"?5:10;
             return minimum*regular;
         }
         public int PurchaseMinimum(PurchaseOffer offer)=>offer.Kind==PurchaseGoodsKind.Gift
-            ?CitySupplierMinimum(offer.Source.Id,offer.Id):CitySupplierMinimum(offer.Source.Id);
+            ?CitySupplierMinimum(offer.Source.Id,offer.Id):Math.Max(CitySupplierMinimum(offer.Source.Id), CompetitionSupplyMinimum(offer.Source.Id, offer.Id));
         public string WholesaleMinimumText(string sourceId,string productId)
         {
             int minimum=CitySupplierMinimum(sourceId,productId);
@@ -165,7 +172,7 @@ namespace PCShopSell.Core.Session
             string key = SupplierCounterKey(sourceId, productId);
             _citySupplierPurchases.TryGetValue(key, out int old); _citySupplierPurchases[key] = old + (productId=="produce:rice"?count*2:count);
         }
-        public string CityCompetitionTitle(CityCompetition e) => e.Kind == "promotion" ? RetailShopTypes.Name(e.RetailKind)+"同行促销" : e.Kind == "quota" ? "同行业货源配额紧张" : "同行业供应商调整合作条件";
+        public string CityCompetitionTitle(CityCompetition e) => e.Scheduled ? CityCompetitionRules.Get(e.Kind).Title : e.Kind == "promotion" ? RetailShopTypes.Name(e.RetailKind)+"同行促销" : e.Kind == "quota" ? "同行业货源配额紧张" : "同行业供应商调整合作条件";
         public string CityCompetitionTerms(CityCompetition e)
         {
             if (e.Kind == "promotion") return $"{e.RivalName ?? "同商圈同行"}促销至 {new GameDate(e.EndDay)} 00:00。"
@@ -179,7 +186,7 @@ namespace PCShopSell.Core.Session
         public bool RespondCityCompetition(string id, string response)
         {
             var e = ActiveCityCompetition().FirstOrDefault(x => x.Id == id);
-            if (e == null) return Fail("这项市场变化已经结束。 ");
+            if (e == null || e.Scheduled) return Fail("这项市场变化已经结束。 ");
             if (e.Kind == "promotion" && response != "position" && response != "maintain" && response != "match") return false;
             if (e.Kind == "terms" && response != "small" && response != "batch") return false;
             if (e.Kind == "quota" && response != "alternative") return false;
@@ -205,13 +212,30 @@ namespace PCShopSell.Core.Session
         private void ApplyCityRetailDemand()
         {
             _matchedPromotions.Clear();
+            if (_activeMarketCompetition is { Kind: "promotion" } match && CompetitionPlan(match, "match") != null)
+                _matchedPromotions.Add((match.ShopId, match.RetailKind, match.ProductId));
             foreach (var promotion in ActiveCityCompetition("promotion"))
-                if (promotion.Response == "match") _matchedPromotions.Add((promotion.ShopId, promotion.RetailKind, promotion.ProductId));
+                if (promotion.Response == "match")
+                    _matchedPromotions.Add((promotion.ShopId, promotion.RetailKind, promotion.ProductId));
             foreach (var shop in _shops)
-                shop.Sim.CityRetailDemandMultiplier = ActiveCityCompetition("promotion").Where(e => e.ShopId == shop.Place.Id)
+            {
+                var active = _activeMarketCompetition?.ShopId == shop.Place.Id ? _activeMarketCompetition : null;
+                double demand = 1;
+                if (active != null && active.Kind is "promotion" or "opening" or "road")
+                {
+                    double severity = CityCompetitionRules.Get(active.Kind).Strength;
+                    if (active.Kind == "promotion") severity *= 1 + (active.EndDay - active.StartDay - 7) * .025;
+                    demand -= severity * (1 - CompetitionMitigation(active));
+                }
+                shop.Sim.CityRetailDemandMultiplier = demand * ActiveCityCompetition("promotion")
+                    .Where(e => !e.Scheduled && e.ShopId == shop.Place.Id)
                     .Aggregate(1.0, (f, e) => f * (e.Response == "match" ? 1 : e.Response == "position"
                         ? (e.RetainedDemand > 0 ? e.RetainedDemand : .95) : .85));
+                shop.Sim.CompetitionClosingMinutes = active == null ? 0 : (CompetitionPlan(active, "hours")?.Investment ?? 0) * 60;
+                shop.Sim.CompetitionUnfeaturedProduct = active != null && CompetitionPlan(active, "feature") != null ? active.ProductId : null;
+            }
         }
+
         private void ClearExpiredSupplierPurchases(int day)
         {
             string dayPrefix = day + "|";
@@ -224,54 +248,48 @@ namespace PCShopSell.Core.Session
         public void TickCityRetail()
         {
             int day = Clock.Today.TotalDays;
-            bool newDay=_cityRetailTickDay!=day;
+            if (_cityRetailTickDay != day) RefreshCityCompetitionDay(day);
+            else if (_activeMarketCompetition != null && !IsScheduledCompetitionRelevant(_activeMarketCompetition))
+                RefreshCityCompetitionDay(day);
+            else if (_competitionPlanningMonth != day / GameDate.DaysPerMonth && HasShop)
+                PlanCityCompetitions(day);
+        }
+
+        private void RefreshCityCompetitionDay(int day)
+        {
+            bool newDay = _cityRetailTickDay != day;
             _cityRetailTickDay = day;
-            foreach (var e in _cityCompetitions.Where(e => !e.Ended && (day >= e.EndDay || !CompetitionMatchesShop(e)
-                || e.RivalPlaceId != null && !PromotionRivalStillTrading(e))))
-            { e.Ended = true; Say(CityCompetitionTitle(e) + "已结束。"); }
-            int slot = day < 14 ? -1 : (day - 14) / 7;
-            if (slot >= 0 && slot > _cityCompetitionSlot && MyShopCount > 0)
+            if (newDay) ClearExpiredSupplierPurchases(day);
+            foreach (var e in _cityCompetitions.Where(e => !e.Ended))
             {
-                int start = 14 + slot * 7;
-                if(day>=start+3)_cityCompetitionSlot=slot;
-                // Migrating an old save never replays already finished rounds.
-                if (day < start + 3)
+                if (e.Scheduled && e.StartDay > day && !IsScheduledCompetitionRelevant(e))
                 {
-                    var shops = MyShops.Where(shop=>IsCompetingRetailShop(shop)).OrderBy(s => s.Place.Id,StringComparer.Ordinal).ToArray();
-                    if(shops.Length==0)
-                    {
-                        ApplyCityRetailDemand();
-                        if (newDay) ClearExpiredSupplierPurchases(day);
-                        return;
-                    }
-                    var target = shops[slot % shops.Length];
-                    string kind = slot % 3 == 0 ? "promotion" : slot % 3 == 1 ? "quota" : "terms";
-                    if(kind=="terms" && target.RetailKind=="computer")kind="promotion";
-                    var offer=EmployeePurchaseCatalog().Where(o=>target.RetailKind=="computer"?o.Kind==PurchaseGoodsKind.Part:
-                        o.Kind==PurchaseGoodsKind.Gift && RetailShopTypes.Sells(target.RetailKind,o.Id)
-                            && !IsFarmFishWholesale(o.Source, o.Id))
-                        .OrderByDescending(o=>o.Kind==PurchaseGoodsKind.Part?target.Sim.Stock.CountAll(PartCatalog.Get(o.Id)):target.Sim.Stock.GoodsCount(o.Id))
-                        .ThenBy(o=>o.Price.Cents).ThenBy(o=>o.Source.Id,StringComparer.Ordinal).FirstOrDefault();
-                    if(kind!="promotion" && offer==null)kind="promotion";
-                    var rival = kind == "promotion" ? LocalPromotionRival(target) : null;
-                    var promoted = rival == null ? null : EventShelfProducts(target)
-                        .Where(product => target.RetailKind != "computer" || product.Part != null)
-                        .OrderByDescending(product => product.Count).FirstOrDefault();
-                    var e = new CityCompetition { Id = "city-market:" + slot, Kind = kind, ShopId = target.Place.Id,
-                        RetailKind=target.RetailKind,RivalName=rival?.Name,RivalPlaceId=rival?.Id,
-                        SupplierId=offer?.Source.Id, ProductId=kind == "promotion" ? promoted?.Id : offer?.Id,
-                        StartDay = start, EndDay = start + 3, Announced = true };
-                    if ((kind != "promotion" || promoted != null) && !_cityCompetitions.Any(x => x.Id == e.Id))
-                    {
-                        _cityCompetitions.Add(e);
-                        Say(CityCompetitionTitle(e) + "：" + CityCompetitionTerms(e));
-                    }
-                    _cityCompetitionSlot=slot;
+                    if (e.Kind == "opening") _competitionPreparingOpenings.Remove(e.RivalPlaceId);
+                    e.Cancelled = true;
+                    e.Ended = true;
+                    continue;
                 }
+                if (e.Scheduled && e.Kind == "poach" && e.StartDay < day && !e.StartApplied && IsScheduledCompetitionRelevant(e))
+                    SettleCompetitionStart(e);
+                if (day < e.EndDay && CompetitionMatchesShop(e) && (e.RivalPlaceId == null || PromotionRivalStillTrading(e))) continue;
+                e.Cancelled = e.Scheduled && day < e.EndDay && !(e.Kind == "poach" && e.StartApplied);
+                if (e.Kind == "opening") _competitionPreparingOpenings.Remove(e.RivalPlaceId);
+                e.Ended = true;
+            }
+            PlanCityCompetitions(day);
+            _activeMarketCompetition = _cityCompetitions.FirstOrDefault(e => e.Scheduled && CompetitionActive(e));
+            if (_activeMarketCompetition is CityCompetition active)
+            {
+                ApplyCompetitionOpening(active);
+                if (active.StartDay == day && CompetitionOwner(active) is CompetitionBoss boss
+                    && CompetitionPlan(active, "boss") == null && Relation(boss.Id) >= CityCompetitionRules.FriendlyRelation)
+                    active.FriendlyMitigation = true;
+                if (newDay && active.Kind == "reviews")
+                    ShopAt(active.ShopId).Sim.AdjustShopReputation(-CityCompetitionRules.Get(active.Kind).Strength * (1 - CompetitionMitigation(active)));
             }
             ApplyCityRetailDemand();
-            if (newDay) ClearExpiredSupplierPurchases(day);
         }
+
         private string CityExpoCounterKey(string productId) => (Clock.Today.TotalDays / 30) + "|" + productId;
         public int CityExpoModelRemaining(string productId) => Math.Max(0, 5 - (_cityExpoModels.TryGetValue(CityExpoCounterKey(productId), out int n) ? n : 0));
         public bool BuyCityExpoModel(string productId, int count, string shopId = null, bool toBag = true)
@@ -302,7 +320,7 @@ namespace PCShopSell.Core.Session
         }
         public void SaveCityRetail(SaveData d)
         {
-            d.cityRetailVersion = 1; d.cityCompetitionSlot = _cityCompetitionSlot;
+            d.cityRetailVersion = 2; d.cityCompetitionPlanningMonth = _competitionPlanningMonth;
             d.cityCompetitions = _cityCompetitions.Select(x => x.Copy()).ToArray();
             d.citySupplierPurchases = _citySupplierPurchases.Select(x => new CityRetailCounter { key = x.Key, count = x.Value }).ToArray();
             d.cityExpoModelPurchases = _cityExpoModels.Select(x => new CityRetailCounter { key = x.Key, count = x.Value }).ToArray();
@@ -311,18 +329,34 @@ namespace PCShopSell.Core.Session
         {
             _cityCompetitions.Clear();
             foreach (var e in d.cityCompetitions ?? Array.Empty<CityCompetition>())
-                if (e != null && !string.IsNullOrEmpty(e.Id) && e.EndDay > e.StartDay && (e.Kind == "promotion" || e.Kind == "quota" || e.Kind == "terms") && !_cityCompetitions.Any(x => x.Id == e.Id))
+                if (e != null && !string.IsNullOrEmpty(e.Id) && e.EndDay > e.StartDay && (e.Scheduled ? CityCompetitionRules.Get(e.Kind) != null : e.Kind is "promotion" or "quota" or "terms") && !_cityCompetitions.Any(x => x.Id == e.Id))
                 {
-                    var copy=e.Copy();
+                    var copy = e.Copy();
+                    copy.ObjectId = string.IsNullOrEmpty(copy.ObjectId) ? null : copy.ObjectId;
+                    copy.RivalPlaceId = string.IsNullOrEmpty(copy.RivalPlaceId) ? null : copy.RivalPlaceId;
+                    copy.RivalName = string.IsNullOrEmpty(copy.RivalName) ? null : copy.RivalName;
+                    copy.SupplierId = string.IsNullOrEmpty(copy.SupplierId) ? null : copy.SupplierId;
+                    copy.ProductId = string.IsNullOrEmpty(copy.ProductId) ? null : copy.ProductId;
+                    copy.Response = string.IsNullOrEmpty(copy.Response) ? null : copy.Response;
                     if(string.IsNullOrEmpty(copy.RetailKind))copy.RetailKind=!string.IsNullOrEmpty(copy.ProductId)&&PartCatalog.Exists(copy.ProductId)?"computer":RetailShopTypes.GoodsKind(copy.ProductId);
-                    if(!CompetitionMatchesShop(copy))copy.Ended=true;
+                    if (copy.EndDay <= Clock.Today.TotalDays) copy.Ended = true;
                     _cityCompetitions.Add(copy);
                 }
-            _cityCompetitionSlot = d.cityRetailVersion > 0 ? d.cityCompetitionSlot : Math.Max(-1, (Clock.Today.TotalDays - 14) / 7 - 1);
+            _competitionOpenings.Clear();
+            _competitionPreparingOpenings.Clear();
+            foreach (var e in _cityCompetitions.Where(e => e.Scheduled && e.Kind == "opening"))
+            {
+                if (e.StartApplied) _competitionOpenings.Add(e.RivalPlaceId);
+                else if (!e.Ended) _competitionPreparingOpenings.Add(e.RivalPlaceId);
+            }
+            _competitionPlanningMonth = d.cityRetailVersion >= 2 ? d.cityCompetitionPlanningMonth : -1;
+            _activeMarketCompetition = _cityCompetitions.FirstOrDefault(e => e.Scheduled && CompetitionActive(e));
+            EnsureCompetitionOwners();
             _citySupplierPurchases.Clear(); _cityExpoModels.Clear();
             foreach (var c in d.citySupplierPurchases ?? Array.Empty<CityRetailCounter>()) if (c != null && c.key != null && c.count > 0) _citySupplierPurchases[c.key] = c.count;
             foreach (var c in d.cityExpoModelPurchases ?? Array.Empty<CityRetailCounter>()) if (c != null && c.key != null && c.count > 0) _cityExpoModels[c.key] = c.count;
-            _cityRetailTickDay = -1; ApplyCityRetailDemand();
+            _cityRetailTickDay = Clock.Today.TotalDays;
+            ApplyCityRetailDemand();
         }
     }
 }

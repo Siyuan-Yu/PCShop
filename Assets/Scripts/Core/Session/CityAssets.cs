@@ -40,17 +40,17 @@ namespace PCShopSell.Core.Session
         public double RetailValuationImpact;
         public double BusinessScale = 1, OperatingMargin;
         public bool Watched;
+        public bool Delisted, PendingListing;
+        public long LiquidationPerShareCents;
         public StockQuote[] Quotes = Array.Empty<StockQuote>();
         public string LastReason;
-        public CityEquityState Copy() => new CityEquityState { Id = Id, PriceCents = PriceCents, Units = Units, CostCents = CostCents,
-            RealizedCents = RealizedCents, History = History == null ? null : (long[])History.Clone(),
-            PreviousCloseCents=PreviousCloseCents,AvailableUnits=AvailableUnits,ShortUnits=ShortUnits,ShortBasisCents=ShortBasisCents,
-            ShortMarginCents=ShortMarginCents,ShortCollateralCents=ShortCollateralCents,ShortRealizedCents=ShortRealizedCents,
-            YesterdayRevenueCents=YesterdayRevenueCents,YesterdayProfitCents=YesterdayProfitCents,QuarterProfitCents=QuarterProfitCents,
-            RetailSales30DaysCents = RetailSales30DaysCents, RetailValuationImpact = RetailValuationImpact,
-            CompanyOperatingValueCents = CompanyOperatingValueCents,
-            LastDividendCents=LastDividendCents,BusinessScale=BusinessScale,OperatingMargin=OperatingMargin,Watched=Watched,
-            Quotes=Array.ConvertAll(Quotes??Array.Empty<StockQuote>(),q=>q.Copy()),LastReason=LastReason };
+        public CityEquityState Copy()
+        {
+            var copy = (CityEquityState)MemberwiseClone();
+            copy.History = History == null ? null : (long[])History.Clone();
+            copy.Quotes = Array.ConvertAll(Quotes ?? Array.Empty<StockQuote>(), quote => quote.Copy());
+            return copy;
+        }
     }
 
     public sealed class CityEquityDefinition

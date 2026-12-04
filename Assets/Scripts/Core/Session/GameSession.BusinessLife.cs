@@ -141,6 +141,7 @@ namespace PCShopSell.Core.Session
         private void RestoreBusiness(SaveData d)
         {
             _brands=d.brandBusiness?.Copy()??new BrandBusinessState();
+            RestoreExpoPrices();
             foreach (var deal in _brands.Deals.Where(d => d.Mode == "campaign")) deal.Ended = true;
             _brandStories.Clear();
             _brandStories.AddRange((d.brandStories??Array.Empty<BrandStoryRecord>()).Where(s=>s!=null).GroupBy(s=>s.Id).Select(g=>g.First().Copy()));

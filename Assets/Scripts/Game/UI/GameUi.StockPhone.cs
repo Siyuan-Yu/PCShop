@@ -15,7 +15,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private enum StockPage { Charts, Exchange, News }
-        private string[] StockIds => S.CityEquities.Select(d => d.Id).Append("hardware").ToArray();
+        private string[] StockIds => S.CityEquities.Where(stock => !stock.PendingListing).Select(d => d.Id).Append("hardware").ToArray();
         private const int StockRowHeight = 51, StockColumnGap = 4;
         private const int StockDraftWidth = 221;
         private static readonly int[] StockLotSteps = { 1, 5, 25, 100, 200, 500 };
@@ -86,7 +86,7 @@ namespace PCShopSell.Game.UI
 
         public void OpenCityInvestments() => OpenCityInvestments(null);
 
-        private void OpenCityInvestments(string focusStock)
+        private void OpenCityInvestments(string focusStock, bool companyProfile = false)
         {
             string blocker = S.AppBlocker(PhoneApps.Securities);
             if (blocker != null) { Toast(blocker); return; }
@@ -94,7 +94,11 @@ namespace PCShopSell.Game.UI
             EnsureStockSessionState();
             // 仅在主动进入应用时清空，界面刷新及本次浏览期间切页保留当前操作。
             ResetStockOrderDrafts();
-            if (focusStock != null) SelectStockForStory(focusStock);
+            if (focusStock != null)
+            {
+                SelectStockForStory(focusStock);
+                _stockCompanyDetails = companyProfile;
+            }
             ClosePhone();
             if (_stockWindow != null && !_stockWindow.Closed)
             {
@@ -298,7 +302,7 @@ namespace PCShopSell.Game.UI
                 S.StockMarketOpen ? Ui.Good : Ui.Dim, 0, 0, 85, 30, TextAnchor.MiddleCenter, true);
             market.Tip(() =>
             {
-                var ranks = S.CityEquities.OrderBy(e => S.StockDayChange(e.Id)).ToArray();
+                var ranks = S.CityEquities.Where(e => !e.Delisted && !e.PendingListing).OrderBy(e => S.StockDayChange(e.Id)).ToArray();
                 if (ranks.Length == 0) return GameText.Translate(S.StockTradingStatus);
                 string high = ranks.Last().Id, low = ranks.First().Id;
                 return GameText.Translate(S.StockTradingStatus) + "\n"
@@ -472,12 +476,13 @@ namespace PCShopSell.Game.UI
                 }
             }
 
-            var ids = StockIds.Where(id => (!_stockWatchOnly || S.StockWatched(id) || draft.ContainsKey(id))
+            var ids = StockIds.Where(id => !S.StockRetired(id) && (!_stockWatchOnly || S.StockWatched(id) || draft.ContainsKey(id))
                 && (id != "hardware" || !shortMode && (S.FundUnits > 0 || draft.ContainsKey(id))));
             if (_stockSort == 1) ids = ids.OrderByDescending(id => S.CityInvestmentPrice(id).Cents);
             if (_stockSort == 2) ids = ids.OrderByDescending(S.StockDayChange);
             var visibleIds = ids.ToArray();
-            if (!visibleIds.Contains(_stockExpanded)) _stockExpanded = visibleIds.FirstOrDefault();
+            if (!visibleIds.Contains(_stockExpanded) && !S.StockRetired(_stockExpanded))
+                _stockExpanded = visibleIds.FirstOrDefault();
 
             var detail = StockPanel(root, "StockDetailPane", StockPane, Ui.ChromeEdge);
             Place(detail, 14, 129, 645, 706);
@@ -558,6 +563,8 @@ namespace PCShopSell.Game.UI
         {
             StockLabel(table, "行情", 25, Ui.ChromeInk, 16, 4, 59, 48, bold: true);
             StockLabel(table, GameText.Format("{0} 只股票", count), 18, Ui.ChromeDim, 79, 6, 166, 44);
+            if (S.CityEquities.Any(stock => stock.Delisted && !stock.PendingListing))
+                StockButton(table, "退市记录", () => OpenDelistingArchive(w), 17, Ui.ChromeButton, Plate.History, 496, 9, 125, 40);
             foreach (bool mode in new[] { false, true })
             {
                 bool chosen = mode;
@@ -614,6 +621,26 @@ namespace PCShopSell.Game.UI
             StockExchangeLayout.Button(cycle, Plate.Key);
             stepLabel = cycle.GetComponentInChildren<Text>();
             stepLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+
+        private void OpenDelistingArchive(Window origin)
+        {
+            OpenWindow("退市记录", 700, 530, window =>
+            {
+                foreach (var stock in S.CityEquities.Where(stock => stock.Delisted && !stock.PendingListing).Reverse())
+                {
+                    string id = stock.Id;
+                    var row = Ui.Row(window.Content, 54, 8);
+                    Ui.Size(Ui.Label(row, $"{StockTitle(id)} · {GameSession.ListedSecurityCode(id)}", 18), 0, 52, 1);
+                    Ui.Size(Ui.Button(row, S.ListedOutletStatus(id, GameText.Render), () =>
+                    {
+                        SelectStockForStory(id);
+                        _stockCompanyDetails = true;
+                        window.Close();
+                        origin.Rebuild();
+                    }, 16), 245, 44);
+                }
+            });
         }
 
         private static Image StockChangeBadge(Transform parent, double change, int x, int y, int width, int height, bool hero = false)
@@ -757,12 +784,13 @@ namespace PCShopSell.Game.UI
             var company = S.StockDefinition(id);
             var stock = S.StockState(id);
             var card = Ui.Rect(parent, "StockDetails_" + id).Fill();
-            bool profile = company != null && _stockCompanyDetails;
-            string blocker = S.CompanyGovernanceGate;
+            bool retired = stock?.Delisted == true;
+            bool profile = company != null && (_stockCompanyDetails || retired);
+            string blocker = retired ? "股票已退市" : S.CompanyGovernanceGate;
             var allExecutions = S.StockExecutions(id, 0, shortMode);
             if (company != null)
             {
-                foreach (bool showCompany in new[] { false, true })
+                foreach (bool showCompany in retired ? new[] { true } : new[] { false, true })
                 {
                     bool chosen = showCompany, active = chosen == profile;
                     StockButton(card, chosen ? "公司资料" : "行情与交易", () =>
@@ -801,15 +829,29 @@ namespace PCShopSell.Game.UI
                 var info = Ui.Rect(card, "StockCompanyProfile");
                 Place(info, 15, 170, 617, 458);
                 Ui.VList(info, 9, 5);
-                StockText(info, company.Description, 18, Ui.ChromeDim);
+                if (GameSession.ListedSecurityCode(id) is string code)
+                    StockText(info, GameText.Format("证券代码 {0}", code), 16, Ui.ChromeDim);
+                string description = id == "city_motor" || id.StartsWith("city_motor:", StringComparison.Ordinal)
+                    ? "经营湖岸汽车城，收入来自新车、二手车和整备服务。"
+                    : id == "rival_pc" || id.StartsWith("rival_pc:", StringComparison.Ordinal)
+                        ? "在旧塔销售电脑配件，和附近电脑店争取同一批顾客。"
+                        : company.Description;
+                StockText(info, description, 18, Ui.ChromeDim);
                 var fundamentals = Ui.Row(info, 68, 7);
                 StockMetric(fundamentals, "昨日营收", revenue);
                 StockMetric(fundamentals, "最近每股分红", Money.FromCents(stock?.LastDividendCents ?? 0).ToString());
                 StockMetric(fundamentals, "我的持股比例", StockRatioText(S.StockOwnershipRatio(id)));
-                string outlook = S.StockRetailInfluenceSummary(id);
-                if (outlook == null && stock?.CompanyOperatingValueCents > 0) outlook = stock.LastReason;
+                if (S.ListedOutletStatus(id, GameText.Render) is string status)
+                    StockText(info, status, 18, Ui.ChromeGold);
+                string outletReport = S.ListedOutletReport(id, GameText.Render);
+                string outlook = outletReport ?? S.StockRetailInfluenceSummary(id);
+                if (outlook == null && !retired && stock?.CompanyOperatingValueCents > 0) outlook = stock.LastReason;
                 if (outlook != null) StockText(info, outlook, 17, Ui.ChromeDim);
-                BuildStockShareOverview(info, id, blocker);
+                var business = S.StockBusinessPlace(id);
+                if (business != null)
+                    Ui.Size(Ui.Button(info, GameText.Format("前往 {0}", LocalizedPlaceTitle(business.Id)),
+                        () => { CloseAllWindows(); _ctrl.GoToPlace(business); }, 17), -1, 40);
+                if (!retired) BuildStockShareOverview(info, id, blocker);
             }
             else
             {
@@ -969,7 +1011,7 @@ namespace PCShopSell.Game.UI
             _stockSelectedNews = visible.Contains(_stockSelectedNews) ? _stockSelectedNews : visible[0];
             foreach (var item in visible)
             {
-                var read = Ui.Size(Ui.Button(list, $"<b>{GameText.Translate(item.Headline)}</b>\n<size=15>{LocalizedStockTimestamp(new GameTimestamp(item.Minute))}</size>", () =>
+                var read = Ui.Size(Ui.Button(list, $"<b>{GameSession.ListedNewsTitle(item, StockTitle(item.StockId), GameText.Render)}</b>\n<size=15>{LocalizedStockTimestamp(new GameTimestamp(item.Minute))}</size>", () =>
                 {
                     if (_stockSelectedNews == item) return;
                     _stockSelectedNews = item;
@@ -979,18 +1021,18 @@ namespace PCShopSell.Game.UI
                 WbDivider(read.image.rectTransform, StockRule);
             }
             var article = _stockSelectedNews;
-            Line(detail, GameText.Translate(article.Headline), 22, Ui.Accent);
+            Line(detail, GameSession.ListedNewsTitle(article, StockTitle(article.StockId), GameText.Render), 22, Ui.Accent);
             StockText(detail, LocalizedStockTimestamp(new GameTimestamp(article.Minute)), 15, Ui.Dim);
             if (article.ForecastDirection != 0)
                 BuildEventCg(detail, new EventCgFrame(article.ForecastDirection > 0 ? "event_stock_surge" : "event_stock_crash"), 200);
-            StockText(detail, article.Detail, 17);
+            StockText(detail, S.ListedNewsBody(article, GameText.Render, id => LocalizedPlaceTitle(id)), 17);
             if (string.IsNullOrEmpty(article.StockId)) return;
             var ticker = Ui.Row(detail, 42, 8);
             ticker.gameObject.AddComponent<Image>().color = Ui.ChromeButton;
             ticker.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(8, 6, 0, 0);
             string id = article.StockId;
             StockFlex(Ui.Label(ticker, $"{StockTitle(id)}　{S.CityInvestmentPrice(id)}　{StockMoveText(S.StockDayChange(id))}", 16), 42);
-            Ui.Size(Ui.Button(ticker, GameText.Translate("查看该股行情"), () =>
+            Ui.Size(Ui.Button(ticker, GameText.Translate(S.StockRetired(id) ? "查看退市记录" : "查看该股行情"), () =>
             {
                 _stockPage = StockPage.Exchange;
                 _stockShortMode = _stockWatchOnly = _stockCompanyDetails = false;

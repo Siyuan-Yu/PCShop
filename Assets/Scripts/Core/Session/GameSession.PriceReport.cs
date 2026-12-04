@@ -14,8 +14,8 @@ namespace PCShopSell.Core.Session
     {
         public int Day;
         public int SchemaVersion;
-        public double[] Prices;
-        public PriceDay Copy() => new PriceDay { Day = Day, SchemaVersion = SchemaVersion, Prices = (double[])Prices.Clone() };
+        public double[] Prices, PropertyListingCents;
+        public PriceDay Copy() => new PriceDay { Day = Day, SchemaVersion = SchemaVersion, Prices = (double[])Prices.Clone(), PropertyListingCents = PropertyListingCents?.ToArray() };
     }
 
     [Serializable]
@@ -66,7 +66,7 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<PriceDay> PriceDays => _priceDays;
         // A live quote is separate from the daily historical snapshot.
         public PriceDay CurrentMarketPriceSnapshot => new PriceDay
-        { Day = Clock.Today.TotalDays, SchemaVersion = CurrentPriceSchema, Prices = CurrentMarketPrices(Clock.Today.TotalDays).ToArray() };
+        { Day = Clock.Today.TotalDays, SchemaVersion = CurrentPriceSchema, Prices = CurrentMarketPrices(Clock.Today.TotalDays).ToArray(), PropertyListingCents = CurrentPropertyListingCents() };
         public EconomicReportCadence ReportCadence { get; private set; }
         public bool EconomicReportAutomatic => !Flags.Contains(EconomicReportDisabled);
         public bool EconomicReportPending { get; private set; }
@@ -115,7 +115,7 @@ namespace PCShopSell.Core.Session
             var prices = PartCatalog.Categories.Select(c => PartCatalog.All.Where(p => p.Category == c)
                 .Average(p => (double)Market.PriceOf(p).Cents)).ToList();
             double WholesaleQuote(GiftDef item) =>
-                item.WholesalePrice.Scale(IndustryCycles.GoodsFactor(item, day, Market.CommoditySeed)).Cents;
+                item.WholesalePrice.Scale(IndustryCycles.GoodsFactor(item, day, Market.CommoditySeed) * ExpoGoodsWholesaleFactor(item.Id, day)).Cents;
             prices.Add(Gifts.All.Where(g => g.SoldAt == FarmBusiness
                 && (g.IngredientId == null || !FishingCatalog.HasCatchBonus(g.IngredientId))).Average(WholesaleQuote));
             prices.Add(Gifts.All.Where(g => g.SoldAt == Gifts.TobaccoBusiness).Average(g => (double)CityGoodsRetailPrice(g).Cents));
@@ -141,11 +141,12 @@ namespace PCShopSell.Core.Session
                         if (!HasComparablePriceQuote(existing, i)) existing.Prices[i] = updated[i];
                     existing.SchemaVersion = CurrentPriceSchema;
                 }
+                existing.PropertyListingCents ??= CurrentPropertyListingCents();
                 return;
             }
             var prices = CurrentMarketPrices(day);
             var yesterday = _priceDays.LastOrDefault();
-            _priceDays.Add(new PriceDay { Day = day, SchemaVersion = CurrentPriceSchema, Prices = prices.ToArray() });
+            _priceDays.Add(new PriceDay { Day = day, SchemaVersion = CurrentPriceSchema, Prices = prices.ToArray(), PropertyListingCents = CurrentPropertyListingCents() });
             if (announceMoves && yesterday?.Day == day - 1)
                 RecordMarketPriceMoves(day, yesterday, prices);
             int elapsed = day - EconomicReportAnchorDay;
@@ -173,8 +174,7 @@ namespace PCShopSell.Core.Session
             // Wholesale and retail prices share the model series multiplier.
             foreach (string series in ModelProducts.SeriesIds)
                 Compare(series, ModelPriceReportName(series),
-                    IndustryCycles.ModelFactor(series, day - 1, Market.CommoditySeed),
-                    IndustryCycles.ModelFactor(series, day, Market.CommoditySeed));
+                    MarketModelAverage(series, day - 1), MarketModelAverage(series, day));
 
             if (moves.Count == 0) return;
             MarketPriceAlertDay = day;

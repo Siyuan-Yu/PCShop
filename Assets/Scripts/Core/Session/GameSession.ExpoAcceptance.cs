@@ -218,7 +218,8 @@ namespace PCShopSell.Core.Session
                 // The entrance story is background of this explicit cheat preset. Later chapters remain untouched.
                 _district.Completed=_district.Completed.Union(DistrictNodeChains[0]).ToArray();
                 _district.CommunityMapQuest=true;_district.CommunitySearchVersion=2;_district.CommunityMapDelivered=true;
-                DebugPrepareBrandAcceptanceStock();
+                if (!_brands.Exhibits.Any(e => !e.Finished && !e.Missed))
+                    DebugPrepareBrandAcceptanceStock();
                 TopUpExpoAcceptanceCash();RefreshBrandTraffic();
             }
             finally{CurrentPlace=placeBefore;SetFocus(keep);}

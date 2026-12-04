@@ -15,17 +15,6 @@ namespace PCShopSell.Game.UI
     {
         public void OpenSpecialBusinessPanel(){if(S.IsSpecialBusiness(S.CurrentShop)){OpenDock();SelectTab(ShopTab.Counter);}}
         private void OpenIndustryNews() => OpenMarketView(1);
-        private void BuildIndustryNews(Window w)
-        {
-                int day=S.Clock.Today.TotalDays;
-                var news = IndustryCycles.CommodityEventOn(day, S.Market.CommoditySeed);
-                if (news.IsActive(day))
-                    Para(w.Content, LocalizedDate(new GameDate(news.StartDay)) + " · " + GameText.Translate(news.Name) + " · " + GameText.Translate(news.Headline), 18, Ui.Accent);
-                foreach(string series in ModelProducts.SeriesIds)Para(w.Content,IndustryCycles.ModelNews(series,day)+" · 参考行情 ×"+IndustryCycles.ModelFactor(series,day,S.Market.CommoditySeed).ToString("0.##"),17);
-                double clothing = IndustryCycles.WholesaleMarketFactor(ClothingProducts.Business, day, S.Market.CommoditySeed);
-                Para(w.Content, GameText.Format("服装批发 · 参考行情 ×{0:0.##}。换季会改变顾客的选购倾向。", clothing),17);
-            BuildHardwareMarketNews(w);
-        }
         private void BuildIndustryBrief(Transform parent)
         {
             int day=S.Clock.Today.TotalDays;

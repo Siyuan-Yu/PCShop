@@ -77,16 +77,21 @@ namespace PCShopSell.Game.UI
             Line(details, GameText.Amount(Money.FromYuan(model.Price)), 20, Ui.Accent);
             Line(details, GameText.Format("极速 {0:0} km/h · 加速 {1:0.0}", model.Speed, model.Acceleration), 17);
             if (commuter != null) Line(details, TravelSpeedText(commuter), 16, Ui.Dim);
+            int? stock = S.DealerStockCount(S.CurrentPlace, model.Id);
+            if (stock.HasValue) Line(details, GameText.Format("现货 {0} 台", stock.Value), 16, stock > 0 ? Ui.Dim : Ui.Warn);
+            else if (S.CurrentPlace?.Id == GameSession.ListedCarPlaceId)
+                Line(details, GameText.Translate("厂商调货"), 16, Ui.Dim);
             var actions = Ui.Rect(header, "VehicleActions");
             Ui.Size(actions, 220);
             Ui.VList(actions, 6, 0);
             Ui.Size(Ui.Button(actions, GameText.Format("购买车辆 · {0}", Money.FromYuan(model.Price)),
-                () => OpenMotorAcquisition(window, model.Id, false), 17, Ui.ButtonHot, S.IsDealerOpen), -1, 52);
+                () => OpenMotorAcquisition(window, model.Id, false), 17, Ui.ButtonHot, S.IsDealerOpen && stock != 0), -1, 52);
             BuildMotorPerformance(card, model, showSummary: false);
         }
         private void BuildMotorDealer(Window w,Place p)
         {
             ShowAvailableCash(w);
+            BuildListedOutletCompany(w, p);
             bool workshop=p.Id=="motor_scooter_mod";
             Line(w.Content,GameText.Translate(workshop?"只改装小电驴 · 9:00—19:00":p.Id=="dealer"?"电驴与三轮车 · 9:00—19:00":"四轮车展厅 / 整备车间 · 9:00—19:00"),20,Ui.Accent);
             Ui.Size(Ui.Button(w.Content,GameText.Translate("改装 / 维修 / 回收"),OpenMotorWorkshop,18),-1,40);

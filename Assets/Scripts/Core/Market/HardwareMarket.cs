@@ -1,4 +1,5 @@
 using System;
+using PCShopSell.Core.Session;
 using System.Collections.Generic;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
@@ -93,7 +94,27 @@ namespace PCShopSell.Core.Market
 
         public double FactorValue(MacroFactor f) => _factor[(int)f];
 
-        public double Index(PartCategory c) => _index[c];
+        private readonly Dictionary<PartCategory, List<ExpoPriceLift>> _exhibitionShocks = new();
+        public double Index(PartCategory c) => _index[c] * (1 + ExhibitionLift(c, lift => lift.Retail));
+        private double ExhibitionLift(PartCategory category, Func<ExpoPriceLift, double> select)
+        {
+            if (!_exhibitionShocks.TryGetValue(category, out var shocks)) return 0;
+            double strongest = 0;
+            foreach (var shock in shocks) strongest = Math.Max(strongest, shock.Remaining(_day) * select(shock));
+            return strongest;
+        }
+        public double ExpoIntent(PartCategory category) => ExhibitionLift(category, lift => lift.Intent);
+        public Money WholesaleReferencePriceOf(PartDef part) => Money.FromYuan((long)Math.Round(
+            part.BasePrice.Yuan * _index[part.Category] * (1 + ExhibitionLift(part.Category, lift => lift.Wholesale))));
+
+        // Exhibition publicity competes with overlapping publicity for a category, while regular market shocks retain their additive bias.
+        public void ScheduleShock(GameDate day, PartCategory category, double retail, double wholesale, double intent, int duration)
+        {
+            if (!_exhibitionShocks.TryGetValue(category, out var shocks)) _exhibitionShocks.Add(category, shocks = new List<ExpoPriceLift>());
+            shocks.Add(new ExpoPriceLift { Starts = day.TotalDays, Duration = duration,
+                Retail = Math.Clamp(retail, 0, MaxBias), Wholesale = Math.Clamp(wholesale, 0, QuarterlyExpoRules.WholesaleCap),
+                Intent = Math.Clamp(intent, 0, QuarterlyExpoRules.IntentCap) });
+        }
 
         public IReadOnlyList<double> History(PartCategory c) => _history[c];
 
@@ -110,7 +131,7 @@ namespace PCShopSell.Core.Market
         /// <summary>今天的市场价（零售参考价），取整到元。</summary>
         public Money PriceOf(PartDef part)
         {
-            return Money.FromYuan((long)Math.Round(part.BasePrice.Yuan * _index[part.Category]));
+            return Money.FromYuan((long)Math.Round(part.BasePrice.Yuan * Index(part.Category)));
         }
 
         /// <summary>新的一天：指标回归 + 随机波动 + 新闻冲击，然后更新价格指数。</summary>
@@ -231,7 +252,7 @@ namespace PCShopSell.Core.Market
                 double v = ComputeIndex(c);
                 _index[c] = v;
                 List<double> h = _history[c];
-                h.Add(v);
+                h.Add(Index(c));
                 if (h.Count > HistoryDays) h.RemoveAt(0);
             }
         }

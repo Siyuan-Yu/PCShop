@@ -31,10 +31,38 @@ namespace PCShopSell.Game.Runtime
                 }
                 else
                 {
-                    Vector3 size=category==PartCategory.Motherboard?new Vector3(1.1f,.08f,1.2f):category==PartCategory.Memory?new Vector3(1.1f,.10f,.22f):new Vector3(.65f,.12f,.65f);
-                    Box("CircuitBoard",Vector3.up*.09f,size,board);
-                    Box("Processor",new Vector3(0,.2f,0),new Vector3(size.x*.48f,.15f,size.z*.48f),dark);
-                    for(int n=-2;n<=2;n++)Box("GoldContacts",new Vector3(n*size.x/6,.09f,-size.z/2),new Vector3(.06f,.06f,.1f),gold);
+                    var mesh=new VenueMesh();
+                    var silver=Mats.Lit(ArtDirection.Hex("C9CDCB"),.52f,.35f);
+                    var pcb=Mats.Lit(ArtDirection.Hex("536C65"));
+                    var plate=Mats.Lit(ArtDirection.Hex("536987"),.36f,.22f);
+                    void Chip(float x,float z,float w,float d) =>
+                        mesh.Cushion(new Vector3(x,.089f,z),w,.074f,d,.018f,dark);
+                    if(category==PartCategory.Cpu)
+                    {
+                        mesh.Cushion(new Vector3(0,.043f,0),.71f,.086f,.71f,.036f,pcb);
+                        mesh.Cushion(new Vector3(0,.112f,0),.57f,.064f,.57f,.048f,silver);
+                        mesh.Cushion(new Vector3(0,.16f,0),.50f,.047f,.50f,.032f,plate);
+                        for(int i=0;i<6;i++) mesh.Box(new Vector3(i*.084f-.21f,.087f,-.313f),.043f,.008f,.048f,gold);
+                    }
+                    else if(category==PartCategory.Motherboard)
+                    {
+                        mesh.Cushion(new Vector3(0,.035f,0),1.12f,.07f,1.22f,.04f,pcb);
+                        mesh.Box(new Vector3(-.22f,.104f,.23f),.35f,.072f,.40f,silver);
+                        mesh.Box(new Vector3(-.22f,.158f,.23f),.255f,.036f,.28f,plate);
+                        for(int i=0;i<3;i++) mesh.Box(new Vector3(.15f+i*.11f,.108f,.23f),.055f,.09f,.58f,dark);
+                        for(int i=0;i<2;i++) mesh.Box(new Vector3(-.09f,.107f,-.19f-i*.14f),.65f,.074f,.053f,silver);
+                        for(int i=0;i<4;i++) mesh.Box(new Vector3(-.49f,.16f,.39f-i*.21f),.16f,.18f,.16f,silver);
+                        Chip(.32f,-.36f,.28f,.27f);
+                    }
+                    else
+                    {
+                        bool ram=category==PartCategory.Memory;
+                        float w=ram?1.13f:.81f,d=ram?.32f:.51f;
+                        mesh.Cushion(new Vector3(0,.032f,0),w,.064f,d,.022f,pcb);
+                        for(int i=0;i<(ram?4:2);i++) Chip((i-(ram?1.5f:.5f))*.24f,.015f,.18f,ram?.17f:.31f);
+                        for(int i=0;i<12;i++) mesh.Box(new Vector3((i-5.5f)*w/14,.065f,-d*.43f),w/25,.01f,.045f,gold);
+                    }
+                    mesh.Build(root.transform,"ExhibitionSample");
                 }
             }
             else if(ClothingProducts.IsClothing(id))

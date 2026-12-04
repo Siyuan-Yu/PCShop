@@ -28,6 +28,11 @@ namespace PCShopSell.Game.UI
             if(p.Kind==PlaceKind.Garage){OpenMotorGarage();return;}
             if(RaceTracks.Get(p.Id)!=null){OpenRaceReception(p);return;}
             if(p.Kind==PlaceKind.Dealer||p.Id=="motor_scooter_mod"){OpenPlaceWindow(p,BuildMotorDealer,1160,900);return;}
+            if (p.Id == GameSession.ListedComputerPlaceId)
+            {
+                OpenPlaceWindow(p, BuildListedComputerStore, 1050, 825);
+                return;
+            }
             if(S.VentureAt(p.Id)?.Kind=="cars"){OpenPlaceWindow(p,BuildUsedMotorShop,1160,900);return;}
             if(p.Id=="life_expo"){OpenExpoReception();return;}
             if (p.Id == GameSession.EnterpriseCenterId) { OpenEnterpriseServiceCenter(p); return; }
@@ -209,6 +214,53 @@ namespace PCShopSell.Game.UI
             });
         }
 
+        private void BuildListedOutletCompany(Window window, Place place)
+        {
+            string id = S.ListedOutletTicker(place);
+            if (id == null) return;
+            var header = Ui.Row(window.Content, 44, 12);
+            Ui.Size(Ui.Label(header, GameText.Format("经营公司 {0}", S.ListedOutletBusinessName(place, GameText.Render)), 17), 0, 42, 1);
+            if (S.ListedOutletStatus(id, GameText.Render) is string status)
+                Ui.Size(Ui.Label(header, status, 16, color: Ui.Dim), 0, 42, 1);
+            if (!S.StockPendingListing(id))
+                Ui.Size(Ui.Button(header, GameText.Translate("查看公司证券"), () =>
+                {
+                    if (S.AppBlocker(PhoneApps.Securities) is string blocker) { Toast(blocker); return; }
+                    window.Close();
+                    OpenCityInvestments(id, companyProfile: true);
+                }, 16), 154, 38);
+        }
+
+        private PartCategory _listedComputerCategory = PartCategory.Cpu;
+
+        private void BuildListedComputerStore(Window window, Place place)
+        {
+            ShowAvailableCash(window);
+            BuildListedOutletCompany(window, place);
+            var categories = S.ListedComputerProducts.Select(part => part.Category).Distinct().ToArray();
+            if (!categories.Contains(_listedComputerCategory)) _listedComputerCategory = categories[0];
+            var tabs = Ui.Row(window.Content, 40, 4);
+            foreach (var category in categories)
+            {
+                var tab = Ui.Button(tabs, GameText.Translate(PartCatalog.CategoryName(category)),
+                    () => { _listedComputerCategory = category; window.Rebuild(); },
+                    15, Ui.SelectedButton(category == _listedComputerCategory));
+                Ui.Size(tab, 0, 38, 1);
+            }
+            foreach (var part in S.ListedComputerProducts.Where(part => part.Category == _listedComputerCategory))
+            {
+                var row = Ui.Row(window.Content, 46, 8);
+                int stock = S.ListedComputerStock(part);
+                Ui.Size(Ui.Label(row, GameText.Translate(part.Name), 18), 0, 44, 1);
+                Ui.Size(Ui.Label(row, GameText.Format("现货 {0} 件", stock), 16, color: stock > 0 ? Ui.Dim : Ui.Warn), 104, 44);
+                Ui.Size(Ui.Button(row, GameText.Format("购买 · {0}", S.ListedComputerPrice(part)), () =>
+                {
+                    if (!S.BuyListedComputerPart(part)) return;
+                    window.Rebuild();
+                }, 16, Ui.ButtonHot, stock > 0), 180, 40);
+            }
+        }
+
         private Window OpenPlaceWindow(Place p, System.Action<Window, Place> build, float w = 640, float h = 520, bool holds = true, bool leaveOnClose = true, VenueSponsorView sponsor = null, string title = null)
         {
             bool isRaceTrack = RaceTracks.Get(p.Id) != null;
@@ -228,6 +280,10 @@ namespace PCShopSell.Game.UI
                     if (BuildVenueSponsorPage(win, p, sponsor, win.Content)) return;
                 }
                 int contentBefore = win.Content.childCount;
+                if (S.CompetitionOwnerAt(p) is string competitionOwner)
+                    Ui.Size(Ui.Button(win.Content, S.IsMet(competitionOwner)
+                        ? "和" + S.CityPerson(competitionOwner)?.Name + "聊聊" : "找老板聊聊",
+                        () => OpenPersonDialogue(competitionOwner, p, win), 17), -1, 38);
                 if (p.Id != "life_expo"&&p.Id!=GameSession.EnterpriseCenterId&&p.Kind!=PlaceKind.Garage&&p.Business!=GameSession.BankBusiness
                     && S.OnsiteActivityAt(p) == null)
                     BuildPlayerWorkEntry(win.Content, p, win);

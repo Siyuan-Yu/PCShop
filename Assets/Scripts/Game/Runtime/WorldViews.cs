@@ -21,6 +21,7 @@ namespace PCShopSell.Game.Runtime
         public static Quaternion Rotation => Quaternion.Euler(Pitch, Yaw, 0f);
 
         private bool _locked;
+        internal bool ExhibitionLens { get; set; }
         private float _streetYaw = DefaultYaw, _streetPitch = DefaultPitch;
         private readonly Camera _cam;
         private Vector3 _focus;
@@ -147,6 +148,15 @@ namespace PCShopSell.Game.Runtime
         {
             _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, Size, 0.25f);
             Vector3 forward = _curRot * Vector3.forward;
+            if (ExhibitionLens && _locked && !_edit)
+            {
+                const float fieldOfView = 27f;
+                float reach = _cam.orthographicSize / Mathf.Tan(fieldOfView * Mathf.Deg2Rad * .5f);
+                _cam.orthographic = false;
+                _cam.fieldOfView = fieldOfView;
+                _cam.transform.SetPositionAndRotation(_focus - forward * reach, _curRot);
+                return;
+            }
             float distance = DefaultDistance;
             if (!_locked && !_edit && _cityBounds is Bounds bounds)
             {
@@ -241,7 +251,7 @@ namespace PCShopSell.Game.Runtime
         }
 
         private Vector3? _expoPosition;
-        public void PresentInExpo(Vector3? target, Quaternion facing,float dt)
+        public void PresentInExpo(Vector3? target, Quaternion facing,float dt,bool walking = false)
         {
             _motion.PresentationAnimation=target.HasValue;
             if(!target.HasValue){_expoPosition=null;return;}
@@ -249,7 +259,7 @@ namespace PCShopSell.Game.Runtime
             Vector3 delta=target.Value-_expoPosition.Value;delta.y=0;
             _root.transform.position=_expoPosition.Value;
             _root.transform.rotation=Quaternion.RotateTowards(_root.transform.rotation,delta.sqrMagnitude>.05f?Quaternion.LookRotation(delta):facing,Mathf.Min(dt,.1f)*240);
-            _motion.ActivityKind=delta.sqrMagnitude>.05f?null:"expo";
+            _motion.ActivityKind=walking||delta.sqrMagnitude>.05f?null:"expo";
         }
 
         public AvatarView(Transform parent)

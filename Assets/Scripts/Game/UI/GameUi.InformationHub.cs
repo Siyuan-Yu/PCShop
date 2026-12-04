@@ -1,6 +1,6 @@
 using System;
+using System.Linq;
 using PCShopSell.Game.Runtime;
-using UnityEngine;
 
 namespace PCShopSell.Game.UI
 {
@@ -17,6 +17,7 @@ namespace PCShopSell.Game.UI
                 Selected = modelPriceGroup,
                 AlertDay = alertDay
             };
+            bool menuOpen = false;
             SwitchTab(tab);
 
             void SwitchTab(int next)
@@ -28,37 +29,38 @@ namespace PCShopSell.Game.UI
             void Build(Window w)
             {
                 var tabs = Ui.Row(w.Content, 38, 6);
-                string[] names = { "价格走势", "行业动态", "竞争事件", "模型目录" };
+                string[] names = { "价格走势", "行业动态", "竞争事件" };
                 for (int i = 0; i < names.Length; i++)
                 {
                     int target = i;
-                    Ui.Tab(tabs, GameText.Translate(names[i]), () => SwitchTab(target), tab == i, 220).name = "MarketTab_" + i;
+                    string title = GameText.Translate(names[i]);
+                    if (i == 2 && S.CityCompetitions.Any(e => e.Scheduled && !e.Ended && !e.Cancelled
+                        && e.StartDay > S.Clock.Today.TotalDays && e.StartDay - S.Clock.Today.TotalDays <= 7 && e.Preparations.Length == 0))
+                        title += " <color=#A8742E>●</color>";
+                    Ui.Size(Ui.Tab(tabs, title, () => { menuOpen = false; SwitchTab(target); }, tab == i), 0, 38, 1).name = "MarketTab_" + i;
                 }
-                Ui.Size(Ui.Rect(tabs, "MarketTabSpacer"), 0, 38, 1);
+                Ui.Size(Ui.Tab(tabs, tab == 3 ? "行情 · " + QuoteCategoryNames[(int)_quoteCategory] + " ▾" : "行情 ▾",
+                    () => { menuOpen = !menuOpen; w.Rebuild(); }, tab == 3 || menuOpen), 0, 38, 1).name = "MarketTab_3";
                 Ui.Size(Ui.Button(tabs, GameText.Translate("订阅物价信息"), OpenMarketPriceSubscriptions, 16), 166, 34).name = "MarketOpenPriceSubscriptions";
                 Ui.Size(Ui.Button(tabs, GameText.Translate("经济简报"), OpenEconomicReport, 16), 152, 34).name = "MarketOpenEconomicReport";
-                if (tab == 0)
+                var today = menuOpen || tab is 1 or 3 ? S.CurrentMarketPriceSnapshot : null;
+                switch (tab)
                 {
-                    BuildPriceDashboard(w.Content, Math.Max(0, S.Clock.Today.TotalDays - 7),
-                        S.Clock.Today.TotalDays, prices, w.Rebuild, true);
-                    return;
+                    case 0:
+                        BuildPriceDashboard(w.Content, Math.Max(0, S.Clock.Today.TotalDays - 7), S.Clock.Today.TotalDays, prices, w.Rebuild, true);
+                        break;
+                    case 1: BuildIndustryNews(w, today, () => SwitchTab(2)); break;
+                    case 2: BuildCompetitionMarket(w); break;
+                    case 3: BuildMarketQuotes(w, today); break;
                 }
-                if (tab == 3)
-                {
-                    BuildModelCatalog(w);
-                    return;
-                }
-                var content = w.Content;
-                w.Content = PhoneFlexibleScroll(content, "MarketTabContent");
-                try
-                {
-                    switch (tab)
+                if (menuOpen)
+                    BuildMarketQuoteMenu(w.Content, today, category =>
                     {
-                        case 1: BuildIndustryNews(w); break;
-                        case 2: BuildCompetitionMarket(w); break;
-                    }
-                }
-                finally { w.Content = content; }
+                        menuOpen = false;
+                        _quoteCategory = category;
+                        _quoteSelection = null;
+                        SwitchTab(3);
+                    }, () => { menuOpen = false; w.Rebuild(); });
             }
         }
 

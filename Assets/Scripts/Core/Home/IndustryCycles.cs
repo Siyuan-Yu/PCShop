@@ -26,6 +26,8 @@ namespace PCShopSell.Core.Home
         public bool IsActive(int day) => Key != null && day >= StartDay && day < StartDay + Duration;
         public bool IsVolatile(int day) => Key != null && day >= StartDay && day < StartDay + ImpactDays;
 
+        public bool RaisesPrice => _dailyMove > 0;
+
         internal double Factor(int day)
         {
             int age = day - StartDay;

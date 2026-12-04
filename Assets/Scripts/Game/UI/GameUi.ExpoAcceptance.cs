@@ -47,7 +47,7 @@ namespace PCShopSell.Game.UI
                     Line(body,"晨湾科技 · 新测试档8种展品各150件",17);
                     Para(body, exhibit == null ? "准备：先签约KOL，选择小/中/大摊位，每种展品100件；中大型另委托海报。"
                         : exhibit.Finished ? "交付：回季度展会页，安排20件订单发货，等到货结算。"
-                        : "现场：推进到开幕，进入会展中心报到，连续4天处理24段事件与舞台互动。", 18);
+                        : "现场：推进到开幕，进入会展中心报到，连续4天，每天处理3个现场环节。", 18);
                     Ui.Size(Ui.Button(body, "打开品牌展会（摊位 / KOL / 现场 / 订单）", () =>
                     {
                         w.Close(); _brandTab = BrandExpoTab; _brandId = "acceptance-expo"; _brandShop = S.MainShop.Place.Id;

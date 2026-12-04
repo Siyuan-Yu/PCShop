@@ -197,6 +197,7 @@ namespace PCShopSell.Core.Session
                 UnitPrice = () => StallPrice(stall, part),
                 Blocker = () => !SharesWholesaleMarket(CurrentPlace, stall) || !IsWholesalerOpen
                     ? "请在电子批发市场营业时结账"
+                    : CartAmount(key) < CompetitionSupplyMinimum(stall.Id, part.Id) ? $"{part.Name}未达到本次起订量"
                     : CartAmount(key) > StallRemaining(stall, part) ? $"{part.Name}超过本日剩余配额" : null,
                 Run = n => BuyAtStall(stall, part, (int)Math.Round(n)),
             }, count);

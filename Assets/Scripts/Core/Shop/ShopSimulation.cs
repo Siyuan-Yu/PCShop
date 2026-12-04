@@ -332,6 +332,7 @@ namespace PCShopSell.Core.Shop
         public ShopSize Size { get; set; }
         public double LocationFactor { get; set; } = 1.0;
         public Func<double> CompetitionFactorOf;
+        internal Func<GameTimestamp, bool> RetailDemandSharedByMarket;
 
         /// <summary>招牌灯箱之类的升级带来的客流倍数。</summary>
         public double TrafficMultiplier { get; set; } = 1.0;
@@ -553,7 +554,7 @@ namespace PCShopSell.Core.Shop
             double promotion = TemporaryPriceFactorOf?.Invoke(id) ?? 1;
             if(_fixedSalePrices.TryGetValue("g:"+id,out var fixedPrice))return Money.FromYuan(fixedPrice).Scale(promotion);
             double markup = _partMarkups.TryGetValue(GoodsKey(id), out double individual) ? individual : globalMarkup;
-            return Money.FromYuan(Math.Max(1, (long)Math.Round(g.Price.Cents / 100.0 * IndustryCycles.GoodsFactor(g,_clock.Today.TotalDays,_market.CommoditySeed) * markup))).Scale(promotion);
+            return Money.FromYuan(Math.Max(1, (long)Math.Round(GoodsReferencePrice(id) * markup))).Scale(promotion);
         }
 
         public void RestorePartMarkups(IEnumerable<KeyValuePair<string, double>> items)
@@ -683,11 +684,14 @@ namespace PCShopSell.Core.Shop
             CloseMinute = close;
         }
 
+        public int CompetitionClosingMinutes { get; set; }
+        public string CompetitionUnfeaturedProduct { get; set; }
+
         public bool InHours(GameTimestamp t)
         {
-            if (AllDay) return true;
-            int m = t.MinuteOfDay;
-            return OpenMinute < CloseMinute ? m >= OpenMinute && m < CloseMinute : m >= OpenMinute || m < CloseMinute;
+            int duration = CloseMinute > OpenMinute ? CloseMinute - OpenMinute : CloseMinute + 1440 - OpenMinute;
+            int offset = (t.MinuteOfDay - OpenMinute + 1440) % 1440;
+            return offset < duration - Math.Min(CompetitionClosingMinutes, Math.Max(0, duration - 60));
         }
 
         public bool TradingEnabled = true;
@@ -1017,6 +1021,7 @@ namespace PCShopSell.Core.Shop
         internal void Spawn(GameTimestamp now)
         {
             bool build = Random.Chance(BuildChance);
+            if (!build && !IsGoodsShop && RetailDemandSharedByMarket?.Invoke(now) == true && Random.Chance(.45)) return;
             PartCategory cat = PartCatalog.Categories[Random.Next(0, PartCatalog.Categories.Length)];
             int tier = PickTier();
             int browse = Random.Next(Settings.MinBrowseMinutes, Settings.MaxBrowseMinutes + 1);
@@ -1258,13 +1263,20 @@ namespace PCShopSell.Core.Shop
                 if(Random.Chance(ClothingProducts.SeasonalCustomerShare))lines=seasonal;
                 else if(seasonal.Count<lines.Count)lines=lines.FindAll(l=>!ClothingProducts.IsInSeason(l.Key,now.TotalMinutes));
                 if(lines.Count==0){Leave(c,LeaveReason.NoStock);return true;}
+                if (CompetitionUnfeaturedProduct != null && lines.Any(line => line.Key != CompetitionUnfeaturedProduct))
+                    lines.RemoveAll(line => line.Key == CompetitionUnfeaturedProduct);
                 double temp = RetailTemperature?.Invoke() ?? 22;
                 double total = lines.Sum(l => ClothingProducts.SeasonDemandAt(l.Key, temp));
                 double pick = Random.Next(0, 1000000) / 1000000.0 * total;
                 id = lines[lines.Count - 1].Key;
                 foreach (var l in lines) { pick -= ClothingProducts.SeasonDemandAt(l.Key, temp); if (pick < 0) { id = l.Key; break; } }
             }
-            else id = lines[Random.Next(0, lines.Count)].Key;
+            else
+            {
+                if (CompetitionUnfeaturedProduct != null && lines.Any(line => line.Key != CompetitionUnfeaturedProduct))
+                    lines.RemoveAll(line => line.Key == CompetitionUnfeaturedProduct);
+                id = lines[Random.Next(0, lines.Count)].Key;
+            }
             var source = GoodsPickup(id);
             var price = GoodsPriceOf(id);
             if (source.FromDisplay)
@@ -1344,6 +1356,7 @@ namespace PCShopSell.Core.Shop
             foreach (var cand in candidates)
             {
                 int diff = Math.Abs(cand.Tier - c.BuildTier) * 8 + Random.Next(0, 4);
+                if (cand.Id == CompetitionUnfeaturedProduct) diff += 25;
                 if (diff < bestDiff)
                 {
                     bestDiff = diff;

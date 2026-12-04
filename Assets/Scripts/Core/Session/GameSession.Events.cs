@@ -184,6 +184,7 @@ namespace PCShopSell.Core.Session
             bool racingIntroComplete = raceEventsAvailable && RacingIntroduction == RacingIntroStep.Complete;
             foreach (EventDef def in EventCatalog.All)
             {
+                if (def.Id is "rival" or "shop_price_war_leaflet") continue;
                 if (today.TotalDays < def.MinDay) continue;
                 if (def.Group == "race" && (!raceEventsAvailable || !racingIntroComplete && def.Id != "race_spectator")) continue;
                 if (EventCatalog.IsIncomingInvitation(def) && !HasIncomingInvitationContact(def.Id)) continue;

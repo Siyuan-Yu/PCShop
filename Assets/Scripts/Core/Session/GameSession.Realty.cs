@@ -271,7 +271,7 @@ namespace PCShopSell.Core.Session
             for (int day = throughDay; day >= firstDay; day--)
             {
                 string source = ShopRentSource(lease.PlaceId, day);
-                if (Ledger.HasSource(source) || _eventBills.Any(b => b.Id == source && b.SignedDay == lease.SignedDay))
+                if (Ledger.HasSource(source) || Flags.Contains(source + ":prepaid") || _eventBills.Any(b => b.Id == source && b.SignedDay == lease.SignedDay))
                     return day;
             }
             return lease.SignedDay;
@@ -292,6 +292,8 @@ namespace PCShopSell.Core.Session
             void Charge(ShopLease lease, Money rent, string name)
             {
                 if (!rent.IsPositive || !CommercialRentDue(lease, day)) return;
+                rent = ApplyCompetitionRentCredit(lease, rent, day);
+                if (!rent.IsPositive) return;
                 string source = ShopRentSource(lease.PlaceId, day);
                 var paid = ChargeRecordedBill("rent-shop", lease.PlaceId, lease.SignedDay, source, rent, "房租", name + "周租",
                     LedgerAttribution.ForShop(lease.PlaceId, source, "租金"));
@@ -357,6 +359,7 @@ namespace PCShopSell.Core.Session
             PlayerShop.LocationFactor = LocationFactorOf(place);
             GiveStarterBoxes(_focus);
             ApplyUpgrades();
+            RefreshCityCompetitionDay(Clock.Today.TotalDays);
             ShopExpanded?.Invoke(place.Size);
         }
 
@@ -510,7 +513,7 @@ namespace PCShopSell.Core.Session
         {
             // 查询当时建立快照，不跨结算缓存，签约、到期和资产交接会立即生效。
             var listed = new HashSet<string>(_listings.Select(l => l.PlaceId));
-            return RentableUnits().Where(p => !listed.Contains(p.Id) && !IsMyShop(p) && !IsPendingShop(p)
+            return RentableUnits().Where(p => !_competitionOpenings.Contains(p.Id) && !listed.Contains(p.Id) && !IsMyShop(p) && !IsPendingShop(p)
                 && VentureAt(p.Id) == null && PropertyAt(p.Id) == null).ToList();
         }
 

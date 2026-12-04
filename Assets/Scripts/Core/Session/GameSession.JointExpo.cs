@@ -37,8 +37,16 @@ namespace PCShopSell.Core.Session
         public string ExpoActionBlocker(string id, Func<string, FormattableString, string> render = null)
         {
             var e = _brands.Exhibits.FirstOrDefault(x => x.Id == id);
-            if (e == null || !e.Attending || e.Finished || e.Missed || e.Decision >= 24)
+            if (e == null || !e.Attending || e.Finished || e.Missed || e.Decision >= ExpoRoundCount(e))
                 return PresentText(render, "本品牌当前没有待处理的现场环节");
+            if (e.FlowVersion > 0)
+            {
+                if (!ExpoMomentIsOpen(e))
+                    return PresentText(render, "本环节尚未开始或已经结束");
+                if (!ExpoAtZone(ExpoRoundZone(e)))
+                    return PresentText(render, "请先到" + QuarterlyExpoRules.ZoneName(ExpoRoundZone(e)));
+                return null;
+            }
             var pending = _brands.Exhibits.Where(x => x.Format == 2 && x.Day == e.Day && x.Attending && !x.Finished && !x.Missed && x.Decision < e.Decision).ToArray();
             if (pending.Length == 0) return null;
             var names = pending.Select(x => Brand(x.BrandId)?.Name ?? "其他品牌").ToArray();

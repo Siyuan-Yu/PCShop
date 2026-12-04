@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using PCShopSell.Core.Common;
 using System.Collections.Generic;
 using System.Linq;
@@ -231,6 +231,7 @@ namespace PCShopSell.Core.Session
                 Flags.Add(MetFlag(CityLifeCatalog.InvitationTestPersonId));
             }
             foreach(var e in Employees.Select(a=>a.Person).Concat(_candidates).Where(e=>e!=null)) EnsureCityEmployee(e);
+            EnsureCompetitionOwners();
             PositionStreetServicePeople();
         }
         private void AssignCityHomes()
@@ -859,7 +860,12 @@ namespace PCShopSell.Core.Session
             if (topic == "interest" && ConversationTraits(id)[0].Name is string interest)
             {
                 text = PersonalInterestLine(id);
-                if (text == null) copy = $"我平时喜欢{interest}。有空的时候，也想给自己放个假。";
+                if (text == null)
+                {
+                    string hobby = id.StartsWith("market-owner:", StringComparison.Ordinal)
+                        ? CityLifeCatalog.Activity(interest)?.Name ?? interest : interest;
+                    copy = $"我平时喜欢{hobby}。有空的时候，也想给自己放个假。";
+                }
             }
             if (copy != null) text = copy.ToString();
             RememberSocial(id, (remote ? PhoneConversationPrefix : "") + (fresh ? NewTopicPrefix : RepeatedTopicPrefix) + text);
