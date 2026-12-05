@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Session;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -623,6 +624,27 @@ namespace PCShopSell.Game.Runtime
         private void BuildShoreFurniture(Transform root,List<Vector3> shore)
         {
             var detail=new GameObject("ShorePromenades").transform;detail.SetParent(root,false);
+            var dealers = Places.Values.Where(site => site.Place.Model == "motor_showroom").Select(site =>
+            {
+                var garage = RegionalGarages.ForDealer(site.Place.Id);
+                var link = garage != null && _city.HasPlace(garage.TrackId) ? _city.GetPlace(garage.TrackId).NodeId : site.Place.NodeId;
+                return (Site: site, Start: LakeNode(link), End: LakeNode(site.Place.NodeId));
+            }).ToArray();
+            bool OnDealerApron(Vector3 point, float clearance)
+            {
+                var world = root.TransformPoint(point);
+                foreach (var (site, start, end) in dealers)
+                {
+                    var path = end - start;
+                    float along = Vector3.Dot(new Vector3(point.x, 0, point.z) - start, path);
+                    if (along > 0 && along < path.sqrMagnitude &&
+                        SegmentDistanceSquared(new Vector3(point.x, 0, point.z), start, end) < Mathf.Pow(5.1f + clearance, 2)) return true;
+                    var local = site.Root.transform.InverseTransformPoint(world);
+                    if (Mathf.Abs(local.x) < (float)site.Place.Width * .5f + 1.1f + clearance &&
+                        local.z > -6.8f - clearance && local.z < (float)site.Place.Depth + .8f + clearance) return true;
+                }
+                return false;
+            }
             var bridgeSpans = new List<(Vector3 A, Vector3 B)>();
             foreach (var bridge in _city.LakeBridges)
             {
@@ -648,9 +670,11 @@ namespace PCShopSell.Game.Runtime
                     int seed=i*37+j*11;
                     var p=shore[i]+tangent*((j-9)*1.19f)+inward*(.4f+2.7f*Mathf.Sin(seed*1.63f));
                     p.y=LakeWaterLevel-.13f;
-                    if (NearBridge(p, 1)) continue;
+                    if (NearBridge(p, 1) || OnDealerApron(p, 1.8f)) continue;
                     bed.Add(j%4==0?PlantSpecies.SilverGrass:PlantSpecies.Cattail,p,1.72f+j%4*.39f,.97f+j%3*.38f,seed);
-                    if(j%3==0)bed.Add(j%2==0?PlantSpecies.GoldenBush:PlantSpecies.Hedge,p-inward*(2.8f+j%3),2.3f,1.20f+j%4*.17f,seed+6);
+                    var shrub = p - inward * 2.8f;
+                    if(j%3==0 && !OnDealerApron(shrub, 2.3f))
+                        bed.Add(j%2==0?PlantSpecies.GoldenBush:PlantSpecies.Hedge,shrub,2.3f,1.20f+j%4*.17f,seed+6);
                 }
             }
             foreach(var bed in shoreBeds.Values)bed.Build(detail,"湿地芦苇和灌木");
@@ -665,6 +689,7 @@ namespace PCShopSell.Game.Runtime
                 for(int j=0;j<7;j++)
                 {
                     var at=bank+Vector3.Cross(Vector3.up,inward)*(j-3)*1.1f+inward*Mathf.Sin(j*2.4f);
+                    if (OnDealerApron(at, 1)) continue;
                     at.y=LakeWaterLevel+.042f;
                     pads.AddWaterPlant(at,.37f+.13f*(j%3),i+j*2.4f);
                 }
@@ -677,17 +702,17 @@ namespace PCShopSell.Game.Runtime
             {
                 Vector3 outward=(shore[i]-new Vector3(-25,0,90)).normalized;
                 Vector3 p=shore[i]+outward*6;
-                if(!BuildsLakeSceneryAt(p) || NearBridge(p, 4) || roads.Any(r=>SegmentDistance(p,r.a,r.b)<7))continue;
+                if(!BuildsLakeSceneryAt(p) || NearBridge(p, 4) || OnDealerApron(p, 8) || roads.Any(r=>SegmentDistance(p,r.a,r.b)<7))continue;
                 int kind=i%9==0?1:i%5==0?2:0;
                 reflections.Add(PaintedWoodland.Plant(detail,p,9+i%5,kind,i+1));
                 if(i%4==0)
                 {
                     var mid=Vector3.Lerp(shore[i],shore[(i+1)%shore.Count],.62f)+outward*1.5f;
-                    if(!NearBridge(mid,6) && !roads.Any(r=>SegmentDistance(mid,r.a,r.b)<7))
+                    if(!NearBridge(mid,6) && !OnDealerApron(mid, 8) && !roads.Any(r=>SegmentDistance(mid,r.a,r.b)<7))
                         reflections.Add(PaintedWoodland.Plant(detail,mid,7+i%5,i%8==0?1:3,i+37));
                 }
                 var edge=shore[i]+outward*2.9f+Vector3.Cross(Vector3.up,outward)*2.3f;
-                if(i%3==0 && !NearBridge(edge,5) && !roads.Any(r=>SegmentDistance(edge,r.a,r.b)<7))
+                if(i%3==0 && !NearBridge(edge,5) && !OnDealerApron(edge, 5) && !roads.Any(r=>SegmentDistance(edge,r.a,r.b)<7))
                     reflections.Add(PaintedWoodland.Plant(detail,edge,5,1,i+13));
             }
             // Viewing decks and reed islands are decoration; no new gameplay destinations.
@@ -705,7 +730,7 @@ namespace PCShopSell.Game.Runtime
                 for(int j=0;j<3;j++)
                 {
                     Vector3 at=p+toward*(2+j*1.3f)+new Vector3(j,0,0);
-                    if (NearBridge(at, 1)) continue;
+                    if (NearBridge(at, 1) || OnDealerApron(at, 1.6f)) continue;
                     Prims.Shape(PrimitiveType.Sphere,detail,"ShoreRock",at+Vector3.up*.3f,new Vector3(1.7f,.9f,1.3f),Mats.Lit(ArtDirection.Hex("A5AE8D")));
                 }
             }

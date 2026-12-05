@@ -12,7 +12,9 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private RectTransform _barHud, _barMenu, _barPeople, _barPopup, _barToast, _barTitle, _barLeave, _barManage;
-        private Text _barClock, _barRemaining, _barMovement, _barOrderReason, _barTreatReason;
+        private Text _barClock, _barRemaining, _barMovement, _barEmptyState, _barOrderReason, _barTreatReason;
+        private long _barEmptyStateMinute = -1;
+        private RectTransform _barSeatCue;
         private Image _barProgress;
         private Button _barOrder, _barTreatButton;
         private GameSession _barSession;
@@ -37,7 +39,7 @@ namespace PCShopSell.Game.UI
             _barHud.gameObject.SetActive(true);
         }
 
-        private bool BarRoomAvailable(Place place)
+        internal bool BarRoomAvailable(Place place)
         {
             if (place?.Business != "venue_bar" || S.IsGameOver || MainMenuOpen || _barCounterWindow is { Closed: false }
                 || S.CurrentOnsite != null) return false;
@@ -75,9 +77,17 @@ namespace PCShopSell.Game.UI
             _barMenu = Ui.FlatPanel(_barHud, "BarDrinks", Ui.FlatWindow).rectTransform;
             _barMenu.pivot = new Vector2(1, 1);
             _barPeople = Ui.FlatPanel(_barHud, "BarPatrons", Ui.FlatWindow).rectTransform;
+            var cue = Ui.FlatPanel(_barHud, "BarSeatCue", Ui.Chrome);
+            cue.raycastTarget = false;
+            _barSeatCue = cue.rectTransform;
+            Ui.Label(_barSeatCue, GameText.Translate("你的吧台座位"), 17, TextAnchor.MiddleCenter, Ui.ChromeGold)
+                .rectTransform.Fill(5);
+            _barSeatCue.SetAsFirstSibling();
+            _barSeatCue.gameObject.SetActive(false);
             LayoutBarRoom();
             BuildBarMenu();
-            BuildBarPeople(_barPrevious);
+            _barMenu.gameObject.SetActive(_ctrl.BarPlayerSeated);
+            _barPeople.gameObject.SetActive(false);
         }
 
         private void ClearBarRoom()
@@ -88,8 +98,10 @@ namespace PCShopSell.Game.UI
                 UnityEngine.Object.Destroy(_barHud.gameObject);
             }
             _barHud = _barMenu = _barPeople = _barPopup = _barToast = null;
+            _barSeatCue = null;
             _barTitle = _barLeave = _barManage = null;
             _barTreatButton = null;
+            _barEmptyState = null;
             _barPlace = null;
             _barPrevious = Array.Empty<BarPatron>();
             _barActivityId = _barSelectedPerson = _barLastMovement = _barPeopleKey = null;
@@ -131,8 +143,12 @@ namespace PCShopSell.Game.UI
                 return;
             }
             if (_barPlace != place) CreateBarRoom(place);
+            bool seated = _ctrl.BarPlayerSeated;
+            _barMenu.gameObject.SetActive(seated);
+            _barPeople.gameObject.SetActive(seated);
+            UpdateBarSeatCue(seated);
             if (_barSize != _barHud.rect.size || _barHeaderTop != BarHeaderTop) BuildBarMenu();
-            if (AnyModalOpen) CloseBarPopup();
+            if (!seated || AnyModalOpen) CloseBarPopup();
             if (_barTreatButton != null)
             {
                 string blocker = S.BarTreatBlocker(place, _barSelectedPerson);
@@ -140,7 +156,7 @@ namespace PCShopSell.Game.UI
                 _barTreatReason.text = blocker ?? "";
             }
             if (S.BarNight != _barNoticeNight) { _barNoticeNight = S.BarNight; _barNotified.Clear(); }
-            if (_barToast != null && Time.unscaledTime >= _barToastUntil)
+            if (_barToast != null && (!seated || Time.unscaledTime >= _barToastUntil))
             {
                 _barToast.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(_barToast.gameObject);
@@ -149,7 +165,7 @@ namespace PCShopSell.Game.UI
             long now = S.Clock.Now.TotalMinutes;
             var patrons = S.BarPatrons(place);
             var active = GameSession.IsBarWalkIn(S.RunningCityActivity) ? S.RunningCityActivity : null;
-            _barClock.text = place.Name + " · 夜场 " + BarClock(now) + (active != null ? " · 你在 3 号凳" : "");
+            _barClock.text = place.Name + " · 夜场 " + BarClock(now);
             if (_barActivityId != active?.Id)
             {
                 _barActivityId = active?.Id;
@@ -178,13 +194,29 @@ namespace PCShopSell.Game.UI
                 {
                     if (_barPrevious.Any(p => p.PersonId == patron.PersonId)) continue;
                     _barLastMovement = BarClock(now) + " " + BarName(patron.PersonId) + "坐下了";
-                    if (active != null && patron.Seat is 1 or 4 && _barNotified.Add(patron.PersonId))
+                    if (seated && !AnyModalOpen && patron.Seat is 1 or 4 && _barNotified.Add(patron.PersonId))
                         ShowBarNeighbor(patron.PersonId);
                 }
                 _barPrevious = patrons;
             }
-            UpdateBarPeople(patrons, active != null, now);
-            UpdateBarNames(patrons, active != null);
+            if (seated) UpdateBarPeople(patrons, now);
+            UpdateBarNames(seated ? patrons : Array.Empty<BarPatron>(), seated);
+        }
+
+        private void UpdateBarSeatCue(bool seated)
+        {
+            Vector2 point = default;
+            bool visible = false;
+            if (!seated && !AnyModalOpen && _ctrl.TryGetBarSeatCue(out var seat))
+            {
+                var screen = _ctrl.Cam.WorldToScreenPoint(seat);
+                var camera = _hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _hudCanvas.worldCamera;
+                visible = screen.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(_barHud, screen, camera, out point);
+            }
+            _barSeatCue.gameObject.SetActive(visible);
+            if (!visible) return;
+            const float halfWidth = 85f;
+            _barSeatCue.Anchor(.5f, .5f, .5f, .5f, point.x - halfWidth, point.y, -point.x - halfWidth, -point.y - 30);
         }
 
         private void BuildBarMenu()
@@ -300,9 +332,9 @@ namespace PCShopSell.Game.UI
             return row;
         }
 
-        private void UpdateBarPeople(IReadOnlyList<BarPatron> patrons, bool seated, long now)
+        private void UpdateBarPeople(IReadOnlyList<BarPatron> patrons, long now)
         {
-            string key = (seated ? "1" : "0") + "|" + _barSelectedPerson + "|"
+            string key = S.BarInviteInProgress + "|" + _barSelectedPerson + "|"
                 + string.Join("|", patrons.Select(p => p.PersonId + ":" + (now - p.Arrived < 5) + ":" + S.HasGreeted(p.PersonId)
                     + ":" + (S.Relation(p.PersonId) >= DialogueRegularRelation)));
             if (_barPeopleKey != key)
@@ -311,6 +343,11 @@ namespace PCShopSell.Game.UI
                 BuildBarPeople(patrons);
             }
             _barMovement.text = _barLastMovement ?? "";
+            if (_barEmptyState != null && _barEmptyStateMinute != now)
+            {
+                _barEmptyStateMinute = now;
+                _barEmptyState.text = BarEmptyCaption();
+            }
             foreach (var patron in patrons)
             {
                 int elapsed = (int)Math.Max(0, now - patron.Arrived);
@@ -323,12 +360,15 @@ namespace PCShopSell.Game.UI
         {
             Ui.Clear(_barPeople);
             _barPatronStates.Clear();
+            _barEmptyState = null;
+            _barEmptyStateMinute = -1;
             var layout = Ui.Rect(_barPeople, "BarPeopleContent").Fill(10);
             Ui.VList(layout, 6, 0);
             var title = Ui.Row(layout, 26);
             Ui.Size(Ui.Label(title, "在场的人", 22), 104, 26).fontStyle = FontStyle.Bold;
             Ui.Size(Ui.Label(title, $"{patrons.Count} 人 · 点头像或 3D 人物，选择聊天或请喝一杯", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 26, 1);
-            if (patrons.Count == 0) Ui.Size(Ui.Label(layout, "今晚还没有人", 17, color: Ui.Dim), -1, 114);
+            if (patrons.Count == 0)
+                _barEmptyState = Ui.Size(Ui.Label(layout, "", 17, color: Ui.Dim), -1, 114);
             else
             {
                 var row = Ui.Row(layout, 114, 6);
@@ -356,20 +396,40 @@ namespace PCShopSell.Game.UI
                 }
             }
             var foot = Ui.Row(layout, 24);
-            int free = 5 - patrons.Count - (GameSession.IsBarWalkIn(S.RunningCityActivity) ? 1 : 0);
+            int free = LeisureRoomLayout.BarStoolCount - patrons.Count - 1;
             Ui.Size(Ui.Label(foot, $"还有 {free} 个空位", 15, color: Ui.Dim), 128, 24);
             Ui.Size(_barMovement = Ui.Label(foot, "", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 24, 1);
+        }
+
+        private string BarEmptyCaption()
+        {
+            if (!S.IsPlaceOpen(_barPlace))
+                return S.NpcVenueStaffingBlocker(_barPlace) is string reason
+                    ? GameText.Translate(reason) : GameText.Format("暂未营业 · {0}", CityPlaceHours(_barPlace));
+            if (S.NextBarPatronArrival(_barPlace) is long arrival)
+                return GameText.Format("有客人在路上，预计 {0} 到店。", BarClock(arrival));
+            return GameText.Format("吧台暂时空着。通常 {0}–次日 {1} 比较热闹。",
+                BarClock(GameSession.BarPeakStartMinute), BarClock(GameSession.BarPeakEndMinute));
+        }
+
+        private bool RequireBarSeat()
+        {
+            if (!_ctrl.InBarRoom || _ctrl.BarPlayerSeated) return true;
+            Toast(GameText.Translate("请走到吧台空座，按 F 坐下。"));
+            return false;
         }
 
         private bool TryOpenBarPerson(string id)
         {
             if (_barHud == null || S.CurrentPlace != _barPlace) return false;
-            if (S.BartenderAt(_barPlace)?.PersonId == id)
+            bool bartender = S.BartenderAt(_barPlace)?.PersonId == id;
+            if (!bartender && !S.BarPatrons(_barPlace).Any(p => p.PersonId == id)) return false;
+            if (!RequireBarSeat()) return true;
+            if (bartender)
             {
                 OpenPersonDialogue(id, _barPlace);
                 return true;
             }
-            if (!S.BarPatrons(_barPlace).Any(p => p.PersonId == id)) return false;
             _barNames.TryGetValue(id, out var name);
             OpenBarPerson(id, name != null ? (RectTransform)name.transform : null);
             return true;
@@ -377,6 +437,7 @@ namespace PCShopSell.Game.UI
 
         private void OpenBarPerson(string id, RectTransform anchor)
         {
+            if (!_ctrl.BarPlayerSeated) return;
             CloseBarPopup();
             _barSelectedPerson = id;
             _barPopup = Ui.Rect(_barHud, "BarPersonPopup").Fill();
@@ -409,15 +470,17 @@ namespace PCShopSell.Game.UI
             }
             Ui.Label(box, BarName(id), 19).rectTransform.Anchor(0, 1, 1, 1, 12, -35, 10, 5);
             var actions = Ui.Row(box, 44, 6).Anchor(0, 0, 1, 0, 10, 27, 10, -71);
-            Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 18, Ui.ButtonHot), 86, 42);
+            bool teaching = S.BarInviteInProgress;
+            Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 18,
+                teaching ? Ui.ButtonBg : Ui.ButtonHot), 86, 42);
             var blocker = S.BarTreatBlocker(_barPlace, id);
-            _barTreatButton = Ui.Size(Ui.Button(actions, "请喝一杯 · " + GameSession.BarTreatPrice, () =>
+            _barTreatButton = Ui.Size(Ui.Button(actions, GameText.Format("请喝一杯 · {0}", GameSession.BarTreatPrice), () =>
             {
                 if (!S.TreatBarPatron(_barPlace, id, out var reply, out double gain)) return;
                 CloseBarPopup();
                 string badge = $"请喝一杯 −{GameSession.BarTreatPrice} · 熟悉度 +{gain:0.#}" + (gain > 0 ? " ↑" : "");
                 OpenBarDialogue(id, reply, badge);
-            }, 17, Ui.ButtonBg, blocker == null), 0, 42, 1);
+            }, 17, teaching ? Ui.ButtonHot : Ui.ButtonBg, blocker == null), 0, 42, 1);
             _barTreatReason = Ui.Label(box, blocker ?? "", 14, color: Ui.Warn);
             _barTreatReason.rectTransform.Anchor(0, 0, 1, 0, 12, 4, 10, -23);
         }
@@ -434,6 +497,7 @@ namespace PCShopSell.Game.UI
 
         private void OpenBarDialogue(string id, string reply = null, string badge = null)
         {
+            if (!_ctrl.BarPlayerSeated) return;
             var place = _barPlace;
             if (S.CurrentPlace != place || !S.BarPatrons(place).Any(p => p.PersonId == id))
             {
@@ -475,7 +539,7 @@ namespace PCShopSell.Game.UI
         {
             var world = _ctrl.World;
             if (world == null || !world.Places.TryGetValue(_barPlace.Id, out var visual) || visual.VenueInterior == null) return;
-            var bartender = S.BartenderAt(_barPlace);
+            var bartender = seated ? S.BartenderAt(_barPlace) : null;
             var wanted = patrons.Select(p => p.PersonId).ToHashSet();
             if (bartender != null) wanted.Add(bartender.PersonId);
             wanted.Add("");

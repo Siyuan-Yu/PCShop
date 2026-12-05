@@ -127,6 +127,11 @@ namespace PCShopSell.Game.Runtime
             {
                 BuildRegionalGarage(root,p,node,door,vis);return;
             }
+            if (RegionalGarages.ForDealer(p.Id) is RegionalGarage motorRegion && p.Model == "motor_showroom")
+            {
+                BuildRaceDealer(root, vis, motorRegion.Tier, w, d);
+                return;
+            }
             var track=RaceTracks.Get(p.Id,_city);
             if(track!=null)
             {

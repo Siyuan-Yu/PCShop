@@ -12,7 +12,6 @@ namespace PCShopSell.Game
         private GameObject _onsiteScene;
         private Camera _onsiteCamera;
         private RenderTexture _onsiteTexture;
-        private FootballPenaltyView _footballPenaltyView;
         private Transform _onsiteBall,_onsiteTarget,_onsiteDefender,_onsiteCup,_onsitePlayer;
         private FigureMotion _onsiteShooterMotion;
         private GameObject _parkedBasketball;
@@ -27,8 +26,6 @@ namespace PCShopSell.Game
         public void HideOnsiteScene()
         {
             if (_onsiteScene != null) _onsiteScene.SetActive(false);
-            _footballPenaltyView?.Close();
-            _footballPenaltyView = null;
         }
 
         public void TurnOnsiteBasketballView(float yaw, float pitch)
@@ -103,28 +100,11 @@ namespace PCShopSell.Game
             _onsiteTexture.Create();
         }
 
-        public void AimFootballPenalty(Vector2 viewport)
-        {
-            if (_footballPenaltyView != null && _footballPenaltyView.TryAim(viewport, out float x))
-                Session.AimFootballPenalty(x);
-        }
-
-        private void RenderFootballPenalty(OnsitePlayState shot)
-        {
-            if (_footballPenaltyView == null)
-            {
-                if (World == null || Cam == null
-                    || !World.Places.TryGetValue(CityLifeCatalog.PenaltyVenueId, out var venue)) return;
-                EnsureOnsiteTexture();
-                _footballPenaltyView = new FootballPenaltyView(venue, Session, Cam, _onsiteTexture);
-            }
-            _footballPenaltyView.Render(shot, Session.ManualAttemptsLeft > 0, Cam.backgroundColor);
-        }
         private void OnsiteLayer(Transform t){t.gameObject.layer=28;foreach(Transform child in t)OnsiteLayer(child);}
         public void RenderOnsiteScene()
         {
             var s=Session?.CurrentOnsite;if(s==null)return;
-            if (s.IsFootballPenalty) { RenderFootballPenalty(s); return; }
+            if (s.IsFootballDuel) return;
             string key = $"{s.ActivityId}:{s.Number}:{(s.Number == 76 ? s.Subject : 0)}";
             if (_onsiteScene == null || key != _onsiteSceneKey || _onsiteSceneSession != Session)
             {

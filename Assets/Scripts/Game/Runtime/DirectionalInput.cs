@@ -17,5 +17,9 @@ namespace PCShopSell.Game.Runtime
 
         public static float Horizontal => (RightHeld ? 1f : 0f) - (LeftHeld ? 1f : 0f);
         public static Vector2 Held => new Vector2(Horizontal, (UpHeld ? 1f : 0f) - (DownHeld ? 1f : 0f));
+        // Football assigns the letter keys to actions.
+        public static Vector2 ArrowsHeld => new Vector2(
+            (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f),
+            (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f));
     }
 }

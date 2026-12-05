@@ -10,6 +10,7 @@ namespace PCShopSell.Core.Session
     {
         public string OwnerId;
         public long Shares;
+        public long ThisYearDividends;
         public CompanyShareholder Copy() => (CompanyShareholder)MemberwiseClone();
     }
     [Serializable] public sealed class CompanyInvestor
@@ -28,7 +29,7 @@ namespace PCShopSell.Core.Session
         public bool Closed, Passed;
         public CompanyResolution Copy() => (CompanyResolution)MemberwiseClone();
     }
-    [Serializable] public sealed class CompanyGovernance
+    [Serializable] public sealed partial class CompanyGovernance
     {
         public string Ticker, ControllerId, ManagerId, PendingControllerId, PendingManagerId;
         public long TotalShares, CashCents, DailyBudgetCents = 1000000, HandoverAt = -1;
@@ -49,7 +50,9 @@ namespace PCShopSell.Core.Session
             var c=(CompanyGovernance)MemberwiseClone();
             c.Holders=(Holders??Array.Empty<CompanyShareholder>()).Select(x=>x.Copy()).ToArray();
             c.Resolutions=(Resolutions??Array.Empty<CompanyResolution>()).Select(x=>x.Copy()).ToArray();
-            c.RetainedShopIds=(RetainedShopIds??Array.Empty<string>()).ToArray(); return c;
+            c.RetainedShopIds=(RetainedShopIds??Array.Empty<string>()).ToArray();
+            CopyOperationsTo(c);
+            return c;
         }
     }
     public sealed partial class SaveData

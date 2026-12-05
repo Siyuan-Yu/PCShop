@@ -148,8 +148,10 @@ namespace PCShopSell.Game.UI
 
         private void OpenWorkbenchWindow()
         {
+            var session = S;
             _homeWorkbench=OpenWindow("居家工作台",1780,1000,BuildHomeWorkbench,holds:false,onClosed:() =>
             {
+                session.Time.EndWorkbenchFastForward();
                 _homeWorkbench = null;
                 if (_ctrl.InHome && !MainMenuOpen) _ctrl.HomeRoom?.PlayWorkbenchInteraction();
             },scrollContent:false,fullScreen:true);
@@ -171,6 +173,8 @@ namespace PCShopSell.Game.UI
 
         private Text _wbDayTime;
         private RectTransform _wbPage;
+        private RectTransform _wbTimeControls;
+        private const float WorkbenchTimeControlsWidth = 80 + 5 * (56 + 6);
         private bool _wbTodoPrimary;
         private int _wbContactsFilter;
         private string _wbContactSearch = "";
@@ -192,13 +196,19 @@ namespace PCShopSell.Game.UI
                 ? GameText.Amount(S.Ledger.Balance) : null);
             var worth = Ui.Size(WbText(title, "", 20), 0, 36, 1);
             var stress = Ui.Size(WbText(title, "", 16), 125, 36);
-            var pause = Ui.Size(WbControl(title, "继续", () => { S.Time.TogglePause(); w.RefreshContent?.Invoke(); }, "WorkbenchPause", false), 80, 34);
+            _wbTimeControls = Ui.Size(Ui.Row(title, 40, 6), WorkbenchTimeControlsWidth, 40);
+            _wbTimeControls.name = "WorkbenchTimeControls";
+            var pause = Ui.Size(WbControl(_wbTimeControls, "继续", () => { S.Time.TogglePause(); w.RefreshContent?.Invoke(); }, "WorkbenchPause", false), 80, 34);
             var speeds = new System.Collections.Generic.List<(Button button, int speed)>();
-            foreach (int speed in TimeController.Speeds)
+            foreach (int speed in TimeController.Speeds.Append(TimeController.WorkbenchFastSpeed))
             {
-                int chosen = speed;
-                var button = Ui.Size(WbControl(title, TimeController.SpeedLabel(speed), () => { S.Time.SetSpeed(chosen); w.RefreshContent?.Invoke(); }, "WorkbenchSpeed_" + speed, false), 56, 36);
-                speeds.Add((button, chosen));
+                var button = Ui.Size(WbControl(_wbTimeControls, TimeController.SpeedLabel(speed), () =>
+                {
+                    if (speed == TimeController.WorkbenchFastSpeed) S.Time.BeginWorkbenchFastForward();
+                    else S.Time.SetSpeed(speed);
+                    w.RefreshContent?.Invoke();
+                }, "WorkbenchSpeed_" + speed, false), 56, 36);
+                speeds.Add((button, speed));
             }
             w.RefreshContent = () =>
             {
@@ -227,13 +237,18 @@ namespace PCShopSell.Game.UI
                 if (_wbRenderedTab >= 0 && _wbRenderedTab != 2) _wbInvestmentReturnTab = _wbRenderedTab;
                 _wbPage.SetParent(w.Root, false);
                 _wbPage.Fill();
-                var screen = Ui.Rect(_wbPage, "WorkbenchInvestmentScreen").Fill();
+                var screen = Ui.Rect(_wbPage, "WorkbenchInvestmentScreen").Anchor(0, 0, 1, 1, 0, 0, 0, 48);
                 screen.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 BuildEmbeddedStock(w, screen);
+                _wbTimeControls.SetParent(w.Root, false);
+                _wbTimeControls.Anchor(1, 1, 1, 1, -WorkbenchTimeControlsWidth - 16, -44, 16, 4);
+                _wbTimeControls.SetAsLastSibling();
             }
             else
             {
                 if (_wbPage.parent != w.Content) _wbPage.SetParent(w.Content, false);
+                var status = w.Content.Find("WorkbenchStatusBar");
+                if (_wbTimeControls.parent != status) _wbTimeControls.SetParent(status, false);
                 BuildWorkbenchSection(w);
             }
             w.Content.gameObject.SetActive(!showExchange);

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using PCShopSell.Core.Catalog;
@@ -43,7 +43,7 @@ namespace PCShopSell.Tests
             Assert.AreEqual(4, st.GoodsCount(Gifts.Soda));
             Assert.AreEqual(1.0, st.UsedSpace, 1e-6, "一瓶饮料 0.5 千克 = 0.25 格");
             Assert.IsFalse(st.IsEmpty);
-            Assert.IsFalse(st.TryAddGoods(Gifts.Drink, 4), "一箱饮料 3 格，4 箱放不下");
+            Assert.IsFalse(st.TryAddGoods(Gifts.Beer, 40), "一瓶啤酒 0.25 格，剩余 9 格放不下 40 瓶");
             Assert.IsFalse(st.TryAddGoods("no_such_gift", 1));
             Assert.IsTrue(st.TryRemoveGoods(Gifts.Soda, 4));
             Assert.IsTrue(st.IsEmpty);

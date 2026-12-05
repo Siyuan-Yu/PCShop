@@ -48,7 +48,7 @@ namespace PCShopSell.Core.Session
         private static readonly VenueCommunityProfile CinemaCommunity = new(VenueCommunityKind.Cinema,
             "街坊放映场", "电影票与放映场次", "取票处与开场鸣谢", 2000, 12, 140, 16);
         private static readonly VenueCommunityProfile FootballCommunity = new(VenueCommunityKind.Football,
-            "街坊五球点球赛", "器材和点球轮次", "球场签到与比分告示", 2000, 12, 100, 15);
+            "街坊一对一足球赛", "球场与比赛器材", "球场签到与比分告示", 2000, 12, 100, 15);
         private static readonly VenueCommunityProfile GolfCommunity = new(VenueCommunityKind.Golf,
             "近旗挑战", "练习球与球位", "休息区与成绩告示", 3000, 8, 165, 14);
         private static readonly VenueCommunityProfile FitnessCommunity = new(VenueCommunityKind.Fitness,

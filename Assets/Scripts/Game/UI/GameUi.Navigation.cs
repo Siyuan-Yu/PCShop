@@ -133,10 +133,13 @@ namespace PCShopSell.Game.UI
         private Button HelpLink(Transform parent, string title, string text)
         {
             var button = Ui.Size(Ui.Button(parent, GameText.Format("说明 · {0}", GameText.Translate(title)),
-                () => OpenWorkspace("help", title, GameText.Translate(title), 720, 580, w => Para(w.Content, GameText.Translate(text), 18)), 15), -1, 30);
+                () => OpenHelp(title, text), 15), -1, 30);
             button.name = "Help_" + title;
             return button;
         }
+
+        private void OpenHelp(string title, string text) =>
+            OpenWorkspace("help", title, GameText.Translate(title), 720, 580, w => Para(w.Content, GameText.Translate(text), 18));
 
         private static void DraftQuantityHints(Transform parent)
         {

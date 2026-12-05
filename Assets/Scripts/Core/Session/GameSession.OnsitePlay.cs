@@ -217,9 +217,9 @@ namespace PCShopSell.Core.Session
             get
             {
                 var activity = RunningCityActivity;
-                if (!UsesManualVenuePass(activity)) return 0;
+                if (!UsesManualVenuePass(activity) || IsVenueFootball(activity)) return 0;
                 int used = UsedManualAttempts(activity);
-                return Math.Max(0, CityLifeCatalog.ManualPlayAttempts(activity.Duration, CityActivityService(activity)) - used);
+                return Math.Max(0, CityLifeCatalog.ManualPlayAttempts(activity.Duration) - used);
             }
         }
         private int UsedManualAttempts(CityActivity activity) => IsInteractiveFishingActivity(activity)
@@ -236,8 +236,9 @@ namespace PCShopSell.Core.Session
                 return (dishes.Count(dish => HasTastedCooksDish(activity, dish))
                     + dishes.Count(dish => CookTastingReviewIndex(activity, dish) >= 0)) / (2d * CookTastingDishes.Count);
             }
+            if (IsVenueFootball(activity)) return (now - activity.ActualStart) / (double)Math.Max(1, activity.Duration);
             if (UsesManualVenuePass(activity))
-                return UsedManualAttempts(activity) / (double)CityLifeCatalog.ManualPlayAttempts(activity.Duration, CityActivityService(activity));
+                return UsedManualAttempts(activity) / (double)CityLifeCatalog.ManualPlayAttempts(activity.Duration);
 
             var onsite = _onsitePlays.FirstOrDefault(state => state.ActivityId == activity.Id);
             if (onsite != null)
@@ -281,7 +282,7 @@ namespace PCShopSell.Core.Session
         }
         public bool CanFinishOnsiteBasketball => IsOnsiteBasketball(RunningCityActivity) && CanFinishOnsiteSport;
         public bool CanFinishOnsiteSport => IsOnsiteSport(RunningCityActivity) && OnsiteHere
-            && Play is { Phase: not ("charging" or "flight") }
+            && Play is { IsFootballDuel: false, Phase: not ("charging" or "flight") }
             && (IsVenueSport(RunningCityActivity) || OnsiteCompletionReady(RunningCityActivity));
 
         public bool FinishOnsiteBasketball() => CanFinishOnsiteBasketball && FinishOnsiteSport();
@@ -319,7 +320,7 @@ namespace PCShopSell.Core.Session
 
         private bool SettleManualAttempts(CityActivity activity, int attempts)
         {
-            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, CityActivityService(activity));
+            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration);
             int minutes = activity.Duration * Math.Max(0, Math.Min(attempts, total)) / total;
             bool completed = attempts >= total || attempts > 0
                 && (IsVenueSport(activity) || activity.DefinitionId == "fishing");
@@ -468,7 +469,7 @@ namespace PCShopSell.Core.Session
 
         private void StartOnsitePlay(CityActivity a)
         {
-            int n = IsVenueFootball(a) ? OnsitePlayState.FootballPenaltyNumber
+            int n = IsVenueFootball(a) ? OnsitePlayState.FootballDuelNumber
                 : VenueSport(a) switch { "court" => 54, "golf" => 57, _ => OnsiteNumber(a.DefinitionId) };
             if(n==0||_onsitePlays.Any(s=>s.ActivityId==a.Id))return;
             var state=new OnsitePlayState{ActivityId=a.Id,Number=n,TalkMasks=new int[a.Participants.Length],Message="打开现场操作界面，按自己的选择完成活动。"};
@@ -483,13 +484,7 @@ namespace PCShopSell.Core.Session
             if (n == 56) state.Message = "张绍文站到防守位置。选投篮或突破，按住蓄力再松手出球。";
             if (n == 51) state.Message = "夏澄把三杯新饮品摆到吧台上，你可以按喜欢的顺序品尝。";
             if(n==53)state.Message="曾玉朝你招招手，把几只杯子摆到了吧台上。";
-            if (state.IsFootballPenalty)
-            {
-                ResetFootballBall(state);
-                state.DefenderX = -1.1;
-                state.Message = "瞄准球门，按住蓄力，松手射门。";
-            }
-            else SetNextOnsiteTarget(state);
+            if (!state.IsFootballDuel) SetNextOnsiteTarget(state);
             _onsitePlays.Add(state);
         }
         private void SetNextOnsiteTarget(OnsitePlayState s)
@@ -584,7 +579,7 @@ namespace PCShopSell.Core.Session
         public bool MoveOnsiteBasketball(double sideways, double forward)
         {
             var s = Play;
-            if (!OnsiteHere || s == null || s.IsFootballPenalty || s.Number is < 54 or > 56
+            if (!OnsiteHere || s == null || s.Number is < 54 or > 56
                 || s.Phase is "charging" or "flight" || !double.IsFinite(sideways) || !double.IsFinite(forward)) return false;
             double x = Math.Clamp(s.BasketballPlayerX + sideways, -4.6, 4.6);
             double z = Math.Clamp(s.BasketballOriginZ + forward, s.Mode == 1 ? 2 : -3.5, 5.3);
@@ -605,7 +600,6 @@ namespace PCShopSell.Core.Session
         {
             var s = Play;
             if (!OnsiteHere || s == null || s.Phase is "flight" or "charging") return false;
-            if (s.IsFootballPenalty) return BeginFootballCharge(s);
             if (s.Number is < 54 or > 58) return false;
             if (IsVenueSport(RunningCityActivity) ? ManualAttemptsLeft == 0 : s.Round >= (s.Number == 56 ? 5 : 8)) return false;
             SetNextOnsiteTarget(s);s.Phase="charging";s.Power=0;s.Flight=0;s.BallX=s.BallZ=0;
@@ -626,7 +620,6 @@ namespace PCShopSell.Core.Session
         public bool ReleaseOnsiteShot()
         {
             var s=Play;if(!OnsiteHere||s?.Phase!="charging")return false;
-            if (s.IsFootballPenalty) return ReleaseFootballShot(s);
             s.Phase="flight";s.Flight=0;double rad=s.Angle*Math.PI/180;
             double range=s.Number<=56?s.BasketballShotRange*s.Power:new[]{100.0,180,55}[s.Mode]*s.Power*s.Power;
             s.Distance=range;s.LandingX=Math.Sin(rad)*range+s.Wind;s.LandingZ=Math.Cos(rad)*range;s.ShotOriginX=0;
@@ -638,7 +631,6 @@ namespace PCShopSell.Core.Session
         {
             var s = Play;
             if (!OnsiteHere || s == null || seconds <= 0) return;
-            if (s.IsFootballPenalty) { StepFootballPenalty(s, Math.Min(.1, seconds)); return; }
             if (s.Number is < 54 or > 58) return;
             double dt=Math.Min(.1,seconds);s.Time+=dt;s.DefenderX=Math.Sin(s.Time*1.7+s.Round)*2;
             if (s.Phase == "result" && s.Number <= 56 && !s.BasketballDrill && s.LastSportResult != OnsiteSportResult.Unrecorded)
@@ -749,6 +741,7 @@ namespace PCShopSell.Core.Session
         }
         private bool OnsiteCompletionReady(CityActivity a)
         {
+            if (IsVenueFootball(a)) return true;
             if (IsVenueSport(a) && a.Participants.Length > 0)
                 return _onsitePlays.Any(s => s.ActivityId == a.Id && s.Round > 0);
             int n=OnsiteNumber(a.DefinitionId);if(n==0)return true;var s=_onsitePlays.FirstOrDefault(x=>x.ActivityId==a.Id);if(s==null||s.Pending!=null||s.Phase is "charging" or "flight")return false;
@@ -756,11 +749,10 @@ namespace PCShopSell.Core.Session
         }
         private void CompleteOnsitePlay(CityActivity a)
         {
-            var s=_onsitePlays.FirstOrDefault(x=>x.ActivityId==a.Id);if(s==null)return;
+            var s=_onsitePlays.FirstOrDefault(x=>x.ActivityId==a.Id);if(s==null||s.IsFootballDuel)return;
             if (IsVenueSport(a))
             {
-                string summary = s.IsFootballPenalty ? $"射门 {s.Round} 球 · 进球 {s.Success} 球"
-                    : s.IsBasketball ? $"投篮 {s.Round} 次 · 得分 {s.BasketballPoints} 分"
+                string summary = s.IsBasketball ? $"投篮 {s.Round} 次 · 得分 {s.BasketballPoints} 分"
                     : $"击球 {s.Round} 杆 · 命中目标 {s.Success} 次";
                 a.EventSettlementNote = (a.EventSettlementNote ?? "") + "\n" + summary;
                 return;
@@ -804,12 +796,6 @@ namespace PCShopSell.Core.Session
                 activity.Duration = CityLifeCatalog.DrinkTastingMinutes;
             var running = RunningCityActivity;
             if (IsVenueSport(running) || IsOnsiteActivity(running)) StartOnsitePlay(running);
-            if (IsVenueFootball(running) && Play is { Phase: "charging" } penalty)
-            {
-                penalty.Phase = "ready";
-                ResetFootballBall(penalty);
-                penalty.Message = "瞄准球门，按住蓄力，松手射门。";
-            }
             if (IsDrinkTasting(running) && Play is { Pending: "sip" } tasting)
             {
                 // A timed sip in an older save was not yet recorded as tasted.

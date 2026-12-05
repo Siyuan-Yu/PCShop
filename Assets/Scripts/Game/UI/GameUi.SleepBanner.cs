@@ -16,21 +16,17 @@ namespace PCShopSell.Game.UI
         internal void ShowHospitalAdmission(string reason)
         {
             var session = S;
-            OpenWindow("你病倒了", 0, 0, w =>
+            OpenWindow("你病倒了", 740, 440, w =>
             {
                 w.Root.GetComponent<Image>().color = Color.black;
-                var card = Ui.FlatPanel(w.Content, "HospitalAdmission", Ui.FlatWindow).rectTransform;
-                card.Anchor(.19f, .26f, .81f, .74f);
-                Ui.VList(card, 12, 22);
-                Line(card, GameText.Translate("你病倒了"), 29);
-                Para(card, reason, 20);
-                Ui.Size(Ui.Rect(card, "Space"), -1, 0).GetComponent<LayoutElement>().flexibleHeight = 1;
-                Ui.Size(Ui.Button(card, GameText.Translate("接受住院治疗"), () =>
+                w.DialogIllustration = BuildEventCg(w.Content, new EventCgFrame("event_hospital_admission"), 270);
+                Para(w.Content, Ui.EmphasizeReading(reason), 18);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("接受住院治疗"), () =>
                 {
                     if (S == session && session.ConfirmHospitalAdmission()) w.Close();
-                }, 20, Ui.ButtonHot), -1, 48).name = "ConfirmHospitalAdmission";
-            }, closable: false, scrollContent: false, systemWindow: true, showTitleBar: false,
-                fullScreen: true, animateOpen: false);
+                }, 18, Ui.ButtonHot), -1, 44).name = "ConfirmHospitalAdmission";
+            }, closable: false, systemWindow: true, fitContent: true, animateOpen: false);
+            if (!_ctrl.AudioSuspended) SoundFx.Play(Sfx.AmbulanceSiren);
         }
 
         internal void ShowTimeAdvance()
@@ -100,7 +96,7 @@ namespace PCShopSell.Game.UI
         private const int HungerWarningThreshold = 25;
         private const int HungerCriticalThreshold = 10;
 
-        /// <summary>深夜提醒：屏幕正中间一条闪烁的横幅，不挡鼠标、不暂停时间。</summary>
+        /// <summary>在精力耗尽后的清醒倒计时期间显示休息提示。</summary>
         private void BuildSleepBanner(Transform root)
         {
             _sleepBanner = Ui.Panel(root, "SleepBanner", Ui.WarningSurface);
@@ -115,7 +111,7 @@ namespace PCShopSell.Game.UI
         private void UpdateSleepBanner()
         {
             if (_sleepBanner == null) return;
-            bool show = S.EnergyExhausted && S.EnergyAwakeMinutesLeft<=60 && !S.IsGameOver && !_ctrl.Placing;
+            bool show = S.EnergyExhausted && !S.IsGameOver && !_ctrl.Placing;
             _sleepBanner.gameObject.SetActive(show);
             if (!show) return;
             int left = S.EnergyAwakeMinutesLeft;

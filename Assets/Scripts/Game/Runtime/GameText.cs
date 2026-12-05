@@ -42,7 +42,9 @@ namespace PCShopSell.Game.Runtime
                 Load("events", sources);
                 Load("conversation", sources);
                 Load("shop", sources);
+                Load("company", sources);
                 Load("world", sources);
+                Load("maprides", sources);
                 return _bySource = sources;
             }
         }

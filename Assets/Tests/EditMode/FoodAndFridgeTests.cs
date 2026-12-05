@@ -235,7 +235,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void FridgeCapacityAndRetrievalWeightAreCheckedBeforeMovingFood()
+        public void LegacyFridgeIsUnlimitedButRetrievalStillChecksCarryingWeight()
         {
             using (var s = Make(FurnitureCatalog.FridgeSmall))
             {
@@ -243,11 +243,11 @@ namespace PCShopSell.Tests
                 s.Backpack.Food.Packed.Add(Meal("veg", 2));
                 Assert.True(s.MoveFridgeFood("lunch:veg", 1, true));
                 Assert.AreEqual(500, s.HomeFridge.WeightKg);
-                Assert.False(s.MoveFridgeFood("lunch:veg", 1, true));
-                Assert.AreEqual(1, s.Backpack.Lunchboxes);
-                Assert.AreEqual(1000, s.HomeFridge.Lunchboxes);
+                Assert.True(s.MoveFridgeFood("lunch:veg", 1, true));
+                Assert.AreEqual(0, s.Backpack.Lunchboxes);
+                Assert.AreEqual(1001, s.HomeFridge.Lunchboxes);
                 Assert.False(s.MoveFridgeFood("lunch:rice", 999, false));
-                Assert.AreEqual(1000, s.HomeFridge.Lunchboxes);
+                Assert.AreEqual(1001, s.HomeFridge.Lunchboxes);
             }
         }
 
@@ -270,20 +270,22 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void BothFridgeModelsAreAvailableForBothRoomsAndEmployeeProcurement()
+        public void OnlyUnlimitedDoubleDoorFridgeIsAvailableForBothRoomsAndEmployeeProcurement()
         {
-            var tiers = FurnitureCatalog.All.Where(f => f.Role == FurnitureRole.Fridge).OrderBy(f => f.Price.Cents).ToArray();
-            Assert.AreEqual(2, tiers.Length);
-            CollectionAssert.AreEqual(new long[] { 1299, 2799 }, tiers.Select(f => f.Price.Yuan));
-            CollectionAssert.AreEqual(new double[] { 500, double.PositiveInfinity }, tiers.Select(f => f.FridgeCapacityKg));
+            var fridge = FurnitureCatalog.All.Single(f => f.Role == FurnitureRole.Fridge);
+            Assert.AreEqual(FurnitureCatalog.Fridge, fridge.Id);
+            Assert.AreEqual(2799, fridge.Price.Yuan);
+            Assert.AreEqual(double.PositiveInfinity, fridge.FridgeCapacityKg);
+            Assert.AreSame(fridge, FurnitureCatalog.Get(FurnitureCatalog.FridgeSmall));
+            Assert.True(FurnitureCatalog.Purchasable(false).Contains(fridge));
+            Assert.True(FurnitureCatalog.Purchasable(true).Contains(fridge));
+            StringAssert.Contains("容量不限", fridge.Description);
             using (var s = Make())
-                foreach (var tier in tiers)
-                {
-                    Assert.True(FurnitureCatalog.Purchasable(false).Contains(tier));
-                    Assert.True(FurnitureCatalog.Purchasable(true).Contains(tier));
-                    Assert.True(s.EmployeePurchaseCatalog().Any(o => o.Id == tier.Id));
-                    StringAssert.Contains(tier.Id == FurnitureCatalog.FridgeSmall ? "容量 500 千克" : "容量不限", tier.Description);
-                }
+            {
+                var catalog = s.EmployeePurchaseCatalog();
+                Assert.True(catalog.Any(o => o.Id == fridge.Id));
+                Assert.False(catalog.Any(o => o.Id == FurnitureCatalog.FridgeSmall));
+            }
         }
 
         [TestCase("fridge_side")]
@@ -301,15 +303,20 @@ namespace PCShopSell.Tests
                     s.HomeFridge.Food.Packed.Add(Meal("rice", 1200)); // 600 kg.
                     int big = s.HomeLayout.ToList().FindIndex(p => p.Id == FurnitureCatalog.Fridge);
                     Assert.GreaterOrEqual(big, 0);
-                    Assert.False(s.StoreFurniture(false, big));
+                    Assert.True(s.StoreFurniture(false, big));
                     int small = s.HomeLayout.ToList().FindIndex(p => p.Id == FurnitureCatalog.FridgeSmall);
-                    Assert.True(s.StoreFurniture(false, small));
+                    Assert.GreaterOrEqual(small, 0);
+                    Assert.False(s.StoreFurniture(false, small));
                     Assert.AreEqual(double.PositiveInfinity, s.CurrentFridgeLimitKg);
                     Assert.AreEqual(1200, s.HomeFridge.Lunchboxes);
                     using (var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
                     {
                         Assert.AreEqual(double.PositiveInfinity, loaded.CurrentFridgeLimitKg);
                         Assert.AreEqual(1200, loaded.HomeFridge.Lunchboxes);
+                        var placed = loaded.HomeLayout.Single(p => p.Id == FurnitureCatalog.FridgeSmall);
+                        var footprint = RoomPlanner.Footprint(loaded.ResidenceRoom, FurnitureCatalog.GetPlaced(placed.Id), placed);
+                        Assert.AreEqual(.55, footprint.MaxX - footprint.MinX, 1e-6);
+                        Assert.AreEqual(.60, footprint.MaxZ - footprint.MinZ, 1e-6);
                     }
                 }
             }
@@ -335,17 +342,5 @@ namespace PCShopSell.Tests
             }
         }
 
-        [TestCase(FurnitureCatalog.FridgeSmall, 1)]
-        [TestCase(FurnitureCatalog.FridgeFamily, 2)]
-        public void FridgeModelsHaveDifferentDoorLayouts(string id, int doors)
-        {
-            var parent = new GameObject("FridgeModelTest");
-            try
-            {
-                var model = PCShopSell.Game.Runtime.FurnitureVisuals.Build(parent.transform, FurnitureCatalog.Get(id), false);
-                Assert.AreEqual(doors, model.GetComponentsInChildren<Transform>().Count(t => t.name.StartsWith("FridgeDoor_")));
-            }
-            finally { Object.DestroyImmediate(parent); }
-        }
     }
 }

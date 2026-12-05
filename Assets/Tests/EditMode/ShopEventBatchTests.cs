@@ -68,13 +68,35 @@ namespace PCShopSell.Tests
             loaded.AdvanceClock(2); Assert.AreEqual(1, loaded.Ledger.Entries.Count(e => e.Category == "物流赔付"));
             Assert.AreEqual(0, loaded.MainShop.Sim.Stock.CountAll(PartCatalog.Get("ram0")));
         }
-        [Test] public void CatIsATemporarySavedVisitorWithoutInstantCharmOrReputation()
+        [TestCase(0, 5, 60, ShopCatResponse.Water)]
+        [TestCase(1, 0, 20, ShopCatResponse.GuideAway)]
+        [TestCase(2, 0, 40, ShopCatResponse.Observe)]
+        public void CatWaitsOutsideAndTheResponseSurvivesSave(int choice, int spent, int remaining, ShopCatResponse response)
         {
-            using var s = Make(); int charm = s.Player.Charm; double rep = s.MainShop.Sim.ShopReputation;
-            At(s, null); s.RaiseEvent("shop_cat_visitor"); Assert.IsNull(s.PendingEvent); At(s, s.MainShop.Place.Id);
-            Resolve(s, "shop_cat_visitor", 0); Assert.NotNull(s.EventCat); Assert.IsTrue(s.EventCat.Water);
-            Assert.AreEqual(charm, s.Player.Charm); Assert.AreEqual(rep, s.MainShop.Sim.ShopReputation);
-            using var loaded = Reload(s); Assert.IsTrue(loaded.EventCat.Water); AtTime(loaded, loaded.EventCat.Until); loaded.AdvanceClock(1); Assert.IsNull(loaded.EventCat);
+            using var s = Make();
+            s.RaiseEvent("shop_cat_visitor");
+            Assert.IsTrue(s.ShopCatAwaitingChoice);
+            Assert.IsNull(s.PendingEvent);
+            Assert.IsFalse(s.OpenShopCatVisit(), "需要出门才能互动");
+
+            using var atShop = Reload(s);
+            atShop.Leave();
+            double mood = atShop.Player.Mood;
+            long start = atShop.Clock.Now.TotalMinutes;
+            Assert.IsTrue(atShop.OpenShopCatVisit());
+            Assert.That(atShop.PendingEvent.Choices.All(option => option.OutcomePreview != null), Is.True);
+            Assert.IsTrue(atShop.ResolveEvent(choice));
+            Assert.AreEqual(start + spent, atShop.Clock.Now.TotalMinutes);
+            Assert.AreEqual(start + spent + remaining, atShop.EventCat.Until);
+            Assert.AreEqual(mood + (choice == 0 ? 3 : 0), atShop.Player.Mood);
+            Assert.IsFalse(atShop.OpenShopCatVisit());
+
+            using var loaded = Reload(atShop);
+            Assert.AreEqual(response, loaded.EventCat.Response);
+            Assert.AreEqual(choice == 0, loaded.EventCat.Water);
+            AtTime(loaded, loaded.EventCat.Until - 1);
+            loaded.AdvanceClock(1);
+            Assert.IsNull(loaded.EventCat);
         }
         [TestCase(false)] [TestCase(true)]
         public void SampleIsALoanUntilActualBuyoutAndMayOnlyBeReturnedOrPurchasedOnce(bool buy)

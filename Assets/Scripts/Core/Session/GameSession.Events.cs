@@ -71,6 +71,7 @@ namespace PCShopSell.Core.Session
     {
         public string Text;
         public FormattableString TextTemplate;
+        public FormattableString OutcomePreview;
         public (string Key, string Label)? Selection;
         public (string Payment, long Start, int Minutes, Money Price, bool AskHost, string Note)? Appointment;
         public (PartDef Part, OwnedShop Destination, int MaxQuantity)? OnlinePurchase;
@@ -83,7 +84,7 @@ namespace PCShopSell.Core.Session
         public string DisabledReason;
         public FormattableString DisabledReasonTemplate;
 
-        /// <summary>只展示详情，返回后仍可选择当前事件的其他选项。</summary>
+        /// <summary>查看详情无需结算事件。</summary>
         public string Details;
         public FormattableString DetailsTemplate;
 
@@ -206,8 +207,7 @@ namespace PCShopSell.Core.Session
                 bool invitation = EventCatalog.IsIncomingInvitation(def);
                 if (invitationOnly && !invitation) return;
                 if (invitation && IncomingInvitations == InvitationMode.DoNotDisturb) return;
-                Raise(def, today, district);
-                if (PendingEvent != null && !invitationOnly) _randomEventDays.Add(day);
+                if (Raise(def, today, district) && !invitationOnly) _randomEventDays.Add(day);
                 return;
             }
         }
@@ -259,9 +259,9 @@ namespace PCShopSell.Core.Session
             Raise(def, Clock.Today);
         }
 
-        private void Raise(EventDef def, GameDate today, int? district = null)
+        private bool Raise(EventDef def, GameDate today, int? district = null)
         {
-            if (CityActivityExclusive) return;
+            if (CityActivityExclusive) return false;
             def = def.Id switch
             {
                 "inspection" => BindInspection(def),
@@ -323,7 +323,6 @@ namespace PCShopSell.Core.Session
                 "shop_bulk_order" => BindCommunityBulkOrder(def),
                 "shop_lost_delivery" => BindShopBatch(def, 81),
                 "shop_price_war_leaflet" => BindShopBatch(def, 82, district),
-                "shop_cat_visitor" => BindShopBatch(def, 83),
                 "shop_supplier_gift" => BindShopBatch(def, 84),
                 "shop_neighbor_help" => BindShopBatch(def, 85),
                 "shop_complaint_online" => BindShopBatch(def, 86),
@@ -372,12 +371,20 @@ namespace PCShopSell.Core.Session
                 "life_festival_lantern" => BindNeighborhood(def, 124),
                 _ => def,
             };
-            if (def == null) return;
+            if (def == null) return false;
+            if (def.Id == ShopCatEventId)
+            {
+                if (!SpawnShopCatVisit()) return false;
+                _eventLastDay[def.Id] = today.TotalDays;
+                _eventCount[def.Id] = EventCountOf(def.Id) + 1;
+                return true;
+            }
             def.Cg = ShopIllustration(def.IllustrationShop, def.Cg ?? VisitEventIllustration(def.Id));
             PendingEvent = def;
             _eventLastDay[def.Id] = today.TotalDays;
             _eventCount[def.Id] = EventCountOf(def.Id) + 1;
             EventRaised?.Invoke(def);
+            return PendingEvent != null;
         }
 
         private const string LeisureInvitationId = "established-shop-leisure-invitation";
@@ -593,7 +600,6 @@ namespace PCShopSell.Core.Session
             "act_comic_shenxiao" => new EventCgFrame("event_model_expo", personId: "story_shenxiao"),
             "shop_bulk_order" or "shop_student_discount" => new EventCgFrame("students", EventCgProp.Boxes),
             "shop_lost_delivery" => new EventCgFrame("regulars_visit", EventCgProp.Boxes),
-            "shop_cat_visitor" => new EventCgFrame("regulars_visit", EventCgProp.StrayCat),
             "shop_supplier_gift" => new EventCgFrame("event_electronics_market", EventCgProp.Boxes, Npcs.Zhou),
             "shop_neighbor_help" => new EventCgFrame("event_shop_phone", personId: Npcs.Jie),
             "shop_window_dressing" => new EventCgFrame("regulars", EventCgProp.Boxes),
@@ -745,7 +751,7 @@ namespace PCShopSell.Core.Session
                     return VisualResult("未争取到宽限，罚款 ¥500，门店口碑 −2。", "inspection", EventCgProp.Fine, caption: "罚款 ¥500 · 口碑 −2");
                 }));
             inspection.BodyTemplate = body;
-            inspection.Choices[1].TextTemplate = $"争取 7 天宽限 · 看魅力（当前魅力 {EffectiveCharm:0.#}）";
+            inspection.Choices[1].TextTemplate = $"争取 7 天宽限 · 魅力判定（{EffectiveCharm:0.#}）";
             return inspection;
         }
 
@@ -920,9 +926,12 @@ namespace PCShopSell.Core.Session
             var choices = new List<EventChoice>();
             if (hospital != null)
             {
-                FormattableString visit = $"前往{hospital.Name} · 门诊 {OutpatientFee}";
+                FormattableString visit = $"前往{hospital.Name} · 到院看诊付 {OutpatientFee}";
                 var choice = Choose(visit.ToString(), s =>
-                    s.BeginCityTravel(hospital.Id) ? null : $"可以稍后从地图前往{hospital.Name}。");
+                {
+                    s.BeginOutpatientVisit(hospital);
+                    return null;
+                });
                 choice.TextTemplate = visit;
                 choices.Add(choice);
             }
@@ -930,9 +939,10 @@ namespace PCShopSell.Core.Session
             var medication = Choose(purchase.ToString(), s =>
             {
                 if (!s.Ledger.TryDebit(s.Clock.Today, "医疗", medicine, "感冒药")) return "现金不足。";
+                s.Player.Health -= IllnessMedicineHealthLoss;
                 s.Player.Energy -= 5;
                 s._fluIllUntil = Math.Min(s._fluIllUntil, s.Clock.Now.TotalMinutes + 1440);
-                return "吃过药，身体稳住了。精力 −5。";
+                return "吃药后症状缓和，身体仍然虚弱。健康 −5，精力 −5。";
             }, s => s.Ledger.CanAfford(medicine), "现金不足");
             medication.TextTemplate = purchase;
             choices.Add(medication);
@@ -948,7 +958,7 @@ namespace PCShopSell.Core.Session
                 }
                 return "你继续忙，头还是昏沉。健康 −10，精力 −10。";
             }));
-            return EventScene(template, "你觉得头沉、嗓子疼。可以去医院看诊，也可以先吃点药。", choices.ToArray());
+            return EventScene(template, "你觉得头沉、嗓子疼。到医院后可付费看诊，也可以先吃药缓解症状。", choices.ToArray());
         }
 
         internal bool CanOfferShopIntroduction(string personId) =>
@@ -1098,7 +1108,7 @@ namespace PCShopSell.Core.Session
             if (canSchedule && EventActivityIsLocal("dinner", district))
                 choices.Add(Choose("约饭，当面再谈", s => s.ScheduleLegacyCityMeeting(Npcs.Landlady, "dinner",
                     $"legacy-rent-talk:{shop.Place.Id}:{lease.SignedDay}:{s.Clock.Today.TotalDays}")));
-            choices.Add(ChooseFormatted($"讨价还价 · 看魅力、与房东的交情（当前魅力 {EffectiveCharm:0.#}、与房东的交情 {Relation(Npcs.Landlady):0.#}）",
+            choices.Add(ChooseFormatted($"协商租金 · 判定因素（魅力 {EffectiveCharm:0.#}、与房东的交情 {Relation(Npcs.Landlady):0.#}）",
                 s => Resolve(s, true)));
             choices.Add(Choose("接受新周租", s => Resolve(s, false)));
             FormattableString body = $"李秀兰想调整{ShopTitle(shop)}的租金。\n现周租 {before}，拟调整为 {proposed}，从{new GameDate(NextShopRentDay(shop))}起缴。";
@@ -1850,7 +1860,7 @@ namespace PCShopSell.Core.Session
             {
                 var choice=original;
                 FormattableString response = choice.Text == "公开回应"
-                    ? (FormattableString)$"公开回应 · 看魅力、智力（当前魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）" : null;
+                    ? (FormattableString)$"公开回应 · 判定因素（魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）" : null;
                 bound.Choices.Add(new EventChoice{Text=response?.ToString() ?? choice.Text,TextTemplate=response,DisabledReason=choice.DisabledReason,
                     Enabled=session=>
                     {
@@ -1874,12 +1884,12 @@ namespace PCShopSell.Core.Session
         {
             string label = definition.Choices[index];
             if (definition.Id == "social_49" && index > 0)
-                return PresentText(render, (FormattableString)$"{label} · 看智力（当前智力 {Player.Intelligence:0.#}）");
+                return PresentText(render, (FormattableString)$"{label} · 智力判定（{Player.Intelligence:0.#}）");
             if ((definition.Id == "social_69" && index == 5) || (definition.Id == "social_70" && index == 3))
             {
                 string person = OutdoorPeople[(definition.Id == "social_69" ? 69 : 70) - 61];
                 return PresentText(render,
-                    (FormattableString)$"{label} · 看智力、交情（当前智力 {Player.Intelligence:0.#}、交情 {Relation(person):0.#}）");
+                    (FormattableString)$"{label} · 判定因素（智力 {Player.Intelligence:0.#}、交情 {Relation(person):0.#}）");
             }
             return PresentText(render, label);
         }

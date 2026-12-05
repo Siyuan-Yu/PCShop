@@ -113,7 +113,8 @@ namespace PCShopSell.Core.Session
                 "shop_wrong_change" => ChangeDiscrepancyReceipt(CurrentPlace, requireCurrentShop: true) != null,
                 "shop_bulk_order" => AtShop(FindReferralShop(10)),
                 "shop_student_discount" => AtShop(FindReferralShop(1)),
-                "shop_cat_visitor" or "shop_window_dressing" or "shop_inventory_audit" or "shop_summer_heat" or "life_roof_leak"
+                ShopCatEventId => AtShopFront(ShopBatchShop()),
+                "shop_window_dressing" or "shop_inventory_audit" or "shop_summer_heat" or "life_roof_leak"
                     => AtShop(ShopBatchShop()),
                 "shop_delivery_boy" => AtShopFront(ShopBatchShop()),
                 "shop_old_customer_return" => AtShop(ReceiptShop(ReturnReceipt())),

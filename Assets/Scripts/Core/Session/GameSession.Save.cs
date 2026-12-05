@@ -4,6 +4,7 @@ using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Market;
 using PCShopSell.Core.Shop;
@@ -188,6 +189,7 @@ namespace PCShopSell.Core.Session
                 gameOverReason = GameOverReason,
             };
             SaveGrowth(d);
+            SaveHonorFurniture(d);
             d.appLoans = _appLoans.Select(l => l.Copy()).ToArray();
             d.bankDepositCents = _bankDepositCents; d.bankInterestCents = _bankInterestCents; d.bankFraction = _bankFraction;
             d.negativeCashBankReminderDayNumber = _lastNegativeCashBankReminderDayNumber;
@@ -217,12 +219,104 @@ namespace PCShopSell.Core.Session
             {
                 MigrateWeightUnits(d);
                 MigrateFoodShelfLife(d);
+                MigrateRetailBeverages(d);
                 ulong rng = ulong.Parse(d.rngState ?? "1", System.Globalization.CultureInfo.InvariantCulture);
                 var s = new GameSession(city, rng, Money.Zero, GameTimestamp.From(new GameDate(d.day), d.minute), false, !d.noPhone) { Workshop = profile };
                 using (RuntimePerformanceProbe.Measure("Load.Restore")) s.Restore(d, rng);
                 return s;
             }
             finally { WorkshopContent.Activate(previous); }
+        }
+
+        private static void MigrateRetailBeverages(SaveData data)
+        {
+            static void Line(ref string id, ref int count)
+            {
+                var replacement = Gifts.RetailSaveReplacement(id);
+                if (replacement.id == id) return;
+                id = replacement.id;
+                count = (int)Math.Clamp((long)count * replacement.units, 0, int.MaxValue);
+            }
+
+            static void Lines(string[] ids, int[] counts)
+            {
+                if (ids == null || counts == null) return;
+                for (int i = 0; i < Math.Min(ids.Length, counts.Length); i++)
+                    Line(ref ids[i], ref counts[i]);
+            }
+
+            static void Storage(SaveStorage storage)
+            {
+                if (storage != null) Lines(storage.giftIds, storage.giftCounts);
+            }
+
+            static void InTransit(PurchaseLine[] items)
+            {
+                foreach (var item in items ?? Array.Empty<PurchaseLine>())
+                    if (item?.Kind == PurchaseGoodsKind.Gift) Line(ref item.PartId, ref item.Count);
+            }
+
+            Lines(data.shopGoodsIds, data.shopGoodsCounts);
+            foreach (var shop in data.extraShops ?? Array.Empty<SaveShop>())
+            {
+                if (shop == null) continue;
+                Lines(shop.goodsIds, shop.goodsCounts);
+                Storage(shop.locker);
+                Storage(shop.temp);
+                Storage(shop.fridge);
+            }
+
+            if (data.home is SaveHome home)
+            {
+                Lines(home.giftIds, home.giftCounts);
+                Lines(home.boxGiftIds, home.boxGiftCounts);
+                Storage(home.homeFridge);
+                Storage(home.mainShopFridge);
+                Storage(home.shopLocker);
+                Storage(home.homeTemp);
+                Storage(home.shopTemp);
+                foreach (var residence in home.residentialFreight ?? Array.Empty<SaveResidentialFreight>())
+                {
+                    Storage(residence?.storage);
+                    Storage(residence?.fridge);
+                }
+                foreach (var parcel in home.parcels ?? Array.Empty<SaveParcel>())
+                    if (parcel != null && (ParcelKind)parcel.kind == ParcelKind.Gift) Line(ref parcel.id, ref parcel.count);
+                foreach (var courier in home.couriers ?? Array.Empty<SaveCourier>())
+                {
+                    if (courier?.kinds == null || courier.ids == null || courier.counts == null) continue;
+                    int length = Math.Min(courier.kinds.Length, Math.Min(courier.ids.Length, courier.counts.Length));
+                    for (int i = 0; i < length; i++)
+                        if ((CourierItemKind)courier.kinds[i] is CourierItemKind.Gift or CourierItemKind.Goods)
+                            Line(ref courier.ids[i], ref courier.counts[i]);
+                }
+            }
+
+            foreach (var trip in data.employeeTrips ?? Array.Empty<EmployeePurchaseTrip>())
+                if (trip is { Delivered: false })
+                {
+                    InTransit(trip.Items);
+                    InTransit(trip.RemainingItems);
+                }
+
+            foreach (var policy in data.cityProcurementPolicies ?? Array.Empty<ProcurementPolicy>())
+                if (policy?.Kind == PurchaseGoodsKind.Gift)
+                {
+                    var replacement = Gifts.RetailSaveReplacement(policy.ProductId);
+                    policy.ProductId = replacement.id;
+                }
+            foreach (var claim in data.cityProcurementClaims ?? Array.Empty<ProcurementClaim>())
+                if (claim?.Kind == PurchaseGoodsKind.Gift) Line(ref claim.ProductId, ref claim.Count);
+            foreach (var order in data.cityProcurementOrders ?? Array.Empty<ProcurementOrderRecord>())
+                InTransit(order?.Lines);
+        }
+
+        private static EmployeePurchasePlan RestoreEmployeePurchasePlan(EmployeePurchasePlan saved)
+        {
+            var plan = saved?.Copy() ?? new EmployeePurchasePlan();
+            foreach (var item in plan.Items)
+                if (item.Kind == PurchaseGoodsKind.Gift) item.PartId = Gifts.RetailSaveReplacement(item.PartId).id;
+            return plan;
         }
 
         private void Restore(SaveData d, ulong rng)
@@ -326,7 +420,6 @@ namespace PCShopSell.Core.Session
             foreach (SaveBargain b in d.bargains ?? Array.Empty<SaveBargain>()) _bargains[b.stall] = (b.day, b.bonus);
 
             Employee = d.hasEmployee && d.employee != null ? FromSave(d.employee) : null;
-            if (Employee != null) PlayerShop.Settings.EmployeeCheckoutMinutes = EmployeeCheckoutCycleMinutes(Employee) - 1;
             Assembler = !d.hasAssembler || d.assembler == null ? null : FromSave(d.assembler);
             _focus.Buyer = d.hasBuyer && d.buyer != null ? FromSave(d.buyer) : null;
             _focus.Salesperson = d.hasSalesperson && d.salesperson != null ? FromSave(d.salesperson) : null;
@@ -359,6 +452,7 @@ namespace PCShopSell.Core.Session
             IsGameOver = d.gameOver;
             GameOverReason = d.gameOverReason;
             RestoreGrowth(d);
+            RestoreHonorFurniture(d);
             LoadCityClothing(d);
             RestorePlayerWork(d.playerWork);
             Flags.Remove("employee:trained");
@@ -502,7 +596,7 @@ namespace PCShopSell.Core.Session
             TransferRole = e.hasTransferRole ? e.transferRole : -1,
             AssemblyMinutes = e.hasWorkSkills ? Math.Max(45, e.assemblyMinutes) : 90,
             PurchaseMinutes = e.hasWorkSkills ? Math.Max(1, e.purchaseMinutes) : 2,
-            PurchasePlan = e.purchasePlan?.Copy() ?? new EmployeePurchasePlan(), LastPurchaseNote = e.lastPurchaseNote,
+            PurchasePlan = RestoreEmployeePurchasePlan(e.purchasePlan), LastPurchaseNote = e.lastPurchaseNote,
             Name = e.name, DailyWageYuan = e.wage, CheckoutMinutes = e.checkoutMinutes, Description = e.description,
             Schedule = e.hasSchedule ? e.schedule?.Copy() ?? new EmployeeSchedule() : new EmployeeSchedule(),
             ShiftStart = e.shiftStart>=0&&e.shiftStart<1440&&e.shiftEnd>=0&&e.shiftEnd<1440&&e.shiftStart!=e.shiftEnd ? e.shiftStart : DutyStartMinute,

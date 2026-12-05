@@ -15,7 +15,7 @@ namespace PCShopSell.Core.Inventory
         public long Price,ReferencePrice;
         public long ListedAt;
     }
-    /// <summary>货架能摆的一种货：6 类配件，或一组杂货（烟、酒、饮料、点心、水果）。</summary>
+    /// <summary>货架能摆的一种货，包括配件或一组同类杂货。</summary>
     public sealed class ShelfKind
     {
         public string Id { get; }
@@ -59,8 +59,7 @@ namespace PCShopSell.Core.Inventory
             new ShelfKind("powercase", "电源机箱", PartCategory.PowerCase),
             new ShelfKind("motherboard", "主板", PartCategory.Motherboard),
             new ShelfKind("smoke", "烟", Gifts.Cig, Gifts.CigHi),
-            new ShelfKind("liquor", "酒", Gifts.Wine, Gifts.Baijiu),
-            new ShelfKind("drink", "饮料", Gifts.Drink, Gifts.Soda),
+            new ShelfKind("drink", "饮料", Gifts.Soda, Gifts.Beer),
             new ShelfKind("snack", "点心", Gifts.Snack),
             new ShelfKind("fruit", "水果", Gifts.Fruit),
             new ShelfKind("secondhand", "二手转售品", Array.Empty<string>()),

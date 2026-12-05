@@ -39,7 +39,7 @@ namespace PCShopSell.Core.Session
             .Select(category => (category.ToString(), PartCatalog.CategoryName(category)))
             .Concat(new[]
             {
-                (FarmBusiness, "米与食材"), (Gifts.TobaccoBusiness, "烟酒饮料与礼品"), ("furniture", "家具与货架"),
+                (FarmBusiness, "米与食材"), (Gifts.TobaccoBusiness, "烟、饮料与礼品"), ("furniture", "家具与货架"),
                 (FastFoodBusiness, "快餐"), ("vehicles", "载具"), ("smartphone", "智能手机"), (ClothingProducts.Business, "服装"),
                 ("home-price", "住宅售价"), ("home-rent", "住宅周租"), ("shop-price", "商铺售价"), ("shop-rent", "商铺周租")
             }).ToArray();
@@ -119,7 +119,7 @@ namespace PCShopSell.Core.Session
             prices.Add(Gifts.All.Where(g => g.SoldAt == FarmBusiness
                 && (g.IngredientId == null || !FishingCatalog.HasCatchBonus(g.IngredientId))).Average(WholesaleQuote));
             prices.Add(Gifts.All.Where(g => g.SoldAt == Gifts.TobaccoBusiness).Average(g => (double)CityGoodsRetailPrice(g).Cents));
-            prices.Add(FurnitureCatalog.All.Where(f => !f.Starter).Average(f => (double)f.Price.Cents));
+            prices.Add(FurnitureCatalog.All.Where(f => !f.Starter && !f.Honor).Average(f => (double)f.Price.Cents));
             prices.Add(FastFoodMenu.Average(f => (double)f.Price.Cents));
             prices.Add(Vehicles.All.Where(v => v.Purchasable).Average(v => (double)v.Price.Cents));
             prices.Add(PhonePrice.Cents);

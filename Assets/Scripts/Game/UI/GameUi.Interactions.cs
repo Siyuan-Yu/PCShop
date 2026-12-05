@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Session;
+using PCShopSell.Core.Shop;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -124,7 +125,7 @@ namespace PCShopSell.Game.UI
             OpenWindow("聘用与工作安排 · " + candidate.Name, 1040, height, w =>
             {
                 var work = w.Content;
-                BuildEmployeeWorkHeader(work, candidate);
+                BuildEmployeeWorkHeader(work, candidate, selected);
                 Line(work, S.CandidateWaitText(candidate), 17, Ui.Warn);
                 var shop = S.ShopAt(shopId);
                 var guidedRoles = guided ? S.MissingOpeningStaffRoles(hiringShop)
@@ -232,11 +233,12 @@ namespace PCShopSell.Game.UI
             return Ui.Row(footer, 48, 8);
         }
 
-        private void BuildEmployeeWorkHeader(Transform parent, Employee employee)
+        private void BuildEmployeeWorkHeader(Transform parent, Employee employee, EmployeeRole? role)
         {
             var header = PersonSummary(parent, S.PersonIdOf(employee), GameText.Translate(employee.Name), GameText.Format("日薪 {0}", employee.DailyWage));
-            Ui.Size(BuildWorkAttributeRow(header,
-                (employee.Intelligence, GameSession.EmployeeCharm(employee), employee.Dexterity, employee.Stamina)), 600, 48);
+            if (role != EmployeeRole.Cashier)
+                Ui.Size(BuildWorkAttributeRow(header,
+                    (employee.Intelligence, GameSession.EmployeeCharm(employee), employee.Dexterity, employee.Stamina)), 600, 48);
         }
 
         private void BuildEmployeeDestinationChoices(Transform parent, EmployeeRole role, string selected, Action<string> select,
@@ -303,7 +305,7 @@ namespace PCShopSell.Game.UI
                 EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) =>
                     (GameText.Translate("接待到场顾客"), GameText.Translate("<b>出勤</b> · 按排班到岗")),
                 EmployeeRole.Cashier =>
-                    (GameText.Translate("给顾客结账"), Dexterity("越高，结账越快")),
+                    (GameText.Translate("给顾客结账"), null),
                 EmployeeRole.Assembler =>
                     (GameText.Translate("组装订单电脑"),
                         GameText.Format("<b>动手能力 {0} · 智力 {1}</b>\n提高装机速度和普通整机售价\n<b>已装 {2} 台</b> · 经验缩短装机时间", employee.Dexterity, employee.Intelligence, employee.BuildsCompleted)),
@@ -332,7 +334,7 @@ namespace PCShopSell.Game.UI
         private string EmployeeRoleEffect(Employee employee, EmployeeRole role, OwnedShop shop) => role switch
         {
             EmployeeRole.Cashier when S.IsDedicatedVenue(shop?.Place) => GameText.Translate("到岗值守，维持场馆营业"),
-            EmployeeRole.Cashier => GameText.Format("收银 {0} 分钟 / 单", GameSession.EmployeeCheckoutCycleMinutes(employee)),
+            EmployeeRole.Cashier => GameText.Format("收银 {0} 分钟 / 单", ShopSimulation.EmployeeCheckoutCycleMinutes),
             EmployeeRole.Assembler => GameText.Format("装机 {0} 分钟 / 台 · 普通订单整机售价 +{1:0.#%}",
                 GameSession.AssemblyMinutesOf(employee), GameSession.AssemblyPriceBonus(employee)),
             EmployeeRole.Buyer => GameText.Format("进货价优惠 {0:0.#%}", GameSession.EmployeePurchaseDiscount(employee)),

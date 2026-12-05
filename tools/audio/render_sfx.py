@@ -11,6 +11,7 @@
 
 运行：python tools/audio/render_sfx.py   需要 NumPy、SciPy
 仅更新清单与代码：python tools/audio/render_sfx.py --catalog-only
+仅重新渲染环境声：python tools/audio/render_sfx.py --ambience-only
 """
 from pathlib import Path
 import argparse
@@ -448,6 +449,18 @@ def s_popupalert():
     for i, f in enumerate((587, 784, 988)):
         place(c, bell(f, .5, 7), i * .09)
     return room(c, .12, .3)
+
+
+def s_ambulance_siren():
+    duration = 2.35
+    t = T(duration)
+    two_tone = np.tanh(3.8 * np.cos(2 * np.pi * 1.95 * t))
+    approach = 1.0 - .055 * np.tanh((t - 1.27) / .26)
+    frequency = (748 + 156 * two_tone) * approach
+    phase = 2 * np.pi * np.cumsum(frequency) / SR
+    attack = np.sin(np.pi / 2 * np.clip(t / .25, 0, 1)) ** 2
+    release = np.sin(np.pi / 2 * np.clip((duration - t) / .55, 0, 1)) ** 2
+    return attack * release * (np.sin(phase) + .24 * np.sin(2 * phase) + .08 * np.sin(3 * phase))
 
 
 def s_daysettle():
@@ -968,10 +981,6 @@ def amb_base(d, fn, xf=2.0):
     return loopify(x, d, xf)
 
 
-def brown(d, fc=400):
-    return lp(noise(d), fc, 2)
-
-
 def slow_mod(d, rate, depth, seed):
     r = np.random.default_rng(seed)
     n = int(d * SR)
@@ -991,22 +1000,18 @@ def a_rain(d):
 
 def a_street(d):
     r = np.random.default_rng(23)
-    x = brown(d, 220) * 1.4 * slow_mod(d, .5, .25, 24)
-    x += bp(noise(d), 500, 2500) * .035 * slow_mod(d, .8, .5, 25)
-    pas = canvas(d)
+    x = bp(noise(d), 500, 1800) * .014
     for _ in range(int(d / 6)):
         at = r.uniform(0, d - 3)
-        dur = r.uniform(2, 3.2)
+        dur = r.uniform(1.4, 2.6)
         tt = T(dur)
-        car = (bp(noise(dur), 150, 900) * np.sin(np.pi * tt / dur) ** 2) * .5
-        place(pas, car, at, r.uniform(.5, .9))
-    return x * .5 + pas * .25
+        car = bp(noise(dur), 490, 1800) * np.sin(np.pi * tt / dur) ** 2
+        place(x, car, at, r.uniform(.04, .075))
+    return x
 
 
 def a_shop(d):
-    t = T(d)
-    hum = (np.sin(2 * np.pi * 100 * t) + .5 * np.sin(2 * np.pi * 200 * t) + .25 * np.sin(2 * np.pi * 300 * t)) * .03
-    x = brown(d, 180) * .8 * slow_mod(d, .3, .15, 26) + hp(noise(d), 4000) * .005 + hum
+    x = bp(noise(d), 650, 2500) * .014
     r = np.random.default_rng(27)
     for _ in range(int(d / 5)):
         place(x, burst(.02, 800, 3000, 120), r.uniform(0, d - .05), r.uniform(.04, .1))
@@ -1014,11 +1019,12 @@ def a_shop(d):
 
 
 def a_lake(d):
-    t = T(d)
     r = np.random.default_rng(29)
-    wave_ = bp(noise(d), 250, 1500) * (.5 + .5 * np.sin(2 * np.pi * .13 * t + 1)) ** 2 * .4
-    wave_ += bp(noise(d), 120, 600) * (.5 + .5 * np.sin(2 * np.pi * .21 * t)) ** 2 * .3
-    x = wave_ + brown(d, 160) * .3
+    x = canvas(d)
+    for at in np.arange(.6, d - 1, 1.45):
+        length = r.uniform(.4, .75)
+        splash = bp(noise(length), 610, 2800) * np.sin(np.pi * T(length) / length) ** 2
+        place(x, splash, at + r.uniform(0, .4), r.uniform(.07, .13))
     for _ in range(int(d / 5)):
         at = r.uniform(0, d - 1)
         place(x, chirp(r.uniform(2800, 3600), r.uniform(3800, 5200), .09, 14), at, .06)
@@ -1028,7 +1034,7 @@ def a_lake(d):
 
 def a_park(d):
     r = np.random.default_rng(31)
-    x = lp(noise(d), 600, 1) * .1 * slow_mod(d, .35, .5, 32) + hp(lp(noise(d), 3000), 1200) * .02 * slow_mod(d, .6, .5, 33)
+    x = canvas(d)
     for _ in range(int(d * .9)):
         at = r.uniform(0, d - 1)
         base = r.uniform(2400, 4200)
@@ -1038,9 +1044,8 @@ def a_park(d):
 
 
 def a_night(d):
-    t = T(d)
     r = np.random.default_rng(37)
-    x = brown(d, 140) * .5 * slow_mod(d, .25, .3, 38)
+    x = canvas(d)
     for k in range(3):
         base = 4300 + 150 * k
         starts = np.cumsum(r.uniform(.5, .9, int(d / .5)))
@@ -1050,7 +1055,6 @@ def a_night(d):
             for j in range(3):
                 pt = T(.035)
                 place(x, np.sin(2 * np.pi * base * pt) * np.sin(np.pi * pt / .035) * .05, s0 + j * .055, .55 - .12 * k)
-    place(x, lp(noise(d), 500, 1) * .03 * slow_mod(d, .4, .6, 39), 0)
     return x
 
 
@@ -1162,15 +1166,16 @@ CATALOG = [
     ("MessageOut", "社交", .3, .2, s_messageout, "手机发出消息", "GameUi.CityLifePanels 成功发送邀约", True),
     ("Heart", "社交", .46, .6, s_heart, "好感度上升、约会心动", "GameSession.Romance 关键关系进展成功", True),
     ("LevelUp", "社交", .55, 2.0, s_levelup, "里程碑、阶段解锁", "GameController.CityLife 新片区解锁", True),
+    ("AmbulanceSiren", "场景", .42, 3.0, s_ambulance_siren, "病倒入院时的救护车警笛", "GameUi.SleepBanner.ShowHospitalAdmission", True),
 ]
 
 AMBIENCE = [
-    ("Amb_Street", a_street, 24, "街道：远处车流、低频底噪", "户外城区道路"),
-    ("Amb_Shop", a_shop, 20, "店内：空调、冰柜低频嗡鸣、偶尔的轻响", "进入自己或他人店铺室内"),
-    ("Amb_Lake", a_lake, 28, "湖边：水波轻拍、远处鸟鸣", "旧塔湖畔、钓鱼、划船"),
-    ("Amb_Park", a_park, 28, "公园：鸟鸣、微风", "公园"),
-    ("Amb_Night", a_night, 24, "夜晚：虫鸣、低风", "20:00 到 05:00 户外"),
-    ("Amb_Rain", a_rain, 24, "雨：雨点和雨幕", "CityClimate 下雨"),
+    ("Amb_Street", a_street, 24, "街道：远处车辆经过", "户外城区道路", .25),
+    ("Amb_Shop", a_shop, 20, "店内：轻微声响", "进入自己或他人店铺室内", .16),
+    ("Amb_Lake", a_lake, 28, "湖边：水波轻拍、远处鸟鸣", "旧塔湖畔、钓鱼、划船", .25),
+    ("Amb_Park", a_park, 28, "公园：鸟鸣", "公园", .20),
+    ("Amb_Night", a_night, 24, "夜晚：虫鸣", "20:00 到 05:00 户外", .17),
+    ("Amb_Rain", a_rain, 24, "雨：雨点和雨幕", "CityClimate 下雨", .5),
 ]
 
 
@@ -1223,7 +1228,7 @@ def write_catalog():
     lines += ["        };", "",
               "        internal static readonly (string Name, string Description)[] AmbiencePreviewCatalog =",
               "        {"]
-    for n, _, _, desc, _ in AMBIENCE:
+    for n, _, _, desc, _, _ in AMBIENCE:
         lines.append(f"            ({json.dumps(n)}, {json.dumps(desc, ensure_ascii=False)}),")
     lines += ["        };", "#endif", "    }", "}", ""]
     CATALOG_CS.write_text("\n".join(lines), encoding="utf-8")
@@ -1239,27 +1244,35 @@ def write_markdown():
     for n, cat, g, cd, _, desc, hook, w in CATALOG:
         lines.append(f"| `{n}` | {cat} | {desc} | {hook} | {'已接线' if w else '待接线'} |")
     lines += ["", "## 环境声（循环）", "", "| 文件 | 内容 | 使用场景 | 状态 |", "|---|---|---|---|"]
-    for n, _, d, desc, use in AMBIENCE:
+    for n, _, d, desc, use, _ in AMBIENCE:
         lines.append(f"| `Ambience/{n}.wav`（{d} 秒） | {desc} | {use} | 已接线 |")
     CATALOG_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def render_audio():
+def render_effects():
     for name, cat, g, cd, fn, desc, hook, w in CATALOG:
         seed_for(name)
         x = finalize(fn(), .7)
         write_wav(OUT / (name + ".wav"), x)
         print(f"{name}: {len(x) / SR:.2f} 秒")
-    for name, fn, d, desc, use in AMBIENCE:
+
+
+def render_ambience():
+    for name, fn, d, _, _, peak in AMBIENCE:
         seed_for(name)
         x = amb_base(d, fn)
-        x = x / max(np.abs(x).max(), 1e-9) * .5
+        x = x / max(np.abs(x).max(), 1e-9) * peak
         write_wav(AMB / (name + ".wav"), resample_poly(x, 1, 2), SR // 2)
         print(f"{name}: {d} 秒（环境声）")
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog-only", action="store_true", help="只更新清单和 C#，保留现有音频文件。")
-    if not parser.parse_args().catalog_only:
-        render_audio()
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--catalog-only", action="store_true", help="只更新清单和 C#，保留现有音频文件。")
+    scope.add_argument("--ambience-only", action="store_true", help="只生成循环环境声，同时更新清单。")
+    args = parser.parse_args()
+    if not args.catalog_only:
+        if not args.ambience_only:
+            render_effects()
+        render_ambience()
     write_catalog()
     write_markdown()

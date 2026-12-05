@@ -167,8 +167,8 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = GameSession.BarStockInviteKind, Title = "酒吧邀约", Target = QuestTarget.BarStockInvite,
-                Short = "答应酒吧邀约，去吧台聊聊云帆。",
-                Hint = "接受邀约后，在约定时间去街坊酒吧，和吧台店员选择「交流物价」。错过当晚后，可在任务里重新预约。",
+                Short = "到街坊酒吧，请一位客人喝一杯。",
+                Hint = "按日程到街坊酒吧，在吧台坐下后点一位客人，再选「请喝一杯」。错过可以重新预约。",
                 Skip = s => s.SkipBarStockQuest,
             },
             new QuestDef
@@ -250,7 +250,6 @@ namespace PCShopSell.Core.Session
                 return Text("{0} ×1 · {1}", Text(item.Name), item.Price);
             }));
             if (missing.Contains(FurnitureCatalog.Shelf)) hint += "\n" + Text("货架任选一种规格。");
-            if (missing.Contains(FurnitureCatalog.FridgeSmall)) hint += "\n" + Text("冰箱任选一种规格。");
             if (missing.Contains(PetShopCatalog.SmallHouse)) hint += "\n" + Text("宠物屋任选一种规格。");
             return (Text("还需购买 {0}", names), hint);
         }

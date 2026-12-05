@@ -24,10 +24,19 @@ namespace PCShopSell.Core.World
 
         public static float StageX(Place p) => p.Tier >= 2 ? -(float)p.Width * .085f : 0;
         public static float MicrophoneZ(Place p) => (float)p.Depth - 2.32f;
+        public const int BarStoolCount = 5, BarPlayerSeat = 0;
         public static float BarStoolX(Place p, int index) => (index - 2) * (float)p.Width * .115f;
         public const float BarCounterHeight = 1.05f;
         public static float BarStoolZ(Place p) => (float)p.Depth - 3.76f;
         public static float BarCupZ(Place p) => (float)p.Depth - 3.09f;
+        public static int BarTableCount(Place p) => p.Tier switch { 1 => 3, 2 => 5, 3 => 2, _ => 1 };
+        public static (float x, float z) BarTable(Place p, int index)
+        {
+            bool sideTable = p.Tier == 3 || index >= 3;
+            float x = p.Tier == 0 ? .34f : sideTable ? (index % 2 * 2 - 1) * .29f : (index - 1) * .29f;
+            float z = p.Tier == 0 ? .40f : index >= 3 ? .53f : .27f;
+            return (x * (float)p.Width, z * (float)p.Depth);
+        }
         public static float CardTableZ(Place p) => (3.75f + (float)p.Depth) * .5f + .39f;
 
         public static bool TrySpot(Place p, int index, out Spot spot)
@@ -44,8 +53,8 @@ namespace PCShopSell.Core.World
                         table.z + side * 1.13f, side < 0 ? 0 : 180, .51f);
                     return true;
                 case "venue_bar":
-                    if (index >= 5) return false;
-                    spot = new Spot(BarStoolX(p, (index + 2) % 5), .09f, BarStoolZ(p), 0, .81f);
+                    if (index >= BarStoolCount) return false;
+                    spot = new Spot(BarStoolX(p, (index + 2) % BarStoolCount), .09f, BarStoolZ(p), 0, .81f);
                     return true;
                 case "venue_ktv":
                     if (index < 2)

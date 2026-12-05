@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using PCShopSell.Core.Catalog;
@@ -39,30 +39,30 @@ namespace PCShopSell.Tests
         {
             GameSession s = Make();
             GameSessionTests.Teleport(s, "flat");
-            s.Backpack.AddGift(Gifts.Drink, 3);
-            Assert.IsTrue(s.StoreInBox(Gifts.Drink, 3), "18 千克放得下");
-            Assert.AreEqual(0, s.Backpack.GiftCount(Gifts.Drink));
-            Assert.AreEqual(3, s.HomeBoxCount(Gifts.Drink));
-            Assert.AreEqual(18.0 + Pantry.StartRiceKg, s.HomeBoxKg, 1e-9);
+            s.Backpack.AddGift(Gifts.Beer, 3);
+            Assert.IsTrue(s.StoreInBox(Gifts.Beer, 3), "1.5 千克放得下");
+            Assert.AreEqual(0, s.Backpack.GiftCount(Gifts.Beer));
+            Assert.AreEqual(3, s.HomeBoxCount(Gifts.Beer));
+            Assert.AreEqual(1.5 + Pantry.StartRiceKg, s.HomeBoxKg, 1e-9);
             Assert.AreEqual(1, s.HomeBoxes, "一个纸箱即可使用不限容量后仓");
             Assert.AreEqual(GameSession.WarehouseCapacity, s.HomeBoxLimitKg);
-            s.Backpack.AddGift(Gifts.Drink, 48);
-            Assert.IsTrue(s.StoreInBox(Gifts.Drink, 48), "后仓不限容量");
-            Assert.AreEqual(0, s.Backpack.GiftCount(Gifts.Drink));
+            s.Backpack.AddGift(Gifts.Beer, 48);
+            Assert.IsTrue(s.StoreInBox(Gifts.Beer, 48), "后仓不限容量");
+            Assert.AreEqual(0, s.Backpack.GiftCount(Gifts.Beer));
             s.Backpack.AddGift(Gifts.Cig, 1);
             Assert.IsTrue(s.StoreInBox(Gifts.Cig), "0.2 千克放得下");
 
             GameSession l = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
-            Assert.AreEqual(51, l.HomeBoxCount(Gifts.Drink));
+            Assert.AreEqual(51, l.HomeBoxCount(Gifts.Beer));
             Assert.AreEqual(1, l.HomeBoxCount(Gifts.Cig));
 
             Assert.IsTrue(s.TakeFromBox(Gifts.Cig));
             Assert.AreEqual(1, s.Backpack.GiftCount(Gifts.Cig), "拿回背包一份");
             GameSessionTests.Teleport(s, "pc");
-            Assert.IsFalse(s.TakeFromBox(Gifts.Drink), "店里拿的是储物柜，家里纸箱的东西拿不到");
+            Assert.IsFalse(s.TakeFromBox(Gifts.Beer), "店里拿的是储物柜，家里纸箱的东西拿不到");
             Assert.IsTrue(s.StoreInBox(Gifts.Cig), "店里能放进储物柜");
             Assert.AreEqual(1, s.ShopLocker.GiftCount(Gifts.Cig));
-            Assert.AreEqual(51, s.HomeBoxCount(Gifts.Drink), "家中后仓不受影响");
+            Assert.AreEqual(51, s.HomeBoxCount(Gifts.Beer), "家中后仓不受影响");
         }
 
         [Test]
@@ -89,13 +89,13 @@ namespace PCShopSell.Tests
             {
                 GameSessionTests.Teleport(s,"pc");
                 Assert.AreEqual(1,s.ShopBoxes);
-                s.HomeBox.AddGift(Gifts.Drink,34);s.ShopLocker.AddGift(Gifts.Drink,20);
+                s.HomeBox.AddGift(Gifts.Beer,34);s.ShopLocker.AddGift(Gifts.Beer,20);
                 s.SetCourierDest(null);
-                Assert.True(s.AddToTruck("locker|gift:"+Gifts.Drink,20));Assert.True(s.DispatchTruck());
+                Assert.True(s.AddToTruck("locker|gift:"+Gifts.Beer,20));Assert.True(s.DispatchTruck());
                 s.AdvanceClock(s.CourierQuote(null).minutes+5);
-                Assert.AreEqual(54,s.HomeBoxCount(Gifts.Drink));Assert.True(s.HomeTemp.IsEmpty);
+                Assert.AreEqual(54,s.HomeBoxCount(Gifts.Beer));Assert.True(s.HomeTemp.IsEmpty);
                 using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
-                {Assert.AreEqual(54,loaded.HomeBoxCount(Gifts.Drink));Assert.True(loaded.HomeTemp.IsEmpty);}
+                {Assert.AreEqual(54,loaded.HomeBoxCount(Gifts.Beer));Assert.True(loaded.HomeTemp.IsEmpty);}
             }
         }
 
@@ -104,9 +104,9 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                GameSessionTests.Teleport(s,"flat");s.HomeBox.AddGift(Gifts.Drink,40);
+                GameSessionTests.Teleport(s,"flat");s.HomeBox.AddGift(Gifts.Beer,40);
                 int junk=s.HomeLayout.ToList().FindIndex(f=>f.Id=="junk");
-                Assert.True(s.StoreFurniture(false,junk));Assert.AreEqual(40,s.HomeBoxCount(Gifts.Drink));
+                Assert.True(s.StoreFurniture(false,junk));Assert.AreEqual(40,s.HomeBoxCount(Gifts.Beer));
                 Assert.AreEqual(GameSession.WarehouseCapacity,s.HomeBoxLimitKg);
             }
         }
@@ -154,12 +154,12 @@ namespace PCShopSell.Tests
         {
             GameSession s = Make();
             GameSessionTests.Teleport(s, "flat");
-            s.Backpack.AddGift(Gifts.Drink, 3);
-            Assert.IsTrue(s.StoreInBox(Gifts.Drink, 3));
+            s.Backpack.AddGift(Gifts.Beer, 25);
+            Assert.IsTrue(s.StoreInBox(Gifts.Beer, 25));
             s.SetVehicle(VehicleKind.Walk);
-            Assert.IsTrue(s.TakeFromBox(Gifts.Drink, 2), "步行最多 12 千克，两箱 12 千克刚好");
-            Assert.IsFalse(s.TakeFromBox(Gifts.Drink), "再拿就超重了");
-            Assert.AreEqual(1, s.HomeBoxCount(Gifts.Drink));
+            Assert.IsTrue(s.TakeFromBox(Gifts.Beer, 24), "步行最多 12 千克，24 瓶刚好");
+            Assert.IsFalse(s.TakeFromBox(Gifts.Beer), "再拿就超重了");
+            Assert.AreEqual(1, s.HomeBoxCount(Gifts.Beer));
         }
 
         [Test]
@@ -334,9 +334,10 @@ namespace PCShopSell.Tests
             GameSessionTests.Teleport(s, "tobacco");
             double limit = s.CarryLimitKg;
             Assert.Greater(limit, 0);
-            Assert.IsTrue(s.BuyGift(Gifts.Drink, 2), "两箱饮料刚好");
-            Assert.AreEqual(Gifts.Get(Gifts.Drink).WeightKg * 2, s.CarriedKg, 1e-9);
-            Assert.IsFalse(s.BuyGift(Gifts.Drink, 1) && s.CarriedKg > limit + 1e-9);
+            int bottles = (int)(limit / Gifts.Get(Gifts.Beer).WeightKg);
+            Assert.IsTrue(s.BuyGift(Gifts.Beer, bottles), "饮料刚好装满背包");
+            Assert.AreEqual(Gifts.Get(Gifts.Beer).WeightKg * bottles, s.CarriedKg, 1e-9);
+            Assert.IsFalse(s.BuyGift(Gifts.Beer, 1) && s.CarriedKg > limit + 1e-9);
             Assert.LessOrEqual(s.CarriedKg, limit + 1e-9);
         }
 
@@ -346,7 +347,7 @@ namespace PCShopSell.Tests
             GameSession s = Make();
             double free = s.Cargo.Capacity;
             GameSessionTests.Teleport(s, "tobacco");
-            Assert.IsTrue(s.BuyGift(Gifts.Drink, 1));
+            Assert.IsTrue(s.BuyGift(Gifts.Beer, 1));
             Assert.Less(s.Cargo.Capacity, free);
         }
 
@@ -374,17 +375,38 @@ namespace PCShopSell.Tests
         public void SaveLoad_KeepsPhoneAndBackpack()
         {
             GameSession s = Make(false);
-            s.Backpack.AddGift(Gifts.Wine, 2);
+            s.Backpack.AddGift(Gifts.Snack, 2);
             s.Backpack.Food.RiceKg = 3;
             SaveData d = s.CreateSave();
             GameSession l = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(d)));
             Assert.IsFalse(l.HasSmartphone);
-            Assert.AreEqual(2, l.Backpack.GiftCount(Gifts.Wine));
+            Assert.AreEqual(2, l.Backpack.GiftCount(Gifts.Snack));
             Assert.AreEqual(3.0, l.Backpack.Food.RiceKg, 1e-9);
 
             s.SetSmartphone(true);
             GameSession l2 = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
             Assert.IsTrue(l2.HasSmartphone);
+        }
+
+        [Test]
+        public void SaveLoad_ReplacesRetiredDrinksAndGiftsInBackpackAndStock()
+        {
+            using var original = Make();
+            var data = original.CreateSave();
+            data.home.giftIds = new[] { "drink", "wine", "baijiu", Gifts.Beer };
+            data.home.giftCounts = new[] { 1, 2, 1, 5 };
+            data.shopGoodsIds = new[] { "drink", "wine" };
+            data.shopGoodsCounts = new[] { 2, 1 };
+
+            using var loaded = GameSession.Load(original.City, data);
+            Assert.That(loaded.Backpack.GiftCount(Gifts.Beer), Is.EqualTo(17));
+            Assert.That(loaded.Backpack.GiftCount(Gifts.Snack), Is.EqualTo(3));
+            Assert.That(loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Beer), Is.EqualTo(24));
+            Assert.That(loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Snack), Is.EqualTo(1));
+
+            using var savedAgain = GameSession.Load(original.City, loaded.CreateSave());
+            Assert.That(savedAgain.Backpack.GiftCount(Gifts.Beer), Is.EqualTo(17));
+            Assert.That(savedAgain.MainShop.Sim.Stock.GoodsCount(Gifts.Beer), Is.EqualTo(24));
         }
     }
 }

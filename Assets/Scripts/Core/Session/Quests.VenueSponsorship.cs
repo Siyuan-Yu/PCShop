@@ -59,6 +59,7 @@ namespace PCShopSell.Core.Session
         private const string BankLessonId = "bank_securities";
         public const string VenueSponsorGuidePlaceId = "life_restaurant";
         public const string VenueSponsorGuidePersonId = "life_chef";
+        private const int VenueSponsorGuideIntroFamiliarity = 29;
         public SponsorGuideStep VenueSponsorGuideStep => !QuestCompleted("second_shop")
             || !Flags.Contains(SponsorGuideIssued) || QuestCompleted(VenueSponsorGuideId)
             ? SponsorGuideStep.Inactive : Flags.Contains(SponsorGuideViewedActivities) ? SponsorGuideStep.Sponsor
@@ -81,7 +82,7 @@ namespace PCShopSell.Core.Session
                 || !QuestStageReady(Quests.Get(VenueSponsorGuideId)))
                 return;
             Flags.Add(SponsorGuideIssued);
-            Meet(VenueSponsorGuidePersonId, VenueSponsorFamiliarity - 1);
+            Meet(VenueSponsorGuidePersonId, VenueSponsorGuideIntroFamiliarity);
         }
 
         public QuestDef VenueSponsorGuideQuest()
@@ -98,11 +99,10 @@ namespace PCShopSell.Core.Session
                 _ when VenueSponsorGuideContactOnDuty => quest.Short,
                 _ => "杜建川还没到岗，等他值班时再去聊。"
             };
-            quest.Progress = session => step == SponsorGuideStep.Talk
-                ? $"熟悉度 {session.Relation(VenueSponsorGuidePersonId)} / {VenueSponsorFamiliarity} · 通常 09:00–18:00 值班"
+            quest.Progress = _ => step == SponsorGuideStep.Talk
+                ? "杜建川通常 09:00–18:00 值班"
                 : step == SponsorGuideStep.Activities ? "已交谈 · 待查看近期活动" : "已查看近期活动 · 待打开赞助方案";
-            if (step == SponsorGuideStep.Talk)
-                quest.ProgressCopy = session => $"熟悉度 {session.Relation(VenueSponsorGuidePersonId)} / {VenueSponsorFamiliarity} · 通常 09:00–18:00 值班";
+            if (step == SponsorGuideStep.Talk) quest.ProgressCopy = _ => $"杜建川通常 09:00–18:00 值班";
             return quest;
         }
 
@@ -110,7 +110,7 @@ namespace PCShopSell.Core.Session
         {
             if (remote || personId != VenueSponsorGuidePersonId || VenueSponsorGuideStep != SponsorGuideStep.Talk
                 || !CanFollowVenueSponsorGuide) return null;
-            double missing = VenueSponsorFamiliarity - RelationPoints(personId);
+            double missing = VenueSponsorGuideIntroFamiliarity + 1 - RelationPoints(personId);
             if (missing > 0) AddSocialRelation(personId, missing);
             Flags.Add(SponsorGuideTalked);
             return "我们最近在筹备街坊试菜小桌。你可以先看看店里的「近期活动」，感兴趣的话也能让自己的店来赞助。";

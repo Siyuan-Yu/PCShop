@@ -801,7 +801,7 @@ namespace PCShopSell.Game.UI
                     }, 20, Ui.SelectedButton(active), active ? Plate.Selected : Plate.Paper,
                         chosen ? 180 : 15, 11, chosen ? 144 : 156, 44);
                 }
-                var governance = StockButton(card, "股权与治理", () => OpenCompanyGovernance(id, w),
+                var governance = StockButton(card, "公司详情", () => OpenCompanyGovernance(id, w),
                     18, Ui.ChromeButton, Plate.History, 332, 11, 159, 44, blocker == null);
                 governance.Tip(GameText.Translate(blocker));
                 governance.name = "StockGovernance_" + id;

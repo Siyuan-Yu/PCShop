@@ -95,9 +95,16 @@ namespace PCShopSell.Game.UI
         {
             var rect = Ui.Rect(parent, "ItemPortrait_" + key);
             var art = Ui.Rect(rect, "PaintedItem").Fill();
+            string id = ItemArtId(key);
+            if (id == Gifts.Beer)
+            {
+                var beer = art.gameObject.AddComponent<VenueDrinkGraphic>();
+                beer.Drink = BarDrinkStyle.Beer;
+                beer.raycastTarget = false;
+                return rect;
+            }
             var image = art.gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
-            string id = ItemArtId(key);
             if (WorkshopContent.IsCustom(id) && WorkshopLibrary.Portrait(id) is Texture2D workshopImage)
             {
                 image.texture = workshopImage;

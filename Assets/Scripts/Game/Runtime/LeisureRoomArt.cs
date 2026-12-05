@@ -297,9 +297,9 @@ namespace PCShopSell.Game.Runtime
                 m.Turn(lamp-Vector3.up*.014f,LightStrip("FFD49C"),new(.37f,0),new(0,0));
                 LightAt(lamp-Vector3.up*.18f,5.8f,7.5f);
             }
-            for(int i=-2;i<=2;i++)
+            for(int i=0;i<LeisureRoomLayout.BarStoolCount;i++)
             {
-                var at=V(LeisureRoomLayout.BarStoolX(place,i+2),.10f,LeisureRoomLayout.BarStoolZ(place));
+                var at=V(LeisureRoomLayout.BarStoolX(place,i),.10f,LeisureRoomLayout.BarStoolZ(place));
                 FloorWash(V(at.x,.101f,at.z),1.42f,1.22f,true);
                 if(tier==0)m.Turn(at,dark,new(.33f,0),new(.34f,.08f),new(.29f,.58f),new(.33f,.67f));
                 else m.Turn(at,metal,new(.33f,0),new(.32f,.06f),new(.12f,.14f),new(.085f,.59f),new(.28f,.64f));
@@ -307,11 +307,10 @@ namespace PCShopSell.Game.Runtime
                 m.Arc(at+Vector3.up*.35f,Vector3.right*.26f,Vector3.forward*.26f,0,360,18,.035f,metal);
             }
             BarFittings();
-            int rounds=tier switch {1=>3,2=>5,3=>2,_=>1};
-            for(int i=0;i<rounds;i++)
+            for(int i=0;i<LeisureRoomLayout.BarTableCount(place);i++)
             {
-                bool pair=tier==3||i>=3;
-                var at=V(tier==0?width*.34f:pair?((i%2)*2-1)*width*.29f:(i-1)*width*.29f,0,depth*(tier==0?.40f:i>=3?.53f:.27f));
+                var (x,z)=LeisureRoomLayout.BarTable(place,i);
+                var at=V(x,0,z);
                 m.Turn(at,metal,new(.47f,.09f),new(.46f,.15f),new(.13f,.29f),new(.13f,.88f),new(.44f,.92f));
                 FloorWash(at+Vector3.up*.095f,3.4f,3.1f,true);
                 var top=tier==3?Finish("venueHonedStone","D1BD9F"):Finish("venueTimber",tier==0?"D2AD8A":"B99A75");

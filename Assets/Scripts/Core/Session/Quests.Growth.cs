@@ -104,6 +104,7 @@ namespace PCShopSell.Core.Session
             // Issuing the second-shop task ends the guided opening.
             internal static readonly (QuestDef Quest, string Flag)[] OpeningEntries = Quests.All
                 .TakeWhile(q => q.Id != "second_shop")
+                .Where(q => q.Id != BarStockInviteKind)
                 .Select(q => (q, QuestCompletionNoticePrefix + q.Id)).ToArray();
 
             internal static readonly HashSet<string> OpeningIds = OpeningEntries.Select(entry => entry.Quest.Id).ToHashSet();

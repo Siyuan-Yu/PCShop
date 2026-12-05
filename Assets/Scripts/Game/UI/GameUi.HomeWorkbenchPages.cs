@@ -27,7 +27,7 @@ namespace PCShopSell.Game.UI
         private void BuildWorkbenchUnifiedShop(Transform parent, Window w, OwnedShop shop)
         {
             if(!S.PlayerManagesShop(shop))
-            {WbHeading(parent,"公司管理层经营",21);BuildGovernanceStore(parent,shop);CompanyButton(parent,"查看股权与交接",()=>{_governancePage=2;OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(shop)));}, S.CompanyGovernanceGate);return;}
+            {WbHeading(parent,"公司管理层经营",21);BuildGovernanceStore(parent,shop);CompanyButton(parent,"查看股权与交接",()=>OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(shop)), page: 3), S.CompanyGovernanceGate);return;}
             var columns = Ui.Row(parent, -1, 16); Ui.Size(columns).GetComponent<LayoutElement>().flexibleHeight = 1;
             var middle = WbColumn(columns, "WorkbenchShopSettings", .9f);
             var right = WbColumn(columns, "WorkbenchShopPricing", 1.4f);

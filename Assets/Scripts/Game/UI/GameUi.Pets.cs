@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
@@ -13,14 +14,38 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private GameObject _travelBar, _worldHintStrip;
-        private RectTransform _petFocusHud, _petFocusChoices;
-        private Text _petFocusTitle, _petFocusCoverage, _petDetailName, _petCondition, _petHappiness, _petCareStatus, _petDetailInfo, _petToyLabel;
-        private Button _petPatButton, _petToyButton;
+        private RectTransform _petFocusHud, _petRoster, _petTodo, _petCard, _petSceneLabels;
+        private Text _petFocusTitle, _petNextReason, _petAttentionCount, _petOwner, _petDetailName, _petSettlement, _petPlayReason;
+        private Button _petNextAttention, _petPatButton, _petToyButton, _petFurniture, _petKeeperButton, _petRosterHiring;
+        private Button _petPreviousButton, _petNextButton;
+        private Text _petKeeperCaption, _petRosterKeeper;
+        private PetMeter _petCondition, _petHappiness;
+        private RectTransform _petCareBubble, _petIntro;
+        private readonly List<PetRosterCell> _petCells = new();
+        private readonly List<(int group, Button button, Text caption, Image bracket)> _petKeeperGroups = new();
+        private readonly Dictionary<PetCareAction, (Button chip, Button badge)> _petCareChips = new();
+        private readonly Dictionary<bool, Button> _petToyStations = new();
         private Button _openingPetIntakeButton;
         private const string PetIntakeLabel = "接单并入住";
-        private readonly List<(long id, Button button)> _petFocusButtons = new();
-        private readonly Dictionary<PetCareAction,(Text status, Button button)> _sharedPetCare = new();
-        private float _nextPetFocusRefresh;
+        private const float PetRosterHeight = 100, PetTodoHeight = 54;
+        private int _petRosterCapacity, _petRosterSlotsPerRow;
+        private float _nextPetFocusRefresh, _petIntroUntil, _petCareBubbleUntil;
+        private bool _petToastWasVisible;
+
+        private sealed class PetMeter
+        {
+            public Text Caption;
+            public Image Fill;
+            public RectTransform Cap;
+            public Text CapValue;
+        }
+
+        private sealed class PetRosterCell
+        {
+            public long Id;
+            public Button Button, SceneLabel;
+            public Image Condition, Attention, SceneCondition, SceneHappiness, SceneUnstaffed, SceneSelected;
+        }
         private static readonly Color PetUnattended = Ui.Warn;
         private readonly List<string> _petCareReminders = new List<string>(5);
         private readonly List<string> _missingPetSupplies = new List<string>(3);
@@ -203,11 +228,11 @@ namespace PCShopSell.Game.UI
 
         private (string text, bool covered) PetCareStatus(OwnedShop shop, PetStay pet)
         {
-            var keeper = S.PetKeeperOf(shop,pet);
-            if (keeper == null) return ("没有人照顾",false);
-            return S.CityEmployeeAvailable(keeper,shop)
-                ? ($"照顾人 · {keeper.Name}",true)
-                : ($"没有人照顾（{keeper.Name}未在岗）",false);
+            var keeper = S.PetKeeperOf(shop, pet);
+            if (keeper == null) return (GameText.Translate("饲养员空缺"), false);
+            bool onDuty = S.CityEmployeeAvailable(keeper, shop);
+            return (GameText.Format(onDuty ? "饲养员 {0} · 在岗" : "饲养员 {0} · 未在岗",
+                GameText.Translate(keeper.Name)), onDuty);
         }
 
         private string PetSettlementCountdown(OwnedShop shop, PetStay pet) =>
@@ -290,31 +315,42 @@ namespace PCShopSell.Game.UI
             _travelBar.SetActive(false);
             _worldHintStrip.SetActive(false);
             _labelCanvas.enabled = false;
-            _petFocusHud = Ui.Panel(_modalCanvas.transform,"PetFocusHud",Ui.Chrome).rectTransform;
-            _petFocusHud.Anchor(0,0,1,0,20,18,20,-258);
-            Ui.VList(_petFocusHud,6,9);
-            var title = Ui.Row(_petFocusHud,36,8);
-            _petFocusTitle = Ui.Size(Ui.Label(title,"",23,color:Ui.Accent),-1,36,1);
-            _petFocusCoverage = Ui.Size(Ui.Label(title,"",19,TextAnchor.MiddleCenter),-1,36,2);
-            Ui.Size(Ui.Button(title,"返回店铺 · Esc",_ctrl.ExitPetFocus,17, Ui.ButtonSecondary),148,36);
-            _petFocusChoices = Ui.Row(_petFocusHud,36,6);
-            var body = Ui.Row(_petFocusHud,144,10);
-            BuildSharedPetCare(body);
-            BuildPetFocusDetails(body);
+            _petToastWasVisible = _toastList.gameObject.activeSelf;
+            _toastList.gameObject.SetActive(false);
+
+            var canvas = _modalCanvas.transform;
+            _petSceneLabels = Ui.Rect(canvas, "PetSceneLabels").Fill();
+            _petFocusHud = Ui.Rect(canvas, "PetFocusHud");
+            Ui.VList(_petFocusHud, 6, 0);
+            _petRoster = Ui.FlatPanel(_petFocusHud, "PetRoster", Ui.PanelBg).rectTransform;
+            _petTodo = Ui.FlatPanel(_petFocusHud, "PetTodo", Ui.PanelBg).rectTransform;
+            Ui.Size(_petTodo, -1, PetTodoHeight);
+            BuildPetFocusDetails(canvas);
+            _petIntro = Ui.FlatPanel(_petSceneLabels, "PetIntro", Ui.Chrome).rectTransform;
+            _petIntro.GetComponent<Image>().raycastTarget = false;
+            _petIntro.sizeDelta = new Vector2(246, 34);
+            Ui.Label(_petIntro, GameText.Translate("点一只宠物看详情"), 16, TextAnchor.MiddleCenter, Ui.ChromeInk)
+                .rectTransform.Fill(3);
+            _petIntro.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            _petIntroUntil = UnityEngine.Time.unscaledTime + 5;
+            _petRosterCapacity = -1;
             RefreshPetFocusHud();
         }
 
         public void ClosePetFocusHud()
         {
-            if (_petFocusHud != null)
+            foreach (var root in new[] { _petFocusHud, _petSceneLabels, _petCard })
             {
-                _petFocusHud.gameObject.SetActive(false);
-                Kill.It(_petFocusHud.gameObject);
+                if (root == null) continue;
+                root.gameObject.SetActive(false);
+                Kill.It(root.gameObject);
             }
-            _petFocusHud = null;
-            _petFocusChoices = null;
-            _petFocusButtons.Clear();
-            _sharedPetCare.Clear();
+            _petFocusHud = _petSceneLabels = _petCard = _petCareBubble = null;
+            _petCells.Clear();
+            _petCareChips.Clear();
+            _petToyStations.Clear();
+            _petKeeperGroups.Clear();
+            _toastList.gameObject.SetActive(_petToastWasVisible);
             _travelBar.SetActive(true);
             _worldHintStrip.SetActive(true);
             _labelCanvas.enabled = !ExpoHudOpen;
@@ -323,128 +359,484 @@ namespace PCShopSell.Game.UI
 
         public void RefreshPetFocusHud(bool immediate = true)
         {
-            if (_petFocusHud == null || (!immediate && UnityEngine.Time.unscaledTime < _nextPetFocusRefresh)) return;
-            _nextPetFocusRefresh = UnityEngine.Time.unscaledTime + .15f;
+            if (_petFocusHud == null) return;
             var shop = S.CurrentShop;
             var pets = S.PetGuests(shop);
-            _petFocusTitle.text = $"宠物屋 · {pets.Count} / {S.PetCapacity(shop)} 只";
-            var (coveredPets, missingKeepers) = S.PetKeeperCoverage(shop);
-            string staffing = pets.Count == 0 ? "暂不需要饲养员"
-                : missingKeepers == 0 ? "饲养员已配齐" : $"还需安排 {missingKeepers} 名饲养员";
-            _petFocusCoverage.text = $"在岗照顾 {coveredPets} / {pets.Count} 只 · {staffing}";
-            _petFocusCoverage.color = coveredPets < pets.Count ? PetUnattended : pets.Count > 0 ? Ui.Good : Ui.Dim;
-            if (_petFocusChoices.childCount == 0 || !_petFocusButtons.Select(entry=>entry.id).SequenceEqual(pets.Select(pet=>pet.Id)))
+            int capacity = Mathf.Max(pets.Count, S.PetCapacity(shop));
+            float now = UnityEngine.Time.unscaledTime;
+            if (immediate || now >= _nextPetFocusRefresh)
             {
-                Ui.Clear(_petFocusChoices);
-                _petFocusButtons.Clear();
-                if (pets.Count == 0)
-                    Ui.Size(Ui.Label(_petFocusChoices,"宠物屋空着 · 可在柜台或订单页接单",17,color:Ui.Dim),-1,36,1);
-                foreach (var pet in pets)
+                _nextPetFocusRefresh = now + .15f;
+                int rowSize = capacity > 8 && Screen.width < 1460 ? 6 : Mathf.Max(1, capacity);
+                if (capacity != _petRosterCapacity || rowSize != _petRosterSlotsPerRow ||
+                    !_petCells.Select(cell => cell.Id).SequenceEqual(pets.Select(pet => pet.Id)))
                 {
-                    var button = Ui.Size(Ui.Button(_petFocusChoices,pet.Name,()=>_ctrl.SelectBoardedPet(pet.Id),17),-1,36,1);
-                    _petFocusButtons.Add((pet.Id,button));
+                    RebuildPetRoster(pets, capacity, rowSize);
+                    BuildPetTodo(shop);
+                }
+
+                bool playing = _ctrl.Interior.PetActionPlaying;
+                _petFocusTitle.text = GameText.Format("宠物屋 {0}/{1} 只", pets.Count, capacity);
+                int attentionCount = 0;
+                for (int i = 0; i < _petCells.Count; i++)
+                {
+                    var cell = _petCells[i];
+                    var pet = pets[i];
+                    bool attention = S.PetNeedsAttention(shop, pet);
+                    if (attention) attentionCount++;
+                    bool selected = _ctrl.SelectedPet == pet.Id;
+                    cell.Button.interactable = cell.SceneLabel.interactable = !playing;
+                    Ui.SetButtonFill(cell.Button, Ui.SelectedButton(selected), selected);
+                    cell.Attention.enabled = attention;
+                    cell.SceneSelected.enabled = selected;
+                    cell.SceneUnstaffed.enabled = !PetCareStatus(shop, pet).covered;
+                    FillPetGauge(cell.Condition, pet.Condition, PetConditionColor(pet.Condition));
+                    FillPetGauge(cell.SceneCondition, pet.Condition, PetConditionColor(pet.Condition));
+                    FillPetGauge(cell.SceneHappiness, pet.Happiness, Ui.ButtonHot);
+                }
+                _petNextAttention.interactable = !playing && attentionCount > 0;
+                _petAttentionCount.transform.parent.gameObject.SetActive(attentionCount > 0);
+                _petAttentionCount.text = attentionCount.ToString();
+                _petNextReason.text = playing ? GameText.Translate("互动进行中") :
+                    attentionCount == 0 ? GameText.Translate("都处理好了") : "";
+                RefreshPetKeepers(shop, pets.Count);
+                RefreshPetTodo(shop, playing);
+                RefreshPetFocusDetails(shop, pets.FirstOrDefault(p => p.Id == _ctrl.SelectedPet), playing);
+            }
+            PositionPetSceneLabels(now, pets.Count > 0);
+        }
+
+        private void RebuildPetRoster(IReadOnlyList<PetStay> pets, int capacity, int rowSize)
+        {
+            Ui.Clear(_petRoster);
+            foreach (var cell in _petCells) Kill.It(cell.SceneLabel.gameObject);
+            _petCells.Clear();
+            _petKeeperGroups.Clear();
+            _petRosterCapacity = capacity;
+            _petRosterSlotsPerRow = rowSize;
+            int rows = Mathf.Max(1, (capacity + rowSize - 1) / rowSize);
+            float rosterHeight = PetRosterHeight * rows;
+            Ui.Size(_petRoster, -1, rosterHeight);
+            _petFocusHud.Anchor(0, 0, 1, 0, 20, 16, 20, -(16 + rosterHeight + PetTodoHeight + 6));
+            var row = Ui.Row(_petRoster, rosterHeight, 12).Fill(5);
+            var heading = Ui.Size(Ui.Rect(row, "PetRosterHeading"), 180, -1);
+            Ui.VList(heading, 2, 6).childAlignment = TextAnchor.MiddleLeft;
+            _petFocusTitle = Ui.Size(Ui.Label(heading, "", 20, color: Ui.Accent), -1, 30);
+            _petFocusTitle.fontStyle = FontStyle.Bold;
+            Ui.Size(Ui.Label(heading, GameText.Translate("点击或 ← → / A D 切换"), 15, color: Ui.Dim), -1, 23);
+
+            var grid = Ui.Size(Ui.Rect(row, "PetRosterCells"), 0, -1, 1);
+            Ui.VList(grid, 4, 0);
+            for (int first = 0; first < capacity; first += rowSize)
+            {
+                var tier = Ui.Row(grid, 90, 14);
+                int end = Mathf.Min(first + rowSize, capacity);
+                for (int slot = first; slot < end;)
+                {
+                    int group = slot / GameSession.PetsPerKeeper;
+                    int next = Mathf.Min(end, (group + 1) * GameSession.PetsPerKeeper);
+                    var block = Ui.Size(Ui.Rect(tier, "KeeperGroup_" + group), 0, -1, next - slot);
+                    Ui.VList(block, 1, 0);
+                    var cells = Ui.Row(block, 62, 5);
+                    for (; slot < next; slot++)
+                    {
+                        if (slot < pets.Count) BuildPetRosterCell(cells, pets[slot]);
+                        else BuildEmptyPetSlot(cells);
+                    }
+                    var bracket = PetFill(block, "KeeperBracket", Ui.FlatCardEdge);
+                    Ui.Size(bracket, -1, 1);
+                    var leftEnd = PetFill(bracket.transform, "LeftBracketEnd", Ui.FlatCardEdge);
+                    leftEnd.rectTransform.Anchor(0, 1, 0, 1, 0, 0, -1, -3);
+                    var rightEnd = PetFill(bracket.transform, "RightBracketEnd", Ui.FlatCardEdge);
+                    rightEnd.rectTransform.Anchor(1, 1, 1, 1, -1, 0, 0, -3);
+                    var keeper = Ui.Button(block, "", OpenPetHiring, 15);
+                    Ui.Size(keeper.transform, -1, 24);
+                    var caption = keeper.GetComponentInChildren<Text>();
+                    var plain = Ui.Label(keeper.transform, "", 15, TextAnchor.MiddleCenter);
+                    plain.rectTransform.Fill(1);
+                    caption.rectTransform.Fill(1);
+                    _petKeeperGroups.Add((group, keeper, plain, bracket));
                 }
             }
-            foreach (var (id,button) in _petFocusButtons)
-                Ui.SetButtonFill(button, Ui.SelectedButton(id == _ctrl.SelectedPet));
-            RefreshSharedPetCare(shop);
-            RefreshPetFocusDetails(shop,pets.FirstOrDefault(p=>p.Id==_ctrl.SelectedPet));
+
+            var jump = Ui.Size(Ui.Rect(row, "PetAttentionNavigation"), 180, -1);
+            Ui.VList(jump, 2, 4).childAlignment = TextAnchor.MiddleCenter;
+            _petNextAttention = Ui.Size(Ui.Button(jump, GameText.Translate("下一只待处理"),
+                () => _ctrl.SelectNextBoardedPet(1, attentionOnly: true), 16, Ui.ButtonHot), -1, 38);
+            var badge = Ui.FlatPanel(_petNextAttention.transform, "PetAttentionCount", Ui.Warn, Ui.Warn);
+            badge.raycastTarget = false;
+            badge.rectTransform.Anchor(1, 1, 1, 1, -26, -14, 3, -9);
+            _petAttentionCount = Ui.Label(badge.transform, "", 15, TextAnchor.MiddleCenter, Ui.ChromeInk);
+            _petAttentionCount.rectTransform.Fill();
+            _petNextReason = Ui.Size(Ui.Label(jump, "", 15, TextAnchor.MiddleCenter, Ui.Dim), -1, 22);
         }
 
-        private void BuildSharedPetCare(Transform parent)
+        private void BuildPetRosterCell(Transform parent, PetStay pet)
         {
-            var care = Ui.Panel(parent,"SharedPetCare",Ui.PanelBg2).rectTransform;
-            Ui.Size(care,-1,144,3);
-            Ui.VList(care,4,9);
-            Ui.Size(Ui.Label(care,"宠物屋共用照料",20,color:Ui.Accent),-1,28);
-            Ui.Size(Ui.Label(care,"水盆全屋共用，猫砂和猫狗粮按种类每天补一次。",15,color:Ui.Dim),-1,21);
-            var supplies = Ui.Row(care,65,6);
+            Action select = () => _ctrl.SelectBoardedPet(pet.Id);
+            var button = Ui.Size(Ui.Button(parent, "", select, 16), 0, 62, 1);
+            button.name = "PetRoster_" + pet.Id;
+            Ui.DisableButtonScaleFeedback(button);
+            var avatar = Ui.Rect(button.transform, "SpeciesPortrait").Anchor(.5f, 1, .5f, 1, -18, -36, -18, 2);
+            var portrait = avatar.gameObject.AddComponent<RawImage>();
+            portrait.texture = Resources.Load<Texture2D>(pet.Dog ? "EventCg/prop_straydog" : "EventCg/prop_straycat");
+            portrait.raycastTarget = false;
+            var name = Ui.Label(button.transform, GameText.Translate(pet.Name), 16, TextAnchor.MiddleCenter);
+            name.rectTransform.Anchor(0, 0, 1, 0, 4, 7, 4, -28);
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            button.Tip(name.text);
+            var track = PetFill(button.transform, "ConditionTrack", Ui.FlatCardEdge);
+            track.rectTransform.Anchor(0, 0, 1, 0, 7, 4, 7, -9);
+
+            var scene = Ui.Button(_petSceneLabels, "", select, 15, Ui.Chrome);
+            scene.name = "PetName_" + pet.Id;
+            scene.GetComponent<RectTransform>().sizeDelta = new Vector2(Mathf.Clamp(name.preferredWidth + 34, 64, 126), 32);
+            Ui.Label(scene.transform, name.text, 15, TextAnchor.MiddleCenter, Ui.ChromeInk)
+                .rectTransform.Anchor(0, 0, 1, 1, 6, 10, 6, 1);
+            var conditionTrack = PetFill(scene.transform, "ConditionTrack", Ui.ButtonSecondary);
+            conditionTrack.rectTransform.Anchor(0, 0, 1, 0, 6, 7, 6, -10);
+            var happinessTrack = PetFill(scene.transform, "HappinessTrack", Ui.ButtonSecondary);
+            happinessTrack.rectTransform.Anchor(0, 0, 1, 0, 6, 2, 6, -5);
+            var selected = PetFill(scene.transform, "SelectedUnderline", Ui.ButtonHot);
+            selected.rectTransform.Anchor(0, 0, 1, 0, 13, -3, 13, 0);
+            _petCells.Add(new PetRosterCell
+            {
+                Id = pet.Id, Button = button, SceneLabel = scene, Attention = PetAttentionDot(button.transform),
+                SceneUnstaffed = PetAttentionDot(scene.transform), SceneSelected = selected,
+                Condition = PetFill(track.transform, "Condition", Ui.Good),
+                SceneCondition = PetFill(conditionTrack.transform, "Condition", Ui.Good),
+                SceneHappiness = PetFill(happinessTrack.transform, "Happiness", Ui.ButtonHot)
+            });
+        }
+
+        private static void BuildEmptyPetSlot(Transform parent)
+        {
+            var slot = Ui.Size(Ui.Rect(parent, "PetRosterVacancy"), 0, 62, 1);
+            const int dashes = 5;
+            const float fraction = 1f / dashes;
+            for (int i = 0; i < dashes; i++)
+            {
+                float a = i * fraction + .035f, b = (i + 1) * fraction - .035f;
+                PetFill(slot, "TopDash", Ui.FlatCardEdge).rectTransform.Anchor(a, 1, b, 1, 0, -2);
+                PetFill(slot, "BottomDash", Ui.FlatCardEdge).rectTransform.Anchor(a, 0, b, 0, 0, 0, 0, -2);
+                PetFill(slot, "LeftDash", Ui.FlatCardEdge).rectTransform.Anchor(0, a, 0, b, 0, 0, -2);
+                PetFill(slot, "RightDash", Ui.FlatCardEdge).rectTransform.Anchor(1, a, 1, b, -2);
+            }
+            Ui.Label(slot, GameText.Translate("空位"), 15, TextAnchor.MiddleCenter, Ui.Dim).rectTransform.Fill(3);
+        }
+
+        private static Image PetAttentionDot(Transform parent)
+        {
+            var dot = Ui.FlatPanel(parent, "AttentionDot", Ui.Warn, Ui.Warn);
+            dot.raycastTarget = false;
+            dot.rectTransform.Anchor(1, 1, 1, 1, -13, -13, 4, 4);
+            return dot;
+        }
+
+        private void RefreshPetKeepers(OwnedShop shop, int count)
+        {
+            foreach (var (group, button, caption, bracket) in _petKeeperGroups)
+            {
+                var keeper = S.PetKeeperForGroup(shop, group);
+                bool onDuty = keeper != null && S.CityEmployeeAvailable(keeper, shop);
+                string text = keeper == null ? GameText.Translate("饲养员空缺 · 去招聘")
+                    : GameText.Format(onDuty ? "饲养员 {0} · 在岗" : "饲养员 {0} · 未在岗", GameText.Translate(keeper.Name));
+                var buttonText = button.GetComponentInChildren<Text>();
+                buttonText.text = keeper == null ? text : "";
+                button.image.enabled = keeper == null;
+                button.interactable = keeper == null;
+                caption.text = keeper == null ? "" : text;
+                caption.color = bracket.color = onDuty ? Ui.Good : PetUnattended;
+                for (int i = 0; i < bracket.transform.childCount; i++)
+                    bracket.transform.GetChild(i).GetComponent<Image>().color = bracket.color;
+            }
+
+            int required = (count + GameSession.PetsPerKeeper - 1) / GameSession.PetsPerKeeper;
+            int onShift = 0;
+            for (int group = 0; group < required; group++)
+            {
+                var keeper = S.PetKeeperForGroup(shop, group);
+                if (keeper != null && S.CityEmployeeAvailable(keeper, shop)) onShift++;
+            }
+            _petRosterKeeper.text = GameText.Format("饲养员 {0}/{1} 在岗", onShift, required);
+            _petRosterKeeper.color = onShift < required ? PetUnattended : Ui.Good;
+            _petRosterKeeper.gameObject.SetActive(required > 0);
+            _petRosterHiring.gameObject.SetActive(onShift < required);
+        }
+
+        private void BuildPetTodo(OwnedShop shop)
+        {
+            Ui.Clear(_petTodo);
+            foreach (var (_, badge) in _petCareChips.Values) Kill.It(badge.gameObject);
+            foreach (var badge in _petToyStations.Values) Kill.It(badge.gameObject);
+            _petCareChips.Clear();
+            _petToyStations.Clear();
+            var row = Ui.Row(_petTodo, PetTodoHeight, 6).Fill(6);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            if (S.PetGuests(shop).Count == 0)
+                Ui.Size(Ui.Label(row, GameText.Translate("宠物屋空着 · 可在柜台或订单页接单"), 16, color: Ui.Dim), 0, 38, 1);
             foreach (var action in GameSession.PetCareActions)
             {
-                var cell = Ui.Size(Ui.Rect(supplies,"Care_"+action),-1,65,1);
-                Ui.VList(cell,3,0);
-                var status = Ui.Size(Ui.Label(cell,"",15,TextAnchor.MiddleCenter),-1,25);
-                var button = Ui.Size(Ui.Button(cell,GameSession.PetCareName(action),()=>
-                {
-                    S.CareForBoardedPets(action);
-                    RefreshPetFocusHud();
-                },16,Ui.ButtonBg),-1,32);
-                _sharedPetCare.Add(action,(status,button));
+                if (!S.HasPetsForCare(shop, action)) continue;
+                var chip = Ui.Size(Ui.Button(row, "", () => UsePetCareChip(action), 15), 0, 38, 1);
+                chip.name = "PetCare_" + action;
+                var icon = FillItemPortrait(chip.transform, PetCarePortrait(action));
+                icon.Anchor(0, 0, 0, 1, 6, 4, -36, 4);
+                chip.GetComponentInChildren<Text>().rectTransform.Anchor(0, 0, 1, 1, 35, 0, 4);
+                var badge = Ui.Button(_petSceneLabels, "", () => _ctrl.UsePetCareStation(action), 16);
+                badge.name = "PetCareBadge_" + action;
+                badge.GetComponent<RectTransform>().sizeDelta = new Vector2(34, 29);
+                badge.GetComponentInChildren<Text>().rectTransform.Fill(1);
+                badge.Tip(GameText.Translate(GameSession.PetCareName(action)));
+                _petCareChips.Add(action, (chip, badge));
+            }
+            var staffing = Ui.Row(row, 38, 5);
+            _petRosterKeeper = Ui.Size(Ui.Label(staffing, "", 16, TextAnchor.MiddleCenter), 156, 38);
+            _petRosterHiring = Ui.FitButtonWidth(Ui.Button(staffing, GameText.Translate("去招聘"), OpenPetHiring, 15), 38);
+            Ui.Size(Ui.Rect(row, "Space"), 0, -1, .35f);
+            Ui.FitButtonWidth(Ui.Button(row, GameText.Translate("返回店铺 · Esc"), _ctrl.ExitPetFocus, 16, Ui.ButtonSecondary), 38);
+            foreach (bool dog in S.PetGuests(shop).Select(pet => pet.Dog).Distinct())
+            {
+                var badge = Ui.Button(_petSceneLabels, GameText.Translate(dog ? "拿软球" : "拿逗猫棒"),
+                    () => _ctrl.PickUpFocusPetToy(S.PetToy(S.CurrentShop, dog), dog), 15, Ui.ButtonHot);
+                ((RectTransform)badge.transform).sizeDelta = new Vector2(92, 28);
+                badge.GetComponentInChildren<Text>().rectTransform.Fill(2);
+                _petToyStations.Add(dog, badge);
             }
         }
 
-        private void RefreshSharedPetCare(OwnedShop shop)
+        private static string PetCarePortrait(PetCareAction action) => action switch
         {
-            foreach (var entry in _sharedPetCare)
+            PetCareAction.Water => "pet:mid:bowl",
+            PetCareAction.Litter => "pet:litter",
+            PetCareAction.CatFood => "pet:catfood",
+            _ => "pet:dogfood"
+        };
+
+        private bool PetCareOutOfStock(OwnedShop shop, PetCareAction action) =>
+            action != PetCareAction.Water && S.PetCareStock(shop, action) <= 0;
+
+        private void UsePetCareChip(PetCareAction action)
+        {
+            if (!S.PetCareDoneToday(S.CurrentShop, action) && PetCareOutOfStock(S.CurrentShop, action))
+                LeavePetFocusFor(S.City.GetPlace(PetShopCatalog.SupplierId));
+            else _ctrl.UsePetCareStation(action);
+        }
+
+        private void RefreshPetTodo(OwnedShop shop, bool playing)
+        {
+            foreach (var (action, (chip, badge)) in _petCareChips)
             {
-                var action = entry.Key;
-                var (status,button) = entry.Value;
-                bool water = action == PetCareAction.Water;
-                bool done = S.PetCareDoneToday(shop,action);
-                bool needed = S.HasPetsForCare(shop,action);
-                int stock = S.PetCareStock(shop,action);
-                status.text = done ? "今日已完成" : !needed ? "暂无需补充" : water ? "待换水" : $"待补 · 库存 {stock} 袋";
-                status.color = done ? Ui.Good : needed ? Ui.Accent : Ui.Dim;
-                button.interactable = needed && !done && (water || stock > 0);
+                bool done = S.PetCareDoneToday(shop, action);
+                bool missing = !done && PetCareOutOfStock(shop, action);
+                string name = GameText.Translate(GameSession.PetCareName(action));
+                string status = GameText.Translate(done ? "已完成" : missing ? "缺货 · 去进货" : "待办");
+                chip.GetComponentInChildren<Text>().text = GameText.Format("{0} · {1}", name, status);
+                badge.GetComponentInChildren<Text>().text = done ? "✓" : missing ? "×" : "!";
+                Color fill = done ? Ui.FlatBand : missing ? Color.Lerp(Ui.PanelBg, Ui.Warn, .21f) : Ui.SelectedButton(true);
+                chip.interactable = !done && !playing;
+                badge.interactable = !playing;
+                Ui.SetButtonFill(chip, fill, !done && !missing);
+                Ui.SetButtonFill(badge, done ? Ui.StatusGreen : fill, !done && !missing);
+                if (chip.image.TryGetComponent<Outline>(out var outline))
+                {
+                    outline.enabled = !done && !playing;
+                    outline.effectColor = missing ? Ui.Warn : Ui.SelectionEdge;
+                }
             }
+        }
+
+        public void ShowPetCareStatus(PetCareAction action)
+        {
+            if (_petCareBubble != null) Kill.It(_petCareBubble.gameObject);
+            bool done = S.PetCareDoneToday(S.CurrentShop, action);
+            _petCareBubble = Ui.FlatPanel(_petSceneLabels, "PetCareFeedback", Ui.PanelBg).rectTransform;
+            _petCareBubble.Anchor(.5f, 1, .5f, 1, -170, -182, -170, 136);
+            var row = Ui.Row(_petCareBubble, 40, 8).Fill(5);
+            string name = GameText.Translate(GameSession.PetCareName(action));
+            Ui.Size(Ui.Label(row, done ? GameText.Format("今天已完成{0}", name) : GameText.Translate("库存不足"),
+                16, TextAnchor.MiddleCenter, done ? Ui.Good : Ui.Warn), 0, 34, 1);
+            if (!done)
+                Ui.FitButtonWidth(Ui.Button(row, GameText.Translate("去进货"), () =>
+                    LeavePetFocusFor(S.City.GetPlace(PetShopCatalog.SupplierId)), 15, Ui.ButtonHot), 34);
+            _petCareBubbleUntil = UnityEngine.Time.unscaledTime + 5;
+        }
+
+        private void OpenPetHiring()
+        {
+            _ctrl.ExitPetFocus();
+            OpenDock(ShopTab.Staff);
+        }
+
+        private void LeavePetFocusFor(PCShopSell.Core.World.Place place)
+        {
+            if (place == null) return;
+            _ctrl.ExitPetFocus();
+            _ctrl.GoToPlace(place);
         }
 
         private void BuildPetFocusDetails(Transform parent)
         {
-            var details = Ui.Panel(parent,"SelectedPetDetails",Ui.PanelBg2).rectTransform;
-            Ui.Size(details,-1,144,2);
-            Ui.VList(details,4,9);
-            _petDetailName = Ui.Size(Ui.Label(details,"",21,color:Ui.Accent),-1,27);
-            var metrics = Ui.Row(details,24,18);
-            _petCondition = Ui.Size(Ui.Label(metrics,"",18,color:Ui.Good),-1,24,1);
-            _petHappiness = Ui.Size(Ui.Label(metrics,"",18,color:Ui.Good),-1,24,1);
-            _petCareStatus = Ui.Size(Ui.Label(metrics,"",17),-1,24,1);
-            _petDetailInfo = Ui.Size(Ui.Label(details,"",15,color:Ui.Dim),-1,21);
-            var controls = Ui.Row(details,32,8);
-            _petPatButton = Ui.Size(Ui.Button(controls,"摸摸",()=>_ctrl.InteractWithPet(false),17,Ui.ButtonBg),100,32);
-            _petToyButton = Ui.Size(Ui.Button(controls,"",UseSelectedPetToy,17),168,32);
-            _petToyLabel = _petToyButton.GetComponentInChildren<Text>();
+            _petCard = Ui.FlatPanel(parent, "SelectedPetDetails", Ui.PanelBg).rectTransform;
+            Ui.VList(_petCard, 6, 8);
+            var header = Ui.FlatPanel(_petCard, "PetDetailHeader", Ui.Chrome, Ui.Chrome).rectTransform;
+            Ui.Size(header, -1, 44);
+            var title = Ui.Row(header, 42, 4).Fill(3);
+            _petPreviousButton = Ui.Size(Ui.Button(title, "‹", () => _ctrl.SelectNextBoardedPet(-1), 21, Ui.ButtonSecondary), 36);
+            _petDetailName = Ui.Size(Ui.Label(title, "", 21, TextAnchor.MiddleCenter, Ui.ChromeInk), 0, 40, 1);
+            _petDetailName.fontStyle = FontStyle.Bold;
+            _petNextButton = Ui.Size(Ui.Button(title, "›", () => _ctrl.SelectNextBoardedPet(1), 21, Ui.ButtonSecondary), 36);
+            _petOwner = Ui.Size(Ui.Label(_petCard, "", 16, TextAnchor.MiddleCenter, Ui.Dim), -1, 24);
+            _petCondition = BuildPetMeter(_petCard, Ui.Good, false);
+            _petHappiness = BuildPetMeter(_petCard, Ui.ButtonHot, true);
+            _petSettlement = Ui.Size(Ui.Label(_petCard, "", 16, TextAnchor.MiddleCenter), -1, 48);
+            var controls = Ui.Row(_petCard, 40, 6);
+            _petToyButton = Ui.Size(Ui.Button(controls, "", _ctrl.PlayWithSelectedPet, 17, Ui.ButtonHot), 0, 40, 1.7f);
+            _petPatButton = Ui.Size(Ui.Button(controls, GameText.Translate("摸摸"), () => _ctrl.InteractWithPet(false), 16), 0, 40, 1);
+            _petPlayReason = Ui.Size(Ui.Label(_petCard, "", 15, TextAnchor.MiddleCenter, Ui.Dim), -1, 32);
+            _petFurniture = Ui.Size(Ui.Button(_petCard, GameText.Translate("去家具城"), () =>
+                LeavePetFocusFor(S.OpeningFurnitureMall), 15), -1, 32);
+            var staffing = Ui.Row(_petCard, 32, 4);
+            _petKeeperCaption = Ui.Size(Ui.Label(staffing, "", 15, TextAnchor.MiddleCenter), 0, 32, 1);
+            _petKeeperButton = Ui.FitButtonWidth(Ui.Button(staffing, GameText.Translate("去招聘"), OpenPetHiring, 15), 32);
         }
 
-        private void RefreshPetFocusDetails(OwnedShop shop,PetStay pet)
+        private void RefreshPetFocusDetails(OwnedShop shop, PetStay pet, bool playing)
         {
-            bool playing = _ctrl.Interior.PetActionPlaying;
-            _petPatButton.interactable = pet != null && !playing;
-            _petToyButton.gameObject.SetActive(pet != null);
-            if (pet == null)
-            {
-                _petDetailName.text = "宠物详情";
-                _petCondition.text = "";
-                _petHappiness.text = "";
-                _petCareStatus.text = "";
-                _petDetailInfo.text = "入住后可点名字或点场景里的猫狗。";
-                return;
-            }
-
-            _petDetailName.text = pet.Name + (pet.Dog ? " · 狗" : " · 猫");
-            _petCondition.text = $"状态 {pet.Condition}/100";
-            _petHappiness.text = $"快乐 {pet.Happiness}/100";
-            var care = PetCareStatus(shop,pet);
-            _petCareStatus.text = care.text;
-            _petCareStatus.color = care.covered ? Ui.Good : PetUnattended;
-            string held = _ctrl.HeldPetToy;
-            string fixture = held ?? S.PetToy(shop, pet.Dog)?.Id;
-            int tier = PetShopCatalog.ToyTier(fixture);
-            string play = pet.LastPlayDay == S.Clock.Today.TotalDays ? "今天已陪玩" : "今天还没陪玩";
-            string method = tier >= 0 ? PetShopCatalog.ToyTierName(tier) + (pet.Dog ? "软球" : "逗猫棒") : "徒手陪玩";
-            _petDetailInfo.text = $"{play} · {method}可提升至 {PetShopCatalog.ToyHappinessLimit(fixture)}";
-            _petToyButton.interactable = !playing && fixture != null;
-            _petToyLabel.text = fixture == null ? (pet.Dog ? "尚未摆放软球" : "尚未摆放逗猫棒")
-                : held != null ? (pet.Dog ? "抛球 · F" : "挥动逗猫棒 · F")
-                : (pet.Dog ? "拿球" : "拿逗猫棒");
-        }
-
-        private void UseSelectedPetToy()
-        {
-            var pet = S.PetGuests(S.CurrentShop).FirstOrDefault(p=>p.Id==_ctrl.SelectedPet);
+            _petCard.gameObject.SetActive(pet != null);
             if (pet == null) return;
-            if (_ctrl.HeldPetToy != null) _ctrl.InteractWithPet(true);
-            else _ctrl.PickUpPetToy(S.PetToy(S.CurrentShop, pet.Dog));
+            _petDetailName.text = GameText.Format("{0} · {1}", GameText.Translate(pet.Name), GameText.Translate(pet.Dog ? "狗" : "猫"));
+            _petOwner.text = GameText.Format("主人 {0} · 第 {1}/{2} 周", GameText.Translate(S.CityPerson(pet.OwnerId)?.Name ?? "主人"),
+                pet.PaidWeeks + 1, pet.Weeks);
+            _petPreviousButton.interactable = _petNextButton.interactable = !playing && _petCells.Count > 1;
+            Color condition = PetConditionColor(pet.Condition);
+            _petCondition.Caption.text = GameText.Format("状态 {0}/100", pet.Condition);
+            _petHappiness.Caption.text = GameText.Format("快乐 {0}/100", pet.Happiness);
+            FillPetGauge(_petCondition.Fill, pet.Condition, condition);
+            FillPetGauge(_petHappiness.Fill, pet.Happiness, Ui.ButtonHot);
+
+            string fixture = _ctrl.HeldPetToy ?? S.PetToy(shop, pet.Dog)?.Id;
+            int cap = PetShopCatalog.ToyHappinessLimit(fixture);
+            _petHappiness.Cap.Anchor(cap / 100f, 0, cap / 100f, 1, -1, -2, -1, 2);
+            _petHappiness.CapValue.text = cap.ToString();
+            string result = pet.Condition > GameSession.PetReputationConditionThreshold
+                ? GameText.Format("状态高于 {0}，名望 +{1:0.#}", GameSession.PetReputationConditionThreshold, GameSession.PetReputationReward)
+                : GameText.Translate(pet.Condition >= 80 ? "主人会满意" : pet.Condition < 50 ? "状态低于 50，店铺口碑 −0.6" : "状态达到 80 后主人会满意");
+            _petSettlement.text = GameText.Format("本周结算预估 {0}", GameSession.PetWeeklyPayment(pet)) + "\n" + result;
+            _petSettlement.color = condition;
+
+            string toy = GameText.Translate(pet.Dog ? "软球" : "逗猫棒");
+            bool atCap = pet.LastPlayDay == S.Clock.Today.TotalDays && pet.Happiness >= cap;
+            _petPatButton.interactable = !playing;
+            _petToyButton.interactable = !playing && !atCap;
+            _petToyButton.GetComponentInChildren<Text>().text = GameText.Format("陪玩 · {0}",
+                fixture == null ? GameText.Translate("徒手") : toy);
+            _petPlayReason.text = playing ? GameText.Translate("互动进行中") :
+                atCap ? GameText.Translate(cap < 100 ? "快乐已达上限。换更好的玩具可继续提升。" : "今天已陪玩，快乐已达上限。") :
+                fixture == null ? GameText.Format("尚未摆放{0}", toy) : "";
+            _petPlayReason.gameObject.SetActive(!string.IsNullOrEmpty(_petPlayReason.text));
+            _petFurniture.gameObject.SetActive(fixture == null || atCap && cap < 100);
+
+            var keeper = S.PetKeeperOf(shop, pet);
+            bool onDuty = keeper != null && S.CityEmployeeAvailable(keeper, shop);
+            _petKeeperCaption.text = keeper == null ? GameText.Translate("饲养员空缺")
+                : GameText.Format(!onDuty ? "饲养员 {0} · 未在岗" :
+                    pet.LastKeeperDay == S.Clock.Today.TotalDays ? "饲养员 {0} · 今天已照料" : "饲养员 {0} · 在岗",
+                    GameText.Translate(keeper.Name));
+            _petKeeperCaption.color = onDuty ? Ui.Good : PetUnattended;
+            _petKeeperButton.gameObject.SetActive(keeper == null);
+
+            float top = Mathf.Max(80, 124 + HudFunctionOffset);
+            float height = 326 + (_petPlayReason.gameObject.activeSelf ? 38 : 0) + (_petFurniture.gameObject.activeSelf ? 38 : 0);
+            _petCard.Anchor(1, 1, 1, 1, -360, -top - height, 20, top);
         }
+
+        private static PetMeter BuildPetMeter(Transform parent, Color color, bool happiness)
+        {
+            var section = Ui.Size(Ui.Rect(parent, happiness ? "PetHappiness" : "PetCondition"), -1, 43);
+            var caption = Ui.Label(section, "", 16);
+            caption.rectTransform.Anchor(0, 1, 1, 1, 0, -23);
+            var track = PetFill(section, "Track", Ui.FlatCardEdge);
+            track.rectTransform.Anchor(0, 0, 1, 0, 0, 4, 16, -12);
+            var meter = new PetMeter { Caption = caption, Fill = PetFill(track.transform, "Fill", color) };
+            if (happiness)
+            {
+                meter.Cap = Ui.Rect(track.transform, "ToyLimit");
+                for (int i = 0; i < 3; i++)
+                    PetFill(meter.Cap, "Dash", Ui.TextColor).rectTransform.Anchor(0, i / 3f, 1, (i + .7f) / 3f);
+                meter.CapValue = Ui.Label(meter.Cap, "", 15, TextAnchor.MiddleCenter, Ui.Dim);
+                meter.CapValue.rectTransform.Anchor(.5f, 1, .5f, 1, -16, 1, -16, -19);
+                track.Tip(GameText.Translate("玩具越好，快乐上限越高"));
+            }
+            else foreach (int tick in new[] { 50, 80, GameSession.PetReputationConditionThreshold })
+            {
+                var marker = PetFill(track.transform, "Threshold", Ui.TextColor);
+                marker.rectTransform.Anchor(tick / 100f, 0, tick / 100f, 1, -1, -1, -1, 1);
+                Ui.Label(marker.transform, tick.ToString(), 15, TextAnchor.MiddleCenter, Ui.Dim)
+                    .rectTransform.Anchor(.5f, 1, .5f, 1, -16, 1, -16, -19);
+            }
+            return meter;
+        }
+
+        private static Image PetFill(Transform parent, string name, Color color)
+        {
+            var rect = Ui.Rect(parent, name);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void FillPetGauge(Image fill, int value, Color color)
+        {
+            fill.color = color;
+            fill.rectTransform.Anchor(0, 0, Mathf.Clamp01(value / 100f), 1);
+        }
+
+        private static Color PetConditionColor(int condition) =>
+            condition >= 80 ? Ui.Good : condition >= 50 ? Ui.Accent : PetUnattended;
+
+        private void PositionPetSceneLabels(float now, bool occupied)
+        {
+            var room = _ctrl.Interior;
+            foreach (var cell in _petCells)
+                PlacePetSceneLabel((RectTransform)cell.SceneLabel.transform, room.TryPetNamePoint(cell.Id, out var point), point);
+            var ray = _ctrl.Cam.ScreenPointToRay(Input.mousePosition);
+            bool hovering = room.TryPickPetCare(ray, out var hovered, out float propDistance);
+            if (hovering && room.PickPet(ray, out float petDistance) >= 0 && petDistance < propDistance) hovering = false;
+            foreach (var (action, (_, badge)) in _petCareChips)
+            {
+                var rect = (RectTransform)badge.transform;
+                PlacePetSceneLabel(rect, room.TryPetCarePoint(action, out var point), point);
+                if (!badge.gameObject.activeSelf) continue;
+                rect.localScale = hovering && action == hovered ? Vector3.one * 1.16f : Vector3.one;
+            }
+            foreach (var (dog, badge) in _petToyStations)
+            {
+                var toy = _ctrl.HeldPetToy == null && !room.PetActionPlaying ? S.PetToy(S.CurrentShop, dog) : null;
+                PlacePetSceneLabel((RectTransform)badge.transform, toy != null, toy != null ? room.PetToyPoint(toy) : default);
+            }
+            bool intro = occupied && _ctrl.SelectedPet < 0 && now < _petIntroUntil;
+            PlacePetSceneLabel(_petIntro, intro, room.PetHouseWorld + Vector3.up * 1.2f);
+            if (intro) _petIntro.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(_petIntroUntil - now);
+            if (_petCareBubble != null && now >= _petCareBubbleUntil)
+            {
+                Kill.It(_petCareBubble.gameObject);
+                _petCareBubble = null;
+            }
+        }
+
+        private void PlacePetSceneLabel(RectTransform label, bool show, Vector3 world)
+        {
+            if (show)
+            {
+                Vector3 point = _ctrl.Cam.WorldToScreenPoint(world);
+                show = RectTransformUtility.ScreenPointToLocalPointInRectangle(_petSceneLabels, point, null, out var local) && point.z > 0;
+                if (show)
+                    label.anchoredPosition = local;
+            }
+            if (label.gameObject.activeSelf != show) label.gameObject.SetActive(show);
+        }
+
     }
 }

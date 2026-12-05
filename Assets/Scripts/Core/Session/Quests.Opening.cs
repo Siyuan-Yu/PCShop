@@ -142,7 +142,7 @@ namespace PCShopSell.Core.Session
         private static readonly string[] RestaurantServiceFurniture =
         {
             FurnitureCatalog.ShopCounter, "restaurant_stove",
-            "restaurant_table", FurnitureCatalog.FridgeSmall
+            "restaurant_table", FurnitureCatalog.Fridge
         };
 
         public static string[] OpeningFurniture(string kind)=>kind=="restaurant"
@@ -153,7 +153,7 @@ namespace PCShopSell.Core.Session
 
         public static bool MatchesOpeningFurniture(string id, FurnitureDef item) => item != null && (item.Id == id
             || id == FurnitureCatalog.Shelf && item.Fixture == FixtureKind.Shelf
-            || id == FurnitureCatalog.FridgeSmall && item.Role == FurnitureRole.Fridge
+            || id == FurnitureCatalog.Fridge && item.Role == FurnitureRole.Fridge
             || id == PetShopCatalog.SmallHouse && PetShopCatalog.HouseCapacity(item.Id) > 0);
 
         public static bool OpeningFurniturePlaced(OwnedShop shop, string id)
@@ -163,7 +163,7 @@ namespace PCShopSell.Core.Session
             return false;
         }
 
-        public static string OpeningFurnitureName(string id) => id == FurnitureCatalog.FridgeSmall ? "冰箱" : FurnitureCatalog.Get(id).Name;
+        public static string OpeningFurnitureName(string id) => id == FurnitureCatalog.Fridge ? "冰箱" : FurnitureCatalog.Get(id).Name;
 
         internal static bool HasRestaurantDrinkShelf(OwnedShop shop) => shop.Layout.Any(item =>
             item.Item == "drink" && FurnitureCatalog.Get(item.Id)?.Fixture == FixtureKind.Shelf);

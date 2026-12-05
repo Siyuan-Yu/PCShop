@@ -24,7 +24,6 @@ namespace PCShopSell.Game.UI
             if(stamp==_governanceUiStamp)return;_governanceUiStamp=stamp;
             if(_governanceWindow!=null&&!_governanceWindow.Closed)_governanceWindow.RequestRebuild();
             if(_stockWindow!=null&&!_stockWindow.Closed)_stockWindow.RequestRebuild();
-            if(_managementWindow!=null&&!_managementWindow.Closed&&_managementTab==2)_managementWindow.RequestRebuild();
             if(_homeWorkbench!=null&&!_homeWorkbench.Closed&&_workbenchTab==0)_homeWorkbench.RequestRebuild();
         }
         private static readonly Color[] ShareColors={new Color(.61f,.43f,.20f),new Color(.35f,.46f,.39f),new Color(.45f,.44f,.54f),new Color(.64f,.35f,.29f),new Color(.54f,.55f,.45f),new Color(.72f,.67f,.57f)};
@@ -35,46 +34,32 @@ namespace PCShopSell.Game.UI
             ? GameText.Format("{0}创始人", LocalizedGovernanceName(id.Substring("founder:".Length)))
             : GameText.Translate(S.ShareholderName(id));
 
-        private void OpenCompanyGovernance(string ticker=null, Window stockOrigin = null)
+        private void OpenCompanyGovernance(string ticker = null, Window stockOrigin = null, int page = 0)
         {
-            if (S.CompanyGovernanceGate is string blocker) { Toast(blocker); return; }
+            if (stockOrigin != null && S.CompanyGovernanceGate is string blocker) { Toast(blocker); return; }
             _governanceStockOrigin = stockOrigin;
-            _governanceTicker=ticker??_governanceTicker??S.GovernanceCompanies.FirstOrDefault()?.Ticker;
-            if(_governanceWindow!=null&&!_governanceWindow.Closed){_governanceWindow.Rebuild();return;}
-            _governanceWindow=OpenWindow("公司股权与治理",1320,920,w=>BuildGovernanceWorkspace(w.Content,w,_governanceTicker,true),scrollContent:false);
-            _governanceWindow.OnClosed = () => _governanceStockOrigin = null;
-        }
-        private void BuildGovernanceWorkspace(Transform parent,Window w,string ticker,bool selector)
-        {
-            if (S.CompanyGovernanceGate is string blocker) { Line(parent, GameText.Translate(blocker), 16, Ui.Warn); return; }
-            var companies = S.GovernanceCompanies.Where(g => !S.StockRetired(g.Ticker) && !S.StockPendingListing(g.Ticker)).ToArray();
-            var current=companies.FirstOrDefault(g=>g.Ticker==ticker)??companies.FirstOrDefault();
-            if(current==null){Line(parent,GameText.Translate("暂无公司"),20,Ui.Dim);return;}
-            RectTransform body;
-            if(selector)
+            _governanceTicker = ticker ?? _governanceTicker;
+            _governancePage = page;
+            _governanceInvestor = null;
+            _companyPageMotion = true;
+            CloseDepartmentPopover();
+            if (_governanceWindow != null && !_governanceWindow.Closed)
             {
-                var split=Ui.Row(parent,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
-                var listShell=CompanyCard(split,"公司",.58f);var list=PhoneFlexibleScroll(listShell,"GovernanceCompanyList");
-                foreach(var company in companies)
-                {
-                    var entry=company;
-                    Ui.Size(Ui.Button(list,LocalizedGovernanceName(entry.Ticker),()=>{_governanceTicker=entry.Ticker;_governanceInvestor=null;w.Rebuild();},15,Ui.SelectedButton(entry==current)),-1,52);
-                }
-                body=Ui.Rect(split,"GovernanceBody");Ui.VList(body,7,0);Ui.Size(body,0,-1,2.42f);
+                _governanceWindow.Root.SetAsLastSibling();
+                _governanceWindow.Rebuild();
+                return;
             }
-            else{body=Ui.Rect(parent,"GovernanceBody");Ui.VList(body,7,0);Ui.Size(body).GetComponent<LayoutElement>().flexibleHeight=1;}
-            if(selector)Line(body,LocalizedGovernanceName(current.Ticker),23,Ui.Accent);
-            Line(body,GameText.Format("持股 {0:N0} / {1:N0} · {2:P2}　信任 {3}　{4}",
-                S.ShareholderShares(current, GameSession.PlayerShareholderId), current.TotalShares,
-                S.ShareholderRatio(current, GameSession.PlayerShareholderId), current.Trust,
-                GameText.Translate(S.CompanyBoardMember(current) ? "董事" : S.ShareholderShares(current, GameSession.PlayerShareholderId) > 0 ? "股东" : "未持股")),16);
-            BuildShareDistribution(body,current);
-            var tabs=Ui.Row(body,36,7);string[] names={"股权与股东","董事会","控制权与门店"};
-            for(int i=0;i<names.Length;i++){int page=i;Ui.Tab(tabs,GameText.Translate(names[i]),()=>{_governancePage=page;w.Rebuild();},_governancePage==i,236).name="GovernanceTab_"+page;}
-            var area=Ui.Rect(body,"GovernancePage");Ui.VList(area,7,0);Ui.Size(area).GetComponent<LayoutElement>().flexibleHeight=1;
-            if(_governancePage==1)BuildGovernanceBoard(area,w,current);
-            else if(_governancePage==2)BuildGovernanceControl(area,w,current);
-            else BuildGovernanceShares(area,w,current);
+            bool firstOpen = true;
+            _governanceWindow = OpenWindow("公司经营", 1510, 910, w =>
+            {
+                BuildCompanyOperationsWorkspace(w, firstOpen);
+                firstOpen = false;
+            }, scrollContent: false, onClosed: () =>
+            {
+                _governanceStockOrigin = null;
+                CloseDepartmentPopover();
+                FinishCompanyMotion();
+            });
         }
         private void BuildShareDistribution(Transform parent,CompanyGovernance company)
         {
@@ -146,7 +131,7 @@ namespace PCShopSell.Game.UI
                         : "{0} · {1:N0} 股\n收到 {2}（含手续费 {3}）\n成交后持股 {4:P2}。",
                         LocalizedShareholder(investor.Id), amount, buy ? gross + fee : gross - fee, fee, ratio)
                     + " " + GameText.Translate(!buy && ratio <= .5 ? "你可能失去控制权；公司门店需交接，个人门店保留。"
-                        : "达到过半表决权后可发起接管。"), buy ? "确认受让" : "确认转让",()=>{if(S.TradeCompanyBlock(company.Ticker,investor.Id,amount,buy))w.Rebuild();},danger:!buy&&ratio<=.5);
+                        : "持股超过 50% 后可发起接管。"), buy ? "确认受让" : "确认转让",()=>{if(S.TradeCompanyBlock(company.Ticker,investor.Id,amount,buy))w.Rebuild();},danger:!buy&&ratio<=.5);
             },16,Ui.ButtonHot),-1,36);
             void Refresh(string text)
             {
@@ -161,101 +146,10 @@ namespace PCShopSell.Game.UI
             quantity.onValueChanged.AddListener(Refresh);Refresh(quantity.text);
             Line(trade,GameText.Translate(_governanceBuying?"大宗受让按现价溢价 10% 报价。":"大宗转让按现价 95% 报价。"),13,Ui.Dim);
         }
-        private void BuildGovernanceBoard(Transform parent,Window w,CompanyGovernance company)
-        {
-            var top=CompanyCard(parent,"会议与权限");
-            Line(top,S.CompanyBoardMember(company) ? GameText.Translate("已拥有董事权限")
-                : GameText.Format("参会 ≥1% · 董事提名 ≥5% 且信任 ≥60 · 当前信任 {0}",company.Trust),16);
-            if(!S.CompanyBoardMember(company))CompanyButton(top,"申请董事席位…",()=>ConfirmAction("董事提名",GameText.Translate("按表决结束时的真实持股计票，支持票超过总股本 50% 才能获得席位。"),"提交提名",()=>{if(S.ProposeCompanyResolution(company.Ticker,CompanyResolutionKind.Director,0))w.Rebuild();}),S.CompanyNominationBlocker(company),true);
-            var columns=Ui.Row(parent,-1,12);Ui.Size(columns).GetComponent<LayoutElement>().flexibleHeight=1;
-            var actions=CompanyCard(columns,"经营议案",1);
-            bool internalAccess=S.CompanyBoardMember(company);
-            Line(actions,GameText.Format("公司现金　{0}",internalAccess ? S.GovernanceCash(company).ToString() : GameText.Translate("获董事席位后可见")),17);
-            Line(actions,GameText.Format("每日预算　{0}",internalAccess ? Money.FromCents(company.DailyBudgetCents).ToString() : "—"),16,Ui.Dim);
-            Line(actions,GameText.Format("总经理　{0}",LocalizedShareholder(company.ManagerId)),16);
-            foreach(var kind in new[]{CompanyResolutionKind.Manager,CompanyResolutionKind.Budget,CompanyResolutionKind.Expansion,CompanyResolutionKind.Promotion,CompanyResolutionKind.Dividend,CompanyResolutionKind.Issue})
-            {var pick=kind;CompanyButton(actions,GameText.Translate(GameSession.CompanyResolutionName(kind))+"…",()=>OpenGovernanceProposal(w,company,pick),S.CompanyBoardBlocker(company));}
-            var decisionsShell=CompanyCard(columns,"表决与记录",1.1f);var decisions=PhoneFlexibleScroll(decisionsShell,"CompanyResolutions");
-            if(company.Resolutions.Length==0)Line(decisions,GameText.Translate("暂无议案"),16,Ui.Dim);
-            foreach(var resolution in company.Resolutions.Reverse())
-            {
-                var card=CompanyCard(decisions,GameSession.CompanyResolutionName(resolution.Kind));
-                var votes=resolution.Closed?(resolution.VotesFor,resolution.VotesAgainst):S.CompanyVotePreview(company,resolution);
-                long votingShares=resolution.Closed&&resolution.VotingShares>0?resolution.VotingShares:company.TotalShares;
-                Line(card,GameText.Format(resolution.Closed ? "支持 {0:P1} · 反对 {1:P1}" : "当前意向：支持 {0:P1} · 反对 {1:P1}",
-                    votes.Item1 / (double)votingShares, votes.Item2 / (double)votingShares),15);
-                Line(card,resolution.Closed ? GameText.Dialogue(resolution.Result) : GameText.Format("表决截止 {0}", CityTime(resolution.DueAt)),14,resolution.Closed?(resolution.Passed?Ui.Good:Ui.Dim):Ui.Accent);
-                if(!resolution.Closed)
-                {
-                    var choice=Ui.Row(card,32,5);
-                    foreach(var vote in new[]{CompanyVote.Support,CompanyVote.Oppose,CompanyVote.Abstain}){var value=vote;Ui.Size(Ui.Button(choice,GameText.Translate(vote == CompanyVote.Support ? "支持" : vote == CompanyVote.Oppose ? "反对" : "弃权"),()=>{S.VoteCompanyResolution(company.Ticker,resolution.Id,value);w.Rebuild();},14,Ui.SelectedButton(resolution.PlayerVote==vote),S.CompanyMeetingBlocker(company)==null),0,32,1);}
-                }
-            }
-        }
-        private void OpenGovernanceProposal(Window parent,CompanyGovernance company,CompanyResolutionKind kind)
-        {
-            bool appointNpc = kind == CompanyResolutionKind.Manager && S.CompanyRequiresNpcManager(company.Ticker);
-            string candidate = appointNpc && company.ManagerId == GameSession.PlayerShareholderId
-                ? "founder:" + company.Ticker : appointNpc ? company.ManagerId : GameSession.PlayerShareholderId;
-            long value=kind==CompanyResolutionKind.Budget?company.DailyBudgetCents:kind==CompanyResolutionKind.Issue?Math.Max(1,company.TotalShares/10):1000000;
-            var own=S.ListedCompanyOf(company.Ticker)??(company.Ticker.StartsWith("listed:",StringComparison.Ordinal)?S.Company(company.Ticker.Substring(7)):null);
-            OpenWindow(GameSession.CompanyResolutionName(kind),840,720,w=>
-            {
-                Line(w.Content,LocalizedGovernanceName(company.Ticker),22,Ui.Accent);
-                var choices=Ui.Rect(w.Content,"ProposalChoice");Ui.VList(choices,5,0);
-                if(kind==CompanyResolutionKind.Manager||kind==CompanyResolutionKind.Issue)
-                {
-                    Line(choices,GameText.Translate(kind == CompanyResolutionKind.Issue ? "认购人" : "管理人"),17);
-                    foreach(string id in new[]{GameSession.PlayerShareholderId}.Concat(kind==CompanyResolutionKind.Manager?new[]{candidate,company.ManagerId}:Array.Empty<string>()).Concat(S.CompanyInvestors.Where(i=>i.Id.StartsWith("capital_",StringComparison.Ordinal)).Select(i=>i.Id)).Distinct().Where(id => !appointNpc || id != GameSession.PlayerShareholderId))
-                    {string pick=id;Ui.Size(Ui.Button(choices,LocalizedShareholder(id),()=>{candidate=pick;w.Rebuild();},16,Ui.SelectedButton(candidate==id)),-1,34);}
-                }
-                if(kind==CompanyResolutionKind.Expansion&&own!=null)
-                {
-                    var options=S.MyShops.Where(s=>S.CompanyOfShop(s)==null&&s.RetailKind==S.CompanyBusinessKind(own)).ToArray();
-                    if(!options.Any())Line(choices,GameText.Translate("没有可划入的同业个人门店"),16,Ui.Warn);
-                    foreach(var shop in options)
-                    {var pick=shop;CompanyButton(choices,S.ShopTitle(shop, GameText.Render) + " · " + S.CompanyStoreTransferPrice(shop),()=>{candidate=pick.Place.Id;value=S.CompanyStoreTransferPrice(pick).Cents;w.Rebuild();},S.CompanyStoreTransferBlocker(own,shop));}
-                    Line(choices,GameText.Format("选中门店　{0}", S.ShopAt(candidate) == null ? "—" : S.ShopTitle(S.ShopAt(candidate), GameText.Render)),16,Ui.Accent);
-                }
-                InputField input=null;
-                if(kind!=CompanyResolutionKind.Manager&&!(kind==CompanyResolutionKind.Expansion&&own!=null))
-                {
-                    Line(w.Content,GameText.Translate(kind == CompanyResolutionKind.Issue ? "新发股数（不超过当前股本 50%）" : "金额（元）"),17);
-                    input=Ui.TextInput(w.Content,(kind==CompanyResolutionKind.Issue?value:value/100).ToString(),GameText.Translate("数量"),_=>{});Ui.Size(input,-1,36);input.contentType=InputField.ContentType.IntegerNumber;
-                }
-                var preview=Ui.Size(Ui.Label(w.Content,"",16,color:Ui.Dim),-1,100);var issue=Ui.Size(Ui.Label(w.Content,"",15,color:Ui.Warn),-1,45);Button submit=null;
-                void Refresh()
-                {
-                    if(input!=null){long.TryParse(input.text,out long raw);value=raw<0||raw>1000000000?0:kind==CompanyResolutionKind.Issue?raw:raw*100;}
-                    string why=S.CompanyResolutionBlocker(company.Ticker,kind,value,candidate);
-                    long heldAfter = S.ShareholderShares(company, GameSession.PlayerShareholderId)
-                        + (candidate == GameSession.PlayerShareholderId ? value : 0);
-                    preview.text = kind switch
-                    {
-                        CompanyResolutionKind.Issue => GameText.Format("认购款 {0} 全部进入公司\n发行后总股本 {1:N0} 股\n你的持股 {2:N0} 股 · {3:P2}",
-                            S.CityInvestmentPrice(company.Ticker) * Math.Max(0, value), company.TotalShares + value,
-                            heldAfter, heldAfter / (double)Math.Max(1, company.TotalShares + value)),
-                        CompanyResolutionKind.Dividend => GameText.Format("公司支付 {0}\n按实际总股本分配，周转资金须保留；派息同步除息。",
-                            Money.FromCents(Math.Max(0, value))),
-                        CompanyResolutionKind.Manager => GameText.Translate("总经理获得公司经营和人事权限。股东身份与董事席位保留。"),
-                        _ => GameText.Translate("公司资金支付，不从个人现金扣款。门店划入保留员工、库存、订单和采购；房屋产权保留。")
-                    };
-                    issue.text = GameText.Translate(why ?? "表决通过后执行；若资金或标的变化，会重新核对。");
-                    if(submit!=null)submit.interactable=why==null;
-                }
-                if(input!=null)input.onValueChanged.AddListener(_=>Refresh());Refresh();
-                submit=Ui.Size(Ui.Button(w.Content,GameText.Translate("提交议案…"),()=>
-                {
-                    Refresh();string why=S.CompanyResolutionBlocker(company.Ticker,kind,value,candidate);if(why!=null){Toast(GameText.Translate(why));return;}
-                    ConfirmAction(GameText.Format("提交{0}", GameText.Translate(GameSession.CompanyResolutionName(kind))),
-                        preview.text + "\n" + GameText.Translate("下一游戏日同一时间按实际持股表决。"),"确认提交",()=>{if(S.ProposeCompanyResolution(company.Ticker,kind,value,candidate)){w.Close();parent.Rebuild();}},danger:kind==CompanyResolutionKind.Issue);
-                },16,Ui.ButtonHot),-1,36);Refresh();
-            });
-        }
         private void BuildGovernanceControl(Transform parent,Window w,CompanyGovernance company)
         {
-            var control=CompanyCard(parent,"控制权与管理层");Line(control,S.CompanyControlStatus(company, GameText.Render, LocalizedShareholder),18,Ui.Accent);
-            Line(control,GameText.Translate("控股须超过 50% 表决权；刚好 50% 仍需争取其他股东。"),15,Ui.Dim);
+            var control=CompanyCard(parent,"股权 · 控制权");Line(control,S.CompanyControlStatus(company, GameText.Render, LocalizedShareholder),18,Ui.Accent);
+            Line(control,GameText.Translate("持股超过 50% 后可发起接管。"),15,Ui.Dim);
             if(company.HandoverAt>=0)
             {
                 Line(control,GameText.Format("交接时间　{0}",CityTime(company.HandoverAt)),17,Ui.Warn);
@@ -281,8 +175,36 @@ namespace PCShopSell.Game.UI
                 CompanyButton(stores, GameText.Format("前往 {0}", LocalizedPlaceTitle(outlet.Id)),
                     () => { CloseAllWindows(); _ctrl.GoToPlace(outlet); });
             }
-            else if(owned==null){Line(stores,GameText.Translate("同行公司采用现有经营规模模型"),17);Line(stores,GameText.Format("经营规模 {0:0.00} · 总经理 {1}",S.StockState(company.Ticker)?.BusinessScale,LocalizedShareholder(company.ManagerId)),16,Ui.Dim);Line(stores,GameText.Translate("可通过董事会调整预算、扩张、推广及分红。"),15,Ui.Dim);}
-            else foreach(var shop in S.CompanyShops(owned))BuildGovernanceStore(stores,shop);
+            else if(owned==null){Line(stores,GameText.Translate("同行公司采用现有经营规模模型"),17);Line(stores,GameText.Format("经营规模 {0:0.00} · 总经理 {1}",S.StockState(company.Ticker)?.BusinessScale,LocalizedShareholder(company.ManagerId)),16,Ui.Dim);}
+            else
+            {
+                foreach (var shop in S.CompanyShops(owned)) BuildGovernanceStore(stores, shop);
+                if (S.CompanyRoleOf(company) == CompanyRole.Controller)
+                {
+                    string retailKind = S.CompanyBusinessKind(owned);
+                    foreach (var shop in S.MyShops.Where(s => s != null && s.Rented && S.CompanyOfShop(s) == null
+                        && s.RetailKind == retailKind))
+                    {
+                        long cost = S.CompanyStoreTransferPrice(shop).Cents;
+                        bool listed = S.CompanyHasPublicShares(company);
+                        string blocker = listed ? S.DirectCompanyDecisionBlocker(company.Ticker, CompanyResolutionKind.Expansion, cost, shop.Place.Id)
+                            : S.CompanyStoreTransferBlocker(owned, shop);
+                        CompanyButton(stores, GameText.Format("划入 {0} · {1}", S.ShopTitle(shop, GameText.Render), Money.FromCents(cost)), () =>
+                        {
+                            ConfirmAction("划入公司门店",
+                                GameText.Format("由公司支付 {0}。员工、库存和在途业务一并划入，房屋产权仍由你持有。", Money.FromCents(cost)),
+                                "确认划入", () =>
+                                {
+                                    bool success = listed
+                                        ? S.ExecuteCompanyDecision(company.Ticker, CompanyResolutionKind.Expansion,
+                                            S.CompanyStoreTransferPrice(shop).Cents, shop.Place.Id)
+                                        : S.ContributePersonalCompanyStore(owned.BrandId, shop.Place.Id);
+                                    if (success) w.Rebuild();
+                                });
+                        }, blocker);
+                    }
+                }
+            }
             var personalShell=CompanyCard(row,"继续由你经营的个人门店",1);var personal=PhoneFlexibleScroll(personalShell,"HandoverPersonalStores");
             foreach(var shop in S.MyShops.Where(s=>S.CompanyOfShop(s)==null))Line(personal,GameText.Format("{0} · 个人经营",S.ShopTitle(shop,GameText.Render)),16,Ui.Good);
             if(!S.MyShops.Any(s=>S.CompanyOfShop(s)==null))Line(personal,GameText.Translate("暂无个人门店"),16,Ui.Dim);

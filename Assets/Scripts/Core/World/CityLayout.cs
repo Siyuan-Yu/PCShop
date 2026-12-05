@@ -109,6 +109,7 @@ namespace PCShopSell.Core.World
         public bool explicitEntrance, tradable;
         public double entranceX, entranceY, width, depth, heading;
         public int openMinute, closeMinute, doorNumber;
+        public int sponsorFamiliarity;
         public string id;
         public string name;
 
@@ -167,6 +168,7 @@ namespace PCShopSell.Core.World
         public double Heading { get; }
         public int OpenMinute { get; }
         public int CloseMinute { get; }
+        public int SponsorFamiliarity { get; }
         public string Id { get; }
         public string Name { get; }
         public PlaceKind Kind { get; }
@@ -181,7 +183,8 @@ namespace PCShopSell.Core.World
             ShopSize size = ShopSize.Small, string business = null, bool isPlayerShop = false,
             IReadOnlyList<PartCategory> sells = null, string streetId = null, bool explicitEntrance = false,
             double entranceX = 0, double entranceY = 0, double width = 10, double depth = 9, double heading = 0,
-            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0, bool initiallyVacant = false, string residenceForm = null, int doorNumber = 0)
+            bool tradable = false, int openMinute = 0, int closeMinute = 0, string model = null, int tier = 0,
+            bool initiallyVacant = false, string residenceForm = null, int doorNumber = 0, int sponsorFamiliarity = 0)
         {
             HousingForm = residenceForm == "walkup" ? ResidenceForm.Walkup
                 : residenceForm == "lane" ? ResidenceForm.LaneHouse : ResidenceForm.Standard;
@@ -200,6 +203,7 @@ namespace PCShopSell.Core.World
             Width = width > 0 ? width : 10; Depth = depth > 0 ? depth : 9; Heading = heading;
             IsTradable = id!="life_expo"&&(tradable || (!explicitEntrance && (kind == PlaceKind.Shop || kind == PlaceKind.Wholesaler)));
             OpenMinute = openMinute; CloseMinute = closeMinute;
+            SponsorFamiliarity = sponsorFamiliarity;
         }
     }
 
@@ -388,7 +392,8 @@ namespace PCShopSell.Core.World
 
                     var place = new Place(p.id, p.name ?? p.id, ParseKind(p.kind), p.node,
                         ParseSize(p.size), p.business, p.player, ParseSells(p.sells), p.street, p.explicitEntrance,
-                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute, p.model, p.tier, p.initiallyVacant, p.residenceForm, p.doorNumber);
+                        p.entranceX, p.entranceY, p.width, p.depth, p.heading, p.tradable, p.openMinute, p.closeMinute,
+                        p.model, p.tier, p.initiallyVacant, p.residenceForm, p.doorNumber, p.sponsorFamiliarity);
                     layout._places.Add(place.Id, place);
                     layout._placeList.Add(place);
                 }

@@ -40,14 +40,15 @@ namespace PCShopSell.Core.Session
                         Add("尊享主题包间", 180, 3800, "整间报价；独立主题包间、灯光编排与合唱时段，适合多人聚会。", new CityVenueService(3800, hunger: 15, energy: -8, mood: 26, charm: 2, relation: 16, walkInPeople: 6), true);
                         break;
                     case "bar":
-                        Add("主理人风味品鉴", 90, 680, "三款风味饮品与小食，可选全程无酒精版本，侧重品鉴交流。", new CityVenueService(680, hunger: 24, energy: 3, mood: 18, intelligence: 1, relation: 10, walkInPeople: 4));
+                        Add("主理人风味品鉴", 90, 680, "三款无酒精饮品与小食，侧重品鉴交流。", new CityVenueService(680, hunger: 24, energy: 3, mood: 18, intelligence: 1, relation: 10, walkInPeople: 4));
                         Add("湖景臻享套餐", 120, 1600, "湖景预约座、定制无酒精特调与精致小食，适合长时间相聚。", new CityVenueService(1600, hunger: 35, energy: 5, mood: 25, charm: 1, relation: 15, walkInPeople: 4));
                         AddDrink("berry_soda", "莓果苏打", BarDrinkStyle.BerrySoda, 95, "带一点莓果酸香，气泡轻快。", 11, 4, 12);
                         AddDrink("mint_apple", "青苹果薄荷", BarDrinkStyle.MintAppleSoda, 90, "青苹果汁加薄荷，清爽微酸。", 10, 6, 9);
                         AddDrink("jasmine_cold_brew", "茉莉冷泡", BarDrinkStyle.JasmineColdBrew, 75, "冷泡茉莉茶，茶味清淡。", 5, 10, 6);
                         AddDrink("peach_black_tea", "蜜桃冰红茶", BarDrinkStyle.PeachBlackTea, 100, "红茶带蜜桃香，口感柔和。", 15, 5, 10);
                         foreach (var drink in BarMenu.Drinks)
-                            AddDrink(drink.Id, drink.Name, drink.Style, drink.Price, drink.Taste, 2, drink.Energy, drink.Mood, drink.Relation, drink.Alcohol);
+                            AddDrink(drink.Id, drink.Name, drink.Style, drink.Price, drink.Taste, 2, drink.Energy, drink.Mood, drink.Relation,
+                                drink.Alcohol, retired: drink.Style != BarDrinkStyle.Beer);
                         break;
                     case "court":
                         Add("私人技战术指导", 90, 1200, "专业指导脚步与投篮，运动量更大，侧重身体训练。", new CityVenueService(1200, energy: -20, mood: 16, health: 5, relation: 8));
@@ -102,10 +103,11 @@ namespace PCShopSell.Core.Session
                 }
 
                 void AddDrink(string id, string name, BarDrinkStyle style, int price, string description, int hunger, int energy, int mood,
-                    int relation = 6, int alcohol = 0)
+                    int relation = 6, int alcohol = 0, bool retired = false)
                 {
                     // Separate entries keep the original drinks and conversation choices at their saved indices.
                     all.Add(new CityActivityDefinition { Id = source.Id + "_drink_" + id, LogicalId = source.Id,
+                        EventOnly = retired, // 旧预约仍用原 ID 结算，停供饮品不会进入新菜单。
                         Name = name, VenueId = source.VenueId, Minutes = source.Minutes, PriceMultiplier = source.PriceMultiplier,
                         ServiceOptionCount = 1, Choices = new[] { name, "聊近况", "认识同桌" },
                         StartText = source.StartText, MidText = description, EndText = source.EndText,

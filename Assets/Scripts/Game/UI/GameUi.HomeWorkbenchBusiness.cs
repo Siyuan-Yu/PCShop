@@ -29,13 +29,30 @@ namespace PCShopSell.Game.UI
             var todo=WbColumn(row,"WorkbenchPersonalDecisions",1.5f);WbHeading(todo,"今日待办");
             _wbTodoPrimary=false;BuildWorkbenchTodos(WbScroll(todo,"WorkbenchDecisionsList"),w);
             var right=Ui.Rect(row,"WorkbenchPersonalRight");Ui.VList(right,12,0);Ui.Size(right,0,-1,1);
-            var me=WbColumn(right,"WorkbenchPersonalState");Ui.Size(me,-1,302);WbHeading(me,"我的状态");
+            var attributes = new[]
+            {
+                (HonorAttribute.Intelligence, S.Player.Intelligence), (HonorAttribute.Charm, S.Player.Charm),
+                (HonorAttribute.Skill, S.Player.Skill), (HonorAttribute.Stamina, S.Player.Stamina)
+            };
+            var growth = attributes.Select(pair => S.HonorGrowthPerDay(pair.Item1)).ToArray();
+            bool showGrowth = growth.Any(rate => rate.Cap > 0);
+            var me=WbColumn(right,"WorkbenchPersonalState");Ui.Size(me,-1,showGrowth ? 327 : 302);WbHeading(me,"我的状态");
             WbMeter(me,"健康",S.Player.Health,100,$"{S.Player.Health:0}/{S.Player.MaxHealth:0}");
             WbMeter(me,"精力",S.Player.Energy,S.Player.MaxEnergy,S.Player.Energy.ToString("0")+"/"+S.Player.MaxEnergy.ToString("0"));
             WbMeter(me,"饱腹",S.Player.Hunger,100);WbMeter(me,"心情",S.Player.Mood,100);WbMeter(me,"营养",S.Player.Nutrition,100);
-            var skills=Ui.Row(me,34,8);
-            foreach(var pair in new[]{("智力",S.Player.Intelligence),("魅力",S.Player.Charm),("动手",S.Player.Skill),("体能",S.Player.Stamina)})
-                Ui.Size(Ui.Label(skills,GameText.Translate(pair.Item1)+"  "+pair.Item2,15,TextAnchor.MiddleCenter),0,32,1);
+            var skills = Ui.Row(me, showGrowth ? 57 : 34, 8);
+            for (int i = 0; i < attributes.Length; i++)
+            {
+                var (attribute, value) = attributes[i];
+                var (tenths, cap) = growth[i];
+                var cell = Ui.Size(Ui.Rect(skills, "WorkbenchAttribute_" + attribute), 0, -1, 1);
+                Ui.VList(cell, 0, 0);
+                Ui.Size(Ui.Label(cell, GameText.Translate(GameSession.HonorAttributeName(attribute)) + "  " + value,
+                    15, TextAnchor.MiddleCenter), -1, 29);
+                if (cap > 0)
+                    Ui.Size(Ui.Label(cell, tenths > 0 ? GameText.Format("家具成长 +{0:0.#}/天", tenths / 10d) : GameText.Translate("已到上限"),
+                        17, TextAnchor.MiddleCenter, tenths > 0 ? Ui.Good : Ui.Dim), -1, 23);
+            }
             var home=WbColumn(right,"WorkbenchHomeVehicle");Ui.Size(home,-1,150);WbHeading(home,"住处与载具");
             WbText(home,GameText.Format("{0} · 周租 {1} · {2}",GameText.Translate(S.HomeTitle),S.CurrentHomeRent,GameText.Translate(S.CurrentVehicle.Name)),15);
             Ui.Size(Ui.Button(home,GameText.Translate("背包与家中物品"),OpenBackpackPanel,16,Ui.ButtonSecondary),-1,36).name="WorkbenchBackpack";
@@ -84,9 +101,16 @@ namespace PCShopSell.Game.UI
                 WbTodo(list,row.Person.Name+" · "+S.EmployeeAttentionLabel(row.Person),
                     state.NoticeAfterShift>=0?$"剩余 {Math.Max(0,state.NoticeAfterShift-state.CompletedShifts)} 个实际班次":state.Request?.Reason??"满意度偏低",Ui.Warn,"查看员工",()=>ShowEmployeeProfile(id),"WorkbenchEmployee_"+id);count++;
             }
-            foreach(var company in S.GovernanceCompanies.Where(S.GovernanceNeedsAttention))
+            foreach (var company in S.GovernanceCompanies.Where(g => S.CompanyRoleOf(g) == CompanyRole.Controller || S.CompanyGovernanceUnlocked))
             {
-                var g=company;WbTodo(list,S.GovernanceName(g.Ticker),g.HandoverAt>=0?"控制权交接 · "+new GameTimestamp(g.HandoverAt):g.Resolutions.Any(r=>!r.Closed)?"股东会议案待表决":"已取得过半表决权，可发起接管",Ui.Warn,"公司治理",()=>{_governancePage=g.HandoverAt>=0?2:1;OpenCompanyGovernance(g.Ticker);},"WorkbenchCompany_"+g.Ticker);count++;
+                foreach (var todo in S.CompanyOperationsTodos(company).Where(entry => entry.Label != "员工请求"))
+                {
+                    string details = todo.Label == "年度大会提醒"
+                        ? GameText.Format("{0} · 09:00", S.NextCompanyAnnualMeeting(company)) : GameText.Translate(todo.Label);
+                    WbTodo(list, S.GovernanceName(company.Ticker), details, Ui.Accent, "公司经营",
+                        () => OpenCompanyGovernance(company.Ticker, page: todo.Page), "WorkbenchCompany_" + company.Ticker + "_" + todo.Page);
+                    count++;
+                }
             }
             foreach (var loan in S.AppLoans.Where(l => !l.Repaid).OrderBy(l => l.DueDay))
             {

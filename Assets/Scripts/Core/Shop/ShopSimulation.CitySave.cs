@@ -17,6 +17,7 @@ namespace PCShopSell.Core.Shop
         public bool cash, chilled, preferenceAssigned, fromDisplay;
         public int pickupShelfSlot; // 布局下标加一，旧存档缺失此字段时为零。
         public bool countedBrandVisit;
+        public int employeeCheckoutMinutesWorked;
         public bool hasBrowseStart;
         public long browseStartedMinute;
         public string referralProductId;
@@ -39,7 +40,7 @@ namespace PCShopSell.Core.Shop
     public sealed class CitySavedShopVisits
     {
         public string shopId;
-        public int nextCustomerId, checkoutMinutes, todayCustomers, todayLost;
+        public int nextCustomerId, todayCustomers, todayLost;
         public int nextCustomerBuildOrderDay;
         public long todaySalesCents;
         public double arrivalCredit, arrivalThreshold = 1;
@@ -65,7 +66,7 @@ namespace PCShopSell.Core.Shop
     public sealed partial class ShopSimulation
     {
         public CitySavedShopVisits SaveCityCustomers() => new CitySavedShopVisits {
-            shopId = ShopId, nextCustomerId = _nextCustomerId, checkoutMinutes = _employeeBusyMinutes,
+            shopId = ShopId, nextCustomerId = _nextCustomerId,
             nextCustomerBuildOrderDay = _nextCustomerBuildOrderDay,
             todayCustomers = TodayCustomers, todayLost = TodayLost, todaySalesCents = TodaySales.Cents,
             arrivalCredit = _arrivalCredit, arrivalThreshold = _arrivalThreshold,
@@ -75,6 +76,7 @@ namespace PCShopSell.Core.Shop
                 expensive = _day.LostTooExpensive, impatient = _day.LostImpatient, stock = _day.LostNoStock, cash = _day.LostNoCash, closed = _day.LostClosed, revenue = _day.Revenue.Cents },
             customers = _active.Where(c => c.State == CustomerState.Browsing || c.State == CustomerState.WaitingCheckout).Select(c => new CitySavedCustomer {
                 id = c.Id, intent = (int)c.Intent, category = (int)c.DesiredCategory, tier = c.BuildTier, countedBrandVisit = c.CountedBrandVisit,
+                employeeCheckoutMinutesWorked = c.EmployeeCheckoutMinutesWorked,
                 state = (int)c.State, reason = (int)c.Reason, paidWith = (int)c.PaidWith,
                 hasBrowseStart = c.BrowseStartedMinute >= 0, browseStartedMinute = c.BrowseStartedMinute,
                 personId = c.PersonId, visitId = c.VisitId, itemId = c.Item?.Id, goodsId = c.GoodsId, interest = c.RetailInterestSeries,
@@ -103,19 +105,25 @@ namespace PCShopSell.Core.Shop
                     || (x.state != (int)CustomerState.Browsing && x.state != (int)CustomerState.WaitingCheckout))
                     throw new InvalidOperationException("顾客存档状态无效，保留原存档并检查版本：" + x.id);
                 string itemId = string.IsNullOrEmpty(x.itemId) ? null : x.itemId, goodsId = string.IsNullOrEmpty(x.goodsId) ? null : x.goodsId;
+                var replacement = Gifts.RetailSaveReplacement(goodsId);
+                bool changedGoods = replacement.id != goodsId;
+                goodsId = replacement.id;
                 if (itemId != null && !PartCatalog.Exists(itemId) || goodsId != null && Gifts.Get(goodsId) == null)
                     throw new InvalidOperationException("存档顾客持有未知商品，保留原存档并检查目录：" + (x.itemId ?? x.goodsId));
+                if (changedGoods && x.state == (int)CustomerState.WaitingCheckout && replacement.units > 1)
+                    Stock.ForceAddGoods(goodsId, replacement.units - 1);
                 var c = new ShopCustomer(x.id, (CustomerIntent)x.intent, (PartCategory)x.category,
                     Math.Max(0, Math.Min(PartCatalog.TierCount - 1, x.tier)), new GameTimestamp(x.arrived), new GameTimestamp(x.ready), x.cash) {
                     State = (CustomerState)x.state, CountedBrandVisit = x.countedBrandVisit, Reason = Enum.IsDefined(typeof(LeaveReason), x.reason) ? (LeaveReason)x.reason : LeaveReason.None,
                     BrowseStartedMinute = x.hasBrowseStart ? Math.Max(x.arrived, x.browseStartedMinute) : -1,
+                    EmployeeCheckoutMinutesWorked = Math.Clamp(x.employeeCheckoutMinutesWorked, 0, EmployeeCheckoutCycleMinutes - 1),
                     PaidWith = Enum.IsDefined(typeof(PayChannel), x.paidWith) ? (PayChannel)x.paidWith : PayChannel.Cash,
                     PersonId = string.IsNullOrEmpty(x.personId) ? null : x.personId, VisitId = string.IsNullOrEmpty(x.visitId) ? null : x.visitId, WaitingSince = new GameTimestamp(x.waiting),
                     Item = itemId == null ? null : PartCatalog.Get(itemId), GoodsId = goodsId,ResaleId=x.resaleId,ResaleName=x.resaleName,
                     GoodsChilled = x.chilled, GoodsExpiryDay = x.goodsExpiry,
                     DisplayTier = x.displayTier >= 0 && x.displayTier < PartCatalog.TierCount ? x.displayTier : -1,
                     FromDisplay = x.fromDisplay, PickupShelfIndex = x.pickupShelfSlot > 0 ? x.pickupShelfSlot - 1 : (int?)null,
-                    Spend = Money.FromCents(x.spendCents), RetailInterestSeries = x.interest,
+                    Spend = changedGoods ? GoodsPriceOf(goodsId) : Money.FromCents(x.spendCents), RetailInterestSeries = x.interest,
                     RetailBudgetCents = Math.Max(0, x.budgetCents), RetailPreferenceAssigned = x.preferenceAssigned,
                     ReferralProductId = x.referralProductId, ReferralReserved = x.referralReserved,
                     StoryReferral = x.storyReferral };
@@ -126,7 +134,6 @@ namespace PCShopSell.Core.Shop
             foreach (var c in _active.Where(c => c.State == CustomerState.WaitingCheckout && !_queue.Contains(c))) _queue.Add(c);
             _nextCustomerId = Math.Max(Math.Max(1, data.nextCustomerId), byId.Count == 0 ? 1 : byId.Keys.Max() + 1);
             if (data.nextCustomerBuildOrderDay > 0) _nextCustomerBuildOrderDay = data.nextCustomerBuildOrderDay;
-            _employeeBusyMinutes = Math.Max(0, data.checkoutMinutes);
             TodayCustomers = Math.Max(0, data.todayCustomers); TodayLost = Math.Max(0, data.todayLost); TodaySales = Money.FromCents(Math.Max(0, data.todaySalesCents));
             _arrivalCredit = data.arrivalCredit >= -.35 && data.arrivalCredit <= 1.35 ? data.arrivalCredit : 0;
             _arrivalThreshold = data.arrivalThreshold >= .65 && data.arrivalThreshold <= 1.35 ? data.arrivalThreshold : 1;

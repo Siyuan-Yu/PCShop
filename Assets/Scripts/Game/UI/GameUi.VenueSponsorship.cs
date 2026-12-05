@@ -249,7 +249,7 @@ namespace PCShopSell.Game.UI
             VenueCommunityKind.Fishing => "租竿、选钓位，现场垂钓。",
             VenueCommunityKind.Billiards => "和到场街坊搭伴打台球，现场参加短局。",
             VenueCommunityKind.Cinema => "选场次、取票后观影。",
-            VenueCommunityKind.Football => "到球场完成 5 轮点球。",
+            VenueCommunityKind.Football => "到球场和街坊踢一场一对一。",
             VenueCommunityKind.Golf => "到练习位实际挥杆，记录击球和落点表现。",
             VenueCommunityKind.Fitness => "完成 3 轮训练，每轮选快走、器械或拉伸。",
             VenueCommunityKind.Market => "按本场主题逛旧物档口，挑选实物并鉴别。",
@@ -271,21 +271,27 @@ namespace PCShopSell.Game.UI
                 BuildVenueCommunityActions(parent, w, venue, view, active);
                 return false;
             }
+            int familiarity = S.VenueSponsorDistrictFamiliarity(venue);
+            int required = S.VenueSponsorFamiliarityRequired(venue);
+            string district = GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(venue)));
+            string progress = GameText.Format("{0}片区工作人员熟悉度合计 {1} / {2}", district, familiarity, required);
             if (S.VenueSponsorBlocker(venue) is string blocker)
             {
-                Line(parent, "赞助条件", 24, Ui.Accent);
+                Line(parent, GameText.Translate("赞助条件"), 24, Ui.Accent);
+                Para(parent, progress, 18, familiarity >= required ? Ui.Good : Ui.Warn);
                 if (S.VenueSponsorContact(venue) is CityPersonState contact)
                 {
                     var row = Ui.Row(parent, 76, 12);
                     var portrait = Ui.Size(Ui.Rect(row, "VenueSponsorContact"), 58, 70);
                     FitPortrait(portrait, contact.PersonId).raycastTarget = false;
-                    Ui.Size(ProductText(row, $"{S.CityPerson(contact.PersonId)?.Name} · 熟悉度 "
-                        + $"{S.Relation(contact.PersonId)} / {GameSession.VenueSponsorFamiliarity}", 18), 0, 70, 1);
+                    string contactName = GameText.Translate(S.CityPerson(contact.PersonId)?.Name ?? contact.PersonId);
+                    Ui.Size(ProductText(row, GameText.Format("{0} · 当班工作人员", contactName), 18), 0, 70, 1);
                     Ui.Size(Ui.Button(row, GameText.Translate("交谈"), () => OpenPersonDialogue(contact.PersonId, onClosed: w.RequestRebuild), 17), 96, 40);
                 }
-                Para(parent, blocker, 18, Ui.Dim);
+                Para(parent, GameText.Translate(blocker), 18, Ui.Dim);
                 return false;
             }
+            Para(parent, progress, 17, Ui.Good);
             var plan = view.Plan ??= S.PlanVenueSponsorship(venue, true);
             if (plan is not { Starts: >= 0 })
             {

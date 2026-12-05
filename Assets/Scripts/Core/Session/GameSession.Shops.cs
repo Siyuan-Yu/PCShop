@@ -104,7 +104,7 @@ namespace PCShopSell.Core.Session
                 OwnerOnSiteOf = () => shop.Rented && CurrentPlace == shop.Place && !IsGameOver,
                 PaidPromotionUntilOf = () => PaidPromotionUntil(shop),
                 EmployeeOnDuty = t => ShopStaff(shop,EmployeeRole.Cashier).Concat(ShopStaff(shop,EmployeeRole.Assembler)).Any(e=>e.OnDuty(t)&&CityEmployeeAvailable(e,shop)),
-                EmployeeServiceRate = ()=>ShopCheckoutWorkers(shop).Sum(e=>1.0/EmployeeCheckoutCycleMinutes(e)),
+                EmployeeCheckoutWorkerCount = () => ShopCheckoutWorkerCount(shop),
             };
             sim.OpenStatusOf=t=>IsSpecialBusiness(shop)?SpecialOpen(shop,t):sim.IsOpenAt(t);
             sim.PowerTrafficOf = t => ShopPowerTraffic(shop, t);
@@ -430,7 +430,6 @@ namespace PCShopSell.Core.Session
             for (int i = 0; i < mids.Length && i < mvals.Length; i++) marks.Add(new KeyValuePair<string, double>(mids[i], mvals[i]));
             sim.RestorePartMarkups(marks);
             shop.Employee = d.hasEmployee && d.employee != null ? FromSave(d.employee) : null;
-            if (shop.Employee != null) sim.Settings.EmployeeCheckoutMinutes = EmployeeCheckoutCycleMinutes(shop.Employee) - 1;
             shop.Assembler = d.hasAssembler && d.assembler != null ? FromSave(d.assembler) : null;
             shop.Buyer = d.hasBuyer && d.buyer != null ? FromSave(d.buyer) : null;
             shop.Salesperson = d.hasSalesperson && d.salesperson != null ? FromSave(d.salesperson) : null;

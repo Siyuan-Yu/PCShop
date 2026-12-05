@@ -129,7 +129,7 @@ namespace PCShopSell.Game.UI
                     : booking != null ? new[] { session.CityActivityService(booking) } : CityLifeCatalog.SportPasses(place.Id);
                 if (all.Length == 0) return;
                 var tabs = Ui.Row(w.Content, 48, 8);
-                Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null ? all[0].Name : football ? "足球射门" : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
+                Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null || football ? all[0].Name : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
                 if (!ring && booking == null && place.Id == CityLifeCatalog.FiveAsideVenueId)
                     Ui.Size(Ui.Button(tabs, "五人制足球", () => OpenFiveAsideRegistration(place), 19, Ui.ButtonHot, session.FootballUnlocked), 158, 44).name = "CommunityFiveAside";
                 if (!ring)
@@ -137,13 +137,13 @@ namespace PCShopSell.Game.UI
                 var options = all;
                 selected = Mathf.Clamp(selected, 0, options.Length - 1);
                 var definition = options[selected];
-                bool penalty = definition.Id == CityLifeCatalog.FootballPenaltyId;
-                string unit = place.Business == "venue_golf" ? "杆" : penalty ? "球" : "次";
-                string verb = ring ? "投圈" : penalty ? "射门" : unit == "杆" ? "练习" : "投篮";
+                bool duel = definition.Id == CityLifeCatalog.FootballPenaltyId;
+                string unit = place.Business == "venue_golf" ? "杆" : "次";
+                string verb = ring ? "投圈" : duel ? "比赛" : unit == "杆" ? "练习" : "投篮";
                 if (ring) Line(w.Content, $"一局 {GameSession.RingsPerRound} 圈　·　{definition.Minutes} 分钟", 24);
                 else
                 {
-                    Line(w.Content, "选择练习场次", 21);
+                    if (!duel) Line(w.Content, "选择练习场次", 21);
                     for (int i = 0; i < options.Length; i++)
                     {
                         int index = i;
@@ -155,8 +155,9 @@ namespace PCShopSell.Game.UI
                             i == selected ? Ui.SelectionSurface : Ui.FlatWell);
                         Ui.Size(row, -1, 56).name = "SportPass_" + option.Id;
                         var card = row.transform;
-                        Ui.Label(card, CityLifeCatalog.ManualPlayAttempts(minutes, option) + " " + unit, 22).rectTransform.Anchor(.035f, 0, .23f, 1);
-                        Ui.Label(card, "用完计时 " + duration, 17, color: Ui.Dim).rectTransform.Anchor(.25f, 0, .70f, 1);
+                        Ui.Label(card, duel ? $"{CityLifeCatalog.FootballDuelSeconds} 秒" : CityLifeCatalog.ManualPlayAttempts(minutes) + " " + unit, 22)
+                            .rectTransform.Anchor(.035f, 0, .23f, 1);
+                        Ui.Label(card, (duel ? "踢满计时 " : "用完计时 ") + duration, 17, color: Ui.Dim).rectTransform.Anchor(.25f, 0, .70f, 1);
                         Ui.Label(card, fare, 21, TextAnchor.MiddleRight).rectTransform.Anchor(.70f, 0, .97f, 1);
                     }
                 }
@@ -165,7 +166,8 @@ namespace PCShopSell.Game.UI
                 bool confirmed = booking?.ServiceConfirmed == true;
                 var guests = booking?.Participants.Select(p => p.PersonId).ToArray() ?? party;
                 var group = Ui.Row(w.Content, 46, 8);
-                string people = guests.Length == 0 ? "我 · 单人" : "我、" + string.Join("、", guests.Select(id => session.CityPerson(id)?.Name ?? id));
+                string people = guests.Length == 0 ? (duel ? "对手 · 球场陪练" : "我 · 单人")
+                    : (duel ? "对手 · " : "我、") + string.Join("、", guests.Select(id => session.CityPerson(id)?.Name ?? id));
                 Ui.Size(Ui.Label(group, people, 20), 0, 44, 1);
                 void StartPlay()
                 {
@@ -177,7 +179,8 @@ namespace PCShopSell.Game.UI
                         SelectVenueWalkIn(w, definition, 0, StartPlay, lockedGuests: party.Length > 0 ? party : null), 17), 136, 42);
                 string why = !here ? null : confirmed ? session.VenueAppointmentStartBlocker(booking) :
                     session.VenueServiceBlocker(definition.Id, 0, booking?.Id, walkInCompanions: walkIn ? party : null);
-                Para(w.Content, why ?? (ring ? "同行时轮流投圈，三圈共用。" : "提前结束按已用次数计时，票费照付。"), 17, why == null ? Ui.Dim : Ui.Warn);
+                Para(w.Content, why ?? (ring ? "同行时轮流投圈，三圈共用。"
+                    : duel ? "提前结束按实踢时间结算，票费照付。" : "提前结束按已用次数计时，票费照付。"), 17, why == null ? Ui.Dim : Ui.Warn);
                 var buttons = Ui.Row(w.Content, 52, 8);
                 Ui.Size(Ui.Button(buttons, ring || !here ? "返回" : "返回街上", () =>
                 { w.Close(); if (here && !ring) _ctrl.LeaveCurrentPlace(); }, 18), 138, 50);

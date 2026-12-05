@@ -47,7 +47,7 @@ namespace PCShopSell.Tests
             }
         }
 
-        [TestCase(Gifts.Soda)] [TestCase(Gifts.Drink)]
+        [TestCase(Gifts.Soda)] [TestCase(Gifts.Beer)]
         public void RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(string id)
         {
             using(var s=Make())
@@ -63,7 +63,7 @@ namespace PCShopSell.Tests
                 sim.RetailKind="secondhand";Assert.AreEqual(0,sim.RestaurantDrinkPurchaseIntentBonus(id));
             }
         }
-        [TestCase(Gifts.Soda)] [TestCase(Gifts.Drink)]
+        [TestCase(Gifts.Soda)] [TestCase(Gifts.Beer)]
         public void DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(string id)
         {
             using(var s=Make())
@@ -93,7 +93,7 @@ namespace PCShopSell.Tests
                 }
             }
         }
-        [TestCase(false,Gifts.Soda)] [TestCase(true,Gifts.Snack)] [TestCase(true,Gifts.Wine)]
+        [TestCase(false,Gifts.Soda)] [TestCase(true,Gifts.Snack)] [TestCase(true,Gifts.VisitHamper)]
         public void WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(bool shelf,string id)
         {
             using(var s=Make(shelf))

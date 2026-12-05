@@ -35,7 +35,7 @@ TagManager:
   - 
   - 
   - Street Property Effects
-  - 
+  - MapFog
   - 
   m_SortingLayers:
   - name: Default

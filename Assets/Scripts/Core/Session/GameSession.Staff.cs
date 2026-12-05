@@ -98,7 +98,7 @@ namespace PCShopSell.Core.Session
             _staffGiftDay[staff.Id] = Clock.Today.TotalDays;
             RememberSocial(staff.Id, $"送给对方「{g.Name}」。");
             AddStaffRapport(staff.Id, StaffGiftGain(g) + EffectiveCharm * 0.02);
-            Say(g.Id == Gifts.Soda || g.Id == Gifts.Drink
+            Say(RetailProducts.IsDrink(g.Id)
                 ? $"{staff.Name}接过饮料笑了：“哎呀，太客气了。”"
                 : $"{staff.Name}接过「{g.Name}」愣了一下：“这么破费干嘛……谢了啊。”");
             return true;

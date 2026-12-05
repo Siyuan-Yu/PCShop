@@ -27,7 +27,7 @@ namespace PCShopSell.Game
             _rig.SetPlaceAngles(CameraRig.DefaultYaw,43);
             _rig.Size = Interior.PetCameraSize;
             Interior.SetPetReachSide(CameraRig.Rotation * Vector3.back);
-            _selectedPet = Session.PetGuests(Session.CurrentShop).FirstOrDefault()?.Id ?? -1;
+            _selectedPet = -1;
             Ui.OpenPetFocusHud();
         }
 
@@ -54,8 +54,8 @@ namespace PCShopSell.Game
             }
             var pets = Session.PetGuests(Session.CurrentShop);
             var selected = pets.FirstOrDefault(p=>p.Id==_selectedPet);
-            if (selected == null)
-                SelectBoardedPet(pets.FirstOrDefault()?.Id ?? -1);
+            if (selected == null && _selectedPet >= 0)
+                SelectBoardedPet(-1);
             else ClearIncompatiblePetToy(selected);
             Interior.MarkPet(_selectedPet);
             bool playing = Interior.PetActionPlaying;
@@ -72,6 +72,25 @@ namespace PCShopSell.Game
             ClearIncompatiblePetToy(pet);
             Interior.MarkPet(id);
             Ui.RefreshPetFocusHud();
+        }
+
+        public void SelectNextBoardedPet(int direction, bool attentionOnly = false)
+        {
+            if (!PetFocusActive || Interior.PetActionPlaying) return;
+            var shop = Session.CurrentShop;
+            var pets = Session.PetGuests(shop);
+            if (pets.Count == 0) return;
+            int step = direction < 0 ? -1 : 1;
+            int index = step > 0 ? -1 : 0;
+            for (int i = 0; i < pets.Count; i++)
+                if (pets[i].Id == _selectedPet) { index = i; break; }
+            for (int i = 0; i < pets.Count; i++)
+            {
+                index = (index + step + pets.Count) % pets.Count;
+                if (attentionOnly && !Session.PetNeedsAttention(shop, pets[index])) continue;
+                SelectBoardedPet(pets[index].Id);
+                return;
+            }
         }
 
         private void ClearIncompatiblePetToy(PetStay pet)
@@ -92,6 +111,17 @@ namespace PCShopSell.Game
             Ui.RefreshPetFocusHud();
         }
 
+        public void PickUpFocusPetToy(PlacedFurniture station, bool dog)
+        {
+            if (!PetFocusActive || Interior.PetActionPlaying || station == null) return;
+            var pets = Session.PetGuests(Session.CurrentShop);
+            var pet = pets.FirstOrDefault(p => p.Id == _selectedPet && p.Dog == dog)
+                ?? pets.FirstOrDefault(p => p.Dog == dog);
+            if (pet == null) return;
+            SelectBoardedPet(pet.Id);
+            PickUpPetToy(station);
+        }
+
         public void InteractWithPet(bool useToy)
         {
             if (!PetFocusActive || Interior.PetActionPlaying || useToy && _petToy == null) return;
@@ -107,6 +137,43 @@ namespace PCShopSell.Game
             Ui.RefreshPetFocusHud();
         }
 
+        public void PlayWithSelectedPet()
+        {
+            if (!PetFocusActive || Interior.PetActionPlaying) return;
+            var shop = Session.CurrentShop;
+            var pet = Session.PetGuests(shop).FirstOrDefault(p => p.Id == _selectedPet);
+            if (pet == null) return;
+            if (_petToy != null)
+            {
+                InteractWithPet(true);
+                return;
+            }
+            var station = Session.PetToy(shop, pet.Dog);
+            if (station == null)
+            {
+                InteractWithPet(false);
+                return;
+            }
+            if (!Session.PlayWithBoardedPet(pet.Id, station.Id)) return;
+            Interior.AnimatePetAction(pet.Id, pet.Dog ? PetShopCatalog.Ball : PetShopCatalog.Wand, station);
+            _petActionWasPlaying = Interior.PetActionPlaying;
+            Ui.RefreshPetFocusHud();
+        }
+
+        public void UsePetCareStation(PetCareAction action)
+        {
+            if (!PetFocusActive || Interior.PetActionPlaying) return;
+            var shop = Session.CurrentShop;
+            if (!Session.HasPetsForCare(shop, action)) return;
+            if (Session.PetCareDoneToday(shop, action) || action != PetCareAction.Water && Session.PetCareStock(shop, action) == 0)
+                Ui.ShowPetCareStatus(action);
+            else
+            {
+                Session.CareForBoardedPets(action);
+                Ui.RefreshPetFocusHud();
+            }
+        }
+
         private void HandlePetFocusKeys()
         {
             if (Ui.AnyModalOpen)
@@ -119,33 +186,37 @@ namespace PCShopSell.Game
             HandleTimeSpeedKeys();
             Ui.HandleHudPanelKeys();
             if (Ui.AnyModalOpen) return;
+            if (DirectionalInput.LeftPressed) SelectNextBoardedPet(-1);
+            else if (DirectionalInput.RightPressed) SelectNextBoardedPet(1);
             if (Input.GetKeyDown(KeyCode.F)) InteractWithPet(_petToy != null);
             if (!Input.GetMouseButtonDown(0) || GameUi.PointerOverUi) return;
             var ray = Cam.ScreenPointToRay(Input.mousePosition);
             long picked = Interior.PickPet(ray,out float petDistance);
             if (Interior.TryPickPetCare(ray,out var care,out float propDistance) && propDistance < petDistance)
             {
-                Session.CareForBoardedPets(care);
-                Ui.RefreshPetFocusHud();
+                UsePetCareStation(care);
                 return;
             }
             if (picked >= 0) { SelectBoardedPet(picked); return; }
-            var stay = Session.PetGuests(Session.CurrentShop).FirstOrDefault(p => p.Id == _selectedPet);
-            if (stay != null)
+            var shop = Session.CurrentShop;
+            PlacedFurniture closest = null;
+            bool forDog = false;
+            float nearest = float.PositiveInfinity;
+            foreach (bool dog in Session.PetGuests(shop).Select(pet => pet.Dog).Distinct())
             {
-                PlacedFurniture closest = null;
-                float nearest = float.PositiveInfinity;
-                foreach (var toy in Session.PetToys(Session.CurrentShop, stay.Dog))
+                foreach (var toy in Session.PetToys(shop, dog))
                 {
-                    var point = ShopInteriorView.Origin + new Vector3((float)toy.X,.14f,(float)toy.Z);
-                    if (new Bounds(point,new Vector3(.40f,.32f,.40f)).IntersectRay(ray, out float distance) && distance < nearest)
+                    var point = Interior.PetToyPoint(toy) - Vector3.up * .31f;
+                    if (new Bounds(point, new Vector3(.44f, .48f, .44f)).IntersectRay(ray, out float distance) && distance < nearest)
                     {
                         closest = toy;
+                        forDog = dog;
                         nearest = distance;
                     }
                 }
-                if (closest != null) PickUpPetToy(closest);
             }
+            if (closest != null) { PickUpFocusPetToy(closest, forDog); return; }
+            SelectBoardedPet(-1);
         }
     }
 }

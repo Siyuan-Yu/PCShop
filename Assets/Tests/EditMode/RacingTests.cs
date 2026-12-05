@@ -69,11 +69,11 @@ namespace PCShopSell.Tests
         [Test] public void RacingEnrollmentRequiresCashAndNoLoansAndMustBeDoneAtGarage()
         {
             using var fixture = DistrictProgressionTests.Make();
-            using var opening = new GameSession(fixture.City, 7, Money.FromYuan(99999), fixture.Clock.Now);
+            using var opening = new GameSession(fixture.City, 7, Money.FromYuan(59_999), fixture.Clock.Now);
             foreach (var quest in Quests.All.TakeWhile(q => q.Id != "racing_enrollment"))
                 opening.Flags.Add("tutorial:" + quest.Id);
             Assert.That(opening.CurrentQuest()?.Id, Is.EqualTo("racing_enrollment"));
-            var extraCash = opening.Ledger.Balance - Money.FromYuan(99999);
+            var extraCash = opening.Ledger.Balance - Money.FromYuan(59_999);
             if (extraCash.IsPositive) opening.Ledger.ForceDebit(opening.Clock.Today, "测试", extraCash);
             var garage = opening.City.GetPlace(GameSession.StarterRaceGarageId);
             Assert.That(opening.CityDestinationTravelBlocker(garage, out _, out _), Does.Contain("现金需达到"));
@@ -105,7 +105,7 @@ namespace PCShopSell.Tests
             Assert.That(s.RacingUnlocked, Is.False);
             var before = s.Ledger.Balance;
             var time = s.Clock.Now;
-            Assert.That(before, Is.EqualTo(Money.FromYuan(100000)));
+            Assert.That(before, Is.EqualTo(Money.FromYuan(60_000)));
             Assert.That(s.UnlockRacingAtGarage(), Is.True);
             Assert.That(s.UnlockRacingAtGarage(), Is.False);
             Assert.That(s.Ledger.Balance, Is.EqualTo(before + Quests.CompletionCashReward));
@@ -325,6 +325,32 @@ namespace PCShopSell.Tests
             var s=Make();At(s,"dealer");Assert.That(s.BuyMotor("c_su7"),Is.False);Assert.That(s.BuyMotor("e_turn"),Is.True);Assert.That(s.RacingUnlocked,Is.True);
             At(s,"motor_cars");Assert.That(s.BuyMotor("e_city"),Is.False);Assert.That(s.BuyMotor("v_basic"),Is.True);
             Assert.That(s.Garage.Select(v=>v.ModelId),Is.EquivalentTo(new[]{"e_turn","v_basic"}));
+        }
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void RaceDealerSellsFourWheelVehiclesAndServicesItsOwnRegionalGarage(int tier)
+        {
+            using var s = Make();
+            CompanyWellbeingRegressionTests.Tier(s, 3);
+            var region = RegionalGarages.ForTrack("race_" + tier);
+            At(s, region.Id);
+            Assert.That(s.AcquireGarage(region.Id), Is.True);
+            At(s, region.DealerId);
+            Assert.That(s.DealerSells("e_city"), Is.False);
+            Assert.That(s.BuyMotor("c_city", false, region.Id), Is.True);
+            Assert.That(s.BuyMotor("v_basic"), Is.True);
+            var car = s.Garage.Single(v => v.ModelId == "c_city");
+            Assert.That(s.MotorWorkshopBlocker(car), Is.Null);
+            Assert.That(s.UpgradeMotor(car.Id, 0), Is.True);
+            At(s, GameSession.ListedCarPlaceId);
+            Assert.That(s.MotorWorkshopBlocker(car), Does.Contain(s.City.GetPlace(region.Id).Name));
+            Assert.That(s.UpgradeMotor(car.Id, 0), Is.False);
+            using var reloaded = Reload(s);
+            At(reloaded, region.DealerId);
+            var saved = reloaded.Garage.Single(v => v.Id == car.Id);
+            Assert.That(saved.Motor, Is.EqualTo(1));
+            Assert.That(reloaded.MotorWorkshopBlocker(saved), Is.Null);
         }
         [Test] public void GarageMigratesOldFleetAndRoundTripsUpgrades()
         {

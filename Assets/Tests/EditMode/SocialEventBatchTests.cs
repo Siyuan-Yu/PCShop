@@ -124,8 +124,8 @@ namespace PCShopSell.Tests
             }
             Assert.AreEqual(4, CityLifeCatalog.Activities.Where(d => !d.EventOnly && d.VenueId == "life_ktv").Sum(d => d.ServiceCount));
             var barMenu = CityLifeCatalog.Activities.Where(d => !d.EventOnly && d.VenueId == "life_bar").ToArray();
-            Assert.AreEqual(8, barMenu.Sum(d => d.ServiceCount));
-            Assert.AreEqual(6, barMenu.Where(GameSession.IsBarDrinkService).Sum(d => d.ServiceCount));
+            Assert.AreEqual(9, barMenu.Sum(d => d.ServiceCount));
+            Assert.AreEqual(7, barMenu.Where(GameSession.IsBarDrinkService).Sum(d => d.ServiceCount));
             Assert.AreEqual(8, CityLifeCatalog.Activities.Where(d => !d.EventOnly && d.VenueId == "life_restaurant").Sum(d => d.ServiceCount));
             Assert.AreEqual(0, CityLifeCatalog.Activity("oldmarket_visit").PriceYuan);
             Assert.AreEqual(100, CityLifeCatalog.Activity("dinner").ServicePriceYuan(0));

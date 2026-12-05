@@ -5,7 +5,8 @@ namespace PCShopSell.Core.Session
     [Serializable]
     public sealed class DistrictProgress
     {
-        public int Version = 1, UnlockedTier, Chapter;
+        public int Version = 2, UnlockedTier, Chapter;
+        public int FogSeenTier = -1;
         public string NodeId, MeetingNodeId, MeetingPlaceId;
         public long MeetingAt;
         public int PendingChapter;

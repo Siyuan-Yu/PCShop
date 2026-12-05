@@ -11,7 +11,7 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private bool CanAnimateUi => Application.isPlaying && _ctrl.isActiveAndEnabled;
+        private bool CanAnimateUi => Application.isPlaying && !Application.isBatchMode && _ctrl.isActiveAndEnabled;
         private UiReveal NewUiReveal() => CanAnimateUi ? new UiReveal() : null;
 
         private void PlayUiReveal(UiReveal reveal)
@@ -206,6 +206,64 @@ namespace PCShopSell.Game.UI
                 var scale = target.localScale;
                 Add(target, delay, .26f, progress =>
                     target.localScale = scale * (1 + .045f * Mathf.Sin(Mathf.PI * progress)));
+            }
+
+            public void Pop(Transform target, float delay = 0, float from = .85f)
+            {
+                var scale = target.localScale;
+                Fade(target, delay, .18f, 0);
+                Add(target, delay, .18f, p =>
+                    target.localScale = scale * (Mathf.Lerp(from, 1, p) + .055f * Mathf.Sin(Mathf.PI * p)));
+            }
+
+            public void Slide(RectTransform target, float delay, Vector2 offset, float duration = .20f)
+            {
+                var position = target.anchoredPosition;
+                Add(target, delay, duration, p => target.anchoredPosition = position + offset * (1 - p));
+            }
+
+            public void FillBar(Image bar, float delay, float from, float to, float duration = .4f)
+            {
+                Add(bar.transform, delay, duration, p =>
+                {
+                    float value = Mathf.Lerp(from, to, p);
+                    if (bar.type == Image.Type.Filled) bar.fillAmount = value;
+                    else bar.rectTransform.anchorMax = new Vector2(value, bar.rectTransform.anchorMax.y);
+                });
+            }
+
+            public void CountNumber(Text label, double from, double to, Func<double, string> format, float delay = 0, float duration = .36f) =>
+                Add(label.transform, delay, duration, p => label.text = format(from + (to - from) * p));
+
+            public void Stamp(Transform target, float delay)
+            {
+                var scale = target.localScale;
+                var position = target.localPosition;
+                Fade(target, delay, .20f, 0);
+                Add(target, delay, .20f, p =>
+                {
+                    target.localScale = scale * Mathf.Lerp(1.6f, 1, p);
+                    target.localPosition = position - new Vector3(0, 2 * Mathf.Sin(Mathf.PI * p) * p, 0);
+                });
+            }
+
+            public void Shake(RectTransform target, float delay, float amplitude = 3)
+            {
+                var at = target.anchoredPosition;
+                Add(target, delay, .22f, p => target.anchoredPosition = at + new Vector2(Mathf.Sin(p * 6 * Mathf.PI) * (1 - p) * amplitude, 0));
+            }
+
+            public void Lerp(Image target, Color to, float delay = 0, float duration = .25f)
+            {
+                var from = target.color;
+                Add(target.transform, delay, duration, p => target.color = Color.Lerp(from, to, p));
+            }
+
+            public void FinishAll()
+            {
+                foreach (var track in _tracks)
+                    if (track.Target != null) track.Apply(1);
+                _tracks.Clear();
             }
 
             public void Add(Transform target, float delay, float duration, Action<float> apply)

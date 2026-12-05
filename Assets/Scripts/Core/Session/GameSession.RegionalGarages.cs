@@ -20,6 +20,7 @@ namespace PCShopSell.Core.Session
     {
         public string Id, TrackId, Name;
         public int Tier;
+        public string DealerId => Tier == 0 ? GameSession.ListedCarPlaceId : "motor_cars_" + Tier;
         public long RentYuan => RacingTierRules.For(Tier).ParkingRent;
         public long PriceYuan => RacingTierRules.For(Tier).ParkingPrice;
     }
@@ -30,6 +31,7 @@ namespace PCShopSell.Core.Session
         { Id = "garage_" + t.Tier, TrackId = t.Id, Tier = t.Tier, Name = GameSession.DistrictName(t.Tier) + "赛场车库" }).ToArray();
         public static RegionalGarage Get(string id) => All.FirstOrDefault(g => g.Id == id);
         public static RegionalGarage ForTrack(string id) => All.FirstOrDefault(g => g.TrackId == id);
+        public static RegionalGarage ForDealer(string id) => id == null ? null : All.FirstOrDefault(g => g.DealerId == id);
     }
 
     public sealed partial class GameSession

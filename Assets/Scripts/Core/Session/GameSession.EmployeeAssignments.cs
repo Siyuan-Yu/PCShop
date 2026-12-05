@@ -11,7 +11,6 @@ namespace PCShopSell.Core.Session
         private static int WorkTaskMinutes(int baseline, int aptitude) =>
             Math.Max(1, (int)Math.Round(baseline * (1 + (50 - aptitude) * .014), MidpointRounding.AwayFromZero));
 
-        public static int EmployeeCheckoutCycleMinutes(Employee person) => EmployeeTaskMinutes(WorkTaskMinutes(Math.Max(1, person.CheckoutMinutes), person.Dexterity) + 1,person);
         public static int AssemblyAptitude(Employee person) => (person.Dexterity + person.Intelligence) / 2;
         public static int AssemblyMinutesOf(Employee person) => Math.Max(45, EmployeeTaskMinutes(WorkTaskMinutes(person.AssemblyMinutes, AssemblyAptitude(person)) - person.BuildsCompleted / 2,person));
         public static double AssemblyPriceBonus(Employee person) => AssemblyPriceBonus(AssemblyAptitude(person));
@@ -178,8 +177,6 @@ namespace PCShopSell.Core.Session
             else
             {
                 AddShopEmployee(dest, role, person);_employeeHireShops[person.Id]=dest.Place.Id;
-                if (role == EmployeeRole.Cashier&&dest.Employee==person)
-                    dest.Sim.Settings.EmployeeCheckoutMinutes = EmployeeCheckoutCycleMinutes(person) - 1;
                 if (role == EmployeeRole.Assembler) dest.AutoBuild = true;
             }
             person.TransferShopId = null;

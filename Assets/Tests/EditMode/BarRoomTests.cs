@@ -74,11 +74,11 @@ namespace PCShopSell.Tests
         [TestCase("life_bar_tier2")]
         [TestCase("life_bar_tier3")]
         [TestCase("life_bar_tier4")]
-        public void EachBarKeepsOriginalDrinksAlongsideEightAlcoholicChoices(string venue)
+        public void EachBarOffersBeerAndNonAlcoholicDrinks(string venue)
         {
-            var drinks = CityLifeCatalog.Activities.Where(d => d.VenueId == venue && GameSession.IsBarDrinkService(d))
+            var drinks = CityLifeCatalog.Activities.Where(d => d.VenueId == venue && !d.EventOnly && GameSession.IsBarDrinkService(d))
                 .SelectMany(d => Enumerable.Range(0, d.ServiceCount).Select(d.Service)).ToArray();
-            Assert.That(drinks.Count(d => d.Alcohol > 0), Is.EqualTo(8));
+            Assert.That(drinks.Where(d => d.Alcohol > 0).Select(d => d.BarDrink), Is.EqualTo(new[] { BarDrinkStyle.Beer }));
             Assert.That(drinks.Count(d => d.Alcohol == 0), Is.EqualTo(6));
             Assert.That(drinks.All(d => d.PriceYuan > 0), Is.True);
             Assert.That(CityLifeCatalog.Activity("bar").Service(0).BarDrink, Is.EqualTo(BarDrinkStyle.LemonSoda));

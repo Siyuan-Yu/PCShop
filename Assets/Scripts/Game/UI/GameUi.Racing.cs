@@ -92,17 +92,43 @@ namespace PCShopSell.Game.UI
         {
             ShowAvailableCash(w);
             BuildListedOutletCompany(w, p);
-            bool workshop=p.Id=="motor_scooter_mod";
-            Line(w.Content,GameText.Translate(workshop?"只改装小电驴 · 9:00—19:00":p.Id=="dealer"?"电驴与三轮车 · 9:00—19:00":"四轮车展厅 / 整备车间 · 9:00—19:00"),20,Ui.Accent);
-            Ui.Size(Ui.Button(w.Content,GameText.Translate("改装 / 维修 / 回收"),OpenMotorWorkshop,18),-1,40);
-            if(workshop){Para(w.Content,GameText.Translate("电机提高加速，电池与电控提高极速，轮毂轮胎提高抓地和制动，转向悬挂提高转向和稳定。每项最多3级，每次施工30分钟。"),18);return;}
-            if(_dealerMotorPlace!=p.Id){_dealerMotorPlace=p.Id;_dealerMotorClass=MotorCatalog.All.Where(m=>S.DealerSells(m.Id)).Select(m=>MotorCatalog.DealerClass(m.Kind)).DefaultIfEmpty(0).First();}
-            BuildDealerMotorTabs(w.Content,_dealerMotorClass,c=>{_dealerMotorClass=c;w.Rebuild();});
-            var models=MotorCatalog.Available.Where(m=>S.DealerSells(m.Id)&&MotorCatalog.DealerClass(m.Kind)==_dealerMotorClass).ToArray();
-            foreach (var model in models) BuildDealerVehicleCard(w, model);
-            if(models.Length==0)Para(w.Content,GameText.Translate("本车行不出售这一类车辆。顺丰出售小电驴和三轮车，湖岸汽车城出售货车和轿车。"),17,Ui.Dim);
+            bool scooterWorkshop = p.Id == "motor_scooter_mod";
+            var local = RegionalGarages.ForDealer(p.Id);
+            var services = Ui.Row(w.Content, 42, 8);
+            Ui.Size(Ui.Label(services, GameText.Translate(scooterWorkshop ? "小电驴改装" : local == null ? "小电驴与三轮车" : "四轮车与货车"),
+                20, color: Ui.Accent), 0, 40, 1);
+            if (scooterWorkshop || local != null)
+                Ui.Size(Ui.Button(services, GameText.Translate("进入改装车间"), OpenMotorWorkshop, 17, Ui.ButtonSecondary), 182, 39);
+            else if (p.Id == "dealer")
+                Ui.Size(Ui.Button(services, GameText.Translate("回收车辆"), OpenMotorWorkshop, 17, Ui.ButtonSecondary), 144, 39);
+            if (scooterWorkshop) return;
+            var models = MotorCatalog.Available.Where(m => S.DealerSells(m.Id)).ToArray();
+            int[] choices = models.Select(m => MotorCatalog.DealerClass(m.Kind)).Distinct().OrderBy(i => i).ToArray();
+            if (_dealerMotorPlace != p.Id || !choices.Contains(_dealerMotorClass))
+            {
+                _dealerMotorPlace = p.Id;
+                _dealerMotorClass = local == null ? choices.FirstOrDefault() : MotorCatalog.DealerClass(VehicleKind.Car);
+            }
+            BuildDealerMotorTabs(w.Content, _dealerMotorClass, choices, c => { _dealerMotorClass = c; w.Rebuild(); });
+            foreach (var model in models.Where(m => MotorCatalog.DealerClass(m.Kind) == _dealerMotorClass))
+                BuildDealerVehicleCard(w, model);
         }
         private int _workshopTrackTier = 1;
+        private string _workshopMotorPlace;
+
+        private void RaceDealerLink(Transform parent, RegionalGarage garage, int width = -1)
+        {
+            if (garage == null || !S.City.HasPlace(garage.DealerId)) return;
+            var dealer = S.City.GetPlace(garage.DealerId);
+            if (S.DistrictAccessTier < garage.Tier) return;
+            string text = width < 0 ? GameText.Format("前往{0} · 买车与改装", LocalizedPlaceTitle(dealer.Id))
+                : GameText.Translate("车行与改装");
+            Ui.Size(Ui.Button(parent, text, () =>
+            {
+                if (S.CurrentPlace == dealer) OpenMotorWorkshop();
+                else if (S.BeginCityTravel(dealer.Id)) CloseAllWindows();
+            }, 16, Ui.ButtonSecondary), width, 37).Tip(LocalizedPlaceTitle(dealer.Id));
+        }
 
         private void ShowClubPace(Transform parent, RaceTrack track, GarageVehicle car, bool showUpgrade)
         {
@@ -134,25 +160,49 @@ namespace PCShopSell.Game.UI
 
         private void OpenMotorWorkshop()
         {
-            if(S.CurrentPlace?.Kind!=PlaceKind.Dealer&&S.CurrentPlace?.Id!="motor_scooter_mod"){Toast(GameText.Translate("请到对应车行或启程改装办理整备。"));return;}
-            OpenWindow(GameText.Translate("车辆整备"),1100,850,w=>
+            var place = S.CurrentPlace;
+            if (place == null) return;
+            bool tradeInOnly = place.Id == "dealer";
+            var kinds = new[] { VehicleKind.Car, VehicleKind.Van, VehicleKind.Tricycle, VehicleKind.EBike }
+                .Where(kind => tradeInOnly ? MotorCatalog.SoldBy(place.Id, kind) : GameSession.MotorWorkshopSupports(place.Id, kind)).ToArray();
+            if (kinds.Length == 0) { Toast(GameText.Translate("请到赛道车行或启程改装办理整备。")); return; }
+            var local = RegionalGarages.ForDealer(place.Id);
+            var choices = kinds.Select(MotorCatalog.DealerClass).ToArray();
+            if (_workshopMotorPlace != place.Id)
+            {
+                _workshopMotorPlace = place.Id;
+                _workshopMotorClass = choices[0];
+                _workshopTrackTier = local?.Tier ?? 0;
+            }
+            string title = tradeInOnly ? "回收车辆" : GameText.Format("{0} · 改装车间", LocalizedPlaceTitle(place.Id));
+            OpenWindow(title,1100,850,w=>
             {
                 ShowAvailableCash(w);
-                BuildDealerMotorTabs(w.Content,_workshopMotorClass,c=>{_workshopMotorClass=c;w.Rebuild();});
+                var vehicles = S.Garage.Where(v => MotorCatalog.DealerClass(MotorCatalog.Get(v.ModelId).Kind) == _workshopMotorClass)
+                    .OrderBy(v => tradeInOnly ? !S.MotorAvailable(v) : S.MotorWorkshopBlocker(v) != null).ToArray();
+                BuildDealerMotorTabs(w.Content, _workshopMotorClass, choices, c => { _workshopMotorClass = c; w.Rebuild(); });
+                if (local != null)
+                    Line(w.Content, GameText.Format("服务车辆 · {0}入库车辆、通勤车与进货货车", GameText.Translate(local.Name)), 16, Ui.Dim);
                 if (_workshopMotorClass == MotorCatalog.DealerClass(VehicleKind.Car))
                 {
                     var tracks=Ui.Row(w.Content,36,6);
-                    for(int tier=1;tier<=3;tier++)
+                    for(int tier=0;tier<=Math.Min(3, S.DistrictAccessTier);tier++)
                     {
                         int pick=tier;
                         Ui.Size(Ui.Button(tracks,GameText.Translate(RaceTracks.All[tier].Name),()=>{_workshopTrackTier=pick;w.Rebuild();},
                             16,tier==_workshopTrackTier?Ui.ButtonHot:Ui.ButtonBg),0,36,1);
                     }
                 }
-                foreach(var item in S.Garage.Where(v=>MotorCatalog.DealerClass(MotorCatalog.Get(v.ModelId).Kind)==_workshopMotorClass))
+                foreach(var item in vehicles)
                 {
                     var v=item;var model=MotorCatalog.Get(v.ModelId);var card=MotorCard(w.Content,model,GameText.Translate(model.Name)+" · "+v.Id);
                     Line(card,S.MotorLocationText(v,GameText.Render),16,Ui.Dim);
+                    if (tradeInOnly)
+                    {
+                        BuildMotorPerformance(card, MotorCatalog.Performance(v), v.Condition);
+                        BuildMotorTradeIn(Ui.Row(card, 36, 6), v, model, w, S.IsDealerOpen && S.MotorAvailable(v));
+                        continue;
+                    }
                     BuildMotorPerformance(card,MotorCatalog.Performance(v),v.Condition);string blocker=S.MotorWorkshopBlocker(v);if(blocker!=null)Line(card,GameText.Dialogue(blocker),15,Ui.Dim);
                     if(model.Kind==VehicleKind.Car) ShowClubPace(card,RaceTracks.All[_workshopTrackTier],v,true);
                     var row=Ui.Row(card,38,6);
@@ -176,12 +226,9 @@ namespace PCShopSell.Game.UI
                             () => { S.ReplaceEventBattery(v.Id); w.Rebuild(); }, 16, Ui.ButtonHot, batteryBlocker == null), -1, 38);
                         if (batteryBlocker != null) Line(card, GameText.Dialogue(batteryBlocker), 15, Ui.Dim);
                     }
-                    var sale=Money.FromYuan((long)(model.Price*.6*v.Condition/100));
-                    Ui.Size(Ui.Button(actions,GameText.Format("回收出售 · {0}",sale),()=>ConfirmBusiness(GameText.Translate("出售车辆"),
-                        GameText.Format("{0}将从车库移除，收到 {1}",GameText.Translate(model.Name),sale),
-                        ()=>{S.SellMotor(v.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger,S.CurrentPlace?.Kind==PlaceKind.Dealer&&S.MotorAvailable(v)),-1,36,1);
+                    if (place.Kind == PlaceKind.Dealer) BuildMotorTradeIn(actions, v, model, w, blocker == null);
                 }
-                if(S.Garage.Count==0)Para(w.Content,GameText.Translate("还没有车辆，先到启程车行购买第一辆小电驴。"),19);
+                if (vehicles.Length == 0) Line(w.Content, GameText.Translate("没有这一类自有车辆。"), 18, Ui.Dim);
                 foreach (var vehicle in Vehicles.All)
                 {
                     var kind = vehicle.Kind;
@@ -192,6 +239,15 @@ namespace PCShopSell.Game.UI
                 }
             });
         }
+
+        private void BuildMotorTradeIn(Transform row, GarageVehicle vehicle, MotorModel model, Window window, bool available)
+        {
+            var sale = Money.FromYuan(MotorCatalog.ResaleValue(vehicle));
+            Ui.Size(Ui.Button(row, GameText.Format("回收出售 · {0}", sale), () => ConfirmBusiness(GameText.Translate("出售车辆"),
+                GameText.Format("{0}将从车库移除，收到 {1}", GameText.Translate(model.Name), sale),
+                () => { if (S.SellMotor(vehicle.Id)) window.Rebuild(); }, danger: true), 16, Ui.ButtonDanger, available), 0, 36, 1);
+        }
+
         public void OpenRacingDestinations()
         {
             OpenWindow("湖区赛车",840,670,w=>
@@ -218,7 +274,9 @@ namespace PCShopSell.Game.UI
                 {
                     var t=track;var card=BusinessCard(w.Content,GameText.Translate(t.Name));Line(card,GameText.Format("比赛日全天开放 · 自由练习 {0}", GameText.Translate(t.OpeningHours)),16,Ui.Dim);Line(card,GameText.Format("{0}进度 · 正赛需 {1} 胜 · 每场 {2} 圈 · 练习 ¥{3}/场",
                         GameText.Translate(GameSession.DistrictName(t.Tier)), t.RequiredWins, t.Laps, RacingSchedule.PracticeFee),17);
-                    Ui.Size(Ui.Button(card,GameText.Translate("前往赛场"),()=>{CloseWindowSilently(w);S.BeginCityTravel(t.Id);},18,Ui.ButtonHot,S.DistrictAccessTier>=t.Tier),-1,38);
+                    var actions = Ui.Row(card, 39, 8);
+                    Ui.Size(Ui.Button(actions,GameText.Translate("前往赛场"),()=>{CloseWindowSilently(w);S.BeginCityTravel(t.Id);},18,Ui.ButtonHot,S.DistrictAccessTier>=t.Tier),0,38,1);
+                    RaceDealerLink(actions, RegionalGarages.ForTrack(t.Id), 165);
                 }
             });
         }
@@ -315,6 +373,7 @@ namespace PCShopSell.Game.UI
             Tab("报名参赛", RaceReceptionTab.Registration, 226);
             Tab("自由练习", RaceReceptionTab.Practice, 177);
             if (bookings.Length > 0 || collectorTrial) Tab("专属活动", RaceReceptionTab.Special, 177);
+            RaceDealerLink(tabs, RegionalGarages.ForTrack(track.Id), 138);
             Ui.Size(Ui.Label(tabs, $"{RaceDateText(today)}  {Ui.Hm(S.Clock.MinuteOfDay)}", 16, TextAnchor.MiddleRight, Ui.Dim), 0, 42, 1);
 
             string receptionUnavailable = S.RaceReceptionUnavailableReason(track.Id);

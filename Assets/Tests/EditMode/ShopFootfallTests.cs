@@ -172,21 +172,29 @@ namespace PCShopSell.Tests
                 GameSessionTests.Teleport(s,"agency");var root=new GameObject("FootfallUiTest");root.SetActive(false);
                 var controller=root.AddComponent<GameController>();typeof(GameController).GetProperty("Session").SetValue(controller,s);typeof(GameController).GetProperty("City").SetValue(controller,s.City);
                 var existing=UnityEngine.EventSystems.EventSystem.current;var ui=new GameUi(controller);
-                var detail=new GameObject("AgencyDetail",typeof(RectTransform));
                 try
                 {
-                    typeof(GameUi).GetMethod("BuildAgencyDetail",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{detail.GetComponent<RectTransform>(),s.PlayerShopPlace,1,null});
-                    var texts=detail.GetComponentsInChildren<Text>();
+                    var build = typeof(GameUi).GetMethod("BuildAgencyDetail", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var agency = ui.OpenWindow("房产中介", 530, 800,
+                        w => build.Invoke(ui, new object[] { w.Content, s.PlayerShopPlace, w }));
+                    var texts = agency.Content.GetComponentsInChildren<Text>();
                     StringAssert.Contains($"{s.ExpectedDailyShopEntrants(s.PlayerShopPlace):N0}",texts.Single(t=>t.name=="AgencyDailyEntrants").text);
-                    // 当前界面把距离放入商圈详情。沿真实按钮打开，验证信息仍可访问。
-                    detail.GetComponentsInChildren<Button>().Single(b=>b.GetComponentInChildren<Text>()?.text=="商圈详情与试算 ›").onClick.Invoke();
-                    var notes=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).ToArray();
+                    agency.Content.GetComponentsInChildren<Button>().Single(b => b.GetComponentInChildren<Text>()?.text == "商圈详情与试算").onClick.Invoke();
+                    var competition = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>())
+                        .Single(rect => rect.name == "ShopCompetitionDetails");
+                    var notes = competition.GetComponentsInChildren<Text>();
                     Assert.True(notes.Any(t=>t.text.Contains("距最近地铁 100 米")));Assert.True(notes.Any(t=>t.text.Contains("距最近住宅 500 米")));
+                    var choice = competition.GetComponentInChildren<ChoiceDropdown>();
+                    Assert.That(choice.options.Count, Is.EqualTo(RetailShopTypes.All.Length));
+                    int clothing = Array.IndexOf(RetailShopTypes.All, "clothing");
+                    choice.value = clothing;
+                    var summary = notes.Single(t => t.name == "ShopCompetitionSummary");
+                    StringAssert.Contains($"{s.ExpectedDailyShopEntrants(s.PlayerShopPlace, "clothing"):N0}", summary.text);
                     Assert.False(texts.Any(t=>t.text.Contains("地段客流 ×")||t.text.Contains("条越长")));
                 }
                 finally
                 {
-                    UnityEngine.Object.DestroyImmediate(detail);ui.CloseAllWindows();foreach(var canvas in ui.Canvases)UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+                    ui.CloseAllWindows();foreach(var canvas in ui.Canvases)UnityEngine.Object.DestroyImmediate(canvas.gameObject);
                     UnityEngine.Object.DestroyImmediate(root);if(existing==null&&UnityEngine.EventSystems.EventSystem.current!=null)UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);
                 }
             }

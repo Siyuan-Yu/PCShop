@@ -333,6 +333,43 @@ namespace PCShopSell.Tests
             Assert.IsTrue(r.Ledger.Balance > Money.Zero);
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Employee_CheckoutTakesThreeMinutesPerCustomerAcrossSave(int workers)
+        {
+            var settings = BusySettings();
+            settings.BaseCustomersPerHour = 0;
+            var r = Make(settings);
+            r.Shop.EmployeeOnDuty = _ => true;
+            r.Shop.EmployeeCheckoutWorkerCount = () => workers;
+
+            long now = r.Clock.Now.TotalMinutes;
+            var state = r.Shop.SaveCityCustomers();
+            state.queue = Enumerable.Range(1, workers + 1).ToArray();
+            state.customers = state.queue.Select(id => new CitySavedCustomer
+            {
+                id = id, intent = (int)CustomerIntent.Retail, category = (int)PartCategory.Memory,
+                state = (int)CustomerState.WaitingCheckout, itemId = "ram0", spendCents = 3000,
+                arrived = now, ready = now, waiting = now, cash = true
+            }).ToArray();
+            r.Shop.RestoreCityCustomers(state);
+
+            r.Clock.Advance(2);
+            Assert.AreEqual(Money.Zero, r.Shop.TodaySales);
+            var restored = UnityEngine.JsonUtility.FromJson<CitySavedShopVisits>(
+                UnityEngine.JsonUtility.ToJson(r.Shop.SaveCityCustomers()));
+            r.Shop.RestoreCityCustomers(restored);
+
+            r.Clock.Advance(1);
+            Assert.AreEqual(Money.FromCents(3000 * workers), r.Shop.TodaySales);
+            Assert.AreEqual(1, r.Shop.Queue.Count);
+            r.Clock.Advance(2);
+            Assert.AreEqual(1, r.Shop.Queue.Count);
+            r.Clock.Advance(1);
+            Assert.IsEmpty(r.Shop.Queue);
+            Assert.AreEqual(Money.FromCents(3000 * (workers + 1)), r.Shop.TodaySales);
+        }
+
         [Test]
         public void BuildOrder_PlacedAndCompleted()
         {

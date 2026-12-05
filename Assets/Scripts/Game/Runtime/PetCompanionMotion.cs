@@ -12,6 +12,7 @@ namespace PCShopSell.Game.Runtime
         private readonly PetSceneModels.Gait _gait = new PetSceneModels.Gait();
         private float _clock;
         internal bool Playing = true;
+        internal bool Drinking;
 
         internal void Bind(bool dog, Transform head, Transform tail, Transform[] legs)
         { _dog = dog; _head = head; _tail = tail; _legs = legs; PetSceneModels.AddGroundShade(transform,dog); }
@@ -34,7 +35,8 @@ namespace PCShopSell.Game.Runtime
                 if (movement.sqrMagnitude > .00001f)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(movement), dt * 350);
             }
-            _head.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2.1f) * 2, 0, 0);
+            float headPitch = Drinking ? 24 + Mathf.Sin(_clock * 6f) * 4 : Mathf.Sin(_clock * 2.1f) * 2;
+            _head.localRotation = Quaternion.Euler(headPitch, 0, 0);
             _tail.localRotation = Quaternion.Euler(Mathf.Sin(_clock * 2) * 5, Mathf.Sin(_clock * (_dog ? 7 : 3)) * (_dog ? 17 : 12), 0);
             _gait.Advance(_legs, _dog, active ? dt : 0, 0);
         }

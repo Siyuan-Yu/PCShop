@@ -20,7 +20,13 @@ namespace PCShopSell.Game.UI
         private GameSession _managementSession;
         private int _managementTab;
         private readonly HashSet<string> _managementExpandedShops = new HashSet<string>();
-        private readonly HashSet<string> _managementExpandedEmployees = new HashSet<string>();
+        private const string UnassignedRoster = "__unassigned";
+        private static readonly Color[] EmployeeShopAccents =
+        {
+            new Color32(166, 115, 54, 255), new Color32(66, 122, 111, 255),
+            new Color32(94, 112, 151, 255), new Color32(132, 96, 132, 255),
+            new Color32(106, 126, 73, 255), new Color32(150, 94, 78, 255)
+        };
 
         public void OpenEmployeesPanel() => OpenManagementPanel(true);
 
@@ -38,13 +44,26 @@ namespace PCShopSell.Game.UI
 
         private void OpenManagementPanel(int tab, string companyId = null, int companyPage = 0)
         {
+            if (tab == 2)
+            {
+                _managementWindow?.Close();
+                OpenCompanyGovernance(companyId == null ? null : S.CompanyTicker(S.Company(companyId)), page: companyPage == 2 ? 1 : 0);
+                return;
+            }
             if (_managementSession != S)
             {
                 _managementSession = S;
                 _managementExpandedShops.Clear();
-                _managementExpandedEmployees.Clear();
                 ResetCompanyWorkspace();
-                _managementExpandedShops.Add((S.ShopAt(S.CurrentPlace) ?? S.MyShops.FirstOrDefault())?.Place.Id);
+                var personal = S.Employees.Where(row => S.CompanyOfEmployee(row.Person.Id) == null).ToArray();
+                var focused = personal.FirstOrDefault(row => row.Person.Id == _employeeFocus) ?? personal.FirstOrDefault();
+                _employeeFocus = focused?.Person.Id;
+                if (focused != null) _managementExpandedShops.Add(EmployeeShopKey(focused.Shop));
+                var here = S.ShopAt(S.CurrentPlace);
+                if (here != null) _managementExpandedShops.Add(EmployeeShopKey(here));
+                foreach (var row in personal)
+                    if (S.MyShops.Count <= 2 || S.EmployeeNeedsAttention(row))
+                        _managementExpandedShops.Add(EmployeeShopKey(row.Shop));
             }
             bool changed = _managementTab != tab;
             _managementTab = tab;
@@ -77,11 +96,6 @@ namespace PCShopSell.Game.UI
             Tab("店", 0, "ManagementShops");
             Tab("员工", 1, "ManagementEmployees");
             Tab("公司", 2, "ManagementCompanies");
-            if (_managementTab == 2)
-            {
-                BuildCompanyWorkspace(w);
-                return;
-            }
             if (_managementTab == 0)
             {
                 BuildShopManagementTools(tabs);
@@ -89,10 +103,10 @@ namespace PCShopSell.Game.UI
                 return;
             }
 
-            BuildEmployeesContent(w, _managementExpandedShops, _managementExpandedEmployees);
+            BuildEmployeesContent(w);
         }
 
-        private void BuildEmployeesContent(Window w, HashSet<string> expandedShops, HashSet<string> expandedEmployees)
+        private void BuildEmployeesContent(Window w)
         {
             var rows = S.Employees.Where(row => S.CompanyOfEmployee(row.Person.Id) == null).ToArray();
             foreach(var row in rows) S.EmployeeWellbeingOf(row.Person.Id);
@@ -109,21 +123,32 @@ namespace PCShopSell.Game.UI
             if(!visible.Any(r=>r.Person.Id==_employeeFocus))_employeeFocus=visible.FirstOrDefault()?.Person.Id;
             var split=Ui.Row(w.Content,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
             var left=Ui.Panel(split,"EmployeeRoster",Ui.PanelBg2).rectTransform;Ui.VList(left,5,8);Ui.Size(left,0,-1,.8f);
+            var tools = Ui.Row(left, 32, 6);
+            Ui.FitButtonWidth(Ui.Button(tools, GameText.Translate("全部收起"), () =>
+            {
+                _managementExpandedShops.Clear();
+                w.RequestRebuild();
+            }, 15), 32);
+            Ui.FitButtonWidth(Ui.Button(tools, GameText.Translate("全部展开"), () =>
+            {
+                foreach (var row in rows) _managementExpandedShops.Add(EmployeeShopKey(row.Shop));
+                w.RequestRebuild();
+            }, 15), 32);
             var list=PhoneFlexibleScroll(left,"EmployeeRosterList");
+            list.GetComponent<VerticalLayoutGroup>().spacing = 4;
             foreach(var group in visible.GroupBy(row=>row.Shop))
             {
-                var shop=group.Key;
-                Line(list,shop==null?GameText.Translate("待安排"):GameText.Format("{0} · {1}/{2} 人",
-                    S.ShopTitle(shop, GameText.Render), S.StaffCommitted(shop), GameSession.StaffLimit(shop.Place.Size)),16,Ui.Dim);
-                if(shop?.Assembler!=null)Ui.Size(Ui.Button(list,GameText.Format("自动装机 · {0}",GameText.Translate(shop.AutoBuild?"开":"关")),()=>{S.ToggleAutoBuildAt(shop);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,30);
-                foreach(var row in group)
-                {
-                    var e=row.Person;var card=Ui.Panel(list,"EmployeeCard_"+e.Id,Ui.PanelBg).rectTransform;Ui.VList(card,2,6);
-                    var head=Ui.Row(card,56,8);Action select=()=>{_employeeFocus=e.Id;_employeeToolId=null;w.RequestRebuild();};
-                    PortraitThumb(head,S.PersonIdOf(e),56,select);
-                    Ui.Size(Ui.Button(head,GameText.Translate(e.Name)+" · "+GameText.Translate(GameSession.RoleName(row.Role)),select,18,Ui.SelectedButton(_employeeFocus==e.Id)),0,48,1).name="EmployeeDetails_"+e.Id;
-                    BuildEmployeeMorale(card,e,w);
-                }
+                var shop = group.Key;
+                string key = EmployeeShopKey(shop);
+                bool open = _managementExpandedShops.Contains(key);
+                var accent = EmployeeShopAccent(shop);
+                BuildEmployeeShopHeader(list, shop, rows.Count(row => row.Shop == shop),
+                    group.Count(S.EmployeeNeedsAttention), accent, open, w);
+                if (!open) continue;
+                var members = Ui.Rect(list, "EmployeeShopMembers");
+                Ui.VList(members, 1, 0).padding = new RectOffset(16, 0, 0, 2);
+                EmployeeRosterRule(members, "ShopAccent", accent, 5, 2);
+                foreach (var row in group) BuildEmployeeRosterRow(members, row, w);
             }
             Ui.Size(Ui.Button(left,GameText.Translate("查看车辆与占用"),OpenFleetPanel,15,Ui.ButtonSecondary),-1,34);
             var right=Ui.Panel(split,"EmployeeDetailPanel",Ui.PanelBg2).rectTransform;Ui.VList(right,5,10);Ui.Size(right,0,-1,1.2f);
@@ -133,9 +158,132 @@ namespace PCShopSell.Game.UI
             _employeeFocus=current.Person.Id;
             var title=Ui.Row(detail,60,10);PortraitThumb(title,S.PersonIdOf(current.Person),56,()=>OpenPersonDialogue(S.PersonIdOf(current.Person)));
             var text=Ui.Rect(title,"Identity");Ui.VList(text,2,0);Ui.Size(text,0,-1,1);
-            Line(text,GameText.Translate(current.Person.Name)+" · "+GameText.Translate(GameSession.RoleName(current.Role)),21,Ui.Accent);
+            var identity = Ui.Row(text, 30, 8);
+            var name = Ui.Label(identity, GameText.Translate(current.Person.Name), 21, color: Ui.Accent);
+            name.fontStyle = FontStyle.Bold;
+            Ui.Size(name, Mathf.Min(152, name.preferredWidth + 4), 30);
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            EmployeeRosterChip(identity, GameText.Translate(EmployeeRoleLabel(current.Role, current.Shop)), Ui.FlatBand, 130);
+            if (current.Shop != null)
+                EmployeeRosterChip(identity, S.ShopTitle(current.Shop, GameText.Render),
+                    Color.Lerp(Ui.PanelBg, EmployeeShopAccent(current.Shop), .23f), 230);
             Line(text,GameText.Dialogue(S.EmployeeStatus(current)),15,Ui.Dim);
             BuildEmployeeDetails(detail,current,w);
+        }
+
+        private static string EmployeeShopKey(OwnedShop shop) => shop?.Place.Id ?? UnassignedRoster;
+
+        private static Color EmployeeShopAccent(OwnedShop shop)
+        {
+            if (shop == null) return Ui.Dim;
+            uint hash = 2166136261;
+            foreach (char ch in shop.Place.Id) hash = unchecked((hash ^ ch) * 16777619);
+            return EmployeeShopAccents[hash % EmployeeShopAccents.Length];
+        }
+
+        private static void EmployeeRosterRule(Transform parent, string name, Color color, int left, int width)
+        {
+            var rule = Ui.Rect(parent, name);
+            var image = rule.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            rule.Anchor(0, 0, 0, 1, left, 2, -left - width, 2);
+            rule.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        }
+
+        private static void EmployeeRosterChip(Transform parent, string caption, Color tint, float maxWidth)
+        {
+            var chip = Ui.FlatPanel(parent, "RosterChip", tint, Ui.FlatCardEdge);
+            chip.raycastTarget = false;
+            var label = Ui.Label(chip.transform, caption, 15, TextAnchor.MiddleCenter, Ui.Dim);
+            label.rectTransform.Fill(1);
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.Size(chip, Mathf.Min(maxWidth, Mathf.Ceil(label.preferredWidth) + 16), 22);
+        }
+
+        private void BuildEmployeeShopHeader(Transform parent, OwnedShop shop, int employees, int attention,
+            Color accent, bool open, Window w)
+        {
+            var row = Ui.Row(parent, 40, 5);
+            var fill = Color.Lerp(Ui.PanelBg, accent, .18f);
+            var header = Ui.Size(Ui.Button(row, "", () =>
+            {
+                string key = EmployeeShopKey(shop);
+                if (!_managementExpandedShops.Add(key)) _managementExpandedShops.Remove(key);
+                w.RequestRebuild();
+            }, 17, fill), 0, 40, 1);
+            header.name = "EmployeeShop_" + EmployeeShopKey(shop);
+            EmployeeRosterRule(header.transform, "ShopAccent", accent, 2, 4);
+            var content = Ui.Row(header.transform, 40, 5).Anchor(0, 0, 1, 1, 10, 0, 8);
+            Ui.Size(Ui.Label(content, open ? "▾" : "▸", 19, TextAnchor.MiddleCenter), 18);
+            if (shop != null)
+            {
+                var icon = Ui.Size(Ui.Artwork(content, UiIcon.Shop), 24, 24);
+                icon.raycastTarget = false;
+            }
+            string title = shop == null ? GameText.Translate("待安排") : S.ShopTitle(shop, GameText.Render);
+            var label = Ui.Size(Ui.Label(content, title, 18), 0, 40, 1);
+            label.fontStyle = FontStyle.Bold;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.Tip(title);
+            EmployeeRosterChip(content, shop == null ? GameText.Format("{0} 人", employees) :
+                GameText.Format("{0}/{1} 人", S.StaffCommitted(shop), GameSession.StaffLimit(shop.Place.Size)), Ui.PanelBg, 102);
+            if (attention > 0)
+            {
+                var badge = Ui.Size(Ui.FlatPanel(content, "AttentionCount", Ui.Warn, Ui.Warn), 24, 22);
+                badge.raycastTarget = false;
+                Ui.Label(badge.transform, attention.ToString(), 15, TextAnchor.MiddleCenter, Color.white).rectTransform.Fill();
+            }
+            if (shop?.Assembler != null)
+                Ui.Size(Ui.Button(row, GameText.Format("装机 {0}", GameText.Translate(shop.AutoBuild ? "开" : "关")), () =>
+                {
+                    S.ToggleAutoBuildAt(shop);
+                    w.RequestRebuild();
+                }, 15, Ui.SelectedButton(shop.AutoBuild)), 82, 32);
+        }
+
+        private void BuildEmployeeRosterRow(Transform parent, EmployeeAssignment row, Window w)
+        {
+            var employee = row.Person;
+            bool selected = _employeeFocus == employee.Id;
+            Action select = () => { _employeeFocus = employee.Id; _employeeToolId = null; w.RequestRebuild(); };
+            var button = Ui.Size(Ui.Button(parent, "", select, 18, Ui.SelectedButton(selected)), -1, 62);
+            button.name = "EmployeeDetails_" + employee.Id;
+            if (selected) EmployeeRosterRule(button.transform, "SelectedAccent", Ui.Accent, 2, 3);
+            var content = Ui.Row(button.transform, 62, 8).Anchor(0, 0, 1, 1, 8, 4, 10, 4);
+            PortraitThumb(content, S.PersonIdOf(employee), 42, select);
+            var text = Ui.Size(Ui.Rect(content, "RosterIdentity"), 0, -1, 1);
+            Ui.VList(text, 0, 0);
+            var identity = Ui.Row(text, 24, 5);
+            if (S.EmployeeNeedsAttention(row))
+            {
+                var dot = Ui.Size(Ui.FlatPanel(identity, "NeedsAttention", Ui.Warn, Ui.Warn), 8, 8);
+                dot.raycastTarget = false;
+            }
+            var name = Ui.Label(identity, GameText.Translate(employee.Name), 18);
+            name.fontStyle = FontStyle.Bold;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.Size(name, Mathf.Min(150, name.preferredWidth + 4), 24);
+            EmployeeRosterChip(identity, GameText.Translate(EmployeeRoleLabel(row.Role, row.Shop)), Ui.FlatBand, 132);
+            BuildEmployeeMorale(text, employee, w, compact: true);
+        }
+
+        private void RevealEmployeeRosterRow(string id)
+        {
+            var list = _managementWindow?.Root.GetComponentsInChildren<ScrollRect>()
+                .FirstOrDefault(scroll => scroll.name == "EmployeeRosterList");
+            if (list == null) return;
+            var item = list.content.GetComponentsInChildren<RectTransform>()
+                .FirstOrDefault(rect => rect.name == "EmployeeDetails_" + id);
+            if (item == null) return;
+            Canvas.ForceUpdateCanvases();
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(list.viewport, item);
+            float overflow = list.content.rect.height - list.viewport.rect.height;
+            if (overflow <= 0) return;
+            float delta = bounds.min.y < list.viewport.rect.yMin ? list.viewport.rect.yMin - bounds.min.y
+                : bounds.max.y > list.viewport.rect.yMax ? list.viewport.rect.yMax - bounds.max.y : 0;
+            list.StopMovement();
+            list.verticalNormalizedPosition = Mathf.Clamp01(list.verticalNormalizedPosition - delta / overflow);
         }
 
         private void BuildEmployeeCard(Transform parent, EmployeeAssignment row, Window w, HashSet<string> expandedEmployees)
@@ -167,7 +315,8 @@ namespace PCShopSell.Game.UI
         {
             var e = row.Person;
             if (row.Shop != null) Line(card, GameText.Format("工作地点 · {0}", S.ShopTitle(row.Shop, GameText.Render)), 16);
-            BuildWorkAttributeRow(card, (e.Intelligence, GameSession.EmployeeCharm(e), e.Dexterity, e.Stamina));
+            if (row.Role != EmployeeRole.Cashier)
+                BuildWorkAttributeRow(card, (e.Intelligence, GameSession.EmployeeCharm(e), e.Dexterity, e.Stamina));
             var (_, effect, _) = EmployeeRolePreview(e, row.Role, row.Shop);
             Para(card, GameText.Format("效果 · {0}", effect), 17, Ui.Accent);
             Para(card, S.EmployeePaySummary(e, GameText.Render), 15, Ui.Dim);
@@ -217,7 +366,7 @@ namespace PCShopSell.Game.UI
             OpenWindow(GameText.Format("安排工作 · {0}", GameText.Translate(row.Person.Name)), 1040, EmployeeWorkDialogHeight + (destinationRows - 1) * 52, w =>
             {
                 var work = w.Content;
-                BuildEmployeeWorkHeader(work, row.Person);
+                BuildEmployeeWorkHeader(work, row.Person, role);
                 var shop = S.ShopAt(destination);
                 Line(work, GameText.Translate("选择岗位"), 20);
                 BuildEmployeeRoleChoices(work, role, choice => { role = choice; w.Rebuild(); },

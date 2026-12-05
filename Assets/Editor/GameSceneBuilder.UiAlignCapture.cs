@@ -93,7 +93,7 @@ namespace PCShopSell.EditorTools
             Capture("23-procurement", ui.OpenCityProcurement);
             Capture("41-employees", ui.OpenEmployeesPanel);
             Capture("42-fleet", ui.OpenFleetPanel);
-            session.Backpack.AddFurniture(FurnitureCatalog.FridgeSmall, 1);
+            session.Backpack.AddFurniture(FurnitureCatalog.Fridge, 1);
             Capture("43-truck", ui.OpenTruckWindow);
             Capture("60-system-menu", ui.OpenSystemPanel);
             Capture("61-settings", ui.OpenSettingsMenu);
@@ -132,7 +132,7 @@ namespace PCShopSell.EditorTools
             ui.CloseAllWindows();
             Teleport(session, session.Home.Id);
             session.DebugSetHomeWorkbench(true);
-            string fridgeId = FurnitureCatalog.FridgeSmall;
+            string fridgeId = FurnitureCatalog.Fridge;
             session.HomeBox.AddFurniture(fridgeId, 1);
             var room = session.CurrentResidenceRoom;
             var fridge = FurnitureCatalog.Get(fridgeId);

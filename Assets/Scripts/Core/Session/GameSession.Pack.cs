@@ -327,6 +327,8 @@ namespace PCShopSell.Core.Session
                     Say($"把「{sk.Name}」{qty}从临时存放拿进了背包。");
                     break;
                 case "trash":
+                    if (sk.Kind == "furn" && FurnitureCatalog.Get(sk.Id)?.Honor == true)
+                        return Fail("荣誉家具不可丢弃。");
                     StoredMove(sk, amount, temp, tempParts, null, null);
                     Say($"把临时存放里的「{sk.Name}」{qty}扔掉了。");
                     break;
@@ -377,10 +379,11 @@ namespace PCShopSell.Core.Session
             temp.Food.Ingredient.Clear();
             temp.Food.Packed.Clear();
             temp.ClearGifts();
-            temp.ClearFurniture();
+            var discarded = temp.FurnitureLines.Where(entry => FurnitureCatalog.Get(entry.Key)?.Honor != true).ToArray();
+            foreach (var entry in discarded) temp.TakeFurniture(entry.Key, entry.Value);
             if (!shop) HomeTempParts.Clear();
             TrackTempClocks();
-            Say("临时存放清空了，里面的东西都扔掉了。");
+            Say(temp.IsEmpty ? "临时存放清空了，里面的东西都扔掉了。" : "临时存放中的荣誉家具已保留。");
         }
 
         /// <summary>这里临时存放的各样东西（key 同后仓格子）。</summary>

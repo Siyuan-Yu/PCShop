@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace PCShopSell.Game.Runtime
 {
@@ -41,6 +43,8 @@ namespace PCShopSell.Game.Runtime
         private Vector3 _petActionStart, _petActionMeeting, _petActionTarget, _petBallLaunch;
         private Vector3 _petEntrance, _petEntranceForward;
         private List<Vector3> _petApproach;
+        private Action _petApproachFinished;
+        private PlacedFurniture _borrowedPetToy;
         private int _petApproachIndex;
         private bool _petAtEntrance;
         private bool _petBallReleased;
@@ -56,7 +60,7 @@ namespace PCShopSell.Game.Runtime
         public bool NearPetHouse => PetHousePresent && PetHouseDistance(OwnerWorld) < 1.13f;
         public Vector3 PetHouseWorld => _root.TransformPoint(new Vector3(_petArea.center.x,.5f,_petArea.center.y));
         public float PetCameraSize => Mathf.Clamp(Mathf.Max(_petArea.width*.55f,_petArea.height*.72f),1.85f,3.65f);
-        public bool PetActionPlaying => _petActionTime < _petActionDuration;
+        public bool PetActionPlaying => _petApproach != null || _petActionTime < _petActionDuration;
 
         public void SetPetReachSide(Vector3 towardsCamera)
         {
@@ -111,7 +115,15 @@ namespace PCShopSell.Game.Runtime
             UpdatePetCareProps(session,house,shop);
             _petTime += session.Time.IsRunning ? realDt : 0;
             if (PetActionPlaying && !UpdatePetApproach(realDt))
-                _petActionTime = Mathf.Min(_petActionDuration,_petActionTime+realDt);
+            {
+                _petActionTime = Mathf.Min(_petActionDuration, _petActionTime + realDt);
+                if (_petActionTime >= _petActionDuration && _borrowedPetToy != null)
+                {
+                    var station = _borrowedPetToy;
+                    _borrowedPetToy = null;
+                    WalkToPetToy(station, () => HoldPetToy(null));
+                }
+            }
             float idleDt = session.Time.IsRunning ? realDt : 0;
             for (int i = 0; i < stays.Count; i++)
             {
@@ -144,8 +156,7 @@ namespace PCShopSell.Game.Runtime
                 _petActors.Remove(id);
                 if (id == _petActionId)
                 {
-                    _petActionDuration = 0;
-                    _petApproach = null;
+                    EndPetInteraction();
                 }
             }
             UpdatePetOwnerPose(realDt);
@@ -200,6 +211,23 @@ namespace PCShopSell.Game.Runtime
             }
             return nearest < float.MaxValue;
         }
+
+        public bool TryPetCarePoint(PetCareAction action, out Vector3 point)
+        {
+            var prop = _petCareProps[(int)action];
+            point = prop == null ? default : prop.position + Vector3.up * .35f;
+            return prop != null;
+        }
+
+        public bool TryPetNamePoint(long id, out Vector3 point)
+        {
+            bool found = _petActors.TryGetValue(id, out var actor);
+            point = found ? actor.Head.position + Vector3.up * .24f : default;
+            return found;
+        }
+
+        public Vector3 PetToyPoint(PlacedFurniture toy) =>
+            _root.TransformPoint(new Vector3((float)toy.X, .55f, (float)toy.Z));
 
         private Vector3 ClampToPetArea(Vector3 p) => new Vector3(
             Mathf.Clamp(p.x,_petArea.xMin+.33f,_petArea.xMax-.33f),p.y,
@@ -423,10 +451,23 @@ namespace PCShopSell.Game.Runtime
                 return;
             }
             if (_petSelection == null)
-                _petSelection = Prims.Shape(PrimitiveType.Cylinder,_root,"SelectedPet",
-                    Vector3.zero,new Vector3(.54f,.006f,.54f),Mats.Lit(new Color(.84f,.65f,.29f)));
+            {
+                _petSelection = new GameObject("SelectedPet");
+                _petSelection.transform.SetParent(_root, false);
+                var ring = _petSelection.AddComponent<LineRenderer>();
+                ring.useWorldSpace = false;
+                ring.loop = true;
+                ring.startWidth = ring.endWidth = .023f;
+                ring.sharedMaterial = Mats.Unlit(new Color(.96f, .71f, .27f));
+                ring.positionCount = 36;
+                for (int i = 0; i < ring.positionCount; i++)
+                {
+                    float angle = i * (2 * Mathf.PI / ring.positionCount);
+                    ring.SetPosition(i, new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * .32f);
+                }
+            }
             _petSelection.SetActive(true);
-            _petSelection.transform.localPosition = new Vector3(actor.Figure.transform.localPosition.x,.059f,actor.Figure.transform.localPosition.z);
+            _petSelection.transform.localPosition = new Vector3(actor.Figure.transform.localPosition.x, .072f, actor.Figure.transform.localPosition.z);
         }
 
         public void HoldPetToy(string toy, PlacedFurniture station = null)
@@ -462,7 +503,9 @@ namespace PCShopSell.Game.Runtime
             bool moving = CityRoomRoute.Advance(_petApproach, ref _petApproachIndex, _owner.transform, dt, 2.5f, _moveAlongRoute);
             if (moving && _petApproachIndex < _petApproach.Count) return true;
             _petApproach = null;
-            if (_petActors.TryGetValue(_petActionId, out var actor)) SetPetActionTargets(actor);
+            var finished = _petApproachFinished;
+            _petApproachFinished = null;
+            finished?.Invoke();
             return true;
         }
 
@@ -578,7 +621,7 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
-        public void AnimatePetAction(long id, string toy)
+        public void AnimatePetAction(long id, string toy, PlacedFurniture borrowedToy = null)
         {
             if (!_petActors.TryGetValue(id,out var actor)) return;
             _petActionId = id;
@@ -586,11 +629,31 @@ namespace PCShopSell.Game.Runtime
             _petActionTime = 0;
             _petActionDuration = toy == PetShopCatalog.Ball ? 2.7f : toy == PetShopCatalog.Wand ? 2.25f : 1.6f;
             _petBallReleased = false;
-            var owner = _owner.transform.localPosition;
-            var walkArea = Rect.MinMaxRect(.3f, .4f, Width - .3f, Depth - .3f);
-            _petApproach = AtPetEntrance(owner) ? null : CityRoomRoute.Find(owner, walkArea, AtPetEntrance, _decor.Blockers);
+            void ApproachPet() => WalkForPetAction(AtPetEntrance, () => SetPetActionTargets(actor));
+            _borrowedPetToy = borrowedToy;
+            if (borrowedToy == null) ApproachPet();
+            else WalkToPetToy(borrowedToy, () =>
+            {
+                HoldPetToy(borrowedToy.Id, borrowedToy);
+                ApproachPet();
+            });
+        }
+
+        private void WalkToPetToy(PlacedFurniture station, Action onArrival)
+        {
+            var target = new Vector2((float)station.X, (float)station.Z);
+            WalkForPetAction(position => (new Vector2(position.x, position.z) - target).sqrMagnitude < .64f * .64f,
+                onArrival);
+        }
+
+        private void WalkForPetAction(Func<Vector3, bool> nearTarget, Action onArrival)
+        {
+            var start = _owner.transform.localPosition;
+            var area = Rect.MinMaxRect(.3f, .4f, Width - .3f, Depth - .3f);
+            _petApproach = nearTarget(start) ? null : CityRoomRoute.Find(start, area, nearTarget, _decor.Blockers);
             _petApproachIndex = 0;
-            if (_petApproach == null) SetPetActionTargets(actor);
+            _petApproachFinished = _petApproach == null ? null : onArrival;
+            if (_petApproach == null) onArrival();
         }
 
         private void SetPetActionTargets(PetActor actor)
@@ -613,6 +676,8 @@ namespace PCShopSell.Game.Runtime
         {
             _petActionDuration = 0;
             _petApproach = null;
+            _petApproachFinished = null;
+            _borrowedPetToy = null;
             _petOwnerMotion?.ClearReachPose();
             HoldPetToy(null);
             MarkPet(-1);

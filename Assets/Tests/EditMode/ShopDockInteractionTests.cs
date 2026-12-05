@@ -280,7 +280,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(3,Dock().GetComponentsInChildren<Transform>().Count(t=>t.name.StartsWith("ShopEmployee_")&&!t.name.StartsWith("ShopEmployeeChat_")));
                 StringAssert.Contains("收银员",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("收银值守",Card(cashier.Id).GetComponentInChildren<Text>().text);
-                StringAssert.Contains($"收银 {GameSession.EmployeeCheckoutCycleMinutes(cashier)} 分钟 / 单",Card(cashier.Id).GetComponentInChildren<Text>().text);
+                StringAssert.Contains("收银 3 分钟 / 单",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("日薪",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("班次",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("未安排进货",Card(buyer.Id).GetComponentInChildren<Text>().text);
@@ -318,7 +318,7 @@ namespace PCShopSell.Tests
                 s.PlayerShop.SetShelfCapacity(new System.Collections.Generic.Dictionary<string,double>());
                 var cpu=PartCatalog.Get("cpu0");var clothing=Gifts.All.First(g=>ClothingProducts.IsClothing(g.Id));
                 s.PlayerShop.Stock.ForceAdd(cpu,100);s.PlayerShop.Stock.ForceAddGoods(clothing.Id,500);
-                s.ShopLocker.AddFurniture("shop_poster",3);s.HomeBox.AddFurniture(FurnitureCatalog.FridgeSmall,7);
+                s.ShopLocker.AddFurniture("shop_poster",3);s.HomeBox.AddFurniture(FurnitureCatalog.Fridge,7);
                 ui.OpenDock();ui.DebugSelectTab(1);
                 Transform Dock()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="ShopDock");
                 Transform Find(string name)=>Dock().GetComponentsInChildren<Transform>().SingleOrDefault(t=>t.name==name);
@@ -330,7 +330,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(0,Count("ShelfPart_cpu0"));Assert.AreEqual(100,Count("WarehouseItem_part:cpu0"));
                 Assert.AreEqual(500,Count("WarehouseItem_stockgift:"+clothing.Id));
                 Assert.AreEqual(3,Count("WarehouseItem_furn:shop_poster"));
-                Assert.IsNull(Find("WarehouseItem_furn:"+FurnitureCatalog.FridgeSmall));
+                Assert.IsNull(Find("WarehouseItem_furn:"+FurnitureCatalog.Fridge));
                 Assert.False(Dock().GetComponentsInChildren<Text>().Any(t=>t.text.Contains("打开后仓")));
                 Assert.Less(Find("StockShelvesHeading").GetSiblingIndex(),Find("StockWarehouseSection").GetSiblingIndex());
 
@@ -378,7 +378,7 @@ namespace PCShopSell.Tests
             {
                 s.ShopLocker.AddFurniture(FurnitureCatalog.Shelf,3);
                 s.ShopLocker.AddFurniture("shop_plant",2);
-                s.HomeBox.AddFurniture(FurnitureCatalog.FridgeSmall,9);
+                s.HomeBox.AddFurniture(FurnitureCatalog.Fridge,9);
                 s.Backpack.AddGift(Gifts.Cig,2);
                 ui.OpenDock();ui.DebugSelectTab(4);
                 Transform Dock()=>ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Transform>()).Single(t=>t.name=="ShopDock");
@@ -389,7 +389,7 @@ namespace PCShopSell.Tests
                 Assert.NotNull(Item(FurnitureCatalog.Shelf));Assert.NotNull(Item("shop_plant"));
                 Assert.True(Item(FurnitureCatalog.Shelf).GetComponentsInChildren<Text>().Any(t=>t.text==FurnitureCatalog.Get(FurnitureCatalog.Shelf).Name+" ×3"));
                 Assert.IsNull(Item(FurnitureCatalog.ShopCounter),"已摆出的柜台不应列为待摆库存");
-                Assert.IsNull(Item(FurnitureCatalog.FridgeSmall),"不能混入家中后仓");
+                Assert.IsNull(Item(FurnitureCatalog.Fridge),"不能混入家中后仓");
                 s.ShopLocker.TakeFurniture(FurnitureCatalog.Shelf,3);
                 typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 Assert.IsNull(Item(FurnitureCatalog.Shelf));

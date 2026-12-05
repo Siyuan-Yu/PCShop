@@ -883,11 +883,13 @@ namespace PCShopSell.Core.Session
             if(from==to||!_specialBusinesses.TryGetValue(from,out var state))return;
             _specialBusinesses.Remove(from);state.ShopId=to;_specialBusinesses[to]=state;
         }
+        private const int RetailGoodsBalanceVersion = 3;
+
         private void SaveSpecialBusinesses(SaveData d)
         {
             d.restaurantFishOrderPriceVersion = RestaurantFishOrderPriceVersion;
             d.usedPurchaseDefaultsVersion = 2;
-            d.retailGoodsBalanceVersion = 2;
+            d.retailGoodsBalanceVersion = RetailGoodsBalanceVersion;
             d.specialBusinesses=_specialBusinesses.Values.Select(s=>s.Copy()).ToArray();
             d.fixedSalePrices=MyShops.SelectMany(shop=>shop.Sim.FixedSalePrices.Select(p=>new SavedFixedSalePrice{ShopId=shop.Place.Id,Key=p.Key,Price=p.Value})).ToArray();
         }
@@ -898,13 +900,19 @@ namespace PCShopSell.Core.Session
             {
                 if (price == null) continue;
                 long value = price.Price;
-                if (d.retailGoodsBalanceVersion < 2 && price.Key != null && price.Key.StartsWith("g:", StringComparison.Ordinal))
+                if (d.retailGoodsBalanceVersion < RetailGoodsBalanceVersion && price.Key != null
+                    && price.Key.StartsWith("g:", StringComparison.Ordinal))
                 {
                     string id = price.Key.Substring(2);
-                    double factor = ClothingProducts.IsClothing(id)
-                        ? (d.retailGoodsBalanceVersion < 1 ? .95 : .95 / .9)
-                        : PetShopCatalog.IsProduct(id) && d.retailGoodsBalanceVersion < 1 ? 1.5 : 1;
-                    value = Math.Max(1, (long)Math.Round(value * factor, MidpointRounding.AwayFromZero));
+                    if (d.retailGoodsBalanceVersion < 2)
+                    {
+                        double legacyFactor = ClothingProducts.IsClothing(id)
+                            ? (d.retailGoodsBalanceVersion < 1 ? .95 : .95 / .9)
+                            : PetShopCatalog.IsProduct(id) && d.retailGoodsBalanceVersion < 1 ? 1.5 : 1;
+                        value = Math.Max(1, (long)Math.Round(value * legacyFactor, MidpointRounding.AwayFromZero));
+                    }
+                    if (RetailShopTypes.Sells("clothing", id))
+                        value = Math.Max(1, (long)Math.Round(value * ClothingProducts.StoreSalePriceFactor, MidpointRounding.AwayFromZero));
                 }
                 ShopAt(price.ShopId)?.Sim.RestoreFixedSalePrice(price.Key, value);
             }

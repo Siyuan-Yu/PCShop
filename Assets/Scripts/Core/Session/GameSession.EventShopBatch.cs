@@ -35,15 +35,22 @@ namespace PCShopSell.Core.Session
         public double RiceKg;
         public long SalesCents;
     }
+    public enum ShopCatResponse { Legacy, Waiting, Water, GuideAway, Observe }
     [Serializable] public sealed class ShopCatVisit
     {
-        public string ShopId; public long Until; public bool Water;
+        public string ShopId;
+        public long Until, RespondedAt;
+        public bool Water;
+        public ShopCatResponse Response;
         public ShopCatVisit Copy() => (ShopCatVisit)MemberwiseClone();
     }
     public sealed partial class GameSession
     {
         public const string SignHelpActivityId = "social_85";
         public const string ComplaintResultTitle = "售后处理结果";
+        internal const string ShopCatEventId = "shop_cat_visitor";
+        private const int CatEncounterMinutes = 4 * 60, CatWaterMinutes = 60, CatGuideMinutes = 20, CatRestMinutes = 40;
+        private const int CatWaterErrandMinutes = 5, CatWaterMood = 3;
         private const int ComplaintVerificationMinutes = 3 * 60;
         private const int SelfAuditMinutes = 60;
         private const double DeferredAuditSuccessChance = .5;
@@ -52,7 +59,9 @@ namespace PCShopSell.Core.Session
         private readonly HashSet<int> _eventDelayedOrders = new HashSet<int>();
         private ShopCatVisit _shopCat;
         private int _shopEventSequence;
-        public ShopCatVisit EventCat => _shopCat != null && _shopCat.Until > Clock.Now.TotalMinutes && ShopAt(_shopCat.ShopId) != null ? _shopCat.Copy() : null;
+        private bool ActiveShopCat => _shopCat != null && _shopCat.Until > Clock.Now.TotalMinutes && ShopAt(_shopCat.ShopId) != null;
+        public ShopCatVisit EventCat => ActiveShopCat ? _shopCat.Copy() : null;
+        public bool ShopCatAwaitingChoice => ActiveShopCat && _shopCat.Response == ShopCatResponse.Waiting;
         public ShopEventTask[] ShopEventTasks => _shopEventTasks.Where(t => !t.Done).Select(t => t.Copy()).ToArray();
         public ShopEventTask[] CompletedShopEventTasks => _shopEventTasks.Where(t => t.Done && (t.Kind switch
         {
@@ -81,7 +90,7 @@ namespace PCShopSell.Core.Session
         internal bool CanOfferShopBatch(int number) => number switch {
             81 => Online.Pending.Any(o => !o.ToHome && !_eventDelayedOrders.Contains(o.Id) && o.TotalCents > 0),
             82 => EventPromotion() != null,
-            83 => ShopBatchShop() is OwnedShop catShop && CurrentPlace == catShop.Place && EventCat == null,
+            83 => !ActiveShopCat && ShopBatchShop() is OwnedShop catShop && (CurrentPlace ?? NearbyPlace) == catShop.Place,
             84 => IsMet("zhou") && MyShops.Any(s => s.RetailKind == "computer" && !s.Sim.NotFitted && !HasShopTask("sample", s)),
             85 => IsMet(Npcs.Jie) && CityPersonState(Npcs.Jie)?.WorkPlaceId is string phoneStore
                 && City.HasPlace(phoneStore) && City.GetPlace(phoneStore).Business == PhoneBusiness
@@ -93,6 +102,70 @@ namespace PCShopSell.Core.Session
             90 => CityAirTemperature >= 30 && ShopBatchShop() != null,
             _ => false };
         private static bool IsDisplayDecoration(string id) => id is "shop_plant" or "plant" or "shop_poster" or "poster";
+
+        private bool SpawnShopCatVisit()
+        {
+            if (!CanOfferShopBatch(83)) return false;
+            var shop = ShopBatchShop();
+            _shopCat = new ShopCatVisit
+            {
+                ShopId = shop.Place.Id,
+                Until = Clock.Now.TotalMinutes + CatEncounterMinutes,
+                Response = ShopCatResponse.Waiting
+            };
+            SayFormatted($"{ShopTitle(shop, NoticeRenderer)}门外来了只小猫。走近后按 F 查看。");
+            return true;
+        }
+
+        public bool OpenShopCatVisit()
+        {
+            if (!ShopCatAwaitingChoice || CurrentPlace != null || Trip != null || CityActivityExclusive
+                || PendingEvent != null || IsGameOver) return false;
+            var shop = ShopAt(_shopCat.ShopId);
+            if (Dist(PlayerPosition, DoorOf(shop.Place)) > EnterRadius) return false;
+
+            EventChoice Respond(string label, FormattableString preview, ShopCatResponse response)
+            {
+                var choice = Choose(label, _ => ResolveShopCatVisit(response));
+                choice.OutcomePreview = preview;
+                return choice;
+            }
+
+            var template = EventCatalog.All.First(e => e.Id == ShopCatEventId);
+            double moodGain = Math.Clamp(100 - Player.Mood, 0, CatWaterMood);
+            var scene = FormattedShopEventScene(template, shop, $"一只小猫在{ShopTitle(shop, NoticeRenderer)}门外的墙边歇脚。",
+                Respond("放碗水", $"耗时 {CatWaterErrandMinutes} 分钟 · 心情 +{moodGain:0.#} · 小猫会再停留 {CatWaterMinutes} 分钟", ShopCatResponse.Water),
+                Respond("轻轻引开", $"小猫会沿人行道走开，约 {CatGuideMinutes} 分钟后离开", ShopCatResponse.GuideAway),
+                Respond("先不打扰", $"让小猫在原地歇 {CatRestMinutes} 分钟，不耗时间", ShopCatResponse.Observe));
+            PendingEvent = scene;
+            EventRaised?.Invoke(scene);
+            return true;
+        }
+
+        private string ResolveShopCatVisit(ShopCatResponse response)
+        {
+            if (!ShopCatAwaitingChoice) return "小猫已经离开了。";
+            var visit = _shopCat;
+            long now = Clock.Now.TotalMinutes;
+            visit.Response = response;
+            visit.RespondedAt = now;
+            switch (response)
+            {
+                case ShopCatResponse.Water:
+                    visit.Water = true;
+                    visit.Until = now + CatWaterErrandMinutes + CatWaterMinutes;
+                    Player.Mood = Math.Min(100, Player.Mood + CatWaterMood);
+                    AdvanceClock(CatWaterErrandMinutes);
+                    return "你把水放在门外。小猫低头喝了几口，留在水碗旁歇脚。";
+                case ShopCatResponse.GuideAway:
+                    visit.Until = now + CatGuideMinutes;
+                    return "你让出一条路，小猫从墙边起身，沿人行道慢慢走开。";
+                default:
+                    visit.Until = now + CatRestMinutes;
+                    return "你从旁边走过，小猫留在墙边歇脚。";
+            }
+        }
+
         private EventDef BindShopBatch(EventDef template, int number, int? district = null)
         {
             if (!CanOfferShopBatch(number)) return null;
@@ -103,14 +176,6 @@ namespace PCShopSell.Core.Session
             if (number == 86) return BindReceiptComplaint(template);
             if (number == 87) return BindStudentOrderQuote(template);
             var shop = ShopBatchShop();
-            if (number == 83)
-            {
-                _shopCat = new ShopCatVisit { ShopId = shop.Place.Id, Until = Clock.Now.TotalMinutes + 20 };
-                return FormattedShopEventScene(template, shop, $"一只小猫来到{ShopTitle(shop)}门边，暂时趴着歇脚。",
-                    Choose("放碗水", _ => { _shopCat.Water = true; _shopCat.Until = Clock.Now.TotalMinutes + 45; return "小猫喝了水，歇一会儿便会离开。"; }),
-                    Choose("轻轻引到门外", _ => { _shopCat.Until = Clock.Now.TotalMinutes + 3; return "你把小猫引到门边，等它自己离开。"; }),
-                    Choose("先不打扰", _ => "小猫暂时歇脚，没有成为店里的宠物。"));
-            }
             if (number == 88)
                 return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}的陈列可以换个摆法。调整摆设沿用当天歇业装修规则。",
                     Choose("自己调整", _ => { var t = AddShopTask("self-display", shop); t.Before = LayoutStamp(shop); return "已记下当前陈列。到店从经营待办打开装修，实际调整后才算完成。"; }),
@@ -397,8 +462,8 @@ namespace PCShopSell.Core.Session
                     Choose("征得同意后转发推荐", s => s.ResolveComplaint(id, "share"))
                 };
             var choices = new List<EventChoice>();
-            FormattableString evidenceHint = $"看智力、门店口碑、名望（当前智力 {Player.Intelligence:0.#}、门店口碑 {shop.Sim.ShopReputation:0.#}、名望 {shop.Sim.Reputation:0.#}）";
-            FormattableString replyHint = $"看魅力、门店口碑、名望（当前魅力 {EffectiveCharm:0.#}、门店口碑 {shop.Sim.ShopReputation:0.#}、名望 {shop.Sim.Reputation:0.#}）";
+            FormattableString evidenceHint = $"核实结果受智力 {Player.Intelligence:0.#}、门店口碑 {shop.Sim.ShopReputation:0.#}、名望 {shop.Sim.Reputation:0.#} 影响";
+            FormattableString replyHint = $"沟通成功率受魅力 {EffectiveCharm:0.#}、门店口碑 {shop.Sim.ShopReputation:0.#}、名望 {shop.Sim.Reputation:0.#} 影响";
             if (!task.ComplaintInvestigated)
                 choices.Add(ChooseFormatted($"核对订单、照片和沟通记录\n<size=15>{evidenceHint}</size>", s => s.ResolveComplaint(id, "investigate")));
             else if (!task.ComplaintVerified)
@@ -569,19 +634,25 @@ namespace PCShopSell.Core.Session
         private EventDef BindInventoryAudit(EventDef template, OwnedShop shop)
         {
             string shopId = shop.Place.Id, kind = shop.RetailKind;
+            string shopName = ShopTitle(shop, NoticeRenderer);
+            string street = City.StreetName(shop.Place.StreetId);
             int signedDay = shop.Lease?.SignedDay ?? -1;
             bool CanSchedule() => ShopAt(shopId) == shop && shop.RetailKind == kind
                 && (shop.Lease?.SignedDay ?? -1) == signedDay && !HasShopTask("audit", shop);
-            return FormattedShopEventScene(template, shop, $"{ShopTitle(shop)}有一批库存待复核。现在查要请顾客先离店，能查清这批货。晚些查，原来的出入库记录可能对不上。查清可获见识 +1。",
-                ChooseFormatted($"立刻盘点 · 暂停营业 {SelfAuditMinutes} 分钟", _ =>
+            FormattableString immediate = CurrentPlace == shop.Place
+                ? (FormattableString)$"在{shopName}立刻盘点 · 暂停营业 {SelfAuditMinutes} 分钟"
+                : $"安排到{shopName}盘点 · {SelfAuditMinutes} 分钟";
+            return FormattedShopEventScene(template, shop,
+                $"盘点地点 · {shopName}（{street}）\n需要亲自到店，可从「经营待办」开始。盘点期间暂停接待，查清可获见识 +1。",
+                ChooseFormatted(immediate, _ =>
                 {
                     var task = AddShopTask("audit", shop, SelfAuditMinutes);
                     if (CurrentPlace != shop.Place || !StartShopEventTask(task.Id))
-                        return "已加入经营待办。到店即可开始盘点。";
+                        return PresentText(NoticeRenderer, (FormattableString)$"已加入经营待办。请前往{shopName}（{street}）开始盘点。");
                     Time.SetPaused(false);
                     return null;
                 }, _ => CanSchedule(), "门店或待办状态已变化。"),
-                ChooseFormatted($"延后盘点 · {DeferredAuditSuccessChance:0%} 能查清", _ =>
+                ChooseFormatted($"稍后到{shopName}盘点 · {DeferredAuditSuccessChance:0%} 能查清", _ =>
                 {
                     var task = AddShopTask("audit", shop, SelfAuditMinutes);
                     task.AuditDeferred = true;
@@ -591,7 +662,7 @@ namespace PCShopSell.Core.Session
                     task.At = shop.Sim.AllDay || !shop.Sim.InHours(Clock.Now) ? now + SelfAuditMinutes
                         : close > now ? close : close + GameTimestamp.MinutesPerDay;
                     task.Status = "待盘点";
-                    return PresentText(NoticeRenderer, (FormattableString)$"已加入经营待办。最早可在 {new GameTimestamp(task.At)} 到店盘点，需 {SelfAuditMinutes} 分钟。");
+                    return PresentText(NoticeRenderer, (FormattableString)$"已加入经营待办。最早可在 {new GameTimestamp(task.At)} 到{shopName}（{street}）开始盘点。");
                 }, _ => CanSchedule(), "门店或待办状态已变化。"));
         }
 

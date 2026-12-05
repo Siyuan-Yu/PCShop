@@ -102,7 +102,7 @@ namespace PCShopSell.Core.Session
             var scene = number == 41
                 ? IllustratedEvent(template, description, new EventCgFrame("friend_meal", EventCgProp.Meal, guests.FirstOrDefault(), seated: true), choices.ToArray())
                 : EventScene(template, description, choices.ToArray());
-            FormattableString soundCheck = $"傅知请你帮忙试听设备。包间免费，完整参与后可获得 ¥1,500 劳务报酬。能否找出音响问题看智力（当前智力 {Player.Intelligence:0.#}）。";
+            FormattableString soundCheck = $"傅知请你帮忙试听设备。包间免费，完整参与后可获得 ¥1,500 劳务报酬。排查音响故障的结果受智力 {Player.Intelligence:0.#} 影响。";
             object introduction = number == 49 ? (object)soundCheck : body;
             scene.BodyTemplate = start < 0 ? (FormattableString)$"{introduction}\n同行：{names}\n地点：{location}\n{unavailable}"
                 : (FormattableString)$"{introduction}\n同行：{names}\n地点：{location}\n时间：{new GameTimestamp(start)}";

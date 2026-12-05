@@ -773,16 +773,16 @@ namespace PCShopSell.EditorTools
             _game.Ui.CloseAllWindows();
 
             // 纸箱：存取礼品
-            s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Wine, 1);
+            s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Snack, 1);
             s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Cig, 2);
-            Check(s.StoreInBox(PCShopSell.Core.Home.Gifts.Wine) && s.StoreInBox(PCShopSell.Core.Home.Gifts.Cig, 2), "礼品放进纸箱");
+            Check(s.StoreInBox(PCShopSell.Core.Home.Gifts.Snack) && s.StoreInBox(PCShopSell.Core.Home.Gifts.Cig, 2), "礼品放进纸箱");
             _game.HomeInteract(PCShopSell.Game.Runtime.HomeRoomView.Storage);
             Frame(0.05f);
             Check(_game.Ui.AnyModalOpen, "纸箱窗口打开");
             Shot("vs1_52_storage");
             _game.Ui.CloseAllWindows();
             s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Cig, 3);
-            s.Backpack.AddGift("wine", 2);
+            s.Backpack.AddGift(PCShopSell.Core.Home.Gifts.Snack, 2);
             s.Backpack.Food.RiceKg = 10;
             s.Cargo.TryAdd(PartCatalog.Get("gpu0"), 2);
             s.Cargo.TryAdd(PartCatalog.Get("ram0"), 4);
@@ -797,7 +797,7 @@ namespace PCShopSell.EditorTools
             s.Backpack.Food.RiceKg = 0;
             s.Cargo.Clear();
             _game.Ui.CloseAllWindows();
-            Check(s.TakeFromBox(PCShopSell.Core.Home.Gifts.Wine) && s.TakeFromBox(PCShopSell.Core.Home.Gifts.Cig, 2), "从纸箱拿回礼品");
+            Check(s.TakeFromBox(PCShopSell.Core.Home.Gifts.Snack) && s.TakeFromBox(PCShopSell.Core.Home.Gifts.Cig, 2), "从纸箱拿回礼品");
             s.Backpack.ClearGifts();
 
             // 电饭锅使用家中后仓的开局存粮。
@@ -900,7 +900,7 @@ namespace PCShopSell.EditorTools
             Frame(0.05f);
             Shot("vs1_32_tobacco");
             Check(s.BuyGift("cig"), "烟酒茶行买烟");
-            Check(s.BuyGift("wine"), "烟酒茶行买酒");
+            Check(s.BuyGift(PCShopSell.Core.Home.Gifts.Beer), "烟酒茶行买瓶装饮料");
             {
                 var sr = UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.ScrollRect>().FirstOrDefault(x => x.content != null && x.content.rect.height > x.viewport.rect.height + 20);
                 Check(sr != null, "烟酒茶行的商品列表能滚动");

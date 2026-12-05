@@ -64,7 +64,7 @@ namespace PCShopSell.Tests
                 Assert.Zero(sim.GoodsPurchaseIntentAtPrice(clothing.Id,max));
                 sim.HasClothingMirror=()=>true;Assert.AreEqual(.05,sim.GoodsPurchaseIntentAtPrice(clothing.Id,max),1e-9);
                 sim.SalesBonusOf=()=>.25;Assert.AreEqual(.30,sim.GoodsPurchaseIntentAtPrice(clothing.Id,max),1e-9);
-                sim.RetailKind="restaurant";Assert.AreEqual(.45,sim.GoodsPurchaseIntentAtPrice(Gifts.Soda,15),1e-9);
+                sim.RetailKind="restaurant";Assert.AreEqual(.45,sim.GoodsPurchaseIntentAtPrice(Gifts.Soda,sim.GoodsPriceRange(Gifts.Soda).max),1e-9);
                 Assert.AreEqual(.25,sim.MarkupPurchaseIntent(3),1e-9);
                 var part=PartCatalog.Get("cpu0");sim.SalesBonusOf=()=>0;
                 Assert.Zero(sim.PartPurchaseIntentAtPrice(part,sim.PartPriceRange(part).max));

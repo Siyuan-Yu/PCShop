@@ -64,7 +64,7 @@ namespace PCShopSell.Core.Session
 
         public int MallCartCount => _mallCart.Sum(l => l.Count);
 
-        public int MallCartOf(string id) => _mallCart.FirstOrDefault(l => l.Id == id)?.Count ?? 0;
+        public int MallCartOf(string id) => _mallCart.FirstOrDefault(l => l.Id == FurnitureCatalog.Canonical(id))?.Count ?? 0;
 
         public Money MallCartGoods => TotalGoods(_mallCart);
 
@@ -81,7 +81,7 @@ namespace PCShopSell.Core.Session
 
         private bool CanBuyMallFurniture(FurnitureDef furniture)
         {
-            if (furniture == null || furniture.Starter) return false;
+            if (furniture == null || furniture.Starter || furniture.Honor) return false;
             if (furniture.Id == HomeWorkbenchId) return Fail("居家办公台在新桥数码出售。");
             return AtMall || Fail("要去家具城才能买。");
         }
@@ -90,6 +90,7 @@ namespace PCShopSell.Core.Session
         {
             FurnitureDef d = FurnitureCatalog.Get(id);
             if (count <= 0 || !CanBuyMallFurniture(d)) return false;
+            id = d.Id;
             MallCartLine line = _mallCart.FirstOrDefault(l => l.Id == id);
             if (line == null) _mallCart.Add(new MallCartLine { Id = id, Count = count });
             else line.Count += count;
@@ -98,6 +99,7 @@ namespace PCShopSell.Core.Session
 
         public bool MallCartRemove(string id, int count = 1)
         {
+            id = FurnitureCatalog.Canonical(id);
             MallCartLine line = _mallCart.FirstOrDefault(l => l.Id == id);
             if (line == null || count <= 0) return false;
             line.Count -= count;
@@ -322,7 +324,7 @@ namespace PCShopSell.Core.Session
             FurnitureDef d = FurnitureCatalog.Get(id);
             if (!CanBuyMallFurniture(d)) return false;
             if (SendByCourier)
-                return MarkMallBought(PayAndSend("家具", d.Price, "「" + d.Name + "」", false, new CourierItem { Kind = CourierItemKind.Furniture, Id = id, Count = 1 }));
+                return MarkMallBought(PayAndSend("家具", d.Price, "「" + d.Name + "」", false, new CourierItem { Kind = CourierItemKind.Furniture, Id = d.Id, Count = 1 }));
             if (d.WeightKg > FreeKg + 1e-9)
                 return Fail($"「{d.Name}」{d.WeightKg:0.##} 千克，{CurrentVehicle.Name}只剩 {FreeKg:0.##} 千克，装不下。切到“叫车送到家”吧。");
             return BuyFurnitureAtMall(id);
@@ -339,7 +341,7 @@ namespace PCShopSell.Core.Session
         {
             FurnitureDef d = FurnitureCatalog.Get(id);
             if (!CanBuyMallFurniture(d)) return false;
-            return MarkMallBought(CheckoutLines(new List<MallCartLine> { new MallCartLine { Id = id, Count = 1 } }, MallCarry.Self, false));
+            return MarkMallBought(CheckoutLines(new List<MallCartLine> { new MallCartLine { Id = d.Id, Count = 1 } }, MallCarry.Self, false));
         }
 
         /// <summary>直接买一件叫货车拉（运费 ¥120，早早送到家）。</summary>
@@ -347,7 +349,7 @@ namespace PCShopSell.Core.Session
         {
             FurnitureDef d = FurnitureCatalog.Get(id);
             if (!CanBuyMallFurniture(d)) return false;
-            return MarkMallBought(CheckoutLines(new List<MallCartLine> { new MallCartLine { Id = id, Count = 1 } }, MallCarry.Truck, false));
+            return MarkMallBought(CheckoutLines(new List<MallCartLine> { new MallCartLine { Id = d.Id, Count = 1 } }, MallCarry.Truck, false));
         }
     }
 }

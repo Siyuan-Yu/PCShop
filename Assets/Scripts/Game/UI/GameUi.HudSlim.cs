@@ -212,6 +212,8 @@ namespace PCShopSell.Game.UI
             RefreshHudTimeControls();
             _hudHunger.font = _hudHealth.font = _hudStress.font = _hudFame.font = _hudEnergy.font = _placeText.font = _hudShopState.font = Ui.Font;
             _hintText.font = Ui.Font;
+            _labelContentAt = 0;
+            UpdatePlayerMarkerCaption();
             _cashCaption.font = _cashText.font = _cashDeltaText.font = Ui.Font;
             _cashCaption.text = GameText.Translate("可用现金");
             if (S != null) WriteHudCash(_cashShown);

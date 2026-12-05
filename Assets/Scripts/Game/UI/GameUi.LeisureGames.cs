@@ -33,7 +33,7 @@ namespace PCShopSell.Game.UI
                 if (AmusementInputActive) return "Fairground";
                 if (FishingInputActive || (_parkRowingWindow is { Closed: false } && S.ParkRowingActive))
                     return "Lakeside";
-                if (OnsiteInputActive && S.CurrentOnsite is { } sport && (sport.IsBasketball || sport.IsFootballPenalty))
+                if (OnsiteInputActive && S.CurrentOnsite?.IsBasketball == true)
                     return "Court";
                 return null;
             }
@@ -311,7 +311,8 @@ namespace PCShopSell.Game.UI
             {
                 var content = w.Content;
                 bool native = state.Pachinko != null || state.Poker != null;
-                Ui.Panel(content, "LeisureBackground", native ? Ui.PanelBg : Ui.ChromeWell).rectTransform.Fill();
+                bool clawPlay = state.Claw != null;
+                Ui.Panel(content, "LeisureBackground", native || clawPlay ? Ui.PanelBg : Ui.ChromeWell).rectTransform.Fill();
                 string title = state.Pachinko is PachinkoPlay machine ? PachinkoCabinetHint(machine.Machine) : GameText.Translate("德州扑克");
                 void Leave()
                 {
@@ -351,8 +352,10 @@ namespace PCShopSell.Game.UI
                 else
                 {
                     exit = BuildLeisureHeader(w, LocalizedPlaceTitle(venue.Id), GameText.Translate("结束游玩"), Leave).GetComponentInChildren<Button>();
-                    stage = Ui.FlatPanel(content, "LeisureStage", Ui.ChromeWell).rectTransform.Anchor(.018f,.034f,.742f,.902f);
-                    panel = Ui.FlatPanel(content, "LeisureControls", Ui.Chrome).rectTransform.Anchor(.753f,.034f,.982f,.902f);
+                    stage = Ui.FlatPanel(content, "LeisureStage", clawPlay ? Ui.FlatBand : Ui.ChromeWell).rectTransform
+                        .Anchor(.018f, .034f, clawPlay ? .717f : .742f, .902f);
+                    panel = Ui.FlatPanel(content, "LeisureControls", clawPlay ? Ui.FlatWell : Ui.Chrome).rectTransform
+                        .Anchor(clawPlay ? .728f : .753f, .034f, .982f, .902f);
                     controls = Ui.Rect(panel, "ControlStack").Anchor(.045f,.025f,.955f,.976f);
                 }
                 var exitText = exit.GetComponentInChildren<Text>();
@@ -532,46 +535,103 @@ namespace PCShopSell.Game.UI
                 {
                     var claw = state.Claw;
                     closeup?.Dispose();
-                cabinet?.Dispose();
+                    cabinet?.Dispose();
                     cabinet = new GiftClawCabinet();
-                    var image = Ui.Rect(stage, "CabinetImage").Fill().gameObject.AddComponent<RawImage>();
+                    var viewport = Ui.Rect(stage, "CabinetViewport").Fill(6);
+                    var image = Ui.Rect(viewport, "CabinetImage").Fill().gameObject.AddComponent<RawImage>();
                     image.texture = cabinet.Texture;
                     image.raycastTarget = false;
                     var fitter = image.gameObject.AddComponent<AspectRatioFitter>();
                     fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                     fitter.aspectRatio = (float)cabinet.Texture.width / cabinet.Texture.height;
-                    var message = Readout("", 74, Ui.ChromeGold);
-                    var counts = Readout("", 48, Ui.ChromeInk);
-                    Readout("A/D 或 ←/→ 左右对准\n空格投币，再按空格落爪", 67, Ui.ChromeInk);
-                    var lateral = Ui.Row(controls, 47, 8);
-                    var left = Ui.Size(Ui.Button(lateral, GameText.Translate("← 左移"), () => MoveClaw(-.13), 17, Ui.ChromeButton), 0, 44, 1);
-                    var right = Ui.Size(Ui.Button(lateral, GameText.Translate("右移 →"), () => MoveClaw(.13), 17, Ui.ChromeButton), 0, 44, 1);
-                    var freight = S.CourierQuote(toShop: false).fee;
-                    Readout(GameText.Format("装不下会送到家，新叫车 {0}\n付不起运费则放弃这次的奖品", freight), 70, Ui.Dim);
-                    var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
-                    spacer.GetComponent<LayoutElement>().flexibleHeight = 1;
+
+                    var statusCard = Ui.Size(Ui.FlatPanel(controls, "ClawStatus", Ui.FlatBand), -1, 90);
+                    var message = Ui.Label(statusCard.transform, "", 20);
+                    message.rectTransform.Anchor(0, 0, 1, 1, 12, 5, 12, 5);
+                    var stats = Ui.Row(controls, 92, 8);
+                    var tries = Metric(stats, "抓取次数");
+                    var prizes = Metric(stats, "获得奖品");
+                    var lateral = Ui.Row(controls, 54, 8);
+                    int pointerDirection = 0, aimDirection = 0;
+                    double holdDelay = 0;
+                    var left = AimButton("← 左移", -1);
+                    var right = AimButton("右移 →", 1);
+                    var aimHint = Ui.Size(Ui.Label(controls, GameText.Translate("点按微调，长按连续移动\nA/D 或 ←/→"),
+                        16, TextAnchor.MiddleCenter, Ui.Dim), -1, 50);
                     int lastPressFrame = -1;
                     string insertCaption = GameText.Format("投币 · {0}", Money.FromYuan(GameSession.ClawPriceYuan));
-                    var grab = Ui.Size(Ui.Button(controls, insertCaption, PressClaw, 22, Ui.ButtonHot), -1, 60);
-                    BuildPartnerActivityChoices(w, S.RunningCityActivity, controls, GameText.Translate("继续游玩"));
+                    var grab = Ui.Size(Ui.Button(controls, insertCaption, PressClaw, 21, Ui.ButtonHot), -1, 54);
                     var grabCaption = grab.GetComponentInChildren<Text>();
+                    var actionHint = Ui.Size(Ui.Label(controls, "", 16, TextAnchor.MiddleCenter, Ui.Dim), -1, 34);
+                    var freight = S.CourierQuote(toShop: false).fee;
+                    Para(controls, GameText.Format("装不下会送到家，新叫车 {0}\n付不起运费则放弃这次的奖品", freight), 16, Ui.Dim);
+                    BuildPartnerActivityChoices(w, S.RunningCityActivity, controls, GameText.Translate("继续游玩"));
+
                     return () =>
                     {
-                        if (_windows.LastOrDefault() == w && Application.isFocused)
+                        bool focused = OwnsClawInput();
+                        if (focused && !claw.Animating)
                         {
-                            float lateralInput = DirectionalInput.Horizontal;
-                            if (!claw.Animating && lateralInput != 0)
-                                MoveClaw(lateralInput * Math.Min(Time.unscaledDeltaTime, .08f) * 1.12);
-                            if (Input.GetKeyDown(KeyCode.Space)) PressClaw();
+                            if (!Input.GetMouseButton(0)) pointerDirection = 0;
+                            int direction = pointerDirection != 0 ? pointerDirection : (int)DirectionalInput.Horizontal;
+                            Aim(direction, Math.Min(Time.unscaledDeltaTime, .08));
                         }
+                        else
+                        {
+                            pointerDirection = 0;
+                            Aim(0, 0);
+                        }
+                        if (focused && Input.GetKeyDown(KeyCode.Space)) PressClaw();
                         cabinet.Render(claw);
                         message.text = LocalizedClawMessage(claw.Message);
-                        counts.text = GameText.Format("已抓 {0} 次 · 获得 {1} 件", claw.Attempts, claw.PrizesWon);
+                        tries.text = claw.Attempts.ToString();
+                        prizes.text = claw.PrizesWon.ToString();
                         left.interactable = right.interactable = !claw.Animating;
+                        aimHint.color = claw.Animating ? Ui.DisabledInk : Ui.Dim;
                         grabCaption.text = claw.Sweeping ? GameText.Translate("现在落爪") : claw.Animating ? GameText.Translate("抓取中") : insertCaption;
-                        grab.interactable = claw.Sweeping || (!claw.Animating && claw.HasGifts
-                            && S.Ledger.CanAfford(Money.FromYuan(GameSession.ClawPriceYuan)));
+                        bool canPay = S.Ledger.CanAfford(Money.FromYuan(GameSession.ClawPriceYuan));
+                        grab.interactable = claw.Sweeping || !claw.Animating && claw.HasGifts && canPay;
+                        actionHint.text = claw.Sweeping ? GameText.Translate("空格落爪") : claw.Animating ? ""
+                            : GameText.Translate(!claw.HasGifts ? "奖品已抓完" : !canPay ? "现金不足" : "空格投币");
+                        actionHint.color = !claw.Animating && !grab.interactable ? Ui.Warn : Ui.Dim;
                     };
+
+                    bool OwnsClawInput() => !w.Closed && S.LiveLeisure == state &&
+                        _windows.LastOrDefault() == w && Application.isFocused;
+
+                    Button AimButton(string text, int direction)
+                    {
+                        var button = Ui.Size(Ui.Button(lateral, GameText.Translate(text), null, 19, Ui.ButtonBg), 0, 52, 1);
+                        button.gameObject.AddComponent<FishingHoldInput>().Held = held =>
+                        {
+                            if (held && button.interactable && OwnsClawInput() && !claw.Animating)
+                            {
+                                pointerDirection = direction;
+                                Aim(direction, 0);
+                            }
+                            else if (!held && pointerDirection == direction)
+                            {
+                                pointerDirection = 0;
+                                if (DirectionalInput.Horizontal == 0) Aim(0, 0);
+                            }
+                        };
+                        return button;
+                    }
+
+                    void Aim(int direction, double seconds)
+                    {
+                        if (direction != aimDirection)
+                        {
+                            aimDirection = direction;
+                            holdDelay = .17;
+                            if (direction != 0) MoveClaw(direction * .085);
+                            return;
+                        }
+                        if (direction == 0) return;
+                        double movementTime = Math.Max(0, seconds - holdDelay);
+                        holdDelay = Math.Max(0, holdDelay - seconds);
+                        if (movementTime > 0) MoveClaw(direction * movementTime * 1.12);
+                    }
 
                     void MoveClaw(double delta)
                     {
@@ -582,11 +642,15 @@ namespace PCShopSell.Game.UI
 
                     void PressClaw()
                     {
-                        if (lastPressFrame == Time.frameCount) return;
+                        if (!OwnsClawInput() || lastPressFrame == Time.frameCount) return;
                         lastPressFrame = Time.frameCount;
                         int phase = claw.Phase;
-                        S.PressClawButton();
-                        if (claw.Phase != phase) SoundFx.Play(Sfx.ClawGrab);
+                        if (S.PressClawButton() && claw.Phase != phase)
+                        {
+                            pointerDirection = 0;
+                            Aim(0, 0);
+                            SoundFx.Play(Sfx.ClawGrab);
+                        }
                     }
                 }
             }, holds: false, closable: false, onClosed: () =>

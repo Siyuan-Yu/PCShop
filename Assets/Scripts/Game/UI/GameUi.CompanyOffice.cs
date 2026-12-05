@@ -69,7 +69,7 @@ namespace PCShopSell.Game.UI
                     Para(w.Content, "由公司管理层经营　" + StoreNames(shops.Where(shop => !S.PlayerManagesShop(shop))), 17);
                 }
                 else
-                    Para(w.Content, "这家同行公司的经营按整体规模结算。可在董事会查看经营、调整预算和提出扩张议案。", 17);
+                    Para(w.Content, GameText.Translate("可在公司经营查看持股、财报和年度大会日程。"), 17);
                 Para(w.Content, "继续由你经营的个人门店　" + StoreNames(S.MyShops.Where(shop => S.CompanyOfShop(shop) == null)), 17);
                 if (route.office != null)
                 {
@@ -155,8 +155,8 @@ namespace PCShopSell.Game.UI
                 if (company == null)
                 {
                     Para(body, "这家公司的门店和用工按整体经营规模结算。", 17);
-                    CompanyButton(body, "查看经营与门店", () => { _governancePage = 2; OpenCompanyGovernance(selected); }, S.CompanyGovernanceGate, primary: true);
-                    CompanyButton(body, "打开董事会", () => { _governancePage = 1; OpenCompanyGovernance(selected); }, S.CompanyGovernanceGate);
+                    CompanyButton(body, "查看经营与门店", () => OpenCompanyGovernance(selected, page: 3), S.CompanyGovernanceGate, primary: true);
+                    CompanyButton(body, "查看年度大会", () => OpenCompanyGovernance(selected, page: 2), S.CompanyGovernanceGate);
                     return;
                 }
                 var split = Ui.Row(body, -1, 12);

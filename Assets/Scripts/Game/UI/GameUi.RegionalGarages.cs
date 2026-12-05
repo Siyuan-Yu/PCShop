@@ -38,10 +38,14 @@ namespace PCShopSell.Game.UI
                 tab.name = "MotorClass_" + i;
             }
         }
-        private void BuildDealerMotorTabs(Transform parent,int category,Action<int> choose)
+        private void BuildDealerMotorTabs(Transform parent, int category, IEnumerable<int> categories, Action<int> choose)
         {
-            var row=Ui.Row(parent,40,8);
-            for(int i=0;i<4;i++){int choice=i;Ui.Size(Ui.Button(row,MotorCatalog.DealerClassName(i),()=>choose(choice),19,Ui.SelectedButton(category==i)),-1,40,1);}
+            var choices = categories.Distinct().ToArray();
+            if (choices.Length < 2) return;
+            var row = Ui.Row(parent, 40, 8);
+            foreach (int choice in choices)
+                Ui.Size(Ui.Button(row, GameText.Translate(MotorCatalog.DealerClassName(choice)), () => choose(choice),
+                    19, Ui.SelectedButton(category == choice)), 0, 40, 1);
         }
 
         private void BuildRegionalGarage(Window w, Place p)
@@ -79,6 +83,7 @@ namespace PCShopSell.Game.UI
                 OpenWindow("调入" + MotorCatalog.ClassName(_garageMotorClass), 680, 575, transfer =>
                     BuildMotorTransferPanel(transfer, garage, _garageMotorClass, "garage:" + p.Id,
                         () => { transfer.Close(); w.Rebuild(); })), 17), 168, 36);
+            RaceDealerLink(heading, garage, 126);
 
             var list = Ui.Scroll(vehicles);
             Ui.Size((RectTransform)list.parent.parent, -1, 0).GetComponent<LayoutElement>().flexibleHeight = 1;
@@ -293,7 +298,10 @@ namespace PCShopSell.Game.UI
                     {bool ok=withdraw?S.WithdrawUsedMotor(usedId,false,null):S.BuyMotor(modelId,false,null);if(ok){w.Close();parent?.Rebuild();}},19,Ui.ButtonHot,why==null),-1,44);
                 });return;
             }
-            string garageId = S.GarageLeases.FirstOrDefault(g => S.GarageFreeSpaces(g.PlaceId) > 0)?.PlaceId ?? S.GarageLeases.FirstOrDefault()?.PlaceId;
+            string localGarage = RegionalGarages.ForDealer(S.CurrentPlace?.Id)?.Id;
+            string garageId = localGarage != null && S.GarageFreeSpaces(localGarage) > 0 ? localGarage
+                : S.GarageLeases.FirstOrDefault(g => S.GarageFreeSpaces(g.PlaceId) > 0)?.PlaceId
+                ?? S.GarageLeases.FirstOrDefault()?.PlaceId ?? localGarage;
             OpenWindow(withdraw ? "自用车辆 · 车辆用途" : "购买确认 · 车辆用途", 800, 680, w =>
             {
                 if (!withdraw) ShowAvailableCash(w);

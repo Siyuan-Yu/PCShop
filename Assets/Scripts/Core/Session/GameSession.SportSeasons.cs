@@ -66,7 +66,12 @@ namespace PCShopSell.Core.Session
             {
                 s.Settle(r, 0, 0, null, true, false);
                 NoteChampionship(s);
-                if (s.Finished) Say(s.Title + "已收官，年度冠军：" + s.Names[s.Table()[0].Team]);
+                if (s.Finished)
+                {
+                    var table = s.Table();
+                    AwardSeasonFurniture(s, table);
+                    Say(s.Title + "已收官，年度冠军：" + s.Names[table[0].Team]);
+                }
             }
         }
         private void AdvanceSportSeasons(long from, long to)
@@ -135,6 +140,7 @@ namespace PCShopSell.Core.Session
             season.Settle(round, home, away, places, false, retired, scorerGoals);
             var table = season.Table();
             NoteChampionship(season);
+            AwardSeasonFurniture(season, table);
             int after = Array.FindIndex(table, x => x.Team == 0) + 1;
             FormattableString score = season.ResultCopy(round);
             int points = season.Points(round, 0);

@@ -133,11 +133,12 @@ namespace PCShopSell.Game.UI
 
         private static string LocalizedDate(GameDate date) => GameText.Format("第{0}年{1}月{2}日",date.Year,date.Month,date.Day);
 
-        private string LocalizedPlaceTitle(string id)
+        private string LocalizedPlaceTitle(string id) =>
+            S.City.HasPlace(id) ? LocalizedPlaceTitle(S.City.GetPlace(id)) : id;
+
+        private string LocalizedPlaceTitle(Place place)
         {
-            if (S.ShopAt(id) is OwnedShop shop) return S.ShopTitle(shop, GameText.Render);
-            if (!S.City.HasPlace(id)) return id;
-            var place = S.City.GetPlace(id);
+            if (S.ShopAt(place) is OwnedShop shop) return S.ShopTitle(shop, GameText.Render);
             string title = S.PlaceTitle(place);
             return title == place.Name ? LocalizedCityPlaceName(place) : GameText.Translate(title);
         }

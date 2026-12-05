@@ -569,9 +569,9 @@ namespace PCShopSell.Tests
             // This checks a calendar cooldown, not a three-day continuous awake action.
             s.Clock.Restore(s.Clock.Today.AddDays(StaffTalk.GiftCooldownDays),s.Clock.MinuteOfDay);
             Assert.IsNull(s.StaffGiftBlocker(c.Id));
-            s.Backpack.AddGift(Gifts.Wine, 1);
+            s.Backpack.AddGift(Gifts.VisitHamper, 1);
             int r0 = s.StaffRapport(c.Id);
-            Assert.IsTrue(s.GiveStaffGift(c, Gifts.Wine));
+            Assert.IsTrue(s.GiveStaffGift(c, Gifts.VisitHamper));
             Assert.GreaterOrEqual(s.StaffRapport(c.Id) - r0, 9, "贵的礼涨得多");
         }
 

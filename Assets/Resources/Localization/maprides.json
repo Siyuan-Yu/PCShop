@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "key": "map.rides.00",
+      "zh": "全图",
+      "en": "Whole City",
+      "zhTW": "全圖"
+    },
+    {
+      "key": "map.rides.01",
+      "zh": "复位",
+      "en": "Reset View",
+      "zhTW": "重設視角"
+    },
+    {
+      "key": "map.rides.02",
+      "zh": "尚未开放",
+      "en": "Not Yet Open",
+      "zhTW": "尚未開放"
+    },
+    {
+      "key": "map.rides.03",
+      "zh": "{0}已开放",
+      "en": "{0} is now open",
+      "zhTW": "{0}已開放"
+    },
+    {
+      "key": "map.rides.04",
+      "zh": "新的地点可以前往",
+      "en": "New destinations are available",
+      "zhTW": "可以前往新的地點"
+    },
+    {
+      "key": "map.rides.05",
+      "zh": "试玩版暂未开放",
+      "en": "Unavailable in the trial",
+      "zhTW": "試玩版暫未開放"
+    },
+    {
+      "key": "map.rides.06",
+      "zh": "第一视角",
+      "en": "First Person",
+      "zhTW": "第一視角"
+    },
+    {
+      "key": "map.rides.07",
+      "zh": "第三视角",
+      "en": "Third Person",
+      "zhTW": "第三視角"
+    },
+    {
+      "key": "map.rides.08",
+      "zh": "视角",
+      "en": "View",
+      "zhTW": "視角"
+    },
+    {
+      "key": "map.rides.09",
+      "zh": "C 切换视角",
+      "en": "C to switch view",
+      "zhTW": "C 切換視角"
+    },
+    {
+      "key": "map.rides.10",
+      "zh": "方向键 / WASD 或按住鼠标右键转头 · V 回正 · C 切换视角",
+      "en": "Arrows / WASD or drag right mouse to look · V recenter · C switch view",
+      "zhTW": "方向鍵 / WASD 或按住滑鼠右鍵轉頭 · V 回正 · C 切換視角"
+    },
+    {
+      "key": "map.rides.11",
+      "zh": "方向键 / WASD 或按住鼠标右键环绕 · V 回正 · C 切换视角",
+      "en": "Arrows / WASD or drag right mouse to orbit · V recenter · C switch view",
+      "zhTW": "方向鍵 / WASD 或按住滑鼠右鍵環繞 · V 回正 · C 切換視角"
+    },
+    {
+      "key": "map.rides.12",
+      "zh": "乘坐中… · C 切换视角",
+      "en": "Ride in progress · C switch view",
+      "zhTW": "乘坐中… · C 切換視角"
+    }
+  ]
+}

@@ -179,6 +179,22 @@ namespace PCShopSell.Game.Runtime
             AimLimb(_arms[0], _elbows[0], _hands[0], wrist, new Vector3(-1, -1, 0));
         }
 
+        internal void PoseCoasterHands(Transform car, float seatX, float raised)
+        {
+            for (int arm = 0; arm < 2; arm++)
+            {
+                int side = arm == 0 ? -1 : 1;
+                var bar = Torso.InverseTransformPoint(car.TransformPoint(new Vector3(seatX + side * .19f, .84f, .33f)));
+                var up = _arms[arm].localPosition + new Vector3(side * .15f, .54f, .06f);
+                AimLimb(_arms[arm], _elbows[arm], _hands[arm], Vector3.Lerp(bar, up, raised), new Vector3(side, 0, -.4f));
+            }
+        }
+
+        internal void GripRidePole(Vector3 pole)
+        {
+            AimLimb(_arms[1], _elbows[1], _hands[1], Torso.InverseTransformPoint(pole), new Vector3(1, -1, 0));
+        }
+
         internal static float WakeEase(float progress, float start, float end) =>
             Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, progress));
 

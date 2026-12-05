@@ -228,8 +228,10 @@ namespace PCShopSell.Tests
             Assert.AreEqual(otherShop,applicants.RecruitmentInterviewPlace?.Id);
             Advance(applicants,GameTimestamp.From(applicants.Clock.Today.AddDays(1),GameSession.CandidateMinute).TotalMinutes);
             At(applicants,applicants.MainShop.Place.Id);Assert.IsNotEmpty(applicants.Candidates);
+            Assert.False(applicants.RecruitmentNeedsAttentionHere, "其他公司门店不抢占员工页");
             Assert.IsNull(applicants.RecruitEmployee(0),"不能在另一间店提前聘用");
             At(applicants,otherShop);Assert.IsTrue(applicants.AtRecruitmentInterview);
+            Assert.True(applicants.RecruitmentNeedsAttentionHere);
             var recruit=applicants.Candidates.First();
             Assert.True(applicants.RecruitAndAssign(recruit.Id,otherShop,EmployeeRole.Cashier));
             Assert.AreEqual(otherShop,applicants.FindEmployee(recruit.Id).Shop.Place.Id);

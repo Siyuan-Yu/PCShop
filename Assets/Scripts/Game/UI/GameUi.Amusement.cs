@@ -10,6 +10,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private Window _amusementWindow;
+        internal AmusementRideCamera AmusementPresentation { get; private set; }
         public bool AmusementInputActive => _amusementWindow is { Closed: false };
 
         private bool TryOpenAmusementRide(CityActivity activity)
@@ -45,7 +46,9 @@ namespace PCShopSell.Game.UI
 
                 if (view == null)
                 {
-                    view = new AmusementRideCamera(venue, _ctrl.Cam, ride, seat);
+                    view = new AmusementRideCamera(venue, _ctrl.Cam, ride, seat, session,
+                        activity.Participants.Select(person => person.PersonId).ToArray());
+                    if (!ring) AmusementPresentation = view;
                     PCShopSell.Game.Runtime.SoundFx.Play(PCShopSell.Game.Runtime.Sfx.AmusementBell);
                 }
                 var viewport = Ui.Rect(w.Content, "RideViewport").Anchor(.023f, .112f, .977f, .91f);
@@ -74,7 +77,7 @@ namespace PCShopSell.Game.UI
                     seat = selected;
                     w.Rebuild();
                 }
-            }, closable: false, onClosed: () => { view?.Dispose(); _amusementWindow = null; },
+            }, closable: false, onClosed: () => { AmusementPresentation = null; view?.Dispose(); _amusementWindow = null; },
                 scrollContent: false, showTitleBar: false, fullScreen: true);
             return true;
         }
@@ -90,9 +93,46 @@ namespace PCShopSell.Game.UI
             bool reachedTop = false;
             var companion = activity.Participants.FirstOrDefault(p => session.Relation(p.PersonId) >= 5);
             var name = companion == null ? null : session.CityPerson(companion.PersonId)?.Name;
-            const string wheelLookHint = "方向键 / WASD 或按住鼠标右键转头 · V 回正";
-            var hint = Ui.Label(footer, wheel ? wheelLookHint : "乘坐中…", 18);
-            hint.rectTransform.Anchor(.02f, 0, .69f, 1);
+            string key = "petshop:ride-view:" + (wheel ? "wheel" : ride == AmusementRide.RollerCoaster ? "coaster" : "carousel");
+            view.SetThirdPerson(PlayerPrefs.GetInt(key, wheel ? 0 : 1) == 1, instant: true);
+            const string wheelLookHint = "方向键 / WASD 或按住鼠标右键转头 · V 回正 · C 切换视角";
+            const string orbitHint = "方向键 / WASD 或按住鼠标右键环绕 · V 回正 · C 切换视角";
+            const string rideHint = "乘坐中… · C 切换视角";
+            var hint = Ui.Label(footer, "", 17, color: Ui.ChromeInk);
+            hint.resizeTextForBestFit = true;
+            hint.resizeTextMinSize = 13;
+            hint.resizeTextMaxSize = 17;
+            hint.rectTransform.Anchor(.02f, 0, .52f, 1);
+            Ui.Label(footer, GameText.Translate("视角"), 16, TextAnchor.MiddleCenter, Ui.ChromeInk)
+                .rectTransform.Anchor(.500f, 0, .540f, 1);
+            var first = Ui.Button(footer, GameText.Translate("第一视角"), null, 16, Ui.ButtonSecondary);
+            var third = Ui.Button(footer, GameText.Translate("第三视角"), null, 16, Ui.ButtonSecondary);
+            bool? paintedView = null;
+            first.onClick.AddListener(() => SetView(false));
+            third.onClick.AddListener(() => SetView(true));
+            first.GetComponent<RectTransform>().Anchor(.54f, .15f, .628f, .85f, 0, 0, 3, 0);
+            third.GetComponent<RectTransform>().Anchor(.63f, .15f, .72f, .85f);
+            void SetView(bool thirdPerson)
+            {
+                if (view.DateShotActive || view.ThirdPerson == thirdPerson || _windows.LastOrDefault() != w) return;
+                view.SetThirdPerson(thirdPerson, instant: !CanAnimateUi);
+                PlayerPrefs.SetInt(key, thirdPerson ? 1 : 0);
+                PlayerPrefs.Save();
+                SyncViews();
+            }
+            void SyncViews()
+            {
+                first.interactable = third.interactable = !view.DateShotActive;
+                if (paintedView == view.ThirdPerson) return;
+                paintedView = view.ThirdPerson;
+                Ui.SetButtonFill(first, view.ThirdPerson ? Ui.ButtonSecondary : Ui.ButtonHot);
+                Ui.SetButtonFill(third, view.ThirdPerson ? Ui.ButtonHot : Ui.ButtonSecondary);
+                Ui.UseCaptionInk(first, Ui.ChromeInk);
+                Ui.UseCaptionInk(third, Ui.ChromeInk);
+            }
+            string ControlHint() => GameText.Translate(view.ThirdPerson ? orbitHint : wheel ? wheelLookHint : rideHint);
+            hint.text = ControlHint();
+            SyncViews();
             var talk = Ui.Button(footer, name == null ? "" : "听" + name + "说说", () =>
             {
                 if (talked || companion == null) return;
@@ -113,7 +153,8 @@ namespace PCShopSell.Game.UI
             return dt =>
             {
                 elapsed = Mathf.Min(duration, elapsed + dt);
-                if (wheel)
+                if (Input.GetKeyDown(KeyCode.C)) SetView(!view.ThirdPerson);
+                if (wheel || view.ThirdPerson)
                 {
                     var keys = DirectionalInput.Held;
                     view.Look(new Vector2(keys.x, -keys.y) * (dt * 48));
@@ -131,6 +172,7 @@ namespace PCShopSell.Game.UI
                             && TryOpenFerrisDate(view, partner, activity))
                         {
                             talked = true;
+                            SyncViews();
                             return;
                         }
                     }
@@ -140,9 +182,11 @@ namespace PCShopSell.Game.UI
                     progress = eased + .90f * Mathf.Sin(revolution * eased) / revolution;
                     bool canTalk = name != null && !talked && Mathf.Abs(progress - .5f) <= .09f;
                     talk.gameObject.SetActive(canTalk);
-                    hint.text = canTalk ? name + "：你看那边。　·　" + wheelLookHint : wheelLookHint;
+                    hint.text = canTalk ? name + "：你看那边。　·　" + ControlHint() : ControlHint();
                 }
                 else if (ride == AmusementRide.RollerCoaster) progress -= .095f * Mathf.Sin(progress * Mathf.PI * 2);
+                if (!wheel) hint.text = ControlHint();
+                SyncViews();
                 view.Render(progress);
                 if (elapsed >= duration) CompleteVenueActivityCg(w, activity);
             };

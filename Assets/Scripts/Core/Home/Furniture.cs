@@ -41,6 +41,8 @@ namespace PCShopSell.Core.Home
         Bench,
     }
 
+    public enum HonorAttribute { Intelligence, Charm, Skill, Stamina }
+
     /// <summary>一件家具的定义。尺寸单位米：Width 是朝向摆正时左右的宽度，Depth 是前后的进深。</summary>
     public sealed class FurnitureDef
     {
@@ -54,6 +56,17 @@ namespace PCShopSell.Core.Home
         public double Width { get; }
         public double Depth { get; }
         public FurnitureRole Role { get; set; }
+        public bool Honor => HonorGrowthCap > 0;
+        public int HonorGrowthCap { get; set; }
+        public (int Intelligence, int Charm, int Skill, int Stamina) HonorGrowth { get; set; }
+        public int HonorGrowthTenths(HonorAttribute attribute) => attribute switch
+        {
+            HonorAttribute.Intelligence => HonorGrowth.Intelligence,
+            HonorAttribute.Charm => HonorGrowth.Charm,
+            HonorAttribute.Skill => HonorGrowth.Skill,
+            HonorAttribute.Stamina => HonorGrowth.Stamina,
+            _ => 0
+        };
 
         /// <summary>重量（千克）。超过 <see cref="FurnitureCatalog.HeavyKg"/> 的塞不进背包，得叫货车拉。</summary>
         public double WeightKg { get; set; }
@@ -129,6 +142,10 @@ namespace PCShopSell.Core.Home
 
     public static class FurnitureCatalog
     {
+        public const string HonorRacePlate = "honor_race_plate", HonorRaceCup = "honor_race_cup";
+        public const string HonorFootballBall = "honor_football_ball", HonorFootballCabinet = "honor_football_cabinet";
+        public const string HonorGoldenBoot = "honor_golden_boot", HonorExpoFrame = "honor_expo_frame";
+        public const string HonorExpoModel = "honor_expo_model", HonorExpoCabinet = "honor_expo_cabinet";
         public const string ModelPaintBench = "model_paintbench";
         public const string HomeWorkbench = "home_workbench";
         public const string Fridge = "fridge"; // Stable ID of the existing refrigerator.
@@ -178,7 +195,7 @@ namespace PCShopSell.Core.Home
         public static string Canonical(string id)
         {
             // Retired refrigerators in existing saves keep their contents in the shared cold storage.
-            if (id is "fridge_side" or "fridge_premium") return Fridge;
+            if (id is FridgeSmall or "fridge_side" or "fridge_premium") return Fridge;
             if (id == "aircon_large") return AirConditioner;
             return id == ClothingRack || id == ClothingFold || id != null && id.StartsWith("shelf_", StringComparison.Ordinal) ? Shelf : id;
         }
@@ -196,8 +213,19 @@ namespace PCShopSell.Core.Home
         /// <summary>开店最少要摆好：收银台 1 张、货架 1 个（其余建议摆齐，但不拦着营业）。</summary>
         public const int MinShelves = 1;
 
+        // A fridge already placed in an old save keeps its original footprint in the room.
+        private static readonly FurnitureDef LegacyPlacedFridge = Refrigerator(FridgeSmall, .55, .60, 15);
+
         public static readonly IReadOnlyList<FurnitureDef> All = Build();
         internal static readonly FurnitureDef[] PurchaseIntentFurniture = All.Where(def => def.PurchaseIntentBonus > 0).ToArray();
+
+        private static FurnitureDef Refrigerator(string id, double width, double depth, int utilitiesYuan) =>
+            new FurnitureDef(id, "双门冰箱", "容量不限。家和店里都能摆；取出食物后继续计算剩余保质期。", 2799,
+                FurnitureSlot.Floor, width, depth)
+            {
+                Role = FurnitureRole.Fridge, FridgeCapacityKg = double.PositiveInfinity, WeightKg = 48,
+                Utilities = Money.FromYuan(utilitiesYuan)
+            };
 
         private static IReadOnlyList<FurnitureDef> Build()
         {
@@ -207,6 +235,23 @@ namespace PCShopSell.Core.Home
                 l.Add(d);
                 return d;
             }
+
+            void Honor(string id, string name, string description, FurnitureSlot slot, double width, double depth,
+                double kg, int cap, int intelligence = 0, int charm = 0, int skill = 0, int stamina = 0)
+            {
+                Add(new FurnitureDef(id, name, description, 0, slot, width, depth)
+                {
+                    WeightKg = kg, HonorGrowthCap = cap, HonorGrowth = (intelligence, charm, skill, stamina)
+                });
+            }
+            Honor(HonorRacePlate, "冠军车号牌", "留作纪念的赛季车号牌。", FurnitureSlot.Wall, .70, .07, 3, 60, skill: 3, stamina: 3);
+            Honor(HonorRaceCup, "青湾锦标赛金杯", "带蓝缎带的赛季金杯，配有展示底座。", FurnitureSlot.Floor, .60, .50, 18, 95, charm: 6, skill: 9, stamina: 15);
+            Honor(HonorFootballBall, "签名足球展示座", "签名足球收在透明展示罩内。", FurnitureSlot.Flat, .35, .35, 3, 60, charm: 3, stamina: 6);
+            Honor(HonorFootballCabinet, "队旗与奖杯柜", "陈列球队奖杯的木柜，旁边立着队旗。", FurnitureSlot.Floor, 1.20, .50, 38, 95, charm: 9, stamina: 15);
+            Honor(HonorGoldenBoot, "金靴展示架", "装裱在木板上的金色球靴。", FurnitureSlot.Wall, .60, .14, 4, 80, skill: 9);
+            Honor(HonorExpoFrame, "展会证书框", "带红蜡封和蓝丝带的展会证书。", FurnitureSlot.Wall, .60, .08, 2, 60, intelligence: 6);
+            Honor(HonorExpoModel, "展位缩比模型", "展会摊位的微缩模型。", FurnitureSlot.Flat, .50, .40, 5, 80, intelligence: 9, charm: 9);
+            Honor(HonorExpoCabinet, "年度展品玻璃柜", "灯下陈列着微缩电脑与金色奖星。", FurnitureSlot.Floor, .60, .50, 28, 95, intelligence: 12, charm: 12);
 
             Add(new FurnitureDef("restaurant_stove","餐馆炒锅灶台","单锅炒灶，右侧备料台与集烟罩一体。投料后注意火候，及时出锅。",1400,FurnitureSlot.Floor,1.55,.78,true){WeightKg=45});
             Add(new FurnitureDef(PetShopCatalog.SmallHouse, "小型宠物屋", "最多照顾 4 只猫狗。靠近按 F 聚焦。", 680, FurnitureSlot.Floor, 3.2, 2.1, true) { WeightKg = 24 });
@@ -243,8 +288,7 @@ namespace PCShopSell.Core.Home
             Add(new FurnitureDef("fan_fixed", "电风扇（修好了）", "热天改善所在室内的舒适体验；固定水电¥10/月。", 0, FurnitureSlot.Floor, 0.45, 0.45, false, true) { SleepBonus = 0, Utilities = Money.FromYuan(10) });
             Add(new FurnitureDef("junk", "纸箱和塑料盆", "搬家时留下的杂物。这个纸箱可打开家中不限容量的后仓：靠近按 F，或按 B 查看背包和后仓。", 0, FurnitureSlot.Floor, 0.9, 0.9, false, true) { Role = FurnitureRole.Storage });
 
-            Add(new FurnitureDef(FridgeSmall, "单门冰箱", "容量 500 千克。家和店里都能摆；取出食物后继续计算剩余保质期。", 1299, FurnitureSlot.Floor, 0.55, 0.6) { Role = FurnitureRole.Fridge, FridgeCapacityKg = 500, WeightKg = 28, Utilities = Money.FromYuan(15) });
-            Add(new FurnitureDef(FridgeFamily, "双门冰箱", "容量不限。家和店里都能摆；取出食物后继续计算剩余保质期。", 2799, FurnitureSlot.Floor, 0.75, 0.7) { Role = FurnitureRole.Fridge, FridgeCapacityKg = double.PositiveInfinity, WeightKg = 48, Utilities = Money.FromYuan(20) });
+            Add(Refrigerator(Fridge, .75, .70, 20));
 
             // ---- 出租屋：可以买 ----
             Add(new FurnitureDef("bed_spring", "弹簧床", "有像样的床垫，睡着不硌人。睡眠质量 ×1.12。", 900, FurnitureSlot.Floor, 2.0, 1.1) { Role = FurnitureRole.Bed, BedQuality = 1.12 });
@@ -348,8 +392,10 @@ namespace PCShopSell.Core.Home
             return null;
         }
 
+        public static FurnitureDef GetPlaced(string id) => id == FridgeSmall ? LegacyPlacedFridge : Get(id);
+
         public static IEnumerable<FurnitureDef> Purchasable(bool forShop) => All.Where(d =>
-            !d.Starter && d.Id != HomeWorkbench && (d.ForShop == forShop || d.Role == FurnitureRole.Fridge || d.Id == AirConditioner));
+            !d.Starter && !d.Honor && d.Id != HomeWorkbench && (d.ForShop == forShop || d.Role == FurnitureRole.Fridge || d.Id == AirConditioner));
 
         /// <summary>开局时出租屋里摆好的家具。</summary>
         public static List<PlacedFurniture> StartHomeLayout() => new List<PlacedFurniture>
@@ -504,7 +550,7 @@ namespace PCShopSell.Core.Home
                 for (int i = 0; i < placed.Count; i++)
                 {
                     if (i == ignore) continue;
-                    FurnitureDef od = FurnitureCatalog.Get(placed[i].Id);
+                    FurnitureDef od = FurnitureCatalog.GetPlaced(placed[i].Id);
                     if (od == null || od.Slot != FurnitureSlot.Wall) continue;
                     if (placed[i].Rot != cand.Rot) continue;
                     if (r.Overlaps(Footprint(room, od, placed[i]))) return "墙上这个位置已经挂了东西。";
@@ -514,7 +560,8 @@ namespace PCShopSell.Core.Home
 
             RectD f = room.FloorArea;
             if (r.MinX < f.MinX - 1e-6 || r.MaxX > f.MaxX + 1e-6 || r.MinZ < f.MinZ - 1e-6 || r.MaxZ > f.MaxZ + 1e-6) return "超出房间。";
-            if (def.Slot == FurnitureSlot.Floor)
+            bool occupiesFloor = def.Slot == FurnitureSlot.Floor || def.Honor;
+            if (occupiesFloor)
             {
                 if (r.Overlaps(room.DoorClear)) return "挡住门口了。";
                 if (extraBlockers != null)
@@ -524,11 +571,10 @@ namespace PCShopSell.Core.Home
             for (int i = 0; i < placed.Count; i++)
             {
                 if (i == ignore) continue;
-                FurnitureDef od = FurnitureCatalog.Get(placed[i].Id);
+                FurnitureDef od = FurnitureCatalog.GetPlaced(placed[i].Id);
                 if (od == null || od.Slot == FurnitureSlot.Wall) continue;
-                bool bothFlat = def.Slot == FurnitureSlot.Flat && od.Slot == FurnitureSlot.Flat;
-                bool bothFloor = def.Slot == FurnitureSlot.Floor && od.Slot == FurnitureSlot.Floor;
-                if (!bothFlat && !bothFloor) continue;
+                bool otherOccupiesFloor = od.Slot == FurnitureSlot.Floor || od.Honor;
+                if (occupiesFloor != otherOccupiesFloor) continue;
                 RectD occupied = Footprint(room, od, placed[i]);
                 if (!r.Overlaps(occupied)) continue;
                 if (PetShopCatalog.IsToyFixture(def.Id) && PetShopCatalog.HouseCapacity(od.Id)>0 && FitsInsidePetHouse(r,occupied)) continue;

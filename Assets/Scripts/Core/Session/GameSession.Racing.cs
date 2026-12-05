@@ -72,7 +72,7 @@ namespace PCShopSell.Core.Session
         }
         public const string StarterRaceTrackId = "race_0";
         public const string StarterRaceGarageId = "garage_0";
-        public const int RacingCashMinimumYuan = 100_000;
+        public const int RacingCashMinimumYuan = 60_000;
         private const string RacingAccessFlag = "racing:access";
         public bool RacingEnrollmentAvailable => !FirstChapterTrial
             && City.HasPlace(StarterRaceGarageId) && City.HasPlace(StarterRaceTrackId);
@@ -173,16 +173,33 @@ namespace PCShopSell.Core.Session
         {
             return v!=null&&MotorCatalog.Get(v.ModelId)!=null&&MotorUsable(v);
         }
+
+        public static bool MotorWorkshopSupports(string placeId, VehicleKind kind) => kind switch
+        {
+            VehicleKind.EBike => placeId == "motor_scooter_mod",
+            VehicleKind.Tricycle => placeId == ListedCarPlaceId,
+            VehicleKind.Car or VehicleKind.Van => RegionalGarages.ForDealer(placeId) != null,
+            _ => false
+        };
+
         public string MotorWorkshopBlocker(GarageVehicle v)
         {
             if (ListedOutletBlocker(CurrentPlace) is string closed) return closed;
             if(v==null||IsGameOver||Racing)return "当前不能改装";
             if (!Workshop.Usable(v.ModelId)) return "缺少这辆车的工坊作品";
             if(!MotorAvailable(v))return "车辆正在运输或被扣押";
-            if(!v.Commuter&&MotorCatalog.Get(v.ModelId).Kind!=VehicleKind.Van&&v.GarageId!="garage_0")return "请先将车辆调入旧塔赛场车库，再到车间整备";
-            bool scooter=MotorCatalog.Get(v.ModelId).Kind==VehicleKind.EBike;
-            if(CurrentPlace?.Id!=(scooter?"motor_scooter_mod":"motor_cars"))return scooter?"请到启程改装办理":"请到湖岸汽车城整备车间办理";
-            if(Clock.MinuteOfDay<540||Clock.MinuteOfDay>=1140)return "车间 9:00–19:00 营业";
+            var kind = MotorCatalog.Get(v.ModelId).Kind;
+            if (!MotorWorkshopSupports(CurrentPlace?.Id, kind))
+                return kind switch
+                {
+                    VehicleKind.EBike => "请到启程改装办理",
+                    VehicleKind.Tricycle => "请到湖岸汽车城整备车间办理",
+                    _ => "请到赛道旁的车行整备车间办理"
+                };
+            if (!IsPlaceOpen(CurrentPlace)) return "车间 9:00–19:00 营业";
+            var local = RegionalGarages.ForDealer(CurrentPlace.Id) ?? RegionalGarages.ForTrack(StarterRaceTrackId);
+            if (!v.Commuter && kind != VehicleKind.Van && v.GarageId != local.Id)
+                return $"请先将车辆调入{(City.HasPlace(local.Id) ? City.GetPlace(local.Id).Name : local.Name)}";
             return null;
         }
         public bool UpgradeMotor(string id,int part)
@@ -266,7 +283,7 @@ namespace PCShopSell.Core.Session
         }
         private void StartDriving(RaceSimulation race, string vehicleId)
         {
-            _raceCitySpeed=Time.Speed;_raceCityPaused=Time.IsUserPaused;Time.SetSpeed(1);
+            _raceCitySpeed=Time.StandardSpeed;_raceCityPaused=Time.IsUserPaused;Time.SetSpeed(1);
             _raceVehicle=vehicleId;ActiveRace=race;
             race.SponsorSticker = _garage.Any(v => v.Id == vehicleId && v.SponsorRacesRemaining > 0);
             race.ProtectiveHelmet = _racingGear.Any(g => g.Equipped && g.Slot == "helmet" && g.Condition > 0);

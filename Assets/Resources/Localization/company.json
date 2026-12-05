@@ -1,0 +1,706 @@
+{
+  "entries": [
+    {
+      "key": "company.operations.001",
+      "zh": "公司经营",
+      "en": "Company operations",
+      "zhTW": "公司經營"
+    },
+    {
+      "key": "company.operations.002",
+      "zh": "公司详情",
+      "en": "Company details",
+      "zhTW": "公司詳情"
+    },
+    {
+      "key": "company.operations.003",
+      "zh": "我经营的",
+      "en": "Managed companies",
+      "zhTW": "我經營的"
+    },
+    {
+      "key": "company.operations.004",
+      "zh": "我持股的",
+      "en": "My shareholdings",
+      "zhTW": "我持股的"
+    },
+    {
+      "key": "company.operations.005",
+      "zh": "关注中 ▸",
+      "en": "Watchlist ▸",
+      "zhTW": "關注中 ▸"
+    },
+    {
+      "key": "company.operations.006",
+      "zh": "关注中 ▾",
+      "en": "Watchlist ▾",
+      "zhTW": "關注中 ▾"
+    },
+    {
+      "key": "company.operations.007",
+      "zh": "独资经营",
+      "en": "Sole ownership",
+      "zhTW": "獨資經營"
+    },
+    {
+      "key": "company.operations.008",
+      "zh": "控股 {0:P0}",
+      "en": "Control {0:P0}",
+      "zhTW": "控股 {0:P0}"
+    },
+    {
+      "key": "company.operations.009",
+      "zh": "本月营收",
+      "en": "This month's revenue",
+      "zhTW": "本月營收"
+    },
+    {
+      "key": "company.operations.010",
+      "zh": "本月利润",
+      "en": "This month's profit",
+      "zhTW": "本月利潤"
+    },
+    {
+      "key": "company.operations.011",
+      "zh": "公司现金",
+      "en": "Company cash",
+      "zhTW": "公司現金"
+    },
+    {
+      "key": "company.operations.012",
+      "zh": "公司信任",
+      "en": "Corporate trust",
+      "zhTW": "公司信任"
+    },
+    {
+      "key": "company.operations.013",
+      "zh": "公司信任影响股东倾向和股价预期",
+      "en": "Corporate trust shapes shareholder sentiment and the share price outlook.",
+      "zhTW": "公司信任影響股東傾向和股價預期"
+    },
+    {
+      "key": "company.operations.014",
+      "zh": "查看月报与流水",
+      "en": "View monthly reports and accounts",
+      "zhTW": "查看月報與流水"
+    },
+    {
+      "key": "company.operations.015",
+      "zh": "预算分配",
+      "en": "Budget allocation",
+      "zhTW": "預算分配"
+    },
+    {
+      "key": "company.operations.016",
+      "zh": "预算分配待确认",
+      "en": "Budget allocation pending",
+      "zhTW": "預算分配待確認"
+    },
+    {
+      "key": "company.operations.017",
+      "zh": "营销",
+      "en": "Marketing",
+      "zhTW": "行銷"
+    },
+    {
+      "key": "company.operations.018",
+      "zh": "储备",
+      "en": "Reserves",
+      "zhTW": "儲備"
+    },
+    {
+      "key": "company.operations.019",
+      "zh": "留给自己",
+      "en": "Owner distribution",
+      "zhTW": "留給自己"
+    },
+    {
+      "key": "company.operations.020",
+      "zh": "留作公司周转金",
+      "en": "Keep as working capital",
+      "zhTW": "留作公司週轉金"
+    },
+    {
+      "key": "company.operations.021",
+      "zh": "季度末派给股东",
+      "en": "Distribute at quarter end",
+      "zhTW": "季度末派給股東"
+    },
+    {
+      "key": "company.operations.022",
+      "zh": "月结后转入个人现金",
+      "en": "Pay to your personal balance at month end",
+      "zhTW": "月結後轉入個人現金"
+    },
+    {
+      "key": "company.operations.023",
+      "zh": "下个月结算起生效",
+      "en": "Effective from the next monthly close",
+      "zhTW": "下個月結算起生效"
+    },
+    {
+      "key": "company.operations.024",
+      "zh": "调整后自动保存",
+      "en": "Changes save automatically",
+      "zhTW": "調整後自動儲存"
+    },
+    {
+      "key": "company.operations.025",
+      "zh": "合计 100%",
+      "en": "Total 100%",
+      "zhTW": "合計 100%"
+    },
+    {
+      "key": "company.operations.026",
+      "zh": "月度抽成",
+      "en": "Monthly compensation",
+      "zhTW": "每月抽成"
+    },
+    {
+      "key": "company.operations.027",
+      "zh": "按上月营收预计到手 {0}",
+      "en": "Estimated payment based on last month's revenue: {0}",
+      "zhTW": "按上月營收預計到手 {0}"
+    },
+    {
+      "key": "company.operations.028",
+      "zh": "公司信任目标 −{0} · 保留 7 天周转金",
+      "en": "Trust target −{0} · Keeps seven days of working capital",
+      "zhTW": "公司信任目標 −{0} · 保留 7 天週轉金"
+    },
+    {
+      "key": "company.operations.029",
+      "zh": "每月 1 日到账 · 保留 7 天周转金",
+      "en": "Paid on the 1st · Keeps seven days of working capital",
+      "zhTW": "每月 1 日到帳 · 保留 7 天週轉金"
+    },
+    {
+      "key": "company.operations.030",
+      "zh": "公司报酬",
+      "en": "Company compensation",
+      "zhTW": "公司報酬"
+    },
+    {
+      "key": "company.operations.031",
+      "zh": "公司月报",
+      "en": "Monthly company report",
+      "zhTW": "公司月報"
+    },
+    {
+      "key": "company.operations.032",
+      "zh": "查看上月月报",
+      "en": "View last month's report",
+      "zhTW": "查看上月月報"
+    },
+    {
+      "key": "company.operations.033",
+      "zh": "调整预算分配",
+      "en": "Adjust budget allocation",
+      "zhTW": "調整預算分配"
+    },
+    {
+      "key": "company.operations.035",
+      "zh": "上月暂无月报",
+      "en": "No monthly report yet",
+      "zhTW": "上月暫無月報"
+    },
+    {
+      "key": "company.operations.036",
+      "zh": "公司经营流水",
+      "en": "Company accounts",
+      "zhTW": "公司經營流水"
+    },
+    {
+      "key": "company.operations.037",
+      "zh": "查看经营流水",
+      "en": "View operating accounts",
+      "zhTW": "查看經營流水"
+    },
+    {
+      "key": "company.operations.038",
+      "zh": "持股阶梯",
+      "en": "Ownership milestones",
+      "zhTW": "持股階梯"
+    },
+    {
+      "key": "company.operations.039",
+      "zh": "累计分红",
+      "en": "Total dividends received",
+      "zhTW": "累計分紅"
+    },
+    {
+      "key": "company.operations.040",
+      "zh": "最近分红",
+      "en": "Recent dividends",
+      "zhTW": "最近分紅"
+    },
+    {
+      "key": "company.operations.041",
+      "zh": "你收到 {0}",
+      "en": "You received {0}",
+      "zhTW": "你收到 {0}"
+    },
+    {
+      "key": "company.operations.042",
+      "zh": "持股达到 1% 可参会",
+      "en": "Hold 1% to attend",
+      "zhTW": "持股達到 1% 可參會"
+    },
+    {
+      "key": "company.operations.043",
+      "zh": "当前持股 {0:P2}",
+      "en": "Current holding {0:P2}",
+      "zhTW": "目前持股 {0:P2}"
+    },
+    {
+      "key": "company.operations.044",
+      "zh": "还差 {0:P2} · {1:N0} 股 · 约 {2}",
+      "en": "Needs {0:P2} more · {1:N0} shares · approx. {2}",
+      "zhTW": "還差 {0:P2} · {1:N0} 股 · 約 {2}"
+    },
+    {
+      "key": "company.operations.045",
+      "zh": "听取报告、向股东发言",
+      "en": "Hear the report and speak to shareholders",
+      "zhTW": "聽取報告、向股東發言"
+    },
+    {
+      "key": "company.operations.046",
+      "zh": "申请席位，信任须达 60",
+      "en": "Apply for a seat with trust of at least 60",
+      "zhTW": "申請席位，信任須達 60"
+    },
+    {
+      "key": "company.operations.047",
+      "zh": "接管公司，决定预算与分红",
+      "en": "Take over and set budgets and dividends",
+      "zhTW": "接管公司，決定預算與分紅"
+    },
+    {
+      "key": "company.operations.048",
+      "zh": "董事提名正在投票",
+      "en": "Board nomination vote underway",
+      "zhTW": "董事提名正在投票"
+    },
+    {
+      "key": "company.operations.049",
+      "zh": "买入 / 卖出",
+      "en": "Buy / Sell",
+      "zhTW": "買入 / 賣出"
+    },
+    {
+      "key": "company.operations.050",
+      "zh": "看财报",
+      "en": "Financial report",
+      "zhTW": "查看財報"
+    },
+    {
+      "key": "company.operations.051",
+      "zh": "返回持股页",
+      "en": "Back to shareholdings",
+      "zhTW": "返回持股頁"
+    },
+    {
+      "key": "company.operations.053",
+      "zh": "股权 · 控制权",
+      "en": "Equity · control",
+      "zhTW": "股權 · 控制權"
+    },
+    {
+      "key": "company.operations.054",
+      "zh": "股权操作",
+      "en": "Equity actions",
+      "zhTW": "股權操作"
+    },
+    {
+      "key": "company.operations.055",
+      "zh": "查看交接安排",
+      "en": "View handover",
+      "zhTW": "查看交接安排"
+    },
+    {
+      "key": "company.operations.056",
+      "zh": "查看留任安排",
+      "en": "View retention offer",
+      "zhTW": "查看留任安排"
+    },
+    {
+      "key": "company.operations.057",
+      "zh": "特别分红",
+      "en": "Special dividend",
+      "zhTW": "特別股利"
+    },
+    {
+      "key": "company.operations.058",
+      "zh": "增发融资",
+      "en": "Issue new shares",
+      "zhTW": "增發融資"
+    },
+    {
+      "key": "company.operations.059",
+      "zh": "增发股数",
+      "en": "Shares to issue",
+      "zhTW": "增發股數"
+    },
+    {
+      "key": "company.operations.060",
+      "zh": "分红总额（元）",
+      "en": "Total dividend (yuan)",
+      "zhTW": "分紅總額（元）"
+    },
+    {
+      "key": "company.operations.061",
+      "zh": "本年分红 {0}",
+      "en": "Dividends this year: {0}",
+      "zhTW": "本年分紅 {0}"
+    },
+    {
+      "key": "company.operations.062",
+      "zh": "倾向多分红",
+      "en": "Favors higher dividends",
+      "zhTW": "傾向多分紅"
+    },
+    {
+      "key": "company.operations.063",
+      "zh": "倾向留现金",
+      "en": "Favors retaining cash",
+      "zhTW": "傾向保留現金"
+    },
+    {
+      "key": "company.operations.064",
+      "zh": "希望多分红",
+      "en": "Wants higher dividends",
+      "zhTW": "希望多分紅"
+    },
+    {
+      "key": "company.operations.065",
+      "zh": "希望留现金",
+      "en": "Wants to retain cash",
+      "zhTW": "希望保留現金"
+    },
+    {
+      "key": "company.operations.066",
+      "zh": "公司上市后可办理股份交易与融资。",
+      "en": "Share trading and financing become available after listing.",
+      "zhTW": "公司上市後可辦理股份交易與融資。"
+    },
+    {
+      "key": "company.operations.067",
+      "zh": "年度大会",
+      "en": "Annual meeting",
+      "zhTW": "年度大會"
+    },
+    {
+      "key": "company.operations.068",
+      "zh": "年度大会提醒",
+      "en": "Annual meeting reminder",
+      "zhTW": "年度大會提醒"
+    },
+    {
+      "key": "company.operations.069",
+      "zh": "查看公司大会",
+      "en": "View annual meeting",
+      "zhTW": "查看公司大會"
+    },
+    {
+      "key": "company.operations.070",
+      "zh": "年度报告",
+      "en": "Annual report",
+      "zhTW": "年度報告"
+    },
+    {
+      "key": "company.operations.071",
+      "zh": "董事会评议",
+      "en": "Board review",
+      "zhTW": "董事會評議"
+    },
+    {
+      "key": "company.operations.072",
+      "zh": "历史大会",
+      "en": "Meeting history",
+      "zhTW": "歷史大會"
+    },
+    {
+      "key": "company.operations.073",
+      "zh": "下次大会",
+      "en": "Next meeting",
+      "zhTW": "下次大會"
+    },
+    {
+      "key": "company.operations.074",
+      "zh": "会议开放后自动召开",
+      "en": "Convenes automatically when available",
+      "zhTW": "會議開放後自動召開"
+    },
+    {
+      "key": "company.operations.075",
+      "zh": "会议日 09:00 后自动召开",
+      "en": "Convenes automatically after 09:00 on meeting day",
+      "zhTW": "會議日 09:00 後自動召開"
+    },
+    {
+      "key": "company.operations.076",
+      "zh": "发言",
+      "en": "Speak",
+      "zhTW": "發言"
+    },
+    {
+      "key": "company.operations.077",
+      "zh": "继续大会",
+      "en": "Resume meeting",
+      "zhTW": "繼續大會"
+    },
+    {
+      "key": "company.operations.078",
+      "zh": "查看大会",
+      "en": "View meeting",
+      "zhTW": "查看大會"
+    },
+    {
+      "key": "company.operations.079",
+      "zh": "方案待投票",
+      "en": "Proposal awaiting a vote",
+      "zhTW": "方案待投票"
+    },
+    {
+      "key": "company.operations.080",
+      "zh": "利润达标",
+      "en": "Profit target met",
+      "zhTW": "利潤達標"
+    },
+    {
+      "key": "company.operations.081",
+      "zh": "薪酬合理",
+      "en": "Reasonable compensation",
+      "zhTW": "薪酬合理"
+    },
+    {
+      "key": "company.operations.082",
+      "zh": "分红水平",
+      "en": "Dividend payout",
+      "zhTW": "分紅水準"
+    },
+    {
+      "key": "company.operations.083",
+      "zh": "预计股价反应",
+      "en": "Expected share price reaction",
+      "zhTW": "預計股價反應"
+    },
+    {
+      "key": "company.operations.084",
+      "zh": "回馈股东",
+      "en": "Reward shareholders",
+      "zhTW": "回饋股東"
+    },
+    {
+      "key": "company.operations.085",
+      "zh": "稳健承诺",
+      "en": "Steady commitment",
+      "zhTW": "穩健承諾"
+    },
+    {
+      "key": "company.operations.086",
+      "zh": "增长愿景",
+      "en": "Growth vision",
+      "zhTW": "成長願景"
+    },
+    {
+      "key": "company.operations.087",
+      "zh": "股东诉求",
+      "en": "Shareholder priorities",
+      "zhTW": "股東訴求"
+    },
+    {
+      "key": "company.operations.088",
+      "zh": "体能 −15 · 压力 +5",
+      "en": "Energy −15 · Stress +5",
+      "zhTW": "體能 −15 · 壓力 +5"
+    },
+    {
+      "key": "company.operations.089",
+      "zh": "体能不足，只能跳过",
+      "en": "Insufficient energy. Skip the speech.",
+      "zhTW": "體能不足，只能跳過"
+    },
+    {
+      "key": "company.operations.090",
+      "zh": "要求多分红",
+      "en": "Request higher dividends",
+      "zhTW": "要求多分紅"
+    },
+    {
+      "key": "company.operations.091",
+      "zh": "更换总经理",
+      "en": "Replace the general manager",
+      "zhTW": "更換總經理"
+    },
+    {
+      "key": "company.operations.092",
+      "zh": "对评议提出异议",
+      "en": "Object to the review",
+      "zhTW": "對評議提出異議"
+    },
+    {
+      "key": "company.operations.093",
+      "zh": "撤回异议",
+      "en": "Withdraw objection",
+      "zhTW": "撤回異議"
+    },
+    {
+      "key": "company.operations.094",
+      "zh": "已记录你对评议的异议",
+      "en": "Your objection is in the meeting minutes.",
+      "zhTW": "已記錄你對評議的異議"
+    },
+    {
+      "key": "company.operations.095",
+      "zh": "大会结果",
+      "en": "Meeting outcome",
+      "zhTW": "大會結果"
+    },
+    {
+      "key": "company.operations.096",
+      "zh": "公司大楼",
+      "en": "Company headquarters",
+      "zhTW": "公司大樓"
+    },
+    {
+      "key": "company.operations.097",
+      "zh": "员工名册",
+      "en": "Employee roster",
+      "zhTW": "員工名冊"
+    },
+    {
+      "key": "company.operations.098",
+      "zh": "总经理 · {0}",
+      "en": "General manager · {0}",
+      "zhTW": "總經理 · {0}"
+    },
+    {
+      "key": "company.operations.099",
+      "zh": "总经理空缺",
+      "en": "General manager needed",
+      "zhTW": "總經理空缺"
+    },
+    {
+      "key": "company.operations.100",
+      "zh": "总经理任期待确认",
+      "en": "General manager renewal due",
+      "zhTW": "總經理任期待確認"
+    },
+    {
+      "key": "company.operations.101",
+      "zh": "续任一年",
+      "en": "Renew for one year",
+      "zhTW": "續任一年"
+    },
+    {
+      "key": "company.operations.102",
+      "zh": "营销型",
+      "en": "Marketing specialist",
+      "zhTW": "行銷型"
+    },
+    {
+      "key": "company.operations.103",
+      "zh": "研发型",
+      "en": "Research specialist",
+      "zhTW": "研發型"
+    },
+    {
+      "key": "company.operations.104",
+      "zh": "理财型",
+      "en": "Finance specialist",
+      "zhTW": "理財型"
+    },
+    {
+      "key": "company.operations.105",
+      "zh": "匹配预算",
+      "en": "Matches the budget",
+      "zhTW": "符合預算側重"
+    },
+    {
+      "key": "company.operations.106",
+      "zh": "预算侧重不同",
+      "en": "Different budget focus",
+      "zhTW": "預算側重不同"
+    },
+    {
+      "key": "company.operations.107",
+      "zh": "未设立 · {0}",
+      "en": "Not established · {0}",
+      "zhTW": "未設立 · {0}"
+    },
+    {
+      "key": "company.operations.108",
+      "zh": "效率 {0:P0}",
+      "en": "Efficiency {0:P0}",
+      "zhTW": "效率 {0:P0}"
+    },
+    {
+      "key": "company.operations.109",
+      "zh": "招聘面试 {0}",
+      "en": "Interviews {0}",
+      "zhTW": "招聘面試 {0}"
+    },
+    {
+      "key": "company.operations.110",
+      "zh": "空缺岗位 {0}",
+      "en": "Vacancies {0}",
+      "zhTW": "空缺職位 {0}"
+    },
+    {
+      "key": "company.operations.112",
+      "zh": "营销活动 · 一档",
+      "en": "Marketing campaign · Tier 1",
+      "zhTW": "行銷活動 · 一檔"
+    },
+    {
+      "key": "company.operations.113",
+      "zh": "营销活动 · 二档",
+      "en": "Marketing campaign · Tier 2",
+      "zhTW": "行銷活動 · 二檔"
+    },
+    {
+      "key": "company.operations.114",
+      "zh": "营销活动 · 三档",
+      "en": "Marketing campaign · Tier 3",
+      "zhTW": "行銷活動 · 三檔"
+    },
+    {
+      "key": "company.operations.115",
+      "zh": "研发立项 · 一档",
+      "en": "Research initiative · Tier 1",
+      "zhTW": "研發立項 · 一檔"
+    },
+    {
+      "key": "company.operations.116",
+      "zh": "研发立项 · 二档",
+      "en": "Research initiative · Tier 2",
+      "zhTW": "研發立項 · 二檔"
+    },
+    {
+      "key": "company.operations.117",
+      "zh": "研发立项 · 三档",
+      "en": "Research initiative · Tier 3",
+      "zhTW": "研發立項 · 三檔"
+    },
+    {
+      "key": "company.operations.118",
+      "zh": "确认分配",
+      "en": "Confirm allocation",
+      "zhTW": "確認分配"
+    },
+    {
+      "key": "company.operations.119",
+      "zh": "品牌力 {0:0.#} · 研发力 {1:0.#}",
+      "en": "Brand {0:0.#} · Research {1:0.#}",
+      "zhTW": "品牌力 {0:0.#} · 研發力 {1:0.#}"
+    },
+    {
+      "key": "company.operations.120",
+      "zh": "小股东对分红安排提出异议",
+      "en": "Minority shareholders objected to the dividend plan",
+      "zhTW": "小股東對分紅安排提出異議"
+    }
+  ]
+}

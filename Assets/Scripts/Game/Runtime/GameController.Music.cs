@@ -59,7 +59,7 @@ namespace PCShopSell.Game
                 string track;
                 if (Ui.MainMenuOpen || Session == null) track = "Opening";
                 else if (Session.Racing) track = "Circuit";
-                else if (Session.FiveAsideInProgress) track = "Court";
+                else if (Session.FiveAsideInProgress || _footballMatch?.IsDuel == true) track = "Court";
                 else if (Ui.ActivityMusic is string activityMusic) track = activityMusic;
                 else if (Session.BrandExpoExclusive) track = "Expo";
                 else if (Session.Clock.Now.Hour is >= 20 or < 7) track = "Evening";

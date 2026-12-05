@@ -97,7 +97,7 @@ namespace PCShopSell.Core.Session
         // ---------- 家里的效果 ----------
 
         private IEnumerable<FurnitureDef> PlacedDefs(IEnumerable<PlacedFurniture> layout) =>
-            layout.Select(p => FurnitureCatalog.Get(p.Id)).Where(d => d != null);
+            layout.Select(p => FurnitureCatalog.GetPlaced(p.Id)).Where(d => d != null);
 
         /// <summary>睡眠质量倍数：摆出来的最好的床 + 空调/风扇/窗帘 + 装饰分（上限 +0.08）。没有床只能睡地上。</summary>
         public double HomeSleepQuality => HasSecondaryResidenceWarehouse
@@ -172,8 +172,9 @@ namespace PCShopSell.Core.Session
             {
                 case ParcelKind.Furniture:
                     FurnitureDef f = FurnitureCatalog.Get(id);
-                    if (f == null || f.Starter) return false;
+                    if (f == null || f.Starter || f.Honor) return false;
                     if (f.Id == HomeWorkbenchId) return Fail("居家办公台在新桥数码出售。");
+                    id = f.Id;
                     name = f.Name;
                     break;
                 case ParcelKind.Outfit:
@@ -321,6 +322,7 @@ namespace PCShopSell.Core.Session
 
         public string PlacementError(bool shop, FurnitureDef def, PlacedFurniture cand, int ignore, IReadOnlyList<RectD> extra = null)
         {
+            if (shop && def.Honor) return "荣誉家具只能摆在住宅。";
             if (def.Id == HomeWorkbenchId && (shop || !CanDecorateCurrentResidence))
                 return "请在可入住的自家住宅安装居家办公台。";
             int capacity = PetShopCatalog.HouseCapacity(def.Id);
@@ -376,7 +378,7 @@ namespace PCShopSell.Core.Session
         {
             List<PlacedFurniture> l = PlacementLayout(shop);
             if (index < 0 || index >= l.Count || !CanEdit(shop)) return false;
-            FurnitureDef def = FurnitureCatalog.Get(l[index].Id);
+            FurnitureDef def = FurnitureCatalog.GetPlaced(l[index].Id);
             string err = PlacementError(shop, def, at, index, extra);
             if (err != null) return Fail(err);
             bool changed = l[index].X != at.X || l[index].Z != at.Z || l[index].Rot != at.Rot;
@@ -699,6 +701,7 @@ namespace PCShopSell.Core.Session
 
         private void OnHomeDayAdvanced(GameDate today)
         {
+            ApplyHonorGrowth();
             PreserveFridges();
             DeliverParcels(today);
             List<string> lost = Pantry.Spoil(today.TotalDays);
@@ -763,12 +766,18 @@ namespace PCShopSell.Core.Session
 
         /// <summary>读布局：老存档里按类别分的货架（shelf_gpu……）变成设好类别的通用货架，老杂货架变成没设置的货架。</summary>
         private static List<PlacedFurniture> FromSave(SavePlaced[] a) =>
-            (a ?? Array.Empty<SavePlaced>()).Where(p => FurnitureCatalog.Get(p.id) != null)
-                .Select(p => new PlacedFurniture
+            (a ?? Array.Empty<SavePlaced>()).Select(p => (Saved: p, Definition: FurnitureCatalog.GetPlaced(p.id)))
+                .Where(entry => entry.Definition != null)
+                .Select(entry =>
                 {
-                    Id = FurnitureCatalog.Canonical(p.id), ClimateId = p.climateId, X = p.x, Z = p.z, Rot = p.rot,
-                    Item = p.item=="computer" || ShelfKinds.Get(p.item) != null ? p.item : FurnitureCatalog.LegacyShelfKind(p.id),
-                    DisplayLimit=p.displayLimit<=0?2:Math.Max(1,Math.Min(6,p.displayLimit)),
+                    var p = entry.Saved;
+                    string item = p.item == "liquor" ? "snack" : p.item;
+                    return new PlacedFurniture
+                    {
+                        Id = entry.Definition.Id, ClimateId = p.climateId, X = p.x, Z = p.z, Rot = p.rot,
+                        Item = item == "computer" || ShelfKinds.Get(item) != null ? item : FurnitureCatalog.LegacyShelfKind(p.id),
+                        DisplayLimit = p.displayLimit <= 0 ? 2 : Math.Max(1, Math.Min(6, p.displayLimit)),
+                    };
                 }).ToList();
 
         private static SaveBatch[] ToSave(IEnumerable<FoodBatch> l) =>

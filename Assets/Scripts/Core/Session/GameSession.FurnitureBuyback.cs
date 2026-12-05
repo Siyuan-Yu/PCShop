@@ -80,6 +80,8 @@ namespace PCShopSell.Core.Session
                 var definition = FurnitureCatalog.Get(pair.Key);
                 if (pair.Value < 0 || definition == null || definition.Id != pair.Key)
                 { blocker = "请选择后仓中有效的家具和数量。"; return null; }
+                if (definition.Honor)
+                { blocker = "荣誉家具不可回收。"; return null; }
                 if (shop.Locker.FurnitureCount(definition.Id) < pair.Value)
                 { blocker = $"后仓的{definition.Name}数量不足，请重新选择。"; return null; }
 

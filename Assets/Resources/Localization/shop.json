@@ -1,6 +1,616 @@
 {
   "entries": [
     {
+      "key": "honor.title",
+      "zh": "荣誉家具",
+      "en": "Honor furniture",
+      "ja": "記念家具",
+      "ko": "기념 가구",
+      "es": "Muebles honoríficos",
+      "ptBR": "Móveis honorários",
+      "fr": "Mobilier d’honneur",
+      "zhTW": "榮譽家具"
+    },
+    {
+      "key": "honor.badge",
+      "zh": "荣誉",
+      "en": "Honor",
+      "ja": "記念",
+      "ko": "기념",
+      "es": "Honor",
+      "ptBR": "Honra",
+      "fr": "Honneur",
+      "zhTW": "榮譽"
+    },
+    {
+      "key": "honor.collect",
+      "zh": "收下",
+      "en": "Accept",
+      "ja": "受け取る",
+      "ko": "받기",
+      "es": "Aceptar",
+      "ptBR": "Aceitar",
+      "fr": "Accepter",
+      "zhTW": "收下"
+    },
+    {
+      "key": "honor.race_plate",
+      "zh": "冠军车号牌",
+      "en": "Championship Number Plate",
+      "ja": "選手権カーナンバープレート",
+      "ko": "챔피언십 번호판",
+      "es": "Placa del campeonato",
+      "ptBR": "Placa do campeonato",
+      "fr": "Plaque du championnat",
+      "zhTW": "冠軍車號牌"
+    },
+    {
+      "key": "honor.race_cup",
+      "zh": "青湾锦标赛金杯",
+      "en": "Qingwan Championship Gold Cup",
+      "ja": "青湾選手権の金杯",
+      "ko": "칭완 챔피언십 금빛 트로피",
+      "es": "Copa de oro de Qingwan",
+      "ptBR": "Taça de ouro de Qingwan",
+      "fr": "Coupe d’or de Qingwan",
+      "zhTW": "青灣錦標賽金盃"
+    },
+    {
+      "key": "honor.football_ball",
+      "zh": "签名足球展示座",
+      "en": "Signed Football Display",
+      "ja": "サイン入りボールの展示台",
+      "ko": "사인 축구공 전시대",
+      "es": "Expositor de balón firmado",
+      "ptBR": "Expositor de bola autografada",
+      "fr": "Vitrine du ballon signé",
+      "zhTW": "簽名足球展示座"
+    },
+    {
+      "key": "honor.football_cabinet",
+      "zh": "队旗与奖杯柜",
+      "en": "Club Flag and Trophy Cabinet",
+      "ja": "クラブ旗とトロフィー棚",
+      "ko": "팀 깃발과 트로피 장식장",
+      "es": "Bandera y vitrina de trofeos",
+      "ptBR": "Bandeira e vitrine de troféus",
+      "fr": "Drapeau et vitrine à trophées",
+      "zhTW": "隊旗與獎盃櫃"
+    },
+    {
+      "key": "honor.boot",
+      "zh": "金靴展示架",
+      "en": "Golden Boot Display",
+      "ja": "ゴールデンブーツの展示台",
+      "ko": "골든 부트 전시대",
+      "es": "Expositor de la Bota de Oro",
+      "ptBR": "Expositor da Chuteira de Ouro",
+      "fr": "Présentoir du Soulier d’or",
+      "zhTW": "金靴展示架"
+    },
+    {
+      "key": "honor.expo_frame",
+      "zh": "展会证书框",
+      "en": "Framed Expo Certificate",
+      "ja": "展示会の額入り証書",
+      "ko": "박람회 증서 액자",
+      "es": "Certificado de feria enmarcado",
+      "ptBR": "Certificado da feira emoldurado",
+      "fr": "Certificat d’exposition encadré",
+      "zhTW": "展會證書框"
+    },
+    {
+      "key": "honor.expo_model",
+      "zh": "展位缩比模型",
+      "en": "Miniature Expo Booth",
+      "ja": "展示ブースのミニチュア",
+      "ko": "박람회 부스 모형",
+      "es": "Maqueta de puesto de feria",
+      "ptBR": "Maquete de estande da feira",
+      "fr": "Maquette d’un stand d’exposition",
+      "zhTW": "展位縮比模型"
+    },
+    {
+      "key": "honor.expo_cabinet",
+      "zh": "年度展品玻璃柜",
+      "en": "Expo Showcase of the Year",
+      "ja": "年間展示品のガラスケース",
+      "ko": "올해의 전시품 유리 장식장",
+      "es": "Vitrina de la exposición del año",
+      "ptBR": "Vitrine da exposição do ano",
+      "fr": "Vitrine de l’exposition de l’année",
+      "zhTW": "年度展品玻璃櫃"
+    },
+    {
+      "key": "honor.race_plate_desc",
+      "zh": "留作纪念的赛季车号牌。",
+      "en": "A race number plate kept as a season memento.",
+      "zhTW": "留作紀念的賽季車號牌。"
+    },
+    {
+      "key": "honor.race_cup_desc",
+      "zh": "带蓝缎带的赛季金杯，配有展示底座。",
+      "en": "The season’s gold cup with a blue ribbon and display base.",
+      "zhTW": "帶藍緞帶的賽季金盃，配有展示底座。"
+    },
+    {
+      "key": "honor.football_ball_desc",
+      "zh": "签名足球收在透明展示罩内。",
+      "en": "A signed football under a clear display cover.",
+      "zhTW": "簽名足球收在透明展示罩內。"
+    },
+    {
+      "key": "honor.football_cabinet_desc",
+      "zh": "陈列球队奖杯的木柜，旁边立着队旗。",
+      "en": "The team’s trophies in a wooden cabinet beside its flag.",
+      "zhTW": "陳列球隊獎盃的木櫃，旁邊立著隊旗。"
+    },
+    {
+      "key": "honor.boot_desc",
+      "zh": "装裱在木板上的金色球靴。",
+      "en": "A gold football boot mounted on a wooden plaque.",
+      "zhTW": "裝裱在木板上的金色球靴。"
+    },
+    {
+      "key": "honor.expo_frame_desc",
+      "zh": "带红蜡封和蓝丝带的展会证书。",
+      "en": "An expo certificate with a red wax seal and blue ribbon.",
+      "zhTW": "帶紅蠟封和藍絲帶的展會證書。"
+    },
+    {
+      "key": "honor.expo_model_desc",
+      "zh": "展会摊位的微缩模型。",
+      "en": "A scale model of an expo booth.",
+      "zhTW": "展會攤位的微縮模型。"
+    },
+    {
+      "key": "honor.expo_cabinet_desc",
+      "zh": "灯下陈列着微缩电脑与金色奖星。",
+      "en": "A lit display of a miniature PC and a gold star.",
+      "zhTW": "燈下陳列著微縮電腦與金色獎星。"
+    },
+    {
+      "key": "honor.main_stock",
+      "zh": "已送到主住宅后仓",
+      "en": "Delivered to storage at your main residence",
+      "zhTW": "已送到主住宅後倉"
+    },
+    {
+      "key": "honor.main_temp",
+      "zh": "已送到主住宅临时存放",
+      "en": "Delivered to temporary storage at your main residence",
+      "zhTW": "已送到主住宅臨時存放"
+    },
+    {
+      "key": "honor.daily",
+      "zh": "摆在主住宅后，每天换日时结算成长。",
+      "en": "Place it in your main residence to earn growth each day.",
+      "zhTW": "擺在主住宅後，每天換日時結算成長。"
+    },
+    {
+      "key": "honor.growth",
+      "zh": "每日成长 {0} · 上限 {1}",
+      "en": "Daily growth {0} · Cap {1}",
+      "zhTW": "每日成長 {0} · 上限 {1}"
+    },
+    {
+      "key": "honor.growth_per_day",
+      "zh": "家具成长 +{0:0.#}/天",
+      "en": "Furniture +{0:0.#}/day",
+      "zhTW": "家具成長 +{0:0.#}/天"
+    },
+    {
+      "key": "honor.level_cap",
+      "zh": "已到上限",
+      "en": "Cap reached",
+      "zhTW": "已達上限"
+    },
+    {
+      "key": "honor.growth_summary",
+      "zh": "荣誉家具成长\n{0}",
+      "en": "Honor furniture growth\n{0}",
+      "zhTW": "榮譽家具成長\n{0}"
+    },
+    {
+      "key": "honor.delta",
+      "zh": "{0} +{1}",
+      "en": "{0} +{1}",
+      "zhTW": "{0} +{1}"
+    },
+    {
+      "key": "honor.source",
+      "zh": "赛事与展会奖励",
+      "en": "Competition or expo award",
+      "zhTW": "賽事與展會獎勵"
+    },
+    {
+      "key": "honor.expo_source",
+      "zh": "第 {0} 年第 {1} 季展会 · {2}",
+      "en": "Year {0} Expo · Q{1} · {2}",
+      "zhTW": "第 {0} 年第 {1} 季展會 · {2}"
+    },
+    {
+      "key": "honor.season_source",
+      "zh": "第 {0} 年 · {1} · 第 {2} 名",
+      "en": "Year {0} · {1} · Place {2}",
+      "zhTW": "第 {0} 年 · {1} · 第 {2} 名"
+    },
+    {
+      "key": "honor.scorer_source",
+      "zh": "第 {0} 年五人制 · {1}进 {2} 球，队内最佳射手",
+      "en": "Year {0} Futsal · {1}, team top scorer with {2} goals",
+      "zhTW": "第 {0} 年五人制 · {1}進 {2} 球，隊內最佳射手"
+    },
+    {
+      "key": "honor.scorer_fallback",
+      "zh": "球队球员",
+      "en": "Team player",
+      "zhTW": "球隊球員"
+    },
+    {
+      "key": "honor.no_sale",
+      "zh": "荣誉家具不可回收。",
+      "en": "Honor furniture cannot be sold.",
+      "zhTW": "榮譽家具不可回收。"
+    },
+    {
+      "key": "honor.no_discard",
+      "zh": "荣誉家具不可丢弃。",
+      "en": "Honor furniture cannot be discarded.",
+      "zhTW": "榮譽家具不可丟棄。"
+    },
+    {
+      "key": "honor.retained",
+      "zh": "临时存放中的荣誉家具已保留。",
+      "en": "Honor furniture was kept in temporary storage.",
+      "zhTW": "臨時存放中的榮譽家具已保留。"
+    },
+    {
+      "key": "honor.discard_others",
+      "zh": "丢弃其他临时存放物品，保留荣誉家具。",
+      "en": "Discard the other items in temporary storage and keep honor furniture.",
+      "zhTW": "丟棄其他臨時存放物品，保留榮譽家具。"
+    },
+    {
+      "key": "honor.residential_only",
+      "zh": "荣誉家具只能摆在住宅。",
+      "en": "Honor furniture can only be placed in a residence.",
+      "zhTW": "榮譽家具只能擺在住宅。"
+    },
+    {
+      "key": "employee.roster.collapse",
+      "zh": "全部收起",
+      "en": "Collapse all",
+      "zhTW": "全部收合"
+    },
+    {
+      "key": "employee.roster.expand",
+      "zh": "全部展开",
+      "en": "Expand all",
+      "zhTW": "全部展開"
+    },
+    {
+      "key": "employee.roster.autobuild",
+      "zh": "装机 {0}",
+      "en": "Build {0}",
+      "zhTW": "裝機 {0}"
+    },
+    {
+      "key": "employee.roster.count",
+      "zh": "{0}/{1} 人",
+      "en": "{0}/{1} staff",
+      "zhTW": "{0}/{1} 人"
+    },
+    {
+      "key": "pet.roster.capacity",
+      "zh": "宠物屋 {0}/{1} 只",
+      "en": "Pet house {0}/{1}",
+      "zhTW": "寵物屋 {0}/{1} 隻"
+    },
+    {
+      "key": "pet.roster.keys",
+      "zh": "点击或 ← → / A D 切换",
+      "en": "Click or use ← → / A D",
+      "zhTW": "點選或 ← → / A D 切換"
+    },
+    {
+      "key": "pet.roster.attention",
+      "zh": "下一只待处理",
+      "en": "Next to check",
+      "zhTW": "下一隻待處理"
+    },
+    {
+      "key": "pet.roster.all_clear",
+      "zh": "都处理好了",
+      "en": "All caught up",
+      "zhTW": "都處理好了"
+    },
+    {
+      "key": "pet.roster.busy",
+      "zh": "互动进行中",
+      "en": "Interaction in progress",
+      "zhTW": "互動進行中"
+    },
+    {
+      "key": "pet.roster.vacant",
+      "zh": "空位",
+      "en": "Empty",
+      "zhTW": "空位"
+    },
+    {
+      "key": "pet.roster.intro",
+      "zh": "点一只宠物看详情",
+      "en": "Select a pet to see its details",
+      "zhTW": "點一隻寵物看詳情"
+    },
+    {
+      "key": "pet.roster.empty",
+      "zh": "宠物屋空着 · 可在柜台或订单页接单",
+      "en": "No pets staying · Accept guests at the counter or in Orders",
+      "zhTW": "寵物屋空著 · 可在櫃檯或訂單頁接單"
+    },
+    {
+      "key": "pet.roster.keeper_empty",
+      "zh": "饲养员空缺",
+      "en": "No keeper assigned",
+      "zhTW": "飼養員空缺"
+    },
+    {
+      "key": "pet.roster.keeper_hire",
+      "zh": "饲养员空缺 · 去招聘",
+      "en": "No keeper · Recruit",
+      "zhTW": "飼養員空缺 · 去招募"
+    },
+    {
+      "key": "pet.roster.keeper_present",
+      "zh": "饲养员 {0} · 在岗",
+      "en": "Keeper {0} · On duty",
+      "zhTW": "飼養員 {0} · 在崗"
+    },
+    {
+      "key": "pet.roster.keeper_away",
+      "zh": "饲养员 {0} · 未在岗",
+      "en": "Keeper {0} · Off duty",
+      "zhTW": "飼養員 {0} · 未在崗"
+    },
+    {
+      "key": "pet.roster.keeper_done",
+      "zh": "饲养员 {0} · 今天已照料",
+      "en": "Keeper {0} · Cared for today",
+      "zhTW": "飼養員 {0} · 今天已照料"
+    },
+    {
+      "key": "pet.roster.keeper_coverage",
+      "zh": "饲养员 {0}/{1} 在岗",
+      "en": "Keepers {0}/{1} on duty",
+      "zhTW": "飼養員 {0}/{1} 在崗"
+    },
+    {
+      "key": "pet.roster.hiring",
+      "zh": "去招聘",
+      "en": "Recruit",
+      "zhTW": "去招募"
+    },
+    {
+      "key": "pet.roster.store",
+      "zh": "返回店铺 · Esc",
+      "en": "Back to shop · Esc",
+      "zhTW": "返回店舖 · Esc"
+    },
+    {
+      "key": "pet.todo.water",
+      "zh": "换水",
+      "en": "Change water",
+      "zhTW": "換水"
+    },
+    {
+      "key": "pet.todo.litter",
+      "zh": "换猫砂",
+      "en": "Change litter",
+      "zhTW": "換貓砂"
+    },
+    {
+      "key": "pet.todo.cat_food",
+      "zh": "加猫粮",
+      "en": "Refill cat food",
+      "zhTW": "加貓糧"
+    },
+    {
+      "key": "pet.todo.dog_food",
+      "zh": "加狗粮",
+      "en": "Refill dog food",
+      "zhTW": "加狗糧"
+    },
+    {
+      "key": "pet.todo.shortage",
+      "zh": "缺货 · 去进货",
+      "en": "Out of stock · Restock",
+      "zhTW": "缺貨 · 去進貨"
+    },
+    {
+      "key": "pet.todo.restock",
+      "zh": "去进货",
+      "en": "Restock",
+      "zhTW": "去進貨"
+    },
+    {
+      "key": "pet.todo.finished",
+      "zh": "今天已完成{0}",
+      "en": "Done today · {0}",
+      "zhTW": "今天已完成{0}"
+    },
+    {
+      "key": "pet.todo.stock",
+      "zh": "库存不足",
+      "en": "Out of stock",
+      "zhTW": "庫存不足"
+    },
+    {
+      "key": "pet.card.owner",
+      "zh": "主人 {0} · 第 {1}/{2} 周",
+      "en": "Owner {0} · Week {1}/{2}",
+      "zhTW": "主人 {0} · 第 {1}/{2} 週"
+    },
+    {
+      "key": "pet.card.condition",
+      "zh": "状态 {0}/100",
+      "en": "Condition {0}/100",
+      "zhTW": "狀態 {0}/100"
+    },
+    {
+      "key": "pet.card.happiness",
+      "zh": "快乐 {0}/100",
+      "en": "Happiness {0}/100",
+      "zhTW": "快樂 {0}/100"
+    },
+    {
+      "key": "pet.card.payout",
+      "zh": "本周结算预估 {0}",
+      "en": "Estimated payout this week {0}",
+      "zhTW": "本週結算預估 {0}"
+    },
+    {
+      "key": "pet.card.reputation",
+      "zh": "状态高于 {0}，名望 +{1:0.#}",
+      "en": "Condition above {0} · Prestige +{1:0.#}",
+      "zhTW": "狀態高於 {0}，名望 +{1:0.#}"
+    },
+    {
+      "key": "pet.card.satisfied",
+      "zh": "主人会满意",
+      "en": "The owner will be pleased",
+      "zhTW": "主人會滿意"
+    },
+    {
+      "key": "pet.card.satisfaction_threshold",
+      "zh": "状态达到 80 后主人会满意",
+      "en": "Reach condition 80 to please the owner",
+      "zhTW": "狀態達到 80 後主人會滿意"
+    },
+    {
+      "key": "pet.card.penalty",
+      "zh": "状态低于 50，店铺口碑 −0.6",
+      "en": "Condition below 50 · Shop reputation −0.6",
+      "zhTW": "狀態低於 50，店舖口碑 −0.6"
+    },
+    {
+      "key": "pet.card.play",
+      "zh": "陪玩 · {0}",
+      "en": "Play · {0}",
+      "zhTW": "陪玩 · {0}"
+    },
+    {
+      "key": "pet.card.pat",
+      "zh": "摸摸",
+      "en": "Pet",
+      "zhTW": "摸摸"
+    },
+    {
+      "key": "pet.card.hand",
+      "zh": "徒手",
+      "en": "No toy",
+      "zhTW": "徒手"
+    },
+    {
+      "key": "pet.card.no_toy",
+      "zh": "尚未摆放{0}",
+      "en": "No {0} placed",
+      "zhTW": "尚未擺放{0}"
+    },
+    {
+      "key": "pet.card.limit",
+      "zh": "今天已陪玩，快乐已达上限。",
+      "en": "Played today. Happiness is at its limit.",
+      "zhTW": "今天已陪玩，快樂已達上限。"
+    },
+    {
+      "key": "pet.card.better_toy",
+      "zh": "快乐已达上限。换更好的玩具可继续提升。",
+      "en": "Happiness is at its limit. A better toy can raise it.",
+      "zhTW": "快樂已達上限。換更好的玩具可繼續提升。"
+    },
+    {
+      "key": "pet.card.toy_hint",
+      "zh": "玩具越好，快乐上限越高",
+      "en": "Better toys raise the happiness limit",
+      "zhTW": "玩具越好，快樂上限越高"
+    },
+    {
+      "key": "pet.card.furniture",
+      "zh": "去家具城",
+      "en": "Furniture mall",
+      "zhTW": "去家具城"
+    },
+    {
+      "key": "pet.card.cat",
+      "zh": "猫",
+      "en": "Cat",
+      "zhTW": "貓"
+    },
+    {
+      "key": "pet.card.dog",
+      "zh": "狗",
+      "en": "Dog",
+      "zhTW": "狗"
+    },
+    {
+      "key": "pet.card.wand",
+      "zh": "逗猫棒",
+      "en": "Cat wand",
+      "zhTW": "逗貓棒"
+    },
+    {
+      "key": "pet.card.ball",
+      "zh": "软球",
+      "en": "Soft ball",
+      "zhTW": "軟球"
+    },
+    {
+      "key": "pet.card.take_wand",
+      "zh": "拿逗猫棒",
+      "en": "Take wand",
+      "zhTW": "拿逗貓棒"
+    },
+    {
+      "key": "pet.card.take_ball",
+      "zh": "拿软球",
+      "en": "Take ball",
+      "zhTW": "拿軟球"
+    },
+    {
+      "key": "goods.bottled_cola",
+      "zh": "可乐（瓶）",
+      "en": "Cola (bottle)",
+      "ja": "コーラ（ボトル）",
+      "ko": "콜라 (병)",
+      "es": "Cola (botella)",
+      "ptBR": "Refrigerante de cola (garrafa)",
+      "fr": "Cola (bouteille)",
+      "zhTW": "可樂（瓶）"
+    },
+    {
+      "key": "goods.bottled_beer",
+      "zh": "啤酒（瓶）",
+      "en": "Beer (bottle)",
+      "ja": "ビール（瓶）",
+      "ko": "맥주 (병)",
+      "es": "Cerveza (botella)",
+      "ptBR": "Cerveja (garrafa)",
+      "fr": "Bière (bouteille)",
+      "zhTW": "啤酒（瓶）"
+    },
+    {
+      "key": "goods.bottled_beer_description",
+      "zh": "瓶装啤酒，可摆上饮料货架按瓶出售。",
+      "en": "Stock it on a drinks shelf to sell it by the bottle.",
+      "ja": "飲料棚に並べて1本ずつ販売できます。",
+      "ko": "음료 진열대에 놓고 병 단위로 판매할 수 있습니다.",
+      "es": "Colócala en la estantería de bebidas para venderla por botella.",
+      "ptBR": "Coloque na prateleira de bebidas para vender por garrafa.",
+      "fr": "Placez-la au rayon boissons pour la vendre à la bouteille.",
+      "zhTW": "瓶裝啤酒，可放上飲料貨架按瓶販售。"
+    },
+    {
       "key": "listed_outlet.archive_label",
       "zh": "退市记录",
       "en": "Delisting records",
@@ -399,12 +1009,12 @@
     {
       "key": "listed_outlet.computer_entry",
       "zh": "请到营业中的兴华电脑城购买。",
-      "en": "Visit Xinghua Computer Center during opening hours to buy parts.",
-      "ja": "パーツは興華パソコンセンターの営業時間内に購入できます。",
-      "ko": "싱화 컴퓨터 센터의 영업시간에 방문해 구매하세요.",
-      "es": "Visita el Centro informático Xinghua en horario comercial para comprar piezas.",
-      "ptBR": "Vá ao Centro de informática Xinghua no horário de atendimento para comprar peças.",
-      "fr": "Rendez-vous au Centre informatique Xinghua pendant les horaires d’ouverture.",
+      "en": "Visit Brightline Computers during opening hours to buy parts.",
+      "ja": "パーツはひかりPC館の営業時間内に購入できます。",
+      "ko": "빛나 컴퓨터의 영업시간에 방문해 구매하세요.",
+      "es": "Visita el Informática Luz Clara en horario comercial para comprar piezas.",
+      "ptBR": "Vá ao Informática Luz Nova no horário de atendimento para comprar peças.",
+      "fr": "Rendez-vous au Informatique Ligne Claire pendant les horaires d’ouverture.",
       "zhTW": "請在興華電腦城營業時到店購買。"
     },
     {
@@ -4141,7 +4751,7 @@
       "zh": "桥东商业街",
       "en": "Bridge East Shopping Street",
       "ja": "橋東商店街",
-      "ko": "차오둥 상점가",
+      "ko": "다리 동쪽 상점가",
       "es": "Calle comercial de Puente Este",
       "ptBR": "Rua comercial de Ponte Leste",
       "fr": "Rue commerçante de Pont-Est",
@@ -5285,7 +5895,7 @@
       "zh": "云庭开放后可办理上市",
       "en": "Listing becomes available when Cloud Gardens opens.",
       "ja": "雲庭が開放されると上場手続きができます。",
-      "ko": "윈팅 지구가 열리면 상장할 수 있습니다.",
+      "ko": "구름 정원 지구가 열리면 상장할 수 있습니다.",
       "es": "Podrás cotizar cuando abra Jardines de las Nubes.",
       "ptBR": "A listagem fica disponível quando Jardins das Nuvens abrir.",
       "fr": "La cotation sera possible après l’ouverture des Jardins des Nuages.",
@@ -5996,6 +6606,17 @@
       "zhTW": "公司員工培訓費用降低 25%。"
     },
     {
+      "key": "company.workflow_benefit",
+      "zh": "公司门店装机和模型加工工时缩短 10%",
+      "en": "PC assembly and model work take 10% less time in company shops.",
+      "ja": "会社の店舗でPC組み立てと模型加工の作業時間が10%短縮されます。",
+      "ko": "회사 매장의 PC 조립 및 모형 작업 시간이 10% 줄어듭니다.",
+      "es": "El montaje de PC y el trabajo con maquetas requieren un 10 % menos de tiempo en las tiendas de la empresa.",
+      "ptBR": "A montagem de PCs e o trabalho com modelos levam 10% menos tempo nas lojas da empresa.",
+      "fr": "L’assemblage des PC et le travail sur les maquettes prennent 10 % de temps en moins dans les magasins de la société.",
+      "zhTW": "公司門市組裝電腦和模型加工工時縮短 10%"
+    },
+    {
       "key": "company.approve_project",
       "zh": "批准 · {0}",
       "en": "Approve · {0}",
@@ -6130,12 +6751,12 @@
     {
       "key": "business.brand.register",
       "zh": "请到青湾企业服务中心登记公司。",
-      "en": "Register your company at the Qingwan Business Service Center.",
+      "en": "Register your company at the Jade Bay Business Service Center.",
       "ja": "青湾企業サービスセンターで会社を登記しよう。",
-      "ko": "칭완 기업 지원 센터에서 회사를 등록하세요.",
-      "es": "Registra tu empresa en el Centro de Servicios Empresariales de Qingwan.",
-      "ptBR": "Registre a empresa no Centro de Serviços Empresariais de Qingwan.",
-      "fr": "Immatriculez votre entreprise au centre de services aux entreprises de Qingwan.",
+      "ko": "푸른만 기업 지원 센터에서 회사를 등록하세요.",
+      "es": "Registra tu empresa en el Centro de Servicios Empresariales de Bahía de Jade.",
+      "ptBR": "Registre a empresa no Centro de Serviços Empresariais de Baía de Jade.",
+      "fr": "Immatriculez votre entreprise au centre de services aux entreprises de Baie de Jade.",
       "zhTW": "請到青灣企業服務中心登記公司。"
     },
     {
@@ -6449,12 +7070,12 @@
     {
       "key": "business.expo.heading",
       "zh": "本季度展会 · 云帆会展中心",
-      "en": "This quarter’s trade show · Yunfan Expo Center",
+      "en": "This quarter’s trade show · Cloudsail Expo Center",
       "ja": "今期の展示会 · 雲帆展示会センター",
-      "ko": "이번 분기 박람회 · 윈판 전시 컨벤션 센터",
-      "es": "Feria trimestral · Centro de Exposiciones Yunfan",
-      "ptBR": "Feira do trimestre · Centro de Exposições Yunfan",
-      "fr": "Salon du trimestre · Centre des expositions Yunfan",
+      "ko": "이번 분기 박람회 · 구름돛 전시센터",
+      "es": "Feria trimestral · Centro de Exposiciones Cloudsail",
+      "ptBR": "Feira do trimestre · Centro de Exposições Cloudsail",
+      "fr": "Salon du trimestre · Centre des expositions Cloudsail",
       "zhTW": "本季展會 · 雲帆會展中心"
     },
     {
@@ -6526,12 +7147,12 @@
     {
       "key": "business.expo.arrival",
       "zh": "请于{0} 09:00—10:00亲自到云帆会展中心报到。已加入日程，前一天及出发前会提醒。",
-      "en": "Check in at the Yunfan Expo Center in person on {0} between 09:00 and 10:00. It's on your calendar, with reminders the day before and before departure.",
+      "en": "Check in at the Cloudsail Expo Center in person on {0} between 09:00 and 10:00. It's on your calendar, with reminders the day before and before departure.",
       "ja": "{0}の9:00〜10:00に、雲帆展示会センターで受付を済ませよう。予定表に追加済み。前日と出発前に通知が届く。",
-      "ko": "{0} 09:00~10:00에 윈판 전시 컨벤션 센터에서 직접 참가 등록을 하세요. 일정에 추가됐으며 전날과 출발 전에 알림이 옵니다.",
-      "es": "Preséntate en el Centro de Exposiciones Yunfan el {0}, entre las 09:00 y las 10:00. Está en tu agenda y recibirás avisos el día anterior y antes de salir.",
-      "ptBR": "Faça o credenciamento pessoalmente no Centro de Exposições Yunfan em {0}, das 9h às 10h. Está na agenda, com lembretes na véspera e antes de sair.",
-      "fr": "Présentez-vous en personne au Centre des expositions Yunfan le {0}, entre 9 h et 10 h. C’est inscrit à votre agenda, avec un rappel la veille et un autre avant le départ.",
+      "ko": "{0} 09:00~10:00에 구름돛 전시센터에서 직접 참가 등록을 하세요. 일정에 추가됐으며 전날과 출발 전에 알림이 옵니다.",
+      "es": "Preséntate en el Centro de Exposiciones Cloudsail el {0}, entre las 09:00 y las 10:00. Está en tu agenda y recibirás avisos el día anterior y antes de salir.",
+      "ptBR": "Faça o credenciamento pessoalmente no Centro de Exposições Cloudsail em {0}, das 9h às 10h. Está na agenda, com lembretes na véspera e antes de sair.",
+      "fr": "Présentez-vous en personne au Centre des expositions Cloudsail le {0}, entre 9 h et 10 h. C’est inscrit à votre agenda, avec un rappel la veille et un autre avant le départ.",
       "zhTW": "請於 {0} 09:00–10:00 親自到雲帆會展中心報到。已加入行程，前一天和出發前會提醒。"
     },
     {
@@ -6647,12 +7268,12 @@
     {
       "key": "business.expo.cycle",
       "zh": "云帆会展中心 · 每季度一次 · 每届4天",
-      "en": "Yunfan Expo Center · Four days every quarter",
+      "en": "Cloudsail Expo Center · Four days every quarter",
       "ja": "雲帆展示会センター · 四半期に1回、各4日間",
-      "ko": "윈판 전시 컨벤션 센터 · 분기마다 4일간",
-      "es": "Centro de Exposiciones Yunfan · Cuatro días cada trimestre",
-      "ptBR": "Centro de Exposições Yunfan · Quatro dias por trimestre",
-      "fr": "Centre des expositions Yunfan · Quatre jours par trimestre",
+      "ko": "구름돛 전시센터 · 분기마다 4일간",
+      "es": "Centro de Exposiciones Cloudsail · Cuatro días cada trimestre",
+      "ptBR": "Centro de Exposições Cloudsail · Quatro dias por trimestre",
+      "fr": "Centre des expositions Cloudsail · Quatre jours par trimestre",
       "zhTW": "雲帆會展中心 · 每季一屆，每屆 4 天"
     },
     {
@@ -7208,12 +7829,12 @@
     {
       "key": "business.kol.agency_tech",
       "zh": "澄光传媒",
-      "en": "Chengguang Media",
+      "en": "ClearLight Media",
       "ja": "澄光メディア",
-      "ko": "청광 미디어",
-      "es": "Chengguang Media",
-      "ptBR": "Chengguang Mídia",
-      "fr": "Chengguang Médias",
+      "ko": "맑은빛 미디어",
+      "es": "ClearLight Media",
+      "ptBR": "ClearLight Mídia",
+      "fr": "ClearLight Média",
       "zhTW": "澄光傳媒"
     },
     {
@@ -7758,12 +8379,12 @@
     {
       "key": "workbench.title.buy",
       "zh": "居家工作台 · 新桥数码有售",
-      "en": "Home Office · Available at New Bridge Digital",
+      "en": "Home Office · Available at Newbridge Electronics",
       "ja": "自宅作業台 · 新橋デジタルで販売",
-      "ko": "집 업무 공간 · 새다리 디지털에서 판매",
-      "es": "Oficina en casa · En venta en Puente Nuevo Digital",
-      "ptBR": "Escritório em casa · À venda na Nova Ponte Digital",
-      "fr": "Bureau à domicile · En vente chez Nouveau Pont Numérique",
+      "ko": "집 업무 공간 · 새다리 전자에서 판매",
+      "es": "Oficina en casa · En venta en Electrónica Puente Nuevo",
+      "ptBR": "Escritório em casa · À venda na Eletrônica Ponte Nova",
+      "fr": "Bureau à domicile · En vente chez Électronique Pont-Neuf",
       "zhTW": "居家工作台 · 新橋數位有售"
     },
     {
@@ -9498,7 +10119,7 @@
       "zh": "同业门店 {0}/5 · 旧塔 {1}/3 · 桥东 {2}/2\n旧塔近30日营收 {3} / 同行领先基准 {4}\n连续领先 {5}/14 天 · 桥东持续经营 {6}/30 天",
       "en": "Shops in this industry: {0}/5 · Old Tower {1}/3 · Eastbridge {2}/2\nOld Tower revenue, last 30 days: {3} / Industry benchmark {4}\nDays above benchmark: {5}/14 · Days operating in Eastbridge: {6}/30",
       "ja": "同業種の店 {0}/5 · 旧塔 {1}/3 · 橋東 {2}/2\n旧塔の直近30日間の売上 {3}／業界首位の目安 {4}\n首位を維持 {5}/14日 · 橋東で営業 {6}/30日",
-      "ko": "동종 매장 {0}/5곳 · 오래된 탑 {1}/3곳 · 다리 동쪽 {2}/2곳\n오래된 탑 최근 30일 매출 {3} / 업계 선두 기준 {4}\n선두 유지 {5}/14일 · 다리 동쪽 영업 {6}/30일",
+      "ko": "동종 매장 {0}/5곳 · 옛탑 {1}/3곳 · 다리 동쪽 {2}/2곳\n옛탑 최근 30일 매출 {3} / 업계 선두 기준 {4}\n선두 유지 {5}/14일 · 다리 동쪽 영업 {6}/30일",
       "es": "Tiendas del sector: {0}/5 · Torre Antigua {1}/3 · Puente Este {2}/2\nIngresos en Torre Vieja en 30 días: {3} / Referencia del sector {4}\nDías consecutivos por encima: {5}/14 · Días de actividad en Puente Este: {6}/30",
       "ptBR": "Lojas do ramo: {0}/5 · Torre Antiga {1}/3 · Ponte Leste {2}/2\nReceita em Torre Antiga nos últimos 30 dias: {3} / Referência do setor {4}\nDias seguidos acima da referência: {5}/14 · Dias de operação na Ponte Leste: {6}/30",
       "fr": "Boutiques du secteur : {0}/5 · Vieille Tour {1}/3 · Pont-Est {2}/2\nChiffre d’affaires à la Vieille Tour sur 30 jours : {3} / Référence du secteur {4}\nJours d’affilée au-dessus du seuil : {5}/14 · Jours d’activité à Pont-Est : {6}/30",
@@ -9726,14 +10347,14 @@
     },
     {
       "key": "shop.comp.type_dialog",
-      "zh": "商圈试算店型",
+      "zh": "试算店型",
       "en": "Shop type for estimate",
       "ja": "商圏の試算業種",
       "ko": "상권 시뮬레이션 업종",
       "es": "Tipo de tienda para la estimación",
       "ptBR": "Tipo de loja para a estimativa",
       "fr": "Type de boutique à estimer",
-      "zhTW": "商圈試算店型"
+      "zhTW": "試算店型"
     },
     {
       "key": "shop.comp.this_store",
@@ -10706,12 +11327,12 @@
     {
       "key": "enterprise.center.title",
       "zh": "青湾企业服务中心",
-      "en": "Qingwan Business Services Center",
+      "en": "Jade Bay Business Services Center",
       "ja": "青湾企業サービスセンター",
-      "ko": "칭완 기업 서비스 센터",
-      "es": "Centro de Servicios Empresariales de Qingwan",
-      "ptBR": "Centro de Serviços Empresariais de Qingwan",
-      "fr": "Centre des services aux entreprises de Qingwan",
+      "ko": "푸른만 기업 서비스 센터",
+      "es": "Centro de Servicios Empresariales de Bahía de Jade",
+      "ptBR": "Centro de Serviços Empresariais de Baía de Jade",
+      "fr": "Centre des services aux entreprises de Baie de Jade",
       "zhTW": "青灣企業服務中心"
     },
     {
@@ -11760,6 +12381,17 @@
       "zhTW": "商圈競爭規則"
     },
     {
+      "key": "market.competition.lease_help",
+      "zh": "租赁与客流说明",
+      "en": "Rent and foot traffic",
+      "ja": "賃貸と来店客数",
+      "ko": "임대와 방문객 안내",
+      "es": "Alquiler y afluencia",
+      "ptBR": "Aluguel e movimento",
+      "fr": "Loyer et fréquentation",
+      "zhTW": "租賃與客流說明"
+    },
+    {
       "key": "market.competition.rules.copy",
       "zh": "橙圈半径40米，每店统计自己圈内的同类自营店，含本店共N家时客流保留1/N。不同店型、空铺、待交付店不计入；临时关门仍计入，退租或转型后重算。整日预估会随营业时间、知名度、品牌口碑、街道人流和同类店数量变化。",
       "en": "The orange circle has a radius of 40 m. If it contains N shops of the same type, including yours, your share of foot traffic is 1/N. Vacant units, shops awaiting handover and other shop types are excluded. Temporary closures still count. Traffic is recalculated when a lease ends or a shop changes type. Daily estimates also reflect opening hours, awareness, brand reputation and street traffic.",
@@ -11775,7 +12407,7 @@
       "zh": "旧塔支行",
       "en": "Old Tower Branch",
       "ja": "旧塔支店",
-      "ko": "오래된 탑 지점",
+      "ko": "옛탑 지점",
       "es": "Sucursal de Torre Vieja",
       "ptBR": "Agência da Torre Antiga",
       "fr": "Agence de la Vieille Tour",
@@ -13797,12 +14429,12 @@
     {
       "key": "governance.institution.xing",
       "zh": "兴华实业投资",
-      "en": "Xinghua Industrial Investments",
-      "ja": "興華産業投資",
-      "ko": "싱화 산업투자",
-      "es": "Inversiones Industriales Xinghua",
-      "ptBR": "Investimentos Industriais Xinghua",
-      "fr": "Investissements industriels Xinghua",
+      "en": "Brightline Industrial Investments",
+      "ja": "ひかり産業投資",
+      "ko": "빛나 산업투자",
+      "es": "Inversiones Industriales Luz Clara",
+      "ptBR": "Investimentos Industriais Luz Nova",
+      "fr": "Investissements industriels Ligne Claire",
       "zhTW": "興華實業投資"
     },
     {
@@ -17416,23 +18048,23 @@
     {
       "key": "expo.reception.appointment",
       "zh": "云帆会展中心 · 现场预约",
-      "en": "Yunfan Convention Centre · On-site bookings",
+      "en": "Cloudsail Expo Center · On-site bookings",
       "ja": "雲帆コンベンションセンター・現地予約",
-      "ko": "윈판 컨벤션 센터 · 현장 예약",
-      "es": "Centro de Convenciones Yunfan · Reservas presenciales",
-      "ptBR": "Centro de Convenções Yunfan · Reservas no local",
-      "fr": "Palais des congrès de Yunfan · Réservations sur place",
+      "ko": "구름돛 전시센터 · 현장 예약",
+      "es": "Centro de Exposiciones Cloudsail · Reservas presenciales",
+      "ptBR": "Centro de Exposições Cloudsail · Reservas no local",
+      "fr": "Centre des expositions Cloudsail · Réservations sur place",
       "zhTW": "雲帆會展中心 · 現場預約"
     },
     {
       "key": "expo.reception.calendar",
       "zh": "云帆会展中心 · 展会安排",
-      "en": "Yunfan Convention Centre · Fair schedule",
+      "en": "Cloudsail Expo Center · Fair schedule",
       "ja": "雲帆コンベンションセンター・展示会日程",
-      "ko": "윈판 컨벤션 센터 · 박람회 일정",
-      "es": "Centro de Convenciones Yunfan · Calendario de ferias",
-      "ptBR": "Centro de Convenções Yunfan · Calendário de feiras",
-      "fr": "Palais des congrès de Yunfan · Calendrier des salons",
+      "ko": "구름돛 전시센터 · 박람회 일정",
+      "es": "Centro de Exposiciones Cloudsail · Calendario de ferias",
+      "ptBR": "Centro de Exposições Cloudsail · Calendário de feiras",
+      "fr": "Centre des expositions Cloudsail · Calendrier des salons",
       "zhTW": "雲帆會展中心 · 展會安排"
     },
     {
@@ -18364,10 +18996,10 @@
       "zh": "桥东 · 创作者介绍 · 09:00—18:00",
       "en": "Eastbridge · Creator introductions · 09:00–18:00",
       "ja": "橋東・クリエイター紹介・9:00～18:00",
-      "ko": "차오둥 · 크리에이터 소개 · 09:00–18:00",
-      "es": "Qiaodong · Presentación de creadores · 09:00–18:00",
-      "ptBR": "Qiaodong · Apresentação de criadores · 09h às 18h",
-      "fr": "Qiaodong · Rencontres avec les créateurs · 9 h–18 h",
+      "ko": "다리 동쪽 · 크리에이터 소개 · 09:00–18:00",
+      "es": "Puente Este · Presentación de creadores · 09:00–18:00",
+      "ptBR": "Ponte Leste · Apresentação de criadores · 09h às 18h",
+      "fr": "Pont-Est · Rencontres avec les créateurs · 9 h–18 h",
       "zhTW": "橋東・創作者介紹・09:00–18:00"
     },
     {
@@ -18408,10 +19040,10 @@
       "zh": "前往{0} · 桥东联合接待处",
       "en": "Visit {0} at the Eastbridge reception desk",
       "ja": "橋東の共同受付で{0}を訪ねる",
-      "ko": "차오둥 공동 접수처에서 {0} 방문",
-      "es": "Visitar a {0} en la recepción de Qiaodong",
-      "ptBR": "Visitar {0} na recepção de Qiaodong",
-      "fr": "Retrouver {0} à l’accueil de Qiaodong",
+      "ko": "다리 동쪽 공동 접수처에서 {0} 방문",
+      "es": "Visitar a {0} en la recepción de Puente Este",
+      "ptBR": "Visitar {0} na recepção de Ponte Leste",
+      "fr": "Retrouver {0} à l’accueil de Pont-Est",
       "zhTW": "前往橋東聯合接待處找{0}"
     },
     {
@@ -18518,10 +19150,10 @@
       "zh": "这张旧地图没有桥东 MCN",
       "en": "Eastbridge has no creator agency on this version of the map.",
       "ja": "この旧マップには橋東のクリエイター事務所がありません。",
-      "ko": "이전 지도에는 차오둥 크리에이터 기획사가 없어요.",
-      "es": "En esta versión del mapa no hay agencia de creadores en Qiaodong.",
-      "ptBR": "Nesta versão do mapa, não há agência de criadores em Qiaodong.",
-      "fr": "Cette version de la carte ne comporte pas d’agence de créateurs à Qiaodong.",
+      "ko": "이전 지도에는 다리 동쪽 크리에이터 기획사가 없어요.",
+      "es": "En esta versión del mapa no hay agencia de creadores en Puente Este.",
+      "ptBR": "Nesta versão do mapa, não há agência de criadores em Ponte Leste.",
+      "fr": "Cette version de la carte ne comporte pas d’agence de créateurs à Pont-Est.",
       "zhTW": "這個舊版地圖沒有橋東的創作者經紀公司。"
     },
     {
@@ -18529,10 +19161,10 @@
       "zh": "请到桥东 MCN 联合接待处找公司人事办理",
       "en": "Speak to the agency staff at the Eastbridge reception desk.",
       "ja": "橋東の共同受付で事務所の担当者に声をかけてください。",
-      "ko": "차오둥 공동 접수처의 기획사 직원에게 문의하세요.",
-      "es": "Habla con el personal de la agencia en la recepción de Qiaodong.",
-      "ptBR": "Fale com a equipe da agência na recepção de Qiaodong.",
-      "fr": "Adressez-vous au personnel de l’agence à l’accueil de Qiaodong.",
+      "ko": "다리 동쪽 공동 접수처의 기획사 직원에게 문의하세요.",
+      "es": "Habla con el personal de la agencia en la recepción de Puente Este.",
+      "ptBR": "Fale com a equipe da agência na recepção de Ponte Leste.",
+      "fr": "Adressez-vous au personnel de l’agence à l’accueil de Pont-Est.",
       "zhTW": "請到橋東聯合接待處找經紀公司的人員辦理。"
     },
     {
@@ -19211,10 +19843,10 @@
       "zh": "林荫里开放后可自办 MCN，需门店与名望25。设立¥50,000；基础人员¥60/天，每位签约创作者另加¥30/天。合约90天，广告收入分成20%。",
       "en": "Open a creator agency once Shaded Lanes unlocks. You need a shop and 25 reputation. Setup costs ¥50,000. Staffing costs ¥60 a day, plus ¥30 for each creator you sign. Contracts last 90 days and pay a 20% share of ad revenue.",
       "ja": "林陰里の解放後、自分の事務所を開けます。店舗と評判25が必要です。設立費は¥50,000。人件費は1日¥60で、契約クリエイター1人につき¥30加算されます。契約期間は90日で、広告収入の20%を受け取ります。",
-      "ko": "린인리가 열리면 크리에이터 기획사를 차릴 수 있어요. 매장과 평판 25가 필요해요. 설립비는 ¥50,000, 기본 인건비는 하루 ¥60이며 계약한 크리에이터 한 명당 ¥30가 추가돼요. 계약 기간은 90일이며 광고 수익의 20%를 받아요.",
-      "es": "Puedes abrir una agencia al desbloquear Linyinli. Necesitas una tienda y 25 de reputación. La apertura cuesta ¥50.000. El personal cobra ¥60 al día, más ¥30 por cada creador contratado. Los contratos duran 90 días y te dan el 20 % de los ingresos publicitarios.",
-      "ptBR": "Você pode abrir uma agência ao desbloquear Linyinli. Precisa de uma loja e 25 de reputação. A abertura custa ¥50.000. A equipe custa ¥60 por dia, mais ¥30 por criador contratado. Os contratos duram 90 dias e rendem 20% da receita publicitária.",
-      "fr": "Vous pouvez ouvrir une agence après avoir débloqué Linyinli. Il faut un magasin et 25 de réputation. La création coûte 50 000 ¥. Le personnel coûte 60 ¥ par jour, plus 30 ¥ par créateur sous contrat. Les contrats durent 90 jours et vous rapportent 20 % des recettes publicitaires.",
+      "ko": "가로수길가 열리면 크리에이터 기획사를 차릴 수 있어요. 매장과 평판 25가 필요해요. 설립비는 ¥50,000, 기본 인건비는 하루 ¥60이며 계약한 크리에이터 한 명당 ¥30가 추가돼요. 계약 기간은 90일이며 광고 수익의 20%를 받아요.",
+      "es": "Puedes abrir una agencia al desbloquear el Barrio Arbolado. Necesitas una tienda y 25 de reputación. La apertura cuesta ¥50.000. El personal cobra ¥60 al día, más ¥30 por cada creador contratado. Los contratos duran 90 días y te dan el 20 % de los ingresos publicitarios.",
+      "ptBR": "Você pode abrir uma agência ao desbloquear a Alameda. Precisa de uma loja e 25 de reputação. A abertura custa ¥50.000. A equipe custa ¥60 por dia, mais ¥30 por criador contratado. Os contratos duram 90 dias e rendem 20% da receita publicitária.",
+      "fr": "Vous pouvez ouvrir une agence après avoir débloqué les Allées ombragées. Il faut un magasin et 25 de réputation. La création coûte 50 000 ¥. Le personnel coûte 60 ¥ par jour, plus 30 ¥ par créateur sous contrat. Les contrats durent 90 jours et vous rapportent 20 % des recettes publicitaires.",
       "zhTW": "林蔭里開放後，可以成立自己的創作者經紀公司。需要一間門市和 25 點聲望。設立費為 ¥50,000，基本人事費每天 ¥60，每簽一位創作者另加 ¥30。合約為期 90 天，可分得 20% 的廣告收入。"
     },
     {
@@ -19365,10 +19997,10 @@
       "zh": "林荫里开放后可开办自己的 MCN 公司",
       "en": "Unlock Shaded Lanes to open a creator agency.",
       "ja": "林陰里を解放すると事務所を開設できます。",
-      "ko": "린인리를 해금하면 크리에이터 기획사를 열 수 있어요.",
-      "es": "Desbloquea Linyinli para abrir una agencia de creadores.",
-      "ptBR": "Desbloqueie Linyinli para abrir uma agência de criadores.",
-      "fr": "Débloquez Linyinli pour créer votre agence de créateurs.",
+      "ko": "가로수길를 해금하면 크리에이터 기획사를 열 수 있어요.",
+      "es": "Desbloquea el Barrio Arbolado para abrir una agencia de creadores.",
+      "ptBR": "Desbloqueie a Alameda para abrir uma agência de criadores.",
+      "fr": "Débloquez les Allées ombragées pour créer votre agence de créateurs.",
       "zhTW": "林蔭里開放後才能成立自己的創作者經紀公司。"
     },
     {
@@ -19715,12 +20347,12 @@
     {
       "key": "expo.onsite.checkin.place",
       "zh": "请亲自进入云帆会展中心报到",
-      "en": "Check in in person at Yunfan Convention Centre.",
+      "en": "Check in in person at Cloudsail Expo Center.",
       "ja": "雲帆コンベンションセンターに直接お越しください。",
-      "ko": "윈판 전시 센터에 직접 가서 등록하세요.",
-      "es": "Regístrate en persona en el Centro de Exposiciones Yunfan.",
-      "ptBR": "Faça o credenciamento presencial no Centro de Exposições Yunfan.",
-      "fr": "Présentez-vous au centre des congrès Yunfan pour votre enregistrement.",
+      "ko": "구름돛 전시센터에 직접 가서 등록하세요.",
+      "es": "Regístrate en persona en el Centro de Exposiciones Cloudsail.",
+      "ptBR": "Faça o credenciamento presencial no Centro de Exposições Cloudsail.",
+      "fr": "Présentez-vous au centre des expositions Cloudsail pour votre enregistrement.",
       "zhTW": "請親自到雲帆會展中心報到。"
     },
     {
@@ -22434,10 +23066,10 @@
       "zh": "桥东 MCN · 联合接待",
       "en": "Eastbridge Creator Agencies · Reception",
       "ja": "橋東クリエイター事務所・共同受付",
-      "ko": "차오둥 크리에이터 기획사 · 공동 접수",
-      "es": "Agencias de creadores de Qiaodong · Recepción",
-      "ptBR": "Agências de criadores de Qiaodong · Recepção",
-      "fr": "Agences de créateurs de Qiaodong · Accueil",
+      "ko": "다리 동쪽 크리에이터 기획사 · 공동 접수",
+      "es": "Agencias de creadores de Puente Este · Recepción",
+      "ptBR": "Agências de criadores de Ponte Leste · Recepção",
+      "fr": "Agences de créateurs de Pont-Est · Accueil",
       "zhTW": "橋東創作者經紀公司・聯合接待"
     },
     {
@@ -22564,12 +23196,12 @@
     {
       "key": "expo.fair.in.person",
       "zh": "请在展期亲自前往云帆会展中心。",
-      "en": "Visit Yunfan Convention Centre in person during the fair.",
+      "en": "Visit Cloudsail Expo Center in person during the fair.",
       "ja": "会期中に雲帆コンベンションセンターへ直接お越しください。",
-      "ko": "박람회 기간에 윈판 전시 센터를 직접 방문하세요.",
-      "es": "Ve en persona al Centro de Exposiciones Yunfan durante la feria.",
-      "ptBR": "Visite o Centro de Exposições Yunfan durante a feira.",
-      "fr": "Rendez-vous au centre des congrès Yunfan pendant le salon.",
+      "ko": "박람회 기간에 구름돛 전시센터를 직접 방문하세요.",
+      "es": "Ve en persona al Centro de Exposiciones Cloudsail durante la feria.",
+      "ptBR": "Visite o Centro de Exposições Cloudsail durante a feira.",
+      "fr": "Rendez-vous au centre des expositions Cloudsail pendant le salon.",
       "zhTW": "請在展期內親自前往雲帆會展中心。"
     },
     {

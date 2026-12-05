@@ -109,15 +109,29 @@ namespace PCShopSell.Game.UI
                 if (!fromConversation)
                 {
                     var actions=Ui.Row(w.Content,38,6);
-                    bool nearby=CanTalkToScenePerson(personId);
-                    Ui.Size(Ui.Button(actions,GameText.Translate("现场交谈"),()=>OpenPersonDialogue(personId),17,Ui.ButtonBg,nearby),-1,38,1)
-                        .Tip(GameText.Translate(nearby?"与面前的人交谈":"需要实际到同一地点"));
-                    bool saved=S.SavedConversationContacts().Any(c=>c.Id==personId);
-                    Ui.Size(Ui.Button(actions,GameText.Translate("打电话"),()=>OpenPersonDialogue(personId,parent:w,remote:true),17,Ui.ButtonBg,saved),-1,38,1)
-                        .Tip(GameText.Translate(saved?"使用通讯录里的联系方式":"先当面聊一聊"));
+                    bool samePlace = S.CitySamePlace(personId);
+                    bool needsSeat = samePlace && _ctrl.InBarRoom && !_ctrl.BarPlayerSeated;
+                    bool nearby = CanTalkToScenePerson(personId) && !needsSeat;
+                    var location = S.DistrictPersonCurrentPlace(state);
+                    string findBlocker = state == null ? "暂时没有位置可导航" : S.DistrictAccessBlocker(location);
+                    if (nearby || samePlace || state != null)
+                    {
+                        string label = nearby ? "现场交谈" : needsSeat ? "去吧台坐下" : samePlace ? "走到对方身边" : "前往找人";
+                        string hint = nearby ? "可以送礼，或办理需要见面的任务"
+                            : needsSeat ? "请走到吧台空座，按 F 坐下。"
+                            : samePlace ? "走到本人身边按 F 交谈。"
+                            : findBlocker ?? (state.Route != null ? "对方仍在移动，导航使用出发时的位置。" : "前往对方当前所在的位置");
+                        Ui.Size(Ui.Button(actions, GameText.Translate(label), () => ApproachProfilePerson(personId), 17, Ui.ButtonHot,
+                            samePlace || findBlocker == null), -1, 38, 1).Tip(GameText.Translate(hint)).name = "PersonProfileApproach";
+                    }
+                    string callBlocker = S.RemoteConversationBlocker(personId);
+                    bool saved = callBlocker == null && S.SavedConversationContacts().Any(c => c.Id == personId);
+                    Ui.Size(Ui.Button(actions, GameText.Translate("打电话"), () => OpenPersonDialogue(personId, parent:w, remote:true), 17, Ui.ButtonBg, saved), -1, 38, 1)
+                        .Tip(GameText.Translate(saved ? "远程闲聊、打听消息，也可以发起支持电话办理的邀约" : callBlocker ?? "先当面聊一聊"));
                     string inviteBlocker = S.CityInviteBlocker(personId);
-                    Ui.Size(Ui.Button(actions, GameText.Translate(inviteBlocker ?? "邀约"), () => OpenInvitePanel(personId), 17, Ui.ButtonHot, inviteBlocker == null), -1, 38, 1);
+                    Ui.Size(Ui.Button(actions, GameText.Translate(inviteBlocker ?? "邀约"), () => OpenInvitePanel(personId), 17, Ui.ButtonSecondary, inviteBlocker == null), -1, 38, 1);
                     string outing = state?.LeisureTargetId;
+                    bool showLocation = !samePlace && state != null;
                     if (saved && state != null && S.City.HasPlace(outing) && state.ActivityId == null && state.VisitId == null
                         && S.DistrictAccessBlocker(S.City.GetPlace(outing)) == null)
                     {
@@ -126,9 +140,15 @@ namespace PCShopSell.Game.UI
                             Line(w.Content, GameText.Format("正前往{0} · 预计 {1} 到达", GameText.Translate(place.Name),
                                 Ui.Hm((int)(state.Route.ArriveMinute % 1440))), 16, Ui.Dim);
                         else if (state.Route == null && state.LocationPlaceId == outing && state.LeisureNextMove > S.Clock.Now.TotalMinutes)
+                        {
                             Line(w.Content, GameText.Format("在{0} · 预计停留到 {1}", GameText.Translate(place.Name),
                                 Ui.Hm((int)(state.LeisureNextMove % 1440))), 16, Ui.Dim);
+                            showLocation = false;
+                        }
                     }
+                    if (showLocation)
+                        Line(w.Content, PersonCurrentLocationText(state, displayName, topics.Contains("life")), 16, Ui.Dim);
+                    if (!samePlace && findBlocker != null) Line(w.Content, GameText.Translate(findBlocker), 15, Ui.Dim);
                 }
                 Line(w.Content, GameText.Translate("关于这个人"), 20, Ui.Accent);
                 var traits = S.ConversationTraits(personId);
@@ -215,6 +235,33 @@ namespace PCShopSell.Game.UI
                 }
                 Ui.Size(Ui.Button(w.Content, GameText.Translate(fromConversation ? "返回对话" : "关闭资料"), w.Close, 19, Ui.ButtonSecondary), -1, 44);
             }, !fromConversation, true, onClosed);
+        }
+
+        private void ApproachProfilePerson(string personId)
+        {
+            if (!S.CitySamePlace(personId))
+            {
+                if (S.CityPersonState(personId) == null)
+                {
+                    Toast(GameText.Translate("暂时没有位置可导航"));
+                    return;
+                }
+                NavigateToDistrictPerson(personId);
+                return;
+            }
+            if (!CanTalkToScenePerson(personId))
+            {
+                CloseAllWindows();
+                Toast(GameText.Translate("走到本人身边按 F 交谈。"));
+                return;
+            }
+            if (_ctrl.InBarRoom && !_ctrl.BarPlayerSeated)
+            {
+                CloseAllWindows();
+                RequireBarSeat();
+                return;
+            }
+            OpenPersonDialogue(personId);
         }
 
         private string LocalizedPersonAddress(Place residence, string address)
@@ -423,7 +470,7 @@ namespace PCShopSell.Game.UI
                 case "bar": keywords = new[] { "饮品", "调酒" }; break;
                 case "ktv": keywords = new[] { "唱歌", "歌唱", "合唱", "旋律" }; break;
                 case "court": keywords = new[] { "篮球", "打球", "社区运动" }; break;
-                case "football": keywords = new[] { "足球", "踢球", "点球", "社区运动" }; break;
+                case "football": keywords = new[] { "足球", "踢球", "一对一", "点球", "社区运动" }; break;
                 case "golf": keywords = new[] { "高尔夫" }; break;
                 case "hike": case "park_walk": keywords = new[] { "徒步", "散步", "户外", "生态" }; break;
                 case "boat": keywords = new[] { "划船", "沿河", "湖边", "户外" }; break;

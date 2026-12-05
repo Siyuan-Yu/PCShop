@@ -27,22 +27,20 @@ namespace PCShopSell.Game.UI
         private void BuildSportPractice(Window w, OnsitePlayState shot)
         {
             var activity = S.RunningCityActivity;
-            bool football = shot.IsFootballPenalty, basket = shot.IsBasketball, golf = !football && !basket;
+            bool basket = shot.IsBasketball;
             _ctrl.RenderOnsiteScene();
             var view = Ui.Rect(w.Content, "SportCamera").Fill();
             var image = view.gameObject.AddComponent<RawImage>();
             image.texture = _ctrl.OnsiteTexture;
             image.raycastTarget = false;
-            if (football) { _footballCourt = view; _footballMouse = Input.mousePosition; }
-
-            var score = SportScoreCard(w.Content, activity, basket ? "自由投篮" : football ? "足球点球" : "高尔夫练习");
+            var score = SportScoreCard(w.Content, activity, basket ? "自由投篮" : "高尔夫练习");
             _practiceScore = Ui.Label(score, "", 22, color: Ui.TextColor);
             _practiceScore.rectTransform.Anchor(.045f, 0, .97f, .60f);
             _practiceExit = Ui.Button(w.Content, "提前结算", FinishOnsiteSportAndReturn, 19, Ui.ButtonBg);
             _practiceExit.GetComponent<RectTransform>().Anchor(.886f, .913f, .983f, .974f);
             var hint = Ui.FlatPanel(w.Content, "PracticeKeys", Ui.FlatWell).rectTransform.Anchor(.014f, .026f, .298f, .11f);
-            var controls = Ui.Label(hint, basket ? BasketballControlHint(false) : football
-                ? "鼠标 / A、D / 左右键　瞄准\n按住按钮或空格蓄力" : "A、D / 左右键　调整方向\n按住按钮或空格蓄力", 16, color: Ui.TextColor);
+            var controls = Ui.Label(hint, basket ? BasketballControlHint(false)
+                : "A、D / 左右键　调整方向\n按住按钮或空格蓄力", 16, color: Ui.TextColor);
             controls.rectTransform.Fill(8);
             if (basket)
             {
@@ -70,20 +68,12 @@ namespace PCShopSell.Game.UI
             _practiceFeedback.raycastTarget = false;
             _practiceFeedback.gameObject.AddComponent<Outline>().effectColor = Ui.Chrome;
 
-            if (football || golf)
+            if (!basket)
             {
-                void Aim(int direction)
-                {
-                    if (football) AimFootballStep(direction);
-                    else AdjustGolfAim(direction);
-                }
-                _practiceLeft = Ui.Button(w.Content, "←  方向", () => Aim(-1), 16, Ui.ButtonBg);
+                _practiceLeft = Ui.Button(w.Content, "←  方向", () => AdjustGolfAim(-1), 16, Ui.ButtonBg);
                 _practiceLeft.GetComponent<RectTransform>().Anchor(.419f, .165f, .497f, .213f);
-                _practiceRight = Ui.Button(w.Content, "方向  →", () => Aim(1), 16, Ui.ButtonBg);
+                _practiceRight = Ui.Button(w.Content, "方向  →", () => AdjustGolfAim(1), 16, Ui.ButtonBg);
                 _practiceRight.GetComponent<RectTransform>().Anchor(.505f, .165f, .583f, .213f);
-            }
-            if (golf)
-            {
                 var clubs = Ui.FlatPanel(w.Content, "ClubSelection", Ui.FlatWell).rectTransform.Anchor(.014f, .543f, .165f, .813f);
                 Ui.Label(clubs, "选择球杆", 19).rectTransform.Anchor(.06f, .80f, .97f, 1);
                 _practiceClubs = new Button[GolfClubNames.Length];
@@ -123,29 +113,28 @@ namespace PCShopSell.Game.UI
 
         private void RefreshSportPractice(OnsitePlayState shot)
         {
-            var activity = S.RunningCityActivity;
-            bool basket = shot.IsBasketball, football = shot.IsFootballPenalty, golf = !basket && !football;
-            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, S.CityActivityService(activity));
+            bool basket = shot.IsBasketball;
+            int total = CityLifeCatalog.ManualPlayAttempts(S.RunningCityActivity.Duration);
             bool done = S.ManualAttemptsLeft == 0;
             bool flying = shot.Phase == "flight", charging = shot.Phase == "charging", result = shot.Phase == "result";
-            int attempt = Mathf.Clamp(shot.Round + (!result || football && shot.FootballPreparing ? 1 : 0), 1, total);
-            string unit = golf ? "杆" : "球";
-            string tally = golf ? GolfClubNames[shot.Mode] : basket ? "得分 " + shot.BasketballPoints : "进球 " + shot.Success;
+            int attempt = Mathf.Clamp(shot.Round + (!result ? 1 : 0), 1, total);
+            string unit = basket ? "球" : "杆";
+            string tally = basket ? "得分 " + shot.BasketballPoints : GolfClubNames[shot.Mode];
             _practiceScore.text = $"第 {attempt} {unit} / {total}　 {tally}";
             _practiceExit.gameObject.SetActive(!done && (!basket || !_onsiteBasketballMouseLook));
             if (basket) _practiceCursorHint.transform.parent.gameObject.SetActive(!done && _onsiteBasketballMouseLook);
             _practiceExit.interactable = S.CanFinishOnsiteSport;
             _practiceDone.gameObject.SetActive(done);
             _practiceCharge.gameObject.SetActive(!done);
-            _practiceCharge.interactable = !flying && (!football || shot.FootballPreparing);
-            _practiceAction.text = flying ? "球在飞行中" : charging ? (basket ? "松开投篮" : football ? "松开射门" : "松开击球") : "按住蓄力";
+            _practiceCharge.interactable = !flying;
+            _practiceAction.text = flying ? "球在飞行中" : charging ? (basket ? "松开投篮" : "松开击球") : "按住蓄力";
             _practiceMeter.text = $"力度　{shot.Power:P0}";
             _onsitePower.rectTransform.Anchor(0, 0, (float)shot.Power, 1);
             _practiceFeedback.text = result ? shot.Message : "";
-            bool canAim = !flying && !charging && !done && (!football || shot.FootballPreparing);
-            if (!basket) _practiceLeft.interactable = _practiceRight.interactable = canAim;
-            if (golf)
+            bool canAim = !flying && !charging && !done;
+            if (!basket)
             {
+                _practiceLeft.interactable = _practiceRight.interactable = canAim;
                 _practiceWind.text = $"目标纵深  {shot.TargetZ:0} m\n风偏  {shot.Wind:+0.0;-0.0;0} m";
                 for (int i = 0; i < _practiceClubs.Length; i++)
                 {

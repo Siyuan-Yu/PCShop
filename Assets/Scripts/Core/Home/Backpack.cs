@@ -4,7 +4,7 @@ using PCShopSell.Core.Common;
 
 namespace PCShopSell.Core.Home
 {
-    /// <summary>送人的礼品（烟、酒、水果……）：在烟酒茶行 / 农贸市场买，或者网购；背包里有才能送。</summary>
+    /// <summary>可采购、储存、零售或赠送的通用商品。</summary>
     public sealed class GiftDef
     {
         public string Id { get; }
@@ -23,14 +23,14 @@ namespace PCShopSell.Core.Home
         public Money WholesalePrice { get; }
 
         public GiftDef(string id, string name, string description, long priceYuan, double weightKg, string soldAt,
-            double retailPriceFactor = 1, double wholesalePriceFactor = 1)
+            double retailPriceFactor = 1, double wholesalePriceFactor = 1, long? wholesalePriceYuan = null)
         {
             Id = id;
             Name = name;
             Description = description;
             var basis = Money.FromYuan(priceYuan);
             Price = basis.Scale(retailPriceFactor);
-            WholesalePrice = basis.Scale(.65).Scale(wholesalePriceFactor);
+            WholesalePrice = wholesalePriceYuan is long yuan ? Money.FromYuan(yuan) : basis.Scale(.65).Scale(wholesalePriceFactor);
             WeightKg = weightKg;
             SoldAt = soldAt;
         }
@@ -41,10 +41,8 @@ namespace PCShopSell.Core.Home
         public const string Cig = "cig";
         public const string CigHi = "cig_hi";
         public const string Fruit = "fruit";
-        public const string Wine = "wine";
-        public const string Drink = "drink";
+        public const string Beer = "beer";
         public const string Snack = "snack";
-        public const string Baijiu = "baijiu";
         public const string Soda = "soda";
         public const string VisitHamper = "visit_hamper";
 
@@ -55,11 +53,9 @@ namespace PCShopSell.Core.Home
         {
             new GiftDef(Cig, "一条好烟", "递给熟人的硬通货。也能拿来向档口老板打听行情（一次一条）。", 100, 0.2, TobaccoBusiness),
             new GiftDef(CigHi, "一条名烟", "更体面的烟，老档口老板就认这个。也能拿来打听行情。", 150, 0.2, TobaccoBusiness),
-            new GiftDef(Wine, "两瓶好酒", "两瓶像样的酒，有点沉。", 200, 1.6, TobaccoBusiness),
-            new GiftDef(Baijiu, "两瓶白酒", "实在人喝的酒，有点沉。", 160, 1.6, TobaccoBusiness),
-            new GiftDef(Drink, "一箱饮料", "一整箱，很沉。", 100, 6.0, TobaccoBusiness),
             new GiftDef(Snack, "一盒点心", "精致的点心盒。", 120, 0.8, TobaccoBusiness),
-            new GiftDef(Soda, "可乐（瓶）", "自己喝：饥饿 +2、心情 +8、营养 −3。也能请店员喝。", 5, 0.5, TobaccoBusiness),
+            new GiftDef(Soda, "可乐（瓶）", "自己喝：饥饿 +2、心情 +8、营养 −3。也能请店员喝。", 4, 0.5, TobaccoBusiness, wholesalePriceYuan: 3),
+            new GiftDef(Beer, "啤酒（瓶）", "瓶装啤酒，可摆上饮料货架按瓶出售。", 8, 0.5, TobaccoBusiness, wholesalePriceYuan: 6),
             new GiftDef(Fruit, "一箱水果", "一箱时令水果，可在手机网购。", 120, 3.0, null),
             new GiftDef(VisitHamper, "家常臻选礼盒", "精选茶点和时令干货的做客伴手礼，可带去家宴或当面赠送。", 1000, 1.5, TobaccoBusiness),
         }.Concat(RetailProducts.All).ToArray();
@@ -73,6 +69,13 @@ namespace PCShopSell.Core.Home
         public static IEnumerable<GiftDef> Available => All.Concat(PCShopSell.Core.Session.WorkshopContent.Active.AvailableProducts);
 
         public static bool IsCigarette(string id) => id == Cig || id == CigHi;
+
+        internal static (string id, int units) RetailSaveReplacement(string id) => id switch
+        {
+            "drink" => (Beer, 12), // 一箱 6 千克，折合 12 瓶。
+            "wine" or "baijiu" => (Snack, 1),
+            _ => (id, 1)
+        };
 
         public static IEnumerable<GiftDef> SoldAtBusiness(string business) => Available.Where(g => g.IsSoldAt(business));
     }

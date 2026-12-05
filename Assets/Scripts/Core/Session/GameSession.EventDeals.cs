@@ -170,7 +170,7 @@ namespace PCShopSell.Core.Session
             if (loan?.Overdue != true || EventRaised == null) return false;
             var choices = new List<EventChoice>();
             if (!loan.Reminded)
-                choices.Add(Choose("催款一次 · 看借出时的交情", s =>
+                choices.Add(Choose("催款一次 · 还款可能性受借款时的交情影响", s =>
                 {
                     loan.Reminded = true;
                     return s.Random.Chance(loan.Chance) ? s.ReceiveLinRepayment() : "林远航暂时还拿不出钱。";

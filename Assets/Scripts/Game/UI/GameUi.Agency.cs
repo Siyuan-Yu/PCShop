@@ -12,6 +12,10 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
+        private const int AgencyWindowHeight = 1048;
+        // 标题栏、页签、中介资料和底部离开按钮共占 272 个布局单位。
+        private const int AgencyPropertyBodyHeight = AgencyWindowHeight - 272;
+        private const int AgencySectionSpacing = 9;
         private string _agencySelectedId;
         private bool _agencyResidential;
         private string _agencyMapDistrictId;
@@ -31,7 +35,7 @@ namespace PCShopSell.Game.UI
             w.Root.GetComponent<Image>().color = new Color(.10f, .09f, .08f, .65f);
             var shell = w.Content.GetComponent<VerticalLayoutGroup>();
             shell.padding = new RectOffset(14, 14, 8, 0);
-            shell.spacing = 9;
+            shell.spacing = AgencySectionSpacing;
             var titleBar = w.TitleText.rectTransform.parent;
             if (titleBar.Find("AgencyTitleIcon") == null && Ui.Artwork(titleBar, UiIcon.Agency) is Image icon)
             {
@@ -52,6 +56,7 @@ namespace PCShopSell.Game.UI
                     _agencyMyProperties = index == 2;
                     if (_agencyMyProperties) _agencyMyResidences = _agencyResidential;
                     else _agencyResidential = index == 1;
+                    w.ResetScrollOnRebuild = true;
                     w.Rebuild();
                     var selected = w.Content.GetComponentsInChildren<Button>().FirstOrDefault(b =>
                         b.name == (index == 0 ? "AgencyCommercialTab" : index == 1 ? "AgencyResidentialTab" : "AgencyOwnedTab"));
@@ -79,12 +84,12 @@ namespace PCShopSell.Game.UI
                     .ThenBy(l => l.OpenDay).ThenBy(l => l.Rent.Cents).FirstOrDefault()?.PlaceId
                     ?? agency.Id;
 
-            var (map, detail) = AgencyPropertyColumns(w.Content, "AgencyMap", "AgencyDetail");
+            var (map, detailScroll) = AgencyPropertyColumns(w.Content, "AgencyMap", "AgencyDetail");
             void RefreshProperty()
             {
-                Ui.Clear(detail);
+                var detail = ClearAgencyPropertyDetail(detailScroll);
                 Place selected = units.FirstOrDefault(p => p.Id == _agencySelectedId);
-                if (selected != null) BuildAgencyDetail(detail, selected, System.Array.IndexOf(units, selected) + 1, w);
+                if (selected != null) BuildAgencyDetail(detail, selected, w);
             }
             BuildAgencyMap(map, units, w, agency, RefreshProperty);
             RefreshProperty();
@@ -188,16 +193,16 @@ namespace PCShopSell.Game.UI
             }, fitContent: true);
         }
 
-        private static (RectTransform map, RectTransform detail) AgencyPropertyColumns(Transform parent, string mapName, string detailName)
+        private static (RectTransform map, ScrollRect detail) AgencyPropertyColumns(Transform parent, string mapName, string detailName)
         {
-            var body = Ui.Row(parent, 700, 12);
+            var body = Ui.Row(parent, AgencyPropertyBodyHeight, 12);
             var layout = body.GetComponent<HorizontalLayoutGroup>();
             layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.UpperLeft;
             var map = Ui.FlatPanel(body, mapName, Ui.FlatBand).rectTransform;
-            Ui.Size(map, 1120, 700);
+            Ui.Size(map, 1120, AgencyPropertyBodyHeight);
             map.GetComponent<LayoutElement>().minWidth = 1120;
-            var frame = Ui.Size(Ui.Rect(body, detailName), 0, 700, 1);
+            var frame = Ui.Size(Ui.Rect(body, detailName), 0, AgencyPropertyBodyHeight, 1);
             var detail = Ui.Scroll(frame);
             var scroll = detail.parent.parent.GetComponent<ScrollRect>();
             ((RectTransform)scroll.transform).Fill();
@@ -208,17 +213,21 @@ namespace PCShopSell.Game.UI
             var content = detail.GetComponent<VerticalLayoutGroup>();
             content.spacing = 10;
             content.padding = new RectOffset(0, 0, 0, 0);
-            return (map, detail);
+            return (map, scroll);
         }
 
-        private static void AgencyPropertyHeading(Transform parent, int number, string title, string status, Color stateColor)
+        private static RectTransform ClearAgencyPropertyDetail(ScrollRect scroll)
         {
-            var row = Ui.Row(parent, 58, 15);
-            var tag = Ui.Size(Ui.FlatPanel(row, "AgencyPropertyNumber", Ui.Chrome, Ui.Chrome), 56, 56);
-            var numberLabel = Ui.Label(tag.transform, number.ToString("00"), 30, TextAnchor.MiddleCenter, Ui.ChromeGold);
-            numberLabel.fontStyle = FontStyle.Bold;
-            numberLabel.rectTransform.Fill(2);
-            var body = Ui.Size(Ui.Rect(row, "AgencyPropertyIdentity"), 0, 58, 1);
+            scroll.StopMovement();
+            var detail = scroll.content;
+            Ui.Clear(detail);
+            detail.anchoredPosition = Vector2.zero;
+            return detail;
+        }
+
+        private static void AgencyPropertyHeading(Transform parent, string title, string status, Color stateColor)
+        {
+            var body = Ui.Size(Ui.Rect(parent, "AgencyPropertyIdentity"), -1, 58);
             Ui.VList(body, 0, 0);
             var heading = Ui.Size(Ui.Label(body, title, 28), -1, 33);
             heading.fontStyle = FontStyle.Bold;
@@ -252,7 +261,7 @@ namespace PCShopSell.Game.UI
         private static RectTransform AgencyPropertyCard(Transform parent, string name)
         {
             var card = Ui.FlatPanel(parent, name, Ui.ButtonBg).rectTransform;
-            Ui.VList(card, 8, 15);
+            Ui.VList(card, 6, 15);
             return card;
         }
 
@@ -379,11 +388,11 @@ namespace PCShopSell.Game.UI
             AgencyFitText(Ui.Label(fact, text, 19), 13).rectTransform.Anchor(0, 0, 1, 1, 35, 0, 4, 0);
         }
 
-        private void BuildAgencyDetail(RectTransform parent, Place p, int number, Window w)
+        private void BuildAgencyDetail(RectTransform parent, Place p, Window w)
         {
             ShopListing l = AgencyListing(p);
             var overview = AgencyPropertyCard(parent, "AgencyPropertyOverview");
-            AgencyPropertyHeading(overview, number, AgencyPropertyTitle(p), AgencyPropertyBadge(p, l),
+            AgencyPropertyHeading(overview, AgencyPropertyTitle(p), AgencyPropertyBadge(p, l),
                 AgencyPropertyMapColor(p) ?? Ui.ButtonSecondary);
             if (p.Kind == PlaceKind.Agency)
             {
@@ -424,7 +433,7 @@ namespace PCShopSell.Game.UI
                         BuildAgencyShopNotes(details.Content, p);
                         Para(details.Content, GameText.Format("只能延续原有服务。接手后需自己值守或另行招聘。每日维护 ¥{0}，租金及工资另计。",S.VenueMaintenanceYuan(p)), 17);
                     });
-                else OpenShopCompetition(p, agencyDetails: true);
+                else OpenShopCompetition(p, w);
             }, 17), 152, 37);
             Ui.UseCaptionWeight(overviewAction, FontStyle.Bold);
             AgencyFitText(overviewAction.GetComponentInChildren<Text>(), 13);
@@ -503,22 +512,31 @@ namespace PCShopSell.Game.UI
 
         private void BuildAgencyShopNotes(Transform parent, Place place)
         {
+            BuildAgencyShopFacts(parent, place);
+            HelpLink(parent, "租赁与客流说明", AgencyShopHelp(place));
+        }
+
+        private void BuildAgencyShopFacts(Transform parent, Place place)
+        {
             var flow = S.FootfallOf(place);
             string station = double.IsPositiveInfinity(flow.StationMeters) ? "无可达地铁站" : $"距最近地铁 {flow.StationMeters:0} 米";
             string housing = double.IsPositiveInfinity(flow.HousingMeters) ? "附近无可达住宅" : $"距最近住宅 {flow.HousingMeters:0} 米";
-            Line(parent, station + " · " + housing, 16, Ui.Dim);
+            Para(parent, station + " · " + housing, 16, Ui.Dim);
             var listing = AgencyListing(place);
             if (listing != null)
                 Line(parent, $"挂牌还剩 {listing.CloseDay - S.Clock.Today.TotalDays + 1} 天", 16, Ui.Dim);
+        }
+
+        private string AgencyShopHelp(Place place)
+        {
             var agent = S.AgencyAgent(S.AgencyFor(place));
             string discount = agent == null ? ""
                 : GameText.Format("与{0}的熟悉度每增加 1 点，中介费折扣 +{1:0.#}%，最高 {2:0.#}%。",
                     GameText.Translate(agent.Name), RealEstate.AgentDiscountPerRapport * 100, RealEstate.MaxAgentDiscount * 100) + "\n";
-            HelpLink(parent, "租赁与客流说明",
-                $"按所选店型及 {NewShopHours} 正常营业估算客流。实际客流受知名度、品牌口碑、街道人流、周末、同类竞争及开门和值守时长影响。餐馆另受座位周转影响。\n"
+            return $"按所选店型及 {NewShopHours} 正常营业估算客流。实际客流受知名度、品牌口碑、街道人流、周末、同类竞争及开门和值守时长影响。餐馆另受座位周转影响。\n"
                 + "新租报价随地段、面积和周行情变化。签约付首周租金、1 周押金及半周中介费。后续每周日扣租。\n"
                 + discount
-                + "租金按签约价。提前签约的铺面到交房日开放。退租前清空库存，主动退租不退押金。");
+                + "租金按签约价。提前签约的铺面到交房日开放。退租前清空库存，主动退租不退押金。";
         }
 
         private void AgencyEntryWarning(Transform parent, int openDay, bool alreadySigned = false)
@@ -639,6 +657,8 @@ namespace PCShopSell.Game.UI
             string placeId = S.PendingShopKindPlaceId;
             if (placeId == null || _ctrl.Placing || AnyModalOpen || PopupOpen || S.IsGameOver) return;
             var place = S.City.GetPlace(placeId);
+            bool recommendClothing = !S.OpeningGuidesFinished && !S.QuestCompleted("sale")
+                && (S.ShopAt(place) == S.MainShop || S.MyShopCount == 0);
             var options = RetailShopTypes.All.Concat(S.Workshop.AvailableShops)
                 .Where(id => S.RetailTypeBlocker(id) == null)
                 .Select(id =>
@@ -647,6 +667,7 @@ namespace PCShopSell.Game.UI
                     string kind = custom?.baseKind ?? id;
                     return (Id: id, Kind: kind, Name: custom?.name ?? GameText.Translate(RetailShopTypes.Name(kind)),
                         Portrait: OpeningKindPortrait(kind), Custom: custom,
+                        Traits: custom == null ? GameText.Translate(OpeningKindTraits(kind)) : "",
                         Description: string.IsNullOrWhiteSpace(custom?.description)
                             ? GameText.Translate(OpeningKindSummary(kind)) : custom.description,
                         Fixtures: GameSession.OpeningFurniture(kind));
@@ -743,14 +764,31 @@ namespace PCShopSell.Game.UI
                     }, 18), cellWidth, cellHeight);
                     Ui.DisableButtonScaleFeedback(button);
                     button.name = "OpeningKind_" + option.Id;
+                    bool hasTraits = !string.IsNullOrEmpty(option.Traits);
                     var caption = button.GetComponentInChildren<Text>();
-                    caption.rectTransform.Anchor(0, 0, 1, .36f, 6, 5, 6);
+                    if (hasTraits) caption.rectTransform.Anchor(0, 0, 1, 0, 6, 33, 6, -57);
+                    else caption.rectTransform.Anchor(0, 0, 1, .36f, 6, 5, 6);
                     FitText(caption, 14, 18);
                     var portrait = Ui.Rect(button.transform, "OpeningKindPortrait");
                     portrait.anchorMin = portrait.anchorMax = new Vector2(.5f, 1);
-                    portrait.sizeDelta = new Vector2(55, 55);
-                    portrait.anchoredPosition = new Vector2(0, -34);
+                    portrait.sizeDelta = Vector2.one * (hasTraits ? 42 : 55);
+                    portrait.anchoredPosition = new Vector2(0, hasTraits ? -26 : -34);
                     FillItemPortrait(portrait, option.Portrait).Fill();
+                    if (hasTraits)
+                    {
+                        var traits = Ui.Label(button.transform, option.Traits, 15, TextAnchor.MiddleCenter, Ui.Dim);
+                        traits.name = "OpeningKindTraits";
+                        traits.rectTransform.Anchor(0, 0, 1, 0, 6, 8, 6, -33);
+                        FitText(traits, 14, 15);
+                    }
+                    if (recommendClothing && option.Id == "clothing")
+                    {
+                        var recommendation = AgencyChip(button.transform, GameText.Translate("推荐"), Ui.PendingSurface, Ui.Accent, 80);
+                        var chip = (RectTransform)recommendation.rectTransform.parent;
+                        chip.name = "OpeningKindRecommendation";
+                        float chipWidth = LayoutUtility.GetPreferredWidth(chip);
+                        chip.Anchor(1, 1, 1, 1, -8 - chipWidth, -30, 8, 6);
+                    }
                     cards[index] = (button, portrait);
                 }
 
@@ -845,6 +883,17 @@ namespace PCShopSell.Game.UI
             "restaurant" => "备料做菜，安排上菜和桌边收款。",
             RetailShopTypes.Default => "从暖爪进货，宠物屋可接代养。",
             _ => RetailShopTypes.Description(kind)
+        };
+
+        private static string OpeningKindTraits(string kind) => kind switch
+        {
+            "clothing" => "上手简单 · 利润较低",
+            "restaurant" => "经营复杂 · 利润高",
+            "computer" => "成本高 · 利润高",
+            RetailShopTypes.Default => "资金周转慢 · 利润高",
+            "secondhand" => "收购与定价 · 博弈空间大",
+            "models" => "行情波动大",
+            _ => ""
         };
 
     }

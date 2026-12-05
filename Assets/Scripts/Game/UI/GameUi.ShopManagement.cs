@@ -128,7 +128,7 @@ namespace PCShopSell.Game.UI
             if(!S.PlayerManagesShop(selected))
             {
                 Line(right,GameText.Translate("公司管理层经营"),20,Ui.Accent);BuildGovernanceStore(right,selected);
-                CompanyButton(right,GameText.Translate("查看股权与交接"),()=>{_governancePage=2;OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(selected)));}, GameText.Translate(S.CompanyGovernanceGate));return;
+                CompanyButton(right,GameText.Translate("查看股权与交接"),()=>OpenCompanyGovernance(S.CompanyTicker(S.CompanyOfShop(selected)), page: 3), GameText.Translate(S.CompanyGovernanceGate));return;
             }
             if(S.CompanyOfShop(selected)!=null)Line(right,GameText.Format("公司经营资金 {0}", S.ShopAvailableCash(selected)),15,Ui.Dim);
 
@@ -234,13 +234,12 @@ namespace PCShopSell.Game.UI
         {
             if (S.CompanyOfShop(shop) is CompanyRecord company)
             {
-                OpenManagementPanel(2);
-                _workspaceCompany = company.BrandId;
-                _companyPage = 2;
+                OpenCompanyGovernance(S.CompanyTicker(company), page: 1);
+                _companyRosterOpen = true;
                 _companyManagers = false;
                 _companyUnit = shop.Place.Id;
                 _companyPerson = null;
-                _managementWindow.Rebuild();
+                _governanceWindow?.Rebuild();
                 return;
             }
             OpenEmployeesPanel();
@@ -281,9 +280,9 @@ namespace PCShopSell.Game.UI
                     Line(parent, $"公司任命店长　{manager.Person.Name}", 16);
                 double traffic = S.CompanyPromotionTraffic(shop);
                 if (traffic > 0) Line(parent, $"宣传客流 +{traffic:P0}", 16, Ui.Good);
-                if (S.CompanyResearchDelivered(shop, CompanyProject.Workflow))
+                if ((shop.RetailKind is "computer" or "models") && S.CompanyResearchDelivered(shop, CompanyProject.Workflow))
                     Line(parent, shop.RetailKind == "computer" ? "流程优化 · 员工装机工时 −10%"
-                        : shop.RetailKind == "models" ? "流程优化 · 员工模型制作工时 −10%" : "流程优化 · 员工收银更快", 16, Ui.Good);
+                        : "流程优化 · 员工模型制作工时 −10%", 16, Ui.Good);
                 if (S.CompanyResearchDelivered(shop, CompanyProject.NewProduct) && shop.RetailKind == "computer")
                     Line(parent, "自有装机套餐 · 顾客可下单", 16, Ui.Good);
                 if (S.CompanyRetailProduct(shop) is { } product)

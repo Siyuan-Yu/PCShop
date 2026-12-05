@@ -31,7 +31,7 @@ namespace PCShopSell.Tests
                 BudgetYuan = 1, Transport = VehicleKind.Taxi,
                 Items = new[] { offers.First(o => o.Id == "cpu0" && o.Kind == PurchaseGoodsKind.Part).Line(1),
                     offers.First(o => o.Id == "ram0" && o.Kind == PurchaseGoodsKind.Part).Line(1),
-                    offers.First(o => o.Id == Gifts.Drink && o.Kind == PurchaseGoodsKind.Gift).Line(10) }
+                    offers.First(o => o.Id == Gifts.Beer && o.Kind == PurchaseGoodsKind.Gift).Line(10) }
             };
         }
         [Test]
@@ -289,7 +289,7 @@ namespace PCShopSell.Tests
                 var cash = s.Ledger.Balance;
                 int cpu = s.MainShop.Sim.Stock.CountAll(PartCatalog.Get("cpu0"));
                 int ram = s.MainShop.Sim.Stock.CountAll(PartCatalog.Get("ram0"));
-                int drinks = s.MainShop.Sim.Stock.GoodsCount(Gifts.Drink);
+                int drinks = s.MainShop.Sim.Stock.GoodsCount(Gifts.Beer);
                 Assert.True(s.DispatchEmployeePurchase(id));
                 Assert.AreEqual(cash - q.Total, s.Ledger.Balance);
                 using (var loaded = GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
@@ -299,12 +299,12 @@ namespace PCShopSell.Tests
                     loaded.AdvanceClock((int)(Math.Max(trip.DeliveryAt, trip.ReturnAt) - loaded.Clock.Now.TotalMinutes + 1));
                     Assert.AreEqual(cpu + 1, loaded.MainShop.Sim.Stock.CountAll(PartCatalog.Get("cpu0")));
                     Assert.AreEqual(ram + 1, loaded.MainShop.Sim.Stock.CountAll(PartCatalog.Get("ram0")));
-                    Assert.AreEqual(drinks + 10, loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Drink));
+                    Assert.AreEqual(drinks + 10, loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Beer));
                     Assert.Zero(loaded.EmployeePurchaseTrips.Count);
                     var paid = loaded.Ledger.Balance;
                     loaded.AdvanceClock(5);
                     Assert.AreEqual(paid, loaded.Ledger.Balance);
-                    Assert.AreEqual(drinks + 10, loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Drink));
+                    Assert.AreEqual(drinks + 10, loaded.MainShop.Sim.Stock.GoodsCount(Gifts.Beer));
                 }
             }
         }
@@ -502,19 +502,23 @@ namespace PCShopSell.Tests
                 Assert.False(s.PostRecruitmentNotice(), "已贴时不能重复安排");
                 Assert.AreEqual(cashAfterPosting, s.Ledger.Balance);
                 Assert.Zero(s.Candidates.Count);
+                Assert.False(s.RecruitmentNeedsAttentionHere, "张贴当天不优先打开招聘");
                 using var posted = GameSession.Load(s.City, s.CreateSave());
                 Assert.False(posted.PostRecruitmentNotice(), "读档后待生效的告示不会再次扣费");
                 Assert.AreEqual(cashAfterPosting, posted.Ledger.Balance);
                 posted.Clock.Restore(new GameDate(1), 8 * 60 + 59);
                 Assert.Zero(posted.Candidates.Count);
+                Assert.True(posted.RecruitmentNeedsAttentionHere, "招聘日提前进店可先看等待状态");
                 posted.AdvanceClock(1);
                 var originals = posted.Candidates.Select(x => x.Id).ToArray();
                 Assert.AreEqual(GameSession.CandidatesPerNotice, originals.Length);
+                Assert.True(posted.RecruitmentNeedsAttentionHere, "应聘者到场后优先打开招聘");
                 Assert.IsTrue(posted.Hire(0));
                 using var loaded = GameSession.Load(s.City, posted.CreateSave());
                 CollectionAssert.AreEqual(originals.Skip(1), loaded.Candidates.Select(x => x.Id));
                 loaded.Clock.Restore(new GameDate(1), 17 * 60 + 59); loaded.AdvanceClock(1);
                 Assert.Zero(loaded.Candidates.Count);
+                Assert.False(loaded.RecruitmentNeedsAttentionHere, "应聘者离开后恢复常规进店");
                 loaded.Clock.Restore(new GameDate(2), 8 * 60 + 59); loaded.AdvanceClock(2);
                 Assert.Zero(loaded.Candidates.Count, "没有贴告示时，次日不再自动来人");
                 Wallet(loaded, Money.FromYuan(49));

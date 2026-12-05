@@ -124,7 +124,7 @@ namespace PCShopSell.Core.Session
         }
 
         private static RectD[] RestaurantObstacles(OwnedShop shop, RoomSpec room) =>
-            shop.Layout.Select(p => (Placement: p, Definition: FurnitureCatalog.Get(p.Id)))
+            shop.Layout.Select(p => (Placement: p, Definition: FurnitureCatalog.GetPlaced(p.Id)))
                 .Where(v => v.Definition?.Slot == FurnitureSlot.Floor)
                 .Select(v => RoomPlanner.Footprint(room, v.Definition, v.Placement)).ToArray();
 
@@ -163,7 +163,7 @@ namespace PCShopSell.Core.Session
         {
             var room=RoomSpec.ForShop(shop.Sim.Size);const double cell=RoomPlanner.Grid;
             var blockers=RestaurantObstacles(shop,room);
-            var area=RoomPlanner.Footprint(room,FurnitureCatalog.Get(target.Id),target);
+            var area=RoomPlanner.Footprint(room,FurnitureCatalog.GetPlaced(target.Id),target);
             double Near(double xx,double zz)=>Math.Sqrt(Math.Pow(Math.Max(0,Math.Max(area.MinX-xx,xx-area.MaxX)),2)+Math.Pow(Math.Max(0,Math.Max(area.MinZ-zz,zz-area.MaxZ)),2));
             bool IsStand(double xx, double zz) => xx >= .43 && xx <= room.Width - .43 && zz >= .43 && zz <= room.Depth - .43
                 && Near(xx, zz) <= .55 && !RestaurantBlocked(blockers, xx, zz, 0) && !RestaurantOccupied(xx, zz, occupied);

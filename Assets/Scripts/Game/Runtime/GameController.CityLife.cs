@@ -238,12 +238,13 @@ namespace PCShopSell.Game
             Session.CancelPlayerRestaurantWork();
             _pendingEnter=null;_cityExitIntent=null;Ui.CloseDock();
             if(Session.CurrentPlace?.Id==intent.TargetPlaceId){Session.ActivateCityTravel(intent.Id);return;}
-            if(InRoom || InPachinkoRoom)
+            if(InRoom || InPachinkoRoom || InBarRoom)
             {
                 Session.Time.SetPaused(false);
                 _cityExitIntent=intent.Id;
                 Interior?.CancelCityDoorWalk();ActiveResidence?.CancelBedWalk();
                 _pachinkoRoom?.CancelDoorWalk();
+                _barRoomWalk?.CancelDoorWalk();
                 Ui.Toast("先走到门口，再沿城市路网前往；WASD可接管。 ");
             }
             else Session.ActivateCityTravel(intent.Id);
@@ -252,12 +253,19 @@ namespace PCShopSell.Game
         {
             if(_cityExitIntent==null)return;
             if(Session.CityIntent==null||Session.CityIntent.Id!=_cityExitIntent||Session.IsGameOver||Session.IsWorking)
-            {_cityExitIntent=null;Interior?.CancelCityDoorWalk();ActiveResidence?.CancelBedWalk();_pachinkoRoom?.CancelDoorWalk();return;}
+            {
+                _cityExitIntent=null;
+                Interior?.CancelCityDoorWalk();
+                ActiveResidence?.CancelBedWalk();
+                _pachinkoRoom?.CancelDoorWalk();
+                _barRoomWalk?.CancelDoorWalk();
+                return;
+            }
             if(!Session.Time.IsRunning||Ui.AnyModalOpen)return;
             float walkDt=IndoorWalkDelta(dt);
             int result = InInterior ? Interior.WalkToDoor(walkDt)
                 : InHome || InVisit ? ActiveResidence.WalkToDoor(walkDt)
-                : (SyncPachinkoRoom()?.WalkToDoor(walkDt) ?? 1);
+                : SyncBarRoomWalk()?.WalkToDoor(walkDt) ?? SyncPachinkoRoom()?.WalkToDoor(walkDt) ?? 1;
             if(result==0)return;
             string intent=_cityExitIntent;_cityExitIntent=null;
             if(result<0){Session.CancelCityTravel();Ui.Toast("出门路线被家具挡住了，请清出通道后重新前往。");return;}

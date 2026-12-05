@@ -102,7 +102,7 @@ namespace PCShopSell.Game.UI
             _upcomingScheduleDirty = false; _upcomingScheduleMinute = now;
             int first = S.Clock.Today.TotalDays / 30 * 30;
             long limit = now + 7 * 1440L;
-            var items = CalendarMonthItems(first);
+            var items = CalendarMonthItems(first, includeActiveOvernight: true);
             if (limit / 1440 >= first + 30) items.AddRange(CalendarMonthItems(first + 30));
             // One four-day exhibition is one activity in this compact list, not four repeated rows.
             var unique = items.Where(i => !i.Completed && (i.Season == null || i.Season.Joined && i.Entry.Minute / 1440 == Math.Max(now / 1440, i.Round.StartDay))).GroupBy(i => i.Entry.Kind == "brand_expo" ? "expo:" + i.Entry.ExpoId
@@ -163,6 +163,7 @@ namespace PCShopSell.Game.UI
 
         private static string UpcomingScheduleTime(ScheduleEntry e, long now)
         {
+            if (e.Kind == GameSession.BarStockInviteKind && e.Minute <= now) return GameText.Translate("已到时间");
             var date = new GameDate((int)(e.Minute / 1440));
             long days = date.TotalDays - now / 1440;
             string day = days == 0 ? GameText.Translate("今天") : days == 1 ? GameText.Translate("明天")

@@ -51,6 +51,7 @@ namespace PCShopSell.Core.Session
         public static MotorModel ClubLeader(int tier)
         {
             var car = tier switch {
+                0 => new GarageVehicle { ModelId="c_city" },
                 1 => new GarageVehicle { ModelId="c_921", Motor=2, Battery=1, Tyres=2, Steering=2 },
                 2 => new GarageVehicle { ModelId="c_gt62", Motor=3, Battery=2, Tyres=3, Steering=3 },
                 3 => new GarageVehicle { ModelId="c_fa", Motor=2, Battery=2, Tyres=3, Steering=3 },
@@ -98,7 +99,9 @@ namespace PCShopSell.Core.Session
         public static bool CanRace(VehicleKind kind)=>RaceClass(kind)>=0;
         public static int DealerClass(VehicleKind kind)=>Categories.FirstOrDefault(c=>c.Kind==kind)?.Sale??-1;
         public static string DealerClassName(int category)=>Categories.FirstOrDefault(c=>c.Sale==category)?.Name??"未知车型";
-        public static bool SoldBy(string dealer,VehicleKind kind)=>dealer!=null&&Categories.Any(c=>c.Kind==kind&&c.Dealer==dealer);
+        public static bool SoldBy(string dealer,VehicleKind kind) =>
+            kind is VehicleKind.Car or VehicleKind.Van ? RegionalGarages.ForDealer(dealer) != null
+                : dealer != null && Categories.Any(c => c.Kind == kind && c.Dealer == dealer);
         public static long ResaleValue(GarageVehicle vehicle)=>(long)(Get(vehicle.ModelId).Price*.6*Math.Max(0,Math.Min(100,vehicle.Condition))/100);
         public static MotorModel Performance(GarageVehicle v)
         {

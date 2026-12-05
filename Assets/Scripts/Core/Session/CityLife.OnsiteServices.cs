@@ -9,10 +9,9 @@ namespace PCShopSell.Core.Session
         public const string GolfVenueId = "life_golf";
         public const string FiveAsideVenueId = BasketballVenueId;
         public const string PenaltyVenueId = "life_court";
+        // This identifier also appears in existing tickets and bookings.
         public const string FootballPenaltyId = "football_pass_penalty";
-        public const int FootballPenaltyShots = 5;
-        public static int ManualPlayAttempts(int minutes, CityActivityDefinition definition) =>
-            definition?.Id == FootballPenaltyId ? FootballPenaltyShots : ManualPlayAttempts(minutes);
+        public const int FootballDuelSeconds = 90;
         public const int DrinkTastingMinutes = 90;
         public const int ManualAttemptMinutes = 40;
         public static int ManualPlayAttempts(int minutes) => System.Math.Max(1, (minutes + ManualAttemptMinutes - 1) / ManualAttemptMinutes);
@@ -28,11 +27,11 @@ namespace PCShopSell.Core.Session
             AddPasses("court", BasketballVenueId, "篮球", courtPrices);
             all.Add(new CityActivityDefinition
             {
-                Id = FootballPenaltyId, LogicalId = "football", Name = "足球点球 · 5 球",
+                Id = FootballPenaltyId, LogicalId = "football", Name = "一对一足球",
                 VenueId = PenaltyVenueId, Minutes = 40, ServiceOptionCount = 1,
-                Choices = new[] { "足球点球 · 5 球" },
-                DefaultService = new CityVenueService(courtPrices[0], relation: 5),
-                StartText = "到旧塔点球场踢点球", MidText = "你在练习点球", EndText = "五球点球练习结束"
+                Choices = new[] { "一对一足球" },
+                DefaultService = new CityVenueService(courtPrices[0], relation: 5, walkInPeople: 2),
+                StartText = "到旧塔点球场踢一场一对一", MidText = "你在踢一对一足球", EndText = "一对一足球赛结束"
             });
             AddPasses("golf", GolfVenueId, "高尔夫练习", new[] { 150, 280, 400, 500 });
             Add(51,"夏澄的新饮品品尝","life_bar",DrinkTastingMinutes,0,6);Add(52,"陶然的朋友聚会","life_bar",90,600,5);

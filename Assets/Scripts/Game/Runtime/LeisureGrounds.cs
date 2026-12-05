@@ -78,7 +78,7 @@ namespace PCShopSell.Game.Runtime
                 frame.localScale = new Vector3(.62f, .76f, .70f);
                 var net = new GameObject("GoalNet").transform;
                 net.SetParent(frame, false);
-                FootballPenaltyView.BuildGoal(frame, net);
+                FootballPitchArt.BuildGoal(frame, net);
             }
         }
 

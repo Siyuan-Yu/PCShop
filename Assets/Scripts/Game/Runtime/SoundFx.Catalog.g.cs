@@ -100,6 +100,7 @@ namespace PCShopSell.Game.Runtime
         MessageOut,
         Heart,
         LevelUp,
+        AmbulanceSiren,
     }
 
     public static partial class SoundFx
@@ -202,6 +203,7 @@ namespace PCShopSell.Game.Runtime
             Sfx.MessageOut => (0.30f, 0.200f),
             Sfx.Heart => (0.46f, 0.600f),
             Sfx.LevelUp => (0.55f, 2.000f),
+            Sfx.AmbulanceSiren => (0.42f, 3.000f),
             _ => (0.60f, 0.20f)
         };
 
@@ -303,15 +305,16 @@ namespace PCShopSell.Game.Runtime
             (Sfx.MessageOut, "社交", "手机发出消息"),
             (Sfx.Heart, "社交", "好感度上升、约会心动"),
             (Sfx.LevelUp, "社交", "里程碑、阶段解锁"),
+            (Sfx.AmbulanceSiren, "场景", "病倒入院时的救护车警笛"),
         };
 
         internal static readonly (string Name, string Description)[] AmbiencePreviewCatalog =
         {
-            ("Amb_Street", "街道：远处车流、低频底噪"),
-            ("Amb_Shop", "店内：空调、冰柜低频嗡鸣、偶尔的轻响"),
+            ("Amb_Street", "街道：远处车辆经过"),
+            ("Amb_Shop", "店内：轻微声响"),
             ("Amb_Lake", "湖边：水波轻拍、远处鸟鸣"),
-            ("Amb_Park", "公园：鸟鸣、微风"),
-            ("Amb_Night", "夜晚：虫鸣、低风"),
+            ("Amb_Park", "公园：鸟鸣"),
+            ("Amb_Night", "夜晚：虫鸣"),
             ("Amb_Rain", "雨：雨点和雨幕"),
         };
 #endif

@@ -299,11 +299,15 @@ namespace PCShopSell.Game.UI
                 RectTransform tempBar = Ui.Row(w.Content, 40, 8);
                 Ui.Size(Ui.Button(tempBar, GameText.Translate("能放的都放进后仓"), () => { S.TempFillBox(); w.Rebuild(); }, 15, Ui.ButtonHot), 170);
                 Ui.Size(Ui.Button(tempBar, GameText.Translate("打电话叫货车搬走…"), OpenTruckWindow, 15, Ui.ButtonBg), 170);
-                Ui.Size(Ui.Button(tempBar, GameText.Translate("全部扔掉…"), () => ConfirmAction("全部扔掉", GameText.Format("临时存放里 {0:0.##} 千克东西都扔掉，不退钱。",S.TempKgHere), "扔掉", () =>
+                double discardableKg = tempStacks.Where(item => !IsHonorFurnitureKey(item.Key)).Sum(item => item.Kg);
+                bool canDiscard = tempStacks.Any(item => !IsHonorFurnitureKey(item.Key));
+                string discardCopy = tempStacks.Any(item => IsHonorFurnitureKey(item.Key)) ? "丢弃其他临时存放物品，保留荣誉家具。"
+                    : GameText.Format("临时存放里 {0:0.##} 千克东西都扔掉，不退钱。", discardableKg);
+                Ui.Size(Ui.Button(tempBar, GameText.Translate("全部扔掉…"), () => ConfirmAction("全部扔掉", GameText.Translate(discardCopy), "扔掉", () =>
                 {
                     S.TempDiscardAll();
                     w.Rebuild();
-                }, danger: true), 15, Ui.ButtonDanger), 120);
+                }, danger: true), 15, Ui.ButtonDanger, canDiscard).Tip(canDiscard ? null : GameText.Translate("荣誉家具不可丢弃。")), 120);
             }
 
             var side = _boxSide == "temp" ? tempStacks : _boxSide == "box" ? boxStacks : bagStacks;
@@ -347,7 +351,8 @@ namespace PCShopSell.Game.UI
                 bool toShelf = shop && key.StartsWith("part:");
                 HoldButton(w, bottom, "放进后仓", Ui.ButtonBg, n, unit, c => S.MoveTemp(key, (int)c, "box"), 110);
                 HoldButton(w, bottom, "拿进背包", Ui.ButtonBg, n, unit, c => S.MoveTemp(key, (int)c, "bag"), 110);
-                HoldButton(w, bottom, "扔掉", Ui.Warn, n, unit, c => S.MoveTemp(key, (int)c, "trash"), 80);
+                if (!IsHonorFurnitureKey(key))
+                    HoldButton(w, bottom, "扔掉", Ui.Warn, n, unit, c => S.MoveTemp(key, (int)c, "trash"), 80);
             }
             else if (_boxSide == "box")
             {
@@ -758,7 +763,11 @@ namespace PCShopSell.Game.UI
         {
             w.LiveConversation = false;
             int today = S.Clock.Today.TotalDays;
-            var entries = S.Schedule().ToLookup(e => (int)(e.Minute / GameTimestamp.MinutesPerDay));
+            var entries = S.Schedule().ToLookup(e =>
+            {
+                int startDay = (int)(e.Minute / GameTimestamp.MinutesPerDay);
+                return e.Kind == GameSession.BarStockInviteKind ? Math.Max(today, startDay) : startDay;
+            });
             Line(w.Content, GameText.Format("笔记本 · 接下来 {0} 天", NotebookDays), 17, Ui.Accent);
             for (int day = today; day < today + NotebookDays; day++)
             {
@@ -769,7 +778,7 @@ namespace PCShopSell.Game.UI
                 {
                     RectTransform row = Ui.Row(card, 44);
                     string color = e.Kind == "appointment" ? "#DDC18B" : (e.Kind == "repair" || e.Kind == "repairing") ? "#A9C9A9" : "#C8D0DA";
-                    Ui.Size(Ui.Label(row, e.HasTime ? e.TimeText : GameText.Translate("全天"), 18, TextAnchor.MiddleLeft, Ui.Dim), 80);
+                    Ui.Size(Ui.Label(row, CalendarTimeText(e), 18, TextAnchor.MiddleLeft, Ui.Dim), e.TimeTemplate != null ? 174 : 80);
                     Ui.Size(ProductText(row, $"<color={color}>{GameText.Render(e.Text, e.TextTemplate)}</color>", 17), -1, -1, 1);
                     if (e.ActivityId != null)
                     {
@@ -1579,6 +1588,9 @@ namespace PCShopSell.Game.UI
             return count > 1 ? $"{n}×{count}" : n;
         }
 
+        private static bool IsHonorFurnitureKey(string key) =>
+            key.StartsWith("furn:", StringComparison.Ordinal) && FurnitureCatalog.Get(key.Substring(5))?.Honor == true;
+
         private static string ParcelName(Parcel p)
         {
             switch (p.Kind)
@@ -1825,7 +1837,7 @@ namespace PCShopSell.Game.UI
         }
 
         private static string TobaccoTab(GiftDef g) =>
-            g.Id == Gifts.Cig || g.Id == Gifts.CigHi ? "烟" : g.Id == Gifts.Wine || g.Id == Gifts.Baijiu ? "酒" : "饮料点心";
+            Gifts.IsCigarette(g.Id) ? "烟" : "饮料点心";
 
         private void ShopGiftRow(Window w, RectTransform list, GiftDef def, bool open)
         {
@@ -2164,12 +2176,16 @@ namespace PCShopSell.Game.UI
             foreach (var entry in stored)
             {
                 string id = entry.Key;
-                var row = HomeDockFurnitureRow(parent, id, FurnitureLabel(id, entry.Value), editing && _ctrl.PlaceId == id && !_ctrl.PlaceHoldsPlaced);
-                Ui.Size(Ui.Button(row, GameText.Translate("摆放"), () =>
+                var def = FurnitureCatalog.Get(id);
+                var row = HomeDockFurnitureRow(parent, id, GameText.Translate(FurnitureLabel(id, entry.Value)), editing && _ctrl.PlaceId == id && !_ctrl.PlaceHoldsPlaced);
+                if (def?.Honor == true) DialoguePill(row, GameText.Translate("荣誉"), 15, Ui.SelectionSurface, Ui.Accent);
+                var place = Ui.Size(Ui.Button(row, GameText.Translate("摆放"), () =>
                 {
                     if (editing) _ctrl.SelectStock(id);
                     else StartPlacement(false, id);
-                }, 16, Ui.ButtonBg), 74, 34).name = "HomeDockPlace_" + id;
+                }, 16, Ui.ButtonBg), 74, 34);
+                place.name = "HomeDockPlace_" + id;
+                if (def?.Honor == true) place.Tip(() => HonorFurnitureTip(def));
             }
         }
 

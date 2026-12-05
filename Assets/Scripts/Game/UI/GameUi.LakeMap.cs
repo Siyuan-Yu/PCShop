@@ -18,17 +18,19 @@ namespace PCShopSell.Game.UI
             if (S == null || _ctrl.World == null || (_lakeMapWindow != null && !_lakeMapWindow.Closed)) return;
             var page = new LakeMapPage(this);
             _lakeMapWindow = CenterPhoneApp(OpenWindow("青湾地图", 1790, 850, page.Build,
-                onClosed: () => _lakeMapWindow = null, scrollContent: false));
+                onClosed: () => { page.FinishUnlock(); _lakeMapWindow = null; }, scrollContent: false));
         }
 
         // Page state survives a window rebuild. All scene and UI objects belong to the viewport.
-        private sealed class LakeMapPage
+        private sealed partial class LakeMapPage
         {
             private readonly GameUi _ui;
-            private GameSession Session => _ui.S;
+            private readonly GameSession _session;
+            private GameSession Session => _session;
             private GameController Game => _ui._ctrl;
             private readonly int _playerDistrict;
-            private int _district;
+            private const int WholeCityMode = -1;
+            private int _mode;
             private Place _selected;
             private AgencyStreetMap _view;
             private Window _window;
@@ -54,31 +56,38 @@ namespace PCShopSell.Game.UI
                 public Rect Hit;
                 public string Name;
                 public float CaptionWidth;
+                public bool Personal;
+                public int Tier, RevealOrder;
             }
 
             public LakeMapPage(GameUi ui)
             {
                 _ui = ui;
+                _session = ui.S;
                 var position = Game.World.StreetPosition(Session.PlayerPosition);
                 var nearest = Session.CurrentPlace ?? Game.World.Places.Values
                     .Where(v => !v.Place.IsElectronicsCounter)
                     .OrderBy(v => (v.Entrance - position).sqrMagnitude).FirstOrDefault()?.Place;
-                _playerDistrict = _district = Session.DistrictTierOf(nearest);
+                _playerDistrict = _mode = Session.DistrictTierOf(nearest);
             }
 
             public void Build(Window window)
             {
                 window.TitleText.text = GameText.Translate("青湾地图");
                 _window = window;
+                PrepareUnlock();
                 _segments.Clear();
                 _badges.Clear();
                 _hover = _chosen = null;
                 var tabs = Ui.Row(window.Content, 46, 8);
+                FitMapButton(Ui.Tab(tabs, GameText.Translate("全图"), () => Switch(WholeCityMode), _mode == WholeCityMode, 90), 90, 46);
                 for (int i = 0; i < 4; i++)
                 {
                     int tier = i;
-                    var tab = Ui.Tab(tabs, GameText.Translate(GameSession.DistrictName(i)), () => Switch(tier), _district == tier, 100);
+                    string districtLabel = GameText.Translate(GameSession.DistrictName(i));
+                    var tab = Ui.Tab(tabs, districtLabel, () => Switch(tier), _mode == tier, 100);
                     FitMapButton(tab, 100, 46);
+                    if (!Session.DistrictRoadOpen(i)) AddMapLock(tab.transform, .85f, .51f);
                     tab.interactable = !GameSession.FirstChapterTrial || tier == 0;
                 }
                 Ui.Size(Ui.Rect(tabs, "Spacer"), 0, 40, 1);
@@ -86,7 +95,7 @@ namespace PCShopSell.Game.UI
                 Legend(tabs, UiIcon.Leisure, "休闲");
                 Ui.Size(Ui.Button(tabs, "−", () => _view.ZoomBy(1 / 1.35f)), 42, 40);
                 Ui.Size(Ui.Button(tabs, "+", () => _view.ZoomBy(1.35f)), 42, 40);
-                var overview = Ui.Button(tabs, GameText.Translate("片区全景"), () => _view.ResetView());
+                var overview = Ui.Button(tabs, GameText.Translate("复位"), () => { FinishUnlock(); _view.ResetView(); });
                 FitMapButton(overview, 110, 40);
 
                 var map = Ui.Rect(window.Content, "LakeMapViewport");
@@ -97,7 +106,7 @@ namespace PCShopSell.Game.UI
                 _details = Ui.Size(Ui.Label(footer, "", 19), 0, 44, 1);
                 var locate = Ui.Button(footer, GameText.Translate("回到我的位置"), Locate);
                 FitMapButton(locate, 168, 44);
-                _routeButton = Ui.Button(footer, GameText.Translate("收起路线"), ToggleRoute);
+                _routeButton = Ui.Button(footer, GameText.Translate("预览路线"), ToggleRoute);
                 FitMapButton(_routeButton, 148, 44);
                 _go = Ui.Size(Ui.Button(footer, GameText.Translate("立即前往"), Travel, 20, Ui.ButtonHot), 190, 44);
                 Canvas.ForceUpdateCanvases();
@@ -108,8 +117,10 @@ namespace PCShopSell.Game.UI
                 _view = map.gameObject.AddComponent<AgencyStreetMap>();
                 var places = Session.City.PublicPlaces.Where(p => Game.World.Places.ContainsKey(p.Id)).ToArray();
                 _view.Initialize(Game, new AgencyStreetMap.ViewState(), places,
-                    Mathf.Max(1,map.rect.width), Mathf.Max(1,map.rect.height), navigationDistrict: _district);
-                foreach (var p in places) AddBadge(p);
+                    Mathf.Max(1,map.rect.width), Mathf.Max(1,map.rect.height), navigationDistrict: _mode,
+                    wholeCity: _mode == WholeCityMode, revealFogTier: _revealTier);
+                foreach (var p in places.Where(p => Session.DistrictRoadOpen(Session.DistrictTierOf(p)))) AddBadge(p);
+                BuildDistrictMapOverlay(map);
                 _playerMarker = Ui.Rect(map, "PlayerLocation").Fill();
                 var label = Ui.FlatPanel(_playerMarker, "PlayerLabel", new Color32(32, 79, 188, 255), Color.white);
                 label.raycastTarget = false;
@@ -131,9 +142,12 @@ namespace PCShopSell.Game.UI
                 _view.NavigatorLabelAt = HitBadge;
                 _view.NavigatorHovered = Hover;
                 _view.Changed = RefreshMap;
-                if (_selected != null) _view.CenterNavigator(_badges.Find(b => b.Place == _selected).Roof, 26);
+                if (_revealTier >= 0) _view.ShowFogDissolve(_revealTier, 0);
+                if (_selected != null && _badges.Find(b => b.Place == _selected) is Badge selected)
+                    _view.CenterNavigator(selected.Roof, 26);
                 else if (_centerPlayer) CenterOnPlayer();
                 UpdateSelection();
+                window.RefreshContent = UpdateUnlock;
             }
 
             private static void Legend(Transform row, UiIcon icon, string label)
@@ -160,10 +174,14 @@ namespace PCShopSell.Game.UI
                 var tr = v.Root.transform;
                 var category = _ui.IsCarryStore(place) ? UiIcon.OnlineShopping :
                     (Session.IsDedicatedVenue(place) || RaceTracks.Get(place.Id) != null ? UiIcon.Leisure : UiIcon.None);
-                _badges.Add(new Badge { Place = place, Roof = tr.TransformPoint(top),
+                int tier = Session.DistrictTierOf(place);
+                bool personal = place == Session.Home || Session.IsMyShop(place) || Session.IsPlayerPropertyOccupied(place.Id);
+                if (personal && category == UiIcon.None) category = place.Kind == PlaceKind.Home ? UiIcon.Home : UiIcon.OnlineShopping;
+                _badges.Add(new Badge { Place = place, Roof = tr.TransformPoint(top), Tier = tier, Personal = personal,
+                    RevealOrder = tier == _revealTier ? _badges.Count(b => b.Tier == tier && b.Category != UiIcon.None) : 0,
                     Left = tr.TransformPoint(top - Vector3.right * local.extents.x),
                     Right = tr.TransformPoint(top + Vector3.right * local.extents.x),
-                    Category = category, Name = GameText.Translate(Session.PlaceTitle(place)) });
+                    Category = category, Name = _ui.LocalizedPlaceTitle(place) });
             }
 
             private void EnsurePlate(Badge badge)
@@ -186,6 +204,7 @@ namespace PCShopSell.Game.UI
             private void RefreshMap()
             {
                 _occupied.Clear();
+                PositionDistrictMapOverlay();
                 Vector2 player = _view.Project(Game.World.StreetPosition(Session.PlayerPosition));
                 bool playerVisible = player.x >= 0 && player.y >= 0 && player.x <= _view.Width && player.y <= _view.Height;
                 _playerMarker.gameObject.SetActive(playerVisible);
@@ -214,6 +233,8 @@ namespace PCShopSell.Game.UI
             {
                 if (b == null) return;
                 b.Hit = Rect.zero;
+                float reveal = BadgeReveal(b);
+                if (reveal <= 0) { if (b.Plate != null) b.Plate.gameObject.SetActive(false); return; }
                 bool active = b == _chosen || b == _hover;
                 if (!active && b.Category == UiIcon.None && b.Plate == null) return;
                 var point = _view.Project(b.Roof);
@@ -225,7 +246,7 @@ namespace PCShopSell.Game.UI
                 }
                 EnsurePlate(b);
                 float fullWidth = b.CaptionWidth + (b.Icon != null ? 36 : 14);
-                bool full = active || Vector2.Distance(_view.Project(b.Left), _view.Project(b.Right)) >= fullWidth * .67f;
+                bool full = active || b.Personal || Vector2.Distance(_view.Project(b.Left), _view.Project(b.Right)) >= fullWidth * .67f;
                 Rect Box(float w, float h) => new Rect(Mathf.Clamp(point.x - w / 2, 0, _view.Width - w),
                     Mathf.Clamp(point.y - h / 2, 0, _view.Height - h), w, h);
                 var box = full ? Box(fullWidth,29) : Box(26,25);
@@ -246,6 +267,7 @@ namespace PCShopSell.Game.UI
                 b.Plate.color = active ? Ui.ButtonHot : Ui.ButtonBg;
                 b.Caption.color = active ? Color.white : Ui.TextColor;
                 AgencyAt(b.Plate.rectTransform,box.x,box.y,box.width,box.height);
+                b.Plate.rectTransform.localScale = Vector3.one * Mathf.Lerp(.60f, 1f, reveal);
             }
 
             private string HitBadge(Vector2 viewport)
@@ -266,17 +288,19 @@ namespace PCShopSell.Game.UI
             private void Select(string id)
             {
                 _selected = Session.City.GetPlace(id);
+                if (!Session.DistrictRoadOpen(Session.DistrictTierOf(_selected))) { _selected = null; return; }
                 _showRoute = false;
                 int district = Session.DistrictTierOf(_selected);
-                if (district != _district && (!GameSession.FirstChapterTrial || district == 0))
+                if (_mode != WholeCityMode && district != _mode)
                 {
-                    _district = district;
+                    FinishUnlock();
+                    _mode = district;
                     _centerPlayer = false;
                     _window.Rebuild();
                     return;
                 }
                 var badge = _badges.Find(b => b.Place == _selected);
-                if (badge != null && _view.VisibleHalfHeight > 32)
+                if (_mode != WholeCityMode && badge != null && _view.VisibleHalfHeight > 32)
                     _view.CenterNavigator(badge.Roof, 26);
                 UpdateSelection();
             }
@@ -284,10 +308,20 @@ namespace PCShopSell.Game.UI
             private void UpdateSelection()
             {
                 _chosen = _badges.Find(b => b.Place == _selected);
+                if (_mode >= 0 && !Session.DistrictRoadOpen(_mode))
+                {
+                    _details.text = LockedDistrictCopy(_mode);
+                    if (Session.DistrictStoryState.PendingChapter == _mode)
+                        _details.text += "　" + Session.DistrictInvitationText((key, args) => GameText.Format(key, args));
+                    _go.interactable = _routeButton.interactable = false;
+                    _path = Array.Empty<MapPoint>();
+                    RefreshMap();
+                    return;
+                }
                 string blocked = Session.CityDestinationTravelBlocker(_selected, out int minutes, out var fare);
-                _details.text = _selected == null ? GameText.Translate("选择一个地点") : "<b>" + GameText.Translate(Session.PlaceTitle(_selected))
+                _details.text = _selected == null ? GameText.Translate("选择一个地点") : "<b>" + _ui.LocalizedPlaceTitle(_selected)
                     + "</b>　" + (_selected.Id switch {
-                        CityLifeCatalog.PenaltyVenueId => GameText.Translate("足球射门") + "　",
+                        CityLifeCatalog.PenaltyVenueId => GameText.Translate("一对一足球") + "　",
                         CityLifeCatalog.FiveAsideVenueId => GameText.Translate("篮球 / 五人制足球") + "　",
                         _ => ""
                     }) + (GameText.Translate(blocked) ?? (GameText.Format("{0} · 约 {1} 分钟", GameText.Translate(Session.CurrentVehicle.Name), minutes)
@@ -328,8 +362,9 @@ namespace PCShopSell.Game.UI
 
             private void Switch(int tier)
             {
-                if (tier == _district) return;
-                _district = tier;
+                if (tier == _mode) return;
+                FinishUnlock();
+                _mode = tier;
                 _selected = null;
                 _centerPlayer = _showRoute = false;
                 _window.Rebuild();
@@ -338,8 +373,9 @@ namespace PCShopSell.Game.UI
             private void CenterOnPlayer() => _view.CenterNavigator(Game.World.StreetPosition(Session.PlayerPosition),43);
             private void Locate()
             {
-                if (_district == _playerDistrict) { CenterOnPlayer(); return; }
-                _district = _playerDistrict;
+                FinishUnlock();
+                if (_mode == _playerDistrict) { CenterOnPlayer(); return; }
+                _mode = _playerDistrict;
                 _selected = null;
                 _showRoute = false;
                 _centerPlayer = true;

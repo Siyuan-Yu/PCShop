@@ -13,6 +13,7 @@ namespace PCShopSell.Game.Runtime
     /// </summary>
     public sealed partial class CrowdView
     {
+        internal AmusementRideCamera AmusementPresentation;
         private sealed class Walker
         {
             public GameObject Go;
@@ -261,7 +262,7 @@ namespace PCShopSell.Game.Runtime
                 bool nightRide = IsNightRider(_citySession, state);
                 bool atReception = TryLeisureReception(_citySession, state, out Vector3 reception);
                 bool atFixture = TryParticipantSpot(_citySession, state, out var feet, out var facing, out float seatHeight, out int seatIndex);
-                bool show = visible && state != null && pair.Key != footballKeeper
+                bool show = visible && state != null && pair.Key != footballKeeper && AmusementPresentation?.HasPassenger(pair.Key) != true
                     && (atFixture || atReception || nightRide || !_citySession.CityPersonInside(state) && !CityPersonInVehicle(state) && !_expoPresented.Contains(state.PersonId));
                 if (view.Go.activeSelf != show) view.Go.SetActive(show);
                 if (!show) continue;
@@ -474,10 +475,8 @@ namespace PCShopSell.Game.Runtime
 
         private Walker Spawn(ResidentDef r, Vector3 at, int recruitAppearance = 0)
         {
-            int seed = r == null ? _rng.Next() : StableHash(r.Id);
-            var look = new System.Random(seed);
-            GameObject go = Prims.FigureForPerson(_parent, r == null ? "Shopper" : "Resident_" + r.Id,
-                Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f), .95f, r?.Id, seed.ToString(), recruitAppearance);
+            GameObject go = r == null ? PersonFigure(_parent, "Shopper", null, _rng.Next(), recruitAppearance)
+                : CityPersonFigure(_parent, "Resident_" + r.Id, r.Id, recruitAppearance);
             go.transform.position = at;
             if (r != null)
             {
@@ -485,6 +484,16 @@ namespace PCShopSell.Game.Runtime
                 var collider = go.AddComponent<SphereCollider>(); collider.center = Vector3.up * .9f; collider.radius = .55f;
             }
             return new Walker { Go = go, Resident = r, Motion = go.GetComponent<FigureMotion>() };
+        }
+
+        internal static GameObject CityPersonFigure(Transform parent, string name, string id, int recruitAppearance) =>
+            PersonFigure(parent, name, id, StableHash(id), recruitAppearance);
+
+        private static GameObject PersonFigure(Transform parent, string name, string id, int seed, int recruitAppearance)
+        {
+            var look = new System.Random(seed);
+            return Prims.FigureForPerson(parent, name, Clothes[look.Next(Clothes.Length)], new Color(.92f, .78f, .62f),
+                .95f, id, seed.ToString(), recruitAppearance);
         }
 
         private static int StableHash(string s)

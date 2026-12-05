@@ -123,7 +123,7 @@ namespace PCShopSell.Core.Session
             new EventDef { Id = "shop_bulk_order", Title = "团购订单", Group = "shop", When = s => s.FindReferralShop(10) != null },
             new EventDef { Id = "shop_lost_delivery", Title = "包裹卡在中转站", Group = "shop", When = s => s.CanOfferShopBatch(81) },
             new EventDef { Id = "shop_price_war_leaflet", Title = "对面贴了降价单", Group = "shop", When = s => s.CanOfferShopBatch(82) },
-            new EventDef { Id = "shop_cat_visitor", Title = "店里来了只猫", Group = "shop", When = s => s.CanOfferShopBatch(83) },
+            new EventDef { Id = "shop_cat_visitor", Title = "店门口来了只猫", Group = "shop", When = s => s.CanOfferShopBatch(83) },
             new EventDef { Id = "shop_supplier_gift", Title = "供货商送样品", Group = "shop", When = s => s.CanOfferShopBatch(84) },
             new EventDef { Id = "shop_neighbor_help", Title = "邻居换招牌", Group = "shop", When = s => s.CanOfferShopBatch(85) },
             new EventDef { Id = "shop_complaint_online", Title = "差评", Group = "shop", When = s => s.CanOfferShopBatch(86) },

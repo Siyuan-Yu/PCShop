@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Home
             return list.ToArray();
         }
         public static bool IsFood(GiftDef item) => item != null && (item.IngredientId != null || item.MealId != null || item.Id == "produce:rice");
-        public static bool IsDrink(string id) => id == Gifts.Soda || id == Gifts.Drink;
+        public static bool IsDrink(string id) => id == Gifts.Soda || id == Gifts.Beer;
     }
     public static class RetailShopTypes
     {
@@ -52,7 +52,7 @@ namespace PCShopSell.Core.Home
             if (kind == PetShopCatalog.ShopKind) return PetShopCatalog.IsProduct(id);
             if (kind == "flowers") return id != null && id.StartsWith("flower_");
             if (kind == "produce") return id != null && (id.StartsWith("produce:") || id == Gifts.Fruit);
-            return id != null && (id.StartsWith("fast:") || id == Gifts.Soda || id == Gifts.Drink || id == Gifts.Snack);
+            return id != null && (id.StartsWith("fast:") || RetailProducts.IsDrink(id) || id == Gifts.Snack);
         }
         public static string GoodsKind(string id)=>new[]{"clothing","models","flowers","produce","food",PetShopCatalog.ShopKind}.FirstOrDefault(k=>Sells(k,id))??"retail";
     }

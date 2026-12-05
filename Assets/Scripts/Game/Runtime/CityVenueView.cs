@@ -134,7 +134,7 @@ namespace PCShopSell.Game.Runtime
             {
                 case "服装": Clothing(root, width, depth); break;
                 case "court":
-                    if (p.Id == CityLifeCatalog.PenaltyVenueId) FootballPenaltyView.BuildPracticeGround(root, width, depth);
+                    if (p.Id == CityLifeCatalog.PenaltyVenueId) FootballPitchArt.BuildCommunityPitch(root, width, depth);
                     else if (p.Id == GameSession.LifeFitnessPlace) LeisureGrounds.Fitness(root, width, depth);
                     else
                     {

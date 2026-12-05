@@ -11,7 +11,7 @@ namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
-        private DistrictProgress _district = new DistrictProgress();
+        private DistrictProgress _district = new DistrictProgress { FogSeenTier = 0 };
         private IReadOnlyList<DistrictRoadGate> _districtRoadGates;
         private int _lastDistrictGate;
         private long _lastDistrictGateMinute = -100;
@@ -32,6 +32,9 @@ namespace PCShopSell.Core.Session
         public bool FirstChapterTrialCompleted => FirstChapterTrial && Flags.Contains(FirstChapterTrialCompletedFlag);
         public event Action CommunityUnlocked;
         public int DistrictAccessTier => FirstChapterTrial ? 0 : _district.UnlockedTier;
+        public int MapFogSeenTier => Math.Max(0, Math.Min(DistrictAccessTier, _district.FogSeenTier));
+        public void AcknowledgeMapFog(int tier = 3) =>
+            _district.FogSeenTier = Math.Max(MapFogSeenTier, Math.Min(tier, DistrictAccessTier));
         public DistrictProgress DistrictStoryState => _district.Copy();
         public static string DistrictName(int tier) => new[] { "旧塔", "桥东", "林荫里", "云庭" }[Math.Max(0,Math.Min(3,tier))];
         public int DistrictTierOf(Place place)
@@ -63,8 +66,9 @@ namespace PCShopSell.Core.Session
         }
 
         public bool DistrictRoadOpen(int tier) => !City.IsLakeCity || tier <= DistrictAccessTier;
-        public string DistrictAccessBlocker(Place place) => place != null && !DistrictRoadOpen(DistrictTierOf(place))
-            ? FirstChapterTrial ? "试玩版开放旧塔片区。" : $"{DistrictName(DistrictTierOf(place))}尚未开放。到「任务」查看主线引荐。" : null;
+        public string DistrictAccessBlocker(Place place) => place == null ? null : DistrictAccessBlocker(DistrictTierOf(place));
+        public string DistrictAccessBlocker(int tier) => !DistrictRoadOpen(tier)
+            ? FirstChapterTrial ? "试玩版开放旧塔片区。" : $"{DistrictName(tier)}尚未开放。到「任务」查看主线引荐。" : null;
         public bool TryDistrictRoadStop(MapPoint from, MapPoint to, out MapPoint stop, out int tier)
         {
             stop = to; tier = 0;
@@ -675,6 +679,10 @@ namespace PCShopSell.Core.Session
                 return;
             }
             _district.UnlockedTier=Math.Max(0,Math.Min(3,_district.UnlockedTier));
+            if (data.districtProgress == null || _district.Version < 2 || _district.FogSeenTier < 0)
+                _district.FogSeenTier = _district.UnlockedTier;
+            else _district.FogSeenTier = Math.Min(_district.FogSeenTier, _district.UnlockedTier);
+            _district.Version = 2;
             _district.Chapter=Math.Max(0,Math.Min(3,_district.Chapter));
             if(CurrentDistrictNode==null)
             {

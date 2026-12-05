@@ -87,7 +87,7 @@ namespace PCShopSell.Core.Session
 
     public sealed partial class GameSession
     {
-        public const int VenueSponsorFamiliarity = 30, VenueSponsorStockLimit = 30;
+        public const int VenueSponsorStockLimit = 30;
         private const string VenueSponsorPrefix = "venue-sponsor:";
         private readonly List<VenueSponsorship> _venueSponsorships = new();
         public IReadOnlyList<VenueSponsorship> VenueSponsorships => _venueSponsorships;
@@ -96,6 +96,26 @@ namespace PCShopSell.Core.Session
 
         public bool HasVenueSponsorship(Place venue) => VenueCommunityAt(venue) != null && !IsOwnedVenue(venue);
         public bool VenueSponsorGuest(CityPersonState person) => person?.ActivityId?.StartsWith(VenueSponsorPrefix, StringComparison.Ordinal) == true;
+
+        public int VenueSponsorFamiliarityRequired(Place venue) => !HasVenueSponsorship(venue) ? 0
+            : venue.SponsorFamiliarity > 0 ? venue.SponsorFamiliarity : 60 + 25 * DistrictTierOf(venue);
+
+        public int VenueSponsorDistrictFamiliarity(Place venue)
+        {
+            if (venue == null) return 0;
+            int district = DistrictTierOf(venue);
+            var assignments = Employees.ToLookup(row => row.Person.PersonId);
+            int total = 0;
+            foreach (var (personId, points) in _relations)
+            {
+                if (points < 1 || !Workshop.Usable(personId)) continue;
+                // New assignments can change before the city updates a person's displayed workplace.
+                var assignment = assignments[personId].FirstOrDefault();
+                var workplace = assignment != null ? assignment.Shop?.Place : StaffWorkplace(personId);
+                if (workplace != null && DistrictTierOf(workplace) == district) total += (int)Math.Floor(points);
+            }
+            return total;
+        }
 
         public CityPersonState VenueSponsorContact(Place venue)
         {
@@ -112,9 +132,9 @@ namespace PCShopSell.Core.Session
             var active = ActiveVenueCommunity(venue);
             if (active?.FeeCents > 0) return "这家场所还有一场赞助活动未结束。";
             if (active != null && Clock.Now.TotalMinutes >= active.Starts - 90) return "本场已开始集合，赞助截止。";
-            var contact = VenueSponsorContact(venue);
-            if (contact == null) return "现在没有工作人员可以办理。";
-            return Relation(contact.PersonId) < VenueSponsorFamiliarity ? "与当班联系人熟悉度达到 30 后可以办理。" : null;
+            if (VenueSponsorContact(venue) == null) return "现在没有工作人员可以办理。";
+            return VenueSponsorDistrictFamiliarity(venue) < VenueSponsorFamiliarityRequired(venue)
+                ? "与在本片区工作的人员来往，可提升累计熟悉度。" : null;
         }
 
         public VenueSponsorPlan PlanVenueSponsorship(Place venue, bool findGuests)

@@ -85,6 +85,7 @@ namespace PCShopSell.Core.Session
             e.ImpactDay = BrandDay;
             int reserved = e.Products.Sum(p => p.Reserved);
             e.Tier = QuarterlyExpoRules.Rate(e.Score, e.Trust, reserved == 0 ? 0 : e.Products.Sum(p => p.Sold) / (double)reserved);
+            AwardExpoFurniture(e);
             int level = (int)e.Tier;
             var publicity = QuarterlyExpoRules.PublicityReward(e.Booth, e.Tier);
             brand.Influence += publicity.BrandInfluence;

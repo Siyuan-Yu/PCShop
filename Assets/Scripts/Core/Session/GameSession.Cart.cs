@@ -280,7 +280,7 @@ namespace PCShopSell.Core.Session
         public bool CartAddFurniture(string id, string shopKind = null)
         {
             FurnitureDef d = FurnitureCatalog.Get(id);
-            if (d == null || d.Starter) return false;
+            if (d == null || d.Starter || d.Honor) return false;
             if (d.Id == HomeWorkbenchId)
             {
                 if (HomeWorkbenchPurchaseBlocker is string reason) return Fail(reason);
@@ -351,7 +351,14 @@ namespace PCShopSell.Core.Session
             bool needsTruck = CartTruckKg > 1e-9;
             int cars = needsTruck ? CarsForCart(dest, residence) : 0;
             (Money fee, int minutes) = needsTruck ? CourierQuoteTo(residence ?? dest?.Place ?? Home) : (Money.Zero, 0);
-            Money goods = CartGoods;
+            double research = CompanyProcurementFactor(dest);
+            bool BusinessGoods(CartLine line) => line.Key.StartsWith("part:", StringComparison.Ordinal)
+                || line.Key.StartsWith("wholesale:", StringComparison.Ordinal) || line.Key.StartsWith("expo:", StringComparison.Ordinal);
+            Money companyGoods = CompanyOfShop(dest) == null ? Money.Zero : _cart.Where(BusinessGoods)
+                .Aggregate(Money.Zero, (sum, line) => sum + line.UnitPrice().Scale(line.ByTruck).Scale(research));
+            Money originalCompanyGoods = CompanyOfShop(dest) == null ? Money.Zero : _cart.Where(BusinessGoods)
+                .Aggregate(Money.Zero, (sum, line) => sum + line.UnitPrice().Scale(line.ByTruck));
+            Money goods = CartGoods - originalCompanyGoods + companyGoods;
             return (dest, cars, goods, fee, minutes, Blocker(), residence);
 
             string Blocker()
@@ -364,7 +371,8 @@ namespace PCShopSell.Core.Session
                 if (bagKg > free + 1e-9)
                     return $"背包放不下：拖进背包的有 {bagKg:0.##} 千克，{CurrentVehicle.Name}还能背 {free:0.##} 千克。拖一些回去叫车";
                 if (cars < 0) return $"有一件超过一辆面包车能装的 {CourierCapacityKg:0} 千克";
-                Money due = goods + fee * cars;
+                if (companyGoods > Money.Zero && ShopAvailableCash(dest) < companyGoods) return "公司周转金不足";
+                Money due = goods - companyGoods + fee * cars;
                 return Ledger.Balance < due ? $"一共要 {due}，钱不够" : null;
             }
         }

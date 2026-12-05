@@ -153,7 +153,7 @@ namespace PCShopSell.Game.UI
             else if(wholesale)
             {
                 var products = Gifts.Available.Where(g => S.CityRetailGoodsAvailable(source, g));
-                if (farm) products = products.OrderBy(g => RetailProducts.IsDrink(g.Id));
+                if (farm) products = products.OrderBy(g => RetailProducts.IsDrink(g.Id) ? 0 : GameSession.IsFarmFishWholesale(source, g.Id) ? 2 : 1);
                 foreach (var product in products)
                 {
                     var item=product;string key="wholesale:"+item.Id;
@@ -334,8 +334,7 @@ namespace PCShopSell.Game.UI
                     if (farm) price += item.Key switch
                     {
                         "wholesale:produce:rice" => "/袋",
-                        "wholesale:" + Gifts.Drink => "/箱",
-                        "wholesale:" + Gifts.Soda => "/瓶",
+                        "wholesale:" + Gifts.Soda or "wholesale:" + Gifts.Beer => "/瓶",
                         _ when item.Group == "鱼类" => "/条",
                         _ => "/份"
                     };

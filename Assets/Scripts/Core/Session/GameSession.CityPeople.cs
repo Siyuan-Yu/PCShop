@@ -53,6 +53,14 @@ namespace PCShopSell.Core.Session
 
         private static (int Intelligence, int Charm, int Dexterity, int Stamina) BaseCityPersonAttributes(string id)
         {
+            // 剧情应聘者保留固定的能力特点。
+            switch (id)
+            {
+                case "life_ming": return (76, 75, 61, 52);
+                case "life_ning": return (67, 25, 40, 65);
+                case "life_qiao": return (79, 49, 19, 73);
+            }
+
             // Named residents need repeatable attributes without advancing the simulation RNG.
             int Score(string attribute, int min, uint range)
             {
@@ -657,6 +665,7 @@ namespace PCShopSell.Core.Session
 
         private string CityOutingDestination(CityPersonState person, bool employed, bool working, long now)
         {
+            if (!working && BarInviterOuting(person, now) is string invitation) return invitation;
             int minute = Clock.MinuteOfDay;
             var resident = Residents.Get(person.PersonId);
             int outingEnd = -1;

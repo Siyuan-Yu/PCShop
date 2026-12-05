@@ -93,7 +93,7 @@ namespace PCShopSell.Game
         {
             if (!Placing || Session.FurnitureToPlace(_placeShop, id) <= 0) return;
             CancelGhost();
-            _placeId = id;
+            _placeId = FurnitureCatalog.Canonical(id);
             _placeIndex = -1;
             _placeRot = 0;
             MakeGhost();
@@ -111,7 +111,7 @@ namespace PCShopSell.Game
         public void RotateGhost()
         {
             if (!Placing || _placeId == null) return;
-            FurnitureDef def = FurnitureCatalog.Get(_placeId);
+            FurnitureDef def = FurnitureCatalog.GetPlaced(_placeId);
             _placeRot = def.Slot == FurnitureSlot.Wall ? (_placeRot == 0 ? 1 : 0) : (_placeRot + 1) & 3;
             _placeWallManuallySelected = def.Slot == FurnitureSlot.Wall;
             SoundFx.Play(Sfx.FurnitureRotate);
@@ -145,7 +145,7 @@ namespace PCShopSell.Game
         private bool TryConfirmHomeFurniturePlacement()
         {
             if (!HasHomePlacementTarget || !AtPlacementResidence || _placeId == null) return false;
-            var def = FurnitureCatalog.Get(_placeId);
+            var def = FurnitureCatalog.GetPlaced(_placeId);
             UpdatePlacementGhost(def, _homePlacementPoint.Value);
             if (_ghostValid && ConfirmPlace(def, _ghostAt)) return true;
             Ui.RefreshPlacementPanel();
@@ -164,7 +164,7 @@ namespace PCShopSell.Game
 
         private void MakeGhost()
         {
-            FurnitureDef def = FurnitureCatalog.Get(_placeId);
+            FurnitureDef def = FurnitureCatalog.GetPlaced(_placeId);
             if (def == null) return;
             Transform parent = _placeShop ? Interior.Root : ActiveResidence.Root;
             string shelfKind = _placeIndex >= 0 ? PlaceLayout[_placeIndex].Item : null;
@@ -312,7 +312,7 @@ namespace PCShopSell.Game
             bool valid = true;
             if (_placeId != null && _ghost != null && _ghost.activeSelf && _ghostAt != null)
             {
-                FurnitureDef def = FurnitureCatalog.Get(_placeId);
+                FurnitureDef def = FurnitureCatalog.GetPlaced(_placeId);
                 foot = EditRect(room, def, _ghostAt);
                 if (def.Slot != FurnitureSlot.Wall) rotation = _ghostAt.Rot;
                 valid = PlaceError == null;
@@ -365,7 +365,7 @@ namespace PCShopSell.Game
                 return;
             }
 
-            FurnitureDef def = FurnitureCatalog.Get(_placeId);
+            FurnitureDef def = FurnitureCatalog.GetPlaced(_placeId);
             if (Input.GetMouseButtonDown(1) && !GameUi.PointerOverUi)
             {
                 CancelPlacementSelection();

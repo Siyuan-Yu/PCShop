@@ -1,0 +1,412 @@
+using System;
+using System.Linq;
+using PCShopSell.Core.Common;
+using PCShopSell.Core.Session;
+using PCShopSell.Game.Runtime;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace PCShopSell.Game.UI
+{
+    public sealed partial class GameUi
+    {
+        private static readonly Color[] BudgetColors = {
+            new Color32(100, 132, 87, 255), new Color32(83, 129, 157, 255),
+            new Color32(194, 139, 57, 255), new Color32(159, 89, 65, 255)
+        };
+        private bool _companyWatchingExpanded, _companyPageMotion, _companyRosterOpen;
+        private UiReveal _companyReveal;
+        private RectTransform _companyWindowContent;
+
+        private void FinishCompanyMotion()
+        {
+            _companyReveal?.FinishAll();
+            _companyReveal = null;
+        }
+
+        private void PlayCompanyMotion(UiReveal motion)
+        {
+            FinishCompanyMotion();
+            _companyReveal = motion;
+            PlayUiReveal(motion);
+        }
+
+        private void BuildCompanyOperationsWorkspace(Window window, bool firstOpen)
+        {
+            FinishCompanyMotion();
+            _companyWindowContent = window.Content;
+            var companies = S.GovernanceCompanies.Where(g =>
+                (S.CompanyRecordFor(g.Ticker) != null && !S.StockRetired(g.Ticker) && S.CompanyRoleOf(g) == CompanyRole.Controller)
+                || S.CompanyGovernanceUnlocked && S.CompanyHasPublicShares(g)).ToArray();
+            var owned = companies.Where(g => S.CompanyRoleOf(g) == CompanyRole.Controller)
+                .OrderByDescending(g => S.CompanyOperationsTodos(g).Length).ThenBy(g => LocalizedGovernanceName(g.Ticker)).ToArray();
+            var held = companies.Except(owned).Where(g => S.CompanyRoleOf(g) != CompanyRole.None)
+                .OrderByDescending(g => S.CompanyOperationsTodos(g).Length).ThenByDescending(g => S.ShareholderRatio(g, GameSession.PlayerShareholderId)).ToArray();
+            var watched = companies.Except(owned).Except(held).OrderByDescending(g => S.StockWatched(g.Ticker))
+                .ThenBy(g => LocalizedGovernanceName(g.Ticker)).ToArray();
+            var current = companies.FirstOrDefault(g => g.Ticker == _governanceTicker)
+                ?? owned.FirstOrDefault() ?? held.FirstOrDefault() ?? watched.FirstOrDefault();
+            _governanceTicker = current?.Ticker;
+            if (firstOpen && watched.Contains(current)) _companyWatchingExpanded = true;
+
+            var layout = Ui.Rect(window.Content, "CompanyWorkspace").Fill(12);
+            layout.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var listCard = CompanyCard(layout, null);
+            listCard.Anchor(0, 0, 0, 1, 0, 0, -238, 0);
+            var list = PhoneFlexibleScroll(listCard, "CompanyIdentityGroups");
+            var right = Ui.Rect(layout, "CompanyRight");
+            right.Anchor(0, 0, 1, 1, 250, 0, 0, 0);
+            Ui.VList(right, 10, 0);
+            void Select(CompanyGovernance entry)
+            {
+                if (entry == current) return;
+                CloseDepartmentPopover();
+                _governanceTicker = entry.Ticker;
+                _governanceInvestor = null;
+                _companyPerson = _companyUnit = null;
+                SelectCompanyPage(window, 0);
+            }
+            void Entries(CompanyGovernance[] group, CompanyRole role)
+            {
+                foreach (var entry in group)
+                {
+                    var todos = S.CompanyOperationsTodos(entry);
+                    var button = Ui.Size(Ui.Button(list, "", () => Select(entry), 16, Ui.SelectedButton(entry == current)), -1, 46);
+                    var strip = Ui.Row(button.transform, 40, 5).Fill(6);
+                    var title = Ui.Size(Ui.Label(strip, LocalizedGovernanceName(entry.Ticker), 17), 0, 36, 1);
+                    title.resizeTextForBestFit = true;
+                    title.resizeTextMinSize = 13;
+                    title.resizeTextMaxSize = 17;
+                    string suffix = role == CompanyRole.Controller ? "●" : role == CompanyRole.None
+                        ? S.CityInvestmentPrice(entry.Ticker).ToString() : S.ShareholderRatio(entry, GameSession.PlayerShareholderId).ToString("P2");
+                    Ui.Size(Ui.Label(strip, suffix, 14, TextAnchor.MiddleRight, entry.Trust >= 60 ? Ui.Good : Ui.Warn), 56, 36);
+                    if (todos.Length == 0) continue;
+                    var badge = Ui.Size(Ui.Label(strip, todos.Length.ToString(), 15, TextAnchor.MiddleCenter, Ui.Warn), 19, 34);
+                    badge.fontStyle = FontStyle.Bold;
+                    button.Tip(string.Join(" / ", todos.Select(t => GameText.Translate(t.Label))));
+                }
+            }
+            Line(list, GameText.Translate("我经营的"), 17, Ui.Accent);
+            Entries(owned, CompanyRole.Controller);
+            if (owned.Length == 0) Line(list, GameText.Translate("暂无"), 14, Ui.Dim);
+            Line(list, GameText.Translate("我持股的"), 17, Ui.Accent);
+            Entries(held, CompanyRole.Shareholder);
+            if (held.Length == 0) Line(list, GameText.Translate("暂无"), 14, Ui.Dim);
+            CompanyButton(list, _companyWatchingExpanded ? "关注中 ▾" : "关注中 ▸", () =>
+            {
+                _companyWatchingExpanded = !_companyWatchingExpanded;
+                window.Rebuild();
+            });
+            if (_companyWatchingExpanded) Entries(watched, CompanyRole.None);
+            if (current == null)
+            {
+                var empty = CompanyCard(right, "暂无公司");
+                Line(empty, GameText.Translate("到青湾企业服务中心办理公司登记。"), 17);
+                CompanyCenterLink(empty, primary: true);
+                if (S.CompanyGovernanceGate != null) Line(empty, GameText.Translate(S.CompanyGovernanceGate), 15, Ui.Dim);
+                return;
+            }
+
+            var identity = S.CompanyRoleOf(current);
+            var reveal = firstOpen || _companyPageMotion ? NewUiReveal() : null;
+            _companyPageMotion = false;
+            if (firstOpen) reveal?.Fade(layout, 0, .20f, .34f);
+            var header = Ui.Row(right, 38, 10);
+            Line(header, LocalizedGovernanceName(current.Ticker), 27, Ui.Accent);
+            string identityLabel = identity == CompanyRole.Controller ? S.CompanyHasPublicShares(current)
+                ? GameText.Format("控股 {0:P0}", S.ShareholderRatio(current, GameSession.PlayerShareholderId))
+                : GameText.Translate("独资经营")
+                : GameText.Translate(identity == CompanyRole.Director ? "董事" : identity == CompanyRole.Shareholder ? "股东" : "未持股");
+            DialoguePill(header, identityLabel, 16, Ui.SelectionSurface, Ui.Accent);
+            if (identity is CompanyRole.Controller or CompanyRole.Director)
+            {
+                if (identity == CompanyRole.Director && _governancePage == 1) _governancePage = 0;
+                if (_governancePage != 1) BuildCompanyKpis(right, window, current, firstOpen ? reveal : null);
+                var tabs = Ui.Row(right, 39, 6);
+                foreach (int tab in identity == CompanyRole.Controller ? new[] { 0, 1, 2, 3 } : new[] { 0, 2, 3 })
+                {
+                    string label = tab == 0 && identity == CompanyRole.Director ? "概览" : new[] { "经营", "人事", "大会", "股权" }[tab];
+                    Ui.Tab(tabs, GameText.Translate(label), () => SelectCompanyPage(window, tab), _governancePage == tab, 225).name = "GovernanceTab_" + tab;
+                }
+            }
+            var shell = Ui.Size(Ui.Rect(right, "CompanyPageShell"), -1, -1, 1);
+            shell.GetComponent<LayoutElement>().flexibleHeight = 1;
+            var page = Ui.Rect(shell, "CompanyPage").Fill();
+            Ui.VList(page, 8, 0);
+            reveal?.Fade(page, 0, firstOpen ? .20f : .12f);
+            if (firstOpen) reveal?.Slide(page, 0, new Vector2(0, -8));
+            if (identity is CompanyRole.None or CompanyRole.Shareholder)
+            {
+                if (_governancePage == 2 && S.ShareholderRatio(current, GameSession.PlayerShareholderId) >= .01)
+                {
+                    CompanyButton(page, "返回持股页", () => SelectCompanyPage(window, 0));
+                    BuildCompanyMeetingPage(page, window, current);
+                }
+                else BuildHolderLadder(page, window, current, reveal);
+            }
+            else if (_governancePage == 1) BuildCompanyBuilding(page, window, current, reveal);
+            else if (_governancePage == 2) BuildCompanyMeetingPage(page, window, current);
+            else if (_governancePage == 3) BuildCompanyEquityPage(page, window, current);
+            else if (identity == CompanyRole.Director) BuildHolderLadder(page, window, current, reveal);
+            else BuildControllerDashboard(page, window, current);
+            PlayCompanyMotion(reveal);
+            ArmCompanyMotionSkip(layout);
+        }
+
+        private void SelectCompanyPage(Window window, int page)
+        {
+            CloseDepartmentPopover();
+            _governancePage = page;
+            _companyPageMotion = true;
+            _companyRosterOpen = false;
+            window.Rebuild();
+        }
+
+        private void ArmCompanyMotionSkip(Transform root)
+        {
+            foreach (var button in root.GetComponentsInChildren<Button>())
+            {
+                var handler = button.GetComponent<CompanyMotionClick>() ?? button.gameObject.AddComponent<CompanyMotionClick>();
+                handler.Skip = FinishCompanyMotion;
+            }
+        }
+
+        private void BuildCompanyKpis(Transform parent, Window window, CompanyGovernance g, UiReveal reveal)
+        {
+            var row = Ui.Row(parent, 96, 7);
+            var current = S.CompanyCurrentMonth(g);
+            (string Label, long Value, Func<CompanyMonthReport, long> Select)[] stats = {
+                ("本月营收", current.Revenue, x => x.Revenue), ("本月利润", current.Profit, x => x.Profit),
+                ("公司现金", S.GovernanceCash(g).Cents, x => x.Cash), ("公司信任", g.Trust, x => x.Trust),
+                ("估值", S.CompanyMarketValue(g), x => x.Valuation)
+            };
+            for (int i = 0; i < stats.Length; i++)
+            {
+                var kpi = stats[i];
+                bool trust = i == 3;
+                string Display(double value) => trust ? value.ToString("0") : Money.FromCents((long)value).ToString();
+                var button = Ui.Size(Ui.Button(row, "", () => OpenCompanyMonthlyReport(g, window), 17, Ui.ButtonBg), 0, 96, 1);
+                button.Tip(GameText.Translate(trust ? "公司信任影响股东倾向和股价预期" : "查看月报与流水"));
+                var inside = Ui.Rect(button.transform, "CompanyKpi").Fill(8);
+                Ui.VList(inside, 0, 0);
+                Ui.Size(Ui.Label(inside, GameText.Translate(kpi.Label), 16), -1, 21);
+                var number = Ui.Size(Ui.Label(inside, Display(kpi.Value), 19, color: Ui.Accent), -1, 25);
+                number.fontStyle = FontStyle.Bold;
+                number.resizeTextForBestFit = true;
+                number.resizeTextMinSize = 13;
+                number.resizeTextMaxSize = 19;
+                reveal?.CountNumber(number, 0, kpi.Value, Display, i * .04f);
+                var points = g.MonthlyHistory.Select(x => new StockQuote { Minute = x.Month, PriceCents = kpi.Select(x) })
+                    .Append(new StockQuote { Minute = S.Clock.Today.TotalDays / 30, PriceCents = kpi.Value }).ToArray();
+                var chart = Ui.Size(Ui.Rect(inside, "CompanyHistory"), -1, 28);
+                var graph = chart.gameObject.AddComponent<StockPriceGraphic>();
+                graph.raycastTarget = false;
+                graph.InitializeCompact(points);
+            }
+        }
+
+        private void BuildControllerDashboard(Transform parent, Window window, CompanyGovernance g)
+        {
+            var split = Ui.Row(parent, -1, 12);
+            split.GetComponent<LayoutElement>().flexibleHeight = 1;
+            var main = Ui.Rect(split, "BudgetAndDraw");
+            Ui.Size(main, 0, -1, 1.28f);
+            Ui.VList(main, 10, 0);
+            Button budgetTodo = null;
+            BuildCompanyBudgetCard(main, g, () =>
+            {
+                if (budgetTodo != null) budgetTodo.gameObject.SetActive(false);
+            });
+            BuildCompanyDrawCard(main, g);
+            var todos = CompanyCard(split, "待办", 1);
+            var items = S.CompanyOperationsTodos(g);
+            foreach (var todo in items)
+            {
+                string copy = todo.Label == "年度大会提醒" ? GameText.Format("年度大会 · {0}", S.NextCompanyAnnualMeeting(g)) : todo.Label;
+                var action = CompanyButton(todos, copy, () => SelectCompanyPage(window, todo.Page));
+                if (todo.Label == "预算分配待确认") budgetTodo = action;
+            }
+            if (items.Length == 0) Line(todos, GameText.Translate("暂无待处理事项"), 16, Ui.Dim);
+            if (g.MonthlyReport != null) CompanyButton(todos, "查看上月月报", () => OpenCompanyMonthlyReport(g, window));
+            CompanyButton(todos, "投入周转金", () => OpenCompanyNumber("投入周转金", "金额（元）", "从个人现金转入公司。",
+                10000, value => S.FundCompanyOperations(g, value), window), S.CompanyOperationBlocker(g));
+            if (S.CompanyRecordFor(g.Ticker) is CompanyRecord record)
+            {
+                if (!S.CompanyHasPublicShares(g)) CompanyCenterLink(todos);
+                if (CompanyOffices().FirstOrDefault() is { } office)
+                    BuildOfficeGoButton(todos, office, record.BrandId);
+            }
+        }
+
+        private void BuildCompanyBudgetCard(Transform parent, CompanyGovernance g, Action confirmed)
+        {
+            var card = CompanyCard(parent, "预算分配");
+            int[] draft = g.Budget;
+            int[] dragStart = null;
+            var sliders = new Slider[4];
+            var labels = new Text[4];
+            var segments = new Image[4];
+            Text liveNote = null;
+            Button confirm = null;
+            var names = new[] { "营销", "研发", "储备", S.CompanyHasPublicShares(g) ? "分红" : "留给自己" };
+            var hints = new[] { "增加品牌力", "增加研发力", "留作公司周转金", S.CompanyHasPublicShares(g) ? "季度末派给股东" : "月结后转入个人现金" };
+            for (int i = 0; i < sliders.Length; i++)
+            {
+                int index = i;
+                var row = Ui.Row(card, 34, 8);
+                Ui.Size(Ui.Label(row, GameText.Translate(names[i]), 17), 96, 32).Tip(GameText.Translate(hints[i]));
+                var slider = Ui.Size(Ui.Slider<CompanyBudgetSlider>(row, 0, 100, draft[i], v =>
+                {
+                    FinishCompanyMotion();
+                    draft = GameSession.RedistributeCompanyBudget(dragStart ?? draft, index, Mathf.RoundToInt(v));
+                    if (!ConfirmBudget()) return;
+                    UpdateBudget(index);
+                }, wholeNumbers: true), 0, 31, 1);
+                sliders[i] = slider;
+                slider.interactable = S.CompanyOperationBlocker(g) == null;
+                slider.BeginChange = () => dragStart = draft;
+                slider.EndChange = () =>
+                {
+                    dragStart = null;
+                    FinishCompanyMotion();
+                    var release = NewUiReveal();
+                    if (release == null) return;
+                    release.Emphasize(segments[0].transform.parent, 0);
+                    PlayCompanyMotion(release);
+                };
+                labels[i] = Ui.Size(Ui.Label(row, draft[i] + "%", 17, TextAnchor.MiddleRight), 49, 31);
+            }
+            var track = Ui.Size(Ui.Panel(card, "CompanyBudgetTotal", Ui.PanelBg), -1, 18).rectTransform;
+            for (int i = 0; i < 4; i++) segments[i] = Ui.Panel(track, "Budget_" + names[i], BudgetColors[i]);
+            var summary = Ui.Row(card, 29, 8);
+            Ui.Size(Ui.Label(summary, GameText.Translate("合计 100%"), 17), 130, 29);
+            liveNote = Ui.Size(Ui.Label(summary, GameText.Translate(g.BudgetConfirmed ? "下个月结算起生效" : "调整后自动保存"), 15,
+                TextAnchor.MiddleRight, Ui.Dim), 0, 29, 1);
+            if (!g.BudgetConfirmed)
+                confirm = Ui.Size(Ui.Button(summary, GameText.Translate("确认分配"), () => ConfirmBudget(), 15,
+                    Ui.ButtonSecondary, S.CompanyOperationBlocker(g) == null), 100, 29);
+            Line(card, GameText.Format("品牌力 {0:0.#} · 研发力 {1:0.#}", g.BrandPower, g.ResearchPower), 15, Ui.Dim);
+            UpdateBudget(-1);
+
+            bool ConfirmBudget()
+            {
+                if (!S.SetCompanyBudget(g.Ticker, draft[0], draft[1], draft[2], draft[3])) return false;
+                liveNote.text = GameText.Translate("下个月结算起生效");
+                if (confirm != null) confirm.gameObject.SetActive(false);
+                confirmed();
+                return true;
+            }
+
+            void UpdateBudget(int active)
+            {
+                float left = 0;
+                var motion = active >= 0 ? NewUiReveal() : null;
+                for (int i = 0; i < 4; i++)
+                {
+                    var slider = sliders[i];
+                    float from = slider.value;
+                    int value = draft[i];
+                    if (motion != null && i != active)
+                        motion.Add(slider.transform, 0, .15f, p => slider.SetValueWithoutNotify(Mathf.Lerp(from, value, p)));
+                    else slider.SetValueWithoutNotify(value);
+                    labels[i].text = value + "%";
+                    var bar = segments[i].rectTransform;
+                    float newLeft = left, newRight = left + value / 100f;
+                    Vector2 fromMin = bar.anchorMin, fromMax = bar.anchorMax;
+                    void Place(float p)
+                    {
+                        bar.anchorMin = new Vector2(Mathf.Lerp(fromMin.x, newLeft, p), 0);
+                        bar.anchorMax = new Vector2(Mathf.Lerp(fromMax.x, newRight, p), 1);
+                        bar.offsetMin = bar.offsetMax = Vector2.zero;
+                    }
+                    if (motion == null) Place(1);
+                    else motion.Add(bar, 0, .15f, Place);
+                    left = newRight;
+                }
+                if (motion != null) PlayCompanyMotion(motion);
+            }
+        }
+
+        private void BuildCompanyDrawCard(Transform parent, CompanyGovernance g)
+        {
+            var card = CompanyCard(parent, "月度抽成");
+            var rates = Ui.Row(card, 36, 6);
+            var values = GameSession.CompanyDrawRates;
+            var choices = new Button[values.Length];
+            var markerTrack = Ui.Size(Ui.Panel(card, "DrawTrack", Ui.PanelBg), -1, 6).rectTransform;
+            var marker = Ui.Panel(markerTrack, "DrawMarker", Ui.Accent);
+            var amount = Ui.Size(Ui.Label(card, "", 18), -1, 28);
+            var limit = Ui.Size(Ui.Label(card, "", 15, color: Ui.Dim), -1, 26);
+            long revenue = g.MonthlyReport?.Revenue ?? 0;
+            long estimate = S.PreviewCompanyDraw(g, revenue, g.DrawPercent);
+            for (int i = 0; i < values.Length; i++)
+            {
+                int index = i;
+                choices[i] = Ui.Size(Ui.Button(rates, values[i] + "%", () =>
+                {
+                    if (S.SetCompanyDraw(g.Ticker, values[index])) UpdateDraw(true);
+                }, 17, Ui.ButtonBg, S.CompanyOperationBlocker(g) == null), 0, 36, 1);
+            }
+            UpdateDraw(false);
+
+            void UpdateDraw(bool animate)
+            {
+                int selected = Array.IndexOf(values, g.DrawPercent);
+                for (int i = 0; i < choices.Length; i++)
+                {
+                    choices[i].GetComponent<Image>().color = i == selected ? Ui.SelectionSurface : Ui.ButtonBg;
+                    Ui.UseCaptionInk(choices[i], i == selected ? Ui.Accent : Ui.TextColor);
+                }
+                float start = marker.rectTransform.anchorMin.x, position = (selected + .5f) / values.Length;
+                void Move(float p)
+                {
+                    float x = Mathf.Lerp(start, position, p);
+                    marker.rectTransform.anchorMin = new Vector2(x, 0);
+                    marker.rectTransform.anchorMax = new Vector2(x, 1);
+                    marker.rectTransform.sizeDelta = new Vector2(16, 0);
+                    marker.rectTransform.anchoredPosition = Vector2.zero;
+                }
+                string Display(double cents) => GameText.Format("按上月营收预计到手 {0}", Money.FromCents((long)cents));
+                long after = S.PreviewCompanyDraw(g, revenue, g.DrawPercent);
+                var motion = animate ? NewUiReveal() : null;
+                int penalty = GameSession.CompanyDrawTrustPenalty(g.DrawPercent);
+                if (motion != null)
+                {
+                    motion.Add(marker.transform, 0, .15f, Move);
+                    motion.CountNumber(amount, estimate, after, Display, 0, .30f);
+                    motion.Lerp(marker, penalty >= 8 ? Ui.Warn : penalty >= 3 ? new Color32(221, 170, 62, 255) : Ui.Accent);
+                    PlayCompanyMotion(motion);
+                }
+                else { Move(1); amount.text = Display(after); }
+                limit.text = penalty > 0 ? GameText.Format("公司信任目标 −{0} · 保留 7 天周转金", penalty)
+                    : GameText.Translate("每月 1 日到账 · 保留 7 天周转金");
+                limit.color = penalty >= 3 ? Ui.Warn : Ui.Dim;
+                estimate = after;
+            }
+        }
+    }
+
+    internal sealed class CompanyBudgetSlider : Slider
+    {
+        internal Action BeginChange, EndChange;
+
+        public override void OnPointerDown(PointerEventData eventData)
+        {
+            if (IsInteractable() && eventData.button == PointerEventData.InputButton.Left) BeginChange?.Invoke();
+            base.OnPointerDown(eventData);
+        }
+
+        public override void OnPointerUp(PointerEventData eventData)
+        {
+            base.OnPointerUp(eventData);
+            if (IsInteractable() && eventData.button == PointerEventData.InputButton.Left) EndChange?.Invoke();
+        }
+    }
+
+    internal sealed class CompanyMotionClick : MonoBehaviour, IPointerDownHandler
+    {
+        internal Action Skip;
+        public void OnPointerDown(PointerEventData eventData) => Skip?.Invoke();
+    }
+}

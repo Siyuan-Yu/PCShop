@@ -13,26 +13,24 @@ namespace PCShopSell.Game.Runtime
 
         internal static void Refrigerator(Transform root, FurnitureDef def, bool pick)
         {
-            bool compact = def.Id == FurnitureCatalog.FridgeSmall;
-            float w = (float)def.Width, d = (float)def.Depth, height = compact ? 1.15f : 1.8f;
-            var enamel = Mats.Lit(ArtDirection.Hex(compact ? "E5DFD0" : "C7C7C3"), .16f);
-            var door = Mats.Lit(ArtDirection.Hex(compact ? "F0E9DB" : "DDDCD7"), .19f);
+            float w = (float)def.Width, d = (float)def.Depth, height = 1.8f;
+            var enamel = Mats.Lit(ArtDirection.Hex("C7C7C3"), .16f);
+            var door = Mats.Lit(ArtDirection.Hex("DDDCD7"), .19f);
             var rubber = Mats.Lit(ArtDirection.Hex("5A5650"), .09f);
             var handle = Mats.Lit(ArtDirection.Hex("686762"), .19f);
             Box(root,"FridgeBody",new Vector3(0,height*.51f,.012f),new Vector3(w,height*.96f,d-.024f),enamel,pick);
             Box(root,"FridgeBase",new Vector3(0,.024f,0),new Vector3(w-.041f,.047f,d-.04f),rubber);
-            float lower = compact ? height - .054f : height * .60f;
+            float lower = height * .60f;
             DrawDoor(.04f, lower, 0);
-            if (!compact) DrawDoor(lower+.016f, height-.020f, 1);
-            if (!compact)
-                Box(root,"FridgeBadge",new Vector3(w*.255f,height-.117f,-d/2-.020f),new Vector3(.091f,.013f,.005f),handle);
+            DrawDoor(lower+.016f, height-.020f, 1);
+            Box(root,"FridgeBadge",new Vector3(w*.255f,height-.117f,-d/2-.020f),new Vector3(.091f,.013f,.005f),handle);
 
             void DrawDoor(float start, float top, int index)
             {
                 float mid=(start+top)*.5f;
                 Box(root,"FridgeGasket_"+index,new Vector3(0,mid,-d/2+.009f),new Vector3(w-.028f,top-start,.021f),rubber);
                 Box(root,"FridgeDoor_0_"+index,new Vector3(0,mid,-d/2-.004f),new Vector3(w-.012f,top-start-.005f,.031f),door);
-                float x = -w * .31f, z = -d/2 - .041f, half = compact ? .138f : index == 0 ? .143f : .102f;
+                float x = -w * .31f, z = -d/2 - .041f, half = index == 0 ? .143f : .102f;
                 Tube(root,"FridgeHandle_0_"+index,new Vector3(x,mid-half,z),new Vector3(x,mid+half,z),.019f,handle);
                 foreach (int end in new[] { -1, 1 })
                     Tube(root,"HandleMount", new Vector3(x,mid+end*half,-d/2-.018f),

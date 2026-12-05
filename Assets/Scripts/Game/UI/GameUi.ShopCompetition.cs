@@ -15,21 +15,8 @@ namespace PCShopSell.Game.UI
         private string CompetitionPreviewKind(Place place) => S.ShopAt(place)?.RetailKind
             ?? (S.IsPendingShop(place) ? S.PendingRetailKind : _competitionPreviewKind);
 
-        private void ChooseCompetitionKind()
+        private string CompetitionSummary(Place place, string kind)
         {
-            OpenWindow("商圈试算店型", 620, 600, w =>
-            {
-                foreach (string id in RetailShopTypes.All)
-                {
-                    string kind = id;
-                    Ui.Size(Ui.Button(w.Content, GameText.Translate(RetailShopTypes.Name(kind)), () => { _competitionPreviewKind = kind; w.Close(); RebuildWindows(); }, 18), -1, 42);
-                }
-            });
-        }
-
-        private string CompetitionSummary(Place place)
-        {
-            string kind = CompetitionPreviewKind(place);
             int count = S.ShopCompetitionCount(place, kind);
             return GameText.Format("{0:0}米内同类自营店 {1} 家（含本店） · 客流保留 1/{1}\n分流后预计每日入店约 {2:N0} 人",
                 GameSession.ShopCompetitionRadiusMeters,count,S.ExpectedDailyShopEntrants(place,kind));
@@ -58,44 +45,97 @@ namespace PCShopSell.Game.UI
             ring.gameObject.AddComponent<CompetitionRangeGraphic>().Initialize(points);
         }
 
-        public void OpenShopCompetition(Place place) => OpenShopCompetition(place, agencyDetails: false);
+        public void OpenShopCompetition(Place place) => OpenShopCompetition(place, null);
 
-        private void OpenShopCompetition(Place place, bool agencyDetails)
+        private void OpenShopCompetition(Place place, Window agency)
         {
-            OpenWindow(GameText.Format("店铺商圈 · {0}",LocalizedPlaceTitle(place.Id)), 1180, 880, w =>
+            const int mapWidth = 660, mapHeight = 442, mapPadding = 12;
+            const int bodyHeight = mapHeight + mapPadding * 2;
+            bool previewChanged = false;
+            OpenWindow(GameText.Format("店铺商圈 · {0}", LocalizedPlaceTitle(place.Id)), 1180, bodyHeight + 80, w =>
             {
-                Para(w.Content, CompetitionSummary(place), 19, Ui.Accent).name = "ShopCompetitionSummary";
-                if (agencyDetails) BuildAgencyShopNotes(w.Content, place);
-                if (!S.IsMyShop(place) && !S.IsPendingShop(place)) Ui.Size(Ui.Button(w.Content,GameText.Format("试算店型：{0} · 点击更换",
-                    GameText.Translate(RetailShopTypes.Name(CompetitionPreviewKind(place)))), ChooseCompetitionKind, 17), -1, 36);
-                HelpLink(w.Content,"商圈规则","橙圈半径40米，每店统计自己圈内的同类自营店，含本店共N家时客流保留1/N。不同店型、空铺、待交付店不计入；临时关门仍计入，退租或转型后重算。整日预估会随营业时间、知名度、品牌口碑、街道人流和同类店数量变化。");
-                var others = S.NearbyCompetingShops(place, CompetitionPreviewKind(place));
-                Para(w.Content, others.Count == 0 ? GameText.Translate("圈内暂无其他同类自营店。")
-                    : GameText.Format("圈内同类店：{0}",string.Join(GameText.Translate("、"), others.Select(shop=>S.ShopTitle(shop,GameText.Render)))), 16);
+                var columns = Ui.Row(w.Content, bodyHeight, 12);
+                System.Action refreshMap = null;
                 if (_ctrl.World != null)
                 {
-                    var holder = Ui.Rect(w.Content, "CompetitionStreetFrame"); Ui.Size(holder, -1, 560);
-                    var raw = Ui.Rect(holder, "CompetitionStreetViewport");
-                    raw.anchorMin = raw.anchorMax = raw.pivot = new Vector2(.5f, 1);
-                    raw.sizeDelta = new Vector2(1120, 560);
-                    raw.gameObject.AddComponent<RawImage>(); raw.gameObject.AddComponent<RectMask2D>();
-                    var view = raw.gameObject.AddComponent<AgencyStreetMap>();
-                    var state = new AgencyStreetMap.ViewState();
-                    var center = S.DoorOf(place); double range = S.ShopCompetitionRadiusWorld * 1.6;
-                    var units = S.City.Places.Where(p =>
-                    {
-                        if (agencyDetails && !S.AgencyServes(S.CurrentPlace, p)) return false;
-                        var d = S.DoorOf(p);
-                        return System.Math.Abs(d.X - center.X) <= range && System.Math.Abs(d.Y - center.Y) <= range;
-                    }).ToArray();
-                    view.Initialize(_ctrl, state, units, 1120, 560);
-                    view.FrameArea(new Vector3((float)center.X, .2f, (float)center.Y), (float)S.ShopCompetitionRadiusWorld);
-                    var overlay = Ui.Rect(raw, "CompetitionAnnotations").Fill();
-                    view.Changed = () => { Ui.Clear(overlay); AddCompetitionRing(overlay, view, place); AddCompetitionMarkers(overlay, view, place); };
-                    view.Changed();
+                    var holder = Ui.Size(Ui.FlatPanel(columns, "CompetitionStreetFrame", Ui.FlatBand),
+                        mapWidth + mapPadding * 2, bodyHeight).rectTransform;
+                    refreshMap = BuildCompetitionMap(holder, place, agency != null ? S.CurrentPlace : null, mapWidth, mapHeight, mapPadding);
                 }
-                Ui.Size(Ui.Button(w.Content, GameText.Translate("关闭"), w.Close, 18, Ui.ButtonSecondary), -1, 40);
-            });
+                var panel = Ui.Size(AgencyPropertyCard(columns, "ShopCompetitionDetails"), 0, bodyHeight, 1);
+                var estimate = Ui.FlatPanel(panel, "CompetitionEstimate", Ui.FlatBand).rectTransform;
+                Ui.VList(estimate, 7, 12);
+                var summary = Para(estimate, "", 19, Ui.Good);
+                summary.name = "ShopCompetitionSummary";
+                summary.fontStyle = FontStyle.Bold;
+                if (agency != null) BuildAgencyShopFacts(panel, place);
+                var competitors = PhoneFlexibleScroll(panel, "CompetitionPeerList");
+                var peers = Para(competitors, "", 17, Ui.Dim);
+
+                if (!S.IsMyShop(place) && !S.IsPendingShop(place))
+                {
+                    var row = Ui.Row(estimate, 40, 8);
+                    Ui.Size(AgencyFitText(Ui.Label(row, GameText.Translate("试算店型"), 17), 14), 158, 40);
+                    string[] kinds = RetailShopTypes.All;
+                    var choice = Ui.Size(Ui.Choice(row, kinds.Select(kind => GameText.Translate(RetailShopTypes.Name(kind))),
+                        System.Array.IndexOf(kinds, CompetitionPreviewKind(place)), index =>
+                        {
+                            _competitionPreviewKind = kinds[index];
+                            previewChanged = true;
+                            RefreshEstimate();
+                        }, bg: Ui.ButtonBg, fitOptions: true), 0, 40, 1);
+                    choice.name = "CompetitionShopType";
+                    AgencyFitText(choice.captionText, 14);
+                }
+
+                var help = Ui.Row(panel, 38, 8);
+                AddHelp("商圈规则", "橙圈半径40米，每店统计自己圈内的同类自营店，含本店共N家时客流保留1/N。不同店型、空铺、待交付店不计入；临时关门仍计入，退租或转型后重算。整日预估会随营业时间、知名度、品牌口碑、街道人流和同类店数量变化。");
+                if (agency != null) AddHelp("租赁与客流说明", AgencyShopHelp(place));
+                RefreshEstimate();
+
+                void AddHelp(string label, string text)
+                {
+                    var button = Ui.Size(Ui.Button(help, GameText.Translate(label), () => OpenHelp(label, text), 16, Ui.ButtonSecondary), 0, 38, 1);
+                    AgencyFitText(button.GetComponentInChildren<Text>(), 14);
+                }
+
+                void RefreshEstimate()
+                {
+                    string kind = CompetitionPreviewKind(place);
+                    summary.text = CompetitionSummary(place, kind);
+                    var others = S.NearbyCompetingShops(place, kind);
+                    peers.text = others.Count == 0 ? GameText.Translate("圈内暂无其他同类自营店。")
+                        : GameText.Format("圈内同类店：{0}", string.Join(GameText.Translate("、"), others.Select(shop => S.ShopTitle(shop, GameText.Render))));
+                    refreshMap?.Invoke();
+                }
+            }, onClosed: () => { if (previewChanged) agency?.RequestRebuild(); }, scrollContent: false);
+        }
+
+        private System.Action BuildCompetitionMap(Transform parent, Place place, Place agency, int width, int height, int padding)
+        {
+            var raw = Ui.Rect(parent, "CompetitionStreetViewport");
+            AgencyAt(raw, padding, padding, width, height);
+            raw.gameObject.AddComponent<RawImage>();
+            raw.gameObject.AddComponent<RectMask2D>();
+            var view = raw.gameObject.AddComponent<AgencyStreetMap>();
+            var center = S.DoorOf(place);
+            double range = S.ShopCompetitionRadiusWorld * 1.6;
+            var units = S.City.Places.Where(p =>
+            {
+                if (agency != null && !S.AgencyServes(agency, p)) return false;
+                var door = S.DoorOf(p);
+                return System.Math.Abs(door.X - center.X) <= range && System.Math.Abs(door.Y - center.Y) <= range;
+            }).ToArray();
+            view.Initialize(_ctrl, new AgencyStreetMap.ViewState(), units, width, height);
+            view.FrameArea(new Vector3((float)center.X, .2f, (float)center.Y), (float)S.ShopCompetitionRadiusWorld);
+            var overlay = Ui.Rect(raw, "CompetitionAnnotations").Fill();
+            view.Changed = () =>
+            {
+                Ui.Clear(overlay);
+                AddCompetitionRing(overlay, view, place);
+                AddCompetitionMarkers(overlay, view, place);
+            };
+            return view.Changed;
         }
 
         private void AddCompetitionMarkers(RectTransform overlay, AgencyStreetMap view, Place place)

@@ -21,7 +21,7 @@ namespace PCShopSell.EditorTools
             var offers = s.EmployeePurchaseCatalog();
             var cpu = offers.First(o => o.Kind == PurchaseGoodsKind.Part && o.Id == "cpu0");
             var ram = offers.First(o => o.Kind == PurchaseGoodsKind.Part && o.Id == "ram0");
-            var drink = offers.First(o => o.Kind == PurchaseGoodsKind.Gift && o.Id == Gifts.Drink);
+            var drink = offers.First(o => o.Kind == PurchaseGoodsKind.Gift && o.Id == Gifts.Beer);
             Check(s.ConfigureEmployeePurchase(buyer.Person.Id, new EmployeePurchasePlan
             {
                 Transport = VehicleKind.Taxi,

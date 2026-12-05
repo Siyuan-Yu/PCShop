@@ -124,7 +124,7 @@ namespace PCShopSell.Tests
             s.Player.Intelligence = intelligence;
             s.RaiseEvent("shop_regular_review");
             Assert.IsNotNull(s.PendingEvent);
-            StringAssert.Contains(choice == 0 ? "看魅力" : "看智力、魅力", s.PendingEvent.Choices[choice].Text);
+            StringAssert.Contains(choice == 0 ? "魅力判定" : "判定因素（智力", s.PendingEvent.Choices[choice].Text);
             double before = s.MainShop.Sim.ShopReputation;
             Assert.IsTrue(s.ResolveEvent(choice));
             Assert.AreEqual(before + expectedGain, s.MainShop.Sim.ShopReputation, .001);

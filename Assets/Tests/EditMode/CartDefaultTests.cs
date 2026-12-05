@@ -46,8 +46,8 @@ namespace PCShopSell.Tests
                 GameSessionTests.Teleport(s, "mall");
                 Assert.True(s.CartAddFurniture("poster")); Assert.True(s.CartAddFurniture(FurnitureCatalog.FridgeSmall));
                 Assert.AreEqual(1, s.Cart.Single(l => l.Key == "furn:poster").InBag);
-                Assert.Zero(s.Cart.Single(l => l.Key == "furn:" + FurnitureCatalog.FridgeSmall).InBag);
-                Assert.AreEqual(1, s.Cart.Single(l => l.Key == "furn:" + FurnitureCatalog.FridgeSmall).ByTruck);
+                Assert.Zero(s.Cart.Single(l => l.Key == "furn:" + FurnitureCatalog.Fridge).InBag);
+                Assert.AreEqual(1, s.Cart.Single(l => l.Key == "furn:" + FurnitureCatalog.Fridge).ByTruck);
                 Assert.LessOrEqual(s.CartBagKg, s.FreeKg);
             }
         }

@@ -60,7 +60,7 @@ namespace PCShopSell.Game.UI
                 }
 
                 var stock = selected?.Locker.FurnitureLines
-                    .Where(line => FurnitureCatalog.Get(line.Key) != null)
+                    .Where(line => FurnitureCatalog.Get(line.Key) is FurnitureDef { Honor: false })
                     .OrderBy(line => line.Key, StringComparer.Ordinal).ToArray()
                     ?? Array.Empty<KeyValuePair<string, int>>();
                 var heading = Ui.Row(goods, 32, 6);

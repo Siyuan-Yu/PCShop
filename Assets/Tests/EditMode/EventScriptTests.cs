@@ -33,7 +33,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void BarQuestFollowsSecuritiesThenLetsThePlayerRebookAfterMissingTheAppointment()
+        public void BarQuestBooksAfterSecuritiesAndCompletesWithASuccessfulTreatAfterRebooking()
         {
             using var fixture = DistrictProgressionTests.Make();
             using var session = new GameSession(fixture.City, 7, Money.FromYuan(100_000), fixture.Clock.Now);
@@ -47,38 +47,62 @@ namespace PCShopSell.Tests
             StationWorker(session, CityLifeCatalog.BankTellerId, bank.Id);
             session.VisitQuestTarget(QuestTarget.BankSecurities);
             Assert.True(session.CompleteQuestLesson("bank_securities"));
-            Assert.False(session.CanAcceptBarStockInvite);
+            Assert.False(session.RebookBarStockInvite());
             Assert.False(session.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
             using var loaded = GameSession.Load(session.City, session.CreateSave());
-            Assert.False(loaded.CanAcceptBarStockInvite);
             var invitationDay = day.AddDays(1);
+            loaded.Clock.Restore(invitationDay, 8 * 60 - 1);
+            Assert.False(loaded.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
             loaded.Clock.Restore(invitationDay, 8 * 60);
             var quest = loaded.CurrentQuest();
             Assert.AreEqual(GameSession.BarStockInviteKind, quest?.Id);
             StringAssert.Contains("张淑琴", quest.Short);
             CollectionAssert.IsEmpty(loaded.OtherIssuedQuests(quest.Id, null).Where(q => q.Id == "second_shop"));
             Assert.Null(loaded.PendingEvent);
-            Assert.True(loaded.AcceptBarStockInvite());
-            Assert.False(loaded.AcceptBarStockInvite());
-            Assert.AreEqual(GameSession.BarStockInviteKind, loaded.CurrentQuest()?.Id);
+            Assert.False(loaded.RebookBarStockInvite());
             var booking = loaded.Schedule().Single(entry => entry.Kind == GameSession.BarStockInviteKind);
-            Assert.AreEqual(invitationDay.TotalDays * 1440L + 19 * 60, booking.Minute);
+            Assert.AreEqual(invitationDay.TotalDays * 1440L + 18 * 60, booking.Minute);
+            Assert.AreEqual("18:00–次日 02:00", booking.TimeText);
 
-            loaded.Clock.Restore(invitationDay, 22 * 60);
+            var oldSave = loaded.CreateSave();
+            oldSave.barStockInviteDayNumber = 0;
+            using var migrated = GameSession.Load(loaded.City, oldSave);
+            Assert.AreEqual(booking.Minute, migrated.Schedule().Single(entry => entry.Kind == GameSession.BarStockInviteKind).Minute);
+
+            const string bartender = "life_bartender";
+            var lastMinute = invitationDay.AddDays(1);
+            loaded.Clock.Restore(lastMinute, 2 * 60 - 1);
+            StationWorker(loaded, bartender, booking.DestinationId);
+            GameSessionTests.Teleport(loaded, booking.DestinationId);
+            Assert.False(loaded.BarStockInviteMissed);
+            Assert.True(loaded.BarInviteInProgress);
+            Assert.False(loaded.TreatBarPatron(loaded.CurrentPlace, bartender, out _, out _));
+            Assert.False(loaded.QuestCompleted(GameSession.BarStockInviteKind));
+            Assert.False(loaded.RebookBarStockInvite());
+
+            loaded.Clock.Restore(lastMinute, 2 * 60);
             using var rescheduled = GameSession.Load(loaded.City, loaded.CreateSave());
             Assert.True(rescheduled.BarStockInviteMissed);
             Assert.False(rescheduled.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
             Assert.AreEqual(booking.Minute, rescheduled.MissedBarStockInvites(invitationDay.TotalDays, invitationDay.TotalDays + 1).Single().Minute);
-            Assert.True(rescheduled.AcceptBarStockInvite());
+            Assert.True(rescheduled.RebookBarStockInvite());
             var nextBooking = rescheduled.Schedule().Single(entry => entry.Kind == GameSession.BarStockInviteKind);
             Assert.AreEqual(booking.Minute + 1440, nextBooking.Minute);
-            const string bartender = "life_bartender";
-            rescheduled.Clock.Restore(invitationDay.AddDays(1), 19 * 60);
+            rescheduled.Clock.Restore(invitationDay.AddDays(2), 2 * 60 - 1);
             GameSessionTests.Teleport(rescheduled, nextBooking.DestinationId);
-            StationWorker(rescheduled, bartender, nextBooking.DestinationId);
-            Assert.IsNotEmpty(rescheduled.HearBarStockLead(bartender));
+            var patron = rescheduled.CityPersonState("life_ming");
+            patron.Route = null;
+            patron.ActivityId = patron.VisitId = null;
+            patron.Task = CityPersonTask.Leisure;
+            patron.LocationPlaceId = patron.LeisureTargetId = nextBooking.DestinationId;
+            patron.LeisureNextMove = rescheduled.Clock.Now.TotalMinutes + 1;
+            Assert.True(rescheduled.TreatBarPatron(rescheduled.CurrentPlace, patron.PersonId, out var reply, out var relationGain));
+            Assert.IsNotEmpty(reply);
+            Assert.Positive(relationGain);
             Assert.True(rescheduled.QuestCompleted(GameSession.BarStockInviteKind));
-            Assert.Null(rescheduled.HearBarStockLead(bartender));
+            Assert.AreNotEqual(GameSession.BarStockInviteKind, rescheduled.PendingQuestCompletion()?.Id);
+            Assert.False(rescheduled.BarInviteInProgress);
+            Assert.False(rescheduled.TreatBarPatron(rescheduled.CurrentPlace, patron.PersonId, out _, out _));
             Assert.False(rescheduled.Schedule().Any(entry => entry.Kind == GameSession.BarStockInviteKind));
             using var completed = GameSession.Load(rescheduled.City, rescheduled.CreateSave());
             Assert.AreEqual(booking.Minute, completed.MissedBarStockInvites(invitationDay.TotalDays, invitationDay.TotalDays + 1).Single().Minute);
@@ -268,7 +292,7 @@ namespace PCShopSell.Tests
                 s.Player.Charm += 44 - s.EffectiveCharm;
                 s.RaiseEvent("inspection");
                 Assert.AreEqual(2, s.PendingEvent.Choices.Count);
-                Assert.That(s.PendingEvent.Choices[1].Text, Does.Contain("看魅力（当前魅力 44）"));
+                Assert.That(s.PendingEvent.Choices[1].Text, Does.Contain("魅力判定（44）"));
                 Assert.IsFalse(s.IsChoiceEnabled(s.PendingEvent.Choices[0]));
                 Assert.IsTrue(s.IsChoiceEnabled(s.PendingEvent.Choices[1]));
                 var balance = s.Ledger.Balance;
@@ -279,7 +303,7 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(reputation - 2, s.PlayerShop.ShopReputation);
                 s.Player.Charm += 45 - s.EffectiveCharm;
                 s.RaiseEvent("inspection");
-                Assert.That(s.PendingEvent.Choices[1].Text, Does.Contain("看魅力（当前魅力 45）"));
+                Assert.That(s.PendingEvent.Choices[1].Text, Does.Contain("魅力判定（45）"));
                 Assert.IsTrue(s.IsChoiceEnabled(s.PendingEvent.Choices[1]));
             }
         }

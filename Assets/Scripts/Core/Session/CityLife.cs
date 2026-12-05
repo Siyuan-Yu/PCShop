@@ -31,6 +31,7 @@ namespace PCShopSell.Core.Session
         public int StoryChapter, LastStoryDay = -1;
         public int ConfessionRetryDay;
         public int LastRaceTogetherDayPlusOne;
+        public int LastEveningBarNightPlusOne;
         public string LeisureTargetId;
         public int LeisureStop;
         public long LeisureNextMove;
@@ -42,6 +43,7 @@ namespace PCShopSell.Core.Session
         public CityPersonState Copy() => new CityPersonState { PersonId=PersonId,HomePlaceId=HomePlaceId,Address=Address,
             WorkPlaceId=WorkPlaceId,LocationPlaceId=LocationPlaceId,ActivityId=ActivityId,TaskLabel=TaskLabel,StoryChapter=StoryChapter,
             LeisureTargetId=LeisureTargetId,LeisureStop=LeisureStop,LeisureNextMove=LeisureNextMove,
+            LastEveningBarNightPlusOne=LastEveningBarNightPlusOne,
             LastStoryDay=LastStoryDay,LastRaceTogetherDayPlusOne=LastRaceTogetherDayPlusOne,ConfessionRetryDay=ConfessionRetryDay,Task=Task,X=X,Y=Y,Route=Route?.Copy(),VisitId=VisitId,KnownRelations=KnownRelations?.ToArray()??Array.Empty<string>(),KnownTopics=KnownTopics?.ToArray()??Array.Empty<string>() };
     }
     [Serializable] public sealed class CityRoute

@@ -157,7 +157,7 @@ namespace PCShopSell.Tests
                 var first=Candidate(s,"first");Assert.True(s.Hire(0));var second=Candidate(s,"second");Assert.True(s.Hire(0));
                 first.ShiftStart=1200;first.ShiftEnd=1380;var p=s.CityPersonState(s.PersonIdOf(second));
                 p.LocationPlaceId=s.PlayerShopPlace.Id;p.Route=null;p.ActivityId=null;
-                s.Leave();Assert.True(s.PlayerShop.EmployeeOnDuty(s.Clock.Now));Assert.Greater(s.PlayerShop.EmployeeServiceRate(),0);
+                s.Leave();Assert.True(s.PlayerShop.EmployeeOnDuty(s.Clock.Now));Assert.Greater(s.PlayerShop.EmployeeCheckoutWorkerCount(),0);
             }
         }
         [Test]

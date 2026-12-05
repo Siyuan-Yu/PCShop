@@ -77,7 +77,7 @@ namespace PCShopSell.Tests
         }
 
         [TestCase(Gifts.Soda)]
-        [TestCase(Gifts.Drink)]
+        [TestCase(Gifts.Beer)]
         public void FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock(string id)
         {
             using var s = Make();
@@ -90,7 +90,10 @@ namespace PCShopSell.Tests
             var farmOffer = offers.Single(offer => offer.Source == farm);
             Assert.AreEqual("饮料", farmOffer.Category);
             Assert.True(offers.Any(offer => offer.Source.Business == Gifts.TobaccoBusiness));
-            Assert.False(s.CityRetailGoodsAvailable(farm, Gifts.Get(Gifts.Wine)));
+            Assert.That(Gifts.Get("wine"), Is.Null);
+            Assert.That(Gifts.Get("baijiu"), Is.Null);
+            Assert.That(drink.WholesalePrice.Yuan, Is.EqualTo(id == Gifts.Soda ? 3 : 6));
+            Assert.That(drink.Price.Yuan, Is.EqualTo(id == Gifts.Soda ? 4 : 8));
 
             GameSessionTests.Teleport(s, farm.Id);
             Assert.AreSame(shop, s.CourierShop(true));
@@ -127,12 +130,12 @@ namespace PCShopSell.Tests
         {
             using(var s=Make())
             {
-                var source=Source(s,Gifts.Drink);GameSessionTests.Teleport(s,source.Id);
-                Assert.True(s.CartAddRetailWholesale(source,Gifts.Drink,10));
+                var source=Source(s,Gifts.Beer);GameSessionTests.Teleport(s,source.Id);
+                Assert.True(s.CartAddRetailWholesale(source,Gifts.Beer,10));
                 Assert.Greater(s.CartBagKg,0);Assert.Greater(s.CartTruckKg,0);
                 Assert.IsNull(s.CheckoutBlocker(true));Assert.True(s.Checkout(true));
                 s.AdvanceClock(180);
-                Assert.AreEqual(10,s.Backpack.GiftCount(Gifts.Drink)+s.MainShop.Sim.Stock.GoodsCount(Gifts.Drink));
+                Assert.AreEqual(10,s.Backpack.GiftCount(Gifts.Beer)+s.MainShop.Sim.Stock.GoodsCount(Gifts.Beer));
             }
         }
 

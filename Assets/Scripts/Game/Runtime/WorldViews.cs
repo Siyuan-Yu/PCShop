@@ -274,12 +274,12 @@ namespace PCShopSell.Game.Runtime
         }
 
         public void Update(GameSession s, float dt, StreetWorldBuilder streets = null,
-            Vector3? roomPosition = null, Vector3 roomFacing = default)
+            Vector3? roomPosition = null, Vector3 roomFacing = default, bool seatedInBar = false, bool onAmusementRide = false)
         {
             bool publicSpace=roomPosition.HasValue || s.CurrentPlace!=null&&((s.CurrentPlace.Business??"").StartsWith("venue_",System.StringComparison.Ordinal)||((s.CurrentPlace.Business=="服装"||s.IsCityActivityVenue(s.CurrentPlace))&&s.ShopAt(s.CurrentPlace.Id)==null));
             publicSpace |= s.RunningCityActivity != null && s.RunningCityActivity.VenueId == s.CurrentPlace?.Id;
             bool nightRide = s.RunningCityActivity?.DefinitionId == "race_night";
-            bool visible = (s.CurrentPlace == null || publicSpace) && !GameSession.IsVenueFootball(s.RunningCityActivity);
+            bool visible = !onAmusementRide && (s.CurrentPlace == null || publicSpace) && !GameSession.IsVenueFootball(s.RunningCityActivity);
             _root.SetActive(visible);
             if (!visible) return;
             if (_dressed != s.EquippedOutfit)
@@ -303,9 +303,12 @@ namespace PCShopSell.Game.Runtime
             var activity=publicSpace?s.RunningCityActivity:null;
             _motion.ActivityKind=activity!=null?s.CityActivityService(activity)?.LogicalId??s.CityActivityService(activity)?.Id:null;
             _motion.ActivityOption=activity?.ServiceChoice??-1;
-            bool atFixture = CityVenueView.TryActivitySpot(s, streets, 0, out var feet, out var facing, out float seatHeight);
+            bool atFixture = seatedInBar
+                ? CityVenueView.TryRoomSpot(s.CurrentPlace, streets, LeisureRoomLayout.BarPlayerSeat, out var feet, out var facing, out float seatHeight)
+                : CityVenueView.TryActivitySpot(s, streets, 0, out feet, out facing, out seatHeight);
             _streetRing.SetActive(!atFixture);
-            CityVenueView.SetActivitySeat(_motion, s.CurrentPlace, seatHeight, 0);
+            if (seatedInBar && activity == null) _motion.SetVenueRefreshment(seatHeight, null, null, LeisureRoomLayout.BarPlayerSeat);
+            else CityVenueView.SetActivitySeat(_motion, s.CurrentPlace, seatHeight, 0);
             _motion.Seated=!atFixture && activity!=null&&s.City.GetPlace(activity.VenueId).Business=="venue_restaurant";
             if(activity!=null)
             {

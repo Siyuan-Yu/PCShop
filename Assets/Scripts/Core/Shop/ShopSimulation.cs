@@ -105,6 +105,7 @@ namespace PCShopSell.Core.Shop
         public LeaveReason Reason { get; internal set; }
         public GameTimestamp WaitingSince { get; internal set; }
         internal double CheckoutStartedSeconds = double.NaN;
+        internal int EmployeeCheckoutMinutesWorked;
 
         /// <summary>挑中的货（排队时已从货架上拿下）。</summary>
         public PartDef Item { get; internal set; }
@@ -215,7 +216,6 @@ namespace PCShopSell.Core.Shop
         /// <summary>进店顾客里想装整机的比例（展示台空着时）。</summary>
         public double BuildOrderChance = 0.06;
         internal bool CompanyBuildProduct;
-        internal bool CompanyWorkflow;
         public int BuildOrdersStartDay;
 
         /// <summary>展示台上每摆一台整机，想装整机的顾客比例多这么多倍（曝光度）。</summary>
@@ -226,7 +226,6 @@ namespace PCShopSell.Core.Shop
 
         public int CheckoutMinutesCash = 2;
         public int CheckoutMinutesQr = 1;
-        public int EmployeeCheckoutMinutes = 3;
 
         /// <summary>零售顾客逛店时，顺手看一眼杂货架的概率（只有杂货架上有货才算）。他们是来买电脑配件的，所以很低。</summary>
         public double GoodsImpulseChance = 0.08;
@@ -320,7 +319,6 @@ namespace PCShopSell.Core.Shop
         private readonly List<BuildOrder> _orders = new List<BuildOrder>();
         private int _nextCustomerBuildOrderDay;
         private int _nextCustomerId = 1;
-        private int _employeeBusyMinutes;
         private double _reputation;
         private double _markup = 1.15;
 
@@ -571,8 +569,8 @@ namespace PCShopSell.Core.Shop
 
         /// <summary>员工此刻是否在岗（由会话按值班时间提供）。</summary>
         public Func<GameTimestamp, bool> EmployeeOnDuty { get; set; } = _ => false;
-        public Func<double> EmployeeServiceRate;
-        private double _employeeServiceCredit=1;
+        public const int EmployeeCheckoutCycleMinutes = 3;
+        public Func<int> EmployeeCheckoutWorkerCount;
 
         public IReadOnlyList<ShopCustomer> ActiveCustomers => _active;
         public Func<ShopCustomer,bool> CustomerCanBrowse;
@@ -999,21 +997,16 @@ namespace PCShopSell.Core.Shop
             // 自助结账平台：每分钟自动给排头的顾客结一单，不用点（仍然需要有人在店里营业）。
             if ((Accepted & PaymentMethods.SelfCheckout) != 0 && _queue.Count > 0)
                 CompleteSale(_queue[0], true);
-            else if (EmployeeOnDuty(now) && !EmployeeBusy())
+            else if (_queue.Count > 0 && EmployeeOnDuty(now) && !EmployeeBusy())
             {
-                if(EmployeeServiceRate!=null)
+                int workers = EmployeeCheckoutWorkerCount?.Invoke() ?? 1;
+                int queueIndex = 0;
+                // 每名在岗员工每分钟处理一位顾客。同一分钟内，新补到队首的顾客不会抢用已经结完一单的员工。
+                for (int worker = 0; worker < workers && queueIndex < _queue.Count; worker++)
                 {
-                    _employeeServiceCredit=Math.Min(1,_employeeServiceCredit)+EmployeeServiceRate();
-                    while(_queue.Count>0&&_employeeServiceCredit>=1){CompleteSale(_queue[0]);_employeeServiceCredit--;}
-                    return;
-                }
-                if (_employeeBusyMinutes > 0) _employeeBusyMinutes--;
-                else if (_queue.Count > 0)
-                {
-                    CompleteSale(_queue[0]);
-                    _employeeBusyMinutes = Settings.CompanyWorkflow
-                        ? Math.Max(0, Settings.EmployeeCheckoutMinutes - Math.Max(1, Settings.EmployeeCheckoutMinutes / 10))
-                        : Settings.EmployeeCheckoutMinutes;
+                    var customer = _queue[queueIndex];
+                    if (++customer.EmployeeCheckoutMinutesWorked >= EmployeeCheckoutCycleMinutes) CompleteSale(customer);
+                    else queueIndex++;
                 }
             }
         }

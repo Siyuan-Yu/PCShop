@@ -206,9 +206,14 @@ namespace PCShopSell.Core.Session
         public bool LifeDogHere=>_lifeDog!=null&&(_lifeDog.Stage=="stray"&&LifeHere(_lifeDog.Place)||_lifeDog.Stage=="adopted"&&LifeHere(Home.Id)||LifeDogFollowing);
         public bool TakeLifeFluMedicine()
         {
-            string key="life:flu-medicine:"+Clock.Today.TotalDays;
-            if(_fluIllUntil<=Clock.Now.TotalMinutes||Flags.Contains(key)||!Ledger.TryDebit(Clock.Today,"医疗",Money.FromYuan(20),"流感对症药物"))return false;
-            Flags.Add(key);_fluIllUntil=Math.Min(_fluIllUntil,Clock.Now.TotalMinutes+1440);Player.SpendEnergy(5);return true;
+            string key = "life:flu-medicine:" + Clock.Today.TotalDays;
+            if (_fluIllUntil <= Clock.Now.TotalMinutes || Flags.Contains(key)
+                || !Ledger.TryDebit(Clock.Today, "医疗", Money.FromYuan(20), "流感对症药物")) return false;
+            Flags.Add(key);
+            _fluIllUntil = Math.Min(_fluIllUntil, Clock.Now.TotalMinutes + 1440);
+            Player.Health -= IllnessMedicineHealthLoss;
+            Player.SpendEnergy(5);
+            return true;
         }
         public bool FeedLifeDog()
         {

@@ -72,7 +72,7 @@ namespace PCShopSell.Game.Runtime
             _camera = Child(_root,"CabinetCamera").gameObject.AddComponent<Camera>();
             _camera.enabled = false;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = ArtDirection.Hex("1D2421");
+            _camera.backgroundColor = ArtDirection.Hex("D2C9B6");
             _camera.cullingMask = 1 << CabinetLayer;
             _camera.nearClipPlane = .15f;
             _camera.farClipPlane = 30;

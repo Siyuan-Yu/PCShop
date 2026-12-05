@@ -10,6 +10,7 @@ namespace PCShopSell.Core.Time
     {
         public static readonly int[] Speeds = { 1, 2, 4, 8 };
         public const int DefaultSpeed = 2;
+        public const int WorkbenchFastSpeed = 8 * DefaultSpeed;
 
         /// <summary>界面以默认档为 1×，内部档位沿用世界时钟和移动的倍率。</summary>
         public static string SpeedLabel(int speed) =>
@@ -49,7 +50,9 @@ namespace PCShopSell.Core.Time
             }
         }
 
-        public int Speed { get; private set; } = DefaultSpeed;
+        private bool _workbenchFastForward;
+        public int StandardSpeed { get; private set; } = DefaultSpeed;
+        public int Speed => _workbenchFastForward ? WorkbenchFastSpeed : StandardSpeed;
         public bool IsUserPaused { get; private set; }
 
         /// <summary>有面板打开（Hold 次数大于 0）时自动暂停。</summary>
@@ -69,9 +72,18 @@ namespace PCShopSell.Core.Time
         {
             if (Array.IndexOf(Speeds, speed) < 0)
                 throw new ArgumentOutOfRangeException(nameof(speed));
-            Speed = speed;
+            StandardSpeed = speed;
+            EndWorkbenchFastForward();
             IsUserPaused = false;
         }
+
+        public void BeginWorkbenchFastForward()
+        {
+            _workbenchFastForward = true;
+            IsUserPaused = false;
+        }
+
+        public void EndWorkbenchFastForward() => _workbenchFastForward = false;
 
         public void SetPaused(bool paused) => IsUserPaused = paused;
 

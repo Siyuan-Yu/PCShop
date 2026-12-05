@@ -328,10 +328,13 @@ namespace PCShopSell.Game.UI
             };
         }
 
+        private string LocalizedCourierDestination(OwnedShop destination) => destination == null
+            ? GameText.Translate("家里") : S.ShopTitle(destination, GameText.Render);
+
         private Button CourierDestinationButton(Transform parent, Window owner, OwnedShop destination, int fontSize, Place residence,
             Action refresh = null)
         {
-            string name = residence == null ? S.CourierDestName(destination) : S.PlaceTitle(residence);
+            string name = residence == null ? LocalizedCourierDestination(destination) : LocalizedPlaceTitle(residence);
             refresh ??= owner.Rebuild;
             var button = Ui.Button(parent, name + "  ▼", () =>
             {
@@ -353,7 +356,7 @@ namespace PCShopSell.Game.UI
                     (Money fee, int minutes) = S.CourierQuote(shop);
                     bool chosen = shop == current;
                     string sub = $"每辆运费 {fee}，约 {minutes} 分钟到";
-                    Ui.Size(Ui.Button(w.Content, $"{S.CourierDestName(shop)}{(chosen ? "  ✓" : "")}\n<size=15>{sub}</size>", () =>
+                    Ui.Size(Ui.Button(w.Content, $"{LocalizedCourierDestination(shop)}{(chosen ? "  ✓" : "")}\n<size=15>{sub}</size>", () =>
                     {
                         S.SetCourierDest(shop);
                         w.Close();
@@ -394,7 +397,7 @@ namespace PCShopSell.Game.UI
                         var (fee, minutes) = S.TruckQuote(address);
                         string note = address == S.CurrentPlace ? "你就在这里" : blocker ?? $"每辆 {fee} · 约 {minutes} 分钟";
                         bool chosen = address == selected;
-                        Ui.Size(Ui.Button(column, S.PlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=15>" + note + "</size>", () =>
+                        Ui.Size(Ui.Button(column, LocalizedPlaceTitle(address) + (chosen ? "  ✓" : "") + "\n<size=15>" + note + "</size>", () =>
                         {
                             bool chosenAddress = forCart ? S.SelectCartResidence(address) : S.SelectTruckDestination(address);
                             if (!chosenAddress) { w.Rebuild(); return; }
@@ -418,7 +421,7 @@ namespace PCShopSell.Game.UI
                 Place dest = S.TruckDestination;
                 RectTransform destRow = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(destRow, GameText.Translate("送到"), 17, TextAnchor.MiddleLeft, Ui.Dim), 44);
-                Ui.FitButtonWidth(Ui.Button(destRow, S.PlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 42)
+                Ui.FitButtonWidth(Ui.Button(destRow, LocalizedPlaceTitle(dest) + "  ▼", () => OpenTruckDestMenu(w, dest), 16, Ui.FlatRow), 42)
                     .name = "CourierDestination";
                 string destWhy = S.TruckDestBlocker;
                 (Money fee, int minutes) = S.TruckQuote(dest);

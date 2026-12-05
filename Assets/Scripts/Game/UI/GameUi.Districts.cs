@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine.UI;
 using PCShopSell.Game.Runtime;
 using PCShopSell.Core.Session;
+using PCShopSell.Core.World;
 using UnityEngine;
 
 namespace PCShopSell.Game.UI
@@ -293,27 +294,34 @@ namespace PCShopSell.Game.UI
             }
             var place = S.DistrictPersonCurrentPlace(person);
             string blocker = S.DistrictAccessBlocker(place);
+            Para(body, PersonCurrentLocationText(person, name), 17, Ui.Good);
             if (place != null)
             {
-                Para(body, GameText.Format("{0}目前在{1}。", name, GameText.Translate(place.Name)), 17, Ui.Good);
                 if (blocker != null) Para(body, GameText.Format("{0}片区尚未开放。", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(place)))), 16, Ui.Warn);
-                else if (place.Kind == PCShopSell.Core.World.PlaceKind.Home && place != S.Home)
+                else if (place.Kind == PlaceKind.Home && place != S.Home)
                     Para(body, GameText.Translate("到门口按 F，点击在家住户的头像交谈。"), 15, Ui.Dim);
-            }
-            else
-            {
-                var pos = S.DistrictPersonPosition(person);
-                var landmark=S.City.Places.OrderBy(p=>
-                {
-                    var point=S.StandOf(p);return (point.X-pos.X)*(point.X-pos.X)+(point.Y-pos.Y)*(point.Y-pos.Y);
-                }).FirstOrDefault();
-                Para(body,GameText.Format(person.Route!=null?"{0}目前在：{1}附近，正在途中。":"{0}目前在：{1}附近。",
-                    name,GameText.Translate(landmark?.Name??"街道")),17,Ui.Good);
             }
             Ui.Size(Ui.Button(body,GameText.Format("前往寻找 · {0}",name),()=>NavigateToDistrictPerson(id),17,Ui.ButtonHot,blocker == null)
                 .Tip(GameText.Translate(blocker)),-1,40).name="DistrictFindPerson_"+id;
             if (person.Route != null)
                 Para(body, GameText.Translate("对方仍在移动，导航使用出发时的位置。"), 15, Ui.Dim);
+        }
+
+        private string PersonCurrentLocationText(CityPersonState person, string name, bool showHomeAddress = true)
+        {
+            var place = S.DistrictPersonCurrentPlace(person);
+            if (place != null)
+                return GameText.Format("{0}目前在{1}。", name, place.Kind == PlaceKind.Home && !showHomeAddress
+                    ? GameText.Translate("住处") : LocalizedCityPlaceName(place));
+            var position = S.DistrictPersonPosition(person);
+            var landmark = S.City.Places.OrderBy(p =>
+            {
+                var point = S.StandOf(p);
+                double x = point.X - position.X, y = point.Y - position.Y;
+                return x * x + y * y;
+            }).FirstOrDefault();
+            return GameText.Format(person.Route != null ? "{0}目前在：{1}附近，正在途中。" : "{0}目前在：{1}附近。",
+                name, landmark == null ? GameText.Translate("街道") : LocalizedCityPlaceName(landmark));
         }
 
         private void NavigateToDistrictMeeting(string placeId)

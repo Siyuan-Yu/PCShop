@@ -363,7 +363,6 @@ namespace PCShopSell.Game.UI
             foreach (var definition in definitions)
             {
                 int minutes = booking?.Duration ?? definition.Minutes;
-                int attempts = CityLifeCatalog.ManualPlayAttempts(minutes, definition);
                 bool football = definition.Id == CityLifeCatalog.FootballPenaltyId;
                 bool confirmed = booking?.ServiceConfirmed == true;
                 bool canInvite = here && booking == null && definition.WalkInCapacity(0) > 1;
@@ -381,15 +380,16 @@ namespace PCShopSell.Game.UI
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 AddVenueServiceIcon(row, definition, choice, 48);
                 string effects = VenuePlayerEffects(definition.Service(choice), canInvite || booking?.Participants.Length > 0, compact: true);
-                string ticket = GameText.Format(football ? "点球 {0} 球" : "抛竿 {0} 次", attempts);
+                string ticket = football ? GameText.Translate("一对一足球")
+                    : GameText.Format("抛竿 {0} 次", CityLifeCatalog.ManualPlayAttempts(minutes));
                 var info = Ui.Label(row, $"<b>{ticket}</b>  "
-                    + $"<size=15>{ActivityDescriptionText(GameText.Format("全部用完结算 {0}", duration))}"
+                    + $"<size=15>{ActivityDescriptionText(GameText.Format(football ? "踢满计时 {0}" : "全部用完结算 {0}", duration))}"
                     + (effects.Length == 0 ? "" : "\n" + effects)
                     + (blocker == null ? "" : "\n" + ActivityDescriptionText(GameText.Translate(blocker))) + "</size>", 20);
                 Ui.Size(info, 0, -1, 1);
                 Ui.Size(Ui.Label(row, fare, 17, TextAnchor.MiddleRight, Ui.Accent), 112);
                 string buttonText = football
-                    ? GameText.Translate(booking == null ? "购买并踢点球" : needsPayment ? "付款并踢点球" : "开始踢点球")
+                    ? GameText.Translate(booking == null ? "购票并开球" : needsPayment ? "付款并开球" : "开球")
                     : canInvite ? GameText.Translate("选择这档")
                     : GameText.Format(booking == null ? "购买并开始{0}" : needsPayment ? "付款并开始{0}" : "开始{0}", GameText.Translate(action));
                 var button = Ui.Button(row, buttonText, () =>

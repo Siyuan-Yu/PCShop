@@ -32,6 +32,7 @@ namespace PCShopSell.Core.Session
         public bool HasTime = true;
         public string Day;
         public string TimeText;
+        public FormattableString TimeTemplate;
         public string Text;
         public FormattableString TextTemplate;
         public string Kind;

@@ -17,7 +17,7 @@ namespace PCShopSell.Core.Session
         public IReadOnlyList<CompanyGovernance> GovernanceCompanies { get { EnsureGovernanceCompanies(); return _companyGovernance; } }
         public IReadOnlyList<CompanyInvestor> CompanyInvestors => _companyInvestors;
         public bool CompanyGovernanceUnlocked => DistrictAccessTier >= 2;
-        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "林荫里片区开放后解锁股权与治理" : IsGameOver ? "当前不能操作" : null;
+        public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "林荫里片区开放后解锁上市公司详情" : IsGameOver ? "当前不能操作" : null;
         public string GovernanceName(string ticker) => ticker?.StartsWith("listed:",StringComparison.Ordinal)==true ? CompanyName(Company(ticker.Substring(7))) : StockDefinition(ticker)?.Name ?? "公司";
         public string ShareholderName(string owner) => owner==PlayerShareholderId?"你":owner==PublicShareholderId?"公众股东":_companyInvestors.Find(x=>x.Id==owner)?.Name??"机构股东";
         public string ShareholderPortrait(string owner) => owner==PlayerShareholderId?null:_companyInvestors.Find(x=>x.Id==owner)?.PersonId;
@@ -83,6 +83,8 @@ namespace PCShopSell.Core.Session
                 g.ControllerId = PlayerShareholderId;
                 if (!CompanyRequiresNpcManager(ticker)) g.ManagerId = PlayerShareholderId;
             }
+            g.LastMeetingYear = Clock.Today.Year - 1;
+            g.GmSpecialty = CompanyManagerSpecialtyOf(g, g.ManagerId);
             _companyGovernance.Add(g);return g;
         }
         private static void SetHolding(CompanyGovernance g,string owner,long shares)
@@ -100,7 +102,7 @@ namespace PCShopSell.Core.Session
             ObserveCompanyControl(g);
         }
         private void SaveCompanyGovernance(SaveData data)
-        {EnsureGovernanceCompanies();data.companyGovernanceVersion=1;data.companyGovernance=_companyGovernance.Select(g=>g.Copy()).ToArray();data.companyInvestors=_companyInvestors.Select(i=>i.Copy()).ToArray();}
+        {EnsureGovernanceCompanies();data.companyGovernanceVersion=2;data.companyGovernance=_companyGovernance.Select(g=>g.Copy()).ToArray();data.companyInvestors=_companyInvestors.Select(i=>i.Copy()).ToArray();}
         private void LoadCompanyGovernance(SaveData data)
         {
             _companyGovernance.Clear();_companyInvestors.Clear();
@@ -111,7 +113,7 @@ namespace PCShopSell.Core.Session
                 foreach(var saved in data.companyGovernance??Array.Empty<CompanyGovernance>())
                 {
                     if(saved==null||saved.TotalShares<=0||string.IsNullOrEmpty(saved.Ticker)||_companyGovernance.Any(g=>g.Ticker==saved.Ticker))continue;
-                    var g=saved.Copy();g.Holders=g.Holders.Where(h=>h.Shares>=0&&!string.IsNullOrEmpty(h.OwnerId)).GroupBy(h=>h.OwnerId).Select(h=>new CompanyShareholder{OwnerId=h.Key,Shares=h.Sum(x=>x.Shares)}).ToArray();
+                    var g=saved.Copy();g.Holders=g.Holders.Where(h=>h.Shares>=0&&!string.IsNullOrEmpty(h.OwnerId)).GroupBy(h=>h.OwnerId).Select(h=>new CompanyShareholder{OwnerId=h.Key,Shares=h.Sum(x=>x.Shares),ThisYearDividends=h.Sum(x=>x.ThisYearDividends)}).ToArray();
                     long sum=g.Holders.Sum(h=>h.Shares);if(sum!=g.TotalShares)throw new InvalidOperationException("公司股本与股东名册不一致："+g.Ticker);
                     if(ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold)g.PlayerDirector=false;
                     _companyGovernance.Add(g);
@@ -120,6 +122,28 @@ namespace PCShopSell.Core.Session
                 }
             }
             EnsureGovernanceCompanies();
+            if (data.companyGovernanceVersion < 2)
+                foreach (var g in _companyGovernance)
+                {
+                    SetLegacyCompanyBudget(g);
+                    g.LastMeetingYear = Clock.Today.Month == 12 && Clock.Today.Day >= 15 ? Clock.Today.Year : Clock.Today.Year - 1;
+                    g.GmSpecialty = CompanyManagerSpecialtyOf(g, g.ManagerId);
+                }
+        }
+
+        private void SetLegacyCompanyBudget(CompanyGovernance company)
+        {
+            company.BudgetMarketing = 30;
+            company.BudgetResearch = 20;
+            company.BudgetReserve = company.PayoutPercent = 25;
+            company.LegacyQuarterUntilDay = (Clock.Today.TotalDays / 90 + 1) * 90;
+            var outlet = OutletForStock(company.Ticker);
+            if (outlet == null) return;
+            foreach (var day in outlet.History.Where(row => row.Day / 30 == Clock.Today.TotalDays / 30))
+            {
+                company.MonthRevenue += day.RevenueCents;
+                company.MonthProfit += day.RevenueCents - day.CostCents;
+            }
         }
         private string PublicShareTradeBlocker(string ticker,long units,bool buy)
         {

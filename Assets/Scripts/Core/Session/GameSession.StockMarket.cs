@@ -296,8 +296,15 @@ namespace PCShopSell.Core.Session
                 UpdateRetailStockInfluence(e, d, industrySales, day, minute);
                 double baseline=d.RivalKind==null?d.DailyRevenueYuan:BrandRivalMonthlySales(d.RivalKind,day)/30d;
                 double audience=d.RivalKind==null?1:1+Math.Min(.15,(_kol.Rivals.FirstOrDefault(r=>r.Kind==d.RivalKind)?.Influence??0)*.0005);
-                e.YesterdayRevenueCents=(long)Math.Round(baseline*100*e.BusinessScale*StockIndustryFactor(d,day)*audience*_cityEquityRandom.Range(.94,1.06));
-                e.YesterdayProfitCents=(long)Math.Round(e.YesterdayRevenueCents*e.OperatingMargin);
+                var business = GovernanceOf(e.Id);
+                e.YesterdayRevenueCents=(long)Math.Round(baseline*100*e.BusinessScale*StockIndustryFactor(d,day)*audience*_cityEquityRandom.Range(.94,1.06)
+                    * (1 + (business?.BrandPower ?? 0) * .0015));
+                e.YesterdayProfitCents=(long)Math.Round(e.YesterdayRevenueCents*(e.OperatingMargin + (business?.ResearchPower ?? 0) * .0003));
+                if (business != null)
+                {
+                    business.MonthRevenue += e.YesterdayRevenueCents;
+                    business.MonthProfit += e.YesterdayProfitCents;
+                }
                 e.QuarterProfitCents+=e.YesterdayProfitCents;
                 double growth=e.YesterdayRevenueCents/(baseline*100)-1;
                 e.LastReason=(growth>.04?"销售需求较旺":growth<-.04?"销售需求偏弱":"销售需求平稳")
@@ -624,16 +631,7 @@ namespace PCShopSell.Core.Session
                 if(day>0&&day%90==0)
                 {
                     var governance=GovernanceOf(e.Id);
-                    if(governance!=null)
-                    {
-                        if(ListedCompanyOf(e.Id)==null)
-                        {
-                            long distributable=Math.Min(GovernanceAvailableDistribution(governance),Math.Max(0,e.QuarterProfitCents/4));
-                            PayCompanyDividend(governance,distributable/governance.TotalShares,day);
-                            AddStockNews(e.Id,minute,StockName(e.Id)+"季度分红",e.LastDividendCents>0?"按实际股东名册派发并同步除息。":"本次现金或利润不足，不派息。");
-                        }
-                        e.QuarterProfitCents=0;continue;
-                    }
+                    if(governance!=null) continue;
                     if (ListedCompanyOf(e.Id) != null) { e.QuarterProfitCents = 0; continue; }
                     // One million issued shares, distributing 25% of accumulated operating profit.
                     long dividend=Math.Max(0,Math.Min(e.PriceCents-100,(long)Math.Floor(e.QuarterProfitCents*.25/1000000)));

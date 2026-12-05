@@ -1,6 +1,69 @@
 {
   "sheets": [
     {
+      "texture": "honor_furniture",
+      "items": [
+        "honor_race_plate",
+        "honor_race_cup",
+        "honor_football_ball",
+        "honor_football_cabinet",
+        "honor_golden_boot",
+        "honor_expo_frame",
+        "honor_expo_model",
+        "honor_expo_cabinet"
+      ],
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.5,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.25,
+          "y": 0.5,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.75,
+          "y": 0.5,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.25,
+          "y": 0,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.5,
+          "y": 0,
+          "width": 0.25,
+          "height": 0.5
+        },
+        {
+          "x": 0.75,
+          "y": 0,
+          "width": 0.25,
+          "height": 0.5
+        }
+      ]
+    },
+    {
       "texture": "clothes",
       "items": [
         "tee",

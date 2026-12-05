@@ -511,9 +511,13 @@ namespace PCShopSell.Game.UI
 
         private void UpdateHud()
         {
+            TryShowAnnualCompanyMeeting();
             if (S.PendingChampionship is SportSeason champion && !AnyModalOpen && !MainMenuOpen && !S.IsGameOver &&
                 !S.IsTimeAdvancing && !S.IsWorking && !S.Racing && !S.FiveAsideInProgress && !S.RequiredTutorialPaused && S.PendingEvent == null)
                 MaybePlayChampionship(champion);
+            if (S.HasPendingHonorFurniture && !AnyModalOpen && !MainMenuOpen && !S.IsGameOver && !S.IsTimeAdvancing && !S.IsWorking && !S.Racing
+                && !S.FiveAsideInProgress && !S.CityActivityExclusive && !S.RequiredTutorialPaused && !_ctrl.Placing && S.PendingEvent == null)
+                ShowHonorFurnitureAwards();
             GameTimestamp now = S.Clock.Now;
             var noticeBadge = _noticeCountText.transform.parent.gameObject;
             int unread = Math.Max(_unreadNotices, S.OpeningStockReportUnread ? 1 : 0);
@@ -571,6 +575,8 @@ namespace PCShopSell.Game.UI
                 : "左键选位置 · 侧栏确认 · R 旋转 · X 收回 · Esc 取消 · Q/E 转视角 · V 复位");
             else if (_ctrl.InInterior) _hintText.text = early ? GameText.Translate("WASD 移动 · 靠近人物或设施按 F 交互 · 门口按 F 离店") : "";
             else if (_ctrl.InPachinkoRoom) _hintText.text = GameText.Translate("WASD / 方向键走动 · F 与店员交谈、使用机台或离店");
+            else if (_ctrl.InBarRoom) _hintText.text = _ctrl.BarPlayerSeated ? ""
+                : GameText.Translate("WASD / 方向键走动 · 靠近吧台空座按 F 坐下");
             else if (S.CurrentPlace?.Model == "office_tower") _hintText.text = GameText.Translate("WASD 走动 · 左侧前台按 F 办理 · 门口按 F 离开");
             else if (S.Trip != null) _hintText.text = GameText.Format("快捷前往中，约 {0} 分钟 · 按 WASD 随时接管", S.Trip.EstimateRemainingMinutes(S.Time.SecondsPerMinuteAt1x));
             else if (S.NearbyCommunityBox>=0)
@@ -677,7 +683,7 @@ namespace PCShopSell.Game.UI
                 PlaceVisual pv = kv.Value;
                 if (refresh && pv.Sign != null)
                 {
-                    string title = S.PlaceTitle(pv.Place);
+                    string title = LocalizedPlaceTitle(pv.Place);
                     if (pv.Sign.text != title)
                     {
                         pv.Sign.text = title;
@@ -693,7 +699,7 @@ namespace PCShopSell.Game.UI
                     if (!visible) continue;
                     created = true;
                     Place place = pv.Place;
-                    Button b = Ui.Button(_labelCanvas.transform, place.Name, () => OpenStreetPlace(place),
+                    Button b = Ui.Button(_labelCanvas.transform, LocalizedPlaceTitle(place), () => OpenStreetPlace(place),
                         StreetLabelSize, LabelColor(place));
                     Ui.UseCaptionWeight(b, FontStyle.Normal);
                     RectTransform rt = (RectTransform)b.transform;
@@ -721,9 +727,10 @@ namespace PCShopSell.Game.UI
                 bool residential = location.Kind == PlaceKind.Home;
                 bool justName = location.Kind == PlaceKind.Shop && !owned && !location.IsPlayerShop
                     && !S.IsVacant(location) && !HasStreetShopService(location);
-                string caption = justName ? S.PlaceTitle(location) : LabelText(location);
-                if (created || label.text.text != caption)
+                string caption = justName ? LocalizedPlaceTitle(location) : LabelText(location);
+                if (created || label.text.text != caption || label.text.font != Ui.Font)
                 {
+                    label.text.font = Ui.Font;
                     label.text.text = caption;
                     float width = Mathf.Max(92, Mathf.Ceil(label.text.preferredWidth) + 24);
                     label.rt.sizeDelta = new Vector2(width, caption.Contains('\n') ? 58 : StreetLabelHeight);
@@ -767,6 +774,7 @@ namespace PCShopSell.Game.UI
         }
 
         private RectTransform _playerMark;
+        private Text _playerMarkCaption;
         private RawImage _interiorVignette;
         private static Texture2D _interiorVignetteTexture;
 
@@ -814,11 +822,13 @@ namespace PCShopSell.Game.UI
                 Ui.Round(marker);
                 Ui.FlatBorder(marker, Ui.FlatHotEdge);
                 marker.raycastTarget = false;
-                Ui.Label(marker.transform, "我", 16, TextAnchor.MiddleCenter, Color.white).rectTransform.Anchor(0, 0, 1, 1, 8, 5, 8, 5);
+                _playerMarkCaption = Ui.Label(marker.transform, GameText.Translate("我"), 16, TextAnchor.MiddleCenter, Color.white);
+                _playerMarkCaption.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _playerMarkCaption.rectTransform.Anchor(0, 0, 1, 1, 8, 5, 8, 5);
                 _playerMark = marker.rectTransform;
                 _playerMark.anchorMin = _playerMark.anchorMax = Vector2.zero;
                 _playerMark.pivot = new Vector2(0.5f, 0);
-                _playerMark.sizeDelta = new Vector2(46, 34);
+                UpdatePlayerMarkerCaption();
             }
             Camera cam = _ctrl.Cam;
             bool show = !_ctrl.InRoom && S.CurrentPlace == null;
@@ -831,10 +841,18 @@ namespace PCShopSell.Game.UI
             _playerMark.anchoredPosition = local + canvasRt.rect.size * 0.5f;
         }
 
+        private void UpdatePlayerMarkerCaption()
+        {
+            if (_playerMarkCaption == null) return;
+            _playerMarkCaption.font = Ui.Font;
+            _playerMarkCaption.text = GameText.Translate("我");
+            _playerMark.sizeDelta = new Vector2(Mathf.Max(46, Mathf.Ceil(_playerMarkCaption.preferredWidth) + 16), 34);
+        }
+
         private string LabelText(Place p)
         {
             var venture = S.VentureAt(p.Id);
-            if (venture != null) return GameText.Translate(S.PlaceTitle(p)) + "\n" + (venture.Paused
+            if (venture != null) return LocalizedPlaceTitle(p) + "\n" + (venture.Paused
                 ? Ui.SecondaryText(GameText.Translate("停业 · 点击管理"), Ui.Warn)
                 : Ui.SecondaryText(GameText.Translate("营业中 · 点击管理"), Ui.Good));
             if (p.Id == S.ParkPlaceId) return GameText.Translate("电脑乐园") + "\n"
@@ -848,12 +866,12 @@ namespace PCShopSell.Game.UI
                 case PlaceKind.Dealer:
                     return GameText.Translate(p.Name) + (S.IsDealerOpen ? "" : StreetClosedStatus);
                 case PlaceKind.Shop when S.IsMyShop(p):
-                    return LocalizedPlaceTitle(p.Id) + (S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText(GameText.Translate("营业中"), Ui.ChromeGood) : StreetClosedStatus);
+                    return LocalizedPlaceTitle(p) + (S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText(GameText.Translate("营业中"), Ui.ChromeGood) : StreetClosedStatus);
                 case PlaceKind.Agency:
                     return GameText.Translate(p.Name) + (!S.IsPlaceOpen(p) ? "\n" + Ui.SecondaryText(GameText.Translate("已打烊"), Ui.Warn)
                         : S.HasShop ? "" : "\n" + Ui.SecondaryText(GameText.Translate("先来这里租铺子"), Ui.Accent));
                 default:
-                    return LocalizedPlaceTitle(p.Id) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p)
+                    return LocalizedPlaceTitle(p) + (p.Kind == PlaceKind.Shop && !S.IsVacant(p) && !S.IsPlaceOpen(p)
                         ? "\n" + Ui.SecondaryText(GameText.Translate("已打烊"), Ui.ReadableInk(Ui.Warn, LabelColor(p))) : "");
             }
         }
@@ -1023,6 +1041,8 @@ namespace PCShopSell.Game.UI
         /// <summary>Esc：关掉最上面一层窗口。返回有没有关。</summary>
         public bool CloseTopWindow()
         {
+            if (AnnualMeetingBlocksEscape) return true;
+            if (_departmentOverlay != null) { CloseDepartmentPopover(); return true; }
             if(_windows.Any(window=>window.PreserveDuringTransition&&!window.Closed))return true;
             if (_windows.Count > 0 && _windows[_windows.Count - 1] == _mealDeliveryTutorialWindow
                 && !_mealDeliveryTutorialWindow.Closable) return true;
@@ -1232,6 +1252,10 @@ namespace PCShopSell.Game.UI
             {
                 BuildRecentHandoverLinks(w.Content);
                 if (S.OpeningStockReportUnread) BuildOpeningStockReportLink(w.Content, w);
+                foreach (var company in S.GovernanceCompanies.Where(g => g.MonthlyReport != null
+                    && S.CompanyRoleOf(g) == CompanyRole.Controller))
+                    CompanyButton(w.Content, GameText.Format("{0} · {1}月月报", LocalizedGovernanceName(company.Ticker),
+                        company.MonthlyReport.Month % 12 + 1), () => OpenCompanyMonthlyReport(company));
                 for (int i = _noticeHistory.Count - 1; i >= 0; i--)
                 {
                     var entry = Ui.FlatPanel(w.Content, "NoticeEntry").rectTransform;
@@ -1246,7 +1270,7 @@ namespace PCShopSell.Game.UI
                 if (_noticeHistory.Count == 0 && !S.OpeningStockReportUnread) Line(w.Content, "还没有通知。", 18, Ui.Dim);
             }, fitContent: true);
         }
-        public void Toast(string message, EventCgFrame cg = null)
+        public void Toast(string message, EventCgFrame cg = null, bool slideIn = false)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
             message = Ui.EmphasizeReading(message, signedMoneyOnly: true);
@@ -1284,7 +1308,13 @@ namespace PCShopSell.Game.UI
             if (_toasts.Count > ToastMaxCards) RemoveToastAt(0);
             LayoutToastCards();
             RevealAppearance(bg.transform, .18f, .25f);
-            UiFx.PopIn(bg.transform, .93f, .24f);
+            if (!slideIn) UiFx.PopIn(bg.transform, .93f, .24f);
+            else if (NewUiReveal() is UiReveal reveal)
+            {
+                // Move the text independently so the toast stack can still lay out the card.
+                reveal.Slide(label.rectTransform, 0, new Vector2(0, 12), .25f);
+                PlayUiReveal(reveal);
+            }
         }
 
         private void RemoveToastAt(int index)
@@ -1616,18 +1646,6 @@ namespace PCShopSell.Game.UI
                     BuildOnlinePurchase(w, purchaseChoice);
                     return;
                 }
-                if (detailsChoice != null)
-                {
-                    Para(w.Content, GameText.Render(detailsChoice.Text, detailsChoice.TextTemplate), 22, Ui.Accent).fontStyle = FontStyle.Bold;
-                    Para(w.Content, Ui.EmphasizeReading(GameText.Render(detailsChoice.Details, detailsChoice.DetailsTemplate)), 20);
-                    Ui.Size(Ui.Button(w.Content, GameText.Translate("返回上一页"), () =>
-                    {
-                        detailsChoice = null;
-                        w.ResetScrollOnRebuild = true;
-                        w.Rebuild();
-                    }, 18, Ui.ButtonHot), -1, 42);
-                    return;
-                }
                 if (def.Cg != null) w.DialogIllustration = BuildEventCg(w.Content, def.Cg, appointment ? 228 : 300);
                 if (appointment)
                 {
@@ -1641,7 +1659,7 @@ namespace PCShopSell.Game.UI
                     var prompt = Ui.Label(selector, GameText.Translate(def.SelectionPrompt ?? "请选择"), 17, color: Ui.Dim);
                     Ui.Size(prompt, Mathf.Max(96, prompt.preferredWidth + 8));
                     Ui.Size(Ui.Choice(selector, selections.Select(group => GameText.Translate(group.First().Choice.Selection.Value.Label)),
-                        selected, index => { selected = index; w.RequestRebuild(); }), 0, 42, 1).name = "EventChoiceSelection";
+                        selected, index => { selected = index; detailsChoice = null; w.RequestRebuild(); }), 0, 42, 1).name = "EventChoiceSelection";
                 }
                 var entries = selections.Length > 0 ? selections[selected].Concat(choices[null]).ToArray() : choices[null].ToArray();
                 int columns = entries.Length >= 6 || def.Id.StartsWith("scheduled-", StringComparison.Ordinal) ? 2 : 1;
@@ -1652,12 +1670,20 @@ namespace PCShopSell.Game.UI
                     foreach (var (choice, index) in group)
                     {
                         bool enabled = S.IsChoiceEnabled(choice);
-                        string label = GameText.Render(choice.Text, choice.TextTemplate);
+                        string label = choice == detailsChoice ? GameText.Translate("收起详情") : GameText.Render(choice.Text, choice.TextTemplate);
+                        if (choice.OutcomePreview != null)
+                            label += $"\n<size=15>{GameText.Render(null, choice.OutcomePreview)}</size>";
                         if (!enabled && !string.IsNullOrEmpty(choice.DisabledReason))
                             label += $"\n<size=15><color=#9C4634>{GameText.Render(choice.DisabledReason, choice.DisabledReasonTemplate)}</color></size>";
                         var button = Ui.Button(parent, label, () => SelectChoice(w, index), 19, interactable: enabled);
                         Ui.VList((RectTransform)button.transform, 0, 8, expandHeight: true);
                         Ui.Size(button, 0, -1, 1).GetComponent<LayoutElement>().minHeight = 44;
+                    }
+                    if (detailsChoice != null && group.Any(entry => entry.Choice == detailsChoice))
+                    {
+                        var details = Ui.FlatPanel(w.Content, "EventInlineDetails", Ui.PanelBg2).rectTransform;
+                        Ui.VList(details, 0, 12);
+                        Para(details, Ui.EmphasizeReading(GameText.Render(detailsChoice.Details, detailsChoice.DetailsTemplate)), 18);
                     }
                 }
             }, true, false, fitContent: true,
@@ -1692,8 +1718,7 @@ namespace PCShopSell.Game.UI
                 }
                 else
                 {
-                    detailsChoice = choice;
-                    w.ResetScrollOnRebuild = true;
+                    detailsChoice = detailsChoice == choice ? null : choice;
                     w.Rebuild();
                 }
             }

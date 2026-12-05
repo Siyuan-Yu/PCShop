@@ -105,7 +105,7 @@ namespace PCShopSell.Game.UI
             }
             if (category == QuoteCategory.Furniture)
             {
-                foreach (var item in FurnitureCatalog.All.Where(item => !item.Starter))
+                foreach (var item in FurnitureCatalog.All.Where(item => !item.Starter && !item.Honor))
                     yield return new MarketQuoteItem { Name = item.Name, Normal = item.Price.Yuan, Price = item.Price.Yuan };
                 yield break;
             }

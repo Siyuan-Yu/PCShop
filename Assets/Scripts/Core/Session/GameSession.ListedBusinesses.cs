@@ -219,6 +219,7 @@ namespace PCShopSell.Core.Session
 
         private long BuyOutletInventory(ListedOutlet outlet, CompanyGovernance governance, string id, long unitCost, int target, long budget)
         {
+            unitCost = Math.Max(1, (long)Math.Round(unitCost * (1 - governance.ResearchPower * .0004)));
             var item = OutletItem(outlet, id);
             int count = (int)Math.Min(target - (item?.Units ?? 0), budget / Math.Max(1, unitCost));
             if (count <= 0) return 0;
@@ -305,6 +306,7 @@ namespace PCShopSell.Core.Session
             double season = .56 + Math.Sin(now.Date.TotalDays * Math.PI / 90) * .31;
             if (governance.PromotionUntilDay > now.Date.TotalDays) season += .14;
             if (outlet.ArrearsCents > 0) season += .16;
+            season = Math.Min(1, season * (1 + governance.BrandPower * .0015));
             if (rng.Chance(.45))
                 RecordOutletService(outlet, governance, Money.FromYuan(450 + rng.Next(0, 1250)));
             if (!rng.Chance(season)) return;
@@ -323,7 +325,7 @@ namespace PCShopSell.Core.Session
         {
             var rng = OutletDemandRandom(outlet, now);
             bool promoted = governance.PromotionUntilDay > now.Date.TotalDays;
-            if (!rng.Chance(promoted ? .90 : .78)) return;
+            if (!rng.Chance(Math.Max(promoted ? .90 : .78, .78 * (1 + governance.BrandPower * .0015)))) return;
             // A single shopping intent owns a product and a budget before it chooses a counter.
             var part = ComputerStockModels[rng.Next(0, ComputerStockModels.Length)];
             long reference = Market.PriceOf(part).Cents;
@@ -413,6 +415,8 @@ namespace PCShopSell.Core.Session
             var stock = StockState(outlet.Ticker);
             stock.YesterdayRevenueCents = outlet.Today.RevenueCents;
             stock.YesterdayProfitCents = outlet.Today.RevenueCents - outlet.Today.CostCents;
+            governance.MonthRevenue += stock.YesterdayRevenueCents;
+            governance.MonthProfit += stock.YesterdayProfitCents;
             stock.QuarterProfitCents += stock.YesterdayProfitCents;
             stock.OperatingMargin = stock.YesterdayProfitCents / (double)Math.Max(1, Math.Max(outlet.Today.RevenueCents, outlet.Today.CostCents));
             outlet.Today = new ListedOutletTradingDay { Day = day };

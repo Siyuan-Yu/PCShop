@@ -154,13 +154,14 @@ namespace PCShopSell.Game.UI
                 }
             }
             // A reward saved during the handoff must be shown before announcing the next task.
-            if (!_questInitialized && openingGuidesFinished && done == null && noticeId != null && !barGuide)
+            if (!_questInitialized && openingGuidesFinished && done == null && noticeId != null)
                 S.Flags.Add(QuestAnnouncementSeenPrefix + noticeId);
             bool noticeChanged = _questInitialized ? _questSeen != noticeId : openingGuidesFinished && done != null;
             if (noticeChanged && !S.IsGameOver)
             {
                 _pendingNext = null;
-                if (noticeId != null && (done == null || openingGuidesFinished)
+                if (barGuide) _questHidden = false;
+                if (!barGuide && noticeId != null && (done == null || openingGuidesFinished)
                     && (!openingGuidesFinished || noticeId != "community.intro"
                         && !S.Flags.Contains(QuestAnnouncementSeenPrefix + noticeId)))
                 {
@@ -178,9 +179,6 @@ namespace PCShopSell.Game.UI
             _questInitialized = true;
             _questSeen = noticeId;
             if (S.OpeningAgencyGuidePending && _pendingNext?.Id == "rent") _pendingNext = null;
-            if (barGuide && QuestPopups && S.CanAcceptBarStockInvite && !S.BarStockInviteMissed
-                && !S.Flags.Contains(QuestAnnouncementSeenPrefix + q.Id))
-                _pendingNext = q;
 
             bool canAnnounce = !MainMenuOpen && !OpeningMealRestricted && !S.IsGameOver && !S.IsWorking
                 && !S.Racing && !S.CityActivityExclusive && !FishingInputActive && !OnsiteInputActive
@@ -191,7 +189,7 @@ namespace PCShopSell.Game.UI
             {
                 if (!openingGuidesFinished) _pendingNext = null;
                 _questPanel.gameObject.SetActive(false);
-                if (canAnnounce && (done.Target != QuestTarget.BarStockInvite || !AnyModalOpen))
+                if (canAnnounce)
                 {
                     SoundFx.Play(Sfx.Success);
                     OpenQuestPopup(Quests.ForShop(done, S, QuestFormatter), null, () => S.ConfirmQuestCompletion(done.Id));
@@ -200,7 +198,7 @@ namespace PCShopSell.Game.UI
             }
             if (_pendingNext != null && canAnnounce && !AnyModalOpen && !S.RequiredTutorialPaused && !S.OpeningAgencyGuidePending)
             {
-                if (openingGuidesFinished || _pendingNext.Target == QuestTarget.BarStockInvite)
+                if (openingGuidesFinished)
                     S.Flags.Add(QuestAnnouncementSeenPrefix + _pendingNext.Id);
                 OpenQuestPopup(null, _pendingNext);
                 _pendingNext = null;
@@ -475,12 +473,15 @@ namespace PCShopSell.Game.UI
                     if (S.AtBank) return ("打开银行柜台", () => OpenBank(S.CurrentPlace), null);
                     return QuestPlaceAction("前往银行", S.BankPlace);
                 case QuestTarget.BarStockInvite:
-                    if (S.CanAcceptBarStockInvite)
-                        return (S.BarStockInviteMissed ? "重新预约" : "答应，加入日程",
-                            () => { AcceptBarStockQuest(); UpdateQuestTracker(); }, null);
+                    if (S.BarStockInviteMissed)
+                        return ("重新预约", () =>
+                        {
+                            if (S.RebookBarStockInvite()) _upcomingScheduleDirty = true;
+                            UpdateQuestTracker();
+                        }, null);
                     if (destination != null && S.CurrentPlace == destination)
-                        return S.HasBarStockConversation(S.BartenderAt(destination)?.PersonId)
-                            ? ("找吧台聊聊", () => OpenBarStockInviteDestination(destination), null) : default;
+                        return S.BarInviteInProgress && !_ctrl.BarPlayerSeated
+                            ? (BarInviteActionLabel, () => OpenBarStockInviteDestination(destination), null) : default;
                     return QuestPlaceAction("前往酒吧", destination);
                 case QuestTarget.VenueSponsorship:
                     return destination == null ? default : QuestPlaceAction("前往" + destination.Name, destination);
@@ -571,20 +572,11 @@ namespace PCShopSell.Game.UI
                 onClosed: () => _questWindow = null, scrollContent: false);
         }
 
-        private void AcceptBarStockQuest()
-        {
-            if (S.AcceptBarStockInvite()) _upcomingScheduleDirty = true;
-        }
-
         /// <summary>展示任务完成或新任务。确认完成后再刷新任务卡和教学。</summary>
         private void OpenQuestPopup(QuestDef done, QuestDef next, Action onContinue = null)
         {
             if (_questPopup != null && !_questPopup.Closed) _questPopup.Close();
-            bool acceptBarInvite = done == null && next?.Target == QuestTarget.BarStockInvite
-                && S.CanAcceptBarStockInvite && !S.BarStockInviteMissed;
-            if (acceptBarInvite) onContinue = AcceptBarStockQuest;
             bool optionalNotice = done == null && S.OpeningGuidesFinished;
-            if (acceptBarInvite) optionalNotice = false;
             bool animateOnOpen = true;
             _questPopup = OpenWindow(done != null ? "任务完成" : "新任务", 620, 420, w =>
             {
@@ -612,7 +604,7 @@ namespace PCShopSell.Game.UI
                     Para(w.Content, QuestPaperInk(next.Short), 18);
                     if (!optionalNotice) ProgressLine(w.Content, next, 16);
                 }
-                Ui.Size(Ui.Button(w.Content, GameText.Translate(acceptBarInvite ? "答应，加入日程" : "继续游戏"), () =>
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("继续游戏"), () =>
                 {
                     onContinue?.Invoke();
                     w.Close();

@@ -132,10 +132,7 @@ namespace PCShopSell.Game.UI
 
         private void OpenRegisteredCompany(string id)
         {
-            OpenManagementPanel(2);
-            _workspaceCompany = id;
-            _companyPage = 0;
-            _managementWindow?.Rebuild();
+            OpenCompanyGovernance(S.CompanyTicker(S.Company(id)));
         }
     }
 }

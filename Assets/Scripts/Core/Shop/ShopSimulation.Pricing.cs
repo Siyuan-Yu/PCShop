@@ -132,7 +132,14 @@ namespace PCShopSell.Core.Shop
             return true;
         }
 
-        public double GoodsReferencePrice(string id) => (Gifts.Get(id)?.Price.Cents??0)/100.0*IndustryCycles.GoodsFactor(Gifts.Get(id),_clock.Today.TotalDays,_market.CommoditySeed)*(ExpoRetailFactorOf?.Invoke(id) ?? 1);
+        public double GoodsReferencePrice(string id)
+        {
+            GiftDef product = Gifts.Get(id);
+            if (product == null) return 0;
+            double clothingFactor = RetailShopTypes.Sells("clothing", id) ? ClothingProducts.StoreSalePriceFactor : 1;
+            return product.Price.Cents / 100.0 * IndustryCycles.GoodsFactor(product, _clock.Today.TotalDays, _market.CommoditySeed)
+                * (ExpoRetailFactorOf?.Invoke(id) ?? 1) * clothingFactor;
+        }
         public (long min, long max) GoodsPriceRange(string id) => SalePriceRange(GoodsReferencePrice(id));
         public bool SetGoodsSalePrice(string id, long yuan)
         {

@@ -41,7 +41,7 @@ namespace PCShopSell.Tests
         private static GameSession Reload(GameSession s) =>
             GameSession.Load(s.City, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
 
-        /// <summary>把玩家放到钓鱼场，找一个周末且当班员工在岗的时刻，并把该员工摆到岗位上、熟悉度拉到可办理。</summary>
+        /// <summary>把玩家放到钓鱼场，安排周末当班员工在岗，并用同片区其他工作人员的熟悉度满足门槛。</summary>
         private static Place PrepareFishingVenue(GameSession s)
         {
             var venue = s.City.GetPlace(GameSession.FishingVenueId);
@@ -59,7 +59,16 @@ namespace PCShopSell.Tests
                     s.Player.Health = s.Player.Hunger = s.Player.Energy = 100;
                     At(s, venue.Id);
                     worker.Task = CityPersonTask.Working; worker.LocationPlaceId = venue.Id; worker.Route = null; worker.ActivityId = null; worker.VisitId = null;
-                    s.Meet(worker.PersonId, GameSession.VenueSponsorFamiliarity);
+                    int required = s.VenueSponsorFamiliarityRequired(venue);
+                    foreach (var colleague in s.CityPeople.Where(p => p.WorkPlaceId != venue.Id && s.City.HasPlace(p.WorkPlaceId)
+                        && s.DistrictTierOf(s.City.GetPlace(p.WorkPlaceId)) == s.DistrictTierOf(venue)))
+                    {
+                        int missing = required - s.VenueSponsorDistrictFamiliarity(venue);
+                        if (missing <= 0) break;
+                        s.AddRelation(colleague.PersonId, missing);
+                    }
+                    Assert.GreaterOrEqual(s.VenueSponsorDistrictFamiliarity(venue), required);
+                    Assert.Less(s.Relation(worker.PersonId), required);
                     return venue;
                 }
             }

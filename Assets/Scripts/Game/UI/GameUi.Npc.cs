@@ -319,6 +319,8 @@ namespace PCShopSell.Game.UI
 
         private const string DialogueInviteActivity = "DialogueInviteActivity";
 
+        private const string DialogueBargain = "bargain";
+
         private sealed class TalkOpt
         {
             public string Label, Blocker, Id;
@@ -641,6 +643,7 @@ namespace PCShopSell.Game.UI
             }
             if(remote){string why=S.RemoteConversationBlocker(personId);if(why!=null){Toast(why);return;}}
             else if(definition!=null&&!S.CitySamePlace(personId)){OpenCityPersonProfile(personId,onClosed);return;}
+            if (!remote && !RequireBarSeat()) return;
             if (!remote) _ctrl.GreetScenePerson(personId);
             string name=definition?.Name??npc?.Name??staff.Name;
             string role=definition!=null?S.CityPersonRole(personId):npc?.Role??staff.Role;
@@ -650,9 +653,6 @@ namespace PCShopSell.Game.UI
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;
-            string barStockLead = null;
-            if (!remote && firstReply == null && S.HasBarStockConversation(personId))
-                firstReply = "来，坐会儿。刚才也有客人在聊云帆，我听到几种说法。";
             var dialogue = OpenDialogue(personId, name, role + (remote ? " · 电话" : ""), greeting, ctx =>
             {
                 var options = new List<TalkOpt>();
@@ -756,25 +756,12 @@ namespace PCShopSell.Game.UI
                 }
                 if (near && _ctrl.InPachinkoRoom && S.IsLeisureVenueWorker(S.CityPersonState(personId)))
                     options.Add(new TalkOpt { Label = "买卖弹珠", Blocker = S.PachinkoTradeBlocker, Act = () => OpenPachinkoExchange() });
-                bool barStock = near && S.HasBarStockConversation(personId);
-                options.Add(new TalkOpt { Label = "聊一聊", Hot = !barStock, Blocker = canTalk ? null : "对方已离开",
+                options.Add(new TalkOpt { Label = "聊一聊", Hot = true, Blocker = canTalk ? null : "对方已离开",
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
-                options.Add(new TalkOpt { Label = "交流物价", Hot = barStock, Blocker = canTalk ? null : "对方已离开", Act = () =>
-                {
-                    barStockLead = barStock ? S.HearBarStockLead(personId, text => Ui.Emphasize(text)) : null;
-                    if (barStockLead == null)
-                    {
-                        Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text)));
-                        return;
-                    }
-                    _upcomingScheduleDirty = true;
-                    Reply(barStockLead);
-                } });
-                if (barStockLead != null && ctx.Reply == barStockLead && S.AppBlocker(PhoneApps.Securities) == null)
-                    options.Add(new TalkOpt { Label = "看云帆行情", Hot = true,
-                        Act = () => { ctx.W.Close(); OpenOpeningStoryStock(); } });
+                options.Add(new TalkOpt { Label = "交流物价", Blocker = canTalk ? null : "对方已离开",
+                    Act = () => Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text))) });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
                 {
                     discussingPeople = true;
@@ -806,7 +793,7 @@ namespace PCShopSell.Game.UI
                             else Reply(answer);
                         } });
                 if (npc != null && place != null)
-                    options.AddRange(NpcDialogueActions(npc, place, parent, ctx).Where(o => o.Label.StartsWith("砍价") || o.Label.StartsWith("聊聊行情") || o.Label.StartsWith("交心打听")));
+                    options.AddRange(NpcDialogueActions(npc, place, parent, ctx).Where(o => o.Id == DialogueBargain || o.Label.StartsWith("聊聊行情") || o.Label.StartsWith("交心打听")));
                 var creator = S.Creator(personId);
                 if (creator != null && S.CreatorStory(creator) != null)
                     options.Add(new TalkOpt { Label = "聊聊最近的心事", Blocker = remote ? "需要当面交谈" : near ? null : "对方已离开", Act = () =>
@@ -1017,7 +1004,8 @@ namespace PCShopSell.Game.UI
                     bool tried = S.HasBargainedToday(stall);
                     o.Add(new TalkOpt
                     {
-                        Label = $"砍价（看魅力 {S.Player.Charm}）",
+                        Id = DialogueBargain,
+                        Label = GameText.Format("砍价 · 魅力判定（{0:0.#}）", S.EffectiveCharm),
                         Blocker = !open ? "没开门" : tried ? "今天砍过价了" : null,
                         Act = () =>
                         {

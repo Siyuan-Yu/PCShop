@@ -67,6 +67,7 @@ namespace PCShopSell.Core.Session
         public static readonly Money OutpatientFee = Money.FromYuan(150);
         public const int OutpatientMinutes = 60;
         public const int OutpatientHealthRecovery = 20;
+        public const int IllnessMedicineHealthLoss = 5;
 
         public Place NearbyHospital()
         {
@@ -75,9 +76,17 @@ namespace PCShopSell.Core.Session
                 .OrderBy(p => DistanceCity(position, StandOf(p))).FirstOrDefault();
         }
 
+        public bool BeginOutpatientVisit(Place hospital)
+        {
+            if (hospital?.Business != HospitalBusiness) return Fail("请选择医院。");
+            if (CityDestinationTravelBlocker(hospital, out _, out _, allowCurrentPlace: true) is string blocker)
+                return Fail(blocker);
+            return BeginCityTravel(hospital.Id);
+        }
+
         public bool ReceiveOutpatientCare()
         {
-            if (IsTimeAdvancing) return false;
+            if (IsTimeAdvancing || HospitalAdmissionPending) return false;
             var hospital = CurrentPlace;
             if (hospital?.Business != HospitalBusiness || IsGameOver) return false;
             if (!Ledger.TryDebit(Clock.Today, "医疗", OutpatientFee, hospital.Name + "门诊")) return Fail($"现金不足，门诊需 {OutpatientFee}。");

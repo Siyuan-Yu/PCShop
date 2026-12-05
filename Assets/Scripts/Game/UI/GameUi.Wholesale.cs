@@ -70,7 +70,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(label, -1, -1, 1);
                 Ui.Size(Ui.Button(row, GameText.Translate("移除"), () => { _cart.Remove(part.Id); w.Rebuild(); }, 15, Ui.ButtonSecondary), 58, 34);
             }
-            Ui.Size(Ui.Label(side, $"送到 {S.CourierDestName(destination)}　运费 {Online1788.ShippingFee}", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 28);
+            Ui.Size(Ui.Label(side, $"送到 {LocalizedCourierDestination(destination)}　运费 {Online1788.ShippingFee}", 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 28);
             var couponDiscount = S.EventProcurementCouponQuote(total - Online1788.ShippingFee, destination == null);
             if (couponDiscount.IsPositive) Ui.Size(Ui.Label(side, "采购券 −¥500 · 取消后不退券", 15, TextAnchor.MiddleLeft, Ui.Good), -1, 28);
             Ui.Size(Ui.Label(side, $"合计 <b><color=#80551F>{total - couponDiscount}</color></b>", 28, TextAnchor.MiddleRight), -1, 40);

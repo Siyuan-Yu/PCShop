@@ -27,7 +27,7 @@ namespace PCShopSell.Core.Session
         public string Name;
         public long DailyWageYuan;
 
-        /// <summary>每结一单账要几分钟。</summary>
+        /// <summary>旧档的个人收银耗时，保留用于存档兼容。</summary>
         public int CheckoutMinutes;
 
         public string Description;
@@ -54,6 +54,7 @@ namespace PCShopSell.Core.Session
     {
         public const int CandidateMinute = 9 * 60;
         public const int CandidatesPerNotice = 4;
+        private const double RecruitmentSpecialistChance = 0.08;
         public static readonly Money RecruitmentNoticeFee = Money.FromYuan(50);
         public const int DutyStartMinute = 9 * 60;
         public const int DutyEndMinute = 21 * 60;
@@ -96,6 +97,10 @@ namespace PCShopSell.Core.Session
         public const int CandidateLeaveMinute = 18 * 60;
         public string RecruitmentHoursText => $"贴告示后，{CandidatesPerNotice} 位应聘者次日 {Hm(CandidateMinute)} 到店，{Hm(CandidateLeaveMinute)} 离开。";
         public bool RecruitmentNoticePosted => _recruitmentArrivalAt > 0;
+        public bool RecruitmentNeedsAttentionHere => AtRecruitmentInterview
+            && (_candidates.Any(CandidateAvailable) || RecruitmentNoticePosted
+                && new GameTimestamp(_recruitmentArrivalAt).Date == Clock.Today
+                && Clock.MinuteOfDay < CandidateLeaveMinute);
         public string NextCandidateArrivalText => RecruitmentNoticePosted
             ? $"{DescribeDay(new GameTimestamp(_recruitmentArrivalAt).Date.TotalDays)} {Hm(CandidateMinute)}" : null;
         public bool CanAffordRecruitmentNotice(OwnedShop shop) => ShopAvailableCash(shop) >= RecruitmentNoticeFee;
@@ -239,7 +244,6 @@ namespace PCShopSell.Core.Session
             var hired=_candidates[candidateIndex];AddShopEmployee(_focus,EmployeeRole.Cashier,hired);_employeeHireShops[hired.Id]=_focus.Place.Id;
             EverHired = true;
             AudioCue?.Invoke(SessionAudioCue.Hire);
-            PlayerShop.Settings.EmployeeCheckoutMinutes = EmployeeCheckoutCycleMinutes(Employee) - 1;
             _candidates.RemoveAt(candidateIndex);
             Show("雇到人了",IsDedicatedVenue(PlayerShopPlace)?$"{hired.Name}受聘为场馆值守员，默认每天 9:00–21:00，日薪 {hired.DailyWage}，按实际排班与到岗结算。可在员工管理调整班次。":$"{hired.Name} 每天 9:00–21:00 在本店收银（可在员工管理重新安排岗位），日薪 {hired.DailyWage}，每天结算。\n他在班就持续收银，你在店内装机或外出都不影响。");
             return true;
@@ -310,25 +314,43 @@ namespace PCShopSell.Core.Session
                 return;
             }
             if (Clock.Now.TotalMinutes >= leaveAt || IsGameOver || MyShopCount == 0) return;
+
+            // 取三个分数的平均值，让大多数应聘者的能力集中在中段。
+            int RollAttribute() => (Random.Next(15, 90) + Random.Next(15, 90) + Random.Next(15, 90)) / 3;
+            int firstNewCandidate = _candidates.Count;
             for (int i = 0; i < CandidatesPerNotice; i++)
             {
-                bool fast = Random.Chance(0.5);
+                bool higherWage = Random.Chance(0.5);
                 var e = new Employee
                 {
                     CandidateLeavesAt = leaveAt,
                     Name = Surnames[Random.Next(0, Surnames.Length)] + GivenNames[Random.Next(0, GivenNames.Length)],
-                    CheckoutMinutes = fast ? 2 : 4,
-                    Charm = Random.Next(20, 91),
-                    Intelligence = Random.Next(20, 96),
+                    Charm = RollAttribute(),
+                    Intelligence = RollAttribute(),
                     AssemblyMinutes = Random.Next(70, 131),
                     PurchaseMinutes = Random.Next(2, 7),
-                    DailyWageYuan = fast ? Random.Next(150, 181) : Random.Next(100, 131),
-                    Dexterity = Random.Next(15, 96),
-                    Stamina = Random.Next(15, 96),
+                    DailyWageYuan = higherWage ? Random.Next(150, 181) : Random.Next(100, 131),
+                    Dexterity = RollAttribute(),
+                    Stamina = RollAttribute(),
                 };
-                e.Description = fast ? "有收银经验，其他工作也愿意学" : "踏实肯干，做事比较仔细";
+                e.Description = higherWage ? "有门店工作经验，也愿意学习其他岗位" : "踏实肯干，做事比较仔细";
                 BindCityCandidate(e);
                 _candidates.Add(e);
+            }
+
+            if (!Random.Chance(RecruitmentSpecialistChance)) return;
+            var generated = _candidates.Skip(firstNewCandidate)
+                .Where(candidate => CityLifeCatalog.Person(candidate.PersonId) == null).ToArray();
+            if (generated.Length == 0) return;
+
+            var specialist = Random.Pick(generated);
+            int score = Random.Next(90, 96);
+            switch (Random.Next(0, 4))
+            {
+                case 0: specialist.Intelligence = score; break;
+                case 1: specialist.Charm = score; break;
+                case 2: specialist.Dexterity = score; break;
+                case 3: specialist.Stamina = score; break;
             }
         }
 

@@ -18,13 +18,28 @@ namespace PCShopSell.Core.Session
         private void OnDayAdvanced(GameDate previous,GameDate today)
         {
             _companySystemDepth++;
-            try{OnDayAdvancedCore(previous,today);}
+            try
+            {
+                OnDayAdvancedCore(previous,today);
+                if (today.IsMonthStart && today.TotalDays > 0)
+                {
+                    SettleCompanyBudgetMonth(today.TotalDays);
+                    if (today.TotalDays % 90 == 0)
+                        foreach (var company in _companyGovernance.Where(CompanyHasPublicShares))
+                        {
+                            var stock = StockState(company.Ticker);
+                            SettleCompanyQuarter(company, stock, today.TotalDays, Clock.Now.TotalMinutes);
+                            stock.QuarterProfitCents = 0;
+                        }
+                }
+                DayCompanyMeetings(today);
+            }
             finally{_companySystemDepth--;}
         }
         public bool PlayerManagesCompany(CompanyRecord company)
         {
             if(company==null)return true;var g=GovernanceOf(CompanyTicker(company));
-            return g==null||g.ManagerId==PlayerShareholderId;
+            return g==null||g.ControllerId==PlayerShareholderId||g.ManagerId==PlayerShareholderId;
         }
         public bool PlayerManagesShop(OwnedShop shop)
         {
@@ -61,11 +76,11 @@ namespace PCShopSell.Core.Session
             g.PendingControllerId=controller;g.PendingManagerId=manager;g.HandoverAt=(Clock.Now.TotalMinutes/1440+1)*1440;
             g.RetentionAccepted=false;g.RetentionOfferShopId=controller!=PlayerShareholderId?CompanyShops(GovernanceOwnedCompany(g)).OrderBy(s=>s.Lease?.SignedDay??0).FirstOrDefault()?.Place.Id:null;
             AddStockNews(g.Ticker,Clock.Now.TotalMinutes,"控制权变更预告",ShareholderName(controller)+"持股超过 50%，将在 "+new GameTimestamp(g.HandoverAt)+"完成管理权交接。个人门店不受影响，公司员工、订单、库存和在途任务保留。");
-            Say(GovernanceName(g.Ticker)+"已产生新控股人，请到公司治理查看交接及留任安排。");
+            Say(GovernanceName(g.Ticker)+"已产生新控股人，可在公司经营查看交接与留任安排。");
         }
         public string CompanyTakeoverBlocker(CompanyGovernance g) => CompanyGovernanceGate
             ?? (g == null ? "没有公司" : StockListingBlocker(g.Ticker)
-                ?? (MajorityShareholder(g) != PlayerShareholderId ? "须持有超过 50% 表决权，50% 不构成控股"
+                ?? (MajorityShareholder(g) != PlayerShareholderId ? "持股超过 50% 后可发起接管"
                     : g.HandoverAt >= 0 ? "已有待完成交接" : g.ControllerId == PlayerShareholderId ? "你已控制这家公司" : null));
 
         public bool CompanyRequiresNpcManager(string ticker) => OutletForStock(ticker) != null;
@@ -106,6 +121,8 @@ namespace PCShopSell.Core.Session
                     g.ControllerId = g.PendingControllerId;
                     g.ManagerId = CompanyRequiresNpcManager(g.Ticker) && g.PendingManagerId == PlayerShareholderId
                         ? "founder:" + g.Ticker : g.PendingManagerId;
+                    g.GmSpecialty = CompanyManagerSpecialtyOf(g, g.ManagerId);
+                    g.ManagerReviewDay = new GameTimestamp(now).Date.TotalDays + 360;
                     if (playerInvolved) g.LastPlayerHandoverAt=now;
                     g.RetainedShopIds=g.RetentionAccepted&&g.RetentionOfferShopId!=null?new[]{g.RetentionOfferShopId}:Array.Empty<string>();
                     g.PendingControllerId=g.PendingManagerId=null;g.HandoverAt=-1;g.PlayerDirector=g.ControllerId==PlayerShareholderId||g.PlayerDirector;
@@ -167,10 +184,10 @@ namespace PCShopSell.Core.Session
                 }
                 long earnings=stock?.YesterdayProfitCents??0;
                 int targetTrust=earnings>=0?70:45;
-                long required=company!=null?CompanyCashRequirement(company).Cents:Math.Max(0,(stock?.YesterdayRevenueCents??0)*7);
-                if (outlet != null) required = outlet.ArrearsCents + DailyOutletBills(outlet) * 7;
+                long required=CompanySevenDayCash(g);
                 if(GovernanceCash(g).Cents<required)targetTrust-=15;
                 if(company!=null&&CompanyRoster(company).Any(r=>r.Person.Wellbeing?.Satisfaction<40))targetTrust-=10;
+                targetTrust -= CompanyDrawTrustPenalty(g.DrawPercent);
                 g.Trust=Math.Max(0,Math.Min(100,g.Trust+Math.Sign(targetTrust-g.Trust)));
                 if(!CompanyGovernanceUnlocked||new GameDate(day).IsWeekend||g.LastNpcTradeDay>=day||stock==null)continue;
                 g.LastNpcTradeDay=day;
@@ -226,7 +243,7 @@ namespace PCShopSell.Core.Session
         }
         public bool ContributePersonalCompanyStore(string id,string placeId)
         {
-            var company=Company(id);if(IsGameOver||company==null||company.ListedDay>=0)return Fail("挂牌公司请走股东会议案");
+            var company=Company(id);if(IsGameOver||company==null||company.ListedDay>=0)return Fail("挂牌公司请在「股权」页办理门店划入");
             if(CompanyOfficeBlocker(company) is string why)return Fail(why);
             string result=TransferStoreIntoCompany(GovernanceOf(CompanyTicker(company)),placeId,CompanyStoreTransferPrice(ShopAt(placeId)).Cents);
             return result==null||Fail(result);

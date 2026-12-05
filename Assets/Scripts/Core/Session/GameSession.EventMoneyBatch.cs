@@ -155,12 +155,12 @@ namespace PCShopSell.Core.Session
                     Choose("暂不购买", _ => "没有扣款。"));
             if (n == 107)
             {
-                FormattableString investigation = $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n结果看智力（当前智力 {Player.Intelligence:0.#}）。";
+                FormattableString investigation = $"投入 ¥10,000，{new GameTimestamp(Clock.Now.TotalMinutes + 30 * GameTimestamp.MinutesPerDay)} 到期结算。\n成功时共收回 ¥20,000（含本金），失败时本金全部损失。\n投资成功率受智力 {Player.Intelligence:0.#} 影响。";
                 var details = ViewEventDetails("核验风险和约定", investigation.ToString());
                 details.DetailsTemplate = investigation;
                 return EventScene(template, "朋友来电，说手头有笔私人投资，问你要不要跟一份。投 ¥10,000，30 天后结算。做成共收回 ¥20,000，失败则本金全亏。",
                     details,
-                    ChooseFormatted($"投入 ¥10,000 · 看智力（当前智力 {Player.Intelligence:0.#}）", _ =>
+                    ChooseFormatted($"投入 ¥10,000 · 智力判定（{Player.Intelligence:0.#}）", _ =>
                         StartPrivateInvestment() ? "投资已登记，30 天后结算。" : "现金不足或已有待到期投资。"),
                     Choose("不参与", _ => "本次未投入。"));
             }

@@ -53,16 +53,16 @@ namespace PCShopSell.Tests
             var shop = s.ShopAt("tea");
             var quest = Quests.Get("second_shop");
             var required = GameSession.OpeningFurniture("restaurant");
-            foreach (string id in required.Where(id => id != FurnitureCatalog.Shelf && id != FurnitureCatalog.FridgeSmall))
+            foreach (string id in required.Where(id => id != FurnitureCatalog.Shelf && id != FurnitureCatalog.Fridge))
                 shop.Layout.Add(new PlacedFurniture { Id = id });
 
             Assert.AreEqual("还需购买 冰箱、货架", Quests.ForShop(quest, s).Short);
-            s.DebugGiveFurniture(FurnitureCatalog.FridgeSmall, 1);
+            s.DebugGiveFurniture(FurnitureCatalog.Fridge, 1);
             Assert.AreEqual("还需购买 货架", Quests.ForShop(quest, s).Short);
             s.DebugGiveFurniture(FurnitureCatalog.RackHeavy, 1);
             Assert.AreEqual("在店里摆放冰箱、货架", Quests.ForShop(quest, s).Short);
 
-            shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.FridgeSmall });
+            shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Fridge });
             shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.RackHeavy, Item = "drink" });
             shop.Fridge.Food.RiceKg = 0.25;
             Assert.AreEqual("还需购买 配菜 1 份（青菜、鸡蛋或五花肉）", Quests.ForShop(quest, s).Short);

@@ -24,6 +24,7 @@ namespace PCShopSell.Game.UI
             public Image Fill, EnergyFill;
             public string Stamp;
             public bool Compact;
+            public bool ShowWorkRate;
         }
         private static Color EmployeeMoraleColor(double value) => value >= 60 ? Ui.Good : value >= 40 ? Ui.Accent : Ui.Warn;
         private string EmployeeWellbeingStamp(Employee employee)
@@ -35,7 +36,8 @@ namespace PCShopSell.Game.UI
             var track=Ui.Panel(parent,name,Ui.PanelBg).rectTransform;Ui.Size(track,-1,6);
             return Ui.Panel(track,"Fill",color).rectTransform.Anchor(0,0,0,1).GetComponent<Image>();
         }
-        private void BuildEmployeeMorale(Transform parent, Employee employee, Window window, bool energy = false, bool compact = false)
+        private void BuildEmployeeMorale(Transform parent, Employee employee, Window window, bool energy = false, bool compact = false,
+            bool showWorkRate = true)
         {
             var s=S.EmployeeWellbeingOf(employee.Id);if(s==null)return;
             var caption=Ui.Size(Ui.Label(parent,"",15,color:EmployeeMoraleColor(s.Satisfaction)),-1,23);
@@ -46,7 +48,7 @@ namespace PCShopSell.Game.UI
                 energyText=Ui.Size(Ui.Label(parent,"",14,color:Ui.Dim),-1,22);
                 energyFill=EmployeeGauge(parent,"EmployeeEnergy_"+employee.Id,Ui.Good);
             }
-            var view=new EmployeeWellbeingWidgets{Employee=employee,Window=window,Caption=caption,Fill=fill,EnergyCaption=energyText,EnergyFill=energyFill,Compact=compact,Stamp=EmployeeWellbeingStamp(employee)};
+            var view=new EmployeeWellbeingWidgets{Employee=employee,Window=window,Caption=caption,Fill=fill,EnergyCaption=energyText,EnergyFill=energyFill,Compact=compact,ShowWorkRate=showWorkRate,Stamp=EmployeeWellbeingStamp(employee)};
             _employeeWellbeingWidgets.Add(view);RefreshEmployeeMorale(view);
         }
         private void RefreshEmployeeMorale(EmployeeWellbeingWidgets view)
@@ -61,7 +63,9 @@ namespace PCShopSell.Game.UI
             view.Fill.rectTransform.anchorMax=new Vector2((float)state.Satisfaction/100,1);
             if(view.EnergyCaption!=null)
             {
-                view.EnergyCaption.text=GameText.Format("精力 {0:0} · 当前工作效率 {1:P0}", state.Energy, GameSession.EmployeeWorkRate(view.Employee));
+                view.EnergyCaption.text = view.ShowWorkRate
+                    ? GameText.Format("精力 {0:0} · 当前工作效率 {1:P0}", state.Energy, GameSession.EmployeeWorkRate(view.Employee))
+                    : GameText.Format("精力 {0:0}/{1:0}", state.Energy, 100);
                 view.EnergyFill.rectTransform.anchorMax=new Vector2((float)state.Energy/100,1);view.EnergyFill.color=state.Energy<30?Ui.Warn:Ui.Good;
             }
         }
@@ -83,10 +87,22 @@ namespace PCShopSell.Game.UI
             var company=S.CompanyOfEmployee(id);
             if(company!=null)
             {
-                OpenManagementPanel(2);_workspaceCompany=company.BrandId;_companyPage=2;_companyPerson=id;_companyUnit=null;
-                _companyManagers=S.CompanyPostOf(id)?.Leader==true;_companyAttentionOnly=false;_managementWindow.Rebuild();
+                OpenCompanyGovernance(S.CompanyTicker(company), page: 1);
+                _companyRosterOpen = true;
+                _companyPerson = id;
+                _companyUnit = null;
+                _companyManagers=S.CompanyPostOf(id)?.Leader==true;
+                _companyAttentionOnly=false;
+                _governanceWindow?.Rebuild();
             }
-            else {_employeeFocus=id;_employeeAttentionOnly=false;OpenEmployeesPanel();}
+            else
+            {
+                _employeeFocus = id;
+                _employeeAttentionOnly = false;
+                _managementExpandedShops.Add(EmployeeShopKey(S.FindEmployee(id)?.Shop));
+                OpenEmployeesPanel();
+                RevealEmployeeRosterRow(id);
+            }
         }
         private void SelectEmployeeTool(Employee employee, string tool, Window window)
         {
@@ -99,7 +115,7 @@ namespace PCShopSell.Game.UI
         private void BuildEmployeeWellbeingDetails(Transform parent, EmployeeAssignment row, Window window)
         {
             var employee=row.Person;var state=S.EmployeeWellbeingOf(employee.Id);if(state==null)return;
-            BuildEmployeeMorale(parent,employee,window,true);
+            BuildEmployeeMorale(parent, employee, window, energy: true, showWorkRate: row.Role != EmployeeRole.Cashier);
             var last=state.Changes.FirstOrDefault();
             Line(parent,last == null ? GameText.Translate("完成实际班次后记录变化") : GameText.Format("本班反馈 · {0}", string.Join(" · ", (last.Reasons ?? Array.Empty<string>()).Select(GameText.Translate))),15,last?.Delta<0?Ui.Warn:Ui.Dim);
             if(state.NoticeAfterShift>=0)Line(parent,$"离职预告 · 还有 {Math.Max(0,state.NoticeAfterShift-state.CompletedShifts)} 个实际班次可改善并交接",16,Ui.Warn);

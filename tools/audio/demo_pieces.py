@@ -201,10 +201,14 @@ class Mix:
 
     human = False
 
-    def put(self, sig, at_beat, level=1.0, pan=0.0, send=.22, delay_ms=0):
+    def _performance(self, at_beat, level):
         if self.human:
             at_beat = max(0.0, at_beat + RNG.normal(0, .004) / self.beat)
             level = level * (1 + RNG.normal(0, .06))
+        return at_beat, level
+
+    def put(self, sig, at_beat, level=1.0, pan=0.0, send=.22, delay_ms=0):
+        at_beat, level = self._performance(at_beat, level)
         s = int(at_beat * self.beat * RATE)
         if s >= self.n:
             return
@@ -222,9 +226,14 @@ class Mix:
         if sr < self.n:
             self.SR[sr:e2] += r[:e2 - sr] * send
 
-    def note(self, inst, midi, at, dur, level=.15, pan=0.0, send=.22, **kw):
+    def hit(self, inst, at, strength, pan=0, send=.12, **kw):
+        self.put(inst(level=strength, **kw), at, 1, pan, send)
+
+    def note(self, inst, midi, at, dur, level=.15, pan=0.0, send=.22, *, delay_ms=None, **kw):
         sig = inst(mtof(midi), dur * self.beat, **kw)
-        self.put(sig, at, level, pan, send, delay_ms=8 if abs(pan) > .05 else 0)
+        if delay_ms is None:
+            delay_ms = 8 if abs(pan) > .05 else 0
+        self.put(sig, at, level, pan, send, delay_ms=delay_ms)
 
     def render(self, fade=0.0, target_rms=.115, loop=False):
         ir_n = int(1.8 * RATE)
@@ -327,14 +336,14 @@ def drums_pop(m, at, bars, kick_beats=(0, 2), snare_beats=(1, 3), hats=True, lev
     for b in range(bars):
         base = at + b * 4
         for k in kick_beats:
-            m.put(kick(.34 * level), base + k, 1, 0, .04)
+            m.hit(kick, base + k, .34 * level, 0, .04)
         for s in snare_beats:
-            m.put((brush(.14 * level) if brushes else snare(.24 * level)), base + s, 1, .05, .12)
+            m.hit(brush if brushes else snare, base + s, (.14 if brushes else .24) * level, .05, .12)
         if hats:
             for i in range(8):
-                m.put(hat((.03 if i % 2 == 0 else .018) * level), base + i * .5, 1, .2 if i % 2 else -.2, .06)
+                m.hit(hat, base + i * .5, (.03 if i % 2 == 0 else .018) * level, .2 if i % 2 else -.2, .06)
     if crash_first:
-        m.put(crash(.18 * level), at, 1, .1, .25)
+        m.hit(crash, at, .18 * level, .1, .25)
 
 
 def melody_ep(m, mel, at, level=.17, octave=0, bright=1.0, pan=0.0):
@@ -552,17 +561,17 @@ def human_mix(m):
 def power(m, chord, at, dur, level=.035, mute=False, gain=5.0):
     for pan, det in ((-.55, -.0006), (.55, .0006)):
         for p in chord:
-            sig = dist2(mtof(p), dur * m.beat, mute, gain, det)
-            m.put(sig, at, level, pan, .12, delay_ms=7 if pan > 0 else 0)
+            m.note(dist2, p, at, dur, level, pan, .12, mute=mute, gain=gain, detune=det,
+                   delay_ms=7 if pan > 0 else 0)
 
 
 def fill(m, at, pitches=(230, 195, 165, 135), level=.4, step=.25):
     for i, pit in enumerate(pitches):
-        m.put(tom2(pit, level), at + i * step, 1, -.35 + .25 * i, .12)
+        m.hit(tom2, at + i * step, level, -.35 + .25 * i, .12, pitch=pit)
 
 
-def piece_racing(loop=False):
-    m = human_mix(Mix(150, 32, tail=3))
+def piece_racing(loop=False, make_mix=Mix):
+    m = human_mix(make_mix(150, 32, tail=3))
     prog = [(38, [50, 57, 62]), (34, [46, 53, 58]), (41, [53, 60, 65]), (36, [48, 55, 60])]
     mel1 = [(0, .5, 74), (.5, .5, 74), (1, .5, 77), (1.5, .5, 74), (2, 1, 81), (3, .5, 79), (3.5, .5, 77),
             (4, .5, 77), (4.5, .5, 77), (5, .5, 79), (5.5, .5, 77), (6, 1, 74), (7, 1, 70),
@@ -607,32 +616,33 @@ def piece_racing(loop=False):
         notes = [ch[0] + 24, ch[1] + 24, ch[2] + 24, ch[1] + 24]
         for i in range(16):
             lvl = level * (.6 if i % 4 == 0 else 1)
-            m.note(supersaw, notes[i % 4], at + i * .25, .22, lvl, -.3 + (i % 3) * .3, .25)
+            m.note(clean_gtr if loop else supersaw, notes[i % 4], at + i * .25, .22,
+                   lvl, -.3 + (i % 3) * .3, .25)
 
     def drums(b, kind, last_fill=False):
         base = (b - 1) * 4
         if kind == "verse":
             for k in (0, .75, 2.5, 3.25):
-                m.put(kick2(.5), base + k, 1, 0, .05)
+                m.hit(kick2, base + k, .5, 0, .05)
             for s in (1, 3):
-                m.put(snare2(.5), base + s, 1, .05, .16)
+                m.hit(snare2, base + s, .5, .05, .16)
             for i in range(8):
-                m.put(hat2(.05 if i % 2 == 0 else .032), base + i * .5, 1, .25 if i % 2 else -.25, .05)
+                m.hit(hat2, base + i * .5, .05 if i % 2 == 0 else .032, .25 if i % 2 else -.25, .05)
         elif kind == "chorus":
             for k in (0, 1, 2, 3):
-                m.put(kick2(.55), base + k, 1, 0, .05)
-            m.put(kick2(.4), base + 2.75, 1, 0, .05)
+                m.hit(kick2, base + k, .55, 0, .05)
+            m.hit(kick2, base + 2.75, .4, 0, .05)
             for s in (1, 3):
-                m.put(snare2(.6), base + s, 1, .05, .18)
+                m.hit(snare2, base + s, .6, .05, .18)
             for i in range(16):
-                m.put(hat2(.045 if i % 2 == 0 else .03, open_=(i == 14)), base + i * .25, 1, .25 if i % 2 else -.25, .05)
+                m.hit(hat2, base + i * .25, .045 if i % 2 == 0 else .03, .25 if i % 2 else -.25, .05, open_=(i == 14))
             if (b - 11) % 2 == 0:
-                m.put(crash2(.3), base, 1, .12, .3)
+                m.hit(crash2, base, .3, .12, .3)
         else:  # break
-            m.put(kick2(.5), base, 1, 0, .05)
-            m.put(snare2(.55), base + 2, 1, .05, .2)
+            m.hit(kick2, base, .5, 0, .05)
+            m.hit(snare2, base + 2, .55, .05, .2)
             for i in range(4):
-                m.put(hat2(.05), base + i, 1, .2, .06)
+                m.hit(hat2, base + i, .05, .2, .06)
         if last_fill:
             fill(m, base + 3)
 
@@ -646,23 +656,23 @@ def piece_racing(loop=False):
             drums(b, "chorus", last_fill=(b % 4 == 0))
         lead_melody(mel2, 32, .10, True)
         lead_melody(mel1, 48, .10, True)
-        m.put(crash2(.4), 32, 1, .1, .3)
+        m.hit(crash2, 32, .4, .1, .3)
         for b in range(17, 21):
             riff(b, .033)
             drums(b, "break")
         for i in range(16):
-            m.put(snare2(.1 + .3 * i / 16), 76 + i * .25, 1, .05, .2)
+            m.hit(snare2, 76 + i * .25, .1 + .3 * i / 16, .05, .2)
         for b in range(21, 29):
             chorus_guitar(b, .038)
             drums(b, "chorus", last_fill=(b % 4 == 0))
             arp(b)
-        lead_melody(mel2, 80, .11, True, 12)
-        lead_melody(mel1, 96, .11, True, 12)
-        m.put(crash2(.45), 80, 1, .1, .3)
+        lead_melody(mel2, 80, .11, True)
+        lead_melody(mel1, 96, .11, True)
+        m.hit(crash2, 80, .45, .1, .3)
         for b in range(29, 33):
             riff(b, .034)
             drums(b, "verse", last_fill=(b == 32))
-        m.put(crash2(.35), 0, 1, .1, .3)
+        m.hit(crash2, 0, .35, .1, .3)
         save("Circuit", m.render(fade=0, target_rms=.12, loop=True))
         return
     # 1-2 小节：引擎轰鸣加鼓点引入
@@ -670,7 +680,7 @@ def piece_racing(loop=False):
     m.put(engine_rev(1.1, 180, 460, .35), 5, 1, 0, .15)
     fill(m, 6, (240, 215, 190, 165, 140, 120, 100, 85)[:4], .45, .25)
     fill(m, 7, (240, 210, 180, 150), .5, .25)
-    m.put(crash2(.35), 8, 1, .1, .3)
+    m.hit(crash2, 8, .35, .1, .3)
     # 3-10 主歌
     for b in range(3, 11):
         riff(b)
@@ -682,13 +692,13 @@ def piece_racing(loop=False):
         drums(b, "chorus", last_fill=(b % 4 == 2))
     lead_melody(mel2, 40, .10, True)
     lead_melody(mel1, 56, .10, True, 0)
-    m.put(crash2(.4), 40, 1, .1, .3)
+    m.hit(crash2, 40, .4, .1, .3)
     # 19-22 转折
     for b in range(19, 23):
         riff(b, .033)
         drums(b, "break")
     for i in range(24):
-        m.put(snare2(.1 + .32 * i / 24), 80 + i * .5 if i < 8 else 84 + (i - 8) * .25, 1, .05, .2)
+        m.hit(snare2, 80 + i * .5 if i < 8 else 84 + (i - 8) * .25, .1 + .32 * i / 24, .05, .2)
     m.put(riser(5.0, .35), 75.5, 1, 0, .2)
     # 23-30 最终副歌
     for b in range(23, 31):
@@ -697,22 +707,22 @@ def piece_racing(loop=False):
         arp(b)
     lead_melody(mel2, 88, .11, True, 12)
     lead_melody(mel1, 104, .11, True, 12)
-    m.put(crash2(.45), 88, 1, .1, .3)
+    m.hit(crash2, 88, .45, .1, .3)
     # 31-32 收尾
     root, ch = prog[0]
     for off, dur in ((0, .9), (1.5, .9), (3, 1.4)):
         power(m, ch, 120 + off, dur, .042, False, 4.6)
-        m.put(kick2(.7), 120 + off, 1, 0, .05)
-        m.put(snare2(.5), 120 + off, 1, .05, .2)
+        m.hit(kick2, 120 + off, .7, 0, .05)
+        m.hit(snare2, 120 + off, .5, .05, .2)
     power(m, ch, 124, 4.0, .045, False, 4.6)
     m.note(bass, root, 124, 4, .3, 0, .03, drive=2)
-    m.put(kick2(.8), 124, 1, 0, .05)
-    m.put(crash2(.55), 124, 1, 0, .35)
+    m.hit(kick2, 124, .8, 0, .05)
+    m.hit(crash2, 124, .55, 0, .35)
     save("03-赛车-激情", m.render(fade=0, target_rms=.14))
 
 
-def piece_football(loop=False):
-    m = human_mix(Mix(126, 32, tail=3))
+def piece_football(loop=False, make_mix=Mix):
+    m = human_mix(make_mix(126, 32, tail=3))
     prog = [(45, [45, 52, 57], [69, 73, 76]), (42, [42, 49, 54], [66, 69, 73]),
             (38, [38, 45, 50], [62, 66, 69]), (40, [40, 47, 52], [64, 68, 71])]
     mel1 = [(0, .5, 73), (.5, .5, 76), (1, 1, 81), (2, .5, 80), (2.5, .5, 78), (3, 1, 76),
@@ -753,6 +763,8 @@ def piece_football(loop=False):
         for s, d, p in mel:
             if voice == "gtr":
                 m.note(dist_lead, p + octave, at + s, d * .96, level, 0, .22)
+            elif loop:
+                m.note(brass2, p + octave, at + s, d * .8, level, .15, .12)
             else:
                 for interval, lv in ((0, 1), (-4, .6), (-9, .5)):
                     m.note(brass2, p + octave + interval, at + s, d * .96, level * lv * .55, 0, .22)
@@ -760,15 +772,15 @@ def piece_football(loop=False):
     def drums(b, kind, last_fill=False):
         base = (b - 1) * 4
         for k in (0, 1.5, 2.5):
-            m.put(kick2(.55), base + k, 1, 0, .05)
+            m.hit(kick2, base + k, .55, 0, .05)
         for s in (1, 3):
-            m.put(snare2(.62), base + s, 1, .05, .2)
+            m.hit(snare2, base + s, .62, .05, .2)
         for i in range(8):
-            m.put(hat2(.05 if i % 2 == 0 else .032, open_=(i == 7 and kind != "verse")), base + i * .5, 1, .25 if i % 2 else -.25, .05)
+            m.hit(hat2, base + i * .5, .05 if i % 2 == 0 else .032, .25 if i % 2 else -.25, .05, open_=(i == 7 and kind != "verse"))
         for i in range(16):
-            m.put(shaker(.022 if i % 2 else .014), base + i * .25, 1, -.3 if i % 2 else .3, .05)
+            m.hit(shaker, base + i * .25, .022 if i % 2 else .014, -.3 if i % 2 else .3, .05)
         if kind != "verse" and (b % 2 == 1):
-            m.put(crash2(.3), base, 1, .12, .3)
+            m.hit(crash2, base, .3, .12, .3)
         if last_fill:
             fill(m, base + 3, (230, 195, 165, 135), .45)
 
@@ -778,49 +790,46 @@ def piece_football(loop=False):
             brass_hits(b, "verse")
             drums(b, "verse", last_fill=(b % 4 == 0))
         lead(mel1, 16, "gtr", .10)
-        lead(mel1, 32, "gtr", .10, 12)
         for b in range(9, 17):
             guitar(b, "open")
             brass_hits(b, "chorus")
             drums(b, "chorus", last_fill=(b % 4 == 0))
         lead(mel2, 32, "brass", .12)
         lead(mel1, 48, "brass", .12)
-        m.put(crash2(.45), 32, 1, .1, .3)
+        m.hit(crash2, 32, .45, .1, .3)
         for b in range(17, 21):
             guitar(b, "mute", .032)
             base = (b - 1) * 4
-            m.put(kick2(.5), base, 1, 0, .05)
-            m.put(snare2(.55), base + 2, 1, .05, .2)
+            m.hit(kick2, base, .5, 0, .05)
+            m.hit(snare2, base + 2, .55, .05, .2)
             for i in range(4):
-                m.put(hat2(.05), base + i, 1, .2, .06)
+                m.hit(hat2, base + i, .05, .2, .06)
         for i in range(16):
-            m.put(snare2(.1 + .3 * i / 16), 76 + i * .25, 1, .05, .2)
+            m.hit(snare2, 76 + i * .25, .1 + .3 * i / 16, .05, .2)
         for b in range(19, 21):
             root, ch, br = chord_of(b)
             for p in br:
-                m.note(brass2, p, (b - 1) * 4, 4, .05, 0, .2)
+                m.note(brass2, p, (b - 1) * 4, .55, .05, 0, .14, stab=True)
         for b in range(21, 29):
             guitar(b, "open", .036)
             brass_hits(b, "final")
             drums(b, "final", last_fill=(b % 4 == 0))
-        lead(mel2, 80, "brass", .13, 12)
-        lead(mel2, 80, "gtr", .07)
-        lead(mel1, 96, "brass", .13, 12)
-        lead(mel1, 96, "gtr", .07)
-        m.put(crash2(.5), 80, 1, .1, .3)
+        lead(mel2, 80, "gtr", .12)
+        lead(mel1, 96, "brass", .13)
+        m.hit(crash2, 80, .5, .1, .3)
         for b in range(29, 33):
             guitar(b, "mute", .034)
             brass_hits(b, "verse")
             drums(b, "verse", last_fill=(b == 32))
-        m.put(crash2(.35), 0, 1, .1, .3)
+        m.hit(crash2, 0, .35, .1, .3)
         save("Court", m.render(fade=0, target_rms=.12, loop=True))
         return
     # 1-2 小节：定音鼓式的鼓点引入
     for i, pit in enumerate((130, 150, 170, 190, 160, 180, 205, 230)):
-        m.put(tom2(pit, .5), i * .5, 1, -.3 + .08 * i, .12)
+        m.hit(tom2, i * .5, .5, -.3 + .08 * i, .12, pitch=pit)
     fill(m, 6, (230, 200, 170, 140), .5)
     fill(m, 7, (250, 220, 190, 160), .55, .25)
-    m.put(crash2(.4), 8, 1, .1, .3)
+    m.hit(crash2, 8, .4, .1, .3)
     # 3-10 主歌
     for b in range(3, 11):
         guitar(b, "mute")
@@ -835,17 +844,17 @@ def piece_football(loop=False):
         drums(b, "chorus", last_fill=(b % 4 == 2))
     lead(mel2, 40, "brass", .12)
     lead(mel1, 56, "brass", .12)
-    m.put(crash2(.45), 40, 1, .1, .3)
+    m.hit(crash2, 40, .45, .1, .3)
     # 19-22 转折
     for b in range(19, 23):
         guitar(b, "mute", .032)
         base = (b - 1) * 4
-        m.put(kick2(.5), base, 1, 0, .05)
-        m.put(snare2(.55), base + 2, 1, .05, .2)
+        m.hit(kick2, base, .5, 0, .05)
+        m.hit(snare2, base + 2, .55, .05, .2)
         for i in range(4):
-            m.put(hat2(.05), base + i, 1, .2, .06)
+            m.hit(hat2, base + i, .05, .2, .06)
     for i in range(24):
-        m.put(snare2(.1 + .32 * i / 24), 80 + i * .5 if i < 8 else 84 + (i - 8) * .25, 1, .05, .2)
+        m.hit(snare2, 80 + i * .5 if i < 8 else 84 + (i - 8) * .25, .1 + .32 * i / 24, .05, .2)
     m.put(riser(5.0, .35), 75.5, 1, 0, .2)
     for b in range(21, 23):
         root, ch, br = chord_of(b)
@@ -860,21 +869,21 @@ def piece_football(loop=False):
     lead(mel2, 88, "gtr", .07)
     lead(mel1, 104, "brass", .13, 12)
     lead(mel1, 104, "gtr", .07)
-    m.put(crash2(.5), 88, 1, .1, .3)
+    m.hit(crash2, 88, .5, .1, .3)
     # 31-32 收尾
     root, ch, br = prog[0]
     for off, dur in ((0, .9), (1.5, .9), (3, 1.4)):
         power(m, ch, 120 + off, dur, .042, False, 4.2)
         for p in br:
             m.note(brass2, p, 120 + off, dur, .06, 0, .2, stab=True)
-        m.put(kick2(.7), 120 + off, 1, 0, .05)
-        m.put(snare2(.5), 120 + off, 1, .05, .2)
+        m.hit(kick2, 120 + off, .7, 0, .05)
+        m.hit(snare2, 120 + off, .5, .05, .2)
     power(m, ch, 124, 4.0, .045, False, 4.2)
     for p in br:
         m.note(brass2, p, 124, 4, .06, 0, .25)
     m.note(bass, root, 124, 4, .3, 0, .03, drive=1.5)
-    m.put(kick2(.8), 124, 1, 0, .05)
-    m.put(crash2(.55), 124, 1, 0, .35)
+    m.hit(kick2, 124, .8, 0, .05)
+    m.hit(crash2, 124, .55, 0, .35)
     save("04-球场-激情", m.render(fade=0, target_rms=.14))
 
 

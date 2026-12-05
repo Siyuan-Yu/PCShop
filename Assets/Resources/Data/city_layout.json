@@ -5258,6 +5258,21 @@
       "y": -192.4
     },
     {
+      "id": "motor_cars_1_door",
+      "x": 147.0,
+      "y": -317.6
+    },
+    {
+      "id": "motor_cars_2_door",
+      "x": 695.5,
+      "y": 128.0
+    },
+    {
+      "id": "motor_cars_3_door",
+      "x": 112.0,
+      "y": 733.1
+    },
+    {
       "id": "expansion_1051",
       "x": -798.7923165540365,
       "y": -574.3403571606766
@@ -9731,6 +9746,18 @@
       "b": "motor_cars_door"
     },
     {
+      "a": "race_1_door",
+      "b": "motor_cars_1_door"
+    },
+    {
+      "a": "race_2_door",
+      "b": "motor_cars_2_door"
+    },
+    {
+      "a": "race_3_door",
+      "b": "motor_cars_3_door"
+    },
+    {
       "a": "lake_old_back_48",
       "b": "oldmarket_entrance"
     },
@@ -10267,6 +10294,7 @@
     },
     {
       "id": "life_restaurant",
+      "sponsorFamiliarity": 120,
       "name": "街坊餐厅",
       "street": "s_start",
       "node": "s_night_0",
@@ -10287,6 +10315,7 @@
     },
     {
       "id": "life_ktv",
+      "sponsorFamiliarity": 130,
       "name": "街坊歌房",
       "street": "s_start",
       "node": "s_night_1",
@@ -10307,6 +10336,7 @@
     },
     {
       "id": "life_bar",
+      "sponsorFamiliarity": 140,
       "name": "街坊酒吧",
       "street": "s_start",
       "node": "s_night_2",
@@ -10327,6 +10357,7 @@
     },
     {
       "id": "life_court",
+      "sponsorFamiliarity": 145,
       "name": "旧塔点球场",
       "street": "s_start",
       "node": "s_sports_0",
@@ -10347,6 +10378,7 @@
     },
     {
       "id": "life_golf",
+      "sponsorFamiliarity": 155,
       "name": "云庭高尔夫练习场",
       "street": "s_night",
       "node": "s_sports_1",
@@ -10507,6 +10539,7 @@
     },
     {
       "id": "life_fishing",
+      "sponsorFamiliarity": 135,
       "name": "青湾垂钓场",
       "street": "s_start",
       "node": "lake_old_38",
@@ -11470,6 +11503,7 @@
     },
     {
       "id": "life_restaurant_tier2",
+      "sponsorFamiliarity": 90,
       "name": "邻里餐厅",
       "kind": "shop",
       "node": "v7_life_restaurant_tier2",
@@ -11490,6 +11524,7 @@
     },
     {
       "id": "life_ktv_tier2",
+      "sponsorFamiliarity": 110,
       "name": "邻里歌房",
       "kind": "shop",
       "node": "v7_life_ktv_tier2",
@@ -11510,6 +11545,7 @@
     },
     {
       "id": "life_bar_tier2",
+      "sponsorFamiliarity": 120,
       "name": "邻里酒吧",
       "kind": "shop",
       "node": "v7_life_bar_tier2",
@@ -11530,6 +11566,7 @@
     },
     {
       "id": "life_restaurant_tier3",
+      "sponsorFamiliarity": 95,
       "name": "林荫里餐厅",
       "kind": "shop",
       "node": "v7_life_restaurant_tier3",
@@ -11550,6 +11587,7 @@
     },
     {
       "id": "life_ktv_tier3",
+      "sponsorFamiliarity": 120,
       "name": "林荫里歌房",
       "kind": "shop",
       "node": "v7_life_ktv_tier3",
@@ -11570,6 +11608,7 @@
     },
     {
       "id": "life_bar_tier3",
+      "sponsorFamiliarity": 130,
       "name": "林荫里酒吧",
       "kind": "shop",
       "node": "v7_life_bar_tier3",
@@ -11590,6 +11629,7 @@
     },
     {
       "id": "life_restaurant_tier4",
+      "sponsorFamiliarity": 110,
       "name": "星苑餐厅",
       "kind": "shop",
       "node": "v7_life_restaurant_tier4",
@@ -11610,6 +11650,7 @@
     },
     {
       "id": "life_ktv_tier4",
+      "sponsorFamiliarity": 125,
       "name": "星苑歌房",
       "kind": "shop",
       "node": "v7_life_ktv_tier4",
@@ -11630,6 +11671,7 @@
     },
     {
       "id": "life_bar_tier4",
+      "sponsorFamiliarity": 140,
       "name": "星苑酒吧",
       "kind": "shop",
       "node": "v7_life_bar_tier4",
@@ -11650,6 +11692,7 @@
     },
     {
       "id": "life_court_mid",
+      "sponsorFamiliarity": 100,
       "name": "桥东运动场",
       "kind": "shop",
       "node": "v7_life_court_mid",
@@ -11667,6 +11710,7 @@
     },
     {
       "id": "life_fitness",
+      "sponsorFamiliarity": 100,
       "name": "林荫里健身场",
       "kind": "shop",
       "node": "v7_life_fitness",
@@ -11704,6 +11748,7 @@
     },
     {
       "id": "race_0",
+      "sponsorFamiliarity": 170,
       "name": "旧塔试车场",
       "kind": "other",
       "node": "race_0_door",
@@ -11724,6 +11769,7 @@
     },
     {
       "id": "race_1",
+      "sponsorFamiliarity": 150,
       "name": "桥东赛道",
       "kind": "other",
       "node": "race_1_door",
@@ -11744,6 +11790,7 @@
     },
     {
       "id": "race_2",
+      "sponsorFamiliarity": 170,
       "name": "林荫里竞速场",
       "kind": "other",
       "node": "race_2_door",
@@ -11764,6 +11811,7 @@
     },
     {
       "id": "race_3",
+      "sponsorFamiliarity": 190,
       "name": "云庭赛道",
       "kind": "other",
       "node": "race_3_door",
@@ -11810,12 +11858,72 @@
       "street": "s_start",
       "explicitEntrance": true,
       "entranceX": 0.0,
-      "entranceY": 0.0,
+      "entranceY": -5.0,
       "width": 18,
       "depth": 14,
       "heading": 180,
-      "model": "shop",
+      "model": "motor_showroom",
       "tier": 0,
+      "tradable": false,
+      "business": "motor",
+      "size": "medium",
+      "openMinute": 540,
+      "closeMinute": 1140
+    },
+    {
+      "id": "motor_cars_1",
+      "name": "桥东车行",
+      "kind": "dealer",
+      "node": "motor_cars_1_door",
+      "street": "s_market",
+      "explicitEntrance": true,
+      "entranceX": -2.113,
+      "entranceY": -4.532,
+      "width": 21,
+      "depth": 13,
+      "heading": 205,
+      "model": "motor_showroom",
+      "tier": 1,
+      "tradable": false,
+      "business": "motor",
+      "size": "medium",
+      "openMinute": 540,
+      "closeMinute": 1140
+    },
+    {
+      "id": "motor_cars_2",
+      "name": "林荫里车行",
+      "kind": "dealer",
+      "node": "motor_cars_2_door",
+      "street": "s_sports",
+      "explicitEntrance": true,
+      "entranceX": 4.636,
+      "entranceY": 1.873,
+      "width": 23,
+      "depth": 14,
+      "heading": 68,
+      "model": "motor_showroom",
+      "tier": 2,
+      "tradable": false,
+      "business": "motor",
+      "size": "medium",
+      "openMinute": 540,
+      "closeMinute": 1140
+    },
+    {
+      "id": "motor_cars_3",
+      "name": "云庭车行",
+      "kind": "dealer",
+      "node": "motor_cars_3_door",
+      "street": "s_night",
+      "explicitEntrance": true,
+      "entranceX": 3.473,
+      "entranceY": 3.597,
+      "width": 24,
+      "depth": 15,
+      "heading": 44,
+      "model": "motor_showroom",
+      "tier": 3,
       "tradable": false,
       "business": "motor",
       "size": "medium",
@@ -12445,6 +12553,7 @@
     },
     {
       "id": "life_oldmarket",
+      "sponsorFamiliarity": 125,
       "name": "青湾旧物市场",
       "street": "s_electronics",
       "node": "lake_old_8",
@@ -12525,6 +12634,7 @@
     },
     {
       "id": "life_billiards",
+      "sponsorFamiliarity": 85,
       "name": "桥东台球厅",
       "kind": "shop",
       "node": "lake_community_middle_22",
@@ -12545,6 +12655,7 @@
     },
     {
       "id": "life_cinema_community",
+      "sponsorFamiliarity": 105,
       "name": "桥东电影院",
       "kind": "shop",
       "node": "lake_community_middle_40",
@@ -12565,6 +12676,7 @@
     },
     {
       "id": "life_cinema_park",
+      "sponsorFamiliarity": 115,
       "name": "林荫里电影院",
       "kind": "shop",
       "node": "lake_park_court1_5",

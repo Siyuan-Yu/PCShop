@@ -42,10 +42,10 @@ namespace PCShopSell.Core.Session
             else if(EmployeeAt(shop,role)==null)PutEmployee(shop,role,person);
             else shop.AdditionalEmployees.Add(new AdditionalShopEmployee{Role=role,Person=person});
         }
-        private Employee[] ShopCheckoutWorkers(OwnedShop shop)
+        private int ShopCheckoutWorkerCount(OwnedShop shop)
         {
-            var cashiers=ShopStaff(shop,EmployeeRole.Cashier).Where(e=>CityEmployeeAvailable(e,shop)).ToArray();
-            return cashiers.Length>0?cashiers:ShopStaff(shop,EmployeeRole.Assembler).Where(e=>CityEmployeeAvailable(e,shop)).ToArray();
+            int cashiers = ShopStaff(shop, EmployeeRole.Cashier).Count(e => CityEmployeeAvailable(e, shop));
+            return cashiers > 0 ? cashiers : ShopStaff(shop, EmployeeRole.Assembler).Count(e => CityEmployeeAvailable(e, shop));
         }
         private static void RemoveShopEmployee(OwnedShop shop,EmployeeRole role,Employee person)
         {

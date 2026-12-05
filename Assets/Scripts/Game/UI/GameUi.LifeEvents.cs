@@ -56,8 +56,13 @@ namespace PCShopSell.Game.UI
             Money.FromYuan(S.LifeDonationTotal),Money.FromYuan(S.LifeLibraryUnspent)),17);
         if(_lifeEventTab==0&&S.FluIllUntil>S.Clock.Now.TotalMinutes)
         {
-            Action(GameText.Format("流感症状，对症药 {0}，每天一次", Money.FromYuan(20)),"吃药",()=>{S.TakeLifeFluMedicine();w.Rebuild();});
-            if(S.NearbyHospital()!=null)Action("到医院实际看诊","前往医院",()=>{CloseAllWindows();_ctrl.GoToPlace(S.NearbyHospital());});
+            Action(GameText.Format("对症药 {0} · 每天一次 · 健康 −{1}", Money.FromYuan(20), GameSession.IllnessMedicineHealthLoss),
+                "吃药", () => { S.TakeLifeFluMedicine(); w.Rebuild(); });
+            if (S.NearbyHospital() is { } hospital)
+                Action(GameText.Format("到院看诊付 {0}", GameSession.OutpatientFee), "前往医院", () =>
+                {
+                    if (S.BeginOutpatientVisit(hospital)) CloseWindowSilently(w);
+                });
         }
         if(_lifeEventTab==0&&S.FluProtectionUntil>S.Clock.Now.TotalMinutes)Line(w.Content,GameText.Render(null,$"店内防护至 {new GameTimestamp(S.FluProtectionUntil)}"),17);
         var dog=S.LifeDog;
@@ -180,7 +185,7 @@ namespace PCShopSell.Game.UI
                 var music = S.LifeTasks.FirstOrDefault(t => t.Activity == activity.Id && t.Kind == "music");
                 if (music == null) return;
                 var row = Ui.Row(w.Content, 42, 6);
-                Ui.Size(Ui.Button(row, GameText.Format("参与合唱 · 看魅力（当前魅力 {0:0.#}）",S.EffectiveCharm),
+                Ui.Size(Ui.Button(row, GameText.Format("参与合唱 · 魅力判定（{0:0.#}）",S.EffectiveCharm),
                     () => { S.SingLifeMusic(); w.RequestRebuild(); }, 17, Ui.ButtonBg, music.Count == 0), -1, 42, 1);
                 foreach (var amount in new[] { 200, 1000 })
                     Ui.Size(Ui.Button(row, GameText.Format("打赏 {0}",Money.FromYuan(amount)), () => { S.TipLifeMusic(amount); w.RequestRebuild(); }, 17, Ui.ButtonBg, music.Mode == 0), -1, 42, 1);

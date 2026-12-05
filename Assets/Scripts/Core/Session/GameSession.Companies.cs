@@ -10,7 +10,7 @@ using PCShopSell.Core.World;
 namespace PCShopSell.Core.Session
 {
     public enum CompanyDepartment { Personnel, Research, Finance, Operations, Marketing }
-    public enum CompanyProject { Training, NewProduct, Workflow, Service, Promotion }
+    public enum CompanyProject { Training, NewProduct, Workflow, Service, Promotion, Marketing1, Marketing2, Marketing3, Research1, Research2, Research3 }
 
     [Serializable]
     public sealed class CompanyDepartmentState
@@ -113,9 +113,15 @@ namespace PCShopSell.Core.Session
         {
             new CompanyProjectDefinition(CompanyProject.Training, CompanyDepartment.Personnel, "岗位带教", "公司员工培训费用下降 25%", 1200, 960),
             new CompanyProjectDefinition(CompanyProject.NewProduct, CompanyDepartment.Research, "自有新品", "公司门店开放自有商品", 32000, 2400),
-            new CompanyProjectDefinition(CompanyProject.Workflow, CompanyDepartment.Research, "流程优化", "公司门店生产或服务工时缩短 10%", 20000, 1800),
+            new CompanyProjectDefinition(CompanyProject.Workflow, CompanyDepartment.Research, "流程优化", "公司门店装机和模型加工工时缩短 10%", 20000, 1800),
             new CompanyProjectDefinition(CompanyProject.Service, CompanyDepartment.Operations, "接待与售后整改", "当前所属门店口碑 +6", 24000, 1440),
-            new CompanyProjectDefinition(CompanyProject.Promotion, CompanyDepartment.Marketing, "周末到店宣传", "到店客流 +15%，持续到下次月结", 18000, 960)
+            new CompanyProjectDefinition(CompanyProject.Promotion, CompanyDepartment.Marketing, "周末到店宣传", "到店客流 +15%，持续到下次月结", 18000, 960),
+            new CompanyProjectDefinition(CompanyProject.Marketing1, CompanyDepartment.Marketing, "营销活动 · 一档", "品牌力 +10", 10000, 14 * 480),
+            new CompanyProjectDefinition(CompanyProject.Marketing2, CompanyDepartment.Marketing, "营销活动 · 二档", "品牌力 +20", 24000, 17 * 480),
+            new CompanyProjectDefinition(CompanyProject.Marketing3, CompanyDepartment.Marketing, "营销活动 · 三档", "品牌力 +30", 42000, 21 * 480),
+            new CompanyProjectDefinition(CompanyProject.Research1, CompanyDepartment.Research, "研发立项 · 一档", "研发力 +10", 12000, 14 * 480),
+            new CompanyProjectDefinition(CompanyProject.Research2, CompanyDepartment.Research, "研发立项 · 二档", "研发力 +20", 26000, 17 * 480),
+            new CompanyProjectDefinition(CompanyProject.Research3, CompanyDepartment.Research, "研发立项 · 三档", "研发力 +30", 45000, 21 * 480)
         };
         public IReadOnlyList<CompanyRecord> Companies => _companies;
         public bool AtEnterpriseCenter => CurrentPlace?.Id == EnterpriseCenterId;
@@ -214,9 +220,21 @@ namespace PCShopSell.Core.Session
             if(CompanyOfficeBlocker(company) is string authority)return Fail(authority);
             if (IsGameOver || company == null || !Enum.IsDefined(typeof(CompanyDepartment), department)
                 || company.Departments.Any(x => x.Department == department)) return false;
+            var cost = CompanyDepartmentEstablishmentCost(department);
+            if (CompanyOperatingCash(GovernanceOf(CompanyTicker(company))) < cost.Cents) return Fail("公司周转金不足");
+            ChargeCompanyReserve(company, cost, CompanyDepartmentName(department) + "设立");
             company.Departments = company.Departments.Append(new CompanyDepartmentState { Department = department }).ToArray();
             return true;
         }
+
+        public Money CompanyDepartmentEstablishmentCost(CompanyDepartment department) => Money.FromYuan(department switch
+        {
+            CompanyDepartment.Operations => 4500,
+            CompanyDepartment.Marketing => 6000,
+            CompanyDepartment.Research => 8000,
+            CompanyDepartment.Finance => 4500,
+            _ => 3000
+        });
 
         public bool ExpandCompanyDepartment(string id, CompanyDepartment department)
         {
@@ -304,6 +322,54 @@ namespace PCShopSell.Core.Session
             post.EffectiveAt = at >= earliest ? at : at + 1440;
             company.PendingPosts = company.PendingPosts.Append(post).ToArray();
             Say(employee.Name + "的岗位将在下一实际班次生效。");
+        }
+
+        public string CompanyAppointmentBlocker(CompanyRecord company, string candidate, CompanyDepartment department, OwnedShop store)
+        {
+            var governance = GovernanceOf(CompanyTicker(company));
+            if (CompanyOperationBlocker(governance) is string why) return why;
+            if (governance.ManagerId == candidate) return "总经理已在任";
+            if (store != null)
+            {
+                if (CompanyStoreManager(store) == candidate) return "已在该岗位";
+                var blocker = CompanyStoreManagerBlocker(company, candidate, store);
+                if (blocker != "该店店长席位已占用") return blocker;
+                return company.PendingPosts.Any(p => p.ManagedStoreId == store.Place.Id) ? "店长已有待定调岗" : null;
+            }
+            var departmentBlocker = CompanyTransferBlocker(company, candidate, department, true);
+            if (departmentBlocker != "负责人席位已占用") return departmentBlocker;
+            return company.PendingPosts.Any(p => p.InDepartment(department) && p.Leader) ? "负责人已有待定调岗" : null;
+        }
+
+        public bool AppointCompanyPost(CompanyRecord company, string candidate, CompanyDepartment department, OwnedShop store)
+        {
+            if (CompanyAppointmentBlocker(company, candidate, department, store) is string why) return Fail(why);
+            string previous = store == null ? CompanyDepartmentLeader(company, department) : CompanyStoreManager(store);
+            if (FindEmployee(previous)?.Person is Employee outgoing) UnassignCompanyEmployeeForManagement(company, outgoing);
+            var employee = FindEmployee(candidate).Person;
+            UnassignCompanyEmployeeForManagement(company, employee);
+            company.UnassignedEmployees = company.UnassignedEmployees.Where(id => id != candidate).ToArray();
+            company.Posts = company.Posts.Append(new CompanyPost {
+                EmployeeId = candidate, Department = department, ManagedStoreId = store?.Place.Id,
+                Leader = true, EffectiveAt = Clock.Now.TotalMinutes
+            }).ToArray();
+            SayFormatted($"{employee.Name}已到任。");
+            return true;
+        }
+
+        private void UnassignCompanyEmployeeForManagement(CompanyRecord company, Employee employee)
+        {
+            var row = FindEmployee(employee.Id);
+            if (row?.Shop != null)
+            {
+                MoveEmployeeWork(row, null, EmployeeRole.Unassigned);
+                row.Shop.WorkingAssemblers.Remove(employee.Id);
+                ClearUnstaffedAssembly(row.Shop);
+            }
+            _employeeHireShops.Remove(employee.Id);
+            company.Posts = company.Posts.Where(post => post.EmployeeId != employee.Id).ToArray();
+            if (!company.UnassignedEmployees.Contains(employee.Id))
+                company.UnassignedEmployees = company.UnassignedEmployees.Append(employee.Id).ToArray();
         }
 
         public bool CancelCompanyPost(string id, string employeeId)
@@ -415,12 +481,13 @@ namespace PCShopSell.Core.Session
             if (IsGameOver || state == null) return "请先设立部门";
             if (CompanyDepartmentLeader(company, project.Department) == null) return "请先任命负责人";
             if (state.Project >= 0) return "本部门正在执行项目";
-            if (project.Id == CompanyProject.Promotion ? state.PromotionUntilDay > Clock.Today.TotalDays : state.Delivered(project.Id))
+            if (project.Id <= CompanyProject.Promotion &&
+                (project.Id == CompanyProject.Promotion ? state.PromotionUntilDay > Clock.Today.TotalDays : state.Delivered(project.Id)))
                 return project.Id == CompanyProject.Promotion ? "宣传仍在生效" : "已交付";
             if (!CompanyShops(company).Any()) return "请先经营一家公司门店";
             int limit = company.Departments.FirstOrDefault(x => x.Department == CompanyDepartment.Finance)?.BudgetYuan ?? 45000;
             if (project.Cost > limit) return "超出财务核定的单项预算";
-            return company.ReserveCents < Money.FromYuan(project.Cost).Cents ? "公司周转金不足" : null;
+            return CompanyOperatingCash(GovernanceOf(CompanyTicker(company))) < Money.FromYuan(project.Cost).Cents ? "公司周转金不足" : null;
         }
 
         public bool FundCompany(string id, int yuan)
@@ -466,12 +533,8 @@ namespace PCShopSell.Core.Session
             foreach (var department in company.Departments.Where(x => x.Project >= 0))
             {
                 var project = CompanyProjects[department.Project];
-                foreach (var post in company.Posts.Where(x => x.InDepartment(department.Department)))
-                {
-                    var employee = FindEmployee(post.EmployeeId)?.Person;
-                    if (employee != null && employee.OnDuty(from) && !BrandExpoPersonReserved(PersonIdOf(employee)))
-                        department.WorkMinuteRemainder += from.MinutesUntil(to) * EmployeeWorkRate(employee);
-                }
+                var efficiency = CompanyDepartmentMetrics(company, department.Department, from);
+                department.WorkMinuteRemainder += from.MinutesUntil(to) * efficiency.OnDuty * efficiency.Efficiency;
                 int wholeMinutes=(int)Math.Floor(department.WorkMinuteRemainder);
                 department.WorkMinutes+=wholeMinutes;department.WorkMinuteRemainder-=wholeMinutes;
                 if (department.WorkMinutes < project.Minutes) continue;
@@ -482,6 +545,13 @@ namespace PCShopSell.Core.Session
                     foreach (var shop in CompanyShops(company)) shop.Sim.AdjustShopReputation(6);
                 if (project.Id == CompanyProject.Promotion)
                     department.PromotionUntilDay = (Clock.Today.TotalDays / 30 + 1) * 30;
+                if (project.Id >= CompanyProject.Marketing1)
+                {
+                    var g = GovernanceOf(CompanyTicker(company));
+                    if (project.Department == CompanyDepartment.Marketing)
+                        g.BrandPower = Math.Min(100, g.BrandPower + 10 * ((int)project.Id - (int)CompanyProject.Marketing1 + 1));
+                    else g.ResearchPower = Math.Min(100, g.ResearchPower + 10 * ((int)project.Id - (int)CompanyProject.Research1 + 1));
+                }
                 RefreshBrandTraffic();
                 Say(CompanyName(company) + " · " + project.Name + "已交付。");
             }
@@ -492,8 +562,36 @@ namespace PCShopSell.Core.Session
             var company=CompanyOfShop(shop);if(company==null)return 0;
             bool active=company.Departments.Any(x=>x.Department==CompanyDepartment.Marketing&&x.PromotionUntilDay>Clock.Today.TotalDays)
                 ||(GovernanceOf(CompanyTicker(company))?.PromotionUntilDay??-1)>Clock.Today.TotalDays;
-            return active ? .15 : 0;
+            return Math.Max(active ? .15 : 0, (GovernanceOf(CompanyTicker(company))?.BrandPower ?? 0) * .0015);
         }
+
+        public static int DepartmentPreferredStat(CompanyDepartment department) => department switch
+        {
+            CompanyDepartment.Operations => 2,
+            CompanyDepartment.Marketing or CompanyDepartment.Personnel => 1,
+            _ => 0
+        };
+
+        public (double Efficiency, int OnDuty, int Seats, double Skill, double Morale, double Energy)
+            CompanyDepartmentMetrics(CompanyRecord company, CompanyDepartment department, GameTimestamp? at = null)
+        {
+            int seats = company?.Departments.FirstOrDefault(d => d.Department == department)?.OrdinarySeats + 1 ?? 0;
+            if (seats == 0) return (0, 0, 0, 0, 0, 0);
+            var people = company.Posts.Where(p => p.InDepartment(department)).Select(p => FindEmployee(p.EmployeeId)?.Person)
+                .Where(e => e != null && e.OnDuty(at ?? Clock.Now) && !BrandExpoPersonReserved(PersonIdOf(e))).ToArray();
+            if (people.Length == 0) return (0, 0, seats, 0, 0, 0);
+            int stat = DepartmentPreferredStat(department);
+            double skill = Math.Max(.5, people.Average(e => stat == 2 ? e.Dexterity : stat == 1 ? e.Charm : e.Intelligence) / 100);
+            double energy = people.Average(e => (e.Wellbeing?.Energy ?? 100) < 30 ? .95 : 1);
+            double morale = people.Average(e => EmployeeWorkRate(e) / ((e.Wellbeing?.Energy ?? 100) < 30 ? .95 : 1));
+            return (Math.Clamp(people.Length / (double)seats * skill * morale * energy, 0, 1), people.Length, seats, skill, morale, energy);
+        }
+
+        public double CompanyDepartmentEfficiency(CompanyRecord company, CompanyDepartment department) =>
+            CompanyDepartmentMetrics(company, department).Efficiency;
+
+        public double CompanyProcurementFactor(OwnedShop shop) =>
+            1 - (GovernanceOf(CompanyTicker(CompanyOfShop(shop)))?.ResearchPower ?? 0) * .0004;
         public bool CompanyResearchDelivered(OwnedShop shop, CompanyProject project) => CompanyOfShop(shop)?.Departments
             .Any(x => x.Department == CompanyDepartment.Research && x.Delivered(project)) == true;
         public GiftDef CompanyRetailProduct(OwnedShop shop) => !CompanyResearchDelivered(shop, CompanyProject.NewProduct) ? null

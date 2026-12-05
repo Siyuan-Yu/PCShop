@@ -171,6 +171,7 @@ namespace PCShopSell.Game
             if (Session != null)
             {
                 Session.Notice -= OnNotice;
+                Session.CompanyMonthlyNotice -= OnCompanyMonthlyNotice;
                 Session.Failed -= OnFailed;
                 Session.Popup -= OnPopup;
                 Session.EventCgPopup -= OnEventCgPopup;
@@ -193,6 +194,7 @@ namespace PCShopSell.Game
                 Session.AchievementUnlocked -= OnAchievementUnlocked;
                 Session.Dispose();
             }
+            ClearBarRoomWalk();
             Interior.Clear();
             EnsureInterior(s.PlayerShop.Size, DistrictRoomArt.District(s.City, s.CurrentShop.Place.StreetId));
 
@@ -215,6 +217,7 @@ namespace PCShopSell.Game
             Ui.ResetGuideState();
             s.NoticeRenderer = GameText.Render;
             s.Notice += OnNotice;
+            s.CompanyMonthlyNotice += OnCompanyMonthlyNotice;
             s.Failed += OnFailed;
             s.Popup += OnPopup;
             s.EventCgPopup += OnEventCgPopup;
@@ -439,6 +442,14 @@ namespace PCShopSell.Game
                 Ui.Toast(MenuLocalization.Get("autosaved"));
             }
             else Ui.Toast(SaveStore.LastSaveMessage);
+        }
+
+        internal void SaveCompanyMeetingCheckpoint()
+        {
+            if (!Application.isPlaying || !Session.CanSave) return;
+            bool saved = Session.IsCityLifeTest ? SaveStore.TrySave(Session, true)
+                : SaveStore.TrySave(Session, SaveStore.AutomaticSlot, automatic: true, campaignId: _saveCampaignId);
+            if (!saved) Ui.Toast(SaveStore.LastSaveMessage);
         }
 
         /// <summary>前往某地并在到达后进入。已经在门口就直接进去。</summary>
@@ -683,7 +694,7 @@ namespace PCShopSell.Game
             if (_footballMatch != null)
             {
                 _footballMatch.Paused = true;
-                _footballMatch.CancelShot();
+                _footballMatch.CancelKick();
             }
         }
 
@@ -875,13 +886,17 @@ namespace PCShopSell.Game
             World.SetVenueFocus(Session.CurrentPlace?.Id);
             CityVenueView.SyncBarLights(Session, World);
             var pachinkoRoom = SyncPachinkoRoom();
+            var barRoom = SyncBarRoomWalk();
             var officePosition = SyncOffice();
-            _avatar.Update(Session, dt, World, officePosition ?? pachinkoRoom?.OwnerWorld, officePosition.HasValue ? _officeFacing : pachinkoRoom?.OwnerFacing ?? Vector3.zero);
+            _avatar.Update(Session, dt, World, officePosition ?? pachinkoRoom?.OwnerWorld ?? barRoom?.OwnerWorld,
+                officePosition.HasValue ? _officeFacing : pachinkoRoom?.OwnerFacing ?? barRoom?.OwnerFacing ?? Vector3.zero,
+                seatedInBar: barRoom?.Seated == true, onAmusementRide: Ui?.AmusementPresentation?.HasPlayer == true);
             SyncExpoView(dt);
             SyncShopEventViews();
             SyncLifeEventViews();
             SyncNeighborhoodViews();
             _police.Update(!room, dt);
+            if (_crowd != null) _crowd.AmusementPresentation = Ui?.AmusementPresentation;
             SyncStreetCrowd(dt, worldDt, !room, pachinkoRoom?.OwnerWorld);
             UpdateBeacons(dt);
             _shopFrontTimer -= dt;
@@ -1083,6 +1098,7 @@ namespace PCShopSell.Game
                 else if (InVisit) InteractVisitRoom();
                 else if (InHome) HomeInteract(HomeRoom.NearbyId);
                 else if (InPachinkoRoom) InteractPachinkoRoom();
+                else if (InBarRoom) InteractBarRoom();
                 else if(Session.IsOwnedVenue(Session.CurrentPlace))Ui.OpenVenueManagement(Session.CurrentPlace);
                 else if (InInterior)
                 {
@@ -1103,6 +1119,7 @@ namespace PCShopSell.Game
                     else if (Interior.NearBox) Ui.OpenShopLockerWindow();
                     else ShelfInteract();
                 }
+                else if (TryGetShopCatInteract(out _) && Session.OpenShopCatVisit()) return;
                 else if(Session.NearbyCommunityBox>=0)Session.SearchCommunityBox(Session.NearbyCommunityBox);
                 else TryEnterNearby();
             }
@@ -1168,7 +1185,9 @@ namespace PCShopSell.Game
                 return;
             }
 
-            if (!InRoom && _office == null && !InPachinkoRoom && !Session.CanSteer)
+            var barRoom = SyncBarRoomWalk();
+            if (barRoom?.Seated == true) return;
+            if (!InRoom && _office == null && !InPachinkoRoom && barRoom == null && !Session.CanSteer)
             {
                 if (!_taxiHinted)
                 {
@@ -1225,6 +1244,12 @@ namespace PCShopSell.Game
             {
                 Session.SetSteer(0, 0);
                 SyncPachinkoRoom()?.MoveOwner(dir, IndoorWalkDelta(dt));
+                return;
+            }
+            if (barRoom != null)
+            {
+                Session.SetSteer(0, 0);
+                barRoom.MoveOwner(dir, IndoorWalkDelta(dt));
                 return;
             }
 
@@ -1325,6 +1350,7 @@ namespace PCShopSell.Game
                 world=_office.Entrance+Vector3.up*1.6f; label="大厅出口"; return OfficeDoor;
             }
             if (InPachinkoRoom) return TryGetPachinkoInteract(out world, out label);
+            if (InBarRoom) return TryGetBarInteract(out world, out label);
             if(Session.IsOwnedVenue(Session.CurrentPlace))
             {world=StreetWorldBuilder.ToWorld(Session.PlayerPosition)+Vector3.up*2;label="场馆管理（按 F 打开）";return true;}
             if (InHome || InVisit)
@@ -1427,6 +1453,11 @@ namespace PCShopSell.Game
                 ShelfKind shelfKind = ShelfKinds.Get(Interior.NearbyShelfKind);
                 if (shelfKind == null) label = "货架（还没设置摆什么，按 F 设置）";
                 else label = $"货架：{shelfKind.Name}（货架上 {Session.PlayerShop.ShelfFillOf(shelfKind).Total} 件，按 F 查看 / 设置）";
+                return true;
+            }
+            if (TryGetShopCatInteract(out world))
+            {
+                label = GameText.Translate("小猫 · 按 F 查看");
                 return true;
             }
             if(Session.NearbyCommunityBox>=0)
@@ -1640,6 +1671,7 @@ namespace PCShopSell.Game
         // ---------- 会话事件 ----------
 
         private void OnNotice(string m) => Ui.Toast(GameText.Dialogue(m));
+        private void OnCompanyMonthlyNotice(string m) => Ui.Toast(GameText.Dialogue(m), slideIn: true);
         private void OnAchievementUnlocked(AchievementDefinition achievement)
         {
             _steamAchievements.Queue(achievement.Id);
@@ -1775,7 +1807,7 @@ namespace PCShopSell.Game
                 size = Mathf.Max(ShopInteriorView.DefaultZoom, FrameRoom(Interior.Width,Interior.Depth,dock));
                 _rig.MaxSize = Mathf.Max(size,Interior.CameraSize);
             }
-            else if (closeView != null && (InPachinkoRoom || closeView.Place.Model == "office_tower"))
+            else if (closeView != null && (InPachinkoRoom || closeView.Place.Model is "office_tower" or "motor_showroom"))
             {
                 size = Mathf.Max(9.5f, FrameRoom((float)closeView.Place.Width, (float)closeView.Place.Depth, 0));
                 _rig.MaxSize = Mathf.Max(size, _rig.MaxSize);
@@ -1896,6 +1928,7 @@ namespace PCShopSell.Game
                 var go = new GameObject("Main Camera") { tag = "MainCamera" };
                 Cam = go.AddComponent<Camera>();
             }
+            Cam.cullingMask &= ~MapFogAnimator.LayerMask;
             if (FindObjectOfType<AudioListener>() == null) Cam.gameObject.AddComponent<AudioListener>();
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.allowHDR = true;

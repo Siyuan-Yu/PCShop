@@ -93,8 +93,8 @@ namespace PCShopSell.Core.Session
             FormattableString body = $"一位在{ShopTitle(shop)}买过{r.Product}、实付 ¥{r.PaidCents / 100.0:0.00} 的顾客发布了店铺推荐。";
             var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("event_phone_message", personId: r.PersonId),
-                ChooseFormatted($"回复顾客评论 · 看魅力（当前魅力 {EffectiveCharm:0.#}）", _ => Reply(0)),
-                ChooseFormatted($"询问具体使用意见 · 看智力、魅力（当前智力 {Player.Intelligence:0.#}、魅力 {EffectiveCharm:0.#}）", _ => Reply(1)),
+                ChooseFormatted($"回复顾客评论 · 魅力判定（{EffectiveCharm:0.#}）", _ => Reply(0)),
+                ChooseFormatted($"询问具体使用意见 · 判定因素（智力 {Player.Intelligence:0.#}、魅力 {EffectiveCharm:0.#}）", _ => Reply(1)),
                 Choose("征求同意后转发", _ => Reply(2)), Choose("暂不回复", _ => { r.Reviewed = true; return "这条评价暂时没回复。"; }));
             scene.BodyTemplate = body;
             return scene;
@@ -180,7 +180,7 @@ namespace PCShopSell.Core.Session
             return FormattedShopEventScene(template, shop, $"社区团长向{ShopTitle(shop)}询价：{quote.ProductName} ×10，原价合计 {quote.Total}。这笔单要交齐十件才入账。",
                 ChooseFormatted($"报九五折 · {Money.FromCents(quote.FullPriceCents).Scale(.95)}", _ => Record(9500)),
                 ChooseFormatted($"报九折 · {Money.FromCents(quote.FullPriceCents).Scale(.9)}", _ => Record(9000)),
-                ChooseFormatted($"坚持原价 · 看魅力、智力（当前魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）", _ => Record(10000)),
+                ChooseFormatted($"维持原价 · 判定因素（魅力 {EffectiveCharm:0.#}、智力 {Player.Intelligence:0.#}）", _ => Record(10000)),
                 Choose("这单不接", _ => "本次拒单，没有钱款和库存变化。"));
         }
         private void SaveCustomerBatch(SaveData d)

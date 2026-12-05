@@ -643,7 +643,6 @@ namespace PCShopSell.Tests
             chef.Route = null;
             chef.ActivityId = null;
             chef.VisitId = null;
-            session.Meet(chef.PersonId, GameSession.VenueSponsorFamiliarity - 1);
             Assert.True(session.IsOnDutyVenueNpc(venue, chef));
             Assert.True(session.RequiredTutorialPaused);
             Assert.NotNull(session.LeaveBlocker);
@@ -766,7 +765,7 @@ namespace PCShopSell.Tests
         public void RacingQuestAndMenuOnlyOfferTravelWhenEligibleAndGarageShowsRegistrationFirst()
         {
             using var world = DistrictProgressionTests.Make();
-            using var rig = new Rig(new GameSession(world.City, 7, Money.FromYuan(99999), world.Clock.Now));
+            using var rig = new Rig(new GameSession(world.City, 7, Money.FromYuan(59_999), world.Clock.Now));
             foreach (var quest in Quests.All.TakeWhile(q => q.Id != "racing_enrollment"))
                 rig.S.Flags.Add("tutorial:" + quest.Id);
             Assert.That(rig.S.CurrentQuest()?.Id, Is.EqualTo("racing_enrollment"));
@@ -844,7 +843,7 @@ namespace PCShopSell.Tests
             using var rig = new Rig(HomeTests.Make(500000, 600));
             rig.RentSecond();
             var second = rig.S.CurrentShop;
-            string id = FurnitureCatalog.FridgeSmall;
+            string id = FurnitureCatalog.Fridge;
             second.Locker.AddFurniture(id, 2);
             rig.S.MainShop.Locker.AddFurniture(FurnitureCatalog.RackHeavy, 1);
             GameSessionTests.Teleport(rig.S, "mall");
@@ -880,7 +879,7 @@ namespace PCShopSell.Tests
             Assert.That(rig.S.MainShop.Locker.FurnitureCount(FurnitureCatalog.RackHeavy), Is.EqualTo(1));
             Assert.That(rig.S.Time.IsHeld, Is.False);
             StringAssert.Contains("货车在途", rig.Text);
-            StringAssert.Contains("1 辆面包车 · 56 千克", rig.Text);
+            StringAssert.Contains("1 辆面包车 · 96 千克", rig.Text);
 
             rig.S.Clock.Advance((int)(order.DueMinute - rig.S.Clock.Now.TotalMinutes));
             UpdateBuybackWindow();
@@ -997,10 +996,14 @@ namespace PCShopSell.Tests
             }
 
             var shelves = new[] { FurnitureCatalog.Shelf, FurnitureCatalog.RackStrong, FurnitureCatalog.RackHeavy };
-            var fridges = new[] { FurnitureCatalog.FridgeSmall, FurnitureCatalog.FridgeFamily };
+            void AssertOnlyDoubleDoorFridge()
+            {
+                AssertAdjacent(FurnitureCatalog.Fridge);
+                Assert.False(r.Components<InputField>().Any(input => input.name == fieldPrefix + FurnitureCatalog.FridgeSmall));
+            }
             r.Button("ShopTab_全部").onClick.Invoke();
             AssertAdjacent(shelves);
-            AssertAdjacent(fridges);
+            AssertOnlyDoubleDoorFridge();
             r.Button("ShopTab_purpose_冷暖").onClick.Invoke();
             var climate = r.Components<InputField>().Where(input => input.name.StartsWith(fieldPrefix)).Select(input => input.name).ToArray();
             CollectionAssert.AreEquivalent(new[] { fieldPrefix + "fan_new", fieldPrefix + FurnitureCatalog.AirConditioner }, climate);
@@ -1021,7 +1024,7 @@ namespace PCShopSell.Tests
             {
                 r.Button("ShopTab_" + RetailShopTypes.Name(kind)).onClick.Invoke();
                 AssertAdjacent(shelves);
-                if (kind == "restaurant") AssertAdjacent(fridges);
+                if (kind == "restaurant") AssertOnlyDoubleDoorFridge();
                 if (kind == PetShopCatalog.ShopKind)
                 {
                     AssertAdjacent(PetShopCatalog.SmallHouse, PetShopCatalog.MediumHouse, PetShopCatalog.LargeHouse);
@@ -1035,7 +1038,7 @@ namespace PCShopSell.Tests
         public void FurniturePurposeFollowsPlacementAndOpeningRequirements()
         {
             var beds = FurnitureCatalog.Get("bed_good");
-            var fridge = FurnitureCatalog.Get(FurnitureCatalog.FridgeSmall);
+            var fridge = FurnitureCatalog.Get(FurnitureCatalog.Fridge);
             Assert.True(FurnitureFunctions.Of(beds, null).HasFlag(FurnitureFunction.Sleep));
             Assert.True(FurnitureFunctions.Of(fridge, null).HasFlag(FurnitureFunction.Fridge));
             Assert.True(FurnitureFunctions.Of(fridge, "restaurant").HasFlag(FurnitureFunction.Opening));
@@ -2104,7 +2107,7 @@ namespace PCShopSell.Tests
             Assert.True(r.S.SetShopMainCategory("restaurant"));
             var shop = r.S.CurrentShop;
             if (!r.S.HasWarehouseHere) shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.ShopBox });
-            if (!r.S.CanOpenFridge) shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.FridgeSmall });
+            if (!r.S.CanOpenFridge) shop.Layout.Add(new PlacedFurniture { Id = FurnitureCatalog.Fridge });
             PackTests.EmptyBag(r.S);
             r.S.Backpack.Food.RiceKg = 1;
             shop.Locker.Food.RiceKg = 121.5;
@@ -2439,12 +2442,12 @@ namespace PCShopSell.Tests
             r.Button("ShopTab_饮料").onClick.Invoke();
             string sodaKey = "wholesale:" + Gifts.Soda;
             var drinks = r.Components<InputField>();
-            CollectionAssert.AreEquivalent(new[] { "QuantityValue_" + sodaKey, "QuantityValue_wholesale:" + Gifts.Drink },
+            CollectionAssert.AreEquivalent(new[] { "QuantityValue_" + sodaKey, "QuantityValue_wholesale:" + Gifts.Beer },
                 drinks.Select(input => input.name));
             drinks.Single(input => input.name == "QuantityValue_" + sodaKey).onEndEdit.Invoke("10");
             Assert.AreEqual(10, r.S.CartAmount(sodaKey));
             Assert.AreEqual(5, r.S.CartAmount(key));
-            Assert.That(r.Text, Does.Contain("/瓶").And.Contain("/箱"));
+            Assert.That(r.Text, Does.Contain("/瓶").And.Not.Contain("/箱"));
             r.Button("ShopTab_米与生鲜").onClick.Invoke();
 
             r.S.Clock.Restore(r.S.Clock.Today, 23 * 60);
@@ -2524,7 +2527,7 @@ namespace PCShopSell.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void InsuranceTermsReturnToTheSameOfferAndPurchaseOnlyChargesOnce(bool renew)
+        public void InsuranceTermsExpandInTheSameOfferAndPurchaseOnlyChargesOnce(bool renew)
         {
             using var r = new Rig();
             if (renew)
@@ -2544,18 +2547,24 @@ namespace PCShopSell.Tests
             Assert.That(terms, Is.GreaterThanOrEqualTo(0));
             Assert.That(r.S.ResolveEvent(terms), Is.False, "查看条款不能结算事件");
             r.Ui.ShowEvent(offer);
+            string windowName = "Window_" + offer.Title;
+            var window = r.Components<Transform>().Single(t => t.name == windowName);
 
             string purchase = renew ? "续保一年 · ¥3,000" : "投保一年 · ¥3,000";
             for (int i = 0; i < 2; i++)
             {
                 r.ClickCaption("查看条款");
-                StringAssert.Contains("报销80%", r.Text);
-                StringAssert.DoesNotContain(purchase, r.Text);
+                var termsPanel = r.Components<Transform>().Single(t => t.name == "EventInlineDetails");
+                Assert.That(termsPanel.IsChildOf(window), Is.True);
+                StringAssert.Contains("报销80%", termsPanel.GetComponentInChildren<Text>().text);
+                StringAssert.Contains(purchase, r.Text);
+                StringAssert.Contains("暂不购买", r.Text);
                 Assert.That(r.S.PendingEvent, Is.SameAs(offer));
                 Assert.That(r.S.Ledger.Balance, Is.EqualTo(cash));
                 Assert.That(r.S.HospitalPolicyUntil, Is.EqualTo(oldExpiry));
                 Assert.That(r.S.Time.IsHeld, Is.True);
-                r.ClickCaption("返回上一页");
+                r.ClickCaption("收起详情");
+                Assert.That(r.Components<Transform>().Any(t => t.name == "EventInlineDetails"), Is.False);
                 StringAssert.Contains(purchase, r.Text);
                 StringAssert.Contains("暂不购买", r.Text);
                 Assert.That(r.S.PendingEvent, Is.SameAs(offer));

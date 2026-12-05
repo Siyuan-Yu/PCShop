@@ -20,8 +20,11 @@ namespace PCShopSell.EditorTools
             foreach (var c in _game.Ui.Canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = camera; c.planeDistance = 1; }
             var s = _game.Session; s.EventsEnabled = false; s.MainShop.Sim.NotFitted = false; s.MainShop.Sim.ForcedClosed = false; s.MainShop.Sim.SetHours(0, 1440); s.MainShop.Sim.Settings.BaseCustomersPerHour = 0;
             s.Player.Health = s.Player.Hunger = s.Player.Energy = 100; _game.Ui.CloseAllWindows(); Teleport(s, s.MainShop.Place.Id); Frame(0); _game.SnapCamera();
-            s.RaiseEvent("shop_cat_visitor"); if (s.PendingEvent == null) throw new InvalidOperationException("Cat event unavailable"); s.ResolveEvent(0); _game.Ui.CloseAllWindows(); Frame(0);
+            s.RaiseEvent("shop_cat_visitor"); s.Leave(); Frame(0); _game.SnapCamera();
+            if (!s.OpenShopCatVisit()) throw new InvalidOperationException("Cat event unavailable at the shop entrance");
+            s.ResolveEvent(0); _game.Ui.CloseAllWindows(); Frame(0);
             if (GameObject.Find("TemporaryShopCat") == null || GameObject.Find("WaterBowl") == null) throw new InvalidOperationException("Actual cat and water bowl missing"); Shot("83-cat-and-water");
+            Teleport(s, s.MainShop.Place.Id); Frame(0); _game.SnapCamera();
             s.Meet("zhou", 40); s.RaiseEvent("shop_supplier_gift"); if (s.PendingEvent == null) throw new InvalidOperationException("Sample event unavailable"); s.ResolveEvent(0);
             var sample = s.ShopEventTasks.Single(t => t.Kind == "sample"); s.Clock.Restore(new GameDate((int)(sample.At / 1440)), (int)(sample.At % 1440) - 1); s.AdvanceClock(1); _game.Ui.CloseAllWindows(); Frame(0);
             if (GameObject.Find("BorrowedSupplierSample") == null) throw new InvalidOperationException("Actual loan sample prop missing"); Shot("84-physical-loan-sample");

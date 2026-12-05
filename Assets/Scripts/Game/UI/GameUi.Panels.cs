@@ -61,6 +61,11 @@ namespace PCShopSell.Game.UI
             switch (p.Kind)
             {
                 case PlaceKind.Shop when S.IsMyShop(p):
+                    if (S.RecruitmentNeedsAttentionHere)
+                    {
+                        OpenDock(ShopTab.Staff);
+                        break;
+                    }
                     OpenDock();
                     var guide = S.CurrentQuest();
                     if (guide?.GuideDestination == p)
@@ -72,7 +77,7 @@ namespace PCShopSell.Game.UI
                     break;
                 case PlaceKind.Agency:
                     _agencyViewState = new AgencyStreetMap.ViewState();
-                    OpenPlaceWindow(p, BuildAgency, 1630, 972);
+                    OpenPlaceWindow(p, BuildAgency, 1630, AgencyWindowHeight);
                     break;
                 case PlaceKind.Home when _ctrl.SleepTripArrived:
                     Toast("已到住处，正在走向床边。");
@@ -528,7 +533,7 @@ namespace PCShopSell.Game.UI
 
         internal void OpenShopfront(Place place, string reason)
         {
-            OpenWindow(S.PlaceTitle(place), 620, 330, w =>
+            OpenWindow(LocalizedPlaceTitle(place), 620, 330, w =>
             {
                 Para(w.Content, reason, 18);
                 if (S.IsMyShop(place)) return;
@@ -555,7 +560,7 @@ namespace PCShopSell.Game.UI
             var venture = S.VentureAt(p.Id);
             if (venture != null || S.IsPlayerPropertyOccupied(p.Id))
             {
-                Line(w.Content, S.PlaceTitle(p), 22, Ui.Accent);
+                Line(w.Content, LocalizedPlaceTitle(p), 22, Ui.Accent);
                 Para(w.Content, venture != null ? "这是你委托店长经营的门店。日常收支留在门店周转金中，可从「我的资产 → 商铺」查看。" :
                     "已购 · " + OwnedPropertyStatus(p) + "。可从「我的资产 → 商铺」管理出租。", 18);
                 Ui.Size(Ui.Button(w.Content, "管理这处资产", () => { if (venture != null) OpenBusinessSection(3, p.Id); else OpenCityProperty(p); }, 18, Ui.ButtonHot), -1, 42);

@@ -10,6 +10,7 @@ namespace PCShopSell.Game
     public sealed partial class GameController
     {
         private GameObject _eventCatView, _eventCatBowl;
+        private PetCompanionMotion _eventCatMotion;
         private readonly Dictionary<string, GameObject> _eventSampleViews = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, GameObject> _flyerPromoters = new Dictionary<string, GameObject>();
         private readonly HashSet<string> _visibleFlyerPromoters = new HashSet<string>();
@@ -21,31 +22,7 @@ namespace PCShopSell.Game
             SyncFlyerPromoters();
             Transform Parent(string shopId) => InInterior && Session.CurrentPlace?.Id == shopId ? Interior.Root
                 : World.Places.TryGetValue(shopId, out PlaceVisual place) ? place.Root.transform : null;
-            var cat = Session.EventCat;
-            if (cat == null)
-            { if (_eventCatView != null) Kill.It(_eventCatView); _eventCatView = null; }
-            else
-            {
-                var parent = Parent(cat.ShopId);
-                if (parent != null)
-                {
-                    if (_eventCatView == null)
-                    {
-                        _eventCatView = PetSceneModels.BuildAnimal(null,false,ArtDirection.Hex("B38557"),true,out var head,out var tail,out var legs);
-                        _eventCatView.name = "TemporaryShopCat";
-                        _eventCatView.AddComponent<PetCompanionMotion>().Bind(false,head,tail,legs);
-                        var r = _eventCatView.transform;
-                        _eventCatBowl = Prims.Shape(PrimitiveType.Cylinder, r, "WaterBowl", new Vector3(.55f, .08f, -.3f), new Vector3(.3f, .1f, .3f), Mats.Lit(ArtDirection.Blue));
-                    }
-                    _eventCatView.SetActive(true);
-                    _eventCatView.GetComponent<PetCompanionMotion>().Playing = Session.Time.IsRunning;
-                    if (_eventCatView.transform.parent != parent)
-                    { _eventCatView.transform.SetParent(parent, false); _eventCatView.GetComponent<PetCompanionMotion>().ResetTravel(); }
-                    _eventCatView.transform.localPosition = InInterior && Session.CurrentPlace?.Id == cat.ShopId ? new Vector3(.8f, 0, 1.2f) : new Vector3(1.2f, 0, -1);
-                    _eventCatBowl.SetActive(cat.Water);
-                }
-                else if (_eventCatView != null) _eventCatView.SetActive(false);
-            }
+            SyncShopCatView();
             var samples = Session.ShopEventTasks.Where(t => t.Kind == "sample" && t.Status != "在途").ToArray();
             foreach (string id in _eventSampleViews.Keys.Where(id => !samples.Any(t => t.Id == id)).ToArray())
             { if (_eventSampleViews[id] != null) Kill.It(_eventSampleViews[id]); _eventSampleViews.Remove(id); }
@@ -62,6 +39,64 @@ namespace PCShopSell.Game
                 box.transform.SetParent(parent, false);
                 box.transform.localPosition = InInterior && Session.CurrentPlace?.Id == sample.ShopId ? new Vector3(Interior.Width - 1, 0, 1.2f) : new Vector3(-1.5f, 0, -1);
             }
+        }
+
+        private void SyncShopCatView()
+        {
+            var cat = Session.EventCat;
+            if (cat == null || !World.Places.TryGetValue(cat.ShopId, out var shop))
+            {
+                if (_eventCatView != null) Kill.It(_eventCatView);
+                _eventCatView = null;
+                return;
+            }
+
+            var parent = shop.Root.transform;
+            var door = shop.Place.ExplicitEntrance ? shop.Entrance : StreetWorldBuilder.ToWorld(Session.DoorOf(shop.Place));
+            var position = door + parent.right * 1.25f - parent.forward * .65f;
+            long now = Session.Clock.Now.TotalMinutes;
+            bool walkingAway = cat.Response == ShopCatResponse.GuideAway;
+            if (walkingAway)
+            {
+                double elapsed = now - cat.RespondedAt + Session.Time.FractionalMinute;
+                float progress = Mathf.Clamp01((float)(elapsed / (cat.Until - cat.RespondedAt)));
+                position += parent.right * (3.2f * progress) - parent.forward * (.35f * progress);
+            }
+            position.y = Mathf.Max(door.y, World.StreetHeightAt(position.x, position.z)) + .025f;
+
+            if (_eventCatView == null)
+            {
+                _eventCatView = PetSceneModels.BuildAnimal(parent, false, ArtDirection.Hex("B38557"), true, out var head, out var tail, out var legs);
+                _eventCatView.name = "TemporaryShopCat";
+                _eventCatMotion = _eventCatView.AddComponent<PetCompanionMotion>();
+                _eventCatMotion.Bind(false, head, tail, legs);
+                var root = _eventCatView.transform;
+                root.rotation = Quaternion.LookRotation(-parent.forward);
+                _eventCatBowl = Prims.Shape(PrimitiveType.Cylinder, root, "WaterBowl", new Vector3(0, .038f, .45f),
+                    new Vector3(.23f, .055f, .23f), Mats.Lit(ArtDirection.Blue));
+            }
+            if (_eventCatView.transform.parent != parent)
+            {
+                _eventCatView.transform.SetParent(parent, false);
+                _eventCatMotion.ResetTravel();
+            }
+            _eventCatView.transform.position = position;
+            _eventCatBowl.SetActive(cat.Water);
+            _eventCatMotion.Playing = Session.Time.IsRunning;
+            _eventCatMotion.Drinking = cat.Response == ShopCatResponse.Water && now - cat.RespondedAt < 15;
+        }
+
+        private bool TryGetShopCatInteract(out Vector3 world)
+        {
+            world = default;
+            if (InRoom || Session.CurrentPlace != null || Session.Trip != null || !Session.ShopCatAwaitingChoice
+                || _eventCatView == null || !_eventCatView.activeInHierarchy) return false;
+            Vector3 position = _eventCatView.transform.position;
+            Vector3 offset = StreetWorldBuilder.ToWorld(Session.PlayerPosition) - position;
+            offset.y = 0;
+            if (offset.sqrMagnitude > 1.6f * 1.6f) return false;
+            world = position + Vector3.up * .85f;
+            return true;
         }
 
         private void SyncFlyerPromoters()

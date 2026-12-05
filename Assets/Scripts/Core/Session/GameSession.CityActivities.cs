@@ -848,6 +848,8 @@ namespace PCShopSell.Core.Session
         {
             var a = _cityActivities.FirstOrDefault(activity => activity.Id == id);
             if (!CanEndCityActivity(a)) return false;
+            if (a.State == CityActivityPhase.Running && IsVenueFootball(a))
+                return SettleManualActivity(a, 0, CityActivityPhase.Interrupted, "已提前结束一对一足球");
             if (a.State == CityActivityPhase.Running && UsesManualVenuePass(a))
                 return SettleManualAttempts(a, UsedManualAttempts(a));
             if (a.State == CityActivityPhase.Running && IsParkRowing(a))

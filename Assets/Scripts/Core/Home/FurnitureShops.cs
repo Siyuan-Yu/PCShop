@@ -15,7 +15,7 @@ namespace PCShopSell.Core.Home
         private static readonly IReadOnlyDictionary<string, string[]> OpeningRequirements =
             AllKinds.ToDictionary(kind => kind, GameSession.OpeningFurniture);
         private static readonly string[] OpeningFurnitureFamilies =
-            { FurnitureCatalog.Shelf, FurnitureCatalog.FridgeSmall, PetShopCatalog.SmallHouse };
+            { FurnitureCatalog.Shelf, PetShopCatalog.SmallHouse };
 
         /// <summary>开店基础款排在前面，之后是可替代的规格和专用设备。无关家具返回 -1。</summary>
         public static int ShopOrder(string kind, FurnitureDef item)

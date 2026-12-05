@@ -31,6 +31,11 @@ namespace PCShopSell.Game.Runtime
             root.SetParent(parent, false);
             float w = (float)def.Width, d = (float)def.Depth;
             bool c = collider;
+            if (def.Honor)
+            {
+                HonorFurnitureVisuals.Build(root, def, c);
+                return root.gameObject;
+            }
             if (TryInstallModel(root, def, collider, district)) return root.gameObject;
             if (def.IsFixture)
             {
@@ -100,14 +105,15 @@ namespace PCShopSell.Game.Runtime
                 "bed_board" => .70f, "bed_spring" => .82f, "bed_good" => .91f,
                 "wardrobe_cloth" => 1.67f, "wardrobe_wood" => 1.90f, "fitting_mirror" => 1.79f,
                 "table_cooker" => .95f, "stool" => StoolSeatHeight, "junk" => .60f,
-                "fridge_small" => .90f, "fridge" => 1.73f, FurnitureCatalog.AirConditioner => .33f,
+                FurnitureCatalog.FridgeSmall or FurnitureCatalog.Fridge => 1.73f,
+                FurnitureCatalog.AirConditioner => .33f,
                 "curtain" => 1.40f, "rug" => .022f, "plant" => .78f, "shop_plant" => 1.28f,
                 "desk" => 1.10f, "sofa" => .84f, "shop_sofa" => .86f, "poster" => 1f,
                 "shop_poster" => 1.30f, "box" => .48f, "shop_box" => .50f, "shop_dispenser" => 1.22f,
                 _ => 0f
             };
             if (h <= 0) return false;
-            var model = SceneProductArt.Load(def.Id);
+            var model = SceneProductArt.Load(FurnitureCatalog.Canonical(def.Id));
             if (model == null) return false;
             float w = (float)def.Width, d = (float)def.Depth;
             // 帘布垂在窗框和铁栏前，后端的支架仍贴墙。
@@ -717,7 +723,7 @@ namespace PCShopSell.Game.Runtime
             Version++;
             for (int i = 0; i < layout.Count; i++)
             {
-                FurnitureDef def = FurnitureCatalog.Get(layout[i].Id);
+                FurnitureDef def = FurnitureCatalog.GetPlaced(layout[i].Id);
                 if (def == null) continue;
                 GameObject go = FurnitureVisuals.Build(_parent, def, true, layout[i].Item, _district);
                 FurnitureVisuals.Place(go, def, layout[i], room);

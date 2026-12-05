@@ -99,12 +99,18 @@ namespace PCShopSell.Game.UI
         public bool DockOpen => _dock != null;
         internal const float ShopDockWidth = 640f;
 
-        public void OpenDock()
+        public void OpenDock() => OpenDock(_tab);
+
+        private void OpenDock(ShopTab initialTab)
         {
             if(S.IsOwnedVenue(S.CurrentPlace)){OpenVenueManagement(S.CurrentPlace);return;}
             if(!S.InPlayerShop)return;
             _dockCollapsed=false;_dockShopId=S.CurrentShop.Place.Id;
-            if (_dock != null) return;
+            if (_dock != null)
+            {
+                if (_tab != initialTab) SelectTab(initialTab);
+                return;
+            }
             Image panel = Ui.FlatPanel(_dockCanvas.transform, "ShopDock", Ui.FlatWindow);
             _dock = panel.rectTransform.Anchor(1, 0, 1, 1, -ShopDockWidth, HudTravelTop + 6, 10, 120);
 
@@ -176,7 +182,7 @@ namespace PCShopSell.Game.UI
             ((RectTransform)_leaveShopButton.transform).Anchor(1, 0, 1, 0, -174, 4, 12, -56);
             BuildShopFitWarning();
 
-            SelectTab(_tab);
+            SelectTab(initialTab);
         }
 
         private Window _leaveConfirm;
@@ -1438,6 +1444,7 @@ namespace PCShopSell.Game.UI
             bool guidedHire = S.OpeningStaffStep == OpeningStaffLesson.Hire;
             var recruitment = Ui.Panel(C, guidedHire ? "OpeningStaffCandidates" : "ShopRecruitment", Ui.PanelBg2).rectTransform;
             Ui.VList(recruitment, 4, 8);
+            if (S.RecruitmentNeedsAttentionHere) recruitment.SetAsFirstSibling();
             if (guidedHire) _openingStaffCandidates = recruitment;
             BuildRecruitment(recruitment, guidedHire);
         }

@@ -17,13 +17,13 @@ namespace PCShopSell.Game.UI
             var homes=S.ResidentialPlaces.Where(p=>S.AgencyServes(agency,p)).ToArray();
             if(!homes.Any(p=>p.Id==_residentialSelectedId))_residentialSelectedId=homes.FirstOrDefault(p=>p==S.Home)?.Id
                 ??homes.FirstOrDefault(p=>S.ResidentialTenants(p.Id).Length==0)?.Id??homes.FirstOrDefault()?.Id;
-            var (map, detail) = AgencyPropertyColumns(w.Content, "ResidentialMap", "ResidentialDetail");
+            var (map, detailScroll) = AgencyPropertyColumns(w.Content, "ResidentialMap", "ResidentialDetail");
             void RefreshProperty()
             {
-                Ui.Clear(detail);
+                var detail = ClearAgencyPropertyDetail(detailScroll);
                 var selected = homes.FirstOrDefault(p => p.Id == _residentialSelectedId);
                 if (selected == null) Para(detail, GameText.Translate("本片区没有住宅房源。"), 19);
-                else BuildResidentialDetail(detail, selected, Array.IndexOf(homes, selected) + 1, w);
+                else BuildResidentialDetail(detail, selected, w);
             }
             BuildAgencyMapSurface(map, homes, w, agency, RefreshProperty, residential: true);
             RefreshProperty();
@@ -47,13 +47,13 @@ namespace PCShopSell.Game.UI
             return GameText.Translate(label) + GameText.Format("{0:0.#}㎡",room.Width * room.Depth);
         }
 
-        private void BuildResidentialDetail(Transform detail,Place p,int number,Window parent)
+        private void BuildResidentialDetail(Transform detail, Place p, Window parent)
         {
             var tenants = S.ResidentialTenants(p.Id);
             var property = S.PropertyAt(p.Id);
             var room = p == S.Home ? S.ResidenceRoom : S.RoomForResidence(p);
             var overview = AgencyPropertyCard(detail, "AgencyPropertyOverview");
-            AgencyPropertyHeading(overview, number, LocalizedCityPlaceName(p), ResidentialBadge(p), ResidentialMapColor(p));
+            AgencyPropertyHeading(overview, LocalizedCityPlaceName(p), ResidentialBadge(p), ResidentialMapColor(p));
             var facts = AgencyPropertySummary(overview, room);
             AgencyFitText(Line(facts, ResidentialRoomCaption(p, room), 23, Ui.Accent), 16);
             AgencyFact(facts, UiIcon.Employees, GameText.Format("{0} 名住户", tenants.Length), -1);

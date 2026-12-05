@@ -17,6 +17,7 @@ namespace PCShopSell.Game.Runtime
         internal static GameObject Load(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
+            if (id == PCShopSell.Core.Home.Gifts.Beer) id = PCShopSell.Core.Home.Gifts.Soda;
             const string faulty = ":faulty";
             if (id.EndsWith(faulty, StringComparison.Ordinal)) id = id.Substring(0, id.Length - faulty.Length);
             if (PCShopSell.Core.Session.WorkshopContent.IsCustom(id)) return WorkshopLibrary.Model(id);

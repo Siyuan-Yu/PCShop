@@ -259,7 +259,7 @@ namespace PCShopSell.Game.UI
             if (kind == SleepShortcut) return place?.Name ?? SleepShortcutLabel;
             if(place==null)return kind==3?"自定目的地":kind==OwnedShopShortcut?"我的店铺":kind==WholesaleShortcut?"批发市场":"中介";
             if(S.ShopAt(place) is OwnedShop shop)return S.ShopTitle(shop, GameText.Render);
-            if (kind == OwnedShopShortcut && S.VentureAt(place.Id) != null) return S.PlaceTitle(place);
+            if (kind == OwnedShopShortcut && S.VentureAt(place.Id) != null) return LocalizedPlaceTitle(place);
             return place.Id=="stall_cpu"?"电子批发市场":place.Name;
         }
         private string ShortcutPlaceAddress(int kind, Place place)
@@ -387,7 +387,7 @@ namespace PCShopSell.Game.UI
         }
         private void OpenCityPlacePeople(PCShopSell.Core.World.Place place)
         {
-            OpenWindow(S.PlaceTitle(place)+" · 在场人物",760,650,w=>
+            OpenWindow(GameText.Format("{0} · 在场人物", LocalizedPlaceTitle(place)),760,650,w=>
             {
                 var people=S.PeopleInPlace(place.Id).ToArray();
                 if(people.Length==0)Para(w.Content,"当前无人可交谈。到场人员随日程和活动变化。",20);

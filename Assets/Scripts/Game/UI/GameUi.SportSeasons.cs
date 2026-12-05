@@ -113,7 +113,11 @@ namespace PCShopSell.Game.UI
                             Line(list,GameText.Format("动力 {0} 级　传动 {1} 级　轮胎 {2} 级　悬挂 {3} 级", car.Motor, car.Battery, car.Tyres, car.Steering),16,Ui.Dim);
                         }
                         if (!S.Garage.Any(v=>MotorCatalog.Get(v.ModelId)?.Kind==VehicleKind.Car)) Line(list,GameText.Translate("还没有入库的四轮赛车。"),18,Ui.Dim);
-                        Ui.Size(Ui.Button(garage,GameText.Translate("前往湖岸汽车城整备"),()=>{ if(S.CurrentPlace?.Id=="motor_cars") OpenMotorWorkshop(); else if(S.BeginCityTravel("motor_cars")) CloseAllWindows(); }),-1,40);
+                        var dealerRegion = RegionalGarages.ForDealer(S.CurrentPlace?.Id)
+                            ?? RegionalGarages.ForTrack(season.Next(S.Clock.Today.TotalDays)?.Venue)
+                            ?? RegionalGarages.All.First();
+                        if (dealerRegion.Tier > S.DistrictAccessTier) dealerRegion = RegionalGarages.All.First();
+                        RaceDealerLink(garage, dealerRegion);
                     }
                     return;
                 }
@@ -182,7 +186,7 @@ namespace PCShopSell.Game.UI
                 var shortcuts=Ui.Row(feature,42,6);
                 if (football) {
                     Ui.Size(Ui.Button(shortcuts,GameText.Translate("桥东友谊赛"),()=>OpenFiveAsideRegistration(S.City.GetPlace(CityLifeCatalog.FiveAsideVenueId))),0,40,1);
-                    Ui.Size(Ui.Button(shortcuts,GameText.Translate("旧塔点球练习"),()=>OpenCityVenue(S.City.GetPlace(CityLifeCatalog.PenaltyVenueId))),0,40,1);
+                    Ui.Size(Ui.Button(shortcuts,GameText.Translate("旧塔一对一"),()=>OpenCityVenue(S.City.GetPlace(CityLifeCatalog.PenaltyVenueId))),0,40,1);
                 } else {
                     Ui.Size(Ui.Button(shortcuts,GameText.Translate("赛场与练习"),OpenRacingDestinations),0,40,1);
                     Ui.Size(Ui.Button(shortcuts,GameText.Translate("组织小赛 / 大赛"),OrganizeClubRace),0,40,1);

@@ -18,7 +18,7 @@ namespace PCShopSell.Game.UI
         private sealed class CalendarItem
         {
             public ScheduleEntry Entry;
-            public string Label, ContractId, HistoryBrandId;
+            public string Label, ContractId, HistoryBrandId, CompanyTicker;
             public bool Completed;
             public SportSeason Season;
             public LeagueRound Round;
@@ -128,7 +128,7 @@ namespace PCShopSell.Game.UI
                 Ui.Label(button.transform, "+" + (items.Length - 1), 14, TextAnchor.MiddleRight, Ui.Dim)
                     .rectTransform.Anchor(0, 1, 1, 1, 8, -31, 8, 4);
             button.Tip(DateLabel(date.TotalDays) + "\n" + string.Join("\n", items.Select(i =>
-                (i.Entry.HasTime ? i.Entry.TimeText : GameText.Translate("全天")) + " " + GameText.Render(i.Entry.Text, i.Entry.TextTemplate))));
+                CalendarTimeText(i.Entry) + " " + GameText.Render(i.Entry.Text, i.Entry.TextTemplate))));
         }
 
         private static string CalendarEntryLabel(ScheduleEntry e)
@@ -159,11 +159,15 @@ namespace PCShopSell.Game.UI
             : item.Entry.Kind == "brand_expo" || item.Entry.Kind == "expo_order" ? Ui.Accent
             : item.Entry.Kind == "kol_live" ? Ui.InfoInk : item.Entry.Kind == "loan" ? Ui.FlatDown : Ui.Good;
 
-        private List<CalendarItem> CalendarMonthItems(int first)
+        private static string CalendarTimeText(ScheduleEntry entry) => !entry.HasTime ? GameText.Translate("全天")
+            : entry.TimeTemplate == null ? entry.TimeText : GameText.Render(entry.TimeText, entry.TimeTemplate);
+
+        private List<CalendarItem> CalendarMonthItems(int first, bool includeActiveOvernight = false)
         {
             long start = first * 1440L, until = (first + 30L) * 1440;
             var activities = S.CityActivities.Where(a => a.ScheduledStart >= start && a.ScheduledStart < until).ToDictionary(a => a.Id);
-            var items = S.Schedule().Where(e => e.Minute >= start && e.Minute < until)
+            var items = S.Schedule().Where(e => e.Minute >= start && e.Minute < until
+                || includeActiveOvernight && e.Kind == GameSession.BarStockInviteKind && e.Minute < start)
                 .Select(e => new CalendarItem
                 {
                     Entry = e,
@@ -173,6 +177,26 @@ namespace PCShopSell.Game.UI
                 }).ToList();
             items.AddRange(S.MissedBarStockInvites(first, first + GameDate.DaysPerMonth)
                 .Select(entry => new CalendarItem { Entry = entry, Label = CalendarEntryLabel(entry), Completed = true }));
+            var month = new GameDate(first);
+            foreach (var company in S.GovernanceCompanies.Where(g => S.CompanyCanMeet(g) && S.CompanyRoleOf(g) != CompanyRole.None
+                && S.ShareholderRatio(g, GameSession.PlayerShareholderId) >= GameSession.CompanyMeetingThreshold))
+            {
+                var day = S.CompanyAnnualMeetingDate(company, month.Year);
+                bool closed = company.LastMeetingYear >= month.Year;
+                foreach (int lead in new[] { 15, 3, 0 })
+                {
+                    var date = day.AddDays(-lead);
+                    if (date.TotalDays < first || date.TotalDays >= first + GameDate.DaysPerMonth) continue;
+                    string label = GameText.Translate(lead == 0 ? "年度大会" : "年度大会提醒");
+                    items.Add(new CalendarItem
+                    {
+                        Entry = new ScheduleEntry { Minute = date.TotalDays * 1440L + (lead == 0 ? 540 : 0), Kind = "company_meeting",
+                            HasTime = lead == 0, TimeText = "09:00",
+                            Text = GameText.Format("{0} · {1} · {2} 09:00", LocalizedGovernanceName(company.Ticker), label, day) },
+                        Label = label, Completed = closed || lead > 0 && date < S.Clock.Today, CompanyTicker = company.Ticker
+                    });
+                }
+            }
             foreach (var activity in activities.Values.Where(a => !a.Active))
             {
                 string label = S.CityActivityService(activity)?.Name ?? "活动";
@@ -261,13 +285,15 @@ namespace PCShopSell.Game.UI
             var layout = summary.GetComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.UpperLeft;
             layout.childForceExpandHeight = false;
-            Ui.Size(Ui.Label(summary, e.Kind == "wallet_return" ? GameText.Translate("待办") : e.HasTime ? e.TimeText : GameText.Translate("全天"), 16, TextAnchor.UpperLeft, CalendarItemColor(item)), 116, 23);
+            Ui.Size(Ui.Label(summary, e.Kind == "wallet_return" ? GameText.Translate("待办") : CalendarTimeText(e),
+                16, TextAnchor.UpperLeft, CalendarItemColor(item)), e.TimeTemplate != null ? 170 : 116, e.TimeTemplate != null ? 42 : 23);
             Ui.Size(Para(summary, GameText.Render(e.Text, e.TextTemplate), 17, item.Completed ? Ui.Dim : Ui.TextColor), 0, -1, 1);
             RectTransform actions = null;
             RectTransform Actions() => actions ??= Ui.Row(card, 40, 8);
             void ActionButton(string title, Action click, Color? color = null) =>
                 Ui.Size(Ui.Button(Actions(), GameText.Translate(title), click, 16, color), 160, 36);
             if (item.Season != null) ActionButton("赛历与积分", () => OpenLeague(item.Season.Sport, item.Season.Year));
+            if (item.CompanyTicker != null) ActionButton("查看公司大会", () => OpenCompanyGovernance(item.CompanyTicker, page: 2));
             if (e.ActivityId != null)
             {
                 string id = e.ActivityId;
@@ -310,7 +336,7 @@ namespace PCShopSell.Game.UI
             else if (e.Kind == GameSession.BarStockInviteKind && !item.Completed && S.City.HasPlace(e.DestinationId))
             {
                 var bar = S.City.GetPlace(e.DestinationId);
-                ActionButton(S.CurrentPlace == bar ? "找吧台聊聊" : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
+                ActionButton(S.CurrentPlace == bar ? BarInviteActionLabel : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
             }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>
@@ -331,6 +357,8 @@ namespace PCShopSell.Game.UI
             }
         }
 
+        private string BarInviteActionLabel => _ctrl.BarPlayerSeated ? "查看在场的人" : "去吧台坐下";
+
         private void OpenBarStockInviteDestination(Place bar)
         {
             if (S.CurrentPlace != bar)
@@ -339,14 +367,13 @@ namespace PCShopSell.Game.UI
                 _ctrl.GoToPlace(bar);
                 return;
             }
-            var guide = S.BartenderAt(bar);
-            if (guide == null || !S.HasBarStockConversation(guide.PersonId))
+            if (!S.BarInviteInProgress)
             {
-                Toast(GameText.Translate("请在约定日 19:00–22:00 找吧台聊聊。"));
+                Toast(GameText.Format("请在约定日 {0} 到酒吧请一位客人喝一杯。", GameText.Render(null, S.BarStockInviteHoursCopy)));
                 return;
             }
             CloseAllWindows();
-            OpenPersonDialogue(guide.PersonId, bar);
+            RequireBarSeat();
         }
     }
 }

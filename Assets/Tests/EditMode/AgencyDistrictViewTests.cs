@@ -127,6 +127,43 @@ namespace PCShopSell.Tests
                 }
             }
         }
+
+        [Test]
+        public void AgencyAdvanceLeaseFitsThePropertyDetailViewport()
+        {
+            using var fixture = new MapFixture();
+            var session = fixture.Session;
+            var agency = session.City.GetPlace("agency");
+            var listing = session.Listings.First(l => session.AgencyServes(agency, session.ListingPlace(l))
+                && !session.IsDedicatedVenue(session.ListingPlace(l)));
+            listing.OpenDay = session.Clock.Today.TotalDays + 72;
+            listing.CloseDay = listing.OpenDay + 30;
+            typeof(GameSession).GetProperty("CurrentPlace").SetValue(session, agency);
+
+            var previousEventSystem = UnityEngine.EventSystems.EventSystem.current;
+            var ui = new GameUi(fixture.Controller);
+            typeof(GameController).GetProperty("Ui").SetValue(fixture.Controller, ui);
+            try
+            {
+                ui.OnEnteredPlace(agency);
+                ui.Canvases.SelectMany(c => c.GetComponentsInChildren<AgencyStreetMap>()).Single().Selected(listing.PlaceId);
+                Canvas.ForceUpdateCanvases();
+                var detail = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<RectTransform>())
+                    .Single(rect => rect.name == "AgencyDetail");
+                var scroll = detail.GetComponentInChildren<ScrollRect>();
+                Assert.That(detail.GetComponentsInChildren<Text>().Any(text => text.name == "AgencyEntryCountdown"), Is.True);
+                Assert.That(detail.GetComponentsInChildren<Button>().Any(button => button.name == "AgencyReviewLease"), Is.True);
+                Assert.That(LayoutUtility.GetPreferredHeight(scroll.content), Is.LessThanOrEqualTo(scroll.viewport.rect.height + .5f));
+            }
+            finally
+            {
+                ui.CloseAllWindows();
+                foreach (var canvas in ui.Canvases) UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+                if (previousEventSystem == null && UnityEngine.EventSystems.EventSystem.current != null)
+                    UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);
+            }
+        }
+
         [Test]
         public void AgencyShowsBuildActionsOnlyWhenTheLocalBusinessCanBeOpened()
         {

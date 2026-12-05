@@ -13,20 +13,25 @@ namespace PCShopSell.Core.Session
         public string CompanyMeetingBlocker(CompanyGovernance g) => CompanyGovernanceGate
             ?? (g == null ? "没有这家公司" : StockListingBlocker(g.Ticker)
                 ?? (ShareholderRatio(g, PlayerShareholderId) < CompanyMeetingThreshold ? "持股达到 1% 后可参加股东会议" : null));
-        public string CompanyBoardBlocker(CompanyGovernance g) => CompanyMeetingBlocker(g)??(!CompanyBoardMember(g)?"请先通过董事提名，或取得过半表决权":g.HandoverAt>=0?"请先完成控制权交接":null);
+        public string CompanyBoardBlocker(CompanyGovernance g) => CompanyMeetingBlocker(g)??(!CompanyBoardMember(g)?"请先取得董事席位，或持股过半":g.HandoverAt>=0?"请先完成控制权交接":null);
         public string CompanyNominationBlocker(CompanyGovernance g) => CompanyMeetingBlocker(g)??(CompanyBoardMember(g)?"已经拥有董事权限":ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold?"持股达到 5% 后可申请董事席位":g.Trust<60?"公司信任须达到 60":g.Resolutions.Any(r=>!r.Closed&&r.Kind==CompanyResolutionKind.Director)?"已有待表决提名":null);
         public long GovernanceAvailableDistribution(CompanyGovernance g)
         {
-            var own=GovernanceOwnedCompany(g);long reserve=own!=null?CompanyCashRequirement(own).Cents:Math.Max(0,(StockState(g.Ticker)?.YesterdayRevenueCents??0)*7);
-            if (OutletForStock(g.Ticker) is ListedOutlet outlet) reserve = outlet.ArrearsCents + DailyOutletBills(outlet) * 7;
+            var own=GovernanceOwnedCompany(g);
             long earnings=own!=null?Math.Max(0,CompanyLastMonth(own).Revenue.Cents-CompanyLastMonth(own).Costs.Cents):Math.Max(0,StockState(g.Ticker)?.QuarterProfitCents??0);
             if(own!=null&&g.DistributedProfitMonth==Clock.Today.TotalDays/GameDate.DaysPerMonth)earnings=Math.Max(0,earnings-g.DistributedProfitCents);
-            return Math.Max(0,Math.Min(earnings,GovernanceCash(g).Cents-reserve));
+            return Math.Min(earnings, CompanyOperatingCash(g));
         }
         public string CompanyResolutionBlocker(string ticker,CompanyResolutionKind kind,long value,string candidate=null)
         {
             var g=GovernanceOf(ticker);string why=kind==CompanyResolutionKind.Director?CompanyNominationBlocker(g):CompanyBoardBlocker(g);if(why!=null)return why;
-            if(g.Resolutions.Any(r=>!r.Closed))return "请先完成当前议案";
+            if (g.Resolutions.Count(r => !r.Closed) >= (g.MeetingState == null ? 1 : 3)) return "请先完成待投票方案";
+            return CompanyResolutionTermsBlocker(g, kind, value, candidate);
+        }
+
+        private string CompanyResolutionTermsBlocker(CompanyGovernance g, CompanyResolutionKind kind, long value, string candidate)
+        {
+            string ticker = g.Ticker;
             if(kind==CompanyResolutionKind.Director)return null;
             if (kind == CompanyResolutionKind.Manager) return CompanyManagerCandidateBlocker(ticker, candidate);
             if(value<=0||value>100000000000L)return "请输入有效额度";
@@ -40,7 +45,7 @@ namespace PCShopSell.Core.Session
                 return cash<cost?"认购人资金不足":null;
             }
             if(kind==CompanyResolutionKind.Dividend)
-                return value/g.TotalShares<1?"总额不足每股分红 1 分":value/g.TotalShares>CityInvestmentPrice(ticker).Cents-100?"当前股价不足以完成本次除息":value>GovernanceAvailableDistribution(g)?"分红超出可分配利润或周转资金余量":null;
+                return value/g.TotalShares<1?"总额不足每股分红 1 分":value/g.TotalShares>CityInvestmentPrice(ticker).Cents-100?"当前股价不足以支付本次分红":value>GovernanceAvailableDistribution(g)?"分红超出可分配利润或周转资金余量":null;
             if(GovernanceCash(g).Cents<value)return "公司现金不足";
             if(value>g.DailyBudgetCents*7)return "投入超过七天经营预算，请先调整预算";
             if(kind==CompanyResolutionKind.Expansion&&GovernanceOwnedCompany(g) is CompanyRecord own)
@@ -53,13 +58,13 @@ namespace PCShopSell.Core.Session
             var g=GovernanceOf(ticker);var resolution=new CompanyResolution{Id=g.NextResolutionId++,Kind=kind,Value=value,CandidateId=candidate,
                 CreatedAt=Clock.Now.TotalMinutes,DueAt=Clock.Now.TotalMinutes+1440,PriceCents=CityInvestmentPrice(ticker).Cents,PlayerVote=CompanyVote.Support};
             g.Resolutions=g.Resolutions.Concat(new[]{resolution}).Reverse().Take(12).Reverse().ToArray();
-            AddStockNews(ticker,Clock.Now.TotalMinutes,"股东会议案："+CompanyResolutionName(kind),"下一游戏日同一时间按实际持股表决，过半支持才通过。");
-            Say("议案已提交，表决前仍可调整你的投票。");return true;
+            AddStockNews(ticker,Clock.Now.TotalMinutes,"股东投票："+CompanyResolutionName(kind),"投票于次日同一时间截止。支持票超过总股本的 50% 时通过。");
+            Say("方案已提交，投票截止前可以改票。");return true;
         }
         public bool VoteCompanyResolution(string ticker,int id,CompanyVote vote)
         {
             var g=GovernanceOf(ticker);string why=CompanyMeetingBlocker(g);if(why!=null)return Fail(why);
-            var motion=g.Resolutions.FirstOrDefault(r=>r.Id==id&&!r.Closed);if(motion==null||Clock.Now.TotalMinutes>=motion.DueAt)return Fail("该议案已结束");
+            var motion=g.Resolutions.FirstOrDefault(r=>r.Id==id&&!r.Closed);if(motion==null||Clock.Now.TotalMinutes>=motion.DueAt)return Fail("投票已结束");
             motion.PlayerVote=vote;Say("已记录投票，结算时以实际持股计票。");return true;
         }
         private CompanyVote InvestorVote(CompanyGovernance g,CompanyResolution motion,CompanyShareholder holder)
@@ -86,7 +91,7 @@ namespace PCShopSell.Core.Session
             {
                 var votes=CompanyVotePreview(g,motion);motion.VotingShares=g.TotalShares;motion.VotesFor=votes.support;motion.VotesAgainst=votes.oppose;motion.Closed=true;
                 motion.Passed=motion.VotesFor>g.TotalShares/2;
-                motion.Result=motion.Passed?ApplyCompanyResolution(g,motion):"支持票未超过总股本 50%，议案未通过";
+                motion.Result=motion.Passed?ApplyCompanyResolution(g,motion):"支持票未过半，方案未通过";
                 if(motion.Result!=null&&motion.Passed){motion.Passed=false;motion.Result="通过后未执行："+motion.Result;}
                 if(motion.Passed)motion.Result="已通过并执行";
                 AddStockNews(g.Ticker,now,CompanyResolutionName(motion.Kind)+(motion.Passed?"通过":"结束"),motion.Result+"；支持 "+motion.VotesFor.ToString("N0")+" 股，反对 "+motion.VotesAgainst.ToString("N0")+" 股。");
@@ -102,8 +107,7 @@ namespace PCShopSell.Core.Session
                     g.PlayerDirector=true;break;
                 case CompanyResolutionKind.Manager:
                     if (CompanyManagerCandidateBlocker(g.Ticker, motion.CandidateId) is string managerBlocker) return managerBlocker;
-                    g.ManagerId = motion.CandidateId;
-                    g.RetainedShopIds = Array.Empty<string>();
+                    SetGeneralManager(g, motion.CandidateId);
                     break;
                 case CompanyResolutionKind.Budget:g.DailyBudgetCents=motion.Value;break;
                 case CompanyResolutionKind.Issue:return IssueCompanyShares(g,motion);
@@ -154,13 +158,15 @@ namespace PCShopSell.Core.Session
             perShare=Math.Min(perShare,Math.Max(0,stock.PriceCents-100));if(perShare<=0)return;
             long cost=checked(perShare*g.TotalShares);if(GovernanceCash(g).Cents<cost)return;
             g.LastDividendKey=eventKey;_cityAssetEffects.Add(dividendKey);ChangeGovernanceCash(g,-cost);
+            g.YearDividends += cost;
             if(GovernanceOwnedCompany(g)!=null)
             {int month=Clock.Today.TotalDays/GameDate.DaysPerMonth;if(g.DistributedProfitMonth!=month){g.DistributedProfitMonth=month;g.DistributedProfitCents=0;}g.DistributedProfitCents+=cost;}
             foreach(var holder in g.Holders.Where(h=>h.Shares>0))
             {
                 long cash=checked(holder.Shares*perShare);
+                holder.ThisYearDividends += cash;
                 if(holder.OwnerId==PlayerShareholderId)
-                {Ledger.Credit(new GameDate(day),"股票分红",Money.FromCents(cash),GovernanceName(g.Ticker),LedgerAttribution.ForAsset(g.Ticker,"governance:dividend:"+g.Ticker+":"+eventKey));stock.RealizedCents+=cash;}
+                {Ledger.Credit(new GameDate(day),"股票分红",Money.FromCents(cash),GovernanceName(g.Ticker),LedgerAttribution.ForAsset(g.Ticker,"governance:dividend:"+g.Ticker+":"+eventKey));stock.RealizedCents+=cash;g.PlayerDividendTotal+=cash;g.PlayerLastDividend=cash;}
                 else if(holder.OwnerId==PublicShareholderId)PublicInvestor(g).CashCents+=cash;
                 else Investor(holder.OwnerId).CashCents+=cash;
             }

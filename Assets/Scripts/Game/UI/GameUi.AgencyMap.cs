@@ -16,7 +16,9 @@ namespace PCShopSell.Game.UI
             new Dictionary<string, (Vector2, Vector2, float, float, double, string)[]>();
         private bool _showAgencyFlow = true;
 
-        private const int AgencyMapWidth = 1112, AgencyMapHeight = 612;
+        private const int AgencyMapWidth = 1112;
+        private const int AgencyMapTop = 48, AgencyMapLegendHeight = 40;
+        private const int AgencyMapHeight = AgencyPropertyBodyHeight - AgencyMapTop - AgencyMapLegendHeight;
         private static Texture2D _agencySpotlight;
 
         private void BuildAgencyMap(RectTransform map, Place[] units, Window w, Place agency, System.Action refreshProperty) =>
@@ -54,7 +56,7 @@ namespace PCShopSell.Game.UI
             }
 
             var raw = Ui.Rect(map, residential ? "ResidentialViewport" : "StreetViewport");
-            AgencyAt(raw, 4, 48, AgencyMapWidth, AgencyMapHeight);
+            AgencyAt(raw, 4, AgencyMapTop, AgencyMapWidth, AgencyMapHeight);
             raw.gameObject.AddComponent<RawImage>();
             raw.gameObject.AddComponent<RectMask2D>();
             var view = raw.gameObject.AddComponent<AgencyStreetMap>();
@@ -103,14 +105,23 @@ namespace PCShopSell.Game.UI
 
         private static void BuildAgencyMapLegend(Transform map, bool residential)
         {
-            AgencyMapText(map, "房源标记", 15, 16, 666, 82, 26, Ui.Dim);
-            AgencyMapKey(map, 101, AgencyStreetMap.RentalAvailable, residential ? "空房" : "现在可租", 100);
-            AgencyMapKey(map, 222, AgencyStreetMap.RentalUpcoming, residential ? "有住户，可购产权" : "之后可租", 134);
-            AgencyMapKey(map, 382, PropertyOwnedColor, "已购", 60);
-            AgencyMapKey(map, 468, PropertyRentedColor, "已租", 60);
-            AgencyMapKey(map, 555, Ui.Chrome, "当前中介", 124, pin: true);
+            const int legendTop = AgencyPropertyBodyHeight - AgencyMapLegendHeight + 6;
+            AgencyMapText(map, "房源标记", 15, 16, legendTop, 82, 26, Ui.Dim);
+            AddKey(101, AgencyStreetMap.RentalAvailable, residential ? "空房" : "现在可租", 100);
+            AddKey(222, AgencyStreetMap.RentalUpcoming, residential ? "有住户，可购产权" : "之后可租", 134);
+            AddKey(382, PropertyOwnedColor, "已购", 60);
+            AddKey(468, PropertyRentedColor, "已租", 60);
+            AddKey(555, Ui.Chrome, "当前中介", 124, pin: true);
             AgencyMapText(map, residential ? "点击住宅标记查看租购条件" : "点击建筑或标记查看租购条件",
-                15, 730, 666, 374, 26, Ui.Dim, TextAnchor.MiddleRight);
+                15, 730, legendTop, 374, 26, Ui.Dim, TextAnchor.MiddleRight);
+
+            void AddKey(float x, Color color, string text, float width, bool pin = false)
+            {
+                var swatch = AgencyBlock(map, "Legend", color, x, legendTop + 6, 14, 14);
+                if (pin) swatch.sprite = CircleSprite();
+                else Ui.Round(swatch);
+                AgencyMapText(map, text, 15, x + 21, legendTop, width, 26, Ui.TextColor);
+            }
         }
 
         private static void AgencyMapControl(Transform parent, string label, string name, float x, float width, System.Action action)
@@ -122,14 +133,6 @@ namespace PCShopSell.Game.UI
             AgencyAt((RectTransform)button.transform, x, 8, width, 32);
         }
 
-        private static void AgencyMapKey(Transform parent, float x, Color color, string text, float width, bool pin = false)
-        {
-            var swatch = AgencyBlock(parent, "Legend", color, x, 672, 14, 14);
-            if (pin) swatch.sprite = CircleSprite();
-            else Ui.Round(swatch);
-            AgencyMapText(parent, text, 15, x + 21, 666, width, 26, Ui.TextColor);
-        }
-
         private static void AgencyMapGlow(RectTransform overlay, AgencyStreetMap view, string name, PlaceVisual building,
             Color color, bool emphasized = false, bool dashed = false)
         {
@@ -139,7 +142,7 @@ namespace PCShopSell.Game.UI
                 || corners.All(p => p.y < -8) || corners.All(p => p.y > view.Height + 8)) return;
             if (emphasized)
             {
-                // Keep the true projected shape readable at district zoom, where the number pin
+                // Keep the true projected shape readable at district zoom, where the selected pin
                 // can otherwise cover the entire roof and all three strokes.
                 var center = new Vector2(corners.Average(p => p.x), corners.Average(p => p.y));
                 float width = corners.Max(p => p.x) - corners.Min(p => p.x);
@@ -173,7 +176,7 @@ namespace PCShopSell.Game.UI
             string Facts(Place p) => residential ? ResidentialRoomCaption(p, S.RoomForResidence(p))
                 : GameText.Translate(AgencyShopSize(p)) + " · " + GameText.Translate(RealEstate.SizeArea(p.Size));
             bool OnMap(Vector2 point) => point.x >= 0 && point.x <= view.Width && point.y >= 0 && point.y <= view.Height;
-            void DrawUnit(Place place, int index, bool selected)
+            void DrawUnit(Place place, bool selected)
             {
                 if (place.Kind == PlaceKind.Agency || !view.CanSelect(place.Id)
                     || !_ctrl.World.Places.TryGetValue(place.Id, out var building)) return;
@@ -185,22 +188,21 @@ namespace PCShopSell.Game.UI
                         tint ?? Ui.ButtonSecondary, selected, dashed: upcoming && !residential);
                 Vector2 roof = view.ProjectRoof(building);
                 if (!OnMap(roof) || !selected && !tint.HasValue) return;
-                string number = (index + 1).ToString("00");
                 var pin = DrawPin(pins, (residential ? "ResidenceMap_" : "AgencyPlacePin_") + place.Id, roof,
-                    tint ?? Ui.ButtonSecondary, selected, selected || residential ? number : null);
+                    tint ?? Ui.ButtonSecondary, selected);
                 var button = pin.gameObject.AddComponent<Button>();
                 button.targetGraphic = pin;
                 button.onClick.AddListener(() => view.Selected?.Invoke(place.Id));
                 button.Tip(Title(place) + "\n" + (residential ? ResidentialStatus(place) : AgencyStatus(place, AgencyListing(place))));
                 if (!selected) return;
                 if (animatedPin == place.Id) UiFx.Pop(pin.transform);
-                selectionLabel = AgencySelectionCallout(labels, view, roof, number, Title(place), Status(place),
+                selectionLabel = AgencySelectionCallout(labels, view, roof, Title(place), Status(place),
                     Facts(place), tint ?? Ui.ButtonSecondary);
             }
 
-            for (int i = 0; i < units.Length; i++)
-                if (units[i] != selectedUnit) DrawUnit(units[i], i, false);
-            if (selectedUnit != null) DrawUnit(selectedUnit, System.Array.IndexOf(units, selectedUnit), true);
+            foreach (var unit in units)
+                if (unit != selectedUnit) DrawUnit(unit, false);
+            if (selectedUnit != null) DrawUnit(selectedUnit, true);
 
             if (!_ctrl.World.Places.TryGetValue(agency.Id, out var agentBuilding)) return;
             var agentRoof = view.ProjectRoof(agentBuilding);
@@ -227,7 +229,7 @@ namespace PCShopSell.Game.UI
         private string ResidentialBadge(Place p) => OwnsPropertyAt(p) ? "已购" : LeasesPropertyAt(p)
             ? "已租" : S.ResidentialTenants(p.Id).Length > 0 ? "有住户，可购产权" : "空房";
 
-        private static Rect AgencySelectionCallout(Transform labels, AgencyStreetMap view, Vector2 roof, string number,
+        private static Rect AgencySelectionCallout(Transform labels, AgencyStreetMap view, Vector2 roof,
             string title, string status, string facts, Color tint)
         {
             const float width = 352, height = 76;
@@ -248,7 +250,7 @@ namespace PCShopSell.Game.UI
             Ui.FlatBorder(panel, Ui.ChromeGold, 2);
             AgencyAt(panel.rectTransform, x, y, width, height);
             AgencyMapText(panel.transform, "✓", 22, 14, 10, 25, 30, Ui.ChromeGold);
-            AgencyMapText(panel.transform, $"<b>{number}　{title}</b>", 21, 43, 8, width - 57, 33, Ui.ChromeInk);
+            AgencyMapText(panel.transform, $"<b>{title}</b>", 21, 43, 8, width - 57, 33, Ui.ChromeInk);
             var info = Ui.Row(panel.transform, 24, 10);
             AgencyAt(info, 43, 43, width - 54, 24);
             AgencyChip(info, GameText.Translate(status), tint, Color.white, 178);
@@ -256,33 +258,29 @@ namespace PCShopSell.Game.UI
             return new Rect(x, y, width, height);
         }
 
-        private static Image DrawPin(Transform parent, string name, Vector2 roof, Color tint, bool selected = false, string number = null)
+        private static Image DrawPin(Transform parent, string name, Vector2 roof, Color tint, bool selected = false)
         {
-            float size = selected ? 44 : 24;
+            float size = selected ? 36 : 24;
             var pin = AgencyBlock(parent, name, selected ? Color.white : new Color(tint.r, tint.g, tint.b, .85f),
                 roof.x - size / 2, roof.y - size / 2, size, size);
             pin.raycastTarget = true;
             if (selected)
             {
                 pin.sprite = CircleSprite();
-                var ring = AgencyBlock(pin.transform, "GoldRing", Ui.ChromeGold, 3, 3, 38, 38);
+                var ring = AgencyBlock(pin.transform, "GoldRing", Ui.ChromeGold, 3, 3, size - 6, size - 6);
                 ring.sprite = CircleSprite();
-                var center = AgencyBlock(pin.transform, "PinCenter", Ui.Chrome, 7, 7, 30, 30);
+                var center = AgencyBlock(pin.transform, "PinCenter", Ui.Chrome, 7, 7, size - 14, size - 14);
                 center.sprite = CircleSprite();
             }
             else
             {
                 Ui.Round(pin);
                 Ui.FlatBorder(pin, new Color(1, 1, 1, .85f), 1.4f);
-                if (number == null) AgencyBlock(pin.transform, "Dot", Color.white, 9, 9, 6, 6).sprite = CircleSprite();
             }
-            if (number != null)
-            {
-                var text = Ui.Label(pin.transform, number, selected ? 18 : 13, TextAnchor.MiddleCenter,
-                    selected ? Ui.ChromeGold : Color.white);
-                text.fontStyle = FontStyle.Bold;
-                text.rectTransform.Fill(1);
-            }
+            float dotSize = selected ? 8 : 6;
+            float dotInset = (size - dotSize) / 2;
+            AgencyBlock(pin.transform, "Dot", selected ? Ui.ChromeGold : Color.white,
+                dotInset, dotInset, dotSize, dotSize).sprite = CircleSprite();
             return pin;
         }
 

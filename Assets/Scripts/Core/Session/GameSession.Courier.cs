@@ -327,9 +327,13 @@ namespace PCShopSell.Core.Session
             int prepaid = Math.Min(newCars, _prepaidCars);
             (Money fee, int minutes) = CourierQuoteTo(residence ?? dest?.Place ?? Home);
             Money freight = fee * (newCars - prepaid);
-            Money due = goods + freight;
-            if (Ledger.Balance < due) return Fail(newCars > prepaid ? $"要 {goods} + 运费 {freight}（{newCars - prepaid} 辆车），钱不够。" : $"要 {goods}，钱不够。");
-            _prepaidCars -= prepaid;
+            bool inventory = item.Kind is CourierItemKind.Part or CourierItemKind.Goods;
+            if (category == "进货" && inventory) goods = goods.Scale(CompanyProcurementFactor(dest));
+            var company = CompanyOfShop(dest);
+            Money personalDue = company == null ? goods + freight : item.Kind == CourierItemKind.Furniture ? goods : Money.Zero;
+            Money companyDue = company == null ? Money.Zero : freight + (item.Kind == CourierItemKind.Furniture ? Money.Zero : goods);
+            if (companyDue > Money.Zero && company.ReserveCents < companyDue.Cents) return Fail("公司周转金不足");
+            if (personalDue > Money.Zero && Ledger.Balance < personalDue) return Fail($"要 {personalDue}，钱不够。");
             if (goods.IsPositive)
             {
                 LedgerAttribution allocation = dest == null
@@ -339,8 +343,9 @@ namespace PCShopSell.Core.Session
                         : LedgerAttribution.ForShop(dest.Place.Id, transactionKind: category);
                 if (item.Kind == CourierItemKind.Part || item.Kind == CourierItemKind.Goods)
                     allocation = allocation.Product(item.Id, item.Count, goods.Cents / Math.Max(1, item.Count));
-                Ledger.TryDebit(Clock.Today, category, goods, what, allocation);
+                if (!Ledger.TryDebit(Clock.Today, category, goods, what, allocation)) return Fail("货款支付失败");
             }
+            _prepaidCars -= prepaid;
             string destName = residence != null ? PlaceTitle(residence) : CourierDestName(dest);
             if (freight.IsPositive)
                 Ledger.TryDebit(Clock.Today, "运费", freight, $"叫 {newCars - prepaid} 辆车从{CurrentPlace?.Name ?? "街上"}送到{destName}",

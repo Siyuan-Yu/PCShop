@@ -323,8 +323,20 @@ namespace PCShopSell.Core.Session
             if (state == null) return null;
             int index = Array.IndexOf(state.Stays,pet);
             if (index < 0) return null;
+            return PetKeeperForGroup(shop, index / PetsPerKeeper);
+        }
+
+        public Employee PetKeeperForGroup(OwnedShop shop, int group)
+        {
             var keepers = PetKeepers(shop);
-            return index/PetsPerKeeper < keepers.Length ? keepers[index/PetsPerKeeper] : null;
+            return group >= 0 && group < keepers.Length ? keepers[group] : null;
+        }
+
+        public bool PetNeedsAttention(OwnedShop shop, PetStay pet)
+        {
+            if (pet.Condition < 50 || Clock.Now.TotalMinutes >= pet.NextVisitAt) return true;
+            var keeper = PetKeeperOf(shop, pet);
+            return keeper == null || !CityEmployeeAvailable(keeper, shop);
         }
 
         private void ApplyPetKeeperCare(OwnedShop shop,PetBoardingState state)

@@ -27,6 +27,11 @@ namespace PCShopSell.Game.UI
         public void OpenOnsitePlay()
         {
             if (OnsiteInputActive || S.CurrentOnsite is not OnsitePlayState state) return;
+            if (state.IsFootballDuel)
+            {
+                _ctrl.StartFootballDuel();
+                return;
+            }
             var activity = S.RunningCityActivity;
             bool sport = GameSession.IsOnsiteSport(activity);
             _onsiteSportActivityId = sport ? activity.Id : null;
@@ -469,17 +474,16 @@ namespace PCShopSell.Game.UI
             if (activity == null || shot == null || activity.Id != _onsiteSportActivityId || !S.CanFinishOnsiteSport) return;
             var session = S;
             int rounds = shot.Round;
-            string headline = shot.IsFootballPenalty ? GameText.Format("{0} 球命中", shot.Success) : shot.IsBasketball ? GameText.Format("{0} 分", shot.BasketballPoints)
+            string headline = shot.IsBasketball ? GameText.Format("{0} 分", shot.BasketballPoints)
                 : rounds == 0 ? GameText.Translate("未出杆") : shot.Phase == "result"
                     ? GameText.Format("距目标 {0:0.0} 米", shot.SportTargetError) : GameText.Format("最佳距目标 {0:0.0} 米", shot.BestGolfTargetError);
-            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration, S.CityActivityService(activity));
-            string roundsLabel = GameText.Format(shot.IsFootballPenalty ? "已踢 {0} / {1} 球" : shot.IsBasketball ? "已用 {0} / {1} 次" : "已打 {0} / {1} 杆", rounds, total);
+            int total = CityLifeCatalog.ManualPlayAttempts(activity.Duration);
+            string roundsLabel = GameText.Format(shot.IsBasketball ? "已用 {0} / {1} 次" : "已打 {0} / {1} 杆", rounds, total);
             if (!FinishActivityBeforeShowingSettlement(activity.Id, S.FinishOnsiteSport)) return;
-            if ((shot.IsBasketball || shot.IsFootballPenalty) && rounds == total)
+            if (shot.IsBasketball && rounds == total)
             {
                 SoundFx.Play(Sfx.WhistleLong);
-                if (shot.IsFootballPenalty && shot.Success == total ||
-                    shot.Number == 56 && shot.BasketballPoints > shot.OpponentScore)
+                if (shot.Number == 56 && shot.BasketballPoints > shot.OpponentScore)
                     _ctrl.PlayStinger(GameController.MusicStinger.Champion);
             }
             var frame = CopySportFrame(_ctrl.OnsiteTexture);
@@ -519,13 +523,12 @@ namespace PCShopSell.Game.UI
                 return;
             }
             var runningActivity = S.RunningCityActivity;
-            bool ballGameFinished = (s.IsBasketball || s.IsFootballPenalty) && OnsiteReadyToFinish(runningActivity);
+            bool ballGameFinished = s.IsBasketball && OnsiteReadyToFinish(runningActivity);
             bool held = !ballGameFinished && (_onsiteHeld || Input.GetKey(KeyCode.Space));
             if (GameSession.IsOnsiteSport(runningActivity))
             {
                 int previousRound = s.Round;
-                if (s.IsFootballPenalty && !ballGameFinished) UpdateFootballAim(s);
-                else if (s.IsBasketball && !ballGameFinished)
+                if (s.IsBasketball && !ballGameFinished)
                 {
                     UpdateBasketballControls(s, dt);
                     held |= _onsiteBasketballMouseHeld;
@@ -536,21 +539,14 @@ namespace PCShopSell.Game.UI
                     else if (DirectionalInput.RightPressed) AdjustGolfAim(1);
                 }
                 if (held && !_onsiteWasHeld) S.BeginOnsiteCharge();
-                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot())
-                {
-                    if (s.IsFootballPenalty) SoundFx.Play(Sfx.Kick);
-                    else if (s.Number is 57 or 58) SoundFx.Play(Sfx.GolfHit);
-                }
+                if (!held && _onsiteWasHeld && S.ReleaseOnsiteShot() && s.Number is 57 or 58) SoundFx.Play(Sfx.GolfHit);
                 S.StepOnsiteSport(dt);
                 var result = S.CurrentOnsite;
-                if (result != null && result.Round > previousRound)
+                if (result?.IsBasketball == true && result.Round > previousRound)
                 {
-                    if (result.IsFootballPenalty)
-                        SoundFx.Play(result.LastSportResult == OnsiteSportResult.Success ? Sfx.GoalCheer : Sfx.CrowdGroan);
-                    else if (result.IsBasketball)
-                        SoundFx.Play(result.BasketballDrill || result.LastSportResult == OnsiteSportResult.Blocked ? Sfx.BasketBounce
-                            : result.LastSportResult == OnsiteSportResult.Success ? Sfx.BasketSwish
-                            : result.SportTargetError < 1.1 ? Sfx.BasketRim : Sfx.CrowdGroan);
+                    SoundFx.Play(result.BasketballDrill || result.LastSportResult == OnsiteSportResult.Blocked ? Sfx.BasketBounce
+                        : result.LastSportResult == OnsiteSportResult.Success ? Sfx.BasketSwish
+                        : result.SportTargetError < 1.1 ? Sfx.BasketRim : Sfx.CrowdGroan);
                 }
             }
             _onsiteWasHeld=held;s=S.CurrentOnsite;

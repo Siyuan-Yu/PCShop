@@ -209,7 +209,13 @@ namespace PCShopSell.Game.UI
                 return;
             }
             string title = t.Kind switch { "sample" => "试用样品", "claim" => "物流赔付", "design" => "设计师布置", "self-display" => "自己调整陈列", "audit" => "库存盘点", "evening" => "晚间宣传", "bank" => "银行柜台", "subsidy" => "经营补贴", "subsidy-donation" => "自愿捐赠", "return-customer" => "老顾客到访", _ => "顾客反馈" };
-            Line(w.Content, GameText.Translate(title) + " · " + (targetShop != null ? S.ShopTitle(targetShop, GameText.Render) : place != null ? LocalizedPlaceTitle(place.Id) : GameText.Translate("原门店")), 20, Ui.Accent);
+            string placeTitle = targetShop != null ? S.ShopTitle(targetShop, GameText.Render)
+                : place != null ? LocalizedPlaceTitle(place.Id) : GameText.Translate("原门店");
+            string heading = GameText.Translate(title) + " · " + placeTitle;
+            if (t.Kind == "audit" && place != null)
+                Para(w.Content, GameText.Format("{0}（{1}）", heading, GameText.Translate(S.City.StreetName(place.StreetId))),
+                    20, Ui.Accent).fontStyle = UnityEngine.FontStyle.Bold;
+            else Line(w.Content, heading, 20, Ui.Accent);
             if (t.AuditDelegated)
             {
                 Para(w.Content, GameText.Format("服务费已付 {0}。预计 {1} 出报告。",
@@ -236,7 +242,11 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(row, GameText.Format("捐 {0}", Money.FromYuan(1500)), () => { S.DonateEventSubsidy(t.Id); w.Rebuild(); }, 17), 125, 38);
             }
             if (place != null && S.CurrentPlace != place && t.Kind is not ("claim" or "complaint" or "evening"))
-                Ui.Size(Ui.Button(w.Content, GameText.Translate(t.Kind == "bank" ? "前往银行" : "前往门店"), () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18, Ui.ButtonHot), -1, 42);
+            {
+                string travelLabel = t.Kind == "audit" ? GameText.Format("前往{0}", placeTitle)
+                    : GameText.Translate(t.Kind == "bank" ? "前往银行" : "前往门店");
+                Ui.Size(Ui.Button(w.Content, travelLabel, () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18, Ui.ButtonHot), -1, 42);
+            }
             if (!t.Started && t.Kind is "design" or "self-display" or "audit")
                 Ui.Size(Ui.Button(w.Content, t.Kind == "design" ? GameText.Format("开始布置 · {0} · 今日歇业", Money.FromYuan(1500))
                     : GameText.Translate(t.Kind == "self-display" ? "打开装修 · 今日歇业" : "暂停接待，开始盘点"), () =>

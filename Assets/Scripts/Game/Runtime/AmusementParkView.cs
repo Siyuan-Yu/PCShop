@@ -148,6 +148,7 @@ namespace PCShopSell.Game.Runtime
                 if (i % 6 == 0) Beam(root, "CoasterSupport", new Vector3(a.x, .1f, a.z), a, .65f, pale);
             }
             var carousel = Child(root, "Carousel", new Vector3(6, 0, 11));
+            BuildCoasterTrain(root, red, blue, pale, gold);
             var platform = Child(carousel, "Turntable", Vector3.zero);
             Prims.Shape(PrimitiveType.Cylinder, platform, "CarouselDeck", new Vector3(0, .35f, 0), new Vector3(10f, .35f, 10f), red);
             Prims.Shape(PrimitiveType.Cylinder, carousel, "Canopy", new Vector3(0, 4.45f, 0), new Vector3(10.6f, .45f, 10.6f), red);
@@ -157,12 +158,22 @@ namespace PCShopSell.Game.Runtime
                 var seat = Child(platform, "Seat" + i, Quaternion.Euler(0, 36 * i, 0) * new Vector3(0, 0, 3.65f));
                 seat.localEulerAngles = new Vector3(0, 36 * i + 90, 0);
                 Prims.Box(seat, "BrassPole", new Vector3(0, 2.4f, 0), new Vector3(.09f, 4f, .09f), gold);
-                if (i % 5 == 0) Prims.Box(seat, "Carriage", new Vector3(0, 1.2f, 0), new Vector3(1.5f, .95f, 1.7f), blue);
+                if (i % 5 == 0)
+                {
+                    Prims.Box(seat, "CarriageFloor", new Vector3(0, .89f, 0), new Vector3(1.60f, .26f, 1.68f), blue);
+                    Prims.Box(seat, "CarriageBench", new Vector3(0, 1.23f, -.29f), new Vector3(1.43f, .15f, .57f), pale);
+                    Prims.Box(seat, "CarriageBack", new Vector3(0, 1.46f, -.74f), new Vector3(1.55f, .58f, .13f), blue);
+                    foreach (int side in new[] { -1, 1 })
+                        Prims.Box(seat, "CarriageRail", new Vector3(side * .76f, 1.24f, .02f), new Vector3(.12f, .45f, 1.62f), gold);
+                    Child(seat, "SitPoint", new Vector3(-.41f, .78f, -.18f));
+                    Child(seat, "SitPointRight", new Vector3(.41f, .78f, -.18f));
+                }
                 else
                 {
                     Prims.Box(seat, "HorseBody", new Vector3(0, 1.2f, 0), new Vector3(.57f, .6f, 1.4f), pale);
                     Prims.Box(seat, "HorseHead", new Vector3(0, 1.63f, .59f), new Vector3(.32f, .63f, .34f), pale);
                     Prims.Box(seat, "Saddle", new Vector3(0, 1.52f, -.12f), new Vector3(.62f, .17f, .67f), i % 2 == 0 ? red : blue);
+                    Child(seat, "SitPoint", new Vector3(0, 1.05f, -.12f));
                 }
                 Prims.Box(carousel, "CanopyLight", seat.localPosition * 1.38f + Vector3.up * 4.35f, Vector3.one * .32f, gold);
             }
@@ -188,6 +199,39 @@ namespace PCShopSell.Game.Runtime
                 Prims.Shape(PrimitiveType.Cylinder, stall, "BottleNeck", new Vector3(x, 1.96f, 1.84f), new Vector3(.14f, .13f, .14f), glaze);
                 Prims.Shape(PrimitiveType.Cylinder, stall, "BottleLip", new Vector3(x, 2.07f, 1.84f), new Vector3(.18f, .027f, .18f), linen);
             }
+        }
+
+        private static void BuildCoasterTrain(Transform root, Material red, Material blue, Material pale, Material gold)
+        {
+            var train = Child(root, "CoasterTrain", Vector3.zero);
+            var rubber = Mats.Lit(ArtDirection.Hex("32373C"));
+            var trim = Mats.Lit(ArtDirection.Hex("9BABA8"), .52f, .2f);
+            for (int i = 0; i < 6; i++)
+            {
+                var car = Child(train, "Car" + i, Vector3.zero);
+                Prims.Box(car, "Rounded chassis", new Vector3(0, .22f, 0), new Vector3(1.92f, .32f, 1.37f), red);
+                Prims.Box(car, "Nose trim", new Vector3(0, .44f, .62f), new Vector3(1.88f, .27f, .17f), red);
+                Prims.Box(car, "Rear shell", new Vector3(0, .58f, -.62f), new Vector3(1.91f, .67f, .16f), red);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float x = side * .45f;
+                    Prims.Box(car, "Seat cushion", new Vector3(x, .51f, -.21f), new Vector3(.75f, .14f, .46f), blue);
+                    Prims.Box(car, "Seat back", new Vector3(x, .81f, -.51f), new Vector3(.76f, .62f, .14f), blue);
+                    Prims.Box(car, "Side shell", new Vector3(side * .92f, .55f, 0), new Vector3(.14f, .43f, 1.37f), red);
+                    Prims.Box(car, "Lap bar arm", new Vector3(x + side * .27f, .72f, .34f), new Vector3(.08f, .31f, .09f), trim);
+                    Prims.Box(car, "Padded lap bar", new Vector3(x, .83f, .34f), new Vector3(.61f, .095f, .12f), pale);
+                    Child(car, side < 0 ? "LeftSeat" : "RightSeat", new Vector3(x, .13f, -.26f));
+                    foreach (float z in new[] { -.45f, .45f })
+                    {
+                        Prims.Shape(PrimitiveType.Cylinder, car, "Track wheel", new Vector3(side * .75f, .01f, z),
+                            new Vector3(.32f, .075f, .32f), rubber).transform.localRotation = Quaternion.Euler(0, 0, 90);
+                        Prims.Box(car, "Wheel bracket", new Vector3(side * .75f, .15f, z), new Vector3(.20f, .20f, .29f), trim);
+                    }
+                }
+                Prims.Box(car, "Nose accent", new Vector3(0, .42f, .71f), new Vector3(1.68f, .067f, .035f), gold);
+                Prims.Box(car, "Coupler", new Vector3(0, .25f, -.84f), new Vector3(.20f, .14f, .47f), trim).SetActive(false);
+            }
+            train.gameObject.SetActive(false);
         }
 
         internal static Vector3 CoasterTrack(float loops)
@@ -223,7 +267,7 @@ namespace PCShopSell.Game.Runtime
         }
     }
 
-    internal sealed class AmusementRideCamera : System.IDisposable
+    internal sealed partial class AmusementRideCamera : System.IDisposable
     {
         private readonly Camera _camera, _worldCamera;
         private readonly Transform _venue, _wheel, _wheelSeat, _carousel, _stall;
@@ -234,7 +278,8 @@ namespace PCShopSell.Game.Runtime
         private float _yaw, _pitch, _dateFraming;
         internal readonly RenderTexture Texture;
 
-        internal AmusementRideCamera(PlaceVisual venue, Camera worldCamera, AmusementRide ride, int seat)
+        internal AmusementRideCamera(PlaceVisual venue, Camera worldCamera, AmusementRide ride, int seat,
+            GameSession session = null, string[] participants = null)
         {
             _worldCamera = worldCamera;
             _venue = venue.Root.transform;
@@ -260,12 +305,14 @@ namespace PCShopSell.Game.Runtime
             var source = worldCamera.GetUniversalAdditionalCameraData();
             options.renderPostProcessing = source.renderPostProcessing;
             options.antialiasing = source.antialiasing;
+            if (ride != AmusementRide.RingToss && session != null)
+                BuildRiders(session, participants ?? System.Array.Empty<string>());
         }
 
         internal void Look(Vector2 delta)
         {
-            _yaw = Mathf.Clamp(_yaw + delta.x, -72f, 72f);
-            _pitch = Mathf.Clamp(_pitch + delta.y, -28f, 34f);
+            _yaw = Mathf.Clamp(_yaw + delta.x, ThirdPerson ? -120f : -72f, ThirdPerson ? 120f : 72f);
+            _pitch = Mathf.Clamp(_pitch + delta.y, ThirdPerson ? -10f : -28f, ThirdPerson ? 35f : 34f);
         }
 
         internal void ResetLook() => _yaw = _pitch = 0;
@@ -277,11 +324,18 @@ namespace PCShopSell.Game.Runtime
         {
             if (_wheelSeat == null || session.CityPerson(personId) is not CityPersonDefinition person) return false;
             var cabin = _wheelSeat.parent;
+            if (FindRider(personId) is FigureMotion rider)
+            {
+                _dateCompanion = rider;
+                _temporaryDateRider = false;
+                return true;
+            }
             var figure = Prims.FigureForPerson(cabin, person.Name, CrowdView.PersonClothing(personId),
                 ArtDirection.Cream, 1, personId);
             CityNpcClothing.Apply(figure, session, personId);
             figure.transform.localPosition = new Vector3(.78f, -.49f, -.65f);
             _dateCompanion = figure.GetComponent<FigureMotion>();
+            _temporaryDateRider = true;
             _dateCompanion.LocomotionEnabled = false;
             _dateCompanion.SetFurnitureSeatPose(.45f, 1);
             return true;
@@ -290,9 +344,15 @@ namespace PCShopSell.Game.Runtime
         internal void EndDateShot()
         {
             if (_dateCompanion == null) return;
-            _dateCompanion.gameObject.SetActive(false);
-            Kill.It(_dateCompanion.gameObject);
+            _dateCompanion.transform.localRotation = Quaternion.identity;
+            if (_temporaryDateRider)
+            {
+                _dateCompanion.gameObject.SetActive(false);
+                Kill.It(_dateCompanion.gameObject);
+            }
             _dateCompanion = null;
+            _dateFraming = 0;
+            _cameraInitialized = false;
         }
 
         internal void RenderDateShot(float elapsed, bool heldHands)
@@ -309,6 +369,7 @@ namespace PCShopSell.Game.Runtime
 
         private void Render(float progress, float dateTurn, float dateReach)
         {
+            UpdateRideGeometry(progress);
             Vector3 at, angles;
             if (_ride == AmusementRide.FerrisWheel)
             {
@@ -319,9 +380,10 @@ namespace PCShopSell.Game.Runtime
             }
             else if (_ride == AmusementRide.RollerCoaster)
             {
-                float track = Mathf.Repeat(progress - (_seat == 0 ? 0 : .031f), 1f);
+                float track = Mathf.Repeat(progress - (_seat == 0 ? 0 : (_carCount > 0 ? (_carCount - 1) * .016f : .031f)), 1f);
                 Vector3 position = AmusementParkView.CoasterTrack(track);
-                at = _venue.TransformPoint(position + Vector3.up * 1.5f);
+                at = _carCount > 0 ? _trainCars[_seat == 0 ? 0 : _carCount - 1].TransformPoint(new Vector3(-.45f, 1.53f, .02f))
+                    : _venue.TransformPoint(position + Vector3.up * 1.5f);
                 Vector3 target = _venue.TransformPoint(AmusementParkView.CoasterTrack(track + .014f) + Vector3.up * 1.2f);
                 angles = Quaternion.LookRotation(target - at).eulerAngles;
                 angles.z = Mathf.Sin(track * 2 * Mathf.PI) * 14;
@@ -330,8 +392,9 @@ namespace PCShopSell.Game.Runtime
             {
                 _carousel.localRotation = Quaternion.Euler(0, progress * 720, 0);
                 float facing = _seat == 0 ? 36 : 0;
-                var offset = Quaternion.Euler(0, facing, 0) * new Vector3(0, _seat == 0 ? 2.45f + .21f * Mathf.Sin(progress * 14 * Mathf.PI) : 2.1f, 3.7f);
+                var offset = Quaternion.Euler(0, facing, 0) * new Vector3(0, _seat == 0 ? 2.45f : 2.1f, 3.7f);
                 at = _carousel.TransformPoint(offset);
+                if (_playerRider != null) at = _playerRider.transform.parent.position + Vector3.up * 1.34f;
                 angles = new Vector3(3, _carousel.eulerAngles.y + facing + 35, 0);
             }
             else
@@ -340,6 +403,9 @@ namespace PCShopSell.Game.Runtime
                 angles = Quaternion.LookRotation(_stall.TransformPoint(new Vector3(0, 1.82f, 1.55f)) - at).eulerAngles;
             }
             var rotation = Quaternion.Euler(angles.x + _pitch, angles.y + _yaw, angles.z);
+            float fov = FirstPersonFov;
+            if (ThirdPerson && _dateCompanion == null)
+                ThirdPersonPose(progress, out at, out rotation, out fov);
             if (_dateCompanion != null)
             {
                 var cabin = _wheelSeat.parent;
@@ -354,7 +420,7 @@ namespace PCShopSell.Game.Runtime
                 at = Vector3.Lerp(at, closePosition, dateTurn);
                 rotation = Quaternion.Slerp(rotation, closeRotation, dateTurn);
             }
-            _camera.transform.SetPositionAndRotation(at, rotation);
+            ApplyRidePose(at, rotation, fov);
             _camera.backgroundColor = _worldCamera.backgroundColor;
             _camera.Render();
         }
@@ -362,6 +428,7 @@ namespace PCShopSell.Game.Runtime
         public void Dispose()
         {
             EndDateShot();
+            ReleaseRiders();
             if (_wheel != null) AmusementParkView.TurnWheel(_wheel, AmusementParkView.WheelRadius(_garden), 0);
             if (_carousel != null) _carousel.localRotation = Quaternion.identity;
             if (_camera != null) Kill.It(_camera.gameObject);

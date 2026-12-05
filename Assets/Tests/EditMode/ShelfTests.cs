@@ -78,12 +78,11 @@ namespace PCShopSell.Tests
         {
             Assert.AreEqual("smoke", ShelfKinds.ForGift(Gifts.Cig).Id);
             Assert.AreEqual("smoke", ShelfKinds.ForGift(Gifts.CigHi).Id);
-            Assert.AreEqual("liquor", ShelfKinds.ForGift(Gifts.Wine).Id);
-            Assert.AreEqual("liquor", ShelfKinds.ForGift(Gifts.Baijiu).Id);
-            Assert.AreEqual("drink", ShelfKinds.ForGift(Gifts.Drink).Id);
+            Assert.IsNull(ShelfKinds.Get("liquor"));
+            Assert.AreEqual("drink", ShelfKinds.ForGift(Gifts.Beer).Id);
             Assert.AreEqual("drink", ShelfKinds.ForGift(Gifts.Soda).Id);
             foreach (GiftDef g in Gifts.All) Assert.IsNotNull(ShelfKinds.ForGift(g.Id), g.Id + " 要有对应的货架类");
-            foreach(var id in new[]{"gpu","cpu","memory","storage","powercase","motherboard","smoke","liquor","drink","snack","fruit"})
+            foreach(var id in new[]{"gpu","cpu","memory","storage","powercase","motherboard","smoke","drink","snack","fruit"})
                 Assert.NotNull(ShelfKinds.Get(id),"旧商品类别保持有效："+id);
             Assert.AreEqual(ShelfKinds.All.Count,ShelfKinds.All.Select(k=>k.Id).Distinct().Count(),"新旧类别ID唯一");
             foreach(var product in RetailProducts.All.Concat(ClothingProducts.All).Concat(ModelProducts.All))
