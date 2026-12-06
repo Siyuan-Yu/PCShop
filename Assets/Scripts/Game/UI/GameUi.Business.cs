@@ -53,7 +53,7 @@ namespace PCShopSell.Game.UI
             if (_businessTab == 5) { OpenCityResidence(); return null; }
             S.RefreshEnterpriseOffer();
             int section=_businessTab;string assetId=_businessAssetId;
-            string title = section == 2 ? "企业采购订单" : section == 3 ? "托管门店管理" : section == 4 ? "MCN工作室" : "园区管理";
+            string title = section == 2 ? "企业订单" : section == 3 ? "托管门店管理" : section == 4 ? "MCN工作室" : "园区管理";
             return OpenWorkspace("business-module-" + section, "main", title, 1100, 800, w =>
             {
                 _businessAssetId=assetId;

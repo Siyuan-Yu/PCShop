@@ -385,11 +385,22 @@ namespace PCShopSell.Game.UI
                 }
                 return;
             }
+            if (S.DistrictCapitalActive)
+            {
+                int held = S.CapitalStakeCount, total = DistrictNarrativeCatalog.CapitalCompanyCount;
+                string progress = GameText.Format("主线 · 大股东 {0}/{1}", held, total);
+                SetQuestCard(GameText.Translate("主线"), progress,
+                    node.Id == "capital.invitation" ? node.Objective
+                    : S.GetCapitalStakeBlocker(GameText.Format) ?? node.Objective,
+                    actionLabel: "查看大股东进度", action: OpenDistrictCapitalGameplay,
+                    completion: Mathf.Clamp01(held / (float)total));
+                return;
+            }
             if (S.DistrictCommerceGameplay)
             {
                 SetQuestCard(heading, node.Title, S.DistrictCommerceBlocker ?? node.Objective,
                     progress: S.GetDistrictCommerceStatus(GameText.Format).Split('\n')[0],
-                    actionLabel: state.Chapter == 2 ? "打开品牌展会" : "打开企业竞标", action: OpenDistrictBrandGameplay);
+                    actionLabel: "打开品牌展会", action: OpenDistrictBrandGameplay);
                 return;
             }
             string contact = S.DistrictMeetingContact ?? DistrictNavigationContact(node.People);
@@ -816,6 +827,20 @@ namespace PCShopSell.Game.UI
             {
                 string objective = entry.District?.Objective ?? S.DistrictInvitationText(GameText.Format);
                 if (!string.IsNullOrEmpty(objective)) DetailParagraph(objective, 19);
+                if (!entry.Completed && S.DistrictCapitalActive && entry.District?.Id == S.CurrentDistrictNode?.Id)
+                {
+                    SectionBand(body, S.GetDistrictCommerceStatus(GameText.Format));
+                    var stakes = S.CapitalStakeProgress();
+                    for (int i = 0; i < stakes.Length; i += 2)
+                    {
+                        var row = Ui.Row(body, 32, 8);
+                        foreach (var stake in stakes.Skip(i).Take(2))
+                            Ui.Size(Ui.Label(row, GameText.Translate(stake.Company.Name) + " · " + CapitalRatioText(stake)
+                                + (stake.Reached ? " ✓" : ""), 15, color: stake.Reached ? Ui.Good : Ui.Dim), 0, 32, 1);
+                    }
+                    JournalAction(footer, "查看大股东进度", () => { w.Close(); OpenDistrictCapitalGameplay(); });
+                    return;
+                }
                 if (!entry.Completed)
                     JournalAction(footer, entry.District == null ? "查看主线等待详情" : "查看主线消息",
                         () => { w.Close(); OpenDistrictStory(); }).name = "DistrictStoryMessage";
@@ -935,7 +960,7 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Orders: return "位置：自己的店 → 右侧“订单”页";
                 case QuestTarget.Restock: return "入口：手机 → 网购";
                 case QuestTarget.Finance: return "入口：资产 → 经营中的店铺。";
-                case QuestTarget.Enterprise: return "入口：电脑店 → 订单 → 企业采购订单。";
+                case QuestTarget.Enterprise: return "入口：电脑店 → 订单 → 企业订单。";
                 case QuestTarget.Direct: return "入口：经营 → 店 → 直供协议与账款。";
                 case QuestTarget.Ventures: return "地点：安居房产·旧塔店";
                 case QuestTarget.Park: return "入口：前往园区 → 园区管理";

@@ -823,7 +823,7 @@ public static class LocalizationRuntimeCapture
                 foreach (var node in DistrictNarrativeCatalog.Nodes)
                 {
                     district.NodeId = node.Id;
-                    district.Chapter = node.Module == "brand_exhibition" ? 2 : node.Module == "enterprise_tender" ? 3 : 1;
+                    district.Chapter = node.Module == "brand_exhibition" ? 2 : node.Module == "capital_stake" ? 3 : 1;
                     Capture("district-" + node.Id,ui.OpenDistrictStory);
                 }
 
@@ -911,12 +911,12 @@ public static class LocalizationRuntimeCapture
                     Write("brand-exhibition-floor-signs", sign);
                 expoState.Exhibits = earlierExhibits;
                 expoState.Orders = earlierOrders;
-                Capture("brand-tenders", () => Click(ui.OpenBrandBusiness, "BrandPage_2"));
+                Capture("capital-holdings", ui.OpenDistrictCapitalGameplay);
                 var streaming = GameSession.CreateCityLifePreset(game.City, "kol_live");
                 var streamingBrand = streaming.BrandBusiness.Brands.FirstOrDefault();
                 if (streamingBrand != null) streaming.RenameBrand(streamingBrand.Id, "Morning Bay Tech");
                 Load(streaming);
-                void OpenAmbassadors() => Click(ui.OpenBrandBusiness, "BrandPage_3");
+                void OpenAmbassadors() => Click(ui.OpenBrandBusiness, "BrandPage_2");
                 Capture("brand-ambassadors", () => Click(OpenAmbassadors, "KolContracts"));
                 Capture("brand-ambassador-market", () => Click(OpenAmbassadors, "KolMarketplace"));
                 Capture("brand-livestream-reports", () => Click(OpenAmbassadors, "KolReports"));

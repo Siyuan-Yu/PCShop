@@ -29,6 +29,12 @@ namespace PCShopSell.Core.Session
         public int night;
     }
 
+    [Serializable] public sealed class BarPatronBuzzRecord
+    {
+        public string personId;
+        public long until;
+    }
+
     public sealed partial class GameSession
     {
         private sealed class BarSeating
@@ -41,6 +47,7 @@ namespace PCShopSell.Core.Session
         private static readonly string[] BarPlaces = { "life_bar", "life_bar_tier2", "life_bar_tier3", "life_bar_tier4" };
         private readonly Dictionary<string, BarSeating> _barSeating = new Dictionary<string, BarSeating>();
         private readonly Dictionary<string, int> _barTreated = new Dictionary<string, int>();
+        private readonly Dictionary<string, long> _barPatronBuzzUntil = new Dictionary<string, long>();
         private long _lastEveningBarPulse = -1;
         public const int BarPeakStartMinute = 20 * 60, BarPeakEndMinute = 30;
         private long _barBuzzUntil;
@@ -57,6 +64,8 @@ namespace PCShopSell.Core.Session
         public static Money BarTreatPrice => Money.FromYuan(BarTreatYuan);
         public int BarNight => Clock.Today.TotalDays - (Clock.MinuteOfDay < 18 * 60 ? 1 : 0);
         public bool BarBuzzed => Clock.Now.TotalMinutes < _barBuzzUntil;
+        public bool PersonBarBuzzed(string personId) => !string.IsNullOrEmpty(personId)
+            && _barPatronBuzzUntil.TryGetValue(personId, out long until) && Clock.Now.TotalMinutes < until;
         public string BarVehicleBlocker(VehicleKind kind) => BarBuzzed && kind is VehicleKind.EBike or VehicleKind.Tricycle or VehicleKind.Car
             ? "微醺了，换个方式回家" : null;
 
@@ -324,9 +333,12 @@ namespace PCShopSell.Core.Session
             if (CurrentPlace != bar || person?.LocationPlaceId != bar?.Id || person?.Route != null
                 || person?.Task != CityPersonTask.Leisure || person.LeisureNextMove <= Clock.Now.TotalMinutes
                 || !BarPatrons(bar).Any(p => p.PersonId == personId)) return "对方已离开";
-            if (_barTreated.TryGetValue(personId, out int night) && night == BarNight) return "今晚已请过";
+            if (BarPatronTreatedTonight(personId)) return "今晚已请过";
             return Ledger.CanAfford(BarTreatPrice) ? null : "现金不足";
         }
+
+        private bool BarPatronTreatedTonight(string personId) =>
+            _barTreated.TryGetValue(personId, out int night) && night == BarNight;
 
         public bool TreatBarPatron(Place bar, string personId, out string reply, out double relationGain)
         {
@@ -335,10 +347,12 @@ namespace PCShopSell.Core.Session
             if (BarTreatBlocker(bar, personId) is string why) return Fail(why);
             if (!Ledger.TryDebit(Clock.Today, "酒吧请客", BarTreatPrice, CityPerson(personId)?.Name)) return Fail("现金不足");
             _barTreated[personId] = BarNight;
+            ApplyPersonBarBuzz(personId, 1, Clock.Now.TotalMinutes);
             double before = RelationPoints(personId);
             if (!HasGreeted(personId)) Meet(personId, 0);
             AddSocialRelation(personId, BarTreatRelation);
             _lifeContact[personId] = Clock.Now.TotalMinutes;
+            RememberSocial(personId, "在酒吧请他喝了一杯。");
             relationGain = RelationPoints(personId) - before;
             reply = BarThanks[Random.Next(0, BarThanks.Length)];
             if (BarInviteInProgress && CompleteQuest(Quests.Get(BarStockInviteKind)))
@@ -379,8 +393,17 @@ namespace PCShopSell.Core.Session
         private void ApplyBarBuzz(int alcohol, long now)
         {
             if (alcohol <= 0) return;
-            _barBuzzUntil = Math.Max(_barBuzzUntil, now + (alcohol == 2 ? 270 : 180));
+            _barBuzzUntil = Math.Max(_barBuzzUntil, now + BarBuzzMinutes(alcohol));
             ApplyBarDrivingRestriction();
+        }
+
+        private static int BarBuzzMinutes(int alcohol) => alcohol == 2 ? 270 : 180;
+
+        private void ApplyPersonBarBuzz(string personId, int alcohol, long now)
+        {
+            if (alcohol <= 0 || string.IsNullOrEmpty(personId)) return;
+            _barPatronBuzzUntil.TryGetValue(personId, out long until);
+            _barPatronBuzzUntil[personId] = Math.Max(until, now + BarBuzzMinutes(alcohol));
         }
 
         private void ApplyBarDrivingRestriction()
@@ -400,6 +423,8 @@ namespace PCShopSell.Core.Session
             d.barStockInvitePersonId = _barStockInvitePersonId;
             d.barTreats = _barTreated.Where(p => p.Value == BarNight)
                 .Select(p => new BarTreatRecord { personId = p.Key, night = p.Value }).ToArray();
+            d.barPatronBuzz = _barPatronBuzzUntil.Where(p => p.Value > Clock.Now.TotalMinutes)
+                .Select(p => new BarPatronBuzzRecord { personId = p.Key, until = p.Value }).ToArray();
         }
 
         private void LoadBar(SaveData d)
@@ -424,6 +449,10 @@ namespace PCShopSell.Core.Session
             _barTreated.Clear();
             foreach (var record in d.barTreats ?? Array.Empty<BarTreatRecord>())
                 if (record != null && !string.IsNullOrEmpty(record.personId)) _barTreated[record.personId] = record.night;
+            _barPatronBuzzUntil.Clear();
+            foreach (var record in d.barPatronBuzz ?? Array.Empty<BarPatronBuzzRecord>())
+                if (record != null && !string.IsNullOrEmpty(record.personId) && record.until > Clock.Now.TotalMinutes)
+                    _barPatronBuzzUntil[record.personId] = record.until;
             ApplyBarDrivingRestriction();
         }
     }

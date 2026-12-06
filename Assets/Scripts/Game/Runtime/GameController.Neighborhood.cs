@@ -88,7 +88,7 @@ namespace PCShopSell.Game
                     Prims.Box(van.transform,"CrossVertical",new Vector3(0,1,-.83f),new Vector3(.2f,.8f,.04f),red);
                     Prims.Box(van.transform,"CrossHorizontal",new Vector3(0,1,-.84f),new Vector3(.8f,.2f,.04f),red);
                     foreach(float x in new[]{-1.1f,1.1f})foreach(float z in new[]{-.7f,.7f})Prims.Shape(PrimitiveType.Sphere,van.transform,"Wheel",new Vector3(x,.3f,z),new Vector3(.55f,.55f,.2f),Mats.Lit(ArtDirection.Ink));
-                    Prims.SignText(van.transform,"献血登记 · 社区生活／街坊",new Vector3(0,2.4f,0),4,.3f,ArtDirection.Cream);
+                    Prims.SignText(van.transform,"献血登记",new Vector3(0,2.4f,0),4,.3f,ArtDirection.Cream);
                 }
                 NeighborhoodFigure("CommunityBloodNurse","献血工作人员",service.Root.transform,new Vector3(-1.8f,0,-4));
             }
@@ -115,7 +115,7 @@ namespace PCShopSell.Game
                     Prims.Shape(PrimitiveType.Cylinder,puddle.transform,"Water",new Vector3(0,.025f,0),new Vector3(1,.025f,1),Mats.Lit(ArtDirection.Blue));
                     Prims.Shape(PrimitiveType.Cylinder,puddle.transform,"Bucket",new Vector3(0,.23f,0),new Vector3(.55f,.24f,.55f),Mats.Lit(ArtDirection.Sage));
                     Prims.Shape(PrimitiveType.Sphere,puddle.transform,"Drip",new Vector3(0,2.5f,0),Vector3.one*.12f,Mats.Lit(ArtDirection.Blue));
-                    Prims.SignText(puddle.transform,"漏水 · 社区生活／街坊",new Vector3(0,3,0),3,.3f,ArtDirection.Cream);
+                    Prims.SignText(puddle.transform,"漏水维修",new Vector3(0,3,0),3,.3f,ArtDirection.Cream);
                 }
                 var water=puddle.transform.Find("Water");water.gameObject.SetActive(leak.Water>0);water.localScale=new Vector3(.5f+leak.Water*.3f,.025f,.5f+leak.Water*.3f);
                 puddle.transform.Find("Bucket").gameObject.SetActive(leak.Bucket);

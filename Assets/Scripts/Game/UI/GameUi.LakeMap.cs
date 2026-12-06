@@ -12,13 +12,14 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private Window _lakeMapWindow;
+        private LakeMapPage _lakeMapPage;
 
         public void OpenLakeMap()
         {
             if (S == null || _ctrl.World == null || (_lakeMapWindow != null && !_lakeMapWindow.Closed)) return;
-            var page = new LakeMapPage(this);
+            var page = _lakeMapPage = new LakeMapPage(this);
             _lakeMapWindow = CenterPhoneApp(OpenWindow("青湾地图", 1790, 850, page.Build,
-                onClosed: () => { page.FinishUnlock(); _lakeMapWindow = null; }, scrollContent: false));
+                onClosed: () => { page.FinishUnlock(); _lakeMapWindow = null; _lakeMapPage = null; }, scrollContent: false));
         }
 
         // Page state survives a window rebuild. All scene and UI objects belong to the viewport.
@@ -57,6 +58,9 @@ namespace PCShopSell.Game.UI
                 public string Name;
                 public float CaptionWidth;
                 public bool Personal;
+                public MapFilter Filter;
+                public Image Dot;
+                public string SearchText;
                 public int Tier, RevealOrder;
             }
 
@@ -91,8 +95,7 @@ namespace PCShopSell.Game.UI
                     tab.interactable = !GameSession.FirstChapterTrial || tier == 0;
                 }
                 Ui.Size(Ui.Rect(tabs, "Spacer"), 0, 40, 1);
-                Legend(tabs, UiIcon.OnlineShopping, "购物");
-                Legend(tabs, UiIcon.Leisure, "休闲");
+                var search = BuildSearchBox(tabs);
                 Ui.Size(Ui.Button(tabs, "−", () => _view.ZoomBy(1 / 1.35f)), 42, 40);
                 Ui.Size(Ui.Button(tabs, "+", () => _view.ZoomBy(1.35f)), 42, 40);
                 var overview = Ui.Button(tabs, GameText.Translate("复位"), () => { FinishUnlock(); _view.ResetView(); });
@@ -140,22 +143,17 @@ namespace PCShopSell.Game.UI
                 dot.sprite = ring.sprite;
                 _view.Selected = Select;
                 _view.NavigatorLabelAt = HitBadge;
+                _view.NavigatorCanSelect = id => _badges.Exists(b => b.Place.Id == id && (MatchesFilter(b) || b == _chosen || b == _hover));
                 _view.NavigatorHovered = Hover;
                 _view.Changed = RefreshMap;
+                BuildFilterChips(map);
+                BuildSearchResults(map, search);
                 if (_revealTier >= 0) _view.ShowFogDissolve(_revealTier, 0);
                 if (_selected != null && _badges.Find(b => b.Place == _selected) is Badge selected)
                     _view.CenterNavigator(selected.Roof, 26);
                 else if (_centerPlayer) CenterOnPlayer();
                 UpdateSelection();
                 window.RefreshContent = UpdateUnlock;
-            }
-
-            private static void Legend(Transform row, UiIcon icon, string label)
-            {
-                Ui.Size(Ui.Artwork(row, icon), 30, 32);
-                var caption = Ui.Label(row, GameText.Translate(label), 17);
-                caption.horizontalOverflow = HorizontalWrapMode.Overflow;
-                Ui.Size(caption, Mathf.Max(46, caption.preferredWidth + 12), 36);
             }
 
             private static void FitMapButton(Button button, float minimum, float height)
@@ -172,16 +170,21 @@ namespace PCShopSell.Game.UI
                 var local = _view.MapFootprint(v);
                 var top = new Vector3(local.center.x, local.max.y, local.center.z);
                 var tr = v.Root.transform;
-                var category = _ui.IsCarryStore(place) ? UiIcon.OnlineShopping :
-                    (Session.IsDedicatedVenue(place) || RaceTracks.Get(place.Id) != null ? UiIcon.Leisure : UiIcon.None);
+                var filter = Session.PlaceCategoryOf(place) switch
+                {
+                    PlaceCategory.Retail or PlaceCategory.Wholesale => MapFilter.Shopping,
+                    PlaceCategory.Leisure => MapFilter.Leisure,
+                    PlaceCategory.Service or PlaceCategory.Office => MapFilter.Service,
+                    _ => MapFilter.All
+                };
                 int tier = Session.DistrictTierOf(place);
-                bool personal = place == Session.Home || Session.IsMyShop(place) || Session.IsPlayerPropertyOccupied(place.Id);
-                if (personal && category == UiIcon.None) category = place.Kind == PlaceKind.Home ? UiIcon.Home : UiIcon.OnlineShopping;
-                _badges.Add(new Badge { Place = place, Roof = tr.TransformPoint(top), Tier = tier, Personal = personal,
+                bool personal = place == Session.Home || Session.IsMyShop(place) || Session.PropertyAt(place.Id) != null;
+                if (personal) filter |= MapFilter.Mine;
+                _badges.Add(new Badge { Place = place, Roof = tr.TransformPoint(top), Tier = tier, Personal = personal, Filter = filter,
                     RevealOrder = tier == _revealTier ? _badges.Count(b => b.Tier == tier && b.Category != UiIcon.None) : 0,
                     Left = tr.TransformPoint(top - Vector3.right * local.extents.x),
                     Right = tr.TransformPoint(top + Vector3.right * local.extents.x),
-                    Category = category, Name = _ui.LocalizedPlaceTitle(place) });
+                    Category = MapPlaceIcon(filter, place), Name = _ui.LocalizedPlaceTitle(place), SearchText = MapSearchText(place, filter) });
             }
 
             private void EnsurePlate(Badge badge)
@@ -233,9 +236,11 @@ namespace PCShopSell.Game.UI
             {
                 if (b == null) return;
                 b.Hit = Rect.zero;
+                if (b.Dot != null) b.Dot.gameObject.SetActive(false);
                 float reveal = BadgeReveal(b);
                 if (reveal <= 0) { if (b.Plate != null) b.Plate.gameObject.SetActive(false); return; }
                 bool active = b == _chosen || b == _hover;
+                if (!active && !MatchesFilter(b)) { DrawFilteredDot(b); return; }
                 if (!active && b.Category == UiIcon.None && b.Plate == null) return;
                 var point = _view.Project(b.Roof);
                 if ((!active && b.Category == UiIcon.None) || point.x < 4 || point.y < 4 ||

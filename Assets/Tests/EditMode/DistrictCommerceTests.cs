@@ -19,7 +19,7 @@ namespace PCShopSell.Tests
             var s=DistrictProgressionTests.Make();s.DebugPrepareDistrictPrerequisites(1);s.DebugAddCash(1000000);
             var shop=s.MyShops.First();shop.RetailKind="clothing";shop.Sim.Stock.ForceAddGoods(Product,200);
             Set(s,"_brands",new BrandBusinessState{Brands=new[]{new BrandRecord{Id="b",Name="主线衣坊",Kind="clothing",Position="quality",Influence=chapter==3?100:0,ShopIds=new[]{shop.Place.Id}}}});
-            Set(s,"_district",new DistrictProgress{UnlockedTier=chapter-1,Chapter=chapter,CommerceBrandId="b",NodeId=chapter==2?"expo.invitation":"tender.invitation"});return s;
+            Set(s,"_district",new DistrictProgress{UnlockedTier=chapter-1,Chapter=chapter,CommerceBrandId="b",NodeId=chapter==2?"expo.invitation":"capital.invitation"});return s;
         }
         private static void At(GameSession s,string id)=>typeof(GameSession).GetProperty("CurrentPlace").SetValue(s,s.City.GetPlace(id));
         private static void Time(GameSession s,long minute)=>s.Clock.Restore(new GameDate((int)(minute/1440)),(int)(minute%1440));
@@ -52,24 +52,67 @@ namespace PCShopSell.Tests
                 Assert.IsNull(s.RomanceId);
             }
         }
-        [Test] public void TenderMainlineRequiresTrialWinThreeRealPeriodsThenRecommendation()
+        private static void ChangeHolding(GameSession s, CityEquityDefinition stock, long shares, bool buy)
         {
-            using(var s=Make(3))
-            {
-                Meet(s);Assert.AreEqual("tender.prepare",s.CurrentDistrictNode.Id);
-                Assert.True(s.EnterBrandTender("b",s.MyShops.First().Place.Id,Product));s.RefreshDistrictNarrative();Assert.AreEqual("tender.prepare",s.CurrentDistrictNode.Id);
-                var t=s.BrandBusiness.Tenders.Single();DistrictProgressionTests.StandWithPerson(s,"life_enterprise");Assert.True(s.ResearchBrandTender(t.Id,1));s.RefreshDistrictNarrative();Assert.AreEqual("tender.prepare",s.CurrentDistrictNode.Id);
-                DistrictProgressionTests.StandWithPerson(s,"life_tenant");Assert.True(s.ResearchBrandTender(t.Id,2));s.RefreshDistrictNarrative();Assert.AreEqual("tender.trial",s.CurrentDistrictNode.Id);Assert.True(s.SubmitBrandTender(t.Id,"service",true));
-                Deliver(s,s.BrandBusiness.Orders.Single(o=>o.Source=="trial"));Assert.AreEqual("tender.decision",s.CurrentDistrictNode.Id);
-                Assert.True(s.EvaluateBrandTender(t.Id));s.RefreshDistrictNarrative();Assert.AreEqual("tender.fulfilment",s.CurrentDistrictNode.Id);
-                for(int round=0;round<3;round++)
-                {
-                    var order=s.BrandBusiness.Orders.Single(o=>o.Id==t.Id+":delivery:"+round);Deliver(s,order);Assert.AreEqual(2,s.DistrictAccessTier);
-                    Time(s,order.Due*1440L+600);Invoke(s,"TickBrandBusiness",new GameDate(order.Due-1),new GameDate(order.Due));s.RefreshDistrictNarrative();
-                }
-                Assert.AreEqual("tender.review",s.CurrentDistrictNode.Id);Assert.AreEqual(2,s.DistrictAccessTier);Meet(s);Assert.AreEqual(3,s.DistrictAccessTier);
-            }
+            Invoke(s, "MoveShares", s.GovernanceOf(stock.Id),
+                buy ? GameSession.PublicShareholderId : GameSession.PlayerShareholderId,
+                buy ? GameSession.PlayerShareholderId : GameSession.PublicShareholderId, shares);
         }
+
+        [Test] public void FourCurrentHoldingsAndInPersonReviewUnlockTheGarden()
+        {
+            using var s = Make(3);
+            Meet(s);
+            Assert.AreEqual("capital.holdings", s.CurrentDistrictNode.Id);
+            var companies = CityInvestments.All.Take(4).ToArray();
+            var first = companies[0];
+            long beforeThreshold = first.TotalShares * 1999 / 10000;
+            ChangeHolding(s, first, beforeThreshold, true);
+            Assert.Zero(s.CapitalStakeCount);
+            ChangeHolding(s, first, first.TotalShares / 5 - beforeThreshold, true);
+            Assert.AreEqual(1, s.CapitalStakeCount);
+            foreach (var company in companies.Skip(1))
+                ChangeHolding(s, company, company.TotalShares / 5, true);
+            Assert.AreEqual(4, s.CapitalStakeCount);
+            Assert.AreEqual("capital.review", s.CurrentDistrictNode.Id);
+            Assert.True(s.DistrictNodeCompleted("capital.holdings"));
+            Assert.AreEqual(2, s.DistrictAccessTier);
+
+            DistrictProgressionTests.Meet(s);
+            ChangeHolding(s, first, 1, false);
+            StringAssert.Contains("现有 3/4 家，还差 1 家", s.DistrictMeetingBlocker);
+            Assert.False(s.ActDistrictNode("capital.review"));
+            Assert.AreEqual(2, s.DistrictAccessTier);
+            Assert.True(s.ReleaseCapitalReviewAppointment());
+            Assert.False(s.BeginDistrictMeeting("capital.review"));
+            ChangeHolding(s, first, 1, true);
+            Meet(s);
+            Assert.AreEqual(3, s.DistrictAccessTier);
+            Assert.True(s.SignBrandResource("b", "media", "talent"));
+        }
+
+        [Test] public void CapitalAchievementCountsOnlyCityListingsAndUnlocksBeforeReview()
+        {
+            using var s = DistrictProgressionTests.Make();
+            var own = new CompanyRecord { BrandId = "self-owned", ListedDay = 0 };
+            var companies = (System.Collections.Generic.List<CompanyRecord>)typeof(GameSession)
+                .GetField("_companies", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s);
+            companies.Add(own);
+            Assert.Greater(s.ShareholderRatio(s.GovernanceOf(s.CompanyTicker(own)), GameSession.PlayerShareholderId), .20);
+            Assert.False(s.IsCapitalStakeCompany(s.CompanyTicker(own)));
+            Assert.AreEqual(11, s.CapitalStakeProgress().Length);
+            Assert.Zero(s.CapitalStakeCount);
+            foreach (var company in CityInvestments.All.Take(3))
+                ChangeHolding(s, company, company.TotalShares / 5, true);
+            Assert.False(s.HasAchievement("ACH_FOUR_STAKES"));
+            var fourth = CityInvestments.All[3];
+            ChangeHolding(s, fourth, fourth.TotalShares / 5, true);
+            Assert.True(s.HasAchievement("ACH_FOUR_STAKES"));
+            Assert.Less(s.DistrictAccessTier, 3);
+            ChangeHolding(s, fourth, 1, false);
+            Assert.True(s.HasAchievement("ACH_FOUR_STAKES"));
+        }
+
         [Test] public void OtherBrandReceiptsCannotCompleteSelectedBrandAndSelectionLocks()
         {
             using(var s=Make(2))
@@ -135,15 +178,6 @@ namespace PCShopSell.Tests
                 Assert.AreEqual("expo.reception",s.CurrentDistrictNode.Id);
                 StringAssert.Contains("历史最高评分 50",s.DistrictCommerceStatus);
                 Assert.NotNull(s.DistrictCommerceBlocker);
-            }
-        }
-        [Test] public void FailedTenderDoesNotUnlockRoadAndExplainsRetry()
-        {
-            using(var s=Make(3))
-            {
-                var b=s.BrandBusiness;b.Tenders=new[]{new BrandTender{Id="b:tender:0",BrandId="b",Stage=4}};Set(s,"_brands",b);
-                var d=s.DistrictStoryState;d.NodeId="tender.fulfilment";Set(s,"_district",d);s.RefreshDistrictNarrative();
-                Assert.AreEqual("tender.fulfilment",s.CurrentDistrictNode.Id);StringAssert.Contains("下年度",s.DistrictCommerceBlocker);Assert.AreEqual(2,s.DistrictAccessTier);
             }
         }
 

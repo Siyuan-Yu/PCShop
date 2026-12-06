@@ -81,8 +81,10 @@ namespace PCShopSell.Tests
             g.BrandPower = 10;
             Assert.True(s.SetCompanyBudget(g.Ticker, 0, 0, 100, 0));
             Assert.True(s.SetCompanyDraw(g.Ticker, 5));
-            long available = s.PreviewCompanyDraw(g, g.MonthRevenue, 5);
+            long available = s.PreviewCompanyDraw(g, g.MonthRevenue, g.MonthProfit, 5);
             Assert.That(available, Is.LessThanOrEqualTo(40_000));
+            Assert.That(s.PreviewCompanyDraw(g, g.MonthRevenue, -10_000, 5), Is.Zero);
+            Assert.That(s.PreviewCompanyDraw(g, g.MonthRevenue, 1_000, 5), Is.EqualTo(600));
             var close = typeof(GameSession).GetMethod("SettleCompanyBudgetMonth", BindingFlags.Instance | BindingFlags.NonPublic);
             close.Invoke(s, new object[] { 30 });
             long settled = s.Ledger.Balance.Cents;

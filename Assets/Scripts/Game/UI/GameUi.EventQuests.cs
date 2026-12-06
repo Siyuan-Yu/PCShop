@@ -53,13 +53,17 @@ namespace PCShopSell.Game.UI
                 string next = history ? child.Message : child.Helper != null ? "陪同孩子完成交接"
                     : child.Stage == "following" ? "陪孩子去找家人或到服务站交接"
                     : child.Asked ? "按线索找家人" : "到孩子身边问清线索";
-                yield return Task("event:lost-child", "帮孩子找家人", next, place, "查看交接", () => OpenNeighborhoodPanel(1));
+                bool canTalk = child.Stage == "following" || AtLifeEventPlace(place);
+                yield return Task("event:lost-child", "帮孩子找家人", next, place, canTalk ? "查看交接" : "前往",
+                    canTalk ? OpenLostChild : () => GoToLifeEventPlace(place));
             }
 
             var leak = S.RoofLeak;
             if (leak != null && history == leak.Fixed
                 && (!history || leak.Message == "师傅已完成60分钟修补，漏点与积水已清理。"))
-                yield return Task("event:roof-leak", "漏水维修", leak.Message, leak.Shop, "查看维修", () => OpenNeighborhoodPanel(2),
+                yield return Task("event:roof-leak", "漏水维修", leak.Message, leak.Shop,
+                    AtLifeEventPlace(leak.Shop) || leak.Worker != null ? "查看维修" : "前往",
+                    leak.Worker != null ? OpenRoofLeak : () => OpenLifeEventAt(leak.Shop, OpenRoofLeak),
                     autoTrack: leak.Worker == null);
 
             var dog = S.LifeDog;
@@ -73,41 +77,71 @@ namespace PCShopSell.Game.UI
                     "adopting" => "到服务站完成收养登记",
                     _ => rescue != null ? "按预约完成救助交接" : "去看看小狗，安排收养或救助。"
                 };
-                yield return Task("event:dog", "安置走失的小狗", next, rescue?.Place ?? dog.Place, "查看小狗",
-                    rescue?.Activity is string id ? () => OpenCityActivityDetail(id) : () => OpenLifeEventPanel(1), autoTrack: rescue == null);
+                string site = rescue?.Place ?? (dog.Stage == "adopting" ? GameSession.LifeServicePlace : dog.Place);
+                yield return Task("event:dog", "安置走失的小狗", next, site,
+                    rescue?.Activity != null ? "查看预约" : AtLifeEventPlace(site) ? "查看小狗" : "前往",
+                    rescue?.Activity is string id ? () => OpenCityActivityDetail(id) : () => OpenLifeEventAt(site, OpenLifeDog),
+                    autoTrack: rescue == null);
             }
 
             var lifeTasks = history ? S.CompletedLifeEventTasks : S.LifeTasks;
             var blood = S.BloodDonation;
             var bloodStep = lifeTasks.FirstOrDefault(task => task.Kind.StartsWith("blood-", StringComparison.Ordinal));
-            if (blood != null && (history ? blood.Stage == "done" : blood.Stage != "done" && bloodStep != null))
-                yield return Task("event:blood-donation", "献血车", blood.Message, GameSession.LifeServicePlace, "前往献血车",
-                    () => OpenNeighborhoodPanel(0), !history && bloodStep.Remaining > 0 ? GameText.Format("还需{0}分钟", bloodStep.Remaining) : null);
+            if (blood != null && history == (blood.Stage == "done"))
+            {
+                bool here = AtLifeEventPlace(GameSession.LifeServicePlace);
+                yield return Task("event:blood-donation", "献血车", blood.Message, GameSession.LifeServicePlace,
+                    here ? "查看详情" : "前往献血车", () => OpenLifeEventAt(GameSession.LifeServicePlace, OpenBloodDonation),
+                    !history && bloodStep?.Remaining > 0 ? GameText.Format("还需{0}分钟", bloodStep.Remaining) : null,
+                    autoTrack: bloodStep != null);
+            }
             if (history ? S.LifeGymRounds >= 3 : S.LifeGymReady)
                 yield return Task("event:gym", "健身训练", history ? "已完成" : "到健身场完成三轮训练。", GameSession.LifeFitnessPlace,
-                    "查看训练", () => OpenLifeEventPanel(5), GameText.Format("已完成 {0}/3 轮", S.LifeGymRounds));
+                    AtLifeEventPlace(GameSession.LifeFitnessPlace) ? "查看训练" : "前往健身场",
+                    () => OpenLifeEventAt(GameSession.LifeFitnessPlace, () => OpenCityVenue(S.City.GetPlace(GameSession.LifeFitnessPlace))),
+                    GameText.Format("已完成 {0}/3 轮", S.LifeGymRounds));
             if (S.Flags.Contains("life:library-invited") && history == S.Flags.Contains("life:first-book"))
                 yield return Task("event:first-book", "桥东图书角", history ? "已完成" : "到服务站找叶书，免费领一本书。",
-                    GameSession.LifeServicePlace, "查看图书角", () => OpenLifeEventPanel(2), autoTrack: false);
+                    GameSession.LifeServicePlace, AtLifeEventPlace(GameSession.LifeServicePlace) ? "查看图书角" : "前往服务站",
+                    () => OpenLifeEventAt(GameSession.LifeServicePlace, OpenLifeLibrary), autoTrack: false);
+            var course = S.LifeCourse;
+            if (!history && S.Flags.Contains("life:school-invited") && (course?.Activity == null || course.Lessons >= 4)
+                && Enumerable.Range(0, 3).Any(index => !S.Flags.Contains("life:course-completed:" + index)))
+                yield return Task("event:night-school", "桥东夜校 · 19:00晚课", course is { Lessons: < 4 } ? "预约下一节" : "记下报名地点",
+                    GameSession.LifeServicePlace,
+                    AtLifeEventPlace(GameSession.LifeServicePlace) ? "查看课程" : "前往服务站",
+                    () => OpenLifeEventAt(GameSession.LifeServicePlace, OpenLifeSchool), autoTrack: false);
+            var stall = S.LifeStall;
+            if (!history && S.Flags.Contains("life:fair-invited") && stall?.Done != true)
+                yield return Task("event:weekend-stall", "周末禾田集市", stall == null ? "准备摆摊" : stall.Ended ? "领回未售" : stall.Message,
+                    GameSession.LifeFairPlace, AtLifeEventPlace(GameSession.LifeFairPlace) ? "周末禾田集市" : "前往",
+                    () => OpenLifeEventAt(GameSession.LifeFairPlace, OpenLifeFairStall), autoTrack: false);
+            if (!history && S.LanternFestival is { Active: true } festival)
+                yield return Task("event:lantern-festival", "桥东花灯会", festival.Message, GameSession.LifeServicePlace,
+                    "查看花灯会", OpenLanternFestival, autoTrack: false);
 
             foreach (var task in lifeTasks.Reverse())
             {
-                string title = task.Kind switch
-                {
-                    "donation" => "募书登记", "disinfect" => "到店消毒", "rest" => "在家休息", "chat" => "电话聊天",
-                    "neighbor" => "和邻居谈噪音", _ => null
-                };
-                if (title == null) continue;
+                if (task.Kind is not ("donation" or "disinfect" or "rest" or "chat" or "neighbor" or "book-feedback" or "read" or "dog-walk"
+                    or "music" or "lesson" or "festival-visit" or "lantern-craft")) continue;
+                if (!history && task.Kind == "lantern-craft" && task.Fee > 0 && !S.FestivalOpen) continue;
+                string title = task.Kind switch { "music" => "街头听歌", "lesson" => "夜校课堂", "festival-visit" => "花灯会同行", _ => LifeTaskTitle(task.Kind) };
                 var activity = task.Activity == null ? null : S.CityActivities.FirstOrDefault(a => a.Id == task.Activity);
                 if (!history && task.Activity != null && activity?.Active != true) continue;
                 string progress = history ? null : activity != null ? EventQuestTime(activity.ScheduledStart)
+                    : task.Kind == "book-feedback" ? EventQuestTime(task.At)
                     : task.Remaining > 0 ? GameText.Format("还需{0}分钟", task.Remaining) : null;
+                bool atSite = task.Place == null || AtLifeEventPlace(task.Place);
                 string next = history ? "已完成" : task.Kind == "chat"
                     ? GameText.Format("打给{0}", GameText.Translate(S.CityPerson(task.Person)?.Name ?? "老朋友"))
-                    : activity != null ? "按约定时间到场" : task.Started ? "在现场完成剩余时间" : "查看待办并开始";
-                yield return Task(task.Id, title, next, task.Place, activity == null ? "查看生活待办" : "查看预约",
-                    activity == null ? () => OpenLifeEventPanel(0) : () => OpenCityActivityDetail(activity.Id), progress,
-                    autoTrack: activity == null || activity.ScheduledStart <= S.Clock.Now.TotalMinutes);
+                    : activity != null ? "按约定时间到场"
+                    : task.Kind == "book-feedback" ? "图书角将在标注时间补充图书。"
+                    : !atSite ? "到场后继续" : task.Started ? "在现场完成剩余时间"
+                    : task.Kind == "disinfect" ? "完成后防护持续7天。"
+                    : GameText.Format("还需{0}分钟", task.Remaining);
+                string label = history ? null : LifeTaskActionLabel(task);
+                yield return Task(task.Id, title, next, task.Place, label, label == null ? null : () => RunTrackedLifeTask(task.Id), progress,
+                    autoTrack: task.Kind != "book-feedback" && (activity == null || activity.ScheduledStart <= S.Clock.Now.TotalMinutes));
             }
 
             foreach (var task in (history ? S.CompletedShopEventTasks : S.ShopEventTasks).Reverse())

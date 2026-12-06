@@ -146,11 +146,6 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, GameText.Translate("经营待办"), 20, Ui.Accent);
                 BuildShopEventTasks(w);
             }
-            if (HasLifeEventFollowUps())
-            {
-                Line(w.Content, GameText.Translate("社区生活"), 20, Ui.Accent);
-                BuildLifeEventTasks(w);
-            }
         }
 
         private void BuildShopEventTasks(Window w)

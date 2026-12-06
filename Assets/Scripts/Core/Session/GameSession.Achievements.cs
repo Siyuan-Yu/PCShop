@@ -64,9 +64,12 @@ namespace PCShopSell.Core.Session
 
         private void LoadAchievements(SaveData data)
         {
-            foreach (string id in data.earnedAchievements ?? Array.Empty<string>())
+            foreach (string id in (data.earnedAchievements ?? Array.Empty<string>()).Select(CurrentAchievementId))
                 if (AchievementIds.Contains(id)) _earnedAchievements.Add(id);
             CollectAchievementLedger();
+            if (!HasAchievement(FourCapitalStakesAchievement) && AchievementsEnabled
+                && CapitalStakeCount >= DistrictNarrativeCatalog.CapitalCompanyCount)
+                _earnedAchievements.Add(FourCapitalStakesAchievement);
         }
 
         private void CollectAchievementLedger()

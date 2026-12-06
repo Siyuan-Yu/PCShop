@@ -101,6 +101,8 @@ namespace PCShopSell.Game.UI
                 regular ? new Color32(232, 196, 106, 255) : greeted ? new Color32(207, 224, 207, 255) : new Color32(212, 222, 232, 255),
                 regular ? Ui.Accent : greeted ? Ui.Good : new Color32(58, 80, 104, 255));
             if (!string.IsNullOrEmpty(ctx.Badge)) DialoguePill(identity, ctx.Badge, 18, new Color32(220, 232, 214, 255), Ui.Good);
+            if (!remote && S.PersonBarBuzzed(speaker))
+                DialoguePill(identity, GameText.Translate("微醺"), 16, new Color32(241, 217, 181, 255), Ui.Accent);
             string jobText = ProfileRoleText(role);
             if (S.IsPlayerPartner(speaker)) jobText += " · " + GameText.Translate("你的伴侣");
             var job = Ui.Label(identity, jobText, 18, color: Ui.Dim);
@@ -180,7 +182,10 @@ namespace PCShopSell.Game.UI
                     var option = choices[i];
                     var button = BottomTalkButton(option.Invitation ? footer : actions, option, option.Label, width, 54, () => Act(option),
                         emphasis: option.Label == "聊一聊" || option.Hot);
-                    float size = Mathf.Min(width, Mathf.Max(120, button.GetComponentInChildren<Text>().preferredWidth + 44));
+                    float captionWidth = button.GetComponentInChildren<Text>().preferredWidth + 44;
+                    if (option.Detail != null && button.transform.Find("DialogueOptionNote") is Transform note)
+                        captionWidth = Mathf.Max(captionWidth, note.GetComponent<Text>().preferredWidth + 14);
+                    float size = Mathf.Min(width, Mathf.Max(120, captionWidth));
                     if (x > 0 && x + size > width) { x = 0; y += 66; }
                     if (i == choices.Length - 1 && x + size + 12 + endWidth > width)
                         height = y + 120;
@@ -281,14 +286,14 @@ namespace PCShopSell.Game.UI
                 badge.rectTransform.Anchor(0, .5f, 0, .5f, 12, -16, -44, -16);
                 Ui.Label(badge.transform, number.ToString(), 17, TextAnchor.MiddleCenter, Ui.TextColor).rectTransform.Fill();
             }
-            caption.rectTransform.Anchor(0, 0, 1, 1, number > 0 ? 54 : 6, option.Blocker == null ? 2 : 17, 6, 2);
-            if (option.Blocker != null)
+            string note = TalkOptionNote(option);
+            caption.rectTransform.Anchor(0, 0, 1, 1, number > 0 ? 54 : 6, note == null ? 2 : 17, 6, 2);
+            if (note != null)
             {
-                string blocker = GameText.Translate(option.Blocker);
-                var reason = Ui.Label(button.transform, blocker, 12, caption.alignment, Ui.Dim);
-                reason.fontSize = 12;
+                var reason = Ui.Label(button.transform, note, 12, caption.alignment, Ui.Dim);
+                reason.name = "DialogueOptionNote";
                 reason.rectTransform.Anchor(0, 0, 1, 0, number > 0 ? 54 : 6, 3, 6, -17);
-                button.Tip(blocker);
+                button.Tip(note);
             }
             return button;
         }

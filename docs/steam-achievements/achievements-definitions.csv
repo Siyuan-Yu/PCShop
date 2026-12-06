@@ -1,4 +1,4 @@
-﻿api_name,setid,permission,spoiler,archived,progress_stat_name,progress_stat_min,progress_stat_max
+api_name,setid,permission,spoiler,archived,progress_stat_name,progress_stat_min,progress_stat_max
 ACH_FIRST_LEASE,,Client,false,false,,,
 ACH_FIRST_COUNTER,,Client,false,false,,,
 ACH_FIRST_STOCK,,Client,false,false,,,
@@ -64,7 +64,7 @@ ACH_BRAND_LEVEL_2,,Client,false,false,,,
 ACH_BRAND_LEVEL_3,,Client,false,false,,,
 ACH_FIRST_EXPO,,Client,false,false,,,
 ACH_EXPO_ORDERS,,Client,false,false,,,
-ACH_SUPPLY_TENDER,,Client,false,false,,,
+ACH_FOUR_STAKES,,Client,false,false,,,
 ACH_FIRST_FOLLOW,,Client,false,false,,,
 ACH_FIRST_STREAM_GIFT,,Client,false,false,,,
 ACH_FIRST_AMBASSADOR,,Client,false,false,,,

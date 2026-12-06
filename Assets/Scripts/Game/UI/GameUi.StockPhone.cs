@@ -719,8 +719,10 @@ namespace PCShopSell.Game.UI
             watch.GetComponentInChildren<Text>().rectTransform.Anchor(0, 0, 1, 1, 1, 7, 1, 0);
             watch.Tip(() => S.StockWatched(id) ? "移出自选" : "加入自选");
             string title = StockTitle(id), industry = S.StockDefinition(id)?.Industry ?? "指数";
+            bool capitalTarget = S.DistrictCapitalActive && S.IsCapitalStakeCompany(id);
             StockLabel(quotes, title, 20, Ui.ChromeInk, 52, 4, 174, 29, bold: true);
-            StockLabel(quotes, industry, 16, Ui.ChromeDim, 52, 28, 174, 22);
+            StockLabel(quotes, capitalTarget ? "主线目标" : industry, 16,
+                capitalTarget ? Ui.ChromeGold : Ui.ChromeDim, 52, 26, 174, 26);
             pick.Tip(title + " · " + industry);
             var spark = Ui.Rect(quotes, "StockTrend_" + id);
             Place(spark, 229, 11, 78, 26);
@@ -820,7 +822,10 @@ namespace PCShopSell.Game.UI
             Place(line, 15, 64, 616, 1);
             line.raycastTarget = false;
             StockLabel(card, company?.Name ?? StockTitle(id), 36, Ui.ChromeInk, 22, 72, 332, 53, bold: true);
-            StockLabel(card, company?.Industry ?? "指数", 21, Ui.ChromeDim, 22, 122, 315, 36);
+            bool capitalTarget = S.DistrictCapitalActive && S.IsCapitalStakeCompany(id);
+            StockLabel(card, company?.Industry ?? "指数", 21, Ui.ChromeDim, 22, 122, capitalTarget ? 156 : 315, 36);
+            if (capitalTarget)
+                StockLabel(card, "主线目标", 19, Ui.ChromeGold, 182, 122, 150, 36, bold: true);
             StockChangeBadge(card, S.StockDayChange(id), 359, 100, 116, 35, hero: true);
             StockLabel(card, StockMoney(S.CityInvestmentPrice(id)), 40, Ui.ChromeInk, 482, 85, 147, 61, TextAnchor.MiddleRight, true);
             string revenue = stock?.YesterdayRevenueCents > 0 ? Money.FromCents(stock.YesterdayRevenueCents).ToString() : "—";

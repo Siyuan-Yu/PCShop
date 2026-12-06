@@ -9,8 +9,30 @@ using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
+    [Serializable] public sealed class MarketTalkNote
+    {
+        public string PersonId, StockFocus, Text, Subject, Horizon, Direction;
+        public int Day;
+
+        internal string Read(Func<string, string> emphasize)
+        {
+            if (string.IsNullOrEmpty(Subject)) return Text;
+            return Text + (emphasize?.Invoke(Horizon) ?? Horizon)
+                + (emphasize?.Invoke(Subject) ?? Subject) + Direction;
+        }
+    }
+
     public sealed partial class GameSession
     {
+        private readonly Dictionary<(string PersonId, string StockFocus), MarketTalkNote> _marketTalkNotes =
+            new Dictionary<(string, string), MarketTalkNote>();
+        private static readonly string[] VagueMarketReplies =
+        {
+            "倒是听人提过几句，具体会怎么变，我也说不准。",
+            "最近有人在议论这事。消息还没个准头，我先再看看。",
+            "这几天问的人不少，大家说法都不一样。我还没听到准信。"
+        };
+
         private sealed class MarketLead
         {
             public readonly string Industry, Subject, Source, Horizon;
@@ -34,25 +56,71 @@ namespace PCShopSell.Core.Session
             }
         }
 
-        public string ExchangeMarketTalk(string id, bool remote = false, Place workplaceHint = null,
-            Func<string, string> emphasize = null, string stockFocus = null)
+        public string MarketTalkBlocker(string id, bool remote = false)
         {
+            if (string.IsNullOrEmpty(id)) return "现在找不到这个人。";
             if (IsGameOver) return "现在不能交谈。";
             if (remote && RemoteConversationBlocker(id) is string blocker) return blocker;
+            if (!remote && CityPersonState(id) != null && !CitySamePlace(id)) return "对方已离开";
+            return null;
+        }
+
+        public string MarketTalkTopic(string id, Place workplaceHint = null) => MarketTalkWork(id, workplaceHint).Industry switch
+        {
+            "硬件" => "硬件批发",
+            "餐饮" => "餐饮食材",
+            "地产" => "房产挂牌",
+            "金融" => "股票与理财",
+            "汽车" => "车市",
+            "文创" => "模型与潮玩",
+            "零售" => "烟酒与日用",
+            "服装" => "服装批发",
+            "宠物" => "宠物用品",
+            "物流" => "货运",
+            "家具" => "家具行情",
+            CityInvestments.SoftwareServicesIndustry => "软件服务",
+            _ => null
+        };
+
+        private (Place Workplace, string Industry) MarketTalkWork(string id, Place workplaceHint)
+        {
             var state = CityPersonState(id);
-            if (!remote && state != null && !CitySamePlace(id)) return "对方已经离开了，见面再聊吧。";
             var person = CityPerson(id);
             var npc = Npcs.Get(id);
             var staff = Rosters.Get(id) ?? Residents.Get(id)?.Person;
-            if (person == null && npc == null && staff == null) return "现在找不到这个人。";
-            if (!GreetPerson(id, remote)) return "现在无法和对方交谈。";
-
             var job = CityEmploymentOf(id);
             string workId = state?.WorkPlaceId ?? person?.WorkId ?? npc?.StallId;
             var workplace = job?.Shop?.Place ?? (!string.IsNullOrEmpty(workId) && City.HasPlace(workId) ? City.GetPlace(workId) : workplaceHint);
-            string industry = ConversationMarketIndustry(workplace, job?.Shop?.RetailKind, person?.Role ?? npc?.Role ?? staff?.Role, npc?.IsTipster == true);
+            return (workplace, ConversationMarketIndustry(workplace, job?.Shop?.RetailKind,
+                person?.Role ?? npc?.Role ?? staff?.Role, npc?.IsTipster == true));
+        }
+
+        public string ExchangeMarketTalk(string id, bool remote = false, Place workplaceHint = null,
+            Func<string, string> emphasize = null, string stockFocus = null)
+        {
+            if (MarketTalkBlocker(id, remote) is string blocker) return blocker;
+            if (!GreetPerson(id, remote)) return "现在无法和对方交谈。";
+            return MarketTalkReply(id, workplaceHint, emphasize, stockFocus);
+        }
+
+        private string MarketTalkReply(string id, Place workplaceHint, Func<string, string> emphasize, string stockFocus = null)
+        {
             int day = Clock.Today.TotalDays;
-            // Repeating the question does not roll fresh information or advance the simulation.
+            if (!PersonBarBuzzed(id))
+                return VagueMarketReplies[(int)(((long)ConversationSeed(id) + day) % VagueMarketReplies.Length)];
+            var key = (PersonId: id, StockFocus: stockFocus);
+            if (_marketTalkNotes.TryGetValue(key, out var previous) && previous.Day == day)
+                return previous.Read(emphasize);
+
+            string ReadNote(string text, string subject = null, string horizon = null, string direction = null)
+            {
+                var note = new MarketTalkNote { PersonId = id, StockFocus = stockFocus, Day = day, Text = text,
+                    Subject = subject, Horizon = horizon, Direction = direction };
+                _marketTalkNotes[key] = note;
+                return note.Read(emphasize);
+            }
+
+            var (workplace, industry) = MarketTalkWork(id, workplaceHint);
             var talkRandom = new GameRandom(unchecked((ulong)ConversationSeed(id) * 0x9E3779B97F4A7C15UL
                 ^ (ulong)day * 0xBF58476D1CE4E5B9UL));
             int Affinity(MarketLead lead)
@@ -77,24 +145,19 @@ namespace PCShopSell.Core.Session
             if (ranked.Length == 0)
             {
                 if (stockFocus != null)
-                    return $"{StockName(stockFocus)}这两天没传出新消息。有人说股价已经消化了之前的消息，也有人还在等公司下一份公告。";
-                return "这两天没听到谁准备改报价，也没摸清后面会怎么走。";
+                    return ReadNote($"{StockName(stockFocus)}这两天没传出新消息。有人说股价已经消化了之前的消息，也有人还在等公司下一份公告。");
+                return ReadNote("这两天没听到谁准备改报价，也没摸清后面会怎么走。");
             }
 
             var signal = talkRandom.Pick(ranked);
             int connection = Affinity(signal);
-            string subject = emphasize?.Invoke(signal.Subject) ?? signal.Subject;
-            if (talkRandom.Chance(connection > 0 ? .05 : .19))
-                return $"我听说{subject}接下来可能有变动，有人看涨，也有人说还要往下走。我还没弄清哪个版本靠得住。";
-
             double reliability = connection switch { 3 => .91, 2 => .84, 1 => .67, _ => .52 };
             bool accurate = talkRandom.Chance(reliability);
             bool up = (signal.Pressure > 0) == accurate;
             string source = accurate ? signal.Source : AlternateMarketLead(signal, up);
             string introduction = connection >= 2 ? "刚跟同行对过口风，" : connection == 1 ? "跟我们有来往的人提到，" : "听朋友转述，";
             string direction = up ? "往上走一些" : "往下走一些";
-            string horizon = emphasize?.Invoke(signal.Horizon) ?? signal.Horizon;
-            return $"{introduction}{source}。照这个说法，{horizon}{subject}可能会{direction}。";
+            return ReadNote($"{introduction}{source}。照这个说法，", signal.Subject, signal.Horizon, $"可能会{direction}。");
         }
 
         private static string AlternateMarketLead(MarketLead signal, bool up)

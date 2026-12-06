@@ -1833,14 +1833,14 @@
     },
     {
       "key": "shop.order.enterprise",
-      "zh": "企业采购订单",
-      "en": "Corporate orders",
+      "zh": "企业订单",
+      "en": "Business orders",
       "ja": "法人注文",
       "ko": "기업 주문",
-      "es": "Pedidos empresariales",
+      "es": "Pedidos de empresa",
       "ptBR": "Pedidos empresariais",
-      "fr": "Commandes d’entreprise",
-      "zhTW": "企業採購訂單"
+      "fr": "Commandes professionnelles",
+      "zhTW": "企業訂單"
     },
     {
       "key": "shop.order.only.computers",
@@ -6056,17 +6056,6 @@
       "zhTW": "展覽"
     },
     {
-      "key": "brand.bids",
-      "zh": "企业竞标",
-      "en": "Corporate tenders",
-      "ja": "法人入札",
-      "ko": "기업 입찰",
-      "es": "Licitaciones",
-      "ptBR": "Licitações",
-      "fr": "Appels d’offres",
-      "zhTW": "企業競標"
-    },
-    {
       "key": "brand.kol",
       "zh": "代言人（KOL）",
       "en": "Brand ambassadors",
@@ -6771,171 +6760,6 @@
       "zhTW": "{0} · 知名度 {1} · 口碑 {2}"
     },
     {
-      "key": "business.tender.intro",
-      "zh": "年度采购席位：调查、试单与真实交付决定评审。",
-      "en": "Compete for the annual supply contract. Research the buyer, fill a trial order and deliver on time.",
-      "ja": "年間供給契約を目指そう。先方のニーズを調べ、試験注文を受けて期限内に納品する。",
-      "ko": "연간 납품 계약에 도전하세요. 구매처의 요구를 파악하고 시험 주문을 기한 안에 납품해야 합니다.",
-      "es": "Opta al contrato anual de suministro. Investiga al comprador y entrega un pedido de prueba a tiempo.",
-      "ptBR": "Dispute o contrato anual de fornecimento. Conheça o comprador e entregue o pedido de teste no prazo.",
-      "fr": "Décrochez le contrat annuel. Renseignez-vous sur l’acheteur et livrez une commande d’essai dans les délais.",
-      "zhTW": "爭取年度供應合約。先了解採購方的需求，再完成試單並準時交貨。"
-    },
-    {
-      "key": "business.tender.apply",
-      "zh": "报名年度竞标 · ¥1,000",
-      "en": "Enter annual tender · ¥1,000",
-      "ja": "年間入札に応募 · ¥1,000",
-      "ko": "연간 입찰 신청 · ¥1,000",
-      "es": "Presentarte a la licitación anual · ¥1.000",
-      "ptBR": "Participar da licitação anual · ¥1.000",
-      "fr": "Participer à l’appel d’offres annuel · 1 000 ¥",
-      "zhTW": "報名年度競標 · ¥1,000"
-    },
-    {
-      "key": "business.tender.summary",
-      "zh": "企业采购 · 截止 {0} · 原供应商：{1}",
-      "en": "Corporate procurement · Closes {0} · Current supplier: {1}",
-      "ja": "法人調達 · 締切 {0} · 現行の仕入先：{1}",
-      "ko": "기업 구매 · 마감 {0} · 기존 공급사: {1}",
-      "es": "Compra empresarial · Plazo: {0} · Proveedor actual: {1}",
-      "ptBR": "Compras empresariais · Prazo: {0} · Fornecedor atual: {1}",
-      "fr": "Achats d’entreprise · Échéance : {0} · Fournisseur actuel : {1}",
-      "zhTW": "企業採購 · 截止 {0} · 原供應商：{1}"
-    },
-    {
-      "key": "business.tender.confirm_needs",
-      "zh": "✓ 采购重视交付",
-      "en": "✓ Delivery matters to the buyer",
-      "ja": "✓ 納品の確実さが重視される",
-      "ko": "✓ 구매처는 납품을 중시",
-      "es": "✓ El comprador prioriza la entrega",
-      "ptBR": "✓ O comprador prioriza a entrega",
-      "fr": "✓ L’acheteur privilégie la livraison",
-      "zhTW": "✓ 採購方重視交貨"
-    },
-    {
-      "key": "business.tender.contact_needs",
-      "zh": "联系沈远 · 核实需求",
-      "en": "Ask Shen Yuan about requirements",
-      "ja": "沈遠に要件を聞く",
-      "ko": "선위안에게 요구 사항 확인",
-      "es": "Preguntar a Shen Yuan por los requisitos",
-      "ptBR": "Falar com Shen Yuan sobre os requisitos",
-      "fr": "Demander les critères à Shen Yuan",
-      "zhTW": "聯絡沈遠 · 確認需求"
-    },
-    {
-      "key": "business.tender.confirm_rival",
-      "zh": "✓ 同行将降价应对",
-      "en": "✓ Your rival will lower their price",
-      "ja": "✓ 競合が値下げで対抗",
-      "ko": "✓ 경쟁사가 가격을 낮출 예정",
-      "es": "✓ La competencia bajará el precio",
-      "ptBR": "✓ O concorrente vai baixar o preço",
-      "fr": "✓ Le concurrent va baisser son prix",
-      "zhTW": "✓ 同業將降價因應"
-    },
-    {
-      "key": "business.tender.contact_rival",
-      "zh": "联系袁岚 · 调查对手",
-      "en": "Ask Yuan Lan about your rival",
-      "ja": "袁嵐に競合の動きを聞く",
-      "ko": "위안란에게 경쟁사 정보 묻기",
-      "es": "Preguntar a Yuan Lan por la competencia",
-      "ptBR": "Falar com Yuan Lan sobre a concorrência",
-      "fr": "Interroger Yuan Lan sur la concurrence",
-      "zhTW": "聯絡袁嵐 · 打聽對手"
-    },
-    {
-      "key": "business.tender.quote",
-      "zh": "报价按报名商品现价锁定：低价75%／均衡90%／服务100%；联合履约另付¥1,000。",
-      "en": "The bid uses the item's price at entry. Budget: 75%; balanced: 90%; service: 100%. Bringing in a partner costs another ¥1,000.",
-      "ja": "応募時の商品価格を基準に見積額が決まる。低価格75％、バランス90％、サービス重視100％。共同納品には別途¥1,000がかかる。",
-      "ko": "신청 당시 상품 가격을 기준으로 입찰가가 정해집니다. 저가 75%, 균형 90%, 서비스 100%. 공동 납품에는 ¥1,000이 추가됩니다.",
-      "es": "La oferta se calcula sobre el precio del producto al inscribirte. Económica: 75 %; equilibrada: 90 %; servicio: 100 %. Colaborar con un socio cuesta 1.000 ¥ más.",
-      "ptBR": "A proposta usa o preço do produto na inscrição. Econômica: 75%; equilibrada: 90%; serviço: 100%. Cumprir o contrato com um parceiro custa mais ¥1.000.",
-      "fr": "L’offre se base sur le prix du produit à l’inscription. Économique : 75 % ; équilibrée : 90 % ; service : 100 %. Faire appel à un partenaire coûte 1 000 ¥ de plus.",
-      "zhTW": "以報名當時的商品售價計算報價：低價 75%、均衡 90%、服務 100%。聯合履約另付 ¥1,000。"
-    },
-    {
-      "key": "business.tender.cheap",
-      "zh": "低价方案",
-      "en": "Budget bid",
-      "ja": "低価格プラン",
-      "ko": "저가 제안",
-      "es": "Oferta económica",
-      "ptBR": "Proposta econômica",
-      "fr": "Offre économique",
-      "zhTW": "低價方案"
-    },
-    {
-      "key": "business.tender.balanced",
-      "zh": "均衡方案",
-      "en": "Balanced bid",
-      "ja": "バランスプラン",
-      "ko": "균형 제안",
-      "es": "Oferta equilibrada",
-      "ptBR": "Proposta equilibrada",
-      "fr": "Offre équilibrée",
-      "zhTW": "均衡方案"
-    },
-    {
-      "key": "business.tender.service",
-      "zh": "服务＋联合履约",
-      "en": "Service bid with a partner",
-      "ja": "サービス重視＋共同納品",
-      "ko": "서비스 제안 + 공동 납품",
-      "es": "Oferta de servicio con socio",
-      "ptBR": "Proposta de serviço com parceiro",
-      "fr": "Offre de service avec partenaire",
-      "zhTW": "服務＋聯合履約"
-    },
-    {
-      "key": "business.tender.score",
-      "zh": "当前评分 {0} / 对手 {1} · 需求10 + 情报10 + 联合15 + 方案 + 试单20",
-      "en": "Your score {0} / Rival {1} · Requirements 10 + Research 10 + Partner 15 + Bid + Trial 20",
-      "ja": "自社 {0}点 ／ 競合 {1}点 · 要件10＋調査10＋共同15＋提案＋試験納品20",
-      "ko": "내 점수 {0} / 경쟁사 {1} · 요구 10 + 조사 10 + 협력 15 + 제안 + 시험 납품 20",
-      "es": "Tu puntuación {0} / Competencia {1} · Requisitos 10 + Investigación 10 + Socio 15 + Oferta + Prueba 20",
-      "ptBR": "Sua nota {0} / Concorrente {1} · Requisitos 10 + Pesquisa 10 + Parceiro 15 + Proposta + Teste 20",
-      "fr": "Votre score {0} / Concurrent {1} · Critères 10 + Enquête 10 + Partenaire 15 + Offre + Essai 20",
-      "zhTW": "目前評分 {0}／對手 {1} · 需求 10＋調查 10＋聯合 15＋方案＋試單 20"
-    },
-    {
-      "key": "business.tender.partner",
-      "zh": "回应对手 · 追加联合履约 ¥1,000",
-      "en": "Counter the rival · Add a partner for ¥1,000",
-      "ja": "競合に対抗 · 共同納品を追加 ¥1,000",
-      "ko": "경쟁사 대응 · ¥1,000에 공동 납품 추가",
-      "es": "Responder a la competencia · Sumar un socio por ¥1.000",
-      "ptBR": "Reagir à concorrência · Adicionar parceiro por ¥1.000",
-      "fr": "Répondre au concurrent · Ajouter un partenaire pour 1 000 ¥",
-      "zhTW": "回應對手 · 加入聯合履約 ¥1,000"
-    },
-    {
-      "key": "business.tender.review",
-      "zh": "完成试单后 · 提交评审",
-      "en": "Submit for review after the trial order",
-      "ja": "試験納品後に審査へ進む",
-      "ko": "시험 납품 후 심사 요청",
-      "es": "Solicitar la evaluación tras el pedido de prueba",
-      "ptBR": "Enviar para avaliação após o pedido de teste",
-      "fr": "Soumettre à l’évaluation après l’essai",
-      "zhTW": "試單完成後 · 送交評審"
-    },
-    {
-      "key": "business.tender.delivery",
-      "zh": "供应席位履约中 · 第{0}/3期；每期30件，30天内交付。",
-      "en": "Supply contract · Shipment {0} of 3. Deliver 30 units within 30 days for each shipment.",
-      "ja": "供給契約 · 全3回中第{0}回。各回30点を30日以内に納品。",
-      "ko": "납품 계약 · {0}/3회차. 회차마다 30개를 30일 안에 납품해야 합니다.",
-      "es": "Contrato de suministro · Entrega {0} de 3. Entrega 30 unidades en un plazo de 30 días en cada ronda.",
-      "ptBR": "Contrato de fornecimento · Entrega {0} de 3. Cada remessa é de 30 unidades em até 30 dias.",
-      "fr": "Contrat d’approvisionnement · Livraison {0} sur 3. Livrez 30 articles sous 30 jours à chaque fois.",
-      "zhTW": "供應合約履約中 · 第 {0}/3 期。每期須在 30 天內交付 30 件。"
-    },
-    {
       "key": "business.orders.open",
       "zh": "待交付订单",
       "en": "Orders to deliver",
@@ -7035,29 +6859,7 @@
       "zhTW": "交付截止 {0}"
     },
     {
-      "key": "business.tender.stock",
-      "zh": "参选商品 · 仅本店同业现货",
-      "en": "Bid items · Matching stock from this shop only",
-      "ja": "入札商品 · この店の対象在庫のみ",
-      "ko": "입찰 상품 · 이 매장의 해당 업종 재고만 가능",
-      "es": "Artículos para la oferta · Solo existencias del ramo en esta tienda",
-      "ptBR": "Produtos para a proposta · Só o estoque desse ramo nesta loja",
-      "fr": "Articles proposés · Stock de cette boutique dans le secteur concerné",
-      "zhTW": "參選商品 · 限本店同業現貨"
-    },
-    {
-      "key": "business.tender.no_stock",
-      "zh": "这家店暂无同业现货，请先采购。",
-      "en": "This shop has no eligible stock. Order some first.",
-      "ja": "この店に対象の在庫がない。先に仕入れよう。",
-      "ko": "이 매장에는 대상 상품 재고가 없습니다. 먼저 매입하세요.",
-      "es": "Esta tienda no tiene existencias válidas. Repón antes de ofertar.",
-      "ptBR": "A loja não tem estoque elegível. Compre antes de fazer a proposta.",
-      "fr": "Cette boutique n’a aucun stock admissible. Approvisionnez-la d’abord.",
-      "zhTW": "這家店沒有符合條件的現貨，請先進貨。"
-    },
-    {
-      "key": "business.tender.rival_models",
+      "key": "business.rival.models",
       "zh": "纸风车潮玩",
       "en": "Paper Pinwheel Collectibles",
       "ja": "紙風車コレクション",

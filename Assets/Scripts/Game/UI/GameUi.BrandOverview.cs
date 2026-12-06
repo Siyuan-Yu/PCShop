@@ -63,6 +63,9 @@ namespace PCShopSell.Game.UI
                         _selectedKolContract = endorsers.FirstOrDefault()?.Id;
                         w.Rebuild();
                     }, 17), -1, 36, 1);
+                if (S.DistrictAccessTier >= 3)
+                    Ui.Size(Ui.Button(actions, GameText.Translate("机构资源合作"),
+                        () => OpenBrandResources(b.Id, w), 17), 166, 36);
                 Ui.Size(Ui.Button(actions, GameText.Translate("修改品牌名…"), () => OpenBrandRename(b, w), 17), 182, 36).name = "BrandRename_" + b.Id;
                 if (!_expandedBrands.Contains(b.Id)) continue;
                 var tableHeader = Ui.Row(card, 28, 6);
@@ -84,6 +87,43 @@ namespace PCShopSell.Game.UI
                 Line(card, "品牌公共支出 " + S.BrandWeeklyExpenses(b.Id, true) + "，已计入品牌支出。", 15, Ui.Dim);
                 Ui.Size(Ui.Button(card, "调整门店归属", () => OpenBrandShopMembership(b.Id), 16), -1, 32);
             }
+        }
+
+        private void OpenBrandResources(string brandId, Window overview)
+        {
+            OpenWindow("机构资源合作", 690, 340, w =>
+            {
+                var offers = new[]
+                {
+                    (Institution: "media", Mode: "talent", Name: "媒体宣传"),
+                    (Institution: "exhibition", Mode: "sponsor", Name: "展会赞助"),
+                    (Institution: "channel", Mode: "channel", Name: "独家渠道")
+                };
+                int today = S.Clock.Today.TotalDays;
+                var resources = S.BrandBusiness.Resources;
+                foreach (var offer in offers)
+                {
+                    string title = GameText.Translate(offer.Name);
+                    var active = resources.FirstOrDefault(resource => resource.Institution == offer.Institution
+                        && resource.End > today && (resource.BrandId == brandId || offer.Mode == "channel"));
+                    var row = Ui.Row(w.Content, 52, 8);
+                    Ui.Size(Ui.Label(row, title, 19), 0, 52, 1);
+                    if (active != null)
+                    {
+                        Ui.Size(Ui.Label(row, GameText.Format("合约剩余 {0} 天", active.End - today), 17,
+                            color: active.BrandId == brandId ? Ui.Good : Ui.Dim), 210, 52);
+                        continue;
+                    }
+                    var fee = GameSession.BrandResourceFee(offer.Mode);
+                    Ui.Size(Ui.Button(row, GameText.Format("签约 · {0}", fee), () =>
+                        ConfirmBusiness(title, GameText.Format("支付 {0}，签署 90 天合作。", fee), () =>
+                        {
+                            if (!S.SignBrandResource(brandId, offer.Institution, offer.Mode)) return;
+                            w.Rebuild();
+                            overview.Rebuild();
+                        }), 17, Ui.ButtonBg), 210, 40);
+                }
+            }, scrollContent: false);
         }
 
         private void BuildBrandOverviewHeading(Transform card, Window w, BrandRecord brand, int endorsers)

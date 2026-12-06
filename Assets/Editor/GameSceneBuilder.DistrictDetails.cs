@@ -28,7 +28,7 @@ namespace PCShopSell.EditorTools
             }
             Scenario("expo.invitation",2,null,"expo-invitation");
             Scenario("community.meeting",1,null,"community-pages");
-            Scenario("tender.invitation",3,null,"tender-invitation");
+            Scenario("capital.invitation",3,null,"capital-invitation");
             Log("DISTRICT DETAILS GRAPHICS COMPLETE");
         });
     }

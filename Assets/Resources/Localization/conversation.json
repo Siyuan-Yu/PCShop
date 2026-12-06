@@ -1,6 +1,204 @@
 {
   "entries": [
     {
+      "key": "talk.market.vague_first",
+      "zh": "倒是听人提过几句，具体会怎么变，我也说不准。",
+      "en": "I’ve heard a few things, but I couldn’t say how it’ll turn out.",
+      "ja": "少し耳にはしたけど、どう動くかまでは分からないな。",
+      "ko": "몇 마디 듣긴 했는데, 어떻게 바뀔지는 나도 잘 몰라요.",
+      "es": "He oído algo, pero no sabría decir cómo va a cambiar.",
+      "ptBR": "Ouvi uns comentários, mas não sei dizer como vai mudar.",
+      "fr": "J’en ai entendu parler, mais je ne saurais pas dire comment ça va évoluer.",
+      "zhTW": "倒是聽人提過幾句，具體會怎麼變，我也說不準。"
+    },
+    {
+      "key": "talk.market.vague_second",
+      "zh": "最近有人在议论这事。消息还没个准头，我先再看看。",
+      "en": "People have been talking about it. I’ll wait until I hear something more solid.",
+      "ja": "最近よくその話を聞くよ。まだはっきりしないし、もう少し様子を見るよ。",
+      "ko": "요즘 그 얘기가 나오더라고요. 아직 확실한 건 없어서 더 지켜보려고요.",
+      "es": "Se está hablando del tema. Esperaré a que se sepa algo más seguro.",
+      "ptBR": "Andam falando disso. Vou esperar até ouvir algo mais certo.",
+      "fr": "On en parle en ce moment. J’attends d’en savoir un peu plus.",
+      "zhTW": "最近有人在議論這事。消息還沒個準頭，我先再看看。"
+    },
+    {
+      "key": "talk.market.vague_third",
+      "zh": "这几天问的人不少，大家说法都不一样。我还没听到准信。",
+      "en": "Lots of people have asked. Everyone says something different, and I’ve heard nothing definite.",
+      "ja": "このところ聞く人が多いね。みんな言うことが違って、確かな話はまだ聞いてないよ。",
+      "ko": "요 며칠 묻는 사람은 많았어요. 다들 하는 말이 달라서 확실한 소식은 아직 못 들었고요.",
+      "es": "Muchos han preguntado estos días. Cada cual dice una cosa y no he oído nada seguro.",
+      "ptBR": "Muita gente andou perguntando. Cada um diz uma coisa e ainda não ouvi nada certo.",
+      "fr": "On me pose souvent la question. Les versions divergent et je n’ai rien entendu de certain.",
+      "zhTW": "這幾天問的人不少，大家說法都不一樣。我還沒聽到準信。"
+    },
+    {
+      "key": "talk.market.bar_treat_memory",
+      "zh": "在酒吧请他喝了一杯。",
+      "en": "I bought them a drink at the bar.",
+      "ja": "バーで一杯おごった。",
+      "ko": "술집에서 한 잔 대접했다.",
+      "es": "Le invité a una copa en el bar.",
+      "ptBR": "Paguei uma bebida para essa pessoa no bar.",
+      "fr": "Je lui ai offert un verre au bar.",
+      "zhTW": "在酒吧請他喝了一杯。"
+    },
+    {
+      "key": "talk.market.scope",
+      "zh": "熟悉：{0}",
+      "en": "Knows: {0}",
+      "ja": "詳しい分野：{0}",
+      "ko": "잘 아는 분야: {0}",
+      "es": "Conoce: {0}",
+      "ptBR": "Conhece: {0}",
+      "fr": "Connaît : {0}",
+      "zhTW": "熟悉：{0}"
+    },
+    {
+      "key": "talk.market.local_rumors",
+      "zh": "街头传闻",
+      "en": "Local rumors",
+      "ja": "街のうわさ",
+      "ko": "동네 소문",
+      "es": "Rumores del barrio",
+      "ptBR": "Rumores do bairro",
+      "fr": "Rumeurs du quartier",
+      "zhTW": "街頭傳聞"
+    },
+    {
+      "key": "talk.market.ask",
+      "zh": "向{0}打听物价",
+      "en": "Ask {0} about prices",
+      "ja": "{0}に相場を聞く",
+      "ko": "{0}에게 시세 묻기",
+      "es": "Preguntar a {0} por los precios",
+      "ptBR": "Perguntar a {0} sobre os preços",
+      "fr": "Demander les prix à {0}",
+      "zhTW": "向{0}打聽物價"
+    },
+    {
+      "key": "talk.market.competition",
+      "zh": "谈{0}的事",
+      "en": "Discuss {0}",
+      "ja": "{0}について話す",
+      "ko": "{0} 이야기하기",
+      "es": "Hablar de {0}",
+      "ptBR": "Conversar sobre {0}",
+      "fr": "Parler de {0}",
+      "zhTW": "談{0}的事"
+    },
+    {
+      "key": "talk.market.hardware",
+      "zh": "硬件批发",
+      "en": "Hardware wholesale",
+      "ja": "PC部品の卸売",
+      "ko": "PC 부품 도매",
+      "es": "Componentes al por mayor",
+      "ptBR": "Atacado de hardware",
+      "fr": "Composants en gros",
+      "zhTW": "硬體批發"
+    },
+    {
+      "key": "talk.market.food",
+      "zh": "餐饮食材",
+      "en": "Food supplies",
+      "ja": "飲食店の食材",
+      "ko": "외식업 식재료",
+      "es": "Ingredientes de hostelería",
+      "ptBR": "Insumos para restaurantes",
+      "fr": "Ingrédients de restauration",
+      "zhTW": "餐飲食材"
+    },
+    {
+      "key": "talk.market.property",
+      "zh": "房产挂牌",
+      "en": "Property listings",
+      "ja": "不動産の売り出し",
+      "ko": "부동산 매물",
+      "es": "Anuncios inmobiliarios",
+      "ptBR": "Ofertas de imóveis",
+      "fr": "Annonces immobilières",
+      "zhTW": "房產掛牌"
+    },
+    {
+      "key": "talk.market.finance",
+      "zh": "股票与理财",
+      "en": "Stocks and finance",
+      "ja": "株式と資産運用",
+      "ko": "주식과 자산 관리",
+      "es": "Bolsa y finanzas",
+      "ptBR": "Ações e finanças",
+      "fr": "Bourse et finances",
+      "zhTW": "股票與理財"
+    },
+    {
+      "key": "talk.market.cars",
+      "zh": "车市",
+      "en": "Car market",
+      "ja": "自動車市場",
+      "ko": "자동차 시장",
+      "es": "Mercado automotor",
+      "ptBR": "Mercado de carros",
+      "fr": "Marché automobile",
+      "zhTW": "車市"
+    },
+    {
+      "key": "talk.market.collectibles",
+      "zh": "模型与潮玩",
+      "en": "Models and collectibles",
+      "ja": "模型とコレクター玩具",
+      "ko": "모형과 수집용 완구",
+      "es": "Maquetas y coleccionables",
+      "ptBR": "Modelos e colecionáveis",
+      "fr": "Maquettes et objets de collection",
+      "zhTW": "模型與潮玩"
+    },
+    {
+      "key": "talk.market.retail",
+      "zh": "烟酒与日用",
+      "en": "Everyday retail goods",
+      "ja": "たばこ・酒・日用品",
+      "ko": "담배·주류·생활용품",
+      "es": "Tabaco, bebidas y artículos de uso diario",
+      "ptBR": "Tabaco, bebidas e artigos do dia a dia",
+      "fr": "Tabac, boissons et produits courants",
+      "zhTW": "菸酒與日用"
+    },
+    {
+      "key": "talk.market.freight",
+      "zh": "货运",
+      "en": "Freight",
+      "ja": "貨物輸送",
+      "ko": "화물 운송",
+      "es": "Transporte de carga",
+      "ptBR": "Transporte de cargas",
+      "fr": "Transport de marchandises",
+      "zhTW": "貨運"
+    },
+    {
+      "key": "talk.market.furniture",
+      "zh": "家具行情",
+      "en": "Furniture prices",
+      "ja": "家具相場",
+      "ko": "가구 시세",
+      "es": "Precios de muebles",
+      "ptBR": "Preços de móveis",
+      "fr": "Prix des meubles",
+      "zhTW": "家具行情"
+    },
+    {
+      "key": "talk.market.software",
+      "zh": "软件服务",
+      "en": "Software services",
+      "ja": "ソフトウェアサービス",
+      "ko": "소프트웨어 서비스",
+      "es": "Servicios de software",
+      "ptBR": "Serviços de software",
+      "fr": "Services logiciels",
+      "zhTW": "軟體服務"
+    },
+    {
       "key": "talk.bar.stock_quote",
       "zh": "看云帆行情",
       "en": "View Cloudsail stock",
@@ -4116,14 +4314,14 @@
     },
     {
       "key": "people.contacts.cloud_buyer",
-      "zh": "云帆企业采购联系人",
-      "en": "Cloudsail corporate buyer",
-      "ja": "雲帆の法人仕入れ窓口",
-      "ko": "구름돛 기업 구매 담당",
-      "es": "Contacto de compras de Cloudsail",
-      "ptBR": "Contato de compras da Cloudsail",
-      "fr": "Contact achats chez Cloudsail",
-      "zhTW": "雲帆企業採購聯絡人"
+      "zh": "云帆企业事务联系人",
+      "en": "Cloudsail business affairs contact",
+      "ja": "雲帆の事業窓口",
+      "ko": "윈판 기업 업무 담당자",
+      "es": "Contacto de asuntos empresariales de Cloudsail",
+      "ptBR": "Contato de assuntos empresariais da Cloudsail",
+      "fr": "Contact des affaires commerciales de Cloudsail",
+      "zhTW": "雲帆企業事務聯絡人"
     },
     {
       "key": "people.contacts.creative_tenant",
@@ -9103,7 +9301,7 @@
       "en": "Ren Fan helped me ask about each piece of equipment. We got through opening without having to run temporary cables all over the floor.",
       "ja": "任帆と一台ずつ機材を確認したおかげで、開場してから床じゅうに仮配線を引く羽目にはならなかった。",
       "ko": "런판과 장비를 하나씩 확인했어. 덕분에 개장한 뒤 바닥 가득 임시 전선을 늘어놓지 않아도 됐지.",
-      "es": "Ren Fan me ayudó a revisar equipo por equipo. Así nos ahorramos tender cables por todo el suelo tras inaugurar.",
+      "es": "Ren Fan me ayudó a revisar equipo por equipo. Así nos ahorramos tirar cables por todo el suelo tras inaugurar.",
       "ptBR": "Ren Fan me ajudou a conferir aparelho por aparelho. Assim não tivemos de espalhar cabo provisório pelo chão depois de abrir.",
       "fr": "Ren Fan m’a accompagné pour vérifier chaque appareil. On a évité de tirer des câbles provisoires partout après l’ouverture.",
       "zhTW": "任帆陪我逐一核對設備，才沒在開場後手忙腳亂地鋪滿一地臨時線。"
@@ -23088,39 +23286,6 @@
       "ptBR": "Um dia, antes de fechar, um pessoal do bairro cantarolou uma melodia minha. Ninguém pediu pra eu virar outra pessoa. Naquela noite arrumei as partituras e decidi continuar compondo.",
       "fr": "Une fois avant la fermeture, des voisins ont fredonné un air que j’avais écrit. Personne ne me demandait d’être quelqu’un d’autre. Le soir, j’ai rangé mes partitions et décidé de continuer à écrire.",
       "zhTW": "有次打烊前，幾個街坊跟著哼了我寫的小旋律。沒人要我成為誰。那晚回家整理完樂譜，我決定繼續寫。"
-    },
-    {
-      "key": "profile.bio.life_bartender.139",
-      "zh": "刚做吧台时，我学了一长串复杂名字。有位不喝酒的客人看了半天又走了，我才意识到菜单没有给他留下位置。",
-      "en": "I memorized a long list of complicated names when I started behind the bar. A guest who didn’t drink stared at the menu, then left. I hadn’t left them a single option.",
-      "ja": "バーテンを始めた頃、難しい名前を山ほど覚えた。お酒を飲まない人がメニューを見て帰って、選べる物を用意してなかったと気づいた。",
-      "ko": "바 처음 설 때 복잡한 이름만 잔뜩 외웠어. 술 안 마시는 손님이 메뉴 한참 보다 나가고서야 그 사람 몫이 없다는 걸 알았어.",
-      "es": "Al empezar en la barra me aprendí una lista de nombres complicados. Un cliente que no bebía miró la carta un buen rato y se fue. No le habíamos dejado ninguna opción.",
-      "ptBR": "Quando comecei no balcão, decorei um monte de nome complicado. Um cliente que não bebia ficou olhando o cardápio e saiu. Percebi que eu não tinha opção pra ele.",
-      "fr": "À mes débuts au bar, j’ai appris plein de noms compliqués. Un client qui ne buvait pas a longuement regardé la carte, puis il est parti. Je n’y avais rien prévu pour lui.",
-      "zhTW": "剛做吧檯時，背了一長串複雜名字。有人不喝酒，看半天菜單就走了。我才想到，這份菜單沒留選擇給他。"
-    },
-    {
-      "key": "profile.bio.life_bartender.140",
-      "zh": "我试着做第一杯无酒精饮品，酸得自己都皱眉。温音没敷衍说好喝，而是陪我一小口一小口调整比例。",
-      "en": "My first alcohol-free drink made me wince. Wen Yin didn’t just say it was good. We adjusted it a sip at a time.",
-      "ja": "最初のノンアルは自分でも顔をしかめるほどすっぱかった。温音はお世辞を言わず、一口ずつ付き合って配合を直した。",
-      "ko": "처음 무알코올 음료는 나도 얼굴 찡그릴 만큼 셨어. 원인은 빈말로 맛있다 안 하고 같이 한 모금씩 마시며 비율을 맞췄어.",
-      "es": "La primera sin alcohol me hizo torcer el gesto de lo ácida que estaba. Wen Yin no me dijo que estaba rica por quedar bien. Fuimos ajustando la mezcla a sorbitos.",
-      "ptBR": "Meu primeiro drinque sem álcool tava tão azedo que fiz careta. Wen Yin não falou que tava bom por educação. Foi provando comigo, gole a gole, até acertar a proporção.",
-      "fr": "Mon premier verre sans alcool m’a fait grimacer. Wen Yin ne m’a pas dit que c’était bon pour me faire plaisir. On a ajusté les doses, une gorgée à la fois.",
-      "zhTW": "第一杯無酒精飲品酸到我自己皺眉。溫音沒客套說好喝，陪我一小口一小口調比例。"
-    },
-    {
-      "key": "profile.bio.life_bartender.141",
-      "zh": "现在有人带着第一次来的朋友说，这里不用勉强喝酒。我喜欢这句介绍，比把客单价做高一点更像我想开的地方。",
-      "en": "Now regulars tell new friends they don’t have to drink here. I like that introduction. It sounds more like the place I wanted than a higher tab ever could.",
-      "ja": "今は初めての友人を連れてきた人が、ここでは無理に飲まなくていいって紹介する。その言葉が好き。客単価が上がるより、作りたかった店に近い。",
-      "ko": "이제 단골이 처음 온 친구한테 여긴 억지로 술 안 마셔도 된대. 그 소개가 좋아. 손님 한 명당 더 쓰게 하는 것보다 내가 원한 가게 같거든.",
-      "es": "Ahora, cuando los habituales traen a alguien nuevo, le dicen que aquí no tiene que beber alcohol. Me gusta oírlo. Se parece más al bar que quería que ver subir el gasto por persona.",
-      "ptBR": "Hoje o pessoal traz amigo novo e fala que aqui ninguém precisa beber. Gosto dessa apresentação. Tem mais a ver com o lugar que eu queria do que aumentar o valor da conta.",
-      "fr": "Maintenant des habitués disent à leurs amis qu’ici, ils n’ont pas à boire. J’aime cette façon de présenter l’endroit. Ça ressemble davantage au bar que je voulais qu’une note un peu plus élevée.",
-      "zhTW": "現在有人帶第一次來的朋友，會說這裡不用勉強喝酒。我喜歡這句，比讓客人多花點錢更像我想開的地方。"
     },
     {
       "key": "profile.bio.life_coach.142",

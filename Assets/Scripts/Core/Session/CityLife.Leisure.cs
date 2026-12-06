@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace PCShopSell.Core.Session
 {
@@ -44,7 +45,15 @@ namespace PCShopSell.Core.Session
             AddRide("garden_ferris", "云庭摩天轮", GardenAmusementVenue, "升到湖湾上方，俯瞰跨湖桥和赛道岛。", 150, 14, "乘坐摩天轮");
             AddRide("garden_coaster", "过山车", GardenAmusementVenue, "沿湖侧轨道爬升，再越过转弯和下坡。", 120, 12, "选座上车");
             AddRide("garden_carousel", "旋转木马", GardenAmusementVenue, "挑一匹木马或坐进马车。", 70, 8, "选座乘坐");
-            AddRide("garden_ringtoss", "投圈摊", GardenAmusementVenue, "一局三个圈，套中瓶子可以带走奖品。", 50, 7, "去投圈");
+            var ringHands = Enumerable.Range(1, GameSession.MaxRingHands).ToArray();
+            var ringServices = ringHands.Select(hands => new CityVenueService(hands * GameSession.RingHandPrice,
+                "把圈投向地垫上的奖品，套中就带走。", mood: 7, relation: 4, walkInPeople: 4)).ToArray();
+            all.Add(new CityActivityDefinition
+            {
+                Id = "garden_ringtoss", Name = "投圈摊", VenueId = GardenAmusementVenue, Minutes = 7,
+                ServiceOptionCount = ringHands.Length, Choices = ringHands.Select(hands => $"{hands * GameSession.RingsPerTurn} 圈").ToArray(),
+                DefaultService = ringServices[0], Services = ringServices, StartText = "在投掷线后准备。", EndText = "投圈结束。"
+            });
             return all.ToArray();
 
             void AddRide(string id, string name, string venue, string description, int price, int mood, string action)

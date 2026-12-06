@@ -14,7 +14,6 @@ namespace PCShopSell.Core.Session
         public BrandDeal[] Deals = Array.Empty<BrandDeal>();
         public BrandExhibit[] Exhibits = Array.Empty<BrandExhibit>();
         public BrandOrder[] Orders = Array.Empty<BrandOrder>();
-        public BrandTender[] Tenders = Array.Empty<BrandTender>();
         public BrandResource[] Resources = Array.Empty<BrandResource>();
         public BrandCareer[] Careers = Array.Empty<BrandCareer>();
         public int VisitsSinceDay = -1;
@@ -28,7 +27,6 @@ namespace PCShopSell.Core.Session
             Deals=Array.ConvertAll(Deals??Array.Empty<BrandDeal>(),x=>x.Copy()),
             Exhibits=Array.ConvertAll(Exhibits??Array.Empty<BrandExhibit>(),x=>x.Copy()),
             Orders=Array.ConvertAll(Orders??Array.Empty<BrandOrder>(),x=>x.Copy()),
-            Tenders=Array.ConvertAll(Tenders??Array.Empty<BrandTender>(),x=>x.Copy()),
             Resources=Array.ConvertAll(Resources??Array.Empty<BrandResource>(),x=>x.Copy()),
             Careers=Array.ConvertAll(Careers??Array.Empty<BrandCareer>(),x=>x.Copy())};
     }
@@ -102,12 +100,6 @@ namespace PCShopSell.Core.Session
         public string Id, BrandId, ShopId, ProductId, Source; public int Count, Due, Influence;
         public long UnitCents, Arrival; public bool Shipped, Done, Failed;
         public BrandOrder Copy()=>(BrandOrder)MemberwiseClone();
-    }
-    [Serializable] public sealed class BrandTender
-    {
-        public string Id, BrandId, ShopId, ProductId, Offer="balanced", Result;
-        public int Deadline, Stage, Intel, RivalScore=72, LastRound=-1; public bool Partner;
-        public BrandTender Copy()=>(BrandTender)MemberwiseClone();
     }
     [Serializable] public sealed class BrandResource
     {

@@ -30,20 +30,47 @@ namespace PCShopSell.Tests
             guest.ActivityId = guest.VisitId = null;
             var party = new[] { guest.PersonId };
             var before = session.Ledger.Balance;
-            Assert.True(session.SelectVenueService("garden_ringtoss", 0, walkInCompanions: party, playerTreat: true));
+            Assert.True(session.SelectVenueService("garden_ringtoss", 1, walkInCompanions: party, playerTreat: true));
             var round = session.RunningCityActivity;
-            Assert.AreEqual(Money.FromYuan(100), before - session.Ledger.Balance);
+            Assert.AreEqual(Money.FromYuan(200), before - session.Ledger.Balance);
+            Assert.AreEqual(6, GameSession.RingsPerPerson(round));
+            Assert.AreEqual(7, round.Duration);
             Assert.False(session.FinishManualCityActivity(round.Id));
-            Assert.AreEqual(true, session.ThrowParkRing(round.Id, 0, .6));
-            Assert.IsNull(session.ThrowParkRing(round.Id, 0, .6));
-            Assert.IsTrue(session.ThrowCompanionParkRing(round.Id).HasValue);
-            Assert.AreEqual(true, session.ThrowParkRing(round.Id, 0, .6));
+            Assert.AreEqual(GameSession.RingGrandPrize, session.ThrowParkRing(round.Id, 0, 6.8)?.PrizeId);
+            Assert.AreEqual(RingThrowKind.Miss, session.ThrowParkRing(round.Id, 0, 6.8)?.Kind);
+            Assert.IsNull(session.ThrowCompanionParkRing(round.Id));
+            Assert.AreEqual(RingThrowKind.Hit, session.ThrowParkRing(round.Id, -1.18, 6.4)?.Kind);
+            Assert.IsNull(session.ThrowParkRing(round.Id, 0, 3.2));
+            for (int i = 0; i < 3; i++) Assert.NotNull(session.ThrowCompanionParkRing(round.Id));
+            for (int i = 0; i < 3; i++) Assert.NotNull(session.ThrowParkRing(round.Id, 0, 3.2));
+            for (int i = 0; i < 3; i++) Assert.NotNull(session.ThrowCompanionParkRing(round.Id));
             Assert.True(session.FinishManualCityActivity(round.Id));
             Assert.False(session.FinishManualCityActivity(round.Id));
             CollectionAssert.AreEqual(party, session.GardenParty);
             Assert.AreEqual(1, session.Backpack.GiftCount("model:garden:mushroom"));
+            Assert.AreEqual(1, session.Backpack.GiftCount(GameSession.RingGrandPrize));
             Assert.AreEqual("本次游园沿用原来的同行名单。",
                 session.VenueServiceBlocker("garden_ferris", 0, walkInCompanions: System.Array.Empty<string>()));
+        }
+
+        [Test] public void RingPredictionUsesEachPrizeRadiusAndRespectsTakenItems()
+        {
+            var taken = new System.Collections.Generic.HashSet<int>();
+            var prizes = GameSession.RingTossLayout;
+            Assert.AreEqual(17, prizes.Count);
+            for (int i = 0; i < prizes.Count; i++)
+            {
+                var prize = prizes[i];
+                double fit = GameSession.RingInnerRadius - prize.Radius;
+                Assert.AreEqual(i, GameSession.ClassifyRing(prize.X + fit, prize.Z, taken).ItemIndex);
+                Assert.AreEqual(RingThrowKind.NearMiss, GameSession.ClassifyRing(prize.X + fit + .001, prize.Z, taken).Kind);
+                taken.Add(i);
+                Assert.AreEqual(RingThrowKind.Miss, GameSession.ClassifyRing(prize.X, prize.Z, taken).Kind);
+            }
+            taken.Clear();
+            Assert.AreEqual(RingThrowKind.Miss, GameSession.ClassifyRing(0, 6.8, taken, companion: true).Kind);
+            var legacy = new CityActivity { Choices = new[] { "ring:0:hit", "ring:1:miss" } };
+            CollectionAssert.AreEqual(new[] { PCShopSell.Core.Home.Gifts.Snack, null }, GameSession.RingThrowHistory(legacy).Select(x => x.Prize));
         }
 
         [Test] public void AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks()

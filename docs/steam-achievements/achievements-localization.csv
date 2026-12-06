@@ -1,4 +1,4 @@
-﻿api_name,field,english,schinese,tchinese,japanese,koreana,spanish,brazilian,french
+api_name,field,english,schinese,tchinese,japanese,koreana,spanish,brazilian,french
 ACH_FIRST_LEASE,name,The First Shop Key,第一把店钥匙,第一把店面鑰匙,はじめての店の鍵,첫 가게 열쇠,La llave del primer local,A chave da primeira loja,Les clés du premier local
 ACH_FIRST_LEASE,description,Sign the lease or purchase for your first shop.,签下第一间店铺。,簽下第一間店面。,最初の店舗の契約を結ぶ。,첫 가게 계약을 맺으세요.,Firma el contrato de tu primer local.,Assine o contrato da sua primeira loja.,Signez le contrat de votre premier local.
 ACH_FIRST_COUNTER,name,Please Pay Here,请到这边结账,請到這裡結帳,お会計はこちら,계산은 여기서,"Paga aquí, por favor",Pode pagar aqui,On règle ici
@@ -129,8 +129,8 @@ ACH_FIRST_EXPO,name,Your First Booth,第一次摆展台,第一次擺攤位,は�
 ACH_FIRST_EXPO,description,Attend and complete a brand exhibition.,实际参加并完成一次品牌展会。,實際參加並完成一次品牌展會。,ブランド展示会に参加し、最後までやり遂げる。,브랜드 박람회에 참가해 끝까지 마치세요.,Participa en una feria de marcas y complétala.,Participe de uma feira de marcas até o fim.,Participez à un salon de marques et allez jusqu’au bout.
 ACH_EXPO_ORDERS,name,Beyond the Booth,展台之外的订单,展台之外的訂單,ブースの外へ広がる商い,부스 밖으로 이어진 주문,Más allá del puesto,Além do estande,Au-delà du stand
 ACH_EXPO_ORDERS,description,Complete a showcase and its deliveries that qualify for the main story.,完成达成主线评审的展会及其订单交付。,完成符合主線評審條件的展會，並交付展會訂單。,メインストーリーの審査条件を満たす展示会を終え、受注品を納品する。,메인 스토리 심사 기준을 충족하는 박람회를 마치고 주문을 납품하세요.,Completa una exposición y entrega sus pedidos para superar la evaluación de la historia principal.,Conclua uma feira e entregue os pedidos que contam para a avaliação da história principal.,Terminez un salon et ses livraisons répondant aux critères de l’histoire principale.
-ACH_SUPPLY_TENDER,name,"Three Deliveries, On Time",三次如约交货,三次如約交貨,三度、約束どおりに,세 번 모두 제때,Tres entregas a tiempo,Três entregas no prazo,"Trois livraisons, trois engagements tenus"
-ACH_SUPPLY_TENDER,description,Win a brand tender and fulfill all three deliveries.,拿下品牌竞标并完成全部三期交付。,贏得品牌競標並完成三期交付。,ブランドの入札を勝ち取り、3回の納品をすべて終える。,브랜드 입찰을 따내고 세 차례 물량을 모두 납품하세요.,Gana una licitación de marca y completa las tres entregas.,Vença uma licitação de marca e conclua as três entregas.,Remportez un appel d’offres pour une marque et honorez les trois livraisons.
+ACH_FOUR_STAKES,name,Four Stakes,四家在握,四家在握,4社の大株主,네 회사의 대주주,Cuatro participaciones,Quatro participações,Quatre participations
+ACH_FOUR_STAKES,description,Hold at least 20% of four city-listed companies at the same time.,同时持有 4 家城市上市公司 20% 以上的股份。,同時持有 4 家城市上市公司 20% 以上的股份。,市内の上場企業4社の株式をそれぞれ20%以上、同時に保有する。,시내 상장 기업 네 곳의 주식을 각각 20% 이상 동시에 보유하세요.,Ten al menos el 20% de las acciones de cuatro empresas cotizadas de la ciudad a la vez.,Tenha pelo menos 20% das ações de quatro empresas listadas da cidade ao mesmo tempo.,Détenir au moins 20 % des actions de quatre sociétés cotées de la ville simultanément.
 ACH_FIRST_FOLLOW,name,See You Next Stream,下次开播见,下次開台見,次の配信でまた,다음 방송에서 봐요,Hasta el próximo directo,Até a próxima live,À la prochaine diffusion
 ACH_FIRST_FOLLOW,description,Follow a livestream creator.,关注一位主播。,追蹤一位實況主。,配信者を1人フォローする。,스트리머 한 명을 팔로우하세요.,Sigue a un creador que haga directos.,Siga um streamer.,Suivez un créateur qui diffuse en direct.
 ACH_FIRST_STREAM_GIFT,name,A Little Something,送出一点心意,送出一點心意,ささやかな差し入れ,작은 마음을 담아,Un pequeño detalle,Uma lembrancinha,Une petite attention

@@ -195,6 +195,15 @@ namespace PCShopSell.Game.Runtime
             AimLimb(_arms[1], _elbows[1], _hands[1], Torso.InverseTransformPoint(pole), new Vector3(1, -1, 0));
         }
 
+        internal Vector3 PoseRingThrow(float progress)
+        {
+            float lift = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
+            Vector3 wrist = _arms[1].localPosition + Vector3.Lerp(new Vector3(.04f, -.38f, .10f),
+                new Vector3(.03f, .08f, .51f), lift);
+            AimLimb(_arms[1], _elbows[1], _hands[1], wrist, new Vector3(1, -1, 0));
+            return _hands[1].position;
+        }
+
         internal static float WakeEase(float progress, float start, float end) =>
             Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, progress));
 

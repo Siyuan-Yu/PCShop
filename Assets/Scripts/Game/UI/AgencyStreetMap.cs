@@ -69,6 +69,7 @@ namespace PCShopSell.Game.UI
         private Camera _eventCamera;
         private Vector2 _lastHoverPosition;
         internal Func<Vector2, string> NavigatorLabelAt;
+        internal Func<string, bool> NavigatorCanSelect;
         internal Action<string> NavigatorHovered;
         internal float VisibleHalfHeight => _camera.orthographicSize;
         private Vector2 _previousPointer;
@@ -763,7 +764,7 @@ namespace PCShopSell.Game.UI
                     nearest = worldDistance;
                     id = pair.Key.Place.Id;
                 }
-                return CanSelect(id) ? id : null;
+                return CanSelect(id) && (!_navigator || NavigatorCanSelect?.Invoke(id) != false) ? id : null;
             }
             Physics.SyncTransforms();
             Ray ray = _camera.ViewportPointToRay(viewport);
@@ -825,7 +826,7 @@ namespace PCShopSell.Game.UI
             }
             if (_texture != null) { _texture.Release(); Kill.It(_texture); _texture = null; }
             if (_mapGrade != null) { Kill.It(_mapGrade); _mapGrade = null; }
-            Changed = null; Selected = null; NavigatorLabelAt = null; NavigatorHovered = null;
+            Changed = null; Selected = null; NavigatorLabelAt = null; NavigatorCanSelect = null; NavigatorHovered = null;
         }
     }
 }

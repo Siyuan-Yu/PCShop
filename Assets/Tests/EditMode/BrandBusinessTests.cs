@@ -217,39 +217,6 @@ namespace PCShopSell.Tests
                 long money=s.Ledger.Balance.Cents;Assert.False(s.FulfilBrandOrder("o"));Assert.False(s.SignKolAmbassador("fake",90,1));Assert.False(s.SignBrandResource("b","media","channel"));Assert.AreEqual(money,s.Ledger.Balance.Cents);
             }
         }
-        [Test] public void TenderNeedsTrialAndFailureDoesNotAwardSeat()
-        {
-            using(var s=Make())
-            {
-                var state=s.BrandBusiness;state.Brands[0].Influence=100;Set(s,state);string shop=state.Brands[0].ShopIds[0];s.ShopAt(shop).Sim.Stock.ForceAddGoods(Product,100);
-                Assert.True(s.EnterBrandTender("b",shop,Product));var t=s.BrandBusiness.Tenders[0];Assert.True(s.SubmitBrandTender(t.Id,"cheap",false));Assert.False(s.EvaluateBrandTender(t.Id));
-                Assert.True(s.FulfilBrandOrder(t.Id+":trial"));var o=s.BrandBusiness.Orders[0];s.Clock.Restore(new GameDate((int)(o.Arrival/1440)),(int)(o.Arrival%1440));Delivery(s);
-                Assert.True(s.EvaluateBrandTender(t.Id));Assert.AreEqual(4,s.BrandBusiness.Tenders[0].Stage);Assert.AreEqual(1,s.BrandBusiness.Orders.Length);
-            }
-        }
-        [Test] public void TenderWinRequiresThreeDistinctTimedDeliveries()
-        {
-            using(var s=Make())
-            {
-                var state=s.BrandBusiness;state.Brands[0].Influence=100;Set(s,state);string shop=state.Brands[0].ShopIds[0];s.ShopAt(shop).Sim.Stock.ForceAddGoods(Product,150);
-                Assert.True(s.EnterBrandTender("b",shop,Product));string id=s.BrandBusiness.Tenders[0].Id;
-                DistrictProgressionTests.StandWithPerson(s,"life_enterprise");Assert.True(s.ResearchBrandTender(id,1));DistrictProgressionTests.StandWithPerson(s,"life_tenant");Assert.True(s.ResearchBrandTender(id,2));Assert.False(s.ResearchBrandTender(id,2));Assert.True(s.SubmitBrandTender(id,"service",true));
-                void Send(string orderId)
-                {Assert.True(s.FulfilBrandOrder(orderId));var o=s.BrandBusiness.Orders.First(x=>x.Id==orderId);s.Clock.Restore(new GameDate((int)(o.Arrival/1440)),(int)(o.Arrival%1440));Delivery(s);}
-                Send(id+":trial");Assert.True(s.EvaluateBrandTender(id));Assert.AreEqual(2,s.BrandBusiness.Tenders[0].Stage);
-                for(int round=0;round<3;round++){string order=id+":delivery:"+round;Send(order);Day(s,s.BrandBusiness.Orders.First(o=>o.Id==order).Due);}
-                Assert.AreEqual(3,s.BrandBusiness.Tenders[0].Stage);Assert.AreEqual(50,s.ShopAt(shop).Sim.Stock.GoodsCount(Product));Assert.AreEqual(4,s.BrandBusiness.Orders.Count(o=>o.Done));
-            }
-        }
-        [Test] public void OverdueContractLosesSeatAndCannotBeRevived()
-        {
-            using(var s=Make())
-            {
-                var state=s.BrandBusiness;state.Tenders=new[]{new BrandTender{Id="t",BrandId="b",Stage=2,LastRound=0}};
-                state.Orders=new[]{new BrandOrder{Id="t:delivery:0",BrandId="b",ProductId=Product,Due=41}};Set(s,state);Day(s,42);
-                Assert.True(s.BrandBusiness.Orders[0].Failed);Assert.AreEqual(4,s.BrandBusiness.Tenders[0].Stage);Assert.False(s.FulfilBrandOrder("t:delivery:0"));
-            }
-        }
         [Test] public void GardenResourceIsLockedCostlyLimitedAndExpires()
         {
             using(var s=Make(2)){Assert.False(s.SignBrandResource("b","channel","channel"));}

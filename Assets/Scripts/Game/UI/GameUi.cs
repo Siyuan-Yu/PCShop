@@ -1050,6 +1050,7 @@ namespace PCShopSell.Game.UI
             foreach(var canvas in Canvases)foreach(var choice in canvas.GetComponentsInChildren<ChoiceDropdown>())if(choice.CloseChoice())return true;
             if (_windows.Count == 0) return false;
             Window top = _windows[_windows.Count - 1];
+            if (top == _lakeMapWindow && _lakeMapPage?.CancelSearch() == true) return true;
             if (!top.Closable) return false;
             if (top == _homeWorkbench && _wbPage != null && _wbPage.parent == top.Root)
             {

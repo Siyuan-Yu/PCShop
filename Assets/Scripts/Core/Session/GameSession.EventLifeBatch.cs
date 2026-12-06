@@ -89,12 +89,12 @@ namespace PCShopSell.Core.Session
         {
             if(!CanOfferLifeBatch(n))return null;
             if(n==111)return EventScene(template,"桥东服务站正在为图书角募书。到场登记，捐款用于实际补充可借阅的图书。",
-                new[]{500,2000,5000}.Select(f=>ChooseFormatted($"捐¥{f} · 到场登记10分钟",_=>{NewLifeTask("donation",LifeServicePlace,10,f);return "已记入社区生活待办，到场登记时才付款。";})).Concat(new[]{Choose("这次不捐",_=>"没有扣款。")}).ToArray());
+                new[]{500,2000,5000}.Select(f=>ChooseFormatted($"捐¥{f} · 到场登记10分钟",_=>{NewLifeTask("donation",LifeServicePlace,10,f);return "到桥东服务站后，从任务中登记捐款，登记时付款。";})).Concat(new[]{Choose("这次不捐",_=>"没有扣款。")}).ToArray());
             if(n==112)
             {
                 _fluSeasonUntil=Clock.Now.TotalMinutes+14*1440L;var shop=ShopBatchShop();
                 return EventScene(template,"最近有流感传播。防护能降低风险，不能保证免疫。",
-                    Choose("到店消毒 · ¥300 / 30分钟",_=>{NewLifeTask("disinfect",shop.Place.Id,30,300);return "到店从社区生活待办开始，完成后防护持续7天。";}),
+                    Choose("到店消毒 · ¥300 / 30分钟",_=>{NewLifeTask("disinfect",shop.Place.Id,30,300);return "可从任务前往门店，到场后开始消毒，完成后防护持续7天。";}),
                     Choose("注意休息",_=>{NewLifeTask("rest",Home.Id,60);return "可到家休息，生病时也能看诊或吃药。";}),Choose("暂不处理",_=>"没有扣款或立即判定生病。"));
             }
             if(n==113)
@@ -112,7 +112,7 @@ namespace PCShopSell.Core.Session
             {
                 Flags.Add("life:dog-offered");_lifeDog=new LifeDogState{Stage="stray",Place=LifeServicePlace,LastDay=Clock.Today.TotalDays};
                 return EventScene(template,"桥东服务站门口有一只流浪狗。可以走到它旁边喂食，或选择收养、联系救助。",
-                    Choose("过去看看",_=>"狗的位置已记入社区生活待办，收养后需要实际喂食和遛狗。"),
+                    Choose("过去看看",_=>"可从任务查看小狗的位置。收养后需要喂食和遛狗。"),
                     Choose("联系救助",_=>{QueueDogRescue();return "已联系救助者，按日程在现场交接，完成后狗才离开。";}));
             }
             if(n==115)

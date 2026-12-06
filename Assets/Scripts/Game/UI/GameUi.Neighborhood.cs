@@ -8,36 +8,60 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private int _lanternTier,_lanternStyle;
-        private int _neighborhoodTab;
-        public void OpenNeighborhoodPanel(int tab){_neighborhoodTab=tab;OpenLifeEventPanel(6);}
-        private void DrawNeighborhood(Window w)
+        private enum NeighborhoodEvent { BloodDonation, LostChild, RoofLeak, LanternFestival }
+
+        internal void OpenBloodDonation() => OpenWindow("献血车", 680, 480,
+            w => BuildNeighborhoodEvent(w, NeighborhoodEvent.BloodDonation), fitContent: true);
+        internal void OpenLostChild() => OpenWindow("帮孩子找家人", 700, 555,
+            w => BuildNeighborhoodEvent(w, NeighborhoodEvent.LostChild), fitContent: true);
+        private void OpenRoofLeak() => OpenWindow("漏水维修", 690, 510,
+            w => BuildNeighborhoodEvent(w, NeighborhoodEvent.RoofLeak), fitContent: true);
+        internal void OpenLanternFestival() => OpenWindow("桥东花灯会", 860, 740,
+            w => BuildNeighborhoodEvent(w, NeighborhoodEvent.LanternFestival), fitContent: true);
+
+        private void BuildNeighborhoodEvent(Window w, NeighborhoodEvent kind)
         {
-            var sections=Ui.Row(w.Content,40,6);
-            for(int i=0;i<4;i++){int tab=i;Ui.Size(Ui.Button(sections,GameText.Translate(new[]{"献血车","找家人","漏水维修","花灯会"}[i]),()=>{_neighborhoodTab=tab;w.Rebuild();},17,Ui.SelectedButton(_neighborhoodTab==i)),-1,40,1);}
             void Action(string info,string label,Action run,bool enabled=true)
-            {var row=Ui.Row(w.Content,48,8);Ui.Size(Ui.Label(row,GameText.Dialogue(info),17),-1,46,1);Ui.Size(Ui.Button(row,GameText.Translate(label),run,17,Ui.ButtonBg,enabled),194,42);}
-            void Go(string place){CloseAllWindows();_ctrl.GoToPlace(S.City.GetPlace(place));}
-            void Start(string kind)
+                => LifeEventAction(w.Content, info, label, run, enabled);
+            void Start(string taskKind)
             {
-                var t=S.LifeTasks.FirstOrDefault(x=>x.Kind==kind);
-                if(t!=null&&S.StartLifeTask(t.Id)){CloseWindowSilently(w);S.Time.SetPaused(false);}else {Toast("请到现场，等待对应人物及开放时段。");w.Rebuild();}
+                var task = S.LifeTasks.FirstOrDefault(x => x.Kind == taskKind);
+                if (task != null && S.StartLifeTask(task.Id)) ResumeLifeEvent();
+                else w.Rebuild();
             }
             var blood=S.BloodDonation;
-            if(_neighborhoodTab==0&&blood!=null)
+            if(kind==NeighborhoodEvent.BloodDonation&&blood!=null)
             {
-                Line(w.Content,GameText.Translate("献血车"),20,Ui.Accent);Line(w.Content,GameText.Dialogue(blood.Message),17);
-                if(blood.Stage is "invited" or "retry")Action("09:00–17:00 · 检查10分钟","登记检查",()=>{S.BeginBloodCheck();Start("blood-check");});
-                foreach(var t in S.LifeTasks.Where(t=>t.Kind.StartsWith("blood-")))
-                    Action(GameText.Format("{0} · 剩{1}分钟",GameText.Translate(t.Kind=="blood-check"?"检查":t.Kind=="blood-donate"?"献血":"留观"),t.Remaining),t.Started?"收起继续":"继续",()=>{if(t.Started){CloseWindowSilently(w);S.Time.SetPaused(false);}else Start(t.Kind);});
-                if(blood.Stage!="done")Action("桥东服务站前","前往献血车",()=>Go(GameSession.LifeServicePlace));
+                Para(w.Content, GameText.Dialogue(blood.Message), 18);
+                if (blood.Stage == "done") return;
+                if (!AtLifeEventPlace(GameSession.LifeServicePlace))
+                {
+                    Action("桥东服务站前", "前往献血车", () => GoToLifeEventPlace(GameSession.LifeServicePlace));
+                    return;
+                }
+                var task = S.LifeTasks.FirstOrDefault(t => t.Kind.StartsWith("blood-", StringComparison.Ordinal));
+                if (task != null) BuildLifeTaskControls(w, task);
+                else if (blood.Stage is "invited" or "retry")
+                    Action("09:00–17:00 · 检查10分钟", "登记检查", () => { if (S.BeginBloodCheck()) Start("blood-check"); });
             }
-            if(_neighborhoodTab==0&&S.Backpack.GiftCount(NeighborhoodGoods.Nutrition.Id)>0)Action(GameText.Format("营养包 ×{0}",S.Backpack.GiftCount(NeighborhoodGoods.Nutrition.Id)),"食用一份",()=>{S.EatNeighborhoodNutrition();w.Rebuild();});
             var child=S.LostChild;
-            if(_neighborhoodTab==1&&child?.Stage=="done")Line(w.Content,GameText.Dialogue(child.Message),18);
-            if(_neighborhoodTab==1&&child!=null&&child.Stage!="done")
+            if(kind==NeighborhoodEvent.LostChild&&child?.Stage=="done")Line(w.Content,GameText.Dialogue(child.Message),18);
+            if(kind==NeighborhoodEvent.LostChild&&child!=null&&child.Stage!="done")
             {
-                Line(w.Content,GameText.Translate("帮孩子找家人"),20,Ui.Accent);Line(w.Content,GameText.Dialogue(child.Message),17);
-                if(child.Stage!="following")Action(GameText.Format("孩子在{0}",GameText.Translate(S.City.GetPlace(child.Place).Name)),"前往",()=>Go(child.Place));
+                Para(w.Content, GameText.Dialogue(child.Message), 18);
+                var task = S.LifeTasks.FirstOrDefault(t => t.Kind is "child-handoff" or "child-reunion");
+                if (task != null)
+                {
+                    if (child.Helper?.Route != null)
+                        Para(w.Content, GameText.Translate("工作人员正在路上"), 17, Ui.Dim);
+                    BuildLifeTaskControls(w, task);
+                    return;
+                }
+                if (child.Stage != "following" && !AtLifeEventPlace(child.Place))
+                {
+                    Action(GameText.Format("孩子在{0}", LocalizedPlaceTitle(child.Place)), "前往", () => GoToLifeEventPlace(child.Place));
+                    return;
+                }
                 if (!child.Asked) Action("到孩子身边问清线索", "询问孩子", () =>
                 {
                     if (!S.AskLostChild()) { Toast("请先到孩子身边。"); return; }
@@ -49,8 +73,10 @@ namespace PCShopSell.Game.UI
                 });
                 if(child.Asked&&child.Helper==null)
                 {
-                    Action(GameText.Format("陪孩子去{0}",GameText.Translate(S.City.GetPlace(child.CluePlace).Name)),"按线索找家人",()=>{if(S.EscortLostChild())Go(child.CluePlace);else Toast("先到孩子身边再陪同。");});
-                    Action("当面确认后交接5分钟", "与家人确认", () =>
+                    if (!AtLifeEventPlace(child.CluePlace))
+                        Action(GameText.Format("陪孩子去{0}", LocalizedPlaceTitle(child.CluePlace)), "按线索找家人",
+                            () => { if (S.EscortLostChild()) GoToLifeEventPlace(child.CluePlace); });
+                    else Action("当面确认后交接5分钟", "与家人确认", () =>
                     {
                         if (!S.ReuniteLostChild()) { Toast("需先询问，并陪孩子到实际家人身边。"); w.Rebuild(); return; }
                         OpenActivityReply(child.Parent, "对，是我们家孩子。我刚才一直在这儿等，谢谢你陪孩子过来。", "继续交接",
@@ -59,29 +85,42 @@ namespace PCShopSell.Game.UI
                 }
                 if(child.Helper==null)
                 {
-                    Action("陪孩子前往服务站","去服务站",()=>{if(S.EscortLostChild())Go(GameSession.LifeServicePlace);else Toast("请先到孩子身边。");});
-                    Action(child.Stage=="following"?"到服务站后联系值守员":"工作人员实际赶到孩子身边","联系工作人员",()=>{S.ContactChildHelper();w.Rebuild();});
+                    if (!AtLifeEventPlace(GameSession.LifeServicePlace))
+                        Action("陪孩子前往服务站", "去服务站", () => { if (S.EscortLostChild()) GoToLifeEventPlace(GameSession.LifeServicePlace); });
+                    if (child.Stage != "following" || AtLifeEventPlace(GameSession.LifeServicePlace))
+                        Action("工作人员实际赶到孩子身边", "联系工作人员", () => { S.ContactChildHelper(); w.Rebuild(); });
                 }
-                else Action(child.Helper.Route!=null?"工作人员正在路上":"工作人员已到场，陪同交接15分钟","开始交接",()=>Start("child-handoff"));
             }
             var leak=S.RoofLeak;
-            if(_neighborhoodTab==2&&leak?.Fixed==true)Line(w.Content,GameText.Dialogue(leak.Message),18);
-            if(_neighborhoodTab==2&&leak!=null&&!leak.Fixed)
+            if(kind==NeighborhoodEvent.RoofLeak&&leak?.Fixed==true)Line(w.Content,GameText.Dialogue(leak.Message),18);
+            if(kind==NeighborhoodEvent.RoofLeak&&leak!=null&&!leak.Fixed)
             {
                 Line(w.Content,GameText.Format("{0} · 漏水",LocalizedPlaceTitle(leak.Shop)),20,Ui.Accent);
-                Line(w.Content,GameText.Dialogue(leak.Message)+(leak.Water>=3?" "+GameText.Translate("积水使到店客流减少20%。"):""),17);
-                Action("到原门店处理","前往",()=>Go(leak.Shop));
-                if(!leak.Bucket)Action("5分钟放桶，临时接水","放接水桶",()=>{S.PlaceLeakBucket();Start("leak-bucket");});
+                Para(w.Content,GameText.Dialogue(leak.Message)+(leak.Water>=3?" "+GameText.Translate("积水使到店客流减少20%。"):""),17);
+                if (!AtLifeEventPlace(leak.Shop))
+                    Action("到原门店处理", "前往", () => GoToLifeEventPlace(leak.Shop));
+                else if (S.LifeTasks.FirstOrDefault(t => t.Kind == "leak-bucket") is LifeEventTask bucket)
+                    BuildLifeTaskControls(w, bucket);
+                else if (!leak.Bucket)
+                    Action("5分钟放桶，临时接水", "放接水桶", () => { if (S.PlaceLeakBucket()) Start("leak-bucket"); });
                 if(leak.Worker==null)Action("¥2,000 · 师傅到店后修60分钟","请师傅维修",()=>{S.RequestLeakRepair();w.Rebuild();});
-                else Line(w.Content,GameText.Translate(leak.Worker.Route!=null?"师傅正在路上":"师傅已到店，维修进度见待办；可离店继续经营。"),17);
+                else if (leak.Worker.Route == null && S.LifeTasks.FirstOrDefault(t => t.Kind == "leak-repair") is LifeEventTask repair)
+                    Line(w.Content, GameText.Format("还需{0}分钟", repair.Remaining), 17);
             }
             var festival=S.LanternFestival;
-            if(_neighborhoodTab==3&&festival!=null)
+            if(kind==NeighborhoodEvent.LanternFestival&&festival!=null)
             {
-                Line(w.Content,GameText.Translate("桥东花灯会 · 三晚18:00–22:00"),20,Ui.Accent);Line(w.Content,GameText.Dialogue(festival.Message),17);
+                Para(w.Content, GameText.Dialogue(festival.Message), 18);
                 if(festival.Active)
                 {
-                    Action(S.FestivalOpen?"正在举办":"尚未开场，时间到后再来","前往花灯会",()=>Go(GameSession.LifeServicePlace));
+                    bool here = AtLifeEventPlace(GameSession.LifeServicePlace);
+                    if (!here)
+                        Action(S.FestivalOpen ? "正在举办" : "尚未开场，时间到后再来", "前往花灯会",
+                            () => GoToLifeEventPlace(GameSession.LifeServicePlace));
+                    if (here && S.LifeTasks.FirstOrDefault(t => t.Kind.StartsWith("lantern-", StringComparison.Ordinal)) is LifeEventTask work)
+                        BuildLifeTaskControls(w, work);
+                    else if (here && S.FestivalOpen)
+                    {
                     var row=Ui.Row(w.Content,40,6);
                     for(int tier=0;tier<2;tier++){int n=tier;Ui.Size(Ui.Button(row,GameText.Translate(tier==0?"纸艺 ¥300":"精制 ¥1,000"),()=>{_lanternTier=n;w.Rebuild();},17,Ui.SelectedButton(_lanternTier==tier)),-1,38,1);}
                     var shapes=Ui.Row(w.Content,40,6);
@@ -106,11 +145,11 @@ namespace PCShopSell.Game.UI
                     }
                     else for(int i=0;i<3;i++){int index=i;if((festival.RiddleMask&(1<<i))==0)Action(GameText.Format("第{0}盏灯谜 · 观察5分钟",i+1),"看看灯谜",()=>{if(S.BeginFestivalRiddle(index))Start("lantern-riddle");else Toast("请在花灯会现场，完成当前灯谜后再选。");});}
                     Action("沿小摊逛10分钟，可选购挂灯制作","逛逛小摊",()=>{if(S.BrowseFestivalStall())Start("lantern-browse");else Toast("请在开放时到场，本次同行或独自游览只结算一次。");});
+                    }
                     foreach(var p in S.CityPeople.Where(p=>S.IsMet(p.PersonId)).OrderByDescending(p=>S.Relation(p.PersonId)).Take(5))
                     {string person=p.PersonId;Action(GameText.Format("约{0}一起逛60分钟",GameText.Translate(S.CityPerson(person)?.Name)),"邀请同行",()=>{if(!S.InviteFestivalFriend(person))Toast("已有邀约、本次已一起逛过或暂无共同空闲晚间。");w.Rebuild();});}
                 }
             }
-            if(blood==null&&child==null&&leak==null&&festival==null)Line(w.Content,GameText.Translate("遇到街坊事件后，可在这里查看现场和进度。"),18);
         }
     }
 }

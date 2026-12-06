@@ -32,7 +32,7 @@ namespace PCShopSell.Tests
                     Assert.True(s.SleepUntil(wake));Assert.IsNull(s.CurrentDistrictNode);Assert.Zero(popups);
                     Assert.AreEqual(s.Clock.Now.TotalMinutes+120,s.DistrictStoryState.InvitationDueAt);
                     s.Player.Health=100;s.Player.Hunger=100;s.Player.Energy=100;s.AdvanceClock(119);
-                    Assert.IsNull(s.CurrentDistrictNode);s.AdvanceClock(1);Assert.AreEqual(new[]{"community.intro","expo.invitation","tender.invitation"}[chapter-1],s.CurrentDistrictNode.Id);
+                    Assert.IsNull(s.CurrentDistrictNode);s.AdvanceClock(1);Assert.AreEqual(new[]{"community.intro","expo.invitation","capital.invitation"}[chapter-1],s.CurrentDistrictNode.Id);
                     Assert.AreEqual(1,popups);s.RefreshDistrictNarrative();Assert.AreEqual(1,popups);
                 }
             }

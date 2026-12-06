@@ -304,7 +304,7 @@ namespace PCShopSell.Game.UI
             WbHeading(right, GameSession.FirstChapterTrial ? "直供采购" : "品牌与合作");
             var list = WbScroll(right, "WorkbenchCooperationList");
             if (S.BrandManagementUnlocked)
-                WbLink(list, S.KolAmbassadorAccessBlocker == null ? "品牌 · 代言人 / 展会 / 竞标" : "品牌 · 展会 / 竞标",
+                WbLink(list, S.KolAmbassadorAccessBlocker == null ? "品牌 · 代言人 / 展会" : "品牌 · 展会",
                     OpenBrandOverview, "WorkbenchBrandBusiness");
             if (BusinessUnlocked)
             {

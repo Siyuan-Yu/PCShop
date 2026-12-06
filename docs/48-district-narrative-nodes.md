@@ -1,6 +1,6 @@
 # 成长主线与关键支线节点配置
 
-版本：2026-11-07.2。主线只保留16个现行节点，阶段门槛与操作流程见[当前主线规则](story-and-district-progression.md)。不存在旧活动/模型/试点备用链路。
+版本：2026-12-07.1。主线只保留 13 个现行节点，阶段门槛与操作流程见[当前主线规则](story-and-district-progression.md)。不存在旧活动/模型/试点备用链路。
 
 ## 主线节点
 
@@ -16,12 +16,9 @@
 | `expo.reception` | 让买家记住你 | `life_expo` |
 | `expo.delivery` | 展会散场以后 | `life_expo` |
 | `expo.review` | 展会之后的交付 | `life_expo` |
-| `tender.invitation` | 席位只有一个 | `agency_s_sports` |
-| `tender.prepare` | 摸清采购方与对手 | `agency_s_sports` |
-| `tender.trial` | 让试单替你说话 | `life_company` |
-| `tender.decision` | 挤进供应商名单 | `agency_s_sports` |
-| `tender.fulfilment` | 把席位坐稳 | `life_company` |
-| `tender.review` | 用交付赢得席位 | `agency_s_sports` |
+| `capital.invitation` | 云庭看的是持仓 | `agency_s_sports` |
+| `capital.holdings` | 握住四家公司 | `agency_s_sports` |
+| `capital.review` | 带着股东名册去云庭 | `agency_s_sports` |
 
 完整对白与推进规则分别维护在 `DistrictNarrativeCatalog.cs` 与 `GameSession.Districts.cs` / `GameSession.DistrictCommerce.cs`；游戏内叙事目录读取同一配置。
 

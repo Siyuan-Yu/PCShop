@@ -48,11 +48,11 @@ namespace PCShopSell.Game.UI
                 {
                     view = new AmusementRideCamera(venue, _ctrl.Cam, ride, seat, session,
                         activity.Participants.Select(person => person.PersonId).ToArray());
-                    if (!ring) AmusementPresentation = view;
+                    AmusementPresentation = view;
                     PCShopSell.Game.Runtime.SoundFx.Play(PCShopSell.Game.Runtime.Sfx.AmusementBell);
                 }
                 var viewport = Ui.Rect(w.Content, "RideViewport").Anchor(.023f, .112f, .977f, .91f);
-                if (ring) viewport.Fill();
+                if (ring) viewport.Anchor(.01f, .161f, .99f, .988f);
                 var stage = Ui.Rect(viewport, "RideCameraImage").Fill();
                 var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -62,7 +62,7 @@ namespace PCShopSell.Game.UI
                 raw.texture = view.Texture;
 
                 var footer = Ui.Panel(w.Content, "RideControls", Ui.Chrome).rectTransform.Anchor(.05f, .025f, .95f, .10f);
-                if (ring) footer.Anchor(.316f, .026f, .695f, .144f);
+                if (ring) footer.Anchor(.05f, .018f, .95f, .095f);
                 Action<float> step = ride == AmusementRide.RingToss
                     ? BuildRingTossControls(w, activity, stage, footer, view)
                     : BuildRideControls(w, activity, ride, footer, view);
@@ -192,88 +192,5 @@ namespace PCShopSell.Game.UI
             };
         }
 
-        private Action<float> BuildRingTossControls(Window w, CityActivity activity, RectTransform stage, RectTransform footer, AmusementRideCamera view)
-        {
-            var session = S;
-            float aim = 0, power = 0, meter = 0, flight = 1.3f, launchAim = 0, launchPower = 0;
-            bool hit = false;
-            var reticle = Ui.Label(stage, "◯", 37, TextAnchor.MiddleCenter, Ui.ChromeGold);
-            reticle.raycastTarget = false;
-            var card = SportScoreCard(w.Content, activity, "投圈摊");
-            var score = Ui.Label(card, "", 22);
-            score.rectTransform.Anchor(.045f, 0, .98f, .6f);
-            var help = Ui.FlatPanel(w.Content, "RingKeys", Ui.FlatWell).rectTransform.Anchor(.014f, .025f, .285f, .10f);
-            Ui.Label(help, "A / D 或左右键　移动落点", 18).rectTransform.Fill(7);
-            var status = Ui.Label(footer, "", 18, color: Ui.ChromeInk);
-            status.rectTransform.Anchor(.035f, .53f, .55f, .94f);
-            var bar = Ui.Panel(footer, "ThrowPower", Ui.ChromeButton).rectTransform.Anchor(.035f, .26f, .56f, .41f);
-            var fill = Ui.Panel(bar, "ThrowPowerFill", Ui.ChromeGold).rectTransform;
-            var throwers = new[] { "你" }.Concat(activity.Participants.Select(p => session.CityPerson(p.PersonId)?.Name ?? "同行者")).ToArray();
-            var button = Ui.Button(footer, "空格 / 点击投圈", Throw, 18, Ui.ButtonHot);
-            var buttonLabel = button.GetComponentInChildren<Text>();
-            button.GetComponent<RectTransform>().Anchor(.59f, .17f, .976f, .83f);
-
-            void Throw()
-            {
-                if (flight < 1.3f || _windows.LastOrDefault() != w) return;
-                if (GameSession.RingThrows(activity) % throwers.Length == 0)
-                {
-                    if (session.ThrowParkRing(activity.Id, aim, power) is not bool result) return;
-                    launchAim = aim;
-                    launchPower = power;
-                    hit = result;
-                }
-                else
-                {
-                    var result = session.ThrowCompanionParkRing(activity.Id);
-                    if (!result.HasValue) return;
-                    launchAim = (float)result.Value.Aim;
-                    launchPower = (float)result.Value.Power;
-                    hit = result.Value.Hit;
-                }
-                flight = 0;
-            }
-
-            return dt =>
-            {
-                view.Render(0);
-                int used = GameSession.RingThrows(activity);
-                int turn = used % throwers.Length;
-                flight = Mathf.Min(1.3f, flight + dt);
-                if (used == GameSession.RingsPerRound && flight >= 1.3f)
-                {
-                    if (!FinishActivityBeforeShowingSettlement(activity.Id, () => session.FinishManualCityActivity(activity.Id))) return;
-                    var frame = CopySportFrame(view.Texture);
-                    w.Close();
-                    ShowSportReceipt(session, activity, frame, $"命中 {GameSession.RingHits(activity)} / {used}", "");
-                    return;
-                }
-                if (flight >= 1.3f)
-                {
-                    if (turn == 0)
-                    {
-                        aim = Mathf.Clamp(aim + DirectionalInput.Horizontal * dt * 1.25f, -.87f, .87f);
-                        meter += dt;
-                        power = Mathf.PingPong(meter * .85f, 1);
-                    }
-                    if (Input.GetKeyDown(KeyCode.Space)) Throw();
-                }
-                bool throwing = flight < 1.3f;
-                float t = Mathf.Clamp01(flight / .58f);
-                Vector2 end = view.RingViewport(throwing ? launchAim : aim, throwing ? launchPower : .6f);
-                Vector2 target = throwing ? Vector2.Lerp(new Vector2(.5f, .14f), end, t) + Vector2.up * (.23f * Mathf.Sin(t * Mathf.PI)) : end;
-                reticle.rectTransform.Anchor(target.x, target.y, target.x, target.y, -24, -24, -24, -24);
-                reticle.color = throwing && t >= 1 ? (hit ? Ui.ChromeGood : Ui.ChromeWarn) : Ui.ChromeGold;
-                fill.Anchor(0, 0, power, 1);
-                int circle = Mathf.Clamp(used + (throwing ? 0 : 1), 1, GameSession.RingsPerRound);
-                score.text = $"第 {circle} 圈 / {GameSession.RingsPerRound}　{(throwing ? "已中 " + GameSession.RingHits(activity) : "轮到" + throwers[turn])}";
-                status.text = throwing ? t < 1 ? "圈在空中…" : hit ? "套中了！" : "这圈没套中。"
-                    : turn == 0 ? $"力度　{power:P0}" : "同行者准备中";
-                reticle.enabled = throwing || turn == 0;
-                bar.gameObject.SetActive(!throwing && turn == 0);
-                buttonLabel.text = turn == 0 ? "空格 / 点击投圈" : $"让{throwers[turn]}投";
-                button.interactable = !throwing;
-            };
-        }
     }
 }

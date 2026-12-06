@@ -50,7 +50,7 @@ namespace PCShopSell.Game.UI
                         : "现场：推进到开幕，进入会展中心报到，连续4天，每天处理3个现场环节。", 18);
                     Ui.Size(Ui.Button(body, "打开品牌展会（摊位 / KOL / 现场 / 订单）", () =>
                     {
-                        w.Close(); _brandTab = BrandExpoTab; _brandId = "acceptance-expo"; _brandShop = S.MainShop.Place.Id;
+                        w.Close(); _brandTab = BrandExpoTab; _brandId = "acceptance-expo";
                         OpenBrandBusiness();
                     }, 18, Ui.ButtonHot), -1, 46).name = "OpenAcceptanceBrandExpo";
                     string blocker = S.DebugExpoOpeningBlocker;

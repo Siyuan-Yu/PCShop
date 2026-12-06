@@ -14,7 +14,7 @@ namespace PCShopSell.Tests
     {
         [TestCase("community.meeting",1)] [TestCase("community.clue",1)] [TestCase("community.trial",1)]
         [TestCase("expo.invitation",2)] [TestCase("expo.review",2)]
-        [TestCase("tender.invitation",3)] [TestCase("tender.review",3)]
+        [TestCase("capital.invitation",3)] [TestCase("capital.review",3)]
         public void QuestTrackerCannotPerformInPersonActions(string node,int chapter)
         {
             using(var s=DistrictProgressionTests.Make())

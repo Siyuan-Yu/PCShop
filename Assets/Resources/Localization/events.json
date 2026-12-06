@@ -1,6 +1,138 @@
 {
   "entries": [
     {
+      "key": "event.life.start_disinfection",
+      "zh": "开始消毒",
+      "en": "Start disinfecting",
+      "ja": "消毒を始める",
+      "ko": "소독 시작",
+      "es": "Empezar a desinfectar",
+      "ptBR": "Começar a desinfetar",
+      "fr": "Commencer la désinfection",
+      "zhTW": "開始消毒"
+    },
+    {
+      "key": "event.life.pause_disinfection",
+      "zh": "暂停消毒",
+      "en": "Pause disinfection",
+      "ja": "消毒を中断する",
+      "ko": "소독 일시 정지",
+      "es": "Pausar la desinfección",
+      "ptBR": "Pausar a desinfecção",
+      "fr": "Mettre la désinfection en pause",
+      "zhTW": "暫停消毒"
+    },
+    {
+      "key": "event.life.start_rest",
+      "zh": "开始休息",
+      "en": "Start resting",
+      "ja": "休み始める",
+      "ko": "휴식 시작",
+      "es": "Empezar a descansar",
+      "ptBR": "Começar a descansar",
+      "fr": "Commencer à se reposer",
+      "zhTW": "開始休息"
+    },
+    {
+      "key": "event.life.donate",
+      "zh": "登记捐款",
+      "en": "Register donation",
+      "ja": "寄付を登録する",
+      "ko": "기부 등록",
+      "es": "Registrar donación",
+      "ptBR": "Registrar doação",
+      "fr": "Enregistrer le don",
+      "zhTW": "登記捐款"
+    },
+    {
+      "key": "event.life.disinfection_effect",
+      "zh": "完成后防护持续7天。",
+      "en": "Protection lasts 7 days once complete.",
+      "ja": "完了すると7日間の予防効果がある。",
+      "ko": "완료 후 7일 동안 보호됩니다.",
+      "es": "Al terminar, la protección dura 7 días.",
+      "ptBR": "Ao concluir, a proteção dura 7 dias.",
+      "fr": "La protection dure 7 jours après la désinfection.",
+      "zhTW": "完成後防護持續7天。"
+    },
+    {
+      "key": "event.life.book_arrival",
+      "zh": "图书角将在标注时间补充图书。",
+      "en": "The reading corner will restock at the listed time.",
+      "ja": "表示された時刻に図書コーナーに本が補充される。",
+      "ko": "표시된 시간에 도서 코너에 책이 보충됩니다.",
+      "es": "El rincón de lectura repondrá libros a la hora indicada.",
+      "ptBR": "O canto de leitura repõe os livros no horário indicado.",
+      "fr": "L’espace lecture sera réapprovisionné à l’heure indiquée.",
+      "zhTW": "圖書角將在標註時間補充圖書。"
+    },
+    {
+      "key": "event.life.reading_progress",
+      "zh": "请在任务中查看当前阅读进度。",
+      "en": "Check your reading progress in Tasks.",
+      "ja": "タスクで読書の進捗を確認できる。",
+      "ko": "과제에서 독서 진행 상황을 확인하세요.",
+      "es": "Consulta tu progreso de lectura en Tareas.",
+      "ptBR": "Confira o progresso da leitura em Tarefas.",
+      "fr": "Consultez votre progression de lecture dans Tâches.",
+      "zhTW": "請在任務中查看目前閱讀進度。"
+    },
+    {
+      "key": "event.life.dog_interact",
+      "zh": "小狗 · 按 F 查看",
+      "en": "Dog · Press F",
+      "ja": "小犬 · Fキー",
+      "ko": "강아지 · F 키",
+      "es": "Perro · Pulsa F",
+      "ptBR": "Cachorro · Pressione F",
+      "fr": "Chien · Appuyez sur F",
+      "zhTW": "小狗 · 按 F 查看"
+    },
+    {
+      "key": "event.life.flu",
+      "zh": "流感症状",
+      "en": "Flu symptoms",
+      "ja": "インフルエンザ症状",
+      "ko": "독감 증상",
+      "es": "Síntomas de gripe",
+      "ptBR": "Sintomas de gripe",
+      "fr": "Symptômes grippaux",
+      "zhTW": "流感症狀"
+    },
+    {
+      "key": "event.life.no_sale_items",
+      "zh": "请带上可寄售的闲置物品。",
+      "en": "Bring unused items to put up for sale.",
+      "ja": "委託販売に出す不要品を持ってきてください。",
+      "ko": "위탁 판매할 물건을 가져오세요.",
+      "es": "Trae artículos que ya no uses para vender.",
+      "ptBR": "Traga itens que não usa mais para vender.",
+      "fr": "Apportez des objets dont vous ne vous servez plus pour les mettre en vente.",
+      "zhTW": "請帶上可寄售的閒置物品。"
+    },
+    {
+      "key": "event.life.view_festival",
+      "zh": "查看花灯会",
+      "en": "View lantern festival",
+      "ja": "灯籠祭りを見る",
+      "ko": "등불 축제 보기",
+      "es": "Ver el festival de faroles",
+      "ptBR": "Ver festival de lanternas",
+      "fr": "Voir la fête des lanternes",
+      "zhTW": "查看花燈會"
+    },
+    {
+      "key": "event.life.blood_sign",
+      "zh": "献血登记",
+      "en": "Blood donation registration",
+      "ja": "献血受付",
+      "ko": "헌혈 접수",
+      "es": "Registro de donantes",
+      "ptBR": "Cadastro de doadores",
+      "fr": "Inscription au don du sang",
+      "zhTW": "獻血登記"
+    },
+    {
       "key": "event.shop_promotion.discount.result",
       "zh": "{0}已打九折，持续到 {1}。",
       "en": "{0} is now 10% off until {1}.",
@@ -1212,14 +1344,14 @@
     },
     {
       "key": "event.flu.disinfect.result",
-      "zh": "到店从社区生活待办开始，完成后防护持续7天。",
-      "en": "At the store, start from the Community Life task list. Protection lasts seven days after you finish.",
-      "ja": "店舗に着いたら生活タスクから開始してください。完了後、予防効果が7日間続きます。",
-      "ko": "매장에 도착하면 지역 생활 할 일에서 시작하세요. 끝낸 뒤 예방 효과가 7일간 지속됩니다.",
-      "es": "Una vez en la tienda, empieza desde las tareas de vida en el barrio. La protección dura 7 días tras terminar.",
-      "ptBR": "Na loja, inicie pela lista de tarefas da comunidade. A proteção dura 7 dias depois de concluir.",
-      "fr": "Une fois au magasin, lancez la désinfection depuis les tâches de la vie de quartier. La protection dure 7 jours après l’intervention.",
-      "zhTW": "到店後從社區生活待辦開始，完成後防護可持續 7 天。"
+      "zh": "可从任务前往门店，到场后开始消毒，完成后防护持续7天。",
+      "en": "Go to the shop from Tasks. Start disinfecting on site for seven days of protection.",
+      "ja": "タスクから店舗へ向かい、現地で消毒を始める。消毒後は7日間予防効果が続く。",
+      "ko": "과제에서 매장으로 이동하세요. 현장에서 소독을 마치면 7일간 보호됩니다.",
+      "es": "Ve a la tienda desde Tareas. La desinfección en el local protege durante siete días.",
+      "ptBR": "Vá até a loja pelas Tarefas. A desinfecção feita no local protege por sete dias.",
+      "fr": "Rendez-vous à la boutique depuis Tâches. La désinfection sur place protège pendant sept jours.",
+      "zhTW": "可從任務前往門店，到場後開始消毒，完成後防護持續7天。"
     },
     {
       "key": "event.flu.rest",
@@ -2092,14 +2224,14 @@
     },
     {
       "key": "event.title.enterprise_golf",
-      "zh": "企业采购的高尔夫局",
-      "en": "A round with the corporate buyer",
-      "ja": "企業の仕入れ担当とゴルフ",
-      "ko": "기업 구매 담당자와 골프",
-      "es": "Una partida de golf con el responsable de compras",
-      "ptBR": "Uma partida de golfe com o comprador da empresa",
-      "fr": "Une partie de golf avec le responsable des achats",
-      "zhTW": "企業採購的高爾夫邀約"
+      "zh": "企业联络的高尔夫局",
+      "en": "A business networking round of golf",
+      "ja": "ゴルフで企業交流",
+      "ko": "골프로 쌓는 기업 인맥",
+      "es": "Una partida de golf para hacer contactos",
+      "ptBR": "Golfe para fazer contatos empresariais",
+      "fr": "Une partie de golf pour nouer des contacts",
+      "zhTW": "企業聯絡的高爾夫局"
     },
     {
       "key": "event.title.weekend_fishing",
@@ -8912,14 +9044,14 @@
     },
     {
       "key": "event.community_books.task",
-      "zh": "已记入社区生活待办，到场登记时才付款。",
-      "en": "Added to your community tasks. Pay when you register in person.",
-      "ja": "地域のやることに追加しました。支払いは現地での手続き時です。",
-      "ko": "동네 생활 할 일에 추가했습니다. 현장에서 등록할 때 결제합니다.",
-      "es": "Añadido a las tareas del barrio. Pagarás cuando te registres allí.",
-      "ptBR": "Adicionado às tarefas do bairro. Pague quando se cadastrar no local.",
-      "fr": "Ajouté aux tâches du quartier. Le paiement se fait à l’inscription sur place.",
-      "zhTW": "已加入社區生活待辦，到場登記時才付款。"
+      "zh": "到桥东服务站后，从任务中登记捐款，登记时付款。",
+      "en": "Go to the Qiaodong Service Center and register the donation through Tasks. Pay when you register.",
+      "ja": "橋東サービスセンターに着いたら、タスクから寄付を登録する。支払いは登録時。",
+      "ko": "차오둥 서비스 센터에 도착한 뒤 과제에서 기부를 등록하고 결제하세요.",
+      "es": "Ve al centro de servicios de Qiaodong y registra la donación desde Tareas. Pagarás al registrarla.",
+      "ptBR": "Vá ao centro de serviços de Qiaodong e registre a doação em Tarefas. O pagamento é feito no registro.",
+      "fr": "Au centre de services de Qiaodong, enregistrez votre don depuis Tâches. Le paiement se fait à l’inscription.",
+      "zhTW": "到橋東服務站後，從任務中登記捐款，登記時付款。"
     },
     {
       "key": "event.community_books.skip",
@@ -8956,14 +9088,14 @@
     },
     {
       "key": "event.community_dog.located",
-      "zh": "狗的位置已记入社区生活待办，收养后需要实际喂食和遛狗。",
-      "en": "The dog’s location is in your community tasks. If you adopt it, you’ll need to feed and walk it.",
-      "ja": "犬の居場所を地域のやることに記録しました。引き取ったら食事と散歩の世話が必要です。",
-      "ko": "개의 위치를 동네 생활 할 일에 기록했습니다. 입양하면 먹이를 주고 산책을 시켜야 합니다.",
-      "es": "La ubicación está en las tareas del barrio. Si lo adoptas, tendrás que darle de comer y sacarlo a pasear.",
-      "ptBR": "O local do cachorro está nas tarefas do bairro. Se adotar, você vai precisar dar comida e levar para passear.",
-      "fr": "L’emplacement du chien figure dans vos tâches du quartier. Si vous l’adoptez, il faudra le nourrir et le promener.",
-      "zhTW": "狗的位置已加入社區生活待辦。收養後要實際餵食和遛狗。"
+      "zh": "可从任务查看小狗的位置。收养后需要喂食和遛狗。",
+      "en": "Find the dog in Tasks. If you adopt it, you’ll need to feed and walk it.",
+      "ja": "タスクで犬の居場所を確認できる。引き取ったら食事と散歩の世話が必要だ。",
+      "ko": "과제에서 강아지 위치를 확인할 수 있습니다. 입양하면 먹이를 주고 산책을 해야 합니다.",
+      "es": "Consulta la ubicación del perro en Tareas. Si lo adoptas, tendrás que alimentarlo y sacarlo a pasear.",
+      "ptBR": "Veja onde está o cachorro em Tarefas. Se adotá-lo, você terá de alimentá-lo e passear com ele.",
+      "fr": "Retrouvez l’emplacement du chien dans Tâches. Si vous l’adoptez, il faudra le nourrir et le promener.",
+      "zhTW": "可從任務查看小狗的位置。收養後需要餵食和遛狗。"
     },
     {
       "key": "event.community_dog.rescue",
@@ -9836,14 +9968,14 @@
     },
     {
       "key": "advanced.blood.skip_done",
-      "zh": "没有扣属性，可在社区生活里查看献血车。",
-      "en": "Your stats stay the same. You can find the bloodmobile under Community Life.",
-      "ja": "ステータスは変わらない。献血車の案内は「地域の暮らし」で確認できる。",
-      "ko": "능력치는 그대로다. 헌혈차 정보는 지역 생활에서 확인할 수 있다.",
-      "es": "Tus atributos se mantienen. Encontrarás la unidad móvil en Vida comunitaria.",
-      "ptBR": "Seus atributos continuam iguais. Consulte a unidade móvel em Vida Comunitária.",
-      "fr": "Vos caractéristiques restent stables. Retrouvez le camion dans Vie de quartier.",
-      "zhTW": "數值沒有變動。可以到「社區生活」查看捐血車資訊。"
+      "zh": "可从任务查看献血车的位置和开放时间。",
+      "en": "Check Tasks for the bloodmobile’s location and hours.",
+      "ja": "献血車の場所と受付時間はタスクで確認できる。",
+      "ko": "과제에서 헌혈차 위치와 운영 시간을 확인할 수 있습니다.",
+      "es": "Consulta la ubicación y el horario de la unidad móvil en Tareas.",
+      "ptBR": "Consulte o local e o horário da unidade móvel em Tarefas.",
+      "fr": "Consultez Tâches pour connaître le lieu et les horaires du camion de don du sang.",
+      "zhTW": "可從任務查看捐血車的位置和開放時間。"
     },
     {
       "key": "advanced.lantern.body",
@@ -9858,14 +9990,14 @@
     },
     {
       "key": "advanced.lantern.go_done",
-      "zh": "花灯会已记入社区生活，现场选择玩法。",
-      "en": "The festival is listed under Community Life. Choose what to do when you get there.",
-      "ja": "灯籠祭りを「地域の暮らし」に追加した。何をするかは会場で選べる。",
-      "ko": "지역 생활에 등불 축제를 기록했다. 즐길 거리는 현장에서 고르면 된다.",
-      "es": "El festival ya figura en Vida comunitaria. Al llegar podrás elegir qué hacer.",
-      "ptBR": "A festa já aparece em Vida Comunitária. Escolha o que fazer quando chegar.",
-      "fr": "La fête figure maintenant dans Vie de quartier. Vous pourrez choisir une activité sur place.",
-      "zhTW": "花燈會已加入「社區生活」，到現場再選活動。"
+      "zh": "可从任务前往花灯会，到场后选择玩法。",
+      "en": "Go to the lantern festival from Tasks, then choose an activity there.",
+      "ja": "タスクから灯籠祭りへ向かい、会場で何をするか選べる。",
+      "ko": "과제에서 등불 축제로 이동한 뒤 현장에서 즐길 거리를 선택하세요.",
+      "es": "Ve al festival de faroles desde Tareas y elige una actividad al llegar.",
+      "ptBR": "Vá ao festival de lanternas por Tarefas e escolha uma atividade ao chegar.",
+      "fr": "Rendez-vous à la fête des lanternes depuis Tâches et choisissez une activité sur place.",
+      "zhTW": "可從任務前往花燈會，到場後選擇玩法。"
     },
     {
       "key": "advanced.lantern.invite",
@@ -9880,14 +10012,14 @@
     },
     {
       "key": "advanced.lantern.invite_done",
-      "zh": "在花灯会页选择具体熟人和可用时段，不会默认增加房东关系。",
-      "en": "Choose someone you know and an available time on the festival page. Making plans has no effect on your relationship with your landlord.",
-      "ja": "祭りのページで誘う相手と空いている時間を選ぶ。予定を立てるだけでは大家との仲は変わらない。",
-      "ko": "축제 페이지에서 같이 갈 사람과 가능한 시간을 고른다. 약속을 잡는 것만으로 집주인과의 관계가 바뀌지는 않는다.",
-      "es": "En la página del festival, elige a alguien que conozcas y una hora disponible. Al hacer planes, la relación con quien te alquila la vivienda se mantiene igual.",
-      "ptBR": "Na página da festa, escolha alguém que conhece e um horário livre. Marcar o encontro não afeta sua relação com quem aluga o imóvel para você.",
-      "fr": "Sur la page de la fête, choisissez une personne que vous connaissez et un créneau libre. Prendre rendez-vous ne change pas vos rapports avec votre propriétaire.",
-      "zhTW": "在花燈會頁面選擇要約的人和有空的時段。安排行程不會影響與房東的關係。"
+      "zh": "在花灯会页选择熟人发出邀约。",
+      "en": "Choose someone you know on the lantern festival page to invite them.",
+      "ja": "灯籠祭りのページで知り合いを選んで誘おう。",
+      "ko": "등불 축제 페이지에서 아는 사람을 골라 초대하세요.",
+      "es": "Elige a alguien que conozcas en la página del festival de faroles para invitarlo.",
+      "ptBR": "Escolha alguém que você conhece na página do festival de lanternas para convidar.",
+      "fr": "Sélectionnez une connaissance sur la page de la fête des lanternes pour l’inviter.",
+      "zhTW": "在花燈會頁選擇熟人發出邀約。"
     },
     {
       "key": "edge.tuning.body",
@@ -11101,14 +11233,14 @@
     },
     {
       "key": "edge.child.ask_done",
-      "zh": "位置已记入社区生活，到孩子身边再询问。",
-      "en": "The location is listed under Community Life. Go over to the child before asking what happened.",
-      "ja": "場所を「地域の暮らし」に追加した。子どものそばまで行って話を聞こう。",
-      "ko": "지역 생활에 위치를 기록했다. 아이 곁에 가서 무슨 일이 있었는지 물어보자.",
-      "es": "El lugar figura en Vida comunitaria. Acércate al niño para preguntarle qué ha pasado.",
-      "ptBR": "O local está em Vida Comunitária. Vá até a criança para perguntar o que aconteceu.",
-      "fr": "Le lieu figure dans Vie de quartier. Allez voir l’enfant pour lui demander ce qui s’est passé.",
-      "zhTW": "位置已加入「社區生活」。到孩子身邊再問問情況。"
+      "zh": "可从任务前往集市，到孩子身边再询问。",
+      "en": "Go to the market from Tasks, then speak to the child in person.",
+      "ja": "タスクから市場へ向かい、子どものそばで話を聞こう。",
+      "ko": "과제에서 시장으로 이동한 뒤 아이에게 직접 물어보세요.",
+      "es": "Ve al mercado desde Tareas y habla con el niño en persona.",
+      "ptBR": "Vá ao mercado por Tarefas e fale com a criança pessoalmente.",
+      "fr": "Rendez-vous au marché depuis Tâches, puis parlez à l’enfant sur place.",
+      "zhTW": "可從任務前往集市，到孩子身邊再詢問。"
     },
     {
       "key": "edge.child.help",
@@ -11189,14 +11321,14 @@
     },
     {
       "key": "edge.leak.bucket_done",
-      "zh": "到漏水的门店，从社区生活选择放桶，实际操作5分钟。",
-      "en": "Go to the shop with the leak and choose Place Bucket under Community Life. It takes five minutes.",
-      "ja": "雨漏りしている店に行き、「地域の暮らし」からバケツを置く。作業は5分かかる。",
-      "ko": "빗물이 새는 매장에 가서 지역 생활 메뉴의 양동이 놓기를 선택하자. 5분 걸린다.",
-      "es": "Ve a la tienda con la gotera y elige «Poner un cubo» en Vida comunitaria. Tardarás cinco minutos.",
-      "ptBR": "Vá à loja com a goteira e escolha Colocar balde em Vida Comunitária. Leva cinco minutos.",
-      "fr": "Rendez-vous à la boutique concernée et choisissez « Placer un seau » dans Vie de quartier. Cela prend cinq minutes.",
-      "zhTW": "到漏水的門店，從「社區生活」選擇放水桶。操作需要 5 分鐘。"
+      "zh": "到漏水的门店，在店铺面板打开漏水维修。放桶需要5分钟。",
+      "en": "Go to the affected shop and open Leak Repair in the shop panel. Placing the bucket takes five minutes.",
+      "ja": "雨漏りしている店に行き、店舗パネルで「雨漏り修理」を開く。バケツの設置には5分かかる。",
+      "ko": "빗물이 새는 매장에 가서 매장 패널에서 누수 수리를 여세요. 양동이를 놓는 데 5분 걸립니다.",
+      "es": "Ve a la tienda con la gotera y abre Reparación de goteras en el panel de la tienda. Poner un cubo lleva cinco minutos.",
+      "ptBR": "Vá à loja com a goteira e abra Reparo da goteira no painel da loja. Colocar o balde leva cinco minutos.",
+      "fr": "Rendez-vous dans la boutique concernée et ouvrez Réparation de fuite dans son panneau. Placer le seau prend cinq minutes.",
+      "zhTW": "到漏水的門店，在店鋪面板開啟漏水維修。放桶需要5分鐘。"
     },
     {
       "key": "edge.leak.defer_done",
@@ -14248,7 +14380,7 @@
     {
       "key": "tasting.tofu.tasted",
       "zh": "外壳很脆，内里还嫩。豆腐吸了不少油，吃完嘴里有些腻。",
-      "en": "Crisp on the outside, tender inside. The tofu took up quite a bit of oil, leaving a greasy finish.",
+      "en": "Crisp on the outside, soft inside. The tofu took up quite a bit of oil, leaving a greasy finish.",
       "ja": "外はカリッと、中はやわらかい。油をよく吸っていて、食べたあと少し重たい。",
       "ko": "겉은 바삭하고 속은 부드럽다. 기름을 꽤 먹어서 먹고 나면 좀 느끼하다.",
       "es": "Crujiente por fuera y tierno por dentro. El tofu ha chupado bastante aceite y deja la boca algo grasa.",
@@ -14259,7 +14391,7 @@
     {
       "key": "tasting.tofu.a",
       "zh": "外脆里嫩，我喜欢",
-      "en": "Crisp outside, tender inside. I like it.",
+      "en": "Crisp outside, soft inside. I like it.",
       "ja": "外はカリッ、中はふわっと。好き。",
       "ko": "겉은 바삭하고 속은 부드러워서 좋아요.",
       "es": "Crujiente por fuera y tierno por dentro. Me gusta.",

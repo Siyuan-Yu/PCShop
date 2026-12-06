@@ -26,9 +26,8 @@ namespace PCShopSell.EditorTools
             s.SignKolAmbassador("life_designer", 90, 1, remote: true);
             s.AssignKolBrand(s.ActiveKolAmbassador("life_designer").Id, "demo");
             s.RegisterBrandExpo("demo",shop.Place.Id,ClothingProducts.All.First().Id,"design");
-            s.EnterBrandTender("demo",shop.Place.Id,ClothingProducts.All.First().Id);
             foreach(var canvas in _game.Ui.Canvases){canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=_game.Cam;canvas.planeDistance=1;}
-            for(int tab=0;tab<4;tab++)
+            for(int tab=0;tab<3;tab++)
             {
                 _game.Ui.CloseAllWindows();typeof(GameUi).GetField("_brandTab",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(_game.Ui,tab);
                 _game.Ui.OpenBrandBusiness();Frame(0);_game.SnapCamera();Shot("brand-"+tab,1600,900);

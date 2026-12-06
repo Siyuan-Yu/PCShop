@@ -1,5 +1,7 @@
 # 后两章主线接入品牌经营（2026-11-04）
 
+> 竞标部分已于 2026-12-06 取消，见[云庭解锁主线改版方案](art-direction/云庭解锁主线-改版方案.md)。
+
 > 历史交付记录。当前唯一主线路线、季度展会规则及验收入口以[当前主线规则](story-and-district-progression.md)为准；本页早期费用、样品数与旧流程不再适用。
 
 ## 第二章：社区 → 公园
@@ -42,6 +44,6 @@
 - 主线、品牌经营、剧情内容联合回归68项通过，见 [回归结果](validation/58-district-commerce-results.xml)。
 - 最终主线专项7项全部通过，覆盖完整展会／竞标通关、品牌隔离、保存读取、旧主线迁移、竞标失败保留进度；见 [专项结果](validation/58-district-commerce-final.xml)。
 - Unity实际运行截图检查完成，图形流程错误数0，见 [运行记录](validation/58-district-commerce-graphics.txt)。截图采用验收存档，不修改玩家存档。
-- [展会主线](previews/district-commerce/expo-progress.png)、[竞标调查](previews/district-commerce/tender-investigation.png)、[三期履约](previews/district-commerce/tender-contract.png)。
+- [展会主线](previews/district-commerce/expo-progress.png)、[竞标调查](https://github.com/Siyuan-Yu/PCShop/blob/1f16dffe/docs/previews/district-commerce/tender-investigation.png)、[三期履约](https://github.com/Siyuan-Yu/PCShop/blob/1f16dffe/docs/previews/district-commerce/tender-contract.png)。
 
 未打包Windows版本。

@@ -61,13 +61,14 @@ namespace PCShopSell.Tests
         {
             var plan=DistrictNarrativeCatalog.CreatePlan();
             Assert.AreEqual(3,plan.Length);
-            CollectionAssert.AreEqual(new[]{"community_entry","brand_exhibition","enterprise_tender"},plan.Select(c=>c.Modules.Single()));
-            Assert.AreEqual(16,DistrictNarrativeCatalog.Nodes.Count);
+            CollectionAssert.AreEqual(new[]{"community_entry","brand_exhibition","capital_stake"},plan.Select(c=>c.Modules.Single()));
+            Assert.AreEqual(13,DistrictNarrativeCatalog.Nodes.Count);
             Assert.AreEqual(5,DistrictNarrativeCatalog.Nodes.Count(n=>n.Module=="community_entry"));
             Assert.AreEqual(5,DistrictNarrativeCatalog.Nodes.Count(n=>n.Module=="brand_exhibition"));
-            Assert.AreEqual(6,DistrictNarrativeCatalog.Nodes.Count(n=>n.Module=="enterprise_tender"));
+            Assert.AreEqual(3,DistrictNarrativeCatalog.Nodes.Count(n=>n.Module=="capital_stake"));
             Assert.True(plan[1].Gates.Any(g=>g.Fact==NarrativeFact.OwnBrandFormed));
             Assert.AreEqual(NarrativeFact.ClosedSectorMonthlyRevenue,plan[2].Gates.Single().Fact);
+            Assert.AreEqual(NarrativeFact.StakeholdingCompanies, plan[2].CompletionGates.Single().Fact);
         }
         [Test] public void NewPeopleHaveRealSessionsAndAuthoredStoriesSurviveSaveLoad()
         {

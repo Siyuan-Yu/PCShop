@@ -27,7 +27,7 @@ namespace PCShopSell.EditorTools
             void Resolve(string id,int choice=0){s.RaiseEvent(id);if(s.PendingEvent==null)throw new InvalidOperationException(id+" unavailable");s.ResolveEvent(choice);_game.Ui.CloseAllWindows();}
             void Start(string kind){var task=s.LifeTasks.Single(t=>t.Kind==kind);if(!s.StartLifeTask(task.Id))throw new InvalidOperationException(kind+" cannot start");}
             Clock(42*1440L+660);Here(GameSession.LifeServicePlace);Resolve("life_blood_donation");Frame(0);Shot("121-blood-van-and-nurse");Start("blood-check");s.AdvanceClock(25);
-            if(s.BloodDonation.Stage!="observing")throw new InvalidOperationException("Blood process skipped stages");_game.Ui.OpenNeighborhoodPanel(0);Shot("121-real-observation");_game.Ui.CloseAllWindows();s.AdvanceClock(15);
+            if(s.BloodDonation.Stage!="observing")throw new InvalidOperationException("Blood process skipped stages");OpenLifeVenueEntry("献血车");Shot("121-real-observation");_game.Ui.CloseAllWindows();s.AdvanceClock(15);
             if(s.Backpack.GiftCount(NeighborhoodGoods.Nutrition.Id)!=1)throw new InvalidOperationException("No actual nutrition pack");
             var p=s.CityPersonState("life_ning");p.Route=null;p.ActivityId=null;p.VisitId=null;p.LocationPlaceId="life_restaurant";p.Task=CityPersonTask.Leisure;
             Here(GameSession.LifeFairPlace);Resolve("life_lost_child");Frame(0);if(GameObject.Find("CommunityLostChild")==null)throw new InvalidOperationException("Child model missing");Shot("122-visible-child");
@@ -41,7 +41,7 @@ namespace PCShopSell.EditorTools
             Clock(s.Clock.Today.AddDays(1).TotalDays*1440L+1080);Here(GameSession.LifeServicePlace);Resolve("life_festival_lantern");
             if(!s.BeginLanternCraft(1,1))throw new InvalidOperationException("Lantern unavailable");Start("lantern-craft");s.AdvanceClock(10);
             if(!s.HangFestivalLantern(NeighborhoodGoods.Lanterns[4].Id,1))throw new InvalidOperationException("Real lantern did not hang");Frame(0);Shot("124-player-hung-lantern");
-            if(!s.BeginFestivalRiddle(0))throw new InvalidOperationException("Riddle unavailable");Start("lantern-riddle");s.AdvanceClock(5);_game.Ui.OpenNeighborhoodPanel(3);Shot("124-real-riddle-options");_game.Ui.CloseAllWindows();
+            if(!s.BeginFestivalRiddle(0))throw new InvalidOperationException("Riddle unavailable");Start("lantern-riddle");s.AdvanceClock(5);OpenLifeVenueEntry("花灯会");Shot("124-real-riddle-options");_game.Ui.CloseAllWindows();
             if(!s.AnswerFestivalRiddle(0))throw new InvalidOperationException("Riddle answer failed");
             File.WriteAllText(Path.Combine(_outDir,"runtime-results.txt"),"Production GameController/UI: visible blood van and nurse, ten-minute check, fifteen-minute donation, fifteen-minute observation and one real nutrition pack; visible child, actual clue, escort and physical parent reunion; deterministic actual rainy period, real bucket, routed worker arrival and sixty-minute repair; paid craft, real backpack lantern consumed at hanging slot and timed riddle answer. District opening, available parent location and existing shop hours are acceptance fixtures.\n");
             Log("Neighborhood 121-124 real scene and interaction acceptance passed.");

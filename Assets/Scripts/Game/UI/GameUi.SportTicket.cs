@@ -38,15 +38,18 @@ namespace PCShopSell.Game.UI
             bool ring = GameSession.RideAt(activity) == AmusementRide.RingToss;
             var place = session.City.GetPlace(activity.VenueId);
             CloseActivityVenueMenu(activity);
-            OpenWindow(ring ? "投圈结算" : "练习结算", 565, 435, w =>
+            OpenWindow(ring ? "投圈结束" : "练习结算", 565, 435, w =>
             {
                 SportBackdrop(w, frame);
                 DockSportPanel(w, 565, ring ? 380 : 365);
                 Line(w.Content, place.Name + " · " + session.CityActivityService(activity).Name, 19, Ui.Dim);
-                Line(w.Content, headline, 32);
                 if (ring && !string.IsNullOrWhiteSpace(activity.EventSettlementNote))
                     Para(w.Content, activity.EventSettlementNote.Trim(), 18, Ui.Good);
-                else Line(w.Content, tally, 20);
+                else
+                {
+                    Line(w.Content, headline, 32);
+                    if (!string.IsNullOrEmpty(tally)) Line(w.Content, tally, 20);
+                }
                 Line(w.Content, $"计入 {Math.Max(0, activity.ActualEnd - activity.ActualStart)} 游戏分钟", 19);
                 Line(w.Content, "本次实付  " + PCShopSell.Core.Common.Money.FromCents(activity.EntryCostCents), 18, Ui.Dim);
                 var buttons = Ui.Row(w.Content, 54, 8);
@@ -56,17 +59,18 @@ namespace PCShopSell.Game.UI
                     OpenCityActivitySettlement(activity.Id);
                 }, 18), 140, 50);
                 bool storyContinues = session.PendingCommunityActivityClue(activity.Id) >= 0;
-                if (!storyContinues && HasActivityFarewell(activity))
+                bool canSayGoodbye = !storyContinues && HasActivityFarewell(activity);
+                if (canSayGoodbye)
                     Ui.FitButtonWidth(Ui.Button(buttons, GameText.Translate("和同行者道别"), () =>
                     {
                         w.Close();
                         OpenActivityFarewell(activity);
-                    }, 18), 50);
+                    }, 18, Ui.ButtonHot), 50);
                 Ui.Size(Ui.Button(buttons, GameText.Translate(storyContinues ? "询问线索" : "继续游戏"), () =>
                 {
                     w.Close();
                     if (storyContinues) OpenActivityFarewell(activity);
-                }, 20, Ui.ButtonHot), 0, 50, 1);
+                }, 20, canSayGoodbye ? Ui.ButtonBg : Ui.ButtonHot), 0, 50, 1);
             }, closable: false, scrollContent: false, onClosed: () =>
             {
                 _openCityActivitySettlements.Remove(activity.Id);
@@ -89,6 +93,7 @@ namespace PCShopSell.Game.UI
             var session = S;
             bool football = place.Id == CityLifeCatalog.PenaltyVenueId;
             int selected = 0;
+            int ringChoice = 0;
             bool showPeople = !ring && place.Id == GameSession.VenueSponsorGuidePlaceId && S.VenueSponsorGuideStep == SponsorGuideStep.Talk;
             var sponsor = new VenueSponsorView();
             var frame = _ctrl.PhotographSportVenue(place, ring);
@@ -97,7 +102,7 @@ namespace PCShopSell.Game.UI
                 SportBackdrop(w, frame);
                 bool here = session.CurrentPlace == place;
                 var booking = here ? session.PendingVenueActivity(place, activityId) : null;
-                if (!ring && !GameSession.IsVenueSport(booking)) booking = null;
+                if (ring ? GameSession.RideAt(booking) != AmusementRide.RingToss : !GameSession.IsVenueSport(booking)) booking = null;
                 bool special = !ring && (session.OnsiteActivityAt(place, activityId) ?? session.OnsiteActivityAt(place)) != null;
                 bool wide = special || sponsor.Page != VenueSponsorPage.Services || showPeople;
                 DockSportPanel(w, wide ? 1060 : 710, wide ? 660 : ring ? 370 : football ? 405 : 580, wide);
@@ -119,8 +124,7 @@ namespace PCShopSell.Game.UI
                 if (!ring && place.Id == GameSession.LifeFitnessPlace && booking == null)
                 {
                     Line(w.Content, GameText.Translate("林荫里健身场"), 24);
-                    if (session.LifeGymReady)
-                        Ui.Size(Ui.Button(w.Content, "健身体验", () => OpenLifeEventPanel(5), 19, Ui.ButtonHot), -1, 44);
+                    if (here && session.LifeGymReady) BuildLifeGymTraining(w);
                     Ui.Size(Ui.Button(w.Content, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), -1, 42);
                     if (!here) Ui.Size(Ui.Button(w.Content, "前往健身场", () => { CloseAllWindows(); _ctrl.GoToPlace(place); }, 18), -1, 42);
                     return;
@@ -137,10 +141,22 @@ namespace PCShopSell.Game.UI
                 var options = all;
                 selected = Mathf.Clamp(selected, 0, options.Length - 1);
                 var definition = options[selected];
+                int choice = ring ? booking?.ServiceConfirmed == true ? booking.ServiceChoice : ringChoice : 0;
                 bool duel = definition.Id == CityLifeCatalog.FootballPenaltyId;
                 string unit = place.Business == "venue_golf" ? "杆" : "次";
                 string verb = ring ? "投圈" : duel ? "比赛" : unit == "杆" ? "练习" : "投篮";
-                if (ring) Line(w.Content, $"一局 {GameSession.RingsPerRound} 圈　·　{definition.Minutes} 分钟", 24);
+                if (ring)
+                {
+                    Line(w.Content, GameText.Format("选择每人圈数 · {0} 分钟", booking?.Duration ?? definition.Minutes), 21);
+                    var passes = Ui.Row(w.Content, 47, 6);
+                    for (int i = 0; i < definition.ServiceCount; i++)
+                    {
+                        int index = i;
+                        string passLabel = GameText.Format("{0} 圈 · {1}", (i + 1) * GameSession.RingsPerTurn, session.VenuePlayerPrice(definition, i));
+                        Ui.Size(Ui.Button(passes, passLabel, () => { ringChoice = index; w.Rebuild(); }, 17,
+                            choice == i ? Ui.SelectionSurface : Ui.ButtonBg, booking?.ServiceConfirmed != true), 0, 44, 1);
+                    }
+                }
                 else
                 {
                     if (!duel) Line(w.Content, "选择练习场次", 21);
@@ -162,7 +178,7 @@ namespace PCShopSell.Game.UI
                     }
                 }
                 var party = ring ? session.GardenParty : Array.Empty<string>();
-                bool walkIn = here && booking == null && definition.WalkInCapacity(0) > 1;
+                bool walkIn = here && booking == null && definition.WalkInCapacity(choice) > 1;
                 bool confirmed = booking?.ServiceConfirmed == true;
                 var guests = booking?.Participants.Select(p => p.PersonId).ToArray() ?? party;
                 var group = Ui.Row(w.Content, 46, 8);
@@ -176,21 +192,23 @@ namespace PCShopSell.Game.UI
                 }
                 if (walkIn)
                     Ui.Size(Ui.Button(group, party.Length == 0 ? "邀请同行" : "同行与分账", () =>
-                        SelectVenueWalkIn(w, definition, 0, StartPlay, lockedGuests: party.Length > 0 ? party : null), 17), 136, 42);
+                        SelectVenueWalkIn(w, definition, choice, StartPlay, lockedGuests: party.Length > 0 ? party : null), 17), 136, 42);
                 string why = !here ? null : confirmed ? session.VenueAppointmentStartBlocker(booking) :
-                    session.VenueServiceBlocker(definition.Id, 0, booking?.Id, walkInCompanions: walkIn ? party : null);
-                Para(w.Content, why ?? (ring ? "同行时轮流投圈，三圈共用。"
+                    session.VenueServiceBlocker(definition.Id, choice, booking?.Id, walkInCompanions: walkIn ? party : null);
+                Para(w.Content, why ?? (ring ? GameText.Translate("每人一手 3 圈，轮流投掷。")
                     : duel ? "提前结束按实踢时间结算，票费照付。" : "提前结束按已用次数计时，票费照付。"), 17, why == null ? Ui.Dim : Ui.Warn);
                 var buttons = Ui.Row(w.Content, 52, 8);
                 Ui.Size(Ui.Button(buttons, ring || !here ? "返回" : "返回街上", () =>
                 { w.Close(); if (here && !ring) _ctrl.LeaveCurrentPlace(); }, 18), 138, 50);
-                var cost = walkIn ? session.VenueServicePayment(definition, 0, party.Length + 1, false) : session.CityActivityEntryPrice(definition, 0, booking);
+                var cost = walkIn ? session.VenueServicePayment(definition, choice, party.Length + 1, false) : session.CityActivityEntryPrice(definition, choice, booking);
                 string label = here ? (booking?.EntryPaid == true ? "已付款" : cost.ToString()) + "　开始" + verb : "前往" + place.Name;
+                if (ring && here && booking?.EntryPaid != true && booking?.HostPays != true)
+                    label = GameText.Format(booking?.PlayerTreat == true ? "请客合计 {0} · 开始投圈" : "{0}/人 · 开始投圈", cost);
                 Ui.Size(Ui.Button(buttons, label, () =>
                 {
                     if (!here) { CloseAllWindows(); _ctrl.GoToPlace(place); return; }
                     bool started = confirmed ? session.StartVenueAppointment(booking.Id) :
-                        session.SelectVenueService(definition.Id, 0, booking?.Id, walkInCompanions: walkIn ? party : null);
+                        session.SelectVenueService(definition.Id, choice, booking?.Id, walkInCompanions: walkIn ? party : null);
                     if (started && session.RunningCityActivity?.VenueId == place.Id) StartPlay();
                     else w.RequestRebuild();
                 }, 21, Ui.ButtonHot, why == null), 0, 50, 1);

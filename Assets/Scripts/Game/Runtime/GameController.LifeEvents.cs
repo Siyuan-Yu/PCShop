@@ -8,6 +8,19 @@ namespace PCShopSell.Game
     {
         private GameObject _lifeDogView,_lifeLibraryView,_lifeStallView;
         private readonly GameObject[] _lifeBookViews=new GameObject[3];
+
+        private bool TryGetLifeDogInteraction(out Vector3 spot)
+        {
+            spot = Vector3.zero;
+            if (_lifeDogView == null || !_lifeDogView.activeInHierarchy || Session.Trip != null
+                || _office != null || InVisit || VisitingShop || InBarRoom || InPachinkoRoom
+                || Session.OpeningMealTutorialPending || !Session.LifeDogHere) return false;
+            var position = _lifeDogView.transform.position;
+            if ((_avatar.Position - position).sqrMagnitude > 4f) return false;
+            spot = position + Vector3.up * 1.2f;
+            return true;
+        }
+
         private void SyncLifeEventViews()
         {
             if(Session==null||World==null)return;

@@ -718,7 +718,6 @@ namespace PCShopSell.Game.UI
             if (OpeningMealRestricted || activityId == _deferredActivitySettlementId) return;
             var activity = S.CityActivities.FirstOrDefault(a => a.Id == activityId);
             if (string.IsNullOrEmpty(activity?.SettlementSummary) || _openCityActivitySettlements.Contains(activity.Id)) return;
-            if (OpenCompetitionOuting(activity)) return;
             _openCityActivitySettlements.Add(activity.Id);
             if (activity.State == CityActivityPhase.NoShow)
             {
@@ -876,8 +875,8 @@ namespace PCShopSell.Game.UI
             var footer = Ui.Row(w.Content, 44, 10);
             Ui.Size(Ui.Label(footer, GameText.Translate(status), 16, TextAnchor.MiddleLeft, completed ? Ui.Good : Ui.FlatDown), 0, -1, 1);
             if (farewell != null)
-                Ui.FitButtonWidth(Ui.Button(footer, GameText.Translate("和同行者道别"), farewell, 18), 44);
-            Ui.Size(Ui.Button(footer, GameText.Translate(doneLabel), done, 18, Ui.ButtonHot), 200, 44);
+                Ui.FitButtonWidth(Ui.Button(footer, GameText.Translate("和同行者道别"), farewell, 18, Ui.ButtonHot), 44);
+            Ui.Size(Ui.Button(footer, GameText.Translate(doneLabel), done, 18, farewell == null ? Ui.ButtonHot : Ui.ButtonBg), 200, 44);
         }
 
         private void OpenCityActivityNoShow(CityActivity activity)
@@ -1017,25 +1016,51 @@ namespace PCShopSell.Game.UI
 
             string text = lines.Count == 1 ? lines[0].Line : string.Join("\n\n", lines.Select(line =>
                 $"<b>{GameText.Translate(session.CityPerson(line.PersonId)?.Name ?? line.PersonId)}</b>\n{GameText.Dialogue(line.Line)}"));
-            void ShowFarewell(TalkCtx ctx)
+            List<TalkOpt> FarewellOptions(TalkCtx ctx)
             {
-                if (lead < 0)
+                var options = new List<TalkOpt>();
+                foreach (var participant in session.ActivityMarketTalkParticipants(activity))
                 {
-                    activity.FarewellRead = true;
-                    ctx.Show(text);
-                    return;
+                    string personId = participant.PersonId;
+                    string name = session.CityPerson(personId)?.Name ?? personId;
+                    options.Add(new TalkOpt
+                    {
+                        Label = GameText.Format("向{0}打听物价", GameText.Translate(name)),
+                        Act = () =>
+                        {
+                            var answer = session.OpenMarketTalkFromActivity(activity, personId, value => Ui.Emphasize(value));
+                            if (answer == null) { ctx.W.Rebuild(); return; }
+                            ctx.SpeakerId = personId;
+                            ctx.Show(answer + "\n\n" + text);
+                        }
+                    });
                 }
 
-                ctx.Show(text, new TalkOpt { Label = "记下线索", Hot = true, Act = () =>
-                {
-                    session.TakeCommunityActivityClue(activity.Id);
-                    activity.FarewellRead = true;
-                    ctx.W.Close();
-                } });
+                if (!activity.FarewellRead)
+                    foreach (var topic in session.CompetitionOutingTopics(activity))
+                        options.Add(new TalkOpt
+                        {
+                            Label = GameText.Format("谈{0}的事", GameText.Translate(session.CityCompetitionTitle(topic))),
+                            Act = () => OpenCompetitionOuting(activity, topic, ctx.W.RequestRebuild)
+                        });
+
+                if (lead >= 0)
+                    options.Add(new TalkOpt { Label = "记下线索", Hot = true, Act = () =>
+                    {
+                        session.TakeCommunityActivityClue(activity.Id);
+                        ctx.W.Close();
+                    } });
+                return options;
             }
 
-            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", null,
-                start: ShowFarewell);
+            OpenDialogue(first, session.CityPerson(first)?.Name ?? first, session.CityPersonRole(first), "", FarewellOptions,
+                firstReply: text, onClosed: () =>
+                {
+                    if (!activity.FarewellRead && session.CompetitionOutingTopics(activity).FirstOrDefault() is CityCompetition skipped)
+                        session.FinishCompetitionOuting(activity, skipped, false);
+                    if (lead < 0 || session.PendingCommunityActivityClue(activity.Id) < 0)
+                        activity.FarewellRead = true;
+                });
         }
 
         private void OpenCityActivityDetail(string activityId)

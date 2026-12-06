@@ -419,6 +419,7 @@ namespace PCShopSell.Game
 
         public bool TryLoadGame(int slot, bool automatic)
         {
+            if (World == null || Interior == null) return false;
             GameSession s = SaveStore.LoadSlot(City, slot, automatic, out string campaignId);
             if (s == null) return false;
             StartSession(s, automatic ? 0 : slot, campaignId);
@@ -1093,7 +1094,8 @@ namespace PCShopSell.Game
             if (!Placing) Ui.HandleHudPanelKeys();
             if (Input.GetKeyDown(KeyCode.F) && !Ui.AnyModalOpen && !Session.IsGameOver && !Placing)
             {
-                if (VisitingShop) { if(Interior.NearDoor) Session.Leave(); else if(Interior.NearCounter) Ui.OnEnteredPlace(Session.CurrentPlace); }
+                if (TryGetLifeDogInteraction(out _)) Ui.OpenLifeDog();
+                else if (VisitingShop) { if(Interior.NearDoor) Session.Leave(); else if(Interior.NearCounter) Ui.OnEnteredPlace(Session.CurrentPlace); }
                 else if (_office != null) InteractOffice();
                 else if (InVisit) InteractVisitRoom();
                 else if (InHome) HomeInteract(HomeRoom.NearbyId);
@@ -1332,6 +1334,11 @@ namespace PCShopSell.Game
             world = Vector3.zero;
             label = null;
             if (Session == null || Session.IsGameOver || Ui.AnyModalOpen || Placing) return false;
+            if (TryGetLifeDogInteraction(out world))
+            {
+                label = GameText.Translate("小狗 · 按 F 查看");
+                return true;
+            }
             if (VisitingShop)
             {
                 if(Interior.NearDoor){world=Interior.DoorWorld;label="店铺出口（按 F）";return true;}

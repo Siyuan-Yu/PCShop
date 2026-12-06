@@ -7030,28 +7030,6 @@
       "zhTW": "完成符合主線評審條件的展會，並交付展會訂單。"
     },
     {
-      "key": "achievement.supply_tender.name",
-      "zh": "三次如约交货",
-      "en": "Three Deliveries, On Time",
-      "ja": "三度、約束どおりに",
-      "ko": "세 번 모두 제때",
-      "es": "Tres entregas a tiempo",
-      "ptBR": "Três entregas no prazo",
-      "fr": "Trois livraisons, trois engagements tenus",
-      "zhTW": "三次如約交貨"
-    },
-    {
-      "key": "achievement.supply_tender.description",
-      "zh": "拿下品牌竞标并完成全部三期交付。",
-      "en": "Win a brand tender and fulfill all three deliveries.",
-      "ja": "ブランドの入札を勝ち取り、3回の納品をすべて終える。",
-      "ko": "브랜드 입찰을 따내고 세 차례 물량을 모두 납품하세요.",
-      "es": "Gana una licitación de marca y completa las tres entregas.",
-      "ptBR": "Vença uma licitação de marca e conclua as três entregas.",
-      "fr": "Remportez un appel d’offres pour une marque et honorez les trois livraisons.",
-      "zhTW": "贏得品牌競標並完成三期交付。"
-    },
-    {
       "key": "achievement.first_follow.name",
       "zh": "下次开播见",
       "en": "See You Next Stream",
@@ -9250,6 +9228,28 @@
       "ptBR": "Reserve dinheiro suficiente para operar ao comprar um imóvel.",
       "fr": "Lors d’un achat immobilier, gardez assez de trésorerie pour faire tourner votre commerce.",
       "zhTW": "買房時仍要留足生意周轉金。"
+    },
+    {
+      "key": "achievement.four_stakes.name",
+      "zh": "四家在握",
+      "en": "Four Stakes",
+      "ja": "4社の大株主",
+      "ko": "네 회사의 대주주",
+      "es": "Cuatro participaciones",
+      "ptBR": "Quatro participações",
+      "fr": "Quatre participations",
+      "zhTW": "四家在握"
+    },
+    {
+      "key": "achievement.four_stakes.description",
+      "zh": "同时持有 4 家城市上市公司 20% 以上的股份。",
+      "en": "Hold at least 20% of four city-listed companies at the same time.",
+      "ja": "市内の上場企業4社の株式をそれぞれ20%以上、同時に保有する。",
+      "ko": "시내 상장 기업 네 곳의 주식을 각각 20% 이상 동시에 보유하세요.",
+      "es": "Ten al menos el 20% de las acciones de cuatro empresas cotizadas de la ciudad a la vez.",
+      "ptBR": "Tenha pelo menos 20% das ações de quatro empresas listadas da cidade ao mesmo tempo.",
+      "fr": "Détenir au moins 20 % des actions de quatre sociétés cotées de la ville simultanément.",
+      "zhTW": "同時持有 4 家城市上市公司 20% 以上的股份。"
     }
   ]
 }

@@ -22,9 +22,9 @@ namespace PCShopSell.Game.Runtime
         private Vector3 _followPosition, _followVelocity, _transitionFrom;
         private Quaternion _followRotation, _rotationFrom;
         internal bool ThirdPerson { get; private set; }
-        internal bool HasPlayer => _playerRider != null;
+        internal bool HasPlayer => _playerRider != null || RingStage?.HasPlayer == true;
         internal bool DateShotActive => _dateCompanion != null;
-        internal bool HasPassenger(string id) => _passengers.ContainsKey(id);
+        internal bool HasPassenger(string id) => _passengers.ContainsKey(id) || RingStage?.HasGuest(id) == true;
         private float FirstPersonFov => _ride == AmusementRide.FerrisWheel ? 54 : _ride == AmusementRide.RingToss ? 47 : 52;
 
         internal void SetThirdPerson(bool enabled, bool instant = false)

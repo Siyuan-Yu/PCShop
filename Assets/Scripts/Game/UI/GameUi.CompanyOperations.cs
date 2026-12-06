@@ -338,8 +338,11 @@ namespace PCShopSell.Game.UI
             var marker = Ui.Panel(markerTrack, "DrawMarker", Ui.Accent);
             var amount = Ui.Size(Ui.Label(card, "", 18), -1, 28);
             var limit = Ui.Size(Ui.Label(card, "", 15, color: Ui.Dim), -1, 26);
+            Line(card, GameText.Format("按营收计提，上限为可分配利润的 {0}% · 保留 7 天周转金",
+                GameSession.CompanyDrawProfitLimitPercent), 15, Ui.Dim);
             long revenue = g.MonthlyReport?.Revenue ?? 0;
-            long estimate = S.PreviewCompanyDraw(g, revenue, g.DrawPercent);
+            long profitBeforeDraw = g.MonthlyReport is CompanyMonthReport report ? report.Profit + report.Draw : 0;
+            long estimate = S.PreviewCompanyDraw(g, revenue, profitBeforeDraw, g.DrawPercent);
             for (int i = 0; i < values.Length; i++)
             {
                 int index = i;
@@ -368,7 +371,7 @@ namespace PCShopSell.Game.UI
                     marker.rectTransform.anchoredPosition = Vector2.zero;
                 }
                 string Display(double cents) => GameText.Format("按上月营收预计到手 {0}", Money.FromCents((long)cents));
-                long after = S.PreviewCompanyDraw(g, revenue, g.DrawPercent);
+                long after = S.PreviewCompanyDraw(g, revenue, profitBeforeDraw, g.DrawPercent);
                 var motion = animate ? NewUiReveal() : null;
                 int penalty = GameSession.CompanyDrawTrustPenalty(g.DrawPercent);
                 if (motion != null)
@@ -379,8 +382,8 @@ namespace PCShopSell.Game.UI
                     PlayCompanyMotion(motion);
                 }
                 else { Move(1); amount.text = Display(after); }
-                limit.text = penalty > 0 ? GameText.Format("公司信任目标 −{0} · 保留 7 天周转金", penalty)
-                    : GameText.Translate("每月 1 日到账 · 保留 7 天周转金");
+                limit.text = penalty > 0 ? GameText.Format("公司信任目标 −{0} · 每月 1 日到账", penalty)
+                    : GameText.Translate("每月 1 日到账");
                 limit.color = penalty >= 3 ? Ui.Warn : Ui.Dim;
                 estimate = after;
             }

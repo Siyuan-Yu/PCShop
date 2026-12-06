@@ -44,8 +44,9 @@ namespace PCShopSell.Core.Session
         public string VenuePriceRange(CityActivityDefinition def)
         {
             if (def.ServiceCount < 2) return VenuePlayerPrice(def, 0).ToString();
-            Money first = VenuePlayerPrice(def, 0);
-            Money second = VenuePlayerPrice(def, 1);
+            var prices = Enumerable.Range(0, def.ServiceCount).Select(choice => VenuePlayerPrice(def, choice).Cents).ToArray();
+            Money first = Money.FromCents(prices.Min());
+            Money second = Money.FromCents(prices.Max());
             if (first == second) return first.ToString();
             return first < second ? $"{first}–{second}" : $"{second}–{first}";
         }
@@ -243,7 +244,8 @@ namespace PCShopSell.Core.Session
             if (LeisureServiceBlocker(def.VenueId) is string leisureBlocker) return leisureBlocker;
             if (IsGameOver || _sleeping || IsWorking || CityActivityExclusive && afterBarDrink == null) return "请先结束正在进行的事情";
             if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
-            int duration = matchingPass ? booking.Duration : def.Minutes;
+            bool matchingRing = RideFor(def.Id) == AmusementRide.RingToss && RideAt(booking) == AmusementRide.RingToss;
+            int duration = matchingPass || matchingRing ? booking.Duration : def.Minutes;
             long start = afterBarDrink == null ? Clock.Now.TotalMinutes
                 : Math.Max(Clock.Now.TotalMinutes, afterBarDrink.ActualStart + afterBarDrink.Duration);
             if (!CityVenueFits(CurrentPlace, start, duration)) return "该服务无法在闭店前完成";

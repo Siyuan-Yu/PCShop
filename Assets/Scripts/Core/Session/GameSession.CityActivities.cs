@@ -896,6 +896,8 @@ namespace PCShopSell.Core.Session
                 SettleAmusementPrize(a);
                 foreach(var participant in a.Participants)
                 {
+                    if (service.Alcohol > 0 && participant.Phase == CityParticipantPhase.Participating && CitySamePlace(participant.PersonId))
+                        ApplyPersonBarBuzz(participant.PersonId, service.Alcohol, now);
                     AwardCityActivityRelation(a, participant.PersonId, service.Relation * relationProgress);_cityTrust[participant.PersonId]=CityTrust(participant.PersonId)+1;
                     _outingDay[participant.PersonId]=Clock.Today.TotalDays;
                     _lifeContact[participant.PersonId]=now;

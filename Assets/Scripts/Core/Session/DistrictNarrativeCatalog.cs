@@ -6,7 +6,7 @@ namespace PCShopSell.Core.Session
 {
     // Authored content shared by previews and the district runner. Opening this catalogue
     // never grants completion evidence; the runner records actual meetings and actions.
-    public enum NarrativeFact { OpenDistrictShops, Cash, NetAssets, OwnBrandFormed, ClosedSectorMonthlyRevenue, NoOutstandingLoans }
+    public enum NarrativeFact { OpenDistrictShops, Cash, NetAssets, OwnBrandFormed, ClosedSectorMonthlyRevenue, NoOutstandingLoans, StakeholdingCompanies }
     [Serializable] public sealed class NarrativeGate
     {
         public NarrativeFact Fact;
@@ -29,6 +29,7 @@ namespace PCShopSell.Core.Session
         public string Id, Title, Reward;
         public string[] Modules;
         public NarrativeGate[] Gates;
+        public NarrativeGate[] CompletionGates = Array.Empty<NarrativeGate>();
     }
     [Serializable] public sealed class PersonalNarrativeArc
     {
@@ -42,8 +43,10 @@ namespace PCShopSell.Core.Session
         public const int CommunityCashMinimumYuan = 1_000_000;
         public const int InvitationDelayDays = 3;
 
-        public const string ContentVersion="2026-11-07.2";
-        public const string IntegrationStatus="正式主线只保留：三页寻图、品牌展会与订单交付、企业竞标与三期履约。旧活动、模型委托、门店试点及上市股价门槛已删除。";
+        public const string ContentVersion="2026-12-07.1";
+        public const double CapitalStakeThreshold = 0.20;
+        public const int CapitalCompanyCount = 4;
+        public const string IntegrationStatus="正式主线只保留：三页寻图、品牌展会与订单交付、持股进云庭。旧活动、模型委托、门店试点及上市股价门槛已删除。";
         public const string RetryRule="可稍后再谈或重新约时间；保留已完成事实、实际费用和关系变化，不因错过一天清空整条线。";
         private static NarrativeGate Gate(NarrativeFact fact,decimal value,string scope,string text)=>new NarrativeGate{Fact=fact,Minimum=value,Scope=scope,Description=text};
 
@@ -52,7 +55,8 @@ namespace PCShopSell.Core.Session
             new DistrictNarrativeChapter{Id="district.community",Title=GameSession.FirstChapterTrial ? "旧塔经营目标" : "旧塔 → 桥东",Reward=GameSession.FirstChapterTrial ? "达成经营目标，完成试玩主线。" : "交付三页商铺图，开放桥东。",Modules=new[]{"community_entry"},Gates=new[]{Gate(NarrativeFact.OpenDistrictShops,CommunityShopMinimum,"suburb",$"旧塔开业门店 {CommunityShopMinimum} 家"),Gate(NarrativeFact.Cash,CommunityCashMinimumYuan,"player",$"自有现金{CommunityCashMinimumYuan / 10_000}万元"),Gate(NarrativeFact.NoOutstandingLoans,1,"player","所有贷款均已结清")}},
 #if !PCSHOP_FIRST_CHAPTER_TRIAL
             new DistrictNarrativeChapter{Id="district.park",Title="桥东 → 林荫里",Reward="同一品牌完成展会采购订单、知名度100，实际会面后开放林荫里。",Modules=new[]{"brand_exhibition"},Gates=new[]{Gate(NarrativeFact.OpenDistrictShops,6,"community","桥东6家开业门店"),Gate(NarrativeFact.NetAssets,30000000,"player","净资产3000万元"),Gate(NarrativeFact.OwnBrandFormed,1,"player","已创建行业品牌")}},
-            new DistrictNarrativeChapter{Id="district.garden",Title="林荫里 → 云庭",Reward="赢得企业供应商席位，同合同连续三期交付后实际会面，开放云庭。",Modules=new[]{"enterprise_tender"},Gates=new[]{Gate(NarrativeFact.ClosedSectorMonthlyRevenue,100000000,"one_owned_sector","品牌所属行业上个完整月营业额1亿元")}}
+            new DistrictNarrativeChapter{Id="district.garden",Title="林荫里 → 云庭",Reward="同时持有四家城市上市公司各至少 20% 股份，当面复核后开放云庭。",Modules=new[]{"capital_stake"},Gates=new[]{Gate(NarrativeFact.ClosedSectorMonthlyRevenue,100000000,"one_owned_sector","品牌所属行业上个完整月营业额1亿元")},
+                CompletionGates=new[]{Gate(NarrativeFact.StakeholdingCompanies,CapitalCompanyCount,"city_listed_companies","会见时持有 4 家城市上市公司各至少 20% 股份")}}
 #endif
         };
 
@@ -66,12 +70,9 @@ namespace PCShopSell.Core.Session
             Node("expo.reception","brand_exhibition","让买家记住你","life_expo",new[]{"life_curator"},new[]{"expo.prepare"},"已报名。","连续 4 天参加现场事件和舞台互动。","任帆：每天都有人提问，也会发生排队、采访和演示意外。签约KOL必须真实到场；判断与展示决定能否获得采购线索。错过这届，下季度还能再来。","expo.received","完成正式亮相，获得采购线索。"),
             Node("expo.delivery","brand_exhibition","展会散场以后","life_expo",new[]{"life_enterprise","life_curator"},new[]{"expo.reception"},"已接待买家。","交付展会订单，品牌知名度达到100。","沈远：台上说得再好，也要看货能不能准时到。先把约定数量的货送到客户手里，我们再谈林荫里商圈的引荐。发货单不等于收货单。","expo.delivered","知名度与交付达标，可约见推荐人。"),
             Node("expo.review","brand_exhibition","展会之后的交付","life_expo",new[]{"life_curator","life_enterprise","life_creator"},new[]{"expo.invitation"},"参展并完成后续订单。","同一品牌知名度至少100，并真实交付展会线索订单。","沈远：我们看展会，也看展会之后。请带上已经履约的记录，任帆和我会共同引荐你进入林荫里商圈。\n陆栀：我在林荫里做模型。你以后路过纸风车，可以进来坐坐，我想听听你是怎么把店开起来的。","expo.fulfilled","完成正式展会和交付，开放去林荫里的路。"),
-            Node("tender.invitation","enterprise_tender","席位只有一个","agency_s_sports",new[]{"life_enterprise","life_tenant"},Array.Empty<string>(),"单一品牌行业月营收达到门槛后进入次月。","了解企业采购的年度供应商席位。","沈远：原供应商还在，你没有空位可坐。先了解采购要求，再交试单、报方案。袁岚：拿下只是开始，连续履约才有人替你担保。","tender.invited","开放竞标主线，去品牌页准备企业采购方案。"),
-            Node("tender.prepare","enterprise_tender","摸清采购方与对手","agency_s_sports",new[]{"life_enterprise","life_tenant"},new[]{"tender.invitation"},"已接受席位挑战。","报名年度竞标并准备需求调查。","沈远：先报名，再来找我核实交货要求。袁岚：原供应商不会自己让位，我能帮你了解他打算怎么应对。最后报什么方案，由你决定。","tender.prepared","进入正式竞标，准备试单。"),
-            Node("tender.trial","enterprise_tender","让试单替你说话","life_company",new[]{"life_enterprise","life_tenant"},new[]{"tender.prepare"},"已报名。","提交方案并实际交付10件试单。","沈远：价格、服务、联合保障都能谈，但先做一笔真实的试单。袁岚：对手看到你的报价会回应，别把自己的周转和供货能力全部押上去。","tender.tried","试单到货，可以评审席位。"),
-            Node("tender.decision","enterprise_tender","挤进供应商名单","agency_s_sports",new[]{"life_enterprise","life_tenant"},new[]{"tender.trial"},"试单已到货。","评审超过原供应商，取得年度席位。","沈远：现在对照需求、试单和履约保障评审。袁岚：失利也不是断路，保住生意，下一年度还能重新投标。","tender.won","取得席位，正式考验开始。"),
-            Node("tender.fulfilment","enterprise_tender","把席位坐稳","life_company",new[]{"life_enterprise","life_tenant"},new[]{"tender.decision"},"已经中标。","连续交付同一合约的 3 期订单，每期 30 件。","沈远：中标只是开始，接下来三期每期30件，都要真实交货。袁岚：货源、库存和现金要一起安排，不能靠一张漂亮报价一直坐在名单上。","tender.delivered","三期履约完成，可以申请云庭引荐。"),
-            Node("tender.review","enterprise_tender","用交付赢得席位","agency_s_sports",new[]{"life_enterprise","life_tenant"},new[]{"tender.invitation"},"取得席位并履约三个周期。","完成一份企业合约的连续三期交付。","沈远：你已经证明不只是报价好看。把这三期签收单带到云庭，到了让他们先翻最后一张。袁岚：进去以后再看看，谁在制作内容、谁掌握渠道，事情不只在台前。","tender.fulfilled","获得云庭引荐，解锁机构与渠道合作。"),
+            Node("capital.invitation","capital_stake","云庭看的是持仓","agency_s_sports",new[]{"life_enterprise","life_tenant"},Array.Empty<string>(),"品牌所属行业上个完整月营业额达到 1 亿元。","与沈远、袁岚见面，了解云庭的持股条件。","沈远：云庭看你在城里哪些公司有长期持股。袁岚：每家持股达到两成即可。你自己挑四家，准备好后再来见我们。","capital.invited","开放大股东目标与持股进度。"),
+            Node("capital.holdings","capital_stake","握住四家公司","agency_s_sports",new[]{"life_enterprise","life_tenant"},new[]{"capital.invitation"},"已了解云庭入场条件。","同时持有 4 家城市上市公司各至少 20% 的股份。","沈远：按撮合成交后的实际持股算。袁岚：看一下各家的成交量和公众股，再决定先买哪家。","capital.held","可约见沈远和袁岚。"),
+            Node("capital.review","capital_stake","带着股东名册去云庭","agency_s_sports",new[]{"life_enterprise","life_tenant"},new[]{"capital.holdings"},"已达到四家城市上市公司的持股目标。","与沈远、袁岚当面会见，并保持 4 家公司的持股达标。","沈远：你名下四家公司的持股我们核过了。袁岚：带上这份引荐。到了云庭，请他们先翻最后一张。","capital.reviewed","获得云庭引荐，解锁机构与渠道合作。"),
 #endif
             Node("community.intro","community_entry","隔壁街的机会","agency",new[]{"landlady","keeper_agent"},Array.Empty<string>(),"达到旧塔的经营目标后，李秀兰会来电。","请陈启明安排与唐蔚会面，确认时间和地点。","李秀兰：你那几家店都开起来了吧？陈启明认识隔壁街负责商户事务的唐蔚。你要是想见她，我先跟陈启明打声招呼，你再跟他约个时间。","appointment.tang.accepted","约好时间后，到场见唐蔚。",Choice("accept","回复李秀兰，请陈启明帮忙约时间","进入会面预约。","appointment.tang.accepted"),Choice("later","稍后回电","保留机会。","")),
             Node("community.meeting","community_entry","搬家时散落的三页图","agency",new[]{CityLifeCatalog.TangWei},new[]{"community.intro"},"先找陈启明约唐蔚，再赴约了解唐蔚遇到的困难。","接受找回旧街手绘商铺图的委托。","唐蔚：名册送来我看了一遍，有几家还开着，纸上却没名字。原先有张手绘的商铺图，三页。搬办公室的时候夹到三个箱子里了。李姐记得箱子给了谁，你能帮我把那三页找回来吗？","community.map.accepted","开始寻物委托，先向李秀兰询问；本次会面不开放道路。"),

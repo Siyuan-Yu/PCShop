@@ -84,7 +84,7 @@ namespace PCShopSell.Game.UI
             }
             if (state.Department == CompanyDepartment.Marketing)
             {
-                CompanyButton(panel, "展会、竞标与 KOL", () => { _brandId = company.BrandId; OpenBrandBusiness(); });
+                CompanyButton(panel, "展会与 KOL", () => { _brandId = company.BrandId; OpenBrandBusiness(); });
                 if (state.PromotionUntilDay > S.Clock.Today.TotalDays)
                     Line(panel, $"当前到店客流 +15% · 剩余 {state.PromotionUntilDay - S.Clock.Today.TotalDays} 天", 17, Ui.Good);
             }

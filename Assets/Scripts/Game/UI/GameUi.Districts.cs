@@ -187,8 +187,17 @@ namespace PCShopSell.Game.UI
                 Line(w.Content,GameText.Translate(node.Title),25,Ui.Accent);
                 Para(w.Content, GameText.Format("完成奖励　{0}", GameText.Format("现金 {0}", Quests.CompletionCashReward)), 18, Ui.Good);
                 var body=Ui.Scroll(w.Content,430);
+                if (node.Id == "capital.holdings") { BuildDistrictCommerceProgress(body,w); return; }
                 if(S.DistrictCommerceGameplay){BuildDistrictCommerceGameplay(body,w);return;}
                 if(S.DistrictCommerceActive)BuildDistrictCommerceProgress(body,w);
+                if (node.Id == "capital.review" && S.GetCapitalStakeBlocker(GameText.Format) is string stakeBlocker)
+                {
+                    Para(body, stakeBlocker, 17, Ui.Warn);
+                    if (state.MeetingNodeId == node.Id)
+                        Ui.Size(Ui.Button(body, GameText.Translate("稍后重新约见"), () =>
+                        { if (S.ReleaseCapitalReviewAppointment()) w.Rebuild(); }, 17), -1, 40);
+                    return;
+                }
                 var person=S.DistrictMeetingContact ?? (state.MeetingNodeId==node.Id?node.People.FirstOrDefault():DistrictNavigationContact(node.People));
                 if(node.Id!="community.search"&&person!=null)PortraitCard(body,person,GameText.Translate(S.CityPerson(person)?.Name??person),"",84,()=>{},tagText:null);
                 if(node.Id!="community.search")
@@ -453,6 +462,7 @@ namespace PCShopSell.Game.UI
             "community.meeting" => "那就拜托你了。先去问问李秀兰吧，那几个箱子托给了谁，她最清楚。",
             "community.clue" => "远航和维成的号码给你发过去了。你哪天想去旧塔小公园，叫我一声。",
             "community.trial" => DistrictCharacterLine(node, personId) ?? "三页都齐了。谢谢你，我这就把那些小店补进名册。",
+            "capital.invitation" or "capital.review" => DistrictCharacterLine(node, personId) ?? node.Dialogue,
             _ => "好，那就这么定了。"
         };
 
@@ -466,16 +476,28 @@ namespace PCShopSell.Game.UI
                         Blocker = remote || near ? null : "对方已离开。", Act = () => StartCommunityIntroDialogue(ctx, endCall: false) });
                 return;
             }
+            if (personId == "life_enterprise" && S.DistrictCapitalActive
+                && (node?.Id is "capital.holdings" or "capital.review"))
+                options.Add(new TalkOpt { Label = "请沈远比较上市公司", Act = OpenCapitalStockComparison });
             if(node==null||S.CommunitySearchActive||S.DistrictCommerceGameplay)return;
             if(personId!=S.DistrictMeetingContact)return;
             string local=remote||!near?"请走到本人身边，当面商谈。":null;
-            if(S.DistrictCommerceActive&&node.Id.EndsWith(".invitation"))
+            if(node.Id == "expo.invitation")
                 foreach(var brand in S.BrandBusiness.Brands)
                 {
                     string id=brand.Id;
                     options.Add(new TalkOpt{Label=GameText.Format("商定参与品牌：{0}",brand.Name),Mainline=true,Blocker=local,
                         Act=()=>reply(S.SelectDistrictCommerceBrand(id)?"已选定本次参与的品牌。":"该品牌尚不满足条件。")});
                 }
+            if (node.Id == "capital.review" && S.GetCapitalStakeBlocker() != null)
+            {
+                options.Add(new TalkOpt { Label = "查看大股东进度", Mainline = true, Hot = true,
+                    Act = OpenDistrictCapitalGameplay });
+                if (state.MeetingNodeId == node.Id)
+                    options.Add(new TalkOpt { Label = "稍后重新约见", Mainline = true,
+                        Act = () => { if (S.ReleaseCapitalReviewAppointment()) reply(GameText.Translate("持股达标后可以再约。")); } });
+                return;
+            }
             if(state.MeetingNodeId!=node.Id)
             {
                 string bookingBlocker = remote ? S.RemoteConversationBlocker(personId) : near ? null : "对方已离开。";
@@ -505,6 +527,7 @@ namespace PCShopSell.Game.UI
             string action=node.Id=="community.meeting"?"听听唐蔚找这张图做什么"
                 :node.Id=="community.clue"?"询问三页图分别由谁保管"
                 :node.Id=="community.trial"?"交付三份图页，完成引荐"
+                :node.Id=="capital.review"?"核对持股，完成引荐"
                 :node.Id.EndsWith(".invitation")?"接受邀请，开始准备"
                 :"确认履约记录，完成引荐";
             string meetingBlocker = S.GetDistrictMeetingBlocker(GameText.Format);
@@ -561,7 +584,7 @@ namespace PCShopSell.Game.UI
             {
                 var body=Ui.Scroll(w.Content,560);
                 Para(body,"可直接选择任意一段：自动完成此前主线、开放此前区域、补齐本段门店与资金，并立即收到邀请。回复消息后亲自验收本段任务，完成后才开放下一区域。",18);
-                string[] labels={"① 旧塔 → 桥东：5家店＋自有现金100万","② 桥东 → 林荫里：品牌展会与订单交付","③ 林荫里 → 云庭：企业竞标与三期交付"};
+                string[] labels={"① 旧塔 → 桥东：5家店＋自有现金100万","② 桥东 → 林荫里：品牌展会与订单交付","③ 林荫里 → 云庭：4 家公司持股 20%"};
                 for(int stage=1;stage<=3;stage++)
                 {
                     int chapter=stage;string why=S.DebugDistrictAcceptanceBlocker(stage);
@@ -569,7 +592,7 @@ namespace PCShopSell.Game.UI
                     if(why!=null)Line(body,why,15,Ui.Dim);
                 }
                 Para(body,"第一段准备5家旧塔的店和100万元自有现金；第二段准备6家桥东的店、3000万元净资产和真实品牌；第三段准备林荫里的供货门店、知名度100的品牌和10万元周转金。重复点击只补缺口，不重复创建门店，也不重置当前任务进度。",16);
-                Para(body,"后两段验收会准备3种商品各至少150件。第三段仅跳过行业月营收的入场门槛，不生成虚构营业收入；参展、签约代言人、竞标和交付仍由玩家完成。",16,Ui.Warn);
+                Para(body,"后两段验收会准备3种商品各至少150件。第三段仅跳过行业月营收的入场门槛，不生成虚构营业收入；参展、签约代言人、持股与会面仍由玩家完成。",16,Ui.Warn);
                 BuildCommunityConditionsCheat(body,w.Rebuild);
                 Line(body,"当前通行："+GameSession.DistrictName(S.DistrictAccessTier),18,Ui.Good);
                 Ui.Size(Ui.Button(body,"查看主线邀请",()=>{w.Close();OpenDistrictStory();},18),-1,44);

@@ -1,10 +1,28 @@
 using System;
+using System.Linq;
+using PCShopSell.Core.Time;
 using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
+        public CityActivityParticipant[] ActivityMarketTalkParticipants(CityActivity activity) =>
+            !IsGameOver && activity is { State: CityActivityPhase.Completed, EntryPaid: true, FarewellRead: false }
+            && activity.VenueId == CurrentPlace?.Id && activity.ActualEnd >= 0
+            && activity.ActualEnd / GameTimestamp.MinutesPerDay == Clock.Today.TotalDays
+                ? activity.Participants.Where(p => !p.PriceTalked && !string.IsNullOrWhiteSpace(p.FarewellLine)
+                    && CitySamePlace(p.PersonId)).ToArray()
+                : Array.Empty<CityActivityParticipant>();
+
+        public string OpenMarketTalkFromActivity(CityActivity activity, string personId, Func<string, string> emphasize = null)
+        {
+            var participant = ActivityMarketTalkParticipants(activity).FirstOrDefault(p => p.PersonId == personId);
+            if (participant == null || !GreetPerson(personId)) return null;
+            participant.PriceTalked = true;
+            return MarketTalkReply(personId, null, emphasize);
+        }
+
         private void RecordActivityFarewells(CityActivity activity, CityActivityPhase phase)
         {
             if (IsGameOver || !activity.EntryPaid || CurrentPlace?.Id != activity.VenueId

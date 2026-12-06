@@ -165,7 +165,7 @@ namespace PCShopSell.Core.Session
             new EventDef { Id="act_court_dongyu",Title="球场管理员的邀请",Group="activity",When=s=>s.CanOfferOnsite(55)},
             new EventDef { Id="act_court_zhang",Title="张老师约你打球",Group="activity",When=s=>s.CanOfferOnsite(56)},
             new EventDef { Id="act_golf_golfer",Title="练习场体验",Group="activity",When=s=>s.CanOfferOnsite(57)},
-            new EventDef { Id="act_golf_enterprise",Title="企业采购的高尔夫局",Group="activity",When=s=>s.CanOfferOnsite(58)},
+            new EventDef { Id="act_golf_enterprise",Title="企业联络的高尔夫局",Group="activity",When=s=>s.CanOfferOnsite(58)},
             new EventDef { Id="act_comic_ningxi",Title="模型摄影师的邀请",Group="activity",When=s=>s.CanOfferOnsite(76)},
             new EventDef { Id = "life_lost_child", Title = "走丢的孩子", Group = "social", When = s => s.CanOfferNeighborhood(122) },
             new EventDef { Id = "life_roof_leak", Title = "屋顶又滴水了", Group = "social", When = s => s.CanOfferNeighborhood(123) },

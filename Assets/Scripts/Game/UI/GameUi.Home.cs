@@ -327,6 +327,7 @@ namespace PCShopSell.Game.UI
                 if(selected.StartsWith("lunch:"))Ui.Size(Ui.Button(tools,GameText.Translate("吃 / 喝一份"),()=>{S.EatLunchboxNow(selected.Substring(6));w.Rebuild();},17),150);
                 else if(selected.StartsWith("gift:")&&GameSession.IsEdibleGift(selected.Substring(5)))
                     Ui.Size(Ui.Button(tools,GameText.Translate("吃 / 喝一份"),()=>{S.ConsumeGift(selected.Substring(5));w.Rebuild();},17),150);
+                else BuildLifeItemAction(w, tools, selected);
             }
             RectTransform bottom = Ui.Row(w.Content, 50);
             if (pick == null)
@@ -660,6 +661,7 @@ namespace PCShopSell.Game.UI
                     }, 18), 180);
                 if (pick != null && pick.Key.StartsWith("gift:") && GameSession.IsEdibleGift(pick.Key.Substring(5)))
                     Ui.Size(Ui.Button(acts, pick.Key == "gift:" + Gifts.Soda ? "喝一瓶可乐" : "吃一份" + pick.Name, () => { S.ConsumeGift(pick.Key.Substring(5)); w.Rebuild(); }, 17, Ui.ButtonHot), 180);
+                else if (pick != null) BuildLifeItemAction(w, acts, pick.Key);
 
             });
         }
@@ -1444,6 +1446,8 @@ namespace PCShopSell.Game.UI
             Meter(UiIcon.Health, "健康", stats.Health, 100, stats.Health <= 25, stats.MaxHealth);
             Meter(UiIcon.Stress, "压力", stats.Stress, 100, stats.Stress >= PlayerStats.HighStressThreshold);
             if (S.EnergyExhausted) Line(condition, LocalizedExhaustion(), 15, Ui.Warn);
+            if (S.FluIllUntil > S.Clock.Now.TotalMinutes)
+                BuildFluCare(w, body);
 
             Line(body, GameText.Translate("个人能力"), 28, Ui.Accent);
             var skills = Ui.Row(body, 72, 8);

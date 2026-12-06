@@ -9,6 +9,7 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public static readonly int[] CompanyDrawRates = { 0, 1, 2, 3, 5 };
+        public const int CompanyDrawProfitLimitPercent = 60;
         public event Action<string> CompanyMonthlyNotice;
 
         public CompanyRole CompanyRoleOf(CompanyGovernance g)
@@ -104,8 +105,10 @@ namespace PCShopSell.Core.Session
         private long CompanyOperatingCash(CompanyGovernance g) =>
             g == null ? 0 : Math.Max(0, GovernanceCash(g).Cents - CompanySevenDayCash(g) - g.QuarterDividendBudget);
 
-        public long PreviewCompanyDraw(CompanyGovernance g, long revenue, int rate) =>
-            g == null ? 0 : Math.Min(CompanyOperatingCash(g), Math.Max(0, revenue) * rate / 100);
+        public long PreviewCompanyDraw(CompanyGovernance g, long revenue, long profit, int rate) =>
+            Math.Min(CompanyOperatingCash(g), Math.Min(PercentOf(revenue, rate), PercentOf(profit, CompanyDrawProfitLimitPercent)));
+
+        private static long PercentOf(long value, int percent) => (long)(Math.Max(0, value) * (decimal)Math.Clamp(percent, 0, 100) / 100);
 
         public (long Revenue, long Profit) CompanyCurrentMonth(CompanyGovernance g)
         {
@@ -231,7 +234,7 @@ namespace PCShopSell.Core.Session
                 var operating = company == null ? (g.MonthRevenue, g.MonthProfit) : CompanyAccountsForMonth(company, day);
                 bool controls = CompanyRoleOf(g) == CompanyRole.Controller;
                 bool listed = CompanyHasPublicShares(g);
-                long draw = controls ? PreviewCompanyDraw(g, operating.Item1, g.DrawPercent) : 0;
+                long draw = controls ? PreviewCompanyDraw(g, operating.Item1, operating.Item2, g.DrawPercent) : 0;
                 long net = operating.Item2 - draw;
                 long profit = Math.Max(0, net);
                 long usable = CompanyOperatingCash(g) - draw;

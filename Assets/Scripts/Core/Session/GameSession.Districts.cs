@@ -96,11 +96,11 @@ namespace PCShopSell.Core.Session
         }
 
         private static readonly string[] ExpoStoryChain={"expo.invitation","expo.prepare","expo.reception","expo.delivery","expo.review"};
-        private static readonly string[] TenderStoryChain={"tender.invitation","tender.prepare","tender.trial","tender.decision","tender.fulfilment","tender.review"};
+        private static readonly string[] CapitalStoryChain = { "capital.invitation", "capital.holdings", "capital.review" };
         private static readonly string[][] DistrictNodeChains = {
             new[] { "community.intro", "community.meeting", "community.clue", "community.search", "community.trial" },
             ExpoStoryChain,
-            TenderStoryChain
+            CapitalStoryChain
         };
         public DistrictNarrativeNode CurrentDistrictNode => DistrictNarrativeCatalog.Nodes.FirstOrDefault(n => n.Id == _district.NodeId);
         public bool CommunityIntroAwaitingReply => _district.NodeId == "community.intro";
@@ -220,7 +220,7 @@ namespace PCShopSell.Core.Session
                     case "community.meeting": return booked?CityLifeCatalog.TangWei:"keeper_agent";
                     case "community.trial": return CityLifeCatalog.TangWei;
                     case "expo.invitation": case "expo.review": return "life_curator";
-                    case "tender.invitation": case "tender.review": return "life_enterprise";
+                    case "capital.invitation": case "capital.review": return "life_enterprise";
                     default: return CurrentDistrictNode?.People.FirstOrDefault();
                 }
             }
@@ -235,15 +235,7 @@ namespace PCShopSell.Core.Session
                     return "主线 · 打听图页";
                 return null;
             }
-            if(!DistrictCommerceGameplay && personId!=DistrictMeetingContact)return null;
-            if(DistrictCommerceGameplay)
-            {
-                var tender=DistrictCommerceTender;
-                if(node.Id=="tender.prepare"&&tender!=null&&
-                    (personId=="life_enterprise"&&(tender.Intel&1)==0||personId=="life_tenant"&&(tender.Intel&2)==0))
-                    return "主线 · 调查竞标信息";
-                return null;
-            }
+            if (DistrictCommerceGameplay || !DistrictCapitalActive && personId != DistrictMeetingContact) return null;
             if(personId!=DistrictMeetingContact&&!node.People.Contains(personId)&&!_district.MeetingPeople.Contains(personId))return null;
             if(_district.MeetingNodeId!=node.Id)return "主线 · 待约见";
             if(CityPersonState(personId)?.Route!=null)return "主线 · 正在赴约";
@@ -265,7 +257,7 @@ namespace PCShopSell.Core.Session
                 var node=CurrentDistrictNode;if(node==null)return "暂无进行中的区域主线。";
                 string purpose=_district.Chapter==1?"这一段要做什么：找齐三页旧街商铺图，当面交给唐蔚，获得桥东引荐。"
                     :_district.Chapter==2?"这一段要做什么：用自己的品牌参加季度展会，完成展会采购订单，并让同一品牌知名度达到100，获得林荫里引荐。"
-                    :"这一段要做什么：通过企业竞标赢得供应商席位，完成同一份合同连续三期交付，获得云庭引荐。";
+                    :"这一段要做什么：同时持有 4 家城市上市公司各至少 20% 的股份，当面复核后获得云庭引荐。";
                 string step="当前步骤："+node.Objective;
                 return purpose+"\n\n"+step;
             }
@@ -276,6 +268,7 @@ namespace PCShopSell.Core.Session
         {
             string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
             if (CurrentDistrictNode == null) return DistrictInvitationText(format);
+            if (_district.NodeId == "capital.holdings") return GetDistrictCommerceStatus(format);
             string contact = Copy(CityPerson(DistrictMeetingContact)?.Name ?? "主线联系人");
             if (_district.MeetingNodeId != _district.NodeId)
                 return Copy("当前：{0}\n联系：{1}", Copy(CurrentDistrictNode.Objective), contact);
@@ -363,8 +356,8 @@ namespace PCShopSell.Core.Session
                 {
                     case "expo.invitation": return "每季度一届、连续4天；在品牌页选择摊位，每种展品100件，邀请本品牌签约代言人。费用以报名页报价为准，展前7天截止。";
                     case "expo.review": return "认可接任务前的历史成绩：同一品牌曾达成知名度100并完成真实展会采购订单后，只需当面确认，无需再参展。";
-                    case "tender.invitation": return "品牌页调查采购需求、提交方案、交付试单，评审通过才取得席位。";
-                    case "tender.review": return "企业合同连续三期交付后再约见；失约失去席位，下一年度可以重新竞标。";
+                    case "capital.invitation": return "在股市挑选四家城市上市公司，各持股至少 20%。";
+                    case "capital.review": return "在约定的时间到场，确认仍持有四家城市上市公司各至少 20% 的股份。";
                     case "community.meeting": return "唐蔚筹备街区介绍会，需要找回搬家时寄存的旧街手绘商铺图。先接受寻物委托，再向李秀兰问清箱子去向。没有营业额或交钱要求。";
                     case "community.clue": return "到旧塔街居民住宅附近的街边空地约见李秀兰，问清三页图的保管人。之后分别交往、打听具体藏点。";
                     case "community.search": return "和李秀兰散步一次、和林远航吃一次饭、陪周维成去青湾旧物市场挑一件旧物送给他。可以用通讯录约时间。找齐三页后交给唐蔚。";
@@ -399,6 +392,8 @@ namespace PCShopSell.Core.Session
             string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
             if (IsGameOver || IsWorking || CityActivityExclusive) return Copy("请先结束当前工作或活动");
             if (CurrentDistrictNode == null) return Copy("暂无主线");
+            if (_district.NodeId == "capital.holdings") return GetCapitalStakeBlocker(format);
+            if (_district.NodeId == "capital.review" && GetCapitalStakeBlocker(format) is string capitalBlocker) return capitalBlocker;
             if (DistrictCommerceGameplay) return Copy(DistrictCommerceBlocker);
             if (_district.MeetingNodeId != _district.NodeId) return Copy("请先在任务界面确认约见");
             if (!AtDistrictMeeting())
@@ -425,6 +420,8 @@ namespace PCShopSell.Core.Session
         {
             var node=CurrentDistrictNode;
             if(node==null||node.Id!=nodeId)return false;
+            if (nodeId == "capital.holdings") return Fail(GetCapitalStakeBlocker() ?? "查看大股东进度");
+            if (nodeId == "capital.review" && GetCapitalStakeBlocker() is string capitalBlocker) return Fail(capitalBlocker);
             if(DistrictCommerceGameplay)return Fail("这一阶段直接完成品牌经营任务，无需另约会面");
             if(nodeId=="community.search")return Fail("请分别向三位保管人打听，取得线索后前往各自藏点按 F 调查。");
             if(nodeId=="community.trial" && !CanDeliverCommunityPages)return Fail("请先找回旧街手绘商铺图。");
@@ -494,6 +491,8 @@ namespace PCShopSell.Core.Session
             if(CurrentDistrictNode==null||CurrentDistrictNode.Id!=id)return false;
             string why=DistrictMeetingBlocker;if(why!=null)return Fail(why);
             if(DistrictCommerceActive&&DistrictCommerceBlocker!=null)return Fail(DistrictCommerceBlocker);
+            if (id == "capital.review" && !DistrictNodeCompleted("capital.holdings"))
+                _district.Completed = _district.Completed.Append("capital.holdings").ToArray();
             if(id=="community.meeting")AcceptCommunitySearch();
             if (id == "community.clue") RegisterCommunityLeadContacts();
             if(id=="community.search")return Fail("请在藏箱旁按 F 调查，再当面交付图页。");
@@ -516,13 +515,20 @@ namespace PCShopSell.Core.Session
                 if (_district.MeetingPeople.Contains(LuZhi)) BeginLuPersonalStory();
                 GrantDistrictAccess(2);
             }
-            if(node.Id=="tender.review")GrantDistrictAccess(3);
-            _district.MeetingPeople=Array.Empty<string>();_district.MeetingPlaceId=null;_district.MeetingNodeId=null;
+            if(node.Id=="capital.review")GrantDistrictAccess(3);
+            ClearDistrictMeeting();
             var chain=ActiveDistrictChain(_district.Chapter);int index=Array.IndexOf(chain,node.Id)+1;
             _district.NodeId=index<chain.Length?chain[index]:null;
             Say($"主线完成「{node.Title}」，奖励现金 {Quests.CompletionCashReward}。"
                 + (CurrentDistrictNode == null ? "" : $"下一条消息「{CurrentDistrictNode.Title}」。"));
         }
+        private void ClearDistrictMeeting()
+        {
+            _district.MeetingPeople = Array.Empty<string>();
+            _district.MeetingPlaceId = _district.MeetingNodeId = null;
+            _district.MeetingAt = 0;
+        }
+
         private void GrantDistrictAccess(int tier)
         {
             if (tier <= _district.UnlockedTier) return;
@@ -670,6 +676,7 @@ namespace PCShopSell.Core.Session
         private void LoadDistrictProgress(SaveData data)
         {
             _district=data.districtProgress?.Copy()??new DistrictProgress();
+            MigrateLegacyCapitalMainline();
             if (FirstChapterTrial)
             {
                 // Earlier trial saves could start the introduction only after meeting the same business goals.

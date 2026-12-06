@@ -323,7 +323,7 @@ namespace PCShopSell.Game.UI
 
         private sealed class TalkOpt
         {
-            public string Label, Blocker, Id;
+            public string Label, Blocker, Detail, Id;
             public bool Hot, SeparateBlocker, Invitation, Mainline;
             public System.Action Act;
         }
@@ -386,7 +386,8 @@ namespace PCShopSell.Game.UI
                 if (makeOptions != null)
                 {
                     w.LiveConversation = true;
-                    w.LiveKey = () => ConversationViewKey(portraitId);
+                    w.LiveKey = () => ConversationViewKey(portraitId) + "|" + S.MarketTalkBlocker(portraitId, remote)
+                        + "|" + S.PersonBarBuzzed(ctx.SpeakerId ?? portraitId);
                     w.LiveStamp = w.LiveKey();
                 }
                 string speakerId = ctx.SpeakerId ?? portraitId;
@@ -612,11 +613,11 @@ namespace PCShopSell.Game.UI
         private static RectTransform BuildTalkOption(Transform row, TalkOpt opt, int width, int height, bool fullRow = false)
         {
             string captionText = GameText.Translate(opt.Label);
-            string blocker = GameText.Translate(opt.Blocker);
+            string note = TalkOptionNote(opt);
             string label = opt.Invitation ? "＋ " + captionText : captionText;
-            if (blocker != null && !opt.SeparateBlocker
-                && (fullRow || (label.Length * 17 <= width - 28 && blocker.Length * 15 <= width - 28)))
-                label += "\n<size=15><color=#7A7268>" + blocker + "</color></size>";
+            if (note != null && !opt.SeparateBlocker
+                && (fullRow || (label.Length * 17 <= width - 28 && note.Length * 15 <= width - 28)))
+                label += "\n<size=15><color=#7A7268>" + note + "</color></size>";
             Color fill = opt.Mainline || opt.Invitation ? Ui.ButtonHot : Ui.ButtonBg;
             var button = Ui.Size(Ui.Button(row, label, opt.Act, 16, fill, opt.Blocker == null), width, height, 0);
             var caption = button.GetComponentInChildren<Text>();
@@ -625,9 +626,16 @@ namespace PCShopSell.Game.UI
             if (fullRow) caption.alignment = TextAnchor.MiddleLeft;
             else caption.verticalOverflow = VerticalWrapMode.Truncate;
             if (opt.Id != null) button.name = opt.Id;
-            if (blocker != null) button.Tip(captionText + "\n" + blocker);
+            if (note != null) button.Tip(captionText + "\n" + note);
             else if (!fullRow && label.Length * 16 > width - 8) button.Tip(captionText);
             return (RectTransform)button.transform;
+        }
+
+        private static string TalkOptionNote(TalkOpt option)
+        {
+            string blocker = GameText.Translate(option.Blocker);
+            if (option.Detail == null) return blocker;
+            return blocker == null ? option.Detail : option.Detail + " · " + blocker;
         }
 
         public void OpenPersonDialogue(string personId,Place place=null,Window parent=null,string firstReply=null,StaffDef staff=null,PlaceRoster roster=null,System.Action onClosed=null,int initialPage=0,bool remote=false,string badge=null)
@@ -700,13 +708,6 @@ namespace PCShopSell.Game.UI
                             Act = () => OpenCreatorRelations(personId, ctx.W) });
                 }
                 AddDistrictDialogue(options,personId,remote,near,ctx,Reply);
-                if(personId=="life_enterprise"||personId=="life_tenant")
-                    foreach(var tender in S.BrandBusiness.Tenders.Where(t=>t.Stage<2))
-                    {
-                        int clue=personId=="life_enterprise"?1:2;string id=tender.Id;
-                        if((tender.Intel&clue)!=0)continue;
-                        options.Add(new TalkOpt{Label=(clue==1?"核实企业采购要求":"调查现有供应商")+" · ¥200",Blocker=near?null:"请找到本人，当面核实",Act=()=>Reply(S.ResearchBrandTender(id,clue)?(clue==1?"沈远：按时交付是底线，最低价不一定赢。拿试单证明你能供货。":"袁岚：原供应商一定会还价。我们可以联合履约，你也可以先把自己的供货做稳。"):"这次未能完成核实，请查看预算和截止时间。")});
-                    }
                 if(S.CommunitySearchActive)
                     for(int i=0;i<3;i++)
                         if(GameSession.CommunityLeadPerson(i)==personId&&!S.CommunityHasClue(i))
@@ -760,7 +761,10 @@ namespace PCShopSell.Game.UI
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
-                options.Add(new TalkOpt { Label = "交流物价", Blocker = canTalk ? null : "对方已离开",
+                string topic = S.MarketTalkTopic(personId, place);
+                options.Add(new TalkOpt { Label = "交流物价",
+                    Blocker = canTalk ? S.MarketTalkBlocker(personId, remote) : "对方已离开",
+                    Detail = topic == null ? GameText.Translate("街头传闻") : GameText.Format("熟悉：{0}", GameText.Translate(topic)),
                     Act = () => Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text))) });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
                 {

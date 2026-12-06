@@ -159,7 +159,7 @@ namespace PCShopSell.Game.UI
                 Place(.41f, "resume", () =>
                 {
                     if (_canResumeMainMenu) w.Close();
-                    else if (!_ctrl.TryLoadGame(latest.Slot, latest.Automatic)) OpenMenuMessage("load_failed", "load_failed_body");
+                    else LoadSaveVersion(latest.Slot, latest, confirmProgress: false);
                 }, UiIcon.Play, true);
             Place(canResume ? .52f : .41f, canResume || hasSaves ? "new_game" : "start", () =>
             {

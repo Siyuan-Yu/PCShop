@@ -190,7 +190,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(permissions, GameText.Translate("员工请求"), () => { CloseDepartmentPopover(); OpenCompanyShiftRequests(owner, company); }, 15), 146, 31);
             }
             if (department.Department == CompanyDepartment.Finance || department.Department == CompanyDepartment.Marketing)
-                Ui.Size(Ui.Button(permissions, GameText.Translate(department.Department == CompanyDepartment.Finance ? "核定单项预算" : "展会、竞标与 KOL"),
+                Ui.Size(Ui.Button(permissions, GameText.Translate(department.Department == CompanyDepartment.Finance ? "核定单项预算" : "展会与 KOL"),
                     () => { CloseDepartmentPopover(); OpenDepartmentProjectDetail(owner, company, department); }, 15), 174, 31);
             Ui.Size(Ui.Button(permissions, GameText.Translate("任命负责人"), () =>
             {
@@ -233,7 +233,7 @@ namespace PCShopSell.Game.UI
                     return;
                 }
                 if (department.Department == CompanyDepartment.Marketing)
-                    CompanyButton(w.Content, "展会、竞标与 KOL", () => { _brandId = company.BrandId; OpenBrandBusiness(); });
+                    CompanyButton(w.Content, "展会与 KOL", () => { _brandId = company.BrandId; OpenBrandBusiness(); });
                 foreach (var project in projects)
                 {
                     var row = CompanyCard(w.Content, project.Name);

@@ -29,8 +29,13 @@ public static class NarrativeContentExport
         File.WriteAllText(Path.Combine(root,"47-city-npc-dossiers.md"),b.ToString(),new UTF8Encoding(false));
         b.Clear();b.AppendLine("# 成长主线与关键支线节点配置\n\n版本："+DistrictNarrativeCatalog.ContentVersion+"\n\n"+DistrictNarrativeCatalog.IntegrationStatus+"\n\n这里记录内容配置，不代表所有节点已经能在游戏中完整触发。所有行业共用主线，行业教学另行处理。接入任务执行器时，应从真实交易、赴约、物品交付与经营结算生成凭据；查看配置、点开对话或单纯加好感不得伪造履约。\n\n## 当前阶段分配\n");
         foreach(var c in DistrictNarrativeCatalog.CreatePlan())
-        {b.AppendLine("### "+c.Title+"\n\n阶段ID：`"+c.Id+"`；模块："+string.Join("、",c.Modules)+"\n");foreach(var g in c.Gates)b.AppendLine("- "+g.Description+"（`"+g.Fact+"` / `"+g.Scope+"`）");b.AppendLine("\n完成后："+c.Reward+"\n");}
-        b.AppendLine("## 正式主线规则\n\n每阶段只保留一条路线：三页寻图、品牌展会与订单交付、企业竞标与三期履约。未达门槛不会启动其他替代剧情。\n\n## 主线节点\n");
+        {
+            b.AppendLine("### "+c.Title+"\n\n阶段ID：`"+c.Id+"`；模块："+string.Join("、",c.Modules)+"\n");
+            foreach(var g in c.Gates) b.AppendLine("- 开启条件："+g.Description+"（`"+g.Fact+"` / `"+g.Scope+"`）");
+            foreach(var g in c.CompletionGates) b.AppendLine("- 完成条件："+g.Description+"（`"+g.Fact+"` / `"+g.Scope+"`）");
+            b.AppendLine("\n完成后："+c.Reward+"\n");
+        }
+        b.AppendLine("## 正式主线规则\n\n每阶段只保留一条路线：三页寻图、品牌展会与订单交付、持股进云庭。未达门槛不会启动其他替代剧情。\n\n## 主线节点\n");
         foreach(var n in DistrictNarrativeCatalog.Nodes)
         {
             b.AppendLine($"### {n.Title}\n\n- ID：`{n.Id}`；模块：`{n.Module}`\n- 前置节点：{string.Join("、",n.Prerequisites)}\n- 地点：`{n.PlaceId}`\n- 人物：{string.Join("、",n.People.Select(id=>CityLifeCatalog.Person(id)?.Name??id))}\n- 出现条件：{n.Entry}\n- 玩家目标：{n.Objective}\n\n{n.Dialogue}\n");

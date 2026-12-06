@@ -529,6 +529,12 @@ namespace PCShopSell.Game.UI
             BuildCounterTotals(page, ownedShop);
             BuildShopStanding(page, shop, refreshWithCounter: true);
             BuildShopHoursNotice(C, ownedShop);
+            var disinfect = S.LifeTasks.FirstOrDefault(t => t.Kind == "disinfect" && t.Place == ownedShop.Place.Id);
+            if (disinfect != null)
+                Ui.Size(Ui.Button(C, disinfect.Started ? GameText.Translate("暂停消毒") : GameText.Translate(LifeTaskActionLabel(disinfect)),
+                    () => RunTrackedLifeTask(disinfect.Id), 17, Ui.ButtonHot), -1, 38);
+            if (S.RoofLeak is { Fixed: false } leak && leak.Shop == ownedShop.Place.Id)
+                Ui.Size(Ui.Button(C, GameText.Translate("漏水维修"), OpenRoofLeak, 17), -1, 38);
             if (specialBusiness) { BuildSpecialCounter(); return; }
             if (S.RetailKind == "models")
                 Ui.Size(Ui.Button(C, GameText.Translate("模型委托 · 改胶与喷漆"), OpenModelCommissions, 16), -1, 36);
@@ -1262,7 +1268,7 @@ namespace PCShopSell.Game.UI
 
         private void BuildOrders()
         {
-            Ui.Size(Ui.Button(C,GameText.Translate("企业采购订单"),()=>OpenBusinessSection(2),17),-1,44).name="ShopEnterpriseOrders";
+            Ui.Size(Ui.Button(C,GameText.Translate("企业订单"),()=>OpenBusinessSection(2),17),-1,44).name="ShopEnterpriseOrders";
             ShopSimulation shop = S.PlayerShop;
             if (shop.IsGoodsShop) { Line(C, GameText.Translate("这家店经营零售商品，不接电脑装机订单。"), 18, Ui.Dim); return; }
             if (!shop.BuildOrdersUnlocked) Line(C, GameText.Translate("开局前 14 天不接顾客装机订单，第 15 天开始开放。"), 17, Ui.Accent);

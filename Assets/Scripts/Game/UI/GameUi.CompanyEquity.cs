@@ -50,6 +50,18 @@ namespace PCShopSell.Game.UI
                 node.rectTransform.anchorMin = node.rectTransform.anchorMax = new Vector2(anchor, .5f);
                 node.rectTransform.sizeDelta = new Vector2(15, 15);
             }
+            if (S.DistrictCapitalActive && S.IsCapitalStakeCompany(g.Ticker))
+            {
+                double threshold = DistrictNarrativeCatalog.CapitalStakeThreshold;
+                float x = Mathf.Lerp(.5f, .8333f, (float)((threshold - .05) / .45));
+                var marker = Ui.Panel(track, "CapitalStakeFlag", Ui.Good);
+                marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(x, .5f);
+                marker.rectTransform.sizeDelta = new Vector2(3, 16);
+                var labels = Ui.Size(Ui.Rect(ladder, "CapitalStakeFlagLabels"), -1, 23);
+                var label = Ui.Label(labels, GameText.Format("{0:P0} · 主线：大股东", threshold), 15, TextAnchor.MiddleCenter, Ui.Good);
+                label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(x, .5f);
+                label.rectTransform.sizeDelta = new Vector2(165, 23);
+            }
             var steps = Ui.Row(ladder, 142, 7);
             int[] thresholds = { 1, 5, 50 };
             string[] titles = { "参加大会", "董事席位", "控股" };

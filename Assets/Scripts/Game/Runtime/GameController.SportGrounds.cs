@@ -14,6 +14,7 @@ namespace PCShopSell.Game
             var stall = ring ? venue.Root.transform.Find("RingTossStall") : null;
             var capture = new GameObject("VenueOverviewCamera").AddComponent<Camera>();
             var frame = RenderTexture.GetTemporary(1600, 900, 24);
+            RingTossStage ringPreview = null;
             try
             {
                 capture.CopyFrom(Cam);
@@ -24,9 +25,8 @@ namespace PCShopSell.Game
                 if (stall != null)
                 {
                     capture.orthographic = false;
-                    capture.fieldOfView = 49;
-                    capture.transform.position = stall.TransformPoint(new Vector3(4.6f, 4.1f, -8.2f));
-                    capture.transform.LookAt(stall.TransformPoint(new Vector3(0, 1.5f, 1)));
+                    ringPreview = new RingTossStage(stall, capture, null, null);
+                    ringPreview.Frame(0, 0, 0, false);
                 }
                 else
                 {
@@ -47,6 +47,7 @@ namespace PCShopSell.Game
             finally
             {
                 capture.targetTexture = null;
+                ringPreview?.Dispose();
                 Kill.It(capture.gameObject);
             }
         }

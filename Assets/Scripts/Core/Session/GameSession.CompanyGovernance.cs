@@ -100,6 +100,7 @@ namespace PCShopSell.Core.Session
             if(StockState(g.Ticker) is CityEquityState stock)stock.Units=ShareholderShares(g,PlayerShareholderId);
             if(ShareholderRatio(g,PlayerShareholderId)<CompanyDirectorThreshold)g.PlayerDirector=false;
             ObserveCompanyControl(g);
+            if (to == PlayerShareholderId) RecordCapitalStakeChange(g);
         }
         private void SaveCompanyGovernance(SaveData data)
         {EnsureGovernanceCompanies();data.companyGovernanceVersion=2;data.companyGovernance=_companyGovernance.Select(g=>g.Copy()).ToArray();data.companyInvestors=_companyInvestors.Select(i=>i.Copy()).ToArray();}

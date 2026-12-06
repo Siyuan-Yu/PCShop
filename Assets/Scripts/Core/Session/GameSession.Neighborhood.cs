@@ -83,7 +83,7 @@ namespace PCShopSell.Core.Session
             {
                 _blood=new BloodDonationState{Stage="invited",Day=Clock.Today.TotalDays,Message="献血车停在桥东服务站，09:00–17:00登记。"};
                 return EventScene(template,"服务站门前的献血车开放登记。先检查，再献血和留观，全程约40分钟。",
-                    Choose("登记检查",_=>{BeginBloodCheck();return "到服务站实际检查10分钟；身体不合格可改天再来。";}),Choose("暂不参加",_=>"没有扣属性，可在社区生活里查看献血车。"));
+                    Choose("登记检查",_=>{BeginBloodCheck();return "到服务站实际检查10分钟；身体不合格可改天再来。";}),Choose("暂不参加",_=>"可从任务查看献血车的位置和开放时间。"));
             }
             if(n==122)
             {
@@ -93,18 +93,18 @@ namespace PCShopSell.Core.Session
                 // Hold a specific, already-present adult at their actual public location, never teleport them.
                 parent.VisitId="community-child";
                 return EventScene(template,"集市门口有个孩子在等家人。可以到场询问，陪去服务站，或联系工作人员。",
-                    Choose("过去询问",_=>"位置已记入社区生活，到孩子身边再询问。"),Choose("请工作人员协助",_=>{ContactChildHelper();return "工作人员将沿真实路线赶到集市；你也可以到现场陪同。";}));
+                    Choose("过去询问",_=>"可从任务前往集市，到孩子身边再询问。"),Choose("请工作人员协助",_=>{ContactChildHelper();return "工作人员将沿真实路线赶到集市；你也可以到现场陪同。";}));
             }
             if(n==123)
             {
                 var shop=ShopBatchShop();_leak=new RoofLeakState{Shop=shop.Place.Id,SignedDay=shop.Lease.SignedDay,Kind=shop.RetailKind,LastWet=Clock.Now.TotalMinutes,Message="雨水从门店一角滴落，尚未修补。"};
                 return FormattedShopEventScene(template, shop, $"{shop.Place.Name}的一角开始漏水。可以到店放桶，或请师傅上门修补。",
                     Choose("请师傅 · ¥2,000",_=>RequestLeakRepair()?"已付维修费，师傅正赶来；到店后维修60分钟。":"暂时无法叫修，未扣款。"),
-                    Choose("到店放桶",_=>"到漏水的门店，从社区生活选择放桶，实际操作5分钟。"),Choose("稍后处理",_=>"漏点保留，雨天会积水；不会随机销毁库存。"));
+                    Choose("到店放桶",_=>"到漏水的门店，在店铺面板打开漏水维修。放桶需要5分钟。"),Choose("稍后处理",_=>"漏点保留，雨天会积水；不会随机销毁库存。"));
             }
             _festival=new LanternFestivalState{Version=1,Active=true,FirstDay=Clock.Today.TotalDays,Message="连续三晚18:00–22:00，桥东服务站前举办花灯会。"};
             return EventScene(template,"连续三晚18:00–22:00，桥东服务站前有猜灯谜、做挂灯和小摊。可独自来，也可约熟人同行。",
-                Choose("去看看",_=>"花灯会已记入社区生活，现场选择玩法。"),Choose("约朋友",_=>"在花灯会页选择具体熟人和可用时段，不会默认增加房东关系。"));
+                Choose("去看看",_=>"可从任务前往花灯会，到场后选择玩法。"),Choose("约朋友",_=>"在花灯会页选择具体熟人和可用时段，不会默认增加房东关系。"));
         }
         public bool BeginBloodCheck()
         {

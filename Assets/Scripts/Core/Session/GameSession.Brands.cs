@@ -243,54 +243,9 @@ namespace PCShopSell.Core.Session
                 RefreshBrandTraffic();
             }
         }
-        public bool EnterBrandTender(string brandId,string shopId,string product)
-        {
-            var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<2||b.Influence<100)return Fail("林荫里开放且品牌知名度达到 100 后可参与企业采购");
-            if(!BrandShops(b).Any(s=>s.Place.Id==shopId)||!BrandProducts(shopId).Contains(product))return false;
-            int year=BrandDay/360;if(_brands.Tenders.Any(t=>t.BrandId==brandId&&t.Id.EndsWith(":"+year)))return Fail("每个品牌每年一轮供应商席位竞标");
-            if(!BrandPay(100000,"投标报名与检验",brandId))return Fail("报名需要¥1,000");
-            _brands.Tenders=AppendBrand(_brands.Tenders,new BrandTender{Id=brandId+":tender:"+year,BrandId=brandId,ShopId=shopId,ProductId=product,Deadline=BrandDay+14});return true;
-        }
-        public bool ResearchBrandTender(string id,int clue)
-        {
-            var t=_brands.Tenders.FirstOrDefault(x=>x.Id==id);if(IsGameOver||t==null||t.Stage>=2||BrandDay>t.Deadline||(clue!=1&&clue!=2)||(t.Intel&clue)!=0)return false;
-            if(!CitySamePlace(clue==1?"life_enterprise":"life_tenant"))return Fail("请找到本人，当面核实采购信息。");
-            if(!BrandPay(20000,"采购访谈与供应商核实",t.BrandId))return Fail("访谈需要¥200");
-            t.Intel|=clue;Say(clue==1?"沈远：采购方更看重按时交付，低价不是唯一标准。":"袁岚：原供应商会降价应对；保留稳定货源比临时承诺更重要。");return true;
-        }
-        public bool SubmitBrandTender(string id,string offer,bool partner)
-        {
-            var t=_brands.Tenders.FirstOrDefault(x=>x.Id==id);if(IsGameOver||t==null||t.Stage!=0||BrandDay>t.Deadline)return false;
-            if(offer!="cheap"&&offer!="balanced"&&offer!="service")return false;
-            if(partner&&!BrandPay(100000,"联合履约合作费",t.BrandId))return Fail("合作费需要¥1,000");
-            t.Offer=offer;t.Partner=partner;t.Stage=1;t.RivalScore=offer=="cheap"?82:76;
-            _brands.Orders=AppendBrand(_brands.Orders,new BrandOrder{Id=t.Id+":trial",BrandId=t.BrandId,ShopId=t.ShopId,ProductId=t.ProductId,Source="trial",Count=10,Due=t.Deadline,
-                UnitCents=BrandProductPrice(t.ProductId)*(offer=="cheap"?75:offer=="service"?100:90)/100});
-            Say("试单已发出。原供应商调整报价，现评分"+t.RivalScore+"。完成试单后可提交最终评审。");return true;
-        }
-        public bool ReviseBrandTender(string id)
-        {
-            var t=_brands.Tenders.FirstOrDefault(x=>x.Id==id);
-            if(IsGameOver||t==null||t.Stage!=1||t.Partner||BrandDay>t.Deadline)return false;
-            if(!BrandPay(100000,"竞标追加联合履约保障",t.BrandId))return Fail("追加合作需要¥1,000");
-            t.Partner=true;t.RivalScore+=3;
-            Say("袁岚加入履约保障；对手追加服务承诺，评分再增加3分。试单原报价不变。");return true;
-        }
-        public int BrandTenderScore(BrandTender t) => 40+((t.Intel&1)!=0?10:0)+((t.Intel&2)!=0?10:0)+(t.Partner?15:0)
-            +(t.Offer=="service"?10:t.Offer=="cheap"?5:8)+(_brands.Orders.Any(o=>o.Id==t.Id+":trial"&&o.Done)?20:0);
-        public bool EvaluateBrandTender(string id)
-        {
-            var t=_brands.Tenders.FirstOrDefault(x=>x.Id==id);if(IsGameOver||t==null||t.Stage!=1||BrandDay>t.Deadline)return false;
-            if(!_brands.Orders.Any(o=>o.Id==t.Id+":trial"&&o.Done))return Fail("先完成真实试单");
-            int score=BrandTenderScore(t);bool won=score>t.RivalScore;t.Stage=won?2:4;
-            t.Result=$"本品牌 {score} / 原供应商 {t.RivalScore}："+(won?"取得供应席位，进入三期履约":"原供应商留任，明年可再次竞标");
-            if(won){t.LastRound=0;AddBrandTenderDelivery(t,0);}Say(t.Result);return true;
-        }
-        private void AddBrandTenderDelivery(BrandTender t,int round)
-        {
-            _brands.Orders=AppendBrand(_brands.Orders,new BrandOrder{Id=t.Id+":delivery:"+round,BrandId=t.BrandId,ShopId=t.ShopId,ProductId=t.ProductId,Source="contract",Count=30,Due=BrandDay+30,
-                UnitCents=BrandProductPrice(t.ProductId)*(t.Offer=="cheap"?75:t.Offer=="service"?100:90)/100,Influence=20});
-        }
+        public static Money BrandResourceFee(string mode) =>
+            Money.FromCents(mode == "channel" ? 2000000 : mode == "sponsor" ? 1000000 : 500000);
+
         public bool SignBrandResource(string brandId,string institution,string mode)
         {
             var b=Brand(brandId);if(IsGameOver||b==null||DistrictAccessTier<3)return Fail("云庭开放后才能接触机构资源");
@@ -298,7 +253,7 @@ namespace PCShopSell.Core.Session
             if(mode!="talent"&&mode!="sponsor"&&mode!="channel")return false;
             if((institution=="media"&&mode!="talent")||(institution=="exhibition"&&mode!="sponsor")||(institution=="channel"&&mode!="channel"))return false;
             if(_brands.Resources.Any(r=>r.Institution==institution&&r.End>BrandDay&&(r.BrandId==brandId||mode=="channel")))return Fail("资源已有有效合约，独家渠道不能重复签约");
-            long fee=mode=="channel"?2000000:mode=="sponsor"?1000000:500000;
+            long fee=BrandResourceFee(mode).Cents;
             if(!BrandPay(fee,"机构合作 · "+institution,brandId))return Fail("合作预算不足");
             _brands.Resources=AppendBrand(_brands.Resources,new BrandResource{BrandId=brandId,Institution=institution,Mode=mode,Start=BrandDay,End=BrandDay+90,Fee=fee});
             RefreshBrandTraffic();Say("季度合作已签署。渠道与宣传影响客流，销售仍需现货、价格与服务配合。");return true;
@@ -341,15 +296,6 @@ namespace PCShopSell.Core.Session
             foreach(var e in _brands.Exhibits.Where(e=>e.Format!=2&&!e.Finished&&!e.Missed&&e.Day<day)){e.Missed=true;Say("错过展会："+Brand(e.BrandId)?.Name+"，可报名下一季度，费用不退。");}
             TickBrandDeliveries(Clock.Now.TotalMinutes);
             foreach(var o in _brands.Orders.Where(o=>!o.Shipped&&!o.Done&&!o.Failed&&o.Due<day)){o.Failed=true;var b=Brand(o.BrandId);if(b!=null)b.Reputation=Math.Max(0,b.Reputation-10);Say("品牌订单逾期，口碑下降："+BrandProductName(o.ProductId));}
-            foreach(var t in _brands.Tenders.Where(t=>t.Stage<4))
-            {
-                if(t.Stage<2&&t.Deadline<day){t.Stage=4;t.Result="竞标截止，未完成评审";continue;}
-                if(t.Stage!=2)continue;
-                var o=_brands.Orders.FirstOrDefault(x=>x.Id==t.Id+":delivery:"+t.LastRound);
-                if(o?.Failed==true){t.Stage=4;t.Result="交付违约，席位回到原供应商";}
-                if(o?.Done==true&&day>=o.Due)
-                {if(t.LastRound>=2){t.Stage=3;t.Result="连续三期履约完成，获得企业推荐";}else{t.LastRound++;AddBrandTenderDelivery(t,t.LastRound);}}
-            }
             RefreshBrandTraffic();
         }
     }

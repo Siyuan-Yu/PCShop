@@ -14,6 +14,8 @@ namespace PCShopSell.Core.Session
         public int[] missedBarStockInviteDays;
         public string barStockInvitePersonId;
         public BarTreatRecord[] barTreats;
+        public BarPatronBuzzRecord[] barPatronBuzz;
+        public MarketTalkNote[] marketTalkNotes;
         public int energyPayrollVersion;
         public long exhaustedAt = -1;
         public int exhaustionReminder;
@@ -76,10 +78,15 @@ namespace PCShopSell.Core.Session
             SaveCityVisits(d);
             SaveVenueSponsorships(d);
             SaveBar(d);
+            d.marketTalkNotes = _marketTalkNotes.Values.Where(note => note.Day == Clock.Today.TotalDays).ToArray();
         }
         private void LoadCityLife(SaveData d)
         {
             LoadBar(d);
+            _marketTalkNotes.Clear();
+            foreach (var note in d.marketTalkNotes ?? Array.Empty<MarketTalkNote>())
+                if (note != null && !string.IsNullOrEmpty(note.PersonId) && note.Day == Clock.Today.TotalDays)
+                    _marketTalkNotes[(note.PersonId, string.IsNullOrEmpty(note.StockFocus) ? null : note.StockFocus)] = note;
             _lastAutomaticMealMinute=d.cityLifeVersion>0?d.cityLastAutomaticMealMinute:-1;
             IsCityLifeTest=d.cityLifeTest;
             _nextCityVisit=Math.Max(1,d.cityNextVisit);_cityExtraDefinitions.Clear();

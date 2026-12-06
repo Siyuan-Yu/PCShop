@@ -304,7 +304,7 @@ namespace PCShopSell.Core.Session
                 && (activity.VenueId != OldMarketVenueId || _oldMarket.Pending == null)
                 && (!IsOldMarketVisit(activity) || _marketHunt.Pending == null && _marketHunt.Remaining == 0)
                 && (!IsParkRowing(activity) || ParkRowingActive && _parkRowing.AtDock)
-                && (RideAt(activity) != AmusementRide.RingToss || RingThrows(activity) >= RingsPerRound)
+                && (RideAt(activity) != AmusementRide.RingToss || RingRoundComplete(activity))
                 && OnsiteCompletionReady(activity) && OutdoorCompletionReady(activity) && LifeActivityReady(activity)
                 && CookTastingReady(activity) && (!IsCommunityMarketOuting(activity) || CommunityMarketGiftDelivered(activity));
         }

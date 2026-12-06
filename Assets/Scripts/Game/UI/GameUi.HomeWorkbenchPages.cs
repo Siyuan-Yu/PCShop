@@ -135,7 +135,7 @@ namespace PCShopSell.Game.UI
         {
             OpenWindow("品牌与合作",700,480,w=>
             {
-                if(S.BrandManagementUnlocked)WbLink(w.Content,"品牌 · 代言 / 展会 / 竞标",OpenBrandOverview,"WorkbenchBrandOverview");
+                if(S.BrandManagementUnlocked)WbLink(w.Content,"品牌 · 代言 / 展会",OpenBrandOverview,"WorkbenchBrandOverview");
                 if(BusinessUnlocked)
                 {
                     WbLink(w.Content,"直供采购",()=>{_businessTab=1;ShowBusinessPanel(false);},"WorkbenchDirectSupply");

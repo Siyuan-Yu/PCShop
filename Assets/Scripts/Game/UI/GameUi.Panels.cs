@@ -51,6 +51,11 @@ namespace PCShopSell.Game.UI
             if (p.Id == CityLifeCatalog.PachinkoVenue || p.Business == "venue_bar") { OpenCityVenue(p, activityId); return; }
             if(S.IsOwnedVenue(p)){OpenVenueManagement(p);return;}
             if (UsesCityVenuePanel(p)) { OpenCityVenue(p, activityId); return; }
+            if (p.Id == GameSession.LifeServicePlace)
+            {
+                OpenPlaceWindow(p, BuildLifeServiceStation, 880, 650);
+                return;
+            }
             if (IsCarryStore(p))
             {
                 if (p.Business == GameSession.MallBusiness) OpenMall(p);
@@ -292,6 +297,8 @@ namespace PCShopSell.Game.UI
                 if (p.Id != "life_expo"&&p.Id!=GameSession.EnterpriseCenterId&&p.Kind!=PlaceKind.Garage&&p.Business!=GameSession.BankBusiness
                     && S.OnsiteActivityAt(p) == null)
                     BuildPlayerWorkEntry(win.Content, p, win);
+                if (p.Id == GameSession.LifeFairPlace && (S.Flags.Contains("life:fair-invited") || S.LifeStall is { Done: false }))
+                    Ui.Size(Ui.Button(win.Content, GameText.Translate("周末禾田集市"), OpenLifeFairStall, 17), -1, 38);
                 if (S.HasRetailWholesale(p) && build!=BuildRetailWholesale && p.Business == Gifts.TobaccoBusiness) Ui.Size(Ui.Button(win.Content, GameText.Translate("批发进货（可供自己店铺销售）"), () => OpenRetailWholesale(p), 18, Ui.ButtonHot), -1, 40);
                 RectTransform frame = fixedLayout || S.VentureAt(p.Id) != null || S.IsPlayerPropertyOccupied(p.Id) ? null : BuildRosterFrame(win, p, h - 170 - (win.Content.childCount - contentBefore) * 52, p.Kind==PlaceKind.Dealer || p.Kind==PlaceKind.Station || p.Id=="motor_scooter_mod", w >= StoreWindowWidth ? 150 : 210);
                 if (frame != null)

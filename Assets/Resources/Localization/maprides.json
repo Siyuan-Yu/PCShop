@@ -77,6 +77,288 @@
       "zh": "乘坐中… · C 切换视角",
       "en": "Ride in progress · C switch view",
       "zhTW": "乘坐中… · C 切換視角"
+    },
+    {
+      "key": "map.ring.01",
+      "zh": "搜索地点",
+      "en": "Search places",
+      "zhTW": "搜尋地點"
+    },
+    {
+      "key": "map.ring.02",
+      "zh": "未找到地点",
+      "en": "No matching places",
+      "zhTW": "找不到地點"
+    },
+    {
+      "key": "map.ring.03",
+      "zh": "按营收计提，上限为可分配利润的 {0}% · 保留 7 天周转金",
+      "en": "Based on revenue, capped at {0}% of distributable profit · Keeps 7 days of operating cash",
+      "zhTW": "按營收計提，上限為可分配利潤的 {0}% · 保留 7 天周轉金"
+    },
+    {
+      "key": "map.ring.04",
+      "zh": "公司信任目标 −{0} · 每月 1 日到账",
+      "en": "Company trust target −{0} · Paid on the 1st",
+      "zhTW": "公司信任目標 −{0} · 每月 1 日入帳"
+    },
+    {
+      "key": "map.ring.05",
+      "zh": "每月 1 日到账",
+      "en": "Paid on the 1st",
+      "zhTW": "每月 1 日入帳"
+    },
+    {
+      "key": "map.ring.06",
+      "zh": "把圈投向地垫上的奖品，套中就带走。",
+      "en": "Toss rings at the prizes on the mat. Win whatever your ring encloses.",
+      "zhTW": "把圈投向地墊上的獎品，套中就帶走。"
+    },
+    {
+      "key": "map.ring.07",
+      "zh": "在投掷线后准备。",
+      "en": "Get ready behind the throwing line.",
+      "zhTW": "在投擲線後準備。"
+    },
+    {
+      "key": "map.ring.08",
+      "zh": "投圈结束。",
+      "en": "The ring toss is over.",
+      "zhTW": "投圈結束。"
+    },
+    {
+      "key": "map.ring.09",
+      "zh": "投圈结束",
+      "en": "Ring Toss Results",
+      "zhTW": "投圈結束"
+    },
+    {
+      "key": "map.ring.10",
+      "zh": "选择每人圈数 · {0} 分钟",
+      "en": "Rings per person · {0} min",
+      "zhTW": "選擇每人圈數 · {0} 分鐘"
+    },
+    {
+      "key": "map.ring.11",
+      "zh": "{0} 圈 · {1}",
+      "en": "{0} rings · {1}",
+      "zhTW": "{0} 圈 · {1}"
+    },
+    {
+      "key": "map.ring.12",
+      "zh": "每人一手 3 圈，轮流投掷。",
+      "en": "Take turns throwing 3 rings each.",
+      "zhTW": "每人一手 3 圈，輪流投擲。"
+    },
+    {
+      "key": "map.ring.13",
+      "zh": "请客合计 {0} · 开始投圈",
+      "en": "Treat total {0} · Start",
+      "zhTW": "請客合計 {0} · 開始投圈"
+    },
+    {
+      "key": "map.ring.14",
+      "zh": "{0}/人 · 开始投圈",
+      "en": "{0}/person · Start",
+      "zhTW": "{0}/人 · 開始投圈"
+    },
+    {
+      "key": "map.ring.15",
+      "zh": "← → 或 A/D 长按转向 · 按住空格或鼠标左键蓄力 · 松开投出",
+      "en": "Hold ← → or A/D to aim · Hold Space or left click to charge · Release to toss",
+      "zhTW": "← → 或 A/D 長按轉向 · 按住空白鍵或滑鼠左鍵蓄力 · 放開投出"
+    },
+    {
+      "key": "map.ring.16",
+      "zh": "近",
+      "en": "Near",
+      "zhTW": "近"
+    },
+    {
+      "key": "map.ring.18",
+      "zh": "远",
+      "en": "Far",
+      "zhTW": "遠"
+    },
+    {
+      "key": "map.ring.19",
+      "zh": "大奖",
+      "en": "Grand Prize",
+      "zhTW": "大獎"
+    },
+    {
+      "key": "map.ring.20",
+      "zh": "套中大奖！获得「{0}」",
+      "en": "Grand prize! You won {0}.",
+      "zhTW": "套中大獎！獲得「{0}」"
+    },
+    {
+      "key": "map.ring.21",
+      "zh": "快进同伴",
+      "en": "Skip Companion Throws",
+      "zhTW": "快轉同行者"
+    },
+    {
+      "key": "map.ring.22",
+      "zh": "轮到{0}…",
+      "en": "{0}'s turn…",
+      "zhTW": "輪到{0}…"
+    },
+    {
+      "key": "map.ring.23",
+      "zh": "剩余 {0} 圈",
+      "en": "{0} rings left",
+      "zhTW": "剩餘 {0} 圈"
+    },
+    {
+      "key": "map.ring.24",
+      "zh": "奖品 {0} 件",
+      "en": "Prizes · {0}",
+      "zhTW": "獎品 {0} 件"
+    },
+    {
+      "key": "map.ring.25",
+      "zh": "怎样投圈",
+      "en": "How to Play",
+      "zhTW": "怎樣投圈"
+    },
+    {
+      "key": "map.ring.26",
+      "zh": "长按转动方向",
+      "en": "Hold to aim",
+      "zhTW": "長按轉動方向"
+    },
+    {
+      "key": "map.ring.27",
+      "zh": "按住空格或左键蓄力",
+      "en": "Hold Space or left click to charge",
+      "zhTW": "按住空白鍵或滑鼠左鍵蓄力"
+    },
+    {
+      "key": "map.ring.28",
+      "zh": "松手投圈",
+      "en": "Release to toss",
+      "zhTW": "放手投圈"
+    },
+    {
+      "key": "map.ring.29",
+      "zh": "绿圈时松手必定套中。套中哪件就带走哪件。",
+      "en": "Release when the ring turns green to guarantee a hit. Keep whatever you hit.",
+      "zhTW": "綠圈時放手必定套中。套中哪件就帶走哪件。"
+    },
+    {
+      "key": "map.ring.30",
+      "zh": "落空了，这一片没有物品",
+      "en": "Missed. No prize was nearby.",
+      "zhTW": "落空了，這一片沒有物品"
+    },
+    {
+      "key": "map.ring.31",
+      "zh": "{0}套中「{1}」",
+      "en": "{0} won {1}.",
+      "zhTW": "{0}套中「{1}」"
+    },
+    {
+      "key": "map.ring.32",
+      "zh": "套中了！获得「{0}」",
+      "en": "Hit! You won {0}.",
+      "zhTW": "套中了！獲得「{0}」"
+    },
+    {
+      "key": "map.ring.33",
+      "zh": "圈落在「{0}」的{1}，差一点",
+      "en": "The ring landed {1} {0}. So close!",
+      "zhTW": "圈落在「{0}」的{1}，差一點"
+    },
+    {
+      "key": "map.ring.34",
+      "zh": "圈落在「{0}」的{1}",
+      "en": "The ring landed {1} {0}.",
+      "zhTW": "圈落在「{0}」的{1}"
+    },
+    {
+      "key": "map.ring.35",
+      "zh": "左边",
+      "en": "left of",
+      "zhTW": "左邊"
+    },
+    {
+      "key": "map.ring.36",
+      "zh": "右边",
+      "en": "right of",
+      "zhTW": "右邊"
+    },
+    {
+      "key": "map.ring.37",
+      "zh": "前面",
+      "en": "in front of",
+      "zhTW": "前面"
+    },
+    {
+      "key": "map.ring.38",
+      "zh": "后面",
+      "en": "behind",
+      "zhTW": "後面"
+    },
+    {
+      "key": "map.ring.39",
+      "zh": "投圈 {0}/{1} 圈套中。",
+      "en": "Ring toss · {0}/{1} hits.",
+      "zhTW": "投圈 {0}/{1} 圈套中。"
+    },
+    {
+      "key": "map.ring.40",
+      "zh": "带走：{0}。",
+      "en": "Prizes won: {0}.",
+      "zhTW": "帶走：{0}。"
+    },
+    {
+      "key": "map.ring.41",
+      "zh": "已送家中后仓：{0}。",
+      "en": "Sent to home storage: {0}.",
+      "zhTW": "已送家中後倉：{0}。"
+    },
+    {
+      "key": "map.prize.01",
+      "zh": "汽水",
+      "en": "Soda",
+      "zhTW": "汽水"
+    },
+    {
+      "key": "map.prize.02",
+      "zh": "零食盒",
+      "en": "Snack Box",
+      "zhTW": "零食盒"
+    },
+    {
+      "key": "map.prize.03",
+      "zh": "嫩芽盆栽",
+      "en": "Potted Sprout",
+      "zhTW": "嫩芽盆栽"
+    },
+    {
+      "key": "map.prize.04",
+      "zh": "小帆船",
+      "en": "Mini Sailboat",
+      "zhTW": "小帆船"
+    },
+    {
+      "key": "map.prize.05",
+      "zh": "星光灯",
+      "en": "Starlight Lamp",
+      "zhTW": "星光燈"
+    },
+    {
+      "key": "map.prize.06",
+      "zh": "蘑菇模型",
+      "en": "Mushroom Model",
+      "zhTW": "蘑菇模型"
+    },
+    {
+      "key": "map.prize.07",
+      "zh": "星光漫游车模型",
+      "en": "Starlight Rover Model",
+      "zhTW": "星光漫遊車模型"
     }
   ]
 }
