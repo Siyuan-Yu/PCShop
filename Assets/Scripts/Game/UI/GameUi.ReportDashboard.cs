@@ -25,7 +25,6 @@ namespace PCShopSell.Game.UI
             : (change > 0 ? "↑ " : "↓ ") + Math.Abs(change).ToString("0.00") + "%";
         private static Color PriceMovementColor(double change) => Ui.ChangeColor(change, .004999999);
         private static void EconomicStoreCell(Transform row, string text, Color color) => ReportCell(row, text, 118, color);
-        private static string ReportMoney(long cents) => Money.FromCents(cents).ToString();
         private static Text ReportText(Transform parent, string text, int size = 17, Color? color = null, float height = 26)
             => Ui.Size(Ui.Label(parent, text, size, color: color), -1, height);
         private static RectTransform ReportPanel(Transform parent, string name, float height, float flex = 1)
@@ -54,83 +53,6 @@ namespace PCShopSell.Game.UI
         }
         private static Text ReportCell(Transform parent, string text, float width, Color? color = null)
             => Ui.Size(Ui.Label(parent, text, 16, TextAnchor.MiddleRight, color), width, 30);
-
-        private void BuildCashDashboard(Transform parent, GameDate from, GameDate to, int selectedDay, Action<int> selectDay)
-        {
-            var cash = FinanceReport.CashSummary(S.Ledger, from, to);
-            var entries = S.Ledger.Entries.Where(e => e.IsPlayerCash && e.Date >= from && e.Date <= to
-                && e.Amount != Money.Zero && e.BusinessKind != LedgerBusinessKind.InternalTransfer).ToArray();
-            var cards = Ui.Row(parent, 106, 8);
-            ReportCard(cards, "钱包现金变化", SignedReportCash(cash.Net + cash.InternalNet), "期初 " + cash.OpeningBalance + " → 期末 " + cash.ClosingBalance,
-                (cash.Net + cash.InternalNet).IsNegative ? Ui.Warn : Ui.Good);
-            ReportCard(cards, "现金流入", cash.Income.ToString(), "其中融资流入 " + cash.FinancingIn, Ui.Good);
-            ReportCard(cards, "现金流出", cash.Expense.ToString(), "其中融资流出 " + cash.FinancingOut, Ui.Warn);
-            var largest = entries.Where(e => e.Amount.IsNegative).OrderBy(e => e.Amount.Cents).ToArray();
-            string insight = largest.Length == 0 ? "本期没有现金支出记录。" :
-                $"本期最大单笔支出：{largest[0].Date.Month}/{largest[0].Date.Day} · {largest[0].Category} · {ReportMoney(-largest[0].Amount.Cents)}。";
-            if (cash.InternalIn != Money.Zero || cash.InternalOut != Money.Zero)
-                insight += " 内部调拨净额 " + SignedReportCash(cash.InternalNet) + "，单列计入余额。";
-            ReportText(parent, insight, 17, Ui.Accent, 36);
-            var body = Ui.Row(parent, 460, 10);
-            var left = ReportPanel(body, "CashOverview", 460, 1.65f);
-            var right = ReportPanel(body, "CashDetails", 460);
-            ReportText(left, "每日收支", 18, Ui.Accent, 28);
-            ReportText(left, "<color=#" + ColorUtility.ToHtmlStringRGB(Ui.Good) + ">● 流入</color>                         <color=#"
-                + ColorUtility.ToHtmlStringRGB(Ui.Warn) + ">● 流出</color>   / 元", 14, Ui.Dim, 20);
-            var chart = Ui.Size(Ui.Rect(left, "EconomicCashTrend"), -1, 160).gameObject.AddComponent<AssetTrendGraphic>();
-            chart.Tip("点击柱状图查看当天");
-            chart.DaySelected = selectDay;
-            chart.Initialize(cash.IncomeDays, cash.ExpenseDays, from.TotalDays, false, true);
-            var heading = Ui.Row(left, 32);
-            Ui.Size(Ui.Label(heading, GameText.Translate("门店收支"), 18, color: Ui.Accent), 0, 32, 1);
-            Ui.Size(Ui.Button(heading, "总账分类明细", () => OpenEconomicCashSources(cash, from, to), 15), 132, 30);
-            var headers = Ui.Row(left, 30, 4);
-            Ui.Trim(headers, "ReportHeadingRule", Ui.FlatWellEdge, 0);
-            Ui.Size(Ui.Label(headers, GameText.Translate("门店"), 15, color: Ui.Dim), 0, 30, 1);
-            foreach (var name in new[] { "收入", "总支出", "现金差额" }) ReportCell(headers, name, 108, Ui.Dim);
-            var reports = S.AssetStoreReports(from, to);
-            Transform list = left;
-            if (reports.Length > 3) list = Ui.Scroll(left, 112);
-            foreach (var report in reports.OrderByDescending(r => r.IncomeCents + r.ExpenseCents))
-            {
-                var row = Ui.Row(list, 32, 4);
-                Ui.Trim(row, "ReportRowRule", Ui.FlatCardEdge, 0);
-                string label = report.IncompleteHistory ? report.Name + " · 记录不全" : report.Name;
-                Ui.Size(Ui.Button(row, label, () => OpenAssetSources(new[] { report }, from, to), 15), 0, 32, 1);
-                ReportCell(row, ReportMoney(report.IncomeCents), 108, Ui.Good);
-                ReportCell(row, ReportMoney(report.ExpenseCents), 108, Ui.Warn);
-                ReportCell(row, SignedReportCash(Money.FromCents(report.IncomeCents - report.ExpenseCents)), 108,
-                    Ui.ChangeColor(report.IncomeCents - report.ExpenseCents));
-            }
-            if (reports.Length == 0) ReportText(left, "本期暂无门店记录。", 16, Ui.Dim);
-            ReportText(right, "钱主要花在哪里", 19, Ui.Accent, 28);
-            long topTotal = 0;
-            foreach (var source in cash.ExpenseSources.OrderByDescending(s => s.Value).Take(3))
-            {
-                topTotal += source.Value;
-                var row = Ui.Row(right, 28);
-                Ui.Size(Ui.Label(row, source.Key, 16), 0, 28, 1);
-                ReportCell(row, ReportMoney(source.Value) + $"  {source.Value / (double)Math.Max(1, cash.Expense.Cents):0%}", 175, Ui.Warn);
-            }
-            if (topTotal < cash.Expense.Cents) ReportText(right, "其余支出  " + ReportMoney(cash.Expense.Cents - topTotal), 15, Ui.Dim);
-            if (cash.ExpenseSources.Count == 0) ReportText(right, "暂无支出", 16, Ui.Dim);
-            int day = selectedDay >= from.TotalDays && selectedDay <= to.TotalDays ? selectedDay
-                : largest.Length > 0 ? largest[0].Date.TotalDays : to.TotalDays;
-            var date = new GameDate(day);
-            ReportText(right, $"{date.Month}/{date.Day} · 当天明细", 19, Ui.Accent, 30);
-            int index = day - from.TotalDays;
-            ReportText(right, "流入 " + ReportMoney(cash.IncomeDays[index]) + "    流出 " + ReportMoney(cash.ExpenseDays[index]), 16);
-            var daily = entries.Where(e => e.Date.TotalDays == day).OrderByDescending(e => Math.Abs(e.Amount.Cents)).ToArray();
-            Transform detail = daily.Length > 4 ? Ui.Scroll(right, 124) : right;
-            foreach (var e in daily)
-            {
-                var row = Ui.Row(detail, 27);
-                Ui.Size(Ui.Label(row, e.Category, 15), 0, 27, 1);
-                ReportCell(row, SignedReportCash(e.Amount), 140, e.Amount.IsNegative ? Ui.Warn : Ui.Good);
-            }
-            if (daily.Length == 0) ReportText(detail, "当天没有收支记录。", 16, Ui.Dim);
-            ReportText(parent, "钱包流入和流出按实际收付统计，内部调拨单列。门店收支按各门店账户统计。", 15, Ui.Dim, 28);
-        }
 
         private double? ReportPriceValue(PriceDay day, int group)
         {

@@ -45,6 +45,7 @@ namespace PCShopSell.Game.Runtime
                 Load("company", sources);
                 Load("world", sources);
                 Load("maprides", sources);
+                Load("weekly-report", sources);
                 return _bySource = sources;
             }
         }

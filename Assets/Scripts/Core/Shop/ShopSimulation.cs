@@ -926,6 +926,7 @@ namespace PCShopSell.Core.Shop
                 _day.Revenue = TodaySales + boardingRevenue;
                 DayClosed?.Invoke(_day);
             }
+            CloseWeeklyDay(previous);
             _day = new DayReport();
             TodayCustomers = 0;
             TodayLost = 0;
@@ -956,6 +957,7 @@ namespace PCShopSell.Core.Shop
                 return;
             }
 
+            if (inHours) _weeklyOpened = true;
             WorkMinute?.Invoke(now);
 
             double arrivalRate = inHours ? ArrivalRatePerMinute(now) : 0;
@@ -1070,7 +1072,7 @@ namespace PCShopSell.Core.Shop
             if (!available || !withinBudget || !Random.Chance(Math.Min(1, intent + (reserved ? .18 : .08))))
             {
                 Leave(customer, !available ? LeaveReason.NoStock
-                    : !withinBudget ? LeaveReason.OverBudget : LeaveReason.TooExpensive);
+                    : !withinBudget ? LeaveReason.OverBudget : LeaveReason.TooExpensive, productId: id);
                 return;
             }
             if (goodsId != null)
@@ -1081,7 +1083,7 @@ namespace PCShopSell.Core.Shop
             if (!reserved)
             {
                 bool removed = goodsId == null ? Stock.TryRemove(part, 1) : Stock.TryRemoveGoods(goodsId, 1);
-                if (!removed) { Leave(customer, LeaveReason.NoStock); return; }
+                if (!removed) { Leave(customer, LeaveReason.NoStock, productId: id); return; }
             }
             customer.Item = part;
             customer.ReferralReserved = false;
@@ -1183,9 +1185,10 @@ namespace PCShopSell.Core.Shop
             double leave = 1.0 - PartPurchaseIntentAtPrice(c.Item, c.Spend);
             if (Random.Chance(leave))
             {
+                string rejectedProduct = c.Item.Id;
                 Stock.ForceAdd(c.Item, 1);
                 c.Item = null;
-                Leave(c, LeaveReason.TooExpensive);
+                Leave(c, LeaveReason.TooExpensive, productId: rejectedProduct);
                 return;
             }
 
@@ -1402,6 +1405,7 @@ namespace PCShopSell.Core.Shop
                 _ledger.Credit(_clock.Today, SalesCategory, c.Spend, c.Item.Name, LedgerAttribution.ForShop(ShopId, transactionKind: "销售"));
                 AdjustShopAwareness(SaleAwarenessGain);
             }
+            RecordWeeklySale(c);
             TodaySales += c.Spend;
             _day.Paid++;
             _completedVisits.Add(VisitDetail(c));
@@ -1409,7 +1413,7 @@ namespace PCShopSell.Core.Shop
             CustomerPaid?.Invoke(c);
         }
 
-        private void Leave(ShopCustomer c, LeaveReason reason, bool countAsLost = true)
+        private void Leave(ShopCustomer c, LeaveReason reason, bool countAsLost = true, string productId = null)
         {
             c.ReferralStockReturned = c.StoryReferral && (c.ReferralReserved
                 || c.State == CustomerState.WaitingCheckout && (c.Item != null
@@ -1445,14 +1449,18 @@ namespace PCShopSell.Core.Shop
             _queue.Remove(c);
             c.State = CustomerState.Left;
             c.Reason = reason;
-            if (countAsLost) TodayLost++;
+            if (countAsLost)
+            {
+                TodayLost++;
+                RecordWeeklyLoss(c, reason, productId);
+            }
             _completedVisits.Add(VisitDetail(c, countAsLost));
             switch (reason)
             {
                 case LeaveReason.TooExpensive:
                 case LeaveReason.OverBudget: _day.LostTooExpensive++; break;
                 case LeaveReason.Impatient: _day.LostImpatient++; break;
-                case LeaveReason.NoStock: _day.LostNoStock++; break;
+                case LeaveReason.NoStock: if (countAsLost) _day.LostNoStock++; break;
                 case LeaveReason.NoCash: _day.LostNoCash++; break;
                 case LeaveReason.ShopClosed: _day.LostClosed++; break;
                 case LeaveReason.OrderPlaced: _day.Orders++; break;

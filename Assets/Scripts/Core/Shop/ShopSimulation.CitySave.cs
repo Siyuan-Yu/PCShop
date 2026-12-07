@@ -49,6 +49,12 @@ namespace PCShopSell.Core.Shop
         public ShopVisitDetail[] completedVisits;
         public int[] queue;
         public DayReportData day;
+        public int weeklyVersion, weeklyClosedInHours;
+        public bool weeklyOpened, weeklyReliable;
+        public WeeklyShopDay[] weeklyDays, weeklyRestaurant;
+        public WeeklyProductDay[] weeklyProducts;
+        public WeeklyShopSetting[] weeklySettings;
+        public WeeklyShopAction[] weeklyActions;
 
         internal CitySavedShopVisits WithShopId(string id)
         {
@@ -72,6 +78,10 @@ namespace PCShopSell.Core.Shop
             arrivalCredit = _arrivalCredit, arrivalThreshold = _arrivalThreshold,
             queue = _queue.Select(c => c.Id).ToArray(),
             completedVisits = _completedVisits.ToArray(),
+            weeklyVersion = 1, weeklyOpened = _weeklyOpened, weeklyReliable = _weeklyReliable,
+            weeklyClosedInHours = _weeklyClosedInHours, weeklyRestaurant = _weeklyRestaurant.Values.ToArray(),
+            weeklyDays = _weeklyDays.ToArray(), weeklyProducts = _weeklyProducts.Values.Select(row => row.Copy()).ToArray(),
+            weeklySettings = _weeklySettings.Values.Select(row => row.Copy()).ToArray(), weeklyActions = _weeklyActions.ToArray(),
             day = new DayReportData { day = _day.Date.TotalDays, customers = _day.Customers, paid = _day.Paid, orders = _day.Orders,
                 expensive = _day.LostTooExpensive, impatient = _day.LostImpatient, stock = _day.LostNoStock, cash = _day.LostNoCash, closed = _day.LostClosed, revenue = _day.Revenue.Cents },
             customers = _active.Where(c => c.State == CustomerState.Browsing || c.State == CustomerState.WaitingCheckout).Select(c => new CitySavedCustomer {
@@ -137,6 +147,7 @@ namespace PCShopSell.Core.Shop
             TodayCustomers = Math.Max(0, data.todayCustomers); TodayLost = Math.Max(0, data.todayLost); TodaySales = Money.FromCents(Math.Max(0, data.todaySalesCents));
             _arrivalCredit = data.arrivalCredit >= -.35 && data.arrivalCredit <= 1.35 ? data.arrivalCredit : 0;
             _arrivalThreshold = data.arrivalThreshold >= .65 && data.arrivalThreshold <= 1.35 ? data.arrivalThreshold : 1;
+            RestoreWeeklyReport(data);
             var d = data.day;
             _day = d == null ? new DayReport() : new DayReport { Date = new GameDate(Math.Max(0, d.day)), Customers = d.customers,
                 Paid = d.paid, Orders = d.orders, LostTooExpensive = d.expensive, LostImpatient = d.impatient, LostNoStock = d.stock,

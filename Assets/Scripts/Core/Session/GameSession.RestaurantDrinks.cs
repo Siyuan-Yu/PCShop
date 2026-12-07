@@ -19,6 +19,7 @@ namespace PCShopSell.Core.Session
             var price=shop.Sim.GoodsPriceOf(id);
             if (shop.Sim.GoodsPickup(id).FromDisplay) price = ShopSimulation.DisplaySalePrice(price);
             if(!Random.Chance(shop.Sim.GoodsPurchaseIntentAtPrice(id,price))||!shop.Sim.Stock.TryRemoveGoods(id,1))return default;
+            shop.Sim.RecordWeeklyProductSale(id);
             string name = Gifts.Get(id).Name;
             Ledger.Credit(now.Date,"零售",price,"堂食加购 "+name,
                 LedgerAttribution.ForShop(shop.Place.Id,RestaurantSaleId(shop, order) + ":drink","销售").Product(id,1,price.Cents));

@@ -29,7 +29,7 @@ namespace PCShopSell.Core.Finance
     }
 
     /// <summary>从账本里按天汇总，给“经营报表”画图用。</summary>
-    public static class FinanceReport
+    public static partial class FinanceReport
     {
         /// <summary>按入账日期汇总玩家钱包现金收付，内部调拨单列以便核对余额。</summary>
         public static CashPeriodSummary CashSummary(Ledger ledger, GameDate from, GameDate to)
@@ -78,12 +78,12 @@ namespace PCShopSell.Core.Finance
         }
 
         /// <summary>经营现金口径；内部划转、借贷本金、投资交易永远不计入销售或经营净额。</summary>
-        public static CityFinanceSummary CitySummary(Ledger ledger, GameDate from, GameDate to, string shopId = null, string salesAccountId = null)
+        public static CityFinanceSummary CitySummary(Ledger ledger, GameDate from, GameDate to, string shopId = null, string salesAccountId = null, bool playerCashOnly = false)
         {
             var result = new CityFinanceSummary { From = from, To = to, ShopId = shopId };
             foreach (var e in ledger.Entries)
             {
-                if (e.Date < from || e.Date > to) continue;
+                if (e.Date < from || e.Date > to || playerCashOnly && !e.IsPlayerCash) continue;
                 if (shopId != null && !MatchesShopScope(e, shopId, salesAccountId)) continue;
                 switch (e.BusinessKind)
                 {

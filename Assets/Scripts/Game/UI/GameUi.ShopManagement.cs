@@ -333,7 +333,7 @@ namespace PCShopSell.Game.UI
                 }, 16), 0, 35, 1);
         }
 
-        private void OpenManagedShopHours(Window parent, OwnedShop shop)
+        private void OpenManagedShopHours(Window parent, OwnedShop shop, Action saved = null)
         {
             OpenWindow("营业时间 · " + S.ShopTitle(shop), 650, 240, w =>
             {
@@ -343,7 +343,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(label, Mathf.Max(76, label.preferredWidth + 8), 36);
                 BuildShopHoursControls(row, shop.Sim, () => { w.Rebuild(); parent.Rebuild(); RebuildDock(); });
                 BuildShopHoursNotice(w.Content, shop);
-            });
+            }, onClosed: saved);
         }
     }
 }

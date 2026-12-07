@@ -145,7 +145,7 @@ namespace PCShopSell.Core.Session
                 if (n > 0)
                 {
                     Cargo.TryRemove(l.Part, n);
-                    PlayerShop.Stock.TryAdd(l.Part, n);
+                    if (PlayerShop.Stock.TryAdd(l.Part, n)) PlayerShop.RecordWeeklyReceipt(l.Part.Id, n);
                     moved += n;
                 }
                 if (n < l.Count) leftover = true;
@@ -287,7 +287,11 @@ namespace PCShopSell.Core.Session
                         else
                         {
                             if (dest == null) toTemp += StorePartAtHome(part, 1);
-                            else dest.Sim.Stock.ForceAdd(part, 1);
+                            else
+                            {
+                                dest.Sim.Stock.ForceAdd(part, 1);
+                                dest.Sim.RecordWeeklyReceipt(part.Id, 1);
+                            }
                             good++;
                         }
                     }

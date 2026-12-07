@@ -371,6 +371,7 @@ namespace PCShopSell.Core.Session
                     item.BuyMaximum=false;
                 }
                 fixedPlan.Items=fixedPlan.Items.Where(i=>i.Count>0).ToArray();
+                ApplyWeeklyFridayTargets(row, source, fixedPlan, planningOnly);
                 return fixedPlan;
             }
             var plan = source.Copy(); plan.InventoryThreshold = false; var lines = new List<PurchaseLine>();
@@ -388,7 +389,9 @@ namespace PCShopSell.Core.Session
                 if (policy.Kind == PurchaseGoodsKind.Gift && Gifts.Get(policy.ProductId)?.ShelfDays > 0) count = Math.Min(count, Math.Max(1, Gifts.Get(policy.ProductId).ShelfDays * 2));
                 lines.Add(offer.Line(count));
             }
-            plan.Items = lines.ToArray(); return plan;
+            plan.Items = lines.ToArray();
+            ApplyWeeklyFridayTargets(row, source, plan, planningOnly);
+            return plan;
         }
 
         private static bool AppliesToEmployeePurchase(ProcurementPolicy policy, string employeeId) =>

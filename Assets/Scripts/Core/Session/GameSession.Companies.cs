@@ -606,6 +606,7 @@ namespace PCShopSell.Core.Session
             var cost = product.WholesalePrice * quantity;
             if (company.ReserveCents < cost.Cents) return Fail("公司周转金不足");
             if (!shop.Sim.Stock.TryAddGoods(product.Id, quantity)) return Fail("该门店无法接收这批商品");
+            shop.Sim.RecordWeeklyReceipt(product.Id, quantity);
             ChargeCompanyReserve(company, cost, product.Name + "生产");
             Say($"{ShopTitle(shop)}后仓已收到 {quantity} 件{product.Name}，可按正常流程上架。");
             return true;

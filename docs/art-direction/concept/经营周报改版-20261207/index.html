@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经营周报 v3 · 总览 + 门店 交互稿</title>
+<style>
+:root{color-scheme:light;font:15px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#2f2a23;background:#e9e4d8;--ink:#2f2a23;--chrome:#39362e;--paper:#efece3;--panel:#e6e1d6;--well:#f7f3e9;--edge:#b8ad9f;--gold:#bf8a32;--select:#ecd29b;--green:#3f5f49;--rust:#993e31;--dim:#675e50;--orange:#d9772b;--amber:#c28a1c}
+*{box-sizing:border-box}
+body{margin:0}
+button,select{font:inherit}
+button{min-height:36px;padding:5px 13px;border:1px solid #9b8c75;border-radius:8px;background:var(--well);color:var(--ink);cursor:pointer;box-shadow:inset 0 -2px #b4a28b55}
+button:hover{background:#fff9ea}
+button:focus-visible{outline:3px solid #3f6e78;outline-offset:2px}
+button[aria-pressed="true"]{background:var(--select);border-color:#8a5a23;box-shadow:inset 0 -2px #b48a52}
+button.primary{background:var(--orange);border-color:#9a4d12;color:#fff;font-weight:700;box-shadow:inset 0 -2px #00000026}
+button.primary:hover{background:#e6843a}
+[hidden]{display:none !important}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px}h2{font-size:17px}h3{font-size:15px}
+.head-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1800px;margin:auto;padding:10px 18px;color:var(--dim);flex-wrap:wrap}
+.head-tools strong{color:var(--ink)}
+.head-tools label{display:flex;gap:8px;align-items:center}
+.head-tools select{min-height:34px;padding:3px 8px;border:1px solid #9b8c75;border-radius:8px;background:var(--well)}
+.scene{max-width:1800px;margin:0 auto 16px;padding:36px 36px;min-height:820px;display:grid;place-items:center;background:linear-gradient(#251f184d,#251f1855),url("../门店周报-20261206/store-scene.jpg") 50% 50%/cover;border-radius:8px}
+.window{position:relative;width:min(1360px,100%);overflow:hidden;border:1px solid #746b5e;border-radius:11px;background:var(--paper);box-shadow:0 6px 0 #241f1a75}
+.chrome{display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--chrome);color:#fff8e9;padding:11px 17px}
+.chrome p{color:#e8dbc4;white-space:nowrap}
+.content{padding:12px 14px 12px;display:grid;gap:10px}
+nav{display:flex;gap:6px}
+nav button{min-width:120px}
+.box{border:1px solid var(--edge);border-radius:8px;background:var(--panel);min-width:0}
+.sub{color:var(--dim);font-size:13px;line-height:1.48}
+.pos{color:var(--green)}.neg{color:var(--rust)}.neu{color:#5a6670}
+
+.headline{border:1px solid var(--edge);border-left:6px solid var(--gold);border-radius:7px;padding:10px 14px;background:#f0e5cc;display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.headline strong{font-size:20px}
+.headline.bad{border-left-color:var(--rust);background:#f1dcd3}
+.headline.good{border-left-color:var(--green);background:#dfe9d8}
+.headline .cashline{font-size:13px;color:var(--dim)}
+
+.ov2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.colL,.colR{display:grid;gap:10px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.pad{padding:10px 12px}
+.flow-row{display:grid;grid-template-columns:132px minmax(0,1fr) 112px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #d3c9ba}
+.flow-row:last-child{border-bottom:0}
+.flow-row.child{padding-left:16px;font-size:14px}
+.flow-row.child .lab{color:var(--dim)}
+.flow-row .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.track{position:relative;height:14px;background:#d9d1c2;border-radius:3px}
+.track::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#8b8478}
+.track i{position:absolute;top:2px;bottom:2px;border-radius:2px}
+.track i.p{left:50%;background:var(--green)}.track i.n{right:50%;background:#a9473a}.track i.z{right:50%;background:#7f8c96}
+.linkrow{cursor:pointer;background:transparent;border:0;border-bottom:1px solid #d3c9ba;border-radius:0;box-shadow:none;min-height:0;width:100%;text-align:left;padding:5px 0 5px 16px}
+.linkrow:hover{background:#ffffff66}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:8px;margin-top:2px;border-top:2px solid #8b8478}
+.sum-row strong{font-size:17px}
+.legend-note{margin-top:6px}
+
+.runway{display:grid;align-content:start;gap:8px}
+.big{font-size:34px;font-weight:800;line-height:1.1}
+.gauge{height:12px;background:#d9d1c2;border-radius:6px;overflow:hidden}
+.gauge i{display:block;height:100%;border-radius:6px}
+.gauge.ok i{background:var(--green)}.gauge.warn i{background:var(--amber)}.gauge.bad i{background:var(--rust)}
+
+.shoplist{display:grid;gap:5px;padding:0 10px 10px}
+.shoprow{display:grid;grid-template-columns:minmax(0,1.4fr) 100px 64px 128px 18px;align-items:center;gap:8px;min-height:44px;text-align:left;padding:6px 10px}
+.shoprow .num{text-align:right;font-variant-numeric:tabular-nums}
+
+.chip{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;border:1px solid;white-space:nowrap}
+.chip.ok{background:#d9e8d0;color:#2f5a38;border-color:#8fb487}
+.chip.tight{background:#f7e2a8;color:#6a4a0c;border-color:#c28a1c}
+.chip.out{background:var(--rust);color:#fff;border-color:#74281f}
+.chip.closed,.chip.nodata{background:#e2ded5;color:#6c665b;border-color:#aaa397}
+
+.todo{border:2px solid #d9772b;border-radius:9px;background:#fbf0de;padding:9px 12px 10px}
+.todo-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.todo-head h2{font-size:18px}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 10px;border:1px solid #e0c8a0;border-radius:8px;background:#fffaf0;margin-top:6px}
+.task strong{font-size:16px}
+.task .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.task.done{background:#e6efdf;border-color:#a7c19b}
+.task.done strong{color:var(--green)}
+.task.red{border-left:5px solid var(--rust)}
+.todo-empty{padding:8px 4px;color:var(--green);font-size:15px}
+
+/* 门店 */
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills button{display:flex;align-items:center;gap:8px}
+.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.chart-box{padding:10px 12px 8px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.legend{display:flex;gap:12px;font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:2px;vertical-align:-1px}
+.chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+.col{display:flex;flex-direction:column;align-items:stretch;border:2px solid transparent;border-radius:8px;padding:2px 2px 4px;background:transparent;cursor:pointer;min-height:0;box-shadow:none;text-align:center}
+.col:hover{background:#ffffff66}
+.col[aria-pressed="true"]{background:#f6e7bd;border-color:#a8742d;box-shadow:none}
+.col.bad{background:#f4d8cf}
+.col.bad[aria-pressed="true"]{background:#f0c7ba;border-color:var(--rust)}
+.tagbox{height:54px;display:flex;align-items:flex-end;justify-content:center}
+.tag{font-size:12px;line-height:1.25;padding:3px 4px;border-radius:6px;border:1px solid;width:100%}
+.tag.red{background:var(--rust);color:#fff;border-color:#74281f;font-weight:700}
+.tag.amber{background:#f7e2a8;color:#6a4a0c;border-color:#c28a1c}
+.tag.info{background:#fff;color:#2f2a23;border-color:#8b8478}
+.bars{height:215px;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-bottom:1px solid #8b8478}
+.bar{width:40%;max-width:38px;border-radius:3px 3px 0 0}
+.bar.rev{background:var(--green)}.bar.exp{background:#a9473a}
+.xl{margin-top:5px;font-size:13px;line-height:1.35}
+.xl b{display:block;font-size:14px;color:var(--green);font-variant-numeric:tabular-nums}
+.xl .chip{margin-top:3px}
+.detail{display:grid;align-content:start;gap:9px;padding:11px 12px;background:var(--well)}
+.detail-heading{display:flex;justify-content:space-between;align-items:baseline;gap:9px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.stat{border:1px solid #d4cabc;border-radius:7px;padding:6px 8px;background:var(--panel)}
+.stat strong{display:block;font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums}
+.reasons{display:grid;gap:7px;border-top:1px solid #d7cdbf;padding-top:9px}
+.reasons small{display:flex;justify-content:space-between;gap:6px;font:inherit;font-size:13px}
+.meter{display:flex;height:9px;overflow:hidden;border-radius:4px;background:#aa7c49}
+.meter span{background:#984c3d}
+.story{display:grid;gap:6px;font-size:14px;line-height:1.5;border-top:1px solid #d7cdbf;padding-top:9px}
+
+/* 收支明细 */
+.group{padding:10px 14px}
+.group h3{display:flex;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:2px solid #8b8478}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #d3c9ba}
+.line:last-child{border-bottom:0}
+.line.sub2{padding-left:16px;color:var(--dim);font-size:14px}
+.line b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid #9bb4c8;border-radius:8px;background:#e1ecf4;line-height:1.5}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:10px;align-items:start}
+.side{display:grid;gap:6px;padding:8px;position:sticky;top:0}
+.side input{width:100%;min-height:34px;padding:4px 9px;border:1px solid #9b8c75;border-radius:8px;background:var(--well);font:inherit}
+.filters{display:flex;gap:4px}
+.filters button{min-height:30px;padding:2px 8px;font-size:13px;flex:1}
+.sidelist{display:grid;gap:4px;max-height:520px;overflow:auto;padding-right:2px}
+.sidelist .grp{font-size:12px;color:var(--dim);padding:4px 2px 0}
+.sidelist button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;min-height:38px;padding:4px 8px}
+.sidelist button b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.morebtn{width:100%;text-align:center;color:var(--dim);background:transparent;border:1px dashed #9b8c75;box-shadow:none}
+.scroll{max-height:250px;overflow:auto}
+.foot{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:6px 3px 0;border-top:1px solid #c9c0b2}
+.foot strong{white-space:nowrap;font-size:16px}
+
+.overlay{position:absolute;inset:0;background:#241f1a99;display:grid;place-items:center;z-index:5}
+.modal{width:min(520px,92%);background:var(--paper);border:1px solid #746b5e;border-radius:10px;box-shadow:0 6px 0 #241f1a75;overflow:hidden}
+.modal header{background:var(--chrome);color:#fff8e9;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.modal .body{padding:14px;display:grid;gap:12px}
+.modal footer{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{min-width:36px;padding:0}
+.stepper output{min-width:70px;text-align:center;font-size:18px;font-weight:700}
+.hint{padding:8px 10px;border-radius:7px;background:#f0e5cc;font-size:13px;line-height:1.5}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#2f2a23;color:#fff8e9;padding:9px 16px;border-radius:8px;z-index:9;box-shadow:0 4px 0 #0005}
+.original{width:min(1250px,100%);padding:9px;background:var(--paper);border:1px solid var(--edge);border-radius:9px}
+.original img{width:100%;display:block;border-radius:5px}
+.original figcaption{padding:8px 4px 0;color:var(--dim)}
+@media(max-width:1100px){.ov2{grid-template-columns:1fr}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.grid2,.main,.cols2{grid-template-columns:1fr}.scene{padding:12px}.task{grid-template-columns:1fr}.task .btns{justify-content:flex-start}.shoprow{grid-template-columns:1fr 80px}}
+</style>
+</head>
+<body>
+<header class="head-tools">
+  <strong>经营周报 v3 · 总览 + 门店（仅设计原型，不改游戏）</strong>
+  <label>演示场景
+    <select id="scenario">
+      <option value="trial">首周试玩（单店，周末缺货）</option>
+      <option value="tight">多店 + 贷款，现金吃紧</option>
+      <option value="many">十几家店（12 家）</option>
+    </select>
+  </label>
+  <button id="compare" type="button" aria-pressed="false">查看现有经济简报</button>
+</header>
+<main class="scene">
+<section class="window" id="window" aria-label="经营周报">
+  <header class="chrome"><h1>经营周报</h1><p>1 月 1 日—1 月 7 日</p></header>
+  <div class="content">
+    <nav aria-label="周报内容">
+      <button type="button" data-tab="overview" aria-pressed="true">总览</button>
+      <button type="button" data-tab="shops" aria-pressed="false">门店</button>
+      <button type="button" data-tab="finance" aria-pressed="false">收支明细</button>
+    </nav>
+    <section id="overview" style="display:grid;gap:10px"></section>
+    <section id="shops" hidden style="display:grid;gap:10px"></section>
+    <section id="finance" hidden></section>
+    <footer class="foot"><span class="sub">试玩存档 · 1 月 7 日 23:58</span><strong id="footR"></strong></footer>
+  </div>
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+</section>
+<figure class="original" id="original" hidden>
+  <img src="../门店周报-20261206/original.jpg" alt="现有报表">
+  <figcaption>现有「经营趋势」报表（现有经济简报同样只有数字，没有判断和待办）</figcaption>
+</figure>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const wk=['周一','周二','周三','周四','周五','周六','周日'];
+const fmt=n=>{const a=Math.abs(n);return '¥'+a.toLocaleString('zh-CN',{minimumFractionDigits:Number.isInteger(a)?0:2,maximumFractionDigits:2});};
+const sgn=n=>(n<0?'−':'+')+fmt(n);
+
+/* ---------- 门店数据 ---------- */
+const clothesDays=[
+ {d:'1/1',sales:0,rev:0,exp:9936,st:'closed',stText:'未营业',note:'完成租约，摆好收银台和三组货架。首批购入 26 件服装，另有 6 件开店任务赠品。',proof:'签约支出 ¥5,000，含首周租金、押金和中介费。'},
+ {d:'1/2',sales:11,rev:3755,exp:50,st:'ok',stText:'正常',note:'约 11:35 卖出首单，一件长袖实收 ¥250。',proof:'¥50 发布招聘告示，应聘者次日 09:00 到店。'},
+ {d:'1/3',sales:12,rev:5400,exp:53,st:'ok',stText:'正常',note:'聘周玉珍做收银员，聘乔禾做进货员。',proof:'店主下午离店后，店铺继续成交。'},
+ {d:'1/4',sales:14,rev:5379,exp:1685,st:'ok',stText:'正常',note:'休闲夹克 ¥741 → ¥661，预计购买意愿由 26% 变为 33%。',proof:'账本中有按 ¥661 结算的夹克订单。'},
+ {d:'1/5',sales:14,rev:5557,exp:9149,st:'ok',stText:'正常',tag:{c:'info',t:'到货 34 件'},note:'自己买了 29 件，进货员另送达 5 件。这一晚剩 20 件。',proof:'进货员的下一次采购排在 1/8 周一。'},
+ {d:'1/6',sales:19,rev:7317,exp:398,st:'tight',stText:'库存紧',tag:{c:'amber',t:'只剩 1 件夹克'},note:'批发行周六休息，没有补货。全天成交 19 单，晚间只剩 1 件夹克。',proof:'白天到店退还顾客 ¥50 找零差额，单独记账。'},
+ {d:'1/7',sales:1,rev:661,exp:375,st:'out',stText:'缺货',bad:true,tag:{c:'red',t:'缺货 · 29 人走了'},visits:32,loss:{total:29,items:[['没有合适的现货',25],['超出顾客预算',4]]},note:'最后一件休闲夹克按 ¥661 售出。',proof:'另有 2 人仍在选购，以存档时刻为准。'}
+];
+const computerDays=[
+ {d:'1/1',sales:3,rev:1200,exp:6200,st:'ok',stText:'正常',tag:{c:'info',t:'进货 20 台'},note:'进货 20 台固态硬盘和配件。',proof:''},
+ {d:'1/2',sales:4,rev:1500,exp:150,st:'ok',stText:'正常',note:'成交 4 单。',proof:''},
+ {d:'1/3',sales:2,rev:900,exp:100,st:'ok',stText:'正常',note:'成交 2 单。',proof:''},
+ {d:'1/4',sales:4,rev:1400,exp:3800,st:'ok',stText:'正常',note:'补货一批内存条。',proof:''},
+ {d:'1/5',sales:3,rev:1100,exp:300,st:'ok',stText:'正常',note:'成交 3 单。',proof:''},
+ {d:'1/6',sales:5,rev:1600,exp:1000,st:'tight',stText:'价格高',bad:true,tag:{c:'amber',t:'4 人嫌贵'},visits:11,loss:{total:6,items:[['超出顾客预算',4],['排队太久',2]]},note:'主力固态硬盘比行情贵 12%，4 人看过价格后离开。',proof:'同类商品行情价低于本店标价。'},
+ {d:'1/7',sales:3,rev:1200,exp:500,st:'ok',stText:'正常',note:'成交 3 单。',proof:''}
+];
+const petDays=[
+ {d:'1/1',sales:2,rev:600,exp:1500,st:'ok',stText:'正常',note:'备货。',proof:''},
+ {d:'1/2',sales:3,rev:700,exp:700,st:'ok',stText:'正常',note:'成交 3 单。',proof:''},
+ {d:'1/3',sales:4,rev:900,exp:600,st:'ok',stText:'正常',note:'成交 4 单。',proof:''},
+ {d:'1/4',sales:3,rev:800,exp:700,st:'ok',stText:'正常',note:'成交 3 单。',proof:''},
+ {d:'1/5',sales:4,rev:950,exp:600,st:'ok',stText:'正常',note:'成交 4 单。',proof:''},
+ {d:'1/6',sales:6,rev:1300,exp:600,st:'ok',stText:'正常',note:'成交 6 单。',proof:''},
+ {d:'1/7',sales:5,rev:1050,exp:500,st:'ok',stText:'正常',note:'成交 5 单。',proof:''}
+];
+const SHOPS={
+ clothes:{name:'我的服装店',days:clothesDays,rev:28069,net:6469.01,prevPct:null,
+   head:{tone:'bad',title:'周末缺货：29 人走了，其中 25 人没有现货',sub:'周日全天只成交 1 单'},
+   status:{st:'out',text:'有 2 个问题'},
+   tasks:[{id:'stock',title:'周五进货量不够周末卖',ev:'周五到货后只剩 20 件，周六晚只剩 1 件夹克，周日 25 人没买到。',btn:'调整进货'},
+          {id:'alert',title:'夹克卖光没提醒',ev:'库存归零前没有收到任何通知。',btn:'设置提醒'}]},
+ computer:{name:'我的电脑店',days:computerDays,rev:8900,net:-3150,prevPct:-9,
+   head:{tone:'',title:'价格偏高：4 人看了价格后离开',sub:'营业额 ¥8,900 · 经营净流出 ¥3,150（主要是进货）'},
+   status:{st:'tight',text:'有 1 个问题'},
+   tasks:[{id:'price',title:'价格偏高：4 人因价格离开',ev:'主力固态硬盘比行情贵 12%，周六 4 人嫌贵没买。',btn:'去调价'}]},
+ pet:{name:'我的宠物店',days:petDays,rev:6300,net:1100,prevPct:6,
+   head:{tone:'good',title:'本店经营正常',sub:'营业额 ¥6,300 · 没有人因缺货或价格离开'},
+   status:{st:'ok',text:'正常'},tasks:[]}
+};
+
+/* ---------- 场景 ---------- */
+const SC={
+ trial:{
+  shops:['clothes'],opening:10660,closing:27679.01,runDays:430,fixedDaily:64,
+  flows:[
+   {label:'门店经营净额',amt:6469.01,kind:'shop',children:[{label:'我的服装店',amt:6469.01,shop:'clothes'}]},
+   {label:'任务奖励',amt:11000},
+   {label:'个人开销',amt:-450},
+   {label:'投资',amt:0,neutral:true},
+   {label:'借贷利息',amt:0}
+  ],
+  head:{tone:'',title:'这周现金 +¥17,019，但服装店周末缺货',sub:'1 件事要处理'},
+  tasks:[{kind:'shop',shop:'clothes',title:'服装店：周五进货量不够周末卖',ev:'周日 29 人没买到。'}],
+  finance:[
+   {name:'门店经营',net:6469.01,rows:[
+     {label:'我的服装店 · 营业额',amt:28069},{label:'我的服装店 · 其他经营收款',amt:50},{label:'我的服装店 · 经营支出（含进货）',amt:-21649.99}]},
+   {name:'个人',net:10550,rows:[{label:'任务奖励',amt:11000},{label:'个人开销',amt:-450}]},
+   {name:'投资',net:0,rows:[],neutral:true},
+   {name:'借贷',net:0,rows:[]}
+  ],
+  internal:'周五收银盘点收到待退差额 ¥50，周六已退还，合计影响 ¥0。'
+ },
+ tight:{
+  shops:['clothes','computer','pet'],opening:52300,closing:42969.01,runDays:7,fixedDaily:6200,
+  flows:[
+   {label:'门店经营净额',amt:4419.01,kind:'shop',children:[
+     {label:'我的服装店',amt:6469.01,shop:'clothes'},{label:'我的电脑店',amt:-3150,shop:'computer'},{label:'我的宠物店',amt:1100,shop:'pet'}]},
+   {label:'任务奖励',amt:0},
+   {label:'个人开销',amt:-2150},
+   {label:'投资（买入股票）',amt:-8000,neutral:true},
+   {label:'借贷利息',amt:-3600}
+  ],
+  head:{tone:'bad',title:'这周现金 −¥9,331：门店只赚 ¥4,419，利息和投资花了 ¥11,600',sub:'现金只够撑约 7 天'},
+  tasks:[
+   {kind:'cash',title:'现金只够撑约 7 天',ev:'每天固定开销约 ¥6,200，其中借贷利息每周 ¥3,600。',btn:'看收支明细',red:true},
+   {kind:'shop',shop:'clothes',title:'服装店：周五进货量不够周末卖',ev:'周日 29 人没买到。'},
+   {kind:'shop',shop:'computer',title:'电脑店：价格偏高',ev:'4 人看了价格后离开。'}
+  ],
+  finance:[
+   {name:'门店经营',net:4419.01,rows:[
+     {label:'我的服装店 · 营业额',amt:28069},{label:'我的服装店 · 其他经营收款',amt:50},{label:'我的服装店 · 经营支出（含进货）',amt:-21649.99},
+     {label:'我的电脑店 · 营业额',amt:8900},{label:'我的电脑店 · 经营支出（含进货）',amt:-12050},
+     {label:'我的宠物店 · 营业额',amt:6300},{label:'我的宠物店 · 经营支出（含进货）',amt:-5200}]},
+   {name:'个人',net:-2150,rows:[{label:'个人开销',amt:-2150}]},
+   {name:'投资',net:-8000,neutral:true,rows:[{label:'买入股票',amt:-8000}]},
+   {name:'借贷',net:-3600,rows:[{label:'贷款利息',amt:-3600}]}
+  ],
+  internal:'本周没有内部划转。'
+ }
+};
+
+/* ---------- 自动生成的更多门店（演示十几家店） ---------- */
+const MUL=[.8,.9,1,1.05,1.1,1.35,1.2];
+function mkShop(name,base,prob,prev){
+  const days=MUL.map((m,i)=>{
+    const rev=Math.round(base*m/10)*10, exp=i===0?Math.round(base*1.2/10)*10:Math.round(base*.12/10)*10;
+    const sales=Math.max(1,Math.round(rev/260));
+    return {d:'1/'+(i+1),sales,rev,exp,st:'ok',stText:'正常',note:'成交 '+sales+' 单。',proof:''};
+  });
+  const last=days[6],sat=days[5];
+  const n=Math.max(8,Math.round(base/200)),k=Math.max(3,Math.round(n/3));
+  let head={tone:'good',title:'本店经营正常',sub:'没有人因缺货或价格离开'},tasks=[],status={st:'ok',text:'正常'},sev=0;
+  if(prob==='stock'){
+    last.rev=Math.round(last.rev*.15/10)*10;last.sales=1;last.st='out';last.stText='缺货';last.bad=true;
+    last.tag={c:'red',t:'缺货 · '+n+' 人走了'};last.visits=n+3;last.loss={total:n,items:[['没有合适的现货',n-2],['超出顾客预算',2]]};
+    last.note='主力商品卖光，多数顾客离店。';
+    head={tone:'bad',title:'周末缺货：'+n+' 人走了',sub:'周日只成交 1 单'};sev=3;status={st:'out',text:'有 1 个问题'};
+    tasks=[{id:'g1',title:'进货量不够周末卖',ev:'周日 '+n+' 人没买到。',btn:'调整进货',gen:{title:'进货设置 · '+name,hint:'周末进店人数明显增多，建议周五多补一些货。',plan:'周五补货量提高 30%'}}];
+  } else if(prob==='price'){
+    sat.st='tight';sat.stText='价格高';sat.bad=true;sat.tag={c:'amber',t:k+' 人嫌贵'};sat.visits=n;sat.loss={total:k,items:[['超出顾客预算',k]]};
+    sat.note='主力商品比行情贵，'+k+' 人看过价格后离开。';
+    head={tone:'',title:'价格偏高：'+k+' 人因价格离开',sub:'主力商品比行情贵'};sev=2;status={st:'tight',text:'有 1 个问题'};
+    tasks=[{id:'g1',title:'价格偏高：'+k+' 人因价格离开',ev:'主力商品比行情贵约 10%。',btn:'去调价',gen:{title:'调价 · '+name,hint:'主力商品标价比同类行情贵约 10%，建议下调。',plan:'主力商品标价下调 8%'}}];
+  } else if(prob==='queue'){
+    sat.st='tight';sat.stText='排队长';sat.bad=true;sat.tag={c:'amber',t:'排队 '+k+' 人走了'};sat.visits=n;sat.loss={total:k,items:[['排队太久',k]]};
+    sat.note='午后只有 1 个收银台，'+k+' 人排队太久离开。';
+    head={tone:'',title:'排队太久：'+k+' 人走了',sub:'收银台不够用'};sev=2;status={st:'tight',text:'有 1 个问题'};
+    tasks=[{id:'g1',title:'收银排队太久：'+k+' 人走了',ev:'周六午后只有 1 个收银台。',btn:'去雇人',gen:{title:'员工 · '+name,hint:'高峰时段增加 1 名收银员可以减少排队。',plan:'增加 1 名收银员'}}];
+  }
+  const rev=days.reduce((a,x)=>a+x.rev,0),exp=days.reduce((a,x)=>a+x.exp,0);
+  return {name,days,rev,net:rev-exp,prevPct:prev,head,status,tasks,sev};
+}
+SHOPS.clothes.sev=3;SHOPS.computer.sev=2;SHOPS.pet.sev=0;
+const MORE=[['便利店 · 东街',4200,'',3],['咖啡店 · 广场',3800,'queue',-4],['书店 · 老城',2200,'',5],['花店 · 南路',1500,'',2],['餐厅 · 码头',6100,'stock',-12],['药店 · 北街',2900,'',1],['手机店 · 商城',5200,'price',-6],['文具店 · 校门',1700,'',8],['烘焙店 · 东街',3300,'',4]];
+MORE.forEach((m,i)=>{SHOPS['m'+i]=mkShop(m[0],m[1],m[2],m[3]);});
+(function(){
+  const ids=['clothes','computer','pet'].concat(MORE.map((_,i)=>'m'+i));
+  const net=ids.reduce((a,id)=>a+SHOPS[id].net,0);
+  const personal=-2800,interest=-1800,opening=186000;
+  const closing=Math.round((opening+net+personal+interest)*100)/100;
+  const bad=ids.filter(id=>SHOPS[id].tasks.length).sort((a,b)=>SHOPS[b].sev-SHOPS[a].sev||SHOPS[b].rev-SHOPS[a].rev);
+  SC.many={
+    shops:ids,opening,closing,runDays:24,fixedDaily:7800,
+    flows:[{label:'门店经营净额',amt:net,kind:'shop',children:ids.map(id=>({label:SHOPS[id].name,amt:SHOPS[id].net,shop:id}))},
+      {label:'任务奖励',amt:0},{label:'个人开销',amt:personal},{label:'投资',amt:0,neutral:true},{label:'借贷利息',amt:interest}],
+    head:{tone:'',title:'这周现金 '+sgn(closing-opening)+'：'+ids.length+' 家店里 '+bad.length+' 家有问题',sub:'先处理缺货最严重的 '+SHOPS[bad[0]].name},
+    tasks:bad.map(id=>({kind:'shop',shop:id,title:SHOPS[id].name+'：'+SHOPS[id].tasks[0].title,ev:SHOPS[id].tasks[0].ev,red:SHOPS[id].sev>=3})),
+    finance:[
+      {name:'门店经营',net:net,scroll:true,rows:ids.map(id=>({label:SHOPS[id].name+' · 营业额 '+fmt(SHOPS[id].rev)+' 减支出',amt:SHOPS[id].net}))},
+      {name:'个人',net:personal,rows:[{label:'个人开销',amt:personal}]},
+      {name:'投资',net:0,neutral:true,rows:[]},
+      {name:'借贷',net:interest,rows:[{label:'贷款利息',amt:interest}]}],
+    internal:'本周没有内部划转。'
+  };
+})();
+
+let sc='trial',tab='overview',curShop='clothes',sel=6;
+const defSel=id=>{const i=SHOPS[id].days.findIndex(x=>x.bad);return i>=0?i:6;};
+const plans={};
+let flowOpen=false,taskAll=false,shopFilter='all',shopQ='';
+const sevOf=id=>shopDone(id)?-1:SHOPS[id].sev;
+const plan=(shop,id)=>((plans[sc]=plans[sc]||{})[shop]=plans[sc][shop]||{})[id];
+const setPlan=(shop,id,v)=>{plans[sc]=plans[sc]||{};plans[sc][shop]=plans[sc][shop]||{};plans[sc][shop][id]=v;};
+const shopDone=shop=>SHOPS[shop].tasks.length>0&&SHOPS[shop].tasks.every(t=>plan(shop,t.id));
+
+function render(){
+  renderOverview();renderShops();renderFinance();showTab(tab);
+}
+function showTab(t){
+  tab=t;
+  ['overview','shops','finance'].forEach(k=>$(k).hidden=(k!==t));
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+  const s=SC[sc];
+  const delta=s.closing-s.opening;
+  $('footR').innerHTML=t==='shops'?'<span class="'+(SHOPS[curShop].net>=0?'pos':'neg')+'">'+SHOPS[curShop].name+' 营业额 '+fmt(SHOPS[curShop].rev)+'</span>':
+    '<span class="'+(delta>=0?'pos':'neg')+'">本周现金 '+sgn(delta)+' · 期末 '+fmt(s.closing)+'</span>';
+}
+
+/* ---------- 总览 ---------- */
+function renderOverview(){
+  const s=SC[sc],el=$('overview');
+  const max=Math.max(...s.flows.map(f=>Math.abs(f.amt)),1);
+  const bar=(amt,neutral)=>{const w=Math.min(48,Math.abs(amt)/max*48);return '<div class="track">'+(amt===0?'':'<i class="'+(neutral?'z':amt>0?'p':'n')+'" style="width:'+w+'%"></i>')+'</div>';};
+  let flows='';
+  s.flows.forEach(f=>{
+    const cls=f.amt===0?'':(f.neutral?'neu':f.amt>0?'pos':'neg');
+    flows+='<div class="flow-row"><span><b>'+f.label+'</b></span>'+bar(f.amt,f.neutral)+'<span class="amt '+cls+'">'+(f.amt===0?'—':sgn(f.amt))+'</span></div>';
+    const kids=f.children||[];
+    const many=kids.length>4;
+    if(many)flows+='<button type="button" class="morebtn" id="flowToggle" style="margin:4px 0">'+(flowOpen?'收起各店 ▴':'展开 '+kids.length+' 家店（可滚动） ▾')+'</button>';
+    if(many&&flowOpen)flows+='<div class="scroll" style="max-height:200px">';
+    (many&&!flowOpen?[]:kids).forEach(c=>{
+      flows+='<button type="button" class="flow-row child linkrow" data-shop="'+c.shop+'" style="grid-template-columns:132px minmax(0,1fr) 112px"><span class="lab">'+c.label+' ›</span>'+bar(c.amt)+'<span class="amt '+(c.amt>=0?'pos':'neg')+'">'+sgn(c.amt)+'</span></button>';
+    });
+    if(many&&flowOpen)flows+='</div>';
+  });
+  const delta=s.closing-s.opening;
+  const rd=s.runDays,pct=Math.min(100,rd/30*100),lvl=rd<10?'bad':rd<20?'warn':'ok';
+  const runBig=rd>30?'30 天以上':'约 '+rd+' 天';
+  const runCls=lvl==='bad'?'neg':lvl==='warn'?'':'pos';
+  const runTxt=lvl==='bad'?'现金偏紧，建议先看开销':lvl==='warn'?'注意控制固定开销':'现金充足';
+  let h='<div class="headline '+s.head.tone+'"><div><strong>'+s.head.title+'</strong><div class="cashline">现金 '+fmt(s.opening)+' → '+fmt(s.closing)+'</div></div><span>'+s.head.sub+'</span></div>';
+  h+='<div class="ov2"><div class="colL"><section class="box pad"><div class="row" style="margin-bottom:4px"><h2>钱从哪来、到哪去</h2><span class="sub">点门店看它的周报</span></div>'+flows+
+     '<div class="sum-row"><span>本周现金变化</span><strong class="'+(delta>=0?'pos':'neg')+'">'+sgn(delta)+'</strong></div>'+
+     '<p class="sub legend-note">灰色条是投资：现金换成了资产，不算花掉。内部划转不计入。</p></section>'+
+     '<section class="box pad runway"><h2>现金安全</h2><div class="big '+runCls+'">'+runBig+'</div><div class="gauge '+lvl+'"><i style="width:'+pct+'%"></i></div>'+
+     '<p><b>'+runTxt+'</b></p><p class="sub">按每天约 '+fmt(s.fixedDaily)+' 的固定开销估算（工资、房租、利息、个人开销，不含进货和投资），现有现金还能撑这么久。</p></section></div><div class="colR">';
+  // 门店列表：有问题的在前，正常的收成一行
+  const rowOf=id=>{const sh=SHOPS[id];const done=shopDone(id);const st=done?{st:'ok',text:'已安排'}:sh.status;
+    const pc=sh.prevPct==null?'<span class="num sub">首周</span>':'<span class="num '+(sh.prevPct>=0?'pos':'neg')+'">'+(sh.prevPct>=0?'↑':'↓')+Math.abs(sh.prevPct)+'%</span>';
+    return '<button type="button" class="shoprow" data-shop="'+id+'"><b>'+sh.name+'</b><span class="num">'+fmt(sh.rev)+'</span>'+pc+'<span><span class="chip '+st.st+'">'+st.text+'</span></span><span>›</span></button>';};
+  const sorted=s.shops.slice().sort((a,b)=>sevOf(b)-sevOf(a)||SHOPS[b].rev-SHOPS[a].rev);
+  const probs=sorted.filter(id=>sevOf(id)>0),oks=sorted.filter(id=>sevOf(id)<=0);
+  const showN=s.shops.length<=4?s.shops.length:Math.min(probs.length,5);
+  const shown=s.shops.length<=4?sorted:probs.slice(0,5);
+  h+='<section class="box"><div class="row pad"><h2>我的门店 · '+s.shops.length+' 家</h2><button type="button" id="allShops">全部门店 ›</button></div><div class="shoplist">';
+  shown.forEach(id=>h+=rowOf(id));
+  if(s.shops.length>4){
+    const hidden=s.shops.length-shown.length;
+    const sum=sorted.filter(id=>!shown.includes(id)).reduce((a,id)=>a+SHOPS[id].rev,0);
+    if(hidden>0)h+='<button type="button" class="morebtn" id="restShops" style="min-height:40px">其余 '+hidden+' 家'+(probs.length>5?'（含 '+(probs.length-5)+' 家有问题）':'正常')+' · 合计营业额 '+fmt(sum)+'  ›</button>';
+  }
+  h+='</div></section>';
+  // 下周要做
+  const total=s.tasks.length;
+  const doneN=s.tasks.filter(t=>t.kind==='shop'&&shopDone(t.shop)).length;
+  h+='<section class="todo"><div class="todo-head"><h2>下周要做</h2><span class="sub">已处理 '+doneN+' / '+total+'</span></div>';
+  const pending=s.tasks.filter(t=>!(t.kind==='shop'&&shopDone(t.shop)));
+  const doneL=s.tasks.filter(t=>t.kind==='shop'&&shopDone(t.shop));
+  const ordered=pending.concat(doneL);
+  const cap=taskAll?ordered.length:3;
+  ordered.slice(0,cap).forEach((t,i)=>{
+    if(t.kind==='shop'&&shopDone(t.shop)) h+='<div class="task done"><div><strong>✓ '+t.title+'</strong><p class="sub">已安排，可到门店周报修改。</p></div><div class="btns"><button type="button" data-go="'+t.shop+'">查看</button></div></div>';
+    else h+='<div class="task'+(t.red?' red':'')+'"><div><strong>'+t.title+'</strong><p class="sub">'+t.ev+'</p></div><div class="btns"><button class="primary" type="button" '+(t.kind==='cash'?'data-cash="1"':'data-go="'+t.shop+'"')+'>'+(t.btn||'去处理')+'</button></div></div>';
+  });
+  if(ordered.length>3)h+='<button type="button" class="morebtn" id="taskMore" style="margin-top:6px">'+(taskAll?'收起 ▴':'还有 '+(ordered.length-3)+' 项 ▾')+'</button>';
+  h+='</section></div></div>';
+  el.innerHTML=h;
+  const ft=$('flowToggle');if(ft)ft.onclick=()=>{flowOpen=!flowOpen;renderOverview();};
+  const tm=$('taskMore');if(tm)tm.onclick=()=>{taskAll=!taskAll;renderOverview();};
+  const as=$('allShops');if(as)as.onclick=()=>{shopFilter='all';goShop(curShop);};
+  const rs=$('restShops');if(rs)rs.onclick=()=>{shopFilter='ok';goShop(curShop);};
+  el.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>goShop(b.dataset.shop));
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goShop(b.dataset.go));
+  el.querySelectorAll('[data-cash]').forEach(b=>b.onclick=()=>showTab('finance'));
+}
+function goShop(id){curShop=id;sel=defSel(id);renderShops();showTab('shops');}
+
+/* ---------- 门店 ---------- */
+function renderShops(){
+  const s=SC[sc],el=$('shops'),sh=SHOPS[curShop];
+  if(!s.shops.includes(curShop))curShop=s.shops[0];
+  const d=SHOPS[curShop];
+  const ids=s.shops.slice().sort((x,y)=>sevOf(y)-sevOf(x)||SHOPS[y].rev-SHOPS[x].rev);
+  const nBad=ids.filter(i=>sevOf(i)>0).length,nOk=ids.length-nBad;
+  const match=id=>(shopFilter==='all'||(shopFilter==='bad'?sevOf(id)>0:sevOf(id)<=0))&&SHOPS[id].name.includes(shopQ);
+  const li=(id)=>{const x=SHOPS[id];const st=shopDone(id)?{st:'ok',text:'已安排'}:x.status;return '<button type="button" data-pick="'+id+'" aria-pressed="'+(id===curShop)+'"><b>'+x.name+'</b><span class="chip '+st.st+'">'+st.text+'</span></button>';};
+  const lb=ids.filter(match).filter(id=>sevOf(id)>0),lo=ids.filter(match).filter(id=>sevOf(id)<=0);
+  let h='<div class="layout"><aside class="box side"><input id="q" placeholder="搜索门店" value="'+shopQ+'"><div class="filters">'+
+    [['all','全部 '+ids.length],['bad','有问题 '+nBad],['ok','正常 '+nOk]].map(f=>'<button type="button" data-f="'+f[0]+'" aria-pressed="'+(shopFilter===f[0])+'">'+f[1]+'</button>').join('')+'</div><div class="sidelist">'+
+    (lb.length?'<div class="grp">需要处理</div>'+lb.map(li).join(''):'')+(lo.length?'<div class="grp">正常</div>'+lo.map(li).join(''):'')+
+    (!lb.length&&!lo.length?'<p class="sub">没有匹配的门店</p>':'')+'</div></aside><div style="display:grid;gap:10px;min-width:0">';
+  h+='<div class="headline '+d.head.tone+'"><strong>'+d.head.title+'</strong><span>'+d.head.sub+'</span></div>';
+  h+='<div class="main"><section class="box chart-box"><div class="chart-head"><h2>近 7 天</h2><div class="legend"><span><i style="background:var(--green)"></i>营业收款</span><span><i style="background:#a9473a"></i>经营支出</span><span>点柱子看当天</span></div></div><div class="chart" id="chart"></div></section><section class="box detail" id="detail"></section></div>';
+  h+='<section class="todo" id="todo"></section></div></div>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{shopFilter=b.dataset.f;renderShops();showTab('shops');});
+  const qi=$('q');if(qi)qi.oninput=()=>{shopQ=qi.value;const pos=qi.selectionStart;renderShops();showTab('shops');const n=$('q');n.focus();n.setSelectionRange(pos,pos);};
+  el.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{curShop=b.dataset.pick;sel=defSel(curShop);renderShops();showTab('shops');});
+  renderChart();renderDetail();renderTodo();
+}
+function renderChart(){
+  const d=SHOPS[curShop],c=$('chart');c.innerHTML='';
+  const max=Math.max(...d.days.map(x=>Math.max(x.rev,x.exp))),H=215;
+  d.days.forEach((x,i)=>{
+    const b=document.createElement('button');b.type='button';
+    b.className='col'+(x.bad?' bad':'');b.setAttribute('aria-pressed',String(i===sel));
+    const tag=x.tag?'<span class="tag '+x.tag.c+'">'+x.tag.t+'</span>':'';
+    b.innerHTML='<div class="tagbox">'+tag+'</div><div class="bars"><div class="bar rev" style="height:'+(x.rev?Math.max(x.rev/max*H,3):0)+'px"></div><div class="bar exp" style="height:'+(x.exp?Math.max(x.exp/max*H,3):0)+'px"></div></div><div class="xl">'+x.d+' '+wk[i]+'<b>'+fmt(x.rev)+'</b><span class="chip '+x.st+'">'+x.stText+'</span></div>';
+    b.onclick=()=>{sel=i;renderChart();renderDetail();};c.append(b);
+  });
+}
+function renderDetail(){
+  const d=SHOPS[curShop],x=d.days[sel],el=$('detail');
+  let h='<div class="detail-heading"><h2>'+x.d+' '+wk[sel]+'</h2><span class="chip '+x.st+'">'+x.stText+'</span></div>';
+  h+='<div class="stats">'+(x.visits?'<div class="stat"><span class="sub">进店</span><strong>'+x.visits+' 人</strong></div>':'')+'<div class="stat"><span class="sub">成交</span><strong>'+x.sales+' 单</strong></div><div class="stat"><span class="sub">营业额</span><strong>'+fmt(x.rev)+'</strong></div>'+(x.visits?'':'<div class="stat"><span class="sub">经营支出</span><strong>'+fmt(x.exp)+'</strong></div>')+'</div>';
+  if(x.loss) h+='<div class="reasons"><h3>'+x.loss.total+' 人流失</h3><div class="meter"><span style="width:'+(x.loss.items[0][1]/x.loss.total*100)+'%"></span></div>'+x.loss.items.map(i=>'<small><span>'+i[0]+'</span><b>'+i[1]+' 人</b></small>').join('')+'</div>';
+  h+='<div class="story"><p>'+x.note+'</p>'+(x.proof?'<p class="sub">'+x.proof+'</p>':'')+'</div>';
+  el.innerHTML=h;
+}
+function renderTodo(){
+  const d=SHOPS[curShop],el=$('todo');
+  const done=d.tasks.filter(t=>plan(curShop,t.id)).length;
+  let h='<div class="todo-head"><h2>下周要做</h2><span class="sub">'+(d.tasks.length?'已处理 '+done+' / '+d.tasks.length:'')+'</span></div>';
+  if(!d.tasks.length)h+='<p class="todo-empty">✓ 这家店本周没有需要处理的问题。</p>';
+  d.tasks.forEach(t=>{const p=plan(curShop,t.id);
+    if(p)h+='<div class="task done"><div><strong>✓ '+t.title+'</strong><p class="sub">已安排：'+p+'</p></div><div class="btns"><button type="button" data-act="'+t.id+'">修改</button></div></div>';
+    else h+='<div class="task"><div><strong>'+t.title+'</strong><p class="sub">'+t.ev+'</p></div><div class="btns"><button class="primary" type="button" data-act="'+t.id+'">'+t.btn+'</button></div></div>';});
+  el.innerHTML=h;
+  el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>openModal(b.dataset.act));
+}
+
+/* ---------- 收支明细 ---------- */
+function renderFinance(){
+  const s=SC[sc],el=$('finance'),delta=s.closing-s.opening;
+  const g=n=>(n.neutral?'neu':n.net>=0?'pos':'neg');
+  let h='<div class="cols2"><div style="display:grid;gap:10px">';
+  s.finance.slice(0,2).forEach(gp=>{h+=group(gp);});
+  h+='</div><div style="display:grid;gap:10px;align-content:start">';
+  s.finance.slice(2).forEach(gp=>{h+=group(gp);});
+  h+='<section class="box group"><h3><span>内部划转（不计入收支）</span><b class="neu">—</b></h3><p class="sub" style="padding-top:6px">'+s.internal+'</p></section>';
+  h+='<section class="box group"><h3><span>本周现金变化</span><b class="'+(delta>=0?'pos':'neg')+'">'+sgn(delta)+'</b></h3><div class="line"><span>期初现金</span><b>'+fmt(s.opening)+'</b></div><div class="line"><span>期末现金</span><b>'+fmt(s.closing)+'</b></div></section>';
+  h+='</div></div><div class="note" style="margin-top:10px"><span>进货付款当天计入支出，货还在库里没卖完，支出大不代表亏钱。</span><button type="button" id="goStock">去看库存</button></div>';
+  el.innerHTML=h;
+  $('goStock').onclick=()=>toast('原型：这里跳转到「库存」页');
+  function group(gp){
+    let r='<section class="box group"><h3><span>'+gp.name+(gp.neutral?'（资产转换）':'')+'</span><b class="'+(gp.net===0?'':g(gp))+'">'+(gp.net===0?'—':sgn(gp.net))+'</b></h3>';
+    if(gp.scroll)r+='<div class="scroll">';
+    if(!gp.rows.length)r+='<p class="sub" style="padding-top:6px">本周没有记录。</p>';
+    gp.rows.forEach(x=>r+='<div class="line'+(x.label.includes(' · ')?' sub2':'')+'"><span>'+x.label+'</span><b class="'+(x.amt>=0?'pos':'neg')+'">'+sgn(x.amt)+'</b></div>');
+    if(gp.scroll)r+='</div>';
+    return r+'</section>';
+  }
+}
+
+/* ---------- 弹层 ---------- */
+function openModal(kind){
+  const gt=SHOPS[curShop].tasks.find(x=>x.id===kind&&x.gen);if(gt)return openGeneric(gt);
+  const o=$('overlay');o.hidden=false;
+  const close=()=>{o.hidden=true;o.innerHTML='';};
+  const mk=(title,hint,rowLabel,init,min,max,step,unit,after,onSave,extra)=>{
+    let v=init;
+    o.innerHTML='<div class="modal"><header><h2>'+title+'</h2><button type="button" id="x">关闭</button></header><div class="body"><div class="hint">'+hint+'</div><div class="row"><span>'+rowLabel+'</span><div class="stepper"><button type="button" id="m">−</button><output id="v"></output><button type="button" id="p">＋</button></div></div>'+(after||'')+(extra||'')+'</div><footer><button type="button" id="c">取消</button><button class="primary" type="button" id="s">保存</button></footer></div>';
+    const up=()=>$('v').textContent=(typeof unit==='function'?unit(v):v+unit);up();
+    $('m').onclick=()=>{v=Math.max(min,v-step);up()};$('p').onclick=()=>{v=Math.min(max,v+step);up()};
+    $('x').onclick=close;$('c').onclick=close;$('s').onclick=()=>{onSave(v);close();renderOverview();renderShops();showTab('shops');};
+  };
+  if(kind==='stock')mk('进货设置 · 我的服装店','周六 19 单，周日进店 32 人。批发行周六休息，周末要靠周五备够货。','周五到货后库存目标',50,20,120,5,' 件','<div class="sub">当前周五到货后库存：20 件</div>',
+    v=>{const e=$('e')?$('e').checked:true;setPlan('clothes','stock','周五补到 '+v+' 件，进货员周五提前到岗');toast('已保存：下周五补货目标 '+v+' 件');},
+    '<label class="row"><span>进货员周五提前到岗（原排班：周一）</span><input type="checkbox" id="e" checked></label>');
+  else if(kind==='alert')mk('缺货提醒 · 休闲夹克','库存降到下面的数量时，会弹出通知。','库存低于',5,1,30,1,' 件','',v=>{setPlan('clothes','alert','休闲夹克库存低于 '+v+' 件时通知你');toast('已保存缺货提醒');});
+  else if(kind==='price')mk('调价 · 固态硬盘（主力款）','当前标价比同类行情贵约 12%，周六 4 人因价格离开。','标价',1299,800,1500,20,v=>'¥'+v.toLocaleString('zh-CN'),'<div class="sub">行情参考价约 ¥1,160</div>',v=>{setPlan('computer','price','标价调到 ¥'+v.toLocaleString('zh-CN'));toast('已保存：标价 ¥'+v.toLocaleString('zh-CN'));});
+}
+function openGeneric(t){
+  const o=$('overlay');o.hidden=false;const close=()=>{o.hidden=true;o.innerHTML='';};
+  o.innerHTML='<div class="modal"><header><h2>'+t.gen.title+'</h2><button type="button" id="x">关闭</button></header><div class="body"><div class="hint">'+t.gen.hint+'</div><div class="row"><span>建议操作</span><b>'+t.gen.plan+'</b></div></div><footer><button type="button" id="c">取消</button><button class="primary" type="button" id="s">按建议保存</button></footer></div>';
+  $('x').onclick=close;$('c').onclick=close;
+  $('s').onclick=()=>{setPlan(curShop,t.id,t.gen.plan);close();renderOverview();renderShops();showTab('shops');toast('已保存：'+t.gen.plan);};
+}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200);}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('scenario').onchange=e=>{sc=e.target.value;shopFilter='all';shopQ='';flowOpen=false;taskAll=false;tab='overview';curShop=SC[sc].shops[0];sel=defSel(curShop);render();};
+$('compare').onclick=e=>{const o=$('original');o.hidden=!o.hidden;$('window').hidden=!o.hidden;e.currentTarget.textContent=o.hidden?'查看现有经济简报':'返回交互稿';e.currentTarget.setAttribute('aria-pressed',String(!o.hidden));};
+render();
+const q=new URLSearchParams(location.search);
+if(q.get('s')){sc=q.get('s');$('scenario').value=sc;curShop=SC[sc].shops[0];sel=defSel(curShop);render();}
+if(q.get('shop')){curShop=q.get('shop');sel=defSel(curShop);renderShops();}
+if(q.get('tab'))showTab(q.get('tab'));
+if(q.get('modal'))openModal(q.get('modal'));
+</script>
+</body>
+</html>

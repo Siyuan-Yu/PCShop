@@ -146,6 +146,7 @@ namespace PCShopSell.Core.Session
                 {
                     var part = PartCatalog.Get(x.PartId);
                     dest.Sim.Stock.ForceAdd(part, x.Count);
+                    dest.Sim.RecordWeeklyReceipt(part.Id, x.Count);
                     delivery = $"{part.Name} ×{x.Count}，已入{(MyShopCount > 1 ? ShopTitle(dest) : "店里")}后仓";
                 }
                 else delivery = Unpack(new CourierItem { Kind = CourierItemKind.Part, Id = x.PartId, Count = x.Count }, toShop: false);

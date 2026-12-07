@@ -14,6 +14,18 @@ namespace PCShopSell.Game.UI
         private bool _layingOut;
         internal float BottomWidth;
         internal System.Action BottomResized;
+        private System.Func<Vector2> _responsiveSize;
+        private System.Func<float> _responsiveScale;
+        private System.Action<Vector2> _responsiveChanged;
+        private Vector2Int _lastScreen;
+
+        internal void Responsive(System.Func<Vector2> size, System.Func<float> scale, System.Action<Vector2> resized)
+        {
+            _responsiveSize = size;
+            _responsiveScale = scale;
+            _responsiveChanged = resized;
+            Fit();
+        }
 
         public void FitContent(RectTransform content, RectTransform body, RectTransform illustration = null)
         {
@@ -63,9 +75,24 @@ namespace PCShopSell.Game.UI
                 try { LayoutDialog(available); }
                 finally { _layingOut = false; }
             }
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if (_responsiveSize != null && _lastScreen != screen)
+            {
+                _lastScreen = screen;
+                _layingOut = true;
+                try
+                {
+                    var size = _responsiveSize();
+                    _rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, size.x);
+                    _rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
+                    _responsiveChanged?.Invoke(size);
+                }
+                finally { _layingOut = false; }
+            }
             Vector2 wanted = _rect.rect.size;
             if (wanted.x <= 0 || wanted.y <= 0 || available.x <= 0 || available.y <= 0) return;
             float scale = Mathf.Max(.25f, Mathf.Min(1f, Mathf.Min((available.x - 32) / wanted.x, (available.y - 32) / wanted.y)));
+            if (_responsiveScale != null) scale = Mathf.Min(scale, _responsiveScale());
             if (Mathf.Abs(_rect.localScale.x - scale) > .0001f) _rect.localScale = Vector3.one * scale;
         }
 

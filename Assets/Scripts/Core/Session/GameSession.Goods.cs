@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Home;
@@ -158,6 +158,7 @@ namespace PCShopSell.Core.Session
                 var batch = TakeRetailFromBag(from, g);
                 PlayerShop.Stock.ForceAddGoods(giftId, 1, batch.ExpireDay, batch.Chilled);
             }
+            PlayerShop.RecordWeeklyReceipt(giftId, count);
             ApplyCargoLimit();
             ShelfKind k = ShelfKinds.ForGift(giftId);
             string tail = k != null && !HasAutomaticGoodsShelf(giftId) ? $"（还没有陈列「{k.Name}」，顾客买不到）" : "";

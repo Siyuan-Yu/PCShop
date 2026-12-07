@@ -101,49 +101,7 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void OpenEconomicReport()
-        {
-            S.DismissEconomicReport();
-            int period = -1, selectedDay = -1;
-            var prices = new ReportPriceViewState();
-            bool showPrices = false;
-            var window = OpenWindow("经济简报", 1260, 920, w =>
-            {
-                var (start, end, ongoing) = BuildEconomicPeriodNavigation(w, period, false, next => period = next);
-
-                var tabs = Ui.Row(w.Content, 42);
-                Ui.Tab(tabs, "收支结算", () => { showPrices = false; w.Rebuild(); }, !showPrices);
-                Ui.Tab(tabs, "物价变化", () => { showPrices = true; w.Rebuild(); }, showPrices);
-
-                if (showPrices) BuildPriceDashboard(w.Content, start, end, prices, w.Rebuild, false);
-                else BuildCashDashboard(w.Content, new GameDate(start), new GameDate(end), selectedDay,
-                    day => { selectedDay = day; w.Rebuild(); });
-            });
-
-            var scroll = (RectTransform)window.Content.parent.parent;
-            scroll.Anchor(0, 0, 1, 1, 0, 48, 0, 50);
-            var footer = Ui.Row(scroll.parent, 30);
-            footer.Anchor(0, 0, 1, 0, 16, 10, 16, -40);
-            Ui.Size(Ui.Label(footer, "自动弹出", 15, color: Ui.Dim), 70);
-            var cadences = new (string label, EconomicReportCadence? cadence)[]
-            {
-                ("每周", EconomicReportCadence.Weekly),
-                ("每两周", EconomicReportCadence.Biweekly),
-                ("每月", EconomicReportCadence.Monthly),
-                ("关闭", null)
-            };
-            EconomicReportCadence? currentCadence = S.EconomicReportAutomatic ? S.ReportCadence : (EconomicReportCadence?)null;
-            Ui.Size(Ui.Choice(footer, cadences.Select(option => option.label), Array.FindIndex(cadences, option => option.cadence == currentCadence), index =>
-            {
-                var cadence = cadences[index].cadence;
-                if (cadence.HasValue && S.ReportCadence != cadence.Value) period = -1;
-                S.SetEconomicReportCadence(cadence);
-                window.Rebuild();
-            }, opensUp: true), 120, 30);
-        }
-
-        private (int Start, int End, bool Ongoing) BuildEconomicPeriodNavigation(Window window, int period,
-            bool startAtCurrent, Action<int> select)
+        private (int Start, int End, bool Ongoing) BuildEconomicPeriodNavigation(Window window, RectTransform nav, int period, Action<int> select)
         {
             int today = S.Clock.Today.TotalDays;
             int span = S.EconomicReportPeriodDays;
@@ -151,46 +109,28 @@ namespace PCShopSell.Game.UI
             int first = S.PriceDays.FirstOrDefault()?.Day ?? today;
             int earliest = (first - anchor) / span;
             int current = (today - anchor) / span;
-            if (period < 0) period = startAtCurrent ? current : current - 1;
+            if (period < 0) period = current - 1;
             period = Math.Max(earliest, Math.Min(current, period));
             int start = anchor + period * span;
             int end = Math.Min(today, start + span - 1);
             bool ongoing = period == current;
 
-            var nav = Ui.Row(window.Content, 40);
             void ChangePeriod(int next)
             {
                 select(next);
                 window.Rebuild();
             }
-            Ui.Size(Ui.Button(nav, "上一期", () => ChangePeriod(period - 1), 17, Ui.ButtonBg, period > earliest), 110).name = "EconomicPrevPeriod";
-            string range = $"{new GameDate(start)} — {new GameDate(end)}" + (ongoing ? " · 进行中" : "");
-            Ui.Size(Ui.Label(nav, range, 18, TextAnchor.MiddleCenter), -1, -1, 1).name = "EconomicPeriodRange";
-            Ui.Size(Ui.Button(nav, "下一期", () => ChangePeriod(period + 1), 17, Ui.ButtonBg, period < current), 110).name = "EconomicNextPeriod";
-            return (start, end, ongoing);
-        }
-
-        private void OpenEconomicCashSources(CashPeriodSummary cash, GameDate from, GameDate to)
-        {
-            OpenWindow("总账分类明细", 780, 680, w =>
+            Ui.Size(Ui.Button(nav, GameText.Translate("上一期"), () => ChangePeriod(period - 1), 16, Ui.ButtonBg, period > earliest), 96).name = "EconomicPrevPeriod";
+            bool includeYear = new GameDate(start).Year != new GameDate(end).Year;
+            string DateText(int day)
             {
-                Line(w.Content, $"{from} — {to}", 18, Ui.Dim);
-                foreach (bool income in new[] { true, false })
-                {
-                    var sources = income ? cash.IncomeSources : cash.ExpenseSources;
-                    Line(w.Content, (income ? "钱包流入 " + cash.Income : "钱包流出 " + cash.Expense),
-                        21, income ? Ui.Good : AssetTrendGraphic.ExpenseColor);
-                    if (sources.Count == 0) Line(w.Content, "本期暂无记录。", 17, Ui.Dim);
-                    foreach (var source in sources.OrderByDescending(s => s.Value))
-                    {
-                        var row = Ui.Row(w.Content, 30);
-                        Ui.Size(Ui.Label(row, source.Key, 17), -1, 30, 1);
-                        Ui.Size(Ui.Label(row, Money.FromCents(source.Value).ToString(), 17, TextAnchor.MiddleRight), 160, 30);
-                    }
-                }
-                if (cash.InternalIn != Money.Zero || cash.InternalOut != Money.Zero)
-                    Line(w.Content, $"内部调拨 · 转入 {cash.InternalIn} · 转出 {cash.InternalOut}", 17, Ui.Dim);
-            });
+                var date = new GameDate(day);
+                return includeYear ? GameText.Render(null, $"{date}") : GameText.Format("{0}月{1}日", date.Month, date.Day);
+            }
+            string range = DateText(start) + " — " + DateText(end) + (ongoing ? " · " + GameText.Translate("进行中") : "");
+            Ui.Size(WeeklyText(nav, range, 17, align: TextAnchor.MiddleCenter), 0, 39, 1).name = "EconomicPeriodRange";
+            Ui.Size(Ui.Button(nav, GameText.Translate("下一期"), () => ChangePeriod(period + 1), 16, Ui.ButtonBg, period < current), 96).name = "EconomicNextPeriod";
+            return (start, end, ongoing);
         }
 
         private static string SignedReportCash(Money amount) => (amount.IsPositive ? "+" : "") + amount;

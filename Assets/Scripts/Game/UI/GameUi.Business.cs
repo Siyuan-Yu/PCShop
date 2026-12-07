@@ -122,7 +122,7 @@ namespace PCShopSell.Game.UI
             Line(w.Content,$"未来 7 天货款、贷款与物业维护 {S.UpcomingBusinessPayments(7)} · 自动补货当前保留额 {S.EffectiveRestockReserve}",16,Ui.Accent);
             var row=Ui.Row(w.Content,40);
             Ui.Size(Ui.Button(row,GameText.Translate("三年目标"),OpenGoalsPanel,17),-1,-1,1);
-            Ui.Size(Ui.Button(row,"本店经营趋势",OpenReportWindow,17),-1,-1,1);
+            Ui.Size(Ui.Button(row,GameText.Translate("本店经营周报"),OpenReportWindow,17),-1,-1,1);
             Ui.Size(Ui.Button(row,GameText.Translate("现金流水"),OpenLedger,17),-1,-1,1);
             Ui.Size(Ui.Button(w.Content,"管理投资持仓",OpenCityInvestments,17),-1,38);
             if(S.SupplierDebts.Count>0) BuildDebtList(w);

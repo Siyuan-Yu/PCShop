@@ -492,6 +492,7 @@ namespace PCShopSell.Core.Session
                     if (toShop)
                     {
                         PlayerShop.Stock.ForceAddGoods(it.Id, it.Count, it.ExpireDay, it.Chilled);
+                        PlayerShop.RecordWeeklyReceipt(it.Id, it.Count);
                         return $"{Gifts.Get(it.Id)?.Name ?? it.Id}×{it.Count}（进了店里后仓）";
                     }
                     int goodsOver = StoreOrTemp(false, Gifts.Get(it.Id)?.WeightKg ?? 0, it.Count,
@@ -511,6 +512,7 @@ namespace PCShopSell.Core.Session
                         return $"{p.Name}×{it.Count}（{Where(partOver, it.Count)}）";
                     }
                     PlayerShop.Stock.ForceAdd(p, it.Count);
+                    PlayerShop.RecordWeeklyReceipt(p.Id, it.Count);
                     return $"{p.Name}×{it.Count}（上了货架）";
             }
         }

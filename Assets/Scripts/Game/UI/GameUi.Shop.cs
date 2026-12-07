@@ -1213,55 +1213,7 @@ namespace PCShopSell.Game.UI
         public void OpenReportWindow()
         {
             if (_ctrl.InInterior) _ctrl.Interior?.PlayOwnerCounterInteraction(FigureInteraction.Type);
-            OpenFinanceTrend(S.CurrentShop?.Rented == true ? S.CurrentShop.Place.Id : null);
-        }
-        private void OpenFinanceTrend(string shopId)
-        {
-            string scope = shopId == null ? "经营账本" : S.ShopTitle(S.ShopAt(shopId));
-            OpenWorkspace("finance-trend", shopId ?? "all", "经营趋势 · " + scope, 960, 680, w =>
-            {
-                var days = FinanceReport.OperatingDaily(S.Ledger, S.Clock.Today, 14, shopId, S.ShopAt(shopId)?.SalesAccountId);
-                Money rev = Money.Zero, exp = Money.Zero, other = Money.Zero;
-                long max = 100;
-                foreach (var d in days)
-                {
-                    rev += d.Revenue;
-                    exp += d.Expense;
-                    other += d.OtherIncome;
-                    max = System.Math.Max(max, System.Math.Max(d.Revenue.Cents, d.Expense.Cents));
-                }
-                Line(w.Content, $"近 {days.Count} 天：营业额 {rev}　经营支出 {exp}　经营现金净额 {rev + other - exp}", 19);
-                Line(w.Content, "<color=#386047>■</color> 营业收款　<color=#9C4634>■</color> 经营支出", 15, Ui.Dim);
-
-                Line(w.Content, $"{scope} · 其他经营收款 {other}；个人消费、借款和押金不计入本图。", 15, Ui.Dim);
-                Image plot = Ui.Panel(w.Content, "Chart", Ui.PanelBg2);
-                Ui.Size(plot, -1, 380);
-                var h = plot.gameObject.AddComponent<HorizontalLayoutGroup>();
-                h.padding = new RectOffset(8, 8, 8, 8);
-                h.spacing = 4;
-                h.childControlWidth = true;
-                h.childControlHeight = true;
-                h.childForceExpandWidth = false;
-                h.childForceExpandHeight = true;
-                h.childAlignment = TextAnchor.LowerLeft;
-                foreach (var d in days)
-                {
-                    RectTransform col = Ui.Rect(plot.transform, "Day");
-                    Ui.Size(col, 56, -1, 0);
-                    RectTransform area = Ui.Rect(col, "Bars").Anchor(0, 0, 1, 1, 0, 56, 0, 0);
-                    float hr = d.Revenue.Cents <= 0 ? 0 : Mathf.Max(0.01f, (float)d.Revenue.Cents / max);
-                    float he = d.Expense.Cents <= 0 ? 0 : Mathf.Max(0.01f, (float)d.Expense.Cents / max);
-                    Ui.Panel(area, "Rev", Ui.Good).rectTransform.Anchor(0.05f, 0, 0.48f, hr);
-                    Ui.Panel(area, "Exp", Ui.Warn).rectTransform.Anchor(0.52f, 0, 0.95f, he);
-                    Text lbl = Ui.Label(col, $"{d.Date.Month}/{d.Date.Day}\n<size=15><color=#386047>{(d.Revenue.IsZero ? "-" : "¥" + d.Revenue.Yuan)}</color></size>\n<size=15><color=#9C4634>{(d.Expense.IsZero ? "-" : "¥" + d.Expense.Yuan)}</color></size>", 12, TextAnchor.UpperCenter);
-                    lbl.rectTransform.Anchor(0, 0, 1, 0, 0, 5, 0, -56);
-                }
-
-                // 最好的一天
-                var best = days.OrderByDescending(x => x.Revenue.Cents).FirstOrDefault();
-                if (best != null && best.Revenue.IsPositive) Line(w.Content, $"营业额最高：{best.Date.Month}/{best.Date.Day}，营业额 {best.Revenue}", 16, Ui.Dim);
-
-            });
+            OpenWeeklyReport(S.CurrentShop?.Rented == true ? S.CurrentShop.Place.Id : null);
         }
 
         // ---------- 订单 ----------

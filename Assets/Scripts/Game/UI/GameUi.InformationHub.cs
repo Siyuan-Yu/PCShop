@@ -42,7 +42,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Tab(tabs, tab == 3 ? "行情 · " + QuoteCategoryNames[(int)_quoteCategory] + " ▾" : "行情 ▾",
                     () => { menuOpen = !menuOpen; w.Rebuild(); }, tab == 3 || menuOpen), 0, 38, 1).name = "MarketTab_3";
                 Ui.Size(Ui.Button(tabs, GameText.Translate("订阅物价信息"), OpenMarketPriceSubscriptions, 16), 166, 34).name = "MarketOpenPriceSubscriptions";
-                Ui.Size(Ui.Button(tabs, GameText.Translate("经济简报"), OpenEconomicReport, 16), 152, 34).name = "MarketOpenEconomicReport";
+                Ui.Size(Ui.Button(tabs, GameText.Translate("经营周报"), OpenEconomicReport, 16), 152, 34).name = "MarketOpenEconomicReport";
                 var today = menuOpen || tab is 1 or 3 ? S.CurrentMarketPriceSnapshot : null;
                 switch (tab)
                 {

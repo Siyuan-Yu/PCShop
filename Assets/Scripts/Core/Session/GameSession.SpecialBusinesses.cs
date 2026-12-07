@@ -229,7 +229,9 @@ namespace PCShopSell.Core.Session
                         bool inHours = shop.Sim.InHours(now);
                         if (!inHours && state.Orders.Count == 0) continue;
                         bool canServe = CanServeSpecialShop(shop, now, SpecialPlayer(shop));
-                        TickRestaurant(shop, state, now, inHours && canServe, canServe);
+                        bool open = inHours && canServe;
+                        if (open) shop.Sim.RecordWeeklyRestaurant(now.Date, opened: true);
+                        TickRestaurant(shop, state, now, open, canServe);
                     }
                     else TickUsedShop(shop, state, now);
                 }
@@ -736,6 +738,7 @@ namespace PCShopSell.Core.Session
 
         private void RecordRestaurantLoss(OwnedShop shop, SpecialBusinessState state, GameTimestamp now, int id, long arrived, LeaveReason reason)
         {
+            shop.Sim.RecordWeeklyRestaurant(now.Date, reason: reason);
             RecordRestaurantVisit(state, now, new ShopVisitDetail
             {
                 CustomerId = id, ArrivalMinute = arrived, State = CustomerState.Left,
@@ -753,6 +756,7 @@ namespace PCShopSell.Core.Session
             Ledger.Credit(now.Date,"餐饮",Money.FromYuan(order.Price),name+(order.IsFishOrder?"预订":"堂食"),LedgerAttribution.ForShop(shop.Place.Id, RestaurantSaleId(shop, order) + ":paid", "销售"));
             RecordAggregateReceipt(shop, "meal:" + order.Id, name, Money.FromYuan(order.Price), now.Date.TotalDays);
             state.Revenue+=order.Price;state.Paid++;order.Stage=DiningStage.Completed;
+            shop.Sim.RecordWeeklyRestaurant(now.Date, paid: true);
             shop.Sim.AdjustShopAwareness(ShopSimulation.SaleAwarenessGain);
             shop.Sim.AdjustShopReputation(.12);
             ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
@@ -862,6 +866,7 @@ namespace PCShopSell.Core.Session
                 state.RestaurantArrivalsToday = 0;
             }
             state.RestaurantArrivalsToday++;
+            shop.Sim.RecordWeeklyRestaurant(now.Date, arrived: true);
             ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Entered);
             if (!Random.Chance(shop.Sim.MarkupPurchaseIntent(state.MenuMarkup)))
             {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using PCShopSell.Core.Catalog;
@@ -557,7 +557,7 @@ namespace PCShopSell.Core.Session
             if (!_sleeping && Player.Health < HospitalHealthThreshold) _pendingHospital = true;
         }
 
-        /// <summary>昨日营业小结：成交多少、流失多少、为什么，再给一句建议。</summary>
+        /// <summary>昨日营业小结：成交和流失情况。</summary>
         public static string DayReportText(DayReport r) => DayReportText(r,null);
 
         private static string DayReportText(DayReport r, Func<string, FormattableString, string> render)
@@ -576,9 +576,7 @@ namespace PCShopSell.Core.Session
                 s += Format($"，走了 {r.Lost} 人（{string.Join(PresentText(render,"、"), why)}）");
             }
             s += PresentText(render,"。");
-            if (r.LostNoStock >= 1) s += PresentText(render,"有人因为缺货空手走了，该进货了。");
-            else if (r.LostImpatient >= 2) s += PresentText(render,"排队的人等烦了，记得及时结账或者雇个人。");
-            else if (r.LostTooExpensive >= 2 && r.LostTooExpensive >= r.Paid) s += PresentText(render,"不少顾客因价格或预算离开，可以调低售价。");
+
             return s;
         }
 

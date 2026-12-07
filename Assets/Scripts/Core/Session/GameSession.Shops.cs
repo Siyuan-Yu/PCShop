@@ -119,6 +119,11 @@ namespace PCShopSell.Core.Session
             sim.HasClothingMirror = () => shop.Layout.Any(p=>FurnitureCatalog.Canonical(p.Id)==FurnitureCatalog.FittingMirror);
             sim.WorkMinute = now => WithShop(shop, () => UpdateEmployeeWork(now));
             sim.EmployeeBusy = () => shop.EmployeeBuilding;
+            sim.WeeklyTrackingEnabled = () => shop.Rented;
+            sim.WeeklyStockLow += (id, amount, threshold) =>
+            {
+                if (shop.Rented) Say(PresentText(NoticeRenderer, (FormattableString)$"库存提醒：{ShopTitle(shop, NoticeRenderer)}的{WeeklyProductName(id)}剩 {amount} 件，低于提醒线 {threshold} 件。"));
+            };
             sim.DayClosed += r =>
             {
                 if (!shop.Rented) return;

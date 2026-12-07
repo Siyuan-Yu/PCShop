@@ -74,7 +74,7 @@ namespace PCShopSell.Game.UI
                 "关系" or "关系图" => UiIcon.Relations, "日程" or "日历" => UiIcon.Calendar,
                 "地图" or "青湾地图" => UiIcon.Walk,
                 "任务" or "当前任务" => UiIcon.Quests, "通知" or "通知记录" => UiIcon.Notice,
-                "经营" or "经营趋势" or "经营报表" => UiIcon.Report, "员工" => UiIcon.Employees,
+                "经营" or "经营趋势" or "经营报表" or "经营周报" => UiIcon.Report, "员工" => UiIcon.Employees,
                 "物价" or "定价" => UiIcon.Pricing, "品牌" => UiIcon.Brand, "赛车" => UiIcon.Racing, "足球" or "青湾五人制联赛" => UiIcon.Football,
                 "现金流水" or "账本" => UiIcon.Ledger, "叫货车" => UiIcon.Truck,
                 "睡觉" => UiIcon.Sleep, "电饭锅" or "电饭煲" => UiIcon.Cooker, "冰箱" => UiIcon.Fridge,

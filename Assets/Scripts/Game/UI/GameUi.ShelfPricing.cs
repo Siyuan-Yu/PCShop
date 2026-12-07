@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +16,7 @@ namespace PCShopSell.Game.UI
         }
 
         private RectTransform ShelfSaleTag(Window w, Transform parent, string key, long price, (long min, long max) range,
-            Func<long, double> intentAtPrice, Action<long> setPrice, PCShopSell.Core.Shop.ShopSimulation pricingShop=null)
+            Func<long, double> intentAtPrice, Action<long> setPrice, PCShopSell.Core.Shop.ShopSimulation pricingShop=null, string confirmLabel=null)
         {
             var shop=pricingShop??S.PlayerShop;
             var tag = Ui.FlatPanel(parent, "PriceTag_" + key, Ui.FlatWell, Ui.FlatWellEdge);
@@ -71,7 +71,7 @@ namespace PCShopSell.Game.UI
             }
             PriceButton("−", -1, .01f, .17f);
             PriceButton("+", 1, .62f, .78f);
-            confirm = Ui.Button(tag.transform, GameText.Translate("确定"), () => { setPrice(draft); w.RequestRebuild(); }, 13, Ui.ButtonHot, false);
+            confirm = Ui.Button(tag.transform, confirmLabel ?? GameText.Translate("确定"), () => { setPrice(draft); w.RequestRebuild(); }, 13, Ui.ButtonHot, false);
             confirm.name = "ConfirmPrice_" + key;
             confirm.Tip(GameText.Translate("确认这个商品的当前售价。"));
             ((RectTransform)confirm.transform).Anchor(.8f, .43f, .99f, .98f);
