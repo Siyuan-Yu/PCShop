@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门店周报 · 我的服装店</title>
+<style>
+:root{color-scheme:light;font:15px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#2f2a23;background:#e9e4d8;--ink:#2f2a23;--chrome:#39362e;--paper:#efece3;--panel:#e6e1d6;--well:#f7f3e9;--edge:#b8ad9f;--gold:#bf8a32;--select:#ecd29b;--green:#3f5f49;--rust:#993e31;--dim:#675e50}
+*{box-sizing:border-box}
+body{margin:0}
+button{font:inherit;min-height:38px;padding:6px 13px;border:1px solid #9b8c75;border-radius:8px;background:var(--well);color:var(--ink);cursor:pointer;box-shadow:inset 0 -2px #b4a28b55}
+button:hover{background:#fff9ea}
+button:focus-visible{outline:3px solid #3f6e78;outline-offset:2px}
+button[aria-pressed="true"]{background:var(--select);border-color:#8a5a23;box-shadow:inset 0 -2px #b48a52}
+[hidden]{display:none !important}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px}h2{font-size:18px}h3{font-size:15px}
+.head-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1530px;margin:auto;padding:10px 18px;color:var(--dim)}
+.head-tools strong{color:var(--ink)}
+.scene{max-width:1530px;position:relative;margin:0 auto 16px;padding:56px 26px;min-height:750px;display:grid;place-items:center;background:linear-gradient(#251f184d,#251f1855),url("store-scene.jpg") 50% 50%/cover;border-radius:8px}
+.window{width:min(1088px,100%);overflow:hidden;border:1px solid #746b5e;border-radius:11px;background:var(--paper);box-shadow:0 6px 0 #241f1a75}
+.chrome{display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--chrome);color:#fff8e9;padding:12px 17px}
+.chrome p{color:#e8dbc4;white-space:nowrap}
+.content{padding:12px 14px 14px;display:grid;gap:10px}
+nav{display:flex;gap:6px}
+nav button{min-width:135px}
+#review,#finance{min-height:448px}
+.headline{border:1px solid var(--edge);border-left:4px solid var(--gold);border-radius:7px;padding:11px 13px;background:#f0e5cc;display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.headline strong{font-size:19px}
+.sub{color:var(--dim);font-size:13px;line-height:1.48}
+.split{display:grid;grid-template-columns:minmax(0,1.29fr) minmax(0,1fr);gap:10px}
+.box{border:1px solid var(--edge);border-radius:8px;background:var(--panel);min-width:0}
+.heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 12px}
+.rows{display:grid;gap:4px;padding:0 7px 7px}
+.rows button{display:grid;grid-template-columns:83px minmax(0,1fr) 54px 83px;align-items:center;gap:8px;min-height:41px;text-align:left;padding:6px 9px}
+.rows .sales,.rows .count{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rows .sales{color:var(--green)}
+.column-labels{padding:0 16px 6px;display:grid;grid-template-columns:83px minmax(0,1fr) 54px 83px;gap:8px}
+.column-labels span:last-child,.column-labels span:nth-child(3){text-align:right}
+.rows .flag{color:var(--rust);font-weight:700}
+.detail{display:grid;align-content:start;gap:9px;padding:11px 12px;background:var(--well)}
+.detail-heading{display:flex;justify-content:space-between;align-items:baseline;gap:9px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.stat{border:1px solid #d4cabc;border-radius:7px;padding:7px 8px;background:var(--panel)}
+.stat strong{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reasons{display:grid;gap:7px;border-top:1px solid #d7cdbf;padding-top:9px}
+.reasons small{display:flex;align-items:center;justify-content:space-between;gap:6px;font:inherit;font-size:13px}
+.reasons b{white-space:nowrap}
+.meter{display:flex;height:9px;overflow:hidden;border-radius:4px;background:#aa7c49}
+.meter span{width:86.2069%;background:#984c3d}
+.context{display:grid;gap:5px;line-height:1.45;font-size:14px}
+.context div{display:grid;grid-template-columns:2.2em 1fr;gap:6px}
+.context b{color:#74502a}
+.follow{justify-self:start;margin-top:1px}
+.foot{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:6px 3px 0;border-top:1px solid #c9c0b2}
+.foot strong{white-space:nowrap;color:var(--green);font-size:16px}
+.finance-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.finance-grid .box{padding:12px 14px}
+.cash-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #cec3b3}
+.cash-row:last-child{border-bottom:0}
+.cash-row strong{white-space:nowrap;color:var(--green)}
+.cash-row .out{color:var(--rust)}
+.refund{line-height:1.6;margin-top:10px}
+.original{width:min(1250px,100%);padding:9px;background:var(--paper);border:1px solid var(--edge);border-radius:9px}
+.original img{width:100%;display:block;border-radius:5px}
+.original figcaption{padding:8px 4px 0;color:var(--dim)}
+@media(max-width:800px){.scene{padding:16px 12px;min-height:0}.split,.finance-grid{grid-template-columns:1fr}.chrome{flex-wrap:wrap;gap:5px}.chrome p{white-space:normal}#review,#finance{min-height:0}}
+@media(max-width:500px){.content{padding:8px}.head-tools{padding:8px;flex-wrap:wrap}.chrome{padding:10px}.chrome h1{font-size:21px}.rows button,.column-labels{grid-template-columns:62px minmax(0,1fr) 36px 63px;gap:5px;font-size:13px}.foot{display:grid;gap:5px}.headline strong{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="head-tools"><strong>周报交互稿</strong><button id="compare" type="button" aria-pressed="false">查看原报表</button></header>
+<main class="scene">
+<section class="window" id="window" aria-label="门店周报">
+  <header class="chrome"><h1>我的服装店 · 门店周报</h1><p>1 月 1 日—1 月 7 日</p></header>
+  <div class="content">
+    <nav aria-label="报表内容">
+      <button type="button" id="review-tab" aria-pressed="true">经营回顾</button>
+      <button type="button" id="finance-tab" aria-pressed="false">收支明细</button>
+    </nav>
+    <section id="review">
+      <div class="headline"><strong>周日缺货，全天只成交 1 单</strong><span>29 人流失 · 25 人没有合适现货</span></div>
+      <div class="split" style="margin-top:10px">
+        <section class="box" aria-labelledby="timeline-title">
+          <div class="heading"><h2 id="timeline-title">逐日经营</h2><span class="sub">合计 71 单</span></div>
+          <div class="sub column-labels" aria-hidden="true"><span>日期</span><span>当天发生</span><span>成交</span><span>营业额</span></div>
+          <div id="day-buttons" class="rows"></div>
+        </section>
+        <section id="detail" class="box detail" aria-live="polite" aria-atomic="true"></section>
+      </div>
+    </section>
+    <section id="finance" hidden>
+      <div class="finance-grid">
+        <section class="box" aria-labelledby="operating-title">
+          <h2 id="operating-title">本店经营现金</h2>
+          <div class="cash-row"><span>营业额</span><strong>¥28,069</strong></div>
+          <div class="cash-row"><span>其他经营收款</span><strong>¥50</strong></div>
+          <div class="cash-row"><span>经营支出</span><strong class="out">−¥21,649.99</strong></div>
+          <div class="cash-row"><b>经营现金净额</b><strong>+¥6,469.01</strong></div>
+        </section>
+        <section class="box">
+          <h2>其他现金记录</h2>
+          <p class="refund">周五收银盘点收到待退差额 ¥50，周六已退还，合计影响 ¥0。</p>
+          <div class="cash-row"><span>任务奖励 · 计入个人钱包</span><strong>¥11,000</strong></div>
+          <p class="sub">经营现金净额反映实际收付。进货付款当天计入支出。</p>
+        </section>
+      </div>
+    </section>
+    <footer class="foot"><span class="sub">试玩存档 · 1 月 7 日 23:58</span><strong>本周营业额 ¥28,069</strong></footer>
+  </div>
+</section>
+<figure class="original" id="original" hidden>
+  <img src="original.jpg" alt="游戏原报表，只有营业收款与经营支出柱状图和营业额最高日">
+  <figcaption>同一份存档的原报表</figcaption>
+</figure>
+</main>
+<script>
+const data = [
+  {date:'1/1 周一',label:'租铺、装修和备货',sales:0,revenue:0,note:'完成租约，摆好收银台和三组货架。首批购入 26 件服装，另有 6 件开店任务赠品。',proof:'签约支出 ¥5,000，包含首周租金、押金和中介费。'},
+  {date:'1/2 周二',label:'首单成交，贴招聘告示',sales:11,revenue:3755,note:'约 11:35 卖出首单，一件长袖实收 ¥250。',proof:'¥50 发布招聘告示，应聘者次日 09:00 到店。'},
+  {date:'1/3 周三',label:'收银员到岗，离店仍营业',sales:12,revenue:5400,note:'聘周玉珍做收银员，聘乔禾做进货员。',proof:'店主下午离店后，店铺继续成交。'},
+  {date:'1/4 周四',label:'夹克调价，开通收款码',sales:14,revenue:5379,note:'休闲夹克 ¥741 → ¥661，调价界面的预计购买意愿由 26% 变为 33%。',proof:'截图记录了调价；账本中有按 ¥661 结算的夹克订单。'},
+  {date:'1/5 周五',label:'周末前到货 34 件',sales:14,revenue:5557,note:'自己买了 29 件，进货员另送达 5 件。这一晚剩 20 件。',proof:'进货员的下一次采购安排在 1/8 周一上班后。'},
+  {date:'1/6 周六',label:'批发行休息，晚间仅剩 1 件',sales:19,revenue:7317,note:'周末无批发补货。全天成交 19 单，晚间只剩 1 件夹克。',proof:'白天到店退还顾客 ¥50 找零差额，单独记账。'},
+  {date:'1/7 周日',label:'缺货，多数顾客离店',sales:1,revenue:661,note:'最后一件休闲夹克按 ¥661 售出。'}
+];
+const displayYuan = n => '¥' + n.toLocaleString('zh-CN');
+const dayButtons = document.getElementById('day-buttons');
+const detail = document.getElementById('detail');
+const review = document.getElementById('review');
+const finance = document.getElementById('finance');
+let selected = 6;
+data.forEach((day,index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = '<span>'+day.date+'</span><span class="'+(index===6?'flag':'')+'">'+day.label+'</span><span class="count">'+day.sales+' 单</span><b class="sales">'+displayYuan(day.revenue)+'</b>';
+  button.addEventListener('click',() => selectDay(index));
+  dayButtons.append(button);
+});
+function selectDay(index){
+  selected=index;
+  const day=data[selected];
+  Array.from(dayButtons.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
+  const stats = '<div class="stats'+(selected===6?'':' two')+'">'+ (selected===6?'<div class="stat"><span class="sub">进店</span><strong>32 人</strong></div>':'') +
+    '<div class="stat"><span class="sub">成交</span><strong>'+day.sales+' 单</strong></div>' +
+    '<div class="stat"><span class="sub">营业额</span><strong>'+displayYuan(day.revenue)+'</strong></div></div>';
+  const reasons = '<div class="reasons"><h3>29 人流失</h3><div class="meter" role="img" aria-label="25 人没有合适现货，4 人超出预算"><span></span></div><small><span>没有合适的现货</span><b>25 人</b></small><small><span>超出顾客预算</span><b>4 人</b></small><p class="sub">另有 2 人仍在选购，以存档时刻为准。</p></div>';
+  const following = '<div class="context"><div><b>周五</b><span>到货 34 件；下一次采购排在周一。</span></div><div><b>周六</b><span>成交 19 单，晚间只剩 1 件夹克。</span></div><div><b>周日</b><span>'+day.note+'</span></div></div><button class="follow" type="button" id="related">查看周五补货 ›</button>';
+  detail.innerHTML = '<header class="detail-heading"><h2>'+day.date+' · 经营明细</h2></header>'+ stats +
+    (selected===6 ? reasons + following : '<div class="reasons"><h3>'+day.label+'</h3><p>'+day.note+'</p><p class="sub">'+day.proof+
+    '</p></div>' + (selected>=4 ? '<button class="follow" type="button" id="related">查看周日流失 ›</button>' : ''));
+  document.getElementById('related')?.addEventListener('click',()=>{const next=selected===6?4:6;selectDay(next);dayButtons.children[next].focus();});
+}
+function showTab(cash){
+  review.hidden=cash;finance.hidden=!cash;
+  document.getElementById('finance-tab').setAttribute('aria-pressed',String(cash));
+  document.getElementById('review-tab').setAttribute('aria-pressed',String(!cash));
+}
+document.getElementById('review-tab').addEventListener('click',()=>showTab(false));
+document.getElementById('finance-tab').addEventListener('click',()=>showTab(true));
+document.getElementById('compare').addEventListener('click',event=>{
+  const original=document.getElementById('original');
+  original.hidden=!original.hidden;
+  document.getElementById('window').hidden=!original.hidden;
+  event.currentTarget.textContent=original.hidden?'查看原报表':'返回交互稿';
+  event.currentTarget.setAttribute('aria-pressed',String(!original.hidden));
+});
+selectDay(selected);
+</script>
+</body>
+</html>
