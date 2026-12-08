@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "key": "district.invitation_requirements_met",
+      "zh": "引荐条件已达成",
+      "en": "Introduction requirements met",
+      "ja": "紹介の条件を達成",
+      "ko": "소개 조건 충족",
+      "es": "Requisitos para la presentación cumplidos",
+      "ptBR": "Requisitos para a apresentação cumpridos",
+      "fr": "Conditions de mise en relation remplies",
+      "zhTW": "引薦條件已達成"
+    },
+    {
       "key": "district.window",
       "zh": "主线 · 街区引荐",
       "en": "Main story · District introductions",
@@ -12,15 +23,15 @@
       "zhTW": "主線・街區引薦"
     },
     {
-      "key": "district.chapter.two",
-      "zh": "第二章",
-      "en": "Chapter Two",
-      "ja": "第2章",
-      "ko": "제2장",
-      "es": "Capítulo 2",
-      "ptBR": "Capítulo 2",
-      "fr": "Chapitre 2",
-      "zhTW": "第二章"
+      "key": "district.reveal.access",
+      "zh": "现在可以去新片区逛街、看房和选店址。",
+      "en": "You can now explore the district, view homes, and look for shop locations.",
+      "ja": "新しい地区を散策して、住宅や店舗の物件を探せます。",
+      "ko": "이제 새 구역을 둘러보고 집이나 가게 자리를 알아볼 수 있어요.",
+      "es": "Ya puedes recorrer el nuevo barrio y buscar viviendas y locales.",
+      "ptBR": "Agora você pode explorar o novo bairro e procurar casas e pontos comerciais.",
+      "fr": "Vous pouvez explorer le nouveau quartier et y chercher un logement ou un local commercial.",
+      "zhTW": "現在可以去新片區逛街、看房和選店址。"
     },
     {
       "key": "district.chapter.east",
@@ -5268,6 +5279,50 @@
       "ptBR": "As duas últimas verificações preparam 150 unidades de três produtos. O capítulo 3 ignora o requisito de receita do setor. O jogador cuida da feira, do contrato, do investimento e da reunião.",
       "fr": "Les deux dernières vérifications préparent 150 unités de trois produits. Le chapitre 3 contourne le seuil de chiffre d’affaires sectoriel. L’exposition, le contrat, l’achat d’actions et la rencontre restent à votre charge.",
       "zhTW": "後兩段驗收會準備3種商品各至少150件。第三段僅跳過產業月營收的入場門檻，不生成虛構營業收入；參展、簽約代言人、持股與會面仍由玩家完成。"
+    },
+    {
+      "key": "district.tracker.waiting",
+      "zh": "等待中",
+      "en": "Waiting",
+      "ja": "待機中",
+      "ko": "대기 중",
+      "es": "En espera",
+      "ptBR": "Aguardando",
+      "fr": "En attente",
+      "zhTW": "等待中"
+    },
+    {
+      "key": "district.tracker.waitForTime",
+      "zh": "等待约定时间。",
+      "en": "Wait for the meeting time.",
+      "ja": "約束の時間まで待ちましょう。",
+      "ko": "약속 시간까지 기다리세요.",
+      "es": "Espera hasta la hora acordada.",
+      "ptBR": "Aguarde o horário marcado.",
+      "fr": "Attendez l’heure du rendez-vous.",
+      "zhTW": "等待約定時間。"
+    },
+    {
+      "key": "district.tracker.personArrived",
+      "zh": "{0}已到会面地点",
+      "en": "{0} has arrived at the meeting point",
+      "ja": "{0}が待ち合わせ場所に到着しました",
+      "ko": "{0}님이 약속 장소에 도착했습니다",
+      "es": "{0} ya está en el punto de encuentro",
+      "ptBR": "{0} chegou ao ponto de encontro",
+      "fr": "{0} est au lieu de rendez-vous",
+      "zhTW": "{0}已到會面地點"
+    },
+    {
+      "key": "district.tracker.goToPerson",
+      "zh": "前往{0}身边",
+      "en": "Go to {0}",
+      "ja": "{0}のそばへ",
+      "ko": "{0}님에게 가기",
+      "es": "Ir junto a {0}",
+      "ptBR": "Ir até {0}",
+      "fr": "Rejoindre {0}",
+      "zhTW": "前往{0}身邊"
     }
   ]
 }

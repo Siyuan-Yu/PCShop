@@ -19,6 +19,7 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         internal const float StoreWindowWidth = 1620;
+        private const float StoreRosterWidth = 224;
         private const float CartSideWidth = 520;
 
         /// <summary>左右两栏：left 放商品，right 放购物车。</summary>

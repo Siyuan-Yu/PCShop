@@ -26,13 +26,6 @@ namespace PCShopSell.Core.Session
     {
         private readonly Dictionary<(string PersonId, string StockFocus), MarketTalkNote> _marketTalkNotes =
             new Dictionary<(string, string), MarketTalkNote>();
-        private static readonly string[] VagueMarketReplies =
-        {
-            "倒是听人提过几句，具体会怎么变，我也说不准。",
-            "最近有人在议论这事。消息还没个准头，我先再看看。",
-            "这几天问的人不少，大家说法都不一样。我还没听到准信。"
-        };
-
         private sealed class MarketLead
         {
             public readonly string Industry, Subject, Source, Horizon;
@@ -105,9 +98,16 @@ namespace PCShopSell.Core.Session
 
         private string MarketTalkReply(string id, Place workplaceHint, Func<string, string> emphasize, string stockFocus = null)
         {
-            int day = Clock.Today.TotalDays;
             if (!PersonBarBuzzed(id))
-                return VagueMarketReplies[(int)(((long)ConversationSeed(id) + day) % VagueMarketReplies.Length)];
+            {
+                string topic = (stockFocus == null ? null : StockDefinition(stockFocus)?.Name) ?? MarketTalkTopic(id, workplaceHint);
+                if (topic == null)
+                    return PresentText(NoticeRenderer, "具体报价我不熟，平时也就听些街头传闻。想问哪一行，找那行的人聊会更准。");
+                if (CurrentPlace?.Business == "venue_bar" && CitySamePlace(id))
+                    return PresentText(NoticeRenderer, (FormattableString)$"{topic}这块我知道一些。咱们先喝一杯，再慢慢聊细节。");
+                return PresentText(NoticeRenderer, (FormattableString)$"{topic}这块我知道一些。眼下不方便细说，改天在酒吧碰见了再聊。");
+            }
+            int day = Clock.Today.TotalDays;
             var key = (PersonId: id, StockFocus: stockFocus);
             if (_marketTalkNotes.TryGetValue(key, out var previous) && previous.Day == day)
                 return previous.Read(emphasize);

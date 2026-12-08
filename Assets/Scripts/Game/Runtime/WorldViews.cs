@@ -274,12 +274,13 @@ namespace PCShopSell.Game.Runtime
         }
 
         public void Update(GameSession s, float dt, StreetWorldBuilder streets = null,
-            Vector3? roomPosition = null, Vector3 roomFacing = default, bool seatedInBar = false, bool onAmusementRide = false)
+            Vector3? roomPosition = null, Vector3 roomFacing = default, bool seatedInBar = false,
+            bool onAmusementRide = false, bool hidden = false)
         {
             bool publicSpace=roomPosition.HasValue || s.CurrentPlace!=null&&((s.CurrentPlace.Business??"").StartsWith("venue_",System.StringComparison.Ordinal)||((s.CurrentPlace.Business=="服装"||s.IsCityActivityVenue(s.CurrentPlace))&&s.ShopAt(s.CurrentPlace.Id)==null));
             publicSpace |= s.RunningCityActivity != null && s.RunningCityActivity.VenueId == s.CurrentPlace?.Id;
             bool nightRide = s.RunningCityActivity?.DefinitionId == "race_night";
-            bool visible = !onAmusementRide && (s.CurrentPlace == null || publicSpace) && !GameSession.IsVenueFootball(s.RunningCityActivity);
+            bool visible = !hidden && !onAmusementRide && (s.CurrentPlace == null || publicSpace) && !GameSession.IsVenueFootball(s.RunningCityActivity);
             _root.SetActive(visible);
             if (!visible) return;
             if (_dressed != s.EquippedOutfit)

@@ -1040,7 +1040,8 @@ namespace PCShopSell.Game.UI
                     foreach (var topic in session.CompetitionOutingTopics(activity))
                         options.Add(new TalkOpt
                         {
-                            Label = GameText.Format("谈{0}的事", GameText.Translate(session.CityCompetitionTitle(topic))),
+                            Label = topic.Kind == "rent" ? GameText.Translate("谈谈租金")
+                                : GameText.Format("谈{0}的事", GameText.Translate(session.CityCompetitionTitle(topic))),
                             Act = () => OpenCompetitionOuting(activity, topic, ctx.W.RequestRebuild)
                         });
 

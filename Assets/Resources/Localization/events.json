@@ -1,6 +1,105 @@
 {
   "entries": [
     {
+      "key": "event.stock_confirmation.forecast",
+      "zh": "股市预警",
+      "en": "Stock market alert",
+      "ja": "株式市場の見通し",
+      "ko": "증시 예보",
+      "es": "Alerta bursátil",
+      "ptBR": "Alerta da bolsa",
+      "fr": "Alerte boursière",
+      "zhTW": "股市預警"
+    },
+    {
+      "key": "event.stock_confirmation.surge",
+      "zh": "股市大涨",
+      "en": "Sharp stock gain",
+      "ja": "大幅上昇",
+      "ko": "주가 급등",
+      "es": "Fuerte subida bursátil",
+      "ptBR": "Forte alta na bolsa",
+      "fr": "Forte hausse en Bourse",
+      "zhTW": "股市大漲"
+    },
+    {
+      "key": "event.stock_confirmation.crash",
+      "zh": "股市大跌",
+      "en": "Sharp stock drop",
+      "ja": "大幅下落",
+      "ko": "주가 급락",
+      "es": "Fuerte caída bursátil",
+      "ptBR": "Forte queda na bolsa",
+      "fr": "Forte baisse en Bourse",
+      "zhTW": "股市大跌"
+    },
+    {
+      "key": "event.stock_confirmation.forecast_up",
+      "zh": "未来一至两周可能走强。可在证券新闻查看。",
+      "en": "Prices may strengthen over the next week or two. See Securities News for details.",
+      "ja": "今後1～2週間は相場が強含む可能性があります。詳しくは証券ニュースをご覧ください。",
+      "ko": "앞으로 1~2주 동안 주가가 오를 수 있습니다. 자세한 내용은 증권 뉴스에서 확인하세요.",
+      "es": "El mercado podría repuntar en las próximas dos semanas. Lee las noticias bursátiles para más detalles.",
+      "ptBR": "O mercado pode ganhar força nas próximas duas semanas. Veja os detalhes nas notícias da bolsa.",
+      "fr": "Le marché pourrait se renforcer d’ici une à deux semaines. Consultez les actualités boursières.",
+      "zhTW": "未來一至兩週可能走強。可在證券新聞查看。"
+    },
+    {
+      "key": "event.stock_confirmation.forecast_down",
+      "zh": "未来一至两周可能走弱。可在证券新闻查看。",
+      "en": "Prices may weaken over the next week or two. See Securities News for details.",
+      "ja": "今後1～2週間は相場が弱含む可能性があります。詳しくは証券ニュースをご覧ください。",
+      "ko": "앞으로 1~2주 동안 주가가 내릴 수 있습니다. 자세한 내용은 증권 뉴스에서 확인하세요.",
+      "es": "El mercado podría debilitarse en las próximas dos semanas. Lee las noticias bursátiles para más detalles.",
+      "ptBR": "O mercado pode perder força nas próximas duas semanas. Veja os detalhes nas notícias da bolsa.",
+      "fr": "Le marché pourrait faiblir d’ici une à deux semaines. Consultez les actualités boursières.",
+      "zhTW": "未來一至兩週可能走弱。可在證券新聞查看。"
+    },
+    {
+      "key": "event.stock_confirmation.close_up",
+      "zh": "收盘时，{0}上涨 {1:P1}。",
+      "en": "At the close, {0} was up {1:P1}.",
+      "ja": "終値で{0}は{1:P1}上昇しました。",
+      "ko": "장 마감 기준 {0} 상승률은 {1:P1}입니다.",
+      "es": "Al cierre, {0} subió un {1:P1}.",
+      "ptBR": "No fechamento, {0} subiu {1:P1}.",
+      "fr": "À la clôture, {0} a progressé de {1:P1}.",
+      "zhTW": "收盤時，{0}上漲 {1:P1}。"
+    },
+    {
+      "key": "event.stock_confirmation.close_down",
+      "zh": "收盘时，{0}下跌 {1:P1}。",
+      "en": "At the close, {0} was down {1:P1}.",
+      "ja": "終値で{0}は{1:P1}下落しました。",
+      "ko": "장 마감 기준 {0} 하락률은 {1:P1}입니다.",
+      "es": "Al cierre, {0} bajó un {1:P1}.",
+      "ptBR": "No fechamento, {0} caiu {1:P1}.",
+      "fr": "À la clôture, {0} a reculé de {1:P1}.",
+      "zhTW": "收盤時，{0}下跌 {1:P1}。"
+    },
+    {
+      "key": "event.stock_confirmation.listed_average",
+      "zh": "上市公司平均股价",
+      "en": "the average listed share price",
+      "ja": "上場企業の平均株価",
+      "ko": "상장사 평균 주가",
+      "es": "el precio medio de las acciones cotizadas",
+      "ptBR": "o preço médio das ações listadas",
+      "fr": "le cours moyen des sociétés cotées",
+      "zhTW": "上市公司平均股價"
+    },
+    {
+      "key": "event.stock_confirmation.hardware",
+      "zh": "硬件指数",
+      "en": "the hardware index",
+      "ja": "ハードウェア指数",
+      "ko": "하드웨어 지수",
+      "es": "el índice de hardware",
+      "ptBR": "o índice de hardware",
+      "fr": "l’indice du matériel informatique",
+      "zhTW": "硬體指數"
+    },
+    {
       "key": "event.life.start_disinfection",
       "zh": "开始消毒",
       "en": "Start disinfecting",

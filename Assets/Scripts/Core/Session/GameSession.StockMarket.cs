@@ -552,10 +552,11 @@ namespace PCShopSell.Core.Session
                 || IsTimeAdvancing || _sleeping || IsWorking || CityActivityExclusive || BrandExpoExclusive || IsGameOver) return;
             cycle.ForecastAnnounced = true;
             bool rise = cycle.ForecastDirection > 0;
-            string direction = rise ? "走强" : "走弱";
             AudioCue?.Invoke(rise ? SessionAudioCue.StockRally : SessionAudioCue.StockDrop);
-            SayEventCg($"股市预警 · 未来一至两周可能{direction}。可在证券新闻查看。",
-                new EventCgFrame(rise ? "event_stock_surge" : "event_stock_crash"));
+            string body = rise ? "未来一至两周可能走强。可在证券新闻查看。"
+                : "未来一至两周可能走弱。可在证券新闻查看。";
+            ShowEventCg("股市预警", new EventCgResult(body,
+                new EventCgFrame(rise ? "event_stock_surge" : "event_stock_crash")));
             StockCycleForecast.Invoke(cycle.ForecastDirection);
         }
 
@@ -591,7 +592,7 @@ namespace PCShopSell.Core.Session
                 .OrderByDescending(e => (e.Units + (double)e.ShortUnits) * e.PriceCents).FirstOrDefault();
             bool invested = largestPosition != null || FundUnits > 0;
             double move = quoted.Average(DailyMove);
-            string label = "上市公司平均";
+            string label = "上市公司平均股价";
             if (Math.Abs(move) < MarketMoodThreshold)
             {
                 double equityMove = largestPosition == null ? 0 : DailyMove(largestPosition);
@@ -611,9 +612,10 @@ namespace PCShopSell.Core.Session
             if (!invested) return;
             _lastMarketMoodDay = day;
             bool up = move > 0;
-            string direction = up ? "上涨" : "下跌";
-            SayEventCg($"收盘时，{label}{direction} {Math.Abs(move):P1}。",
-                new EventCgFrame(up ? "event_stock_surge" : "event_stock_crash"));
+            var result = up ? (FormattableString)$"收盘时，{label}上涨 {Math.Abs(move):P1}。"
+                : (FormattableString)$"收盘时，{label}下跌 {Math.Abs(move):P1}。";
+            ShowEventCg(up ? "股市大涨" : "股市大跌",
+                new EventCgResult(result.ToString(), new EventCgFrame(up ? "event_stock_surge" : "event_stock_crash"), result));
 
             static double DailyMove(CityEquityState stock) => stock.PriceCents / (double)stock.PreviousCloseCents - 1;
         }

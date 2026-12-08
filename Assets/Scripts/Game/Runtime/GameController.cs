@@ -161,7 +161,7 @@ namespace PCShopSell.Game
 
         private void StartSessionCore(GameSession s, int saveSlot, string campaignId)
         {
-            ResetCommunityReveal();
+            ResetDistrictReveal();
             CancelCheckout();
             OpeningCheckoutInstructionFollowed = false;
             OpeningPetIntakeInstructionFollowed = false;
@@ -189,7 +189,7 @@ namespace PCShopSell.Game
                 Session.CityTravelRequested-=OnCityTravelRequested;
                 Session.CityPlaceEntered-=OnCityPlaceEntered;
                 Session.CityActivitySettled-=OnCityActivitySettled;
-                Session.CommunityUnlocked -= QueueCommunityReveal;
+                Session.DistrictUnlocked -= QueueDistrictReveal;
                 DetachSessionAudio(Session);
                 Session.AchievementUnlocked -= OnAchievementUnlocked;
                 Session.Dispose();
@@ -234,7 +234,7 @@ namespace PCShopSell.Game
             s.CityTravelRequested+=OnCityTravelRequested;
             s.CityPlaceEntered+=OnCityPlaceEntered;
             s.CityActivitySettled+=OnCityActivitySettled;
-            s.CommunityUnlocked += QueueCommunityReveal;
+            s.DistrictUnlocked += QueueDistrictReveal;
             _cityExitIntent=null;
             _pendingEnter = null;
             _gameOverShown = false;
@@ -735,7 +735,7 @@ namespace PCShopSell.Game
             if (Session.HospitalAdmissionPending) return;
             if (UpdateFiveAside(dt)) return;
             if(UpdateRacing(dt))return;
-            if (UpdateCommunityReveal(dt)) return;
+            if (UpdateDistrictReveal(dt)) return;
             if (acceptsInput)
             {
                 HandleKeys();
@@ -843,7 +843,7 @@ namespace PCShopSell.Game
                 _crowdPlace = place;
                 _crowdActivity = activity;
                 _crowdSyncTimer = .25f;
-                _crowd.SyncCity(Session, focus ?? (_communityRevealActive ? _rig.Focus : FocusPoint()), Cam, World);
+                _crowd.SyncCity(Session, focus ?? (DistrictRevealActive ? _rig.Focus : FocusPoint()), Cam, World);
             }
             _crowd.Update(movementDt, visible, roomPosition);
         }
@@ -866,7 +866,7 @@ namespace PCShopSell.Game
                 _ambient?.SetPaused(true);
                 return;
             }
-            if (!scooterTutorialPaused && !_communityRevealActive) _worldVisualTime += dt;
+            if (!scooterTutorialPaused && !DistrictRevealActive) _worldVisualTime += dt;
             Shader.SetGlobalFloat(WorldVisualTimeId, _worldVisualTime);
             bool interior = InInterior;
             bool room = InRoom;
@@ -891,7 +891,8 @@ namespace PCShopSell.Game
             var officePosition = SyncOffice();
             _avatar.Update(Session, dt, World, officePosition ?? pachinkoRoom?.OwnerWorld ?? barRoom?.OwnerWorld,
                 officePosition.HasValue ? _officeFacing : pachinkoRoom?.OwnerFacing ?? barRoom?.OwnerFacing ?? Vector3.zero,
-                seatedInBar: barRoom?.Seated == true, onAmusementRide: Ui?.AmusementPresentation?.HasPlayer == true);
+                seatedInBar: barRoom?.Seated == true, onAmusementRide: Ui?.AmusementPresentation?.HasPlayer == true,
+                hidden: DistrictRevealActive);
             SyncExpoView(dt);
             SyncShopEventViews();
             SyncLifeEventViews();
@@ -928,14 +929,14 @@ namespace PCShopSell.Game
                 paintedStreet = World.ClosestOldQuarterPoint(World.StreetPosition(Session.PlayerPosition));
             FigureMotion.AdvanceAll(dt, worldRunning, paintedStreet);
 
-            if (!_communityRevealActive && (RoomKind != _wasRoomKind || residenceChanged))
+            if (!DistrictRevealActive && (RoomKind != _wasRoomKind || residenceChanged))
             {
                 _wasRoomKind = RoomKind;
                 SnapCamera();
                 // 进店 / 回家 / 出门时镜头是瞬间跳过去的：盖一层暗色再淡掉，不显得突兀。
                 if (!initialize) Ui?.SceneFade();
             }
-            else if (!_communityRevealActive)
+            else if (!DistrictRevealActive)
             {
                 _rig.Follow(FocusPoint(), dt);
             }
@@ -943,8 +944,8 @@ namespace PCShopSell.Game
                 && World.Places.TryGetValue(Session.CurrentPlace.Id, out var venue)
                 && venue.VenueInterior != null && venue.VenueInterior.activeInHierarchy;
             UpdateWeather(room || InPachinkoRoom, room || insideVenue);
-            _rain.SetPaused(scooterTutorialPaused || _communityRevealActive);
-            _ambient?.SetPaused(scooterTutorialPaused || _communityRevealActive);
+            _rain.SetPaused(scooterTutorialPaused || DistrictRevealActive);
+            _ambient?.SetPaused(scooterTutorialPaused || DistrictRevealActive);
 
             bool chasing = Session.Police.AnyChasing;
             if (chasing && !_wasChasing) Ui.Toast("被交警发现了！");
@@ -1717,7 +1718,7 @@ namespace PCShopSell.Game
 
         private void OnEventRaised(EventDef def)
         {
-            if (_communityRevealPending || _communityRevealActive) return;
+            if (_pendingDistrictReveal.HasValue || DistrictRevealActive) return;
             Ui.ShowEvent(def);
         }
 
@@ -1861,6 +1862,11 @@ namespace PCShopSell.Game
 
         private void OnEventCgPopup(string title, string body, EventCgFrame cg)
         {
+            if (cg?.Background is "event_stock_surge" or "event_stock_crash")
+            {
+                Ui.QueueStockMarketPopup(title, body, cg);
+                return;
+            }
             bool fainted = title == GameSession.FatigueCollapseTitle;
             if ((Session?.BrandExpoExclusive == true || Ui.ExpoHudOpen) && !fainted && title != "住院了")
             {

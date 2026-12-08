@@ -22,6 +22,11 @@
       "key": "map.rides.03",
       "zh": "{0}已开放",
       "en": "{0} is now open",
+      "ja": "{0}が解放されました",
+      "ko": "{0} 개방",
+      "es": "{0} ya está abierto",
+      "ptBR": "{0} já está aberto",
+      "fr": "{0} est désormais accessible",
       "zhTW": "{0}已開放"
     },
     {

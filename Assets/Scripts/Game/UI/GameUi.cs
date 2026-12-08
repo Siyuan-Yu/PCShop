@@ -53,6 +53,7 @@ namespace PCShopSell.Game.UI
         internal bool OpeningMealSystem;
         internal bool WindowSound;
         internal Button[] DialogueKeys;
+        internal Button DialoguePreviousPage, DialogueNextPage;
         internal Image DialogueGradient;
         // Owned by the loading coroutine, not by session/menu window cleanup.
         internal bool PreserveDuringTransition;
@@ -312,6 +313,7 @@ namespace PCShopSell.Game.UI
                 UpdateEventBatch();
                 ShowPendingPropertyContractPopup();
                 ShowPendingScheduledPropertyPopup();
+                ShowPendingStockMarketPopup();
                 if (refreshSlowHud && slowPhase == 0) CheckVenueSponsorSettlement();
             }
             RefreshOpeningKindChoice();
@@ -1287,9 +1289,7 @@ namespace PCShopSell.Game.UI
             if (_lastToast == message && _uiTime - _lastToastAt < 8) return;
             _lastToast = message; _lastToastAt = _uiTime;
             RefreshToastPlacement();
-            _unreadNotices++;
-            _noticeHistory.Add((S == null ? "" : S.Clock.Now + "　") + message);
-            if (_noticeHistory.Count > 150) _noticeHistory.RemoveAt(0);
+            RecordNotice(message);
             Image bg = Ui.Panel(_toastList, "Toast", Ui.PanelBg);
             var fit = bg.gameObject.AddComponent<VerticalLayoutGroup>();
             fit.padding = new RectOffset(ToastPaddingX, ToastPaddingX, ToastPaddingY, ToastPaddingY);
@@ -1582,7 +1582,14 @@ namespace PCShopSell.Game.UI
             OpenPopup(notice.Title, notice.Body, notice.Cg);
         }
 
-        private void OpenPopup(string title, string body, EventCgFrame cg, Action onClosed = null)
+        private void RecordNotice(string message)
+        {
+            _unreadNotices++;
+            _noticeHistory.Add((S == null ? "" : S.Clock.Now + "　") + message);
+            if (_noticeHistory.Count > 150) _noticeHistory.RemoveAt(0);
+        }
+
+        private void OpenPopup(string title, string body, EventCgFrame cg, Action onClosed = null, bool requireConfirmation = false)
         {
             bool purchaseResult = title == GameSession.EmployeePurchaseDeliveryTitle || title == GameSession.EmployeePurchaseIncompleteTitle;
             string windowTitle = title;
@@ -1608,7 +1615,7 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(actions, GameText.Translate("知道了"), w.Close, 20, Ui.ButtonHot), -1, 48, 1);
                 }
                 else Ui.Size(Ui.Button(w.Content, GameText.Translate("知道了"), w.Close, 20, Ui.ButtonHot), -1, 48);
-            }, onClosed: onClosed, fitContent: true,
+            }, closable: !requireConfirmation, onClosed: onClosed, fitContent: true,
                 openingSound: title is "快递到了" or "订单取消" ? null : Sfx.PopupAlert));
         }
 

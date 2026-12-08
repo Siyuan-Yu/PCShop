@@ -48,7 +48,7 @@ namespace PCShopSell.Core.Session
             int steps = Math.Max(-3, Math.Min(3, (adjusted - boss.Reference) / 10));
             int first = Math.Max(10, Math.Min(100, rule.Odds[0] - 8 * steps));
             int second = Math.Max(0, Math.Min(100 - first, rule.Odds[1] + 5 * steps));
-            return (stat, value, score < boss.Reference ? "他眼里一般" : score < boss.Reference + 20 ? "他眼里不错" : "他眼里出色",
+            return (stat, value, score < boss.Reference ? "印象一般" : score < boss.Reference + 20 ? "印象不错" : "印象出色",
                 new[] { first, second, 100 - first - second });
         }
 
@@ -434,7 +434,7 @@ namespace PCShopSell.Core.Session
         {
             if (!CompetitionOutingTopics(activity).Contains(e)) return;
             activity.CompetitionTalkRead = true;
-            if (friendship) AddRelation(CompetitionOwner(e).Id, 2);
+            if (friendship) AddRelation(CompetitionOwner(e).Id, CityCompetitionRules.OutingFriendshipGain);
         }
 
         public int TalkCompetition(CityActivity activity, CityCompetition e, bool favorite)

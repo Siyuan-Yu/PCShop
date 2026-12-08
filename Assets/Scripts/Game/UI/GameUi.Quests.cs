@@ -41,6 +41,7 @@ namespace PCShopSell.Game.UI
             _openingCounterPendingAction = null;
             _openingCounterRejectedAction = null;
             _scheduledPropertyPopups.Clear();
+            _stockMarketPopups.Clear();
             _placementAnnouncements.Clear();
             _placementEvent = null;
             _trackedQuestTravelDestination = null;
@@ -343,123 +344,148 @@ namespace PCShopSell.Game.UI
 
         private void OpenTrackedQuestDetails() => OpenQuestWindow();
 
+        private readonly struct DistrictQuestStep
+        {
+            public readonly string Next, Location, Progress, ActionLabel;
+            public readonly Action Action;
+            public readonly float? Completion;
+            public readonly bool Waiting;
+            public readonly int? Lead;
+
+            public DistrictQuestStep(string next, string location = null, string progress = null,
+                string actionLabel = null, Action action = null, float? completion = null, bool waiting = false, int? lead = null)
+            {
+                Next = next;
+                Location = location;
+                Progress = progress;
+                ActionLabel = actionLabel;
+                Action = action;
+                Completion = completion;
+                Waiting = waiting;
+                Lead = lead;
+            }
+        }
+
         private void UpdateDistrictQuestCard(DistrictNarrativeNode node)
         {
+            var step = GetDistrictQuestStep(node);
+            string heading = GameText.Format("主线 · {0}引荐", GameText.Translate(GameSession.DistrictName(S.DistrictStoryState.Chapter)));
+            if (step.Waiting) heading = GameText.Format("{0} · {1}", heading, GameText.Translate("等待中"));
+            if (step.Action == (Action)OpenDistrictCapitalGameplay)
+                SetQuestCard("主线", step.Progress, step.Next, actionLabel: step.ActionLabel, action: step.Action, completion: step.Completion);
+            else
+                SetQuestCard(heading, node.Title, step.Next, step.Location, step.Progress,
+                    step.ActionLabel, step.Action, step.Completion);
+        }
+
+        private DistrictQuestStep GetDistrictQuestStep(DistrictNarrativeNode node)
+        {
             var state = S.DistrictStoryState;
-            string heading = GameText.Format("主线 · {0}引荐", GameText.Translate(GameSession.DistrictName(state.Chapter)));
             if (node.Id == "community.intro")
-            {
-                SetQuestCard(heading, node.Title, "可在手机通讯录回复李秀兰，或当面和她聊聊。",
+                return new DistrictQuestStep("可在手机通讯录回复李秀兰，或当面和她聊聊。",
                     "李秀兰的来电等待回复", actionLabel: "查看来电", action: OpenDistrictStory);
-                return;
-            }
             if (S.CommunitySearchActive)
             {
                 var leads = Enumerable.Range(0, 3).Where(i => !S.CommunityHasPiece(i)).ToArray();
                 int found = 3 - leads.Length;
-                if (leads.Length == 0)
-                {
-                    SetQuestCard(heading, node.Title, "去安居房产·旧塔店旁等唐蔚来收图页。", progress: GameText.Format("已找到图页 {0}/3", found),
-                        actionLabel: "前往安居房产·旧塔店", action: () => NavigateToDistrictMeeting("agency"), completion: 1);
-                    return;
-                }
-                int lead = leads.FirstOrDefault(S.CommunityBoxAvailable);
                 string progress = GameText.Format("已找到图页 {0}/3", found);
-                if (S.CommunityBoxAvailable(lead))
-                {
-                    SetQuestCard(heading, node.Title, GameText.Format("去藏箱位置调查{0}。",GameText.Translate(GameSession.CommunityPieceName(lead))),
-                        progress: progress, actionLabel: "前往藏箱地点", action: () => S.GoToCommunityBox(lead), completion: found / 3f);
-                }
-                else
-                {
-                    lead = leads[0];
-                    string person = GameSession.CommunityLeadPerson(lead);
-                    if (S.CommunityLeadAppointment(lead) is CityActivity outing)
-                        SetQuestCard(heading, node.Title, S.CommunityLeadStatus(lead, GameText.Format),
-                            CityTime(outing.ScheduledStart), progress,
-                            S.CurrentPlace?.Id == outing.VenueId ? "打开活动现场" : "前往赴约",
-                            () => GoToScheduledCityActivity(outing.Id), found / 3f);
-                    else
-                        SetQuestPersonHint(heading, node.Title, person, S.CommunityLeadStatus(lead, GameText.Format), progress, found / 3f,
-                            allowPhone: true);
-                }
-                return;
+                if (leads.Length == 0)
+                    return new DistrictQuestStep("去安居房产·旧塔店旁等唐蔚来收图页。", progress: progress,
+                        actionLabel: "前往安居房产·旧塔店", action: () => NavigateToDistrictMeeting("agency"), completion: 1);
+                int lead = leads.Where(S.CommunityBoxAvailable).DefaultIfEmpty(leads[0]).First();
+                return GetCommunityQuestStep(lead, progress, found / 3f);
             }
-            if (S.DistrictCapitalActive)
+            bool meetingBooked = state.MeetingNodeId == node.Id && S.City.HasPlace(state.MeetingPlaceId);
+            if (S.DistrictCapitalActive && (!meetingBooked || node.Id == "capital.holdings" || node.Id == "capital.review" && S.GetCapitalStakeBlocker() != null))
             {
                 int held = S.CapitalStakeCount, total = DistrictNarrativeCatalog.CapitalCompanyCount;
-                string progress = GameText.Format("主线 · 大股东 {0}/{1}", held, total);
-                SetQuestCard(GameText.Translate("主线"), progress,
-                    node.Id == "capital.invitation" ? node.Objective
+                return new DistrictQuestStep(node.Id == "capital.invitation" ? node.Objective
                     : S.GetCapitalStakeBlocker(GameText.Format) ?? node.Objective,
+                    progress: GameText.Format("主线 · 大股东 {0}/{1}", held, total),
                     actionLabel: "查看大股东进度", action: OpenDistrictCapitalGameplay,
                     completion: Mathf.Clamp01(held / (float)total));
-                return;
             }
             if (S.DistrictCommerceGameplay)
-            {
-                SetQuestCard(heading, node.Title, S.DistrictCommerceBlocker ?? node.Objective,
+                return new DistrictQuestStep(S.DistrictCommerceBlocker ?? node.Objective,
                     progress: S.GetDistrictCommerceStatus(GameText.Format).Split('\n')[0],
                     actionLabel: "打开品牌展会", action: OpenDistrictBrandGameplay);
-                return;
-            }
             string contact = S.DistrictMeetingContact ?? DistrictNavigationContact(node.People);
             int foundPages = node.Id == "community.trial" ? Enumerable.Range(0, 3).Count(S.CommunityHasPiece) : -1;
             string mapProgress = foundPages >= 0 ? GameText.Format("已找到图页 {0}/3", foundPages) : null;
             float? mapCompletion = foundPages >= 0 ? (float?)(foundPages / 3f) : null;
-            if (state.MeetingNodeId == node.Id && S.City.HasPlace(state.MeetingPlaceId))
+            if (meetingBooked)
             {
-                string place = state.MeetingPlaceId;
-                string where = GameText.Format(S.DistrictMeetingOutdoors ? "{0}旁的街边会面点" : "{0}门前",GameText.Translate(S.City.GetPlace(place).Name));
-                string time = where + " · " + (MenuLocalization.Current == GameLanguage.Chinese ? S.DistrictMeetingTime : DistrictSpeechTime(state.MeetingAt));
-                if (!S.AtCurrentDistrictMeeting)
-                    SetQuestCard(heading, node.Title, "按约定去会面点。", time, mapProgress, "前往会面点",
-                        () => NavigateToDistrictMeeting(place), mapCompletion);
-                else if (S.Clock.Now.TotalMinutes < state.MeetingAt)
-                    SetQuestCard(heading, node.Title, "已到达，等到约定时间再交谈。", time, mapProgress, completion: mapCompletion);
-                else if (S.GetDistrictMeetingBlocker(GameText.Format) is string blocker)
+                string place = GameText.Translate(S.City.GetPlace(state.MeetingPlaceId).Name);
+                string where = GameText.Format(S.DistrictMeetingOutdoors ? "{0}旁的街边会面点" : "{0}门前", place);
+                string time = MenuLocalization.Current == GameLanguage.Chinese ? S.DistrictMeetingTime : DistrictSpeechTime(state.MeetingAt);
+                string meeting = GameText.Format("{0} · {1}", where, time);
+                if (S.GetDistrictMeetingWaitBlocker() != null)
                 {
-                    string next = state.MeetingPeople.Any(id => S.CityPersonState(id)?.Route != null) ? "会面人员还在路上，请稍候。" : blocker;
-                    SetQuestCard(heading, node.Title, next, time, mapProgress, completion: mapCompletion);
+                    string next = S.Clock.Now.TotalMinutes < state.MeetingAt ? "等待约定时间。" : "会面人员还在路上，请稍候。";
+                    return new DistrictQuestStep(next, meeting, mapProgress, completion: mapCompletion, waiting: true);
                 }
-                else
-                    SetQuestPersonHint(heading, node.Title, contact,
-                        mapProgress != null ? "把图页交给唐蔚。" : "与联系人交谈，确认这一步。", mapProgress, mapCompletion, where + " · " + GameText.Translate("已到达"));
-                return;
+                if (contact != null)
+                {
+                    string name = GameText.Translate(S.CityPerson(contact)?.Name ?? contact);
+                    string next = mapProgress != null ? GameText.Translate("把图页交给唐蔚。")
+                        : GameText.Format("走到{0}身边按 F 交谈。", name);
+                    return new DistrictQuestStep(next, GameText.Format("{0} · {1}", where, GameText.Format("{0}已到会面地点", name)), mapProgress,
+                        GameText.Format("前往{0}身边", name), () => { if (S.GoToDistrictMeetingContact()) CloseAllWindows(); }, mapCompletion);
+                }
+                return new DistrictQuestStep(node.Objective, meeting, mapProgress, completion: mapCompletion);
             }
             if (node.Id == "community.trial" && S.City.HasPlace(node.PlaceId))
-            {
-                SetQuestCard(heading, node.Title, "去安居房产·旧塔店旁等唐蔚来收图页。", progress: mapProgress,
+                return new DistrictQuestStep("去安居房产·旧塔店旁等唐蔚来收图页。", progress: mapProgress,
                     actionLabel: "前往安居房产·旧塔店", action: () => NavigateToDistrictMeeting(node.PlaceId), completion: mapCompletion);
-                return;
-            }
-            SetQuestPersonHint(heading, node.Title, contact, node.Objective, mapProgress, mapCompletion, allowPhone: true);
+            return GetDistrictPersonStep(contact, node.Objective, mapProgress, mapCompletion);
         }
 
-        private void SetQuestPersonHint(string heading, string title, string id, string next, string progress,
-            float? completion, string status = null, bool allowPhone = false)
+        private DistrictQuestStep GetCommunityQuestStep(int lead, string progress = null, float? completion = null)
+        {
+            string next = S.CommunityLeadStatus(lead, GameText.Format);
+            if (S.CommunityBoxAvailable(lead))
+            {
+                string placeId = GameSession.CommunityBoxPlace(lead);
+                string findBox = GameText.Format("去藏箱位置调查{0}。", GameText.Translate(GameSession.CommunityPieceName(lead)));
+                return new DistrictQuestStep(findBox, S.City.HasPlace(placeId) ? QuestStreetLocation(S.City.GetPlace(placeId)) : null,
+                    progress, "前往藏箱地点", () => { if (S.GoToCommunityBox(lead)) CloseAllWindows(); }, completion, lead: lead);
+            }
+            var completed = S.CommunityLeadCompletedActivity(lead);
+            if (!string.IsNullOrEmpty(completed?.SettlementSummary))
+                return new DistrictQuestStep(next, progress: progress, actionLabel: "查看活动结算",
+                    action: () => OpenCityActivitySettlement(completed.Id), completion: completion, lead: lead);
+            if (S.CommunityLeadAppointment(lead) is CityActivity outing)
+            {
+                string venue = S.City.HasPlace(outing.VenueId) ? LocalizedPlaceTitle(outing.VenueId) : outing.VenueId;
+                string meeting = GameText.Format("已约好：{0} · {1}", venue, CityTime(outing.ScheduledStart));
+                return new DistrictQuestStep(next, meeting, progress,
+                    S.CurrentPlace?.Id == outing.VenueId ? "打开活动现场" : "前往赴约",
+                    () => GoToScheduledCityActivity(outing.Id), completion, lead: lead);
+            }
+            return GetDistrictPersonStep(GameSession.CommunityLeadPerson(lead), next, progress, completion, lead);
+        }
+
+        private DistrictQuestStep GetDistrictPersonStep(string id, string next, string progress, float? completion, int? lead = null)
         {
             var person = S.CityPerson(id);
             if (person == null)
-            {
-                SetQuestCard(heading, title, next, status, progress, completion: completion);
-                return;
-            }
+                return new DistrictQuestStep(next, progress: progress, completion: completion, lead: lead);
             bool nearby = S.CitySamePlace(id);
             var state = S.CityPersonState(id);
             var place = S.DistrictPersonCurrentPlace(state);
             bool locked = S.DistrictAccessBlocker(place) != null;
             string name = GameText.Translate(person.Name);
-            if (status == null && place != null)
+            string status = null;
+            if (place != null)
                 status = GameText.Translate(place.Name) + (nearby ? " · " + GameText.Translate("已到达")
                     : locked ? " · " + GameText.Format("{0}片区尚未开放", GameText.Translate(GameSession.DistrictName(S.DistrictTierOf(place)))) : "");
-            else if (status == null && state?.Route != null)
+            else if (state?.Route != null)
                 status = GameText.Format("{0}正在途中", name);
             next = GameText.Quest(next) + "\n" + (nearby ? GameText.Format("走到{0}身边按 F 交谈。", name)
-                : allowPhone ? DistrictContactHint(id, name) : GameText.Format("请当面与{0}交谈。", name));
+                : DistrictContactHint(id, name));
             bool showNavigation = !nearby && state != null && !locked;
-            SetQuestCard(heading, title, next, status, progress, showNavigation ? GameText.Format("寻找{0}", name) : null,
-                showNavigation ? () => NavigateToDistrictPerson(id) : null, completion);
+            return new DistrictQuestStep(next, status, progress, showNavigation ? GameText.Format("寻找{0}", name) : null,
+                showNavigation ? () => NavigateToDistrictPerson(id) : (Action)null, completion, lead: lead);
         }
 
         private Place ScooterDealer => S.City.Places.FirstOrDefault(p => MotorCatalog.SoldBy(p.Id, VehicleKind.EBike));
@@ -762,9 +788,10 @@ namespace PCShopSell.Game.UI
                     Para(details, GameText.Translate(_journalHistory ? "还没有已完成的任务。" : "暂无进行中的任务。"), 20, Ui.Dim);
                 else
                 {
-                    BuildJournalDetail(w, details, primaryAction, entry);
                     bool manual = _taskTrackingOverride == entry.Id;
-                    if (!entry.Completed && (entry.Event != null || entry.Id == _defaultTrackerQuestId && (haveEventTasks || manual)))
+                    bool canTrack = !entry.Completed && (entry.Event != null || entry.Id == _defaultTrackerQuestId && (haveEventTasks || manual));
+                    BuildJournalDetail(w, details, primaryAction, canTrack ? null : trackingAction, entry);
+                    if (canTrack)
                     {
                         var tracking = Ui.Button(trackingAction, GameText.Translate(manual ? "恢复自动追踪" : "追踪此任务"), () =>
                         {
@@ -791,10 +818,14 @@ namespace PCShopSell.Game.UI
             button.GetComponent<Outline>().enabled = true;
         }
 
-        private void BuildJournalDetail(Window w, Transform body, Transform footer, JournalEntry entry)
+        private void BuildJournalDetail(Window w, Transform body, Transform footer, Transform secondaryAction, JournalEntry entry)
         {
             Color headingInk = entry.Completed ? CompletedQuestInk : Ui.Accent;
             Color? bandFill = entry.Completed ? CompletedQuestSelectedFill : (Color?)null;
+            var step = entry.Completed ? default
+                : entry.District != null ? GetDistrictQuestStep(entry.District)
+                : entry.Id == DistrictInvitationJournalId ? new DistrictQuestStep(S.DistrictInvitationText(GameText.Format), waiting: true)
+                : default;
             void DetailParagraph(string text, int size, Color? color = null)
             {
                 if (entry.Completed)
@@ -806,7 +837,7 @@ namespace PCShopSell.Game.UI
             var heading = Ui.Row(body, -1, 12);
             var title = Ui.Size(Ui.Label(heading, GameText.Translate(entry.Title), 25, color: headingInk), 0, -1, 1);
             title.fontStyle = FontStyle.Bold;
-            string state = entry.Completed ? "已完成" : "进行中";
+            string state = entry.Completed ? "已完成" : step.Waiting ? "等待中" : "进行中";
             var status = Ui.Label(heading, GameText.Translate(state), 16, TextAnchor.MiddleRight, headingInk);
             Ui.Size(status, Mathf.Max(80, status.preferredWidth + 8));
 
@@ -825,25 +856,35 @@ namespace PCShopSell.Game.UI
             SectionBand(body, GameText.Translate("任务目标"), bandFill);
             if (q == null)
             {
-                string objective = entry.District?.Objective ?? S.DistrictInvitationText(GameText.Format);
-                if (!string.IsNullOrEmpty(objective)) DetailParagraph(objective, 19);
-                if (!entry.Completed && S.DistrictCapitalActive && entry.District?.Id == S.CurrentDistrictNode?.Id)
+                string objective = entry.District?.Objective ?? "引荐条件已达成";
+                DetailParagraph(objective, 19);
+                if (entry.Completed) return;
+                string next = step.Next;
+                string objectiveText = GameText.Quest(objective);
+                if (next?.StartsWith(objectiveText + "\n", StringComparison.Ordinal) == true)
+                    next = next.Substring(objectiveText.Length + 1);
+                if (!string.IsNullOrEmpty(next) && next != objective && next != objectiveText)
                 {
-                    SectionBand(body, S.GetDistrictCommerceStatus(GameText.Format));
-                    var stakes = S.CapitalStakeProgress();
-                    for (int i = 0; i < stakes.Length; i += 2)
-                    {
-                        var row = Ui.Row(body, 32, 8);
-                        foreach (var stake in stakes.Skip(i).Take(2))
-                            Ui.Size(Ui.Label(row, GameText.Translate(stake.Company.Name) + " · " + CapitalRatioText(stake)
-                                + (stake.Reached ? " ✓" : ""), 15, color: stake.Reached ? Ui.Good : Ui.Dim), 0, 32, 1);
-                    }
-                    JournalAction(footer, "查看大股东进度", () => { w.Close(); OpenDistrictCapitalGameplay(); });
-                    return;
+                    SectionBand(body, GameText.Translate("下一步"));
+                    DetailParagraph(next, 19);
                 }
-                if (!entry.Completed)
+                if (!string.IsNullOrEmpty(step.Location)) DetailParagraph(step.Location, 18, Ui.Dim);
+                BuildDistrictJournalProgress(w, body, entry.District, step);
+
+                if (step.Action != null)
+                    JournalAction(footer, step.ActionLabel, () => { w.Close(); step.Action(); }).name =
+                        step.Action == (Action)OpenDistrictStory ? "DistrictStoryMessage" : "QuestJournalDistrictAction";
+                if (step.Action == null)
                     JournalAction(footer, entry.District == null ? "查看主线等待详情" : "查看主线消息",
                         () => { w.Close(); OpenDistrictStory(); }).name = "DistrictStoryMessage";
+                else if (step.Action != (Action)OpenDistrictStory)
+                {
+                    var link = Ui.Button(secondaryAction ?? body, GameText.Translate("查看主线消息"),
+                        () => { w.Close(); OpenDistrictStory(); }, 17);
+                    link.name = "DistrictStoryMessage";
+                    if (secondaryAction != null) ((RectTransform)link.transform).Fill();
+                    else Ui.Size(link, -1, 38);
+                }
                 return;
             }
 
@@ -890,6 +931,66 @@ namespace PCShopSell.Game.UI
             var (label, action, _) = QuestAction(q.Target, q.GuideDestination);
             if (action != null)
                 JournalAction(footer, label, () => { w.Close(); action(); });
+        }
+
+        private void BuildDistrictJournalProgress(Window w, Transform body, DistrictNarrativeNode node, DistrictQuestStep step)
+        {
+            if (node == null) return;
+            string progress = S.DistrictCommerceActive ? S.GetDistrictCommerceStatus(GameText.Format) : step.Progress;
+            if (string.IsNullOrEmpty(progress)) return;
+            SectionBand(body, GameText.Translate("达成进度"));
+            Para(body, QuestPaperInk(progress), 18, Ui.Good);
+            if (step.Completion.HasValue)
+            {
+                var track = Ui.Size(Ui.Panel(body, "QuestJournalProgressTrack", Ui.PanelBg2), -1, 7).rectTransform;
+                Ui.Panel(track, "QuestJournalProgressFill", Ui.Good).rectTransform.Anchor(0, 0, Mathf.Clamp01(step.Completion.Value), 1);
+            }
+            if (node.Id == "community.search") BuildCommunityJournalLeads(w, body, step.Lead);
+            if (S.DistrictCapitalActive)
+            {
+                var stakes = S.CapitalStakeProgress();
+                for (int i = 0; i < stakes.Length; i += 2)
+                {
+                    var row = Ui.Row(body, 32, 8);
+                    foreach (var stake in stakes.Skip(i).Take(2))
+                        Ui.Size(Ui.Label(row, GameText.Translate(stake.Company.Name) + " · " + CapitalRatioText(stake)
+                            + (stake.Reached ? " ✓" : ""), 16, color: stake.Reached ? Ui.Good : Ui.Dim), 0, 32, 1);
+                }
+            }
+        }
+
+        private void BuildCommunityJournalLeads(Window w, Transform body, int? currentLead)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                bool found = S.CommunityHasPiece(i);
+                bool current = i == currentLead;
+                var card = Ui.FlatPanel(body, "QuestJournalCommunityLead_" + i, current ? Ui.FlatRow : Ui.FlatWell,
+                    current ? Ui.FlatHotEdge : Ui.FlatCardEdge).rectTransform;
+                Ui.VList(card, 3, 8);
+                var row = Ui.Row(card, 36, 8);
+                string id = GameSession.CommunityLeadPerson(i);
+                string person = GameText.Translate(S.CityPerson(id)?.Name ?? id);
+                string piece = GameText.Translate(GameSession.CommunityPieceName(i));
+                var heading = Ui.Label(row, GameText.Format("{0} · {1}", piece, person), 18);
+                heading.fontStyle = FontStyle.Bold;
+                Ui.Size(heading, 0, -1, 1);
+                if (found)
+                {
+                    DialoguePill(row, GameText.Translate("已完成"), 15, Ui.FlatBand, Ui.Good);
+                    continue;
+                }
+                if (current)
+                {
+                    if (S.CommunityBoxAvailable(i)) Para(card, QuestPaperInk(S.CommunityLeadStatus(i, GameText.Format)), 17);
+                    continue;
+                }
+                var step = GetCommunityQuestStep(i);
+                if (step.Action != null)
+                    Ui.FitButtonWidth(Ui.Button(row, GameText.Translate(step.ActionLabel), () => { w.Close(); step.Action(); }, 17), 36);
+                Para(card, QuestPaperInk(S.CommunityBoxAvailable(i) ? S.CommunityLeadStatus(i, GameText.Format) : step.Next), 17);
+                if (!string.IsNullOrEmpty(step.Location)) Para(card, QuestPaperInk(step.Location), 16, Ui.Dim);
+            }
         }
 
         private static Button JournalAction(Transform footer, string label, Action onClick, bool enabled = true)

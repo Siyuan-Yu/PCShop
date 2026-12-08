@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
@@ -220,8 +221,9 @@ namespace PCShopSell.Game.UI
             }
             var odds = S.CompetitionProspects(e);
             ReportText(prospect, $"他看重 · {odds.Stat} {odds.Value}", 15, Ui.TextColor, 23);
-            ReportText(prospect, odds.Impression, 14, Ui.Dim, 19);
+            ReportText(prospect, GameText.Translate(odds.Impression), 14, Ui.Dim, 19);
             CompetitionOddsBar(prospect, odds.Odds);
+            ReportText(prospect, CompetitionOutingProspect(odds.Odds), 15, Ui.Dim, 22);
         }
 
         private void BuildCompetitionMethod(Window window, Transform parent, CityCompetition e, CompetitionMethod method)
@@ -263,87 +265,124 @@ namespace PCShopSell.Game.UI
         private static void CompetitionOddsBar(Transform parent, int[] odds)
         {
             var bar = Ui.Row(parent, 15, 2);
-            Color[] fills = { new Color32(219, 207, 181, 255), new Color32(181, 151, 99, 255), new Color32(116, 74, 36, 255) };
-            string[] names = { "略有", "明显", "显著" };
+            Color[] fills = { Ui.FlatCardEdge, Ui.ButtonSecondary, Ui.TextColor };
             for (int index = 0; index < odds.Length; index++)
             {
                 if (odds[index] == 0) continue;
-                var segment = Ui.Size(Ui.FlatPanel(bar, "CompetitionOdds", fills[index]), 0, 14, odds[index]);
-                if (odds[index] >= 24)
-                    Ui.Label(segment.transform, names[index], 12, TextAnchor.MiddleCenter,
-                        index == 2 ? Color.white : Ui.TextColor).rectTransform.Fill();
+                Ui.Size(Ui.FlatPanel(bar, "CompetitionOdds", fills[index], fills[index]), 0, 14, odds[index])
+                    .Tip(GameText.Translate(CityCompetitionRules.GradeName(index + 1)));
             }
-            int[] order = Enumerable.Range(0, odds.Length).OrderByDescending(index => odds[index]).ToArray();
-            string line = "多半" + CityCompetitionRules.GradeName(order[0] + 1);
-            if (odds[order[1]] >= 20) line += "，也可能" + CityCompetitionRules.GradeName(order[1] + 1);
-            ReportText(parent, line, 13, Ui.Dim, 22);
         }
 
         private void OpenCompetitionOuting(CityActivity activity, CityCompetition topic, Action onClosed)
         {
             var session = S;
             if (!session.CompetitionOutingTopics(activity).Contains(topic) || !_openCompetitionOutings.Add(activity.Id)) return;
-            var owner = S.CompetitionOwner(topic);
-            var person = S.CityPerson(owner.Id);
-            var definition = S.CityActivityService(activity);
-            string title = (definition?.Name ?? "活动") + " · 玩得很开心";
+            var owner = session.CompetitionOwner(topic);
+            var person = session.CityPerson(owner.Id);
+            var definition = session.CityActivityService(activity);
+            string activityName = GameText.Translate(definition?.Name ?? "活动");
+            string title = GameText.Format("{0} · 临走聊两句", activityName);
+            bool favorite = InvitationInterest(definition, person, owner.Id) != null || definition?.LogicalId == owner.Hobby;
             int result = 0;
-            OpenWindow(title, 920, 550, window =>
+            OpenWindow(title, 880, 470, window =>
             {
-                PersonSummary(window.Content, owner.Id, "和" + person?.Name + "结束了活动",
-                    $"他提到：{S.CompetitionCounterparty(topic)}准备{S.CityCompetitionTitle(topic)}，{S.CompetitionStatus(topic)}。", 62);
+                var frame = Ui.FlatPanel(window.Content, "CompetitionOutingConversation", Ui.FlatWell, Ui.FlatCardEdge).rectTransform;
+                Ui.VList(frame, 6, 14);
+                PersonSummary(frame, owner.Id, GameText.Translate(person?.Name ?? owner.Role),
+                    ProfileRoleText(person?.Role ?? owner.Role), 58);
                 if (result > 0)
                 {
-                    ReportText(window.Content, CityCompetitionRules.GradeName(result), 23, Ui.Good, 43);
-                    Para(window.Content, CompetitionTalkResult(topic), 17);
-                    Ui.Size(Ui.Button(window.Content, "继续", window.Close, 17, Ui.ButtonHot), 126, 37);
+                    Para(frame, GameText.Translate(CompetitionTalkResult(topic)), 21);
+                    Para(frame, GameText.Translate(CityCompetitionRules.GradeName(result)), 17, Ui.Good);
+                    var done = Ui.Row(window.Content, 44);
+                    Ui.Size(Ui.Rect(done, "Space"), 0, 44, 1);
+                    Ui.FitButtonWidth(Ui.Button(done, GameText.Translate("继续"), window.Close, 18, Ui.ButtonHot), 44);
                     return;
                 }
-                ReportText(window.Content, "要不要趁现在，请他高抬贵手？", 17, Ui.Dim, 37);
-                const int cardHeight = 260;
-                var cards = Ui.Row(window.Content, cardHeight, 10);
-                bool favorite = InvitationInterest(definition, person, owner.Id) != null || definition?.LogicalId == owner.Hobby;
+
+                Para(frame, GameText.Translate(CompetitionOutingLine(topic.Kind)), 21);
+                int startsIn = topic.StartDay - session.Clock.Today.TotalDays;
+                int duration = topic.EndDay - topic.StartDay;
+                string eventTiming = startsIn == 0 ? GameText.Format("今天开始 · 持续 {0} 天", duration)
+                    : GameText.Format("{0} 天后开始 · 持续 {1} 天", startsIn, duration);
+                Para(frame, GameText.Format("{0} · {1}", GameText.Translate(session.CityCompetitionTitle(topic)), eventTiming), 16, Ui.Dim);
+
                 var odds = session.CompetitionProspects(topic, activity, favorite);
-                var tile = ReportPanel(cards, "CompetitionTalkOption", cardHeight);
-                ReportText(tile, CityCompetitionRules.Get(topic.Kind).Request, 19, Ui.TextColor, 27);
-                ReportText(tile, session.CityCompetitionTitle(topic) + " · " + session.CompetitionStatus(topic), 14, Ui.Dim, 24);
-                ReportText(tile, "这次要看你的", 14, Ui.Dim, 21);
-                ReportText(tile, $"◆ {odds.Stat} {odds.Value} · {odds.Impression}", 16, Ui.TextColor, 28);
-                ReportText(tile, "能谈出什么", 14, Ui.Dim, 22);
-                CompetitionOddsBar(tile, odds.Odds);
-                Ui.Size(Ui.Button(tile, "跟他谈谈", () =>
-                {
-                    result = session.TalkCompetition(activity, topic, favorite);
-                    if (result > 0) window.Rebuild();
-                }, 16, Ui.ButtonHot), -1, 34);
-                var friends = ReportPanel(cards, "CompetitionFriendship", cardHeight);
-                ReportText(friends, "先交个朋友", 19, Ui.TextColor, 27);
-                ReportText(friends, "一起聊聊，熟悉度上涨", 15, Ui.Dim, 24);
-                ReportText(friends, "不看数值", 16, Ui.TextColor, 32);
-                Ui.Size(Ui.Rect(friends, "CompetitionFriendshipSpacer"), -1, 84);
-                Ui.Size(Ui.Button(friends, "先交个朋友", () =>
+                var prospect = Ui.FlatPanel(window.Content, "CompetitionTalkOption", Ui.FlatWell, Ui.FlatCardEdge).rectTransform;
+                Ui.VList(prospect, 7, 14);
+                var stat = Ui.Row(prospect, 38, 8);
+                stat.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                var statIcon = odds.Stat == "见识" ? UiIcon.Intelligence : odds.Stat == "魅力" ? UiIcon.Charm : UiIcon.Cash;
+                var artwork = Ui.Artwork(stat, statIcon);
+                if (artwork != null) Ui.Size(artwork, 32, 32);
+                string attribute = statIcon == UiIcon.Cash
+                    ? GameText.Format("请客 {0} · 魅力 {1}",
+                        GameText.Amount(Money.FromYuan(activity.PlayerTreat ? Math.Max(0, activity.EntryCostCents / 100) : 0)), session.Player.Charm)
+                    : GameText.Format("你的{0} {1}", GameText.Translate(odds.Stat), odds.Value);
+                Ui.Size(Ui.Label(stat, attribute, 21), 0, 38, 1).fontStyle = FontStyle.Bold;
+                DialoguePill(stat, GameText.Translate(odds.Impression), 16, Ui.FlatBand, Ui.Dim);
+                CompetitionOddsBar(prospect, odds.Odds);
+                Para(prospect, CompetitionOutingProspect(odds.Odds), 16, Ui.Dim);
+
+                var footer = Ui.Row(window.Content, 48, 10);
+                Ui.FitButtonWidth(Ui.Button(footer, GameText.Translate("下次再说"), window.Close, 17, Ui.ButtonSecondary), 46);
+                Ui.Size(Ui.Rect(footer, "Space"), 0, 46, 1);
+                int gain = Math.Min(CityCompetitionRules.OutingFriendshipGain, Npcs.MaxRelation - session.Relation(owner.Id));
+                string friend = gain > 0 ? GameText.Format("聊聊近况 · 熟悉度 +{0}", gain) : GameText.Translate("聊聊近况");
+                Ui.FitButtonWidth(Ui.Button(footer, friend, () =>
                 {
                     session.FinishCompetitionOuting(activity, topic, true);
                     window.Close();
-                }, 16), -1, 34);
-                var footer = Ui.Row(window.Content, 41);
-                Ui.Size(Ui.Rect(footer, "CompetitionTalkSpacer"), 0, 41, 1);
-                Ui.Size(Ui.Button(footer, "下次再说", window.Close, 16), 123, 36);
+                }, 17), 46);
+                Ui.FitButtonWidth(Ui.Button(footer, GameText.Translate(topic.Kind == "rent" ? "谈谈租金" : "商量一下"), () =>
+                {
+                    result = session.TalkCompetition(activity, topic, favorite);
+                    if (result > 0) window.Rebuild();
+                }, 18, Ui.ButtonHot), 46);
             }, onClosed: () =>
             {
                 _openCompetitionOutings.Remove(activity.Id);
                 if (!activity.CompetitionTalkRead) session.FinishCompetitionOuting(activity, topic, false);
                 onClosed?.Invoke();
-            }, scrollContent: false);
+            }, fitContent: true);
         }
+
+        private static string CompetitionOutingProspect(int[] odds)
+        {
+            int[] order = Enumerable.Range(0, odds.Length).OrderByDescending(index => odds[index]).ToArray();
+            string likely = GameText.Translate(CityCompetitionRules.GradeName(order[0] + 1));
+            return odds[order[0]] > 50
+                ? GameText.Format("估计能{0}。", likely)
+                : GameText.Format("可能{0}，也可能{1}。", likely, GameText.Translate(CityCompetitionRules.GradeName(order[1] + 1)));
+        }
+
+        private static string CompetitionOutingLine(string kind) => kind switch
+        {
+            "promotion" => "对了，我们想给这款货做几天促销。",
+            "opening" => "新店快开张了，我想给头几天上门的客人一点优惠。",
+            "poach" => "我想找你店里那位聊聊，问问有没有换个地方做事的打算。",
+            "quota" => "这批货我想早点订，多拿一点。",
+            "reviews" => "最近有人问起你的店，我打算跟他们说说我的看法。",
+            "terms" => "这款货下次得多订一点，我们才接单。",
+            "price" => "这款货的进货价过几天会往上调。",
+            "shortage" => "这批货赶不上原先说好的日子，我先跟你打个招呼。",
+            "rent" => "对了，跟你说一声，这间铺子的租金过阵子得往上调一点。",
+            _ => ""
+        };
 
         private static string CompetitionTalkResult(CityCompetition e) => e.Kind switch
         {
-            "promotion" => "对方答应降低促销力度。", "opening" => "对方答应收敛酬宾活动。",
-            "poach" => "对方答应减少对员工的接触。", "quota" => "对方答应留出一部分货量。",
-            "reviews" => "对方答应收敛对外的说法。", "terms" => "对方答应放宽起订条件。",
-            "price" => "对方答应降低进货价涨幅。", "shortage" => "对方答应优先留一部分货。",
-            "rent" => "房东答应少涨一些。", _ => ""
+            "promotion" => "行，这回折扣我收一收。",
+            "opening" => "行，开业那几天的优惠我少给一些。",
+            "poach" => "知道了，这事我先缓一缓。",
+            "quota" => "行，我少订一点，给你留些货。",
+            "reviews" => "行，往后谁问起你那间店，我也少说两句。",
+            "terms" => "行，这回你少订一点，我们也接。",
+            "price" => "行，这批货的进价我少涨一点。",
+            "shortage" => "好，下一批货到了，我先给你留一些。",
+            "rent" => "行，这回租金少涨一点。",
+            _ => ""
         };
 
         public void OpenCityModelExpo()

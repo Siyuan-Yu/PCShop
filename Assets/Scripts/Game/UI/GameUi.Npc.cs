@@ -151,7 +151,7 @@ namespace PCShopSell.Game.UI
         private void PortraitThumb(Transform parent, NpcDef n, float size, System.Action onClick = null)
             => PortraitThumb(parent, n.Id, size, onClick);
 
-        private void PortraitThumb(Transform parent, string portraitId, float size, System.Action onClick, bool dimmed = false)
+        private RawImage PortraitThumb(Transform parent, string portraitId, float size, System.Action onClick, bool dimmed = false)
         {
             Image frame = Ui.Panel(parent, "Thumb", Ui.PanelBg2);
             Ui.Size(frame, size, size);
@@ -177,6 +177,7 @@ namespace PCShopSell.Game.UI
                 b.targetGraphic = raw;
                 b.onClick.AddListener(() => onClick());
             }
+            return raw;
         }
 
         // ---------- 店里的人 ----------
@@ -194,7 +195,7 @@ namespace PCShopSell.Game.UI
 
             var body=Ui.Row(w.Content,bodyHeight,12);
             var people = Ui.FlatPanel(body, "People", Ui.PanelBg2).rectTransform;
-            Ui.VList(people, 8, 5);
+            Ui.VList(people, 6, 8);
             // Override the vertical group's flexible width: the roster must not share
             // spare horizontal space with the goods column, especially with a ScrollRect.
             var peopleSize=Ui.Size(people,rosterWidth,-1,0).GetComponent<LayoutElement>();
@@ -202,12 +203,18 @@ namespace PCShopSell.Game.UI
             bool fishing = p.Id == GameSession.FishingVenueId;
             bool hospital = p.Business == GameSession.HospitalBusiness;
             bool sport = p.Business is "venue_court" or "venue_golf";
-            Ui.Size(Ui.Label(people, GameText.Translate(fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物"), 17), -1, 30);
-            float portraitArea = Mathf.Max(140, bodyHeight - 40);
+            var heading = Ui.Label(people, GameText.Translate(fishing ? "钓场在场人物" : sport ? "场地在场人物" : hospital ? "医院在场人物" : "店内在场人物"), 17);
+            heading.fontStyle = FontStyle.Bold;
+            Ui.Size(heading).GetComponent<LayoutElement>().minHeight = 28;
+            float portraitArea = Mathf.Max(140, bodyHeight - 50);
             float portraitWidth = rosterWidth >= 190 ? 100 : 82;
             float portraitRowHeight = portraitWidth * 4f / 3f + 64;
-            bool compact = present.Length > 1 && present.Length * (portraitRowHeight + 4) + 8 > portraitArea;
-            var portraits = Ui.Scroll(people, portraitArea);
+            bool compact = p.Kind == PlaceKind.Wholesaler
+                || present.Length > 1 && present.Length * (portraitRowHeight + 4) + 8 > portraitArea;
+            var portraits = Ui.Scroll(people);
+            var portraitScroll = portraits.parent.parent.gameObject.AddComponent<LayoutElement>();
+            portraitScroll.preferredHeight = 0;
+            portraitScroll.flexibleHeight = 1;
             if (S.NpcVenueStaffingBlocker(p) is string staffing)
                 Para(portraits, GameText.Translate(staffing), 16, Ui.Warn);
             else if (present.Length == 0) Para(portraits, GameText.Translate("此刻没有其他人在场。"), 16, Ui.Dim);
@@ -227,21 +234,13 @@ namespace PCShopSell.Game.UI
                 string role = onDuty ? GameText.Format("{0} · 值班", GameText.Translate(S.CityPersonRole(id)))
                     : GameText.Translate(companion ? "同行" : S.CityPersonRole(id));
                 string tooltip = GameText.Translate(CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料");
+                string controlId = GuideContact(state) ? SponsorGuidePortraitControl : null;
                 if (compact)
-                {
-                    var row = PersonSummary(portraits, id, GameText.Translate(def.Name), role, onClick: () => OpenCityPerson(id),
-                        muted: onDuty ? Ui.Accent : companion ? Ui.Good : Ui.Dim);
-                    var button = row.GetComponentInChildren<Button>();
-                    if (button != null)
-                    {
-                        button.Tip(tooltip);
-                        if (GuideContact(state)) button.name = SponsorGuidePortraitControl;
-                    }
-                }
+                    BuildCompactRosterPerson(portraits, id, GameText.Translate(def.Name), role,
+                        onDuty ? Ui.Accent : companion ? Ui.Good : Ui.Dim, tooltip, controlId);
                 else
                     OrgNode(portraits, id, GameText.Translate(def.Name), role, onDuty, false,
-                        () => OpenCityPerson(id), portraitWidth, rosterWidth - 26, tooltip,
-                        GuideContact(state) ? SponsorGuidePortraitControl : null);
+                        () => OpenCityPerson(id), portraitWidth, rosterWidth - 42, tooltip, controlId);
             }
             var center=Ui.Rect(body,"Goods");Ui.VList(center,6,0);
             var goodsSize=Ui.Size(center,0,-1,1).GetComponent<LayoutElement>();
@@ -255,6 +254,31 @@ namespace PCShopSell.Game.UI
             var size=area.gameObject.AddComponent<LayoutElement>();
             size.minHeight=0;size.preferredHeight=0;size.flexibleHeight=1;
             return goods;
+        }
+
+        private void BuildCompactRosterPerson(Transform parent, string personId, string name, string role,
+            Color roleInk, string tooltip, string controlId)
+        {
+            var row = Ui.Row(parent, -1, 8);
+            row.name = controlId ?? "RosterPerson_" + personId;
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(7, 7, 6, 6);
+            layout.childForceExpandHeight = false;
+            var paper = row.gameObject.AddComponent<Image>();
+            Ui.StylePaperRow(paper, selected: false);
+            Ui.FlatBorder(paper, Ui.FlatCardEdge);
+
+            var portrait = PortraitThumb(row, personId, 46, null);
+            var copy = Ui.Size(Ui.Rect(row, "RosterPersonText"), 0, -1, 1);
+            Ui.VList(copy, 2, 0);
+            Ui.Label(copy, name, 18).fontStyle = FontStyle.Bold;
+            Ui.Label(copy, role, 16, color: roleInk);
+
+            var button = row.gameObject.AddComponent<Button>();
+            button.targetGraphic = portrait;
+            Ui.SteadyButtonFeedback(button);
+            button.onClick.AddListener(() => OpenCityPerson(personId));
+            button.Tip(name + "\n" + role + "\n" + tooltip);
         }
 
         private void OrgNode(Transform parent, string portraitId, string name, string title, bool top, bool locked,
@@ -332,7 +356,8 @@ namespace PCShopSell.Game.UI
         {
             private string _reply;
             public Window W;
-            public ScrollRect ReplyScroll;
+            public string ReadingText, ReadingSpeaker;
+            public int ReadingOffset;
             public string SpeakerId;
             public EventCgFrame Illustration;
             public bool ShowRelationshipReaction, AlternateRelationshipReaction;
@@ -348,7 +373,7 @@ namespace PCShopSell.Game.UI
                 set
                 {
                     _reply = value;
-                    if (ReplyScroll != null) ReplyScroll.content.anchoredPosition = Vector2.zero;
+                    ReadingOffset = 0;
                 }
             }
 
@@ -375,12 +400,12 @@ namespace PCShopSell.Game.UI
         {
             var ctx = new TalkCtx { Reply = firstReply, Badge = badge, LastRelation = S.Relation(portraitId) };
             start?.Invoke(ctx);
-            var ink = Ui.TextColor;
             bool illustratedScene = ctx.Illustration != null;
             int dialogueHeight = illustratedScene ? 650 : 520;
             var dialogue = OpenWindow(name + "　" + role, illustratedScene ? 1170 : 930, dialogueHeight, w =>
             {
                 ctx.W = w;
+                w.DialoguePreviousPage = w.DialogueNextPage = null;
                 if (w.TitleText != null) w.TitleText.text = GameText.Translate(name) + "　" + GameText.Translate(role);
                 var panel = (RectTransform)w.Content.parent;
                 if (makeOptions != null)
@@ -437,26 +462,33 @@ namespace PCShopSell.Game.UI
                 var options = ctx.Replies == null && ctx.ExitLabel == null ? makeOptions?.Invoke(ctx) : null;
                 var mainline = options?.Where(opt => opt.Mainline).ToArray();
                 int mainlineHeight = mainline == null || mainline.Length == 0 ? 0 : mainline.Length <= 2 ? 48 : 102;
-                var replyBody = Ui.Scroll(speech.transform);
-                ctx.ReplyScroll = replyBody.GetComponentInParent<ScrollRect>();
-                ctx.ReplyScroll.name = "DialogueTextScroll";
-                ((RectTransform)ctx.ReplyScroll.transform).Anchor(0, 0, 1, 1, 18, 18 + mainlineHeight, 18, 18);
-                ctx.ReplyScroll.GetComponent<Image>().color = Color.clear;
+                var line = DialogueSpeechLabel(speech.transform, 22);
+                float textBottom = 18 + mainlineHeight;
+                line.rectTransform.Anchor(0, 0, 1, 1, 18, textBottom, 18, 18);
                 bool nearby = remote || S.CityPersonState(portraitId) == null || S.CitySamePlace(portraitId);
                 string district = options != null && ctx.Reply == null ? DistrictDialogueContext(portraitId, remote) : null;
                 string currentGreeting = S.PartnerConversation(portraitId) ?? greeting;
                 string text = ctx.Reply ?? (nearby ? district ?? currentGreeting : "对方已经离开了，等下次见面再聊吧。");
-                var line = Para(replyBody, Ui.EmphasizeReading(GameText.Dialogue(text)), 22, ink);
-                line.name = "DialogueReplyText";
-                line.lineSpacing = 1.2f;
-                if (mainlineHeight > 0) BuildDialogueMainline(speech.transform, mainline, mainlineHeight);
+                text = Ui.EmphasizeReading(GameText.Dialogue(text)) ?? "";
+                var mainlineControls = mainlineHeight > 0 ? BuildDialogueMainline(speech.transform, mainline, mainlineHeight) : null;
                 var actions = options == null ? ctx.Replies : options.Where(opt => !opt.Mainline).ToArray();
-                if (ctx.Replies != null || ctx.AwaitingDecision)
+                var footer = ctx.Replies != null || ctx.AwaitingDecision
+                    ? BuildDialogueReplies(w, actions, eventHeight, ctx.Illustration == null ? 330 : illustrationHeight + 124)
+                    : BuildDialogueFooter(w, actions, ctx.ExitLabel ?? "结束对话");
+                w.Content.ForceUpdateRectTransforms();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(w.Content);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(reading);
+                var textSize = line.rectTransform.rect.size;
+                if (DialogueTextHeight(line, text, textSize.x) > textSize.y)
                 {
-                    int readingHeight = ctx.Illustration == null ? 330 : illustrationHeight + 124;
-                    BuildDialogueReplies(w, actions, eventHeight, readingHeight);
+                    line.rectTransform.Anchor(0, 0, 1, 1, 18, textBottom + DialoguePageBarHeight, 18, 18);
+                    textSize.y -= DialoguePageBarHeight;
                 }
-                else BuildDialogueFooter(w, actions, ctx.ExitLabel ?? "结束对话");
+                if (!ShowDialoguePage(w, ctx, speakerId, line, text, textSize.x, textSize.y, speech.transform, textBottom, 18))
+                {
+                    HideDialogueControls(mainlineControls);
+                    HideDialogueControls(footer);
+                }
             }, true, true, () =>
             {
                 if (_sceneConversation is { } bubble && bubble.Window == ctx.W) bubble.ClosedAt = Time.unscaledTime;
@@ -472,7 +504,7 @@ namespace PCShopSell.Game.UI
             return dialogue;
         }
 
-        private static void BuildDialogueMainline(Transform speech, TalkOpt[] options, int height)
+        private static RectTransform BuildDialogueMainline(Transform speech, TalkOpt[] options, int height)
         {
             var strip = Ui.Rect(speech, "DialogueMainline").Anchor(0, 0, 1, 0, 18, 14, 18, -14 - height);
             var layout = Ui.Row(strip, -1, 10).Fill();
@@ -498,9 +530,10 @@ namespace PCShopSell.Game.UI
                 BuildTalkOption(row, options[i], 280, 48);
                 if (i + 1 < options.Length) BuildTalkOption(row, options[i + 1], 280, 48);
             }
+            return strip;
         }
 
-        private static void BuildDialogueReplies(Window w, TalkOpt[] options, int dialogueHeight, int readingHeight)
+        private static RectTransform BuildDialogueReplies(Window w, TalkOpt[] options, int dialogueHeight, int readingHeight)
         {
             const int gap = 6;
             const int rowHeight = 40;
@@ -532,6 +565,7 @@ namespace PCShopSell.Game.UI
                 actions.SetParent(content, false);
                 MeasureRows(width + scroll.viewport.offsetMax.x);
             }
+            return footer;
 
             float MeasureRows(float listWidth)
             {
@@ -551,7 +585,7 @@ namespace PCShopSell.Game.UI
             }
         }
 
-        private static void BuildDialogueFooter(Window w, IReadOnlyList<TalkOpt> options, string exitLabel)
+        private static RectTransform BuildDialogueFooter(Window w, IReadOnlyList<TalkOpt> options, string exitLabel)
         {
             const int columns = 5;
             const int optionWidth = 140;
@@ -578,7 +612,7 @@ namespace PCShopSell.Game.UI
             }
             if (invitation != null)
                 BuildTalkOption(footer, invitation, optionWidth, rowHeight).Anchor(0, 0, 0, 0, 0, 0, -optionWidth, -rowHeight);
-            if (count == 0) return;
+            if (count == 0) return footer;
 
             RectTransform actions;
             RectTransform optionsArea;
@@ -608,6 +642,7 @@ namespace PCShopSell.Game.UI
                 for (int j = i; j < Mathf.Min(i + columns, count); j++)
                     BuildTalkOption(row, options[j], optionWidth, rowHeight);
             }
+            return footer;
         }
 
         private static RectTransform BuildTalkOption(Transform row, TalkOpt opt, int width, int height, bool fullRow = false)

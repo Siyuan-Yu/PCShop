@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Linq;
 using PCShopSell.Core.Session;
 using PCShopSell.Game.Runtime;
@@ -130,15 +133,9 @@ namespace PCShopSell.Game.UI
             string text = ctx.Reply ?? (nearby ? district ?? S.PartnerConversation(person) ?? greeting
                 : "对方已经离开了，等下次见面再聊吧。");
             var speech = Ui.Rect(body, "DialogueSpeech").Anchor(0, 1, 1, 1, 0, -174, 0, 55);
-            var reply = Ui.Scroll(speech);
-            ctx.ReplyScroll = reply.GetComponentInParent<ScrollRect>();
-            ctx.ReplyScroll.name = "DialogueTextScroll";
-            ((RectTransform)ctx.ReplyScroll.transform).Fill();
-            ctx.ReplyScroll.GetComponent<Image>().color = Color.clear;
-            reply.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 5, 0, 0);
-            var line = Para(reply, Ui.EmphasizeReading(GameText.Dialogue(text)), 28, Ui.TextColor);
-            line.name = "DialogueReplyText";
-            line.lineSpacing = 1.2f;
+            var line = DialogueSpeechLabel(speech, 28);
+            line.rectTransform.Fill();
+            text = Ui.EmphasizeReading(GameText.Dialogue(text)) ?? "";
             var footer = Ui.Rect(body, "DialogueFooter");
             var actions = Ui.Rect(footer, "DialogueOptions").Fill();
             float height = 54;
@@ -198,17 +195,26 @@ namespace PCShopSell.Game.UI
             float mainHeight = mainline.Length == 0 ? 0 : 10 + Mathf.Ceil(mainline.Length / 2f) * 52;
             float available = Mathf.Max(190, w.Root.rect.height - DialogueBottom - 16);
             float minimum = choosing ? 188 : 220;
-            var speechSettings = line.GetGenerationSettings(new Vector2(width - 20, 0));
-            float preferredSpeech = speechSettings.font == null ? 0f
-                : line.cachedTextGeneratorForLayout.GetPreferredHeight(line.text, speechSettings) / line.pixelsPerUnit;
-            float speechLimit = Mathf.Clamp(preferredSpeech + 4, 119, 195);
+            float readingWidth = width;
+            float preferredSpeech = DialogueTextHeight(line, text, readingWidth);
+            float speechLimit = Mathf.Clamp(preferredSpeech, 119, 195);
             float total = Mathf.Min(available, Mathf.Max(DialogueHeight, minimum + height + mainHeight + speechLimit - 119));
-            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, total);
             float visible = Mathf.Min(height + mainHeight, Mathf.Max(80, total - 135));
+            float speechHeight = Mathf.Clamp(total - visible - 97, 42, speechLimit);
+            bool paginated = preferredSpeech > speechHeight;
+            if (paginated)
+            {
+                total = Mathf.Min(available, total + DialoguePageBarHeight);
+                visible = Mathf.Min(height + mainHeight, Mathf.Max(80, total - 135 - DialoguePageBarHeight));
+                speechHeight = Mathf.Clamp(total - visible - 97 - DialoguePageBarHeight, 42, speechLimit);
+            }
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, total);
+            RectTransform controls = footer;
             if (height + mainHeight > visible)
             {
                 var scrollContent = Ui.Scroll(body, autoSize: false);
-                ((RectTransform)scrollContent.GetComponentInParent<ScrollRect>().transform).Anchor(0, 0, 1, 0, 0, 0, 0, -visible);
+                controls = (RectTransform)scrollContent.GetComponentInParent<ScrollRect>().transform;
+                controls.Anchor(0, 0, 1, 0, 0, 0, 0, -visible);
                 scrollContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + mainHeight);
                 var layout = scrollContent.GetComponent<VerticalLayoutGroup>();
                 if (layout != null) layout.enabled = false;
@@ -216,9 +222,10 @@ namespace PCShopSell.Game.UI
                 width -= 16;
             }
             footer.Anchor(0, 0, 1, 0, 0, 0, 0, -height);
+            RectTransform strip = null;
             if (mainline.Length > 0)
             {
-                var strip = Ui.Rect(footer.parent, "DialogueMainline").Anchor(0, 0, 1, 0, 0, height, 0, -height - mainHeight);
+                strip = Ui.Rect(footer.parent, "DialogueMainline").Anchor(0, 0, 1, 0, 0, height, 0, -height - mainHeight);
                 var mainlineLabel = Ui.Label(strip, GameText.Translate("主线"), 16, color: Ui.Accent);
                 float labelWidth = Mathf.Max(45, mainlineLabel.preferredWidth + 4);
                 mainlineLabel.rectTransform.Anchor(0, 0, 0, 1, 0, 0, -labelWidth, 0);
@@ -230,12 +237,13 @@ namespace PCShopSell.Game.UI
                     TopDialogueRect((RectTransform)button.transform, labelWidth + 5 + (i % 2) * (column + 12), i / 2 * 52, column, 46);
                 }
             }
-            float bodyHeight = total - 34;
-            float speechHeight = Mathf.Clamp(bodyHeight - visible - 63, 42, speechLimit);
             speech.Anchor(0, 1, 1, 1, 0, -55 - speechHeight, 0, 55);
-            bool scrollText = preferredSpeech > speechHeight - 2;
-            ctx.ReplyScroll.vertical = scrollText;
-            if (ctx.ReplyScroll.verticalScrollbar != null) ctx.ReplyScroll.verticalScrollbar.gameObject.SetActive(scrollText);
+            if (!ShowDialoguePage(w, ctx, speaker, line, text, readingWidth, speechHeight, body, visible + 2))
+            {
+                controls.gameObject.SetActive(false);
+                if (strip != null) strip.gameObject.SetActive(false);
+                w.DialogueKeys = Array.Empty<Button>();
+            }
             if (raw.texture != null)
             {
                 float aspect = (float)raw.texture.width / raw.texture.height;
@@ -243,6 +251,155 @@ namespace PCShopSell.Game.UI
                 float cropHeight = Mathf.Min(1, cropWidth * aspect * (total - 14) / (bustWidth - 6));
                 raw.uvRect = new Rect((1 - cropWidth) * .5f, 1 - cropHeight, cropWidth, cropHeight);
             }
+        }
+
+        private const float DialoguePageBarHeight = 38;
+        private static readonly Regex DialogueMarkup = new Regex(@"<(/?)(b|i|size|color)(?:=[^<>]+)?>");
+
+        private static Text DialogueSpeechLabel(Transform parent, int size)
+        {
+            var label = Ui.Label(parent, "", size, TextAnchor.UpperLeft, Ui.TextColor);
+            label.name = "DialogueReplyText";
+            label.lineSpacing = 1.2f;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            return label;
+        }
+
+        private static bool ShowDialoguePage(Window w, TalkCtx ctx, string speaker, Text line, string text,
+            float width, float height, Transform parent, float pagerBottom, float inset = 0)
+        {
+            if (ctx.ReadingText != text || ctx.ReadingSpeaker != speaker)
+            {
+                ctx.ReadingText = text;
+                ctx.ReadingSpeaker = speaker;
+                ctx.ReadingOffset = 0;
+            }
+            var pages = PaginateDialogue(line, text, width, height);
+            int current = pages.FindLastIndex(page => page.start <= ctx.ReadingOffset);
+            current = Mathf.Max(0, current);
+            line.text = pages[current].text;
+            if (pages.Count == 1) return true;
+
+            var pager = Ui.Row(parent, 34, 8);
+            pager.name = "DialoguePager";
+            pager.Anchor(0, 0, 1, 0, inset, pagerBottom, inset, -pagerBottom - 34);
+            var previous = PageButton("上一页", "DialoguePreviousPage", current - 1);
+            Ui.Size(Ui.Label(pager, GameText.Format("{0} / {1}", current + 1, pages.Count), 17, TextAnchor.MiddleCenter, Ui.Dim),
+                0, 34, 1);
+            var next = PageButton("下一页", "DialogueNextPage", current + 1);
+            w.DialoguePreviousPage = previous;
+            w.DialogueNextPage = next;
+            return current == pages.Count - 1;
+
+            Button PageButton(string caption, string name, int destination)
+            {
+                var button = Ui.FitButtonWidth(Ui.Button(pager, GameText.Translate(caption), () =>
+                {
+                    ctx.ReadingOffset = pages[destination].start;
+                    w.Rebuild();
+                }, 16, destination > current ? Ui.ButtonHot : Ui.ButtonBg, destination >= 0 && destination < pages.Count), 34);
+                button.name = name;
+                return button;
+            }
+        }
+
+        private static float DialogueTextHeight(Text line, string text, float width)
+        {
+            var settings = line.GetGenerationSettings(new Vector2(Mathf.Max(1, width), 0));
+            return settings.font == null ? 0
+                : Mathf.Ceil(line.cachedTextGeneratorForLayout.GetPreferredHeight(text, settings) / line.pixelsPerUnit) + 4;
+        }
+
+        private static List<(int start, string text)> PaginateDialogue(Text line, string text, float width, float height)
+        {
+            var pages = new List<(int start, string text)>();
+            if (DialogueTextHeight(line, text, width) <= height)
+            {
+                pages.Add((0, text));
+                return pages;
+            }
+
+            var tags = DialogueMarkup.Matches(text).Cast<Match>().ToArray();
+            var boundaries = StringInfo.ParseCombiningCharacters(text)
+                .Where(offset => !tags.Any(tag => tag.Index < offset && offset < tag.Index + tag.Length))
+                .Append(text.Length).ToArray();
+            for (int start = 0; start < text.Length;)
+            {
+                int low = Array.BinarySearch(boundaries, start);
+                low = low >= 0 ? low + 1 : ~low;
+                int high = boundaries.Length - 1, fitted = low;
+                while (low <= high)
+                {
+                    int middle = low + (high - low) / 2;
+                    string candidate = DialoguePageText(text, tags, start, boundaries[middle]);
+                    if (DialogueTextHeight(line, candidate, width) <= height)
+                    {
+                        fitted = middle;
+                        low = middle + 1;
+                    }
+                    else high = middle - 1;
+                }
+                int end = boundaries[fitted];
+                if (end != text.Length)
+                {
+                    int paragraph = text.LastIndexOf('\n', end - 1, end - start);
+                    if (paragraph > start && DialogueTextHeight(line, DialoguePageText(text, tags, paragraph + 1, text.Length), width) <= height)
+                        end = paragraph + 1;
+                    else
+                        end = DialogueNaturalBreak(text, boundaries, start, fitted);
+                }
+                pages.Add((start, DialoguePageText(text, tags, start, end)));
+                start = end;
+            }
+            return pages;
+        }
+
+        private static int DialogueNaturalBreak(string text, int[] boundaries, int start, int fitted)
+        {
+            int end = boundaries[fitted], earliest = end - (end - start) / 3;
+            int word = end;
+            for (int i = fitted; i >= 0 && boundaries[i] > start && boundaries[i] >= earliest; i--)
+            {
+                int offset = boundaries[i];
+                char previous = text[offset - 1];
+                if (previous is '\n' or '。' or '！' or '？' or '!' or '?'
+                    || previous == '.' && char.IsWhiteSpace(text[offset]))
+                    return offset;
+                if (word == end && char.IsWhiteSpace(previous)) word = offset;
+            }
+            return word;
+        }
+
+        private static string DialoguePageText(string text, Match[] tags, int start, int end)
+        {
+            var open = new List<Match>();
+            var page = new StringBuilder();
+            int index = 0;
+            while (index < tags.Length && tags[index].Index < start) ApplyTag(tags[index++]);
+            foreach (var tag in open) page.Append(tag.Value);
+            page.Append(text.Substring(start, end - start).Trim());
+            while (index < tags.Length && tags[index].Index < end) ApplyTag(tags[index++]);
+            for (int i = open.Count - 1; i >= 0; i--) page.Append("</").Append(open[i].Groups[2].Value).Append('>');
+            return page.ToString();
+
+            void ApplyTag(Match tag)
+            {
+                if (tag.Groups[1].Length == 0) open.Add(tag);
+                else
+                {
+                    int matching = open.FindLastIndex(active => active.Groups[2].Value == tag.Groups[2].Value);
+                    if (matching >= 0) open.RemoveAt(matching);
+                }
+            }
+        }
+
+        private static void HideDialogueControls(RectTransform root)
+        {
+            if (root == null) return;
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            group.interactable = false;
+            group.blocksRaycasts = false;
         }
 
         private static void TopDialogueRect(RectTransform rect, float x, float y, float width, float height) =>
@@ -303,10 +460,11 @@ namespace PCShopSell.Game.UI
         internal bool HandleBottomDialogueInput()
         {
             var w = _windows.LastOrDefault();
-            if (w?.DialogueKeys == null || w.Closed) return false;
+            if (w == null || w.Closed || (w.DialogueKeys == null && w.DialogueNextPage == null)) return false;
             if (Input.GetKeyDown(KeyCode.Escape)) { CloseTopWindow(); return true; }
-            Button target = null;
-            for (int i = 0; i < Math.Min(9, w.DialogueKeys.Length); i++)
+            Button target = Input.GetKeyDown(KeyCode.LeftArrow) ? w.DialoguePreviousPage
+                : Input.GetKeyDown(KeyCode.RightArrow) ? w.DialogueNextPage : null;
+            for (int i = 0; i < Math.Min(9, w.DialogueKeys?.Length ?? 0); i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
                     target = w.DialogueKeys[i];
             if (target != null && target.interactable)

@@ -300,7 +300,13 @@ namespace PCShopSell.Game.UI
                 if (p.Id == GameSession.LifeFairPlace && (S.Flags.Contains("life:fair-invited") || S.LifeStall is { Done: false }))
                     Ui.Size(Ui.Button(win.Content, GameText.Translate("周末禾田集市"), OpenLifeFairStall, 17), -1, 38);
                 if (S.HasRetailWholesale(p) && build!=BuildRetailWholesale && p.Business == Gifts.TobaccoBusiness) Ui.Size(Ui.Button(win.Content, GameText.Translate("批发进货（可供自己店铺销售）"), () => OpenRetailWholesale(p), 18, Ui.ButtonHot), -1, 40);
-                RectTransform frame = fixedLayout || S.VentureAt(p.Id) != null || S.IsPlayerPropertyOccupied(p.Id) ? null : BuildRosterFrame(win, p, h - 170 - (win.Content.childCount - contentBefore) * 52, p.Kind==PlaceKind.Dealer || p.Kind==PlaceKind.Station || p.Id=="motor_scooter_mod", w >= StoreWindowWidth ? 150 : 210);
+                RectTransform frame = null;
+                if (!fixedLayout && S.VentureAt(p.Id) == null && !S.IsPlayerPropertyOccupied(p.Id))
+                {
+                    float bodyHeight = h - 170 - (win.Content.childCount - contentBefore) * 52;
+                    bool scrollGoods = p.Kind == PlaceKind.Dealer || p.Kind == PlaceKind.Station || p.Id == "motor_scooter_mod";
+                    frame = BuildRosterFrame(win, p, bodyHeight, scrollGoods, w >= StoreWindowWidth ? StoreRosterWidth : 210);
+                }
                 if (frame != null)
                 {
                     RectTransform original = win.Content;

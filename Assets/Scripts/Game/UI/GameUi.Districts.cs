@@ -10,10 +10,12 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private RectTransform _communityRevealOverlay;
-        private CanvasGroup _communityRevealTitle;
-        private bool[] _communityRevealCanvasStates;
+        private RectTransform _districtRevealOverlay;
+        private CanvasGroup _districtRevealTitle;
+        private bool[] _districtRevealCanvasStates;
         private Window _communityIntroCallWindow;
+
+        internal bool HasOpenConversation => _windows.Any(window => window.LiveConversation && !window.Closed);
 
         private void ShowPendingCommunityIntroCall()
         {
@@ -54,39 +56,39 @@ namespace PCShopSell.Game.UI
                 } });
         }
 
-        public void BeginCommunityReveal()
+        public void BeginDistrictReveal(string titleText)
         {
             var canvases = new[] { _hudCanvas, _dockCanvas, _labelCanvas, _invitationCanvas, _toastCanvas };
-            _communityRevealCanvasStates = canvases.Select(c => c.enabled).ToArray();
+            _districtRevealCanvasStates = canvases.Select(c => c.enabled).ToArray();
             foreach (var canvas in canvases) canvas.enabled = false;
-            _communityRevealOverlay = Ui.Panel(_modalCanvas.transform, "CommunityUnlock", new Color(0, 0, 0, .06f)).rectTransform.Fill();
-            var title = Ui.Panel(_communityRevealOverlay, "Title", new Color(.07f, .11f, .10f, .86f)).rectTransform;
+            _districtRevealOverlay = Ui.Panel(_modalCanvas.transform, "DistrictUnlock", new Color(0, 0, 0, .06f)).rectTransform.Fill();
+            var title = Ui.Panel(_districtRevealOverlay, "Title", new Color(.07f, .11f, .10f, .86f)).rectTransform;
             title.Anchor(.19f, .12f, .81f, .32f, 0, 0, 0, 0);
-            _communityRevealTitle = title.gameObject.AddComponent<CanvasGroup>();
-            _communityRevealTitle.alpha = 0;
-            var text = Ui.Label(title, $"<size=28>{GameText.Translate("第二章")}</size>\n{GameText.Translate("桥东已开放")}", 56, TextAnchor.MiddleCenter, Color.white);
+            _districtRevealTitle = title.gameObject.AddComponent<CanvasGroup>();
+            _districtRevealTitle.alpha = 0;
+            var text = Ui.Label(title, titleText, 56, TextAnchor.MiddleCenter, Color.white);
             text.fontStyle = FontStyle.Bold;
             text.rectTransform.Fill(16);
-            var hint = Ui.Label(_communityRevealOverlay, GameText.Translate("Esc 跳过"), 16, TextAnchor.MiddleRight, Color.white);
+            var hint = Ui.Label(_districtRevealOverlay, GameText.Translate("Esc 跳过"), 16, TextAnchor.MiddleRight, Color.white);
             hint.rectTransform.Anchor(.78f, 0, 1, 0, 0, 16, 24, -50);
         }
 
-        public void SetCommunityRevealTitle(float alpha)
+        public void SetDistrictRevealTitle(float alpha)
         {
-            _communityRevealTitle.alpha = alpha;
-            if (_communityRevealOverlay.GetSiblingIndex() < _modalCanvas.transform.childCount - 1)
-                _communityRevealOverlay.SetAsLastSibling();
+            _districtRevealTitle.alpha = alpha;
+            if (_districtRevealOverlay.GetSiblingIndex() < _modalCanvas.transform.childCount - 1)
+                _districtRevealOverlay.SetAsLastSibling();
         }
 
-        public void EndCommunityReveal()
+        public void EndDistrictReveal()
         {
-            if (_communityRevealOverlay == null) return;
-            Kill.It(_communityRevealOverlay.gameObject);
-            _communityRevealOverlay = null;
-            _communityRevealTitle = null;
+            if (_districtRevealOverlay == null) return;
+            Kill.It(_districtRevealOverlay.gameObject);
+            _districtRevealOverlay = null;
+            _districtRevealTitle = null;
             var canvases = new[] { _hudCanvas, _dockCanvas, _labelCanvas, _invitationCanvas, _toastCanvas };
-            for (int i = 0; i < canvases.Length; i++) canvases[i].enabled = _communityRevealCanvasStates[i];
-            _communityRevealCanvasStates = null;
+            for (int i = 0; i < canvases.Length; i++) canvases[i].enabled = _districtRevealCanvasStates[i];
+            _districtRevealCanvasStates = null;
         }
 
         private Window _districtStoryWindow;

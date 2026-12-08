@@ -54,6 +54,7 @@ namespace PCShopSell.Core.Session
     {
         public const int EarliestDay = 14, TwoEventChance = 30, MinimumSpacing = 12, TypeCooldown = 60, TargetCooldown = 45;
         public const int FavoriteActivityBonus = 10, TreatBonus = 5, TreatYuanPerPoint = 30, FriendlyRelation = 60;
+        public const int OutingFriendshipGain = 2;
         public const double MitigationCap = .85, FriendlyMitigation = .10;
         public static readonly int[] ReferenceScores = { 40, 60, 75 };
         private static readonly string[] Grades = { "略有缓解", "明显缓解", "显著缓解" };

@@ -30,7 +30,7 @@ namespace PCShopSell.Core.Session
         private const string FirstChapterTrialCompletedFlag = "trial:first-chapter-completed";
         private const string CommunityIntroCallShownFlag = "district:community-intro-call-shown";
         public bool FirstChapterTrialCompleted => FirstChapterTrial && Flags.Contains(FirstChapterTrialCompletedFlag);
-        public event Action CommunityUnlocked;
+        public event Action<int> DistrictUnlocked;
         public int DistrictAccessTier => FirstChapterTrial ? 0 : _district.UnlockedTier;
         public int MapFogSeenTier => Math.Max(0, Math.Min(DistrictAccessTier, _district.FogSeenTier));
         public void AcknowledgeMapFog(int tier = 3) =>
@@ -288,11 +288,20 @@ namespace PCShopSell.Core.Session
         public MapPoint DistrictPersonPosition(CityPersonState person) =>
             person.Route?.Position(Clock.Now.TotalMinutes + Time.FractionalMinute) ?? new MapPoint(person.X, person.Y);
 
-        public bool GoToDistrictPerson(string id)
+        public bool GoToDistrictPerson(string id) => GoToDistrictPerson(id, false);
+
+        public bool GoToDistrictMeetingContact()
+        {
+            string contact = DistrictMeetingContact;
+            if (contact == null || _district.MeetingNodeId != _district.NodeId || GetDistrictMeetingWaitBlocker() != null) return false;
+            return GoToDistrictPerson(contact, true);
+        }
+
+        private bool GoToDistrictPerson(string id, bool approachOnStreet)
         {
             var person = CityPersonState(id);
             if (person == null) return false;
-            if (CitySamePlace(id)) return true;
+            if (CitySamePlace(id) && (!approachOnStreet || CityPersonInside(person))) return true;
             var place = DistrictPersonCurrentPlace(person);
             if (DistrictAccessBlocker(place) is string blocked) return Fail(blocked);
             if (place != null && CityPersonInside(person))
@@ -401,6 +410,12 @@ namespace PCShopSell.Core.Session
                 string place = Copy(City.GetPlace(_district.MeetingPlaceId).Name);
                 return Copy("请自行前往{0}", Copy(DistrictMeetingOutdoors ? "{0}附近的街边会面点" : "{0}门前", place));
             }
+            return GetDistrictMeetingWaitBlocker(format);
+        }
+
+        public string GetDistrictMeetingWaitBlocker(Func<string, object[], string> format = null)
+        {
+            string Copy(string source, params object[] values) => DistrictCopy(format, source, values);
             if (Clock.Now.TotalMinutes < _district.MeetingAt)
                 return Copy("约定 {0}，还需等待{1}。关闭窗口后时间才会继续。", DistrictDateTime(_district.MeetingAt, format), DistrictMeetingWait(format));
             if (_district.MeetingPeople.Any(id => CityPersonState(id)?.Route != null || CityPersonState(id)?.LocationPlaceId != _district.MeetingPlaceId))
@@ -533,7 +548,7 @@ namespace PCShopSell.Core.Session
         {
             if (tier <= _district.UnlockedTier) return;
             _district.UnlockedTier = tier;
-            if (tier == 1 && CommunityUnlocked != null) CommunityUnlocked.Invoke();
+            if (DistrictUnlocked != null) DistrictUnlocked.Invoke(tier);
             else Show("道路已开放", "你完成了引荐与合作，通往"+DistrictName(tier)+"的道路已经放行。");
             if (tier == 2 && Flags.Add("district:introduced-lu"))
             {

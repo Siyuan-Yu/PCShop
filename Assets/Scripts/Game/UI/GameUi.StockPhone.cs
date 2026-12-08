@@ -15,6 +15,21 @@ namespace PCShopSell.Game.UI
     public sealed partial class GameUi
     {
         private enum StockPage { Charts, Exchange, News }
+        private readonly Queue<(string Title, string Body, EventCgFrame Illustration)> _stockMarketPopups = new();
+
+        internal void QueueStockMarketPopup(string title, string body, EventCgFrame illustration) =>
+            _stockMarketPopups.Enqueue((title, body, illustration));
+
+        private void ShowPendingStockMarketPopup()
+        {
+            if (_stockMarketPopups.Count == 0 || AnyModalOpen || S.PendingEvent != null
+                || S.IsWorking || S.IsSleeping || S.IsGameOver || S.Racing || S.CityActivityExclusive
+                || S.BrandExpoExclusive || OpeningMealRestricted || _ctrl.PetFocusActive) return;
+            var notice = _stockMarketPopups.Dequeue();
+            RecordNotice(GameText.Translate(notice.Title) + " · " + notice.Body);
+            OpenPopup(notice.Title, notice.Body, notice.Illustration, requireConfirmation: true);
+        }
+
         private string[] StockIds => S.CityEquities.Where(stock => !stock.PendingListing).Select(d => d.Id).Append("hardware").ToArray();
         private const int StockRowHeight = 51, StockColumnGap = 4;
         private const int StockDraftWidth = 221;

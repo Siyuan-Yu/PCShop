@@ -96,127 +96,141 @@ namespace PCShopSell.Game
         private SaveData _cityRealProgress;
         private int _cityRealSaveSlot;
         private string _cityRealCampaignId;
-        private bool _communityRevealPending, _communityRevealActive;
-        private const float CommunityDeparture = .8f, CommunityOverviewArrival = 5.8f;
-        private const float CommunityPushIn = 7.4f, CommunityAgencyArrival = 10f, CommunityRevealEnd = 13f;
-        private const float CommunityOverviewYaw = 45f, CommunityOverviewPitch = 60f;
-        private const float CommunityAgencyPitch = 43f;
-        private float _communityRevealTime, _communityRevealZoom, _communityStartZoom;
-        private Vector2 _communityRestoreAngles, _communityStartAngles;
-        private Vector3 _communityStartFocus, _communityOverview, _communityAgency;
-        private Bounds _communityBounds;
-        private float _communityAgencyZoom, _communityAgencyYaw;
+        private int? _pendingDistrictReveal, _districtRevealTier;
+        private bool DistrictRevealActive => _districtRevealTier.HasValue;
+        private const float DistrictRevealDeparture = .8f, DistrictOverviewArrival = 5.8f;
+        private const float DistrictRevealPushIn = 7.4f, DistrictLandmarkArrival = 10f, DistrictRevealEnd = 13f;
+        private const float DistrictOverviewYaw = 45f, DistrictOverviewPitch = 60f, DistrictLandmarkPitch = 43f;
+        private float _districtRevealTime, _districtRestoreZoom, _districtStartZoom;
+        private Vector2 _districtRestoreAngles, _districtStartAngles;
+        private Vector3 _districtStartFocus, _districtLandmark;
+        private Bounds _districtRevealBounds;
+        private float _districtLandmarkZoom, _districtLandmarkYaw;
 
-        private void QueueCommunityReveal()
+        private void QueueDistrictReveal(int tier)
         {
-            _communityRevealPending = true;
+            _pendingDistrictReveal = tier;
             if (WorldCuesAllowed) SoundFx.Play(Sfx.LevelUp);
         }
 
-        private bool UpdateCommunityReveal(float dt)
+        private bool BeginDistrictReveal(int tier)
         {
-            if (_communityRevealPending)
+            var places = City.Places.Where(p => Session.DistrictTierOf(p) == tier).ToArray();
+            if (places.Length == 0) return false;
+
+            _districtRevealBounds = new Bounds(World.NodeWorld(places[0].NodeId), Vector3.zero);
+            foreach (var place in places)
             {
-                _communityRevealPending = false;
-                var places = City.Places.Where(p => Session.DistrictTierOf(p) == 1).ToArray();
-                if (places.Length == 0)
+                bool hasVisual = World.Places.TryGetValue(place.Id, out var visual);
+                var entrance = hasVisual ? visual.Entrance : World.NodeWorld(place.NodeId);
+                var center = hasVisual ? visual.LabelPos : entrance + Vector3.up * 4f;
+                float width = Mathf.Max(6f, (float)Math.Max(place.Width, place.Depth) * 1.45f);
+                _districtRevealBounds.Encapsulate(entrance);
+                _districtRevealBounds.Encapsulate(new Bounds(center, new Vector3(width, 8f, width)));
+            }
+            string agencyId = City.AgencyDistrictFor(places[0].StreetId)?.agencyId
+                ?? places.FirstOrDefault(p => p.Kind == PlaceKind.Agency)?.Id;
+            string landmarkId = tier switch { 2 => "life_park", 3 => "home_tier3", _ => agencyId };
+            _districtLandmark = _districtRevealBounds.center;
+            _districtLandmarkZoom = 22f;
+            _districtLandmarkYaw = DistrictOverviewYaw;
+            if (landmarkId != null && World.Places.TryGetValue(landmarkId, out var landmark)
+                || agencyId != null && World.Places.TryGetValue(agencyId, out landmark))
+            {
+                var building = landmark.BuildingBounds();
+                _districtLandmark = building.center;
+                _districtLandmarkZoom = Mathf.Max(15f, Mathf.Max(building.size.x, building.size.z) * .9f);
+                float front = landmark.Root.transform.eulerAngles.y;
+                float left = front - 40f, right = front + 40f;
+                _districtLandmarkYaw = Mathf.Abs(Mathf.DeltaAngle(DistrictOverviewYaw, left)) <=
+                    Mathf.Abs(Mathf.DeltaAngle(DistrictOverviewYaw, right)) ? left : right;
+            }
+
+            _districtStartFocus = _rig.Focus;
+            _districtStartZoom = Cam.orthographicSize;
+            Vector3 angles = Cam.transform.eulerAngles;
+            _districtStartAngles = new Vector2(angles.y, angles.x);
+            _districtRestoreAngles = new Vector2(CameraRig.Yaw, CameraRig.Pitch);
+            _districtRestoreZoom = _rig.Size;
+            _districtRevealTime = 0;
+            _districtRevealTier = tier;
+            Session.Time.Hold();
+            Session.SetSteer(0, 0);
+            Ui.CloseAllWindows();
+            Ui.BeginDistrictReveal(DistrictUnlockTitle(tier));
+            return true;
+        }
+
+        private bool UpdateDistrictReveal(float dt)
+        {
+            if (_pendingDistrictReveal is int pending)
+            {
+                // Give the player time to read the meeting's final reply before moving the camera.
+                if (Ui.HasOpenConversation) return false;
+                _pendingDistrictReveal = null;
+                if (!BeginDistrictReveal(pending))
                 {
                     Ui.CloseAllWindows();
-                    ShowCommunityUnlocked();
+                    ShowDistrictUnlocked(pending);
                     return true;
                 }
-                _communityBounds = new Bounds(World.NodeWorld(places[0].NodeId), Vector3.zero);
-                foreach (var place in places)
-                {
-                    bool hasVisual = World.Places.TryGetValue(place.Id, out var visual);
-                    var entrance = hasVisual ? visual.Entrance : World.NodeWorld(place.NodeId);
-                    var center = hasVisual ? visual.LabelPos : entrance + Vector3.up * 4f;
-                    float width = Mathf.Max(6f, (float)Math.Max(place.Width, place.Depth) * 1.45f);
-                    _communityBounds.Encapsulate(entrance);
-                    _communityBounds.Encapsulate(new Bounds(center, new Vector3(width, 8f, width)));
-                }
-                _communityOverview = _communityBounds.center;
-                string agencyId = City.AgencyDistricts.FirstOrDefault(d => d.id == "community")?.agencyId
-                    ?? places.FirstOrDefault(p => p.Kind == PlaceKind.Agency)?.Id;
-                _communityAgency = _communityOverview;
-                _communityAgencyZoom = 22f;
-                _communityAgencyYaw = CommunityOverviewYaw;
-                if (agencyId != null && World.Places.TryGetValue(agencyId, out var agency))
-                {
-                    var building = agency.BuildingBounds();
-                    _communityAgency = building.center;
-                    _communityAgencyZoom = Mathf.Max(15f, Mathf.Max(building.size.x, building.size.z) * .9f);
-                    float front = agency.Root.transform.eulerAngles.y;
-                    float left = front - 40f, right = front + 40f;
-                    _communityAgencyYaw = Mathf.Abs(Mathf.DeltaAngle(CommunityOverviewYaw, left)) <=
-                        Mathf.Abs(Mathf.DeltaAngle(CommunityOverviewYaw, right)) ? left : right;
-                }
-                _communityStartFocus = _rig.Focus;
-                _communityStartZoom = Cam.orthographicSize;
-                Vector3 angles = Cam.transform.eulerAngles;
-                _communityStartAngles = new Vector2(angles.y, angles.x);
-                _communityRestoreAngles = new Vector2(CameraRig.Yaw, CameraRig.Pitch);
-                _communityRevealZoom = _rig.Size;
-                _communityRevealTime = 0;
-                _communityRevealActive = true;
-                Session.Time.Hold();
-                Session.SetSteer(0, 0);
-                Ui.CloseAllWindows();
-                Ui.BeginCommunityReveal();
             }
-            if (!_communityRevealActive) return false;
-            _communityRevealTime += dt;
-            if (_communityRevealTime >= CommunityRevealEnd || _communityRevealTime > .35f && Input.GetKeyDown(KeyCode.Escape))
+            if (_districtRevealTier is not int tier) return false;
+            _districtRevealTime += dt;
+            if (_districtRevealTime >= DistrictRevealEnd || _districtRevealTime > .35f && Input.GetKeyDown(KeyCode.Escape))
             {
-                ResetCommunityReveal();
-                ShowCommunityUnlocked();
+                ResetDistrictReveal();
+                ShowDistrictUnlocked(tier);
                 return true;
             }
 
-            float travel = Ease(CommunityDeparture, CommunityOverviewArrival);
-            float pushIn = Ease(CommunityPushIn, CommunityAgencyArrival);
-            CameraRig.Yaw = Mathf.LerpAngle(Mathf.LerpAngle(_communityStartAngles.x, CommunityOverviewYaw, travel), _communityAgencyYaw, pushIn);
-            CameraRig.Pitch = Mathf.LerpAngle(Mathf.LerpAngle(_communityStartAngles.y, CommunityOverviewPitch, travel), CommunityAgencyPitch, pushIn);
-            var focus = Vector3.Lerp(Vector3.Lerp(_communityStartFocus, _communityOverview, travel), _communityAgency, pushIn);
+            float travel = Ease(DistrictRevealDeparture, DistrictOverviewArrival);
+            float pushIn = Ease(DistrictRevealPushIn, DistrictLandmarkArrival);
+            CameraRig.Yaw = Mathf.LerpAngle(Mathf.LerpAngle(_districtStartAngles.x, DistrictOverviewYaw, travel), _districtLandmarkYaw, pushIn);
+            CameraRig.Pitch = Mathf.LerpAngle(Mathf.LerpAngle(_districtStartAngles.y, DistrictOverviewPitch, travel), DistrictLandmarkPitch, pushIn);
+            var focus = Vector3.Lerp(Vector3.Lerp(_districtStartFocus, _districtRevealBounds.center, travel), _districtLandmark, pushIn);
             float aspect = Mathf.Max(.1f, Cam.aspect);
-            float overviewZoom = CommunityOverviewZoom(aspect);
-            float agencyZoom = _communityAgencyZoom / Mathf.Min(1f, aspect / 1.45f);
-            _rig.Snap(focus, Mathf.Lerp(Mathf.Lerp(_communityStartZoom, overviewZoom, travel), agencyZoom, pushIn));
+            float overviewZoom = DistrictOverviewZoom(aspect);
+            float landmarkZoom = _districtLandmarkZoom / Mathf.Min(1f, aspect / 1.45f);
+            _rig.Snap(focus, Mathf.Lerp(Mathf.Lerp(_districtStartZoom, overviewZoom, travel), landmarkZoom, pushIn));
             SyncViews(dt);
-            Ui.SetCommunityRevealTitle(Ease(CommunityAgencyArrival, CommunityAgencyArrival + .6f));
+            Ui.SetDistrictRevealTitle(Ease(DistrictLandmarkArrival, DistrictLandmarkArrival + .6f));
             return true;
 
-            float Ease(float start, float end) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, _communityRevealTime));
+            float Ease(float start, float end) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, end, _districtRevealTime));
         }
 
-        private float CommunityOverviewZoom(float aspect)
+        private float DistrictOverviewZoom(float aspect)
         {
-            var rotation = Quaternion.Euler(CommunityOverviewPitch, CommunityOverviewYaw, 0f);
+            var rotation = Quaternion.Euler(DistrictOverviewPitch, DistrictOverviewYaw, 0f);
             var right = rotation * Vector3.right;
             var up = rotation * Vector3.up;
-            var extents = _communityBounds.extents;
+            var extents = _districtRevealBounds.extents;
             float halfWidth = Mathf.Abs(right.x) * extents.x + Mathf.Abs(right.z) * extents.z;
             float halfHeight = Mathf.Abs(up.x) * extents.x + Mathf.Abs(up.y) * extents.y + Mathf.Abs(up.z) * extents.z;
             return Mathf.Max(46f, Mathf.Max(halfWidth / aspect, halfHeight) * 1.12f + 5f);
         }
 
-        private void ResetCommunityReveal()
+        private void ResetDistrictReveal()
         {
-            _communityRevealPending = false;
-            if (!_communityRevealActive) return;
-            _communityRevealActive = false;
-            Ui.EndCommunityReveal();
+            _pendingDistrictReveal = null;
+            if (!DistrictRevealActive) return;
+            _districtRevealTier = null;
+            Ui.EndDistrictReveal();
             Session.Time.Release();
-            CameraRig.Yaw = _communityRestoreAngles.x;
-            CameraRig.Pitch = _communityRestoreAngles.y;
-            _rig.Snap(FocusPoint(_communityRevealZoom), _communityRevealZoom);
+            CameraRig.Yaw = _districtRestoreAngles.x;
+            CameraRig.Pitch = _districtRestoreAngles.y;
+            _rig.Snap(FocusPoint(_districtRestoreZoom), _districtRestoreZoom);
         }
 
-        private void ShowCommunityUnlocked()
+        private static string DistrictUnlockTitle(int tier) =>
+            GameText.Format("{0}已开放", GameText.Translate(GameSession.DistrictName(tier)));
+
+        private void ShowDistrictUnlocked(int tier)
         {
             // An event already raised before the reveal remains pending behind the unlock notice.
             if (Session.PendingEvent is EventDef pending) OnEventRaised(pending);
-            Ui.Popup("第二章 · 桥东片区已解锁", "去桥东的路开了。现在可以去逛街、看房和选店址。");
+            Ui.Popup(DistrictUnlockTitle(tier), GameText.Translate("现在可以去新片区逛街、看房和选店址。"));
         }
 
         private void RememberRealProgress()
