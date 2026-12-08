@@ -1,6 +1,461 @@
 {
   "entries": [
     {
+      "key": "company.meeting_stage.banner",
+      "zh": "第 {0} 届年度股东大会",
+      "en": "Annual Shareholders’ Meeting No. {0}"
+    },
+    {
+      "key": "company.meeting_stage.end",
+      "zh": "本届大会结束",
+      "en": "Meeting adjourned"
+    },
+    {
+      "key": "company.meeting_stage.skip",
+      "zh": "点一下跳过演出",
+      "en": "Skip this animation"
+    },
+    {
+      "key": "company.meeting_stage.chair",
+      "zh": "董事长",
+      "en": "Chair"
+    },
+    {
+      "key": "company.meeting_stage.public_bench",
+      "zh": "公众席",
+      "en": "Public gallery"
+    },
+    {
+      "key": "company.meeting_stage.dividend_tag",
+      "zh": "要分红",
+      "en": "Dividends"
+    },
+    {
+      "key": "company.meeting_stage.cash_tag",
+      "zh": "要现金",
+      "en": "Reserves"
+    },
+    {
+      "key": "company.meeting_stage.demand",
+      "zh": "要分红 ×{0} / 要现金 ×{1}",
+      "en": "Dividends ×{0} / Reserves ×{1}"
+    },
+    {
+      "key": "company.meeting_stage.ownership",
+      "zh": "{0} · 持股 {1:P1}",
+      "en": "{0} · Owns {1:P1}"
+    },
+    {
+      "key": "company.meeting_stage.annual_revenue",
+      "zh": "全年营收",
+      "en": "Annual revenue"
+    },
+    {
+      "key": "company.meeting_stage.annual_profit",
+      "zh": "全年利润",
+      "en": "Annual profit"
+    },
+    {
+      "key": "company.meeting_stage.annual_payout",
+      "zh": "分红合计",
+      "en": "Total dividends"
+    },
+    {
+      "key": "company.meeting_stage.annual_trust",
+      "zh": "公司信任变化",
+      "en": "Change in trust"
+    },
+    {
+      "key": "company.meeting_stage.annual_rank",
+      "zh": "同行排名",
+      "en": "Industry rank"
+    },
+    {
+      "key": "company.meeting_stage.rank_format",
+      "zh": "第 {0:0} 名",
+      "en": "No. {0:0}"
+    },
+    {
+      "key": "company.meeting_stage.staff_satisfaction",
+      "zh": "员工满意度",
+      "en": "Employee satisfaction"
+    },
+    {
+      "key": "company.meeting_stage.profit_praise",
+      "zh": "利润不错！",
+      "en": "That’s a good profit!"
+    },
+    {
+      "key": "company.meeting_stage.low_dividend",
+      "zh": "分红偏少…",
+      "en": "Dividends look a little low…"
+    },
+    {
+      "key": "company.meeting_stage.reject",
+      "zh": "不行。",
+      "en": "I can’t approve that."
+    },
+    {
+      "key": "company.meeting_stage.objection",
+      "zh": "已提出异议",
+      "en": "Objection raised"
+    },
+    {
+      "key": "company.meeting_stage.mood",
+      "zh": "会场气氛",
+      "en": "Room mood"
+    },
+    {
+      "key": "company.meeting_stage.mood_value",
+      "zh": "会场气氛 · {0}",
+      "en": "Room mood · {0}"
+    },
+    {
+      "key": "company.meeting_stage.lively",
+      "zh": "热烈",
+      "en": "Lively"
+    },
+    {
+      "key": "company.meeting_stage.quiet",
+      "zh": "平淡",
+      "en": "Quiet"
+    },
+    {
+      "key": "company.meeting_stage.cold",
+      "zh": "冷场",
+      "en": "Unreceptive"
+    },
+    {
+      "key": "company.meeting_stage.cheer",
+      "zh": "欢呼",
+      "en": "Cheering"
+    },
+    {
+      "key": "company.meeting_stage.frown",
+      "zh": "皱眉",
+      "en": "Frowning"
+    },
+    {
+      "key": "company.meeting_stage.attitudes",
+      "zh": "股东态度",
+      "en": "Shareholder reactions"
+    },
+    {
+      "key": "company.meeting_stage.stock",
+      "zh": "股价预期",
+      "en": "Expected share price"
+    },
+    {
+      "key": "company.meeting_stage.stock_value",
+      "zh": "股价预期 {0:+0.0%;-0.0%;0%}",
+      "en": "Expected share move {0:+0.0%;-0.0%;0%}"
+    },
+    {
+      "key": "company.meeting_stage.trust_value",
+      "zh": "公司信任 {0:+0;-0;0}",
+      "en": "Company trust {0:+0;-0;0}"
+    },
+    {
+      "key": "company.meeting_stage.speech_ok",
+      "zh": "✓ 发言获得认可",
+      "en": "✓ Speech approved"
+    },
+    {
+      "key": "company.meeting_stage.speech_no",
+      "zh": "✗ 发言未获认可",
+      "en": "✗ Speech not approved"
+    },
+    {
+      "key": "company.meeting_stage.stability",
+      "zh": "今年守住了利润底线。明年稳扎稳打，先留足周转金。",
+      "en": "We held our margins. Next year, we’ll keep cash on hand and grow steadily."
+    },
+    {
+      "key": "company.meeting_stage.growth",
+      "zh": "新产品线已经立项。明年营收，我们要翻一番。",
+      "en": "Our new line is approved. Next year, we aim to double revenue."
+    },
+    {
+      "key": "company.meeting_stage.return",
+      "zh": "今年的分红只是开始，我会把更多利润留给各位。",
+      "en": "This year’s dividend is a start. I’ll return more profit to you."
+    },
+    {
+      "key": "company.meeting_stage.dividend_cheer1",
+      "zh": "这才像话！",
+      "en": "That’s more like it!"
+    },
+    {
+      "key": "company.meeting_stage.dividend_cheer2",
+      "zh": "分红有诚意。",
+      "en": "Now that’s a real dividend."
+    },
+    {
+      "key": "company.meeting_stage.dividend_cheer3",
+      "zh": "这笔账我认。",
+      "en": "That sounds fair to me."
+    },
+    {
+      "key": "company.meeting_stage.dividend_cheer4",
+      "zh": "股东也能分到红利。",
+      "en": "Shareholders get a share, too."
+    },
+    {
+      "key": "company.meeting_stage.dividend_cheer5",
+      "zh": "这样的安排我支持。",
+      "en": "I can get behind that."
+    },
+    {
+      "key": "company.meeting_stage.dividend_nod1",
+      "zh": "嗯，再看看。",
+      "en": "Let’s wait and see."
+    },
+    {
+      "key": "company.meeting_stage.dividend_nod2",
+      "zh": "我先听完。",
+      "en": "I’ll hear you out."
+    },
+    {
+      "key": "company.meeting_stage.dividend_nod3",
+      "zh": "等下次报表吧。",
+      "en": "Let’s see the next report."
+    },
+    {
+      "key": "company.meeting_stage.dividend_nod4",
+      "zh": "有进展再说。",
+      "en": "Let’s talk when there’s progress."
+    },
+    {
+      "key": "company.meeting_stage.dividend_nod5",
+      "zh": "我会留意分红。",
+      "en": "I’ll keep an eye on dividends."
+    },
+    {
+      "key": "company.meeting_stage.dividend_frown1",
+      "zh": "分红呢？",
+      "en": "What about dividends?"
+    },
+    {
+      "key": "company.meeting_stage.dividend_frown2",
+      "zh": "得看实际到账。",
+      "en": "I’ll believe it when it’s paid."
+    },
+    {
+      "key": "company.meeting_stage.dividend_frown3",
+      "zh": "这和我预期有差距。",
+      "en": "I was expecting more."
+    },
+    {
+      "key": "company.meeting_stage.dividend_frown4",
+      "zh": "股东还得等多久？",
+      "en": "How long do we have to wait?"
+    },
+    {
+      "key": "company.meeting_stage.dividend_frown5",
+      "zh": "承诺先记下了。",
+      "en": "I’ll hold you to that."
+    },
+    {
+      "key": "company.meeting_stage.reserve_cheer1",
+      "zh": "稳一点好。",
+      "en": "Steady suits me."
+    },
+    {
+      "key": "company.meeting_stage.reserve_cheer2",
+      "zh": "留足现金，我放心。",
+      "en": "A cash buffer puts me at ease."
+    },
+    {
+      "key": "company.meeting_stage.reserve_cheer3",
+      "zh": "这样周转才有余地。",
+      "en": "That gives us room to operate."
+    },
+    {
+      "key": "company.meeting_stage.reserve_cheer4",
+      "zh": "先把底子守住。",
+      "en": "Protect the business first."
+    },
+    {
+      "key": "company.meeting_stage.reserve_cheer5",
+      "zh": "这个安排我赞成。",
+      "en": "That plan has my support."
+    },
+    {
+      "key": "company.meeting_stage.reserve_nod1",
+      "zh": "还行。",
+      "en": "Seems reasonable."
+    },
+    {
+      "key": "company.meeting_stage.reserve_nod2",
+      "zh": "再观察。",
+      "en": "I’ll keep watching."
+    },
+    {
+      "key": "company.meeting_stage.reserve_nod3",
+      "zh": "下季度见分晓。",
+      "en": "We’ll know next quarter."
+    },
+    {
+      "key": "company.meeting_stage.reserve_nod4",
+      "zh": "我先记下来。",
+      "en": "I’ll make a note of that."
+    },
+    {
+      "key": "company.meeting_stage.reserve_nod5",
+      "zh": "看看现钱能留多少。",
+      "en": "Let’s see how much cash stays."
+    },
+    {
+      "key": "company.meeting_stage.reserve_frown1",
+      "zh": "太激进了…",
+      "en": "That’s too aggressive…"
+    },
+    {
+      "key": "company.meeting_stage.reserve_frown2",
+      "zh": "心里没底。",
+      "en": "I don’t feel good about this."
+    },
+    {
+      "key": "company.meeting_stage.reserve_frown3",
+      "zh": "周转金怎么办？",
+      "en": "What about working capital?"
+    },
+    {
+      "key": "company.meeting_stage.reserve_frown4",
+      "zh": "先算算风险吧。",
+      "en": "Let’s check the risk first."
+    },
+    {
+      "key": "company.meeting_stage.reserve_frown5",
+      "zh": "这步走得太急了。",
+      "en": "This feels rushed."
+    },
+    {
+      "key": "company.meeting_stage.listed_only",
+      "zh": "公司上市后才会召开股东大会。",
+      "en": "Shareholders’ meetings begin once the company lists."
+    },
+    {
+      "key": "company.meeting_stage.attend",
+      "zh": "参加大会",
+      "en": "Attend meeting"
+    },
+    {
+      "key": "company.meeting_stage.accepted",
+      "zh": "发言成功",
+      "en": "Speech successful"
+    },
+    {
+      "key": "company.meeting_stage.not_accepted",
+      "zh": "发言未获认可",
+      "en": "Speech not approved"
+    },
+    {
+      "key": "company.meeting_stage.hear_review",
+      "zh": "听取评议",
+      "en": "Hear the review"
+    },
+    {
+      "key": "company.meeting_stage.growth_range",
+      "zh": "增长发言的涨跌幅度较大",
+      "en": "A growth speech can produce a larger move."
+    },
+    {
+      "key": "company.meeting_stage.history_dissent",
+      "zh": "少数股东提出异议",
+      "en": "Minority shareholders objected"
+    },
+    {
+      "key": "company.meeting_stage.history_agreement",
+      "zh": "股东无额外异议",
+      "en": "No further objections"
+    },
+    {
+      "key": "company.meeting_stage.history_title",
+      "zh": "第 {0} 年 · {1}",
+      "en": "Year {0} · {1}"
+    },
+    {
+      "key": "company.meeting_stage.history_summary",
+      "zh": "{0} · {1} · 股价 {2:+0.0%;-0.0%;0%}",
+      "en": "{0} · {1} · Shares {2:+0.0%;-0.0%;0%}"
+    },
+    {
+      "key": "company.meeting_stage.meeting_title",
+      "zh": "年度大会 · {0}",
+      "en": "Annual meeting · {0}"
+    },
+    {
+      "key": "company.meeting_stage.ballot_ends",
+      "zh": "投票截止 {0}",
+      "en": "Voting closes {0}"
+    },
+    {
+      "key": "company.meeting_stage.ballot_passed",
+      "zh": "投票通过",
+      "en": "Vote passed"
+    },
+    {
+      "key": "company.meeting_stage.ballot_failed",
+      "zh": "未通过",
+      "en": "Not passed"
+    },
+    {
+      "key": "company.meeting_stage.threshold",
+      "zh": "持股达到 1% 可自行参会",
+      "en": "Hold at least 1% to attend."
+    },
+    {
+      "key": "company.meeting_stage.no_meetings",
+      "zh": "暂无大会记录",
+      "en": "No meetings on record"
+    },
+    {
+      "key": "company.meeting_stage.skipped",
+      "zh": "未发言",
+      "en": "No speech"
+    },
+    {
+      "key": "company.meeting_stage.not_held",
+      "zh": "未召开",
+      "en": "Not held"
+    },
+    {
+      "key": "company.meeting_stage.report_year",
+      "zh": "第 {0} 年 · 年度报告",
+      "en": "Year {0} · Annual report"
+    },
+    {
+      "key": "company.meeting_stage.result",
+      "zh": "结果",
+      "en": "Result"
+    },
+    {
+      "key": "company.meeting_stage.proposal",
+      "zh": "股东提案",
+      "en": "Shareholder proposal"
+    },
+    {
+      "key": "company.meeting_stage.forecast_conditional",
+      "zh": "股价反应取决于发言和评议",
+      "en": "The share move depends on the speech and review."
+    },
+    {
+      "key": "company.meeting_stage.forecast_up",
+      "zh": "股价有望小幅走强",
+      "en": "Shares may edge higher."
+    },
+    {
+      "key": "company.meeting_stage.forecast_down",
+      "zh": "股价面临下行压力",
+      "en": "Shares face downside pressure."
+    },
+    {
+      "key": "company.meeting_stage.dividend_input",
+      "zh": "近一年分红",
+      "en": "Dividends over the past year"
+    },
+    {
       "key": "company.operations.001",
       "zh": "公司经营",
       "en": "Company operations",

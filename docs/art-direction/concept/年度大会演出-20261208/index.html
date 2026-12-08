@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年度大会 · 演出交互稿</title>
+<style>
+:root{color-scheme:light;font:16px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#2f2c28;background:#e4dfd4;
+ --ink:#2f2c28;--chrome:#3a3733;--well:#2b2825;--paper:#efece6;--panel:#e2ded5;--btn:#f4efe6;--edge:#bdb4a8;--pedge:#a99e8e;--accent:#79532b;--hot:#b8812a;--sec:#7a7268;
+ --good:#3f5f47;--warn:#934638;--dim:#534c44;--select:#e9d3a2;--green:#3f5f47;--rust:#934638;--gold:#b8812a;
+ --cink:#fff8ea;--cdim:#d6ccbf;--cgold:#e0bb73;--cgood:#b7d3a8;--cwarn:#f3aa93;--cedge:#7a7268}
+*{box-sizing:border-box}
+body{margin:0}
+button,select{font:inherit}
+button{min-height:36px;padding:4px 14px;border:2px solid var(--pedge);border-radius:10px;background:var(--btn);color:#4a443b;cursor:pointer;font-size:18px;font-weight:400}
+button:hover:not(:disabled){background:#fffaf0}
+button:disabled{background:#ddd8ce;color:#5e564d;border-color:#c9c1b4;cursor:not-allowed}
+button.primary{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+button.primary:hover:not(:disabled){background:#c58c30}
+button.primary:disabled{background:#d9c9a0;border-color:#d9c9a0;color:#f4efe6}
+button.secondary{background:var(--sec);border-color:var(--sec);color:#fff}
+button.secondary:hover:not(:disabled){background:#898072}
+[hidden]{display:none !important}
+h1,h2,h3,p{margin:0}
+.head-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1700px;margin:auto;padding:10px 18px;color:var(--dim);flex-wrap:wrap}
+.head-tools strong{color:var(--ink)}
+.head-tools .grp{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.head-tools select{min-height:32px;padding:2px 8px;border:1px solid var(--pedge);border-radius:4px;background:var(--btn)}
+.head-tools button{font-size:15px}
+.scene{max-width:1700px;margin:0 auto 16px;padding:30px;display:grid;place-items:center;background:#4a443a;border-radius:6px;min-height:940px}
+.window{position:relative;width:min(1360px,100%);overflow:hidden;border:1px solid #746b5e;border-radius:10px;background:#f1eee7}
+.chrome{display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--chrome);color:var(--cink);padding:11px 17px}
+.chrome h1{font-size:24px}.chrome p{color:var(--cdim);font-size:16px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px 4px}
+.step{position:relative;text-align:center;font-size:16px;color:#7a6f60;padding-top:12px}
+.step::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:#d2cabc;border-radius:3px}
+.step i{position:absolute;left:0;top:0;height:5px;width:0;background:#8b5a2b;border-radius:3px;transition:width .25s}
+.step.done i,.step.now i{width:100%}
+.step.now{color:#4a443b}
+.step.done{color:#7a6f60}
+
+/* ===== 舞台 ===== */
+.stage{position:relative;height:370px;margin:6px 14px 0;border-radius:4px;overflow:hidden;border:1px solid #6f6455;background:linear-gradient(#6d5a46 0,#5a4937 55%,#3d3126 100%);isolation:isolate}
+.stage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#00000014 0 2px,transparent 2px 86px);z-index:0}
+.stage::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,transparent 30%,#00000066 100%);pointer-events:none;z-index:9;transition:opacity .4s}
+.stage.dim::after{background:radial-gradient(ellipse at 50% 50%,#ffe8b01a 0,#000000a0 78%)}
+.stage.shake{animation:shake .38s}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,-1px)}}
+.lamp{position:absolute;top:-6px;width:120px;height:80px;background:radial-gradient(ellipse at 50% 0,#fff2c850,transparent 70%);z-index:1;pointer-events:none}
+.banner{position:absolute;left:50%;top:-60px;transform:translateX(-50%);z-index:8;background:var(--chrome);color:var(--cgold);border:1px solid var(--cgold);border-top:0;border-radius:0 0 4px 4px;padding:5px 26px 6px;font-size:18px;font-weight:700;letter-spacing:2px;transition:top .45s cubic-bezier(.3,1.5,.5,1)}
+.banner.on{top:0}
+
+/* 投影屏：纸色屏（和游戏里的纸面窗口同色），股价走势沿用证券页的浅色图表 */
+.screen{position:absolute;left:50%;top:38px;width:520px;height:132px;transform:translateX(-50%);z-index:2;border:1px solid #a99e8e;outline:5px solid var(--chrome);background:#f1eee7;overflow:hidden;color:var(--ink);border-radius:2px}
+.screen .tl{position:absolute;left:12px;top:5px;font-size:15px;color:#85735a;z-index:2}
+.slide{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:0;opacity:0;transform:translateX(30px);transition:opacity .35s,transform .35s;padding-top:12px}
+.slide.on{opacity:1;transform:none}
+.slide.out{opacity:0;transform:translateX(-30px)}
+.slide .k{font-size:16px;color:var(--dim)}
+.slide .v{font-size:42px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.slide .v.up{color:var(--good)}.slide .v.dn{color:var(--warn)}
+.slide .d{font-size:16px;color:var(--dim)}
+.screen .list{position:absolute;inset:30px 22px 8px;display:grid;align-content:center;gap:4px}
+.screen .li{display:flex;justify-content:space-between;font-size:18px;opacity:0;transform:translateY(8px);transition:.3s;border-bottom:1px solid #d3ccbe;padding-bottom:3px}
+.screen .li:last-child{border-bottom:0}
+.screen .li.on{opacity:1;transform:none}
+.screen .li b.ok{color:var(--good)}.screen .li b.no{color:var(--warn)}
+.screen .quote{position:absolute;inset:30px 22px 10px;display:grid;align-content:center;text-align:center;font-size:18px;line-height:1.5;color:var(--ink)}
+.screen .quote .sub{color:var(--dim)}
+.chart{position:absolute;inset:0}
+.chart svg{position:absolute;left:0;top:24px;width:100%;height:calc(100% - 26px)}
+.chart .grid line{stroke:#d3ccbe;stroke-width:1}
+.chart .ax{fill:#7a6f60;font-size:14px}
+.chart .hist{fill:none;stroke:#3a3733;stroke-width:2;stroke-linejoin:round}
+.chart .seg{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .9s ease-out}
+.chart .seg.go{stroke-dashoffset:0}
+.chart .tag{opacity:0;transition:opacity .2s .85s}
+.chart .tag.go{opacity:1}
+.readout{position:absolute;right:14px;top:28px;z-index:3;font-size:15px;line-height:1.3;color:var(--dim);text-align:right}
+.readout b{display:inline-block;margin-top:2px;font-size:20px;font-weight:700;color:#fff;background:var(--sec);padding:1px 10px;border-radius:5px;font-variant-numeric:tabular-nums}
+.readout b.up{background:var(--good)}.readout b.dn{background:var(--warn)}
+.readout span{display:block;margin-top:2px;font-size:16px;font-weight:700}
+
+/* 座位 */
+.table{position:absolute;left:4%;right:4%;bottom:62px;height:30px;z-index:5;background:linear-gradient(#8b6a45,#6c4f33);border-top:3px solid #b08a5c;box-shadow:0 -4px 10px #0004}
+.seat{position:absolute;bottom:72px;width:124px;margin-left:-62px;text-align:center;z-index:7;transition:filter .3s}
+.seat.sm{width:104px;margin-left:-52px}
+.bust{position:relative;width:100%;aspect-ratio:360/316;border-radius:8px 8px 0 0;overflow:hidden;border:2px solid #3a3026;background:#999;transition:box-shadow .3s}
+.bust img{width:100%;height:100%;object-fit:cover;display:block}
+.bust::after{content:"";position:absolute;inset:0;background:var(--tint,transparent);mix-blend-mode:multiply;transition:background .3s}
+.seat .breath{animation:breath 3.4s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.seat.happy .bust{--tint:#a6d6b0;box-shadow:0 0 0 2px #b7d3a8}
+.seat.happy .breath{animation:bounce .45s ease-in-out 4}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.seat.nod .breath{animation:nod .6s ease-in-out 2}
+@keyframes nod{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(4px) rotate(1.5deg)}}
+.seat.frown .bust{--tint:#e0a597;box-shadow:0 0 0 2px #f3aa93}
+.seat.frown .breath{animation:sway .5s ease-in-out 3}
+@keyframes sway{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.seat.spot .bust{box-shadow:0 0 0 3px var(--cgold),0 0 22px 4px #e0bb7390}
+/* 铭牌：纸色小牌，两行 */
+.plate{position:absolute;left:50%;top:calc(100% + 2px);transform:translate(-50%,-10px);z-index:8;min-width:122px;background:#f4efe6;border:1px solid var(--pedge);border-radius:6px;font-size:15px;line-height:1.3;padding:2px 8px 3px;color:var(--ink);white-space:nowrap;opacity:0;transition:.35s}
+.plate.on{opacity:1;transform:translate(-50%,0)}
+.plate b{display:block;font-size:15px}
+.plate span{color:var(--dim)}
+.plate em{font-style:normal;margin-left:6px;padding:0 5px;font-size:15px}
+.plate em.p{background:#ecd29b;color:#5e4413}.plate em.c{background:#d3dde3;color:#2f4658}
+/* 气泡：纸色卡片，左侧色条，不再用卡通圆角黑描边 */
+.emote{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(6px);opacity:0;z-index:9;min-width:30px;background:#faf8f3;border:1px solid #bdb4a8;border-radius:12px;padding:3px 11px;font-size:15px;line-height:1.35;color:var(--ink);white-space:nowrap;transition:.25s;pointer-events:none;box-shadow:0 2px 4px #0004}
+.emote::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:#faf8f3;border-right:1px solid #bdb4a8;border-bottom:1px solid #bdb4a8;transform:translateX(-50%) rotate(45deg)}
+.emote.on{opacity:1;transform:translateX(-50%)}
+.emote.good{color:var(--good)}.emote.bad{color:var(--warn)}.emote.mid{color:var(--accent)}
+.card{position:absolute;left:50%;bottom:calc(100% + 6px);width:78px;height:58px;margin-left:-39px;z-index:9;perspective:300px;pointer-events:none}
+.card .in{position:absolute;inset:0;transform:rotateX(90deg);transform-origin:bottom;transition:transform .35s cubic-bezier(.3,1.4,.5,1);border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;background:var(--paper)}
+.card.on .in{transform:none}
+.card .in small{position:absolute;top:1px;left:0;right:0;text-align:center;font-size:13px;color:var(--dim);font-weight:400}
+.card .in span{font-size:30px;line-height:1;margin-top:12px}
+.card.ok .in{background:#dbe7d6;color:var(--good);border-color:var(--good)}.card.no .in{background:#f1dfd8;color:var(--warn);border-color:var(--warn)}
+.stamp{animation:stampin .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampin{0%{transform:scale(2);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* 公众席 */
+.crowd{position:absolute;left:0;right:0;bottom:0;height:60px;z-index:6;display:flex;justify-content:space-around;align-items:flex-end;padding:0 10px;background:linear-gradient(transparent,#1a140eee 55%)}
+.head{width:40px;height:50px;position:relative;animation:breath 3.2s ease-in-out infinite}
+.head::before{content:"";position:absolute;left:10px;top:2px;width:20px;height:20px;border-radius:50%;background:#18120d}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:28px;border-radius:50% 50% 0 0;background:#18120d}
+.crowd.wave .head{animation:wavey .7s ease-in-out 2}
+.crowd.wave.bad .head{animation:sway .5s ease-in-out 3}
+@keyframes wavey{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+/* 讲台：发言气泡 = 纸色“发言”卡，和游戏里的信息卡同款 */
+.podium{position:absolute;left:1.5%;bottom:4px;z-index:8;width:104px;text-align:center}
+.podium .box{height:56px;background:linear-gradient(#a98255,#7c5c38);border:1px solid #4e3a22;position:relative;color:#fff3d8;display:grid;place-items:center;font-weight:700;font-size:16px;padding:0;transition:box-shadow .3s}
+.podium .mic{position:absolute;left:50%;top:-28px;width:3px;height:28px;background:#222;transform:translateX(-50%)}
+.podium .mic::after{content:"";position:absolute;left:-5px;top:-8px;width:13px;height:13px;border-radius:50%;background:#333}
+.podium.on .box{box-shadow:0 0 0 2px var(--cgold),0 0 18px 4px #e0bb7380}
+.skip{position:absolute;right:10px;top:8px;z-index:10;min-height:28px;padding:1px 10px;font-size:15px;background:#efece6e0}
+.sfx{position:absolute;left:10px;top:8px;z-index:10;font-size:15px;color:var(--cink);background:#2b2825d0;padding:2px 8px;opacity:0;transition:.2s}
+.sfx.on{opacity:1}
+.fast *{transition-duration:0s !important;animation-duration:0s !important;animation-iteration-count:1 !important}
+/* 盖章：沿用结果面板里的“✓ 发言获得认可”字样，小而稳 */
+.verdict{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:12;font-size:34px;font-weight:800;letter-spacing:2px;padding:6px 26px;border:2px solid;border-radius:10px;background:#f4efe6;pointer-events:none}
+.verdict.ok{color:var(--good);border-color:var(--good)}.verdict.no{color:var(--warn);border-color:var(--warn)}.verdict.mid{color:var(--accent);border-color:var(--accent)}
+.mood{position:absolute;right:12px;top:40px;z-index:9;width:160px;background:#2b2825e8;border:1px solid var(--cedge);padding:5px 10px;color:var(--cink);font-size:15px;opacity:0;transition:.3s}
+.mood.on{opacity:1}
+.mood b{color:var(--cgold)}
+.mood .tr{height:8px;background:#4f4a40;margin-top:4px;overflow:hidden}
+.mood .tr i{display:block;height:100%;width:50%;background:var(--cgood);transition:width .8s,background .8s}
+
+/* ===== 下方面板（沿用游戏里的卡片 + 按钮样式）===== */
+.panel{padding:10px 14px 6px;display:grid;gap:8px;min-height:362px;align-content:start}
+.box{border:1px solid #d3ccbe;border-radius:10px;background:#e4e0d7;padding:9px 12px}
+.box>h3{font-size:18px;color:#85735a;font-weight:400;margin-bottom:6px}
+.sub{color:var(--dim);font-size:15px}
+.line{font-size:16px;color:var(--dim);margin-top:4px}
+.line.warn{color:var(--warn)}
+.grid{display:grid;gap:8px}
+.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}.g2b{grid-template-columns:1.15fr 1fr}.g6{grid-template-columns:repeat(6,1fr)}
+.col{display:grid;gap:8px;align-content:start}
+.metric{border:1px solid #d3ccbe;border-radius:10px;background:#f4efe6;padding:6px 10px;transition:.3s;opacity:.5}
+.metric.on{opacity:1;border-color:var(--hot);background:#f6ecd4}
+.metric span{display:block;font-size:15px;color:var(--dim)}
+.metric b{font-size:21px;font-variant-numeric:tabular-nums}
+.rv{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--edge)}
+.rv:last-child{border-bottom:0}
+.rv .m{font-size:22px;font-weight:800;opacity:0}
+.rv .m.on{opacity:1}
+.rv .m.ok{color:var(--good)}.rv .m.no{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cards button{min-height:84px;font-size:18px;line-height:1.6;border-radius:10px;border-color:#a99e8e}
+.cards button.sel{background:#f0d699;border-color:#8b5a2b;font-weight:400}
+.cards button:disabled{opacity:.6}
+.fc{position:relative;height:22px;display:grid;grid-template-columns:repeat(3,1fr);margin:2px 0;background:#e4e0d7;border-radius:4px;overflow:visible}
+.fc i:nth-child(1){background:#3f5f4794}.fc i:nth-child(2){background:#79532b94}.fc i:nth-child(3){background:#93463894}
+.fc u{position:absolute;top:-3px;bottom:-3px;width:5px;background:var(--chrome);transition:left .5s}
+.moods{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:17px;color:var(--dim);margin-top:4px}
+.moods .on.good{color:var(--good);font-weight:700}.moods .on.bad{color:var(--warn);font-weight:700}.moods .on.mid{color:var(--accent);font-weight:700}
+.tabs{display:flex;gap:4px}
+.tabs button{min-height:36px;font-size:17px;padding:2px 14px;border-radius:10px}
+.tabs button.sel{background:#f0d699;border-color:#8b5a2b;font-weight:400}
+.holder{display:grid;grid-template-columns:32px 1fr 56px 100px;align-items:center;gap:8px;height:34px;font-size:15px}
+.holder img{width:32px;height:30px;object-fit:cover;border-radius:6px;border:1px solid var(--pedge)}
+.holder .w{text-align:right;color:var(--dim)}
+.actions{display:flex;gap:8px;justify-content:flex-end;padding:0 14px 12px}
+.actions.full button{flex:1}
+.actions button{min-width:140px;min-height:46px;font-size:18px}
+.actions button.primary{min-width:168px}
+.res .big{font-size:21px;font-weight:700}
+.pos{color:var(--good)}.neg{color:var(--warn)}
+.bar{height:14px;background:#d9d3c6;border-radius:7px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:50%;transition:width .7s}
+.toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:var(--chrome);color:var(--cink);padding:8px 16px;z-index:30}
+.pop{animation:popin .35s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes popin{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ===== 底部对话框：复制游戏现有“人物对话”布局 ===== */
+.scene{position:relative}
+.shade{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(#0000,#000000aa);opacity:0;pointer-events:none;transition:opacity .3s;border-radius:0 0 6px 6px}
+.shade.on{opacity:1}
+.dlg{position:absolute;left:50%;bottom:30px;width:min(1420px,calc(100% - 60px));height:276px;transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.3s;z-index:20;background:#f1eee7f9;border:1px solid #bdb4a8;border-radius:14px;box-shadow:0 8px 24px #0006;display:grid;grid-template-columns:290px 1fr;overflow:hidden}
+.dlg.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.dlg .bustp{margin:4px;border-radius:12px;background:#e2ded5;border:1px solid #d3ccbe;overflow:hidden;display:grid;place-items:end center}
+.dlg .bustp img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.dlg .ph{width:100%;height:100%;display:grid;place-items:center;color:#8d8374}
+.dlg .ph svg{width:140px;height:140px}
+.dlg .body{position:relative;padding:14px 36px 18px 30px;display:flex;flex-direction:column;min-width:0}
+.dlg .who{display:flex;align-items:center;gap:10px;height:42px;border-bottom:1px solid #bdb4a8;padding-bottom:4px;margin-bottom:10px}
+.dlg .who h2{font-size:32px;font-weight:700;margin:0;color:#2f2c28;white-space:nowrap}
+.dlg .pill{display:inline-block;padding:0 10px;height:29px;line-height:29px;border-radius:15px;font-size:17px;white-space:nowrap}
+.dlg .pill.reg{background:#e8c46a;color:#79532b}.dlg .pill.fam{background:#cfe0cf;color:#3f5f47}.dlg .pill.new{background:#d4dee8;color:#3a5068}
+.dlg .pill.good{background:#dce8d6;color:#3f5f47}.dlg .pill.bad{background:#f1d9d0;color:#934638}.dlg .pill.mid{background:#f1d9b5;color:#79532b}
+.dlg .who .job{font-size:18px;color:#534c44}
+.dlg .who .meter{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:17px;color:#534c44}
+.dlg .speech{font-size:28px;line-height:1.45;color:#2f2c28;flex:1;overflow:hidden}
+.dlg .speech b{color:#79532b}
+.dlg .foot{display:flex;gap:12px;justify-content:flex-end;align-items:center;height:54px}
+.dlg .foot .hint{margin-right:auto;font-size:15px;color:#534c44;background:#e7e1d3;padding:2px 10px;border-radius:5px}
+.dlg .foot button{min-height:54px;font-size:21px;min-width:170px}
+
+/* 股价走势屏：与游戏证券图表同款深色底（MarketGrid 4F4A40 / MarketAxis 9F9787 / 读数框 433D34+7A6D59 / 涨 ChromeGood / 跌 ChromeWarn） */
+.screen.dark{background:#2b2825;border-color:#7a6d59;color:#fff8ea}
+.screen.dark .tl{color:#d6ccbf}
+.screen.dark .chart .grid line{stroke:#4f4a40}
+.screen.dark .chart .ax{fill:#9f9787}
+.screen.dark .chart .hist{stroke:#d4cab8}
+.screen.dark .readout{background:#433d34;border:1px solid #7a6d59;padding:3px 10px 4px;right:12px;top:30px;color:#d6ccbf;border-radius:0}
+.screen.dark .readout b{display:block;background:none;padding:0;border-radius:0;font-size:22px;color:#fff8ea;margin-top:0}
+.screen.dark .readout b.up{color:#b7d3a8}.screen.dark .readout b.dn{color:#f3aa93}
+</style>
+</head>
+<body>
+<header class="head-tools">
+  <strong>年度大会 · 演出交互稿（仅设计原型，不改游戏）</strong>
+  <div class="grp">
+    <label>评议结果 <select id="optReview"><option value="0">一般（✓✗✓）</option><option value="1">好评（✓✓✓）</option><option value="-1">低迷（✗✗✓）</option></select></label>
+    <label>发言结果 <select id="optSpeech"><option value="1">成功</option><option value="0">失败</option></select></label>
+    <label><input type="checkbox" id="optSfx" checked> 显示声音提示</label>
+    <button id="replay" type="button">重新开会</button>
+  </div>
+</header>
+<main class="scene">
+<section class="window" id="win">
+  <header class="chrome"><h1>年度大会 · 晴川生活</h1><p>时间已暂停　　（强制会议：无关闭按钮）</p></header>
+  <nav class="steps" id="steps"></nav>
+  <section class="stage" id="stage">
+    <div class="lamp" style="left:18%"></div><div class="lamp" style="left:50%;margin-left:-60px"></div><div class="lamp" style="right:18%"></div>
+    <div class="banner" id="banner">第 3 届年度股东大会</div>
+    <div class="screen" id="screen"><span class="tl" id="screenTitle"></span><div id="screenBody"></div></div>
+    <div id="seats"></div>
+    <div class="table"></div>
+    <div class="crowd" id="crowd"></div>
+    <div class="podium" id="podium"><div class="box"><span class="mic"></span>你</div></div>
+    <div class="mood" id="mood">会场气氛 <b id="moodTxt">—</b><div class="tr"><i id="moodBar"></i></div></div>
+    <button class="skip" id="skip" type="button">点一下跳过演出</button>
+    <div class="sfx" id="sfx"></div>
+  </section>
+  <section class="panel" id="panel"></section>
+  <div class="actions" id="actions"></div>
+</section>
+<div class="shade" id="shade"></div>
+<div class="dlg" id="dlg">
+  <div class="bustp" id="dBust"></div>
+  <div class="body">
+    <div class="who" id="dWho"></div>
+    <div class="speech" id="dText"></div>
+    <div class="foot"><span class="hint" id="dHint">点“跳过”直接看结果</span><button class="secondary" id="dSkip" type="button">跳过</button></div>
+  </div>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const STEPS=['年度报告','董事会评议','发言','结果'];
+const SEATS=[
+ {id:'wenbo',name:'周文博',role:'董事长',pct:18.2,pref:'p',x:50,review:0},
+ {id:'zhang',name:'张守仁',role:'董事',pct:11.5,pref:'c',x:36,review:1},
+ {id:'designer',name:'苏婉清',role:'董事',pct:9.8,pref:'p',x:64,review:2},
+ {id:'auntie',name:'秦淑兰',role:'股东',pct:6.1,pref:'c',x:22,sm:true},
+ {id:'li',name:'李明',role:'股东',pct:3.4,pref:'p',x:78,sm:true}
+];
+const ITEMS=['利润达标','员工满意度','分红水平'];
+const ITEM_RULE=['全年利润不低于上年','平均满意度 ≥ 60','全年分红 ≥ 可分配利润的 20%'];
+const SPEECH={
+ stab:{t:'稳健承诺',h:'见识',line:'今年守住了利润底线。明年继续稳扎稳打，不冒进，也不透支。'},
+ grow:{t:'增长愿景',h:'看魅力',line:'新产品线已经立项！明年营收，我们要翻一番。'},
+ ret:{t:'回馈股东',h:'看近一年分红',line:'今年的分红只是开始，我会把更多利润留给各位。'}
+};
+const REPORT=[
+ {k:'全年营收',v:4280,u:'万',fmt:v=>'¥'+Math.round(v).toLocaleString()+'万',d:'较上年 +12%',cls:'up'},
+ {k:'全年利润',v:612,u:'万',fmt:v=>'¥'+Math.round(v).toLocaleString()+'万',d:'较上年 +8%',cls:'up'},
+ {k:'分红合计',v:122,u:'万',fmt:v=>'¥'+Math.round(v).toLocaleString()+'万',d:'占可分配利润 19%',cls:''},
+ {k:'公司信任',v:4,u:'',fmt:v=>(v>=0?'+':'')+Math.round(v),d:'较上年',cls:'up'},
+ {k:'股价',v:10.58,u:'',fmt:v=>'¥'+v.toFixed(2),d:'',cls:''},
+ {k:'同行排名',v:3,u:'',fmt:v=>'第 '+Math.round(v)+' 名',d:'共 8 家',cls:''}
+];
+const LINES={ // 各人的反应台词（按倾向 × 情绪）
+ p:{good:['这才像话！','分红有诚意。'],mid:['嗯，再看看。','说得不错。'],bad:['光说不练…','分红呢？']},
+ c:{good:['稳一点好。','留足现金，我放心。'],mid:['还行。','再观察。'],bad:['太激进了…','心里没底。']}
+};
+const imgSrc=id=>(typeof IMG!=='undefined'?'data:image/jpeg;base64,'+IMG[id]:'p/'+id+'.jpg');
+let S;
+let timers=[],queue=[];
+let flushing=false;
+const at=(ms,fn)=>{if(flushing){fn(true);return}const q={fn,done:false};queue.push(q);q.id=setTimeout(()=>{if(!q.done){q.done=true;fn(false)}},ms);};
+const flush=()=>{queue.forEach(q=>clearTimeout(q.id));const rest=queue.filter(q=>!q.done);queue=[];$('win').classList.add('fast');flushing=true;rest.forEach(q=>{q.done=true;q.fn(true)});flushing=false;setTimeout(()=>$('win').classList.remove('fast'),60);};
+const busy=()=>queue.some(q=>!q.done);
+const sfx=(name,desc)=>{if(!$('optSfx').checked)return;const e=$('sfx');e.textContent='♪ '+name+(desc?' · '+desc:'');e.classList.add('on');clearTimeout(sfx.t);sfx.t=setTimeout(()=>e.classList.remove('on'),1400);};
+const countTo=(el,to,fmt,ms,instant)=>{if(instant||ms<=0){el.textContent=fmt(to);return}const t0=performance.now();const f=now=>{const p=Math.min(1,(now-t0)/ms);el.textContent=fmt(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+
+function init(){
+  S={step:0,review:+$('optReview').value,ok:$('optSpeech').value==='1',speech:'stab',spoken:false,resultDone:false};
+  // 座位
+  $('seats').innerHTML=SEATS.map(s=>`<div class="seat ${s.sm?'sm':''}" id="seat-${s.id}" style="left:${s.x}%"><div class="emote" id="em-${s.id}"></div><div class="card" id="cd-${s.id}"><div class="in"><small></small><span></span></div></div><div class="breath"><div class="bust"><img src="${imgSrc(s.id)}" alt=""></div></div><div class="plate" id="pl-${s.id}"><b>${s.name}<em class="${s.pref}">${s.pref==='p'?'希望多分红':'希望留现金'}</em></b><span>${s.role} · ${s.pct.toFixed(1)}%</span></div></div>`).join('');
+  $('crowd').innerHTML=Array.from({length:14},(_,i)=>`<div class="head" style="animation-delay:${(i*.37)%3}s"></div>`).join('');
+  $('banner').classList.remove('on');$('mood').classList.remove('on');$('stage').classList.remove('dim');
+  $('podium').classList.remove('on');
+  document.querySelectorAll('.verdict').forEach(e=>e.remove());
+  renderSteps();go(0,true);
+}
+function renderSteps(){
+  $('steps').innerHTML=STEPS.map((n,i)=>`<div class="step ${i<S.step?'done':i===S.step?'now':''}"><i></i>${i<S.step?'✓ ':i===S.step?'● ':'○ '}${n}</div>`).join('');
+}
+
+const PLAYER_SVG='<svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="17" fill="currentColor"/><path d="M14 92c2-24 16-36 36-36s34 12 36 36z" fill="currentColor"/></svg>';
+function dlgShow(o){ // o:{img,name,pills:[[cls,text]],job,text}
+  $('dBust').innerHTML=o.img?`<img src="${imgSrc(o.img)}" alt="">`:`<div class="ph">${PLAYER_SVG}</div>`;
+  $('dWho').innerHTML=`<h2>${o.name}</h2>${(o.pills||[]).map(p=>`<span class="pill ${p[0]}">${p[1]}</span>`).join('')}${o.job?`<span class="job">${o.job}</span>`:''}${o.meter?`<span class="meter">${o.meter}</span>`:''}`;
+  $('dText').textContent=o.text||'';
+  $('dlg').classList.add('on');$('shade').classList.add('on');
+}
+function dlgHide(){$('dlg').classList.remove('on');$('shade').classList.remove('on')}
+function setTitle(t){$('screenTitle').textContent=t}
+function resetSeats(){SEATS.forEach(s=>{const e=$('seat-'+s.id);e.className='seat '+(s.sm?'sm':'');$('em-'+s.id).className='emote';$('cd-'+s.id).className='card';});}
+function emote(id,txt,mood,ms=1800){const e=$('em-'+id);e.textContent=txt;e.className='emote on '+mood;at(ms,()=>{e.classList.remove('on')});}
+function react(id,mood,delay,line){ // mood: good / mid / bad
+  at(delay,inst=>{const e=$('seat-'+id);e.classList.remove('happy','nod','frown');void e.offsetWidth;e.classList.add(mood==='good'?'happy':mood==='mid'?'nod':'frown');if(line)emote(id,line,mood,2000)});
+}
+
+/* ---------- 步骤 ---------- */
+function go(n,first){
+  flush();dlgHide();$('screen').classList.remove('dark');S.step=n;renderSteps();resetSeats();$('mood').classList.remove('on');
+  $('podium').classList.remove('on');$('stage').classList.remove('dim');
+  document.querySelectorAll('.verdict').forEach(e=>e.remove());
+  [step0,step1,step2,step3][n](first);
+}
+function actionsBar(html){$('actions').classList.remove('full');$('actions').innerHTML=html}
+
+function step0(first){
+  setTitle('年度报告');
+  if(first){
+    $('banner').classList.remove('on');
+    at(200,()=>{$('banner').classList.add('on');sfx('StockThud','木槌，开会');$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),400)});
+  } else $('banner').classList.add('on');
+  SEATS.forEach((s,i)=>at(500+i*140,()=>$('pl-'+s.id).classList.add('on')));
+  const el=$('screenBody');el.innerHTML=REPORT.map((r,i)=>`<div class="slide" id="sl${i}"><span class="k">${r.k}</span><span class="v ${r.cls}" id="sv${i}">${r.fmt(0)}</span><span class="d">${r.d}</span></div>`).join('');
+  $('panel').innerHTML=`<div class="grid g6">${REPORT.map((r,i)=>`<div class="metric" id="mt${i}"><span>${r.k}</span><b id="mv${i}">—</b></div>`).join('')}</div>
+   <div class="box"><b>年度要点</b><p class="sub" style="margin-top:4px">营收和利润都比上年增长，分红略低于可分配利润的 20%。下一步由董事会评议这一年。</p></div>`;
+  actionsBar(`<button class="primary" id="next" type="button">继续</button>`);$('next').onclick=advance;
+  const base=first?1300:300;
+  REPORT.forEach((r,i)=>{
+    at(base+i*1500,inst=>{
+      if(i>0){$('sl'+(i-1)).classList.remove('on');$('sl'+(i-1)).classList.add('out')}
+      const sl=$('sl'+i);sl.classList.add('on');
+      countTo($('sv'+i),r.v,r.fmt,inst?0:900,inst);
+      const m=$('mt'+i);m.classList.add('on');countTo($('mv'+i),r.v,r.fmt,inst?0:900,inst);
+      sfx('SliderTick','数字滚动');
+      if(i<4)SEATS.forEach((s,j)=>{if(j<3&&(i===0||i===1))at(200+j*160,()=>{const e=$('seat-'+s.id);e.classList.remove('nod');void e.offsetWidth;e.classList.add('nod')})});
+      if(i===1)emote('wenbo','利润不错！','good',1500);
+      if(i===2)emote('designer','分红偏少…','mid',1500);
+      if(i===3)emote('auntie','信任涨了。','good',1500);
+    });
+  });
+  at(base+REPORT.length*1500,()=>{});
+}
+function step1(){
+  setTitle('董事会评议');
+  const verdicts=[S.review>=1?[1,1,1]:S.review<0?[0,0,1]:[1,0,1]][0];
+  SEATS.forEach(s=>$('pl-'+s.id).classList.add('on'));
+  $('stage').classList.add('dim');
+  const el=$('screenBody');el.innerHTML=`<div class="list">${ITEMS.map((n,i)=>`<div class="li" id="sli${i}"><span>${n}</span><b id="slr${i}">…</b></div>`).join('')}</div>`;
+  at(150,()=>ITEMS.forEach((n,i)=>setTimeout(()=>$('sli'+i).classList.add('on'),i*150)));
+  $('panel').innerHTML=`<div class="box">${ITEMS.map((n,i)=>`<div class="rv"><span class="m" id="rm${i}"></span><div><b>${n}</b><div class="sub">${ITEM_RULE[i]} · 由${SEATS[i].name}评议</div></div><span class="sub" id="rt${i}">评议中…</span></div>`).join('')}</div>
+   <div class="box" id="reviewBox"><b>董事会评价</b><p class="sub" id="reviewTxt">三位董事逐项举牌。</p></div>`;
+  actionsBar(`<button class="primary" id="next" type="button">继续</button>`);$('next').onclick=advance;
+  ITEMS.forEach((n,i)=>{
+    const s=SEATS[i],ok=verdicts[i]===1;
+    at(900+i*1100,inst=>{
+      SEATS.forEach(x=>$('seat-'+x.id).classList.remove('spot'));$('seat-'+s.id).classList.add('spot');
+      const c=$('cd-'+s.id);c.querySelector('small').textContent=n;c.querySelector('span').textContent=ok?'✓':'✗';c.className='card on '+(ok?'ok':'no');
+      sfx('CardDeal','翻牌');
+      at(380,()=>{sfx(ok?'Success':'Error',ok?'通过':'未通过');
+        const m=$('rm'+i);m.textContent=ok?'✓':'✗';m.className='m on stamp '+(ok?'ok':'no');$('rt'+i).textContent=ok?'通过':'未通过';
+        const l=$('slr'+i);l.textContent=ok?'✓ 通过':'✗ 未通过';l.className=ok?'ok':'no';
+        s.review!==undefined&&react(s.id,ok?'good':'bad',0,ok?'通过。':'不行。');
+        SEATS.filter(x=>x.review===undefined).forEach(x=>react(x.id,'mid',150));
+      });
+    });
+  });
+  at(900+3*1100+300,inst=>{
+    SEATS.forEach(x=>$('seat-'+x.id).classList.remove('spot'));
+    const name=S.review>=1?'好评':S.review<0?'低迷':'一般',cls=S.review>=1?'ok':S.review<0?'no':'mid';
+    const v=document.createElement('div');v.className='verdict stamp '+cls;v.textContent=name;$('stage').appendChild(v);
+    sfx('StockThud','木槌定音');$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),400);
+    $('reviewTxt').innerHTML='评价：<b class="'+(cls==='ok'?'pos':cls==='no'?'neg':'')+'">'+name+'</b>　这会影响下一步的股价预期。';
+    at(1300,()=>v.remove());
+  });
+}
+function step2(){
+  setTitle('发言 · 股东诉求');
+  SEATS.forEach(s=>$('pl-'+s.id).classList.add('on'));
+  $('screenBody').innerHTML=`<div class="quote" id="quote">各位股东的诉求已经摆在桌上。<br><span class="sub">希望多分红 ×3　希望留现金 ×2</span></div>`;
+  const verdicts=S.review>=1?[1,1,1]:S.review<0?[0,0,1]:[1,0,1];
+  function draw(){
+    const exp=S.review>0?.17:S.review<0?.83:.5,pos=Math.min(.96,Math.max(.04,S.speech==='grow'?exp-.09:exp));
+    const rv=[1,0,-1].map(r=>`<span class="${r===S.review?'on '+(r<0?'bad':r>0?'good':'mid'):''}">${r>0?'好评':r<0?'低迷':'一般'}</span>`).join('');
+    $('panel').innerHTML=`<div class="grid g2b">
+    <div class="col">
+      <div class="box"><h3>发言</h3>
+        <div class="cards">${Object.entries(SPEECH).map(([k,v])=>`<button type="button" class="${S.speech===k?'sel':''}" data-k="${k}">${v.t}<br>${v.h}</button>`).join('')}</div>
+        <p class="line">体能 −15 · 压力 +5</p></div>
+      <div class="box"><h3>预计股价反应</h3>
+        <div class="fc"><i></i><i></i><i></i><u style="left:${pos*100}%"></u></div>
+        <div class="moods">${rv}</div>
+        <p class="line">${S.speech==='grow'?'增长发言的涨跌幅度较大':S.review<0?'股价面临下行压力':S.review>0?'股价有望小幅走强':'股价反应取决于发言和评议'}</p></div>
+      <div class="box"><h3>股东提案</h3><div class="tabs">${[['none','听取评议'],['div','要求多分红'],['mgr','更换总经理']].map(([k,t])=>`<button type="button" data-p="${k}" class="${(S.proposal||'none')===k?'sel':''}">${t}</button>`).join('')}</div></div>
+    </div>
+    <div class="col">
+      <div class="box"><h3>董事会评议</h3>${ITEMS.map((n,i)=>`<div class="holder" style="grid-template-columns:1fr 80px"><span>${n}</span><span style="text-align:right;font-weight:700;color:var(--${verdicts[i]?'good':'warn'})">${verdicts[i]?'✓ 通过':'✗ 未通过'}</span></div>`).join('')}</div>
+      <div class="box"><h3>股东诉求</h3>${SEATS.map(x=>`<div class="holder"><img src="${imgSrc(x.id)}" alt=""><span>${x.name}</span><span class="w">${x.pct.toFixed(1)}%</span><span class="w">${x.pref==='p'?'希望多分红':'希望留现金'}</span></div>`).join('')}</div>
+    </div></div>`;
+    document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.speech=b.dataset.k;draw();
+      $('quote').innerHTML='“'+SPEECH[S.speech].line+'”<br><span class="sub">预览：'+SPEECH[S.speech].t+'</span>';
+      SEATS.forEach(x=>{const e=$('seat-'+x.id);e.classList.remove('nod');void e.offsetWidth;e.classList.add('nod')});});
+    document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.proposal=b.dataset.p;draw()});
+    actionsBar(`<button class="primary" id="doSpeak" type="button">发言</button><button class="secondary" id="skipSp" type="button">跳过</button>`);
+    $('skipSp').onclick=()=>{S.speech='skip';advance(true)};$('doSpeak').onclick=speak;
+  }
+  draw();
+}
+function moodOf(s){ // 依发言类型、成败、倾向给出情绪
+  const ok=S.ok,k=S.speech;
+  if(k==='grow')return ok?(s.pref==='p'?'good':'mid'):'bad';
+  if(k==='ret')return ok?(s.pref==='p'?'good':'mid'):(s.pref==='p'?'mid':'bad');
+  return ok?(s.pref==='c'?'good':'mid'):(s.pref==='c'?'mid':'bad');
+}
+function speak(){
+  if(S.spoken)return;S.spoken=true;
+  $('actions').innerHTML='';
+  document.querySelectorAll('.cards button,.tabs button').forEach(b=>b.disabled=true);
+  const sp=SPEECH[S.speech];
+  $('stage').classList.add('dim');$('podium').classList.add('on');
+  SEATS.forEach(s=>$('seat-'+s.id).classList.remove('happy','nod','frown'));
+  $('quote').innerHTML='……';
+  $('dSkip').onclick=()=>flush();
+  // 1 玩家发言：底部对话框（和游戏里的人物对话同一套）
+  at(200,()=>{sfx('PopupAlert','话筒');dlgShow({img:null,name:'你',pills:[['reg','发言'],['fam',sp.t]],job:'向股东说明这一年',text:''})});
+  const text=sp.line;
+  for(let i=1;i<=text.length;i++)at(500+i*55,()=>{$('dText').textContent=text.slice(0,i)});
+  const tEnd=500+text.length*55+400;
+  at(tEnd,()=>{$('quote').innerHTML='“'+text+'”';$('dText').textContent=text+'  ● ● ●'});
+  // 2 反应：同一个对话框，依次换成对方
+  const order=[...SEATS].sort((a,b)=>a.x-b.x);
+  const talkers=[SEATS[0],...order.filter(x=>x.id!=='wenbo'&&x.role==='董事').slice(0,1),order.find(x=>x.role==='股东')];
+  const t1=tEnd+900;
+  at(t1,()=>{
+    $('stage').classList.remove('dim');$('podium').classList.remove('on');
+    $('mood').classList.add('on');const sc=SEATS.map(s=>moodOf(s));const avg=sc.reduce((a,m)=>a+(m==='good'?1:m==='mid'?.5:0),0)/sc.length;
+    $('moodBar').style.width=(avg*100)+'%';$('moodBar').style.background=avg>.65?'#b7d3a8':avg>.35?'#e0bb73':'#f3aa93';
+    $('moodTxt').textContent=avg>.65?'热烈':avg>.35?'平淡':'冷场';
+    order.forEach((s,i)=>{const m=moodOf(s);react(s.id,m,i*260,LINES[s.pref][m][(i+(S.ok?0:1))%2]);});
+    const cr=$('crowd');cr.className='crowd wave '+(S.ok?'':'bad');at(1800,()=>cr.className='crowd');
+    sfx(S.ok?'GoalCheer':'CrowdGroan',S.ok?'掌声':'嘘声 / 低语');
+  });
+  talkers.filter(Boolean).forEach((s,i)=>{
+    at(t1+400+i*1700,()=>{
+      const m=moodOf(s),line=LINES[s.pref][m][(i+(S.ok?0:1))%2];
+      SEATS.forEach(x=>$('seat-'+x.id).classList.remove('spot'));$('seat-'+s.id).classList.add('spot');
+      dlgShow({img:s.id,name:s.name,pills:[[s.role==='董事长'?'reg':'fam',s.role],[m==='good'?'good':m==='bad'?'bad':'mid',m==='good'?'满意':m==='bad'?'不满':'再看看']],job:(s.pref==='p'?'希望多分红':'希望留现金')+' · 持股 '+s.pct.toFixed(1)+'%',text:line});
+    });
+  });
+  const t2=t1+400+talkers.filter(Boolean).length*1700;
+  at(t2,()=>{
+    SEATS.forEach(x=>$('seat-'+x.id).classList.remove('spot'));dlgHide();
+    const v=document.createElement('div');v.className='verdict stamp '+(S.ok?'ok':'no');v.textContent=S.ok?'✓ 发言获得认可':'✗ 发言未获认可';$('stage').appendChild(v);
+    sfx(S.ok?'Success':'Error','判定');if(!S.ok){$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),400)}
+    at(1100,()=>v.remove());
+  });
+  at(t2+400,()=>{actionsBar(`<button class="primary" id="next" type="button">查看结果</button>`);$('next').onclick=()=>advance(true)});
+}
+function step3(){
+  setTitle('结果 · 股价');
+  SEATS.forEach(s=>$('pl-'+s.id).classList.add('on'));
+  const skipSp=S.speech==='skip';
+  const chg=skipSp?(S.review>0?.012:S.review<0?-.021:0):(S.ok?(S.speech==='grow'?.038:.021):(S.speech==='grow'?-.036:-.012))+(S.review>0?.008:S.review<0?-.009:0);
+  const trust=skipSp?(S.review<0?-1:0):(S.ok?(S.speech==='grow'?0:S.speech==='stab'?3:2):-1);
+  const up=chg>=0,p0=10.58,p1=p0*(1+chg);
+  const hist=[10.42,10.55,10.47,10.61,10.50,10.58,10.52,10.58];
+  const lo=Math.min(...hist,p1)-.12,hi=Math.max(...hist,p1)+.12;
+  const Y=v=>88-(v-lo)/(hi-lo)*72;
+  const xs=hist.map((_,i)=>46+i*36),xe=342;
+  const col=up?'#b7d3a8':'#f3aa93'; // 游戏证券图表深色底上的涨跌色 ChromeGood / ChromeWarn
+  $('screen').classList.add('dark');
+  $('screenBody').innerHTML=`<div class="chart"><svg viewBox="0 0 520 100" preserveAspectRatio="none">
+    <g class="grid">${[16,52,88].map(y=>`<line x1="44" x2="360" y1="${y}" y2="${y}"/>`).join('')}</g>
+    ${[16,52,88].map(y=>`<text class="ax" x="2" y="${y+5}">${(lo+(88-y)/72*(hi-lo)).toFixed(2)}</text>`).join('')}
+    <polyline class="hist" points="${hist.map((v,i)=>xs[i]+','+Y(v).toFixed(1)).join(' ')}"/>
+    <path class="seg" id="seg" pathLength="1" stroke="${col}" d="M${xs[7]},${Y(hist[7]).toFixed(1)} L${xe},${Y(p1).toFixed(1)}"/>
+    <circle class="tag" id="dot" r="4" fill="${col}" cx="${xe}" cy="${Y(p1).toFixed(1)}"/></svg>
+    <div class="readout">股价预期<br><b id="rdv">${p0.toFixed(2)}</b><span id="rdc" style="color:${col}">0.0%</span></div></div>`;
+  $('panel').innerHTML=`<div class="box res"><h3>大会结果</h3>
+      <div class="big ${S.review<0?'neg':'pos'}">${S.review>=1?'好评':S.review<0?'低迷':'一般'}</div>
+      <div id="vd" style="margin-top:4px;font-size:22px;color:${skipSp?'var(--dim)':S.ok?'var(--good)':'var(--warn)'};opacity:0">${skipSp?'未发言':S.ok?'✓ 发言获得认可':'✗ 发言未获认可'}</div>
+      <div class="big ${trust>=0?'pos':'neg'}" id="tr" style="opacity:0;margin-top:4px">公司信任 ${trust>=0?'+':''}${trust}</div>
+      <div class="big ${up?'pos':'neg'}" id="pc" style="margin-top:4px">股价预期 +0.0%</div>
+      <div class="bar"><i id="pb" style="background:${up?'var(--good)':'var(--warn)'}"></i></div></div>
+    <div class="box"><h3>股东态度</h3><div class="grid" style="grid-template-columns:repeat(5,1fr);gap:8px">${SEATS.map(x=>{const m=skipSp?'mid':moodOf(x);const t=m==='good'?'欢呼':m==='mid'?'点头':'皱眉';return `<div style="display:grid;grid-template-columns:34px 1fr;gap:0 8px;align-items:center"><img src="${imgSrc(x.id)}" alt="" style="width:34px;height:32px;object-fit:cover;border:1px solid var(--pedge);border-radius:6px;grid-row:span 2"><span>${x.name}</span><b class="${m==='good'?'pos':m==='bad'?'neg':''}" style="font-size:16px">${t}</b></div>`}).join('')}</div></div>`;
+  actionsBar(`<button class="primary" id="done" type="button" disabled>完成</button>`);$('actions').classList.add('full');
+  $('done').onclick=()=>{sfx('Confirm','结算并关闭');toast('（游戏里此处结算并关闭窗口）');};
+  at(500,()=>{$('vd').classList.add('pop');$('vd').style.opacity=1;if(!skipSp)sfx(S.ok?'Success':'Error')});
+  at(1000,inst=>{$('tr').classList.add('pop');$('tr').style.opacity=1});
+  at(1200,inst=>{
+    $('seg').classList.add('go');$('dot').classList.add('go');
+    const rb=$('rdv');rb.className=up?'up':'dn';
+    countTo(rb,p1,v=>v.toFixed(2),inst?0:900,inst);
+    const fmt=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+    countTo($('rdc'),chg,fmt,inst?0:900,inst);
+    countTo($('pc'),chg,v=>'股价预期 '+fmt(v),inst?0:900,inst);
+    $('pb').style.width=Math.min(100,Math.max(6,50+chg*1200))+'%';
+    sfx(up?'LevelUp':'Error','股价'+(up?'上涨':'下跌'));
+    const order=[...SEATS].sort((a,b)=>a.x-b.x);
+    order.forEach((s,i)=>react(s.id,skipSp?'mid':moodOf(s),i*200+300,null));
+    $('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),400);
+  });
+  at(2600,()=>{$('done').disabled=false;$('done').classList.add('pop');$('banner').textContent='本届大会结束';$('banner').classList.remove('on');setTimeout(()=>$('banner').classList.add('on'),30);sfx('StockThud','木槌，散会')});
+}
+function advance(force){
+  if(busy()&&force!==true){flush();return}
+  if(S.step<3){go(S.step+1)}
+}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('win').appendChild(e);setTimeout(()=>e.remove(),2200)}
+$('skip').onclick=()=>{if(busy())flush()};
+$('replay').onclick=()=>{flush();init()};
+['optReview','optSpeech'].forEach(i=>$(i).onchange=()=>{flush();init()});
+init();
+const q=new URLSearchParams(location.search);
+if(q.get('step')){const n=+q.get('step');S.review=+(q.get('review')||0);if(q.get('ok'))S.ok=q.get('ok')==='1';$('optReview').value=String(S.review);$('optSpeech').value=S.ok?'1':'0';
+  if(q.get('speech'))S.speech=q.get('speech');go(n);if(q.get('speak'))speak();if(q.get('fast'))setTimeout(flush,+q.get('fast'));}
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+2026-12-08 年度股东大会 UI 验收
+Unity 2022.3.6f1，独立副本的主场景，最终验收运行。
+以下为 Unity 验收脚本的截图行和最终结果行。每行开头的尺寸是截图渲染目标，view 字段是批处理编辑器视口。
+
+ANNUAL MEETING SHOT 1920x1080 01-report body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 02-review-first-vote body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 03-review-terminal body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 04-speech-choice body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 05-player-dialogue body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 06-response body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 06b-director-response body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 06c-shareholder-response body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 06d-speech-stamp body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 07-result-transition body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 08-result-terminal body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1920x1080 09-without-speech body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 01-report body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 02-review-first-vote body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 03-review-terminal body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 04-speech-choice body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 05-player-dialogue body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 06-response body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 07-result-transition body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 08-result-terminal body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING SHOT 1366x768 09-without-speech body=324 window=(1360.00, 834.00) view=640x480
+ANNUAL MEETING QA RESULT code=0 errors=0 layout=True

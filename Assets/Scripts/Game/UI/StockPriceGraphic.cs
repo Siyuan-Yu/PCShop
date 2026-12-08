@@ -151,6 +151,11 @@ namespace PCShopSell.Game.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            if (_meetingTrend != null)
+            {
+                DrawMeetingTrend(mesh);
+                return;
+            }
             if (_marketSeries != null)
             {
                 DrawMarket(mesh);

@@ -43,6 +43,72 @@ namespace PCShopSell.Game.UI
         private const float TagGap = 24, TooltipWidth = 350;
         private const int ReadoutHeight = 23;
         private static readonly Color MarketGrid = ArtDirection.Hex("4F4A40"), MarketAxis = ArtDirection.Hex("9F9787");
+        internal static readonly Color MarketReadoutFill = ArtDirection.Hex("433D34"), MarketReadoutEdge = ArtDirection.Hex("7A6D59");
+        private static readonly Color MarketHistory = ArtDirection.Hex("D4CAB8");
+        private long[] _meetingTrend;
+        private long _meetingTarget;
+        private double _meetingMin, _meetingMax;
+        private float _meetingProgress = 1;
+        private Color _meetingColor;
+
+        internal void InitializeMeetingTrend(long[] history, long target, double direction)
+        {
+            _meetingTrend = history.Length == 0 ? new[] { target } : history;
+            _meetingTarget = target;
+            _meetingColor = direction < 0 ? Ui.ChromeWarn : direction > 0 ? Ui.ChromeGood : Ui.ChromeDim;
+            double low = Math.Min(target, _meetingTrend.Min()), high = Math.Max(target, _meetingTrend.Max());
+            double margin = Math.Max(2, (high - low) * .12);
+            _meetingMin = Math.Max(0, low - margin);
+            _meetingMax = high + margin;
+            raycastTarget = false;
+            for (int i = 0; i < 3; i++)
+            {
+                float y = i / 2f;
+                long value = (long)Math.Round(_meetingMin + (_meetingMax - _meetingMin) * y);
+                var label = Ui.Label(transform, MarketPrice(value), 15, TextAnchor.MiddleRight, MarketAxis);
+                label.rectTransform.Anchor(0, y, 0, y, 0, -8, -88, -8);
+            }
+            SetVerticesDirty();
+        }
+
+        internal void SetMeetingTrendProgress(float progress)
+        {
+            _meetingProgress = Mathf.Clamp01(progress);
+            SetVerticesDirty();
+        }
+
+        private void DrawMeetingTrend(VertexHelper mesh)
+        {
+            var rect = rectTransform.rect;
+            var plot = Rect.MinMaxRect(rect.xMin + 96, rect.yMin, rect.xMax - 8, rect.yMax);
+            if (plot.width <= 0 || plot.height <= 0) return;
+            for (int i = 0; i < 3; i++)
+            {
+                float y = Mathf.Lerp(plot.yMin, plot.yMax, i / 2f);
+                AssetTrendGraphic.Stroke(mesh, new Vector2(plot.xMin, y), new Vector2(plot.xMax, y), 1, MarketGrid);
+            }
+            Vector2 Point(long cents, int time) => new Vector2(
+                Mathf.Lerp(plot.xMin, plot.xMax, time / (float)_meetingTrend.Length),
+                Mathf.Lerp(plot.yMin, plot.yMax, (float)((cents - _meetingMin) / (_meetingMax - _meetingMin))));
+            var previous = Point(_meetingTrend[0], 0);
+            for (int i = 1; i < _meetingTrend.Length; i++)
+            {
+                var point = Point(_meetingTrend[i], i);
+                AssetTrendGraphic.Stroke(mesh, previous, point, 2, MarketHistory);
+                previous = point;
+            }
+            if (_meetingProgress <= 0) return;
+            var end = Vector2.Lerp(previous, Point(_meetingTarget, _meetingTrend.Length), _meetingProgress);
+            AssetTrendGraphic.Stroke(mesh, previous, end, 2.5f, _meetingColor);
+            int center = mesh.currentVertCount;
+            mesh.AddVert(end, _meetingColor, Vector2.zero);
+            for (int i = 0; i <= 12; i++)
+            {
+                float angle = i * Mathf.PI / 6f;
+                mesh.AddVert(end + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 3.5f, _meetingColor, Vector2.zero);
+                if (i > 0) mesh.AddTriangle(center, center + i, center + i + 1);
+            }
+        }
 
         internal void InitializeMarket(MarketSeries[] series, bool percent, bool wipe)
         {
@@ -110,7 +176,7 @@ namespace PCShopSell.Game.UI
                 return ring.rectTransform;
             }).ToArray();
 
-            var tooltip = Ui.FlatPanel(transform, "StockChartReadout", ArtDirection.Hex("433D34"), ArtDirection.Hex("7A6D59"));
+            var tooltip = Ui.FlatPanel(transform, "StockChartReadout", MarketReadoutFill, MarketReadoutEdge);
             tooltip.raycastTarget = false;
             _marketTooltip = tooltip.rectTransform;
             _marketTime = Ui.Label(_marketTooltip, "", 17, color: Ui.ChromeInk);

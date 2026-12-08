@@ -75,11 +75,8 @@ namespace PCShopSell.Game.UI
                     o.Label == "谈论别人" ? 2 : o.Label == "送礼" ? 3 : o.Invitation ? 4 : 5).ToArray();
             w.DialogueKeys = Array.Empty<Button>();
 
-            var frame = Ui.Rect(w.Content, "DialogueReadingPanel").Fill();
-            var bust = Ui.FlatPanel(frame, "DialogueBust", Ui.PanelBg2).rectTransform;
-            bust.Anchor(0, 0, 0, 1, 4, 4, -bustWidth + 4, 4);
-            var portrait = Ui.Rect(bust, "DialoguePortrait").Fill(3);
-            var raw = portrait.gameObject.AddComponent<RawImage>();
+            var (body, raw, identity) = BuildBottomDialogueFrame(w, bustWidth, inset);
+            var portrait = raw.rectTransform;
             raw.texture = ctx.ShowRelationshipReaction
                 ? (ctx.AlternateRelationshipReaction ? Resources.Load<Texture2D>("RelationshipPortraits/Alternate/" + speaker) : null)
                     ?? Resources.Load<Texture2D>("RelationshipPortraits/Reaction/" + speaker)
@@ -87,16 +84,7 @@ namespace PCShopSell.Game.UI
             raw.texture ??= Resources.Load<Texture2D>("PortraitsAnimeCut/" + speaker) ?? PortraitForPerson(speaker);
             portrait.gameObject.AddComponent<Button>().onClick.AddListener(() => OpenCityPersonProfile(speaker, fromConversation: true));
             portrait.GetComponent<Button>().Tip(GameText.Translate("查看人物资料"));
-            Ui.Panel(frame, "BustDivider", Ui.Edge).rectTransform.Anchor(0, 0, 0, 1, bustWidth, 14, -bustWidth - 2, 14);
-
-            var body = Ui.Rect(frame, "DialogueBody").Anchor(0, 0, 1, 1, bustWidth + inset, 14, inset, 20);
-            var identity = Ui.Row(body, 42, 10);
-            identity.name = "DialogueIdentity";
-            identity.Anchor(0, 1, 1, 1, 0, -42, 0, 0);
-            identity.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var speakerName = Ui.Label(identity, PersonNameWithKolBadge(speaker, GameText.Translate(name)), 32);
-            speakerName.fontStyle = FontStyle.Bold;
-            Ui.Size(speakerName, Mathf.Min(250, speakerName.preferredWidth + 4), 42, 0);
+            BottomDialogueName(identity, PersonNameWithKolBadge(speaker, GameText.Translate(name)));
             bool greeted = S.HasGreeted(speaker);
             double relation = S.Relation(speaker);
             bool regular = greeted && relation >= DialogueRegularRelation;
@@ -126,7 +114,6 @@ namespace PCShopSell.Game.UI
             Ui.Panel(meter.transform, "Fill", Ui.Good).rectTransform.Anchor(0, 0, Mathf.Clamp01((float)relation / Npcs.MaxRelation), 1, 0, 0, 0, 0);
             var relationValue = Ui.Size(Ui.Label(identity, relation.ToString("0.#"), 22, color: Ui.Good), 40, 28);
             relationValue.fontStyle = FontStyle.Bold;
-            Ui.Panel(body, "DialogueDivider", Ui.Edge).rectTransform.Anchor(0, 1, 1, 1, 0, -46, 0, 44.5f);
 
             bool nearby = remote || S.CityPersonState(person) == null || S.CitySamePlace(person);
             string district = options != null && ctx.Reply == null ? DistrictDialogueContext(person, remote) : null;
@@ -251,6 +238,30 @@ namespace PCShopSell.Game.UI
                 float cropHeight = Mathf.Min(1, cropWidth * aspect * (total - 14) / (bustWidth - 6));
                 raw.uvRect = new Rect((1 - cropWidth) * .5f, 1 - cropHeight, cropWidth, cropHeight);
             }
+        }
+
+        private static (RectTransform Body, RawImage Portrait, RectTransform Identity) BuildBottomDialogueFrame(
+            Window w, float bustWidth, float inset)
+        {
+            var frame = Ui.Rect(w.Content, "DialogueReadingPanel").Fill();
+            var bust = Ui.FlatPanel(frame, "DialogueBust", Ui.PanelBg2).rectTransform;
+            bust.Anchor(0, 0, 0, 1, 4, 4, -bustWidth + 4, 4);
+            var portrait = Ui.Rect(bust, "DialoguePortrait").Fill(3).gameObject.AddComponent<RawImage>();
+            Ui.Panel(frame, "BustDivider", Ui.Edge).rectTransform.Anchor(0, 0, 0, 1, bustWidth, 14, -bustWidth - 2, 14);
+            var body = Ui.Rect(frame, "DialogueBody").Anchor(0, 0, 1, 1, bustWidth + inset, 14, inset, 20);
+            var identity = Ui.Row(body, 42, 10);
+            identity.name = "DialogueIdentity";
+            identity.Anchor(0, 1, 1, 1, 0, -42, 0, 0);
+            identity.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            Ui.Panel(body, "DialogueDivider", Ui.Edge).rectTransform.Anchor(0, 1, 1, 1, 0, -46, 0, 44.5f);
+            return (body, portrait, identity);
+        }
+
+        private static Text BottomDialogueName(Transform identity, string name, float maxWidth = 250)
+        {
+            var label = Ui.Label(identity, name, 32);
+            label.fontStyle = FontStyle.Bold;
+            return Ui.Size(label, Mathf.Min(maxWidth, label.preferredWidth + 4), 42, 0);
         }
 
         private const float DialoguePageBarHeight = 38;

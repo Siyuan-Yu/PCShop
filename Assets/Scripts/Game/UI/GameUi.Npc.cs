@@ -68,14 +68,16 @@ namespace PCShopSell.Game.UI
             fitter.aspectRatio = (float)image.texture.width / image.texture.height;
         }
 
-        private static void CropPortraitToSquare(RawImage image)
+        private static void CropPortraitToSquare(RawImage image) => CropPortrait(image, 1f);
+
+        private static void CropPortrait(RawImage image, float frameAspect)
         {
             if (image.texture == null) return;
-            if (image.texture.width == image.texture.height) return;
+            if (image.texture.width == image.texture.height && frameAspect == 1f) return;
             var crop = new Rect(.12f, .48f, .76f, .5f);
             float aspect = (float)image.texture.width / image.texture.height;
-            float width = Mathf.Min(crop.width, crop.height / aspect);
-            float height = width * aspect;
+            float width = Mathf.Min(crop.width, crop.height * frameAspect / aspect);
+            float height = width * aspect / frameAspect;
             image.uvRect = new Rect(crop.center.x - width * .5f, crop.center.y - height * .5f, width, height);
         }
 

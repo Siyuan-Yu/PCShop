@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Game.Runtime;
@@ -186,6 +187,8 @@ namespace PCShopSell.Game.UI
         {
             private readonly List<(Transform Target, float Delay, float Duration, Action<float> Apply)> _tracks =
                 new List<(Transform, float, float, Action<float>)>();
+            private bool _finishing;
+            public bool Pending => _tracks.Count != 0;
 
             public void Fade(Transform target, float delay, float duration = .20f, float initialOpacity = .34f)
             {
@@ -247,10 +250,42 @@ namespace PCShopSell.Game.UI
                 });
             }
 
-            public void Shake(RectTransform target, float delay, float amplitude = 3)
+            public void Shake(RectTransform target, float delay, float amplitude = 3, float duration = .22f)
             {
                 var at = target.anchoredPosition;
-                Add(target, delay, .22f, p => target.anchoredPosition = at + new Vector2(Mathf.Sin(p * 6 * Mathf.PI) * (1 - p) * amplitude, 0));
+                Add(target, delay, duration, p => target.anchoredPosition = at + new Vector2(Mathf.Sin(p * 6 * Mathf.PI) * (1 - p) * amplitude, 0));
+            }
+
+            public void Bounce(RectTransform target, float delay, int beats, Vector2 distance, float duration)
+            {
+                var at = target.anchoredPosition;
+                Add(target, delay, duration, p =>
+                {
+                    float beat = Mathf.Sin(p * beats * Mathf.PI);
+                    float impulse = distance.y == 0 ? beat : Mathf.Abs(beat);
+                    target.anchoredPosition = at + distance * (impulse * (1 - p));
+                });
+            }
+
+            public void TypeLine(Text label, string text, float delay, float duration)
+            {
+                var elements = System.Globalization.StringInfo.ParseCombiningCharacters(text);
+                Add(label.transform, delay, duration, progress =>
+                {
+                    int count = Mathf.Min(elements.Length, Mathf.FloorToInt(progress * elements.Length));
+                    label.text = count == elements.Length ? text : text.Substring(0, elements[count]);
+                }, linear: true);
+            }
+
+            public void At(Transform target, float delay, Action action, bool onSkip = true)
+            {
+                bool applied = false;
+                Add(target, delay, .03f, progress =>
+                {
+                    if (applied || progress <= 0) return;
+                    applied = true;
+                    if (!_finishing || onSkip) action();
+                });
             }
 
             public void Lerp(Image target, Color to, float delay = 0, float duration = .25f)
@@ -261,24 +296,31 @@ namespace PCShopSell.Game.UI
 
             public void FinishAll()
             {
-                foreach (var track in _tracks)
-                    if (track.Target != null) track.Apply(1);
-                _tracks.Clear();
+                _finishing = true;
+                try
+                {
+                    foreach (var track in _tracks.OrderBy(track => track.Delay))
+                        if (track.Target != null) track.Apply(1);
+                }
+                finally { _tracks.Clear(); _finishing = false; }
             }
 
-            public void Add(Transform target, float delay, float duration, Action<float> apply)
+            public void Add(Transform target, float delay, float duration, Action<float> apply, bool linear = false)
             {
                 apply(0f);
-                _tracks.Add((target, delay, duration, apply));
+                _tracks.Add((target, delay, duration, linear ? apply : progress => apply(EaseOut(progress))));
             }
 
             public IEnumerator Play()
             {
+                var ordered = _tracks.OrderBy(track => track.Delay).ToArray();
+                _tracks.Clear();
+                _tracks.AddRange(ordered);
                 float start = Time.unscaledTime;
                 while (_tracks.Count > 0)
                 {
                     float elapsed = Time.unscaledTime - start;
-                    for (int i = _tracks.Count - 1; i >= 0; i--)
+                    for (int i = 0; i < _tracks.Count;)
                     {
                         var track = _tracks[i];
                         if (track.Target == null)
@@ -286,10 +328,12 @@ namespace PCShopSell.Game.UI
                             _tracks.RemoveAt(i);
                             continue;
                         }
-                        if (elapsed < track.Delay) continue;
+                        if (elapsed < track.Delay) break;
                         float progress = Mathf.Clamp01((elapsed - track.Delay) / track.Duration);
-                        track.Apply(EaseOut(progress));
+                        track.Apply(progress);
+                        if (i >= _tracks.Count || _tracks[i].Apply != track.Apply) continue;
                         if (progress >= 1f) _tracks.RemoveAt(i);
+                        else i++;
                     }
                     if (_tracks.Count > 0) yield return null;
                 }
