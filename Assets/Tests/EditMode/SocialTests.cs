@@ -76,15 +76,15 @@ namespace PCShopSell.Tests
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             bool HasInviter(string eventId) => (bool)contactCheck.Invoke(s, new object[] { eventId });
             Assert.IsTrue(HasInviter("friend_meal"));
-            const string hostId = "resident_dongyu";
-            Assert.IsFalse(HasInviter("act_court_dongyu"));
+            const string hostId = "life_golfer";
+            Assert.IsFalse(HasInviter("act_golf_golfer"));
             s.Flags.Add("heard:" + hostId);
-            Assert.IsFalse(HasInviter("act_court_dongyu"));
+            Assert.IsFalse(HasInviter("act_golf_golfer"));
             var host = s.CityPersonState(hostId);
             host.Route = null;
             host.LocationPlaceId = s.CurrentPlace.Id;
             Assert.IsNotEmpty(s.CasualConversation(hostId));
-            Assert.IsTrue(HasInviter("act_court_dongyu"));
+            Assert.IsTrue(HasInviter("act_golf_golfer"));
             Assert.That(s.CityInviteBlocker(hostId), Does.Contain("熟悉度 10"));
         }
 

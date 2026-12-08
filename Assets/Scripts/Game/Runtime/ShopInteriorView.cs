@@ -754,6 +754,7 @@ namespace PCShopSell.Game.Runtime
             _root.gameObject.SetActive(on);
             if (!on && _wasOn)
             {
+                ResetMaintenance();
                 ClearUsedSellerFigures();
                 ClearSpecialBusinessVisuals();
             }
@@ -1443,6 +1444,7 @@ namespace PCShopSell.Game.Runtime
             {
                 CancelCityDoorWalk();
                 CancelCheckoutWalk();
+                ResetMaintenance();
             }
             if (_fxVersion != _decor.Version) RebuildFixtures();
             if (_counterFixture != null)

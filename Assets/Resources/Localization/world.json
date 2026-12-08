@@ -13488,14 +13488,14 @@
     },
     {
       "key": "league.missing.role.basketball",
-      "zh": "桥东篮球教练",
-      "en": "Eastbridge basketball coach",
-      "ja": "橋東のバスケットボールコーチ",
-      "ko": "다리 동쪽 농구 코치",
-      "es": "Entrenador de baloncesto de Puente Este",
-      "ptBR": "Treinador de basquete da Ponte Leste",
-      "fr": "Entraîneur de basket à Pont-Est",
-      "zhTW": "橋東籃球教練"
+      "zh": "桥东足球教练",
+      "en": "Qiaodong football coach",
+      "ja": "橋東のサッカーコーチ",
+      "ko": "차오둥 축구 코치",
+      "es": "Entrenador de fútbol de Qiaodong",
+      "ptBR": "Treinador de futebol de Qiaodong",
+      "fr": "Entraîneur de football de Qiaodong",
+      "zhTW": "橋東足球教練"
     },
     {
       "key": "league.missing.role.florist",

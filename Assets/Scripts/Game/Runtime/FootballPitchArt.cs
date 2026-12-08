@@ -7,29 +7,31 @@ namespace PCShopSell.Game.Runtime
         private const float FootballGoalHalfWidth = 2.72f, FootballGoalHeight = 1.95f, FootballBallRadius = .16f;
         private const float NetDepth = .85f;
 
-        internal static void BuildGoals(Transform root, float halfLength, float goalHalfWidth)
+        internal static void BuildGoals(Transform root, float halfLength, float goalHalfWidth, float heightScale = 1)
         {
             foreach (int side in new[] { -1, 1 })
             {
                 var goal = Child(root, "Goal");
                 goal.localPosition = new Vector3(side * halfLength, .075f, 0);
                 goal.localRotation = Quaternion.Euler(0, side * 90, 0);
-                goal.localScale = new Vector3(goalHalfWidth / FootballGoalHalfWidth, 1, 1);
+                goal.localScale = new Vector3(goalHalfWidth / FootballGoalHalfWidth, heightScale, 1);
                 BuildGoal(goal, Child(goal, "GoalNet"));
             }
         }
 
-        internal static void BuildCommunityPitch(Transform root, float width, float depth)
+        internal static void BuildCommunityPitch(Transform root, float width, float depth, bool fiveAside = false)
         {
             var field = Child(root, "CommunityFootballPitch");
             field.localPosition = new Vector3(0, .09f, depth / 2);
-            field.localRotation = Quaternion.Euler(0, -90, 0);
-            float scale = Mathf.Min(1, (depth - 3.5f) / (2 * FiveAsideMatch.DuelHalfLength),
-                (width - 2) / (2 * FiveAsideMatch.DuelHalfWidth));
-            float halfLength = FiveAsideMatch.DuelHalfLength * scale;
-            float halfWidth = FiveAsideMatch.DuelHalfWidth * scale;
-            BuildSurface(field, halfLength, halfWidth);
-            BuildGoals(field, halfLength, FiveAsideMatch.DuelGoalHalfWidth);
+            field.localRotation = Quaternion.Euler(0, fiveAside ? 0 : -90, 0);
+            float halfLength = fiveAside ? FiveAsideMatch.HalfLength : FiveAsideMatch.DuelHalfLength;
+            float halfWidth = fiveAside ? FiveAsideMatch.HalfWidth : FiveAsideMatch.DuelHalfWidth;
+            float scale = fiveAside
+                ? Mathf.Min(1, (width - 3.5f) / (2 * halfLength), (depth - 2.5f) / (2 * halfWidth))
+                : Mathf.Min(1, (depth - 3.5f) / (2 * halfLength), (width - 2) / (2 * halfWidth));
+            BuildSurface(field, halfLength * scale, halfWidth * scale);
+            BuildGoals(field, halfLength * scale, fiveAside ? FiveAsideMatch.GoalHalfWidth * .68f : FiveAsideMatch.DuelGoalHalfWidth,
+                fiveAside ? .82f : 1);
             BuildBall(field).localPosition = Vector3.up * .22f;
         }
 

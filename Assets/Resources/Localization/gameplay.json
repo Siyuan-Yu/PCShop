@@ -1,6 +1,226 @@
 {
   "entries": [
     {
+      "key": "football.restart.center",
+      "zh": "中圈开球",
+      "en": "Kick-off",
+      "ja": "キックオフ",
+      "ko": "킥오프",
+      "es": "Saque de centro",
+      "ptBR": "Saída de bola",
+      "fr": "Coup d’envoi",
+      "zhTW": "中圈開球"
+    },
+    {
+      "key": "football.restart.first_half",
+      "zh": "上半场开球",
+      "en": "First-half kick-off",
+      "ja": "前半キックオフ",
+      "ko": "전반전 킥오프",
+      "es": "Saque inicial de la primera parte",
+      "ptBR": "Saída do primeiro tempo",
+      "fr": "Coup d’envoi de la première mi-temps",
+      "zhTW": "上半場開球"
+    },
+    {
+      "key": "football.restart.second_half",
+      "zh": "换边后开球",
+      "en": "Second-half kick-off",
+      "ja": "後半キックオフ",
+      "ko": "후반전 킥오프",
+      "es": "Saque inicial de la segunda parte",
+      "ptBR": "Saída do segundo tempo",
+      "fr": "Coup d’envoi de la seconde mi-temps",
+      "zhTW": "換邊後開球"
+    },
+    {
+      "key": "football.restart.foul",
+      "zh": "铲球犯规 · 任意球",
+      "en": "Sliding foul · Free kick",
+      "ja": "スライディングの反則 · フリーキック",
+      "ko": "슬라이딩 반칙 · 프리킥",
+      "es": "Falta en la entrada · Tiro libre",
+      "ptBR": "Falta de carrinho · Tiro livre",
+      "fr": "Faute sur tacle · Coup franc",
+      "zhTW": "鏟球犯規 · 任意球"
+    },
+    {
+      "key": "football.restart.corner",
+      "zh": "角球",
+      "en": "Corner",
+      "ja": "コーナーキック",
+      "ko": "코너킥",
+      "es": "Córner",
+      "ptBR": "Escanteio",
+      "fr": "Corner",
+      "zhTW": "角球"
+    },
+    {
+      "key": "football.restart.clearance",
+      "zh": "球门球",
+      "en": "Goal clearance",
+      "ja": "ゴールクリアランス",
+      "ko": "골 클리어런스",
+      "es": "Saque de meta",
+      "ptBR": "Tiro de meta",
+      "fr": "Sortie de but",
+      "zhTW": "球門球"
+    },
+    {
+      "key": "football.restart.kick_in",
+      "zh": "边线开球",
+      "en": "Kick-in",
+      "ja": "キックイン",
+      "ko": "킥인",
+      "es": "Saque de banda",
+      "ptBR": "Tiro lateral",
+      "fr": "Rentrée de touche",
+      "zhTW": "邊線開球"
+    },
+    {
+      "key": "football.keeper.catch",
+      "zh": "门将用手接球",
+      "en": "Goalkeeper catches the ball",
+      "ja": "GKがボールをキャッチ",
+      "ko": "골키퍼가 공을 잡았습니다",
+      "es": "El portero atrapa el balón",
+      "ptBR": "O goleiro segura a bola",
+      "fr": "Le gardien capte le ballon",
+      "zhTW": "守門員用手接球"
+    },
+    {
+      "key": "football.controls.opponent_restart",
+      "zh": "对方发球",
+      "en": "Opponents to restart",
+      "ja": "相手ボールで再開",
+      "ko": "상대 팀의 재개",
+      "es": "Saca el rival",
+      "ptBR": "Saída do adversário",
+      "fr": "Reprise pour l’adversaire",
+      "zhTW": "對方發球"
+    },
+    {
+      "key": "football.controls.wait_restart",
+      "zh": "等待开球",
+      "en": "Waiting for the restart",
+      "ja": "プレー再開待ち",
+      "ko": "경기 재개 대기",
+      "es": "Esperando la reanudación",
+      "ptBR": "Aguardando o reinício",
+      "fr": "En attente de la reprise",
+      "zhTW": "等待開球"
+    },
+    {
+      "key": "football.controls.switch_layout",
+      "zh": "F2 切换键位",
+      "en": "F2 Switch controls",
+      "ja": "F2 キー配置切替",
+      "ko": "F2 키 배치 전환",
+      "es": "F2 Cambiar controles",
+      "ptBR": "F2 Alterar controles",
+      "fr": "F2 Changer les touches",
+      "zhTW": "F2 切換鍵位"
+    },
+    {
+      "key": "football.controls.keeper_throw",
+      "zh": "{0} 短抛 · {1} 抛向前方 · {2} 长抛",
+      "en": "{0} Short throw · {1} Lead throw · {2} Long throw",
+      "ja": "{0} 短く投げる · {1} 前方に投げる · {2} 長く投げる",
+      "ko": "{0} 짧게 던지기 · {1} 앞 공간에 던지기 · {2} 길게 던지기",
+      "es": "{0} Envío corto · {1} Envío al espacio · {2} Envío largo",
+      "ptBR": "{0} Lançar curto · {1} Lançar no espaço · {2} Lançar longo",
+      "fr": "{0} Relance courte · {1} Relance en profondeur · {2} Relance longue",
+      "zhTW": "{0} 短拋 · {1} 拋向前方 · {2} 長拋"
+    },
+    {
+      "key": "football.controls.shoot_key",
+      "zh": "按住 {0} 蓄力，松开射门",
+      "en": "Hold {0} to charge, release to shoot",
+      "ja": "{0} 長押しで威力調整、離してシュート",
+      "ko": "{0} 길게 눌러 충전, 떼면 슛",
+      "es": "Mantén {0} para cargar y suelta para tirar",
+      "ptBR": "Segure {0} para carregar e solte para chutar",
+      "fr": "Maintenir {0} pour doser, relâcher pour tirer",
+      "zhTW": "按住 {0} 蓄力，放開射門"
+    },
+    {
+      "key": "football.controls.kickoff",
+      "zh": "{0} 短传开球",
+      "en": "{0} Kick off with a short pass",
+      "ja": "{0} ショートパスでキックオフ",
+      "ko": "{0} 짧은 패스로 킥오프",
+      "es": "{0} Saque con pase corto",
+      "ptBR": "{0} Saída com passe curto",
+      "fr": "{0} Coup d’envoi en passe courte",
+      "zhTW": "{0} 短傳開球"
+    },
+    {
+      "key": "football.controls.kick_in",
+      "zh": "{0} 短传 · {1} 直塞 · {2} 长传",
+      "en": "{0} Short pass · {1} Through ball · {2} Lob pass",
+      "ja": "{0} ショートパス · {1} スルーパス · {2} ロブパス",
+      "ko": "{0} 짧은 패스 · {1} 스루 패스 · {2} 로빙 패스",
+      "es": "{0} Pase corto · {1} Pase al hueco · {2} Pase elevado",
+      "ptBR": "{0} Passe curto · {1} Passe em profundidade · {2} Passe alto",
+      "fr": "{0} Passe courte · {1} Passe en profondeur · {2} Passe lobée",
+      "zhTW": "{0} 短傳 · {1} 直塞 · {2} 長傳"
+    },
+    {
+      "key": "football.controls.attack_keys",
+      "zh": "{0} 射门 · {1} 短传 · {2} 直塞 · {3} 长传",
+      "en": "{0} Shoot · {1} Short pass · {2} Through ball · {3} Lob pass",
+      "ja": "{0} シュート · {1} ショートパス · {2} スルーパス · {3} ロブパス",
+      "ko": "{0} 슛 · {1} 짧은 패스 · {2} 스루 패스 · {3} 로빙 패스",
+      "es": "{0} Tiro · {1} Pase corto · {2} Pase al hueco · {3} Pase elevado",
+      "ptBR": "{0} Chute · {1} Passe curto · {2} Passe em profundidade · {3} Passe alto",
+      "fr": "{0} Tir · {1} Passe courte · {2} Passe en profondeur · {3} Passe lobée",
+      "zhTW": "{0} 射門 · {1} 短傳 · {2} 直塞 · {3} 長傳"
+    },
+    {
+      "key": "football.controls.defense_duel_keys",
+      "zh": "{0} 抢断 · {1} 铲球 · 按住 {2} 跟防",
+      "en": "{0} Tackle · {1} Slide · Hold {2} to jockey",
+      "ja": "{0} タックル · {1} スライディング · {2} 長押しでマーク",
+      "ko": "{0} 태클 · {1} 슬라이딩 · {2} 길게 눌러 견제",
+      "es": "{0} Entrada · {1} Barrida · Mantén {2} para contener",
+      "ptBR": "{0} Desarme · {1} Carrinho · Segure {2} para conter",
+      "fr": "{0} Tacle debout · {1} Tacle glissé · Maintenir {2} pour contenir",
+      "zhTW": "{0} 搶斷 · {1} 鏟球 · 按住 {2} 跟防"
+    },
+    {
+      "key": "football.controls.defense_keys",
+      "zh": "{0} 抢断 · {1} 铲球 · 按住 {2} 协防",
+      "en": "{0} Tackle · {1} Slide · Hold {2} for support",
+      "ja": "{0} タックル · {1} スライディング · {2} 長押しで味方プレス",
+      "ko": "{0} 태클 · {1} 슬라이딩 · {2} 길게 눌러 협력 수비",
+      "es": "{0} Entrada · {1} Barrida · Mantén {2} para pedir apoyo",
+      "ptBR": "{0} Desarme · {1} Carrinho · Segure {2} para pedir ajuda",
+      "fr": "{0} Tacle debout · {1} Tacle glissé · Maintenir {2} pour appeler un coéquipier",
+      "zhTW": "{0} 搶斷 · {1} 鏟球 · 按住 {2} 協防"
+    },
+    {
+      "key": "football.controls.restart_aim",
+      "zh": "方向键瞄准，松开动作键发球",
+      "en": "Aim with the arrows, release the action key to restart",
+      "ja": "矢印キーで狙い、操作キーを離して再開",
+      "ko": "방향키로 조준하고 동작 키를 떼서 재개",
+      "es": "Apunta con las flechas y suelta la tecla de acción para sacar",
+      "ptBR": "Mire com as setas e solte a tecla de ação para reiniciar",
+      "fr": "Viser avec les flèches, relâcher la touche d’action pour reprendre",
+      "zhTW": "方向鍵瞄準，放開動作鍵發球"
+    },
+    {
+      "key": "football.player_number",
+      "zh": "{0} 号球员",
+      "en": "Player #{0}",
+      "ja": "選手 {0} 番",
+      "ko": "{0}번 선수",
+      "es": "Jugador n.º {0}",
+      "ptBR": "Jogador nº {0}",
+      "fr": "Joueur n° {0}",
+      "zhTW": "{0} 號球員"
+    },
+    {
       "key": "football.controls.move",
       "zh": "方向键 移动 · E 冲刺",
       "en": "Arrows Move · E Sprint",
@@ -3082,14 +3302,14 @@
     },
     {
       "key": "map.field",
-      "zh": "篮球 / 五人制足球",
-      "en": "Basketball / Five-a-side",
-      "ja": "バスケットボール／5人制サッカー",
-      "ko": "농구 / 풋살",
-      "es": "Baloncesto / Fútbol 5",
-      "ptBR": "Basquete / Futebol de cinco",
-      "fr": "Basket / Foot à cinq",
-      "zhTW": "籃球／五人制足球"
+      "zh": "五人制足球",
+      "en": "Five-a-side football",
+      "ja": "5人制サッカー",
+      "ko": "5인제 축구",
+      "es": "Fútbol 5",
+      "ptBR": "Futebol de cinco",
+      "fr": "Football à cinq",
+      "zhTW": "五人制足球"
     },
     {
       "key": "quest.action.cook",
@@ -9250,6 +9470,50 @@
       "ptBR": "Tenha pelo menos 20% das ações de quatro empresas listadas da cidade ao mesmo tempo.",
       "fr": "Détenir au moins 20 % des actions de quatre sociétés cotées de la ville simultanément.",
       "zhTW": "同時持有 4 家城市上市公司 20% 以上的股份。"
+    },
+    {
+      "key": "football.community.title",
+      "zh": "街坊五人制足球赛",
+      "en": "Neighborhood five-a-side match",
+      "ja": "町内5人制サッカー大会",
+      "ko": "동네 5인제 축구 경기",
+      "es": "Partido vecinal de fútbol 5",
+      "ptBR": "Partida de futebol de cinco do bairro",
+      "fr": "Match de football à cinq du quartier",
+      "zhTW": "街坊五人制足球賽"
+    },
+    {
+      "key": "football.community.description",
+      "zh": "到桥东运动场踢一场五人制足球。",
+      "en": "Play a five-a-side match at Qiaodong Sports Ground.",
+      "ja": "橋東運動場で5人制サッカーの試合に出る。",
+      "ko": "차오둥 운동장에서 5인제 축구 경기에 참가하세요.",
+      "es": "Juega un partido de fútbol 5 en el campo de Qiaodong.",
+      "ptBR": "Jogue futebol de cinco no Campo Esportivo de Qiaodong.",
+      "fr": "Jouez un match de football à cinq au terrain de Qiaodong.",
+      "zhTW": "到橋東運動場踢一場五人制足球。"
+    },
+    {
+      "key": "football.community.score",
+      "zh": "五人制足球比分 {0} : {1}",
+      "en": "Five-a-side score {0} : {1}",
+      "ja": "5人制サッカー {0} 対 {1}",
+      "ko": "5인제 축구 점수 {0} : {1}",
+      "es": "Marcador de fútbol 5 {0} : {1}",
+      "ptBR": "Placar do futebol de cinco {0} : {1}",
+      "fr": "Score du football à cinq {0} : {1}",
+      "zhTW": "五人制足球比分 {0} : {1}"
+    },
+    {
+      "key": "football.retired.booking",
+      "zh": "桥东运动场改为五人制足球，本次投篮预约已取消。",
+      "en": "This shooting practice reservation was canceled. Qiaodong Sports Ground now hosts five-a-side football.",
+      "ja": "橋東運動場は5人制サッカー専用となり、シュート練習の予約を取り消しました。",
+      "ko": "차오둥 운동장이 5인제 축구장으로 바뀌어 슛 연습 예약이 취소되었습니다.",
+      "es": "La reserva de tiros a canasta se canceló. El campo de Qiaodong ahora se dedica al fútbol 5.",
+      "ptBR": "A reserva de arremessos foi cancelada. O Campo de Qiaodong agora recebe futebol de cinco.",
+      "fr": "La réservation de tirs au panier a été annulée. Le terrain de Qiaodong accueille désormais le football à cinq.",
+      "zhTW": "橋東運動場改為五人制足球，本次投籃預約已取消。"
     }
   ]
 }

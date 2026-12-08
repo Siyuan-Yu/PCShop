@@ -133,9 +133,7 @@ namespace PCShopSell.Game.UI
                     : booking != null ? new[] { session.CityActivityService(booking) } : CityLifeCatalog.SportPasses(place.Id);
                 if (all.Length == 0) return;
                 var tabs = Ui.Row(w.Content, 48, 8);
-                Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null || football ? all[0].Name : place.Business == "venue_golf" ? "发球席" : "自由投篮", 26), 0, 46, 1);
-                if (!ring && booking == null && place.Id == CityLifeCatalog.FiveAsideVenueId)
-                    Ui.Size(Ui.Button(tabs, "五人制足球", () => OpenFiveAsideRegistration(place), 19, Ui.ButtonHot, session.FootballUnlocked), 158, 44).name = "CommunityFiveAside";
+                Ui.Size(Ui.Label(tabs, ring ? "投圈摊" : booking != null || football ? all[0].Name : "发球席", 26), 0, 46, 1);
                 if (!ring)
                     Ui.Size(Ui.Button(tabs, "在场人物", () => { showPeople = true; w.Rebuild(); }, 17), 118, 44);
                 var options = all;
@@ -143,8 +141,7 @@ namespace PCShopSell.Game.UI
                 var definition = options[selected];
                 int choice = ring ? booking?.ServiceConfirmed == true ? booking.ServiceChoice : ringChoice : 0;
                 bool duel = definition.Id == CityLifeCatalog.FootballPenaltyId;
-                string unit = place.Business == "venue_golf" ? "杆" : "次";
-                string verb = ring ? "投圈" : duel ? "比赛" : unit == "杆" ? "练习" : "投篮";
+                string verb = ring ? "投圈" : duel ? "比赛" : "练习";
                 if (ring)
                 {
                     Line(w.Content, GameText.Format("选择每人圈数 · {0} 分钟", booking?.Duration ?? definition.Minutes), 21);
@@ -171,7 +168,7 @@ namespace PCShopSell.Game.UI
                             i == selected ? Ui.SelectionSurface : Ui.FlatWell);
                         Ui.Size(row, -1, 56).name = "SportPass_" + option.Id;
                         var card = row.transform;
-                        Ui.Label(card, duel ? $"{CityLifeCatalog.FootballDuelSeconds} 秒" : CityLifeCatalog.ManualPlayAttempts(minutes) + " " + unit, 22)
+                        Ui.Label(card, duel ? $"{CityLifeCatalog.FootballDuelSeconds} 秒" : CityLifeCatalog.ManualPlayAttempts(minutes) + " 杆", 22)
                             .rectTransform.Anchor(.035f, 0, .23f, 1);
                         Ui.Label(card, (duel ? "踢满计时 " : "用完计时 ") + duration, 17, color: Ui.Dim).rectTransform.Anchor(.25f, 0, .70f, 1);
                         Ui.Label(card, fare, 21, TextAnchor.MiddleRight).rectTransform.Anchor(.70f, 0, .97f, 1);

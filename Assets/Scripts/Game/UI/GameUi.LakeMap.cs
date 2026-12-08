@@ -327,7 +327,7 @@ namespace PCShopSell.Game.UI
                 _details.text = _selected == null ? GameText.Translate("选择一个地点") : "<b>" + _ui.LocalizedPlaceTitle(_selected)
                     + "</b>　" + (_selected.Id switch {
                         CityLifeCatalog.PenaltyVenueId => GameText.Translate("一对一足球") + "　",
-                        CityLifeCatalog.FiveAsideVenueId => GameText.Translate("篮球 / 五人制足球") + "　",
+                        CityLifeCatalog.FiveAsideVenueId => GameText.Translate("五人制足球") + "　",
                         _ => ""
                     }) + (GameText.Translate(blocked) ?? (GameText.Format("{0} · 约 {1} 分钟", GameText.Translate(Session.CurrentVehicle.Name), minutes)
                     + (fare.IsPositive ? " · " + fare : "")));

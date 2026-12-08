@@ -342,7 +342,6 @@ namespace PCShopSell.Game.UI
             if (id == "football" || definition.Id == CityLifeCatalog.FootballPenaltyId) return VenueActivityIcon.Football;
             if (id == GameSession.ParkRowingActivityId) return VenueActivityIcon.Rowboat;
             if (definition.VenueId == GameSession.FishingVenueId) return VenueActivityIcon.Fishing;
-            if (id == "court" || business == "venue_court") return VenueActivityIcon.Basketball;
             if (id == "golf" || business == "venue_golf") return VenueActivityIcon.Golf;
             return business == "venue_ktv" ? VenueActivityIcon.Microphone : VenueActivityIcon.Ticket;
         }

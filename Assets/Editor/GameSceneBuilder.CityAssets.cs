@@ -84,7 +84,7 @@ namespace PCShopSell.EditorTools
             // Set a safe daytime starting point, then exercise actual configured street routes without teleporting to venues.
             s.Clock.Restore(new GameDate(9), 10 * 60); s.Time.SetSpeed(8);
             CitySmokeTravelToVenue("life_restaurant", "city_restaurant_scene", "ServingDish");
-            CitySmokeTravelToVenue("life_court", "city_court_scene", "Basketball");
+            CitySmokeTravelToVenue("life_court", "city_court_scene", "Football");
             Check(!s.IsGameOver, "真实路线参观后会话仍可继续");
             Log("city assets and venue smoke complete");
         }

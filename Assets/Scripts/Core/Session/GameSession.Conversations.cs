@@ -172,7 +172,7 @@ namespace PCShopSell.Core.Session
             switch (interest)
             {
                 case "dinner": interest = "美食"; break;
-                case "court": interest = "篮球"; break;
+                case "football": interest = "足球"; break;
                 case "ktv": interest = "唱歌"; break;
                 case "fishing": interest = "钓鱼"; break;
                 case "market": interest = "逛市场"; break;

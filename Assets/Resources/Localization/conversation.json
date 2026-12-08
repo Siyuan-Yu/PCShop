@@ -11860,14 +11860,14 @@
     },
     {
       "key": "moment.life_coach.friend.b.reply",
-      "zh": "行。响一点也没关系，场上刚好在拍球。",
-      "en": "Go for it. Nobody’ll hear it over the balls bouncing out there.",
-      "ja": "どうぞ。コートでボールついてるし、ちょっと音がしても聞こえないよ。",
-      "ko": "좋아. 지금 코트에서 공 튀기는 중이라 씹는 소리쯤은 묻혀.",
-      "es": "Adelante. Con el bote de los balones en la pista, nadie te va a oír.",
-      "ptBR": "Manda ver. Com as bolas batendo na quadra, ninguém vai ouvir.",
-      "fr": "Vas-y. Avec les ballons qui rebondissent sur le terrain, personne n’entendra.",
-      "zhTW": "好啊。大聲一點也沒差，場上正好有人在拍球。"
+      "zh": "行。响一点也没关系，旁边正有人在踢球。",
+      "en": "Sure. Nobody will mind the crunch with a football match going on nearby.",
+      "ja": "いいよ。隣でサッカーしてるから、少しくらい音がしても平気だ。",
+      "ko": "좋아. 옆에서 축구 중이니까 바삭거리는 소리쯤은 괜찮아.",
+      "es": "Vale. Con el partido de fútbol al lado, nadie va a oír el crujido.",
+      "ptBR": "Tudo bem. Com o jogo de futebol ali do lado, ninguém vai ouvir a crocância.",
+      "fr": "D’accord. Avec le match de foot à côté, personne n’entendra le craquement.",
+      "zhTW": "行。響一點也沒關係，旁邊正有人在踢球。"
     },
     {
       "key": "moment.life_coach.friend.b.recall",
@@ -16997,14 +16997,14 @@
     },
     {
       "key": "partner.date.life_coach.1.a.reply",
-      "zh": "分一半，别特意挑边给我。你吃了早饭再来投篮，我能少劝你两回。",
-      "en": "Right down the middle. Don’t save the crust for me. If you eat breakfast before you play, that’s two fewer lectures from me.",
-      "ja": "半分でいいよ。端っこをわざわざくれなくていい。ちゃんと朝ごはん食べて投げに来るなら、小言が二つ減るし。",
-      "ko": "반만 나눠. 나 준다고 끝 고르지 말고. 아침 먹고 슛하러 오면 내가 잔소리 두 번은 덜 하지.",
-      "es": "Por la mitad, no me reserves la corteza. Si desayunas antes de venir a tirar, me ahorro un par de sermones.",
-      "ptBR": "Parte no meio, sem separar a casquinha pra mim. Se você toma café antes de vir arremessar, eu dou umas duas broncas a menos.",
-      "fr": "Coupe juste en deux, ne me réserve pas la croûte. Si tu manges avant de venir tirer, ça me fait deux sermons de moins.",
-      "zhTW": "分一半就好，別特地挑邊給我。你吃了早餐再來投籃，我就能少唸你兩次。"
+      "zh": "分一半，别特意挑边给我。你吃了早饭再来踢球，我能少劝你两回。",
+      "en": "Break it in half. Don't save me the crust. If you eat before coming to play football, I can nag you a little less.",
+      "ja": "半分にしよう。耳をわざわざ残さなくていいよ。朝ごはんを食べてからサッカーに来れば、こっちも口うるさく言わなくて済む。",
+      "ko": "반으로 나눠. 일부러 가장자리 골라 줄 필요 없어. 축구하러 오기 전에 아침을 먹으면 내가 잔소리를 덜 해도 되잖아.",
+      "es": "Pártelo por la mitad. No me guardes la corteza. Si desayunas antes de venir a jugar al fútbol, podré insistir un poco menos.",
+      "ptBR": "Divide ao meio. Não precisa guardar a casca para mim. Se tomar café antes de vir jogar futebol, eu posso pegar um pouco menos no seu pé.",
+      "fr": "Coupe en deux. Ne me garde pas la croûte. Si tu déjeunes avant de venir jouer au foot, j’aurai moins besoin d’insister.",
+      "zhTW": "分一半，別特意挑邊給我。你吃了早飯再來踢球，我能少勸你兩回。"
     },
     {
       "key": "partner.date.life_coach.1.a.recall",
@@ -17063,25 +17063,25 @@
     },
     {
       "key": "partner.date.life_coach.2.opening",
-      "zh": "（郑禾把计分牌扣过去。）\n「刚才那个算你的。还有一个球，投完再说。」",
-      "en": "(Zheng He turns the scoreboard over.)\n“That last one was yours. One more shot and then we’ll talk.”",
-      "ja": "（鄭禾がスコアボードを伏せる。）\n「今のは君の点。もう一本ある。投げてから話そう。」",
-      "ko": "（정허가 점수판을 뒤집는다.）\n“방금 건 네 점수. 하나 더 남았어. 던지고 얘기하자.”",
-      "es": "(Zheng He pone el marcador boca abajo).\n«El último punto es tuyo. Queda un tiro. Luego hablamos».",
-      "ptBR": "(Zheng He vira o placar pra baixo.)\n«Aquela valeu pra você. Ainda tem um arremesso. Depois a gente conversa.»",
-      "fr": "(Zheng He retourne le tableau des scores.)\n« Le dernier point est pour toi. Encore un tir et après, on parle. »",
-      "zhTW": "（鄭禾把計分板翻過去。）\n「剛才那球算你的。還有一球，投完再說。」"
+      "zh": "（郑禾把计分牌扣过去。）\n「刚才那个算你的。还有一个球，踢完再说。」",
+      "en": "(Zheng He turns the scoreboard over.)\n“That one counts for you. One more shot, then we can talk.”",
+      "ja": "（鄭禾が得点板を伏せる。）\n「今のは君の得点。あと一本、蹴ってから話そう。」",
+      "ko": "(정허가 점수판을 뒤집는다.)\n“방금 건 네 점수야. 한 골만 더 차고 얘기하자.”",
+      "es": "(Zheng He da la vuelta al marcador.)\n«El de antes cuenta para ti. Un tiro más y hablamos».",
+      "ptBR": "(Zheng He vira o placar.)\n“Aquele valeu para você. Mais um chute, depois a gente conversa.”",
+      "fr": "(Zheng He retourne le tableau des scores.)\n« Le dernier compte pour toi. Encore un tir, puis on parle. »",
+      "zhTW": "（鄭禾把計分牌扣過去。）\n「剛才那個算你的。還有一個球，踢完再說。」"
     },
     {
       "key": "partner.date.life_coach.2.a",
-      "zh": "投完一起坐会儿",
-      "en": "Sit together after this shot",
-      "ja": "投げたら少し一緒に座る",
-      "ko": "던지고 나서 같이 앉기",
-      "es": "Sentarnos un rato después del tiro",
-      "ptBR": "Sentar junto um pouco depois do arremesso",
-      "fr": "S’asseoir ensemble après le tir",
-      "zhTW": "投完一起坐一下"
+      "zh": "踢完一起坐会儿",
+      "en": "Sit together after the game",
+      "ja": "蹴り終わったら一緒に座ろう",
+      "ko": "축구 끝나고 같이 좀 앉자",
+      "es": "Sentarnos después del partido",
+      "ptBR": "Sentar juntos depois do jogo",
+      "fr": "S’asseoir ensemble après le match",
+      "zhTW": "踢完一起坐會兒"
     },
     {
       "key": "partner.date.life_coach.2.a.reply",
@@ -17096,14 +17096,14 @@
     },
     {
       "key": "partner.date.life_coach.2.a.recall",
-      "zh": "散场我收拾东西，发现自己真没数你投进几个。我只记得你坐下来了。",
-      "en": "Packing up, I realized I really hadn’t counted how many shots you made. All I remember is you sat down with me.",
-      "ja": "片付けながら、本当に何本入ったか数えてなかったって気づいた。君が座ったのは覚えてるけど。",
-      "ko": "끝나고 정리하는데 진짜 네가 몇 골 넣었는지 안 셌더라. 네가 앉았던 것만 기억나.",
-      "es": "Al recoger me di cuenta de que no había contado ni una canasta. Solo me acuerdo de que te sentaste conmigo.",
-      "ptBR": "Na hora de guardar tudo, percebi que nem contei quantas cestas você fez. Só lembro de você sentando.",
-      "fr": "En rangeant, je me suis rendu compte que je n’avais pas compté tes paniers. Je me souviens juste du moment où tu t’es assis avec moi.",
-      "zhTW": "散場收東西時，我發現真沒數你投進幾球。我只記得你坐下來了。"
+      "zh": "散场我收拾东西，发现自己真没数你踢进几个。我只记得你坐下来了。",
+      "en": "When I packed up, I realized I never counted your goals. I just remembered you sitting down.",
+      "ja": "片付けながら、君が何点入れたか数えてなかったって気づいた。覚えてるのは、君が腰を下ろしたことだけ。",
+      "ko": "정리하다 보니 네가 몇 골을 넣었는지는 정말 안 셌더라. 네가 앉았던 것만 기억나.",
+      "es": "Al recoger, me di cuenta de que ni siquiera había contado tus goles. Solo recordaba que te habías sentado.",
+      "ptBR": "Quando arrumei as coisas, percebi que nem tinha contado seus gols. Só lembro que você se sentou.",
+      "fr": "En rangeant, j’ai réalisé que je n’avais même pas compté tes buts. Je me souviens juste que tu t’es assis.",
+      "zhTW": "散場我收拾東西，發現自己真沒數你踢進幾個。我只記得你坐下來了。"
     },
     {
       "key": "partner.date.life_coach.2.b",
@@ -17118,14 +17118,14 @@
     },
     {
       "key": "partner.date.life_coach.2.b.reply",
-      "zh": "最慢的？先站稳，脚别踩一条线。对，就到这一步，别又着急把手抬起来。",
-      "en": "The slowest? Plant your feet first, staggered. Right, stop there. Don’t rush to bring your hands up again.",
-      "ja": "一番ゆっくり？ まず足を安定させて。横一列にしない。そう、そこで止めて。まだ慌てて手を上げない。",
-      "ko": "가장 느린 거? 일단 발부터 잘 디뎌. 두 발 일자로 두지 말고. 그래, 거기까지. 또 급하게 손 들지 마.",
-      "es": "¿El más lento? Empieza por plantarte bien, con los pies un poco escalonados. Así, quédate ahí. No te adelantes a levantar las manos.",
-      "ptBR": "O mais lento? Primeiro firma os pés, um na frente do outro. Isso, só até aí. Sem pressa pra levantar as mãos de novo.",
-      "fr": "Le plus lent ? D’abord, pose bien les pieds, l’un un peu devant l’autre. Voilà, reste là. Ne te presse pas de lever les mains.",
-      "zhTW": "最慢的？先站穩，腳別踩在同一條線上。對，先到這一步，別又急著把手抬起來。"
+      "zh": "最慢的？先站稳，支撑脚放在球旁边。对，就到这一步，先别急着出脚。",
+      "en": "The slowest move? Get steady first and plant your supporting foot beside the ball. That's it. Don't rush the kick.",
+      "ja": "一番ゆっくりな動き？ まず姿勢を整えて、軸足をボールの横に置く。そう、そこで止まって。まだ蹴らなくていい。",
+      "ko": "가장 느린 동작? 먼저 균형을 잡고 디딤발을 공 옆에 둬. 맞아, 여기까지. 서둘러 차지 마.",
+      "es": "¿El movimiento más lento? Ponte firme y coloca el pie de apoyo junto al balón. Eso es. No te apresures a chutar.",
+      "ptBR": "O movimento mais lento? Firme o corpo e coloque o pé de apoio ao lado da bola. Isso. Não se apresse para chutar.",
+      "fr": "Le geste le plus lent ? Stabilise-toi et place ton pied d’appui à côté du ballon. Voilà. Prends ton temps avant de tirer.",
+      "zhTW": "最慢的？先站穩，支撐腳放在球旁邊。對，就到這一步，先別急著出腳。"
     },
     {
       "key": "partner.date.life_coach.2.b.recall",
@@ -20022,14 +20022,14 @@
     },
     {
       "key": "resident.dongyu.interest",
-      "zh": "修篮球网",
-      "en": "Mending basketball nets",
-      "ja": "バスケットゴールのネット直し",
-      "ko": "농구 골대 그물 수리",
-      "es": "Arreglar redes de canasta",
-      "ptBR": "Consertar redes de basquete",
-      "fr": "Réparer les filets de basket",
-      "zhTW": "修籃框的網子"
+      "zh": "修球门网",
+      "en": "Repairing goal nets",
+      "ja": "ゴールネットの修理",
+      "ko": "골대 그물 수리",
+      "es": "Reparar redes de portería",
+      "ptBR": "Consertar redes de gol",
+      "fr": "Réparer les filets de but",
+      "zhTW": "修球門網"
     },
     {
       "key": "resident.dongyu.goal",

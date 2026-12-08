@@ -19,13 +19,13 @@ namespace PCShopSell.Tests
                 var data = seed.CreateSave();
                 data.shopState = 1;
                 data.districtProgress = new DistrictProgress { UnlockedTier = 1 };
-                data.leasePlace = CityLifeCatalog.BasketballVenueId;
+                data.leasePlace = CityLifeCatalog.FiveAsideVenueId;
                 data.leaseRentCents = 100000;
                 data.leaseDepositCents = 200000;
                 var s = GameSession.Load(city, data);
                 s.EventsEnabled = false;
                 s.PlayerShop.Reputation = 100;
-                GameSessionTests.Teleport(s, CityLifeCatalog.BasketballVenueId);
+                GameSessionTests.Teleport(s, CityLifeCatalog.FiveAsideVenueId);
                 return s;
             }
         }
@@ -78,25 +78,22 @@ namespace PCShopSell.Tests
                     Assert.AreEqual(2,loaded.PlayerShop.Stock.GoodsCount("flower_rose"));
                     Assert.AreEqual(s.CurrentShop.Layout.Count,loaded.CurrentShop.Layout.Count);Assert.False(loaded.PlayerShop.TradingEnabled);
                     CollectionAssert.AreEqual(s.PlayerShop.DisplayPcs,loaded.PlayerShop.DisplayPcs,"原展示整机继续保留，不能因场馆迁移而自动拆除");
-                    Assert.NotNull(loaded.VenueOperation(CityLifeCatalog.BasketballVenueId));
+                    Assert.NotNull(loaded.VenueOperation(CityLifeCatalog.FiveAsideVenueId));
                 }
             }
         }
         [Test]
-        public void OwnerUsesRealActivityForFreeWithTimeAndEnergyCost()
+        public void OwnerPlaysFiveAsideForFreeAndSettlesTheTime()
         {
             using(var s=Make())
             {
-                Assert.True(s.SelectVenueService("court",0));
-                var activity=s.RunningCityActivity;Assert.NotNull(activity);
-                var cash=s.Ledger.Balance;var energy=s.Player.Energy;var time=s.Clock.Now;
-                s.Time.SetSpeed(8);
-                for(int i=0;i<30000&&activity.Active;i++)s.Tick(.05);
-                Assert.AreEqual(CityActivityPhase.Completed,activity.State,activity.EndReason);
-                Assert.AreEqual(0,activity.EntryCostCents);Assert.AreEqual(cash,s.Ledger.Balance);
-                Assert.Less(s.Player.Energy,energy);Assert.Greater(s.Clock.Now.TotalMinutes,time.TotalMinutes);
-                Assert.AreEqual(0,s.VenueOperation(CityLifeCatalog.BasketballVenueId).TotalRevenueCents);
-                StringAssert.Contains("支出 ¥0",activity.SettlementSummary);
+                var cash=s.Ledger.Balance;var time=s.Clock.Now;
+                Assert.True(s.BeginFiveAside());
+                s.EndFiveAside(30, goals: 2, conceded: 1, retired: false);
+                Assert.False(s.FiveAsideInProgress);
+                Assert.AreEqual(cash,s.Ledger.Balance);
+                Assert.AreEqual(time.TotalMinutes + 30,s.Clock.Now.TotalMinutes);
+                Assert.AreEqual(0,s.VenueOperation(CityLifeCatalog.FiveAsideVenueId).TotalRevenueCents);
             }
         }
         [Test]
@@ -116,7 +113,6 @@ namespace PCShopSell.Tests
                 var cash=s.Ledger.Balance;s.Clock.Advance(1);
                 Assert.AreEqual(cash+Money.FromCents(4500*people.Length),s.Ledger.Balance);
                 Assert.AreEqual(people.Length,state.Customers);Assert.AreEqual(4500*people.Length,state.TotalRevenueCents);
-                Assert.NotNull(s.VenueServiceBlocker("court",0));
                 using(var loaded=Reload(s))
                 {
                     loaded.Clock.Advance(1);var restored=loaded.VenueOperation(place.Id);

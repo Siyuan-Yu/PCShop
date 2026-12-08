@@ -16,6 +16,8 @@ namespace PCShopSell.Game.UI
         private string _fiveHomeName, _fiveAwayName;
         private Button _fiveResume, _fiveLeave, _fiveReturn;
         private readonly RectTransform[] _fiveDots = new RectTransform[11];
+        private Text[] _fivePlayerLabels;
+        private Rect[] _fiveLabelBounds;
         private readonly List<Canvas> _fiveHidden = new();
         private static readonly Color PitchInk = ArtDirection.Hex("263D36"), PitchGold = ArtDirection.Hex("FFD16B");
         private Color _fiveOpponentKit;
@@ -30,26 +32,44 @@ namespace PCShopSell.Game.UI
         {
             if (S.FootballAccessBlocker is string locked) { Toast(locked); return; }
             var frame = _ctrl.PhotographSportVenue(place,false);
-            OpenWindow("桥东五人制",680,550,w =>
+            var sponsor = new VenueSponsorView();
+            bool showPeople = false;
+            OpenWindow(place.Name,790,560,w =>
             {
                 SportBackdrop(w,frame);
-                DockSportPanel(w,680,550);
+                bool expanded = showPeople || sponsor.Page != VenueSponsorPage.Services;
+                DockSportPanel(w, expanded ? 1060 : 790, expanded ? 690 : 560, expanded);
+                BuildVenueSponsorHeader(w, place, sponsor);
+                if (BuildVenueSponsorPage(w, place, sponsor, w.Content)) return;
+                if (showPeople)
+                {
+                    BuildRosterFrame(w, place, 449, rosterWidth: 480);
+                    Ui.Size(Ui.Button(w.Content, GameText.Translate("返回"), () => { showPeople = false; w.Rebuild(); }), -1, 48);
+                    return;
+                }
+                bool here = S.CurrentPlace == place;
                 var season = S.Season(LeagueSport.Football, S.Clock.Today.Year);
                 var next = season.Next(S.Clock.Today.TotalDays);
                 Ui.Size(Ui.Button(w.Content, next != null && next.StartDay <= S.Clock.Today.TotalDays ? "本周联赛 · " + season.Names[next.Rival] : "五人制联赛 · 赛历与积分",
                     () => OpenLeague(LeagueSport.Football), 19, Ui.ButtonHot), -1, 38);
-                Line(w.Content,"桥东友谊赛",30);
+                var heading = Ui.Row(w.Content, 46, 8);
+                Ui.Size(Ui.Label(heading, GameText.Translate("五人制足球"), 27), 0, 44, 1);
+                if (here)
+                    Ui.Size(Ui.Button(heading, GameText.Translate("在场人物"), () => { showPeople = true; w.Rebuild(); }, 17), 125, 42);
                 Line(w.Content,"4 名场上球员 + 1 名门将　·　免费报名",21,Ui.Good);
                 Para(w.Content,"上下半场各 2 分钟，中场交换方向。完整比赛计入 30 游戏分钟，提前离场按已踢时间计入。",18);
                 Line(w.Content, GameText.Translate(FootballTeamMoveControls), 18);
                 Line(w.Content, GameText.Translate(FootballAttackControls), 18);
                 Line(w.Content, GameText.Translate(FootballDefenseControls), 18);
                 Line(w.Content, GameText.Translate("按住蓄力，松开出脚"), 16, Ui.Dim);
-                bool here = S.CurrentPlace == place;
                 string why = here ? S.FiveAsideBlocker() : null;
                 if (why!=null) Line(w.Content,why,17,Ui.Warn);
                 var row=Ui.Row(w.Content,50,8);
-                Ui.Size(Ui.Button(row,GameText.Translate("返回"),w.Close,18),120,48);
+                Ui.Size(Ui.Button(row, GameText.Translate(here ? "返回街上" : "返回"), () =>
+                {
+                    w.Close();
+                    if (here) _ctrl.LeaveCurrentPlace();
+                }, 18), 132, 48);
                 Ui.Size(Ui.Button(row,here ? "上场比赛" : "前往桥东运动场",() =>
                 {
                     if (here) _ctrl.StartFiveAside();
@@ -72,7 +92,7 @@ namespace PCShopSell.Game.UI
             return label;
         }
 
-        internal void ShowFiveAsideHud(FiveAsideMatch match)
+        internal void ShowFiveAsideHud(FiveAsideMatch match, FiveAsidePitch pitch)
         {
             _fiveShownTime = _fiveHomeScore = _fiveAwayScore = -1;
             var opponent = match.IsDuel ? S.RunningCityActivity.Participants.FirstOrDefault() : null;
@@ -84,6 +104,20 @@ namespace PCShopSell.Game.UI
                 { _fiveHidden.Add(canvas); canvas.enabled=false; }
             _fiveOpponentKit = S.PlayingRound == null ? AwayKit : ArtDirection.Hex(FiveAsidePitch.AwayKits[S.PlayingRound.Rival]);
             _fiveHud=Ui.Rect(_modalCanvas.transform,"FiveAsideHud").Fill();
+            _fivePlayerLabels = new Text[match.Players.Length];
+            _fiveLabelBounds = new Rect[match.Players.Length];
+            for (int i = 0; i < _fivePlayerLabels.Length; i++)
+            {
+                var tag = PitchPanel(_fiveHud, "Player name " + i, PitchInk);
+                var label = PitchLabel(tag, pitch.PlayerName(i), 15, Color.white, TextAnchor.MiddleCenter);
+                label.rectTransform.Fill(3);
+                label.fontStyle = FontStyle.Bold;
+                tag.sizeDelta = new Vector2(Mathf.Clamp(label.preferredWidth + 14, 46, 155), 22);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 12;
+                label.resizeTextMaxSize = 15;
+                _fivePlayerLabels[i] = label;
+            }
             var score=PitchPanel(_fiveHud,"Scoreboard",PitchInk).Anchor(0,1,0,1,22,-99,-409,19);
             PitchPanel(score,"Team stripe",HomeKit).Anchor(0,0,0,1,0,8,-5,8);
             string title = match.IsDuel ? GameText.Translate("一对一足球")
@@ -102,7 +136,7 @@ namespace PCShopSell.Game.UI
             _fivePause=(RectTransform)Ui.Button(_fiveHud,"暂停  Esc",_ctrl.ToggleFiveAsidePause,17,Ui.ButtonBg).transform;
             _fivePause.Anchor(1,1,1,1,-137,-65,20,20);
             _fiveEvent=PitchLabel(_fiveHud,"",24,PitchGold,TextAnchor.MiddleCenter);
-            var eventBg=PitchPanel(_fiveHud,"Referee call",PitchInk).Anchor(.5f,1,.5f,1,-146,-74,-146,24);
+            var eventBg=PitchPanel(_fiveHud,"Referee call",PitchInk).Anchor(.5f,1,.5f,1,-185,-74,-185,24);
             _fiveEvent.transform.SetParent(eventBg,false); _fiveEvent.rectTransform.Fill();
             var controls=PitchPanel(_fiveHud,"On ball controls",PitchInk).Anchor(0,0,0,0,22,18,match.IsDuel ? -540 : -670,-96);
             _fiveControls=PitchLabel(controls,"",17,Color.white);
@@ -143,7 +177,7 @@ namespace PCShopSell.Game.UI
             _fiveBoard.gameObject.SetActive(false);
         }
 
-        internal void RefreshFiveAsideHud(FiveAsideMatch m, bool abandoned, Vector3 ballWorld)
+        internal void RefreshFiveAsideHud(FiveAsideMatch m, bool abandoned, FiveAsidePitch pitch)
         {
             if (_fiveHud==null) return;
             _fiveHalf.text = m.IsDuel ? GameText.Translate("进攻  →") : m.Half == 1 ? "上半场  →" : "下半场  ←";
@@ -165,22 +199,22 @@ namespace PCShopSell.Game.UI
                 }
                 _fiveScore.text = $"{_fiveHomeName}  {_fiveHomeScore} – {_fiveAwayScore}  {_fiveAwayName}";
             }
-            _fiveEvent.transform.parent.gameObject.SetActive(m.EventTime>0 && !m.Finished && !abandoned);
-            _fiveEvent.text = m.IsDuel ? GameText.Translate(m.Event) : m.Event;
-            string controls = m.Attacking
-                ? m.IsDuel ? "按住 D 蓄力，松开射门" : FootballAttackControls
-                : m.IsDuel ? FootballDuelDefenseControls : FootballDefenseControls;
-            _fiveControls.text = GameText.Translate(m.IsDuel ? FootballMoveControls : FootballTeamMoveControls)
-                + "\n" + GameText.Translate(controls)
-                + (m.Attacking && !m.IsDuel ? "\n" + GameText.Translate("按住蓄力，松开出脚") : "");
-            RefreshFootballPower(m, abandoned, ballWorld);
+            string notice = GameText.Translate(m.Event);
+            if (m.RestartTeam >= 0)
+                notice = GameText.Format("{0} · {1}", m.RestartTeam == 0 ? _fiveHomeName : _fiveAwayName, notice);
+            _fiveEvent.transform.parent.gameObject.SetActive((m.Stopped || m.EventTime > 0) && !m.Paused && !m.Finished && !abandoned);
+            _fiveEvent.text = notice;
+            _fiveControls.text = FootballControlsText(m);
+            RefreshFootballPlayerLabels(m, pitch, abandoned);
+            RefreshFootballPower(m, abandoned, pitch.BallWorld);
             for(int i=0;!m.IsDuel && i<_fiveDots.Length;i++)
             {
                 Vector2 p=i==10?m.Ball:m.Players[i].Position;
-                var dot=_fiveDots[i]; dot.anchorMin=dot.anchorMax=new Vector2(Mathf.Clamp01(.5f+p.x/40),Mathf.Clamp01(.5f+p.y/22));
+                var dot=_fiveDots[i]; dot.anchorMin=dot.anchorMax=new Vector2(Mathf.Clamp01(.5f+p.x/(2*m.PitchHalfLength)),
+                    Mathf.Clamp01(.5f+p.y/(2*m.PitchHalfWidth)));
                 dot.sizeDelta=Vector2.one*(i==10?4:i==m.Active?8:6);
                 dot.anchoredPosition=Vector2.zero;
-                dot.GetComponent<Image>().color=i==10?Color.white:i==m.Active?PitchGold:i<5?HomeKit:_fiveOpponentKit;
+                dot.GetComponent<Image>().color=i==10?Color.white:i==m.Active?PitchGold:i==m.PassTarget?Color.white:i<5?HomeKit:_fiveOpponentKit;
             }
             bool done=m.Finished || abandoned;
             _fivePause.gameObject.SetActive(!done && !m.Paused);
@@ -193,14 +227,96 @@ namespace PCShopSell.Game.UI
             _fiveResume.gameObject.SetActive(!done); _fiveLeave.gameObject.SetActive(!done); _fiveReturn.gameObject.SetActive(done);
         }
 
+        private string FootballControlsText(FiveAsideMatch match)
+        {
+            bool wasd = _ctrl.FootballWasd;
+            string shoot = wasd ? "L" : "D";
+            string pass = wasd ? "K" : "S";
+            string through = wasd ? "I" : "W";
+            string lob = wasd ? "J" : "A";
+            string move = (wasd ? "WASD / " : "") + GameText.Translate(match.IsDuel ? FootballMoveControls : FootballTeamMoveControls);
+            if (match.Stopped && !match.CanKick)
+                return (match.RestartTeam == 1 ? GameText.Translate("对方发球") : GameText.Translate("等待开球")) + "\n"
+                    + GameText.Translate("F2 切换键位");
+
+            string actions;
+            if (match.KeeperDistributing)
+                actions = GameText.Format("{0} 短抛 · {1} 抛向前方 · {2} 长抛", pass, through, lob);
+            else if (match.IsDuel && match.CanKick)
+                actions = GameText.Format("按住 {0} 蓄力，松开射门", shoot);
+            else if (match.RestartKind == FootballRestart.Kickoff)
+                actions = GameText.Format("{0} 短传开球", pass);
+            else if (match.RestartKind == FootballRestart.KickIn)
+                actions = GameText.Format("{0} 短传 · {1} 直塞 · {2} 长传", pass, through, lob);
+            else if (match.CanKick)
+                actions = GameText.Format("{0} 射门 · {1} 短传 · {2} 直塞 · {3} 长传", shoot, pass, through, lob);
+            else
+                actions = GameText.Format(match.IsDuel ? "{0} 抢断 · {1} 铲球 · 按住 {2} 跟防" : "{0} 抢断 · {1} 铲球 · 按住 {2} 协防",
+                    shoot, lob, pass);
+            string firstLine = match.Stopped || match.KeeperDistributing
+                ? (wasd ? "WASD / " : "") + GameText.Translate("方向键瞄准，松开动作键发球") : move;
+            string hint = match.CanKick && !match.IsDuel && !match.Stopped
+                ? GameText.Translate("按住蓄力，松开出脚") + "  ·  " : "";
+            return firstLine + "\n" + actions + "\n" + hint + GameText.Translate("F2 切换键位");
+        }
+
+        private void RefreshFootballPlayerLabels(FiveAsideMatch match, FiveAsidePitch pitch, bool abandoned)
+        {
+            int target = match.PassTarget >= 0 ? match.PassTarget : match.Receiver;
+            int drawn = 0;
+            int active = match.Active;
+            bool visible = !abandoned && !match.Paused && !match.Finished && _ctrl.Cam != null;
+            DrawLabel(active);
+            if (target >= 0 && target != active) DrawLabel(target);
+            for (int i = 0; i < _fivePlayerLabels.Length; i++)
+                if (i != active && i != target) DrawLabel(i);
+            return;
+
+            void DrawLabel(int i)
+            {
+                Text label = _fivePlayerLabels[i];
+                var tag = (RectTransform)label.transform.parent;
+                if (visible && ProjectFootballPoint(pitch.PlayerLabelWorld(i), out Vector2 position))
+                {
+                    Vector2 size = tag.sizeDelta;
+                    position.x = Mathf.Clamp(position.x, _fiveHud.rect.xMin + size.x / 2, _fiveHud.rect.xMax - size.x / 2);
+                    position.y = Mathf.Min(position.y, _fiveHud.rect.yMax - size.y / 2);
+                    var bounds = new Rect(position - size / 2, size);
+                    for (int j = 0; j < drawn; j++)
+                    {
+                        var other = _fiveLabelBounds[j];
+                        if (bounds.Overlaps(other))
+                        {
+                            bounds.y = other.yMax + 2;
+                            j = -1;
+                        }
+                    }
+                    tag.anchoredPosition = bounds.center;
+                    label.color = i == active ? PitchGold : i == target ? Color.white : match.TeamOf(i) == 0 ? HomeKit
+                        : Color.Lerp(_fiveOpponentKit, Color.white, .57f);
+                    tag.GetComponent<Image>().color = i == target && i != active ? ArtDirection.Hex("256859") : PitchInk;
+                    _fiveLabelBounds[drawn++] = bounds;
+                    tag.gameObject.SetActive(true);
+                }
+                else tag.gameObject.SetActive(false);
+            }
+        }
+
+        private bool ProjectFootballPoint(Vector3 world, out Vector2 position)
+        {
+            Vector3 point = _ctrl.Cam.WorldToScreenPoint(world);
+            position = default;
+            return point.z > 0 && _ctrl.Cam.pixelRect.Contains(point)
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(_fiveHud, point, null, out position);
+        }
+
         private void RefreshFootballPower(FiveAsideMatch match, bool abandoned, Vector3 ballWorld)
         {
             bool visible = match.ChargingKick && !abandoned && !match.Paused && !match.Finished && _ctrl.Cam != null;
             if (visible)
             {
-                Vector3 point = _ctrl.Cam.WorldToScreenPoint(ballWorld);
-                visible = point.z > 0 && _ctrl.Cam.pixelRect.Contains(point);
-                if (visible && RectTransformUtility.ScreenPointToLocalPointInRectangle(_fiveHud, point, null, out var position))
+                visible = ProjectFootballPoint(ballWorld, out Vector2 position);
+                if (visible)
                 {
                     float x = Mathf.Clamp(position.x, _fiveHud.rect.xMin + 40, _fiveHud.rect.xMax - 40);
                     float y = Mathf.Clamp(position.y + 26, _fiveHud.rect.yMin + 8, _fiveHud.rect.yMax - 8);

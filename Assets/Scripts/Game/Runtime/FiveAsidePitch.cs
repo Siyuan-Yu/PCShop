@@ -6,24 +6,36 @@ namespace PCShopSell.Game.Runtime
 {
     internal sealed class FiveAsidePitch
     {
-        private readonly Transform _root, _ball, _marker;
+        private readonly Transform _root, _ball, _marker, _aimGuide;
         private readonly Transform[] _players;
         private readonly FigureMotion[] _motion;
+        private readonly string[] _names;
         private readonly Camera _camera;
         private readonly bool _oldOrtho;
         private readonly float _oldSize;
         private readonly Vector3 _oldPosition;
         private readonly Quaternion _oldRotation;
         private Vector2 _focus;
-        private float _size = 8.7f;
+        private float _size = 11.8f;
         private float _championFrameTime;
         internal Vector3 BallWorld => _ball.position;
+        internal Vector3 PlayerLabelWorld(int player) => _players[player].position + Vector3.up * 2.15f;
+        internal string PlayerName(int player) => _names[player];
 
         internal static readonly string[] AwayKits = { "CE512C", "BD493D", "4C61AE", "824FA4", "47783B", "A65D26", "49774B", "8B4A3A", "394D80", "D79B41" };
 
-        internal FiveAsidePitch(Transform parent, Camera camera, string[] squad = null, int rival = 0, GameSession duelSession = null)
+        internal FiveAsidePitch(Transform parent, Camera camera, GameSession session, bool duel)
+            : this(parent, camera, session.PlayingSeason?.Squad, session.PlayingRound?.Rival ?? 0, session, duel)
         {
-            bool duel = duelSession != null;
+        }
+
+        internal FiveAsidePitch(Transform parent, Camera camera, string[] squad)
+            : this(parent, camera, squad, 0, null, false)
+        {
+        }
+
+        private FiveAsidePitch(Transform parent, Camera camera, string[] squad, int rival, GameSession session, bool duel)
+        {
             _camera = camera;
             _oldOrtho = camera.orthographic;
             _oldSize = camera.orthographicSize;
@@ -38,22 +50,26 @@ namespace PCShopSell.Game.Runtime
             FootballPitchArt.BuildGoals(_root, halfLength, duel ? FiveAsideMatch.DuelGoalHalfWidth : FiveAsideMatch.GoalHalfWidth);
             _ball = FootballPitchArt.BuildBall(_root);
             string[] people = { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer",
-                "life_enterprise", "resident_zengyu", "life_coach", "res_coder", "keeper_phone" };
+                "life_enterprise", "resident_zengyu", "resident_fuzhi", "resident_dongyu", "resident_luqiao" };
             if (squad?.Length == 5) System.Array.Copy(squad, people, 5);
             if (rival > 0)
             {
-                for (int i = 0; i < 5; i++) people[i + 5] = PCShopSell.Core.Session.SportSeason.RivalPlayer(rival, i);
+                for (int i = 0; i < 5; i++) people[i + 5] = SportSeason.RivalPlayer(rival, i);
             }
-            if (duel) people = new[] { "player", duelSession.RunningCityActivity.Participants.FirstOrDefault()?.PersonId ?? "life_coach" };
+            if (duel) people = new[] { "player", session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId ?? "life_coach" };
             _players = new Transform[people.Length];
             _motion = new FigureMotion[people.Length];
+            _names = new string[people.Length];
             for (int i = 0; i < people.Length; i++)
             {
+                var person = session?.CityPerson(people[i]);
+                _names[i] = duel && i == 0 ? session.Identity.Name :
+                    GameText.Translate(person?.Name ?? GameText.Format("{0} 号球员", i % 5 + 1));
                 var player = duel && i == 0
                     ? Prims.Figure(_root, "Footballer0", ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player)
                     : Prims.FigureForPerson(_root, "Footballer" + i, ArtDirection.Clay, ArtDirection.Cream, 1, people[i],
-                        recruitAppearance: duelSession?.CityPerson(people[i])?.RecruitAppearance ?? 0);
-                if (duel && i == 0) Prims.Dress(player, duelSession.EquippedOutfit);
+                        recruitAppearance: person?.RecruitAppearance ?? 0);
+                if (duel && i == 0) Prims.Dress(player, session.EquippedOutfit);
                 else
                 {
                     Color kit = ArtDirection.Hex(duel ? "CE512C" : i == 0 ? "F3B344" : i == 5 ? "7E5BA6" : i < 5 ? "167F88" : AwayKits[rival]);
@@ -74,6 +90,13 @@ namespace PCShopSell.Game.Runtime
             badge.Triangle(gold, left, right, tip);
             badge.Triangle(gold, tip, right, left);
             badge.Build(_marker,"ControlMarker");
+
+            _aimGuide = NewChild(_root, "KickAimGuide");
+            var arrow = new VenueMesh();
+            arrow.Box(new Vector3(0, 0, .86f), .075f, .018f, .9f, gold);
+            arrow.Triangle(gold, new Vector3(0, .01f, 1.68f), new Vector3(.16f, .01f, 1.30f), new Vector3(-.16f, .01f, 1.30f));
+            arrow.Build(_aimGuide, "Kick aim arrow");
+            _aimGuide.gameObject.SetActive(false);
         }
 
         private static Transform NewChild(Transform parent, string name)
@@ -115,15 +138,24 @@ namespace PCShopSell.Game.Runtime
                 motion.Advance(dt);
                 motion.SetKickPose(Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.Kick/.3f)));
                 if (p.Slide>0) motion.ApplyFootballSlide(Mathf.Clamp01(p.Slide/.44f));
-                if (!match.IsDuel && i % 5 == 0)
+                if (!match.IsDuel && i % match.TeamSize == 0)
                 {
                     if (p.Dive>0)
                     {
-                        float weight=Mathf.Sin(Mathf.PI*p.Dive/.43f);
+                        float weight=Mathf.Sin(Mathf.PI*p.Dive/FiveAsideMatch.SaveAnimationTime);
                         float lateral=Vector2.Dot(p.SavePoint-p.Position,new Vector2(p.Facing.y,-p.Facing.x));
                         body.localRotation *= Quaternion.Euler(0,0,-Mathf.Clamp(lateral*70,-58,58)*weight);
-                        Vector3 reach=_root.TransformPoint(new Vector3(p.SavePoint.x,.28f+p.SaveHeight,p.SavePoint.y));
-                        motion.SetReachPose(reach, weight,.5f,lateral<0);
+                        Vector3 reach = _root.TransformPoint(new Vector3(match.Ball.x, .22f + match.Height, match.Ball.y));
+                        motion.SetFootballCatchPose(reach, .85f + .15f * weight, .52f * weight);
+                    }
+                    else if ((match.KeeperHolding && match.Owner == i) ||
+                        (match.RestartKind == FootballRestart.GoalClearance && match.RestartTeam == match.TeamOf(i)))
+                        motion.SetFootballCatchPose(_root.TransformPoint(new Vector3(match.Ball.x, .22f + match.Height, match.Ball.y)), 1, 0);
+                    else if (p.Throw > 0)
+                    {
+                        float t = 1 - p.Throw / .28f;
+                        Vector3 reach = body.TransformPoint(new Vector3(.20f, Mathf.Lerp(1.08f, 1.46f, t), Mathf.Lerp(.38f, .75f, t)));
+                        motion.SetReachPose(reach, 1 - t * t, 0, false);
                     }
                     else motion.ClearReachPose();
                 }
@@ -133,6 +165,7 @@ namespace PCShopSell.Game.Runtime
             Vector2 roll=match.BallVelocity;
             _ball.Rotate(new Vector3(roll.y,0,-roll.x)*((Mathf.Rad2Deg/.16f)*dt), Space.World);
             _marker.localPosition=_players[match.Active].localPosition;
+            UpdateAimGuide(match);
             if (match.IsDuel)
             {
                 var target = _root.position + Vector3.up * .3f;
@@ -143,16 +176,26 @@ namespace PCShopSell.Game.Runtime
                 return;
             }
             Vector2 wanted=ball+Vector2.ClampMagnitude(roll*.22f,2.6f);
-            wanted.x=Mathf.Clamp(wanted.x,-13.6f,13.6f);
-            wanted.y=Mathf.Clamp(wanted.y*.47f,-4,4);
+            wanted.x=Mathf.Clamp(wanted.x,-22.5f,22.5f);
+            wanted.y=Mathf.Clamp(wanted.y*.54f,-7,7);
             float blend=dt<=0?1:1-Mathf.Exp(-dt*5);
             _focus=Vector2.Lerp(_focus,wanted,blend);
-            _size=Mathf.Lerp(_size,8.7f+Mathf.Clamp((roll.magnitude-7)*.12f,0,1.7f),blend);
+            _size=Mathf.Lerp(_size,11.8f+Mathf.Clamp((roll.magnitude-7)*.14f,0,2.15f),blend);
             var look=_root.position+new Vector3(_focus.x,.3f,_focus.y);
             _camera.orthographic=true;
-            _camera.orthographicSize=Mathf.Max(_size,12.2f/Mathf.Max(.5f,_camera.aspect));
+            _camera.orthographicSize=Mathf.Max(_size,18f/Mathf.Max(.5f,_camera.aspect));
             _camera.transform.position=look+new Vector3(0,15.7f,-26);
             _camera.transform.LookAt(look);
+        }
+
+        internal void UpdateAimGuide(FiveAsideMatch match)
+        {
+            Vector2 direction = match.KickDirection;
+            bool visible = !match.Paused && !match.Finished && direction.sqrMagnitude > .01f;
+            _aimGuide.gameObject.SetActive(visible);
+            if (!visible) return;
+            _aimGuide.localPosition = new Vector3(match.Ball.x, .09f, match.Ball.y);
+            _aimGuide.localRotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.y));
         }
 
         internal Transform FrameChampions(float elapsed)

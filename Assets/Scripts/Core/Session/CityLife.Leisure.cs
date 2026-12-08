@@ -121,7 +121,7 @@ namespace PCShopSell.Core.Session
 
             Add("court_morning", "严牧", "旧塔点球场早班管理员", PenaltyVenueId, Home(0), 420, 900, "开场前我会检查两边的球门和球网。");
             Add("court_evening", "董正", "旧塔点球场晚班管理员", PenaltyVenueId, Home(0), 885, 1320, "傍晚来踢球的人多，踢完记得把球放回架上。");
-            Add("court_mid_duty", "罗谦", "桥东运动场管理员", BasketballVenueId, Home(1), 540, 1260, "使用球场和器材可以来找我登记。");
+            Add("court_mid_duty", "罗谦", "桥东运动场管理员", FiveAsideVenueId, Home(1), 540, 1260, "使用球场和器材可以来找我登记。");
             Add("fitness_duty", "毛雪", "林荫里健身场管理员", "life_fitness", Home(4), 540, 1260, "我负责场地登记，也会巡查器材。");
             Add("golf_evening", "柳新禾", "云庭高尔夫练习场晚班管理员", "life_golf", Home(3), 1065, 1140, "日落前还有几轮练球时间，球杆可以来这里还。");
             Add("expo_reception", "许冉", "会展中心前台", "life_expo", Home(6), 540, 1080, "到场的观众可以找我咨询展厅和场次。");

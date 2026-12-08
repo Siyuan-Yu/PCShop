@@ -50,10 +50,6 @@ namespace PCShopSell.Core.Session
                             AddDrink(drink.Id, drink.Name, drink.Style, drink.Price, drink.Taste, 2, drink.Energy, drink.Mood, drink.Relation,
                                 drink.Alcohol, retired: drink.Style != BarDrinkStyle.Beer);
                         break;
-                    case "court":
-                        Add("私人技战术指导", 90, 1200, "专业指导脚步与投篮，运动量更大，侧重身体训练。", new CityVenueService(1200, energy: -20, mood: 16, health: 5, relation: 8));
-                        Add("包场友谊赛", 120, 3000, "整场报价，预留场地与赛后交流时间，适合约朋友组队。", new CityVenueService(3000, energy: -26, mood: 22, health: 6, relation: 14), true);
-                        break;
                     case "golf":
                         Add("私人教练课程", 120, 2500, "一对一分析挥杆与选杆，侧重技巧和见识。", new CityVenueService(2500, energy: -14, mood: 15, health: 3, intelligence: 2, relation: 8));
                         Add("商务球叙套餐", 180, 6800, "预留练习区与会客休息席，含器材服务和充分交流时间。", new CityVenueService(6800, energy: -18, mood: 23, charm: 2, relation: 16));

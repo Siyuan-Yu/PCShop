@@ -8,7 +8,7 @@ using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
-    public enum VenueCommunityKind { Fishing, Billiards, Cinema, Football, Golf, Fitness, Restaurant, Market, Racing, Basketball, Karaoke, Bar }
+    public enum VenueCommunityKind { Fishing, Billiards, Cinema, Football, Golf, Fitness, Restaurant, Market, Racing, FiveAside, Karaoke, Bar }
 
     public sealed class VenueCommunityService
     {
@@ -61,8 +61,8 @@ namespace PCShopSell.Core.Session
             "车友练习日", "练习时段、计时和补给", "接待与维修区鸣谢", 5000, 10, 105, 15);
         private static readonly VenueCommunityProfile RaceMeetCommunity = new(VenueCommunityKind.Racing,
             "赛道观赛与挑战日", "赛场补给与观赛席", "观赛区与赛程告示", 8000, 14, 105, 15);
-        private static readonly VenueCommunityProfile BasketballCommunity = new(VenueCommunityKind.Basketball,
-            "街坊篮球友谊赛", "球场、器材和报名名额", "报名告示和开场鸣谢", 2000, 16, 155, 16);
+        private static readonly VenueCommunityProfile FiveAsideCommunity = new(VenueCommunityKind.FiveAside,
+            "街坊五人制足球赛", "球场、器材和报名名额", "报名告示和开场鸣谢", 2000, 16, 155, 16);
         private static readonly VenueCommunityProfile KaraokeCommunity = new(VenueCommunityKind.Karaoke,
             "街坊点歌夜", "包间与点歌名额", "点歌单署名和开场鸣谢", 1500, 12, 115, 19);
         private static readonly VenueCommunityProfile BarCommunity = new(VenueCommunityKind.Bar,
@@ -74,6 +74,7 @@ namespace PCShopSell.Core.Session
             OldMarketVenueId => MarketCommunity,
             LifeFitnessPlace => FitnessCommunity,
             CityLifeCatalog.PenaltyVenueId => FootballCommunity,
+            CityLifeCatalog.FiveAsideVenueId => FiveAsideCommunity,
             CityLifeCatalog.BilliardsVenue => BilliardsCommunity,
             CityLifeCatalog.CommunityCinema or CityLifeCatalog.ParkCinema => CinemaCommunity,
             "race_0" or "race_1" => RacePracticeCommunity,
@@ -82,7 +83,6 @@ namespace PCShopSell.Core.Session
             {
                 "venue_golf" => GolfCommunity,
                 "venue_restaurant" => RestaurantCommunity,
-                "venue_court" => BasketballCommunity,
                 "venue_ktv" => KaraokeCommunity,
                 "venue_bar" => BarCommunity,
                 _ => null
@@ -177,14 +177,14 @@ namespace PCShopSell.Core.Session
         public VenueCommunityService[] VenueCommunityServices(Place venue)
         {
             var kind = VenueCommunityType(venue);
-            if (kind is null or VenueCommunityKind.Fitness or VenueCommunityKind.Racing)
+            if (kind is null or VenueCommunityKind.Fitness or VenueCommunityKind.Racing or VenueCommunityKind.FiveAside)
                 return Array.Empty<VenueCommunityService>();
             var regular = CityLifeCatalog.Activities.Where(a => a.VenueId == venue.Id && !a.EventOnly);
             var choices = kind switch
             {
                 VenueCommunityKind.Fishing => regular.Where(a => a.Id == FishingCatalog.Passes[0].Id),
                 VenueCommunityKind.Football => regular.Where(a => a.Id == CityLifeCatalog.FootballPenaltyId),
-                VenueCommunityKind.Basketball or VenueCommunityKind.Golf => CityLifeCatalog.SportPasses(venue.Id).Take(1),
+                VenueCommunityKind.Golf => CityLifeCatalog.SportPasses(venue.Id).Take(1),
                 VenueCommunityKind.Billiards or VenueCommunityKind.Market => regular.Take(1),
                 VenueCommunityKind.Bar => regular.Where(IsBarDrinkService).Take(2),
                 _ => regular.Take(4)
@@ -213,7 +213,7 @@ namespace PCShopSell.Core.Session
             long now = Clock.Now.TotalMinutes;
             var kind = VenueCommunityType(CurrentPlace);
             int seats = kind is VenueCommunityKind.Cinema or VenueCommunityKind.Restaurant or VenueCommunityKind.Karaoke ? 3
-                : kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards or VenueCommunityKind.Basketball
+                : kind is VenueCommunityKind.Football or VenueCommunityKind.Billiards
                     or VenueCommunityKind.Market or VenueCommunityKind.Bar or VenueCommunityKind.Golf or VenueCommunityKind.Fishing ? 1 : 0;
             return PeopleInPlace(CurrentPlace.Id).Where(p => p.ActivityId == activity.Id
                     && activity.Arrived.Contains(p.PersonId)

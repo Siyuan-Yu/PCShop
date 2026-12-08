@@ -102,7 +102,6 @@ namespace PCShopSell.Game.UI
                 VenueCommunityKind.Fitness => "event_outdoor_gym",
                 VenueCommunityKind.Market => "event_oldmarket",
                 VenueCommunityKind.Racing => "event_race_track",
-                VenueCommunityKind.Basketball => "event_basketball_court",
                 VenueCommunityKind.Karaoke => "event_karaoke",
                 VenueCommunityKind.Bar => "event_lighthouse_bar",
                 _ => null

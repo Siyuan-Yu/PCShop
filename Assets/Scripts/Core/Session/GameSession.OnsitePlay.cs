@@ -80,8 +80,15 @@ namespace PCShopSell.Core.Session
     }
     public sealed partial class GameSession
     {
-        private static readonly string[] OnsiteIds={"act_bar_bartender","act_bar_taoran","act_bar_zengyu","act_court_coach","act_court_dongyu","act_court_zhang","act_golf_golfer","act_golf_enterprise"};
-        private static readonly string[] OnsitePeople={"life_bartender","resident_taoran","resident_zengyu","life_coach","resident_dongyu","zhang","life_golfer","life_enterprise"};
+        private static readonly (int Number, string EventId, string PersonId)[] OnsiteInvitations =
+        {
+            (51, "act_bar_bartender", "life_bartender"),
+            (52, "act_bar_taoran", "resident_taoran"),
+            (53, "act_bar_zengyu", "resident_zengyu"),
+            (57, "act_golf_golfer", "life_golfer"),
+            (58, "act_golf_enterprise", "life_enterprise"),
+            (76, "act_comic_ningxi", "resident_ningxi")
+        };
         private static readonly string[] TastingDrinks = { "莓果气泡", "桂花乌龙", "姜汁柠檬" };
         private const double ManualMinutesPerSecond = 5;
         public static IReadOnlyList<string> DrinkTastingMenu { get; } = Array.AsReadOnly(TastingDrinks);
@@ -90,7 +97,7 @@ namespace PCShopSell.Core.Session
         private int _onsitePhotoSequence;
         private bool _settlingManualActivity;
         public static int OnsiteNumber(string id)
-        {var bits=(id??"").Split('_');return bits.Length>=2&&bits[0]=="social"&&int.TryParse(bits[1],out int n)&&(n>=51&&n<=58||n==76)?n:0;}
+        {var bits=(id??"").Split('_');return bits.Length>=2&&bits[0]=="social"&&int.TryParse(bits[1],out int n)&&(n is >=51 and <=53 or 57 or 58 or 76)?n:0;}
         private static string VenueSport(CityActivity activity)
         {
             if (activity == null) return null;
@@ -354,7 +361,7 @@ namespace PCShopSell.Core.Session
         internal bool CanOfferOnsite(int n)
         {
             string place=CityLifeCatalog.Activity("social_"+n)?.VenueId;
-            return (n>=51&&n<=58||n==76)&&place!=null&&City.HasPlace(place)&&DistrictAccessBlocker(City.GetPlace(place))==null
+            return place!=null&&City.HasPlace(place)&&DistrictAccessBlocker(City.GetPlace(place))==null
                 &&(n!=76||HasSmartphone)&&!_cityActivities.Any(a=>a.Active&&OnsiteNumber(a.DefinitionId)==n);
         }
         private EventDef BindOnsiteEvent(EventDef template,int n)
@@ -362,7 +369,7 @@ namespace PCShopSell.Core.Session
             if(!CanOfferOnsite(n))return null;
             string place=CityLifeCatalog.Activity("social_"+n)?.VenueId;
             string venueName = City.GetPlace(place).Name;
-            string person=n==76?"resident_ningxi":OnsitePeople[n-51];
+            string person=OnsiteInvitations.First(invitation => invitation.Number == n).PersonId;
             string[] guests=n==52?new[]{person,"life_ning","resident_luoya"}:new[]{person};
             string definition="social_"+n;
             long Start(string def)
@@ -382,15 +389,12 @@ namespace PCShopSell.Core.Session
                     if(a==null)return new EventCgResult("暂无共同空闲时段，未扣款。", null);
                     a.HostId=host?person:treat?"player":person;a.HostPays=host;a.PlayerTreat=treat;a.ServiceChoice=0;
                     var time = new PCShopSell.Core.Time.GameTimestamp(at);
-                    FormattableString copy = n == 56 ? (FormattableString)$"已约好 {time} 在{venueName}会合。到场后再和张绍文商量费用。"
-                        : $"已约好 {time} 在{venueName}会合。";
+                    FormattableString copy = $"已约好 {time} 在{venueName}会合。";
                     return new EventCgResult(copy.ToString(), null, copy);
                 },s=>at>=0,"暂无共同空闲时段");
-                if (n == 56) choice.TextTemplate = $"约好去{venueName}";
                 choices.Add(choice);
             }
             if(n is 51 or 53 or 76)Offer("确认赴约 · 邀请人招待",definition,host:true);
-            else if (n == 56) Offer("约好去" + venueName, definition);
             else
             {
                 Offer("各付自己的费用",definition);Offer("这场我请",definition,treat:true);
@@ -402,9 +406,6 @@ namespace PCShopSell.Core.Session
                 51=>"夏澄请你品尝三款新饮品，店方招待。品尝时暂停世界时间，三杯尝完后结算90分钟。",
                 52=>"陶然、顾宁和罗雅的聚会。普通饮品餐食¥600/人，臻享¥1,800/人；可AA、你请四人或接受陶然招待。选择具体的人和话题，按各自兴趣产生不同反馈。",
                 53=>"曾玉想听听你对几种新饮品的感受。到吧台聊一聊，选一杯，等她调好后亲自尝尝。",
-                54=>$"郑禾约你到{venueName}参加篮球训练，¥1,200/人，选择定点、上篮或防守训练，按住蓄力、松开出手，实际完成三轮。",
-                55=>$"董宇约你到{venueName}试试新地板，¥600/人，实际体验运球、急停和跳投，再根据脚感选择反馈。",
-                56=>$"张绍文想约你去{venueName}打一场。答应后会记到日程里，到球场碰面再商量怎么付。",
                 57=>"陶川的高尔夫练习¥2,500/人。选择铁杆、木杆或挖起杆，调整方向，按住蓄力松开击球，观察真实飞行和落点，完成五杆。",
                 58=>"商务球叙¥6,800/人，也可选¥2,500/人指导。至少打三杆后选择采购话题；可明确不承诺，谈成才形成真实订单，不在答应邀约时发订单。",
                 _=>"与宁汐到每月22–24日原创模型展摄影。选择展品、角度、远近和曝光，保存真实照片。至少三张照片、两种展品且两张构图合格才完成。"};
@@ -785,11 +786,9 @@ namespace PCShopSell.Core.Session
             _onsitePlays.Clear();
             foreach (var saved in d.onsitePlays ?? Array.Empty<OnsitePlayState>())
             {
+                if (saved == null || saved.IsBasketball) continue;
                 var s = saved.Copy();
                 if (string.IsNullOrEmpty(s.Pending)) s.Pending = null;
-                // Earlier saves only record successes. Convert them when they all came from shots.
-                bool onlyShots = s.Number switch { 54 => (s.Mask & 4) == 0, 55 => (s.Mask & 3) == 0, 56 => true, _ => false };
-                if (d.cityLifeVersion < 5 && onlyShots) s.BasketballPoints = 2 * s.Success;
                 _onsitePlays.Add(s);
             }
             foreach (var activity in _cityActivities.Where(a => a.Active && IsDrinkTasting(a)))

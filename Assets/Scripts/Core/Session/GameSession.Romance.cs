@@ -198,7 +198,7 @@ namespace PCShopSell.Core.Session
                 line = "吃完也不急着走吧？今天我想和你多坐一会儿。";
             else if (kind.StartsWith("ktv", StringComparison.Ordinal))
                 line = "下一首一起唱吧。唱错了也没关系，我跟着你。";
-            else if (kind.StartsWith("court", StringComparison.Ordinal) || kind.StartsWith("golf", StringComparison.Ordinal))
+            else if (kind == CityLifeCatalog.FootballPenaltyId || kind.StartsWith("golf", StringComparison.Ordinal))
                 line = "歇一会儿吧，我把水放在你手边了。";
             else
                 line = "今天想和你慢慢逛。看到喜欢的东西，就叫我一起看。";

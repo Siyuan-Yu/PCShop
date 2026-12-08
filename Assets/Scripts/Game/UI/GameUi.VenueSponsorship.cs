@@ -222,7 +222,8 @@ namespace PCShopSell.Game.UI
             bool sponsored = activity is { FeeCents: > 0 };
             switch (S.VenueCommunityType(venue))
             {
-                case VenueCommunityKind.Fitness: return "免费参加";
+                case VenueCommunityKind.Fitness:
+                case VenueCommunityKind.FiveAside: return "免费参加";
                 case VenueCommunityKind.Racing: return "报名 ¥0 · 观赛和参赛费用见赛场接待";
                 case VenueCommunityKind.Market:
                     return sponsored ? "报名 ¥0 · 赞助含一次基础淘货" : "报名 ¥0 · 淘货和购物费用到场另计";
@@ -256,7 +257,7 @@ namespace PCShopSell.Game.UI
             VenueCommunityKind.Racing => RaceTracks.Get(venue.Id)?.Tier >= 2
                 ? "到赛场接待处选观赛或参赛，按当天赛程参加。"
                 : "到赛场加入车友练习，完成实际驾驶和计时。",
-            VenueCommunityKind.Basketball => "到球场和街坊一起参加投篮轮次，现场操作。",
+            VenueCommunityKind.FiveAside => GameText.Translate("到桥东运动场踢一场五人制足球。"),
             VenueCommunityKind.Karaoke => "和街坊进包间点歌，参加现场合唱。",
             VenueCommunityKind.Bar => "到场选一杯饮品，和街坊同桌试饮聊天。",
             _ => ""
@@ -479,6 +480,12 @@ namespace PCShopSell.Game.UI
             var blocker = S.VenueCommunityPlayBlocker(activity);
             switch (S.VenueCommunityType(venue))
             {
+                case VenueCommunityKind.FiveAside:
+                    var footballBlocker = S.FiveAsideBlocker(activity);
+                    Ui.Size(Ui.Button(parent, GameText.Translate("上场比赛"),
+                        () => _ctrl.StartFiveAside(community: activity), 18, Ui.ButtonHot,
+                        footballBlocker == null).Tip(GameText.Translate(footballBlocker)), -1, 39);
+                    break;
                 case VenueCommunityKind.Fitness:
                     Line(parent, $"训练进度 {activity.FitnessRounds} / 3", 17, Ui.Accent);
                     if (activity.FitnessRounds >= 3) return;

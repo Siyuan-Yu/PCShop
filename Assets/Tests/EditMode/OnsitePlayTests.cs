@@ -20,7 +20,11 @@ namespace PCShopSell.Tests
         private static GameSession Reload(GameSession s)=>GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
         private static CityActivity Book(GameSession s,int n,int choice=0)
         {
-            string id=n==76?"act_comic_ningxi":new[]{"act_bar_bartender","act_bar_taoran","act_bar_zengyu","act_court_coach","act_court_dongyu","act_court_zhang","act_golf_golfer","act_golf_enterprise"}[n-51];
+            string id = n switch
+            {
+                51 => "act_bar_bartender", 52 => "act_bar_taoran", 53 => "act_bar_zengyu",
+                57 => "act_golf_golfer", 58 => "act_golf_enterprise", _ => "act_comic_ningxi"
+            };
             s.RaiseEvent(id);Assert.NotNull(s.PendingEvent,id);Assert.IsTrue(s.ResolveEvent(choice));return s.CityActivities.Last(x=>GameSession.OnsiteNumber(x.DefinitionId)==n);
         }
         private static void Attend(GameSession s,CityActivity a)
@@ -43,13 +47,13 @@ namespace PCShopSell.Tests
             if (GameSession.IsOnsiteSport(a)) Assert.True(s.FinishOnsiteSport());
             else Assert.True(s.FinishManualCityActivity(a.Id));
         }
-        [TestCase(54)] [TestCase(57)]
+        [TestCase(57)]
         public void InstructorCanServeOwnLessonButCannotBypassUnrelatedVenueStaffing(int number)
         {
             using var s=Make();var a=Book(s,number);long approach=a.ScheduledStart-120;
             s.Clock.Restore(new GameDate((int)(approach/1440)),(int)(approach%1440));
             CompanyWellbeingRegressionTests.Advance(s,120);
-            var instructor=s.CityPersonState(number==54?"life_coach":"life_golfer");
+            var instructor=s.CityPersonState("life_golfer");
             var participant = a.Participants.Single(p => p.PersonId == instructor.PersonId);
             for (int minute = 0; minute < GameSession.CityArrivalWindowMinutes && a.Active
                 && participant.Phase != CityParticipantPhase.Waiting; minute++)
@@ -90,7 +94,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void FootballUnlockAndBasketballAppointmentsFollowTheCommunityGround()
+        public void FiveAsideIsTheOnlyLiveSportAtTheCommunityGround()
         {
             using var outskirts = DistrictProgressionTests.Make();
             var penalty = CityLifeCatalog.SportPasses(CityLifeCatalog.PenaltyVenueId);
@@ -102,13 +106,34 @@ namespace PCShopSell.Tests
             save.districtProgress = new DistrictProgress { UnlockedTier = 1 };
             using var community = GameSession.Load(outskirts.City, save);
             Assert.True(community.FootballUnlocked);
-            var venue = CityLifeCatalog.BasketballVenueId;
+            var venue = CityLifeCatalog.FiveAsideVenueId;
+            Assert.IsEmpty(CityLifeCatalog.SportPasses(venue));
             foreach (var id in new[] { "court", "social_54", "social_55", "social_56" })
-                Assert.AreEqual(venue, CityLifeCatalog.Activity(id).VenueId, id);
+                Assert.IsNull(CityLifeCatalog.Activity(id), id);
             Assert.True(community.Season(LeagueSport.Football, community.Clock.Today.Year).Rounds.All(round => round.Venue == venue));
         }
 
-        [TestCase(CityLifeCatalog.BasketballVenueId, 54, 300)]
+        [Test]
+        public void LoadingARetiredCourtSessionRefundsItOnceAndReleasesTheActivity()
+        {
+            using var s = Make();
+            var save = s.CreateSave();
+            var venue = CityLifeCatalog.FiveAsideVenueId;
+            save.cityActivities = new[]
+            {
+                new CityActivity { Id = "old-court", VenueId = venue, DefinitionId = "court_pass_2h",
+                    EntryPaid = true, EntryCostCents = 30000, State = CityActivityPhase.Running }
+            };
+            save.onsitePlays = new[] { new OnsitePlayState { ActivityId = "old-court", Number = 54 } };
+            using var loaded = GameSession.Load(s.City, save);
+            Assert.IsNull(loaded.RunningCityActivity);
+            Assert.IsNull(loaded.OnsiteState("old-court"));
+            Assert.AreEqual(CityActivityPhase.Interrupted, loaded.CityActivities.Single().State);
+            Assert.AreEqual(s.Ledger.Balance + Money.FromYuan(300), loaded.Ledger.Balance);
+            using var again = Reload(loaded);
+            Assert.AreEqual(loaded.Ledger.Balance, again.Ledger.Balance);
+        }
+
         [TestCase("life_golf", 57, 150)]
         public void VenuePassChargesOnceAndSettlesTimeAfterTheLastAttempt(string venue, int sport, int price)
         {
@@ -159,7 +184,7 @@ namespace PCShopSell.Tests
             Assert.That(s.Clock.Now.TotalMinutes, Is.EqualTo(start.TotalMinutes + 40));
             Assert.That(s.CurrentOnsite, Is.Null);
         }
-        [TestCase(51)] [TestCase(52)] [TestCase(53)] [TestCase(54)] [TestCase(55)] [TestCase(56)] [TestCase(57)] [TestCase(58)] [TestCase(76)]
+        [TestCase(51)] [TestCase(52)] [TestCase(53)] [TestCase(57)] [TestCase(58)] [TestCase(76)]
         public void InvitationsNeedRealMeetingAndDoNotRewardOrOfferOrdersOnBooking(int n)
         {
             using var s=Make();var cash=s.Ledger.Balance;int orders=s.CityReferrals.Count;var a=Book(s,n);Assert.IsNull(s.CurrentOnsite);Assert.AreEqual(cash,s.Ledger.Balance);Assert.AreEqual(orders,s.CityReferrals.Count);Attend(s,a);Assert.AreEqual(n,s.CurrentOnsite.Number);
@@ -282,97 +307,6 @@ namespace PCShopSell.Tests
         {
             using var s=Make();var a=Book(s,53);Attend(s,a);s.SetOnsiteRecipe(0,1);s.MixOnsiteDrink();StepManualActivity(s,5);s.TasteOnsiteMix();StepManualActivity(s,1);using var loaded=Reload(s);Assert.AreEqual("taste",loaded.CurrentOnsite.Pending);StepManualActivity(loaded,1);Assert.AreEqual(1,loaded.CurrentOnsite.Success);Assert.IsFalse(loaded.TasteOnsiteMix());
         }
-        [Test] public void BasketballUsesActualAimPowerFlightAndDistinctTrainingModes()
-        {
-            using var s = Make();
-            var a = Book(s, 54);
-            Attend(s, a);
-            Shot(s, 0);
-            Assert.AreEqual(OnsiteSportResult.Success, s.CurrentOnsite.LastSportResult);
-            Assert.AreEqual(1, s.CurrentOnsite.Success);
-            Assert.AreEqual(3, s.CurrentOnsite.BasketballPoints);
-            Shot(s, 0, .2, 30);
-            Assert.AreEqual(OnsiteSportResult.Miss, s.CurrentOnsite.LastSportResult);
-            Assert.AreEqual(1, s.CurrentOnsite.Success);
-            Assert.AreEqual(3, s.CurrentOnsite.BasketballPoints);
-            Shot(s, 1, .65);
-            Assert.AreEqual(3, s.CurrentOnsite.Round);
-            Assert.AreEqual(5, s.CurrentOnsite.BasketballPoints);
-            Finish(s, a);
-            Assert.AreEqual(CityActivityPhase.Completed, a.State);
-            StringAssert.Contains("投篮得分 5 分", a.EventSettlementNote);
-        }
-        [Test] public void NewFloorNeedsAllThreeExercisesAndActualFeedback()
-        {
-            using var s = Make();
-            var a = Book(s, 55);
-            Attend(s, a);
-            Assert.AreEqual(2, s.CurrentOnsite.Mode);
-            Assert.IsFalse(s.OnsiteCourtFeedback(0));
-            Assert.IsTrue(s.BeginOnsiteCharge());
-            for (int i = 0; i < 615; i++) s.StepOnsiteSport(.001);
-            Assert.IsTrue(s.ReleaseOnsiteShot());
-            s.StepOnsiteSport(.1);
-            Assert.That(s.CurrentOnsite.BallZ, Is.GreaterThan(0));
-            Assert.That(s.CurrentOnsite.BallY, Is.GreaterThan(OnsitePlayState.BasketballReleaseHeight));
-            for (int i = 0; i < 14 && s.CurrentOnsite.Phase == "flight"; i++) s.StepOnsiteSport(.1);
-            Assert.AreEqual(OnsiteSportResult.Success, s.CurrentOnsite.LastSportResult);
-            Assert.That(s.CurrentOnsite.BallZ, Is.EqualTo(8).Within(.001));
-            Assert.That(s.CurrentOnsite.BallY, Is.EqualTo(OnsitePlayState.BasketballRimHeight).Within(.001));
-            s.StepOnsiteSport(.1);
-            Assert.That(s.CurrentOnsite.BallY, Is.LessThan(OnsitePlayState.BasketballRimHeight));
-            Shot(s, 0, .55);
-            StringAssert.Contains("练习成功", s.CurrentOnsite.Message);
-            Shot(s, 1, .7);
-            Assert.AreEqual(7, s.CurrentOnsite.Mask);
-            Assert.IsTrue(s.OnsiteCourtFeedback(1));
-            Finish(s, a);
-            Assert.AreEqual(CityActivityPhase.Completed, a.State);
-        }
-        [Test] public void BasketballUsesTheNewShotPositionAfterReload()
-        {
-            using var s = Make();
-            var activity = Book(s, 54);
-            Attend(s, activity);
-            long minute = s.Clock.Now.TotalMinutes;
-            Assert.IsTrue(s.MoveOnsiteBasketball(2, 2));
-            Assert.AreEqual(minute, s.Clock.Now.TotalMinutes);
-
-            using var loaded = Reload(s);
-            var shot = loaded.CurrentOnsite;
-            Assert.That(shot.TargetX, Is.EqualTo(-2).Within(.001));
-            Assert.That(shot.TargetZ, Is.EqualTo(6).Within(.001));
-            Assert.IsTrue(loaded.BeginOnsiteCharge());
-            Assert.IsTrue(loaded.AimOnsiteSport(Math.Atan2(shot.TargetX, shot.TargetZ) * 180 / Math.PI));
-            Assert.IsFalse(loaded.MoveOnsiteBasketball(-1, 0));
-            double power = shot.BasketballRimDistance / shot.BasketballShotRange;
-            for (int i = 0; i < Math.Round(power * 1000); i++) loaded.StepOnsiteSport(.001);
-            Assert.IsTrue(loaded.ReleaseOnsiteShot());
-            for (int i = 0; i < 16 && loaded.CurrentOnsite.Phase == "flight"; i++) loaded.StepOnsiteSport(.1);
-            Assert.AreEqual(OnsiteSportResult.Success, loaded.CurrentOnsite.LastSportResult);
-            Assert.AreEqual(2, loaded.CurrentOnsite.BasketballPoints);
-            using var afterShot = Reload(loaded);
-            Assert.AreEqual(2, afterShot.CurrentOnsite.BasketballPoints);
-        }
-        [Test] public void BasketballChargeKeepsRisingPastTheHoopDistanceAndHighAimStillMisses()
-        {
-            using var s = Make();
-            var activity = Book(s, 54);
-            Attend(s, activity);
-            Assert.IsTrue(s.BeginOnsiteCharge());
-            s.AimOnsiteBasketball(0, 1.25);
-            for (int i = 0; i < 7; i++) s.StepOnsiteSport(.1);
-            Assert.That(s.CurrentOnsite.Power, Is.EqualTo(.7).Within(.001));
-            Assert.IsTrue(s.ReleaseOnsiteShot());
-
-            using var loaded = Reload(s);
-            Assert.That(loaded.CurrentOnsite.BasketballLandingHeightOffset, Is.EqualTo(1.25));
-            for (int i = 0; i < 16 && loaded.CurrentOnsite.Phase == "flight"; i++) loaded.StepOnsiteSport(.1);
-            Assert.AreEqual(OnsiteSportResult.Miss, loaded.CurrentOnsite.LastSportResult);
-            Assert.AreEqual("瞄高了。", loaded.CurrentOnsite.Message);
-        }
-        [Test] public void TeacherGameNeedsFivePhysicalPossessions()
-        {using var s=Make();var a=Book(s,56);Attend(s,a);for(int i=0;i<5;i++)Shot(s,i%2);Assert.AreEqual(5,s.CurrentOnsite.Round);Finish(s,a);Assert.AreEqual(CityActivityPhase.Completed,a.State);}
         [Test] public void GolfClubPowerAndAngleChangeRealLandingAndFiveShotsComplete()
         {
             using var s=Make();var a=Book(s,57);Attend(s,a);Shot(s,0,.5);double iron=s.CurrentOnsite.LandingZ;Shot(s,1,.5);Assert.Greater(s.CurrentOnsite.LandingZ,iron+15);Shot(s,2,.8,15);Assert.Greater(s.CurrentOnsite.LandingX,0);Shot(s,0,.7);Shot(s,1,.7);Finish(s,a);Assert.AreEqual(CityActivityPhase.Completed,a.State);

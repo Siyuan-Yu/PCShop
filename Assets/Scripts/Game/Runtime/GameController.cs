@@ -912,6 +912,9 @@ namespace PCShopSell.Game
             {
                 Interior.SetCeilingMeshesHidden(Placing || PetFocusActive);
                 Interior.Update(Session, worldDt, dt);
+                bool canShowMaintenance = worldRunning && !Ui.AnyModalOpen && !Placing && !PetFocusActive &&
+                    !CheckoutPending && _cityExitIntent == null && Session.CityIntent == null;
+                Interior.UpdateMaintenance(Session, canShowMaintenance ? IndoorWalkDelta(dt) : 0, dt);
                 if (_celebrateNewShop && Interior.HasCounter)
                 {
                     _celebrateNewShop = false;
@@ -1223,6 +1226,7 @@ namespace PCShopSell.Game
             if (InInterior)
             {
                 Session.SetSteer(0, 0);
+                Interior.YieldMaintenanceToPlayer();
                 Interior.MoveOwner(dir, IndoorWalkDelta(dt));
                 if (Interior.OwnerOutside)
                 {

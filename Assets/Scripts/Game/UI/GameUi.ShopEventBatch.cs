@@ -247,6 +247,11 @@ namespace PCShopSell.Game.UI
                     : GameText.Translate(t.Kind == "self-display" ? "打开装修 · 今日歇业" : "暂停接待，开始盘点"), () =>
                 {
                     if (!S.StartShopEventTask(t.Id)) return;
+                    if (t.Kind == "audit")
+                    {
+                        ResumeAuditAtShop();
+                        return;
+                    }
                     CloseWindowSilently(w);
                     if (t.Kind == "self-display") StartPlacement(true); else S.Time.SetPaused(false);
                 }, 18, Ui.ButtonHot, S.CurrentPlace?.Id == t.ShopId && S.Clock.Now.TotalMinutes >= t.At), -1, 44);
@@ -260,7 +265,23 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(row, GameText.Translate("买下"), () => { S.FinishSupplierSample(t.Id, true); w.Rebuild(); }, 17, Ui.ButtonBg, S.CurrentPlace?.Id == t.ShopId), 90, 38);
             }
             if (t.Started && t.Remaining > 0)
-                Ui.Size(Ui.Button(w.Content, GameText.Translate("收起，继续"), () => { CloseWindowSilently(w); S.Time.SetPaused(false); }, 18, Ui.ButtonHot), -1, 42);
+                Ui.Size(Ui.Button(w.Content, GameText.Translate("收起，继续"), () =>
+                {
+                    if (t.Kind == "audit" && S.CurrentPlace?.Id == t.ShopId)
+                    {
+                        ResumeAuditAtShop();
+                        return;
+                    }
+                    CloseWindowSilently(w);
+                    S.Time.SetPaused(false);
+                }, 18, Ui.ButtonHot), -1, 42);
+        }
+
+        private void ResumeAuditAtShop()
+        {
+            CloseModalWindows();
+            S.Time.SetPaused(false);
+            RebuildDock();
         }
 
         private static string PaidShopPromotionText(long until) => GameText.Format("付费推广 · 知名度、口碑 +{0:0%} · 至 {1}",

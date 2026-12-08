@@ -214,8 +214,8 @@ namespace PCShopSell.Core.Session
 
         private bool HasIncomingInvitationContact(string eventId)
         {
-            int onsite = Array.IndexOf(OnsiteIds, eventId);
-            if (onsite >= 0) return IsMet(OnsitePeople[onsite]);
+            var onsite = OnsiteInvitations.FirstOrDefault(invitation => invitation.EventId == eventId);
+            if (onsite.Number != 0) return IsMet(onsite.PersonId);
             int outdoor = Array.IndexOf(OutdoorIds, eventId);
             if (outdoor >= 0) return IsMet(OutdoorPeople[outdoor]);
             int social = SocialBatchNumber(eventId);
@@ -360,9 +360,6 @@ namespace PCShopSell.Core.Session
                 "act_bar_bartender"=>BindOnsiteEvent(def,51),
                 "act_bar_taoran"=>BindOnsiteEvent(def,52),
                 "act_bar_zengyu"=>BindOnsiteEvent(def,53),
-                "act_court_coach"=>BindOnsiteEvent(def,54),
-                "act_court_dongyu"=>BindOnsiteEvent(def,55),
-                "act_court_zhang"=>BindOnsiteEvent(def,56),
                 "act_golf_golfer"=>BindOnsiteEvent(def,57),
                 "act_golf_enterprise"=>BindOnsiteEvent(def,58),
                 "act_comic_ningxi"=>BindOnsiteEvent(def,76),
@@ -426,7 +423,6 @@ namespace PCShopSell.Core.Session
                 "life_restaurant" => time.Hour is >= 18 or < 6 ? "event_restaurant_evening" : "friend_meal",
                 "life_ktv" => "event_karaoke",
                 "life_bar" => "event_lighthouse_bar",
-                CityLifeCatalog.BasketballVenueId => "event_basketball_court",
                 "life_golf" => "event_golf_range",
                 FishingVenueId => "event_fishing_pond",
                 "life_hike" or "life_park" => "event_park_trail",
@@ -574,9 +570,6 @@ namespace PCShopSell.Core.Session
             "act_bar_bartender" => new EventCgFrame("event_lighthouse_bar", personId: "life_bartender"),
             "act_bar_taoran" => new EventCgFrame("event_lighthouse_bar", personId: "resident_taoran"),
             "act_bar_zengyu" => new EventCgFrame("event_lighthouse_bar", personId: "resident_zengyu"),
-            "act_court_coach" => new EventCgFrame("event_basketball_court", personId: "life_coach"),
-            "act_court_dongyu" => new EventCgFrame("event_basketball_court", personId: "resident_dongyu"),
-            "act_court_zhang" => new EventCgFrame("event_basketball_court", personId: Npcs.Zhang),
             "act_golf_golfer" => new EventCgFrame("event_golf_range", personId: "life_golfer"),
             "act_golf_enterprise" => new EventCgFrame("event_golf_range", personId: "life_enterprise"),
             "act_fishing_shaoan" => new EventCgFrame("event_fishing_pond", personId: "resident_shaoan"),

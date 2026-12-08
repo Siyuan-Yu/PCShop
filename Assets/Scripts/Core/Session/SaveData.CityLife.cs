@@ -185,6 +185,7 @@ namespace PCShopSell.Core.Session
             LoadRelationshipStories(d);
             LoadCityVisits(d);
             RestoreVenueSponsorships(d);
+            RestoreFiveAsideVenue();
             if(d.cityLifeVersion<2)MigrateCityAppointments();
             if(!DebugInvitationPersonEnabled)RemoveInvitationTestPerson();
             // Restore only; do not replay time, charge a fee or grant rewards during load.

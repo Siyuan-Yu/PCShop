@@ -14,6 +14,7 @@ namespace PCShopSell.Game
         private bool _footballNavigation, _footballAbandoned;
         private int _footballContact;
         private float _footballWhistleAt;
+        internal bool FootballWasd { get; private set; }
         private static readonly (KeyCode key, FootballKick kick)[] FootballAttackKeys =
         {
             (KeyCode.D, FootballKick.Shot),
@@ -21,10 +22,17 @@ namespace PCShopSell.Game
             (KeyCode.W, FootballKick.ThroughBall),
             (KeyCode.A, FootballKick.LongPass)
         };
-
-        internal void StartFiveAside(bool league = false)
+        private static readonly (KeyCode key, FootballKick kick)[] FootballWasdAttackKeys =
         {
-            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside())) return;
+            (KeyCode.L, FootballKick.Shot),
+            (KeyCode.K, FootballKick.ShortPass),
+            (KeyCode.I, FootballKick.ThroughBall),
+            (KeyCode.J, FootballKick.LongPass)
+        };
+
+        internal void StartFiveAside(bool league = false, VenueSponsorship community = null)
+        {
+            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside(community))) return;
             StartFootballMatch();
         }
 
@@ -48,16 +56,15 @@ namespace PCShopSell.Game
             {
                 Ui.CloseAllWindows();
                 _footballMatch = new FiveAsideMatch(duel?.Duration ?? 0);
-                _footballPitch = new FiveAsidePitch(transform, Cam, Session.PlayingSeason?.Squad, Session.PlayingRound?.Rival ?? 0,
-                    duel == null ? null : Session);
+                _footballPitch = new FiveAsidePitch(transform, Cam, Session, _footballMatch.IsDuel);
                 _footballRemainder = 0;
                 _footballContact = 0;
                 _footballWhistleAt = 0;
                 _footballAbandoned = false;
-                Ui.ShowFiveAsideHud(_footballMatch);
+                Ui.ShowFiveAsideHud(_footballMatch, _footballPitch);
                 SoundFx.Play(Sfx.WhistleShort);
                 _footballPitch.Draw(_footballMatch, 0);
-                Ui.RefreshFiveAsideHud(_footballMatch, false, _footballPitch.BallWorld);
+                Ui.RefreshFiveAsideHud(_footballMatch, false, _footballPitch);
             }
             catch
             {
@@ -72,16 +79,27 @@ namespace PCShopSell.Game
             var match = _footballMatch;
             if (match == null) return false;
             if (_footballSession != Session || match.IsDuel && !Session.CanPlayFootballDuel) { ReleaseFiveAside(); return false; }
-            if (!Application.isFocused) { match.Paused = true; match.CancelKick(); }
+            if (!Application.isFocused && !match.Paused)
+            {
+                match.Paused = true;
+                match.CancelKick();
+                _footballPitch.UpdateAimGuide(match);
+            }
             else if (Input.GetKeyDown(KeyCode.Escape)) ToggleFiveAsidePause();
             if (!match.Paused && !match.Finished && !_footballAbandoned)
             {
                 int playerGoals = match.Goals[0], rivalGoals = match.Goals[1];
-                Vector2 move = DirectionalInput.ArrowsHeld;
+                int restarts = match.RestartCount;
+                if (Input.GetKeyDown(KeyCode.F2))
+                {
+                    FootballWasd = !FootballWasd;
+                    match.CancelKick();
+                }
+                Vector2 move = FootballWasd ? DirectionalInput.Held : DirectionalInput.ArrowsHeld;
                 if (Input.GetKeyDown(KeyCode.Tab)) match.Switch();
                 ReadFootballActions(match, move);
                 bool sprint = Input.GetKey(KeyCode.E);
-                bool support = Input.GetKey(KeyCode.S);
+                bool support = Input.GetKey(FootballWasd ? KeyCode.K : KeyCode.S);
                 _footballRemainder += Mathf.Min(dt,.12f);
                 const float step = 1f/60;
                 float motionDt = 0;
@@ -94,6 +112,7 @@ namespace PCShopSell.Game
                 if (motionDt > 0) _footballPitch.Draw(match,motionDt);
                 bool scored = match.Goals[0] != playerGoals || match.Goals[1] != rivalGoals;
                 if (scored) SoundFx.Play(match.Goals[0] > playerGoals ? Sfx.GoalCheer : Sfx.CrowdGroan);
+                if (match.RestartCount != restarts) SoundFx.Play(Sfx.WhistleShort);
                 if (match.Contacts != _footballContact)
                 {
                     _footballContact = match.Contacts;
@@ -110,22 +129,23 @@ namespace PCShopSell.Game
                 _footballWhistleAt = 0;
                 SoundFx.Play(Sfx.WhistleLong);
             }
-            Ui.RefreshFiveAsideHud(match, _footballAbandoned, _footballPitch.BallWorld);
+            Ui.RefreshFiveAsideHud(match, _footballAbandoned, _footballPitch);
             return true;
         }
 
-        private static void ReadFootballActions(FiveAsideMatch match, Vector2 aim)
+        private void ReadFootballActions(FiveAsideMatch match, Vector2 aim)
         {
-            foreach (var (key, kick) in FootballAttackKeys)
+            var keys = FootballWasd ? FootballWasdAttackKeys : FootballAttackKeys;
+            foreach (var (key, kick) in keys)
                 if (Input.GetKeyUp(key)) match.ReleaseKick(kick, aim);
 
-            if (match.Attacking)
+            if (match.CanKick)
             {
-                foreach (var (key, kick) in FootballAttackKeys)
+                foreach (var (key, kick) in keys)
                     if (Input.GetKeyDown(key)) match.StartKick(kick, aim);
             }
-            else if (Input.GetKeyDown(KeyCode.D)) match.Defend(false, aim);
-            else if (Input.GetKeyDown(KeyCode.A)) match.Defend(true, aim);
+            else if (Input.GetKeyDown(keys[0].key)) match.Defend(false, aim);
+            else if (Input.GetKeyDown(keys[3].key)) match.Defend(true, aim);
         }
 
         internal void ToggleFiveAsidePause()
@@ -133,14 +153,17 @@ namespace PCShopSell.Game
             if (_footballMatch == null || _footballMatch.Finished || _footballAbandoned) return;
             _footballMatch.Paused = !_footballMatch.Paused;
             _footballMatch.CancelKick();
-            Ui.RefreshFiveAsideHud(_footballMatch, false, _footballPitch.BallWorld);
+            _footballPitch.UpdateAimGuide(_footballMatch);
+            Ui.RefreshFiveAsideHud(_footballMatch, false, _footballPitch);
         }
 
         internal void AbandonFiveAside()
         {
             if (_footballMatch?.Paused != true || _footballMatch.Finished) return;
             _footballAbandoned = true;
-            Ui.RefreshFiveAsideHud(_footballMatch, true, _footballPitch.BallWorld);
+            _footballMatch.CancelKick();
+            _footballPitch.UpdateAimGuide(_footballMatch);
+            Ui.RefreshFiveAsideHud(_footballMatch, true, _footballPitch);
         }
 
         internal void ReturnFromFiveAside()

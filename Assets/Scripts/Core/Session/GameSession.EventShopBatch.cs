@@ -63,6 +63,31 @@ namespace PCShopSell.Core.Session
         public ShopCatVisit EventCat => ActiveShopCat ? _shopCat.Copy() : null;
         public bool ShopCatAwaitingChoice => ActiveShopCat && _shopCat.Response == ShopCatResponse.Waiting;
         public ShopEventTask[] ShopEventTasks => _shopEventTasks.Where(t => !t.Done).Select(t => t.Copy()).ToArray();
+        public (bool Audit, bool Disinfect) ActiveShopMaintenance
+        {
+            get
+            {
+                if (!InPlayerShop || CurrentPlace == null || IsWorking || _sleeping || CityActivityExclusive || IsGameOver)
+                    return default;
+                string placeId = CurrentPlace.Id;
+                bool audit = false, disinfect = false;
+                foreach (var task in _shopEventTasks)
+                    if (task.ShopId == placeId && task.Kind == "audit" && task.Started && !task.Done &&
+                        !task.AuditDelegated && task.Remaining > 0 && TaskShop(task) != null)
+                    {
+                        audit = true;
+                        break;
+                    }
+                foreach (var task in _lifeTasks)
+                    if (task.Place == placeId && task.Kind == "disinfect" && task.Started && !task.Done && task.Remaining > 0)
+                    {
+                        disinfect = LifeOpen(placeId);
+                        break;
+                    }
+                return (audit, disinfect);
+            }
+        }
+
         public ShopEventTask[] CompletedShopEventTasks => _shopEventTasks.Where(t => t.Done && (t.Kind switch
         {
             "sample" => t.Status is "已买下" or "已归还",

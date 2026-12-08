@@ -87,8 +87,7 @@ namespace PCShopSell.Core.Session
         public CityVenueService[] Services;
         public int PriceYuan => DefaultService.PriceYuan * PriceMultiplier;
         public int ServiceCount => Math.Min(ServiceOptionCount, Choices?.Length ?? 0);
-        public bool IsSportPass => Id.StartsWith("court_pass_", StringComparison.Ordinal)
-            || Id.StartsWith("golf_pass_", StringComparison.Ordinal)
+        public bool IsSportPass => Id.StartsWith("golf_pass_", StringComparison.Ordinal)
             || Id == CityLifeCatalog.FootballPenaltyId;
         public CityActivityDefinition AtVenue(string venueId)
         {
@@ -258,9 +257,6 @@ namespace PCShopSell.Core.Session
                     walkInPeople: 4, barDrink: BarDrinkStyle.LemonSoda),
                 new CityVenueService(65, "温热乌龙，有淡淡焙火香。", hunger: 4, energy: 9, mood: 6, relation: 5,
                     walkInPeople: 4, barDrink: BarDrinkStyle.HotOolong)),
-            WithServices(A("court","约打篮球",BasketballVenueId,60,300,0,-8,6,"在球场完成三回合投篮","在场上热身，开始练球。","打球结束。","定点投篮","加强投篮练习"),
-                new CityVenueService(300, "在场上完成三回合投篮练习。", energy: -8, mood: 8, health: 2, relation: 8),
-                new CityVenueService(300, "加强练习更耗精力，锻炼效果更好。", energy: -13, mood: 10, health: 4, relation: 5)),
             WithServices(A("golf","练习场体验","life_golf",90,150,0,-5,7,"挑选练习位置","轮流挥杆，留一点时间交流。","归还器材，留下新的合作话题。","基础挥杆","轮流击球","聊生意","聊日常"),
                 new CityVenueService(150, "先练站姿和挥杆节奏，熟悉球杆。", energy: -5, mood: 6, health: 1, intelligence: 1, relation: 5),
                 new CityVenueService(220, "轮流击球，观察对方的落点和节奏。", energy: -8, mood: 8, health: 2, charm: 1, relation: 9)),
@@ -308,8 +304,8 @@ namespace PCShopSell.Core.Session
             string start,string mid,string end,params string[] choices) => new CityActivityDefinition {Id=id,Name=name,VenueId=venue,Minutes=minutes,
                 StartText=start,MidText=mid,EndText=end,Choices=choices,
                 DefaultService = new CityVenueService(price, hunger: hunger, energy: energy, relation: relation,
-                    mood: id=="ktv"?12:id=="fishing"||id=="hike"?10:id=="bar"||id=="court"?8:id=="market"?3:id=="snack"?5:6,
-                    health: id=="court"||id=="hike"?2:id=="golf"?1:0,
+                    mood: id=="ktv"?12:id=="fishing"||id=="hike"?10:id=="bar"?8:id=="market"?3:id=="snack"?5:6,
+                    health: id=="hike"?2:id=="golf"?1:0,
                     charm: id=="ktv"||id=="bar"||id=="golf"?1:0,
                     intelligence: id=="market"||id.StartsWith("expo_")?1:0,
                     nutrition: id=="dinner"?3:id=="snack"?1:0)};
@@ -404,8 +400,8 @@ namespace PCShopSell.Core.Session
                     Stories=new[]{"最开始只有几位朋友愿意看我的内容。","我想先把一件有用的作品做好。","合作和私人相处是两回事，我会分别认真对待。"}});
             var ids=new[]{"life_ming","life_ning","life_qiao","life_creator","life_enterprise","life_chef","life_singer","life_bartender","life_coach","life_golfer","life_curator","life_tenant","life_teacher","life_gardener","life_maker","life_librarian"};
             var names=new[]{"许明","顾宁","乔禾","陆栀","沈远","杜建川","温音","夏澄","郑禾","陶川","任帆","袁岚","宋青","方林","程弈","叶书"};
-            var roles=new[]{"待业维修员","夜校学生兼店员","仓储协调员","原创模型创作者（27岁）","云帆企业事务联系人","街坊餐厅主厨","街坊歌房接待","街坊酒吧店员","桥东篮球教练","练习场教练","会展策划","文创街租户","社区老师","公园维护员","模型工艺师","社区图书管理员"};
-            var works=new[]{(string)null,null,null,"life_studio","life_company","life_restaurant","life_ktv","life_bar",BasketballVenueId,"life_golf","life_expo","life_unit_s_creative_0","life_service","life_park","life_studio","life_service"};
+            var roles=new[]{"待业维修员","夜校学生兼店员","仓储协调员","原创模型创作者（27岁）","云帆企业事务联系人","街坊餐厅主厨","街坊歌房接待","街坊酒吧店员","桥东足球教练","练习场教练","会展策划","文创街租户","社区老师","公园维护员","模型工艺师","社区图书管理员"};
+            var works=new[]{(string)null,null,null,"life_studio","life_company","life_restaurant","life_ktv","life_bar",FiveAsideVenueId,"life_golf","life_expo","life_unit_s_creative_0","life_service","life_park","life_studio","life_service"};
             var interests=new[]{"原创模型","唱歌与会计","篮球和路线规划","原创模型与摄影","可靠的交付","当季家常菜","原创旋律","无酒精饮品","社区运动","户外交流","布展设计","老街手艺","邻里教育","河岸生态","机械结构","地方史"};
             var goals=new[]{"攒一套维修工具，先把基本工作做好。","用下班后的时间念完夜校，不想把生活只过成排班表。","搬来城里后想找一份稳定工作，也照顾好一起租房的朋友。","做一个属于这座城市的原创模型系列，作品不借别人的角色。","给小团队找到可靠供货方，试单合格再谈长期合作。","保留一道街坊吃得起的家常菜。","把自己写的旋律留在练歌房里。","让不喝酒的人也能自在参加聚会。","组织一支下班后能打球的队伍。","把练习场做成普通人也敢来的地方。","让展会的新人摊主也能被看见。","续租老铺前，先算清这几年的收支。","把邻里课堂恢复成每周一次。","沿河多留一段可以坐下来的地方。","用简单结构做耐玩的原创模型。","把老居民讲的故事整理成小册子。"};
             for(int j=0;j<ids.Length;j++) result.Add(new CityPersonDefinition{Id=ids[j],Name=names[j],Role=roles[j],HomeId=Home(i++),WorkId=works[j],
@@ -504,7 +500,7 @@ namespace PCShopSell.Core.Session
             AddLeisureStaff(result);
             return result;
         }
-        private static string Interest(int i) => new[]{"dinner","court","ktv","fishing","market","hike"}[i%6];
+        private static string Interest(int i) => new[]{"dinner","football","ktv","fishing","market","hike"}[i%6];
         private static string Home(int i) => "life_home_"+new[]{"s_oldhomes","s_market","s_services","s_night","s_creative","s_sports","s_expo","s_newtown"}[i%8];
         public static IEnumerable<CityRelationEdge> Relations
         {

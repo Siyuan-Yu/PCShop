@@ -671,18 +671,21 @@ namespace PCShopSell.Tests
         }
 
         [TestCase(CityLifeCatalog.PenaltyVenueId, 1, false)]
-        [TestCase(CityLifeCatalog.BasketballVenueId, 4, true)]
+        [TestCase(CityLifeCatalog.FiveAsideVenueId, 0, true)]
         [TestCase(GameSession.LifeFitnessPlace, 0, false)]
         [TestCase(CityLifeCatalog.GolfVenueId, 4, false)]
         public void SportVenueOffersLocalPracticeAndPeople(string venueId, int expectedPasses, bool hasFiveAside)
         {
-            using var rig = new Rig(DistrictProgressionTests.Make());
+            using var seed = DistrictProgressionTests.Make();
+            var save = seed.CreateSave();
+            save.districtProgress = new DistrictProgress { UnlockedTier = 2 };
+            using var rig = new Rig(GameSession.Load(seed.City, save));
             var venue = rig.S.City.GetPlace(venueId);
             GameSessionTests.Teleport(rig.S, venueId);
             rig.Ui.OpenCityVenue(venue);
             var buttons = rig.Components<Button>().ToArray();
             Assert.AreEqual(expectedPasses, buttons.Count(button => button.name.StartsWith("SportPass_")));
-            Assert.AreEqual(hasFiveAside, buttons.Any(button => button.name == "CommunityFiveAside"));
+            Assert.AreEqual(hasFiveAside, buttons.Any(button => button.name == "KickOffFiveAside"));
             Assert.True(rig.Components<Text>().Any(label => label.text == "在场人物"));
         }
 

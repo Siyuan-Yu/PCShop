@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
@@ -15,6 +16,133 @@ namespace PCShopSell.Game.Runtime
         private Visitor _stagedPayer;
         private readonly List<GameObject> _salesGreeters = new();
         private readonly Queue<(OwnedShop Shop, Employee Keeper, PetCareAction Action)> _petCareInteractions = new();
+        private FigureInteraction _maintenanceAction;
+        private RoomFurniture.Entry _maintenanceFixture, _lastMaintenanceFixture;
+        private List<Vector3> _maintenancePath;
+        private int _maintenanceWaypoint;
+        private bool _maintenancePlanned, _maintenanceDisinfect;
+        private float _maintenanceManualDelay;
+
+        internal void YieldMaintenanceToPlayer()
+        {
+            ResetMaintenance();
+            _maintenanceManualDelay = .65f;
+        }
+
+        private void ResetMaintenance()
+        {
+            if (_maintenanceAction != FigureInteraction.None)
+                _owner.GetComponent<FigureMotion>().CancelInteraction(_maintenanceAction);
+            _maintenanceAction = FigureInteraction.None;
+            _maintenancePlanned = false;
+            _maintenancePath = null;
+            _maintenanceFixture = _lastMaintenanceFixture = null;
+        }
+
+        internal void UpdateMaintenance(GameSession session, float walkDt, float realDt)
+        {
+            if (walkDt <= 0)
+            {
+                ResetMaintenance();
+                return;
+            }
+            var (audit, disinfect) = session.ActiveShopMaintenance;
+            if ((!audit && !disinfect) || (_maintenancePlanned && (_maintenanceDisinfect ? !disinfect : !audit)))
+                ResetMaintenance();
+            if (!audit && !disinfect) return;
+            _maintenanceManualDelay = Mathf.Max(0, _maintenanceManualDelay - realDt);
+            if (_maintenanceManualDelay > 0) return;
+
+            var owner = _owner.transform;
+            var motion = _owner.GetComponent<FigureMotion>();
+            if (motion.InteractionPlaying) return;
+            if (_maintenanceAction == FigureInteraction.DisinfectSpray)
+            {
+                PlayMaintenancePose(FigureInteraction.DisinfectWipe);
+                return;
+            }
+            if (!_maintenancePlanned || _maintenanceAction != FigureInteraction.None)
+            {
+                bool doDisinfect = disinfect && (!audit || _maintenanceAction != FigureInteraction.DisinfectWipe);
+                _maintenanceAction = FigureInteraction.None;
+                _lastMaintenanceFixture = _maintenanceFixture;
+                PlanMaintenance(doDisinfect);
+            }
+            if (_maintenancePath != null)
+            {
+                if (CityRoomRoute.Advance(_maintenancePath, ref _maintenanceWaypoint, owner, walkDt, OwnerWalkSpeed, _moveAlongRoute))
+                {
+                    if (_maintenanceWaypoint < _maintenancePath.Count) return;
+                }
+                else _maintenanceFixture = null;
+                _maintenancePath = null;
+            }
+            PlayMaintenancePose(_maintenanceDisinfect ? FigureInteraction.DisinfectSpray : FigureInteraction.Stocktake);
+        }
+
+        private void PlanMaintenance(bool disinfect)
+        {
+            _maintenancePlanned = true;
+            _maintenanceDisinfect = disinfect;
+            _maintenanceWaypoint = 0;
+            _maintenancePath = null;
+            _maintenanceFixture = null;
+            if (!_decor.Entries.Any(e => CanMaintain(e, disinfect))) return;
+            Vector3 owner = _owner.transform.localPosition;
+            _maintenanceFixture = MaintenanceFixtureAt(owner, disinfect, _lastMaintenanceFixture);
+            if (_maintenanceFixture != null) return;
+            bool moreThanOne = _lastMaintenanceFixture != null && _decor.Entries.Any(e => e != _lastMaintenanceFixture &&
+                CanMaintain(e, disinfect));
+            _maintenancePath = CityRoomRoute.Find(owner, IndoorWalkArea,
+                point => (_maintenanceFixture = MaintenanceFixtureAt(point, disinfect, moreThanOne ? _lastMaintenanceFixture : null)) != null,
+                _decor.Blockers);
+            if (_maintenancePath == null)
+                _maintenanceFixture = MaintenanceFixtureAt(owner, disinfect, null);
+        }
+
+        private static bool CanMaintain(RoomFurniture.Entry entry, bool disinfect) => entry.HasFoot &&
+            (entry.Def.Fixture is FixtureKind.Shelf or FixtureKind.Display ||
+             (disinfect ? entry.Def.Fixture is FixtureKind.Counter or FixtureKind.Bench
+                         : entry.Def.Role is FurnitureRole.Storage or FurnitureRole.Fridge));
+
+        private RoomFurniture.Entry MaintenanceFixtureAt(Vector3 position, bool disinfect, RoomFurniture.Entry skip)
+        {
+            RoomFurniture.Entry best = null;
+            float nearest = .65f * .65f;
+            var point = new Vector2(position.x, position.z);
+            foreach (var entry in _decor.Entries)
+            {
+                if (entry == skip || !CanMaintain(entry, disinfect)) continue;
+                var foot = entry.Foot;
+                Vector2 edge = new(Mathf.Clamp(point.x, foot.xMin, foot.xMax), Mathf.Clamp(point.y, foot.yMin, foot.yMax));
+                float distance = (point - edge).sqrMagnitude;
+                if (distance < .14f * .14f || distance > nearest) continue;
+                if (entry.Def.Fixture == FixtureKind.Shelf)
+                {
+                    Vector3 front = Quaternion.Euler(0, 90f * entry.Placed.Rot, 0) * Vector3.back;
+                    if (Vector2.Dot(point - foot.center, new Vector2(front.x, front.z)) < 0) continue;
+                }
+                nearest = distance;
+                best = entry;
+            }
+            return best;
+        }
+
+        private void PlayMaintenancePose(FigureInteraction action)
+        {
+            var owner = _owner.transform;
+            Vector3 target = owner.localPosition + owner.localRotation * Vector3.forward * .42f;
+            target.y = 1.02f;
+            if (_maintenanceFixture != null)
+            {
+                var foot = _maintenanceFixture.Foot;
+                target.x = Mathf.Clamp(owner.localPosition.x, foot.xMin, foot.xMax);
+                target.z = Mathf.Clamp(owner.localPosition.z, foot.yMin, foot.yMax);
+                target.y = _maintenanceFixture.Def.Role == FurnitureRole.Storage ? .75f
+                    : _maintenanceFixture.Def.Fixture == FixtureKind.Shelf ? 1.12f : .96f;
+            }
+            if (PlayOwnerInteraction(action, _root.TransformPoint(target))) _maintenanceAction = action;
+        }
 
         private void HookShopInteractions(GameSession session)
         {

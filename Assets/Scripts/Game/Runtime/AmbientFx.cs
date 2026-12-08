@@ -136,6 +136,25 @@ namespace PCShopSell.Game.Runtime
         public static void Exhaust(Vector3 world, float perSecond) => Instance?.EmitPuffs(Instance._smoke, world, perSecond,
             new Color(.62f, .63f, .65f, .22f), .07f, .14f, .12f, .28f, .03f);
 
+        internal static void SprayMist(Vector3 origin, Vector3 direction)
+        {
+            var source = Instance;
+            if (source == null || source._paused) return;
+            int count = Mathf.RoundToInt(12 * source._quality);
+            for (int i = 0; i < count; i++)
+            {
+                var particle = new ParticleSystem.EmitParams
+                {
+                    position = origin,
+                    velocity = direction * Random.Range(.85f, 1.55f) + Random.insideUnitSphere * .33f,
+                    startSize = Random.Range(.055f, .102f),
+                    startLifetime = Random.Range(.20f, .44f),
+                    startColor = new Color(.80f, .94f, .98f, .6f)
+                };
+                source._steam.Emit(particle, 1);
+            }
+        }
+
         /// <summary>一次性的彩纸喷发（开业、扩建、进球）。</summary>
         public static void Confetti(Vector3 world, int count = 26) => Instance?.EmitConfetti(world, count);
 

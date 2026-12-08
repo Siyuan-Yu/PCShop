@@ -86,9 +86,8 @@ namespace PCShopSell.Core.Session
             bool LocalRace(string person) => FindEventRace(person, district) != null;
 
             string id = def.Id;
-            int onsite = Array.IndexOf(OnsiteIds, id);
-            if (onsite >= 0 || id == "act_comic_ningxi")
-                return Local(CityLifeCatalog.Activity("social_" + (onsite >= 0 ? onsite + 51 : 76))?.VenueId);
+            int onsite = OnsiteInvitations.FirstOrDefault(invitation => invitation.EventId == id).Number;
+            if (onsite != 0) return Local(CityLifeCatalog.Activity("social_" + onsite)?.VenueId);
             int outdoor = Array.IndexOf(OutdoorIds, id);
             if (outdoor >= 0) return Local(OutdoorVenue(outdoor + 61));
             int social = SocialBatchNumber(id);

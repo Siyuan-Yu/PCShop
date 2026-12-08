@@ -5,9 +5,8 @@ namespace PCShopSell.Core.Session
 {
     public static partial class CityLifeCatalog
     {
-        public const string BasketballVenueId = "life_court_mid";
         public const string GolfVenueId = "life_golf";
-        public const string FiveAsideVenueId = BasketballVenueId;
+        public const string FiveAsideVenueId = "life_court_mid";
         public const string PenaltyVenueId = "life_court";
         // This identifier also appears in existing tickets and bookings.
         public const string FootballPenaltyId = "football_pass_penalty";
@@ -23,20 +22,17 @@ namespace PCShopSell.Core.Session
         private static CityActivityDefinition[] AddOnsiteActivities(CityActivityDefinition[] source)
         {
             var all=new List<CityActivityDefinition>(source);
-            var courtPrices = new[] { 300, 550, 800, 1000 };
-            AddPasses("court", BasketballVenueId, "篮球", courtPrices);
             all.Add(new CityActivityDefinition
             {
                 Id = FootballPenaltyId, LogicalId = "football", Name = "一对一足球",
                 VenueId = PenaltyVenueId, Minutes = 40, ServiceOptionCount = 1,
                 Choices = new[] { "一对一足球" },
-                DefaultService = new CityVenueService(courtPrices[0], relation: 5, walkInPeople: 2),
+                DefaultService = new CityVenueService(300, relation: 5, walkInPeople: 2),
                 StartText = "到旧塔点球场踢一场一对一", MidText = "你在踢一对一足球", EndText = "一对一足球赛结束"
             });
             AddPasses("golf", GolfVenueId, "高尔夫练习", new[] { 150, 280, 400, 500 });
             Add(51,"夏澄的新饮品品尝","life_bar",DrinkTastingMinutes,0,6);Add(52,"陶然的朋友聚会","life_bar",90,600,5);
-            Add(53,"曾玉的新饮品","life_bar",90,0,6);Add(54,"郑禾的篮球指导",BasketballVenueId,120,1200,6);
-            Add(55,"董宇的新地板体验",BasketballVenueId,90,600,5);Add(56,"和张绍文打五回合",BasketballVenueId,120,1200,6);
+            Add(53,"曾玉的新饮品","life_bar",90,0,6);
             Add(57,"陶川的五杆练习","life_golf",120,2500,6);Add(58,"沈远的商务球叙","life_golf",180,6800,7);
             Add(76,"宁汐的展品摄影","life_expo",90,0,6);
             var premium=Make("social_52_premium","陶然的臻享聚会","life_bar",120,1800,8);premium.LogicalId="social_52";all.Add(premium);

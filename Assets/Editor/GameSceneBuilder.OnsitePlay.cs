@@ -56,9 +56,6 @@ namespace PCShopSell.EditorTools
             Attend("act_bar_taoran");s.TalkOnsiteGuest(0,0);s.AdvanceClock(3);s.TalkOnsiteGuest(1,1);Frame(0);Shot("52-real-guests-and-topics");s.AdvanceClock(3);s.TalkOnsiteGuest(2,2);s.AdvanceClock(3);Complete();
             Attend("act_bar_zengyu");s.MixOnsiteDrink();s.AdvanceClock(5);s.TasteOnsiteMix();s.AdvanceClock(2);Frame(0);Shot("53-wrong-mix-actually-tasted");
             s.SetOnsiteRecipe(0,1);s.MixOnsiteDrink();s.AdvanceClock(5);Frame(0);Shot("53-real-recipe-and-tasting");s.TasteOnsiteMix();s.AdvanceClock(2);if(s.CurrentOnsite.Success!=1)throw new InvalidOperationException("Correct mix failed");Complete();
-            Attend("act_court_coach");ShotBall(0,finish:false);Shot("54-real-basketball-flight");for(int i=0;i<2400;i++)s.StepOnsiteSport(.001);ShotBall(1,.65);ShotBall(2,.6);Complete();
-            Attend("act_court_dongyu");ShotBall(0,.55);ShotBall(1,.7);ShotBall(2);s.OnsiteCourtFeedback(1);Frame(0);Shot("55-three-floor-exercises");Complete();
-            Attend("act_court_zhang");for(int i=0;i<5;i++)ShotBall(i%2);Frame(0);Shot("56-five-actual-possessions");Complete();
             Attend("act_golf_golfer");ShotBall(1,.8,8,false);Shot("57-golf-flight-and-range");for(int i=0;i<2400;i++)s.StepOnsiteSport(.001);Frame(0);Shot("57-actual-golf-landing");for(int i=0;i<4;i++)ShotBall(i%3,.7);Complete();
             Attend("act_golf_enterprise");for(int i=0;i<3;i++)ShotBall(i%3,.7);s.Player.Intelligence=100;s.Meet("life_enterprise",100);int orders=s.CityReferrals.Count;
             if(!s.DecideOnsiteProcurement(1)||s.CityReferrals.Count!=orders+1)throw new InvalidOperationException("Real procurement offer was not created");Frame(0);Shot("58-after-golf-procurement");Complete();
@@ -69,7 +66,7 @@ namespace PCShopSell.EditorTools
             var photo=s.OnsitePhotos.Last(x=>x.ActivityId==photoActivity.Id);string path=_game.OnsitePhotoPath(photo.File);if(!File.Exists(path)||new FileInfo(path).Length<1000)throw new InvalidOperationException("Photo file missing");
             File.Copy(path,Path.Combine(_outDir,"76-actual-saved-photo.png"),true);_game.Ui.OpenOnsiteAlbum();Shot("76-saved-photo-album");
             Complete();
-            File.WriteAllText(Path.Combine(_outDir,"runtime-results.txt"),"Production GameController/UI: all nine invitations actually scheduled, routed and attended. 51 three distinct drinks with a 90-minute settlement after the third; 52 specific real guests and timed topics; 53 wrong recipe actually tasted with penalty, followed by correct preparation and taste; 54 actual flight; 55 three different exercises and feedback; 56 five resolved possessions; 57 club/power/direction flight and landing; 58 three shots then one actual procurement offer; 76 three rendered PNG photos of existing catalog models plus album. Fixture opens districts, uses existing fitted shop and smartphone; high IQ/relation only for successful procurement acceptance.\n");
+            File.WriteAllText(Path.Combine(_outDir,"runtime-results.txt"),"Production GameController/UI: all six invitations actually scheduled, routed and attended. 51 three distinct drinks with a 90-minute settlement after the third; 52 specific real guests and timed topics; 53 wrong recipe actually tasted with penalty, followed by correct preparation and taste; 57 club/power/direction flight and landing; 58 three shots then one actual procurement offer; 76 three rendered PNG photos of existing catalog models plus album. Fixture opens districts, uses existing fitted shop and smartphone; high IQ/relation only for successful procurement acceptance.\n");
             Log("Onsite 51-58 and 76 real scene interactions and saved PNG photos passed.");
         });
     }

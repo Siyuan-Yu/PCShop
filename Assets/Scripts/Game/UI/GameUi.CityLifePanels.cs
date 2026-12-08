@@ -397,6 +397,11 @@ namespace PCShopSell.Game.UI
                 else OpenBarCounter(place, activityId);
                 return;
             }
+            if (place.Id == CityLifeCatalog.FiveAsideVenueId)
+            {
+                OpenFiveAsideRegistration(place);
+                return;
+            }
             if (place.Business is "venue_court" or "venue_golf")
             {
                 var appointment = !here ? null : running?.VenueId == place.Id ? running : S.PendingVenueActivity(place, activityId);
@@ -448,7 +453,7 @@ namespace PCShopSell.Game.UI
             {
                 case "dinner": case "bar": return 1;
                 case "ktv": return 2;
-                case "court": case "football": case "golf": case "hike": case "fishing": case "boat": case "park": return 3;
+                case "football": case "golf": case "hike": case "fishing": case "boat": case "park": return 3;
                 case "leisure": return CityLifeCatalog.LeisureAt(activity.VenueId) == LeisureGame.Billiards ? 3 : 2;
                 case "market": case "old": case "oldmarket": case "expo": return 4;
                 default: return 2;
@@ -469,7 +474,6 @@ namespace PCShopSell.Game.UI
                 case "dinner": keywords = new[] { "美食", "家常菜", "聚餐" }; break;
                 case "bar": keywords = new[] { "饮品", "调酒" }; break;
                 case "ktv": keywords = new[] { "唱歌", "歌唱", "合唱", "旋律" }; break;
-                case "court": keywords = new[] { "篮球", "打球", "社区运动" }; break;
                 case "football": keywords = new[] { "足球", "踢球", "一对一", "点球", "社区运动" }; break;
                 case "golf": keywords = new[] { "高尔夫" }; break;
                 case "hike": case "park_walk": keywords = new[] { "徒步", "散步", "户外", "生态" }; break;

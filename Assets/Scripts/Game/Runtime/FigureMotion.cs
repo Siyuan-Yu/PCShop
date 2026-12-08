@@ -7,7 +7,8 @@ namespace PCShopSell.Game.Runtime
     internal enum FigureInteraction
     {
         None, Checkout, Register, Cash, Scan, Look, Take, PutBack, StockBox,
-        PetFeed, PetWater, PetClean, Inspect, Repair, Paint, Greet, Type
+        PetFeed, PetWater, PetClean, Inspect, Repair, Paint, Greet, Type,
+        DisinfectSpray, DisinfectWipe, Stocktake
     }
 
     /// <summary>Procedural poses for the miniature figures. Only the visual rig moves; gameplay roots stay on the ground.</summary>
@@ -45,6 +46,7 @@ namespace PCShopSell.Game.Runtime
         private int _refreshmentGuest;
         private Vector3 _reachTarget;
         private float _reachWeight, _reachCrouch;
+        private bool _reachBoth;
         private float _kickFollowThrough;
         private float _victoryRaise;
 
@@ -70,6 +72,8 @@ namespace PCShopSell.Game.Runtime
         private float _interactionTime, _interactionDuration;
         private GameObject _interactionProp;
         private FigureInteraction _interactionPropKind;
+        private GameObject _sprayBottle, _cleaningCloth, _stocktakeBoard, _stocktakePencil;
+        private bool _sprayEmitted;
         private Transform _carriedItem;
         private GameObject _flyerInHand;
         private bool CanUseWorkPose => !InteractionPlaying && !_bedWakePose.HasValue && _scooter == null && !_seated
@@ -313,10 +317,20 @@ namespace PCShopSell.Game.Runtime
 
         public void SetReachPose(Vector3 target, float weight, float crouch, bool leftHand)
         {
+            _reachBoth = false;
             _reachTarget = target;
             _reachWeight = weight;
             _reachCrouch = crouch;
             _reachArm = leftHand ? 0 : 1;
+            ApplyPose();
+        }
+
+        internal void SetFootballCatchPose(Vector3 target, float weight, float crouch)
+        {
+            _reachBoth = true;
+            _reachTarget = target;
+            _reachWeight = weight;
+            _reachCrouch = crouch;
             ApplyPose();
         }
 
@@ -381,12 +395,15 @@ namespace PCShopSell.Game.Runtime
             _interaction = action;
             _interactionTarget = target;
             _interactionTime = 0;
+            _sprayEmitted = false;
             _interactionDuration = action switch
             {
                 FigureInteraction.Look => .32f,
                 FigureInteraction.Take or FigureInteraction.PutBack => .53f,
                 FigureInteraction.Cash or FigureInteraction.Scan or FigureInteraction.Greet => .65f,
                 FigureInteraction.Repair or FigureInteraction.Paint or FigureInteraction.Type => 1.08f,
+                FigureInteraction.DisinfectWipe => 1.12f,
+                FigureInteraction.Stocktake => 1.42f,
                 _ => .88f
             };
             _previousPosition = transform.position;
@@ -394,9 +411,25 @@ namespace PCShopSell.Game.Runtime
             return true;
         }
 
+        internal void CancelInteraction(FigureInteraction action)
+        {
+            if (_interaction != action || !InteractionPlaying) return;
+            StopInteraction();
+            ApplyPose();
+        }
+
         private void StopInteraction()
         {
             if (!InteractionPlaying) return;
+            switch (_interaction)
+            {
+                case FigureInteraction.DisinfectSpray: _sprayBottle?.SetActive(false); break;
+                case FigureInteraction.DisinfectWipe: _cleaningCloth?.SetActive(false); break;
+                case FigureInteraction.Stocktake:
+                    _stocktakeBoard?.SetActive(false);
+                    _stocktakePencil?.SetActive(false);
+                    break;
+            }
             _interaction = FigureInteraction.None;
             _head.localRotation = Quaternion.identity;
             if (_interactionProp != null) _interactionProp.SetActive(false);
@@ -702,18 +735,18 @@ namespace PCShopSell.Game.Runtime
                         _feet[i].localRotation = Quaternion.Euler(-bend, 0, 0);
                     }
                 }
+                if (_reachBoth)
+                {
+                    Vector3 target = Torso.InverseTransformPoint(_reachTarget);
+                    for (int i = 0; i < 2; i++)
+                        AimReachArm(i, target + Vector3.right * (i == 0 ? -.12f : .12f), 13);
+                    return;
+                }
                 int other = 1 - _reachArm;
                 SetElbow(other, 24 * _reachCrouch * _reachWeight);
-                SetElbow(_reachArm, 4);
                 _arms[other].localRotation = Quaternion.Slerp(_arms[other].localRotation,
                     Quaternion.Euler(-24, 0, other == 0 ? -17 : 17), _reachWeight * _reachCrouch);
-                var arm = _arms[_reachArm];
-                Vector3 direction = Torso.InverseTransformPoint(_reachTarget) - arm.localPosition;
-                if (direction.sqrMagnitude > .0001f)
-                {
-                    Vector3 rest = _elbows[_reachArm].localPosition;
-                    arm.localRotation = Quaternion.Slerp(arm.localRotation, Quaternion.FromToRotation(rest, direction), _reachWeight);
-                }
+                AimReachArm(_reachArm, Torso.InverseTransformPoint(_reachTarget), 4);
                 return;
             }
             if (cookingPose)
@@ -1048,6 +1081,16 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
+        private void AimReachArm(int index, Vector3 target, float bend)
+        {
+            SetElbow(index, bend);
+            var arm = _arms[index];
+            Vector3 direction = target - arm.localPosition;
+            if (direction.sqrMagnitude > .0001f)
+                arm.localRotation = Quaternion.Slerp(arm.localRotation,
+                    Quaternion.FromToRotation(_elbows[index].localPosition, direction), _reachWeight);
+        }
+
         private void SetElbow(int side, float degrees)
         {
             if (_elbows[side] != null)
@@ -1064,7 +1107,7 @@ namespace PCShopSell.Game.Runtime
             bool greet = _interaction == FigureInteraction.Greet;
             float bend = care ? 49f : _interaction == FigureInteraction.StockBox ? 23f : 0f;
             bend *= weight;
-            float lean = (care ? 29f : greet ? 0 : 10f) * weight;
+            float lean = (care ? 29f : _interaction == FigureInteraction.DisinfectWipe ? 23f : greet ? 0 : 10f) * weight;
             Torso.localRotation = Quaternion.Euler(lean, 0, 0);
             Vector3 pelvis = Vector3.up * PlayerCharacterModel.HipHeight;
             Torso.localPosition = pelvis - Torso.localRotation * pelvis;
@@ -1088,6 +1131,11 @@ namespace PCShopSell.Game.Runtime
             Vector3 target = _interactionTarget.HasValue
                 ? Torso.InverseTransformPoint(_interactionTarget.Value)
                 : new Vector3(.16f, greet ? 1.24f : .95f, greet ? .24f : .34f);
+            if (_interaction is FigureInteraction.DisinfectSpray or FigureInteraction.DisinfectWipe or FigureInteraction.Stocktake)
+            {
+                ApplyMaintenancePose(target, progress, weight);
+                return;
+            }
             if (_interaction == FigureInteraction.Register)
                 target = Vector3.Lerp(new Vector3(.18f, 1.04f, .29f), target, WakeEase(progress, .27f, .55f));
             if (_interaction == FigureInteraction.Checkout || _interaction == FigureInteraction.Type) target.y += .026f * (1 - stroke);
@@ -1096,17 +1144,90 @@ namespace PCShopSell.Game.Runtime
             if (_interaction == FigureInteraction.Repair) target.y += Mathf.Sin(progress * Mathf.PI * 6) * .025f;
             if (_interaction is FigureInteraction.Take or FigureInteraction.Scan) target.z += stroke * .045f;
             if (twoHands)
-                Reach(0, target + Vector3.left * .15f, weight);
-            Reach(1, target + (twoHands ? Vector3.right * .15f : Vector3.zero), weight);
+                ReachForInteraction(0, target + Vector3.left * .15f, weight);
+            ReachForInteraction(1, target + (twoHands ? Vector3.right * .15f : Vector3.zero), weight);
             UpdateInteractionProp(progress, stroke);
+        }
 
-            void Reach(int side, Vector3 point, float amount)
+        private void ReachForInteraction(int side, Vector3 point, float amount)
+        {
+            Vector3 startingPoint = Torso.InverseTransformPoint(_hands[side].position);
+            Vector3 elbowOut = new Vector3(side == 0 ? -.65f : .65f, -.75f, 0);
+            AimLimb(_arms[side], _elbows[side], _hands[side],
+                Vector3.Lerp(startingPoint, point, amount), elbowOut);
+        }
+
+        private void ApplyMaintenancePose(Vector3 target, float progress, float weight)
+        {
+            target.z = Mathf.Clamp(target.z, .27f, .51f);
+            switch (_interaction)
             {
-                Vector3 startingPoint = Torso.InverseTransformPoint(_hands[side].position);
-                Vector3 elbowOut = new Vector3(side == 0 ? -.65f : .65f, -.75f, 0);
-                AimLimb(_arms[side], _elbows[side], _hands[side],
-                    Vector3.Lerp(startingPoint, point, amount), elbowOut);
+                case FigureInteraction.DisinfectSpray:
+                    target.y = Mathf.Clamp(target.y + .24f, 1.08f, 1.36f);
+                    target.x += Mathf.Lerp(-.11f, .20f, Mathf.InverseLerp(.25f, .64f, progress));
+                    ReachForInteraction(1, target, weight);
+                    if (_sprayBottle == null) _sprayBottle = BuildSprayBottle();
+                    _sprayBottle.SetActive(progress is > .10f and < .92f);
+                    _sprayBottle.transform.rotation = transform.rotation * Quaternion.Euler(14, 0, 0);
+                    if (!_sprayEmitted && progress >= .37f)
+                    {
+                        _sprayEmitted = true;
+                        AmbientFx.SprayMist(_sprayBottle.transform.TransformPoint(new Vector3(0, .083f, .094f)),
+                            (transform.forward - Vector3.up * .24f).normalized);
+                    }
+                    break;
+                case FigureInteraction.DisinfectWipe:
+                    target.y = Mathf.Clamp(target.y, .77f, 1.18f);
+                    target.x += Mathf.Sin(Mathf.InverseLerp(.20f, .76f, progress) * Mathf.PI * 4) * .22f;
+                    ReachForInteraction(1, target, weight);
+                    if (_cleaningCloth == null)
+                        _cleaningCloth = Prims.Box(_hands[1], "Cleaning cloth", new Vector3(0, -.041f, .046f),
+                            new Vector3(.126f, .027f, .16f), Mats.Lit(ArtDirection.Hex("E8C67D")));
+                    _cleaningCloth.SetActive(progress is > .11f and < .90f);
+                    _cleaningCloth.transform.rotation = transform.rotation;
+                    break;
+                case FigureInteraction.Stocktake:
+                    Vector3 clipboard = new(-.18f, 1.06f, .31f);
+                    ReachForInteraction(0, clipboard, weight);
+                    float write = WakeEase(progress, .42f, .59f);
+                    Vector3 point = target + Vector3.right * Mathf.Lerp(-.1f, .16f, progress);
+                    Vector3 pencil = clipboard + new Vector3(.13f + Mathf.Sin(progress * 44) * .05f, .11f, .06f);
+                    ReachForInteraction(1, Vector3.Lerp(point, pencil, write), weight);
+                    _head.localRotation = Quaternion.Euler(Mathf.Lerp(1, 27, write) * weight, Mathf.Lerp(11, -12, write) * weight, 0);
+                    if (_stocktakeBoard == null) BuildStocktakeTools();
+                    _stocktakeBoard.SetActive(progress is > .10f and < .93f);
+                    _stocktakeBoard.transform.rotation = transform.rotation * Quaternion.Euler(-20, -8, 0);
+                    _stocktakePencil.SetActive(progress is > .48f and < .93f);
+                    break;
             }
+        }
+
+        private GameObject BuildSprayBottle()
+        {
+            var bottle = new GameObject("Disinfectant spray bottle");
+            bottle.transform.SetParent(_hands[1], false);
+            bottle.transform.localPosition = new Vector3(0, -.015f, .052f);
+            var body = Mats.Lit(ArtDirection.Hex("72AEAA"));
+            var cap = Mats.Lit(ArtDirection.Cream);
+            Prims.Box(bottle.transform, "Reservoir", new Vector3(0, -.033f, 0), new Vector3(.085f, .15f, .082f), body);
+            Prims.Box(bottle.transform, "Label", new Vector3(0, -.045f, .043f), new Vector3(.059f, .059f, .006f), cap);
+            Prims.Box(bottle.transform, "Spray head", new Vector3(0, .077f, .029f), new Vector3(.061f, .048f, .11f), cap);
+            Prims.Box(bottle.transform, "Trigger", new Vector3(0, .039f, .062f), new Vector3(.019f, .042f, .022f), body);
+            return bottle;
+        }
+
+        private void BuildStocktakeTools()
+        {
+            var board = new GameObject("Inventory clipboard");
+            board.transform.SetParent(_hands[0], false);
+            board.transform.localPosition = new Vector3(0, .018f, .08f);
+            Prims.Box(board.transform, "Board", Vector3.zero, new Vector3(.19f, .018f, .26f), Mats.Lit(ArtDirection.Wood));
+            Prims.Box(board.transform, "Stock sheet", Vector3.up * .013f, new Vector3(.159f, .007f, .217f), Mats.Lit(ArtDirection.Cream));
+            Prims.Box(board.transform, "Clip", new Vector3(0, .02f, .101f), new Vector3(.071f, .018f, .032f), Mats.Lit(ArtDirection.Ink));
+            _stocktakeBoard = board;
+            _stocktakePencil = Prims.Box(_hands[1], "Inventory pencil", new Vector3(0, -.02f, .056f),
+                new Vector3(.018f, .018f, .116f), Mats.Lit(ArtDirection.Brass));
+            _stocktakePencil.transform.localRotation = Quaternion.Euler(18, 12, 0);
         }
 
         private void UpdateInteractionProp(float progress, float stroke)

@@ -2278,39 +2278,6 @@
       "zhTW": "飲料研發助理邀你試喝"
     },
     {
-      "key": "event.title.coach",
-      "zh": "桥东篮球教练的邀请",
-      "en": "An invite from the Eastbridge coach",
-      "ja": "橋東のバスケコーチからの誘い",
-      "ko": "다리 동쪽 농구 코치의 초대",
-      "es": "Invitación del entrenador de baloncesto de Puente Este",
-      "ptBR": "Convite do técnico de basquete da Ponte Leste",
-      "fr": "Une invitation du coach de basket du Pont-Est",
-      "zhTW": "橋東籃球教練的邀請"
-    },
-    {
-      "key": "event.title.court_caretaker",
-      "zh": "球场管理员的邀请",
-      "en": "An invite from the court caretaker",
-      "ja": "コート管理人からの誘い",
-      "ko": "코트 관리자의 초대",
-      "es": "Invitación del encargado de la pista",
-      "ptBR": "Convite do responsável pela quadra",
-      "fr": "Une invitation du responsable du terrain",
-      "zhTW": "球場管理員的邀請"
-    },
-    {
-      "key": "event.title.zhang_basket",
-      "zh": "张老师约你打球",
-      "en": "Mr. Zhang asks you to play ball",
-      "ja": "張先生からバスケのお誘い",
-      "ko": "장 선생님이 농구를 하자고 한다",
-      "es": "El profesor Zhang te invita a echar un partido",
-      "ptBR": "O professor Zhang chama pra jogar basquete",
-      "fr": "Le professeur Zhang vous propose un basket",
-      "zhTW": "張老師約你打球"
-    },
-    {
       "key": "event.title.range",
       "zh": "练习场体验",
       "en": "Try the driving range",
@@ -9437,83 +9404,6 @@
       "ptBR": "Baoshitai 718",
       "fr": "Baoshitai 718",
       "zhTW": "保時泰 718"
-    },
-    {
-      "key": "event.training.coach",
-      "zh": "郑禾约你到桥东运动场参加篮球训练，¥1,200/人，选择定点、上篮或防守训练，按住蓄力、松开出手，实际完成三轮。",
-      "en": "Zheng He invites you to basketball training at Eastbridge Sports Ground for ¥1,200 per person. Pick spot shooting, layups or defense. Hold to charge, then release to shoot. Complete three rounds.",
-      "ja": "鄭禾が橋東運動場のバスケ練習に誘ってきた。1人1,200元。定点シュート、レイアップ、守備練習から選ぶ。長押しで力をため、離すとシュート。3セットこなす。",
-      "ko": "정허가 다리 동쪽 운동장에서 농구 훈련을 하자고 한다. 1인당 ¥1,200이다. 지정 슛, 레이업, 수비 훈련 중 선택한다. 길게 눌러 힘을 모으고 놓아 슛한다. 세 라운드를 끝내야 한다.",
-      "es": "Zheng He te invita a un entrenamiento de baloncesto en la pista de Puente Este por 1.200 ¥ por persona. Elige tiros desde un punto fijo, entradas o defensa. Mantén pulsado para cargar y suelta para tirar. Completa tres rondas.",
-      "ptBR": "Zheng He te convida para treinar basquete na quadra de Ponte Leste por ¥1.200 por pessoa. Escolha arremessos de posição fixa, bandejas ou defesa. Segure para carregar e solte para arremessar. Complete três rodadas.",
-      "fr": "Zheng He vous propose un entraînement de basket au terrain de Pont-Est, pour 1 200 ¥ par personne. Choisissez tirs en position fixe, doubles pas ou défense. Maintenez pour charger, puis relâchez pour tirer. Terminez trois séries.",
-      "zhTW": "鄭禾邀你到橋東運動場練籃球，每人 ¥1,200。可選定點投籃、上籃或防守訓練，按住蓄力、放開出手，完成三輪。"
-    },
-    {
-      "key": "event.training.coach_name",
-      "zh": "郑禾的篮球指导",
-      "en": "Basketball coaching with Zheng He",
-      "ja": "鄭禾のバスケ指導",
-      "ko": "정허의 농구 코칭",
-      "es": "Entrenamiento de baloncesto con Zheng He",
-      "ptBR": "Treino de basquete com Zheng He",
-      "fr": "Entraînement de basket avec Zheng He",
-      "zhTW": "鄭禾的籃球指導"
-    },
-    {
-      "key": "event.training.floor",
-      "zh": "董宇约你到桥东运动场试试新地板，¥600/人，实际体验运球、急停和跳投，再根据脚感选择反馈。",
-      "en": "Dong Yu invites you to try the new court surface at Eastbridge Sports Ground for ¥600 per person. Try dribbling, quick stops and jump shots, then tell Dong Yu how the floor feels.",
-      "ja": "董宇が橋東運動場の新しい床を試そうと誘ってきた。1人600元。ドリブル、急停止、ジャンプシュートを試して、足元の感触を伝える。",
-      "ko": "둥위가 다리 동쪽 운동장의 새 코트 바닥을 시험해 보자고 한다. 1인당 ¥600이다. 드리블, 급정지, 점프 슛을 해 보고 바닥을 밟은 느낌을 알려 주자.",
-      "es": "Dong Yu te invita a probar el suelo nuevo de la pista de Puente Este por 600 ¥ por persona. Prueba el bote, las paradas bruscas y el tiro en suspensión. Después cuéntale qué tal se siente la pista.",
-      "ptBR": "Dong Yu te convida para testar o piso novo da quadra de Ponte Leste por ¥600 por pessoa. Experimente driblar, frear e arremessar em suspensão. Depois diga como sentiu o piso.",
-      "fr": "Dong Yu vous propose d’essayer le nouveau revêtement du terrain de Pont-Est pour 600 ¥ par personne. Testez dribbles, arrêts brusques et tirs en suspension, puis dites-lui ce que vous en pensez.",
-      "zhTW": "董宇約你到橋東運動場試試新地板，每人 ¥600。實際試過運球、急停與跳投後，再依腳感給意見。"
-    },
-    {
-      "key": "event.training.floor_name",
-      "zh": "董宇的新地板体验",
-      "en": "Try the new court with Dong Yu",
-      "ja": "董宇と新しいコートの試用",
-      "ko": "둥위와 새 코트 바닥 체험",
-      "es": "Probar la pista nueva con Dong Yu",
-      "ptBR": "Testar o piso novo com Dong Yu",
-      "fr": "Essai du nouveau terrain avec Dong Yu",
-      "zhTW": "和董宇體驗新地板"
-    },
-    {
-      "key": "event.training.zhang",
-      "zh": "张绍文想约你去桥东运动场打一场。答应后会记到日程里，到球场碰面再商量怎么付。",
-      "en": "Zhang Shaowen asks if you’re up for a game at Eastbridge Sports Ground. Accept to add it to your calendar. Work out who pays when you meet at the court.",
-      "ja": "張紹文が橋東運動場で一勝負しないかと誘ってきた。引き受けると予定表に入る。支払いはコートで会ってから相談する。",
-      "ko": "장사오원이 다리 동쪽 운동장에서 한 게임 하자고 한다. 수락하면 일정에 추가된다. 비용은 코트에서 만나 상의하자.",
-      "es": "Zhang Shaowen te propone jugar un partido en la pista de Puente Este. Si aceptas, se apunta en la agenda. Decidís cómo pagar cuando os veáis allí.",
-      "ptBR": "Zhang Shaowen te chama para jogar uma partida na quadra de Ponte Leste. Se aceitar, entra na agenda. Vocês acertam como pagar quando chegarem.",
-      "fr": "Zhang Shaowen vous propose un match au terrain de Pont-Est. Acceptez pour l’ajouter à l’agenda. Vous verrez sur place comment partager les frais.",
-      "zhTW": "張紹文約你去橋東運動場打一場。答應後會加入行事曆，到了球場再商量怎麼付。"
-    },
-    {
-      "key": "event.training.zhang_book",
-      "zh": "约好去{0}",
-      "en": "Arrange to meet at {0}",
-      "ja": "{0}で会う約束をする",
-      "ko": "{0}에서 만나기로 하기",
-      "es": "Quedar en {0}",
-      "ptBR": "Marcar de se encontrar em {0}",
-      "fr": "Fixer rendez-vous à {0}",
-      "zhTW": "約好去 {0}"
-    },
-    {
-      "key": "event.training.zhang_name",
-      "zh": "和张绍文打五回合",
-      "en": "Five rounds with Zhang Shaowen",
-      "ja": "張紹文と5ラウンド",
-      "ko": "장사오원과 다섯 라운드",
-      "es": "Cinco rondas con Zhang Shaowen",
-      "ptBR": "Cinco rodadas com Zhang Shaowen",
-      "fr": "Cinq manches avec Zhang Shaowen",
-      "zhTW": "和張紹文打五回合"
     },
     {
       "key": "event.training.court",
