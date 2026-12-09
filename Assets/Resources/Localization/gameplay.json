@@ -9602,6 +9602,226 @@
       "ptBR": "A reserva de arremessos foi cancelada. O Campo de Qiaodong agora recebe futebol de cinco.",
       "fr": "La réservation de tirs au panier a été annulée. Le terrain de Qiaodong accueille désormais le football à cinq.",
       "zhTW": "橋東運動場改為五人制足球，本次投籃預約已取消。"
+    },
+    {
+      "key": "football.venue.old",
+      "zh": "旧塔街坊足球场",
+      "en": "Old Tower Community Pitch",
+      "ja": "旧塔地区サッカー場",
+      "ko": "옛탑 주민 축구장",
+      "es": "Campo vecinal de la Torre Vieja",
+      "ptBR": "Campo comunitário da Torre Antiga",
+      "fr": "Terrain du Vieux Quartier",
+      "zhTW": "舊塔街坊足球場"
+    },
+    {
+      "key": "football.venue.park",
+      "zh": "林荫里河岸足球场",
+      "en": "Linyin Riverside Pitch",
+      "ja": "林荫里リバーサイドサッカー場",
+      "ko": "린인리 강변 축구장",
+      "es": "Campo ribereño de Linyin",
+      "ptBR": "Campo Ribeirinho de Linyin",
+      "fr": "Terrain des berges de Linyin",
+      "zhTW": "林蔭里河岸足球場"
+    },
+    {
+      "key": "football.venue.garden",
+      "zh": "云庭足球场",
+      "en": "Yunting Football Ground",
+      "ja": "雲庭サッカー場",
+      "ko": "윈팅 축구장",
+      "es": "Campo de fútbol de Yunting",
+      "ptBR": "Campo de futebol de Yunting",
+      "fr": "Terrain de football de Yunting",
+      "zhTW": "雲庭足球場"
+    },
+    {
+      "key": "football.club.tab",
+      "zh": "俱乐部",
+      "en": "Clubs",
+      "ja": "クラブ",
+      "ko": "클럽",
+      "es": "Clubes",
+      "ptBR": "Clubes",
+      "fr": "Clubs",
+      "zhTW": "俱樂部"
+    },
+    {
+      "key": "football.club.directory",
+      "zh": "球场与俱乐部",
+      "en": "Pitches and Clubs",
+      "ja": "サッカー場とクラブ",
+      "ko": "축구장과 클럽",
+      "es": "Campos y clubes",
+      "ptBR": "Campos e clubes",
+      "fr": "Terrains et clubs",
+      "zhTW": "球場與俱樂部"
+    },
+    {
+      "key": "football.club.venue_signup",
+      "zh": "球场报名",
+      "en": "Pitch registration",
+      "ja": "試合受付",
+      "ko": "경기 접수",
+      "es": "Inscripción en el campo",
+      "ptBR": "Inscrição no campo",
+      "fr": "Inscription au terrain",
+      "zhTW": "球場報名"
+    },
+    {
+      "key": "football.club.go_pitch",
+      "zh": "前往球场",
+      "en": "Go to pitch",
+      "ja": "サッカー場へ",
+      "ko": "축구장으로 이동",
+      "es": "Ir al campo",
+      "ptBR": "Ir ao campo",
+      "fr": "Aller au terrain",
+      "zhTW": "前往球場"
+    },
+    {
+      "key": "football.club.closed_area",
+      "zh": "未开放",
+      "en": "Locked",
+      "ja": "未開放",
+      "ko": "미개방",
+      "es": "Bloqueado",
+      "ptBR": "Bloqueado",
+      "fr": "Verrouillé",
+      "zhTW": "未開放"
+    },
+    {
+      "key": "football.club.home_venue",
+      "zh": "主场 · {0}",
+      "en": "Home ground · {0}",
+      "ja": "ホーム · {0}",
+      "ko": "홈구장 · {0}",
+      "es": "Campo local · {0}",
+      "ptBR": "Campo do clube · {0}",
+      "fr": "Terrain à domicile · {0}",
+      "zhTW": "主場 · {0}"
+    },
+    {
+      "key": "football.club.keeper",
+      "zh": "门将",
+      "en": "Goalkeeper",
+      "ja": "ゴールキーパー",
+      "ko": "골키퍼",
+      "es": "Portero",
+      "ptBR": "Goleiro",
+      "fr": "Gardien",
+      "zhTW": "門將"
+    },
+    {
+      "key": "football.club.outfield",
+      "zh": "场上球员",
+      "en": "Outfield player",
+      "ja": "フィールドプレーヤー",
+      "ko": "필드 플레이어",
+      "es": "Jugador de campo",
+      "ptBR": "Jogador de linha",
+      "fr": "Joueur de champ",
+      "zhTW": "場上球員"
+    },
+    {
+      "key": "football.club.challenge",
+      "zh": "挑战俱乐部",
+      "en": "Challenge club",
+      "ja": "クラブに挑戦",
+      "ko": "클럽에 도전",
+      "es": "Desafiar al club",
+      "ptBR": "Desafiar o clube",
+      "fr": "Défier le club",
+      "zhTW": "挑戰俱樂部"
+    },
+    {
+      "key": "football.club.go_home",
+      "zh": "前往主场",
+      "en": "Go to home ground",
+      "ja": "ホームへ",
+      "ko": "홈구장으로 이동",
+      "es": "Ir al campo local",
+      "ptBR": "Ir ao campo do clube",
+      "fr": "Aller au terrain du club",
+      "zhTW": "前往主場"
+    },
+    {
+      "key": "football.club.arrival_required",
+      "zh": "请先到俱乐部主场",
+      "en": "Go to the club's home ground first.",
+      "ja": "先にクラブのホームへ向かってください。",
+      "ko": "먼저 클럽의 홈구장으로 가세요.",
+      "es": "Ve primero al campo del club.",
+      "ptBR": "Vá primeiro ao campo do clube.",
+      "fr": "Rendez-vous d’abord au terrain du club.",
+      "zhTW": "請先到俱樂部主場"
+    },
+    {
+      "key": "football.venue.unavailable",
+      "zh": "当前没有开放的足球场",
+      "en": "No football grounds are available yet.",
+      "ja": "現在利用できるサッカー場はありません。",
+      "ko": "현재 이용할 수 있는 축구장이 없습니다.",
+      "es": "Todavía no hay campos de fútbol disponibles.",
+      "ptBR": "Ainda não há campos de futebol disponíveis.",
+      "fr": "Aucun terrain de football n’est encore accessible.",
+      "zhTW": "目前沒有開放的足球場"
+    },
+    {
+      "key": "football.venue.registration_required",
+      "zh": "到足球场报名",
+      "en": "Register at a football ground.",
+      "ja": "サッカー場で申し込んでください。",
+      "ko": "축구장에서 참가를 신청하세요.",
+      "es": "Inscríbete en un campo de fútbol.",
+      "ptBR": "Inscreva-se em um campo de futebol.",
+      "fr": "Inscrivez-vous sur un terrain de football.",
+      "zhTW": "到足球場報名"
+    },
+    {
+      "key": "football.match.friendly_at",
+      "zh": "{0} · 友谊赛",
+      "en": "{0} · Friendly",
+      "ja": "{0} · 親善試合",
+      "ko": "{0} · 친선 경기",
+      "es": "{0} · Amistoso",
+      "ptBR": "{0} · Amistoso",
+      "fr": "{0} · Match amical",
+      "zhTW": "{0} · 友誼賽"
+    },
+    {
+      "key": "football.match.league_round",
+      "zh": "五人制联赛 · 第 {0} 轮",
+      "en": "Five-a-side League · Round {0}",
+      "ja": "5人制リーグ · 第{0}節",
+      "ko": "5인제 리그 · {0}라운드",
+      "es": "Liga de fútbol 5 · Jornada {0}",
+      "ptBR": "Liga de futebol de cinco · Rodada {0}",
+      "fr": "Ligue de football à cinq · Journée {0}",
+      "zhTW": "五人制聯賽 · 第 {0} 輪"
+    },
+    {
+      "key": "football.nav.directory_hint",
+      "zh": "查看四区球场、俱乐部和联赛。",
+      "en": "Browse pitches, clubs and the league across the four districts.",
+      "ja": "4地区のサッカー場、クラブ、リーグを確認します。",
+      "ko": "네 지역의 축구장, 클럽, 리그를 확인하세요.",
+      "es": "Consulta campos, clubes y la liga de los cuatro distritos.",
+      "ptBR": "Veja os campos, os clubes e a liga dos quatro bairros.",
+      "fr": "Voir les terrains, les clubs et la ligue des quatre quartiers.",
+      "zhTW": "查看四區球場、俱樂部和聯賽。"
+    },
+    {
+      "key": "football.match.play",
+      "zh": "上场比赛",
+      "en": "Play match",
+      "ja": "試合に出る",
+      "ko": "경기 시작",
+      "es": "Jugar partido",
+      "ptBR": "Jogar partida",
+      "fr": "Jouer le match",
+      "zhTW": "上場比賽"
     }
   ]
 }

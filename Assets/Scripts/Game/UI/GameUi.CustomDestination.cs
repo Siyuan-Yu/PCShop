@@ -217,7 +217,7 @@ namespace PCShopSell.Game.UI
                 GameSession.BankBusiness => "存款 贷款 还款",
                 GameSession.MallBusiness => "家具 货架 收银台",
                 "venue_court" when place.Id == CityLifeCatalog.PenaltyVenueId => "足球 一对一 1v1 射门 点球",
-                "venue_court" when place.Id == CityLifeCatalog.FiveAsideVenueId => "足球 五人制 5v5 联赛",
+                "venue_court" when CityLifeCatalog.IsFiveAsideVenue(place.Id) => "足球 五人制 5v5 联赛 俱乐部",
                 "venue_court" => "健身 器械 快走 拉伸",
                 _ when place.Kind == PlaceKind.Wholesaler => "批发 进货",
                 _ when place.Kind == PlaceKind.Home => "回家 住宅",

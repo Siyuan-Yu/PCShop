@@ -20,7 +20,21 @@ namespace PCShopSell.Core.Session
         public string CompanyGovernanceGate => !CompanyGovernanceUnlocked ? "林荫里片区开放后解锁上市公司详情" : IsGameOver ? "当前不能操作" : null;
         public string GovernanceName(string ticker) => ticker?.StartsWith("listed:",StringComparison.Ordinal)==true ? CompanyName(Company(ticker.Substring(7))) : StockDefinition(ticker)?.Name ?? "公司";
         public string ShareholderName(string owner) => owner==PlayerShareholderId?"你":owner==PublicShareholderId?"公众股东":_companyInvestors.Find(x=>x.Id==owner)?.Name??"机构股东";
-        public string ShareholderPortrait(string owner) => owner==PlayerShareholderId?null:_companyInvestors.Find(x=>x.Id==owner)?.PersonId;
+        public string ShareholderPortrait(string owner)
+        {
+            if (owner == PlayerShareholderId) return null;
+            var investor = _companyInvestors.Find(x => x.Id == owner);
+            if (investor == null) return null;
+            return investor.PersonId switch
+            {
+                "res_tang" => CityLifeCatalog.TangWei,
+                "res_shen" => "life_enterprise",
+                "res_yuan" => "life_tenant",
+                null or "" when owner.StartsWith("founder:", StringComparison.Ordinal) =>
+                    $"recruit_{1 + ConversationSeed(owner) % (2 * RecruitAppearancesPerGroup):00}",
+                _ => investor.PersonId
+            };
+        }
         public CompanyGovernance GovernanceOf(string ticker)
         {
             if(string.IsNullOrEmpty(ticker)||ticker=="hardware")return null;
@@ -49,9 +63,9 @@ namespace PCShopSell.Core.Session
         private CompanyInvestor PublicInvestor(CompanyGovernance g) => Investor("public:"+g.Ticker,"公众资金池");
         private void EnsureGovernanceCompanies()
         {
-            Investor("capital_qing","晴川资本",12000000000L,"res_tang");
-            Investor("capital_xing","兴华实业投资",10000000000L,"res_shen");
-            Investor("capital_qiao","星桥成长基金",8000000000L,"res_yuan");
+            Investor("capital_qing","晴川资本",12000000000L,CityLifeCatalog.TangWei);
+            Investor("capital_xing","兴华实业投资",10000000000L,"life_enterprise");
+            Investor("capital_qiao","星桥成长基金",8000000000L,"life_tenant");
             foreach(var stock in _cityEquities.ToArray())
                 if(_companyGovernance.All(g=>g.Ticker!=stock.Id))CreateGovernance(stock.Id,ListedCompanyOf(stock.Id));
             foreach(var company in _companies)

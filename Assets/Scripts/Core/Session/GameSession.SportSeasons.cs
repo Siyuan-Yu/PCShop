@@ -31,8 +31,27 @@ namespace PCShopSell.Core.Session
         public FormattableString LastLeagueReportCopy { get; private set; }
         public IEnumerable<SportSeason> SeasonHistory(LeagueSport sport) =>
             _sportSeasons.Where(s => s.Sport == sport && s.Finished).OrderByDescending(s => s.Year);
-        public SportSeason Season(LeagueSport sport, int year) =>
-            _sportSeasons.Find(s => s.Year == year && s.Sport == sport) ?? SportSeason.Create(year, sport, Identity.Name);
+        public SportSeason Season(LeagueSport sport, int year)
+        {
+            var season = _sportSeasons.Find(s => s.Year == year && s.Sport == sport) ?? SportSeason.Create(year, sport, Identity.Name);
+            ArrangeFootballVenues(season);
+            return season;
+        }
+
+        private void ArrangeFootballVenues(SportSeason season)
+        {
+            if (!season.Football) return;
+            var fallback = FootballVenues.FirstOrDefault(place => DistrictAccessBlocker(place) == null);
+            if (fallback == null) return;
+            foreach (var round in season.Rounds)
+            {
+                if (round.Complete || round == _playingRound) continue;
+                var preferred = round.Number < season.Teams ? CityLifeCatalog.OldTowerFootballVenue
+                    : FootballClubs.Find(round.Rival)?.HomeVenue;
+                round.Venue = preferred != null && City.HasPlace(preferred) && DistrictAccessBlocker(City.GetPlace(preferred)) == null
+                    ? preferred : fallback.Id;
+            }
+        }
 
         public bool JoinLeague(LeagueSport sport, string teamName = null, int crest = -1)
         {
@@ -80,6 +99,7 @@ namespace PCShopSell.Core.Session
             int day = (int)(to / 1440);
             foreach (var s in _sportSeasons.Where(s => !s.Finished))
             {
+                ArrangeFootballVenues(s);
                 SettlePastRounds(s, day);
                 var round = s.Next(day);
                 if (round?.EndDay == day) Say(s.Title + "本轮今天截止 · " + LeagueHours(round));
@@ -94,7 +114,7 @@ namespace PCShopSell.Core.Session
         }
         private void LeagueHours(LeagueRound round, out int open, out int last)
         {
-            if (round.Venue != CityLifeCatalog.FiveAsideVenueId)
+            if (!CityLifeCatalog.IsFiveAsideVenue(round.Venue))
             {
                 open = RacingSchedule.ReceptionOpenMinute;
                 last = RacingSchedule.ReceptionCloseMinute - 1;
@@ -124,8 +144,8 @@ namespace PCShopSell.Core.Session
             BeginLeagueRound(LeagueSport.Football);
             var home = _playingSeason.Squad?.Length == 5 ? _playingSeason.Squad.ToArray() : SportSeason.DefaultFootballSquad();
             home[FiveAsidePlayerSlot] = FiveAsidePlayerId;
-            return StartFiveAsideLineup(home.Concat(Enumerable.Range(0, 5).Select(slot => SportSeason.RivalPlayer(_playingRound.Rival, slot)))
-                .ToArray(), null);
+            var opponent = FootballClubs.Find(_playingRound.Rival);
+            return StartFiveAsideLineup(home.Concat(opponent.Lineup).ToArray(), null, opponent);
         }
         private void BeginLeagueRound(LeagueSport sport)
         {

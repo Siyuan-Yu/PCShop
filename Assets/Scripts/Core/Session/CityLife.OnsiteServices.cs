@@ -7,6 +7,12 @@ namespace PCShopSell.Core.Session
     {
         public const string GolfVenueId = "life_golf";
         public const string FiveAsideVenueId = "life_court_mid";
+        public const string OldTowerFootballVenue = "life_football_old";
+        public const string ParkFootballVenue = "life_football_park";
+        public const string GardenFootballVenue = "life_football_garden";
+        public static IReadOnlyList<string> FiveAsideVenues { get; } = System.Array.AsReadOnly(new[]
+            { OldTowerFootballVenue, FiveAsideVenueId, ParkFootballVenue, GardenFootballVenue });
+        public static bool IsFiveAsideVenue(string id) => FiveAsideVenues.Contains(id);
         public const string PenaltyVenueId = "life_court";
         // This identifier also appears in existing tickets and bookings.
         public const string FootballPenaltyId = "football_pass_penalty";

@@ -11,7 +11,9 @@ namespace PCShopSell.Game.Runtime
     {
         private const float PitchScale = 1.5f;
         private const float GroundDrag = 3.4f, AirDrag = .6f, BallGravity = 9.8f;
-        private const float ReceiveSpeed = 6.5f;
+        private const float RunSpeed = 4.85f, SprintSpeed = 7.05f, AiRunSpeed = 4.9f, ChaseSpeed = 6f;
+        private const float InterceptStep = .10f;
+        private const int InterceptSamples = 18;
         internal const float HalfLength = 20 * PitchScale, HalfWidth = 11 * PitchScale, GoalHalfWidth = 2.01f, HalfSeconds = 120;
         internal const float DuelHalfLength = 12, DuelHalfWidth = 7, DuelGoalHalfWidth = 1.62f;
         internal const float SaveAnimationTime = .36f;
@@ -43,7 +45,10 @@ namespace PCShopSell.Game.Runtime
         internal bool KeeperHolding => Owner >= 0 && _keeperHold > 0;
         internal bool KeeperDistributing => (KeeperHolding && Owner == Active) || (RestartKind == FootballRestart.GoalClearance && RestartTeam == 0 && !IsDuel);
         internal bool Stopped => RestartKind != FootballRestart.None || RestartDelay > 0;
-        internal bool CanKick => !Stopped ? Attacking : RestartReady && RestartTeam == 0;
+        internal bool CanKick => !Stopped
+            ? Attacking && (IsDuel || Owner >= 0 || Active == Receiver ||
+                Height <= .7f && (Ball - Players[Active].Position).sqrMagnitude <= 2.1f * 2.1f)
+            : RestartReady && RestartTeam == 0;
         internal int Active, Owner = -1, LastTouch, Receiver = -1, Half = 1;
         internal bool Finished, Paused;
         internal string Event { get; private set; }
@@ -61,9 +66,11 @@ namespace PCShopSell.Game.Runtime
         private readonly int _cityDuration;
         internal float TimeLeft => Mathf.Max(0, Half * PeriodLength - Elapsed);
         internal int CityMinutes => Mathf.CeilToInt(_cityDuration * Mathf.Clamp01(Elapsed / (PeriodLength * (IsDuel ? 1 : 2))));
-        private readonly int[] _chaser = new int[2];
-        private float _verticalSpeed, _releaseLock, _carryTime, _kickBuffer, _keeperHold, _restartWait, _receiveHandoff;
-        private float _shotAge;
+        private readonly int[] _chaser = { -1, -1 };
+        private readonly Vector2[] _interceptPoint;
+        private readonly float[] _interceptTime;
+        private readonly (Vector2 Point, float Height)[] _ballPath = new (Vector2, float)[InterceptSamples];
+        private float _verticalSpeed, _releaseLock, _carryTime, _kickBuffer, _keeperHold, _restartWait, _receiveHandoff, _passInputGrace;
         private bool _shotFlying;
         private FootballKick _charging, _queuedKick;
         private int _kickoffAfterGoal = -1, _restartTaker = -1, _restartLastTouch = -1;
@@ -78,6 +85,8 @@ namespace PCShopSell.Game.Runtime
             IsDuel = duelMinutes > 0;
             _cityDuration = IsDuel ? duelMinutes : 30;
             Players = new Player[2 * TeamSize];
+            _interceptPoint = new Vector2[Players.Length];
+            _interceptTime = new float[Players.Length];
             ScorerGoals = new int[Players.Length];
             Active = IsDuel ? 0 : 2;
             for (int i = 0; i < Players.Length; i++) Players[i] = new Player();
@@ -122,7 +131,9 @@ namespace PCShopSell.Game.Runtime
         private void SetRestart(FootballRestart kind, int taker, Vector2 at, string text)
         {
             CancelKick();
-            _receiveHandoff = 0;
+            _receiveHandoff = _passInputGrace = 0;
+            _receiveInput = Vector2.zero;
+            _chaser[0] = _chaser[1] = -1;
             RestartKind = kind;
             _restartTaker = taker;
             _restartLastTouch = -1;
@@ -218,7 +229,7 @@ namespace PCShopSell.Game.Runtime
         {
             get
             {
-                if (IsDuel || Paused || Finished || Stopped && RestartTeam != 1 || Owner == Active || Active == Receiver) return -1;
+                if (IsDuel || Paused || Finished || Stopped && RestartTeam != 1 || Owner == Active) return -1;
                 Vector2 at = Owner < 0 ? Inside(PredictBall(.34f)) : Inside(Ball + Players[Owner].Velocity * .24f);
                 int best = -1;
                 float bestScore = float.PositiveInfinity;
@@ -226,10 +237,12 @@ namespace PCShopSell.Game.Runtime
                 for (int i = 1; i < TeamSize; i++)
                 {
                     var p = Players[i];
-                    if (i == Active || p.Slide > 0) continue;
+                    if (i == Active || p.Slide > 0 || i == _restartLastTouch) continue;
                     Vector2 fromBall = p.Position - at;
                     float beyondBall = Mathf.Clamp(fromBall.x * forward, 0, 6);
                     float score = (fromBall + p.Velocity * .17f).magnitude + p.Recovery * 8 + (Attacking ? 0 : beyondBall * .48f);
+                    if (Owner < 0 && !Stopped && _interceptTime[i] > 0)
+                        score = _interceptTime[i] * ChaseSpeed;
                     if (score >= bestScore) continue;
                     best = i;
                     bestScore = score;
@@ -243,7 +256,8 @@ namespace PCShopSell.Game.Runtime
             int next = SwitchCandidate;
             if (next < 0) return;
             Active = next;
-            _receiveHandoff = 0;
+            _receiveHandoff = _passInputGrace = 0;
+            _receiveInput = Vector2.zero;
             CancelKick();
         }
 
@@ -257,7 +271,7 @@ namespace PCShopSell.Game.Runtime
 
         internal void Defend(bool slide, Vector2 aim)
         {
-            if (Paused || Finished || Stopped || Attacking || KeeperHolding) return;
+            if (Paused || Finished || Stopped || KeeperHolding || Attacking && (IsDuel || Owner >= 0)) return;
             Tackle(Active, slide, aim);
         }
 
@@ -284,7 +298,7 @@ namespace PCShopSell.Game.Runtime
             _kickReleaseInput = aim;
             _queuedKick = kick;
             _charging = FootballKick.None;
-            _kickBuffer = .24f;
+            _kickBuffer = IsDuel ? .24f : .32f;
             TryQueuedKick();
         }
 
@@ -319,8 +333,8 @@ namespace PCShopSell.Game.Runtime
             else p.Kick = .30f;
             p.Recovery = .16f;
             _keeperHold = 0;
-            _receiveHandoff = 0;
-            _shotAge = 0;
+            _receiveHandoff = _passInputGrace = 0;
+            _receiveInput = Vector2.zero;
             if (RestartKind != FootballRestart.None)
             {
                 _restartLastTouch = i;
@@ -410,18 +424,19 @@ namespace PCShopSell.Game.Runtime
             if (target < 0) target = ReceiverOnPath(i, path);
             if (lofted)
             {
-                float flight = Mathf.Clamp(path.magnitude / Mathf.Lerp(13, 23, power), .65f, 1.58f);
+                float flight = Mathf.Clamp(path.magnitude / Mathf.Lerp(12, 21, power), .68f, 1.65f);
                 Strike(i, path, path.magnitude / flight + AirDrag * .5f * flight,
                     BallGravity * .5f * flight - (byHand ? Height / flight : 0), byHand);
             }
             else
             {
-                float arrival = Mathf.Lerp(kickoff ? 2.7f : 3.6f, kickoff ? 5.8f : 9.4f, power);
+                float arrival = kickoff ? Mathf.Lerp(2.5f, 5.4f, power) : Mathf.Lerp(3.1f, 7.8f, power);
                 float speed = Mathf.Sqrt(arrival * arrival + 2 * GroundDrag * path.magnitude);
                 Strike(i, path, speed, byHand ? -.65f : 0, byHand);
             }
             Receiver = target;
             _receiveInput = releaseInput;
+            _passInputGrace = .22f;
             if (target >= 0 && TeamOf(target) == 0) Active = target;
             else if (TeamOf(i) == 0 && IsKeeper(i)) Active = Nearest(0, Ball + path);
         }
@@ -557,20 +572,24 @@ namespace PCShopSell.Game.Runtime
             _previousBall = Ball;
             _releaseLock = Mathf.Max(0,_releaseLock-dt);
             _receiveHandoff = Mathf.Max(0, _receiveHandoff - dt);
-            if (_shotFlying) _shotAge += dt;
+            _passInputGrace = Mathf.Max(0, _passInputGrace - dt);
             _carryTime += dt;
-            bool receiving = Receiver == Active;
-            if (input.sqrMagnitude < .01f || Vector2.Dot(input.normalized, _receiveInput.normalized) < .96f)
+            if (input.sqrMagnitude < .01f || Vector2.Dot(input.normalized, _receiveInput.normalized) < .96f ||
+                _passInputGrace <= 0 && _receiveHandoff <= 0)
             {
                 _receiveInput = Vector2.zero;
-                _receiveHandoff = 0;
+                _receiveHandoff = _passInputGrace = 0;
             }
             bool deliberateMove = input.sqrMagnitude > .01f && _receiveInput == Vector2.zero;
-            Vector2 intercept = Owner < 0 ? Inside(PredictBall(.22f)) : Ball;
-            bool callTeammate = support && !Attacking && !IsDuel && !KeeperHolding;
-            _chaser[0] = Nearest(0, intercept, callTeammate ? Active : -1);
-            _chaser[1] = Nearest(1, intercept);
-            if (Receiver >= 0) _chaser[TeamOf(Receiver)] = Receiver;
+            bool looseBall = Owner < 0;
+            bool callTeammate = support && (!Attacking || looseBall) && !IsDuel && !KeeperHolding && !ChargingKick;
+            if (looseBall && !IsDuel)
+                PlanLooseBall(deliberateMove && !ChargingKick ? input : Vector2.zero, callTeammate);
+            else
+            {
+                _chaser[0] = Nearest(0, Ball, callTeammate ? Active : -1);
+                _chaser[1] = Nearest(1, Ball);
+            }
             for (int i = 0; i < Players.Length; i++)
             {
                 var p = Players[i];
@@ -589,29 +608,39 @@ namespace PCShopSell.Game.Runtime
                 }
                 if (i == Owner && KeeperHolding) continue;
                 bool manual = i == Active;
-                bool closeTouch = CanStepToBall(i, out Vector2 touchPoint) && (manual || i == Receiver || _chaser[TeamOf(i)] == i);
-                bool receivingAssist = i == Receiver && (!manual || !deliberateMove);
+                bool pursuing = !IsDuel && looseBall && Owner < 0 && _chaser[TeamOf(i)] == i;
+                bool assist = pursuing && (!manual || !deliberateMove || ChargingKick);
+                bool closeTouch = CanStepToBall(i, out Vector2 touchPoint) && (manual || pursuing || IsDuel) &&
+                    (!manual || IsDuel || !deliberateMove ||
+                     Vector2.Dot(input, (touchPoint - p.Position).normalized) > .45f);
+                bool guarding = IsKeeper(i) && i != Owner && (!manual || !deliberateMove);
+                bool quickSave = guarding && MovingAtKeeper(i);
                 Vector2 dir;
                 if (clearingKeeper) dir = SteeringTo(p, KeeperClearancePosition(Owner, p.Position, Ball));
                 else if (closeTouch) dir = SteeringTo(p, touchPoint);
-                else if (receivingAssist) dir = SteeringTo(p, ReceptionPoint(i));
-                else if (manual) dir = _receiveHandoff > 0 && !receiving ? Vector2.zero : Vector2.ClampMagnitude(input, 1);
+                else if (assist) dir = SteeringTo(p, _interceptPoint[i]);
+                else if (guarding) dir = SteeringTo(p, KeeperPosition(i));
+                else if (manual) dir = _receiveHandoff > 0 ? Vector2.zero : Vector2.ClampMagnitude(input, 1);
                 else dir = AiDirection(i);
-                float speed = manual ? (sprint ? 7.6f : 5.1f) : IsDuel ? 4.75f : IsKeeper(i) ? 4.7f : 5.45f;
-                if (receivingAssist) speed = ReceiveSpeed;
-                if (closeTouch) speed = Mathf.Min(speed, 4.5f);
+                float speed = IsDuel ? (manual ? (sprint ? 7.6f : 5.1f) : 4.75f) :
+                    manual ? (sprint ? SprintSpeed : RunSpeed) : AiRunSpeed;
+                if (assist || callTeammate && i == _chaser[0]) speed = ChaseSpeed;
+                if (guarding) speed = quickSave ? 6.2f : 4.9f;
+                if (closeTouch) speed = Mathf.Min(speed, IsDuel ? 4.5f : 5.05f);
                 if (i == Owner && sprint && manual && Vector2.Dot(dir, p.Facing) < .48f) speed = 4.9f;
-                if (callTeammate && i == _chaser[0] && !Attacking) speed = 6.3f;
                 bool jockey = manual && IsDuel && support && !Attacking && !sprint;
                 if (jockey) speed = 3.5f;
                 if (p.Recovery > 0) speed *= .28f;
-                p.Velocity = Vector2.MoveTowards(p.Velocity, dir * speed, dt * (closeTouch ? 45 : dir.sqrMagnitude > .03f ? 24 : 33));
+                float acceleration = dir.sqrMagnitude > .03f ? 24 : 33;
+                if (manual && !IsDuel) acceleration = Vector2.Dot(dir, p.Velocity) <= .05f ? 43 : 32;
+                if (closeTouch || quickSave) acceleration = 45;
+                p.Velocity = Vector2.MoveTowards(p.Velocity, dir * speed, dt * acceleration);
                 p.Position = Inside(p.Position + p.Velocity*dt);
                 bool faceBall = jockey || IsKeeper(i) && i != Owner || closeTouch ||
-                    receivingAssist && (Ball - p.Position).sqrMagnitude < 2.4f * 2.4f;
+                    assist && (Ball - p.Position).sqrMagnitude < 2.4f * 2.4f;
                 Vector2 face = faceBall ? (Ball - p.Position).normalized : dir;
                 if (face.sqrMagnitude>.015f && p.Kick <= 0)
-                    p.Facing = TurnTowards(p.Facing,face,dt*(sprint && manual ? 410 : 660));
+                    p.Facing = TurnTowards(p.Facing, face, dt * (sprint && manual ? 410 : manual && !IsDuel ? 740 : 660));
             }
             Separate();
             if (Owner >= 0)
@@ -693,7 +722,7 @@ namespace PCShopSell.Game.Runtime
             at = Ball;
             if (Owner >= 0 || IsKeeper(player) || CannotCollect(player) || Height > .55f) return false;
             var p = Players[player];
-            float reach = Receiver == player ? 1.65f : 1.25f;
+            float reach = Receiver == player ? 1.65f : IsDuel ? 1.25f : 1.35f;
             if ((Ball - p.Position).sqrMagnitude > reach * reach) return false;
             Vector2 incoming = Inside(PredictBall(.12f));
             // A touch on a playable loose ball takes priority over the next walking step.
@@ -715,26 +744,70 @@ namespace PCShopSell.Game.Runtime
             return Ball + BallVelocity / speed * (airDistance + groundDistance);
         }
 
-        private Vector2 ReceptionPoint(int i)
+        private void PlanLooseBall(Vector2 manualInput, bool callTeammate)
         {
-            var p = Players[i];
-            Vector2 best = Ball;
-            float bestGap = float.PositiveInfinity;
-            for (float t = .1f; t <= 1.7f; t += .1f)
+            int count = 0;
+            for (int sample = 0; sample < InterceptSamples; sample++)
             {
-                Vector2 spot = PredictBall(t);
+                float time = sample * InterceptStep;
+                Vector2 spot = PredictBall(time);
                 if (Mathf.Abs(spot.x) >= PitchHalfLength || Mathf.Abs(spot.y) >= PitchHalfWidth) break;
-                float height = Height + _verticalSpeed * t - .5f * BallGravity * t * t;
-                if (height > .48f) continue;
-                float runTime = Mathf.Max(0, t - p.Recovery - .10f);
-                float reach = ReceiveSpeed * runTime + .62f;
-                float gap = Vector2.Distance(p.Position + p.Velocity * Mathf.Min(t, .13f), spot) - reach;
-                if (gap <= 0) return spot;
-                if (gap >= bestGap) continue;
-                best = spot;
-                bestGap = gap;
+                _ballPath[count++] = (spot, Height + _verticalSpeed * time - .5f * BallGravity * time * time);
             }
-            return Inside(best);
+            for (int team = 0; team < 2; team++)
+            {
+                int previous = _chaser[team], best = -1;
+                float bestTime = float.PositiveInfinity;
+                int first = team * TeamSize + 1;
+                for (int i = first; i < first + TeamSize - 1; i++)
+                {
+                    _interceptTime[i] = float.PositiveInfinity;
+                    if (i == _restartLastTouch || Players[i].Slide > 0) continue;
+                    _interceptTime[i] = EstimateIntercept(i, count, out _interceptPoint[i]);
+                    if (i == Active && (callTeammate || manualInput.sqrMagnitude > .01f &&
+                        Vector2.Dot(manualInput, (_interceptPoint[i] - Players[i].Position).normalized) < .45f))
+                        continue;
+                    // Keep a runner assigned when two players have nearly the same arrival time.
+                    float time = _interceptTime[i] - (i == previous ? .11f : 0) - (i == Receiver ? .23f : 0);
+                    if (time >= bestTime) continue;
+                    bestTime = time;
+                    best = i;
+                }
+                _chaser[team] = best;
+            }
+            if (Receiver >= 0 && _passInputGrace <= 0)
+            {
+                int runner = _chaser[TeamOf(Receiver)];
+                if (runner >= 0 && _interceptTime[Receiver] > _interceptTime[runner] + .36f)
+                    Receiver = -1;
+            }
+        }
+
+        private float EstimateIntercept(int player, int count, out Vector2 target)
+        {
+            var p = Players[player];
+            float ready = Mathf.Max(p.Recovery, player == LastTouch ? _releaseLock : 0);
+            target = Inside(Ball);
+            if (count == 0) return ready + .1f + Vector2.Distance(target, p.Position) / ChaseSpeed;
+            float bestError = float.PositiveInfinity, earliest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var sample = _ballPath[i];
+                float time = i * InterceptStep;
+                float distance = Vector2.Distance(p.Position + p.Velocity * Mathf.Min(time, .12f), sample.Point);
+                float arrival = ready + .06f + Mathf.Max(0, distance - .61f) / ChaseSpeed;
+                if (sample.Height <= .48f && time >= arrival)
+                {
+                    target = sample.Point;
+                    return time;
+                }
+                float error = Mathf.Max(0, arrival - time) + Mathf.Max(0, sample.Height - .48f) * .65f;
+                if (error >= bestError) continue;
+                bestError = error;
+                earliest = Mathf.Max(time, arrival);
+                target = Inside(sample.Point);
+            }
+            return earliest;
         }
 
         private Vector2 AiDirection(int i)
@@ -759,32 +832,18 @@ namespace PCShopSell.Game.Runtime
                         (defender.Position.x - p.Position.x) * side > -.35f;
                     return (goal - p.Position + Vector2.up * (underPressure ? lane * 2.5f : 0)).normalized;
                 }
-                if (inReach && p.Decision <= 0 && _carryTime > (role == 0 ? .48f : .35f))
+                if (inReach && p.Decision <= 0 && _carryTime > (role == 0 ? .55f : .52f))
                 {
-                    p.Decision = .28f;
+                    p.Decision = .36f;
                     if (role != 0 && Vector2.Distance(goal,p.Position) < 12)
                         Shoot(i, new Vector2(side, -Mathf.Sign(Players[(1-team)*5].Position.y+.01f)*.7f), .55f);
-                    else if (role == 0 || Vector2.Distance(p.Position,Players[_chaser[1-team]].Position)<2.5f || _carryTime>2.1f)
+                    else if (role == 0 || _chaser[1 - team] >= 0 && Vector2.Distance(p.Position, Players[_chaser[1 - team]].Position) < 2.5f || _carryTime > 2.45f)
                         Pass(i, new Vector2(side, 0), role != 0 && _carryTime > 1 ? FootballKick.ThroughBall : FootballKick.ShortPass);
                 }
                 return role == 0 ? Vector2.zero : (goal-p.Position).normalized;
             }
             Vector2 target;
-            if (IsKeeper(i))
-            {
-                float depth = PitchHalfLength + Ball.x * side;
-                float stepOut = Mathf.Lerp(2.65f, .72f, Mathf.Clamp01(depth / 18));
-                float z = Ball.y * Mathf.Clamp01(4.5f / Mathf.Max(2, depth));
-                float x = -side * (PitchHalfLength - stepOut);
-                if (Owner < 0 && BallVelocity.x * side < -1 && TeamOf(LastTouch) != team &&
-                    (!_shotFlying || _shotAge >= .17f))
-                {
-                    float travel = (x - Ball.x) / BallVelocity.x;
-                    if (travel > 0 && travel < .62f) z = Mathf.Lerp(z, Ball.y + BallVelocity.y * travel, .80f);
-                }
-                target = new(x, Mathf.Clamp(z, -PitchGoalHalfWidth - .3f, PitchGoalHalfWidth + .3f));
-            }
-            else if ((Owner < 0 || TeamOf(Owner) != team) && _chaser[team] == i)
+            if ((Owner < 0 || TeamOf(Owner) != team) && _chaser[team] == i)
             {
                 target = Ball + (Owner<0 ? BallVelocity*.12f : Vector2.zero);
                 if (Owner>=0 && !KeeperHolding && p.Decision<=0 && p.Recovery<=0)
@@ -829,14 +888,63 @@ namespace PCShopSell.Game.Runtime
         private bool CannotCollect(int i) =>
             Players[i].Recovery > 0 || i == _restartLastTouch || i == LastTouch && _releaseLock > 0;
 
-        private bool KeeperCanReach(int i, Vector2 offset)
+        private bool MovingAtKeeper(int keeper) =>
+            Owner < 0 && TeamOf(LastTouch) != TeamOf(keeper) && BallVelocity.x * AttackSign(keeper) < -1 &&
+            PitchHalfLength + Ball.x * AttackSign(keeper) < 22;
+
+        private Vector2 KeeperPosition(int keeper)
         {
-            int side = AttackSign(i);
-            float front = offset.x * side;
-            if (front < -.14f) return false;
-            bool dive = _shotFlying && _shotAge >= .19f && BallVelocity.x * side < -2;
-            float reach = dive ? .79f : .58f;
-            return offset.sqrMagnitude <= reach * reach && Height <= (dive ? 1.50f : 1.19f);
+            int side = AttackSign(keeper);
+            var p = Players[keeper];
+            float depth = PitchHalfLength + Ball.x * side;
+            float stepOut = Mathf.Lerp(2.65f, .72f, Mathf.Clamp01(depth / 18));
+            float x = -side * (PitchHalfLength - stepOut);
+            float y = Ball.y * Mathf.Clamp01(4.5f / Mathf.Max(2, depth));
+            if (MovingAtKeeper(keeper))
+            {
+                float arrival = (x - Ball.x) / BallVelocity.x;
+                if (arrival >= -.18f && arrival < .9f)
+                {
+                    // Line up with where the ball crosses the keeper's line, including close-range shots.
+                    float goalArrival = -side * depth / BallVelocity.x;
+                    float goalY = Ball.y + BallVelocity.y * goalArrival;
+                    if (Mathf.Abs(goalY) <= PitchGoalHalfWidth + .85f)
+                        y = Ball.y + BallVelocity.y * Mathf.Max(0, arrival);
+                }
+            }
+            if (Owner < 0 && Height < .75f && BallVelocity.sqrMagnitude < 25 && InPenaltyArea(keeper, Ball))
+            {
+                Vector2 target = Inside(PredictBall(.27f));
+                float distance = Vector2.Distance(p.Position, target);
+                var rival = Players[Nearest(1 - TeamOf(keeper), target)];
+                if (InPenaltyArea(keeper, target) && distance < 4.2f &&
+                    distance + .65f < Vector2.Distance(rival.Position, target))
+                    return target;
+            }
+            return new(x, Mathf.Clamp(y, -PitchGoalHalfWidth - .35f, PitchGoalHalfWidth + .35f));
+        }
+
+        private bool TryKeeperContact(int keeper, Vector2 from, float previousHeight, out Vector2 at, out float height)
+        {
+            var p = Players[keeper];
+            at = Ball;
+            height = Height;
+            if (TeamOf(keeper) == TeamOf(LastTouch) || !InPenaltyArea(keeper, p.Position)) return false;
+            Vector2 path = Ball - from;
+            // Look for contact along this physics step so a fast shot cannot cross the gloves between frames.
+            float fraction = path.sqrMagnitude > .0001f
+                ? Mathf.Clamp01(Vector2.Dot(p.Position - from, path) / path.sqrMagnitude) : 1;
+            if (Mathf.Abs(Ball.x) > PitchHalfLength)
+                fraction = Mathf.Min(fraction, Mathf.InverseLerp(from.x, Ball.x, Mathf.Sign(Ball.x) * PitchHalfLength));
+            at = Vector2.Lerp(from, Ball, fraction);
+            height = Mathf.Lerp(previousHeight, Height, fraction);
+            if (!InPenaltyArea(keeper, at)) return false;
+            bool diving = MovingAtKeeper(keeper) && (_shotFlying || BallVelocity.sqrMagnitude > 81);
+            Vector2 offset = at - p.Position;
+            float front = offset.x * AttackSign(keeper);
+            float reach = front >= 0 ? (diving ? 1.2f : .90f) : .32f;
+            var distance = new Vector2(front / reach, offset.y / (diving ? 1.37f : .83f));
+            return distance.sqrMagnitude <= 1 && height <= (diving ? 1.70f : 1.24f);
         }
 
         private void Parry(int keeper)
@@ -859,41 +967,48 @@ namespace PCShopSell.Game.Runtime
 
         private void AdvanceBall(float dt)
         {
+            Vector2 from = Ball;
+            float previousHeight = Height;
             Ball += BallVelocity*dt;
             BallVelocity = Vector2.MoveTowards(BallVelocity, Vector2.zero, (Height > .02f ? AirDrag : GroundDrag) * dt);
             Height += _verticalSpeed*dt;
             _verticalSpeed -= BallGravity * dt;
             if (Height<=0) { Height=0; _verticalSpeed = _verticalSpeed < -.95f ? -_verticalSpeed*.31f : 0; }
-            if (Mathf.Abs(Ball.x) > PitchHalfLength || Mathf.Abs(Ball.y) > PitchHalfWidth)
-            {
-                Boundaries();
-                return;
-            }
+            bool outside = Mathf.Abs(Ball.x) > PitchHalfLength || Mathf.Abs(Ball.y) > PitchHalfWidth;
 
             int best = -1;
             bool keeperContact = false;
+            Vector2 savePoint = Ball;
+            float saveHeight = Height;
             float nearest = float.PositiveInfinity;
             for (int i = 0; i < Players.Length; i++)
             {
                 var p = Players[i];
                 if (CannotCollect(i)) continue;
-                bool canUseHands = IsKeeper(i) && TeamOf(i) != TeamOf(LastTouch) &&
-                    InPenaltyArea(i, p.Position) && InPenaltyArea(i, Ball);
-                Vector2 offset = Ball - p.Position;
-                if (canUseHands && !KeeperCanReach(i, offset)) continue;
+                Vector2 contact = Ball;
+                float contactHeight = Height;
+                bool canUseHands = IsKeeper(i) && TryKeeperContact(i, from, previousHeight, out contact, out contactHeight);
                 float reach = i == Receiver ? .92f : i == Active ? .67f : .59f;
-                float distance = offset.magnitude;
-                if (!canUseHands && (Height > .48f || distance > reach)) continue;
+                float distance = Vector2.Distance(canUseHands ? contact : Ball, p.Position);
+                if (!canUseHands && (outside || Height > .48f || distance > reach)) continue;
                 float rank = distance - (i == Receiver ? .13f : 0);
                 if (rank >= nearest) continue;
                 nearest = rank;
                 best = i;
                 keeperContact = canUseHands;
+                savePoint = contact;
+                saveHeight = contactHeight;
             }
-            if (best < 0) return;
+            if (best < 0)
+            {
+                if (outside) Boundaries();
+                return;
+            }
             if (keeperContact)
             {
                 var keeper = Players[best];
+                Ball = savePoint;
+                Height = saveHeight;
                 if (_shotFlying) Saves[TeamOf(best)]++;
                 keeper.Dive = SaveAnimationTime;
                 keeper.SavePoint = Ball;
@@ -902,7 +1017,7 @@ namespace PCShopSell.Game.Runtime
                     ? (Ball - keeper.Position).normalized : Vector2.right * AttackSign(best);
                 keeper.Velocity = Vector2.zero;
                 float speed = BallVelocity.magnitude;
-                if (speed >= 19 || _shotFlying && (nearest > .47f || Height > .96f))
+                if (speed >= 19 || _shotFlying && (nearest > .68f || Height > 1.06f))
                 {
                     Parry(best);
                     return;

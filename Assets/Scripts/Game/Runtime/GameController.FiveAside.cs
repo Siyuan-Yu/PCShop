@@ -30,9 +30,9 @@ namespace PCShopSell.Game
             (KeyCode.J, FootballKick.LongPass)
         };
 
-        internal void StartFiveAside(bool league = false, VenueSponsorship community = null)
+        internal void StartFiveAside(bool league = false, VenueSponsorship community = null, FootballClub rival = null)
         {
-            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside(community))) return;
+            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside(community, rival))) return;
             StartFootballMatch();
         }
 
@@ -187,7 +187,7 @@ namespace PCShopSell.Game
             ReleaseFiveAside(minutes, _footballMatch.Goals[0], _footballMatch.Goals[1], _footballAbandoned);
             _autosaveDue = true;
             if (Session == session && !session.IsGameOver && session.PendingEvent == null &&
-                session.CurrentPlace?.Id == CityLifeCatalog.FiveAsideVenueId)
+                CityLifeCatalog.IsFiveAsideVenue(session.CurrentPlace?.Id))
             {
                 if (season == null) Ui.OnEnteredPlace(session.CurrentPlace);
                 else Ui.ShowLeagueResult(season);

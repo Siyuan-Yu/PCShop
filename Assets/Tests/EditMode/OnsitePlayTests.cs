@@ -94,13 +94,15 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void FiveAsideIsTheOnlyLiveSportAtTheCommunityGround()
+        public void FootballBeginsInOldTowerAndUsesUnlockedClubGrounds()
         {
             using var outskirts = DistrictProgressionTests.Make();
             var penalty = CityLifeCatalog.SportPasses(CityLifeCatalog.PenaltyVenueId);
             Assert.AreEqual(CityLifeCatalog.FootballPenaltyId, penalty.Single().Id);
-            Assert.False(outskirts.FootballUnlocked);
-            Assert.False(outskirts.JoinLeague(LeagueSport.Football, "青湾队"));
+            Assert.True(outskirts.FootballUnlocked);
+            Assert.True(outskirts.JoinLeague(LeagueSport.Football, "青湾队"));
+            var opening = outskirts.Season(LeagueSport.Football, outskirts.Clock.Today.Year);
+            Assert.True(opening.Rounds.All(round => round.Venue == CityLifeCatalog.OldTowerFootballVenue));
 
             var save = outskirts.CreateSave();
             save.districtProgress = new DistrictProgress { UnlockedTier = 1 };
@@ -110,7 +112,9 @@ namespace PCShopSell.Tests
             Assert.IsEmpty(CityLifeCatalog.SportPasses(venue));
             foreach (var id in new[] { "court", "social_54", "social_55", "social_56" })
                 Assert.IsNull(CityLifeCatalog.Activity(id), id);
-            Assert.True(community.Season(LeagueSport.Football, community.Clock.Today.Year).Rounds.All(round => round.Venue == venue));
+            var rounds = community.Season(LeagueSport.Football, community.Clock.Today.Year).Rounds;
+            Assert.AreEqual(venue, rounds.Single(round => round.Number == 11).Venue);
+            Assert.AreEqual(CityLifeCatalog.OldTowerFootballVenue, rounds.Single(round => round.Number == 13).Venue);
         }
 
         [Test]

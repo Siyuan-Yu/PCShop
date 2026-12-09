@@ -714,10 +714,18 @@ namespace PCShopSell.Core.Session
             }
             if (now < person.LeisureNextMove) return null;
             long windowEnd = now - minute + outingEnd;
-            if (!working && person.LeisureStop % 3 == seed % 3 && IsFootballRegular(CityPerson(person.PersonId)) &&
-                City.HasPlace(CityLifeCatalog.FiveAsideVenueId) && person.LocationPlaceId != CityLifeCatalog.FiveAsideVenueId &&
-                TryPlanVisit(City.GetPlace(CityLifeCatalog.FiveAsideVenueId)))
-                return CityLifeCatalog.FiveAsideVenueId;
+            if (!working && person.LeisureStop % 3 == seed % 3 && IsFootballRegular(CityPerson(person.PersonId)))
+            {
+                var preferredPitch = FootballClubs.OfPlayer(person.PersonId)?.HomeVenue;
+                if (preferredPitch != null && City.HasPlace(preferredPitch) && person.LocationPlaceId != preferredPitch &&
+                    DistrictAccessBlocker(City.GetPlace(preferredPitch)) == null && TryPlanVisit(City.GetPlace(preferredPitch)))
+                    return preferredPitch;
+                var location = new MapPoint(person.X, person.Y);
+                foreach (var pitch in FootballVenues.Where(place => place.Id != person.LocationPlaceId && place.Id != preferredPitch
+                        && DistrictAccessBlocker(place) == null)
+                    .OrderBy(place => DistanceCity(location, City.ViewPosition(place.NodeId))))
+                    if (TryPlanVisit(pitch)) return pitch.Id;
+            }
             // A stop must have room for both the trip and the time spent at the destination.
             if (!working && person.LeisureStop % 3 == 0 && (person.PersonId == Npcs.Zhang
                 || person.PersonId == Npcs.Lin || person.PersonId == Npcs.Landlady))

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
@@ -8,24 +9,27 @@ namespace PCShopSell.Core.Session
 {
     public sealed partial class GameSession
     {
-        public bool FootballUnlocked => City.HasPlace(CityLifeCatalog.FiveAsideVenueId) && DistrictAccessTier >= 1;
-        public string FootballAccessBlocker => FootballUnlocked ? null : "桥东片区开放后解锁五人制足球";
+        public IEnumerable<Place> FootballVenues => CityLifeCatalog.FiveAsideVenues.Where(City.HasPlace).Select(City.GetPlace);
+        public bool FootballUnlocked => FootballVenues.Any(place => DistrictAccessBlocker(place) == null);
+        public string FootballAccessBlocker => FootballUnlocked ? null : "当前没有开放的足球场";
         public bool FiveAsideInProgress { get; private set; }
         public const string FiveAsidePlayerId = "player";
         public const int FiveAsidePlayerSlot = 2;
         public string[] FiveAsideLineup { get; private set; } = Array.Empty<string>();
+        public FootballClub FiveAsideOpponent { get; private set; }
         private VenueSponsorship _fiveAsideCommunity;
 
         private static bool IsFootballRegular(CityPersonDefinition person) => person != null &&
-            (person.Interest == "football" || person.Id is "life_coach" or "resident_dongyu" or "life_qiao" or
+            (person.Interest == "football" || FootballClubs.OfPlayer(person.Id) != null || person.Id is "life_coach" or "life_qiao" or
                 "resident_taoran" or "resident_peiran" or "resident_quyuan" or "resident_maoning" or "resident_luqiao");
 
         public string FootballerName(string id) => id == FiveAsidePlayerId ? Identity.Name : CityPerson(id)?.Name;
 
-        public string[] FiveAsideFriendlyLineup(VenueSponsorship community = null)
+        public string[] FiveAsideFriendlyLineup(VenueSponsorship community = null, FootballClub rival = null)
         {
-            if (!City.HasPlace(CityLifeCatalog.FiveAsideVenueId)) return Array.Empty<string>();
-            var pitch = City.GetPlace(CityLifeCatalog.FiveAsideVenueId);
+            var pitch = CurrentPlace;
+            if (!CityLifeCatalog.IsFiveAsideVenue(pitch?.Id) || rival != null && rival.HomeVenue != pitch.Id)
+                return Array.Empty<string>();
             var pitchPoint = City.ViewPosition(pitch.NodeId);
             var arrived = community?.Arrived ?? Array.Empty<string>();
             bool Available(CityPersonState person) => person != null && person.Task != CityPersonTask.Working &&
@@ -43,9 +47,17 @@ namespace PCShopSell.Core.Session
                 .ThenBy(person => DistanceCity(new MapPoint(person.State.X, person.State.Y), pitchPoint))
                 .ThenBy(person => person.Id, StringComparer.Ordinal)
                 .Select(person => person.Id);
-            var players = arrived.Where(id => CityPerson(id) is { Age: >= 18 } &&
+            var candidates = arrived.Where(id => CityPerson(id) is { Age: >= 18 } &&
                     CityPersonState(id)?.LocationPlaceId == pitch.Id)
-                .Concat(present).Concat(regulars).Distinct().Take(9).ToArray();
+                .Concat(present).Concat(regulars).Distinct();
+            if (rival != null)
+            {
+                var mates = candidates.Where(id => !rival.Lineup.Contains(id)).Take(4).ToArray();
+                if (mates.Length != 4) return Array.Empty<string>();
+                return new[] { mates[0], mates[1], FiveAsidePlayerId, mates[2], mates[3] }
+                    .Concat(rival.Lineup).ToArray();
+            }
+            var players = candidates.Take(9).ToArray();
             if (players.Length < 9) return Array.Empty<string>();
 
             // Alternate the first arrivals across the two teams and give the player the kick-off slot.
@@ -98,7 +110,7 @@ namespace PCShopSell.Core.Session
         public string FiveAsideBlocker(VenueSponsorship community = null)
         {
             if (FootballAccessBlocker is string locked) return locked;
-            if (CurrentPlace?.Id != CityLifeCatalog.FiveAsideVenueId) return "到桥东运动场报名";
+            if (!CityLifeCatalog.IsFiveAsideVenue(CurrentPlace?.Id)) return "到足球场报名";
             if (FiveAsideInProgress || IsGameOver || _sleeping || IsWorking || CityActivityExclusive || Racing || PendingEvent != null || IsTimeAdvancing)
                 return "请先结束当前活动";
             if (PendingVenueActivity(CurrentPlace) != null || OnsiteActivityAt(CurrentPlace) != null) return "请先处理场地预约";
@@ -106,23 +118,33 @@ namespace PCShopSell.Core.Session
             if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
             if (community != null)
             {
+                if (CurrentPlace.Id != community.VenueId) return "请先到达本轮赛场";
                 if (VenueCommunityPlayBlocker(community) is string eventBlocker) return eventBlocker;
                 if (Clock.Now.TotalMinutes + 30 > community.Ends) return "本次活动快结束了。";
             }
             return CityVenueFits(CurrentPlace,Clock.Now.TotalMinutes,30) ? null : "请在闭场前预留 30 分钟";
         }
 
-        public bool BeginFiveAside(VenueSponsorship community = null)
+        public string FootballClubChallengeBlocker(FootballClub club)
         {
-            if (FiveAsideBlocker(community) is string why) return Fail(why);
-            var lineup = FiveAsideFriendlyLineup(community);
-            if (lineup.Length != 10) return Fail("这场球还没凑齐人。");
-            return StartFiveAsideLineup(lineup, community);
+            if (club == null || !City.HasPlace(club.HomeVenue) || CurrentPlace?.Id != club.HomeVenue)
+                return "请先到俱乐部主场";
+            return FiveAsideBlocker() ?? (FiveAsideFriendlyLineup(rival: club).Length == 10 ? null : "这场球还没凑齐人。");
         }
 
-        private bool StartFiveAsideLineup(string[] lineup, VenueSponsorship community)
+        public bool BeginFiveAside(VenueSponsorship community = null, FootballClub rival = null)
+        {
+            if (FiveAsideBlocker(community) is string why) return Fail(why);
+            if (rival != null && CurrentPlace.Id != rival.HomeVenue) return Fail("请先到俱乐部主场");
+            var lineup = FiveAsideFriendlyLineup(community, rival);
+            if (lineup.Length != 10) return Fail("这场球还没凑齐人。");
+            return StartFiveAsideLineup(lineup, community, rival);
+        }
+
+        private bool StartFiveAsideLineup(string[] lineup, VenueSponsorship community, FootballClub opponent = null)
         {
             FiveAsideLineup = lineup;
+            FiveAsideOpponent = opponent;
             _fiveAsideCommunity = community;
             FiveAsideInProgress = true;
             return true;
@@ -133,6 +155,7 @@ namespace PCShopSell.Core.Session
             if (!FiveAsideInProgress) return;
             FiveAsideInProgress = false;
             FiveAsideLineup = Array.Empty<string>();
+            FiveAsideOpponent = null;
             _fiveAsideCommunity = null;
             if (_playingSeason?.Football == true) { _playingSeason = null; _playingRound = null; }
         }
@@ -143,6 +166,7 @@ namespace PCShopSell.Core.Session
             FiveAsideInProgress = false;
             var lineup = FiveAsideLineup;
             FiveAsideLineup = Array.Empty<string>();
+            FiveAsideOpponent = null;
             var community = _fiveAsideCommunity;
             _fiveAsideCommunity = null;
             if (community != null && playedMinutes > 0)

@@ -32,6 +32,7 @@ namespace PCShopSell.Core.Session
         public bool IsOwnedVenue(Place p)=>IsDedicatedVenue(p)&&ShopAt(p)!=null;
 
         private bool UsesNpcVenueRoster(Place place) => place != null && !IsOwnedVenue(place)
+            && (place.Id == CityLifeCatalog.FiveAsideVenueId || !CityLifeCatalog.IsFiveAsideVenue(place.Id))
             && (place.Id == FishingVenueId || place.Business is "venue_restaurant" or "venue_bar" or "venue_ktv"
                 or "venue_court" or "venue_golf" or "venue_expo" or "venue_oldmarket" or "venue_ferris" or "venue_amusement"
                 || CityLifeCatalog.LeisureAt(place.Id) != LeisureGame.None);

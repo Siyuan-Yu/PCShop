@@ -52,7 +52,7 @@ namespace PCShopSell.Core.Session
         public int Teams => Names.Length;
         public int PlayerCrest = -1;
         public int Crest(int team) => !Football ? -1
-            : team == 0 ? (ValidPlayerCrest(PlayerCrest) ? PlayerCrest : 0) : team < 6 ? team : 18 + team - 6;
+            : team == 0 ? (ValidPlayerCrest(PlayerCrest) ? PlayerCrest : 0) : FootballClubs.Find(team)?.Crest ?? 0;
         public bool ValidPlayerCrest(int crest) => Football && (crest == 0 || crest >= 12 && crest <= 17);
         public static readonly string[] DriverIds = CityLifeCatalog.RacingEnthusiasts.Take(RacingDrivers - 1).ToArray();
         public LeagueSport Sport;
@@ -64,23 +64,10 @@ namespace PCShopSell.Core.Session
         public bool Football => Sport == LeagueSport.Football;
         public bool Finished => Rounds.All(r => r.Complete);
         public string Title => Football ? "青湾五人制联赛" : "青湾赛车锦标赛";
-        private static readonly string[] FootballClubNames = {
-            "青湾联队", "水塔街联", "桥东工友队", "东街早市队", "林荫体育会",
-            "湖岸摆渡队", "青竹巷队", "钟楼校友队", "云庭青年队", "南巷街坊队"
-        };
+        private static readonly string[] FootballClubNames = new[] { "青湾联队" }
+            .Concat(FootballClubs.All.Select(club => club.Name)).ToArray();
 
-        private static readonly string[][] FootballRivals = {
-            new[] { "baiming", "peiran", "fuzhi", "dongyu", "luqiao" },
-            new[] { "luwei", "yeli", "xuwei", "zhouran", "yinhe" },
-            new[] { "yuanan", "hexin", "gaobo", "penglan", "dengyue" },
-            new[] { "zhaoyu", "taoran", "mengqiu", "wuyou", "hanzheng" },
-            new[] { "rongke", "xiaqing", "wenbo", "siyu", "jiangning" },
-            new[] { "sujun", "qiufeng", "chenxia", "guwen", "linhe" },
-            new[] { "shiyang", "jiyun", "luoya", "caihong", "luchen" },
-            new[] { "songan", "xuweilin", "yucheng", "duma", "leiming" },
-            new[] { "fanglu", "ningxi", "pancheng", "zhengke", "lanxin" }
-        };
-        public static string RivalPlayer(int rival, int slot) => "resident_" + FootballRivals[rival - 1][slot];
+        public static string RivalPlayer(int rival, int slot) => FootballClubs.Find(rival).Lineup[slot];
         public static string[] DefaultFootballSquad() =>
             new[] { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer" };
         private static readonly int[] RaceMonths = { 2, 3, 5, 6, 8, 9, 11, 12 };
@@ -107,7 +94,7 @@ namespace PCShopSell.Core.Session
                 : new[] { FirstMonday(year, month) }) : RaceMonths.Select(month => FirstMonday(year, month) + 14);
             season.Rounds = starts.Select((day, index) => new LeagueRound {
                 Number = index + 1, FieldSize = season.Teams, StartDay = day,
-                Venue = football ? CityLifeCatalog.FiveAsideVenueId : RaceTracks.All[index % RaceTracks.All.Length].Id
+                Venue = football ? CityLifeCatalog.OldTowerFootballVenue : RaceTracks.All[index % RaceTracks.All.Length].Id
             }).ToArray();
             return season;
         }

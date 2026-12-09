@@ -1,5 +1,6 @@
 using System.Linq;
 using PCShopSell.Core.Session;
+using PCShopSell.Core.World;
 using UnityEngine;
 
 namespace PCShopSell.Game.Runtime
@@ -22,23 +23,21 @@ namespace PCShopSell.Game.Runtime
         internal Vector3 PlayerLabelWorld(int player) => _players[player].position + Vector3.up * 2.15f;
         internal string PlayerName(int player) => _names[player];
 
-        internal static readonly string[] AwayKits = { "CE512C", "BD493D", "4C61AE", "824FA4", "47783B", "A65D26", "49774B", "8B4A3A", "394D80", "D79B41" };
-
         internal FiveAsidePitch(Transform parent, Camera camera, GameSession session, bool duel)
             : this(parent, camera, duel ? new[] { GameSession.FiveAsidePlayerId,
                 session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId ?? "life_coach" } : session.FiveAsideLineup,
-                session.PlayingRound?.Rival ?? 0, session, duel)
+                session.FiveAsideOpponent, session, duel)
         {
         }
 
         internal FiveAsidePitch(Transform parent, Camera camera, string[] squad)
             : this(parent, camera, (squad?.Length == 5 ? squad : SportSeason.DefaultFootballSquad())
                 .Concat(Enumerable.Range(0, 5).Select(slot => SportSeason.RivalPlayer(1, slot)))
-                .ToArray(), 0, null, false)
+                .ToArray(), null, null, false)
         {
         }
 
-        private FiveAsidePitch(Transform parent, Camera camera, string[] people, int rival, GameSession session, bool duel)
+        private FiveAsidePitch(Transform parent, Camera camera, string[] people, FootballClub rival, GameSession session, bool duel)
         {
             _camera = camera;
             _oldOrtho = camera.orthographic;
@@ -50,7 +49,7 @@ namespace PCShopSell.Game.Runtime
             _root.position = new Vector3(8100, 0, 8100);
             float halfLength = duel ? FiveAsideMatch.DuelHalfLength : FiveAsideMatch.HalfLength;
             float halfWidth = duel ? FiveAsideMatch.DuelHalfWidth : FiveAsideMatch.HalfWidth;
-            BuildGround(halfLength, halfWidth);
+            BuildGround(halfLength, halfWidth, session?.CurrentPlace, duel);
             FootballPitchArt.BuildGoals(_root, halfLength, duel ? FiveAsideMatch.DuelGoalHalfWidth : FiveAsideMatch.GoalHalfWidth);
             _ball = FootballPitchArt.BuildBall(_root);
             _players = new Transform[people.Length];
@@ -69,7 +68,8 @@ namespace PCShopSell.Game.Runtime
                 if (duel && isPlayer) Prims.Dress(player, session.EquippedOutfit);
                 else
                 {
-                    Color kit = ArtDirection.Hex(duel ? "CE512C" : i == 0 ? "F3B344" : i == 5 ? "7E5BA6" : i < 5 ? "167F88" : AwayKits[rival]);
+                    Color kit = ArtDirection.Hex(duel ? "CE512C" : i == 0 ? "F3B344" : i == 5 ? "7E5BA6"
+                        : i < 5 ? "167F88" : rival?.KitColor ?? "CE512C");
                     Color shorts = ArtDirection.Hex(!duel && i < 5 ? "153E56" : "FBDFBB");
                     var model = player.GetComponent<PlayerCharacterModel>();
                     if (isPlayer) model.Dress("sport", kit, shorts);
@@ -105,20 +105,33 @@ namespace PCShopSell.Game.Runtime
             return result;
         }
 
-        private void BuildGround(float halfLength, float halfWidth)
+        private void BuildGround(float halfLength, float halfWidth, Place venue, bool duel)
         {
             Prims.Box(_root,"Park grass",new Vector3(0,-.24f,0),new Vector3(120,.4f,80),DistrictFinishes.Meadow());
             Prims.Box(_root, "Paving", Vector3.down * .06f, new Vector3(halfLength * 2 + 6, .12f, halfWidth * 2 + 5),
                 DistrictFinishes.Tile("graniteWalk",new Vector2(15,9)));
             FootballPitchArt.BuildSurface(_root, halfLength, halfWidth);
             var fence = new VenueMesh();
-            var steel = Mats.Lit(ArtDirection.Hex("557368"));
+            var rail = ArtDirection.Hex(venue?.Id switch
+            {
+                CityLifeCatalog.OldTowerFootballVenue => "786953",
+                CityLifeCatalog.ParkFootballVenue => "52756B",
+                CityLifeCatalog.GardenFootballVenue => "6E7989",
+                _ => "557368"
+            });
+            var steel = Mats.Lit(rail);
             int fenceEnd = (int)halfLength + 2;
             float fenceZ = halfWidth + 2;
             for (int x = -fenceEnd; x <= fenceEnd; x += 2) fence.Box(new Vector3(x, 1, fenceZ), .07f, 2, .07f, steel);
             for (int i = 0; i < 7; i++) fence.Rod(new Vector3(-fenceEnd,.2f+i*.29f,fenceZ),new Vector3(fenceEnd,.2f+i*.29f,fenceZ),.025f,steel);
             for (int i = -fenceEnd * 4; i <= fenceEnd * 4; i++) fence.Rod(new Vector3(i*.25f,.12f,fenceZ),new Vector3(i*.25f,1.96f,fenceZ),.014f,steel);
             fence.Build(_root,"Park sideline fence");
+            if (venue != null && !duel)
+            {
+                Prims.Box(_root, "Pitch sign", new Vector3(0, 1.04f, fenceZ - .09f), new Vector3(11.4f, 1.06f, .15f), steel);
+                Prims.SignText(_root, GameText.Translate(venue.Name), new Vector3(0, 1.06f, fenceZ - .18f),
+                    10.8f, .67f, ArtDirection.Cream);
+            }
             int benches = (int)(halfLength / 6);
             for (int i=-benches;i<=benches;i++) DistrictFinishes.SlattedBench(_root,new Vector3(i*6,.08f,fenceZ+1.4f),180);
             for (int i=-6;i<=6;i++) PaintedWoodland.Plant(_root,new Vector3(i*5.3f,0,halfWidth+8+i%3),7+Mathf.Abs(i)%4,i%3==0?1:0,34+i*2,true,2);

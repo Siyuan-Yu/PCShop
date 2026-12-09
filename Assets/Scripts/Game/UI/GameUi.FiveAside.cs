@@ -31,6 +31,7 @@ namespace PCShopSell.Game.UI
         private void OpenFiveAsideRegistration(Place place)
         {
             if (S.FootballAccessBlocker is string locked) { Toast(locked); return; }
+            if (S.DistrictAccessBlocker(place) is string blocked) { Toast(blocked); return; }
             var frame = _ctrl.PhotographSportVenue(place,false);
             var sponsor = new VenueSponsorView();
             bool showPeople = false;
@@ -61,6 +62,8 @@ namespace PCShopSell.Game.UI
                     () => OpenLeague(LeagueSport.Football), 19, Ui.ButtonHot), -1, 38);
                 var heading = Ui.Row(w.Content, 46, 8);
                 Ui.Size(Ui.Label(heading, GameText.Translate("五人制足球"), 27), 0, 44, 1);
+                Ui.Size(Ui.Button(heading, GameText.Translate("俱乐部"),
+                    () => OpenLeague(LeagueSport.Football, clubDirectory: true), 17), 126, 42);
                 if (here)
                 {
                     Ui.Size(Ui.Button(heading, GameText.Translate("友谊赛名单"), () => { showLineup = true; w.Rebuild(); }, 17), 145, 42);
@@ -80,7 +83,7 @@ namespace PCShopSell.Game.UI
                     w.Close();
                     if (here) _ctrl.LeaveCurrentPlace();
                 }, 18), 132, 48);
-                Ui.Size(Ui.Button(row,here ? "上场比赛" : "前往桥东运动场",() =>
+                Ui.Size(Ui.Button(row, here ? GameText.Translate("上场比赛") : GameText.Format("前往{0}", LocalizedPlaceTitle(place)), () =>
                 {
                     if (here) _ctrl.StartFiveAside();
                     else { CloseAllWindows(); _ctrl.GoToPlace(place); }
@@ -135,11 +138,11 @@ namespace PCShopSell.Game.UI
             var opponent = match.IsDuel ? S.RunningCityActivity.Participants.FirstOrDefault() : null;
             _fiveHomeName = match.IsDuel ? GameText.Translate("你") : S.PlayingSeason?.Names[0] ?? GameText.Translate("青队");
             _fiveAwayName = match.IsDuel ? GameText.Translate(S.CityPerson(opponent?.PersonId)?.Name ?? "球场陪练")
-                : S.PlayingSeason?.Names[S.PlayingRound.Rival] ?? GameText.Translate("橙队");
+                : GameText.Translate(S.FiveAsideOpponent?.Name ?? "橙队");
             foreach (var canvas in Canvases)
                 if (canvas != null && canvas != _modalCanvas && canvas.enabled)
                 { _fiveHidden.Add(canvas); canvas.enabled=false; }
-            _fiveOpponentKit = S.PlayingRound == null ? AwayKit : ArtDirection.Hex(FiveAsidePitch.AwayKits[S.PlayingRound.Rival]);
+            _fiveOpponentKit = S.FiveAsideOpponent == null ? AwayKit : ArtDirection.Hex(S.FiveAsideOpponent.KitColor);
             _fiveHud=Ui.Rect(_modalCanvas.transform,"FiveAsideHud").Fill();
             _fivePlayerLabels = new Text[match.Players.Length];
             _fiveLabelBounds = new Rect[match.Players.Length];
@@ -158,8 +161,13 @@ namespace PCShopSell.Game.UI
             var score=PitchPanel(_fiveHud,"Scoreboard",PitchInk).Anchor(0,1,0,1,22,-99,-409,19);
             PitchPanel(score,"Team stripe",HomeKit).Anchor(0,0,0,1,0,8,-5,8);
             string title = match.IsDuel ? GameText.Translate("一对一足球")
-                : S.PlayingSeason == null ? "桥东友谊赛" : $"五人制联赛 · 第 {S.PlayingRound.Number} 轮";
-            PitchLabel(score,title,17,Color.white).rectTransform.Anchor(0,.51f,.62f,1,14,0,0,0);
+                : S.PlayingSeason == null ? GameText.Format("{0} · 友谊赛", LocalizedPlaceTitle(S.CurrentPlace))
+                : GameText.Format("五人制联赛 · 第 {0} 轮", S.PlayingRound.Number);
+            var matchTitle = PitchLabel(score, title, 17, Color.white);
+            matchTitle.resizeTextForBestFit = true;
+            matchTitle.resizeTextMinSize = 15;
+            matchTitle.resizeTextMaxSize = 17;
+            matchTitle.rectTransform.Anchor(0,.51f,.67f,1,14,0,0,0);
             _fiveScore=PitchLabel(score,"",25,Color.white);
             _fiveScore.resizeTextForBestFit = true;
             _fiveScore.resizeTextMinSize = Ui.CompactButtonTextSize;
@@ -209,7 +217,7 @@ namespace PCShopSell.Game.UI
             ((RectTransform)_fiveResume.transform).Anchor(.06f,.08f,.49f,.27f);
             _fiveLeave=Ui.Button(_fiveBoard,S.PlayingSeason == null ? "提前结束" : "弃赛（0∶3）",_ctrl.AbandonFiveAside,18);
             ((RectTransform)_fiveLeave.transform).Anchor(.51f,.08f,.94f,.27f);
-            _fiveReturn=Ui.Button(_fiveBoard,match.IsDuel ? "结算并返回" : "回到桥东运动场",_ctrl.ReturnFromFiveAside,20,Ui.ButtonHot);
+            _fiveReturn=Ui.Button(_fiveBoard, GameText.Translate("结算并返回"), _ctrl.ReturnFromFiveAside, 20, Ui.ButtonHot);
             ((RectTransform)_fiveReturn.transform).Anchor(.16f,.08f,.84f,.27f);
             _fiveBoard.gameObject.SetActive(false);
         }

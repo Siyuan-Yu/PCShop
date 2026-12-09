@@ -69,8 +69,10 @@ namespace PCShopSell.Game.UI
         private MeetingStage BuildMeetingStage(Transform parent, CompanyGovernance company, CompanyMeetingState state, Action skip)
         {
             var stage = new MeetingStage();
-            stage.Root = Ui.Size(Ui.FlatPanel(parent, "MeetingStage", Color.Lerp(Ui.Chrome, Ui.FlatHotEdge, .12f), Ui.ChromeEdge),
-                -1, 370).rectTransform;
+            var slot = Ui.Size(Ui.Rect(parent, "MeetingStageSlot"), -1, 370);
+            // Keep layout positioning on the slot. Only its child moves during the stage shake.
+            stage.Root = Ui.FlatPanel(slot, "MeetingStage", Color.Lerp(Ui.Chrome, Ui.FlatHotEdge, .12f), Ui.ChromeEdge)
+                .rectTransform.Fill();
             for (int i = 1; i < 12; i++)
             {
                 float x = i / 12f;

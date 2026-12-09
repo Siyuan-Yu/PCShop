@@ -304,7 +304,7 @@ namespace PCShopSell.Game.UI
                         HotkeyLabel(RacingHotkey), GameText.Translate(racingDescription)));
             }
             _footballButton = HudPanelButton(row, "足球", KeyCode.Y, () => OpenLeague(LeagueSport.Football),
-                "查看五人制赛历和积分，前往桥东运动场。");
+                "查看四区球场、俱乐部和联赛。");
             _footballButton.name = "HudFootball";
             _footballButton.interactable = S?.FootballUnlocked == true;
             _footballButton.Tip(() => GameText.Translate(S?.FootballAccessBlocker ?? "五人制联赛 · 快捷键 Y"));

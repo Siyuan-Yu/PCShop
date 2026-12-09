@@ -397,7 +397,7 @@ namespace PCShopSell.Game.UI
                 else OpenBarCounter(place, activityId);
                 return;
             }
-            if (place.Id == CityLifeCatalog.FiveAsideVenueId)
+            if (CityLifeCatalog.IsFiveAsideVenue(place.Id))
             {
                 OpenFiveAsideRegistration(place);
                 return;
