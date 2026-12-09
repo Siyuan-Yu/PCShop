@@ -16,16 +16,19 @@ namespace PCShopSell.Game.UI
         private static readonly string[] DepartmentPurpose = { "招聘与带教", "产品与流程", "账目与预算", "门店口碑", "宣传引流" };
         private static readonly string[] DepartmentAuthority =
             { "核准招聘与排班请求", "选研发方向并批准拨款", "核定单项开支上限", "批准服务整改", "批准宣传投放" };
-        private string _workspaceCompany, _companyPerson;
-        private int _companyPage;
+        private string _companyPerson;
         private bool _companyManagers;
         private string _companyUnit;
 
         private void ResetCompanyWorkspace()
         {
-            _workspaceCompany = _companyPerson = _companyUnit = null;
-            _companyPage = 0;
+            _companyPerson = _companyUnit = null;
+            _governanceTicker = _governanceInvestor = null;
+            _governanceStockOrigin = null;
+            _governancePage = 0;
             _companyManagers = false;
+            _companyRosterOpen = false;
+            _companyWatchingExpanded = false;
         }
 
         private RectTransform CompanyCard(Transform parent, string title, float flex = -1)

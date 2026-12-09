@@ -19,6 +19,8 @@ namespace PCShopSell.Game.UI
         private Window _managementWindow;
         private GameSession _managementSession;
         private int _managementTab;
+        private bool _managementCompanyShown;
+        private Window CompanyWorkspaceWindow => _managementTab == 2 ? _managementWindow : null;
         private readonly HashSet<string> _managementExpandedShops = new HashSet<string>();
         private const string UnassignedRoster = "__unassigned";
         private static readonly Color[] EmployeeShopAccents =
@@ -42,75 +44,127 @@ namespace PCShopSell.Game.UI
 
         private void OpenManagementPanel(bool employees) => OpenManagementPanel(employees ? 1 : 0);
 
-        private void OpenManagementPanel(int tab, string companyId = null, int companyPage = 0)
+        private void OpenManagementPanel(int tab)
         {
-            if (tab == 2)
-            {
-                _managementWindow?.Close();
-                OpenCompanyGovernance(companyId == null ? null : S.CompanyTicker(S.Company(companyId)), page: companyPage == 2 ? 1 : 0);
-                return;
-            }
-            if (_managementSession != S)
-            {
-                _managementSession = S;
-                _managementExpandedShops.Clear();
-                ResetCompanyWorkspace();
-                var personal = S.Employees.Where(row => S.CompanyOfEmployee(row.Person.Id) == null).ToArray();
-                var focused = personal.FirstOrDefault(row => row.Person.Id == _employeeFocus) ?? personal.FirstOrDefault();
-                _employeeFocus = focused?.Person.Id;
-                if (focused != null) _managementExpandedShops.Add(EmployeeShopKey(focused.Shop));
-                var here = S.ShopAt(S.CurrentPlace);
-                if (here != null) _managementExpandedShops.Add(EmployeeShopKey(here));
-                foreach (var row in personal)
-                    if (S.MyShops.Count <= 2 || S.EmployeeNeedsAttention(row))
-                        _managementExpandedShops.Add(EmployeeShopKey(row.Shop));
-            }
+            BindManagementSession();
+            ShowManagementTab(tab);
+        }
+
+        private void BindManagementSession()
+        {
+            if (_managementSession == S) return;
+            _managementSession = S;
+            _managementExpandedShops.Clear();
+            ResetCompanyWorkspace();
+            var personal = S.Employees.Where(row => S.CompanyOfEmployee(row.Person.Id) == null).ToArray();
+            var focused = personal.FirstOrDefault(row => row.Person.Id == _employeeFocus) ?? personal.FirstOrDefault();
+            _employeeFocus = focused?.Person.Id;
+            if (focused != null) _managementExpandedShops.Add(EmployeeShopKey(focused.Shop));
+            var here = S.ShopAt(S.CurrentPlace);
+            if (here != null) _managementExpandedShops.Add(EmployeeShopKey(here));
+            foreach (var row in personal)
+                if (S.MyShops.Count <= 2 || S.EmployeeNeedsAttention(row))
+                    _managementExpandedShops.Add(EmployeeShopKey(row.Shop));
+        }
+
+        private void ShowManagementTab(int tab)
+        {
             bool changed = _managementTab != tab;
-            _managementTab = tab;
-            if (companyId != null)
+            if (changed && _managementTab == 2)
             {
-                _workspaceCompany = companyId;
-                _companyPage = companyPage;
-                _companyPerson = _companyUnit = null;
+                CloseDepartmentPopover();
+                FinishCompanyMotion();
+                _companyWindowContent = null;
             }
+            _managementTab = tab;
             if (_managementWindow != null && !_managementWindow.Closed)
             {
                 _managementWindow.Root.SetAsLastSibling();
+                if (_windows.Count > 0 && _windows[_windows.Count - 1] != _managementWindow)
+                {
+                    _windows.Remove(_managementWindow);
+                    _windows.Add(_managementWindow);
+                }
                 _managementWindow.ResetScrollOnRebuild |= changed;
                 _managementWindow.Rebuild();
                 return;
             }
-            _managementWindow = OpenWindow("经营", 1280, 960, BuildManagementPanel, scrollContent: false,
-                onClosed: () => _managementWindow = null);
+            _managementCompanyShown = false;
+            _managementWindow = OpenWindow("经营", 1510, 960, BuildManagementPanel, scrollContent: false, onClosed: () =>
+            {
+                _managementWindow = null;
+                _governanceStockOrigin = null;
+                _companyWindowContent = null;
+                CloseDepartmentPopover();
+                FinishCompanyMotion();
+            });
             _managementWindow.Root.name = "Workspace_management";
         }
 
         private void BuildManagementPanel(Window w)
         {
-            w.TitleText.text = GameText.Translate("经营");
             var tabs = Ui.Row(w.Content, 42, 8);
-            void Tab(string label, int tab, string name)
+            tabs.name = "ManagementTabs";
+            var labels = new[] { "店", "员工", "公司" };
+            var names = new[] { "ManagementShops", "ManagementEmployees", "ManagementCompanies" };
+            var tabButtons = new Button[labels.Length];
+            for (int i = 0; i < tabButtons.Length; i++)
             {
-                Ui.Tab(tabs, GameText.Translate(label), () => OpenManagementPanel(tab), _managementTab == tab).name = name;
+                int tab = i;
+                var button = Ui.Tab(tabs, GameText.Translate(labels[i]), () => OpenManagementPanel(tab), _managementTab == tab);
+                button.name = names[i];
+                Ui.DisableButtonScaleFeedback(button);
+                tabButtons[i] = button;
             }
-            Tab("店", 0, "ManagementShops");
-            Tab("员工", 1, "ManagementEmployees");
-            Tab("公司", 2, "ManagementCompanies");
-            if (_managementTab == 0)
+            var shopTools = Ui.Size(Ui.Row(tabs, 42, 8), 0, -1, 1);
+            BuildShopManagementTools(shopTools);
+            var body = Ui.Rect(w.Content, "ManagementPage");
+            Ui.VList(body, 8, 0);
+            Ui.Size(body).GetComponent<LayoutElement>().flexibleHeight = 1;
+            var language = MenuLocalization.Current;
+            w.RebuildContent = () =>
             {
-                BuildShopManagementTools(tabs);
-                BuildManagedShops(w.Content, w, _managementShops);
-                return;
-            }
-
-            BuildEmployeesContent(w);
+                if (language != MenuLocalization.Current)
+                {
+                    language = MenuLocalization.Current;
+                    for (int i = 0; i < tabButtons.Length; i++)
+                    {
+                        var caption = tabButtons[i].GetComponentInChildren<Text>();
+                        caption.font = Ui.Font;
+                        caption.text = GameText.Translate(labels[i]);
+                    }
+                    Ui.Clear(shopTools);
+                    BuildShopManagementTools(shopTools);
+                }
+                RefreshManagementPage(w, body, shopTools, tabButtons);
+            };
+            w.RebuildContent();
         }
 
-        private void BuildEmployeesContent(Window w)
+        private void RefreshManagementPage(Window w, RectTransform body, RectTransform shopTools, Button[] tabs)
+        {
+            var scrolled = w.ResetScrollOnRebuild ? null : Ui.SaveScroll(body);
+            w.ResetScrollOnRebuild = false;
+            for (int i = 0; i < tabs.Length; i++) Ui.SetButtonFill(tabs[i], Ui.TabFill(i == _managementTab));
+            shopTools.gameObject.SetActive(_managementTab == 0);
+            Ui.Clear(body);
+            if (_managementTab == 0) BuildManagedShops(body, w, _managementShops);
+            else if (_managementTab == 1) BuildEmployeesContent(w, body);
+            else
+            {
+                bool firstOpen = !_managementCompanyShown;
+                _managementCompanyShown = true;
+                BuildCompanyOperationsWorkspace(w, body, firstOpen);
+            }
+            Ui.RestoreScroll(w.Content, body, scrolled);
+            if (UiFx.RecentTab && !w.Closed) UiFx.Stagger(body, 8, .018f, .14f);
+        }
+
+        private void BuildEmployeesContent(Window w, Transform parent)
         {
             var rows = S.Employees.Where(row => S.CompanyOfEmployee(row.Person.Id) == null).ToArray();
             foreach(var row in rows) S.EmployeeWellbeingOf(row.Person.Id);
-            var overview = Ui.FlatPanel(w.Content, "EmployeeOverview", Ui.FlatWell).rectTransform;
+            var overview = Ui.FlatPanel(parent, "EmployeeOverview", Ui.FlatWell).rectTransform;
             Ui.VList(overview, 6, 8);
             var top=Ui.Row(overview,56,8);
             Ui.Size(Ui.Artwork(top, UiIcon.Employees), 56, 56);
@@ -118,10 +172,10 @@ namespace PCShopSell.Game.UI
             Ui.Tab(top,GameText.Translate("全部"),()=>{_employeeAttentionOnly=false;w.Rebuild();},!_employeeAttentionOnly);
             Ui.Tab(top,GameText.Format("需处理 {0}", rows.Count(S.EmployeeNeedsAttention)),()=>{_employeeAttentionOnly=true;w.Rebuild();},_employeeAttentionOnly);
             Ui.FitButtonWidth(Ui.Button(top,GameText.Translate("在本店招人"),()=>{w.Close();if(S.IsOwnedVenue(S.CurrentPlace))OpenVenueManagement(S.CurrentPlace);else{OpenDock();SelectTab(ShopTab.Staff);}},16,Ui.ButtonSecondary,S.InPlayerShop),34);
-            if(rows.Length==0){Para(w.Content,GameText.Translate("暂无个人经营员工。公司员工在「公司 → 人事管理」查看。"),18);return;}
+            if(rows.Length==0){Para(parent,GameText.Translate("暂无个人经营员工。公司员工在「公司 → 人事管理」查看。"),18);return;}
             var visible=rows.Where(r=>!_employeeAttentionOnly||S.EmployeeNeedsAttention(r)).ToArray();
             if(!visible.Any(r=>r.Person.Id==_employeeFocus))_employeeFocus=visible.FirstOrDefault()?.Person.Id;
-            var split=Ui.Row(w.Content,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
+            var split=Ui.Row(parent,-1,12);Ui.Size(split).GetComponent<LayoutElement>().flexibleHeight=1;
             var left=Ui.Panel(split,"EmployeeRoster",Ui.PanelBg2).rectTransform;Ui.VList(left,5,8);Ui.Size(left,0,-1,.8f);
             var tools = Ui.Row(left, 32, 6);
             Ui.FitButtonWidth(Ui.Button(tools, GameText.Translate("全部收起"), () =>

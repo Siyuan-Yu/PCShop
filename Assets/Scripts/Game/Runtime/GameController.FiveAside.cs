@@ -96,7 +96,7 @@ namespace PCShopSell.Game
                     match.CancelKick();
                 }
                 Vector2 move = FootballWasd ? DirectionalInput.Held : DirectionalInput.ArrowsHeld;
-                if (Input.GetKeyDown(KeyCode.Tab)) match.Switch();
+                if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Tab)) match.Switch();
                 ReadFootballActions(match, move);
                 bool sprint = Input.GetKey(KeyCode.E);
                 bool support = Input.GetKey(FootballWasd ? KeyCode.K : KeyCode.S);

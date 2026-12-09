@@ -237,7 +237,7 @@ namespace PCShopSell.Game.UI
                 SportLeagueDecoration.Add(row, SportLeagueDecoration.Part.TableRow, true, entry.Team == 0);
                 Ui.Size(Ui.Label(row, rank.ToString(), 17), 36, 38);
                 LeagueBadge(row, season.Crest(entry.Team), 34);
-                Ui.Size(Ui.Label(row, GameText.Translate(S.CityPerson(entry.PersonId)?.Name ?? entry.PersonId), 17,
+                Ui.Size(Ui.Label(row, GameText.Translate(S.FootballerName(entry.PersonId) ?? entry.PersonId), 17,
                     color: entry.Team == 0 ? Ui.Accent : Ui.TextColor), 0, 38, 1);
                 Ui.Size(Ui.Label(row, LeagueCompetitor(season, entry.Team), 17), 172, 38);
                 Ui.Size(Ui.Label(row, GameText.Format("{0} 球", entry.Goals), 18, TextAnchor.MiddleRight), 58, 38);

@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
+using PCShopSell.Core.World;
 
 namespace PCShopSell.Core.Session
 {
@@ -9,7 +11,47 @@ namespace PCShopSell.Core.Session
         public bool FootballUnlocked => City.HasPlace(CityLifeCatalog.FiveAsideVenueId) && DistrictAccessTier >= 1;
         public string FootballAccessBlocker => FootballUnlocked ? null : "桥东片区开放后解锁五人制足球";
         public bool FiveAsideInProgress { get; private set; }
+        public const string FiveAsidePlayerId = "player";
+        public const int FiveAsidePlayerSlot = 2;
+        public string[] FiveAsideLineup { get; private set; } = Array.Empty<string>();
         private VenueSponsorship _fiveAsideCommunity;
+
+        private static bool IsFootballRegular(CityPersonDefinition person) => person != null &&
+            (person.Interest == "football" || person.Id is "life_coach" or "resident_dongyu" or "life_qiao" or
+                "resident_taoran" or "resident_peiran" or "resident_quyuan" or "resident_maoning" or "resident_luqiao");
+
+        public string FootballerName(string id) => id == FiveAsidePlayerId ? Identity.Name : CityPerson(id)?.Name;
+
+        public string[] FiveAsideFriendlyLineup(VenueSponsorship community = null)
+        {
+            if (!City.HasPlace(CityLifeCatalog.FiveAsideVenueId)) return Array.Empty<string>();
+            var pitch = City.GetPlace(CityLifeCatalog.FiveAsideVenueId);
+            var pitchPoint = City.ViewPosition(pitch.NodeId);
+            var arrived = community?.Arrived ?? Array.Empty<string>();
+            bool Available(CityPersonState person) => person != null && person.Task != CityPersonTask.Working &&
+                string.IsNullOrEmpty(person.ActivityId) && string.IsNullOrEmpty(person.VisitId);
+            var present = PeopleInPlace(pitch.Id)
+                .Select(person => (State: person, Definition: CityPerson(person.PersonId)))
+                .Where(person => person.Definition is { Age: >= 18 } && IsFootballRegular(person.Definition) &&
+                    (Available(person.State) || person.State.WorkPlaceId == pitch.Id))
+                .Select(person => person.State.PersonId);
+            var regulars = CityLifeCatalog.People.Where(person => person.Age >= 18 && IsFootballRegular(person) && Workshop.Usable(person.Id))
+                .Select(person => (person.Id, State: CityPersonState(person.Id)))
+                .Where(person => person.State != null && string.IsNullOrEmpty(person.State.ActivityId) &&
+                    string.IsNullOrEmpty(person.State.VisitId))
+                .OrderByDescending(person => Available(person.State))
+                .ThenBy(person => DistanceCity(new MapPoint(person.State.X, person.State.Y), pitchPoint))
+                .ThenBy(person => person.Id, StringComparer.Ordinal)
+                .Select(person => person.Id);
+            var players = arrived.Where(id => CityPerson(id) is { Age: >= 18 } &&
+                    CityPersonState(id)?.LocationPlaceId == pitch.Id)
+                .Concat(present).Concat(regulars).Distinct().Take(9).ToArray();
+            if (players.Length < 9) return Array.Empty<string>();
+
+            // Alternate the first arrivals across the two teams and give the player the kick-off slot.
+            return new[] { players[0], players[2], FiveAsidePlayerId, players[4], players[6],
+                players[1], players[3], players[5], players[7], players[8] };
+        }
 
         private static bool RemovedCourtActivity(string id) => id is "court" or "social_54" or "social_55" or "social_56"
             || id?.StartsWith("court_", StringComparison.Ordinal) == true;
@@ -73,6 +115,14 @@ namespace PCShopSell.Core.Session
         public bool BeginFiveAside(VenueSponsorship community = null)
         {
             if (FiveAsideBlocker(community) is string why) return Fail(why);
+            var lineup = FiveAsideFriendlyLineup(community);
+            if (lineup.Length != 10) return Fail("这场球还没凑齐人。");
+            return StartFiveAsideLineup(lineup, community);
+        }
+
+        private bool StartFiveAsideLineup(string[] lineup, VenueSponsorship community)
+        {
+            FiveAsideLineup = lineup;
             _fiveAsideCommunity = community;
             FiveAsideInProgress = true;
             return true;
@@ -82,6 +132,7 @@ namespace PCShopSell.Core.Session
         {
             if (!FiveAsideInProgress) return;
             FiveAsideInProgress = false;
+            FiveAsideLineup = Array.Empty<string>();
             _fiveAsideCommunity = null;
             if (_playingSeason?.Football == true) { _playingSeason = null; _playingRound = null; }
         }
@@ -90,6 +141,8 @@ namespace PCShopSell.Core.Session
         {
             if (!FiveAsideInProgress) return;
             FiveAsideInProgress = false;
+            var lineup = FiveAsideLineup;
+            FiveAsideLineup = Array.Empty<string>();
             var community = _fiveAsideCommunity;
             _fiveAsideCommunity = null;
             if (community != null && playedMinutes > 0)
@@ -98,7 +151,11 @@ namespace PCShopSell.Core.Session
                 community.PlayerJoined = true;
                 community.PlayerResult = PresentText(NoticeRenderer, $"五人制足球比分 {goals} : {conceded}");
             }
-            if (_playingSeason?.Football == true) FinishLeagueRound(goals, conceded, null, retired, scorerGoals);
+            if (_playingSeason?.Football == true)
+            {
+                if (_playingRound != null && lineup.Length == 10) _playingRound.HomeLineup = lineup.Take(5).ToArray();
+                FinishLeagueRound(goals, conceded, null, retired, scorerGoals);
+            }
             if (playedMinutes > 0) AdvanceClock(System.Math.Min(30, playedMinutes));
         }
     }

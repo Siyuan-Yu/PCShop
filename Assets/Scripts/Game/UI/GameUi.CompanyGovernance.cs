@@ -12,7 +12,7 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private Window _governanceWindow, _governanceStockOrigin;
+        private Window _governanceStockOrigin;
         private string _governanceTicker, _governanceInvestor;
         private int _governancePage;
         private bool _governanceBuying = true;
@@ -22,7 +22,7 @@ namespace PCShopSell.Game.UI
         {
             string stamp=S.CompanyGovernanceGate+"|"+string.Join("|",S.GovernanceCompanies.Select(g=>g.Ticker+":"+g.TotalShares+":"+g.Trust+":"+string.Join(",",g.Holders.Select(h=>h.OwnerId+"="+h.Shares))+":"+g.ControllerId+":"+g.ManagerId+":"+g.HandoverAt+":"+g.Resolutions.Count(r=>!r.Closed)));
             if(stamp==_governanceUiStamp)return;_governanceUiStamp=stamp;
-            if(_governanceWindow!=null&&!_governanceWindow.Closed)_governanceWindow.RequestRebuild();
+            CompanyWorkspaceWindow?.RequestRebuild();
             if(_stockWindow!=null&&!_stockWindow.Closed)_stockWindow.RequestRebuild();
             if(_homeWorkbench!=null&&!_homeWorkbench.Closed&&_workbenchTab==0)_homeWorkbench.RequestRebuild();
         }
@@ -37,29 +37,19 @@ namespace PCShopSell.Game.UI
         private void OpenCompanyGovernance(string ticker = null, Window stockOrigin = null, int page = 0)
         {
             if (stockOrigin != null && S.CompanyGovernanceGate is string blocker) { Toast(blocker); return; }
+            BindManagementSession();
             _governanceStockOrigin = stockOrigin;
+            if (_governancePage != page || (ticker != null && ticker != _governanceTicker))
+            {
+                _companyRosterOpen = false;
+                _companyPerson = _companyUnit = null;
+            }
             _governanceTicker = ticker ?? _governanceTicker;
             _governancePage = page;
             _governanceInvestor = null;
             _companyPageMotion = true;
             CloseDepartmentPopover();
-            if (_governanceWindow != null && !_governanceWindow.Closed)
-            {
-                _governanceWindow.Root.SetAsLastSibling();
-                _governanceWindow.Rebuild();
-                return;
-            }
-            bool firstOpen = true;
-            _governanceWindow = OpenWindow("公司经营", 1510, 910, w =>
-            {
-                BuildCompanyOperationsWorkspace(w, firstOpen);
-                firstOpen = false;
-            }, scrollContent: false, onClosed: () =>
-            {
-                _governanceStockOrigin = null;
-                CloseDepartmentPopover();
-                FinishCompanyMotion();
-            });
+            ShowManagementTab(2);
         }
         private void BuildShareDistribution(Transform parent,CompanyGovernance company)
         {

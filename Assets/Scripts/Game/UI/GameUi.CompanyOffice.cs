@@ -85,8 +85,7 @@ namespace PCShopSell.Game.UI
                 CompanyButton(w.Content, "查看公司", () =>
                 {
                     CloseAllWindows();
-                    if (company != null) OpenManagementPanel(2, company.BrandId);
-                    else OpenCompanyGovernance(g.Ticker);
+                    OpenCompanyGovernance(g.Ticker);
                 });
             }, onClosed: () => g.ReviewedPlayerHandoverAt = g.LastPlayerHandoverAt, fitContent: true);
         }
@@ -113,7 +112,7 @@ namespace PCShopSell.Game.UI
             if (offices.Length > 0)
             {
                 var card = CompanyCard(row, "写字楼", 1);
-                foreach (var office in offices) BuildOfficeGoButton(card, office, _workspaceCompany);
+                foreach (var office in offices) BuildOfficeGoButton(card, office);
             }
             if (markets.Length > 0)
             {
@@ -179,7 +178,7 @@ namespace PCShopSell.Game.UI
                     authority ?? (appointmentsAvailable ? null : "暂无可任命人选或负责人席位已有安排"));
                 CompanyButton(hiring, "核准招聘", () => OpenCompanyRecruiting(company),
                     authority ?? (leader == null ? "人事负责人到任后可核准招聘" : null), primary: true);
-                CompanyButton(body, "打开公司经营", () => { CloseAllWindows(); OpenManagementPanel(2, company.BrandId); });
+                CompanyButton(body, "打开公司经营", () => { CloseAllWindows(); OpenCompanyGovernance(S.CompanyTicker(company)); });
             }, fitContent: true);
         }
 

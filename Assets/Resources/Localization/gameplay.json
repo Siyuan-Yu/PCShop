@@ -1,6 +1,94 @@
 {
   "entries": [
     {
+      "key": "football.controls.switch_player",
+      "zh": "Q 切人",
+      "en": "Q Switch player",
+      "ja": "Q 選手切替",
+      "ko": "Q 선수 전환",
+      "es": "Q Cambiar jugador",
+      "ptBR": "Q Trocar jogador",
+      "fr": "Q Changer de joueur",
+      "zhTW": "Q 切換球員"
+    },
+    {
+      "key": "football.keeper.parry",
+      "zh": "门将挡出",
+      "en": "Goalkeeper parries",
+      "ja": "GKがはじいた",
+      "ko": "골키퍼가 쳐냈습니다",
+      "es": "El portero desvía el balón",
+      "ptBR": "O goleiro espalma",
+      "fr": "Le gardien repousse le ballon",
+      "zhTW": "守門員擋出"
+    },
+    {
+      "key": "football.lineup.friendly",
+      "zh": "友谊赛名单",
+      "en": "Friendly lineup",
+      "ja": "親善試合のメンバー",
+      "ko": "친선 경기 명단",
+      "es": "Alineación del amistoso",
+      "ptBR": "Escalação do amistoso",
+      "fr": "Composition du match amical",
+      "zhTW": "友誼賽名單"
+    },
+    {
+      "key": "football.lineup.shorthanded",
+      "zh": "这场球还没凑齐人。",
+      "en": "This match is still short of players.",
+      "ja": "まだ試合の人数がそろっていません。",
+      "ko": "아직 경기에 필요한 인원이 모이지 않았습니다.",
+      "es": "Aún faltan jugadores para el partido.",
+      "ptBR": "Ainda faltam jogadores para a partida.",
+      "fr": "Il manque encore des joueurs pour le match.",
+      "zhTW": "這場球還沒湊齊人。"
+    },
+    {
+      "key": "football.lineup.home",
+      "zh": "青队",
+      "en": "Blue team",
+      "ja": "青チーム",
+      "ko": "청팀",
+      "es": "Equipo azul",
+      "ptBR": "Time azul",
+      "fr": "Équipe bleue",
+      "zhTW": "青隊"
+    },
+    {
+      "key": "football.lineup.away",
+      "zh": "橙队",
+      "en": "Orange team",
+      "ja": "オレンジチーム",
+      "ko": "주황팀",
+      "es": "Equipo naranja",
+      "ptBR": "Time laranja",
+      "fr": "Équipe orange",
+      "zhTW": "橙隊"
+    },
+    {
+      "key": "football.lineup.you",
+      "zh": "{0}（你）",
+      "en": "{0} (you)",
+      "ja": "{0}（あなた）",
+      "ko": "{0} (나)",
+      "es": "{0} (tú)",
+      "ptBR": "{0} (você)",
+      "fr": "{0} (vous)",
+      "zhTW": "{0}（你）"
+    },
+    {
+      "key": "football.lineup.keeper",
+      "zh": "{0} · 门将",
+      "en": "{0} · Goalkeeper",
+      "ja": "{0} · ゴールキーパー",
+      "ko": "{0} · 골키퍼",
+      "es": "{0} · Portería",
+      "ptBR": "{0} · Goleiro",
+      "fr": "{0} · Gardien",
+      "zhTW": "{0} · 守門員"
+    },
+    {
       "key": "football.restart.center",
       "zh": "中圈开球",
       "en": "Kick-off",
@@ -233,14 +321,14 @@
     },
     {
       "key": "football.controls.move_team",
-      "zh": "方向键 移动 · E 冲刺 · Tab 切人",
-      "en": "Arrows Move · E Sprint · Tab Switch player",
-      "ja": "矢印キー 移動 · E ダッシュ · Tab 選手切替",
-      "ko": "방향키 이동 · E 질주 · Tab 선수 전환",
-      "es": "Flechas Mover · E Esprintar · Tab Cambiar jugador",
-      "ptBR": "Setas Mover · E Correr · Tab Trocar jogador",
-      "fr": "Flèches Déplacement · E Sprint · Tab Changer de joueur",
-      "zhTW": "方向鍵 移動 · E 衝刺 · Tab 切換球員"
+      "zh": "方向键 移动 · E 冲刺 · Q 切人",
+      "en": "Arrows Move · E Sprint · Q Switch player",
+      "ja": "矢印キー 移動 · E ダッシュ · Q 選手切替",
+      "ko": "방향키 이동 · E 질주 · Q 선수 전환",
+      "es": "Flechas Mover · E Esprintar · Q Cambiar jugador",
+      "ptBR": "Setas Mover · E Correr · Q Trocar jogador",
+      "fr": "Flèches Déplacement · E Sprint · Q Changer de joueur",
+      "zhTW": "方向鍵 移動 · E 衝刺 · Q 切換球員"
     },
     {
       "key": "football.controls.attack",

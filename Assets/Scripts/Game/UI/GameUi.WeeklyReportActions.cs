@@ -190,7 +190,7 @@ namespace PCShopSell.Game.UI
                 + (person.Schedule?.PendingAt >= 0 ? person.Schedule.PendingEnd : person.ShiftEnd)));
             string baseline = Cashiers();
             OpenManagementShopEmployees(shop);
-            var staff = S.CompanyOfShop(shop) != null ? _governanceWindow : _managementWindow;
+            var staff = _managementWindow;
             if (staff == null || staff.Closed) return;
             staff.OnClosed += () =>
             {

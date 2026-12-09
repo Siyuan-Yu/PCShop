@@ -158,7 +158,7 @@ namespace PCShopSell.Game.UI
                     CompanyButton(window.Content, "调整预算分配", () =>
                     {
                         window.Close();
-                        if (parent == _governanceWindow && parent != null && !parent.Closed) SelectCompanyPage(parent, 0);
+                        if (parent == CompanyWorkspaceWindow && parent != null && !parent.Closed) SelectCompanyPage(parent, 0);
                         else OpenCompanyGovernance(g.Ticker);
                     }, primary: true);
                 if (S.CompanyRecordFor(g.Ticker) is CompanyRecord company && S.CompanyRoleOf(g) == CompanyRole.Controller)

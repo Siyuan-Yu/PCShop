@@ -32,10 +32,12 @@ namespace PCShopSell.Game.UI
             PlayUiReveal(motion);
         }
 
-        private void BuildCompanyOperationsWorkspace(Window window, bool firstOpen)
+        private void BuildCompanyOperationsWorkspace(Window window, Transform parent, bool firstOpen)
         {
             FinishCompanyMotion();
-            _companyWindowContent = window.Content;
+            var layout = Ui.Rect(parent, "CompanyWorkspace");
+            Ui.Size(layout).GetComponent<LayoutElement>().flexibleHeight = 1;
+            _companyWindowContent = layout;
             var companies = S.GovernanceCompanies.Where(g =>
                 (S.CompanyRecordFor(g.Ticker) != null && !S.StockRetired(g.Ticker) && S.CompanyRoleOf(g) == CompanyRole.Controller)
                 || S.CompanyGovernanceUnlocked && S.CompanyHasPublicShares(g)).ToArray();
@@ -50,8 +52,6 @@ namespace PCShopSell.Game.UI
             _governanceTicker = current?.Ticker;
             if (firstOpen && watched.Contains(current)) _companyWatchingExpanded = true;
 
-            var layout = Ui.Rect(window.Content, "CompanyWorkspace").Fill(12);
-            layout.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var listCard = CompanyCard(layout, null);
             listCard.Anchor(0, 0, 0, 1, 0, 0, -238, 0);
             var list = PhoneFlexibleScroll(listCard, "CompanyIdentityGroups");
@@ -127,7 +127,7 @@ namespace PCShopSell.Game.UI
                 foreach (int tab in identity == CompanyRole.Controller ? new[] { 0, 1, 2, 3 } : new[] { 0, 2, 3 })
                 {
                     string label = tab == 0 && identity == CompanyRole.Director ? "概览" : new[] { "经营", "人事", "大会", "股权" }[tab];
-                    Ui.Tab(tabs, GameText.Translate(label), () => SelectCompanyPage(window, tab), _governancePage == tab, 225).name = "GovernanceTab_" + tab;
+                    Ui.Tab(tabs, GameText.Translate(label), () => SelectCompanyPage(window, tab), _governancePage == tab, 116).name = "GovernanceTab_" + tab;
                 }
             }
             var shell = Ui.Size(Ui.Rect(right, "CompanyPageShell"), -1, -1, 1);

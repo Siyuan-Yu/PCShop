@@ -63,7 +63,7 @@ namespace PCShopSell.Game.UI
             }
             if (definition.Id == FurnitureCatalog.HonorGoldenBoot)
                 return GameText.Format("第 {0} 年五人制 · {1}进 {2} 球，队内最佳射手", award.SeasonYear,
-                    GameText.Translate(S.CityPerson(award.ScorerId)?.Name ?? "球队球员"), award.ScorerGoals);
+                    GameText.Translate(S.FootballerName(award.ScorerId) ?? "球队球员"), award.ScorerGoals);
             var sport = definition.Id is FurnitureCatalog.HonorRaceCup or FurnitureCatalog.HonorRacePlate
                 ? "青湾赛车锦标赛" : "青湾五人制联赛";
             return GameText.Format("第 {0} 年 · {1} · 第 {2} 名", award.SeasonYear, GameText.Translate(sport), award.Rank);

@@ -182,7 +182,7 @@ namespace PCShopSell.Game.UI
                             SoundFx.Play(Sfx.Confirm);
                             if (required) _ctrl.SaveCompanyMeetingCheckpoint();
                             w.Close();
-                            _governanceWindow?.RequestRebuild();
+                            CompanyWorkspaceWindow?.RequestRebuild();
                         });
                         if (reveal != null)
                         {

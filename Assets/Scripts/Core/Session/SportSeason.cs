@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Time;
 
@@ -15,6 +16,7 @@ namespace PCShopSell.Core.Session
         public int[] Scores;
         // Five player slots per club, in the same order as the match lineup.
         public int[] ScorerGoals;
+        public string[] HomeLineup;
         public bool Missed, Retired;
         public int FieldSize;
         public bool Complete => Scores != null && FieldSize > 0 && Scores.Length == FieldSize;
@@ -32,6 +34,7 @@ namespace PCShopSell.Core.Session
             var copy = (LeagueRound)MemberwiseClone();
             copy.Scores = Scores?.ToArray();
             copy.ScorerGoals = ScorerGoals?.ToArray();
+            copy.HomeLineup = HomeLineup?.ToArray();
             return copy;
         }
     }
@@ -78,6 +81,8 @@ namespace PCShopSell.Core.Session
             new[] { "fanglu", "ningxi", "pancheng", "zhengke", "lanxin" }
         };
         public static string RivalPlayer(int rival, int slot) => "resident_" + FootballRivals[rival - 1][slot];
+        public static string[] DefaultFootballSquad() =>
+            new[] { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer" };
         private static readonly int[] RaceMonths = { 2, 3, 5, 6, 8, 9, 11, 12 };
         private static readonly int[] RacePoints = { 0, 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 };
         private static int FirstMonday(int year, int month)
@@ -94,7 +99,7 @@ namespace PCShopSell.Core.Session
             var season = new SportSeason {
                 Year = year, Sport = sport,
                 Names = football ? FootballClubNames.ToArray() : DriverNames(playerName),
-                Squad = football ? new[] { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer" } : Array.Empty<string>()
+                Squad = football ? DefaultFootballSquad() : Array.Empty<string>()
             };
             // Race weeks use the third Monday. Football uses first Mondays and selected second Mondays.
             var starts = football ? Enumerable.Range(3, 10).SelectMany(month => month <= 10
@@ -164,15 +169,27 @@ namespace PCShopSell.Core.Session
         public (int Team, string PersonId, int Goals)[] Scorers()
         {
             if (!Football) return Array.Empty<(int, string, int)>();
-            var totals = new int[Teams * 5];
-            foreach (var round in Rounds.Where(r => r.Complete && r.ScorerGoals?.Length == totals.Length))
-                for (int i = 0; i < totals.Length; i++)
-                    totals[i] += round.ScorerGoals[i];
-            return Enumerable.Range(0, totals.Length)
-                .Where(i => totals[i] > 0 && (i >= 5 || i < (Squad?.Length ?? 0)))
-                .OrderByDescending(i => totals[i])
-                .ThenBy(i => i)
-                .Select(i => (i / 5, i < 5 ? Squad[i] : RivalPlayer(i / 5, i % 5), totals[i]))
+            int slots = Teams * 5;
+            var totals = new Dictionary<(int Team, string PersonId), (int Goals, int Slot)>();
+            foreach (var round in Rounds.Where(r => r.Complete && r.ScorerGoals?.Length == slots))
+            {
+                var home = round.HomeLineup?.Length == 5 ? round.HomeLineup : Squad;
+                for (int i = 0; i < slots; i++)
+                {
+                    int goals = round.ScorerGoals[i];
+                    if (goals <= 0) continue;
+                    int team = i / 5;
+                    string person = team > 0 ? RivalPlayer(team, i % 5) : i < (home?.Length ?? 0) ? home[i] : null;
+                    if (string.IsNullOrEmpty(person)) continue;
+                    var key = (team, person);
+                    totals[key] = totals.TryGetValue(key, out var total)
+                        ? (total.Goals + goals, Math.Min(total.Slot, i)) : (goals, i);
+                }
+            }
+            return totals.OrderByDescending(entry => entry.Value.Goals)
+                .ThenBy(entry => entry.Value.Slot)
+                .ThenBy(entry => entry.Key.PersonId, StringComparer.Ordinal)
+                .Select(entry => (entry.Key.Team, entry.Key.PersonId, entry.Value.Goals))
                 .ToArray();
         }
 

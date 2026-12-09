@@ -239,7 +239,7 @@ namespace PCShopSell.Game.UI
                 _companyManagers = false;
                 _companyUnit = shop.Place.Id;
                 _companyPerson = null;
-                _governanceWindow?.Rebuild();
+                CompanyWorkspaceWindow?.Rebuild();
                 return;
             }
             OpenEmployeesPanel();

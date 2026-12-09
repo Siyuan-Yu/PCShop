@@ -121,9 +121,11 @@ namespace PCShopSell.Core.Session
         public bool BeginLeagueFootball()
         {
             if (LeagueFootballBlocker() is string why) return Fail(why);
-            if (!BeginFiveAside()) return false;
             BeginLeagueRound(LeagueSport.Football);
-            return true;
+            var home = _playingSeason.Squad?.Length == 5 ? _playingSeason.Squad.ToArray() : SportSeason.DefaultFootballSquad();
+            home[FiveAsidePlayerSlot] = FiveAsidePlayerId;
+            return StartFiveAsideLineup(home.Concat(Enumerable.Range(0, 5).Select(slot => SportSeason.RivalPlayer(_playingRound.Rival, slot)))
+                .ToArray(), null);
         }
         private void BeginLeagueRound(LeagueSport sport)
         {

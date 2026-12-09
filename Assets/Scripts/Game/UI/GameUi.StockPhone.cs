@@ -32,7 +32,7 @@ namespace PCShopSell.Game.UI
 
         private string[] StockIds => S.CityEquities.Where(stock => !stock.PendingListing).Select(d => d.Id).Append("hardware").ToArray();
         private const int StockRowHeight = 51, StockColumnGap = 4;
-        private const int StockDraftWidth = 221;
+        private const int StockDraftWidth = 221, StockDraftQuantityWidth = 89;
         private static readonly int[] StockLotSteps = { 1, 5, 25, 100, 200, 500 };
         private readonly Dictionary<string, long> _stockSpotDraft = new Dictionary<string, long>();
         private readonly Dictionary<string, long> _stockShortDraft = new Dictionary<string, long>();
@@ -621,7 +621,7 @@ namespace PCShopSell.Game.UI
             StockLabel(heading, shortMode ? "做空股数" : "我的持股", 17, Ui.ChromeInk, 523, 0, 85, 46, TextAnchor.MiddleCenter);
             StockLabel(heading, "持股比例", 17, Ui.ChromeInk, 612, 0, 84, 46, TextAnchor.MiddleCenter);
             StockLabel(heading, shortMode ? "开仓均价" : "成本价", 17, Ui.ChromeInk, 698, 0, 73, 46, TextAnchor.MiddleCenter);
-            StockLabel(heading, "待成交", 17, Ui.ChromeInk, 784, 0, 73, 46, TextAnchor.MiddleCenter);
+            StockLabel(heading, "待成交", 17, Ui.ChromeInk, 784, 0, StockDraftQuantityWidth, 46, TextAnchor.MiddleCenter);
             string StepLabel() => GameText.Format("×{0} 股", StockStep);
             Text stepLabel = null;
             var cycle = Ui.Button(heading, StepLabel(), () =>
@@ -752,23 +752,25 @@ namespace PCShopSell.Game.UI
             StockLabel(quotes, shortMode || id == "hardware" ? "—" : StockRatioText(S.StockOwnershipRatio(id)), 18,
                 Ui.ChromeInk, 613, 0, 80, StockRowHeight, TextAnchor.MiddleCenter);
             StockLabel(quotes, cost, 18, Ui.ChromeInk, 692, 0, 53, StockRowHeight, TextAnchor.MiddleRight);
-            var draftRow = Ui.Row(row, StockRowHeight, 6); Ui.Size(draftRow, StockDraftWidth, StockRowHeight);
+            var draftRow = Ui.Row(row, StockRowHeight, 4); Ui.Size(draftRow, StockDraftWidth, StockRowHeight);
             draftRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var minus = Ui.Size(Ui.Button(draftRow, "−", () => StepStockDraft(id, shortMode, -1, refresh), 24), 41, 38);
+            var minus = Ui.Size(Ui.Button(draftRow, "−", () => StepStockDraft(id, shortMode, -1, refresh), 24), 40, 38);
             minus.name = "StockDraftMinus_" + id;
-            var box = Ui.Panel(draftRow, "StockDraftBox", Ui.ChromeButton); Ui.Size(box, 66, 38);
+            var box = Ui.Panel(draftRow, "StockDraftBox", Ui.ChromeButton); Ui.Size(box, StockDraftQuantityWidth, 38);
             box.raycastTarget = false;
-            var pending = Ui.Label(box.transform, "—", 19, TextAnchor.MiddleCenter, Ui.Dim);
-            pending.rectTransform.Anchor(0, 0, 1, 1, 0, 6, 0, 0);
+            const int quantityFontSize = 19, quantityPadding = 3;
+            var pending = Ui.Label(box.transform, "—", quantityFontSize, TextAnchor.MiddleCenter, Ui.Dim);
+            pending.horizontalOverflow = HorizontalWrapMode.Overflow;
+            pending.rectTransform.Anchor(0, 0, 1, 1, quantityPadding, 6, quantityPadding, 0);
             pending.name = "StockDraft_" + id;
-            var plus = Ui.Size(Ui.Button(draftRow, "+", () => StepStockDraft(id, shortMode, 1, refresh), 24), 44, 38);
+            var plus = Ui.Size(Ui.Button(draftRow, "+", () => StepStockDraft(id, shortMode, 1, refresh), 24), 40, 38);
             StockExchangeLayout.Button(minus, Plate.Key);
             StockExchangeLayout.Button(plus, Plate.Key);
             plus.name = "StockDraftPlus_" + id;
             foreach (var button in new[] { plus, minus })
             { var repeat = button.GetComponent<HoldRepeat>(); repeat.Owner = w; repeat.Key = (shortMode ? "short/" : "spot/") + button.name; }
             plus.Tip(() => $"每次增加 {StockStep:N0} 股"); minus.Tip(() => $"每次减少 {StockStep:N0} 股");
-            var more = Ui.Size(Ui.Button(draftRow, "…", () => OpenStockOrderTools(w, id, shortMode), 19), 44, 38);
+            var more = Ui.Size(Ui.Button(draftRow, "…", () => OpenStockOrderTools(w, id, shortMode), 19), 40, 38);
             more.name = "StockDraftMore_" + id;
             StockExchangeLayout.Button(more, Plate.Key);
             return () =>
@@ -782,8 +784,16 @@ namespace PCShopSell.Game.UI
                 rail.enabled = selected;
                 var draft = StockDraft(shortMode);
                 long units = draft.TryGetValue(id, out long value) ? value : 0;
-                pending.text = units == 0 ? "—" : (units > 0 ? "+" : "−") + Math.Abs(units).ToString("N0");
-                pending.color = units == 0 ? Ui.ChromeDim : Ui.ChromeGold; pending.fontStyle = units == 0 ? FontStyle.Normal : FontStyle.Bold;
+                string quantity = units == 0 ? "—" : (units > 0 ? "+" : "−") + Math.Abs(units).ToString("N0");
+                if (pending.text != quantity)
+                {
+                    pending.text = quantity;
+                    pending.fontStyle = units == 0 ? FontStyle.Normal : FontStyle.Bold;
+                    pending.fontSize = quantityFontSize;
+                    while (pending.fontSize > Ui.MinimumTextSize && pending.preferredWidth > StockDraftQuantityWidth - 2 * quantityPadding)
+                        pending.fontSize--;
+                }
+                pending.color = units == 0 ? Ui.ChromeDim : Ui.ChromeGold;
                 SurfaceImage(box, units == 0 ? Plate.Quantity : Plate.QuantityActive);
                 plus.interactable = units < 0 || CanOpenStockPosition(id, shortMode) && units < GameSession.StockOrderLimit;
                 minus.interactable = units > -Math.Min(held, GameSession.StockOrderLimit);

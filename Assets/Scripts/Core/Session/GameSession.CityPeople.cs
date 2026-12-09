@@ -714,6 +714,10 @@ namespace PCShopSell.Core.Session
             }
             if (now < person.LeisureNextMove) return null;
             long windowEnd = now - minute + outingEnd;
+            if (!working && person.LeisureStop % 3 == seed % 3 && IsFootballRegular(CityPerson(person.PersonId)) &&
+                City.HasPlace(CityLifeCatalog.FiveAsideVenueId) && person.LocationPlaceId != CityLifeCatalog.FiveAsideVenueId &&
+                TryPlanVisit(City.GetPlace(CityLifeCatalog.FiveAsideVenueId)))
+                return CityLifeCatalog.FiveAsideVenueId;
             // A stop must have room for both the trip and the time spent at the destination.
             if (!working && person.LeisureStop % 3 == 0 && (person.PersonId == Npcs.Zhang
                 || person.PersonId == Npcs.Lin || person.PersonId == Npcs.Landlady))

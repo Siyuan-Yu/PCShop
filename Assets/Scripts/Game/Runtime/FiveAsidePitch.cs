@@ -25,16 +25,20 @@ namespace PCShopSell.Game.Runtime
         internal static readonly string[] AwayKits = { "CE512C", "BD493D", "4C61AE", "824FA4", "47783B", "A65D26", "49774B", "8B4A3A", "394D80", "D79B41" };
 
         internal FiveAsidePitch(Transform parent, Camera camera, GameSession session, bool duel)
-            : this(parent, camera, session.PlayingSeason?.Squad, session.PlayingRound?.Rival ?? 0, session, duel)
+            : this(parent, camera, duel ? new[] { GameSession.FiveAsidePlayerId,
+                session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId ?? "life_coach" } : session.FiveAsideLineup,
+                session.PlayingRound?.Rival ?? 0, session, duel)
         {
         }
 
         internal FiveAsidePitch(Transform parent, Camera camera, string[] squad)
-            : this(parent, camera, squad, 0, null, false)
+            : this(parent, camera, (squad?.Length == 5 ? squad : SportSeason.DefaultFootballSquad())
+                .Concat(Enumerable.Range(0, 5).Select(slot => SportSeason.RivalPlayer(1, slot)))
+                .ToArray(), 0, null, false)
         {
         }
 
-        private FiveAsidePitch(Transform parent, Camera camera, string[] squad, int rival, GameSession session, bool duel)
+        private FiveAsidePitch(Transform parent, Camera camera, string[] people, int rival, GameSession session, bool duel)
         {
             _camera = camera;
             _oldOrtho = camera.orthographic;
@@ -49,32 +53,27 @@ namespace PCShopSell.Game.Runtime
             BuildGround(halfLength, halfWidth);
             FootballPitchArt.BuildGoals(_root, halfLength, duel ? FiveAsideMatch.DuelGoalHalfWidth : FiveAsideMatch.GoalHalfWidth);
             _ball = FootballPitchArt.BuildBall(_root);
-            string[] people = { "life_coach", "res_coder", "keeper_phone", "res_flower", "life_golfer",
-                "life_enterprise", "resident_zengyu", "resident_fuzhi", "resident_dongyu", "resident_luqiao" };
-            if (squad?.Length == 5) System.Array.Copy(squad, people, 5);
-            if (rival > 0)
-            {
-                for (int i = 0; i < 5; i++) people[i + 5] = SportSeason.RivalPlayer(rival, i);
-            }
-            if (duel) people = new[] { "player", session.RunningCityActivity.Participants.FirstOrDefault()?.PersonId ?? "life_coach" };
             _players = new Transform[people.Length];
             _motion = new FigureMotion[people.Length];
             _names = new string[people.Length];
             for (int i = 0; i < people.Length; i++)
             {
                 var person = session?.CityPerson(people[i]);
-                _names[i] = duel && i == 0 ? session.Identity.Name :
-                    GameText.Translate(person?.Name ?? GameText.Format("{0} 号球员", i % 5 + 1));
-                var player = duel && i == 0
-                    ? Prims.Figure(_root, "Footballer0", ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player)
+                bool isPlayer = session != null && people[i] == GameSession.FiveAsidePlayerId;
+                _names[i] = isPlayer ? (duel ? session.Identity.Name : GameText.Format("{0}（你）", session.Identity.Name))
+                    : GameText.Translate(person?.Name ?? GameText.Format("{0} 号球员", i % 5 + 1));
+                var player = isPlayer
+                    ? Prims.Figure(_root, "Footballer" + i, ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player)
                     : Prims.FigureForPerson(_root, "Footballer" + i, ArtDirection.Clay, ArtDirection.Cream, 1, people[i],
                         recruitAppearance: person?.RecruitAppearance ?? 0);
-                if (duel && i == 0) Prims.Dress(player, session.EquippedOutfit);
+                if (duel && isPlayer) Prims.Dress(player, session.EquippedOutfit);
                 else
                 {
                     Color kit = ArtDirection.Hex(duel ? "CE512C" : i == 0 ? "F3B344" : i == 5 ? "7E5BA6" : i < 5 ? "167F88" : AwayKits[rival]);
-                    player.GetComponent<PlayerCharacterModel>().DressNpc("short", kit,
-                        ArtDirection.Hex(!duel && i < 5 ? "153E56" : "FBDFBB"), kit, ArtDirection.Cream, "shorts");
+                    Color shorts = ArtDirection.Hex(!duel && i < 5 ? "153E56" : "FBDFBB");
+                    var model = player.GetComponent<PlayerCharacterModel>();
+                    if (isPlayer) model.Dress("sport", kit, shorts);
+                    else model.DressNpc("short", kit, shorts, kit, ArtDirection.Cream, "shorts");
                 }
                 _players[i] = player.transform;
                 _motion[i] = player.GetComponent<FigureMotion>();
@@ -145,7 +144,10 @@ namespace PCShopSell.Game.Runtime
                         float weight=Mathf.Sin(Mathf.PI*p.Dive/FiveAsideMatch.SaveAnimationTime);
                         float lateral=Vector2.Dot(p.SavePoint-p.Position,new Vector2(p.Facing.y,-p.Facing.x));
                         body.localRotation *= Quaternion.Euler(0,0,-Mathf.Clamp(lateral*70,-58,58)*weight);
-                        Vector3 reach = _root.TransformPoint(new Vector3(match.Ball.x, .22f + match.Height, match.Ball.y));
+                        bool gathering = match.Owner == i && match.KeeperHolding;
+                        Vector2 ballAt = gathering ? match.Ball : p.SavePoint;
+                        float height = gathering ? match.Height : p.SaveHeight;
+                        Vector3 reach = _root.TransformPoint(new Vector3(ballAt.x, .22f + height, ballAt.y));
                         motion.SetFootballCatchPose(reach, .85f + .15f * weight, .52f * weight);
                     }
                     else if ((match.KeeperHolding && match.Owner == i) ||

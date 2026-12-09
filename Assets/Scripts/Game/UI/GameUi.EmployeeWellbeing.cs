@@ -93,7 +93,7 @@ namespace PCShopSell.Game.UI
                 _companyUnit = null;
                 _companyManagers=S.CompanyPostOf(id)?.Leader==true;
                 _companyAttentionOnly=false;
-                _governanceWindow?.Rebuild();
+                CompanyWorkspaceWindow?.Rebuild();
             }
             else
             {
