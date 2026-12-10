@@ -233,7 +233,7 @@ namespace PCShopSell.Game.UI
                 10000, value => S.FundCompanyOperations(g, value), window), S.CompanyOperationBlocker(g));
             if (S.CompanyRecordFor(g.Ticker) is CompanyRecord record)
             {
-                if (!S.CompanyHasPublicShares(g)) CompanyCenterLink(todos);
+                if (record.ListedDay < 0) CompanyCenterLink(todos, listingFor: record);
                 if (CompanyOffices().FirstOrDefault() is { } office)
                     BuildOfficeGoButton(todos, office, record.BrandId);
             }

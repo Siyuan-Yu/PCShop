@@ -11259,6 +11259,234 @@
       "zhTW": "確認發行並掛牌"
     },
     {
+      "key": "enterprise.desk.leave",
+      "zh": "离开",
+      "en": "Leave",
+      "zhTW": "離開"
+    },
+    {
+      "key": "enterprise.desk.closed",
+      "zh": "企业服务中心未营业",
+      "en": "The enterprise service center is closed.",
+      "zhTW": "企業服務中心未營業"
+    },
+    {
+      "key": "enterprise.desk.ready_to_visit",
+      "zh": "条件已满足，可前往柜台办理",
+      "en": "Requirements met. Visit the counter to apply.",
+      "zhTW": "條件已滿足，可前往櫃檯辦理"
+    },
+    {
+      "key": "enterprise.desk.closed_at_arrival",
+      "zh": "预计到达时未营业，可在门口等开门",
+      "en": "Expected to be closed when you arrive. You can wait at the entrance.",
+      "zhTW": "預計抵達時未營業，可在門口等開門"
+    },
+    {
+      "key": "enterprise.registration.check",
+      "zh": "查看登记资格",
+      "en": "Check registration eligibility",
+      "zhTW": "查看登記資格"
+    },
+    {
+      "key": "enterprise.registration.deselect_all",
+      "zh": "取消全选",
+      "en": "Deselect all",
+      "zhTW": "取消全選"
+    },
+    {
+      "key": "enterprise.listing.check",
+      "zh": "查看上市资格",
+      "en": "Check listing eligibility",
+      "zhTW": "查看上市資格"
+    },
+    {
+      "key": "enterprise.listing.subscription_capacity",
+      "zh": "机构可认购",
+      "en": "Institutional capacity",
+      "zhTW": "機構可認購"
+    },
+    {
+      "key": "enterprise.registration.status",
+      "zh": "登记状态",
+      "en": "Registration",
+      "zhTW": "登記狀態"
+    },
+    {
+      "key": "enterprise.registration.complete",
+      "zh": "已登记",
+      "en": "Registered",
+      "zhTW": "已登記"
+    },
+    {
+      "key": "enterprise.registration.industry_shops",
+      "zh": "同业门店",
+      "en": "Stores in this industry",
+      "zhTW": "同業門市"
+    },
+    {
+      "key": "enterprise.registration.old_tower_shops",
+      "zh": "旧塔门店",
+      "en": "Old Tower stores",
+      "zhTW": "舊塔門市"
+    },
+    {
+      "key": "enterprise.registration.eastbridge_shops",
+      "zh": "桥东门店",
+      "en": "Eastbridge stores",
+      "zhTW": "橋東門市"
+    },
+    {
+      "key": "enterprise.registration.leading_days",
+      "zh": "旧塔连续领先",
+      "en": "Old Tower lead streak",
+      "zhTW": "舊塔連續領先"
+    },
+    {
+      "key": "enterprise.registration.eastbridge_days",
+      "zh": "桥东持续经营",
+      "en": "Eastbridge operating streak",
+      "zhTW": "橋東持續經營"
+    },
+    {
+      "key": "enterprise.registration.old_tower_revenue",
+      "zh": "旧塔近30日营收",
+      "en": "Old Tower revenue · 30 days",
+      "zhTW": "舊塔近30日營收"
+    },
+    {
+      "key": "enterprise.registration.rival_benchmark",
+      "zh": "同行领先基准",
+      "en": "Competitor benchmark",
+      "zhTW": "同業領先基準"
+    },
+    {
+      "key": "enterprise.registration.display_name",
+      "zh": "公司与品牌名称",
+      "en": "Company and brand name",
+      "zhTW": "公司與品牌名稱"
+    },
+    {
+      "key": "enterprise.registration.position",
+      "zh": "经营定位",
+      "en": "Market position",
+      "zhTW": "經營定位"
+    },
+    {
+      "key": "enterprise.registration.selected_stores",
+      "zh": "已选 {0}/{1} 家",
+      "en": "{0} of {1} selected",
+      "zhTW": "已選 {0}/{1} 家"
+    },
+    {
+      "key": "enterprise.registration.name_invalid",
+      "zh": "公司名需2—16个单行字符",
+      "en": "Enter a single-line name of 2–16 characters.",
+      "zhTW": "公司名需2—16個單行字元"
+    },
+    {
+      "key": "enterprise.listing.status",
+      "zh": "挂牌状态",
+      "en": "Listing status",
+      "zhTW": "掛牌狀態"
+    },
+    {
+      "key": "enterprise.listing.complete",
+      "zh": "已挂牌",
+      "en": "Listed",
+      "zhTW": "已掛牌"
+    },
+    {
+      "key": "enterprise.listing.share_price",
+      "zh": "发行价",
+      "en": "Issue price",
+      "zhTW": "發行價"
+    },
+    {
+      "key": "enterprise.listing.total_shares",
+      "zh": "总股本",
+      "en": "Total shares",
+      "zhTW": "總股本"
+    },
+    {
+      "key": "enterprise.listing.operating_stores",
+      "zh": "实际营业门店",
+      "en": "Operating stores",
+      "zhTW": "實際營業門市"
+    },
+    {
+      "key": "enterprise.listing.complete_month",
+      "zh": "完整经营月",
+      "en": "Full trading month",
+      "zhTW": "完整經營月"
+    },
+    {
+      "key": "enterprise.listing.net_income",
+      "zh": "上个完整月净额",
+      "en": "Last full month’s net income",
+      "zhTW": "上個完整月淨額"
+    },
+    {
+      "key": "enterprise.listing.company_reserves",
+      "zh": "公司周转金",
+      "en": "Working capital",
+      "zhTW": "公司周轉金"
+    },
+    {
+      "key": "enterprise.listing.seven_day_reserve",
+      "zh": "未来七天需预留",
+      "en": "Required for next 7 days",
+      "zhTW": "未來七天需預留"
+    },
+    {
+      "key": "enterprise.listing.offer",
+      "zh": "发行方案",
+      "en": "Share issue",
+      "zhTW": "發行方案"
+    },
+    {
+      "key": "enterprise.listing.review",
+      "zh": "核对发行方案",
+      "en": "Review share issue",
+      "zhTW": "核對發行方案"
+    },
+    {
+      "key": "enterprise.listing.proceeds",
+      "zh": "公司预计到账",
+      "en": "Expected proceeds",
+      "zhTW": "公司預計入帳"
+    },
+    {
+      "key": "enterprise.listing.per_share",
+      "zh": "每股 {0}",
+      "en": "{0} per share",
+      "zhTW": "每股 {0}"
+    },
+    {
+      "key": "enterprise.listing.issued_shares",
+      "zh": "新发股数",
+      "en": "New shares",
+      "zhTW": "新發股數"
+    },
+    {
+      "key": "enterprise.listing.shares_at_listing",
+      "zh": "挂牌总股本",
+      "en": "Total shares at listing",
+      "zhTW": "掛牌總股本"
+    },
+    {
+      "key": "enterprise.requirements.days",
+      "zh": "{0}/{1} 天",
+      "en": "{0}/{1} days",
+      "zhTW": "{0}/{1} 天"
+    },
+    {
+      "key": "enterprise.requirements.stores",
+      "zh": "{0}/{1} 家",
+      "en": "{0}/{1} stores",
+      "zhTW": "{0}/{1} 家"
+    },
+    {
       "key": "enterprise.form.minimum",
       "zh": "至少选择一家自营门店",
       "en": "Select at least one store you own.",

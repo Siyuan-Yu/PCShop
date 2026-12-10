@@ -111,18 +111,25 @@ namespace PCShopSell.Core.Session
         {
             if (FootballAccessBlocker is string locked) return locked;
             if (!CityLifeCatalog.IsFiveAsideVenue(CurrentPlace?.Id)) return "到足球场报名";
-            if (FiveAsideInProgress || IsGameOver || _sleeping || IsWorking || CityActivityExclusive || Racing || PendingEvent != null || IsTimeAdvancing)
+            return FootballAtVenueBlocker(CurrentPlace, community);
+        }
+
+        private string FootballAtVenueBlocker(Place venue, VenueSponsorship community = null)
+        {
+            if (FiveAsideInProgress || IsGameOver || _sleeping || IsWorking || CityActivityExclusive || Racing || PendingEvent != null ||
+                IsTimeAdvancing || HospitalAdmissionPending || BrandExpoExclusive)
                 return "请先结束当前活动";
-            if (PendingVenueActivity(CurrentPlace) != null || OnsiteActivityAt(CurrentPlace) != null) return "请先处理场地预约";
-            if (DistrictAccessBlocker(CurrentPlace) is string district) return district;
-            if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
+            if (venue == null) return "到足球场报名";
+            if (PendingVenueActivity(venue) != null || OnsiteActivityAt(venue) != null) return "请先处理场地预约";
+            if (DistrictAccessBlocker(venue) is string district) return district;
+            if (NpcVenueStaffingBlocker(venue) is string staffing) return staffing;
             if (community != null)
             {
-                if (CurrentPlace.Id != community.VenueId) return "请先到达本轮赛场";
+                if (venue.Id != community.VenueId) return "请先到达本轮赛场";
                 if (VenueCommunityPlayBlocker(community) is string eventBlocker) return eventBlocker;
                 if (Clock.Now.TotalMinutes + 30 > community.Ends) return "本次活动快结束了。";
             }
-            return CityVenueFits(CurrentPlace,Clock.Now.TotalMinutes,30) ? null : "请在闭场前预留 30 分钟";
+            return CityVenueFits(venue, Clock.Now.TotalMinutes, 30) ? null : "请在闭场前预留 30 分钟";
         }
 
         public string FootballClubChallengeBlocker(FootballClub club)
@@ -143,6 +150,10 @@ namespace PCShopSell.Core.Session
 
         private bool StartFiveAsideLineup(string[] lineup, VenueSponsorship community, FootballClub opponent = null)
         {
+            LastFootballClubReport = null;
+            FiveAsideFormation = FootballFormation.Diamond;
+            FiveAsideTeamName = _playingSeason?.Names[0];
+            FiveAsideUsesClubKit = false;
             FiveAsideLineup = lineup;
             FiveAsideOpponent = opponent;
             _fiveAsideCommunity = community;
@@ -157,6 +168,8 @@ namespace PCShopSell.Core.Session
             FiveAsideLineup = Array.Empty<string>();
             FiveAsideOpponent = null;
             _fiveAsideCommunity = null;
+            _playingClubHome = null;
+            _delegatedFootball = false;
             if (_playingSeason?.Football == true) { _playingSeason = null; _playingRound = null; }
         }
 
@@ -165,8 +178,11 @@ namespace PCShopSell.Core.Session
             if (!FiveAsideInProgress) return;
             FiveAsideInProgress = false;
             var lineup = FiveAsideLineup;
+            if (playedMinutes > 0) SettleFootballClubMatch(lineup, goals, conceded, retired, _playingSeason?.Football == true);
             FiveAsideLineup = Array.Empty<string>();
             FiveAsideOpponent = null;
+            _playingClubHome = null;
+            _delegatedFootball = false;
             var community = _fiveAsideCommunity;
             _fiveAsideCommunity = null;
             if (community != null && playedMinutes > 0)
@@ -177,8 +193,15 @@ namespace PCShopSell.Core.Session
             }
             if (_playingSeason?.Football == true)
             {
+                var season = _playingSeason;
+                var round = _playingRound;
                 if (_playingRound != null && lineup.Length == 10) _playingRound.HomeLineup = lineup.Take(5).ToArray();
                 FinishLeagueRound(goals, conceded, null, retired, scorerGoals);
+                if (LastFootballClubReport is { League: true } report && round != null)
+                {
+                    report.LeaguePoints = season.Points(round, 0);
+                    report.LeagueRank = Array.FindIndex(season.Table(), entry => entry.Team == 0) + 1;
+                }
             }
             if (playedMinutes > 0) AdvanceClock(System.Math.Min(30, playedMinutes));
         }

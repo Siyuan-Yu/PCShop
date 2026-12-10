@@ -46,7 +46,7 @@ namespace PCShopSell.Core.Session
             foreach (var round in season.Rounds)
             {
                 if (round.Complete || round == _playingRound) continue;
-                var preferred = round.Number < season.Teams ? CityLifeCatalog.OldTowerFootballVenue
+                var preferred = round.Number < season.Teams ? MyFootballClub?.HomeVenue ?? CityLifeCatalog.OldTowerFootballVenue
                     : FootballClubs.Find(round.Rival)?.HomeVenue;
                 round.Venue = preferred != null && City.HasPlace(preferred) && DistrictAccessBlocker(City.GetPlace(preferred)) == null
                     ? preferred : fallback.Id;
@@ -61,9 +61,15 @@ namespace PCShopSell.Core.Session
             if (!season.Football && RacingAccessBlocker is string why) return Fail(why);
             if (season.Football)
             {
-                teamName = teamName?.Trim();
-                if (string.IsNullOrEmpty(teamName) || teamName.Length > 8 || teamName.Any(c => char.IsControl(c) || c == '<' || c == '>') ||
-                    season.Names.Skip(1).Contains(teamName)) return Fail("请输入 1—8 字的不重名队名");
+                var club = MyFootballClub;
+                teamName ??= club?.Name;
+                if (FootballTeamNameBlocker(teamName) is string nameBlocker) return Fail(nameBlocker);
+                teamName = teamName.Trim();
+                if (club != null)
+                {
+                    club.Name = teamName;
+                    crest = club.Crest;
+                }
                 season.PlayerCrest = season.ValidPlayerCrest(crest) ? crest : season.Crest(0);
                 season.Names[0] = teamName;
             }
@@ -77,6 +83,7 @@ namespace PCShopSell.Core.Session
             var season = Season(sport, Clock.Today.Year);
             if (!season.Joined || season.Finished || !season.ValidPlayerCrest(crest)) return false;
             season.PlayerCrest = crest;
+            if (MyFootballClub != null) MyFootballClub.Crest = crest;
             return true;
         }
         private void SettlePastRounds(SportSeason s, int day)
@@ -123,11 +130,12 @@ namespace PCShopSell.Core.Session
             CityVenueHours(City.GetPlace(round.Venue), out open, out int close);
             last = close == open ? 1439 : (close + 1440 - 30) % 1440;
         }
-        private string LeagueBlocker(SportSeason s, LeagueRound r)
+        private string LeagueBlocker(SportSeason s, LeagueRound r, bool remote = false)
         {
             if (!s.Joined) return "请先报名本赛季";
             if (r == null || Clock.Today.TotalDays < r.StartDay) return "当前没有正式比赛";
-            if (CurrentPlace?.Id != r.Venue) return "请先到达本轮赛场";
+            if (!remote && CurrentPlace?.Id != r.Venue) return "请先到达本轮赛场";
+            if (!City.HasPlace(r.Venue)) return "请先到达本轮赛场";
             LeagueHours(r, out int open, out int last);
             if (Clock.MinuteOfDay < open || Clock.MinuteOfDay > last) return LeagueHours(r);
             return null;

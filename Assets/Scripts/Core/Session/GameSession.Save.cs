@@ -54,6 +54,7 @@ namespace PCShopSell.Core.Session
                 SavePetBoarding(d);
                 SaveRacing(d);
                 d.sportSeasons = _sportSeasons.Select(s => s.Copy()).ToArray();
+                SaveFootballClub(d);
                 SaveFishing(d);
                 SaveOutdoorBatch(d);
                 SaveCustomerBatch(d);
@@ -345,6 +346,7 @@ namespace PCShopSell.Core.Session
             LoadRacing(d);
             _sportSeasons.Clear();
             _sportSeasons.AddRange((d.sportSeasons ?? Array.Empty<SportSeason>()).Select(s => s.Copy()));
+            LoadFootballClub(d);
             PendingChampionship = null;
             foreach (var season in _sportSeasons)
             {

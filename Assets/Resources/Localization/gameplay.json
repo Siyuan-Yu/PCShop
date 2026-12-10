@@ -364,15 +364,26 @@
       "zhTW": "D 搶斷 · A 鏟球 · 按住 S 跟防"
     },
     {
-      "key": "football.controls.charge",
-      "zh": "按住蓄力，松开出脚",
-      "en": "Hold to charge · Release to kick",
-      "ja": "長押しでパワーをため、離すとキック",
-      "ko": "길게 눌러 힘 조절 · 떼면 킥",
-      "es": "Mantén para cargar · Suelta para golpear",
-      "ptBR": "Segure para carregar · Solte para chutar",
-      "fr": "Maintenez pour charger · Relâchez pour frapper",
-      "zhTW": "按住蓄力，放開出腳"
+      "key": "football.controls.pass_types",
+      "zh": "短传到脚下，直塞给身前，长传找远处队友。轻点出球，长按提速。",
+      "en": "Short pass to feet, through ball into space, long pass to a distant teammate. Tap to pass or hold for pace.",
+      "ja": "ショートパスは足元へ、スルーパスは走る先へ、ロングパスは遠くの味方へ。長押しで球速アップ。",
+      "ko": "짧은 패스는 발밑으로, 스루 패스는 빈 공간으로, 긴 패스는 멀리 있는 동료에게. 길게 누르면 공이 더 빠르게 갑니다.",
+      "es": "Pase corto al pie, al hueco por delante y largo a un compañero lejano. Toca para pasar o mantén para dar velocidad.",
+      "ptBR": "Passe curto no pé, passe em profundidade no espaço e passe longo para um colega distante. Toque para passar ou segure para dar velocidade.",
+      "fr": "Passe courte dans les pieds, passe en profondeur dans l’espace et passe longue vers un coéquipier éloigné. Appuyez brièvement pour passer ou maintenez pour accélérer le ballon.",
+      "zhTW": "短傳到腳下，直塞給身前，長傳找遠處隊友。輕點出球，長按提速。"
+    },
+    {
+      "key": "football.controls.pass_speed",
+      "zh": "轻点传球，长按加快球速",
+      "en": "Tap to pass · Hold for pace",
+      "ja": "タップでパス・長押しで球速アップ",
+      "ko": "짧게 눌러 패스 · 길게 눌러 빠른 패스",
+      "es": "Toca para pasar · Mantén para más velocidad",
+      "ptBR": "Toque para passar · Segure para mais velocidade",
+      "fr": "Appui bref pour passer · Maintenez pour jouer plus fort",
+      "zhTW": "輕點傳球，長按加快球速"
     },
     {
       "key": "football.controls.shoot_duel",
@@ -9822,6 +9833,754 @@
       "ptBR": "Jogar partida",
       "fr": "Jouer le match",
       "zhTW": "上場比賽"
+    },
+    {
+      "key": "football.club.preparation",
+      "zh": "赛前阵容",
+      "en": "Match Lineup",
+      "zhTW": "賽前陣容"
+    },
+    {
+      "key": "football.club.head_to_head",
+      "zh": "{0} 对 {1}",
+      "en": "{0} vs {1}",
+      "zhTW": "{0} 對 {1}"
+    },
+    {
+      "key": "football.club.calendar_match",
+      "zh": "{0} 对 {1} · {2}",
+      "en": "{0} vs {1} · {2}",
+      "zhTW": "{0} 對 {1} · {2}"
+    },
+    {
+      "key": "football.club.lineup_hint",
+      "zh": "点场上位置，再选球员换人 · 数字为位置适配",
+      "en": "Select a position, then a player · Numbers show position fit",
+      "zhTW": "點場上位置，再選球員換人 · 數字為位置適配"
+    },
+    {
+      "key": "football.club.substitutes",
+      "zh": "替补",
+      "en": "Substitutes",
+      "zhTW": "替補"
+    },
+    {
+      "key": "football.club.position_fit",
+      "zh": "位置适配",
+      "en": "Position Fit",
+      "zhTW": "位置適配"
+    },
+    {
+      "key": "football.club.selected_position",
+      "zh": "所选位置 · {0}",
+      "en": "Selected Position · {0}",
+      "zhTW": "所選位置 · {0}"
+    },
+    {
+      "key": "football.club.candidate",
+      "zh": "候选球员",
+      "en": "Candidate",
+      "zhTW": "候選球員"
+    },
+    {
+      "key": "football.club.current_starter",
+      "zh": "当前首发",
+      "en": "Current Starter",
+      "zhTW": "目前首發"
+    },
+    {
+      "key": "football.club.preview_lineup",
+      "zh": "点场上选位置，点名单看球员",
+      "en": "Choose a position, then preview a player",
+      "zhTW": "點場上選位置，點名單看球員"
+    },
+    {
+      "key": "football.club.confirm_substitution",
+      "zh": "确认换人",
+      "en": "Confirm Change",
+      "zhTW": "確認換人"
+    },
+    {
+      "key": "football.club.confirm_substitution_first",
+      "zh": "请先确认换人",
+      "en": "Confirm the lineup change first",
+      "zhTW": "請先確認換人"
+    },
+    {
+      "key": "football.club.swap_positions",
+      "zh": "对调位置",
+      "en": "Swap Positions",
+      "zhTW": "對調位置"
+    },
+    {
+      "key": "football.club.keeping_value",
+      "zh": "守门 {0}",
+      "en": "Goalkeeping {0}",
+      "zhTW": "守門 {0}"
+    },
+    {
+      "key": "football.club.confrontation_stall",
+      "zh": "球场摊位 {0} 件 · 本场固定支出 {1}",
+      "en": "{0} items at the stall · Match expenses {1}",
+      "zhTW": "球場攤位 {0} 件 · 本場固定支出 {1}"
+    },
+    {
+      "key": "football.club.delegate",
+      "zh": "委托比赛",
+      "en": "Simulate Match",
+      "zhTW": "委託比賽"
+    },
+    {
+      "key": "football.club.play",
+      "zh": "亲自比赛",
+      "en": "Play Match",
+      "zhTW": "親自比賽"
+    },
+    {
+      "key": "football.club.result",
+      "zh": "委托比赛结果",
+      "en": "Simulated Match Result",
+      "zhTW": "委託比賽結果"
+    },
+    {
+      "key": "football.club.starters_play",
+      "zh": "由首发阵容出战",
+      "en": "The starting five play the match",
+      "zhTW": "由首發陣容出戰"
+    },
+    {
+      "key": "football.club.control_starters",
+      "zh": "上场控制首发球员",
+      "en": "Take control of your starting five",
+      "zhTW": "上場控制首發球員"
+    },
+    {
+      "key": "football.club.fill_slot",
+      "zh": "选择一位球员填入这个位置",
+      "en": "Select a player for this position",
+      "zhTW": "選擇一位球員填入這個位置"
+    },
+    {
+      "key": "football.club.defender",
+      "zh": "后卫",
+      "en": "Defender",
+      "zhTW": "後衛"
+    },
+    {
+      "key": "football.club.midfield",
+      "zh": "中场",
+      "en": "Midfielder",
+      "zhTW": "中場"
+    },
+    {
+      "key": "football.club.forward",
+      "zh": "前锋",
+      "en": "Forward",
+      "zhTW": "前鋒"
+    },
+    {
+      "key": "football.club.pace",
+      "zh": "跑动",
+      "en": "Pace",
+      "zhTW": "跑動"
+    },
+    {
+      "key": "football.club.control",
+      "zh": "控球",
+      "en": "Control",
+      "zhTW": "控球"
+    },
+    {
+      "key": "football.club.passing",
+      "zh": "传球",
+      "en": "Passing",
+      "zhTW": "傳球"
+    },
+    {
+      "key": "football.club.shooting",
+      "zh": "射门",
+      "en": "Shooting",
+      "zhTW": "射門"
+    },
+    {
+      "key": "football.club.defense",
+      "zh": "防守",
+      "en": "Defense",
+      "zhTW": "防守"
+    },
+    {
+      "key": "football.club.stamina",
+      "zh": "耐力",
+      "en": "Stamina",
+      "zhTW": "耐力"
+    },
+    {
+      "key": "football.club.keeping",
+      "zh": "守门",
+      "en": "Goalkeeping",
+      "zhTW": "守門"
+    },
+    {
+      "key": "football.club.starters",
+      "zh": "首发",
+      "en": "Starting Five",
+      "zhTW": "首發"
+    },
+    {
+      "key": "football.club.club_management",
+      "zh": "俱乐部经营",
+      "en": "Manage Club",
+      "zhTW": "俱樂部經營"
+    },
+    {
+      "key": "football.club.club_create",
+      "zh": "成立俱乐部",
+      "en": "Found a Club",
+      "zhTW": "成立俱樂部"
+    },
+    {
+      "key": "football.club.club_badge_choice",
+      "zh": "选择队徽",
+      "en": "Choose a Crest",
+      "zhTW": "選擇隊徽"
+    },
+    {
+      "key": "football.club.club_kits",
+      "zh": "球衣配色",
+      "en": "Kit Colours",
+      "zhTW": "球衣配色"
+    },
+    {
+      "key": "football.club.club_create_confirm",
+      "zh": "确认成立",
+      "en": "Found Club",
+      "zhTW": "確認成立"
+    },
+    {
+      "key": "football.club.fans",
+      "zh": "球迷 {0} 人",
+      "en": "{0} fans",
+      "zhTW": "球迷 {0} 人"
+    },
+    {
+      "key": "football.club.club_schedule",
+      "zh": "主场与赛程",
+      "en": "Home & Schedule",
+      "zhTW": "主場與賽程"
+    },
+    {
+      "key": "football.club.club_tactics",
+      "zh": "阵型与球员",
+      "en": "Formation & Squad",
+      "zhTW": "陣型與球員"
+    },
+    {
+      "key": "football.club.club_stock",
+      "zh": "周边库存",
+      "en": "Merchandise Stock",
+      "zhTW": "周邊庫存"
+    },
+    {
+      "key": "football.club.club_ledger",
+      "zh": "俱乐部账本",
+      "en": "Club Ledger",
+      "zhTW": "俱樂部帳本"
+    },
+    {
+      "key": "football.club.club_recruit",
+      "zh": "招募球员",
+      "en": "Recruit Players",
+      "zhTW": "招募球員"
+    },
+    {
+      "key": "football.club.club_roster",
+      "zh": "招募球员 · {0}/{1}",
+      "en": "Recruit Players · {0}/{1}",
+      "zhTW": "招募球員 · {0}/{1}"
+    },
+    {
+      "key": "football.club.club_rent_capacity",
+      "zh": "每场场租 {0} · 容纳 {1} 人",
+      "en": "Rent {0} per match · Capacity {1}",
+      "zhTW": "每場場租 {0} · 容納 {1} 人"
+    },
+    {
+      "key": "football.club.club_appearance",
+      "zh": "已签约 {0}/{1} · 每名球员出场补贴 {2}",
+      "en": "Signed {0}/{1} · Appearance fee {2} per player",
+      "zhTW": "已簽約 {0}/{1} · 每名球員出場補貼 {2}"
+    },
+    {
+      "key": "football.club.free_agents",
+      "zh": "自由球员",
+      "en": "Free Agents",
+      "zhTW": "自由球員"
+    },
+    {
+      "key": "football.club.signed_players",
+      "zh": "已签约",
+      "en": "Signed",
+      "zhTW": "已簽約"
+    },
+    {
+      "key": "football.club.no_signed_players",
+      "zh": "暂无签约球员",
+      "en": "No players signed",
+      "zhTW": "暫無簽約球員"
+    },
+    {
+      "key": "football.club.no_free_agents",
+      "zh": "暂无可签约球员",
+      "en": "No free agents available",
+      "zhTW": "暫無可簽約球員"
+    },
+    {
+      "key": "football.club.sign_player",
+      "zh": "签约入队",
+      "en": "Sign Player",
+      "zhTW": "簽約入隊"
+    },
+    {
+      "key": "football.club.release_player",
+      "zh": "解除签约",
+      "en": "Release Player",
+      "zhTW": "解除簽約"
+    },
+    {
+      "key": "football.club.club_fixture",
+      "zh": "{0} 主场迎战 {1}",
+      "en": "{0} · Host {1}",
+      "zhTW": "{0} 主場迎戰 {1}"
+    },
+    {
+      "key": "football.club.club_friendly",
+      "zh": "主场友谊赛",
+      "en": "Home Friendly",
+      "zhTW": "主場友誼賽"
+    },
+    {
+      "key": "football.club.fixture_details",
+      "zh": "查看主场安排",
+      "en": "View Home Fixture",
+      "zhTW": "查看主場安排"
+    },
+    {
+      "key": "football.club.stadium_stall",
+      "zh": "球场摊位备货",
+      "en": "Stock the Stadium Stall",
+      "zhTW": "球場攤位備貨"
+    },
+    {
+      "key": "football.club.stadium_stock",
+      "zh": "{0} · 后仓 {1} 件 · 带 {2} 件",
+      "en": "{0} · In stock {1} · Reserved {2}",
+      "zhTW": "{0} · 後倉 {1} 件 · 帶 {2} 件"
+    },
+    {
+      "key": "football.club.make_merch",
+      "zh": "制作周边",
+      "en": "Produce Merchandise",
+      "zhTW": "製作周邊"
+    },
+    {
+      "key": "football.club.book_match",
+      "zh": "预约主场赛",
+      "en": "Book a Home Match",
+      "zhTW": "預約主場賽"
+    },
+    {
+      "key": "football.club.last_match",
+      "zh": "最近主场赛",
+      "en": "Recent Home Matches",
+      "zhTW": "最近主場賽"
+    },
+    {
+      "key": "football.club.no_home_matches",
+      "zh": "暂无主场比赛记录",
+      "en": "No home matches played",
+      "zhTW": "暫無主場比賽紀錄"
+    },
+    {
+      "key": "football.club.football_merch",
+      "zh": "足球周边",
+      "en": "Football Merchandise",
+      "zhTW": "足球周邊"
+    },
+    {
+      "key": "football.club.club_store_intro",
+      "zh": "开设自营零售店后可调货到店",
+      "en": "Open a retail shop to transfer merchandise to it",
+      "zhTW": "開設自營零售店後可調貨到店"
+    },
+    {
+      "key": "football.club.club_shelf_note",
+      "zh": "门店周边使用「足球周边」货架，顾客在收银台付款。",
+      "en": "Use a Football Merchandise shelf. Customers pay at checkout.",
+      "zhTW": "門店周邊使用「足球周邊」貨架，顧客在收銀台付款。"
+    },
+    {
+      "key": "football.club.club_stock_quantities",
+      "zh": "后仓 {0} · 门店库存 {1} · 货架 {2}",
+      "en": "Club {0} · Shop stock {1} · On shelf {2}",
+      "zhTW": "後倉 {0} · 門店庫存 {1} · 貨架 {2}"
+    },
+    {
+      "key": "football.club.club_produce_batch",
+      "zh": "做 {0} · {1}",
+      "en": "Make {0} · {1}",
+      "zhTW": "做 {0} · {1}"
+    },
+    {
+      "key": "football.club.club_send_one",
+      "zh": "送店 1 件",
+      "en": "Send 1 to Shop",
+      "zhTW": "送店 1 件"
+    },
+    {
+      "key": "football.club.club_send_five",
+      "zh": "送店 5 件",
+      "en": "Send 5 to Shop",
+      "zhTW": "送店 5 件"
+    },
+    {
+      "key": "football.club.club_return_one",
+      "zh": "门店退回 1 件",
+      "en": "Return 1 to Club",
+      "zhTW": "門店退回 1 件"
+    },
+    {
+      "key": "football.club.club_stall_price",
+      "zh": "球场售价 {0}",
+      "en": "Stall price {0}",
+      "zhTW": "球場售價 {0}"
+    },
+    {
+      "key": "football.club.club_net_cash",
+      "zh": "俱乐部现金净额 {0}",
+      "en": "Club net cash {0}",
+      "zhTW": "俱樂部現金淨額 {0}"
+    },
+    {
+      "key": "football.club.club_store_profit",
+      "zh": "门店周边实收 {0} · 毛利 {1}",
+      "en": "Shop merch sales {0} · Gross profit {1}",
+      "zhTW": "門店周邊實收 {0} · 毛利 {1}"
+    },
+    {
+      "key": "football.club.club_shop_merch",
+      "zh": "门店周边 · {0}",
+      "en": "Shop Merch · {0}",
+      "zhTW": "門店周邊 · {0}"
+    },
+    {
+      "key": "football.club.club_match_account",
+      "zh": "赛后账",
+      "en": "Match Accounts",
+      "zhTW": "賽後帳"
+    },
+    {
+      "key": "football.club.club_no_results",
+      "zh": "暂无比赛记录",
+      "en": "No matches played",
+      "zhTW": "暫無比賽紀錄"
+    },
+    {
+      "key": "football.club.club_retired",
+      "zh": "提前退赛",
+      "en": "Match abandoned",
+      "zhTW": "提前退賽"
+    },
+    {
+      "key": "football.club.club_attendance",
+      "zh": "现场观众 {0} 人 · 新增球迷 {1} 人",
+      "en": "Attendance {0} · New fans {1}",
+      "zhTW": "現場觀眾 {0} 人 · 新增球迷 {1} 人"
+    },
+    {
+      "key": "football.club.club_sale_item",
+      "zh": "{0} · 售出 {1}/{2} 件 · 余货 {3} 件 · 实收 {4}",
+      "en": "{0} · Sold {1}/{2} · {3} remaining · Sales {4}",
+      "zhTW": "{0} · 售出 {1}/{2} 件 · 餘貨 {3} 件 · 實收 {4}"
+    },
+    {
+      "key": "football.club.club_match_costs",
+      "zh": "摊位营业额 {0} · 场租 {1} · 出场补贴 {2}",
+      "en": "Stall sales {0} · Rent {1} · Appearance fees {2}",
+      "zhTW": "攤位營業額 {0} · 場租 {1} · 出場補貼 {2}"
+    },
+    {
+      "key": "football.club.club_match_cash",
+      "zh": "当场现金净额 {0}",
+      "en": "Match net cash {0}",
+      "zhTW": "當場現金淨額 {0}"
+    },
+    {
+      "key": "football.club.club_match_profit",
+      "zh": "已售货成本 {0} · 本场经营结余 {1}",
+      "en": "Cost of sales {0} · Match operating profit {1}",
+      "zhTW": "已售貨成本 {0} · 本場經營結餘 {1}"
+    },
+    {
+      "key": "football.club.club_league_result",
+      "zh": "第 {0} 年 · 第 {1} 轮 · 本轮 {2} 分 · 当时排名 {3}",
+      "en": "Year {0} · Round {1} · Points {2} · Rank {3}",
+      "zhTW": "第 {0} 年 · 第 {1} 輪 · 本輪 {2} 分 · 當時排名 {3}"
+    },
+    {
+      "key": "football.club.club_badge",
+      "zh": "俱乐部徽章",
+      "en": "Club Pin",
+      "zhTW": "俱樂部徽章"
+    },
+    {
+      "key": "football.club.club_badge_desc",
+      "zh": "印有本队队徽的纪念别针。",
+      "en": "A souvenir pin with the team crest.",
+      "zhTW": "印有本隊隊徽的紀念別針。"
+    },
+    {
+      "key": "football.club.club_scarf",
+      "zh": "俱乐部围巾",
+      "en": "Club Scarf",
+      "zhTW": "俱樂部圍巾"
+    },
+    {
+      "key": "football.club.club_scarf_desc",
+      "zh": "用球队配色织成的助威围巾。",
+      "en": "A supporter scarf in club colours.",
+      "zhTW": "用球隊配色織成的助威圍巾。"
+    },
+    {
+      "key": "football.club.club_shirt",
+      "zh": "俱乐部队服",
+      "en": "Club Shirt",
+      "zhTW": "俱樂部隊服"
+    },
+    {
+      "key": "football.club.club_shirt_desc",
+      "zh": "印有本队队徽的球迷款短袖。",
+      "en": "A supporter T-shirt with the team crest.",
+      "zhTW": "印有本隊隊徽的球迷款短袖。"
+    },
+    {
+      "key": "football.club.club_production",
+      "zh": "足球周边制作",
+      "en": "Merchandise Production",
+      "zhTW": "足球周邊製作"
+    },
+    {
+      "key": "football.club.club_venue_expense",
+      "zh": "足球场租",
+      "en": "Pitch Hire",
+      "zhTW": "足球場租"
+    },
+    {
+      "key": "football.club.club_appearance_expense",
+      "zh": "足球出场补贴",
+      "en": "Appearance Fees",
+      "zhTW": "足球出場補貼"
+    },
+    {
+      "key": "football.club.club_stall_revenue",
+      "zh": "球场周边销售",
+      "en": "Stadium Stall Sales",
+      "zhTW": "球場周邊銷售"
+    },
+    {
+      "key": "football.club.team_name_label",
+      "zh": "队名",
+      "en": "Team name",
+      "ja": "チーム名",
+      "ko": "팀 이름",
+      "es": "Nombre del equipo",
+      "ptBR": "Nome da equipe",
+      "fr": "Nom de l’équipe",
+      "zhTW": "隊名"
+    },
+    {
+      "key": "football.club.rename",
+      "zh": "修改队名",
+      "en": "Rename team",
+      "ja": "チーム名を変更",
+      "ko": "팀 이름 변경",
+      "es": "Cambiar nombre del equipo",
+      "ptBR": "Renomear equipe",
+      "fr": "Renommer l’équipe",
+      "zhTW": "修改隊名"
+    },
+    {
+      "key": "football.club.save_name",
+      "zh": "保存队名",
+      "en": "Save team name",
+      "ja": "チーム名を保存",
+      "ko": "팀 이름 저장",
+      "es": "Guardar nombre",
+      "ptBR": "Salvar nome",
+      "fr": "Enregistrer le nom",
+      "zhTW": "儲存隊名"
+    },
+    {
+      "key": "football.club.name_hint",
+      "zh": "队名限 1—8 个字",
+      "en": "Use 1–8 characters",
+      "ja": "チーム名は1〜8文字",
+      "ko": "팀 이름은 1~8자",
+      "es": "Usa de 1 a 8 caracteres",
+      "ptBR": "Use de 1 a 8 caracteres",
+      "fr": "Utilisez 1 à 8 caractères",
+      "zhTW": "隊名限 1—8 個字"
+    },
+    {
+      "key": "football.club.name_empty",
+      "zh": "请输入队名",
+      "en": "Enter a team name",
+      "ja": "チーム名を入力してください",
+      "ko": "팀 이름을 입력하세요",
+      "es": "Introduce un nombre",
+      "ptBR": "Digite um nome para a equipe",
+      "fr": "Saisissez un nom d’équipe",
+      "zhTW": "請輸入隊名"
+    },
+    {
+      "key": "football.club.name_too_long",
+      "zh": "队名最多 8 个字",
+      "en": "The team name can have up to 8 characters",
+      "ja": "チーム名は8文字以内にしてください",
+      "ko": "팀 이름은 최대 8자입니다",
+      "es": "El nombre admite hasta 8 caracteres",
+      "ptBR": "O nome pode ter até 8 caracteres",
+      "fr": "Le nom peut comporter jusqu’à 8 caractères",
+      "zhTW": "隊名最多 8 個字"
+    },
+    {
+      "key": "football.club.name_invalid_characters",
+      "zh": "队名不能包含尖括号或控制字符",
+      "en": "Remove angle brackets or control characters",
+      "ja": "山括弧や制御文字は使えません",
+      "ko": "꺾쇠괄호나 제어 문자는 사용할 수 없습니다",
+      "es": "Quita los signos de ángulo o los caracteres de control",
+      "ptBR": "Remova os sinais de ângulo ou caracteres de controle",
+      "fr": "Retirez les chevrons ou les caractères de contrôle",
+      "zhTW": "隊名不能包含尖括號或控制字元"
+    },
+    {
+      "key": "football.club.name_taken",
+      "zh": "这个队名已被其他球队使用，请换一个",
+      "en": "Another team uses this name. Choose a different one.",
+      "ja": "この名前は別のチームが使用しています。別の名前を選んでください。",
+      "ko": "다른 팀이 사용 중인 이름입니다. 다른 이름을 입력하세요.",
+      "es": "Otro equipo usa este nombre. Elige otro.",
+      "ptBR": "Outra equipe usa esse nome. Escolha outro.",
+      "fr": "Une autre équipe utilise ce nom. Choisissez-en un autre.",
+      "zhTW": "這個隊名已被其他球隊使用，請換一個"
+    },
+    {
+      "key": "football.club.club_venue_closed",
+      "zh": "请选择已开放的主场",
+      "en": "Choose an open home pitch",
+      "zhTW": "請選擇已開放的主場"
+    },
+    {
+      "key": "football.club.club_first",
+      "zh": "请先成立俱乐部",
+      "en": "Found a club first",
+      "zhTW": "請先成立俱樂部"
+    },
+    {
+      "key": "football.club.club_already_booked",
+      "zh": "已有一场主场预约",
+      "en": "A home match is already booked",
+      "zhTW": "已有一場主場預約"
+    },
+    {
+      "key": "football.club.club_booking_range",
+      "zh": "请选择未来七天内的开球时间",
+      "en": "Pick a kickoff in the next seven days",
+      "zhTW": "請選擇未來七天內的開球時間"
+    },
+    {
+      "key": "football.club.club_one_per_day",
+      "zh": "今天已经办过一场主场赛",
+      "en": "A home match was already played today",
+      "zhTW": "今天已經辦過一場主場賽"
+    },
+    {
+      "key": "football.club.club_pitch_hours",
+      "zh": "请选择球场开放的时段",
+      "en": "Pick a time during pitch opening hours",
+      "zhTW": "請選擇球場開放的時段"
+    },
+    {
+      "key": "football.club.club_booked_friendly",
+      "zh": "已预约主场友谊赛",
+      "en": "Home friendly booked",
+      "zhTW": "已預約主場友誼賽"
+    },
+    {
+      "key": "football.club.club_storage_full",
+      "zh": "俱乐部后仓空间不足",
+      "en": "The club stockroom is full",
+      "zhTW": "俱樂部後倉空間不足"
+    },
+    {
+      "key": "football.club.club_destination_full",
+      "zh": "收货方仓储空间不足",
+      "en": "The receiving stockroom is full",
+      "zhTW": "收貨方倉儲空間不足"
+    },
+    {
+      "key": "football.club.club_stock_reserved",
+      "zh": "这批货已留给球场摊位",
+      "en": "This stock is reserved for the stadium stall",
+      "zhTW": "這批貨已留給球場攤位"
+    },
+    {
+      "key": "football.club.club_book_first",
+      "zh": "请先预约一场主场赛",
+      "en": "Book a home match first",
+      "zhTW": "請先預約一場主場賽"
+    },
+    {
+      "key": "football.club.club_too_early",
+      "zh": "还没到开赛时间",
+      "en": "Kickoff time has not arrived",
+      "zhTW": "還沒到開賽時間"
+    },
+    {
+      "key": "football.club.club_booking_expired",
+      "zh": "本场预约已过期",
+      "en": "This booking has expired",
+      "zhTW": "本場預約已過期"
+    },
+    {
+      "key": "football.club.club_five_required",
+      "zh": "请排出五位不同的首发球员",
+      "en": "Choose five different starters",
+      "zhTW": "請排出五位不同的首發球員"
+    },
+    {
+      "key": "football.club.club_delegated_five",
+      "zh": "委托比赛需要五位 NPC 首发",
+      "en": "Choose five NPC starters to simulate the match",
+      "zhTW": "委託比賽需要五位 NPC 首發"
+    },
+    {
+      "key": "football.club.club_ineligible_starter",
+      "zh": "首发中有球员无法参加本场比赛",
+      "en": "A starter is unavailable for this match",
+      "zhTW": "首發中有球員無法參加本場比賽"
+    },
+    {
+      "key": "football.club.club_fixture_changed",
+      "zh": "赛程已变动，请重新打开赛前面板",
+      "en": "The fixture changed. Reopen the lineup panel.",
+      "zhTW": "賽程已變動，請重新開啟賽前面板"
+    },
+    {
+      "key": "football.club.new_fans",
+      "zh": "新增球迷 {0} 人",
+      "en": "New fans {0}",
+      "zhTW": "新增球迷 {0} 人"
     }
   ]
 }

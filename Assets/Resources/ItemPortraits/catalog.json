@@ -1952,6 +1952,14 @@
           "height": 0.26714514
         }
       ]
+    },
+    {
+      "texture": "football-merchandise",
+      "items": [
+        "football:badge",
+        "football:scarf",
+        "football:shirt"
+      ]
     }
   ]
 }

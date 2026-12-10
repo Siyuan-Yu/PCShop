@@ -7,7 +7,7 @@ namespace PCShopSell.Game.UI
     [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class SportLeagueDecoration : MaskableGraphic
     {
-        internal enum Part { Title, Column, InnerColumn, Pitch, RaceLane, RaceStation, TableRow }
+        internal enum Part { Title, Column, InnerColumn, Pitch, RaceLane, RaceStation, TableRow, TacticsPitch }
         internal const float RaceIdentityWidth = .59f;
 
         private static readonly Color32 Chalk = new Color32(239, 236, 210, 255);
@@ -114,6 +114,17 @@ namespace PCShopSell.Game.UI
                     break;
                 case Part.Pitch:
                     DrawPitch(mesh, area);
+                    break;
+                case Part.TacticsPitch:
+                    DrawPitch(mesh, new Rect(-area.height / 2, -area.width / 2, area.height, area.width));
+                    for (int i = 0; i < mesh.currentVertCount; i++)
+                    {
+                        var vertex = new UIVertex();
+                        mesh.PopulateUIVertex(ref vertex, i);
+                        var position = vertex.position;
+                        vertex.position = new Vector3(area.center.x - position.y, area.center.y + position.x, position.z);
+                        mesh.SetUIVertex(vertex, i);
+                    }
                     break;
                 case Part.RaceLane:
                     DrawRaceLane(mesh, area);

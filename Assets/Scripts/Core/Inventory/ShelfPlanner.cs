@@ -62,6 +62,7 @@ namespace PCShopSell.Core.Inventory
             new ShelfKind("drink", "饮料", Gifts.Soda, Gifts.Beer),
             new ShelfKind("snack", "点心", Gifts.Snack),
             new ShelfKind("fruit", "水果", Gifts.Fruit),
+            new ShelfKind("football_merch", "足球周边", FootballMerchandise.All.Select(item => item.Product.Id).ToArray()),
             new ShelfKind("secondhand", "二手转售品", Array.Empty<string>()),
             new ShelfKind("flowers", "鲜花与盆栽", RetailProducts.All.Where(g => g.Id.StartsWith("flower_")).Select(g => g.Id).ToArray()),
             new ShelfKind("pet_supplies", "基础宠物用品", PetShopCatalog.Products.Where(g => PetShopCatalog.Tier(g.Id)==0).Select(g => g.Id).ToArray()),

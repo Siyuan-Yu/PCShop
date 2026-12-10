@@ -483,7 +483,7 @@ namespace PCShopSell.Game.UI
                 case VenueCommunityKind.FiveAside:
                     var footballBlocker = S.FiveAsideBlocker(activity);
                     Ui.Size(Ui.Button(parent, GameText.Translate("上场比赛"),
-                        () => _ctrl.StartFiveAside(community: activity), 18, Ui.ButtonHot,
+                        () => OpenFootballPreparation(community: activity), 18, Ui.ButtonHot,
                         footballBlocker == null).Tip(GameText.Translate(footballBlocker)), -1, 39);
                     break;
                 case VenueCommunityKind.Fitness:

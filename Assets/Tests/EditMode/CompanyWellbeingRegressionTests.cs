@@ -71,6 +71,38 @@ namespace PCShopSell.Tests
             Assert.False(s.ListCompany(c.BrandId));using var loaded=Reload(s);
             Assert.AreEqual(1000000,loaded.StockState(g.Ticker).Units);Assert.AreEqual(c.ReserveCents,loaded.Companies.Single().ReserveCents);Invariants(loaded);
         }
+
+        [Test]
+        public void IpoChecksWholeShareSubscriptionsBeforeListingOrMovingCash()
+        {
+            using var session = Ready();
+            var company = ListingReady(session);
+            var ticker = session.CompanyTicker(company);
+            var governance = session.GovernanceOf(ticker);
+            long price = session.CompanyListingPrice(company).Cents;
+            var institutions = session.CompanyInvestors.Where(investor => investor.Id.StartsWith("capital_", StringComparison.Ordinal)).ToArray();
+            foreach (var investor in institutions) investor.CashCents = 0;
+            institutions[0].CashCents = price * GameSession.CompanyPublicShares - 1;
+            institutions[1].CashCents = 1;
+            long reserve = company.ReserveCents;
+            var wallets = institutions.Select(investor => investor.CashCents).ToArray();
+
+            Assert.NotNull(session.CompanyListingBlocker(company));
+            Assert.False(session.ListCompany(company.BrandId));
+            Assert.Less(company.ListedDay, 0);
+            Assert.IsNull(session.StockState(ticker));
+            Assert.AreEqual(reserve, company.ReserveCents);
+            CollectionAssert.AreEqual(wallets, institutions.Select(investor => investor.CashCents).ToArray());
+            Assert.AreEqual(GameSession.CompanyFounderShares, governance.TotalShares);
+
+            institutions[1].CashCents = price;
+            Assert.IsNull(session.CompanyListingBlocker(company));
+            Assert.True(session.ListCompany(company.BrandId));
+            Assert.AreEqual(reserve + price * GameSession.CompanyPublicShares, company.ReserveCents);
+            Assert.AreEqual(GameSession.CompanyTotalShares, governance.TotalShares);
+            Invariants(session);
+        }
+
         [TestCase(true)] [TestCase(false)]
         public void NpcTakeoverKeepsPersonalShopAndHonoursRetentionAfterReload(bool retain)
         {

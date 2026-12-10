@@ -17,7 +17,8 @@ namespace PCShopSell.Game.Runtime
         private readonly Vector3 _oldPosition;
         private readonly Quaternion _oldRotation;
         private Vector2 _focus;
-        private float _size = 11.8f;
+        private const float MatchViewSize = 13.4f;
+        private float _size = MatchViewSize;
         private float _championFrameTime;
         internal Vector3 BallWorld => _ball.position;
         internal Vector3 PlayerLabelWorld(int player) => _players[player].position + Vector3.up * 2.15f;
@@ -68,8 +69,10 @@ namespace PCShopSell.Game.Runtime
                 if (duel && isPlayer) Prims.Dress(player, session.EquippedOutfit);
                 else
                 {
+                    string homeKit = session?.FiveAsideUsesClubKit == true
+                        ? GameSession.FootballKitColors[session.MyFootballClub.Kit] : "167F88";
                     Color kit = ArtDirection.Hex(duel ? "CE512C" : i == 0 ? "F3B344" : i == 5 ? "7E5BA6"
-                        : i < 5 ? "167F88" : rival?.KitColor ?? "CE512C");
+                        : i < 5 ? homeKit : rival?.KitColor ?? "CE512C");
                     Color shorts = ArtDirection.Hex(!duel && i < 5 ? "153E56" : "FBDFBB");
                     var model = player.GetComponent<PlayerCharacterModel>();
                     if (isPlayer) model.Dress("sport", kit, shorts);
@@ -192,14 +195,14 @@ namespace PCShopSell.Game.Runtime
             }
             Vector2 wanted=ball+Vector2.ClampMagnitude(roll*.22f,2.6f);
             wanted.x=Mathf.Clamp(wanted.x,-22.5f,22.5f);
-            wanted.y=Mathf.Clamp(wanted.y*.54f,-7,7);
-            float blend=dt<=0?1:1-Mathf.Exp(-dt*5);
+            wanted.y=Mathf.Clamp(wanted.y*.60f,-match.PitchHalfWidth*.53f,match.PitchHalfWidth*.53f);
+            float blend=dt<=0?1:1-Mathf.Exp(-dt*4);
             _focus=Vector2.Lerp(_focus,wanted,blend);
-            _size=Mathf.Lerp(_size,11.8f+Mathf.Clamp((roll.magnitude-7)*.14f,0,2.15f),blend);
+            _size=Mathf.Lerp(_size,MatchViewSize+Mathf.Clamp((roll.magnitude-8)*.09f,0,1.25f),blend);
             var look=_root.position+new Vector3(_focus.x,.3f,_focus.y);
             _camera.orthographic=true;
             _camera.orthographicSize=Mathf.Max(_size,18f/Mathf.Max(.5f,_camera.aspect));
-            _camera.transform.position=look+new Vector3(0,15.7f,-26);
+            _camera.transform.position=look+new Vector3(0,18.5f,-25);
             _camera.transform.LookAt(look);
         }
 

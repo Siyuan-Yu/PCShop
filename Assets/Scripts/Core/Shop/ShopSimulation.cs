@@ -1397,7 +1397,10 @@ namespace PCShopSell.Core.Shop
             }
             else if (c.GoodsId != null)
             {
-                _ledger.Credit(_clock.Today, SalesCategory, c.Spend, c.ItemName + "（杂货）", LedgerAttribution.ForShop(ShopId, transactionKind: "销售"));
+                var attribution = LedgerAttribution.ForShop(ShopId, transactionKind: "销售");
+                var merchandise = FootballMerchandise.Get(c.GoodsId);
+                if (merchandise != null) attribution = attribution.Product(c.GoodsId, 1, merchandise.UnitCostCents);
+                _ledger.Credit(_clock.Today, SalesCategory, c.Spend, c.ItemName + "（杂货）", attribution);
                 AdjustShopAwareness(SaleAwarenessGain * .5);
             }
             else

@@ -30,10 +30,16 @@ namespace PCShopSell.Game
             (KeyCode.J, FootballKick.LongPass)
         };
 
-        internal void StartFiveAside(bool league = false, VenueSponsorship community = null, FootballClub rival = null)
+        internal void StartPreparedFiveAside(FootballPreparation setup, string[] lineup, FootballFormation formation, bool delegated)
         {
-            if (_footballMatch != null || !(league ? Session.BeginLeagueFootball() : Session.BeginFiveAside(community, rival))) return;
-            StartFootballMatch();
+            if (_footballMatch != null || !Session.BeginPreparedFootball(setup, lineup, formation, delegated)) return;
+            if (!delegated) { StartFootballMatch(); return; }
+            _autosaveDue = true;
+            if (Session.IsGameOver || Session.PendingEvent != null || Session.HospitalAdmissionPending) return;
+            Ui.CloseAllWindows();
+            if (Session.LastFootballClubReport is ClubMatchReport report) Ui.OpenFootballClubReport(report);
+            else if (setup.League) Ui.ShowLeagueResult(Session.Season(LeagueSport.Football, Session.Clock.Today.Year));
+            else Ui.ShowDelegatedFootballResult(Session.LastDelegatedFootballScore);
         }
 
         internal void StartFootballDuel()
@@ -55,7 +61,7 @@ namespace PCShopSell.Game
             try
             {
                 Ui.CloseAllWindows();
-                _footballMatch = new FiveAsideMatch(duel?.Duration ?? 0);
+                _footballMatch = new FiveAsideMatch(duel?.Duration ?? 0, Session.FiveAsideLineup, Session.FiveAsideFormation);
                 _footballPitch = new FiveAsidePitch(transform, Cam, Session, _footballMatch.IsDuel);
                 _footballRemainder = 0;
                 _footballContact = 0;
@@ -137,12 +143,16 @@ namespace PCShopSell.Game
         {
             var keys = FootballWasd ? FootballWasdAttackKeys : FootballAttackKeys;
             foreach (var (key, kick) in keys)
-                if (Input.GetKeyUp(key)) match.ReleaseKick(kick, aim);
+                if (Input.GetKeyUp(key) && !Input.GetKeyDown(key)) match.ReleaseKick(kick, aim);
 
             if (match.CanKick)
             {
                 foreach (var (key, kick) in keys)
-                    if (Input.GetKeyDown(key)) match.StartKick(kick, aim);
+                {
+                    if (!Input.GetKeyDown(key)) continue;
+                    match.StartKick(kick, aim);
+                    if (Input.GetKeyUp(key)) match.ReleaseKick(kick, aim);
+                }
             }
             else if (Input.GetKeyDown(keys[0].key)) match.Defend(false, aim);
             else if (Input.GetKeyDown(keys[3].key)) match.Defend(true, aim);
@@ -189,7 +199,8 @@ namespace PCShopSell.Game
             if (Session == session && !session.IsGameOver && session.PendingEvent == null &&
                 CityLifeCatalog.IsFiveAsideVenue(session.CurrentPlace?.Id))
             {
-                if (season == null) Ui.OnEnteredPlace(session.CurrentPlace);
+                if (session.LastFootballClubReport is ClubMatchReport report) Ui.OpenFootballClubReport(report);
+                else if (season == null) Ui.OnEnteredPlace(session.CurrentPlace);
                 else Ui.ShowLeagueResult(season);
             }
         }

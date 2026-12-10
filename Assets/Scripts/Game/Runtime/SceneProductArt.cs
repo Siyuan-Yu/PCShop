@@ -18,6 +18,7 @@ namespace PCShopSell.Game.Runtime
         {
             if (string.IsNullOrEmpty(id)) return null;
             if (id == PCShopSell.Core.Home.Gifts.Beer) id = PCShopSell.Core.Home.Gifts.Soda;
+            if (id == "football:shirt") id = "clothing:sport_basic";
             const string faulty = ":faulty";
             if (id.EndsWith(faulty, StringComparison.Ordinal)) id = id.Substring(0, id.Length - faulty.Length);
             if (PCShopSell.Core.Session.WorkshopContent.IsCustom(id)) return WorkshopLibrary.Model(id);

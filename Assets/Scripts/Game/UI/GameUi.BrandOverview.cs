@@ -24,10 +24,21 @@ namespace PCShopSell.Game.UI
 
         private void BuildBrandOverview(Transform body, Window w, BrandBusinessState state)
         {
+            if (state.Brands.Length == 0)
+            {
+                var entry = Ui.FlatPanel(body, "BrandRegistrationEntry", Ui.FlatWell).rectTransform;
+                Ui.VList(entry, 8, 12);
+                Line(entry, GameText.Translate("请到青湾企业服务中心登记公司。"), 18);
+                var actions = Ui.Row(entry, 42, 8);
+                Ui.Size(Ui.Rect(actions, "Spacer"), 0, 42, 1);
+                var link = Ui.Size(Ui.Rect(actions, "CompanyRegistrationLink"), 242, 42);
+                Ui.VList(link, 0, 0);
+                CompanyCenterLink(link, primary: true);
+                return;
+            }
             SectionBand(body, GameText.Format("所有品牌 · 共{0}个", state.Brands.Length));
             var remaining = GameSession.BrandKinds.Where(kind => !state.Brands.Any(b => b.Kind == kind)).ToArray();
             if (remaining.Length > 0) CompanyCenterLink(body, primary: true);
-            if (state.Brands.Length == 0) return;
             Line(body, GameText.Render(null, $"统计区间：{new GameDate(S.BrandStatsFirstDay)}—{S.Clock.Today}（含今天）"), 15, Ui.Dim);
             long now = S.Clock.Now.TotalMinutes;
             var activeEndorsers = S.KolStreaming.Contracts.Where(c => !c.Ended && c.SignedAt <= now && now < c.EndAt)

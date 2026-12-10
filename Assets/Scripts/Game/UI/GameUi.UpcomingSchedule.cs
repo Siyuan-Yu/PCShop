@@ -143,7 +143,7 @@ namespace PCShopSell.Game.UI
             }
             if (e.Kind == GameSession.BarStockInviteKind) return true;
             if (!e.HasTime) return e.Minute / 1440 >= now / 1440;
-            return e.Minute >= now || e.ActivityId != null && e.Minute >= now - 60;
+            return e.Minute >= now || (e.ActivityId != null || e.Kind == "football_club_match") && e.Minute >= now - 60;
         }
 
         private string UpcomingScheduleTitle(CalendarItem item)

@@ -213,17 +213,45 @@ namespace PCShopSell.Core.Session
             AddStockNews(ticker,Clock.Now.TotalMinutes,"大宗股份交割",ShareholderName(investorId)+(buy?"转让":"受让")+units.ToString("N0")+"股；玩家持股 "+ShareholderRatio(g,PlayerShareholderId).ToString("P2")+"。");
             Say("大宗交易已交割，股份与资金已同步更新。");return true;
         }
-        private void CompleteGovernanceIPO(CompanyRecord company,CompanyGovernance g,long price)
+        private IEnumerable<CompanyInvestor> IpoInvestors()
         {
-            long remaining=CompanyPublicShares;
-            foreach(var investor in _companyInvestors.Where(i=>i.Id.StartsWith("capital_",StringComparison.Ordinal)).OrderByDescending(i=>i.CashCents))
+            EnsureGovernanceCompanies();
+            return _companyInvestors.Where(investor => investor.Id.StartsWith("capital_", StringComparison.Ordinal));
+        }
+
+        private static long IpoPurchasableShares(CompanyInvestor investor, long price) =>
+            Math.Clamp(investor.CashCents / price, 0, CompanyPublicShares);
+
+        public long CompanyIpoSubscriptionCapacity(Money price) => price.Cents <= 0 ? 0 :
+            Math.Min(CompanyPublicShares, IpoInvestors().Sum(investor => IpoPurchasableShares(investor, price.Cents)));
+
+        private List<(CompanyInvestor Investor, long Shares)> PlanCompanyIpo(long price)
+        {
+            var subscriptions = new List<(CompanyInvestor, long)>();
+            long remaining = CompanyPublicShares;
+            foreach (var investor in IpoInvestors().OrderByDescending(investor => investor.CashCents))
             {
-                long units=Math.Min(remaining,investor.CashCents/price);if(units<=0)continue;
-                long cash=checked(price*units);investor.CashCents-=cash;company.ReserveCents+=cash;
-                SetHolding(g,investor.Id,ShareholderShares(g,investor.Id)+units);remaining-=units;if(remaining==0)break;
+                long shares = Math.Min(remaining, IpoPurchasableShares(investor, price));
+                if (shares == 0) continue;
+                subscriptions.Add((investor, shares));
+                remaining -= shares;
+                if (remaining == 0) return subscriptions;
             }
-            if(remaining!=0)throw new InvalidOperationException("发行前认购资金检查失效");
-            g.TotalShares+=CompanyPublicShares;StockState(g.Ticker).Units=ShareholderShares(g,PlayerShareholderId);
+            return null;
+        }
+
+        private void CompleteGovernanceIPO(CompanyRecord company, CompanyGovernance governance, long price,
+            List<(CompanyInvestor Investor, long Shares)> subscriptions)
+        {
+            foreach (var (investor, shares) in subscriptions)
+            {
+                long cash = checked(price * shares);
+                investor.CashCents -= cash;
+                company.ReserveCents += cash;
+                SetHolding(governance, investor.Id, ShareholderShares(governance, investor.Id) + shares);
+            }
+            governance.TotalShares += CompanyPublicShares;
+            StockState(governance.Ticker).Units = ShareholderShares(governance, PlayerShareholderId);
         }
     }
 }

@@ -22,6 +22,8 @@ namespace PCShopSell.Game.UI
             var row = Ui.Row(parent, 40, 8);
             Ui.Size(Ui.Button(row,GameText.Format("进货员 · {0} 人",S.Employees.Count(x=>x.Shop==S.CurrentShop&&x.Role==EmployeeRole.Buyer)), OpenShopBuyers, 17, Ui.ButtonBg), -1, -1, 1).name="ShopBuyersEntry";
             Ui.Size(Ui.Button(row, GameText.Translate("商品入库"), OpenRetailListing, 17), 0, 40, 1).name="RetailStockIntake";
+            if (S.MyFootballClub != null && S.FootballMerchandiseShops.Contains(S.CurrentShop))
+                Ui.Size(Ui.Button(row, GameText.Translate("足球周边"), () => ShowFootballClubManagement(2), 17), 0, 40, 1);
             if (S.IsPetShop(S.CurrentShop) && S.City.HasPlace(PetShopCatalog.SupplierId))
                 Ui.Size(Ui.Button(row, "前往暖爪批发市场", () => S.BeginCityTravel(PetShopCatalog.SupplierId), 17), 0, 40, 1)
                     .Tip(S.City.GetPlace(PetShopCatalog.SupplierId).Name);

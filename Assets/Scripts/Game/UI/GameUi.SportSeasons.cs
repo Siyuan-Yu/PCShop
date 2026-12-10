@@ -30,8 +30,9 @@ namespace PCShopSell.Game.UI
         private RectTransform LeagueEntrant(Transform parent, SportSeason season, int team, int size)
         {
             var row = Ui.Row(parent, size, 9);
-            if (season.Football) LeagueBadge(row, season.Crest(team), size);
-            Ui.Size(Ui.Label(row, LeagueCompetitor(season, team), size > 48 ? 24 : 18), 0, size, 1);
+            var club = team == 0 && season.Football && !season.Joined ? S.MyFootballClub : null;
+            if (season.Football) LeagueBadge(row, club?.Crest ?? season.Crest(team), size);
+            Ui.Size(Ui.Label(row, club?.Name ?? LeagueCompetitor(season, team), size > 48 ? 24 : 18), 0, size, 1);
             return row;
         }
         private static string LeagueCompetitor(SportSeason season, int index) =>
@@ -99,12 +100,15 @@ namespace PCShopSell.Game.UI
                 {
                     var club = LeagueColumn(columns, football ? "球队资料" : "我的车手资料", football, innerTab: true);
                     LeagueEntrant(club, season, 0, 94);
-                    if (!season.Joined) Ui.Size(Ui.Button(club,GameText.Translate("报名本赛季"),()=>LeagueIdentity(season, w),18,Ui.ButtonHot),-1,42);
+                    if (!season.Joined) Ui.Size(Ui.Button(club,GameText.Translate("报名本赛季"),()=>LeagueIdentity(season, w),18,
+                        football ? Ui.ButtonBg : Ui.ButtonHot),-1,42);
                     else if (football && !season.Finished) Ui.Size(Ui.Button(club,GameText.Translate("更换队徽"),()=>LeagueIdentity(season, w)),-1,40);
                     if (football)
                     {
+                        Ui.Size(Ui.Button(club, GameText.Translate(S.MyFootballClub == null ? "成立俱乐部" : "俱乐部经营"),
+                            () => ShowFootballClubManagement(refreshParent: w.Rebuild), 19, Ui.ButtonHot), -1, 44);
                         var roster = LeagueColumn(columns, "五人阵容", football, innerTab: true);
-                        foreach (string person in season.Squad)
+                        foreach (string person in S.MyFootballClub?.Starters.Where(id => !string.IsNullOrEmpty(id)) ?? season.Squad)
                             PersonSummary(roster, person, GameText.Translate(S.CityPerson(person)?.Name ?? person), GameText.Translate(S.CityPersonRole(person)), onClick:()=>OpenCityPerson(person));
                         Ui.Size(Ui.Button(club, GameText.Translate("球场与俱乐部"), () => { tab = 5; w.Rebuild(); }), -1, 42);
                     }
@@ -181,13 +185,14 @@ namespace PCShopSell.Game.UI
                     var place=S.City.GetPlace(next.Venue);
                     Line(feature,LocalizedPlaceTitle(place.Id) + " · " + WeekLabel(next),21);
                     Line(feature,GameText.Render(S.LeagueHours(next), S.LeagueHoursCopy(next)),17,Ui.Dim);
-                    if (!season.Joined) Ui.Size(Ui.Button(feature,GameText.Translate(football?"报名本赛季 · 选队徽":"报名本赛季"),()=>LeagueIdentity(season,w),19,Ui.ButtonHot),-1,42);
+                    if (!season.Joined) Ui.Size(Ui.Button(feature,GameText.Translate(football && S.MyFootballClub == null ? "报名本赛季 · 选队徽" : "报名本赛季"),
+                        ()=>LeagueIdentity(season,w),19,Ui.ButtonHot),-1,42);
                     if (S.CurrentPlace!=place)
                         Ui.Size(Ui.Button(feature,GameText.Format("前往{0}", LocalizedPlaceTitle(place.Id)),()=>{ if(S.BeginCityTravel(place.Id)) CloseAllWindows(); },18,Ui.ButtonHot,S.DistrictAccessBlocker(place)==null),-1,40);
-                    else if (season.Joined && active)
+                    if (season.Joined && active && (S.CurrentPlace == place || football && S.MyFootballClub != null))
                     {
-                        string why=football?S.LeagueFootballBlocker():null;
-                        Ui.Size(Ui.Button(feature,GameText.Translate(why ?? (football?"踢本轮联赛":"选择本站赛车")),()=>{ if(football)_ctrl.StartFiveAside(true); else ChooseLeagueCar(next); },18,Ui.ButtonHot,why==null),-1,42);
+                        Ui.Size(Ui.Button(feature,GameText.Translate(football?"赛前阵容":"选择本站赛车"),
+                            ()=>{ if(football) OpenFootballPreparation(league: true); else ChooseLeagueCar(next); },18,Ui.ButtonHot),-1,42);
                     }
                 }
                 var shortcuts=Ui.Row(feature,42,6);
@@ -261,7 +266,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(roster, GameText.Translate(atHome ? "挑战俱乐部" : "前往主场"),
                 () =>
                 {
-                    if (atHome) _ctrl.StartFiveAside(rival: selected);
+                    if (atHome) OpenFootballPreparation(rival: selected);
                     else if (S.BeginCityTravel(home.Id)) CloseAllWindows();
                 }, 18, Ui.ButtonHot, blocker == null), -1, 44);
         }
@@ -323,29 +328,46 @@ namespace PCShopSell.Game.UI
                 return;
             }
 
-            int selected=season.Crest(0);
-            string draft=season.Names[0];
-            int[] choices={0,12,13,14,15,16,17};
-            string[] titles={"白鹭","跃鲤","朝阳","山君","风轮","赤狐","方格旗"};
-            OpenWindow(season.Joined?"更换队徽":"赛季报名",780,545,w=>{
-                if(!season.Joined) Ui.Size(Ui.TextInput(w.Content,draft,GameText.Translate("输入队名"),v=>draft=v),-1,44).characterLimit=8;
-                var preview=Ui.Row(w.Content,78,12);
-                LeagueBadge(preview,selected,72);
-                Ui.Size(Ui.Label(preview,season.Joined?season.Names[0]:GameText.Translate("参赛队徽预览"),23),0,70,1);
-                for(int start=0;start<choices.Length;start+=4){
-                    var row=Ui.Row(w.Content,86,6);
-                    foreach(int i in Enumerable.Range(start,Math.Min(4,choices.Length-start))){
-                        var button=Ui.Size(Ui.Button(row,"",()=>{selected=choices[i];w.Rebuild();},16,Ui.SelectedButton(selected==choices[i])),165,80);
-                        var art=Ui.Rect(button.transform,"徽章").Anchor(.04f,.08f,.44f,.92f).gameObject.AddComponent<Image>();
-                        art.sprite=LeagueCrests.Get(choices[i]);art.preserveAspect=true;art.raycastTarget=false;
-                        Ui.Label(button.transform,GameText.Translate(titles[i]),16).rectTransform.Anchor(.46f,0,.98f,1);
+            var club = S.MyFootballClub;
+            bool registering = !season.Joined;
+            int selected = registering && club != null ? club.Crest : season.Crest(0);
+            string draft = club?.Name ?? season.Names[0];
+            int[] choices = { 0, 12, 13, 14, 15, 16, 17 };
+            string[] titles = { "白鹭", "跃鲤", "朝阳", "山君", "风轮", "赤狐", "方格旗" };
+            OpenWindow(registering ? "赛季报名" : "更换队徽", 780, 545, w =>
+            {
+                var nameInput = registering ? FootballNameInput(w.Content, draft, value => draft = value) : null;
+                var preview = Ui.Row(w.Content, 78, 12);
+                LeagueBadge(preview, selected, 72);
+                Ui.Size(Ui.Label(preview, registering ? GameText.Translate("参赛队徽预览") : season.Names[0], 23), 0, 70, 1);
+                if (club == null || !registering)
+                {
+                    for (int start = 0; start < choices.Length; start += 4)
+                    {
+                        var row = Ui.Row(w.Content, 86, 6);
+                        foreach (int i in Enumerable.Range(start, Math.Min(4, choices.Length - start)))
+                        {
+                            var button = Ui.Size(Ui.Button(row, "", () => { selected = choices[i]; w.Rebuild(); },
+                                16, Ui.SelectedButton(selected == choices[i])), 165, 80);
+                            var art = Ui.Rect(button.transform, "徽章").Anchor(.04f, .08f, .44f, .92f).gameObject.AddComponent<Image>();
+                            art.sprite = LeagueCrests.Get(choices[i]);
+                            art.preserveAspect = true;
+                            art.raycastTarget = false;
+                            Ui.Label(button.transform, GameText.Translate(titles[i]), 16).rectTransform.Anchor(.46f, 0, .98f, 1);
+                        }
                     }
                 }
-                Ui.Size(Ui.Button(w.Content,GameText.Translate(season.Joined?"保存队徽":"确认免费报名"),()=>{
-                    bool ok=season.Joined?S.SetLeagueCrest(season.Sport,selected):S.JoinLeague(season.Sport,draft,selected);
-                    if(ok){w.Close();parent.Rebuild();}
-                },19,Ui.ButtonHot),-1,44);
-            },fitContent:true);
+                var buttons = Ui.Row(w.Content, 46, 8);
+                Ui.Size(Ui.Button(buttons, L("cancel"), w.Close, 17), 114, 44);
+                Ui.Size(Ui.Button(buttons, GameText.Translate(registering ? "确认免费报名" : "保存队徽"), () =>
+                {
+                    bool ok = registering
+                        ? ConfirmFootballName(nameInput) && S.JoinLeague(season.Sport, nameInput.text, selected)
+                        : S.SetLeagueCrest(season.Sport, selected);
+                    if (ok) { w.Close(); parent.Rebuild(); }
+                }, 19, Ui.ButtonHot), 0, 44, 1);
+                if (registering && GameSession.FootballTeamNameBlocker(draft) != null) FocusFootballName(nameInput);
+            }, scrollContent: false, fitContent: true);
         }
         private void OrganizeClubRace()
         {

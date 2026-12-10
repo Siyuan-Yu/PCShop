@@ -200,8 +200,14 @@ namespace PCShopSell.Core.Session
                 company.StoreHistory = company.ShopIds.Select(id=>CompanyStoreSnapshot(id,Brand(company.BrandId).Founded)).ToArray();
         }
 
-        public string CompanyRegistrationBlocker(string kind) =>
-            !AtEnterpriseCenter ? "请到青湾企业服务中心的公司登记柜台" : BrandFoundBlocker(kind);
+        public bool EnterpriseCounterOpenAt(long minute) =>
+            EnterpriseCenter is Place center && CityVenueFits(center, minute, 1);
+
+        private string EnterpriseCounterBlocker(string visitPrompt) =>
+            !AtEnterpriseCenter ? visitPrompt : !EnterpriseCounterOpenAt(Clock.Now.TotalMinutes) ? "企业服务中心未营业" : null;
+
+        public string CompanyRegistrationBlocker(string kind, bool requireVisit = true) =>
+            BrandFoundBlocker(kind) ?? (requireVisit ? EnterpriseCounterBlocker("请到青湾企业服务中心的公司登记柜台") : null);
 
         public bool RegisterCompany(string kind, string name, string position, IEnumerable<string> shopIds)
         {
@@ -663,18 +669,33 @@ namespace PCShopSell.Core.Session
                 + CompanyRoster(company).Sum(x => x.Person.DailyWage.Cents * 7));
         }
 
+        public int CompanyOperatingShopCount(CompanyRecord company) =>
+            CompanyShops(company).Count(shop => ShopReadyForOperation(shop) && !shop.Sim.NotFitted);
+
+        public bool CompanyHasCompleteOperatingMonth(CompanyRecord company)
+        {
+            int start = Clock.Today.TotalDays / GameDate.DaysPerMonth * GameDate.DaysPerMonth - GameDate.DaysPerMonth;
+            return Brand(company.BrandId).Founded <= start;
+        }
+
+        private const string IpoFundingBlocker = "机构认购资金不足，请等待市场资金或调整经营估值";
+
         public string CompanyListingBlocker(CompanyRecord company, bool requireVisit = true)
+        {
+            string blocker = CompanyListingConditionsBlocker(company, requireVisit);
+            if (blocker != null) return blocker;
+            return CompanyIpoSubscriptionCapacity(CompanyListingPrice(company)) < CompanyPublicShares ? IpoFundingBlocker : null;
+        }
+
+        private string CompanyListingConditionsBlocker(CompanyRecord company, bool requireVisit)
         {
             if (IsGameOver || company == null) return "请先成立公司";
             if (company.ListedDay >= 0) return "公司已挂牌";
             if (DistrictAccessTier < 3) return "云庭开放后可办理上市";
             if (CompanyOfficeBlocker(company) is string authority) return authority;
-            EnsureGovernanceCompanies();
-            if(_companyInvestors.Where(i=>i.Id.StartsWith("capital_",StringComparison.Ordinal)).Sum(i=>i.CashCents)<CompanyListingPrice(company).Cents*CompanyPublicShares)return "机构认购资金不足，请等待市场资金或调整经营估值";
-            if (requireVisit && !AtEnterpriseCenter) return "请到青湾企业服务中心的上市柜台";
-            if (!CompanyShops(company).Any(x => ShopReadyForOperation(x) && !x.Sim.NotFitted)) return "需要至少一家实际营业的公司门店";
-            int completeMonth = Clock.Today.TotalDays / GameDate.DaysPerMonth * GameDate.DaysPerMonth - GameDate.DaysPerMonth;
-            if (Brand(company.BrandId).Founded > completeMonth) return "需要一个完整经营月";
+            if (requireVisit && EnterpriseCounterBlocker("请到青湾企业服务中心的上市柜台") is string desk) return desk;
+            if (CompanyOperatingShopCount(company) == 0) return "需要至少一家实际营业的公司门店";
+            if (!CompanyHasCompleteOperatingMonth(company)) return "需要一个完整经营月";
             var (revenue, costs) = CompanyLastMonth(company);
             if (revenue <= costs) return "上个完整经营月须盈利";
             if (Money.FromCents(company.ReserveCents) < CompanyCashRequirement(company)) return "公司周转金须覆盖近七天工资、房租和到期货款";
@@ -720,14 +741,16 @@ namespace PCShopSell.Core.Session
         public bool ListCompany(string id)
         {
             var company = Company(id);
-            var blocker = CompanyListingBlocker(company);
+            var blocker = CompanyListingConditionsBlocker(company, requireVisit: true);
             if (blocker != null) return Fail(blocker);
             var price = CompanyListingPrice(company);
-            var governance=GovernanceOf(CompanyTicker(company));
+            var subscriptions = PlanCompanyIpo(price.Cents);
+            if (subscriptions == null) return Fail(IpoFundingBlocker);
+            var governance = GovernanceOf(CompanyTicker(company));
             company.ListedDay = Clock.Today.TotalDays;
             company.ListingPriceCents = price.Cents;
             EnsureCompanyTicker(company);
-            CompleteGovernanceIPO(company,governance,price.Cents);
+            CompleteGovernanceIPO(company, governance, price.Cents, subscriptions);
             Ledger.RecordNonCash(Clock.Today, "公司挂牌", $"{CompanyName(company)} · 首发募集 {price * CompanyPublicShares}",
                 new LedgerAttribution(LedgerBusinessKind.InternalTransfer, activityId: id, transactionKind: "首次公开发行"));
             AddStockNews(CompanyTicker(company), Clock.Now.TotalMinutes, CompanyName(company) + "挂牌",

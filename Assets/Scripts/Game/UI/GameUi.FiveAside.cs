@@ -64,6 +64,8 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Label(heading, GameText.Translate("五人制足球"), 27), 0, 44, 1);
                 Ui.Size(Ui.Button(heading, GameText.Translate("俱乐部"),
                     () => OpenLeague(LeagueSport.Football, clubDirectory: true), 17), 126, 42);
+                Ui.Size(Ui.Button(heading, GameText.Translate(S.MyFootballClub == null ? "成立俱乐部" : "俱乐部经营"),
+                    () => ShowFootballClubManagement(refreshParent: w.Rebuild), 17), 130, 42);
                 if (here)
                 {
                     Ui.Size(Ui.Button(heading, GameText.Translate("友谊赛名单"), () => { showLineup = true; w.Rebuild(); }, 17), 145, 42);
@@ -74,7 +76,7 @@ namespace PCShopSell.Game.UI
                 Line(w.Content, GameText.Translate(FootballTeamMoveControls), 18);
                 Line(w.Content, GameText.Translate(FootballAttackControls), 18);
                 Line(w.Content, GameText.Translate(FootballDefenseControls), 18);
-                Line(w.Content, GameText.Translate("按住蓄力，松开出脚"), 16, Ui.Dim);
+                Line(w.Content, GameText.Translate("短传到脚下，直塞给身前，长传找远处队友。轻点出球，长按提速。"), 16, Ui.Dim);
                 string why = here ? S.FiveAsideBlocker() : null;
                 if (why!=null) Line(w.Content,why,17,Ui.Warn);
                 var row=Ui.Row(w.Content,50,8);
@@ -83,9 +85,9 @@ namespace PCShopSell.Game.UI
                     w.Close();
                     if (here) _ctrl.LeaveCurrentPlace();
                 }, 18), 132, 48);
-                Ui.Size(Ui.Button(row, here ? GameText.Translate("上场比赛") : GameText.Format("前往{0}", LocalizedPlaceTitle(place)), () =>
+                Ui.Size(Ui.Button(row, here ? GameText.Translate("赛前阵容") : GameText.Format("前往{0}", LocalizedPlaceTitle(place)), () =>
                 {
-                    if (here) _ctrl.StartFiveAside();
+                    if (here) OpenFootballPreparation();
                     else { CloseAllWindows(); _ctrl.GoToPlace(place); }
                 },20,Ui.ButtonHot,why==null),0,48,1).name="KickOffFiveAside";
             },scrollContent:false,onClosed:()=>{ if(frame!=null) RenderTexture.ReleaseTemporary(frame); });
@@ -136,7 +138,8 @@ namespace PCShopSell.Game.UI
         {
             _fiveShownTime = _fiveHomeScore = _fiveAwayScore = -1;
             var opponent = match.IsDuel ? S.RunningCityActivity.Participants.FirstOrDefault() : null;
-            _fiveHomeName = match.IsDuel ? GameText.Translate("你") : S.PlayingSeason?.Names[0] ?? GameText.Translate("青队");
+            _fiveHomeName = match.IsDuel ? GameText.Translate("你")
+                : S.FiveAsideUsesClubKit ? S.MyFootballClub.Name : GameText.Translate(S.FiveAsideTeamName ?? "青队");
             _fiveAwayName = match.IsDuel ? GameText.Translate(S.CityPerson(opponent?.PersonId)?.Name ?? "球场陪练")
                 : GameText.Translate(S.FiveAsideOpponent?.Name ?? "橙队");
             foreach (var canvas in Canvases)
@@ -303,7 +306,7 @@ namespace PCShopSell.Game.UI
             string firstLine = match.Stopped || match.KeeperDistributing
                 ? (wasd ? "WASD / " : "") + GameText.Translate("方向键瞄准，松开动作键发球") : move;
             string hint = match.CanKick && !match.IsDuel && !match.Stopped
-                ? GameText.Translate("按住蓄力，松开出脚") + "  ·  " : "";
+                ? GameText.Translate("轻点传球，长按加快球速") + "  ·  " : "";
             return firstLine + "\n" + actions + "\n" + hint + GameText.Translate("F2 切换键位");
         }
 

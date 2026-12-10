@@ -174,7 +174,8 @@ namespace PCShopSell.Game.UI
                 var privateCard = CompanyCard(parent, "独资经营");
                 Line(privateCard, GameText.Translate("公司上市后可办理股份交易与融资。"), 17);
                 CompanyButton(privateCard, "查看公司门店", () => OpenCompanyControlDetails(g, window));
-                CompanyCenterLink(privateCard, primary: true);
+                if (S.CompanyRecordFor(g.Ticker) is CompanyRecord company)
+                    CompanyCenterLink(privateCard, primary: true, listingFor: company);
                 return;
             }
             if (g.HandoverAt >= 0 || g.RetainedShopIds.Length > 0)

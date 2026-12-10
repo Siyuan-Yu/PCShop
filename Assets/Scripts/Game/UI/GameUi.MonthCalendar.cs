@@ -177,6 +177,19 @@ namespace PCShopSell.Game.UI
                 }).ToList();
             items.AddRange(S.MissedBarStockInvites(first, first + GameDate.DaysPerMonth)
                 .Select(entry => new CalendarItem { Entry = entry, Label = CalendarEntryLabel(entry), Completed = true }));
+            if (S.MyFootballClub?.Booking is ClubHomeMatch match && match.Starts >= start && match.Starts < until)
+                items.Add(new CalendarItem
+                {
+                    Label = "主场友谊赛",
+                    Completed = S.Clock.Now.TotalMinutes > match.Starts + 60,
+                    Entry = new ScheduleEntry
+                    {
+                        Kind = "football_club_match", Minute = match.Starts,
+                        TimeText = GameSession.ClockText((int)(match.Starts % 1440)), DestinationId = match.Venue,
+                        Text = GameText.Format("{0} 对 {1} · {2}", S.MyFootballClub.Name,
+                            GameText.Translate(FootballClubs.Find(match.Rival)?.Name), LocalizedPlaceTitle(match.Venue))
+                    }
+                });
             var month = new GameDate(first);
             foreach (var company in S.GovernanceCompanies.Where(g => S.CompanyCanMeet(g) && S.CompanyRoleOf(g) != CompanyRole.None
                 && S.ShareholderRatio(g, GameSession.PlayerShareholderId) >= GameSession.CompanyMeetingThreshold))
@@ -293,6 +306,7 @@ namespace PCShopSell.Game.UI
             void ActionButton(string title, Action click, Color? color = null) =>
                 Ui.Size(Ui.Button(Actions(), GameText.Translate(title), click, 16, color), 160, 36);
             if (item.Season != null) ActionButton("赛历与积分", () => OpenLeague(item.Season.Sport, item.Season.Year));
+            if (e.Kind == "football_club_match") ActionButton("查看主场安排", OpenFootballClubManagement);
             if (item.CompanyTicker != null) ActionButton("查看公司大会", () => OpenCompanyGovernance(item.CompanyTicker, page: 2));
             if (e.ActivityId != null)
             {

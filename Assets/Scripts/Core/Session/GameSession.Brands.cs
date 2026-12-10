@@ -32,17 +32,25 @@ namespace PCShopSell.Core.Session
         public long BrandRivalMonthlySales(string kind,int day) => (kind=="computer"?24000000L:kind=="clothing"?12000000L:16000000L)*(90+(day/30*17)%21)/100;
         public string BrandRivalName(string kind) => kind=="computer"?"兴华电脑城":kind=="clothing"?"潮流服饰":"纸风车潮玩";
         public long BrandSuburbRevenue(string kind) => BrandRevenue(MyShops.Where(s=>s.RetailKind==kind&&DistrictTierOf(s.Place)==0),BrandDay-30,BrandDay);
+        public const int BrandRequiredShops = 5, BrandRequiredOldTowerShops = 3, BrandRequiredEastbridgeShops = 2;
+        public const int BrandRequiredLeadingDays = 14, BrandRequiredEastbridgeDays = 30;
+
+        public (int Shops, int OldTower, int Eastbridge, int LeadingDays, int EastbridgeDays) BrandRegistrationProgress(string kind)
+        {
+            var qualification = _brands.Qualifications.FirstOrDefault(item => item.Kind == kind);
+            var shops = MyShops.Where(shop => shop.RetailKind == kind && !shop.Sim.NotFitted).ToArray();
+            return (shops.Length, shops.Count(shop => DistrictTierOf(shop.Place) == 0),
+                shops.Count(shop => DistrictTierOf(shop.Place) == 1), qualification?.LeadingDays ?? 0, qualification?.CommunityDays ?? 0);
+        }
+
         public string BrandQualificationText(string kind) => BrandQualificationText(kind,null);
 
         public string BrandQualificationText(string kind,Func<string, FormattableString, string> render)
         {
-            var q=_brands.Qualifications.FirstOrDefault(x=>x.Kind==kind);
-            var shops=MyShops.Where(s=>s.RetailKind==kind&&!s.Sim.NotFitted).ToArray();
-            int oldTower = shops.Count(s=>DistrictTierOf(s.Place)==0);
-            int eastbridge = shops.Count(s=>DistrictTierOf(s.Place)==1);
+            var progress = BrandRegistrationProgress(kind);
             var revenue = Money.FromCents(BrandSuburbRevenue(kind));
             var benchmark = Money.FromCents(BrandRivalMonthlySales(kind,BrandDay));
-            return PresentText(render,(FormattableString)$"同业门店 {shops.Length}/5 · 旧塔 {oldTower}/3 · 桥东 {eastbridge}/2\n旧塔近30日营收 {revenue} / 同行领先基准 {benchmark}\n连续领先 {q?.LeadingDays??0}/14 天 · 桥东持续经营 {q?.CommunityDays??0}/30 天");
+            return PresentText(render,(FormattableString)$"同业门店 {progress.Shops}/5 · 旧塔 {progress.OldTower}/3 · 桥东 {progress.Eastbridge}/2\n旧塔近30日营收 {revenue} / 同行领先基准 {benchmark}\n连续领先 {progress.LeadingDays}/14 天 · 桥东持续经营 {progress.EastbridgeDays}/30 天");
         }
         public string BrandFoundBlocker(string kind)
         {
@@ -50,10 +58,11 @@ namespace PCShopSell.Core.Session
             if(!BrandKinds.Contains(kind))return "该行业尚不开放品牌业务";
             if(DistrictAccessTier<1)return "进入桥东后开放品牌创立";
             if(_brands.Brands.Any(b=>b.Kind==kind))return "这个行业已经有品牌";
-            var q=_brands.Qualifications.FirstOrDefault(x=>x.Kind==kind);
-            if(q==null||q.LeadingDays<14||q.CommunityDays<30)return "先持续达到旧塔领先、桥东站稳的资格";
-            var shops=MyShops.Where(s=>s.RetailKind==kind&&!s.Sim.NotFitted).ToArray();
-            if(shops.Length<5||shops.Count(s=>DistrictTierOf(s.Place)==0)<3||shops.Count(s=>DistrictTierOf(s.Place)==1)<2)return "至少5家同业门店，其中旧塔3家、桥东2家";
+            var progress = BrandRegistrationProgress(kind);
+            if (progress.LeadingDays < BrandRequiredLeadingDays || progress.EastbridgeDays < BrandRequiredEastbridgeDays)
+                return "先持续达到旧塔领先、桥东站稳的资格";
+            if (progress.Shops < BrandRequiredShops || progress.OldTower < BrandRequiredOldTowerShops || progress.Eastbridge < BrandRequiredEastbridgeShops)
+                return "至少5家同业门店，其中旧塔3家、桥东2家";
             return null;
         }
         public bool FoundBrand(string kind,string name,string position)
@@ -62,9 +71,16 @@ namespace PCShopSell.Core.Session
             if (blocker != null) return Fail(blocker);
             return CreateBrandAndCompany(kind, name, position, MyShops.Where(s => s.RetailKind == kind).Select(s => s.Place.Id).ToArray());
         }
+        public static string CompanyRegistrationNameBlocker(string name)
+        {
+            name = name?.Trim() ?? "";
+            return name.Length is < 2 or > 16 || name.Any(char.IsControl) ? "公司名需2—16个单行字符" : null;
+        }
+
         private bool CreateBrandAndCompany(string kind, string name, string position, string[] shopIds)
         {
-            name=(name??"").Trim();if(name.Length<2||name.Length>16||name.Any(char.IsControl))return Fail("公司名需2—16个单行字符");
+            if (CompanyRegistrationNameBlocker(name) is string blocker) return Fail(blocker);
+            name = name.Trim();
             if(position!="value"&&position!="quality")return false;
             var b=new BrandRecord {Id="brand:"+kind,Kind=kind,Name=name,Position=position,Founded=BrandDay,
                 ShopIds=shopIds.ToArray()};
