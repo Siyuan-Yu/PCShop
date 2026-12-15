@@ -208,12 +208,39 @@ namespace PCShopSell.Core.Session
             if (Ledger.Balance < c.Total.Scale(.05)) return "需预留合同额 5% 的履约保证金";
             return null;
         }
-        public bool AcceptEnterprise(string id)
+        // Regular invitations only. Community and personal orders have their own negotiated totals.
+        public bool CanDiscussBatch(EnterpriseContract offer) =>
+            offer != null && !offer.Accepted && offer.Id?.StartsWith("enterprise:", StringComparison.Ordinal) == true &&
+            offer.Count >= 3 && offer.QuoteTotalCents == 0 && Clock.Today.TotalDays < offer.OfferUntilDay;
+
+        public EnterpriseContract EnterpriseTerms(EnterpriseContract offer, bool trial)
+        {
+            if (!CanDiscussBatch(offer)) return offer;
+            var quote = offer.Copy();
+            // A trial needs less stock but gives up the rest of this week's volume.
+            if (trial) quote.Count = 2;
+            var unit = Money.FromCents(offer.UnitCents);
+            if (StreetAgentOnDuty(CurrentShop, EmployeeRole.Salesperson)) unit = unit.Scale(1.02);
+            quote.UnitCents = trial ? unit.Scale(1.05).Cents : unit.Cents;
+            return quote;
+        }
+
+        public bool AcceptEnterprise(string id) => SignEnterprise(id, false, null);
+        public bool AcceptEnterpriseQuote(EnterpriseContract terms, bool trial) =>
+            terms != null && SignEnterprise(terms.Id, trial, terms);
+
+        private bool SignEnterprise(string id, bool trial, EnterpriseContract shown)
         {
             if (IsGameOver) return false;
             var c = _contracts.Find(x => x.Id == id);
-            string why = EnterpriseBlocker(c);
+            if (trial && !CanDiscussBatch(c)) return Fail("试单邀请已结束。");
+            var quote = EnterpriseTerms(c, trial);
+            string why = EnterpriseBlocker(quote);
             if (why != null) return Fail(why);
+            if (shown != null && (shown.UnitCents != quote.UnitCents || shown.Count != quote.Count))
+                return Fail("报价有变化，请核对后再签。");
+            c.Count = quote.Count;
+            c.UnitCents = quote.UnitCents;
             c.DepositCents = c.Total.Scale(.05).Cents;
             Ledger.ForceDebit(Clock.Today, "履约保证金", Money.FromCents(c.DepositCents), c.Client);
             c.Accepted = true;
@@ -244,7 +271,12 @@ namespace PCShopSell.Core.Session
             Money refund = Money.FromCents(c.DepositCents).Scale((double)c.Completed / c.Count);
             if (refund.IsPositive) Ledger.Credit(Clock.Today, "履约保证金", refund, c.Client + "履约返还");
             var referral = _cityReferrals.FirstOrDefault(x => x.Id == c.ReferralOfferId);
-            if (referral != null) { referral.Settled = true; referral.Fulfilled = c.Failed == 0; }
+            if (referral != null)
+            {
+                referral.Settled = true;
+                referral.Fulfilled = c.Failed == 0;
+                FriendOrderUpdate(referral, referral.Fulfilled ? $"已交付，实收{referral.Total}" : $"已交付 {c.Completed}/{c.Count} 台");
+            }
             double reputation = EnterpriseReputationReward(c);
             bool enterprise = reputation > 0;
             if (c.Failed == 0)

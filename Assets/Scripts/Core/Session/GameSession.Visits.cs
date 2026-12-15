@@ -94,7 +94,6 @@ namespace PCShopSell.Core.Session
                 if (ManualActivityClockPaused) return "请先结束当前现场活动。";
                 if(BrandExpoExclusive)return "正在连续参加4天展会，闭展后才能离开。";
                 if (IsWorking) return "正在打工，收工后才能离开。";
-                if (VenueSponsorGuidePaused) return "先完成街坊活动教学，打开赞助方案后就能离开。";
                 if (CurrentPlace == Home && OpeningMealTutorialPending) return OpeningMealLeaveBlock;
                 if (CurrentPlace == null || CurrentPlace != Home) return null;
                 HomeVisit v = RepairmanAtWork;

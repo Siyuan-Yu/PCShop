@@ -130,9 +130,16 @@ namespace PCShopSell.Game.UI
             {
                 string blocker = S.IndustryReferralBlocker(offer);
                 if (blocker != null) Para(body, GameText.Translate(blocker), 15, Ui.Dim);
-                string terms = offer.CommunityOrder ? GameText.Format("{0} 天内完成备货／制作／装机并交付，总货款 {1}，保证金 ¥0；按实际交付收款。", offer.Count + 2, offer.Total)
-                    : offer.Count == 1 ? GameText.Translate("3 天内交付，交付时收款。")
-                    : GameText.Format("5 天内交付，保证金 {0}，全数交付后返还并另奖 3%。", offer.Deposit);
+                int days = shop != null ? GameSession.IndustryReferralDays(shop, offer.Count) : 0;
+                string terms = offer.CommunityOrder ? GameText.Format("{0} 天内完成备货／制作／装机并交付，总货款 {1}，保证金 ¥0，按实际交付收款。", days, offer.Total)
+                    : offer.Count == 1 ? GameText.Format("{0} 天内交付，交付时收款 {1}。", days, offer.Total)
+                    : GameText.Format("{0} 天内交付，保证金 {1}，全数交付后返还并另奖 3%。", days, offer.Deposit);
+                if (shop?.RetailKind == "computer")
+                {
+                    var parts = PCShopSell.Core.Catalog.PartCatalog.BuildList(0);
+                    int missing = parts.Sum(p => Math.Max(0, offer.Count - shop.Sim.Stock.CountAll(p)));
+                    terms += "\n" + GameText.Format("需要组装 {0} 台整机，按当前库存还缺 {1} 件配件。", offer.Count, missing);
+                }
                 Ui.Size(Ui.Button(body, GameText.Translate("确认接单…"), () => ConfirmAction(offer.CommunityOrder ? "确认社区团购" : "确认转介绍订单", terms, "确认接单",
                     () => { S.AcceptCityReferral(offer.Id); refresh(); }), 17, Ui.ButtonHot, blocker == null), -1, 42);
                 Ui.Size(Ui.Button(body, GameText.Translate("婉拒这笔报价"), () => { S.DeclineIndustryReferral(offer.Id); refresh(); },

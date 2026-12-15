@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace PCShopSell.Core.Session
 {
     /// <summary>
-    /// 点人物之后的交谈选项：随便闲聊、聊聊人生、交心打听内幕……随交情解锁。
+    /// 点人物之后的交谈选项：随便闲聊、聊聊人生、交流物价。
     /// 门槛和台词都放这里，方便平衡与改文案（占位稿）。
     /// </summary>
     public static class NpcTalk
@@ -18,8 +18,8 @@ namespace PCShopSell.Core.Session
         public const double LifeGain = 2.5;
         public const int LifeMinutes = 40;
 
-        /// <summary>交心打听内幕：交情够了，他不再拿“可能”糊弄你，说的一定是真的。不用递烟，一周一次。</summary>
-        public const int InsiderRelation = 60;
+        /// <summary>达到此交情即可直接聊具体行情。熟识的档口老板还会定期透露自己的消息。</summary>
+        public const int InsiderRelation = 30;
         public const int InsiderCooldownDays = 7;
         public const int InsiderMinutes = 15;
 

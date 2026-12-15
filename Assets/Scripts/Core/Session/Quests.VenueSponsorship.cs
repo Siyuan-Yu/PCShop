@@ -14,7 +14,7 @@ namespace PCShopSell.Core.Session
             Target = QuestTarget.VenueSponsorship,
             Short = "去街坊餐厅找杜建川聊一聊。",
             Hint = "到街坊餐厅与杜建川交谈，再查看「近期活动」和赞助方案。无需出资。",
-            Skip = s => s.QuestCompleted("second_shop") && !s.VenueSponsorGuideSupported
+            Skip = s => s.QuestCompleted("third_shop") || s.QuestCompleted("second_shop") && !s.VenueSponsorGuideSupported
         };
 
         public static readonly QuestDef VenueSponsorSideQuest = new QuestDef
@@ -70,7 +70,10 @@ namespace PCShopSell.Core.Session
         internal bool VenueSponsorGuideSupported => HasVenueSponsorship(VenueSponsorGuidePlace)
             && CityPerson(VenueSponsorGuidePersonId) != null;
         private bool VenueSponsorGuideContactOnDuty => IsOnDutyVenueNpc(VenueSponsorGuidePlace, CityPersonState(VenueSponsorGuidePersonId));
-        public bool VenueSponsorGuidePaused => CanFollowVenueSponsorGuide;
+        // 路过餐厅、赴约或吃饭都不接管界面。只在主动跟随引导的这次到店显示教学。
+        private bool _sponsorGuideRequested;
+        public bool VenueSponsorGuidePaused => _sponsorGuideRequested && CanFollowVenueSponsorGuide
+            && PendingVenueActivity(CurrentPlace) == null && OnsiteActivityAt(CurrentPlace) == null;
 
         private bool CanFollowVenueSponsorGuide => VenueSponsorGuideStep != SponsorGuideStep.Inactive && CurrentPlace != null
             && CurrentPlace.Id == VenueSponsorGuidePlaceId && CanFollowTutorial && HasVenueSponsorship(CurrentPlace)

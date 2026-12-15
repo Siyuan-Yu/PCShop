@@ -20,6 +20,26 @@ namespace PCShopSell.Game.UI
             return S.CityActivityTravelBlocker(id, checkDepartureTime: false);
         }
 
+        private CityActivity _waitingForQuickOuting;
+
+        private void CheckQuickOutingArrival()
+        {
+            var outing = _waitingForQuickOuting;
+            if (outing == null) return;
+            // Only resume a trip accepted in this session, while the player stays there.
+            if (!outing.Active || !S.CityActivities.Contains(outing) || S.CurrentPlace?.Id != outing.VenueId
+                || S.Trip != null || S.CityIntent != null || S.IsWorking || S.IsGameOver || S.IsSleeping
+                || S.CityActivityExclusive || outing.ServiceConfirmed || S.Clock.Now.TotalMinutes > outing.ScheduledStart)
+            {
+                _waitingForQuickOuting = null;
+                return;
+            }
+            if (!outing.RendezvousReady || AnyModalOpen || S.PendingEvent != null || S.IsTimeAdvancing
+                || S.Racing || _ctrl.Placing || MainMenuOpen) return;
+            _waitingForQuickOuting = null;
+            if (S.TryBeginQuickOuting(outing.Id)) OpenCityVenue(S.CurrentPlace, outing.Id);
+        }
+
         private bool ShowActivityArrivalNotice(Place place, string id)
         {
             if (id == null) return false;
@@ -32,6 +52,12 @@ namespace PCShopSell.Game.UI
             if (activity.State == CityActivityPhase.Running || GameSession.IsRaceAidActivity(activity)) return false;
             long opensAt = activity.ScheduledStart - GameSession.CityArrivalWindowMinutes;
             if (S.Clock.Now.TotalMinutes >= opensAt) return false;
+            if (GameSession.IsQuickOuting(activity))
+            {
+                _waitingForQuickOuting = activity;
+                Toast(GameText.Format("你先到了{0}，最早 {1} 可以入场。同行者到齐就自动开始。", LocalizedPlaceTitle(place.Id), BarClock(opensAt)));
+                return true;
+            }
             Toast(GameText.Format("已到{0}。{1} 起可从日程打开预约。", LocalizedPlaceTitle(place.Id), CityTime(opensAt)));
             return true;
         }

@@ -16,9 +16,28 @@ namespace PCShopSell.Game.UI
         }
 
         private RectTransform ShelfSaleTag(Window w, Transform parent, string key, long price, (long min, long max) range,
-            Func<long, double> intentAtPrice, Action<long> setPrice, PCShopSell.Core.Shop.ShopSimulation pricingShop=null, string confirmLabel=null)
+            Func<long, double> intentAtPrice, Action<long> setPrice, PCShopSell.Core.Shop.ShopSimulation pricingShop=null, string confirmLabel=null, string retailItem=null)
         {
             var shop=pricingShop??S.PlayerShop;
+            Button tryBudget = null;
+            long budgetYuan = 0;
+            if (retailItem != null)
+            {
+                if (S.FriendBudgetFor(S.CurrentShop, retailItem) is PCShopSell.Core.Common.Money budget)
+                {
+                    budgetYuan = budget.Cents / 100;
+                    var head = Ui.Row(parent, 48, 8);
+                    Ui.Size(Ui.Label(head, GameText.Format("熟人介绍的客人预算 {0}", budget), 18, TextAnchor.MiddleLeft, Ui.Accent), 0, 46, 1);
+                    if (budgetYuan >= range.min && budgetYuan < price)
+                    {
+                        tryBudget = Ui.Size(Ui.Button(head, GameText.Format("试填 ¥{0}", budgetYuan), null, 17, Ui.ButtonSecondary), 148, 42);
+                        tryBudget.name = "TryFriendBudget_" + key;
+                    }
+                    Para(parent, budgetYuan < range.min ? "最低售价也超出预算，不必为这一单调价。"
+                        : "点确定后，本店这款商品对所有顾客改价。", 16, Ui.Dim);
+                }
+                else Para(parent, "调整时预览购买意愿，确定后保存本店售价。", 17);
+            }
             var tag = Ui.FlatPanel(parent, "PriceTag_" + key, Ui.FlatWell, Ui.FlatWellEdge);
             var valueLabel = Ui.Label(tag.transform, "¥" + price, 18, TextAnchor.MiddleCenter, Ui.Accent);
             valueLabel.fontStyle = FontStyle.Bold;
@@ -69,6 +88,13 @@ namespace PCShopSell.Game.UI
                 button.onClick.AddListener(hold.ClickOnce);
                 button.Tip(GameText.Translate("点一下调整1元；长按连续调价，购买意愿实时预览。点确定后生效。"));
             }
+            if (tryBudget != null) tryBudget.onClick.AddListener(() =>
+            {
+                draft = Clamp(budgetYuan);
+                Preview(draft);
+                RefreshLimits();
+                UiFx.Pop(valueLabel.transform, .05f, .18f);
+            });
             PriceButton("−", -1, .01f, .17f);
             PriceButton("+", 1, .62f, .78f);
             confirm = Ui.Button(tag.transform, confirmLabel ?? GameText.Translate("确定"), () => { setPrice(draft); w.RequestRebuild(); }, 13, Ui.ButtonHot, false);

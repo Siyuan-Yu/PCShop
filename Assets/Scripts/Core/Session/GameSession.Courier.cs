@@ -423,9 +423,15 @@ namespace PCShopSell.Core.Session
                 string head = sources.Count == 1
                     ? $"从{sources[0]}叫的车把东西送到{where}了："
                     : $"叫的车把东西送到{where}了：";
-                if (residence != null && group.Any(delivery => delivery.RequestedResidenceId != null && delivery.RequestedResidenceId != residence.Id))
+                bool redirected = residence != null && group.Any(delivery => delivery.RequestedResidenceId != null && delivery.RequestedResidenceId != residence.Id);
+                if (redirected)
                     head = "部分货物的原收货地址已不可用，司机已改送到" + where + "。\n" + head;
                 string tail = what.Any(x => x.Contains("临时存放")) ? $"\n\n临时存放的东西能放 {TempKeepDays} 天，到期前打开纸箱清掉（放进纸箱、摆出来、叫货车搬走或扔掉）。" : "";
+                if (Trip != null && !redirected && tail.Length == 0)
+                {
+                    Say($"货已送到{where} · " + string.Join("、", what));
+                    continue;
+                }
                 ShowEventCg("货送到了", VisualResult(head + "\n" + string.Join("\n", what) + "。" + tail,
                     "event_courier_arrival"));
             }

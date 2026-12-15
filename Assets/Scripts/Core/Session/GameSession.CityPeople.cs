@@ -596,7 +596,16 @@ namespace PCShopSell.Core.Session
                 string target=shift?p.WorkPlaceId:p.HomePlaceId;
                 var desiredTask=shift?CityPersonTask.Working:CityPersonTask.Home;
                 if(candidate!=null && CandidateAvailable(candidate)) {target=(RecruitmentInterviewPlace ?? PlayerShopPlace).Id;desiredTask=CityPersonTask.Waiting;p.TaskLabel="等待面试";}
-                if (candidate == null)
+                // Let an invitation be answered before starting another casual trip.
+                // Shifts, commutes, booked activities and visits still take priority.
+                if (!shift && candidate == null && employee == null && p.LocationPlaceId != null
+                    && FriendOf(p.PersonId) is TownFriend host && now - host.MessageAt < 90
+                    && FriendInvitation(p.PersonId) != null)
+                {
+                    target = p.LocationPlaceId;
+                    desiredTask = CityPersonTask.Leisure;
+                }
+                else if (candidate == null)
                 {
                     string outing;
                     using (RuntimePerformanceProbe.Measure("Npc.Outing")) outing = CityOutingDestination(p, employee != null, shift, now);
@@ -846,7 +855,7 @@ namespace PCShopSell.Core.Session
             => CityTalk(id, topic, remote, awardFamiliarity: true, render: render);
 
         private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity,
-            Func<string, FormattableString, string> render = null)
+            Func<string, FormattableString, string> render = null, string lifeLine = null)
         {
             var p=CityPersonState(id);var d=CityPerson(id);
             if(p==null||d==null)return null;
@@ -867,6 +876,7 @@ namespace PCShopSell.Core.Session
                 if (circle.Length > 0) return AskAboutPerson(id, circle[Clock.Today.TotalDays % circle.Length].PersonId, remote, render);
             }
             string text=d.Topics!=null&&d.Topics.Length>index?d.Topics[index]:d.Goal;
+            if (topic == "life" && lifeLine != null) text = lifeLine;
             FormattableString copy = null, displayCopy = null;
             if (topic == "work")
             {

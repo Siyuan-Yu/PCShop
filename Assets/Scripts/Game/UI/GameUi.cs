@@ -259,6 +259,7 @@ namespace PCShopSell.Game.UI
             _dockCanvas.enabled = !expoOpen;
             _labelCanvas.enabled = !expoOpen && !_ctrl.PetFocusActive;
             RefreshShopDockVisibility();
+            CheckPromotionReceipt();
             RefreshHomeDockVisibility();
             using (UpdateUpcomingScheduleHudMarker.Auto()) UpdateUpcomingScheduleHud();
             UpdateLoanReminderHud();
@@ -326,6 +327,7 @@ namespace PCShopSell.Game.UI
                 using (PCShopSell.Core.Common.RuntimePerformanceProbe.Measure("UI.CheckEconomicReport")) CheckEconomicReport();
             }
             _uiTime += dt;
+            UpdateTradingSlip();
             _hudRefreshTimer -= dt;
             if (_hudRefreshTimer <= 0 || dt <= 0) { _hudRefreshTimer = .1f; using (UpdateHudMarker.Auto()) UpdateHud(); }
             UpdateHudCashMotion();
@@ -561,6 +563,14 @@ namespace PCShopSell.Game.UI
             _placeText.text = where;
             _hudShopState.text = !S.HasShop ? GameText.Translate("还没有店铺")
                 : GameText.Format("{0}：{1}", shopName, GameText.Translate(shopOpen ? "营业中" : finishing ? "打烊收尾" : "关门"));
+            if (S.HasShop && !S.InPlayerShop && !S.BarBuzzed)
+            {
+                if (S.MyShopCount > 1)
+                    _hudShopState.text = GameText.Format("{0}/{1} 家营业 · 今日销售 {2}", S.MyShops.Count(x => x.Sim.IsOpen),
+                        S.MyShopCount, PCShopSell.Core.Common.Money.FromCents(S.MyShops.Sum(x => x.Sim.TodaySales.Cents)));
+                else if (S.PlayerShop.TodaySales.IsPositive)
+                    _hudShopState.text += GameText.Format(" · 今日销售 {0}", S.PlayerShop.TodaySales);
+            }
             if (S.BarBuzzed) _hudShopState.text += " · " + GameText.Translate("微醺");
             _hudShopState.color = shopOpen ? Ui.ChromeGood : S.HasShop && !finishing ? Ui.ChromeWarn : Ui.ChromeGold;
 

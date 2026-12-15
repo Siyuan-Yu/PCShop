@@ -316,7 +316,9 @@ namespace PCShopSell.Core.Session
                 }
                 return appointment;
             }
-            return ScheduleCityActivity(definitionId, new[] { personId }, start, approveEmployee);
+            var booked = ScheduleCityActivity(definitionId, new[] { personId }, start, approveEmployee);
+            if (booked != null) ConfirmFriendPlan(personId, definitionId);
+            return booked;
         }
 
         public CityActivity ScheduleCityActivity(string definitionId,IEnumerable<string> persons,long start,bool approveEmployee=false,string sourceId=null)
@@ -353,7 +355,9 @@ namespace PCShopSell.Core.Session
                 RememberSocial(id, startOnSite ? "在" + venue.Name + "接受了你的现场邀请"
                     : raceAid ? "答应陪同前往" + City.GetPlace(def.VenueId).Name
                     : "约好到" + City.GetPlace(def.VenueId).Name + "参加" + def.Name + "；此时仅预约，尚未消费或完成活动。");
-            if (!raceAid && (sourceId == null || !sourceId.StartsWith("walk-in:", StringComparison.Ordinal)))
+            if (IsQuickOuting(activity))
+                Say($"一起去{venue.Name} · 到场后各付各的。");
+            else if (!raceAid && (sourceId == null || !sourceId.StartsWith("walk-in:", StringComparison.Ordinal)))
             {
                 string estimate = VenuePriceRange(def);
                 if (IsOwnedVenue(venue))
@@ -417,7 +421,8 @@ namespace PCShopSell.Core.Session
             if (RacingGarageEntryBlocker(placeId) is string garageBlock) return Fail(garageBlock);
             if (RacingGarageRegistrationOnly(placeId)) enter = false;
             if(CurrentPlace?.Id!=placeId && LeaveBlocker is string leaveBlocker)return Fail(leaveBlocker);
-            if (enter && string.IsNullOrEmpty(activityId) && OpeningStockRequiresRest(City.GetPlace(placeId)))
+            if (enter && string.IsNullOrEmpty(activityId) && OpeningStockRequiresRest(City.GetPlace(placeId))
+                && !CanDepartForOpeningStock(City.GetPlace(placeId)))
                 return Fail("批发商还没营业，先回家休息。");
             CancelCityTravel();
             CityIntent=new CityTravelIntent {Id="travel_"+_nextCityIntent++,TargetPlaceId=placeId,ActivityId=activityId,EnterOnArrival=enter};
@@ -462,9 +467,15 @@ namespace PCShopSell.Core.Session
         }
         public void CancelCityTravel()
         {
-            if(CityIntent!=null)CityIntent.Cancelled=true;
+            var cancelled = CityIntent;
+            if(cancelled!=null)cancelled.Cancelled=true;
             CityIntent=null;
             CancelCitySleepTravel();
+            if (cancelled?.ActivityId == null) return;
+            var outing = _cityActivities.FirstOrDefault(a => a.Id == cancelled.ActivityId && a.Active);
+            RestoreOutingWalk(outing);
+            if (IsQuickOuting(outing) && !outing.EntryPaid && outing.State != CityActivityPhase.Running)
+                EndCityActivity(outing, CityActivityPhase.Cancelled, "临时改道，改天再一起去。", Clock.Now.TotalMinutes);
         }
 
         public bool ReleaseClosedOpeningStockArrival()
@@ -501,6 +512,7 @@ namespace PCShopSell.Core.Session
                 return;
             }
             CityIntent=null;
+            if (intent.ActivityId != null) RestoreOutingWalk(_cityActivities.FirstOrDefault(a => a.Id == intent.ActivityId));
             if (enter && Enter(p, intent.ActivityId)) CityPlaceEntered?.Invoke(p, intent.ActivityId);
             else CancelCitySleepTravel();
         }
@@ -602,7 +614,7 @@ namespace PCShopSell.Core.Session
                             participant.TravelTransportChosen?participant.TravelTransport:(VehicleKind?)null);
                         if(route==null){EndCityActivity(a,CityActivityPhase.Blocked,"参与者路线不可达；不按玩家爽约处理",now);break;}
                         participant.TravelTransportChosen=true;participant.TravelTransport=route.Transport;
-                        if(immediateDeparture || now>=a.ScheduledStart-(route.ArriveMinute-now)-3)
+                        if(immediateDeparture || IsQuickOuting(a) || now>=a.ScheduledStart-(route.ArriveMinute-now)-3)
                         {
                             var worker=Employees.FirstOrDefault(e=>PersonIdOf(e.Person)==participant.PersonId);
                             if(worker!=null&&EmployeeTrip(worker.Person.Id)!=null)
@@ -748,13 +760,15 @@ namespace PCShopSell.Core.Session
                     || City.HasPlace(a.VenueId) && DistrictAccessBlocker(City.GetPlace(a.VenueId)) != null)).ToArray())
                 CancelLockedCityAppointment(activity, Clock.Now.TotalMinutes);
         }
-        public static string CityActivityChoiceText(CityActivityDefinition definition, string key)
+        public static string CityActivityChoiceText(CityActivityDefinition definition, string key, string marketSpeaker = null)
         {
             if (key == HoldHandsChoice) return "牵手";
             if (key == PersonalTalkChoice) return "聊聊心事";
             if (key == PersonalMomentChoice) return "专属相处";
-            return int.TryParse(key, out int index) && index >= 0 && index < (definition?.Choices.Length ?? 0)
-                ? definition.Choices[index] : null;
+            if (!int.TryParse(key, out int index) || index < 0 || definition?.Choices == null || index >= definition.Choices.Length) return null;
+            string label = definition.Choices[index];
+            return !string.IsNullOrEmpty(marketSpeaker) && label == "听旧设备故事"
+                ? FriendChapter.MarketFriendTopic(marketSpeaker).Label : label;
         }
 
         // Leave room for optional interactions on top of the planned activity reward.
@@ -821,6 +835,8 @@ namespace PCShopSell.Core.Session
                 return Fail("本场已选定相处方式。");
             string outdoorReply = null;
             if (!TryOutdoorChoice(a,choice,out outdoorReply)) return false;
+            if (def.Id == "oldmarket_visit" && def.Choices[choice] == "听旧设备故事")
+                a.MarketStorySpeaker = MarketStoryCompanion(a);
             a.Choices=a.Choices.Union(new[]{key}).ToArray();
             if(!a.MidApplied)
             {
@@ -868,6 +884,11 @@ namespace PCShopSell.Core.Session
         private void EndCityActivity(CityActivity a,CityActivityPhase phase,string reason,long now)
         {
             if(!a.Active)return;
+            if (IsQuickOuting(a) && phase == CityActivityPhase.NoShow)
+            {
+                phase = CityActivityPhase.Cancelled;
+                reason = "临时没能碰面，改天再约吧。";
+            }
             if (phase == CityActivityPhase.Completed && (!OutdoorCompletionReady(a) || !LifeActivityReady(a)||!OnsiteCompletionReady(a)
                 || a.DefinitionId == SignHelpActivityId && !a.SignHelpSecured))
             { phase = CityActivityPhase.Interrupted; reason = "现场任务提前结束"; }
@@ -902,11 +923,7 @@ namespace PCShopSell.Core.Session
                     _outingDay[participant.PersonId]=Clock.Today.TotalDays;
                     _lifeContact[participant.PersonId]=now;
                     RememberSocial(participant.PersonId,"实际完成"+def.Name+"。"+reason);
-                    if(a.DefinitionId=="dinner"&&!IsMet(participant.PersonId))
-                    {
-                        Meet(participant.PersonId, 0);
-                        Say("聚餐后和"+(CityPerson(participant.PersonId)?.Name??"同行者")+"互留了联系方式，已存入通讯录。");
-                    }
+                    RememberOuting(a, participant.PersonId);
                 }
                 Player.Health=Math.Max(0,Math.Min(100,Player.Health+service.Health));
                 Player.ChangeStress(-Math.Max(0, service.Mood) * .5);
@@ -1015,17 +1032,17 @@ namespace PCShopSell.Core.Session
                     else lines.Add($"当前好感 {participant.RelationAfter:0.#} · 履约信任 {participant.TrustAfter}");
                     if (a.HasPartialSettlement) lines.Add($"活动进度 {a.PartialSettlementProgress:P0}，基础好感按比例结算。");
                     else if (phase == CityActivityPhase.Completed) lines.Add("共同经历已记入人脉记录。");
-                    if(phase==CityActivityPhase.Completed&&a.DefinitionId=="dinner"&&IsMet(participant.PersonId))
-                        lines.Add("已互留联系方式，可在手机通讯录继续联系。");
+                    if (phase == CityActivityPhase.Completed && FriendOf(participant.PersonId)?.LastPlayed == now && IsMet(participant.PersonId))
+                        lines.Add("已互留联系方式 · 按 K 可再约。");
                     lines.Add("");
                 }
-                var interactions=a.Choices.Select(key=>CityActivityChoiceText(def,key)).Where(text=>text!=null).ToArray();
+                var interactions=a.Choices.Select(key=>CityActivityChoiceText(def,key,a.MarketStorySpeaker)).Where(text=>text!=null).ToArray();
                 if(interactions.Length>0)lines.Add((a.Participants.Length==0?"体验内容：":"一起做过：")+string.Join("、",interactions));
                 lines.Add(reason);
                 a.SettlementSummary=string.Join("\n",lines);
                 CityActivitySettled?.Invoke(a.Id);
             }
-            SayFormatted($"{reason}；你仍在当前场所，可回店、回家或继续逛。");
+            SayFormatted($"{reason}");
         }
 
         private void ReleaseCityActivityPerson(CityPersonState person, long now)

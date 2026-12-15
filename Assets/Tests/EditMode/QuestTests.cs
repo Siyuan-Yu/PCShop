@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Catalog;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
@@ -36,6 +37,23 @@ namespace PCShopSell.Tests
                 Assert.IsFalse(string.IsNullOrEmpty(q.Title) || string.IsNullOrEmpty(q.Short) || string.IsNullOrEmpty(q.Hint), q.Id);
                 Assert.That(q.Chapter, Is.InRange(0, Quests.Chapters.Length - 1));
             }
+        }
+
+        [Test]
+        public void SponsorGuideCanStayInJournalWithoutHoldingUpExpansion()
+        {
+            using var world = DistrictProgressionTests.Make();
+            using var s = new GameSession(world.City, 7, Money.FromYuan(50_000), world.Clock.Now);
+            foreach (var q in Quests.All.TakeWhile(x => x.Id != "venue_sponsorship"))
+                s.Flags.Add("tutorial:" + q.Id);
+            Assert.AreEqual("venue_sponsorship", s.CurrentQuest()?.Id);
+            s.SetSocialGuideAside("venue_sponsorship", true);
+            Assert.AreEqual("third_shop", s.CurrentQuest()?.Id);
+            Assert.False(s.QuestCompleted("venue_sponsorship"));
+            Assert.False(s.VenueSponsorGuidePaused);
+            Assert.True(s.OtherIssuedQuests("third_shop", null).Any(q => q.Id == "venue_sponsorship"));
+            s.SetSocialGuideAside("venue_sponsorship", false);
+            Assert.AreEqual("venue_sponsorship", s.CurrentQuest()?.Id);
         }
 
         [Test]
@@ -86,7 +104,7 @@ namespace PCShopSell.Tests
             Assert.True(loaded.PackLunch(1)); Assert.True(loaded.OpeningMealTutorialPending, "部分打包不算完成");
             var beforeReward = loaded.Ledger.Balance;
             Assert.True(loaded.PackLunch(loaded.Pantry.CookedBowls));
-            Assert.AreEqual(beforeReward + Money.FromYuan(1_000), loaded.Ledger.Balance);
+            Assert.AreEqual(beforeReward + Money.FromYuan(50), loaded.Ledger.Balance);
             Assert.AreEqual(bowls - 1, loaded.Backpack.Lunchboxes); Assert.Zero(loaded.Pantry.CookedBowls);
             Assert.AreEqual(-1, loaded.OpeningMealStep); Assert.Null(loaded.LeaveBlocker);
             Assert.AreEqual("rent", loaded.CurrentQuest().Id);
@@ -488,14 +506,14 @@ namespace PCShopSell.Tests
                 Assert.False(s.CompleteQuestLesson("pricing"));
                 s.SetMarkup(s.PlayerShop.Markup + .05);
                 Assert.True(s.QuestCompleted("pricing"));
-                Assert.AreEqual(cash + Money.FromYuan(1_000), s.Ledger.Balance);
+                Assert.AreEqual(cash + Money.FromYuan(50), s.Ledger.Balance);
                 Assert.False(s.CompleteQuestLesson("enterprise"), "不能用阅读确认冒充实际履约");
                 using (var loaded = Reload(s))
                 {
                     loaded.RefreshQuestProgress();
                     Assert.True(loaded.QuestCompleted("pricing"));
                     Assert.AreEqual(s.Ledger.Balance, loaded.Ledger.Balance);
-                    Assert.AreEqual("现金 ¥1,000", Quests.Get("pricing").RewardText(loaded, completed: true));
+                    Assert.AreEqual("现金 ¥50", Quests.Get("pricing").RewardText(loaded, completed: true));
                 }
             }
         }
@@ -629,6 +647,29 @@ namespace PCShopSell.Tests
         }
 
         [Test]
+        public void OpeningAidIsBoundedAndKeepsTheLeaseBuffer()
+        {
+            var ids = new[] { "first_meal", "rent", "mall", "place", "shelf", "stock", "sale", "hire" };
+            Assert.AreEqual(Money.FromYuan(2250).Cents, ids.Sum(id => Quests.CashFor(id).Cents));
+            Assert.AreEqual(Money.FromYuan(1000), Quests.CashFor("rent"));
+            Assert.AreEqual(Money.FromYuan(200), Quests.CashFor("sale"));
+            Assert.AreEqual(Money.FromYuan(1000), Quests.CashFor("second_shop"));
+        }
+
+        [Test]
+        public void OldSaleGrantKeepsOriginalAmountOnReload()
+        {
+            using var s = Make(true);
+            s.Flags.Add("tutorial:sale");
+            s.Ledger.Credit(s.Clock.Today, "任务奖励", Money.FromYuan(1000), "旧版补助",
+                new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: "quest-reward:sale"));
+            using var loaded = Reload(s);
+            loaded.RefreshQuestProgress();
+            Assert.AreEqual("现金 ¥1,000", Quests.Get("sale").RewardText(loaded, completed: true));
+            Assert.AreEqual(1, loaded.Ledger.Entries.Count(e => e.SourceEventId == "quest-reward:sale"));
+        }
+
+        [Test]
         public void EveryGuidePageCanDescribeNewAndDevelopedSavesWithoutMutatingMoney()
         {
             foreach (bool fitted in new[] { false, true }) using (var s = Make(fitted))
@@ -637,7 +678,7 @@ namespace PCShopSell.Tests
                 foreach (var q in Quests.All)
                 {
                     Assert.DoesNotThrow(() => q.Progress?.Invoke(s), q.Id);
-                    Assert.That(q.RewardText(s), Does.StartWith("现金 ¥1,000"));
+                    Assert.That(q.RewardText(s), Does.StartWith($"现金 {Quests.CashFor(q.Id)}"));
                 }
                 Assert.AreEqual(cash, s.Ledger.Balance);
             }

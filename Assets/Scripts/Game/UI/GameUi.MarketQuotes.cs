@@ -268,7 +268,17 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Label(parent, $"{name} 约 {QuoteYuan(current.Value(today.Day + delta))} · {(delta == 0 ? "今天" : delta + " 天后")}",
                         15, color: color), 0, 24, 1);
             }
-            Para(right, "相关消息：" + MarketQuoteNews(current, today.Day), 15, Ui.Dim);
+            string heard = current.Category switch
+            {
+                QuoteCategory.Hardware when Enum.TryParse<PartCategory>(current.Id, out var category) => S.HeardPartPrice(category),
+                QuoteCategory.Models => S.HeardModelPrice(current.Id),
+                QuoteCategory.Food => S.HeardSupplyPrice(Gifts.FarmBusiness),
+                QuoteCategory.Clothing => S.HeardSupplyPrice(ClothingProducts.Business),
+                _ when IsPropertyPriceGroup(current.Group) => S.HeardPropertyPrice(current.Group - GameSession.PropertyPriceGroupStart),
+                _ => null
+            };
+            string headline = MarketQuoteNews(current, today.Day);
+            Para(right, heard == null ? "相关消息：" + headline : "听说 · " + heard + "。  " + headline, 15, Ui.Dim);
 
             var items = MarketQuoteItems(current.Category, current.Id, today.Day).ToArray();
             bool wholesale = items.Any(item => item.Cost.HasValue);

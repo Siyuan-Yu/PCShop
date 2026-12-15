@@ -22,7 +22,9 @@ namespace PCShopSell.Core.Session
                 }
                 return;
             }
-            bool allowOrdinaryIdentity = Random.Chance(.25);
+            // A staffed counter never depends on finding a resident. Give owners more chances
+            // to recognize locals during their own shift, without adding artificial shoppers.
+            bool allowOrdinaryIdentity = Random.Chance(shop.Sim.PlayerPresent ? .45 : .25);
             int today = Clock.Today.TotalDays;
             var returningMembers = HasEventMembership(shop) && customer.Intent is CustomerIntent.Retail or CustomerIntent.Goods
                 ? _eventMembers.Where(m => MemberBelongsToShop(m, shop) && m.Points >= MemberRewardPoints - 2
@@ -36,6 +38,7 @@ namespace PCShopSell.Core.Session
             EventMember PreferredMember(string id) => preferMember ? Array.Find(returningMembers, member => member.PersonId == id) : null;
             InitializeCityPeople();
             var person = _cityPeople.Values.Where(p => p.PersonId != CityLifeCatalog.InvitationTestPersonId && p.Route == null && p.ActivityId == null && p.VisitId == null
+                && Workshop.Usable(p.PersonId)
                 && (allowOrdinaryIdentity || PreferredMember(p.PersonId) != null)
                 && !(p.LeisureTargetId != null && p.LeisureTargetId == p.LocationPlaceId && p.LeisureNextMove > Clock.Now.TotalMinutes)
                 && p.Task != CityPersonTask.Working && p.Task != CityPersonTask.Waiting
@@ -46,7 +49,8 @@ namespace PCShopSell.Core.Session
                 && DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place)) <= 65)
                 .OrderBy(p => PreferredMember(p.PersonId) != null ? 0 : 1)
                 .ThenBy(p => p.LocationPlaceId == shop.Place.Id ? 0 : 1)
-                .ThenBy(p => DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place))).FirstOrDefault();
+                .ThenBy(p => DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place))
+                    - (SharedMemory(p.PersonId) == null ? 0 : 8)).FirstOrDefault();
             if (person == null) return; // Fall back to an ordinary customer; do not manufacture a permanent contact.
             var route = PlanCityRoute(person, shop.Place.Id, Clock.Now.TotalMinutes);
             if (route == null) return;

@@ -266,15 +266,19 @@ namespace PCShopSell.Game.UI
 
         private void CheckoutCart(Window window, bool defaultToShop)
         {
+            string goal = S.OpeningPartFilter;
             if (!S.Checkout(defaultToShop))
             {
                 window.Rebuild();
                 return;
             }
             SoundFx.Play(Sfx.Purchase);
+            if (goal != null && !S.AtMall) S.RefreshQuestProgress();
+            if (goal != null && !S.AtMall && !S.QuestCompleted("stock"))
+                Toast("买到了。店里摆的是「" + goal + "」，买一件能上架的货再走吧。");
             // The next lesson points at the HUD, so release the furniture catalog after the opening purchase.
             if (QuestPopups && S.AtMall && S.PendingQuestCompletion()?.Id == "mall"
-                && S.OpeningRenovationStep == OpeningRenovationLesson.Travel)
+                && (S.StreetOpening || S.OpeningRenovationStep == OpeningRenovationLesson.Travel))
                 window.Close();
             else window.Rebuild();
             UpdateQuestTracker();

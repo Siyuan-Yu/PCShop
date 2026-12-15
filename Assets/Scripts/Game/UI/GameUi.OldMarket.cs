@@ -88,7 +88,9 @@ namespace PCShopSell.Game.UI
                 string status = GameSession.IsCommunityMarketOuting(outing)
                     ? GameSession.CommunityMarketGiftDelivered(outing) ? "周维成已收下旧物，结束闲逛后会告诉你线索。"
                         : "和周维成一起淘一件旧物，淘到后可以直接送给他。"
-                    : "正在和同行者逛旧物市场。";
+                    : S.MarketStoryCompanion(outing) is string id
+                        ? S.CityPerson(id).Name + " · " + S.ChapterRoute(id).Answer
+                        : "正在和同行者逛旧物市场。";
                 Ui.Size(Ui.Label(row, GameText.Dialogue(status), 17, color: Ui.Accent), 0, 40, 1);
                 if (S.CanFinishManualCityActivity(outing.Id))
                     Ui.Size(Ui.Button(row, GameText.Translate("结束闲逛"), () =>
@@ -101,7 +103,9 @@ namespace PCShopSell.Game.UI
                 {
                     var conversations = Ui.Row(goods, 42, 8);
                     foreach (int topic in topics)
-                        Ui.Size(Ui.Button(conversations, GameText.Dialogue(definition.Choices[topic]), () =>
+                        Ui.Size(Ui.Button(conversations, GameText.Dialogue(definition.Choices[topic] == "听旧设备故事"
+                            && S.MarketStoryCompanion(outing) is string companion
+                            ? FriendChapter.MarketFriendTopic(companion).Label : definition.Choices[topic]), () =>
                         {
                             if (SelectCityActivityOption(outing, definition, topic, "继续逛市场")) w.RequestRebuild();
                         }, 16, Ui.ButtonBg, !outing.Choices.Contains(topic.ToString())), 0, 40, 1);

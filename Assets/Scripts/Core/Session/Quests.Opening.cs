@@ -29,6 +29,17 @@ namespace PCShopSell.Core.Session
             !OpeningGuidesFinished && market != null && !QuestCompleted("stock") && OpeningSupplyMarket == market
             && !IsPlaceOpen(market) && QuestStageReady(Quests.Get("stock"));
 
+        // It is OK to leave before the doors open. Never bypass the hours check at the door.
+        internal bool CanDepartForOpeningStock(Place market)
+        {
+            var opens = NextOpeningSupplyMarketTime(market);
+            if (opens.Date != Clock.Today || CurrentPlace == market) return false;
+            long wait = opens.TotalMinutes - Clock.Now.TotalMinutes;
+            if (wait <= 0 || wait > 240) return false;
+            int travel = CityTravelMinutes(market);
+            return travel < int.MaxValue / 4 && travel >= wait;
+        }
+
         internal GameTimestamp NextOpeningSupplyMarketTime(Place market)
         {
             CityVenueHours(market, out int opens, out _);
@@ -43,13 +54,22 @@ namespace PCShopSell.Core.Session
             int signedDay = CurrentShop.Lease?.SignedDay ?? 0;
             string wholesaleMemo = market.Name + "批发 ";
             string partsMemo = market.Name + " ";
+            var shelves = RetailKind == "computer" ? OpeningStockShelves(CurrentShop) : Array.Empty<ShelfKind>();
+            if (StreetOpening && RetailKind == "computer" && shelves.Length == 0) return false;
+            // Older cash and freight receipts only have the stall, SKU name and quantity.
+            var partNames = shelves.Length == 0 ? null : PartCatalog.All
+                .Where(part => shelves.Any(s => s.Category == part.Category))
+                .Select(part => partsMemo + part.Name + "×").ToArray();
             return Ledger.Entries.Any(entry =>
             {
                 if (entry.Date.TotalDays < signedDay || !entry.Amount.IsNegative) return false;
                 if (RetailKind == "restaurant" && entry.Category == "买菜") return true;
                 if (entry.Category != "进货") return false;
                 if (RetailKind == "computer")
-                    return entry.Memo?.StartsWith(partsMemo, StringComparison.Ordinal) == true;
+                {
+                    if (entry.Memo?.StartsWith(partsMemo, StringComparison.Ordinal) != true) return false;
+                    return partNames == null || partNames.Any(name => entry.Memo.StartsWith(name, StringComparison.Ordinal));
+                }
                 if (entry.Memo?.StartsWith(wholesaleMemo, StringComparison.Ordinal) != true) return false;
                 string product = entry.Attribution?.ProductId;
                 return RetailKind == "restaurant" ? product?.StartsWith("produce:", StringComparison.Ordinal) == true
@@ -197,7 +217,7 @@ namespace PCShopSell.Core.Session
         private const string OpeningRenovationTabSeen = "tutorial:opening-renovation-tab";
         private const string OpeningRenovationStarted = "tutorial:opening-renovation-started";
 
-        private bool OpeningRenovationReady => !QuestCompleted("place") && !QuestCompleted("sale")
+        private bool OpeningRenovationReady => !StreetOpening && !QuestCompleted("place") && !QuestCompleted("sale")
             && !Flags.Contains(OpeningRenovationStarted) && CanPauseForTutorial && !InLayoutHistoryPlace
             && CityIntent == null && QuestStageReady(Quests.Get("place"));
 
@@ -292,7 +312,7 @@ namespace PCShopSell.Core.Session
             Flags.Remove(QuestCompletionNoticePrefix + "shelf");
         }
 
-        public bool OpeningShelfTutorialPaused => !QuestCompleted("shelf") && !QuestCompleted("sale")
+        public bool OpeningShelfTutorialPaused => !StreetOpening && !QuestCompleted("shelf") && !QuestCompleted("sale")
             && QuestCompleted("place") && CanPauseForTutorial && InPlayerShop && !InLayoutHistoryPlace
             && !IsDedicatedVenue(CurrentPlace) && CurrentShop == FirstStaffingShop
             && RetailShopTypes.All.Contains(RetailKind) && ShelvesPlaced > 0;
@@ -505,7 +525,7 @@ namespace PCShopSell.Core.Session
         {
             get
             {
-                if (QuestCompleted("hire") || OpeningSaleCompletionPending
+                if (StreetOpening || QuestCompleted("hire") || OpeningSaleCompletionPending
                     || !CanPauseForTutorial || !InPlayerShop || CurrentShop != FirstStaffingShop
                     || IsDedicatedVenue(CurrentPlace) || IsRenovating
                     || !QuestStageReady(Quests.Get("hire"))) return OpeningStaffLesson.None;
@@ -555,6 +575,7 @@ namespace PCShopSell.Core.Session
         private string OpeningStaffCounterInstruction(OwnedShop shop)
         {
             if (!shop.Sim.InHours(Clock.Now)) return "招待完店内的顾客，打烊后再回家。";
+            if (StreetOpening) return $"应聘者{NextCandidateArrivalText}来。今天可继续接客或先去备货。";
             return shop.Sim.AllDay ? "继续在店里营业。" : $"继续营业到 {Hm(shop.Sim.CloseMinute)} 打烊。";
         }
 
@@ -628,7 +649,7 @@ namespace PCShopSell.Core.Session
             if (FirstRecruitmentNotScheduled && CanGuideOpeningStaffWait(shop))
             {
                 if (!QuestCompleted("sale")) return "完成首单后可贴招聘告示。";
-                if (!Flags.Contains(StaffRolesSeen)) return "点员工页「开店分工」旁的问号。";
+                if (!StreetOpening && !Flags.Contains(StaffRolesSeen)) return "点员工页「开店分工」旁的问号。";
                 return CanAffordRecruitmentNotice(shop)
                     ? $"在员工页点「贴招聘告示」，支付 {RecruitmentNoticeFee}，安排应聘者明天到店。"
                     : $"贴招聘告示需 {RecruitmentNoticeFee}。继续营业或打工攒够费用。";
@@ -703,6 +724,27 @@ namespace PCShopSell.Core.Session
             var place = ListingPlace(listing);
             return DistrictAccessBlocker(place) == null && AgencyFor(place) is Place agency && DistrictAccessBlocker(agency) == null;
         }).OrderBy(listing => LeaseCost(listing, newShop: true)).FirstOrDefault();
+
+        // A lead from a real listing, without issuing a quest or encouraging a prepaid lease.
+        public ShopListing AvailableSecondShop()
+        {
+            if (MyShopCount != 1 || PendingLease != null || Flags.Contains("shop:passed-first-listing")
+                || !Flags.Contains("shop:first-away-sale")
+                || !QuestCompleted("hire") || IsDedicatedVenue(MainShop.Place)) return null;
+            return Listings.Where(l => !IsAdvance(l) && !IsDedicatedVenue(ListingPlace(l))
+                    && Ledger.CanAfford(2 * LeaseCost(l, newShop: true))
+                    && LeaseTermsBlocker(l, newShop: true, agency: null) == null
+                    && DistrictAccessBlocker(ListingPlace(l)) == null && AgencyFor(ListingPlace(l)) is Place agency
+                    && DistrictAccessBlocker(agency) == null)
+                .OrderBy(l => LeaseCost(l, newShop: true)).FirstOrDefault();
+        }
+
+        public QuestDef EarlyBranchGuide(Func<string, object[], string> format)
+        {
+            if (MyShopCount != 2 || PendingShopKindPlaceId != null || !QuestCompleted("hire")
+                || QuestCompleted("second_shop") || ExpansionStorefront(2) == null || ExpansionStorefrontComplete(2)) return null;
+            return Quests.ForShop(Quests.Get("second_shop"), this, format);
+        }
 
         private bool SecondStorefrontQuestReady() => ExpansionStorefront(2) != null || HasPendingStorefront
             || (CheapestExpansionListing() is ShopListing listing && Ledger.CanAfford(2 * LeaseCost(listing, newShop: true)));

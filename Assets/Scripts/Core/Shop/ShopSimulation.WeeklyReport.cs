@@ -53,6 +53,13 @@ namespace PCShopSell.Core.Shop
 
         internal Func<bool> WeeklyTrackingEnabled;
         public IReadOnlyList<WeeklyShopDay> WeeklyDays => _weeklyDays;
+        internal IEnumerable<string> RecentSellers() => _weeklyProducts.Values
+            .Concat(_weeklyDays.Where(day => day.day >= _clock.Today.TotalDays - 6)
+                .SelectMany(day => day.products ?? Array.Empty<WeeklyProductDay>()))
+            .Where(row => row != null && row.sold > 0 && !string.IsNullOrEmpty(row.productId))
+            .GroupBy(row => row.productId)
+            .OrderByDescending(group => group.Sum(row => row.sold)).ThenBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => group.Key);
         public IReadOnlyCollection<WeeklyShopSetting> WeeklySettings => _weeklySettings.Values;
         public WeeklyShopSetting WeeklySetting(string productId) =>
             productId != null && _weeklySettings.TryGetValue(productId, out var setting) ? setting : null;

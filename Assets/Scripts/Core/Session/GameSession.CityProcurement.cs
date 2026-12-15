@@ -5,6 +5,7 @@ using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
+using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Trade;
 
@@ -398,10 +399,65 @@ namespace PCShopSell.Core.Session
             policy.Primary == ProcurementMethod.Employee && policy.Target > 0
             && (policy.EmployeeId == null || policy.EmployeeId == employeeId);
 
-        private bool HasEmployeeRestockTarget(OwnedShop shop, string employeeId) => _cityProcurementPolicies.Values.Any(policy =>
+        public bool HasEmployeeRestockTarget(OwnedShop shop, string employeeId) => _cityProcurementPolicies.Values.Any(policy =>
             policy.ShopId == shop.Place.Id && AppliesToEmployeePurchase(policy, employeeId))
             || shop.Restock.Keys.Select(part => ProcurementPolicyFor(shop.Place.Id, PurchaseGoodsKind.Part, part))
                 .Any(policy => AppliesToEmployeePurchase(policy, employeeId));
+
+        // Offer one displayed line, or a proven seller when the last unit has gone.
+        public const int StarterStockTarget = 3;
+        public const int StarterStockLower = 1;
+
+        public PurchaseOffer StarterShelfOffer(string employeeId, IReadOnlyList<PurchaseOffer> catalog)
+        {
+            var worker = FindEmployee(employeeId);
+            var shop = worker?.Shop;
+            if (shop == null || worker.Role != EmployeeRole.Buyer || worker.Person.PurchasePlan.Daily
+                || worker.Person.PurchasePlan.Items.Length != 0 || HasEmployeeRestockTarget(shop, employeeId)) return null;
+            var displayed = EventShelfProducts(shop).Where(l => l.Count > 0)
+                .OrderByDescending(l => l.Count).ThenBy(l => l.Id, StringComparer.Ordinal);
+            foreach (var line in displayed.Concat(SoldOutShelfProducts(shop)))
+            {
+                var kind = line.Part == null ? PurchaseGoodsKind.Gift : PurchaseGoodsKind.Part;
+                var policy = ProcurementPolicyFor(shop.Place.Id, kind, line.Id);
+                if (policy.Target > 0 || policy.ExplicitChoice || (line.Part == null && Gifts.Get(line.Id)?.ShelfDays > 0)) continue;
+                var offer = EmployeePurchaseOffer(new PurchaseLine { Kind = kind, PartId = line.Id }, catalog: catalog);
+                if (offer != null) return offer;
+            }
+            return null;
+        }
+
+        private IEnumerable<EventStock> SoldOutShelfProducts(OwnedShop shop)
+        {
+            var shelves = OpeningStockShelves(shop);
+            foreach (var id in shop.Sim.RecentSellers())
+            {
+                var line = new EventStock { Id = id, ExpiryDay = -1 };
+                if (line.Part is PartDef part)
+                {
+                    if (shop.RetailKind != "computer" || shop.Sim.ShelfCapacityOf(ShelfKinds.ForCategory(part.Category)) <= 0) continue;
+                }
+                else if (Gifts.Get(id) == null || !RetailShopTypes.Sells(shop.RetailKind, id)
+                    || !shelves.Any(shelf => shelf.GiftIds.Contains(id))) continue;
+                if (shop.Sim.WeeklyStockCount(id) == 0) yield return line;
+            }
+        }
+
+        public bool SaveStarterShelfPlan(string employeeId, EmployeePurchasePlan draft, PurchaseOffer selected)
+        {
+            var offer = StarterShelfOffer(employeeId, EmployeePurchaseCatalog());
+            if (draft == null || selected == null || offer == null || offer.Key != selected.Key || draft.Items.Length != 0)
+                return Fail("货架或采购安排有变化，请重新确认。");
+            var shop = FindEmployee(employeeId).Shop;
+            var plan = draft.Copy();
+            plan.InventoryThreshold = true;
+            // Validate schedule, authority and transport before installing the new policy.
+            if (!CompleteEmployeePurchase(employeeId, plan)) return false;
+            return SetProcurementPolicy(new ProcurementPolicy {
+                ShopId = shop.Place.Id, EmployeeId = employeeId, Primary = ProcurementMethod.Employee,
+                ProductId = offer.Id, Kind = offer.Kind, Target = StarterStockTarget, Lower = StarterStockLower
+            });
+        }
 
         private EmployeePurchasePlan AutomaticEmployeePurchasePlan(EmployeeAssignment row)
         {

@@ -351,7 +351,8 @@ namespace PCShopSell.Game.UI
                         + (_tab == ShopTab.Orders ? PetOrdersSignature(S.CurrentShop) : PetCounterSignature(S.CurrentShop)) : "")
                 + "|" + shop.OpenMinute + ":" + shop.CloseMinute + ":" + shop.InHours(S.Clock.Now) + ":" + shop.Accepted
                 + "|" + S.ShopFinishingService(S.CurrentShop)
-                + "|" + S.HasEventMembership(S.CurrentShop)
+                + "|" + S.HasEventMembership(S.CurrentShop) + "|" + S.FriendShopLead(S.CurrentShop)
+                + "|" + S.CanTradeOnStreet(S.CurrentShop) + "|" + S.CanThankNeighbor + "|" + S.CarriedPartCount + "|" + shop.TodayLost + "|" + shop.TodaySales.Cents
                 + "|" + shop.ClothingMirrorPurchaseIntentBonus + "|" + shop.Orders.Count
                 + "|" + string.Join(",", shop.Queue.Select(c => c.Id))
                 + (S.IsSpecialBusiness(S.CurrentShop) ? "|" + SpecialCounterStructure() : "");
@@ -375,6 +376,11 @@ namespace PCShopSell.Game.UI
                 : customer.GoodsId != null ? "杂货" : "配件";
             string display = customer.FromDisplay ? GameText.Format("展示台 +{0}%", ShopSimulation.DisplayPremiumPercent) + " · " : "";
             string item = GameText.Format("{0}（{1}）", GameText.Translate(customer.ItemName), GameText.Translate(productType));
+            if (!string.IsNullOrEmpty(customer.ReferredBy))
+                display = customer.ReferrerName + (customer.FriendReturn ? "的朋友回访 · " : "介绍的朋友 · ") + display;
+            if (customer.StreetQuoteCents > 0) display = "限量促销 · " + display;
+            else if (customer.StreetCompanion) display = "同行顾客 · " + display;
+            if (customer.Neighborhood) display = (S.NeighborVisited ? "街坊回访" : "街坊进店") + " · " + display;
             Money discount = S.MembershipCheckoutDiscount(S.CurrentShop, customer);
             string payment = discount.IsPositive ? GameText.Format("积分抵 {0} · 实收 {1}", discount, customer.Spend - discount)
                 : GameText.Amount(customer.Spend);
@@ -529,15 +535,33 @@ namespace PCShopSell.Game.UI
             BuildCounterTotals(page, ownedShop);
             BuildShopStanding(page, shop, refreshWithCounter: true);
             BuildShopHoursNotice(C, ownedShop);
+            if (S.FriendShopLead(ownedShop) is string upcoming)
+            {
+                var lead = Para(C, upcoming, 16, Ui.Good);
+                long checkedAt = -1;
+                void RefreshFriendVisit()
+                {
+                    if (checkedAt == S.Clock.Now.TotalMinutes) return;
+                    checkedAt = S.Clock.Now.TotalMinutes;
+                    string status = S.FriendShelfStatus(ownedShop, out bool ready);
+                    lead.text = upcoming + "\n" + status;
+                    lead.color = ready ? Ui.Good : Ui.Warn;
+                }
+                RefreshFriendVisit();
+                _counterRefresh.Add(RefreshFriendVisit);
+            }
             var disinfect = S.LifeTasks.FirstOrDefault(t => t.Kind == "disinfect" && t.Place == ownedShop.Place.Id);
             if (disinfect != null)
                 Ui.Size(Ui.Button(C, disinfect.Started ? GameText.Translate("暂停消毒") : GameText.Translate(LifeTaskActionLabel(disinfect)),
                     () => RunTrackedLifeTask(disinfect.Id), 17, Ui.ButtonHot), -1, 38);
             if (S.RoofLeak is { Fixed: false } leak && leak.Shop == ownedShop.Place.Id)
                 Ui.Size(Ui.Button(C, GameText.Translate("漏水维修"), OpenRoofLeak, 17), -1, 38);
+            if (S.CanThankNeighbor && shop.Queue.Count == 0)
+                Ui.Size(Ui.Button(C, $"请林姨吃顿饭   ·   ¥{GameSession.SupperPrice}", OpenNeighborSupper, 17), -1, 40).name = "InviteNeighbor";
             if (specialBusiness) { BuildSpecialCounter(); return; }
             if (S.RetailKind == "models")
                 Ui.Size(Ui.Button(C, GameText.Translate("模型委托 · 改胶与喷漆"), OpenModelCommissions, 16), -1, 36);
+            BuildCounterStockTip();
             BuildIndustryBrief(C);
             if (S.IsPetShop(ownedShop)) BuildPetBoardingCounter(ownedShop);
             if(shop.RetailKind=="clothing" && shop.ClothingMirrorPurchaseIntentBonus>0)
@@ -551,6 +575,16 @@ namespace PCShopSell.Game.UI
             {
                 ShopCustomer cust = c;
                 RectTransform row = Ui.Row(list, 40, 8);
+                if (!string.IsNullOrEmpty(cust.PersonId) && S.CitySamePlace(cust.PersonId))
+                {
+                    string personId = cust.PersonId;
+                    var greet = Ui.Size(Ui.Button(row, S.CityPerson(personId).Name, () =>
+                    {
+                        if (S.CitySamePlace(personId)) OpenPersonDialogue(personId);
+                        else Toast("客人已经离开了");
+                    }, 15), 82, 38);
+                    greet.Tip("打个招呼");
+                }
                 var description = Ui.Size(Ui.Label(row, CounterQueueText(cust), 17), 0, -1, 1);
                 description.verticalOverflow = VerticalWrapMode.Truncate;
                 Ui.Trim(row, "CheckoutRowRule", Ui.FlatCardEdge, 0);
@@ -566,6 +600,7 @@ namespace PCShopSell.Game.UI
             if (orders > 0)
                 Ui.Size(Ui.Button(C, GameText.Format("处理 {0} 个装机订单 →", orders),
                     () => SelectTab(ShopTab.Orders), 17, Ui.ButtonHot), -1, 44);
+            if (S.CanTradeOnStreet(ownedShop)) PromotionCounter(ownedShop);
             var reportRow = Ui.Row(C, 44);
             reportRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
             if (S.HasEventMembership(ownedShop))
@@ -1162,9 +1197,8 @@ namespace PCShopSell.Game.UI
                         rows[key] = row = CreateRow(key, id, product.Name, product.WeightKg, markup => shop.GoodsPriceOf(id, markup),
                             price => shop.GoodsPurchaseEstimateAtPrice(id, price), () => OpenWindow(GameText.Format("调价 · {0}", GameText.Translate(product.Name)), 600, 300, w =>
                             {
-                                Para(w.Content, GameText.Format("{0} · 调整时预览购买意愿，确定后保存售价。", GameText.Translate(product.Name)), 17);
                                 Ui.Size(ShelfSaleTag(w, w.Content, key, shop.GoodsPriceOf(id).Yuan, shop.GoodsPriceRange(id),
-                                    value => shop.GoodsPurchaseEstimateAtPrice(id, value), value => { S.ConfirmGoodsSalePrice(id, value); RefreshAll(draftMarkup); }), -1, 100);
+                                    value => shop.GoodsPurchaseEstimateAtPrice(id, value), value => { S.ConfirmGoodsSalePrice(id, value); RefreshAll(draftMarkup); }, retailItem: id), -1, 100);
                             }), () => shop.HasGoodsMarkup(id), () => shop.SetGoodsMarkup(id, null));
                     }
                     Show(key, row, item.Value);
@@ -1179,9 +1213,8 @@ namespace PCShopSell.Game.UI
                             markup => shop.PriceOf(part, markup), price => shop.PartPurchaseIntentAtPrice(part, price.Yuan),
                             () => OpenWindow(GameText.Format("调价 · {0}", GameText.Translate(part.Name)), 600, 300, w =>
                             {
-                                Para(w.Content, GameText.Translate(part.Name), 17);
                                 Ui.Size(ShelfSaleTag(w, w.Content, key, shop.PriceOf(part).Yuan, shop.PartPriceRange(part),
-                                    value => shop.PartPurchaseIntentAtPrice(part, value), value => { S.ConfirmPartSalePrice(part, value); RefreshAll(draftMarkup); }), -1, 100);
+                                    value => shop.PartPurchaseIntentAtPrice(part, value), value => { S.ConfirmPartSalePrice(part, value); RefreshAll(draftMarkup); }, retailItem: part.Id), -1, 100);
                             }), () => shop.HasPartMarkup(part), () => shop.SetPartMarkup(part, null));
                     }
                     Show(key, row, item.Count);
@@ -1223,7 +1256,7 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(C,GameText.Translate("企业订单"),()=>OpenBusinessSection(2),17),-1,44).name="ShopEnterpriseOrders";
             ShopSimulation shop = S.PlayerShop;
             if (shop.IsGoodsShop) { Line(C, GameText.Translate("这家店经营零售商品，不接电脑装机订单。"), 18, Ui.Dim); return; }
-            if (!shop.BuildOrdersUnlocked) Line(C, GameText.Translate("开局前 14 天不接顾客装机订单，第 15 天开始开放。"), 17, Ui.Accent);
+            if (!shop.BuildOrdersUnlocked) Line(C, GameText.Format("第 {0} 天起才有散客装机单。熟人介绍的订单可以提前接。", shop.Settings.BuildOrdersStartDay + 1), 17, Ui.Accent);
             Line(C, GameText.Format("散客 {0}/{1} 单 · 待交付 {2}/{3} 台",shop.CustomerBuildOrders,ShopSimulation.CustomerBuildOrderLimit,shop.Orders.Count,ShopSimulation.BuildOrderLimit), 17, Ui.Accent);
             Line(C, GameText.Format("散客订单 {0} 天内交付。接单后自动预留配件，缺件到货即补。",shop.Settings.BuildOrderDueDays), 15, Ui.Dim);
             _buildOrdersSignature = BuildOrdersSignature();
@@ -1327,6 +1360,10 @@ namespace PCShopSell.Game.UI
                 AddScheduleButton(empty);
             }
             else AddScheduleButton(heading);
+
+            if (S.CanTradeOnStreet(shop) && roster.Any(e => e.Role is EmployeeRole.Salesperson or EmployeeRole.Buyer))
+                Ui.Size(Ui.Button(C, S.PitchFor(shop)?.Delegate == true ? "促销与进货  ·  正在委托" : "交给店员促销、淘货",
+                    () => OpenPromotionStaff(shop, null), 17, Ui.ButtonSecondary), -1, 38);
 
             if (roster.Any(assignment => assignment.Shop == shop && assignment.Role == EmployeeRole.Salesperson))
             {

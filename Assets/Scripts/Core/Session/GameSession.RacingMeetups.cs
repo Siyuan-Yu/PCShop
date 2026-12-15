@@ -365,6 +365,13 @@ namespace PCShopSell.Core.Session
                 if (id == race.Track.Npc && !IsMet(id)) Meet(id, 0);
                 AddRelation(id, invited ? 3 : race.Position <= 3 ? 2 : 1);
                 int after = Relation(id);
+                if (invited || id == race.Track.Npc)
+                {
+                    int index = Array.FindIndex(race.Opponents.ToArray(), opponent => opponent.PersonId == id);
+                    double margin = race.RivalResultSeconds(index) - (race.Elapsed + race.Penalty);
+                    string result = Math.Abs(margin) < .01 ? "几乎同时冲线" : (margin > 0 ? "你领先" : "你落后") + $"{Math.Abs(margin):0.00} 秒";
+                    ShareOuting(id, "race", race.Track.Name + " · " + result, $"上回在{race.Track.Name}，{result}。有空再去跑两圈？");
+                }
                 if (after == before) continue;
                 RememberSocial(id, "在" + race.Track.Name + "同场完赛。");
                 changes.Add(new RaceRelationshipChange { PersonId = id, Name = CityPerson(id)?.Name ?? id, Before = before, After = after, Invited = invited });

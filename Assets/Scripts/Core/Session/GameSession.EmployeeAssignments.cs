@@ -43,7 +43,9 @@ namespace PCShopSell.Core.Session
         public double ShopSalesBonus(OwnedShop shop)=>Math.Min(ShopSimulation.MaxSalesPurchaseIntentBonus,ShopStaff(shop,EmployeeRole.Salesperson)
             .Where(e=>CityEmployeeAvailable(e,shop)).Sum(EmployeeSalesBonus));
 
-        public Employee RecruitEmployee(int index,string destination=null)
+        public Employee RecruitEmployee(int index,string destination=null) => RecruitCandidate(index, destination, true);
+
+        private Employee RecruitCandidate(int index, string destination, bool unassigned)
         {
             if (IsGameOver || !AtRecruitmentInterview || index < 0 || index >= _candidates.Count) return null;
             var hiringShop=ShopAt(destination)??_focus;
@@ -56,7 +58,7 @@ namespace PCShopSell.Core.Session
             _employeeHireShops[person.Id]=hiringShop.Place.Id;
             EverHired = true;
             AudioCue?.Invoke(SessionAudioCue.Hire);
-            Say($"聘用了{person.Name}，日薪 {person.DailyWage}。请选择工作岗位和门店；待安排期间也按日发薪。");
+            if (unassigned) Say($"聘用了{person.Name}，日薪 {person.DailyWage}。请安排岗位，待安排期间也按日发薪。");
             return person;
         }
 

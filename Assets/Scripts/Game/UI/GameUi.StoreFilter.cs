@@ -153,6 +153,7 @@ namespace PCShopSell.Game.UI
         private StoreFilterSpec PartsFilterSpec() => new StoreFilterSpec
         {
             RequirePrimary = true,
+            Default = S.OpeningPartFilter ?? AllStoreOffers,
             Options = PartCatalog.Categories.Select(PartCatalog.CategoryName),
             Includes = (offer, tab) => offer.Group == tab,
             Order = (_, offers) => offers.OrderBy(offer => offer.Price.Cents),

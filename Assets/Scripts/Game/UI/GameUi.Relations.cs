@@ -91,12 +91,13 @@ namespace PCShopSell.Game.UI
             var detail = Ui.Rect(body, "Details").Anchor(0, 0, 1, 1, 326, 0, 0, 0);
             var header = SocialHeader(roster, "联系人").Anchor(0, 1, 1, 1, 0, -44, 0, 0);
             Ui.Label(header, GameText.Format("{0} 人", contacts.Length), 17, TextAnchor.MiddleRight, Ui.Dim).rectTransform.Fill(12);
-            var search = Ui.TextInput(roster, _contactSearch, GameText.Translate("搜索姓名或身份"), null);
+            var topics = contacts.ToDictionary(c => c.Id, c => S.MarketTalkTopic(c.Id));
+            var search = Ui.TextInput(roster, _contactSearch, GameText.Translate("搜索姓名、身份或行情"), null);
             search.GetComponent<RectTransform>().Anchor(0, 1, 1, 1, 10, -93, 10, 53);
             var list = SocialScroll(roster, 145, 74);
             var group = Ui.Choice(roster, ContactGroups.Select(GameText.Translate).ToArray(), _contactGroup, n => { _contactGroup = n; Refresh(); });
             group.GetComponent<RectTransform>().Anchor(0, 1, .48f, 1, 10, -139, 3, 100);
-            var sort = Ui.Choice(roster, new[]{GameText.Translate("交情降序"),GameText.Translate("按姓名")}, _contactSort, n => { _contactSort = n; Refresh(); });
+            var sort = Ui.Choice(roster, new[]{GameText.Translate("最近联系"),GameText.Translate("现在有空"),GameText.Translate("交情降序"),GameText.Translate("按姓名")}, _contactSort, n => { _contactSort = n; Refresh(); });
             sort.GetComponent<RectTransform>().Anchor(.48f, 1, 1, 1, 3, -139, 10, 100);
 
             var driver = Ui.Rect(roster, "Driver").Anchor(0,0,1,0,10,8,10,-67);
@@ -111,9 +112,14 @@ namespace PCShopSell.Game.UI
             void Refresh()
             {
                 var matches = contacts.Where(c => (_contactGroup == 0 || (int)c.Group + 1 == _contactGroup)
-                    && (Contains(c.Name) || Contains(c.Role)));
-                var shown = (_contactSort == 0 ? matches.OrderByDescending(c => c.Level).ThenBy(c => c.Name)
-                    : matches.OrderBy(c => c.Name)).ToArray();
+                    && (Contains(c.Name) || Contains(c.Role) || topics[c.Id] is string topic && Contains(topic)));
+                var shown = (_contactSort switch
+                {
+                    0 => matches.OrderByDescending(c => S.NewFriendMessage(c.Id)).ThenByDescending(c => S.LastFriendContact(c.Id)).ThenByDescending(c => c.Level),
+                    1 => matches.OrderBy(c => S.FriendBusy(c.Id) != null).ThenByDescending(c => S.LastFriendContact(c.Id)),
+                    2 => matches.OrderByDescending(c => c.Level).ThenBy(c => c.Name),
+                    _ => matches.OrderBy(c => c.Name)
+                }).ToArray();
                 var person = shown.FirstOrDefault(c => c.Id == _contactSel) ?? shown.FirstOrDefault();
                 Ui.Clear(list);
                 Ui.Clear(detail);
@@ -133,7 +139,9 @@ namespace PCShopSell.Game.UI
                     b.onClick.AddListener(() => { _contactSel = entry.Id; Refresh(); });
                     SocialFace(Ui.Rect(rt,"Face").Anchor(0,.5f,0,.5f,5,-24,-53,-24),entry.Id);
                     Ui.Label(rt, PersonNameWithKolBadge(entry.Id,GameText.Translate(entry.Name)), 19).rectTransform.Anchor(0,.56f,1,1,64,0,45,4);
-                    var role = Ui.Label(rt, ProfileRoleText(entry.Role), 16, color:Ui.Dim);
+                    bool newMessage = S.NewFriendMessage(entry.Id);
+                    var role = Ui.Label(rt, newMessage ? "有新消息 · 想约你" : S.FriendWhere(entry.Id) ?? ProfileRoleText(entry.Role),
+                        16, color: newMessage ? Ui.Good : Ui.Dim);
                     role.rectTransform.Anchor(0,0,1,.56f,64,5,43,0);
                     role.resizeTextForBestFit = true;
                     role.resizeTextMinSize = 14;
@@ -172,23 +180,39 @@ namespace PCShopSell.Game.UI
             var info=Ui.Rect(hero,"Profile").Anchor(0,0,.67f,1,179,10,7,10);
             var name=Ui.Label(info,PersonNameWithKolBadge(person.Id,GameText.Translate(person.Name)),32);name.fontStyle=FontStyle.Bold;
             name.rectTransform.Anchor(0,1,1,1,0,-49,0,0);
-            Ui.Label(info,ProfileRoleText(person.Role),19,color:Ui.Dim).rectTransform.Anchor(0,1,1,1,0,-87,0,48);
+            string field = S.MarketTalkTopic(person.Id);
+            string work = ProfileRoleText(person.Role);
+            if (field != null) work += " · " + (S.WillDiscussPrices(person.Id) ? "愿意聊" : "熟悉") + field;
+            var job = Ui.Label(info, work, 18, color: Ui.Dim);
+            job.rectTransform.Anchor(0,1,1,1,0,-87,0,48);
+            FitText(job, 14, 18);
+            job.Tip($"交流物价时，交情达到 {NpcTalk.InsiderRelation} 或对方微醺，就能问到具体消息。");
             var npc=Npcs.All.FirstOrDefault(n=>n.Id==person.Id);
-            string intro=npc?.Intro ?? S.LearnedPersonStories(person.Id).FirstOrDefault() ?? person.Where;
+            string via = S.IntroducedBy(person.Id);
+            string intro = S.FriendInvitation(person.Id) ?? S.FriendChapterHint(person.Id) ?? S.SharedMemory(person.Id) ??
+                (!string.IsNullOrEmpty(via) && S.CityPerson(via)?.Name is string sourceName ? sourceName + "介绍你们认识了。" : null) ??
+                npc?.Intro ?? S.LearnedPersonStories(person.Id).FirstOrDefault() ?? person.Where;
+            string whereabouts = S.FriendWhere(person.Id);
+            if (whereabouts != null) intro = whereabouts + (S.FriendBusy(person.Id) == null ? " · 有空" : "") + "\n" + intro;
+            S.ReadFriendMessage(person.Id);
             var bio=Ui.Label(info,GameText.Dialogue(intro) ?? "",18);bio.verticalOverflow=VerticalWrapMode.Truncate;
             bio.rectTransform.Anchor(0,0,1,1,0,51,0,89);
+            FitText(bio, 15, 18);
             var actions=Ui.Row(info,43,6).Anchor(0,0,1,0,0,0,0,-43);
-            Ui.Size(SocialAction(actions,"发消息",UiIcon.Phone,()=>OpenPersonDialogue(person.Id,parent:w,remote:true),true),0,43,1);
-            var blocker=S.CityInviteBlocker(person.Id);
-            Ui.Size(SocialAction(actions,"发起邀约",UiIcon.Calendar,()=>OpenInvitePanel(person.Id),enabled:blocker==null),0,43,1)
+            Ui.Size(Ui.Button(actions,"发消息",()=>OpenPersonDialogue(person.Id,parent:w,remote:true),16),0,43,1);
+            Ui.Size(Ui.Button(actions,"找对方",()=>ApproachProfilePerson(person.Id),16,Ui.ButtonBg,S.CityPersonState(person.Id)!=null),0,43,1);
+            var blocker=InvitePanelBlocker(person.Id);
+            Ui.Size(Ui.Button(actions,"邀约",()=>OpenInvitePanel(person.Id),16,Ui.ButtonHot,blocker==null),0,43,1)
                 .Tip(GameText.Translate(blocker ?? "发起邀约"));
-            Ui.Size(SocialAction(actions,"人物资料",UiIcon.Profile,()=>OpenCityPersonProfile(person.Id)),0,43,1);
+            Ui.Size(Ui.Button(actions,"资料",()=>OpenCityPersonProfile(person.Id),16),0,43,1);
             var stats=Ui.Rect(hero,"Friendship").Anchor(.67f,0,1,1,10,10,12,10);
             Ui.VList(stats,5,6);
             Line(stats,GameText.Translate("与我的交情"),20);
             Line(stats,$"<b>{person.Level}</b> / 100　{GameText.Translate(Npcs.LevelName(person.Level))}",25,Ui.Accent);
             Ui.Bar(stats,person.Level/100f,Ui.ButtonHot,180,10);
             ShowContactPerk(stats,person);
+            if (!string.IsNullOrEmpty(S.SharedMemory(person.Id)) && field == "硬件批发")
+                Line(stats, "市场尾货可多验一盒", 15, Ui.Good);
             var ties=SocialCard(root,"Ties").Anchor(0,0,.52f,1,0,0,6,256);
             SocialHeader(ties,"熟人介绍").Anchor(0,1,1,1,0,-44,0,0);
             var known=contacts.ToDictionary(c=>c.Id);
@@ -197,11 +221,17 @@ namespace PCShopSell.Game.UI
             foreach(var link in S.PersonCircle(person.Id, GameText.Render))
                 if(heard.Contains(link.PersonId) && known.ContainsKey(link.PersonId)) links[link.PersonId]=link.Relationship;
             var related = SocialScroll(ties, 46);
-            if (links.Count == 0)
+            if (S.FriendToIntroduce(person.Id) is PersonCircleLink next)
+            {
+                var introRow = Ui.Row(related, 44, 6);
+                Ui.Size(Ui.Label(introRow, next.Relationship, 15, color:Ui.Dim),0,42,1);
+                Ui.Size(Ui.Button(introRow, "认识" + next.Name, () => OpenIntroducedFriend(person.Id, next, w), 16, Ui.ButtonHot),124,42);
+            }
+            else if (links.Count == 0)
             {
                 Para(related, GameText.Translate("暂无已认识的共同熟人。"), 17, Ui.Dim);
             }
-            else
+            if (links.Count != 0)
             {
                 const float rowPitch = 70;
                 float treeHeight = Mathf.Max(150, links.Count * rowPitch);
@@ -240,6 +270,10 @@ namespace PCShopSell.Game.UI
             Ui.Button(header,GameText.Translate("查看全部"),()=>OpenSocialMemories(person),17,interactable:memories.Length>0)
                 .GetComponent<RectTransform>().Anchor(1,.5f,1,.5f,-121,-18,7,-18);
             var timeline=SocialScroll(history,50);
+            if (S.FriendChapterMemory(person.Id) is string story && !memories.Take(3).Any(m => story.EndsWith(m.Text) || story == m.Text))
+                Para(timeline, story, 16, Ui.Accent);
+            if (S.FriendVisit(person.Id) is string referral && !memories.Take(3).Any(m => m.Text == referral))
+                Para(timeline, referral, 16, Ui.Good);
             foreach(var memory in memories.Take(3))
             {
                 Line(timeline,SocialMemoryTime(memory.Minute),16,Ui.Accent);

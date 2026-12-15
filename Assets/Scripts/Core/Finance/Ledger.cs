@@ -158,6 +158,8 @@ namespace PCShopSell.Core.Finance
             entry = default; return false;
         }
         public bool HasSource(string sourceEventId) => sourceEventId != null && _sources.ContainsKey(sourceEventId);
+        public Money? AmountForSource(string sourceEventId) =>
+            sourceEventId != null && _sources.TryGetValue(sourceEventId, out var entry) ? entry.Amount : (Money?)null;
         /// <summary>资产在经营库存与个人用品之间转用；只记录数量与可信成本，不制造现金收支。</summary>
         public LedgerEntry RecordNonCash(GameDate date, string category, string memo, LedgerAttribution attribution)
         {

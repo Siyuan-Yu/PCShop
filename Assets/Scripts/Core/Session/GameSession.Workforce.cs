@@ -342,13 +342,16 @@ namespace PCShopSell.Core.Session
             if (row == null || row.Role != EmployeeRole.Buyer) { q.Error = "请选择进货员"; return q; }
             q.Buyer = row.Person;
             plan = plan ?? row.Person.PurchasePlan;
+            bool threshold = plan?.InventoryThreshold == true;
             if (!resolved) plan = EffectiveEmployeePurchasePlan(row, plan, planningOnly, catalog);
             string blocker = planningOnly?null:IsGameOver ? "游戏已结束"
                 : _employeeTrips.Any(t => t.EmployeeId == id) ? "上一趟员工或货物还没回来"
                 : !row.Person.OnDuty(Clock.Now) ? "还没到该员工的上班时间"
                 : !CityEmployeeAvailable(row.Person, row.Shop) ? "员工尚未实际到岗，或正在赴约/参加其他活动"
                 : null;
-            if (plan == null || (plan.Items?.Length ?? 0) == 0) q.Error = plan?.InventoryThreshold == true ? "补货缺口已覆盖，无需再采购" : row.Person.PurchasePlan.Items.Any(i=>i.BuyMaximum)?"该采购日暂无可用的店家份额或实货":"先在采购清单里添加商品";
+            if (plan == null || (plan.Items?.Length ?? 0) == 0) q.Error = threshold
+                ? HasEmployeeRestockTarget(row.Shop, id) ? "这趟暂无可采购的缺货商品。" : "还没有分给这位进货员的补货商品。"
+                : row.Person.PurchasePlan.Items.Any(i=>i.BuyMaximum)?"该采购日暂无可用的店家份额或实货":"先在采购清单里添加商品";
             else if (!IsPurchaseTransport(plan.Transport)) q.Error = "请选择有效运输方式";
             if (q.Error != null) return q;
             q.Transport = plan.Transport;
@@ -587,19 +590,35 @@ namespace PCShopSell.Core.Session
             if(!UsesPurchaseCourier(q.Transport)&&transportMotor==null)return Fail("当前没有可供员工使用的空闲车辆。");
             // 统一预付并锁定本趟报价与货源额度，途中不重复扣款。
             if (ShopAvailableCash(row.Shop)<q.Total) return false;
+            var checkedSavings = Money.Zero;
+            int checkedLine = -1, checkedCount = 0;
             for (int i = 0; i < q.Lines.Count; i++)
             {
                 var line = q.Lines[i];
                 var unitPrice = EmployeePurchasePrice(row.Person, line.offer);
-                if (!Ledger.TryDebit(Clock.Today, "进货", unitPrice * line.item.Count, row.Person.Name + "代采预付款",
-                    LedgerAttribution.ForShop(row.Shop.Place.Id, orderId + ":goods:" + i, "采购").Product(line.item.PartId, line.item.Count, unitPrice.Cents)))
+                var saving = CheckedLotSaving(row.Shop, line.item, unitPrice);
+                if (saving.IsPositive)
+                {
+                    checkedLine = i;
+                    checkedCount = MarketBatch().Good;
+                    checkedSavings = saving;
+                    q.Goods -= saving;
+                }
+                Money actual = unitPrice * line.item.Count - saving;
+                if (!Ledger.TryDebit(Clock.Today, "进货", actual, row.Person.Name + (saving.IsPositive ? "代采 · 含验货尾单" : "代采预付款"),
+                    LedgerAttribution.ForShop(row.Shop.Place.Id, orderId + ":goods:" + i, "采购").Product(line.item.PartId, line.item.Count, actual.Cents / line.item.Count)))
                     throw new InvalidOperationException("采购总额预检通过后扣款失败，未继续发货。");
             }
             if (q.Travel.IsPositive) Ledger.ForceDebit(Clock.Today, "交通", q.Travel, row.Person.Name + "进货往返打车", LedgerAttribution.ForShop(row.Shop.Place.Id, orderId + ":travel", "物流"));
             if (q.Freight.IsPositive) Ledger.ForceDebit(Clock.Today, "运费", q.Freight, row.Person.Name + "采购叫货车", LedgerAttribution.ForShop(row.Shop.Place.Id, orderId + ":freight", "物流"));
             Money change = Money.Zero;
-            foreach (var line in q.Lines.Where(x => x.offer.Kind == PurchaseGoodsKind.Part))
-                RecordStallPurchase(line.offer.Source, PartCatalog.Get(line.offer.Id), line.item.Count);
+            for (int i = 0; i < q.Lines.Count; i++)
+            {
+                var line = q.Lines[i];
+                int regular = line.item.Count - (i == checkedLine ? checkedCount : 0);
+                if (regular > 0 && line.offer.Kind == PurchaseGoodsKind.Part)
+                    RecordStallPurchase(line.offer.Source, PartCatalog.Get(line.offer.Id), regular);
+            }
             foreach (var line in q.Lines.Where(x => x.offer.Kind == PurchaseGoodsKind.Gift))
                 RecordCitySupplierPurchase(line.offer.Source.Id, line.offer.Id, line.item.Count);
             foreach(var line in q.Lines.Where(x=>x.offer.Kind!=PurchaseGoodsKind.Part&&x.offer.Kind!=PurchaseGoodsKind.Gift))RecordOtherSupply(line.offer,line.item.Count);
@@ -613,8 +632,10 @@ namespace PCShopSell.Core.Session
                 SkippedNote = string.Join("\n", new[] { previousSkipped }.Concat(q.Skipped).Where(note => !string.IsNullOrEmpty(note))),
                 RemainingItems = q.RemainingItems.Count == 0 ? null : q.RemainingItems.ToArray(),
                 CostsRecorded=true,GoodsCents=q.Goods.Cents,TravelCents=q.Travel.Cents,FreightCents=q.Freight.Cents,
-                ReceiptLines=q.Lines.Select(x=>new EmployeePurchaseReceiptLine {SourceId=x.offer.Source.Id,SourceName=x.offer.SupplierName,
-                    ProductName=x.offer.Name,Count=x.item.Count,UnitCents=EmployeePurchasePrice(row.Person, x.offer).Cents}).ToArray(),
+                ReceiptLines=q.Lines.Select((x,i)=>new EmployeePurchaseReceiptLine {SourceId=x.offer.Source.Id,
+                    SourceName=x.offer.SupplierName + (i==checkedLine ? " · 含尾货" : ""),
+                    ProductName=x.offer.Name,Count=x.item.Count,UnitCents=(EmployeePurchasePrice(row.Person, x.offer).Cents * x.item.Count
+                        - (i==checkedLine ? checkedSavings.Cents : 0)) / x.item.Count}).ToArray(),
                 DepartAt=now,BoughtAt = now + q.BuyMinutes, ReturnAt = now + q.ReturnMinutes, DeliveryAt = now + q.DeliveryMinutes,
                 TravelLegs = legs,
                 Items = q.Lines.Select(x =>
@@ -635,6 +656,7 @@ namespace PCShopSell.Core.Session
             string transportChange = q.FallbackFrom is VehicleKind original
                 ? $"原定{Vehicles.Get(original).Name}不可用，本趟{PurchaseTransportName(q.Transport)}。"
                 : "";
+            if (checkedSavings.IsPositive) transportChange += $"验了 {checkedCount} 件合格尾货，省下 {checkedSavings}。";
             row.Person.LastPurchaseNote = $"{transportChange}已出发：采购 {q.Lines.Count} 种商品、{q.Kg:0.##} 千克，本趟费用 {q.Total}，货约 {q.DeliveryMinutes} 分钟送到{ShopTitle(row.Shop)}。"
                 + (q.RemainingItems.Count > 0 ? $" 还有 {q.RemainingItems.Sum(item => item.Count)} 件，返店卸货后继续采购。" : "")
                 + (q.Skipped.Count > 0 ? "\n部分未购：" + string.Join("；", q.Skipped) : "");
@@ -683,6 +705,10 @@ namespace PCShopSell.Core.Session
                     if (!string.IsNullOrEmpty(trip.SkippedNote)) note += "\n\n部分未购\n" + trip.SkippedNote;
                     if (person != null) person.LastPurchaseNote = note;
                     if (more) Say($"{trip.EmployeeName}已送到 {trip.Items.Sum(item => item.Count)} 件，剩余货物待采购。");
+                    else if (string.IsNullOrEmpty(trip.SkippedNote)
+                        && (person?.PurchasePlan?.InventoryThreshold == true && dest?.Rented == true && dest.Place.Id == trip.ShopId
+                            || PitchFor(dest)?.Delegate == true && CanTradeOnStreet(dest)))
+                        Say(note);
                     else Show(EmployeePurchaseDeliveryTitle, note);
                 }
                 if (trip.Returned && trip.Delivered)

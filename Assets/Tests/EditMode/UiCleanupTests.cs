@@ -437,20 +437,24 @@ namespace PCShopSell.Tests
             Assert.False(rig.Components<Transform>().Any(t => t.name == "WalkingCompanion"));
 
             Text Reply() => rig.Components<Text>().Single(t => t.name == "DialogueReplyText");
-            rig.ClickCaption("聊生活");
+            rig.ClickCaption("去湖边聊聊");
             string firstLine = Reply().text;
             Assert.IsNotEmpty(firstLine);
             Assert.False(rig.Components<Button>().Any(b => b.name == "DialogueEnd"));
-            var question = rig.Components<Button>().Single(b => b.GetComponentInChildren<Text>()?.text == "最近有哪件事让你开心？");
+            var question = rig.Button("SuggestNextOuting");
+            var cash = rig.S.Ledger.Balance;
+            string idea = question.GetComponentInChildren<Text>().text;
             Canvas.ForceUpdateCanvases();
             Assert.Greater(((RectTransform)question.transform).rect.width, 140f);
             Assert.False(question.GetComponentInChildren<Text>().resizeTextForBestFit);
             question.onClick.Invoke();
+            Assert.AreEqual(cash, rig.S.Ledger.Balance);
+            Assert.False(rig.S.SuggestNextOuting(walk, personId, "bar"));
             Assert.AreNotEqual(firstLine, Reply().text);
             Assert.AreEqual("回到步道", rig.Button("DialogueEnd").GetComponentInChildren<Text>().text);
             rig.ClickCaption("回到步道");
             Assert.False(rig.Components<Text>().Any(t => t.name == "DialogueReplyText"));
-            rig.ClickCaption("分享经历");
+            rig.ClickCaption("坐下听故事");
             StringAssert.Contains(rig.S.CityPerson(personId).Stories[0], Reply().text);
             Assert.False(rig.Components<Button>().Any(b => b.name == "DialogueEnd"));
             rig.ClickCaption("后来呢？");
@@ -459,6 +463,7 @@ namespace PCShopSell.Tests
             Assert.AreEqual(before, rig.S.Clock.Now.TotalMinutes);
             var cg = (Window)typeof(GameUi).GetField("_venueActivityCgWindow", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(rig.Ui);
             rig.Call("CompleteVenueActivityCg", cg, walk);
+            StringAssert.Contains(idea, rig.S.SharedMemory(personId));
             Assert.IsTrue(cg.Closed);
             Assert.AreEqual(1, rig.Components<Transform>().Count(t => t.name == "Window_相处结算"));
             StringAssert.Contains("关系变化", rig.Text);

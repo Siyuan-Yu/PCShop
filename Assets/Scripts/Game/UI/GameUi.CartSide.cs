@@ -211,6 +211,63 @@ namespace PCShopSell.Game.UI
             }, 15, Ui.ButtonSecondary), 58, 34);
         }
 
+        // Suggestions only fill an empty cart. The player can adjust quantities and freight before paying.
+        private void OpeningCartSuggestions(Window w, RectTransform side)
+        {
+            if (S.AtMall && (!S.QuestCompleted("mall")
+                || S.MyShopCount == 2 && S.CurrentShop == S.MyShops[1] && S.EarlyBranchGuide(null)?.Target == QuestTarget.Mall))
+            {
+                var missing = S.MissingOpeningFurniture();
+                if (missing.Length == 0) return;
+                var items = missing.Select(FurnitureCatalog.Get).ToArray();
+                if (items.Any(item => item == null || item.Starter || item.Honor)) return;
+                Line(side, "开店还缺这几样", 20, Ui.Accent);
+                foreach (var item in items)
+                {
+                    var row = Ui.Row(side, 56, 8);
+                    ItemPortrait(row, "furn:" + item.Id, 50);
+                    Ui.Size(Ui.Label(row, item.Name + "    " + item.Price, 18), -1, 54, 1);
+                }
+                var total = Money.FromCents(items.Sum(i => i.Price.Cents));
+                Ui.Size(Ui.Button(side, "把缺的加入购物车   ·   " + total, () =>
+                {
+                    if (S.Cart.Count != 0) return;
+                    foreach (var id in missing) S.CartAddFurniture(id, S.RetailKind);
+                    w.RequestQuantityRebuild(false);
+                }, 18, Ui.ButtonHot), -1, 52).name = "PrepareFixtures";
+                Para(side, "数量和配送可以再改，结账时才扣款。", 16, Ui.Dim);
+                return;
+            }
+
+            if (S.CurrentPlace?.Kind != PCShopSell.Core.World.PlaceKind.Wholesaler || !S.IsWholesalerOpen ||
+                S.OpeningPartFilter is not string category) return;
+            var market = S.PurchaseDestination(S.CurrentPlace);
+            var part = PartCatalog.All.Where(p => PartCatalog.CategoryName(p.Category) == category
+                    && S.StallSells(market, p) && S.StallRemaining(market, p) > 0)
+                .OrderBy(p => S.StallPrice(market, p).Cents).FirstOrDefault();
+            if (part == null) return;
+            Money cost = S.StallPrice(market, part), price = S.PlayerShop.PriceOf(part);
+            Line(side, "第一批" + category + "，进多少？", 21, Ui.Accent);
+            var itemRow = Ui.Row(side, 86, 10);
+            ItemPortrait(itemRow, GameSession.StallCartKey(part), 78);
+            Ui.Size(Ui.Label(itemRow, part.Name + "\n进价 " + cost + "  /  店内标价 " + price, 18), -1, 84, 1);
+            Line(side, "每卖一件，差价 " + (price - cost) + "（未计运费）", 16, Ui.Good);
+            int left = S.StallRemaining(market, part);
+            Batch(1, "试试水", "少占用现金，卖完再补。");
+            if (left > 1) Batch(Math.Min(4, left), "多备几件", "多留几件给后来的顾客，没卖完会压货。");
+            Para(side, "也可以从左侧自由挑型号。加入后还能调整数量和配送。", 16, Ui.Dim);
+
+            void Batch(int count, string title, string hint)
+            {
+                Ui.Size(Ui.Button(side, $"{title}    ×{count}    ·    {cost * count}", () =>
+                {
+                    if (S.Cart.Count == 0 && S.CartAddStall(market, part, count))
+                        w.RequestQuantityRebuild(false);
+                }, 19, Ui.ButtonBg), -1, 50).name = "PrepareBatch_" + count;
+                Line(side, hint, 16, Ui.Dim);
+            }
+        }
+
         private void CartSidebar(Window w, RectTransform side, bool defaultToShop)
         {
             var head = Ui.Row(side, 34, 8);
@@ -224,6 +281,7 @@ namespace PCShopSell.Game.UI
             var quote = S.QuoteCart(defaultToShop);
             if (kinds == 0)
             {
+                if (S.StreetOpening && S.HasShop) OpeningCartSuggestions(w, side);
                 Ui.Rect(side, "CartEmptySpace").gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
             }
             else
@@ -251,7 +309,7 @@ namespace PCShopSell.Game.UI
                 {
                     double bagKg = S.CartBagKg, free = S.FreeKg;
                     bool over = bagKg > free + 1e-9;
-                    var bag = CartGroup(side, "CartBag", "装进背包", $"{bagKg:0.##} / {free:0.##} 千克", Ui.FlatCardEdge,
+                    var bag = CartGroup(side, "CartBag", S.Cart.Any(l => l.InBag > 0 && l.Key.StartsWith("part:")) ? "随身 · 到店需入库" : "装进背包", $"{bagKg:0.##} / {free:0.##} 千克", Ui.FlatCardEdge,
                         free <= 0 ? (bagKg > 0 ? 1 : 0) : (float)(bagKg / free), over, out var bagList);
                     int cars = quote.cars;
                     var truck = CartGroup(side, "CartTruck", "叫车送",

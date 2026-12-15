@@ -695,6 +695,9 @@ namespace PCShopSell.Game.UI
             string greeting = S.HasGreeted(personId)
                 ? npc?.Intro ?? staff?.LineFor(S.Clock.Today.TotalDays) ?? "找我有事？"
                 : name + "抬起头。";
+            if (firstReply == null && S.FriendOpener(personId) is string opener)
+                greeting = opener;
+            if (remote) S.ReadFriendMessage(personId);
             bool creatorChoice = initialPage == 3;
             bool discussingPeople = false;
             bool confirmingBreakup = false;
@@ -797,11 +800,17 @@ namespace PCShopSell.Game.UI
                 options.Add(new TalkOpt { Label = "聊一聊", Hot = true, Blocker = canTalk ? null : "对方已离开",
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
+                if (definition != null && canTalk)
+                {
+                    if (S.FriendToIntroduce(personId) is PersonCircleLink link)
+                        options.Add(new TalkOpt { Label = "认识" + link.Name, Detail = link.Relationship,
+                            Act = () => OpenIntroducedFriend(personId, link, ctx.W) });
+                }
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
                 string topic = S.MarketTalkTopic(personId, place);
                 options.Add(new TalkOpt { Label = "交流物价",
                     Blocker = canTalk ? S.MarketTalkBlocker(personId, remote) : "对方已离开",
-                    Detail = topic == null ? GameText.Translate("街头传闻") : GameText.Format("熟悉：{0}", GameText.Translate(topic)),
+                    Detail = GameText.Translate(topic ?? "街头传闻") + (S.WillDiscussPrices(personId) ? " · 愿意细聊" : " · 只聊大概"),
                     Act = () => Reply(S.ExchangeMarketTalk(personId, remote, place, text => Ui.Emphasize(text))) });
                 options.Add(new TalkOpt { Label = "谈论别人", Blocker = S.AskAboutOthersBlocker(personId,remote:remote), Act = () =>
                 {
@@ -812,7 +821,7 @@ namespace PCShopSell.Game.UI
                 options.Add(new TalkOpt { Label = "送礼", Blocker = !near ? "需要当面送礼" : S.PersonGiftBlocker(personId), Act = () => OpenPersonGiftGrid(personId, name, ctx) });
                 if (definition != null)
                     options.Add(new TalkOpt { Id = DialogueInviteActivity, Label = "邀请活动", Invitation = true,
-                        Blocker = canTalk ? S.CityInviteBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId) });
+                        Blocker = canTalk ? InvitePanelBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId) });
                 if (S.IsPlayerPartner(personId))
                 {
                     options.Add(new TalkOpt { Label = "聊聊心事", Blocker = canTalk ? null : "对方已离开", Act = () => Reply(S.PartnerConversation(personId)) });
@@ -833,8 +842,8 @@ namespace PCShopSell.Game.UI
                             if (S.IsPlayerPartner(personId)) ReplyReaction(answer);
                             else Reply(answer);
                         } });
-                if (npc != null && place != null)
-                    options.AddRange(NpcDialogueActions(npc, place, parent, ctx).Where(o => o.Id == DialogueBargain || o.Label.StartsWith("聊聊行情") || o.Label.StartsWith("交心打听")));
+                if (!remote && npc != null && place?.Kind == PlaceKind.Wholesaler)
+                    options.Add(BargainAction(npc, place, parent, ctx));
                 var creator = S.Creator(personId);
                 if (creator != null && S.CreatorStory(creator) != null)
                     options.Add(new TalkOpt { Label = "聊聊最近的心事", Blocker = remote ? "需要当面交谈" : near ? null : "对方已离开", Act = () =>
@@ -873,7 +882,14 @@ namespace PCShopSell.Game.UI
                         Finish("还是照相馆。现在是他女儿看店，顺便帮人把老照片扫进手机里。我的那几张，改日也拿过去试试。") });
                 return;
             }
-            reply(session.CasualConversation(personId, remote, GameText.Render));
+            var line = session.CasualConversation(personId, remote, out var followUp, out var chapter, GameText.Render);
+            if (chapter != null)
+            {
+                ShowFriendQuestion(ctx, personId, chapter, remote, reply);
+                return;
+            }
+            string extra = followUp?.Invoke();
+            reply(string.IsNullOrEmpty(extra) ? line : GameText.Dialogue(line) + "\n\n" + GameText.Dialogue(extra));
         }
 
         private void OpenPersonGiftGrid(string personId, string name, TalkCtx ctx)
@@ -972,93 +988,25 @@ namespace PCShopSell.Game.UI
         {
             if(n!=null)OpenPersonDialogue(n.Id,stall,parent,firstReply);
         }
-        private List<TalkOpt> NpcDialogueActions(NpcDef n,Place stall,Window parent,TalkCtx ctx)
+
+        private TalkOpt BargainAction(NpcDef n, Place stall, Window parent, TalkCtx ctx)
         {
-                var o = new List<TalkOpt>();
-                o.Add(new TalkOpt
+            bool open = S.IsWholesalerOpen;
+            bool tried = S.HasBargainedToday(stall);
+            return new TalkOpt
+            {
+                Id = DialogueBargain,
+                Label = GameText.Format("砍价 · 魅力判定（{0:0.#}）", S.EffectiveCharm),
+                Blocker = !open ? "没开门" : tried ? "今天砍过价了" : null,
+                Act = () =>
                 {
-                    Label = "随便闲聊",
-                    Blocker = S.SmallTalkBlocker(n.Id),
-                    Act = () =>
-                    {
-                        string r = S.SmallTalk(n.Id);
-                        if (r != null) ctx.Reply = r;
-                        ctx.W.Rebuild();
-                        parent?.Rebuild();
-                    },
-                });
-                o.Add(new TalkOpt
-                {
-                    Label = "送礼",
-                    Blocker = S.PersonGiftBlocker(n.Id),
-                    Hot = true,
-                    Act = () =>
-                    {
-                        OpenPersonGiftGrid(n.Id, n.Name, ctx);
-                    },
-                });
-                if (n.IsTipster)
-                {
-                    o.Add(new TalkOpt
-                    {
-                        Label = "聊聊行情（递一包烟）",
-                        Blocker = S.TipBlocker(n.Id),
-                        Act = () =>
-                        {
-                            string reply=S.AskForTipReply(n.Id);
-                            if(reply!=null)ctx.Reply=reply;
-                            ctx.W.Rebuild();
-                        },
-                    });
-                }
-                o.Add(new TalkOpt
-                {
-                    Label = "聊聊人生（听他讲讲过去）",
-                    Blocker = S.LifeBlocker(n.Id),
-                    Act = () =>
-                    {
-                        string r = S.LifeTalk(n.Id);
-                        if (r != null) ctx.Reply = r;
-                        ctx.W.Rebuild();
-                    },
-                });
-                if (n.IsTipster)
-                {
-                    o.Add(new TalkOpt
-                    {
-                        Label = "交心打听内幕（一定是真的）",
-                        Blocker = S.InsiderBlocker(n.Id),
-                        Hot = true,
-                        Act = () =>
-                        {
-                            string r = S.AskInsider(n.Id);
-                            if (r != null) ctx.Reply = r;
-                            ctx.W.Rebuild();
-                        },
-                    });
-                }
-                o.Add(new TalkOpt { Id = DialogueInviteActivity, Label = "邀请活动", Invitation = true,
-                    Blocker = S.CityInviteBlocker(n.Id), Act = () => OpenInvitePanel(n.Id) });
-                if (stall != null)
-                {
-                    bool open = S.IsWholesalerOpen;
-                    bool tried = S.HasBargainedToday(stall);
-                    o.Add(new TalkOpt
-                    {
-                        Id = DialogueBargain,
-                        Label = GameText.Format("砍价 · 魅力判定（{0:0.#}）", S.EffectiveCharm),
-                        Blocker = !open ? "没开门" : tried ? "今天砍过价了" : null,
-                        Act = () =>
-                        {
-                            BargainResult r = S.Bargain(stall);
-                            if (r == BargainResult.Success) ctx.Reply = n.Name + "：“行行行，今天给你便宜几个点。”";
-                            else if (r == BargainResult.Failed) ctx.Reply = n.Name + "：“爱买不买。”（今天还涨了 1%）";
-                            ctx.W.Rebuild();
-                            parent?.Rebuild();
-                        },
-                    });
-                }
-                return o;
+                    BargainResult r = S.Bargain(stall);
+                    if (r == BargainResult.Success) ctx.Reply = n.Name + "：“行行行，今天给你便宜几个点。”";
+                    else if (r == BargainResult.Failed) ctx.Reply = n.Name + "：“爱买不买。”（今天还涨了 1%）";
+                    ctx.W.Rebuild();
+                    parent?.Rebuild();
+                },
+            };
         }
     }
 }

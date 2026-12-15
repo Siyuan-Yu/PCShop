@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
+using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using UnityEngine;
@@ -346,7 +347,9 @@ namespace PCShopSell.Game.Runtime
                 foreach (var shelf in _shelves)
                 {
                     var kind = ShelfKinds.Get(shelf.KindId);
-                    if (kind?.IsGoods != true || !kind.GiftIds.Contains(goodsId)) continue;
+                    if (kind == null || (kind.IsParts
+                        ? !PartCatalog.Exists(goodsId) || PartCatalog.Get(goodsId).Category != kind.Category
+                        : !kind.GiftIds.Contains(goodsId))) continue;
                     Vector3 toShelf = Origin + shelf.Pos - OwnerWorld;
                     toShelf.y = 0;
                     if (toShelf.sqrMagnitude > 1.35f * 1.35f) continue;

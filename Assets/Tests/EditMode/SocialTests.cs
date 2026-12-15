@@ -444,14 +444,14 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void Insider_NeedsHighRelation_NoCigarette_AndIsAlwaysTrue()
+        public void Insider_UnlocksAtThirtyWithoutCigarettes_AndRespectsCooldown()
         {
             GameSession s = Make();
-            s.Meet(Npcs.Li, 40);
-            StringAssert.Contains("60", s.InsiderBlocker(Npcs.Li));
+            s.Meet(Npcs.Li, 29);
+            StringAssert.Contains("30", s.InsiderBlocker(Npcs.Li));
             Assert.IsNull(s.AskInsider(Npcs.Li));
 
-            s.AddRelation(Npcs.Li, 30);
+            s.AddRelation(Npcs.Li, 1);
             Assert.IsNull(s.InsiderBlocker(Npcs.Li), "不用带烟");
             int shocksBefore = s.Market.PendingShocks.Count;
             string text = s.AskInsider(Npcs.Li);

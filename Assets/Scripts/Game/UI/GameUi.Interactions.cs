@@ -144,7 +144,15 @@ namespace PCShopSell.Game.UI
                     if (choice == selected) return;
                     selected = choice;
                     w.Rebuild();
-                }, venue: S.IsDedicatedVenue(shop?.Place), onBuilt: guided ? RegisterGuidedRole : null);
+                }, venue: S.IsDedicatedVenue(shop?.Place), onBuilt: guided ? RegisterGuidedRole : PreviewRole);
+
+                void PreviewRole(EmployeeRole role, Button button)
+                {
+                    if (!S.StreetOpening || S.MyShops.Count != 1 ||
+                        S.RecruitAssignmentBlocker(candidate.Id, shopId, role) is not string why) return;
+                    button.interactable = false;
+                    button.Tip(() => why);
+                }
 
                 void RegisterGuidedRole(EmployeeRole role, Button button)
                 {

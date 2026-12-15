@@ -35,7 +35,24 @@ namespace PCShopSell.Game.UI
                 header.gameObject.SetActive(!ring);
                 if (seat < 0)
                 {
-                    var card = Ui.Panel(w.Content, "RideSeatChoice", Ui.PanelBg).rectTransform.Anchor(.32f, .39f, .68f, .61f);
+                    // Reuse the preview camera when choosing the first seat. No ride time elapses here.
+                    if (view == null)
+                    {
+                        view = new AmusementRideCamera(venue, _ctrl.Cam, ride, 0, session,
+                            activity.Participants.Select(person => person.PersonId).ToArray());
+                        AmusementPresentation = view;
+                        view.SetThirdPerson(true, instant: true);
+                        view.Render(0);
+                    }
+                    var preview = Ui.Rect(w.Content, "RideSeatPreview").Fill();
+                    header.SetAsLastSibling();
+                    var previewFit = preview.gameObject.AddComponent<AspectRatioFitter>();
+                    previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                    previewFit.aspectRatio = 16f / 9f;
+                    var previewImage = preview.gameObject.AddComponent<RawImage>();
+                    previewImage.texture = view.Texture;
+                    previewImage.raycastTarget = false;
+                    var card = Ui.Panel(w.Content, "RideSeatChoice", Ui.PanelBg).rectTransform.Anchor(.29f, .055f, .71f, .055f, 0, 0, 0, -142);
                     Ui.VList(card, 12, 18);
                     Line(card, "选一个座位", 24, Ui.Accent);
                     var choices = Ui.Row(card, 52, 8);
@@ -75,6 +92,13 @@ namespace PCShopSell.Game.UI
                 void Sit(int selected)
                 {
                     seat = selected;
+                    if (seat != 0)
+                    {
+                        view.Dispose();
+                        view = null;
+                        AmusementPresentation = null;
+                    }
+                    else SoundFx.Play(Sfx.AmusementBell);
                     w.Rebuild();
                 }
             }, closable: false, onClosed: () => { AmusementPresentation = null; view?.Dispose(); _amusementWindow = null; },
@@ -149,10 +173,26 @@ namespace PCShopSell.Game.UI
             }, 17, Ui.ButtonHot);
             talk.GetComponent<RectTransform>().Anchor(.74f, .15f, .98f, .85f);
             talk.gameObject.SetActive(false);
+            bool fast = false;
+            var speed = Ui.Button(footer, GameText.Translate("快进 ×2"), null, 17, Ui.ButtonSecondary);
+            speed.name = "RideSpeed";
+            speed.GetComponent<RectTransform>().Anchor(.76f, .15f, .98f, .85f);
+            var speedCaption = speed.GetComponentInChildren<Text>();
+            speed.onClick.AddListener(() =>
+            {
+                fast = !fast;
+                speedCaption.text = GameText.Translate(fast ? "恢复原速" : "快进 ×2");
+                Ui.SetButtonFill(speed, fast ? Ui.ButtonHot : Ui.ButtonSecondary);
+            });
+            var journey = Ui.Panel(footer, "RideProgress", Ui.ChromeGold);
+            journey.raycastTarget = false;
+            journey.rectTransform.Anchor(0, 1, 0, 1, 0, 0, 0, -4);
+            view.Render(0);
 
             return dt =>
             {
-                elapsed = Mathf.Min(duration, elapsed + dt);
+                elapsed = Mathf.Min(duration, elapsed + dt * (fast && !talk.gameObject.activeSelf ? 2 : 1));
+                journey.rectTransform.anchorMax = new Vector2(elapsed / duration, 1);
                 if (Input.GetKeyDown(KeyCode.C)) SetView(!view.ThirdPerson);
                 if (wheel || view.ThirdPerson)
                 {
@@ -181,6 +221,7 @@ namespace PCShopSell.Game.UI
                     float eased = Mathf.SmoothStep(0, 1, progress);
                     progress = eased + .90f * Mathf.Sin(revolution * eased) / revolution;
                     bool canTalk = name != null && !talked && Mathf.Abs(progress - .5f) <= .09f;
+                speed.gameObject.SetActive(!canTalk);
                     talk.gameObject.SetActive(canTalk);
                     hint.text = canTalk ? name + "：你看那边。　·　" + ControlHint() : ControlHint();
                 }

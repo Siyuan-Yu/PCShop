@@ -113,6 +113,7 @@ namespace PCShopSell.Core.Session
         public bool QuestCompleted(string id) => Flags.Contains("tutorial:" + id);
         public bool QuestSkipped(string id) => Flags.Contains("tutorial:skipped:" + id);
         public bool QuestRewardReceived(string id) => Ledger.HasSource(Quests.CashRewardSource(id));
+        public Money? PaidQuestReward(string id) => Ledger.AmountForSource(Quests.CashRewardSource(id));
         public bool QuestLessonRead(string id) => Flags.Contains("tutorial:read:" + id);
 
         public IEnumerable<QuestDef> OtherIssuedQuests(string currentId, Func<string, object[], string> format)
@@ -163,7 +164,17 @@ namespace PCShopSell.Core.Session
                 if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
                 else Flags.Add(QuestCompletionNoticePrefix + quest.Id);
             }
-            if (newReward)
+            if (newReward && StreetOpening && !OpeningGuidesFinished && QuestCompletionNotices.OpeningIds.Contains(quest.Id))
+            {
+                // The sale receipt lists revenue and subsidy separately.
+                if (quest.Id != "sale")
+                {
+                    string extra = quest.RewardFor?.Invoke(this) ?? quest.Reward;
+                    string note = string.IsNullOrEmpty(extra) ? "" : "  ·  " + extra;
+                    SayFormatted($"开店补助到账  +{Quests.CashFor(quest.Id)}{note}");
+                }
+            }
+            else if (newReward)
             {
                 string reward = quest.RewardText(this, formatCash: cash => PresentText(NoticeRenderer, (FormattableString)$"现金 {cash}"));
                 SayFormatted($"任务完成「{quest.Title}」，奖励 {reward}。");
@@ -174,7 +185,8 @@ namespace PCShopSell.Core.Session
         private void CreditQuestReward(string id, string title)
         {
             const string category = "任务奖励";
-            Ledger.Credit(Clock.Today, category, Quests.CompletionCashReward, title,
+            if (QuestRewardReceived(id)) return; // Older saves can carry a different payout.
+            Ledger.Credit(Clock.Today, category, Quests.CashFor(id), title,
                 new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: Quests.CashRewardSource(id),
                     transactionKind: category));
         }
@@ -200,8 +212,7 @@ namespace PCShopSell.Core.Session
             foreach (var q in Quests.All)
             {
                 if (QuestCompleted(q.Id)) continue;
-                if (q.Id == "second_shop" && !QuestCompleted(BarStockInviteKind)) continue;
-                if (q.Id == "third_shop" && !QuestCompleted(VenueSponsorGuideId)) continue;
+                // Social invitations are opportunities. Opening a shop is an independent achievement.
                 if (q.Done?.Invoke(this) == true) CompleteQuest(q);
                 else if (q.Skip?.Invoke(this) == true)
                 {
@@ -247,7 +258,7 @@ namespace PCShopSell.Core.Session
                 // Basic instructions follow actual opening progress, never an old manually pinned task.
                 if (!HasShop && q.Id != "rent" && q.Target is not (QuestTarget.Cooker or QuestTarget.CommunityGoal or QuestTarget.BarStockInvite))
                     return false;
-                if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => QuestCompleted(x.Id))) return false;
+                if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => x.Id is BarStockInviteKind or VenueSponsorGuideId || QuestCompleted(x.Id))) return false;
                 if (q.Id == VenueSponsorGuideId)
                     return VenueSponsorGuideSupported && DistrictAccessBlocker(VenueSponsorGuidePlace) == null;
                 if (Flags.Contains("tutorial:issued:" + q.Id)) return true;
@@ -262,7 +273,7 @@ namespace PCShopSell.Core.Session
                     _ => true
                 };
             }
-            if (FirstChapterTrial || !HasShop || Quests.All.Any(x => x.Chapter == 0 && !QuestCompleted(x.Id))) return false;
+            if (FirstChapterTrial || !HasShop || Quests.All.Any(x => x.Chapter == 0 && x.Id is not (BarStockInviteKind or VenueSponsorGuideId) && !QuestCompleted(x.Id))) return false;
             // Once a real milestone has issued a task, a temporary cash/reputation dip won't erase it.
             if (Flags.Contains("tutorial:issued:" + q.Id)) return true;
             switch (q.Id)

@@ -20,6 +20,7 @@ namespace PCShopSell.Game.UI
         public void OnEnteredPlace(Place p, string activityId = null)
         {
             if (ShowActivityArrivalNotice(p, activityId)) return;
+            if (S.TryBeginQuickOuting(activityId)) { OpenCityVenue(p, activityId); return; }
             if (p.Model == "office_tower") { Toast("走到大厅左侧前台按 F，可办理公司业务。"); return; }
             if (TryOpenCookTasting(p, activityId)) return;
             if (S.IsWorking) { UpdateWorkScreen(); return; }
@@ -250,6 +251,7 @@ namespace PCShopSell.Game.UI
             var categories = S.ListedComputerProducts.Select(part => part.Category).Distinct().ToArray();
             if (!categories.Contains(_listedComputerCategory)) _listedComputerCategory = categories[0];
             var tabs = Ui.Row(window.Content, 40, 4);
+            StreetStoreButton(tabs, place, false);
             foreach (var category in categories)
             {
                 var tab = Ui.Button(tabs, GameText.Translate(PartCatalog.CategoryName(category)),

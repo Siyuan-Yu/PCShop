@@ -185,7 +185,8 @@ namespace PCShopSell.Core.Session
         {
             string summary = $"本次实付 {cost}（含中介费）\n首周租金 {rent} · 押金 {deposit}";
             if (handover != null) summary += "\n" + handover;
-            Show("签约成功", summary);
+            if (StreetOpening && PendingShopKindPlaceId != null) Say(summary);
+            else Show("签约成功", summary);
         }
 
         /// <summary>提前签的铺子到了交房日：开新店，或者自动搬进去（搬店：退旧押金、收搬家费）。</summary>
@@ -461,6 +462,28 @@ namespace PCShopSell.Core.Session
             return IsVacant(place) ? "铺位待租，请到所属片区的中介签约。" : "这间铺位目前无法进店，可到中介查看房源。";
         }
 
+        // Give a first-time tenant an explicit way out before handover. Existing shops,
+        // relocations and protected premises have separate settlement rules.
+        public bool CanReleaseFirstLease(string placeId) =>
+            InAgency && !HasShop && !PendingIsNewShop && PendingLease != null && PendingLease.PlaceId == placeId &&
+            Clock.Today.TotalDays < PendingLease.StartDay && IsCommercialPremises(City.GetPlace(placeId)) &&
+            AgencyServes(CurrentPlace, City.GetPlace(placeId));
+
+        public bool ReleaseFirstLease(string placeId)
+        {
+            if (!CanReleaseFirstLease(placeId)) return false;
+            var contract = PendingLease;
+            var unit = City.GetPlace(placeId);
+            PendingLease = null;
+            PendingRetailKind = RetailShopTypes.Default;
+            Flags.Remove(OpeningChoicePrefix + placeId);
+            Flags.Remove("shop:choose-first:" + placeId);
+            if (!Listed(unit)) AddListing(unit, contract.StartDay, contract.StartDay + 30, contract.Rent);
+            EnsureFirstShopListings(Clock.Today.TotalDays);
+            Say("已解除预租。已付租金、押金和中介费不退，之后不再计租。现在可以另选铺面。");
+            return true;
+        }
+
         private bool CancelProtectedPendingLease()
         {
             if (PendingLease == null || IsCommercialPremises(City.GetPlace(PendingLease.PlaceId))) return false;
@@ -525,7 +548,21 @@ namespace PCShopSell.Core.Session
             return p;
         }
 
-        /// <summary>开局挂着的几间：街尾空铺（最便宜）、一间刚空出来的小铺、一间一个月后到期的中型铺、五金店那间（还有五个月到期）。</summary>
+        // 160 个等可能的格子，80% 一两周，15% 半个月到一个月，5% 更久。
+        // 保持每次挂牌只抽一次随机数，读档不重抽交付日。
+        internal static int ListingWaitDays(int roll) => roll < 128 ? 7 + roll % 8
+            : roll < 152 ? 15 + (roll - 128) * 16 / 24 : 31 + (roll - 152) * 29 / 7;
+
+        private int NextListingWait() => ListingWaitDays(_realtyRng.Next(0, 160));
+
+        private int RestoreHandoverDay(int saved, int signedDay)
+        {
+            int today = Clock.Today.TotalDays;
+            if (saved <= today || saved <= signedDay + 60) return saved;
+            return Math.Max(today + 1, Math.Min(today + 14, signedDay + 60));
+        }
+
+        // 街尾空铺保留现租，五金店十天后交接。
         private void SeedListings(int today)
         {
             _listings.Clear();
@@ -538,7 +575,7 @@ namespace PCShopSell.Core.Session
             if (hardware != null)
             {
                 pool.Remove(hardware);
-                AddListing(hardware, today + 150, today + 190);
+                AddListing(hardware, today + 10, today + 50);
             }
             Place small = Pick(pool.Where(p => p.Size == ShopSize.Small).ToList());
             if (small != null)
@@ -547,7 +584,11 @@ namespace PCShopSell.Core.Session
                 AddListing(small, today, today + 45);
             }
             Place medium = Pick(pool.Where(p => p.Size == ShopSize.Medium).ToList());
-            if (medium != null) AddListing(medium, today + _realtyRng.Next(20, 40), today + 80);
+            if (medium != null)
+            {
+                int available = today + NextListingWait();
+                AddListing(medium, available, available + 45);
+            }
             SeedStreetListings(today);
             EnsureVacantUnitListings(today);
             EnsureFirstShopListings(today);
@@ -579,7 +620,7 @@ namespace PCShopSell.Core.Session
             List<Place> sized = pool.Where(p => p.Size == want).ToList();
             List<Place> vacantFirst = (sized.Count > 0 ? sized : pool).Where(IsVacant).ToList();
             Place p = Pick(vacantFirst.Count > 0 ? vacantFirst : sized.Count > 0 ? sized : pool);
-            int open = IsVacant(p) ? today : today + _realtyRng.Next(20, 181);
+            int open = IsVacant(p) ? today : today + NextListingWait();
             AddListing(p, open, open + _realtyRng.Next(20, 51));
         }
 
@@ -680,7 +721,7 @@ namespace PCShopSell.Core.Session
                 {
                     PlaceId = d.pendingPlace, Rent = d.shopFootfallVersion >= 2 ? Money.FromCents(d.pendingRentCents) : ShopRentQuote(City.GetPlace(d.pendingPlace)),
                     Deposit = Money.FromCents(d.pendingDepositCents),
-                    StartDay = d.pendingStartDay, SignedDay = d.shopFootfallVersion >= 2 ? d.pendingSignedDay : Clock.Today.TotalDays,
+                    StartDay = RestoreHandoverDay(d.pendingStartDay, d.shopFootfallVersion >= 2 ? d.pendingSignedDay : Clock.Today.TotalDays), SignedDay = d.shopFootfallVersion >= 2 ? d.pendingSignedDay : Clock.Today.TotalDays,
                 }
                 : null;
             PendingIsNewShop = PendingLease != null && d.pendingNewShop;
@@ -702,9 +743,10 @@ namespace PCShopSell.Core.Session
                 if (!City.HasPlace(l.place)) continue;
                 var place = City.GetPlace(l.place);
                 if (!IsCommercialPremises(place)) continue;
+                int open = RestoreHandoverDay(l.openDay, Clock.Today.TotalDays);
                 _listings.Add(new ShopListing
                 {
-                    PlaceId = l.place, Size = place.Size, OpenDay = l.openDay, CloseDay = l.closeDay,
+                    PlaceId = l.place, Size = place.Size, OpenDay = open, CloseDay = l.closeDay - (l.openDay - open),
                     Rent = d.shopFootfallVersion < CurrentShopFootfallVersion
                         ? ShopRentQuote(place) : Money.FromCents(l.rentCents),
                 });

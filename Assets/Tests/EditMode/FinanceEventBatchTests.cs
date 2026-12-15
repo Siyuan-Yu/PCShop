@@ -240,7 +240,12 @@ namespace PCShopSell.Tests
             using var saleSession = GameSession.Load(s.City, save);
             At(saleSession, saleSession.MainShop.Place.Id);
             var arrive = typeof(ShopSimulation).GetMethod("ArriveReferral", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            for (int i = 0; i < 12; i++) arrive.Invoke(saleSession.PlayerShop, new object[] { PartCatalog.Get("ram0"), null, true, 10000000L, false, null, false });
+            var args = arrive.GetParameters().Select(p => p.DefaultValue).ToArray();
+            args[0] = PartCatalog.Get("ram0");
+            args[1] = null;
+            args[2] = 10000000L;
+            args[3] = false;
+            for (int i = 0; i < 12; i++) arrive.Invoke(saleSession.PlayerShop, args);
             saleSession.AdvanceClock(4);
             Assert.GreaterOrEqual(saleSession.PlayerShop.Queue.Count, 6);
             Assert.AreEqual(legacy ? 5 : saleSession.PlayerShop.Queue.Count, saleSession.PlayerShop.Queue.Count(c => c.Spend == normal.Scale(.9)));
@@ -250,6 +255,77 @@ namespace PCShopSell.Tests
             Assert.AreEqual(cash + quoted, loaded.Ledger.Balance);
             Assert.AreEqual(legacy ? normal : normal.Scale(.9), loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
         }
+        [TestCase(0, "ram0", true)]
+        [TestCase(0, "gpu0", false)]
+        [TestCase(180, "ram0", false)]
+        public void IntroductionWaitsOnlyForTheMatchingMorningDelivery(int late, string shipment, bool wait)
+        {
+            using var s = Make();
+            s.Meet(Npcs.Li, 10);
+            long now = s.Clock.Now.TotalMinutes;
+            var data = s.CreateSave();
+            data.eventReferrals = new[] { new GameSession.EventReferral {
+                ShopId = s.MainShop.Place.Id, RetailKind = s.MainShop.RetailKind, FriendId = Npcs.Li,
+                Remaining = 1, Earliest = now - late, Expires = now + 600,
+                Product = new GameSession.EventStock { Id = "ram0", Count = 1 }, BudgetCents = 10000000L
+            } };
+            data.employeeTrips = new[] { new EmployeePurchaseTrip {
+                ShopId = s.MainShop.Place.Id, EmployeeId = "courier", EmployeeName = "采购员", Returned = true,
+                DepartAt = now - 12, BoughtAt = now - 10, ReturnAt = now - 5, DeliveryAt = now + 30,
+                Items = new[] { new PurchaseLine { Kind = PurchaseGoodsKind.Part, PartId = shipment, Count = 1 } }
+            } };
+            using var store = GameSession.Load(s.City, data);
+            At(store, store.MainShop.Place.Id);
+            var sim = store.MainShop.Sim;
+            sim.NotFitted = sim.ForcedClosed = false;
+            sim.PlayerPresent = true;
+            sim.Stock.Clear();
+            sim.SetHours(0, 1440);
+            store.AdvanceClock(12);
+            Assert.AreEqual(wait, store.FriendShopLead(store.MainShop) != null);
+            if (!wait) return;
+            Stock(store);
+            store.AdvanceClock(2);
+            Assert.IsNull(store.FriendShopLead(store.MainShop), "有现货后不再等车");
+        }
+
+        [TestCase(29, false, false)]
+        [TestCase(30, false, true)]
+        [TestCase(30, true, false)]
+        public void ATrustedFriendCanBringBackOneMissedBuyer(int relation, bool secondVisit, bool retry)
+        {
+            using var s = Make();
+            s.Meet(Npcs.Li, relation);
+            var save = s.CreateSave();
+            long now = s.Clock.Now.TotalMinutes;
+            save.eventReferrals = new[] { new GameSession.EventReferral {
+                ShopId = s.MainShop.Place.Id, RetailKind = s.MainShop.RetailKind, FriendId = Npcs.Li,
+                Remaining = 1, FriendReturn = secondVisit, Earliest = now, Expires = now + 600,
+                Product = new GameSession.EventStock { Id = "ram0", Count = 1 }, BudgetCents = 10000000L
+            } };
+            using var store = GameSession.Load(s.City, save);
+            At(store, store.MainShop.Place.Id);
+            var sim = store.MainShop.Sim;
+            sim.NotFitted = sim.ForcedClosed = false;
+            sim.PlayerPresent = true;
+            sim.Stock.Clear();
+            sim.SetHours(0, 1440);
+            store.AdvanceClock(12);
+            var upcoming = store.CreateSave().eventReferrals.Where(v => v.FriendId == Npcs.Li).ToArray();
+            Assert.AreEqual(retry ? 1 : 0, upcoming.Length);
+            StringAssert.Contains("没找到", store.FriendVisit(Npcs.Li));
+            if (!retry) return;
+            Assert.True(upcoming[0].FriendReturn);
+            Assert.AreEqual((s.Clock.Today.TotalDays + 1L) * 1440 + 540, upcoming[0].Earliest);
+            using var again = Reload(store);
+            StringAssert.Contains("再来", again.FriendShopLead(again.MainShop));
+            again.FriendShelfStatus(again.MainShop, out bool ready);
+            Assert.False(ready);
+            Stock(again);
+            again.FriendShelfStatus(again.MainShop, out ready);
+            Assert.True(ready);
+        }
+
         [Test] public void IgnoringShopPromotionClosesTheOfferWithoutLaunchingACampaign()
         {
             using var s = Make(); Stock(s);

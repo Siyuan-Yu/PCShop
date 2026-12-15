@@ -49,8 +49,10 @@ namespace PCShopSell.Core.Session
         public string RewardText(GameSession s, bool completed = false, Func<Money, string> formatCash = null)
         {
             string extra = RewardFor?.Invoke(s) ?? Reward;
-            if (completed && !s.Ledger.HasSource(Quests.CashRewardSource(Id))) return extra;
-            string cash = formatCash?.Invoke(Quests.CompletionCashReward) ?? $"现金 {Quests.CompletionCashReward}";
+            var paid = s.PaidQuestReward(Id);
+            if (completed && !paid.HasValue) return extra;
+            var amount = paid ?? Quests.CashFor(Id);
+            string cash = formatCash?.Invoke(amount) ?? $"现金 {amount}";
             return string.IsNullOrEmpty(extra) ? cash : cash + " · " + extra;
         }
         public QuestDef Copy()=>(QuestDef)MemberwiseClone();
@@ -59,6 +61,17 @@ namespace PCShopSell.Core.Session
     public static partial class Quests
     {
         public static readonly Money CompletionCashReward = Money.FromYuan(1_000);
+        // Preserve the lease buffer and starter stock. Routine actions should pay less
+        // than a typical sale's margin, even if several complete at the same time.
+        public static Money CashFor(string id) => id switch
+        {
+            "first_meal" or "place" or "shelf" or "pricing" or "bank_securities" => Money.FromYuan(50),
+            "qr" or "phone" => Money.FromYuan(100),
+            "stock" or "sale" or "scooter" => Money.FromYuan(200),
+            "mall" => Money.FromYuan(300),
+            "hire" => Money.FromYuan(400),
+            _ => CompletionCashReward
+        };
         internal static string CashRewardSource(string id) => "quest-reward:" + id;
 
         public static readonly IReadOnlyList<QuestDef> All = new[]
@@ -167,8 +180,8 @@ namespace PCShopSell.Core.Session
             new QuestDef
             {
                 Id = GameSession.BarStockInviteKind, Title = "酒吧邀约", Target = QuestTarget.BarStockInvite,
-                Short = "到街坊酒吧，请一位客人喝一杯。",
-                Hint = "按日程到街坊酒吧，在吧台坐下后点一位客人，再选「请喝一杯」。错过可以重新预约。",
+                Short = "到街坊酒吧和邻座认识一下。",
+                Hint = "到吧台按 F 坐下，和邻座聊聊、玩杯垫或请客都可以。错过也能直接扩店。",
                 Skip = s => s.SkipBarStockQuest,
             },
             new QuestDef
@@ -266,10 +279,28 @@ namespace PCShopSell.Core.Session
                 return s.OpeningStaffGuide(source, staffingShop);
             if (source?.Target == QuestTarget.Cooker)
             {
+                if (s.StreetOpening)
+                {
+                    var kitchen = source.Copy();
+                    kitchen.Title = "做第一顿饭";
+                    kitchen.Short = s.Pantry.Cooking != null ? "等饭煮好，吃过早饭再出门" :
+                        s.OpeningMealEaten ? "打包剩饭，带上饭盒" :
+                        s.Pantry.CookedBowls > 0 ? "到电饭锅前吃一碗，打包剩饭" : "到电饭锅前按 F 煮饭";
+                    kitchen.Hint = "饭盒放在背包里，饿了会自动吃。";
+                    return kitchen;
+                }
                 if (s.Pantry.Cooking == null && s.Pantry.CookedBowls == 0) return source;
                 var meal = source.Copy();
                 meal.Short = s.Pantry.Cooking != null ? "等饭煮好，再吃或装进背包" : "吃一碗，或装一盒放进背包";
                 return meal;
+            }
+            if (source?.Id == "rent" && s.PendingLease != null)
+            {
+                var wait = source.Copy();
+                wait.Title = "已签约 · 等待交房";
+                wait.Short = "等交房时可先打工，也能回中介解除预租";
+                wait.Hint = "提前签约已开始计租，交房后即可布置店面。解除预租不退已付费用。";
+                return wait;
             }
             if (source?.Id == "mall" && s.HasShop)
             {
@@ -306,7 +337,7 @@ namespace PCShopSell.Core.Session
             {
                 var rest = source.Copy();
                 rest.Target = QuestTarget.Bed;
-                rest.Short = "店铺今天歇业，先回家睡觉";
+                rest.Short = s.StreetOpening ? "明天开张，回家休息。随身的货到店再上架" : "店铺今天歇业，先回家睡觉";
                 rest.Hint = "装修当天歇业。回家到床边选择起床时间，次日营业时回店完成首单。";
                 return rest;
             }
@@ -320,6 +351,14 @@ namespace PCShopSell.Core.Session
                     string day = opens.Date == s.Clock.Today ? Text("今天") : opens.Date == s.Clock.Today.AddDays(1)
                         ? Text("明天") : Text("{0}月{1}日", opens.Date.Month, opens.Date.Day);
                     string opening = Text("{0} {1} 开门", day, $"{opens.Hour:00}:{opens.Minute:00}");
+                    if (s.CanDepartForOpeningStock(market))
+                    {
+                        purchase.GuideDestination = market;
+                        purchase.Short = Text("现在出发，到达时已经开门。");
+                        purchase.Progress = _ => opening;
+                        purchase.Hint = Text("{0} · {1}", Text(market.Name), opening) + "\n" + requirements;
+                        return purchase;
+                    }
                     purchase.Target = QuestTarget.Bed;
                     purchase.Short = requirements;
                     purchase.Hint = Text("{0} · {1}", Text(market.Name), opening) + "\n" + Text("先休息，市场开门后再采购。") + "\n" + requirements;
@@ -378,6 +417,15 @@ namespace PCShopSell.Core.Session
         private const string OpeningAgencyGuideFlag = "tutorial:opening-agency-pending";
         private const string MealDeliveryGuidePending = "guide:meal-delivery:pending";
         private const string OpeningGuidesFinishedFlag = "tutorial:opening-guides-finished";
+        public bool SocialGuideDeferred(string id) => Flags.Contains("friends:later:" + id);
+        public void SetSocialGuideAside(string id, bool later)
+        {
+            if (id is not (BarStockInviteKind or VenueSponsorGuideId)) return;
+            if (id == VenueSponsorGuideId) _sponsorGuideRequested = !later;
+            if (later) Flags.Add("friends:later:" + id);
+            else Flags.Remove("friends:later:" + id);
+        }
+
         public bool OpeningGuidesFinished => Flags.Contains("tutorial:issued:second_shop")
             || Flags.Contains("tutorial:second_shop") || Flags.Contains(OpeningGuidesFinishedFlag);
         public bool OpeningMealTutorialPending => !OpeningGuidesFinished && Flags.Contains(OpeningMealTutorialFlag);
@@ -428,6 +476,7 @@ namespace PCShopSell.Core.Session
                 var q = Quests.All[i];
                 if (QuestCompleted(q.Id) || !QuestStageReady(q)) continue;
                 Flags.Add("tutorial:issued:" + q.Id);
+                if (q.Id is BarStockInviteKind or VenueSponsorGuideId && SocialGuideDeferred(q.Id)) continue;
                 return i;
             }
             return Quests.All.Count;

@@ -26,6 +26,11 @@ namespace PCShopSell.Core.Session
         {
             var links = CityLifeCatalog.Relations.Where(r => r.From == speakerId)
                 .Select(r => new PersonCircleLink { PersonId = r.To, Relationship = PresentText(render, r.Kind) }).ToList();
+            if (ChapterNeighbor(speakerId) is string neighbor)
+                links.Add(new PersonCircleLink { PersonId = neighbor, Relationship = FriendChapter.For(speakerId).Title });
+            foreach (var friend in _friends.Values)
+                if (friend.ChapterLaterDay > 0 && ChapterNeighbor(friend.Person) == speakerId)
+                    links.Add(new PersonCircleLink { PersonId = friend.Person, Relationship = FriendChapter.For(friend.Person).Title });
             foreach (var activity in _cityActivities.Where(a => a.State == CityActivityPhase.Completed
                 && a.Participants.Any(p => p.PersonId == speakerId)))
                 foreach (var participant in activity.Participants.Where(p => p.PersonId != speakerId))
@@ -156,6 +161,7 @@ namespace PCShopSell.Core.Session
                 SayFormatted($"已将{person?.Name ?? Npcs.Get(id)?.Name ?? Rosters.Get(id)?.Name}存入通讯录。");
             }
             _lifeContact[id] = Clock.Now.TotalMinutes;
+            if (!remote) CheckBarIntroduction(id);
             return true;
         }
 
@@ -239,8 +245,13 @@ namespace PCShopSell.Core.Session
 
         public string CasualConversation(string id, bool remote, out Func<string> followUp,
             Func<string, FormattableString, string> render = null)
+            => CasualConversation(id, remote, out followUp, out _, render);
+
+        public string CasualConversation(string id, bool remote, out Func<string> followUp, out FriendChapter chapter,
+            Func<string, FormattableString, string> render = null)
         {
             followUp = null;
+            chapter = null;
             if(remote){var why=RemoteConversationBlocker(id);if(why!=null)return why;}
             else if (CityPersonState(id) != null && !CitySamePlace(id)) return "对方已经离开了，等下次见面再聊吧。";
             bool firstConversation = !HasGreeted(id);
@@ -258,6 +269,7 @@ namespace PCShopSell.Core.Session
                 RememberSocial(id, partnerReply);
                 return partnerReply;
             }
+            if (FriendChapterChat(id, out chapter) is string townReply) return townReply;
             if (firstConversation)
             {
                 var npc = Npcs.All.FirstOrDefault(person => person.Id == id);

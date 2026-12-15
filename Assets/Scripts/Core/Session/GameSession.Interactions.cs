@@ -79,10 +79,12 @@ namespace PCShopSell.Core.Session
             var why = RecruitAssignmentBlocker(candidateId, destination, role);
             if (why != null) return Fail(why);
             int index = _candidates.FindIndex(c => c.Id == candidateId);
-            var person = RecruitEmployee(index,role==EmployeeRole.Unassigned?null:destination);
+            var person = RecruitCandidate(index, role == EmployeeRole.Unassigned ? null : destination, role == EmployeeRole.Unassigned);
             if(person==null)return false;
             if (role == EmployeeRole.Unassigned) return true;
-            MoveEmployeeWork(FindEmployee(person.Id), ShopAt(destination), role);
+            var store = ShopAt(destination);
+            MoveEmployeeWork(FindEmployee(person.Id), store, role);
+            Say($"{person.Name} · {ShopTitle(store)}{RoleName(role)} · 日薪 {person.DailyWage}");
             return true;
         }
 

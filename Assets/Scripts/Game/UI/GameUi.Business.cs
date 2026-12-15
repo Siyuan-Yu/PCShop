@@ -203,6 +203,18 @@ namespace PCShopSell.Game.UI
             });
         }
 
+        private void ReviewTrialOffer(Window w, EnterpriseContract terms)
+        {
+            string note = $"{terms.Client}  ·  两台试单\n每台 {Money.FromCents(terms.UnitCents)}，合计 {terms.Total}。" +
+                $"\n交期 {terms.Count + ShopSettings.DefaultBuildOrderDueDays} 天，签约先付 {terms.Total.Scale(.05)} 保证金。" +
+                "\n逐台交付收款，未交付的部分不退保证金。\n试单会替代本周整批订单。";
+            ConfirmBusiness("确认签约", note, () =>
+            {
+                S.AcceptEnterpriseQuote(terms, true);
+                w.Rebuild();
+            });
+        }
+
         private void BuildEnterprise(Window w)
         {
             Para(w.Content,GameText.Translate("常规企业邀请名望 8 解锁，逐台装机交付收款，完整履约另奖 3%。社区团购按已确认的折扣货款结算。"),17);
@@ -210,7 +222,7 @@ namespace PCShopSell.Game.UI
             if(contracts.Length==0) Line(w.Content,GameText.Translate("暂时没有采购邀请。提高名望后再来看看。"),17,Ui.Dim);
             foreach(var contract in contracts)
             {
-                var c=contract;
+                var c = S.EnterpriseTerms(contract, false);
                 var card=BusinessCard(w.Content,GameText.Format("{0} · {1}整机 ×{2}",GameText.Translate(c.Client),
                     GameText.Translate(PartCatalog.TierName(c.Tier)),c.Count));
                 bool community = S.CityReferrals.Any(o => o.ContractId == c.Id && o.CommunityOrder);
@@ -221,7 +233,7 @@ namespace PCShopSell.Game.UI
                 Line(card,GameText.Format("合同额 {0} · 单台收款 {1} · 履约保证金 {2}",c.Total,Money.FromCents(c.UnitCents),
                     c.Accepted ? Money.FromCents(c.DepositCents) : c.Total.Scale(.05)),17);
                 Money reference=Money.Zero;foreach(var p in PartCatalog.BuildList(c.Tier)) reference+=S.Market.PriceOf(p)*c.Count;
-                Para(card,GameText.Format("当前配件市价合计 {0}（不是实际采购成本）。交期 {1} 天。",reference,c.Count+2)
+                Para(card,GameText.Format("当前配件市价合计 {0}（不是实际采购成本）。交期 {1} 天。",reference,c.Count+ShopSettings.DefaultBuildOrderDueDays)
                     + " " + GameText.Translate(community ? "社区团购按实收货款结算，保证金为零。" : "未交付部分会扣对应保证金。")
                     + " " + GameText.Translate("手头零售订单也会占用工时。"),15,Ui.Dim);
                 if(c.Accepted)
@@ -234,7 +246,19 @@ namespace PCShopSell.Game.UI
                 {
                     string why=S.EnterpriseBlocker(c);
                     Line(card,why==null?GameText.Format("邀请有效至第 {0} 天，接受时开始计算交期。",c.OfferUntilDay+1):GameText.Dialogue(why),16,why==null ? Ui.Good : Ui.Dim);
-                    BusinessAction(card,GameText.Translate("接受合同并缴纳保证金"),()=>S.AcceptEnterprise(c.Id),w,why==null);
+                    if (S.CanDiscussBatch(contract))
+                    {
+                        var trial = S.EnterpriseTerms(contract, true);
+                        string trialBlock = S.EnterpriseBlocker(trial);
+                        if (c.UnitCents > contract.UnitCents) Line(card, "销售员已谈好加价 2%，报价已更新。", 16, Ui.Good);
+                        Line(card, "“也能先做两台，每台多给 5%，这周剩下的就不订了。”", 17, Ui.Accent);
+                        var options = Ui.Row(card, 48, 10);
+                        Ui.Size(Ui.Button(options, $"签整批 {c.Count} 台  ·  缴保证金 {c.Total.Scale(.05)}",
+                            () => { S.AcceptEnterpriseQuote(c, false); w.Rebuild(); }, 17, Ui.ButtonHot, why == null), 0, 46, 1);
+                        Ui.Size(Ui.Button(options, $"试单 2 台  ·  {trial.Total}",
+                            () => ReviewTrialOffer(w, trial), 17, Ui.ButtonSecondary, trialBlock == null), 0, 46, 1);
+                    }
+                    else BusinessAction(card,GameText.Translate("接受合同并缴纳保证金"),()=>S.AcceptEnterprise(c.Id),w,why==null);
                 }
             }
         }

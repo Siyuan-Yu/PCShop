@@ -175,7 +175,7 @@ namespace PCShopSell.Core.Session
         public CityActivityPhase State;
         public bool Reminder, EntryPaid, MealApplied, MidApplied, RewardApplied, NoShowNoticeRead, HostPays;
         public bool PlayerTreat;
-        public string EventGiftId, EventSettlementNote;
+        public string EventGiftId, EventSettlementNote, MarketStorySpeaker;
         public int[] FishingTotals;
         public FormattableString FishingSummaryCopy => FishingTotals?.Length != 5 ? null
             : (FormattableString)$"本次抛竿 {FishingTotals[0]} 次，钓获 {FishingTotals[1]} 条；带走 {FishingTotals[2]}、放生 {FishingTotals[3]}、赠送 {FishingTotals[4]}。未收起的鱼已放回水中。";
@@ -189,7 +189,7 @@ namespace PCShopSell.Core.Session
         public bool Active => State==CityActivityPhase.Scheduled || State==CityActivityPhase.Gathering || State==CityActivityPhase.Running;
         public CityActivity Copy() => new CityActivity {Id=Id,DefinitionId=DefinitionId,SourceId=SourceId,VenueId=VenueId,HostId=HostId,
             EndReason=EndReason,ServiceDefinitionId=ServiceDefinitionId,ServiceConfirmed=ServiceConfirmed,ServiceChoice=ServiceChoice,PlayerIntentId=PlayerIntentId,PlayerVenueRoute=PlayerVenueRoute?.Copy(),OccupiedFrom=OccupiedFrom,OccupiedUntil=OccupiedUntil,EmployeeLeaveApproved=EmployeeLeaveApproved,ScheduledStart=ScheduledStart,ActualStart=ActualStart,ActualEnd=ActualEnd,
-            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,
+            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,MarketStorySpeaker=MarketStorySpeaker,
             FishingTotals=FishingTotals?.ToArray(),
             CookTastingEffects=CookTastingEffects,BarHoneyAdded=BarHoneyAdded,
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
@@ -261,7 +261,7 @@ namespace PCShopSell.Core.Session
                 new CityVenueService(150, "先练站姿和挥杆节奏，熟悉球杆。", energy: -5, mood: 6, health: 1, intelligence: 1, relation: 5),
                 new CityVenueService(220, "轮流击球，观察对方的落点和节奏。", energy: -8, mood: 8, health: 2, charm: 1, relation: 9)),
             FishingPass(FishingCatalog.Passes[0]),
-            WithServices(A("hike","青湾郊游","life_hike",90,0,0,-8,7,"选择步道","走到观景平台，看看沿途风景。","从步道回到入口，自己选择下一站。","轻松路线","观景平台","聊生活","分享经历"),
+            WithServices(A("hike","公园徒步","life_hike",90,0,0,-8,7,"选择步道","走到观景平台，看看沿途风景。","从步道回到入口，自己选择下一站。","轻松路线","观景平台","聊生活","分享经历"),
                 new CityVenueService(0, "沿平缓步道散步，体力消耗较低。", energy: -5, mood: 9, health: 2, relation: 8, walkInPeople: 6),
                 new CityVenueService(0, "走得更远，到观景平台看湖，运动量更大。", energy: -12, mood: 14, health: 4, relation: 6, walkInPeople: 6)),
             WithServices(A("park_walk", "桥东公园散步", GameSession.CommunityParkId, 45, 0, 0, -2, 5,
@@ -308,7 +308,8 @@ namespace PCShopSell.Core.Session
                     health: id=="hike"?2:id=="golf"?1:0,
                     charm: id=="ktv"||id=="bar"||id=="golf"?1:0,
                     intelligence: id=="market"||id.StartsWith("expo_")?1:0,
-                    nutrition: id=="dinner"?3:id=="snack"?1:0)};
+                    nutrition: id=="dinner"?3:id=="snack"?1:0,
+                    walkInPeople: id is "oldmarket_visit" or "expo_comic" ? 2 : 1)};
         private static CityActivityDefinition EventActivity(string id, string name, string venue, int minutes, int price,
             int relation, int hunger, int mood, int energy = 0, int intelligence = 0)
             => new CityActivityDefinition { Id = id, Name = name, VenueId = venue, Minutes = minutes, EventOnly = true,

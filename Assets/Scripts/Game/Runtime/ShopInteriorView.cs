@@ -212,6 +212,8 @@ namespace PCShopSell.Game.Runtime
         /// <summary>顾客的类型：决定衣服颜色、身高和头顶的称呼（装机党、游戏玩家、DIY 爱好者、办公族、学生）。</summary>
         private static string ProfileOf(ShopCustomer c, out Color shirt)
         {
+            if (!string.IsNullOrEmpty(c.ReferredBy)) { shirt = new Color(.11f, .45f, .49f); return c.ReferrerName + "的朋友"; }
+            if (c.Neighborhood) { shirt = new Color(.12f, .52f, .43f); return "旧塔街坊"; }
             if (c.Intent == CustomerIntent.Goods) { shirt = new Color(0.62f, 0.68f, 0.4f); return "附近居民"; }
             if (c.Intent == CustomerIntent.Build) { shirt = new Color(0.92f, 0.55f, 0.15f); return "装机党"; }
             switch (c.DesiredCategory)
@@ -1626,7 +1628,7 @@ namespace PCShopSell.Game.Runtime
                 if (dt > 0 && _salesGreeters.Count != 0) GreetArrivingCustomer(v);
                 var visiblePerson = s.CityPerson(c.PersonId);
                 if (visiblePerson != null) _emotes.Add(new EmoteInfo { Pos = v.Go.transform.position + Vector3.up * 2.45f,
-                    Text = visiblePerson.Name, PersonId = c.PersonId, Color = new Color(.12f, .2f, .17f), Size = 17 });
+                    Text = s.SharedMemory(c.PersonId) == null ? visiblePerson.Name : visiblePerson.Name + " · 老朋友", PersonId = c.PersonId, Color = new Color(.12f, .2f, .17f), Size = 17 });
                 if (Reached(v) || Flat(v.Go.transform.position - v.StuckAnchor).sqrMagnitude > 0.36f)
                 {
                     v.StuckAnchor = v.Go.transform.position;
@@ -1786,6 +1788,16 @@ namespace PCShopSell.Game.Runtime
         private static string Say(ShopCustomer c, Visitor v, ShopSimulation shop, GameTimestamp now)
         {
             if (v.Phase == 2) return null;
+            if (!string.IsNullOrEmpty(c.ReferredBy))
+                return $"{c.ReferrerName}介绍我来的\n想看看{new GameSession.EventStock { Id = c.ReferralProductId }.Name}";
+            if ((c.StreetQuoteCents > 0 || c.StreetCompanion) && PartCatalog.Exists(c.ReferralProductId))
+            {
+                var part = PartCatalog.Get(c.ReferralProductId);
+                if (v.Phase == 1 && c.Item != null)
+                    return (c.StreetCompanion ? "我也带一件！" : "赶上特价了！") + $"\n<b>{part.Name}</b>\n<color={Ok}>{c.Spend}</color>";
+                if (c.StreetCompanion) return $"陪朋友来的，顺便看看\n<b>{part.Name}</b>";
+                return $"特价的 <b>{part.Name}</b>\n还有货吗？";
+            }
             if(v.Phase==1&&c.ResaleId>0)return $"就要这件二手货！\n<b>{c.ItemName}</b>\n<color={Ok}>{c.Spend}</color>";
             if (v.Phase == 1 && c.DisplayTier >= 0)
                 return $"展示台这台我要了！\n<b>{c.ItemName}</b>\n<color={Ok}>{c.Spend}</color>";

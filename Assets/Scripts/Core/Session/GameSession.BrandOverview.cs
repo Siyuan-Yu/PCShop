@@ -17,6 +17,8 @@ namespace PCShopSell.Core.Session
             if (!CityCustomerIsInside(customer, shop.Place.Id)) return false;
             if (customer.CountedBrandVisit) return true;
             customer.CountedBrandVisit = true;
+            if ((customer.StreetQuoteCents > 0 || customer.StreetCompanion) && PitchFor(shop) is StreetPitch pitch)
+                pitch.Visitors++;
             if (_brands.VisitsSinceDay < 0) _brands.VisitsSinceDay = BrandDay;
             _brands.Visits = _brands.Visits.Where(v => v.Day >= BrandStatsFirstDay).ToArray();
             var record = _brands.Visits.FirstOrDefault(v => v.ShopId == shop.Place.Id && v.Day == BrandDay);

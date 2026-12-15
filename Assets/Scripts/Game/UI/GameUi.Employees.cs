@@ -498,6 +498,8 @@ namespace PCShopSell.Game.UI
                 browseSource = draft.BrowseSourceId = sourceId;
                 draft.BrowseSourceSelected = true;
             }
+            var starter = importedOrderId.HasValue ? null : S.StarterShelfOffer(employeeId, catalog);
+            bool useShelf = false;
             bool selectedOnly = importedOrderId.HasValue;
             var selected = draft.Items.ToDictionary(GameSession.PurchaseKey, x => x.Copy());
             var order = draft.Items.Select(GameSession.PurchaseKey).ToList();
@@ -518,7 +520,20 @@ namespace PCShopSell.Game.UI
                 if (!categories.Contains(category)) category = PurchaseFacets.All;
                 var savedPlan = worker.Person.PurchasePlan;
                 bool threshold = draft.InventoryThreshold;
-                var quote = S.EstimateEmployeePurchase(employeeId, draft, catalog);
+                bool shelfPlan = useShelf && threshold && starter != null && draft.Items.Length == 0;
+                bool needsTarget = threshold && !shelfPlan && !S.HasEmployeeRestockTarget(worker.Shop, employeeId);
+                var previewPlan = draft;
+                ProcurementCoverage coverage = null;
+                if (shelfPlan)
+                {
+                    coverage = S.ProcurementCoverageFor(worker.Shop.Place.Id, starter.Kind, starter.Id, employeeId);
+                    coverage.Target = GameSession.StarterStockTarget;
+                    coverage.Lower = GameSession.StarterStockLower;
+                    previewPlan = draft.Copy();
+                    previewPlan.InventoryThreshold = false;
+                    previewPlan.Items = coverage.Uncovered > 0 ? new[] { starter.Line(coverage.Uncovered) } : Array.Empty<PurchaseLine>();
+                }
+                var quote = S.EstimateEmployeePurchase(employeeId, previewPlan, catalog);
                 bool ownVehicle = draft.Transport == VehicleKind.EBike || draft.Transport == VehicleKind.Tricycle || draft.Transport == VehicleKind.Van;
                 bool releaseVehicle = ownVehicle && S.Vehicle == draft.Transport && S.FreeVehicleCount(draft.Transport) == 0;
 
@@ -539,12 +554,54 @@ namespace PCShopSell.Game.UI
 
                 string intro = importedOrderId.HasValue ? GameText.Format("订单 #{0} 缺件已合并到清单。", importedOrderId.Value) : S.EmployeePurchaseStorageText(employeeId, GameText.Render);
                 Ui.Size(Ui.Label(left, intro, 14, TextAnchor.MiddleLeft, Ui.Accent), -1, 22);
-                if (guided || !threshold && !savedPlan.Daily && !importedOrderId.HasValue)
+                if (!threshold && (guided || !savedPlan.Daily && !importedOrderId.HasValue))
                 {
                     string example = GameText.Translate(worker.Shop.RetailKind == "restaurant" ? "例如从农贸市场选大米和配菜。" : "选和本店货架品类相同的商品。");
                     Para(left, GameText.Translate("选货源和数量，把商品加入采购清单。") + "\n" + example, 15, guided ? Ui.Accent : Ui.Dim);
                 }
-                if (threshold)
+                if (starter != null && draft.Items.Length == 0)
+                {
+                    var bar = Ui.FlatPanel(left, "ShelfSuggestion", Ui.FlatBand, Ui.FlatCardEdge).rectTransform;
+                    Ui.VList(bar, 4, 10); Ui.Size(bar, -1, 108);
+                    var row = Ui.Row(bar, 42, 8);
+                    ItemPortrait(row, starter.Id, 38);
+                    string source = worker.Shop.Sim.WeeklyStockCount(starter.Id) == 0 ? "最近售罄" : "货架上";
+                    var suggestion = Ui.Size(Ui.Label(row, GameText.Format("{0}  {1}   ·   {2} / 件", source, GameText.Translate(starter.Name), starter.Price),
+                        17, TextAnchor.MiddleLeft, Ui.Accent), 0, 40, 1);
+                    FitText(suggestion, 14, 17);
+                    Ui.Size(Ui.Button(row, shelfPlan ? "改为手选" : "按这款自动补", () =>
+                    {
+                        useShelf = draft.InventoryThreshold = !shelfPlan;
+                        w.Rebuild();
+                    }, 16, shelfPlan ? Ui.ButtonBg : Ui.ButtonHot), 162, 40).name = "BuyerUseShelf";
+                    Ui.Size(Ui.Label(bar, GameText.Format("剩 {0} 件或更少才补到 {1} 件，算上在途。按右侧排班采购，保存后生效。", GameSession.StarterStockLower, GameSession.StarterStockTarget), 15, TextAnchor.MiddleLeft, Ui.Dim), -1, 38);
+                }
+                if (shelfPlan)
+                {
+                    var example = Ui.FlatPanel(left, "ShelfPreview", Ui.PaperStock, Ui.FlatCardEdge).rectTransform;
+                    Ui.VList(example, 10, 22); Ui.Size(example, -1, 286);
+                    Line(example, GameText.Format("{0}的补货单", worker.Person.Name), 23, Ui.Accent);
+                    Line(example, GameText.Format("可售 {0} 件    ·    在途或已安排 {1} 件    ·    还需补 {2} 件",
+                        coverage.FreeStock, coverage.InTransit + coverage.Claimed, coverage.Uncovered), 18);
+                    var samples = Ui.Row(example, 108, 12);
+                    int after = Math.Max(coverage.Effective, coverage.Target);
+                    bool buys = coverage.Effective <= coverage.Lower;
+                    for (int i = 0; i < coverage.Target; i++)
+                    {
+                        bool has = i < coverage.Effective;
+                        var sample = Ui.FlatPanel(samples, "ShelfSlot", Ui.FlatBand, Ui.FlatCardEdge).rectTransform;
+                        Ui.Size(sample, 0, 108, 1);
+                        Ui.VList(sample, 4, 6).childAlignment = TextAnchor.MiddleCenter;
+                        var portrait = ItemPortrait(sample, starter.Id, 62);
+                        portrait.gameObject.AddComponent<CanvasGroup>().alpha = has ? 1 : buys ? .65f : .18f;
+                        var caption = i < coverage.FreeStock ? "有货" : has ? "已安排" : buys ? "这趟补" : "暂不补";
+                        Ui.Size(Ui.Label(sample, GameText.Translate(caption), 16, TextAnchor.MiddleCenter, has ? Ui.Good : Ui.Accent), -1, 24);
+                    }
+                    Line(example, buys ? GameText.Format("补齐后约有 {0} 件可卖。", after)
+                        : GameText.Translate("够卖就不跑，省下这趟车费。"), 17, Ui.Good);
+                    Para(left, GameText.Format("从明天起，{0}按计划检查库存。想改下限和目标，保存后到「经营 → 采购」调整。", worker.Person.Name), 16, Ui.Dim);
+                }
+                else if (threshold)
                 {
                     var note = Ui.FlatPanel(left, "BuyerThresholdNote", Ui.FlatBand, Ui.FlatCardEdge).rectTransform;
                     Ui.VList(note, 8, 16); Ui.Size(note, -1, 170);
@@ -716,7 +773,7 @@ namespace PCShopSell.Game.UI
                 else
                 {
                     var modes = Ui.Row(right, 36, 6);
-                    Ui.Size(Ui.Button(modes, GameText.Translate("固定清单"), () => { draft.InventoryThreshold = false; w.Rebuild(); }, 15, Ui.SelectedButton(!threshold)), -1, 34, 1).name = "BuyerModeFixed";
+                    Ui.Size(Ui.Button(modes, GameText.Translate("固定清单"), () => { useShelf = draft.InventoryThreshold = false; w.Rebuild(); }, 15, Ui.SelectedButton(!threshold)), -1, 34, 1).name = "BuyerModeFixed";
                     Ui.Size(Ui.Button(modes, GameText.Translate("按补货清单自动补"), () => { draft.InventoryThreshold = true; w.Rebuild(); }, 15, Ui.SelectedButton(threshold)), -1, 34, 1).name = "BuyerModeThreshold";
                 }
 
@@ -729,7 +786,9 @@ namespace PCShopSell.Game.UI
                 if (threshold)
                 {
                     var preview = quote.Preview;
-                    if (preview.Count == 0) Para(chosenList, GameText.Translate(quote.Error ?? "目前没有需要补的货。"), 16, Ui.Dim);
+                    if (shelfPlan) Line(chosenList, GameText.Format("{0} · 按当前库存试算", starter.Name), 16, Ui.Accent);
+                    if (preview.Count == 0) Para(chosenList, GameText.Translate(shelfPlan && previewPlan.Items.Length == 0
+                        ? "库存够用，这趟不用花钱。" : quote.Error ?? "目前没有需要补的货。"), 16, Ui.Dim);
                     foreach (var item in preview)
                     {
                         var row = Ui.Row(chosenList, 50, 6);
@@ -810,7 +869,9 @@ namespace PCShopSell.Game.UI
                     }
                 }
 
-                string schedule = savedPlan.Daily ? GameText.Format("当前安排 · {0} · {1}", GameText.Translate(savedPlan.FrequencyText), S.EmployeePurchaseNextText(employeeId, GameText.Render)) : GameText.Translate("尚未启用定期采购");
+                string schedule = shelfPlan ? GameText.Translate("保存后从明天起按下方安排补货") : savedPlan.Daily ? GameText.Format("当前安排 · {0} · {1}", GameText.Translate(savedPlan.FrequencyText), S.EmployeePurchaseNextText(employeeId, GameText.Render)) : GameText.Translate("尚未启用定期采购");
+                if (!savedPlan.Daily && draft.Items.Length > 0)
+                    schedule = GameText.Translate("最早明天上班后进货，今天先自己补货。");
                 string statusHint = guided && draft.Items.Length == 0 ? "\n" + GameText.Translate("先从左侧至少加一种商品")
                     : draft.Schedule != savedPlan.Schedule ? "\n" + GameText.Format("待保存频率 · {0}", GameText.Translate(draft.FrequencyText)) : "";
                 var scheduleStatus = Ui.Size(Ui.Label(right, schedule + statusHint, 14, TextAnchor.MiddleLeft, Ui.Dim), -1, 38);
@@ -853,14 +914,15 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(actions, GameText.Translate("保存采购安排"), () =>
                 {
                     Sync();
-                    if (guided && draft.Items.Length == 0) return;
+                    if (needsTarget || guided && !shelfPlan && draft.Items.Length == 0) return;
                     draft.Daily = draft.InventoryThreshold || draft.Items.Length > 0;
                     var session = S;
                     string failure = null;
                     void CaptureFailure(string reason) => failure = reason;
                     session.Failed += CaptureFailure;
                     bool saved;
-                    try { saved = session.CompleteEmployeePurchase(employeeId, draft); }
+                    try { saved = shelfPlan ? session.SaveStarterShelfPlan(employeeId, draft, starter)
+                        : session.CompleteEmployeePurchase(employeeId, draft); }
                     finally { session.Failed -= CaptureFailure; }
                     if (!saved)
                     {
@@ -873,7 +935,7 @@ namespace PCShopSell.Game.UI
                     if (guided) { w.Close(); S.RefreshQuestProgress(); RebuildDock(); }
                     else if (parent != null) { w.Close(); parent.Rebuild(); RebuildDock(); }
                     else CloseModalWindows();
-                }, 20, Ui.ButtonHot, !guided || draft.Items.Length > 0), -1, 48, 1).name = "PurchaseDone";
+                }, 20, Ui.ButtonHot, !needsTarget && (!guided || shelfPlan || draft.Items.Length > 0)), -1, 48, 1).name = "PurchaseDone";
                 if (savedPlan.Daily && !guided)
                     Ui.Size(Ui.Button(actions, GameText.Translate("暂停采购"), () =>
                     {

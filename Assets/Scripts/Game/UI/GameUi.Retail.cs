@@ -38,7 +38,18 @@ namespace PCShopSell.Game.UI
                     : "将手边商品转入经营库存；货架按所选品类和容量自动陈列，余货留在后仓。", 18);
                 var items = Gifts.Available.Where(g => S.GoodsAvailableToList(g.Id) > 0).ToArray();
                 var list = Ui.Scroll(w.Content, 510);
-                if (items.Length == 0) Para(list, "手边暂无可入库商品。可先采购，或直接送货到本店后仓。", 18, Ui.Dim);
+                if (S.CarriedPartCount > 0)
+                {
+                    int count = S.CarriedPartCount;
+                    foreach (var cargo in S.Cargo.Lines())
+                        ItemLabel(list, "part:" + cargo.Part.Id, cargo.Part.Name + $"　× {cargo.Count}", 19, 50, Ui.Accent);
+                    Ui.Size(Ui.Button(list, $"把 {count} 件配件入库，按货架陈列", () =>
+                    {
+                        w.Close();
+                        PutPartsAway();
+                    }, 18, Ui.ButtonHot), -1, 46).name = "StoreCarriedParts";
+                }
+                else if (items.Length == 0) Para(list, "手边暂无可入库商品。可先采购，或直接送货到本店后仓。", 18, Ui.Dim);
                 foreach (var product in items)
                 {
                     string id = product.Id;
@@ -97,7 +108,7 @@ namespace PCShopSell.Game.UI
             public FurnitureDef Furniture;
             public PartDef Part;
             public OutfitDef Outfit;
-            public string WholesaleId;
+            public string WholesaleId, ModelSeries;
             public bool AvailableNow;
             public readonly HashSet<string> Tags = new HashSet<string>();
             public readonly Dictionary<string, (double Primary, double Secondary)> Rank = new Dictionary<string, (double, double)>();
@@ -150,6 +161,7 @@ namespace PCShopSell.Game.UI
                     var product=item;
                     Offer("expo:"+product.Id,product.Name,ModelProducts.SeriesName(product.ModelSeries),product.WeightKg,S.CityRetailWholesalePrice(source, product),
                         product.Description+" · 本届每款限5件",()=>S.CartAddExpoModel(product.Id),()=>S.CityExpoModelRemaining(product.Id)-S.CartAmount("expo:"+product.Id));
+                    offers.Last().ModelSeries = product.ModelSeries;
                 }
             }
             else if(wholesale)
@@ -174,6 +186,7 @@ namespace PCShopSell.Game.UI
                         minimumOrder: minimum);
                     var offer = offers.Last();
                     offer.WholesaleId = item.Id;
+                    offer.ModelSeries = item.ModelSeries;
                     offer.AvailableNow = available >= minimum;
                     if (ClothingProducts.Outfit(item.Id) is OutfitDef outfit) offer.Group = outfit.TierName;
                 }
@@ -262,6 +275,8 @@ namespace PCShopSell.Game.UI
             if (source.Kind == PlaceKind.Wholesaler)
                 Line(w.Content, "按配件分类选货。同型号统一报价，每日库存由全市场共用。", Ui.SecondaryTextSize, Ui.Dim);
             var links=Ui.Row(w.Content,36,6);
+            if (source.Kind == PlaceKind.Wholesaler || source.Business == GameSession.PhoneBusiness)
+                StreetStoreButton(links, source, source.Kind == PlaceKind.Wholesaler);
             if (wholesale && source.Business == Gifts.TobaccoBusiness)
                 Ui.Size(Ui.Button(links,"切回零售",()=>{CloseStoreWindows();OpenPlaceWindow(source,BuildCarryStore,StoreWindowWidth,960);},16),120,36);
             if(S.IsCityClothingRetail(source))Ui.Size(Ui.Button(links,"我的衣柜",OpenCityWardrobe,16),120,36);
@@ -287,6 +302,30 @@ namespace PCShopSell.Game.UI
             if (source.Business == GameSession.PhoneBusiness)
                 selectedOffers = selectedOffers.OrderBy(offer => offer.Price.Cents).ToList();
             BuildPurchaseSupplyBrief(w.Content, source);
+            Action<List<CarryOffer>> showPriceTalk = null;
+            if (source.Kind == PlaceKind.Wholesaler || wholesale || expo)
+            {
+                var brief = Ui.Size(Ui.Label(w.Content, "", 16, color: Ui.Accent), -1, 26);
+                brief.name = "HeardSupplyPrices";
+                showPriceTalk = rows =>
+                {
+                    var tips = new List<string>();
+                    foreach (var part in rows.Where(o => o.Part != null).Select(o => o.Part.Category).Distinct())
+                        if (S.HeardPartPrice(part) is string hint)
+                            tips.Add(PartCatalog.CategoryName(part) + " · " + hint);
+                    if (rows.Count > 0 && S.HeardSupplyPrice(source.Business) is string supplier)
+                        tips.Add("进货价 · " + supplier);
+                    foreach (string series in rows.Select(o => o.ModelSeries)
+                        .Where(key => !string.IsNullOrEmpty(key)).Distinct())
+                        if (S.HeardModelPrice(series) is string model)
+                            tips.Add(ModelProducts.SeriesName(series) + " · " + model);
+                    brief.gameObject.SetActive(tips.Count > 0);
+                    if (tips.Count == 0) return;
+                    brief.text = string.Join("     ", tips.Take(2));
+                    FitText(brief, 14, 16);
+                    brief.Tip(string.Join("\n", tips));
+                };
+            }
             const int rowGap = 10;
             const int maximumCellWidth = 72;
             if (farm)
@@ -308,6 +347,7 @@ namespace PCShopSell.Game.UI
             void BuildRows(string query)
             {
                 var visible = selectedOffers.Where(offer => MatchesStoreSearch(offer, query)).ToList();
+                showPriceTalk?.Invoke(visible);
                 if (visible.Count == 0)
                     Para(list, GameText.Translate(offers.Count == 0 ? "这里暂时没有可购买的商品。" : "当前筛选下没有商品，可点「全部」。"), 18, Ui.Dim);
                 foreach(var product in visible)

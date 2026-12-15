@@ -355,6 +355,7 @@ namespace PCShopSell.Core.Session
 
         private void SaveSocial(SaveData d)
         {
+            SaveTownFriends(d);
             var s = new SaveSocial
             {
                 memories = _socialMemories.Select(m => m.Copy()).ToArray(),
@@ -392,6 +393,7 @@ namespace PCShopSell.Core.Session
 
         private void RestoreSocial(SaveData d)
         {
+            RestoreTownFriends(d);
             SaveSocial s = d.social ?? new SaveSocial();
             _socialMemories.Clear();
             _recordedConversations.Clear();

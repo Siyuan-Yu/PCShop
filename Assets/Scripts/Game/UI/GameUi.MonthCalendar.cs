@@ -383,7 +383,7 @@ namespace PCShopSell.Game.UI
             }
             if (!S.BarInviteInProgress)
             {
-                Toast(GameText.Format("请在约定日 {0} 到酒吧请一位客人喝一杯。", GameText.Render(null, S.BarStockInviteHoursCopy)));
+                Toast(GameText.Format("约定日 {0}，到吧台坐下和邻座认识一下。", GameText.Render(null, S.BarStockInviteHoursCopy)));
                 return;
             }
             CloseAllWindows();

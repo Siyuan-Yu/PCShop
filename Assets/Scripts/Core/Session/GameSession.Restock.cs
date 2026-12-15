@@ -155,6 +155,16 @@ namespace PCShopSell.Core.Session
             foreach (var (part, count) in lines) total += OnlinePrice(store, part) * count;
             if (!Ledger.CanAfford(total + EffectiveRestockReserve)) { Note($"自动补货没执行：要 {total}，扣掉后现金会低于 {EffectiveRestockReserve}，先不补。"); return; }
 
+            // Do not split a coupon-eligible order, even when the gross unit price is lower.
+            if (!EventProcurementCouponQuote(total - Online1788.ShippingFee, false).IsPositive)
+                SourceCheckedLot(store, lines);
+            if (lines.Count == 0)
+            {
+                LastRestockNote = $"{Clock.Today} 自动补货{ShopTag}：进货员已验货，改订市场尾货。";
+                return;
+            }
+            total = Online1788.ShippingFee;
+            foreach (var (part, count) in lines) total += OnlinePrice(store, part) * count;
             if (PlaceOnlineOrderCore(store.Id, lines, false))
                 LastRestockNote = $"{Clock.Today} 自动补货{ShopTag}：{store.Name}，{lines.Sum(l => l.count)} 件，{total}。";
         }

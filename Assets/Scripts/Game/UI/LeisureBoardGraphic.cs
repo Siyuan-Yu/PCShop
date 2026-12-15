@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
 {
-    internal sealed class LeisureBoardGraphic : MaskableGraphic
+    internal sealed partial class LeisureBoardGraphic : MaskableGraphic
     {
         public BilliardsPlay Billiards;
         private const float PoolLeft = .076f, PoolBottom = .14f, PoolWidth = .848f, PoolHeight = .72f;
@@ -22,7 +22,8 @@ namespace PCShopSell.Game.UI
         {
             mesh.Clear();
             var rect = rectTransform.rect;
-            if (Billiards != null) DrawBilliards(mesh, rect, Billiards);
+            if (Coasters != null) DrawCoasters(mesh, rect, Coasters);
+            else if (Billiards != null) DrawBilliards(mesh, rect, Billiards);
         }
 
         private static void DrawBilliards(VertexHelper mesh, Rect rect, BilliardsPlay pool)
@@ -32,7 +33,12 @@ namespace PCShopSell.Game.UI
             Quad(mesh,P(-.16,-.14),P(2.16,1.12),ArtDirection.Hex("34291F"));
             Quad(mesh,P(-.14,-.11),P(2.14,1.11),ArtDirection.Hex("825D3F"));
             Quad(mesh,P(-.035,-.037),P(2.035,1.037),ArtDirection.Hex("567F62"));
-            Quad(mesh,P(0,0),P(2,1),ArtDirection.Hex("3C6650"));
+            Quad(mesh,P(0,0),P(2,1),ArtDirection.Hex("164D46"));
+            Quad(mesh,P(.009,.01),P(1.991,.984),ArtDirection.Hex("236557"));
+            Segment(mesh,P(-.10,1.091),P(2.10,1.091),3,ArtDirection.Hex("CB9357"));
+            Segment(mesh,P(-.10,-.09),P(2.10,-.09),3,ArtDirection.Hex("4B3129"));
+            Segment(mesh,P(-.018,.02),P(-.018,.98),3,ArtDirection.Hex("78A37D"));
+            Segment(mesh,P(.15,.18),P(.15,.82),1,new Color(1,1,1,.12f));
             float scale = rect.height * PoolHeight;
             for(int i=1;i<8;i++)
             {
@@ -41,8 +47,8 @@ namespace PCShopSell.Game.UI
             }
             foreach(var pocket in BilliardsPlay.Pockets)
             {
-                Disc(mesh,P(pocket.X,pocket.Y),scale*.061f,ArtDirection.Hex("294438"),22);
-                Disc(mesh,P(pocket.X,pocket.Y),scale*.046f,ArtDirection.Hex("182421"),20);
+                Disc(mesh,P(pocket.X,pocket.Y),scale*.061f,ArtDirection.Hex("BE9557"),24);
+                Disc(mesh,P(pocket.X,pocket.Y),scale*.054f,ArtDirection.Hex("101C23"),24);
             }
             var cue = pool.Balls[0];
             if (!cue.Pocketed && !pool.Rolling && !pool.OpponentTurn && !pool.Finished)
@@ -55,7 +61,25 @@ namespace PCShopSell.Game.UI
                     float guide = LimitGuide(rect, pool, P, origin, direction, radius);
                     for (float d = radius + 4; d < guide; d += 18)
                         Segment(mesh,origin + direction * d,origin + direction * Mathf.Min(guide,d+9),2,ArtDirection.Hex("F0D08A"));
-                    float offset = radius + 8 + (float)pool.Power*32;
+                    // Draw the cue ball at the end of the aim guide and keep power in peripheral view.
+                    if (guide > radius * 2)
+                    {
+                        Vector2 target = origin + direction * guide;
+                        Disc(mesh, target, radius, new Color(1, .98f, .84f, .22f), 24);
+                        for (int i = 0; i < 24; i++)
+                        {
+                            float angle = i * Mathf.PI / 12;
+                            Vector2 Edge(float a) => target + radius * new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                            Segment(mesh, Edge(angle), Edge(angle + Mathf.PI / 12), 1.6f, ArtDirection.Cream);
+                        }
+                    }
+                    float force = Mathf.Clamp01((float)pool.Power);
+                    if (force > 0)
+                    {
+                        Quad(mesh, P(.49,-.174), P(1.51,-.127), ArtDirection.Hex("172028"));
+                        Quad(mesh, P(.5,-.164), P(.5+force,-.137), Color.Lerp(ArtDirection.Cream,ArtDirection.Hex("FF974A"),force));
+                    }
+                    float offset = radius + 8 + force*32;
                     Segment(mesh,origin-direction*(offset+138),origin-direction*offset,7,ArtDirection.Hex("CBA36B"));
                     Segment(mesh,origin-direction*(offset+15),origin-direction*offset,6,ArtDirection.Cream);
                 }
@@ -67,7 +91,9 @@ namespace PCShopSell.Game.UI
                 Vector2 point = P(ball.X,ball.Y);
                 float radius = scale * (float)BilliardsPlay.Radius;
                 Disc(mesh,point+new Vector2(2,-3),radius,ArtDirection.Hex("293D32"),20);
-                Disc(mesh,point,radius,PoolColors[i % PoolColors.Length],20);
+                var tint = PoolColors[i % PoolColors.Length];
+                Disc(mesh,point,radius,Color.Lerp(tint,Color.black,.28f),24);
+                Disc(mesh,point + new Vector2(-.07f,.12f)*radius,radius*.88f,tint,24);
                 Disc(mesh,point+new Vector2(-radius*.25f,radius*.35f),radius*.24f,ArtDirection.Hex("F4E8C7"),10);
             }
         }

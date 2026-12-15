@@ -141,6 +141,7 @@ namespace PCShopSell.Core.Session
             if (startWithCookingTutorial && !startWithShop)
             {
                 Flags.Add(OpeningMealTutorialFlag);
+                Flags.Add(StreetOpeningFlag);
                 Player.Hunger = 25;
             }
             else
@@ -310,6 +311,7 @@ namespace PCShopSell.Core.Session
             if (InPlayerShop) PlayerShop.PlayerPresent = false;
             CancelPlayerRestaurantWork();
             Place left = CurrentPlace;
+            if (left.Id == VenueSponsorGuidePlaceId) _sponsorGuideRequested = false;
             _gardenPartyActivityId = null;
             CurrentPlace = null;
             MapPoint stand = StandOf(left);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Shop;
@@ -33,6 +34,37 @@ namespace PCShopSell.Core.Session
         /// <summary>任何一家自营店来了顾客（街上让路人走进那家店的门）。</summary>
         public event Action<Place, ShopCustomer> ShopCustomerArrived;
         public event Action<Place, ShopGuestEvent> ShopGuestChanged;
+
+        // Transient, like a toast. Keep the actual sale and social history in their normal stores.
+        public sealed class SaleHighlight
+        {
+            public string Shop, Item, FriendId;
+            public Money Paid;
+            public long At;
+            public bool FirstAway, FirstBranch;
+        }
+
+        private SaleHighlight _saleHighlight;
+        public SaleHighlight TakeSaleHighlight()
+        {
+            var result = _saleHighlight;
+            _saleHighlight = null;
+            return result;
+        }
+
+        private void NoteSaleHighlight(OwnedShop shop, ShopCustomer customer)
+        {
+            if (IsGameOver || !customer.Spend.IsPositive) return;
+            bool away = CurrentPlace != shop.Place && Flags.Add("shop:first-away-sale");
+            bool branch = shop != MainShop && Flags.Add("shop:branch-receipt:" + shop.SalesAccountId)
+                && Ledger.Entries.Where(e => FinanceReport.IsShopSale(e, shop.Place.Id, shop.SalesAccountId)).Take(2).Count() == 1;
+            if (!away && !branch && string.IsNullOrEmpty(customer.ReferredBy)) return;
+            _saleHighlight = new SaleHighlight
+            {
+                Shop = ShopTitle(shop, NoticeRenderer), Item = customer.ItemName, FriendId = customer.ReferredBy,
+                Paid = customer.Spend, At = Clock.Now.TotalMinutes, FirstAway = away, FirstBranch = branch
+            };
+        }
 
         /// <summary>已经租下的自营店，第一家是主店。</summary>
         public IReadOnlyList<OwnedShop> MyShops => _shops.Where(s => s.Rented).ToList();
@@ -117,7 +149,12 @@ namespace PCShopSell.Core.Session
             sim.FurniturePurchaseIntentBonusOf = () => FurnitureCatalog.PurchaseIntentFurniture
                 .Where(def => shop.Layout.Any(p => p.Id == def.Id)).Sum(def => def.PurchaseIntentBonus);
             sim.HasClothingMirror = () => shop.Layout.Any(p=>FurnitureCatalog.Canonical(p.Id)==FurnitureCatalog.FittingMirror);
-            sim.WorkMinute = now => WithShop(shop, () => UpdateEmployeeWork(now));
+            sim.WorkMinute = now => WithShop(shop, () =>
+            {
+                UpdateEmployeeWork(now);
+                TryNeighborhoodVisit(shop, now);
+                TickStreetTrade(shop, now);
+            });
             sim.EmployeeBusy = () => shop.EmployeeBuilding;
             sim.WeeklyTrackingEnabled = () => shop.Rented;
             sim.WeeklyStockLow += (id, amount, threshold) =>
@@ -132,7 +169,7 @@ namespace PCShopSell.Core.Session
             };
             sim.CustomerArrived += c =>
             {
-                BindCityCustomer(shop, c);
+                if (!c.Neighborhood && string.IsNullOrEmpty(c.ReferredBy)) BindCityCustomer(shop, c);
                 if (RecordBrandShopVisit(shop, c)) ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Entered);
                 ShopCustomerArrived?.Invoke(shop.Place, c);
             };
@@ -155,6 +192,7 @@ namespace PCShopSell.Core.Session
                 if (c.Reason != LeaveReason.OrderPlaced && CityCustomerIsInside(c, shop.Place.Id))
                     ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.LeftWithoutPaying);
                 ReleaseFlashPrice(shop, c);
+                StreetOutcome(shop, c, false);
                 ShowReferralOutcome(shop, c, false);
                 ReleaseCityCustomer(c);
                 WithShop(shop, () => OnShopCustomerLeft(c));
@@ -162,11 +200,14 @@ namespace PCShopSell.Core.Session
             sim.ResaleOffers=()=>UsedOffers(shop);
             sim.CustomerPaid += c =>
             {
+                NoteNeighborSale(c);
+                StreetOutcome(shop, c, true);
                 ShowReferralOutcome(shop, c, true);
                 ReleaseCityCustomer(c);
                 CompleteUsedSale(shop, c);
                 RecordEventPaidReceipt(shop, c);
                 RecordFinanceSale(shop, c);
+                NoteSaleHighlight(shop, c);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };
             sim.BulkSalePaid += (id, name, total) =>
@@ -309,6 +350,7 @@ namespace PCShopSell.Core.Session
             _petBoarding.Remove(placeId);
             _modelCommissions.Remove(placeId);
             _specialBusinesses.Remove(placeId);
+            foreach (var visit in _eventReferrals.Where(v => v.ShopId == placeId)) CancelFriendVisit(visit);
             _eventReferrals.RemoveAll(visit => visit.ShopId == placeId);
             _flyerCampaigns.RemoveAll(campaign => campaign.ShopId == placeId);
             _eventFlashSales.RemoveAll(sale => sale.ShopId == placeId);

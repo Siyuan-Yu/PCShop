@@ -107,7 +107,7 @@ namespace PCShopSell.Core.Session
         public bool CanPostRecruitmentNotice => CanScheduleRecruitmentNotice && CanAffordRecruitmentNotice(CurrentShop);
         private bool CanScheduleRecruitmentNotice => InPlayerShop && !IsGameOver && !RecruitmentNoticePosted
             && (RecruitmentInterviewPlace == null || !_candidates.Any(CandidateAvailable))
-            && (!FirstRecruitmentNotScheduled || OpeningStaffStep == OpeningStaffLesson.PostRecruitment);
+            && (!FirstRecruitmentNotScheduled || (StreetOpening && QuestCompleted("sale")) || OpeningStaffStep == OpeningStaffLesson.PostRecruitment);
 
         public bool PostRecruitmentNotice()
         {

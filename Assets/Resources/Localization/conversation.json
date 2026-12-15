@@ -497,25 +497,25 @@
     },
     {
       "key": "talk.market.preview_elsewhere",
-      "zh": "{0}这块我知道一些。眼下不方便细说，改天在酒吧碰见了再聊。",
-      "en": "I know a bit about {0}. I’d rather get into the details next time we run into each other at the bar.",
-      "ja": "{0}のことなら少し知ってるよ。今は詳しく話しづらいから、今度バーで会ったときにでも。",
-      "ko": "{0} 쪽은 좀 알아요. 지금은 자세히 말하기 어려우니 다음에 술집에서 만나면 얘기해요.",
-      "es": "Sé algo de {0}. Ahora no puedo entrar en detalles. Ya hablaremos cuando coincidamos en el bar.",
-      "ptBR": "Sei um pouco sobre {0}. Agora não dá para falar em detalhes. A gente conversa quando se encontrar no bar.",
-      "fr": "Je connais un peu le sujet, {0}. Ce n’est pas le moment d’entrer dans les détails. On en reparlera si on se croise au bar.",
-      "zhTW": "{0}這塊我知道一些。眼下不方便細說，改天在酒吧碰見了再聊。"
+      "zh": "{0}这事，等咱俩再熟点我就告诉你。要不哪天去酒吧喝一杯？",
+      "en": "I’ll tell you more about {0} once we know each other better. Or we could grab a drink at the bar sometime.",
+      "ja": "{0}の話はもう少し仲良くなってからね。今度バーで一杯どう？",
+      "ko": "{0} 얘기는 우리 좀 더 친해지면 해 줄게요. 언제 술집에서 한잔할래요?",
+      "es": "Te hablaré de {0} cuando nos conozcamos mejor. ¿O nos tomamos algo en el bar un día?",
+      "ptBR": "Quando a gente se conhecer melhor, te conto sobre {0}. Que tal tomar uma no bar qualquer dia?",
+      "fr": "Je t’en dirai plus sur {0} quand on se connaîtra mieux. On pourrait aller boire un verre un de ces jours ?",
+      "zhTW": "{0}這件事，等咱倆再熟一點我就告訴你。要不哪天去酒吧喝一杯？"
     },
     {
       "key": "talk.market.preview_at_bar",
-      "zh": "{0}这块我知道一些。咱们先喝一杯，再慢慢聊细节。",
-      "en": "I know a bit about {0}. Let’s have a drink first, then we can talk details.",
-      "ja": "{0}のことなら少し知ってるよ。まずは一杯飲んで、それからゆっくり話そう。",
-      "ko": "{0} 쪽은 좀 알아요. 먼저 한잔하고 나서 자세히 얘기해요.",
-      "es": "Sé algo de {0}. Tomemos algo primero y luego hablamos con calma.",
-      "ptBR": "Sei um pouco sobre {0}. Vamos tomar uma primeiro e depois conversar com calma.",
-      "fr": "Je connais un peu le sujet, {0}. Prenons d’abord un verre, puis on en parlera tranquillement.",
-      "zhTW": "{0}這塊我知道一些。咱們先喝一杯，再慢慢聊細節。"
+      "zh": "{0}这事我平时只跟熟人聊。等我喝上两口，再跟你细说。",
+      "en": "I usually only talk about {0} with friends. Let me have a few sips and I’ll tell you more.",
+      "ja": "{0}の話は普段、親しい人にしかしてないんだ。少し飲んだら詳しく話すよ。",
+      "ko": "{0} 얘기는 보통 친한 사람한테만 해요. 몇 모금 마시고 자세히 얘기해 줄게요.",
+      "es": "Lo de {0} solo lo hablo con gente de confianza. Déjame tomar un par de tragos y te cuento más.",
+      "ptBR": "Só falo de {0} com quem conheço bem. Deixa eu tomar uns goles que te conto mais.",
+      "fr": "D’habitude, je ne parle de {0} qu’à mes proches. Laisse-moi boire quelques gorgées et je t’en dirai plus.",
+      "zhTW": "{0}這件事我平時只跟熟人聊。等我喝上兩口，再跟你細說。"
     },
     {
       "key": "talk.market.preview_general",

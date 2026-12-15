@@ -846,6 +846,8 @@ namespace PCShopSell.Core.Session
         {
             public string ShopId, RetailKind;
             public EventStock Product;
+            public string FriendId;
+            public bool FriendReturn;
             public int Remaining, Reserved;
             public long BudgetCents, Earliest, Expires;
             public EventReferral Copy()
@@ -1175,6 +1177,7 @@ namespace PCShopSell.Core.Session
 
         private void ShowReferralOutcome(OwnedShop shop, ShopCustomer customer, bool paid)
         {
+            if (!string.IsNullOrEmpty(customer.ReferredBy)) { FinishFriendVisit(shop, customer, paid); return; }
             if (!customer.StoryReferral) return;
             string name = new EventStock { Id = customer.ReferralProductId }.Name;
             string outcome = paid ? $"熟客介绍成交 · {name} ×1 · 实收 {customer.Spend}"
@@ -1682,6 +1685,7 @@ namespace PCShopSell.Core.Session
         private void TickEventFollowups(GameTimestamp now)
         {
             TickRacingBatchEvents(now);
+            TickTownFriends(now);
             for (int i = _eventReferrals.Count - 1; i >= 0; i--)
             {
                 var visit = _eventReferrals[i];
@@ -1694,15 +1698,19 @@ namespace PCShopSell.Core.Session
                         SayEventCg($"{ShopTitle(shop)} · 到访结束，{visit.Product.Name} ×{visit.Reserved} 已退回库存。",
                             new EventCgFrame("regulars", EventCgProp.Boxes), shop);
                     }
-                    else if (shop != null) Say($"{ShopTitle(shop)}的介绍到访已结束。");
+                    else if (shop != null && string.IsNullOrEmpty(visit.FriendId)) Say($"{ShopTitle(shop)}的介绍到访已结束。");
+                    CancelFriendVisit(visit);
                     _eventReferrals.RemoveAt(i);
                     continue;
                 }
                 if (now.TotalMinutes < visit.Earliest || !shop.Sim.IsOpenAt(now, CityPlayerCanWork(shop))) continue;
+                if (WaitingForFriendDelivery(shop, visit, now.TotalMinutes)) continue;
                 bool reserved = visit.Reserved > 0;
                 if (reserved) visit.Reserved--;
                 shop.Sim.ArriveReferral(visit.Product.Part, visit.Product.Part == null ? visit.Product.Id : null,
-                    visit.BudgetCents, reserved, storyReferral: true);
+                    visit.BudgetCents, reserved, storyReferral: string.IsNullOrEmpty(visit.FriendId),
+                    referredBy: visit.FriendId, referrerName: string.IsNullOrEmpty(visit.FriendId) ? null : CityPerson(visit.FriendId)?.Name ?? "街坊",
+                    friendReturn: visit.FriendReturn);
                 if (--visit.Remaining <= 0) _eventReferrals.RemoveAt(i);
                 else visit.Earliest = now.TotalMinutes + 3;
             }

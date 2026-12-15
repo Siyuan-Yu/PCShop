@@ -125,7 +125,7 @@ namespace PCShopSell.Game.UI
             float menuHeight = Mathf.Clamp(_barSize.y - menuTop - 80, 320, 493);
             _barMenu.Anchor(1, 1, 1, 1, -18 - menuWidth, -menuTop - menuHeight, 18, menuTop);
             float peopleWidth = Mathf.Clamp(_barSize.x - menuWidth - 85, 510, 770);
-            _barPeople.Anchor(0, 0, 0, 0, 18, 70, -18 - peopleWidth, -270);
+            _barPeople.Anchor(0, 0, 0, 0, 18, 70, -18 - peopleWidth, -320);
         }
 
         private void UpdateBarRoom()
@@ -334,7 +334,7 @@ namespace PCShopSell.Game.UI
 
         private void UpdateBarPeople(IReadOnlyList<BarPatron> patrons, long now)
         {
-            string key = S.BarInviteInProgress + "|" + _barSelectedPerson + "|"
+            string key = S.BarInviteInProgress + "|" + _barSelectedPerson + "|" + _barActivityId + "|"
                 + string.Join("|", patrons.Select(p => p.PersonId + ":" + (now - p.Arrived < 5) + ":" + S.HasGreeted(p.PersonId)
                     + ":" + (S.Relation(p.PersonId) >= DialogueRegularRelation)));
             if (_barPeopleKey != key)
@@ -366,7 +366,15 @@ namespace PCShopSell.Game.UI
             Ui.VList(layout, 6, 0);
             var title = Ui.Row(layout, 26);
             Ui.Size(Ui.Label(title, "在场的人", 22), 104, 26).fontStyle = FontStyle.Bold;
-            Ui.Size(Ui.Label(title, $"{patrons.Count} 人 · 点头像或 3D 人物，选择聊天或请喝一杯", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 26, 1);
+            Ui.Size(Ui.Label(title, $"{patrons.Count} 人 · 点头像聊聊，或免费推杯垫", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 26, 1);
+            if (patrons.Count > 0)
+            {
+                string a = patrons[0].PersonId;
+                string b = patrons.Count > 1 ? patrons[1].PersonId : null;
+                var table = Ui.Row(layout, 42, 8);
+                FrontTable(table, a, b);
+            }
+            else Ui.Size(Ui.Label(layout, "先歇一会儿，有人落座时可以直接打招呼。", 16, color: Ui.Dim), -1, 42);
             if (patrons.Count == 0)
                 _barEmptyState = Ui.Size(Ui.Label(layout, "", 17, color: Ui.Dim), -1, 114);
             else
@@ -392,13 +400,30 @@ namespace PCShopSell.Game.UI
                     if (S.Clock.Now.TotalMinutes - patron.Arrived < 5)
                         DialoguePill(badges, "新", 12, new Color32(185, 70, 55, 255), Color.white);
                     _barPatronStates[id] = Ui.Label(card.transform, "", 14, color: Ui.Dim);
-                    _barPatronStates[id].rectTransform.Anchor(0, 0, 1, 0, 8, 13, 6, -43);
+                    _barPatronStates[id].resizeTextForBestFit = true;
+                    _barPatronStates[id].resizeTextMinSize = 12;
+                    _barPatronStates[id].resizeTextMaxSize = 14;
+                    _barPatronStates[id].rectTransform.Anchor(0, 0, 1, 0, 8, 7, 6, -50);
                 }
             }
             var foot = Ui.Row(layout, 24);
             int free = LeisureRoomLayout.BarStoolCount - patrons.Count - 1;
             Ui.Size(Ui.Label(foot, $"还有 {free} 个空位", 15, color: Ui.Dim), 128, 24);
             Ui.Size(_barMovement = Ui.Label(foot, "", 15, TextAnchor.MiddleRight, Ui.Dim), 0, 24, 1);
+        }
+
+        private void FrontTable(RectTransform row, string a, string b)
+        {
+            bool group = b != null && !GameSession.IsBarWalkIn(S.RunningCityActivity);
+            string line = group ? $"{BarName(a)}和{BarName(b)}在商量接下来去哪儿。"
+                : S.PlayedCoasters(a) ? BarName(a) + "把杯垫又推了过来。" : BarName(a) + "在桌上摆好了两块杯垫。";
+            Ui.Size(Ui.Label(row, line, 16, color: Ui.Accent), 0, 42, 1);
+            Ui.Size(Ui.Button(row, group ? "凑过去一起玩" : "来一局", () =>
+            {
+                CloseBarPopup();
+                if (group) OpenQuickOuting(a, b);
+                else OpenCoasters(a);
+            }, 16, Ui.ButtonHot), 143, 40);
         }
 
         private string BarEmptyCaption()
@@ -450,7 +475,7 @@ namespace PCShopSell.Game.UI
             outside.rectTransform.Fill();
             outside.gameObject.AddComponent<Button>().onClick.AddListener(CloseBarPopup);
             var box = Ui.FlatPanel(_barPopup, "BarPersonActions", Ui.FlatWindow).rectTransform;
-            const float width = 315, height = 119;
+            const float width = 500, height = 152;
             var hud = _barHud;
             var camera = _hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _hudCanvas.worldCamera;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(hud, Input.mousePosition, camera, out var local)) local = Vector2.zero;
@@ -468,11 +493,18 @@ namespace PCShopSell.Game.UI
                 float y = Mathf.Clamp(local.y + 10, hud.rect.yMin + 8, hud.rect.yMax - height - 8);
                 box.Anchor(.5f, .5f, .5f, .5f, x, y, -x - width, -y - height);
             }
-            Ui.Label(box, BarName(id), 19).rectTransform.Anchor(0, 1, 1, 1, 12, -35, 10, 5);
+            string topic = S.MarketTalkTopic(id);
+            string title = BarName(id) + (topic == null ? "" : "  ·  " + topic) + (S.WillDiscussPrices(id) ? "  ·  愿意细聊" : "");
+            var heading = Ui.Label(box, title, 19);
+            heading.rectTransform.Anchor(0, 1, 1, 1, 12, -35, 10, 5);
+            FitText(heading, 15, 19);
+            string hint = S.FriendOpener(id) ?? S.SharedMemory(id) ?? S.CityPersonRole(id);
+            Ui.Label(box, hint, 16, color: Ui.Dim).rectTransform.Anchor(0, 1, 1, 1, 12, -75, 10, 34);
             var actions = Ui.Row(box, 44, 6).Anchor(0, 0, 1, 0, 10, 27, 10, -71);
-            bool teaching = S.BarInviteInProgress;
-            Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 18,
-                teaching ? Ui.ButtonBg : Ui.ButtonHot), 86, 42);
+            Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 17), 70, 42);
+            Ui.Size(Ui.Button(actions, S.PlayedCoasters(id) ? "再来一局" : "推杯垫", () =>
+            { CloseBarPopup(); OpenCoasters(id); }, 17, Ui.ButtonHot), 96, 42).name = "BarCoasters";
+            Ui.Size(Ui.Button(actions, "一起出去玩", () => { CloseBarPopup(); OpenQuickOuting(id); }, 17), 122, 42);
             var blocker = S.BarTreatBlocker(_barPlace, id);
             _barTreatButton = Ui.Size(Ui.Button(actions, GameText.Format("请喝一杯 · {0}", GameSession.BarTreatPrice), () =>
             {
@@ -480,7 +512,7 @@ namespace PCShopSell.Game.UI
                 CloseBarPopup();
                 string badge = $"请喝一杯 −{GameSession.BarTreatPrice} · 熟悉度 +{gain:0.#}" + (gain > 0 ? " ↑" : "");
                 OpenBarDialogue(id, reply, badge);
-            }, 17, teaching ? Ui.ButtonHot : Ui.ButtonBg, blocker == null), 0, 42, 1);
+            }, 17, Ui.ButtonBg, blocker == null), 0, 42, 1);
             _barTreatReason = Ui.Label(box, blocker ?? "", 14, color: Ui.Warn);
             _barTreatReason.rectTransform.Anchor(0, 0, 1, 0, 12, 4, 10, -23);
         }
@@ -504,7 +536,7 @@ namespace PCShopSell.Game.UI
                 Toast("对方已经离开了");
                 return;
             }
-            OpenPersonDialogue(id, place, firstReply: reply, badge: badge, onClosed: () =>
+            OpenPersonDialogue(id, firstReply: reply, badge: badge, onClosed: () =>
             {
                 if (S.CurrentPlace != place) return;
                 UpdateBarRoom();
@@ -521,8 +553,8 @@ namespace PCShopSell.Game.UI
             _barToast.Anchor(.5f, 1, .5f, 1, -213, -BarHeaderTop - 61, -213, BarHeaderTop);
             var avatar = Ui.Rect(_barToast, "Avatar").Anchor(0, 0, 0, 1, 9, 6, -55, 6);
             BarPortrait(avatar, id);
-            Ui.Label(_barToast, BarName(id) + "在你旁边坐下了", 18).rectTransform.Anchor(0, .47f, 1, 1, 65, 0, 8, 4);
-            Ui.Label(_barToast, "点头像或人物就能搭话", 14, color: Ui.Dim).rectTransform.Anchor(0, 0, 1, .5f, 65, 4, 8, 0);
+            Ui.Label(_barToast, BarName(id) + (S.SharedMemory(id) == null ? "在你旁边坐下了" : "认出了你，过来打招呼"), 18).rectTransform.Anchor(0, .47f, 1, 1, 65, 0, 8, 4);
+            Ui.Label(_barToast, S.FriendOpener(id) ?? "点头像就能聊聊，也可以一起玩", 14, color: Ui.Dim).rectTransform.Anchor(0, 0, 1, .5f, 65, 4, 8, 0);
             _barToastUntil = Time.unscaledTime + 3.5f;
         }
 

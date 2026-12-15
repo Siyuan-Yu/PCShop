@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace PCShopSell.Core.Session
 {
-    /// <summary>点人物后的交谈：随便闲聊、聊聊人生、交心打听内幕（随交情解锁）。送礼 / 邀约 / 打听行情 / 砍价见别处。</summary>
+    /// <summary>点人物后的交谈：随便闲聊、聊聊人生，以及交流物价时熟人透露的消息。</summary>
     public sealed partial class GameSession
     {
         private readonly Dictionary<string, int> _talkDays = new Dictionary<string, int>();
@@ -69,7 +69,7 @@ namespace PCShopSell.Core.Session
             return story;
         }
 
-        // ---------- 交心打听内幕 ----------
+        // ---------- 交流物价时的熟人消息 ----------
 
         public string InsiderBlocker(string npcId)
         {
@@ -82,7 +82,7 @@ namespace PCShopSell.Core.Session
             return null;
         }
 
-        /// <summary>交情够了，他把压箱底的消息告诉你：一定是真的（行情真会按他说的走），不用递烟，一周一次。</summary>
+        /// <summary>交流物价时优先透露已知的市场计划，每周一次。实际价格仍会受其他事件影响。</summary>
         public string AskInsider(string npcId)
         {
             string blocker = InsiderBlocker(npcId);
@@ -90,7 +90,7 @@ namespace PCShopSell.Core.Session
             NpcDef n = Npcs.Get(npcId);
             _insiderDays[npcId] = Clock.Today.TotalDays;
             string text = CreateTip(n, true);
-            RememberSocial(npcId, "交心时听到了内幕消息。\n" + text);
+            RememberSocial(npcId, "交流物价时听到了熟人的消息。\n" + text);
             return text.Replace("压低声音", "凑近你，认真地说");
         }
 

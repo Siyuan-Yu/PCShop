@@ -234,6 +234,12 @@ namespace PCShopSell.Game.UI
 
         private void OpenContactsPanel(Window phone)
         {
+            if (S.LatestFriendMessage is string incoming)
+            {
+                _contactSel = incoming;
+                _contactGroup = _contactSort = 0;
+                _contactSearch = "";
+            }
             OpenPeopleWorkspace("contacts", w => BuildContactsContent(w), phone);
         }
 

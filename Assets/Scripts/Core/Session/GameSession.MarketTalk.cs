@@ -13,6 +13,9 @@ namespace PCShopSell.Core.Session
     {
         public string PersonId, StockFocus, Text, Subject, Horizon, Direction;
         public int Day;
+        // Keep only what was actually said, including misleading rumors.
+        public string QuoteId;
+        public int Prediction;
 
         internal string Read(Func<string, string> emphasize)
         {
@@ -24,19 +27,64 @@ namespace PCShopSell.Core.Session
 
     public sealed partial class GameSession
     {
-        private readonly Dictionary<(string PersonId, string StockFocus), MarketTalkNote> _marketTalkNotes =
-            new Dictionary<(string, string), MarketTalkNote>();
+        private readonly Dictionary<(string PersonId, string StockFocus, int Day), MarketTalkNote> _marketTalkNotes =
+            new Dictionary<(string, string, int), MarketTalkNote>();
+        private const int MarketTalkDays = 4;
+        private int _lastMarketTalkDay = -1;
+
+        private bool RecentMarketNote(MarketTalkNote note) => note != null && !string.IsNullOrEmpty(note.PersonId)
+            && note.Day <= Clock.Today.TotalDays && (note.Day == Clock.Today.TotalDays ||
+                !string.IsNullOrEmpty(note.QuoteId) && Clock.Today.TotalDays - note.Day < MarketTalkDays);
+
+        public string HeardPartPrice(PartCategory category) => HeardPrice("part:" + category, category);
+        public string HeardModelPrice(string series) => HeardPrice("model:" + series);
+        public string HeardSupplyPrice(string business) => HeardPrice("goods:" + business);
+        public string HeardPropertyPrice(int group) => HeardPrice("property:" + group);
+        public string HeardStockPrice(string stock) => HeardPrice("stock:" + stock);
+
+        private string HeardPrice(string quoteId, PartCategory? category = null)
+        {
+            int today = Clock.Today.TotalDays;
+            string source = null;
+            int day = -1, direction = 0;
+            bool conflicting = false;
+            void Consider(string id, int issued, int prediction)
+            {
+                if (prediction == 0 || issued > today || issued < day) return;
+                if (issued == day)
+                {
+                    conflicting |= prediction != direction;
+                    return;
+                }
+                source = id;
+                day = issued;
+                direction = prediction;
+                conflicting = false;
+            }
+            if (category.HasValue)
+                foreach (var tip in _tips)
+                    if (tip.Category == category.Value && tip.Outcome == TipOutcome.Pending && tip.ResolveDay > today)
+                        Consider(tip.NpcId, tip.IssuedDay, tip.Direction);
+            foreach (var note in _marketTalkNotes.Values)
+                if (note.QuoteId == quoteId && RecentMarketNote(note)) Consider(note.PersonId, note.Day, note.Prediction);
+            if (source == null) return null;
+            string when = day == today ? "今天" : day == today - 1 ? "昨天" : (today - day) + " 天前";
+            if (conflicting) return when + "听到的说法有涨有跌";
+            string who = CityPerson(source)?.Name ?? Npcs.Get(source)?.Name ?? "熟人";
+            return who + when + "说可能会" + (direction > 0 ? "涨" : "跌");
+        }
+
         private sealed class MarketLead
         {
             public readonly string Industry, Subject, Source, Horizon;
             public readonly double Pressure;
             public readonly int Priority;
-            public readonly string StockId;
+            public readonly string StockId, QuoteId;
             public bool Stock => StockId != null;
             public readonly PartCategory? Category;
 
             public MarketLead(string industry, string subject, string source, double pressure, int priority = 1,
-                string horizon = "接下来几天", string stockId = null, PartCategory? category = null)
+                string horizon = "接下来几天", string stockId = null, PartCategory? category = null, string quoteId = null)
             {
                 Industry = industry;
                 Subject = subject;
@@ -46,8 +94,11 @@ namespace PCShopSell.Core.Session
                 Horizon = horizon;
                 StockId = stockId;
                 Category = category;
+                QuoteId = category.HasValue ? "part:" + category.Value : stockId != null ? "stock:" + stockId : quoteId;
             }
         }
+
+        public bool WillDiscussPrices(string id) => !string.IsNullOrEmpty(id) && (Relation(id) >= NpcTalk.InsiderRelation || PersonBarBuzzed(id));
 
         public string MarketTalkBlocker(string id, bool remote = false)
         {
@@ -98,27 +149,39 @@ namespace PCShopSell.Core.Session
 
         private string MarketTalkReply(string id, Place workplaceHint, Func<string, string> emphasize, string stockFocus = null)
         {
-            if (!PersonBarBuzzed(id))
+            if (!WillDiscussPrices(id))
             {
                 string topic = (stockFocus == null ? null : StockDefinition(stockFocus)?.Name) ?? MarketTalkTopic(id, workplaceHint);
                 if (topic == null)
                     return PresentText(NoticeRenderer, "具体报价我不熟，平时也就听些街头传闻。想问哪一行，找那行的人聊会更准。");
                 if (CurrentPlace?.Business == "venue_bar" && CitySamePlace(id))
-                    return PresentText(NoticeRenderer, (FormattableString)$"{topic}这块我知道一些。咱们先喝一杯，再慢慢聊细节。");
-                return PresentText(NoticeRenderer, (FormattableString)$"{topic}这块我知道一些。眼下不方便细说，改天在酒吧碰见了再聊。");
+                    return PresentText(NoticeRenderer, (FormattableString)$"{topic}这事我平时只跟熟人聊。等我喝上两口，再跟你细说。");
+                return PresentText(NoticeRenderer, (FormattableString)$"{topic}这事，等咱俩再熟点我就告诉你。要不哪天去酒吧喝一杯？");
             }
             int day = Clock.Today.TotalDays;
-            var key = (PersonId: id, StockFocus: stockFocus);
-            if (_marketTalkNotes.TryGetValue(key, out var previous) && previous.Day == day)
+            if (_lastMarketTalkDay != day)
+            {
+                foreach (var old in _marketTalkNotes.Where(p => !RecentMarketNote(p.Value)).Select(p => p.Key).ToArray())
+                    _marketTalkNotes.Remove(old);
+                _lastMarketTalkDay = day;
+            }
+            var key = (PersonId: id, StockFocus: stockFocus, Day: day);
+            if (_marketTalkNotes.TryGetValue(key, out var previous))
                 return previous.Read(emphasize);
 
-            string ReadNote(string text, string subject = null, string horizon = null, string direction = null)
+            string ReadNote(string text, string subject = null, string horizon = null, string direction = null,
+                string quoteId = null, int prediction = 0)
             {
                 var note = new MarketTalkNote { PersonId = id, StockFocus = stockFocus, Day = day, Text = text,
-                    Subject = subject, Horizon = horizon, Direction = direction };
+                    Subject = subject, Horizon = horizon, Direction = direction, QuoteId = quoteId, Prediction = prediction };
                 _marketTalkNotes[key] = note;
+                if (subject != null) RememberSocial(id, "交流物价 · " + note.Read(null));
                 return note.Read(emphasize);
             }
+
+            // 熟识的档口消息也从同一个话题给出。按天复用回答，周冷却只限制档口特报。
+            if (stockFocus == null && InsiderBlocker(id) == null)
+                return ReadNote(AskInsider(id));
 
             var (workplace, industry) = MarketTalkWork(id, workplaceHint);
             var talkRandom = new GameRandom(unchecked((ulong)ConversationSeed(id) * 0x9E3779B97F4A7C15UL
@@ -157,7 +220,8 @@ namespace PCShopSell.Core.Session
             string source = accurate ? signal.Source : AlternateMarketLead(signal, up);
             string introduction = connection >= 2 ? "刚跟同行对过口风，" : connection == 1 ? "跟我们有来往的人提到，" : "听朋友转述，";
             string direction = up ? "往上走一些" : "往下走一些";
-            return ReadNote($"{introduction}{source}。照这个说法，", signal.Subject, signal.Horizon, $"可能会{direction}。");
+            return ReadNote($"{introduction}{source}。照这个说法，", signal.Subject, signal.Horizon,
+                $"可能会{direction}。", signal.QuoteId, up ? 1 : -1);
         }
 
         private static string AlternateMarketLead(MarketLead signal, bool up)
@@ -211,7 +275,7 @@ namespace PCShopSell.Core.Session
                 string source = affected ? news.Headline : pressure > 0
                     ? $"有店家在加订{name}的模型，工坊开始排补单"
                     : $"有店家准备给{name}的现货做折扣，正在问同行的报价";
-                yield return new MarketLead("文创", name + "的模型行情", source, pressure, affected ? 5 : 2);
+                yield return new MarketLead("文创", name + "的模型行情", source, pressure, affected ? 5 : 2, quoteId: "model:" + series);
             }
 
             foreach (var (industry, business, subject, goods) in new[]
@@ -230,7 +294,7 @@ namespace PCShopSell.Core.Session
                 bool affected = nearMajorMove && news.Key == business;
                 string source = affected ? news.Headline : pressure > 0 ? $"做{goods}的供货商在收紧新一批的折扣，有些单子要重报"
                     : $"做{goods}的批发商正在问谁能接下批货，愿意给接单的店多让一点";
-                yield return new MarketLead(industry, subject, source, pressure, affected ? 5 : 2);
+                yield return new MarketLead(industry, subject, source, pressure, affected ? 5 : 2, quoteId: "goods:" + business);
             }
 
             foreach (var competition in ActiveCityCompetition("terms").Where(e => e.Response == "small" && e.EndDay <= today + 4))
@@ -256,7 +320,7 @@ namespace PCShopSell.Core.Session
                     };
                     string source = pressure > 0 ? "有房东向中介摸下一轮的底价，几套挂出去试水的都把要价抬了些"
                         : "有几套房源谈了几轮没签，房东已经向中介打听降一点能不能更快出手";
-                    yield return new MarketLead("地产", subject, source, pressure, 2, "下轮改挂牌时");
+                    yield return new MarketLead("地产", subject, source, pressure, 2, "下轮改挂牌时", quoteId: "property:" + i);
                 }
             }
         }

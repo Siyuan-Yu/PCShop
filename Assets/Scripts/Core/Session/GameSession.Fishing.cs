@@ -13,7 +13,7 @@ namespace PCShopSell.Core.Session
     [Serializable] public sealed class FishingState
     {
         public const double BiteWindowSeconds = 3;
-        public string ActivityId, PendingFishId;
+        public string ActivityId, PendingFishId, BiggestFishId;
         public string Message;
         [NonSerialized] public FormattableString MessageCopy;
 
@@ -212,6 +212,7 @@ namespace PCShopSell.Core.Session
         private void LandFishingFish()
         {
             var fish = FishingCatalog.Get(_fishing.PendingFishId);
+            if (fish.Kg > (FishingCatalog.Get(_fishing.BiggestFishId)?.Kg ?? 0)) _fishing.BiggestFishId = fish.Id;
             _fishing.Phase = FishingPhase.Landed; _fishing.Catches++; _fishCaughtTotal++; _fishingExperience += 2;
             _fishing.SetMessageCopy($"钓到{fish.Name} · {fish.Rarity} · {fish.Kg:0.##} 千克 · 回收 ¥{fish.SalePrice}");
         }

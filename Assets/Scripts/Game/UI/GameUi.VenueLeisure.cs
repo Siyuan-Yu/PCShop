@@ -64,6 +64,7 @@ namespace PCShopSell.Game.UI
             var participants = booking?.Participants.Select(person => person.PersonId).ToArray() ?? Array.Empty<string>();
             var visitors = S.PeopleInPlace(place.Id).Where(person => person.PersonId != bartenderId && S.CityPerson(person.PersonId) != null)
                 .Where(person => ShowVenueOrderRosterPerson(w, person))
+                .Where(person => booking?.State != CityActivityPhase.Running || !participants.Contains(person.PersonId))
                 .OrderByDescending(person => participants.Contains(person.PersonId))
                 .ThenBy(person => person.Task == CityPersonTask.Working).ToArray();
             if (visitors.Length == 0) return;
@@ -172,8 +173,27 @@ namespace PCShopSell.Game.UI
                 {
                     Line(details, name, 27, Ui.Accent);
                     var status = Line(details, "", 21);
+                    foreach (var participant in booking.Participants)
+                    {
+                        string id = participant.PersonId;
+                        var row = Ui.Row(details, 44, 7);
+                        string label = BarName(id) + (session.PersonBarBuzzed(id) ? " · 微醺" : "") + "  ›";
+                        var chat = Ui.Size(Ui.Button(row, label, () => OpenPersonDialogue(id, parent: w),
+                            17, Ui.ButtonBg, session.CitySamePlace(id)), 0, 42, 1);
+                        chat.Tip("和" + BarName(id) + "聊天");
+                        Ui.Size(Ui.Button(row, session.PlayedCoasters(id) ? "再来一局" : "推杯垫",
+                            () => OpenCoasters(id), 17, Ui.ButtonHot, session.CanPlayCoasters(id)), 106, 42);
+                        string why = session.BarTreatBlocker(place, id);
+                        Ui.Size(Ui.Button(row, why ?? $"请喝一杯 · {GameSession.BarTreatPrice}", () =>
+                        {
+                            if (!session.TreatBarPatron(place, id, out string reply, out double gain)) { w.RequestRebuild(); return; }
+                            w.RequestRebuild();
+                            OpenPersonDialogue(id, parent: w, firstReply: reply,
+                                badge: $"请喝一杯 −{GameSession.BarTreatPrice}" + (gain > 0 ? $" · 熟悉度 +{gain:0.#}" : ""));
+                        }, 16, Ui.ButtonBg, why == null), 161, 42);
+                    }
                     var topics = ActivityTopicIndices(booking, definition);
-                    var conversation = topics.Length == 0 ? null : Ui.Row(details, 42, 6);
+                    var conversation = topics.Length == 0 && booking.Participants.Length == 0 ? null : Ui.Row(details, 42, 6);
                     if (conversation != null)
                     {
                         foreach (int topic in topics)

@@ -276,6 +276,11 @@ namespace PCShopSell.Game.UI
             HudPanelButton(row, "地图", KeyCode.M, OpenLakeMap, "查看青湾地图、预览路线并前往地点。").name = "HudMap";
             var contacts = HudPanelButton(row, "联系人", ContactsHotkey, OpenContactsPanel, "直接打开手机里的通讯录。");
             contacts.name = "HudContacts";
+            _friendDot = Ui.Panel(contacts.transform, "FriendMessage", new Color32(183,69,38,255));
+            _friendDot.raycastTarget = false;
+            _friendDot.sprite = CircleSprite();
+            _friendDot.rectTransform.Anchor(0,1,0,1,35,-17,-48,4);
+            _friendDot.gameObject.SetActive(false);
             HudPanelButton(row, "任务", QuestHotkey, OpenQuests, "当前任务与待办。");
             HudPanelButton(row, "日程", KeyCode.C, OpenSchedulePanel, "按天查看已经安排的事项。").name = "HudCalendar";
             HudPanelButton(row, "经营", KeyCode.H, OpenStoreManagement, "各门店的经营、员工、采购与补货。").name = "HudManagement";
@@ -333,8 +338,15 @@ namespace PCShopSell.Game.UI
             ApplyHudFunctionLayout();
         }
 
+        private Image _friendDot;
+        private float _nextFriendDotUpdate;
         private void ApplyHudFunctionLayout()
         {
+            if (_friendDot != null && S != null && Time.unscaledTime >= _nextFriendDotUpdate)
+            {
+                _nextFriendDotUpdate = Time.unscaledTime + .5f;
+                _friendDot.gameObject.SetActive(S.LatestFriendMessage != null);
+            }
             bool barHeader = _barHud != null;
             if (_appliedHudFunctionOffset == HudFunctionOffset && _appliedShopDock == _dock && _appliedHomeDock == _homeDock
                 && _appliedBarHeader == barHeader)

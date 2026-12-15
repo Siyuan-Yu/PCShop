@@ -20,8 +20,10 @@ namespace PCShopSell.Core.Shop
         public int employeeCheckoutMinutesWorked;
         public bool hasBrowseStart;
         public long browseStartedMinute;
-        public string referralProductId;
-        public bool referralReserved, storyReferral;
+        public long streetQuoteCents;
+        public bool streetCompanion;
+        public string referralProductId, referredBy, referrerName;
+        public bool referralReserved, storyReferral, neighborhood, friendReturn;
         public int resaleId;
         public string resaleName;
         public CitySavedCustomer Copy() => (CitySavedCustomer)MemberwiseClone();
@@ -95,8 +97,8 @@ namespace PCShopSell.Core.Shop
                 chilled = c.GoodsChilled, goodsExpiry = c.GoodsExpiryDay, displayTier = c.DisplayTier,
                 fromDisplay = c.FromDisplay, pickupShelfSlot = (c.PickupShelfIndex ?? -1) + 1,
                 resaleId=c.ResaleId,resaleName=c.ResaleName,preferenceAssigned = c.RetailPreferenceAssigned,
-                referralProductId = c.ReferralProductId, referralReserved = c.ReferralReserved,
-                storyReferral = c.StoryReferral }).ToArray()
+                streetQuoteCents = c.StreetQuoteCents, streetCompanion = c.StreetCompanion, referralProductId = c.ReferralProductId, referralReserved = c.ReferralReserved,
+                referredBy = c.ReferredBy, referrerName = c.ReferrerName, friendReturn = c.FriendReturn, storyReferral = c.StoryReferral, neighborhood = c.Neighborhood }).ToArray()
         };
 
         /// <summary>Inventory already excludes goods held by these visitors. Restore references only: no arrival events, purchases or stock removal.</summary>
@@ -135,8 +137,9 @@ namespace PCShopSell.Core.Shop
                     FromDisplay = x.fromDisplay, PickupShelfIndex = x.pickupShelfSlot > 0 ? x.pickupShelfSlot - 1 : (int?)null,
                     Spend = changedGoods ? GoodsPriceOf(goodsId) : Money.FromCents(x.spendCents), RetailInterestSeries = x.interest,
                     RetailBudgetCents = Math.Max(0, x.budgetCents), RetailPreferenceAssigned = x.preferenceAssigned,
-                    ReferralProductId = x.referralProductId, ReferralReserved = x.referralReserved,
-                    StoryReferral = x.storyReferral };
+                    StreetQuoteCents = x.streetQuoteCents, StreetCompanion = x.streetCompanion, ReferralProductId = x.referralProductId, ReferralReserved = x.referralReserved,
+                    FriendReturn = x.friendReturn && !string.IsNullOrEmpty(x.referredBy),
+                    ReferredBy = x.referredBy, ReferrerName = x.referrerName, StoryReferral = x.storyReferral, Neighborhood = x.neighborhood };
                 _active.Add(c); byId[c.Id] = c;
             }
             foreach (int id in data.queue ?? Array.Empty<int>())

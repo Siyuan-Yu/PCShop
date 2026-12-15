@@ -68,9 +68,10 @@ namespace PCShopSell.Game.UI
                     .rectTransform.Anchor(.73f, 0, .97f, 1);
 
                 var scene = Ui.Rect(w.Content, dining ? "RestaurantMealCg" : "ParkWalkCg").Anchor(.035f, .12f, .965f, .90f);
+                RectTransform trail = null;
                 Action<float> animateScene = dining ? BuildRestaurantMealCg(scene, activity.Participants.Select(p => p.PersonId).ToArray(),
                         RestaurantDishArt(definition, activity.ServiceChoice))
-                    : BuildParkWalkCg(scene, activity, duration, session.CityIsRaining, session.Clock.Now.Hour is >= 18 or < 6);
+                    : BuildParkWalkCg(scene, activity, duration, session.CityIsRaining, session.Clock.Now.Hour is >= 18 or < 6, out trail);
 
                 var footer = Ui.Panel(w.Content, "ActivityCgFooter", Ui.Chrome).rectTransform.Anchor(.035f, .026f, .965f, .105f);
                 var status = Ui.Label(footer, startText, 19);
@@ -79,25 +80,40 @@ namespace PCShopSell.Game.UI
                 progress.rectTransform.Anchor(.026f, 0, .026f, 0, 0, 12, -ActivityProgress.Width, -12 - ActivityProgress.Height);
                 progress.SetProgress(playback / duration);
                 RectTransform actions = null;
+                RectTransform stops = null;
                 if (hasConversation)
                 {
-                    actions = Ui.Row(footer, -1, 8).Anchor(.44f, .15f, .98f, .85f);
+                    actions = Ui.Row(footer, -1, 8).Anchor(dining ? .44f : .77f, .15f, .98f, .85f);
                     actions.name = "ActivityCgConversation";
+                    if (!dining)
+                    {
+                        stops = Ui.Rect(trail, "WalkStops").Fill();
+                        status.rectTransform.anchorMax = new Vector2(.75f, .95f);
+                    }
                     foreach (int choice in topics)
                     {
                         bool used = activity.Choices.Contains(choice.ToString());
+                        bool bench = definition.Choices[choice] == "分享经历";
+                        string caption = dining ? definition.Choices[choice] : bench ? "坐下听故事" : "去湖边聊聊";
                         Button button = null;
-                        button = Ui.Button(actions, definition.Choices[choice], () =>
+                        button = Ui.Button(stops ?? actions, caption, () =>
                         {
                             if (!choosingTopic || !SelectCityActivityOption(activity, definition, choice,
                                 dining ? "回到餐桌" : "回到步道")) return;
                             button.interactable = false;
+                            if (!dining) button.gameObject.SetActive(false);
                             choosingTopic = HasUnusedTopic();
-                        }, 17, Ui.SelectedButton(used), !used);
-                        Ui.Size(button, 0, -1, 1);
+                        }, dining ? 17 : 19, dining ? Ui.SelectedButton(used) : LaneGreen, !used);
+                        if (dining) Ui.Size(button, 0, -1, 1);
+                        else
+                        {
+                            PlaceWalkStop(button, bench);
+                            button.gameObject.SetActive(!used);
+                        }
                     }
                     Ui.Size(Ui.Button(actions, dining ? "继续吃饭" : "继续散步", () => choosingTopic = false, 17, Ui.ButtonHot), 0, -1, 1);
-                    actions.gameObject.SetActive(choosingTopic && playback >= .7f);
+                    actions.gameObject.SetActive(choosingTopic && (!dining || playback >= .7f));
+                    if (stops != null) stops.gameObject.SetActive(actions.gameObject.activeSelf);
                 }
 
                 w.RefreshContent = () =>
@@ -110,10 +126,12 @@ namespace PCShopSell.Game.UI
                     if (_windows.LastOrDefault() != w || !Application.isFocused) return;
                     playback += Mathf.Min(Time.unscaledDeltaTime, .1f);
                     if (choosingTopic) playback = Mathf.Min(playback, conversationStop);
-                    if (actions != null) actions.gameObject.SetActive(choosingTopic && playback >= .7f);
+                    if (actions != null) actions.gameObject.SetActive(choosingTopic && (!dining || playback >= .7f));
+                    if (stops != null) stops.gameObject.SetActive(actions.gameObject.activeSelf);
                     animateScene(playback);
                     progress.SetProgress(playback / duration);
-                    status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop ? "在湖边歇一会儿…" : activityText;
+                    status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop
+                        ? $"和{string.Join("、", companionNames)}在湖边歇一会儿…" : activityText;
                     if (playback < duration) return;
 
                     if (!dateSceneOffered && dining && session.IsLinDinnerDate(activity)
@@ -314,13 +332,50 @@ namespace PCShopSell.Game.UI
             };
         }
 
-        private static Action<float> BuildParkWalkCg(Transform parent, CityActivity activity, float duration, bool raining, bool evening)
+        private static void PlaceWalkStop(Button button, bool bench)
+        {
+            button.name = bench ? "BenchStory" : "LakesideTalk";
+            float x = bench ? .225f : .765f;
+            float y = bench ? .57f : .665f;
+            var label = button.GetComponentInChildren<Text>();
+            label.fontStyle = FontStyle.Bold;
+            ((RectTransform)button.transform).Anchor(x, y, x, y, -80, 0, -80, -46);
+            var stem = Ui.Panel(button.transform, "Pointer", LanePaper);
+            stem.raycastTarget = false;
+            stem.rectTransform.Anchor(.5f, 0, .5f, 0, -1, -24, -1, 0);
+            var point = Ui.Panel(button.transform, "Spot", LaneGold);
+            point.raycastTarget = false;
+            point.rectTransform.Anchor(.5f, 0, .5f, 0, -5, -30, -5, 20);
+            point.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+            UiFx.Loop(point, t => point.rectTransform.localScale = Vector3.one * (1 + .18f * Mathf.Sin(3 * t)));
+        }
+
+        private static Action<float> BuildParkWalkCg(Transform parent, CityActivity activity, float duration, bool raining, bool evening,
+            out RectTransform trail)
         {
             var backdrop = Resources.Load<Texture2D>("EventCg/event_park_trail");
             var scene = BuildActivityCgFrame(parent, "ParkTrail", backdrop);
             var scenery = Ui.Rect(scene, "Scenery").Anchor(-.045f, -.045f, 1.045f, 1.045f);
+            trail = scenery;
             var light = evening ? new Color(.68f, .72f, .82f) : raining ? new Color(.79f, .85f, .91f) : Color.white;
             if (backdrop != null) EventCgImage(scenery, "Trail", backdrop, true).color = light;
+            if (backdrop != null && !raining)
+            {
+                // Small reflections stay on the water even while the camera pauses for a choice.
+                for (int i = 0; i < 15; i++)
+                {
+                    float phase = i * 2.4f, x = .67f + .29f * (i * 7 % 15) / 15, y = .614f - .054f * (i * 5 % 13) / 13;
+                    var glint = Ui.Panel(scenery, "SunOnWater", Color.clear);
+                    glint.raycastTarget = false;
+                    glint.rectTransform.Anchor(x, y, x, y, -9, -1, -9, -1);
+                    UiFx.Loop(glint, t =>
+                    {
+                        float peak = Mathf.Max(0, Mathf.Sin(phase + t * 2.1f));
+                        glint.color = new Color(1, .96f, .77f, peak * peak * (evening ? .35f : .65f));
+                        glint.rectTransform.localScale = new Vector3(.4f + peak, 1, 1);
+                    });
+                }
+            }
 
             float direction = activity.ServiceChoice == 1 ? -1 : 1;
             return elapsed =>

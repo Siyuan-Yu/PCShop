@@ -77,6 +77,8 @@ namespace PCShopSell.Game.UI
                 return;
             }
             var units = AgencyStreetMap.DistrictPlaces(S,agency);
+            if (S.PendingLease is { } pending && !S.HasShop && units.Any(p => p.Id == pending.PlaceId))
+                _agencySelectedId = pending.PlaceId;
             if (!units.Any(p => p.Id == _agencySelectedId))
                 _agencySelectedId = S.Listings.Where(l => S.AgencyServes(agency, S.ListingPlace(l)))
                     .OrderBy(l => S.LookingForFirstShop && l.PlaceId==S.City.PlayerShop().Id ? 0 : 1)
@@ -505,6 +507,26 @@ namespace PCShopSell.Game.UI
                 AgencyFeeLine(settlement, "签约周租", S.PendingLease.Rent.ToString());
                 AgencyFeeLine(settlement, "已交押金", S.PendingLease.Deposit.ToString());
                 AgencyEntryWarning(settlement, S.PendingLease.StartDay, alreadySigned: true);
+                if (S.CanReleaseFirstLease(p.Id))
+                    Ui.Size(Ui.Button(settlement, "解除预租，另选铺面", () =>
+                    {
+                        var contract = S.PendingLease;
+                        OpenWindow("解除预租   /   " + UnitName(p), 620, 330, dialog =>
+                        {
+                            Line(dialog.Content, S.ShopHandoverText(contract.StartDay), 20, Ui.Accent);
+                            Para(dialog.Content, "解除后可以立即改签其他铺面，原合同停止计租。", 18);
+                            Para(dialog.Content, $"已付租金、押金 {contract.Deposit} 和中介费都不退。另签需要重新付款。", 18, Ui.Warn);
+                            var row = Ui.Row(dialog.Content, 54, 10);
+                            Ui.Size(Ui.Button(row, "继续等交房", dialog.Close, 17), 0, 52, 1);
+                            Ui.Size(Ui.Button(row, "确认解除，不退款", () =>
+                            {
+                                if (S.PendingLease != contract || !S.ReleaseFirstLease(p.Id)) return;
+                                dialog.Close();
+                                _agencySelectedId = null;
+                                w.Rebuild();
+                            }, 17, Ui.ButtonDanger), 0, 52, 1).name = "ConfirmLeaseRelease";
+                        });
+                    }, 17), -1, 44).name = "ReleaseFirstLease";
             }
             else
                 Para(settlement, GameText.Translate(S.VentureAt(p.Id) != null ? "这间铺面已纳入你的资产。" : "这间铺面目前没有租购报价。"), 17, Ui.Dim);
@@ -559,8 +581,8 @@ namespace PCShopSell.Game.UI
             heading.name = "AgencyEntryCountdown";
             heading.fontStyle = FontStyle.Bold;
             heading.rectTransform.Anchor(0, 1, 1, 1, 49, -39, 12, 8);
-            string rent = alreadySigned ? "等待期间照常计租" : "现在签约即开始计租";
-            var detail = Ui.Label(warning.transform, $"{Ui.Emphasize(rent, Ui.Warn)}，交房后才能进店。", 17,
+            string rent = alreadySigned ? "等待期间照常计租" : "现在起租，交房前不能另签";
+            var detail = Ui.Label(warning.transform, $"{Ui.Emphasize(rent, Ui.Warn)}。交房后可进店。", 17,
                 TextAnchor.MiddleLeft, Ui.TextColor);
             detail.rectTransform.Anchor(0, 0, 1, 0, 49, 7, 12, -33);
         }
@@ -616,7 +638,9 @@ namespace PCShopSell.Game.UI
             bool dedicatedVenue = S.IsDedicatedVenue(p);
             string previewKind = CompetitionPreviewKind(p);
             string details = $"{GameSession.SizeName(p.Size)} · {RealEstate.SizeArea(p.Size)}\n"
-                + $"{RetailShopTypes.Name(previewKind)} · 预计每日入店约 {S.ExpectedDailyShopEntrants(p, previewKind):N0} 人";
+                + (dedicatedVenue || S.HasShop && !newShop
+                    ? $"{RetailShopTypes.Name(previewKind)} · 预计每日入店约 {S.ExpectedDailyShopEntrants(p, previewKind):N0} 人"
+                    : "签约后自选店型，客流随经营品类变化");
             if (!advance) details += "\n签约后交付";
             string terms = $"首周租金签约时支付，之后<b>周日扣租 {listing.Rent}</b>。主动退租，<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>{RealEstate.Deposit(listing.Rent)} 押金不退</color></b>。";
             if (dedicatedVenue)
@@ -635,7 +659,7 @@ namespace PCShopSell.Game.UI
                     }
                     signed = S.SignLeaseThenChooseKind(placeId, newShop);
                     if (!signed) return false;
-                    if (S.PendingLease != null) Toast($"已提前签约，{S.ShopHandoverText(S.PendingLease.StartDay)}，期间房租照常计算。");
+                    if (S.PendingLease != null) Toast("预租期间照常计租。");
                     else if (dedicatedVenue) Toast("接手完成，请到场馆设置营业与值守。");
                     else if (newShop) Toast("签约完成，可以自行到新店装修了。");
                     return true;
@@ -657,7 +681,7 @@ namespace PCShopSell.Game.UI
             string placeId = S.PendingShopKindPlaceId;
             if (placeId == null || _ctrl.Placing || AnyModalOpen || PopupOpen || S.IsGameOver) return;
             var place = S.City.GetPlace(placeId);
-            bool recommendClothing = !S.OpeningGuidesFinished && !S.QuestCompleted("sale")
+            bool firstShop = !S.OpeningGuidesFinished && !S.QuestCompleted("sale")
                 && (S.ShopAt(place) == S.MainShop || S.MyShopCount == 0);
             var options = RetailShopTypes.All.Concat(S.Workshop.AvailableShops)
                 .Where(id => S.RetailTypeBlocker(id) == null)
@@ -699,7 +723,8 @@ namespace PCShopSell.Game.UI
             int maxColumns = pages.Max(page => Columns(page.Options.Length));
             int maxRows = pages.Max(page => (page.Options.Length + Columns(page.Options.Length) - 1) / Columns(page.Options.Length));
             int pageIndex = 0;
-            string selected = options.FirstOrDefault(option => option.Id == RetailShopTypes.Default).Id ?? options[0].Id;
+            string suggested = S.StreetOpening && firstShop ? "computer" : RetailShopTypes.Default;
+            string selected = options.FirstOrDefault(option => option.Id == suggested).Id ?? options[0].Id;
             int width = maxColumns == 3 ? 720 : maxColumns * cellWidth + (maxColumns - 1) * rowGap + 34;
             // OpenWindow 的标题栏和上下内边距，再加两行说明文字。
             const int headerAndPadding = 56 + 2 * 12 + (21 + 12) + (17 + 12);
@@ -711,7 +736,7 @@ namespace PCShopSell.Game.UI
                 w.TitleText.text = GameText.Translate("准备开什么店？");
                 string street = GameText.Translate(S.City.StreetName(place.StreetId));
                 Line(w.Content, GameText.Format("{0} · 已签约", street), 21, Ui.Accent);
-                Line(w.Content, GameText.Translate("确认店型后即可准备开业。租金已经支付。"), 17);
+                var balanceLine = Line(w.Content, "", 17);
 
                 if (pages.Length > 1)
                 {
@@ -781,7 +806,7 @@ namespace PCShopSell.Game.UI
                         traits.rectTransform.Anchor(0, 0, 1, 0, 6, 8, 6, -33);
                         FitText(traits, 14, 15);
                     }
-                    if (recommendClothing && option.Id == "clothing")
+                    if (firstShop && option.Id == (S.StreetOpening ? suggested : "clothing"))
                     {
                         var recommendation = AgencyChip(button.transform, GameText.Translate("推荐"), Ui.PendingSurface, Ui.Accent, 80);
                         var chip = (RectTransform)recommendation.rectTransform.parent;
@@ -836,6 +861,9 @@ namespace PCShopSell.Game.UI
                     Ui.Clear(badge);
                     FillItemPortrait(badge, option.Portrait).Fill();
                     name.text = option.Name;
+                Money setup = Money.FromCents(option.Fixtures.Sum(id => FurnitureCatalog.Get(id).Price.Cents));
+                balanceLine.text = $"现有 {S.Ledger.Balance}   ·   基础设施约 {setup}   ·   余 {S.Ledger.Balance - setup}（未计运费）";
+                balanceLine.color = setup > S.Ledger.Balance ? Ui.Warn : Ui.Good;
                     traffic.text = GameText.Format("预计每日入店约 {0:N0} 人",
                         S.ExpectedDailyShopEntrants(place, option.Kind, asNewShop: true));
                     hours.text = GameText.Format("营业时间 {0}", NewShopHours);

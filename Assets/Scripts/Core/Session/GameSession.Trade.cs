@@ -111,6 +111,8 @@ namespace PCShopSell.Core.Session
                     return Fail($"要 {total}，钱不够。");
                 Cargo.TryAdd(part, count);
             }
+            _stallPrices[part.Id] = new StreetPurchasePrice
+                { PartId = part.Id, UnitCents = total.Cents / count, AtMinute = Clock.Now.TotalMinutes };
             RecordStallPurchase(stall, part, count);
             CompetitionPurchaseFamiliarity(stall);
             var purchaseOwner = Npcs.OwnerOf(stall.Id);
@@ -304,7 +306,8 @@ namespace PCShopSell.Core.Session
                 string body = $"{store.Name} 的货到了（{delivery}）：{good} 件完好。";
                 if (toTemp > 0) body += $"\n家里纸箱满了，{toTemp} 件放在临时存放，能放 {TempKeepDays} 天，到期前回家打开纸箱清掉。";
                 if (bad > 0) body += $"\n{bad} 件是次品，只能扔掉：{badNames}";
-                Show("网购 到货", body);
+                if (bad == 0 && PitchFor(dest)?.Delegate == true && CanTradeOnStreet(dest)) Say(body);
+                else Show("网购 到货", body);
             }
         }
     }

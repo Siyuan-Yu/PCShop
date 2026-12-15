@@ -117,9 +117,15 @@ namespace PCShopSell.Core.Shop
         public string RetailInterestSeries;
         public long RetailBudgetCents;
         internal bool RetailPreferenceAssigned;
-        internal string ReferralProductId;
+        public long StreetQuoteCents { get; internal set; }
+        public bool StreetCompanion { get; internal set; }
+        public string ReferralProductId { get; internal set; }
+        public string ReferredBy { get; internal set; }
+        public string ReferrerName { get; internal set; }
+        public bool FriendReturn { get; internal set; }
         internal bool ReferralReserved;
         internal bool StoryReferral, ReferralStockReturned;
+        public bool Neighborhood { get; internal set; }
         public int GoodsExpiryDay = -1;
         public bool GoodsChilled;
 
@@ -613,7 +619,8 @@ namespace PCShopSell.Core.Shop
             Reason = customer.Reason,
             ProductName = customer.Reason == LeaveReason.OrderPlaced
                 ? PartCatalog.TierName(customer.BuildTier) + "整机"
-                : customer.ItemName,
+                : customer.ItemName ?? (customer.Reason == LeaveReason.NoStock && customer.Intent == CustomerIntent.Retail
+                    ? customer.DesiredPart?.Name : null),
             PaidCents = customer.State == CustomerState.Paid ? customer.Spend.Cents : 0,
             CountedAsLost = countedAsLost,
         };
@@ -1029,14 +1036,16 @@ namespace PCShopSell.Core.Shop
         }
 
         internal void ArriveReferral(PartDef part, string goodsId, long budgetCents, bool reserved,
-            string personId = null, bool storyReferral = false)
+            string personId = null, bool storyReferral = false, bool neighborhood = false, long streetQuote = 0, bool streetCompanion = false,
+            string referredBy = null, string referrerName = null, bool friendReturn = false)
         {
             var now = _clock.Now;
             var customer = new ShopCustomer(_nextCustomerId++, goodsId == null ? CustomerIntent.Retail : CustomerIntent.Goods,
                 part?.Category ?? PartCatalog.Categories[0], 0, now, now.AddMinutes(3), true)
             {
                 PersonId = personId,
-                StoryReferral = storyReferral,
+                ReferredBy = referredBy, ReferrerName = referrerName, FriendReturn = friendReturn && !string.IsNullOrEmpty(referredBy),
+                StoryReferral = storyReferral, Neighborhood = neighborhood, StreetQuoteCents = streetQuote, StreetCompanion = streetCompanion,
                 ReferralProductId = part?.Id ?? goodsId, ReferralReserved = reserved,
                 RetailBudgetCents = budgetCents,
             };
@@ -1066,10 +1075,14 @@ namespace PCShopSell.Core.Shop
                 ? PickShelfSource(ShelfKinds.ForCategory(part.Category), fill => fill.PartCount(part))
                 : GoodsPickup(goodsId);
             if (source.FromDisplay) price = DisplaySalePrice(price);
+            if (customer.StreetQuoteCents > 0 && price.Cents > customer.StreetQuoteCents)
+                price = Money.FromCents(customer.StreetQuoteCents);
             double intent = goodsId == null ? PartPurchaseIntentAtPrice(part, price)
                 : GoodsPurchaseIntentAtPrice(goodsId, price);
             bool withinBudget = RetailBudgetCovers(price, customer.RetailBudgetCents);
-            if (!available || !withinBudget || !Random.Chance(Math.Min(1, intent + (reserved ? .18 : .08))))
+            // A returning referral has already picked the item. Stock, budget and checkout still apply.
+            if (!available || !withinBudget || (!customer.Neighborhood && !customer.FriendReturn
+                && !Random.Chance(Math.Min(1, intent + (reserved ? .18 : .08)))))
             {
                 Leave(customer, !available ? LeaveReason.NoStock
                     : !withinBudget ? LeaveReason.OverBudget : LeaveReason.TooExpensive, productId: id);
@@ -1135,7 +1148,7 @@ namespace PCShopSell.Core.Shop
 
         private void Decide(ShopCustomer c, GameTimestamp now)
         {
-            if (c.ReferralProductId != null) { DecideReferral(c, now); return; }
+            if (!string.IsNullOrEmpty(c.ReferralProductId)) { DecideReferral(c, now); return; }
             if(RetailKind=="secondhand"){DecideResale(c,now);return;}
             bool browseComputer=IsGoodsShop && (_display.Count>0 || PartCatalog.Categories.Any(cat=>ShelfFillOf(cat).Total>0))
                 && (!GoodsOnSale || Random.Chance(.2));

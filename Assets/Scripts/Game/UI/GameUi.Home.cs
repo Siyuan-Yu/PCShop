@@ -875,9 +875,14 @@ namespace PCShopSell.Game.UI
         {
             if (OpeningMealPreludePending) { RemindOpeningMeal(); return; }
             if (S.OpeningMealTutorialPending && S.OpeningMealStep == 0)
+            {
+                if (S.StreetOpening && !S.CookRice(.5, null)) return;
                 _cookKg = OpeningMealRiceKg;
+            }
             _cookFishPickerOpen = false;
-            OpenRoomWindow("电饭锅", CookerWindowWidth, 560, BuildCooker, allowDuringOpeningMeal: true, scrollContent: false);
+            bool breakfast = S.StreetOpening && S.OpeningMealTutorialPending;
+            OpenRoomWindow("电饭锅", breakfast ? 630 : CookerWindowWidth, breakfast ? 338 : 560,
+                BuildCooker, allowDuringOpeningMeal: true, scrollContent: false, fitContent: breakfast);
         }
 
         private int _wakeMinute = 8 * 60;
@@ -903,8 +908,17 @@ namespace PCShopSell.Game.UI
             }
 
             var presets = Ui.Row(w.Content, 74, 8);
+            int opening = S.HasShop && S.StreetOpening && !S.QuestCompleted("sale") && S.IsRenovating
+                ? S.PlayerShop.OpenMinute : -1;
+            int commute = opening >= 0 ? S.CityTravelMinutes(S.PlayerShopPlace) : 0;
+            // Leave time to get from the bedroom to the door, walk inside the store and unload.
+            int leaveAt = opening - commute - 50;
+            bool suggest = leaveAt >= 0 && leaveAt < now && dayMinutes - now + leaveAt <= 16 * 60;
+            if (suggest)
+                SleepPreset(presets, "睡到出发前", Ui.Hm(leaveAt) + " 起 · " + Ui.Hm(opening) + " 开店",
+                    () => confirmSleep(() => S.SleepUntil(leaveAt)), Ui.ButtonHot, S.IsSleepTime);
             SleepPreset(presets, GameText.Translate("睡 8 小时"), WakeLabel(8 * 60), () => confirmSleep(() => S.SleepEightHours()),
-                Ui.ButtonHot, S.IsSleepTime);
+                suggest ? Ui.ButtonBg : Ui.ButtonHot, S.IsSleepTime);
             SleepPreset(presets, GameText.Translate("小睡 2 小时"), WakeLabel(2 * 60), () => confirmSleep(() => S.Nap()),
                 Ui.ButtonBg, true);
 
@@ -983,6 +997,11 @@ namespace PCShopSell.Game.UI
                 w.Holds = holdClock;
             }
 
+            if (S.StreetOpening && S.OpeningMealTutorialPending && S.OpeningMealStep >= 1)
+            {
+                BuildStreetBreakfast(w);
+                return;
+            }
             double rice = S.HomeCookingRiceKg;
             var fishOptions = canConfigure ? FishingCatalog.Fish
                 .Select(fish => (fish, count: S.HomeCookingIngredientCount(fish.Id)))

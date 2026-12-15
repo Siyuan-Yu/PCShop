@@ -129,7 +129,7 @@ namespace PCShopSell.Game.UI
         private float _openingWalked;
         public bool OpeningMovementPending => S.OpeningMealTutorialPending && S.OpeningMealStep == 0
             && !S.Flags.Contains(OpeningMoveDone);
-        private bool OpeningHungerPending => S.OpeningMealTutorialPending && S.OpeningMealStep == 0
+        private bool OpeningHungerPending => !S.StreetOpening && S.OpeningMealTutorialPending && S.OpeningMealStep == 0
             && S.Flags.Contains(OpeningMoveDone) && !S.Flags.Contains(OpeningHungerSeen);
         public bool OpeningMealPreludePending => OpeningMealIntroPending || OpeningMovementPending || OpeningHungerPending;
         public string OpeningMealFocusTarget => _openingMealFocus;
@@ -162,7 +162,9 @@ namespace PCShopSell.Game.UI
                 : "肚子饿了，点击“找点吃的”后再做饭。")
             : GameText.Format("先做饭。{0}", OpeningMealNextAction));
 
-        private string OpeningMealNextAction => GameText.Translate(S.OpeningMealStep == 1
+        private string OpeningMealNextAction => GameText.Translate(S.StreetOpening
+            ? "走近电饭锅按 F。吃过早饭，带上饭盒再出门。"
+            : S.OpeningMealStep == 1
             ? "等饭自然煮好，再打开电饭锅吃一碗、打包剩饭。"
             : S.OpeningMealStep >= 2 ? (S.OpeningMealEaten ? "已经吃过饭了，打开电饭锅，把剩饭全部装进背包。" : "饭好了，打开电饭锅，先吃一碗。")
             : "走近高亮的电饭锅，按 F，选好米量和做法后开始焖饭。");
@@ -337,7 +339,7 @@ namespace PCShopSell.Game.UI
             bool staffRolesHelp = false;
             bool counterLesson = false;
             bool travelLesson = false;
-            bool canGuideTravel = canShow && S.CanFocusOpeningTravelTutorial && top == null
+            bool canGuideTravel = canShow && !S.StreetOpening && S.CanFocusOpeningTravelTutorial && top == null
                 && !PropertyContractOpen && _propertyContractPopups.Count == 0
                 && (_scheduledPropertyPopups.Count == 0 || S.OpeningAgencyGuidePending);
             var (travelDestination, travelHint) = canGuideTravel ? OpeningTravelGuide() : default;
@@ -704,6 +706,7 @@ namespace PCShopSell.Game.UI
 
         private (Button target, string text) OpeningCounterGuideTarget(bool petIntake)
         {
+            if (S.StreetOpening && (S.RetailKind is "computer" or "models" or "clothing")) return (null, null);
             if (_ctrl.CheckoutPending) return (null, null);
             if (DockOpen && (ChoiceDropdown.OpenInside(_dock) || ListScrollbar.PressedInside(_dock))) return (null, null);
             bool restaurant = S.RetailKind == "restaurant";
@@ -719,7 +722,7 @@ namespace PCShopSell.Game.UI
             if (!petIntake && (restaurant ? order == null || _openingCounterRejectedAction == (order.Id, job) : queue.Count == 0))
                 return (null, null);
 
-            if (!S.OpeningCounterTabVisited)
+            if (!S.OpeningCounterTabVisited && (!DockOpen || _tab != ShopTab.Counter))
             {
                 if (!DockOpen) OpenDock();
                 var tab = _tabButtons.FirstOrDefault(entry => entry.tab == ShopTab.Counter).b;
@@ -853,7 +856,7 @@ namespace PCShopSell.Game.UI
             else if ((!show || !intro) && _openingMealIntroHeld) { S.Time.Release(); _openingMealIntroHeld = false; }
             // Waiting uses the ordinary cooker UI and world clock. A teaching
             // spotlight would obscure the close button and the time controls.
-            if(step==1)
+            if(step==1 || (S.StreetOpening && cookerOpen))
             {
                 RestoreOpeningMealButtons();
                 _openingMealFocus=null;
@@ -901,7 +904,10 @@ namespace PCShopSell.Game.UI
                 next.font = Ui.Font;
                 next.text = GameText.Translate(background ? "看看房间" : "找点吃的");
                 var cookerName = GameText.Translate("电饭锅").ToLower(MenuLocalization.FormatCulture(MenuLocalization.Current));
-                text = background
+                text = background && S.StreetOpening
+                    ? ("旧塔街的第一天", GameText.Format("失业后，你带着 {0} 搬到旧塔街。街尾那间空铺，还挂着招租牌。\n楼下的林姨借了你一口电饭锅。先吃顿热饭，再去看看铺子吧。",
+                        Ui.Emphasize(S.Ledger.Balance.ToString())))
+                    : background
                     ? ("旧塔街的第一天", GameText.Format("上一家公司裁了员。你拎着箱子来到{0}，在旧塔街租下这间房。\n先把箱子搁门边。摸了摸口袋，手头还有 {1}。",
                         Ui.Emphasize(GameText.Translate("青湾市")), Ui.Emphasize(S.Ledger.Balance.ToString())))
                     : ("先吃顿热饭", GameText.Format("到现在还没吃上一口热的。桌上有{0}，米也够。先把饭煮上。", Ui.Emphasize(cookerName)));
@@ -1066,8 +1072,10 @@ namespace PCShopSell.Game.UI
             switch (step)
             {
                 case 0:
+                    if (S.StreetOpening) return ("先做顿早饭", "走近电饭锅按 F，煮一锅米饭。");
                     return ("打开电饭锅", "");
                 case 2:
+                    if (S.StreetOpening) return ("早饭好了", "打开电饭锅，吃一碗，打包剩饭。");
                     return ("饭好了，先吃一碗", GameText.Format("打开电饭锅，点 {0}。", HighlightCookerOption("现在吃一碗")));
                 default:
                     return ("带上剩饭", GameText.Format("打开电饭锅，点 {0}。", HighlightCookerOption("全部装进背包")));

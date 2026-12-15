@@ -893,7 +893,9 @@ namespace PCShopSell.Game.UI
                 var chart = StockPanel(card, "StockChartCard", StockPane, StockRule);
                 Place(chart, 14, 170, 617, 381 - reserve);
                 Surface(chart, Plate.Plot);
-                StockLabel(chart, "近 7 日", 21, Ui.ChromeInk, 15, 5, 130, 44, bold: true);
+                StockLabel(chart, "近 7 日", 21, Ui.ChromeInk, 15, 5, 106, 44, bold: true);
+                if (S.HeardStockPrice(id) is string rumor)
+                    FitText(StockLabel(chart, "传闻 · " + rumor, 16, Ui.ChromeDim, 123, 5, 311, 44), 13, 16);
                 foreach (bool candles in new[] { false, true })
                 {
                     bool chosen = candles, active = _stockCandles == candles;

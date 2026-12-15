@@ -517,7 +517,7 @@ namespace PCShopSell.Core.Session
             return shop != null && shop.RetailKind == offer.RetailKind && (shop.Lease?.SignedDay ?? -1) == offer.SignedDay ? shop : null;
         }
 
-        private static int IndustryReferralDays(OwnedShop shop, int count) =>
+        public static int IndustryReferralDays(OwnedShop shop, int count) =>
             count + (shop.RetailKind == "computer" ? ShopSettings.DefaultBuildOrderDueDays : 2);
 
         public string IndustryReferralBlocker(CityReferralOffer offer, bool delivery = false)
@@ -581,6 +581,7 @@ namespace PCShopSell.Core.Session
             if (offer.Count > 1 && !offer.CommunityOrder) Ledger.Credit(Clock.Today, "企业奖励", offer.Total.Scale(.03), offer.Client);
             if (!string.IsNullOrEmpty(offer.Introducer) && (offer.Count > 1 || offer.Discount)) AddRelation(offer.Introducer, 2);
             offer.Settled = offer.Fulfilled = true;
+            FriendOrderUpdate(offer, $"已交付，实收{offer.Total}");
             Say($"已交付{offer.ProductName} ×{offer.Count}，实收 {offer.Total}。");
             return true;
         }
@@ -590,6 +591,7 @@ namespace PCShopSell.Core.Session
             var offer = _cityReferrals.FirstOrDefault(x => x.Id == id && x.ShopId != null && !x.Settled && x.ContractId == null);
             if (offer == null) return false;
             offer.Settled = true;
+            FriendOrderUpdate(offer, "已婉拒");
             Say("已婉拒" + offer.Client + "的报价。");
             return true;
         }
@@ -600,6 +602,7 @@ namespace PCShopSell.Core.Session
             {
                 if ((offer.ContractId == null || now.TotalMinutes < offer.DueMinute) && ReferralShopFor(offer) != null) continue;
                 offer.Settled = true;
+                FriendOrderUpdate(offer, "已失效");
                 Say(offer.Client + "的转介绍订单已失效。" + (offer.DepositCents > 0 ? "履约保证金已扣除。" : ""));
             }
         }
@@ -630,6 +633,7 @@ namespace PCShopSell.Core.Session
                     for (int i = 0; i < offer.Count; i++) target.Sim.AddContractOrder(build.Id, build.Tier,
                         Money.FromCents(build.UnitCents + (i < offer.Total.Cents % offer.Count ? 1 : 0)), due);
                 }
+                FriendOrderUpdate(offer, "已接单，等候交付");
                 Say($"已接受{offer.Client}的订单，须在 {days} 天内交付。");
                 return true;
             }

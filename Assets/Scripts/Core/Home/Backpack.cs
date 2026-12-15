@@ -51,8 +51,8 @@ namespace PCShopSell.Core.Home
 
         public static readonly IReadOnlyList<GiftDef> All = new[]
         {
-            new GiftDef(Cig, "一条好烟", "递给熟人的硬通货。也能拿来向档口老板打听行情（一次一条）。", 100, 0.2, TobaccoBusiness),
-            new GiftDef(CigHi, "一条名烟", "更体面的烟，老档口老板就认这个。也能拿来打听行情。", 150, 0.2, TobaccoBusiness),
+            new GiftDef(Cig, "一条好烟", "有些档口老板喜欢收这样的礼物。", 100, 0.2, TobaccoBusiness),
+            new GiftDef(CigHi, "一条名烟", "更体面的烟，老档口老板就认这个。", 150, 0.2, TobaccoBusiness),
             new GiftDef(Snack, "一盒点心", "精致的点心盒。", 120, 0.8, TobaccoBusiness),
             new GiftDef(Soda, "可乐（瓶）", "自己喝：饥饿 +2、心情 +8、营养 −3。也能请店员喝。", 4, 0.5, TobaccoBusiness, wholesalePriceYuan: 3),
             new GiftDef(Beer, "啤酒（瓶）", "瓶装啤酒，可摆上饮料货架按瓶出售。", 8, 0.5, TobaccoBusiness, wholesalePriceYuan: 6),

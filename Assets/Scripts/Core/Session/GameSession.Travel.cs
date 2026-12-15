@@ -164,14 +164,14 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
-        private Trip PlanTrip(string targetNode, MapPoint? end, out double meters)
+        private Trip PlanTrip(string targetNode, MapPoint? end, out double meters, VehicleSpec previewVehicle = null)
         {
             meters = 0;
             MapPoint start;
             double scale;
             string from;
             string otherEnd = null;
-            var vehicle = CurrentVehicle;
+            var vehicle = previewVehicle ?? CurrentVehicle;
             if (Trip != null)
             {
                 start = Trip.Position;

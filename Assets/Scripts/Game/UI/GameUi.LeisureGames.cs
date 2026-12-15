@@ -322,6 +322,10 @@ namespace PCShopSell.Game.UI
                 }
                 Button exit;
                 RectTransform stage, panel, controls;
+            int minutes = S.RunningCityActivity.Duration;
+            int finish = S.Clock.MinuteOfDay + minutes;
+            string duration = GameText.Format("开玩后计 {0} 分钟", minutes);
+            string endTime = (finish >= 1440 ? GameText.Translate("次日") : "") + Ui.Hm(finish % 1440);
                 if (native)
                 {
                     closeup?.Dispose();
@@ -329,7 +333,8 @@ namespace PCShopSell.Game.UI
                     var header = Ui.Panel(content, "VenueHeader", Ui.Chrome).rectTransform.Anchor(.005f,.94f,.995f,.994f);
                     Ui.Label(header, LocalizedPlaceTitle(venue.Id), 26, color: Ui.ChromeInk).rectTransform.Anchor(.012f,0,.48f,1);
                     string detail = state.Poker != null ? title + " · " + GameText.Format("{0} 人桌", state.Poker.Players.Length) : title;
-                    Ui.Label(header, detail, 20, TextAnchor.MiddleRight, Ui.ChromeDim).rectTransform.Anchor(.5f,0,.989f,1);
+                    Ui.Label(header, detail + "    /    " + duration + "   ·   " + endTime, 19, TextAnchor.MiddleRight, Ui.ChromeDim)
+                    .rectTransform.Anchor(.41f,0,.989f,1);
                     var frame = Ui.FlatPanel(content, "LeisureStage", Ui.ChromeWell).rectTransform.Anchor(.005f,.009f,.70f,.934f);
                     stage = Ui.Rect(frame, "设备特写").Fill();
                     var fit = stage.gameObject.AddComponent<AspectRatioFitter>();
@@ -351,7 +356,12 @@ namespace PCShopSell.Game.UI
                 }
                 else
                 {
-                    exit = BuildLeisureHeader(w, LocalizedPlaceTitle(venue.Id), GameText.Translate("结束游玩"), Leave).GetComponentInChildren<Button>();
+                    var header = BuildLeisureHeader(w, LocalizedPlaceTitle(venue.Id), GameText.Translate("结束游玩"), Leave);
+                exit = header.GetComponentInChildren<Button>();
+                var clock = header.Find("VenueClock").GetComponent<Text>();
+                clock.rectTransform.Anchor(.02f, 0, .26f, 1);
+                clock.fontSize = 19;
+                clock.text = clock.text + "   →   " + endTime + "\n" + duration;
                     stage = Ui.FlatPanel(content, "LeisureStage", clawPlay ? Ui.FlatBand : Ui.ChromeWell).rectTransform
                         .Anchor(.018f, .034f, clawPlay ? .717f : .742f, .902f);
                     panel = Ui.FlatPanel(content, "LeisureControls", clawPlay ? Ui.FlatWell : Ui.Chrome).rectTransform
@@ -558,7 +568,8 @@ namespace PCShopSell.Game.UI
                     var right = AimButton("右移 →", 1);
                     var aimHint = Ui.Size(Ui.Label(controls, GameText.Translate("点按微调，长按连续移动\nA/D 或 ←/→"),
                         16, TextAnchor.MiddleCenter, Ui.Dim), -1, 50);
-                    int lastPressFrame = -1;
+                    int previousPrizes = claw.PrizesWon, previousTries = claw.Attempts;
+            int lastPressFrame = -1;
                     string insertCaption = GameText.Format("投币 · {0}", Money.FromYuan(GameSession.ClawPriceYuan));
                     var grab = Ui.Size(Ui.Button(controls, insertCaption, PressClaw, 21, Ui.ButtonHot), -1, 54);
                     var grabCaption = grab.GetComponentInChildren<Text>();
@@ -584,7 +595,18 @@ namespace PCShopSell.Game.UI
                         if (focused && Input.GetKeyDown(KeyCode.Space)) PressClaw();
                         cabinet.Render(claw);
                         message.text = LocalizedClawMessage(claw.Message);
-                        tries.text = claw.Attempts.ToString();
+                        if (claw.PrizesWon != previousPrizes)
+                {
+                    previousPrizes = claw.PrizesWon;
+                    UiFx.Pop(prizes.transform);
+                    UiFx.Pop(message.transform);
+                }
+                if (claw.Attempts != previousTries)
+                {
+                    previousTries = claw.Attempts;
+                    UiFx.Pop(tries.transform);
+                }
+                tries.text = claw.Attempts.ToString();
                         prizes.text = claw.PrizesWon.ToString();
                         left.interactable = right.interactable = !claw.Animating;
                         aimHint.color = claw.Animating ? Ui.DisabledInk : Ui.Dim;
@@ -665,6 +687,7 @@ namespace PCShopSell.Game.UI
         private static LeisureBoardGraphic MakeLeisureBoard(Transform parent, float aspect)
         {
             var rect = Ui.Rect(parent, "GameBoard").Fill();
+            if (!rect.TryGetComponent<CanvasRenderer>(out _)) rect.gameObject.AddComponent<CanvasRenderer>();
             var fit = rect.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = aspect;

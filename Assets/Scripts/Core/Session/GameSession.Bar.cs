@@ -144,6 +144,8 @@ namespace PCShopSell.Core.Session
             long closing = now + remaining;
             var entrance = StandOf(bar);
             string branchTonight = bar.Id + ":" + night + ":";
+            // Leave room for new faces while giving one old friend a chance to show up.
+            bool welcomeFriend = !BarPatrons(bar).Any(p => SharedMemory(p.PersonId) != null);
             var candidates = _cityTickPeople
                 .Where(person => person.Route == null && string.IsNullOrEmpty(person.ActivityId) && string.IsNullOrEmpty(person.VisitId)
                     && (person.Task is CityPersonTask.Home or CityPersonTask.Leisure) && person.LocationPlaceId != bar.Id
@@ -155,7 +157,8 @@ namespace PCShopSell.Core.Session
                     int seed = ConversationSeed(branchTonight + person.PersonId);
                     bool regular = CityPerson(person.PersonId)?.LeisurePlaces?.Contains(bar.Id) == true;
                     double distance = DistanceCity(new MapPoint(person.X, person.Y), entrance);
-                    return (Person: person, Seed: seed, Score: distance + seed % 19 - (regular ? 12 : 0));
+                    bool friend = welcomeFriend && SharedMemory(person.PersonId) != null;
+                    return (Person: person, Seed: seed, Score: distance + seed % 19 - (regular ? 12 : 0) - (friend ? 32 : 0));
                 })
                 .OrderBy(candidate => candidate.Score).ThenBy(candidate => candidate.Person.PersonId, StringComparer.Ordinal);
             foreach (var (person, seed, _) in candidates.Take(32))
@@ -262,7 +265,7 @@ namespace PCShopSell.Core.Session
             var quest = source.Copy();
             quest.GuideDestination = BarStockVenue;
             quest.Short = BarStockInviteMissed ? Text("已错过这次酒吧邀约，可重新预约。")
-                : Text("{0}约你去酒吧。坐下后请一位客人喝一杯。", Text(BarStockInviter?.Name ?? "银行柜员"));
+                : Text("{0}约你去酒吧。和邻座聊聊，或玩一局杯垫。", Text(BarStockInviter?.Name ?? "银行柜员"));
             if (BarStockInviteDay is int day)
             {
                 var date = new GameDate(day);
@@ -276,7 +279,7 @@ namespace PCShopSell.Core.Session
         {
             if (BarStockInviteDay is not int day || BarStockVenue is not Place bar) return;
             var inviter = BarStockInviter?.Name ?? "银行柜员";
-            FormattableString description = $"{bar.Name} · {inviter}的邀约，请一位客人喝一杯";
+            FormattableString description = $"{bar.Name} · {inviter}的邀约，和邻座认识一下";
             entries.Add(BarStockScheduleEntry(day, bar, description));
         }
 
@@ -327,12 +330,22 @@ namespace PCShopSell.Core.Session
             return bar.Id;
         }
 
+        private bool AtBarTableWith(string personId)
+        {
+            var visit = RunningCityActivity;
+            return CurrentPlace?.Business == "venue_bar" && IsBarVisit(visit) && visit.VenueId == CurrentPlace.Id
+                && visit.Participants.Any(p => p.PersonId == personId && p.Phase == CityParticipantPhase.Participating)
+                && CitySamePlace(personId);
+        }
+
         public string BarTreatBlocker(Place bar, string personId)
         {
             var person = CityPersonState(personId);
-            if (CurrentPlace != bar || person?.LocationPlaceId != bar?.Id || person?.Route != null
-                || person?.Task != CityPersonTask.Leisure || person.LeisureNextMove <= Clock.Now.TotalMinutes
-                || !BarPatrons(bar).Any(p => p.PersonId == personId)) return "对方已离开";
+            if (IsGameOver || bar?.Business != "venue_bar" || CurrentPlace != bar || person?.LocationPlaceId != bar.Id
+                || person.Route != null) return "对方已离开";
+            if (!AtBarTableWith(personId) && (person.Task != CityPersonTask.Leisure
+                || person.LeisureNextMove <= Clock.Now.TotalMinutes || !BarPatrons(bar).Any(p => p.PersonId == personId)))
+                return "对方已离开";
             if (BarPatronTreatedTonight(personId)) return "今晚已请过";
             return Ledger.CanAfford(BarTreatPrice) ? null : "现金不足";
         }
@@ -355,9 +368,14 @@ namespace PCShopSell.Core.Session
             RememberSocial(personId, "在酒吧请他喝了一杯。");
             relationGain = RelationPoints(personId) - before;
             reply = BarThanks[Random.Next(0, BarThanks.Length)];
-            if (BarInviteInProgress && CompleteQuest(Quests.Get(BarStockInviteKind)))
-                RefreshQuestProgress();
+            CheckBarIntroduction(personId);
             return true;
+        }
+
+        private void CheckBarIntroduction(string personId)
+        {
+            if (BarInviteInProgress && BarPatrons(CurrentPlace).Any(p => p.PersonId == personId)
+                && CompleteQuest(Quests.Get(BarStockInviteKind))) RefreshQuestProgress();
         }
 
         public static bool IsBarWalkIn(CityActivity activity) =>

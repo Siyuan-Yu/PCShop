@@ -57,7 +57,9 @@ namespace PCShopSell.Game.UI
             var panel = (RectTransform)w.Content.parent;
             int points = S.Relation(person);
             int change = points - ctx.LastRelation;
-            if (change > 0 || ctx.FeedbackPending)
+            if (ctx.LastRelation < NpcTalk.InsiderRelation && points >= NpcTalk.InsiderRelation)
+                ctx.Badge = "愿意细聊行情了";
+            else if (change > 0 || ctx.FeedbackPending)
                 ctx.Badge = change > 0 ? GameText.Format("熟悉度 +{0} ↑", change) : null;
             ctx.LastRelation = points;
             ctx.FeedbackPending = false;
@@ -181,11 +183,12 @@ namespace PCShopSell.Game.UI
 
             float mainHeight = mainline.Length == 0 ? 0 : 10 + Mathf.Ceil(mainline.Length / 2f) * 52;
             float available = Mathf.Max(190, w.Root.rect.height - DialogueBottom - 16);
-            float minimum = choosing ? 188 : 220;
             float readingWidth = width;
             float preferredSpeech = DialogueTextHeight(line, text, readingWidth);
-            float speechLimit = Mathf.Clamp(preferredSpeech, 119, 195);
-            float total = Mathf.Min(available, Mathf.Max(DialogueHeight, minimum + height + mainHeight + speechLimit - 119));
+            // Reserve the same header and footer spacing that is actually subtracted below.
+            // Short replies should not jump to a second page while their choices are hidden.
+            float speechLimit = Mathf.Clamp(preferredSpeech + 2, 119, 216);
+            float total = Mathf.Min(available, Mathf.Max(DialogueHeight, 97 + height + mainHeight + speechLimit));
             float visible = Mathf.Min(height + mainHeight, Mathf.Max(80, total - 135));
             float speechHeight = Mathf.Clamp(total - visible - 97, 42, speechLimit);
             bool paginated = preferredSpeech > speechHeight;

@@ -147,6 +147,31 @@ namespace PCShopSell.Game.UI
                     return;
                 }
 
+                if (label == "听旧设备故事" && session.MarketStoryCompanion(activity) == person.Id)
+                {
+                    var market = FriendChapter.MarketFriendTopic(person.Id);
+                    ctx.Show(market.Line, new TalkOpt { Id = "ActivityConversationReply", Label = market.Reply,
+                        Act = () => ctx.Finish(market.Answer, returnLabel) });
+                    return;
+                }
+
+                if (topic.Topic == "life" && GameSession.IsParkWalkActivity(activity))
+                {
+                    var idea = session.TalkOnWalk(activity, person.Id);
+                    if (idea.Game != null)
+                    {
+                        ctx.Show(GameText.Dialogue(idea.Line),
+                            new TalkOpt { Id = "SuggestNextOuting", Label = idea.Label, Act = () =>
+                            {
+                                bool saved = session.SuggestNextOuting(activity, person.Id, idea.Game);
+                                ctx.Finish(saved ? "好啊，等咱俩都有空了，我再喊你。" : "咱们回头再商量吧。", returnLabel);
+                            } },
+                            new TalkOpt { Id = "EnjoyView", Label = "先陪我看看湖吧", Act = () =>
+                                ctx.Finish("好。坐这儿能听见水拍在岸上的声音。", returnLabel) });
+                        return;
+                    }
+                }
+
                 string personal = topic.Topic switch
                 {
                     null => null,
@@ -155,6 +180,17 @@ namespace PCShopSell.Game.UI
                     _ => session.CityTalk(person.Id, topic.Topic, render: GameText.Render)
                 };
                 string line = string.Join("\n\n", new[] { topic.Line, personal }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(GameText.Dialogue));
+                if (topic.Topic == "story" && speakers.Length == 1 && GameSession.IsParkWalkActivity(activity)
+                    && session.FriendToIntroduce(person.Id) is { } link)
+                {
+                    string name = GameText.Translate(link.Name);
+                    line += "\n" + (person.Id == "res_grandpa" && link.PersonId == "resident_penglan"
+                        ? "这条长椅是我跟彭兰一块儿挪到树荫下的。想认识她吗？"
+                        : GameText.Format("对了，认识{0}吗？我给你们搭个线？", name));
+                    replies.Insert(0, new TalkOpt { Id = "WalkIntroduction", Label = GameText.Format("认识一下{0}", name),
+                        Act = () => ctx.Finish(session.MakeFriendIntroduction(person.Id, link.PersonId)
+                            ? GameText.Format("我跟{0}打过招呼了。联系方式发给你了！", name) : "回头再介绍你们认识吧。", returnLabel) });
+                }
                 if (line.Length == 0) line = "难得有空在一起待会儿。你最近还好吗？";
                 if (index == 0 && !string.IsNullOrWhiteSpace(detail))
                     line += "\n\n<size=16><color=#655E52>" + GameText.Dialogue(detail) + "</color></size>";

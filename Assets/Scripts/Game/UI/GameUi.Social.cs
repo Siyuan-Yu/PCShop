@@ -41,7 +41,7 @@ namespace PCShopSell.Game.UI
                 Ui.Size(line, -1, 26);
             }
             if (S.Tips.Count == 0)
-                Ui.Size(Ui.Label(list, GameText.Translate("还没听到过。认识档口老板后，递根烟或一起出去玩，可能会听到点什么。"), 16, TextAnchor.MiddleLeft, Ui.Dim), -1, 26);
+                Ui.Size(Ui.Label(list, GameText.Translate("跟档口老板交流物价，交情够了就能听到他们的消息。"), 16, TextAnchor.MiddleLeft, Ui.Dim), -1, 26);
         }
     }
 }
