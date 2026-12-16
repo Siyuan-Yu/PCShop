@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青湾 · 五位街坊的立绘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#352e28;background:#f6f2e9;font:15px/1.6 'Microsoft YaHei',sans-serif}main{max-width:1500px;width:93%;margin:30px auto}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #c38730}header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #c9bdac;padding-bottom:17px}h1,h2,p{margin:0}h1{font:700 clamp(26px,3vw,40px) 'Songti SC',SimSun,serif;letter-spacing:.035em;margin-top:6px}h2{font-size:20px}small{color:#986241;letter-spacing:.2em;font-weight:bold}nav{display:flex;gap:3px;padding:4px;background:#eae3d7;border-radius:10px}nav button{border-radius:7px;padding:6px 16px}nav [aria-pressed=true]{color:white;background:#514137}#people{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:16px}#people button{display:block;padding:0;min-width:0;text-align:left}#people button:hover img{outline:2px solid #ab7752}#people img{width:100%;display:block;border-radius:10px;aspect-ratio:3/4;object-fit:cover}#people strong{display:block;margin:7px 0 0;font-size:17px}#people [aria-pressed=true] strong{color:#935320}#people [aria-pressed=true] img{outline:3px solid #bb8144;outline-offset:1px}#people span{font-size:13px;color:#7f7363;margin-left:8px;font-weight:normal}
+#judgment{margin:14px 0;color:#705f4d;min-height:24px}#proof{display:grid;grid-template-columns:minmax(207px,260px) 1fr;border:1px solid #d7cbb8;border-radius:12px;background:#fcf9f2;overflow:hidden}aside{padding:14px;background:#eee8db;border-right:1px solid #ded1be}aside>div{color:#655545;font-size:13px;margin:0 4px 8px}aside button{display:flex;text-align:left;font-weight:600;align-items:center;gap:12px;width:100%;padding:6px;border-radius:6px;margin-top:2px}aside button[aria-pressed=true]{background:#efd293}aside span{display:block;font-size:12px;font-weight:400;color:#685f53}.head{flex:none;position:relative;overflow:hidden;width:48px;height:48px;background:#ede6da}.head img{position:absolute;width:150%;height:200%;left:-25%;top:-4%;max-width:none}
+#details{min-width:0;padding:16px 20px;display:flex;flex-direction:column;justify-content:center}#details p{margin:4px 0 12px;color:#756653;font-size:14px}#versions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr);gap:12px}figure{margin:0;min-width:0}figure img{display:block;width:100%;height:clamp(180px,18vw,260px);object-fit:contain;object-position:center;background:#f1ede6;border-radius:6px}figure:last-child img{object-fit:cover;object-position:50% 35%}figcaption{font-size:13px;color:#67594b;margin:5px 0}a{color:#945529;text-underline-offset:4px}footer{font-size:13px;color:#7f705e;margin-top:16px}
+@media(max-width:900px){#proof{display:block}aside{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}aside button{width:auto}aside>div{width:100%}#people{gap:7px}#people span{display:none}#people strong{font-size:14px}main{margin:14px auto}#versions{grid-template-columns:repeat(2,minmax(0,1fr))}figure img{height:245px}nav button{font-size:14px;padding:6px 10px}}
+@media(max-width:520px){figure img{height:172px}nav{width:100%;justify-content:space-evenly}#people strong{font-size:12px;text-align:center}#details{padding:12px}#people img{border-radius:4px}aside{padding:6px}aside button{display:block;font-size:12px}aside span{display:none}#judgment{font-size:13px}}
+</style>
+<main>
+<header><div><small>青湾市　 /　 人物美术</small><h1>五位街坊的立绘</h1></div><nav aria-label="切换整组立绘"><button data-kind="original">游戏原图</button><button data-kind="brush">干刷试画</button><button data-kind="story">剧情风格</button></nav></header>
+<div id="people"></div><p id="judgment"></p>
+<div id="proof"><aside id="list"></aside><article id="details"></article></div>
+<footer>早期试画按旧版通讯录的 48 × 48 取景模拟。点击对照图查看原尺寸。　<a href="../../../validation/2026-12-15-town/contacts.png">原版通讯录实拍</a>　·　<a href="../../../../Assets/Resources/EventCg/community_park_rowing.png">公园场景基准</a>　·　<a href="prompts.md">绘制说明</a>　·　<a href="dialogue/index.html">日常对话稿</a>　·　<a href="../../portraits-20261216/index.html">游戏定稿</a></footer>
+</main>
+<script>
+const entries=[{"name":"陈志衡","role":"程序员","note":"他的眼镜、工牌和锈棕夹克要和旧物市场里对得上。保留一点露齿的笑，看得出他刚碰上了件有意思的事。","label":"旧物市场 · 陈志衡","ref":"../../../../Assets/Resources/EventCg/Relationships/res_coder.png","original":"original/res_coder.png","brush":"brush/res_coder.png","story":"story/res_coder.png"},{"name":"温音","role":"歌房接待","note":"和谱架旁的温音对照。黑蝴蝶结、脸颊的弧线和眼神最要紧。发丝反光还可以再少一点。","label":"歌房 · 温音","ref":"original/life_singer.jpg","original":"original/life_singer.png","brush":"brush/life_singer.png","story":"story/life_singer.png"},{"name":"许星澜","role":"赛车手","note":"看她笑起来时眉眼的角度，还有短发外轮廓、耳环和青绿夹克。缩成头像也要认得出来。","label":"赛场 · 许星澜","ref":"original/racer_0.jpg","original":"original/racer_0.png","brush":"brush/racer_0.png","story":"story/racer_0.png"},{"name":"周国良","role":"退休街坊","note":"银灰头发用冷灰区分亮暗。笑时眼尾和脸颊一起动，松弛感比多画几条皱纹更重要。","label":"公园 · 场景用色","ref":"../../../../Assets/Resources/EventCg/community_park_rowing.png","original":"original/res_grandpa.png","brush":"brush/res_grandpa.png","story":"story/res_grandpa.png"},{"name":"李秀兰","role":"房东","note":"短卷发、绣花衣领和玉坠是她的识别点。要留住亲和感和精干的神态。","label":"公园 · 场景用色","ref":"../../../../Assets/Resources/EventCg/community_park_rowing.png","original":"original/landlady.png","brush":"brush/landlady.png","story":"story/landlady.png"}];
+let mode='story',pos=0;
+const desc={story:'剧情风格　·　用现有剧情的细褐线和薄水粉统一人物。点选任意一位，对照下方三种画法。',original:'游戏原图　·　旧版通讯录优先显示三位核心居民的私服立绘，另外两位使用常规头像。',brush:'干刷试画　·　较强的笔触和表情有辨识度，发丝边缘和纸纹比现有剧情更粗。'};
+const $=x=>document.getElementById(x);
+function refresh(){
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===mode));
+ $('people').innerHTML=entries.map((e,i)=>'<button data-pos="'+i+'" aria-pressed="'+(pos===i)+'"><img src="'+e[mode]+'" alt="'+e.name+'立绘"><strong>'+e.name+'<span>'+e.role+'</span></strong></button>').join('');
+ $('list').innerHTML='<div>通讯录　 /　 48 × 48</div>'+entries.map((e,i)=>'<button data-pos="'+i+'" aria-pressed="'+(pos===i)+'"><div class="head"><img src="'+e[mode]+'" alt=""></div><div>'+e.name+'<span>'+e.role+'</span></div></button>').join('');
+ $('judgment').textContent=desc[mode];
+ const e=entries[pos];
+ $('details').innerHTML='<h2>'+e.name+'</h2><p>'+e.note+'</p><div id="versions">'+['original','brush','story','ref'].map((k,j)=>{const label=['游戏原图','第一版 · 干刷','第二版 · 剧情风格',e.label][j];return '<figure><a href="'+e[k]+'"><img alt="'+label+'" src="'+e[k]+'"></a><figcaption>'+label+'</figcaption></figure>'}).join('')+'</div>';
+}
+document.querySelector('nav').onclick=ev=>{if(ev.target.dataset.kind){mode=ev.target.dataset.kind;refresh()}};
+for(let id of ['list','people'])$(id).onclick=ev=>{const el=ev.target.closest('button');if(el){pos=+el.dataset.pos;refresh();$(id).querySelector('[data-pos="'+pos+'"]').focus({preventScroll:true})}};
+refresh();
+</script></html>

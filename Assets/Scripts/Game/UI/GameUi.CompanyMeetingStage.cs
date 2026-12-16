@@ -485,13 +485,14 @@ namespace PCShopSell.Game.UI
             Text line = null;
             RawImage portrait = null;
             RectTransform identity = null, placeholder = null, dialoguePanel = null;
-            var dialogue = OpenWindow("", DialogueWidth, 245, w =>
+            const float speechHeight = 245, speakerWidth = 220;
+            var dialogue = OpenWindow("", DialogueWidth, speechHeight, w =>
             {
                 dialoguePanel = (RectTransform)w.Content.parent;
                 DockDialogue(w, dialoguePanel, true);
                 w.Fitter.BottomResized = null;
                 w.Content.GetComponent<VerticalLayoutGroup>().enabled = false;
-                var frame = BuildBottomDialogueFrame(w, 220, 28);
+                var frame = BuildBottomDialogueFrame(w, speakerWidth, 28);
                 identity = frame.Identity;
                 portrait = frame.Portrait;
                 portrait.raycastTarget = false;
@@ -521,6 +522,9 @@ namespace PCShopSell.Game.UI
                         GameText.Translate(seat.WantsDividend ? "希望多分红" : "希望留现金"), seat.Shares), 16, color: Ui.Dim), 0, 26, 1);
                 portrait.texture = seat?.Portrait == null ? null : Resources.Load<Texture2D>("PortraitsAnimeCut/" + seat.Portrait)
                     ?? seat.StagePortrait;
+                // 发言席与座位使用同一近景，切换发言人时还原其他类型立绘的取景。
+                if (!TryFrameBust(portrait, (speakerWidth - 6) / (speechHeight - 14)))
+                    portrait.uvRect = new Rect(0, 0, 1, 1);
                 portrait.color = portrait.texture == null ? Color.clear : Color.white;
                 placeholder.gameObject.SetActive(portrait.texture == null);
             }

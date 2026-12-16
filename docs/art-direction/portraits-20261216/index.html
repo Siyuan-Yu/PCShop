@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青湾居民画册 · 电脑城老板</title>
+<style>
+:root{--bg:#f9f4e9;--ink:#362b26;--dim:#826655;--rust:#913f2b;--line:#decdba;--green:#254d46}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Microsoft YaHei',sans-serif}
+main{max-width:1620px;width:94%;margin:auto}
+header,.tools,nav,footer,dialog header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+header{padding:28px 0 18px;border-bottom:1px solid var(--line)}
+small{letter-spacing:.16em;color:var(--rust);font-weight:bold}
+h1,h2,p,figure{margin:0}h1,h2{font:700 clamp(26px,3vw,40px) 'Songti SC',SimSun,serif;letter-spacing:.08em}
+p,footer,figcaption{color:var(--dim);font-size:14px}
+button,input,select{font:inherit;color:inherit;background:none;border:none}button,select{cursor:pointer}
+input,select{padding:8px 12px;background:#fffaf1;border:1px solid var(--line);border-radius:7px}
+input{width:min(100%,270px)}select{font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ce8440;outline-offset:2px}
+.tools{position:sticky;top:0;z-index:2;padding:12px 0;background:var(--bg);gap:10px}
+nav{justify-content:flex-start;gap:4px}nav button{padding:7px 14px;border-radius:7px}nav button:hover{background:#e9ddcd}
+nav [aria-pressed=true],nav [aria-pressed=true]:hover{background:var(--green);color:white}
+#count{margin-left:auto;font-size:14px;color:var(--dim)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:17px 12px;padding:4px 0 30px}
+#grid button{display:flex;flex-direction:column;gap:6px;padding:0;min-width:0;align-items:stretch}
+#grid img,#detail img{width:100%;display:block;aspect-ratio:3/4;object-fit:cover;object-position:center top;border-radius:7px;background:#efe4d7}
+#grid button:hover img{outline:2px solid var(--rust);outline-offset:1px}
+#grid b{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-weight:600;text-align:left}
+#grid em{font:12px sans-serif;color:var(--dim)}
+#grid[data-view=thumb],#grid[data-view=ring]{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+#grid:not([data-view=full]) button{flex-direction:row;align-items:center;background:#fffaf2;border:1px solid var(--line);border-radius:7px;padding:6px;gap:10px}
+#grid:not([data-view=full]) img{width:48px;height:48px;border-radius:3px}
+#grid[data-view=ring] img{border-radius:50%}
+#grid:not([data-view=full]) em{display:none}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:18px;max-width:94vw;max-height:94vh}
+dialog::backdrop{background:#241b18ac}dialog header{padding:0 0 14px;border:0}h2{font-size:24px}
+#close{font-size:24px;line-height:1}#detail{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#detail figure{width:min(322px,48vh,20vw)}#detail figcaption{margin-top:5px}a{color:var(--rust);text-underline-offset:3px}
+footer{border-top:1px solid var(--line);padding:14px 0 26px}
+#compare{max-width:min(94vw,860px)}
+#compare img{display:block;width:min(828px,80vh,85vw);height:auto;margin:12px auto 0}
+#compare nav{justify-content:flex-start}
+#compare header{gap:10px}
+#compare button:focus-visible{outline:3px solid var(--rust)}
+#compareOpen{padding:7px 12px;border:1px solid var(--rust);border-radius:7px;color:var(--rust)}
+#compareClose{font-size:24px}
+@media(max-width:750px){.tools{position:static}nav button{font-size:14px;padding:5px 8px}header{padding-top:20px}input{width:100%}#grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}#detail figure{width:min(38vw,240px)}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>电脑城老板　 /　 人物原画</small><h1>青湾居民画册</h1></div>
+<p>178 位固定人物 · 16 套招聘外观 · 1 张备用头像<br>点选人物，对照同一人的不同造型和表情。</p>
+<button id="compareOpen" aria-haspopup="dialog">25 人发型前后对照</button>
+<input id="search" type="search" placeholder="查找姓名或角色 ID" aria-label="查找姓名或角色 ID"></header>
+<div class="tools">
+<nav aria-label="造型分类">
+<button data-group="main" aria-pressed="true">游戏常用</button>
+<button data-group="base">基础造型</button><button data-group="private">私服</button>
+<button data-group="reaction">剧情表情</button><button data-group="alt">额外表情</button>
+</nav>
+<span id="count" aria-live="polite"></span>
+<select id="paint" aria-label="发型笔触"><option value="">全部笔触</option><option value="B">B · 水粉干笔</option><option value="C">C · 钢笔淡彩</option></select>
+<select id="size" aria-label="查看尺寸"><option value="full">立绘</option><option value="thumb">通讯录 · 48 × 48</option><option value="ring">关系图 · 48 × 48</option></select>
+</div>
+<div id="grid" data-view="full"></div>
+<footer><span>小头像按游戏取景比例模拟。点开单张可查看原尺寸。</span>
+<a href="README.md">绘制与接入说明</a></footer>
+</main>
+<dialog id="viewer"><header><div><h2 id="title"></h2><p id="code"></p></div><button id="close" aria-label="关闭">×</button></header><div id="detail"></div></dialog>
+<dialog id="compare" aria-labelledby="compareTitle">
+<header><div><h2 id="compareTitle">发型前后对照</h2><p>25 位居民的私服头像，位置一一对应。</p></div>
+<button id="compareClose" aria-label="关闭">×</button></header>
+<nav aria-label="选择版本"><button data-edition="contacts-156" aria-pressed="true">修改后</button><button data-edition="before-hair" aria-pressed="false">修改前</button></nav>
+<img id="compareArt" alt="25 人修改后私服头像" src="contacts-156.png" width="828" height="828">
+</dialog>
+<script>
+const inkIDs=new Set(["res_coder","racer_0","ake","life_coach","life_ming","racer_3","resident_baiming","resident_jiyun","resident_ningxi","resident_zhaoyu","hospital_community_doctor_night","hospital_outskirts_doctor_night","hospital_park_doctor_night","keeper_dealer","keeper_mall","keeper_tobacco","life_bartender","life_chef","life_cousin","life_gardener","life_leisure_staff_amusement_evening","life_leisure_staff_bar_backup","life_leisure_staff_billiards","life_leisure_staff_claw","life_leisure_staff_court_evening","life_leisure_staff_court_morning","life_leisure_staff_expo_reception","life_leisure_staff_fishing_evening","life_leisure_staff_ktv_night","life_leisure_staff_ktv_tier3_evening","life_leisure_staff_ktv_tier3_night","life_leisure_staff_ktv_tier4_night","life_leisure_staff_pachinko_evening","life_leisure_staff_pachinko_night","life_leisure_staff_restaurant_evening","life_leisure_staff_restaurant_tier3_day","life_leisure_staff_restaurant_tier3_evening","life_maker","life_model_supplier","life_qiao","racer_1","racer_2","res_cook","res_pupil","res_rider","res_tea","res_wang","resident_dongyu","resident_fuzhi","resident_gaobo","resident_hanzheng","resident_jiangning","resident_maoning","resident_pancheng","resident_qiufeng","resident_quyuan","resident_sujun","resident_wenbo","resident_wuyou","resident_xuweilin","resident_yinhe","resident_yucheng","resident_zhengke","staff_cpu","staff_gpu","staff_gpu2","staff_psu","sun","zhou","recruit_07","recruit_11","recruit_12","recruit_13","recruit_14"]);
+const brushOf=id=>inkIDs.has(id)?'C':'B';
+const brushNames={B:'水粉干笔',C:'钢笔淡彩'};
+const people=[["res_coder","陈志衡",3],["life_singer","温音",4],["racer_0","许星澜",4],["res_grandpa","周国良",1],["landlady","李秀兰",1],["ake","柯承安",3],["keeper_agent","陈启明",3],["keeper_phone","唐晓芸",4],["life_coach","郑禾",3],["life_creator","陆栀",3],["life_curator","任帆",3],["life_designer","温岚",4],["life_golfer","陶川",4],["life_ming","许明",3],["life_ning","顾宁",3],["lin","林远航",3],["momo","莫文宁",3],["qiao","乔雨桐",3],["racer_3","顾若宁",3],["res_student","陆宇",3],["resident_baiming","白明",3],["resident_dengyue","邓悦",3],["resident_jiyun","季云",3],["resident_luoya","罗雅",4],["resident_ningxi","宁汐",3],["resident_zengyu","曾玉",3],["resident_zhaoyu","赵予",3],["hospital_community_doctor_day","许婉清",1],["hospital_community_doctor_night","陈嘉树",1],["hospital_garden_doctor_day","沈若怡",1],["hospital_garden_doctor_night","徐景和",1],["hospital_outskirts_doctor_day","罗静怡",1],["hospital_outskirts_doctor_night","周明川",1],["hospital_park_doctor_day","梁舒宁",1],["hospital_park_doctor_night","顾言礼",1],["jie","唐俊杰",1],["keeper_dealer","马长顺",1],["keeper_farm","王桂芬",1],["keeper_mall","赵成",1],["keeper_phone2","陈乐",1],["keeper_tobacco","胡广生",1],["li","李承业",1],["life_bartender","夏澄",1],["life_chef","杜建川",1],["life_clothier","宋棉",1],["life_clothsupplier","许纬",1],["life_cousin","周启成",1],["life_enterprise","沈远",1],["life_gardener","方林",1],["life_leisure_staff_amusement_day","陆晓晴",1],["life_leisure_staff_amusement_evening","林星河",1],["life_leisure_staff_bar_backup","苏昀",1],["life_leisure_staff_bar_garden","郭苒",1],["life_leisure_staff_bar_neighborhood","庄宁",1],["life_leisure_staff_bar_park","沈汐",1],["life_leisure_staff_billiards","沈卓",1],["life_leisure_staff_cinema_community","何映宁",1],["life_leisure_staff_cinema_park","陶昕然",1],["life_leisure_staff_claw","柯洁宁",1],["life_leisure_staff_court_evening","董正",1],["life_leisure_staff_court_mid_duty","罗谦",1],["life_leisure_staff_court_morning","严牧",1],["life_leisure_staff_expo_reception","许冉",1],["life_leisure_staff_ferris_day","孟春禾",1],["life_leisure_staff_ferris_evening","蒋晓岚",1],["life_leisure_staff_fishing_evening","唐明川",1],["life_leisure_staff_fishing_night","汪润",1],["life_leisure_staff_fitness_duty","毛雪",1],["life_leisure_staff_golf_evening","柳新禾",1],["life_leisure_staff_ktv_evening","乔琳",1],["life_leisure_staff_ktv_night","潘晓辉",1],["life_leisure_staff_ktv_tier2_day","莫千帆",1],["life_leisure_staff_ktv_tier2_evening","苏悦",1],["life_leisure_staff_ktv_tier2_night","姜圆",1],["life_leisure_staff_ktv_tier3_day","白知秋",1],["life_leisure_staff_ktv_tier3_evening","何畅",1],["life_leisure_staff_ktv_tier3_night","叶晓晨",1],["life_leisure_staff_ktv_tier4_day","钟雨亭",1],["life_leisure_staff_ktv_tier4_evening","冯初晴",1],["life_leisure_staff_ktv_tier4_night","宋言",1],["life_leisure_staff_oldmarket","许秋实",1],["life_leisure_staff_pachinko_day","蒋雯",1],["life_leisure_staff_pachinko_evening","韩顺",1],["life_leisure_staff_pachinko_night","程凯",1],["life_leisure_staff_poker","陆衡",1],["life_leisure_staff_restaurant_evening","方庆云",1],["life_leisure_staff_restaurant_night","许香宁",1],["life_leisure_staff_restaurant_tier2_day","谭玉珍",1],["life_leisure_staff_restaurant_tier2_evening","贺敏",1],["life_leisure_staff_restaurant_tier3_day","谢向南",1],["life_leisure_staff_restaurant_tier3_evening","余岚",1],["life_leisure_staff_restaurant_tier4_day","薛文英",1],["life_leisure_staff_restaurant_tier4_evening","孔遥",1],["life_librarian","叶书",1],["life_maker","程弈",1],["life_model_supplier","周岑",1],["life_qiao","乔禾",1],["life_teacher","宋青",1],["life_tenant","袁岚",1],["qian","钱慧珍",1],["racer_1","沈知夏",1],["racer_2","陆景行",1],["res_auntie","张淑琴",1],["res_baker","刘培安",1],["res_bank_night","林晓宁",1],["res_cook","罗志勇",1],["res_fang","刘芳",1],["res_flower","苏晓晴",1],["res_mom","吴怡",1],["res_pharm","何正康",1],["res_pupil","许乐乐",1],["res_rider","吴磊",1],["res_tea","江雨",1],["res_wang","王守义",1],["resident_caihong","蔡虹",1],["resident_chenxia","陈霞",1],["resident_dongyu","董宇",1],["resident_duma","杜玛",1],["resident_fanglu","方露",1],["resident_fuzhi","傅知",1],["resident_gaobo","高博",1],["resident_guanghe","关禾",1],["resident_guwen","顾文",1],["resident_hanzheng","韩征",1],["resident_hexin","何欣",1],["resident_jiangning","江宁",1],["resident_lanxin","蓝心",1],["resident_leiming","雷鸣",1],["resident_linhe","林荷",1],["resident_lishan","李善",1],["resident_luchen","陆晨",1],["resident_luhai","卢海",1],["resident_luqiao","卢桥",1],["resident_luwei","陆薇",1],["resident_maoning","茅宁",1],["resident_mengqiu","孟秋",1],["resident_moxin","莫欣",1],["resident_pancheng","潘澄",1],["resident_peiran","裴然",1],["resident_penglan","彭兰",1],["resident_qiaosong","乔松",1],["resident_qiufeng","邱峰",1],["resident_quyuan","曲原",1],["resident_renxin","任昕",1],["resident_rongke","容可",1],["resident_shaoan","邵安",1],["resident_shiyang","石扬",1],["resident_siyu","司雨",1],["resident_songan","宋安",1],["resident_sujun","苏骏",1],["resident_taoran","陶然",1],["resident_wanqing","万晴",1],["resident_wenbo","温博",1],["resident_wuyou","吴悠",1],["resident_xiaqing","夏清",1],["resident_xuwei","徐薇",1],["resident_xuweilin","许蔚林",1],["resident_yeli","叶莉",1],["resident_yinhe","尹禾",1],["resident_yuanan","袁安",1],["resident_yucheng","俞程",1],["resident_yujia","余佳",1],["resident_zhengke","郑可",1],["resident_zhouran","周然",1],["staff_cpu","许慧",1],["staff_gpu","赵志强",1],["staff_gpu2","郑凯",1],["staff_mall","周敏",1],["staff_mall2","刘兴旺",1],["staff_mem","沈静",1],["staff_psu","徐峰",1],["story_liangjing","梁敬",1],["story_shenxiao","沈晓",1],["story_tangwei","唐蔚",1],["sun","孙建国",1],["wang","王振海",1],["zhang","张绍文",1],["zhou","周维成",1],["recruit_01","招聘外观01",1],["recruit_02","招聘外观02",1],["recruit_03","招聘外观03",1],["recruit_04","招聘外观04",1],["recruit_05","招聘外观05",1],["recruit_06","招聘外观06",1],["recruit_07","招聘外观07",1],["recruit_08","招聘外观08",1],["recruit_09","招聘外观09",1],["recruit_10","招聘外观10",1],["recruit_11","招聘外观11",1],["recruit_12","招聘外观12",1],["recruit_13","招聘外观13",1],["recruit_14","招聘外观14",1],["recruit_15","招聘外观15",1],["recruit_16","招聘外观16",1],["default","通用备用头像",1]];
+const labels={base:'基础造型',private:'私服',reaction:'剧情表情',alt:'额外表情'};
+const folders={base:'PortraitsAnime',private:'RelationshipPortraits/Private',reaction:'RelationshipPortraits/Reaction',alt:'RelationshipPortraits/Alternate'};
+const $=id=>document.getElementById(id);
+let mode='main';
+function path(id,kind){
+ const ext=kind==='alt'||(kind==='reaction'&&id!=='res_coder')?'jpg':'png';
+ return '../../../Assets/Resources/'+folders[kind]+'/'+id+'.'+ext;
+}
+function kinds(n){return Object.keys(labels).slice(0,n)}
+function reveal([id,name,n]){
+ $('title').textContent=name;
+ $('code').textContent=id+'　·　'+brushNames[brushOf(id)];
+ $('detail').innerHTML=kinds(n).map(k=>'<figure><a href="'+path(id,k)+'" target="_blank"><img alt="'+name+' · '+labels[k]+'" src="'+path(id,k)+'"></a><figcaption>'+labels[k]+'</figcaption></figure>').join('');
+ $('viewer').showModal();
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const paint=$('paint').value;
+ const rows=people.filter(([id,name,n])=>(!paint||brushOf(id)===paint)&&(mode==='main'||kinds(n).includes(mode))&&(id.includes(q)||name.includes(q)));
+ $('count').textContent=rows.length+' 张';
+ $('grid').replaceChildren();
+ for(const row of rows){
+   const [id,name,n]=row;
+   const kind=mode==='main'?(n>1?'private':'base'):mode;
+   const card=document.createElement('button');
+   card.title=name+' · '+id;
+   card.innerHTML='<img loading="lazy" src="'+path(id,kind)+'" alt="'+name+'"><b>'+name+(n>1?'<em>'+n+' 张</em>':'')+'</b>';
+   card.onclick=()=>reveal(row);
+   $('grid').appendChild(card);
+ }
+ if(!rows.length) $('grid').textContent='没有匹配的人物';
+}
+document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{
+ mode=b.dataset.group;
+ document.querySelectorAll('[data-group]').forEach(o=>o.setAttribute('aria-pressed',o===b));
+ render();
+ window.scrollTo(0,0);
+});
+$('search').oninput=render;
+$('paint').onchange=render;
+$('compareOpen').onclick=()=>$('compare').showModal();
+$('compareClose').onclick=()=>$('compare').close();
+$('compare').onclick=ev=>{if(ev.target===$('compare'))$('compare').close()};
+document.querySelectorAll('[data-edition]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-edition]').forEach(o=>o.setAttribute('aria-pressed',o===b));
+ $('compareArt').src=b.dataset.edition+'.png';
+ $('compareArt').alt='25 人'+b.textContent+'私服头像';
+});
+$('size').onchange=()=>{$('grid').dataset.view=$('size').value};
+$('close').onclick=()=>$('viewer').close();
+$('viewer').onclick=ev=>{if(ev.target===$('viewer'))$('viewer').close()};
+render();
+</script>
+</body>
+</html>

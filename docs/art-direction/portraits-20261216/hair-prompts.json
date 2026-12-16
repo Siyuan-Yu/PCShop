@@ -1,0 +1,1787 @@
+{
+  "tool": "内置 imagegen",
+  "input": "S01 使用五人试画的对应格。其余图集的图一由上一轮人物造型按各自顺序拼成，每格 3∶4。图二为对应笔触参考，混合组依序参考 B 与 C。FC1 的八格优先于 TC 组同名文件。",
+  "reference": {
+    "B": "../concept/portrait-study-20261216/hair/brush.png",
+    "C": "../concept/portrait-study-20261216/hair/ink.png",
+    "prompts": "../concept/portrait-study-20261216/hair/prompts.md"
+  },
+  "sheets": [
+    {
+      "sheet": "S01",
+      "prompt": null,
+      "order": [
+        {
+          "name": "陈志衡",
+          "id": "res_coder",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/res_coder.png"
+        },
+        {
+          "name": "温音",
+          "id": "life_singer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_singer.png"
+        },
+        {
+          "name": "许星澜",
+          "id": "racer_0",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/racer_0.png"
+        },
+        {
+          "name": "周国良",
+          "id": "res_grandpa",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_grandpa.png"
+        },
+        {
+          "name": "李秀兰",
+          "id": "landlady",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/landlady.png"
+        }
+      ]
+    },
+    {
+      "sheet": "PB1",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "陈启明",
+          "id": "keeper_agent",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/keeper_agent.png"
+        },
+        {
+          "name": "唐晓芸",
+          "id": "keeper_phone",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/keeper_phone.png"
+        },
+        {
+          "name": "陆栀",
+          "id": "life_creator",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_creator.png"
+        },
+        {
+          "name": "任帆",
+          "id": "life_curator",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_curator.png"
+        },
+        {
+          "name": "温岚",
+          "id": "life_designer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_designer.png"
+        },
+        {
+          "name": "陶川",
+          "id": "life_golfer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_golfer.png"
+        },
+        {
+          "name": "顾宁",
+          "id": "life_ning",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_ning.png"
+        },
+        {
+          "name": "林远航",
+          "id": "lin",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/lin.png"
+        }
+      ]
+    },
+    {
+      "sheet": "PB2",
+      "prompt": "B-6",
+      "order": [
+        {
+          "name": "莫文宁",
+          "id": "momo",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/momo.png"
+        },
+        {
+          "name": "乔雨桐",
+          "id": "qiao",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/qiao.png"
+        },
+        {
+          "name": "陆宇",
+          "id": "res_student",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/res_student.png"
+        },
+        {
+          "name": "邓悦",
+          "id": "resident_dengyue",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_dengyue.png"
+        },
+        {
+          "name": "罗雅",
+          "id": "resident_luoya",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_luoya.png"
+        },
+        {
+          "name": "曾玉",
+          "id": "resident_zengyu",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_zengyu.png"
+        }
+      ]
+    },
+    {
+      "sheet": "PC1",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "柯承安",
+          "id": "ake",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/ake.png"
+        },
+        {
+          "name": "郑禾",
+          "id": "life_coach",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_coach.png"
+        },
+        {
+          "name": "许明",
+          "id": "life_ming",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/life_ming.png"
+        },
+        {
+          "name": "顾若宁",
+          "id": "racer_3",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/racer_3.png"
+        },
+        {
+          "name": "白明",
+          "id": "resident_baiming",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_baiming.png"
+        },
+        {
+          "name": "季云",
+          "id": "resident_jiyun",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_jiyun.png"
+        },
+        {
+          "name": "宁汐",
+          "id": "resident_ningxi",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_ningxi.png"
+        },
+        {
+          "name": "赵予",
+          "id": "resident_zhaoyu",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Private/resident_zhaoyu.png"
+        }
+      ]
+    },
+    {
+      "sheet": "RB1",
+      "prompt": "B-8-剧情",
+      "order": [
+        {
+          "name": "陈启明",
+          "id": "keeper_agent",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/keeper_agent.jpg"
+        },
+        {
+          "name": "唐晓芸",
+          "id": "keeper_phone",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/keeper_phone.jpg"
+        },
+        {
+          "name": "陆栀",
+          "id": "life_creator",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_creator.jpg"
+        },
+        {
+          "name": "任帆",
+          "id": "life_curator",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_curator.jpg"
+        },
+        {
+          "name": "温岚",
+          "id": "life_designer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_designer.jpg"
+        },
+        {
+          "name": "陶川",
+          "id": "life_golfer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_golfer.jpg"
+        },
+        {
+          "name": "顾宁",
+          "id": "life_ning",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_ning.jpg"
+        },
+        {
+          "name": "林远航",
+          "id": "lin",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/lin.jpg"
+        }
+      ]
+    },
+    {
+      "sheet": "RB2",
+      "prompt": "B-6-剧情",
+      "order": [
+        {
+          "name": "莫文宁",
+          "id": "momo",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/momo.jpg"
+        },
+        {
+          "name": "乔雨桐",
+          "id": "qiao",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/qiao.jpg"
+        },
+        {
+          "name": "陆宇",
+          "id": "res_student",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/res_student.jpg"
+        },
+        {
+          "name": "邓悦",
+          "id": "resident_dengyue",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_dengyue.jpg"
+        },
+        {
+          "name": "罗雅",
+          "id": "resident_luoya",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_luoya.jpg"
+        },
+        {
+          "name": "曾玉",
+          "id": "resident_zengyu",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_zengyu.jpg"
+        }
+      ]
+    },
+    {
+      "sheet": "RC1",
+      "prompt": "C-8-剧情",
+      "order": [
+        {
+          "name": "柯承安",
+          "id": "ake",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/ake.jpg"
+        },
+        {
+          "name": "郑禾",
+          "id": "life_coach",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_coach.jpg"
+        },
+        {
+          "name": "许明",
+          "id": "life_ming",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_ming.jpg"
+        },
+        {
+          "name": "顾若宁",
+          "id": "racer_3",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/racer_3.jpg"
+        },
+        {
+          "name": "白明",
+          "id": "resident_baiming",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_baiming.jpg"
+        },
+        {
+          "name": "季云",
+          "id": "resident_jiyun",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_jiyun.jpg"
+        },
+        {
+          "name": "宁汐",
+          "id": "resident_ningxi",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_ningxi.jpg"
+        },
+        {
+          "name": "赵予",
+          "id": "resident_zhaoyu",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/resident_zhaoyu.jpg"
+        }
+      ]
+    },
+    {
+      "sheet": "RM1",
+      "prompt": "M-3-剧情",
+      "order": [
+        {
+          "name": "陈志衡",
+          "id": "res_coder",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/res_coder.png"
+        },
+        {
+          "name": "温音",
+          "id": "life_singer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/life_singer.jpg"
+        },
+        {
+          "name": "许星澜",
+          "id": "racer_0",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Reaction/racer_0.jpg"
+        }
+      ]
+    },
+    {
+      "sheet": "BB1",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "陈启明",
+          "id": "keeper_agent",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/keeper_agent.png"
+        },
+        {
+          "name": "唐晓芸",
+          "id": "keeper_phone",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/keeper_phone.png"
+        },
+        {
+          "name": "陆栀",
+          "id": "life_creator",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_creator.png"
+        },
+        {
+          "name": "任帆",
+          "id": "life_curator",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_curator.png"
+        },
+        {
+          "name": "温岚",
+          "id": "life_designer",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_designer.png"
+        },
+        {
+          "name": "陶川",
+          "id": "life_golfer",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_golfer.png"
+        },
+        {
+          "name": "顾宁",
+          "id": "life_ning",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_ning.png"
+        },
+        {
+          "name": "林远航",
+          "id": "lin",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/lin.png"
+        }
+      ]
+    },
+    {
+      "sheet": "BB2",
+      "prompt": "B-6",
+      "order": [
+        {
+          "name": "莫文宁",
+          "id": "momo",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/momo.png"
+        },
+        {
+          "name": "乔雨桐",
+          "id": "qiao",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/qiao.png"
+        },
+        {
+          "name": "陆宇",
+          "id": "res_student",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_student.png"
+        },
+        {
+          "name": "邓悦",
+          "id": "resident_dengyue",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_dengyue.png"
+        },
+        {
+          "name": "罗雅",
+          "id": "resident_luoya",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_luoya.png"
+        },
+        {
+          "name": "曾玉",
+          "id": "resident_zengyu",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_zengyu.png"
+        }
+      ]
+    },
+    {
+      "sheet": "BC1",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "柯承安",
+          "id": "ake",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/ake.png"
+        },
+        {
+          "name": "郑禾",
+          "id": "life_coach",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_coach.png"
+        },
+        {
+          "name": "许明",
+          "id": "life_ming",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_ming.png"
+        },
+        {
+          "name": "顾若宁",
+          "id": "racer_3",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/racer_3.png"
+        },
+        {
+          "name": "白明",
+          "id": "resident_baiming",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_baiming.png"
+        },
+        {
+          "name": "季云",
+          "id": "resident_jiyun",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_jiyun.png"
+        },
+        {
+          "name": "宁汐",
+          "id": "resident_ningxi",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_ningxi.png"
+        },
+        {
+          "name": "赵予",
+          "id": "resident_zhaoyu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_zhaoyu.png"
+        }
+      ]
+    },
+    {
+      "sheet": "BM1",
+      "prompt": "M-3",
+      "order": [
+        {
+          "name": "陈志衡",
+          "id": "res_coder",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_coder.png"
+        },
+        {
+          "name": "温音",
+          "id": "life_singer",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_singer.png"
+        },
+        {
+          "name": "许星澜",
+          "id": "racer_0",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/racer_0.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB1",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "许婉清",
+          "id": "hospital_community_doctor_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/hospital_community_doctor_day.png"
+        },
+        {
+          "name": "沈若怡",
+          "id": "hospital_garden_doctor_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/hospital_garden_doctor_day.png"
+        },
+        {
+          "name": "徐景和",
+          "id": "hospital_garden_doctor_night",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/hospital_garden_doctor_night.png"
+        },
+        {
+          "name": "罗静怡",
+          "id": "hospital_outskirts_doctor_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/hospital_outskirts_doctor_day.png"
+        },
+        {
+          "name": "梁舒宁",
+          "id": "hospital_park_doctor_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/hospital_park_doctor_day.png"
+        },
+        {
+          "name": "唐俊杰",
+          "id": "jie",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/jie.png"
+        },
+        {
+          "name": "王桂芬",
+          "id": "keeper_farm",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/keeper_farm.png"
+        },
+        {
+          "name": "陈乐",
+          "id": "keeper_phone2",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/keeper_phone2.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB2",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "李承业",
+          "id": "li",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/li.png"
+        },
+        {
+          "name": "宋棉",
+          "id": "life_clothier",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_clothier.png"
+        },
+        {
+          "name": "许纬",
+          "id": "life_clothsupplier",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_clothsupplier.png"
+        },
+        {
+          "name": "沈远",
+          "id": "life_enterprise",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_enterprise.png"
+        },
+        {
+          "name": "陆晓晴",
+          "id": "life_leisure_staff_amusement_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_amusement_day.png"
+        },
+        {
+          "name": "郭苒",
+          "id": "life_leisure_staff_bar_garden",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_bar_garden.png"
+        },
+        {
+          "name": "庄宁",
+          "id": "life_leisure_staff_bar_neighborhood",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_bar_neighborhood.png"
+        },
+        {
+          "name": "沈汐",
+          "id": "life_leisure_staff_bar_park",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_bar_park.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB3",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "何映宁",
+          "id": "life_leisure_staff_cinema_community",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_cinema_community.png"
+        },
+        {
+          "name": "陶昕然",
+          "id": "life_leisure_staff_cinema_park",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_cinema_park.png"
+        },
+        {
+          "name": "罗谦",
+          "id": "life_leisure_staff_court_mid_duty",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_court_mid_duty.png"
+        },
+        {
+          "name": "孟春禾",
+          "id": "life_leisure_staff_ferris_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ferris_day.png"
+        },
+        {
+          "name": "蒋晓岚",
+          "id": "life_leisure_staff_ferris_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ferris_evening.png"
+        },
+        {
+          "name": "汪润",
+          "id": "life_leisure_staff_fishing_night",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_fishing_night.png"
+        },
+        {
+          "name": "毛雪",
+          "id": "life_leisure_staff_fitness_duty",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_fitness_duty.png"
+        },
+        {
+          "name": "柳新禾",
+          "id": "life_leisure_staff_golf_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_golf_evening.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB4",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "乔琳",
+          "id": "life_leisure_staff_ktv_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_evening.png"
+        },
+        {
+          "name": "莫千帆",
+          "id": "life_leisure_staff_ktv_tier2_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier2_day.png"
+        },
+        {
+          "name": "苏悦",
+          "id": "life_leisure_staff_ktv_tier2_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier2_evening.png"
+        },
+        {
+          "name": "姜圆",
+          "id": "life_leisure_staff_ktv_tier2_night",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier2_night.png"
+        },
+        {
+          "name": "白知秋",
+          "id": "life_leisure_staff_ktv_tier3_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier3_day.png"
+        },
+        {
+          "name": "钟雨亭",
+          "id": "life_leisure_staff_ktv_tier4_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier4_day.png"
+        },
+        {
+          "name": "冯初晴",
+          "id": "life_leisure_staff_ktv_tier4_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier4_evening.png"
+        },
+        {
+          "name": "许秋实",
+          "id": "life_leisure_staff_oldmarket",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_oldmarket.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB5",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "蒋雯",
+          "id": "life_leisure_staff_pachinko_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_pachinko_day.png"
+        },
+        {
+          "name": "陆衡",
+          "id": "life_leisure_staff_poker",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_poker.png"
+        },
+        {
+          "name": "许香宁",
+          "id": "life_leisure_staff_restaurant_night",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_night.png"
+        },
+        {
+          "name": "谭玉珍",
+          "id": "life_leisure_staff_restaurant_tier2_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier2_day.png"
+        },
+        {
+          "name": "贺敏",
+          "id": "life_leisure_staff_restaurant_tier2_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier2_evening.png"
+        },
+        {
+          "name": "薛文英",
+          "id": "life_leisure_staff_restaurant_tier4_day",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier4_day.png"
+        },
+        {
+          "name": "孔遥",
+          "id": "life_leisure_staff_restaurant_tier4_evening",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier4_evening.png"
+        },
+        {
+          "name": "叶书",
+          "id": "life_librarian",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_librarian.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB6",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "宋青",
+          "id": "life_teacher",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_teacher.png"
+        },
+        {
+          "name": "袁岚",
+          "id": "life_tenant",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/life_tenant.png"
+        },
+        {
+          "name": "钱慧珍",
+          "id": "qian",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/qian.png"
+        },
+        {
+          "name": "张淑琴",
+          "id": "res_auntie",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_auntie.png"
+        },
+        {
+          "name": "刘培安",
+          "id": "res_baker",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_baker.png"
+        },
+        {
+          "name": "林晓宁",
+          "id": "res_bank_night",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_bank_night.png"
+        },
+        {
+          "name": "刘芳",
+          "id": "res_fang",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_fang.png"
+        },
+        {
+          "name": "苏晓晴",
+          "id": "res_flower",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_flower.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB7",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "吴怡",
+          "id": "res_mom",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_mom.png"
+        },
+        {
+          "name": "何正康",
+          "id": "res_pharm",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/res_pharm.png"
+        },
+        {
+          "name": "蔡虹",
+          "id": "resident_caihong",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_caihong.png"
+        },
+        {
+          "name": "陈霞",
+          "id": "resident_chenxia",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_chenxia.png"
+        },
+        {
+          "name": "杜玛",
+          "id": "resident_duma",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_duma.png"
+        },
+        {
+          "name": "方露",
+          "id": "resident_fanglu",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_fanglu.png"
+        },
+        {
+          "name": "关禾",
+          "id": "resident_guanghe",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_guanghe.png"
+        },
+        {
+          "name": "顾文",
+          "id": "resident_guwen",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_guwen.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB8",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "何欣",
+          "id": "resident_hexin",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_hexin.png"
+        },
+        {
+          "name": "蓝心",
+          "id": "resident_lanxin",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_lanxin.png"
+        },
+        {
+          "name": "雷鸣",
+          "id": "resident_leiming",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_leiming.png"
+        },
+        {
+          "name": "林荷",
+          "id": "resident_linhe",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_linhe.png"
+        },
+        {
+          "name": "李善",
+          "id": "resident_lishan",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_lishan.png"
+        },
+        {
+          "name": "陆晨",
+          "id": "resident_luchen",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_luchen.png"
+        },
+        {
+          "name": "卢海",
+          "id": "resident_luhai",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_luhai.png"
+        },
+        {
+          "name": "卢桥",
+          "id": "resident_luqiao",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_luqiao.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB9",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "陆薇",
+          "id": "resident_luwei",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_luwei.png"
+        },
+        {
+          "name": "孟秋",
+          "id": "resident_mengqiu",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_mengqiu.png"
+        },
+        {
+          "name": "莫欣",
+          "id": "resident_moxin",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_moxin.png"
+        },
+        {
+          "name": "裴然",
+          "id": "resident_peiran",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_peiran.png"
+        },
+        {
+          "name": "彭兰",
+          "id": "resident_penglan",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_penglan.png"
+        },
+        {
+          "name": "乔松",
+          "id": "resident_qiaosong",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_qiaosong.png"
+        },
+        {
+          "name": "任昕",
+          "id": "resident_renxin",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_renxin.png"
+        },
+        {
+          "name": "容可",
+          "id": "resident_rongke",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_rongke.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB10",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "邵安",
+          "id": "resident_shaoan",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_shaoan.png"
+        },
+        {
+          "name": "石扬",
+          "id": "resident_shiyang",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_shiyang.png"
+        },
+        {
+          "name": "司雨",
+          "id": "resident_siyu",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_siyu.png"
+        },
+        {
+          "name": "宋安",
+          "id": "resident_songan",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_songan.png"
+        },
+        {
+          "name": "陶然",
+          "id": "resident_taoran",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_taoran.png"
+        },
+        {
+          "name": "万晴",
+          "id": "resident_wanqing",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_wanqing.png"
+        },
+        {
+          "name": "夏清",
+          "id": "resident_xiaqing",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_xiaqing.png"
+        },
+        {
+          "name": "徐薇",
+          "id": "resident_xuwei",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_xuwei.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB11",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "叶莉",
+          "id": "resident_yeli",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_yeli.png"
+        },
+        {
+          "name": "袁安",
+          "id": "resident_yuanan",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_yuanan.png"
+        },
+        {
+          "name": "余佳",
+          "id": "resident_yujia",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_yujia.png"
+        },
+        {
+          "name": "周然",
+          "id": "resident_zhouran",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/resident_zhouran.png"
+        },
+        {
+          "name": "周敏",
+          "id": "staff_mall",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/staff_mall.png"
+        },
+        {
+          "name": "刘兴旺",
+          "id": "staff_mall2",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/staff_mall2.png"
+        },
+        {
+          "name": "沈静",
+          "id": "staff_mem",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/staff_mem.png"
+        },
+        {
+          "name": "梁敬",
+          "id": "story_liangjing",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/story_liangjing.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB12",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "沈晓",
+          "id": "story_shenxiao",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/story_shenxiao.png"
+        },
+        {
+          "name": "唐蔚",
+          "id": "story_tangwei",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/story_tangwei.png"
+        },
+        {
+          "name": "王振海",
+          "id": "wang",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/wang.png"
+        },
+        {
+          "name": "张绍文",
+          "id": "zhang",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/zhang.png"
+        },
+        {
+          "name": "招聘外观01",
+          "id": "recruit_01",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_01.png"
+        },
+        {
+          "name": "招聘外观02",
+          "id": "recruit_02",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_02.png"
+        },
+        {
+          "name": "招聘外观03",
+          "id": "recruit_03",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_03.png"
+        },
+        {
+          "name": "招聘外观04",
+          "id": "recruit_04",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_04.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TB13",
+      "prompt": "B-8",
+      "order": [
+        {
+          "name": "招聘外观05",
+          "id": "recruit_05",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_05.png"
+        },
+        {
+          "name": "招聘外观06",
+          "id": "recruit_06",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_06.png"
+        },
+        {
+          "name": "招聘外观08",
+          "id": "recruit_08",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_08.png"
+        },
+        {
+          "name": "招聘外观09",
+          "id": "recruit_09",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_09.png"
+        },
+        {
+          "name": "招聘外观10",
+          "id": "recruit_10",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_10.png"
+        },
+        {
+          "name": "招聘外观15",
+          "id": "recruit_15",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_15.png"
+        },
+        {
+          "name": "招聘外观16",
+          "id": "recruit_16",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/recruit_16.png"
+        },
+        {
+          "name": "通用备用头像",
+          "id": "default",
+          "hair": "B",
+          "file": "Assets/Resources/PortraitsAnime/default.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC1",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "陈嘉树",
+          "id": "hospital_community_doctor_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/hospital_community_doctor_night.png"
+        },
+        {
+          "name": "周明川",
+          "id": "hospital_outskirts_doctor_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/hospital_outskirts_doctor_night.png"
+        },
+        {
+          "name": "顾言礼",
+          "id": "hospital_park_doctor_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/hospital_park_doctor_night.png"
+        },
+        {
+          "name": "马长顺",
+          "id": "keeper_dealer",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/keeper_dealer.png"
+        },
+        {
+          "name": "赵成",
+          "id": "keeper_mall",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/keeper_mall.png"
+        },
+        {
+          "name": "胡广生",
+          "id": "keeper_tobacco",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/keeper_tobacco.png"
+        },
+        {
+          "name": "夏澄",
+          "id": "life_bartender",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_bartender.png"
+        },
+        {
+          "name": "杜建川",
+          "id": "life_chef",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_chef.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC2",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "周启成",
+          "id": "life_cousin",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_cousin.png"
+        },
+        {
+          "name": "方林",
+          "id": "life_gardener",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_gardener.png"
+        },
+        {
+          "name": "林星河",
+          "id": "life_leisure_staff_amusement_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_amusement_evening.png"
+        },
+        {
+          "name": "苏昀",
+          "id": "life_leisure_staff_bar_backup",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_bar_backup.png"
+        },
+        {
+          "name": "沈卓",
+          "id": "life_leisure_staff_billiards",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_billiards.png"
+        },
+        {
+          "name": "柯洁宁",
+          "id": "life_leisure_staff_claw",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_claw.png"
+        },
+        {
+          "name": "董正",
+          "id": "life_leisure_staff_court_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_court_evening.png"
+        },
+        {
+          "name": "严牧",
+          "id": "life_leisure_staff_court_morning",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_court_morning.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC3",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "许冉",
+          "id": "life_leisure_staff_expo_reception",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_expo_reception.png"
+        },
+        {
+          "name": "唐明川",
+          "id": "life_leisure_staff_fishing_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_fishing_evening.png"
+        },
+        {
+          "name": "潘晓辉",
+          "id": "life_leisure_staff_ktv_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_night.png"
+        },
+        {
+          "name": "何畅",
+          "id": "life_leisure_staff_ktv_tier3_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier3_evening.png"
+        },
+        {
+          "name": "叶晓晨",
+          "id": "life_leisure_staff_ktv_tier3_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier3_night.png"
+        },
+        {
+          "name": "宋言",
+          "id": "life_leisure_staff_ktv_tier4_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_ktv_tier4_night.png"
+        },
+        {
+          "name": "韩顺",
+          "id": "life_leisure_staff_pachinko_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_pachinko_evening.png"
+        },
+        {
+          "name": "程凯",
+          "id": "life_leisure_staff_pachinko_night",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_pachinko_night.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC4",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "方庆云",
+          "id": "life_leisure_staff_restaurant_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_evening.png"
+        },
+        {
+          "name": "谢向南",
+          "id": "life_leisure_staff_restaurant_tier3_day",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier3_day.png"
+        },
+        {
+          "name": "余岚",
+          "id": "life_leisure_staff_restaurant_tier3_evening",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_leisure_staff_restaurant_tier3_evening.png"
+        },
+        {
+          "name": "程弈",
+          "id": "life_maker",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_maker.png"
+        },
+        {
+          "name": "周岑",
+          "id": "life_model_supplier",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_model_supplier.png"
+        },
+        {
+          "name": "乔禾",
+          "id": "life_qiao",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_qiao.png"
+        },
+        {
+          "name": "沈知夏",
+          "id": "racer_1",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/racer_1.png"
+        },
+        {
+          "name": "陆景行",
+          "id": "racer_2",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/racer_2.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC5",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "罗志勇",
+          "id": "res_cook",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_cook.png"
+        },
+        {
+          "name": "许乐乐",
+          "id": "res_pupil",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_pupil.png"
+        },
+        {
+          "name": "吴磊",
+          "id": "res_rider",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_rider.png"
+        },
+        {
+          "name": "江雨",
+          "id": "res_tea",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_tea.png"
+        },
+        {
+          "name": "王守义",
+          "id": "res_wang",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/res_wang.png"
+        },
+        {
+          "name": "董宇",
+          "id": "resident_dongyu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_dongyu.png"
+        },
+        {
+          "name": "傅知",
+          "id": "resident_fuzhi",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_fuzhi.png"
+        },
+        {
+          "name": "高博",
+          "id": "resident_gaobo",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_gaobo.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC6",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "韩征",
+          "id": "resident_hanzheng",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_hanzheng.png"
+        },
+        {
+          "name": "江宁",
+          "id": "resident_jiangning",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_jiangning.png"
+        },
+        {
+          "name": "茅宁",
+          "id": "resident_maoning",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_maoning.png"
+        },
+        {
+          "name": "潘澄",
+          "id": "resident_pancheng",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_pancheng.png"
+        },
+        {
+          "name": "邱峰",
+          "id": "resident_qiufeng",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_qiufeng.png"
+        },
+        {
+          "name": "曲原",
+          "id": "resident_quyuan",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_quyuan.png"
+        },
+        {
+          "name": "苏骏",
+          "id": "resident_sujun",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_sujun.png"
+        },
+        {
+          "name": "温博",
+          "id": "resident_wenbo",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_wenbo.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC7",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "吴悠",
+          "id": "resident_wuyou",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_wuyou.png"
+        },
+        {
+          "name": "许蔚林",
+          "id": "resident_xuweilin",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_xuweilin.png"
+        },
+        {
+          "name": "尹禾",
+          "id": "resident_yinhe",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_yinhe.png"
+        },
+        {
+          "name": "俞程",
+          "id": "resident_yucheng",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_yucheng.png"
+        },
+        {
+          "name": "郑可",
+          "id": "resident_zhengke",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_zhengke.png"
+        },
+        {
+          "name": "许慧",
+          "id": "staff_cpu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/staff_cpu.png"
+        },
+        {
+          "name": "赵志强",
+          "id": "staff_gpu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/staff_gpu.png"
+        },
+        {
+          "name": "郑凯",
+          "id": "staff_gpu2",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/staff_gpu2.png"
+        }
+      ]
+    },
+    {
+      "sheet": "TC8",
+      "prompt": "C-8",
+      "order": [
+        {
+          "name": "徐峰",
+          "id": "staff_psu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/staff_psu.png"
+        },
+        {
+          "name": "孙建国",
+          "id": "sun",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/sun.png"
+        },
+        {
+          "name": "周维成",
+          "id": "zhou",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/zhou.png"
+        },
+        {
+          "name": "招聘外观07",
+          "id": "recruit_07",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_07.png"
+        },
+        {
+          "name": "招聘外观11",
+          "id": "recruit_11",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_11.png"
+        },
+        {
+          "name": "招聘外观12",
+          "id": "recruit_12",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_12.png"
+        },
+        {
+          "name": "招聘外观13",
+          "id": "recruit_13",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_13.png"
+        },
+        {
+          "name": "招聘外观14",
+          "id": "recruit_14",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_14.png"
+        }
+      ]
+    },
+    {
+      "sheet": "XM1",
+      "prompt": "M-6",
+      "order": [
+        {
+          "name": "温音",
+          "id": "life_singer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/life_singer.jpg"
+        },
+        {
+          "name": "许星澜",
+          "id": "racer_0",
+          "hair": "C",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/racer_0.jpg"
+        },
+        {
+          "name": "唐晓芸",
+          "id": "keeper_phone",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/keeper_phone.jpg"
+        },
+        {
+          "name": "温岚",
+          "id": "life_designer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/life_designer.jpg"
+        },
+        {
+          "name": "陶川",
+          "id": "life_golfer",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/life_golfer.jpg"
+        },
+        {
+          "name": "罗雅",
+          "id": "resident_luoya",
+          "hair": "B",
+          "file": "Assets/Resources/RelationshipPortraits/Alternate/resident_luoya.jpg"
+        }
+      ]
+    },
+    {
+      "sheet": "FC1",
+      "prompt": "短发返绘",
+      "order": [
+        {
+          "name": "杜建川",
+          "id": "life_chef",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/life_chef.png"
+        },
+        {
+          "name": "董宇",
+          "id": "resident_dongyu",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_dongyu.png"
+        },
+        {
+          "name": "高博",
+          "id": "resident_gaobo",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_gaobo.png"
+        },
+        {
+          "name": "江宁",
+          "id": "resident_jiangning",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_jiangning.png"
+        },
+        {
+          "name": "邱峰",
+          "id": "resident_qiufeng",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_qiufeng.png"
+        },
+        {
+          "name": "曲原",
+          "id": "resident_quyuan",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/resident_quyuan.png"
+        },
+        {
+          "name": "郑凯",
+          "id": "staff_gpu2",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/staff_gpu2.png"
+        },
+        {
+          "name": "招聘外观13",
+          "id": "recruit_13",
+          "hair": "C",
+          "file": "Assets/Resources/PortraitsAnime/recruit_13.png"
+        }
+      ]
+    }
+  ],
+  "prompts": {
+    "B-8": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向3:2，共八人，4列×2排，横向在25%、50%、75%处分格，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "B-6": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向9:8，共六人，3列×2排，横向精确三等分，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "C-8": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向3:2，共八人，4列×2排，横向在25%、50%、75%处分格，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n勾线，参照图二的钢笔淡彩。用轻快、利落、起落有粗细的深茶色蘸水笔提炼四五组有方向、有弹性的主发束，直弧相间，断续有收锋。发梢仅两三处错落细尖，形成透气小空隙，保留短发棱角、编发节奏、卷发拐点、长发的轻重。不排细线。暗面是成片清透略冷的墨彩罩染，受光面只少许宽大淡淡的同色水彩。绝无环形亮带或反光点。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "B-8-剧情": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向3:2，共八人，4列×2排，横向在25%、50%、75%处分格，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。格内原有场景、姿势、动作和手持物逐一保留。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "B-6-剧情": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向9:8，共六人，3列×2排，横向精确三等分，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。格内原有场景、姿势、动作和手持物逐一保留。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "C-8-剧情": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向3:2，共八人，4列×2排，横向在25%、50%、75%处分格，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。格内原有场景、姿势、动作和手持物逐一保留。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。\n勾线，参照图二的钢笔淡彩。用轻快、利落、起落有粗细的深茶色蘸水笔提炼四五组有方向、有弹性的主发束，直弧相间，断续有收锋。发梢仅两三处错落细尖，形成透气小空隙，保留短发棱角、编发节奏、卷发拐点、长发的轻重。不排细线。暗面是成片清透略冷的墨彩罩染，受光面只少许宽大淡淡的同色水彩。绝无环形亮带或反光点。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "M-3-剧情": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 超宽横向9:4，共三人，仅一排，横向精确三等分，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。格内原有场景、姿势、动作和手持物逐一保留。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。从左到右依次为图三勾线深咖发的陈志衡，图二干笔栗色双马尾的温音，图三勾线铜棕侧辫短发的许星澜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n勾线，参照图三的钢笔淡彩。用轻快、利落、起落有粗细的深茶色蘸水笔提炼四五组有方向、有弹性的主发束，直弧相间，断续有收锋。发梢仅两三处错落细尖，形成透气小空隙，保留短发棱角、编发节奏、卷发拐点、长发的轻重。不排细线。暗面是成片清透略冷的墨彩罩染，受光面只少许宽大淡淡的同色水彩。绝无环形亮带或反光点。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "M-3": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 超宽横向9:4，共三人，仅一排，横向精确三等分，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。从左到右依次为图三勾线深咖发的陈志衡，图二干笔栗色双马尾的温音，图三勾线铜棕侧辫短发的许星澜。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n勾线，参照图三的钢笔淡彩。用轻快、利落、起落有粗细的深茶色蘸水笔提炼四五组有方向、有弹性的主发束，直弧相间，断续有收锋。发梢仅两三处错落细尖，形成透气小空隙，保留短发棱角、编发节奏、卷发拐点、长发的轻重。不排细线。暗面是成片清透略冷的墨彩罩染，受光面只少许宽大淡淡的同色水彩。绝无环形亮带或反光点。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "M-6": "请对图一执行严格局部编辑。只输出图一的完整游戏头像图集，必须保持原尺寸比例和排版 横向9:8，共六人，3列×2排，横向精确三等分，纵向正中分格，每格等宽等高3:4，全出血无缝满版。位置尺寸顺序都保持，不跨格，不添边框、留白、文字、水印。后面的参考图只供学习头发材质，切勿借用其人物、服装、构图或布局。\n相当于只重新画头发图层里的笔触，保留图一每格不同人物原有的头型、发量、发色深浅和冷暖、分缝方向、长短和动态。完整保留原来的每张脸、年龄、性别、肤色、表情嘴形、眼睛和视线、眼镜、帽子、辫子、所有发饰、耳饰、衣服及图案、动作、光线、背景、道具、裁切位置，非头发部分不要动。\n头发笔法的改变要明显。彻底去掉规律锯齿油光带、亮橘色碎反光、塑料感、发顶绕成圈的飞线、等距细丝，不再把每一小绺独立刻画。细节密度减半，留出大块安静的暗面和错落的边缘，头发与服装像同一画师的手绘彩稿。不要加颗粒滤镜。第一排中间用图三勾线，其余五人用图二干笔。\n干笔，参照图二的哑光手绘干水粉和彩铅。用偏干扁笔松松扫出大组发块，柔软偏实，宽大中间调上明度只浅一阶的少量干笔轻擦，些许飞白、叠色、露底，外轮廓松动。卷度靠内外层的重叠阴影，鬓角、刘海分叉与发梢才用几根深茶色铅笔勾出断续短促的毛边。长发有重量，白发用浅鸽灰擦出松薄感，短发根部有蓬松空气。保留各自的发色，绝不变黄变黑。\n勾线，参照图三的钢笔淡彩。用轻快、利落、起落有粗细的深茶色蘸水笔提炼四五组有方向、有弹性的主发束，直弧相间，断续有收锋。发梢仅两三处错落细尖，形成透气小空隙，保留短发棱角、编发节奏、卷发拐点、长发的轻重。不排细线。暗面是成片清透略冷的墨彩罩染，受光面只少许宽大淡淡的同色水彩。绝无环形亮带或反光点。\n输出以图一为准，一格一个原来的人，保持原图所有分格坐标。",
+    "短发返绘": "图一是游戏的八位不同人物，要重绘他们的头发。保留图一横向3:2图集，准确的四列两行，共八格，各格等宽等高、3:4竖幅齐边无缝拼满整张画布。不要加文字、分割线和留白。图二只参考头发的手绘钢笔淡彩技法，不搬用里面的人物和排版。保留图一全部人物的原有脸型、性别、年龄、肤色、五官、眼睛和视线、表情、朝向、耳朵、服装、饰物、背景色、头部大小和构图裁切。仅在头发图层作画。\n目前图一的短发男人们长着太像的刺猬头。这一遍最重要的是通过刘海形状、发际线高低、鬓角和发旋，给八人画出八个能一眼区分的剪影。保持正常日常男性短发、自然、朴素、各有气质。给每个人明确指定发型，从左到右：\n上排一，厨师杜建川，巧克力棕干净的极短圆寸头，贴着头皮，短绒的边，露出完整额头，无刺无刘海。\n上排二，董宇，乌黑色自然鬈短发，在前额集中成两三绺小而柔软的蓬松弯发，左右鬓角剪短，眉上留空，校园感。\n上排三，高博，深棕发，运动员的短背头，露出很有特征的美人尖，往后梳抬起的整块前发，侧面浅一些。\n上排四，江宁，正式西服相配的服帖且工整的二八侧分，乌黑偏冷，有一笔很清楚的分缝，一道弧形长前发掠过一边额角，耳边短而干净。\n下排一，邱峰，有点乱的栗棕偏分，风吹斜向图右，左边露额，右边一束刘海长到眉毛，靠外几根短翘，轻松快活。\n下排二，曲原，深黑棕短直刘海，剪出略钝、稍不齐的水平轮廓，眉上两指，到侧面变短，顶部蓬松有重量。\n下排三，郑凯，浓密酷黑色，正中偏左自然分开，两边向外翻的短逗号刘海，露出额头中段，刘海弯向眉尾，发角有明显鬓角。\n下排四，蓝色牛仔衫的招聘男青年，轻浅的蜂蜜茶棕色有点自来卷的蓬松短发，软且略有波浪起伏，几根较长的小弯勾贴在前额，青春开朗。\n统一的日式手绘漫画彩稿，参考图二的C版勾线。轻快利落的深茶色蘸水笔，抓住大形和个性，有提按和收锋，粗细、疏密有取舍。发顶低对比，暗面整片沉静的淡墨水彩，明面只带一两处轻扫的同色笔触。去掉规律的锯齿高光、橙色油亮反光、密密麻麻均匀细丝、发顶绕圈和塑料感。保留画集印刷的细纸感。不要再画八个相同的刺猬头。"
+  }
+}

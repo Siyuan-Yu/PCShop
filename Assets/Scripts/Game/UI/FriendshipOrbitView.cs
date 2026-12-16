@@ -80,7 +80,8 @@ namespace PCShopSell.Game.UI
             face.gameObject.AddComponent<Mask>().showMaskGraphic=true;
             var raw=Ui.Rect(face,"Image").Fill().gameObject.AddComponent<RawImage>();
             raw.texture=texture;raw.raycastTarget=false;
-            raw.uvRect=person==null ? new Rect(.17f,.3f,.67f,.63f) : new Rect(.20f,.55f,.60f,.45f);
+            if (person == null) raw.uvRect = new Rect(.17f, .3f, .67f, .63f);
+            else if (!GameUi.TryFrameBust(raw, 1f)) raw.uvRect = new Rect(.20f, .55f, .60f, .45f);
             var plate=Ui.FlatPanel(rt,"Name",Ui.ButtonBg);
             var caption=Ui.Label(plate.transform,"",16,TextAnchor.MiddleCenter);
             caption.rectTransform.Fill();caption.horizontalOverflow=HorizontalWrapMode.Overflow;

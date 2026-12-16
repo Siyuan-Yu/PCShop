@@ -14,6 +14,8 @@ namespace PCShopSell.Game.UI
     {
         private const float NpcPortraitAspect = 3f / 4f;
         private static readonly Dictionary<string, Texture2D> PortraitCache = new Dictionary<string, Texture2D>();
+        // 内置近景画到了胸口。工坊仍允许上传旧的半身立绘，不能只凭宽高比判断。
+        private static readonly HashSet<Texture> BuiltInBusts = new HashSet<Texture>();
 
         /// <summary>按资源 ID 加载 3:4 立绘，优先使用确认的私服立绘。</summary>
         public static Texture2D PortraitOf(string npcId)
@@ -25,6 +27,7 @@ namespace PCShopSell.Game.UI
                     ?? Resources.Load<Texture2D>("PortraitsAnime/" + npcId)
                     ?? Resources.Load<Texture2D>("PortraitsAnime/default");
                 PortraitCache[npcId] = tex;
+                if (tex != null) BuiltInBusts.Add(tex);
             }
             return tex;
         }
@@ -39,6 +42,7 @@ namespace PCShopSell.Game.UI
         public static void InvalidatePortraitCache()
         {
             PortraitCache.Clear();
+            BuiltInBusts.Clear();
             ScenePortraits.Clear();
         }
 
@@ -50,6 +54,8 @@ namespace PCShopSell.Game.UI
             var fitter = raw.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             SetPortraitTexture(raw, PortraitForPerson(portraitId));
+            // 宽图框优先裁掉衣领下方，避免居中填充时切去发顶。
+            if (BuiltInBusts.Contains(raw.texture)) raw.rectTransform.pivot = new Vector2(.5f, 1f);
             return raw;
         }
 
@@ -70,9 +76,22 @@ namespace PCShopSell.Game.UI
 
         private static void CropPortraitToSquare(RawImage image) => CropPortrait(image, 1f);
 
+        // 正方形保留全宽和上方 75%。股东会的横框以该区域中心取景，兼顾发顶与下巴。
+        internal static bool TryFrameBust(RawImage image, float frameAspect, bool isReaction = false)
+        {
+            var texture = image.texture;
+            if (texture == null || (!isReaction && !BuiltInBusts.Contains(texture))) return false;
+            float aspect = (float)texture.width / texture.height;
+            float width = Mathf.Min(1f, frameAspect / aspect);
+            float height = Mathf.Min(1f, aspect / frameAspect);
+            float top = Mathf.Max(0f, (.75f - height) * .5f);
+            image.uvRect = new Rect((1f - width) * .5f, 1f - top - height, width, height);
+            return true;
+        }
+
         private static void CropPortrait(RawImage image, float frameAspect)
         {
-            if (image.texture == null) return;
+            if (image.texture == null || TryFrameBust(image, frameAspect)) return;
             if (image.texture.width == image.texture.height && frameAspect == 1f) return;
             var crop = new Rect(.12f, .48f, .76f, .5f);
             float aspect = (float)image.texture.width / image.texture.height;

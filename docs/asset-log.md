@@ -1,5 +1,11 @@
 # 美术/音频资源登记（AI 生成必填）
 
+## 2026-12-16 青湾居民头像、对话立绘与三维造型研究
+
+以项目内原有角色、剧情图和实拍为依据，使用内置 imagegen 重绘 251 张 3∶4 居民立绘。195 张基础造型、25 张私服、25 张剧情表情、6 张额外表情均沿用原路径、扩展名和 Unity GUID。每人的各套造型统一使用水粉干笔或钢笔淡彩。详见[交付说明](204-main-delivery-2026-12-16.md)、[文件及哈希清单](art-direction/portraits-20261216/manifest.json)、[造型提示词](art-direction/portraits-20261216/prompts.json)与[发型提示词](art-direction/portraits-20261216/hair-prompts.json)。
+
+三维研究的前三张设定图由内置 imagegen 绘制。其余对照图和图鉴来自原有网格及其副本的离线静态渲染。三维方案、二维试画、前后对照和提示词仅归档于文档目录。[三维图鉴与制作说明](art-direction/concept/characters-3d/qingwan-20261216/README.md) · [五人试画记录](art-direction/concept/portrait-study-20261216/prompts.md) · [日常对话稿](art-direction/concept/portrait-study-20261216/dialogue/prompts.md) · [发型对照](art-direction/concept/portrait-study-20261216/hair/prompts.md)
+
 ## 2026-12-01 游戏字体与商用授权
 
 核对项目随包字体、运行时 UI、世界文字和签名。简体中文和英文正文使用 Noto Sans CJK SC，日文正文使用 Noto Sans CJK JP。两套正文字体都引用 Noto Sans Symbols 2 补足折叠箭头、勾叉和星号。创建角色与房产合同共用签名样式。拉丁与西里尔字母优先使用 Caveat，中文签名使用霞鹜文楷轻便版，日文界面优先以 Klee One 显示可覆盖的姓名。签名字体缺字时，选择能覆盖整段姓名的另一款随包字体，最后回退到界面正文。

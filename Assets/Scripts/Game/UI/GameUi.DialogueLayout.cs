@@ -83,6 +83,7 @@ namespace PCShopSell.Game.UI
                 ? (ctx.AlternateRelationshipReaction ? Resources.Load<Texture2D>("RelationshipPortraits/Alternate/" + speaker) : null)
                     ?? Resources.Load<Texture2D>("RelationshipPortraits/Reaction/" + speaker)
                 : null;
+            bool isReaction = raw.texture != null;
             raw.texture ??= Resources.Load<Texture2D>("PortraitsAnimeCut/" + speaker) ?? PortraitForPerson(speaker);
             portrait.gameObject.AddComponent<Button>().onClick.AddListener(() => OpenCityPersonProfile(speaker, fromConversation: true));
             portrait.GetComponent<Button>().Tip(GameText.Translate("查看人物资料"));
@@ -234,10 +235,11 @@ namespace PCShopSell.Game.UI
                 if (strip != null) strip.gameObject.SetActive(false);
                 w.DialogueKeys = Array.Empty<Button>();
             }
-            if (raw.texture != null)
+            float frameAspect = (bustWidth - 6) / Mathf.Max(1, total - 14);
+            if (raw.texture != null && !TryFrameBust(raw, frameAspect, isReaction))
             {
                 float aspect = (float)raw.texture.width / raw.texture.height;
-                float cropWidth = Mathf.Min(.81f, (bustWidth - 6) / Mathf.Max(1, total - 14) / aspect);
+                float cropWidth = Mathf.Min(.81f, frameAspect / aspect);
                 float cropHeight = Mathf.Min(1, cropWidth * aspect * (total - 14) / (bustWidth - 6));
                 raw.uvRect = new Rect((1 - cropWidth) * .5f, 1 - cropHeight, cropWidth, cropHeight);
             }

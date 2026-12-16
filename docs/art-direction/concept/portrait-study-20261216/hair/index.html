@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青湾 · 发型笔触对照</title>
+<style>
+:root{color:#352e26;background:#f9f4eb;font:15px/1.55 'Microsoft YaHei',sans-serif}
+*{box-sizing:border-box}main{max-width:1410px;width:94%;margin:26px auto}h1,h2,p,figure{margin:0}h1{font:700 clamp(26px,3vw,39px) SimSun,serif}h2{font-size:18px}small{color:#90492e;font-weight:700;letter-spacing:.18em}
+header,nav,.line,.lower{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+button,select{color:inherit;background:transparent;cursor:pointer;font:inherit;border:0;padding:7px 14px;border-radius:6px}select{border:1px solid #cbbca9}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #b4592e}
+nav{gap:3px;padding:4px;background:#eee4d5;border-radius:9px}button[aria-pressed=true]{background:#30544c;color:white}
+#main{display:block;width:100%;margin:16px 0 10px;border-radius:9px;aspect-ratio:3/1}
+p,figcaption{color:#745e4f}a{color:#8c4124;text-underline-offset:4px}
+.lower{align-items:start;gap:24px;margin:19px 0 12px;border-top:1px solid #d9c9b5;padding-top:16px}
+section{flex:1 1 500px;min-width:0}aside{width:364px;max-width:100%}
+#compare{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.face{position:relative;overflow:hidden;aspect-ratio:1;background:#efe4d4;border-radius:7px}
+.face img{position:absolute;top:0;width:509.86%;max-width:none;left:var(--offset)}
+#compare figcaption{font-size:14px;margin-top:4px}
+.mini{display:flex;align-items:center;gap:10px;margin-top:6px;max-width:100%}
+.mini div{display:grid;height:232px;grid-template-rows:repeat(4,1fr);align-items:center;font-size:13px;white-space:nowrap}.mini img{width:288px;max-width:calc(100% - 48px);height:auto}
+footer{border-top:1px solid #d9c9b5;padding:13px 0;color:#745e4f;font-size:13px}
+@media(max-width:660px){nav{gap:1px}button{font-size:13px;padding:7px 8px}#compare{grid-template-columns:1fr 1fr}main{margin-top:14px}}
+</style>
+</head>
+<body><main>
+<header><div><small>青湾　 /　 角色立绘</small><h1>同一发型，三种笔触</h1></div>
+<nav aria-label="选择画法"><button>原稿</button><button>A　平涂</button><button aria-pressed="true">B　干笔</button><button>C　勾线</button></nav></header>
+<a id="full" href="brush.png"><img id="main" alt="陈志衡、温音、许星澜、周国良、李秀兰" src="brush.png"></a>
+<p id="note"></p>
+<div class="lower">
+<section><div class="line"><h2>同一人物对照</h2><select aria-label="切换角色" id="who"><option>陈志衡</option><option selected>温音</option><option>许星澜</option><option>周国良</option><option>李秀兰</option></select></div>
+<div id="compare"></div></section>
+<aside><h2>通讯录取景 · 48 × 48</h2><div class="mini"><div><span>原稿</span><span>A</span><span>B</span><span>C</span></div><img src="contacts-48.png" alt="四组头像等比例模拟"></div></aside>
+</div>
+<footer>温音、周国良、李秀兰采用 B，陈志衡和许星澜采用 C。点击大图查看原尺寸。　<a href="../../../portraits-20261216/index.html">全员画册</a>　<a href="prompts.md">绘制说明</a></footer>
+</main>
+<script>
+const files=['../dialogue/everyday.png','cel.png','brush.png','ink.png'];
+const notes=['留意温音刘海上横向的一排亮斑，以及许星澜每一绺卷发上重复的反光。','A　以两大块明暗概括发型。缩小后很清楚，温音的双马尾略显僵硬。','B　用干笔轻扫出整体明暗，细线留在发根和发梢。温音的刘海和周国良的白发保留了松软感。','C　勾出发束的转折，发梢间多留空隙。许星澜的动势更强，部分发束偏硬。'];
+const controls=[...document.querySelectorAll('nav button')];
+const $=id=>document.getElementById(id);
+function choose(i){
+ controls.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
+ $('main').src=files[i];
+ $('full').href=files[i];
+ $('note').textContent=notes[i];
+}
+controls.forEach((el,i)=>el.onclick=()=>choose(i));
+$('compare').innerHTML=files.map((file,i)=>'<figure><a href="'+file+'"><div class="face"><img src="'+file+'" alt="'+controls[i].textContent+'"></div></a><figcaption>'+controls[i].textContent+'</figcaption></figure>').join('');
+function detail(){
+ const x=Math.round(($('who').selectedIndex+.5)*2172/5-213);
+ $('compare').style.setProperty('--offset',-100*x/426+'%');
+}
+$('who').onchange=detail;
+choose(2);detail();
+</script></body>
+</html>
