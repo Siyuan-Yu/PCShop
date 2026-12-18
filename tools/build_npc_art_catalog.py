@@ -31,7 +31,7 @@ life_ming date_moto date_moto 283348 EDE4D2 3475C5 pants 394051
 life_model_supplier crop workjacket 42484D CBBEAA B3956A pants 484B50
 life_ning date_student date_sailor CA9096 F1E4D5 3D4157 skirt 3D435A
 life_qiao crop windbreaker 35383D D1AA4B E0D5BB pants 383D47
-life_singer twintail singer C36763 423C3F D0C3B3 singer 423C3D
+life_singer twintail singer C05957 3E3037 F2BA66 singer 493B41
 life_teacher waves floral A593B3 E6DBC6 85718F longskirt 70604E
 life_tenant bob blazerscarf 9E4E4B C8AB88 DDBB95 skirt A9957A
 lin date_street date_openhood 5B6545 343539 DBD7C5 pants 3A4547
@@ -45,7 +45,7 @@ racer_3 date_driver date_driver A56945 47483D B4A58B pants 49453F
 res_auntie shortfemale blazerscarf 3D4C66 E7DDC8 718DA8 skirt 3D495D
 res_baker baker chef EBD6BE 774B3E 5B4033 chef 514C47
 res_bank_night braid vestbow 394255 E6DCC7 9B4D54 skirt 444754
-res_coder date_pixel date_pixel 6D939B 695079 EABB68 pants 424956
+res_coder date_pixel date_pixel B85431 282736 E5B374 cuffed 414154
 res_cook crop chef 38363B 8D423A C4A270 pants 3B3A42
 res_fang waves blazer E1D4BE 3A333B BD9C74 pants 3C3740
 res_flower bob floral C192A1 ECDDC7 7B667F longskirt 756078
@@ -232,7 +232,7 @@ ROMANCE_PALETTES = {
     'qiao': ('44343A', 'F1B68D', 0.980, 0.960),
     'resident_baiming': ('3B302F', 'E4A67D', 1.010, 1.055),
     'resident_ningxi': ('2D2B37', 'EDB08A', 0.970, 0.960),
-    'res_coder': ('684833', 'EFB287', 1.000, 1.010),
+    'res_coder': ('54352C', 'F6BB94', 1.000, 1.010),
     'life_golfer': ('82583C', 'EDB586', 1.010, 0.990),
     'racer_3': ('5D3C30', 'EAB08A', 0.990, 0.970),
     'resident_luoya': ('30292C', 'EDB08C', 0.980, 0.970),
@@ -255,7 +255,7 @@ def build():
             if ident in ('res_coder','staff_mall2'):hair='694735'
             if ident in ('life_designer','life_teacher','life_ning','racer_0','racer_1','racer_3','resident_xiaqing','resident_xuwei','resident_zengyu','life_creator','life_clothier'):hair='684839'
             if ident=='life_leisure_staff_ferris_evening':hair='69516C'
-            if ident=='life_singer':hair='68433A'
+            if ident=='life_singer':hair='843F30'
             if ident=='res_baker':hair='64403F'
             height=.97 if female else 1.01
             width=.96 if female else 1.02
@@ -266,13 +266,14 @@ def build():
                 for ch in ident:h=((h^ord(ch))*16777619)&0xffffffff
                 height=(.98 if ident=='res_baker' else .92)+((h>>12)%7)*.01
                 width=1.05 if ident=='res_baker' else .97
-            skin = 'F4B080'
+            skin = 'FFC39E' if ident=='life_singer' else 'F4B080'
             if ident in ROMANCE_PALETTES:
                 hair, skin, height, width = ROMANCE_PALETTES[ident]
             rows.append(dict(id=ident,head=head if head in ('baker','twintail') else 'painted_'+head,cut=cut if cut in ('chef','singer') else 'painted_'+cut,bottom=bottom if bottom in ('chef','singer') else 'painted_'+bottom,top=top,layer=layer,accent=accent,trousers=pants,skin=skin,hair=hair,height=height,width=width))
     assert len({r['id'] for r in rows})==len(rows),'重复人物'
     portraits={p.stem for p in (ROOT/'Assets/Resources/PortraitsAnime').glob('*.png')}-{'default'}
-    missing=portraits-{r['id'] for r in rows}
+    recruits=json.loads((ROOT/'Assets/Resources/Characters/RecruitArtCatalog.json').read_text(encoding='utf-8'))['profiles']
+    missing=portraits-{r['id'] for r in rows+recruits}
     if missing:raise ValueError('未登记立绘：'+str(sorted(missing)))
     target=ROOT/'Assets/Resources/Characters/NpcArtCatalog.json';target.write_text(json.dumps({'profiles':rows},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     out=ROOT/'work/npc-art';out.mkdir(parents=True,exist_ok=True)

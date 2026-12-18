@@ -373,66 +373,11 @@ def baker():
     s=[];trousers(s);shoes(s);b.write_model(OUT/'PlayerB-NpcBottom-chef.bytes',s)
 
 def singer():
-    b.write_model(OUT/'PlayerB-NpcHead-twintail.bytes',head_parts('singer'))
-    s=[];skin(s)
-    def blouse(p):
-        q=p.copy()
-        ridge=np.exp(-((np.abs(p[...,0])-(.130-(p[...,1]-.72)*.40))/.014)**2-((p[...,1]-.75)/.067)**2)
-        q[...,2]-=.009*ridge*np.clip((p[...,2]-.04)/.04,0,1)
-        return b.loft(q,[(.661,0,0,.146,.095),(.741,0,0,.151,.097),(.865,0,0,.150,.105),
-            (1.016,0,0,.155,.106),(1.070,0,-.003,.133,.094),(1.102,0,-.005,.084,.065),
-            (1.115,0,-.005,.054,.050),(1.128,0,-.005,.048,.046)],2.4)
-    def puff_sleeves(p):
-        return b.loft(b.mirror_x(p),[(.662,.244,.010,.034,.036),(.700,.226,.010,.055,.048),
-            (.787,.215,.010,.059,.052),(.913,.195,.010,.053,.050),(1.027,.181,.003,.060,.058),(1.086,.143,-.002,.045,.044)])
-    add(s,b.TOP,'torso',blouse,faces=2600)
-    add(s,b.TOP,'sleeve',lambda p:np.maximum(puff_sleeves(p),.700-p[...,1]),faces=2600)
-    add(s,b.TRIM,'torso',lambda p:b.loft(p,[(1.115,0,-.005,.058,.055),(1.140,0,-.005,.054,.051)]),
-        ((-.07,.07),(1.11,1.17),(-.07,.065)),.0025,550)
-    add(s,b.TRIM,'sleeve',lambda p:b.loft(b.mirror_x(p),[(.660,.244,.010,.037,.039),(.705,.226,.010,.057,.052)]),faces=700)
-    add(s,b.TRIM,'torso',lambda p:b.ellipsoid(p,(0,1.077,.132),(.014,.014,.010)),step=.0025,faces=350)
-    add(s,b.TRIM,'torso',lambda p:b.front_patch(b.mirror_x(p),[(.005,1.070),(.019,1.070),(.046,.991),(.017,.996)],
-        lambda y:.119,.004,.003),step=.0025,faces=650)
-    add(s,b.TRIM,'torso',lambda p:b.front_patch(b.mirror_x(p),[(.077,1.087),(.096,1.078),(.130,.979),(.115,.975)],
-        lambda y:np.interp(y,[.975,1.087],[.119,.077]),.005,.003),step=.003,faces=550)
-    for sign in (-1,1):
-        patch(s,b.TRIM,'torso',[(sign*x,y) for x,y in ((.006,1.077),(.070,1.092),(.067,1.051),(.009,1.062))],
-            lambda y:np.zeros_like(y)+.122,.005,.003,550)
-        for x,y in ((.111,1.068),(.121,1.033),(.129,.998)):
-            patch(s,b.TRIM,'torso',[(sign*a,c) for a,c in ((x-.012,y+.021),(x+.016,y+.021),(x+.023,y+.006),(x+.017,y-.018),(x-.010,y-.016))],
-                lambda yy:np.interp(yy,[.975,1.09],[.125,.083])+.008*np.cos((yy-y)*np.pi/.040),.006,.004,650)
-        stroke(s,INK,'torso',[(sign*.138,.718,.082),(sign*.119,.752,.102),(sign*.130,.770,.095)],.0025,320)
-    for y in (.954,.893,.833,.773):
-        add(s,b.TRIM|NO_SHELL,'torso',lambda p:b.ellipsoid(p,(0,y,.116),(.009,.009,.004)),step=.002,faces=160)
-    for _,_,mesh in s:
-        t=np.clip((mesh[0][:,1]-.95)/.17,0,1)
-        mesh[0][:,1]-=.012*t*t*(3-2*t)
-        mesh[1][:,1]/=1-.012*6*t*(1-t)/.17
-        mesh[1][:]/=np.maximum(np.linalg.norm(mesh[1],axis=1)[:,None],1e-9)
-    b.write_model(OUT/'PlayerB-NpcTop-singer.bytes',s)
-    s=[]
-    def skirt(p):
-        angle=np.arctan2(p[...,0],p[...,2])
-        q=p.copy()
-        pleat=1+.08*np.cos(angle*10)*np.clip((.72-p[...,1])/.24,0,1)
-        q[...,0]*=pleat;q[...,2]*=pleat
-        return b.loft(q,[(.376,0,0,.230,.156),(.393,0,0,.231,.157),(.540,0,0,.196,.139),
-            (.645,0,0,.150,.110),(.697,0,0,.146,.104)],2.0)
-    s.append((b.PANTS,'skirt',pleated_skirt_mesh()))
-    for side in (-1,1):
-        for part in (.31,.74):
-            path=[]
-            for yy in np.linspace(.382,.682,26):
-                xx=side*part*np.interp(yy,[.376,.54,.682],[.230,.196,.143])
-                ray=np.linspace(.01,.19,240);probe=np.stack([np.full_like(ray,xx),np.full_like(ray,yy),ray],axis=-1)
-                hit=np.flatnonzero(skirt(probe)<0)
-                if len(hit):path.append((xx,yy,ray[hit[-1]]+.001))
-            stroke(s,INK,'skirt',path,.0022,400)
-    add(s,b.TRIM,'torso',lambda p:b.loft(p,[(.665,0,0,.153,.107),(.702,0,0,.152,.107)],2.4),faces=500)
-    add(s,b.PANTS,'calf',lambda p:b.loft(b.mirror_x(p),[(.065,.104,0,.043,.040),(.140,.104,0,.047,.045),
-        (.290,.104,0,.054,.051),(.420,.104,0,.058,.057)]),w.LEGS,.0035,2300)
-    shoes(s)
-    b.write_model(OUT/'PlayerB-NpcBottom-singer.bytes',s)
+    # 直接运行本文件时避免二次导入，重复包装 b.weights 和比例变换。
+    import sys
+    sys.modules.setdefault('sculpt_character_samples', sys.modules[__name__])
+    import sculpt_portrait_duo
+    sculpt_portrait_duo.bake(True)
 
 # 只为这三个增补资源扩展权重，不改共享基础雕刻器的其他输出。
 original_weights=b.weights
@@ -472,8 +417,11 @@ def write_sample(path,sections):
     """PBM2 仅用于这三个样本，额外保留原雕刻坐标供随蒙皮移动的布料色块使用。"""
     with path.open('wb') as stream:
         stream.write(b'PBM2'+struct.pack('<I',len(sections)))
-        for material,family,(vertices,normals,faces) in sections:
-            source=vertices.copy();source_normals=normals.copy();vertices=vertices.copy()
+        for material,family,mesh in sections:
+            vertices,normals,faces=mesh[:3]
+            # 默认保留静止位置。发片可传入沿发束展开的绘画坐标，布局仍为 PBM2。
+            source=mesh[3] if len(mesh)==4 else vertices.copy()
+            source_normals=normals.copy();vertices=vertices.copy()
             if family=='head':vertices[:,1]-=.044
             influence=weights(vertices,family)
             positions,shading=b.proportion_mesh(vertices,normals,family)

@@ -88,7 +88,7 @@ namespace PCShopSell.Game
             if (!Application.isFocused && !match.Paused)
             {
                 match.Paused = true;
-                match.CancelKick();
+                match.CancelInput();
                 _footballPitch.UpdateAimGuide(match);
             }
             else if (Input.GetKeyDown(KeyCode.Escape)) ToggleFiveAsidePause();
@@ -99,7 +99,7 @@ namespace PCShopSell.Game
                 if (Input.GetKeyDown(KeyCode.F2))
                 {
                     FootballWasd = !FootballWasd;
-                    match.CancelKick();
+                    match.CancelInput();
                 }
                 Vector2 move = FootballWasd ? DirectionalInput.Held : DirectionalInput.ArrowsHeld;
                 if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Tab)) match.Switch();
@@ -142,6 +142,8 @@ namespace PCShopSell.Game
         private void ReadFootballActions(FiveAsideMatch match, Vector2 aim)
         {
             var keys = FootballWasd ? FootballWasdAttackKeys : FootballAttackKeys;
+            var through = keys[2].key;
+            match.UpdateKeeperRush(Input.GetKeyDown(through), Input.GetKey(through));
             foreach (var (key, kick) in keys)
                 if (Input.GetKeyUp(key) && !Input.GetKeyDown(key)) match.ReleaseKick(kick, aim);
 
@@ -162,7 +164,7 @@ namespace PCShopSell.Game
         {
             if (_footballMatch == null || _footballMatch.Finished || _footballAbandoned) return;
             _footballMatch.Paused = !_footballMatch.Paused;
-            _footballMatch.CancelKick();
+            _footballMatch.CancelInput();
             _footballPitch.UpdateAimGuide(_footballMatch);
             Ui.RefreshFiveAsideHud(_footballMatch, false, _footballPitch);
         }
@@ -171,7 +173,7 @@ namespace PCShopSell.Game
         {
             if (_footballMatch?.Paused != true || _footballMatch.Finished) return;
             _footballAbandoned = true;
-            _footballMatch.CancelKick();
+            _footballMatch.CancelInput();
             _footballPitch.UpdateAimGuide(_footballMatch);
             Ui.RefreshFiveAsideHud(_footballMatch, true, _footballPitch);
         }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陈志衡、温音 · 简化设定与实拍</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1300px;padding:clamp(12px,2vw,28px);background:#f0e8dd;color:#352723;font:16px/1.6 "Microsoft YaHei",sans-serif}
+header,nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:14px}
+h1{font:700 clamp(23px,3.3vw,36px) SimSun,serif;margin:0}
+a{color:#88482d;text-underline-offset:4px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure{margin:0;border-radius:13px;overflow:hidden;background:#fbf4eb}
+figcaption{text-align:center;padding:9px 0 0;font-size:15px;font-weight:bold}
+img{width:100%;display:block}
+button{font:inherit;color:#54322a;border:0;background:#e2d6c8;border-radius:18px;padding:4px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#883e29;color:white}
+p{font-size:14px;color:#69554a}
+@media(max-width:680px){body{padding:10px}main{gap:5px}figcaption,button{font-size:13px}nav{gap:5px}}
+</style>
+<header><h1>陈志衡与温音</h1><nav><button aria-pressed="true">全身</button><button aria-pressed="false">正面</button><button aria-pressed="false">侧面</button><button aria-pressed="false">俯视</button></nav></header>
+<main>
+<figure><figcaption>简化概念图</figcaption><a href="01-概念.png"><img src="01-概念.png" alt="简化设定"></a></figure>
+<figure><figcaption>Unity 实拍</figcaption><a id="open" href="02-全身.png"><img id="shot" src="02-全身.png" alt="Unity 实拍"></a></figure>
+</main>
+<p>右侧可以切换拍摄角度，点图查看原始分辨率。样稿单独在 Unity 编辑器中加载，游戏角色保持原样。</p>
+<nav><a href="../qingwan-portraits-20261218/01-cast.png">最初的概念图</a><a href="../real-bench/portrait-style-20261218/试拍-全身.png">上轮试拍</a><a href="../real-bench/portrait-style-20261218/街景-默认.png">现有模型的街景距离</a></nav>
+<script>
+const buttons=document.querySelectorAll('button')
+buttons.forEach((button,i)=>button.onclick=()=>{
+const src='0'+(i+2)+'-'+button.textContent+'.png'
+document.getElementById('open').href=src
+document.getElementById('shot').src=src
+buttons.forEach(b=>b.setAttribute('aria-pressed',b===button))
+})
+</script>
+</html>

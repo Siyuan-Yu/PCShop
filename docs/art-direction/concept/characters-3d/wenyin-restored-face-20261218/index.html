@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>温音 · 恢复原脸宽</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f8f2e8;--ink:#3b2525;--red:#933f32;--edge:#ddcbbb}
+body{margin:0;color:var(--ink);background:#eee4d6;font:16px/1.6 'Microsoft YaHei UI','PingFang SC',sans-serif}
+h1{margin:0;font:bold 29px/1.25 'Microsoft YaHei',sans-serif;letter-spacing:.05em}
+main{max-width:1136px;margin:22px auto;padding:0 16px}
+a{color:var(--red);text-underline-offset:3px}
+header,nav,footer,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between;margin-bottom:15px}
+header a{font-size:14px}
+nav{margin:10px 0 18px}
+button{padding:.4em 1em;font:inherit;cursor:pointer;border:1px solid #d1bbaa;background:#fffaf3;color:inherit;border-radius:40px}
+button[aria-pressed=true],button:hover{background:var(--red);color:white;border-color:var(--red)}
+#panels{background:var(--paper);display:flex;border-radius:12px;overflow:hidden;box-shadow:0 5px 24px #57241111;margin:auto;max-width:100%}
+figure{flex:1;margin:0;text-align:center;min-width:0}
+figure+figure{box-shadow:-1px 0 var(--edge);z-index:1}
+figcaption{height:52px;color:var(--ink);background:#fffaf2;display:flex;align-items:center;justify-content:center;gap:13px;font-weight:600;border-bottom:1px solid var(--edge)}
+figcaption i{font-size:.78em;font-weight:600;letter-spacing:.14em;color:var(--red);font-style:normal}
+.image{display:block;position:relative;overflow:hidden}
+.image img{position:absolute;max-width:none;pointer-events:none;user-select:none}
+#panels[data-mode=body]{width:min(100%,58vh)}
+#panels[data-mode=turn],#panels[data-mode=walk]{width:min(100%,60vh)}
+#panels[data-mode=face],#panels[data-mode=silhouette],#panels[data-mode=front],#panels[data-mode=glance]{width:min(100%,123vh)}
+#panels[data-mode=appearance]{width:min(100%,87vh)}
+#panels[data-mode=view]{width:min(100%,206vh)}
+.tools{justify-content:center;margin-top:12px}
+input{width:min(380px,49vw);accent-color:var(--red);cursor:pointer}
+output{font-weight:bold;min-width:3.4em}
+p{color:#714c42;text-align:center;font-size:14px;margin:12px 0}
+footer{justify-content:center;font-size:14px;gap:6px 18px;padding-bottom:12px}
+@media(max-width:610px){body{font-size:13px}main{padding:0 8px}button{padding:6px 9px}nav{gap:4px}figcaption{gap:6px;height:38px;font-size:12px}h1{font-size:23px}}
+body.sheet{margin:0;background:var(--paper);overflow:hidden}
+.sheet main{padding:0;max-width:none;margin:0}
+.sheet header,.sheet nav,.sheet footer,.sheet p,.sheet .tools{display:none}
+.sheet #panels[data-mode]{border-radius:0;box-shadow:none;width:100vw}
+.sheet figcaption{height:64px;letter-spacing:.075em;font-size:21px}
+.sheet .image{height:calc(100vh - 64px);aspect-ratio:auto!important}
+</style>
+<main>
+<header><h1>温音 · 恢复原脸宽</h1><a href="WenYin.blend" download>下载 Blender 源文件</a></header>
+<nav id="tabs"></nav>
+<section id="panels"></section>
+<section class="tools" id="controls"></section>
+<p id="note"></p>
+<footer><a href="../qingwan-portraits-20261218/01-cast.png">最初五人设定</a><a href="原画半身.png">半身原图</a><a href="游戏站姿.png">游戏站姿</a><a href="正面.png">正面</a><a href="背面.png">背面</a><a href="俯视.png">俯视</a><a href="../wenyin-light-hair-20261218/index.html">上一版实拍</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const concept='../qingwan-portraits-20261218/01-cast.png'
+const old='../wenyin-light-hair-20261218/'
+const ref=['温音 · 最初概念图',concept,481,53,291,1536]
+const current=['Unity 实拍 · 新版','原画半身.png',456,337,705]
+const full=['Unity 实拍 · 新版','原画站姿.png',454,66,412]
+const few='两侧对齐眼睛的高度，保留发顶轮廓。点击可查看原图。'
+const all={
+ silhouette:['半身对比',1.18,[['收窄版 · Unity 实拍',old+'原画半身.png',442,357,820],['恢复原脸宽 · Unity 实拍','原画半身.png',442,357,820]],'相同机位、姿势和取景。右侧恢复收窄前的脸型和五官，保留上一版的发顶高度与双马尾外宽。'],
+ front:['正脸',1.18,[['收窄版 · 正脸',old+'正脸.png',442,337,880],['恢复原脸宽 · Unity 实拍','正脸.png',442,337,880]],'两边使用相同的机位、焦距和裁切。右侧恢复脸颊、下颌与眼睛的原有宽度，保留眼睛到下巴的长度。'],
+ glance:['转头',1.18,[['收窄版 · Unity 实拍',old+'四分之三.png',450,305,824],['恢复原脸宽 · Unity 实拍','四分之三.png',450,305,824]],'同一机位、相同裁切。可观察转头时刘海与眼尾的关系。'],
+ appearance:['游戏站姿',1.78,[['上一版 · 自然站姿',old+'游戏站姿.png',435,92,473],['调整后 · 自然站姿','游戏站姿.png',435,92,473]],'同一机位、相同裁切。使用温音在游戏中的日常合手动作。'],
+ face:['对照原画',1.18,[ref,current],few+'右图在 Unity 中对照原画摆姿，游戏中的自然站姿见「游戏站姿」。'],
+ body:['全身',3.02,[['温音 · 最初概念图',concept,476,45,319,1536],full],'两侧对齐脚底位置，保留头身比例的差别。右图按原画调整了肩膀朝向、头部倾角和手脚姿势。'],
+ view:['多角度',1.24,[['正脸','正脸.png',442,395,739],['转头','四分之三.png',445,299,779],['侧脸','侧脸.png',442,298,783]],'三个角度使用同一套蒙皮网格和材质。'],
+ turn:['转一圈',1.54,[['Unity · 转台','全身.png',442,0,884]],'拖动模型或滑杆查看 24 个角度，每格旋转 15°。'],
+ walk:['游戏动作',1.54,[['Unity · 游戏站姿','游戏站姿.png',442,0,884]],'游戏中的自然站姿与三个步行时刻。'],
+ street:['街景',1.54,[['白天 · 拉近','街道-拉近查看-白天.png',442,0,884],['白天 · 游玩距离','街道-默认距离-白天.png',442,0,884]],'白天街景采用游戏相机角度，角色使用试作材质的固定光照。']
+}
+const buttons={}
+function button(container,name,fn){
+ const b=document.createElement('button');b.textContent=name;b.onclick=fn;container.append(b);return b
+}
+function show(mode){
+ const [name,ratio,items,note]=all[mode],panels=$('panels'),controls=$('controls')
+ for(const [m,b] of Object.entries(buttons))b.setAttribute('aria-pressed',m===mode)
+ panels.dataset.mode=mode
+ panels.replaceChildren();controls.replaceChildren()
+ $('note').textContent=note
+ items.forEach(([title,src,x,y,w,pixels=884],i)=>{
+  const f=document.createElement('figure'),cap=document.createElement('figcaption'),tag=document.createElement('i')
+  tag.textContent='0'+(i+1);cap.append(tag,title)
+  const a=document.createElement('a')
+  a.className='image';a.style.aspectRatio='1 / '+ratio;a.href=src;a.target='_blank';a.draggable=false
+  const im=new Image()
+  im.alt=title;im.src=src;im.draggable=false;im.style.width=(100*pixels/w)+'%'
+  im.style.top=(-100*y/(w*ratio))+'%';im.style.left=(50-100*x/w)+'%'
+  a.append(im);f.append(cap,a);panels.append(f)
+ })
+ const image=panels.querySelector('img')
+ const replace=src=>{image.src=src;image.parentElement.href=src}
+ if(mode==='turn'){
+  let i=0,drag,slid=false
+  const input=document.createElement('input'),out=document.createElement('output')
+  const frame=j=>{
+   i=(j+24)%24;input.value=i;out.textContent=i*15+'°'
+   replace(i?'转台/方向'+String(i).padStart(2,'0')+'.png':'全身.png')
+  }
+  input.type='range';input.min=0;input.max=23;input.ariaLabel='旋转角度';input.oninput=()=>frame(+input.value)
+  button(controls,'←',()=>frame(i-1));controls.append(input);button(controls,'→',()=>frame(i+1));controls.append(out)
+  button(controls,'回正',()=>frame(0));frame(0)
+  const el=image.parentElement;el.style.touchAction='pan-y';el.style.cursor='grab'
+  el.onpointerdown=e=>{drag=[e.clientX,i];slid=false;el.setPointerCapture(e.pointerId)}
+  el.onpointermove=e=>{if(drag){let step=Math.round((drag[0]-e.clientX)/Math.max(9,el.clientWidth/21));if(step)slid=true;frame(drag[1]+step)}}
+  el.onlostpointercapture=()=>drag=null
+  el.onclick=e=>{if(slid)e.preventDefault()}
+ }else if(mode==='walk'){
+  const names=['游戏站姿','步态5','步态7','步态10']
+  const choices=names.map((file,i)=>button(controls,i?'步态 '+i:'站姿',()=>{
+    replace(file+'.png');choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+    panels.querySelector('figcaption').lastChild.textContent='Unity · '+(i?'步态 '+i:'游戏站姿')
+  }))
+  choices[0].click()
+ }
+}
+for(const [m,[label]] of Object.entries(all))buttons[m]=button($('tabs'),label,()=>show(m))
+const sheet=new URLSearchParams(location.search).get('sheet')
+if(sheet)document.body.className='sheet'
+show(sheet in all?sheet:'front')
+</script>
+</html>

@@ -31,6 +31,13 @@ namespace PCShopSell.Game.Runtime
         private Material[] _paint;
         private bool _prefersSkirt;
         internal bool PaintedSample { get; private set; }
+        internal enum Stance { Default, HandOnPocket, HandsTogether }
+        internal Stance StandingStyle => _coreId switch
+        {
+            "NpcHead-painted_date_pixel" => Stance.HandOnPocket,
+            "NpcHead-twintail" => Stance.HandsTogether,
+            _ => Stance.Default
+        };
 
         internal void Build(Transform visual, Transform torso, FigureAppearance appearance, NpcLook npc)
         {
@@ -63,9 +70,13 @@ namespace PCShopSell.Game.Runtime
                 _bindPoses[i] = _bones[i].worldToLocalMatrix * meshToWorld;
             if (PaintedSample)
             {
-                // 用户指定真实样板下排的比例；不能把 18% 放大误读成 3.5 头身。
-                _bones[2].localScale = Vector3.one * 1.18f;
-                if (npc.Head == "twintail") _bones[2].localScale = new Vector3(1.18f * .91f / .97f, 1.18f, 1.18f);
+                // 立绘样角按各自肩宽定头身比。其余居民沿用街景比例。
+                _bones[2].localScale = npc.Head switch
+                {
+                    "painted_date_pixel" => new Vector3(.964f, .985f, .978f),
+                    "twintail" => new Vector3(.964f, 1.028f, 1.020f),
+                    _ => Vector3.one * 1.18f
+                };
                 _bones[2].localPosition += Vector3.down * .010f;
             }
 
@@ -104,6 +115,16 @@ namespace PCShopSell.Game.Runtime
                     : PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("382729"), .68f), .12f);
                 if (PaintedSample) _paint[(int)Paint.HairLight] = PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("B57A58"), .19f), .12f, 2);
                 if (PaintedSample) SetPaint(Paint.Shoe, npc.Head == "twintail" ? "805935" : "89613E", .12f, 4);
+                if (npc.Head is "painted_date_pixel" or "twintail")
+                {
+                    _paint[(int)Paint.Skin] = PlayerPaint(npc.Skin, .12f, npc.Head == "twintail" ? 18 : 16);
+                    _paint[(int)Paint.Hair] = PlayerPaint(npc.Hair, .12f, 17);
+                    _paint[(int)Paint.HairLight] = PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("CF8259"), .16f), .12f, 17);
+                    SetPaint(Paint.Eye, "382526");
+                    SetPaint(Paint.Brow, npc.Head == "twintail" ? "713625" : "5B3526", .12f, 11);
+                    SetPaint(Paint.Lip, npc.Head == "twintail" ? "AB4A43" : "9A4D36");
+                    SetPaint(Paint.Ivory, "FFF1D9");
+                }
                 _top = Renderer(visual, "Clothing");
                 _legs = Renderer(visual, "Legwear and shoes");
                 Apply(_core, "NpcHead-" + npc.Head);
@@ -176,7 +197,7 @@ namespace PCShopSell.Game.Runtime
             else if(population)bottoms="painted_"+(_prefersSkirt?"skirt":"pants");
             _paint[(int)Paint.Top] = PlayerPaint(shirt, .14f, !PaintedSample ? 0 : cut == "chef" ? 6 : cut == "singer" ? 8 : 0);
             Color trim = style == "patrol" ? accent : style is "apron" or "apronbow" or "chef" or "singer" or "waistapron" or "hoodie" or "windbreaker" ? layer : Color.Lerp(shirt, layer, .32f);
-            _paint[(int)Paint.Trim] = PlayerPaint(trim, .14f, PaintedSample && cut == "chef" ? 7 : 0);
+            _paint[(int)Paint.Trim] = PlayerPaint(trim, .14f, !PaintedSample ? 0 : cut == "chef" ? 7 : cut == "singer" ? 19 : 0);
             _paint[(int)Paint.Pants] = PlayerPaint(trousers, .10f, !PaintedSample ? 0 : cut == "singer" ? 9 : 10);
             _paint[(int)Paint.Cream] = PlayerPaint(cut == "singer" ? accent : cut == "chef" ? ArtDirection.Hex("DAB36A") : layer, .12f);
             _paint[(int)Paint.Tie] = PlayerPaint(accent, .22f);
@@ -188,7 +209,7 @@ namespace PCShopSell.Game.Runtime
                     "knitvest" => 14,
                     "date_golf" or "date_sailor" => 15,
                     "jacket" or "workjacket" or "workbadge" or "date_moto" or "date_driver"
-                        or "date_denim" or "date_map" or "date_critic" or "date_cape" => 5,
+                        or "date_denim" or "date_map" or "date_critic" or "date_cape" or "date_pixel" => 5,
                     "date_clockwork" or "date_rose" or "date_pinafore" => 8,
                     _ => 0
                 };
@@ -196,6 +217,16 @@ namespace PCShopSell.Game.Runtime
                 _paint[(int)Paint.Trim]=PlayerPaint(trim,.12f,style is "apron" or "apronbow" or "waistapron"?7:0);
                 _paint[(int)Paint.Pants]=PlayerPaint(trousers,.10f,bottoms.Contains("skirt")?9:10);
                 if(style=="landlady")_paint[(int)Paint.Cream]=PlayerPaint(layer,.12f,13);
+            }
+            if (bottoms == "painted_cuffed")
+            {
+                SetPaint(Paint.Shoe, "ECD7B8", .12f, 4);
+                SetPaint(Paint.Sole, "847978");
+            }
+            else if (bottoms == "singer")
+            {
+                SetPaint(Paint.Shoe, "443033", .12f, 4);
+                SetPaint(Paint.Sole, "352D37");
             }
             Apply(_top, "NpcTop-" + cut);
             Apply(_legs, "NpcBottom-" + bottoms);
@@ -215,6 +246,7 @@ namespace PCShopSell.Game.Runtime
             material.SetFloat("_Smoothness", smoothness);
             material.SetFloat("_Grain", surface == 0 || PaintedSample && surface >= 5 && surface <= 10 ? .009f : .002f);
             material.SetFloat("_SurfaceKind", surface);
+            if (PaintedSample && surface is 16 or 18) material.EnableKeyword("PORTRAIT_FACE");
             PlayerMaterials[(color, smoothness, surface, PaintedSample)] = material;
             return material;
         }

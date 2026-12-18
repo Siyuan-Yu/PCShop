@@ -22,10 +22,14 @@ namespace PCShopSell.Game.UI
         private static readonly Color PitchInk = ArtDirection.Hex("263D36"), PitchGold = ArtDirection.Hex("FFD16B");
         private Color _fiveOpponentKit;
         private static readonly Color HomeKit = ArtDirection.Hex("74D5CB"), AwayKit = ArtDirection.Hex("FC9474");
+        private static readonly Color KeeperRushColor = ArtDirection.Hex("B5FFAB");
         private const string FootballMoveControls = "方向键 移动 · E 冲刺";
         private const string FootballTeamMoveControls = "方向键 移动 · E 冲刺 · Q 切人";
-        private const string FootballAttackControls = "D 射门 · S 短传 · W 直塞 · A 长传";
-        private const string FootballDefenseControls = "D 抢断 · A 铲球 · 按住 S 协防";
+        private const string FootballAttackControls = "{0} 射门 · {1} 短传 · {2} 直塞 · {3} 长传";
+        private const string FootballDefenseControls = "{0} 抢断 · {1} 铲球 · 按住 {2} 协防";
+        private const string FootballKeeperRush = "按住 {0} 门将出击";
+        private (string shoot, string pass, string through, string lob) FootballKeys =>
+            _ctrl.FootballWasd ? ("L", "K", "I", "J") : ("D", "S", "W", "A");
         private const string FootballDuelDefenseControls = "D 抢断 · A 铲球 · 按住 S 跟防";
 
         private void OpenFiveAsideRegistration(Place place)
@@ -73,9 +77,11 @@ namespace PCShopSell.Game.UI
                 }
                 Line(w.Content,"4 名场上球员 + 1 名门将　·　免费报名",21,Ui.Good);
                 Para(w.Content,"上下半场各 2 分钟，中场交换方向。完整比赛计入 30 游戏分钟，提前离场按已踢时间计入。",18);
-                Line(w.Content, GameText.Translate(FootballTeamMoveControls), 18);
-                Line(w.Content, GameText.Translate(FootballAttackControls), 18);
-                Line(w.Content, GameText.Translate(FootballDefenseControls), 18);
+                var (shoot, pass, through, lob) = FootballKeys;
+                Line(w.Content, (_ctrl.FootballWasd ? "WASD / " : "") + GameText.Translate(FootballTeamMoveControls), 18);
+                Line(w.Content, GameText.Format(FootballAttackControls, shoot, pass, through, lob), 18);
+                Para(w.Content, GameText.Format(FootballDefenseControls, shoot, lob, pass)
+                    + " · " + GameText.Format(FootballKeeperRush, through), 18);
                 Line(w.Content, GameText.Translate("短传到脚下，直塞给身前，长传找远处队友。轻点出球，长按提速。"), 16, Ui.Dim);
                 string why = here ? S.FiveAsideBlocker() : null;
                 if (why!=null) Line(w.Content,why,17,Ui.Warn);
@@ -255,15 +261,18 @@ namespace PCShopSell.Game.UI
             _fiveControls.text = FootballControlsText(m);
             int nextDefender = !m.Attacking ? m.SwitchCandidate : -1;
             RefreshFootballPlayerLabels(m, pitch, abandoned, nextDefender);
-            RefreshFootballPower(m, abandoned, pitch.BallWorld);
+            RefreshFootballPower(m, abandoned, m.Receiving ? pitch.PlayerLabelWorld(m.Active) : pitch.BallWorld);
             for(int i=0;!m.IsDuel && i<_fiveDots.Length;i++)
             {
                 Vector2 p=i==10?m.Ball:m.Players[i].Position;
                 var dot=_fiveDots[i]; dot.anchorMin=dot.anchorMax=new Vector2(Mathf.Clamp01(.5f+p.x/(2*m.PitchHalfLength)),
                     Mathf.Clamp01(.5f+p.y/(2*m.PitchHalfWidth)));
-                dot.sizeDelta=Vector2.one*(i==10?4:i==m.Active?8:6);
+                bool rushing = i == 0 && m.KeeperRushing;
+                dot.sizeDelta = Vector2.one * (i == 10 ? 4 : i == m.Active || rushing ? 8 : 6);
                 dot.anchoredPosition=Vector2.zero;
-                dot.GetComponent<Image>().color=i==10?Color.white:i==m.Active?PitchGold:i==m.PassTarget || i==nextDefender?Color.white:i<5?HomeKit:_fiveOpponentKit;
+                dot.GetComponent<Image>().color = i == 10 ? Color.white : i == m.Active ? PitchGold
+                    : rushing ? KeeperRushColor : i == m.PassTarget || i == nextDefender ? Color.white
+                    : i < 5 ? HomeKit : _fiveOpponentKit;
             }
             bool done=m.Finished || abandoned;
             _fivePause.gameObject.SetActive(!done && !m.Paused);
@@ -279,10 +288,7 @@ namespace PCShopSell.Game.UI
         private string FootballControlsText(FiveAsideMatch match)
         {
             bool wasd = _ctrl.FootballWasd;
-            string shoot = wasd ? "L" : "D";
-            string pass = wasd ? "K" : "S";
-            string through = wasd ? "I" : "W";
-            string lob = wasd ? "J" : "A";
+            var (shoot, pass, through, lob) = FootballKeys;
             string move = (wasd ? "WASD / " : "") + GameText.Translate(match.IsDuel ? FootballMoveControls : FootballTeamMoveControls);
             if (match.Stopped && !match.CanKick)
                 return (match.RestartTeam == 1 ? GameText.Translate("对方发球") : GameText.Translate("等待开球")) + "\n"
@@ -299,13 +305,17 @@ namespace PCShopSell.Game.UI
             else if (match.RestartKind == FootballRestart.KickIn)
                 actions = GameText.Format("{0} 短传 · {1} 直塞 · {2} 长传", pass, through, lob);
             else if (match.CanKick)
-                actions = GameText.Format("{0} 射门 · {1} 短传 · {2} 直塞 · {3} 长传", shoot, pass, through, lob);
+                actions = GameText.Format(FootballAttackControls, shoot, pass, through, lob);
             else
-                actions = GameText.Format(match.IsDuel ? "{0} 抢断 · {1} 铲球 · 按住 {2} 跟防" : "{0} 抢断 · {1} 铲球 · 按住 {2} 协防",
+                actions = GameText.Format(match.IsDuel ? "{0} 抢断 · {1} 铲球 · 按住 {2} 跟防" : FootballDefenseControls,
                     shoot, lob, pass);
             string firstLine = match.Stopped || match.KeeperDistributing
                 ? (wasd ? "WASD / " : "") + GameText.Translate("方向键瞄准，松开动作键发球") : move;
-            string hint = match.CanKick && !match.IsDuel && !match.Stopped
+            string hint = match.Receiving
+                ? GameText.Translate("按方向领球，提前传射可一脚出球") + "  ·  "
+                : match.CanRushKeeper
+                ? GameText.Format(match.KeeperRushing ? "松开 {0} 门将回位" : FootballKeeperRush, through) + "  ·  "
+                : match.CanKick && !match.IsDuel && !match.Stopped
                 ? GameText.Translate("轻点传球，长按加快球速") + "  ·  " : "";
             return firstLine + "\n" + actions + "\n" + hint + GameText.Translate("F2 切换键位");
         }
@@ -345,7 +355,8 @@ namespace PCShopSell.Game.UI
                     tag.anchoredPosition = bounds.center;
                     label.color = i == active ? PitchGold : i == target ? Color.white : match.TeamOf(i) == 0 ? HomeKit
                         : Color.Lerp(_fiveOpponentKit, Color.white, .57f);
-                    tag.GetComponent<Image>().color = i == target
+                    bool highlight = i == target || i == 0 && match.KeeperRushing;
+                    tag.GetComponent<Image>().color = highlight
                         ? i == nextDefender ? ArtDirection.Hex("395C77") : ArtDirection.Hex("256859") : PitchInk;
                     _fiveLabelBounds[drawn++] = bounds;
                     tag.gameObject.SetActive(true);
@@ -356,10 +367,9 @@ namespace PCShopSell.Game.UI
 
         private bool ProjectFootballPoint(Vector3 world, out Vector2 position)
         {
-            Vector3 point = _ctrl.Cam.WorldToScreenPoint(world);
-            position = default;
-            return point.z > 0 && _ctrl.Cam.pixelRect.Contains(point)
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(_fiveHud, point, null, out position);
+            Vector3 point = _ctrl.Cam.WorldToViewportPoint(world);
+            position = Rect.NormalizedToPoint(_fiveHud.rect, point);
+            return point.z > 0 && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
         }
 
         private void RefreshFootballPower(FiveAsideMatch match, bool abandoned, Vector3 ballWorld)

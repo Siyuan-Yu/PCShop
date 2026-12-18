@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>温音 · 造型评审</title>
+<style>
+*{box-sizing:border-box}
+body{font:15px/1.65 "Microsoft YaHei",sans-serif;color:#412821;background:#f0e8dd;margin:0 auto;max-width:1100px;padding:2vh clamp(12px,3vw,42px) 42px}
+header,nav,.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:1.8vh}
+h1{font:700 clamp(23px,3vw,38px) SimSun,serif;margin:0}
+small{display:block;font-size:12px;letter-spacing:.12em;color:#865843;margin:0 0 5px}
+a{color:#883c28;text-underline-offset:4px}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:5px 17px;border-radius:25px}
+button[aria-selected=true]{background:#853d2c;color:#fff5e9}
+nav{padding:4px;background:#e5d7c7;gap:0;border-radius:26px}
+[hidden]{display:none !important}
+section{background:#fcf6ec;border:1px solid #dbcebf;border-radius:15px;overflow:hidden}
+article{display:flex;justify-content:center}
+figure{margin:0;width:33.333%;text-align:center}
+figure+figure{border-left:1px solid #e2d7cb}
+figcaption{padding:9px 0;border-bottom:1px solid #eee2d4;font-size:14px;font-weight:600;color:#80513d}
+.new figcaption{color:#863720;background:#f6dfce}
+svg{display:block;margin:auto;height:min(68vh,69vw);width:100%}
+#spin{touch-action:pan-y;cursor:ew-resize;user-select:none}
+.toolbar{border-top:1px solid #eaded1;padding:9px 14px;justify-content:center}
+input[type=range]{width:40%;accent-color:#863720}
+.toolbar button{font-size:14px;background:#f1e4d5;padding:4px 12px}
+output{font-variant-numeric:tabular-nums;min-width:60px;text-align:center}
+img{display:block;max-width:100%;max-height:74vh;margin:auto}
+#detail{display:flex;align-items:center;justify-content:center}
+footer,p{font-size:14px;margin:12px 0;color:#6d5547}
+footer a{display:inline-block;margin:0 16px 8px 0}
+@media(max-width:620px){header{justify-content:center}h1,small{text-align:center}button{font-size:13px;padding:4px 11px}figcaption{font-size:12px}.toolbar{gap:4px;padding:8px 0}.toolbar button{font-size:12px;padding:4px 7px}input[type=range]{width:28%}}
+</style>
+<header>
+<div><small>青湾镇 　街坊歌房</small><h1>温音 · 造型对照</h1></div>
+<nav aria-label="查看方式">
+<button aria-selected="true">对照</button><button>单人</button><button>近照</button><button>行走</button><button>街景</button>
+</nav>
+</header>
+<section>
+<article id="compare">
+<figure><figcaption>简化概念图</figcaption><a href="../qingwan-cel-20261218/01-概念.png"><svg viewBox="526 48 519 1380" overflow="hidden"><image href="../qingwan-cel-20261218/01-概念.png" width="1086" height="1448"/></svg></a></figure>
+<figure><figcaption>上一版试拍</figcaption><a href="../qingwan-cel-20261218/02-全身.png"><svg viewBox="541 72 509 1353" overflow="hidden"><image href="../qingwan-cel-20261218/02-全身.png" width="1086" height="1448"/></svg></a></figure>
+<figure class="new" id="spin"><figcaption>Blender 新模 · Unity</figcaption><svg viewBox="198 37 497 1323" overflow="hidden"><image href="全身.png" width="884" height="1360" id="frame"/></svg></figure>
+</article>
+<div id="detail" hidden><img id="photo" draggable="false" alt="温音在 Unity 里的实际效果"></div>
+<div class="toolbar" id="rotate">
+<button id="prev" aria-label="前一角度">←</button><input id="angle" type="range" min="0" max="23" value="0" aria-label="拍摄角度"><button id="next" aria-label="后一角度">→</button><output id="deg">0°</output><button id="reset">回正</button>
+</div>
+<div class="toolbar" id="other" hidden></div>
+</section>
+<p id="note"></p>
+<footer><a id="raw" href="全身.png">查看原始实拍</a><a href="WenYin.blend" download>Blender 源文件</a><a href="正面.png">正面</a><a href="侧面.png">侧面</a><a href="背面.png">背面</a><a href="俯视.png">俯视</a><a href="../qingwan-portraits-20261218/01-cast.png">最初五人设定</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+const modes=document.querySelectorAll('nav button')
+const sets=[[],[],['近照','正面','侧面','背面','俯视'],['步态5','步态7','步态10'],['街道-拉近查看-白天','街道-默认距离-白天']]
+const notes=['按头顶到鞋底等高对齐，右侧可左右拖动查看新模型。先看发型、腰线和裙摆，再看鞋与肩膀的比例。','左右拖动查看 24 张 Unity 原始实拍，每格旋转 15°。','头部随站姿倾斜。通过侧面观察鼻尖、下巴与发束。','三个时刻取自游戏的步行动作，使用同一套 18 骨骼。','白天街景使用游戏相机角度。可切换到实际游玩距离。']
+let mode=0,i=0,drag
+function display(n){
+ const group=sets[mode],len=group.length||24
+ i=(n%len+len)%len
+ const path=group.length?group[i]+'.png':i?'转台/方向'+String(i).padStart(2,'0')+'.png':'全身.png'
+ $('frame').setAttribute('href',path)
+ $('photo').src=$('raw').href=path
+ $('angle').value=i
+ $('deg').value=i*15+'°'
+ Array.from($('other').children).forEach((b,k)=>b.setAttribute('aria-selected',k===i))
+}
+function switchMode(m){
+ const keep=mode<2&&m<2
+ mode=m
+ $('note').textContent=notes[m]
+ modes.forEach((b,n)=>b.setAttribute('aria-selected',m===n))
+ $('compare').hidden=m!==0;$('detail').hidden=m===0;$('rotate').hidden=m>=2
+ $('other').hidden=m<2
+ $('other').replaceChildren(...sets[m].map((s,n)=>{
+  const b=document.createElement('button')
+  b.textContent=m===4?['拉近','游玩距离'][n]:m===3?'步态 '+(n+1):s
+  b.onclick=()=>display(n);return b
+ }))
+ display(keep?i:0)
+}
+modes.forEach((b,m)=>b.onclick=()=>switchMode(m))
+$('angle').oninput=e=>display(Number(e.target.value))
+$('prev').onclick=()=>display(i-1)
+$('next').onclick=()=>display(i+1)
+$('reset').onclick=()=>display(0)
+for(const el of [$('spin'),$('detail')]){
+ el.style.touchAction='pan-y'
+ el.onpointerdown=e=>{if(mode<2){drag=[e.clientX,i];el.setPointerCapture(e.pointerId)}}
+ el.onpointermove=e=>{if(drag)display(drag[1]+Math.round((drag[0]-e.clientX)/Math.max(8,el.clientWidth/18)))}
+ el.onlostpointercapture=()=>drag=null
+}
+switchMode(0)
+</script>
+</html>

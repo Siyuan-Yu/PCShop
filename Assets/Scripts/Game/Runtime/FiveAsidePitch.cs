@@ -7,7 +7,7 @@ namespace PCShopSell.Game.Runtime
 {
     internal sealed class FiveAsidePitch
     {
-        private readonly Transform _root, _ball, _marker, _aimGuide;
+        private readonly Transform _root, _ball, _marker, _aimGuide, _receiveGuide;
         private readonly Transform[] _players;
         private readonly FigureMotion[] _motion;
         private readonly string[] _names;
@@ -85,7 +85,7 @@ namespace PCShopSell.Game.Runtime
             _marker = NewChild(_root, "ControlledPlayer");
             var badge = new VenueMesh();
             var gold = Mats.Unlit(ArtDirection.Hex("FFD66D"));
-            badge.Arc(Vector3.up*.08f,Vector3.right*.40f,Vector3.forward*.40f,0,360,32,.035f,gold);
+            badge.Arc(Vector3.up*.08f,Vector3.right*.44f,Vector3.forward*.44f,0,360,32,.05f,gold);
             var left = new Vector3(-.13f,1.97f,0);
             var right = new Vector3(.13f,1.97f,0);
             var tip = Vector3.up*1.78f;
@@ -99,6 +99,18 @@ namespace PCShopSell.Game.Runtime
             arrow.Triangle(gold, new Vector3(0, .01f, 1.68f), new Vector3(.16f, .01f, 1.30f), new Vector3(-.16f, .01f, 1.30f));
             arrow.Build(_aimGuide, "Kick aim arrow");
             _aimGuide.gameObject.SetActive(false);
+
+            _receiveGuide = NewChild(_root, "FirstTouchPoint");
+            if (!duel)
+            {
+                var landing = new VenueMesh();
+                var mint = Mats.Unlit(ArtDirection.Hex("B5FFEA"));
+                for (int quarter = 0; quarter < 4; quarter++)
+                    landing.Arc(Vector3.zero, Vector3.right * .59f, Vector3.forward * .59f,
+                        quarter * 90 + 12, quarter * 90 + 78, 6, .044f, mint);
+                landing.Build(_receiveGuide, "Receiving point");
+            }
+            _receiveGuide.gameObject.SetActive(false);
         }
 
         private static Transform NewChild(Transform parent, string name)
@@ -151,20 +163,31 @@ namespace PCShopSell.Game.Runtime
                 body.localPosition = new Vector3(p.Position.x,.08f,p.Position.y);
                 if (p.Facing.sqrMagnitude>.01f) body.localRotation=Quaternion.LookRotation(new Vector3(p.Facing.x,0,p.Facing.y));
                 motion.Advance(dt);
-                motion.SetKickPose(Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.Kick/.3f)));
+                float trap = .28f * Mathf.Sin(Mathf.PI * p.FirstTouch / FiveAsideMatch.FirstTouchTime);
+                motion.SetKickPose(Mathf.Max(trap, Mathf.Sin(Mathf.PI * Mathf.Clamp01(p.Kick / .3f))));
                 if (p.Slide>0) motion.ApplyFootballSlide(Mathf.Clamp01(p.Slide/.44f));
                 if (!match.IsDuel && i % match.TeamSize == 0)
                 {
-                    if (p.Dive>0)
+                    if (p.Stretch > 0 || p.Dive > 0)
                     {
-                        float weight=Mathf.Sin(Mathf.PI*p.Dive/FiveAsideMatch.SaveAnimationTime);
-                        float lateral=Vector2.Dot(p.SavePoint-p.Position,new Vector2(p.Facing.y,-p.Facing.x));
-                        body.localRotation *= Quaternion.Euler(0,0,-Mathf.Clamp(lateral*70,-58,58)*weight);
+                        float weight = p.Dive > 0
+                            ? Mathf.SmoothStep(0, 1, Mathf.Clamp01(p.Dive / (FiveAsideMatch.SaveAnimationTime * .78f)))
+                            : p.Stretch;
+                        float lateral = Vector2.Dot(p.SavePoint - p.Position, new Vector2(p.Facing.y, -p.Facing.x));
+                        // Keep the trailing foot planted. A full roll around the ankles would
+                        // put the head on top of the feet in the near-side camera projection.
+                        float reachSide = Mathf.Clamp(lateral, -1, 1) * weight;
+                        body.localRotation *= Quaternion.Euler(12 * Mathf.Abs(reachSide), 0, -29 * reachSide);
+                        body.localPosition += Vector3.up * (.055f * Mathf.Abs(reachSide));
                         bool gathering = match.Owner == i && match.KeeperHolding;
                         Vector2 ballAt = gathering ? match.Ball : p.SavePoint;
                         float height = gathering ? match.Height : p.SaveHeight;
                         Vector3 reach = _root.TransformPoint(new Vector3(ballAt.x, .22f + height, ballAt.y));
-                        motion.SetFootballCatchPose(reach, .85f + .15f * weight, .52f * weight);
+                        float crouch = Mathf.Lerp(.78f, .08f, Mathf.InverseLerp(.05f, 1.35f, height));
+                        if (!gathering && Mathf.Abs(lateral) > .58f)
+                            motion.SetReachPose(reach, weight, crouch, lateral < 0);
+                        else
+                            motion.SetFootballCatchPose(reach, gathering ? 1 : weight, crouch);
                     }
                     else if ((match.KeeperHolding && match.Owner == i) ||
                         (match.RestartKind == FootballRestart.GoalClearance && match.RestartTeam == match.TeamOf(i)))
@@ -174,6 +197,12 @@ namespace PCShopSell.Game.Runtime
                         float t = 1 - p.Throw / .28f;
                         Vector3 reach = body.TransformPoint(new Vector3(.20f, Mathf.Lerp(1.08f, 1.46f, t), Mathf.Lerp(.38f, .75f, t)));
                         motion.SetReachPose(reach, 1 - t * t, 0, false);
+                    }
+                    else if (!match.Stopped && match.TeamOf(match.LastTouch) != match.TeamOf(i)
+                        && (match.Ball - p.Position).sqrMagnitude < 15 * 15)
+                    {
+                        var ready = body.TransformPoint(new Vector3(0, .85f, .5f));
+                        motion.SetFootballCatchPose(ready, .58f, .45f);
                     }
                     else motion.ClearReachPose();
                 }
@@ -193,12 +222,16 @@ namespace PCShopSell.Game.Runtime
                 _camera.transform.LookAt(target);
                 return;
             }
-            Vector2 wanted=ball+Vector2.ClampMagnitude(roll*.22f,2.6f);
+            // A first touch can reverse the ball in a few frames. Follow the carrier, not each foot tap.
+            Vector2 lead = match.Owner >= 0 ? match.Players[match.Owner].Velocity * .25f : roll * .22f;
+            if (match.Receiving) lead = (match.KickOrigin - ball) * .30f;
+            Vector2 wanted=ball+Vector2.ClampMagnitude(lead,3.3f);
             wanted.x=Mathf.Clamp(wanted.x,-22.5f,22.5f);
             wanted.y=Mathf.Clamp(wanted.y*.60f,-match.PitchHalfWidth*.53f,match.PitchHalfWidth*.53f);
             float blend=dt<=0?1:1-Mathf.Exp(-dt*4);
             _focus=Vector2.Lerp(_focus,wanted,blend);
-            _size=Mathf.Lerp(_size,MatchViewSize+Mathf.Clamp((roll.magnitude-8)*.09f,0,1.25f),blend);
+            float zoom = match.Owner >= 0 ? 0 : Mathf.Clamp((roll.magnitude - 13) * .09f, 0, 1.25f);
+            _size=Mathf.Lerp(_size,MatchViewSize+zoom,blend);
             var look=_root.position+new Vector3(_focus.x,.3f,_focus.y);
             _camera.orthographic=true;
             _camera.orthographicSize=Mathf.Max(_size,18f/Mathf.Max(.5f,_camera.aspect));
@@ -208,11 +241,16 @@ namespace PCShopSell.Game.Runtime
 
         internal void UpdateAimGuide(FiveAsideMatch match)
         {
+            Vector2 origin = match.KickOrigin;
+            bool receive = match.Receiving && !match.Paused && !match.Finished &&
+                (origin - match.Ball).sqrMagnitude > 1.4f && (origin - match.Players[match.Active].Position).sqrMagnitude > .64f;
+            _receiveGuide.gameObject.SetActive(receive);
+            if (receive) _receiveGuide.localPosition = new Vector3(origin.x, .085f, origin.y);
             Vector2 direction = match.KickDirection;
             bool visible = !match.Paused && !match.Finished && direction.sqrMagnitude > .01f;
             _aimGuide.gameObject.SetActive(visible);
             if (!visible) return;
-            _aimGuide.localPosition = new Vector3(match.Ball.x, .09f, match.Ball.y);
+            _aimGuide.localPosition = new Vector3(origin.x, .09f, origin.y);
             _aimGuide.localRotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.y));
         }
 
@@ -224,6 +262,8 @@ namespace PCShopSell.Game.Runtime
             float dt = elapsed - _championFrameTime;
             _championFrameTime = elapsed;
             _marker.gameObject.SetActive(false);
+            _aimGuide.gameObject.SetActive(false);
+            _receiveGuide.gameObject.SetActive(false);
             for (int i = 0; i < 10; i++)
             {
                 if (i >= 5) { _players[i].gameObject.SetActive(false); continue; }

@@ -287,6 +287,28 @@
       "zhTW": "{0} 搶斷 · {1} 鏟球 · 按住 {2} 協防"
     },
     {
+      "key": "football.controls.keeper_rush",
+      "zh": "按住 {0} 门将出击",
+      "en": "Hold {0} to rush the keeper",
+      "ja": "{0} 長押しでキーパー飛び出し",
+      "ko": "{0} 길게 눌러 골키퍼 전진",
+      "es": "Mantén {0} para sacar al portero",
+      "ptBR": "Segure {0} para o goleiro sair",
+      "fr": "Maintenez {0} pour faire sortir le gardien",
+      "zhTW": "按住 {0} 門將出擊"
+    },
+    {
+      "key": "football.controls.keeper_return",
+      "zh": "松开 {0} 门将回位",
+      "en": "Release {0} to send the keeper back",
+      "ja": "{0} を離すとキーパーが戻る",
+      "ko": "{0} 떼면 골키퍼 복귀",
+      "es": "Suelta {0} para que vuelva el portero",
+      "ptBR": "Solte {0} para o goleiro voltar",
+      "fr": "Relâchez {0} pour faire revenir le gardien",
+      "zhTW": "放開 {0} 門將回位"
+    },
+    {
       "key": "football.controls.restart_aim",
       "zh": "方向键瞄准，松开动作键发球",
       "en": "Aim with the arrows, release the action key to restart",
@@ -384,6 +406,17 @@
       "ptBR": "Toque para passar · Segure para mais velocidade",
       "fr": "Appui bref pour passer · Maintenez pour jouer plus fort",
       "zhTW": "輕點傳球，長按加快球速"
+    },
+    {
+      "key": "football.controls.receive",
+      "zh": "按方向领球，提前传射可一脚出球",
+      "en": "Steer first touch · Pass or shoot early for one touch",
+      "ja": "方向でトラップ、先行入力でダイレクトプレー",
+      "ko": "방향으로 트래핑 · 미리 패스나 슛을 눌러 원터치",
+      "es": "Orienta el control · Anticipa el pase o tiro al toque",
+      "ptBR": "Direcione o domínio · Antecipe o passe ou chute de primeira",
+      "fr": "Orientez le contrôle · Anticipez la passe ou le tir direct",
+      "zhTW": "按方向領球，提前傳射可一腳出球"
     },
     {
       "key": "football.controls.shoot_duel",

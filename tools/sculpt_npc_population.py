@@ -353,7 +353,10 @@ def main():
             if a.names and name not in a.names:continue
             target=OUT/('PlayerB-'+prefix+value+'.bytes')
             staging=CACHE/(target.name+'.staging')
-            if name.startswith('date_'):
+            if name in ('date_pixel', 'cuffed'):
+                import sculpt_portrait_duo as duo
+                sections = duo.part(group, False)
+            elif name.startswith('date_'):
                 import sculpt_romance_npcs as romance
                 import sys
                 make = romance.head if group == 'heads' else romance.top

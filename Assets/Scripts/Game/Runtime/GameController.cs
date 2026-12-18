@@ -695,7 +695,7 @@ namespace PCShopSell.Game
             if (_footballMatch != null)
             {
                 _footballMatch.Paused = true;
-                _footballMatch.CancelKick();
+                _footballMatch.CancelInput();
             }
         }
 

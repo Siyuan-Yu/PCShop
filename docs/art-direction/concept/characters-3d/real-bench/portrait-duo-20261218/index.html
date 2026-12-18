@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陈志衡与温音 · Unity 造型实拍</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1e9;color:#222f2c;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(1150px,95%);margin:22px auto 38px}header,.row,nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #c6bfaf;padding-bottom:10px;color:#a1482d;letter-spacing:.09em}a{color:#195c50;text-underline-offset:4px}h1,h2,p,figure{margin:0}
+h1,h2{font-family:"SimSun",serif}h1{font-size:clamp(24px,3.2vw,34px)}h2{font-size:25px}small,footer{font-size:13px;color:#656054}
+.row{margin:15px 0 12px}nav{gap:6px}button{font:inherit;color:inherit;background:#fffaf1;padding:6px 12px;border:1px solid #d6cbb9;border-radius:7px;cursor:pointer}button:hover{border-color:#236253}button[aria-pressed=true]{background:#205848;color:white;border-color:#205848}
+button:focus-visible{outline:3px solid #b75526;outline-offset:2px}
+.pair{display:grid;grid-template-columns:.567fr 1fr;gap:12px;margin:13px auto;width:min(100%,106vh)}
+.pair.equal{grid-template-columns:1fr 1fr;width:min(100%,135vh)}
+figure{min-width:0;overflow:hidden;border-radius:10px;background:#f9f2e8}figcaption{padding:6px 14px;background:#e7e1d3;display:flex;align-items:center;justify-content:space-between;font-weight:600}figcaption a{font-size:13px;font-weight:400}
+.photo{display:block;position:relative;overflow:hidden;aspect-ratio:1.09}.photo img{width:100%;height:100%;object-fit:contain;display:block}
+#left{display:flex;flex-direction:column}#left .photo{flex:1 1 auto;aspect-ratio:auto;min-height:0}#left .photo img{position:absolute;inset:0}
+#left.art .photo{background:#ffe6cb}#left.art img{position:absolute;width:auto;max-width:none;height:100%;left:0;top:0}
+#left.art+.right .photo img{position:absolute;width:auto;height:124%;left:50%;top:-15%;transform:translateX(-50%)}
+#left.art+.right .photo.detail img{height:100%;top:0}
+.blurb{font-size:15px;line-height:1.8;margin:10px auto;max-width:960px}strong{color:#a1482d}
+.world{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.world img{width:100%;display:block}.world figcaption{font-size:14px}.world a{display:block;text-decoration:none}
+footer{border-top:1px solid #cec4b3;padding:15px 0;margin-top:22px}footer p{margin-top:6px}
+@media(max-width:650px){body{font-size:13px}main{margin-top:10px}button{font-size:13px;padding:5px 7px}figcaption{font-size:12px;padding:6px 8px}figcaption a{font-size:11px}.pair{gap:5px}.world{grid-template-columns:1fr 1fr}.world figure:first-child{grid-column:1/-1}}
+</style>
+<main>
+<header><b>青湾　/　人物造型实拍</b><a href="../portrait-faces-20261218/index.html" style="color:inherit">查看后续脸部精修 →</a><small>Unity 2022.3.6f1　·　2026.12.18</small></header>
+<div class="row"><h1>陈志衡与温音</h1><nav aria-label="选择参照图" id="tabs"><button>与概念图比</button><button>与原版比</button></nav></div>
+<nav aria-label="选择动作和角度" id="poses"></nav>
+<div class="pair" id="pair">
+<figure id="left" class="art"><figcaption><span id="label">立绘造型概念</span><a id="leftFile">原图</a></figcaption><a class="photo" id="linkA"><img id="ref" alt="陈志衡和温音参考图"></a></figure>
+<figure class="right"><figcaption><span id="title">新版 · Unity</span><a id="rightFile">原图</a></figcaption><a class="photo" id="linkB"><img id="now" alt="Unity 运行画面"></a></figure>
+</div>
+<p class="blurb" id="note" aria-live="polite"></p>
+<div class="row"><h2>在湖边打个招呼</h2><small>同一时刻的三个镜头 · 点击查看原始尺寸</small></div>
+<div class="world">
+<figure><a href="湖边-招呼.png"><img loading="lazy" src="湖边-招呼.png" alt="湖边近景"><figcaption>表情与手势</figcaption></a></figure>
+<figure><a href="湖边-街景.png"><img loading="lazy" src="湖边-街景.png" alt="湖边俯视"><figcaption>游戏俯角 · 拉近</figcaption></a></figure>
+<figure><a href="湖边-默认距离.png"><img loading="lazy" src="湖边-默认距离.png" alt="湖边默认距离"><figcaption>游戏俯角 · 默认距离</figcaption></a></figure>
+</div>
+<footer>
+<p>左侧概念取自<a href="../../qingwan-portraits-20261218/01-cast.png">五人合照</a>的前两人，保留了原图姿势。角色图在浏览器中按身高居中展示。切换为原版对照时，左右均为同机位的 Unity 原始画面。</p>
+<p>使用正式人物资源、换装入口和动作系统，在 Unity 播放模式下摆放角色、指定动作并截图。纯色背景采用统一光线。湖边使用游戏中的日间街景。正面站姿用于比较身形。人物没有新增插兜、交握或动态表情。</p>
+<p><a href="README.md">查看制作说明</a>　·　<a href="../../qingwan-portraits-20261218/03-turns.png">四视图</a>　·　<a href="原版-网格记录.tsv">原版网格记录</a>　·　<a href="新版-网格记录.tsv">新版网格记录</a></p>
+</footer>
+</main>
+<script>
+const views = [
+ ['斜侧','斜侧','陈志衡的眼镜、锈橙外套和工牌，温音的马尾、领结和胸针都能看清。实机沿用原有身形，肩膀和手仍较圆，衣料褶皱少于概念图。'],
+ ['正面','正面','这一组适合看身形和服装。切到原版可以直接比较原先的蓝紫外套、简单发帽和豆豆眼。'],
+ ['脸部','近景','新增眼睑、虹膜、高光和淡淡的面颊色。神态固定，眼睛没有随交谈对象转动。'],
+ ['侧面','侧面','看眼镜腿、刘海和马尾与肩膀之间的间隙。鞋与卷边有独立形状。'],
+ ['背面','背面','两束马尾中间留出背部，背后头发仍偏规整。陈志衡的后领和外套过肩线能从背面看见。'],
+ ['俯视','游玩角度','从游戏常用俯角看，发顶、肩线和衣装色块最明显。眼睛和衣领细节适合拉近观察。'],
+ ['迈步','走路-06','沿用现有行走动作，观察温音迈步时的裙摆、马尾和抬脚处的鞋带。'],
+ ['换脚','走路-18','同一行走周期的另一侧步幅。'],
+ ['坐下','家具坐姿-侧面','调用游戏的家具坐姿，没有放置椅背。这里可以检查裙摆与腿部，无法判断不同椅子的靠背间距。'],
+ ['工作','工作-09','强制两人使用同一装机动作，以便观察袖口、工牌和领结。'],
+ ['转头','转头','让头部转动 25 度，检查镜腿、耳饰与领口的相对位置。']
+];
+const $=id=>document.getElementById(id);
+let pose=0,old=false;
+function refresh(){
+ const [label,file,tip]=views[pose];
+ const a=old?'原版-'+file+'.png':'../../qingwan-portraits-20261218/01-cast.png';
+ const b='新版-'+file+'.png';
+ $('pair').classList.toggle('equal',old);
+ $('left').classList.toggle('art',!old);
+ $('linkB').classList.toggle('detail',file==='近景');
+ $('ref').src=$('leftFile').href=$('linkA').href=a;
+ $('now').src=$('rightFile').href=$('linkB').href=b;
+ $('label').textContent=old?'原版 · Unity':'立绘造型概念';
+ $('title').textContent='新版 · '+label;
+ $('note').innerHTML='<strong>'+label+'</strong>　'+tip;
+ [...$('tabs').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===old)));
+ [...$('poses').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===pose)));
+}
+views.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{pose=i;refresh()};$('poses').append(b)});
+[...$('tabs').children].forEach((el,i)=>el.onclick=()=>{old=Boolean(i);refresh()});
+refresh();
+</script></html>

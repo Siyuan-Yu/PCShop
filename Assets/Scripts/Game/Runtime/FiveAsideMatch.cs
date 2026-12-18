@@ -17,11 +17,12 @@ namespace PCShopSell.Game.Runtime
         internal const float HalfLength = 20 * PitchScale, HalfWidth = 13 * PitchScale, GoalHalfWidth = 2.01f, HalfSeconds = 120;
         internal const float DuelHalfLength = 12, DuelHalfWidth = 7, DuelGoalHalfWidth = 1.62f;
         internal const float SaveAnimationTime = .36f;
+        internal const float FirstTouchTime = .18f;
         internal sealed class Player
         {
             internal Vector2 Position, Velocity, Facing, SavePoint;
-            internal float SaveHeight;
-            internal float Recovery, Slide, Kick, Dive, Decision;
+            internal float SaveHeight, Stretch;
+            internal float Recovery, Slide, Kick, Dive, Decision, FirstTouch;
             internal bool SlidingContact;
             internal float Throw;
             internal float Freshness = 1;
@@ -37,14 +38,25 @@ namespace PCShopSell.Game.Runtime
         internal float Power { get; private set; }
         internal bool ChargingKick => _charging != FootballKick.None;
         internal int PassTarget { get; private set; } = -1;
-        internal Vector2 KickDirection => !ChargingKick ? Vector2.zero :
-            (_charging == FootballKick.Shot ? ShotTarget(Active, _kickAim) - Ball :
-                PassPath(Active, _kickAim, _charging, PassTarget)).normalized;
+        internal bool Receiving => !IsDuel && !Stopped && Owner < 0 && Active == Receiver;
+        internal Vector2 KickOrigin => Receiving ? _receivePoint : Ball;
+        internal Vector2 KickDirection
+        {
+            get
+            {
+                var kick = ChargingKick ? _charging : Receiving ? _queuedKick : FootballKick.None;
+                if (kick == FootballKick.None) return Vector2.zero;
+                return (kick == FootballKick.Shot ? ShotTarget(Active, _kickAim) - KickOrigin :
+                    PassPath(Active, _kickAim, kick, PassTarget)).normalized;
+            }
+        }
         internal FootballRestart RestartKind { get; private set; }
         internal int RestartTeam => _restartTaker < 0 ? -1 : TeamOf(_restartTaker);
         internal int RestartCount { get; private set; }
         internal bool RestartReady => RestartKind != FootballRestart.None && RestartDelay <= 0;
         internal bool KeeperHolding => Owner >= 0 && _keeperHold > 0;
+        internal bool CanRushKeeper => !IsDuel && !Stopped && !Paused && !Finished && !Attacking && !KeeperHolding && !_shotFlying;
+        internal bool KeeperRushing => _keeperRushHeld && CanRushKeeper;
         internal bool KeeperDistributing => (KeeperHolding && Owner == Active) || (RestartKind == FootballRestart.GoalClearance && RestartTeam == 0 && !IsDuel);
         internal bool Stopped => RestartKind != FootballRestart.None || RestartDelay > 0;
         internal bool CanKick => !Stopped
@@ -75,12 +87,17 @@ namespace PCShopSell.Game.Runtime
         private readonly (Vector2 Point, float Height)[] _ballPath = new (Vector2, float)[InterceptSamples];
         private float _verticalSpeed, _releaseLock, _carryTime, _kickBuffer, _keeperHold, _restartWait;
         private FootballKick _incomingPass;
-        private Vector2 _passDestination;
+        private Vector2 _receivePoint, _touchIntent;
+        private int _runner = -1;
+        private float _runTime, _manualSwitchTime;
+        private Vector2 _runTarget;
         private bool _shotFlying;
+        private bool _keeperRushHeld;
+        private float _ballReleasedAt, _screenDelay;
         private FootballKick _charging, _queuedKick;
         private int _kickoffAfterGoal = -1, _restartTaker = -1, _restartLastTouch = -1;
         private readonly float[] _slideReadyAt = new float[2];
-        private Vector2 _kickAim, _kickReleaseInput, _receiveInput, _previousBall, _dribbleSide;
+        private Vector2 _kickAim, _previousBall, _dribbleSide;
         internal FiveAsideMatch(int duelMinutes = 0, string[] lineup = null, FootballFormation formation = FootballFormation.Diamond)
         {
             IsDuel = duelMinutes > 0;
@@ -101,7 +118,7 @@ namespace PCShopSell.Game.Runtime
 
         private (float X, float Y) Shape(int player)
         {
-            var position = FootballFormations.Position(TeamOf(player) == 0 ? _homeFormation : FootballFormation.Diamond, player % TeamSize);
+            var position = FootballFormations.Position(FormationOf(player), player % TeamSize);
             return (position.X, position.Y * (PitchHalfWidth / 14f));
         }
         private static float AbilityScale(int value, float slope = .004f) => 1 + (value - 60) * slope;
@@ -125,7 +142,9 @@ namespace PCShopSell.Game.Runtime
         private void Receive(int i, bool withHands = false)
         {
             int previousActive = Active;
-            _receiveInput = Vector2.zero;
+            bool ownPass = Receiver == i && !withHands;
+            bool lost = Attacking && TeamOf(i) != 0;
+            if (TeamOf(LastTouch) != TeamOf(i)) _runner = -1;
             Owner = LastTouch = i;
             Receiver = -1;
             _restartLastTouch = -1;
@@ -134,16 +153,36 @@ namespace PCShopSell.Game.Runtime
             _keeperHold = withHands ? 4 : 0;
             var p = Players[i];
             _dribbleSide = Ball - p.Position;
+            Vector2 incoming = BallVelocity;
             if (!withHands) Height = 0;
             BallVelocity = withHands ? Vector2.zero : Vector2.ClampMagnitude(BallVelocity * .25f, 2.4f);
             if (TeamOf(i) == 0) Active = i;
+            else if (lost && !IsDuel && _manualSwitchTime <= 0)
+            {
+                // Keep a nearby defender under the user's control. Do not strand them at the other goal.
+                int next = SwitchCandidate;
+                float gap = Vector2.Distance(Players[Active].Position, Ball);
+                if (next >= 0 && gap > 6 && (IsKeeper(Active) || Vector2.Distance(Players[next].Position, Ball) + 2 < gap))
+                    Active = next;
+            }
             if (i != previousActive) CancelKick();
+            if (ownPass && i == previousActive && TeamOf(i) == 0 && !IsKeeper(i) && _queuedKick == FootballKick.None)
+            {
+                // Cushion the approach rather than inheriting the full speed of an automatic chase.
+                p.FirstTouch = FirstTouchTime;
+                float carry = Mathf.Max(0, Vector2.Dot(p.Velocity, _touchIntent));
+                p.Velocity = p.Velocity * .32f + _touchIntent * Mathf.Max(1.05f, carry * .68f);
+                // A ball from behind should roll past the heel instead of braking behind the runner.
+                float roll = Mathf.Clamp(Vector2.Dot(incoming - p.Velocity, _touchIntent), 0, 6);
+                BallVelocity = Vector2.Lerp(BallVelocity, p.Velocity, .65f) + _touchIntent * roll;
+            }
         }
 
         private void SetRestart(FootballRestart kind, int taker, Vector2 at, string text)
         {
-            CancelKick();
-            _receiveInput = Vector2.zero;
+            CancelInput();
+            _runner = -1;
+            _manualSwitchTime = 0;
             _chaser[0] = _chaser[1] = -1;
             RestartKind = kind;
             _restartTaker = taker;
@@ -165,7 +204,7 @@ namespace PCShopSell.Game.Runtime
             {
                 var p = Players[i];
                 p.Velocity = Vector2.zero;
-                p.Slide = p.Recovery = p.Dive = p.Kick = p.Throw = 0;
+                p.Slide = p.Recovery = p.Dive = p.Kick = p.Throw = p.FirstTouch = p.Stretch = 0;
                 if (TeamOf(i) == TeamOf(taker))
                 {
                     if (hands && i != taker && (p.Position - at).sqrMagnitude < 6.25f)
@@ -252,7 +291,7 @@ namespace PCShopSell.Game.Runtime
                     Vector2 fromBall = p.Position - at;
                     float beyondBall = Mathf.Clamp(fromBall.x * forward, 0, 6);
                     float score = (fromBall + p.Velocity * .17f).magnitude + p.Recovery * 8 + (Attacking ? 0 : beyondBall * .48f);
-                    if (Owner < 0 && !Stopped && _interceptTime[i] > 0)
+                    if (Owner < 0 && !Stopped && _interceptTime[i] > 0 && !float.IsInfinity(_interceptTime[i]))
                         score = _interceptTime[i] * ChaseSpeed;
                     if (score >= bestScore) continue;
                     best = i;
@@ -267,8 +306,20 @@ namespace PCShopSell.Game.Runtime
             int next = SwitchCandidate;
             if (next < 0) return;
             Active = next;
-            _receiveInput = Vector2.zero;
+            _manualSwitchTime = .8f;
             CancelKick();
+        }
+
+        internal void CancelInput()
+        {
+            _keeperRushHeld = false;
+            CancelKick();
+        }
+
+        internal void UpdateKeeperRush(bool pressed, bool held)
+        {
+            // A through ball held across a turnover must not pull the keeper out of goal.
+            _keeperRushHeld = held && CanRushKeeper && (pressed || _keeperRushHeld);
         }
 
         internal void CancelKick()
@@ -276,7 +327,6 @@ namespace PCShopSell.Game.Runtime
             _charging = _queuedKick = FootballKick.None;
             Power = _kickBuffer = 0;
             PassTarget = -1;
-            _kickReleaseInput = Vector2.zero;
         }
 
         internal void Defend(bool slide, Vector2 aim)
@@ -305,10 +355,9 @@ namespace PCShopSell.Game.Runtime
         {
             if (_charging != kick) return;
             UpdateKickAim(aim);
-            _kickReleaseInput = aim;
             _queuedKick = kick;
             _charging = FootballKick.None;
-            _kickBuffer = IsDuel ? .24f : .32f;
+            _kickBuffer = IsDuel ? .24f : Receiving ? .56f : .32f;
             TryQueuedKick();
         }
 
@@ -322,10 +371,9 @@ namespace PCShopSell.Game.Runtime
             var aim = _kickAim;
             float power = Power;
             int target = PassTarget;
-            Vector2 releaseInput = _kickReleaseInput;
             CancelKick();
             if (kick == FootballKick.Shot) Shoot(Active, aim, power);
-            else Pass(Active, aim, kick, power, target, releaseInput);
+            else Pass(Active, aim, kick, power, target);
         }
 
         private void Strike(int i, Vector2 dir, float speed, float lift, bool byHand = false)
@@ -335,6 +383,8 @@ namespace PCShopSell.Game.Runtime
             dir.Normalize();
             if (dir.sqrMagnitude == 0) dir = p.Facing;
             BallVelocity = dir * speed;
+            _ballReleasedAt = Elapsed;
+            _screenDelay = 0;
             if (!byHand) Height = 0;
             _verticalSpeed = lift;
             Owner = -1; LastTouch = i; _releaseLock = .22f;
@@ -343,7 +393,9 @@ namespace PCShopSell.Game.Runtime
             else p.Kick = .30f;
             p.Recovery = .16f;
             _keeperHold = 0;
-            _receiveInput = Vector2.zero;
+            p.FirstTouch = 0;
+            _runner = -1;
+            System.Array.Clear(_interceptTime, 0, _interceptTime.Length);
             if (RestartKind != FootballRestart.None)
             {
                 _restartLastTouch = i;
@@ -357,7 +409,7 @@ namespace PCShopSell.Game.Runtime
 
         private float LaneSpace(int i, Vector2 end)
         {
-            Vector2 start = Ball, path = end - start;
+            Vector2 start = PassOrigin(i), path = end - start;
             float gap = 4;
             int firstRival = (1 - TeamOf(i)) * TeamSize;
             for (int j = firstRival; j < firstRival + TeamSize; j++)
@@ -398,8 +450,10 @@ namespace PCShopSell.Game.Runtime
             return new Vector2(forward * Mathf.Max(.38f, aim.x * forward), aim.y).normalized;
         }
 
+        private Vector2 PassOrigin(int passer) => passer == Receiver ? _receivePoint : Ball;
+
         private bool SafePassTarget(int passer, Vector2 destination) =>
-            !IsKeeper(passer) || (destination.x - Ball.x) * AttackSign(passer) >= .75f;
+            !IsKeeper(passer) || (destination.x - PassOrigin(passer).x) * AttackSign(passer) >= .75f;
 
         private int SelectReceiver(int i, Vector2 aim, FootballKick kick, bool assisted, int current = -1)
         {
@@ -416,7 +470,7 @@ namespace PCShopSell.Game.Runtime
                 if (j == i || Players[j].Slide > 0) continue;
                 bool backPass = IsKeeper(j);
                 if (backPass && (!assisted || kickoff || kick != FootballKick.ShortPass || aim.x * side > -.65f)) continue;
-                Vector2 offset = Players[j].Position - Ball;
+                Vector2 offset = Players[j].Position - PassOrigin(i);
                 if (offset.sqrMagnitude < .65f * .65f) continue;
                 Vector2 dest = PassDestination(i, j, kick);
                 if (!SafePassTarget(i, dest)) continue;
@@ -424,7 +478,7 @@ namespace PCShopSell.Game.Runtime
                 if (backPass && dot < .80f) continue;
                 // Through balls and long passes can play into space if the runners are behind the aim.
                 if (assisted && kick != FootballKick.ShortPass && dot < minimumDot &&
-                    Vector2.Dot((dest - Ball).normalized, aim) < minimumDot) continue;
+                    Vector2.Dot((dest - PassOrigin(i)).normalized, aim) < minimumDot) continue;
                 float space = lofted ? LandingSpace(i, dest) : LaneSpace(i, dest);
                 float value = assisted || kickoff
                     ? dot * 6 + space * .42f - Mathf.Abs(offset.magnitude - preferredDistance) * .16f
@@ -436,8 +490,7 @@ namespace PCShopSell.Game.Runtime
             return best;
         }
 
-        private void Pass(int i, Vector2 aim, FootballKick kick, float power = .5f, int target = -2,
-            Vector2 releaseInput = default)
+        private void Pass(int i, Vector2 aim, FootballKick kick, float power = .5f, int target = -2)
         {
             bool kickoff = RestartKind == FootballRestart.Kickoff;
             bool byHand = KeeperHolding || RestartKind == FootballRestart.GoalClearance;
@@ -464,21 +517,28 @@ namespace PCShopSell.Game.Runtime
             }
             else
             {
-                float arrival = Mathf.Lerp(kick == FootballKick.ThroughBall ? 3.8f : 3.3f, kickoff ? 6.1f : 8.6f, firmness);
+                float arrival = Mathf.Lerp(kick == FootballKick.ThroughBall ? 8.8f : 7.8f, kickoff ? 10f : 12.5f, firmness);
                 float speed = Mathf.Sqrt(arrival * arrival + 2 * GroundDrag * path.magnitude);
                 Strike(i, path, speed, byHand ? -.65f : 0, byHand);
             }
             Receiver = target;
             _incomingPass = kick;
-            _passDestination = Ball + path;
-            _receiveInput = releaseInput;
+            // Short passes invite a short check towards the ball. Runs and lobs meet it in stride.
+            _receivePoint = Ball + path;
+            if (kick == FootballKick.ShortPass && target >= 0)
+            {
+                float runningAway = Mathf.InverseLerp(.4f, 3, Vector2.Dot(Players[target].Velocity, path.normalized));
+                _receivePoint -= path.normalized * (Mathf.Min(1.9f, path.magnitude * .16f) * (1 - runningAway));
+            }
+            if (target >= 0 && !IsKeeper(i) && !IsKeeper(target) && !kickoff && !HoldsDefensiveLine(i))
+                StartSupportRun(i, target);
             if (target >= 0 && TeamOf(target) == 0) Active = target;
             else if (TeamOf(i) == 0 && IsKeeper(i)) Active = Nearest(0, Ball + path);
         }
 
         private Vector2 PassPath(int passer, Vector2 aim, FootballKick kick, int target)
         {
-            if (target >= 0) return PassDestination(passer, target, kick) - Ball;
+            if (target >= 0) return PassDestination(passer, target, kick) - PassOrigin(passer);
             float distance = kick == FootballKick.ShortPass ? 8 : kick == FootballKick.ThroughBall ? 14 : 23;
             return SafePassAim(passer, aim) * distance;
         }
@@ -487,9 +547,9 @@ namespace PCShopSell.Game.Runtime
         {
             var mate = Players[target];
             if (kick == FootballKick.ShortPass)
-                return Inside(mate.Position + mate.Velocity * .12f);
+                return Inside(mate.Position + mate.Velocity * .26f);
 
-            Vector2 offset = mate.Position - Ball;
+            Vector2 offset = mate.Position - PassOrigin(passer);
             float distance = offset.magnitude;
             Vector2 space;
             if (kick == FootballKick.LongPass)
@@ -502,7 +562,7 @@ namespace PCShopSell.Game.Runtime
             {
                 int forward = AttackSign(passer);
                 Vector2 run = new Vector2(forward * Mathf.Max(1.5f, mate.Velocity.x * forward), mate.Velocity.y).normalized;
-                float lead = Mathf.Clamp(distance * .23f, .8f, 4.3f) * RunningScale(mate);
+                float lead = Mathf.Clamp(distance * .30f, .8f, 5.4f) * RunningScale(mate);
                 space = mate.Position + run * lead;
             }
             space.x = Mathf.Clamp(space.x, -PitchHalfLength + 1, PitchHalfLength - 1);
@@ -515,7 +575,6 @@ namespace PCShopSell.Game.Runtime
             float angle = aim.sqrMagnitude > .01f ? aim.normalized.y : Players[player].Facing.y * .5f;
             float edge = PitchGoalHalfWidth - .26f;
             float targetY = angle * edge;
-            if (!IsDuel && TeamOf(player) == 1) targetY -= Mathf.Sign(Players[0].Position.y + .02f) * .62f;
             return new Vector2(AttackSign(player) * PitchHalfLength, Mathf.Clamp(targetY, -edge, edge));
         }
 
@@ -532,6 +591,7 @@ namespace PCShopSell.Game.Runtime
                 target.y += Mathf.Sin((Contacts + 1) * 5.37f + i) * spread;
             }
             Strike(i, target - Ball, speed, lift);
+            if (!IsDuel) _screenDelay = KeeperScreenDelay(i);
             Shots[TeamOf(i)]++; _shotFlying = true;
         }
 
@@ -546,16 +606,41 @@ namespace PCShopSell.Game.Runtime
             if (slide) { p.Slide = .44f; p.SlidingContact = false; }
             else if (delta.magnitude < 1.04f * (IsDuel ? 1 : AbilityScale(p.Ability.Defense, .006f))
                 && Vector2.Dot(dir,delta.normalized) > .48f && Height < .5f)
-                Dislodge(i,dir,4.2f);
+            {
+                // A well-timed standing challenge pokes the ball within the tackler's next step.
+                // Stretching for it still produces a loose ball that either side can win.
+                if (IsDuel || Owner < 0)
+                {
+                    Dislodge(i, dir, 4.2f);
+                    return;
+                }
+                Vector2 exposed = Ball - Players[Owner].Position;
+                if (Vector2.Dot(exposed, dir) > .30f) return; // The carrier is shielding the ball.
+                bool close = delta.sqrMagnitude < 1 && Vector2.Dot(dir, delta.normalized) > .82f;
+                Vector2 across = new Vector2(-dir.y, dir.x);
+                across *= Mathf.Sign(Vector2.Dot(across, exposed));
+                if (close)
+                {
+                    p.Recovery *= .32f;
+                    Players[Owner].Recovery = Mathf.Max(Players[Owner].Recovery, .38f);
+                }
+                Dislodge(i, (dir * .35f + across).normalized, close ? 1.55f : 4.2f);
+            }
         }
 
         private void Dislodge(int i, Vector2 dir, float speed)
         {
             Contacts++;
-            if (Owner >= 0) Players[Owner].Recovery = Mathf.Max(Players[Owner].Recovery,.24f);
+            if (Owner >= 0)
+            {
+                Players[Owner].FirstTouch = 0;
+                Players[Owner].Recovery = Mathf.Max(Players[Owner].Recovery, .24f);
+            }
             Owner = Receiver = -1; LastTouch = i;
+            _runner = -1;
             _restartLastTouch = -1;
             BallVelocity = dir*speed; _verticalSpeed = .55f; _releaseLock = .16f; _shotFlying = false;
+            _ballReleasedAt = Elapsed;
             CancelKick();
             Notice(TeamOf(i) == 0 ? (IsDuel ? "你抢断了球" : "青队断球") : (IsDuel ? "对手抢断" : "橙队断球"), .7f);
         }
@@ -574,6 +659,7 @@ namespace PCShopSell.Game.Runtime
 
         internal void Tick(float dt, Vector2 input, bool sprint, bool support)
         {
+            if (!CanRushKeeper) _keeperRushHeld = false;
             if (Paused || Finished) return;
             EventTime = Mathf.Max(0,EventTime-dt);
             if (RestartDelay > 0)
@@ -614,15 +700,22 @@ namespace PCShopSell.Game.Runtime
             _previousBall = Ball;
             _releaseLock = Mathf.Max(0,_releaseLock-dt);
             _carryTime += dt;
-            // The direction held to aim belongs to the passer until the first touch.
-            // Releasing it and pressing again, or changing direction, steers the receiver immediately.
-            if (Active != Receiver || input.sqrMagnitude < .01f || Vector2.Dot(input.normalized, _receiveInput.normalized) < .96f)
-                _receiveInput = Vector2.zero;
-            bool deliberateMove = input.sqrMagnitude > .01f && _receiveInput == Vector2.zero;
+            _manualSwitchTime = Mathf.Max(0, _manualSwitchTime - dt);
+            if (_runner >= 0 && (_runTime -= dt) <= 0) _runner = -1;
+            bool deliberateMove = input.sqrMagnitude > .01f;
+            // Once the pass is behind the intended touch, the live loose-ball race takes over.
+            if (Receiver >= 0 && (BallVelocity.sqrMagnitude < .01f ||
+                Vector2.Dot(Ball - _receivePoint, BallVelocity.normalized) > 1.2f))
+            {
+                if (Active == Receiver) CancelKick();
+                Receiver = -1;
+            }
+            _touchIntent = Receiving && !ChargingKick && _queuedKick == FootballKick.None
+                ? Vector2.ClampMagnitude(input, 1) : Vector2.zero;
             bool looseBall = Owner < 0;
             bool callTeammate = support && !Attacking && !IsDuel && !KeeperHolding && !ChargingKick;
             if (looseBall && !IsDuel)
-                PlanLooseBall(deliberateMove && !ChargingKick ? input : Vector2.zero, callTeammate);
+                PlanLooseBall(deliberateMove && !ChargingKick && !Receiving ? input : Vector2.zero, callTeammate);
             else
             {
                 _chaser[0] = Nearest(0, Ball, callTeammate ? Active : -1);
@@ -632,7 +725,9 @@ namespace PCShopSell.Game.Runtime
             {
                 var p = Players[i];
                 p.Kick = Mathf.Max(0,p.Kick-dt); p.Dive = Mathf.Max(0,p.Dive-dt);
+                if (p.Stretch > 0 && p.Dive == 0) p.Stretch = Mathf.Max(0, p.Stretch - dt * 5);
                 p.Throw = Mathf.Max(0,p.Throw-dt);
+                p.FirstTouch = Mathf.Max(0, p.FirstTouch - dt);
                 p.Decision -= dt; p.Recovery = Mathf.Max(0,p.Recovery-dt);
                 bool clearingKeeper = KeeperHolding && TeamOf(i) != TeamOf(Owner);
                 if (clearingKeeper) p.Slide = 0;
@@ -648,27 +743,29 @@ namespace PCShopSell.Game.Runtime
                 bool manual = i == Active;
                 bool sprinting = manual && sprint;
                 bool pursuing = !IsDuel && looseBall && Owner < 0 && _chaser[TeamOf(i)] == i;
-                bool assist = pursuing && (!manual || !deliberateMove || ChargingKick);
-                bool receiving = assist && i == Receiver;
-                bool trackingLob = receiving && _incomingPass == FootballKick.LongPass && (Height > .48f || _verticalSpeed > 0);
-                bool runOntoPass = (trackingLob || receiving && _incomingPass == FootballKick.ThroughBall) &&
-                    Vector2.Dot(_passDestination - Ball, BallVelocity) > 0;
-                bool closeTouch = CanStepToBall(i, out Vector2 touchPoint) && !runOntoPass && (manual || pursuing || IsDuel) &&
+                bool receiving = pursuing && i == Receiver;
+                bool assist = pursuing && (receiving || !manual || !deliberateMove || ChargingKick);
+                Vector2 touchPoint = default;
+                bool closeTouch = !receiving && (manual || pursuing || IsDuel) && CanStepToBall(i, out touchPoint) &&
                     (!manual || IsDuel || !deliberateMove ||
                      Vector2.Dot(input, (touchPoint - p.Position).normalized) > .45f);
-                bool guarding = IsKeeper(i) && i != Owner && (!manual || !deliberateMove);
-                bool quickSave = guarding && MovingAtKeeper(i);
+                bool rushing = i == 0 && KeeperRushing && p.Recovery <= 0;
+                bool guarding = IsKeeper(i) && !receiving && i != Owner && (!manual || !deliberateMove || rushing);
+                bool quickSave = false;
                 Vector2 dir;
                 if (clearingKeeper) dir = SteeringTo(p, KeeperClearancePosition(Owner, p.Position, Ball));
                 else if (closeTouch) dir = SteeringTo(p, touchPoint);
-                else if (assist) dir = SteeringTo(p, runOntoPass ? _passDestination : _interceptPoint[i]);
-                else if (guarding) dir = SteeringTo(p, KeeperPosition(i));
+                else if (receiving) dir = ApproachPass(i, manual ? _touchIntent : Vector2.zero, sprinting);
+                else if (assist) dir = SteeringTo(p, _interceptPoint[i]);
+                else if (rushing) dir = KeeperRushDirection(p);
+                else if (guarding) dir = KeeperDirection(i, out quickSave);
                 else if (manual) dir = Vector2.ClampMagnitude(input, 1);
                 else dir = AiDirection(i);
                 float speed = IsDuel ? (manual ? (sprint ? 7.6f : 5.1f) : 4.75f) :
                     manual ? (sprinting ? SprintSpeed : RunSpeed) : AiRunSpeed;
-                if (assist || callTeammate && i == _chaser[0]) speed = ChaseSpeed;
-                if (guarding) speed = quickSave ? 6.2f : 4.9f;
+                if (assist || callTeammate && i == _chaser[0]) speed = receiving && sprinting ? SprintSpeed : ChaseSpeed;
+                if (!manual && i == _runner && !assist) speed = ChaseSpeed;
+                if (guarding) speed = rushing ? SprintSpeed : quickSave ? 5.3f : 4.9f;
                 if (closeTouch) speed = Mathf.Min(speed, IsDuel ? 4.5f : 5.05f);
                 if (i == Owner && sprinting && Vector2.Dot(dir, p.Facing) < .48f) speed = IsDuel ? 4.9f : RunSpeed;
                 bool jockey = manual && IsDuel && support && !Attacking && !sprint;
@@ -687,15 +784,32 @@ namespace PCShopSell.Game.Runtime
                 float acceleration = IsDuel ? (dir.sqrMagnitude > .03f ? 24 : 33)
                     : (Vector2.Dot(dir, p.Velocity) < 0 || dir.sqrMagnitude < .03f ? 23 : sprinting && !assist ? 21 : 16)
                       * AbilityScale(p.Ability.Control);
-                if (closeTouch || quickSave) acceleration = 45;
+                if (closeTouch) acceleration = 45;
+                else if (quickSave || rushing) acceleration = 30;
+                else if (receiving) acceleration = 29;
+                else if (manual && !IsDuel)
+                {
+                    bool braking = Vector2.Dot(dir, p.Velocity) <= 0 || dir.sqrMagnitude < .03f;
+                    acceleration = (p.FirstTouch > 0 ? 39 : braking ? 34 : 26)
+                        * AbilityScale(p.Ability.Control);
+                }
                 p.Velocity = Vector2.MoveTowards(p.Velocity, dir * speed, dt * acceleration);
                 p.Position = Inside(p.Position + p.Velocity*dt);
                 bool faceBall = jockey || IsKeeper(i) && i != Owner || closeTouch ||
-                    assist && !runOntoPass && (Ball - p.Position).sqrMagnitude < 2.4f * 2.4f ||
-                    trackingLob && (_passDestination - p.Position).sqrMagnitude < 1;
+                    assist && (Ball - p.Position).sqrMagnitude < 2.4f * 2.4f;
                 Vector2 face = faceBall ? (Ball - p.Position).normalized : dir;
+                if (guarding && (p.Stretch > 0 || p.Dive > 0)) face = p.Facing;
+                if (receiving && manual && (_touchIntent.sqrMagnitude > .01f || ChargingKick || _queuedKick != FootballKick.None)
+                    && (Ball - p.Position).sqrMagnitude < 3.2f * 3.2f)
+                    face = _touchIntent.sqrMagnitude > .01f ? _touchIntent : _kickAim;
+                else if (receiving && _incomingPass == FootballKick.ThroughBall && dir.sqrMagnitude > .1f)
+                    face = dir;
                 if (face.sqrMagnitude>.015f && p.Kick <= 0)
-                    p.Facing = TurnTowards(p.Facing, face, dt * (sprint && manual ? 410 : IsDuel || quickSave ? 660 : 510));
+                {
+                    float turn = sprinting ? 410 : IsDuel || quickSave ? 660 : 510;
+                    if (manual && !IsDuel) turn = p.FirstTouch > 0 || receiving ? 940 : sprinting ? 600 : 780;
+                    p.Facing = TurnTowards(p.Facing, face, dt * turn);
+                }
             }
             Separate();
             if (Owner >= 0)
@@ -706,8 +820,11 @@ namespace PCShopSell.Game.Runtime
                     UpdateKeeperHold(Owner, dt);
                     return;
                 }
-                Dribble(p, dt, Owner == Active && sprint && p.Velocity.magnitude > (IsDuel ? 5.6f : RunSpeed + .55f));
-                Boundaries();
+                bool sprintTouch = Owner == Active && sprint && p.Velocity.magnitude > (IsDuel ? 5.6f : RunSpeed + .55f);
+                // On a sharp cut, take a short touch before pushing the ball ahead again.
+                if (!IsDuel && sprintTouch && Vector2.Dot(p.Velocity.normalized, input) < .76f) sprintTouch = false;
+                Dribble(p, dt, sprintTouch);
+                if (!TrySmotherDribble()) Boundaries();
                 if (!Stopped) TryQueuedKick();
             }
             else AdvanceBall(dt);
@@ -742,21 +859,23 @@ namespace PCShopSell.Game.Runtime
         {
             Height = 0;
             float pace = player.Velocity.magnitude;
+            bool trapping = player.FirstTouch > 0;
             Vector2 forward = pace > .6f ? player.Velocity / pace : player.Facing;
             Vector2 side = new(-forward.y, forward.x);
             // Steer the offset and the ball separately so a pivot rolls the ball around the feet.
             float preferredSide = Vector2.Dot(_dribbleSide, side) < 0 ? -.21f : .21f;
-            Vector2 preferred = forward * (sprinting ? .96f : .47f) + side * preferredSide;
-            _dribbleSide = Vector2.MoveTowards(_dribbleSide, preferred, dt * (sprinting ? 3.8f : 6.6f));
+            Vector2 preferred = forward * (sprinting && !trapping ? .96f : .47f) + side * preferredSide;
+            _dribbleSide = Vector2.MoveTowards(_dribbleSide, preferred, dt * (trapping ? 12 : sprinting ? 3.8f : 6.6f));
             Vector2 offset = Ball - player.Position;
-            Vector2 wanted = player.Velocity + (_dribbleSide - offset) * (sprinting ? 12 : 16);
-            BallVelocity = Vector2.MoveTowards(BallVelocity, Vector2.ClampMagnitude(wanted, sprinting ? 10.6f : 8.8f),
-                dt * (sprinting ? 42 : 72) * (IsDuel ? 1 : AbilityScale(player.Ability.Control, .009f)));
+            Vector2 wanted = player.Velocity + (_dribbleSide - offset) * (trapping ? 26 : sprinting ? 12 : 16);
+            BallVelocity = Vector2.MoveTowards(BallVelocity, Vector2.ClampMagnitude(wanted, trapping ? 13 : sprinting ? 10.6f : 8.8f),
+                dt * (trapping ? 108 : sprinting ? 42 : 72) * (IsDuel ? 1 : AbilityScale(player.Ability.Control, .009f)));
             Ball += BallVelocity * dt;
             if ((Ball - player.Position).sqrMagnitude > 1.82f * 1.82f)
             {
                 Owner = -1;
                 _releaseLock = .12f;
+                _ballReleasedAt = Elapsed;
                 CancelKick();
             }
         }
@@ -777,7 +896,7 @@ namespace PCShopSell.Game.Runtime
             at = Ball;
             if (Owner >= 0 || IsKeeper(player) || CannotCollect(player) || Height > .55f) return false;
             var p = Players[player];
-            float reach = Receiver == player ? 1.65f : IsDuel ? 1.25f : 1.35f * AbilityScale(p.Ability.Control);
+            float reach = IsDuel ? 1.25f : 1.35f * AbilityScale(p.Ability.Control);
             if ((Ball - p.Position).sqrMagnitude > reach * reach) return false;
             Vector2 incoming = Inside(PredictBall(.12f));
             // A touch on a playable loose ball takes priority over the next walking step.
@@ -828,10 +947,36 @@ namespace PCShopSell.Game.Runtime
                     bestTime = time;
                     best = i;
                 }
-                bool receiving = Receiver >= 0 && TeamOf(Receiver) == team &&
-                    (Receiver != Active || manualInput.sqrMagnitude < .01f);
+                bool receiving = Receiver >= 0 && TeamOf(Receiver) == team;
                 _chaser[team] = receiving ? Receiver : best;
             }
+        }
+
+        // Aim the body through a playable point, not at the current ball. The last steps open
+        // towards the requested exit; the actual ball still has to reach a foot to be controlled.
+        private Vector2 ApproachPass(int i, Vector2 exit, bool sprint)
+        {
+            var p = Players[i];
+            float speed = BallVelocity.magnitude;
+            Vector2 line = BallVelocity.normalized;
+            float remaining = Vector2.Dot(_receivePoint - Ball, line);
+            if (remaining < -.25f) return SteeringTo(p, _interceptPoint[i]);
+            float drag = _incomingPass == FootballKick.LongPass ? AirDrag : GroundDrag;
+            float arrivalSpeed = Mathf.Sqrt(Mathf.Max(0, speed * speed - 2 * drag * remaining));
+            float eta = 2 * remaining / Mathf.Max(.1f, speed + arrivalSpeed);
+            Vector2 delta = _receivePoint - p.Position;
+            // Slow enough to meet the pass on the move, even when the target is only a few metres away.
+            float pace = (sprint ? SprintSpeed : ChaseSpeed) * RunningScale(p);
+            float approach = Mathf.Max(.12f, eta - .06f);
+            float along = Vector2.Dot(exit, line);
+            // Pushing into a grounded pass checks to it early. Sideways input opens the body
+            // within a step of the line instead of letting the runner leave the passing lane.
+            if (_incomingPass != FootballKick.LongPass && along < 0)
+                delta += line * (along * Mathf.Min(2.4f, Mathf.Max(0, remaining) * .45f));
+            Vector2 across = exit - line * along;
+            Vector2 stride = (delta + across * .13f) / approach;
+            float open = 1 - Mathf.InverseLerp(.07f, .28f, eta);
+            return Vector2.ClampMagnitude((stride + exit * (open * (sprint ? 3.5f : 2.6f))) / pace, 1);
         }
 
         private float EstimateIntercept(int player, int count, out Vector2 target)
@@ -862,6 +1007,69 @@ namespace PCShopSell.Game.Runtime
             return earliest;
         }
 
+        private FootballFormation FormationOf(int i) => TeamOf(i) == 0 ? _homeFormation : FootballFormation.Diamond;
+
+        private bool HoldsDefensiveLine(int i) =>
+            i % TeamSize == 1 || i % TeamSize == 3 && FormationOf(i) != FootballFormation.Diamond;
+
+        private void StartSupportRun(int passer, int receiver)
+        {
+            int side = AttackSign(passer);
+            Vector2 from = Players[passer].Position;
+            float lane = from.y - _receivePoint.y;
+            if (Mathf.Abs(lane) < 1) lane = Mathf.Abs(from.y) > 3 ? -from.y : Shape(passer).Y * side + .1f;
+            // Keep a return lane beside the receiver, including after a backwards wall pass.
+            float depth = Mathf.Min(PitchHalfLength - 2.5f,
+                Mathf.Clamp(Players[receiver].Position.x * side + 2, from.x * side + 6, from.x * side + 9));
+            _runTarget = new Vector2(depth * side,
+                Mathf.Clamp(from.y + Mathf.Sign(lane) * (Mathf.Abs(lane) < 4 ? 4 : 1.2f),
+                    -PitchHalfWidth + 2, PitchHalfWidth - 2));
+            _runner = passer;
+            _runTime = 2.05f;
+        }
+
+        private Vector2 SupportPosition(int i)
+        {
+            if (_runner == i) return _runTarget;
+            int side = AttackSign(i), role = i % TeamSize;
+            var shape = Shape(i);
+            Vector2 pivot = Receiver >= 0 ? _receivePoint : Ball;
+            bool anchor = HoldsDefensiveLine(i);
+            bool striker = role == 2 || role == 4 && FormationOf(i) == FootballFormation.Box;
+            // Keep at least one outlet behind the ball. The far winger narrows as play moves upfield.
+            float x = pivot.x * side;
+            float depth = anchor ? x * .82f - 8 : striker ? x + 8 : x + 3.4f;
+            float width = anchor ? .78f : Mathf.Lerp(.85f, .50f, Mathf.InverseLerp(9, 25, x));
+            float lane = shape.Y * side * width + pivot.y * .18f;
+            if (!anchor)
+            {
+                float space = Mathf.Max(0, 4.5f - Mathf.Abs(lane - pivot.y));
+                // A central forward keeps their side of the ball when it rolls across the centre.
+                float sideLane = Mathf.Abs(shape.Y) > 1 ? Mathf.Sign(shape.Y) * side :
+                    Mathf.Sign(Players[i].Position.y - pivot.y);
+                lane += sideLane * space;
+            }
+            Vector2 preferred = new Vector2(side * Mathf.Clamp(depth, -PitchHalfLength + 5, PitchHalfLength - 3),
+                Mathf.Clamp(lane, -PitchHalfWidth + 2, PitchHalfWidth - 2));
+            // Shift out of a marker's shadow without abandoning the formation.
+            Vector2 shift = Vector2.zero;
+            Vector2 route = preferred - pivot;
+            int first = (1 - TeamOf(i)) * TeamSize;
+            for (int j = first; j < first + TeamSize; j++)
+            {
+                Vector2 rival = Players[j].Position - pivot;
+                float t = Vector2.Dot(rival, route) / Mathf.Max(.1f, route.sqrMagnitude);
+                if (t < .15f || t > 1.15f) continue;
+                Vector2 clearance = route * Mathf.Min(t, 1) - rival;
+                if (clearance.sqrMagnitude > 2.5f * 2.5f) continue;
+                Vector2 normal = new Vector2(-route.y, route.x).normalized;
+                float offset = Vector2.Dot(clearance, normal);
+                if (Mathf.Abs(offset) < .25f) offset = Vector2.Dot(Players[i].Position - preferred, normal);
+                shift += normal * (Mathf.Sign(offset) * (2.5f - clearance.magnitude));
+            }
+            return Inside(preferred + Vector2.ClampMagnitude(shift, 2.8f));
+        }
+
         private Vector2 AiDirection(int i)
         {
             var p = Players[i]; int side = AttackSign(i), team = TeamOf(i), role = i % TeamSize;
@@ -884,13 +1092,17 @@ namespace PCShopSell.Game.Runtime
                         (defender.Position.x - p.Position.x) * side > -.35f;
                     return (goal - p.Position + Vector2.up * (underPressure ? lane * 2.5f : 0)).normalized;
                 }
-                if (inReach && p.Decision <= 0 && _carryTime > .85f)
+                int marker = _chaser[1 - team];
+                bool pressed = marker >= 0 && (p.Position - Players[marker].Position).sqrMagnitude < 3.2f * 3.2f;
+                bool shootingRange = role != 0 && (goal - p.Position).sqrMagnitude < 12 * 12;
+                float settle = shootingRange ? .33f : pressed ? .40f : .85f;
+                if (inReach && p.Decision <= 0 && _carryTime > settle)
                 {
-                    p.Decision = .50f;
-                    if (role != 0 && Vector2.Distance(goal,p.Position) < 12)
+                    if (shootingRange)
                         Shoot(i, new Vector2(side, -Mathf.Sign(Players[(1-team)*5].Position.y+.01f)*.7f), .55f);
-                    else if (role == 0 || _chaser[1 - team] >= 0 && Vector2.Distance(p.Position, Players[_chaser[1 - team]].Position) < 2.5f || _carryTime > 3.25f)
+                    else if (role == 0 || pressed || _carryTime > 3.25f)
                         Pass(i, new Vector2(side, 0), role != 0 && _carryTime > 1 ? FootballKick.ThroughBall : FootballKick.ShortPass);
+                    if (Owner != i) p.Decision = .50f;
                 }
                 return role == 0 ? Vector2.zero : (goal-p.Position).normalized;
             }
@@ -916,8 +1128,8 @@ namespace PCShopSell.Game.Runtime
             {
                 bool attack = TeamOf(Owner >= 0 ? Owner : LastTouch) == team;
                 var position = Shape(i);
-                target = Inside(new Vector2(Ball.x * (attack ? .75f : .5f) + side * (position.X + (attack ? 9 : 4)),
-                    position.Y * side * (attack ? 1.08f : .78f) + Ball.y * (attack ? .12f : .24f)));
+                target = attack && (Owner >= 0 || Receiver >= 0) ? SupportPosition(i) :
+                    Inside(new Vector2(Ball.x * .5f + side * (position.X + 4), position.Y * side * .78f + Ball.y * .24f));
             }
             return Vector2.ClampMagnitude((target-p.Position)*2,1);
         }
@@ -939,28 +1151,76 @@ namespace PCShopSell.Game.Runtime
         private bool CannotCollect(int i) =>
             Players[i].Recovery > 0 || i == _restartLastTouch || i == LastTouch && _releaseLock > 0;
 
-        private bool MovingAtKeeper(int keeper) =>
-            Owner < 0 && TeamOf(LastTouch) != TeamOf(keeper) && BallVelocity.x * AttackSign(keeper) < -1 &&
-            PitchHalfLength + Ball.x * AttackSign(keeper) < 22;
-
-        private Vector2 KeeperPosition(int keeper)
+        // Check the line of sight at the strike. A screened keeper reads the ball later
+        // even when the shot takes a clear path around the player in front.
+        private float KeeperScreenDelay(int shooter)
         {
-            int side = AttackSign(keeper);
-            var p = Players[keeper];
-            float depth = PitchHalfLength + Ball.x * side;
-            float stepOut = Mathf.Lerp(2.65f, .72f, Mathf.Clamp01(depth / 18));
-            float x = -side * (PitchHalfLength - stepOut);
-            float y = Ball.y * Mathf.Clamp01(4.5f / Mathf.Max(2, depth));
-            if (MovingAtKeeper(keeper))
+            Vector2 sight = Players[(1 - TeamOf(shooter)) * TeamSize].Position - Ball;
+            float lengthSq = Mathf.Max(.01f, sight.sqrMagnitude);
+            float clearance = .65f;
+            for (int j = 0; j < Players.Length; j++)
             {
-                float arrival = (x - Ball.x) / BallVelocity.x;
-                if (arrival >= -.18f && arrival < .9f)
+                if (j == shooter || IsKeeper(j) || Players[j].Slide > 0) continue;
+                Vector2 offset = Players[j].Position - Ball;
+                float t = Vector2.Dot(offset, sight) / lengthSq;
+                if (t <= 0 || t >= 1) continue;
+                clearance = Mathf.Min(clearance, (offset - sight * t).magnitude);
+            }
+            return .10f * (1 - Mathf.InverseLerp(.22f, .65f, clearance));
+        }
+
+        private Vector2 KeeperRushDirection(Player keeper)
+        {
+            // Close the angle against a dribbler or meet a pass in flight. Leave braking
+            // room at the edge of the box, where the normal handling rules still apply.
+            float distance = Vector2.Distance(keeper.Position, Ball);
+            float closingSpeed = SprintSpeed + (Owner < 0 ? BallVelocity.magnitude : Players[Owner].Velocity.magnitude);
+            float lead = Mathf.Max(0, distance - .65f) / closingSpeed;
+            Vector2 target = Owner < 0 ? PredictBall(Mathf.Min(.4f, lead))
+                : Ball + Players[Owner].Velocity * Mathf.Min(.18f, lead);
+            Vector2 goal = Vector2.left * (AttackSign(0) * PitchHalfLength);
+            float range = PitchHalfLength * .25f - .75f;
+            return SteeringTo(keeper, Inside(goal + Vector2.ClampMagnitude(target - goal, range)));
+        }
+
+        private Vector2 KeeperDirection(int keeper, out bool quickSave)
+        {
+            var p = Players[keeper];
+            int side = AttackSign(keeper);
+            float depth = PitchHalfLength + Ball.x * side;
+            quickSave = false;
+            if (p.Recovery > 0) return Vector2.zero;
+
+            // Freeze the keeper's depth at the strike. Reading the flight and extending an arm
+            // both take time; the ball can still hit the body before the keeper reacts.
+            if (Owner < 0 && TeamOf(LastTouch) != TeamOf(keeper) &&
+                BallVelocity.x * side < -1 && depth < 22)
+            {
+                float arrival = (p.Position.x - Ball.x) / BallVelocity.x;
+                float goalY = Ball.y - side * depth * BallVelocity.y / BallVelocity.x;
+                if (arrival >= -.04f && arrival < .95f && Mathf.Abs(goalY) < PitchGoalHalfWidth + .45f)
                 {
-                    // Line up with where the ball crosses the keeper's line, including close-range shots.
-                    float goalArrival = -side * depth / BallVelocity.x;
-                    float goalY = Ball.y + BallVelocity.y * goalArrival;
-                    if (Mathf.Abs(goalY) <= PitchGoalHalfWidth + .85f)
-                        y = Ball.y + BallVelocity.y * Mathf.Max(0, arrival);
+                    float reaction = Mathf.Clamp(.165f - (p.Ability.Keeping - 60) * .0013f, .12f, .22f);
+                    float ready = Elapsed - _ballReleasedAt - reaction - (_shotFlying ? _screenDelay : 0);
+                    if (ready <= 0)
+                    {
+                        p.Stretch = 0;
+                        return Vector2.zero;
+                    }
+                    quickSave = true;
+                    float time = Mathf.Max(0, arrival);
+                    float cross = Ball.y + BallVelocity.y * time;
+                    float height = Mathf.Max(0, Height + _verticalSpeed * time - .5f * BallGravity * time * time);
+                    if (time < .24f && height < 2.05f)
+                    {
+                        p.Stretch = Mathf.Clamp01(Mathf.Min(ready, .24f - time) / .14f);
+                        float reachY = Mathf.Clamp(cross - p.Position.y, -1.20f, 1.20f);
+                        p.SavePoint = p.Position + new Vector2(side * .35f, reachY);
+                        p.SaveHeight = height;
+                    }
+                    // Move laterally, keeping the feet set for a drive down the middle.
+                    float lateral = cross - p.Position.y;
+                    return Vector2.up * Mathf.Clamp(lateral / Mathf.Max(.30f, time * 3.6f), -1, 1);
                 }
             }
             if (Owner < 0 && Height < .75f && BallVelocity.sqrMagnitude < 25 && InPenaltyArea(keeper, Ball))
@@ -970,9 +1230,36 @@ namespace PCShopSell.Game.Runtime
                 var rival = Players[Nearest(1 - TeamOf(keeper), target)];
                 if (InPenaltyArea(keeper, target) && distance < 4.2f &&
                     distance + .65f < Vector2.Distance(rival.Position, target))
-                    return target;
+                    return SteeringTo(p, target);
             }
-            return new(x, Mathf.Clamp(y, -PitchGoalHalfWidth - .35f, PitchGoalHalfWidth + .35f));
+
+            // Cover the near post without following a winger outside the goal. Step out for a
+            // central one-on-one, but stay closer to the line when the attack reaches the byline.
+            float stepOut = Mathf.Lerp(2.55f, .78f, Mathf.InverseLerp(2, 18, depth));
+            stepOut *= Mathf.Lerp(1, .37f, Mathf.InverseLerp(.45f, 1.5f, Mathf.Abs(Ball.y) / Mathf.Max(1, depth)));
+            stepOut = Mathf.Clamp(stepOut, .42f, Mathf.Max(.42f, depth * .62f));
+            float y = Ball.y * Mathf.Clamp01((stepOut + .85f) / Mathf.Max(1, depth));
+            float post = PitchGoalHalfWidth - .24f + Mathf.Min(.40f, .22f * Mathf.Max(0, Mathf.Abs(Ball.y) - depth * .6f));
+            var position = new Vector2(-side * (PitchHalfLength - stepOut), Mathf.Clamp(y, -post, post));
+            return SteeringTo(p, position);
+        }
+
+        private bool TrySmotherDribble()
+        {
+            if (IsDuel || Owner < 0 || IsKeeper(Owner)) return false;
+            int keeper = (1 - TeamOf(Owner)) * TeamSize;
+            var p = Players[keeper];
+            if (p.Recovery > 0 || p.Slide > 0 || !InPenaltyArea(keeper, p.Position) || !InPenaltyArea(keeper, Ball))
+                return false;
+            Vector2 toBall = Ball - p.Position;
+            Vector2 toCarrier = Players[Owner].Position - p.Position;
+            if (toBall.x * AttackSign(keeper) < 0 || Vector2.Dot(toBall, toCarrier) <= toBall.sqrMagnitude)
+                return false;
+            bool heavyTouch = (Players[Owner].Position - Ball).sqrMagnitude > .75f * .75f;
+            float reach = (heavyTouch ? .80f : .41f) * AbilityScale(p.Ability.Keeping);
+            if (toBall.sqrMagnitude > reach * reach) return false;
+            TakeWithHands(keeper);
+            return true;
         }
 
         private bool TryKeeperContact(int keeper, Vector2 from, float previousHeight, out Vector2 at, out float height)
@@ -990,13 +1277,42 @@ namespace PCShopSell.Game.Runtime
             at = Vector2.Lerp(from, Ball, fraction);
             height = Mathf.Lerp(previousHeight, Height, fraction);
             if (!InPenaltyArea(keeper, at)) return false;
-            bool diving = MovingAtKeeper(keeper) && (_shotFlying || BallVelocity.sqrMagnitude > 81);
             Vector2 offset = at - p.Position;
             float front = offset.x * AttackSign(keeper);
-            float scale = AbilityScale(p.Ability.Keeping, .007f);
-            float reach = front >= 0 ? (diving ? 1.2f : .90f) : .32f;
-            var distance = new Vector2(front / reach, offset.y / (diving ? 1.37f : .83f));
-            return distance.sqrMagnitude <= scale * scale && height <= (diving ? 1.70f : 1.24f) * scale;
+            if (front < -.12f) return false;
+            // On a rebound the keeper cannot dive twice, but the ball cannot go through their torso.
+            if (p.Recovery > 0) return offset.sqrMagnitude <= .33f * .33f && height <= 1.10f;
+            // Only a deliberate reach on the correct side expands the body block.
+            bool rolling = BallVelocity.sqrMagnitude < 36 && height < .55f;
+            float extension = (p.SavePoint.y - p.Position.y) * offset.y >= 0 ? p.Stretch : 0;
+            float scale = AbilityScale(p.Ability.Keeping, .003f);
+            float reach = rolling ? .82f : .47f + .19f * extension;
+            float width = rolling ? .67f : .51f + .62f * extension * scale;
+            float top = 1.34f + .39f * extension * scale;
+            if (height > top) return false;
+            width *= 1 - .27f * Mathf.InverseLerp(1.1f, top, height);
+            return front * front / (reach * reach) + offset.y * offset.y / (width * width) <= 1;
+        }
+
+        private void TakeWithHands(int keeper)
+        {
+            var p = Players[keeper];
+            p.Dive = SaveAnimationTime;
+            p.Stretch = 0;
+            p.SavePoint = Ball;
+            p.SaveHeight = Height;
+            p.Velocity = Vector2.zero;
+            float lateral = Mathf.Abs(Ball.y - p.Position.y);
+            float catchSpeed = 18.5f + (p.Ability.Keeping - 60) * .06f;
+            bool stretching = lateral > .57f || Height > 1.18f;
+            if (p.Recovery > 0 || BallVelocity.magnitude > (stretching ? catchSpeed * .61f : catchSpeed))
+            {
+                Parry(keeper);
+                return;
+            }
+            Notice("门将用手接球");
+            Receive(keeper, true);
+            TryQueuedKick();
         }
 
         private void Parry(int keeper)
@@ -1004,15 +1320,25 @@ namespace PCShopSell.Game.Runtime
             int side = AttackSign(keeper);
             var p = Players[keeper];
             float across = Ball.y - p.Position.y;
-            if (Mathf.Abs(across) < .1f) across = BallVelocity.y;
-            Vector2 direction = new(.43f * side, Mathf.Sign(across + .001f));
+            if (Mathf.Abs(across) < .35f)
+            {
+                // With both hands behind a central shot, steer away from a waiting attacker.
+                float upper = LandingSpace(keeper, Ball + new Vector2(1.5f * side, 3));
+                float lower = LandingSpace(keeper, Ball + new Vector2(1.5f * side, -3));
+                if (Mathf.Abs(upper - lower) > .8f) across = upper - lower;
+                else if (Mathf.Abs(across) < .1f) across = BallVelocity.y;
+            }
+            Vector2 direction = new(.43f * side, Mathf.Sign(across + side * .001f));
             BallVelocity = direction.normalized * Mathf.Clamp(BallVelocity.magnitude * .46f, 4.5f, 11);
             _verticalSpeed = Mathf.Max(.7f, _verticalSpeed * .48f + 1);
             _shotFlying = false;
+            _ballReleasedAt = Elapsed;
             LastTouch = keeper;
             Receiver = _restartLastTouch = -1;
+            _runner = -1;
+            CancelKick();
             _releaseLock = .32f;
-            p.Recovery = .38f;
+            p.Recovery = SaveAnimationTime;
             Contacts++;
             Notice("门将挡出");
         }
@@ -1036,10 +1362,14 @@ namespace PCShopSell.Game.Runtime
             for (int i = 0; i < Players.Length; i++)
             {
                 var p = Players[i];
-                if (CannotCollect(i)) continue;
+                bool bodyBlock = IsKeeper(i) && p.Dive > 0 && TeamOf(i) != TeamOf(LastTouch);
+                if (CannotCollect(i) && !bodyBlock) continue;
                 Vector2 contact = Ball;
                 float contactHeight = Height;
                 bool canUseHands = IsKeeper(i) && TryKeeperContact(i, from, previousHeight, out contact, out contactHeight);
+                // No second chance to trap a missed shot with the outfield foot-control radius.
+                if (!canUseHands && IsKeeper(i) && TeamOf(i) != TeamOf(LastTouch) && (bodyBlock || InPenaltyArea(i, p.Position)))
+                    continue;
                 float reach = i == Receiver ? .92f : i == Active ? .67f : .59f;
                 float distance = Vector2.Distance(canUseHands ? contact : Ball, p.Position);
                 if (!canUseHands && (outside || Height > .48f || distance > reach)) continue;
@@ -1058,25 +1388,19 @@ namespace PCShopSell.Game.Runtime
             }
             if (keeperContact)
             {
-                var keeper = Players[best];
                 Ball = savePoint;
                 Height = saveHeight;
-                if (_shotFlying) Saves[TeamOf(best)]++;
-                keeper.Dive = SaveAnimationTime;
-                keeper.SavePoint = Ball;
-                keeper.SaveHeight = Height;
-                keeper.Facing = (Ball - keeper.Position).sqrMagnitude > .01f
-                    ? (Ball - keeper.Position).normalized : Vector2.right * AttackSign(best);
-                keeper.Velocity = Vector2.zero;
-                float speed = BallVelocity.magnitude;
-                if (speed >= 19 || _shotFlying && (nearest > .68f || Height > 1.06f))
+                if (_shotFlying && BallVelocity.x * AttackSign(best) < -.01f)
                 {
-                    Parry(best);
-                    return;
+                    float time = (-AttackSign(best) * PitchHalfLength - Ball.x) / BallVelocity.x;
+                    float goalY = Ball.y + BallVelocity.y * time;
+                    float goalHeight = Height + _verticalSpeed * time - .5f * BallGravity * time * time;
+                    if (Mathf.Abs(goalY) < PitchGoalHalfWidth && goalHeight + .16f < 1.95f) Saves[TeamOf(best)]++;
                 }
-                Notice("门将用手接球");
+                TakeWithHands(best);
+                return;
             }
-            Receive(best, keeperContact);
+            Receive(best);
             TryQueuedKick();
         }
 
@@ -1099,6 +1423,10 @@ namespace PCShopSell.Game.Runtime
                     BallVelocity.x = -side*Mathf.Max(2,Mathf.Abs(BallVelocity.x)*.64f);
                     if (bar) _verticalSpeed = -Mathf.Max(1,Mathf.Abs(_verticalSpeed));
                     Owner = Receiver = -1;
+                    _ballReleasedAt = Elapsed;
+                    _screenDelay = 0;
+                    _runner = -1;
+                    CancelKick();
                     Notice("击中门框");
                     return;
                 }

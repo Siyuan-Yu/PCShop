@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青湾居民 · 概念图与 Unity 造型</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1e9df;color:#392c28;font:16px/1.6 "Microsoft Yahei",sans-serif;margin:auto;padding:24px clamp(12px,3vw,50px) 46px;max-width:1080px}
+header,nav,.opts{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c6b6a5;padding-bottom:14px}
+h1{font:700 clamp(23px,3.5vw,38px) SimSun,serif;margin:0}
+a{color:#89422d;text-underline-offset:4px}
+nav{padding:20px 0}
+menu{margin:0;display:flex;gap:4px;padding:4px;border-radius:24px;background:#e3d9cb}
+button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:5px 12px;border-radius:24px}
+button[aria-pressed=true]{background:#833b24;color:white}
+label{font-size:14px;cursor:pointer}
+main{display:grid;grid-template-columns:1fr;gap:24px}
+article{background:#faf3e9;overflow:hidden;border-radius:14px}
+h2{margin:0;padding:10px 15px;font-size:17px;border-bottom:1px solid #eee0ce}
+.row{display:flex;position:relative}
+figure{margin:0;width:33.3333%}
+figure+figure{border-left:1px solid #e0d7c9}
+figcaption{font-size:14px;text-align:center;color:#725244;padding:5px}
+svg{display:block;width:100%;height:auto}
+svg image{pointer-events:none}
+.rule{display:none;stroke:#bf5328;stroke-width:1.5;stroke-dasharray:6 4;opacity:.72}
+.guides .rule{display:block}
+details{margin:12px 16px}summary{color:#833b24;cursor:pointer;font-weight:bold}article+article{margin-top:16px}main article+article{margin:0}p{max-width:920px;font-size:15px;color:#68574b}
+@media(max-width:900px){main{grid-template-columns:1fr}body{max-width:650px}}
+</style>
+<header><h1>陈志衡与温音</h1><a href="index.html">历次实拍</a></header>
+<nav><menu><button aria-pressed="true">全身</button><button aria-pressed="false">眉眼</button><button aria-pressed="false">正面</button></menu>
+<label><input id="guides" type="checkbox">显示参考线</label></nav>
+<p id="note"></p>
+<main></main>
+<p><a href="试拍-转侧.png">看更大的转头角度</a>　·　<a href="试拍-全身.png">看完整站姿</a></p>
+<h2>Unity 同机位对照</h2>
+<p>左边为现有模型，右边为样稿。展开相同站姿可单独查看五官、发束与材质变化。</p>
+<article>
+<h2>陈志衡</h2>
+<a href="试拍-陈志衡.png"><img style="width:100%;display:block" src="试拍-陈志衡.png" alt="陈志衡同机位对照"></a>
+<details><summary>看相同站姿</summary><img style="width:100%;display:block" src="同姿势-陈志衡.png" alt="陈志衡同姿势对照"></details>
+</article>
+<article>
+<h2>温音</h2>
+<a href="试拍-温音.png"><img style="width:100%;display:block" src="试拍-温音.png" alt="温音同机位对照"></a>
+<details><summary>看相同站姿</summary><img style="width:100%;display:block" src="同姿势-温音.png" alt="温音同姿势对照"></details>
+</article>
+<p>样稿在 Unity 中单独加载了陈志衡与温音的立绘，取眼睛、鼻尖与唇形绘制在脸部网格上。样稿同时调整了站姿、发型轮廓和衣物，展示静态效果，未替换游戏资源。</p>
+<script>
+const ref="../../qingwan-portraits-20261218/01-cast.png"
+const data=[
+{n:"陈志衡",body:[167,18,980,573,123,764,560,118,759],face:[220,131,73,444,450,158,381,452,156,412,460,156,337,457,159]},
+{n:"温音",body:[479,74,922,962,147,740,968,144,735],face:[478,189,61,1215,513,141,1158,516,136,1210,525,135,1130,524,136]}]
+const root=document.querySelector("main")
+function photo(name,link,x,y,w,h,vw,vh,lines){
+let clip=""
+if(link===ref){const isChen=x<250, start=isChen?0:338, end=isChen?338:624
+clip='<defs><clipPath id="crop'+start+'"><rect x="'+start+'" width="'+(end-start)+'" height="1024"/></clipPath></defs>'}
+return '<figure><figcaption>'+name+'</figcaption><a href="'+link+'"><svg viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden">'+clip+'<image '+(clip?'clip-path="url(#crop'+(x<250?0:338)+')"':"")+' width="'+vw+'" height="'+vh+'" href="'+link+'"/><path class="rule" d="'+lines.map(k=>'M'+x+' '+(y+h*k)+'h'+w).join(' ')+'"/></svg></a></figure>'}
+function toggle(mode){
+document.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",mode===i))
+root.innerHTML=data.map(c=>{
+let item=""
+for(let j=0;j<3;j++){
+const a=c.body.slice(j*3), b=c.face.slice(!j?0:(j-1)*6+(mode===2?6:3)), label=["概念图","现有模型","试拍样稿"][j],prefix=j===1?"调整-":"试拍-"
+if(mode===0)item+=photo(label,j?prefix+"全身.png":ref,a[0]-a[2]*.216,a[1]-.013*a[2],a[2]*.432,a[2]*1.026,j?1540:1536,j?940:1024,[.203,.505,.985])
+else item+=photo(label,j?prefix+(mode===2?"正面.png":"斜侧.png"):ref,b[0]-1.225*b[2],b[1]-1.30*b[2],2.45*b[2],2.70*b[2],j?1540:1536,j?940:1024,[1.30/2.70,2.30/2.70])
+}
+return '<article><h2>'+c.n+'</h2><div class="row">'+item+'</div></article>'}).join("")
+document.getElementById("note").textContent=mode?"以眼睛到下巴的距离为基准做等比对照。参考线标示眼睛与下巴。概念图和实机的转头角度有差别。点图可打开原图。":"按头顶至鞋底的距离等比对齐。参考线标示约五分之一身高、身高中点和鞋底。点图可打开原图。"
+}
+document.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>toggle(i))
+document.getElementById("guides").onchange=e=>root.classList.toggle("guides",e.target.checked)
+toggle(1)
+</script>
+</html>

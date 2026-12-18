@@ -601,8 +601,14 @@ namespace PCShopSell.Game.Runtime
             }
         }
 
+        private bool _restingHead;
         private void ApplySkeletonPose()
         {
+            if (_restingHead)
+            {
+                _head.localRotation = Quaternion.identity;
+                _restingHead = false;
+            }
             if (_hairTailL != null)
             {
                 float sway = Mathf.Sin(_phase * Mathf.PI * 2) * _blend * 5f;
@@ -789,6 +795,42 @@ namespace PCShopSell.Game.Runtime
                 _arms[1].localRotation=Quaternion.Euler(energetic?-65-gesture:-20-gesture,0,12);
                 SetElbow(0, 31 + gesture);
                 SetElbow(1, 18 - gesture * .5f);
+                return;
+            }
+            if (_character.StandingStyle != PlayerCharacterModel.Stance.Default &&
+                _blend < .95f && _carriedItem == null && _patrolLamp == null && _flyerInHand == null)
+                ApplyStandingStyle(1f - Mathf.SmoothStep(0, 1, _blend / .95f));
+        }
+
+        // 普通站姿沿用走路骨架。移动时逐渐松开双手，交互、工作和坐姿单独接管。
+        private void ApplyStandingStyle(float weight)
+        {
+            bool singer = _character.StandingStyle == PlayerCharacterModel.Stance.HandsTogether;
+            float breath = Mathf.Sin(_idleTime * 1.8f);
+            _restingHead = true;
+            _head.localRotation = Quaternion.Euler((singer ? -2f : -3f) * weight,
+                (singer ? -4 : 3) * weight, (singer ? 5.4f : -3f) * weight);
+            var pivot = Vector3.up * PlayerCharacterModel.HipHeight;
+            var waist = Torso.localPosition + Torso.localRotation * pivot;
+            Torso.localRotation *= Quaternion.Euler(.45f*breath*weight, (singer ? 3 : -5)*weight,
+                (singer ? 1.5f : -2f)*weight);
+            Torso.localPosition = waist - Torso.localRotation * pivot;
+            for (int i = 0; i < 2; i++)
+            {
+                float sign = i == 0 ? -1 : 1;
+                float lean = (singer ? -sign*1.2f : (i == 0 ? -1.4f : 5.5f)) * weight;
+                _hips[i].localRotation *= Quaternion.Euler(0, sign * (singer ? -2f : 9f) * weight, lean);
+                _feet[i].localRotation *= Quaternion.Euler(0, 0, -lean);
+                if (!singer && i == 0) continue;
+                var shoulder = _arms[i].localRotation;
+                var elbow = _elbows[i].localRotation;
+                var target = singer
+                    ? new Vector3(sign * .042f, .752f + i*.015f, .141f + i*.032f)
+                    : new Vector3(.163f, .863f, .045f);
+                var pole = singer ? new Vector3(sign, -.24f, -.6f) : new Vector3(1, -.24f, .19f);
+                AimLimb(_arms[i], _elbows[i], _hands[i], target, pole);
+                _arms[i].localRotation = Quaternion.Slerp(shoulder, _arms[i].localRotation, weight);
+                _elbows[i].localRotation = Quaternion.Slerp(elbow, _elbows[i].localRotation, weight);
             }
         }
 
