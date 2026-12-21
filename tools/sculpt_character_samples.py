@@ -143,6 +143,7 @@ def face_line(p,xy,r):
 def sculpted_cap(kind):
     """连续梳理的发帽：用闭合曲面控制发际线，不再叠一串椭球形成硬帽檐。"""
     rings,segments=32,112
+    if kind=='singer':segments=160
     phi=np.arange(segments)*2*np.pi/segments
     facing=np.clip((np.sin(phi)+.30)/.60,0,1)
     facing=facing*facing*(3-2*facing)
@@ -157,12 +158,12 @@ def sculpted_cap(kind):
             bottom=back+(fringe-back)*facing
     elif kind=='player':bottom+=.005*np.cos(phi*9+.4)*facing
     else:
-        # 以真实表面 X 求侧分，而不是用圆周角近似，防止误成正中分。
-        for _ in range(8):
-            theta=np.arccos(np.clip((bottom-cy)/ry,-.99,.99))
-            xx=rx*np.sin(theta)*np.cos(phi)
-            front=np.interp(xx,[-.13,-.085,-.015,.045,.070,.13],[1.345,1.363,1.393,1.423,1.407,1.398])
-            bottom=1.235+(front-1.235)*facing
+        # 温音。沿耳侧、额头再到另一侧画出连贯的刘海下缘，偏分处留出一点额头。
+        from scipy.interpolate import PchipInterpolator
+        fringe=PchipInterpolator(
+            [-1,-.90,-.78,-.54,-.34,-.18,-.05,.12,.26,.43,.64,.82,.94,1],
+            [1.338,1.364,1.384,1.396,1.410,1.426,1.416,1.406,1.401,1.395,1.386,1.381,1.365,1.334])
+        bottom=back+(fringe(np.cos(phi))-back)*facing
     theta_max=np.arccos(np.clip((bottom-cy)/ry,-.99,.99))
     verts=[]
     for row in range(rings):
@@ -172,6 +173,21 @@ def sculpted_cap(kind):
             cy+ry*np.cos(theta)*ripple,-.026+.121*np.sin(theta)*np.sin(phi)*ripple)))
     verts=np.asarray(verts,dtype=np.float64);faces=[]
     if kind=='player':verts[:,0]*=1-.06*np.clip((1.43-verts[:,1])/.05,0,1)
+    if kind=='singer':
+        # 让分缝、刘海和后脑共用曲面。用圆润的宽起伏分组，发根与发尾平顺过渡。
+        x,y,z=verts.T.copy()
+        front=np.clip((z+.03)/.085,0,1)
+        crown=np.clip((y-1.34)/.12,0,1)
+        part=x+.021+.15*z
+        sweep=part-.50*(1.48-y)*front*np.tanh(part/.028)
+        ridge=.002*np.cos(sweep*106)*front+.004*np.sin((y+abs(x)*.28)*82)*(1-front)
+        notch=.010*np.exp(-(part/.015)**2)
+        gain=crown*(.005+ridge-notch)
+        verts[:,0]+=gain*x/.128
+        verts[:,1]+=gain*(y-cy)/ry+.003*np.cos((x+.066)*78)*crown**3
+        verts[:,2]+=gain*(z+.026)/.121+front*(.003+.002*np.cos(sweep*99))
+        # 刘海下边缘轻轻卷回，避免薄片直切到额头。
+        verts[-segments:,2]-=.005*facing
     if kind=='baker':
         angle=np.arctan2(verts[:,0],verts[:,1]-cy)
         wave=.005*np.sin(angle*9)**2*np.clip((verts[:,1]-1.36)/.06,0,1)*np.exp(-((verts[:,2]+.026)/.080)**2)
@@ -197,29 +213,41 @@ def head_parts(kind):
     add(s,b.SKIN,'head',face,HEAD,.0027,5800)
     if kind=='singer':
         s.append((b.HAIR,'head',sculpted_cap(kind)))
-        # 贴脸侧发从太阳穴连到颌侧，遮住耳根，不能只剩两根悬空马尾。
+        # 鬓角贴向脸侧，给耳朵和眉眼留白。
         def cheek_hair(p):
-            return b.loft(b.mirror_x(p),[(1.205,.067,.003,.009,.014),(1.235,.096,.010,.025,.035),
-                (1.300,.125,.006,.023,.047),(1.352,.124,-.009,.022,.049),(1.398,.111,-.018,.020,.046)])
-        add(s,b.HAIR|NO_SHELL,'head',cheek_hair,((-.17,.17),(1.19,1.42),(-.09,.08)),.0025,2200)
+            q=b.mirror_x(p)
+            return b.loft(q,[(1.257,.118,.058,.002,.004),(1.272,.106,.065,.005,.007),
+                (1.296,.098,.067,.009,.010),(1.321,.104,.059,.014,.014),
+                (1.363,.115,.037,.020,.030),(1.398,.102,.028,.016,.019),(1.414,.091,.020,.006,.010)])
+        add(s,b.HAIR|NO_SHELL,'head',cheek_hair,((-.15,.15),(1.24,1.43),(-.03,.09)),.002,1400)
+        # 从发结向肩后收拢，再松开一弯。轮廓和凹槽在同一截面里形成，整束随原马尾骨骼摆动。
         for sign in (-1,1):
             def tail(p):
                 q=p.copy();q[...,0]*=sign
-                return b.loft(q,[(.790,.226,-.100,.008,.012),(.820,.238,-.100,.035,.029),
-                    (.880,.255,-.116,.060,.042),(.955,.224,-.137,.059,.045),
-                    (1.035,.214,-.128,.051,.046),(1.110,.225,-.116,.055,.049),
-                    (1.200,.193,-.108,.043,.050),(1.285,.183,-.080,.045,.052),
-                    (1.355,.165,-.015,.058,.045),(1.405,.148,.014,.022,.023)])
+                main=b.loft(q,[(.898,.171,-.141,.006,.009),(.910,.176,-.146,.017,.020),
+                    (.942,.191,-.151,.032,.031),(.984,.193,-.157,.039,.038),
+                    (1.086,.143,-.150,.035,.036),(1.155,.148,-.129,.034,.036),
+                    (1.266,.167,-.081,.038,.045),(1.329,.158,-.056,.040,.043),
+                    (1.367,.147,-.025,.041,.038),(1.393,.130,.006,.017,.016)])
+                curl=b.loft(q,[(.958,.203,-.149,.006,.007),(.996,.189,-.130,.015,.013),
+                    (1.056,.169,-.118,.020,.021),(1.121,.170,-.112,.021,.024),
+                    (1.207,.181,-.088,.024,.027),(1.260,.162,-.058,.025,.022),
+                    (1.343,.150,-.015,.025,.023),(1.381,.137,-.002,.014,.019)])
+                return b.mix_surface(main,curl,.014)
             family='tailL' if sign<0 else 'tailR'
-            add(s,b.HAIR,family,tail,HEAD,.0035,3400)
+            bounds=((.07,.27) if sign>0 else (-.27,-.07),(.88,1.41),(-.22,.05))
+            add(s,b.HAIR,family,tail,bounds,.003,2800)
         def bow(p):
             q=b.mirror_x(p)
-            q[...,2]+=.055+(q[...,0]-.14)*.6
-            left=b.front_patch(q,[(.143,1.416),(.178,1.448),(.205,1.407),(.176,1.407)],lambda y:np.zeros_like(y)+.074,.008,.008)
+            # 缩小发结并移到耳侧，蝴蝶结中心咬住马尾根部。
+            q[...,0]=.14+(q[...,0]-.133)/.88
+            q[...,1]=1.414+(q[...,1]-1.393)/.80
+            q[...,2]+=.010+(q[...,0]-.14)*.47
+            left=b.front_patch(q,[(.143,1.416),(.175,1.446),(.194,1.431),(.197,1.402),(.176,1.401)],lambda y:np.zeros_like(y)+.074,.009,.010)
             right=b.front_patch(q,[(.139,1.419),(.116,1.433),(.095,1.410),(.120,1.393)],lambda y:np.zeros_like(y)+.081,.008,.008)
-            tail=b.front_patch(q,[(.137,1.423),(.159,1.415),(.158,1.331),(.138,1.349)],lambda y:np.zeros_like(y)+.086,.006,.004)
+            tail=b.front_patch(q,[(.137,1.423),(.157,1.413),(.166,1.345),(.143,1.357)],lambda y:np.zeros_like(y)+.086,.005,.004)
             return b.mix_surface(b.mix_surface(left,right,.005),b.mix_surface(tail,b.ellipsoid(q,(.139,1.422,.096),(.015,.015,.012)),.004),.004)
-        add(s,BOW,'head',bow,((-.23,.23),(1.31,1.49),(-.06,.08)),.002,2200)
+        add(s,BOW,'head',bow,((-.21,.21),(1.29,1.46),(-.06,.135)),.002,2200)
     else:
         s.append((b.HAIR,'head',sculpted_cap(kind)))
     for sign in (-1,1):

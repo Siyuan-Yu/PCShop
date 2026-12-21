@@ -597,7 +597,7 @@ namespace PCShopSell.Game.Runtime
                 float lift = Mathf.Lerp(forwardLeg * .80f - 5f * _blend - 12f * _reachCrouch, -78f, seated);
                 _garmentHem.localPosition = new Vector3(0,PlayerCharacterModel.HipHeight,.025f*_blend*(1-seated));
                 _garmentHem.localRotation = Quaternion.Euler(lift, 0, 0);
-                _character.SetGarmentSeat(seated);
+                _character.SetGarmentSeat(seated,_blend);
             }
         }
 
@@ -613,8 +613,10 @@ namespace PCShopSell.Game.Runtime
             {
                 float sway = Mathf.Sin(_phase * Mathf.PI * 2) * _blend * 5f;
                 float idle = Mathf.Sin(_idleTime * 1.7f) * .8f * (1 - _blend);
-                _hairTailL.localRotation = Quaternion.Euler(-2f * _blend, 0, sway + idle);
-                _hairTailR.localRotation = Quaternion.Euler(-2f * _blend, 0, sway - idle);
+                // 步幅越大，马尾越往肩后抬，为向后摆的袖口留出空间。
+                float trail = _blend * Mathf.Lerp(4f, 19f, _runBlend);
+                _hairTailL.localRotation = Quaternion.Euler(trail, 0, sway + idle);
+                _hairTailR.localRotation = Quaternion.Euler(trail, 0, sway - idle);
             }
             bool working = CanUseWorkPose;
             const float hipHeight = PlayerCharacterModel.HipHeight;
@@ -1172,7 +1174,7 @@ namespace PCShopSell.Game.Runtime
 
             Vector3 target = _interactionTarget.HasValue
                 ? Torso.InverseTransformPoint(_interactionTarget.Value)
-                : new Vector3(.16f, greet ? 1.24f : .95f, greet ? .24f : .34f);
+                : greet ? new Vector3(.34f, 1.285f, .22f) : new Vector3(.16f, .95f, .34f);
             if (_interaction is FigureInteraction.DisinfectSpray or FigureInteraction.DisinfectWipe or FigureInteraction.Stocktake)
             {
                 ApplyMaintenancePose(target, progress, weight);
@@ -1194,7 +1196,9 @@ namespace PCShopSell.Game.Runtime
         private void ReachForInteraction(int side, Vector3 point, float amount)
         {
             Vector3 startingPoint = Torso.InverseTransformPoint(_hands[side].position);
-            Vector3 elbowOut = new Vector3(side == 0 ? -.65f : .65f, -.75f, 0);
+            Vector3 elbowOut = side == 1 && _interaction == FigureInteraction.Stocktake
+                ? new Vector3(1.5f, -.78f, 0)
+                : new Vector3(side == 0 ? -.65f : .65f, -.75f, 0);
             AimLimb(_arms[side], _elbows[side], _hands[side],
                 Vector3.Lerp(startingPoint, point, amount), elbowOut);
         }
@@ -1229,7 +1233,8 @@ namespace PCShopSell.Game.Runtime
                     _cleaningCloth.transform.rotation = transform.rotation;
                     break;
                 case FigureInteraction.Stocktake:
-                    Vector3 clipboard = new(-.18f, 1.06f, .31f);
+                    // 夹板略向执笔手靠拢，让手肘保留自然弯曲的空间。
+                    Vector3 clipboard = new(-.10f, 1.0f, .260f);
                     ReachForInteraction(0, clipboard, weight);
                     float write = WakeEase(progress, .42f, .59f);
                     Vector3 point = target + Vector3.right * Mathf.Lerp(-.1f, .16f, progress);

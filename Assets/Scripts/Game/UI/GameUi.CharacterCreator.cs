@@ -78,7 +78,7 @@ namespace PCShopSell.Game.UI
             var hero = new AvatarPreview(creatorStage: 1);
             var random = new System.Random();
             int outfitIndex = 0, active = 0;
-            bool naming = false, pickingColor = false;
+            bool naming = false, pickingColor = false, autoFrame = true;
             float distance = 1f, targetDistance = 1f, yaw = -12f;
             Coroutine cameraMove = null;
             string[] labels = { "发型", "脸型", "眉型", "眼型", "肤色" };
@@ -137,7 +137,12 @@ namespace PCShopSell.Game.UI
                     else if (cameraMove == null && distance != targetDistance)
                         cameraMove = _ctrl.StartCoroutine(MoveCamera());
                 }
-                controls.Zoom = delta => Zoom(targetDistance - delta * .09f);
+                void ManualZoom(float next)
+                {
+                    autoFrame = false;
+                    Zoom(next);
+                }
+                controls.Zoom = delta => ManualZoom(targetDistance - delta * .09f);
 
                 var title = Ui.FlatPanel(w.Content, titleText, Ui.Chrome, Ui.ChromeEdge).rectTransform;
                 title.Anchor(0,1,0,1,32,-85,-230,30);
@@ -152,7 +157,7 @@ namespace PCShopSell.Game.UI
                 var headerTitle = Ui.Label(header, naming ? "姓名与签名" : pickingColor ? "发色" : "调整外观", 21, color: Ui.ChromeInk);
                 headerTitle.rectTransform.Anchor(0, 0, 1, 1, 12, 0, 150, 0);
                 FitText(headerTitle, 16, 21);
-                var zoom = Ui.Button(header, ZoomAction(), () => Zoom(targetDistance > .5f ? AvatarPreview.CreatorFaceZoom : 1f), 16, Ui.ChromeButton);
+                var zoom = Ui.Button(header, ZoomAction(), () => ManualZoom(targetDistance > .5f ? AvatarPreview.CreatorFaceZoom : 1f), 16, Ui.ChromeButton);
                 ((RectTransform)zoom.transform).Anchor(1, .5f, 1, .5f, -142, -16, 8, -16);
                 zoomLabel = zoom.GetComponentInChildren<Text>();
                 FitText(zoomLabel, 14, 16);
@@ -237,6 +242,9 @@ namespace PCShopSell.Game.UI
                             write(index);
                             current.text = name(index);
                             Select(rowIndex);
+                            // 第一次换发型或五官时靠近。手动调整过距离后，继续沿用玩家的机位。
+                            if (rowIndex < 4 && autoFrame && targetDistance > .5f)
+                                Zoom(AvatarPreview.CreatorFaceZoom);
                             Refresh();
                         }
                         Ui.Size(Ui.Button(row,"‹",()=>Change(-1),23),43,40);
@@ -258,6 +266,7 @@ namespace PCShopSell.Game.UI
                         {
                             outfitIndex = i;
                             draft.StarterOutfit = Outfits.Starters[i].Id;
+                            autoFrame = true;
                             Zoom(1f);
                         },i=>i==0 ? "原版棕夹克" : Outfits.Starters[i].Name);
                     Select(active);

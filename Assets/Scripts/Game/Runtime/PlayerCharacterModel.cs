@@ -17,6 +17,7 @@ namespace PCShopSell.Game.Runtime
         {
             public Mesh Mesh;
             public Paint[] Paints;
+            public Texture2D Hairline;
         }
 
         private static readonly Dictionary<string, ModelMesh> Meshes = new Dictionary<string, ModelMesh>();
@@ -70,13 +71,7 @@ namespace PCShopSell.Game.Runtime
                 _bindPoses[i] = _bones[i].worldToLocalMatrix * meshToWorld;
             if (PaintedSample)
             {
-                // 立绘样角按各自肩宽定头身比。其余居民沿用街景比例。
-                _bones[2].localScale = npc.Head switch
-                {
-                    "painted_date_pixel" => new Vector3(.964f, .985f, .978f),
-                    "twintail" => new Vector3(.964f, 1.028f, 1.020f),
-                    _ => Vector3.one * 1.18f
-                };
+                _bones[2].localScale = Vector3.one * 1.18f;
                 _bones[2].localPosition += Vector3.down * .010f;
             }
 
@@ -115,16 +110,7 @@ namespace PCShopSell.Game.Runtime
                     : PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("382729"), .68f), .12f);
                 if (PaintedSample) _paint[(int)Paint.HairLight] = PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("B57A58"), .19f), .12f, 2);
                 if (PaintedSample) SetPaint(Paint.Shoe, npc.Head == "twintail" ? "805935" : "89613E", .12f, 4);
-                if (npc.Head is "painted_date_pixel" or "twintail")
-                {
-                    _paint[(int)Paint.Skin] = PlayerPaint(npc.Skin, .12f, npc.Head == "twintail" ? 18 : 16);
-                    _paint[(int)Paint.Hair] = PlayerPaint(npc.Hair, .12f, 17);
-                    _paint[(int)Paint.HairLight] = PlayerPaint(Color.Lerp(npc.Hair, ArtDirection.Hex("CF8259"), .16f), .12f, 17);
-                    SetPaint(Paint.Eye, "382526");
-                    SetPaint(Paint.Brow, npc.Head == "twintail" ? "713625" : "5B3526", .12f, 11);
-                    SetPaint(Paint.Lip, npc.Head == "twintail" ? "AB4A43" : "9A4D36");
-                    SetPaint(Paint.Ivory, "FFF1D9");
-                }
+                if (PaintedSample) _residentFeatures = ResidentFeatures(npc);
                 _top = Renderer(visual, "Clothing");
                 _legs = Renderer(visual, "Legwear and shoes");
                 Apply(_core, "NpcHead-" + npc.Head);
@@ -246,7 +232,7 @@ namespace PCShopSell.Game.Runtime
             material.SetFloat("_Smoothness", smoothness);
             material.SetFloat("_Grain", surface == 0 || PaintedSample && surface >= 5 && surface <= 10 ? .009f : .002f);
             material.SetFloat("_SurfaceKind", surface);
-            if (PaintedSample && surface is 16 or 18) material.EnableKeyword("PORTRAIT_FACE");
+            if (PaintedSample && surface is 1 or 12) material.EnableKeyword("TOWN_FACE");
             PlayerMaterials[(color, smoothness, surface, PaintedSample)] = material;
             return material;
         }
@@ -261,6 +247,8 @@ namespace PCShopSell.Game.Runtime
             return renderer;
         }
 
+        private bool _strideSkirt, _strideCoat;
+
         private void Apply(SkinnedMeshRenderer renderer, string id)
         {
             if (renderer == _core) _coreId = id;
@@ -273,6 +261,8 @@ namespace PCShopSell.Game.Runtime
                 if (_look != null && renderer.sharedMesh != null)
                     for (int i = 0; i < renderer.sharedMesh.subMeshCount; i++) renderer.SetPropertyBlock(null, i);
                 renderer.sharedMesh = geometry;
+                if (renderer == _legs) _strideSkirt = geometry.GetBlendShapeIndex("SkirtStride") == 1;
+                if (renderer == _top) _strideCoat = geometry.GetBlendShapeIndex("SkirtStride") == 1;
                 renderer.bones = _bones;
             }
             var materials = new Material[model.Paints.Length];
@@ -364,9 +354,10 @@ namespace PCShopSell.Game.Runtime
             Apply(_core, _coreId);
         }
 
-        internal void SetGarmentSeat(float blend)
+        internal void SetGarmentSeat(float blend,float stride)
         {
             SetGarmentSeat(_top,blend);SetGarmentSeat(_legs,blend);
+            SetSkirtStride(stride*(1-blend));
         }
 
         private static void SetGarmentSeat(SkinnedMeshRenderer renderer, float blend)
@@ -375,15 +366,83 @@ namespace PCShopSell.Game.Runtime
                 renderer.SetBlendShapeWeight(0, Mathf.Clamp01(blend) * 100f);
         }
 
+        // 后摆跟随后撤的膝盖与脚踝，前片仍由原来的裙摆骨抬起。
+        private static void AddSkirtStride(Mesh mesh,List<Vector3> points,List<bool> cloth)
+        {
+            var shift=new Vector3[points.Count];
+            var lift=new Vector3[points.Count];
+            for(int i=0;i<points.Count;i++)
+            {
+                if (!cloth[i])continue;
+                Vector3 p=points[i];
+                float length=Mathf.Max(0,.737f-p.y);
+                float rear=Ease(.064f,-.063f,p.z);
+                float side=Ease(.07f,.15f,Mathf.Abs(p.x));
+                shift[i]=new Vector3(.093f*side*Mathf.Sign(p.x),.16f*rear,-.63f*rear)*length;
+                float front=Ease(-.024f,.08f,p.z)*Ease(.758f,.598f,p.y);
+                lift[i]=new Vector3(.031f*side*Mathf.Sign(p.x),0,.047f)*front;
+            }
+            mesh.AddBlendShapeFrame("SkirtStride",100,shift,null,null);
+            mesh.AddBlendShapeFrame("SkirtKnee",100,lift,null,null);
+        }
+        private void SetSkirtStride(float blend)
+        {
+            if (!_strideSkirt && !_strideCoat)return;
+            float back=0,forward=0;
+            for(int hip=9;hip<=12;hip+=3)
+            {
+                var thigh=_bones[hip].localRotation;
+                var knee=thigh*_bones[hip+1].localPosition;
+                forward=Mathf.Max(forward,knee.z);
+                var foot=knee+(thigh*_bones[hip+1].localRotation)*_bones[hip+2].localPosition;
+                back=Mathf.Max(back,Mathf.Max((-knee.z-.023f)/.164f,(-foot.z-.064f)/.28f));
+            }
+            float trail=100*Mathf.Clamp01(back)*blend, lift=100*Ease(.027f,.176f,forward)*blend;
+            if (_strideSkirt) ApplyStride(_legs,trail,lift);
+            if (_strideCoat) ApplyStride(_top,trail,lift);
+        }
+
+        private static void ApplyStride(SkinnedMeshRenderer part,float trail,float lift)
+        {
+            part.SetBlendShapeWeight(1,trail);
+            part.SetBlendShapeWeight(2,lift);
+        }
+
+        private static Vector3 SeatedSkirt(Vector3 p)
+        {
+            // 坐下后裙子围住大腿，长裙越过膝盖后下垂，后摆收在坐面上。
+            float d=Mathf.Max(0,HipHeight-p.y);
+            float front=Ease(-.09f,.095f,p.z);
+            float reach=Mathf.Min(d,.347f);
+            float over=Mathf.Max(0,d-.347f);
+            float y=.755f-.19f*reach+Mathf.Lerp(-.090f,.105f,front);
+            y+=.023f*Mathf.Sin(reach*9f);
+            float z=reach+.037f*front-(.048f+.058f*Ease(.192f,.33f,d))*(1-front);
+            y-=over*(.84f+.39f*front);
+            z+=Mathf.Min(over,.059f)*Mathf.Lerp(-.46f,1.02f,front);
+            var folded=new Vector3(p.x*1.04f,y,z);
+            return Vector3.Lerp(p,folded,Ease(.788f,.616f,p.y));
+        }
+
         private static Vector3 SeatedClothPoint(Vector3 p, bool skirt, float clearance)
         {
             if (p.y >= .81f) return p;
-            float t = Mathf.Clamp01((.81f - p.y) / (skirt ? .378f : .334f));
+            if(skirt)
+            {
+                var seat=SeatedSkirt(p);
+                if (clearance>=.03f)
+                {
+                    float edge=Ease(.736f,.589f,p.y);
+                    seat.x*=1+.065f*edge;
+                    seat.y+=.024f*edge*Ease(-.04f,.06f,p.z);
+                }
+                return seat;
+            }
+            float t = Mathf.Clamp01((.81f - p.y) / .334f);
             float along = Mathf.SmoothStep(0, 1, t);
-            float front = skirt ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.07f, .10f, p.z)) : 1;
-            float y = .81f + .04f * Mathf.Sin(Mathf.PI * t) - (skirt ? .035f : .010f) * t * t * t;
+            float y = .81f + .04f * Mathf.Sin(Mathf.PI * t) - .010f * t * t * t;
             y += clearance * Mathf.SmoothStep(0,1,Mathf.Clamp01(t/.25f));
-            return Vector3.Lerp(p, new Vector3(p.x, y, p.z + (skirt ? .25f : .275f) * along), front);
+            return new Vector3(p.x, y, p.z + .275f * along);
         }
 
         private static void AddSeatedCloth(Mesh mesh, List<Vector3> positions, List<Vector3> normals,
@@ -427,10 +486,14 @@ namespace PCShopSell.Game.Runtime
         private ModelMesh GetModel(string id, bool gripping, bool bedSkirt)
         {
             string cacheKey = PaintedSample ? id + ":painted" : id;
+            int variant = _fringeVariant != 0 && id.StartsWith("NpcHead-",StringComparison.Ordinal) ? _fringeVariant : 0;
+            if (variant != 0) cacheKey += ":fringe" + variant;
             if (gripping) cacheKey += ":spatula";
             if (bedSkirt) cacheKey += ":bed";
             if (Meshes.TryGetValue(cacheKey, out var model) && model.Mesh != null) return model;
             bool creatorCore = id == "PaintedCore" || id == "PaintedCoreShort";
+            bool townHead = PaintedSample && (creatorCore || id.StartsWith("NpcHead-", StringComparison.Ordinal));
+            int profile = townHead && !creatorCore ? ResidentFace(id) : 0;
             bool creatorHair = id.StartsWith("CreatorHair", StringComparison.Ordinal);
             ArraySegment<byte> data;
             if (creatorHair)
@@ -461,6 +524,11 @@ namespace PCShopSell.Game.Runtime
             var triangles = new Dictionary<Paint, List<int>>();
             var paints = new List<Paint>();
             var bedInfluences = bedSkirt ? new (float weight, int bone)[4] : null;
+            int faceVertices = 0;
+            // 与 TownFace 的口型约定相同。只替换能识别的旧五官片，配件仍独立保留。
+            const int original = -1, closedSmile = -2, openSmile = -3, toothyGrin = -4;
+            int expression = original;
+            bool spectacles = false;
             for (int section = 0; section < count + (gripping ? 1 : 0); section++)
             {
                 bool handSection = section == count;
@@ -475,13 +543,28 @@ namespace PCShopSell.Game.Runtime
                 if (outlinedBow) paint = Paint.Brow; // 发结沿用眉色子网格，不新增材质批次。
                 if (authoredInk) paint = id.StartsWith("NpcBottom", StringComparison.Ordinal) ? Paint.Pants : Paint.Top;
                 float surfaceMark = authoredInk ? 2 : outlinedBow ? 1 : 0;
+                if (paint == Paint.Hair && id is ("NpcHead-painted_worker" or "NpcHead-painted_officer" or "NpcHead-painted_cap"))
+                    surfaceMark = 1; // 制服帽沿用发色，表面不加发丝高光。
                 int vertexCount = reader.ReadInt32();
                 int indexCount = reader.ReadInt32();
-                if (creatorCore && paint == Paint.Hair)
+                // 原始点眼、眉条由贴在皮肤上的笔触接管。帽檐和眼镜也用同类材质，仍保留。
+                bool feature = townHead && ((paintCode == (byte)Paint.Eye && vertexCount == 122)
+                    || (paintCode == (byte)Paint.Brow && vertexCount == 142));
+                if (townHead && faceVertices > 0)
+                {
+                    if (paintCode == (byte)Paint.Lip && vertexCount == 142) { expression = closedSmile; feature = true; }
+                    if (paintCode == (byte)Paint.Lip && vertexCount == 92) feature = true;
+                    if (authoredEdge && paint == Paint.Brow && vertexCount == 46) { expression = openSmile; feature = true; }
+                    if (authoredEdge && paint == Paint.Ivory && vertexCount == 38 && expression == openSmile) { expression = toothyGrin; feature = true; }
+                    if (authoredEdge && paint == Paint.Brow && vertexCount == 599) { spectacles = true; feature = true; }
+                }
+                if (feature || (creatorCore && paint == Paint.Hair))
                 {
                     reader.BaseStream.Seek((long)vertexCount * (authoredSurface ? 68 : 44) + indexCount * 2L, SeekOrigin.Current);
                     continue;
                 }
+                bool faceSkin = townHead && section == 0 && paint == Paint.Skin;
+                if (faceSkin) { surfaceMark = original; faceVertices = vertexCount; }
                 int offset = positions.Count;
                 for (int vertex = 0; vertex < vertexCount; vertex++)
                 {
@@ -499,7 +582,18 @@ namespace PCShopSell.Game.Runtime
                     if (bedCloth) weights[weights.Count - 1] = BedSkirtWeight(positions[positions.Count - 1], bedInfluences);
                     surfacePositions.Add(authoredSurface && !handSection ? ReadVector(reader) : positions[positions.Count-1]);
                     surfaceNormals.Add(authoredSurface && !handSection ? ReadVector(reader) : normals[normals.Count-1]);
+                    if (faceSkin)
+                    {
+                        var p = positions[positions.Count-1];
+                        // 在变形前的真实脸面上绘制。温音的原款头模眼线偏低。
+                        if (id == "NpcHead-twintail") p.y += .013f;
+                        surfacePositions[surfacePositions.Count-1] = p;
+                    }
+                    if (profile > 0 && weights[weights.Count-1].boneIndex0 == 2)
+                        positions[positions.Count-1] += FaceOffset(positions[positions.Count-1], profile, paint == Paint.Hair);
                 }
+                if ((creatorHair || townHead) && paint==Paint.Hair)
+                    DrapeHair(id,offset,vertexCount,positions,weights);
                 if (!triangles.TryGetValue(paint, out var indices))
                 {
                     paints.Add(paint);
@@ -552,6 +646,18 @@ namespace PCShopSell.Game.Runtime
                     }
                 }
             }
+            for (int i = 0; i < faceVertices; i++) layers[i] = new Vector2(0, expression);
+            if (spectacles)
+            {
+                if (!triangles.TryGetValue(Paint.Brow, out var rims))
+                {
+                    paints.Add(Paint.Brow);
+                    triangles.Add(Paint.Brow, rims = new List<int>());
+                }
+                AddSpectacles(positions, normals, surfacePositions, surfaceNormals, layers, weights, cloth, rims);
+            }
+            if (creatorHair || (townHead && !creatorCore))
+                AddFringe(id,variant,positions,normals,surfacePositions,surfaceNormals,layers,weights,cloth,triangles);
             var mesh = new Mesh { name = "Player B · " + id, indexFormat = positions.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(positions);
             mesh.SetNormals(normals);
@@ -571,8 +677,12 @@ namespace PCShopSell.Game.Runtime
             if (PaintedSample && !bedSkirt) AddSeatedCloth(mesh, positions, normals, weights, cloth,
                 id == "NpcBottom-singer" || id.Contains("skirt") || id.EndsWith("labcoat",StringComparison.Ordinal),
                 id.Contains("painted_") || id == "NpcBottom-starter_wide" ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
-            if (creatorCore || creatorHair) AddCreatorShapes(mesh, positions, weights, triangles, creatorHair);
+            if (!bedSkirt && (IsSkirt(id) || id.EndsWith("labcoat",StringComparison.Ordinal)) && mesh.blendShapeCount==1)
+                AddSkirtStride(mesh,positions,cloth);
+            if (creatorCore || creatorHair) AddCreatorShapes(mesh, positions, weights, creatorHair);
             model = new ModelMesh { Mesh = mesh, Paints = paints.ToArray() };
+            if ((creatorHair || townHead) && triangles.TryGetValue(Paint.Hair, out var hair))
+                model.Hairline = TraceHairline(positions, hair, id == "NpcHead-twintail" ? .013f : 0);
             Meshes[cacheKey] = model;
             return model;
         }

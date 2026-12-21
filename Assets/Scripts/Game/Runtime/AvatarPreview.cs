@@ -39,6 +39,7 @@ namespace PCShopSell.Game.Runtime
 
             _figure = Prims.Figure(_root.transform, "Figure", ArtDirection.Clay, new Color(0.95f, 0.8f, 0.65f),
                 _creatorStage ? 1.05f : 1.1f, FigureAppearance.Player);
+            _figure.GetComponent<PlayerCharacterModel>().HoldEyesOpen();
             if (!_creatorStage)
             {
                 _figure.transform.localRotation = Quaternion.Euler(0, -22f, 0);

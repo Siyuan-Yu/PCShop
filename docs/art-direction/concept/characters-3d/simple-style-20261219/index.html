@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><title>青湾人物 · 捏脸与居民</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5eee4;color:#402d24;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{max-width:1400px;margin:auto;padding:24px 3%}header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:23px;margin:0 16px 0 0}nav{margin:16px 0}
+input,button{font:inherit;padding:7px 14px;color:#603f2d;border:1px solid #d9c8b2;background:#fffaf3;border-radius:8px;cursor:pointer}
+button.sel,button:hover{background:#823f2f;color:white}input{width:205px;cursor:text}small{color:#846552;font-size:14px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(183px,1fr));gap:10px}
+figure{margin:0;text-align:center;background:#f8f2e8;border-radius:12px;overflow:hidden;border:1px solid #e4d6c3}
+img{display:block;width:100%;cursor:zoom-in}figcaption{padding:7px;background:#fffaf4;color:#714431}dialog{padding:0;border:none;border-radius:12px;background:#fcf5e9;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:#2e221cce}dialog div{display:flex}dialog img{max-width:96vw;max-height:77vh;width:auto;object-fit:contain;cursor:zoom-out}dialog div.pair img{max-width:47vw}dialog p{text-align:center}#paper{display:none}
+@media(max-width:570px){#grid{grid-template-columns:repeat(2,1fr)}button{padding:6px 9px}}
+body.proof main{display:none}body.proof #paper{display:grid;gap:1px;grid-template-columns:repeat(5,1fr);background:#e7dac7}
+#paper figure{border:0;border-radius:0}#paper figcaption{font-size:17px;line-height:40px;padding:0;background:#fffbf5}
+</style>
+<main><header><h1>青湾人物 · 捏脸与居民</h1><small>Unity 播放模式实拍　·　点击放大，查看同机位调整前后</small></header><nav id="nav"></nav><div id="grid"></div></main>
+<dialog id="zoom"><div id="detail"></div><p id="caption"></p></dialog><div id="paper"></div>
+<script>
+const people={"res_coder":"陈志衡","life_singer":"温音","racer_0":"许星澜","res_grandpa":"周国良","landlady":"李秀兰","life_ning":"顾宁","res_baker":"刘培安","res_pupil":"许乐乐","life_curator":"任帆","keeper_farm":"王桂芬","service_officer":"警务人员","life_chef":"杜建川","life_librarian":"叶书","ake":"柯承安","life_ming":"许明","res_flower":"苏晓晴","jie":"唐俊杰","keeper_agent":"陈启明","keeper_dealer":"马长顺","keeper_mall":"赵成","keeper_phone":"唐晓芸","keeper_phone2":"陈乐","keeper_tobacco":"胡广生","li":"李承业","life_bartender":"夏澄","life_clothier":"宋棉","life_clothsupplier":"许纬","life_coach":"郑禾","life_cousin":"周启成","life_creator":"陆栀","life_designer":"温岚","life_enterprise":"沈远","life_maker":"程弈","life_model_supplier":"周岑","life_qiao":"乔禾","life_teacher":"宋青","life_tenant":"袁岚","lin":"林远航","momo":"莫文宁","qian":"钱慧珍","qiao":"乔雨桐","racer_1":"沈知夏","racer_2":"陆景行","racer_3":"顾若宁","res_auntie":"张淑琴","res_bank_night":"林晓宁","res_cook":"罗志勇","res_fang":"刘芳","res_mom":"吴怡","res_pharm":"何正康","res_rider":"吴磊","res_student":"陆宇","res_tea":"江雨","res_wang":"王守义","staff_cpu":"许慧","staff_gpu":"赵志强","staff_gpu2":"郑凯","staff_mall":"周敏","staff_mall2":"刘兴旺","staff_mem":"沈静","staff_psu":"徐峰","story_liangjing":"梁敬","story_shenxiao":"沈晓","story_tangwei":"唐蔚","sun":"孙建国","wang":"王振海","zhang":"张绍文","zhou":"周维成","resident_baiming":"白明","resident_caihong":"蔡虹","resident_chenxia":"陈霞","resident_dengyue":"邓悦","resident_dongyu":"董宇","resident_duma":"杜玛","resident_fanglu":"方露","resident_fuzhi":"傅知","resident_gaobo":"高博","resident_guanghe":"关禾","resident_guwen":"顾文","resident_hanzheng":"韩征","resident_hexin":"何欣","resident_jiangning":"江宁","resident_jiyun":"季云","resident_lanxin":"蓝心","resident_leiming":"雷鸣","resident_linhe":"林荷","resident_lishan":"李善","resident_luchen":"陆晨","resident_luhai":"卢海","resident_luoya":"罗雅","resident_luqiao":"卢桥","resident_luwei":"陆薇","resident_maoning":"茅宁","resident_mengqiu":"孟秋","resident_moxin":"莫欣","resident_ningxi":"宁汐","resident_pancheng":"潘澄","resident_peiran":"裴然","resident_penglan":"彭兰","resident_qiaosong":"乔松","resident_qiufeng":"邱峰","resident_quyuan":"曲原","resident_renxin":"任昕","resident_rongke":"容可","resident_shaoan":"邵安","resident_shiyang":"石扬","resident_siyu":"司雨","resident_songan":"宋安","resident_sujun":"苏骏","resident_taoran":"陶然","resident_wanqing":"万晴","resident_wenbo":"温博","resident_wuyou":"吴悠","resident_xiaqing":"夏清","resident_xuwei":"徐薇","resident_xuweilin":"许蔚林","resident_yeli":"叶莉","resident_yinhe":"尹禾","resident_yuanan":"袁安","resident_yucheng":"俞程","resident_yujia":"余佳","resident_zengyu":"曾玉","resident_zhaoyu":"赵予","resident_zhengke":"郑可","resident_zhouran":"周然","life_leisure_staff_amusement_day":"陆晓晴","life_leisure_staff_amusement_evening":"林星河","life_leisure_staff_bar_backup":"苏昀","life_leisure_staff_bar_garden":"郭苒","life_leisure_staff_bar_neighborhood":"庄宁","life_leisure_staff_bar_park":"沈汐","life_leisure_staff_billiards":"沈卓","life_leisure_staff_cinema_community":"何映宁","life_leisure_staff_cinema_park":"陶昕然","life_leisure_staff_claw":"柯洁宁","life_leisure_staff_court_evening":"董正","life_leisure_staff_court_mid_duty":"罗谦","life_leisure_staff_court_morning":"严牧","life_leisure_staff_expo_reception":"许冉","life_leisure_staff_ferris_day":"孟春禾","life_leisure_staff_ferris_evening":"蒋晓岚","life_leisure_staff_fishing_evening":"唐明川","life_leisure_staff_fishing_night":"汪润","life_leisure_staff_fitness_duty":"毛雪","life_leisure_staff_golf_evening":"柳新禾","life_leisure_staff_ktv_evening":"乔琳","life_leisure_staff_ktv_night":"潘晓辉","life_leisure_staff_ktv_tier2_day":"莫千帆","life_leisure_staff_ktv_tier2_evening":"苏悦","life_leisure_staff_ktv_tier2_night":"姜圆","life_leisure_staff_ktv_tier3_day":"白知秋","life_leisure_staff_ktv_tier3_evening":"何畅","life_leisure_staff_ktv_tier3_night":"叶晓晨","life_leisure_staff_ktv_tier4_day":"钟雨亭","life_leisure_staff_ktv_tier4_evening":"冯初晴","life_leisure_staff_ktv_tier4_night":"宋言","life_leisure_staff_oldmarket":"许秋实","life_leisure_staff_pachinko_day":"蒋雯","life_leisure_staff_pachinko_evening":"韩顺","life_leisure_staff_pachinko_night":"程凯","life_leisure_staff_poker":"陆衡","life_leisure_staff_restaurant_evening":"方庆云","life_leisure_staff_restaurant_night":"许香宁","life_leisure_staff_restaurant_tier2_day":"谭玉珍","life_leisure_staff_restaurant_tier2_evening":"贺敏","life_leisure_staff_restaurant_tier3_day":"谢向南","life_leisure_staff_restaurant_tier3_evening":"余岚","life_leisure_staff_restaurant_tier4_day":"薛文英","life_leisure_staff_restaurant_tier4_evening":"孔遥","hospital_community_doctor_day":"许婉清","hospital_community_doctor_night":"陈嘉树","hospital_garden_doctor_day":"沈若怡","hospital_garden_doctor_night":"徐景和","hospital_outskirts_doctor_day":"罗静怡","hospital_outskirts_doctor_night":"周明川","hospital_park_doctor_day":"梁舒宁","hospital_park_doctor_night":"顾言礼","life_invitation_test":"小游","life_gardener":"方林","life_golfer":"陶川","service_repair":"维修工","CommunityRoofWorker":"屋顶维修工","CommunityLostChild":"走失儿童","tailor_garden_1":"现场裁缝甲","tailor_garden_2":"现场裁缝乙","CommunityBloodNurse":"献血工作人员","CommunityChildHelper":"寻人协助者","CommunityLanternHost":"灯会摊主","quarter_entry_neighbor":"旧居街坊","quarter_entry_visitor":"旧居访客","quarter_shop_customer":"店前顾客","quarter_stop_commuter":"候车街坊","pond_walk_0":"公园散步者甲","pond_walk_1":"公园散步者乙","recruit_01":"应聘者01","recruit_02":"应聘者02","recruit_03":"应聘者03","recruit_04":"应聘者04","recruit_05":"应聘者05","recruit_06":"应聘者06","recruit_07":"应聘者07","recruit_08":"应聘者08","recruit_09":"应聘者09","recruit_10":"应聘者10","recruit_11":"应聘者11","recruit_12":"应聘者12","recruit_13":"应聘者13","recruit_14":"应聘者14","recruit_15":"应聘者15","recruit_16":"应聘者16"}
+const [hair,face,brow,eye]=[["原款短发","寸头","短碎发","偏分短发","中分短发","短卷发","齐耳短发","齐颈波波","齐肩直发","低马尾","高丸子头","双麻花辫","爆炸头","高平顶","羊毛卷","大波浪","耳下外翘","狼尾","鲻鱼头","莫西干","刺猬头","飞机头","侧剃偏分","锅盖头","高双马尾","低双马尾","高马尾","侧马尾","双丸子","半扎丸子","单麻花辫","双泡泡辫","编发盘冠","贴头编发","半扎长发","姬发式"],["原款脸","圆脸","短圆脸","长圆脸","鹅蛋脸","长椭圆","方脸","短方脸","长方脸","心形脸","菱形脸","梨形脸"],["自然眉","平直眉","短平眉","长平眉","粗直眉","细弧眉","圆拱眉","柔挑眉","高挑眉","折角眉","下垂眉","短浓眉"],["原款点眼","圆点眼","小圆眼","宽椭圆","细椭圆","长竖眼","短竖眼","微上挑","微下垂","杏仁眼","窄弧眼","豆形眼"]]
+const byIndex=(prefix,names)=>names.map((v,i)=>[prefix+i,v])
+const pairs=["res_coder","life_singer","racer_0","res_grandpa","landlady","life_ning","res_baker","res_pupil","life_curator","keeper_farm","service_officer","life_chef","life_librarian","ake","life_ming","res_flower"]
+const group={'脸型':byIndex('Face',face),'眉形':byIndex('Brows',brow),'眼形':byIndex('Eyes',eye),'发型':byIndex('Hair',hair),'侧看发型':byIndex('Turn',hair),'捏脸镜头':byIndex('mirror',Array.from({length:6},(_,i)=>'搭配 '+(i+1))),'居民与员工':Object.entries(people),'居民侧面':pairs.map(k=>[k+'-side',people[k]]),'混搭侧面':[0,2,8,5,11,10,7,1].map(n=>['Mix'+n,face[n]])}
+const el=id=>document.getElementById(id)
+function card(id,name,compare=true,dir='after'){
+ let f=document.createElement('figure'),c=document.createElement('figcaption'),img=new Image()
+ c.textContent=name;img.alt=name;img.src=dir+'/'+id+'.jpg'
+ if(!location.search)img.loading='lazy'
+ img.onclick=()=>{
+  const items=compare?['before','after']:['after']
+  el('detail').className=compare?'pair':''
+  el('detail').replaceChildren(...items.map(folder=>{const p=new Image();p.src=folder+'/'+id+'.jpg';return p}))
+  el('caption').textContent=name+(compare?'　·　左为调整前，右为本版':'')+'　·　点击关闭'
+  el('zoom').showModal()
+ }
+ f.append(img,c);return f
+}
+el('zoom').onclick=()=>el('zoom').close()
+function show(name){
+ for(let b of el('nav').querySelectorAll('button'))b.classList.toggle('sel',b.textContent===name)
+ search.hidden=name!=='居民与员工'
+ el('grid').style.gridTemplateColumns=name==='捏脸镜头'?'repeat(auto-fit,minmax(min(100%,500px),1fr))':''
+ el('grid').replaceChildren(...group[name].filter(([id,n])=>search.hidden||(id+n).toLowerCase().includes(search.value.trim().toLowerCase())).map(([id,n])=>card(id,n,pairs.includes(id)||!(id in people||id.startsWith('mirror')||id.startsWith('Turn')))))
+}
+for(let n in group){let b=document.createElement('button');b.textContent=n;b.onclick=()=>show(n);el('nav').append(b)}
+const search=document.createElement('input')
+search.placeholder='输入姓名或角色 ID';search.oninput=()=>show('居民与员工');el('nav').append(search)
+if(location.search){
+ document.body.className='proof'
+ const add=(id,name,dir)=>el('paper').append(card(id,name,false,dir))
+ if(location.search==='?cast'){
+  for(let d of ['before','after'])for(let i of pairs.slice(0,5))add(i,(d==='before'?'原版 · ':'本版 · ')+people[i],d)
+ }else{
+  for(let [groupName,indices] of [['脸型',[0,2,5,6,9]],['眉形',[1,4,5,9,10]],['眼形',[0,2,9,10,11]],['发型',[0,2,7,15,24]]])for(let i of indices)add(...group[groupName][i])
+ }
+}else show('脸型')
+</script></html>

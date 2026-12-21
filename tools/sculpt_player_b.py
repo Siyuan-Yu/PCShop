@@ -141,6 +141,9 @@ def weights(vertices, family):
     bones = np.eye(15, dtype=np.float32)
     if family == "head":
         return np.repeat(bones[2:3], len(v), axis=0)
+    if family in ("coat_body", "winter_body"):
+        return blend(np.repeat(bones[0:1], len(v), axis=0),
+                     np.repeat(bones[1:2], len(v), axis=0), (y-.68)/.16)
     if family in ("top", "arm"):
         shoulder = bones[np.where(x < 0, 3, 6)]
         elbow = bones[np.where(x < 0, 4, 7)]
@@ -192,6 +195,15 @@ def proportion_map(v, family):
     else:
         result[:,1] = lifted
     # Narrow shoulders/waist while allowing relaxed hands to remain outside the hips.
+    if family == "winter_body":
+        # 加厚冬装下摆，为裤腰和抬膝留出余量。一起烘焙对应的法线。
+        t = np.clip((.85-result[:,1])/.136,0,1)
+        hem = t*t*(3-2*t)
+        result[:,0] *= 1+.105*hem
+        result[:,2] *= 1+.17*hem
+        result[:,1] += .040*hem
+    if family in ("coat_body", "winter_body"):
+        family = "top"
     width = .85 + .09*np.clip((.92-y)/.27,0,1) if family in ("arm","top") else .88
     if family in ("arm", "top"):
         width *= 1 - .04*np.clip((y-.85)/.22, 0, 1)
@@ -320,7 +332,7 @@ def bare_arms(p):
     return mix_surface(arm, hand, .012)
 
 
-def top_field(p, cut):
+def top_field(p, cut, part=None):
     is_short = cut == "short"
     winter = cut == "winter"
     shell = loft(p, [
@@ -341,7 +353,13 @@ def top_field(p, cut):
         (1.033 if is_short else .920, .185 if is_short else .206, .011, .064, .063),
         (1.072, .161, .002, .059, .055), (1.108, .130, -.002, .038, .035),
     ]) - (.010 if winter else 0)
-    clothing = mix_surface(shell, sleeve, .054)
+    if part == "sleeve":
+        if winter:
+            # 保留前臂厚度，袖山向肩缝收薄，给垂在锁骨前的发辫留空。
+            t = np.clip((p[..., 1]-.825)/.15, 0, 1)
+            sleeve += .010*t*t*(3-2*t)
+        return sleeve
+    clothing = shell if part == "body" else mix_surface(shell, sleeve, .054)
     if cut in ("short", "formal"):
         x, y, z = np.moveaxis(p, -1, 0)
         # A shallow V opening and a central placket read at the portrait distance.
@@ -474,12 +492,36 @@ def add(section, material, family, field, bounds, step=.0055, max_faces=3500):
     section.append((material, family, iso(field, bounds, step, max_faces)))
 
 
+def top_sections(cut):
+    top = ((-.32, .32), (.59, 1.17), (-.175, .175))
+    sections = []
+    if cut == "short":
+        add(sections, TOP, "top", lambda p: top_field(p, cut), top, .004, max_faces=10000)
+    else:
+        # 腋下保留两层独立曲面，避免挥手时手腕将短夹克的腰侧拉成长三角。
+        torso = "winter_body" if cut == "winter" else "coat_body"
+        add(sections, TOP, torso, lambda p: top_field(p, cut, "body"), top, .004, 4400)
+        add(sections, TOP, "arm", lambda p: top_field(p, cut, "sleeve"), top, .004, 5600)
+    add(sections, TRIM, "top", lambda p: blouse_trim(p, cut), top, .003, 2600)
+    if cut in ("short", "formal"):
+        add(sections, CREAM, "top", undershirt,
+            ((-.065,.065), (1.018,1.156), (.035,.116)), .0047, 480)
+    if cut == "short":
+        add(sections, CREAM, "top", lambda p: rounded_box(p, (-.093, .982, .117), (.037, .013, .011), .002),
+            ((-.122,-.063), (.969,1.000), (.103,.14)), .0034, 250)
+    if cut == "formal":
+        add(sections, TIE, "top", lambda p: front_patch(p, [
+            (-.010, 1.109), (.010, 1.109), (.015,.925), (0,.904), (-.015,.925)],
+            lambda y: .137 - .23*(y-.94), .013, .0025),
+            ((-.03,.03), (.885,1.128), (.085,.160)), .0047, 450)
+    return sections
+
+
 def main():
     out = Path(__file__).resolve().parents[1] / "Assets/Resources/Characters"
     out.mkdir(parents=True, exist_ok=True)
     head = ((-.18, .18), (1.15, 1.55), (-.175, .19))
     face_detail = ((-.135, .135), (1.22, 1.395), (.078, .177))
-    top = ((-.32, .32), (.59, 1.17), (-.175, .175))
     legs = ((-.22, .22), (.043, .74), (-.15, .15))
     core = []
     add(core, SKIN, "head", face, head, .003, 10000)
@@ -507,20 +549,7 @@ def main():
     add(core, SHOE, "shoe", shoe_trim, ((-.19,.19),(.025,.14),(-.03,.16)),.0025,1600)
     write_model(out / "PlayerB-Core.bytes", core)
     for cut in ("short", "long", "winter", "formal"):
-        sections = []
-        add(sections, TOP, "top", lambda p: top_field(p, cut), top, .004, max_faces=10000)
-        add(sections, TRIM, "top", lambda p: blouse_trim(p, cut), top, .003, 2600)
-        if cut in ("short", "formal"):
-            add(sections, CREAM, "top", undershirt,
-                ((-.065,.065), (1.018,1.156), (.035,.116)), .0047, 480)
-        if cut == "short":
-            add(sections, CREAM, "top", lambda p: rounded_box(p, (-.093, .982, .117), (.037, .013, .011), .002),
-                ((-.122,-.063), (.969,1.000), (.103,.14)), .0034, 250)
-        if cut == "formal":
-            add(sections, TIE, "top", lambda p: front_patch(p, [
-                (-.010, 1.109), (.010, 1.109), (.015,.925), (0,.904), (-.015,.925)],
-                lambda y: .137 - .23*(y-.94), .013, .0025),
-                ((-.03,.03), (.885,1.128), (.085,.160)), .0047, 450)
+        sections = top_sections(cut)
         write_model(out / f"PlayerB-{cut}.bytes", sections)
     for short in (True, False):
         sections = []

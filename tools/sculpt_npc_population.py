@@ -98,17 +98,41 @@ def panel_patch(out,mat,family,points,z_at,depth=.004,roundness=.003,faces=650,l
 
 def cap(kind):
     # 从连续曲面控制前发际、后脑及两侧；没有朝相机的一张头发卡片。
-    mesh=copy.deepcopy(s.sculpted_cap('baker' if kind in ('crop','senior','receding','officer','worker','cap') else 'singer' if kind in ('swept','bun','sidepony','ponytail','braid','shortfemale','long','waves','curly') else 'player'))
+    high = kind in ('crop','senior','receding','officer','worker','cap')
+    mesh=s.sculpted_cap('baker' if high else 'player')
     v,n,f=mesh
-    if kind in ('fringe','longfringe','bob'):
-        front=np.clip((v[:,2]+.015)/.095,0,1);low=np.clip((1.46-v[:,1])/.10,0,1)
-        v[:,1]-=.016*front*low
-    if kind in ('tousled','curlymale','curly'):
-        above=np.clip((v[:,1]-1.39)/.10,0,1);a=np.arctan2(v[:,0],v[:,2]+.025)
-        crown=np.clip(np.hypot(v[:,0],v[:,2]+.026)/.075,0,1)**2
-        v[:,1]+=.012*np.sin(a*7+.4)**2*above*crown;v[:,0]+= .006*np.sin(a*5)*above*crown
+    x,y,z=v.T.copy()
+    side=np.arctan2(x,z+.026)
+    crown=np.clip((y-1.35)/.146,0,1)
+    temple=np.clip((z+.021)/.10,0,1)
+    edge=np.clip((1.47-y)/.08,0,1)**2*temple
+    parts={'swept':-.042,'spectacles':-.034,'young':-.012,'bob':-.017,
+           'tousled':.012,'curly':.032,'curlymale':.022,'bun':.021,
+           'waves':.032,'long':.019,'braid':-.015,'ponytail':-.023,
+           'longfringe':-.007,'sidepony':.032,'shortfemale':.004}
+    part=parts.get(kind,0)
+    if not high:
+        # 根据分缝重排发际线，额发最高点偏向分缝，颊边向下，不再逐块叠帽檐。
+        spread=x-part+.12*z
+        hairline=.014*np.exp(-(spread/.038)**2)-.018*(x/.125)**2
+        if kind in ('fringe','bob','longfringe','young'):hairline-=.013
+        if kind in ('ponytail','bun','braid'):hairline+=.010
+        v[:,1]+=hairline*edge
+        v[:,0]+=np.tanh(x/.035)*.003*crown*(1-temple)
+        ripple=.003*np.sin(spread*78+17*z)
+        v[:,1]+=(.006+ripple-.009*np.exp(-(spread/.017)**2))*crown**3
+        v[:,2]+=.004*temple*crown
+    if kind in ('tousled','curlymale','curly','waves','young'):
+        wave=np.sin(6*side+31*(y-1.35))**2
+        wave*=np.clip(np.hypot(x,z+.026)/.073,0,1)**2
+        v[:,1]+=.011*wave*crown
+        v[:,0]+=.006*np.sin(side)*wave*crown
     if kind=='receding':
-        front=np.clip((v[:,2]+.04)/.11,0,1);v[:,1]+=.022*front*np.clip((1.48-v[:,1])/.06,0,1)
+        v[:,1]+=(.019+.018*np.exp(-((abs(x)-.062)/.035)**2))*temple*np.clip((1.50-y)/.065,0,1)
+    if high:
+        # 短茬、银发和帽檐下的鬓角各保留一条柔和的轮廓。
+        v[:,1]-=(.005 if kind=='crop' else .009)*np.cos(7*side)**2*crown*np.clip(np.hypot(x,z+.026)/.063,0,1)**2
+        v[:,1]+=.004*np.cos(x*62)*crown**3
     # 变形后重新计算共享顶点法线；发帽底缘保留独立顶点。
     normal=np.zeros_like(v);c=v[f];fn=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0])
     for j in range(3):np.add.at(normal,f[:,j],fn)
@@ -122,36 +146,40 @@ def head(kind):
     if style in ('bob','fringe','curly','waves','long','longfringe','shortfemale','bun','sidepony','ponytail','braid'):
         for mat,_,(v,n,_) in parts:
             v[:,0]*=.96;n[:,0]/=.96;n/=np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-9)
-    parts.append((b.EYE if style in ('worker','officer','cap') else b.HAIR,'head',cap(style)))
-    long=style in ('long','longfringe','waves')
-    bob=style in ('bob','fringe','curly','shortfemale','curlymale')
-    if long or bob:
-        y0=.94 if long else 1.176 if style in ('curly','bob','fringe') else 1.225
-        def curtain(p):
-            x,y,z=np.moveaxis(p,-1,0)
-            bulge=(.006*np.cos(y*60+x*14)) if style in ('curly','waves','curlymale') else 0
-            rx=np.interp(y,[y0,1.27,1.37,1.44],[.116 if long else .106,.134,.126,.085])+bulge
-            rz=np.interp(y,[y0,1.27,1.44],[.082,.113,.090])
-            radial=np.sqrt((x/rx)**2+((z+.035)/rz)**2)
-            shell=np.abs(radial-1)*.10-.018
-            # 前开口沿真实颊面收束，不挡住眼睛，不做独立突出的侧脸面片。
-            edge=np.interp(y,[y0,1.28,1.41],[.002,.034,.014])
-            hem=y0+.012*np.cos(x*34) if long or style=='curly' else y0+.005*np.cos(x*25)
-            return np.maximum.reduce([shell,hem-y,y-1.438,z-edge])
-        primitive(parts,b.HAIR|s.NO_SHELL,'head',curtain,((-.18,.18),(y0-.025,1.46),(-.19,.07)),2700,.0038)
+    # 齐耳至过肩发型用同一片连续曲面从发旋铺到发尾，侧面不再拼接上下两层硬边。
+    curtain_parts={'waves':.033,'long':.019,'longfringe':-.008,'bob':-.017,
+                   'shortfemale':.004,'curly':.032,'curlymale':.022,'fringe':-.008}
+    if style in curtain_parts:
+        import sculpt_romance_npcs as romance
+        romance.coiffure(parts,style,curtain_parts[style],.073)
+    else:
+        parts.append((b.EYE if style in ('worker','officer','cap') else b.HAIR,'head',cap(style)))
     if style in ('bun','sidepony','ponytail','braid'):
         if style=='bun':
-            disk(parts,b.HAIR,'head',(0,1.280,-.155),(.068,.060,.055),950)
+            disk(parts,b.HAIR,'head',(0,1.302,-.153),(.059,.052,.054),950)
         else:
             side=.125 if style=='sidepony' else 0
             ytop=1.36 if style=='ponytail' else 1.33 if style=='sidepony' else 1.26
             def tail(p):
                 if style=='sidepony':
-                    return b.loft(p,[(.93,.13,-.155,.014,.021),(.98,.14,-.170,.035,.032),(1.08,.15,-.178,.045,.041),(1.20,.14,-.154,.047,.045),(1.28,.13,-.103,.047,.043),(1.33,.10,-.055,.037,.038)])
-                wave=.012*np.sin(p[...,1]*42) if style=='braid' else .010*np.sin(p[...,1]*17)
-                q=p.copy();q[...,0]-=side+wave
-                return b.loft(q,[(.93,0,-.155,.014,.021),(.98,0,-.170,.035,.032),(1.08,0,-.178,.045,.041),(1.20,0,-.168,.044,.045),(ytop,0,-.131,.034,.039)])
-            primitive(parts,b.HAIR,'head',tail,((-.09,.22),(.91,ytop+.03),(-.24,-.07)),1600,.004)
+                    return b.loft(p,[(.967,.123,-.143,.006,.008),(1.023,.160,-.160,.033,.033),
+                        (1.135,.144,-.149,.040,.038),(1.225,.150,-.118,.036,.038),
+                        (1.288,.127,-.086,.039,.038),(1.342,.091,-.064,.023,.026)])
+                q=p.copy();t=np.clip((ytop-q[...,1])/(ytop-.977),0,1)
+                if style=='braid':
+                    # 两股绕同一条弧线下垂，外侧宽度递减，交替露出编结。
+                    turn=5*np.pi*t
+                    def strand(direction):
+                        r=q.copy()
+                        r[...,0]-=direction*.017*np.sin(turn)+.050*t
+                        r[...,2]-=direction*.014*np.cos(turn)
+                        return b.loft(r,[(.969,0,-.146,.004,.006),(1.015,0,-.149,.018,.018),
+                            (1.132,0,-.166,.026,.026),(ytop,0,-.126,.029,.032)])
+                    return b.mix_surface(strand(-1),strand(1),.006)
+                q[...,0]-=.013*np.sin(t*6)
+                return b.loft(q,[(.970,.002,-.154,.007,.010),(1.022,0,-.169,.037,.034),
+                     (1.136,0,-.183,.042,.041),(1.255,0,-.167,.037,.040),(ytop,0,-.134,.025,.029)])
+            primitive(parts,b.HAIR,'head',tail,((-.09,.22),(.932,ytop+.032),(-.25,-.022)),2250,.0035)
             disk(parts,b.BROW,'head',(.125,1.278,-.106) if style=='sidepony' else (side,ytop-.013,-.153),(.039,.014,.043),220)
     if 'glasses' in kind or style=='spectacles':
         primitive(parts,b.BROW|s.NO_SHELL,'head',s.npc.glasses,((-.15,.15),(1.29,1.38),(-.005,.16)),1200,.0023)
@@ -163,8 +191,8 @@ def head(kind):
         line(parts,b.BROW,'head',[(-.138,1.31,-.014),(-.142,1.43,-.014),(0,1.516,-.014),(.142,1.43,-.014),(.138,1.31,-.014)],.012)
         for sign in (-1,1):disk(parts,b.BROW,'head',(sign*.139,1.319,-.007),(.024,.040,.035),450)
     if style in ('officer','worker','cap'):
-        disk(parts,b.HAIR,'head',(0,1.435,-.025),(.143,.092,.133),1400)
-        disk(parts,b.HAIR,'head',(0,1.418,.086),(.117,.013,.078),650)
+        disk(parts,b.HAIR,'head',(0,1.433,-.025),(.139,.086,.129),1400)
+        disk(parts,b.HAIR,'head',(0,1.404,.086),(.113,.012,.071),650)
     return parts
 
 def common_body():
@@ -215,9 +243,9 @@ def coat_hem():
     return np.asarray(verts),np.asarray(normals),np.asarray(faces,np.int32)
 def hood(out):
     def shape(p):
-        shell=b.loft(p,[(1.02,0,-.064,.099,.075),(1.10,0,-.077,.105,.082),(1.18,0,-.075,.081,.067),(1.205,0,-.066,.039,.036)])
-        inside=b.ellipsoid(p,(0,1.179,-.060),(.060,.052,.062));return np.maximum(shell,-inside)
-    primitive(out,b.TRIM,'torso',shape,((-.13,.13),(1.,1.22),(-.18,.02)),1100,.0038)
+        shell=b.loft(p,[(1.005,0,-.064,.096,.066),(1.065,0,-.069,.103,.064),(1.121,0,-.069,.086,.056),(1.146,0,-.062,.042,.033)])
+        inside=b.ellipsoid(p,(0,1.121,-.060),(.060,.052,.062));return np.maximum(shell,-inside)
+    primitive(out,b.TRIM,'torso',shape,((-.13,.13),(.98,1.18),(-.17,.02)),1100,.0038)
     for sign in (-1,1):line(out,b.CREAM,'torso',[(sign*.055,1.103,.063),(sign*.071,1.04,.125),(sign*.063,1.0,.13)],.003)
 
 def fitted_jacket(out,jacket):
@@ -346,8 +374,11 @@ def main():
     for group,key,fn,prefix in [('heads','head',head,'NpcHead-'),('tops','cut',top,'NpcTop-'),('bottoms','bottom',bottom,'NpcBottom-')]:
         if a.kind not in ('all',group):continue
         values=sorted({p[key] for p in data if p[key].startswith('painted_')})
+        if group=='heads':
+            recruits=json.loads((OUT/'RecruitArtCatalog.json').read_text(encoding='utf-8'))['profiles']
+            values=sorted(set(values)|{p[key] for p in recruits if p[key].startswith('painted_')})
         # 所有无名顾客也仅取本批重新制作的结构。
-        if group=='heads':values=sorted(set(values)|{'painted_spectacles','painted_bob','painted_tousled','painted_swept','painted_crop','painted_senior','painted_bun'})
+        if group=='heads':values=sorted(set(values)|{'painted_spectacles','painted_bob','painted_tousled','painted_swept','painted_crop','painted_senior','painted_bun','painted_sidepony_glasses'})
         for value in values:
             name=value.removeprefix('painted_')
             if a.names and name not in a.names:continue

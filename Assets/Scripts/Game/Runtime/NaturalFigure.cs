@@ -15,15 +15,16 @@ namespace PCShopSell.Game.Runtime
         private static readonly string[] HairColors = { "3D302D", "54382F", "2E272D", "603F36", "47323A", "322F35" };
         private static readonly string[] SkinColors = { "EBAD85", "EBA77E", "D79673", "F0BA97", "CD8D6A" };
 
-        internal readonly string Head;
+        internal readonly string Head, Identity;
         internal readonly Color Skin, Hair;
         internal readonly Color? HeadAccent;
         internal readonly float Height, Width;
         internal readonly bool PrefersSkirt;
 
-        private NpcLook(string head, Color skin, Color hair, float height, float width, bool prefersSkirt, Color? headAccent=null)
+        private NpcLook(string head, Color skin, Color hair, float height, float width, bool prefersSkirt, Color? headAccent=null, string identity=null)
         {
             Head = head;
+            Identity = identity ?? head;
             Skin = skin;
             Hair = hair;
             HeadAccent = headAccent;
@@ -36,7 +37,7 @@ namespace PCShopSell.Game.Runtime
 
         internal static NpcLook Select(string id, string slot, Color baseSkin, Color clothing, NpcArtCatalog.Profile art)
         {
-            if(art!=null)return new NpcLook(art.head,ArtDirection.Hex(art.skin),ArtDirection.Hex(art.hair),art.height,art.width,art.bottom.Contains("skirt")||art.bottom=="singer",ArtDirection.Hex(art.accent));
+            if(art!=null)return new NpcLook(art.head,ArtDirection.Hex(art.skin),ArtDirection.Hex(art.hair),art.height,art.width,art.bottom.Contains("skirt")||art.bottom=="singer",ArtDirection.Hex(art.accent), art.id);
             uint hash = StableHash(id ?? slot, clothing, id == null);
             string head;
             if (id != null && PortraitHeads.TryGetValue(id, out string portraitHead))
@@ -74,7 +75,7 @@ namespace PCShopSell.Game.Runtime
                 || id == null && (hash >> 16) % 3 == 0);
             // 无名街头行人、商店顾客和临时雇员也使用同一批 PBM2 网格。
             if(head=="tied")head="bun";
-            return new NpcLook("painted_"+head, skin, ArtDirection.Hex(hair), height, width, skirt);
+            return new NpcLook("painted_"+head, skin, ArtDirection.Hex(hair), height, width, skirt, identity:id ?? slot);
         }
 
         private static uint StableHash(string key, Color clothing, bool includeColor)

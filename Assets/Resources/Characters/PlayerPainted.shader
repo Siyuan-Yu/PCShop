@@ -6,6 +6,8 @@ Shader "PCShop/PlayerPainted"
   _Smoothness ("兼容服装参数", Float) = 0
   _Grain ("细颗粒", Float) = 0.009
   _SurfaceKind ("表面种类", Float) = 0
+  _FaceStyle ("眉形、眼形、眨眼相位", Vector) = (0,0,0,0)
+  [PerRendererData] _Hairline ("刘海高度", 2D) = "white" {}
  }
  SubShader
  {
@@ -18,7 +20,7 @@ Shader "PCShop/PlayerPainted"
    #pragma target 3.0
    #pragma vertex Vert
    #pragma fragment Frag
-   #pragma multi_compile_local_fragment _ PORTRAIT_FACE
+   #pragma multi_compile_local_fragment _ PORTRAIT_FACE TOWN_FACE
    #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
    #pragma multi_compile_fragment _ _SHADOWS_SOFT
    #pragma multi_compile _ _ADDITIONAL_LIGHTS
@@ -27,6 +29,7 @@ Shader "PCShop/PlayerPainted"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
    CBUFFER_START(UnityPerMaterial)
    half4 _BaseColor;
+   float4 _FaceStyle;
    half _Smoothness, _Grain, _SurfaceKind;
    CBUFFER_END
    struct A { float4 p:POSITION; float3 n:NORMAL; float2 layer:TEXCOORD1; float3 rest:TEXCOORD2; float3 restN:TEXCOORD3; };
@@ -39,9 +42,17 @@ Shader "PCShop/PlayerPainted"
     half restLength=length(a.restN);
     if(restLength>1.9h)width=clamp(pixelWorld*.55,.0019,.012);
     // 鼻尖和眼窝的薄处收起轮廓壳，保留下颌和侧脸外缘。
-    if(_SurfaceKind==16 || _SurfaceKind==18)
-     width*=1.0-smoothstep(.071,.090,a.rest.z)*smoothstep(1.221,1.241,a.rest.y)
+    if((a.layer.y<-.5 && (_SurfaceKind==1 || _SurfaceKind==12)) || _SurfaceKind==16 || _SurfaceKind==18)
+     width*=1.0-smoothstep(.057,.079,a.rest.z)*smoothstep(1.265,1.299,a.rest.y)
                  *(1.0-smoothstep(.043,.08,abs(a.rest.x)));
+    // 额发边缘紧贴额头。收窄这里的反面壳，避免发际线下方再露出一条悬空的黑线。
+    if(_SurfaceKind==2 && a.layer.y<.5h)
+    {
+     width*=1-.93*smoothstep(.025,.063,a.rest.z)*smoothstep(1.329,1.381,a.rest.y)
+              *(1-smoothstep(1.417,1.465,a.rest.y));
+     width*=1-.55*(1-smoothstep(-.070,-.035,a.rest.z))*(1-smoothstep(1.315,1.390,a.rest.y))
+              *smoothstep(1.215,1.266,a.rest.y);
+    }
     v.w+=v.n*(a.layer.x*width);v.p=TransformWorldToHClip(v.w);
     v.layer=a.layer;
     if(restLength>1.9h)v.layer.x=a.layer.x>.5 ? 2 : -1;
@@ -51,23 +62,14 @@ Shader "PCShop/PlayerPainted"
    half SoftStroke(float distance,float radius){return exp2(-distance*distance/max(radius*radius,.000001));}
    #if defined(PORTRAIT_FACE)
    #include "PortraitFace.hlsl"
+   #elif defined(TOWN_FACE)
+   #include "TownFace.hlsl"
    #endif
    half GarmentPigment(float3 p,half3 n)
    {
     half front=smoothstep(.12h,.65h,n.z),amount=0;
     float y=p.y,x=abs(p.x);
-    if(_SurfaceKind==2 && x>.15 && y<1.40)
-    {
-     float center=lerp(.238,.255,smoothstep(.82,.88,y));
-     center=lerp(center,.224,smoothstep(.88,.955,y));
-     center=lerp(center,.214,smoothstep(.955,1.035,y));
-     center=lerp(center,.225,smoothstep(1.035,1.110,y));
-     center=lerp(center,.193,smoothstep(1.110,1.200,y));
-     center=lerp(center,.183,smoothstep(1.200,1.285,y));
-     center=lerp(center,.165,smoothstep(1.285,1.355,y));
-     amount=front*(SoftStroke(x-center-.018,.014)*.16-SoftStroke(x-center+.012,.018)*.09);
-    }
-    else if(_SurfaceKind==5)
+    if(_SurfaceKind==5)
     {
      // 翻领下方、门襟和袖内的大色块，取自衣物静止坐标，动作时不会滑动。
      half inner=SoftStroke(x-.047,.012)*smoothstep(.78,.9,y)*(1-smoothstep(1.12,1.20,y));
@@ -144,10 +146,30 @@ Shader "PCShop/PlayerPainted"
      half fade=1-smoothstep(.12,.62,max(fwidth(q.x),fwidth(q.y)));
      base*=1+fade*(ridge*.055-SoftStroke(abs(col)-.39,.07)*.070);
     }
-    if(_SurfaceKind==11 && v.layer.y>.5h)base=half3(.0343h,.0296h,.0356h);
+    if(_SurfaceKind==11 && v.layer.y>.5h)
+    {
+     float2 q=float2(abs(v.o.x)-.131,v.o.y-1.407);
+     half pinch=SoftStroke(q.y-.31*q.x,.008)*SoftStroke(q.x,.039);
+     half fold=SoftStroke(q.y+.22*q.x-.014,.004)*SoftStroke(q.x,.035);
+     base=half3(.042,.030,.046)*(1-.54*pinch+.68*fold+.31*v.restN.y);
+    }
+    if(_SurfaceKind==11 && v.layer.y<-.5h)
+    {
+     half glint=SoftStroke(abs(v.o.x)-.069+.45*(v.o.y-1.37),.004)*saturate(v.restN.z);
+     base=lerp(half3(.063,.026,.022),half3(.186,.079,.046),saturate(v.restN.y+.2));
+     base+=half3(.315,.208,.118)*glint;
+    }
     if(v.layer.y>1.5h)base=half3(.0409h,.0296h,.0232h);
     #if defined(PORTRAIT_FACE)
     base=PortraitFace(base,v.o,normalize(v.restN.xyz),_SurfaceKind==18 ? 1.0 : 0.0,_Time.y);
+    #elif defined(TOWN_FACE)
+    if(v.layer.y<-.5h)
+    {
+     if(v.o.z>.037)base=TownFace(base,v.o,_FaceStyle,_Time.y,v.layer.y);
+     half ear=smoothstep(.104,.121,abs(v.o.x))*SoftStroke(v.o.y-1.335,.021);
+     half inside=SoftStroke(v.o.z-.013,.009)*SoftStroke(v.o.y-1.337,.013);
+     base*=1-half3(.034,.234,.202)*ear*(.84+.96*inside);
+    }
     #endif
     if(_SurfaceKind==17)
     {
@@ -168,6 +190,15 @@ Shader "PCShop/PlayerPainted"
      half glow=SoftStroke(h,.019)+.53*SoftStroke(h+.023,.004);
      base*=lerp(half3(.83,.72,.79),half3(1.17,1.07,.96),plane)*lit;
      base+=half3(.084,.035,.015)*glow*detail*ridge*(.26+.53*plane+.32*sin(stroke*6.4));
+    }
+    if(_SurfaceKind==2 && v.layer.y<.5h)
+    {
+     // 所有发型共用温音的柔和反光。明暗跟随发面，保留帽檐的纯色。
+     half crown=smoothstep(-.55,.74,v.restN.y);
+     half soft=SoftStroke(v.o.y-1.43+.024*(1-v.restN.z),.027);
+     base*=lerp(half3(.83,.83,.92),half3(1.10,1.13,1.12),crown);
+     base+=half3(.052,.030,.019)*soft*saturate(v.restN.z+.18);
+     base+=half3(.018,.010,.008)*SoftStroke(v.o.y-1.218,.057)*saturate(v.restN.z);
     }
     bool skin=_SurfaceKind==1 || _SurfaceKind==12 || _SurfaceKind==16 || _SurfaceKind==18;
     half3 shadowTone=_SurfaceKind==12 ? half3(.98h,.95h,.92h) : skin ? half3(.86h,.78h,.73h) : half3(.62h,.62h,.69h);

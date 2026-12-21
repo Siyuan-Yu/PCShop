@@ -100,12 +100,15 @@ def coiffure(out, name, part, fringe):
     front = np.cos(a)
     rear = np.clip((.53-front)/.61,0,1)
     rear = rear*rear*(3-2*rear)
-    bob = {'student':1.201,'camera':1.204,'bonnet':1.177,'racer':1.223}
-    long = {'critic':.993,'ribbon':.97,'vinyl':1.091,'wolf':1.115}
-    curly = name in ('golfer','orchid','pixel','bonnet','vinyl','street','kaiju')
+    bob = {'student':1.201,'camera':1.204,'bonnet':1.177,'racer':1.223,
+           'bob':1.207,'shortfemale':1.228,'curly':1.192,'curlymale':1.235,'fringe':1.184}
+    long = {'critic':.993,'ribbon':.97,'vinyl':1.091,'wolf':1.115,'waves':1.038,'long':.979,'longfringe':1.039}
+    curly = name in ('golfer','orchid','pixel','bonnet','vinyl','street','kaiju','waves','curly','curlymale')
     tied = name in ('twist','plush','printbun','driver','badminton')
     short = name not in bob and name not in long
-    waves = 7 if curly else 5
+    # 起伏来自整片头发表面，保留偏分、卷度、长短与角色固有的偏侧造型。
+    tousled=name in ('moto','kaiju','street','streamer','ivy','pixel')
+    waves = 6 if curly else 4
     sweep = -.66 if part<0 else .64
     if name=='racer': sweep=-.85
     yaw = np.arcsin(np.clip(part/.135,-.75,.75))
@@ -113,15 +116,20 @@ def coiffure(out, name, part, fringe):
     hairline = peak-.046*abs(np.sin(angle-yaw))-.013*(1-np.cos(waves*(angle-yaw)))**.85
     hairline += (.070-fringe)*.8
     if name=='runner':
-        hairline=1.445-.026*np.sin(angle)**2+.004*np.cos(17*angle)
+        hairline=1.443-.026*np.sin(angle)**2+.002*np.cos(12*angle)
     elif name in ('racer','camera','driver'):
         hairline=1.408+.037*np.sin(angle+.26)-.012*np.cos(3*angle+.6)
     if name in ('moto','pixel','golfer','street','streamer','kaiju'):
-        hairline -= .012*np.cos(angle*7+.8)
+        hairline += .005-.008*np.cos(angle*7+.8)
+    # 给眉峰和眼镜上缘留白。耳前逐渐过渡到鬓角。
+    hairline=np.maximum(hairline,1.386-.041*np.clip((abs(angle)-.60)/.67,0,1))
+    hairline+=.004*np.sin(3*angle+yaw)
     hem = long.get(name,bob.get(name,1.251 if tied else 1.247))
     tip = hairline*(1-rear)+(hem + .012*np.cos(5*a+.4)+.009*np.sin(3*a))*rear
     if name in ('camera','racer'):
-        tip += .086*rear*np.maximum(0,np.sin(a))
+        tip += .073*rear*np.maximum(0,np.sin(a))
+    if name in ('bob','shortfemale','curly','curlymale','fringe','waves','long','longfringe'):
+        tip += rear*(.016*np.sin(a*2+.7)+.006*np.cos(7*a+.6))
     if name=='wolf':
         tip += .095*rear*abs(np.sin(a))**2
     # 每列沿外壳跟随发丝梳向；过耳后的长发再向颈、肩收拢。
@@ -136,23 +144,39 @@ def coiffure(out, name, part, fringe):
         theta=th*(t if short else u)
         if short:
             theta=np.arccos(np.clip((np.maximum(1.238,tip)-1.36)/.145,-.99,.99))*t
-        ripple=(.004+.003*curly)*np.sin(phase*waves+u*1.8)**2*np.sin(theta)**1.5
-        x=(.135+ripple)*np.sin(theta)*np.sin(phase) + part*.64*(1-u)**2
-        y=1.36+(.139 if name=='runner' else .145)*np.cos(theta)
+        wave=phase*waves+u*1.8+.31*np.sin(3*phase+u)
+        swell=(.003+.004*curly+.003*tousled)*np.sin(wave)**2
+        ripple=swell*np.sin(theta)**1.5
+        x=(.132+ripple)*np.sin(theta)*np.sin(phase)+part*.51*(1-u)**2
+        y=1.36+(.137 if name=='runner' else .144)*np.cos(theta)
         z=-.025+(.124+ripple)*np.sin(theta)*np.cos(phase)
+        dome=np.clip((y-1.346)/.144,0,1)**2
+        parting=x-part*.54+.12*z
+        y+=dome*((.003+.004*curly+.004*tousled)*np.cos(77*parting+27*z+1.5)
+                 +.004-.006*np.exp(-(parting/.014)**2))
+        if name=='runner':
+            y+=.005*dome*np.cos(131*x+z*19)**2
         if not short:
             drop=np.clip((t-split)/np.maximum(1-split,.0001),0,1)
             y-=drop*np.maximum(0,sphere_y-tip)
-            x*=1+drop*((.10 if curly else -.04)*rear+.063*np.cos(4*a+drop*2)*rear)
+            x*=1+drop*((.015 if curly else -.085)*rear+.047*np.cos(4*a+drop*2)*rear)
+            x+=.005*np.sin(4.9*drop+phase)*drop*rear
             z-=drop*rear*(.037 if name in long else .010)
             z+=drop*.009*rear*np.cos(5*a+drop)
+            if name in ('curly','curlymale','waves'):
+                curl=.009*np.sin(2.8*np.pi*drop+phase*2)*drop*rear
+                x+=curl*np.sin(phase)
+                z+=curl*np.cos(phase)
+            if name in ('bob','shortfemale','fringe','curly','curlymale'):
+                x*=1-.116*drop**2*rear
+                z+=.014*drop**2*rear
         points.append(np.stack((x,y,z),-1))
     shell=np.array(points)
     # 面朝头部的薄内壁随外缘返回，使肩部与脸侧的发梢从背面也完整。
     inner=shell[[-1,-3,-6,-10,-18,0]].copy()
     inner[:,:,0]*=.91
     inner[:,:,2]=-.025+(inner[:,:,2]+.025)*.91
-    inner[:,:,1]-=.002
+    inner[:,:,1]+=.001
     grid=np.concatenate((shell,inner))
     rr,cc=np.indices((len(grid)-1,len(a)))
     i=rr*len(a)+cc;j=rr*len(a)+(cc+1)%len(a)
@@ -163,56 +187,17 @@ def coiffure(out, name, part, fringe):
     if np.sum(np.cross(corners[:,1]-corners[:,0],corners[:,2]-corners[:,0])*(corners.mean(1)-[0,1.36,-.025]))<0:
         faces=faces[:,::-1]
     out.append((b.HAIR,'head',(v,mesh_normals(v,faces),faces)))
-    # 体积发绺顺外壳走；末端尖收，不从头顶垂下相同的一排叶片。
-    for i,phi in enumerate((-.98,-.58,-.27,.31,.64,1.03,1.61,2.03,2.62,3.22,3.79,4.29,4.72)):
-        if name=='runner':
-            break
-        branch=1 if np.sin(phi-yaw)>0 else -1
-        path=[]
-        for t in (.19,.38,.57,.77,.91,.986):
-            local=phi-.39*branch*(1-t)**1.3+.07*np.sin(t*4+i)
-            row=int(t*(len(tgrid)-1))
-            k=int((local%TAU)/TAU*len(a))%len(a)
-            pt=shell[row,k].copy()
-            radial=np.array([np.sin(local),.32,np.cos(local)])
-            pt+=radial*(.003+.002*np.sin(t*np.pi))
-            if t>.98:
-                pt[0]+=.010*branch
-                pt[1]-=.010 if (i%3!=0 or tied) else .019
-            path.append(pt)
-        # 宽窄相间，亮发束贴在暗底上，与额前的分缝相呼应。
-        guide=(np.sin(phi),.18,np.cos(phi))
-        width=.013 if i%3==0 else .021
-        tube(out,s.HAIR_LIGHT if i in (1,4,8) else b.HAIR,'head',path,
-             [.002,width,width*.86,width*.75,.012,.0008],[.001,.005,.006,.006,.004,.001],guide)
-    # 外轮廓上的发梢要离开发帽，才能从游戏的斜俯视角读出卷、翘和侧扫。
-    tousled=name in ('moto','kaiju','street','streamer','ivy')
-    if tousled or curly or name=='racer':
-        for side in (-1,1):
-            for j,(ax,ay,az) in enumerate(((.025,1.485,.027),(.077,1.466,.042),(.101,1.431,.029))):
-                if name=='racer' and side==1 and j>0:
-                    continue
-                if name in ('bonnet','vinyl') and j==0:
-                    continue
-                lift=.012 if tousled else -.006
-                reach=(.071,.060,.044)[j] if tousled or name=='racer' else (.081,.056,.045)[j]
-                offset=.008*side*np.sin(j*3+part*22)
-                pts=[(side*(ax-.016),ay-.003,az-.017),(side*(ax+.008),ay+.012,az+.017),
-                     (side*(ax+reach*.66),ay+.009+lift,az+.020),
-                     (side*(ax+reach),ay-.009+lift+offset,az+.001)]
-                tube(out,b.HAIR,'head',pts,[.006,.018,.011,.0008],[.004,.009,.007,.0008])
-        if name not in ('bonnet','vinyl'):
-            for side in (-1,1):
-                shift=.018 if name=='racer' and side==1 else 0
-                tube(out,b.HAIR,'head',[(side*.022,1.478,.064),(side*.064,1.457,.084),
-                     (side*.082,1.418+shift,.097),(side*(.070 if curly else .104),1.382+shift,.088)],
-                     [.009,.025,.016,.001],[.004,.014,.010,.001])
-    if name=='runner':
-        for phi in np.linspace(-2.8,2.8,17):
-            sx,cz=np.sin(phi),np.cos(phi)
-            tube(out,b.HAIR,'head',[(.078*sx,1.463,-.025+.074*cz),
-                 (.080*sx,1.479,-.025+.077*cz),(.087*sx-.010,1.500+.005*cz,-.025+.081*cz)],
-                 [.016,.012,.0008],[.009,.009,.0008],(sx,.15,cz))
+    # 额前弧线在 PlayerCharacterModel.Fringe 里共用，长发只在后侧加一层低起伏的发绺。
+    if not short:
+        for i,phi in enumerate((1.45,2.15,2.85,3.55,4.25,4.83)):
+            path=[]
+            for row in (11,16,21,25,29,32):
+                k=int((phi+.12*np.sin(row*.16+i)) % TAU/TAU*len(a))
+                pt=shell[row,k].copy()
+                if row==32:pt[1]-=.005+.004*(i%2)
+                path.append(pt)
+            tube(out,b.HAIR,'head',path,[.002,.026,.028,.025,.014,.003],
+                 [.001,.006,.008,.007,.004,.001],(np.sin(phi),.12,np.cos(phi)))
 
 
 def open_smile(out,wide):
@@ -298,9 +283,9 @@ def head(p, name):
             p.disk(out,b.CREAM,'head',(-.108,1.406,.052),(.019,.009,.006))
     if name in ('moto','camera','wolf','racer'):
         sign = -1 if name=='wolf' else 1
-        length = .13 if name=='wolf' else .077
+        length = .13 if name=='wolf' else .044 if name=='racer' else .077
         tube(out,b.TIE if name!='racer' else b.HAIR,'head',[(sign*.106,1.418,.026),
-            (sign*.129,1.367,.018),(sign*.133,1.325,-.008),(sign*.118,1.325-length,-.052)],
+            (sign*.129,1.367,.018),(sign*.131,1.325,-.008),(sign*.112,1.325-length,-.048)],
             [.003,.012,.014,.002],[.003,.006,.007,.002])
         if name=='racer':
             for i in range(7):
@@ -326,10 +311,15 @@ def head(p, name):
             side=1
         for strand in range(2):
             t=np.linspace(0,1,10)
-            x=side*(.104+.024*np.sin(t*np.pi)+(.017+.010*t)*np.sin(t*11+strand*1.2)-.012*strand)
+            x=side*(.108+.021*np.sin(t*np.pi)+(.012+.007*t)*np.sin(t*9+strand*1.1)-.014*strand)
             y=1.390+(tip+.024*strand-1.390)*t
             z=.022+.104*t+.010*np.cos(t*12+strand)
-            tube(out,b.HAIR,'head',np.column_stack((x,y,z)),[.014,.025,.029,.019,.001],
+            if name=='bonnet':
+                # 耳侧短卷向脸侧回勾，两束发梢错开长度，避免并排指向胸针。
+                x+=.022*t**4
+                z-=.044*t**3
+                y+=.015*t**4+.005*strand*t
+            tube(out,b.HAIR,'head',np.column_stack((x,y,z)),[.013,.022,.024,.015,.002],
                  [.012,.019,.019,.014,.001])
     if name=='bonnet':
         a=np.linspace(-1.33,1.33,13)

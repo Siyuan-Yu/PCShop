@@ -517,7 +517,14 @@ def paint_shadows(sections):
 
 
 def part(group,singer):
-    build = {'heads':head,'tops':top,'bottoms':bottom}[group]
+    # 街景统一使用原款头部，服饰继续使用新版。head() 留作立绘试作的独立入口。
+    if group == 'heads':
+        if singer:
+            return s.head_parts('singer')
+        import sculpt_npc_population as population
+        import sculpt_romance_npcs as romance
+        return romance.head(population, 'pixel')
+    build = {'tops':top,'bottoms':bottom}[group]
     return paint_shadows(build(singer))
 
 def bake(singer):
