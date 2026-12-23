@@ -26,6 +26,9 @@ namespace PCShopSell.Core.Session
                 activity.EventSettlementNote = string.IsNullOrEmpty(activity.EventSettlementNote)
                     ? score : activity.EventSettlementNote + "\n" + score;
             }
+            activity.DuelFinished = finished;
+            activity.DuelGoals = goals;
+            activity.DuelAgainst = conceded;
             return SettleManualActivity(activity, minutes, finished ? CityActivityPhase.Completed : CityActivityPhase.Interrupted,
                 finished ? "一对一足球赛结束" : "已提前结束，按实踢时间结算");
         }

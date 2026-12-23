@@ -46,6 +46,8 @@ namespace PCShopSell.Game.UI
             bool showHelp = false;
             // 确认锁属于本次打开的窗口，重建内容也不能再次执行睡眠。
             bool sleepConfirmed = false;
+            if (S.OpeningTomorrow != null && S.Clock.MinuteOfDay < 16 * 60)
+                _wakeMinute = (S.Clock.MinuteOfDay + 480) % 1440;
             OpenWindow("睡觉", 620, 410, w =>
             {
                 if (!S.CanSleepAt(S.CurrentPlace)) { w.Close(); return; }
@@ -778,8 +780,10 @@ namespace PCShopSell.Game.UI
                 if (!entries.Contains(day)) Line(card, GameText.Translate("暂无安排"), 16, Ui.Dim);
                 foreach (var e in entries[day])
                 {
+                    if (FriendScheduleRow(card, e)) continue;
                     RectTransform row = Ui.Row(card, 44);
-                    string color = e.Kind == "appointment" ? "#DDC18B" : (e.Kind == "repair" || e.Kind == "repairing") ? "#A9C9A9" : "#C8D0DA";
+                    string color = "#" + ColorUtility.ToHtmlStringRGB(e.Kind == "appointment" ? Ui.Accent
+                        : e.Kind is "repair" or "repairing" ? Ui.Good : Ui.TextColor);
                     Ui.Size(Ui.Label(row, CalendarTimeText(e), 18, TextAnchor.MiddleLeft, Ui.Dim), e.TimeTemplate != null ? 174 : 80);
                     Ui.Size(ProductText(row, $"<color={color}>{GameText.Render(e.Text, e.TextTemplate)}</color>", 17), -1, -1, 1);
                     if (e.ActivityId != null)
@@ -908,15 +912,15 @@ namespace PCShopSell.Game.UI
             }
 
             var presets = Ui.Row(w.Content, 74, 8);
-            int opening = S.HasShop && S.StreetOpening && !S.QuestCompleted("sale") && S.IsRenovating
-                ? S.PlayerShop.OpenMinute : -1;
-            int commute = opening >= 0 ? S.CityTravelMinutes(S.PlayerShopPlace) : 0;
+            var tomorrow = S.OpeningTomorrow;
+            int opening = tomorrow?.Sim.OpenMinute ?? -1;
+            int commute = tomorrow != null ? S.CityTravelMinutes(tomorrow.Place) : 0;
             // Leave time to get from the bedroom to the door, walk inside the store and unload.
             int leaveAt = opening - commute - 50;
-            bool suggest = leaveAt >= 0 && leaveAt < now && dayMinutes - now + leaveAt <= 16 * 60;
+            bool suggest = leaveAt >= 0 && leaveAt < now;
             if (suggest)
-                SleepPreset(presets, "睡到出发前", Ui.Hm(leaveAt) + " 起 · " + Ui.Hm(opening) + " 开店",
-                    () => confirmSleep(() => S.SleepUntil(leaveAt)), Ui.ButtonHot, S.IsSleepTime);
+                SleepPreset(presets, "结束今天", "明早 " + Ui.Hm(leaveAt) + " 起床",
+                    () => confirmSleep(() => S.RestBeforeOpening(leaveAt)), Ui.ButtonHot, S.IsSleepTime);
             SleepPreset(presets, GameText.Translate("睡 8 小时"), WakeLabel(8 * 60), () => confirmSleep(() => S.SleepEightHours()),
                 suggest ? Ui.ButtonBg : Ui.ButtonHot, S.IsSleepTime);
             SleepPreset(presets, GameText.Translate("小睡 2 小时"), WakeLabel(2 * 60), () => confirmSleep(() => S.Nap()),
@@ -925,7 +929,7 @@ namespace PCShopSell.Game.UI
             var rule = Ui.Panel(w.Content, "SleepSectionRule", Ui.Edge);
             rule.raycastTarget = false;
             Ui.Size(rule, -1, 1);
-            Line(w.Content, GameText.Translate("自选起床时间"), 20);
+            Line(w.Content, GameText.Translate(suggest ? "结束今天会照常结算生活开销，也可自选起床时间" : "自选起床时间"), suggest ? 16 : 20);
             _wakeMinute = QuarterHourClock(_wakeMinute);
             int duration = (_wakeMinute - now + dayMinutes) % dayMinutes;
             var picker = ClockSelector(w.Content, "起床", _wakeMinute,
@@ -1951,7 +1955,7 @@ namespace PCShopSell.Game.UI
             {
                 _homeDockSession = S;
                 _homeDockResidence = residence;
-                _homeDockCollapsed = false;
+                _homeDockCollapsed = S.StreetOpening && !S.HasShop;
                 force = true;
             }
             bool visible = HomeDockAvailable && !_ctrl.Placing;
@@ -2372,7 +2376,7 @@ namespace PCShopSell.Game.UI
             if (_interactText.text != caption)
             {
                 _interactText.text = caption;
-                float width = Mathf.Clamp(_interactText.preferredWidth + 44, 180, 580);
+                float width = Mathf.Clamp(_interactText.preferredWidth + 54, 180, 580);
                 _interactBox.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
                 _interactBox.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(52, _interactText.preferredHeight + 28));
             }
@@ -2381,7 +2385,28 @@ namespace PCShopSell.Game.UI
             Vector2 basePos = local + canvasRt.rect.size * 0.5f;
             float bob = Mathf.Sin(_uiTime * 5f) * 6f;
             _interactArrow.anchoredPosition = basePos + new Vector2(0, bob);
-            _interactBox.anchoredPosition = basePos + new Vector2(0, 38 + bob);
+            Vector2 labelPos = basePos + new Vector2(0, 38 + bob);
+            if (_ctrl.InInterior)
+            {
+                var size = _interactBox.rect.size;
+                var area = new Rect(labelPos.x - size.x * .5f, basePos.y - 6, size.x, size.y + 50);
+                float top = area.yMax;
+                foreach (var bubble in _bubbleBounds)
+                    if (bubble.visible && area.Overlaps(bubble.rect)) top = Mathf.Max(top, bubble.rect.yMax + 8 + size.y);
+                foreach (var name in _emoteLabels)
+                {
+                    if (!name.gameObject.activeSelf) continue;
+                    var pos = name.rectTransform.anchoredPosition;
+                    if (area.Overlaps(new Rect(pos.x - name.preferredWidth * .5f, pos.y, name.preferredWidth, 28)))
+                        top = Mathf.Max(top, pos.y + 35 + size.y);
+                }
+                if (top > area.yMax)
+                {
+                    labelPos.y = top - size.y;
+                    _interactArrow.gameObject.SetActive(false);
+                }
+            }
+            _interactBox.anchoredPosition = labelPos;
         }
     }
 }

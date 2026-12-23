@@ -336,10 +336,10 @@ namespace PCShopSell.Game.UI
             using (UpdateLabelsMarker.Auto()) UpdateLabels();
             UpdatePlayerMarker();
             using (UpdateDistrictPersonMarkersMarker.Auto()) UpdateDistrictPersonMarkers();
-            using (UpdateInteractMarkerMarker.Auto()) UpdateInteractMarker();
             UpdatePlacementStatus();
             UpdateEditHud();
             UpdateQueueLabels();
+            using (UpdateInteractMarkerMarker.Auto()) UpdateInteractMarker();
             UpdateToasts();
             using (UpdateTipMarker.Auto()) UpdateTip(dt);
             if (refreshSlowHud)
@@ -952,6 +952,7 @@ namespace PCShopSell.Game.UI
                 });
             }
             int nb = 0;
+            _bubbleBounds.Clear();
             if (_emoteBuf.Count > 0)
             {
                 var canvasRt = (RectTransform)_labelCanvas.transform;
@@ -961,13 +962,39 @@ namespace PCShopSell.Game.UI
                     {
                         if (nb >= _bubbles.Count) _bubbles.Add(NewBubble());
                         var (brt, btext) = _bubbles[nb++];
+                        UpdateBubbleFriend(brt, e.Introducer);
                         btext.text = e.Text;
                         btext.fontSize = Mathf.Max(15, e.Size);
                         btext.color = e.Color;
                         Vector3 bsp = _ctrl.Cam.WorldToScreenPoint(e.Pos);
                         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, bsp, LabelCam, out Vector2 blocal);
-                        brt.anchoredPosition = blocal + canvasRt.rect.size * 0.5f;
-                        brt.gameObject.SetActive(bsp.z > 0);
+                        Vector2 anchor = blocal + canvasRt.rect.size * .5f;
+                        bool visible = bsp.z > 0;
+                        float width = btext.preferredWidth + (e.Introducer == null ? 28 : 80);
+                        if (DockOpen && _ctrl.InInterior)
+                        {
+                            // While walking in from behind the dock, show the bubble only once its tail can point to the guest.
+                            float right = canvasRt.rect.width + _dock.offsetMin.x - 8;
+                            float half = width * .5f;
+                            float shift = Mathf.Max(0, anchor.x + half - right);
+                            visible &= shift <= half - 12;
+                            anchor.x -= shift;
+                            ((RectTransform)brt.Find("Tail")).anchoredPosition = new Vector2(Mathf.Min(shift,half-12),-1);
+                        }
+                        else ((RectTransform)brt.Find("Tail")).anchoredPosition = Vector2.down;
+                        brt.anchoredPosition = anchor;
+                        float height = Mathf.Max(btext.preferredHeight, e.Introducer == null ? 0 : 45) + 18;
+                        // Keep the introduction readable as customers cross at the entrance.
+                        var bounds = new Rect(anchor.x - width * .5f - 4, anchor.y - 9, width + 8, height + 13);
+                        bool referral = !string.IsNullOrEmpty(e.Introducer);
+                        for (int j = 0; visible && j < _bubbleBounds.Count; j++)
+                        {
+                            var other = _bubbleBounds[j];
+                            if (!other.visible || !bounds.Overlaps(other.rect)) continue;
+                            if (referral && !other.referral) _bubbleBounds[j] = (other.rect, false, false);
+                            else visible = false;
+                        }
+                        _bubbleBounds.Add((bounds, referral, visible));
                         continue;
                     }
                     if (n >= _emoteLabels.Count)
@@ -996,7 +1023,7 @@ namespace PCShopSell.Game.UI
                     _emoteChatIds[n] = e.PersonId;
                     bool canTalk = !string.IsNullOrEmpty(e.PersonId);
                     label.raycastTarget = canTalk; _emoteChatButtons[n].interactable = canTalk;
-                    if (canTalk && S.Flags.Add("hint_named_people")) Toast("头顶显示姓名的人可以聊天；普通行人和顾客只显示行为状态。");
+                    if (canTalk && S.Flags.Add("hint_named_people")) Toast("点头顶的名字就能聊天。");
                     label.fontSize = Mathf.Max(15, e.Size);
                     label.color = e.Color;
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(e.Pos);
@@ -1007,7 +1034,35 @@ namespace PCShopSell.Game.UI
                 }
             }
             for (; n < _emoteLabels.Count; n++) _emoteLabels[n].gameObject.SetActive(false);
-            for (; nb < _bubbles.Count; nb++) _bubbles[nb].rt.gameObject.SetActive(false);
+            for (int i = 0; i < _bubbles.Count; i++)
+            {
+                bool visible = i < nb && _bubbleBounds[i].visible;
+                if (_bubbles[i].rt.gameObject.activeSelf != visible) _bubbles[i].rt.gameObject.SetActive(visible);
+            }
+        }
+
+        private readonly System.Collections.Generic.List<(Rect rect, bool referral, bool visible)> _bubbleBounds = new();
+        private readonly System.Collections.Generic.Dictionary<RectTransform, (RectTransform slot, string id)> _bubbleFaces = new();
+        private void UpdateBubbleFriend(RectTransform bubble, string id)
+        {
+            if (!_bubbleFaces.TryGetValue(bubble, out var face))
+            {
+                if (string.IsNullOrEmpty(id)) return;
+                face = (Ui.Size(Ui.Rect(bubble, "Introducer"), 45, 45), null);
+                face.slot.SetAsFirstSibling();
+                var layout = bubble.GetComponent<HorizontalLayoutGroup>();
+                layout.spacing = 7;
+                layout.childAlignment = TextAnchor.MiddleCenter;
+            }
+            bool show = !string.IsNullOrEmpty(id);
+            if (show && face.id != id)
+            {
+                Ui.Clear(face.slot);
+                SocialFace(face.slot, id);
+                face.slot.GetComponentInChildren<RawImage>().raycastTarget = false;
+                _bubbleFaces[bubble] = (face.slot, id);
+            }
+            if (face.slot.gameObject.activeSelf != show) face.slot.gameObject.SetActive(show);
         }
 
         private readonly System.Collections.Generic.List<(RectTransform rt, Text text)> _bubbles = new System.Collections.Generic.List<(RectTransform, Text)>();
@@ -1205,7 +1260,9 @@ namespace PCShopSell.Game.UI
                     if (artHeight > 0) Ui.Size(toast.illustration, -1, artHeight);
                 }
 
-                float textHeight = FitToastText(toast.label, toast.message, width, cardBudget - artHeight - 2 * ToastPaddingY);
+                int inset = card.GetComponent<VerticalLayoutGroup>().padding.left - ToastPaddingX;
+                float textHeight = FitToastText(toast.label, toast.message, width - inset, cardBudget - artHeight - 2 * ToastPaddingY);
+                if (inset > 0) textHeight = Mathf.Max(textHeight, Mathf.Min(46, cardBudget - 2 * ToastPaddingY));
                 float cardHeight = textHeight + artHeight + 2 * ToastPaddingY;
                 Ui.Size(toast.label, -1, textHeight);
                 Ui.Size(card, -1, cardHeight);
@@ -1253,6 +1310,11 @@ namespace PCShopSell.Game.UI
         }
 
         private readonly List<string> _noticeHistory = new List<string>();
+        private readonly Dictionary<string, string> _noticeFaces = new();
+        private readonly Queue<(string message, string friend)> _pendingLetters = new();
+        private float _nextLetterAt;
+
+        public void LogReceipt(string text) => RecordNotice(Ui.EmphasizeReading(text, signedMoneyOnly: true), text, false);
         private Image _hintStrip;
         private string _lastHintWidthText;
         private int _hintBaseDay = int.MinValue / 2;
@@ -1261,6 +1323,8 @@ namespace PCShopSell.Game.UI
         public void OpenNoticeHistory()
         {
             _unreadNotices = 0;
+            _pendingLetters.Clear();
+            _noticeAttention.Clear();
             OpenWindow("通知记录", 850, 700, w =>
             {
                 BuildRecentHandoverLinks(w.Content);
@@ -1274,7 +1338,8 @@ namespace PCShopSell.Game.UI
                     var entry = Ui.FlatPanel(w.Content, "NoticeEntry").rectTransform;
                     Ui.VList(entry, 0, 8);
                     var row = Ui.Row(entry, -1, 12);
-                    Ui.Size(Ui.Artwork(row, UiIcon.Notice), 44, 44);
+                    if (_noticeFaces.TryGetValue(_noticeHistory[i], out var author)) PortraitThumb(row, author, 44, null);
+                    else Ui.Size(Ui.Artwork(row, UiIcon.Notice), 44, 44);
                     var message = Ui.Label(row, _noticeHistory[i], 18, TextAnchor.MiddleLeft);
                     var messageSize = Ui.Size(message, 0, -1, 1).GetComponent<LayoutElement>();
                     messageSize.minHeight = 56;
@@ -1283,7 +1348,7 @@ namespace PCShopSell.Game.UI
                 if (_noticeHistory.Count == 0 && !S.OpeningStockReportUnread) Line(w.Content, "还没有通知。", 18, Ui.Dim);
             }, fitContent: true);
         }
-        public void Toast(string message, EventCgFrame cg = null, bool slideIn = false)
+        public void Toast(string message, EventCgFrame cg = null, bool slideIn = false, string noticeSource = null)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
             message = Ui.EmphasizeReading(message, signedMoneyOnly: true);
@@ -1298,14 +1363,41 @@ namespace PCShopSell.Game.UI
             }
             if (_lastToast == message && _uiTime - _lastToastAt < 8) return;
             _lastToast = message; _lastToastAt = _uiTime;
+            string source = noticeSource ?? message;
+            RecordNotice(message, source, slideIn || cg != null);
+            if (!slideIn && cg == null)
+            {
+                // Routine receipts already have a dedicated result view or a loss breakdown.
+                if (source.EndsWith("空手走了。", StringComparison.Ordinal)
+                    || source.StartsWith("林姨把一袋米", StringComparison.Ordinal)
+                    || source == "已提前结束，按已用次数结算时间" || source == "本场垂钓已完成") return;
+                if (S?.NoticeFriendId is string sender && source.StartsWith("股东来信", StringComparison.Ordinal))
+                {
+                    _pendingLetters.Enqueue((message, sender));
+                    _nextLetterAt = _uiTime + .6f;
+                    return;
+                }
+            }
+            ShowToastCard(message, cg, slideIn, S?.NoticeFriendId);
+        }
+
+        private void ShowToastCard(string message, EventCgFrame cg, bool slideIn, string person)
+        {
             RefreshToastPlacement();
-            RecordNotice(message);
             Image bg = Ui.Panel(_toastList, "Toast", Ui.PanelBg);
             var fit = bg.gameObject.AddComponent<VerticalLayoutGroup>();
             fit.padding = new RectOffset(ToastPaddingX, ToastPaddingX, ToastPaddingY, ToastPaddingY);
             fit.childControlHeight = true;
             fit.childControlWidth = true;
             fit.childForceExpandHeight = false;
+            if (person is string friend)
+            {
+                fit.padding.left += 55;
+                var face = Ui.Rect(bg.transform,"Introducer").Anchor(0,.5f,0,.5f,10,-23,-56,-23);
+                face.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                SocialFace(face,friend);
+                face.GetComponentInChildren<RawImage>().raycastTarget = false;
+            }
             Text label = Ui.Label(bg.transform, "", 18);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             RectTransform illustration = null;
@@ -1342,6 +1434,13 @@ namespace PCShopSell.Game.UI
             for (int i = _toasts.Count - 1; i >= 0; i--)
                 if (_uiTime > _toasts[i].until) RemoveToastAt(i);
             if (_toasts.Count != previousCount) LayoutToastCards();
+            if (_pendingLetters.Count == 0) return;
+            if (_noticeSession != S || S == null || MainMenuOpen) { _pendingLetters.Clear(); return; }
+            if (AnyModalOpen || S.PendingEvent != null || S.Trip != null || S.CityIntent != null) { _nextLetterAt = _uiTime + .6f; return; }
+            if (_uiTime < _nextLetterAt) return;
+            var letter = _pendingLetters.Dequeue();
+            ShowToastCard(letter.message, null, false, letter.friend);
+            _nextLetterAt = _uiTime + 5f;
         }
 
         // ---------- 窗口 ----------
@@ -1592,11 +1691,77 @@ namespace PCShopSell.Game.UI
             OpenPopup(notice.Title, notice.Body, notice.Cg);
         }
 
-        private void RecordNotice(string message)
+        private readonly Dictionary<string, (string entry, int count)> _repeatNotices = new();
+        private int _repeatNoticeDay = -1;
+
+        private readonly HashSet<string> _noticeAttention = new();
+        private GameSession _noticeSession;
+
+        // 红点是待关注的事。历史保留操作回执，同一日同一件事只占一个红点。
+        private static string AttentionKey(string text)
         {
-            _unreadNotices++;
-            _noticeHistory.Add((S == null ? "" : S.Clock.Now + "　") + message);
-            if (_noticeHistory.Count > 150) _noticeHistory.RemoveAt(0);
+            if (text.EndsWith("空手走了。", StringComparison.Ordinal))
+            {
+                int start = text.IndexOf("有顾客想买", StringComparison.Ordinal);
+                return (start > 0 ? text.Substring(0, start) : "") + "顾客缺货";
+            }
+            if (text.Contains("日历提醒") || text.Contains("邀请") || text.Contains("邀约") || text.Contains("来电") || text.Contains("通讯录")
+                || text.Contains("介绍你认识") || text.Contains("转介绍") || text.Contains("报价单")
+                || text.Contains("订单页") || text.Contains("明天 9 点") || text.Contains("约好")
+                || text.Contains("合伙") || text.Contains("留货") || text.Contains("股东来信")) return text;
+            foreach (var reason in NoticeRisks)
+            {
+                if (!text.Contains(reason)) continue;
+                int split = text.IndexOf(" · ", StringComparison.Ordinal);
+                return (split > 0 && split < 25 ? text.Substring(0, split) : "") + reason;
+            }
+            return null;
+        }
+
+        private static readonly string[] NoticeRisks =
+        {
+            "不足", "未完成", "即将", "到期", "逾期", "欠款", "欠薪", "强平", "强制平仓", "预警", "失败",
+            "违约", "解约", "停业", "暂停营业", "破产", "离职", "断货", "售罄", "库存过低", "低于", "未能",
+            "失效", "无法", "退市", "受伤", "生病", "危险", "缺少", "损坏", "被扣", "流拍", "待确认", "待处理"
+        };
+
+        private void RecordNotice(string message, string source, bool important)
+        {
+            int day = S?.Clock.Today.TotalDays ?? -1;
+            if (_noticeSession != S)
+            {
+                _noticeSession = S;
+                _unreadNotices = 0;
+                _noticeHistory.Clear();
+                _noticeFaces.Clear();
+                _pendingLetters.Clear();
+                _noticeAttention.Clear();
+                _repeatNotices.Clear();
+            }
+            if (day != _repeatNoticeDay)
+            {
+                _repeatNoticeDay = day;
+                _repeatNotices.Clear();
+                _noticeAttention.Clear();
+            }
+            var key = important ? source : AttentionKey(source);
+            if (key != null && _noticeAttention.Add(key)) _unreadNotices++;
+            var entry = (S == null ? "" : S.Clock.Now + "　") + message;
+            int count = 1;
+            if (_repeatNotices.TryGetValue(message, out var last) && _noticeHistory.Remove(last.entry))
+            {
+                _noticeFaces.Remove(last.entry);
+                count += last.count;
+                entry += GameText.Format("  ·  今日 {0} 次", count);
+            }
+            _repeatNotices[message] = (entry, count);
+            _noticeHistory.Add(entry);
+            if (S?.NoticeFriendId is string friend) _noticeFaces[entry] = friend;
+            if (_noticeHistory.Count > 150)
+            {
+                _noticeFaces.Remove(_noticeHistory[0]);
+                _noticeHistory.RemoveAt(0);
+            }
         }
 
         private void OpenPopup(string title, string body, EventCgFrame cg, Action onClosed = null, bool requireConfirmation = false)

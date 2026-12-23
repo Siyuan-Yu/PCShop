@@ -72,7 +72,7 @@ namespace PCShopSell.Game.UI
                 raw.texture = _ctrl.OnsiteTexture;
                 raw.raycastTarget = false;
             }
-            var header=Ui.Panel(w.Content,"OnsiteHeader",Ui.Chrome);header.rectTransform.Anchor(0,.91f,1,1);
+            var header=Ui.FlatPanel(w.Content, "OnsiteHeader", Ui.FlatWindow);header.rectTransform.Anchor(0,.91f,1,1);
             Ui.Label(header.transform,GameText.Translate(S.CityActivityService(S.RunningCityActivity)?.Name),27,color:Ui.Accent).rectTransform.Anchor(.02f,0,.53f,1);
             var activity = S.RunningCityActivity;
             bool sport = GameSession.IsOnsiteSport(activity);
@@ -82,13 +82,13 @@ namespace PCShopSell.Game.UI
             bool readyToFinish = OnsiteReadyToFinish(activity);
             if (s.IsBasketball)
             {
-                var score = Ui.Panel(w.Content, "BasketballPracticeScore", Ui.Chrome).rectTransform.Anchor(.025f, .80f, .22f, .882f);
+                var score = Ui.FlatPanel(w.Content, "BasketballPracticeScore", Ui.FlatWindow).rectTransform.Anchor(.025f, .80f, .22f, .882f);
                 string scoreText = s.Number == 56 ? GameText.Format("比分 {0} : {1}", s.BasketballPoints, s.OpponentScore)
                     : venueBasketball ? GameText.Format("已投 {0} 球　得分 {1} 分", s.Round, s.BasketballPoints)
                     : GameText.Format("完成 {0} 回合　得分 {1} 分", s.Round, s.BasketballPoints);
                 Ui.Label(score, scoreText, 20, TextAnchor.MiddleCenter, Ui.Accent)
                     .rectTransform.Fill(6);
-                var hint = Ui.Panel(w.Content, "BasketballControls", Ui.Chrome).rectTransform;
+                var hint = Ui.FlatPanel(w.Content, "BasketballControls", Ui.FlatWindow).rectTransform;
                 hint.Anchor(.025f, .71f, .315f, .785f);
                 _onsiteBasketballControls = Ui.Label(hint, BasketballControlHint(readyToFinish), 17, TextAnchor.MiddleCenter);
                 _onsiteBasketballControls.rectTransform.Fill(6);
@@ -150,7 +150,7 @@ namespace PCShopSell.Game.UI
                 if (practice) FinishOnsiteSportAndReturn();
                 else QuitActivity();
             }, 19, practice ? Ui.ButtonBg : Ui.ButtonDanger, !practice || S.CanFinishOnsiteSport).GetComponent<RectTransform>().Anchor(.85f,.18f,.985f,.8f);
-            var body=Ui.Panel(w.Content,"OnsiteActions",Ui.Chrome);
+            var body=Ui.FlatPanel(w.Content, "OnsiteActions", Ui.FlatWindow);
             body.rectTransform.Anchor(.735f, .22f, .988f, _onsiteIllustratedBar ? .83f : .90f);
             body.gameObject.SetActive(!venueBasketball);
             var list=Ui.Rect(body.transform,"Actions");list.Anchor(0,0,1,1,16,12,16,12);var layout=list.gameObject.AddComponent<VerticalLayoutGroup>();layout.spacing=5;layout.childControlHeight=true;layout.childControlWidth=true;layout.childForceExpandHeight=false;
@@ -309,7 +309,7 @@ namespace PCShopSell.Game.UI
                     Button(definition.Choices[topic], () => SelectCityActivityOption(activity, definition, topic, "回到练习场"),
                         !activity.Choices.Contains(topic.ToString()));
             }
-            var rail=Ui.Panel(w.Content,"OnsiteBottom",Ui.Chrome);
+            var rail=Ui.FlatPanel(w.Content, "OnsiteBottom", Ui.FlatWindow);
             if (s.IsBasketball) rail.rectTransform.Anchor(.25f, .03f, .75f, .135f);
             else rail.rectTransform.Anchor(0, 0, 1, .19f);
             _onsiteStatus=Ui.Label(rail.transform,_onsiteRoundResult == null ? LocalizedOnsiteMessage(s) : "",21,color:Ui.Accent);_onsiteStatus.rectTransform.Anchor(.025f,s.Number==53?.18f:.48f,.70f,.98f);
@@ -320,12 +320,7 @@ namespace PCShopSell.Game.UI
                 _onsiteStatus.rectTransform.Anchor(.035f, .06f, .70f, .39f);
                 _onsiteReadout.text = GameText.Format("蓄力 {0:P0}", s.Power);
                 _onsiteReadout.rectTransform.Anchor(.035f, .62f, .70f, .95f);
-                var meter = Ui.Panel(rail.transform, "PowerBackground", Ui.PanelBg2);
-                meter.rectTransform.Anchor(.035f, .41f, .70f, .59f);
-                meter.raycastTarget = false;
-                _onsitePower = Ui.Panel(meter.transform, "Power", Ui.ButtonHot);
-                _onsitePower.rectTransform.Anchor(0, 0, (float)s.Power, 1);
-                _onsitePower.raycastTarget = false;
+                Ui.Meter(rail.transform, "PowerBackground", Ui.ButtonHot, out _onsitePower).Anchor(.035f, .41f, .70f, .59f);
             }
             if (readyToFinish)
             {
@@ -345,15 +340,12 @@ namespace PCShopSell.Game.UI
                 bool canCharge = s.Phase != "flight";
                 string chargeLabel = canCharge ? GameText.Format(s.IsBasketball ? "左键 / 空格蓄力\n松手{0}" : "按住蓄力\n松手{0}", GameText.Translate(action))
                     : GameText.Translate(s.BasketballDrill ? "正在练习…" : "球在飞行中…");
-                var charge = Ui.Button(rail.transform, chargeLabel, null, 23, Ui.ButtonHot, canCharge);
+                var charge = Ui.Button(rail.transform, chargeLabel, null, 18, Ui.ButtonHot, canCharge);
                 charge.GetComponent<RectTransform>().Anchor(.73f,.2f,.98f,.85f);
                 if (canCharge) charge.gameObject.AddComponent<FishingHoldInput>().Held = v => _onsiteHeld = v;
                 if (!s.IsBasketball)
                 {
-                    var meter = Ui.Panel(rail.transform, "PowerBackground", Ui.ButtonBg);
-                    meter.rectTransform.Anchor(.035f, .02f, .653f, .09f);
-                    _onsitePower = Ui.Panel(meter.transform, "Power", Ui.ButtonHot);
-                    _onsitePower.raycastTarget = false;
+                    Ui.Meter(rail.transform, "PowerBackground", Ui.ButtonHot, out _onsitePower).Anchor(.035f, .02f, .653f, .09f);
                 }
             }
             else if (!drinkTasting)

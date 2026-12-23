@@ -20,9 +20,9 @@ namespace PCShopSell.Game.UI
         private RectTransform _racePauseActions;
         private Text _raceAhead, _raceBehind, _drivingSector;
         private RaceInstrumentGraphic _raceDrivers, _raceDial;
-        private static readonly Color RaceSlate = new Color32(20,31,39,227);
-        private static readonly Color RaceGold = new Color32(247,189,67,255);
-        private static readonly Color RaceSilver = new Color32(210,224,221,255);
+        private static readonly Color RaceSlate = Ui.Chrome;
+        private static readonly Color RaceGold = Ui.ChromeGold;
+        private static readonly Color RaceSilver = Ui.ChromeDim;
         private Image _drivingThrottle, _drivingBrake;
         private string _raceSelection;
         private int _dealerMotorClass;private string _dealerMotorPlace;
@@ -735,6 +735,8 @@ namespace PCShopSell.Game.UI
             var day = S.Clock.Today;
             if (S.CurrentRaceMeeting == RaceMeeting.None)
                 day = RacingSchedule.Next(day);
+            var proposed = S.FriendRace(personId);
+            if (proposed?.TrackId == track.Id) day = new GameDate(proposed.Day);
             var bookings = S.RaceInvitations;
             for (int i = 0; i < 3; i++, day = RacingSchedule.Next(day))
             {
@@ -750,7 +752,8 @@ namespace PCShopSell.Game.UI
                 {
                     string why = S.RaceInviteBlocker(person.Id, track.Id, date);
                     if (why != null) Para(card, GameText.Dialogue(why), 15, Ui.Dim);
-                    Ui.Size(Ui.Button(card, GameText.Format("邀请 {0}",GameText.Translate(person.Name)), () =>
+                    Ui.Size(Ui.Button(card, proposed?.TrackId == track.Id && proposed.Day == date.TotalDays
+                        ? GameText.Translate("约好这场 · 到场报名") : GameText.Format("邀请 {0}",GameText.Translate(person.Name)), () =>
                     { if (S.InviteRaceOpponent(person.Id, track.Id, date)) w.Rebuild(); },
                         17, Ui.ButtonHot, why == null), -1, 38);
                 }
@@ -833,16 +836,16 @@ namespace PCShopSell.Game.UI
             _drivingSpeed.fontStyle=FontStyle.Bold;
             _drivingSpeed.rectTransform.Anchor(0,.40f,1,.75f);
             Ui.Label(instruments,"km/h",18,TextAnchor.MiddleCenter,RaceSilver).rectTransform.Anchor(0,.32f,1,.46f);
-            _drivingThrottle=BuildRacePedal(instruments,"油门",155,new Color(.44f,.86f,.66f),out _);
-            _drivingBrake=BuildRacePedal(instruments,"制动",179,RaceGold,out _drivingBrakeLabel);
+            _drivingThrottle=BuildRacePedal(instruments,"油门",155,Ui.Good,out _);
+            _drivingBrake=BuildRacePedal(instruments,"制动",179,Ui.Warn,out _drivingBrakeLabel);
             _drivingHandbrake=Ui.Label(instruments,GameText.Translate("手刹"),16,TextAnchor.MiddleCenter,RaceGold);
             _drivingHandbrake.rectTransform.Anchor(0,.70f,1,.84f);
 
-            _racePauseActions=RaceHudSurface(_drivingHud,"RacePauseActions",RaceSlate).Anchor(.5f,.5f,.5f,.5f,-312,-99,-312,-99);
-            Ui.Label(_racePauseActions,GameText.Translate("比赛已暂停"),26,TextAnchor.MiddleCenter,Color.white).rectTransform.Anchor(0,1,1,1,12,-47,12,5);
-            Ui.Label(_racePauseActions,GameText.Translate("WASD / 方向键驾驶    Shift 手刹    R 复位    Tab 全景"),18,TextAnchor.MiddleCenter,RaceSilver)
+            _racePauseActions=Ui.FlatPanel(_drivingHud, "RacePauseActions", Ui.FlatWindow).rectTransform.Anchor(.5f,.5f,.5f,.5f,-312,-99,-312,-99);
+            Ui.Label(_racePauseActions,GameText.Translate("比赛已暂停"),26,TextAnchor.MiddleCenter,Ui.TextColor).rectTransform.Anchor(0,1,1,1,12,-47,12,5);
+            Ui.Label(_racePauseActions,GameText.Translate("WASD / 方向键驾驶    Shift 手刹    R 复位    Tab 全景"),18,TextAnchor.MiddleCenter,Ui.Dim)
                 .rectTransform.Anchor(0,1,1,1,8,-86,8,48);
-            Ui.Label(_racePauseActions,GameText.Translate("右键转动视角    滚轮缩放    V 回正"),16,TextAnchor.MiddleCenter,RaceSilver)
+            Ui.Label(_racePauseActions,GameText.Translate("右键转动视角    滚轮缩放    V 回正"),16,TextAnchor.MiddleCenter,Ui.Dim)
                 .rectTransform.Anchor(0,1,1,1,8,-119,8,83);
             var row=Ui.Row(_racePauseActions,42,7).Anchor(0,0,1,0,16,14,16,-60);
             Ui.Size(Ui.Button(row,GameText.Translate("继续比赛"),()=>race.Paused=false,17,Ui.ButtonHot),0,42,1);
@@ -907,12 +910,7 @@ namespace PCShopSell.Game.UI
         {
             label = Ui.Label(parent, GameText.Translate(title), 15, color: RaceSilver);
             label.rectTransform.Anchor(0, 1, 0, 1, 44, -top - 21, -91, top);
-            var rail = RaceHudSurface(parent, title + "Bar", new Color32(63,78,84,255));
-            rail.Anchor(0, 1, 1, 1, 90, -top - 15, 46, top + 7);
-            var track = RaceHudSurface(rail, "Track", RaceSlate).Fill(1);
-            var fill = Ui.Panel(track, "PedalFill", color);
-            fill.raycastTarget = false;
-            fill.rectTransform.Anchor(0, 0, 0, 1);
+            Ui.Meter(parent, title + "Bar", color, out var fill).Anchor(0, 1, 1, 1, 90, -top - 17, 46, top + 5);
             return fill;
         }
 

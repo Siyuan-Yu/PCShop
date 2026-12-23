@@ -140,7 +140,20 @@ namespace PCShopSell.Game.UI
                     int missing = parts.Sum(p => Math.Max(0, offer.Count - shop.Sim.Stock.CountAll(p)));
                     terms += "\n" + GameText.Format("需要组装 {0} 台整机，按当前库存还缺 {1} 件配件。", offer.Count, missing);
                 }
-                Ui.Size(Ui.Button(body, GameText.Translate("确认接单…"), () => ConfirmAction(offer.CommunityOrder ? "确认社区团购" : "确认转介绍订单", terms, "确认接单",
+                if (offer.ReplyBy > 0) Para(body, GameText.Format("回复期限 · {0}", LocalizedOrderDeadline(offer.ReplyBy)), 15, Ui.Dim);
+                if (offer.CanRush)
+                {
+                    int fast = Math.Max(1, days - 2);
+                    var premium = offer.RushTotal;
+                    string extra = GameText.Format("{0} 天内交付 · 货款 {1} · 保证金 {2}。全数交付后返还保证金并另奖 3%。", fast, premium, premium.Scale(.05));
+                    if (terms.Contains("\n")) extra += terms.Substring(terms.IndexOf('\n'));
+                    var row = Ui.Row(body, 42);
+                    Ui.Size(Ui.Button(row, GameText.Format("普通 · {0} 天", days), () => ConfirmAction("确认转介绍订单", terms, "确认接单",
+                        () => { S.AcceptCityReferral(offer.Id); refresh(); }), 16, Ui.ButtonHot, blocker == null), 0, 42, 1);
+                    Ui.Size(Ui.Button(row, GameText.Format("急单 · {0} 天 +8%", fast), () => ConfirmAction("确认加急交付", extra, "接急单",
+                        () => { S.AcceptCityReferral(offer.Id, true); refresh(); }), 16, Ui.ButtonBg, blocker == null), 0, 42, 1);
+                }
+                else Ui.Size(Ui.Button(body, GameText.Translate("确认接单…"), () => ConfirmAction(offer.CommunityOrder ? "确认社区团购" : "确认转介绍订单", terms, "确认接单",
                     () => { S.AcceptCityReferral(offer.Id); refresh(); }), 17, Ui.ButtonHot, blocker == null), -1, 42);
                 Ui.Size(Ui.Button(body, GameText.Translate("婉拒这笔报价"), () => { S.DeclineIndustryReferral(offer.Id); refresh(); },
                     16, Ui.ButtonBg), -1, 36);
@@ -162,7 +175,7 @@ namespace PCShopSell.Game.UI
                     deliver.interactable = blocker == null;
                 }
                 RefreshDelivery();
-                if (!showShop && offer.Recipe >= 0) _counterRefresh.Add(RefreshDelivery);
+                if (!showShop) _counterRefresh.Add(RefreshDelivery);
             }
         }
         private void CityStoryPersonActions(Transform content,string personId,Window parent,string role)

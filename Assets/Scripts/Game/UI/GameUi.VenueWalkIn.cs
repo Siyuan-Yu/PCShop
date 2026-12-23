@@ -52,7 +52,7 @@ namespace PCShopSell.Game.UI
             bool returningDate = dining && session.IsLinDinnerDate(activity)
                 && session.LinDinnerDateMemoryDish(GameSession.LinDinnerDatePerson).HasValue;
             string activityText = returningDate ? "林远航：慢慢吃，等会儿一起走回去。"
-                : dining ? (withCompanions ? "和同行者一起用餐…" : "用餐中…")
+                : dining ? (companionNames.Length == 1 ? $"和{companionNames[0]}一起用餐…" : withCompanions ? "和大家一起用餐…" : "用餐中…")
                 : (withCompanions ? $"和{string.Join("、", companionNames)}沿步道散步…" : "沿步道散步…");
             float playback = 0f;
             bool dateSceneOffered = false;
@@ -94,7 +94,8 @@ namespace PCShopSell.Game.UI
                     {
                         bool used = activity.Choices.Contains(choice.ToString());
                         bool bench = definition.Choices[choice] == "分享经历";
-                        string caption = dining ? definition.Choices[choice] : bench ? "坐下听故事" : "去湖边聊聊";
+                        string caption = OutingStoryLabel(session, activity, definition, choice)
+                        ?? (dining ? definition.Choices[choice] : bench ? "坐下听故事" : "去湖边聊聊");
                         Button button = null;
                         button = Ui.Button(stops ?? actions, caption, () =>
                         {
@@ -112,9 +113,18 @@ namespace PCShopSell.Game.UI
                         }
                     }
                     Ui.Size(Ui.Button(actions, dining ? "继续吃饭" : "继续散步", () => choosingTopic = false, 17, Ui.ButtonHot), 0, -1, 1);
-                    actions.gameObject.SetActive(choosingTopic && (!dining || playback >= .7f));
-                    if (stops != null) stops.gameObject.SetActive(actions.gameObject.activeSelf);
                 }
+
+                Action drawFrame = () =>
+                {
+                    if (actions != null) actions.gameObject.SetActive(choosingTopic && (!dining || playback >= .7f));
+                    if (stops != null) stops.gameObject.SetActive(actions.gameObject.activeSelf);
+                    animateScene(playback);
+                    progress.SetProgress(playback / duration);
+                    status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop
+                        ? $"和{string.Join("、", companionNames)}在湖边歇一会儿…" : activityText;
+                };
+                drawFrame();
 
                 w.RefreshContent = () =>
                 {
@@ -126,12 +136,7 @@ namespace PCShopSell.Game.UI
                     if (_windows.LastOrDefault() != w || !Application.isFocused) return;
                     playback += Mathf.Min(Time.unscaledDeltaTime, .1f);
                     if (choosingTopic) playback = Mathf.Min(playback, conversationStop);
-                    if (actions != null) actions.gameObject.SetActive(choosingTopic && (!dining || playback >= .7f));
-                    if (stops != null) stops.gameObject.SetActive(actions.gameObject.activeSelf);
-                    animateScene(playback);
-                    progress.SetProgress(playback / duration);
-                    status.text = playback < .7f ? startText : !dining && choosingTopic && playback >= conversationStop
-                        ? $"和{string.Join("、", companionNames)}在湖边歇一会儿…" : activityText;
+                    drawFrame();
                     if (playback < duration) return;
 
                     if (!dateSceneOffered && dining && session.IsLinDinnerDate(activity)
@@ -221,31 +226,27 @@ namespace PCShopSell.Game.UI
 
         private Action<float> BuildRestaurantMealCg(Transform parent, string[] guests, string dishArt, bool dateScene = false, bool sharedDish = false)
         {
-            var background = Resources.Load<Texture2D>("EventCg/friend_meal");
+            string guest = guests.Length == 1 ? guests[0] : null;
+            var paintedGuest = DiningSceneFor(guest);
+            var seated = paintedGuest == null ? SeatedGuestArt(guest) : null;
+            bool tableView = paintedGuest == null && seated == null;
+            var background = paintedGuest ?? Resources.Load<Texture2D>(tableView ? "EventCg/friend_meal_table" : "EventCg/friend_meal");
             var scene = BuildActivityCgFrame(parent, "DiningTable", background);
             if (background != null) EventCgImage(scene, "RestaurantInterior", background, true);
 
-            const float tableEdge = .28f;
-            float portraitWidth = Mathf.Min(.28f, .86f / Mathf.Max(1, guests.Length));
             RectTransform companionSeat = null;
-            for (int i = 0; i < guests.Length; i++)
+            if (seated != null)
             {
-                string personId = guests[i];
-                var portrait = ScenePersonTexture(personId, true, out bool seated);
-                if (portrait == null) continue;
-                float center = guests.Length == 1 ? .73f : Mathf.Lerp(.43f, .86f, i / (float)(guests.Length - 1));
-                var seat = Ui.Rect(scene, "DiningCompanion").Anchor(center - portraitWidth * .5f, tableEdge,
-                    center + portraitWidth * .5f, .95f);
-                companionSeat = seat;
-                var image = EventCgImage(seat, personId, portrait);
-                image.rectTransform.pivot = new Vector2(.5f, 0f);
-                if (!seated)
-                {
-                    // Frame standing portrait art at the waist, behind the tabletop.
-                    const float visibleHeight = .69f;
-                    image.uvRect = new Rect(0, 1 - visibleHeight, 1, visibleHeight);
-                    image.GetComponent<AspectRatioFitter>().aspectRatio /= visibleHeight;
-                }
+                var bench = Ui.Rect(scene, "BehindTable").Anchor(.35f, .284f, .761f, .96f);
+                bench.gameObject.AddComponent<RectMask2D>();
+                companionSeat = Ui.Rect(bench, "DiningCompanion").Anchor(0f, -.15f, 1f, 1f);
+                EventCgImage(companionSeat, guest, seated).rectTransform.pivot = new Vector2(.5f, 0f);
+            }
+            if (tableView)
+            {
+                // 只有通讯录头像时改用桌面特写，不把裁过肩膀的立绘放进座位。
+                for (int i = 0; i < guests.Length; i++)
+                    DiningGuestPortrait(scene, guests[i], i, guests.Length);
             }
 
             var tabletop = Ui.Rect(scene, "MealDishes").Fill();
@@ -260,12 +261,30 @@ namespace PCShopSell.Game.UI
                 var bowl = Dish("prop_tastingrice", .60f, .14f, .76f, .28f);
                 return BuildLinDinnerShots(scene, bowl);
             }
-            if (guests.Length > 0 || dishArt == "prop_hotpot")
+            RectTransform mainDish;
+            if (tableView)
             {
-                Dish("prop_tastingrice", .27f, .125f, .44f, .278f);
-                Dish("prop_tastingtofu", .69f, .101f, .88f, .265f);
+                if (guests.Length > 0 || dishArt == "prop_hotpot")
+                {
+                    Dish("prop_tastingrice", .135f, .12f, .34f, .437f);
+                    Dish("prop_tastingtofu", .64f, .087f, .843f, .365f);
+                }
+                mainDish = Dish(dishArt, .305f, .255f, .677f, .716f);
             }
-            var mainDish = Dish(dishArt, .35f, .035f, .75f, .322f);
+            else if (paintedGuest != null)
+            {
+                // 让开茶杯、衣袖和筷筒。
+                Dish("prop_tastingrice", .206f, .055f, .359f, .238f);
+                Dish("prop_tastingtofu", .592f, .031f, .782f, .194f);
+                mainDish = Dish(dishArt, .323f, .012f, .612f, .223f);
+            }
+            else
+            {
+                // 靠窗的一侧留给餐具，避开右边的菜单和茶碗。
+                Dish("prop_tastingrice", .18f, .126f, .284f, .264f);
+                Dish("prop_tastingtofu", .455f, .131f, .552f, .264f);
+                mainDish = Dish(dishArt, .28f, .11f, .449f, .295f);
+            }
             if (sharedDish)
             {
                 dishes.alpha = 1;
@@ -275,7 +294,8 @@ namespace PCShopSell.Game.UI
                     float lean = DateEase(t, .6f, 1.7f) * (1 - DateEase(t, 2.5f, 4f));
                     if (mainDish != null)
                     {
-                        mainDish.Anchor(.46f - .17f * reach, .10f - .075f * reach, .76f - .055f * reach, .32f - .025f * reach);
+                        if (tableView) mainDish.Anchor(.392f - .09f * reach, .33f - .10f * reach, .725f - .06f * reach, .74f - .06f * reach);
+                        else if (seated != null) mainDish.Anchor(.313f - .038f * reach, .16f - .05f * reach, .463f - .016f * reach, .316f - .022f * reach);
                         mainDish.localEulerAngles = Vector3.forward * Mathf.Lerp(9, -4, reach);
                     }
                     if (companionSeat != null) companionSeat.localEulerAngles = Vector3.forward * (3 * lean);
@@ -294,7 +314,7 @@ namespace PCShopSell.Game.UI
                 var texture = Resources.Load<Texture2D>("EventCg/" + resource);
                 if (texture == null) return null;
                 var holder = Ui.Rect(tabletop, resource).Anchor(left, bottom, right, top);
-                EventCgImage(holder, "Dish", texture);
+                DrawTableDish(holder, texture, "Dish");
                 return holder;
             }
         }

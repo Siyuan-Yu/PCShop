@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using PCShopSell.Core.Common;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Time;
 using UnityEngine;
@@ -85,6 +86,52 @@ namespace PCShopSell.Tests
             Assert.AreEqual(route.Later, loaded.CasualConversation(id, true));
             Assert.AreNotEqual(route.Later, loaded.CasualConversation(id, true));
             Assert.That(loaded.FriendChapterMemory(id), Does.Contain(route.Later));
+            var project = loaded.FriendOutingPreference(id);
+            Assert.NotNull(project);
+            Assert.GreaterOrEqual(CityLifeCatalog.Activity(project).WalkInCapacity(0), 2);
+            Share(loaded,id,project,.75);
+            Assert.False(loaded.CreateSave().townFriends.Single(f => f.Person == id).HelpedProject);
+            Share(loaded,id,project);
+            using var helped = Reload(loaded);
+            Assert.True(helped.CreateSave().townFriends.Single(f => f.Person == id).HelpedProject);
+            var proposal = helped.PartnerProposal(id);
+            Assert.NotNull(proposal);
+            Assert.AreNotEqual(proposal.Name,helped.ProjectName(id,proposal.Id));
+            if (id == "life_singer") Assert.AreEqual("温音的甜品店",helped.ProjectName(id,proposal.Id));
+        }
+
+        [Test]
+        public void WenYinOpensARealShopAndRemembersHerFirstCustomers()
+        {
+            using var town = DistrictProgressionTests.Make();
+            using var s = new GameSession(town.City, 7, Money.FromYuan(120000), town.Clock.Now);
+            s.EventsEnabled = false;
+            s.PlayerShop.Reputation = 80;
+            const string id = "life_singer";
+            s.Meet(id, 40);
+            Share(s,id,"park_walk");
+            var chapter = FriendChapter.For(id);
+            Assert.NotNull(s.AnswerFriendChapter(id,chapter,1,true));
+            Share(s,id,chapter.Personal.Game);
+            s.Clock.Restore(s.Clock.Today.AddDays(1),660);
+            Assert.NotNull(s.ProjectInvitation(id));
+            Share(s,id,"dinner");
+            CollectionAssert.Contains(s.VenturePartners("food"),id);
+            int day = s.Clock.Today.TotalDays;
+            s.DebugAddListing("shop16",day,day+14,Money.FromYuan(2100));
+            GameSessionTests.Teleport(s,"agency");
+            var listing = s.Listings.First(l => l.PlaceId == "shop16");
+            Assert.Null(s.VentureBlocker("shop16","food",partner:id));
+            var cash = s.Ledger.Balance;
+            var due = s.VentureOpeningCost(listing,Ventures.Get("food")) - GameSession.PartnerContribution(Ventures.Get("food"));
+            Assert.True(s.OpenVenture("shop16","food",id));
+            Assert.AreEqual(-due.Cents,s.Ledger.Entries.Last(e => e.Category == "企业投资").Amount.Cents);
+            Assert.Less(s.Ledger.Balance.Cents,cash.Cents);
+            using var saved = Reload(s);
+            Assert.AreEqual("温音的甜品店",saved.PlaceTitle(saved.City.GetPlace("shop16")));
+            CollectionAssert.DoesNotContain(saved.VenturePartners(),id);
+            saved.AdvanceClock(1440);
+            Assert.That(saved.FriendVisit(id), Does.Contain("最后四拍"));
         }
 
         [Test]

@@ -41,8 +41,8 @@ namespace PCShopSell.Game.UI
         private void BuildShopManagementTools(RectTransform bar)
         {
             Ui.Size(Ui.Rect(bar, "Space"), 0, -1, 1);
-            Ui.FitButtonWidth(Ui.Button(bar, GameText.Translate("全店补货预算"), OpenProcurementBudget, 16), 36).name = "ProcurementBudget";
-            Ui.FitButtonWidth(Ui.Button(bar, GameText.Translate("直供协议与账款"), OpenProcurementAgreement, 16), 36);
+            Ui.FitButtonWidth(Ui.Button(bar, GameText.Translate("补货预算"), OpenProcurementBudget, 16), 36).name = "ProcurementBudget";
+            Ui.FitButtonWidth(Ui.Button(bar, GameText.Translate("直供与账款"), OpenProcurementAgreement, 16), 36);
         }
 
         private void BuildManagedShops(Transform parent, Window w, ShopManagementView view)
@@ -84,7 +84,7 @@ namespace PCShopSell.Game.UI
             var tasks = S.ShopEventTasks.ToLookup(task => task.ShopId);
             var roster = S.Employees.ToLookup(row => row.Shop);
             var names = Ui.Row(list, 32, 6);
-            BuildManagedShopCells(names, selected != null, "门店", "营业状态", "进货员", "最近到货", "今日收入", "近 7 日收支差额", "待处理");
+            BuildManagedShopCells(names, selected != null, "门店", "营业状态", "补货", "进店 / 流失", "今日收入", "待处理");
             foreach (var shop in shops)
             {
                 string id = shop.Place.Id;
@@ -105,9 +105,10 @@ namespace PCShopSell.Game.UI
                 button.name = "ManagedShop_" + id;
                 var row = Ui.Row(button.transform, 76, 6).Anchor(0, 0, 1, 1, 16, 8, 16, 8);
                 string sales = selected == null ? S.GetCityFinance(today, today, id).OperatingIn.ToString() : "";
-                string cash = selected == null ? SignedReportCash(S.GetCityFinance(from, today, id).OperatingNet) : "";
+                string traffic = selected != null || S.IsOwnedVenue(shop.Place) ? "—"
+                    : $"{ShopVisitTotal(shop, false)} / {ShopVisitTotal(shop, true)}";
                 BuildManagedShopCells(row, selected != null, S.ShopTitle(shop, GameText.Render) + "\n" + S.City.StreetName(shop.Place.StreetId),
-                    status, BuyerText(buyers, methods, receipt), ArrivalText(receipt), sales, cash, task,
+                    status, BuyerText(buyers, methods, receipt), traffic, sales, task,
                     status == "营业中" ? Ui.Good : status == "已打烊" ? Ui.Dim : Ui.Warn, methods.Employee && buyers.Length == 0,
                     string.IsNullOrEmpty(task) ? Ui.Dim : Ui.Warn);
             }
@@ -123,7 +124,7 @@ namespace PCShopSell.Game.UI
             string kind = S.IsOwnedVenue(selected.Place) ? S.VenueBusinessName(selected.Place) : RetailShopTypes.Name(selected.RetailKind);
             Line(right, GameText.Translate(S.City.StreetName(selected.Place.StreetId)) + " · " + GameText.Translate(kind), 15, Ui.Dim);
             string shopId = selected.Place.Id;
-            Line(right, GameText.Format("今日收入 {0} · 近 7 日收支差额 {1}",
+            Line(right, GameText.Format("今日收入 {0} · 近7日现金收支 {1}",
                 S.GetCityFinance(today, today, shopId).OperatingIn, SignedReportCash(S.GetCityFinance(from, today, shopId).OperatingNet)), 16);
             if(!S.PlayerManagesShop(selected))
             {
@@ -146,7 +147,7 @@ namespace PCShopSell.Game.UI
         }
 
         private static void BuildManagedShopCells(Transform row, bool compact, string name, string status, string buyer,
-            string arrival, string sales, string cash, string task, Color? statusColor = null, bool buyerMissing = false, Color? taskColor = null)
+            string traffic, string sales, string task, Color? statusColor = null, bool buyerMissing = false, Color? taskColor = null)
         {
             bool heading = !statusColor.HasValue;
             int size = heading ? 14 : 16;
@@ -161,12 +162,12 @@ namespace PCShopSell.Game.UI
 
             Cell(name, compact ? 188 : 236);
             Cell(status, compact ? 84 : 106, statusColor);
-            Cell(buyer, compact ? 112 : 150, buyerMissing ? Ui.Warn : label, !heading);
-            Cell(arrival, compact ? 108 : 146);
+            if (!compact) Cell(buyer, 150, buyerMissing ? Ui.Warn : label, !heading);
+            if (!compact) Cell(traffic, 116);
             if (!compact)
             {
-                Cell(sales, 100, number: true);
-                Cell(cash, 140, heading ? label : cash.StartsWith("+", StringComparison.Ordinal) ? Ui.Good : cash.StartsWith("-", StringComparison.Ordinal) ? Ui.Warn : label, number: true);
+                Cell(sales, 148, number: true);
+                Ui.Size(Ui.Rect(row, "Gap"), 24);
             }
             Cell(string.IsNullOrEmpty(task) && !heading ? "—" : task, 0, taskColor);
         }
@@ -195,16 +196,16 @@ namespace PCShopSell.Game.UI
         {
             if (buyers.Length == 0)
             {
-                if (methods.Employee) return "未安排\n需进货员";
-                if (methods.Online) return "网购自动\n无需进货员";
-                return receipt?.Channel == "货车送达" ? "自行补货\n无需进货员" : "未设员工代采";
+                if (methods.Employee) return "未安排";
+                if (methods.Online) return "自动网购";
+                return receipt?.Channel == "货车送达" ? "自行补货" : "—";
             }
             var buyer = buyers.FirstOrDefault(row => S.EmployeeTrip(row.Person.Id) != null)
                 ?? buyers.FirstOrDefault(row => row.Person.PurchasePlan?.Daily == true) ?? buyers[0];
             string name = GameText.Translate(buyer.Person.Name);
             if (buyers.Length > 1) name = GameText.Format("{0} 等 {1} 人", name, buyers.Length);
             string status = S.EmployeeTrip(buyer.Person.Id) != null ? "外出进货"
-                : buyer.Person.PurchasePlan?.Daily == true ? "已安排定期采购" : "未启用定期采购";
+                : buyer.Person.PurchasePlan?.Daily == true ? "定期采购" : "未设采购";
             return name + "\n" + status;
         }
 
@@ -221,11 +222,15 @@ namespace PCShopSell.Game.UI
 
         private string ManagedShopTask(OwnedShop shop, string status, EmployeeAssignment[] buyers, bool needsBuyer, int shortage, int tasks)
         {
-            if (status == "无人值守") return "营业时段内无人值守";
+            if (status == "无人值守") return "无人值守";
             if (needsBuyer && buyers.Length == 0) return "安排进货员";
             int ready = S.ModelCommissions(shop).Count(order => order.Stage == ModelCommissionStage.Ready);
             if (ready > 0) return GameText.Format("{0} 单模型待交付", ready);
-            if (shortage > 0) return GameText.Format("{0} 种补货商品缺货", shortage);
+            if (shop.RetailKind == "computer" && shop.Layout.Any(f => FurnitureCatalog.Get(f.Id)?.Fixture == FixtureKind.Shelf)
+                && !shop.Layout.Where(f => FurnitureCatalog.Get(f.Id)?.Fixture == FixtureKind.Shelf)
+                    .Any(f => PCShopSell.Core.Inventory.ShelfKinds.Get(f.Item) is { } kind && shop.Sim.ShelfFillOf(kind).Total > 0))
+                return "货架全空";
+            if (shortage > 0) return GameText.Format("清单缺 {0} 种", shortage);
             if (tasks > 0) return GameText.Format("{0} 项经营待办", tasks);
             return "";
         }
@@ -292,11 +297,11 @@ namespace PCShopSell.Game.UI
                     });
             }
 
-            Line(parent, GameText.Translate("待处理"), 19, Ui.Accent);
+
             var procurement = S.ShopProcurementSummary(shop);
             var buyers = staff.Where(row => row.Role == EmployeeRole.Buyer).ToArray();
             string task = ManagedShopTask(shop, status, buyers, procurement.Employee, procurement.Short, eventTasks);
-            Line(parent, GameText.Translate(string.IsNullOrEmpty(task) ? "暂无经营待办。" : task), 16, string.IsNullOrEmpty(task) ? Ui.Dim : Ui.Warn);
+            if (!string.IsNullOrEmpty(task)) Line(parent, GameText.Translate(task), 17, Ui.Warn);
             if (procurement.Short > 0)
                 Ui.Size(Ui.Button(parent, GameText.Translate("查看缺货商品"), () =>
                 {
@@ -311,7 +316,13 @@ namespace PCShopSell.Game.UI
 
             Line(parent, GameText.Translate("本店经营"), 19, Ui.Accent);
             if (!venue)
-                Line(parent, GameText.Format("今日客流 {0} 人 · 流失 {1} 人", sim.TodayCustomers, sim.TodayLost), 16);
+            {
+                int lost = ShopVisitTotal(shop, true);
+                string summary = GameText.Format("今日客流 {0} 人 · 流失 {1} 人", ShopVisitTotal(shop, false), lost);
+                Ui.Size(Ui.Button(parent, summary + "  ›", () => OpenShopVisitDetails(shop, lost > 0), 16, Ui.ButtonSecondary), -1, 36).name = "ManagedShopTraffic";
+            }
+            var latest = S.LatestShopPurchaseReceipt(shop.Place.Id);
+            if (latest.HasValue) Line(parent, GameText.Format("最近到货  {0}", ArrivalText(latest)), 15, Ui.Dim);
             var actions = Ui.Row(parent, 39);
             Ui.Size(Ui.Button(actions, GameText.Translate("本店采购"), () => { view.Procurement = true; w.Rebuild(); }, 16), 0, 35, 1);
             Ui.Size(Ui.Button(actions, GameText.Translate("本店收支"), () =>

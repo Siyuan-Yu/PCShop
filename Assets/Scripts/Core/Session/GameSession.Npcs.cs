@@ -24,9 +24,12 @@ namespace PCShopSell.Core.Session
         public int Relation(string npcId) => (int)Math.Floor(RelationPoints(npcId));
 
         /// <summary>第一次认识。已认识则不变；初始交情不会拉低已有的。</summary>
-        public void Meet(string npcId, double startRelation = 15)
+        public void Meet(string npcId, double startRelation = 15) =>
+            Meet(npcId, startRelation, "结识了对方，留下了联系方式。");
+
+        private void Meet(string npcId, double startRelation, string introduction)
         {
-            if (Flags.Add(MetFlag(npcId))) RememberSocial(npcId, "结识了对方，留下了联系方式。");
+            if (Flags.Add(MetFlag(npcId))) RememberSocial(npcId, introduction);
             if (Relation(npcId) < startRelation) _relations[npcId] = startRelation;
             ApplyUpgrades();
         }

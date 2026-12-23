@@ -254,6 +254,8 @@ namespace PCShopSell.Game.UI
                 bool companion = Companion(state);
                 string role = onDuty ? GameText.Format("{0} · 值班", GameText.Translate(S.CityPersonRole(id)))
                     : GameText.Translate(companion ? "同行" : S.CityPersonRole(id));
+                if (id == "lin" && p.Kind == PlaceKind.Wholesaler && MarketFriendHere && S.Clock.Today.TotalDays == 0)
+                    role = GameText.Translate("发小 · 聊聊今天的行情？");
                 string tooltip = GameText.Translate(CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料");
                 string controlId = GuideContact(state) ? SponsorGuidePortraitControl : null;
                 if (compact)
@@ -808,7 +810,15 @@ namespace PCShopSell.Game.UI
                         options.Add(new TalkOpt {
                             Label = "谈谈" + person.Name,
                             Blocker = S.AskAboutOthersBlocker(personId, targetId, remote),
-                            Act = () => Reply(S.AskAboutPerson(personId, targetId, remote, GameText.Render))
+                            Act = () =>
+                            {
+                                if (S.FriendToIntroduce(personId) is { } contact && contact.PersonId == targetId)
+                                {
+                                    discussingPeople = false;
+                                    OfferIntroduction(ctx, personId, contact, Reply);
+                                }
+                                else Reply(S.AskAboutPerson(personId, targetId, remote, GameText.Render));
+                            }
                         });
                     }
                     options.Add(new TalkOpt { Label = "返回聊天", Act = () => { discussingPeople = false; ctx.W.ResetScrollOnRebuild = true; ctx.W.Rebuild(); } });
@@ -819,12 +829,6 @@ namespace PCShopSell.Game.UI
                 options.Add(new TalkOpt { Label = "聊一聊", Hot = true, Blocker = canTalk ? null : "对方已离开",
                     Id = personId == GameSession.VenueSponsorGuidePersonId ? SponsorGuideChatControl : null,
                     Act = () => StartCasualDialogue(ctx, personId, remote, Reply) });
-                if (definition != null && canTalk)
-                {
-                    if (S.FriendToIntroduce(personId) is PersonCircleLink link)
-                        options.Add(new TalkOpt { Label = "认识" + link.Name, Detail = link.Relationship,
-                            Act = () => OpenIntroducedFriend(personId, link, ctx.W) });
-                }
                 AddRelationshipStoryOption(options, ctx, personId, remote, Reply, ReplyReaction);
                 string topic = S.MarketTalkTopic(personId, place);
                 options.Add(new TalkOpt { Label = "交流物价",
@@ -840,7 +844,7 @@ namespace PCShopSell.Game.UI
                 options.Add(new TalkOpt { Label = "送礼", Blocker = !near ? "需要当面送礼" : S.PersonGiftBlocker(personId), Act = () => OpenPersonGiftGrid(personId, name, ctx) });
                 if (definition != null)
                     options.Add(new TalkOpt { Id = DialogueInviteActivity, Label = "邀请活动", Invitation = true,
-                        Blocker = canTalk ? InvitePanelBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId) });
+                        Blocker = canTalk ? InvitePanelBlocker(personId) : "对方已离开", Act = () => OpenCityActivityChooser(personId, null, ctx.W) });
                 if (S.IsPlayerPartner(personId))
                 {
                     options.Add(new TalkOpt { Label = "聊聊心事", Blocker = canTalk ? null : "对方已离开", Act = () => Reply(S.PartnerConversation(personId)) });
@@ -872,7 +876,12 @@ namespace PCShopSell.Game.UI
                         Reply(S.CreatorStory(creator));
                     } });
                 return options;
-            }, firstReply, () => { parent?.RequestRebuild(); onClosed?.Invoke(); },remote:remote,badge:badge);
+            }, firstReply, () => { parent?.RequestRebuild(); onClosed?.Invoke(); }, remote: remote, badge: badge,
+                start: ctx =>
+                {
+                    if (remote && initialPage == 0 && firstReply == null && S.IncomingQuestion(personId) is { } chapter)
+                        ShowFriendQuestion(ctx, personId, chapter, true, line => { ctx.Show(line); parent?.RequestRebuild(); });
+                });
             if (!remote && personId == GameSession.VenueSponsorGuidePersonId && S.VenueSponsorGuidePaused)
                 _venueSponsorGuideDialogue = dialogue;
         }
@@ -905,6 +914,13 @@ namespace PCShopSell.Game.UI
             if (chapter != null)
             {
                 ShowFriendQuestion(ctx, personId, chapter, remote, reply);
+                return;
+            }
+            // 人物剧情优先。闲聊里每对熟人只主动提一次，日后仍可通过「谈论别人」问起。
+            if (followUp == null && session.FriendToIntroduce(personId) is { } contact &&
+                session.Flags.Add($"talk:intro:{personId}:{contact.PersonId}"))
+            {
+                OfferIntroduction(ctx, personId, contact, reply);
                 return;
             }
             string extra = followUp?.Invoke();

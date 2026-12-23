@@ -27,13 +27,10 @@ namespace PCShopSell.Game.Runtime
                     _restaurantStockWarning = "<b>未摆放冰箱</b>\n<size=16>摆好冰箱后才能备料</size>";
                 else
                 {
-                    var missing = session.RestaurantMissingIngredients(shop, session.SpecialBusiness(shop.Place.Id));
-                    if (missing.Count > 0)
+                    var missing = session.RestaurantMissingIngredients(shop, session.SpecialBusiness(shop.Place.Id), diningOnly: true);
+                    if (missing.Count > 0 && !session.HasDiningDish(shop))
                     {
-                        var names = string.Join("、", missing.Take(3).Select(item => item.Name));
-                        if (missing.Count > 3) names += $"等 {missing.Count} 种";
-                        string supply = missing.Any(item => item.InWarehouse) ? "后仓有货，可移入冰箱" : "请补充食材";
-                        _restaurantStockWarning = $"<b>缺食材 · {names}</b>\n<size=16>{supply}</size>";
+                        _restaurantStockWarning = "<b>等食材</b>";
                     }
                     else if (shop.Fridge.WeightKg <= 1e-9)
                         _restaurantStockWarning = "<b>冰箱空了</b>\n<size=16>请补充食材</size>";

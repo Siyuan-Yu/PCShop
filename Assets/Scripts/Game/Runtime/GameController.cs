@@ -1269,7 +1269,7 @@ namespace PCShopSell.Game
             Session.SetSteer(dir.x, dir.z);
         }
 
-        /// <summary>出租屋里的互动：床 = 睡觉，衣柜 = 换衣服，电饭锅 = 做饭，凳子 / 沙发 = 坐下歇，门 = 出门。查看房间信息用右上角“我的”。</summary>
+        /// <summary>出租屋里的互动：床 = 睡觉，衣柜 = 换衣服，电饭锅 = 做饭，凳子 / 沙发 = 坐下歇，门 = 出门。查看房间信息用左上角“我的”。</summary>
         public void MoveInResidence(Vector3 direction, float realDt)
         {
             if (!(InHome || InVisit) || Ui.AnyModalOpen || !Session.Time.IsRunning || Session.IsGameOver) return;
@@ -1682,13 +1682,12 @@ namespace PCShopSell.Game
 
         // ---------- 会话事件 ----------
 
-        private void OnNotice(string m) => Ui.Toast(GameText.Dialogue(m));
+        private void OnNotice(string m) => Ui.Toast(GameText.Dialogue(m), noticeSource: m);
         private void OnCompanyMonthlyNotice(string m) => Ui.Toast(GameText.Dialogue(m), slideIn: true);
         private void OnAchievementUnlocked(AchievementDefinition achievement)
         {
             _steamAchievements.Queue(achievement.Id);
-            if (!_steamAchievements.Connected)
-                Ui.Toast(GameText.Format("成就解锁 · {0}", GameText.Translate(achievement.Name)));
+            Ui.LogReceipt(GameText.Format("成就解锁 · {0}", GameText.Translate(achievement.Name)));
         }
 
         private void UpdateAchievements()

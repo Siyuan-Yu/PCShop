@@ -55,11 +55,9 @@ namespace PCShopSell.Game.UI
                     .Anchor(.31f, .026f, .69f, .164f);
                 var heading = Ui.Label(panel, "", 19, TextAnchor.MiddleCenter, Ui.Accent);
                 heading.rectTransform.Anchor(.03f, .72f, .97f, .97f);
-                var lane = Ui.Panel(panel, "RowingRhythm", Ui.ChromeButton);
-                lane.rectTransform.Anchor(.18f, .57f, .82f, .67f);
-                var zone = Ui.Panel(lane.transform, "SmoothStrokeWindow", ArtDirection.Hex("90AB78"));
+                var lane = Ui.Meter(panel, "RowingRhythm", Ui.Good, out var zone).Anchor(.18f, .57f, .82f, .67f);
                 zone.rectTransform.Anchor((float)GameSession.ParkRowingCueStart, 0, (float)GameSession.ParkRowingCueEnd, 1);
-                var needle = Ui.Panel(lane.transform, "RowingBeat", Ui.ChromeGold);
+                var needle = Ui.Panel(lane, "RowingBeat", Ui.ButtonHot);
                 var left = Ui.Button(panel, "← / A　左桨", () => Stroke(false), 19, Ui.ButtonHot);
                 left.GetComponent<RectTransform>().Anchor(.027f, .10f, .49f, .49f);
                 var right = Ui.Button(panel, "右桨　D / →", () => Stroke(true), 19);
@@ -113,6 +111,7 @@ namespace PCShopSell.Game.UI
         }
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class ParkRowingGraphic : MaskableGraphic
     {
         public ParkRowingState State;

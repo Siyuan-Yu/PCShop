@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using PCShopSell.Core.Home;
+using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.World;
+using PCShopSell.Core.Shop;
 using PCShopSell.Game.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
@@ -136,6 +138,7 @@ namespace PCShopSell.Game.UI
         private void UpdateQuestTracker()
         {
             if (_questPanel == null) return;
+            _displayedLead = null;
             if (_breakDetails != null)
             {
                 _breakDetails = _dismissBreak = null;
@@ -144,7 +147,7 @@ namespace PCShopSell.Game.UI
             _displayedQuestId = null;
             _trackedQuestTravelDestination = null;
             _trackedQuestTravelLesson = null;
-            if (OpeningMealPreludePending) { _questPanel.gameObject.SetActive(false); return; }
+            if (OpeningMealPreludePending || S.PendingShopKindPlaceId != null) { _questPanel.gameObject.SetActive(false); return; }
             QuestDef q = GuideQuestForLanguage();
             bool openingGuidesFinished = S.OpeningGuidesFinished;
             bool barGuide = q?.Target == QuestTarget.BarStockInvite;
@@ -154,7 +157,7 @@ namespace PCShopSell.Game.UI
             bool districtTracked = !requiredVenueGuide && (district != null || invitation != null);
             // A shop the player just signed is more immediate than buying a phone.
             // Keep the lesson in the journal, and restore it when preparation is done or dismissed.
-            bool optionalErrand = q?.Id is "phone" or "qr" or "scooter";
+            bool optionalErrand = q?.Id is "phone" or "qr" or "scooter" or "bank_securities";
             var branch = !districtTracked && !S.FirstChapterTrialCompleted && !_questHidden && _taskTrackingOverride == null
                 && (q == null || optionalErrand) && S.MyShopCount == 2 && !S.Flags.Contains("shop:branch-card-dismissed")
                 ? S.EarlyBranchGuide(QuestFormatter) : null;
@@ -162,7 +165,7 @@ namespace PCShopSell.Game.UI
             _defaultTrackerQuestId = districtTracked ? district?.Id ?? DistrictInvitationJournalId : q?.Id;
             QuestDef done = S.PendingQuestCompletion();
             bool quietOpening = S.StreetOpening && !openingGuidesFinished;
-            while (quietOpening && done != null && IsOpeningMilestone(done.Id))
+            while (done != null && (quietOpening && IsOpeningMilestone(done.Id) || done.Id is "phone" or "qr"))
             {
                 if (QuestPopups && done.Id == "sale") ShowOpeningReceipt();
                 S.ConfirmQuestCompletion(done.Id);
@@ -191,7 +194,8 @@ namespace PCShopSell.Game.UI
                     QuestDef next = districtTracked
                         ? new QuestDef { Id = district.Id, Title = district.Title, Short = district.Objective }
                         : q;
-                    if (QuestPopups && (openingGuidesFinished || !next.QuietTransition)) _pendingNext = next;
+                    if (next.Id is "phone" or "qr" or "scooter") S.Flags.Add(QuestAnnouncementSeenPrefix + next.Id);
+                    else if (QuestPopups && (openingGuidesFinished || !next.QuietTransition)) _pendingNext = next;
                     else
                     {
                         if (openingGuidesFinished) S.Flags.Add(QuestAnnouncementSeenPrefix + next.Id);
@@ -227,6 +231,12 @@ namespace PCShopSell.Game.UI
                 _pendingNext = null;
             }
 
+            // A venue dialog or settlement already owns the next action. Keep opening lessons intact.
+            if (AnyModalOpen && (openingGuidesFinished || S.QuestCompleted("hire")) && !S.RequiredTutorialPaused)
+            {
+                _questPanel.gameObject.SetActive(false);
+                return;
+            }
             bool showMallTravel = q?.Id == "mall" && S.OpeningMallTravelPending;
             bool showRenovationTravel = S.OpeningRenovationStep == OpeningRenovationLesson.Travel;
             if (!barGuide && !showMallTravel && !showRenovationTravel && !OpeningMealRestricted && !S.RequiredTutorialPaused
@@ -256,10 +266,35 @@ namespace PCShopSell.Game.UI
                     "顾客到场后付费，老板自用免费。", null, "场馆管理", () => OpenVenueManagement(S.CurrentPlace));
                 return;
             }
+            // 继续刷新任务进度和强制教学；目标窗口已经打开时，外层不再提示打开同一个窗口。
+            if (!districtTracked && branch == null && q != null && !showMallTravel && !showRenovationTravel &&
+                ((q.Target == QuestTarget.Cooker && _ctrl.InHome && AnyModalOpen) ||
+                 (S.InPlayerShop && DockOpen &&
+                    ((q.Id == "place" && _tab == ShopTab.Renovate) ||
+                     (q.Id == "shelf" && _tab == ShopTab.Stock) ||
+                     (q.Id == "sale" && !S.IsRenovating && _tab == ShopTab.Counter &&
+                      (S.PlayerShop.Queue.Count > 0 || S.RetailKind == "restaurant" && S.SpecialBusiness(S.CurrentShop.Place.Id).Orders.Any(o => !o.IsFishOrder)))))))
+            {
+                _questPanel.gameObject.SetActive(false);
+                return;
+            }
             bool hasCard = q != null || district != null || invitation != null || S.FirstChapterTrialCompleted;
-            if ((!hasCard || branch != null) && !_questHidden && !S.IsGameOver && !_ctrl.Placing && !S.RequiredTutorialPaused
+            bool freeTime = !requiredVenueGuide && !districtTracked && !S.FirstChapterTrialCompleted && _taskTrackingOverride == null
+                && (optionalErrand || q?.Id is "second_shop" or "third_shop") && !S.HasPendingStorefront;
+            // Give the first sale guide a useful action before the visitor arrives.
+            if (!_questHidden && !_ctrl.Placing && !S.IsGameOver && !S.RequiredTutorialPaused && !S.CityActivityExclusive
+                && !S.IsWorking && !S.Racing && S.Trip == null && S.CityIntent == null && S.PendingEvent == null
+                && S.PendingShopKindPlaceId == null && _taskTrackingOverride == null && branch == null
+                && (!hasCard || freeTime || !districtTracked && q?.Id == "sale" && S.InPlayerShop)
+                && S.ActionableFriend(S.InPlayerShop ? S.CurrentShop : null) is { Ready: false } lead
+                && ShowLeadCard(lead))
+            {
+                _questPanel.gameObject.SetActive(true);
+                return;
+            }
+            if ((!hasCard || branch != null || freeTime) && !_questHidden && !S.IsGameOver && !_ctrl.Placing && !S.RequiredTutorialPaused
                 && !S.CityActivityExclusive && !S.IsWorking && !S.Racing && S.Trip == null && S.CityIntent == null
-                && S.PendingEvent == null && S.PendingShopKindPlaceId == null && TryShowBreakCard(branch))
+                && S.PendingEvent == null && S.PendingShopKindPlaceId == null && TryShowBreakCard(branch, !hasCard))
             {
                 _questPanel.gameObject.SetActive(true);
                 return;
@@ -291,20 +326,34 @@ namespace PCShopSell.Game.UI
             else
             {
                 var (label, action, travel) = QuestAction(q.Target, q.GuideDestination);
+                if (q.Id == "sale" && S.IsRenovating && S.CarryingOpeningStock)
+                {
+                    if (!S.InPlayerShop) (label, action, travel) = QuestPlaceAction("回店入库", S.PlayerShopPlace);
+                    else
+                    {
+                        label = S.RetailKind == "computer" ? "配件入库" : "首批货入库";
+                        action = () => { if (S.RetailKind == "computer") PutPartsAway(); else if (S.StoreOpeningSupplies()) RebuildDock(); };
+                    }
+                }
+                else if (q.Id == "sale" && S.IsRenovating && q.Target == QuestTarget.Bed && !MarketFriendHere)
+                    label = S.CanSleepAt(S.CurrentPlace) ? "准备明早开张" : "回家休息";
                 string heading = q.Target == QuestTarget.CommunityGoal ? "主线目标"
                     : requiredVenueGuide ? "可选 · 关闭后继续经营" : "当前任务";
                 string next = q.Target == QuestTarget.RacingEnrollment ? S.RacingQualificationBlocker ?? q.Short : q.Short;
                 if (q.Target == QuestTarget.BankSecurities && S.AtBank)
                     next = "点借款旁的问号查看说明，再打开「证券交易」。";
-                SetQuestCard(heading, q.Title, next, GuideLocation(q.Target, q.GuideDestination), ProgressOf(q)?.Split('\n')[0], label, action,
-                    travelDestination: travel, travelQuestId: q.Id);
+                bool preparing = q.Id == "sale" && S.IsRenovating;
+                SetQuestCard(heading, q.Title, next, preparing ? $"营业时间 · {Ui.Hm(S.PlayerShop.OpenMinute)} 开门" : GuideLocation(q.Target, q.GuideDestination),
+                    preparing ? null : ProgressOf(q)?.Split('\n')[0], label, action,
+                    travelDestination: travel, travelQuestId: preparing ? null : q.Id);
             }
         }
 
         private void SetQuestCard(string heading, string title, string next, string status = null, string progress = null,
             string actionLabel = null, Action action = null, float? completion = null, Place travelDestination = null,
-            string travelQuestId = null)
+            string travelQuestId = null, string friend = null, string product = null)
         {
+            LetterArt(friend, product);
             _trackedQuestTravelDestination = travelDestination;
             _trackedQuestTravelLesson = !S.OpeningGuidesFinished && travelDestination != null && travelQuestId != null
                 ? $"tutorial:quest-shortcut:{travelQuestId}:{travelDestination.Id}" : null;
@@ -384,16 +433,45 @@ namespace PCShopSell.Game.UI
             else OpenQuestWindow();
         }
 
-        // Borrow the empty tracker between chapters. No quest, modal, reminder or reward.
-        private bool TryShowBreakCard(QuestDef branch)
+        // Use the existing tracker between milestones. Dismissing a lead never rejects the order.
+        private bool TryShowBreakCard(QuestDef branch, bool includeListing)
         {
             if (!S.HasShop || !S.QuestCompleted("hire")) return false;
-            if (branch == null && S.LatestFriendMessage is string id && S.CityPerson(id) is { } friend
-                && S.QuickOutingBlocker(id) == null && S.FriendInvitation(id) is string message)
+            if (branch == null && S.ShopSuggestionAfterDay <= S.Clock.Today.TotalDays)
             {
-                SetQuestCard("朋友来信", GameText.Format("{0}约你出门", friend.Name), message,
-                    S.InPlayerShop ? S.ShopLeaveStatus().Message : "有空再回，消息留在联系人里。",
-                    actionLabel: "看看去哪儿", action: () => OpenQuickOuting(id));
+                if (TryShowTownLead(ordersOnly: true))
+                {
+                    _dismissBreak = S.SetShopSuggestionAside;
+                    _breakDetails = OpenStoreManagement;
+                    return true;
+                }
+                if (TryShowTodayLoss()) return true;
+            }
+            if (S.InPlayerShop && S.CurrentShop.Sim.ActiveCustomers.Any(c => !string.IsNullOrEmpty(c.ReferredBy)
+                && c.State is CustomerState.Browsing or CustomerState.WaitingCheckout)) return false;
+            if (branch == null && (!S.InPlayerShop || !S.ShopLeaveStatus().WillClose) && S.LatestFriendMessage is string id && S.CityPerson(id) is { } friend
+                && (S.IncomingQuestion(id) != null || InvitePanelBlocker(id) == null) && S.FriendInvitation(id) is string message)
+            {
+                // Keep the notice in history, but show the invitation only once on screen.
+                if (_toasts.Count > 0)
+                {
+                    string notice = GameText.Dialogue(GameSession.FriendInvitationNotice(friend.Name, message));
+                    int toast = _toasts.FindIndex(item => item.illustration == null && item.message == notice);
+                    if (toast >= 0) { RemoveToastAt(toast); LayoutToastCards(); }
+                }
+                string game = S.InvitedGame(id);
+                var suggested = string.IsNullOrEmpty(game) || game == "race" ? null : CityLifeCatalog.Activity(game);
+                bool question = S.IncomingQuestion(id) != null;
+                string action = question ? "回消息" : suggested != null ? "看邀约 · " + suggested.Name : S.FriendRace(id) != null ? "看看场次" : "看看去哪儿";
+                SetQuestCard("朋友来信", GameText.Format(question ? "{0}有事想问你" : "{0}约你出门", friend.Name), message,
+                    S.InPlayerShop ? S.ShopLeaveStatus().Message : null, actionLabel: action, action: () =>
+                    {
+                        if (question) { OpenPersonDialogue(id, remote: true); return; }
+                    if (suggested == null || S.InvitedGame(id) != game || !S.City.HasPlace(suggested.VenueId)
+                            || S.CityActivityContactBlocker(game, id) != null) { OpenQuickOuting(id); return; }
+                        S.ReadFriendMessage(id);
+                        OpenCityActivityOffer(game, id);
+                    }, friend: id);
                 _breakDetails = OpenContactsPanel;
                 _dismissBreak = () => S.ReadFriendMessage(id);
                 _questDetails.GetComponentInChildren<Text>().text = GameText.Translate("联系人");
@@ -403,17 +481,33 @@ namespace PCShopSell.Game.UI
             {
                 _dismissBreak = () => S.Flags.Add("shop:branch-card-dismissed");
                 var step = QuestAction(branch.Target, branch.GuideDestination);
+                if (S.InPlayerShop && S.CurrentPlace == branch.GuideDestination && branch.Target == QuestTarget.Stock)
+                {
+                    if (S.CarryingOpeningStock)
+                    {
+                        step.label = "首批货入库";
+                        step.action = () => { if (S.RetailKind == "computer") PutPartsAway(); else if (S.StoreOpeningSupplies()) RebuildDock(); };
+                    }
+                    else if (S.HasKitchenStockToChill) { step.label = "管理食材"; step.action = OpenFridgeWindow; }
+                    else if (branch.GuideBranchTransfer) { step.label = "从老店调货"; step.action = OpenBranchDelivery; }
+                }
+                if (branch.Target == QuestTarget.Bed && S.OpeningTomorrow != null)
+                    step.label = S.CanSleepAt(S.CurrentPlace) ? "准备明早开张" : "回家休息";
                 SetQuestCard("新店筹备", ProgressOf(branch), branch.Short, branch.Hint?.Split('\n').Last(),
                     actionLabel: step.label, action: step.action, travelDestination: step.travel);
             }
-            else if (!S.InAgency && S.AvailableSecondShop() is { } offer)
+            else if (S.ShopSuggestionAfterDay <= S.Clock.Today.TotalDays && TryShowTownLead())
+            {
+                _dismissBreak = S.SetShopSuggestionAside;
+            }
+            else if (includeListing && !S.InAgency && S.AvailableSecondShop() is { } offer)
             {
                 var place = S.ListingPlace(offer);
                 var agency = S.AgencyFor(place);
                 var step = QuestPlaceAction("去看铺面", agency);
-                SetQuestCard("中介橱窗 · 可随时交房", place.Name,
-                    GameText.Format("签约付 {0}，周租 {1}。", S.LeaseCost(offer, true), offer.Rent),
-                    "装修和备货另算，先看看也行。", actionLabel: step.label, action: () =>
+                string lead = GameText.Format("签约付 {0}，周租 {1}。", S.LeaseCost(offer, true), offer.Rent);
+                SetQuestCard("中介橱窗 · 可随时交房", place.Name, lead,
+                    S.ExpansionReserveHint(offer), actionLabel: step.label, action: () =>
                     {
                         _agencySelectedId = offer.PlaceId;
                         _agencyResidential = _agencyMyProperties = _agencyPurchaseSelected = false;
@@ -425,6 +519,99 @@ namespace PCShopSell.Game.UI
             _breakDetails = OpenStoreManagement;
             _questDetails.GetComponentInChildren<Text>().text = GameText.Translate("经营");
             return true;
+        }
+
+        private bool TryShowTownLead(bool ordersOnly = false)
+        {
+            var offer = S.CityReferrals.FirstOrDefault(x => x.IsFriendOrder && !x.Settled && x.ContractId == null
+                && (x.ReplyBy <= 0 || x.ReplyBy > S.Clock.Now.TotalMinutes));
+            if (offer != null && S.ShopAt(offer.ShopId) is { } store && S.PlayerManagesShop(store))
+            {
+                var step = S.CurrentPlace == store.Place ? QuestShopAction(ShopTab.Orders, "看看报价")
+                    : QuestPlaceAction("去店里看单", store.Place);
+                SetQuestCard("熟人转介绍", offer.Client, $"{offer.ProductName} ×{offer.Count} · {offer.Total}",
+                    offer.ReplyBy > 0 ? "回复期限 · " + LocalizedOrderDeadline(offer.ReplyBy) : S.ShopTitle(store),
+                    actionLabel: step.label, action: () => { if (step.travel == null) S.SetShopSuggestionAside(); step.action(); },
+                    travelDestination: step.travel, friend: offer.Introducer);
+                return true;
+            }
+
+            if (ordersOnly) return false;
+            // The actual lot is shared with the market window and only generated on the promised trading day.
+            if (S.ReservedLotFriend is string source && S.StreetShop != null && S.MarketBatch() is { Sold: false, ReservedBy: not null } lot
+                && S.ShopSupplyMarketId("computer") is string market)
+            {
+                var place = S.PurchaseDestination(S.City.GetPlace(market));
+                var item = PartCatalog.Get(lot.PartId);
+                if (place != null && S.IsPlaceOpen(place) && S.StallSells(place, item)
+                    && (!S.InPlayerShop || !S.ShopLeaveStatus().WillClose))
+                {
+                    var step = QuestPlaceAction("去市场验货", place);
+                    bool here = S.CurrentPlace == place;
+                    SetQuestCard("档口留货", S.CityPerson(source)?.Name + "留了一箱货", $"{item.Name} · 整箱九折后 {lot.Cost}",
+                        "今天可多验一盒，验完再决定。", actionLabel: here ? "拆箱验货" : step.label,
+                        action: here ? OpenStreetTrade : step.action, travelDestination: step.travel);
+                    return true;
+                }
+            }
+            if (S.IncomingInvitations != InvitationMode.DoNotDisturb && S.VenturePartners().FirstOrDefault(p => !S.Flags.Contains("venture:seen:" + p) && S.PlayerShop.Reputation >= S.PartnerProposal(p).MinReputation) is string partner
+                && S.PartnerProposal(partner) is { } idea)
+            {
+                SetQuestCard("街坊来信", S.CityPerson(partner).Name + "想合伙", $"要不要一起开「{S.ProjectName(partner,idea.Id)}」？我出 {GameSession.PartnerContribution(idea)} 装修款。",
+                    "在分店合同里选择，先看看铺面。", actionLabel: "看看方案", action: () =>
+                    {
+                        S.Flags.Add("venture:seen:" + partner);
+                        _ventureKind = Array.IndexOf(Ventures.All, idea);
+                    _invitedPartner = partner;
+                        OpenBusinessSection(3);
+                    });
+                return true;
+            }
+            if (!S.InPlayerShop || S.CurrentShop == null || S.Clock.MinuteOfDay < 8 * 60 || S.Clock.MinuteOfDay >= 21 * 60) return false;
+            var shop = S.CurrentShop;
+            bool Show(string title, string line, string detail, string label, Action action)
+            {
+                SetQuestCard("店里捎来的消息", title, line, detail, actionLabel: label, action: () =>
+                {
+                    S.SetShopSuggestionAside();
+                    action();
+                });
+                return true;
+            }
+            // 日常经营提示只占上午，午后回到原来的发展目标。
+            if (S.IsSpecialBusiness(shop) || S.Clock.MinuteOfDay >= 13 * 60) return false;
+            var yesterday = shop.Sim.WeeklyDays.LastOrDefault();
+            if (yesterday?.opened != true || yesterday.day != S.Clock.Today.TotalDays - 1) return false;
+            string flow = $"昨日进店 {yesterday.visits} 人 · 成交 {yesterday.sales} 单";
+            var display = yesterday.products?.Where(p => p.displayMisses >= 2 && PartCatalog.Exists(p.productId))
+                .OrderByDescending(p => p.displayMisses).FirstOrDefault();
+            if (display != null)
+            {
+                var part = PartCatalog.Get(display.productId);
+                var response = StockResponse(shop, part);
+                if (response.action != null)
+                    return Show("昨天有人找这款", flow, $"{part.Name} · {display.displayMisses} 人没找到",
+                        response.action, () => RespondToShortage(part));
+            }
+            var missing = yesterday.products?.Where(p => p.stockouts >= 2 && shop.Sim.WeeklyStockCount(p.productId) == 0)
+                .OrderByDescending(p => p.stockouts).FirstOrDefault();
+            if (missing != null && (!PartCatalog.Exists(missing.productId) || StockResponse(shop, PartCatalog.Get(missing.productId)).action != null)
+                && S.ProcurementCoverageFor(shop.Place.Id,
+                PartCatalog.Exists(missing.productId) ? PurchaseGoodsKind.Part : PurchaseGoodsKind.Gift, missing.productId).Effective <= 0)
+                return Show("有人想买，店里缺货", flow, $"{GameSession.WeeklyProductName(missing.productId)} · {missing.stockouts} 人没买到",
+                    "看看货源", () => {
+                        if (PartCatalog.Exists(missing.productId)) OpenPartQuotes(PartCatalog.Get(missing.productId).Category);
+                        else OpenCityProcurementFor(shop);
+                    });
+            if (yesterday.expensive >= 3 && yesterday.expensive >= yesterday.impatient)
+                return Show("客人嫌贵", flow, $"{yesterday.expensive} 人因价格离开", "看看定价",
+                    () => { OpenDock(); SelectTab(ShopTab.Pricing); });
+            if (yesterday.impatient >= 3)
+                return Show("收银忙不过来", flow, $"{yesterday.impatient} 人等太久离开", "看看排班",
+                    () => { OpenDock(); SelectTab(ShopTab.Staff); });
+            if (yesterday.visits < 12 && shop.Sim.TodayLost == 0 && shop.Sim.Queue.Count == 0 && S.OnDisplayCount > 0 && shop.Sim.IsOpen && S.CanTradeOnStreet(shop) && S.PitchBlocker(shop) == null)
+                return Show("今天想多来几位客人？", flow, "选一款现货，给来店的客人打个折。", "挑选商品", () => OpenStreetDesk(shop));
+            return false;
         }
 
         private readonly struct DistrictQuestStep
@@ -573,6 +760,9 @@ namespace PCShopSell.Game.UI
 
         private Place ScooterDealer => S.City.Places.FirstOrDefault(p => MotorCatalog.SoldBy(p.Id, VehicleKind.EBike));
 
+        private bool MarketFriendHere => S.Clock.MinuteOfDay < 18 * 60 && S.CurrentPlace?.Kind == PlaceKind.Wholesaler
+            && CanTalkToScenePerson("lin");
+
         private (string label, Action action, Place travel) QuestAction(QuestTarget target, Place destination = null)
         {
             switch (target)
@@ -581,6 +771,7 @@ namespace PCShopSell.Game.UI
                     if (_ctrl.InHome) return ("打开电饭锅", OpenCookerWindow, null);
                     return QuestPlaceAction("回家做饭", S.Home);
                 case QuestTarget.Bed:
+                    if (MarketFriendHere) return ("和林远航聊聊", () => OpenCityPerson("lin"), null);
                     var home = S.CanSleepAt(S.CurrentPlace) ? S.CurrentPlace : SelectedShortcut(SleepShortcut);
                     if (home == null) return default;
                     return home == S.CurrentPlace ? ("去床边睡觉", () => TravelHomeShortcut(home), null)
@@ -624,12 +815,16 @@ namespace PCShopSell.Game.UI
                             S.BeginCityTravel(GameSession.StarterRaceGarageId, enter: false);
                     }, null);
                 case QuestTarget.Market:
-                    if (destination != null) return QuestPlaceAction("前往进货", destination);
+                    if (destination != null) return MarketTravelAction("前往进货", destination);
                     if (S.ShopSupplyMarketId(S.RetailKind) is string marketId)
-                        return QuestPlaceAction("前往批发市场", S.PurchaseDestination(S.City.GetPlace(marketId)));
+                        return MarketTravelAction("前往批发市场", S.PurchaseDestination(S.City.GetPlace(marketId)));
                     return S.RetailKind == "secondhand" ? QuestShopAction(ShopTab.Counter, "打开柜台")
                         : ("打开采购", OpenCityProcurement, null);
-                case QuestTarget.Renovate: return QuestShopAction(ShopTab.Renovate, "打开装修", destination);
+                case QuestTarget.Renovate:
+                    if (destination != null && S.PreparingBranch(S.ShopAt(destination.Id)))
+                        return S.CurrentPlace != destination ? QuestPlaceAction("去筹备分店", destination)
+                            : S.CanPrepareBranch ? ("筹备分店", OpenBranchSetup, null) : QuestShopAction(ShopTab.Renovate, "打开装修", destination);
+                    return QuestShopAction(ShopTab.Renovate, "打开装修", destination);
                 case QuestTarget.Stock: return QuestShopAction(ShopTab.Stock, "打开库存", destination);
                 case QuestTarget.Counter: return QuestShopAction(ShopTab.Counter, "打开柜台", destination);
                 case QuestTarget.Staff: return QuestShopAction(ShopTab.Staff, "打开员工", destination);
@@ -643,6 +838,17 @@ namespace PCShopSell.Game.UI
                 case QuestTarget.Creators: return ("打开品牌", OpenBrandBusiness, null);
                 default: return default;
             }
+        }
+
+        private (string label, Action action, Place travel) MarketTravelAction(string label, Place place)
+        {
+            if (place != null && S.CurrentPlace != place)
+            {
+                if (!S.IsPlaceOpen(place)) label = "未营业 · 去门口等";
+                else if (S.MarketClosingWithinHour(place) is int close)
+                    label = GameText.Format("去进货 · {0} 关门", Ui.Hm(close));
+            }
+            return QuestPlaceAction(label, place);
         }
 
         private (string label, Action action, Place travel) QuestPlaceAction(string label, Place place)
@@ -771,7 +977,7 @@ namespace PCShopSell.Game.UI
                 Id = quest.Id, Title = quest.Title, Category = category, Quest = quest,
                 Completed = completed
             };
-            string Category(QuestDef quest) => quest.Target is QuestTarget.VenueSponsorship or QuestTarget.BarStockInvite ? "可选" :
+            string Category(QuestDef quest) => quest.Target is QuestTarget.ScooterDealer or QuestTarget.VenueSponsorship or QuestTarget.BarStockInvite ? "可选" :
                 quest.Target == QuestTarget.CommunityGoal ? "主线" : "经营引导";
             var side = Quests.VenueSponsorSideQuest;
             var district = S.CurrentDistrictNode;
@@ -1147,7 +1353,7 @@ namespace PCShopSell.Game.UI
             switch (target)
             {
                 case QuestTarget.Cooker: return "位置：家里 · 电饭锅";
-                case QuestTarget.Bed: return "位置：家里 · 床边";
+                case QuestTarget.Bed: return MarketFriendHere ? "位置：电子批发市场" : "位置：家里 · 床边";
                 case QuestTarget.Agency:
                     return S.City.HasPlace("agency") && S.City.GetPlace("agency") is Place agency
                         ? QuestStreetLocation(agency)

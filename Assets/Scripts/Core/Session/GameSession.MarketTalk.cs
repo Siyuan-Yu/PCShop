@@ -20,7 +20,8 @@ namespace PCShopSell.Core.Session
         internal string Read(Func<string, string> emphasize)
         {
             if (string.IsNullOrEmpty(Subject)) return Text;
-            return Text + (emphasize?.Invoke(Horizon) ?? Horizon)
+            // Keep the original source in the conversation history, with the actionable quote in the live reply.
+            return (emphasize == null ? Text : "") + (emphasize?.Invoke(Horizon) ?? Horizon)
                 + (emphasize?.Invoke(Subject) ?? Subject) + Direction;
         }
     }

@@ -533,7 +533,9 @@ namespace PCShopSell.Game.UI
                 AddVenueServiceIcon(row, def, choice);
                 string introduction = GameText.Format(amusement ? "{0} 分钟 · 1–4 人" : "{0} 分钟", def.Minutes)
                     + (string.IsNullOrEmpty(service.Description) ? "" : "\n" + ActivityDescriptionText(GameText.Dialogue(service.Description)));
-                string effects = VenuePlayerEffects(service);
+                bool together = pending != null && pending.Participants.Length > 0 && bookedService?.Id == def.Id;
+                bool preferred = together && choice == 0;
+                string effects = together ? "" : VenuePlayerEffects(service);
                 string description = introduction + (effects.Length == 0 ? "" : "\n" + effects);
                 Ui.Size(ProductText(row, "<b>" + GameText.Translate(GameSession.VenueServiceName(def, choice))
                     + "</b>\n<size=15>" + description + "</size>", 18), -1, -1, 1);
@@ -551,6 +553,10 @@ namespace PCShopSell.Game.UI
                 var action = Ui.Rect(row, "ServiceAction"); Ui.VList(action, 4, 0); Ui.Size(action, 182);
                 string actionText = amusement ? def.Choices[choice] : walk ? "选这条路线" : def.Id == GameSession.ParkRowingActivityId ? "租船上湖"
                     : place.Business == "venue_restaurant" ? "点这份餐" : "选择这项服务";
+                if (together && def.Id == "ktv")
+                    actionText = (choice == 0 ? "一起合唱" : choice == 1 ? "独唱练习" : "订包间") + " · " +
+                        (entryPrice.IsPositive ? entryPrice.ToString() : "免费");
+                else if (preferred && actionText == "选择这项服务") actionText = "一起开始";
                 Ui.Size(Ui.Button(action, GameText.Translate(actionText), () =>
                 {
                     if (def.Id == "garden_ringtoss")
@@ -565,7 +571,7 @@ namespace PCShopSell.Game.UI
                     }
                     if (!S.SelectVenueService(def.Id, choice, pending?.Id, walkInCompanions: onsite)) { w.Rebuild(); return; }
                     OpenVenueActivity();
-                }, 17, Ui.ButtonBg, why == null), -1, 42);
+                }, 17, preferred && why == null ? Ui.ButtonHot : Ui.ButtonBg, why == null), -1, 42);
                 if (why != null) Para(action, GameText.Dialogue(why), 13, Ui.Dim);
 
                 void OpenVenueActivity()

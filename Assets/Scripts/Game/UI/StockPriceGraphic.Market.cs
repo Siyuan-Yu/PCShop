@@ -431,6 +431,7 @@ namespace PCShopSell.Game.UI
         }
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class StockChartCrosshair : MaskableGraphic
     {
         private float _x, _bottom, _top;

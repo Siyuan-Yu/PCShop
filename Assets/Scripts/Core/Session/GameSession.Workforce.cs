@@ -37,6 +37,7 @@ namespace PCShopSell.Core.Session
         public long BudgetYuan = 3000;
         public bool Daily;
         public bool InventoryThreshold;
+        public bool FollowMenu; // 仅用于餐馆的菜单补货，旧存档和手填清单仍按固定数执行。
         public int LastDay = -1;
         public int FirstDay;
         public int IntervalDays = 1;
@@ -59,7 +60,7 @@ namespace PCShopSell.Core.Session
         public EmployeePurchasePlan Copy() => new EmployeePurchasePlan
         {
             SourceId = SourceId, BrowseSourceId = BrowseSourceId, BrowseSourceSelected = BrowseSourceSelected,
-            Transport = Transport, BudgetYuan = BudgetYuan, Daily = Daily, InventoryThreshold = InventoryThreshold, LastDay = LastDay, FirstDay = FirstDay, IntervalDays = EveryDays, HasWeeklySchedule = true, Frequency = Schedule,
+            Transport = Transport, BudgetYuan = BudgetYuan, Daily = Daily, InventoryThreshold = InventoryThreshold, FollowMenu = FollowMenu, LastDay = LastDay, FirstDay = FirstDay, IntervalDays = EveryDays, HasWeeklySchedule = true, Frequency = Schedule,
             Items = (Items ?? Array.Empty<PurchaseLine>()).Where(x => x != null).Select(x => x.Copy()).ToArray()
         };
     }
@@ -706,7 +707,8 @@ namespace PCShopSell.Core.Session
                     if (person != null) person.LastPurchaseNote = note;
                     if (more) Say($"{trip.EmployeeName}已送到 {trip.Items.Sum(item => item.Count)} 件，剩余货物待采购。");
                     else if (string.IsNullOrEmpty(trip.SkippedNote)
-                        && (person?.PurchasePlan?.InventoryThreshold == true && dest?.Rented == true && dest.Place.Id == trip.ShopId
+                        && ((person?.PurchasePlan?.InventoryThreshold == true || person?.PurchasePlan?.Daily == true)
+                            && dest?.Rented == true && dest.Place.Id == trip.ShopId && !received.Any(line => line.Contains("临时存放"))
                             || PitchFor(dest)?.Delegate == true && CanTradeOnStreet(dest)))
                         Say(note);
                     else Show(EmployeePurchaseDeliveryTitle, note);
@@ -727,6 +729,11 @@ namespace PCShopSell.Core.Session
                 // 每天只尝试一次，避免现金或车辆不足时逐分钟刷失败消息。
                 plan.LastDay = to.Date.TotalDays;
                 var execution = AutomaticEmployeePurchasePlan(row);
+                if (execution.FollowMenu && execution.Items.Length == 0 && !execution.InventoryThreshold)
+                {
+                    row.Person.LastPurchaseNote = "本次菜单食材够用，未出发。";
+                    continue;
+                }
                 var q = QuoteEmployeePurchase(row.Person.Id, execution);
                 if (q.Error == null) DispatchEmployeePurchase(row, q);
                 else { row.Person.LastPurchaseNote = "今日自动进货未出发：" + q.Error; Say(row.Person.Name + "：" + row.Person.LastPurchaseNote); }

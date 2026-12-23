@@ -113,7 +113,7 @@ namespace PCShopSell.Game.Runtime
         {
             var assembly = Child(stage, "Football");
             Prims.Shape(PrimitiveType.Sphere, assembly, "BallShell", Vector3.zero,
-                Vector3.one * (2 * FootballBallRadius), Mats.Lit(ArtDirection.Cream));
+                Vector3.one * (2 * FootballBallRadius), Mats.Lit(Color.white));
             var dark = Mats.Lit(ArtDirection.Ink);
             for (int i = 0; i < 10; i++)
             {

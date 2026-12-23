@@ -651,7 +651,7 @@ namespace PCShopSell.Core.Session
                 }));
             }
             Offer("学生价九五折", 1, 9500); Offer("三件起九折", 3, 9000); Offer("按原价", 1, 10000);
-            choices.Add(Choose("这次不接", _ => "本次没有订单或钱款变动。"));
+            choices.Add(Choose("这次不接", _ => ""));
             return FormattedShopEventScene(template, shop, $"几位学生向{ShopTitle(shop)}询价。按实际商品和数量报价，交付后才收款。", choices.ToArray());
         }
         private static string LayoutStamp(OwnedShop shop) => string.Join(";", shop.Layout.Where(p => IsDisplayDecoration(p.Id)).OrderBy(p => p.Id).ThenBy(p => p.X).ThenBy(p => p.Z).ThenBy(p => p.Rot)

@@ -76,7 +76,7 @@ namespace PCShopSell.Game.UI
             int shortCount = listed.Count(item => item.Short);
             Ui.Size(Ui.StyleTab(Ui.Button(filters, GameText.Format("全部 {0}", listed.Length), () => { view.OnlyShort = false; w.Rebuild(); }, 17,
                 Ui.SelectedButton(!view.OnlyShort))), 100, 40);
-            Ui.Size(Ui.StyleTab(Ui.Button(filters, GameText.Format("缺货 {0}", shortCount), () => { view.OnlyShort = true; w.Rebuild(); }, 17,
+            Ui.Size(Ui.StyleTab(Ui.Button(filters, GameText.Format("清单缺 {0}", shortCount), () => { view.OnlyShort = true; w.Rebuild(); }, 17,
                 Ui.SelectedButton(view.OnlyShort))), 100, 40);
             Ui.Size(Ui.TextInput(filters, view.Search, GameText.Translate("搜补货商品"), value => { view.Search = value; w.RequestRebuild(); }), 0, 36, 1);
             Ui.FitButtonWidth(Ui.Button(filters, GameText.Translate("添加商品"), () => OpenProcurementAdd(w, shop, items, buyers), 17), 40).name = "ProcurementAdd";
@@ -127,7 +127,9 @@ namespace PCShopSell.Game.UI
 
         private void OpenProcurementAdd(Window parent, OwnedShop shop, ProcurementItem[] items, EmployeeAssignment[] buyers)
         {
-            string search = "";
+            string search = shop == S.ShopAt(S.CurrentPlace) && shop.RetailKind == "computer"
+                && CurrentStockNeed(shop).part is { } wanted && items.Any(i => !i.Listed && i.Offer.Id == wanted.Id)
+                ? wanted.Name : "";
             OpenWindow("添加补货商品 · " + S.ShopTitle(shop), 760, 660, w =>
             {
                 Ui.Size(Ui.Label(w.Content, "选一件商品加进补货清单，默认目标 6、下限 2，加完可以在清单里调。", 16, TextAnchor.MiddleLeft, Ui.Dim), -1, 26);

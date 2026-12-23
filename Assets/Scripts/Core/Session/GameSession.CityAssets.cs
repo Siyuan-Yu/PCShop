@@ -211,7 +211,10 @@ namespace PCShopSell.Core.Session
             if(id!="hardware")SettlePublicShareTrade(id,units,buy,priceCents);
             _cityAssetEffects.Add(key);
             RecordStockExecution(id, buy ? StockExecutionKind.Buy : StockExecutionKind.Sell, minute, priceCents, units);
-            Say("交易完成，已按本次报价扣减可成交数量。"); return true;
+            if (buy && held == 0 && id != "hardware" && NextHoldingStep(id) is string next && Flags.Add("holding:first:" + id))
+                Say($"首次持股 · {HoldingBrief(e)}。{next}");
+            else Say("交易完成，已按本次报价扣减可成交数量。");
+            return true;
         }
         public void SaveCityAssets(SaveData d)
         {

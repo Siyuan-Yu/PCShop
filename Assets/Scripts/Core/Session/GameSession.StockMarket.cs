@@ -622,6 +622,7 @@ namespace PCShopSell.Core.Session
         private void SettleStockDay(int day,long minute)
         {
             SettleGovernanceOperatingDay(day);
+            WeeklyHoldingBrief(day);
             foreach(var e in _cityEquities)
             {
                 if (e.Delisted || e.PendingListing) continue;

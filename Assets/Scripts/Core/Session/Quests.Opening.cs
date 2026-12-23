@@ -462,7 +462,7 @@ namespace PCShopSell.Core.Session
             {
                 bool Matches(string itemId) => MatchesOpeningFurniture(id, FurnitureCatalog.Get(itemId));
                 if (FurnitureCatalog.All.Any(item => MatchesOpeningFurniture(id, item)
-                    && FurnitureInStock(item.Id) + shop.Locker.FurnitureCount(item.Id) + shop.Temp.FurnitureCount(item.Id) > 0))
+                    && FurnitureInStock(item.Id) + shop.Locker.FurnitureCount(item.Id) + shop.Temp.FurnitureCount(item.Id) + Backpack.FurnitureCount(item.Id) > 0))
                     return "在店里摆放{0}";
                 if (Couriers.Any(run => ForShop(run.ToShop, run.ShopId)
                         && run.Items.Any(item => item.Kind == CourierItemKind.Furniture && Matches(item.Id)))
@@ -675,8 +675,9 @@ namespace PCShopSell.Core.Session
 
         public string OpeningStaffPurchaseHint(OwnedShop shop)
         {
-            string goods = shop.RetailKind == "restaurant" ? "大米和配菜" : "本店经营的商品";
-            return $"点进货员旁的「安排进货」，把{goods}加进「固定清单」。选频率和交通，核对计划费用，点「完成」保存。";
+            return shop.RetailKind == "restaurant"
+                ? "点「安排进货」，核对食材和费用，再点「保存采购安排」。"
+                : "点「安排进货」，核对补货商品和费用后确认。";
         }
 
         internal QuestDef OpeningStaffGuide(QuestDef source, OwnedShop shop)
@@ -700,7 +701,8 @@ namespace PCShopSell.Core.Session
             var duties = OpeningStaffOverviewRoles(shop)
                 .Select(entry => $"{OpeningStaffRoleLabel(shop, entry.Role, entry.Required)}　{OpeningStaffRoleDuty(shop, entry.Role)}");
             guide.Hint = string.Join("\n", duties) + "\n" + RecruitmentHoursText
-                + (roles.Contains(EmployeeRole.Buyer) ? "\n" + OpeningStaffPurchaseHint(shop) : "");
+                + (roles.Contains(EmployeeRole.Buyer) && !NextOpeningStaffRole(shop).HasValue && !OpeningBuyerPlanReady(shop)
+                    ? "\n" + OpeningStaffPurchaseHint(shop) : "");
             guide.Progress = _ => $"必需岗位已安排 {roles.Count(role => ShopStaff(shop, role).Any())}/{roles.Count}"
                 + (roles.Contains(EmployeeRole.Buyer) ? (OpeningBuyerPlanReady(shop) ? " · 已安排采购" : " · 待安排采购") : "");
             return guide;
@@ -715,7 +717,7 @@ namespace PCShopSell.Core.Session
                 FinanceReport.IsShopSale(entry, shop.Place.Id, shop.SalesAccountId));
         }
 
-        private bool HasPendingStorefront => PendingIsNewShop && PendingLease != null
+        public bool HasPendingStorefront => PendingIsNewShop && PendingLease != null
             && !IsDedicatedVenue(City.GetPlace(PendingLease.PlaceId));
 
         private ShopListing CheapestExpansionListing() => Listings.Where(listing =>
@@ -783,6 +785,9 @@ namespace PCShopSell.Core.Session
                 return guide;
             }
 
+            if (PreparingBranch(shop) && !AtMall)
+                return Step(QuestTarget.Renovate, "到新店确认布局和费用", "可直接施工，也可以自己布置。", shop.Place);
+
             var required = OpeningFurniture(kind);
             var unplaced = required.Where(id => !OpeningFurniturePlaced(shop, id)).ToArray();
             var missing = MissingOpeningFurniture(unplaced);
@@ -828,12 +833,14 @@ namespace PCShopSell.Core.Session
                             Text("到冰箱旁按 F。食材可从背包、后仓取用，临时存放的食材先取回。"), shop.Place);
 
                     var incoming = IncomingItems().ToArray();
-                    double riceExpected = riceReady + incoming.Where(item => item.Kind == CourierItemKind.Rice).Sum(item => item.Kg);
-                    bool ingredientExpected = ingredientReady || incoming.Any(item => item.Kind == CourierItemKind.Ingredient
-                        && item.Count > 0 && RecipeIngredients.Contains(item.Id));
+                    bool IsProduce(CourierItem item) => item.Kind is CourierItemKind.Goods or CourierItemKind.Gift;
+                    double riceExpected = riceReady + incoming.Sum(item => item.Kind == CourierItemKind.Rice ? item.Kg
+                        : IsProduce(item) && item.Id == "produce:rice" ? .5 * item.Count : 0);
+                    bool ingredientExpected = ingredientReady || incoming.Any(item => item.Count > 0 &&
+                        (item.Kind == CourierItemKind.Ingredient && RecipeIngredients.Contains(item.Id)
+                        || IsProduce(item) && Gifts.Get(item.Id)?.IngredientId is string id && RecipeIngredients.Contains(id)));
                     if (riceExpected >= .25 && ingredientExpected)
-                        return Step(QuestTarget.Stock, Text("送货中 {0}", MealNeeds(riceReady, ingredientReady)),
-                            Text("食材到货后，存进新店冰箱。"), shop.Place);
+                        return Step(QuestTarget.Stock, "首批食材配送中", "到货后优先放进新店冰箱。", shop.Place);
                     return Supply(Text("还需购买 {0}", MealNeeds(riceExpected, ingredientExpected)),
                         Text("按市场起订量采购，送到新店后放进冰箱。"));
                 }
@@ -860,12 +867,17 @@ namespace PCShopSell.Core.Session
                         && RetailShopTypes.Sells(kind, item.Id)))
                     return Step(QuestTarget.Stock, "等待首批货送到新店",
                         "货车正在送货。到货后在新店「库存」检查对应货架。", shop.Place);
+                if (shop == CurrentShop && BranchSupplies().Any())
+                {
+                    guide.GuideBranchTransfer = true;
+                    return Step(QuestTarget.Stock, "从老店调一批货", "在库存页查看可调货物和运费，也可自行进货。", shop.Place);
+                }
                 string goods = string.Join(Text("、"), shelves.Select(shelf => Text(shelf.Name)));
                 return Supply(Text("补货 {0}（任选一种）", goods), Text("买至少一件货架对应的商品，带回店里入库或送到「{0}」。", name));
             }
 
             if (shop.RenovationDay >= Clock.Today.TotalDays)
-                return Step(QuestTarget.Bed, "装修结束，等明天开业", "装修当天歇业，次日营业时回店接客。");
+                return Step(QuestTarget.Bed, "装修完成，明早开张", "装修当天歇业，次日营业时回店接客。");
 
             if (!OpeningStaffDone(shop)) return OpeningStaffGuide(guide, shop);
 
@@ -882,9 +894,25 @@ namespace PCShopSell.Core.Session
 
             return FirstSale();
 
-            QuestDef FirstSale() => Step(QuestTarget.Counter, "在新店完成第一单",
-                kind == "restaurant" ? RestaurantOpeningServiceHint
-                    : "营业时留在店里，顾客排队后到收银台结账。也可以安排收银员值班。", shop.Place);
+            QuestDef FirstSale()
+            {
+                string hint = "营业时回店结账，或安排收银员值班。";
+                if (kind == "restaurant")
+                {
+                    bool chef = SpecialWorkers(shop, EmployeeRole.Chef, Clock.Now).Length > 0;
+                    bool waiter = SpecialWorkers(shop, EmployeeRole.Waiter, Clock.Now).Length > 0;
+                    hint = (chef, waiter) switch
+                    {
+                        (true, true) => "厨师和服务员在岗，首单结账后会收到小票。",
+                        (true, false) => "厨师负责做饭。到柜台上菜，餐后收桌收款。",
+                        (false, true) => "到柜台做饭，服务员会负责上菜和收款。",
+                        _ => RestaurantOpeningServiceHint
+                    };
+                }
+                else if (SpecialWorkers(shop, EmployeeRole.Cashier, Clock.Now).Length > 0)
+                    hint = "收银员在岗，首单结账后会收到小票。";
+                return Step(QuestTarget.Counter, "在新店完成第一单", hint, shop.Place);
+            }
 
             QuestDef Supply(string next, string hint)
             {

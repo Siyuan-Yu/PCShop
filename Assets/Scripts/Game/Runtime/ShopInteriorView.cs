@@ -99,6 +99,7 @@ namespace PCShopSell.Game.Runtime
 
             /// <summary>画成白底对话气泡（顾客说话），否则是带阴影的飘字。</summary>
             public bool Bubble;
+            public string Introducer;
         }
 
         private sealed class Pop
@@ -212,7 +213,7 @@ namespace PCShopSell.Game.Runtime
         /// <summary>顾客的类型：决定衣服颜色、身高和头顶的称呼（装机党、游戏玩家、DIY 爱好者、办公族、学生）。</summary>
         private static string ProfileOf(ShopCustomer c, out Color shirt)
         {
-            if (!string.IsNullOrEmpty(c.ReferredBy)) { shirt = new Color(.11f, .45f, .49f); return c.ReferrerName + "的朋友"; }
+            if (!string.IsNullOrEmpty(c.ReferredBy)) { shirt = new Color(.11f, .45f, .49f); return c.RepairVisit ? "旧物摊主" : c.ReferrerName + "的朋友"; }
             if (c.Neighborhood) { shirt = new Color(.12f, .52f, .43f); return "旧塔街坊"; }
             if (c.Intent == CustomerIntent.Goods) { shirt = new Color(0.62f, 0.68f, 0.4f); return "附近居民"; }
             if (c.Intent == CustomerIntent.Build) { shirt = new Color(0.92f, 0.55f, 0.15f); return "装机党"; }
@@ -1654,6 +1655,7 @@ namespace PCShopSell.Game.Runtime
                         Color = new Color(0.12f, 0.13f, 0.16f),
                         Size = 18,
                         Bubble = true,
+                        Introducer = c.ReferredBy,
                     });
             }
 
@@ -1788,8 +1790,10 @@ namespace PCShopSell.Game.Runtime
         private static string Say(ShopCustomer c, Visitor v, ShopSimulation shop, GameTimestamp now)
         {
             if (v.Phase == 2) return null;
+            if (c.RepairVisit)
+                return $"风扇不响了！\n想换<b>{new GameSession.EventStock { Id = c.ReferralProductId }.Name}</b>";
             if (!string.IsNullOrEmpty(c.ReferredBy))
-                return $"{c.ReferrerName}介绍我来的\n想看看{new GameSession.EventStock { Id = c.ReferralProductId }.Name}";
+                return $"<b>{c.ReferrerName}</b>介绍的\n{new GameSession.EventStock { Id = c.ReferralProductId }.Name}";
             if ((c.StreetQuoteCents > 0 || c.StreetCompanion) && PartCatalog.Exists(c.ReferralProductId))
             {
                 var part = PartCatalog.Get(c.ReferralProductId);

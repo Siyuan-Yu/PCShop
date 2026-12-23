@@ -5,7 +5,6 @@ using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Inventory;
-using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Trade;
 
@@ -372,7 +371,7 @@ namespace PCShopSell.Core.Session
                     item.BuyMaximum=false;
                 }
                 fixedPlan.Items=fixedPlan.Items.Where(i=>i.Count>0).ToArray();
-                ApplyWeeklyFridayTargets(row, source, fixedPlan, planningOnly);
+                if (!planningOnly) AddWeekendStock(row, fixedPlan, automatic: false, catalog: catalog);
                 return fixedPlan;
             }
             var plan = source.Copy(); plan.InventoryThreshold = false; var lines = new List<PurchaseLine>();
@@ -391,7 +390,7 @@ namespace PCShopSell.Core.Session
                 lines.Add(offer.Line(count));
             }
             plan.Items = lines.ToArray();
-            ApplyWeeklyFridayTargets(row, source, plan, planningOnly);
+            if (!planningOnly) AddWeekendStock(row, plan, catalog: catalog);
             return plan;
         }
 
@@ -416,7 +415,11 @@ namespace PCShopSell.Core.Session
                 || worker.Person.PurchasePlan.Items.Length != 0 || HasEmployeeRestockTarget(shop, employeeId)) return null;
             var displayed = EventShelfProducts(shop).Where(l => l.Count > 0)
                 .OrderByDescending(l => l.Count).ThenBy(l => l.Id, StringComparer.Ordinal);
-            foreach (var line in displayed.Concat(SoldOutShelfProducts(shop)))
+            // 最后一件在顾客手上时，货架已空，销售记录还没生成。
+            var pending = shop.Sim.ActiveCustomers.Select(c => c.Item?.Id ?? c.GoodsId)
+                .Where(id => !string.IsNullOrEmpty(id)).Distinct()
+                .Select(id => new EventStock { Id = id, ExpiryDay = -1 });
+            foreach (var line in displayed.Concat(pending).Concat(SoldOutShelfProducts(shop)))
             {
                 var kind = line.Part == null ? PurchaseGoodsKind.Gift : PurchaseGoodsKind.Part;
                 var policy = ProcurementPolicyFor(shop.Place.Id, kind, line.Id);
@@ -459,6 +462,21 @@ namespace PCShopSell.Core.Session
             });
         }
 
+        // 采购量沿用清单和供应商起订量。冰箱已有一批时跳过，停供菜不囤料。
+        private bool KitchenBatchNeeded(OwnedShop shop, PurchaseLine line)
+        {
+            int menu = SpecialBusiness(shop.Place.Id).RecipeMask;
+            string id = PhysicalProductId(line);
+            if (id == "produce:rice") return menu != 0 && KitchenRice(shop) + 1e-9 < .5 * line.Count;
+            for (int i = 0; i < RecipeIngredients.Length; ++i)
+            {
+                string ingredient = RecipeIngredients[i];
+                if (id == "produce:" + ingredient)
+                    return (menu & (1 << i)) != 0 && KitchenIngredientCount(shop, ingredient) < line.Count;
+            }
+            return true;
+        }
+
         private EmployeePurchasePlan AutomaticEmployeePurchasePlan(EmployeeAssignment row)
         {
             var source = row.Person.PurchasePlan;
@@ -466,6 +484,7 @@ namespace PCShopSell.Core.Session
             var plan = source.Copy();
             plan.Items = plan.Items.Where(item =>
             {
+                if (plan.FollowMenu && row.Shop.RetailKind == "restaurant" && !KitchenBatchNeeded(row.Shop, item)) return false;
                 var policy = ProcurementPolicyFor(row.Shop.Place.Id, item.Kind, item.PartId);
                 if (policy.Target <= 0) return true; // An unrelated fixed shopping list keeps its intent.
                 if (policy.Primary != ProcurementMethod.Employee || (policy.EmployeeId != null && policy.EmployeeId != row.Person.Id)) return false;

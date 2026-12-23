@@ -10,6 +10,7 @@ namespace PCShopSell.Game.UI
     {
         public FishingState State;
         public bool Illustrated;
+        public int OtherAnglers, Hooked;
         private static readonly float[] Piers = { .232f, .490f, .715f };
         private static readonly float[] PierHeights = { .320f, .333f, .352f };
 
@@ -74,7 +75,7 @@ namespace PCShopSell.Game.UI
             vh.AddVert(b + normal, c, Vector2.zero); vh.AddVert(a + normal, c, Vector2.zero);
             vh.AddTriangle(n, n + 1, n + 2); vh.AddTriangle(n, n + 2, n + 3);
         }
-        private void Oval(VertexHelper vh, float x, float y, float rx, float ry, Color c, float wobble = 0)
+        protected void Oval(VertexHelper vh, float x, float y, float rx, float ry, Color c, float wobble = 0)
         {
             int n = vh.currentVertCount; vh.AddVert(P(x, y), c, Vector2.zero);
             const int count = 64;
@@ -152,8 +153,43 @@ namespace PCShopSell.Game.UI
             DrawRodAndFloat(vh);
         }
 
+        private void DrawCompanion(VertexHelper vh, int index)
+        {
+            int spot = (State.Spot + 1 + index) % 3;
+            float sign = spot == 0 ? 1 : -1;
+            float wave = Mathf.Sin((float)State.PhaseSeconds * 3.7f + index * 2);
+            var basePoint = new Vector2(DockCenter(spot), Illustrated ? PierHeights[spot] : .407f);
+            var tip = basePoint + new Vector2(.044f * sign, .125f + wave * .004f);
+            var floatAt = basePoint + new Vector2(.068f * sign, .083f + wave * .005f);
+            var ink = index == 0 ? new Color32(41,113,105,255) : new Color32(159,76,56,255);
+            if (State.Phase == FishingPhase.Waiting && (Hooked & (1 << index)) != 0)
+            {
+                float t = (float)State.PhaseSeconds - .35f - index * 1.15f;
+                if (t > 0 && t < 1)
+                {
+                    var start = floatAt;
+                    float arc = Mathf.Sin(Mathf.PI*t);
+                    floatAt = Vector2.Lerp(start,basePoint,t) + Vector2.up * (.08f*arc);
+                    tip.y += .057f * arc;
+                    Oval(vh, start.x,start.y,.024f*t,.004f,new Color(1,1,1,1-t));
+                    Oval(vh,floatAt.x,floatAt.y-.013f,.013f,.010f,ink);
+                    Oval(vh,floatAt.x,floatAt.y-.016f,.010f,.004f,Ui.PaperStock);
+                    Stroke(vh,floatAt+new Vector2(.01f,-.012f),floatAt+new Vector2(.017f,-.024f),4,ink);
+                    Stroke(vh,floatAt+new Vector2(.01f,-.012f),floatAt+new Vector2(.017f,-.003f),4,ink);
+                }
+            }
+            Stroke(vh,basePoint,tip,4,new Color32(68,47,36,255));
+            Stroke(vh,Vector2.Lerp(basePoint,tip,.16f),tip,2,ink);
+            Stroke(vh,tip,floatAt,1.4f,Ui.PaperStock);
+            Oval(vh,floatAt.x,floatAt.y-.006f,.012f + wave*.004f,.004f,new Color(1,1,1,.62f));
+            Oval(vh,floatAt.x,floatAt.y,.004f,.009f,ink);
+            Oval(vh,floatAt.x,floatAt.y+.005f,.0028f,.003f,Ui.PaperStock);
+        }
+
         private void DrawRodAndFloat(VertexHelper vh)
         {
+            if (State != null && State.Phase != FishingPhase.Ended)
+                for (int i=0; i<Mathf.Min(2,OtherAnglers); i++) DrawCompanion(vh,i);
             var tip = RodTip;
             var pivot = RodBase;
             if (Illustrated && State?.Phase == FishingPhase.Ended) return;
@@ -202,18 +238,36 @@ namespace PCShopSell.Game.UI
     }
     public sealed class FishingFightGraphic : FishingWaterGraphic
     {
-        public float ZoneSize;
         protected override void OnPopulateMesh(VertexHelper vh)
         {
-            vh.Clear(); Quad(vh, 0, 0, 1, 1, Ui.ButtonBg);
-            Quad(vh, .12f, .03f, .76f, .94f, new Color(.07f, .17f, .24f));
-            if (State == null) return;
-            float y = .03f + .94f * ((float)State.ControlPosition - ZoneSize / 2);
-            Quad(vh, .17f, y, .66f, ZoneSize * .94f, new Color(.4f, .68f, .35f));
-            float fish = .03f + .94f * (float)State.FishPosition;
-            Quad(vh, .26f, fish - .016f, .46f, .032f, Ui.TextColor);
-            Stroke(vh, new Vector2(.26f, fish), new Vector2(.18f, fish + .028f), 3, Ui.TextColor);
-            Stroke(vh, new Vector2(.26f, fish), new Vector2(.18f, fish - .028f), 3, Ui.TextColor);
+            vh.Clear();
+            if (State == null || rectTransform.rect.height < 1) return;
+            float y = (float)State.FishPosition;
+            float unit = rectTransform.rect.width / rectTransform.rect.height;
+            if (State.Spotter != null && FishingCatalog.Get(State.PendingFishId) is { } fish)
+            {
+                // A companion reads the current. Predict less than half a second, using actual fish motion.
+                double ahead = State.FishPosition;
+                for (int step = 1; step <= 20; step++)
+                {
+                    double t = State.FightSeconds + step * .02;
+                    double speed = fish.Speed(t,State.MotionSeed)*.02;
+                    ahead += System.Math.Clamp(fish.Target(t,State.MotionSeed) - ahead,-speed,speed);
+                }
+                float at = (float)ahead;
+                Stroke(vh,new Vector2(.08f,at),new Vector2(.92f,at),7,Ui.PaperStock);
+                Stroke(vh,new Vector2(.08f,at),new Vector2(.92f,at),4,new Color32(56,108,173,255));
+            }
+            // 浅色轮廓横跨绿区与槽底，不使用另一套面板色。
+            void Body(float pad, Color ink)
+            {
+                Oval(vh, .57f, y, .31f + pad, (.19f + pad) * unit, ink);
+                Stroke(vh, new Vector2(.33f, y), new Vector2(.11f, y + .13f * unit), 8 + pad * 85, ink);
+                Stroke(vh, new Vector2(.33f, y), new Vector2(.11f, y - .13f * unit), 8 + pad * 85, ink);
+            }
+            Body(.05f, Ui.PaperStock);
+            Body(0, Ui.ButtonHot);
+            Oval(vh, .72f, y + .035f * unit, .045f, .045f * unit, Ui.PaperStock);
         }
     }
 }

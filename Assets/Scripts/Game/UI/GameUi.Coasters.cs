@@ -18,6 +18,7 @@ namespace PCShopSell.Game.UI
             string rival = BarName(id);
             string finished = null;
             string priorLead = S.FriendVisit(id);
+            int before = S.Relation(id);
             OpenWindow("吧台 · 推杯垫", 846, 565, w =>
             {
                 var header = Ui.Size(Ui.Row(w.Content, 58, 10), -1, 58);
@@ -31,8 +32,7 @@ namespace PCShopSell.Game.UI
                 var board = surface.gameObject.AddComponent<LeisureBoardGraphic>();
                 board.Coasters = match;
                 board.raycastTarget = true;
-                var track = Ui.Size(Ui.FlatPanel(w.Content, "Force", Ui.FlatWell), -1, 9);
-                var power = Ui.Panel(track.transform, "Power", Ui.ButtonHot).rectTransform;
+                var power = Ui.CapacityBar(w.Content, 0, Ui.ButtonHot, -1, 12).rectTransform;
                 var call = Ui.Size(Ui.Label(w.Content, "", 18, TextAnchor.MiddleCenter, Ui.Accent), -1, 44);
                 var actions = Ui.Row(w.Content, 44, 8);
                 var help = Ui.Size(Ui.Label(actions, "按住左键蓄力，拖动瞄准，松开推出  ·  W/S 或 ↑↓ 调方向，空格蓄力", 16, color: Ui.Dim), 0, 44, 1);
@@ -94,8 +94,11 @@ namespace PCShopSell.Game.UI
                     if (match.Done)
                     {
                         finished = session.FinishCoasters(match) ?? "对方已离开吧台";
+                        var visitor = session.UpcomingFriend(person: id);
                         rules.text = session.FriendVisit(id) is string lead && priorLead != lead
-                            ? rival + "说，“" + lead + "”" : session.SharedMemory(id) ?? rival;
+                            ? visitor != null ? $"{rival}介绍了客人  ·  {visitor.Product.Name}  ·  预算 {visitor.Budget}  ·  已记入日程"
+                                : rival + "说，“" + lead + "”" : session.SharedMemory(id) ?? rival;
+                        if (session.Relation(id) > before) UiFx.Pop(header, .05f, .22f);
                         rules.color = Ui.Good;
                         _barPeopleKey = null;
                         if (inParty) _barCounterWindow?.RequestRebuild();

@@ -33,6 +33,8 @@ namespace PCShopSell.Core.Session
         public int[] Baits = { 6, 4, 2 };
         public double CastPower, CastDistance, PhaseSeconds, WaitSeconds, FightSeconds, FishPosition = .5, ControlPosition = .5,
             ControlVelocity, CatchProgress, LineTension, MotionSeed;
+        public string Spotter, NetHelper, ReelHelper, LastHelper;
+        public double HelpUntil;
         public int MechanicsVersion = 3;
         public string[] GiftedPeople = Array.Empty<string>();
         public FishingState Copy()
@@ -69,7 +71,7 @@ namespace PCShopSell.Core.Session
             + (_fishing?.Spot == _fishing?.Bait ? .025 : 0)
             + (RunningCityActivity?.Choices.Contains("fishing-advice") == true ? .02 : 0);
         public string[] FishingCompanions => FishingActive ? RunningCityActivity.Participants.Select(p => p.PersonId)
-            .Where(person => CitySamePlace(person) && (HasGreeted(person)
+            .Where(person => CitySamePlace(person) && (HasGreeted(person) || IsCircleVisit(RunningCityActivity)
                 || RunningCityActivity.SourceId?.StartsWith("walk-in:", StringComparison.Ordinal) == true)).ToArray()
             : Array.Empty<string>();
 
@@ -162,8 +164,50 @@ namespace PCShopSell.Core.Session
             _fishing.Phase = FishingPhase.Fighting; _fishing.PhaseSeconds = 0; _fishing.FightSeconds = 0;
             _fishing.ControlPosition = .5; _fishing.ControlVelocity = 0; _fishing.FishPosition = .5;
             _fishing.CatchProgress = .3; _fishing.LineTension = .15;
+            var friends = FishingCompanions;
+            _fishing.LastHelper = null;
+            _fishing.Spotter = friends.FirstOrDefault(id => FishingRole(id) == "watch");
+            _fishing.NetHelper = friends.FirstOrDefault(id => FishingRole(id) == "net");
+            _fishing.ReelHelper = friends.FirstOrDefault(id => FishingRole(id) == "reel");
             _fishing.SetMessage("鱼在挣扎！让绿区跟住鱼，张力太高就松手放线。"); return true;
         }
+        public static string FishingRole(string id) => id switch
+        {
+            "life_ming" or "life_maker" or "life_creator" or "lin" => "reel",
+            "res_coder" or "resident_ningxi" or "life_designer" or "qiao" => "watch",
+            "res_grandpa" or "res_pharm" or "life_chef" => "net",
+            _ => Pastimes.TryGetValue(id, out var hobby) ? hobby.Game switch
+            {
+                "ktv" or "bar" => "watch", "oldmarket_visit" or "leisure_claw" => "reel",
+                "dinner" => "net", _ => "rival"
+            } : "rival"
+        };
+
+        // At most one intervention per companion per cast. Neither help lands the fish.
+        private static void TryFishingAssist(FishingState f)
+        {
+            if (f.LastHelper != null && f.HelpUntil > f.FightSeconds) return;
+            if (f.ReelHelper != null && (f.LineTension >= .68 || f.LineTension >= .32
+                && f.ControlPosition > f.FishPosition + .22 && f.CatchProgress < .22))
+            {
+                f.LastHelper = f.ReelHelper;
+                f.ReelHelper = null;
+                f.LineTension = .15;
+                f.ControlVelocity = Math.Min(0, f.ControlVelocity);
+                if (f.ControlPosition > f.FishPosition) f.ControlPosition = f.FishPosition;
+            }
+            else if (f.CatchProgress < .12 && f.NetHelper != null)
+            {
+                f.LastHelper = f.NetHelper;
+                f.NetHelper = null;
+                f.CatchProgress = .28;
+                f.ControlPosition = f.FishPosition;
+                f.ControlVelocity = 0;
+            }
+            else return;
+            f.HelpUntil = f.FightSeconds + 1.65;
+        }
+
         // Real seconds, independent of the world's clock speed. No random success roll.
         public void AdvanceFishingInteraction(double seconds, bool reelHeld)
         {
@@ -203,6 +247,7 @@ namespace PCShopSell.Core.Session
                     double progressRate = inside ? FishingProgressGainPerSecond : -FishingProgressLossPerSecond;
                     _fishing.CatchProgress = Math.Max(0, Math.Min(1, _fishing.CatchProgress + dt * progressRate));
                     _fishing.LineTension = Math.Max(0, Math.Min(1, _fishing.LineTension + dt * (reelHeld ? (inside ? .045 : .17) : -.22)));
+                    TryFishingAssist(_fishing);
                     if (_fishing.LineTension >= 1) LoseFishingFish("收线太猛，鱼线拉断了；适时松开放线再试。");
                     else if (_fishing.CatchProgress <= 0 || _fishing.FightSeconds >= 60) LoseFishingFish("没有跟住鱼的挣扎，鱼脱钩了。");
                     else if (_fishing.CatchProgress >= 1) LandFishingFish();
@@ -234,12 +279,19 @@ namespace PCShopSell.Core.Session
             _fishing.Released++; Player.Mood = Math.Min(100, Player.Mood + 1);
             FinishFishDisposition($"鱼已放回水中，心情 +1。"); return true;
         }
+        public bool ReceivedFishRecently(string personId)
+        {
+            var days = Npcs.Get(personId) != null ? _giftDays : _staffGiftDay;
+            return _fishing?.GiftedPeople?.Contains(personId) == true
+                || days.TryGetValue(personId, out int last) && Clock.Today.TotalDays - last < 3;
+        }
+
         public bool GiveCaughtFish(string personId)
         {
             var fish = FishingActive && _fishing.Phase == FishingPhase.Landed ? FishingCatalog.Get(_fishing.PendingFishId) : null;
             if (fish == null || !FishingCompanions.Contains(personId)) return false;
             var days = Npcs.Get(personId) != null ? _giftDays : _staffGiftDay;
-            if (_fishing.GiftedPeople.Contains(personId) || days.TryGetValue(personId, out int last) && Clock.Today.TotalDays - last < 3)
+            if (ReceivedFishRecently(personId))
                 return Fail("这位同行者最近已收过礼物，换位同行者或自行带走。" );
             days[personId] = Clock.Today.TotalDays;
             _fishing.GiftedPeople = _fishing.GiftedPeople.Concat(new[] { personId }).ToArray();

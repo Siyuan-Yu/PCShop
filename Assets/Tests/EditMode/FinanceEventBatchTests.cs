@@ -255,6 +255,45 @@ namespace PCShopSell.Tests
             Assert.AreEqual(cash + quoted, loaded.Ledger.Balance);
             Assert.AreEqual(legacy ? normal : normal.Scale(.9), loaded.PlayerShop.PriceOf(PartCatalog.Get("ram0")));
         }
+        [Test]
+        public void IntroductionReflectsLiveStockAndPriceWithoutChangingTheDeal()
+        {
+            using var s = Make();
+            s.Meet(Npcs.Li, 30);
+            var data = s.CreateSave();
+            long now = s.Clock.Now.TotalMinutes;
+            var part = PartCatalog.Get("ram0");
+            long sticker = s.PlayerShop.PriceOf(part).Yuan;
+            var budget = Money.FromCents(sticker * 100 - 1);
+            data.eventReferrals = new[] { new GameSession.EventReferral {
+                ShopId = s.MainShop.Place.Id, RetailKind = s.MainShop.RetailKind, FriendId = Npcs.Li,
+                SourceActivityId = "activity_1", Remaining = 1, Earliest = now + 10, Expires = now + 600,
+                Product = new GameSession.EventStock { Id = part.Id, Count = 1 }, BudgetCents = budget.Cents
+            } };
+            using var store = GameSession.Load(s.City, data);
+            At(store, store.MainShop.Place.Id);
+            store.PlayerShop.Stock.Clear();
+            Assert.IsNull(store.UpcomingFriend("other_shop"));
+            Assert.IsNull(store.UpcomingFriend(person: "someone_else"));
+            Assert.AreEqual(0, store.UpcomingFriend().OnShelf);
+            Stock(store);
+            var lead = store.UpcomingFriend(person: Npcs.Li);
+            Assert.Greater(lead.OnShelf, 0);
+            Assert.True(lead.OverBudget);
+            Assert.AreEqual(budget, store.FriendBudgetFor(store.MainShop, part.Id));
+            store.ConfirmPartSalePrice(part, sticker - 1);
+            Assert.True(store.UpcomingFriend().Ready);
+            using var again = Reload(store);
+            var restored = again.UpcomingFriend();
+            Assert.AreEqual("activity_1", restored.SourceActivityId);
+            Assert.AreEqual(budget, restored.Budget);
+            Assert.AreEqual(sticker - 1, restored.Price.Yuan);
+            Assert.AreEqual(1, again.CreateSave().eventReferrals.Length);
+            Time(again, now + 600);
+            Assert.IsNull(again.UpcomingFriend());
+            Assert.IsNull(again.FriendBudgetFor(again.MainShop, part.Id));
+        }
+
         [TestCase(0, "ram0", true)]
         [TestCase(0, "gpu0", false)]
         [TestCase(180, "ram0", false)]
@@ -283,6 +322,7 @@ namespace PCShopSell.Tests
             sim.SetHours(0, 1440);
             store.AdvanceClock(12);
             Assert.AreEqual(wait, store.FriendShopLead(store.MainShop) != null);
+            Assert.AreEqual(wait, store.UpcomingFriend()?.Pending == true);
             if (!wait) return;
             Stock(store);
             store.AdvanceClock(2);
@@ -319,6 +359,8 @@ namespace PCShopSell.Tests
             Assert.AreEqual((s.Clock.Today.TotalDays + 1L) * 1440 + 540, upcoming[0].Earliest);
             using var again = Reload(store);
             StringAssert.Contains("再来", again.FriendShopLead(again.MainShop));
+            Assert.True(again.UpcomingFriend().Returning);
+            Assert.IsTrue(string.IsNullOrEmpty(again.UpcomingFriend().SourceActivityId));
             again.FriendShelfStatus(again.MainShop, out bool ready);
             Assert.False(ready);
             Stock(again);

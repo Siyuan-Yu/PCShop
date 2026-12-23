@@ -30,20 +30,15 @@ namespace PCShopSell.Game.UI
             var window = OpenPhoneAppWindow("外卖", w =>
             {
                 ShowAvailableCash(w);
-                bool locked = tutorial && S.MealDeliveryTutorialPaused;
-                w.Closable = !locked;
-                if (w.CloseButton != null) w.CloseButton.interactable = !locked;
                 void Refresh() { w.Rebuild(); parent?.RequestRebuild(); }
                 var tabs = Ui.Row(w.Content, 42, 8);
                 var orderTab = Ui.Tab(tabs, GameText.Translate("点餐"), () => { automatic = false; w.Rebuild(); }, !automatic, 166);
                 orderTab.name = "MealDeliveryOrderTab";
-                orderTab.interactable = !locked;
                 var autoTab = Ui.Tab(tabs, GameText.Translate("自动订餐"), () => { automatic = true; w.Rebuild(); }, automatic, 212);
                 autoTab.name = "MealDeliveryAutoTab";
-                autoTab.interactable = !locked;
                 Ui.Size(Ui.Rect(tabs, "MealDeliveryTabSpacing"), 0, -1, 1);
                 Ui.Size(Ui.Button(tabs, GameText.Translate("返回手机"), () => { w.Close(); _phoneStoreWindow?.Close(); OpenPhone(); },
-                    16, Ui.ButtonSecondary, interactable: !locked), 194, 36);
+                    16, Ui.ButtonSecondary), 194, 36);
 
                 var columns = Ui.Row(w.Content, -1, 16);
                 columns.GetComponent<LayoutElement>().flexibleHeight = 1;
@@ -57,10 +52,11 @@ namespace PCShopSell.Game.UI
                 Line(details, GameText.Format("当前饱腹  {0:0} / 100", S.Player.Hunger), 19);
                 if (S.Player.DietHealthLoss > 0)
                     Line(details, GameText.Translate("健康") + " " + GameText.Format("{0:0.#} / {1:0.#}", S.Player.Health, S.Player.MaxHealth), 19);
-                Para(details, GameText.Translate("便宜外卖每餐降低健康上限，住院后恢复。"), 16, Ui.Warn);
+                Para(details, GameText.Translate("便宜档每餐省 ¥75，健康上限 −5，住院后恢复。中档不扣健康。"), 16, Ui.Warn);
+                if (tutorial && automatic && !S.MealDeliveryEnabled) Para(details, GameText.Translate("可先选餐档，也可直接关闭。以后在手机的「外卖」里设置。"), 16, Ui.Dim);
                 if (automatic)
                 {
-                    BuildMealDeliverySettings(menu, Refresh, locked);
+                    BuildMealDeliverySettings(menu, Refresh);
                     return;
                 }
 
@@ -79,10 +75,14 @@ namespace PCShopSell.Game.UI
                 if (S.OrderDeliveryMealBlocker(0) is string orderBlocker)
                     Para(details, GameText.Translate(orderBlocker), 16, Ui.Dim);
             }, scrollContent: false);
-            if (tutorial) _mealDeliveryTutorialWindow = window;
+            if (tutorial)
+            {
+                _mealDeliveryTutorialWindow = window;
+                S.AcknowledgeMealDeliveryGuide();
+            }
         }
 
-        private void BuildMealDeliverySettings(Transform parent, Action refresh, bool locked = false)
+        private void BuildMealDeliverySettings(Transform parent, Action refresh)
         {
             bool enabled = S.MealDeliveryEnabled;
             var header = Ui.Row(parent, 42, 10);
@@ -90,14 +90,12 @@ namespace PCShopSell.Game.UI
             var toggle = Ui.Size(Ui.Button(header, GameText.Translate(enabled ? "关闭自动订餐" : "开启自动订餐"), () =>
             {
                 S.ToggleMealDelivery();
-                _mealDeliveryGuideButton = null;
                 refresh();
             }, 17, Ui.SelectedButton(enabled), S.HasSmartphone), 222, 38);
             toggle.name = "MealDeliveryAutoToggle";
-            if (locked) _mealDeliveryGuideButton = toggle;
             if (!S.HasSmartphone) Para(parent, GameText.Translate("需要智能手机才能开启。可以先选好餐档。"), 16, Ui.Warn);
             Para(parent, GameText.Translate("饭点或饿了时优先吃现有食物，缺餐时按选定档位点餐。"), 17, Ui.Dim);
-            BuildMealDeliveryRows(parent, automatic: true, tier => { S.SelectMealDeliveryTier(tier); refresh(); }, !locked);
+            BuildMealDeliveryRows(parent, automatic: true, tier => { S.SelectMealDeliveryTier(tier); refresh(); }, true);
             Para(parent, GameText.Format("设置即时保存，{0}。{1}",
                 Ui.Emphasize(GameText.Translate("实际下单时扣费")), Ui.Emphasize(GameText.Translate("余额不足时会跳过本次订餐。"), Ui.Warn)), 16, Ui.Dim);
         }
@@ -116,7 +114,7 @@ namespace PCShopSell.Game.UI
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 ItemPortrait(row, "delivery:" + tier, 56);
                 string effects = GameText.Format("饱腹 +{0}", meal.Hunger);
-                if (meal.Health != 0) effects += " · " + GameText.Format("健康 {0:+0;-0;0}", meal.Health);
+                if (meal.Health != 0) effects += " · " + GameText.Format(meal.Health < 0 ? "健康及上限 {0:+0;-0;0}" : "健康 {0:+0;-0;0}", meal.Health);
                 if (meal.Mood != 0) effects += " · " + GameText.Format("心情 {0:+0;-0;0}", meal.Mood);
                 if (meal.Energy != 0) effects += " · " + GameText.Format("精力 {0:+0;-0;0}", meal.Energy);
                 Ui.Size(Ui.Label(row, $"<b>{GameText.Translate(meal.Name)}</b>\n<size=15>{effects}</size>", 19), 0, 54, 1);
@@ -134,14 +132,18 @@ namespace PCShopSell.Game.UI
             double.IsPositiveInfinity(capacityKg) ? GameText.Format("{0:0.##} 千克（容量不限）", usedKg)
                 : GameText.Format("{0:0.##} / {1:0.##} 千克", usedKg, capacityKg);
 
-        public void OpenFridgeWindow()
+        public void OpenFridgeWindow() => OpenKitchenStorage(null);
+
+        private void OpenKitchenStorage(string requested)
         {
             bool shop = S.InPlayerShop;
             bool restaurant = shop && S.RetailKind == "restaurant";
             if (!restaurant && !S.CanOpenFridge) { Toast(GameText.Translate("这里还没有摆冰箱。家具城有售，可摆在家或自己的店里。")); return; }
             string placeId = S.CurrentPlace.Id;
-            string selection = null;
-            FoodStorageSource chosenSource = FoodStorageSource.Backpack;
+            string selection = requested;
+            bool inPack = requested == null || (requested == "rice" ? S.Backpack.Food.RiceKg >= .25 :
+                S.Backpack.Food.IngredientCount(requested.Substring(4)) > 0);
+            FoodStorageSource chosenSource = inPack ? FoodStorageSource.Backpack : FoodStorageSource.Warehouse;
             OpenWindow(GameText.Format(restaurant ? "管理食材 · {0}" : "冰箱 · {0}",
                 shop ? S.ShopTitle(S.CurrentShop, GameText.Render) : GameText.Translate("家里")), 1500, 880, w =>
             {
@@ -167,7 +169,17 @@ namespace PCShopSell.Game.UI
                 var footer = Ui.Row(w.Content, 46, 9);
                 Ui.Trim(footer, "FoodStorageFooterRule", Ui.FlatCardEdge, 0, top: true);
                 if (picked != null) BuildFoodStorageActions(w, footer, picked, chosenSource, warehouse);
-                else Ui.Size(Ui.Label(footer, GameText.Translate("选择食材查看取放操作"), 16, color: Ui.Dim), 0, 46, 1);
+                else if (restaurant && S.HasPackedKitchenStock)
+                    Ui.Size(Ui.Button(footer, "背包食材放入冰箱", () =>
+                    {
+                        if (S.ChillPackedKitchenStock()) RefreshFoodStorageViews(w);
+                    }, 17, Ui.ButtonHot), -1, 40, 1).name = "ChillPackedKitchenStock";
+                else if (restaurant && S.HasKitchenStockToChill)
+                Ui.Size(Ui.Button(footer, "后仓食材放入冰箱", () =>
+                {
+                    if (S.ChillRestaurantStock()) RefreshFoodStorageViews(w);
+                }, 17, Ui.ButtonHot), -1, 40, 1).name = "ChillKitchenStock";
+            else Ui.Size(Ui.Label(footer, GameText.Translate("选择食材查看取放操作"), 16, color: Ui.Dim), 0, 46, 1);
 
                 void AddColumn(string title, string value, Backpack bag, FoodStorageSource source)
                 {

@@ -123,6 +123,7 @@ namespace PCShopSell.Core.Shop
         public string ReferredBy { get; internal set; }
         public string ReferrerName { get; internal set; }
         public bool FriendReturn { get; internal set; }
+        public bool RepairVisit { get; internal set; }
         internal bool ReferralReserved;
         internal bool StoryReferral, ReferralStockReturned;
         public bool Neighborhood { get; internal set; }
@@ -1037,14 +1038,14 @@ namespace PCShopSell.Core.Shop
 
         internal void ArriveReferral(PartDef part, string goodsId, long budgetCents, bool reserved,
             string personId = null, bool storyReferral = false, bool neighborhood = false, long streetQuote = 0, bool streetCompanion = false,
-            string referredBy = null, string referrerName = null, bool friendReturn = false)
+            string referredBy = null, string referrerName = null, bool friendReturn = false, bool repairVisit = false)
         {
             var now = _clock.Now;
             var customer = new ShopCustomer(_nextCustomerId++, goodsId == null ? CustomerIntent.Retail : CustomerIntent.Goods,
                 part?.Category ?? PartCatalog.Categories[0], 0, now, now.AddMinutes(3), true)
             {
                 PersonId = personId,
-                ReferredBy = referredBy, ReferrerName = referrerName, FriendReturn = friendReturn && !string.IsNullOrEmpty(referredBy),
+                RepairVisit = repairVisit, ReferredBy = referredBy, ReferrerName = referrerName, FriendReturn = friendReturn && !string.IsNullOrEmpty(referredBy),
                 StoryReferral = storyReferral, Neighborhood = neighborhood, StreetQuoteCents = streetQuote, StreetCompanion = streetCompanion,
                 ReferralProductId = part?.Id ?? goodsId, ReferralReserved = reserved,
                 RetailBudgetCents = budgetCents,
@@ -1191,7 +1192,7 @@ namespace PCShopSell.Core.Shop
                 // 想要的配件没货：偶尔有人看看杂货架，买点别的
                 if (GoodsOnSale && Random.Chance(Settings.GoodsFallbackChance) && TryTakeGoods(c, now)) return;
                 AdjustShopAwareness(-.1);
-                Leave(c, LeaveReason.NoStock);
+                Leave(c, LeaveReason.NoStock, productId: c.DesiredPart?.Id);
                 return;
             }
 

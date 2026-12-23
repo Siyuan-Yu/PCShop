@@ -103,6 +103,37 @@ namespace PCShopSell.Game.UI
             return speakers;
         }
 
+        private static string OutingStoryLabel(GameSession s, CityActivity a, CityActivityDefinition def, int option)
+        {
+            string id = a.Participants.FirstOrDefault()?.PersonId;
+            if (s.OutingStory(a, id) is not { } route) return null;
+            if (GameSession.IsParkWalkActivity(a))
+            {
+                if (def.Choices[option] == "分享经历") return null;
+                return id switch
+                {
+                    "life_ming" => "一起听磁带", "keeper_agent" => "找无障碍路线", "keeper_phone" => "试招领卡",
+                    "resident_dengyue" => "看招牌", "life_coach" => "试热身路线", "racer_0" => "带小人兜风",
+                    "momo" => "听听鸟叫", "resident_baiming" => "让怪兽绕湖走", "life_curator" => "歇半小时",
+                    "resident_zengyu" => "尝尝壶里的饮料", "life_designer" => "够最高的树枝",
+                    "resident_ningxi" => "试拍三张", "life_golfer" => "听听附近的动静", "resident_jiyun" => "散步看花",
+                    "resident_luoya" => "边走边唱", _ => "聊聊约好的事"
+                };
+            }
+            if (option != def.ServiceCount) return null;
+            if (route.Game == "ktv")
+                return id switch { "life_singer" => "敲敲碗沿", "resident_zhaoyu" => "哼出门声",
+                    "momo" => "试录教程", _ => "一起合唱" };
+            return route.Game == "dinner" ? id switch
+            {
+                "lin" => "聊聊老玩家", "life_singer" => "改门铃曲", "keeper_agent" => "重画看铺单",
+                "resident_dengyue" => "用左手写", "res_student" => "定借玩规矩", "qiao" => "问问老用户",
+                "resident_baiming" => "摆街景", "life_ning" => "问问星星", "life_creator" => "画底图",
+                "life_designer" => "试试样衣", "resident_zhaoyu" => "听听打烊声", "resident_jiyun" => "临时加座",
+                "racer_3" => "整理车历", _ => "聊聊约好的事"
+            } : null;
+        }
+
         private bool SelectCityActivityOption(CityActivity activity, CityActivityDefinition definition, int choice,
             string returnLabel = "继续活动", Action onDialogueClosed = null, Action beforeOtherChoice = null)
         {
@@ -147,6 +178,12 @@ namespace PCShopSell.Game.UI
                     return;
                 }
 
+                if (OutingStoryLabel(session, activity, definition, choice) != null
+                    && session.HearOutingStory(activity, person.Id) is string scene)
+                {
+                    ctx.Finish(GameText.Dialogue(scene), returnLabel);
+                    return;
+                }
                 if (label == "听旧设备故事" && session.MarketStoryCompanion(activity) == person.Id)
                 {
                     var market = FriendChapter.MarketFriendTopic(person.Id);
@@ -184,12 +221,23 @@ namespace PCShopSell.Game.UI
                     && session.FriendToIntroduce(person.Id) is { } link)
                 {
                     string name = GameText.Translate(link.Name);
-                    line += "\n" + (person.Id == "res_grandpa" && link.PersonId == "resident_penglan"
-                        ? "这条长椅是我跟彭兰一块儿挪到树荫下的。想认识她吗？"
-                        : GameText.Format("对了，认识{0}吗？我给你们搭个线？", name));
-                    replies.Insert(0, new TalkOpt { Id = "WalkIntroduction", Label = GameText.Format("认识一下{0}", name),
-                        Act = () => ctx.Finish(session.MakeFriendIntroduction(person.Id, link.PersonId)
-                            ? GameText.Format("我跟{0}打过招呼了。联系方式发给你了！", name) : "回头再介绍你们认识吧。", returnLabel) });
+                    bool here = session.CitySamePlace(link.PersonId);
+                    bool bench = person.Id == "res_grandpa" && link.PersonId == "resident_penglan";
+                    line += "\n" + (bench ? "这条长椅是我跟彭兰一块儿挪到树荫下的。" : "")
+                        + (here ? GameText.Format("{0}也在这儿，一起打个招呼？", name)
+                            : GameText.Format("下回叫上{0}一起？", name));
+                    replies.Insert(0, new TalkOpt { Id = "WalkIntroduction",
+                        Label = here ? GameText.Format("跟{0}打招呼", name) : GameText.Format("下次叫上{0}", name),
+                        Act = () => {
+                            if (here && session.CitySamePlace(link.PersonId) && session.MakeFriendIntroduction(person.Id, link.PersonId))
+                            {
+                                ctx.Finish(bench ? "彭兰笑着递来两片薄荷叶。你们互留了电话。" :
+                                    GameText.Format("聊了几句，你和{0}互留了电话。", name), returnLabel);
+                                return;
+                            }
+                            ctx.Finish(session.ProposeIntroduction(person.Id, link.PersonId)
+                                ? "行，等咱们仨都有空，我再叫你。" : "回头有机会再见。", returnLabel);
+                        } });
                 }
                 if (line.Length == 0) line = "难得有空在一起待会儿。你最近还好吗？";
                 if (index == 0 && !string.IsNullOrWhiteSpace(detail))

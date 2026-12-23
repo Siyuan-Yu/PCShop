@@ -123,6 +123,34 @@ namespace PCShopSell.Core.Session
             return SleepMinutes(minutes);
         }
 
+        public OwnedShop OpeningTomorrow
+        {
+            get
+            {
+                if (!HasShop) return null;
+                var shop = ExpansionStorefront(QuestCompleted("sale") ? 2 : 1);
+                if (shop == null || shop.RenovationDay != Clock.Today.TotalDays) return null;
+                return QuestCompleted("sale") && (QuestCompleted("second_shop") || ExpansionStorefrontComplete(2)) ? null : shop;
+            }
+        }
+
+        // 首店或二店开张前，白天仍正常生活，只有最后一晚记入睡眠。
+        public bool RestBeforeOpening(int wakeMinute)
+        {
+            if (IsTimeAdvancing || !CanSleepAt(CurrentPlace) || OpeningTomorrow == null
+                || wakeMinute < 0 || wakeMinute >= Clock.MinuteOfDay || HospitalAdmissionPending) return false;
+            int total = GameTimestamp.MinutesPerDay - Clock.MinuteOfDay + wakeMinute;
+            int awake = Math.Max(0, total - 480);
+            if (awake > 0)
+            {
+                long until = Clock.Now.TotalMinutes + awake;
+                var home = CurrentPlace;
+                AdvanceClock(awake);
+                if (Clock.Now.TotalMinutes != until || CurrentPlace != home || IsGameOver || HospitalAdmissionPending || PendingEvent != null) return true;
+            }
+            return SleepMinutes(total - awake);
+        }
+
         public bool SleepEightHours() => SleepMinutes(480);
 
         public bool SleepUntilTomorrowMorning() =>

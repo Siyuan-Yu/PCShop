@@ -195,6 +195,49 @@ namespace PCShopSell.Core.Session
             return amount;
         }
 
+        public bool StoreOpeningSupplies()
+        {
+            if (!InPlayerShop || !RestaurantIngredientsOnly(_focus) || !CarryingOpeningStock) return false;
+            // 只处理原料和店里要卖的饮料，随身饭盒、礼物与家具不动。
+            bool chilled = AutoChillRestaurantIngredients(Backpack);
+            int drinks = 0;
+            foreach (var id in PCShopSell.Core.Inventory.ShelfKinds.Get("drink").GiftIds)
+            {
+                var g = Gifts.Get(id);
+                if (g == null || RetailCount(Backpack, g) <= 0) continue;
+                int count = GoodsAvailableToList(id);
+                if (count > 0 && ListGoods(id, count, false)) drinks += count;
+            }
+            ApplyCargoLimit();
+            if (CarryingOpeningStock) Say("还有货在背包里，请检查冰箱和库存。");
+            else Say((chilled ? "食材已冷藏" : "") + (chilled && drinks > 0 ? " · " : "") + (drinks > 0 ? $"饮料入库 {drinks} 件" : ""));
+            return chilled || drinks > 0;
+        }
+
+        public bool HasKitchenStockToChill => InPlayerShop && RestaurantIngredientsOnly(_focus) && CanOpenFridge && HasWarehouseHere
+            && (ShopLocker.Food.RiceKg > 1e-9 || ShopLocker.Food.Ingredient.Any() || ShopLocker.GiftLines.Any(item => IsRawIngredientProduct(item.Key)));
+
+        public bool HasPackedKitchenStock => InPlayerShop && RestaurantIngredientsOnly(_focus) && CanOpenFridge
+            && (Backpack.Food.RiceKg > 1e-9 || Backpack.Food.Ingredient.Any() || Backpack.GiftLines.Any(item => IsRawIngredientProduct(item.Key)));
+
+        public bool ChillPackedKitchenStock()
+        {
+            if (!HasPackedKitchenStock) return false;
+            if (!AutoChillRestaurantIngredients(Backpack)) return Fail("冰箱已满，食材仍在背包里。");
+            ApplyCargoLimit();
+            Say(HasPackedKitchenStock ? "剩余食材还在背包里。" : "背包食材已放入冰箱。");
+            return true;
+        }
+
+        public bool ChillRestaurantStock()
+        {
+            if (!HasKitchenStockToChill) return false;
+            if (!AutoChillRestaurantIngredients(ShopLocker)) return Fail("冰箱装不下了，食材仍在后仓。");
+            ApplyCargoLimit();
+            Say(HasKitchenStockToChill ? "冰箱已装好，放不下的食材留在后仓。" : "后仓食材已放入冰箱。");
+            return true;
+        }
+
         private bool AutoChillRestaurantIngredients(Backpack from)
         {
             bool moved = AutoChillRestaurantFood(from, "rice", from.Food.RiceKg) > 0;

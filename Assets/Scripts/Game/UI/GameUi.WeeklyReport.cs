@@ -48,7 +48,9 @@ namespace PCShopSell.Game.UI
             public int Unhandled => Period.Issues.Count(issue => Action(issue) == null);
             public int Priority => Period.Issues.Where(issue => Action(issue) == null)
                 .Select(issue => WeeklyIssuePriority(issue.Kind)).DefaultIfEmpty(int.MaxValue).Min();
-            public WeeklyShopAction Action(WeeklyIssue issue) => Shop.Sim.WeeklyAction(Period.Days[0].Day, (int)issue.Kind, issue.ProductId);
+            public WeeklyShopAction Action(WeeklyIssue issue) =>
+                issue.Kind == WeeklyIssueKind.Procurement && !(Shop.Sim.WeeklySetting(issue.ProductId)?.fridayTarget > 0)
+                    ? null : Shop.Sim.WeeklyAction(Period.Days[0].Day, (int)issue.Kind, issue.ProductId);
         }
 
         private static int WeeklyIssuePriority(WeeklyIssueKind kind) => kind switch

@@ -47,6 +47,7 @@ namespace PCShopSell.Core.Session
             if (!CanThankNeighbor || !Ledger.TryDebit(Clock.Today, "餐饮消费", Money.FromYuan(SupperPrice), "回请林姨 · 两份热饭",
                 new LedgerAttribution(LedgerBusinessKind.Personal, sourceEventId: "opening:lane:supper", transactionKind: "请客"))) return false;
             Flags.Add("opening:lane:dinner");
+            _lastAutomaticMealMinute = Clock.Now.TotalMinutes;
             Player.Hunger = Math.Min(100, Player.Hunger + 65);
             ApplyDiet(2, 5);
             // The rice goes to the home pantry and never silently fills up the player's bag.

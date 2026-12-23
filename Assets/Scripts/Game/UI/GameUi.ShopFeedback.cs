@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
+using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
 using PCShopSell.Game.Runtime;
@@ -24,10 +25,21 @@ namespace PCShopSell.Game.UI
             string friend = string.IsNullOrEmpty(sale.FriendId) ? null : S.CityPerson(sale.FriendId)?.Name;
             string title = sale.FirstBranch ? "分店开张" : sale.FirstAway ? "离店后的第一单" : "朋友介绍的生意";
             string when = (sale.At / 1440 < S.Clock.Today.TotalDays ? "昨天 " : "") + Ui.Hm((int)(sale.At % 1440));
-            string note = friend != null ? GameText.Format("{0}介绍的朋友买到了。", friend)
+            string note = friend != null ? ReferralReceiptText(sale.FriendId, sale.Item, sale.Paid, sale.RepairVisit)
                 : sale.FirstAway ? "你出门时，店员接下了这笔生意。" : "这家店有了第一笔销售收入。";
             ShowTradingSlip(title + "    /    " + when, sale.Item, "+" + sale.Paid,
-                sale.Shop + "\n" + note, 5f, true, friend == null ? null : sale.FriendId);
+                sale.Shop + "\n" + note, 5f, true, friend == null || sale.RepairVisit ? null : sale.FriendId);
+        }
+
+        private string ReferralReceiptText(string id, string item, PCShopSell.Core.Common.Money amount, bool repair = false)
+        {
+            string name = S.CityPerson(id)?.Name ?? "街坊";
+            string record = GameText.Format("{0}介绍 · {1}  实收 {2}", name, item, amount);
+            if (repair) record = GameText.Format("旧物摊主升级电脑 · {0}  实收 {1}", item, amount);
+            RecordNotice(record,record,false);
+            if (repair) return GameText.Translate("旧物摊主：“风扇安静了，这回给老电脑升个级。”");
+            return S.IncomingInvitations == InvitationMode.DoNotDisturb
+                ? GameText.Format("{0}介绍的客人",name) : GameText.Format("{0}：“朋友买到了，谢谢啦！”",name);
         }
 
         private void ShowOpeningReceipt()
@@ -38,15 +50,17 @@ namespace PCShopSell.Game.UI
             var message = S.NeighborhoodRetail && S.NeighborVisited
                 ? (S.NeighborDueToday ? "他说一会儿带同学来，再备一件货吧。" : "客人约好明天再来，记得留一件货。")
                 : "第一笔生意做成了。";
+            string introducer = S.OpeningSaleFriend;
+            if (introducer != null) message = ReferralReceiptText(introducer, entry.Memo, entry.Amount);
             ShowTradingSlip("开张了   /   第一张小票", entry.Memo, "+" + entry.Amount,
-                message + (S.PaidQuestReward("sale") is { } paid ? "\n开业补助 " + paid + " 已另计" : ""), 6f);
+                message + (S.PaidQuestReward("sale") is { } paid ? "\n开业补助 " + paid + " 已另计" : ""), 6f, friendId: introducer);
         }
 
         // Non-interactive paper slip: keep the actor, the cash desk and the queue usable.
         private void ShowTradingSlip(string title, string item, string value, string foot, float hold,
             bool travels = false, string friendId = null)
         {
-            if (_salesSlip != null) UnityEngine.Object.Destroy(_salesSlip.gameObject);
+            if (_salesSlip != null) { _salesSlip.gameObject.SetActive(false); UnityEngine.Object.Destroy(_salesSlip.gameObject); }
             _receiptSession = S;
             _receiptTravels = travels;
             var paper = Ui.Panel(_toastCanvas.transform, "ShopReceipt", LanePaper);
@@ -109,6 +123,12 @@ namespace PCShopSell.Game.UI
             var retiring = _salesSlip;
             _salesSlip = null;
             _receiptSession = null;
+            if (!CanAnimateUi)
+            {
+                retiring.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(retiring.gameObject);
+                return;
+            }
             var group = retiring.GetComponent<CanvasGroup>();
             UiFx.Run(retiring, .2f, p => group.alpha = 1-p,
                 done: () => UnityEngine.Object.Destroy(retiring.gameObject));
@@ -127,7 +147,8 @@ namespace PCShopSell.Game.UI
             _ctrl.Interior?.PlayStockBox(line.Part.Id);
             ShowTradingSlip("货物签收   /   " + S.CurrentShop.Place.Name, "随身配件", moved + " 件入库",
                 $"架上可售   {before}  →  {now} 件\n" + (now - before < moved
-                    ? "剩余存入后仓，检查货架品类和容量。" : "已摆上对应货架，可以接客了。"), 3.5f);
+                    ? "剩余存入后仓，检查货架品类和容量。" : S.IsRenovating ? $"货已上架，装修歇业，明天 {Ui.Hm(S.PlayerShop.OpenMinute)} 开门。"
+                    : S.PlayerShop.InHours(S.Clock.Now) ? "已摆上对应货架，可以接客了。" : "已摆上对应货架，开门后可售。"), 3.5f);
             if (DockOpen) RebuildDock();
             UpdateQuestTracker();
         }
@@ -165,22 +186,95 @@ namespace PCShopSell.Game.UI
                     18, Ui.ButtonHot), -1, 44).name = "CounterUnload";
                 return;
             }
-            var lost = S.PlayerShop.TodayVisitDetails(true).LastOrDefault(v => v.Reason == LeaveReason.NoStock);
-            if (lost.ProductName == null) return;
-            var part = PartCatalog.All.FirstOrDefault(p => p.Name == lost.ProductName);
-            if (part == null) return;
-            bool missingShelf = S.PlayerShop.ShelfCapacityOf(PCShopSell.Core.Inventory.ShelfKinds.ForCategory(part.Category)) <= 0;
+            var need = CurrentStockNeed(S.CurrentShop);
+            if (need.part == null) return;
             var bar = Ui.Row(C, 46, 6);
-            var note = Ui.Size(Ui.Label(bar, "客人想买  " + part.Name, 16, color: Ui.Warn), 0, 44, 1);
+            var note = Ui.Size(Ui.Label(bar, $"{need.part.Name} · {need.misses} 人想买 · {need.reason}", 16, color: need.action == null ? Ui.Dim : Ui.Warn), 0, 44, 1);
             FitText(note, 14, 16);
-            Ui.Size(Ui.Button(bar, missingShelf ? "调整陈列" : "去补货", () =>
+            if (need.action != null)
+                Ui.Size(Ui.Button(bar, need.action, () => RespondToShortage(need.part), 16), 112, 40).name = "RespondToDemand";
+        }
+
+        private (string reason, string action) StockResponse(OwnedShop shop, PartDef part)
+        {
+            if (shop.Sim.OnShelf(part) > 0) return ("已上架", null);
+            bool hasShelf = shop.Sim.ShelfCapacityOf(ShelfKinds.ForCategory(part.Category)) > 0;
+            if (shop.Sim.Stock.CountAll(part) > 0)
             {
-                if (missingShelf) { SelectTab(ShopTab.Stock); return; }
-                if (S.ShopSupplyMarketId(S.RetailKind) is not string id) return;
-                var market = S.PurchaseDestination(S.City.GetPlace(id));
-                _shopTabs[market.Id] = PartCatalog.CategoryName(part.Category);
-                S.BeginCityTravel(market.Id);
-            }, 16), 112, 40).name = "RespondToDemand";
+                if (hasShelf) return ("有货，检查架位", "看库存");
+                return EmptyShelf(shop) >= 0 ? ("后仓有货", "上架陈列") : ("需腾出货架", "看库存");
+            }
+            var coverage = S.ProcurementCoverageFor(shop.Place.Id, PurchaseGoodsKind.Part, part.Id);
+            if (coverage.InTransit > 0 || coverage.Claimed > 0) return ("正在补货", null);
+            var plan = S.ProcurementPolicyFor(shop.Place.Id, PurchaseGoodsKind.Part, part.Id);
+            if (plan.Primary == ProcurementMethod.Employee && !string.IsNullOrEmpty(plan.EmployeeId)
+                && S.FindEmployee(plan.EmployeeId) is { } worker && worker.Shop == shop && worker.Role == EmployeeRole.Buyer
+                && worker.Person.PurchasePlan?.Daily == true && (coverage.Uncovered > 0 ||
+                    worker.Person.PurchasePlan.Items?.Any(i => i.Kind == PurchaseGoodsKind.Part && i.PartId == part.Id) == true))
+                return ($"{worker.Person.Name}已安排采购", null);
+            return hasShelf ? ("已售罄", "去补货") : ("暂无货架", "看进价");
+        }
+
+        // Never suggest replacing a stocked shelf to satisfy a single missed sale.
+        private static int EmptyShelf(OwnedShop shop)
+        {
+            for (int i = 0; i < shop.Layout.Count; i++)
+                if (FurnitureCatalog.Get(shop.Layout[i].Id)?.Fixture == FixtureKind.Shelf
+                    && string.IsNullOrEmpty(shop.Layout[i].Item)) return i;
+            return -1;
+        }
+
+        private (PartDef part, int misses, string reason, string action) CurrentStockNeed(OwnedShop shop, bool inStockOnly = false)
+        {
+            if (shop.RetailKind != "computer" || shop.Sim.TodayLost == 0) return default;
+            (PartDef part, int misses, string reason, string action) covered = default;
+            var lost = shop.Sim.TodayVisitDetails(true)
+                .Where(v => v.Reason == LeaveReason.NoStock && v.ProductName != null)
+                .GroupBy(v => v.ProductName).OrderByDescending(g => g.Count()).ThenBy(g => g.Min(v => v.ArrivalMinute));
+            foreach (var group in lost)
+            {
+                var part = PartCatalog.All.FirstOrDefault(p => p.Name == group.Key);
+                if (part == null || (inStockOnly || group.Count() < 2) && shop.Sim.Stock.CountAll(part) == 0) continue;
+                var response = StockResponse(shop, part);
+                if (response.action != null) return (part, group.Count(), response.reason, response.action);
+                if (covered.part == null && response.reason != "已上架") covered = (part, group.Count(), response.reason, null);
+            }
+            return covered;
+        }
+
+        private void RespondToShortage(PartDef part)
+        {
+            var response = StockResponse(S.CurrentShop, part);
+            if (response.action == null) { RebuildDock(); return; }
+            if (response.action == "看进价") { OpenPartQuotes(part.Category); return; }
+            if (response.action is "上架陈列" or "看库存")
+            {
+                OpenDock();
+                SelectTab(ShopTab.Stock);
+                int slot = EmptyShelf(S.CurrentShop);
+                if (slot >= 0 && response.action == "上架陈列") OpenShelfKindChooser(slot);
+                return;
+            }
+            if (S.ShopSupplyMarketId(S.RetailKind) is not string id) return;
+            var market = S.PurchaseDestination(S.City.GetPlace(id));
+            _shopTabs[market.Id] = PartCatalog.CategoryName(part.Category);
+            S.BeginCityTravel(market.Id);
+        }
+
+        private bool TryShowTodayLoss()
+        {
+            if (!S.InPlayerShop || S.IsRenovating || S.PlayerShop.Queue.Count > 0 || S.PlayerShop.TodayLost < 2) return false;
+            var need = CurrentStockNeed(S.CurrentShop);
+            if (need.misses < 2 || need.action == null || need.action == "看进价") return false;
+            SetQuestCard("今日流失", need.part.Name, $"{need.misses} 人没买到 · {need.reason}",
+                actionLabel: need.action, action: () =>
+                {
+                    S.SetShopSuggestionAside();
+                    RespondToShortage(need.part);
+                });
+            _dismissBreak = S.SetShopSuggestionAside;
+            _breakDetails = () => OpenShopVisitDetails(S.CurrentShop, true);
+            return true;
         }
 
         private bool TryShowShopPriority(QuestDef q)
@@ -244,6 +338,29 @@ namespace PCShopSell.Game.UI
                         actionLabel: label, action: action);
                 }
                 return true;
+            }
+            if (q?.Id == "sale" && S.RetailKind == "computer" && shop.TodayLost >= 2 &&
+                !S.Flags.Contains("opening:tried-demand") && S.ShelfIndexes() is { Count: 1 } slots &&
+                CurrentStockNeed(S.CurrentShop, inStockOnly: true) is var need &&
+                need.misses >= 2 && need.part != null && shop.Stock.CountAll(need.part) > 0)
+            {
+                var kind = ShelfKinds.ForCategory(need.part.Category);
+                if (S.ShelfKindAt(slots[0])?.Id != kind.Id)
+                {
+                    string category = ShelfKinds.NameOf(kind.Id);
+                    SetQuestCard("今日流失", $"{need.misses} 人找过 {need.part.Name}",
+                        "后仓有货。换个品类试试？原来的货会留在后仓。",
+                        actionLabel: "改摆" + category, action: () =>
+                        {
+                            if (shop.Queue.Count == 0 && shop.Stock.CountAll(need.part) > 0 && S.SetShelfKind(slots[0], kind.Id))
+                            {
+                                S.Flags.Add("opening:tried-demand");
+                                if (DockOpen) RebuildDock();
+                                UpdateQuestTracker();
+                            }
+                        });
+                    return true;
+                }
             }
             if (S.NeighborhoodRetail && q?.Id == "sale")
             {

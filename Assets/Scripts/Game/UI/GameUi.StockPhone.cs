@@ -26,7 +26,7 @@ namespace PCShopSell.Game.UI
                 || S.IsWorking || S.IsSleeping || S.IsGameOver || S.Racing || S.CityActivityExclusive
                 || S.BrandExpoExclusive || OpeningMealRestricted || _ctrl.PetFocusActive) return;
             var notice = _stockMarketPopups.Dequeue();
-            RecordNotice(GameText.Translate(notice.Title) + " · " + notice.Body);
+            RecordNotice(GameText.Translate(notice.Title) + " · " + notice.Body, notice.Title, true);
             OpenPopup(notice.Title, notice.Body, notice.Illustration, requireConfirmation: true);
         }
 
@@ -464,7 +464,7 @@ namespace PCShopSell.Game.UI
             void Refresh()
             {
                 foreach (var refreshRow in refreshRows) refreshRow();
-                var quote = shownQuote = S.PreviewStockBatch(draft, shortMode, calculateReserve: false);
+                var quote = shownQuote = S.PreviewStockBatch(draft, shortMode, calculateReserve: draft.Count > 0);
                 net.text = StockSignedMoney(quote.Net);
                 net.color = quote.Net.IsNegative ? Ui.ChromeWarn : quote.Net.IsPositive ? Ui.ChromeGood : Ui.ChromeInk;
                 fees.text = GameText.Format("手续费  {0}", quote.Fees);
@@ -475,8 +475,14 @@ namespace PCShopSell.Game.UI
                         ?? GameText.Translate(S.StockMarketOpen ? "暂无待成交订单" : S.StockTradingStatus);
                 status.text = _stockTradeFeedback ?? (draft.Count == 0 ? emptyStatus
                     : ready ? StockOrderSummary(draft, shortMode) : GameText.Translate(quote.Blocker));
+                if (_stockTradeFeedback == null && ready && draft.Count > 0)
+                {
+                    string balance = $"余 {quote.CashAfter}";
+                    status.text = StockOrderSummary(draft, shortMode) + "  ·  " + balance
+                        + (quote.UsesReserve ? $"  ·  预留缺口 {quote.Reserve - quote.CashAfter}" : "");
+                }
                 status.color = _stockTradeFeedback != null ? (_stockTradeFailed ? Ui.ChromeWarn : Ui.ChromeGood)
-                    : !ready && draft.Count > 0 ? Ui.ChromeWarn : Ui.ChromeInk;
+                    : (!ready || quote.UsesReserve) && draft.Count > 0 ? Ui.ChromeWarn : Ui.ChromeInk;
                 clear.interactable = draft.Count > 0;
                 execute.interactable = ready;
                 if (guideText != null)
@@ -747,11 +753,12 @@ namespace PCShopSell.Game.UI
             StockChangeBadge(quotes, change, 421, 10, 99, 32)
                 .Tip(() => "较上一交易日收盘价 · " + StockMoney(Money.FromCents(S.StockPreviousClose(id))));
             long founder = !shortMode ? S.CompanyFounderHolding(S.ListedCompanyOf(id)) : 0;
-            var holding = StockLabel(quotes, (held + founder).ToString("N0"), 18, Ui.ChromeInk, 523, 0, 92, StockRowHeight, TextAnchor.MiddleCenter);
+            bool owned = held + founder != 0;
+            var holding = StockLabel(quotes, owned ? (held + founder).ToString("N0") : "", 18, Ui.ChromeInk, 523, 0, 92, StockRowHeight, TextAnchor.MiddleCenter);
             if (founder > 0) holding.Tip($"创始持股 {founder:N0} 股 · 可交易持股 {held:N0} 股。加减与成本价按可交易持仓计算。");
-            StockLabel(quotes, shortMode || id == "hardware" ? "—" : StockRatioText(S.StockOwnershipRatio(id)), 18,
+            StockLabel(quotes, !owned ? "" : shortMode || id == "hardware" ? "—" : StockRatioText(S.StockOwnershipRatio(id)), 18,
                 Ui.ChromeInk, 613, 0, 80, StockRowHeight, TextAnchor.MiddleCenter);
-            StockLabel(quotes, cost, 18, Ui.ChromeInk, 692, 0, 53, StockRowHeight, TextAnchor.MiddleRight);
+            StockLabel(quotes, owned ? cost : "", 18, Ui.ChromeInk, 692, 0, 53, StockRowHeight, TextAnchor.MiddleRight);
             var draftRow = Ui.Row(row, StockRowHeight, 4); Ui.Size(draftRow, StockDraftWidth, StockRowHeight);
             draftRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             var minus = Ui.Size(Ui.Button(draftRow, "−", () => StepStockDraft(id, shortMode, -1, refresh), 24), 40, 38);
@@ -889,7 +896,8 @@ namespace PCShopSell.Game.UI
                 long basis = shortMode ? stock?.ShortBasisCents ?? 0 : S.CityInvestmentCost(id).Cents;
                 double? cost = units > 0 ? basis / (double)units : (double?)null;
                 var executions = S.StockExecutions(id, StockRangeStart(7), shortMode);
-                int reserve = shortMode && units > 0 ? 45 : 0;
+                string milestone = shortMode || retired ? null : S.NextHoldingStep(id);
+                int reserve = shortMode && units > 0 ? 45 : milestone != null ? 34 : 0;
                 var chart = StockPanel(card, "StockChartCard", StockPane, StockRule);
                 Place(chart, 14, 170, 617, 381 - reserve);
                 Surface(chart, Plate.Plot);
@@ -920,7 +928,20 @@ namespace PCShopSell.Game.UI
                 StockMetric(figures, "浮动盈亏", units > 0 ? profit.ToString() : "—",
                     units == 0 ? Ui.ChromeInk : profit.IsNegative ? Ui.ChromeWarn : Ui.ChromeGood);
                 if (company != null) StockMetric(figures, "昨日营收", revenue);
-                if (reserve != 0)
+                if (milestone != null)
+                {
+                    long gap = GameSession.IntroductionShares - units;
+                    bool fill = gap > 0 && stock != null && string.IsNullOrEmpty(stock.ShareholderContact)
+                        && !_stockSpotDraft.ContainsKey(id) && S.StockMaximumBuyQuantity(id) >= gap;
+                    FitText(StockLabel(card, GameText.Translate(milestone), 17, Ui.ChromeGold, 20, 599, fill ? 464 : 608, 36), 14, 17);
+                    if (fill) StockButton(card, $"试填 {gap} 股", () =>
+                    {
+                        if (_stockSpotDraft.ContainsKey(id) || S.StockMaximumBuyQuantity(id) < gap) return;
+                        SetStockDraft(id, false, gap);
+                        w.Rebuild();
+                    }, 16, Ui.ButtonBg, Plate.Paper, 489, 597, 140, 38).name = "StockIntroDraft";
+                }
+                else if (reserve != 0)
                 {
                     StockLabel(card, "担保比例 " + S.StockMarginRatio(id).ToString("P0") + " · 冻结 " + Money.FromCents(stock.ShortCollateralCents),
                         17, S.StockMarginRatio(id) < 1.5 ? Ui.ChromeWarn : Ui.ChromeDim, 20, 589, 413, 37);
@@ -950,6 +971,7 @@ namespace PCShopSell.Game.UI
             var overview = StockPanel(parent, "StockOwnershipOverview", StockPane, StockRule);
             Ui.VList(overview, 7, 10);
             Line(overview, "股权概览", 19, Ui.ChromeGold);
+            if (S.NextHoldingStep(id) is string step) StockText(overview, step, 16, Ui.ChromeGold);
             WbStat(overview, "总股本", $"{g.TotalShares:N0} 股");
             var largest = g.Holders.Where(holder => holder.OwnerId != GameSession.PublicShareholderId)
                 .OrderByDescending(holder => holder.Shares).FirstOrDefault();

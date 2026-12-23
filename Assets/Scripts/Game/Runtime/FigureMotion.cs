@@ -146,6 +146,8 @@ namespace PCShopSell.Game.Runtime
             {
                 if (_workAction == value) return;
                 if (value == FigureWorkAction.Cook && _cookAmount == 0) _cookTime = 0;
+                // Switching directly from the stove to another job cancels the old reach.
+                if (value != FigureWorkAction.Cook && value != FigureWorkAction.None) _cookAmount = _cookTime = 0;
                 _workAction = value;
                 if (value == FigureWorkAction.Cook && _spatula == null) _spatula = CreateWorkTool(true);
                 if (value == FigureWorkAction.Assemble && _screwdriver == null) _screwdriver = CreateWorkTool(false);
@@ -441,6 +443,8 @@ namespace PCShopSell.Game.Runtime
             Active.Remove(this);
             _sampled = false;
             _cookAmount = _cookTime = 0;
+            if (_spatula != null) _spatula.SetActive(false);
+            if (_screwdriver != null) _screwdriver.SetActive(false);
             _cookingPan = null;
             StopInteraction();
         }
@@ -489,7 +493,7 @@ namespace PCShopSell.Game.Runtime
             _sampled = false;
             _victoryRaise = 0;
             _phase = _blend = _runBlend = 0;
-            if (_visual != null) ApplyPose();
+            if (_visual != null) ApplyPose(-1);
         }
 
         public void Advance(float dt, bool animateIdle = true)
@@ -511,7 +515,7 @@ namespace PCShopSell.Game.Runtime
             {
                 StopInteraction();
                 _blend = _phase = _runBlend = 0;
-                ApplyPose();
+                ApplyPose(-1);
                 return;
             }
             bool moving = _locomotion && distance > .0001f * scale;
@@ -545,7 +549,7 @@ namespace PCShopSell.Game.Runtime
                 _cookAmount = Mathf.MoveTowards(_cookAmount, cooking ? 1f : 0f, blendDt * (cooking ? 3f : 4f));
                 if (cooking) _cookTime += blendDt;
             }
-            ApplyPose();
+            ApplyPose(blendDt);
         }
 
         private Transform _patrolLamp;
@@ -571,7 +575,7 @@ namespace PCShopSell.Game.Runtime
             return _patrolLamp;
         }
 
-        private void ApplyPose()
+        private void ApplyPose(float garmentStep = 0)
         {
             // The ordinary standing/walking poses inherit the head and wrists from the previous frame.
             if (_cookingJointsPosed)
@@ -597,7 +601,7 @@ namespace PCShopSell.Game.Runtime
                 float lift = Mathf.Lerp(forwardLeg * .80f - 5f * _blend - 12f * _reachCrouch, -78f, seated);
                 _garmentHem.localPosition = new Vector3(0,PlayerCharacterModel.HipHeight,.025f*_blend*(1-seated));
                 _garmentHem.localRotation = Quaternion.Euler(lift, 0, 0);
-                _character.SetGarmentSeat(seated,_blend);
+                _character.SetGarmentSeat(seated,_blend,garmentStep);
             }
         }
 
@@ -624,7 +628,8 @@ namespace PCShopSell.Game.Runtime
             const float ankle = PlayerCharacterModel.AnkleHeight;
             bool cookingPose = working && _cookAmount > 0
                 && (_workAction == FigureWorkAction.Cook || _workAction == FigureWorkAction.None);
-            bool grippingSpatula = cookingPose && _cookAmount > .34f;
+            // Blend the hands back to idle, but never carry the spatula out of the cooking job.
+            bool grippingSpatula = _workAction == FigureWorkAction.Cook && cookingPose && _cookAmount > .34f;
             if (_spatula != null) _spatula.SetActive(grippingSpatula);
             _character.SetCookingGrip(grippingSpatula);
             if (_screwdriver != null) _screwdriver.SetActive(working && _workAction == FigureWorkAction.Assemble);
@@ -755,6 +760,13 @@ namespace PCShopSell.Game.Runtime
                 _arms[other].localRotation = Quaternion.Slerp(_arms[other].localRotation,
                     Quaternion.Euler(-24, 0, other == 0 ? -17 : 17), _reachWeight * _reachCrouch);
                 AimReachArm(_reachArm, Torso.InverseTransformPoint(_reachTarget), 4);
+                if (_character.WearingLongSkirt)
+                {
+                    // 伸手途中绕过刚抬起的膝盖。动作到位后仍指向原本的物品。
+                    float arc = Mathf.Sin(Mathf.PI * _reachWeight) * _reachCrouch;
+                    _arms[_reachArm].localRotation = Quaternion.Euler(-22 * arc, 0,
+                        (_reachArm == 0 ? -15 : 15) * arc) * _arms[_reachArm].localRotation;
+                }
                 return;
             }
             if (cookingPose)
@@ -832,6 +844,10 @@ namespace PCShopSell.Game.Runtime
                 var pole = singer ? new Vector3(sign, -.24f, -.6f) : new Vector3(1, -.24f, .19f);
                 AimLimb(_arms[i], _elbows[i], _hands[i], target, pole);
                 _arms[i].localRotation = Quaternion.Slerp(shoulder, _arms[i].localRotation, weight);
+                // 合拢或放开双手时先抬腕，避免手掌走捷径穿过裙腰。
+                if (singer)
+                    _arms[i].localRotation = Quaternion.Euler(-23 * Mathf.Sin(weight * Mathf.PI), 0, 0)
+                        * _arms[i].localRotation;
                 _elbows[i].localRotation = Quaternion.Slerp(elbow, _elbows[i].localRotation, weight);
             }
         }
@@ -896,12 +912,16 @@ namespace PCShopSell.Game.Runtime
 
         private void ApplyFurnitureSeatPose()
         {
-            const float thighBend = 79f;
+            const float maxThighBend = 79f;
             const float segment = PlayerCharacterModel.LegSegment;
             const float ankle = PlayerCharacterModel.AnkleHeight;
             const float hip = PlayerCharacterModel.HipHeight;
             float blend = _furnitureSeatBlend;
-            float seatedHip = _furnitureSeatHeight / _scale + .025f;
+            // 坐骨到座面的距离。高座位适当压低膝盖，保留脚掌着地。
+            float cushion = _furnitureSeatHeight / _scale;
+            float seatedHip = cushion + .074f;
+            float thighBend = Mathf.Clamp(Mathf.Acos(Mathf.Clamp01((seatedHip - ankle - segment) / segment)) * Mathf.Rad2Deg,
+                76f, maxThighBend);
             float thighDrop = segment * Mathf.Cos(thighBend * Mathf.Deg2Rad);
             float shinBend = Mathf.Acos(Mathf.Clamp01((seatedHip - ankle - thighDrop) / segment)) * Mathf.Rad2Deg;
             float thigh = thighBend * blend;
@@ -909,6 +929,8 @@ namespace PCShopSell.Game.Runtime
             float pelvisHeight = ankle + segment * (Mathf.Cos(thigh * Mathf.Deg2Rad) + Mathf.Cos(shin * Mathf.Deg2Rad));
             float seatCorrection = seatedHip - (ankle + thighDrop + segment * Mathf.Cos(shinBend * Mathf.Deg2Rad));
             _visual.localPosition = Vector3.up * ((pelvisHeight - hip + seatCorrection * blend) * _scale);
+            // 坐面略高于小腿时，鞋尖自然下垂。随脚踝离地高度过渡。
+            float toe = Mathf.Asin(Mathf.Clamp(seatCorrection / .14f, 0, .42f)) * Mathf.Rad2Deg;
 
             // Lean during the transition, then settle upright with the hands over the thighs.
             float lean = 4f * blend + 15f * Mathf.Sin(Mathf.PI * blend);
@@ -919,7 +941,7 @@ namespace PCShopSell.Game.Runtime
             {
                 _hips[i].localRotation = Quaternion.Euler(-thigh, 0, 0);
                 _knees[i].localRotation = Quaternion.Euler(thigh - shin, 0, 0);
-                _feet[i].localRotation = Quaternion.Euler(shin, 0, 0);
+                _feet[i].localRotation = Quaternion.Euler(shin + toe * blend, 0, 0);
                 _arms[i].localRotation = Quaternion.Euler(-28f * blend, 0, (i == 0 ? -1 : 1) * (1.5f + 4f * blend));
                 SetElbow(i, 6f + 19f * blend);
             }

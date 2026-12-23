@@ -846,8 +846,8 @@ namespace PCShopSell.Core.Session
         {
             public string ShopId, RetailKind;
             public EventStock Product;
-            public string FriendId;
-            public bool FriendReturn;
+            public string FriendId, FanGroup, SourceActivityId;
+            public bool FriendReturn, RepairVisit;
             public int Remaining, Reserved;
             public long BudgetCents, Earliest, Expires;
             public EventReferral Copy()
@@ -908,7 +908,7 @@ namespace PCShopSell.Core.Session
                         StartDay = s.Clock.Today.TotalDays + 1, Remaining = s.Random.Next(2, 5), HasPromoter = true });
                     return PresentText(s.NoticeRenderer, (FormattableString)$"已安排人员在{ShopTitle(shop)}门口发传单，顾客明天起陆续到店。");
                 }, s => s.Ledger.CanAfford(fee), "现金不足"),
-                Choose("不用", _ => "地推人员去问下一家了。"));
+                Choose("不用", _ => ""));
         }
 
         internal bool CanOfferColdEvent => NearbyHospital() != null && (Player.Energy < 45 || Player.SleepDebt > 2 || Player.Health < 85);
@@ -1708,9 +1708,9 @@ namespace PCShopSell.Core.Session
                 bool reserved = visit.Reserved > 0;
                 if (reserved) visit.Reserved--;
                 shop.Sim.ArriveReferral(visit.Product.Part, visit.Product.Part == null ? visit.Product.Id : null,
-                    visit.BudgetCents, reserved, storyReferral: string.IsNullOrEmpty(visit.FriendId),
-                    referredBy: visit.FriendId, referrerName: string.IsNullOrEmpty(visit.FriendId) ? null : CityPerson(visit.FriendId)?.Name ?? "街坊",
-                    friendReturn: visit.FriendReturn);
+                    visit.BudgetCents, reserved, storyReferral: string.IsNullOrEmpty(visit.FriendId) && string.IsNullOrEmpty(visit.FanGroup),
+                    referredBy: visit.FriendId, referrerName: string.IsNullOrEmpty(visit.FriendId) ? visit.FanGroup : CityPerson(visit.FriendId)?.Name ?? "街坊",
+                    friendReturn: visit.FriendReturn, repairVisit: visit.RepairVisit);
                 if (--visit.Remaining <= 0) _eventReferrals.RemoveAt(i);
                 else visit.Earliest = now.TotalMinutes + 3;
             }

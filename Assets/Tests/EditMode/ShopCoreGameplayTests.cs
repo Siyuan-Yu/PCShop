@@ -151,6 +151,40 @@ namespace PCShopSell.Tests
                 s.CurrentShop.Layout.RemoveAll(p=>p.Id=="restaurant_stove");Assert.AreEqual("餐馆炒锅灶台",s.SpecialFitGap(s.CurrentShop));Assert.False(s.ShopFitted);
             }
         }
+        [Test]
+        public void DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating()
+        {
+            using var s = Make("restaurant");
+            var state = s.SpecialBusiness("pc");
+            state.NextFishOrder = long.MaxValue;
+            IngredientsFor(s, 2);
+            Until(s, () => state.Orders.Count > 0);
+            Assert.AreEqual(0, state.Orders.Single().Recipe);
+            Assert.AreEqual(.5, s.KitchenRice(s.CurrentShop));
+            Assert.AreEqual(2, s.KitchenIngredientCount(s.CurrentShop, "veg"));
+            Assert.AreEqual(7, state.RecipeMask);
+        }
+
+        [Test]
+        public void WaitingDinerCanSwitchDishAndACompletelyEmptyKitchenFreesTheTable()
+        {
+            using var s = Make("restaurant");
+            var order = Order(s);
+            order.Price = 36;
+            var shop = s.CurrentShop;
+            shop.Fridge.Food.RiceKg = .5;
+            shop.Fridge.Food.Ingredient.Add(new FoodBatch { Id = "egg", Name = "鸡蛋", Count = 1, ExpireDay = 30 });
+            s.SpecialBusiness("pc").MenuMarkup = 1.5;
+            s.AdvanceClock(6);
+            Assert.AreEqual(1, order.Recipe);
+            Assert.AreEqual(44, order.Price);
+            Assert.AreEqual(.5, s.KitchenRice(shop));
+            shop.Fridge.Food.Ingredient.Clear();
+            s.AdvanceClock(16);
+            Assert.IsFalse(s.SpecialBusiness("pc").Orders.Contains(order));
+            Assert.AreEqual(1, s.RestaurantLossesToday(shop));
+        }
+
         [Test] public void CookingConsumesRealIngredientsOnceAndRequiresFreeStove()
         {
             using(var s=Make("restaurant"))
@@ -332,6 +366,8 @@ namespace PCShopSell.Tests
         [Test] public void WaitingCustomerLeavesWithoutIncomeAfterFourHours()
         {
             using var s = Make("restaurant");
+            // 有料却无人开锅仍走原等餐超时。无料换菜与离桌另有测试。
+            IngredientsFor(s);
             var order = Order(s);
             s.Clock.Advance(4 * 60 - 1);
             Assert.AreEqual(DiningStage.Waiting, order.Stage);

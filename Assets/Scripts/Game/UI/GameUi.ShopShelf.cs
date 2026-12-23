@@ -129,6 +129,7 @@ namespace PCShopSell.Game.UI
         {
             bool guided = owner == null && S.OpeningShelfTutorialPaused && S.OpeningShelfStockVisited;
             var guidedKind = guided ? S.OpeningShelfTutorialKind() : null;
+            bool drinks = S.RetailKind == "restaurant" && S.ShelvesOfKind("drink") == 0 && S.ShelfKindAt(layoutIndex) == null;
             var (configured, total, hasShopCategory) = guided ? S.OpeningShelfProgress() : default;
             bool requireShopCategory = guided && !hasShopCategory && configured >= total - 1;
             string group=guidedKind?.BrowseGroup??S.ShelfKindAt(layoutIndex)?.BrowseGroup??(S.RetailKind=="computer"?"电脑配件":S.RetailKind=="clothing"?"服装":S.RetailKind=="models"?"模型手办":S.RetailKind==PetShopCatalog.ShopKind?"宠物用品":"零售商品");
@@ -140,15 +141,18 @@ namespace PCShopSell.Game.UI
                     _openingShelfKindOption = null;
                 }
                 var shop=S.PlayerShop;var current=S.ShelfKindAt(layoutIndex);
+                int displaced = current == null ? 0 : shop.ShelfFillAt(layoutIndex, current)?.Total ?? 0;
                 string help = requireShopCategory ? GameText.Translate("至少一架要陈列本店主营商品，请从可用品类中选择。")
                     : GameText.Translate("先选大类，再选具体品类；所有店都能混合陈列，后仓现货会自动摆上来。");
-                Line(w.Content, help, 15, Ui.Dim);
+                if (!guided && displaced > 0)
+                    Line(w.Content, $"换品类将撤下本架 {current.Name} ×{displaced}，未重新上架的货会留在后仓。", 16, Ui.Warn);
+                else Line(w.Content, drinks ? "饮料上架后，堂食客人可以加购。" : help, 15, Ui.Dim);
                 var groups=Ui.Row(w.Content,38,6);
                 Button firstGroup = null;
-                foreach(string name in new[]{"全部","服装","电脑配件","模型手办","宠物用品","零售商品"})
+                foreach(string name in drinks ? new[]{"全部"} : new[]{"全部","服装","电脑配件","模型手办","宠物用品","零售商品"})
                 {
                     string choice=name;
-                    var button=Ui.Size(Ui.Button(groups,GameText.Translate(choice),()=>{group=choice;w.Rebuild();},16,Ui.SelectedButton(group==choice)),-1,38,1);
+                    var button=Ui.Size(Ui.Button(groups,GameText.Translate(choice),()=>{drinks=false;group=choice;w.Rebuild();},16,Ui.SelectedButton(group==choice)),-1,38,1);
                     button.name="ShelfGroup_"+choice;
                     firstGroup ??= button;
                 }
@@ -158,7 +162,7 @@ namespace PCShopSell.Game.UI
                     w.Close();owner?.Rebuild();RebuildDock();
                     if (guided) RefreshOpeningTutorialHandoff();
                 }
-                foreach(var section in ShelfKinds.Available.Where(k=>group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
+                foreach(var section in ShelfKinds.Available.Where(k=>drinks ? k.Id=="drink" : group=="全部" || k.BrowseGroup==group).GroupBy(k=>k.BrowseGroup))
                 {
                     const int columns = 5;
                     Line(w.Content, GameText.Translate(section.Key), 16, Ui.Accent);
@@ -170,11 +174,12 @@ namespace PCShopSell.Game.UI
                         int count=kind.Id=="secondhand"?S.SpecialBusiness(S.CurrentShop.Place.Id).Used.Count(i=>i.Owned&&!i.Sold):kind.IsParts?PartCatalog.InCategory(kind.Category).Sum(p=>shop.Stock.CountAll(p)):kind.GiftIds.Sum(id=>shop.Stock.GoodsCount(id));
                         int shelves=S.ShelvesOfKind(kind.Id);
                         string info=GameText.Format("在库 {0} 件 · {1}", count, shelves == 0 ? GameText.Translate("尚未陈列") : GameText.Format("{0} 个货架", shelves));
+                        if (count == 0 && displaced > 0 && kind.Id != current.Id) info = "无库存 · 换后空架";
                         bool available = !requireShopCategory || S.OpeningShelfMatchesShop(kind);
                         bool highlighted = guidedKind?.Id == kind.Id;
                         string name = GameText.Translate(kind.Name) + (current?.Id == kind.Id ? " ✓" : "");
                         var button=Ui.Size(Ui.Button(row,$"<b>{name}</b>\n{Ui.SecondaryText(info)}",()=>Pick(option.Id),17,
-                            Ui.SelectedButton(guided ? highlighted : current?.Id == kind.Id), available),0,-1,1);
+                            Ui.SelectedButton(drinks || (guided ? highlighted : current?.Id == kind.Id)), available),0,-1,1);
                         button.name="ShelfKind_"+kind.Id;
                         if (guided && available && (highlighted || _openingShelfKindOption == null))
                             _openingShelfKindOption = button;

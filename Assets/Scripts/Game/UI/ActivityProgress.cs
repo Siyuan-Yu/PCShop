@@ -5,6 +5,7 @@ namespace PCShopSell.Game.UI
 {
     internal enum ActivityProgressKind { Meal, Walk, Fishing, Cooking, Sleep, Assembly, Delivery, Search, Metro }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class ActivityProgress : MaskableGraphic
     {
         internal const float Width = 184;

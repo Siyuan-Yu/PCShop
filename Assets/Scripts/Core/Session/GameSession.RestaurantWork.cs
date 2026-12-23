@@ -345,9 +345,20 @@ namespace PCShopSell.Core.Session
                 var pos=worker.Position(minute);worker.X=pos.x;worker.Z=pos.z;
                 var order=state.Orders.FirstOrDefault(o=>o.Id==worker.OrderId);
                 var employee = staff.FirstOrDefault(e => e.Person.Id == worker.ActorId);
-                if(!JobMatches(worker.Job,order,minute)||worker.LayoutKey!=layout||!canServe && worker.Job != RestaurantJob.Clear
+                if(!JobMatches(worker.Job,order,minute)||!canServe && worker.Job != RestaurantJob.Clear
                     || employee.Person != null && !RestaurantRoleHandles(employee.Role, worker.Job, order))
                 {worker.Job=RestaurantJob.None;continue;}
+                // 读档时旧家具可能被校正到合法位置。沿用订单与已完成的阶段，重新寻找当前目标。
+                if (worker.LayoutKey != layout)
+                {
+                    if (!PlanRestaurantLeg(shop, state, order, worker, minute))
+                    {
+                        worker.Job = RestaurantJob.None;
+                        if (worker.ActorId == RestaurantPlayer) Say("餐馆布局变了，原来的操作位走不到。请留出通道后重新接单。");
+                        continue;
+                    }
+                    worker.LayoutKey = layout;
+                }
                 if(minute<worker.Arrive)continue;
                 if(worker.OperateUntil<0)
                 {

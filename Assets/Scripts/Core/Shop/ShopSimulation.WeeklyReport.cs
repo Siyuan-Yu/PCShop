@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Home;
+using PCShopSell.Core.Inventory;
 using PCShopSell.Core.Time;
 
 namespace PCShopSell.Core.Shop
@@ -11,7 +12,7 @@ namespace PCShopSell.Core.Shop
     public sealed class WeeklyProductDay
     {
         public string productId;
-        public int remaining, received, sold, stockouts, priceLosses;
+        public int remaining, received, sold, stockouts, priceLosses, displayMisses;
         internal WeeklyProductDay Copy() => (WeeklyProductDay)MemberwiseClone();
     }
 
@@ -127,7 +128,12 @@ namespace PCShopSell.Core.Shop
             string id = productId ?? customer.ReferralProductId;
             if (reason == LeaveReason.NoStock)
             {
-                if (id != null) WeeklyProduct(id).stockouts++;
+                if (id == null) return;
+                // 有货但未陈列，或根本没有这类货架，增加采购量都无济于事。
+                if (PartCatalog.Exists(id) && (ShelfCapacityOf(ShelfKinds.ForCategory(PartCatalog.Get(id).Category)) <= 0
+                    || WeeklyStockCount(id) > 0))
+                    WeeklyProduct(id).displayMisses++;
+                else WeeklyProduct(id).stockouts++;
             }
             else if ((reason == LeaveReason.TooExpensive || reason == LeaveReason.OverBudget) && id != null)
             {

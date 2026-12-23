@@ -14,7 +14,7 @@ namespace PCShopSell.Core.Session
         private int _collectorTrialThrough = -1;
         private bool _collectorTrialDriving, _mingAfterRace;
 
-        internal RaceInvitation FindEventRace(string personId, int? district = null)
+        internal RaceInvitation FindEventRace(string personId, int? district = null, bool weekendOnly = false)
         {
             if (RacingAccessBlocker != null || CityPersonState(personId) == null) return null;
             var tracks = RaceTracks.All.Where(track => City.HasPlace(track.Id) && DistrictRoadOpen(track.Tier)
@@ -26,7 +26,7 @@ namespace PCShopSell.Core.Session
             for (int offset = 0; offset <= 14; offset++)
             {
                 var day = Clock.Today.AddDays(offset);
-                if (RacingSchedule.On(day) == RaceMeeting.None) continue;
+                if (weekendOnly && !day.IsWeekend || RacingSchedule.On(day) == RaceMeeting.None) continue;
                 long opens = RaceDayStart(day.TotalDays);
                 long closes = RaceDayEnd(day.TotalDays);
                 foreach (var entry in tracks)

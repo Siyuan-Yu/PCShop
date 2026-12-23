@@ -532,6 +532,26 @@ namespace PCShopSell.Game.UI
             return fill;
         }
 
+        // 货架容量、活动进度和蓄力共用同一套轨道、圆角与描边。
+        public static Image CapacityBar(Transform parent, float value, Color color, float width, float height)
+        {
+            var fill = Bar(parent, value, color, width, height);
+            var track = fill.transform.parent.GetComponent<Image>();
+            track.color = new Color32(238, 227, 210, 255);
+            FlatBorder(track, new Color32(177, 158, 132, 255), .6f);
+            return fill;
+        }
+
+        // Fixed-position HUDs share the same skin as layout-driven inventory rows.
+        public static RectTransform Meter(Transform parent, string name, Color color, out Image fill)
+        {
+            fill = CapacityBar(parent, 0, color, 0, 0);
+            var rail = (RectTransform)fill.transform.parent;
+            rail.name = name;
+            rail.GetComponent<Image>().raycastTarget = fill.raycastTarget = false;
+            return rail;
+        }
+
         public static void Clear(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--)

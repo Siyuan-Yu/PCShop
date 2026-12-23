@@ -45,7 +45,15 @@ namespace PCShopSell.Game.UI
                 {
                     w.Close();
                     if (S.AtBank) OpenBank(S.CurrentPlace, BankPage.Borrow);
-                    else _ctrl.GoToPlace(bank);
+                    else
+                    {
+                        if (S.Vehicle == VehicleKind.Taxi && S.Ledger.Balance.Cents < 0)
+                        {
+                            if (!S.SetVehicle(VehicleKind.Walk)) return;
+                            Toast(GameText.Translate("车费不足，步行去银行。"));
+                        }
+                        _ctrl.GoToPlace(bank);
+                    }
                 }, 18, Ui.ButtonHot), -1, 42, 1);
                 Ui.Size(Ui.Button(actions, GameText.Translate("知道了"), w.Close, 17, Ui.ButtonHot), 112, 42);
             });

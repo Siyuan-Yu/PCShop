@@ -262,12 +262,17 @@ namespace PCShopSell.Game.UI
                 }
             }
         }
+        private Window _partnerWindow;
+        private string _partnerId, _invitedPartner;
         private void BuildVentures(Window w)
         {
             HelpLink(w.Content,"托管经营说明","主店保留亲自经营，其余铺面由店长托管。每日结算记入各店周转金；定价、位置、周末和维护状态影响销量。停业仍付租金及 20% 留任工资；周转金不足的固定费用由总部补足。");
             foreach(var venture in S.ManagedVentures.Where(v => _businessAssetId == null || v.PlaceId == _businessAssetId))
             {
-                var v=venture;var d=Ventures.Get(v.Kind);var c=BusinessCard(w.Content,GameText.Translate(d.Name)+" · "+S.VentureLocationName(v, GameText.Render)+" · "+GameText.Translate(v.Paused?"暂停营业":"营业中"));
+                var v=venture;var d=Ventures.Get(v.Kind);var c=BusinessCard(w.Content,GameText.Translate(S.VentureTitle(v))+" · "+S.VentureLocationName(v, GameText.Render)+" · "+GameText.Translate(v.Paused?"暂停营业":"营业中"));
+                if (!string.IsNullOrEmpty(v.PartnerId))
+                    Line(c, GameText.Format("合伙人 {0} · 累计分成 {1} / {2}", S.CityPerson(v.PartnerId)?.Name ?? "街坊",
+                        Money.FromCents(v.PartnerPaidCents), Money.FromCents(v.PartnerCapCents)), 16, Ui.Accent);
                 if(v.Kind=="cars")Ui.Size(Ui.Button(c,GameText.Translate("到车行管理车源 / 库存 / 买家"),()=>{CloseWindowSilently(w);S.BeginCityTravel(v.PlaceId);},18,Ui.ButtonHot),-1,40);
                 Line(c,GameText.Format("周转金 {0} · 昨日收入 {1} / 成本 {2}",Money.FromCents(v.ReserveCents),Money.FromCents(v.LastSalesCents),Money.FromCents(v.LastCostsCents)),17);
                 Line(c,GameText.Format("累计经营结余 {0} · 定价 {1:P0} · 维护状态 {2:P0}",Money.FromCents(v.TotalOperatingCents),v.PriceFactor,v.Condition),17);
@@ -292,34 +297,53 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Label(choose,GameText.Translate(chosen.Name),21,TextAnchor.MiddleCenter,Ui.Accent),620);
             Ui.Size(Ui.Button(choose,GameText.Translate("下一业态"),()=>{_ventureKind=(_ventureKind+1)%Ventures.All.Length;w.Rebuild();},17),150);
             Para(w.Content,GameText.Format("{0} 装修设备 {1}，员工日薪 {2}，名望要求 {3:0}。另需租赁签约款及 5,000 周转金。",GameText.Translate(chosen.Description),Money.FromYuan(chosen.Capital),Money.FromYuan(chosen.DailyWages),chosen.MinReputation),16);
+            var options = S.VenturePartners(chosen.Id).ToArray();
+            if (_partnerWindow != w || _invitedPartner != null) _partnerId = _invitedPartner;
+            _invitedPartner = null;
+            if (!options.Contains(_partnerId)) _partnerId = null;
+            _partnerWindow = w;
+            var partner = _partnerId;
+            var candidate = partner ?? options.FirstOrDefault();
+            string shopName = S.ProjectName(partner,chosen.Id);
+            var stake = GameSession.PartnerContribution(chosen);
+            var offset = partner == null ? Money.Zero : stake;
+            string agreement = candidate == null ? null : $"{S.CityPerson(candidate).Name}出装修款 {stake}，分每日正结余的 25%，累计到 {stake.Scale(1.4)} 为止。停业无分成，关店不追偿，各自收回出资部分的残值。";
+            if (candidate != null)
+            {
+                Para(w.Content, GameText.Translate(agreement), 16, Ui.Accent);
+                Ui.Size(Ui.Choice(w.Content, new[] { GameText.Translate("独资开店") }.Concat(options.Select(id =>
+                    GameText.Translate($"和{S.CityPerson(id).Name}合伙 · {S.ProjectName(id,chosen.Id)}"))),
+                    Array.IndexOf(options,partner)+1, index => { _partnerId = index == 0 ? null : options[index-1]; w.Rebuild(); }), -1, 40);
+            }
             if (!S.Listings.Any(x=>x.OpenDay<=S.Clock.Today.TotalDays && (!S.InAgency || S.AgencyServes(S.CurrentPlace, S.ListingPlace(x))))) Para(w.Content,GameText.Translate("当前没有可签约的空铺。中介会陆续挂出新房源；也可等已挂牌铺面的现租户到期。"),16,Ui.Dim);
             foreach(var listing in S.Listings.Where(x=>x.OpenDay<=S.Clock.Today.TotalDays && (!S.InAgency || S.AgencyServes(S.CurrentPlace, S.ListingPlace(x)))))
             {
-                var l=listing;string why=S.VentureBlocker(l.PlaceId,chosen.Id,GameText.Render);var c=BusinessCard(w.Content,GameText.Translate(S.City.GetPlace(l.PlaceId).Name)+" · "+GameText.Translate(GameSession.SizeName(l.Size)));
-                Line(c,GameText.Format("周租 {0} · 开办现金合计 {1}",l.Rent,S.VentureOpeningCost(l,chosen)),17);
+                var l=listing;string why=S.VentureBlocker(l.PlaceId,chosen.Id,GameText.Render,partner);var c=BusinessCard(w.Content,GameText.Translate(S.City.GetPlace(l.PlaceId).Name)+" · "+GameText.Translate(GameSession.SizeName(l.Size)));
+                Line(c,GameText.Format("周租 {0} · 开办现金合计 {1}",l.Rent,S.VentureOpeningCost(l,chosen) - offset),17);
                 if(why!=null) Para(c,GameText.Translate(why),15,Ui.Dim);
-                Ui.Size(Ui.Button(c, GameText.Format("在这里开设{0}…",GameText.Translate(chosen.Name)), () =>
+                Ui.Size(Ui.Button(c, GameText.Format("在这里开设{0}…",GameText.Translate(shopName)), () =>
                 {
-                    var due = S.VentureOpeningCost(l, chosen);
+                    var due = S.VentureOpeningCost(l, chosen) - offset;
                     string terms = GameText.Format("签约后<b>每七天缴纳 {0}</b>。每日经营结算从次日开始。",l.Rent);
+                    if (partner != null) terms += "\n" + agreement;
                     if (chosen.HardwareCount > 0)
                         terms += "\n"+GameText.Format("另从主店调拨 {0} 套{1}配件，不会返还配件。", chosen.HardwareCount,GameText.Translate(PartCatalog.TierName(chosen.HardwareTier)));
-                    OpenPropertyContract("分店租赁合同", LocalizedUnitName(S.ListingPlace(l)), GameText.Translate(GameSession.SizeName(l.Size))+" · "+GameText.Translate(chosen.Name),
+                    OpenPropertyContract("分店租赁合同", LocalizedUnitName(S.ListingPlace(l)), GameText.Translate(GameSession.SizeName(l.Size))+" · "+GameText.Translate(shopName),
                         due, fees =>
                         {
                             AgencyFeeLine(fees, "首周租金", l.Rent.ToString());
                             AgencyFeeLine(fees, "押金", RealEstate.Deposit(l.Rent).ToString());
                             AgencyFeeLine(fees, "中介费", S.AgentFeeFor(l.Rent, S.ListingPlace(l)).ToString());
-                            AgencyFeeLine(fees, "装修设备", Money.FromYuan(chosen.Capital).ToString());
+                            AgencyFeeLine(fees, partner == null ? "装修设备" : "自付装修设备", (Money.FromYuan(chosen.Capital) - offset).ToString());
                             AgencyFeeLine(fees, "周转金", Money.FromYuan(5000).ToString());
                         }, terms, false, () =>
                         {
                             var live = S.Listings.FirstOrDefault(a => a.PlaceId == l.PlaceId);
-                            if (live != null && S.VentureOpeningCost(live, chosen) == due)
-                                return S.OpenVenture(l.PlaceId, chosen.Id);
+                            if (live != null && S.VentureOpeningCost(live, chosen) - offset == due)
+                                return S.OpenVenture(l.PlaceId, chosen.Id, partner);
                             Toast("房源或费用有变化，请重新核对。");
                             return false;
-                        }, w.Rebuild, "VentureConfirmLease", S.VentureBlocker(l.PlaceId, chosen.Id, GameText.Render));
+                        }, w.Rebuild, "VentureConfirmLease", S.VentureBlocker(l.PlaceId, chosen.Id, GameText.Render, partner));
                 }, 17, Ui.ButtonHot, S.InAgency && why == null), -1, 40).name = "VentureLease_" + l.PlaceId;
             }
         }

@@ -78,13 +78,17 @@ namespace PCShopSell.Game.UI
                     payoff += S.LoanPayoff(loan);
                 }
             }
-            _loanReminderHasPending = count > 0;
+            _loanReminderHasPending = count > 0 && (dueDay - today <= 7 || dueDay - today <= 14 && S.Ledger.Balance < payoff);
             if (!_loanReminderHasPending) return;
 
+            bool nearDue = dueDay - today <= 7;
+            _loanReminderHud.sizeDelta = new Vector2(UpcomingScheduleWidth, nearDue ? LoanReminderHeight : 68f);
+            _loanReminderCash.gameObject.SetActive(nearDue);
             Money shortfall = payoff - S.Ledger.Balance;
             string action = GameText.Translate(S.AtBank || S.BankPlace == null ? "查看贷款" : "前往银行");
             _loanReminderTitle.text = count == 1 ? GameText.Format("还款提醒 · {0}", action) : GameText.Format("{0} 笔待还 · {1}", count, action);
             _loanReminderDue.text = GameText.Format("最近到期 {0} · {1}", due, LoanCountdown(dueDay - today));
+            if (!nearDue) return;
             _loanReminderCash.text = GameText.Format("今日结清 {0}", payoff) + (shortfall.IsPositive ? GameText.Format(" · 差 {0}", shortfall) : "");
             _loanReminderCash.color = shortfall.IsPositive ? Ui.Warn : Ui.Good;
         }

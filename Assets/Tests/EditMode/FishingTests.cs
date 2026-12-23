@@ -64,6 +64,49 @@ namespace PCShopSell.Tests
                 Assert.AreEqual(FishingPhase.Ready, s.CurrentFishing.Phase);
             }
         }
+        [Test]
+        public void FishingHudKeepsTheMarkerVisibleAndExplainsTheLastMiss()
+        {
+            using var s = Make();
+            Start(s);
+            var root = new GameObject("FishingHudTest");
+            root.SetActive(false);
+            var controller = root.AddComponent<GameController>();
+            typeof(GameController).GetProperty("Session").SetValue(controller, s);
+            var previous = UnityEngine.EventSystems.EventSystem.current;
+            var ui = new GameUi(controller);
+            try
+            {
+                ui.OpenFishing();
+                void Refresh() => typeof(GameUi).GetMethod("UpdateFishingInteraction", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(ui, new object[] { 0f });
+                var pond = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<FishingWaterGraphic>()).Single();
+                Assert.IsNotNull(pond.GetComponent<CanvasRenderer>());
+                Bite(s);
+                Assert.True(s.HookFishingFish());
+                Refresh();
+                var marker = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<FishingFightGraphic>()).Single();
+                Assert.IsNotNull(marker.GetComponent<CanvasRenderer>());
+                Assert.False(marker.raycastTarget, "鱼标不能吃掉水面的收线输入");
+                for (int i = 0; i < 260 && s.CurrentFishing.Phase == FishingPhase.Fighting; i++)
+                    s.AdvanceFishingInteraction(.25, false);
+                if (s.CurrentFishing.Phase == FishingPhase.Landed) Assert.True(s.ReleaseCaughtFish());
+                UseRemainingCasts(s);
+                Refresh();
+                var summary = ui.Canvases.SelectMany(c => c.GetComponentsInChildren<Transform>()).Single(t => t.name == "FishingSummary");
+                Assert.That(summary.GetComponentsInChildren<Text>().Any(t => t.text.Contains("提竿太迟")));
+                Assert.That(summary.GetComponentsInChildren<Button>().Single().interactable);
+            }
+            finally
+            {
+                ui.CloseAllWindows();
+                foreach (var canvas in ui.Canvases) UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+                UnityEngine.Object.DestroyImmediate(root);
+                if (previous == null && UnityEngine.EventSystems.EventSystem.current != null)
+                    UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);
+            }
+        }
+
         private static void PlayFight(GameSession s)
         {
             Assert.IsTrue(s.HookFishingFish());
@@ -447,6 +490,40 @@ namespace PCShopSell.Tests
             Assert.AreEqual(GameSession.FishingVenueId, a.VenueId);
             if (number == 59) Assert.IsTrue(new GameDate((int)(a.ScheduledStart / 1440)).IsWeekend);
             Assert.IsTrue(s.IsMet(number == 59 ? "resident_shaoan" : "resident_qiaosong"));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(bool story)
+        {
+            using var s = Make();
+            string id = story ? "resident_shaoan" : "res_grandpa";
+            CityActivity a;
+            if (story) a = Invite(s, 59);
+            else
+            {
+                var person = s.CityPersonState(id);
+                person.ActivityId = person.VisitId = null;
+                person.Route = null;
+                person.LocationPlaceId = person.LeisureTargetId = GameSession.FishingVenueId;
+                person.LeisureNextMove = s.Clock.Now.TotalMinutes + 180;
+                person.Task = CityPersonTask.Leisure;
+                s.Meet(id, 30);
+                var party = new[] { id };
+                Assert.True(s.SelectVenueService("fishing", 0, walkInCompanions: party),
+                    s.VenueServiceBlocker("fishing", 0, walkInCompanions: party));
+                a = s.RunningCityActivity;
+            }
+            Catch(s);
+            Assert.IsTrue(s.GiveCaughtFish(id));
+            Assert.IsTrue(s.CancelCityActivity(a.Id, true));
+            Assert.IsTrue(a.HasPartialSettlement);
+            Assert.Less(a.PartialSettlementProgress, .5);
+            StringAssert.Contains("新纪录", a.EventSettlementNote);
+            string memory = s.SharedMemory(id);
+            StringAssert.Contains("送给了", memory);
+            using var loaded = Reload(s);
+            Assert.AreEqual(memory, loaded.SharedMemory(id));
         }
 
         [Test]

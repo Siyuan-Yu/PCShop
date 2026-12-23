@@ -77,14 +77,24 @@ namespace PCShopSell.Core.Session
         private Backpack PlacementTemp(bool shop) => !shop && HasSecondaryResidenceWarehouse ? null : TempOf(shop);
         private double PlacementFridgeWeight(bool shop) => shop ? FridgeOf(true).WeightKg : ResidenceFridgeHere.WeightKg;
 
-        /// <summary>在这间屋（家 / 当前这家店）摆放时手边能拿来摆的某件家具：临时存放 + 后仓 + 以前收着的。</summary>
+        /// <summary>店内可直接摆放随身携带的家具。</summary>
         public int FurnitureToPlace(bool shop, string id) =>
-            (PlacementTemp(shop)?.FurnitureCount(id) ?? 0) + PlacementBox(shop).FurnitureCount(id) + FurnitureInStock(id);
+            (PlacementTemp(shop)?.FurnitureCount(id) ?? 0) + PlacementBox(shop).FurnitureCount(id) + FurnitureInStock(id)
+            + (shop && InPlayerShop ? Backpack.FurnitureCount(id) : 0);
+
+        // 局部库存优先。手动摆放和分店整套施工必须与报价使用相同的来源。
+        private void ConsumePlacementFurniture(bool shop, string id)
+        {
+            if (PlacementTemp(shop)?.TakeFurniture(id, 1) == true || PlacementBox(shop).TakeFurniture(id, 1)) return;
+            if (FurnitureInStock(id) > 0) _furnStock[id] = FurnitureInStock(id) - 1;
+            else if (shop && InPlayerShop && Backpack.TakeFurniture(id, 1)) ApplyCargoLimit();
+        }
 
         /// <summary>在这间屋摆放时能拿来摆的全部家具（临时存放、后仓里的和以前收着的合在一起）。</summary>
         public IEnumerable<KeyValuePair<string, int>> FurnitureToPlaceList(bool shop) =>
             (PlacementTemp(shop)?.FurnitureLines ?? Enumerable.Empty<KeyValuePair<string, int>>())
                 .Concat(PlacementBox(shop).FurnitureLines).Concat(FurnitureStock)
+                .Concat(shop && InPlayerShop ? Backpack.FurnitureLines : Enumerable.Empty<KeyValuePair<string, int>>())
                 .GroupBy(kv => kv.Key).Select(g => new KeyValuePair<string, int>(g.Key, g.Sum(kv => kv.Value)));
 
         /// <summary>家具放进这间屋的后仓，放不下的进临时存放。返回进临时存放的件数。</summary>
@@ -359,8 +369,7 @@ namespace PCShopSell.Core.Session
             string err = PlacementError(shop, def, at, -1, extra);
             if (err != null) return Fail(err);
             RememberLayout(shop);
-            if (PlacementTemp(shop)?.TakeFurniture(id, 1) != true && !PlacementBox(shop).TakeFurniture(id, 1))
-                _furnStock[id] = FurnitureInStock(id) - 1;
+            ConsumePlacementFurniture(shop, id);
             var oldHouse = shop && PetShopCatalog.HouseCapacity(id) > 0 ? PetHouse(_focus) : null;
             if (oldHouse != null)
             {
@@ -461,7 +470,7 @@ namespace PCShopSell.Core.Session
             if (!HomeHas(FurnitureRole.Cooker)) return Fail("屋里没摆电饭锅。");
             if (!Pantry.StartCook(kg, ingredientId, Clock.Now.TotalMinutes, HomeCookingSupplies(), out string err, fishId)) return Fail(err);
             ApplyCargoLimit();
-            Say($"开始焖饭了，大约 {Pantry.CookMinutes} 分钟后好。");
+            if (!OpeningMealTutorialPending) Say($"开始焖饭了，大约 {Pantry.CookMinutes} 分钟后好。");
             return true;
         }
 
@@ -473,9 +482,7 @@ namespace PCShopSell.Core.Session
             FoodBatch b = Pantry.FinishCook(now.TotalMinutes);
             if (b == null) return;
             RecordAchievement("ACH_FIRST_MEAL");
-            Say(OpeningMealTutorialPending
-                ? $"饭煮好了：{b.Name} ×{b.Count} 碗。打开电饭锅，先吃一碗，再把剩饭全部装进背包。"
-                : $"电饭锅跳了：{b.Name}×{b.Count} 碗焖好了。可装进背包，或放入冰箱永久保存，取出后继续计算剩余保质期。");
+            if (!OpeningMealTutorialPending) Say($"饭好了 · {b.Name} ×{b.Count} 碗");
         }
 
         /// <summary>在家立即吃一碗熟饭。</summary>
@@ -515,7 +522,13 @@ namespace PCShopSell.Core.Session
                 moved++;
             }
             ApplyCargoLimit();
-            if (moved > 0 && OpeningMealEaten && Pantry.CookedBowls == 0) CompleteOpeningMealTutorial();
+            if (moved > 0 && OpeningMealEaten && Pantry.CookedBowls == 0 && OpeningMealTutorialPending)
+            {
+                bool combined = StreetOpening && !OpeningGuidesFinished && !QuestCompleted("first_meal")
+                    && !Ledger.HasSource(Quests.CashRewardSource("first_meal"));
+                CompleteOpeningMealTutorial();
+                if (combined) return true;
+            }
             Say($"装了 {moved} 个饭盒放进背包。" + (moved < bowls && Pantry.CookedBowls > 0 ? "背包装不下了，剩下的还在锅里。" : ""));
             return true;
         }
@@ -585,6 +598,7 @@ namespace PCShopSell.Core.Session
             for (int i = 0; i < DeliveryMeals.Count; i++) Flags.Remove("life:meal-delivery-tier:" + i);
             Flags.Add("life:meal-delivery-tier:" + tier);
         }
+        public void AcknowledgeMealDeliveryGuide() => Flags.Remove(MealDeliveryGuidePending);
         public void ToggleMealDelivery()
         {
             if (Flags.Remove("life:meal-delivery")) return;
@@ -624,7 +638,10 @@ namespace PCShopSell.Core.Session
                 return false;
             _lastAutomaticMealMinute = Clock.Now.TotalMinutes;
             Player.Hunger = Math.Min(100, Player.Hunger + delivery.Hunger);
+            double previousLoss = Player.DietHealthLoss;
             Player.ApplyDeliveryHealth(delivery.Health);
+            if (previousLoss < 10 && Player.DietHealthLoss >= 10 && MealDeliveryEnabled && SelectedDeliveryMeal.Health < 0)
+                Say("便宜外卖已让健康上限下降 10 点。可在手机的外卖页改选中档，或关闭自动订餐。");
             ApplyDiet(0, delivery.Mood);
             if (delivery.Energy > 0) Player.Energy = Math.Min(Player.MaxEnergy, Player.Energy + delivery.Energy);
             return true;

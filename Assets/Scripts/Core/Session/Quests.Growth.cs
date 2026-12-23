@@ -158,7 +158,7 @@ namespace PCShopSell.Core.Session
             if ((quest.Id == "sale" || quest.Id == "hire") && QuestCompleted("sale") && QuestCompleted("hire"))
                 _phoneQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (quest.Id == "phone") _scooterQuestEarliestDay = Clock.Today.TotalDays + 1;
-            if (quest.Id == "scooter") _bankQuestEarliestDay = Clock.Today.TotalDays + 1;
+            if (quest.Id == "qr") _bankQuestEarliestDay = Clock.Today.TotalDays + 1;
             if (newReward && !OpeningGuidesFinished && QuestCompletionNotices.OpeningIds.Contains(quest.Id))
             {
                 if (quest.Id == "sale") Flags.Add(OpeningSaleCompletionFlag);
@@ -167,7 +167,9 @@ namespace PCShopSell.Core.Session
             if (newReward && StreetOpening && !OpeningGuidesFinished && QuestCompletionNotices.OpeningIds.Contains(quest.Id))
             {
                 // The sale receipt lists revenue and subsidy separately.
-                if (quest.Id != "sale")
+                if (quest.Id == "first_meal" && Backpack.Food.Packed.Count > 0)
+                    SayFormatted($"背包里有 {Backpack.Food.Packed.Count} 个饭盒  ·  开店补助 +{Quests.CashFor(quest.Id)}");
+                else if (quest.Id != "sale")
                 {
                     string extra = quest.RewardFor?.Invoke(this) ?? quest.Reward;
                     string note = string.IsNullOrEmpty(extra) ? "" : "  ·  " + extra;
@@ -258,7 +260,7 @@ namespace PCShopSell.Core.Session
                 // Basic instructions follow actual opening progress, never an old manually pinned task.
                 if (!HasShop && q.Id != "rent" && q.Target is not (QuestTarget.Cooker or QuestTarget.CommunityGoal or QuestTarget.BarStockInvite))
                     return false;
-                if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => x.Id is BarStockInviteKind or VenueSponsorGuideId || QuestCompleted(x.Id))) return false;
+                if (!Quests.All.TakeWhile(x => x.Id != q.Id).All(x => x.Id is "scooter" or BarStockInviteKind or VenueSponsorGuideId || QuestCompleted(x.Id))) return false;
                 if (q.Id == VenueSponsorGuideId)
                     return VenueSponsorGuideSupported && DistrictAccessBlocker(VenueSponsorGuidePlace) == null;
                 if (Flags.Contains("tutorial:issued:" + q.Id)) return true;
@@ -273,7 +275,7 @@ namespace PCShopSell.Core.Session
                     _ => true
                 };
             }
-            if (FirstChapterTrial || !HasShop || Quests.All.Any(x => x.Chapter == 0 && x.Id is not (BarStockInviteKind or VenueSponsorGuideId) && !QuestCompleted(x.Id))) return false;
+            if (FirstChapterTrial || !HasShop || Quests.All.Any(x => x.Chapter == 0 && x.Id is not ("scooter" or BarStockInviteKind or VenueSponsorGuideId) && !QuestCompleted(x.Id))) return false;
             // Once a real milestone has issued a task, a temporary cash/reputation dip won't erase it.
             if (Flags.Contains("tutorial:issued:" + q.Id)) return true;
             switch (q.Id)

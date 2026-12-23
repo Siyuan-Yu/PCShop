@@ -321,6 +321,19 @@ namespace PCShopSell.Core.Session
             if (position > 0 && !PersonHasWork(Ming) && r.Opponents.Any(o => o.PersonId == Ming)
                 && RaceInviteFor(Ming, Clock.Today.TotalDays) is RaceInvitation invitation && invitation.TrackId == r.Track.Id
                 && Flags.Add("ming-race-meal:" + Clock.Today.TotalDays)) _mingAfterRace = true;
+            if (position > 0 && !league && r.Meeting != RaceMeeting.None)
+            {
+                foreach (var opponent in r.Opponents)
+                {
+                    string id = opponent.PersonId;
+                    if (string.IsNullOrEmpty(id) || RaceInviteFor(id, Clock.Today.TotalDays)?.TrackId != r.Track.Id || !IsMet(id)) continue;
+                    if (Friend(id).LastRaceDayPlusOne == Clock.Today.TotalDays + 1) continue;
+                    Friend(id).LastRaceDayPlusOne = Clock.Today.TotalDays + 1;
+                    AddRelation(id, 2);
+                    RememberSocial(id, $"一起跑完了{r.Track.Name}，你拿到第 {position} 名。");
+                    if (FriendToIntroduce(id) is { } newcomer && MakeFriendIntroduction(id, newcomer.PersonId)) break;
+                }
+            }
             LastRaceSettlement = new RaceSettlement
             {
                 Track = r.Track.Name, Vehicle = r.Model.Name, Meeting = r.Meeting, Practice = r.Practice, Abandoned = r.Abandoned,

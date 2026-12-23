@@ -33,6 +33,9 @@ namespace PCShopSell.Core.Session
     {
         public string Id;
         public long PriceCents, Units, CostCents, RealizedCents;
+        public string ShareholderContact;
+        public bool ShareholderReferralMade;
+        public int ShareholderContactDay;
         public long[] History;
         public long PreviousCloseCents, AvailableUnits, ShortUnits, ShortBasisCents, ShortMarginCents, ShortCollateralCents, ShortRealizedCents;
         public long YesterdayRevenueCents, YesterdayProfitCents, QuarterProfitCents, LastDividendCents;

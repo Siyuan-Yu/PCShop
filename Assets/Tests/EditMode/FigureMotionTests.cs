@@ -35,13 +35,13 @@ namespace PCShopSell.Tests
         {
             Transform left = _figure.transform.Find("Visual/HipL/KneeL/FootL");
             Transform right = _figure.transform.Find("Visual/HipR/KneeR/FootR");
-            Transform hand = _motion.Torso.Find("ShoulderL/Hand");
+            Transform hand = _motion.Torso.Find("ShoulderL/Elbow/Hand");
             bool leftForward = false, rightForward = false, lifted = false, oppositeArm = false;
             for (int i = 0; i < 120; i++)
             {
                 Walk(1);
-                float l = left.TransformPoint(0, -.08f, 0).y;
-                float r = right.TransformPoint(0, -.08f, 0).y;
+                float l = left.TransformPoint(0, -PlayerCharacterModel.AnkleHeight, 0).y;
+                float r = right.TransformPoint(0, -PlayerCharacterModel.AnkleHeight, 0).y;
                 Assert.That(l, Is.GreaterThanOrEqualTo(-.002f), "left shoe must not penetrate the floor");
                 Assert.That(r, Is.GreaterThanOrEqualTo(-.002f), "right shoe must not penetrate the floor");
                 Assert.That(Mathf.Min(l, r), Is.LessThan(.004f), "one foot must support the figure");
@@ -73,8 +73,13 @@ namespace PCShopSell.Tests
             Quaternion pose = knee.localRotation;
             for (int i = 0; i < 30; i++) _motion.Advance(Dt, false);
             Assert.AreEqual(pose, knee.localRotation);
-            Walk(7);
-            Assert.That(Quaternion.Angle(pose, knee.localRotation), Is.GreaterThan(2f));
+            float change = 0;
+            for (int i = 0; i < 36; i++)
+            {
+                Walk(1);
+                change = Mathf.Max(change, Quaternion.Angle(pose, knee.localRotation));
+            }
+            Assert.That(change, Is.GreaterThan(2f), "a full stride must resume knee flexion");
         }
 
         [Test]
@@ -110,20 +115,46 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void ClothesFollowTorso_AndRecolorBothLegSegments()
+        public void ClothesStayBoundToTheTorsoAndBothLegsAfterAChange()
         {
             Prims.Dress(_figure, "suit");
             Walk();
-            Assert.NotNull(_motion.Torso.Find("Outfit_Tie"));
+            var visual = _figure.transform.Find("Visual");
+            var top = (visual.Find("Clothing") ?? visual.Find("Shirt")).GetComponent<SkinnedMeshRenderer>();
+            var legs = (visual.Find("Legwear and shoes") ?? visual.Find("Trousers")).GetComponent<SkinnedMeshRenderer>();
+            var formal = top.sharedMesh;
+            Assert.NotNull(formal);
+            CollectionAssert.Contains(top.bones, _motion.Torso);
+            Prims.Dress(_figure, "jacket");
+            Assert.NotNull(top.sharedMesh);
+            Assert.AreNotSame(formal, top.sharedMesh);
+            Assert.NotNull(legs.sharedMesh);
             foreach (string side in new[] { "L", "R" })
             {
-                var upper = _figure.transform.Find("Visual/Hip" + side + "/Leg" + side).GetComponent<Renderer>();
-                var lower = _figure.transform.Find("Visual/Hip" + side + "/Knee" + side + "/Shin" + side).GetComponent<Renderer>();
-                Assert.AreSame(upper.sharedMaterial, lower.sharedMaterial);
+                var hip = visual.Find("Hip" + side);
+                CollectionAssert.Contains(legs.bones, hip);
+                CollectionAssert.Contains(legs.bones, hip.Find("Knee" + side));
             }
-            Prims.Dress(_figure, "jacket");
-            Assert.IsNull(_motion.Torso.Find("Outfit_Tie"));
-            Assert.NotNull(_motion.Torso.Find("Outfit_Zip"));
+        }
+
+        [Test]
+        public void WalkingRenderedShoesStayAboveGroundAndCloseToIt()
+        {
+            var visual = _figure.transform.Find("Visual");
+            var legs = (visual.Find("Legwear and shoes") ?? visual.Find("Trousers")).GetComponent<SkinnedMeshRenderer>();
+            var mesh = new Mesh();
+            try
+            {
+                for (int frame = 0; frame < 42; frame++)
+                {
+                    Walk(1);
+                    legs.BakeMesh(mesh);
+                    float sole = float.PositiveInfinity;
+                    foreach (var vertex in mesh.vertices) sole = Mathf.Min(sole, legs.transform.TransformPoint(vertex).y);
+                    Assert.That(sole, Is.InRange(-.002f, .016f), $"sole height at frame {frame}");
+                }
+            }
+            finally { Object.DestroyImmediate(mesh); }
         }
 
         [Test]
@@ -142,16 +173,28 @@ namespace PCShopSell.Tests
         {
             var shoulder = _motion.Torso.Find("ShoulderR");
             _motion.WorkAction = action;
-            var tool = shoulder.Find(toolName);
+            var tool = shoulder.Find("Elbow/Hand/" + toolName);
+            Assert.NotNull(tool);
+            if (action == FigureWorkAction.Cook)
+            {
+                Assert.False(tool.gameObject.activeSelf);
+                for (int i = 0; i < 8; i++) _motion.Advance(Dt);
+            }
             Assert.That(tool.gameObject.activeSelf, Is.True);
             var start = shoulder.localRotation;
             var initialToolRotation = tool.rotation;
             var rootPosition = _figure.transform.position;
             for (int i = 0; i < 16; i++) _motion.Advance(Dt, false);
             Assert.AreEqual(start, shoulder.localRotation);
-            for (int i = 0; i < 16; i++) _motion.Advance(Dt);
-            Assert.That(Quaternion.Angle(start, shoulder.localRotation), Is.GreaterThan(5));
-            Assert.That(Quaternion.Angle(initialToolRotation, tool.rotation), Is.GreaterThan(5));
+            float armMotion = 0, toolMotion = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                _motion.Advance(Dt);
+                armMotion = Mathf.Max(armMotion, Quaternion.Angle(start, shoulder.localRotation));
+                toolMotion = Mathf.Max(toolMotion, Quaternion.Angle(initialToolRotation, tool.rotation));
+            }
+            Assert.That(armMotion, Is.GreaterThan(5));
+            Assert.That(toolMotion, Is.GreaterThan(5));
             Assert.AreEqual(rootPosition, _figure.transform.position);
             _motion.WorkAction = FigureWorkAction.None;
             Assert.That(tool.gameObject.activeSelf, Is.False);

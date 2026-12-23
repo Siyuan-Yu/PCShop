@@ -63,16 +63,20 @@ public static class SimpleStyleCapture
                 folds=new Vector3[mesh.vertexCount];
                 mesh.GetBlendShapeFrameVertices(0,0,folds,null,null);
             }
+            var joints=lower==3||lower==4?mesh.boneWeights:null;
             var materials=renderer.sharedMaterials;
             for (int m=0;m<mesh.subMeshCount;m++)
             {
                 float kind=materials[m].GetFloat("_SurfaceKind");
                 bool skin=kind is 1 or 12 or 16 or 18;
-                if(lower==1 ? skin != hair : lower==2 ? skin : hair ? kind!=2 : skin) continue;
+                // 9 是与裙片同材质的安全裤，单独排除贴身的重叠层。保留连裤袜。
+                if(lower==4 ? kind==9 : lower==3 ? !skin : lower==1 ? skin != hair : lower==2 ? skin : hair ? kind!=2 : skin) continue;
                 var a=mesh.GetTriangles(m);
                 for(int i=0;i<a.Length;i+=3)
                 {
                     if(uv.Count>0 && uv[a[i]].x>.5f)continue;
+                    if(lower==3 && joints[a[i]].boneIndex0 is not (5 or 8))continue;
+                    if(lower==4 && joints[a[i]].boneIndex0 is not (9 or 10 or 12 or 13))continue;
                     if(folds!=null && folds[a[i]].sqrMagnitude+folds[a[i+1]].sqrMagnitude+folds[a[i+2]].sqrMagnitude<1e-10f)continue;
                     tri.Add(a[i]);tri.Add(a[i+1]);tri.Add(a[i+2]);
                 }
@@ -99,10 +103,10 @@ public static class SimpleStyleCapture
         float t=Vector3.Dot(v,k)/det;
         return t>0 && t<1;
     }
-    static int Contacts(Sheet hair,Sheet shirt,out Vector3 centre)
+    static int Contacts(Sheet hair,Sheet shirt,out Vector3 centre,bool reuseShirt=false)
     {
         centre=Vector3.zero;
-        hair.Update();shirt.Update();
+        hair.Update();if(!reuseShirt)shirt.Update();
         foreach(var list in cells)list.Clear();
         var v=hair.v;var t=hair.tri;
         float bottom=9,top=-9;
@@ -306,6 +310,188 @@ public static class SimpleStyleCapture
         Debug.Log("SIMPLE_CAPTURE_DONE reel");
     }
 
+    // 连续调用实际步态、家中起坐和交互逻辑。每个镜头内不重置姿势。
+    static void TransitionStudy(Transform stage,Camera cam,string cast)
+    {
+        const float dt=1f/30;
+        var hosts=new GameObject("住宅起坐逻辑").transform;
+        var room=new HomeRoomView(hosts);
+        hosts.gameObject.SetActive(false);
+        var home=typeof(HomeRoomView);
+        var sit=home.GetMethod("UpdateSeat",F);
+        var play=typeof(FigureMotion).GetMethod("PlayInteraction",F);
+        var sports=typeof(FigureMotion).GetProperty("SportsLocomotion",F);
+        var sofa=FurnitureVisuals.Build(stage,PCShopSell.Core.Home.FurnitureCatalog.Get("sofa"),false);
+        sofa.transform.localRotation=Quaternion.Euler(0,180,0);
+        var stool=FurnitureVisuals.Build(stage,PCShopSell.Core.Home.FurnitureCatalog.Get("stool"),false);
+        var quality=Environment.GetEnvironmentVariable("PCSHOP_CLIP");
+        const int width=576;
+        string lead=cast.Split(' ')[0];
+        int height=width*9/16;
+        cam.aspect=16f/9;
+        using var csv=new StreamWriter(Path.Combine(Output,"frames.csv"));
+        csv.WriteLine("actor,shot,f,legs,hair,x,y,z,lowest,shin,skirt,seat,scale,hands,calf,foot");
+        int serial=0;
+        foreach(var id in cast.Split(' '))
+        {
+            var actor=Figure(stage,id);
+            var tr=actor.transform;
+            var m=actor.GetComponent<FigureMotion>();
+            var model=actor.GetComponent("PlayerCharacterModel");
+            var vis=tr.Find("Visual");
+            float scale=vis.localScale.y;
+            SkinnedMeshRenderer Part(string name)=>(SkinnedMeshRenderer)model.GetType().GetField(name,F).GetValue(model);
+            var restLegs=Part("_legs").sharedMesh.vertices;
+            using var skin=new Sheet(Part("_legs"),true,4);
+            using var skirt=new Sheet(Part("_legs"),false,1);
+            using var hair=new Sheet(Part("_core"),true);
+            using var hands=new Sheet(Part("_top"),true,3);
+            using var top=new Sheet(Part("_top"),false);
+            if(skin.tri.Count==0||skirt.tri.Count==0||hands.tri.Count==0||top.tri.Count==0||hair.tri.Count==0)
+                throw new Exception($"缺少采样网格 {id} {skin.tri.Count}/{skirt.tri.Count}/{hands.tri.Count}/{top.tri.Count}/{hair.tri.Count}");
+            home.GetField("_owner",F).SetValue(room,actor);
+            sports.SetValue(m,true);
+            void Act(string what)
+            {
+                if(!(bool)play.Invoke(m,new object[]{Enum.Parse(play.GetParameters()[0].ParameterType,what),null}))
+                    throw new Exception("动作无法开始 "+id+" "+what);
+            }
+            foreach(string shot in new[]{"stride","sofa","stool","work"})
+            {
+                bool couch=shot=="sofa",chair=shot=="stool",furniture=couch||chair;
+                sofa.SetActive(couch);stool.SetActive(chair);
+                int length=shot=="stride"?150:furniture?129:162;
+                float seatHeight=couch?.45f:.4f;
+                tr.localPosition=furniture?Vector3.forward*(couch?.67f:.51f):Vector3.zero;
+                tr.localRotation=Quaternion.Euler(0,furniture?(chair?65:158):0,0);
+                m.LocomotionEnabled=true;m.ResetMotion();m.Advance(dt);
+                if(furniture)
+                {
+                    home.GetField("_nearbySeat",F).SetValue(room,new PCShopSell.Core.Home.PlacedFurniture{Id=shot,Rot=couch?2:0});
+                    home.GetProperty("NearbyId",F).SetValue(room,HomeRoomView.Seat);
+                }
+                for(int f=0;f<length;f++)
+                {
+                    float Ramp(int start,int end)=>Mathf.SmoothStep(0,1,(f-start)/(float)(end-start));
+                    float yaw,pitch,range;
+                    Vector3 focus;
+                    if(furniture)
+                    {
+                        if(f==14 || f==79 || (chair && (f==20 || f==33)))room.ToggleSit();
+                        sit.Invoke(room,new object[]{dt});
+                        if(f==94)Act("Greet");
+                        if(f>=105)
+                            tr.rotation=Quaternion.Euler(0,couch?Mathf.Lerp(158,92,Ramp(105,115)):65,0);
+                        if(f>=115)
+                        {
+                            tr.position+=tr.forward*(dt*1.14f*scale);
+                        }
+                        yaw=(couch?88:-100)+(couch?-47:51)*Ramp(30,76);
+                        pitch=7;
+                        range=.968f-.127f*Ramp(27,46)+.127f*Ramp(70,95);
+                        focus=Vector3.Lerp(tr.position,stage.position+Vector3.forward*.13f,.40f)
+                            +Vector3.up*(.82f-.18f*Ramp(18,29)+.18f*Ramp(76,91));
+                    }
+                    else if(shot=="stride")
+                    {
+                        float speed=(1.05f+2.82f*Ramp(27,47))*(1-Ramp(105,128));
+                        tr.position+=tr.forward*(speed*dt*scale);
+                        yaw=132-48*Ramp(13,48)-37*Ramp(80,130);
+                        pitch=5;
+                        range=.97f;focus=tr.position+Vector3.up*.82f;
+                    }
+                    else
+                    {
+                        if(f==2)Act("Stocktake");
+                        if(f==46)Act("Greet");
+                        if(f>=70 && f<112)
+                        {
+                            float weight=Ramp(70,84)*(1-Ramp(96,111));
+                            m.SetReachPose(tr.TransformPoint(new Vector3(.17f,.26f,.45f)*scale),weight,.88f*weight,false);
+                        }
+                        if(f==112)m.ClearReachPose();
+                        if(f>=115)tr.position+=tr.forward*((1.1f+2.6f*Ramp(123,138))*(1-Ramp(144,156))*dt*scale);
+                        yaw=-38-56*Ramp(48,107);
+                        pitch=6;range=.97f;focus=tr.position+Vector3.up*.82f;
+                    }
+                    m.Advance(dt);
+                    int legs=Contacts(skin,skirt,out var p);
+                    int strands=Contacts(hair,top,out _);
+                    int fingers=Contacts(hands,skirt,out var finger,true);
+                    if(fingers>0)Debug.Log($"HAND_CHECK {id} {shot} {f} {fingers} {finger:F3}");
+                    var relative=stage.worldToLocalMatrix*vis.localToWorldMatrix;
+                    float lowest=9,shin=0,cloth=0;
+                    float Inside(Vector3 v)
+                    {
+                        if(!furniture)return 0;
+                        float inset=couch?Mathf.Min(.4f-Mathf.Abs(v.z),.8f-Mathf.Abs(v.x)):
+                            .17f-Mathf.Sqrt(v.x*v.x+v.z*v.z);
+                        return Mathf.Min(inset,seatHeight-v.y);
+                    }
+                    foreach(int i in skirt.tri)
+                    {
+                        var v=relative.MultiplyPoint3x4(skirt.v[i]);
+                        lowest=Mathf.Min(lowest,v.y);
+                        cloth=Mathf.Max(cloth,Inside(v));
+                    }
+                    float calf=0,foot=9;
+                    if(furniture)for(int j=0;j<restLegs.Length;j++)
+                        if(restLegs[j].y<.141f)foot=Mathf.Min(foot,relative.MultiplyPoint3x4(skin.v[j]).y);
+                    if(furniture)foreach(int i in skin.tri)
+                    {
+                        var v=relative.MultiplyPoint3x4(skin.v[i]);
+                        shin=Mathf.Max(shin,Inside(v));
+                        if(restLegs[i].y<.4125f)calf=Mathf.Max(calf,Inside(v));
+                    }
+                    if(furniture && f==50)
+                    {
+                        int leg=skin.tri.OrderByDescending(i=>Inside(relative.MultiplyPoint3x4(skin.v[i]))).First();
+                        int fold=skirt.tri.OrderByDescending(i=>Inside(relative.MultiplyPoint3x4(skirt.v[i]))).First();
+                        Debug.Log($"CHAIR_CHECK {id} {shot} leg {restLegs[leg]:F3} to {relative.MultiplyPoint3x4(skin.v[leg]):F3} fold {restLegs[fold]:F3} to {relative.MultiplyPoint3x4(skirt.v[fold]):F3}");
+                    }
+                    float seat=(float)typeof(FigureMotion).GetField("_furnitureSeatBlend",F).GetValue(m);
+                    csv.WriteLine(FormattableString.Invariant($"{id},{shot},{f},{legs},{strands},{p.x:F4},{p.y:F4},{p.z:F4},{lowest:F4},{shin:F4},{cloth:F4},{seat:F4},{scale:F3},{fingers},{calf:F4},{foot:F4}"));
+                    if(quality!="skip" && (id==lead || quality=="cast"))
+                    {
+                        if(quality=="full")
+                        {
+                            cam.aspect=1;
+                            void Lens(string key,Vector3 target,float angle,float down,float radius)
+                            {
+                                var bearing=Quaternion.Euler(down,180+angle,0);
+                                cam.orthographicSize=radius;
+                                cam.transform.rotation=bearing;
+                                cam.transform.position=target-bearing*Vector3.forward*20;
+                                Photo(cam,key+serial.ToString("D4"),864,864);
+                            }
+                            // 同一时刻两个机位，不重新推进动画。
+                            float wide=furniture?(couch?59:79)-29*Ramp(22,83):yaw;
+                            if(furniture)focus=Vector3.Lerp(focus,stage.position+Vector3.forward*.06f+Vector3.up*(focus.y-stage.position.y),.48f);
+                            Lens("wide",focus,wide,furniture?10:5,furniture?1.04f:range);
+                            float angle=shot=="stride"?-67-47*Ramp(18,134):shot=="work"?35+49*Ramp(44,106):couch?-43:-94;
+                            float pivot=furniture?.51f:.58f;
+                            Vector3 at=tr.position+Vector3.up*pivot;
+                            if(furniture)at+=Vector3.forward*(.14f*seat);
+                            Lens("near",at,angle,furniture?12:5,furniture?.635f:.616f);
+                            serial++;
+                        }
+                        else
+                        {
+                            var turn=Quaternion.Euler(pitch,180+yaw,0);
+                            cam.orthographicSize=range;
+                            cam.transform.rotation=turn;
+                            cam.transform.position=focus-turn*Vector3.forward*20;
+                            Photo(cam,id+"-"+shot+f,width,height);
+                        }
+                    }
+                }
+                csv.Flush();
+            }
+            UnityEngine.Object.DestroyImmediate(actor);
+        }
+        Debug.Log("SIMPLE_CAPTURE_DONE transitions "+serial);
+    }
+
     static void Capture()
     {
         try
@@ -322,6 +508,12 @@ public static class SimpleStyleCapture
 
 
             cam.orthographic=true;cam.transform.rotation=Quaternion.identity;cam.aspect=(float)W/H;
+            string transitions=Environment.GetEnvironmentVariable("PCSHOP_TRANSITIONS");
+            if(!string.IsNullOrEmpty(transitions))
+            {
+                TransitionStudy(stage,cam,transitions);
+                EditorApplication.Exit(0);return;
+            }
             if(Environment.GetEnvironmentVariable("PCSHOP_MOTION_REEL")=="1")
             {
                 MotionReel(stage,cam);

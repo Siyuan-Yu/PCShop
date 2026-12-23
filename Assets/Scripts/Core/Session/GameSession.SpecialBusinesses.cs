@@ -471,12 +471,31 @@ namespace PCShopSell.Core.Session
         public int KitchenIngredientCount(OwnedShop shop,string id) => FridgeCapacityOf(shop.Layout) > 0 ? shop.Fridge.Food.IngredientCount(id) : 0;
         public double KitchenRice(OwnedShop shop) => FridgeCapacityOf(shop.Layout) > 0 ? shop.Fridge.Food.RiceKg : 0;
 
-        public IReadOnlyList<(string Name, bool InWarehouse)> RestaurantMissingIngredients(OwnedShop shop, SpecialBusinessState state)
+        public IEnumerable<FishDefinition> FishNeededForOrders()
+        {
+            var packed = new Dictionary<string, int>();
+            foreach (var shop in MyShops.Where(x => x.Rented && x.RetailKind == "restaurant"))
+            {
+                if (!_specialBusinesses.TryGetValue(shop.Place.Id, out var state)) continue;
+                foreach (var group in state.Orders.Where(o => o.IsFishOrder && o.Fish != null && o.DueAt > Clock.Now.TotalMinutes
+                    && o.Stage == DiningStage.Waiting).GroupBy(o => o.FishId))
+                {
+                    string id = group.Key;
+                    if (!packed.TryGetValue(id, out int have)) have = Backpack.Food.IngredientCount(id);
+                    int needed = Math.Max(0, group.Count() - KitchenIngredientCount(shop, id) - shop.Locker.Food.IngredientCount(id));
+                    packed[id] = Math.Max(0, have - needed);
+                    if (needed > have) yield return group.First().Fish;
+                }
+            }
+        }
+
+        public IReadOnlyList<(string Name, bool InWarehouse)> RestaurantMissingIngredients(OwnedShop shop, SpecialBusinessState state, bool diningOnly = false)
         {
             var missing = new List<(string Name, bool InWarehouse)>();
             long now = Clock.Now.TotalMinutes;
             var waiting = state.Orders.Where(order => order.Stage == DiningStage.Waiting && !order.TableCleared
-                && (!order.IsFishOrder || now < order.DueAt));
+                && (!order.IsFishOrder || !diningOnly && now < order.DueAt));
+            // 出餐时只报眼前能处理的缺料。常备菜单包含自动停售的菜，预订留在预订行。
             int recipes = state.RecipeMask;
             foreach (var order in waiting) recipes |= 1 << order.Recipe;
 
@@ -754,6 +773,8 @@ namespace PCShopSell.Core.Session
         {
             string name = order.DishName;
             Ledger.Credit(now.Date,"餐饮",Money.FromYuan(order.Price),name+(order.IsFishOrder?"预订":"堂食"),LedgerAttribution.ForShop(shop.Place.Id, RestaurantSaleId(shop, order) + ":paid", "销售"));
+            // 紧接菜品入账识别首单，饮料和小费有各自的流水。
+            NoteSaleHighlight(shop, name, Money.FromYuan(order.Price));
             RecordAggregateReceipt(shop, "meal:" + order.Id, name, Money.FromYuan(order.Price), now.Date.TotalDays);
             state.Revenue+=order.Price;state.Paid++;order.Stage=DiningStage.Completed;
             shop.Sim.RecordWeeklyRestaurant(now.Date, paid: true);
@@ -797,6 +818,9 @@ namespace PCShopSell.Core.Session
                     if (o.TableCleared) state.Orders.Remove(o);
                     continue;
                 }
+                if (o.Stage == DiningStage.Waiting && minute - o.Arrived >= 5
+                    && RestaurantOrderIngredients(shop, state, o, minute).Blocker != null)
+                    ResolveDiningShortage(shop, state, o, now);
                 if(o.Stage==DiningStage.Cooking&&minute>=o.BurnAt)o.Stage=DiningStage.Burnt;
                 if ((o.Stage is DiningStage.Waiting or DiningStage.Cooking or DiningStage.Ready or DiningStage.Burnt)
                     && minute - o.Arrived >= RestaurantMealPatienceMinutes)
@@ -853,6 +877,60 @@ namespace PCShopSell.Core.Session
             state.LastFishOrderDayPlusOne = dayPlusOne;
         }
 
+        public bool HasDiningDish(OwnedShop shop)
+        {
+            if (KitchenRice(shop) < .25 - 1e-9) return false;
+            int menu = SpecialBusiness(shop.Place.Id).RecipeMask;
+            for (int i = 0; i < RecipeIngredients.Length; ++i)
+                if ((menu & (1 << i)) != 0 && KitchenIngredientCount(shop, RecipeIngredients[i]) > 0) return true;
+            return false;
+        }
+
+        // 堂食只报能做的菜。已能开锅的鱼餐优先，先到的桌次再依次占用一份。
+        // 这里只计算余量，实际扣料仍只在开锅时发生。
+        private int AvailableDiningMenu(OwnedShop shop, SpecialBusinessState state, long minute, DiningOrder before = null)
+        {
+            double rice = KitchenRice(shop);
+            if (rice < .25 - 1e-9 || state.RecipeMask == 0) return 0;
+            var left = RecipeIngredients.Select(id => KitchenIngredientCount(shop, id)).ToArray();
+            foreach (var order in state.Orders)
+            {
+                if (order.TableCleared || order.Stage != DiningStage.Waiting) continue;
+                if (order.IsFishOrder)
+                {
+                    if (minute >= order.DueAt || RestaurantOrderIngredients(shop, state, order, minute).Blocker != null) continue;
+                }
+                else if (before != null && order.Id >= before.Id) continue;
+                if (left[order.Recipe] <= 0) continue;
+                left[order.Recipe]--;
+                rice -= .25;
+                if (rice < .25 - 1e-9) return 0;
+            }
+            int mask = state.RecipeMask;
+            for (int i = 0; i < left.Length; ++i)
+                if (left[i] == 0) mask &= ~(1 << i);
+            return mask;
+        }
+
+        // 存档中的旧单，或点餐后被其他用途用掉的食材。保留原来的到店时间。
+        private void ResolveDiningShortage(OwnedShop shop, SpecialBusinessState state, DiningOrder order, GameTimestamp now)
+        {
+            int available = AvailableDiningMenu(shop, state, now.TotalMinutes, order);
+            for (int i = 0; i < RecipeNames.Length; i++)
+            {
+                if ((available & (1 << i)) == 0 || i == order.Recipe) continue;
+                double originalMarkup = (double)order.Price / RecipePrices[order.Recipe];
+                order.Recipe = i;
+                order.Price = (long)Math.Round(RecipePrices[i] * originalMarkup);
+                return;
+            }
+            if (now.TotalMinutes - order.Arrived < 20) return;
+            order.Stage = DiningStage.Left;
+            state.Orders.Remove(order); // 还没上过菜，无需收桌。
+            RecordRestaurantLoss(shop, state, now, order.Id, order.Arrived, LeaveReason.NoStock);
+            shop.Sim.AdjustShopReputation(-.3);
+        }
+
         private bool TrySeatRestaurantGuest(OwnedShop shop, SpecialBusinessState state, GameTimestamp now)
         {
             long minute = now.TotalMinutes;
@@ -873,10 +951,11 @@ namespace PCShopSell.Core.Session
                 RecordRestaurantLoss(shop, state, now, state.NextId++, minute, LeaveReason.TooExpensive);
                 return true;
             }
-            var recipes=Enumerable.Range(0,RecipeNames.Length).Where(i=>(state.RecipeMask&(1<<i))!=0).ToArray();
+            int menu = AvailableDiningMenu(shop, state, minute);
+            var recipes=Enumerable.Range(0,RecipeNames.Length).Where(i=>(menu&(1<<i))!=0).ToArray();
             if (recipes.Length == 0)
             {
-                RecordRestaurantLoss(shop, state, now, state.NextId++, minute, LeaveReason.MenuUnavailable);
+                RecordRestaurantLoss(shop, state, now, state.NextId++, minute, state.RecipeMask == 0 ? LeaveReason.MenuUnavailable : LeaveReason.NoStock);
                 return true;
             }
             int recipe=recipes[Random.Next(0,recipes.Length)];

@@ -318,6 +318,11 @@ namespace PCShopSell.Game.UI
             }
             if(_tab==ShopTab.Renovate&&!AnyModalOpen&&_renovationStockSignature!=RenovationStockSignature())
             {RebuildDock();return;}
+            if (_tab == ShopTab.Orders && !AnyModalOpen && _referralSignature != ReferralSignature())
+            {
+                RebuildDock();
+                return;
+            }
             if (_tab == ShopTab.Counter || (_tab==ShopTab.Orders&&(S.IsSpecialBusiness(S.CurrentShop)||S.IsPetShop(S.CurrentShop))))
             {
                 if (_counterStructure != CounterStructure()) RebuildDock();
@@ -336,7 +341,10 @@ namespace PCShopSell.Game.UI
         }
 
         private string _counterStructure;
-        private string _buildOrdersSignature;
+        private string _buildOrdersSignature, _referralSignature;
+        private string ReferralSignature() => string.Join("|", S.CityReferrals
+            .Where(o => o.ShopId == S.CurrentShop.Place.Id && !o.Settled)
+            .Select(o => o.Id + "/" + o.ContractId + "/" + (o.ContractId == null ? S.IndustryReferralBlocker(o) : "")));
         private string BuildOrdersSignature() => string.Join(";", S.PlayerShop.Orders.Select(o =>
             $"{o.Id}:{S.PlayerShop.MissingParts(o).Count}:{o.EmployeeMinutesLeft > 0}"));
         private readonly List<System.Action> _counterRefresh = new List<System.Action>();
@@ -377,7 +385,8 @@ namespace PCShopSell.Game.UI
             string display = customer.FromDisplay ? GameText.Format("展示台 +{0}%", ShopSimulation.DisplayPremiumPercent) + " · " : "";
             string item = GameText.Format("{0}（{1}）", GameText.Translate(customer.ItemName), GameText.Translate(productType));
             if (!string.IsNullOrEmpty(customer.ReferredBy))
-                display = customer.ReferrerName + (customer.FriendReturn ? "的朋友回访 · " : "介绍的朋友 · ") + display;
+                display = customer.RepairVisit ? "旧物摊主 · " + display : customer.ReferrerName + (customer.FriendReturn ? "的朋友回访 · " : "介绍的朋友 · ") + display;
+            else if (!string.IsNullOrEmpty(customer.ReferrerName)) display = customer.ReferrerName + " · " + display;
             if (customer.StreetQuoteCents > 0) display = "限量促销 · " + display;
             else if (customer.StreetCompanion) display = "同行顾客 · " + display;
             if (customer.Neighborhood) display = (S.NeighborVisited ? "街坊回访" : "街坊进店") + " · " + display;
@@ -393,7 +402,8 @@ namespace PCShopSell.Game.UI
         private ShopTab? _scrollTab;
         private float _dockScrollOffset;
         private string _stockViewSignature;
-        private string StockViewSignature()=>S.CurrentShop.Place.Id+"|"+S.RetailKind+"|"
+        private string StockViewSignature()=>S.CurrentShop.Place.Id+"|"+S.RetailKind+"|"+S.Clock.Today.TotalDays+"|"
+            +string.Join(";", S.PlayerShop.WeeklySettings.Where(p => p.fridayTarget > 0).Select(p => p.productId + ":" + p.fridayTarget))+"|"
             +string.Join(";",S.PlayerShop.Stock.Lines().Select(l=>l.Part.Id+":"+l.Count))+"|"
             +string.Join(";",S.PlayerShop.Stock.GoodsLines().Select(l=>l.Key+":"+l.Value))+"|"+S.HasWarehouseHere+"|"
             +string.Join(";",S.ShopLayout.Select(p=>p.Id+":"+p.Item+":"+p.DisplayLimit))+"|"
@@ -436,7 +446,8 @@ namespace PCShopSell.Game.UI
                 case ShopTab.Stock: BuildStock(); break;
                 case ShopTab.Pricing: BuildPricing(); break;
                 case ShopTab.Orders:
-                    if (S.RetailKind != "restaurant") BuildIndustryReferralOrders(C, S.CurrentShop);
+                    _referralSignature = ReferralSignature();
+                    BuildIndustryReferralOrders(C, S.CurrentShop);
                     if (S.IsPetShop(S.CurrentShop)) BuildPetOrders();
                     else if (S.IsSpecialBusiness(S.CurrentShop)) BuildSpecialOrders();
                     else BuildOrders();
@@ -535,21 +546,7 @@ namespace PCShopSell.Game.UI
             BuildCounterTotals(page, ownedShop);
             BuildShopStanding(page, shop, refreshWithCounter: true);
             BuildShopHoursNotice(C, ownedShop);
-            if (S.FriendShopLead(ownedShop) is string upcoming)
-            {
-                var lead = Para(C, upcoming, 16, Ui.Good);
-                long checkedAt = -1;
-                void RefreshFriendVisit()
-                {
-                    if (checkedAt == S.Clock.Now.TotalMinutes) return;
-                    checkedAt = S.Clock.Now.TotalMinutes;
-                    string status = S.FriendShelfStatus(ownedShop, out bool ready);
-                    lead.text = upcoming + "\n" + status;
-                    lead.color = ready ? Ui.Good : Ui.Warn;
-                }
-                RefreshFriendVisit();
-                _counterRefresh.Add(RefreshFriendVisit);
-            }
+            CounterLead(C, ownedShop);
             var disinfect = S.LifeTasks.FirstOrDefault(t => t.Kind == "disinfect" && t.Place == ownedShop.Place.Id);
             if (disinfect != null)
                 Ui.Size(Ui.Button(C, disinfect.Started ? GameText.Translate("暂停消毒") : GameText.Translate(LifeTaskActionLabel(disinfect)),
@@ -557,7 +554,7 @@ namespace PCShopSell.Game.UI
             if (S.RoofLeak is { Fixed: false } leak && leak.Shop == ownedShop.Place.Id)
                 Ui.Size(Ui.Button(C, GameText.Translate("漏水维修"), OpenRoofLeak, 17), -1, 38);
             if (S.CanThankNeighbor && shop.Queue.Count == 0)
-                Ui.Size(Ui.Button(C, $"请林姨吃顿饭   ·   ¥{GameSession.SupperPrice}", OpenNeighborSupper, 17), -1, 40).name = "InviteNeighbor";
+                Ui.Size(Ui.Button(C, $"和林姨吃饭   ·   ¥{GameSession.SupperPrice}", OpenNeighborSupper, 17), -1, 40).name = "InviteNeighbor";
             if (specialBusiness) { BuildSpecialCounter(); return; }
             if (S.RetailKind == "models")
                 Ui.Size(Ui.Button(C, GameText.Translate("模型委托 · 改胶与喷漆"), OpenModelCommissions, 16), -1, 36);
@@ -672,6 +669,7 @@ namespace PCShopSell.Game.UI
                 label.resizeTextMaxSize = 17;
                 label.verticalOverflow = VerticalWrapMode.Truncate;
                 var text = Ui.Label(card, value(), 32, color: ink);
+                text.name = "ShopMetricValue";
                 text.resizeTextForBestFit = true;
                 text.resizeTextMinSize = 20;
                 text.resizeTextMaxSize = text.fontSize;
@@ -856,7 +854,10 @@ namespace PCShopSell.Game.UI
                         _ => $"已离店 · {ShopLossText(visit.Reason)}",
                     });
                     Color ink = visit.State == CustomerState.Paid ? Ui.Good : visit.CountedAsLost ? Ui.Warn : Ui.Dim;
-                    Ui.Size(Ui.Label(row, result, 16, color: ink), -1, 34, 1);
+                    if (visit.Reason == LeaveReason.NoStock && !string.IsNullOrEmpty(visit.ProductName)
+                        && shop.RetailKind == "computer" && PartCatalog.All.FirstOrDefault(p => p.Name == visit.ProductName) is { } part)
+                        result = $"{visit.ProductName} · 现在{StockResponse(shop, part).reason}";
+                    FitText(Ui.Size(Ui.Label(row, result, 16, color: ink), -1, 34, 1), 13, 16);
                 }
             });
         }
@@ -919,7 +920,7 @@ namespace PCShopSell.Game.UI
                 var badge = Ui.Size(Ui.FlatPanel(header, "OwnerOnSiteBonus", Ui.SuccessSurface,
                     Color.Lerp(Ui.SuccessSurface, Ui.Good, .45f)), 144, 28);
                 badge.raycastTarget = false;
-                var bonus = Ui.Label(badge.transform, GameText.Format("玩家在店 +{0:0%}",ShopSimulation.OwnerOnSiteBonus),
+                var bonus = Ui.Label(badge.transform, GameText.Format(title == "口碑" ? "在店口碑 +{0:0%}" : "在店客流 +{0:0%}",ShopSimulation.OwnerOnSiteBonus),
                     15, TextAnchor.MiddleCenter, Ui.Good);
                 bonus.fontStyle = FontStyle.Bold;
                 bonus.rectTransform.Anchor(0, 0, 1, 1, 10, 6, 10, 5);
@@ -944,7 +945,20 @@ namespace PCShopSell.Game.UI
         private void BuildStock()
         {
             BuildRetailLinks(C);
+            if (S.DisplayPairHint(S.CurrentShop) is string pair) Para(C, GameText.Translate(pair), 16, Ui.Accent);
+            if (S.BranchSupplies().Any()) Ui.Size(Ui.Button(C,GameText.Translate("从其他店调货"),OpenBranchDelivery,17),-1,40);
+            if (S.WeekendStockHint(S.CurrentShop) is string weekend) Para(C, GameText.Translate(weekend), 16, Ui.Accent);
             ShopSimulation shop = S.PlayerShop;
+            foreach (var setting in shop.WeeklySettings.Where(x => x.fridayTarget > 0))
+            {
+                var store = S.CurrentShop;
+                var row = Ui.Row(C, 36);
+                Ui.Size(Ui.Label(row, GameText.Format("{0} · 周五 {1} 件", GameSession.WeeklyProductName(setting.productId), setting.fridayTarget), 15), 0, 36, 1);
+                Ui.Size(Ui.Button(row, GameText.Translate("恢复自动估算"), () =>
+                {
+                    if (S.SaveWeeklyFridayTarget(store, setting.productId, 0, false)) RebuildDock();
+                }, 15), 114, 36);
+            }
             if(S.RetailKind=="restaurant") BuildRestaurantFridgeStock();
             Line(C, GameText.Translate("货架陈列"), 20).name = "StockShelvesHeading";
             _expandedStockShelves.RemoveWhere(p=>!S.ShopLayout.Contains(p));
@@ -1047,12 +1061,7 @@ namespace PCShopSell.Game.UI
             float weightLoad = fill.CapacityKg > 0 ? (float)(fill.UsedKg / fill.CapacityKg) : 0f;
             float itemLoad = fill.CapacityItems > 0 ? (float)fill.Total / fill.CapacityItems : 0f;
             Color meterInk = fill.Full ? new Color32(191, 74, 77, 255) : new Color32(132, 158, 93, 255);
-            var meter = Ui.Bar(capacity, Mathf.Max(weightLoad, itemLoad), meterInk, 158, 8);
-            var track = meter.transform.parent.GetComponent<Image>();
-            track.color = new Color32(238, 227, 210, 255);
-            Ui.Round(track);
-            Ui.Round(meter);
-            Ui.FlatBorder(track, new Color32(177, 158, 132, 255), .6f);
+            Ui.CapacityBar(capacity, Mathf.Max(weightLoad, itemLoad), meterInk, 158, 8);
 
             var detailsButton = Ui.Size(Ui.Button(row, expanded ? GameText.Translate("收起") + " ▲" : GameText.Translate("商品") + " ▼", () =>
             {
@@ -1455,7 +1464,7 @@ namespace PCShopSell.Game.UI
         private void BuildRecruitment(Transform parent, bool guided)
         {
             var shop = S.CurrentShop;
-            var missingRoles = guided ? S.MissingOpeningStaffRoles(shop).ToArray() : System.Array.Empty<EmployeeRole>();
+            var missingRoles = S.MissingOpeningStaffRoles(shop).ToArray();
             var candidates = S.Candidates.Where(S.CandidateAvailable).ToArray();
             var interview = S.RecruitmentInterviewPlace;
             var heading = StaffSectionHeading(parent, "招聘", 56);
@@ -1493,7 +1502,17 @@ namespace PCShopSell.Game.UI
             foreach (var candidate in candidates)
             {
                 string personId = S.PersonIdOf(candidate);
-                string abilities = $"智力 {candidate.Intelligence} · 魅力 {GameSession.EmployeeCharm(candidate)} · 动手能力 {candidate.Dexterity} · 体能 {candidate.Stamina}";
+                // Compare the same vacancy for every applicant. Exact attributes stay in the interview.
+                var vacancy = missingRoles.Length > 0 ? missingRoles[0] :
+                    shop.RetailKind == "restaurant" ? EmployeeRole.Chef : EmployeeRole.Buyer;
+                string abilities = vacancy switch
+                {
+                    EmployeeRole.Waiter => $"服务 {GameSession.RestaurantEmployeeOperationMinutes(candidate, vacancy)} 分钟/步 · 小费率 {GameSession.WaiterTipChance(GameSession.EmployeeCharm(candidate)):0.#%}",
+                    EmployeeRole.Chef => $"厨房 {GameSession.RestaurantEmployeeOperationMinutes(candidate, vacancy)} 分钟/步 · 动手 {candidate.Dexterity}",
+                    EmployeeRole.Cashier => $"收银 {ShopSimulation.EmployeeCheckoutCycleMinutes} 分钟/单 · 进货省 {GameSession.EmployeePurchaseDiscount(candidate):0.#%}",
+                    EmployeeRole.Buyer => $"进货省 {GameSession.EmployeePurchaseDiscount(candidate):0.#%} · 体能 {candidate.Stamina}",
+                    _ => EmployeeRoleEffect(candidate, vacancy, shop)
+                };
                 System.Action talk = () => OpenPersonDialogue(personId);
                 var card = Ui.Size(Ui.FlatPanel(candidateList, "ShopApplicant_" + candidate.Id, Ui.FlatWell, Ui.FlatWellEdge), -1, 54);
                 card.raycastTarget = false;
@@ -1501,8 +1520,9 @@ namespace PCShopSell.Game.UI
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 PortraitThumb(row, personId, 42, guided ? null : talk);
                 string detailInk = ColorUtility.ToHtmlStringRGB(Ui.Dim);
-                Ui.Size(Ui.Label(row, $"<b>{candidate.Name} · 日薪 {candidate.DailyWage}</b>\n<size=15><color=#{detailInk}>{abilities}</color></size>", 17),
+                var applicantInfo = Ui.Size(Ui.Label(row, $"<b>{candidate.Name} · 日薪 {candidate.DailyWage}</b>\n<size=15><color=#{detailInk}>{abilities}</color></size>", 17),
                     0, 48, 1);
+                FitText(applicantInfo,14,17);
                 bool available = !guided || missingRoles.Any(role => S.RecruitAssignmentBlocker(candidate.Id, shop.Place.Id, role) == null);
                 var hire = Ui.Size(Ui.Button(row, "聘用并安排工作", () => OpenRecruitWork(candidate, guided),
                     17, Ui.ButtonHot, available), 158, 38);

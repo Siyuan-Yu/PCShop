@@ -445,7 +445,9 @@ namespace PCShopSell.Tests
             GameSessionTests.Teleport(s, "phone");
             Assert.IsTrue(s.BuyUpgrade(ShopUpgrades.Qr));
             s.Clock.Restore(s.Clock.Today.AddDays(1), 10 * 60);
-            Assert.AreEqual("scooter", s.CurrentQuest().Id);
+            Assert.AreNotEqual("scooter", s.CurrentQuest()?.Id);
+            Assert.True(s.OtherIssuedQuests(null, null).Any(q => q.Id == "scooter"));
+            if (s.BankPlace != null) Assert.AreEqual("bank_securities", s.CurrentQuest()?.Id);
         }
 
         private static GameSession Reload(GameSession s) => GameSession.Load(s.City,
@@ -481,9 +483,12 @@ namespace PCShopSell.Tests
             Assert.IsNull(again.CurrentQuest());
             Assert.True(again.Ledger.TryDebit(again.Clock.Today, "测试", oneYuan));
             again.Clock.Restore(again.Clock.Today.AddDays(1), 10 * 60);
-            Assert.IsNull(again.CurrentQuest(), "次日现金仍需达到小电驴价格的两倍");
+            var active = again.CurrentQuest()?.Id;
+            Assert.AreNotEqual("scooter", active);
+            Assert.False(again.OtherIssuedQuests(active, null).Any(q => q.Id == "scooter"));
             again.Ledger.Credit(again.Clock.Today, "测试", oneYuan, "补足小电驴任务门槛");
-            Assert.AreEqual("scooter", again.CurrentQuest()?.Id);
+            Assert.AreEqual(active, again.CurrentQuest()?.Id);
+            Assert.True(again.OtherIssuedQuests(active, null).Any(q => q.Id == "scooter"));
         }
 
         // A returning player's completed teaching history; live business conditions remain unchanged.

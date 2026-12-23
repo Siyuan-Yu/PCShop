@@ -1,0 +1,1167 @@
+<test-run id="2" testcasecount="254" result="Failed(Child)" total="254" passed="181" failed="73" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:56Z" duration="41.4499009">
+  <test-suite type="TestSuite" id="3597" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2239" result="Failed" site="Child" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:56Z" duration="41.449901" total="254" passed="181" failed="73" inconclusive="0" skipped="0" asserts="0">
+    <failure>
+      <message>One or more child tests had errors</message>
+    </failure>
+    <test-suite type="Assembly" id="6190" name="PCShopSell.Tests.EditMode.dll" fullname="Library/ScriptAssemblies/PCShopSell.Tests.EditMode.dll" runstate="Runnable" testcasecount="2239" result="Failed" site="Child" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:56Z" duration="41.404097" total="254" passed="181" failed="73" inconclusive="0" skipped="0" asserts="0">
+      <failure>
+        <message>One or more child tests had errors</message>
+      </failure>
+      <test-suite type="TestSuite" id="6191" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2239" result="Failed" site="Child" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:56Z" duration="41.382909" total="254" passed="181" failed="73" inconclusive="0" skipped="0" asserts="0">
+        <failure>
+          <message>One or more child tests had errors</message>
+        </failure>
+        <test-suite type="SetUpFixture" id="5190" name="Tests" fullname="PCShopSell.Tests.QaSaveIsolation" classname="PCShopSell.Tests.QaSaveIsolation" runstate="Runnable" testcasecount="2239" result="Failed" site="Child" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:56Z" duration="41.361612" total="254" passed="181" failed="73" inconclusive="0" skipped="0" asserts="0">
+          <failure>
+            <message>One or more child tests had errors</message>
+          </failure>
+          <test-suite type="TestFixture" id="3614" name="BankTests" fullname="PCShopSell.Tests.BankTests" classname="PCShopSell.Tests.BankTests" runstate="Runnable" testcasecount="18" result="Failed" site="Child" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:39Z" duration="23.593371" total="18" passed="16" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="3632" name="BankLoan_AvailableAtNightOnWeekends" fullname="PCShopSell.Tests.BankTests.BankLoan_AvailableAtNightOnWeekends" methodname="BankLoan_AvailableAtNightOnWeekends" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:15Z" duration="0.099491" asserts="0">
+              <failure>
+                <message>  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.BankTests.GoToBank (PCShopSell.Core.Session.GameSession s) [0x00023] in Assets\Tests\EditMode\BankTests.cs:38
+at PCShopSell.Tests.BankTests.BankLoan_AvailableAtNightOnWeekends () [0x0001d] in Assets\Tests\EditMode\BankTests.cs:294
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="3621" name="BankLoan_WorksWithoutSmartphone_AndSharesTheSameTerms" fullname="PCShopSell.Tests.BankTests.BankLoan_WorksWithoutSmartphone_AndSharesTheSameTerms" methodname="BankLoan_WorksWithoutSmartphone_AndSharesTheSameTerms" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:15Z" duration="0.015424" asserts="0">
+              </test-case>
+            <test-case id="3618" name="Deposit_RequiresBankCounter_AndEarnsPointThreePercentPerMonth" fullname="PCShopSell.Tests.BankTests.Deposit_RequiresBankCounter_AndEarnsPointThreePercentPerMonth" methodname="Deposit_RequiresBankCounter_AndEarnsPointThreePercentPerMonth" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:15Z" end-time="2026-12-23 12:41:26Z" duration="10.737849" asserts="0">
+              </test-case>
+            <test-case id="3620" name="Deposit_SurvivesSaveAndLoad" fullname="PCShopSell.Tests.BankTests.Deposit_SurvivesSaveAndLoad" methodname="Deposit_SurvivesSaveAndLoad" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:26Z" end-time="2026-12-23 12:41:27Z" duration="1.185079" asserts="0">
+              </test-case>
+            <test-case id="3633" name="DueLoan_PullsFromDepositWhenCashShort" fullname="PCShopSell.Tests.BankTests.DueLoan_PullsFromDepositWhenCashShort" methodname="DueLoan_PullsFromDepositWhenCashShort" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:27Z" end-time="2026-12-23 12:41:38Z" duration="11.006777" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="3628" name="EarlyRepaymentDebitsOnlyTheMonthsUsed" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.009200" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="3623" name="EarlyRepaymentDebitsOnlyTheMonthsUsed(0,1)" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed(0,1)" methodname="EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.001692" asserts="0">
+                </test-case>
+              <test-case id="3624" name="EarlyRepaymentDebitsOnlyTheMonthsUsed(30,1)" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed(30,1)" methodname="EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.000738" asserts="0">
+                </test-case>
+              <test-case id="3625" name="EarlyRepaymentDebitsOnlyTheMonthsUsed(31,2)" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed(31,2)" methodname="EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.000648" asserts="0">
+                </test-case>
+              <test-case id="3626" name="EarlyRepaymentDebitsOnlyTheMonthsUsed(60,2)" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed(60,2)" methodname="EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.000621" asserts="0">
+                </test-case>
+              <test-case id="3627" name="EarlyRepaymentDebitsOnlyTheMonthsUsed(61,3)" fullname="PCShopSell.Tests.BankTests.EarlyRepaymentDebitsOnlyTheMonthsUsed(61,3)" methodname="EarlyRepaymentDebitsOnlyTheMonthsUsed" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.000602" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="3629" name="ExistingLoanAboveNewCeilingLoadsAndConsumesCredit" fullname="PCShopSell.Tests.BankTests.ExistingLoanAboveNewCeilingLoadsAndConsumesCredit" methodname="ExistingLoanAboveNewCeilingLoadsAndConsumesCredit" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.004601" asserts="0">
+              </test-case>
+            <test-case id="3631" name="ExistingResidentWorksAtBankInNewAndOlderSaves" fullname="PCShopSell.Tests.BankTests.ExistingResidentWorksAtBankInNewAndOlderSaves" methodname="ExistingResidentWorksAtBankInNewAndOlderSaves" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.004353" asserts="0">
+              </test-case>
+            <test-case id="3617" name="LoanVerificationRequiresBothGesturesAndCanOnlyIssueOneLoan" fullname="PCShopSell.Tests.BankTests.LoanVerificationRequiresBothGesturesAndCanOnlyIssueOneLoan" methodname="LoanVerificationRequiresBothGesturesAndCanOnlyIssueOneLoan" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.002502" asserts="0">
+              </test-case>
+            <test-case id="3615" name="PhoneAllowsStockTradesWithoutBankTutorialAfterReload" fullname="PCShopSell.Tests.BankTests.PhoneAllowsStockTradesWithoutBankTutorialAfterReload" methodname="PhoneAllowsStockTradesWithoutBankTutorialAfterReload" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.012442" asserts="0">
+              </test-case>
+            <test-case id="3616" name="ReachingOneMillionUnlocksShortSellingEvenAfterCashFallsAndReload" fullname="PCShopSell.Tests.BankTests.ReachingOneMillionUnlocksShortSellingEvenAfterCashFallsAndReload" methodname="ReachingOneMillionUnlocksShortSellingEvenAfterCashFallsAndReload" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:38Z" duration="0.010992" asserts="0">
+              </test-case>
+            <test-case id="3630" name="ReminderWithoutPhoneRoutesToBankAndShowsTodaysPayoffOnArrival" fullname="PCShopSell.Tests.BankTests.ReminderWithoutPhoneRoutesToBankAndShowsTodaysPayoffOnArrival" methodname="ReminderWithoutPhoneRoutesToBankAndShowsTodaysPayoffOnArrival" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:38Z" end-time="2026-12-23 12:41:39Z" duration="0.483247" asserts="0">
+              <failure>
+                <message>  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.BankTests.ReminderWithoutPhoneRoutesToBankAndShowsTodaysPayoffOnArrival () [0x001c5] in Assets\Tests\EditMode\BankTests.cs:254
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="3622" name="ReputationSetsASharedCreditLineAndRepaymentFreesPrincipal" fullname="PCShopSell.Tests.BankTests.ReputationSetsASharedCreditLineAndRepaymentFreesPrincipal" methodname="ReputationSetsASharedCreditLineAndRepaymentFreesPrincipal" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.001381" asserts="0">
+              </test-case>
+            <test-case id="3619" name="Withdraw_ReturnsCash_AndRejectsOverdraw" fullname="PCShopSell.Tests.BankTests.Withdraw_ReturnsCash_AndRejectsOverdraw" methodname="Withdraw_ReturnsCash_AndRejectsOverdraw" classname="PCShopSell.Tests.BankTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.001554" asserts="0">
+              </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="3821" name="CityActivityTests" fullname="PCShopSell.Tests.CityActivityTests" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:40Z" duration="1.160992" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="3824" name="AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks" fullname="PCShopSell.Tests.CityActivityTests.AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks" methodname="AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.044403" asserts="0">
+              <failure>
+                <message>  market-owner:stall_cpu working in closed stall_cpu at 第1年1月6日 10:00
+  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.CityActivityTests+&lt;&gt;c__DisplayClass2_0.&lt;AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks&gt;g__Check|0 () [0x00116] in Assets\Tests\EditMode\CityActivityTests.cs:95
+at PCShopSell.Tests.CityActivityTests.AllAuthoredWorkersRespectClosedVenuesOnInitializationAndDailyTicks () [0x00016] in Assets\Tests\EditMode\CityActivityTests.cs:98
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="3837" name="AppointmentTravelWaitsForTheDepartureWindowWithoutChargingTaxiFare" fullname="PCShopSell.Tests.CityActivityTests.AppointmentTravelWaitsForTheDepartureWindowWithoutChargingTaxiFare" methodname="AppointmentTravelWaitsForTheDepartureWindowWithoutChargingTaxiFare" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.036099" asserts="0">
+              </test-case>
+            <test-case id="3836" name="FutureAcceptanceAndCancellationNeverChargeOrGrantCompletion" fullname="PCShopSell.Tests.CityActivityTests.FutureAcceptanceAndCancellationNeverChargeOrGrantCompletion" methodname="FutureAcceptanceAndCancellationNeverChargeOrGrantCompletion" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.034738" asserts="0">
+              </test-case>
+            <test-case id="3839" name="FutureAppointmentWithEmptyJsonSeatRouteStillWalksToTheVenueAfterLoad" fullname="PCShopSell.Tests.CityActivityTests.FutureAppointmentWithEmptyJsonSeatRouteStillWalksToTheVenueAfterLoad" methodname="FutureAppointmentWithEmptyJsonSeatRouteStillWalksToTheVenueAfterLoad" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.215194" asserts="0">
+              </test-case>
+            <test-case id="3822" name="GardenRingTossSettlesOnceAndKeepsTheSamePartyForTheNextRide" fullname="PCShopSell.Tests.CityActivityTests.GardenRingTossSettlesOnceAndKeepsTheSamePartyForTheNextRide" methodname="GardenRingTossSettlesOnceAndKeepsTheSamePartyForTheNextRide" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.062583" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="3832" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:40Z" duration="0.315701" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="3829" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1302)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1302)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:39Z" duration="0.139300" asserts="0">
+                </test-case>
+              <test-case id="3830" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1422)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1422)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:39Z" end-time="2026-12-23 12:41:40Z" duration="0.106337" asserts="0">
+                </test-case>
+              <test-case id="3831" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(60)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(60)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.066971" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="3838" name="RealTravelMealAndReloadSettleEachStageOnce" fullname="PCShopSell.Tests.CityActivityTests.RealTravelMealAndReloadSettleEachStageOnce" methodname="RealTravelMealAndReloadSettleEachStageOnce" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.218746" asserts="0">
+              </test-case>
+            <test-case id="3823" name="RingPredictionUsesEachPrizeRadiusAndRespectsTakenItems" fullname="PCShopSell.Tests.CityActivityTests.RingPredictionUsesEachPrizeRadiusAndRespectsTakenItems" methodname="RingPredictionUsesEachPrizeRadiusAndRespectsTakenItems" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.001441" asserts="0">
+              </test-case>
+            <test-case id="3840" name="TenStreetNetworkHasRoutesToEveryConfiguredEntrance" fullname="PCShopSell.Tests.CityActivityTests.TenStreetNetworkHasRoutesToEveryConfiguredEntrance" methodname="TenStreetNetworkHasRoutesToEveryConfiguredEntrance" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.047572" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="3828" name="WorkAvailabilityUsesWholesaleRestDays" fullname="PCShopSell.Tests.CityActivityTests.WorkAvailabilityUsesWholesaleRestDays" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.088113" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="3825" name="WorkAvailabilityUsesWholesaleRestDays(0,True)" fullname="PCShopSell.Tests.CityActivityTests.WorkAvailabilityUsesWholesaleRestDays(0,True)" methodname="WorkAvailabilityUsesWholesaleRestDays" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.028598" asserts="0">
+                </test-case>
+              <test-case id="3826" name="WorkAvailabilityUsesWholesaleRestDays(5,False)" fullname="PCShopSell.Tests.CityActivityTests.WorkAvailabilityUsesWholesaleRestDays(5,False)" methodname="WorkAvailabilityUsesWholesaleRestDays" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.028347" asserts="0">
+                </test-case>
+              <test-case id="3827" name="WorkAvailabilityUsesWholesaleRestDays(6,False)" fullname="PCShopSell.Tests.CityActivityTests.WorkAvailabilityUsesWholesaleRestDays(6,False)" methodname="WorkAvailabilityUsesWholesaleRestDays" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.027715" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="3835" name="ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget" fullname="PCShopSell.Tests.CityActivityTests.ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.087127" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="3833" name="ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget(5,600)" fullname="PCShopSell.Tests.CityActivityTests.ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget(5,600)" methodname="ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.036117" asserts="0">
+                </test-case>
+              <test-case id="3834" name="ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget(0,1230)" fullname="PCShopSell.Tests.CityActivityTests.ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget(0,1230)" methodname="ZhouLeavesClosedWholesaleWorkplaceAndDoesNotKeepItAsLeisureTarget" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.048537" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="4415" name="FriendChapterTests" fullname="PCShopSell.Tests.FriendChapterTests" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="54" result="Failed" site="Child" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:43Z" duration="2.561934" total="54" passed="3" failed="51" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-suite type="ParameterizedMethod" id="4466" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="50" result="Failed" site="Child" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:41Z" duration="1.212346" total="50" passed="0" failed="50" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="4416" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.042713" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "旧货摊来了一箱手机挂件。陪我找只缺耳朵的兔子？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4417" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021156" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "旧货摊来了一箱手机挂件。陪我找只缺耳朵的兔子？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4418" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021010" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想试条去看房的近路，帮我看看轮椅过得去吗？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4419" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021671" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想试条去看房的近路，帮我看看轮椅过得去吗？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4420" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021946" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "想淘只二手手柄，帮我试试方向键还漂不漂？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4421" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.023917" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "想淘只二手手柄，帮我试试方向键还漂不漂？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4422" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021635" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "群里又在催我修电脑。陪我去钓鱼，手机给你保管。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4423" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.022180" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "群里又在催我修电脑。陪我去钓鱼，手机给你保管。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4424" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021019" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "球场边那块记分板还在。咱俩的名字要不要写回去？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4425" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021137" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "球场边那块记分板还在。咱俩的名字要不要写回去？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4426" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021351" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "来公园走一圈？我想听听桥下是哪只鸟在叫。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4427" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.033626" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "来公园走一圈？我想听听桥下是哪只鸟在叫。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4428" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021854" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "今晚不开播，想去夹个歪嘴的小熊。你帮我看侧面？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4429" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.021608" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "今晚不开播，想去夹个歪嘴的小熊。你帮我看侧面？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4430" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:40Z" duration="0.022793" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想给旧键盘配一颗回车键。陪我去旧市场翻翻？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4431" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:40Z" end-time="2026-12-23 12:41:41Z" duration="0.022018" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想给旧键盘配一颗回车键。陪我去旧市场翻翻？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4432" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.022370" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我修好了台随身听，磁带里有半首老歌。来帮我认个调？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4433" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021191" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我修好了台随身听，磁带里有半首老歌。来帮我认个调？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4434" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021896" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "下课后总是只剩冷饭。一起去试试哪家还肯现炒？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4435" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021380" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "下课后总是只剩冷饭。一起去试试哪家还肯现炒？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4436" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.020842" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "陪我去看鱼漂吧。我想让发条兔子的耳朵也这么动。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4437" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021745" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "陪我去看鱼漂吧。我想让发条兔子的耳朵也这么动。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4438" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.024293" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "新写了段开头。包间里就咱们俩，能陪我唱一遍吗？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4439" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.030839" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "新写了段开头。包间里就咱们俩，能陪我唱一遍吗？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4440" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021833" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "今天你来当队长。我把哨子留在家里，咱俩踢一场。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4441" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021107" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "今天你来当队长。我把哨子留在家里，咱俩踢一场。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4442" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021732" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "打球总想着下一杆。想去钓鱼，试试能坐多久。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4443" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021316" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "打球总想着下一杆。想去钓鱼，试试能坐多久。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4444" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021677" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "想替小展柜找件有使用痕迹的东西。陪我逛逛？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4445" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.020928" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "想替小展柜找件有使用痕迹的东西。陪我逛逛？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4446" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021226" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我穿了件新样衣。陪我走走，试试口袋会不会掉东西？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4447" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021336" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我穿了件新样衣。陪我走走，试试口袋会不会掉东西？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4448" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021099" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "帮我挑个靠窗的位置？我在画饭馆的玻璃字。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4449" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021949" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "帮我挑个靠窗的位置？我在画饭馆的玻璃字。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4450" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.032794" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "帮我数数湖对岸有几扇窗？我折纸楼老是多一格。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4451" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021074" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "帮我数数湖对岸有几扇窗？我折纸楼老是多一格。"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4452" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.022052" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我在录小镇的声音。去歌房帮我听听开头那一声？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4453" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021191" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我在录小镇的声音。去歌房帮我听听开头那一声？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4454" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.022160" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想试试一个人也吃得完的菜单。咱俩各点各的？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4455" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.030603" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我想试试一个人也吃得完的菜单。咱俩各点各的？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4456" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.026960" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "合唱团今天少个领唱。咱们先在歌房排一遍？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4457" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.022407" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "合唱团今天少个领唱。咱们先在歌房排一遍？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4458" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021950" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "旧市场那台相机的计数器卡住了。陪我去看看？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4459" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021033" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "旧市场那台相机的计数器卡住了。陪我去看看？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4460" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.020909" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我带了两张配方，陪我尝尝哪杯收口清爽？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4461" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.033541" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我带了两张配方，陪我尝尝哪杯收口清爽？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4462" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021238" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "沿湖那条弯道，我开了几十遍。陪我用脚走一回？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4463" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021908" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "沿湖那条弯道，我开了几十遍。陪我用脚走一回？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4464" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021281" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我在给车库挑夜宵，陪我试试哪样凉了还好吃？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4465" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.022427" asserts="0">
+                <failure>
+                  <message>  Expected: null
+  But was:  "我在给车库挑夜宵，陪我试试哪样凉了还好吃？"
+</message>
+                  <stack-trace>at PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles (System.String id, System.Int32 answer) [0x000e7] in Assets\Tests\EditMode\FriendChapterTests.cs:54
+</stack-trace>
+                </failure>
+                </test-case>
+            </test-suite>
+            <test-case id="4470" name="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" fullname="PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" methodname="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.021462" asserts="0">
+              <failure>
+                <message>  Expected: null
+  But was:  "群里又在催我修电脑。陪我去钓鱼，手机给你保管。"
+</message>
+                <stack-trace>at PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying () [0x00054] in Assets\Tests\EditMode\FriendChapterTests.cs:189
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="4468" name="MarketConversationKeepsItsActualNameInTheRecap" fullname="PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap" methodname="MarketConversationKeepsItsActualNameInTheRecap" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.024717" asserts="0">
+              </test-case>
+            <test-case id="4469" name="OriginalGamesStillWorkAfterOpeningTheBridge" fullname="PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge" methodname="OriginalGamesStillWorkAfterOpeningTheBridge" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:41Z" duration="0.035731" asserts="0">
+              </test-case>
+            <test-case id="4467" name="WenYinOpensARealShopAndRemembersHerFirstCustomers" fullname="PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers" methodname="WenYinOpensARealShopAndRemembersHerFirstCustomers" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:41Z" end-time="2026-12-23 12:41:43Z" duration="1.259551" asserts="0">
+              </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="4939" name="OldMarketTests" fullname="PCShopSell.Tests.OldMarketTests" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="21" result="Failed" site="Child" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:44Z" duration="1.654717" total="21" passed="16" failed="5" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="4953" name="BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" fullname="PCShopSell.Tests.OldMarketTests.BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" methodname="BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.029456" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="4962" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.442184" total="5" passed="0" failed="5" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="4957" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,True,2)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,True,2)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.082249" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch (System.Int32 firstRoll, System.Int32 finalRoll, System.Boolean followTip, System.Int32 finalGrade) [0x000c1] in Assets\Tests\EditMode\OldMarketTests.cs:161
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4958" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,600,True,3)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,600,True,3)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.094472" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch (System.Int32 firstRoll, System.Int32 finalRoll, System.Boolean followTip, System.Int32 finalGrade) [0x000c1] in Assets\Tests\EditMode\OldMarketTests.cs:161
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4959" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,999,True,4)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,999,True,4)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.076466" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch (System.Int32 firstRoll, System.Int32 finalRoll, System.Boolean followTip, System.Int32 finalGrade) [0x000c1] in Assets\Tests\EditMode\OldMarketTests.cs:161
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4960" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,False,1)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,False,1)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.079106" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch (System.Int32 firstRoll, System.Int32 finalRoll, System.Boolean followTip, System.Int32 finalGrade) [0x000c1] in Assets\Tests\EditMode\OldMarketTests.cs:161
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="4961" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(800,601,True,1)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(800,601,True,1)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.104481" asserts="0">
+                <failure>
+                  <message>  请先完成市场里的查看或维修。
+  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch (System.Int32 firstRoll, System.Int32 finalRoll, System.Boolean followTip, System.Int32 finalGrade) [0x00158] in Assets\Tests\EditMode\OldMarketTests.cs:171
+</stack-trace>
+                </failure>
+                </test-case>
+            </test-suite>
+            <test-case id="4940" name="IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" fullname="PCShopSell.Tests.OldMarketTests.IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" methodname="IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.027884" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="4965" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.293000" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="4963" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(71,&quot;act_oldmarket_guwen&quot;)" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(71,&quot;act_oldmarket_guwen&quot;)" methodname="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.167486" asserts="0">
+                </test-case>
+              <test-case id="4964" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(72,&quot;act_oldmarket_leiming&quot;)" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(72,&quot;act_oldmarket_leiming&quot;)" methodname="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:43Z" duration="0.122941" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="4956" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:44Z" duration="0.236954" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="4954" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(False)" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(False)" methodname="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:43Z" end-time="2026-12-23 12:41:44Z" duration="0.136485" asserts="0">
+                </test-case>
+              <test-case id="4955" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(True)" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(True)" methodname="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.097931" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="4950" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.233443" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="4947" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;radio&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;radio&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.075096" asserts="0">
+                </test-case>
+              <test-case id="4948" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;cassette&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;cassette&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.073737" asserts="0">
+                </test-case>
+              <test-case id="4949" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;speaker&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;speaker&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.079955" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="4941" name="PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" fullname="PCShopSell.Tests.OldMarketTests.PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" methodname="PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.062117" asserts="0">
+              </test-case>
+            <test-case id="4952" name="RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" fullname="PCShopSell.Tests.OldMarketTests.RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" methodname="RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.087255" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="4946" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.127205" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="4943" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;radio&quot;,1)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;radio&quot;,1)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.041407" asserts="0">
+                </test-case>
+              <test-case id="4944" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;cassette&quot;,2)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;cassette&quot;,2)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.040712" asserts="0">
+                </test-case>
+              <test-case id="4945" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;speaker&quot;,3)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;speaker&quot;,3)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.041618" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="4942" name="ShoppingRequiresPresenceCashAndCapacity" fullname="PCShopSell.Tests.OldMarketTests.ShoppingRequiresPresenceCashAndCapacity" methodname="ShoppingRequiresPresenceCashAndCapacity" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.034273" asserts="0">
+              </test-case>
+            <test-case id="4951" name="WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" fullname="PCShopSell.Tests.OldMarketTests.WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" methodname="WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.071704" asserts="0">
+              </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="5173" name="PurchasePlanTests" fullname="PCShopSell.Tests.PurchasePlanTests" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:46Z" duration="2.151718" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-case id="5174" name="BrowseSourceSurvivesCompletingAndSavingWithoutChangingPurchaseLines" fullname="PCShopSell.Tests.PurchasePlanTests.BrowseSourceSurvivesCompletingAndSavingWithoutChangingPurchaseLines" methodname="BrowseSourceSurvivesCompletingAndSavingWithoutChangingPurchaseLines" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:44Z" duration="0.099053" asserts="0">
+              </test-case>
+            <test-case id="5181" name="CatalogIncludesAllExistingPhysicalGoods_AndFurnitureFoodReachStorage" fullname="PCShopSell.Tests.PurchasePlanTests.CatalogIncludesAllExistingPhysicalGoods_AndFurnitureFoodReachStorage" methodname="CatalogIncludesAllExistingPhysicalGoods_AndFurnitureFoodReachStorage" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:44Z" end-time="2026-12-23 12:41:45Z" duration="0.119529" asserts="0">
+              </test-case>
+            <test-case id="5180" name="Complete_EnablesDailyPlanAndRepeatsTheWholeListOnAnotherDay" fullname="PCShopSell.Tests.PurchasePlanTests.Complete_EnablesDailyPlanAndRepeatsTheWholeListOnAnotherDay" methodname="Complete_EnablesDailyPlanAndRepeatsTheWholeListOnAnotherDay" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:45Z" end-time="2026-12-23 12:41:45Z" duration="0.166877" asserts="0">
+              </test-case>
+            <test-case id="5185" name="Complete_NextDayEligibilityAndOrderSurviveJsonSave" fullname="PCShopSell.Tests.PurchasePlanTests.Complete_NextDayEligibilityAndOrderSurviveJsonSave" methodname="Complete_NextDayEligibilityAndOrderSurviveJsonSave" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:45Z" end-time="2026-12-23 12:41:45Z" duration="0.080335" asserts="0">
+              </test-case>
+            <test-case id="5176" name="ElectronicsCountersResolveToOneQuoteAndMergeLegacyPurchaseLines" fullname="PCShopSell.Tests.PurchasePlanTests.ElectronicsCountersResolveToOneQuoteAndMergeLegacyPurchaseLines" methodname="ElectronicsCountersResolveToOneQuoteAndMergeLegacyPurchaseLines" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:45Z" end-time="2026-12-23 12:41:45Z" duration="0.038346" asserts="0">
+              </test-case>
+            <test-case id="5178" name="EmployeePurchaseWindowReopensAtTheLastBrowsedSource" fullname="PCShopSell.Tests.PurchasePlanTests.EmployeePurchaseWindowReopensAtTheLastBrowsedSource" methodname="EmployeePurchaseWindowReopensAtTheLastBrowsedSource" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:45Z" end-time="2026-12-23 12:41:46Z" duration="0.842033" asserts="0">
+              </test-case>
+            <test-case id="5175" name="ExplicitAllSourcesSurvivesSavingAndOverridesSingleSupplierInference" fullname="PCShopSell.Tests.PurchasePlanTests.ExplicitAllSourcesSurvivesSavingAndOverridesSingleSupplierInference" methodname="ExplicitAllSourcesSurvivesSavingAndOverridesSingleSupplierInference" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.062742" asserts="0">
+              </test-case>
+            <test-case id="5188" name="LegacyFrequency_ZeroMeansDailyAndCopyKeepsCadence" fullname="PCShopSell.Tests.PurchasePlanTests.LegacyFrequency_ZeroMeansDailyAndCopyKeepsCadence" methodname="LegacyFrequency_ZeroMeansDailyAndCopyKeepsCadence" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.000347" asserts="0">
+              </test-case>
+            <test-case id="5179" name="MixedSources_AutoCostIgnoresOldBudget_AndShipsAllItemsExactlyOnceAfterJson" fullname="PCShopSell.Tests.PurchasePlanTests.MixedSources_AutoCostIgnoresOldBudget_AndShipsAllItemsExactlyOnceAfterJson" methodname="MixedSources_AutoCostIgnoresOldBudget_AndShipsAllItemsExactlyOnceAfterJson" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.153827" asserts="0">
+              </test-case>
+            <test-case id="5187" name="MondayWednesdayFriday_FailedAttemptWaitsUntilNextScheduledDay" fullname="PCShopSell.Tests.PurchasePlanTests.MondayWednesdayFriday_FailedAttemptWaitsUntilNextScheduledDay" methodname="MondayWednesdayFriday_FailedAttemptWaitsUntilNextScheduledDay" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.091986" asserts="0">
+              </test-case>
+            <test-case id="5183" name="PartialCash_BuysInListOrderAndReturnsChangeOnceAfterSave" fullname="PCShopSell.Tests.PurchasePlanTests.PartialCash_BuysInListOrderAndReturnsChangeOnceAfterSave" methodname="PartialCash_BuysInListOrderAndReturnsChangeOnceAfterSave" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.140039" asserts="0">
+              </test-case>
+            <test-case id="5184" name="PartialCash_SkipsUnaffordableEarlyItemButStillBuysLaterCheapItem" fullname="PCShopSell.Tests.PurchasePlanTests.PartialCash_SkipsUnaffordableEarlyItemButStillBuysLaterCheapItem" methodname="PartialCash_SkipsUnaffordableEarlyItemButStillBuysLaterCheapItem" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.040668" asserts="0">
+              </test-case>
+            <test-case id="5177" name="PurchaseTransportControlsTravelTimeAndFreight" fullname="PCShopSell.Tests.PurchasePlanTests.PurchaseTransportControlsTravelTimeAndFreight" methodname="PurchaseTransportControlsTravelTimeAndFreight" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.036609" asserts="0">
+              </test-case>
+            <test-case id="5189" name="RecruitmentNotice_BringsFourCandidatesOnceAndPersistsAcrossReload" fullname="PCShopSell.Tests.PurchasePlanTests.RecruitmentNotice_BringsFourCandidatesOnceAndPersistsAcrossReload" methodname="RecruitmentNotice_BringsFourCandidatesOnceAndPersistsAcrossReload" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.027078" asserts="0">
+              </test-case>
+            <test-case id="5182" name="SwitchingBrowseSourceDoesNotLoseItemsOrModifyAnActiveTrip" fullname="PCShopSell.Tests.PurchasePlanTests.SwitchingBrowseSourceDoesNotLoseItemsOrModifyAnActiveTrip" methodname="SwitchingBrowseSourceDoesNotLoseItemsOrModifyAnActiveTrip" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.046525" asserts="0">
+              </test-case>
+            <test-case id="5186" name="ThreeDayFrequency_RepeatsAndSurvivesSaveWithoutDailyPurchases" fullname="PCShopSell.Tests.PurchasePlanTests.ThreeDayFrequency_RepeatsAndSurvivesSaveWithoutDailyPurchases" methodname="ThreeDayFrequency_RepeatsAndSurvivesSaveWithoutDailyPurchases" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:46Z" duration="0.187794" asserts="0">
+              </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="5377" name="RestaurantDrinkTests" fullname="PCShopSell.Tests.RestaurantDrinkTests" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:47Z" duration="0.236452" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="ParameterizedMethod" id="5383" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:47Z" duration="0.071793" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5381" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;soda&quot;)" methodname="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:46Z" end-time="2026-12-23 12:41:47Z" duration="0.045262" asserts="0">
+                </test-case>
+              <test-case id="5382" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;beer&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;beer&quot;)" methodname="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.024077" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5388" name="MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" fullname="PCShopSell.Tests.RestaurantDrinkTests.MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" methodname="MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.008125" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5380" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.007384" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5378" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;soda&quot;)" methodname="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.002682" asserts="0">
+                </test-case>
+              <test-case id="5379" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;beer&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;beer&quot;)" methodname="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.001872" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5389" name="RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" methodname="RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.121356" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5387" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.022051" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5384" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(False,&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(False,&quot;soda&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.006238" asserts="0">
+                </test-case>
+              <test-case id="5385" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;snack&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;snack&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.005879" asserts="0">
+                </test-case>
+              <test-case id="5386" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;visit_hamper&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;visit_hamper&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.005481" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="5509" name="ShopCoreGameplayTests" fullname="PCShopSell.Tests.ShopCoreGameplayTests" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="70" result="Failed" site="Child" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:49Z" duration="2.532538" total="70" passed="66" failed="4" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="5542" name="AbandonedUsedPurchaseReturnsToShelfAndNeverPays" fullname="PCShopSell.Tests.ShopCoreGameplayTests.AbandonedUsedPurchaseReturnsToShelfAndNeverPays" methodname="AbandonedUsedPurchaseReturnsToShelfAndNeverPays" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.023172" asserts="0">
+              </test-case>
+            <test-case id="5556" name="AppraiserAndSellerStandOnOppositeSidesOfTheMovedPurchaseDesk" fullname="PCShopSell.Tests.ShopCoreGameplayTests.AppraiserAndSellerStandOnOppositeSidesOfTheMovedPurchaseDesk" methodname="AppraiserAndSellerStandOnOppositeSidesOfTheMovedPurchaseDesk" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.544406" asserts="0">
+              </test-case>
+            <test-case id="5559" name="AppraiserHonorsBudgetAndOnlyWorksWhileActuallyOnDuty" fullname="PCShopSell.Tests.ShopCoreGameplayTests.AppraiserHonorsBudgetAndOnlyWorksWhileActuallyOnDuty" methodname="AppraiserHonorsBudgetAndOnlyWorksWhileActuallyOnDuty" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.007124" asserts="0">
+              </test-case>
+            <test-case id="5555" name="AppraiserRoleAndIntelligencePersistThroughTransferAndSave" fullname="PCShopSell.Tests.ShopCoreGameplayTests.AppraiserRoleAndIntelligencePersistThroughTransferAndSave" methodname="AppraiserRoleAndIntelligencePersistThroughTransferAndSave" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.015607" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5545" name="ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.069921" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5543" name="ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload(Good,10000,1)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload(Good,10000,1)" methodname="ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.040066" asserts="0">
+                </test-case>
+              <test-case id="5544" name="ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload(Replica,150,0)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload(Replica,150,0)" methodname="ArtifactReputationIsGrantedOnceAtPaidCheckoutAfterReload" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.026657" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5546" name="ArtifactSellersAreRareAndBothAuthenticityOutcomesRequireHighOffers" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ArtifactSellersAreRareAndBothAuthenticityOutcomesRequireHighOffers" methodname="ArtifactSellersAreRareAndBothAuthenticityOutcomesRequireHighOffers" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.019100" asserts="0">
+              </test-case>
+            <test-case id="5557" name="BusySpecialBusinessCannotBeChangedIntoRetailAndLoseOrdersOrUniqueGoods" fullname="PCShopSell.Tests.ShopCoreGameplayTests.BusySpecialBusinessCannotBeChangedIntoRetailAndLoseOrdersOrUniqueGoods" methodname="BusySpecialBusinessCannotBeChangedIntoRetailAndLoseOrdersOrUniqueGoods" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.004391" asserts="0">
+              </test-case>
+            <test-case id="5560" name="ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" methodname="ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.046675" asserts="0">
+              </test-case>
+            <test-case id="5525" name="ClearingTableRequiresInstalledCounterAndChargesOnlyOnce" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ClearingTableRequiresInstalledCounterAndChargesOnlyOnce" methodname="ClearingTableRequiresInstalledCounterAndChargesOnlyOnce" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.012409" asserts="0">
+              </test-case>
+            <test-case id="5524" name="CookingConsumesRealIngredientsOnceAndRequiresFreeStove" fullname="PCShopSell.Tests.ShopCoreGameplayTests.CookingConsumesRealIngredientsOnceAndRequiresFreeStove" methodname="CookingConsumesRealIngredientsOnceAndRequiresFreeStove" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.003111" asserts="0">
+              </test-case>
+            <test-case id="5522" name="DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" fullname="PCShopSell.Tests.ShopCoreGameplayTests.DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" methodname="DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:47Z" duration="0.008623" asserts="0">
+              </test-case>
+            <test-case id="5528" name="FishPreordersOfferOneOrTwoPerOpenDayEvenWhenDeclinedAndReloaded" fullname="PCShopSell.Tests.ShopCoreGameplayTests.FishPreordersOfferOneOrTwoPerOpenDayEvenWhenDeclinedAndReloaded" methodname="FishPreordersOfferOneOrTwoPerOpenDayEvenWhenDeclinedAndReloaded" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:47Z" end-time="2026-12-23 12:41:48Z" duration="0.051684" asserts="0">
+              </test-case>
+            <test-case id="5529" name="FishPreordersStopAtTwoAndFreeASlotAtTheDeadline" fullname="PCShopSell.Tests.ShopCoreGameplayTests.FishPreordersStopAtTwoAndFreeASlotAtTheDeadline" methodname="FishPreordersStopAtTwoAndFreeASlotAtTheDeadline" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.012105" asserts="0">
+              </test-case>
+            <test-case id="5526" name="FishPreorderUsesRealIngredientsAndAwardsStandingOnceWhenDelivered" fullname="PCShopSell.Tests.ShopCoreGameplayTests.FishPreorderUsesRealIngredientsAndAwardsStandingOnceWhenDelivered" methodname="FishPreorderUsesRealIngredientsAndAwardsStandingOnceWhenDelivered" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.031532" asserts="0">
+              </test-case>
+            <test-case id="5530" name="FoodBurnsIfIgnoredAndRemakingNeedsAnotherPortion" fullname="PCShopSell.Tests.ShopCoreGameplayTests.FoodBurnsIfIgnoredAndRemakingNeedsAnotherPortion" methodname="FoodBurnsIfIgnoredAndRemakingNeedsAnotherPortion" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.008382" asserts="0">
+              </test-case>
+            <test-case id="5586" name="FormerFarmOrderMergesWithWholesaleEntryWhenLoading" fullname="PCShopSell.Tests.ShopCoreGameplayTests.FormerFarmOrderMergesWithWholesaleEntryWhenLoading" methodname="FormerFarmOrderMergesWithWholesaleEntryWhenLoading" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.011486" asserts="0">
+              </test-case>
+            <test-case id="5510" name="HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" methodname="HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.016222" asserts="0">
+              </test-case>
+            <test-case id="5520" name="IndustryPricingUsesSameBasisForQuotePreviewAndConfirmation" fullname="PCShopSell.Tests.ShopCoreGameplayTests.IndustryPricingUsesSameBasisForQuotePreviewAndConfirmation" methodname="IndustryPricingUsesSameBasisForQuotePreviewAndConfirmation" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.002620" asserts="0">
+              </test-case>
+            <test-case id="5532" name="InFlightCookingSurvivesJsonWithoutRefreshingFireOrDuplicatingPayment" fullname="PCShopSell.Tests.ShopCoreGameplayTests.InFlightCookingSurvivesJsonWithoutRefreshingFireOrDuplicatingPayment" methodname="InFlightCookingSurvivesJsonWithoutRefreshingFireOrDuplicatingPayment" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.043691" asserts="0">
+              </test-case>
+            <test-case id="5579" name="KitchenColdStorageMovesActualPurchasedBatchesWithoutDuplication" fullname="PCShopSell.Tests.ShopCoreGameplayTests.KitchenColdStorageMovesActualPurchasedBatchesWithoutDuplication" methodname="KitchenColdStorageMovesActualPurchasedBatchesWithoutDuplication" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.008193" asserts="0">
+              </test-case>
+            <test-case id="5580" name="KitchenColdStorageWorksWhileClosedForRenovation" fullname="PCShopSell.Tests.ShopCoreGameplayTests.KitchenColdStorageWorksWhileClosedForRenovation" methodname="KitchenColdStorageWorksWhileClosedForRenovation" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.003984" asserts="0">
+              </test-case>
+            <test-case id="5583" name="LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" fullname="PCShopSell.Tests.ShopCoreGameplayTests.LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" methodname="LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.040208" asserts="0">
+              </test-case>
+            <test-case id="5527" name="LegacySaveDoublesPendingFishQuotesOnce" fullname="PCShopSell.Tests.ShopCoreGameplayTests.LegacySaveDoublesPendingFishQuotesOnce" methodname="LegacySaveDoublesPendingFishQuotesOnce" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.022879" asserts="0">
+              </test-case>
+            <test-case id="5553" name="ListedUsedItemCannotSellWithoutOrdinaryCustomerCheckout" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ListedUsedItemCannotSellWithoutOrdinaryCustomerCheckout" methodname="ListedUsedItemCannotSellWithoutOrdinaryCustomerCheckout" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.053397" asserts="0">
+              </test-case>
+            <test-case id="5587" name="MaximumSelectionIsStoredAsIntentRatherThanTodaysSnapshot" fullname="PCShopSell.Tests.ShopCoreGameplayTests.MaximumSelectionIsStoredAsIntentRatherThanTodaysSnapshot" methodname="MaximumSelectionIsStoredAsIntentRatherThanTodaysSnapshot" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.000540" asserts="0">
+              </test-case>
+            <test-case id="5519" name="ModelHeatMovesMoreStronglyThanOrdinaryClothingPrices" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ModelHeatMovesMoreStronglyThanOrdinaryClothingPrices" methodname="ModelHeatMovesMoreStronglyThanOrdinaryClothingPrices" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.000974" asserts="0">
+              </test-case>
+            <test-case id="5574" name="ModelPricesFollowMarketWhileConfirmedPartPricesRemainFixedAcrossReload" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ModelPricesFollowMarketWhileConfirmedPartPricesRemainFixedAcrossReload" methodname="ModelPricesFollowMarketWhileConfirmedPartPricesRemainFixedAcrossReload" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.035533" asserts="0">
+              </test-case>
+            <test-case id="5584" name="OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" methodname="OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.036401" asserts="0">
+              </test-case>
+            <test-case id="5513" name="OnlyPlannedNewTypesAreOffered_AndLegacyTypesStillLoad" fullname="PCShopSell.Tests.ShopCoreGameplayTests.OnlyPlannedNewTypesAreOffered_AndLegacyTypesStillLoad" methodname="OnlyPlannedNewTypesAreOffered_AndLegacyTypesStillLoad" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.000322" asserts="0">
+              </test-case>
+            <test-case id="5585" name="PausingAllRecipesStopsNewOrdersAndOpenStatusDoesNotEnableRetailSimulation" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PausingAllRecipesStopsNewOrdersAndOpenStatusDoesNotEnableRetailSimulation" methodname="PausingAllRecipesStopsNewOrdersAndOpenStatusDoesNotEnableRetailSimulation" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.010606" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5549" name="PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.044293" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5547" name="PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat(95,0)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat(95,0)" methodname="PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.022780" asserts="0">
+                </test-case>
+              <test-case id="5548" name="PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat(96,0.2d)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat(96,0.2d)" methodname="PetWeeklyPaymentAwardsReputationOnlyAboveNinetyFiveAndCannotRepeat" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.019025" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5561" name="PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" methodname="PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.008802" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5573" name="QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended" fullname="PCShopSell.Tests.ShopCoreGameplayTests.QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.021499" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5571" name="QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended(True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended(True)" methodname="QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.010854" asserts="0">
+                </test-case>
+              <test-case id="5572" name="QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended(False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended(False)" methodname="QueuedRetailCustomerCanPayAfterClosingOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.008680" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="5570" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.026836" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5568" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(True)" methodname="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.018298" asserts="0">
+                </test-case>
+              <test-case id="5569" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(False)" methodname="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.006004" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5565" name="RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" methodname="RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.137869" asserts="0">
+              </test-case>
+            <test-case id="5511" name="RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" methodname="RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.014148" asserts="0">
+              </test-case>
+            <test-case id="5512" name="RestaurantOwnerDoesNotEatRestaurantStockRemotely" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantOwnerDoesNotEatRestaurantStockRemotely" methodname="RestaurantOwnerDoesNotEatRestaurantStockRemotely" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.006732" asserts="0">
+              </test-case>
+            <test-case id="5521" name="RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" methodname="RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.003395" asserts="0">
+              </test-case>
+            <test-case id="5582" name="RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" methodname="RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.006574" asserts="0">
+              </test-case>
+            <test-case id="5581" name="RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" methodname="RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.003698" asserts="0">
+              </test-case>
+            <test-case id="5563" name="RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" methodname="RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.020849" asserts="0">
+              </test-case>
+            <test-case id="5558" name="SavedMaximumPlanResolvesRemainingStockAtDispatchAndSharesItWithOtherBuyers" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SavedMaximumPlanResolvesRemainingStockAtDispatchAndSharesItWithOtherBuyers" methodname="SavedMaximumPlanResolvesRemainingStockAtDispatchAndSharesItWithOtherBuyers" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.013483" asserts="0">
+              </test-case>
+            <test-case id="5562" name="ServingPicksUpFromStoveThenDeliversToTable" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ServingPicksUpFromStoveThenDeliversToTable" methodname="ServingPicksUpFromStoveThenDeliversToTable" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.011054" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5578" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.237321" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="5575" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,False)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.069473" asserts="0">
+                <failure>
+                  <message>  Expected: greater than 1
+  But was:  1
+</message>
+                  <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels (System.String kind, System.Boolean renovating) [0x00132] in Assets\Tests\EditMode\ShopCoreGameplayTests.cs:1123
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5576" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,True)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.069953" asserts="0">
+                <failure>
+                  <message>  Expected: greater than 1
+  But was:  1
+</message>
+                  <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels (System.String kind, System.Boolean renovating) [0x00132] in Assets\Tests\EditMode\ShopCoreGameplayTests.cs:1123
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5577" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;secondhand&quot;,False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;secondhand&quot;,False)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.094467" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5564" name="StaffPhysicallyWalkAndOneOrderCannotBeClaimedTwice" fullname="PCShopSell.Tests.ShopCoreGameplayTests.StaffPhysicallyWalkAndOneOrderCannotBeClaimedTwice" methodname="StaffPhysicallyWalkAndOneOrderCannotBeClaimedTwice" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:48Z" duration="0.009494" asserts="0">
+              </test-case>
+            <test-case id="5567" name="TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" fullname="PCShopSell.Tests.ShopCoreGameplayTests.TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" methodname="TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:48Z" end-time="2026-12-23 12:41:49Z" duration="0.049994" asserts="0">
+              <failure>
+                <message>  Expected: greater than 0.98999999999999999d
+  But was:  0.882717371f
+</message>
+                <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking () [0x00490] in Assets\Tests\EditMode\ShopCoreGameplayTests.cs:1009
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="5554" name="UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" methodname="UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.034944" asserts="0">
+              <failure>
+                <message>  二手货架显示旧物模型
+  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout () [0x0004d] in Assets\Tests\EditMode\ShopCoreGameplayTests.cs:677
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="5551" name="UsedCounterMovesConfirmedItemsToIllustratedShelfAndShowsSoldReceipt" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedCounterMovesConfirmedItemsToIllustratedShelfAndShowsSoldReceipt" methodname="UsedCounterMovesConfirmedItemsToIllustratedShelfAndShowsSoldReceipt" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.341868" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5537" name="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.078005" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5533" name="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Good)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Good)" methodname="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.017096" asserts="0">
+                </test-case>
+              <test-case id="5534" name="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Flawed)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Flawed)" methodname="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.031387" asserts="0">
+                </test-case>
+              <test-case id="5535" name="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Replica)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Replica)" methodname="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.012259" asserts="0">
+                </test-case>
+              <test-case id="5536" name="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Broken)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls(Broken)" methodname="UsedGoodsCanOnlyBeInspectedAfterPurchase_ConditionNeverRerolls" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.011956" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5552" name="UsedSellersQueueUpToFiveAndWaitEightHoursThroughSaveAndClosing" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedSellersQueueUpToFiveAndWaitEightHoursThroughSaveAndClosing" methodname="UsedSellersQueueUpToFiveAndWaitEightHoursThroughSaveAndClosing" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.144973" asserts="0">
+              </test-case>
+            <test-case id="5538" name="UsedSellingRequiresShelfWeightCapacityAndRetainsLossRisk" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedSellingRequiresShelfWeightCapacityAndRetainsLossRisk" methodname="UsedSellingRequiresShelfWeightCapacityAndRetainsLossRisk" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.003788" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5541" name="UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.033723" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5539" name="UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce(False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce(False)" methodname="UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.010671" asserts="0">
+                </test-case>
+              <test-case id="5540" name="UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce(True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce(True)" methodname="UsedShelfReservesUniqueItemAndOnlyCheckoutPaysOnce" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.019988" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5550" name="UsedShopNeedsRegularShelfAndCounterAndCanRejectSellerWithoutCharge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedShopNeedsRegularShelfAndCounterAndCanRejectSellerWithoutCharge" methodname="UsedShopNeedsRegularShelfAndCounterAndCanRejectSellerWithoutCharge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.002507" asserts="0">
+              </test-case>
+            <test-case id="5566" name="WaiterModelFollowsWorkRouteAndCarriesMealBeforeCustomerEats" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WaiterModelFollowsWorkRouteAndCarriesMealBeforeCustomerEats" methodname="WaiterModelFollowsWorkRouteAndCarriesMealBeforeCustomerEats" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.026502" asserts="0">
+              </test-case>
+            <test-case id="5531" name="WaitingCustomerLeavesWithoutIncomeAfterFourHours" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WaitingCustomerLeavesWithoutIncomeAfterFourHours" methodname="WaitingCustomerLeavesWithoutIncomeAfterFourHours" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.011918" asserts="0">
+              </test-case>
+            <test-case id="5523" name="WaitingDinerCanSwitchDishAndACompletelyEmptyKitchenFreesTheTable" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WaitingDinerCanSwitchDishAndACompletelyEmptyKitchenFreesTheTable" methodname="WaitingDinerCanSwitchDishAndACompletelyEmptyKitchenFreesTheTable" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.010191" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5518" name="WholesaleCapsAreFiniteAndShared" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WholesaleCapsAreFiniteAndShared" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.041244" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5514" name="WholesaleCapsAreFiniteAndShared(&quot;model:harbor:deck&quot;,20)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WholesaleCapsAreFiniteAndShared(&quot;model:harbor:deck&quot;,20)" methodname="WholesaleCapsAreFiniteAndShared" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.009574" asserts="0">
+                </test-case>
+              <test-case id="5515" name="WholesaleCapsAreFiniteAndShared(&quot;produce:veg&quot;,80)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WholesaleCapsAreFiniteAndShared(&quot;produce:veg&quot;,80)" methodname="WholesaleCapsAreFiniteAndShared" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.009286" asserts="0">
+                </test-case>
+              <test-case id="5516" name="WholesaleCapsAreFiniteAndShared(&quot;fast:rice&quot;,80)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WholesaleCapsAreFiniteAndShared(&quot;fast:rice&quot;,80)" methodname="WholesaleCapsAreFiniteAndShared" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.008479" asserts="0">
+                </test-case>
+              <test-case id="5517" name="WholesaleCapsAreFiniteAndShared(&quot;flower_rose&quot;,40)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.WholesaleCapsAreFiniteAndShared(&quot;flower_rose&quot;,40)" methodname="WholesaleCapsAreFiniteAndShared" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:49Z" duration="0.009599" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="5741" name="SocialEventBatchTests" fullname="PCShopSell.Tests.SocialEventBatchTests" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:56Z" duration="6.897477" total="37" passed="29" failed="8" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="5786" name="ActualFormalVictoryCreatesTheCelebrationInvitationAndPersistsItsParticipants" fullname="PCShopSell.Tests.SocialEventBatchTests.ActualFormalVictoryCreatesTheCelebrationInvitationAndPersistsItsParticipants" methodname="ActualFormalVictoryCreatesTheCelebrationInvitationAndPersistsItsParticipants" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:49Z" end-time="2026-12-23 12:41:50Z" duration="0.246433" asserts="0">
+              </test-case>
+            <test-case id="5778" name="AudioHostServicesOnlyHisOwnOnSiteReservation" fullname="PCShopSell.Tests.SocialEventBatchTests.AudioHostServicesOnlyHisOwnOnSiteReservation" methodname="AudioHostServicesOnlyHisOwnOnSiteReservation" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.116238" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5777" name="AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion" fullname="PCShopSell.Tests.SocialEventBatchTests.AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.447212" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5775" name="AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion(49,False)" fullname="PCShopSell.Tests.SocialEventBatchTests.AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion(49,False)" methodname="AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.234095" asserts="0">
+                </test-case>
+              <test-case id="5776" name="AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion(100,True)" fullname="PCShopSell.Tests.SocialEventBatchTests.AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion(100,True)" methodname="AudioInspectionRemainsSelectableBelowThresholdAndPaysOnlyOnceAtCompletion" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.209869" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5782" name="BatchAcceptancePrepares41Through50WithoutChangingTheirNumbers" fullname="PCShopSell.Tests.SocialEventBatchTests.BatchAcceptancePrepares41Through50WithoutChangingTheirNumbers" methodname="BatchAcceptancePrepares41Through50WithoutChangingTheirNumbers" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.072415" asserts="0">
+              </test-case>
+            <test-case id="5770" name="CelebrationUsesRealWinGuestsAndCosts3000ForTheWholeTable" fullname="PCShopSell.Tests.SocialEventBatchTests.CelebrationUsesRealWinGuestsAndCosts3000ForTheWholeTable" methodname="CelebrationUsesRealWinGuestsAndCosts3000ForTheWholeTable" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.197617" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5746" name="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" fullname="PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="4" result="Failed" site="Child" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:51Z" duration="0.474291" total="4" passed="0" failed="4" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="5742" name="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_ktv_singer&quot;,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_ktv_singer&quot;,0)" methodname="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:50Z" duration="0.126696" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce (System.String eventId, System.Int32 fare) [0x00213] in Assets\Tests\EditMode\SocialEventBatchTests.cs:96
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5743" name="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_dinner_linhe&quot;,1000)" fullname="PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_dinner_linhe&quot;,1000)" methodname="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" label="Error" start-time="2026-12-23 12:41:50Z" end-time="2026-12-23 12:41:51Z" duration="0.086734" asserts="0">
+                <failure>
+                  <message>System.InvalidOperationException : Sequence contains no matching element</message>
+                  <stack-trace>  at System.Linq.Enumerable.Single[TSource] (System.Collections.Generic.IEnumerable`1[T] source, System.Func`2[T,TResult] predicate) [0x00070] in &lt;de4a1a1490a74771a34fee0d1d586658&gt;:0
+  at PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce (System.String eventId, System.Int32 fare) [0x000f5] in Assets\Tests\EditMode\SocialEventBatchTests.cs:84
+  at (wrapper managed-to-native) System.Reflection.RuntimeMethodInfo.InternalInvoke(System.Reflection.RuntimeMethodInfo,object,object[],System.Exception&amp;)
+  at System.Reflection.RuntimeMethodInfo.Invoke (System.Object obj, System.Reflection.BindingFlags invokeAttr, System.Reflection.Binder binder, System.Object[] parameters, System.Globalization.CultureInfo culture) [0x0006a] in &lt;eef08f56e2e042f1b3027eca477293d9&gt;:0 </stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5744" name="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_oldmarket_guwen&quot;,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_oldmarket_guwen&quot;,0)" methodname="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.132860" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce (System.String eventId, System.Int32 fare) [0x00213] in Assets\Tests\EditMode\SocialEventBatchTests.cs:96
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5745" name="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_expo_curator&quot;,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce(&quot;act_expo_curator&quot;,0)" methodname="ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.122031" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.ConfirmedAppointmentStartsFromPausedReceptionAndChargesOnlyOnce (System.String eventId, System.Int32 fare) [0x00213] in Assets\Tests\EditMode\SocialEventBatchTests.cs:96
+</stack-trace>
+                </failure>
+                </test-case>
+            </test-suite>
+            <test-case id="5747" name="EveryOrdinaryActivityGetsTwiceTheConsumptionChoicesWithHigherTiers" fullname="PCShopSell.Tests.SocialEventBatchTests.EveryOrdinaryActivityGetsTwiceTheConsumptionChoicesWithHigherTiers" methodname="EveryOrdinaryActivityGetsTwiceTheConsumptionChoicesWithHigherTiers" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.001638" asserts="0">
+              <failure>
+                <message>  hotpot
+  Expected: 2
+  But was:  1
+</message>
+                <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.EveryOrdinaryActivityGetsTwiceTheConsumptionChoicesWithHigherTiers () [0x00062] in Assets\Tests\EditMode\SocialEventBatchTests.cs:121
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5774" name="FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt" fullname="PCShopSell.Tests.SocialEventBatchTests.FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.540310" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="5772" name="FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt(False)" fullname="PCShopSell.Tests.SocialEventBatchTests.FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt(False)" methodname="FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.269449" asserts="0">
+                </test-case>
+              <test-case id="5773" name="FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt(True)" fullname="PCShopSell.Tests.SocialEventBatchTests.FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt(True)" methodname="FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:51Z" duration="0.265554" asserts="0">
+                <failure>
+                  <message>  参与者未能准时到达，请改约；不扣关系
+  Expected: NoShow
+  But was:  Blocked
+</message>
+                  <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.MissAppointment (PCShopSell.Core.Session.GameSession session, PCShopSell.Core.Session.CityActivity activity) [0x00020] in Assets\Tests\EditMode\SocialEventBatchTests.cs:58
+at PCShopSell.Tests.SocialEventBatchTests.FamilyGiftIsARealItemAndMissingTheAppointmentDoesNotConsumeIt (System.Boolean miss) [0x000ab] in Assets\Tests\EditMode\SocialEventBatchTests.cs:389
+</stack-trace>
+                </failure>
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="5769" name="InvitationsSettleAtTheirRealVenue" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:53Z" duration="2.008402" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5761" name="InvitationsSettleAtTheirRealVenue(&quot;race_ning_study&quot;,&quot;life_ning&quot;,43,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;race_ning_study&quot;,&quot;life_ning&quot;,43,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:51Z" end-time="2026-12-23 12:41:52Z" duration="0.206607" asserts="0">
+                </test-case>
+              <test-case id="5762" name="InvitationsSettleAtTheirRealVenue(&quot;act_dinner_cook&quot;,&quot;res_cook&quot;,44,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_dinner_cook&quot;,&quot;res_cook&quot;,44,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:52Z" end-time="2026-12-23 12:41:52Z" duration="0.202884" asserts="0">
+                </test-case>
+              <test-case id="5763" name="InvitationsSettleAtTheirRealVenue(&quot;act_dinner_chef&quot;,&quot;life_chef&quot;,45,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_dinner_chef&quot;,&quot;life_chef&quot;,45,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:52Z" end-time="2026-12-23 12:41:52Z" duration="0.203906" asserts="0">
+                </test-case>
+              <test-case id="5764" name="InvitationsSettleAtTheirRealVenue(&quot;act_dinner_linhe&quot;,&quot;resident_linhe&quot;,46,1000)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_dinner_linhe&quot;,&quot;resident_linhe&quot;,46,1000)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:52Z" end-time="2026-12-23 12:41:52Z" duration="0.280060" asserts="0">
+                </test-case>
+              <test-case id="5765" name="InvitationsSettleAtTheirRealVenue(&quot;act_dinner_farm&quot;,&quot;keeper_farm&quot;,47,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_dinner_farm&quot;,&quot;keeper_farm&quot;,47,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:52Z" end-time="2026-12-23 12:41:53Z" duration="0.313295" asserts="0">
+                </test-case>
+              <test-case id="5766" name="InvitationsSettleAtTheirRealVenue(&quot;act_ktv_singer&quot;,&quot;life_singer&quot;,48,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_ktv_singer&quot;,&quot;life_singer&quot;,48,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:53Z" end-time="2026-12-23 12:41:53Z" duration="0.222097" asserts="0">
+                </test-case>
+              <test-case id="5767" name="InvitationsSettleAtTheirRealVenue(&quot;act_ktv_fuzhi&quot;,&quot;resident_fuzhi&quot;,49,-1500)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_ktv_fuzhi&quot;,&quot;resident_fuzhi&quot;,49,-1500)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:53Z" end-time="2026-12-23 12:41:53Z" duration="0.231055" asserts="0">
+                </test-case>
+              <test-case id="5768" name="InvitationsSettleAtTheirRealVenue(&quot;act_ktv_luoya&quot;,&quot;resident_luoya&quot;,50,0)" fullname="PCShopSell.Tests.SocialEventBatchTests.InvitationsSettleAtTheirRealVenue(&quot;act_ktv_luoya&quot;,&quot;resident_luoya&quot;,50,0)" methodname="InvitationsSettleAtTheirRealVenue" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:53Z" end-time="2026-12-23 12:41:53Z" duration="0.334622" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5752" name="KaraokeVenuesAreOpenAllDayAndAcceptAnAppointmentAcrossMidnight" fullname="PCShopSell.Tests.SocialEventBatchTests.KaraokeVenuesAreOpenAllDayAndAcceptAnAppointmentAcrossMidnight" methodname="KaraokeVenuesAreOpenAllDayAndAcceptAnAppointmentAcrossMidnight" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:53Z" end-time="2026-12-23 12:41:53Z" duration="0.042386" asserts="0">
+              <failure>
+                <message>  街坊歌房 at 0
+  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.KaraokeVenuesAreOpenAllDayAndAcceptAnAppointmentAcrossMidnight () [0x000b3] in Assets\Tests\EditMode\SocialEventBatchTests.cs:189
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="5783" name="LeavingAudioWorkEarlyDoesNotPayAndChefStoryWaitsForCompletion" fullname="PCShopSell.Tests.SocialEventBatchTests.LeavingAudioWorkEarlyDoesNotPayAndChefStoryWaitsForCompletion" methodname="LeavingAudioWorkEarlyDoesNotPayAndChefStoryWaitsForCompletion" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:53Z" end-time="2026-12-23 12:41:54Z" duration="0.245097" asserts="0">
+              </test-case>
+            <test-case id="5760" name="LegacyInProgressInvitationAlreadyAboveTheLimitGrantsNoMoreRelation" fullname="PCShopSell.Tests.SocialEventBatchTests.LegacyInProgressInvitationAlreadyAboveTheLimitGrantsNoMoreRelation" methodname="LegacyInProgressInvitationAlreadyAboveTheLimitGrantsNoMoreRelation" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:54Z" duration="0.235006" asserts="0">
+              </test-case>
+            <test-case id="5771" name="LinheTreatCosts2000AndDecliningNeverChangesRelations" fullname="PCShopSell.Tests.SocialEventBatchTests.LinheTreatCosts2000AndDecliningNeverChangesRelations" methodname="LinheTreatCosts2000AndDecliningNeverChangesRelations" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:54Z" duration="0.150685" asserts="0">
+              </test-case>
+            <test-case id="5784" name="MissingPromisedGiftBlocksTheMealWithoutChargingAgain" fullname="PCShopSell.Tests.SocialEventBatchTests.MissingPromisedGiftBlocksTheMealWithoutChargingAgain" methodname="MissingPromisedGiftBlocksTheMealWithoutChargingAgain" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:54Z" duration="0.102897" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5759" name="PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:55Z" duration="0.525105" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5757" name="PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload(&quot;ktv_premium1&quot;,8)" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload(&quot;ktv_premium1&quot;,8)" methodname="PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:54Z" duration="0.218698" asserts="0">
+                </test-case>
+              <test-case id="5758" name="PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload(&quot;ktv_premium2&quot;,10)" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload(&quot;ktv_premium2&quot;,10)" methodname="PremiumKtvScalesTotalByServiceAndKeepsPriorInteractionsAfterReload" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:54Z" end-time="2026-12-23 12:41:55Z" duration="0.302647" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5748" name="PremiumKtvUsesItsRealPriceDurationAndSavedServiceWithoutChangingActivityKind" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumKtvUsesItsRealPriceDurationAndSavedServiceWithoutChangingActivityKind" methodname="PremiumKtvUsesItsRealPriceDurationAndSavedServiceWithoutChangingActivityKind" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:55Z" end-time="2026-12-23 12:41:55Z" duration="0.146903" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5751" name="PremiumRoomIsChargedOnceAndCanBeSplitOrTreated" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumRoomIsChargedOnceAndCanBeSplitOrTreated" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:55Z" end-time="2026-12-23 12:41:55Z" duration="0.392249" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5749" name="PremiumRoomIsChargedOnceAndCanBeSplitOrTreated(False,900)" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumRoomIsChargedOnceAndCanBeSplitOrTreated(False,900)" methodname="PremiumRoomIsChargedOnceAndCanBeSplitOrTreated" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:55Z" end-time="2026-12-23 12:41:55Z" duration="0.205896" asserts="0">
+                </test-case>
+              <test-case id="5750" name="PremiumRoomIsChargedOnceAndCanBeSplitOrTreated(True,1800)" fullname="PCShopSell.Tests.SocialEventBatchTests.PremiumRoomIsChargedOnceAndCanBeSplitOrTreated(True,1800)" methodname="PremiumRoomIsChargedOnceAndCanBeSplitOrTreated" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:55Z" end-time="2026-12-23 12:41:55Z" duration="0.183200" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5785" name="RetriedCelebrationCannotReuseTheSameWinAfterCompletion" fullname="PCShopSell.Tests.SocialEventBatchTests.RetriedCelebrationCannotReuseTheSameWinAfterCompletion" methodname="RetriedCelebrationCannotReuseTheSameWinAfterCompletion" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:55Z" end-time="2026-12-23 12:41:56Z" duration="0.343424" asserts="0">
+              </test-case>
+            <test-case id="5756" name="SingerInvitationRegistersContactOnArrivalAndAwardsSevenAfterSinging" fullname="PCShopSell.Tests.SocialEventBatchTests.SingerInvitationRegistersContactOnArrivalAndAwardsSevenAfterSinging" methodname="SingerInvitationRegistersContactOnArrivalAndAwardsSevenAfterSinging" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.212704" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="5755" name="WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift" fullname="PCShopSell.Tests.SocialEventBatchTests.WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.153519" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="5753" name="WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift(True)" fullname="PCShopSell.Tests.SocialEventBatchTests.WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift(True)" methodname="WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.100814" asserts="0">
+                </test-case>
+              <test-case id="5754" name="WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift(False)" fullname="PCShopSell.Tests.SocialEventBatchTests.WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift(False)" methodname="WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.049387" asserts="0">
+                <failure>
+                  <message>  Expected: True
+  But was:  False
+</message>
+                  <stack-trace>at PCShopSell.Tests.SocialEventBatchTests.WenYinCanBookAndFinishKaraokeInTheMorningBeforeHerShift (System.Boolean singerNearby) [0x00240] in Assets\Tests\EditMode\SocialEventBatchTests.cs:234
+</stack-trace>
+                </failure>
+                </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="5781" name="WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate" fullname="PCShopSell.Tests.SocialEventBatchTests.WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.191256" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="5779" name="WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate(False)" fullname="PCShopSell.Tests.SocialEventBatchTests.WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate(False)" methodname="WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.093698" asserts="0">
+                </test-case>
+              <test-case id="5780" name="WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate(True)" fullname="PCShopSell.Tests.SocialEventBatchTests.WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate(True)" methodname="WetPracticeUsesRealReducedGripCosts1000AndKeepsOrdinaryRecordsSeparate" classname="PCShopSell.Tests.SocialEventBatchTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.094448" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="6072" name="WarehouseCapacityTests" fullname="PCShopSell.Tests.WarehouseCapacityTests" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" testcasecount="13" result="Failed" site="Child" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.264507" total="13" passed="11" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-case id="6086" name="AllAdditionalEmployeesReceivePayrollOnlyOnceAcrossReload" fullname="PCShopSell.Tests.WarehouseCapacityTests.AllAdditionalEmployeesReceivePayrollOnlyOnceAcrossReload" methodname="AllAdditionalEmployeesReceivePayrollOnlyOnceAcrossReload" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.016695" asserts="0">
+              </test-case>
+            <test-case id="6082" name="ExtraCashierCanOperateWhilePrimaryIsOffShift" fullname="PCShopSell.Tests.WarehouseCapacityTests.ExtraCashierCanOperateWhilePrimaryIsOffShift" methodname="ExtraCashierCanOperateWhilePrimaryIsOffShift" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.002416" asserts="0">
+              </test-case>
+            <test-case id="6083" name="LeaveStatusUsesCashiersActualPresenceAndOpeningHours" fullname="PCShopSell.Tests.WarehouseCapacityTests.LeaveStatusUsesCashiersActualPresenceAndOpeningHours" methodname="LeaveStatusUsesCashiersActualPresenceAndOpeningHours" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.002746" asserts="0">
+              </test-case>
+            <test-case id="6079" name="LegacyExcessEmployeesAndShelvesRemainButCannotGrow" fullname="PCShopSell.Tests.WarehouseCapacityTests.LegacyExcessEmployeesAndShelvesRemainButCannotGrow" methodname="LegacyExcessEmployeesAndShelvesRemainButCannotGrow" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.012927" asserts="0">
+              </test-case>
+            <test-case id="6081" name="LegacyTemporaryStorageMergesWithoutLosingFoodBatchesOrReplaying" fullname="PCShopSell.Tests.WarehouseCapacityTests.LegacyTemporaryStorageMergesWithoutLosingFoodBatchesOrReplaying" methodname="LegacyTemporaryStorageMergesWithoutLosingFoodBatchesOrReplaying" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.017667" asserts="0">
+              </test-case>
+            <test-case id="6085" name="MultipleAssemblersWorkOnDifferentOrdersWithoutDoubleCountingProgress" fullname="PCShopSell.Tests.WarehouseCapacityTests.MultipleAssemblersWorkOnDifferentOrdersWithoutDoubleCountingProgress" methodname="MultipleAssemblersWorkOnDifferentOrdersWithoutDoubleCountingProgress" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.036674" asserts="0">
+              <failure>
+                <message>  Expected: ¥1,006,000
+  But was:  ¥1,007,000
+</message>
+                <stack-trace>at PCShopSell.Tests.WarehouseCapacityTests.MultipleAssemblersWorkOnDifferentOrdersWithoutDoubleCountingProgress () [0x0023c] in Assets\Tests\EditMode\WarehouseCapacityTests.cs:233
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="6077" name="PendingTransfersReserveCapacityWithoutReservingAnEntireRole" fullname="PCShopSell.Tests.WarehouseCapacityTests.PendingTransfersReserveCapacityWithoutReservingAnEntireRole" methodname="PendingTransfersReserveCapacityWithoutReservingAnEntireRole" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.020404" asserts="0">
+              </test-case>
+            <test-suite type="ParameterizedMethod" id="6076" name="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse" fullname="PCShopSell.Tests.WarehouseCapacityTests.SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.039944" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="6073" name="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Small,6,4)" fullname="PCShopSell.Tests.WarehouseCapacityTests.SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Small,6,4)" methodname="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.012824" asserts="0">
+                </test-case>
+              <test-case id="6074" name="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Medium,12,6)" fullname="PCShopSell.Tests.WarehouseCapacityTests.SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Medium,12,6)" methodname="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.009923" asserts="0">
+                </test-case>
+              <test-case id="6075" name="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Large,20,10)" fullname="PCShopSell.Tests.WarehouseCapacityTests.SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse(Large,20,10)" methodname="SizeControlsShelvesAndRealEmployeeCountInsteadOfWarehouse" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.010728" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="6078" name="StandbyEmployeesAlsoUseTheHiringShopCapacity" fullname="PCShopSell.Tests.WarehouseCapacityTests.StandbyEmployeesAlsoUseTheHiringShopCapacity" methodname="StandbyEmployeesAlsoUseTheHiringShopCapacity" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.009940" asserts="0">
+              </test-case>
+            <test-case id="6080" name="WarehouseNeedsOneBoxAndKeepsShelfCapacityAndCarryingLimits" fullname="PCShopSell.Tests.WarehouseCapacityTests.WarehouseNeedsOneBoxAndKeepsShelfCapacityAndCarryingLimits" methodname="WarehouseNeedsOneBoxAndKeepsShelfCapacityAndCarryingLimits" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Passed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.003125" asserts="0">
+              </test-case>
+            <test-case id="6084" name="WarehouseUiUsesOneTilePerStackAndOpensWithBackpack" fullname="PCShopSell.Tests.WarehouseCapacityTests.WarehouseUiUsesOneTilePerStackAndOpensWithBackpack" methodname="WarehouseUiUsesOneTilePerStackAndOpensWithBackpack" classname="PCShopSell.Tests.WarehouseCapacityTests" runstate="Runnable" result="Failed" start-time="2026-12-23 12:41:56Z" end-time="2026-12-23 12:41:56Z" duration="0.069209" asserts="0">
+              <failure>
+                <message>  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.WarehouseCapacityTests.WarehouseUiUsesOneTilePerStackAndOpensWithBackpack () [0x0015e] in Assets\Tests\EditMode\WarehouseCapacityTests.cs:205
+</stack-trace>
+              </failure>
+              </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

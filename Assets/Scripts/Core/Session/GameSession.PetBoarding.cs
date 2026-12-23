@@ -110,6 +110,13 @@ namespace PCShopSell.Core.Session
                             Id = now, RequestedAt = now, OwnerId = owner.PersonId, Name = name, Dog = dog,
                             Weeks = 1 + seed % 3, Coat = seed % 4,
                         };
+                        if (FriendOf(owner.PersonId) is { PetName: not null } keeper && !string.IsNullOrEmpty(keeper.PetName)
+                            && !state.Stays.Any(p => p.Name == keeper.PetName))
+                        {
+                            state.Offer.Dog = keeper.PetDog;
+                            state.Offer.Name = keeper.PetName;
+                            state.Offer.Coat = keeper.PetCoat;
+                        }
                         state.NextOfferAt = now + 95;
                     }
                 }
@@ -127,7 +134,9 @@ namespace PCShopSell.Core.Session
                     && CityPerson(p.PersonId)?.Recruitable == false && !AuthoredCityWorkAt(p, now) && !reserved.Contains(p.PersonId))
                 .OrderBy(p => DistanceCity(new MapPoint(p.X, p.Y), StandOf(shop.Place)))
                 .ThenBy(p => p.PersonId, StringComparer.Ordinal).Take(8);
-            return nearby.OrderByDescending(p => Random.Next(0,100) + Math.Min(30,Relation(p.PersonId))).FirstOrDefault();
+            return nearby.OrderByDescending(p => Random.Next(0,100) + Math.Min(30,Relation(p.PersonId))
+                + (FriendOf(p.PersonId) is { PetReturnDay: > 0 } f && f.PetStore == shop.Place.Id
+                    && Clock.Today.TotalDays >= f.PetReturnDay ? 35 : 0)).FirstOrDefault();
         }
 
         private bool TickPetOwnerVisit(CityPersonState person, long now, bool onShift)
@@ -244,6 +253,20 @@ namespace PCShopSell.Core.Session
                 + " · 状态 " + stay.Condition + "/100"
                 + (reputation > 0 ? $" · 名望 +{reputation:0.#}" : " · 名望 +0（状态未高于 95%）")
                 + (satisfied ? " · 主人满意，交情 +2" : "");
+            if (finished && !string.IsNullOrEmpty(stay.OwnerId))
+            {
+                var owner = Friend(stay.OwnerId);
+                owner.PetName = stay.Name;
+                owner.PetDog = stay.Dog;
+                owner.PetCoat = stay.Coat;
+                owner.PetStore = shop.Place.Id;
+                owner.PetReturnDay = satisfied ? Clock.Today.TotalDays + 3 : 0;
+                if (satisfied && IsMet(stay.OwnerId))
+                {
+                    owner.LastVisit = $"{stay.Name}一出门又往回跑。下次还来{ShopTitle(shop)}找你们。";
+                    RememberSocial(stay.OwnerId,owner.LastVisit);
+                }
+            }
             Say(ShopTitle(shop) + " · " + state.LastPickup);
             PetCounterHandled?.Invoke(shop, false, playerHandled);
         }

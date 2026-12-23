@@ -39,7 +39,7 @@ namespace PCShopSell.Game.Runtime
         private Vector4 _season;
         private int _seasonIndex = -2;
         private float _lastMinute = -1;
-        private bool _lastInterior, _lastRain, _lastOldRoom;
+        private bool _lastInterior, _lastRain, _lastOldRoom, _lastPitch;
         private int _lastInteriorDistrict = -1;
         private static readonly Color[] InteriorBackdrops =
         {
@@ -51,11 +51,17 @@ namespace PCShopSell.Game.Runtime
         internal static Color InteriorBackdrop(int district = 0) =>
             InteriorBackdrops[Mathf.Clamp(district, 0, InteriorBackdrops.Length - 1)];
 
-        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
+        // 着色器全局纹理并不保证资源常驻。场景清理后若绑定丢失，进城时恢复。
+        private static void BindSeasonTextures()
         {
             Shader.SetGlobalTexture("_CitySeasonCrowns", Resources.Load<Texture2D>("OldTown/Surfaces/seasonCrowns"));
             Shader.SetGlobalTexture("_CityWinterBoughs", Resources.Load<Texture2D>("OldTown/Surfaces/winterBoughs"));
             Shader.SetGlobalTexture("_CityPlanting", Resources.Load<Texture2D>("OldTown/Surfaces/seasonPlanting"));
+        }
+
+        public DayNightLighting(Camera cam, Light sun, Volume volume, List<Light> lamps)
+        {
+            BindSeasonTextures();
             _cam = cam;
             _cameraData = cam.GetUniversalAdditionalCameraData();
             _usesPostProcessing = _cameraData.renderPostProcessing;
@@ -199,7 +205,7 @@ namespace PCShopSell.Game.Runtime
         }
 
         /// <param name="interior">在店里时用暖色室内光。</param>
-        public void Apply(float minuteOfDay, bool interior, bool raining = false, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0, long absoluteMinute = 0)
+        public void Apply(float minuteOfDay, bool interior, bool raining = false, float roomYaw = 0, bool oldRoom = false, int interiorDistrict = 0, long absoluteMinute = 0, bool onPitch = false)
         {
             int seasonIndex = interior ? -1 : CityWeather.SeasonIndex(absoluteMinute);
             bool seasonChanged = _seasonIndex != seasonIndex;
@@ -210,7 +216,13 @@ namespace PCShopSell.Game.Runtime
                 if (!interior) _season[seasonIndex] = 1f;
                 Shader.SetGlobalVector(SeasonId, _season);
             }
-            if (!interior && (seasonChanged || _forestAtlas!=null && !_forestAtlas.IsCreated()))
+            if (!interior && (Shader.GetGlobalTexture("_CitySeasonCrowns") == null ||
+                Shader.GetGlobalTexture("_CityWinterBoughs") == null || Shader.GetGlobalTexture("_CityPlanting") == null))
+            {
+                BindSeasonTextures();
+                _forestSeason = Vector4.zero;
+            }
+            if (!interior && (seasonChanged || _forestSeason != _season || _forestAtlas!=null && !_forestAtlas.IsCreated()))
                 UpdateForestAtlas();
             float night = NightFactor(minuteOfDay);
             _lampNight = night;
@@ -224,11 +236,12 @@ namespace PCShopSell.Game.Runtime
             // re-uploading every emissive material and ambient probe every game minute.
             float lightingMinute = minuteOfDay >= 480 && minuteOfDay <= 1020 ? 600
                 : minuteOfDay < 300 || minuteOfDay >= 1200 ? 0 : minuteOfDay;
-            if (!seasonChanged && Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
+            if (!seasonChanged && onPitch == _lastPitch && Mathf.Abs(lightingMinute - _lastMinute) < 0.5f && interior == _lastInterior
                 && (!interior || interiorDistrict == _lastInteriorDistrict) && oldRoom==_lastOldRoom && Mathf.Abs(roomYaw-_lastRoomYaw)<.01f && raining == _lastRain
                 && _lastGlowCount == Mats.NightGlow.Count && _lastLampCount == _lamps.Count) return;
             _lastRoomYaw=roomYaw;_lastOldRoom=oldRoom;
             _lastMinute = lightingMinute;
+            _lastPitch = onPitch;
             _lastInterior = interior;
             _lastInteriorDistrict = interiorDistrict;
             _lastRain = raining;
@@ -250,6 +263,8 @@ namespace PCShopSell.Game.Runtime
             float seasonLight = 1 - night;
             ambient *= Color.Lerp(Color.white, new Color(1 + .10f*_season.z - .12f*_season.w,
                 1 - .06f*_season.z - .08f*_season.w, 1 - .20f*_season.z + .04f*_season.w), seasonLight);
+            float stadium = onPitch ? 1 - daylightBlend : 0f;
+            ambient = Color.Lerp(ambient, new Color(.53f, .59f, .68f), stadium);
             RenderSettings.ambientLight=ambient;
             RenderSettings.ambientSkyColor=ambient;
             RenderSettings.ambientEquatorColor=ambient*.83f;
@@ -308,6 +323,17 @@ namespace PCShopSell.Game.Runtime
                 _sun.intensity *= .55f;
                 _sun.shadowStrength *= .5f;
                 _bounceFill.intensity *= .7f;
+            }
+
+            if (stadium > 0)
+            {
+                // 仅比赛画面使用高位冷白灯，保留真实夜间环境与场边灯光。
+                _sun.transform.rotation = Quaternion.Slerp(_sun.transform.rotation, Quaternion.Euler(67, -25, 0), stadium);
+                _sun.color = Color.Lerp(_sun.color, new Color(.92f, .97f, 1), stadium);
+                _sun.intensity = Mathf.Lerp(_sun.intensity, 1.45f, stadium);
+                _sun.shadowStrength = Mathf.Lerp(_sun.shadowStrength, .55f, stadium);
+                _skyFill.intensity = Mathf.Lerp(_skyFill.intensity, .47f, stadium);
+                _bounceFill.intensity = Mathf.Lerp(_bounceFill.intensity, .28f, stadium);
             }
 
             _bloom.intensity.Override(Mathf.Lerp(a.BloomIntensity, b.BloomIntensity, t));

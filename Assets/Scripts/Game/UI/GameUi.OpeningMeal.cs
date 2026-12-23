@@ -45,6 +45,7 @@ namespace PCShopSell.Game.UI
         }
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class RecruitGuideDim : MaskableGraphic
     {
         private readonly List<Rect> _holes = new List<Rect>();
@@ -287,7 +288,6 @@ namespace PCShopSell.Game.UI
             r.sizeDelta = new Vector2(Mathf.Max(0, w), Mathf.Max(0, h));
         }
 
-        private Button _mealDeliveryGuideButton;
         private Window _openingRenovationConfirmWindow;
         private Button _openingRenovationStartButton, _openingRenovationConfirmButton;
         private Window _openingShelfChooser;
@@ -362,12 +362,7 @@ namespace PCShopSell.Game.UI
             bool petIntakeLesson = canShow && top == null && _ctrl.InInterior && !_ctrl.CheckoutPending
                 && !_ctrl.OpeningPetIntakeInstructionFollowed && S.OpeningPetIntakeLessonAvailable
                 && S.OpeningStaffStep == OpeningStaffLesson.None;
-            if (meal)
-            {
-                if (top != null && top == _mealDeliveryTutorialWindow) target = _mealDeliveryGuideButton;
-                text = "点「开启自动订餐」继续\n缺饭时按选定餐档下单";
-            }
-            else if (scooter && top == null)
+            if (scooter && top == null)
             {
                 target = _vehicleButtons.FirstOrDefault(entry => entry.kind == VehicleKind.EBike).b;
                 text = "教学暂停 · 点「小电驴」\n切换出行方式后继续";

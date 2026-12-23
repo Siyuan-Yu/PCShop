@@ -58,6 +58,9 @@ namespace PCShopSell.Core.Session
     [Serializable] public sealed class ManagedVenture
     {
         public int RentStartDay;
+        public string PartnerId;
+        public long PartnerCapitalCents, PartnerPaidCents;
+        public long PartnerCapCents => PartnerCapitalCents * 14 / 10;
         public string PlaceId, Kind;
         public int OpenDay, LastSettledDay;
         public long CapitalCents, DepositCents, RentCents, ReserveCents, TotalOperatingCents, LastSalesCents, LastCostsCents;

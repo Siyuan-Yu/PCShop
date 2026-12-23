@@ -601,7 +601,10 @@ namespace PCShopSell.Tests
         {
             using var rig = new Rig(DistrictProgressionTests.Make());
             var venue = rig.S.City.GetPlace(venueId);
-            GameSessionTests.Teleport(rig.S, venueId);
+            // 验证的是到店后的接待面板，不能让预约、营业时间或进门事件把用例切换成远程预览。
+            rig.S.StopTrip();
+            rig.S.ArriveAtNode(venue.NodeId);
+            typeof(GameSession).GetProperty("CurrentPlace").SetValue(rig.S, venue);
             var employee = rig.S.CityPersonState(personId);
             employee.LocationPlaceId = venueId;
             employee.Route = null;
@@ -967,7 +970,9 @@ namespace PCShopSell.Tests
         [Test]
         public void RacingAndNoticeHudShortcutsOpenTheirPanels()
         {
-            using (var r = new Rig())
+            var session = GameSessionTests.Make(5000000, 600);
+            if (!GameSession.FirstChapterTrial) session.Flags.Add("racing:access");
+            using (var r = new Rig(session))
             {
                 if (GameSession.FirstChapterTrial)
                     Assert.False(r.Ui.TryHotkey(KeyCode.T));
@@ -975,14 +980,14 @@ namespace PCShopSell.Tests
                 {
                     var racing = r.Button("HudRacing");
                     Assert.AreEqual("赛车", racing.GetComponentInChildren<Text>().text);
-                    Assert.NotNull(racing.GetComponentInChildren<HorizontalLayoutGroup>().transform.Find("NavigationIcon").GetComponent<Image>().sprite);
+                    Assert.NotNull(racing.transform.Find("Artwork").GetComponent<Image>().sprite);
                     Assert.True(r.Ui.TryHotkey(KeyCode.T));
-                    Assert.True(r.Components<Transform>().Any(t => t.name == "Window_湖区赛车"));
+                    Assert.True(r.Components<Transform>().Any(t => t.name == "Window_赛车"));
                     Assert.False(r.Ui.TryHotkey(KeyCode.N));
                     Assert.True(r.Ui.CloseTopWindow());
                 }
                 Assert.True(r.Ui.TryHotkey(KeyCode.N));
-                Assert.True(r.Components<Transform>().Any(t => t.name == "Window_通知记录（本次会话）"));
+                Assert.True(r.Components<Transform>().Any(t => t.name == "Window_通知记录"));
             }
         }
 
@@ -1330,9 +1335,13 @@ namespace PCShopSell.Tests
         {
             using var r = new Rig(DistrictProgressionTests.Make());
             const string personId = "life_creator";
+            var venue = r.S.City.GetPlace(GameSession.FishingVenueId);
+            r.S.StopTrip();
+            r.S.ArriveAtNode(venue.NodeId);
+            typeof(GameSession).GetProperty("CurrentPlace").SetValue(r.S, venue);
             var person = r.S.CityPersonState(personId);
             person.Route = null;
-            person.LocationPlaceId = r.S.CurrentPlace.Id;
+            person.LocationPlaceId = venue.Id;
             r.S.CityStory("romance").Stage = 2;
 
             r.Ui.OpenPersonDialogue(personId);

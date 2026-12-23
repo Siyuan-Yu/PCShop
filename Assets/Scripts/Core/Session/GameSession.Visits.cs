@@ -38,6 +38,7 @@ namespace PCShopSell.Core.Session
         public string Kind;
         public string ActivityId;
         public string DestinationId;
+        public string ReferringFriendId;
         public string ExpoId;
         public string VenueSponsorId;
         public int Index = -1;
@@ -220,7 +221,7 @@ namespace PCShopSell.Core.Session
             long f = from.TotalMinutes, t = to.TotalMinutes;
             foreach (ScheduleEntry e in Schedule())
             {
-                if (e.Kind != "appointment" && e.Kind != "repair" && e.Kind != "work") continue;
+                if (e.Kind != "appointment" && e.Kind != "repair" && e.Kind != "work" && e.Kind != "friend_delivery") continue;
                 long at = e.Minute - ReminderLeadMinutes;
                 if (f < at && at <= t && t <= e.Minute)
                     Say($"日历提醒：{e.TimeText} {e.Text}（还有 {e.Minute - t} 分钟）");
@@ -276,6 +277,7 @@ namespace PCShopSell.Core.Session
                     Kind = "npc_repayment", Text = _linLoan.Overdue ? "林远航借款逾期 · 待处理" : "林远航约定还款 · ¥2,200" });
             }
             AddEventRaceSchedule(l);
+            AddFriendBusinessSchedule(l);
             if (_relativeReceivable.Amount > 0 && _relativeReceivable.DueDay > Clock.Today.TotalDays)
                 l.Add(new ScheduleEntry { Minute = (long)_relativeReceivable.DueDay * GameTimestamp.MinutesPerDay,
                     Day = DescribeDay(_relativeReceivable.DueDay), TimeText = "00:00", Kind = "npc_repayment",

@@ -259,7 +259,6 @@ namespace PCShopSell.Game
                 Interior?.CancelCityDoorWalk();ActiveResidence?.CancelBedWalk();
                 _pachinkoRoom?.CancelDoorWalk();
                 _barRoomWalk?.CancelDoorWalk();
-                Ui.Toast("先走到门口，再沿城市路网前往；WASD可接管。 ");
             }
             else Session.ActivateCityTravel(intent.Id);
         }

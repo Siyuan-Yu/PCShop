@@ -45,7 +45,7 @@ namespace PCShopSell.Game.UI
             return bar;
         }
 
-        private void BuildLeisureReply(Transform parent, string personId, string words)
+        private Text BuildLeisureReply(Transform parent, string personId, string words)
         {
             var person = S.CityPerson(personId);
             var line = Ui.Row(parent, 67, 12);
@@ -54,7 +54,7 @@ namespace PCShopSell.Game.UI
                 var portrait = Ui.Size(Ui.Rect(line, "Speaker"), 54, 64);
                 FitPortrait(portrait, personId).raycastTarget = false;
             }
-            Ui.Size(ProductText(line, person == null ? words : $"<b>{person.Name}</b>\n{words}", 17), 0, 66, 1);
+            return Ui.Size(ProductText(line, person == null ? words : $"<b>{person.Name}</b>\n{words}", 17), 0, 66, 1);
         }
 
         private Window _barCounterWindow;
@@ -86,7 +86,8 @@ namespace PCShopSell.Game.UI
                     if (start + column >= visitors.Length) continue;
                     var visitor = visitors[start + column];
                     string role = participants.Contains(visitor.PersonId) ? "本次同行"
-                        : visitor.Task == CityPersonTask.Working ? "值班" : "在场";
+                        : visitor.Task == CityPersonTask.Working ? "值班" : SocialPlan(visitor.PersonId)
+                            ?? S.MarketTalkTopic(visitor.PersonId) ?? SocialInterest(visitor.PersonId) ?? "打个招呼";
                     Ui.VList(cell, 0, 0);
                     PersonSummary(cell, visitor.PersonId, S.CityPerson(visitor.PersonId).Name, role, rowHeight,
                         () => OpenCityPerson(visitor.PersonId));
@@ -176,10 +177,17 @@ namespace PCShopSell.Game.UI
                     foreach (var participant in booking.Participants)
                     {
                         string id = participant.PersonId;
-                        var row = Ui.Row(details, 44, 7);
-                        string label = BarName(id) + (session.PersonBarBuzzed(id) ? " · 微醺" : "") + "  ›";
-                        var chat = Ui.Size(Ui.Button(row, label, () => OpenPersonDialogue(id, parent: w),
-                            17, Ui.ButtonBg, session.CitySamePlace(id)), 0, 42, 1);
+                        var row = Ui.Row(details, 62, 7);
+                        var chat = Ui.Size(Ui.Button(row, "", () => OpenPersonDialogue(id, parent: w),
+                            17, Ui.ButtonBg, session.CitySamePlace(id)), 0, 60, 1);
+                        SocialFace(Ui.Rect(chat.transform, "Face").Anchor(0,.5f,0,.5f,7,-24,-55,-24),id);
+                        var who = Ui.Label(chat.transform, BarName(id) + (session.PersonBarBuzzed(id) ? " · 微醺" : "") + "  ›", 18);
+                        who.rectTransform.Anchor(0,.46f,1,1,64,0,5,2);
+                        var hobby = SocialInterest(id);
+                        var detail = Ui.Label(chat.transform,(S.MarketTalkTopic(id) ?? ProfileRoleText(S.CityPersonRole(id))) +
+                            (hobby == null ? "" : " · 喜欢" + hobby),15,color:Ui.Dim);
+                        detail.rectTransform.Anchor(0,0,1,.48f,64,3,5,0);
+                        FitText(detail,12,15);
                         chat.Tip("和" + BarName(id) + "聊天");
                         Ui.Size(Ui.Button(row, session.PlayedCoasters(id) ? "再来一局" : "推杯垫",
                             () => OpenCoasters(id), 17, Ui.ButtonHot, session.CanPlayCoasters(id)), 106, 42);
@@ -313,13 +321,16 @@ namespace PCShopSell.Game.UI
                 }
 
                 var songs = GameSession.KaraokeSongs;
+            var singer = activity.Participants.FirstOrDefault()?.PersonId;
+            int request = singer == null ? -1 : S.RequestedSong(singer);
                 for (int i = 0; i < songs.Length; i++)
                 {
                     int option = i;
                     var reward = GameSession.KaraokeSongRewards(i, difficulty);
                     string bonus = reward.Mood > 0 ? $"心情 +{reward.Mood}"
                         : reward.Charm > 0 ? $"魅力 +{reward.Charm}" : $"见识 +{reward.Intelligence}";
-                    Ui.Size(Ui.Button(w.Content, $"《{songs[i].Title}》　{ActivityDescriptionText(songs[i].Genre)}　·　{Ui.Emphasize("最高 " + bonus, Ui.Good)}",
+                    Ui.Size(Ui.Button(w.Content, $"《{songs[i].Title}》　{ActivityDescriptionText(songs[i].Genre)}　·　{Ui.Emphasize("最高 " + bonus, Ui.Good)}"
+                        + (i == request ? $"  ·  {S.CityPerson(singer).Name}点的" : ""),
                         () => { song = option; w.RequestRebuild(); }, 18, Ui.SelectedButton(song == i)), -1, 42);
                 }
                 Line(w.Content, "每首约 18 秒 · 命中越多，歌曲加成越高。", 16, Ui.Dim);
@@ -349,7 +360,7 @@ namespace PCShopSell.Game.UI
             var service = S.CityActivityService(activity);
             string serviceName = GameSession.VenueServiceName(service, Math.Max(0, activity.ServiceChoice));
             bool duet = partner != null && !serviceName.Contains("独唱") && !serviceName.Contains("录音指导");
-            var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing);
+            var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing, partner?.PersonId);
             string title = GameSession.KaraokeSongs[activity.KaraokeSongIndex].Title;
             bool offeredDuet = false;
             _karaokeWindow = OpenWindow(place.Name, 1920, 1080, w =>
@@ -414,8 +425,8 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Label(box, "方向键 / WASD · 音符到亮线时按键，尾巴过线再松开", 17, color: Ui.Dim), -1, 28);
                 }
                 var feedback = Ui.Size(Ui.Label(box, "", 18, color: Ui.Good), -1, 32);
-                if (partner != null)
-                    BuildLeisureReply(box, partner.PersonId, duet ? "我们轮流来，你接的时候我就听着。" : "你先唱，我在这儿听。");
+                var reply = partner == null ? null : BuildLeisureReply(box, partner.PersonId, "");
+                string partnerName = partner == null ? null : S.CityPerson(partner.PersonId)?.Name;
 
                 if (hasChoices)
                 {
@@ -423,7 +434,7 @@ namespace PCShopSell.Game.UI
                     foreach (int index in topics)
                     {
                         Button check = null;
-                        check = Ui.Size(Ui.Button(checks, S.EventActivityChoiceLabel(service, index, GameText.Render), () =>
+                        check = Ui.Size(Ui.Button(checks, OutingStoryLabel(session, activity, service, index) ?? S.EventActivityChoiceLabel(service, index, GameText.Render), () =>
                         {
                             if (SelectCityActivityOption(activity, service, index, "回到包间")) check.interactable = false;
                         }, 16, Ui.ButtonBg, !activity.Choices.Contains(index.ToString())), 0, 40, 1);
@@ -461,10 +472,19 @@ namespace PCShopSell.Game.UI
                     lyric.text = song.Lyric;
                     next.text = song.NextLine;
                     feedback.text = song.Feedback;
+                    if (reply != null)
+                    {
+                        reply.text = $"<b>{partnerName}</b>\n{song.PartnerLine}";
+                        reply.color = song.PartnerTurn ? Ui.Accent : Ui.TextColor;
+                    }
                     if (score != null) score.text = $"得分 {song.Score}　连击 {song.Combo}";
                     if (singing)
                         for (int i = 0; i < hitMarkers.Length; i++)
-                            hitMarkers[i].color = active && KaraokeChorus.LaneHeld(i) ? laneColors[i] : markerColor;
+                            {
+                            bool cue = i == song.CueLane;
+                            hitMarkers[i].color = cue ? hitColor : active && KaraokeChorus.LaneHeld(i) ? laneColors[i] : markerColor;
+                            hitMarkers[i].rectTransform.localScale = new Vector3(cue ? 3 : 1,1,1);
+                        }
                     for (int i = 0; i < notes.Length; i++)
                     {
                         var note = song.Notes[i];
@@ -542,7 +562,49 @@ namespace PCShopSell.Game.UI
             };
             private static readonly int[] Roots = { 48, 43, 45, 41, 48, 43, 45, 41 };
             private static readonly int[][] PhraseBeats = { new[] { 0, 3 }, new[] { 0, 2, 4 }, new[] { 0, 1, 3, 4 } };
-            private readonly bool _duet;
+            private readonly bool _duet, _cover, _echo, _guide;
+            private bool _covered;
+            private float _coverUntil;
+            public bool PartnerTurn => _duet && Singing && Position >= IntroBeats*Beat && Phrase % 2 == 1;
+            public int CueLane
+            {
+                get
+                {
+                    if (!_guide && !_echo) return -1;
+                    if (_echo && PartnerTurn)
+                    {
+                        float offset = Position - (IntroBeats + Phrase * BeatsPerPhrase) * Beat;
+                        foreach (var note in Notes)
+                        {
+                            float pulse = note.Start - (IntroBeats + (Phrase + 1) * BeatsPerPhrase) * Beat;
+                            if (offset >= pulse && offset <= pulse + .32f) return note.Lane;
+                        }
+                        return -1;
+                    }
+                    foreach (var note in Notes)
+                        if (note.State == NoteState.Waiting && note.Start - Position <= Beat)
+                            return note.Lane;
+                    return -1;
+                }
+            }
+            public string PartnerLine
+            {
+                get
+                {
+                    if (!Singing) return "先听听前奏，别急着进。";
+                    if (!_duet) return Combo > 2 ? "这句唱得好。" : "你先唱，我在这儿听。";
+                    if (Position < _coverUntil) return "接住了！连击还在，下一句你来。";
+                    if (PartnerTurn)
+                    {
+                        if (!_echo && CueLane >= 0) return $"换你了，从 {Arrows[CueLane]} 接。";
+                        return _echo ? "听我这句，下一句照着我的节奏来。" : "这句我来，你先歇口气。";
+                    }
+                    if (_cover && !_covered) return "漏了拍子我帮你接，能保一次连击。";
+                    if (_guide) return "看我打拍子，亮起来的那条是下一个音。";
+                    if (_echo) return "我唱一遍，你再跟一遍。";
+                    return Combo >= 3 ? "就是这个调，别停！" : "轮到你了。";
+                }
+            }
             private readonly int _songIndex, _phraseCount;
             private int TrackBeats => IntroBeats + _phraseCount * BeatsPerPhrase;
             public float Duration => TrackBeats * Beat;
@@ -573,11 +635,19 @@ namespace PCShopSell.Game.UI
                 : Phrase < _phraseCount - 1 ? "下一句　" + Lines[SourcePhrase(Phrase + 1)] : "";
             public string Feedback => !Singing ? "听伴奏" : Notes.Any(note => note.State == NoteState.Holding) ? "继续按住"
                 : Position < _feedbackUntil ? _feedback
-                : _duet && Position >= IntroBeats * Beat && Phrase % 2 == 1 ? "同行者接唱" : "";
+                : PartnerTurn ? "接唱中" : "";
 
-            public KaraokeChorus(bool duet, int song, int difficulty, bool singing)
+            private static bool CanCover(string id) => id is "life_singer" or "resident_zhaoyu" or "resident_zengyu";
+            private static bool LeadsEcho(string id) => id is "life_coach" or "lin" or "resident_luoya" or "racer_0" or "life_golfer";
+            public static string Preview(string id) => CanCover(id) ? "轮流接唱。漏了一拍，搭档能帮你保住一次连击。"
+                : LeadsEcho(id) ? "搭档先唱，跟着亮起来的节拍唱下一句。" : "轮流接唱。搭档帮你打拍子，亮线会提前告诉你该按哪个键。";
+
+            public KaraokeChorus(bool duet, int song, int difficulty, bool singing, string partner)
             {
                 _duet = duet;
+                _cover = duet && CanCover(partner);
+                _echo = duet && LeadsEcho(partner);
+                _guide = duet && !_cover && !_echo;
                 _songIndex = song;
                 _phraseCount = Math.Min(ShortPhraseCount, Lines.Length);
                 int level = Mathf.Clamp(difficulty, 0, PhraseBeats.Length - 1);
@@ -604,7 +674,8 @@ namespace PCShopSell.Game.UI
 
             public void Start(RectTransform parent, bool singing)
             {
-                Position = _feedbackUntil = 0;
+                Position = _feedbackUntil = _coverUntil = 0;
+                _covered = false;
                 _hits = Score = Combo = BestCombo = 0;
                 foreach (var note in Notes) note.State = NoteState.Waiting;
                 Playing = true;
@@ -704,6 +775,13 @@ namespace PCShopSell.Game.UI
             private void Miss(Note note, string label)
             {
                 note.State = NoteState.Missed;
+                if (_cover && !_covered && Combo > 0)
+                {
+                    _covered = true;
+                    _coverUntil = Position + 1.6f;
+                    ShowJudgment("搭档补唱 · 保住连击");
+                    return;
+                }
                 Combo = 0;
                 ShowJudgment(label);
             }

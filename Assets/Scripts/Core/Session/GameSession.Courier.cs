@@ -151,6 +151,10 @@ namespace PCShopSell.Core.Session
         private OwnedShop MatchPurchaseDeliveryShop(Func<string, bool> matchesKind)
         {
             bool Matches(OwnedShop shop) => shop?.Rented == true && !IsDedicatedVenue(shop.Place) && matchesKind(shop.RetailKind);
+            // 明确选择的地址已在 CourierShop 入口处理。筹备中的同类分店优先于上次送货地址。
+            if (Matches(_focus) && _focus != MainShop &&
+                (PreparingBranch(_focus) || _focus.RenovationDay == Clock.Today.TotalDays ||
+                 MyShopCount == 2 && !ExpansionStorefrontComplete(2))) return _focus;
             var last = LastPurchaseDeliveryShop;
             if (Matches(last)) return last;
             if (Matches(_focus)) return _focus;

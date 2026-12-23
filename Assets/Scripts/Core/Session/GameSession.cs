@@ -294,7 +294,8 @@ namespace PCShopSell.Core.Session
             UpdatePlayerWork(Clock.Now);
             if (HasWorkContract && place == WorkPlace) StartPlayerWork();
             PrepareVenueCompanions(place, activityId);
-            if (HasUnloadable) Say($"背包里带着东西，按 B 打开背包，一键全放到{UnloadTarget}。");
+            if (HasUnloadable && !Backpack.FurnitureLines.Any() && (QuestCompleted("sale") || !IsRenovating))
+                Say($"按 B 可把随身物品放到{UnloadTarget}。");
             return true;
         }
 
@@ -390,6 +391,15 @@ namespace PCShopSell.Core.Session
                 case PlaceKind.Agency: return $"每天 {Hm(StreetShopOpenMinute)}–{Hm(StreetShopCloseMinute)}";
                 default: return null;
             }
+        }
+
+        public int? MarketClosingWithinHour(Place market)
+        {
+            if (!IsPlaceOpen(market)) return null;
+            CityVenueHours(market, out int open, out int close);
+            if (open == close) return null;
+            int remaining = (close - Clock.MinuteOfDay + 1440) % 1440;
+            return remaining > 0 && remaining <= 60 ? close : (int?)null;
         }
 
         private static string Hm(int minute) => $"{minute / 60}:{minute % 60:00}";
@@ -551,6 +561,7 @@ namespace PCShopSell.Core.Session
             using (RuntimePerformanceProbe.Measure("Minute.DeliverOnlineOrders")) DeliverOnlineOrders(to);
             using (RuntimePerformanceProbe.Measure("Minute.DeliverCouriers")) DeliverCouriers(to);
             using (RuntimePerformanceProbe.Measure("Minute.TickHomeWorkbench")) TickHomeWorkbench(from,to);
+            if (Crosses(from, to, 15 * 60)) CheckFridayAfternoonStock();
             using (RuntimePerformanceProbe.Measure("Minute.UpdateEmployeePurchases")) UpdateEmployeePurchases(to);
             using (RuntimePerformanceProbe.Measure("Minute.UpdateImpoundedVehicles")) UpdateImpoundedVehicles(to.TotalMinutes);
             using (RuntimePerformanceProbe.Measure("Minute.DeliverDirect")) DeliverDirect(to);
@@ -601,6 +612,9 @@ namespace PCShopSell.Core.Session
             }
             Police.RollDuty(Random);
             ResolveTips(today);
+            if (today.Weekday == GameWeekday.Friday)
+                foreach (var shop in MyShops)
+                    if (WeekendStockHint(shop) is string weekend) Say(ShopTitle(shop) + " · " + weekend);
             using (RuntimePerformanceProbe.Measure("Day.OnHomeDayAdvanced")) OnHomeDayAdvanced(today);
             using (RuntimePerformanceProbe.Measure("Day.SpoilRetailGoods")) SpoilRetailGoods(today.TotalDays);
 

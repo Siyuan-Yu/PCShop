@@ -257,7 +257,7 @@ namespace PCShopSell.Game.UI
             const float spaceForControls = 156;
             float listHeight = Mathf.Min(10 * rowHeight, Mathf.Max(128, _barMenu.rect.height - spaceForControls));
             var drinks = Ui.Scroll(layout, listHeight);
-            var scroll = drinks.GetComponentInParent<ScrollRect>();
+            var scroll = drinks.GetComponentInParent<ScrollRect>(true);
             var listLayout = drinks.GetComponent<VerticalLayoutGroup>();
             listLayout.padding = new RectOffset();
             listLayout.spacing = 0;
@@ -332,6 +332,7 @@ namespace PCShopSell.Game.UI
             return row;
         }
 
+        private long _barPatronStateMinute = -1;
         private void UpdateBarPeople(IReadOnlyList<BarPatron> patrons, long now)
         {
             string key = S.BarInviteInProgress + "|" + _barSelectedPerson + "|" + _barActivityId + "|"
@@ -340,6 +341,7 @@ namespace PCShopSell.Game.UI
             if (_barPeopleKey != key)
             {
                 _barPeopleKey = key;
+                _barPatronStateMinute = -1;
                 BuildBarPeople(patrons);
             }
             _barMovement.text = _barLastMovement ?? "";
@@ -348,11 +350,15 @@ namespace PCShopSell.Game.UI
                 _barEmptyStateMinute = now;
                 _barEmptyState.text = BarEmptyCaption();
             }
+            if (_barPatronStateMinute == now) return;
+            _barPatronStateMinute = now;
             foreach (var patron in patrons)
             {
-                int elapsed = (int)Math.Max(0, now - patron.Arrived);
-                _barPatronStates[patron.PersonId].text = elapsed < 5 ? "一个人 · 刚坐下"
-                    : patron.Leaves - now <= 45 ? "小酌 · 约 " + BarClock(patron.Leaves) + " 离开" : $"小酌 · 已坐 {elapsed} 分钟";
+                string id = patron.PersonId;
+                string interest = SocialInterest(id);
+                string plan = SocialPlan(id) ?? (S.PlayedCoasters(id) ? "再来一局" : "推杯垫");
+                string state = patron.Leaves - now <= 45 ? BarClock(patron.Leaves) + " 离开" : plan;
+                _barPatronStates[id].text = (interest != null ? "喜欢" + interest + "\n" : "") + state;
             }
         }
 
@@ -392,12 +398,13 @@ namespace PCShopSell.Game.UI
                     Ui.Label(card.transform, BarName(id), 17).rectTransform.Anchor(0, 1, 1, 1, 58, -34, 4, 8);
                     bool familiar = S.HasGreeted(id);
                     bool regular = familiar && S.Relation(id) >= DialogueRegularRelation;
-                    string tag = regular ? "常客" : familiar ? "熟人" : "新面孔";
+                    string tag = S.MarketTalkTopic(id) ?? ProfileRoleText(S.CityPersonRole(id));
+                    if (string.IsNullOrEmpty(tag) || tag.Length > 7) tag = regular ? "常客" : familiar ? "熟人" : "新面孔";
                     var badges = Ui.Row(card.transform, 23, 3).Anchor(0, 1, 1, 1, 58, -58, 5, 34);
                     badges.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                     DialoguePill(badges, tag, 13, regular ? new Color32(232, 196, 106, 255)
                         : familiar ? new Color32(194, 213, 229, 255) : new Color32(212, 222, 232, 255), Ui.Accent);
-                    if (S.Clock.Now.TotalMinutes - patron.Arrived < 5)
+                    if (!familiar && tag.Length <= 4)
                         DialoguePill(badges, "新", 12, new Color32(185, 70, 55, 255), Color.white);
                     _barPatronStates[id] = Ui.Label(card.transform, "", 14, color: Ui.Dim);
                     _barPatronStates[id].resizeTextForBestFit = true;
@@ -498,7 +505,8 @@ namespace PCShopSell.Game.UI
             var heading = Ui.Label(box, title, 19);
             heading.rectTransform.Anchor(0, 1, 1, 1, 12, -35, 10, 5);
             FitText(heading, 15, 19);
-            string hint = S.FriendOpener(id) ?? S.SharedMemory(id) ?? S.CityPersonRole(id);
+            string hint = S.FriendOpener(id) ?? S.SharedMemory(id) ??
+                (SocialInterest(id) is string hobby ? S.CityPersonRole(id) + "  ·  喜欢" + hobby : S.CityPersonRole(id));
             Ui.Label(box, hint, 16, color: Ui.Dim).rectTransform.Anchor(0, 1, 1, 1, 12, -75, 10, 34);
             var actions = Ui.Row(box, 44, 6).Anchor(0, 0, 1, 0, 10, 27, 10, -71);
             Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 17), 70, 42);

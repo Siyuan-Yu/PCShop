@@ -2,7 +2,11 @@
 
 **青湾市**有旧塔、桥东、林荫里、云庭四个片区。按 **M** 打开地图，按 **Y** 打开足球页。四个片区均有五人制赛场，旧塔点球场提供一对一足球。
 
-**最新主分支交付（2026-12-18）**　五人制改进领球、接应和扑救，防守时按住 W 让门将出击。陈志衡与温音更新了场景造型。另附温音眼部母版、219 套头模和 1,095 张 Unity 实拍，供造型评审。[交付说明](docs/205-main-delivery-2026-12-18.md) · [四人对照](docs/art-direction/concept/characters-3d/cast-eyes-20261218/compare.png) · [本地全员浏览](docs/art-direction/concept/characters-3d/cast-eyes-20261218/index.html) · [逐文件清单](docs/205-workspace-file-list-2026-12-18.tsv)
+**最新主分支交付（2026-12-23）**　首店看流失调陈列，餐馆按菜单补货。员工接班后可以和街坊出游、招待熟人介绍的客人，再调货开分店、接触股东或与居民合伙。同步更新钓鱼等小游戏界面、用餐画面和长裙动作。[完整交付说明](docs/206-main-delivery-2026-12-23.md) · [25 位居民与项目](docs/206-resident-outings-2026-12-23.md) · [34 张最终实拍](docs/validation/2026-12-23/replay-fixes/README.md) · [历次试玩](docs/validation/2026-12-23/README.md) · [动作视频](docs/art-direction/concept/characters-3d/skirt-motion-20261221/README.md) · [逐文件清单](docs/206-workspace-file-list-2026-12-23.tsv)
+
+**前序主分支交付（2026-12-21）**　以温音的圆脸和发束为基准，统一场景居民和玩家造型。补充[角色造型](docs/art-direction/concept/characters-3d/simple-style-20261219/README.md)、[捏脸与发型](docs/art-direction/concept/characters-3d/town-hair-20261221/README.md)及[动作实拍](docs/art-direction/concept/characters-3d/town-motion-20261221/README.md)。
+
+**前序主分支交付（2026-12-18）**　五人制改进领球、接应和扑救，防守时按住 W 让门将出击。陈志衡与温音更新了场景造型。另附温音眼部母版、219 套头模和 1,095 张 Unity 实拍，供造型评审。[交付说明](docs/205-main-delivery-2026-12-18.md) · [四人对照](docs/art-direction/concept/characters-3d/cast-eyes-20261218/compare.png) · [本地全员浏览](docs/art-direction/concept/characters-3d/cast-eyes-20261218/index.html) · [逐文件清单](docs/205-workspace-file-list-2026-12-18.tsv)
 
 **前序主分支交付（2026-12-16）**　更新 251 张居民立绘及通讯录、关系图、对话与股东大会的头像取景。另附 210 套三维外观的离线研究。[交付说明与文件清单](docs/204-main-delivery-2026-12-16.md) · [25 人修改前](docs/art-direction/portraits-20261216/before-hair.png) · [修改后](docs/art-direction/portraits-20261216/contacts-156.png) · [三维造型研究](docs/art-direction/concept/characters-3d/qingwan-20261216/README.md)
 

@@ -20,21 +20,25 @@ namespace PCShopSell.Game.UI
         {
             var shop=pricingShop??S.PlayerShop;
             Button tryBudget = null;
-            long budgetYuan = 0;
+            Text budgetStatus = null;
+            long budgetYuan = 0, budgetCents = 0;
             if (retailItem != null)
             {
                 if (S.FriendBudgetFor(S.CurrentShop, retailItem) is PCShopSell.Core.Common.Money budget)
                 {
-                    budgetYuan = budget.Cents / 100;
+                    budgetCents = budget.Cents;
+                    budgetYuan = budgetCents / 100;
                     var head = Ui.Row(parent, 48, 8);
-                    Ui.Size(Ui.Label(head, GameText.Format("熟人介绍的客人预算 {0}", budget), 18, TextAnchor.MiddleLeft, Ui.Accent), 0, 46, 1);
-                    if (budgetYuan >= range.min && budgetYuan < price)
+                    budgetStatus = Ui.Size(Ui.Label(head, "", 18, TextAnchor.MiddleLeft, Ui.Accent), 0, 46, 1);
+                    FitText(budgetStatus,14,18);
+                    if (budgetYuan >= range.min && budgetYuan <= range.max && budgetYuan < price)
                     {
                         tryBudget = Ui.Size(Ui.Button(head, GameText.Format("试填 ¥{0}", budgetYuan), null, 17, Ui.ButtonSecondary), 148, 42);
                         tryBudget.name = "TryFriendBudget_" + key;
                     }
                     Para(parent, budgetYuan < range.min ? "最低售价也超出预算，不必为这一单调价。"
-                        : "点确定后，本店这款商品对所有顾客改价。", 16, Ui.Dim);
+                        : S.ActionableFriend(S.CurrentShop)?.Returning == true ? "确定后，本店所有顾客按新价购买。"
+                        : "顾客还会比价。确定后，本店所有顾客按新价购买。", 16, Ui.Dim);
                 }
                 else Para(parent, "调整时预览购买意愿，确定后保存本店售价。", 17);
             }
@@ -53,6 +57,13 @@ namespace PCShopSell.Game.UI
             void Preview(long value)
             {
                 valueLabel.text = "¥" + value;
+                if (budgetStatus != null)
+                {
+                    long gap = value * 100 - budgetCents;
+                    budgetStatus.text = GameText.Format("预算 {0}", PCShopSell.Core.Common.Money.FromCents(budgetCents))
+                        + (gap > 0 ? GameText.Format("  ·  超出 {0}", PCShopSell.Core.Common.Money.FromCents(gap)) : GameText.Translate("  ·  预算内"));
+                    budgetStatus.color = gap > 0 ? Ui.Warn : Ui.Good;
+                }
                 if (demand != null)
                 {
                     string estimate = PurchaseEstimateText(intentAtPrice(value));

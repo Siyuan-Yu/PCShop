@@ -261,7 +261,12 @@ namespace PCShopSell.Game.Runtime
                 if (_look != null && renderer.sharedMesh != null)
                     for (int i = 0; i < renderer.sharedMesh.subMeshCount; i++) renderer.SetPropertyBlock(null, i);
                 renderer.sharedMesh = geometry;
-                if (renderer == _legs) _strideSkirt = geometry.GetBlendShapeIndex("SkirtStride") == 1;
+                if (renderer == _legs)
+                {
+                    _longSkirt = geometry.GetBlendShapeIndex("HemFollow") == 3;
+                    _strideSkirt = !_longSkirt && geometry.GetBlendShapeIndex("SkirtStride") == 1;
+                    _sweep = _trail = _sway = 0;
+                }
                 if (renderer == _top) _strideCoat = geometry.GetBlendShapeIndex("SkirtStride") == 1;
                 renderer.bones = _bones;
             }
@@ -354,10 +359,11 @@ namespace PCShopSell.Game.Runtime
             Apply(_core, _coreId);
         }
 
-        internal void SetGarmentSeat(float blend,float stride)
+        internal void SetGarmentSeat(float blend,float stride,float dt)
         {
             SetGarmentSeat(_top,blend);SetGarmentSeat(_legs,blend);
-            SetSkirtStride(stride*(1-blend));
+            SetSkirtStride(stride, blend);
+            if (_longSkirt) DrapeLongSkirt(blend, dt);
         }
 
         private static void SetGarmentSeat(SkinnedMeshRenderer renderer, float blend)
@@ -385,7 +391,7 @@ namespace PCShopSell.Game.Runtime
             mesh.AddBlendShapeFrame("SkirtStride",100,shift,null,null);
             mesh.AddBlendShapeFrame("SkirtKnee",100,lift,null,null);
         }
-        private void SetSkirtStride(float blend)
+        private void SetSkirtStride(float stride, float seated)
         {
             if (!_strideSkirt && !_strideCoat)return;
             float back=0,forward=0;
@@ -397,9 +403,13 @@ namespace PCShopSell.Game.Runtime
                 var foot=knee+(thigh*_bones[hip+1].localRotation)*_bones[hip+2].localPosition;
                 back=Mathf.Max(back,Mathf.Max((-knee.z-.023f)/.164f,(-foot.z-.064f)/.28f));
             }
-            float trail=100*Mathf.Clamp01(back)*blend, lift=100*Ease(.027f,.176f,forward)*blend;
-            if (_strideSkirt) ApplyStride(_legs,trail,lift);
-            if (_strideCoat) ApplyStride(_top,trail,lift);
+            // 窄裙在原地蹲下和收步时仍要给膝盖留空。宽松短裙有余量，额外抬起会挤到手腕。
+            float amount = 100 * (1 - seated);
+            float trail = amount * Mathf.Clamp01(back) * stride;
+            float narrow = amount * Ease(.005f, .108f, forward);
+            float regular = amount * stride * Ease(.027f, .176f, forward);
+            if (_strideSkirt) ApplyStride(_legs, trail, _legwearId == "NpcBottom-painted_pencilskirt" ? narrow : regular);
+            if (_strideCoat) ApplyStride(_top, trail, narrow);
         }
 
         private static void ApplyStride(SkinnedMeshRenderer part,float trail,float lift)
@@ -418,9 +428,16 @@ namespace PCShopSell.Game.Runtime
             float y=.755f-.19f*reach+Mathf.Lerp(-.090f,.105f,front);
             y+=.023f*Mathf.Sin(reach*9f);
             float z=reach+.037f*front-(.048f+.058f*Ease(.192f,.33f,d))*(1-front);
-            y-=over*(.84f+.39f*front);
-            z+=Mathf.Min(over,.059f)*Mathf.Lerp(-.46f,1.02f,front);
-            var folded=new Vector3(p.x*1.04f,y,z);
+            // 在坐骨下方压平布料。越过膝盖的长摆随褶子垂下，保留左右弧度。
+            y += (.018f - .030f * Ease(.152f, .267f, d)) * (1 - front);
+            float drop = Ease(.28f, .503f, d);
+            float edge = Ease(.10f, .222f, Mathf.Abs(p.x));
+            float ripple = Mathf.Cos(41 * p.x);
+            y -= over * (.77f + .66f * front);
+            y -= drop * (.035f * front + .011f * edge + .006f * ripple);
+            z += Mathf.Min(over, .059f) * Mathf.Lerp(-.46f, 1.02f, front);
+            z += drop * front * (.012f * ripple - .047f * edge);
+            var folded = new Vector3(p.x * (1.04f + .026f * drop), y, z);
             return Vector3.Lerp(p,folded,Ease(.788f,.616f,p.y));
         }
 
@@ -667,6 +684,9 @@ namespace PCShopSell.Game.Runtime
                 mesh.SetUVs(2, surfacePositions);
                 mesh.SetUVs(3, surfaceNormals);
             }
+            if (id == LongSkirt && !bedSkirt)
+                for (int i = 0; i < cloth.Count; i++)
+                    if (cloth[i]) weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1 };
             mesh.boneWeights = weights.ToArray();
             mesh.bindposes = _bindPoses;
             if (IsSkirt(id) && triangles.TryGetValue(Paint.Skin, out var legs) && triangles.TryGetValue(Paint.Pants, out var fabric))
@@ -677,7 +697,9 @@ namespace PCShopSell.Game.Runtime
             if (PaintedSample && !bedSkirt) AddSeatedCloth(mesh, positions, normals, weights, cloth,
                 id == "NpcBottom-singer" || id.Contains("skirt") || id.EndsWith("labcoat",StringComparison.Ordinal),
                 id.Contains("painted_") || id == "NpcBottom-starter_wide" ? id.StartsWith("NpcTop",StringComparison.Ordinal) ? .034f : .018f : 0f);
-            if (!bedSkirt && (IsSkirt(id) || id.EndsWith("labcoat",StringComparison.Ordinal)) && mesh.blendShapeCount==1)
+            if (!bedSkirt && id == LongSkirt && mesh.blendShapeCount == 1)
+                AddLongSkirtFolds(mesh, positions, cloth);
+            else if (!bedSkirt && (IsSkirt(id) || id.EndsWith("labcoat",StringComparison.Ordinal)) && mesh.blendShapeCount==1)
                 AddSkirtStride(mesh,positions,cloth);
             if (creatorCore || creatorHair) AddCreatorShapes(mesh, positions, weights, creatorHair);
             model = new ModelMesh { Mesh = mesh, Paints = paints.ToArray() };

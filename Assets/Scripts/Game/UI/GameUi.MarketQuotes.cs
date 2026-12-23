@@ -22,6 +22,13 @@ namespace PCShopSell.Game.UI
         private QuoteCategory _quoteCategory = QuoteCategory.Models;
         private string _quoteSelection;
 
+        private void OpenPartQuotes(PartCategory category)
+        {
+            _quoteCategory = QuoteCategory.Hardware;
+            _quoteSelection = category.ToString();
+            OpenMarketView(3);
+        }
+
         private sealed class MarketQuote
         {
             public string Name, Id;
@@ -84,11 +91,14 @@ namespace PCShopSell.Game.UI
         {
             if (category == QuoteCategory.Hardware)
             {
+                var offers = S.EmployeePurchaseCatalog().Where(o => o.Kind == PurchaseGoodsKind.Part).ToLookup(o => o.Id);
+                var local = S.InPlayerShop && S.CurrentShop.RetailKind == "computer" ? S.CurrentShop : null;
                 foreach (var item in PartCatalog.All.Where(part => part.Category.ToString() == selected))
                 {
-                    int count = S.MyShops.Sum(shop => shop.Sim.Stock.CountAll(item));
-                    yield return new MarketQuoteItem { Name = item.Name, Normal = item.BasePrice.Yuan,
-                        Price = S.Market.PriceOf(item).Yuan, Note = count == 0 ? "缺货" : $"{count} 件" };
+                    int count = local?.Sim.Stock.CountAll(item) ?? S.MyShops.Sum(shop => shop.Sim.Stock.CountAll(item));
+                    var offer = offers[item.Id].OrderBy(o => o.Price.Cents).FirstOrDefault();
+                    yield return new MarketQuoteItem { Name = item.Name, Cost = offer?.Price.Yuan,
+                        Price = (local?.Sim.PriceOf(item) ?? S.Market.PriceOf(item)).Yuan, Note = $"{count} 件" };
                 }
                 yield break;
             }
@@ -285,9 +295,9 @@ namespace PCShopSell.Game.UI
             bool property = IsPropertyPriceGroup(current.Group);
             var itemHeader = Ui.Row(right, 29, 5);
             Ui.Size(Ui.Label(itemHeader, hardware ? "具体型号" : property ? "当前挂牌" : "款式", 15, color: Ui.Dim), 0, 29, 1);
-            if (!property) ReportCell(itemHeader, model ? "今日卖价" : "平时价", 106, Ui.Dim);
-            ReportCell(itemHeader, model ? "今日进货价" : "今日价", 106, Ui.Dim);
-            if (model || hardware) ReportCell(itemHeader, model ? "每件毛利" : "你的库存", 104, Ui.Dim);
+            if (!property) ReportCell(itemHeader, hardware ? "最低进价" : model ? "今日卖价" : "平时价", 106, Ui.Dim);
+            ReportCell(itemHeader, hardware ? (S.InPlayerShop && S.CurrentShop.RetailKind == "computer" ? "本店标价" : "参考售价") : model ? "今日进货价" : "今日价", 106, Ui.Dim);
+            if (model || hardware) ReportCell(itemHeader, model ? "每件毛利" : S.InPlayerShop && S.CurrentShop.RetailKind == "computer" ? "本店库存" : "总库存", 104, Ui.Dim);
             else if (wholesale) ReportCell(itemHeader, "今日批发价", 104, Ui.Dim);
             Transform itemList = items.Length > 7 ? Ui.Scroll(right, 287) : right;
             foreach (var item in items)
@@ -295,10 +305,10 @@ namespace PCShopSell.Game.UI
                 var row = Ui.Row(itemList, 39, 5);
                 Ui.Trim(row, "MarketQuoteItemRule", Ui.FlatCardEdge, 0);
                 Ui.Size(Ui.Label(row, item.Name, 16), 0, 39, 1);
-                if (!property) ReportCell(row, QuoteYuan(model ? item.Price : item.Normal), 106);
+                if (!property) ReportCell(row, QuoteYuan(hardware ? item.Cost : model ? item.Price : item.Normal), 106);
                 ReportCell(row, QuoteYuan(model ? item.Cost : item.Price), 106);
                 if (model) ReportCell(row, QuoteYuan(item.Price - item.Cost), 104, Ui.ChangeColor((item.Price - item.Cost) ?? 0));
-                else if (hardware) ReportCell(row, item.Note, 104, item.Note == "缺货" ? Ui.Warn : Ui.TextColor);
+                else if (hardware) ReportCell(row, item.Note, 104, item.Note == "0 件" ? Ui.Dim : Ui.TextColor);
                 else if (wholesale) ReportCell(row, QuoteYuan(item.Cost), 104);
             }
             if (items.Length == 0) ReportText(right, "暂无挂牌。", 15, Ui.Dim);

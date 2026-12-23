@@ -364,7 +364,7 @@ namespace PCShopSell.Game.UI
                 clock.text = clock.text + "   →   " + endTime + "\n" + duration;
                     stage = Ui.FlatPanel(content, "LeisureStage", clawPlay ? Ui.FlatBand : Ui.ChromeWell).rectTransform
                         .Anchor(.018f, .034f, clawPlay ? .717f : .742f, .902f);
-                    panel = Ui.FlatPanel(content, "LeisureControls", clawPlay ? Ui.FlatWell : Ui.Chrome).rectTransform
+                    panel = Ui.FlatPanel(content, "LeisureControls", Ui.FlatWell).rectTransform
                         .Anchor(clawPlay ? .728f : .753f, .034f, .982f, .902f);
                     controls = Ui.Rect(panel, "ControlStack").Anchor(.045f,.025f,.955f,.976f);
                 }
@@ -496,7 +496,8 @@ namespace PCShopSell.Game.UI
                     var score = Readout("", 65);
                     var message = Readout("", 65, Ui.Accent);
                     var power = Readout("");
-                    Readout("移动鼠标瞄准\n按住左键或空格蓄力，松手出杆", 70, Ui.ChromeInk);
+                    var powerBar = Ui.CapacityBar(controls, 0, Ui.ButtonHot, -1, 12);
+                    Readout("移动鼠标瞄准，左键或空格蓄力", 50, Ui.Dim);
                     var spacer = Ui.Size(Ui.Rect(controls, "ActionSpace"), -1, 0);
                     spacer.GetComponent<LayoutElement>().flexibleHeight = 1;
                     var fire = Hold("按住蓄力，松手出杆");
@@ -537,6 +538,7 @@ namespace PCShopSell.Game.UI
                         score.text = GameText.Format("你 {0} : {1} {2}\n先打进 3 球获胜", pool.PlayerScore, pool.OpponentScore, GameText.Translate(pool.OpponentName));
                         message.text = LocalizedPoolMessage(pool);
                         power.text = GameText.Format("力度 {0:P0}", pool.Power);
+                        powerBar.rectTransform.Anchor(0, 0, (float)pool.Power, 1);
                         fire.interactable = pool.CanShoot;
                     };
                 }

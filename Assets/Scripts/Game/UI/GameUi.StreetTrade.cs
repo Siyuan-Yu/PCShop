@@ -19,7 +19,7 @@ namespace PCShopSell.Game.UI
             {
                 var lotToday = S.MarketBatch();
                 if (!S.StallSells(place, PartCatalog.Get(lotToday.PartId))) return;
-                Ui.Size(Ui.Button(row, lotToday.Sold ? "尾货已售" : "今日尾货 · 抽一盒",
+                Ui.Size(Ui.Button(row, lotToday.Sold ? "尾货已售" : lotToday.ReservedBy != null ? "熟人留货 · 九折" : "今日尾货 · 抽一盒",
                     () => OpenStreetTrade(), 16, Ui.ButtonHot, !lotToday.Sold), 176, 36).name = "MarketBoxes";
             }
             else if (S.StreetPitchOpen(place))
@@ -63,7 +63,7 @@ namespace PCShopSell.Game.UI
             var product = S.PromotionProducts(shop).FirstOrDefault();
             string lead = product == null ? "选款和补货" : MarketDirection(product) + "   ·   " +
                 (shop.Sim.OnShelf(product) > 0 ? "选一款开卖" : "看看货源");
-            var button = Ui.Size(Ui.Button(C, "", () => OpenStreetDesk(shop), 17, Ui.ButtonHot), -1, 43);
+            var button = Ui.Size(Ui.Button(C, "", () => OpenStreetDesk(shop), 17, Ui.ButtonBg), -1, 43);
             button.name = "ShopStreetDesk";
             var text = button.GetComponentInChildren<Text>();
             FitText(text, 14, 17);
@@ -93,6 +93,10 @@ namespace PCShopSell.Game.UI
             else if (_watchPromotion == p && _watchPromotionDay == p.Day)
             {
                 _watchPromotion = null;
+                // 在店内用同一张小票显示结果，外出时仍能收到简报。
+                var summary = S.StreetPromotionResult(S.CurrentShop, p);
+                int duplicate = _toasts.FindIndex(item => item.illustration == null && item.message == summary);
+                if (duplicate >= 0) { RemoveToastAt(duplicate); LayoutToastCards(); }
                 ShowTradingSlip("限量促销   /   本轮结束", PartCatalog.Get(p.PartId).Name, Money.FromCents(p.RevenueCents).ToString(),
                     $"到店 {p.Visitors} 人   ·   成交 {p.Paid} 单   ·   估算毛利 {Money.FromCents(p.RevenueCents - p.CostCents)}\n" +
                     (p.Impatient > 0 ? $"有 {p.Impatient} 位等不及走了，下次可以少放几件。" :
@@ -171,7 +175,7 @@ namespace PCShopSell.Game.UI
                     : !shop.Sim.IsOpen ? "等店里开门、有人收款后再开卖。"
                     : rush.Count == 0 ? (S.Clock.MinuteOfDay >= 1435 || !shop.Sim.InHours(S.Clock.Now.AddMinutes(5))
                         ? "快打烊了，明天再来。" : "折后价还是偏高，先调低店价或换一款。")
-                    : light.Count == rush.Count ? "两档能吸引的人一样多，留点利润更划算。"
+                    : light.Count == rush.Count ? $"同样最多 {light.Count} 人 · 95 折售完多留 {Money.FromCents((light.Price - rush.Price) * light.Count)} 毛利"
                     : S.StreetMove(part) >= .5 ? "行情在涨，来询价的人会多些。多备货，或保住单件利润。"
                     : S.StreetMove(part) <= -.5 ? "行情在跌，询价的人少了。留意降价后的利润。"
                     : "折扣越大，来的人越多。只有活动顾客享受这次优惠。";
@@ -200,7 +204,7 @@ namespace PCShopSell.Game.UI
                             w.Close();
                             SoundFx.Play(Sfx.Purchase);
                             Toast($"{part.Name} 开卖了，活动顾客约 5 分钟后开始到店。");
-                        }, 19, fast ? Ui.ButtonHot : Ui.ButtonSecondary, plan.Count > 0);
+                        }, 19, (fast == (rush.Count > light.Count)) ? Ui.ButtonHot : Ui.ButtonSecondary, plan.Count > 0);
                         go.name = fast ? "PromoteRush" : "PromoteLight";
                         ((RectTransform)go.transform).Anchor(0, 0, 1, 0, 10, 10, 10, -57);
                     }
@@ -215,13 +219,9 @@ namespace PCShopSell.Game.UI
             int incoming = S.PromotionIncoming(shop, part);
             int have = shop.Sim.Stock.CountAll(part);
             int need = S.PromotionShortfall(shop, part);
-            var batch = S.MarketBatch();
-            var box = PartCatalog.Get(batch.PartId);
             var place = S.ShopSupplyMarketId("computer") is string id ? S.PurchaseDestination(S.City.GetPlace(id)) : null;
             var market = place != null && S.StallSells(place, part) ? S.StallPrice(place, part).ToString() : "—";
             Line(w.Content, $"补货    ·    店内 {have} 件    在途及待采 {incoming} 件    |    档口 {market} / 件", 17);
-            if (!batch.Sold && place != null)
-                Line(w.Content, $"今日尾货   {box.Name}   ·   {batch.Cost} / 箱，含 2–4 件好货，可到市场抽验。", 16, Ui.Dim);
             if (need == 0 && (place == null || S.CurrentPlace == place)) return;
             var actions = Ui.Row(w.Content, 47, 10);
             if (place != null && S.CurrentPlace != place)
@@ -303,7 +303,7 @@ namespace PCShopSell.Game.UI
                 bool buy = S.ShopStaff(shop, EmployeeRole.Buyer).Any();
                 StreetBand(w.Content, auto ? "日常经营已委托" : "上午留给你，午后店员接手", S.ShopTitle(shop) + "   ·   仅在员工上班时生效");
                 Line(w.Content, (sell ? "销售员" : "销售员（空缺）") + "   午后挑一款有利润的现货打 95 折。企业报价提高 2%。", 17);
-                Line(w.Content, (buy ? "进货员" : "进货员（空缺）") + "   按补货清单挑便宜的合格尾货，不多买。", 17);
+                Line(w.Content, (buy ? "进货员" : "进货员（空缺）") + "   按清单淘尾货。周五备货由员工页的库存线单独管理。", 17);
                 Ui.Size(Ui.Button(w.Content, auto ? "收回委托" : sell || buy ? "交给店员" : "先招聘销售员或进货员", () =>
                 {
                     S.DelegateStreetTrade(shop, !auto);

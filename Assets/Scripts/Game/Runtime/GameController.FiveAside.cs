@@ -61,8 +61,11 @@ namespace PCShopSell.Game
             try
             {
                 Ui.CloseAllWindows();
-                _footballMatch = new FiveAsideMatch(duel?.Duration ?? 0, Session.FiveAsideLineup, Session.FiveAsideFormation);
+                _footballMatch = new FiveAsideMatch(duel?.Duration ?? 0, Session.FiveAsideLineup, Session.FiveAsideFormation,
+                    duel?.Participants?.Length > 0 ? duel.Participants[0].PersonId : null);
                 _footballPitch = new FiveAsidePitch(transform, Cam, Session, _footballMatch.IsDuel);
+                // 比赛独占相机和帧循环。沿用现有主光与环境补光，避免低画质关闭附加灯后球衣和球一起变黑。
+                _lighting?.Apply(Session.Clock.MinuteOfDay, false, Session.CityIsRaining, absoluteMinute: Session.Clock.Now.TotalMinutes, onPitch: true);
                 _footballRemainder = 0;
                 _footballContact = 0;
                 _footballWhistleAt = 0;
@@ -214,6 +217,8 @@ namespace PCShopSell.Game
             var scorerGoals = _footballMatch?.ScorerGoals;
             _footballPitch?.Close();
             _footballPitch = null;
+            if (Session == _footballSession)
+                _lighting?.Apply(Session.Clock.MinuteOfDay, false, Session.CityIsRaining, absoluteMinute: Session.Clock.Now.TotalMinutes);
             _footballMatch = null;
             _footballContact = 0;
             Ui?.HideFiveAsideHud();

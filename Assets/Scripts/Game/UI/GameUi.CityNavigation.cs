@@ -341,8 +341,9 @@ namespace PCShopSell.Game.UI
             if(S==null)return;
             foreach(var menu in _shortcutMenus)
             {
-                var places=ShortcutPlaces(menu.Kind);
-                var destination=SelectedShortcut(menu.Kind, places);
+                bool choosing = S.PendingShopKindPlaceId != null && (menu.Kind == OwnedShopShortcut || menu.Kind == WholesaleShortcut);
+                var places = choosing ? System.Array.Empty<Place>() : ShortcutPlaces(menu.Kind);
+                var destination = choosing ? null : SelectedShortcut(menu.Kind, places);
                 menu.Destination = destination;
                 if (menu.Dropdown != null)
                     places = places.GroupBy(S.DistrictTierOf).OrderBy(group => group.Key)

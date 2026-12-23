@@ -390,7 +390,11 @@ namespace PCShopSell.Game.Runtime
             bool sofa = _nearbySeat.Id == "sofa";
             _seatHeight = sofa ? FurnitureVisuals.SofaSeatHeight : FurnitureVisuals.StoolSeatHeight;
             if (sofa)
+            {
                 _seatRotation = Quaternion.Euler(0, 90f * _nearbySeat.Rot + 180f, 0);
+                // 按沙发朝向坐在坐垫前半部，给小腿和裙摆留出下垂的空间。
+                _seatPos += _seatRotation * Vector3.forward * .205f;
+            }
             else
             {
                 Vector3 facing = _standPos - _seatPos;
@@ -653,17 +657,19 @@ namespace PCShopSell.Game.Runtime
             Vector2 at = new Vector2(lp.x, lp.z);
             string best = null, label = null;
             Vector3 world = Vector3.zero;
-            float bestDist = 0.75f;
+            bool cookingLesson = s.OpeningMealTutorialPending && CookerWorld.HasValue;
+            float bestDist = cookingLesson ? 1.25f : .75f;
             _nearbySeat = null;
             foreach (Spot sp in _spots)
             {
+                if (cookingLesson && sp.Id != Cooker) continue;
                 float dd = DistToRect(at, sp.Area);
                 if (dd < bestDist)
                 {
                     bestDist = dd;
                     best = sp.Id;
                     label = sp.Label;
-                _nearbySeat = sp.Id == Seat ? sp.Furniture : null;
+                    _nearbySeat = sp.Id == Seat ? sp.Furniture : null;
                     world = Origin + new Vector3(sp.Area.center.x, sp.Height, sp.Area.center.y);
                 }
             }

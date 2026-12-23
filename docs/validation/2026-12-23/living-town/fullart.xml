@@ -1,0 +1,71 @@
+<test-run id="2" testcasecount="5" result="Failed(Child)" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.6575509">
+  <test-suite type="TestSuite" id="3575" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2221" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.657551" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0">
+    <failure>
+      <message>One or more child tests had errors</message>
+    </failure>
+    <test-suite type="Assembly" id="6146" name="PCShopSell.Tests.EditMode.dll" fullname="work/living-town/base/Library/ScriptAssemblies/PCShopSell.Tests.EditMode.dll" runstate="Runnable" testcasecount="2221" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.626997" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0">
+      <failure>
+        <message>One or more child tests had errors</message>
+      </failure>
+      <test-suite type="TestSuite" id="6147" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2221" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.606492" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0">
+        <failure>
+          <message>One or more child tests had errors</message>
+        </failure>
+        <test-suite type="SetUpFixture" id="5149" name="Tests" fullname="PCShopSell.Tests.QaSaveIsolation" classname="PCShopSell.Tests.QaSaveIsolation" runstate="Runnable" testcasecount="2221" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.583733" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0">
+          <failure>
+            <message>One or more child tests had errors</message>
+          </failure>
+          <test-suite type="TestFixture" id="5468" name="ShopCoreGameplayTests" fullname="PCShopSell.Tests.ShopCoreGameplayTests" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="68" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:51Z" duration="1.425706" total="5" passed="1" failed="4" inconclusive="0" skipped="0" asserts="0">
+            <failure>
+              <message>One or more child tests had errors</message>
+            </failure>
+            <test-suite type="ParameterizedMethod" id="5535" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:50Z" duration="0.840791" total="3" passed="1" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <failure>
+                <message>One or more child tests had errors</message>
+              </failure>
+              <test-case id="5532" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,False)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-22 09:41:49Z" end-time="2026-12-22 09:41:50Z" duration="0.626540" asserts="0">
+                <failure>
+                  <message>  Expected: greater than 1
+  But was:  1
+</message>
+                  <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels (System.String kind, System.Boolean renovating) [0x00132] in work\living-town\base\Assets\Tests\EditMode\ShopCoreGameplayTests.cs:1087
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5533" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;restaurant&quot;,True)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-22 09:41:50Z" end-time="2026-12-22 09:41:50Z" duration="0.066534" asserts="0">
+                <failure>
+                  <message>  Expected: greater than 1
+  But was:  1
+</message>
+                  <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels (System.String kind, System.Boolean renovating) [0x00132] in work\living-town\base\Assets\Tests\EditMode\ShopCoreGameplayTests.cs:1087
+</stack-trace>
+                </failure>
+                </test-case>
+              <test-case id="5534" name="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;secondhand&quot;,False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels(&quot;secondhand&quot;,False)" methodname="SpecialCounterBuildsActualControlsAndSpecialFurnitureHasVisibleModels" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Passed" start-time="2026-12-22 09:41:50Z" end-time="2026-12-22 09:41:50Z" duration="0.140436" asserts="0">
+                </test-case>
+            </test-suite>
+            <test-case id="5524" name="TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" fullname="PCShopSell.Tests.ShopCoreGameplayTests.TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" methodname="TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-22 09:41:50Z" end-time="2026-12-22 09:41:50Z" duration="0.473928" asserts="0">
+              <failure>
+                <message>  Expected: greater than 0.98999999999999999d
+  But was:  0.882717371f
+</message>
+                <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.TwoChefsUseSeparateStandsAndFaceTheirOwnStovesWhenCooking () [0x00490] in work\living-town\base\Assets\Tests\EditMode\ShopCoreGameplayTests.cs:973
+</stack-trace>
+              </failure>
+              </test-case>
+            <test-case id="5511" name="UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" fullname="PCShopSell.Tests.ShopCoreGameplayTests.UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" methodname="UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" result="Failed" start-time="2026-12-22 09:41:50Z" end-time="2026-12-22 09:41:51Z" duration="0.092602" asserts="0">
+              <failure>
+                <message>  二手货架显示旧物模型
+  Expected: True
+  But was:  False
+</message>
+                <stack-trace>at PCShopSell.Tests.ShopCoreGameplayTests.UsedBuyerVisiblyWalksFromStreetToShelfThenHoldsGoodsAtCheckout () [0x0004d] in work\living-town\base\Assets\Tests\EditMode\ShopCoreGameplayTests.cs:641
+</stack-trace>
+              </failure>
+              </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

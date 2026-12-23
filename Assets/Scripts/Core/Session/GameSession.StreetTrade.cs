@@ -32,7 +32,7 @@ namespace PCShopSell.Core.Session
     {
         public string PartId;
         public int Day, Sample = -1, BadMask, FriendSamplePlusOne;
-        public string InspectionFriend;
+        public string InspectionFriend, ReservedBy;
         public long CostCents;
         public bool Sold;
         public int Good => Enumerable.Range(0, 4).Count(i => Working(i));
@@ -313,8 +313,11 @@ namespace PCShopSell.Core.Session
                 else if (c.Reason == LeaveReason.TooExpensive || c.Reason == LeaveReason.OverBudget) p.PriceLost++;
             }
             if (!p.AutoIssued && p.Paid + p.Missed == p.Invited + p.Companions)
-                Say($"{ShopTitle(shop)} · 限量促销   到店 {p.Visitors} 人，成交 {p.Paid} 单，实收 {Money.FromCents(p.RevenueCents)}。");
+                Say(StreetPromotionResult(shop, p));
         }
+
+        public string StreetPromotionResult(OwnedShop shop, StreetPitch p) =>
+            $"{ShopTitle(shop)} · 限量促销   到店 {p.Visitors} 人，成交 {p.Paid} 单，实收 {Money.FromCents(p.RevenueCents)}。";
 
         // One shared box lot per trading day. Sampling and changing destinations never reroll it.
         public ClearanceBatch MarketBatch()
@@ -334,6 +337,11 @@ namespace PCShopSell.Core.Session
             if (bad == 2) mask |= 1 << ((first + 1 + rng.Next(3)) % 4);
             _batch = new ClearanceBatch { PartId = part.Id, Day = day, BadMask = mask,
                 CostCents = Market.WholesaleReferencePriceOf(part).Scale(2.20 + .05 * rng.Next(6)).Cents };
+            if (ReservedLotFriend is string friend)
+            {
+                _batch.CostCents = _batch.Cost.Scale(.90).Cents;
+                _batch.ReservedBy = friend;
+            }
             return _batch;
         }
 
@@ -347,6 +355,9 @@ namespace PCShopSell.Core.Session
             batch.Sample = index;
             return true;
         }
+
+        public string ReservedLotFriend => _friends.Values.FirstOrDefault(f => f.LotDayPlusOne == Clock.Today.TotalDays + 1
+            && IsMet(f.Person) && Workshop.Usable(f.Person))?.Person;
 
         public string InspectionFriend => _friends.Values.Where(f => f.Outings > 0 && IsMet(f.Person)
                 && Workshop.Usable(f.Person) && CityPersonState(f.Person) != null && MarketTalkTopic(f.Person) == "硬件批发")

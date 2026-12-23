@@ -29,17 +29,22 @@ namespace PCShopSell.Core.Session
         public int Count;
         public bool Discount, CommunityOrder;
         public int PriceBasisPoints;
-        public string ShopId, RetailKind, Introducer, ProductId, ProductName;
+        public string ShopId, RetailKind, Introducer, ProductId, ProductName, PairProductId;
         public int SignedDay, Recipe;
         public int[] UsedIds;
-        public long FullPriceCents, DueMinute, DepositCents;
+        public long FullPriceCents, DueMinute, DepositCents, ReplyBy;
+        public bool IsFriendOrder => Id?.StartsWith("friend:", StringComparison.Ordinal) == true;
+        public bool CanRush => IsFriendOrder && !Settled && ContractId == null && Count > 1 && PriceBasisPoints == 0 && !Discount;
+        public Money RushTotal => Total.Scale(1.08);
         public bool Settled, Fulfilled;
         public Money Total => Money.FromCents(FullPriceCents).Scale(PriceBasisPoints > 0 ? PriceBasisPoints / 10000.0 : Discount ? Count == 1 ? .70 : .95 : 1);
         public Money Deposit => CommunityOrder || Count == 1 ? Money.Zero : Total.Scale(.05);
         public CityReferralOffer Copy()
         {
             var copy = (CityReferralOffer)MemberwiseClone();
-            copy.UsedIds = UsedIds?.ToArray();
+            if (string.IsNullOrEmpty(copy.ContractId)) copy.ContractId = null;
+            if (string.IsNullOrEmpty(copy.ShopId)) copy.ShopId = null;
+            copy.UsedIds = UsedIds is { Length: > 0 } ? UsedIds.ToArray() : null;
             return copy;
         }
     }
@@ -121,7 +126,7 @@ namespace PCShopSell.Core.Session
                     AddRelation(target, gain);
             }
             var p=CityPersonState(from);if(p!=null)p.KnownRelations=(p.KnownRelations??Array.Empty<string>()).Union(new[]{target}).ToArray();
-            CityStoryRemember(target,"经"+(CityPerson(from)?.Name??"朋友")+"引荐留下联系；尚未代替实际见面与赴约。");
+            CityStoryRemember(target,(CityPerson(from)?.Name??"朋友")+"帮你们互留了电话。");
         }
         private void OnCityStoryTalk(string id,string topic)
         {
@@ -477,10 +482,13 @@ namespace PCShopSell.Core.Session
             return price.IsPositive ? quote : null;
         }
 
-        internal OwnedShop FindReferralShop(int count) => MyShops.Where(shop => !IsDedicatedVenue(shop.Place)
+        internal OwnedShop FindReferralShop(int count, string preferredKind = null, bool friendOrder = false) => MyShops.Where(shop => !IsDedicatedVenue(shop.Place)
                 && !_cityReferrals.Any(offer => offer.ShopId == shop.Place.Id && offer.Count == count && !offer.Settled)
+                && (!friendOrder || PlayerManagesShop(shop) && (shop.RetailKind != "computer" || shop.Sim.CanTakeBuildOrders(count)
+                    && shop.Layout.Any(p => p.Id == FurnitureCatalog.ShopBench)))
                 && QuoteIndustryReferral(shop, count) != null)
-            .OrderBy(shop => shop.Place == CurrentPlace ? 0 : 1).ThenBy(shop => shop == CurrentShop ? 0 : 1).FirstOrDefault();
+            .OrderByDescending(shop => preferredKind != null && shop.RetailKind == preferredKind)
+            .ThenBy(shop => shop.Place == CurrentPlace ? 0 : 1).ThenBy(shop => shop == CurrentShop ? 0 : 1).FirstOrDefault();
 
         private EventDef BindIndustryReferral(EventDef template, string introducer)
         {
@@ -524,8 +532,10 @@ namespace PCShopSell.Core.Session
         {
             var shop = ReferralShopFor(offer);
             if (offer.Settled || shop == null) return "对应门店或经营类型已变化。";
+            if (offer.IsFriendOrder && ShopAuthorityBlocker(shop) is string access) return access;
             if (!delivery)
             {
+                if (offer.ReplyBy > 0 && Clock.Now.TotalMinutes >= offer.ReplyBy) return "对方已经另找了店家。";
                 if (shop.RetailKind == "computer" && offer.Count > 1 && _contracts.Any(c => c.Accepted && !c.Settled && !c.PersonalReferral))
                     return "请先处理已有企业合同。";
                 if (shop.RetailKind == "computer" && !shop.Sim.CanTakeBuildOrders(offer.Count))
@@ -544,6 +554,15 @@ namespace PCShopSell.Core.Session
             {
                 var available = shop.Sim.ShelfFillOf(ShelfKinds.Get("secondhand")).Resale.Select(item => item.Id).ToHashSet();
                 return offer.UsedIds.All(available.Contains) ? null : "订单中的旧物已售出、下架或被其他顾客预留。";
+            }
+            if (!string.IsNullOrEmpty(offer.PairProductId))
+            {
+                foreach (string id in new[] { offer.ProductId, offer.PairProductId })
+                {
+                    int missing = offer.Count - shop.Sim.Stock.GoodsCount(id);
+                    if (missing > 0) return $"{Gifts.Get(id)?.Name}还差 {missing} 件。";
+                }
+                return null;
             }
             return shop.Sim.Stock.GoodsCount(offer.ProductId) >= offer.Count ? null : "请先把足够的商品入库。";
         }
@@ -575,6 +594,11 @@ namespace PCShopSell.Core.Session
                 }
             }
             else if (!shop.Sim.Stock.TryRemoveGoods(offer.ProductId, offer.Count)) return false;
+            else if (!string.IsNullOrEmpty(offer.PairProductId) && !shop.Sim.Stock.TryRemoveGoods(offer.PairProductId,offer.Count))
+            {
+                shop.Sim.Stock.ForceAddGoods(offer.ProductId,offer.Count);
+                return false;
+            }
             shop.Sim.RecordBulkSale(offer.ProductName, offer.Count, offer.Total, offer.Client + "转介绍");
             if (offer.DepositCents > 0)
                 Ledger.Credit(Clock.Today, "履约保证金", Money.FromCents(offer.DepositCents), offer.Client);
@@ -600,6 +624,12 @@ namespace PCShopSell.Core.Session
         {
             foreach (var offer in _cityReferrals.Where(x => x.ShopId != null && !x.Settled && (x.ContractId == null || x.ContractId == x.Id)))
             {
+                if (offer.ContractId == null && offer.ReplyBy > 0 && now.TotalMinutes >= offer.ReplyBy)
+                {
+                    offer.Settled = true;
+                    FriendOrderUpdate(offer, "未接单，对方已另作安排");
+                    continue;
+                }
                 if ((offer.ContractId == null || now.TotalMinutes < offer.DueMinute) && ReferralShopFor(offer) != null) continue;
                 offer.Settled = true;
                 FriendOrderUpdate(offer, "已失效");
@@ -607,15 +637,24 @@ namespace PCShopSell.Core.Session
             }
         }
 
-        public bool AcceptCityReferral(string id)
+        public bool AcceptCityReferral(string id) => AcceptCityReferral(id, false);
+
+        public bool AcceptCityReferral(string id, bool rush)
         {
             var offer=_cityReferrals.FirstOrDefault(o=>o.Id==id);
             if(offer==null||offer.ContractId!=null)return Fail("转介绍已处理或不存在。");
+            if (rush && (!offer.CanRush || offer.ShopId == null)) return Fail("这笔订单不能改为急单。");
             if (offer.ShopId != null)
             {
                 if (IndustryReferralBlocker(offer) is string reason) return Fail(reason);
                 var target = ReferralShopFor(offer);
                 int days = IndustryReferralDays(target, offer.Count);
+                if (rush)
+                {
+                    if (!Ledger.CanAfford(offer.RushTotal.Scale(.05))) return Fail("现金不足以支付急单保证金。");
+                    offer.PriceBasisPoints = 10800;
+                    days = Math.Max(1, days - 2);
+                }
                 var due = Clock.Now.AddMinutes(days * GameTimestamp.MinutesPerDay);
                 offer.DueMinute = due.TotalMinutes;
                 offer.DepositCents = offer.Deposit.Cents;

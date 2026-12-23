@@ -234,8 +234,9 @@ namespace PCShopSell.Game.UI
 
         private void OpenContactsPanel(Window phone)
         {
-            if (S.LatestFriendMessage is string incoming)
+            if ((S.UnreadShareholderContact ?? S.LatestFriendMessage) is string incoming)
             {
+                S.Flags.Remove("contact:stock:" + incoming);
                 _contactSel = incoming;
                 _contactGroup = _contactSort = 0;
                 _contactSearch = "";

@@ -342,7 +342,7 @@ namespace PCShopSell.Core.Session
             if (barWalkIn) booking.Reminder = true;
             PrepareVenueCompanions(CurrentPlace, booking.Id);
             TickCityActivities(Clock.Now.TotalMinutes, IsInteractiveFishingActivity(booking) ? booking.Id : null);
-            if (barWalkIn) return booking.Active;
+            if (barWalkIn || IsOldMarketVisit(booking)) return booking.Active;
             string service = VenueServiceName(def, choice);
             if (IsParkWalk(def))
                 SayFormatted($"已选择{service}，免费散步。");

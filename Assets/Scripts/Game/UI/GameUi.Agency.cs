@@ -17,6 +17,7 @@ namespace PCShopSell.Game.UI
         private const int AgencyPropertyBodyHeight = AgencyWindowHeight - 272;
         private const int AgencySectionSpacing = 9;
         private string _agencySelectedId;
+        private GameSession _agencySelectionSession;
         private bool _agencyResidential;
         private string _agencyMapDistrictId;
         private string _agencyQuotePlaceId;
@@ -77,6 +78,11 @@ namespace PCShopSell.Game.UI
                 return;
             }
             var units = AgencyStreetMap.DistrictPlaces(S,agency);
+            if (_agencySelectionSession != S)
+            {
+                _agencySelectionSession = S;
+                _agencySelectedId = _agencyQuotePlaceId = null;
+            }
             if (S.PendingLease is { } pending && !S.HasShop && units.Any(p => p.Id == pending.PlaceId))
                 _agencySelectedId = pending.PlaceId;
             if (!units.Any(p => p.Id == _agencySelectedId))
@@ -159,7 +165,7 @@ namespace PCShopSell.Game.UI
                 var business = OpenBusinessSection(section);
                 business.OnClosed += w.RequestRebuild;
             }
-            bool CanOpen(VentureDef kind) => localListings.Any(l => S.VentureBlocker(l.PlaceId, kind.Id) == null);
+            bool CanOpen(VentureDef kind) => localListings.Any(l => S.VentureBlocker(l.PlaceId, kind.Id, partner: S.VenturePartner(kind.Id)) == null);
             int openableKind = CanOpen(Ventures.All[_ventureKind]) ? _ventureKind : System.Array.FindIndex(Ventures.All, CanOpen);
             if (openableKind >= 0)
             {
@@ -642,7 +648,13 @@ namespace PCShopSell.Game.UI
                     ? $"{RetailShopTypes.Name(previewKind)} · 预计每日入店约 {S.ExpectedDailyShopEntrants(p, previewKind):N0} 人"
                     : "签约后自选店型，客流随经营品类变化");
             if (!advance) details += "\n签约后交付";
-            string terms = $"首周租金签约时支付，之后<b>周日扣租 {listing.Rent}</b>。主动退租，<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>{RealEstate.Deposit(listing.Rent)} 押金不退</color></b>。";
+            string terms = $"首周已付，满七天起<b>逢周日扣租 {listing.Rent}</b>。主动退租，<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>{RealEstate.Deposit(listing.Rent)} 押金不退</color></b>。";
+            if (newShop && S.HasShop && !advance)
+            {
+                var spare = S.ExpansionSpare(listing);
+                string balance = spare.IsNegative ? $"还差 {spare.Abs()}" : $"余 {spare}";
+                terms += $"\n<b><color=#{ColorUtility.ToHtmlStringRGB(spare.IsNegative ? Ui.Warn : Ui.Good)}>七天周转{balance}</color></b>（含续租和备用金） · 装修备货另算";
+            }
             if (dedicatedVenue)
                 terms += $"\n专用场地「{S.VenueBusinessName(p)}」须保留原用途与设施，另行安排值守，原教练不自动受雇。"
                     + $"\n维护费 ¥{S.VenueMaintenanceYuan(p)}/天，工资按排班另计。老板自用免费且无营业收入。"

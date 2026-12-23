@@ -294,6 +294,9 @@ namespace PCShopSell.Core.Session
             if (!staysOpen)
                 return (true, venue ? "当前没有在岗值守员，离开后关门" : "当前没有在岗收银员，离开后关门");
 
+            if (!venue && InPlayerShop && shop.RetailKind == "computer" && shop.Sim.Queue.Count == 0
+                && OnDisplayCount == 0 && ShopStaff(shop, EmployeeRole.Cashier).Any(e => CityEmployeeAvailable(e, shop)))
+                return (false, "有收银员在岗，货架空了，补货后才能卖");
             if (ShopStaff(shop, EmployeeRole.Cashier).Any(e => CityEmployeeAvailable(e, shop)))
                 return (false, venue ? "有值守员在岗，离开后继续营业" : "有收银员在岗，离开后继续营业");
             if (special)

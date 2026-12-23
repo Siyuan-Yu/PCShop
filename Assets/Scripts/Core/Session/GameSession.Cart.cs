@@ -408,6 +408,7 @@ namespace PCShopSell.Core.Session
             string destName = residence != null ? PlaceTitle(residence) : CourierDestName(dest);
             if (cars > 0) Ledger.TryDebit(Clock.Today, "运费", fee * cars, $"叫 {cars} 辆车从{CurrentPlace?.Name ?? "街上"}送到{destName}");
             Money before = Ledger.Balance;
+            int firstEntry = Ledger.Entries.Count;
             _prepaidCars = cars;
             var done = new List<string>();
             var failed = new List<string>();
@@ -436,7 +437,14 @@ namespace PCShopSell.Core.Session
             {
                 _quiet--;
             }
-            Money spent = before - Ledger.Balance;
+            // 购入家具、手机等会同步结算任务。奖励另列，不能把它抵成商品折扣。
+            Money bonus = Money.Zero;
+            for (int i = firstEntry; i < Ledger.Entries.Count; i++)
+            {
+                var entry = Ledger.Entries[i];
+                if (entry.Category == "任务奖励" && entry.Amount.IsPositive) bonus += entry.Amount;
+            }
+            Money spent = before - Ledger.Balance + bonus;
             int unused = _prepaidCars;
             _prepaidCars = 0;
             if (unused > 0)
@@ -447,6 +455,7 @@ namespace PCShopSell.Core.Session
             lines.Clear();
             if (done.Count == 0) return false;
             var tail = new List<string>();
+            if (bonus.IsPositive) tail.Add($"任务奖励另入账 {bonus}");
             if (bagKg > 1e-9) tail.Add($"{bagKg:0.##} 千克装进背包");
             if (truckKg > 1e-9)
                 tail.Add(cars > 0 ? $"{truckKg:0.##} 千克叫了 {cars} 辆面包车（运费 {fee * cars}），大约 {minutes} 分钟送到{destName}"

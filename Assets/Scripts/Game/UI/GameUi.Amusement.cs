@@ -78,7 +78,7 @@ namespace PCShopSell.Game.UI
                 raw.raycastTarget = false;
                 raw.texture = view.Texture;
 
-                var footer = Ui.Panel(w.Content, "RideControls", Ui.Chrome).rectTransform.Anchor(.05f, .025f, .95f, .10f);
+                var footer = Ui.FlatPanel(w.Content, "RideControls", Ui.FlatWindow).rectTransform.Anchor(.05f, .025f, .95f, .10f);
                 if (ring) footer.Anchor(.05f, .018f, .95f, .095f);
                 Action<float> step = ride == AmusementRide.RingToss
                     ? BuildRingTossControls(w, activity, stage, footer, view)
@@ -122,12 +122,12 @@ namespace PCShopSell.Game.UI
             const string wheelLookHint = "方向键 / WASD 或按住鼠标右键转头 · V 回正 · C 切换视角";
             const string orbitHint = "方向键 / WASD 或按住鼠标右键环绕 · V 回正 · C 切换视角";
             const string rideHint = "乘坐中… · C 切换视角";
-            var hint = Ui.Label(footer, "", 17, color: Ui.ChromeInk);
+            var hint = Ui.Label(footer, "", 17, color: Ui.TextColor);
             hint.resizeTextForBestFit = true;
             hint.resizeTextMinSize = 13;
             hint.resizeTextMaxSize = 17;
             hint.rectTransform.Anchor(.02f, 0, .52f, 1);
-            Ui.Label(footer, GameText.Translate("视角"), 16, TextAnchor.MiddleCenter, Ui.ChromeInk)
+            Ui.Label(footer, GameText.Translate("视角"), 16, TextAnchor.MiddleCenter, Ui.Dim)
                 .rectTransform.Anchor(.500f, 0, .540f, 1);
             var first = Ui.Button(footer, GameText.Translate("第一视角"), null, 16, Ui.ButtonSecondary);
             var third = Ui.Button(footer, GameText.Translate("第三视角"), null, 16, Ui.ButtonSecondary);
@@ -149,10 +149,10 @@ namespace PCShopSell.Game.UI
                 first.interactable = third.interactable = !view.DateShotActive;
                 if (paintedView == view.ThirdPerson) return;
                 paintedView = view.ThirdPerson;
-                Ui.SetButtonFill(first, view.ThirdPerson ? Ui.ButtonSecondary : Ui.ButtonHot);
-                Ui.SetButtonFill(third, view.ThirdPerson ? Ui.ButtonHot : Ui.ButtonSecondary);
-                Ui.UseCaptionInk(first, Ui.ChromeInk);
-                Ui.UseCaptionInk(third, Ui.ChromeInk);
+                Ui.SetButtonFill(first, Ui.SelectedButton(!view.ThirdPerson));
+                Ui.SetButtonFill(third, Ui.SelectedButton(view.ThirdPerson));
+                Ui.UseCaptionInk(first, Ui.TextColor);
+                Ui.UseCaptionInk(third, Ui.TextColor);
             }
             string ControlHint() => GameText.Translate(view.ThirdPerson ? orbitHint : wheel ? wheelLookHint : rideHint);
             hint.text = ControlHint();
@@ -184,9 +184,7 @@ namespace PCShopSell.Game.UI
                 speedCaption.text = GameText.Translate(fast ? "恢复原速" : "快进 ×2");
                 Ui.SetButtonFill(speed, fast ? Ui.ButtonHot : Ui.ButtonSecondary);
             });
-            var journey = Ui.Panel(footer, "RideProgress", Ui.ChromeGold);
-            journey.raycastTarget = false;
-            journey.rectTransform.Anchor(0, 1, 0, 1, 0, 0, 0, -4);
+            Ui.Meter(footer, "RideProgress", Ui.ButtonHot, out var journey).Anchor(0, 1, 1, 1, 10, 3, 10, -11);
             view.Render(0);
 
             return dt =>

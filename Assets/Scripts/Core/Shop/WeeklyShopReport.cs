@@ -14,7 +14,6 @@ namespace PCShopSell.Core.Shop
         public WeeklyIssueKind Kind;
         public string ProductId;
         public int Count, Date, Remaining, SuggestedTarget;
-        public bool StoreWideCount;
     }
 
     public sealed class WeeklyReportDay
@@ -24,6 +23,7 @@ namespace PCShopSell.Core.Shop
         public WeeklyDayStatus Status;
         public Money Sales, Expenses;
         public WeeklyProductDay LimitedStock;
+        public int DisplayMisses => Math.Min(Activity?.stockouts ?? 0, Activity?.products?.Sum(row => row.displayMisses) ?? 0);
         public int Received => Activity?.products?.Sum(row => row.received) ?? 0;
         public int Lost => Activity == null ? 0 : Activity.stockouts + Activity.expensive + Activity.impatient
             + Activity.closed + Activity.noCash + Activity.other;
@@ -74,14 +74,15 @@ namespace PCShopSell.Core.Shop
             {
                 var day = days[i];
                 var activity = day.Activity;
-                bool nextStockout = i + 1 < days.Length && days[i + 1].Activity?.stockouts >= 3;
-                day.LimitedStock = activity?.products?.Where(p => p.remaining <= 1 && (nextStockout || p.remaining == 1)
+                var next = i + 1 < days.Length ? days[i + 1].Activity?.products : null;
+                day.LimitedStock = activity?.products?.Where(p => p.remaining <= 1 && (p.remaining == 1
+                    || next?.Any(row => row.productId == p.productId && row.stockouts > 0) == true)
                     && salesByProduct[p.productId] >= 2).OrderBy(p => p.remaining).ThenByDescending(p => salesByProduct[p.productId])
                     .ThenBy(p => p.productId, StringComparer.Ordinal).FirstOrDefault();
                 if (activity == null) day.Status = WeeklyDayStatus.Missing;
                 else if (activity.stockouts >= 3) day.Status = WeeklyDayStatus.Stockout;
                 else if (!IsOpen(activity) && !day.Sales.IsPositive) day.Status = WeeklyDayStatus.Closed;
-                else if (day.LimitedStock != null || nextStockout) day.Status = WeeklyDayStatus.TightStock;
+                else if (day.LimitedStock != null) day.Status = WeeklyDayStatus.TightStock;
                 else if (IsExpensive(activity.expensive, day.Lost)) day.Status = WeeklyDayStatus.Expensive;
                 else if (activity.impatient >= 2) day.Status = WeeklyDayStatus.Queue;
                 else day.Status = WeeklyDayStatus.Normal;
@@ -115,20 +116,16 @@ namespace PCShopSell.Core.Shop
                 {
                     var sellout = rows.FirstOrDefault(row => row.Day >= received.Day && row.Product.remaining == 0 && row.Product.sold > 0);
                     int missed = sellout.Product == null ? 0 : rows.Where(row => row.Day >= sellout.Day).Sum(row => row.Product.stockouts);
-                    int storeMissed = sellout.Product == null ? 0 : days.Where(day => day.Day >= sellout.Day).Sum(day => day.Activity?.stockouts ?? 0);
-                    if (sellout.Product != null && storeMissed > 0)
+                    if (missed > 0)
                     {
                         var tight = rows.LastOrDefault(row => row.Day >= received.Day && row.Day <= sellout.Day && row.Product.remaining == 1);
-                        var weekends = days.Where(day => day.Activity != null && new GameDate(day.Day).IsWeekend)
-                            .GroupBy(day => day.Day / 7).ToArray();
-                        int weekendSales = weekends.Length == 0 ? 0 : (int)Math.Ceiling(weekends.Average(week => week.Sum(day =>
-                            day.Activity.products?.Where(p => p.productId == group.Key).Sum(p => p.sold + p.stockouts) ?? 0)));
-                        int expected = weekendSales > 0 ? weekendSales : salesByProduct[group.Key] + missed;
+                        int sold = salesByProduct[group.Key];
+                        int openDays = Math.Max(1, days.Count(day => day.Activity?.opened == true));
+                        int expected = (int)Math.Ceiling(3d * (sold + Math.Min(sold, missed)) / openDays);
                         procurement = new WeeklyIssue { Kind = WeeklyIssueKind.Procurement, ProductId = group.Key,
-                            Date = tight.Product != null ? tight.Day : sellout.Day, Count = missed > 0 ? missed : storeMissed,
-                            StoreWideCount = missed == 0,
+                            Date = tight.Product != null ? tight.Day : sellout.Day, Count = missed,
                             Remaining = tight.Product?.remaining ?? sellout.Product.remaining,
-                            SuggestedTarget = Math.Clamp(((expected + 9) / 5) * 5, 20, 120) };
+                            SuggestedTarget = Math.Clamp(expected, 1, 100) };
                     }
                 }
                 if (alert == null && salesByProduct[group.Key] >= 2

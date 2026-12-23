@@ -11,7 +11,7 @@ namespace PCShopSell.Core.Session
         {
             public List<PlacedFurniture> Layout;
             public Dictionary<string, int> Furniture;
-            public List<KeyValuePair<string, int>> BoxFurniture, TempFurniture;
+            public List<KeyValuePair<string, int>> BoxFurniture, TempFurniture, CarriedFurniture;
             public List<StockLine> Parts;
             public List<KeyValuePair<string, int>> Goods;
             public int[] Displays;
@@ -35,6 +35,7 @@ namespace PCShopSell.Core.Session
         {
             Layout = PlacementLayout(_layoutHistoryShop).Select(p => p.Clone()).ToList(),
             Furniture = new Dictionary<string, int>(_furnStock),
+            CarriedFurniture = _layoutHistoryShop ? Backpack.FurnitureLines.ToList() : null,
             BoxFurniture = PlacementBox(_layoutHistoryShop).FurnitureLines.ToList(),
             TempFurniture = PlacementTemp(_layoutHistoryShop)?.FurnitureLines.ToList(),
             Parts = PlayerShop.Stock.Lines(), Goods = PlayerShop.Stock.GoodsLines(),
@@ -70,6 +71,9 @@ namespace PCShopSell.Core.Session
             }
             if (_layoutHistoryShop)
             {
+                Backpack.ClearFurniture();
+                foreach (var item in state.CarriedFurniture) Backpack.AddFurniture(item.Key, item.Value);
+                ApplyCargoLimit();
                 PlayerShop.Stock.Clear();
                 foreach (var line in state.Parts) PlayerShop.Stock.ForceAdd(line.Part, line.Count);
                 foreach (var line in state.Goods) PlayerShop.Stock.ForceAddGoods(line.Key, line.Value);

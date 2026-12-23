@@ -35,6 +35,105 @@ namespace PCShopSell.Core.Session
                 _ => investor.PersonId
             };
         }
+        public const int IntroductionShares = 25;
+        private const int ReferralShares = 100;
+
+        private string HoldingBrief(CityEquityState stock)
+        {
+            string where = StockBusinessPlace(stock.Id) is { } outlet ? " · " + PlaceTitle(outlet) : "";
+            string accounts = stock.YesterdayRevenueCents != 0 || stock.YesterdayProfitCents != 0
+                ? $"昨日营收 {Money.FromCents(stock.YesterdayRevenueCents)}，净利润 {Money.FromCents(stock.YesterdayProfitCents)}"
+                : "等待首份经营结算";
+            return $"{GovernanceName(stock.Id)}{where} · {accounts}";
+        }
+
+        private void WeeklyHoldingBrief(int day)
+        {
+            if (day <= 0 || day % 7 != 0 || IncomingInvitations == InvitationMode.DoNotDisturb) return;
+            var held = _cityEquities.Where(e => e.Id != "hardware" && !e.Delisted && !e.PendingListing && e.Units > 0
+                && GovernanceOf(e.Id) is { } g && GovernanceOwnedCompany(g) == null).OrderBy(e => e.Id).ToArray();
+            if (held.Length == 0) return;
+            var stock = held[(day / 7 - 1) % held.Length];
+            Say("持仓近况 · " + HoldingBrief(stock) + "。 " + (ListedOutletStatus(stock.Id) ?? NextHoldingStep(stock.Id)));
+        }
+
+        public string UnreadShareholderContact => _cityEquities.FirstOrDefault(e => !string.IsNullOrEmpty(e.ShareholderContact)
+            && Flags.Contains("contact:stock:" + e.ShareholderContact) && IsMet(e.ShareholderContact))?.ShareholderContact;
+
+        public string NextHoldingStep(string ticker)
+        {
+            var stock = StockState(ticker);
+            if (stock == null || stock.PendingListing || stock.Delisted || ticker == "hardware") return null;
+            var g = GovernanceOf(ticker);
+            if (g == null || GovernanceOwnedCompany(g) != null) return null;
+            long held = stock.Units;
+            if (IncomingInvitations == InvitationMode.DoNotDisturb && held >= IntroductionShares && !stock.ShareholderReferralMade)
+                return $"持有 {held:N0} 股 · 关闭免打扰后可收到股东引荐";
+            string To(long goal, string label)
+            {
+                long gap = goal - held;
+                if (gap <= 0) return null;
+                var cost = CityInvestmentTradeTotal(ticker, gap, true);
+                return $"持有 {held:N0} 股 · 距{label}差 {gap:N0} 股" + (cost.IsPositive ? $"，约 {cost}" : "");
+            }
+            if (string.IsNullOrEmpty(stock.ShareholderContact))
+                return To(IntroductionShares, "股东引荐") ?? $"持有 {held:N0} 股 · 留意股东来信";
+            string name = CityPerson(stock.ShareholderContact)?.Name ?? "股东";
+            if (!stock.ShareholderReferralMade)
+                return To(ReferralShares, name + "引荐生意") ?? $"持有 {held:N0} 股 · {name}在帮你留意生意";
+            long meeting = (long)Math.Ceiling(g.TotalShares * CompanyMeetingThreshold);
+            long director = (long)Math.Ceiling(g.TotalShares * CompanyDirectorThreshold);
+            return To(meeting, "股东会持股线") ?? To(director, "董事提名持股线") ?? (CompanyGovernanceGate ??
+                (CompanyBoardMember(g) ? "已进入董事会" : "持股已达标 · 信任达到 60 可申请董事席位"));
+        }
+
+        // Only real employees of the listed outlet and represented, current shareholders can introduce a contact.
+        private string HoldingContact(CityEquityState stock, CompanyGovernance g)
+        {
+            var place = StockBusinessPlace(stock.Id);
+            var people = _cityPeople.Values.Where(p => place != null && p.WorkPlaceId == place.Id)
+                .Select(p => p.PersonId).OrderBy(id => id, StringComparer.Ordinal);
+            var holders = g.Holders.Where(h => h.Shares > 0).OrderByDescending(h => h.Shares)
+                .Select(h => _companyInvestors.Find(i => i.Id == h.OwnerId)?.PersonId);
+            return people.Concat(holders).Where(id => !string.IsNullOrEmpty(id) && CityPersonState(id) != null
+                && Workshop.Usable(id) && CityPerson(id) != null).OrderBy(id => IsMet(id)).FirstOrDefault();
+        }
+
+        private bool CheckHoldingIntroductions(GameTimestamp now)
+        {
+            foreach (var stock in _cityEquities.Where(e => !e.Delisted && !e.PendingListing && e.Units >= IntroductionShares
+                && !e.ShareholderReferralMade && e.Id != "hardware").OrderBy(e => e.Id, StringComparer.Ordinal))
+            {
+                var g = GovernanceOf(stock.Id);
+                if (g == null || GovernanceOwnedCompany(g) != null) continue;
+                string id = stock.ShareholderContact;
+                if (string.IsNullOrEmpty(id) || CityPersonState(id) == null || !Workshop.Usable(id))
+                {
+                    id = HoldingContact(stock, g);
+                    if (id == null) continue;
+                    stock.ShareholderContact = id;
+                    stock.ShareholderContactDay = now.Date.TotalDays;
+                    bool met = IsMet(id);
+                    string introduction = $"在{GovernanceName(stock.Id)}的股东交流中留了联系方式。持有 {ReferralShares} 股后，我帮你问问有没有人要订货。";
+                    if (!met) Meet(id, 5, introduction);
+                    else RememberSocial(id, introduction);
+                    _lifeContact[id] = now.TotalMinutes;
+                    Friend(id).LastVisit = introduction;
+                    Flags.Add("contact:stock:" + id);
+                    SayFromFriend(id, $"股东来信 · {GovernanceName(stock.Id)} · {CityPerson(id).Name}：“{(met ? "又见面了" : "加个联系方式吧")}，持有 {ReferralShares} 股后，我帮你问问订货的事。” [K]");
+                    return true;
+                }
+                if (stock.Units < ReferralShares || stock.ShareholderContactDay >= now.Date.TotalDays || !HasShop) continue;
+                var friend = Friend(id);
+                int previous = friend.LastReferralDayPlusOne;
+                PlanFriendVisit(friend, stockName: GovernanceName(stock.Id));
+                if (friend.LastReferralDayPlusOne == previous) continue;
+                stock.ShareholderReferralMade = true;
+                return true;
+            }
+            return false;
+        }
+
         public CompanyGovernance GovernanceOf(string ticker)
         {
             if(string.IsNullOrEmpty(ticker)||ticker=="hardware")return null;

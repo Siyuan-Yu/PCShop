@@ -167,38 +167,37 @@ namespace PCShopSell.Game.UI
                 label.resizeTextMaxSize = 15;
                 _fivePlayerLabels[i] = label;
             }
-            var score=PitchPanel(_fiveHud,"Scoreboard",PitchInk).Anchor(0,1,0,1,22,-99,-409,19);
+            var score=Ui.FlatPanel(_fiveHud, "Scoreboard", Ui.FlatWindow).rectTransform.Anchor(0,1,0,1,22,-99,-409,19);
             PitchPanel(score,"Team stripe",HomeKit).Anchor(0,0,0,1,0,8,-5,8);
-            string title = match.IsDuel ? GameText.Translate("一对一足球")
+            string title = match.IsDuel ? $"一对一足球  ·  先到 {CityLifeCatalog.FootballDuelTarget} 球"
                 : S.PlayingSeason == null ? GameText.Format("{0} · 友谊赛", LocalizedPlaceTitle(S.CurrentPlace))
                 : GameText.Format("五人制联赛 · 第 {0} 轮", S.PlayingRound.Number);
-            var matchTitle = PitchLabel(score, title, 17, Color.white);
+            var matchTitle = PitchLabel(score, title, 17, Ui.TextColor);
             matchTitle.resizeTextForBestFit = true;
             matchTitle.resizeTextMinSize = 15;
             matchTitle.resizeTextMaxSize = 17;
             matchTitle.rectTransform.Anchor(0,.51f,.67f,1,14,0,0,0);
-            _fiveScore=PitchLabel(score,"",25,Color.white);
+            _fiveScore=PitchLabel(score,"",25,Ui.TextColor);
             _fiveScore.resizeTextForBestFit = true;
             _fiveScore.resizeTextMinSize = Ui.CompactButtonTextSize;
             _fiveScore.resizeTextMaxSize = 23;
             _fiveScore.fontStyle=FontStyle.Bold;
             _fiveScore.rectTransform.Anchor(0,0,.67f,.58f,13,2,0,0);
-            _fiveHalf=PitchLabel(score,"",16,Color.white);
+            _fiveHalf=PitchLabel(score,"",16,Ui.TextColor);
             _fiveHalf.rectTransform.Anchor(.68f,.52f,1,1,2,0,5,0);
-            _fiveClock=PitchLabel(score,"",24,PitchGold);
+            _fiveClock=PitchLabel(score,"",24,Ui.Accent);
             _fiveClock.rectTransform.Anchor(.68f,0,1,.59f,2,3,5,0);
             _fivePause=(RectTransform)Ui.Button(_fiveHud,"暂停  Esc",_ctrl.ToggleFiveAsidePause,17,Ui.ButtonBg).transform;
             _fivePause.Anchor(1,1,1,1,-137,-65,20,20);
-            _fiveEvent=PitchLabel(_fiveHud,"",24,PitchGold,TextAnchor.MiddleCenter);
-            var eventBg=PitchPanel(_fiveHud,"Referee call",PitchInk).Anchor(.5f,1,.5f,1,-185,-74,-185,24);
+            _fiveEvent=PitchLabel(_fiveHud,"",24,Ui.Accent,TextAnchor.MiddleCenter);
+            var eventBg=Ui.FlatPanel(_fiveHud, "Referee call", Ui.FlatWindow).rectTransform.Anchor(.5f,1,.5f,1,-185,-74,-185,24);
             _fiveEvent.transform.SetParent(eventBg,false); _fiveEvent.rectTransform.Fill();
-            var controls=PitchPanel(_fiveHud,"On ball controls",PitchInk).Anchor(0,0,0,0,22,18,match.IsDuel ? -540 : -670,-96);
-            _fiveControls=PitchLabel(controls,"",17,Color.white);
+            var controls=Ui.FlatPanel(_fiveHud, "On ball controls", Ui.FlatWindow).rectTransform.Anchor(0,0,0,0,22,18,match.IsDuel ? -540 : -670,-96);
+            _fiveControls=PitchLabel(controls,"",17,Ui.TextColor);
             _fiveControls.rectTransform.Anchor(0,0,1,1,12,2,12,2);
-            _fivePowerTrack = PitchPanel(_fiveHud, "BallKickPower", PitchInk);
+            _fivePowerTrack = Ui.Meter(_fiveHud, "BallKickPower", Ui.ButtonHot, out var power);
             _fivePowerTrack.sizeDelta = new Vector2(76, 12);
-            var trough = PitchPanel(_fivePowerTrack, "Track", ArtDirection.Hex("54685F")).Fill(2);
-            _fivePower = PitchPanel(trough, "Charge", PitchGold).Anchor(0, 0, 0, 1);
+            _fivePower = power.rectTransform;
             _fivePowerTrack.gameObject.SetActive(false);
             _fiveRadar=PitchPanel(_fiveHud,"Radar",PitchInk).Anchor(1,0,1,0,-210,18,18,-125);
             _fiveRadar.gameObject.SetActive(!match.IsDuel);
@@ -309,7 +308,8 @@ namespace PCShopSell.Game.UI
             else
                 actions = GameText.Format(match.IsDuel ? "{0} 抢断 · {1} 铲球 · 按住 {2} 跟防" : FootballDefenseControls,
                     shoot, lob, pass);
-            string firstLine = match.Stopped || match.KeeperDistributing
+            string firstLine = match.IsDuel && match.RestartReady && match.CanKick ? "按方向或轻点带球开出，蓄力可远射"
+                : match.Stopped || match.KeeperDistributing
                 ? (wasd ? "WASD / " : "") + GameText.Translate("方向键瞄准，松开动作键发球") : move;
             string hint = match.Receiving
                 ? GameText.Translate("按方向领球，提前传射可一脚出球") + "  ·  "

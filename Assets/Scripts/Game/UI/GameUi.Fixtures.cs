@@ -83,7 +83,7 @@ namespace PCShopSell.Game.UI
         private void RefreshShopFitWarning()
         {
             bool fitted = S.ShopFitted;
-            bool visible = !fitted || S.IsRenovating;
+            bool visible = _tab != ShopTab.Renovate && (!fitted || S.IsRenovating);
             bool visibilityChanged = _shopFitWarning.gameObject.activeSelf != visible;
             if (visibilityChanged) _shopFitWarning.gameObject.SetActive(visible);
 
@@ -118,9 +118,10 @@ namespace PCShopSell.Game.UI
         private (string label, string hint, System.Action run) ShopFitAction(bool fitted, string missing)
         {
             if (fitted)
-                return (_tab == ShopTab.Renovate ? "摆放设施" : "去装修", "",
+                return (_tab == ShopTab.Renovate ? "摆放设施" : "调整布局", "",
                     () => { if (_tab == ShopTab.Renovate) StartPlacement(true); else SelectTab(ShopTab.Renovate); });
             if (missing == null) return ("选店型", "", RefreshOpeningKindChoice);
+            if (S.CanPrepareBranch) return ("筹备分店", "\n可沿用老店布局或自选设施。", OpenBranchSetup);
 
             var requirements = GameSession.OpeningFurniture(S.RetailKind)
                 .Where(id => id != PetShopCatalog.SmallHouse && !GameSession.OpeningFurniturePlaced(S.CurrentShop, id)).ToArray();
@@ -157,7 +158,7 @@ namespace PCShopSell.Game.UI
                 S.ShopShelfLimit,S.ShelvesPlaced),18,Ui.Accent).name="RenovationShopCapacity";
             if (S.CurrentShop.RetailKind == "restaurant")
                 Line(C, GameText.Format("餐桌 {0} / {1} 张",GameSession.RestaurantTablesPlaced(S.CurrentShop),GameSession.RestaurantTableLimit(S.PlayerShop.Size)), 17, Ui.Accent);
-            SectionBand(C, GameText.Translate("开业设施清单"));
+            SectionBand(C, GameText.Translate(S.RetailKind == "restaurant" ? "堂食必需 · 货架另摆饮料" : "开业设施清单"));
             Para(C, FitChecklistText(), 17);
             if (S.IsPetShop(S.CurrentShop)) BuildPetRenovation();
             string label = S.IsRenovating ? "继续摆放" : S.ShopFitted ? "重新布置" : "开始装修";
@@ -171,7 +172,7 @@ namespace PCShopSell.Game.UI
                 string id=item.Key;var def=FurnitureCatalog.Get(id);
                 var row=Ui.Row(C,56,8);row.name="RenovationItem_"+id;
                 ItemPortrait(row, "furn:" + id, 48);
-                Ui.Size(Ui.Label(row,GameText.Translate(def.Name)+" ×"+item.Value,18),-1,-1,1);
+                Ui.Size(Ui.Label(row,GameText.Translate(def.Name)+" ×"+item.Value + (S.Backpack.FurnitureCount(id)>0 ? " · 随身" : ""),18),-1,-1,1);
                 Ui.Size(Ui.Button(row,GameText.Translate("摆放"),()=>StartPlacement(true,id),18,Ui.ButtonBg),114,-1);
             }
         }

@@ -14,6 +14,20 @@ namespace PCShopSell.Game.UI
             {
                 if (S != session) return;
                 var line = session.AnswerFriendChapter(id, chapter, choice, remote);
+                if (line != null && choice > 0 && session.ChapterRoute(id) is { } route
+                    && session.CityActivityContactBlocker(route.Game, id) == null)
+                {
+                    var plan = session.QuickOutingNow(id, route.Game);
+                    var later = new TalkOpt { Label = plan == null ? "约个时间" : "约别的时间",
+                        Act = () => { ctx.W.Close(); OpenCityActivityOffer(route.Game, id, preferLater: true); } };
+                    var chat = new TalkOpt { Label = "先聊点别的", Act = () => reply(line) };
+                    if (plan == null) ctx.Show(line, later, chat);
+                    else ctx.Show(line,
+                        new TalkOpt { Id = DialogueInviteActivity, Mainline = true,
+                            Label = OutingDepartureLabel(plan) + $" · {plan.Game.Minutes} 分钟",
+                            Act = () => LeaveForOuting(plan, new[] { id }, ctx.W) }, later, chat);
+                    return;
+                }
                 reply(line ?? "改天再聊吧。");
             }
             ctx.Show(chapter.Question,
@@ -30,7 +44,7 @@ namespace PCShopSell.Game.UI
         }
 
         private string InvitePanelBlocker(string id) =>
-            S.QuickOutingBlocker(id) == null ? null : S.CityInviteBlocker(id);
+            S.QuickOutingBlocker(id) == null ? null : S.CityActivityContactBlocker(S.ChapterRoute(id)?.Game ?? S.InvitedGame(id), id);
 
         private string OutingDepartureLabel(GameSession.QuickOuting q) =>
             (q.Place == S.CurrentPlace ? "就在这儿玩" : q.Fare.IsPositive ? $"打车出发 {q.Fare}" : "一起出发")
@@ -45,14 +59,23 @@ namespace PCShopSell.Game.UI
             if (here && S.RunningCityActivity != null) OpenCityVenue(plan.Place, S.RunningCityActivity.Id);
         }
 
-        private void OpenIntroducedFriend(string by, PersonCircleLink link, Window source)
+        // 只在交谈中顺势提到一个人。答应以前不揭开名片，不改变双方关系。
+        private void OfferIntroduction(TalkCtx ctx, string by, PersonCircleLink link, System.Action<string> reply)
         {
-            if (!S.MakeFriendIntroduction(by, link.PersonId)) { source.RequestRebuild(); return; }
-            _contactSel = link.PersonId;
-            _contactSearch = "";
-            _contactGroup = _contactSort = 0;
-            CloseAllWindows();
-            OpenPeopleWorkspace("contacts", w => BuildContactsContent(w));
+            string name = link.Name;
+            string reason = (by, link.PersonId) switch
+            {
+                ("res_grandpa", "res_pharm") => "我常去药房找何正康拿药。有回看见他柜台底下搁了根鱼竿，一聊才知道，他也爱上青湾钓鱼。我帮你问问他，留个电话？",
+                ("res_grandpa", "resident_penglan") => "公园那条长椅，是彭兰跟我一块儿挪到树荫底下的。你要去坐坐，我介绍你俩认识？",
+                _ when link.Relationship.Contains("饭友") => $"我吃饭老碰见{name}，后来索性就拼桌了。要我问问他，给你俩留个电话吗？",
+                _ when link.Relationship.Contains("同事") => $"我跟{name}一块儿上班，收工了常聊两句。要不要我牵个线？",
+                _ when S.CitySamePlace(link.PersonId) => $"真巧，{name}也在这儿。要不要我给你们介绍一下？",
+                _ when S.MarketTalkTopic(link.PersonId) is string field => $"要打听{field}的事，可以问问{name}。我帮你问问，方便留个电话吗？",
+                _ => $"我有个朋友叫{name}，做{S.CityPersonRole(link.PersonId)}的。要不要我问问，方便留个电话吗？"
+            };
+            ctx.Show(reason, new TalkOpt { Label = "好啊，帮我问问", Act = () =>
+                reply(S.MakeFriendIntroduction(by, link.PersonId) ? $"{name}说好啊，号码发给你了。" : "回头有机会再说吧。") },
+                new TalkOpt { Label = "下次吧", Act = () => reply("行，那就下次。") });
         }
     }
 }

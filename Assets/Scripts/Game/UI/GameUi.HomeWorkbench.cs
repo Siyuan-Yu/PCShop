@@ -81,7 +81,8 @@ namespace PCShopSell.Game.UI
 
         private void RefreshWorkbenchAccess()
         {
-            bool visible = S.CanDecorateCurrentResidence && !_ctrl.Placing && !S.IsGameOver && !MainMenuOpen;
+            bool visible = S.CanDecorateCurrentResidence && !_ctrl.Placing && !S.IsGameOver && !MainMenuOpen
+                && (!S.StreetOpening || S.HasShop || S.OwnsHomeWorkbench || S.HomeWorkbenchInTransit || S.HomeWorkbenchInstalled || S.DebugHomeWorkbenchEnabled);
             if (!visible)
             {
                 if (_workbenchLauncher != null && _workbenchLauncher.gameObject.activeSelf)
@@ -98,6 +99,7 @@ namespace PCShopSell.Game.UI
                 _workbenchLauncher=Ui.Button(_dockCanvas.transform,GameText.Translate("居家工作台"),OpenHomeWorkbench,17,Ui.ButtonHot);
                 _workbenchLauncher.name="HomeWorkbenchLauncher";
                 _workbenchLauncherCaption = _workbenchLauncher.GetComponentInChildren<Text>();
+                FitText(_workbenchLauncherCaption, 13, 17);
                 ((RectTransform)_workbenchLauncher.transform).Anchor(1,1,1,1,-232,-108,18,68);
                 _workbenchLauncher.Tip(() => WorkbenchAccessReason);
             }
@@ -112,7 +114,7 @@ namespace PCShopSell.Game.UI
             _workbenchLauncher.interactable = canUse || CanStartWorkbenchSetup;
             _workbenchLauncherCaption.text = GameText.Translate(S.DebugHomeWorkbenchEnabled ? "居家工作台 · 测试"
                 : S.HomeWorkbenchInstalled ? "居家工作台" : S.OwnsHomeWorkbench ? "居家工作台 · 待安装"
-                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "居家工作台 · 新桥数码有售");
+                : S.HomeWorkbenchInTransit ? "居家工作台 · 配送中" : "工作台 · 新桥数码有售");
             if (_homeWorkbench != null && !canUse) _homeWorkbench.Close();
             UpdateWorkbenchDayBar();
         }

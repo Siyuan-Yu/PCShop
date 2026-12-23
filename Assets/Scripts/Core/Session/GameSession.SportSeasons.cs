@@ -177,6 +177,8 @@ namespace PCShopSell.Core.Session
             LastLeagueReportCopy = season.Finished
                 ? (FormattableString)$"{score}　+{points} 分　年度排名 {before} → {after}　年度冠军：{season.Names[table[0].Team]}"
                 : $"{score}　+{points} 分　年度排名 {before} → {after}";
+            if (!retired && (season.Football ? points == 3 : round.Scores[0] is >= 1 and <= 3))
+                InviteLeagueFans(season.Football);
             _playingSeason = null;
             _playingRound = null;
         }

@@ -53,6 +53,7 @@ namespace PCShopSell.Game.UI
                 var name = Ui.Label(rect, "", 16);
                 name.rectTransform.Anchor(.41f, 0, .96f, 1, 0, 0, 3, 0);
                 name.verticalOverflow = VerticalWrapMode.Truncate;
+                FitText(name, 13, 16);
                 var arrow = Ui.Label(rect, "›", 20, TextAnchor.MiddleRight, Ui.Dim);
                 arrow.rectTransform.Anchor(.96f, 0, 1, 1);
                 _upcomingScheduleRows[index] = button;
@@ -89,11 +90,13 @@ namespace PCShopSell.Game.UI
         private void UpdateUpcomingScheduleHud()
         {
             if (_upcomingScheduleHud == null || S == null) return;
-            if (MainMenuOpen || S.IsGameOver || ExpoHudOpen)
+            if (MainMenuOpen || S.IsGameOver || ExpoHudOpen || AnyModalOpen)
             { _upcomingScheduleHud.gameObject.SetActive(false); return; }
             if (_upcomingScheduleSession != S)
             { _upcomingScheduleSession = S; _upcomingScheduleDirty = true; _upcomingScheduleRefreshAt = 0; }
-            if (Time.unscaledTime < _upcomingScheduleRefreshAt)
+            if (!_upcomingScheduleDirty && _upcomingScheduleMinute / 1440 == S.Clock.Today.TotalDays
+                && Time.unscaledTime < _upcomingScheduleRefreshAt
+                && !(_upcomingScheduleMinute != S.Clock.Now.TotalMinutes && _upcomingScheduleItems.Any(i => i.Entry.ReferringFriendId != null)))
             { _upcomingScheduleHud.gameObject.SetActive(_upcomingScheduleItems.Length > 0); return; }
             _upcomingScheduleRefreshAt = Time.unscaledTime + 1;
             long now = S.Clock.Now.TotalMinutes;
@@ -119,6 +122,10 @@ namespace PCShopSell.Game.UI
                 if (!active) continue;
                 var item = _upcomingScheduleItems[index];
                 bool soon = item.Entry.HasTime && item.Entry.Minute <= now + 60;
+                // A visit with no fixed time needs only a day label. Give its status the spare width.
+                float split = item.Entry.ReferringFriendId != null && !item.Entry.HasTime ? .28f : .41f;
+                _upcomingScheduleTimes[index].rectTransform.anchorMax = new Vector2(split, 1);
+                _upcomingScheduleTitles[index].rectTransform.anchorMin = new Vector2(split, 0);
                 _upcomingScheduleTimes[index].font = _upcomingScheduleTitles[index].font = Ui.Font;
                 _upcomingScheduleTimes[index].text = UpcomingScheduleTime(item.Entry, now);
                 _upcomingScheduleTimes[index].color = soon ? Ui.Accent : Ui.Dim;
@@ -149,6 +156,8 @@ namespace PCShopSell.Game.UI
         private string UpcomingScheduleTitle(CalendarItem item)
         {
             var e = item.Entry;
+            if (e.ReferringFriendId != null && S.UpcomingFriend(e.DestinationId,e.ReferringFriendId) is { } lead)
+                return lead.Name + "介绍 · " + (lead.OnShelf == 0 ? ShelfCount(lead) : lead.OverBudget ? "超预算" : "已备好");
             if (e.Kind == "brand_expo") return "展会报到";
             if (e.Kind == "repair") return "师傅上门";
             if (e.VenueSponsorId != null)

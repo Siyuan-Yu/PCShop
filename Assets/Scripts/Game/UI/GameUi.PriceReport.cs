@@ -18,7 +18,8 @@ namespace PCShopSell.Game.UI
         {
             if (S.IsGameOver || S.IsWorking || S.Racing || S.CityActivityExclusive || AnyModalOpen || PopupOpen
                 || S.OpeningAgencyGuidePending || OpeningMealRestricted || _ctrl.Placing || _ctrl.PetFocusActive
-                || S.Trip != null || S.PendingEvent != null)
+                || S.Trip != null || S.PendingEvent != null || S.Ledger.Balance.Cents < 0
+                || S.CityIntent is { Cancelled: false } trip && trip.TargetPlaceId == GameSession.BankPlaceId)
                 return;
             S.FilterPendingMarketPriceAlerts();
             if (S.MarketPriceAlerts.Count > 0) OpenMarketPriceAlert();

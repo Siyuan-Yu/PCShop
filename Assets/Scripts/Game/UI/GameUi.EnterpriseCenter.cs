@@ -33,7 +33,8 @@ namespace PCShopSell.Game.UI
 
         private string SuggestedEnterpriseIndustry() =>
             GameSession.BrandKinds.FirstOrDefault(kind => S.CompanyRegistrationBlocker(kind, requireVisit: false) == null)
-            ?? GameSession.BrandKinds.FirstOrDefault(kind => S.Company("brand:" + kind) == null)
+            ?? GameSession.BrandKinds.Where(kind => S.Company("brand:" + kind) == null)
+                .OrderByDescending(kind => S.BrandRegistrationProgress(kind).Shops).FirstOrDefault()
             ?? GameSession.BrandKinds[0];
 
         private void OpenEnterpriseServiceCenter(Place center, bool? listingRequest = null, string companyId = null)
@@ -75,6 +76,7 @@ namespace PCShopSell.Game.UI
                 if (!_enterpriseListing)
                 {
                     var industries = Ui.Row(desk, 42, 8);
+                    Ui.Size(Ui.Label(industries, GameText.Translate("可登记行业"), 17, TextAnchor.MiddleCenter, Ui.Dim), 116, 42);
                     foreach (string option in GameSession.BrandKinds)
                         Ui.Tab(industries, GameText.Translate(GameSession.CompanyIndustryName(option)), () =>
                         {

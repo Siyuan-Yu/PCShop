@@ -2,6 +2,7 @@ using PCShopSell.Game.Runtime;
 using System;
 using System.Linq;
 using PCShopSell.Core.Common;
+using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
 using PCShopSell.Core.Session;
@@ -203,7 +204,26 @@ namespace PCShopSell.Game.UI
                     _modelSeries = ModelPriceSeries(selected);
                     OpenCityModelCatalog();
                 }, 15), 132, 32);
-            else Ui.Size(Ui.Button(actions, "查看具体商品", OpenCityProcurement, 15), 132, 32);
+            else if (selected >= 0 && selected < PartCatalog.Categories.Length)
+                Ui.Size(Ui.Button(actions, "查看具体商品", () => OpenPartQuotes(PartCatalog.Categories[selected]), 15), 132, 32);
+            else if (selected >= 0)
+            {
+                QuoteCategory? category = GameSession.MarketPriceCategories[selected].Id switch
+                {
+                    GameSession.FarmBusiness => QuoteCategory.Food, ClothingProducts.Business => QuoteCategory.Clothing,
+                    "furniture" => QuoteCategory.Furniture, "vehicles" => QuoteCategory.Vehicles,
+                    "home-price" => QuoteCategory.HomePrice, "home-rent" => QuoteCategory.HomeRent,
+                    "shop-price" => QuoteCategory.ShopPrice, "shop-rent" => QuoteCategory.ShopRent,
+                    _ => null
+                };
+                if (category.HasValue)
+                    Ui.Size(Ui.Button(actions, "查看明细", () => {
+                        _quoteCategory = category.Value;
+                        _quoteSelection = null;
+                        OpenMarketView(3);
+                    }, 15), 132, 32);
+                else Ui.Size(Ui.Button(actions, "门店采购", OpenCityProcurement, 15), 132, 32);
+            }
             Ui.Size(Ui.Button(actions, "查看我的资产", () => OpenAssetWorkspace(), 15), 132, 32);
         }
     }

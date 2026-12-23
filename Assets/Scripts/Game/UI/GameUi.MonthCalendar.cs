@@ -145,6 +145,11 @@ namespace PCShopSell.Game.UI
                 case "parcel": return "快递到货";
                 case "loan": return "贷款到期";
                 case "npc_repayment": return "借款回收";
+                case "friend_shelf": return "熟客想看货";
+                case "vacancy": return "铺面交房日";
+                case "friend_quote": return "回复报价";
+                case "friend_delivery": return "熟人单交付";
+                case "friend_lot": return "档口留货";
                 case "race_invite": return "赛车邀约";
                 case "race_registration": return "赛车比赛";
                 case "collector_trial": return "收藏车试驾";
@@ -294,6 +299,7 @@ namespace PCShopSell.Game.UI
         {
             var e = item.Entry;
             var card = BrandCard(list, "");
+            if (FriendScheduleRow(card, e)) return;
             var summary = Ui.Row(card, -1, 10);
             var layout = summary.GetComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.UpperLeft;
@@ -351,6 +357,32 @@ namespace PCShopSell.Game.UI
             {
                 var bar = S.City.GetPlace(e.DestinationId);
                 ActionButton(S.CurrentPlace == bar ? BarInviteActionLabel : "前往酒吧", () => OpenBarStockInviteDestination(bar), Ui.ButtonHot);
+            }
+            else if (e.Kind == "vacancy" && S.City.HasPlace(e.DestinationId) && S.AgencyFor(S.City.GetPlace(e.DestinationId)) is { } agency)
+            {
+                var step = QuestPlaceAction("去看铺面", agency);
+                ActionButton(step.label, () =>
+                {
+                    _agencySelectedId = e.DestinationId;
+                    _agencyResidential = _agencyMyProperties = _agencyPurchaseSelected = false;
+                    CloseAllWindows();
+                    step.action();
+                }, Ui.ButtonHot);
+            }
+            else if (e.Kind is "friend_quote" or "friend_delivery" or "friend_lot" or "friend_shelf" && S.City.HasPlace(e.DestinationId))
+            {
+                var place = S.City.GetPlace(e.DestinationId);
+                bool stock = e.Kind == "friend_lot";
+                bool here = S.CurrentPlace == place;
+                ActionButton(stock ? here ? "拆箱验货" : "前往市场" : here ? e.Kind == "friend_shelf" ? "查看库存" : "打开订单" : "前往门店", () =>
+                {
+                    if (stock && e.Minute / 1440 > S.Clock.Today.TotalDays) { Toast("还没到留货当天。"); return; }
+                    if (stock && here && !S.IsPlaceOpen(place)) { Toast("档口还没开门。"); return; }
+                    CloseAllWindows();
+                    if (!here) _ctrl.GoToPlace(place);
+                    else if (stock) OpenStreetTrade();
+                    else { OpenDock(); SelectTab(e.Kind == "friend_shelf" ? ShopTab.Stock : ShopTab.Orders); }
+                }, Ui.ButtonHot);
             }
             else if (!item.Completed && e.DestinationId != null && S.City.HasPlace(e.DestinationId))
                 ActionButton("前往赛场", () =>

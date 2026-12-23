@@ -138,16 +138,37 @@ namespace PCShopSell.Game.UI
             var detail = Ui.Size(Ui.Label(messages, "", Ui.SecondaryTextSize, color: Ui.Dim), -1, 24);
             detail.verticalOverflow = VerticalWrapMode.Truncate;
             panel.Tip(() => title.text + "\n" + detail.text);
-            Ui.Size(Ui.Button(row, GameText.Translate("管理食材"), OpenFridgeWindow, 15), 132);
+            string pick = null;
+            string market = null;
+            var action = Ui.Size(Ui.Button(row, "", () =>
+            {
+                if (market != null) { CloseAllWindows(); _ctrl.GoToPlace(S.City.GetPlace(market)); }
+                else OpenKitchenStorage(pick);
+            }, 16), 132).GetComponentInChildren<Text>();
 
             void Refresh()
             {
                 bool hasFridge = S.CanOpenFridge;
                 double weight = shop.Fridge.WeightKg;
-                var missing = hasFridge ? S.RestaurantMissingIngredients(shop, state) : Array.Empty<(string Name, bool InWarehouse)>();
+                var missing = hasFridge ? S.RestaurantMissingIngredients(shop, state, diningOnly: true) : Array.Empty<(string Name, bool InWarehouse)>();
 
+                pick = null;
+                market = null;
+                if (missing.Count > 0 && !S.RequiredTutorialPaused)
+                {
+                    foreach (var entry in missing)
+                    {
+                        string ingredient = GameSession.RecipeIngredients.FirstOrDefault(id => Ingredients.Get(id).Name == entry.Name);
+                        bool rice = entry.Name == "大米";
+                        if (!rice && ingredient == null) continue;
+                        if (entry.InWarehouse || (rice ? S.Backpack.Food.RiceKg >= .25 : S.Backpack.Food.IngredientCount(ingredient) > 0))
+                        { pick = rice ? "rice" : "ing:" + ingredient; break; }
+                    }
+                    if (pick == null && !S.HasKitchenStockToChill) market = S.ShopSupplyMarketId("restaurant");
+                }
+                action.text = GameText.Translate(market != null ? "去农贸市场" : pick != null ? "存入冰箱…" : "管理食材");
                 bool empty = weight <= 1e-9;
-                bool warning = !hasFridge || empty || missing.Count > 0;
+                bool warning = !hasFridge || empty || (missing.Count > 0 && !S.HasDiningDish(shop));
                 Color surface = warning ? Ui.WarningSurface : Ui.PanelBg2;
                 if (panel.color != surface)
                 {
@@ -161,7 +182,8 @@ namespace PCShopSell.Game.UI
                     : missing.Count > 0 ? GameText.Format("冰箱缺料 · {0}", missingNames) : "冰箱库存");
                 detail.text = GameText.Translate(!hasFridge ? "摆好冰箱后，可从后仓移入食材。"
                     : warehouseNames.Length > 0 ? GameText.Format("后仓有{0}，可直接移入冰箱。", warehouseNames)
-                    : missing.Count > 0 ? "补齐后才能制作相应菜品。"
+                    : pick != null ? "背包里有食材，放入冰箱就能用。"
+                    : missing.Count > 0 ? "缺料菜停售，补进冰箱后恢复供应。"
                     : FridgeLoadText(weight, S.CurrentFridgeLimitKg));
             }
 
@@ -217,7 +239,18 @@ namespace PCShopSell.Game.UI
                     else if (!order.TableCleared && order.Table >= 0 && order.Table < orders.Length)
                         orders[order.Table] ??= order;
                 }
-                fish.text = GameText.Format("查看鱼餐预订 · {0} 单", fishOrders);
+                var next = state.Orders.Where(o => o.IsFishOrder && o.Stage == DiningStage.Waiting && o.DueAt > S.Clock.Now.TotalMinutes)
+                    .OrderBy(o => o.DueAt).FirstOrDefault();
+                string due = "";
+                if (next != null)
+                {
+                    long minutes = next.DueAt - S.Clock.Now.TotalMinutes;
+                    due = minutes > 1440 ? $" · {minutes / 1440} 天后交付" : minutes >= 60 ? $" · 还剩 {minutes / 60} 小时" : $" · 还剩 {minutes} 分钟";
+                    if (minutes <= 1440 && S.RestaurantIngredientBlocker(shop, next) != null) due += " · 缺料";
+                }
+                var targets = MissingOrderFish(shop, state).Select(o => GameText.Translate(o.Fish.Name)).Distinct().ToArray();
+                fish.text = targets.Length == 0 ? GameText.Format("查看鱼餐预订 · {0} 单", fishOrders) + due
+                    : GameText.Format("鱼餐缺{0}", string.Join("、", targets)) + due.Replace(" · 缺料", "");
                 tableSummary.text = GameText.Format("{0} / {1} 桌有订单", orders.Count(order => order != null), tableCount);
                 int awaitingPayment = S.RestaurantTablesAwaitingPayment(shop);
                 if (awaitingPayment > 0) tableSummary.text += " · " + GameText.Format("{0} 桌待收款", awaitingPayment);
@@ -330,7 +363,7 @@ namespace PCShopSell.Game.UI
                 title.color = order == null ? Ui.Dim : Ui.TextColor;
                 ingredientBlocker = order?.Stage == DiningStage.Waiting && assigned == null
                     ? S.RestaurantOrderIngredients(S.CurrentShop, order, GameText.Render).Blocker : null;
-                status.text = ingredientBlocker ?? RestaurantTableStatus(order, assigned, now);
+                status.text = ingredientBlocker == null ? RestaurantTableStatus(order, assigned, now) : GameText.Translate("等食材");
                 status.color = ingredientBlocker != null ? Ui.Warn
                     : order == null || order.Stage == DiningStage.Eating ? Ui.Dim
                     : order.Stage == DiningStage.Burnt ? Ui.Warn
@@ -353,7 +386,7 @@ namespace PCShopSell.Game.UI
                 Ui.SetButtonFill(action, cancel ? Ui.ButtonDanger : Ui.ButtonHot);
 
                 action.interactable = available;
-                action.gameObject.SetActive(cancel || job != RestaurantJob.None);
+                action.gameObject.SetActive(cancel || job != RestaurantJob.None && assigned == null && ingredientBlocker == null);
             };
         }
 
@@ -411,9 +444,12 @@ namespace PCShopSell.Game.UI
                 {
                     bool enabled = (state.RecipeMask & (1 << recipe)) != 0;
                     var button = recipes[recipe];
-                    button.GetComponentInChildren<Text>().text = GameText.Format(enabled ? "✓ 供应 {0} · ¥{1:N0}" : "暂停 {0} · ¥{1:N0}",
+                    bool soldOut = enabled && (S.KitchenRice(S.CurrentShop) < .25 - 1e-9 ||
+                        S.KitchenIngredientCount(S.CurrentShop, GameSession.RecipeIngredients[recipe]) == 0);
+                    button.GetComponentInChildren<Text>().text = GameText.Format(soldOut ? "缺料停售 {0} · ¥{1:N0}" :
+                        enabled ? "✓ 供应 {0} · ¥{1:N0}" : "暂停 {0} · ¥{1:N0}",
                         GameText.Translate(GameSession.RecipeNames[recipe]), Math.Round(GameSession.RecipePrices[recipe] * state.MenuMarkup));
-                    Ui.SetButtonFill(button, Ui.SelectedButton(enabled));
+                    Ui.SetButtonFill(button, Ui.SelectedButton(enabled && !soldOut));
                 }
             }
 
@@ -480,13 +516,38 @@ namespace PCShopSell.Game.UI
             if (fishOrders.Length == 0) Line(C, GameText.Translate("当前没有鱼餐预订。"), 16, Ui.Dim);
             else Para(C, GameText.Translate("厨师会优先处理备料齐全、交期最早的预订。在岗员工会交付并收款。"), 15, Ui.Dim);
             foreach (var order in fishOrders) BuildFishOrder(state, order);
+            if (fishOrders.Length == 0) return;
+            var venue = S.City.HasPlace(GameSession.FishingVenueId) ? S.City.GetPlace(GameSession.FishingVenueId) : null;
+            string stored = null;
+            var source = Ui.Size(Ui.Button(C, "", () =>
+            {
+                if (stored != null) OpenKitchenStorage("ing:" + stored);
+                else if (venue != null) { CloseAllWindows(); _ctrl.GoToPlace(venue); }
+            }, 17, Ui.ButtonHot), -1, 40);
+            var sourceLabel = source.GetComponentInChildren<Text>();
+            void RefreshFishSource()
+            {
+                var missing = MissingOrderFish(S.CurrentShop, state).ToArray();
+                stored = missing.FirstOrDefault(o => S.Backpack.Food.IngredientCount(o.FishId) > 0
+                    || S.CurrentShop.Locker.Food.IngredientCount(o.FishId) > 0)?.FishId;
+                sourceLabel.text = GameText.Translate(stored != null ? "打开冰箱" : "去钓鱼");
+                source.gameObject.SetActive(missing.Length > 0 && (stored != null || venue != null));
+            }
+            RefreshFishSource();
+            _counterRefresh.Add(RefreshFishSource);
         }
+
+        private IEnumerable<DiningOrder> MissingOrderFish(OwnedShop shop, SpecialBusinessState state) =>
+            state.Orders.Where(o => o.IsFishOrder && o.Fish != null && o.Stage == DiningStage.Waiting
+                && o.DueAt > S.Clock.Now.TotalMinutes && S.RestaurantOrderIngredients(shop, o).MissingFish).OrderBy(o => o.DueAt);
 
         private void BuildFishOrder(SpecialBusinessState state, DiningOrder order)
         {
             var fish = order.Fish;
             ItemLabel(C, fish?.Id ?? "meal:fish", GameText.Format("{0} · ¥{1:N0} · 交付名望 +{2:0.##}", RestaurantDishName(order), order.Price, order.ReputationReward), 18, color: Ui.Accent);
-            CounterText(() => LocalizedOrderDeadline(order.DueAt, countdown: true) + " · " + GameText.Translate(fish?.Rarity), 15, Ui.Dim);
+            CounterText(() => order.DueAt - S.Clock.Now.TotalMinutes > 1440
+                ? GameText.Format("{0} 前交付", new GameTimestamp(order.DueAt))
+                : LocalizedOrderDeadline(order.DueAt, countdown: true), 15, Ui.Dim);
             var worker = state.Workers.FirstOrDefault(w => w.Busy && w.OrderId == order.Id);
             bool canWork = !state.Workers.Any(w => w.Busy && w.ActorId == GameSession.RestaurantPlayer);
             if (worker != null)
@@ -505,31 +566,21 @@ namespace PCShopSell.Game.UI
             {
                 case DiningStage.Waiting:
                     var cook = Ui.Size(Ui.Button(row, GameText.Translate("备料投锅"), () => Request(RestaurantJob.Cook), 16, Ui.ButtonBg), -1, 36, 1);
-                    var venue = S.City.HasPlace(GameSession.FishingVenueId) ? S.City.GetPlace(GameSession.FishingVenueId) : null;
-                    bool hasFishInBackpack = false;
-                    var source = Ui.Size(Ui.Button(row, GameText.Translate("去钓鱼"), () =>
-                    {
-                        if (hasFishInBackpack) OpenFridgeWindow();
-                        else if (venue != null)
-                        {
-                            CloseAllWindows();
-                            _ctrl.GoToPlace(venue);
-                        }
-                    }, 16, Ui.ButtonHot), -1, 36, 1);
-                    var sourceLabel = source.GetComponentInChildren<Text>();
+                    var marketId = S.ShopSupplyMarketId("restaurant");
                     Ui.Size(Ui.Button(row, GameText.Translate("拒绝预订"), () => { S.DeclineRestaurantFishOrder(order.Id); RebuildDock(); }, 16), -1, 36, 1);
                     var stock = Para(C, "", 15, Ui.Dim);
                     stock.transform.SetSiblingIndex(row.GetSiblingIndex());
                     void RefreshIngredients()
                     {
                         var (missing, missingFish) = S.RestaurantOrderIngredients(S.CurrentShop, order, GameText.Render);
-                        hasFishInBackpack = missingFish && S.Backpack.Food.IngredientCount(fish.Id) > 0;
-                        stock.text = hasFishInBackpack ? missing + GameText.Format("背包已有{0}，可以存进门店冰箱。", GameText.Translate(fish.Name))
-                            : missing ?? GameText.Format("备料齐全 · {0} 1 条", GameText.Translate(fish?.Name));
-                        stock.color = missing == null ? Ui.Dim : Ui.Warn;
+                        bool packed = missingFish && S.Backpack.Food.IngredientCount(fish.Id) > 0;
+                        bool inStore = missingFish && S.CurrentShop.Locker.Food.IngredientCount(fish.Id) > 0;
+                        bool supplied = missingFish && marketId != null && S.CitySupplierRemaining(marketId, "produce:" + fish.Id) > 0;
+                        stock.text = missing == null ? GameText.Translate("备料齐全")
+                            : missing + (packed ? " 背包有货" : inStore ? " 后仓有货" : supplied ? " 农贸市场有售" : "");
+                        stock.color = missing == null ? Ui.Good : Ui.Warn;
+                        cook.gameObject.SetActive(missing == null);
                         cook.interactable = canWork && missing == null;
-                        sourceLabel.text = GameText.Translate(hasFishInBackpack ? "打开冰箱" : "去钓鱼");
-                        source.gameObject.SetActive(missingFish && (hasFishInBackpack || venue != null));
                     }
                     RefreshIngredients();
                     _counterRefresh.Add(RefreshIngredients);

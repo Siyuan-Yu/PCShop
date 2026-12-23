@@ -401,6 +401,7 @@ namespace PCShopSell.Game.UI
         public void OnPointerClick(PointerEventData eventData) => Click?.Invoke(eventData);
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class SaveSlotDashedFrame : MaskableGraphic
     {
         protected override void OnPopulateMesh(VertexHelper mesh)

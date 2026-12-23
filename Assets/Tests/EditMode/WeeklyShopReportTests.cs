@@ -31,9 +31,22 @@ namespace PCShopSell.Tests
             Assert.That(report.Issues.Select(issue => issue.Kind), Is.EqualTo(new[] { WeeklyIssueKind.Procurement, WeeklyIssueKind.StockAlert }));
             Assert.That(report.Issues[0].Date, Is.EqualTo(5));
             Assert.That(report.Issues[0].Count, Is.EqualTo(25));
-            Assert.That(report.Issues[0].SuggestedTarget % 5, Is.Zero);
+            Assert.That(report.Issues[0].SuggestedTarget, Is.EqualTo(59));
             var withAlert = WeeklyShopReport.Aggregate(days, 0, 6, cash, _ => 5);
             Assert.That(withAlert.Issues.Select(issue => issue.Kind), Is.EqualTo(new[] { WeeklyIssueKind.Procurement }));
+        }
+
+        [Test]
+        public void StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice()
+        {
+            var sales = new WeeklyProductDay { productId = "cpu0", sold = 1, received = 1, displayMisses = 7 };
+            var days = new[] { Day(0, stockouts: 99, products: new[] { sales }), Day(1), Day(2) };
+            var cash = new Dictionary<int, (Money, Money)>();
+            Assert.IsFalse(WeeklyShopReport.Aggregate(days, 0, 6, cash).Issues.Any(i => i.Kind == WeeklyIssueKind.Procurement));
+            sales.stockouts = 2;
+            var issue = WeeklyShopReport.Aggregate(days, 0, 6, cash).Issues.Single(i => i.Kind == WeeklyIssueKind.Procurement);
+            Assert.That(issue.Count, Is.EqualTo(2));
+            Assert.That(issue.SuggestedTarget, Is.EqualTo(2));
         }
 
         [Test]

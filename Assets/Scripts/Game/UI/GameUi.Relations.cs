@@ -140,7 +140,7 @@ namespace PCShopSell.Game.UI
                     SocialFace(Ui.Rect(rt,"Face").Anchor(0,.5f,0,.5f,5,-24,-53,-24),entry.Id);
                     Ui.Label(rt, PersonNameWithKolBadge(entry.Id,GameText.Translate(entry.Name)), 19).rectTransform.Anchor(0,.56f,1,1,64,0,45,4);
                     bool newMessage = S.NewFriendMessage(entry.Id);
-                    var role = Ui.Label(rt, newMessage ? "有新消息 · 想约你" : S.FriendWhere(entry.Id) ?? ProfileRoleText(entry.Role),
+                    var role = Ui.Label(rt, newMessage ? S.IncomingQuestion(entry.Id) != null ? "有新消息" : "有新消息 · 想约你" : S.FriendWhere(entry.Id) ?? ProfileRoleText(entry.Role),
                         16, color: newMessage ? Ui.Good : Ui.Dim);
                     role.rectTransform.Anchor(0,0,1,.56f,64,5,43,0);
                     role.resizeTextForBestFit = true;
@@ -173,6 +173,29 @@ namespace PCShopSell.Game.UI
             scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(offset / overflow);
         }
 
+        private string SocialInterest(string id)
+        {
+            string interest = GameSession.PersonalInterest(id) ?? S.CityPerson(id)?.Interest;
+            if (string.IsNullOrWhiteSpace(interest)) return null;
+            string first = interest.Split('、', '，', '。')[0];
+            return first == "dinner" ? "家常菜" : CityLifeCatalog.Activity(first)?.Name ?? (first.Any(c => c > 127) ? first : null);
+        }
+
+        private string SocialPlan(string id)
+        {
+            string activity = S.FriendOutingPreference(id) ?? S.InvitedGame(id);
+            return activity switch
+            {
+                "race" => "想去赛车",
+                "fishing" => "想去钓鱼",
+                "hike" or "park_walk" => "想去散步",
+                "ktv" => "想去唱歌",
+                "bar" => "想去酒吧",
+                "dinner" => "想一起吃饭",
+                _ => activity != null && CityLifeCatalog.Activity(activity) is { } plan ? "想约你 · " + plan.Name : null
+            };
+        }
+
         private void BuildAddressDetail(RectTransform root, ContactInfo person, ContactInfo[] contacts, Window w, Action<string> select)
         {
             var hero = SocialCard(root,"Person").Anchor(0,1,1,1,0,-243,0,0);
@@ -182,7 +205,10 @@ namespace PCShopSell.Game.UI
             name.rectTransform.Anchor(0,1,1,1,0,-49,0,0);
             string field = S.MarketTalkTopic(person.Id);
             string work = ProfileRoleText(person.Role);
-            if (field != null) work += " · " + (S.WillDiscussPrices(person.Id) ? "愿意聊" : "熟悉") + field;
+            if (field != null && !work.Contains(field)) work += " · " + field;
+            string plan = SocialPlan(person.Id);
+            if (plan != null) work += "　" + plan;
+            else if (SocialInterest(person.Id) is string interest) work += "　喜欢" + interest;
             var job = Ui.Label(info, work, 18, color: Ui.Dim);
             job.rectTransform.Anchor(0,1,1,1,0,-87,0,48);
             FitText(job, 14, 18);
@@ -214,20 +240,14 @@ namespace PCShopSell.Game.UI
             if (!string.IsNullOrEmpty(S.SharedMemory(person.Id)) && field == "硬件批发")
                 Line(stats, "市场尾货可多验一盒", 15, Ui.Good);
             var ties=SocialCard(root,"Ties").Anchor(0,0,.52f,1,0,0,6,256);
-            SocialHeader(ties,"熟人介绍").Anchor(0,1,1,1,0,-44,0,0);
+            SocialHeader(ties,"共同熟人").Anchor(0,1,1,1,0,-44,0,0);
             var known=contacts.ToDictionary(c=>c.Id);
             var links=SocialTies.Of(person.Id).Where(t=>known.ContainsKey(t.Key)).ToDictionary(t=>t.Key,t=>t.Value);
             var heard=S.CityPersonState(person.Id)?.KnownRelations ?? Array.Empty<string>();
             foreach(var link in S.PersonCircle(person.Id, GameText.Render))
                 if(heard.Contains(link.PersonId) && known.ContainsKey(link.PersonId)) links[link.PersonId]=link.Relationship;
             var related = SocialScroll(ties, 46);
-            if (S.FriendToIntroduce(person.Id) is PersonCircleLink next)
-            {
-                var introRow = Ui.Row(related, 44, 6);
-                Ui.Size(Ui.Label(introRow, next.Relationship, 15, color:Ui.Dim),0,42,1);
-                Ui.Size(Ui.Button(introRow, "认识" + next.Name, () => OpenIntroducedFriend(person.Id, next, w), 16, Ui.ButtonHot),124,42);
-            }
-            else if (links.Count == 0)
+            if (links.Count == 0)
             {
                 Para(related, GameText.Translate("暂无已认识的共同熟人。"), 17, Ui.Dim);
             }
@@ -270,11 +290,23 @@ namespace PCShopSell.Game.UI
             Ui.Button(header,GameText.Translate("查看全部"),()=>OpenSocialMemories(person),17,interactable:memories.Length>0)
                 .GetComponent<RectTransform>().Anchor(1,.5f,1,.5f,-121,-18,7,-18);
             var timeline=SocialScroll(history,50);
+            var visitor = S.UpcomingFriend(person: person.Id);
+            if (visitor != null)
+            {
+                LeadProductRow(timeline, visitor);
+                bool here = S.InPlayerShop && S.CurrentShop == visitor.Store;
+                Ui.Size(Ui.Button(timeline, here ? LeadAction(visitor) : "前往门店 · " + visitor.When,
+                    () => HandleFriendLead(visitor), 16, Ui.ButtonSecondary), -1, 38);
+            }
+            if (S.PartnerProposal(person.Id) is { } venture && S.VenturePartners(venture.Id).Contains(person.Id))
+                Para(timeline, GameText.Format("想和你开{0}，愿意出 {1} 装修款。到中介选「委托店长开店」后可以合伙。", S.ProjectName(person.Id,venture.Id), GameSession.PartnerContribution(venture)), 16, Ui.Accent);
             if (S.FriendChapterMemory(person.Id) is string story && !memories.Take(3).Any(m => story.EndsWith(m.Text) || story == m.Text))
                 Para(timeline, story, 16, Ui.Accent);
-            if (S.FriendVisit(person.Id) is string referral && !memories.Take(3).Any(m => m.Text == referral))
+            if (visitor == null && S.FriendVisit(person.Id) is string referral && !memories.Take(3).Any(m => m.Text == referral))
                 Para(timeline, referral, 16, Ui.Good);
-            foreach(var memory in memories.Take(3))
+            foreach (var memory in memories.Where(m => m.Text != null && m.Text != intro && !(intro ?? "").EndsWith("\n" + m.Text, StringComparison.Ordinal)
+                && !m.Text.StartsWith("实际完成", StringComparison.Ordinal)
+                && (visitor == null || m.Text != S.FriendVisit(person.Id))).Take(3))
             {
                 Line(timeline,SocialMemoryTime(memory.Minute),16,Ui.Accent);
                 Para(timeline,LocalizedSocialMemory(memory.Text),18);

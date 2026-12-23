@@ -236,6 +236,7 @@ namespace PCShopSell.Core.Session
             if (why != null) return Fail(why);
             _raceInvitations.RemoveAll(i => i.Day < Clock.Today.TotalDays);
             _raceInvitations.Add(new RaceInvitation { PersonId = personId, TrackId = trackId, Day = day.TotalDays });
+            if (FriendRace(personId) != null) PassOnFriendInvitation(personId);
             Say(CityPerson(personId).Name + "接受邀请，将参加 " + day + " 的" + RaceTracks.Get(trackId).Name + "比赛。");
             return true;
         }

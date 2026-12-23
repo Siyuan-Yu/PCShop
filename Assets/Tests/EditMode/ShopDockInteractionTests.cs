@@ -51,7 +51,7 @@ namespace PCShopSell.Tests
                 ui.OpenDock();ui.DebugSelectTab(0);
                 void TickDock()=>typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 Button Category()=>Buttons(ui).Single(b=>b.name=="ShopMainCategory");
-                Text SalesTotal()=>Buttons(ui).Single(b=>b.name=="今日营业额").GetComponentsInChildren<Text>().Single(t=>t.resizeTextForBestFit);
+                Text SalesTotal()=>Buttons(ui).Single(b=>b.name=="今日营业额").GetComponentsInChildren<Text>().Single(t=>t.name=="ShopMetricValue");
                 var control=Category();var text=SalesTotal();string before=text.text;
                 for(int i=0;i<12;i++)TickDock();
                 Assert.AreSame(control,Category(),"暂停期间不应反复销毁柜台控件");
@@ -305,7 +305,7 @@ namespace PCShopSell.Tests
                 typeof(GameUi).GetMethod("RefreshDock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,null);
                 StringAssert.DoesNotContain("导购与销售接待",Card(cashier.Id).GetComponentInChildren<Text>().text);
                 StringAssert.Contains("购买意愿 +0%",salesBonus.text);
-                Assert.True(Dock().GetComponentsInChildren<Text>().Any(t=>t.text == "招聘"), "员工页保留每日招聘区");
+                Assert.True(Dock().GetComponentsInChildren<Text>().Any(t=>t.text == "<b>招聘</b>" || t.text == "招聘"), "员工页保留每日招聘区");
             });
         }
         [Test]

@@ -60,18 +60,25 @@ namespace PCShopSell.Game.UI
         {
             string id = issue.ProductId;
             int target = shop.Sim.WeeklySetting(id)?.fridayTarget ?? 0;
-            if (target == 0) target = issue.SuggestedTarget;
+            target = Math.Clamp(target == 0 ? issue.SuggestedTarget : target, 1, 100);
             bool early = false;
             OpenWindow("调整进货", 660, 405, w =>
             {
                 WeeklyHeading(w.Content, Wt(GameSession.WeeklyProductName(id)));
                 var buyer = S.WeeklyFridayBuyer(shop, id);
                 WeeklyText(w.Content, Wt("周五到货后库存目标"), 18, bold: true);
-                WeeklyStepper(w.Content, Wt("{0} 件", target), target, 20, 120, 5,
+                WeeklyStepper(w.Content, Wt("{0} 件", target), target, 1, 100, 1,
                     newValue => { target = newValue; w.Rebuild(); });
-                WeeklyText(w.Content, Wt("预计周末销量加余量，建议 {0} 件。实际到货受货源和预算影响。", issue.SuggestedTarget), 15, Ui.Dim, 38);
+                WeeklyText(w.Content, Wt("按三天用量估算，建议 {0} 件。", issue.SuggestedTarget) + Wt(S.FridayBudgetHint(shop, id, target)), 15, Ui.Dim, 38);
 
-                if (buyer == null)
+                if (shop.Sim.WeeklySetting(id)?.fridayTarget > 0)
+                WeeklyButton(w.Content, Wt("恢复自动估算"), () =>
+                {
+                    if (!S.SaveWeeklyFridayTarget(shop, id, 0, false)) return;
+                    w.Close();
+                    finish(0);
+                });
+            if (buyer == null)
                 {
                     WeeklyText(w.Content, Wt("先为本店安排周五采购，再保存库存目标。"), 17, Ui.Warn, 40);
                     WeeklyButton(w.Content, Wt("安排进货"), () => OpenShopBuyers(shop));
@@ -226,9 +233,11 @@ namespace PCShopSell.Game.UI
         private static void WeeklyStepper(Transform parent, string label, int value, int min, int max, int step, Action<int> change)
         {
             var row = Ui.Row(parent, 40);
+            if (max >= 100) WeeklyButton(row, "−10", () => change(Math.Max(min, value - 10)), 65, enabled: value > min);
             WeeklyButton(row, "−", () => change(Math.Max(min, value - step)), 52, enabled: value > min);
             Ui.Size(WeeklyText(row, label, 23, Ui.Accent, 39, TextAnchor.MiddleCenter, true), 0, 39, 1);
             WeeklyButton(row, "+", () => change(Math.Min(max, value + step)), 52, enabled: value < max);
+            if (max >= 100) WeeklyButton(row, "+10", () => change(Math.Min(max, value + 10)), 65, enabled: value < max);
         }
 
         private static string WeeklyActionDescription(WeeklyShopAction saved) => (WeeklyIssueKind)saved.kind switch

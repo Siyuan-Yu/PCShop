@@ -11,7 +11,7 @@ namespace PCShopSell.Core.Session
     public sealed class VentureFinanceDay
     {
         public int Day;
-        public long SalesCents, VariableCents, WageCents, RentCents;
+        public long SalesCents, VariableCents, WageCents, RentCents, PartnerCents;
         public VentureFinanceDay Copy() => (VentureFinanceDay)MemberwiseClone();
     }
 
@@ -45,9 +45,9 @@ namespace PCShopSell.Core.Session
     {
         private readonly List<ManagedVenture> _closedVentureReports = new List<ManagedVenture>();
 
-        private void RecordVentureFinance(ManagedVenture venture, int day, long sales, long variable, long wages, long rent)
+        private void RecordVentureFinance(ManagedVenture venture, int day, long sales, long variable, long wages, long rent, long partner = 0)
         {
-            var row = new VentureFinanceDay { Day = day, SalesCents = sales, VariableCents = variable, WageCents = wages, RentCents = rent };
+            var row = new VentureFinanceDay { Day = day, SalesCents = sales, VariableCents = variable, WageCents = wages, RentCents = rent, PartnerCents = partner };
             var days = venture.FinanceDays ?? Array.Empty<VentureFinanceDay>();
             int index = Array.FindIndex(days, d => d.Day == day);
             if (index >= 0) days[index] = row;
@@ -98,6 +98,7 @@ namespace PCShopSell.Core.Session
                     report.Add(day.Day, "商品与食材成本", -day.VariableCents);
                     report.Add(day.Day, "员工工资", -day.WageCents);
                     report.Add(day.Day, "店铺租金", -day.RentCents);
+                    if (day.PartnerCents > 0) report.Add(day.Day, "合伙分成", -day.PartnerCents);
                 }
             }
             foreach (var v in _ventures) AddVenture(v, true);

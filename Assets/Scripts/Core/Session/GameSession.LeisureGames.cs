@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
@@ -157,7 +158,7 @@ namespace PCShopSell.Core.Session
             {
                 LeisureGame.Pachinko => (state.Pachinko.Launched, $"发射 {state.Pachinko.Launched} 珠 · 返珠 {state.Pachinko.Returned}"),
                 LeisureGame.Poker => (state.Poker.HandsPlayed, $"打完 {state.Poker.HandsPlayed} 手 · 带走筹码 ¥{state.Poker.Players[0].Stack}"),
-                LeisureGame.Claw => (state.Claw.Attempts, $"抓取 {state.Claw.Attempts} 次 · 获得 {state.Claw.PrizesWon} 件"),
+                LeisureGame.Claw => (state.Claw.Attempts, $"抓取 {state.Claw.Attempts} 次 · 获得 {state.Claw.PrizesWon} 件 · 图鉴 {ClawCollection}/{ClawPrizes.Length}"),
                 LeisureGame.Billiards => (state.Billiards.Shots, $"你 {state.Billiards.PlayerScore} : {state.Billiards.OpponentScore} {state.Billiards.OpponentName}"),
                 _ => (1, $"{VenueServiceName(CityActivityService(activity), 0)} · 已散场")
             };
@@ -280,6 +281,8 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
+        public int ClawCollection => ClawPrizes.Count(id => Flags.Contains("claw:got:" + id));
+
         private void GiveClawPrize(GiftClawPlay claw, string id)
         {
             var gift = Gifts.Get(id);
@@ -291,6 +294,7 @@ namespace PCShopSell.Core.Session
                 Backpack.AddGift(id, 1);
                 ApplyCargoLimit();
                 claw.PrizesWon++;
+                if (Flags.Add("claw:got:" + id)) prize += $" · 首次收集 {ClawCollection}/{ClawPrizes.Length}";
                 claw.Message = prize + "，已放进背包。";
                 return;
             }
@@ -310,6 +314,7 @@ namespace PCShopSell.Core.Session
             }
 
             claw.PrizesWon++;
+            if (Flags.Add("claw:got:" + id)) prize += $" · 首次收集 {ClawCollection}/{ClawPrizes.Length}";
             claw.Message = freight.IsPositive
                 ? $"{prize}，已付 {freight} 运费送到家。"
                 : prize + "，已装上刚叫的车，一起送到家。";

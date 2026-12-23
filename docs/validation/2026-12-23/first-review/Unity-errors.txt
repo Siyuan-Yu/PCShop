@@ -1,0 +1,56 @@
+NullReferenceException: Object reference not set to an instance of an object
+  at PCShopSell.Game.UI.GameUi.BuildBarMenu () [0x00354] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:265
+  at PCShopSell.Game.UI.GameUi.UpdateBarRoom () [0x000c9] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:150
+  at PCShopSell.Game.UI.GameUi.Update (System.Single dt) [0x0004b] in Assets\Scripts\Game\UI\GameUi.cs:252
+  at PCShopSell.Game.GameController.Update () [0x002e2] in Assets\Scripts\Game\Runtime\GameController.cs:765
+
+(Filename: Assets/Scripts/Game/UI/GameUi.BarRoom.cs Line: 265)
+
+NullReferenceException: Object reference not set to an instance of an object
+  at PCShopSell.Game.UI.GameUi.BuildBarMenu () [0x00354] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:265
+  at PCShopSell.Game.UI.GameUi.UpdateBarRoom () [0x000c9] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:150
+---
+NullReferenceException: Object reference not set to an instance of an object
+  at PCShopSell.Game.UI.GameUi.BuildBarMenu () [0x00354] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:265
+  at PCShopSell.Game.UI.GameUi.UpdateBarRoom () [0x000c9] in Assets\Scripts\Game\UI\GameUi.BarRoom.cs:150
+  at PCShopSell.Game.UI.GameUi.Update (System.Single dt) [0x0004b] in Assets\Scripts\Game\UI\GameUi.cs:252
+  at PCShopSell.Game.GameController.Update () [0x002e2] in Assets\Scripts\Game\Runtime\GameController.cs:765
+
+(Filename: Assets/Scripts/Game/UI/GameUi.BarRoom.cs Line: 265)
+
+MissingComponentException: There is no 'CanvasRenderer' attached to the "SlotFrame" game object, but a script is trying to access it.
+You probably need to add a CanvasRenderer to the game object "SlotFrame". Or your script needs to check if the component is attached before using it.
+  at (wrapper managed-to-native) UnityEngine.CanvasRenderer.EnableRectClipping_Injected(UnityEngine.CanvasRenderer,UnityEngine.Rect&)
+---
+MissingComponentException: There is no 'CanvasRenderer' attached to the "SlotFrame" game object, but a script is trying to access it.
+You probably need to add a CanvasRenderer to the game object "SlotFrame". Or your script needs to check if the component is attached before using it.
+  at (wrapper managed-to-native) UnityEngine.CanvasRenderer.EnableRectClipping_Injected(UnityEngine.CanvasRenderer,UnityEngine.Rect&)
+  at UnityEngine.CanvasRenderer.EnableRectClipping (UnityEngine.Rect rect) [0x00000] in <f55972d2e9bb46baa8f90944d2f169cf>:0
+  at UnityEngine.UI.MaskableGraphic.SetClipRect (UnityEngine.Rect clipRect, System.Boolean validRect) [0x00003] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\MaskableGraphic.cs:158
+  at UnityEngine.UI.RectMask2D.PerformClipping () [0x000c3] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\RectMask2D.cs:252
+  at UnityEngine.UI.ClipperRegistry.Cull () [0x00010] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\Culling\ClipperRegistry.cs:47
+  at UnityEngine.UI.CanvasUpdateRegistry.PerformUpdate () [0x000d2] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\CanvasUpdateRegistry.cs:201
+  at (wrapper delegate-invoke) <Module>.invoke_void()
+  at UnityEngine.Canvas.SendWillRenderCanvases () [0x0000a] in <f55972d2e9bb46baa8f90944d2f169cf>:0
+  at UnityEngine.Canvas.ForceUpdateCanvases () [0x00007] in <f55972d2e9bb46baa8f90944d2f169cf>:0
+---
+MissingComponentException: There is no 'CanvasRenderer' attached to the "SlotFrame" game object, but a script is trying to access it.
+You probably need to add a CanvasRenderer to the game object "SlotFrame". Or your script needs to check if the component is attached before using it.
+  at (wrapper managed-to-native) UnityEngine.CanvasRenderer.EnableRectClipping_Injected(UnityEngine.CanvasRenderer,UnityEngine.Rect&)
+  at UnityEngine.CanvasRenderer.EnableRectClipping (UnityEngine.Rect rect) [0x00000] in <f55972d2e9bb46baa8f90944d2f169cf>:0
+  at UnityEngine.UI.MaskableGraphic.SetClipRect (UnityEngine.Rect clipRect, System.Boolean validRect) [0x00003] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\MaskableGraphic.cs:158
+  at UnityEngine.UI.RectMask2D.PerformClipping () [0x000c3] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\RectMask2D.cs:252
+  at UnityEngine.UI.ClipperRegistry.Cull () [0x00010] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\Culling\ClipperRegistry.cs:47
+  at UnityEngine.UI.CanvasUpdateRegistry.PerformUpdate () [0x000d2] in .\Library\PackageCache\com.unity.ugui@1.0.0\Runtime\UI\Core\CanvasUpdateRegistry.cs:201
+  at (wrapper delegate-invoke) <Module>.invoke_void()
+  at UnityEngine.Canvas.SendWillRenderCanvases () [0x0000a] in <f55972d2e9bb46baa8f90944d2f169cf>:0
+> b 53
+clicked 旧塔一对一
+ERR System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.GameObject.get_transform(UnityEngine.GameObject)
+  at PCShopSell.Game.GameController.PhotographSportVenue (PCShopSell.Core.World.Place place, System.Boolean ring) [0x00032] in Assets\Scripts\Game\Runtime\GameController.SportGrounds.cs:13
+  at PCShopSell.Game.UI.GameUi.OpenPracticeTicket (PCShopSell.Core.World.Place place, System.String activityId, System.Boolean ring) [0x00098] in Assets\Scripts\Game\UI\GameUi.SportTicket.cs:99
+  at PCShopSell.Game.UI.GameUi.OpenSportVenue (PCShopSell.Core.World.Place place, System.String activityId) [0x0001c] in Assets\Scripts\Game\UI\GameUi.VenueServices.cs:438
+  at PCShopSell.Game.UI.GameUi.OpenCityVenue (PCShopSell.Core.World.Place place, System.String activityId) [0x0033c] in Assets\Scripts\Game\UI\GameUi.CityLifePanels.cs:410
+  at PCShopSell.Game.UI.GameUi+<>c__DisplayClass2879_0.<OpenLeague>b__6 () [0x00000] in Assets\Scripts\Game\UI\GameUi.SportSeasons.cs:202
+  at PCShopSell.Game.UI.Ui+<>c__DisplayClass54_0.<Button>b__0 () [0x00000] in Assets\Scripts\Game\UI\Ui.cs:213

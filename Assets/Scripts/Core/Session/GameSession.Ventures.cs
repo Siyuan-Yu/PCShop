@@ -20,13 +20,37 @@ namespace PCShopSell.Core.Session
         public ManagedVenture VentureAt(string id) => _ventures.Find(x => x.PlaceId == id);
         public OwnedProperty PropertyAt(string id) => _properties.Find(x => x.PlaceId == id);
         public Money VentureReserve => Money.FromCents(_ventures.Sum(x => x.ReserveCents));
-        public Money VentureValue => Money.FromCents(_ventures.Sum(x => x.ReserveCents + x.DepositCents + (long)(x.CapitalCents * .3 * x.Condition)));
+        public Money VentureValue => Money.FromCents(_ventures.Sum(x => x.ReserveCents + x.DepositCents + (long)((x.CapitalCents - x.PartnerCapitalCents) * .3 * x.Condition)));
         public Money PropertyValue => Money.FromCents(_properties.Sum(x => PropertyMarketValue(x).Cents));
         public Money MortgageDebt => Money.Zero;
         public static Money VentureOpeningFunds(VentureDef def) => Money.FromYuan(def.Capital + 5000);
         public Money VentureOpeningCost(ShopListing listing, VentureDef def) =>
             VentureOpeningFunds(def) + listing.Rent + RealEstate.Deposit(listing.Rent) + AgentFeeFor(listing.Rent, ListingPlace(listing));
-        public string VentureBlocker(string placeId, string kind, Func<string, FormattableString, string> render = null)
+        public static Money PartnerContribution(VentureDef def) => Money.FromYuan(def.Capital / 5);
+
+        private void RememberPartnerIdea(TownFriend f)
+        {
+            if (f.SuccessfulVisits == 0 || f.Outings < 2 || !string.IsNullOrEmpty(f.PartnerIdea)) return;
+            f.PartnerIdea = FriendVenture(f);
+        }
+
+        private string FriendVenture(TownFriend f) => !string.IsNullOrEmpty(f.PartnerIdea) ? f.PartnerIdea : FriendShopPreference(f) switch
+        {
+            "computer" => "branch", "restaurant" => "food", "models" => "cafe",
+            "clothing" or "secondhand" => "flowers", _ => f.Game == "fishing" ? "stay" : "food"
+        };
+
+        public string VenturePartner(string kind = null) => VenturePartners(kind).FirstOrDefault();
+
+        public IEnumerable<string> VenturePartners(string kind = null) => _friends.Values
+            .Where(f => (f.HelpedProject || f.SuccessfulVisits > 0 && f.Outings >= 2) && IsMet(f.Person) && Relation(f.Person) >= 30
+                && Workshop.Usable(f.Person) && CityPerson(f.Person) != null && !Flags.Contains("venture:partner:" + f.Person)
+                && (kind == null || FriendVenture(f) == kind))
+            .OrderByDescending(f => f.HelpedProject).ThenByDescending(f => f.SuccessfulVisits).ThenBy(f => f.Person, StringComparer.Ordinal).Select(f => f.Person);
+
+        public VentureDef PartnerProposal(string id) => FriendOf(id) is TownFriend f ? Ventures.Get(FriendVenture(f)) : null;
+
+        public string VentureBlocker(string placeId, string kind, Func<string, FormattableString, string> render = null, string partner = null)
         {
             string protection = CommercialPremisesBlocker(City.HasPlace(placeId) ? City.GetPlace(placeId) : null);
             if (protection != null) return protection;
@@ -41,13 +65,14 @@ namespace PCShopSell.Core.Session
             if ((kind == "esports" || kind == "stay") && l.Size == ShopSize.Small) return "该业态需要中型或大型铺面";
             if (d.HardwareCount > 0 && PartCatalog.BuildList(d.HardwareTier).Any(p => PlayerShop.Stock.CountAll(p) < d.HardwareCount))
                 return PresentText(render, (FormattableString)$"主店需备齐 {d.HardwareCount} 套{PartCatalog.TierName(d.HardwareTier)}配件");
-            if (Ledger.Balance < VentureOpeningCost(l, d)) return "现金不足（含装修、首周租金、押金、中介费和 5,000 周转金）";
+            if (partner != null && !VenturePartners(kind).Contains(partner)) return "合伙意向有变化，请重新核对。";
+            if (Ledger.Balance < VentureOpeningCost(l, d) - (partner == null ? Money.Zero : PartnerContribution(d))) return "现金不足（含装修、首周租金、押金、中介费和 5,000 周转金）";
             return null;
         }
-        public bool OpenVenture(string placeId, string kind)
+        public bool OpenVenture(string placeId, string kind, string partner = null)
         {
             if (IsGameOver || !InAgency) return Fail("请到房产中介签分店合同。");
-            string why = VentureBlocker(placeId, kind, NoticeRenderer); if (why != null) return Fail(why);
+            string why = VentureBlocker(placeId, kind, NoticeRenderer, partner); if (why != null) return Fail(why);
             var l = _listings.Find(x => x.PlaceId == placeId); var d = Ventures.Get(kind);
             Money capital = Money.FromYuan(d.Capital);
             if (d.HardwareCount > 0) foreach (var p in PartCatalog.BuildList(d.HardwareTier))
@@ -55,15 +80,24 @@ namespace PCShopSell.Core.Session
                 capital += Market.PriceOf(p) * d.HardwareCount;
                 for (int i=0; i<d.HardwareCount; i++) PlayerShop.Stock.TakeOne(p);
             }
-            Ledger.ForceDebit(Clock.Today, "企业投资", VentureOpeningCost(l, d), d.Name + "开办及周转金");
+            var contribution = partner == null ? Money.Zero : PartnerContribution(d);
+            Ledger.ForceDebit(Clock.Today, "企业投资", VentureOpeningCost(l, d) - contribution, ProjectName(partner,kind) + "开办及周转金");
             int day = Clock.Today.TotalDays;
             var venture = new ManagedVenture { PlaceId = placeId, Kind = kind, OpenDay = day, LastSettledDay = day,
                 CapitalCents = capital.Cents, DepositCents = RealEstate.Deposit(l.Rent).Cents, RentCents = l.Rent.Cents, RentStartDay = day, ReserveCents = 500000 };
+            if (partner != null)
+            {
+                venture.PartnerId = partner;
+                venture.PartnerCapitalCents = contribution.Cents;
+                Flags.Add("venture:partner:" + partner);
+                Friend(partner).LastVisit = $"一起开了{VentureTitle(venture)}，我出了{contribution}装修费。";
+                RememberSocial(partner, Friend(partner).LastVisit);
+            }
             RecordVentureFinance(venture, day, 0, 0, 0, l.Rent.Cents);
             _ventures.Add(venture);
             _vacant.Remove(placeId); _listings.Remove(l);
             CompleteQuest(Quests.Get("branch"));
-            SayFormatted($"{d.Name}已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
+            SayFormatted($"{VentureTitle(venture)}已开业，店长负责日常运营。明日起结算；经营总览可调整定价、补充周转金、暂停或退出。");
             return true;
         }
         public bool TransferVentureCash(string id, long yuan, bool withdraw)
@@ -74,11 +108,11 @@ namespace PCShopSell.Core.Session
             {
                 if (v.ReserveCents < amount.Cents) return Fail("门店周转金不足。");
                 v.ReserveCents -= amount.Cents;
-                Ledger.Credit(Clock.Today, "企业资金转回", amount, Ventures.Get(v.Kind).Name);
+                Ledger.Credit(Clock.Today, "企业资金转回", amount, VentureTitle(v));
             }
             else
             {
-                if (!Ledger.TryDebit(Clock.Today, "企业周转金", amount, Ventures.Get(v.Kind).Name)) return Fail("现金不足。");
+                if (!Ledger.TryDebit(Clock.Today, "企业周转金", amount, VentureTitle(v))) return Fail("现金不足。");
                 v.ReserveCents += amount.Cents;
             }
             return true;
@@ -97,17 +131,17 @@ namespace PCShopSell.Core.Session
         public bool MaintainVenture(string id)
         {
             var v=VentureAt(id); if (v==null || v.Condition >= .999 || IsGameOver) return false;
-            if(!Ledger.TryDebit(Clock.Today, "企业维护", VentureRepairCost(v), Ventures.Get(v.Kind).Name, LedgerAttribution.ForShop(id))) return Fail("维护现金不足。");
+            if(!Ledger.TryDebit(Clock.Today, "企业维护", VentureRepairCost(v), VentureTitle(v), LedgerAttribution.ForShop(id))) return Fail("维护现金不足。");
             v.Condition=1; return true;
         }
-        public Money VentureExitValue(ManagedVenture v) => Money.FromCents(v.ReserveCents + v.DepositCents + (long)(v.CapitalCents * .3 * v.Condition));
+        public Money VentureExitValue(ManagedVenture v) => Money.FromCents(v.ReserveCents + v.DepositCents + (long)((v.CapitalCents - v.PartnerCapitalCents) * .3 * v.Condition));
         public bool CloseVenture(string id)
         {
             var v=VentureAt(id); if(v==null || IsGameOver) return false;
             if(v.Kind=="cars" && _usedMotors.Any(c=>c.ShopId==id))return Fail("请先售出库存车或取回车库，再关闭车行。");
             Money refund=VentureExitValue(v);
-            if(refund.IsPositive) Ledger.Credit(Clock.Today,"企业清算",refund,Ventures.Get(v.Kind).Name);
-            else if(refund.IsNegative) Ledger.ForceDebit(Clock.Today,"企业清算",-refund,Ventures.Get(v.Kind).Name);
+            if(refund.IsPositive) Ledger.Credit(Clock.Today,"企业清算",refund,VentureTitle(v));
+            else if(refund.IsNegative) Ledger.ForceDebit(Clock.Today,"企业清算",-refund,VentureTitle(v));
             _closedVentureReports.Add(v);
             _ventures.Remove(v);
             var ownedPremises = PropertyAt(id);
@@ -143,17 +177,31 @@ namespace PCShopSell.Core.Session
                 long cost=rent+wages+(long)(sales*costRatio);
                 if(v.Paused || v.ReserveCents<cost)
                 {
-                    if(!v.Paused) SayFormatted($"{d.Name}周转金不足，店长已暂停营业；补资后手动恢复。");
+                    if(!v.Paused) SayFormatted($"{VentureTitle(v)}周转金不足，店长已暂停营业；补资后手动恢复。");
                     v.Paused=true; sales=0; cost=rent+wages/5; demand=0;
                     // 欠的固定费用由总部承担，子账户不无限挂负数。
                     long shortfall=Math.Max(0,cost-v.ReserveCents);
                     if(shortfall>0) { Ledger.ForceDebit(today,"企业固定费",Money.FromCents(shortfall),d.Name+"停业费用"); v.ReserveCents+=shortfall; }
                 }
                 else v.Condition=Math.Max(.4,v.Condition-(d.HardwareCount>0 ? .003 : .0015));
+                // Partner pays the fitter directly. Only positive daily operating profit is shared.
+                long share = Math.Min(Math.Max(0, v.PartnerCapCents - v.PartnerPaidCents), Math.Max(0, sales - cost) / 4);
+                if (share > 0)
+                {
+                    cost += share;
+                    v.PartnerPaidCents += share;
+                    if (v.PartnerPaidCents >= v.PartnerCapCents)
+                    {
+                        string message = $"{VentureTitle(v)}合伙分成结清，共 {Money.FromCents(v.PartnerPaidCents)}。以后经营结余全部留店。";
+                        RememberSocial(v.PartnerId, message);
+                        Say(message);
+                    }
+                }
+                FirstCustomers(v, sales);
                 v.ReserveCents+=sales-cost;
                 v.TotalOperatingCents+=sales-cost;
                 v.LastSalesCents=sales; v.LastCostsCents=cost; v.LastDemand=demand;
-                RecordVentureFinance(v, day, sales, v.Paused ? 0 : (long)(sales*costRatio), v.Paused ? wages/5 : wages, rent);
+                RecordVentureFinance(v, day, sales, v.Paused ? 0 : (long)(sales*costRatio), v.Paused ? wages/5 : wages, rent, share);
             }
         }
         public Money PropertyQuote(string id) => CityPropertyPrice(id);

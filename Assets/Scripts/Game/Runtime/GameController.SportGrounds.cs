@@ -9,9 +9,12 @@ namespace PCShopSell.Game
     {
         internal RenderTexture PhotographSportVenue(Place place, bool ring)
         {
-            if (World == null || Cam == null || !World.Places.TryGetValue(place.Id, out var venue)) return null;
-            var ground = (venue.VenueInterior ?? venue.Root).transform;
-            var stall = ring ? venue.Root.transform.Find("RingTossStall") : null;
+            if (place == null || World == null || Cam == null || !World.Places.TryGetValue(place.Id, out var venue) || venue == null) return null;
+            // 烘焙地图的场地可能尚未加载，Unity 已销毁的对象也要走无预览的票面。
+            var room = venue.VenueInterior != null ? venue.VenueInterior : venue.Root;
+            if (room == null) return null;
+            var ground = room.transform;
+            var stall = ring && venue.Root != null ? venue.Root.transform.Find("RingTossStall") : null;
             var capture = new GameObject("VenueOverviewCamera").AddComponent<Camera>();
             var frame = RenderTexture.GetTemporary(1600, 900, 24);
             RingTossStage ringPreview = null;

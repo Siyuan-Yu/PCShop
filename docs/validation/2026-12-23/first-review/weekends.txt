@@ -1,0 +1,11 @@
+第 6 天 · 电脑店日末记录（营业中、营业额、进店、流失）
+player_shop computer False ¥0 24 24
+
+第 7 天 · 电脑店日末记录（营业中、营业额、进店、流失）
+player_shop computer False ¥0 26 26
+
+第 13 天 · 电脑店日末记录（营业中、营业额、进店、流失）
+player_shop computer False ¥0 26 26
+
+第 14 天 · 电脑店日末记录（营业中、营业额、进店、流失）
+player_shop computer False ¥0 26 26

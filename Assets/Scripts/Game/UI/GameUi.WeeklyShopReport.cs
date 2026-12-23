@@ -8,7 +8,7 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
-        private static string WeeklyStoreState(WeeklyStore store) => store.Period.Insufficient ? Wt("数据不足")
+        private static string WeeklyStoreState(WeeklyStore store) => store.Period.Insufficient ? Wt("积累中")
             : store.Unhandled > 0 ? Wt("有 {0} 个问题", store.Unhandled)
             : Wt(store.Period.Issues.Length > 0 ? "已安排" : "正常");
         private static Color WeeklyStoreInk(WeeklyStore store) => store.Period.Insufficient ? Ui.Dim
@@ -32,6 +32,7 @@ namespace PCShopSell.Game.UI
                 return;
             }
 
+            if (stores.Length == 1) { view.Filter = WeeklyShopFilter.All; view.Search = ""; }
             bool MatchFilter(WeeklyStore store) => view.Filter == WeeklyShopFilter.All
                 || view.Filter == WeeklyShopFilter.Issues && store.Unhandled > 0
                 || view.Filter == WeeklyShopFilter.Normal && store.Unhandled == 0 && !store.Period.Insufficient;
@@ -49,6 +50,8 @@ namespace PCShopSell.Game.UI
             int problems = stores.Count(store => store.Unhandled > 0);
             int normal = stores.Count(store => store.Unhandled == 0 && !store.Period.Insufficient);
             var filters = Ui.Row(sidebar, 36, 3);
+            search.gameObject.SetActive(stores.Length > 1);
+            filters.gameObject.SetActive(stores.Length > 1);
             Filter(WeeklyShopFilter.All, Wt("全部 {0}", stores.Length));
             Filter(WeeklyShopFilter.Issues, Wt("有问题 {0}", problems));
             Filter(WeeklyShopFilter.Normal, Wt("正常 {0}", normal));
@@ -79,7 +82,7 @@ namespace PCShopSell.Game.UI
                 {
                     (Wt("需要处理"), shown.Where(store => store.Unhandled > 0)),
                     (Wt("正常"), shown.Where(store => store.Unhandled == 0 && !store.Period.Insufficient)),
-                    (Wt("数据不足"), shown.Where(store => store.Period.Insufficient))
+                    (Wt("积累中"), shown.Where(store => store.Period.Insufficient))
                 };
                 foreach (var (title, group) in groups)
                 {
@@ -116,8 +119,8 @@ namespace PCShopSell.Game.UI
         {
             var period = store.Period;
             var firstIssue = period.Issues.FirstOrDefault(issue => store.Action(issue) == null);
-            string headline = period.Insufficient ? Wt("营业数据不足") : firstIssue != null ? WeeklyIssueTitle(firstIssue)
-                : Wt(period.Issues.Length > 0 ? "本店事项已安排" : "本店经营正常");
+            string headline = period.Insufficient ? Wt("先看每天的收支") : firstIssue != null ? WeeklyIssueTitle(firstIssue)
+                : Wt(period.Issues.Length > 0 ? "本店事项已安排" : period.Days.Any(day => day.DisplayMisses > 0) ? "有顾客没在货架上找到商品" : period.Days.Any(day => day.Activity?.stockouts >= 3) ? "有顾客没买到合适的现货" : "本店经营正常");
             string caption = firstIssue == null ? store.Name : Wt("{0} · {1}", store.Name, WeeklyIssueEvidence(firstIssue));
             var riskDay = period.Days.Where(day => day.Activity?.stockouts >= 3).OrderByDescending(day => day.Activity.stockouts).FirstOrDefault();
             string aside = riskDay != null && !period.Insufficient
@@ -138,7 +141,7 @@ namespace PCShopSell.Game.UI
 
         private static string WeeklyStatus(WeeklyDayStatus status) => Wt(status switch
         {
-            WeeklyDayStatus.Missing => "无记录",
+            WeeklyDayStatus.Missing => "暂无分项",
             WeeklyDayStatus.Closed => "未营业",
             WeeklyDayStatus.TightStock => "库存紧",
             WeeklyDayStatus.Expensive => "价格高",
@@ -155,7 +158,9 @@ namespace PCShopSell.Game.UI
         };
         private static string WeeklyDayAnnotation(WeeklyReportDay day)
         {
-            if (day.Status == WeeklyDayStatus.Stockout) return Wt("缺货 · {0} 人走了", day.Lost);
+            if (day.Status == WeeklyDayStatus.Stockout)
+                return day.DisplayMisses > 0 ? Wt("未买到 {0} 人 · 陈列问题 {1} 人", day.Activity.stockouts, day.DisplayMisses)
+                    : Wt("缺货 · {0} 人走了", day.Activity.stockouts);
             if (day.LimitedStock != null)
                 return Wt("剩 {0} 件 {1}", day.LimitedStock.remaining, Wt(GameSessionProductName(day.LimitedStock.productId)));
             if (day.Received > 0) return Wt("到货 {0} 件", day.Received);
@@ -244,7 +249,7 @@ namespace PCShopSell.Game.UI
             var activity = day.Activity;
             if (activity == null)
             {
-                WeeklyText(card, Wt("当天无营业明细记录"), 16, Ui.Dim, 36);
+                WeeklyText(card, Wt("已记录的现金收支"), 16, Ui.Dim, 36);
                 SummaryAmount(card, Wt("营业额"), day.Sales);
                 SummaryAmount(card, Wt("经营支出"), day.Expenses);
                 return;
@@ -271,7 +276,8 @@ namespace PCShopSell.Game.UI
                 var track = Ui.Size(Ui.FlatPanel(card, "WeeklyLostRatio", Ui.PanelBg2), -1, 7).rectTransform;
                 Ui.FlatPanel(track, "Lost", Ui.Warn).rectTransform.Anchor(0, 0, lost / (float)Math.Max(activity.visits, lost), 1);
             }
-            Reason("没有合适的现货", activity.stockouts);
+            Reason("未陈列或货架不合适", day.DisplayMisses);
+            Reason("没有合适的现货", activity.stockouts - day.DisplayMisses);
             Reason("超出顾客预算", activity.expensive);
             Reason("排队太久", activity.impatient);
             Reason("门店关门", activity.closed);
@@ -295,14 +301,11 @@ namespace PCShopSell.Game.UI
 
         private void BuildWeeklyShopTasks(Transform parent, Window w, WeeklyView view, WeeklyStore store)
         {
+            if (store.Period.Issues.Length == 0) return;
             var panel = WeeklyPanel(parent, "WeeklyShopActions", WeeklyAmberPaper, WeeklyAmber);
             var issues = store.Period.Issues.OrderBy(issue => store.Action(issue) != null).ThenBy(issue => WeeklyIssuePriority(issue.Kind)).Take(3).ToArray();
             WeeklyHeading(panel, WeeklyTaskTitle, Wt("已处理 {0} / {1}",
                 store.Period.Issues.Count(issue => store.Action(issue) != null), store.Period.Issues.Length));
-            if (issues.Length == 0)
-                WeeklyText(panel, store.Period.Insufficient ? Wt("再营业 3 天后给出建议") : Wt(S.EconomicReportPeriodDays == 7
-                    ? "✓ 这家店本周没有需要处理的问题" : "✓ 这家店本期没有需要处理的问题"),
-                    16, store.Period.Insufficient ? Ui.Dim : Ui.Good);
             if (view.FocusedIssue != null && !issues.Any(issue => SameWeeklyIssue(issue, view.FocusedIssue)))
             {
                 var focused = store.Period.Issues.FirstOrDefault(issue => SameWeeklyIssue(issue, view.FocusedIssue));
@@ -324,7 +327,7 @@ namespace PCShopSell.Game.UI
         private static string GameSessionProductName(string id) => Core.Session.GameSession.WeeklyProductName(id);
         private static string WeeklyIssueTitle(WeeklyIssue issue) => issue.Kind switch
         {
-            WeeklyIssueKind.Procurement => Wt("进货量不够周末卖"),
+            WeeklyIssueKind.Procurement => Wt("售罄后仍有顾客想买"),
             WeeklyIssueKind.StockAlert => Wt("{0} 卖光没提醒", Wt(GameSessionProductName(issue.ProductId))),
             WeeklyIssueKind.Expensive => Wt("价格偏高：{0} 人因价格离开", issue.Count),
             WeeklyIssueKind.Queue => Wt("收银排队太久：{0} 人走了", issue.Count),
@@ -332,7 +335,7 @@ namespace PCShopSell.Game.UI
         };
         private static string WeeklyIssueEvidence(WeeklyIssue issue) => issue.Kind switch
         {
-            WeeklyIssueKind.Procurement => Wt(issue.StoreWideCount ? "{0}只剩 {1} 件{2} · 此后全店 {3} 人遇到缺货" : "{0}只剩 {1} 件{2} · {3} 人没买到", WeeklyDate(issue.Date), issue.Remaining,
+            WeeklyIssueKind.Procurement => Wt("{0}只剩 {1} 件{2} · {3} 人没买到", WeeklyDate(issue.Date), issue.Remaining,
                 Wt(GameSessionProductName(issue.ProductId)), issue.Count),
             WeeklyIssueKind.StockAlert => issue.Count > 0 ? Wt("{0}库存归零 · {1} 人没买到", WeeklyDate(issue.Date), issue.Count)
                 : Wt("{0}库存归零，未设提醒线。", WeeklyDate(issue.Date)),

@@ -13,14 +13,19 @@ namespace PCShopSell.Core.Session
 
         private static string InterestGame(string id) => RelationshipMoments.For(id)?.Activity;
 
-        // Add at most one extra venue, relevant to the person being invited.
+        // Keep agreed destinations available alongside the companion’s own interests.
         private IEnumerable<string> QuickGamesFor(string[] people)
         {
             if (people.Length != 1) return QuickGames;
             string id = people[0];
-            string activity = ChapterRoute(id)?.Game;
-            if (activity == null || QuickGames.Contains(activity)) activity = InterestGame(id);
-            return activity != null && !QuickGames.Contains(activity) ? QuickGames.Append(activity) : QuickGames;
+            string activity = ChapterRoute(id)?.Game ?? NextProject(id)?.Game;
+            if (activity == null && FriendOf(id)?.Game == "football") activity = CityLifeCatalog.FootballPenaltyId;
+            if (activity == null || QuickGames.Contains(activity)) activity = PreferredOuting(id) == "leisure_claw" ? "leisure_claw" : InterestGame(id);
+            var games = QuickGames.AsEnumerable();
+            if (FamiliarGame(id) is string favorite && !QuickGames.Contains(favorite)) games = games.Append(favorite);
+            if (activity != null && !games.Contains(activity)) games = games.Append(activity);
+            if (!games.Contains("oldmarket_visit") && CanBringTools(id)) games = games.Append("oldmarket_visit");
+            return games;
         }
 
         public sealed class QuickOuting
@@ -31,6 +36,7 @@ namespace PCShopSell.Core.Session
             public Money Price, Fare;
             public bool OfferTaxi;
             public string Blocker;
+            internal string Guest;
         }
 
         public string QuickOutingBlocker(string id)
@@ -86,8 +92,10 @@ namespace PCShopSell.Core.Session
                 }
                 // An agreed destination may need a longer trip. Both parties still travel,
                 // and the normal opening hours, schedule checks and arrival grace apply.
-                int horizon = people.Length == 1 && (PreferredOuting(people[0]) == game
-                    || ChapterRoute(people[0])?.Game == game || InterestGame(people[0]) == game) ? 120 : CityArrivalWindowMinutes;
+                int horizon = people.Length == 2 && OutingGuest(people[0], game) == people[1]
+                    || people.Length == 1 && (PreferredOuting(people[0]) == game
+                    || ChapterRoute(people[0])?.Game == game || NextProject(people[0])?.Game == game || InterestGame(people[0]) == game
+                    || game == "oldmarket_visit" || FamiliarGame(people[0]) == game || game == "fishing" && people[0] == "res_grandpa") ? 120 : CityArrivalWindowMinutes;
                 if (minutes > horizon - 3) return null;
                 q.Start = now + minutes + 3;
                 q.Blocker = !CityVenueFits(place, q.Start, def.Minutes) ? "这个时段不营业"
@@ -101,6 +109,7 @@ namespace PCShopSell.Core.Session
             "coaster" or "social_52" => "bar",
             "social_48" or "social_50" => "ktv",
             "hotpot" => "dinner",
+            "football" => CityLifeCatalog.FootballPenaltyId,
             _ => game
         };
 
@@ -113,6 +122,7 @@ namespace PCShopSell.Core.Session
             "ktv" => "下次一起唱歌",
             "bar" => "下次比一局杯垫",
             "leisure_billiards" => "下次打台球",
+            "leisure_claw" => "一起去抓娃娃",
             _ => "下次一起吃饭"
         };
 
@@ -122,6 +132,7 @@ namespace PCShopSell.Core.Session
             "ktv" => "湖边没唱完的那首，去歌房接着唱？",
             "bar" => "上次说好比一局杯垫。今晚去酒吧？",
             "leisure_billiards" => "上次说的台球，今天去打一局？",
+            "leisure_claw" => "上次你送我的那款，我也想亲手抓一次。一起去吗？",
             _ => "散步时说好一起吃顿饭，今天有空吗？"
         };
 
@@ -185,15 +196,18 @@ namespace PCShopSell.Core.Session
             var replay = ReplayGame(FriendOf(id)?.Game);
             var interest = InterestGame(id) ?? CityPerson(id)?.Interest;
             var people = new[] { id };
-            var story = ChapterRoute(id)?.Game;
+            var story = ChapterRoute(id)?.Game ?? NextProject(id)?.Game;
             // Start with a short, playable break. A rematch should fit both schedules too.
-            var games = firstBreak && story == null
+            bool repair = firstBreak && CanBringTools(id);
+            var games = firstBreak && story == null && !repair
                 ? new[] { "leisure_billiards", "park_walk", "bar", "fishing", "hike", "ktv", "dinner" }
                 : QuickGamesFor(people);
             var wanted = PreferredOuting(id);
+            string personal = repair ? "oldmarket_visit" : firstBreak ? (MyShops.Any(s => s.RetailKind == "restaurant") ? "fishing" : "hike") : FamiliarGame(id);
             foreach (var game in games.OrderByDescending(g => g == story).ThenByDescending(g => g == wanted)
+                .ThenByDescending(g => g == personal && (firstBreak || FriendOf(id)?.FavoriteVisits is null or 0 || replay != g))
                 .ThenBy(g => AnotherWalk(g, replay))
-                .ThenByDescending(g => g == replay && g is "leisure_billiards" or "fishing" or "bar")
+                .ThenByDescending(g => g == replay && (g is "leisure_billiards" or "fishing" or "bar" or "ktv" || g == CityLifeCatalog.FootballPenaltyId))
                 .ThenBy(g => g == replay)
                 .ThenByDescending(g => !firstBreak && g == interest))
             {
@@ -208,11 +222,15 @@ namespace PCShopSell.Core.Session
 
         private string OutingInvitationText(TownFriend f, bool firstBreak)
         {
+            if (firstBreak && f.InvitationGame == "oldmarket_visit" && CanBringTools(f.Person))
+                return "旧物摊那台电脑一开机就像拖拉机。一起去清清风扇？摊主还想顺便升个级。";
             if (ChapterRoute(f.Person) is { } route && route.Game == f.InvitationGame) return route.Plan;
+            if (NextProject(f.Person) is { } project && project.Game == f.InvitationGame) return project.Ask;
             if (f.InvitationGame == PreferredOuting(f.Person)) return WalkFollowUp(f.InvitationGame);
             if (f.InvitationGame == ReplayGame(f.Game) && !string.IsNullOrWhiteSpace(f.FollowUp)
-                && f.Game is "leisure_billiards" or "coaster" or "fishing")
+                && f.Game is "leisure_billiards" or "coaster" or "fishing" or "ktv" or "football" or "dinner")
                 return f.Game == "coaster" ? "来酒吧坐坐？" + f.FollowUp : f.FollowUp;
+            if (FamiliarGame(f.Person) == f.InvitationGame && PersonalInvitation(f.Person) is string personal) return personal;
             string ask = f.InvitationGame switch
             {
                 "leisure_billiards" => "打局台球吗？就一局，四十分钟。",
@@ -239,7 +257,7 @@ namespace PCShopSell.Core.Session
             var last = ReplayGame(FriendOf(people[0])?.Game);
             var wanted = people.Length == 1 ? PreferredOuting(people[0]) : null;
             string interest = InterestGame(people[0]) ?? CityPerson(people[0])?.Interest;
-            string story = people.Length == 1 ? ChapterRoute(people[0])?.Game : null;
+            string story = people.Length == 1 ? ChapterRoute(people[0])?.Game ?? NextProject(people[0])?.Game : null;
             return QuickGamesFor(people).Select(game => QuickPlan(game, people)).Where(q => q != null)
                 .OrderBy(q => q.Blocker != null).ThenByDescending(q => q.Game.Id == invited)
                 .ThenByDescending(q => q.Game.Id == story)
@@ -249,8 +267,18 @@ namespace PCShopSell.Core.Session
                 .ThenByDescending(q => q.Game.Id == last).ToArray();
         }
 
-        public QuickOuting QuickOutingNow(string id, string game) =>
-            QuickOutingBlocker(id) == null && QuickPlan(game, new[] { id }) is { Blocker: null } plan ? plan : null;
+        public QuickOuting QuickOutingNow(string id, string game)
+        {
+            if (QuickOutingBlocker(id) != null) return null;
+            string guest = OutingGuest(id, game);
+            if (guest != null && !GuestCanJoin(guest)) return null;
+            var people = guest == null ? new[] { id } : new[] { id, guest };
+            if (QuickPlan(game, people) is not { Blocker: null } plan) return null;
+            if (guest != null && (CurrentPlace == plan.Place || CompetitionInvitationCooldown(guest, plan.Start) != null
+                || CompetitionInvitationCooldown(id, plan.Start) != null)) return null;
+            plan.Guest = guest;
+            return plan;
+        }
 
         public bool StartQuickOuting(string game, params string[] people) => StartOuting(game, people, null);
 
@@ -262,11 +290,20 @@ namespace PCShopSell.Core.Session
             if (people == null || people.Length is < 1 or > 2 || people.Distinct().Count() != people.Length) return false;
             foreach (var id in people)
                 if (QuickOutingBlocker(id) is string why) return Fail(why);
+            string guest = accepted?.Guest;
+            if (guest != null)
+            {
+                if (people.Length != 1 || OutingGuest(people[0], game) != guest || !GuestCanJoin(guest))
+                    return Fail("同行安排有变化，请重新确认。");
+                people = new[] { people[0], guest };
+            }
             var q = QuickPlan(game, people);
             if (q == null || q.Blocker != null) return Fail(q?.Blocker ?? "这个地方暂时去不了");
             if (accepted == null ? q.OfferTaxi : accepted.OfferTaxi != q.OfferTaxi
                 || accepted.Fare != q.Fare || accepted.Price != q.Price || accepted.Place != q.Place)
                 return Fail("出行方式或费用有变化，请重新确认。");
+            if (guest != null && (CurrentPlace == q.Place || CompetitionInvitationCooldown(guest, q.Start) != null
+                || CompetitionInvitationCooldown(people[0], q.Start) != null)) return Fail("同行安排有变化，请重新确认。");
             if (CurrentPlace == q.Place)
             {
                 if (!SelectVenueService(game, 0, walkInCompanions: people)) return false;
@@ -275,7 +312,7 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             if (q.OfferTaxi && !SetVehicle(VehicleKind.Taxi)) return false;
-            string source = (q.OfferTaxi ? OutingCabPrefix : "friends:") + _nextCityActivity;
+            string source = (q.OfferTaxi ? OutingCabPrefix : "friends:") + (guest == null ? "" : CircleSource) + _nextCityActivity;
             var outing = ScheduleCityActivity(game, people, q.Start, sourceId: source);
             if (outing == null)
             {
@@ -289,7 +326,7 @@ namespace PCShopSell.Core.Session
                 RestoreOutingWalk(outing);
                 return false;
             }
-            if (people.Length == 1) ConfirmFriendPlan(people[0], game);
+            if (people.Length == 1 || guest != null) ConfirmFriendPlan(people[0], game);
             foreach (var id in people) { ReadFriendMessage(id); CheckBarIntroduction(id); }
             return true;
         }

@@ -157,6 +157,7 @@ namespace PCShopSell.Game.UI
             }
         }
 
+        [RequireComponent(typeof(CanvasRenderer))]
         private sealed class DistrictMapOutline : MaskableGraphic
         {
             private readonly Vector2[,] _points = new Vector2[4, 4];

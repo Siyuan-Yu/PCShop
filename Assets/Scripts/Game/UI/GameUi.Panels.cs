@@ -39,7 +39,7 @@ namespace PCShopSell.Game.UI
             if (p.Id == GameSession.EnterpriseCenterId) { OpenEnterpriseServiceCenter(p); return; }
             if (p.Business == GameSession.BankBusiness)
             {
-                OpenBank(p, S.AppLoans.Any(loan => !loan.Repaid) ? BankPage.Loans : BankPage.Transfers);
+                OpenBank(p, S.Ledger.Balance.Cents < 0 ? BankPage.Borrow : S.AppLoans.Any(loan => !loan.Repaid) ? BankPage.Loans : BankPage.Transfers);
                 return;
             }
             if (p.Business == GameSession.HospitalBusiness)
@@ -92,7 +92,7 @@ namespace PCShopSell.Game.UI
                     Toast(S.CanSleepAt(p) ? "已到住处。按 B 查看本住宅后仓，走近床按 F 休息。" : "走近在家的住户按 F 交谈，走回门口按 F 告辞。");
                     break;
                 case PlaceKind.Home:
-                    Toast(GameText.Translate("回到出租屋了。走近床、衣柜、电饭锅、纸箱或门，头顶出现提示时按 F；看房间信息点右上角“我的”。"));
+                    Toast(GameText.Translate("回到出租屋了。走近床、衣柜、电饭锅、纸箱或门，头顶出现提示时按 F；看房间信息点左上角“我的”。"));
                     break;
                 case PlaceKind.Shop when p.Business == GameSession.FastFoodBusiness && !S.IsVacant(p) && S.VentureAt(p.Id) == null && !S.IsPlayerPropertyOccupied(p.Id):
                     OpenPlaceWindow(p, BuildFastFood, StoreWindowWidth, 900);

@@ -1,0 +1,23 @@
+DINING 0 第1年1月16日 10:07 place pc order 1 Waiting current 1-Waiting busy True phase 0 rice 0.25 pending
+DINING 1 第1年1月16日 10:08 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 2 第1年1月16日 10:09 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 3 第1年1月16日 10:10 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 4 第1年1月16日 10:11 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 5 第1年1月16日 10:12 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 6 第1年1月16日 10:13 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 7 第1年1月16日 10:14 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 8 第1年1月16日 10:15 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 9 第1年1月16日 10:16 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 10 第1年1月16日 10:17 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 20 第1年1月16日 10:27 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 40 第1年1月16日 10:47 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 60 第1年1月16日 11:07 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 80 第1年1月16日 11:27 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 100 第1年1月16日 11:47 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0.25 pending
+DINING 120 第1年1月16日 12:07 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0 pending
+DINING 140 第1年1月16日 12:27 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0 pending
+DINING 160 第1年1月16日 12:47 place pc order 1 Waiting current 1-Waiting busy False phase 0 rice 0 pending
+REGRESSION DONE PCShopSell.Tests.TownReviewDining.RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions Failed
+TAKEOVER npc required True
+TAKEOVER after reload player capital_qing
+REGRESSION DONE PCShopSell.Tests.TownReviewTakeover.RealSharePurchasesLeadToControlHandoverAndOfficeVisit Passed

@@ -21,6 +21,7 @@ namespace PCShopSell.Core.Session
         public int Chapter;
         public QuestTarget Target;
         public Place GuideDestination;
+        public bool GuideBranchTransfer;
         public bool Lesson;
         public bool QuietTransition;
         public Func<GameSession, bool> LessonReady;
@@ -172,7 +173,7 @@ namespace PCShopSell.Core.Session
                 LessonReady = s => s.AtBank && s.BankBlocker() == null,
                 QuietTransition = true,
                 Done = s => s.QuestLessonRead("bank_securities"),
-                Skip = s => s.BankPlace == null || s.QuestCompleted("second_shop")
+                Skip = s => s.BankPlace == null || s.CityEquities.Any(x => x.Units > 0) || s.QuestCompleted("second_shop")
                     || s.OperatingStorefrontCount >= 2 || s.RacingUnlocked,
                 Progress = s => s.AtBank ? "已到银行 · 打开「证券交易」"
                     : s.CityIntent?.TargetPlaceId == s.BankPlace?.Id ? "正在前往银行" : null,
@@ -336,9 +337,13 @@ namespace PCShopSell.Core.Session
             if (source?.Id == "sale" && s.HasShop && s.IsRenovating)
             {
                 var rest = source.Copy();
-                rest.Target = QuestTarget.Bed;
-                rest.Short = s.StreetOpening ? "明天开张，回家休息。随身的货到店再上架" : "店铺今天歇业，先回家睡觉";
-                rest.Hint = "装修当天歇业。回家到床边选择起床时间，次日营业时回店完成首单。";
+                bool loaded = s.CarryingOpeningStock;
+                rest.Target = loaded ? QuestTarget.Stock : QuestTarget.Bed;
+                rest.Title = loaded ? "把首批货放进店里" : "明天开张";
+                rest.Short = loaded ? (s.InPlayerShop ? (s.RetailKind == "restaurant" ? "食材放进冰箱，饮料上架。" : "有对应货架的配件会自动上架。") : "货还在背包里，先送到店。")
+                    : s.Clock.MinuteOfDay < 18 * 60 && s.CurrentPlace?.Kind == PlaceKind.Wholesaler && s.CitySamePlace("lin")
+                        ? "林远航也在，可以问问行情。" : "今天可以自由逛逛。回家休息，明早开张。";
+                rest.Hint = "装修当天歇业。随身的货可先送回店，明早再接客。";
                 return rest;
             }
             if (source?.Id == "stock" && s.OpeningSupplyMarket is Place market)
@@ -438,8 +443,14 @@ namespace PCShopSell.Core.Session
         public bool ScooterTutorialPaused => Flags.Contains(ScooterGuidePending) && CanPauseForTutorial
             && CanUse(VehicleKind.EBike) && (Vehicle == VehicleKind.EBike
                 || CarriedKg <= CommuteVehicle(VehicleKind.EBike).CargoCapacity * Backpack.KgPerSpace + 1e-9);
+        public bool CarryingOpeningStock => RetailKind == "computer" ? CarriedPartCount > 0
+            : RetailKind == "restaurant" && (Backpack.Food.RiceKg > 0 || Backpack.Food.Ingredient.Any()
+                || Backpack.GiftLines.Any(g => g.Value > 0 && IsRawIngredientProduct(g.Key))
+                || ShelfKinds.Get("drink").GiftIds.Any(id => RetailCount(Backpack, Gifts.Get(id)) > 0));
+
         public bool MealDeliveryTutorialPaused => HasSmartphone && !MealDeliveryEnabled
-            && Flags.Contains(MealDeliveryGuidePending) && CanPauseForTutorial;
+            && Flags.Contains(MealDeliveryGuidePending) && CanPauseForTutorial
+            && Player.Hunger <= 40 && CityIntent == null && PendingQuestCompletion() == null;
         public bool RequiredTutorialPaused => MealDeliveryTutorialPaused || ScooterTutorialPaused
             || OpeningTravelTutorialPaused || (OpeningRenovationStep is OpeningRenovationLesson.RenovationTab or OpeningRenovationLesson.StartPlacement)
             || OpeningShelfTutorialPaused
@@ -476,7 +487,8 @@ namespace PCShopSell.Core.Session
                 var q = Quests.All[i];
                 if (QuestCompleted(q.Id) || !QuestStageReady(q)) continue;
                 Flags.Add("tutorial:issued:" + q.Id);
-                if (q.Id is BarStockInviteKind or VenueSponsorGuideId && SocialGuideDeferred(q.Id)) continue;
+                // 通勤方式由玩家决定。任务页仍可跟踪、买车仍可领补助。
+                if (q.Id == "scooter" || q.Id is BarStockInviteKind or VenueSponsorGuideId && SocialGuideDeferred(q.Id)) continue;
                 return i;
             }
             return Quests.All.Count;

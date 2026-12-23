@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace PCShopSell.Game.UI
 {
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed partial class LeisureBoardGraphic : MaskableGraphic
     {
         public BilliardsPlay Billiards;
@@ -61,7 +62,7 @@ namespace PCShopSell.Game.UI
                     float guide = LimitGuide(rect, pool, P, origin, direction, radius);
                     for (float d = radius + 4; d < guide; d += 18)
                         Segment(mesh,origin + direction * d,origin + direction * Mathf.Min(guide,d+9),2,ArtDirection.Hex("F0D08A"));
-                    // Draw the cue ball at the end of the aim guide and keep power in peripheral view.
+                    // Draw the cue ball at the end of the aim guide. The shared UI meter shows shot power.
                     if (guide > radius * 2)
                     {
                         Vector2 target = origin + direction * guide;
@@ -74,11 +75,6 @@ namespace PCShopSell.Game.UI
                         }
                     }
                     float force = Mathf.Clamp01((float)pool.Power);
-                    if (force > 0)
-                    {
-                        Quad(mesh, P(.49,-.174), P(1.51,-.127), ArtDirection.Hex("172028"));
-                        Quad(mesh, P(.5,-.164), P(.5+force,-.137), Color.Lerp(ArtDirection.Cream,ArtDirection.Hex("FF974A"),force));
-                    }
                     float offset = radius + 8 + force*32;
                     Segment(mesh,origin-direction*(offset+138),origin-direction*offset,7,ArtDirection.Hex("CBA36B"));
                     Segment(mesh,origin-direction*(offset+15),origin-direction*offset,6,ArtDirection.Cream);

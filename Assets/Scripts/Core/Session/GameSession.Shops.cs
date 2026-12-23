@@ -41,9 +41,10 @@ namespace PCShopSell.Core.Session
             public string Shop, Item, FriendId;
             public Money Paid;
             public long At;
-            public bool FirstAway, FirstBranch;
+            public bool FirstAway, FirstBranch, RepairVisit;
         }
 
+        public string OpeningSaleFriend { get; private set; }
         private SaleHighlight _saleHighlight;
         public SaleHighlight TakeSaleHighlight()
         {
@@ -52,17 +53,23 @@ namespace PCShopSell.Core.Session
             return result;
         }
 
-        private void NoteSaleHighlight(OwnedShop shop, ShopCustomer customer)
+        private void NoteSaleHighlight(OwnedShop shop, string itemName, Money paid, string referredBy = null, bool repairVisit = false)
         {
-            if (IsGameOver || !customer.Spend.IsPositive) return;
+            if (IsGameOver || !paid.IsPositive) return;
             bool away = CurrentPlace != shop.Place && Flags.Add("shop:first-away-sale");
             bool branch = shop != MainShop && Flags.Add("shop:branch-receipt:" + shop.SalesAccountId)
                 && Ledger.Entries.Where(e => FinanceReport.IsShopSale(e, shop.Place.Id, shop.SalesAccountId)).Take(2).Count() == 1;
-            if (!away && !branch && string.IsNullOrEmpty(customer.ReferredBy)) return;
+            if (!away && !branch && string.IsNullOrEmpty(referredBy)) return;
+            if (!away && !branch && StreetOpening && !string.IsNullOrEmpty(referredBy)
+                && Ledger.Entries.Where(e => e.Amount.IsPositive && (e.Category == ShopSimulation.SalesCategory || e.Category == "餐饮")).Take(2).Count() == 1)
+            {
+                OpeningSaleFriend = referredBy;
+                return;
+            }
             _saleHighlight = new SaleHighlight
             {
-                Shop = ShopTitle(shop, NoticeRenderer), Item = customer.ItemName, FriendId = customer.ReferredBy,
-                Paid = customer.Spend, At = Clock.Now.TotalMinutes, FirstAway = away, FirstBranch = branch
+                Shop = ShopTitle(shop, NoticeRenderer), Item = itemName, FriendId = referredBy,
+                Paid = paid, At = Clock.Now.TotalMinutes, FirstAway = away, FirstBranch = branch, RepairVisit = repairVisit
             };
         }
 
@@ -207,7 +214,7 @@ namespace PCShopSell.Core.Session
                 CompleteUsedSale(shop, c);
                 RecordEventPaidReceipt(shop, c);
                 RecordFinanceSale(shop, c);
-                NoteSaleHighlight(shop, c);
+                NoteSaleHighlight(shop, c.ItemName, c.Spend, c.ReferredBy, c.RepairVisit);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };
             sim.BulkSalePaid += (id, name, total) =>

@@ -157,6 +157,8 @@ namespace PCShopSell.Core.Session
             else if (CityPersonState(id) != null && !CitySamePlace(id)) return false;
             if (!IsMet(id))
             {
+                if (!remote && IsGuest(RunningCityActivity, id))
+                    SettleTableIntroduction(RunningCityActivity, greeting: true);
                 Meet(id, 3);
                 SayFormatted($"已将{person?.Name ?? Npcs.Get(id)?.Name ?? Rosters.Get(id)?.Name}存入通讯录。");
             }
@@ -269,7 +271,12 @@ namespace PCShopSell.Core.Session
                 RememberSocial(id, partnerReply);
                 return partnerReply;
             }
-            if (FriendChapterChat(id, out chapter) is string townReply) return townReply;
+            if (FriendChapterChat(id, out chapter) is string townReply)
+            {
+                // Keep an authored follow-up from being replaced by a generic introduction.
+                followUp = () => null;
+                return townReply;
+            }
             if (firstConversation)
             {
                 var npc = Npcs.All.FirstOrDefault(person => person.Id == id);
@@ -319,6 +326,7 @@ namespace PCShopSell.Core.Session
 
         public string SharePersonalExperience(string id, Func<string, FormattableString, string> render = null)
         {
+            if (FirstOutingHello(id, render) is string hello) return hello;
             string line = CasualStoryReply(id, false)?.Invoke();
             return line == null ? CityTalk(id, "work", render: render) : PresentText(render, line);
         }
@@ -398,7 +406,14 @@ namespace PCShopSell.Core.Session
             (npc != null ? _giftDays : _staffGiftDay)[id] = Clock.Today.TotalDays;
             double gain = Math.Min(10, Math.Max(1, value / 15) * (preferred ? 1.5 : 1));
             AddSocialRelation(id, gain);
-            RememberSocial(id, "当面送给对方「" + name + "」。");
+            bool prize = key.StartsWith("gift:") && Flags.Contains("claw:got:" + key.Substring(5));
+            RememberSocial(id, prize ? $"送了「{name}」。你说起抓娃娃机，对方想和你一起去试试。" : "当面送给对方「" + name + "」。");
+            if (prize && CityPerson(id) != null && PreferredOuting(id) == null)
+            {
+                var friend = Friend(id);
+                friend.NextOuting = "leisure_claw";
+                friend.NextOutingUntil = Clock.Now.TotalMinutes + 7 * 1440;
+            }
             ApplyCargoLimit();
             Say((CityPerson(id)?.Name ?? npc?.Name ?? "对方") + "收下了「" + name + "」。");
             return true;

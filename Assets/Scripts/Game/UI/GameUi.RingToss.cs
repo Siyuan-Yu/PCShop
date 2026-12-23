@@ -61,23 +61,23 @@ namespace PCShopSell.Game.UI
             aimSuccess.raycastTarget = false;
             aimSuccess.gameObject.SetActive(false);
 
-            var bar = Ui.FlatPanel(window.Content, "RingCharge", Ui.Chrome).rectTransform.Anchor(.29f, .103f, .71f, .154f);
-            var track = Ui.FlatPanel(bar, "RingRange", Ui.ChromeButton).rectTransform.Anchor(.045f, .54f, .955f, .85f);
-            var fill = Ui.FlatPanel(track, "RingRangeFill", Ui.ChromeGold).rectTransform;
+            var bar = Ui.FlatPanel(window.Content, "RingCharge", Ui.FlatWindow).rectTransform.Anchor(.29f, .103f, .71f, .154f);
+            Ui.Meter(bar, "RingRange", Ui.ButtonHot, out var rangeFill).Anchor(.045f, .54f, .955f, .85f);
+            var fill = rangeFill.rectTransform;
             string[] distances = { "近", "中", "远" };
             for (int i = 0; i < distances.Length; i++)
             {
                 float x = .065f + i * .435f;
-                Ui.Label(bar, GameText.Translate(distances[i]), 16, TextAnchor.MiddleCenter, Ui.ChromeInk)
+                Ui.Label(bar, GameText.Translate(distances[i]), 16, TextAnchor.MiddleCenter, Ui.TextColor)
                     .rectTransform.Anchor(x - .05f, 0, x + .05f, .51f);
             }
-            var hint = Ui.Label(footer, GameText.Translate(RingControlsHint), 18, color: Ui.ChromeInk);
+            var hint = Ui.Label(footer, GameText.Translate(RingControlsHint), 17, color: Ui.TextColor);
             hint.resizeTextForBestFit = true; hint.resizeTextMinSize = 12; hint.resizeTextMaxSize = 18;
             hint.rectTransform.Anchor(.016f, .46f, .58f, .96f);
-            var footerResult = Ui.Label(footer, "", 17, color: Ui.ChromeGold);
+            var footerResult = Ui.Label(footer, "", 17, color: Ui.Accent);
             footerResult.rectTransform.Anchor(.016f, .03f, .58f, .46f);
             footerResult.gameObject.SetActive(false);
-            var remaining = Ui.Label(footer, "", 19, TextAnchor.MiddleRight, Ui.ChromeGold);
+            var remaining = Ui.Label(footer, "", 19, TextAnchor.MiddleRight, Ui.Accent);
             remaining.rectTransform.Anchor(.58f, 0, .745f, 1);
             var status = Ui.FlatPanel(stage, "RingResult", Ui.Chrome).rectTransform;
             status.gameObject.SetActive(false);

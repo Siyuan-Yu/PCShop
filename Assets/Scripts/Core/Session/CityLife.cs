@@ -176,11 +176,14 @@ namespace PCShopSell.Core.Session
         public bool Reminder, EntryPaid, MealApplied, MidApplied, RewardApplied, NoShowNoticeRead, HostPays;
         public bool PlayerTreat;
         public string EventGiftId, EventSettlementNote, MarketStorySpeaker;
+        public int CleanedVents;
         public int[] FishingTotals;
         public FormattableString FishingSummaryCopy => FishingTotals?.Length != 5 ? null
             : (FormattableString)$"本次抛竿 {FishingTotals[0]} 次，钓获 {FishingTotals[1]} 条；带走 {FishingTotals[2]}、放生 {FishingTotals[3]}、赠送 {FishingTotals[4]}。未收起的鱼已放回水中。";
         public string CookTastingEffects;
         public int KaraokeSongIndex, KaraokeDifficulty = 1;
+        internal bool DuelFinished;
+        internal int DuelGoals, DuelAgainst;
         public bool KaraokeSang;
         public double KaraokeAccuracy;
         public bool EventGiftDelivered;
@@ -189,7 +192,7 @@ namespace PCShopSell.Core.Session
         public bool Active => State==CityActivityPhase.Scheduled || State==CityActivityPhase.Gathering || State==CityActivityPhase.Running;
         public CityActivity Copy() => new CityActivity {Id=Id,DefinitionId=DefinitionId,SourceId=SourceId,VenueId=VenueId,HostId=HostId,
             EndReason=EndReason,ServiceDefinitionId=ServiceDefinitionId,ServiceConfirmed=ServiceConfirmed,ServiceChoice=ServiceChoice,PlayerIntentId=PlayerIntentId,PlayerVenueRoute=PlayerVenueRoute?.Copy(),OccupiedFrom=OccupiedFrom,OccupiedUntil=OccupiedUntil,EmployeeLeaveApproved=EmployeeLeaveApproved,ScheduledStart=ScheduledStart,ActualStart=ActualStart,ActualEnd=ActualEnd,
-            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,MarketStorySpeaker=MarketStorySpeaker,
+            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,MarketStorySpeaker=MarketStorySpeaker,CleanedVents=CleanedVents,
             FishingTotals=FishingTotals?.ToArray(),
             CookTastingEffects=CookTastingEffects,BarHoneyAdded=BarHoneyAdded,
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
@@ -277,7 +280,7 @@ namespace PCShopSell.Core.Session
             },
             A("market","市场走访","stall_cpu",60,0,0,-3,5,"约在电子市场门口","实际走访档口，交换供货信息。","结束走访，不自动购买商品。","看新品","比较供货条件","聊经营","聊行业消息"),
             A("old_market","旧电子档口闲逛","stall_cpu",60,0,0,-3,5,"相约旧电子档口","慢慢看旧收音机和老唱片，听彼此讲旧事。","结束闲逛，各自选择下一站。","看旧收音机","聊配件沿革","找老唱片","听旧设备故事"),
-            A("oldmarket_visit","青湾旧物市场闲逛",GameSession.OldMarketVenueId,60,0,0,-3,5,"相约青湾旧物市场","一起逛钟表、旧电子和唱片摊，可以到柜台买淘货次数。","结束闲逛，各自选择下一站。","看钟表","聊老物件","找唱片","听旧设备故事"),
+            A("oldmarket_visit","青湾旧物市场闲逛",GameSession.OldMarketVenueId,60,0,0,-3,5,"相约青湾旧物市场","一起逛钟表、旧电子和唱片摊，可以到柜台买淘货次数。","结束闲逛，各自选择下一站。","逛旧物市场","聊老物件","找唱片","听旧设备故事"),
             WithServices(A("snack","夜宵小聚","life_restaurant",60,60,40,3,5,"选夜宵","热汤端上来，聊聊一天的收获。","各自离席，约好下次见。","汤面","家常小菜","聊今天","聊共同朋友"),
                 new CityVenueService(60, "一碗热汤面，适合饿着肚子来吃。", hunger: 45, energy: 4, mood: 5, nutrition: 1, relation: 5),
                 new CityVenueService(70, "几碟小菜适合分着吃，坐下来慢慢聊。", hunger: 25, energy: 3, mood: 8, nutrition: 2, relation: 7, walkInPeople: 4)),
@@ -524,6 +527,11 @@ namespace PCShopSell.Core.Session
                     new[] { InvitationTestPersonId, "life_singer", "一起练歌的朋友" },
                     new[] { InvitationTestPersonId, "life_coach", "一起打球的朋友" },
                     new[] { Npcs.Li, "life_enterprise", "供货往来的熟人" },
+                    new[] { "res_grandpa", "life_coach", "常在旧塔球场一起带街坊热身" },
+                    new[] { "res_grandpa", "life_ming", "一起修过街坊家的收音机" },
+                    new[] { "res_grandpa", "life_singer", "给街坊合唱团搬音箱的老搭档" },
+                    new[] { "res_grandpa", "life_golfer", "常在青湾钓鱼的朋友" },
+                    new[] { "life_singer", "resident_luoya", "一起练过合唱" },
                     new[] { "life_ming", "life_creator", "相识多年的模型朋友" },
                     new[] { "life_ming", "life_ning", "帮忙修过电脑的朋友" },
                     new[] { "life_ning", "life_qiao", "互相照应通勤的朋友" },
