@@ -70,7 +70,7 @@ namespace PCShopSell.Tests
         public void StartingContactsAndFirstConversationDetermineWhoCanSendInvitations()
         {
             using var s = MakeCitySocial();
-            CollectionAssert.AreEquivalent(new[] { "res_coder", Npcs.Lin, Npcs.Jie, Npcs.Landlady, "res_cook", "res_grandpa" },
+            CollectionAssert.AreEquivalent(new[] { "res_coder", Npcs.Lin, Npcs.Jie, Npcs.Landlady, "res_cook", "res_grandpa", "life_cousin", "life_chef" },
                 s.SavedConversationContacts().Select(contact => contact.Id).ToArray());
             var contactCheck = typeof(GameSession).GetMethod("HasIncomingInvitationContact",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -189,7 +189,7 @@ namespace PCShopSell.Tests
         }
 
         [Test]
-        public void Appointment_BecomesRealTravelAndOnlyCompletedOutingGrantsRelation()
+        public void Appointment_TravelDoesNotGrantRelationAndDinnerSettlesAfterChoosingService()
         {
             using(var s=MakeCitySocial())
             {
@@ -201,8 +201,14 @@ namespace PCShopSell.Tests
                 AdvanceSocial(s,(int)System.Math.Max(0,departure-s.Clock.Now.TotalMinutes));
                 long minuteBefore=s.Clock.Now.TotalMinutes;
                 Assert.IsTrue(s.GoToCityActivity(a.Id));Assert.AreNotEqual(venue,s.CurrentPlace,"Accepting does not teleport to the meal");
-                for(int i=0;i<20000&&a.State!=CityActivityPhase.Running&&a.Active;i++)StepSocial(s);
-                Assert.AreEqual(CityActivityPhase.Running,a.State,a.EndReason+" | "+_socialRouteTrace);Assert.AreEqual(venue,s.CurrentPlace);Assert.AreEqual(relation,s.Relation(Npcs.Li));
+                for(int i=0;i<20000&&s.CurrentPlace!=venue&&a.Active;i++)StepSocial(s);
+                Assert.AreEqual(venue, s.CurrentPlace, _socialRouteTrace);
+                Assert.False(a.EntryPaid, "抵达餐馆不应该替玩家点菜");
+                Assert.AreEqual(relation, s.Relation(Npcs.Li), "仅到场不应增加交情");
+                Assert.True(s.SelectVenueService(a.DefinitionId, 0, a.Id), s.VenueServiceBlocker(a.DefinitionId, 0, a.Id));
+                StepSocial(s);
+                Assert.AreEqual(CityActivityPhase.Running,a.State,a.EndReason+" | "+_socialRouteTrace);Assert.AreEqual(venue,s.CurrentPlace);
+                Assert.AreEqual(relation, a.Participants.Single().RelationBefore, "用餐应从见面前的交情开始结算");
                 var participant=a.Participants.Single();Assert.IsTrue(participant.TravelTransportChosen);
                 var saved=s.CreateSave();
                 using(var restored=GameSession.Load(s.City,UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(saved))))
@@ -210,8 +216,8 @@ namespace PCShopSell.Tests
                     var loaded=restored.CityActivities.Single(x=>x.Id==a.Id).Participants.Single();
                     Assert.IsTrue(loaded.TravelTransportChosen);Assert.AreEqual(participant.TravelTransport,loaded.TravelTransport,"Chosen transport survives an active-activity save");
                 }
-                Assert.IsTrue(s.ChooseCityActivity(a.Id,0));
-                for(int i=0;i<12000&&a.Active;i++)StepSocial(s);
+                Assert.AreEqual(0, a.ServiceChoice);
+                Assert.IsTrue(s.FinishManualCityActivity(a.Id));
                 Assert.AreEqual(CityActivityPhase.Completed,a.State,a.EndReason);Assert.Greater(s.Relation(Npcs.Li),relation);
                 Assert.Less(s.Ledger.Balance.Cents,before.Cents);Assert.Greater(s.Clock.Now.TotalMinutes,minuteBefore);
                 Assert.AreEqual(1,s.Ledger.Entries.Count(e=>e.SourceEventId==a.Id+":entry"));
@@ -379,7 +385,7 @@ namespace PCShopSell.Tests
         // ---------- 点人物后的交谈选项 ----------
 
         [Test]
-        public void SmallTalk_OncePerDay_GainsRelation_AndTakesTenMinutes()
+        public void SmallTalk_OncePerDay_GainsRelation_WithoutSkippingTime()
         {
             GameSession s = Make();
             Assert.IsNotNull(s.SmallTalkBlocker(Npcs.Li), "没认识不能聊");
@@ -389,12 +395,14 @@ namespace PCShopSell.Tests
             GameTimestamp t0 = s.Clock.Now;
             string line = s.SmallTalk(Npcs.Li);
             Assert.IsNotEmpty(line);
-            Assert.AreEqual(10, (int)(s.Clock.Now.TotalMinutes - t0.TotalMinutes));
+            Assert.AreEqual(t0.TotalMinutes, s.Clock.Now.TotalMinutes);
+            Assert.AreEqual(before + System.Math.Floor(NpcTalk.SmallTalkGain), s.Relation(Npcs.Li));
             Assert.AreEqual("今天聊过了", s.SmallTalkBlocker(Npcs.Li));
             Assert.IsNull(s.SmallTalk(Npcs.Li));
             s.AdvanceClock(24 * 60);
             Assert.IsNull(s.SmallTalkBlocker(Npcs.Li));
-            Assert.GreaterOrEqual(s.Relation(Npcs.Li), before);
+            Assert.IsNotEmpty(s.SmallTalk(Npcs.Li));
+            Assert.AreEqual(before + System.Math.Floor(NpcTalk.SmallTalkGain * 2), s.Relation(Npcs.Li), "不足一点的交情应保留到次日");
         }
 
         [Test]
@@ -616,7 +624,10 @@ namespace PCShopSell.Tests
         [Test]
         public void Roster_ExtraStaffShareTheTier()
         {
-            Assert.AreEqual(1, Rosters.For(MakePlace(Stalls.Gpu)).Others.Length);
+            var phone = new Place("phone", "手机店", PlaceKind.Shop, "mk", business: GameSession.PhoneBusiness);
+            Assert.AreSame(Rosters.PhoneApprentice, Rosters.For(phone).Others.Single());
+            var counter = new Place(Stalls.Gpu, "电子柜台", PlaceKind.Wholesaler, "mk", model: "electronics_counter");
+            Assert.AreEqual(Npcs.Li, Rosters.For(counter).BossNpcId);
             Assert.AreEqual(0, Rosters.For(MakePlace(Stalls.Cpu)).Others.Length);
         }
 

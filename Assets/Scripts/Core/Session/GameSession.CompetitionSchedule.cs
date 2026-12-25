@@ -88,7 +88,6 @@ namespace PCShopSell.Core.Session
                 var hobby = CityLifeCatalog.Activity(boss.Hobby);
                 var home = City.OfKind(PlaceKind.Home).FirstOrDefault(p =>
                     p.Tier == place.Tier && !p.InitiallyVacant && p.Id != Home.Id) ?? Home;
-                var position = StandOf(place);
                 var definition = new CityPersonDefinition
                 {
                     Id = boss.Id, Name = family[(int)(hash % (uint)family.Length)] + given[(int)((hash >> 4) % (uint)given.Length)],
@@ -98,11 +97,18 @@ namespace PCShopSell.Core.Session
                 };
                 _cityExtraDefinitions[boss.Id] = definition;
                 if (_cityPeople.ContainsKey(boss.Id)) continue;
-                _cityPeople[boss.Id] = new CityPersonState
+                var owner = new CityPersonState
                 {
-                    PersonId = boss.Id, HomePlaceId = home.Id, Address = home.Name, WorkPlaceId = place.Id,
-                    LocationPlaceId = place.Id, X = position.X, Y = position.Y, Task = CityPersonTask.Working
+                    PersonId = boss.Id, HomePlaceId = home.Id, Address = home.Name, WorkPlaceId = place.Id
                 };
+                _cityPeople[boss.Id] = owner;
+                bool working = AuthoredCityWorkAt(owner, Clock.Now.TotalMinutes) && IsPlaceOpen(place);
+                var start = working ? place : home;
+                var position = StandOf(start);
+                owner.LocationPlaceId = start.Id;
+                owner.X = position.X;
+                owner.Y = position.Y;
+                owner.Task = working ? CityPersonTask.Working : CityPersonTask.Home;
             }
         }
 

@@ -12,7 +12,12 @@ namespace PCShopSell.Game.UI
             var c=BusinessCard(w.Content,GameText.Format("创作工作室 · 地位 {0}/100", S.BusinessStanding));
             if(!S.HasMcn)
             {
-                Para(c,GameText.Translate("林荫里开放后可自办 MCN，需门店与名望25。设立¥50,000；基础人员¥60/天，每位签约创作者另加¥30/天。合约90天，广告收入分成20%。"),15,Ui.Dim);
+                var startup=Ui.Row(c,77,8);
+                Reading(startup,UiIcon.Brand,"设立费用","¥50,000",Ui.Accent);
+                Reading(startup,UiIcon.Employees,"基础日薪","¥60",Ui.Accent);
+                Reading(startup,UiIcon.Profile,"每位创作者","另加 ¥30 / 天",Ui.Accent);
+                Reading(startup,UiIcon.Cash,"广告收入分成","20%",Ui.Good);
+                Line(c,"林荫里开放后可创办 · 需门店和名望 25 · 签约 90 天",17,Ui.Dim);
                 string why=S.McnFoundBlocker;if(why!=null)Para(c,GameText.Translate(why),16,Ui.Dim);
                 BusinessAction(c,"成立MCN公司 · ¥50,000",S.FoundMcn,w,why==null);
             }

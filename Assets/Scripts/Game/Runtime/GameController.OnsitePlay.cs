@@ -192,8 +192,10 @@ namespace PCShopSell.Game
                 if(s.Number is >= 57 and <= 58)
                 {
                     LineRenderer Line(string name,Color color,float width){var go=new GameObject(name);go.transform.SetParent(root,false);var line=go.AddComponent<LineRenderer>();line.useWorldSpace=false;line.startWidth=line.endWidth=width;line.material=Mats.Unlit(color);return line;}
-                    _onsiteAim=Line("AimDirection",ArtDirection.Cream,.3f);
-                    _onsiteTrail=Line("BallFlightTrail",ArtDirection.Brass,.35f);
+                    _onsiteAim=Line("AimDirection",ArtDirection.Cream,.11f);
+                    _onsiteAim.startWidth=.026f;
+                    _onsiteTrail=Line("BallFlightTrail",ArtDirection.Brass,.067f);
+                    _onsiteTrail.startWidth=.008f;
                 }
                 OnsiteLayer(root);
             }
@@ -236,13 +238,13 @@ namespace PCShopSell.Game
             if (_onsiteAim != null && _onsiteTrail != null)
             {
                 float power = s.Phase == "charging" ? (float)s.Power : .65f;
-                float range = new[] { 100f, 180, 55 }[s.Mode] * power * power;
-                bool showAim = s.Phase != "flight";
+                float range = (s.Mode == 0 ? 100f : s.Mode == 1 ? 180f : 55f) * power * power;
+                bool showAim = s.Phase is "ready" or "charging";
                 _onsiteAim.positionCount = showAim ? 2 : 0;
                 if (showAim)
                 {
                     float yaw = (float)s.Angle * Mathf.Deg2Rad;
-                    _onsiteAim.SetPosition(0, new Vector3(playerX, .08f, origin));
+                    _onsiteAim.SetPosition(0, new Vector3(playerX, .12f, origin+.24f));
                     _onsiteAim.SetPosition(1, new Vector3(playerX + Mathf.Sin(yaw) * range + (float)s.Wind, .08f, origin + Mathf.Cos(yaw) * range));
                 }
                 _onsiteTrail.positionCount = s.Phase is ("flight" or "result") ? 32 : 0;

@@ -40,13 +40,29 @@ namespace PCShopSell.Game.UI
             bool showWorkRate = true)
         {
             var s=S.EmployeeWellbeingOf(employee.Id);if(s==null)return;
-            var caption=Ui.Size(Ui.Label(parent,"",15,color:EmployeeMoraleColor(s.Satisfaction)),-1,23);
-            var fill=EmployeeGauge(parent,"EmployeeSatisfaction_"+employee.Id,EmployeeMoraleColor(s.Satisfaction));
-            Text energyText=null;Image energyFill=null;
-            if(energy)
+            Text caption, energyText=null;
+            Image fill, energyFill=null;
+            if (energy)
             {
-                energyText=Ui.Size(Ui.Label(parent,"",14,color:Ui.Dim),-1,22);
-                energyFill=EmployeeGauge(parent,"EmployeeEnergy_"+employee.Id,Ui.Good);
+                var vitals = Ui.Row(parent,78,9);
+                (Text, Image) Stat(string name, UiIcon icon)
+                {
+                    var card = Ui.Size(Ui.FlatPanel(vitals,name,Ui.FlatWell,Ui.FlatCardEdge),0,76,1).rectTransform;
+                    Ui.Artwork(card,icon)?.rectTransform.Anchor(0,.5f,0,.5f,9,-22,-53,-22);
+                    var label = Ui.Label(card,"",17);
+                    label.rectTransform.Anchor(0,.36f,1,1,62,0,9,6);
+                    FitText(label,14,17);
+                    var gauge = ScaleBar(card,"Gauge",0,Ui.Good);
+                    ((RectTransform)gauge.transform.parent).Anchor(0,0,1,0,62,11,12,-25);
+                    return (label,gauge);
+                }
+                (caption,fill)=Stat("EmployeeSatisfaction_"+employee.Id,UiIcon.Charm);
+                (energyText,energyFill)=Stat("EmployeeEnergy_"+employee.Id,UiIcon.Energy);
+            }
+            else
+            {
+                caption=Ui.Size(Ui.Label(parent,"",15,color:EmployeeMoraleColor(s.Satisfaction)),-1,23);
+                fill=EmployeeGauge(parent,"EmployeeSatisfaction_"+employee.Id,EmployeeMoraleColor(s.Satisfaction));
             }
             var view=new EmployeeWellbeingWidgets{Employee=employee,Window=window,Caption=caption,Fill=fill,EnergyCaption=energyText,EnergyFill=energyFill,Compact=compact,ShowWorkRate=showWorkRate,Stamp=EmployeeWellbeingStamp(employee)};
             _employeeWellbeingWidgets.Add(view);RefreshEmployeeMorale(view);
@@ -143,12 +159,12 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(buttons,"推迟两班",()=>{S.RespondEmployeeRequest(employee.Id,EmployeeRequestResponse.Deferred);window.RequestRebuild();},15,Ui.ButtonSecondary,!request.DeferredOnce),0,34,1);
                 Ui.Size(Ui.Button(buttons,"拒绝…",()=>ConfirmAction("拒绝员工请求",employee.Name+"的工作原因仍会影响满意度，可之后重新调整安排。","确认拒绝",()=>{S.RespondEmployeeRequest(employee.Id,EmployeeRequestResponse.Declined);window.RequestRebuild();},danger:true),15,Ui.ButtonDanger,request.Response!=EmployeeRequestResponse.Declined),0,34,1);
             }
-            var actions=Ui.Row(parent,34,6);
-            Ui.Size(Ui.Button(actions,GameText.Translate("调薪"),()=>SelectEmployeeTool(employee,"pay",window),16,Ui.ButtonSecondary),0,34,1).name="EmployeePay_"+employee.Id;
-            Ui.Size(Ui.Button(actions,GameText.Translate("调班"),()=>SelectEmployeeTool(employee,"shift",window),16,Ui.ButtonSecondary),0,34,1).name="EmployeeShift_"+employee.Id;
-            Ui.Size(Ui.Button(actions,GameText.Translate("休假"),()=>SelectEmployeeTool(employee,"leave",window),16,Ui.ButtonSecondary),0,34,1).name="EmployeeLeave_"+employee.Id;
+            var actions=Ui.Row(parent,45,8);
+            WithArt(Ui.Size(Ui.Button(actions,GameText.Translate("调薪"),()=>SelectEmployeeTool(employee,"pay",window),16,Ui.ButtonBg),0,44,1),UiIcon.Cash).name="EmployeePay_"+employee.Id;
+            WithArt(Ui.Size(Ui.Button(actions,GameText.Translate("调班"),()=>SelectEmployeeTool(employee,"shift",window),16,Ui.ButtonBg),0,44,1),UiIcon.Clock).name="EmployeeShift_"+employee.Id;
+            WithArt(Ui.Size(Ui.Button(actions,GameText.Translate("休假"),()=>SelectEmployeeTool(employee,"leave",window),16,Ui.ButtonBg),0,44,1),UiIcon.Calendar).name="EmployeeLeave_"+employee.Id;
             if(_employeeToolId==employee.Id)BuildEmployeeWellbeingTool(parent,row,window);
-            if(last!=null)Ui.Size(Ui.Button(actions,GameText.Translate("变化记录"),()=>SelectEmployeeTool(employee,"history",window),15,Ui.ButtonSecondary),0,34,1);
+            if(last!=null)WithArt(Ui.Size(Ui.Button(actions,GameText.Translate("变化记录"),()=>SelectEmployeeTool(employee,"history",window),17,Ui.ButtonBg),0,44,1),UiIcon.Report);
         }
         private void BuildEmployeeWellbeingTool(Transform parent, EmployeeAssignment row, Window window)
         {

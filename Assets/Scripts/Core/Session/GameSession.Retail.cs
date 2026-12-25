@@ -119,8 +119,14 @@ namespace PCShopSell.Core.Session
             if (toBag)
             {
                 if (!CanCarry(def.WeightKg * count)) return false;
+                // 自提和货车用同一收货店。个人采买或品类不符时，不把开销记在默认电脑店。
+                var store = shopId == null ? null : ShopAt(shopId);
+                bool forShop = store?.Rented == true && CompanyOfShop(store) == null && PlayerManagesShop(store)
+                    && store.RetailKind != "computer" && (RestaurantIngredientsOnly(store)
+                        ? IsRawIngredientProduct(id) || RetailProducts.IsDrink(id)
+                        : RetailShopTypes.Sells(store.RetailKind, id));
                 if (!Ledger.TryDebit(Clock.Today, "进货", cost, source.Name + "批发 " + def.Name + "×" + count,
-                    LedgerAttribution.ForShop(null, transactionKind: "采购").Product(id, count, CityRetailWholesalePrice(source, def).Cents))) return Fail("现金不足。");
+                    LedgerAttribution.ForShop(forShop ? shopId : null, transactionKind: "采购").Product(id, count, cost.Cents / count))) return Fail("现金不足。");
                 AddRetailToBag(Backpack, def, count, expiry); ApplyCargoLimit();
                 RecordCitySupplierPurchase(source.Id, id, count);
                 CompetitionPurchaseFamiliarity(source);

@@ -66,7 +66,6 @@ namespace PCShopSell.Game.Runtime
         }
 
         private static string ResaleModel(string portrait, int product) =>
-            portrait != null && portrait.StartsWith("oldmarket:", System.StringComparison.Ordinal)
-                ? portrait : "used:" + Mathf.Clamp(product, 0, 7);
+            !string.IsNullOrEmpty(portrait) ? portrait : "used:" + Mathf.Clamp(product, 0, 7);
     }
 }

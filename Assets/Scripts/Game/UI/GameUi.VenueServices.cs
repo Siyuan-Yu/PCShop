@@ -505,7 +505,9 @@ namespace PCShopSell.Game.UI
                         Para(w.Content, GameText.Translate(S.CityPerson(person.PersonId)?.Name ?? "朋友") + " · " + CityParticipantText(person.Phase), 17);
                 }
                 bool walk = GameSession.IsParkWalk(S.CityActivityService(pending));
-                string ready = walk ? "选择散步路线后开始。" : pending.Participants.Length > 0 ? "同行者已到场，点菜或选择服务后一起开始。" : "选好项目后开始本次消费。";
+                string ready = walk ? "选择散步路线后开始。" : pending.Participants.Length == 0 ? "选好项目后开始本次消费。"
+                    : pending.DefinitionId == "ktv" ? "选「一起合唱」，和搭档轮流接唱。"
+                    : "同行者已到场，选好项目就能开始。";
                 Para(w.Content, GameText.Translate(pending.Participants.Length > 0 && !pending.RendezvousReady
                     ? "请在约定时间前后1小时内到场集合。" : ready), 17, Ui.Good);
             }

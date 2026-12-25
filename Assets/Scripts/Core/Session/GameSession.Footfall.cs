@@ -19,7 +19,6 @@ namespace PCShopSell.Core.Session
         private long _streetTrafficAt = -1;
         private double _streetTrafficReputation;
         private const int RestaurantVisitMinutes = 12;
-        private const double RestaurantTurnoverMinutes = 30;
         private const double ReferenceStreetDemand = 300;
         private const double LowStreetDemandFactor = .52;
         private static readonly ShopSettings PreviewShopSettings = new ShopSettings();
@@ -102,6 +101,9 @@ namespace PCShopSell.Core.Session
         private long SpecialVisitInterval(OwnedShop shop,int baseMinutes) => SpecialVisitInterval(shop.Place,baseMinutes,
             ShopCompetitionCount(shop.Place,shop.RetailKind),shop.Sim.ArrivalTrafficMultiplier);
 
+        private static long DiningArrivalInterval(long interval, double demand) =>
+            Math.Max(1, (long)Math.Ceiling(interval / Math.Max(.001, demand)));
+
         public double ExpectedDailyShopEntrants(Place place, string kind = null, bool asNewShop = false)
         {
             var shop = asNewShop ? null : ShopAt(place);
@@ -112,10 +114,11 @@ namespace PCShopSell.Core.Session
             double traffic = shop?.Sim.ArrivalTrafficMultiplier ?? StreetTrafficMultiplier(place.StreetId);
             if (kind == "restaurant")
             {
-                int tables = shop == null ? 1 : Math.Max(1,Furnished(shop,"restaurant_table"));
-                long interval = SpecialVisitInterval(place,RestaurantVisitMinutes,competition,traffic);
+                // 满座也记进店。预估与真实来客使用同一间隔，不再用翻桌速度截断客流。
+                var interval = DiningArrivalInterval(SpecialVisitInterval(place,RestaurantVisitMinutes,competition,traffic),
+                    shop?.Sim.CityRetailDemandMultiplier ?? 1);
                 int openMinutes = open < close ? close-open : 1440-open+close;
-                return openMinutes * Math.Min(1.0/interval,tables/RestaurantTurnoverMinutes);
+                return (double)openMinutes / interval;
             }
             double count = 0;
             var settings = shop?.Sim.Settings ?? PreviewShopSettings;

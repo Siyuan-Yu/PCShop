@@ -47,6 +47,7 @@ namespace PCShopSell.Game.Runtime
         private Vector3 _reachTarget;
         private float _reachWeight, _reachCrouch;
         private bool _reachBoth;
+        private float _handSpacing;
         private float _kickFollowThrough;
         private float _victoryRaise;
 
@@ -328,8 +329,12 @@ namespace PCShopSell.Game.Runtime
         }
 
         internal void SetFootballCatchPose(Vector3 target, float weight, float crouch)
+            => SetTwoHandReach(target,weight,crouch,.12f);
+
+        internal void SetTwoHandReach(Vector3 target, float weight, float crouch, float spacing)
         {
             _reachBoth = true;
+            _handSpacing = spacing;
             _reachTarget = target;
             _reachWeight = weight;
             _reachCrouch = crouch;
@@ -752,7 +757,7 @@ namespace PCShopSell.Game.Runtime
                 {
                     Vector3 target = Torso.InverseTransformPoint(_reachTarget);
                     for (int i = 0; i < 2; i++)
-                        AimReachArm(i, target + Vector3.right * (i == 0 ? -.12f : .12f), 13);
+                        AimReachArm(i, target + Vector3.right * (i == 0 ? -_handSpacing : _handSpacing), 13);
                     return;
                 }
                 int other = 1 - _reachArm;

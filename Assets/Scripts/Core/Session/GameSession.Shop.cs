@@ -287,6 +287,8 @@ namespace PCShopSell.Core.Session
             if (shop.RetailKind == "restaurant")
             {
                 if (!staysOpen) return (true, "没有在岗的餐馆员工，离开后关门");
+                if (SpecialWorkers(shop, EmployeeRole.Chef, now).Length == 0)
+                    return (false, "缺厨师，离店后新单没人做，客人可能等走");
                 return SpecialWorkers(shop, EmployeeRole.Waiter, now).Length > 0
                     ? (false, "服务员在岗，离开后会继续上菜、收桌和收款")
                     : (false, "餐馆继续营业，暂无在岗服务员上菜和收款");

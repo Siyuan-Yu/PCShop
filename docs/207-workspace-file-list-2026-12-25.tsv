@@ -1,0 +1,803 @@
+变更	模块	相对路径
+修改	原始验收文件格式	.gitattributes
+新增	场景与道具	Assets/Resources/EventCg/market_materials.png
+新增	场景与道具	Assets/Resources/EventCg/market_materials.png.meta
+新增	场景与道具	Assets/Resources/EventCg/market_trinkets.png
+新增	场景与道具	Assets/Resources/EventCg/market_trinkets.png.meta
+新增	场景与道具	Assets/Resources/EventCg/market_worktop.png
+新增	场景与道具	Assets/Resources/EventCg/market_worktop.png.meta
+新增	场景与道具	Assets/Resources/EventCg/outing_bar.png
+新增	场景与道具	Assets/Resources/EventCg/outing_bar.png.meta
+新增	场景与道具	Assets/Resources/EventCg/outing_meal.png
+新增	场景与道具	Assets/Resources/EventCg/outing_meal.png.meta
+新增	场景与道具	Assets/Resources/EventCg/outing_park.png
+新增	场景与道具	Assets/Resources/EventCg/outing_park.png.meta
+新增	场景与道具	Assets/Resources/EventCg/outing_trail.png
+新增	场景与道具	Assets/Resources/EventCg/outing_trail.png.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/CityLife.NarrativePeople.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/CityLife.OnsiteServices.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/CityLife.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/CoasterMatch.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ActivityFarewells.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.CityActivities.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.CityPeople.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.CityProcurement.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.CompanyGovernance.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.CompetitionSchedule.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Conversations.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Courier.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Districts.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.EventShopBatch.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Events.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Fishing.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Footfall.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.FriendChapters.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.FriendPastimes.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.FriendProjects.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.FriendProjects.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Home.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.LaterYears.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.LaterYears.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.LeisureGames.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Life.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.LivingTown.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.MonthlyLife.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.MonthlyLife.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.OldMarket.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.OnsitePlay.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.QuickOutings.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ResidentLives.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ResidentLives.cs.meta
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ResidentVenues.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ResidentVenues.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.RestaurantWork.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Restock.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Retail.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Shop.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.ShopSpecialties.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Shops.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Social.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.SpecialBusinesses.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.SupplierLimits.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Talk.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.TownFriends.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Trade.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.VenueBusiness.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.VenueCommunityActivities.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.VenueFriends.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.VenueFriends.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.VenueServices.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.WalkPlans.cs
+新增	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.WalkPlans.cs.meta
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.WeeklyReport.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.Workforce.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/GameSession.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/LeisureBilliards.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/LeisureMachines.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/Quests.Opening.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Session/Quests.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Shop/ShopSimulation.WeeklyReport.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Shop/ShopSimulation.cs
+修改	经营和居民模拟	Assets/Scripts/Core/Shop/WeeklyShopReport.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/FigureMotion.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/GameController.OnsitePlay.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/GameController.SportGrounds.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/GameController.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/ShopInteriorView.ShelfModels.cs
+修改	场景与动作	Assets/Scripts/Game/Runtime/ShopInteriorView.SpecialBusinesses.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/FishingWaterGraphic.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.ActivityConversations.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Agency.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Assets.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.BarRoom.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Bench.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Business.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CityLifePanels.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CityProcurement.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CityStories.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Coasters.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Companies.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CompanyBuilding.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CompanyEquity.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CompanyMeetings.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CompanyOperations.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.CreatorRelations.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.EmployeeWellbeing.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Employees.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Fishing.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.FiveAside.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.FriendLeads.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Home.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.LeisureGames.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.MonthCalendar.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Npc.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.OldMarket.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Phone.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Quests.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Relations.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.ReportDashboard.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Resale.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Retail.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Shop.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.ShopFeedback.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.ShopManagement.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.SignHelp.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.SpecialBusinesses.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.SportPractice.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.StockPhone.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.StreetTrade.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.TownFriends.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.VenueLeisure.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.VenueServices.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.VenueSponsorship.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.VenueWalkIn.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Visuals.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Visuals.cs.meta
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.WeeklyCashReport.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.WeeklyReport.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.WeeklyReportActions.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.WeeklyShopReport.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.Workshop.cs
+修改	交互界面与图形	Assets/Scripts/Game/UI/GameUi.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/GolfGraphic.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/GolfGraphic.cs.meta
+修改	交互界面与图形	Assets/Scripts/Game/UI/LeisureBoardGraphic.Coasters.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/MarketArtLayer.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/MarketArtLayer.cs.meta
+修改	交互界面与图形	Assets/Scripts/Game/UI/MarketVentGraphic.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/TablePlayGraphic.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/TablePlayGraphic.cs.meta
+修改	交互界面与图形	Assets/Scripts/Game/UI/Ui.IndustrialArt.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Personal.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Personal.cs.meta
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Sketch.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Sketch.cs.meta
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Trail.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Trail.cs.meta
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Workbench.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.Workbench.cs.meta
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.cs
+新增	交互界面与图形	Assets/Scripts/Game/UI/WalkPlayGraphic.cs.meta
+修改	编辑器测试	Assets/Tests/EditMode/BuyerHistoryTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/FriendChapterTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/LivingTownTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/MarkupRangeTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/RestaurantDrinkTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/ShopCoreGameplayTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/ShopFootfallTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/SocialTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/UiCleanupTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/WeeklyShopReportTests.cs
+修改	编辑器测试	Assets/Tests/EditMode/WholesaleMinimumTests.cs
+修改	交付文档	README.md
+新增	交付文档	docs/207-business-ui-2026-12-25.md
+新增	交付文档	docs/207-main-delivery-2026-12-25.md
+新增	交付文档	docs/207-resident-outings-2026-12-25.md
+新增	交付文档	docs/207-workspace-file-list-2026-12-25.tsv
+修改	交付文档	docs/art-direction/STYLE_GUIDE.md
+修改	交付文档	docs/asset-log.md
+修改	交付文档	docs/relationship-stories.md
+新增	实拍与复验 · 总览	docs/validation/2026-12-25/README.md
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/README.md
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/accepted.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/basket.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/board.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/boss.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/budget.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/cash.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/company.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/contracts.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/credit.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/debt.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/equity.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/index.html
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/invest.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/limit.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/lines.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/longlimit.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/month.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/offer.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_basket.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_board.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_boss.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_budget.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_cash.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_company.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_contracts.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_equity.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_invest.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_lines.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_month.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_offer.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_overview.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_promote.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_roles.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_shopweek.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_signed.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_supply.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/old_venture.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/overview.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/promote.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/publicreport.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/roles.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/shopweek.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/signed.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/slid.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/supply.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/trial.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/trialaccepted.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/venture.png
+新增	实拍与复验 · 企业与财务	docs/validation/2026-12-25/company-ui/work.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/README.md
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/answer.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/b2cash.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/branch.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/cancel.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/comment.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/complaint2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/fc2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/feve.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/fishNeed.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/fnoon.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/freshend.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/history1.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/history2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/index.html
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/intake.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/intaked.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/locate2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/ming4.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/monSell.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/morePet.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/noref1.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/noref3.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/nospeak.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/nospeakend.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/p5morning.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/pet25.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/pmon.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/precontract.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/qq.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/qre4.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/r10close.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/r4.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/r5close.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/r5loss.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/reorder.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/reply.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/reply2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/rice10.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/ro2.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/ro5.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/ro6.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/rplan5.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/s4.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/satplan.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/secondcontract.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/stock2b.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/sun.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/talkend.png
+新增	实拍与复验 · 开局诊断	docs/validation/2026-12-25/fresh-1224/weekendplan.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/README.md
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/carried.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/final.xml
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/fly1.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/gfinish.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/give.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/gqueue.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/grandstory.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/gshift.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/gwin.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/halfclean.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/index.html
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/landstory.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/pcday4.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/r3choose.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/r6end.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/r7new.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/r7seat.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/retry.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/review.md
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rfinal.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rfinal6.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rrmemory.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rrp2.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rrplane.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/rrtalk.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/stocked.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/verified.xml
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/wans.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/wenchat.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/wenfocus.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/wenpark.png
+新增	实拍与复验 · 单桌与公园	docs/validation/2026-12-25/friends-next/xcook.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/README.md
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/chatlin.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/checknew.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/coach2.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/deal.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/f_incoming.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/f_time.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/follow2.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/guests.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/index.html
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/level.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/market.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/newlife.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/noon.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/offernew.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/oldmates.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/r_finish.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/ready2.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/recommends.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/records.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/results.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/returned.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/rice.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/sale.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/shelves.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/sunday.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/talk3.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/tilt.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/verify.xml
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/walk5.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/walktalk2.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/work2.png
+新增	实拍与复验 · 两店联动	docs/validation/2026-12-25/linked-town/zheng2.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/README.md
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/bbend.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/bbnews.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/bbwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/beforeB.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/beforeW.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/bhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/bwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/duck013.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/duck043.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/ifirst.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/index.html
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/iwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/jhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/jwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/lhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/lwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/mhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/mwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/rhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/rwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/vbought.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/vend.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/vhalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/vwin.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/wend.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/whalf.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/windup.mp4
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/wprices.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/wresume.png
+新增	实拍与复验 · 旧物市场	docs/validation/2026-12-25/market-atelier/wwin.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/README.md
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/after8.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/agency.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/auto.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/books6.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/bought.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/buyerhistory.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/cassette.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/chat.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/closed.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/delegated.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/donefood.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/duet.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/empty.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/empty8.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/firsttip.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/five.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/gather.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/goods6.txt
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/hireming.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/how.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/index.html
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/invite.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/lake.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/lakeside.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/list5.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/market.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/ming.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/mon.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/morning.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/neighbor.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/newfriend.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/newlife.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/noon4.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/orderdone.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/picked.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/ready.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/reason.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/recent.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/restart.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/right.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/route2.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/sale5.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/satnoon.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/satpromo.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/seats.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/seats4.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/secondchat.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/shop2.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/stool.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/third.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/tipreturn.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/together.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/visit.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/visit5.png
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/week.tsv
+新增	实拍与复验 · 八天观察	docs/validation/2026-12-25/natural-days/zero.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/README.md
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/afterlin.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/batch.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/diner5.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/finish.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/firstreal.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/index.html
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/invite.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/lastbag.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/later2.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/lindate.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/linorder6.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/linpaid.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/loss5.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/mealconfirm.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/mobile5.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/newreply.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/pass1.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/pass2.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/pending2.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/picmeal.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/picture.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/poured.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/prep4.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/quote2.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/ready.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/restaurantdone.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/served2.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/sold.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/tea.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/verify.xml
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/wen.png
+新增	实拍与复验 · 合伙筹备	docs/validation/2026-12-25/neighbors-week/wendone.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/README.md
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gbackswing.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gend.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gfirst.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/ggreen.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gmark.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gnear.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/golf.mp4
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gshot.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gthird.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/gwood.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/hdish.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/hwin.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/index.html
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldhdish.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldhwin.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldyaim.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldybar.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldydouble.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldyfinal.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/oldyready.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/yaim.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/ybar.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/ydouble.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/yfinal.png
+新增	实拍与复验 · 球场与桌边	docs/validation/2026-12-25/range-graphics/yready.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/README.md
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gbackswing.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gend.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gfirst.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gmark.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gshot.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gthird.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/gwood.png
+新增	实拍与复验 · 高尔夫首轮	docs/validation/2026-12-25/range-hud/index.html
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/README.md
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/ahalf.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/anext.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/both.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/cflight.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/cnext.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/dyhere.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/dymarket.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/index.html
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/mnews.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/mnext.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/msecond.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/onebird.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/qframe.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/qsecond.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/qstart.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/salt.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/sdone.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/sfuture.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/shalf.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/snews.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/snext.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/trap.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/verify.xml
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/win.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/xhalf.png
+新增	实拍与复验 · 久别重逢	docs/validation/2026-12-25/resident-days/xnext.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/README.md
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/bbwin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/bend.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/bhalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/bnext.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/csettle.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/cshot.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/ffish.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/fgift.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/friend-final.xml
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/gfirst.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/glast.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/gone.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/gwood.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/index.html
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/jhalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/jwin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/mostart.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/mowin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/nhalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/nwin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/rhalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/rwin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/thalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/tstart.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/verify.xml
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/whalf.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/wwin.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/zinvite.png
+新增	实拍与复验 · 专属场地	docs/validation/2026-12-25/resident-venues/zready.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/README.md
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bbbhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bbbnews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bbbnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bbhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bbnews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bnews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/bnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/dddnews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/dddnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/ddhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/ds2next.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/dshalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/dsnews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/dsnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/duckhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/ducknews.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/ducknext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/fan2start.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/fanhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/index.html
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/lensstart.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/llnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/pothalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/potnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/potwin.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/ppwin.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/verify.xml
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/wheelhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/wheelnext.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/wwhalf.png
+新增	实拍与复验 · 跨年回访	docs/validation/2026-12-25/resident-years/wwnext.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/README.md
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b1go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b1shot.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b2shot.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b2won.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b3shot.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b3won.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/b4shot.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/barrecord.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/c1drop.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/c1plan.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/c2aim.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/c2won.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/cdmid.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d1done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d1go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d2done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d2mid.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d3mid.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d4go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/d4rec.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/f1go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/f2go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/g1done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/index.html
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/k1go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/k2go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/matrix.tsv
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/mk1done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/mk1fan.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/mk2arrive.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/mk2done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/skip4go.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/w1done.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/w1mid.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/whdone.png
+新增	实拍与复验 · 餐桌与酒吧	docs/validation/2026-12-25/return-venues/whgo.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/README.md
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/index.html
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m1mid.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m1talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m2mid.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m2talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m3go.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m3talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m4ans.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m4go.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/m4talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/matrix.tsv
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/mrec.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/old1talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/old4talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/plainrec.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/skipend.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/skipnext.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/splash4.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2ans.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2appt.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2go.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2newtime.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2plan.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w2talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w3ans.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w3mid.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w4ans.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w4go.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/w4talk.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/wenchat.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/wenfocus.png
+新增	实拍与复验 · 连续散步	docs/validation/2026-12-25/return-walks/wrecord.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/README.md
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/beforeext.xml
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/correctweekday.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endSale.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endhalfclean.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endoffer.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endpassive.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endstill.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/endunloaded.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/final.xml
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/finalDay3.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/finalSat.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/finalfinished.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/finalquestion.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/finaltalk.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/index.html
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/intaked.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/precontract.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/secdone.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/skipped.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/unfinished.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/xDeliver.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/xcast1.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/xlake.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/xmenuplan.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/zprice.png
+新增	实拍与复验 · 首店复验	docs/validation/2026-12-25/town-1224/复验记录.md
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/README.md
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/ahalf.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/aready.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/awin.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bird.mp4
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bird010.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bktv.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bktv2.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bmore.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/bthree.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/cdribble.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/cend.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/f3.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/fan.mp4
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/fan030.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/ffish.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/fjump.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/fsettle.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/gbackswing.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/gend.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/gfirst.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/gmark.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/golf.mp4
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/gshot.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/hdish.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/hhalf.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/index.html
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/jfold.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/jwin.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/mwin.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/oldgfirst.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/oldjwin.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/oldmostart.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/oldrwin.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/pfinish.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/phalf.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/rfinish.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/thalf.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/vhalf.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/yaim.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/ydouble.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/yfinal.png
+新增	实拍与复验 · 七处同行	docs/validation/2026-12-25/town-outings/yslide.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/README.md
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/after43.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/afterkick.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/counter1.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/counter2.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/end1.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/end2.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/front.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/index.html
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/inv43.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/inv50.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/kick.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/lin20.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/lin43.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/linspot.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/offer84.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/photo43.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/photodone.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/poured.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/received.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/talk85.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/verify.xml
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/walkin84.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/wen43.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/wen50.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/wen52.png
+新增	实拍与复验 · 相识三个月	docs/validation/2026-12-25/town-seasons/wen84.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/README.md
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/assembly.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_daily.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_detail.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_friends.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_invite.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_lost.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_news.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_order.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_ownership.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_park.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_phone.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_prices.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_quest.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_shares.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_shops.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_staff.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/before_store.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/bench.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/daily.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/detail.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/duet.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/friends.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/hardware.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/hdish.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/hike.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/hotpot.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/index.html
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/invite.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/lost.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/news.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/order.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/ownership.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/park.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/phone.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/prices.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/quest.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/shares.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/shops.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/singing.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/staff.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/store.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/supplylist.png
+新增	实拍与复验 · 经营与小镇	docs/validation/2026-12-25/town-ui/talkbar.png

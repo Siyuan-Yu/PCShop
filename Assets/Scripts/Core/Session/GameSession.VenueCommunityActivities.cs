@@ -221,6 +221,9 @@ namespace PCShopSell.Core.Session
                 .OrderBy(p => activity.PlayedTogether.Contains(p.PersonId)).Take(seats).ToArray();
         }
 
+        public string[] VenueCompanionIds(VenueSponsorship activity, int minutes) =>
+            VenueCommunityCompanions(activity, minutes).Select(p => p.PersonId).ToArray();
+
         public Money VenueCommunityServiceDue(VenueSponsorship activity, VenueCommunityService service) =>
             VenueCommunityServiceDue(activity, service, VenueCommunityCompanions(activity, service.Definition.Minutes).Length + 1);
 

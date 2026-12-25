@@ -31,7 +31,7 @@ namespace PCShopSell.Core.Session
             ["racer_0"] = new("hike", "我的车里有个小人，头会晃。只要它一磕头，我就知道刚才刹车踩重了。", "沿湖那条弯道，我开了几十遍。陪我用脚走一回？", "原来弯心有片小花。我每次开到这儿，眼睛都在找出弯点。", "上次那片花开满了。今天我们反着走？"),
             ["res_student"] = new("oldmarket_visit", "我借卡带最怕看见别人的存档。上次为了不盖掉它，一口气玩到天亮。", "想淘只二手手柄，帮我试试方向键还漂不漂？", "我一按开始，摊主把凳子也搬出来了。他还记得我小时候垫脚玩。", "摊主留了两只手柄。去试试双人那关吧。"),
             ["momo"] = new("hike", "有只鸟老在我窗边叫。我相机刚端起来，它就往镜头上落。", "来公园走一圈？我想听听桥下是哪只鸟在叫。", "等我们都停下脚，那声音又响了。是一辆自行车的刹车。", "这回录到真的鸟叫了。还去那座桥吗？"),
-            ["ake"] = new("leisure_claw", "我直播夹娃娃，观众替我着急得不行。一关播，我还想自己再夹一个。", "今晚不开播，想去夹个歪嘴的小熊。你帮我看侧面？", "隔壁小孩把脸贴在玻璃上，和我一起喊往左。原来我还是有观众。", "小孩给我画了张爪子落点图，去试试准不准？"),
+            ["ake"] = new("leisure_claw", "我直播夹娃娃，观众替我着急得不行。一关播，我还想自己再夹一个。", "今晚不开播，咱们夹个小礼物？我从侧面看着。", "隔壁小孩把脸贴在玻璃上，和我一起喊往左。原来我还是有观众。", "小孩给我画了张爪子落点图，去试试准不准？"),
             ["qiao"] = new("oldmarket_visit", "有人送回一把用了十年的键盘，键帽都磨平了，偏偏回车键还舍不得换。", "我想给旧键盘配一颗回车键。陪我去旧市场翻翻？", "摊主问我想配什么颜色。我挑了颗红的，写完一段就能按个章。", "摊主攒了一袋彩色键帽，去给空格键找个伴？"),
             ["resident_baiming"] = new("hike", "我在纸做的小镇里藏了只怪兽。大人都没看见，路过的小孩一眼就找到了。", "帮我数数湖对岸有几扇窗？我折纸楼老是多一格。", "数到第三层有人推窗晾被子了。我想给纸楼也晾一床。", "纸被子总让风吹跑。陪我去看看人家怎么夹的？"),
             ["life_curator"] = new("oldmarket_visit", "我办的展里，最受欢迎的是窗边那张空椅子。后来我干脆多摆了一张。", "想替小展柜找件有使用痕迹的东西。陪我逛逛？", "摊主说茶杯的豁口要朝里摆。我想把它转过来，连着那道补痕一起。", "茶杯原来还有只碟子。陪我去凑一对？"),
@@ -47,10 +47,46 @@ namespace PCShopSell.Core.Session
             ["resident_luoya"] = new("ktv", "第一次排练，大家都穿得特别正式。唱到一半，最先把高跟鞋脱掉的是指挥。", "合唱团今天少个领唱。咱们先在歌房排一遍？", "你一开口，我就把手里的谱子放下了。跟着你唱比数拍子容易。", "我把你那一段留白了。今晚还来领唱吗？")
         };
 
+        public enum WalkGame { None, Pass, Plane, Bird, Butterfly, Skim, Personal }
+
+        public static WalkGame WalkGameFor(string person)
+        {
+            if (string.IsNullOrEmpty(person)) return WalkGame.None;
+            if (ParkStories.TryGetValue(person, out var stories)) return stories[0].Game;
+            return person == "life_maker" ? WalkGame.Plane : WalkGame.Butterfly;
+        }
+
+        public static int WalkGoal(WalkGame game) => game switch
+        {
+            WalkGame.Pass => 3, WalkGame.Plane => 2, WalkGame.None => 0, _ => 1
+        };
+
+        public static string WalkPartner(CityActivity activity) => IsParkWalkActivity(activity)
+            ? activity.Participants.FirstOrDefault(p => p.Phase == CityParticipantPhase.Participating)?.PersonId : null;
+
+        public bool RecordWalkHit(CityActivity activity, string partner)
+        {
+            if (activity == null || activity != RunningCityActivity || CurrentPlace?.Id != activity.VenueId
+                || IsGameOver || partner == null || WalkPartner(activity) != partner
+                || activity.WalkHits >= WalkGoal(NextWalk(partner).Game)) return false;
+            activity.WalkHits++;
+            return true;
+        }
+
         private string FirstOutingHello(string id, Func<string, FormattableString, string> render)
         {
             if (!IsGuest(RunningCityActivity, id) || IsMet(id) || !Pastimes.TryGetValue(id, out var story)) return null;
             return CityTalk(id, "life", false, true, render, story.Hello);
+        }
+
+        private string NextPastime(string id)
+        {
+            var favorite = FamiliarGame(id);
+            // 刚玩过最喜欢的项目，换一次轻松的散步。仍可直接选原项目再来一局。
+            if (favorite == null || favorite is "park_walk" or "hike" || !ParkStories.ContainsKey(id)
+                || ReplayGame(FriendOf(id)?.Game) != favorite) return favorite;
+            var hike = CityLifeCatalog.Activity("hike");
+            return City.HasPlace(hike.VenueId) && DistrictAccessBlocker(City.GetPlace(hike.VenueId)) == null ? hike.Id : favorite;
         }
 
         private string FamiliarGame(string id)
@@ -97,6 +133,7 @@ namespace PCShopSell.Core.Session
                 foreach (var game in plan == null ? new[] { "hike", "dinner" } : new[] { plan })
                 {
                     var def = CityLifeCatalog.Activity(game);
+                    if (plan == null && RecentSuggestion(game)) continue;
                     if (def == null || def.WalkInCapacity(0) < 3 || !Ledger.CanAfford(VenueServicePayment(def, 0, 3, false))) continue;
                     long start = FindCityActivityStartAt(game, f.Person, now.TotalMinutes, null, out _,
                         DaytimeMeeting, guest: f.ProposedGuest, latest: now.TotalMinutes + 32 * 60);
@@ -117,6 +154,8 @@ namespace PCShopSell.Core.Session
         private string FindTablemate(TownFriend f, string game, long now)
         {
             if (game is not ("hike" or "park_walk" or "dinner" or "fishing" or "ktv" or "bar")
+                || _friends.Values.Any(other => other.LastIntroductionDayPlusOne > 0
+                    && Clock.Today.TotalDays + 1 - other.LastIntroductionDayPlusOne < 3)
                 || Pastimes.ContainsKey(f.Person) && f.FavoriteVisits == 0 && FamiliarGame(f.Person) == game
                 || IsPlayerPartner(f.Person) || ChapterRoute(f.Person) != null || NextProject(f.Person) != null
                 || PreferredOuting(f.Person) != null || f.LastCircleDay > 0 && Clock.Today.TotalDays + 1 - f.LastCircleDay < 4
@@ -222,6 +261,8 @@ namespace PCShopSell.Core.Session
 
         private void SendOutingMessage(TownFriend f, GameTimestamp now)
         {
+            if (f.InvitationGame != "chapter")
+                _cityTopicDay[OutingDayKey(f.InvitationGame, suggested: true)] = now.Date.TotalDays;
             f.MessageAt = now.TotalMinutes;
             f.Until = f.InvitationGame == "race" ? Math.Min(now.TotalMinutes + 1440, RaceDayEnd(f.RaceDay)) : now.TotalMinutes + 1440;
             f.Unread = true;
@@ -236,7 +277,8 @@ namespace PCShopSell.Core.Session
         public int RequestedSong(string id)
         {
             var f = FriendOf(id);
-            if (f?.LastSongPlusOne > 0 && f.LastSongPlusOne <= KaraokeSongs.Length) return f.LastSongPlusOne - 1;
+            if (f?.LastSongPlusOne > 0 && f.LastSongPlusOne <= KaraokeSongs.Length)
+                return f.BestChorus < 75 ? f.LastSongPlusOne - 1 : f.LastSongPlusOne % KaraokeSongs.Length;
             return id switch
             {
                 "life_singer" or "resident_zengyu" or "life_creator" => 0,
@@ -346,7 +388,9 @@ namespace PCShopSell.Core.Session
                 f.BestChorus = f.LastSongPlusOne == song + 1 ? Math.Max(score, f.BestChorus) : score;
                 f.LastSongPlusOne = song + 1;
                 memory = $"一起唱过《{title}》 · 命中 {score}%";
-                follow = id == "life_singer" ? $"《{title}》那句和声，我练好了。还来接唱吗？"
+                follow = f.BestChorus >= 75 && KaraokeSongs.Length > 1
+                    ? $"《{title}》配合得挺好，下次换《{KaraokeSongs[RequestedSong(id)].Title}》怎么样？"
+                    : id == "life_singer" ? $"《{title}》那句和声，我练好了。还来接唱吗？"
                     : $"上回的《{title}》还记得吗？咱俩再合一遍？";
                 if (host && (improved || requested))
                     OutingLine(a, improved ? $"《{title}》合唱新纪录 · {score}%" : $"{name}点的《{title}》，一起唱完了。");

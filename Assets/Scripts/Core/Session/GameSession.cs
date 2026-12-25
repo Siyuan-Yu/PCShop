@@ -577,10 +577,12 @@ namespace PCShopSell.Core.Session
         {
             string Format(FormattableString text) => PresentText(render,text);
             string s = Format($"昨日营业：进店 {r.Customers} 人，成交 {r.Paid} 单，营业额 {r.Revenue}");
+            if (r.Reservations > 0) s += Format($"（含预订 {r.Reservations} 单）");
             if (r.Orders > 0) s += Format($"，装机单 {r.Orders} 个");
             if (r.Lost > 0)
             {
                 var why = new System.Collections.Generic.List<string>();
+                if (r.LostNoTable > 0) why.Add(Format($"满座 {r.LostNoTable}"));
                 if (r.LostTooExpensive > 0) why.Add(Format($"价格或预算 {r.LostTooExpensive}"));
                 if (r.LostImpatient > 0) why.Add(Format($"等太久 {r.LostImpatient}"));
                 if (r.LostNoStock > 0) why.Add(Format($"没货 {r.LostNoStock}"));

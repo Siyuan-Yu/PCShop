@@ -803,9 +803,6 @@ namespace PCShopSell.Core.Session
                 return Step(QuestTarget.Renovate, summary, hint, shop.Place);
             }
 
-            if (kind == "restaurant" && !HasRestaurantDrinkShelf(shop))
-                return Step(QuestTarget.Stock, "把货架设为「饮料」", RestaurantDrinkShelfHint, shop.Place);
-
             if (shop.Sim.Queue.Count > 0 || kind == "restaurant" && _specialBusinesses.TryGetValue(shop.Place.Id, out var service)
                 && service.Orders.Any(order => order.Stage is DiningStage.Cooking or DiningStage.Ready or DiningStage.Eating or DiningStage.Checkout))
                 return FirstSale();
@@ -844,6 +841,8 @@ namespace PCShopSell.Core.Session
                     return Supply(Text("还需购买 {0}", MealNeeds(riceExpected, ingredientExpected)),
                         Text("按市场起订量采购，送到新店后放进冰箱。"));
                 }
+                if (!HasRestaurantDrinkShelf(shop))
+                    return Step(QuestTarget.Stock, "把货架设为「饮料」", RestaurantDrinkShelfHint, shop.Place);
             }
             else if (kind != "secondhand" && !shelves.Any(shelf => shop.Sim.ShelfFillOf(shelf).Total > 0))
             {

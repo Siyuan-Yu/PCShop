@@ -58,7 +58,9 @@ namespace PCShopSell.Game.UI
             var band = Ui.FlatPanel(parent, "Header", Ui.FlatBand).rectTransform;
             var label = Ui.Label(band, GameText.Translate(title), 21);
             label.fontStyle = FontStyle.Bold;
-            label.rectTransform.Anchor(0, 0, 1, 1, 15, 0, 10, 0);
+            Ui.Artwork(band, title == "相处记录" ? UiIcon.Calendar : title == "共同熟人" ? UiIcon.Relations : UiIcon.Contacts)
+                ?.rectTransform.Anchor(0,.5f,0,.5f,10,-15,-40,-15);
+            label.rectTransform.Anchor(0, 0, 1, 1, 50, 0, 10, 0);
             return band;
         }
 
@@ -183,7 +185,7 @@ namespace PCShopSell.Game.UI
 
         private string SocialPlan(string id)
         {
-            string activity = S.FriendOutingPreference(id) ?? S.InvitedGame(id);
+            string activity = S.InvitedGame(id) ?? S.FriendOutingPreference(id);
             return activity switch
             {
                 "race" => "想去赛车",
@@ -220,22 +222,41 @@ namespace PCShopSell.Game.UI
                 npc?.Intro ?? S.LearnedPersonStories(person.Id).FirstOrDefault() ?? person.Where;
             string whereabouts = S.FriendWhere(person.Id);
             if (whereabouts != null) intro = whereabouts + (S.FriendBusy(person.Id) == null ? " · 有空" : "") + "\n" + intro;
-            S.ReadFriendMessage(person.Id);
+            // 打开或筛选通讯录会自动选中首行。真正查看邀约、回消息或收起提醒时才标记已读。
+            bool question = S.IncomingQuestion(person.Id) != null;
+            bool invitation = !question && S.FriendInvitation(person.Id) != null;
             var bio=Ui.Label(info,GameText.Dialogue(intro) ?? "",18);bio.verticalOverflow=VerticalWrapMode.Truncate;
             bio.rectTransform.Anchor(0,0,1,1,0,51,0,89);
             FitText(bio, 15, 18);
             var actions=Ui.Row(info,43,6).Anchor(0,0,1,0,0,0,0,-43);
-            Ui.Size(Ui.Button(actions,"发消息",()=>OpenPersonDialogue(person.Id,parent:w,remote:true),16),0,43,1);
-            Ui.Size(Ui.Button(actions,"找对方",()=>ApproachProfilePerson(person.Id),16,Ui.ButtonBg,S.CityPersonState(person.Id)!=null),0,43,1);
+            Ui.Size(SocialAction(actions,question ? "回消息" : "发消息",UiIcon.Phone,()=>OpenPersonDialogue(person.Id,parent:w,remote:true),question),0,43,1);
+            Ui.Size(SocialAction(actions,"找对方",UiIcon.Walk,()=>ApproachProfilePerson(person.Id),false,S.CityPersonState(person.Id)!=null),0,43,1);
             var blocker=InvitePanelBlocker(person.Id);
-            Ui.Size(Ui.Button(actions,"邀约",()=>OpenInvitePanel(person.Id),16,Ui.ButtonHot,blocker==null),0,43,1)
-                .Tip(GameText.Translate(blocker ?? "发起邀约"));
-            Ui.Size(Ui.Button(actions,"资料",()=>OpenCityPersonProfile(person.Id),16),0,43,1);
+            Ui.Size(SocialAction(actions,invitation ? "看邀约" : "邀约",UiIcon.Calendar,() =>
+            {
+                if (!invitation || !TryOpenSuggestedActivity(person.Id, S.InvitedGame(person.Id))) OpenInvitePanel(person.Id);
+            },!question,blocker==null),0,43,1)
+                .Tip(GameText.Translate(blocker ?? (invitation ? "看邀约" : "发起邀约")));
+            Ui.Size(SocialAction(actions,"资料",UiIcon.Contacts,()=>OpenCityPersonProfile(person.Id)),0,43,1);
             var stats=Ui.Rect(hero,"Friendship").Anchor(.67f,0,1,1,10,10,12,10);
             Ui.VList(stats,5,6);
             Line(stats,GameText.Translate("与我的交情"),20);
             Line(stats,$"<b>{person.Level}</b> / 100　{GameText.Translate(Npcs.LevelName(person.Level))}",25,Ui.Accent);
-            Ui.Bar(stats,person.Level/100f,Ui.ButtonHot,180,10);
+            var bond = Ui.CapacityBar(stats,person.Level/100f, Ui.ButtonHot,-1,14);
+            if (field != null)
+            {
+                // One threshold on the existing friendship scale. Price talk is still a single action.
+                float at = NpcTalk.InsiderRelation / 100f;
+                var tick = Ui.Panel(bond.transform.parent,"Insider",Ui.Chrome);
+                tick.rectTransform.Anchor(at,0,at,1,-2,-3,-2,-3);
+                tick.raycastTarget = false;
+                var quote = Ui.Row(stats,29,7);
+                Ui.Size(Ui.Artwork(quote,UiIcon.Pricing),26,26);
+                bool close = person.Level >= NpcTalk.InsiderRelation;
+                var hint = close ? "可直接聊行情" : $"交情 {NpcTalk.InsiderRelation} 或微醺时聊行情";
+                var tip = Ui.Size(Ui.Label(quote,GameText.Translate(hint),16,color:close ? Ui.Good : Ui.Dim),0,28,1);
+                FitText(tip,14,16);
+            }
             ShowContactPerk(stats,person);
             if (!string.IsNullOrEmpty(S.SharedMemory(person.Id)) && field == "硬件批发")
                 Line(stats, "市场尾货可多验一盒", 15, Ui.Good);

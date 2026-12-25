@@ -574,7 +574,7 @@ namespace PCShopSell.Core.Session
             if (savedPlan?.FirstDay > today) return Fail("采购安排明天开始，今天只保存清单。");
             if (savedPlan?.Daily == true && !savedPlan.ScheduledOn(today))
                 return Fail("今天不在该采购计划的星期安排内。");
-            if (savedPlan?.Daily == true && !SupplierPlanHasDay(savedPlan, today))
+            if (savedPlan?.Daily == true && !SupplierPlanHasDay(savedPlan, today, row))
                 return Fail("采购清单今天没有可执行的货源。");
             if (savedPlan?.Daily == true && savedPlan.LastDay >= today) return Fail("该进货员今天已经执行过采购计划。");
             var q = QuoteEmployeePurchase(id, executionPlan);
@@ -725,7 +725,7 @@ namespace PCShopSell.Core.Session
             foreach (var row in Employees.Where(x => x.Role == EmployeeRole.Buyer).ToList())
             {
                 var plan = row.Person.PurchasePlan;
-                if (plan == null || !plan.Daily || !plan.ScheduledOn(to.Date.TotalDays) || to.Date.TotalDays<=plan.LastDay || !row.Person.OnDuty(to) || !CityEmployeeAvailable(row.Person, row.Shop) || _employeeTrips.Any(t => t.EmployeeId == row.Person.Id) || !SupplierPlanHasDay(plan,to.Date.TotalDays)) continue;
+                if (plan == null || !plan.Daily || !plan.ScheduledOn(to.Date.TotalDays) || to.Date.TotalDays<=plan.LastDay || !row.Person.OnDuty(to) || !CityEmployeeAvailable(row.Person, row.Shop) || _employeeTrips.Any(t => t.EmployeeId == row.Person.Id) || !SupplierPlanHasDay(plan,to.Date.TotalDays,row)) continue;
                 // 每天只尝试一次，避免现金或车辆不足时逐分钟刷失败消息。
                 plan.LastDay = to.Date.TotalDays;
                 var execution = AutomaticEmployeePurchasePlan(row);

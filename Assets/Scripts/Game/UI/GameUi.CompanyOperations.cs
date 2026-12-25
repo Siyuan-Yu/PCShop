@@ -79,7 +79,7 @@ namespace PCShopSell.Game.UI
                     title.resizeTextMinSize = 13;
                     title.resizeTextMaxSize = 17;
                     string suffix = role == CompanyRole.Controller ? "●" : role == CompanyRole.None
-                        ? S.CityInvestmentPrice(entry.Ticker).ToString() : S.ShareholderRatio(entry, GameSession.PlayerShareholderId).ToString("P2");
+                        ? S.CityInvestmentPrice(entry.Ticker).ToString() : StockRatioText(S.ShareholderRatio(entry, GameSession.PlayerShareholderId));
                     Ui.Size(Ui.Label(strip, suffix, 14, TextAnchor.MiddleRight, entry.Trust >= 60 ? Ui.Good : Ui.Warn), 56, 36);
                     if (todos.Length == 0) continue;
                     var badge = Ui.Size(Ui.Label(strip, todos.Length.ToString(), 15, TextAnchor.MiddleCenter, Ui.Warn), 19, 34);
@@ -101,10 +101,32 @@ namespace PCShopSell.Game.UI
             if (_companyWatchingExpanded) Entries(watched, CompanyRole.None);
             if (current == null)
             {
-                var empty = CompanyCard(right, "暂无公司");
-                Line(empty, GameText.Translate("到青湾企业服务中心办理公司登记。"), 17);
+                var empty = CompanyCard(right, "公司登记");
+                var guide = Ui.Row(empty,94,16);
+                Ui.Size(Ui.Artwork(guide,UiIcon.Brand),70,70);
+                var intro = Ui.Size(Ui.Rect(guide,"Register"),0,94,1);
+                Ui.VList(intro,3,0);
+                Line(intro, GameText.Translate("从已有门店成立公司"),21,Ui.Accent);
+                Line(intro, GameText.Translate("到青湾企业服务中心登记，选择同业自营门店。"),17,Ui.Dim);
                 CompanyCenterLink(empty, primary: true);
-                if (S.CompanyGovernanceGate != null) Line(empty, GameText.Translate(S.CompanyGovernanceGate), 15, Ui.Dim);
+                if (S.CompanyGovernanceGate != null)
+                {
+                    var gate = CompanyCard(right, "上市公司");
+                    var holdings = S.GovernanceCompanies.Where(x => S.CompanyHasPublicShares(x)
+                        && S.ShareholderShares(x, GameSession.PlayerShareholderId)>0).ToArray();
+                    var stats = Ui.Row(gate,77,9);
+                    Reading(stats, UiIcon.Stocks, "持股公司", holdings.Length.ToString(), Ui.Accent);
+                    Reading(stats, UiIcon.Relations, "公司详情", S.CompanyGovernanceGate, Ui.Dim);
+                    Transform positions = holdings.Length > 8 ? Ui.Scroll(gate,350) : gate;
+                    foreach (var stake in holdings)
+                    {
+                        var item = Ui.Row(positions,39,10);
+                        Ui.Size(Ui.Label(item,LocalizedGovernanceName(stake.Ticker),18),190,39);
+                        string next = S.NextHoldingStep(stake.Ticker) ?? GameText.Format("{0:N0} 股",S.ShareholderShares(stake,GameSession.PlayerShareholderId));
+                        var info = Ui.Size(Ui.Label(item,next,17,color:Ui.Dim),0,39,1);
+                        FitText(info,14,17);
+                    }
+                }
                 return;
             }
 
@@ -127,7 +149,9 @@ namespace PCShopSell.Game.UI
                 foreach (int tab in identity == CompanyRole.Controller ? new[] { 0, 1, 2, 3 } : new[] { 0, 2, 3 })
                 {
                     string label = tab == 0 && identity == CompanyRole.Director ? "概览" : new[] { "经营", "人事", "大会", "股权" }[tab];
-                    Ui.Tab(tabs, GameText.Translate(label), () => SelectCompanyPage(window, tab), _governancePage == tab, 116).name = "GovernanceTab_" + tab;
+                    var tabButton = Ui.Tab(tabs, GameText.Translate(label), () => SelectCompanyPage(window, tab), _governancePage == tab, 130);
+                    tabButton.name = "GovernanceTab_" + tab;
+                    WithArt(tabButton, tab switch { 0 => UiIcon.Ledger, 1 => UiIcon.Employees, 2 => UiIcon.Calendar, _ => UiIcon.Stocks }, 26);
                 }
             }
             var shell = Ui.Size(Ui.Rect(right, "CompanyPageShell"), -1, -1, 1);
@@ -190,8 +214,13 @@ namespace PCShopSell.Game.UI
                 button.Tip(GameText.Translate(trust ? "公司信任影响股东倾向和股价预期" : "查看月报与流水"));
                 var inside = Ui.Rect(button.transform, "CompanyKpi").Fill(8);
                 Ui.VList(inside, 0, 0);
-                Ui.Size(Ui.Label(inside, GameText.Translate(kpi.Label), 16), -1, 21);
-                var number = Ui.Size(Ui.Label(inside, Display(kpi.Value), 19, color: Ui.Accent), -1, 25);
+                var heading = Ui.Row(inside,25,6);
+                Ui.Size(Ui.Artwork(heading,i switch
+                {
+                    0 => UiIcon.Cash, 1 => UiIcon.Report, 2 => UiIcon.Ledger, 3 => UiIcon.Prestige, _ => UiIcon.Stocks
+                }),25,25);
+                Ui.Size(Ui.Label(heading, GameText.Translate(kpi.Label), 16), 0,25,1);
+                var number = Ui.Size(Ui.Label(inside, Display(kpi.Value), 19, color: kpi.Value < 0 ? Ui.Warn : i==1 ? Ui.Good : Ui.Accent), -1, 25);
                 number.fontStyle = FontStyle.Bold;
                 number.resizeTextForBestFit = true;
                 number.resizeTextMinSize = 13;
@@ -228,7 +257,14 @@ namespace PCShopSell.Game.UI
                 if (todo.Label == "预算分配待确认") budgetTodo = action;
             }
             if (items.Length == 0) Line(todos, GameText.Translate("暂无待处理事项"), 16, Ui.Dim);
-            if (g.MonthlyReport != null) CompanyButton(todos, "查看上月月报", () => OpenCompanyMonthlyReport(g, window));
+            if (g.MonthlyReport != null)
+            {
+                var last = g.MonthlyReport;
+                var settled = Ui.Row(todos,77,6);
+                Reading(settled, UiIcon.Calendar, GameText.Format("{0}月利润",last.Month%12+1), Money.FromCents(last.Profit).ToString(), last.Profit<0?Ui.Warn:Ui.Good);
+                Reading(settled, UiIcon.Cash, "公司报酬", Money.FromCents(last.Draw).ToString(), Ui.Accent);
+                WithArt(CompanyButton(todos, "查看上月月报", () => OpenCompanyMonthlyReport(g, window)),UiIcon.Report,25);
+            }
             CompanyButton(todos, "投入周转金", () => OpenCompanyNumber("投入周转金", "金额（元）", "从个人现金转入公司。",
                 10000, value => S.FundCompanyOperations(g, value), window), S.CompanyOperationBlocker(g));
             if (S.CompanyRecordFor(g.Ticker) is CompanyRecord record)
@@ -246,7 +282,11 @@ namespace PCShopSell.Game.UI
             int[] dragStart = null;
             var sliders = new Slider[4];
             var labels = new Text[4];
-            var segments = new Image[4];
+            var body = Ui.Row(card,164,14);
+            var wheel = Ui.Size(Ui.Rect(body,"BudgetChart"),164,164);
+            var segments = AccountRing(wheel,"预算\n100%",BudgetColors,Ui.PanelBg2);
+            var controls = Ui.Size(Ui.Rect(body,"AllocationSliders"),0,164,1);
+            Ui.VList(controls,8,0);
             Text liveNote = null;
             Button confirm = null;
             var names = new[] { "营销", "研发", "储备", S.CompanyHasPublicShares(g) ? "分红" : "留给自己" };
@@ -254,8 +294,9 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < sliders.Length; i++)
             {
                 int index = i;
-                var row = Ui.Row(card, 34, 8);
-                Ui.Size(Ui.Label(row, GameText.Translate(names[i]), 17), 96, 32).Tip(GameText.Translate(hints[i]));
+                var row = Ui.Row(controls, 34, 7);
+                KeyDot(row,BudgetColors[i]);
+                Ui.Size(Ui.Label(row, GameText.Translate(names[i]), 17), 76, 32).Tip(GameText.Translate(hints[i]));
                 var slider = Ui.Size(Ui.Slider<CompanyBudgetSlider>(row, 0, 100, draft[i], v =>
                 {
                     FinishCompanyMotion();
@@ -277,10 +318,8 @@ namespace PCShopSell.Game.UI
                 };
                 labels[i] = Ui.Size(Ui.Label(row, draft[i] + "%", 17, TextAnchor.MiddleRight), 49, 31);
             }
-            var track = Ui.Size(Ui.Panel(card, "CompanyBudgetTotal", Ui.PanelBg), -1, 18).rectTransform;
-            for (int i = 0; i < 4; i++) segments[i] = Ui.Panel(track, "Budget_" + names[i], BudgetColors[i]);
             var summary = Ui.Row(card, 29, 8);
-            Ui.Size(Ui.Label(summary, GameText.Translate("合计 100%"), 17), 130, 29);
+            Ui.Size(Ui.Artwork(summary,UiIcon.Save),26,26);
             liveNote = Ui.Size(Ui.Label(summary, GameText.Translate(g.BudgetConfirmed ? "下个月结算起生效" : "调整后自动保存"), 15,
                 TextAnchor.MiddleRight, Ui.Dim), 0, 29, 1);
             if (!g.BudgetConfirmed)
@@ -300,7 +339,7 @@ namespace PCShopSell.Game.UI
 
             void UpdateBudget(int active)
             {
-                float left = 0;
+                SetRing(segments, draft[0], draft[1], draft[2], draft[3]);
                 var motion = active >= 0 ? NewUiReveal() : null;
                 for (int i = 0; i < 4; i++)
                 {
@@ -311,18 +350,8 @@ namespace PCShopSell.Game.UI
                         motion.Add(slider.transform, 0, .15f, p => slider.SetValueWithoutNotify(Mathf.Lerp(from, value, p)));
                     else slider.SetValueWithoutNotify(value);
                     labels[i].text = value + "%";
-                    var bar = segments[i].rectTransform;
-                    float newLeft = left, newRight = left + value / 100f;
-                    Vector2 fromMin = bar.anchorMin, fromMax = bar.anchorMax;
-                    void Place(float p)
-                    {
-                        bar.anchorMin = new Vector2(Mathf.Lerp(fromMin.x, newLeft, p), 0);
-                        bar.anchorMax = new Vector2(Mathf.Lerp(fromMax.x, newRight, p), 1);
-                        bar.offsetMin = bar.offsetMax = Vector2.zero;
-                    }
-                    if (motion == null) Place(1);
-                    else motion.Add(bar, 0, .15f, Place);
-                    left = newRight;
+                    labels[i].color = Color.Lerp(BudgetColors[i],Ui.TextColor,.4f);
+                    labels[i].fontStyle = FontStyle.Bold;
                 }
                 if (motion != null) PlayCompanyMotion(motion);
             }

@@ -1,5 +1,21 @@
 # 美术/音频资源登记（AI 生成必填）
 
+## 2026-12-25 旧物工作台和结伴出游
+
+新增 7 张场景和道具图，位于 [Assets/Resources/EventCg](../Assets/Resources/EventCg)，每张附 Unity 导入文件。实拍与视频在 [docs/validation](validation/2026-12-25/README.md) 单独归档。美术与代码叠加方式见[风格规范](art-direction/STYLE_GUIDE.md)。
+
+| 文件 | 尺寸 | 场景和使用方式 |
+| --- | --- | --- |
+| [market_worktop.png](../Assets/Resources/EventCg/market_worktop.png) | 1672 × 941 | 旧物市场灯下的桌面底图 |
+| [market_materials.png](../Assets/Resources/EventCg/market_materials.png) | 1672 × 941 | 清灰与维修台的材料层 |
+| [market_trinkets.png](../Assets/Resources/EventCg/market_trinkets.png) | 1448 × 1086 | 旧物和可转动、拼合的部件图集 |
+| [outing_bar.png](../Assets/Resources/EventCg/outing_bar.png) | 1672 × 941 | 酒吧推杯垫的台面 |
+| [outing_meal.png](../Assets/Resources/EventCg/outing_meal.png) | 1536 × 1024 | 餐桌、火锅、杯垫与器皿图集 |
+| [outing_park.png](../Assets/Resources/EventCg/outing_park.png) | 1536 × 1024 | 步道互动前景道具 |
+| [outing_trail.png](../Assets/Resources/EventCg/outing_trail.png) | 1536 × 1024 | 湖边步道的野餐场景层 |
+
+图集裁切与定位见 [MarketArtLayer](../Assets/Scripts/Game/UI/MarketArtLayer.cs)、[维修台](../Assets/Scripts/Game/UI/WalkPlayGraphic.Workbench.cs)、[步道](../Assets/Scripts/Game/UI/WalkPlayGraphic.Trail.cs)及[餐桌](../Assets/Scripts/Game/UI/TablePlayGraphic.cs)。改图集尺寸或部件位置时需一起检查代码内的采样矩形和操作目标。高尔夫的杆头、瞄准和力度反馈由 [GolfGraphic](../Assets/Scripts/Game/UI/GolfGraphic.cs) 绘制。
+
 ## 2026-12-16 青湾居民头像、对话立绘与三维造型研究
 
 以项目内原有角色、剧情图和实拍为依据，使用内置 imagegen 重绘 251 张 3∶4 居民立绘。195 张基础造型、25 张私服、25 张剧情表情、6 张额外表情均沿用原路径、扩展名和 Unity GUID。每人的各套造型统一使用水粉干笔或钢笔淡彩。详见[交付说明](204-main-delivery-2026-12-16.md)、[文件及哈希清单](art-direction/portraits-20261216/manifest.json)、[造型提示词](art-direction/portraits-20261216/prompts.json)与[发型提示词](art-direction/portraits-20261216/hair-prompts.json)。

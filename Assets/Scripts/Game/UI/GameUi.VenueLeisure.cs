@@ -36,12 +36,23 @@ namespace PCShopSell.Game.UI
 
         private RectTransform BuildLeisureHeader(Window w, string title, string action, Action close)
         {
-            var bar = Ui.Panel(w.Content, "VenueHeader", Ui.Chrome).rectTransform;
-            bar.Anchor(0, .924f, 1, 1);
-            Ui.Label(bar, title, 29, TextAnchor.MiddleCenter, Ui.Accent).rectTransform.Anchor(.24f, 0, .76f, 1);
-            Ui.Label(bar, $"{S.Clock.MinuteOfDay / 60:00}:{S.Clock.MinuteOfDay % 60:00}", 24)
-                .rectTransform.Anchor(.02f, 0, .15f, 1).name = "VenueClock";
-            Ui.Button(bar, action, close, 18).GetComponent<RectTransform>().Anchor(.85f, .15f, .98f, .85f);
+            var bar = Ui.Rect(w.Content, "VenueHeader").Anchor(0,.907f,1,.995f);
+            var card = Ui.FlatPanel(bar,"VenueSign",Ui.FlatWell,Ui.FlatButtonEdge).rectTransform
+                .Anchor(0,0,0,1,26,5,-498,6);
+            var booking = S.RunningCityActivity;
+            var service = booking == null ? null : S.CityActivityService(booking);
+            if (service != null)
+                AddVenueServiceIcon(card,service,Mathf.Max(0,booking.ServiceChoice),64)
+                    .Anchor(0,.5f,0,.5f,12,-32,-76,-32);
+            var name = Ui.Label(card, $"<b>{title}</b>", 22);
+            name.rectTransform.Anchor(0,.46f,1,1,90,0,12,4);
+            FitText(name,16,22);
+            Ui.Artwork(card,UiIcon.Clock)?.rectTransform.Anchor(0,0,0,0,90,7,-119,-36);
+            var clock = Ui.Label(card, Ui.Hm(S.Clock.MinuteOfDay),18,color:Ui.Dim);
+            clock.name = "VenueClock";
+            clock.rectTransform.Anchor(0,0,1,.48f,128,3,10,0);
+            WithArt(Ui.Button(bar, action, close, 19),UiIcon.Door,32)
+                .GetComponent<RectTransform>().Anchor(1,0,1,1,-234,16,26,12);
             return bar;
         }
 
@@ -123,26 +134,37 @@ namespace PCShopSell.Game.UI
             _barCounterWindow = OpenWindow(place.Name, 1920, 1080, w =>
             {
                 BuildLeisureBackdrop(w.Content, "event_lighthouse_bar");
-                var header = BuildLeisureHeader(w, place.Name, "返回街上", () =>
-                {
-                    if (drinking) return;
-                    w.Close();
-                    _ctrl.LeaveCurrentPlace();
-                });
-                var leaveButton = header.GetComponentInChildren<Button>();
-                Ui.SetButtonFill(leaveButton, Ui.ButtonDanger);
-                leaveButton.interactable = !drinking;
+                var header = Ui.Rect(w.Content, "BarHeader").Anchor(0,.907f,1,.993f);
                 w.Closable = !drinking;
-                if (!drinking) BuildVenueSponsorHeader(w, place, sponsor, header);
+                if (!drinking)
+                {
+                    var leave = Ui.Button(header, "返回街上", () =>
+                    {
+                        if (drinking) return;
+                        w.Close();
+                        _ctrl.LeaveCurrentPlace();
+                    }, 19);
+                    leave.GetComponent<RectTransform>().Anchor(.85f,.15f,.985f,.85f);
+                    Ui.ButtonArtwork(leave, UiIcon.Door, size: 36);
+                    BuildVenueSponsorHeader(w, place, sponsor, header);
+                    if (sponsor.Events != null) Ui.ButtonArtwork(sponsor.Events, UiIcon.Calendar, size: 32);
+                }
 
                 var (definition, choice) = drinks[selected];
+                var sign = Ui.FlatPanel(header, "BarSign", Ui.FlatWell, Ui.FlatButtonEdge)
+                    .rectTransform.Anchor(0,1,0,1,26,-116,-362,16);
+                Ui.Artwork(sign, UiIcon.Leisure)?.rectTransform.Anchor(0,.5f,0,.5f,13,-35,-83,-35);
+                Ui.Label(sign, $"<b>{place.Name}</b>", 23).rectTransform.Anchor(0,.47f,1,1,99,0,6,6);
+                Ui.Artwork(sign,UiIcon.Clock)?.rectTransform.Anchor(0,0,0,0,98,10,-130,-42);
+                Ui.Label(sign, $"{session.Clock.MinuteOfDay / 60:00}:{session.Clock.MinuteOfDay % 60:00}", 20)
+                    .rectTransform.Anchor(0,0,1,.5f,140,6,6,0);
                 var service = definition.Service(choice);
                 bool basic = service.BarDrink != BarDrinkStyle.None;
                 string name = GameSession.VenueServiceName(definition, choice);
                 VenueDrinkGraphic cup = null;
                 if (basic)
                 {
-                    cup = Ui.Rect(w.Content, "PreparedDrink").Anchor(.31f, .35f, .48f, .64f)
+                    cup = Ui.Rect(w.Content, "PreparedDrink").Anchor(.355f, .398f, .456f, .571f)
                         .gameObject.AddComponent<VenueDrinkGraphic>();
                     cup.Drink = service.BarDrink;
                     cup.Honey = honey;
@@ -151,29 +173,34 @@ namespace PCShopSell.Game.UI
 
                 var box = Ui.FlatPanel(w.Content, "BarCounter", Ui.PanelBg).rectTransform
                     .Anchor(.58f, .08f, .97f, .59f);
-                var details = Ui.Rect(box, "Order").Fill(22);
-                Ui.VList(details, 6, 0);
+                // Once served, size the card to the actual group, leaving the counter visible.
+                var details = drinking ? box : Ui.Rect(box, "Order").Fill(22);
+                Ui.VList(details, drinking ? 10 : 6, drinking ? 20 : 0);
+                if (drinking)
+                {
+                    box.pivot = new Vector2(1,0);
+                    box.Anchor(.58f,.05f,.97f,.05f);
+                    box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                }
                 var bartender = session.BartenderAt(place);
                 BuildBarVisitors(w, place, bartender?.PersonId, booking);
                 if (!drinking && BuildVenueSponsorPage(w, place, sponsor, details)) return;
                 if (bartender != null)
                 {
                     var worker = session.CityPerson(bartender.PersonId);
-                    var character = ScenePersonTexture(worker.Id, false, out _);
-                    if (character != null)
-                    {
-                        var behindCounter = Ui.Rect(w.Content, "Bartender").Anchor(.13f, .47f, .29f, .86f);
-                        EventCgImage(behindCounter, worker.Id, character);
-                    }
                     var row = Ui.Row(details, 48, 8);
+                    PortraitThumb(row, worker.Id, 44, null);
                     Ui.Size(Ui.Label(row, worker.Name + " · 当班调酒师", 20, color: Ui.Accent), 0, 46, 1);
                     if (!drinking)
                         Ui.Size(Ui.Button(row, GameText.Translate("交谈"), () => OpenCityPerson(worker.Id), 16), 82, 36);
                 }
                 if (drinking)
                 {
-                    Line(details, name, 27, Ui.Accent);
-                    var status = Line(details, "", 21);
+                    var drinkRow = Ui.Row(details, 43, 8);
+                    Ui.Size(Ui.Label(drinkRow, $"<b>{name}</b>", 23, color: Ui.Accent), 0, 43, 1);
+                    var status = Ui.Size(Ui.Label(drinkRow, "", 17, TextAnchor.MiddleRight, Ui.Dim), 0, 43, 1);
+                    if (booking.Participants.Length == 1)
+                        Line(details, session.CoasterPreview(booking.Participants[0].PersonId), 17, Ui.Good);
                     foreach (var participant in booking.Participants)
                     {
                         string id = participant.PersonId;
@@ -189,19 +216,27 @@ namespace PCShopSell.Game.UI
                         detail.rectTransform.Anchor(0,0,1,.48f,64,3,5,0);
                         FitText(detail,12,15);
                         chat.Tip("和" + BarName(id) + "聊天");
-                        Ui.Size(Ui.Button(row, session.PlayedCoasters(id) ? "再来一局" : "推杯垫",
-                            () => OpenCoasters(id), 17, Ui.ButtonHot, session.CanPlayCoasters(id)), 106, 42);
+                        var coasters = Ui.Size(Ui.Button(row, session.NextCoasterRule(id) == CoasterRule.Closest
+                            ? "推杯垫" : "杯垫·" + CoasterMatch.Title(session.NextCoasterRule(id)),
+                            () => OpenCoasters(id), 17, Ui.ButtonHot, session.CanPlayCoasters(id)), 162, 56);
+                        var disc = Ui.Rect(coasters.transform,"Coaster").Anchor(0,.5f,0,.5f,6,-21,-48,-21);
+                        int print = session.NextCoasterRule(id) == CoasterRule.Closest ? 397 : 761;
+                        MarketArtLayer.Create(disc, "outing_meal", art =>
+                            art.Place(new Rect(print,638,359,358),new Vector2(21,21),40,40),42);
+                        coasters.GetComponentInChildren<Text>().rectTransform.Anchor(0,0,1,1,50,0,6,0);
+                        coasters.Tip(session.CoasterPreview(id));
                         string why = session.BarTreatBlocker(place, id);
-                        Ui.Size(Ui.Button(row, why ?? $"请喝一杯 · {GameSession.BarTreatPrice}", () =>
+                        var treat = Ui.Size(Ui.Button(row, why ?? $"请喝一杯 · {GameSession.BarTreatPrice}", () =>
                         {
                             if (!session.TreatBarPatron(place, id, out string reply, out double gain)) { w.RequestRebuild(); return; }
                             w.RequestRebuild();
                             OpenPersonDialogue(id, parent: w, firstReply: reply,
                                 badge: $"请喝一杯 −{GameSession.BarTreatPrice}" + (gain > 0 ? $" · 熟悉度 +{gain:0.#}" : ""));
-                        }, 16, Ui.ButtonBg, why == null), 161, 42);
+                        }, 17, Ui.ButtonBg, why == null), 192, 56);
+                        if (why == null) AddVenueButtonIcon(treat, definition, choice, 34);
                     }
                     var topics = ActivityTopicIndices(booking, definition);
-                    var conversation = topics.Length == 0 && booking.Participants.Length == 0 ? null : Ui.Row(details, 42, 6);
+                    var conversation = topics.Length == 0 && booking.Participants.Length == 0 ? null : Ui.Row(details, 60, 8);
                     if (conversation != null)
                     {
                         foreach (int topic in topics)
@@ -210,22 +245,23 @@ namespace PCShopSell.Game.UI
                             button = Ui.Size(Ui.Button(conversation, definition.Choices[topic], () =>
                             {
                                 if (SelectCityActivityOption(booking, definition, topic, "回到吧台")) button.interactable = false;
-                            }, 16, Ui.ButtonBg, !booking.Choices.Contains(topic.ToString())), 0, 40, 1);
+                            }, 18, Ui.ButtonBg, !booking.Choices.Contains(topic.ToString())), 0, 56, 1);
+                            Ui.ButtonArtwork(button, topic == topics[0] ? UiIcon.Contacts : UiIcon.Relations, size: 36);
                         }
-                        Ui.Size(Ui.Button(conversation, "喝完结算", () => finishDrink = true, 16, Ui.ButtonHot), 0, 40, 1);
+                        var settle = Ui.Size(Ui.Button(conversation, "喝完结算", () => finishDrink = true, 18, Ui.ButtonHot), 0, 56, 1);
+                        Ui.ButtonArtwork(settle, UiIcon.Ledger, size: 36);
                         conversation.gameObject.SetActive(playback >= .8f);
                     }
                     if (cup != null) cup.enabled = false;
-                    w.RefreshContent = () =>
+                    w.AnimateContent = dt =>
                     {
                         if (S != session || session.RunningCityActivity?.Id != booking.Id || session.CurrentPlace != place)
                         { w.Close(); return; }
-                        if (_windows.LastOrDefault() != w || !Application.isFocused) return;
-                        playback += Time.unscaledDeltaTime;
+                        if (_windows.LastOrDefault() != w || dt <= 0) return;
+                        playback += dt;
                         if (cup != null) cup.enabled = playback >= .8f;
                         if (conversation != null) conversation.gameObject.SetActive(playback >= .8f);
-                        status.text = playback < .8f && bartender != null
-                            ? $"{session.CityPerson(bartender.PersonId).Name}正在调饮" : basic ? "喝饮品中…" : "品尝套餐中…";
+                        status.text = playback < .8f && bartender != null ? "调饮中…" : basic ? "饮品已上桌" : "套餐已上桌";
                         if (playback < 1.8f || conversation != null && !finishDrink || !session.FinishManualCityActivity(booking.Id)) return;
                         w.Close();
                     };
@@ -233,7 +269,7 @@ namespace PCShopSell.Game.UI
                 }
                 if (BuildVenueWalkIn(w, details)) return;
 
-                BuildOptions(0, drinkCount, "无酒精饮品");
+                BuildOptions(0, drinkCount, "饮品");
                 BuildOptions(drinkCount, drinks.Length - drinkCount, "套餐");
 
                 void BuildOptions(int first, int count, string heading)
@@ -247,7 +283,8 @@ namespace PCShopSell.Game.UI
                         {
                             int option = i;
                             var drink = drinks[i];
-                            string caption = $"{GameSession.VenueServiceName(drink.Definition, drink.Choice)} · {session.CityActivityEntryPrice(drink.Definition, drink.Choice, booking)}";
+                            var alcohol = drink.Definition.Service(drink.Choice).Alcohol > 0 ? "（含酒精）" : "";
+                            string caption = $"{GameSession.VenueServiceName(drink.Definition, drink.Choice)}{alcohol} · {session.CityActivityEntryPrice(drink.Definition, drink.Choice, booking)}";
                             var button = Ui.Size(Ui.Button(row, caption, () => { selected = option; w.RequestRebuild(); }, 17,
                                 Ui.SelectedButton(selected == i)), 0, 40, 1);
                             AddVenueButtonIcon(button, drink.Definition, drink.Choice, 30);
@@ -297,6 +334,32 @@ namespace PCShopSell.Game.UI
             }, onClosed: () => _barCounterWindow = null, scrollContent: false, showTitleBar: false, fullScreen: true);
         }
 
+        // The two banks of bulbs belong to the microphone screen. They are
+        // decorative on the picker, and follow the current turn during the duet.
+        private static void DuetLights(Transform room, Func<bool> partnerTurn, bool preview)
+        {
+            var panel=Ui.Rect(room, "BoothLights");
+            if (preview) panel.Anchor(.174f,.416f,.382f,.56f);
+            else panel.Anchor(.170f,.694f,.383f,.758f);
+            for (int i=0;i<15;i++)
+            {
+                int index=i;
+                var bar=Ui.FlatPanel(panel,"Lamp",Ui.ButtonHot).rectTransform;
+                bar.Anchor(i/15f,0,(i+.66f)/15f,1);
+                bar.pivot=new Vector2(.5f,0);
+                var glow=bar.GetComponent<Image>();
+                glow.raycastTarget=false;
+                void Illuminate(float t)
+                {
+                    float f=.22f+.53f*Mathf.Abs(Mathf.Sin(2.6f*t+index*.48f)*Mathf.Cos(t*3.5f-index*.34f));
+                    bar.localScale=new Vector3(1,f,1);
+                    glow.color=partnerTurn() ? new Color(1,.77f,.44f,.81f) : new Color(.60f,.92f,.87f,.76f);
+                }
+                Illuminate(0);
+                UiFx.Loop(glow,Illuminate);
+            }
+        }
+
         private void OpenKaraokeRoom()
         {
             var session = S;
@@ -305,11 +368,31 @@ namespace PCShopSell.Game.UI
             if (KaraokeInputActive || _karaokePicker is { Closed: false } || !GameSession.IsKaraokeActivity(activity) || place?.Business != "venue_ktv"
                 || place.Id != activity.VenueId) return;
 
-            int song = Mathf.Clamp(activity.KaraokeSongIndex, 0, GameSession.KaraokeSongs.Length - 1);
+            var partnerId = activity.Participants.FirstOrDefault(p => p.Phase == CityParticipantPhase.Participating)?.PersonId;
+            int song = partnerId != null && activity.ServiceChoice == 0 && !activity.KaraokeSang
+                ? session.RequestedSong(partnerId) : Mathf.Clamp(activity.KaraokeSongIndex, 0, GameSession.KaraokeSongs.Length - 1);
             int difficulty = Mathf.Clamp(activity.KaraokeDifficulty, 0, 2);
             bool ready = false;
-            _karaokePicker = OpenWindow(place.Name + " · 选曲", 820, 440, w =>
+            _karaokePicker = OpenWindow(place.Name + " · 选曲", partnerId==null ? 820 : 980, partnerId==null ? 440 : 744, w =>
             {
+                if (partnerId!=null)
+                {
+                    var room=Ui.Size(Ui.Rect(w.Content, "DuetRoom"),-1,308);
+                    BuildLeisureBackdrop(room,"event_karaoke");
+                    bool theirSong=song==session.RequestedSong(partnerId);
+                    DuetLights(room,()=>theirSong,true);
+                    var speaker=Ui.FlatPanel(room,"DuetRequest",Ui.FlatWindow).rectTransform.Anchor(.51f,.48f,.973f,.931f);
+                    var face=PortraitThumb(speaker,partnerId,96,null);
+                    ((RectTransform)face.transform.parent).Anchor(0,.5f,0,.5f,14,-48,-110,-48);
+                    var name=Ui.Label(speaker,S.CityPerson(partnerId).Name,21,color:Ui.Accent);
+                    name.rectTransform.Anchor(0,.60f,1,.93f,125,0,10,0);
+                    name.fontStyle=FontStyle.Bold;
+                    string words=activity.ServiceChoice==0 ? KaraokeChorus.Preview(partnerId,session.DuetVisits(partnerId))
+                        : "我来听你唱。选一首喜欢的吧。";
+                    var line=Ui.Label(speaker,words,20);
+                    line.rectTransform.Anchor(0,.05f,1,.62f,125,0,10,0);
+                    FitText(line,16,20);
+                }
                 BuildRelationshipOutingButton(w.Content, activity, w.RequestRebuild, "回到选曲");
                 var difficulties = Ui.Row(w.Content, 42, 6);
                 string[] difficultyLabels = { "简单", "标准", "困难" };
@@ -321,8 +404,8 @@ namespace PCShopSell.Game.UI
                 }
 
                 var songs = GameSession.KaraokeSongs;
-            var singer = activity.Participants.FirstOrDefault()?.PersonId;
-            int request = singer == null ? -1 : S.RequestedSong(singer);
+                var singer = activity.Participants.FirstOrDefault()?.PersonId;
+                int request = singer == null ? -1 : S.RequestedSong(singer);
                 for (int i = 0; i < songs.Length; i++)
                 {
                     int option = i;
@@ -333,7 +416,7 @@ namespace PCShopSell.Game.UI
                         + (i == request ? $"  ·  {S.CityPerson(singer).Name}点的" : ""),
                         () => { song = option; w.RequestRebuild(); }, 18, Ui.SelectedButton(song == i)), -1, 42);
                 }
-                Line(w.Content, "每首约 18 秒 · 命中越多，歌曲加成越高。", 16, Ui.Dim);
+                if (partnerId==null) Line(w.Content, "每首约 18 秒 · 命中越多，歌曲加成越高。", 16, Ui.Dim);
                 var actions = Ui.Row(w.Content, 45, 8);
                 Ui.Size(Ui.Button(actions, "听伴奏", () => Play(false), 17), 0, 44, 1);
                 Ui.Size(Ui.Button(actions, "开始接唱", () => Play(true), 20, Ui.ButtonHot), 0, 44, 2);
@@ -360,19 +443,20 @@ namespace PCShopSell.Game.UI
             var service = S.CityActivityService(activity);
             string serviceName = GameSession.VenueServiceName(service, Math.Max(0, activity.ServiceChoice));
             bool duet = partner != null && !serviceName.Contains("独唱") && !serviceName.Contains("录音指导");
-            var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing, partner?.PersonId);
+            var song = new KaraokeChorus(duet, activity.KaraokeSongIndex, activity.KaraokeDifficulty, singing, partner?.PersonId, partner == null ? 0 : session.DuetVisits(partner.PersonId));
             string title = GameSession.KaraokeSongs[activity.KaraokeSongIndex].Title;
             bool offeredDuet = false;
             _karaokeWindow = OpenWindow(place.Name, 1920, 1080, w =>
             {
                 BuildLeisureBackdrop(w.Content, "event_karaoke");
+                if (duet) DuetLights(w.Content,()=>song.PartnerTurn,false);
                 var header = BuildLeisureHeader(w, place.Name + " · 包间", "结束包间", w.Close);
-                var clock = header.Find("VenueClock").GetComponent<Text>();
+                var clock = header.Find("VenueSign/VenueClock").GetComponent<Text>();
                 var topics = ActivityTopicIndices(activity, service);
                 bool hasChoices = topics.Length > 0;
                 float top = hasChoices ? .66f : partner != null ? .61f : .55f;
                 var sheet = Ui.Panel(w.Content, "KaraokeControls", Ui.PanelBg).rectTransform.Anchor(
-                    singing ? .16f : .535f, .065f, singing ? .84f : .97f, singing ? top : top - .17f);
+                    singing ? .16f : .535f, duet && singing ? .168f : .065f, singing ? .84f : .97f, singing ? top : top - .17f);
                 var box = Ui.Rect(sheet, "Song").Fill(23);
                 Ui.VList(box, 8, 0);
                 var heading = Ui.Row(box, 40, 8);
@@ -425,7 +509,22 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Label(box, "方向键 / WASD · 音符到亮线时按键，尾巴过线再松开", 17, color: Ui.Dim), -1, 28);
                 }
                 var feedback = Ui.Size(Ui.Label(box, "", 18, color: Ui.Good), -1, 32);
-                var reply = partner == null ? null : BuildLeisureReply(box, partner.PersonId, "");
+                Text reply = null;
+                if (partner != null)
+                {
+                    var turn=Ui.FlatPanel(w.Content, "DuetPartner",Ui.FlatWindow).rectTransform.Anchor(.525f,.712f,.837f,.865f);
+                    var avatar=PortraitThumb(turn,partner.PersonId,112,null);
+                    ((RectTransform)avatar.transform.parent).Anchor(0,.5f,0,.5f,14,-56,-126,-56);
+                    reply=Ui.Label(turn,"",23);
+                    reply.rectTransform.Anchor(0,0,1,1,141,8,16,8);
+                    FitText(reply,17,23);
+                    bool previous=false;
+                    UiFx.Loop(avatar,t=>{
+                        if (previous==song.PartnerTurn) return;
+                        previous=song.PartnerTurn;
+                        UiFx.Pop(avatar.transform,.08f,.23f);
+                    });
+                }
                 string partnerName = partner == null ? null : S.CityPerson(partner.PersonId)?.Name;
 
                 if (hasChoices)
@@ -480,10 +579,12 @@ namespace PCShopSell.Game.UI
                     if (score != null) score.text = $"得分 {song.Score}　连击 {song.Combo}";
                     if (singing)
                         for (int i = 0; i < hitMarkers.Length; i++)
-                            {
+                        {
                             bool cue = i == song.CueLane;
-                            hitMarkers[i].color = cue ? hitColor : active && KaraokeChorus.LaneHeld(i) ? laneColors[i] : markerColor;
-                            hitMarkers[i].rectTransform.localScale = new Vector3(cue ? 3 : 1,1,1);
+                            float pulse = song.Pulse(i);
+                            var tint = active && KaraokeChorus.LaneHeld(i) ? laneColors[i] : markerColor;
+                            hitMarkers[i].color = Color.Lerp(tint,hitColor,cue ? 1 : pulse);
+                            hitMarkers[i].rectTransform.localScale = new Vector3((cue ? 2.2f : 1) + pulse*2,1+.12f*pulse,1);
                         }
                     for (int i = 0; i < notes.Length; i++)
                     {
@@ -563,7 +664,17 @@ namespace PCShopSell.Game.UI
             private static readonly int[] Roots = { 48, 43, 45, 41, 48, 43, 45, 41 };
             private static readonly int[][] PhraseBeats = { new[] { 0, 3 }, new[] { 0, 2, 4 }, new[] { 0, 1, 3, 4 } };
             private readonly bool _duet, _cover, _echo, _guide;
+            private int _lastLane = -1;
+            private float _lastHit;
+            private readonly string _partner;
             private bool _covered;
+            public float Pulse(int lane)
+            {
+                float hit = _lastLane == lane ? Mathf.Clamp01(1-(Position-_lastHit)/.29f) : 0;
+                if (!Playing || !_duet) return hit;
+                float beat = Mathf.Pow(1-Mathf.Repeat(Position/Beat,1),3);
+                return Mathf.Max(hit, CueLane == lane ? beat : _partner == "life_ming" ? .45f*beat : 0);
+            }
             private float _coverUntil;
             public bool PartnerTurn => _duet && Singing && Position >= IntroBeats*Beat && Phrase % 2 == 1;
             public int CueLane
@@ -571,6 +682,7 @@ namespace PCShopSell.Game.UI
                 get
                 {
                     if (!_guide && !_echo) return -1;
+                    float lead = _partner == "resident_luoya" || _partner == "qiao" ? Beat*1.5f : Beat;
                     if (_echo && PartnerTurn)
                     {
                         float offset = Position - (IntroBeats + Phrase * BeatsPerPhrase) * Beat;
@@ -582,7 +694,7 @@ namespace PCShopSell.Game.UI
                         return -1;
                     }
                     foreach (var note in Notes)
-                        if (note.State == NoteState.Waiting && note.Start - Position <= Beat)
+                        if (note.State == NoteState.Waiting && note.Start - Position <= lead)
                             return note.Lane;
                     return -1;
                 }
@@ -599,6 +711,8 @@ namespace PCShopSell.Game.UI
                         if (!_echo && CueLane >= 0) return $"换你了，从 {Arrows[CueLane]} 接。";
                         return _echo ? "听我这句，下一句照着我的节奏来。" : "这句我来，你先歇口气。";
                     }
+                    if (_partner == "life_singer" && Notes.Any(n => n.State == NoteState.Holding)) return "尾音我来接，松一点也没事。";
+                    if (_partner == "life_ming" && _guide) return "我敲一下，你看亮起来的那条线。";
                     if (_cover && !_covered) return "漏了拍子我帮你接，能保一次连击。";
                     if (_guide) return "看我打拍子，亮起来的那条是下一个音。";
                     if (_echo) return "我唱一遍，你再跟一遍。";
@@ -637,16 +751,18 @@ namespace PCShopSell.Game.UI
                 : Position < _feedbackUntil ? _feedback
                 : PartnerTurn ? "接唱中" : "";
 
-            private static bool CanCover(string id) => id is "life_singer" or "resident_zhaoyu" or "resident_zengyu";
-            private static bool LeadsEcho(string id) => id is "life_coach" or "lin" or "resident_luoya" or "racer_0" or "life_golfer";
-            public static string Preview(string id) => CanCover(id) ? "轮流接唱。漏了一拍，搭档能帮你保住一次连击。"
-                : LeadsEcho(id) ? "搭档先唱，跟着亮起来的节拍唱下一句。" : "轮流接唱。搭档帮你打拍子，亮线会提前告诉你该按哪个键。";
+            private static bool CanCover(string id) => id is "life_singer" or "resident_zhaoyu";
+            private static bool LeadsEcho(string id) => id is "life_coach" or "lin" or "resident_zengyu" or "racer_0" or "life_golfer";
+            private static int Support(string id, int visits) => ((CanCover(id) ? 0 : LeadsEcho(id) ? 1 : 2) + visits) % 3;
+            public static string Preview(string id, int visits) => Support(id, visits) == 0 ? "轮流接唱。漏了一拍，搭档能帮你保住一次连击。"
+                : Support(id, visits) == 1 ? "搭档先唱，跟着亮起来的节拍唱下一句。" : "轮流接唱。搭档帮你打拍子，亮线会提前告诉你该按哪个键。";
 
-            public KaraokeChorus(bool duet, int song, int difficulty, bool singing, string partner)
+            public KaraokeChorus(bool duet, int song, int difficulty, bool singing, string partner, int visits)
             {
+                _partner = duet ? partner : null;
                 _duet = duet;
-                _cover = duet && CanCover(partner);
-                _echo = duet && LeadsEcho(partner);
+                _cover = duet && Support(partner, visits) == 0;
+                _echo = duet && Support(partner, visits) == 1;
                 _guide = duet && !_cover && !_echo;
                 _songIndex = song;
                 _phraseCount = Math.Min(ShortPhraseCount, Lines.Length);
@@ -744,7 +860,8 @@ namespace PCShopSell.Game.UI
                     if (note.State == NoteState.Holding)
                     {
                         bool held = LaneHeld(note.Lane);
-                        if (Position >= note.End || !held && Position >= note.End - .13f) Hit(note, "长音完成");
+                        float release = _partner == "life_singer" ? .23f : .13f;
+                        if (Position >= note.End || !held && Position >= note.End - release) Hit(note, "长音完成");
                         else if (!held) Miss(note, "松得早了");
                         continue;
                     }
@@ -764,6 +881,8 @@ namespace PCShopSell.Game.UI
 
             private void Hit(Note note, string label)
             {
+                _lastHit = Position;
+                _lastLane = note.Lane;
                 note.State = NoteState.Hit;
                 _hits++;
                 Score += note.Points;

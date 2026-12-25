@@ -114,11 +114,7 @@ namespace PCShopSell.Game.UI
 
             foreach (var app in PhoneApps.All)
             {
-                if (!S.HasApp(app.Id))
-                {
-                    Ui.Rect(wall.transform, "EmptyAppSlot");
-                    continue;
-                }
+                if (!S.HasApp(app.Id)) continue;
                 var button = Ui.Button(wall.transform, GameText.Translate(app.Name), () => LaunchApp(w, app.Id), 18, Color.clear);
                 button.name = "PhoneApp_" + app.Id;
                 Ui.ButtonArtwork(button, Ui.PhoneIcon(app.Id), stacked: true, size: 64);

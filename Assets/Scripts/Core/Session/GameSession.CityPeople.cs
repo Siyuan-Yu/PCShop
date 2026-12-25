@@ -613,7 +613,7 @@ namespace PCShopSell.Core.Session
                     {
                         target = outing;
                         desiredTask = p.LocationPlaceId == outing && City.GetPlace(outing).Kind == PlaceKind.Shop
-                            && City.GetPlace(outing).Business != "venue_bar"
+                            && City.GetPlace(outing).Business != "venue_bar" && HabitPlace(p.PersonId) != outing
                             ? CityPersonTask.Shopping : CityPersonTask.Leisure;
                     }
                 }
@@ -636,7 +636,15 @@ namespace PCShopSell.Core.Session
                     if(route!=null) {p.Route=route;p.LocationPlaceId=null;p.Task=CityPersonTask.Travelling;p.TaskLabel=route.Transport==VehicleKind.Taxi?"搭乘出租车出行（个人支付）":"步行前往";}
                     else {p.TaskLabel="路线暂不可达";}
                 }
-                else {p.Task=desiredTask;if(desiredTask!=CityPersonTask.Waiting)p.TaskLabel=desiredTask==CityPersonTask.Working?"当班工作":desiredTask==CityPersonTask.Home?"在家休息":desiredTask==CityPersonTask.Shopping?"日常买东西":"日常逛街与散步";}
+                else
+                {
+                    p.Task = desiredTask;
+                    if (desiredTask != CityPersonTask.Waiting)
+                        p.TaskLabel = desiredTask == CityPersonTask.Working ? "当班工作"
+                            : desiredTask == CityPersonTask.Home ? "在家休息"
+                            : desiredTask == CityPersonTask.Shopping ? "日常买东西"
+                            : target != null && target == HabitPlace(p.PersonId) ? RegularStop(p.PersonId).Topic : "日常逛街与散步";
+                }
             }
             PositionStreetServicePeople();
         }
@@ -723,6 +731,9 @@ namespace PCShopSell.Core.Session
             }
             if (now < person.LeisureNextMove) return null;
             long windowEnd = now - minute + outingEnd;
+            if (!working && HabitPlace(person.PersonId) is string habit && City.HasPlace(habit)
+                && habit != person.LocationPlaceId && habit != person.WorkPlaceId
+                && TryPlanVisit(City.GetPlace(habit))) return habit;
             if (!working && person.LeisureStop % 3 == seed % 3 && IsFootballRegular(CityPerson(person.PersonId)))
             {
                 var preferredPitch = FootballClubs.OfPlayer(person.PersonId)?.HomeVenue;
@@ -854,8 +865,11 @@ namespace PCShopSell.Core.Session
         public string CityTalk(string id, string topic, bool remote = false, Func<string, FormattableString, string> render = null)
             => CityTalk(id, topic, remote, awardFamiliarity: true, render: render);
 
+        public string OutingWorkTalk(string id, Func<string, FormattableString, string> render) =>
+            CityTalk(id, "work", remote: false, awardFamiliarity: true, render: render, inActivity: true);
+
         private string CityTalk(string id, string topic, bool remote, bool awardFamiliarity,
-            Func<string, FormattableString, string> render = null, string lifeLine = null)
+            Func<string, FormattableString, string> render = null, string lifeLine = null, bool inActivity = false)
         {
             var p=CityPersonState(id);var d=CityPerson(id);
             if(p==null||d==null)return null;
@@ -878,7 +892,7 @@ namespace PCShopSell.Core.Session
             string text=d.Topics!=null&&d.Topics.Length>index?d.Topics[index]:d.Goal;
             if (topic == "life" && lifeLine != null) text = lifeLine;
             FormattableString copy = null, displayCopy = null;
-            if (topic == "work")
+            if (topic == "work" && !inActivity)
             {
                 var workplace = City.HasPlace(p.WorkPlaceId) ? City.GetPlace(p.WorkPlaceId) : null;
                 if (workplace == null) copy = $"我现在没有固定岗位。\n{text}";

@@ -896,8 +896,9 @@ namespace PCShopSell.Game.UI
                 long basis = shortMode ? stock?.ShortBasisCents ?? 0 : S.CityInvestmentCost(id).Cents;
                 double? cost = units > 0 ? basis / (double)units : (double?)null;
                 var executions = S.StockExecutions(id, StockRangeStart(7), shortMode);
-                string milestone = shortMode || retired ? null : S.NextHoldingStep(id);
-                int reserve = shortMode && units > 0 ? 45 : milestone != null ? 34 : 0;
+                long targetShares = 0;
+                string milestone = shortMode || retired ? null : S.NextHoldingStep(id, out targetShares);
+                int reserve = shortMode && units > 0 ? 45 : milestone != null ? (targetShares > 0 ? 59 : 34) : 0;
                 var chart = StockPanel(card, "StockChartCard", StockPane, StockRule);
                 Place(chart, 14, 170, 617, 381 - reserve);
                 Surface(chart, Plate.Plot);
@@ -930,8 +931,18 @@ namespace PCShopSell.Game.UI
                 if (company != null) StockMetric(figures, "昨日营收", revenue);
                 if (milestone != null)
                 {
-                    long gap = GameSession.IntroductionShares - units;
-                    bool fill = gap > 0 && stock != null && string.IsNullOrEmpty(stock.ShareholderContact)
+                    if (targetShares > 0)
+                    {
+                        var track = Ui.Meter(card,"HoldingProgress",Ui.ChromeGold,out var progress);
+                        Place(track,20,582,482,12);
+                        progress.rectTransform.Anchor(0,0,Mathf.Clamp01(units/(float)targetShares),1);
+                        FitText(StockLabel(card,$"{units:N0} / {targetShares:N0} 股",16,Ui.ChromeInk,505,571,123,30,
+                            TextAnchor.MiddleRight),13,16);
+                    }
+                    bool introduced = !string.IsNullOrEmpty(stock?.ShareholderContact);
+                    long gap = (introduced ? GameSession.ReferralShares : GameSession.IntroductionShares) - units;
+                    bool fill = gap > 0 && stock != null && !stock.ShareholderReferralMade
+                        && (!introduced || S.IncomingInvitations != InvitationMode.DoNotDisturb)
                         && !_stockSpotDraft.ContainsKey(id) && S.StockMaximumBuyQuantity(id) >= gap;
                     FitText(StockLabel(card, GameText.Translate(milestone), 17, Ui.ChromeGold, 20, 599, fill ? 464 : 608, 36), 14, 17);
                     if (fill) StockButton(card, $"试填 {gap} 股", () =>
@@ -975,9 +986,25 @@ namespace PCShopSell.Game.UI
             WbStat(overview, "总股本", $"{g.TotalShares:N0} 股");
             var largest = g.Holders.Where(holder => holder.OwnerId != GameSession.PublicShareholderId)
                 .OrderByDescending(holder => holder.Shares).FirstOrDefault();
+            var cap = Ui.Size(Ui.Rect(overview,"StockOwnershipBar"),-1,16);
+            float cursor = 0;
+            void Stake(string label, double ratio, Color tint, string name = "")
+            {
+                float end = Mathf.Clamp01(cursor + (float)ratio);
+                var slice = Ui.Panel(cap,"Holding",tint);
+                slice.raycastTarget = false;
+                slice.rectTransform.Anchor(cursor,0,end,1);
+                cursor = end;
+                var value = WbStat(overview, label, name + StockRatioText(ratio));
+                var key = Ui.Size(Ui.Rect(value.transform.parent,"StakeKey"),16,16);
+                key.SetAsFirstSibling();
+                Ui.Panel(key,"Color",tint).rectTransform.Anchor(0,.5f,1,.5f,0,-8,0,-8);
+            }
             if (largest != null && largest.Shares > 0)
-                WbStat(overview, "最大具名股东", $"{S.ShareholderName(largest.OwnerId)} · {StockRatioText(S.ShareholderRatio(g, largest.OwnerId))}");
-            WbStat(overview, "公众股东", StockRatioText(S.ShareholderRatio(g, GameSession.PublicShareholderId)));
+                Stake("最大具名股东", S.ShareholderRatio(g,largest.OwnerId), Ui.ChromeGold, S.ShareholderName(largest.OwnerId) + " · ");
+            Stake("公众股东", S.ShareholderRatio(g,GameSession.PublicShareholderId), Ui.ChromeGood);
+            long others = g.Holders.Where(h => h != largest && h.OwnerId != GameSession.PublicShareholderId).Sum(h => h.Shares);
+            if (others > 0 && g.TotalShares > 0) Stake("其他股东", others / (double)g.TotalShares, Ui.ChromeEdge);
             if (blocker != null) StockText(parent, blocker, 15, Ui.Dim);
         }
 

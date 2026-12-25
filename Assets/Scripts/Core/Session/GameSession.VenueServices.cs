@@ -243,7 +243,8 @@ namespace PCShopSell.Core.Session
             if (choice < 0 || choice >= def.ServiceCount) return "请选择菜单或服务项目";
             if (LeisureServiceBlocker(def.VenueId) is string leisureBlocker) return leisureBlocker;
             if (IsGameOver || _sleeping || IsWorking || CityActivityExclusive && afterBarDrink == null) return "请先结束正在进行的事情";
-            if (NpcVenueStaffingBlocker(CurrentPlace) is string staffing) return staffing;
+            var host = matchingPass && def.LogicalId == "golf" ? booking : null;
+            if (NpcVenueStaffingBlocker(CurrentPlace, host) is string staffing) return staffing;
             bool matchingRing = RideFor(def.Id) == AmusementRide.RingToss && RideAt(booking) == AmusementRide.RingToss;
             int duration = matchingPass || matchingRing ? booking.Duration : def.Minutes;
             long start = afterBarDrink == null ? Clock.Now.TotalMinutes

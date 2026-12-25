@@ -55,15 +55,23 @@ namespace PCShopSell.Game.UI
             foreach (var (label, accounts) in periods)
             {
                 var card = CompanyCard(body, label);
-                Line(card, GameText.Format("流入 {0}　支出 {1}　净额 {2}", accounts.Revenue, accounts.Costs, accounts.Revenue - accounts.Costs), 19);
+                var flow = Ui.Row(card,77,8);
+                Reading(flow,UiIcon.Cash,"流入",accounts.Revenue.ToString(),Ui.Good);
+                Reading(flow,UiIcon.Procurement,"支出",accounts.Costs.ToString(),Ui.Warn);
+                var net = accounts.Revenue - accounts.Costs;
+                Reading(flow,UiIcon.Ledger,"净额",net.ToString(),net.IsNegative?Ui.Warn:Ui.Good);
             }
             var projects = CompanyCard(body, "部门项目");
             foreach (var state in company.Departments)
             foreach (var project in S.CompanyDepartmentProjects(state.Department))
             {
                 if (state.Project == (int)project.Id || state.Delivered(project.Id))
-                    Line(projects, GameText.Translate(project.Name) + (state.Project == (int)project.Id
-                        ? $"　{state.WorkMinutes * 100 / project.Minutes}%" : "　" + GameText.Translate("已交付")), 17);
+                {
+                    bool live = state.Project == (int)project.Id;
+                    double fraction = live ? state.WorkMinutes/(double)Math.Max(1,project.Minutes) : 1;
+                    ReadBar(projects,project.Name,live ? fraction.ToString("P0") : GameText.Translate("已交付"),
+                        fraction, live ? Ui.Accent : Ui.Good,248,108);
+                }
             }
         }
 

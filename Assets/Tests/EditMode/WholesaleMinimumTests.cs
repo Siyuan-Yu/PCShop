@@ -132,6 +132,9 @@ namespace PCShopSell.Tests
             {
                 var source=Source(s,Gifts.Beer);GameSessionTests.Teleport(s,source.Id);
                 Assert.True(s.CartAddRetailWholesale(source,Gifts.Beer,10));
+                // 这批饮品如今能全部背走。明确分成两路，验证跨背包与配送的起订量。
+                s.CartFillBag();
+                Assert.True(s.CartToTruck(s.Cart.Single().Key, 4));
                 Assert.Greater(s.CartBagKg,0);Assert.Greater(s.CartTruckKg,0);
                 Assert.IsNull(s.CheckoutBlocker(true));Assert.True(s.Checkout(true));
                 s.AdvanceClock(180);
@@ -141,7 +144,7 @@ namespace PCShopSell.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void RestaurantWholesaleDeliversToWarehouseWhenFridgeIsMissingOrFull(bool hasFridge)
+        public void RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(bool hasFridge)
         {
             using var template = HomeTests.Make();
             var city = template.City;
@@ -153,6 +156,9 @@ namespace PCShopSell.Tests
             foreach (string id in GameSession.OpeningFurniture("restaurant"))
                 s.CurrentShop.Layout.Add(new PlacedFurniture { Id = id });
             typeof(GameSession).GetMethod("UpdateShopFit", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
+            Assert.AreEqual("shelf", s.CurrentQuest().Id);
+            int shelf = s.CurrentShop.Layout.FindIndex(p => p.Id == FurnitureCatalog.Shelf);
+            Assert.True(s.SetShelfKind(shelf, "drink"));
             GameSessionTests.Teleport(s, "farm");
             var farm = s.CurrentPlace;
             Assert.AreSame(s.MainShop, s.CourierShop(true));
@@ -161,8 +167,12 @@ namespace PCShopSell.Tests
             Assert.False(s.CartAddRetailWholesale(farm, Gifts.Fruit, 10));
             Assert.False(s.EmployeePurchaseCatalog().Any(offer => offer.Source == farm && offer.Id == Gifts.Fruit));
             var fridge = s.MainShop.Fridge;
-            var fridgeCapacity = GameSession.FridgeCapacityOf(s.MainShop.Layout);
-            if (hasFridge) fridge.Food.RiceKg += fridgeCapacity - fridge.WeightKg;
+            // 冰箱现在不限容量，直接填到容量上限会生成无穷大，随后重量差为 NaN。
+            if (hasFridge)
+            {
+                Assert.True(double.IsPositiveInfinity(GameSession.FridgeCapacityOf(s.MainShop.Layout)));
+                fridge.Food.RiceKg += 121.5;
+            }
             else s.MainShop.Layout.RemoveAll(p => FurnitureCatalog.Get(p.Id)?.Role == FurnitureRole.Fridge);
             Assert.True(s.CartAddRetailWholesale(farm, "produce:rice", 5));
             Assert.True(s.CartAddRetailWholesale(farm, "produce:egg", 10));
@@ -172,15 +182,17 @@ namespace PCShopSell.Tests
             var locker = s.MainShop.Locker.Food;
             var riceBefore = locker.RiceKg;
             var eggsBefore = locker.IngredientCount("egg");
-            var fridgeWeight = fridge.WeightKg;
+            var chilledRice = fridge.Food.RiceKg;
+            var chilledEggs = fridge.Food.IngredientCount("egg");
             Assert.IsNull(s.CheckoutBlocker(true));
             Assert.True(s.Checkout(true));
             Assert.AreEqual(payment, cash - s.Ledger.Balance);
             Assert.AreNotEqual("stock", s.CurrentQuest().Id);
             s.AdvanceClock(s.CourierQuote(s.MainShop).minutes + 5);
-            Assert.AreEqual(riceBefore + 2.5, locker.RiceKg, 1e-9);
-            Assert.AreEqual(eggsBefore + 10, locker.IngredientCount("egg"));
-            Assert.AreEqual(fridgeWeight, fridge.WeightKg, 1e-9);
+            Assert.AreEqual(riceBefore + (hasFridge ? 0 : 2.5), locker.RiceKg, 1e-9);
+            Assert.AreEqual(eggsBefore + (hasFridge ? 0 : 10), locker.IngredientCount("egg"));
+            Assert.AreEqual(chilledRice + (hasFridge ? 2.5 : 0), fridge.Food.RiceKg, 1e-9);
+            Assert.AreEqual(chilledEggs + (hasFridge ? 10 : 0), fridge.Food.IngredientCount("egg"));
         }
 
         [Test]

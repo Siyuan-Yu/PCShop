@@ -62,6 +62,7 @@ namespace PCShopSell.Core.Shop
         MealWaitTimeout,
         MenuUnavailable,
         OverBudget,
+        NoTable,
     }
 
     /// <summary>一天营业结束时的小结（给“昨日营业”提示用）。</summary>
@@ -77,8 +78,10 @@ namespace PCShopSell.Core.Shop
         public int LostNoStock;
         public int LostNoCash;
         public int LostClosed;
+        public int LostNoTable;
+        public int Reservations;
 
-        public int Lost => LostTooExpensive + LostImpatient + LostNoStock + LostNoCash + LostClosed;
+        public int Lost => LostNoTable + LostTooExpensive + LostImpatient + LostNoStock + LostNoCash + LostClosed;
     }
 
     public sealed class ShopCustomer
@@ -634,6 +637,7 @@ namespace PCShopSell.Core.Shop
         public event Action<ShopCustomer> CustomerLeft;
 
         /// <summary>每天零点前触发一次：昨天的营业小结（当天有顾客才触发）。</summary>
+        internal Action<DayReport> IncludeDiningDay;
         public event Action<DayReport> DayClosed;
         private DayReport _day = new DayReport();
         public event Action<BuildOrder> OrderPlaced;
@@ -927,11 +931,12 @@ namespace PCShopSell.Core.Shop
                         && FinanceReport.IsShopSale(entry, ShopId, accountId))
                         boardingRevenue += entry.Amount;
             }
-            if (TodayCustomers > 0 || TodaySales.IsPositive || boardingRevenue.IsPositive)
+            _day.Date = previous;
+            _day.Customers = TodayCustomers;
+            _day.Revenue = TodaySales + boardingRevenue;
+            if (RetailKind == "restaurant") IncludeDiningDay?.Invoke(_day);
+            if (_day.Customers > 0 || _day.Revenue.IsPositive || _day.Lost > 0)
             {
-                _day.Date = previous;
-                _day.Customers = TodayCustomers;
-                _day.Revenue = TodaySales + boardingRevenue;
                 DayClosed?.Invoke(_day);
             }
             CloseWeeklyDay(previous);

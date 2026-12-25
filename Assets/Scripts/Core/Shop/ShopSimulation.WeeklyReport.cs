@@ -20,6 +20,7 @@ namespace PCShopSell.Core.Shop
     public sealed class WeeklyShopDay
     {
         public int day, visits, sales, orders, stockouts, expensive, impatient, closed, closedInHours, noCash, other;
+        public int noTable, reservations;
         public long revenue;
         public bool opened;
         public WeeklyProductDay[] products;
@@ -190,16 +191,21 @@ namespace PCShopSell.Core.Shop
         private void CloseWeeklyDay(GameDate previous)
         {
             _weeklyRestaurant.TryGetValue(previous.TotalDays, out var dining);
+            // 餐馆的日结已经合并堂食和预订，不能再叠加一遍临时流水。
+            bool combined = RetailKind == "restaurant" && IncludeDiningDay != null;
             if (_weeklyReliable && WeeklyTrackingEnabled?.Invoke() != false)
             {
                 _weeklyDays.Add(new WeeklyShopDay
                 {
                     day = previous.TotalDays, orders = _day.Orders, revenue = _day.Revenue.Cents,
                     opened = _weeklyOpened || TodaySales.IsPositive || _day.Paid > 0 || dining?.opened == true,
-                    visits = TodayCustomers + (dining?.visits ?? 0), sales = _day.Paid + (dining?.sales ?? 0), stockouts = _day.LostNoStock,
-                    expensive = _day.LostTooExpensive + (dining?.expensive ?? 0), impatient = _day.LostImpatient + (dining?.impatient ?? 0),
-                    closed = _day.LostClosed + (dining?.closed ?? 0), closedInHours = _weeklyClosedInHours, noCash = _day.LostNoCash,
-                    other = Math.Max(0, TodayLost - _day.Lost) + (dining?.other ?? 0), products = WeeklyInventory()
+                    visits = combined ? _day.Customers : TodayCustomers + (dining?.visits ?? 0),
+                    sales = _day.Paid + (combined ? 0 : dining?.sales ?? 0), stockouts = _day.LostNoStock,
+                    expensive = _day.LostTooExpensive + (combined ? 0 : dining?.expensive ?? 0),
+                    impatient = _day.LostImpatient + (combined ? 0 : dining?.impatient ?? 0),
+                    closed = _day.LostClosed + (combined ? 0 : dining?.closed ?? 0), closedInHours = _weeklyClosedInHours, noCash = _day.LostNoCash,
+                    noTable = combined ? _day.LostNoTable : 0, reservations = _day.Reservations,
+                    other = combined ? 0 : Math.Max(0, TodayLost - _day.Lost) + (dining?.other ?? 0), products = WeeklyInventory()
                 });
             }
             _weeklyDays.RemoveAll(row => row.day <= previous.TotalDays - WeeklyHistoryDays);

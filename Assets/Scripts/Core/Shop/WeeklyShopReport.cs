@@ -6,7 +6,7 @@ using PCShopSell.Core.Time;
 
 namespace PCShopSell.Core.Shop
 {
-    public enum WeeklyDayStatus { Missing, Closed, Normal, TightStock, Expensive, Queue, Stockout }
+    public enum WeeklyDayStatus { Missing, Closed, Normal, TightStock, Expensive, Queue, Stockout, FullTables }
     public enum WeeklyIssueKind { Procurement, StockAlert, Expensive, Queue, Closed }
 
     public sealed class WeeklyIssue
@@ -26,7 +26,7 @@ namespace PCShopSell.Core.Shop
         public int DisplayMisses => Math.Min(Activity?.stockouts ?? 0, Activity?.products?.Sum(row => row.displayMisses) ?? 0);
         public int Received => Activity?.products?.Sum(row => row.received) ?? 0;
         public int Lost => Activity == null ? 0 : Activity.stockouts + Activity.expensive + Activity.impatient
-            + Activity.closed + Activity.noCash + Activity.other;
+            + Activity.closed + Activity.noCash + Activity.other + Activity.noTable;
     }
 
     public sealed class WeeklyShopPeriod
@@ -80,6 +80,8 @@ namespace PCShopSell.Core.Shop
                     && salesByProduct[p.productId] >= 2).OrderBy(p => p.remaining).ThenByDescending(p => salesByProduct[p.productId])
                     .ThenBy(p => p.productId, StringComparer.Ordinal).FirstOrDefault();
                 if (activity == null) day.Status = WeeklyDayStatus.Missing;
+                else if (activity.noTable >= 3 && activity.noTable * 2 >= activity.visits && activity.noTable > activity.stockouts)
+                    day.Status = WeeklyDayStatus.FullTables;
                 else if (activity.stockouts >= 3) day.Status = WeeklyDayStatus.Stockout;
                 else if (!IsOpen(activity) && !day.Sales.IsPositive) day.Status = WeeklyDayStatus.Closed;
                 else if (day.LimitedStock != null) day.Status = WeeklyDayStatus.TightStock;

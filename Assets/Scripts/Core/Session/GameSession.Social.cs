@@ -45,6 +45,12 @@ namespace PCShopSell.Core.Session
                 && !_recordedConversations.Add((memory.PersonId, memory.Minute / GameTimestamp.MinutesPerDay, conversation)))
                 return;
             _socialMemories.Add(memory);
+            if (Changes.ContainsKey(memory.PersonId))
+            {
+                int day = (int)(memory.Minute / GameTimestamp.MinutesPerDay);
+                if (!_metDays.TryGetValue(memory.PersonId, out int first) || day < first)
+                    _metDays[memory.PersonId] = day;
+            }
         }
 
         private static string ConversationMemoryContent(string text)
@@ -395,6 +401,7 @@ namespace PCShopSell.Core.Session
         {
             RestoreTownFriends(d);
             SaveSocial s = d.social ?? new SaveSocial();
+            _metDays.Clear();
             _socialMemories.Clear();
             _recordedConversations.Clear();
             foreach (var memory in s.memories ?? Array.Empty<SocialMemory>())

@@ -153,7 +153,8 @@ namespace PCShopSell.Game.UI
                     Ui.Size(Ui.Button(row, GameText.Format("急单 · {0} 天 +8%", fast), () => ConfirmAction("确认加急交付", extra, "接急单",
                         () => { S.AcceptCityReferral(offer.Id, true); refresh(); }), 16, Ui.ButtonBg, blocker == null), 0, 42, 1);
                 }
-                else Ui.Size(Ui.Button(body, GameText.Translate("确认接单…"), () => ConfirmAction(offer.CommunityOrder ? "确认社区团购" : "确认转介绍订单", terms, "确认接单",
+                else Ui.Size(Ui.Button(body, GameText.Translate("确认接单…"), () => ConfirmAction(offer.CommunityOrder ? "确认社区团购" :
+                    offer.Id?.StartsWith("friend:shop:") == true ? "确认订餐" : "确认转介绍订单", terms, "确认接单",
                     () => { S.AcceptCityReferral(offer.Id); refresh(); }), 17, Ui.ButtonHot, blocker == null), -1, 42);
                 Ui.Size(Ui.Button(body, GameText.Translate("婉拒这笔报价"), () => { S.DeclineIndustryReferral(offer.Id); refresh(); },
                     16, Ui.ButtonBg), -1, 36);

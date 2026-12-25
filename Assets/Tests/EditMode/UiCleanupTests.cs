@@ -549,11 +549,17 @@ namespace PCShopSell.Tests
             rig.Ui.OnEnteredPlace(venue, appointment.Id);
             Assert.False(rig.Ui.AnyModalOpen);
 
-            CityTestPeople.ApproachAppointment(session, appointment);
-            CityTestPeople.WaitForVenueStaff(session, appointment);
+            // 已经在店里时，双方到齐就可能提前入座。手动试吃开始后，游戏时间必须暂停。
+            for (int i = 0; i < 2 * GameSession.CityArrivalWindowMinutes + 2 && !session.ManualActivityClockPaused; i++)
+            {
+                if (session.Clock.Now.TotalMinutes >= appointment.ScheduledStart && session.VenueAppointmentStartBlocker(appointment) == null) break;
+                session.AdvanceClock(1);
+            }
             session.CityActivitySettled += rig.Ui.OpenCityActivitySettlement;
             rig.Ui.OnEnteredPlace(venue, appointment.Id);
-            rig.ClickCaption("入座试吃");
+            if (appointment.State != CityActivityPhase.Running) rig.ClickCaption("入座试吃");
+            Assert.AreSame(appointment, session.RunningCityActivity);
+            Assert.True(session.ManualActivityClockPaused);
             for (int dish = 0; dish < GameSession.CookTastingDishes.Count; dish++)
             {
                 rig.Button("CookTastingTaste").onClick.Invoke();
@@ -2136,13 +2142,14 @@ namespace PCShopSell.Tests
             Assert.That(r.Components<RectTransform>().Any(row => row.name == "FridgeItem_rice"), Is.False);
 
             r.Ui.OpenFridgeWindow();
-            var fridge = r.Components<RectTransform>().Single(panel => panel.name.StartsWith("Window_管理食材 ·"));
-            var rows = fridge.GetComponentsInChildren<RectTransform>();
-            Assert.That(rows.Any(row => row.name == "FoodStorage_Fridge_ing:tofu"), Is.True);
-            Assert.That(rows.Any(row => row.name == "FoodStorage_Backpack_rice"), Is.True);
-            var rice = rows.Single(row => row.name == "FoodStorage_Warehouse_rice");
-            rice.GetComponentsInChildren<Button>().Single(button =>
-                button.GetComponentInChildren<Text>()?.text == "全部存入冰箱").onClick.Invoke();
+            Button Item(string column, string key) => r.Components<RectTransform>()
+                .Single(panel => panel.name == "FoodStorageColumn_" + column)
+                .GetComponentsInChildren<Button>().Single(b => b.name == "FoodStorageItem_" + key);
+            Assert.NotNull(Item("冰箱", "ing:tofu"));
+            Assert.NotNull(Item("背包", "rice"));
+            Item("本店后仓", "rice").onClick.Invoke();
+            r.ClickCaption("全部存入冰箱");
+            Assert.AreEqual(1, r.S.Backpack.Food.RiceKg);
             Assert.That(shop.Fridge.Food.RiceKg, Is.EqualTo(121.5));
             Assert.That(shop.Locker.Food.RiceKg, Is.Zero);
         }
@@ -2507,6 +2514,8 @@ namespace PCShopSell.Tests
             var buyer = new Employee { Name = "进货员", DailyWageYuan = 150 };
             r.S.MainShop.Buyer = buyer;
             r.Ui.OpenEmployeePurchase(buyer.Id);
+            if (r.Components<Button>().Any(b => b.name == "BuyerUseShelf") && !r.Components<InputField>().Any(f => f.name.StartsWith("QuantityValue_")))
+                r.Button("BuyerUseShelf").onClick.Invoke();
             var field = r.Components<InputField>().First(f => f.name.StartsWith("QuantityValue_"));
             string key = field.name.Substring("QuantityValue_".Length);
             var offer = r.S.EmployeePurchaseCatalog().Single(item => item.Key == key);

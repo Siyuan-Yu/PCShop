@@ -30,6 +30,21 @@ namespace PCShopSell.Core.Session
         public int AudibleContacts { get; private set; }
         public bool CanShoot => !Rolling && !OpponentTurn && !Finished;
 
+        internal void SetOpening(int completed, int seed)
+        {
+            if (completed % 4 == 0) return;
+            // The five object balls stay well clear of pockets and the starting cue.
+            (double x, double y)[] rack = (completed % 4) switch
+            {
+                1 => new[] { (.81,.52), (1.16,.29), (1.16,.75), (1.61,.36), (1.61,.66) },
+                2 => new[] { (1.31,.47), (.77,.19), (1.19,.16), (.92,.78), (1.65,.73) },
+                _ => new[] { (1.28,.5), (1.40,.42), (1.40,.58), (1.52,.34), (1.52,.66) }
+            };
+            for (int i = 0; i < rack.Length; ++i)
+                Balls[i + 1] = new BilliardsBall(rack[i].x, seed % 2 == 0 ? rack[i].y : 1 - rack[i].y);
+            AimX = Balls[1].X; AimY = Balls[1].Y;
+        }
+
         internal void Aim(double x, double y)
         {
             if (CanShoot)

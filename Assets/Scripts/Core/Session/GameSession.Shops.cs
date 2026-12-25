@@ -168,6 +168,35 @@ namespace PCShopSell.Core.Session
             {
                 if (shop.Rented) Say(PresentText(NoticeRenderer, (FormattableString)$"库存提醒：{ShopTitle(shop, NoticeRenderer)}的{WeeklyProductName(id)}剩 {amount} 件，低于提醒线 {threshold} 件。"));
             };
+            // 午夜时钟已到次日，按结算日期查账，避免漏掉堂食、预订或重复累计饮料。
+            sim.IncludeDiningDay = report =>
+            {
+                if (!shop.Rented) return;
+                report.Reservations = report.Paid; // 转介绍走零售结算，订单不占用堂食座位。
+                report.Customers = 0;
+                report.Revenue = Money.Zero;
+                foreach (var line in Ledger.Entries)
+                {
+                    if (line.Date != report.Date || !FinanceReport.IsShopSale(line, shop.Place.Id, shop.SalesAccountId)) continue;
+                    report.Revenue += line.Amount;
+                    if (line.Category != "餐饮") continue;
+                    report.Paid++;
+                    if (line.Memo?.EndsWith("预订", StringComparison.Ordinal) == true) report.Reservations++;
+                }
+                if (!_specialBusinesses.TryGetValue(shop.Place.Id, out var state)) return;
+                if (state.RestaurantArrivalDay == report.Date.TotalDays) report.Customers = state.RestaurantArrivalsToday;
+                if (state.RestaurantVisitDay != report.Date.TotalDays) return;
+                foreach (var visit in state.RestaurantCompletedVisits.Where(v => v.CountedAsLost))
+                    switch (visit.Reason)
+                    {
+                        case LeaveReason.NoTable: report.LostNoTable++; break;
+                        case LeaveReason.ShopClosed: report.LostClosed++; break;
+                        case LeaveReason.TooExpensive: report.LostTooExpensive++; break;
+                        case LeaveReason.Impatient:
+                        case LeaveReason.MealWaitTimeout: report.LostImpatient++; break;
+                        default: report.LostNoStock++; break;
+                    }
+            };
             sim.DayClosed += r =>
             {
                 if (!shop.Rented) return;
@@ -214,6 +243,15 @@ namespace PCShopSell.Core.Session
                 CompleteUsedSale(shop, c);
                 RecordEventPaidReceipt(shop, c);
                 RecordFinanceSale(shop, c);
+                if (MyShopCount > 1)
+                {
+                    ReferTradeIn(shop, c.Item);
+                    if (string.IsNullOrEmpty(c.ReferredBy) && string.IsNullOrEmpty(c.ReferrerName))
+                    {
+                        RecommendOtherShop(shop, Clock.Now);
+                        SuggestNextStop(shop);
+                    }
+                }
                 NoteSaleHighlight(shop, c.ItemName, c.Spend, c.ReferredBy, c.RepairVisit);
                 ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Paid);
             };

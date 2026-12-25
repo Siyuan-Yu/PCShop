@@ -691,6 +691,7 @@ namespace PCShopSell.Core.Session
                 SayFormatted($"{meal}没有即食食物，{delivery.Name}需 ¥{delivery.Price}，当前现金不足，未下单。");
                 return;
             }
+            if (_sleeping || _skippingToOpeningNight) return;
             if (CurrentPlace == Home && OpeningMealTutorialPending && Pantry.CookedBowls > 0)
                 Say("第一锅饭已经煮好。打开电饭锅，先吃一碗，再把剩饭全部装进背包。");
             else

@@ -225,12 +225,12 @@ namespace PCShopSell.Game.UI
             if (need == 0 && (place == null || S.CurrentPlace == place)) return;
             var actions = Ui.Row(w.Content, 47, 10);
             if (place != null && S.CurrentPlace != place)
-                Ui.Size(Ui.Button(actions, "去电子市场", () =>
+                Ui.Size(Ui.Button(actions, S.IsWholesalerOpen ? "去电子市场" : S.Clock.Today.IsWeekend ? "周一开市" : "电子市场休息中", () =>
                 {
                     w.Close();
                     _shopTabs[place.Id] = PartCatalog.CategoryName(part.Category);
                     S.BeginCityTravel(place.Id);
-                }, 17, Ui.ButtonSecondary), 0, 45, 1).name = "PromoMarket";
+                }, 17, Ui.ButtonSecondary, S.IsWholesalerOpen), 0, 45, 1).name = "PromoMarket";
             if (need <= 0) return;
             if (!S.HasSmartphone)
             {

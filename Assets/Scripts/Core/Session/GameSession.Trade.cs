@@ -107,7 +107,8 @@ namespace PCShopSell.Core.Session
             {
                 if (!Cargo.CanAdd(part, count))
                     return Fail($"拿不动了：{CurrentVehicle.Name}最多 {CarryLimitKg:0.##} 千克，现在已经 {CarriedKg:0.##} 千克（还能装 {Cargo.FreeSpace * Backpack.KgPerSpace:0.##} 千克的货）。可以改成“叫车送到店里”。");
-                if (!Ledger.TryDebit(Clock.Today, "进货", total, $"{stall.Name} {part.Name}×{count}"))
+                if (!Ledger.TryDebit(Clock.Today, "进货", total, $"{stall.Name} {part.Name}×{count}",
+                    CarriedPartBill(part, count, total)))
                     return Fail($"要 {total}，钱不够。");
                 Cargo.TryAdd(part, count);
             }
@@ -130,6 +131,17 @@ namespace PCShopSell.Core.Session
         }
 
         /// <summary>把随身的货卸进店里，放不下的留在身上。</summary>
+        // 自提订单只在结账时记一次。优先采用当前收货店，绝不从公司的账户扣背包货款。
+        private LedgerAttribution CarriedPartBill(PartDef part, int count, Money total)
+        {
+            bool Eligible(OwnedShop store) => store?.Rented == true && store.RetailKind == "computer"
+                && CompanyOfShop(store) == null && PlayerManagesShop(store);
+            var selected = CourierShop(true);
+            var owner = Eligible(selected) ? selected : Eligible(CurrentShop) ? CurrentShop : MyShops.FirstOrDefault(Eligible);
+            return LedgerAttribution.ForShop(owner?.Place.Id, transactionKind: "采购")
+                .Product(part.Id, count, total.Cents / count);
+        }
+
         public void UnloadCargo()
         {
             int moved = MoveCargoToShop(out bool leftover);

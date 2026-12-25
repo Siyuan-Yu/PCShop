@@ -12,8 +12,8 @@ namespace PCShopSell.Game.UI
         private string _letterPerson, _letterProduct;
         private GameSession.FriendLead _displayedLead, _dismissedLead;
 
-        private static string ShelfCount(GameSession.FriendLead lead) => lead.OnShelf > 0
-            ? $"在架 {lead.OnShelf} 件" : lead.Pending ? "补货在途" : "架上缺货";
+        private string ShelfCount(GameSession.FriendLead lead) => S.LeadSupplyHint(lead)
+            ?? (lead.OnShelf > 0 ? $"在架 {lead.OnShelf} 件" : lead.Pending ? "补货在途" : "架上缺货");
 
         private static string LeadGap(GameSession.FriendLead lead) => lead.OverBudget
             ? $"超出 {lead.Price - lead.Budget}" : lead.Returning ? "预算内" : "预算内·会比价";
@@ -25,8 +25,23 @@ namespace PCShopSell.Game.UI
         private static bool LeadNeedsStock(GameSession.FriendLead lead) =>
             lead.OnShelf == 0 && !(lead.Pending && lead.OverBudget);
 
-        private static string LeadAction(GameSession.FriendLead lead) => LeadNeedsStock(lead)
-            ? "查看库存" : lead.OverBudget ? "调整售价" : "查看定价";
+        private bool LeadMarketOpen(GameSession.FriendLead lead) => lead.Product.Part != null
+            && S.IsWholesalerOpen && (new PCShopSell.Core.Time.GameDate((int)(lead.Earliest / 1440)).IsWeekend
+                || S.LeadBuyer(lead) == null);
+
+        private string LeadAction(GameSession.FriendLead lead)
+        {
+            if (!LeadNeedsStock(lead)) return lead.OverBudget ? "调整售价" : "查看定价";
+            if (lead.Product.Part is { } part)
+            {
+                if (S.Cargo.Count(part) > 0) return "配件入库";
+                if (lead.Store.Sim.Stock.Count(part) > 0) return "查看货架";
+                if (lead.Pending) return "查看定价";
+                if (LeadMarketOpen(lead)) return "去进货";
+            }
+            if (S.LeadBuyer(lead) != null) return "采购安排";
+            return "查看库存";
+        }
 
         private static bool SameVisit(GameSession.FriendLead a, GameSession.FriendLead b) =>
             a != null && b != null && a.Person == b.Person && a.Store == b.Store && a.Earliest == b.Earliest
@@ -98,7 +113,19 @@ namespace PCShopSell.Game.UI
             if (S.CurrentPlace != lead.Store.Place) { _ctrl.GoToPlace(lead.Store.Place); return; }
             if (!S.InPlayerShop || S.CurrentShop != lead.Store) return;
             OpenDock();
-            if (LeadNeedsStock(lead)) { SelectTab(ShopTab.Stock); return; }
+            if (LeadNeedsStock(lead) && !lead.Pending)
+            {
+                if (lead.Product.Part is { } needed)
+                {
+                    if (S.Cargo.Count(needed) > 0) { PutPartsAway(); return; }
+                    if (lead.Store.Sim.Stock.Count(needed) > 0) { SelectTab(ShopTab.Stock); return; }
+                    if (LeadMarketOpen(lead) && S.ShopSupplyMarketId("computer") is string market)
+                    { _ctrl.GoToPlace(S.PurchaseDestination(S.City.GetPlace(market))); return; }
+                }
+                if (S.LeadBuyer(lead) is string buyer) { OpenEmployeePurchase(buyer); return; }
+                SelectTab(ShopTab.Stock);
+                return;
+            }
 
             var sim = lead.Store.Sim;
             string id = lead.Product.Id;
@@ -144,7 +171,7 @@ namespace PCShopSell.Game.UI
             return true;
         }
 
-        private static void LeadProductRow(Transform parent, GameSession.FriendLead lead)
+        private void LeadProductRow(Transform parent, GameSession.FriendLead lead)
         {
             var row = Ui.Row(parent, 60, 10);
             ItemPortrait(row, lead.Product.Id, 48);

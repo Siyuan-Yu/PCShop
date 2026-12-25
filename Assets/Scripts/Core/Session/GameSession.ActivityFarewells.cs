@@ -50,6 +50,10 @@ namespace PCShopSell.Core.Session
                     : "那今天先到这儿吧。之后有空我们再约。";
             }
 
+            if (IsGuest(activity, person) && FriendOf(person)?.IntroducedBy == activity.Participants[0].PersonId
+                && FriendOf(person)?.LastCircleDay == Clock.Today.TotalDays + 1 && FriendChapter.For(person) is { } chapter)
+                return chapter.Opener;
+
             if (RideAt(activity) == AmusementRide.RollerCoaster)
                 return CityPersonAttributes(person).Stamina >= 75 ? "刚才那个下坡真过瘾！下次还坐这一车。"
                     : "刚到坡顶我就把眼睛闭上了。咱们先歇会儿，下一个挑个慢一点的吧。";

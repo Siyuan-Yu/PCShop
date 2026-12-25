@@ -126,7 +126,7 @@ namespace PCShopSell.Game.UI
             if (!CanAnimateUi)
             {
                 retiring.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(retiring.gameObject);
+                Kill.It(retiring.gameObject);
                 return;
             }
             var group = retiring.GetComponent<CanvasGroup>();
@@ -145,7 +145,7 @@ namespace PCShopSell.Game.UI
             if (moved == 0) return;
             int now = S.OnDisplayCount;
             _ctrl.Interior?.PlayStockBox(line.Part.Id);
-            ShowTradingSlip("货物签收   /   " + S.CurrentShop.Place.Name, "随身配件", moved + " 件入库",
+            ShowTradingSlip("货物签收   /   " + S.ShopTitle(S.CurrentShop, GameText.Render), "随身配件", moved + " 件入库",
                 $"架上可售   {before}  →  {now} 件\n" + (now - before < moved
                     ? "剩余存入后仓，检查货架品类和容量。" : S.IsRenovating ? $"货已上架，装修歇业，明天 {Ui.Hm(S.PlayerShop.OpenMinute)} 开门。"
                     : S.PlayerShop.InHours(S.Clock.Now) ? "已摆上对应货架，可以接客了。" : "已摆上对应货架，开门后可售。"), 3.5f);
@@ -212,6 +212,8 @@ namespace PCShopSell.Game.UI
                 && worker.Person.PurchasePlan?.Daily == true && (coverage.Uncovered > 0 ||
                     worker.Person.PurchasePlan.Items?.Any(i => i.Kind == PurchaseGoodsKind.Part && i.PartId == part.Id) == true))
                 return ($"{worker.Person.Name}已安排采购", null);
+            if (hasShelf && !S.IsWholesalerOpen)
+                return (S.Clock.Today.IsWeekend ? "周一开市" : "档口已休息", "看进价");
             return hasShelf ? ("已售罄", "去补货") : ("暂无货架", "看进价");
         }
 
@@ -289,8 +291,8 @@ namespace PCShopSell.Game.UI
                 var first = shop.Queue[0];
                 bool here = DockOpen && _tab == ShopTab.Counter;
                 SetQuestCard(first.Neighborhood ? "旧塔街的客人" : "有人等你收款", first.ItemName,
-                    "到柜台按 F 收款，也可以直接点结账。",
-                    progress: "本单 " + first.Spend, actionLabel: here ? "结账" : "看看柜台",
+                    here ? "按 F 或点柜台收款" : "点开柜台查看排队订单",
+                    progress: $"{shop.Queue.Count} 人排队", actionLabel: here ? "结账" : "看看柜台",
                     action: () => { if (here) _ctrl.Checkout(first.Id); else { OpenDock(); SelectTab(ShopTab.Counter); } });
                 return true;
             }
@@ -334,6 +336,12 @@ namespace PCShopSell.Game.UI
                 else
                 {
                     var (label, action, _) = QuestAction(QuestTarget.Market);
+                    if (!S.IsWholesalerOpen)
+                    {
+                        SetQuestCard("今日经营", "货架空了", S.Clock.Today.IsWeekend ? "电子市场周一开市，先看看其他货源。" : "电子市场已休息。",
+                            actionLabel: "查看采购", action: OpenCityProcurement);
+                        return true;
+                    }
                     SetQuestCard("今日经营", "货架空了", "再进一批货，或在员工页安排进货员。",
                         actionLabel: label, action: action);
                 }

@@ -21,7 +21,7 @@ namespace PCShopSell.Core.Session
     public sealed partial class GameSession
     {
         public const int AskAboutOthersMinRelation = 30;
-        private static readonly string[] CasualTopics = { "work", "interest", "life", "friends" };
+        private static readonly string[] CasualTopics = { "work", "interest", "life" };
         public IEnumerable<PersonCircleLink> PersonCircle(string speakerId, Func<string, FormattableString, string> render = null)
         {
             var links = CityLifeCatalog.Relations.Where(r => r.From == speakerId)
@@ -265,17 +265,16 @@ namespace PCShopSell.Core.Session
             _cityTopicDay[chatKey] = today;
             if (TryFinishVenueSponsorGuideChat(id, remote) is string sponsorReply) return sponsorReply;
             if (!remote && id == LuZhi) BeginLuPersonalStory();
+            if (FriendChapterChat(id, out chapter) is string townReply)
+            {
+                followUp = () => null;
+                return townReply;
+            }
             if (TryRelationshipStoryChat(id, remote) is string relationshipReply) return relationshipReply;
             if (TryPartnerDateFollowUp(id) is string partnerReply)
             {
                 RememberSocial(id, partnerReply);
                 return partnerReply;
-            }
-            if (FriendChapterChat(id, out chapter) is string townReply)
-            {
-                // Keep an authored follow-up from being replaced by a generic introduction.
-                followUp = () => null;
-                return townReply;
             }
             if (firstConversation)
             {
@@ -308,7 +307,6 @@ namespace PCShopSell.Core.Session
             int count = CasualTopics.Length;
             int start = (ConversationSeed(id) % count + today % count) % count;
             bool interestKnown = ConversationTraits(id)[0].Known;
-            bool canDiscussFriends = Relation(id) >= AskAboutOthersMinRelation;
             string firstAvailable = null, firstUnheard = null;
             bool chattedToday = false;
             for (int offset = 0; offset < count; offset++)
@@ -316,7 +314,7 @@ namespace PCShopSell.Core.Session
                 string topic = CasualTopics[(start + offset) % count];
                 bool heardToday = _cityTopicDay.TryGetValue(id + ":" + topic, out int day) && day == today;
                 chattedToday |= heardToday;
-                if (topic == "interest" && !interestKnown || topic == "friends" && !canDiscussFriends) continue;
+                if (topic == "interest" && !interestKnown) continue;
                 firstAvailable ??= topic;
                 if (!heardToday) firstUnheard ??= topic;
             }

@@ -1,0 +1,1156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="186" result="Passed" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.2904534">
+  <test-suite type="TestSuite" id="3754" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2388" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.290453" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="6504" name="PCShopSell.Tests.EditMode.dll" fullname="F:/PCShopSell/Library/ScriptAssemblies/PCShopSell.Tests.EditMode.dll" runstate="Runnable" testcasecount="2388" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.272488" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="46604" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+      </properties>
+      <test-suite type="TestSuite" id="6505" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2388" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.263600" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="SetUpFixture" id="5494" name="Tests" fullname="PCShopSell.Tests.QaSaveIsolation" classname="PCShopSell.Tests.QaSaveIsolation" runstate="Runnable" testcasecount="2388" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.254672" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="4572" name="FriendChapterTests" fullname="PCShopSell.Tests.FriendChapterTests" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="186" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:15:56Z" duration="68.216258" total="186" passed="186" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="4709" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:52Z" duration="4.651787" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4659" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="909280970" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.430684" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4660" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="120001467" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.082124" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4661" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="276240687" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.107834" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4662" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1180499547" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.080089" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4663" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="829398693" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.080341" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4664" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="422299669" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:48Z" duration="0.080541" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4665" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="416935231" result="Passed" start-time="2026-12-25 04:14:48Z" end-time="2026-12-25 04:14:49Z" duration="0.082245" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4666" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="749097836" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.105169" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4667" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1012303210" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.082413" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4668" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="187933490" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.085032" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4669" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="904584055" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.082480" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4670" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="640250599" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.082295" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4671" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1760138265" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.103626" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4672" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="544283192" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.082308" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4673" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1016516619" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.080709" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4674" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1329524406" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.081181" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4675" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="509971721" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:49Z" duration="0.080430" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4676" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="668089492" result="Passed" start-time="2026-12-25 04:14:49Z" end-time="2026-12-25 04:14:50Z" duration="0.090625" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4677" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="394599529" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.097482" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4678" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="309232370" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.079964" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4679" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="349840234" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.080528" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4680" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1273502626" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.079686" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4681" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="826064629" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.081158" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4682" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="644367230" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.100981" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4683" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2085829590" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.080075" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4684" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="753755287" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.079894" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4685" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="104389132" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.079828" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4686" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1571460296" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.080946" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4687" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="899657600" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:50Z" duration="0.100216" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4688" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="448880707" result="Passed" start-time="2026-12-25 04:14:50Z" end-time="2026-12-25 04:14:51Z" duration="0.079978" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4689" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1763982415" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.081313" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4690" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1188610424" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.082389" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4691" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="919686318" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.080108" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4692" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="780823519" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.086354" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4693" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1619339362" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.095871" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4694" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="733031988" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.080791" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4695" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1140717363" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.079329" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4696" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1252213648" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.079224" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4697" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1202833308" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.080861" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4698" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="195346730" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:51Z" duration="0.100352" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4699" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2125291636" result="Passed" start-time="2026-12-25 04:14:51Z" end-time="2026-12-25 04:14:52Z" duration="0.080877" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4700" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="440170795" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.080231" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4701" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1795604789" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.079695" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4702" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="830404215" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.080453" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4703" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1683484207" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.101647" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4704" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="131830779" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.079413" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4705" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="959756412" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.079967" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4706" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1766694553" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.085184" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4707" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="442976582" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.082942" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4708" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="252956243" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.092334" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",2) Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="4764" name="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" fullname="PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" methodname="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="73616998" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.061611" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying Passed
+]]></output>
+            </test-case>
+            <test-case id="4625" name="GolfHostCanOnlyServeThePracticeTheyAttended" fullname="PCShopSell.Tests.FriendChapterTests.GolfHostCanOnlyServeThePracticeTheyAttended" methodname="GolfHostCanOnlyServeThePracticeTheyAttended" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2056960774" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.025208" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.GolfHostCanOnlyServeThePracticeTheyAttended
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.GolfHostCanOnlyServeThePracticeTheyAttended Passed
+]]></output>
+            </test-case>
+            <test-case id="4626" name="GolfSuggestionFollowsDistrictAccess" fullname="PCShopSell.Tests.FriendChapterTests.GolfSuggestionFollowsDistrictAccess" methodname="GolfSuggestionFollowsDistrictAccess" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1441890927" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:52Z" duration="0.023406" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.GolfSuggestionFollowsDistrictAccess
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.GolfSuggestionFollowsDistrictAccess Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="4652" name="LaterYearsKeepTheActualOutingAfterSaving" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:15:43Z" duration="50.400706" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4627" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;keeper_phone&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;keeper_phone&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1817268064" result="Passed" start-time="2026-12-25 04:14:52Z" end-time="2026-12-25 04:14:54Z" duration="2.060231" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("keeper_phone")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("keeper_phone") Passed
+]]></output>
+              </test-case>
+              <test-case id="4628" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;keeper_agent&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;keeper_agent&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="624269292" result="Passed" start-time="2026-12-25 04:14:54Z" end-time="2026-12-25 04:14:56Z" duration="1.923995" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("keeper_agent")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("keeper_agent") Passed
+]]></output>
+              </test-case>
+              <test-case id="4629" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;res_student&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;res_student&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2000525540" result="Passed" start-time="2026-12-25 04:14:56Z" end-time="2026-12-25 04:14:58Z" duration="2.019401" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("res_student")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("res_student") Passed
+]]></output>
+              </test-case>
+              <test-case id="4630" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;res_coder&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;res_coder&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="903413252" result="Passed" start-time="2026-12-25 04:14:58Z" end-time="2026-12-25 04:15:01Z" duration="2.129481" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("res_coder")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("res_coder") Passed
+]]></output>
+              </test-case>
+              <test-case id="4631" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;lin&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;lin&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="525936003" result="Passed" start-time="2026-12-25 04:15:01Z" end-time="2026-12-25 04:15:03Z" duration="2.177351" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("lin")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("lin") Passed
+]]></output>
+              </test-case>
+              <test-case id="4632" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;momo&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;momo&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1208682809" result="Passed" start-time="2026-12-25 04:15:03Z" end-time="2026-12-25 04:15:05Z" duration="2.080868" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("momo")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("momo") Passed
+]]></output>
+              </test-case>
+              <test-case id="4633" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;ake&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;ake&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1074196314" result="Passed" start-time="2026-12-25 04:15:05Z" end-time="2026-12-25 04:15:07Z" duration="1.960351" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("ake")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("ake") Passed
+]]></output>
+              </test-case>
+              <test-case id="4634" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;qiao&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;qiao&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1192210692" result="Passed" start-time="2026-12-25 04:15:07Z" end-time="2026-12-25 04:15:09Z" duration="2.093660" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("qiao")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("qiao") Passed
+]]></output>
+              </test-case>
+              <test-case id="4635" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_ming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_ming&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1378573944" result="Passed" start-time="2026-12-25 04:15:09Z" end-time="2026-12-25 04:15:11Z" duration="2.027945" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_ming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_ming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4636" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_ning&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_ning&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1866484502" result="Passed" start-time="2026-12-25 04:15:11Z" end-time="2026-12-25 04:15:13Z" duration="1.904598" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_ning")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_ning") Passed
+]]></output>
+              </test-case>
+              <test-case id="4637" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_creator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_creator&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="785932412" result="Passed" start-time="2026-12-25 04:15:13Z" end-time="2026-12-25 04:15:15Z" duration="2.011536" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_creator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_creator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4638" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_singer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_singer&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2015023013" result="Passed" start-time="2026-12-25 04:15:15Z" end-time="2026-12-25 04:15:17Z" duration="2.078063" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_singer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_singer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4639" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_coach&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_coach&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="45811738" result="Passed" start-time="2026-12-25 04:15:17Z" end-time="2026-12-25 04:15:19Z" duration="1.948521" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_coach")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_coach") Passed
+]]></output>
+              </test-case>
+              <test-case id="4640" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_golfer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_golfer&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="595952371" result="Passed" start-time="2026-12-25 04:15:19Z" end-time="2026-12-25 04:15:21Z" duration="2.178444" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_golfer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_golfer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4641" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_curator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_curator&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1216894781" result="Passed" start-time="2026-12-25 04:15:21Z" end-time="2026-12-25 04:15:23Z" duration="1.956149" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_curator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_curator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4642" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;life_designer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;life_designer&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="139320380" result="Passed" start-time="2026-12-25 04:15:23Z" end-time="2026-12-25 04:15:25Z" duration="2.043280" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_designer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("life_designer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4643" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_dengyue&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_dengyue&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="173629164" result="Passed" start-time="2026-12-25 04:15:25Z" end-time="2026-12-25 04:15:27Z" duration="1.991681" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_dengyue")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_dengyue") Passed
+]]></output>
+              </test-case>
+              <test-case id="4644" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_baiming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_baiming&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="681141316" result="Passed" start-time="2026-12-25 04:15:27Z" end-time="2026-12-25 04:15:29Z" duration="1.926431" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_baiming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_baiming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4645" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_zhaoyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_zhaoyu&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1452161409" result="Passed" start-time="2026-12-25 04:15:29Z" end-time="2026-12-25 04:15:31Z" duration="1.991765" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_zhaoyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_zhaoyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4646" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_jiyun&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_jiyun&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1966131079" result="Passed" start-time="2026-12-25 04:15:31Z" end-time="2026-12-25 04:15:33Z" duration="2.035429" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_jiyun")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_jiyun") Passed
+]]></output>
+              </test-case>
+              <test-case id="4647" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_luoya&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_luoya&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1489843476" result="Passed" start-time="2026-12-25 04:15:33Z" end-time="2026-12-25 04:15:35Z" duration="1.872800" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_luoya")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_luoya") Passed
+]]></output>
+              </test-case>
+              <test-case id="4648" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_ningxi&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_ningxi&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="736167816" result="Passed" start-time="2026-12-25 04:15:35Z" end-time="2026-12-25 04:15:37Z" duration="2.044127" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_ningxi")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_ningxi") Passed
+]]></output>
+              </test-case>
+              <test-case id="4649" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_zengyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;resident_zengyu&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="590844657" result="Passed" start-time="2026-12-25 04:15:37Z" end-time="2026-12-25 04:15:39Z" duration="1.863171" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_zengyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("resident_zengyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4650" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;racer_0&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;racer_0&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="137384186" result="Passed" start-time="2026-12-25 04:15:39Z" end-time="2026-12-25 04:15:41Z" duration="2.025144" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("racer_0")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("racer_0") Passed
+]]></output>
+              </test-case>
+              <test-case id="4651" name="LaterYearsKeepTheActualOutingAfterSaving(&quot;racer_3&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving(&quot;racer_3&quot;)" methodname="LaterYearsKeepTheActualOutingAfterSaving" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1974849962" result="Passed" start-time="2026-12-25 04:15:41Z" end-time="2026-12-25 04:15:43Z" duration="2.033243" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("racer_3")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LaterYearsKeepTheActualOutingAfterSaving("racer_3") Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="4598" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:46Z" duration="3.078563" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4573" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;keeper_phone&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;keeper_phone&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="894751833" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:43Z" duration="0.133735" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("keeper_phone")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("keeper_phone") Passed
+]]></output>
+              </test-case>
+              <test-case id="4574" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;keeper_agent&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;keeper_agent&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1985342744" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:43Z" duration="0.120513" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("keeper_agent")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("keeper_agent") Passed
+]]></output>
+              </test-case>
+              <test-case id="4575" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;res_student&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;res_student&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="270491028" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:43Z" duration="0.129928" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("res_student")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("res_student") Passed
+]]></output>
+              </test-case>
+              <test-case id="4576" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;res_coder&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;res_coder&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="297333634" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:43Z" duration="0.112692" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("res_coder")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("res_coder") Passed
+]]></output>
+              </test-case>
+              <test-case id="4577" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;lin&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;lin&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1073017881" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:43Z" duration="0.118003" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("lin")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("lin") Passed
+]]></output>
+              </test-case>
+              <test-case id="4578" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;momo&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;momo&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="589402393" result="Passed" start-time="2026-12-25 04:15:43Z" end-time="2026-12-25 04:15:44Z" duration="0.127480" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("momo")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("momo") Passed
+]]></output>
+              </test-case>
+              <test-case id="4579" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;ake&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;ake&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="617076367" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.111984" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("ake")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("ake") Passed
+]]></output>
+              </test-case>
+              <test-case id="4580" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;qiao&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;qiao&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="816751875" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.129688" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("qiao")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("qiao") Passed
+]]></output>
+              </test-case>
+              <test-case id="4581" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_ming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_ming&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1949561187" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.111966" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_ming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_ming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4582" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_ning&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_ning&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="489264120" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.138597" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_ning")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_ning") Passed
+]]></output>
+              </test-case>
+              <test-case id="4583" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_creator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_creator&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="150083042" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.123392" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_creator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_creator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4584" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_singer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_singer&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1008452324" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.130199" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_singer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_singer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4585" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_coach&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_coach&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="306741424" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:44Z" duration="0.116836" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_coach")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_coach") Passed
+]]></output>
+              </test-case>
+              <test-case id="4586" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_golfer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_golfer&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="666303753" result="Passed" start-time="2026-12-25 04:15:44Z" end-time="2026-12-25 04:15:45Z" duration="0.116166" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_golfer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_golfer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4587" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_curator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_curator&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="70784646" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.134220" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_curator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_curator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4588" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_designer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;life_designer&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1762033523" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.113972" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_designer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("life_designer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4589" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_dengyue&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_dengyue&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1303952500" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.137222" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_dengyue")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_dengyue") Passed
+]]></output>
+              </test-case>
+              <test-case id="4590" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_baiming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_baiming&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="18594705" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.111950" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_baiming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_baiming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4591" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_zhaoyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_zhaoyu&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1601138105" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.130987" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_zhaoyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_zhaoyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4592" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_jiyun&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_jiyun&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1582621815" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.111314" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_jiyun")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_jiyun") Passed
+]]></output>
+              </test-case>
+              <test-case id="4593" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_luoya&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_luoya&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1142000852" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:45Z" duration="0.111882" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_luoya")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_luoya") Passed
+]]></output>
+              </test-case>
+              <test-case id="4594" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_ningxi&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_ningxi&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="242512010" result="Passed" start-time="2026-12-25 04:15:45Z" end-time="2026-12-25 04:15:46Z" duration="0.132756" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_ningxi")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_ningxi") Passed
+]]></output>
+              </test-case>
+              <test-case id="4595" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_zengyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;resident_zengyu&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1486984067" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.109814" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_zengyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("resident_zengyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4596" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;racer_0&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;racer_0&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1689477249" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.132603" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("racer_0")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("racer_0") Passed
+]]></output>
+              </test-case>
+              <test-case id="4597" name="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;racer_3&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings(&quot;racer_3&quot;)" methodname="LongFriendshipChangesLifeAndOnlyRecallsSharedOutings" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="678075983" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.109557" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("racer_3")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.LongFriendshipChangesLifeAndOnlyRecallsSharedOutings("racer_3") Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="4762" name="MarketConversationKeepsItsActualNameInTheRecap" fullname="PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap" methodname="MarketConversationKeepsItsActualNameInTheRecap" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1415343222" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.024217" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="4658" name="OnlyTheActiveWalkingCompanionCanScore" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.109577" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4654" name="OnlyTheActiveWalkingCompanionCanScore(&quot;res_grandpa&quot;,&quot;hike&quot;,Pass,3)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;res_grandpa&quot;,&quot;hike&quot;,Pass,3)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="308439088" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.021702" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("res_grandpa","hike",Pass,3)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("res_grandpa","hike",Pass,3) Passed
+]]></output>
+              </test-case>
+              <test-case id="4655" name="OnlyTheActiveWalkingCompanionCanScore(&quot;life_ming&quot;,&quot;park_walk&quot;,Plane,2)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;life_ming&quot;,&quot;park_walk&quot;,Plane,2)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2014136097" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.020790" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("life_ming","park_walk",Plane,2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("life_ming","park_walk",Plane,2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4656" name="OnlyTheActiveWalkingCompanionCanScore(&quot;momo&quot;,&quot;hike&quot;,Bird,1)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;momo&quot;,&quot;hike&quot;,Bird,1)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="892984150" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.020750" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("momo","hike",Bird,1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("momo","hike",Bird,1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4657" name="OnlyTheActiveWalkingCompanionCanScore(&quot;landlady&quot;,&quot;park_walk&quot;,Butterfly,1)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;landlady&quot;,&quot;park_walk&quot;,Butterfly,1)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1743504046" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.041341" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("landlady","park_walk",Butterfly,1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("landlady","park_walk",Butterfly,1) Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="4763" name="OriginalGamesStillWorkAfterOpeningTheBridge" fullname="PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge" methodname="OriginalGamesStillWorkAfterOpeningTheBridge" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1243939718" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.035108" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="4760" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:49Z" duration="3.415572" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4710" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_phone&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_phone&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1163913372" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.061420" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_phone",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_phone",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4711" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_phone&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_phone&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="866347304" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.060119" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_phone",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_phone",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4712" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_agent&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_agent&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="230973154" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.059829" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_agent",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_agent",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4713" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_agent&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;keeper_agent&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2122678748" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.059554" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_agent",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("keeper_agent",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4714" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_student&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_student&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1287524733" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.063359" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_student",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_student",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4715" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_student&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_student&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="141886457" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.077408" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_student",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_student",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4716" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_coder&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_coder&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1531899103" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:46Z" duration="0.060911" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_coder",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_coder",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4717" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_coder&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;res_coder&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1633327411" result="Passed" start-time="2026-12-25 04:15:46Z" end-time="2026-12-25 04:15:47Z" duration="0.060523" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_coder",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("res_coder",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4718" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;lin&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;lin&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2126342210" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.060341" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("lin",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("lin",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4719" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;lin&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;lin&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="437861149" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059912" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("lin",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("lin",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4720" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;momo&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;momo&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1739260653" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059724" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("momo",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("momo",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4721" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;momo&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;momo&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="163286042" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.078566" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("momo",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("momo",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4722" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;ake&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;ake&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1702825731" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059478" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("ake",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("ake",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4723" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;ake&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;ake&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2045541149" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059933" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("ake",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("ake",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4724" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;qiao&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;qiao&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="29500838" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.060414" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("qiao",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("qiao",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4725" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;qiao&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;qiao&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1668388841" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059956" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("qiao",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("qiao",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4726" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ming&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="408053970" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.067814" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ming",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ming",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4727" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ming&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="564568507" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.079500" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ming",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ming",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4728" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ning&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ning&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="996073064" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.060867" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ning",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ning",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4729" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ning&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_ning&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="105922108" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.059820" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ning",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_ning",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4730" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_creator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_creator&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1090099352" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.060879" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_creator",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_creator",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4731" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_creator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_creator&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="626417984" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:47Z" duration="0.061034" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_creator",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_creator",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4732" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_singer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_singer&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1058389389" result="Passed" start-time="2026-12-25 04:15:47Z" end-time="2026-12-25 04:15:48Z" duration="0.060154" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_singer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_singer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4733" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_singer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_singer&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1180091765" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.082104" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_singer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_singer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4734" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_coach&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_coach&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2077975396" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.061268" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_coach",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_coach",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4735" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_coach&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_coach&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="929725659" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.060143" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_coach",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_coach",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4736" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_golfer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_golfer&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="474166210" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.059757" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_golfer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_golfer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4737" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_golfer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_golfer&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="96663348" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.062424" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_golfer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_golfer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4738" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_curator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_curator&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="118726563" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.061102" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_curator",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_curator",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4739" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_curator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_curator&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="176807197" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.102179" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_curator",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_curator",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4740" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_designer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_designer&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1425224424" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.154814" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_designer",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_designer",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4741" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_designer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;life_designer&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1374897438" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.074373" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_designer",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("life_designer",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4742" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_dengyue&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_dengyue&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="116914532" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.065305" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_dengyue",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_dengyue",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4743" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_dengyue&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_dengyue&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1613282807" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.062667" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_dengyue",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_dengyue",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4744" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_baiming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_baiming&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="189793199" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.063271" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_baiming",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_baiming",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4745" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_baiming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_baiming&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="594728386" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:48Z" duration="0.065031" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_baiming",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_baiming",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4746" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zhaoyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zhaoyu&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2054875153" result="Passed" start-time="2026-12-25 04:15:48Z" end-time="2026-12-25 04:15:49Z" duration="0.087306" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zhaoyu",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zhaoyu",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4747" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zhaoyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zhaoyu&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="179602142" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.064175" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zhaoyu",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zhaoyu",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4748" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_jiyun&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_jiyun&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1886986863" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.062388" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_jiyun",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_jiyun",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4749" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_jiyun&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_jiyun&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1766056151" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.061725" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_jiyun",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_jiyun",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4750" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_luoya&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_luoya&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1106111240" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.060907" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_luoya",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_luoya",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4751" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_luoya&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_luoya&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2087710994" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.060503" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_luoya",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_luoya",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4752" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_ningxi&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_ningxi&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="534651761" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.076805" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_ningxi",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_ningxi",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4753" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_ningxi&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_ningxi&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1388728958" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.060916" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_ningxi",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_ningxi",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4754" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zengyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zengyu&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1944052458" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.060170" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zengyu",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zengyu",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4755" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zengyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;resident_zengyu&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1091271150" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.060526" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zengyu",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("resident_zengyu",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4756" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_0&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_0&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="615770063" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.063144" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_0",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_0",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4757" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_0&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_0&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="930914676" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.078942" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_0",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_0",2) Passed
+]]></output>
+              </test-case>
+              <test-case id="4758" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_3&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_3&quot;,1)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1763036118" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.086688" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_3",1)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_3",1) Passed
+]]></output>
+              </test-case>
+              <test-case id="4759" name="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_3&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid(&quot;racer_3&quot;,2)" methodname="ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1369093244" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.063594" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_3",2)
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.ProjectFollowsTheChosenActionAndOnlyRemembersWhatWeDid("racer_3",2) Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="4653" name="RecentDestinationsSurviveAnotherOutingAndReload" fullname="PCShopSell.Tests.FriendChapterTests.RecentDestinationsSurviveAnotherOutingAndReload" methodname="RecentDestinationsSurviveAnotherOutingAndReload" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1000835754" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:49Z" duration="0.040989" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecentDestinationsSurviveAnotherOutingAndReload
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecentDestinationsSurviveAnotherOutingAndReload Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="4624" name="RecurringActivitiesRememberParticipationAcrossSeasons" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-12-25 04:15:49Z" end-time="2026-12-25 04:15:55Z" duration="5.122922" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="4599" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;keeper_phone&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;keeper_phone&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2030801461" result="Passed" start-time="2026-12-25 04:15:50Z" end-time="2026-12-25 04:15:50Z" duration="0.193533" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("keeper_phone")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("keeper_phone") Passed
+]]></output>
+              </test-case>
+              <test-case id="4600" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;keeper_agent&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;keeper_agent&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1522924735" result="Passed" start-time="2026-12-25 04:15:50Z" end-time="2026-12-25 04:15:50Z" duration="0.194824" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("keeper_agent")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("keeper_agent") Passed
+]]></output>
+              </test-case>
+              <test-case id="4601" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;res_student&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;res_student&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="494170550" result="Passed" start-time="2026-12-25 04:15:50Z" end-time="2026-12-25 04:15:50Z" duration="0.196887" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("res_student")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("res_student") Passed
+]]></output>
+              </test-case>
+              <test-case id="4602" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;res_coder&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;res_coder&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2120836152" result="Passed" start-time="2026-12-25 04:15:50Z" end-time="2026-12-25 04:15:50Z" duration="0.207059" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("res_coder")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("res_coder") Passed
+]]></output>
+              </test-case>
+              <test-case id="4603" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;lin&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;lin&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="47609782" result="Passed" start-time="2026-12-25 04:15:50Z" end-time="2026-12-25 04:15:51Z" duration="0.195206" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("lin")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("lin") Passed
+]]></output>
+              </test-case>
+              <test-case id="4604" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;momo&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;momo&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="89322340" result="Passed" start-time="2026-12-25 04:15:51Z" end-time="2026-12-25 04:15:51Z" duration="0.196689" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("momo")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("momo") Passed
+]]></output>
+              </test-case>
+              <test-case id="4605" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;ake&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;ake&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2094080606" result="Passed" start-time="2026-12-25 04:15:51Z" end-time="2026-12-25 04:15:51Z" duration="0.195151" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("ake")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("ake") Passed
+]]></output>
+              </test-case>
+              <test-case id="4606" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;qiao&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;qiao&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="289545357" result="Passed" start-time="2026-12-25 04:15:51Z" end-time="2026-12-25 04:15:51Z" duration="0.200569" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("qiao")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("qiao") Passed
+]]></output>
+              </test-case>
+              <test-case id="4607" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_ming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_ming&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1051421306" result="Passed" start-time="2026-12-25 04:15:51Z" end-time="2026-12-25 04:15:51Z" duration="0.195427" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_ming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_ming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4608" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_ning&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_ning&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="179767667" result="Passed" start-time="2026-12-25 04:15:51Z" end-time="2026-12-25 04:15:52Z" duration="0.212369" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_ning")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_ning") Passed
+]]></output>
+              </test-case>
+              <test-case id="4609" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_creator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_creator&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2117041379" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:52Z" duration="0.200681" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_creator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_creator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4610" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_singer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_singer&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="215666487" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:52Z" duration="0.183810" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_singer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_singer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4611" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_coach&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_coach&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1297927411" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:52Z" duration="0.193495" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_coach")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_coach") Passed
+]]></output>
+              </test-case>
+              <test-case id="4612" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_golfer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_golfer&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="135567002" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:52Z" duration="0.195750" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_golfer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_golfer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4613" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_curator&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_curator&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1428316202" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:52Z" duration="0.198479" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_curator")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_curator") Passed
+]]></output>
+              </test-case>
+              <test-case id="4614" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_designer&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;life_designer&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="747385104" result="Passed" start-time="2026-12-25 04:15:52Z" end-time="2026-12-25 04:15:53Z" duration="0.200367" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_designer")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("life_designer") Passed
+]]></output>
+              </test-case>
+              <test-case id="4615" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_dengyue&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_dengyue&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="666396762" result="Passed" start-time="2026-12-25 04:15:53Z" end-time="2026-12-25 04:15:53Z" duration="0.200397" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_dengyue")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_dengyue") Passed
+]]></output>
+              </test-case>
+              <test-case id="4616" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_baiming&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_baiming&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1940255066" result="Passed" start-time="2026-12-25 04:15:53Z" end-time="2026-12-25 04:15:53Z" duration="0.325497" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_baiming")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_baiming") Passed
+]]></output>
+              </test-case>
+              <test-case id="4617" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_zhaoyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_zhaoyu&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="574841953" result="Passed" start-time="2026-12-25 04:15:53Z" end-time="2026-12-25 04:15:53Z" duration="0.199927" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_zhaoyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_zhaoyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4618" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_jiyun&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_jiyun&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="253271861" result="Passed" start-time="2026-12-25 04:15:53Z" end-time="2026-12-25 04:15:54Z" duration="0.208455" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_jiyun")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_jiyun") Passed
+]]></output>
+              </test-case>
+              <test-case id="4619" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_luoya&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_luoya&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1100770037" result="Passed" start-time="2026-12-25 04:15:54Z" end-time="2026-12-25 04:15:54Z" duration="0.206168" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_luoya")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_luoya") Passed
+]]></output>
+              </test-case>
+              <test-case id="4620" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_ningxi&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_ningxi&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2081913440" result="Passed" start-time="2026-12-25 04:15:54Z" end-time="2026-12-25 04:15:54Z" duration="0.197127" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_ningxi")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_ningxi") Passed
+]]></output>
+              </test-case>
+              <test-case id="4621" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_zengyu&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;resident_zengyu&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="447448560" result="Passed" start-time="2026-12-25 04:15:54Z" end-time="2026-12-25 04:15:54Z" duration="0.196369" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_zengyu")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("resident_zengyu") Passed
+]]></output>
+              </test-case>
+              <test-case id="4622" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;racer_0&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;racer_0&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1379110505" result="Passed" start-time="2026-12-25 04:15:54Z" end-time="2026-12-25 04:15:54Z" duration="0.197738" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("racer_0")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("racer_0") Passed
+]]></output>
+              </test-case>
+              <test-case id="4623" name="RecurringActivitiesRememberParticipationAcrossSeasons(&quot;racer_3&quot;)" fullname="PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons(&quot;racer_3&quot;)" methodname="RecurringActivitiesRememberParticipationAcrossSeasons" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="339748096" result="Passed" start-time="2026-12-25 04:15:54Z" end-time="2026-12-25 04:15:55Z" duration="0.196954" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("racer_3")
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.RecurringActivitiesRememberParticipationAcrossSeasons("racer_3") Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="4761" name="WenYinOpensARealShopAndRemembersHerFirstCustomers" fullname="PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers" methodname="WenYinOpensARealShopAndRemembersHerFirstCustomers" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="856971832" result="Passed" start-time="2026-12-25 04:15:55Z" end-time="2026-12-25 04:15:56Z" duration="1.214972" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers
+REGRESSION DONE PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers Passed
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -82,6 +82,104 @@ namespace PCShopSell.Tests
             foreach (var item in items) Assert.AreEqual(1,s.PlayerShop.Stock.GoodsCount(item.Id));
         }
 
+        [TestCase("computer", "models")]
+        [TestCase("secondhand", "models")]
+        [TestCase("models", "clothing")]
+        [TestCase("pet", "clothing")]
+        [TestCase("clothing", "pet")]
+        [TestCase("restaurant", "pet")]
+        public void NeighborsVisitTheRightDisplayOnceAndOnlyAfterTheSale(string source, string destination)
+        {
+            using var s = SecondShop(destination);
+            Assert.True(s.PrepareBranch(s.QuoteBranch()));
+            s.MainShop.RetailKind = source;
+            s.MainShop.Sim.RetailKind = source;
+            var item = Gifts.All.First(g => RetailShopTypes.Sells(destination, g.Id)
+                && (destination != "clothing" || ClothingProducts.IsInSeason(g.Id, s.Clock.Now.TotalMinutes + 1440))
+                && ShelfKinds.ForGift(g.Id) != null);
+            int shelf = s.ShopLayout.Select((part,i) => (part,i)).First(p => p.part.Id == FurnitureCatalog.Shelf).i;
+            s.PlayerShop.Stock.ForceAddGoods(item.Id, 3);
+            Assert.True(s.SetShelfKind(shelf, ShelfKinds.ForGift(item.Id).Id));
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var suggest = typeof(GameSession).GetMethod("SuggestNextStop", flags);
+            var queue = (System.Collections.Generic.List<GameSession.EventReferral>)typeof(GameSession).GetField("_eventReferrals", flags).GetValue(s);
+            s.EventsEnabled = true;
+            var before = s.Ledger.Balance;
+            suggest.Invoke(s, new object[] { s.MainShop });
+            suggest.Invoke(s, new object[] { s.MainShop });
+            Assert.AreEqual(1, queue.Count);
+            Assert.AreEqual("tea", queue.Single().ShopId);
+            Assert.AreEqual(item.Id, queue.Single().Product.Id);
+            Assert.Greater(queue.Single().Earliest, s.Clock.Now.TotalMinutes);
+            Assert.AreEqual(before, s.Ledger.Balance);
+            Assert.AreEqual(3, s.PlayerShop.Stock.GoodsCount(item.Id));
+        }
+
+        [Test]
+        public void DinersNeedAnActualDisplayAndNeverPayForAVisitInAdvance()
+        {
+            using var s = SecondShop("restaurant");
+            Assert.True(s.PrepareBranch(s.QuoteBranch()));
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var suggest = typeof(GameSession).GetMethod("SuggestNextStop",flags);
+            var queue = (System.Collections.Generic.List<GameSession.EventReferral>)typeof(GameSession).GetField("_eventReferrals",flags).GetValue(s);
+            s.EventsEnabled = true;
+            var before = s.Ledger.Balance;
+            s.MainShop.Sim.Stock.Clear();
+            void Visit() => suggest.Invoke(s,new object[]{s.ShopAt("tea")});
+            Visit();
+            Assert.IsEmpty(queue);
+            var cpu = PartCatalog.Get("cpu0");
+            s.MainShop.Sim.Stock.ForceAdd(cpu,3);
+            Visit();
+            Visit();
+            Assert.AreEqual(1,queue.Count);
+            Assert.AreEqual(cpu.Id,queue.Single().Product.Id);
+            Assert.AreEqual(before,s.Ledger.Balance);
+            Assert.AreEqual(3,s.MainShop.Sim.Stock.CountAll(cpu));
+        }
+
+        [Test]
+        public void CrossShopMealIsOnlyAnOfferAndCanBeDeclined()
+        {
+            using var s = SecondShop("restaurant");
+            Assert.True(s.PrepareBranch(s.QuoteBranch()));
+            s.EventsEnabled = true;
+            var before = s.Ledger.Balance;
+            var suggest = typeof(GameSession).GetMethod("SuggestNextStop", BindingFlags.Instance | BindingFlags.NonPublic);
+            suggest.Invoke(s,new object[]{s.MainShop});
+            var meal = s.CityReferrals.Single(x=>x.Id.StartsWith("friend:shop:"));
+            Assert.AreEqual("tea",meal.ShopId);
+            Assert.AreEqual(1,meal.Count);
+            Assert.True(s.DeclineIndustryReferral(meal.Id));
+            Assert.AreEqual(before,s.Ledger.Balance);
+        }
+
+        [Test]
+        public void TradeInSurvivesReloadAndCostsNothingUntilPurchase()
+        {
+            using var s = SecondShop("secondhand");
+            Assert.True(s.PrepareBranch(s.QuoteBranch()));
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var refer = typeof(GameSession).GetMethod("ReferTradeIn",flags);
+            refer.Invoke(s,new object[]{s.MainShop,PartCatalog.Get("cpu1")});
+            refer.Invoke(s,new object[]{s.MainShop,PartCatalog.Get("gpu1")});
+            using var loaded = GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave())));
+            var state = loaded.SpecialBusiness("tea");
+            Assert.AreEqual("cpu0",state.TradePart);
+            var before = loaded.Ledger.Balance;
+            var seller = (UsedItem)typeof(GameSession).GetMethod("NextUsedSeller",flags)
+                .Invoke(loaded,new object[]{loaded.ShopAt("tea"),state,loaded.Clock.Now.TotalMinutes});
+            Assert.True(seller.WaitingForPurchase);
+            Assert.AreEqual("cpu0",seller.TradePart);
+            Assert.IsNotEmpty(seller.TradeFrom);
+            Assert.Greater(seller.Asking,0);
+            Assert.IsNull(state.TradePart);
+            refer.Invoke(loaded,new object[]{loaded.MainShop,PartCatalog.Get("gpu1")});
+            Assert.IsNull(state.TradePart);
+            Assert.AreEqual(before,loaded.Ledger.Balance);
+        }
+
         [Test]
         public void CopyAndShipOnceEvenAcrossSave()
         {

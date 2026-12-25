@@ -96,7 +96,8 @@ namespace PCShopSell.Game.UI
         }
 
         private static float WeeklyWindowScale() => WeeklyPixelWidth() / (WeeklyWindowSize().x * WeeklyCanvasScale());
-        private static bool WeeklyNarrow() => WeeklyPixelWidth() < 1100;
+        // Report layout uses scaled canvas units. A 1366 × 768 display still fits both panes.
+        private static bool WeeklyNarrow() => WeeklyWindowSize().x < 1280;
 
         private void OpenWeeklyReport(string shopId)
         {
@@ -121,17 +122,21 @@ namespace PCShopSell.Game.UI
 
                 Tab("总览", WeeklyTab.Overview);
                 Tab("门店", WeeklyTab.Stores);
-                Tab("收支明细", WeeklyTab.Cash);
-                Tab("物价变化", WeeklyTab.Prices);
+                Tab(view.Narrow ? "收支" : "收支明细", WeeklyTab.Cash);
+                Tab(view.Narrow ? "物价" : "物价变化", WeeklyTab.Prices);
                 void Tab(string label, WeeklyTab tab)
                 {
-                    Ui.Tab(tabs, Wt(label), () =>
+                    var item = Ui.Tab(tabs, Wt(label), () =>
                     {
                         view.Tab = tab;
                         view.FocusedIssue = null;
                         w.Rebuild();
                         WeeklyScrollTo(w, false);
-                    }, view.Tab == tab).name = "WeeklyReportTab_" + tab;
+                    }, view.Tab == tab);
+                    item.name = "WeeklyReportTab_" + tab;
+                    if (!view.Narrow)
+                        WithArt(item, tab switch { WeeklyTab.Overview => UiIcon.Report, WeeklyTab.Stores => UiIcon.Shop,
+                            WeeklyTab.Cash => UiIcon.Ledger, _ => UiIcon.Pricing },26);
                 }
 
                 if (view.Tab == WeeklyTab.Prices)

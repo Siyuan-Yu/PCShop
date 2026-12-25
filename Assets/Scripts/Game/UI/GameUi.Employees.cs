@@ -112,6 +112,7 @@ namespace PCShopSell.Game.UI
             {
                 int tab = i;
                 var button = Ui.Tab(tabs, GameText.Translate(labels[i]), () => OpenManagementPanel(tab), _managementTab == tab);
+                WithArt(button, i == 0 ? UiIcon.Shop : i == 1 ? UiIcon.Employees : UiIcon.Brand);
                 button.name = names[i];
                 Ui.DisableButtonScaleFeedback(button);
                 tabButtons[i] = button;
@@ -378,9 +379,9 @@ namespace PCShopSell.Game.UI
             var destination = S.ShopAt(e.TransferShopId);
             if (destination != null)
                 Line(card, GameText.Format("明天调往 {0} · {1}", S.ShopTitle(destination, GameText.Render), GameText.Translate(EmployeeRoleLabel(S.PlannedEmployeeRole(row), destination))), 17, Ui.Good);
-            var actions = Ui.Row(card, 36, 6);
-            Ui.Size(Ui.Button(actions, GameText.Translate("安排工作"), () => OpenEmployeeWork(e.Id, w), 16, Ui.ButtonSecondary), 0,36,1);
-            Ui.Size(Ui.Button(actions, GameText.Translate("交谈"), () => OpenPersonDialogue(S.PersonIdOf(e)), 16, Ui.ButtonSecondary),0,36,1);
+            var actions = Ui.Row(card, 44, 8);
+            WithArt(Ui.Size(Ui.Button(actions, GameText.Translate("安排工作"), () => OpenEmployeeWork(e.Id, w), 16, Ui.ButtonBg), 0,42,1),UiIcon.Employees);
+            WithArt(Ui.Size(Ui.Button(actions, GameText.Translate("交谈"), () => OpenPersonDialogue(S.PersonIdOf(e)), 16, Ui.ButtonBg),0,42,1),UiIcon.Contacts);
             Ui.Size(Ui.Button(actions, GameText.Translate("辞退…"), () => ConfirmAction(GameText.Translate("辞退员工"), GameText.Format("辞退{0}，结清工资和加班费，同时取消未生效安排。正在进货时需先等人和货回店。", GameText.Translate(e.Name)), GameText.Translate("确认辞退"), () => { S.DismissEmployee(e.Id); w.RequestRebuild(); }, danger: true), 16, Ui.ButtonDanger),0,36,1);
             if(destination!=null)Ui.Size(Ui.Button(card,GameText.Translate("取消明日安排"),()=>{S.CancelEmployeeTransfer(e.Id);w.RequestRebuild();},15,Ui.ButtonSecondary),-1,32);
             if(row.Role==EmployeeRole.Buyer)Ui.Size(Ui.Button(card,GameText.Translate("安排进货"),()=>OpenEmployeePurchase(e.Id,w),16,Ui.ButtonSecondary),-1,34);
@@ -503,7 +504,7 @@ namespace PCShopSell.Game.UI
             bool useShelf = starter != null && draft.Items.Length == 0 &&
                 (savedDraft == null || draft.InventoryThreshold || !worker.Person.PurchasePlan.Daily);
             if (useShelf) draft.InventoryThreshold = true;
-            // 首次安排餐馆采购时预填可编辑的最小起订量。确认保存前不改变员工计划。
+            // 首次安排采购时，米按近期需求预填，配菜从起订量开始。确认保存前不改变员工计划。
             bool kitchen = worker.Shop.RetailKind == "restaurant" && importedOrderId == null && savedDraft == null
                 && draft.Items.Length == 0 && !draft.InventoryThreshold && !worker.Person.PurchasePlan.Daily;
             if (kitchen)
@@ -513,7 +514,9 @@ namespace PCShopSell.Game.UI
                 if (basics.Length == 4)
                 {
                     draft.FollowMenu = true;
-                    draft.Items = basics.Select(x => x.Line(S.PurchaseMinimum(x))).ToArray();
+                    draft.Items = basics.Select(x => x.Line(x.Id == "produce:rice"
+                        ? Math.Max(S.PurchaseMinimum(x), Math.Min(S.PurchaseLimit(x), S.SuggestedRiceBags(worker.Shop)))
+                        : S.PurchaseMinimum(x))).ToArray();
                 }
             }
             if (draft.FollowMenu && !importedOrderId.HasValue && draft.Items.Length > 0 &&
@@ -619,7 +622,9 @@ namespace PCShopSell.Game.UI
                         Ui.Size(Ui.Label(sample, GameText.Translate(caption), 16, TextAnchor.MiddleCenter, has ? Ui.Good : Ui.Accent), -1, 24);
                     }
                     if (buys) Line(example, GameText.Format("补齐后约有 {0} 件可卖。", after), 17, Ui.Good);
-                    Para(left, GameText.Format("明天起由{0}检查库存。数量可在「经营 → 采购」调整。", worker.Person.Name), 16, Ui.Dim);
+                    Para(left, worker.Shop.RetailKind == "computer"
+                        ? "只补这一款。周五会按销量多备周末用量，其他商品可在「经营 → 采购」安排。"
+                        : "只补这一款。其他商品可在「经营 → 采购」安排。", 16, Ui.Dim);
                 }
                 else if (threshold)
                 {
@@ -791,7 +796,7 @@ namespace PCShopSell.Game.UI
                 if (!threshold) Ui.Size(Ui.Button(head, GameText.Translate("清空"), () => { selected.Clear(); Sync(); w.Rebuild(); }, 14, Ui.ButtonSecondary), 64, 30);
                 bool menuMode = worker.Shop.RetailKind == "restaurant" && !threshold && !importedOrderId.HasValue;
                 if (menuMode && draft.FollowMenu)
-                    Line(right, GameText.Translate("米和配菜按菜单补，够一批就跳过。"), 16, Ui.Accent);
+                    Line(right, S.KitchenPlanHint(worker.Shop), 16, Ui.Accent);
                 if (guided && !menuMode) Line(right, GameText.Translate("教学 · 固定清单"), 17, Ui.Accent);
                 else if (!shelfPlan)
                 {

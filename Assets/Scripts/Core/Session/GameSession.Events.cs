@@ -1495,8 +1495,12 @@ namespace PCShopSell.Core.Session
                 && (!district.HasValue || LocalEventPlace(meal.VenueId, district.Value));
             if (!help && !canMeet) return null;
             string background = help ? "classmate_help" : "friend_meal";
-            long start = canMeet ? SuggestCityActivityStart(meal.Id, ClassmateId) : 0;
-            long later = canMeet ? SuggestCityActivityStart(meal.Id, ClassmateId, start + 1440) : 0;
+            long DinnerAt(long earliest) => FindCityActivityStartAt(meal.Id, ClassmateId, earliest, null, out _,
+                minute => minute % 1440 is >= 660 and <= 810 or >= 1020 and <= 1230);
+            long start = canMeet ? DinnerAt(Clock.Now.TotalMinutes) : -1;
+            canMeet &= start >= 0;
+            if (!canMeet && !help) return null;
+            long later = canMeet ? DinnerAt((start / 1440 + 1) * 1440) : -1;
             EventCgResult ReserveMeal(GameSession s, long when)
             {
                 var booking = s.ScheduleCityActivity(meal.Id, new[] { ClassmateId }, when,
@@ -1515,6 +1519,9 @@ namespace PCShopSell.Core.Session
             {
                 choices.Add(ChooseCg("接受饭局", s => ReserveMeal(s, start),
                     s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, start) == null, "这个时段暂不可用"));
+            }
+            if (later >= 0)
+            {
                 var reschedule = ChooseCg($"改约 · {new GameTimestamp(later)}", s => ReserveMeal(s, later),
                     s => s.CityActivityBlocker(meal.Id, new[] { ClassmateId }, later) == null, "没有合适的备选时段");
                 reschedule.TextTemplate = $"改约 · {new GameTimestamp(later)}";

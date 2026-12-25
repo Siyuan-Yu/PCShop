@@ -5,6 +5,40 @@ namespace PCShopSell.Game.UI
 {
     public sealed partial class GameUi
     {
+        private void ShowProjectQuestion(TalkCtx ctx, string id, GameSession.ProjectQuestion question,
+            string line, bool remote, Action<string> reply)
+        {
+            var session = S;
+            void Decide(int choice)
+            {
+                if (S != session) return;
+                var scene = session.DecideProject(id, question, choice, remote);
+                if (scene == null) { reply("改天再聊吧。"); return; }
+                string plan = scene.Game == "hike" ? "好啊，咱们在旧塔小公园碰头。" : "好啊，那就去街坊餐厅，边吃边聊。";
+                ShowOutingPlan(ctx, id, scene.Game, plan, reply);
+            }
+            ctx.Illustration = null;
+            ctx.ShowRelationshipReaction = false;
+            ctx.Show(line == question.Line ? line : line + "\n" + question.Line,
+                new TalkOpt { Id = "ProjectOutside", Label = question.Outside.Label, Act = () => Decide(1) },
+                new TalkOpt { Id = "ProjectMeal", Label = question.Meal.Label, Act = () => Decide(2) },
+                new TalkOpt { Label = "先聊点别的", Act = () => reply("好，咱们慢慢想。") });
+        }
+
+        private void ShowOutingPlan(TalkCtx ctx, string id, string game, string line, Action<string> reply)
+        {
+            if (S.CityActivityContactBlocker(game, id) != null) { reply(line); return; }
+            var plan = S.QuickOutingNow(id, game);
+            var later = new TalkOpt { Label = plan == null ? "约个时间" : "约别的时间",
+                Act = () => { ctx.W.Close(); OpenCityActivityOffer(game, id, preferLater: true); } };
+            var chat = new TalkOpt { Label = "先聊点别的", Act = () => reply(line) };
+            if (plan == null) ctx.Show(line, later, chat);
+            else ctx.Show(line,
+                new TalkOpt { Id = DialogueInviteActivity, Mainline = true,
+                    Label = OutingDepartureLabel(plan) + $" · {plan.Game.Minutes} 分钟",
+                    Act = () => LeaveForOuting(plan, new[] { id }, ctx.W) }, later, chat);
+        }
+
         private void ShowFriendQuestion(TalkCtx ctx, string id, FriendChapter chapter, bool remote, Action<string> reply)
         {
             var session = S;
@@ -14,21 +48,9 @@ namespace PCShopSell.Game.UI
             {
                 if (S != session) return;
                 var line = session.AnswerFriendChapter(id, chapter, choice, remote);
-                if (line != null && choice > 0 && session.ChapterRoute(id) is { } route
-                    && session.CityActivityContactBlocker(route.Game, id) == null)
-                {
-                    var plan = session.QuickOutingNow(id, route.Game);
-                    var later = new TalkOpt { Label = plan == null ? "约个时间" : "约别的时间",
-                        Act = () => { ctx.W.Close(); OpenCityActivityOffer(route.Game, id, preferLater: true); } };
-                    var chat = new TalkOpt { Label = "先聊点别的", Act = () => reply(line) };
-                    if (plan == null) ctx.Show(line, later, chat);
-                    else ctx.Show(line,
-                        new TalkOpt { Id = DialogueInviteActivity, Mainline = true,
-                            Label = OutingDepartureLabel(plan) + $" · {plan.Game.Minutes} 分钟",
-                            Act = () => LeaveForOuting(plan, new[] { id }, ctx.W) }, later, chat);
-                    return;
-                }
-                reply(line ?? "改天再聊吧。");
+                if (line != null && choice > 0 && session.ChapterRoute(id) is { } route)
+                    ShowOutingPlan(ctx, id, route.Game, line, reply);
+                else reply(line ?? "改天再聊吧。");
             }
             ctx.Show(chapter.Question,
                 new TalkOpt { Id = "FriendPersonal", Label = session.FriendRouteOption(id, 1).Answer, Act = () => Answer(1) },
@@ -43,12 +65,23 @@ namespace PCShopSell.Game.UI
             else OpenCityActivityChooser(people[0], people);
         }
 
+        // 通讯录与来信卡使用同一份提议。自己发起邀约时仍能自由选活动。
+        private bool TryOpenSuggestedActivity(string id, string game)
+        {
+            if (string.IsNullOrEmpty(game) || game == "race" || S.InvitedGame(id) != game
+                || CityLifeCatalog.Activity(game) is not { } plan || !S.City.HasPlace(plan.VenueId)
+                || S.CityActivityContactBlocker(game, id) != null) return false;
+            S.ReadFriendMessage(id);
+            OpenCityActivityOffer(game, id);
+            return true;
+        }
+
         private string InvitePanelBlocker(string id) =>
             S.QuickOutingBlocker(id) == null ? null : S.CityActivityContactBlocker(S.ChapterRoute(id)?.Game ?? S.InvitedGame(id), id);
 
         private string OutingDepartureLabel(GameSession.QuickOuting q) =>
             (q.Place == S.CurrentPlace ? "就在这儿玩" : q.Fare.IsPositive ? $"打车出发 {q.Fare}" : "一起出发")
-            + (q.Price.IsPositive ? $" · 到场付 {q.Price}" : " · 活动免费");
+            + (q.Price.IsPositive ? $" · 到场付 {q.Price}" : " · " + (LeisurePrice(q.Game.Id) ?? "活动免费"));
 
         private void LeaveForOuting(GameSession.QuickOuting plan, string[] people, Window window)
         {

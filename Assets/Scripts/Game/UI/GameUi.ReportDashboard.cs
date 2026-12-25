@@ -34,7 +34,7 @@ namespace PCShopSell.Game.UI
             Ui.VList(panel, 5, 12);
             return panel;
         }
-        private static void ReportCard(Transform parent, string title, string value, string note, Color color, UiIcon icon = UiIcon.None)
+        private static void ReportCard(Transform parent, string title, string value, string note, Color color, UiIcon icon = UiIcon.None, string item = null)
         {
             var card = ReportPanel(parent, "ReportCard", 106);
             Transform text = card;
@@ -42,7 +42,8 @@ namespace PCShopSell.Game.UI
             {
                 var row = Ui.Row(card, 83, 10);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                Ui.Size(Ui.Artwork(row, icon), 56, 56);
+                if (item != null) ItemPortrait(row, item, 56);
+                else Ui.Size(Ui.Artwork(row, icon), 56, 56);
                 var details = Ui.Rect(row, "ReportCardDetails");
                 Ui.Size(details, 0, 81, 1);
                 Ui.VList(details, 1, 0);
@@ -69,6 +70,22 @@ namespace PCShopSell.Game.UI
             if (IsPropertyPriceGroup(group) && !S.ComparableMarketPropertyQuotes(current, baseline)) return null;
             double? before = ReportPriceValue(baseline, group);
             return before > 0 ? (ReportPriceValue(current, group) / before - 1) * 100 : null;
+        }
+
+        private static string PricePartArt(int group) => group >= 0 && group < PartCatalog.Categories.Length
+            ? PartCatalog.Find(PartCatalog.Categories[group], 0).Id : null;
+
+        private static UiIcon PriceGroupArt(int group)
+        {
+            if (IsModelPriceGroup(group)) return UiIcon.Display;
+            if (group < 6) return UiIcon.Assembly;
+            return GameSession.MarketPriceCategories[group].Id switch
+            {
+                "furniture" => UiIcon.Shelves, "vehicles" => UiIcon.Car, "smartphone" => UiIcon.Phone,
+                "home-price" or "home-rent" => UiIcon.Home, "shop-price" or "shop-rent" => UiIcon.Shop,
+                GameSession.FarmBusiness => UiIcon.Cooker, GameSession.FastFoodBusiness => UiIcon.Hunger,
+                ClothingProducts.Business => UiIcon.Wardrobe, _ => UiIcon.Backpack
+            };
         }
 
         private string PriceQuote(PriceDay day, int group)
@@ -102,6 +119,8 @@ namespace PCShopSell.Game.UI
                 Ui.Size(Ui.Button(date, "查看今日", () => { state.AlertDay = null; rebuild(); }, 15), 112, 32);
             }
             else if (live) ReportText(parent, $"实时报价 · {S.Clock.Today}  {S.Clock.Now.Hour:00}:{S.Clock.Now.Minute:00}    |    对比昨日 / 7 日前", 17, Ui.Dim, 32);
+            bool quiet = up.Length + down.Length == 0;
+            if (quiet && state.Filter == 0) state.Filter = 1;
             var cards = Ui.Row(parent, 106, 8);
             ReportCard(cards, live ? dailyChangeLabel : "本期变化", $"<color=#{ColorUtility.ToHtmlStringRGB(Ui.Good)}>↑ {up.Length}</color>     <color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>↓ {down.Length}</color>     — {comparable.Length - up.Length - down.Length}",
                 comparable.Length == 0 ? "暂无相邻基准日记录" : "同口径品类数量 · 房产单列", Ui.Accent, UiIcon.Pricing);
@@ -109,9 +128,25 @@ namespace PCShopSell.Game.UI
             {
                 int g = indices.FirstOrDefault();
                 ReportCard(cards, title + (indices.Length == 0 ? "" : " · " + ReportPriceGroupName(g)), indices.Length == 0 ? "—" : PriceMovement(changes[g].Value),
-                    indices.Length == 0 ? "暂无符合条件的品类" : PriceQuote(baseline, g) + " → " + PriceQuote(current, g), tint, UiIcon.Report);
+                    indices.Length == 0 ? "暂无符合条件的品类" : PriceQuote(baseline, g) + " → " + PriceQuote(current, g), tint, indices.Length == 0 ? UiIcon.Report : PriceGroupArt(g),
+                    indices.Length == 0 ? null : PricePartArt(g));
             }
-            Extreme(up, "↑ 最大变化", Ui.Good); Extreme(down, "↓ 最大变化", Ui.Warn);
+            if (quiet)
+            {
+                // With no baseline the opening page should still show useful prices.
+                void Basket(int group)
+                {
+                    ReportCard(cards, ReportPriceGroupName(group), PriceQuote(current,group),
+                        "参考均价", Ui.Accent, PriceGroupArt(group), PricePartArt(group));
+                }
+                Basket(6);
+                Basket(0);
+            }
+            else
+            {
+                Extreme(up, "↑ 最大变化", Ui.Good);
+                Extreme(down, "↓ 最大变化", Ui.Warn);
+            }
             ReportText(parent, baseline == null ? "缺少相邻基准日记录，变化显示 —；仍可查看已有报价与历史走势。"
                 : $"对比基准：{new GameDate(baseline.Day)}。点击品类可查看实际报价走势、公开消息和报价口径。", 16, Ui.Accent, 34);
             int bodyHeight = live ? 472 : 402;
@@ -123,6 +158,7 @@ namespace PCShopSell.Game.UI
             for (int i = 0; i < names.Length; i++)
             {
                 int f = i;
+                if (i == 0 && quiet) continue;
                 Ui.Size(Ui.Button(filters, names[i], () => { state.Filter = f; state.Selected = -1; rebuild(); }, 15,
                     Ui.SelectedButton(state.Filter == f)), 0, 32, 1);
             }
@@ -150,8 +186,17 @@ namespace PCShopSell.Game.UI
             foreach (int g in visible)
             {
                 var row = Ui.Row(list, priceRowHeight, 8);
-                Ui.Size(Ui.Button(row, ReportPriceGroupName(g) + "  ›", () => { state.Selected = g; rebuild(); }, 18,
-                    Ui.SelectedButton(state.Selected == g)), 0, priceRowHeight, 1).name = "EconomicPriceGroup_" + g;
+                var group = Ui.Size(Ui.Button(row, ReportPriceGroupName(g) + "  ›", () => { state.Selected = g; rebuild(); }, 18,
+                    Ui.SelectedButton(state.Selected == g)), 0, priceRowHeight, 1);
+                group.name = "EconomicPriceGroup_" + g;
+                if (PricePartArt(g) is string part)
+                {
+                    var caption = group.GetComponentInChildren<Text>();
+                    caption.alignment = TextAnchor.MiddleLeft;
+                    caption.rectTransform.Anchor(0,0,1,1,57,0,6,0);
+                    FillItemPortrait(group.transform, part).Anchor(0,.5f,0,.5f,8,-21,-50,-21);
+                }
+                else Ui.ButtonArtwork(group,PriceGroupArt(g),size:36);
                 ReportCell(row, PriceQuote(current, g), 112);
                 ReportCell(row, changes[g].HasValue ? PriceMovement(changes[g].Value) : "—", 96,
                     changes[g].HasValue ? PriceMovementColor(changes[g].Value) : Ui.Dim);

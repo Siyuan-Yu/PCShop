@@ -13,7 +13,7 @@ namespace PCShopSell.Core.Session
             var f = FriendOf(id);
             if (chapter == null || IsGameOver || !IsMet(id) || !Workshop.Usable(id)
                 || f?.ChapterChoice > 0 || f?.ChapterDeferredDay == Clock.Today.TotalDays + 1) return null;
-            return f?.Outings > 0 || Relation(id) >= 30 && Flags.Contains("friends:handover") ? chapter : null;
+            return f?.Outings > 0 || Relation(id) >= 30 && (Flags.Contains("friends:handover") || QuestCompleted("hire")) ? chapter : null;
         }
 
         public FriendChapter.Route FriendRouteOption(string id, int choice)
@@ -36,7 +36,7 @@ namespace PCShopSell.Core.Session
         public FriendChapter.Route ChapterRoute(string id) =>
             FriendOf(id) is { ChapterLaterDay: 0 } f ? ChosenRoute(f) : null;
 
-        public string FriendOutingPreference(string id) => ChapterRoute(id)?.Game ?? NextProject(id)?.Game ?? PreferredOuting(id) ?? FamiliarGame(id);
+        public string FriendOutingPreference(string id) => SocialDestination(id) ?? PreferredOuting(id) ?? NextPastime(id);
 
         public string MarketStoryCompanion(CityActivity outing)
         {
@@ -93,6 +93,9 @@ namespace PCShopSell.Core.Session
             if (ChapterRoute(id) is { } route) return route.Plan;
             if (f is { ChapterLaterDay: > 0, ChapterRead: false })
                 return Clock.Today.TotalDays >= f.ChapterLaterDay ? $"还记得「{chapter.Title}」吗？有下文了。" : ChosenRoute(f)?.Scene;
+            if (f is { ProjectReplyDay: > 0 } && Clock.Today.TotalDays >= f.ProjectReplyDay)
+                return $"「{Projects[id].Title}」有新消息了。";
+            if (LifeHint(id) is string latest) return latest;
             if (ChapterWitness(id) is TownFriend witness)
                 return CityPerson(witness.Person)?.Name + "跟我说了你们那天的事。";
             return NextProject(id)?.Ask ?? ChapterToDiscuss(id)?.Opener ?? PersonalInvitation(id);
@@ -117,7 +120,16 @@ namespace PCShopSell.Core.Session
                 && ChosenRoute(f) is { } route)
             {
                 f.ChapterRead = true;
+                f.ProjectAskedDay = Clock.Today.TotalDays + 1;
                 line = route.Later;
+            }
+            else if (LifeChat(id) is string latest) line = latest;
+            else if (ProjectChat(f) is string projectLine) line = projectLine;
+            else if (ChapterRoute(id) is { } pending && (!_cityTopicDay.TryGetValue(id + ":plan", out int reminded)
+                     || reminded != Clock.Today.TotalDays))
+            {
+                _cityTopicDay[id + ":plan"] = Clock.Today.TotalDays;
+                return pending.Plan;
             }
             else if (ChapterWitness(id) is TownFriend witness)
             {
@@ -149,7 +161,21 @@ namespace PCShopSell.Core.Session
             return ChosenRoute(f).Plan;
         }
 
-        // The same scene can play in the existing conversation or, if skipped, at settlement.
+        // 赴约本身仍能增进交情。专属话题要真的聊过，才会解开故事和后续引荐。
+        // 钓鱼、台球等靠实际游玩完成的路线仍按小游戏结算，不强加一次谈话。
+        private bool LeftStoryForLater(TownFriend f, CityActivity a)
+        {
+            if (a == null || a.Id == f.ChapterStartedDuring || f.HeardSceneAt == a.Id ||
+                ChapterRoute(f.Person) is not { } route) return false;
+            var service = CityActivityService(a);
+            if (service == null || !(route.Game == service.Id || route.Game == service.LogicalId
+                || service.Id.StartsWith(route.Game + "_tier", StringComparison.Ordinal))) return false;
+            if (route.Game == "oldmarket_visit") return true;
+            if (route.Game is "dinner" or "ktv" or "park_walk" or "hike")
+                return service.Choices.Length > service.ServiceCount;
+            return false;
+        }
+
         public FriendChapter.Route OutingStory(CityActivity activity, string id)
         {
             if (activity == null || string.IsNullOrEmpty(id) || activity.Participants.Length != 1
@@ -170,7 +196,7 @@ namespace PCShopSell.Core.Session
 
         private bool FinishFriendChapter(TownFriend f, CityActivity a)
         {
-            if (a == null || a.Id == f.ChapterStartedDuring || a.HasPartialSettlement && a.PartialSettlementProgress < 1
+            if (a == null || LeftStoryForLater(f, a) || a.Id == f.ChapterStartedDuring || a.HasPartialSettlement && a.PartialSettlementProgress < 1
                 || ChapterRoute(f.Person) is not FriendChapter.Route route) return false;
             var service = CityActivityService(a);
             if (route.Game != service.Id && route.Game != (service.LogicalId ?? service.Id)
@@ -180,21 +206,17 @@ namespace PCShopSell.Core.Session
             f.ChapterStartedDuring = null;
             f.ChapterReferralDue = f.ChapterChoice == 2;
             string name = CityPerson(f.Person).Name;
-            string scene = f.HeardSceneAt == a.Id ? $"和{name} · {chapter.Title}" : $"{name}：“{route.Scene}”";
+            string scene = f.HeardSceneAt == a.Id && route.Game != "oldmarket_visit" ? $"和{name} · {chapter.Title}" : $"{name}：“{route.Scene}”";
             f.HeardSceneAt = null;
-            // 同一场散步中，玩家明确约好的人优先于章节默认介绍。
+            // 保留人物关系，只有玩家在散步时明确提出的介绍才安排下次见面。
             string guest = !string.IsNullOrEmpty(f.ProposedGuest) && f.ProposedUntil >= Clock.Today.TotalDays
                 && !IsMet(f.ProposedGuest) && Workshop.Usable(f.ProposedGuest) ? f.ProposedGuest : ChapterNeighbor(f.Person);
             if (f.ChapterChoice == 1 && guest is string other && CityPerson(other) != null && Workshop.Usable(other))
             {
                 var person = CityPersonState(f.Person);
                 person.KnownRelations = person.KnownRelations.Union(new[] { other }).ToArray();
-                if (!IsMet(other) && f.ChapterChoice == 1)
-                {
-                    f.ProposedGuest = other;
-                    f.ProposedUntil = Clock.Today.TotalDays + 7;
-                }
-                scene += IsMet(other) ? $"  {CityPerson(other).Name}也听说了。" : $"  {name}想介绍你认识{CityPerson(other).Name}。";
+                if (other == f.ProposedGuest && !IsMet(other))
+                    scene += $"  {name}会帮你约{CityPerson(other).Name}。";
             }
             f.Memory = chapter.Title + " · " + f.Memory;
             RememberSocial(f.Person, chapter.Title + " · " + route.Scene);

@@ -126,6 +126,9 @@ namespace PCShopSell.Game.Runtime
             _usedSellerShopId = null;
         }
 
+        // 等位和打包共用柜台前的一个位置。落座时沿用同一个人。
+        private NpcRoute _waitingRoute;
+        private Vector3 _waitingStand;
         private readonly Dictionary<int, FigureMotion> _diningGuests = new Dictionary<int, FigureMotion>();
         private readonly Dictionary<string,GameObject> _specialGoods=new Dictionary<string,GameObject>();
 
@@ -133,6 +136,7 @@ namespace PCShopSell.Game.Runtime
         {
             foreach (var guest in _diningGuests.Values) Kill.It(guest.gameObject);
             _diningGuests.Clear();
+            _waitingRoute = null;
             foreach (var model in _specialGoods.Values) Kill.It(model);
             _specialGoods.Clear();
         }
@@ -182,7 +186,7 @@ namespace PCShopSell.Game.Runtime
             }
             var seatedGuests = new HashSet<int>();
             var goods=new HashSet<string>();
-            void SeatGuest(DiningOrder order, Vector3 tableCenter, Quaternion facing)
+            FigureMotion DiningGuest(DiningOrder order)
             {
                 seatedGuests.Add(order.Id);
                 if (!_diningGuests.TryGetValue(order.Id, out var guest))
@@ -190,9 +194,31 @@ namespace PCShopSell.Game.Runtime
                     var figure = Prims.Figure(_root, "SpecialCustomer_dining:" + order.Id,
                         new Color(.36f, .62f, .72f), new Color(.95f, .8f, .65f), .95f);
                     guest = figure.GetComponent<FigureMotion>();
-                    guest.LocomotionEnabled = false;
                     _diningGuests.Add(order.Id, guest);
                 }
+                return guest;
+            }
+            void WaitAtCounter(DiningOrder order)
+            {
+                bool arrived = !_diningGuests.ContainsKey(order.Id);
+                var guest = DiningGuest(order);
+                if (arrived || _waitingRoute == null || _waitingRoute.LayoutVersion != _decor.Version)
+                {
+                    _waitingRoute = new NpcRoute();
+                    Vector3 front = _hasCounter ? QueueSpot(0) - Origin : new Vector3(_doorX - 1f, 0, 1.2f);
+                    var keepFree = new List<Vector3> { new Vector3(_doorX, 0, .7f), _owner.transform.localPosition };
+                    if (!TryFindIndoorStand(front, keepFree, BodyRadius, out _waitingStand)) _waitingStand = front;
+                    guest.transform.position = order.Arrived < session.Clock.Now.TotalMinutes ? _root.TransformPoint(_waitingStand) : _door;
+                }
+                if (!MoveNpc(guest.transform, _waitingRoute, _root.TransformPoint(_waitingStand), dt * 3f, indoorGoal: true)) return;
+                guest.transform.localRotation = _hasCounter ? Quaternion.LookRotation(QueueFacing(0)) : Quaternion.identity;
+                _emotes.Add(new EmoteInfo { Pos = guest.transform.position + Vector3.up * 2.05f,
+                    Text = order.Takeaway ? "等打包" : "等位", Color = new Color(.12f, .13f, .16f), Size = 18, Bubble = true });
+            }
+            void SeatGuest(DiningOrder order, Vector3 tableCenter, Quaternion facing)
+            {
+                var guest = DiningGuest(order);
+                guest.LocomotionEnabled = false;
                 guest.transform.localPosition = tableCenter + facing * FurnitureVisuals.DiningSeatPosition;
                 guest.transform.localRotation = facing;
                 Vector3? food = order.Stage == DiningStage.Eating
@@ -236,6 +262,9 @@ namespace PCShopSell.Game.Runtime
                 if(shop.RetailKind=="restaurant")
                 {
                     if (dt > 0) UpdateRestaurantSounds(state);
+                    var waiting = state.Orders.FirstOrDefault(o => o.Takeaway || o.WaitingForSeat);
+                    if (waiting != null) WaitAtCounter(waiting);
+                    else _waitingRoute = null;
                     var tables=shop.Layout.Where(p=>p.Id=="restaurant_table").ToArray();
                     foreach (var order in state.Orders)
                     {

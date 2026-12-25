@@ -254,6 +254,7 @@ namespace PCShopSell.Game.UI
                 bool companion = Companion(state);
                 string role = onDuty ? GameText.Format("{0} · 值班", GameText.Translate(S.CityPersonRole(id)))
                     : GameText.Translate(companion ? "同行" : S.CityPersonRole(id));
+                if (!onDuty && !companion && S.CurrentLifeTask(id) is string task) role = GameText.Translate(task);
                 if (id == "lin" && p.Kind == PlaceKind.Wholesaler && MarketFriendHere && S.Clock.Today.TotalDays == 0)
                     role = GameText.Translate("发小 · 聊聊今天的行情？");
                 string tooltip = GameText.Translate(CanTalkToScenePerson(id) ? "当面交谈" : "查看人物资料");
@@ -429,7 +430,6 @@ namespace PCShopSell.Game.UI
             {
                 ctx.W = w;
                 w.DialoguePreviousPage = w.DialogueNextPage = null;
-                if (w.TitleText != null) w.TitleText.text = GameText.Translate(name) + "　" + GameText.Translate(role);
                 var panel = (RectTransform)w.Content.parent;
                 if (makeOptions != null)
                 {
@@ -441,6 +441,7 @@ namespace PCShopSell.Game.UI
                 string speakerId = ctx.SpeakerId ?? portraitId;
                 string speakerName = speakerId == portraitId ? name : S.CityPerson(speakerId)?.Name ?? speakerId;
                 string speakerRole = speakerId == portraitId ? role : S.CityPersonRole(speakerId);
+                if (w.TitleText != null) w.TitleText.text = GameText.Translate(speakerName) + "　" + GameText.Translate(speakerRole);
                 if (!illustratedScene && ctx.Illustration == null)
                 {
                     DockDialogue(w, panel, true);
@@ -916,11 +917,9 @@ namespace PCShopSell.Game.UI
                 ShowFriendQuestion(ctx, personId, chapter, remote, reply);
                 return;
             }
-            // 人物剧情优先。闲聊里每对熟人只主动提一次，日后仍可通过「谈论别人」问起。
-            if (followUp == null && session.FriendToIntroduce(personId) is { } contact &&
-                session.Flags.Add($"talk:intro:{personId}:{contact.PersonId}"))
+            if (session.ProjectReply(personId, line) is { } question)
             {
-                OfferIntroduction(ctx, personId, contact, reply);
+                ShowProjectQuestion(ctx, personId, question, line, remote, reply);
                 return;
             }
             string extra = followUp?.Invoke();

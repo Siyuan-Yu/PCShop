@@ -3,6 +3,8 @@ using System.Linq;
 
 namespace PCShopSell.Core.Session
 {
+    public enum CoasterRule { Closest, Together, Relay, Split }
+
     // A short match is local to the open table. Only a finished match changes the world.
     public sealed class CoasterMatch
     {
@@ -40,6 +42,28 @@ namespace PCShopSell.Core.Session
         private const double Drag = 855;
         private readonly int _seed;
         private double _pause, _charge;
+        public readonly CoasterRule Rule;
+        public bool Cooperative => Rule != CoasterRule.Closest;
+        public const double Zone = 65, SmallZone = 45;
+        public double SecondY => Height - TargetY;
+        public string Goal => Rule switch
+        {
+            CoasterRule.Together => "同心局 · 金边和红色杯垫一起停在大圈里。别把搭档撞出去！",
+            CoasterRule.Relay => "接力局 · 瞄准红杯垫，把它撞进大圈。金边停在哪儿都行。",
+            CoasterRule.Split => "双圈局 · 红杯垫守红圈，你把金边杯垫推到金圈。",
+            _ => "你用金边杯垫。停得更靠近靶心就得 1 分，也可以把红杯垫撞开。"
+        };
+        public static string Title(CoasterRule rule) => rule switch
+        {
+            CoasterRule.Together => "同心局", CoasterRule.Relay => "接力局", CoasterRule.Split => "双圈局", _ => "比准头"
+        };
+        public string Hint => Rule switch
+        {
+            CoasterRule.Together => "在红杯垫旁边停下，留点空隙。",
+            CoasterRule.Relay => "对准红杯垫，用力把它送进圈。",
+            CoasterRule.Split => "红圈归搭档，瞄准金圈。",
+            _ => "轮到你了，试着把红杯垫顶出去"
+        };
         public double TargetX { get; private set; }
         public double TargetY { get; private set; }
         public double Angle { get; private set; }
@@ -65,8 +89,9 @@ namespace PCShopSell.Core.Session
         public bool Aiming => !Done && !_released && _pause <= 0 && !Rival.Moving;
         private bool _released;
         public double Range => 230 + Power * 555;
-        internal CoasterMatch(string person, string bar, int night, int seed)
+        internal CoasterMatch(string person, string bar, int night, int seed, CoasterRule rule = CoasterRule.Closest)
         {
+            Rule = rule;
             Person = person; Bar = bar; Night = night; _seed = seed;
             NewRound();
         }
@@ -84,6 +109,24 @@ namespace PCShopSell.Core.Session
             Rival.Reset(); Player.Reset();
             double x = TargetX + (k / 23 % 97 - 48) - StartX;
             double y = TargetY + (k / 17 % 61 - 30) - StartY;
+            if (Rule == CoasterRule.Together)
+            {
+                x = TargetX + 14 - StartX;
+                y = TargetY - StartY + (k % 2 == 0 ? 25 : -25);
+            }
+            else if (Rule == CoasterRule.Split)
+            {
+                TargetY = k % 2 == 0 ? 60 : 180;
+                x = TargetX - StartX + k % 21 - 10;
+                y = SecondY - StartY;
+            }
+            else if (Rule == CoasterRule.Relay)
+            {
+                // Leave enough run-up for the red disc after transferring momentum.
+                TargetX = 492 + k % 100;
+                x = (TargetX - StartX) * .7;
+                y = (TargetY - StartY) * .7;
+            }
             Launch(Rival, Math.Atan2(y, x), Math.Sqrt(x * x + y * y));
         }
         public void Aim(double angle)
@@ -155,11 +198,22 @@ namespace PCShopSell.Core.Session
             }
             if (!_released || Player.Moving || Rival.Moving) return;
             double delta = Distance(Player) - Distance(Rival);
-            if (delta < -.5) { Mine++; LastPoint = 1; }
+            if (Cooperative)
+            {
+                bool success = Rule switch
+                {
+                    CoasterRule.Together => Distance(Player) <= Zone && Distance(Rival) <= Zone,
+                    CoasterRule.Relay => Distance(Rival) <= Zone,
+                    _ => Distance(Player) <= SmallZone && Distance(Rival) <= SmallZone
+                };
+                if (success) Mine++; else Theirs++;
+                LastPoint = success ? 1 : -1;
+            }
+            else if (delta < -.5) { Mine++; LastPoint = 1; }
             else if (delta > .5) { Theirs++; LastPoint = -1; }
             _pause = 1.1;
         }
-        public double Distance(Disc d) => Math.Sqrt(Math.Pow(d.X - TargetX, 2) + Math.Pow(d.Y - TargetY, 2));
+        public double Distance(Disc d) => Math.Sqrt(Math.Pow(d.X - TargetX, 2) + Math.Pow(d.Y - (Rule == CoasterRule.Split && d == Rival ? SecondY : TargetY), 2));
         public bool Scoring => _pause > 0 && _released;
         public bool RivalTurn => !_released && !Aiming;
         private void Move(Disc d, double dt)
@@ -190,6 +244,27 @@ namespace PCShopSell.Core.Session
             return AtBarTableWith(id) || BarPatrons(CurrentPlace).Any(p => p.PersonId == id);
         }
 
+        public CoasterRule NextCoasterRule(string id)
+        {
+            int game = (FriendOf(id)?.CoasterGames ?? 0) % 4;
+            bool teamFirst = ConversationSeed(id) % 2 == 0;
+            return game switch
+            {
+                1 => teamFirst ? CoasterRule.Together : CoasterRule.Split,
+                2 => CoasterRule.Relay,
+                3 => teamFirst ? CoasterRule.Split : CoasterRule.Together,
+                _ => CoasterRule.Closest
+            };
+        }
+
+        public string CoasterPreview(string id) => NextCoasterRule(id) switch
+        {
+            CoasterRule.Together => "推杯垫 · 这回合作，两块杯垫一起停进大圈。",
+            CoasterRule.Split => "推杯垫 · 一人守一个圈，两边都停稳才算成。",
+            CoasterRule.Relay => "推杯垫 · 搭档先铺路，你来把红杯垫撞进圈。",
+            _ => "推杯垫 · 轮流出手，比比谁更接近靶心。"
+        };
+
         public CoasterMatch StartCoasters(string id)
         {
             if (!CanPlayCoasters(id)) return null;
@@ -197,7 +272,7 @@ namespace PCShopSell.Core.Session
             string table = id + ":table:" + BarNight;
             int seed = ConversationSeed(table);
             if (played > 0) seed = unchecked(seed + played * 1103515245) & int.MaxValue;
-            return new CoasterMatch(id, CurrentPlace.Id, BarNight, seed);
+            return new CoasterMatch(id, CurrentPlace.Id, BarNight, seed, NextCoasterRule(id));
         }
         public bool PlayedCoasters(string id) => FriendOf(id)?.LastCoasterNightPlusOne == BarNight + 1;
         public string FinishCoasters(CoasterMatch match)
@@ -209,6 +284,12 @@ namespace PCShopSell.Core.Session
             string line = Rematch("杯垫", match.Mine, match.Theirs);
             string score = $"在{CurrentPlace.Name}推杯垫 · 你 {match.Mine} 比 {match.Theirs} {CityPerson(id).Name}";
             var f = Friend(id);
+            f.CoasterGames++;
+            if (match.Cooperative)
+            {
+                score = $"和{CityPerson(id).Name}推杯垫 · {CoasterMatch.Title(match.Rule)}合作成功 {match.Mine}/3";
+                line = match.Mine == 3 ? "三次全中！咱俩真有默契。" : match.Mine == 0 ? "没事，我也还没找准力道。" : "刚才那一手配合得不错！";
+            }
             if (PlayedCoasters(id))
             {
                 f.CoasterMatchesTonight = Math.Max(1, f.CoasterMatchesTonight) + 1;
@@ -216,6 +297,7 @@ namespace PCShopSell.Core.Session
                 f.Memory = score;
                 f.FollowUp = line;
                 f.LastPlayed = Clock.Now.TotalMinutes;
+                RememberSocial(id, score);
                 return "“" + line + "”";
             }
             f.LastCoasterNightPlusOne = BarNight + 1;

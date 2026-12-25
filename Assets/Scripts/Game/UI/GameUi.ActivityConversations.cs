@@ -12,7 +12,7 @@ namespace PCShopSell.Game.UI
         {
             "聊近况" or "聊今天" or "聊日常" or "聊生活" or "聊最近的生活" =>
                 (null, "最近有哪件事让你开心？", "能像现在这样有空坐一会儿，我就挺开心的。平时总想着还有事没做完。", "life"),
-            "聊彼此的工作" => ("你店里最近忙吗？说来我也有阵子没跟你聊工作了。", "你忙起来怎么安排？",
+            "聊彼此的工作" => ("你平时在店里忙到几点？今天能坐下来慢慢吃，挺难得的。", "你忙起来怎么安排？",
                 "我先记下今天非做完不可的几件事。剩下的留到明天，省得饭吃到一半还惦记。", "work"),
             "聊共同朋友" => ("说到朋友，我倒想起一个人，好久没找对方坐坐了。", null, null, "friends"),
             "认识同桌" => ("你好，刚才光顾着看菜单了。今天能坐一桌，很高兴认识你。", "你经常来这儿吗？",
@@ -150,7 +150,6 @@ namespace PCShopSell.Game.UI
             if (activity.Choices.Contains(choice.ToString()) && !session.OutdoorRepeatChoice(activity, choice)
                 || !session.ChooseCityActivity(activity.Id, choice, out string detail)) return false;
 
-            var topic = ActivityTopic(label);
             var first = speakers[0];
             OpenDialogue(first.Id, first.Name, session.CityPersonRole(first.Id), "", null, onClosed: onDialogueClosed,
                 start: ctx => ShowTopic(ctx, 0));
@@ -159,6 +158,12 @@ namespace PCShopSell.Game.UI
             void ShowTopic(TalkCtx ctx, int index)
             {
                 var person = speakers[index];
+                var topic = ActivityTopic(label);
+                if (topic.Topic == "work" && speakers.Length > 1)
+                    topic = (null, null, null, "work");
+                var moment = topic.Topic == "story" && activity.WalkHits > 0 && GameSession.WalkPartner(activity) == person.Id
+                    ? session.NextWalk(person.Id) : default;
+                if (moment.Story != null) topic = (moment.Story, moment.Question, moment.Answer, "story");
                 ctx.SpeakerId = person.Id;
                 var replies = new List<TalkOpt>();
                 var nextSpeaker = index + 1 < speakers.Length && topic.Topic != null
@@ -167,6 +172,7 @@ namespace PCShopSell.Game.UI
                 if (topic.Reply != null)
                     replies.Add(new TalkOpt { Id = "ActivityConversationReply", Label = topic.Reply, Act = () =>
                     {
+                        if (moment.Story != null) activity.WalkStoryAnswered = true;
                         if (nextSpeaker != null) ctx.Show(topic.Answer, nextSpeaker);
                         else ctx.Finish(topic.Answer, returnLabel);
                     } });
@@ -188,7 +194,11 @@ namespace PCShopSell.Game.UI
                 {
                     var market = FriendChapter.MarketFriendTopic(person.Id);
                     ctx.Show(market.Line, new TalkOpt { Id = "ActivityConversationReply", Label = market.Reply,
-                        Act = () => ctx.Finish(market.Answer, returnLabel) });
+                        Act = () =>
+                        {
+                            bool heard = session.HearOutingStory(activity, person.Id) != null;
+                            ctx.Finish(heard ? market.Answer : "改天再来问问吧。", returnLabel);
+                        } });
                     return;
                 }
 
@@ -213,12 +223,14 @@ namespace PCShopSell.Game.UI
                 {
                     null => null,
                     "greet" => Greet(),
-                    "story" => session.SharePersonalExperience(person.Id, GameText.Render),
+                    "story" => topic.Line == null ? session.SharePersonalExperience(person.Id, GameText.Render) : null,
+                    "work" => session.OutingWorkTalk(person.Id, GameText.Render),
                     _ => session.CityTalk(person.Id, topic.Topic, render: GameText.Render)
                 };
                 string line = string.Join("\n\n", new[] { topic.Line, personal }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(GameText.Dialogue));
                 if (topic.Topic == "story" && speakers.Length == 1 && GameSession.IsParkWalkActivity(activity)
-                    && session.FriendToIntroduce(person.Id) is { } link)
+                    && session.OutingStory(activity, person.Id) == null && moment.Story == null
+                    && session.WalkIntroductionCandidate(person.Id) is { } link)
                 {
                     string name = GameText.Translate(link.Name);
                     bool here = session.CitySamePlace(link.PersonId);

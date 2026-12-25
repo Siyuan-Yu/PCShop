@@ -153,29 +153,61 @@ namespace PCShopSell.Game.UI
             DrawRodAndFloat(vh);
         }
 
-        private void DrawCompanion(VertexHelper vh, int index)
+        public RectTransform[] CatchIcons;
+
+        private float Lift(int index)
+        {
+            if (State.Phase != FishingPhase.Waiting || (Hooked & (1 << index)) == 0) return 0;
+            return Mathf.Clamp01((float)State.PhaseSeconds - .35f - index * 1.15f);
+        }
+
+        public void UpdateCatchIcons()
+        {
+            if (CatchIcons == null) return;
+            for (int i=0; i<CatchIcons.Length; i++)
+            {
+                var icon = CatchIcons[i];
+                if (icon == null) continue;
+                float t = Lift(i);
+                bool airborne = t > 0 && t < 1;
+                if (icon.gameObject.activeSelf != airborne) icon.gameObject.SetActive(airborne);
+                if (!airborne) continue;
+                CastPoints(i, out var pier, out _, out var line, out _);
+                icon.anchorMin = icon.anchorMax = CatchPoint(pier,line,t);
+                icon.localEulerAngles = new Vector3(0,0, (line.x > pier.x ? 1 : -1) * (42 - t * 86));
+                icon.localScale = Vector3.one * Mathf.Min(1, Mathf.Min(t,1-t)*6);
+            }
+        }
+
+        private static Vector2 CatchPoint(Vector2 pier, Vector2 line, float t)
+            => Vector2.Lerp(line,pier,t) + Vector2.up * (.08f * Mathf.Sin(Mathf.PI*t));
+
+        private void CastPoints(int index, out Vector2 basePoint, out Vector2 tip, out Vector2 floatAt, out float wave)
         {
             int spot = (State.Spot + 1 + index) % 3;
             float sign = spot == 0 ? 1 : -1;
-            float wave = Mathf.Sin((float)State.PhaseSeconds * 3.7f + index * 2);
-            var basePoint = new Vector2(DockCenter(spot), Illustrated ? PierHeights[spot] : .407f);
-            var tip = basePoint + new Vector2(.044f * sign, .125f + wave * .004f);
-            var floatAt = basePoint + new Vector2(.068f * sign, .083f + wave * .005f);
+            wave = Mathf.Sin((float)State.PhaseSeconds * 3.7f + index * 2);
+            basePoint = new Vector2(DockCenter(spot), Illustrated ? PierHeights[spot] : .407f);
+            tip = basePoint + new Vector2(.044f * sign, .125f + wave * .004f);
+            floatAt = basePoint + new Vector2(.068f * sign, .083f + wave * .005f);
+        }
+
+        private void DrawCompanion(VertexHelper vh, int index)
+        {
+            CastPoints(index, out var basePoint, out var tip, out var floatAt, out float wave);
             var ink = index == 0 ? new Color32(41,113,105,255) : new Color32(159,76,56,255);
-            if (State.Phase == FishingPhase.Waiting && (Hooked & (1 << index)) != 0)
+            float t = Lift(index);
+            if (t > 0 && t < 1)
             {
-                float t = (float)State.PhaseSeconds - .35f - index * 1.15f;
-                if (t > 0 && t < 1)
+                var start = floatAt;
+                floatAt = CatchPoint(basePoint,start,t);
+                tip.y += .057f * Mathf.Sin(Mathf.PI*t);
+                Oval(vh, start.x,start.y,.028f*t,.006f,new Color(1,1,1,.7f*(1-t)));
+                for (int k=0; k<6; k++)
                 {
-                    var start = floatAt;
-                    float arc = Mathf.Sin(Mathf.PI*t);
-                    floatAt = Vector2.Lerp(start,basePoint,t) + Vector2.up * (.08f*arc);
-                    tip.y += .057f * arc;
-                    Oval(vh, start.x,start.y,.024f*t,.004f,new Color(1,1,1,1-t));
-                    Oval(vh,floatAt.x,floatAt.y-.013f,.013f,.010f,ink);
-                    Oval(vh,floatAt.x,floatAt.y-.016f,.010f,.004f,Ui.PaperStock);
-                    Stroke(vh,floatAt+new Vector2(.01f,-.012f),floatAt+new Vector2(.017f,-.024f),4,ink);
-                    Stroke(vh,floatAt+new Vector2(.01f,-.012f),floatAt+new Vector2(.017f,-.003f),4,ink);
+                    float x = (k - 2.5f) * .015f * t;
+                    float y = t * (.20f + k%3*.045f - .43f*t);
+                    if (y > 0) Oval(vh,start.x+x,start.y+y,.0019f,.004f,new Color(1,1,1,1-t));
                 }
             }
             Stroke(vh,basePoint,tip,4,new Color32(68,47,36,255));

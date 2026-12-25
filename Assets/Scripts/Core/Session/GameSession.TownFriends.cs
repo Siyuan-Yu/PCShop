@@ -19,9 +19,15 @@ namespace PCShopSell.Core.Session
         public int RaceDay, LotDayPlusOne, NextRaceOfferDay, LastRaceDayPlusOne;
         public string LastWalkIdea, NextOuting;
         public string InvitationGuest, LastTablemate, ProposedGuest, HeardSceneAt;
-        public int ProposedUntil;
+        public int ProposedUntil, BenchPurchaseDayPlusOne;
+        public int ParkVisits, WalkIntroAfter;
+        public GameSession.OutingRule LastWalkRule;
+        public bool LastSpecialty;
+        public int TableVisits, PotVisits, LastTablePlay, CoasterGames, DuetVisits, DockVisits, ClawVisits, Repairs;
+        public string LastWalkIntroduction;
         public int LastCircleDay, FavoriteVisits, FootballWins, FootballLosses, FootballDraws;
         public int LastSongPlusOne, BestChorus, FishingWins, FishingLosses, FishingDraws;
+        public int LastShopSuggestionDay;
         public bool AskedForAdvice;
         public long NextOutingUntil;
         public long LastPlayed, MessageAt, Until;
@@ -29,6 +35,11 @@ namespace PCShopSell.Core.Session
         public bool Unread;
         public int ChapterChoice, ChapterLaterDay, ChapterDeferredDay;
         public bool HelpedProject;
+        public int ProjectChoice, ProjectAskedDay, ProjectReplyDay;
+        public int HeardLife, SharedLife, LifeReplyDay;
+        public bool LifeNearby;
+        public int LastLifeIndex, LastLifeJoined, LifeNewsMask, LifePlayedMask;
+        public string ProjectStartedDuring;
         public int PoolWins, PoolLosses, PoolDraws;
         public string BestFish, PetName, PetStore;
         public bool PetDog;
@@ -43,6 +54,7 @@ namespace PCShopSell.Core.Session
     public sealed partial class SaveData
     {
         public TownFriend[] townFriends;
+        public string[] recentNotices, recentNoticeAuthors;
         public long nextFriendMessage, nextFriendVisit, nextHoldingMessage;
         public int shopSuggestionAfterDay;
     }
@@ -55,8 +67,12 @@ namespace PCShopSell.Core.Session
         public int ShopSuggestionAfterDay { get; private set; }
         public void SetShopSuggestionAside() => ShopSuggestionAfterDay = Clock.Today.TotalDays + 1;
 
+        // 通知仅供回看。读档时不重发、不把历史记录算作新来信。
+        public readonly List<(string Text, string Author)> RecentNotices = new();
         private void SaveTownFriends(SaveData d)
         {
+            d.recentNotices = RecentNotices.Select(x => x.Text).ToArray();
+            d.recentNoticeAuthors = RecentNotices.Select(x => x.Author ?? "").ToArray();
             d.townFriends = _friends.Values.Select(f => f.Copy()).ToArray();
             d.nextFriendMessage = _nextFriendMessage;
             d.nextHoldingMessage = _nextHoldingMessage;
@@ -66,6 +82,11 @@ namespace PCShopSell.Core.Session
 
         private void RestoreTownFriends(SaveData d)
         {
+            RecentNotices.Clear();
+            if (d.recentNotices != null)
+                for (int i = Math.Max(0, d.recentNotices.Length - 50); i < d.recentNotices.Length; i++)
+                    if (!string.IsNullOrWhiteSpace(d.recentNotices[i]))
+                        RecentNotices.Add((d.recentNotices[i], d.recentNoticeAuthors?.ElementAtOrDefault(i)));
             _friends.Clear();
             foreach (var f in d.townFriends ?? Array.Empty<TownFriend>())
                 if (!string.IsNullOrEmpty(f?.Person))
@@ -75,6 +96,8 @@ namespace PCShopSell.Core.Session
                     if (string.IsNullOrEmpty(loaded.InvitationGuest)) loaded.InvitationGuest = null;
                     if (string.IsNullOrEmpty(loaded.ProposedGuest)) loaded.ProposedGuest = null;
                     if (string.IsNullOrEmpty(loaded.IntroducedBy)) loaded.IntroducedBy = null;
+                    // 早期存档只留了最近一次出游，能辨认出公园时从第二次接上。
+                    if (loaded.ParkVisits == 0 && loaded.Game is "park_walk" or "hike") loaded.ParkVisits = 1;
                     _friends[f.Person] = loaded;
                 }
             _nextFriendMessage = d.nextFriendMessage;
@@ -193,6 +216,7 @@ namespace PCShopSell.Core.Session
             if (FriendInvitation(id) is string invite) return invite;
             if ((ChapterRoute(id) != null || ChapterToDiscuss(id) != null || f?.ChapterLaterDay > 0)
                 && FriendChapterHint(id) is string hint) return hint;
+            if (LifeHint(id) is string lately) return lately;
             if (f == null) return PersonalInvitation(id);
             if (PreferredOuting(id) is string plan) return WalkFollowUp(plan);
             if (f.LastPlayed > f.MessageAt && Clock.Now.TotalMinutes - f.LastPlayed <= 5 * 1440 && !string.IsNullOrWhiteSpace(f.Memory))
@@ -201,7 +225,7 @@ namespace PCShopSell.Core.Session
                     "coaster" or "leisure_billiards" => f.FollowUp,
                     "ktv" or "football" or "dinner" => f.FollowUp,
                     "fishing" or "race" => f.FollowUp,
-                    "park_walk" or "hike" => "上次沿湖走了好一段，今天换个地方？",
+                    "park_walk" or "hike" => f.FollowUp,
                     _ => null
                 };
             return PersonalInvitation(id);
@@ -216,6 +240,20 @@ namespace PCShopSell.Core.Session
                 && Workshop.Usable(link.PersonId) && CityPersonState(link.PersonId) != null)
                 .OrderByDescending(link => link.PersonId == ChapterNeighbor(id))
                 .ThenByDescending(link => CitySamePlace(link.PersonId)).FirstOrDefault();
+        }
+
+        // 打开长椅话题时才记一次提议。朋友刚好就在身边，仍可当面认识。
+        public PersonCircleLink WalkIntroductionCandidate(string id)
+        {
+            var link = FriendToIntroduce(id);
+            if (link == null || CitySamePlace(link.PersonId)) return link;
+            var f = Friend(id);
+            if (f.LastWalkIntroduction == link.PersonId && f.ParkVisits < f.WalkIntroAfter
+                || f.ProposedGuest == link.PersonId && Clock.Today.TotalDays <= f.ProposedUntil
+                || f.InvitationGuest == link.PersonId && f.Until > Clock.Now.TotalMinutes) return null;
+            f.LastWalkIntroduction = link.PersonId;
+            f.WalkIntroAfter = f.ParkVisits + 4;
+            return link;
         }
 
         public bool MakeFriendIntroduction(string id, string target)
@@ -241,7 +279,7 @@ namespace PCShopSell.Core.Session
             bool landed = game == "fishing" && _fishing?.ActivityId == a.Id && _fishing.Catches > 0;
             if (shortVisit && !landed) return;
             if (!a.Participants.Any(p => p.PersonId == id && p.Phase == CityParticipantPhase.Participating) || !CitySamePlace(id)) return;
-            if (game is not ("dinner" or "hotpot" or "bar" or "fishing" or "hike" or "park_walk"
+            if (game is not ("dinner" or "hotpot" or "snack" or "bar" or "fishing" or "hike" or "park_walk"
                 or "ktv" or "golf" or "court" or "oldmarket_visit" or "leisure_billiards" or "social_52"
                 or "social_48" or "social_50" or "race_watch" or "race_night" or "football" or "leisure_claw" or "expo_comic")
                 && !game.StartsWith("leisure_cinema_", StringComparison.Ordinal) && RideFor(game) == AmusementRide.None) return;
@@ -256,7 +294,12 @@ namespace PCShopSell.Core.Session
                 "bar" or "social_52" => "上次聊得挺开心，今晚还来坐坐吗？",
                 _ => "上次一起出去挺开心的。最近有空再出来玩？"
             };
-            if (game == "bar" && PlayedCoasters(id) && FriendOf(id)?.Game == "coaster") return;
+            if (game == "bar" && PlayedCoasters(id) && FriendOf(id) is { Game: "coaster" } player)
+            {
+                // 杯垫已经结算过好感和介绍，散场只记下这次赴约的近况。
+                ShareLifeChange(player, game, a);
+                return;
+            }
             if (landed && FishingCatalog.Get(_fishing.BiggestFishId) is FishDefinition fish)
             {
                 var fisher = Friend(id);
@@ -297,9 +340,56 @@ namespace PCShopSell.Core.Session
                 }
             }
             PersonalResult(a, id, game, ref memory, ref follow);
+            if (!a.HasPartialSettlement && a.State == CityActivityPhase.Completed)
+            {
+                if (TablePartner(a) == id) RememberMeal(a, id, game, ref memory, ref follow);
+                if (game == "fishing" && _fishing?.ActivityId == a.Id && _fishing.Casts > 0) Friend(id).DockVisits++;
+                if (game == "leisure_claw" && _leisurePlay?.ActivityId == a.Id && _leisurePlay.Claw is { Attempts: > 0 } machine
+                    && machine.Buddy == id)
+                {
+                    Friend(id).ClawVisits++;
+                    if (machine.WishWon)
+                    {
+                        memory = $"和{CityPerson(id).Name}一起抓到了看中的{Gifts.Get(machine.Wish)?.Name}";
+                        OutingLine(a, memory + "。");
+                    }
+                    else memory = $"和{CityPerson(id).Name}一起抓娃娃 · 抓到 {machine.PrizesWon} 件";
+                }
+                if (IsKaraokeActivity(a) && a.KaraokeSang && a.ServiceChoice == 0) Friend(id).DuetVisits++;
+            }
+            if (WalkPartner(a) == id && a.State == CityActivityPhase.Completed && !a.HasPartialSettlement)
+            {
+                int visit = WalkCount(id);
+                var played = NextWalk(id);
+                if (PlannedScene(id)?.Game != "hike") Friend(id).ParkVisits = visit + 1;
+                if (a.WalkHits > 0)
+                {
+                    Friend(id).LastWalkRule = played.Rule;
+                    if (PlannedScene(id) is { Game: "hike" } plan)
+                    {
+                        memory = plan.Label;
+                        follow = plan.Reaction;
+                    }
+                    else
+                    {
+                        bool together = played.Rule != OutingRule.Classic && a.WalkHits >= WalkGoal(played.Game);
+                        memory = together ? $"和{CityPerson(id).Name}一起{played.Memory}" :
+                            a.WalkStoryAnswered && played.Memory != null ? played.Memory : WalkMemory(played.Game, CityPerson(id).Name, a.WalkHits, visit);
+                        follow = together ? "下回有空，再一起出来走走吧。" : $"下回去公园{NextWalk(id).Title}，来吗？";
+                        OutingLine(a, memory + "。");
+                    }
+                }
+            }
+            if (a.StallPlay != ParkPlay.None && !a.HasPartialSettlement && a.State == CityActivityPhase.Completed)
+            {
+                var item = StallItem(a);
+                memory = $"和{CityPerson(id).Name}在旧物市场{item.Title}";
+                follow = item.Story;
+                OutingLine(a, memory + "。");
+            }
             if (a.CleanedVents == AllVents)
             {
-                memory = "一起把旧电脑的两只风扇清干净了";
+                memory = Friend(id).Repairs++ % 2 == 0 ? "一起把旧电脑的两只风扇清干净了" : "配合着把转动的扇叶刷干净了";
                 follow = "摊主说那台老机器安静多了。";
                 if (UpcomingFriend(person:id)?.SourceActivityId != a.Id)
                     OutingLine(a, memory + "。");
@@ -332,6 +422,9 @@ namespace PCShopSell.Core.Session
             }
             else if (game is "hike" or "park_walk" && PreferredOuting(id) is string plan)
                 memory += " · " + WalkPlanLabel(plan);
+            _cityTopicDay[OutingDayKey(game)] = Clock.Today.TotalDays;
+            f.LastSpecialty = activity != null && (activity.StallPlay != ParkPlay.None
+                || game == "dinner" && activity.TablePlayed && VenueSpecialty(id, game).Play != ParkPlay.None);
             f.Game = game;
             f.Memory = memory;
             f.LastPlayed = Clock.Now.TotalMinutes;
@@ -343,6 +436,23 @@ namespace PCShopSell.Core.Session
             RememberSocial(id, memory);
             if (IsGuest(activity, id)) return;
             if (first) Say($"和{CityPerson(id).Name}互留了联系方式。按 K 可以再约。");
+            if (LeftStoryForLater(f, activity))
+            {
+                string plan = ChapterRoute(id).Answer;
+                f.FollowUp = $"上次没来得及，哪天再一起{plan}？";
+                OutingLine(activity, $"{CityPerson(id).Name}：“{f.FollowUp}”");
+                return;
+            }
+            // 单独约来修机时，没动手不会凭空得到摊主的订单。
+            if (activity != null && game == "oldmarket_visit" && activity.Participants.Length == 1
+                && !IsCommunityMarketOuting(activity) && activity.CleanedVents != AllVents
+                && ChapterRoute(id)?.Game != game && CanBringTools(id) && activity.StallPlay == ParkPlay.None
+                && VenueSpecialty(id, game).Play == ParkPlay.None)
+            {
+                f.FollowUp = "摊主把机器留下了，改天一起接着清灰？";
+                OutingLine(activity, f.FollowUp);
+                return;
+            }
             if (MarketTalkTopic(id) == "硬件批发" && StreetShop != null && f.LotDayPlusOne <= Clock.Today.TotalDays)
             {
                 var day = Clock.Today.AddDays(1);
@@ -359,10 +469,11 @@ namespace PCShopSell.Core.Session
                 Say($"{CityPerson(id).Name}说：“下次去电子市场看尾货，报我的名字，多拆一盒试试。”");
             }
 
+            ShareLifeChange(f, game, activity);
             if (HelpWithProject(f, game, activity)) return;
             bool completed = FinishFriendChapter(f, activity);
             // 两只都清好时已在摊位安排了来访。只刷一部分仍按普通闲逛处理。
-            if (activity?.CleanedVents == AllVents) return;
+            if (activity?.CleanedVents == AllVents || activity?.StallPlay is > ParkPlay.None) return;
             if (!completed || f.ChapterChoice == 2) PlanFriendVisit(f, announce: activity == null,
                 sourceActivityId: activity?.Id ?? (game == "coaster" ? RunningCityActivity?.Id : null));
         }
@@ -370,6 +481,7 @@ namespace PCShopSell.Core.Session
         // These are suggestions, never appointments. A busy player can safely ignore them.
         private void TickTownFriends(GameTimestamp now)
         {
+            if (_skippingToOpeningNight) return;
             if (!IsGameOver && HasShop && now.MinuteOfDay == 9 * 60 && now.TotalMinutes >= _nextFriendVisit)
                 foreach (var friend in _friends.Values.Where(f => f.ChapterReferralDue && Workshop.Usable(f.Person))
                     .OrderBy(f => f.ChapterLaterDay))
@@ -422,7 +534,9 @@ namespace PCShopSell.Core.Session
                     && (FriendOf(p) == null || now.TotalMinutes - FriendOf(p).MessageAt >= 5 * 1440)));
             // Only try a couple of people per half hour. Never book or charge on an unsolicited suggestion.
             var available = candidates.Distinct().Where(p => IsMet(p) && !CitySamePlace(p)
-                && CityPerson(p) != null && QuickOutingBlocker(p) == null).ToArray();
+                && CityPerson(p) != null && QuickOutingBlocker(p) == null
+                && (afterHandover || FriendOf(p) is not TownFriend known || known.MessageAt == 0
+                    || now.TotalMinutes - known.MessageAt >= 2 * 1440 || ChapterRoute(p) != null || PreferredOuting(p) != null)).ToArray();
             if (available.Length == 0) return;
             TownFriend f = null;
             for (int i = 0; i < Math.Min(2, available.Length); i++)
@@ -449,7 +563,8 @@ namespace PCShopSell.Core.Session
                 if (suggestion == null) continue;
                 f = Friend(id);
                 f.InvitationGame = suggestion.Game.Id;
-                f.InvitationGuest = FindTablemate(f, f.InvitationGame, now.TotalMinutes);
+                f.InvitationGuest = NewPlan(id)?.Game == f.InvitationGame ? null
+                    : FindTablemate(f, f.InvitationGame, now.TotalMinutes);
                 f.InvitationText = f.InvitationGuest != null ? TableInvitation(f) : OutingInvitationText(f, afterHandover);
                 break;
             }
@@ -537,25 +652,60 @@ namespace PCShopSell.Core.Session
             (id is ClassmateId or "res_grandpa" or "life_ming" or "life_maker" or "res_student" or "life_creator" || MarketTalkTopic(id) == "硬件批发")
             && BenchShop != null;
 
+        public int PastRepairs(string id) => FriendOf(id)?.Repairs ?? 0;
         public const int AllVents = (1 << 12) - 1;
         public string RepairPartner(CityActivity a)
         {
             if (a == null || a != RunningCityActivity || !IsOldMarketVisit(a) || IsCommunityMarketOuting(a)
                 || a.Participants.Length != 1 || a.Participants[0].Phase != CityParticipantPhase.Participating) return null;
             string id = a.Participants[0].PersonId;
+            if (MarketStoryCompanion(a) != null && FriendOf(id)?.HeardSceneAt != a.Id) return null;
             return a.CleanedVents != 0 || CanBringTools(id) ? id : null;
         }
 
         public bool BrushVent(CityActivity a, int vent)
         {
-            if (vent < 0 || vent >= 12 || a == null || (a.CleanedVents & (1 << vent)) != 0
+            if (vent < 0 || vent >= 12 || a == null || StallItem(a).Play != ParkPlay.None || (a.CleanedVents & (1 << vent)) != 0
                 || IsGameOver || RepairPartner(a) is not string id) return false;
             a.CleanedVents |= 1 << vent;
             if (a.CleanedVents == AllVents) PlanFriendVisit(Friend(id), false, sourceActivityId: a.Id, repair: true);
             return true;
         }
 
-        private void PlanFriendVisit(TownFriend f, bool announce = true, string stockName = null, string sourceActivityId = null, bool repair = false)
+        // 清灰后隔壁摊可匀一个同型号的库存件。实付、实背，不占预订单，也不锁定成交。
+        public (PartDef Part, Money Cost, Money Price, string Blocker) BenchOffer(CityActivity a)
+        {
+            if (a == null || a.CleanedVents != AllVents && a.StallPlay == ParkPlay.None || RepairPartner(a) is not string id
+                || IsGameOver || CurrentPlace?.Id != a.VenueId || _friends.Values.Any(f => f.BenchPurchaseDayPlusOne == Clock.Today.TotalDays + 1))
+                return default;
+            var visit = UpcomingFriend(person: id);
+            var store = visit?.SourceActivityId == a.Id ? visit.Store : BenchShop;
+            if (store == null) return default;
+            var item = visit?.SourceActivityId == a.Id ? visit.Product :
+                FriendVisitProducts(store).FirstOrDefault(x => x.Part != null);
+            if (item?.Part is not PartDef part) return default;
+            var cost = Market.WholesaleReferencePriceOf(part).Scale(.82);
+            return (part, cost, EventPrice(store, item),
+                !Ledger.CanAfford(cost) ? "现金不足" : !Cargo.CanAdd(part, 1) ? "背不动" : null);
+        }
+
+        public bool BuyBenchPart(CityActivity a, string expectedId, Money expectedCost)
+        {
+            var offer = BenchOffer(a);
+            if (offer.Part == null || offer.Part.Id != expectedId || offer.Cost != expectedCost ||
+                offer.Blocker != null || RepairPartner(a) is not string id) return false;
+            if (!Ledger.TryDebit(Clock.Today, "进货", offer.Cost, $"旧物市场 · {offer.Part.Name} ×1",
+                CarriedPartBill(offer.Part, 1, offer.Cost))) return false;
+            Cargo.TryAdd(offer.Part, 1);
+            Friend(id).BenchPurchaseDayPlusOne = Clock.Today.TotalDays + 1;
+            _stallPrices[offer.Part.Id] = new StreetPurchasePrice
+                { PartId = offer.Part.Id, UnitCents = offer.Cost.Cents, AtMinute = Clock.Now.TotalMinutes };
+            OutingLine(a, $"和{CityPerson(id).Name}淘到{offer.Part.Name}，已放进背包。");
+            Say($"{offer.Part.Name} ×1 已装好，回店点「商品入库」。");
+            return true;
+        }
+
+        private void PlanFriendVisit(TownFriend f, bool announce = true, string stockName = null, string sourceActivityId = null, bool repair = false, OwnedShop fromStore = null)
         {
             long now = Clock.Now.TotalMinutes;
             int today = Clock.Today.TotalDays;
@@ -581,9 +731,13 @@ namespace PCShopSell.Core.Session
                 _ => ((string)null, (string)null)
             };
             string preferred = circle.Item1 ?? FriendShopPreference(f) ?? (business ? "computer" : null);
-            bool bulk = stockName != null || business && Relation(f.Person) >= 15 || f.SuccessfulVisits > 0 && Relation(f.Person) >= 30;
+            if (fromStore != null)
+                preferred = fromStore.RetailKind == "restaurant" ? "computer" :
+                    MyShops.Any(other => other.RetailKind == "restaurant" && PlayerManagesShop(other)) ? "restaurant" : "computer";
+            bool bulk = fromStore == null && (stockName != null || business && Relation(f.Person) >= 15 || f.SuccessfulVisits > 0 && Relation(f.Person) >= 30);
             int count = bulk ? 3 : 1;
-            var shop = MyShops.Where(s => (!repair || CanTradeOnStreet(s)) && PlayerManagesShop(s) && IsCompetingRetailShop(s, false)
+            var shop = MyShops.Where(s => (fromStore == null || s != fromStore && s.RetailKind != fromStore.RetailKind && CompanyOfShop(s) == null)
+                    && (!repair || CanTradeOnStreet(s)) && PlayerManagesShop(s) && IsCompetingRetailShop(s, false)
                     && !_eventReferrals.Any(v => v.ShopId == s.Place.Id))
                 .OrderByDescending(s => s.RetailKind == preferred)
                 .ThenByDescending(s => s.Lease?.SignedDay ?? -1)
@@ -593,6 +747,7 @@ namespace PCShopSell.Core.Session
             // Non-shelf businesses use their existing quote, escrow and delivery rules.
             var target = !repair && (count == 3 || shop.Store == null || preferred == "restaurant")
                 ? FindReferralShop(count, preferred, friendOrder: true) : null;
+            if (fromStore != null && target != null && (target == fromStore || target.RetailKind == fromStore.RetailKind || CompanyOfShop(target) != null)) target = null;
             if (target != null)
             {
                 var quote = QuoteIndustryReferral(target, count);
@@ -608,6 +763,7 @@ namespace PCShopSell.Core.Session
                     "computer" when f.Person == "lin" || f.Game == "leisure_billiards" => "介绍的网吧采购组",
                     _ => f.SuccessfulVisits > 0 ? "介绍的回头客" : "介绍的采购小组"
                 });
+                if (fromStore != null) quote.Client = name + "从" + ShopTitle(fromStore) + "介绍的客人";
                 _cityReferrals.Add(quote);
                 f.LastVisit = $"{quote.Client}想订{quote.ProductName} ×{count}。三天内回个话，去{ShopTitle(target)}的订单页看看。";
             }
@@ -621,6 +777,8 @@ namespace PCShopSell.Core.Session
                 f.LastVisit = repair ? $"旧物摊主明天 9 点后去{ShopTitle(shop.Store)}看{item.Name}，预算{budget}。"
                     : (stockName == null ? "" : stockName + "的股东圈里有位") + $"朋友想买{item.Name}，预算{budget}。我让他明天 9 点后去{ShopTitle(shop.Store)}看看。";
             }
+            if (fromStore != null && target == null)
+                f.LastVisit = $"刚在{ShopTitle(fromStore)}结账的客人，想去{ShopTitle(shop.Store)}看看。我把地址给他了。";
             f.ChapterReferralDue = false;
             f.LastReferralDayPlusOne = today + 1;
             _nextFriendVisit = now + 1440;
@@ -628,7 +786,9 @@ namespace PCShopSell.Core.Session
             if (announce)
             {
                 var visit = UpcomingFriend(person: f.Person);
-                SayFromFriend(f.Person, visit == null ? $"{name} · {f.LastVisit}"
+                SayFromFriend(f.Person, visit != null && fromStore != null
+                    ? $"{name}从{ShopTitle(fromStore)}介绍了一位客人\n{visit.When} · {visit.Product.Name}　预算 {visit.Budget}"
+                    : visit == null ? $"{name} · {f.LastVisit}"
                     : $"{name}介绍 · {visit.When}\n{visit.Product.Name}　预算 {visit.Budget}");
             }
         }
@@ -663,9 +823,35 @@ namespace PCShopSell.Core.Session
         {
             return ShopStaff(shop, EmployeeRole.Buyer).Any(b =>
                 b.PurchasePlan is { Daily: true } plan && plan.ScheduledOn(day)
+                && (kind != PurchaseGoodsKind.Part || day % 7 < 5)
                 && (plan.InventoryThreshold
                     ? AppliesToEmployeePurchase(ProcurementPolicyFor(shop.Place.Id, kind, visit.Product.Id), b.Id)
                     : plan.Items.Any(line => line.Kind == kind && line.PartId == visit.Product.Id)));
+        }
+
+        public string LeadBuyer(FriendLead lead)
+        {
+            var kind = lead.Product.Part == null ? PurchaseGoodsKind.Gift : PurchaseGoodsKind.Part;
+            return ShopStaff(lead.Store, EmployeeRole.Buyer).FirstOrDefault(b => b.PurchasePlan is { Daily: true } plan
+                && (plan.InventoryThreshold
+                    ? AppliesToEmployeePurchase(ProcurementPolicyFor(lead.Store.Place.Id, kind, lead.Product.Id), b.Id)
+                    : plan.Items.Any(line => line.Kind == kind && line.PartId == lead.Product.Id)))?.Id;
+        }
+
+        public string LeadSupplyHint(FriendLead lead)
+        {
+            if (lead.Product.Part == null || lead.Pending) return null;
+            bool weekend = new GameDate((int)(lead.Earliest / 1440)).IsWeekend;
+            if (lead.OnShelf > 0) return weekend ? $"在架 {lead.OnShelf} · 周末休市" : null;
+            if (Cargo.Count(lead.Product.Part) > 0) return "背包有货";
+            if (weekend || Clock.Today.IsWeekend) return "缺货 · 周末休市";
+            if (LeadBuyer(lead) is string id)
+            {
+                var plan = FindEmployee(id).Person.PurchasePlan;
+                int day = plan.NextOnOrAfter(Clock.Today.TotalDays);
+                if (day <= lead.Earliest / 1440) return day == Clock.Today.TotalDays ? "今天计划补货" : "明早计划补货";
+            }
+            return null;
         }
 
         // A live view of the existing visit. No second queue or duplicate save state.

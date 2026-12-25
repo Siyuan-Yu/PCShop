@@ -24,7 +24,7 @@ namespace PCShopSell.Core.Session
             return null;
         }
 
-        /// <summary>当面闲聊几句：每天一次，花 10 分钟，交情不到 50 时 +0.8。返回他说的话；失败返回 null。</summary>
+        /// <summary>当面闲聊每天一次，交情不到 50 时增加 0.8，不另行推进时钟。</summary>
         public string SmallTalk(string npcId)
         {
             string blocker = SmallTalkBlocker(npcId);

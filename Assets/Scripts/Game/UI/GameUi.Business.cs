@@ -133,25 +133,42 @@ namespace PCShopSell.Game.UI
             var c=BusinessCard(w.Content,GameText.Translate("直供账款 · 到期有足额现金时自动结清"));
             foreach(var debt in S.SupplierDebts)
             {
-                var d=debt;var row=Ui.Row(c,42);
+                var d=debt;var row=Ui.Row(c,52,9);
                 int left=d.DueDay-S.Clock.Today.TotalDays;
                 string due = left > 0 ? GameText.Format("{0} 天后到期", left) : GameText.Translate("已到期");
-                Ui.Size(Ui.Label(row,GameText.Format("#{0}  {1}  · {2}  · 含逾期费 {3}", d.Id, d.Amount, due, Money.FromCents(d.Fees)),16),680);
+                Ui.Size(Ui.Artwork(row, UiIcon.Calendar),40,40);
+                Ui.Size(Ui.Label(row,GameText.Format("#{0}  {1}",d.Id,d.Amount),18,color:Ui.Accent),220,52);
+                Ui.Size(Ui.Label(row,due,17,color:left<=2 ? Ui.Warn : Ui.TextColor),152,52);
+                Ui.Size(Ui.Label(row,GameText.Format("含逾期费 {0}", Money.FromCents(d.Fees)),16,color:Ui.Dim),220,52);
                 BusinessAction(row,GameText.Translate("立即结清"),()=>S.RepaySupplier(d.Id),w,S.Ledger.Balance>=d.Amount);
             }
-            Para(c,GameText.Translate("逾期暂停直供，日费为本金 0.1%、累计最多 10%；超过 30 天强制扣款并解除直供。"),15,Ui.Dim);
+            Para(c,GameText.Translate("逾期暂停直供，每天收本金的 0.1%，累计最多 10%。超过 30 天强制扣款并解除直供。"),15,Ui.Dim);
         }
         private void BuildDirectSupply(Window w)
         {
             w.TitleText.text = GameText.Translate("直供协议与账款");
-            Para(w.Content,GameText.Translate("周维成牵线的电脑配件直供。价格为市场价的 84%，同型号每批 3–30 件，次日 10:00 送到所选电脑店。配件保证合格。可付全款，或付 30% 首款并在 14 天内结清尾款。"),17);
+            var terms = Ui.Row(w.Content,77,8);
+            Reading(terms,UiIcon.Pricing,"配件直供价","批发参考价 × 84%",Ui.Good);
+            Reading(terms,UiIcon.Parcel,"同型号每批","3–30 件",Ui.Accent);
+            Reading(terms,UiIcon.Truck,"到店时间","次日 10:00",Ui.Accent);
+            var agreement = CompanyCard(w.Content,"结款方式");
+            var plan = Ui.Row(agreement,64,10);
+            Reading(plan,UiIcon.Cash,"全款","下单时付清",Ui.Accent,64);
+            Reading(plan,UiIcon.Calendar,"赊购","先付 30%，14 天内结清",Ui.Accent,64);
+            Line(agreement,"周维成牵线 · 配件保证合格，送到指定电脑店。",16,Ui.Dim);
             if(!S.DirectAgreement)
             {
                 string why=S.DirectAgreementBlocker;
+                double rep = S.DirectSupplyShops.Select(shop => shop.Sim.Reputation).DefaultIfEmpty().Max();
+                var gate = CompanyCard(w.Content,"签约条件");
+                ReadBar(gate,"电脑店名望",GameText.Format("{0:0.#} / 10",rep),rep/10,rep>=10 ? Ui.Good : Ui.Accent);
+                int relation = S.Relation(Npcs.Zhou);
+                ReadBar(gate,"与周维成交情",GameText.Format("{0} / 40",relation),relation/40d,relation>=40 ? Ui.Good : Ui.Accent);
                 Line(w.Content,GameText.Translate(why??"条件已满足，签约无需费用。"),17,why==null ? Ui.Good : Ui.Dim);
                 BusinessAction(w.Content,GameText.Translate("签订直供协议"),S.SignDirectAgreement,w,why==null);return;
             }
-            Line(w.Content,GameText.Format("信用额度 {0}    已用 {1}",S.CreditLimit,S.SupplierDebtTotal),17);
+            ReadBar(w.Content,"已用信用额度",S.SupplierDebtTotal + " / " + S.CreditLimit,
+                S.CreditLimit.Cents > 0 ? S.SupplierDebtTotal.Cents/(double)S.CreditLimit.Cents : 0,Ui.Accent,166,265);
             if (S.DirectSupplyShops.Any())
                 Ui.Size(Ui.Button(w.Content, GameText.Translate("直供下单"), () => OpenDirectSupplyOrder(w), 18, Ui.ButtonHot), -1, 42);
             else
@@ -168,7 +185,7 @@ namespace PCShopSell.Game.UI
             if (shops.Length == 0) return;
             int deliveryShop = Array.IndexOf(shops, S.CurrentShop);
             if (deliveryShop < 0) deliveryShop = 0;
-            OpenWindow("直供下单", 680, 420, w =>
+            OpenWindow("直供下单", 860, 620, w =>
             {
                 w.TitleText.text = GameText.Translate("直供下单");
                 var part = parts[selected];
@@ -183,15 +200,35 @@ namespace PCShopSell.Game.UI
                         index => { deliveryShop = index; w.Rebuild(); }), -1, 40, 1);
                     Ui.Size(Ui.Label(delivery, GameText.Format("次日 {0}", "10:00"), 16), 140);
                 }
-                Ui.Size(Ui.Choice(w.Content, parts.Select(item => GameText.Translate(item.Name)), selected,
-                    index => { selected = index; w.Rebuild(); }), -1, 40);
+                var item = Ui.Row(w.Content,90,12);
+                ItemPortrait(item,part.Id,88);
+                var picker = Ui.Size(Ui.Rect(item,"PartChoice"),0,90,1);
+                Ui.VList(picker,5,0);
+                Ui.Size(Ui.Choice(picker, parts.Select(option => GameText.Translate(option.Name)), selected,
+                    index => { selected = index; w.Rebuild(); }), -1,42);
+                Line(picker,GameText.Format("直供单价 {0}   ·   批发参考价 {1}",S.DirectPrice(part),S.Market.WholesaleReferencePriceOf(part)),17,Ui.Dim);
                 var amount = Ui.Row(w.Content, 42, 8);
                 Ui.Size(Ui.Label(amount, GameText.Translate("数量"), 17), 100);
                 PurchaseQuantity(w, amount, "directQuantity", quantity, 3, 30, value => quantity = (int)value);
-                Ui.Size(Ui.Choice(w.Content, new[] { GameText.Translate("全款"), GameText.Translate("付 30% 首款，14 天内结清") }, credit ? 1 : 0,
-                    index => { credit = index == 1; w.Rebuild(); }), -1, 40);
+                var payment = Ui.Row(w.Content,44,8);
+                Ui.Size(Ui.Button(payment,"全款",()=>{ credit=false;w.Rebuild(); },18,Ui.SelectedButton(!credit)),0,44,1);
+                Ui.Size(Ui.Button(payment,"首付 30% · 14 天内结清",()=>{ credit=true;w.Rebuild(); },18,Ui.SelectedButton(credit)),0,44,1);
                 Money total = S.DirectPrice(part) * quantity;
-                Line(w.Content, GameText.Format("总货款 {0} · 本次实付 {1}", total, credit ? total.Scale(.3) : total), 18);
+                Money paid = credit ? total.Scale(.3) : total;
+                var summary = Ui.Row(w.Content,77,8);
+                Reading(summary,UiIcon.Parcel,"总货款",total.ToString(),Ui.Accent);
+                Reading(summary,UiIcon.Cash,"现在支付",paid.ToString(),Ui.Good);
+                Reading(summary,UiIcon.Calendar,"待付尾款",(total-paid).ToString(),credit?Ui.Warn:Ui.Dim);
+                var split = Ui.Size(Ui.Rect(w.Content,"PaymentShare"),-1,13);
+                float share = total.IsPositive ? (float)paid.Cents/total.Cents : 0;
+                Ui.Panel(split,"DueNow",Ui.Good).rectTransform.Anchor(0,0,share,1);
+                Ui.Panel(split,"DueLater",Ui.Warn).rectTransform.Anchor(share,0,1,1);
+                if (credit)
+                {
+                    var balance = S.CreditLimit - S.SupplierDebtTotal - (total-paid);
+                    Line(w.Content,GameText.Format(balance.Cents < 0 ? "超出信用额度 {0}" : "下单后剩余额度 {0}",
+                        balance.Cents<0 ? Money.Zero-balance : balance),17,balance.Cents<0?Ui.Warn:Ui.Dim);
+                }
                 Ui.Size(Ui.Button(w.Content, GameText.Translate("确认直供下单"), () =>
                 {
                     if (S.PlaceUnifiedDirectPurchase(shop.Place.Id, part.Id, quantity, credit))
@@ -200,7 +237,7 @@ namespace PCShopSell.Game.UI
                         parent.Rebuild();
                     }
                 }, 18, Ui.ButtonHot), -1, 44);
-            });
+            }, fitContent:true);
         }
 
         private void ReviewTrialOffer(Window w, EnterpriseContract terms)
@@ -217,9 +254,23 @@ namespace PCShopSell.Game.UI
 
         private void BuildEnterprise(Window w)
         {
-            Para(w.Content,GameText.Translate("常规企业邀请名望 8 解锁，逐台装机交付收款，完整履约另奖 3%。社区团购按已确认的折扣货款结算。"),17);
             var contracts = S.EnterpriseContracts.Where(c => !c.PersonalReferral).Reverse().ToArray();
-            if(contracts.Length==0) Line(w.Content,GameText.Translate("暂时没有采购邀请。提高名望后再来看看。"),17,Ui.Dim);
+            if(contracts.Length==0)
+            {
+                var start = CompanyCard(w.Content,"企业采购邀请");
+                var path = Ui.Row(start,77,8);
+                Reading(path,UiIcon.Prestige,"普通邀请条件","名望 8",Ui.Accent);
+                Reading(path,UiIcon.Assembly,"收款方式","逐台交付",Ui.Accent);
+                Reading(path,UiIcon.Cash,"完整履约奖励","+3%",Ui.Good);
+                if (S.HasShop)
+                {
+                    double rep = S.PlayerShop.Reputation;
+                    ReadBar(start,"当前名望",GameText.Format("{0:0.#} / 8",rep),rep/8,rep>=8?Ui.Good:Ui.Accent);
+                    Line(start,rep < 8 ? "提高名望后再来看看。" : "暂无新的采购邀请。",17,Ui.Dim);
+                }
+                else Line(start,"经营门店后可收到采购邀请。",17,Ui.Dim);
+                return;
+            }
             foreach(var contract in contracts)
             {
                 var c = S.EnterpriseTerms(contract, false);
@@ -227,36 +278,90 @@ namespace PCShopSell.Game.UI
                     GameText.Translate(PartCatalog.TierName(c.Tier)),c.Count));
                 bool community = S.CityReferrals.Any(o => o.ContractId == c.Id && o.CommunityOrder);
                 double reputation = S.EnterpriseReputationReward(c);
+                Money deposit = c.Accepted ? Money.FromCents(c.DepositCents) : community ? Money.Zero : c.Total.Scale(.05);
+                var money = Ui.Row(card,77,7);
+                Reading(money,UiIcon.Orders,"合同额",c.Total.ToString(),Ui.Accent);
+                Reading(money,UiIcon.Cash,"交付每台收款",Money.FromCents(c.UnitCents).ToString(),Ui.Good);
+                Reading(money,UiIcon.Ledger,"履约保证金",deposit.ToString(),deposit.IsPositive?Ui.Warn:Ui.Dim);
+                if (!c.Accepted)
+                {
+                    Money reference=Money.Zero;
+                    foreach(var p in PartCatalog.BuildList(c.Tier)) reference+=S.Market.PriceOf(p)*c.Count;
+                    var kit = Ui.Row(card,65,10);
+                    foreach (var part in PartCatalog.BuildList(c.Tier)) ItemPortrait(kit,part.Id,52);
+                    var quote = Ui.Size(Ui.Label(kit,GameText.Format("配件市价合计 {0}（仅供参考）",reference),17,TextAnchor.MiddleRight,Ui.Dim),0,62,1);
+                    FitText(quote,15,17);
+                }
+                if (!c.Settled)
+                    Line(card, community ? "社区团购按约定折扣结算，不收保证金。" :
+                        "逐台交付收款，整批按时交齐另奖 3%。未交付部分扣对应保证金。",16,Ui.Dim);
                 if (reputation > 0)
                     Line(card, c.Settled ? GameText.Format("本单名望 +{0:0.#}",c.Failed == 0 ? reputation : 0)
                         : GameText.Format("整份合同按时交齐 · 名望 +{0:0.#}",reputation), 16, Ui.Good);
-                Line(card,GameText.Format("合同额 {0} · 单台收款 {1} · 履约保证金 {2}",c.Total,Money.FromCents(c.UnitCents),
-                    c.Accepted ? Money.FromCents(c.DepositCents) : c.Total.Scale(.05)),17);
-                Money reference=Money.Zero;foreach(var p in PartCatalog.BuildList(c.Tier)) reference+=S.Market.PriceOf(p)*c.Count;
-                Para(card,GameText.Format("当前配件市价合计 {0}（不是实际采购成本）。交期 {1} 天。",reference,c.Count+ShopSettings.DefaultBuildOrderDueDays)
-                    + " " + GameText.Translate(community ? "社区团购按实收货款结算，保证金为零。" : "未交付部分会扣对应保证金。")
-                    + " " + GameText.Translate("手头零售订单也会占用工时。"),15,Ui.Dim);
                 if(c.Accepted)
                 {
                     string due = c.Settled ? GameText.Translate("已结案") : LocalizedOrderDeadline(c.DueMinute);
-                    Line(card,GameText.Format("交付 {0}/{1} · 失败 {2} · {3}",c.Completed,c.Count,c.Failed,due),17,c.Settled ? Ui.Dim : Ui.Good);
-                    if(!c.Settled) Ui.Size(Ui.Button(card,GameText.Translate("终止剩余订单…"),()=>ConfirmBusiness("终止企业订单", "尚未交付的订单会取消，已领用配件退回库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}, danger:true),16,Ui.ButtonDanger),-1,36);
+                    ReadBar(card,"交付进度",GameText.Format("{0} / {1} 台",c.Completed,c.Count),c.Completed/(double)Math.Max(1,c.Count),Ui.Good);
+                    Line(card, c.Failed > 0 ? GameText.Format("失败 {0} 台 · {1}",c.Failed,due) : due,17,c.Failed>0?Ui.Warn:Ui.Accent);
+                    if(!c.Settled)
+                    {
+                        var actions = Ui.Row(card,43,10);
+                        var store = S.MyShops.FirstOrDefault(shop=>shop.Place.Id==c.ShopId);
+                        if(store != null && S.CurrentPlace==store.Place && S.CurrentShop==store && S.PlayerManagesShop(store))
+                        {
+                            Ui.Size(WithArt(Ui.Button(actions,"查看装机订单",()=>
+                            {
+                                w.Close();
+                                OpenDock();
+                                SelectTab(ShopTab.Orders);
+                            },18,Ui.ButtonHot),UiIcon.Assembly),0,43,1);
+                        }
+                        else if (store != null)
+                        {
+                            Ui.Size(WithArt(Ui.Button(actions,GameText.Format("前往{0}",S.ShopTitle(store)),()=>
+                            {
+                                w.Close();
+                                S.BeginCityTravel(store.Place.Id);
+                            },18,Ui.ButtonHot),UiIcon.Walk),0,43,1);
+                        }
+                        else Ui.Size(Ui.Rect(actions,"Gap"),0,43,1);
+                        Ui.Size(Ui.Button(actions,GameText.Translate("终止剩余订单…"),()=>ConfirmBusiness("终止企业订单",
+                            "尚未交付的订单会取消，已领用配件退回库存，未履约部分保证金不退。",()=>{S.CancelEnterprise(c.Id);w.Rebuild();}, danger:true),
+                            16,Ui.ButtonBg),187,43);
+                    }
                 }
                 else
                 {
                     string why=S.EnterpriseBlocker(c);
-                    Line(card,why==null?GameText.Format("邀请有效至第 {0} 天，接受时开始计算交期。",c.OfferUntilDay+1):GameText.Dialogue(why),16,why==null ? Ui.Good : Ui.Dim);
+                    Line(card, why==null ? GameText.Format("第 {0} 天结束前签约 · 签约后 {1} 天内交齐，注意在手订单",c.OfferUntilDay,c.Count+ShopSettings.DefaultBuildOrderDueDays) :
+                        GameText.Dialogue(why),17,why==null ? Ui.Accent : Ui.Warn);
                     if (S.CanDiscussBatch(contract))
                     {
                         var trial = S.EnterpriseTerms(contract, true);
                         string trialBlock = S.EnterpriseBlocker(trial);
                         if (c.UnitCents > contract.UnitCents) Line(card, "销售员已谈好加价 2%，报价已更新。", 16, Ui.Good);
                         Line(card, "“也能先做两台，每台多给 5%，这周剩下的就不订了。”", 17, Ui.Accent);
-                        var options = Ui.Row(card, 48, 10);
-                        Ui.Size(Ui.Button(options, $"签整批 {c.Count} 台  ·  缴保证金 {c.Total.Scale(.05)}",
-                            () => { S.AcceptEnterpriseQuote(c, false); w.Rebuild(); }, 17, Ui.ButtonHot, why == null), 0, 46, 1);
-                        Ui.Size(Ui.Button(options, $"试单 2 台  ·  {trial.Total}",
-                            () => ReviewTrialOffer(w, trial), 17, Ui.ButtonSecondary, trialBlock == null), 0, 46, 1);
+                        var options = Ui.Row(card,160,12);
+                        void Choice(EnterpriseContract terms, bool sample, string blocker)
+                        {
+                            var box = Ui.Size(Ui.FlatPanel(options,"BatchChoice",Ui.FlatWell),0,160,1).rectTransform;
+                            Ui.VList(box,5,10);
+                            var batch = Ui.Row(box,49,8);
+                            for (int i=0;i<terms.Count;i++) ItemPortrait(batch,"computer",43);
+                            Ui.Size(Ui.Label(batch,GameText.Format("交期 {0} 天",terms.Count+ShopSettings.DefaultBuildOrderDueDays),
+                                16,TextAnchor.MiddleRight,Ui.Accent),0,48,1);
+                            var amount = Ui.Size(Ui.Label(box,GameText.Format("每台 {0} · 共 {1}", Money.FromCents(terms.UnitCents),terms.Total),
+                                17,TextAnchor.MiddleCenter),-1,28);
+                            FitText(amount,14,17);
+                            string title=GameText.Format(sample ? "试单 {0} 台 · 保证金 {1}" : "签整批 {0} 台 · 缴保证金 {1}",terms.Count,terms.Total.Scale(.05));
+                            Ui.Size(Ui.Button(box,title,()=>
+                            {
+                                if(sample) ReviewTrialOffer(w,terms);
+                                else { S.AcceptEnterpriseQuote(terms,false);w.Rebuild(); }
+                            },17,sample?Ui.ButtonBg:Ui.ButtonHot,blocker==null).Tip(GameText.Dialogue(blocker??"")),-1,46);
+                        }
+                        Choice(c,false,why);
+                        Choice(trial,true,trialBlock);
                     }
                     else BusinessAction(card,GameText.Translate("接受合同并缴纳保证金"),()=>S.AcceptEnterprise(c.Id),w,why==null);
                 }
@@ -274,8 +379,12 @@ namespace PCShopSell.Game.UI
                     Line(c, GameText.Format("合伙人 {0} · 累计分成 {1} / {2}", S.CityPerson(v.PartnerId)?.Name ?? "街坊",
                         Money.FromCents(v.PartnerPaidCents), Money.FromCents(v.PartnerCapCents)), 16, Ui.Accent);
                 if(v.Kind=="cars")Ui.Size(Ui.Button(c,GameText.Translate("到车行管理车源 / 库存 / 买家"),()=>{CloseWindowSilently(w);S.BeginCityTravel(v.PlaceId);},18,Ui.ButtonHot),-1,40);
-                Line(c,GameText.Format("周转金 {0} · 昨日收入 {1} / 成本 {2}",Money.FromCents(v.ReserveCents),Money.FromCents(v.LastSalesCents),Money.FromCents(v.LastCostsCents)),17);
-                Line(c,GameText.Format("累计经营结余 {0} · 定价 {1:P0} · 维护状态 {2:P0}",Money.FromCents(v.TotalOperatingCents),v.PriceFactor,v.Condition),17);
+                var recent = Ui.Row(c,77,8);
+                Reading(recent,UiIcon.Ledger,"周转金",Money.FromCents(v.ReserveCents).ToString(),Ui.Accent);
+                Reading(recent,UiIcon.Cash,"昨日收入",Money.FromCents(v.LastSalesCents).ToString(),Ui.Good);
+                Reading(recent,UiIcon.Procurement,"昨日成本",Money.FromCents(v.LastCostsCents).ToString(),Ui.Warn);
+                Reading(recent,UiIcon.Report,"累计经营结余",Money.FromCents(v.TotalOperatingCents).ToString(),v.TotalOperatingCents<0?Ui.Warn:Ui.Good);
+                ReadBar(c,"维护状态",GameText.Format("{0:P0}   ·   定价 {1:P0}",v.Condition,v.PriceFactor),v.Condition,v.Condition<.5?Ui.Warn:Ui.Good);
                 Para(c,GameText.Format("周租 {0}，首周已付（自有物业免租）。{1}",Money.FromCents(v.RentCents),GameText.Translate(d.Description)),15,Ui.Dim);
                 var row=Ui.Row(c,40);
                 BusinessAction(row,"补资 ¥5,000",()=>S.TransferVentureCash(v.PlaceId,5000,false),w,S.Ledger.Balance>=Money.FromYuan(5000));
@@ -296,7 +405,12 @@ namespace PCShopSell.Game.UI
             Ui.Size(Ui.Button(choose,GameText.Translate("上一业态"),()=>{_ventureKind=(_ventureKind+Ventures.All.Length-1)%Ventures.All.Length;w.Rebuild();},17),150);
             Ui.Size(Ui.Label(choose,GameText.Translate(chosen.Name),21,TextAnchor.MiddleCenter,Ui.Accent),620);
             Ui.Size(Ui.Button(choose,GameText.Translate("下一业态"),()=>{_ventureKind=(_ventureKind+1)%Ventures.All.Length;w.Rebuild();},17),150);
-            Para(w.Content,GameText.Format("{0} 装修设备 {1}，员工日薪 {2}，名望要求 {3:0}。另需租赁签约款及 5,000 周转金。",GameText.Translate(chosen.Description),Money.FromYuan(chosen.Capital),Money.FromYuan(chosen.DailyWages),chosen.MinReputation),16);
+            var requirements = Ui.Row(w.Content,77,8);
+            Reading(requirements,UiIcon.Renovate,"装修设备",Money.FromYuan(chosen.Capital).ToString(),Ui.Accent);
+            Reading(requirements,UiIcon.Employees,"员工日薪",Money.FromYuan(chosen.DailyWages).ToString(),Ui.Accent);
+            Reading(requirements,UiIcon.Cash,"周转金",Money.FromYuan(5000).ToString(),Ui.Accent);
+            Reading(requirements,UiIcon.Prestige,"名望要求",chosen.MinReputation.ToString("0"),Ui.Accent);
+            Line(w.Content,GameText.Translate(chosen.Description),16,Ui.Dim);
             var options = S.VenturePartners(chosen.Id).ToArray();
             if (_partnerWindow != w || _invitedPartner != null) _partnerId = _invitedPartner;
             _invitedPartner = null;
@@ -316,10 +430,14 @@ namespace PCShopSell.Game.UI
                     Array.IndexOf(options,partner)+1, index => { _partnerId = index == 0 ? null : options[index-1]; w.Rebuild(); }), -1, 40);
             }
             if (!S.Listings.Any(x=>x.OpenDay<=S.Clock.Today.TotalDays && (!S.InAgency || S.AgencyServes(S.CurrentPlace, S.ListingPlace(x))))) Para(w.Content,GameText.Translate("当前没有可签约的空铺。中介会陆续挂出新房源；也可等已挂牌铺面的现租户到期。"),16,Ui.Dim);
-            foreach(var listing in S.Listings.Where(x=>x.OpenDay<=S.Clock.Today.TotalDays && (!S.InAgency || S.AgencyServes(S.CurrentPlace, S.ListingPlace(x)))))
+            var places = S.Listings.Where(x=>x.OpenDay<=S.Clock.Today.TotalDays && (!S.InAgency || S.AgencyServes(S.CurrentPlace, S.ListingPlace(x)))).ToArray();
+            double peak = Math.Max(1d,places.Select(x=>(S.VentureOpeningCost(x,chosen)-offset).Cents).DefaultIfEmpty().Max());
+            foreach(var listing in places)
             {
                 var l=listing;string why=S.VentureBlocker(l.PlaceId,chosen.Id,GameText.Render,partner);var c=BusinessCard(w.Content,GameText.Translate(S.City.GetPlace(l.PlaceId).Name)+" · "+GameText.Translate(GameSession.SizeName(l.Size)));
-                Line(c,GameText.Format("周租 {0} · 开办现金合计 {1}",l.Rent,S.VentureOpeningCost(l,chosen) - offset),17);
+                var outlay = S.VentureOpeningCost(l,chosen)-offset;
+                ReadBar(c,GameText.Format("周租 {0}",l.Rent),GameText.Format("开办合计 {0}",outlay),outlay.Cents/peak,
+                    outlay>S.Ledger.Balance?Ui.Warn:Ui.Accent,204,248);
                 if(why!=null) Para(c,GameText.Translate(why),15,Ui.Dim);
                 Ui.Size(Ui.Button(c, GameText.Format("在这里开设{0}…",GameText.Translate(shopName)), () =>
                 {

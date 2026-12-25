@@ -510,8 +510,10 @@ namespace PCShopSell.Game.UI
             Ui.Label(box, hint, 16, color: Ui.Dim).rectTransform.Anchor(0, 1, 1, 1, 12, -75, 10, 34);
             var actions = Ui.Row(box, 44, 6).Anchor(0, 0, 1, 0, 10, 27, 10, -71);
             Ui.Size(Ui.Button(actions, "聊天", () => { CloseBarPopup(); OpenBarDialogue(id); }, 17), 70, 42);
-            Ui.Size(Ui.Button(actions, S.PlayedCoasters(id) ? "再来一局" : "推杯垫", () =>
-            { CloseBarPopup(); OpenCoasters(id); }, 17, Ui.ButtonHot), 96, 42).name = "BarCoasters";
+            var coaster = Ui.Size(Ui.Button(actions, "推杯垫", () =>
+            { CloseBarPopup(); OpenCoasters(id); }, 17, Ui.ButtonHot), 96, 42);
+            coaster.name = "BarCoasters";
+            coaster.Tip(S.CoasterPreview(id));
             Ui.Size(Ui.Button(actions, "一起出去玩", () => { CloseBarPopup(); OpenQuickOuting(id); }, 17), 122, 42);
             var blocker = S.BarTreatBlocker(_barPlace, id);
             _barTreatButton = Ui.Size(Ui.Button(actions, GameText.Format("请喝一杯 · {0}", GameSession.BarTreatPrice), () =>

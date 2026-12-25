@@ -86,7 +86,7 @@ namespace PCShopSell.Core.Session
                 bool delegated = CompanyOfShop(shop) == null
                     && ShopStaff(shop, EmployeeRole.Buyer).Any(b => (policy.EmployeeId == null || policy.EmployeeId == b.Id)
                         && b.PurchasePlan is { Daily: true, InventoryThreshold: true } plan && plan.MatchesWeekday((int)GameWeekday.Friday));
-                string status = $"{offer.Name} 周末休市，现有及在途 {available} 件，周五预计需 {target} 件。";
+                string status = $"{offer.Name} 周末休市，现有及在途 {available} 件，备到周一预计需 {target} 件。";
                 if (!delegated || !offer.Price.IsPositive) return status + "可在员工页调整进货安排。";
                 long budget = Ledger.Balance.Cents - GetCityCashReserve(3).Total.Cents;
                 long affordable = Math.Max(0, Math.Min(target - available, budget / offer.Price.Cents));
@@ -121,7 +121,7 @@ namespace PCShopSell.Core.Session
                 if (CompanyOfShop(row.Shop) != null || source == null || !source.InventoryThreshold || !source.Daily || source.LastDay != Clock.Today.TotalDays
                     || !source.ScheduledOn(Clock.Today.TotalDays) || !row.Person.OnDuty(Clock.Now)
                     || !CityEmployeeAvailable(row.Person, row.Shop) || _employeeTrips.Any(t => t.EmployeeId == row.Person.Id)
-                    || !SupplierPlanHasDay(source, Clock.Today.TotalDays)) continue;
+                    || !SupplierPlanHasDay(source, Clock.Today.TotalDays, row)) continue;
                 var topUp = source.Copy();
                 topUp.Items = Array.Empty<PurchaseLine>();
                 topUp.InventoryThreshold = false;

@@ -129,9 +129,19 @@ namespace PCShopSell.Core.Session
                     int rotation = (Clock.Today.TotalDays / 3) % ClawPrizes.Length;
                     for (int i = 0; i < state.Claw.Gifts.Length; i++)
                         state.Claw.Gifts[i] = ClawPrizes[(rotation + i) % ClawPrizes.Length];
+                    if (activity.Participants.FirstOrDefault(p => p.Phase == CityParticipantPhase.Participating)?.PersonId is string buddy)
+                    {
+                        state.Claw.Buddy = buddy;
+                        int attempt = FriendOf(buddy)?.ClawVisits ?? 0;
+                        // Alternate rows. The target is always an actual object in this cabinet.
+                        int slot = (ConversationSeed(buddy) % 6 + 5 * (attempt % 6)) % 6;
+                        state.Claw.Wish = state.Claw.Gifts[slot];
+                    }
                     break;
                 case LeisureGame.Billiards:
                     state.Billiards = new BilliardsPlay { OpponentName = ActivityCompanionName(activity) ?? "球友" };
+                    if (activity.Participants.FirstOrDefault()?.PersonId is string other && FriendOf(other) is { } rival)
+                        state.Billiards.SetOpening(rival.PoolWins + rival.PoolLosses + rival.PoolDraws, ConversationSeed(other));
                     break;
             }
         }
@@ -212,7 +222,12 @@ namespace PCShopSell.Core.Session
                     play.Billiards.Step(dt, held);
                     break;
                 case LeisureGame.Claw:
-                    if (play.Claw.Step(dt, Random) is string reward) GiveClawPrize(play.Claw, reward);
+                    if (play.Claw.Step(dt, Random) is string reward)
+                    {
+                        int before = play.Claw.PrizesWon;
+                        GiveClawPrize(play.Claw, reward);
+                        if (play.Claw.PrizesWon > before && reward == play.Claw.Wish) play.Claw.WishWon = true;
+                    }
                     break;
             }
         }
@@ -279,6 +294,21 @@ namespace PCShopSell.Core.Session
             RunningCityActivity.EntryCostCents += Money.FromYuan(ClawPriceYuan).Cents;
             claw.Begin();
             return true;
+        }
+
+        public string ClawPartnerHint(GiftClawPlay claw)
+        {
+            if (string.IsNullOrEmpty(claw?.Buddy) || claw.WishWon || claw.WishSlot < 0
+                || claw.Animating && !claw.Sweeping) return null;
+            var gift = Gifts.Get(claw.Wish);
+            if (gift == null) return null;
+            var p = claw.GiftPosition(claw.WishSlot);
+            double offset = p.X - claw.X;
+            string cue = claw.Sweeping ? (p.Z - claw.Z) switch
+            {
+                > .13 => "再往前一点", < -.10 => "过了，试试后排", _ => "现在落爪！"
+            } : Math.Abs(offset) < .105 ? "左右对准了" : offset < 0 ? "往左一点" : "往右一点";
+            return $"{CityPerson(claw.Buddy)?.Name}看中了{gift.Name}\n{(p.Z < 0 ? "前排" : "后排")} · {cue}";
         }
 
         public int ClawCollection => ClawPrizes.Count(id => Flags.Contains("claw:got:" + id));

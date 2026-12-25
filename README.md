@@ -2,7 +2,9 @@
 
 **青湾市**有旧塔、桥东、林荫里、云庭四个片区。按 **M** 打开地图，按 **Y** 打开足球页。四个片区均有五人制赛场，旧塔点球场提供一对一足球。
 
-**最新主分支交付（2026-12-23）**　首店看流失调陈列，餐馆按菜单补货。员工接班后可以和街坊出游、招待熟人介绍的客人，再调货开分店、接触股东或与居民合伙。同步更新钓鱼等小游戏界面、用餐画面和长裙动作。[完整交付说明](docs/206-main-delivery-2026-12-23.md) · [25 位居民与项目](docs/206-resident-outings-2026-12-23.md) · [34 张最终实拍](docs/validation/2026-12-23/replay-fixes/README.md) · [历次试玩](docs/validation/2026-12-23/README.md) · [动作视频](docs/art-direction/concept/characters-3d/skirt-motion-20261221/README.md) · [逐文件清单](docs/206-workspace-file-list-2026-12-23.tsv)
+**最新主分支交付（2026-12-25）**　员工接班后能和居民修旧物、约球、练歌、去钓鱼，25 位老朋友各有合伙筹备选择和跨年故事。新增跨店来客、拆机件收购、餐馆等位和打包。门店、股权、报表、合同和直供沿用原入口，以图形展示差额和成本。[完整交付](docs/207-main-delivery-2026-12-25.md) · [25 位居民](docs/207-resident-outings-2026-12-25.md) · [企业与财务](docs/207-business-ui-2026-12-25.md) · [18 组实拍与视频](docs/validation/2026-12-25/README.md) · [逐文件清单](docs/207-workspace-file-list-2026-12-25.tsv)
+
+**前序主分支交付（2026-12-23）**　首店看流失调陈列，餐馆按菜单补货。员工接班后可以和街坊出游、招待熟人介绍的客人，再调货开分店、接触股东或与居民合伙。同步更新钓鱼等小游戏界面、用餐画面和长裙动作。[完整交付说明](docs/206-main-delivery-2026-12-23.md) · [25 位居民与项目](docs/206-resident-outings-2026-12-23.md) · [34 张最终实拍](docs/validation/2026-12-23/replay-fixes/README.md) · [历次试玩](docs/validation/2026-12-23/README.md) · [动作视频](docs/art-direction/concept/characters-3d/skirt-motion-20261221/README.md) · [逐文件清单](docs/206-workspace-file-list-2026-12-23.tsv)
 
 **前序主分支交付（2026-12-21）**　以温音的圆脸和发束为基准，统一场景居民和玩家造型。补充[角色造型](docs/art-direction/concept/characters-3d/simple-style-20261219/README.md)、[捏脸与发型](docs/art-direction/concept/characters-3d/town-hair-20261221/README.md)及[动作实拍](docs/art-direction/concept/characters-3d/town-motion-20261221/README.md)。
 

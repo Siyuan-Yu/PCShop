@@ -169,6 +169,7 @@ namespace PCShopSell.Core.Session
             if(definition==null||!City.HasPlace(person.WorkPlaceId))return false;
             // These long shifts and transfers overlap the hours of their usual leisure venues.
             if (person.PersonId is "life_creator" or "life_designer" or "keeper_phone" or "keeper_agent" or "life_golfer" or "racer_3"
+                or "life_curator" or "resident_ningxi"
                 && new GameDate((int)(minute / 1440)).Weekday == GameWeekday.Sunday) return false;
             if (!CityWithinHours((int)(minute % 1440), definition.WorkStart, definition.WorkEnd)) return false;
             var workplace=City.GetPlace(person.WorkPlaceId);
@@ -305,9 +306,18 @@ namespace PCShopSell.Core.Session
         public long SuggestedMeetingTime(string definitionId, string personId)
         {
             var guest = OutingGuest(personId, definitionId);
-            if (guest == null) return SuggestCityActivityStart(definitionId, personId);
-            long found = FindCityActivityStartAt(definitionId, personId, 0, null, out long first, DaytimeMeeting, guest: guest, latest: Clock.Now.TotalMinutes + 7 * 1440);
-            return found >= 0 ? found : first;
+            if (string.IsNullOrEmpty(personId)) return SuggestCityActivityStart(definitionId, personId);
+            // 不默认约在次日正常起床之前。保留当晚能赶上的时间，手选时段仍按实际日程校验。
+            long now = Clock.Now.TotalMinutes;
+            var def = CityLifeCatalog.Activity(definitionId);
+            int trip = def != null && City.HasPlace(def.VenueId) ? CityTravelMinutes(City.GetPlace(def.VenueId)) : 0;
+            int afterSleep = Math.Max(9 * 60, 8 * 60 + Math.Min(180, trip) + 8);
+            bool CanMeet(long t) => (t / 1440 == now / 1440 || t % 1440 >= afterSleep)
+                && (guest == null || DaytimeMeeting(t)) && CompetitionInvitationCooldown(personId, t) == null;
+            long found = FindCityActivityStartAt(definitionId, personId, 0, null, out long first, CanMeet,
+                guest: guest, latest: guest == null ? long.MaxValue : now + 7 * 1440);
+            if (found >= 0) return found;
+            return guest == null ? SuggestCityActivityStart(definitionId, personId) : first;
         }
 
         public string CityActivityInvitationBlocker(string definitionId, string personId, long start, bool approveEmployee,

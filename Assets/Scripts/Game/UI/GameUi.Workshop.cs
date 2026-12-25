@@ -1,5 +1,6 @@
 using System.Linq;
 using PCShopSell.Core.Catalog;
+using PCShopSell.Game.Runtime;
 using System;
 using PCShopSell.Core.Session;
 using PCShopSell.Core.Shop;
@@ -16,8 +17,26 @@ namespace PCShopSell.Game.UI
             return reward > 0 ? $"整份合同按时交齐 · 名望 +{reward:0.#}" : "本单名望 +0";
         }
 
-        private void OrderActions(Transform parent, BuildOrder order, System.Action refresh)
+        private void OrderActions(Transform parent, BuildOrder order, Action refresh, Action assemble)
         {
+            var parts = PartCatalog.BuildList(order.Tier).ToArray();
+            for (int i = 0; i < parts.Length; i += 2)
+            {
+                var pair = Ui.Row(parent, 54, 6);
+                foreach (var part in parts.Skip(i).Take(2))
+                {
+                    bool reserved = order.HasReservedPart(part);
+                    var tile = Ui.Size(Ui.FlatPanel(pair,"OrderPart",reserved ? Ui.FlatBand : Ui.PanelBg),0,54,1).rectTransform;
+                    FillItemPortrait(tile,part.Id).Anchor(0,.5f,0,.5f,6,-21,-48,-21);
+                    var name = Ui.Label(tile, GameText.Translate(part.Name), 16);
+                    name.rectTransform.Anchor(0,.47f,1,1,54,0,5,0);
+                    FitText(name,14,16);
+                    string status = Ui.Emphasize(GameText.Translate(reserved ? "已预留" : "缺货"),reserved ? Ui.Good : Ui.Warn);
+                    Ui.Label(tile, GameText.Translate(PartCatalog.CategoryName(part.Category)) + " · " + status,15, color:Ui.Dim)
+                        .rectTransform.Anchor(0,0,1,.50f,54,2,4,0);
+                }
+                if (i + 1 == parts.Length) Ui.Size(Ui.Rect(pair, "Empty"), 0, 54, 1);
+            }
             Line(parent, BuildOrderReputationText(order), 15, Ui.Good);
             Line(parent, $"补货参考成本 {S.BuildReplacementCost(order)} · 报价差额 {order.Price - S.BuildReplacementCost(order)}（未扣运费与工资）", 14, Ui.Dim);
             if (order.EmployeeMinutesLeft > 0)
@@ -26,9 +45,15 @@ namespace PCShopSell.Game.UI
                 if (parent == C) CounterText(Remaining, 15, Ui.Accent);
                 else Line(parent, Remaining(), 15, Ui.Accent);
             }
-            var row = Ui.Row(parent, 36, 4);
+            var row = Ui.Row(parent, 44, 6);
             var shop = S.PlayerShop;
-            Ui.Size(Ui.Button(row, "缺件采购清单", () => OpenOrderShopping(order), 15, Ui.ButtonBg, !order.PartsReserved), 160);
+            int need = S.MissingParts(order).Count;
+            if (need > 0)
+                Ui.Size(WithArt(Ui.Button(row, GameText.Format("缺件采购清单 · {0} 样未齐",need),
+                    () => OpenOrderShopping(order), 17, Ui.ButtonHot), UiIcon.Procurement), 0, 44, 1);
+            else
+                Ui.Size(WithArt(Ui.Button(row, order.EmployeeMinutesLeft > 0 ? "店员装机中" : "开始装机",
+                    assemble, 17, Ui.ButtonHot, order.EmployeeMinutesLeft == 0), UiIcon.Assembly), 0, 44, 1);
             Ui.Size(Ui.Button(row, "取消订单…", () => OpenWindow("取消订单", 520, 250, w =>
             {
                 string consequence = order.ContractId == null
@@ -47,19 +72,33 @@ namespace PCShopSell.Game.UI
             {
                 Line(w.Content, $"订单 #{order.Id} · {S.Clock.OrderDeadlineText(order.DueAt.TotalMinutes)}", 18);
                 foreach (var p in missing) ItemLabel(w.Content, p.Id, $"{p.Name} ×1");
-                if (missing.Count == 0) Line(w.Content, order.PartsReserved ? "配件已备齐，可以开始装机。" : "缺件已有采购安排。", 18, Ui.Good);
-                Ui.Size(Ui.Button(w.Content, "加入采购员定期清单", () => ChooseOrderBuyer(order, shop, w), 18, Ui.ButtonBg, missing.Count > 0), -1, 44);
-                Para(w.Content, "点「保存采购安排」后，次日起按采购员原有频率执行。请留意订单时限。", 15, Ui.Dim);
-                Para(w.Content, "线上次日 10:00 送达，另需装机时间；急单请去档口现买。清单补入网购购物车；请核对全部数量和报价，不会自动花钱。", 15, Ui.Dim);
-                Ui.Size(Ui.Button(w.Content, "放入 网购 购物车", () =>
+                if (missing.Count == 0)
+                {
+                    Line(w.Content, order.PartsReserved ? "配件已备齐，可以开始装机。" : "缺件已有采购安排。", 18, Ui.Good);
+                    return;
+                }
+                var ways = Ui.Row(w.Content, 124, 10);
+                RectTransform Method(string name)
+                {
+                    var method = Ui.Size(Ui.FlatPanel(ways, name, Ui.FlatWell), 0, 124, 1).rectTransform;
+                    Ui.VList(method, 6, 8);
+                    return method;
+                }
+                var buyer = Method("OrderBuyer");
+                Ui.Size(WithArt(Ui.Button(buyer, "加入采购员定期清单", () => ChooseOrderBuyer(order, shop, w), 18),
+                    UiIcon.Employees), -1, 46);
+                Para(buyer, "保存后次日起按原频率采购\n急单可到档口现买", 16, Ui.Dim);
+                var online = Method("OrderOnline");
+                Ui.Size(WithArt(Ui.Button(online, "放入网购购物车", () =>
                 {
                     string block = S.AppBlocker(PhoneApps.Shop);
                     if (block != null) { Toast(block); return; }
                     foreach (var p in missing) if (S.PendingOnlineCount(p.Id) == 0) _cart[p.Id] = System.Math.Max(1, _cart.TryGetValue(p.Id, out int n) ? n : 0);
                     _onlineTab = 5;
                     w.Close(); OpenOnlinePanel(shop);
-                }, 18, Ui.ButtonBg, missing.Count > 0), -1, 42);
-            });
+                }, 18), UiIcon.OnlineShopping), -1, 46);
+                Para(online, "次日 10:00 送达，需留装机时间\n加入购物车不扣款，结算前请核对", 16, Ui.Dim);
+            }, fitContent: true);
         }
 
         private void ChooseOrderBuyer(BuildOrder order, OwnedShop shop, Window shopping)

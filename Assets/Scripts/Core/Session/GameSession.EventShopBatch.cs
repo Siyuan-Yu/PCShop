@@ -408,7 +408,7 @@ namespace PCShopSell.Core.Session
             var scene = ShopIllustratedEvent(template, shop, body.ToString(),
                 new EventCgFrame("event_online_review", personId: receipt.PersonId),
                 Choose("联系顾客跟进", _ => Reply("ask")), ChooseFormatted($"按实付双倍赔偿 · {compensation}", _ => Reply("pay"), s => s.Ledger.CanAfford(compensation), "现金不足"),
-                review, Choose("公开回复", _ => Reply("reply")));
+                review);
             scene.BodyTemplate = body;
             return scene;
         }

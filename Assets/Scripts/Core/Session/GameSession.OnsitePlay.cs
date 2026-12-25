@@ -497,10 +497,15 @@ namespace PCShopSell.Core.Session
                 s.Wind = 0;
                 return;
             }
-            s.TargetZ = new[] { 60.0, 85, 110 }[s.Round % 3];
-            s.TargetX = new[] { 0.0, -12, 12 }[s.Round % 3];
-            s.Wind = new[] { -2.0, 1.5, 3 }[s.Round % 3];
+            (s.TargetX,s.TargetZ,s.Wind) = GolfPracticeTarget(s.Round);
         }
+
+        public static (double x, double z, double wind) GolfPracticeTarget(int round) => (round % 3) switch
+        {
+            0 => (0,60,-2),
+            1 => (-12,85,1.5),
+            _ => (12,110,3)
+        };
         public bool SipOnsiteDrink(int drink)
         {
             var activity = RunningCityActivity;

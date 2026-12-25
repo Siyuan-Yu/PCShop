@@ -27,15 +27,19 @@ namespace PCShopSell.Game.UI
             if (S.CompanyCanMeet(g))
             {
                 string date = GameText.Format("{0} · 09:00", S.NextCompanyAnnualMeeting(g));
-                Line(current, date, 23, Ui.Accent);
+                var status = Ui.Row(current,77,8);
+                Reading(status,UiIcon.Calendar,"年度大会",date,Ui.Accent);
+                Reading(status,UiIcon.Stocks,"我的持股",StockRatioText(S.ShareholderRatio(g,GameSession.PlayerShareholderId)),Ui.Accent);
+                Reading(status,UiIcon.Relations,"公司信任",GameText.Format("{0} / 100",g.Trust),g.Trust>=60 ? Ui.Good : Ui.Warn);
                 bool controller = S.CompanyRoleOf(g) == CompanyRole.Controller;
-                Line(current, GameText.Translate(controller ? "会议开放后自动召开" : "持股达到 1% 可自行参会"), 16, Ui.Dim);
+                if (g.MeetingState==null)
+                    Line(current, GameText.Translate(controller ? "会议开放后自动召开" : "持股达到 1% 可自行参会"), 16, Ui.Dim);
                 string blocker = S.CompanyAnnualMeetingBlocker(g);
-                CompanyButton(current, g.MeetingState != null ? "继续大会" : "参加大会", () =>
+                WithArt(CompanyButton(current, g.MeetingState != null ? "继续大会" : "参加大会", () =>
                 {
                     bool fresh = g.MeetingState == null;
                     if (S.BeginCompanyAnnualMeeting(g)) OpenAnnualCompanyMeeting(g, fresh);
-                }, blocker, primary: true);
+                }, blocker, primary: true),UiIcon.Employees,27);
             }
             else Line(current, GameText.Translate("公司上市后才会召开股东大会。"), 17, Ui.Dim);
             var pending = g.Resolutions.Where(r => !r.Closed).ToArray();

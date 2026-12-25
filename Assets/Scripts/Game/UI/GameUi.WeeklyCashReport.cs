@@ -18,16 +18,24 @@ namespace PCShopSell.Game.UI
             int openings = stores.Count(store => store.Period.Insufficient);
             Color ink = tight || severe > 0 ? Ui.Warn : problemCount > 0 ? WeeklyAmber : Ui.Good;
             Color paper = tight || severe > 0 ? WeeklyRedPaper : problemCount > 0 ? WeeklyAmberPaper : WeeklyGreenPaper;
-            string change = Wt("{0} {1}，门店经营净额 {2}", WeeklyChangeTitle, WeeklyDelta(cash.CashChange), WeeklyDelta(cash.City.OperatingNet));
-            if (cash.LargestExpenseCategory != null)
-                change = Wt("{0} · 最大支出：{1} {2}", change, Wt(cash.LargestExpenseCategory), WeeklyMoney(cash.LargestExpense));
-            string headline = tight ? Wt("现金偏紧，先看固定开销")
-                : severe > 0 ? Wt("{0} 家门店出现缺货问题", severe) : change;
+            var headline = tight ? Wt("现金偏紧，先看固定开销")
+                : severe > 0 ? Wt("{0} 家门店出现缺货问题", severe) : null;
+            var top = Ui.Row(w.Content,77,8);
+            Reading(top, UiIcon.Cash, WeeklyChangeTitle, WeeklyDelta(cash.CashChange), WeeklySign(cash.CashChange));
+            Reading(top, UiIcon.Shop,"门店经营净额", WeeklyDelta(cash.City.OperatingNet), WeeklySign(cash.City.OperatingNet));
+            Reading(top, UiIcon.Procurement, cash.LargestExpenseCategory==null ? "最大支出" : Wt("最大支出 · {0}", Wt(cash.LargestExpenseCategory)),
+                cash.LargestExpenseCategory==null ? "—" : WeeklyMoney(cash.LargestExpense), Ui.Accent);
             string aside = tight ? WeeklyRunwayDays(cash)
                 : problemCount > 0 ? Wt("{0} 家店里有 {1} 家待处理", stores.Length, problemCount)
                 : openings > 0 ? Wt("{0} 家门店经营数据不足", openings) : Wt("经营平稳");
-            WeeklyConclusion(w.Content, headline, Wt("现金 {0} → {1}", WeeklyMoney(cash.Wallet.OpeningBalance),
-                WeeklyMoney(cash.Wallet.ClosingBalance)), aside, ink, paper);
+            string balances = Wt("现金 {0} → {1}", WeeklyMoney(cash.Wallet.OpeningBalance),WeeklyMoney(cash.Wallet.ClosingBalance));
+            if (headline != null) WeeklyConclusion(w.Content,headline,balances,aside,ink,paper);
+            else
+            {
+                var status = Ui.Row(w.Content,29,8);
+                Ui.Size(WeeklyText(status,balances,16,Ui.Dim),0,29,1);
+                Ui.Size(WeeklyText(status,aside,17,ink,29,TextAnchor.MiddleRight,true),0,29,1);
+            }
 
             var columns = WeeklyColumns(w.Content, view.Narrow, "WeeklyOverviewColumns");
             var left = WeeklyStack(columns, "WeeklyMoneyColumn");
@@ -64,6 +72,7 @@ namespace PCShopSell.Game.UI
             }
             foreach (var entry in amounts.Skip(1))
             {
+                if (entry.sum == Money.Zero) continue;
                 WeeklyMovementRow(panel, entry.label, entry.sum, max, entry.color);
                 if (entry.color.HasValue) WeeklyText(panel, Wt("现金换成了资产，不算花掉。"), 15, WeeklyBlue, 20);
             }
@@ -80,9 +89,10 @@ namespace PCShopSell.Game.UI
             if (open != null)
             {
                 var button = WeeklyButton(row, label + " ›", open);
-                Ui.Size(button, 130, height, 0);
+                Ui.Size(button, 188, height, 0);
+                FitText(button.GetComponentInChildren<Text>(),14,15);
             }
-            else Ui.Size(WeeklyText(row, label, 16), 130);
+            else Ui.Size(WeeklyText(row, label, 16), 188);
             var bar = Ui.Size(Ui.Rect(row, "WeeklyDivergingBar"), 0, height, 1);
             Ui.FlatPanel(bar, "Axis", Ui.FlatCardEdge).rectTransform.Anchor(.5f, .2f, .5f, .8f, 0, 0, -1, 0);
             float width = (float)Math.Min(.5, Math.Abs((double)value.Cents) / max / 2);
@@ -103,7 +113,7 @@ namespace PCShopSell.Game.UI
             var panel = WeeklyPanel(parent, "WeeklyCashSafety", unknown ? WeeklyPaper
                 : days < 10 ? WeeklyRedPaper : days <= 20 ? WeeklyAmberPaper : WeeklyGreenPaper);
             WeeklyHeading(panel, Wt("现金安全"));
-            WeeklyText(panel, unknown ? Wt("暂无估算") : WeeklyRunwayDays(cash), 29, unknown ? Ui.Dim : ink, 32, bold: true);
+            if (!unknown) WeeklyText(panel, WeeklyRunwayDays(cash), 29, ink, 32, bold: true);
             if (!unknown)
             {
                 var bar = Ui.FlatPanel(panel, "CashRunwayTrack", Ui.PanelBg2).rectTransform;
@@ -130,6 +140,8 @@ namespace PCShopSell.Game.UI
                 var row = WeeklyPanel(panel, "WeeklyStoreSummary_" + store.Id, Ui.FlatWell);
                 row.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(6, 6, 2, 2);
                 var line = Ui.Row(row, 36, 5);
+                if (store.Shop != null && PCShopSell.Core.Home.RetailShopTypes.All.Contains(store.Shop.RetailKind))
+                    ItemPortrait(line,OpeningKindPortrait(store.Shop.RetailKind),32);
                 Ui.Size(WeeklyText(line, store.Name, 16, bold: true), 0, 34, 1);
                 Ui.Size(WeeklyText(line, WeeklyMoney(store.Period.Sales), 15, align: TextAnchor.MiddleRight), 83);
                 var change = store.Period.Sales - store.Period.PreviousSales;
@@ -207,6 +219,10 @@ namespace PCShopSell.Game.UI
 
         private void BuildWeeklyCashDetails(Window w, WeeklyView view, WeeklyStore[] stores, WeeklyPlayerCash cash)
         {
+            var totals = Ui.Row(w.Content,77,8);
+            Reading(totals,UiIcon.Cash,"门店经营流入",WeeklyMoney(cash.City.OperatingIn),Ui.Good);
+            Reading(totals,UiIcon.Procurement,"门店经营支出",WeeklyMoney(cash.City.OperatingOut),Ui.Warn);
+            Reading(totals,UiIcon.Ledger,WeeklyChangeTitle,WeeklyDelta(cash.CashChange),WeeklySign(cash.CashChange));
             var columns = WeeklyColumns(w.Content, view.Narrow, "WeeklyCashDetailColumns");
             var left = WeeklyStack(columns, "WeeklyCashOperating");
             var operating = WeeklyPanel(left, "WeeklyOperating");
@@ -216,10 +232,18 @@ namespace PCShopSell.Game.UI
             {
                 StoreCashLine(operating, Wt("门店"), Wt("营业额"), Wt("其他收款"), Wt("经营支出"), Wt("净额"));
                 Transform list = stores.Length > 6 && !view.Narrow ? Ui.Scroll(operating, 210) : operating;
+                double peak = Math.Max(1, stores.Max(store=>Math.Max(store.Finance.OperatingIn.Cents,store.Finance.OperatingOut.Cents)));
                 foreach (var store in stores)
+                {
                     StoreCashLine(list, store.Name, WeeklyMoney(store.Finance.Sales),
                         WeeklyMoney(store.Finance.OperatingIn - store.Finance.Sales), WeeklyMoney(store.Finance.OperatingOut),
                         WeeklyDelta(store.Finance.OperatingNet), WeeklySign(store.Finance.OperatingNet));
+                    var lanes = Ui.Size(Ui.Rect(list,"StoreInOut"),-1,21);
+                    var inside = ScaleBar(lanes,"Receipts",(float)(store.Finance.OperatingIn.Cents/peak),Ui.Good);
+                    ((RectTransform)inside.transform.parent).Anchor(0,.56f,1,1);
+                    var outside = ScaleBar(lanes,"Payments",(float)(store.Finance.OperatingOut.Cents/peak),Ui.Warn);
+                    ((RectTransform)outside.transform.parent).Anchor(0,0,1,.44f);
+                }
             }
             if (cash.City.UnassignedOperatingIn != Money.Zero || cash.City.UnassignedOperatingOut != Money.Zero)
                 WeeklyText(operating, Wt("未归属门店 · 收款 {0} · 支出 {1}", WeeklyMoney(cash.City.UnassignedOperatingIn),

@@ -483,7 +483,7 @@ namespace PCShopSell.Game.UI
             {
                 int n = g.Sum(b => b.Count);
                 double kg = n * Backpack.IngredientKg(g.Key);
-                l.Add(new BagStack { Key = "ing:" + g.Key, Name = g.First().Name, Kind = "食材", Count = n, Kg = kg, Space = kg / Backpack.KgPerSpace, Color = new Color(0.30f, 0.55f, 0.30f) });
+                l.Add(new BagStack { Key = "ing:" + g.Key, Name = string.IsNullOrWhiteSpace(g.First().Name) ? Ingredients.Get(g.Key)?.Name ?? g.Key ?? "食材" : g.First().Name, Kind = "食材", Count = n, Kg = kg, Space = kg / Backpack.KgPerSpace, Color = new Color(0.30f, 0.55f, 0.30f) });
             }
             foreach (var meal in bag.Food.Packed.GroupBy(b => b.Id))
             {

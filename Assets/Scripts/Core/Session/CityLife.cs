@@ -177,6 +177,10 @@ namespace PCShopSell.Core.Session
         public bool PlayerTreat;
         public string EventGiftId, EventSettlementNote, MarketStorySpeaker;
         public int CleanedVents;
+        public GameSession.ParkPlay StallPlay;
+        public bool StallEncore;
+        public int WalkHits;
+        public bool WalkStoryAnswered, TablePlayed;
         public int[] FishingTotals;
         public FormattableString FishingSummaryCopy => FishingTotals?.Length != 5 ? null
             : (FormattableString)$"本次抛竿 {FishingTotals[0]} 次，钓获 {FishingTotals[1]} 条；带走 {FishingTotals[2]}、放生 {FishingTotals[3]}、赠送 {FishingTotals[4]}。未收起的鱼已放回水中。";
@@ -192,7 +196,7 @@ namespace PCShopSell.Core.Session
         public bool Active => State==CityActivityPhase.Scheduled || State==CityActivityPhase.Gathering || State==CityActivityPhase.Running;
         public CityActivity Copy() => new CityActivity {Id=Id,DefinitionId=DefinitionId,SourceId=SourceId,VenueId=VenueId,HostId=HostId,
             EndReason=EndReason,ServiceDefinitionId=ServiceDefinitionId,ServiceConfirmed=ServiceConfirmed,ServiceChoice=ServiceChoice,PlayerIntentId=PlayerIntentId,PlayerVenueRoute=PlayerVenueRoute?.Copy(),OccupiedFrom=OccupiedFrom,OccupiedUntil=OccupiedUntil,EmployeeLeaveApproved=EmployeeLeaveApproved,ScheduledStart=ScheduledStart,ActualStart=ActualStart,ActualEnd=ActualEnd,
-            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,MarketStorySpeaker=MarketStorySpeaker,CleanedVents=CleanedVents,
+            EventGiftId=EventGiftId,EventGiftDelivered=EventGiftDelivered,EventSettlementNote=EventSettlementNote,MarketStorySpeaker=MarketStorySpeaker,CleanedVents=CleanedVents,StallPlay=StallPlay,StallEncore=StallEncore,WalkHits=WalkHits,WalkStoryAnswered=WalkStoryAnswered,TablePlayed=TablePlayed,
             FishingTotals=FishingTotals?.ToArray(),
             CookTastingEffects=CookTastingEffects,BarHoneyAdded=BarHoneyAdded,
             KaraokeSongIndex=KaraokeSongIndex,KaraokeDifficulty=KaraokeDifficulty,KaraokeSang=KaraokeSang,KaraokeAccuracy=KaraokeAccuracy,
@@ -268,7 +272,7 @@ namespace PCShopSell.Core.Session
                 new CityVenueService(0, "沿平缓步道散步，体力消耗较低。", energy: -5, mood: 9, health: 2, relation: 8, walkInPeople: 6),
                 new CityVenueService(0, "走得更远，到观景平台看湖，运动量更大。", energy: -12, mood: 14, health: 4, relation: 6, walkInPeople: 6)),
             WithServices(A("park_walk", "桥东公园散步", GameSession.CommunityParkId, 45, 0, 0, -2, 5,
-                "沿湖边步道走走", "可以在湖岸歇一会儿。", "在公园入口分别", "沿湖散步", "去长椅歇一会儿", "聊最近的生活"),
+                "沿湖边步道走走", "可以在湖岸歇一会儿。", "在公园入口分别", "沿湖散步", "去长椅歇一会儿", "聊最近的生活", "分享经历"),
                 new CityVenueService(0, "走一圈湖边步道。", energy: -2, mood: 7, relation: 5, walkInPeople: 6),
                 new CityVenueService(0, "在岸边坐坐，看看水面。", energy: 2, mood: 6, relation: 5, walkInPeople: 6)),
             new CityActivityDefinition

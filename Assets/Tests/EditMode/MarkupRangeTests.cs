@@ -136,12 +136,25 @@ namespace PCShopSell.Tests
                 {
                     ui.OpenDock();ui.DebugSelectTab(2);
                     var slider=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Slider>()).Single(x=>x.name=="GlobalMarkupSlider");
-                    Assert.AreEqual(3,slider.maxValue);slider.value=3;Assert.AreEqual(3,s.PlayerShop.Markup);
+                    var initial=s.PlayerShop.Markup;
+                    Assert.AreEqual(3,slider.maxValue);
+                    slider.value=3;
+                    Assert.AreEqual(initial,s.PlayerShop.Markup,"预览不可提前改价");
+                    Button Save(string key) => ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>b.name==key && b.interactable);
+                    Save("Save_GlobalMarkupSlider").onClick.Invoke();
+                    Assert.AreEqual(3,s.PlayerShop.Markup,1e-9);
                     Assert.True(s.SetShopMainCategory("restaurant"));s.PlayerShop.SalesBonusOf=()=>0;
+                    // 店主在场也会影响购买意愿，单独核验无加成的 3 倍售价。
+                    typeof(ShopSimulation).GetField("OwnerOnSiteOf",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
+                        .SetValue(s.PlayerShop,(System.Func<bool>)(()=>false));
                     s.SpecialBusiness("pc").MenuMarkup=2.9;ui.RebuildDock();
-                    var plus=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>b.GetComponentInChildren<Text>()?.text=="+");
-                    plus.onClick.Invoke();Assert.AreEqual(3,s.SpecialBusiness("pc").MenuMarkup,1e-9);
-                    Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text.Contains("菜单倍率 ×3.0")&&t.text.Contains("购买意愿 0%")));
+                    var menu=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Slider>()).Single(x=>x.name=="MenuMarkupSlider");
+                    Assert.AreEqual(3, menu.maxValue);
+                    menu.value=3;
+                    Assert.AreEqual(2.9,s.SpecialBusiness("pc").MenuMarkup,1e-9);
+                    Save("SaveMenuMarkup").onClick.Invoke();
+                    Assert.AreEqual(3,s.SpecialBusiness("pc").MenuMarkup,1e-9);
+                    Assert.True(ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Text>()).Any(t=>t.text.Contains("菜单售价 3.0×")&&t.text.Contains("购买意愿 0%")));
                 }
                 finally
                 {

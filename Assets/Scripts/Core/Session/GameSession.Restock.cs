@@ -203,7 +203,7 @@ namespace PCShopSell.Core.Session
             for (int i = 0; i < rids.Length && i < rt.Length; i++)
                 if (PartCatalog.Get(rids[i]) != null && rt[i] > 0) _restock[rids[i]] = Math.Min(RestockMaxTarget, rt[i]);
             RestockStoreId = d.restockStore;
-            if (d.hasRestockPolicy) { RestockReserveYuan = Math.Max(500, d.restockReserveYuan); RestockReserveDays = Math.Max(0, Math.Min(30, d.restockReserveDays)); RestockDailyBudgetYuan = Math.Max(0, d.restockDailyBudgetYuan); }
+            if (d.hasRestockPolicy) { RestockReserveYuan = Math.Max(500, d.restockReserveYuan); RestockReserveDays = Math.Max(0, Math.Min(365, d.restockReserveDays)); RestockDailyBudgetYuan = Math.Max(0, d.restockDailyBudgetYuan); }
         }
     }
 }

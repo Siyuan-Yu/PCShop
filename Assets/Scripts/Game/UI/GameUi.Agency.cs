@@ -649,6 +649,8 @@ namespace PCShopSell.Game.UI
                     : "签约后自选店型，客流随经营品类变化");
             if (!advance) details += "\n签约后交付";
             string terms = $"首周已付，满七天起<b>逢周日扣租 {listing.Rent}</b>。主动退租，<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>{RealEstate.Deposit(listing.Rent)} 押金不退</color></b>。";
+            if (advance)
+                terms = $"等待期计租，满七天起逢周日扣租 {listing.Rent}。<b><color=#{ColorUtility.ToHtmlStringRGB(Ui.Warn)}>交房前解约，已付 {quotedCost} 全部不退。</color></b>";
             if (newShop && S.HasShop && !advance)
             {
                 var spare = S.ExpansionSpare(listing);

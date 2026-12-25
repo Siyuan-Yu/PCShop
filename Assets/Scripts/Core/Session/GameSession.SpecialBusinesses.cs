@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PCShopSell.Core.Catalog;
 using PCShopSell.Core.Common;
 using PCShopSell.Core.Finance;
 using PCShopSell.Core.Home;
@@ -20,6 +21,7 @@ namespace PCShopSell.Core.Session
         public int SalePriceRemainderCents;
         public Money SaleProceeds => Money.FromYuan(SalePrice) + Money.FromCents(SalePriceRemainderCents);
         public string MarketSpotId, MarketModelName;
+        public string TradeFrom, TradePart;
         public int MarketTier, MarketGrade;
         public long MarketReferencePrice;
         public bool Owned, Inspected, Listed, Sold;
@@ -43,6 +45,9 @@ namespace PCShopSell.Core.Session
         public long DueAt;
         public FishDefinition Fish => FishingCatalog.Get(FishId);
         public bool IsFishOrder => !string.IsNullOrEmpty(FishId);
+        // 等位客先点餐，尚未占用实体桌位。老存档的堂食单从 0 号桌开始。
+        public bool Takeaway;
+        public bool WaitingForSeat => !IsFishOrder && !Takeaway && Table < 0;
         public double ReputationReward => Fish?.DinnerReputation ?? 0;
         public string DishName => GameSession.RecipeNames[Recipe] + (Fish is FishDefinition fish ? " + " + fish.Name : "");
         public bool NeedsClearing => !TableCleared && (Stage == DiningStage.Checkout || Stage == DiningStage.Completed
@@ -54,10 +59,12 @@ namespace PCShopSell.Core.Session
     {
         public string ShopId;
         public int NextId=1, BudgetDay=-1;
+        public int TradeDay;
+        public string TradeFrom, TradePart;
         public long NextVisit, Revenue, SpentToday;
         public int RevenueRemainderCents;
         public Money RevenueAmount => Money.FromYuan(Revenue) + Money.FromCents(RevenueRemainderCents);
-        public long NextFishOrder;
+        public long NextFishOrder, NextTakeaway;
         public int LastFishOrderDayPlusOne;
         public int Paid, Lost;
         public int RestaurantArrivalDay = -1, RestaurantArrivalsToday;
@@ -97,13 +104,14 @@ namespace PCShopSell.Core.Session
         public const int UsedSellerQueueLimit = 5;
         public const int UsedSellerWaitMinutes = 8 * 60;
         public const int ArtifactProduct = 4;
+        private const int TradeInProduct = 8;
         public const double ArtifactSaleReputation = 1;
         public const int GenuineArtifactValue = 10000;
         private const int ReplicaArtifactValue = 150;
         // Append new products so existing saves keep their product identities (especially artifact #4).
-        public static readonly string[] UsedNames={"旧台灯","旧音箱","旧腕表","旧装饰摆件","疑似古文物","二手数码相机","二手游戏机","二手高保真音响"};
+        public static readonly string[] UsedNames={"旧台灯","旧音箱","旧腕表","旧装饰摆件","疑似古文物","二手数码相机","二手游戏机","二手高保真音响","拆机配件"};
         private static readonly long[] UsedValues={120,260,450,180,GenuineArtifactValue,1500,1800,2400};
-        private static readonly double[] UsedWeights={1.2,3,.2,1,1.5,.8,2.8,6};
+        private static readonly double[] UsedWeights={1.2,3,.2,1,1.5,.8,2.8,6,.5};
         public static readonly string[] SellerNames={"王先生","陈先生","张女士","李女士","赵先生","周女士","刘先生","孙女士","许先生","林女士","吴先生","黄女士"};
         public static readonly string[] SellerPersonalities={"说话直来直去","很会推销","态度谨慎"};
         private static readonly string[] SellerStatements={"一直是自己用的，情况我跟你说清楚。","朋友送的，我也不太懂这些。","搬家急着出，你看着给个价。","闲置好一阵了，平时保管得挺好。"};
@@ -117,10 +125,11 @@ namespace PCShopSell.Core.Session
         private const int RestaurantFishSecondOfferGap = 4 * 60;
         private const int LegacyFishOfferInterval = 2 * GameTimestamp.MinutesPerDay;
         public static string ConditionName(UsedCondition c)=>c==UsedCondition.Good?"好货":c==UsedCondition.Flawed?"瑕疵品":c==UsedCondition.Replica?"仿造品":"完全损坏";
-        public static string UsedItemName(UsedItem item) => string.IsNullOrEmpty(item.MarketModelName)
+        public static string UsedItemName(UsedItem item) => !string.IsNullOrEmpty(item.TradePart)
+            ? "拆机 " + PartCatalog.Get(item.TradePart).Name : string.IsNullOrEmpty(item.MarketModelName)
             ? UsedNames[item.Product] : item.MarketModelName;
         public static string UsedItemPortrait(UsedItem item) =>
-            OldMarketHuntCatalog.Spot(item.MarketSpotId)?.Portrait ?? "used:" + item.Product;
+            !string.IsNullOrEmpty(item.TradePart) ? item.TradePart : OldMarketHuntCatalog.Spot(item.MarketSpotId)?.Portrait ?? "used:" + item.Product;
         public static long UsedListingPriceLimit(UsedItem item) =>
             item.MarketReferencePrice > 0 && OldMarketHuntCatalog.ValidTier(item.MarketTier)
                 ? OldMarketHuntCatalog.PriceLimit(item.MarketTier) : 1000000;
@@ -141,7 +150,9 @@ namespace PCShopSell.Core.Session
             }
             if (item.Product == ArtifactProduct)
                 return item.Condition == UsedCondition.Good ? GenuineArtifactValue : ReplicaArtifactValue;
-            return (long)Math.Round(UsedValues[Math.Clamp(item.Product, 0, UsedValues.Length - 1)]
+            double basis = !string.IsNullOrEmpty(item.TradePart) ? PartCatalog.Get(item.TradePart).BasePrice.Yuan * .56
+                : UsedValues[Math.Clamp(item.Product, 0, UsedValues.Length - 1)];
+            return (long)Math.Round(basis
                 * (item.Condition == UsedCondition.Good ? 1 : item.Condition == UsedCondition.Flawed ? .55
                     : item.Condition == UsedCondition.Replica ? .22 : .03));
         }
@@ -149,6 +160,8 @@ namespace PCShopSell.Core.Session
             item.Inspected && item.Product == ArtifactProduct && item.Condition == UsedCondition.Good ? ArtifactSaleReputation : 0;
         public static string SellerSpeech(UsedItem item, Func<string, FormattableString, string> render = null)
         {
+            if (!string.IsNullOrEmpty(item.TradePart))
+                return $"刚在你那家电脑店换下来的。{(item.Claim == UsedCondition.Good ? "之前一直用着呢。" : item.Claim == UsedCondition.Flawed ? "偶尔会出点毛病。" : "已经点不亮了。")}";
             string statement = SellerStatements[Math.Max(0, Math.Min(3, item.Statement))];
             FormattableString detail = item.Product == ArtifactProduct
                 ? null : (FormattableString)$" 我说的状态是：{ConditionName(item.Claim)}。";
@@ -237,6 +250,69 @@ namespace PCShopSell.Core.Session
                 }
             }
         }
+        // 换下来的配件占用原有的卖家名额，不凭空进库。每店每天只接一位，最迟次日送到。
+        private void ReferTradeIn(OwnedShop source, PartDef part)
+        {
+            if (source.RetailKind != "computer" || part == null
+                || !PlayerManagesShop(source) || CompanyOfShop(source) != null) return;
+            int day = Clock.Today.TotalDays + 1;
+            foreach (var store in MyShops)
+            {
+                if (store.RetailKind != "secondhand" || !store.Rented || !PlayerManagesShop(store)
+                    || CompanyOfShop(store) != null) continue;
+                var state = SpecialBusiness(store.Place.Id);
+                if (state.TradeDay == day || !string.IsNullOrEmpty(state.TradePart) && day <= state.TradeDay + 1) continue;
+                var old = PartCatalog.Find(part.Category, Math.Max(0, part.Tier - 1));
+                if (old == null) return;
+                state.TradePart = old.Id;
+                state.TradeFrom = ShopTitle(source);
+                state.TradeDay = day;
+                return;
+            }
+        }
+
+        private UsedItem NextUsedSeller(OwnedShop shop, SpecialBusinessState state, long minute)
+        {
+            if (string.IsNullOrEmpty(state.TradePart)) return CreateSeller(state, minute);
+            string id = state.TradePart;
+            state.TradePart = null;
+            var part = PartCatalog.All.FirstOrDefault(p => p.Id == id);
+            if (part == null || minute / 1440 > state.TradeDay || CompanyOfShop(shop) != null)
+                return CreateSeller(state, minute);
+
+            // 仍按卖家自述定要价，成交后才能知道实际成色。
+            var item = new UsedItem { Id = state.NextId++, ExpiresAt = minute + UsedSellerWaitMinutes,
+                Product = TradeInProduct, TradePart = id, TradeFrom = state.TradeFrom,
+                SellerId = Random.Next(0, SellerNames.Length) };
+            item.Personality = item.SellerId % SellerPersonalities.Length;
+            int roll = Random.Next(0, 100);
+            item.Condition = roll < 51 ? UsedCondition.Good : roll < 86 ? UsedCondition.Flawed : UsedCondition.Broken;
+            item.Claim = Random.Chance(item.Personality == 1 ? .4 : .75) ? item.Condition : UsedCondition.Good;
+            var estimate = item.Copy();
+            estimate.Condition = item.Claim;
+            item.Asking = Math.Max(1, (long)(UsedValue(estimate) * Random.Range(.55, .85)));
+            item.Minimum = Math.Max(1, (long)(item.Asking * Random.Range(.65, .95)));
+            Say($"电脑店转来一位卖家 · {part.Name}\n{ShopTitle(shop)}收购台，开价 ¥{item.Asking}。");
+            return item;
+        }
+
+        // 一笔真实消费后，由正在当班、曾与玩家出游的熟人把客人带给另一家店。
+        // 和普通介绍共用次数、冷却和成交判定，不从介绍来的顾客再转介绍。
+        private void RecommendOtherShop(OwnedShop source, GameTimestamp now)
+        {
+            if (MyShopCount < 2 || !EventsEnabled || now.TotalMinutes < _nextFriendVisit
+                || !PlayerManagesShop(source) || CompanyOfShop(source) != null) return;
+            var worker = Employees.FirstOrDefault(row => row.Shop == source
+                && row.Role is EmployeeRole.Cashier or EmployeeRole.Appraiser or EmployeeRole.Waiter or EmployeeRole.Salesperson
+                && FriendOf(row.Person.PersonId) is { Outings: > 0 } && row.Person.OnDuty(now)
+                && CityEmployeeAvailable(row.Person, source));
+            if (worker == null || CityPerson(worker.Person.PersonId) == null) return;
+            var friend = FriendOf(worker.Person.PersonId);
+            if (friend.ChapterReferralDue || friend.LastShopSuggestionDay == now.Date.TotalDays + 1) return;
+            friend.LastShopSuggestionDay = now.Date.TotalDays + 1;
+            PlanFriendVisit(friend, fromStore: source);
+        }
+
         private UsedItem CreateSeller(SpecialBusinessState state,long now)
         {
             var item = new UsedItem { Id = state.NextId++, Statement = Random.Next(0, 4), ExpiresAt = now + UsedSellerWaitMinutes };
@@ -279,13 +355,13 @@ namespace PCShopSell.Core.Session
                 return false;
             }
             var payment = Money.FromYuan(bid);
-            if (!Ledger.TryDebit(Clock.Today, "进货", payment, "二手收购 " + UsedNames[item.Product],
+            if (!Ledger.TryDebit(Clock.Today, "进货", payment, "二手收购 " + UsedItemName(item),
                 LedgerAttribution.ForShop(shop.Place.Id, "used:" + item.Id + ":buy", "采购")))
             {
                 blocker = "现金不足。";
                 return false;
             }
-            item.Owned=true;item.Cost=bid;state.SpentToday+=bid;Say("已收购"+UsedNames[item.Product]+"，支付 ¥"+bid+"。请鉴定后确认售价上架。");return true;
+            item.Owned=true;item.Cost=bid;state.SpentToday+=bid;Say("已收购"+UsedItemName(item)+"，支付 ¥"+bid+"。请鉴定后确认售价上架。");return true;
         }
         public bool OfferUsedPrice(int id, long bid) =>
             OfferUsedPrice(id, bid, out var blocker) || blocker != null && Fail(blocker);
@@ -312,7 +388,7 @@ namespace PCShopSell.Core.Session
             if(!SpecialPlayer(CurrentShop)||CurrentShop.RetailKind!="secondhand")return false;
             var item=SpecialBusiness(CurrentShop.Place.Id).Used.FirstOrDefault(i=>i.Id==id&&i.Owned&&!i.Sold);
             if(item==null||item.Inspected)return false;item.Inspected=true;item.Price=UsedValue(item);
-            Say("鉴定结果："+UsedNames[item.Product]+" · "+UsedConditionName(item)+"，参考价 ¥"+item.Price+"。");return true;
+            Say("鉴定结果："+UsedItemName(item)+" · "+UsedConditionName(item)+"，参考价 ¥"+item.Price+"。");return true;
         }
         public bool ListUsedItem(int id, long price) =>
             ListUsedItem(id, price, out var blocker) || Fail(blocker);
@@ -368,7 +444,7 @@ namespace PCShopSell.Core.Session
             {
                 state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,45)/(ShopPowerTraffic(shop,now) * shop.Sim.CityRetailDemandMultiplier));
                 if (state.Used.Count(i => i.WaitingForPurchase) < UsedSellerQueueLimit && UsedStockCount(state) < UsedStockLimit(shop))
-                    state.Used.Add(CreateSeller(state,minute));
+                    state.Used.Add(NextUsedSeller(shop, state, minute));
             }
             var worker=SpecialWorkers(shop,EmployeeRole.Appraiser,now).OrderByDescending(e=>e.Intelligence).FirstOrDefault();
             if(worker==null)return;
@@ -695,9 +771,12 @@ namespace PCShopSell.Core.Session
                 if (Furnished(shop, FurnitureCatalog.ShopCounter) == 0) return false;
                 SettleRestaurantTable(shop, state, order, now);
             }
-            return state.Orders.Remove(order);
+            bool removed = state.Orders.Remove(order);
+            if (removed && !order.IsFishOrder && order.Table >= 0) SeatWaitingGuest(shop, state);
+            return removed;
         }
 
+        private const int TableWaitMinutes = 24;
         private const int RestaurantMealPatienceMinutes = 4 * 60;
         private const int RestaurantCheckoutPatienceMinutes = 60;
 
@@ -730,7 +809,7 @@ namespace PCShopSell.Core.Session
                 {
                     CustomerId = order.Id,
                     ArrivalMinute = order.Arrived,
-                    StatusText = (order.Stage switch
+                    StatusText = (order.Takeaway ? "打包 · " : order.WaitingForSeat ? "等位 · " : "") + (order.Stage switch
                     {
                         DiningStage.Waiting => "已点餐",
                         DiningStage.Cooking => "烹饪中",
@@ -761,7 +840,9 @@ namespace PCShopSell.Core.Session
             RecordRestaurantVisit(state, now, new ShopVisitDetail
             {
                 CustomerId = id, ArrivalMinute = arrived, State = CustomerState.Left,
-                CountedAsLost = true, Reason = reason
+                CountedAsLost = true, Reason = reason,
+                StatusText = reason == LeaveReason.NoStock
+                    ? (KitchenRice(shop) < .25 - 1e-9 ? "已离店 · 大米不足" : "已离店 · 缺少可用食材") : null
             });
             ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.LeftWithoutPaying);
         }
@@ -772,11 +853,13 @@ namespace PCShopSell.Core.Session
         private void SettleRestaurantTable(OwnedShop shop,SpecialBusinessState state,DiningOrder order,GameTimestamp now)
         {
             string name = order.DishName;
-            Ledger.Credit(now.Date,"餐饮",Money.FromYuan(order.Price),name+(order.IsFishOrder?"预订":"堂食"),LedgerAttribution.ForShop(shop.Place.Id, RestaurantSaleId(shop, order) + ":paid", "销售"));
+            Ledger.Credit(now.Date,"餐饮",Money.FromYuan(order.Price),name+(order.IsFishOrder?"预订":order.Takeaway?"打包":"堂食"),LedgerAttribution.ForShop(shop.Place.Id, RestaurantSaleId(shop, order) + ":paid", "销售"));
             // 紧接菜品入账识别首单，饮料和小费有各自的流水。
             NoteSaleHighlight(shop, name, Money.FromYuan(order.Price));
             RecordAggregateReceipt(shop, "meal:" + order.Id, name, Money.FromYuan(order.Price), now.Date.TotalDays);
             state.Revenue+=order.Price;state.Paid++;order.Stage=DiningStage.Completed;
+            RecommendOtherShop(shop, now);
+            SuggestNextStop(shop);
             shop.Sim.RecordWeeklyRestaurant(now.Date, paid: true);
             shop.Sim.AdjustShopAwareness(ShopSimulation.SaleAwarenessGain);
             shop.Sim.AdjustShopReputation(.12);
@@ -785,6 +868,15 @@ namespace PCShopSell.Core.Session
             {
                 shop.Sim.AdjustPersonalReputation(order.ReputationReward);
                 Say($"已交付鱼餐「{name}」，收款 ¥{order.Price:N0}，名望 +{order.ReputationReward:0.##}。");
+                return;
+            }
+            if (order.Takeaway)
+            {
+                RecordRestaurantVisit(state, now, new ShopVisitDetail
+                {
+                    CustomerId = order.Id, ArrivalMinute = order.Arrived, State = CustomerState.Paid,
+                    ProductName = name + "（打包）", PaidCents = Money.FromYuan(order.Price).Cents
+                });
                 return;
             }
             var drink = SellRestaurantDrink(shop, state, order, now);
@@ -796,9 +888,48 @@ namespace PCShopSell.Core.Session
                 PaidCents = Money.FromYuan(order.Price).Cents + drink.Price.Cents + tip.Cents
             });
         }
+        private static int FreeDiningTable(SpecialBusinessState state, int tables)
+        {
+            for (int i = 0; i < tables; i++)
+                if (!state.Orders.Any(o => !o.IsFishOrder && !o.TableCleared && o.Table == i)) return i;
+            return -1;
+        }
+
+        private void SeatWaitingGuest(OwnedShop shop, SpecialBusinessState state)
+        {
+            var waiting = state.Orders.FirstOrDefault(o => o.WaitingForSeat);
+            if (waiting == null) return;
+            int tables = Math.Min(RestaurantTableLimit(shop.Sim.Size), RestaurantTablesPlaced(shop));
+            waiting.Table = FreeDiningTable(state, tables);
+        }
+
+        // 等位和打包共用一个门口位置。快翻桌时优先等位，只有饭点、人手齐、厨房有余力才接打包。
+        private bool CanPreorderAtDoor(OwnedShop shop, SpecialBusinessState state, GameTimestamp now, out bool takeaway)
+        {
+            takeaway = false;
+            long minute = now.TotalMinutes;
+            if (state.Orders.Any(o => o.WaitingForSeat || o.Takeaway)
+                || !shop.Sim.InHours(new GameTimestamp(minute + TableWaitMinutes))
+                || SpecialWorkers(shop, EmployeeRole.Chef, now).Length == 0
+                || SpecialWorkers(shop, EmployeeRole.Waiter, now).Length == 0) return false;
+            if (state.Orders.Any(o => !o.IsFishOrder && !o.TableCleared &&
+                (o.Stage == DiningStage.Eating && o.EatUntil <= minute + 10 || o.Stage == DiningStage.Checkout))) return true;
+            int hour = now.MinuteOfDay / 60;
+            if (hour is not (11 or 12 or 13 or 17 or 18 or 19) || minute < state.NextTakeaway
+                || !shop.Sim.InHours(new GameTimestamp(minute + TakeawayWaitMinutes))
+                || !state.Orders.Any(o => !o.IsFishOrder && o.Stage is DiningStage.Eating or DiningStage.Ready)
+                || state.Orders.Any(o => !o.IsFishOrder && o.Stage == DiningStage.Waiting)
+                || state.Orders.Count(o => o.Stage is DiningStage.Cooking or DiningStage.Burnt) >= Furnished(shop, "restaurant_stove")) return false;
+            takeaway = true;
+            return true;
+        }
+
+        private const int TakeawayWaitMinutes = 36;
+
         private void TickRestaurant(OwnedShop shop,SpecialBusinessState state,GameTimestamp now,bool open,bool canServe)
         {
             long minute=now.TotalMinutes;
+            SeatWaitingGuest(shop, state);
             foreach(var o in state.Orders.ToArray())
             {
                 if (o.IsFishOrder)
@@ -809,6 +940,21 @@ namespace PCShopSell.Core.Session
                         Say($"鱼餐预订「{o.DishName}」已超过交期。");
                     }
                     else if (o.Stage == DiningStage.Cooking && minute >= o.BurnAt) o.Stage = DiningStage.Burnt;
+                    continue;
+                }
+                if (o.Takeaway && (!open || minute >= o.DueAt))
+                {
+                    state.Orders.Remove(o);
+                    RecordRestaurantLoss(shop, state, now, o.Id, o.Arrived,
+                        open ? LeaveReason.MealWaitTimeout : LeaveReason.ShopClosed);
+                    continue;
+                }
+                if (o.WaitingForSeat && (!open || minute - o.Arrived >= TableWaitMinutes))
+                {
+                    // 还没坐下，无需收桌。已经下锅的食材照常消耗。
+                    state.Orders.Remove(o);
+                    RecordRestaurantLoss(shop, state, now, o.Id, o.Arrived,
+                        open ? LeaveReason.NoTable : LeaveReason.ShopClosed);
                     continue;
                 }
                 if (!shop.Sim.InHours(now) && !canServe && GuestStillHere(o))
@@ -844,7 +990,8 @@ namespace PCShopSell.Core.Session
             }
             TickRestaurantWorkers(shop,state,now,canServe);
             if(!open||minute<state.NextVisit)return;
-            state.NextVisit=minute+(long)Math.Ceiling(SpecialVisitInterval(shop,RestaurantVisitMinutes)/(ShopPowerTraffic(shop,now) * shop.Sim.CityRetailDemandMultiplier));
+            state.NextVisit=minute + DiningArrivalInterval(SpecialVisitInterval(shop, RestaurantVisitMinutes),
+                ShopPowerTraffic(shop, now) * shop.Sim.CityRetailDemandMultiplier);
             TrySeatRestaurantGuest(shop, state, now);
             OfferRestaurantFishOrder(state, minute);
         }
@@ -935,9 +1082,8 @@ namespace PCShopSell.Core.Session
         {
             long minute = now.TotalMinutes;
             int tables=Math.Min(RestaurantTableLimit(shop.Sim.Size), RestaurantTablesPlaced(shop));
-            int table=0;
-            while(table<tables&&state.Orders.Any(o=>!o.IsFishOrder&&!o.TableCleared&&o.Table==table))table++;
-            if(table>=tables)return false;
+            int table = FreeDiningTable(state, tables);
+            if (tables <= 0) return false;
             if (state.RestaurantArrivalDay != now.Date.TotalDays)
             {
                 state.RestaurantArrivalDay = now.Date.TotalDays;
@@ -946,6 +1092,12 @@ namespace PCShopSell.Core.Session
             state.RestaurantArrivalsToday++;
             shop.Sim.RecordWeeklyRestaurant(now.Date, arrived: true);
             ShopGuestChanged?.Invoke(shop.Place, ShopGuestEvent.Entered);
+            bool takeaway = false;
+            if (table < 0 && !CanPreorderAtDoor(shop, state, now, out takeaway))
+            {
+                RecordRestaurantLoss(shop, state, now, state.NextId++, minute, LeaveReason.NoTable);
+                return false;
+            }
             if (!Random.Chance(shop.Sim.MarkupPurchaseIntent(state.MenuMarkup)))
             {
                 RecordRestaurantLoss(shop, state, now, state.NextId++, minute, LeaveReason.TooExpensive);
@@ -959,7 +1111,13 @@ namespace PCShopSell.Core.Session
                 return true;
             }
             int recipe=recipes[Random.Next(0,recipes.Length)];
-            state.Orders.Add(new DiningOrder{Id=state.NextId++,Recipe=recipe,Table=table,Stage=DiningStage.Waiting,Arrived=minute,Price=(long)Math.Round(RecipePrices[recipe]*state.MenuMarkup)});
+            if (takeaway) state.NextTakeaway = minute + 45;
+            state.Orders.Add(new DiningOrder
+            {
+                Id = state.NextId++, Recipe = recipe, Table = table, Stage = DiningStage.Waiting, Arrived = minute,
+                Price = (long)Math.Round(RecipePrices[recipe]*state.MenuMarkup), Takeaway = takeaway,
+                DueAt = takeaway ? minute + TakeawayWaitMinutes : 0
+            });
             return true;
         }
         private void MoveSpecialBusinessState(string from,string to)

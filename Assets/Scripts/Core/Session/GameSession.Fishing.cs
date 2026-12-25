@@ -166,9 +166,9 @@ namespace PCShopSell.Core.Session
             _fishing.CatchProgress = .3; _fishing.LineTension = .15;
             var friends = FishingCompanions;
             _fishing.LastHelper = null;
-            _fishing.Spotter = friends.FirstOrDefault(id => FishingRole(id) == "watch");
-            _fishing.NetHelper = friends.FirstOrDefault(id => FishingRole(id) == "net");
-            _fishing.ReelHelper = friends.FirstOrDefault(id => FishingRole(id) == "reel");
+            _fishing.Spotter = friends.FirstOrDefault(id => DockRole(id) == "watch");
+            _fishing.NetHelper = friends.FirstOrDefault(id => DockRole(id) == "net");
+            _fishing.ReelHelper = friends.FirstOrDefault(id => DockRole(id) == "reel");
             _fishing.SetMessage("鱼在挣扎！让绿区跟住鱼，张力太高就松手放线。"); return true;
         }
         public static string FishingRole(string id) => id switch

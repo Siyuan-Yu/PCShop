@@ -235,11 +235,13 @@ namespace PCShopSell.Game.UI
                 for (int i = 0; i < items.Length; i++)
                 {
                     var item = items[i];
-                    string subtitle = tab == 0 ? GameText.Format("第 {0} 位 · {1} · 要价 ¥{2:N0}",i + 1,UsedSellerName(item),item.Asking) :
+                    string subtitle = tab == 0 ? GameText.Format("{0} · 要价 ¥{1:N0}", UsedSellerName(item), item.Asking) :
                         tab == 1 ? GameText.Format("收购成本 ¥{0:N0}",item.Cost) : GameText.Translate(GameSession.UsedConditionName(item));
                     var entry = Ui.Size(Ui.Button(list, $"{UsedItemTitle(item)}\n{subtitle}",
                         () => Select(tab, item.Id), 16, Ui.SelectedButton(item.Id == selectedId)), -1, 60);
-                    entry.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
+                    var itemText = entry.GetComponentInChildren<Text>();
+                    itemText.alignment = TextAnchor.MiddleLeft;
+                    FitText(itemText, 13, 16);
                     ItemButtonPortrait(entry, GameSession.UsedItemPortrait(item), 42);
                 }
 
@@ -291,7 +293,8 @@ namespace PCShopSell.Game.UI
             ItemLabel(parent, GameSession.UsedItemPortrait(item), UsedItemTitle(item), 23, 48, Ui.Accent);
             if (!item.Owned)
             {
-                Line(parent, $"{UsedSellerName(item)} · {GameText.Translate(GameSession.SellerPersonalities[item.Personality])}", 17);
+                string via = string.IsNullOrEmpty(item.TradePart) ? "" : " · 电脑店转来";
+                Line(parent, $"{UsedSellerName(item)} · {GameText.Translate(GameSession.SellerPersonalities[item.Personality])}{via}", 17);
                 var quote = Ui.Panel(parent, "SellerQuote", Ui.PanelBg).rectTransform;
                 Ui.VList(quote, 0, 8);
                 Para(quote, GameSession.SellerSpeech(item,GameText.Render), 17);

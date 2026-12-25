@@ -48,8 +48,23 @@ namespace PCShopSell.Core.Session
         public static bool SupplierClosesOnWeekend(Place source) => source != null &&
             (source.Kind == PlaceKind.Wholesaler || source.Id == "model_market" || source.Id == "clothing_wholesale" || source.Id == PetShopCatalog.SupplierId);
         private static bool SourceWorksOnWeekday(PurchaseOffer offer,int weekday)=>!SupplierClosesOnWeekend(offer.Source)||weekday<5;
-        private bool SupplierPlanHasDay(EmployeePurchasePlan plan,int day)
+        private bool SupplierPlanHasDay(EmployeePurchasePlan plan,int day, EmployeeAssignment buyer)
         {
+            // 按货架补货的型号在采购规则中，清单本身通常为空。
+            if (plan.InventoryThreshold && buyer != null)
+            {
+                bool hasPolicy = false;
+                foreach (var policy in ManagedShelfPolicies(buyer))
+                {
+                    hasPolicy = true;
+                    var line = plan.Items?.FirstOrDefault(x => x.Kind == policy.Kind && x.PartId == policy.ProductId)
+                        ?? new PurchaseLine { Kind = policy.Kind, PartId = policy.ProductId };
+                    var offer = EmployeePurchaseOffer(line);
+                    if (offer != null && SourceWorksOnWeekday(offer, day % 7)
+                        && (!IsFarmFishWholesale(offer.Source, PhysicalProductId(line)) || FarmFishInRotation(PhysicalProductId(line), day))) return true;
+                }
+                if (hasPolicy) return false;
+            }
             if((plan.Items?.Length??0)==0)return true;
             return plan.Items.Any(line=>{
                 string source=line.SourceId??plan.SourceId;
@@ -67,7 +82,7 @@ namespace PCShopSell.Core.Session
             int next=plan.NextOnOrAfter(earliest??Clock.Today.TotalDays);
             int attempts = plan.Items?.Any(line => IsFarmFishWholesale(line.SourceId ?? plan.SourceId, PhysicalProductId(line))) == true
                 ? (FishingCatalog.MarketRotationWeeks + 1) * GameDate.DaysPerWeek : 14;
-            for(int attempt=0;attempt<attempts;attempt++){if(SupplierPlanHasDay(plan,next))return next;next=plan.NextOnOrAfter(next+1);}
+            for(int attempt=0;attempt<attempts;attempt++){if(SupplierPlanHasDay(plan,next, FindEmployee(employeeId)))return next;next=plan.NextOnOrAfter(next+1);}
             return -1;
         }
         public string EmployeePurchaseNextText(string employeeId, Func<string, FormattableString, string> render = null)

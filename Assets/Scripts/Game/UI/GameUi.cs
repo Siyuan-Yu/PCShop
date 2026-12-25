@@ -30,6 +30,7 @@ namespace PCShopSell.Game.UI
         internal Button CloseButton;
         internal string TimeStatusOverride;
         internal Action RefreshContent;
+        internal Action<float> AnimateContent;
         // 工作台固定外壳只构建一次，刷新时仅替换侧栏与当前页。
         internal Action RebuildContent;
         public Action<Window> Builder;
@@ -279,6 +280,7 @@ namespace PCShopSell.Game.UI
             {
                 RefreshWindowHeader(window);
                 window.RefreshContent?.Invoke();
+                window.AnimateContent?.Invoke(acceptsInput ? dt : 0f);
                 if (window.LiveConversation && Time.unscaledTime >= window.LiveRefreshAt)
                 {
                     window.LiveRefreshAt = Time.unscaledTime + window.LiveInterval;
@@ -1140,6 +1142,7 @@ namespace PCShopSell.Game.UI
                 var labelCamera = LabelCam;
                 foreach (var kv in _ctrl.Interior.QueueHeads())
                 {
+                    if (!S.InPlayerShop || S.PlayerShop.Queue.Count == 0 || kv.Key != S.PlayerShop.Queue[0].Id) continue;
                     if (i >= _queueLabels.Count)
                     {
                         var created = new QueueLabel();
@@ -1162,7 +1165,7 @@ namespace PCShopSell.Game.UI
                     if (label.Quote != quote)
                     {
                         label.Quote = quote;
-                        label.Caption.text = charge.HasValue ? $"结账 {charge.Value}\n<size=15>{quote.ItemName}</size>" : "结账";
+                        label.Caption.text = charge.HasValue ? $"收款 {charge.Value}" : "结账";
                     }
                     Vector3 sp = _ctrl.Cam.WorldToScreenPoint(kv.Value);
                     RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, sp, labelCamera, out Vector2 local);
@@ -1320,30 +1323,90 @@ namespace PCShopSell.Game.UI
         private int _hintBaseDay = int.MinValue / 2;
         private string _lastToast;
         private float _lastToastAt;
+        // Older saves store rendered notices, not event IDs. Unknown entries keep the bell.
+        private static UiIcon NoticeArt(string text)
+        {
+            if (text.Contains("持仓近况") || text.Contains("股东") || text.Contains("分红")) return UiIcon.Stocks;
+            if (text.Contains("存档")) return UiIcon.Save;
+            if (text.Contains("空手走了") || text.Contains("流失")) return UiIcon.Door;
+            if (text.Contains("已售出") || text.Contains("到账") || text.Contains("收款")) return UiIcon.Cash;
+            if (text.Contains("到货") || text.Contains("快递")) return UiIcon.Parcel;
+            if (text.Contains("进货") || text.Contains("采购")) return UiIcon.Procurement;
+            if (text.Contains("员工") || text.Contains("工资")) return UiIcon.Employees;
+            if (text.Contains("邀约") || text.Contains("赴约")) return UiIcon.Calendar;
+            if (text.Contains("租金") || text.Contains("租约")) return UiIcon.Agency;
+            return UiIcon.Notice;
+        }
+
+        // Saved notices only contain the rendered date, time and company name.
+        private string HoldingNoticeKey(int i)
+        {
+            string entry = _noticeHistory[i];
+            const string prefix = "　持仓近况 · ";
+            int start = entry.IndexOf(prefix, StringComparison.Ordinal);
+            if (start < 0 || _noticeFaces.ContainsKey(entry)) return null;
+            int end = entry.IndexOf(" · ", start + prefix.Length, StringComparison.Ordinal);
+            return end < 0 ? null : entry.Substring(0, end);
+        }
+
         public void OpenNoticeHistory()
         {
             _unreadNotices = 0;
             _pendingLetters.Clear();
             _noticeAttention.Clear();
+            var expanded = new HashSet<int>();
+            bool initial = true;
             OpenWindow("通知记录", 850, 700, w =>
             {
+                w.ResetScrollOnRebuild = initial;
+                initial = false;
                 BuildRecentHandoverLinks(w.Content);
                 if (S.OpeningStockReportUnread) BuildOpeningStockReportLink(w.Content, w);
                 foreach (var company in S.GovernanceCompanies.Where(g => g.MonthlyReport != null
                     && S.CompanyRoleOf(g) == CompanyRole.Controller))
                     CompanyButton(w.Content, GameText.Format("{0} · {1}月月报", LocalizedGovernanceName(company.Ticker),
                         company.MonthlyReport.Month % 12 + 1), () => OpenCompanyMonthlyReport(company));
+                string date = null;
                 for (int i = _noticeHistory.Count - 1; i >= 0; i--)
                 {
+                    string body = _noticeHistory[i];
+                    int stamp = body.IndexOf('　');
+                    int split = stamp > 0 ? body.LastIndexOf(' ',stamp) : -1;
+                    string time = null;
+                    if (split > 0 && stamp - split == 6 && body[split+3] == ':')
+                    {
+                        string day = body.Substring(0,split);
+                        if (day != date)
+                        {
+                            Line(w.Content,day,19,Ui.Accent).fontStyle = FontStyle.Bold;
+                            date = day;
+                        }
+                        time = body.Substring(split+1,5);
+                        body = body.Substring(stamp+1);
+                    }
                     var entry = Ui.FlatPanel(w.Content, "NoticeEntry").rectTransform;
                     Ui.VList(entry, 0, 8);
                     var row = Ui.Row(entry, -1, 12);
                     if (_noticeFaces.TryGetValue(_noticeHistory[i], out var author)) PortraitThumb(row, author, 44, null);
-                    else Ui.Size(Ui.Artwork(row, UiIcon.Notice), 44, 44);
-                    var message = Ui.Label(row, _noticeHistory[i], 18, TextAnchor.MiddleLeft);
+                    else Ui.Size(Ui.Artwork(row, NoticeArt(body)), 40, 40);
+                    if (time != null) Ui.Size(Ui.Label(row,time,16,TextAnchor.MiddleCenter,Ui.Dim),56,40);
+                    var message = Ui.Label(row, body, 18, TextAnchor.MiddleLeft);
                     var messageSize = Ui.Size(message, 0, -1, 1).GetComponent<LayoutElement>();
-                    messageSize.minHeight = 56;
+                    messageSize.minHeight = 44;
                     row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                    string key = HoldingNoticeKey(i);
+                    if (key == null || (i + 1 < _noticeHistory.Count && HoldingNoticeKey(i + 1) == key)) continue;
+                    int first = i;
+                    while (first > 0 && HoldingNoticeKey(first - 1) == key) first--;
+                    if (first == i) continue;
+                    int latest = i;
+                    bool show = expanded.Contains(latest);
+                    Ui.Size(Ui.Button(row, show ? "收起" : GameText.Format("另 {0} 条", latest - first), () =>
+                    {
+                        if (!expanded.Add(latest)) expanded.Remove(latest);
+                        w.Rebuild();
+                    }, 16), 100, 44);
+                    if (!show) i = first;
                 }
                 if (_noticeHistory.Count == 0 && !S.OpeningStockReportUnread) Line(w.Content, "还没有通知。", 18, Ui.Dim);
             }, fitContent: true);
@@ -1676,6 +1739,7 @@ namespace PCShopSell.Game.UI
         {
             if (_ctrl.Placing || AnyModalOpen || S.IsWorking || S.IsGameOver || S.Racing || S.CityActivityExclusive
                 || S.BrandExpoExclusive || OpeningMealRestricted || _ctrl.PetFocusActive) return;
+            if (_placementEvent != null && (S.Trip != null || S.CityIntent != null)) return;
             var pending = _placementEvent;
             _placementEvent = null;
             if (pending != null && S.PendingEvent == pending) ShowEvent(pending);
@@ -1734,6 +1798,12 @@ namespace PCShopSell.Game.UI
                 _unreadNotices = 0;
                 _noticeHistory.Clear();
                 _noticeFaces.Clear();
+                if (S != null)
+                    foreach (var previous in S.RecentNotices)
+                    {
+                        _noticeHistory.Add(previous.Text);
+                        if (!string.IsNullOrEmpty(previous.Author)) _noticeFaces[previous.Text] = previous.Author;
+                    }
                 _pendingLetters.Clear();
                 _noticeAttention.Clear();
                 _repeatNotices.Clear();
@@ -1751,11 +1821,17 @@ namespace PCShopSell.Game.UI
             if (_repeatNotices.TryGetValue(message, out var last) && _noticeHistory.Remove(last.entry))
             {
                 _noticeFaces.Remove(last.entry);
+                S?.RecentNotices.RemoveAll(item => item.Text == last.entry);
                 count += last.count;
                 entry += GameText.Format("  ·  今日 {0} 次", count);
             }
             _repeatNotices[message] = (entry, count);
             _noticeHistory.Add(entry);
+            if (S != null)
+            {
+                S.RecentNotices.Add((entry, S.NoticeFriendId));
+                if (S.RecentNotices.Count > 50) S.RecentNotices.RemoveAt(0);
+            }
             if (S?.NoticeFriendId is string friend) _noticeFaces[entry] = friend;
             if (_noticeHistory.Count > 150)
             {
@@ -1870,6 +1946,8 @@ namespace PCShopSell.Game.UI
                     }
                 }
             }, true, false, fitContent: true,
+                // 其他窗口发起行程时会收起对话框。未做决定的事件须在下一次空闲时恢复，否则会一直禁止存档。
+                onClosed: () => { if (S?.PendingEvent == def) _placementEvent = def; },
                 openingSound: def.Cg?.Background == "event_phone_message" ? Sfx.MessageIn : Sfx.PopupAlert);
 
             void SelectChoice(Window w, int index)

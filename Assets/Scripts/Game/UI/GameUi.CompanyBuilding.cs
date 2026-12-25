@@ -101,7 +101,7 @@ namespace PCShopSell.Game.UI
 
                 var art = CompanyBuildingArt(staging, RoomArt[(int)department], -1, 96);
                 room = art.rectTransform;
-                art.color = state != null ? Color.white : new Color(.56f, .54f, .49f);
+                art.color = state != null || company == null ? Color.white : new Color(.76f, .72f, .64f);
                 var gateway = room.gameObject.AddComponent<Button>();
                 gateway.targetGraphic = art;
                 gateway.interactable = company != null;
@@ -151,7 +151,7 @@ namespace PCShopSell.Game.UI
             var ground = Ui.Row(building, 34, 0);
             Ui.Size(Ui.Rect(ground, "DepartmentsBottomSpace"), 123, 34);
             CompanyBuildingArt(ground, "ground", -1, 34);
-            var aside = CompanyCard(split, "待处理", 1);
+            var aside = CompanyCard(split, company == null ? "当地团队" : "待处理", 1);
             if (company != null)
             {
                 var roster = S.CompanyRoster(company).ToArray();
@@ -167,7 +167,15 @@ namespace PCShopSell.Game.UI
                     if (empty != null) OpenCompanyAppointment(window, g, company, false, empty.Department);
                 }, vacancies == 0 ? "暂无空缺" : null);
             }
-            else Line(aside, GameText.Translate("可任命总经理并查看现有经营数据。"), 16, Ui.Dim);
+            else
+            {
+                var head = Ui.Row(aside,77);
+                Reading(head,UiIcon.Profile,"总经理专长",GameSession.CompanySpecialtyName(g.GmSpecialty),Ui.Accent);
+                var trust = Ui.Row(aside,77);
+                Reading(trust,UiIcon.Relations,"公司信任",GameText.Format("{0} / 100",g.Trust),g.Trust<60?Ui.Warn:Ui.Good);
+                Para(aside,"部门由当地团队管理。点击总经理可调整任命。",16,Ui.Dim);
+                WithArt(CompanyButton(aside,"查看公司月报",()=>OpenCompanyMonthlyReport(g,window)),UiIcon.Report,26);
+            }
         }
 
         private static RawImage CompanyBuildingArt(Transform parent, string id, float width, float height)

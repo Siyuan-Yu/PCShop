@@ -107,9 +107,22 @@ namespace PCShopSell.Game.UI
                 .rectTransform.Anchor(0, 0, 1, .47f, 18, 7, 10, 0);
             var companions = S.FishingCompanions;
             _fishingWater.OtherAnglers = companions.Length;
-            for (int i=0; i<companions.Length; i++)
-                if (fish?.Casts > 0 && S.FriendCatchAt(companions[i],fish.Casts-1) != null)
+            if (fish?.Phase == FishingPhase.Waiting && fish.Casts > 0 && companions.Length > 0)
+            {
+                _fishingWater.CatchIcons = new RectTransform[companions.Length];
+                for (int i=0; i<companions.Length; i++)
+                {
+                    var catchAt = S.FriendCatchAt(companions[i],fish.Casts-1);
+                    if (catchAt == null) continue;
                     _fishingWater.Hooked |= 1 << i;
+                    var icon = FillItemPortrait(water, catchAt.Id);
+                    icon.sizeDelta = new Vector2(68,68);
+                    icon.anchoredPosition = Vector2.zero;
+                    icon.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+                    icon.gameObject.SetActive(false);
+                    _fishingWater.CatchIcons[i] = icon;
+                }
+            }
             _fishingBuddy = null;
             if (companions.Length > 0)
             {
@@ -125,7 +138,7 @@ namespace PCShopSell.Game.UI
                     _fishingBuddy.rectTransform.Fill(4);
                     int turn = fish.Phase == FishingPhase.Ready ? fish.Casts : Math.Max(0,fish.Casts-1);
                     string lead = fish.Spotter != null && fish.Phase == FishingPhase.Fighting ? fish.Spotter : companions[turn % companions.Length];
-                    _fishingBuddy.text = S.CityPerson(lead).Name + "   " + (GameSession.FishingRole(lead) switch
+                    _fishingBuddy.text = S.CityPerson(lead).Name + "   " + (S.DockRole(lead) switch
                     {
                         "reel" => "线绷太紧我会帮你松一次。",
                         "watch" => "我盯水纹，蓝线标出鱼下一步往哪游。",
@@ -151,15 +164,16 @@ namespace PCShopSell.Game.UI
                 if (wanted.Length > 0)
                 {
                     var note = Ui.FlatPanel(w.Content, "KitchenFish", Ui.FlatWindow).rectTransform;
-                    note.Anchor(.5f, 1, .5f, 1, -168, -70, -168, 20);
+                    note.Anchor(.5f, 1, .5f, 1, -188, -70, -188, 20);
                     var row = Ui.Row(note, 40, 6).Anchor(0, 0, 1, 1, 12, 5, 12, 5);
                     Ui.Size(Ui.Label(row, GameText.Translate("店里缺"), 16, color: Ui.Accent), 58, 40);
-                    foreach (var target in wanted.Take(2))
-                    {
-                        ItemPortrait(row, target.Id, 38);
-                        Ui.Size(Ui.Label(row, GameText.Translate(target.Name), 16), 0, 40, 1);
-                    }
-                    if (wanted.Length > 2) Ui.Size(Ui.Label(row, "+" + (wanted.Length - 2), 14), 32, 40);
+                    var target = wanted[0];
+                    ItemPortrait(row, target.Id, 36);
+                    string cast = target.Habitat switch { 0 => "轻抛", 1 => "半力", _ => "远投" };
+                    string tactic = string.Join(" · ", GameText.Translate(FishingCatalog.Spots[target.Habitat]),
+                        GameText.Translate(FishingCatalog.Baits[target.Bait]), GameText.Translate(cast));
+                    Ui.Size(Ui.Label(row, GameText.Translate(target.Name) + "   " + tactic, 16), 0, 40, 1);
+                    if (wanted.Length > 1) Ui.Size(Ui.Label(row, "+" + (wanted.Length - 1), 14), 26, 40);
                 }
                 var service = S.CityActivityService(outing);
                 var topics = ActivityTopicIndices(outing, service);
@@ -301,7 +315,9 @@ namespace PCShopSell.Game.UI
             var shade = Ui.Panel(w.Content, "FishingCatchBackdrop", Ui.WorldShade);
             shade.rectTransform.Fill();
             var result = Ui.FlatPanel(shade.transform, "FishingCatchResult", Ui.FlatWindow).rectTransform;
-            result.Anchor(.32f, .5f, .68f, .5f);
+            var companions = S.FishingCompanions;
+            float margin = .32f - .048f * companions.Length;
+            result.Anchor(margin, .5f, 1-margin, .5f);
             Ui.VList(result, 10, 22);
             result.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
@@ -320,12 +336,26 @@ namespace PCShopSell.Game.UI
                 Caption(GameText.Format("回收价 {0}", Money.FromYuan(fish.SalePrice)), 17, 25, Ui.TextColor);
             }
 
+            foreach (var id in companions)
+            {
+                var other = S.FriendCatchAt(id, state.Casts - 1);
+                var card = Ui.Size(Ui.Rect(summary,"TodayCatch"), 155, -1);
+                if (other != null)
+                {
+                    var catchArt = FillItemPortrait(card, other.Id).Anchor(0,.26f,1,1);
+                    UiFx.Pop(catchArt,.15f,.36f);
+                }
+                Ui.Label(card, S.CityPerson(id)?.Name ?? id, 17, TextAnchor.MiddleCenter, Ui.Accent)
+                    .rectTransform.Anchor(0,.13f,1,.26f);
+                Ui.Label(card, other == null ? GameText.Translate("这竿没钓到") :
+                    GameText.Format("{0} · {1:0.##} 千克", GameText.Translate(other.Name), other.Kg),
+                    16,TextAnchor.MiddleCenter,Ui.Dim).rectTransform.Anchor(0,0,1,.13f);
+            }
             var actions = Ui.Row(result, 48, 12);
             bool canKeep = fish != null && fish.Kg <= S.FreeKg + 1e-9;
             Ui.Size(Ui.Button(actions, GameText.Translate(fish != null && S.FishNeededForOrders().Any(x => x.Id == fish.Id) ? "带走 · 店里需要" : "带走 · 放入背包"), () => { if (S.KeepCaughtFish()) w.Rebuild(); }, 17,
                 Ui.ButtonHot, canKeep).Tip(GameText.Translate(canKeep ? "放进背包食材。" : "背包负重不足。")), 0, 48, 1);
             Ui.Size(Ui.Button(actions, GameText.Translate("放生 · 心情 +1"), () => { if (S.ReleaseCaughtFish()) w.Rebuild(); }, 17), 0, 48, 1);
-            var companions = S.FishingCompanions;
             if (companions.Length == 0) return;
             var gifts = Ui.Row(result, 42, 8);
             foreach (string id in companions)
@@ -417,11 +447,11 @@ namespace PCShopSell.Game.UI
             {
                 bool helping = f.HelpUntil > f.FightSeconds;
                 _fishingBuddy.color = helping ? Ui.Good : Ui.Accent;
-                _fishingBuddy.text = S.CityPerson(f.LastHelper).Name + (GameSession.FishingRole(f.LastHelper) == "net"
+                _fishingBuddy.text = S.CityPerson(f.LastHelper).Name + (S.DockRole(f.LastHelper) == "net"
                     ? helping ? "   兜住了！跟紧它！" : "   这下得靠你了，稳住。"
                     : helping ? "   我松开线轮了！慢点收。" : "   线轮调好了，盯着竿尖。");
             }
-            if (_fishingWater != null) { _fishingWater.State = f; _fishingWater.SetVerticesDirty(); }
+            if (_fishingWater != null) { _fishingWater.State = f; _fishingWater.UpdateCatchIcons(); _fishingWater.SetVerticesDirty(); }
             if (_fishingBiteHint != null && _fishingWater != null)
             {
                 Vector2 p = _fishingWater.BobberPosition;

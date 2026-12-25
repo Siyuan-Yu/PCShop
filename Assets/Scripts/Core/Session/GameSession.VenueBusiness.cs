@@ -51,7 +51,10 @@ namespace PCShopSell.Core.Session
         {
             int number=OnsiteNumber(activity?.DefinitionId);
             bool audio=activity?.DefinitionId=="social_49";
-            if (activity==null || !activity.Active || activity.VenueId!=place?.Id || !audio && number is not (54 or 57)) return false;
+            // The same instructor can also lead a booked practice session for two.
+            bool practice = place?.Id == CityLifeCatalog.GolfVenueId && VenueSport(activity) == "golf"
+                && activity.Participants.Length == 1 && CityPersonState("life_golfer")?.WorkPlaceId == place.Id;
+            if (activity==null || !activity.Active || activity.VenueId!=place?.Id || !audio && !practice && number is not (54 or 57)) return false;
             string instructor=audio?"resident_fuzhi":number==54?"life_coach":"life_golfer";
             var person=CityPersonState(instructor);
             return activity.Participants.Any(p=>p.PersonId==instructor && p.Phase is CityParticipantPhase.Waiting or CityParticipantPhase.Participating)

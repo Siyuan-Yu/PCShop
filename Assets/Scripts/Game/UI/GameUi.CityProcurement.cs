@@ -27,34 +27,50 @@ namespace PCShopSell.Game.UI
         public void OpenProcurementAgreement()
         {
             S.VisitQuestTarget(QuestTarget.Direct);
-            OpenWindow("直供协议与账款", 1000, 760, BuildDirectSupply);
+            OpenWindow("直供协议与账款", 1000, 760, BuildDirectSupply, fitContent:true);
         }
 
         private void OpenProcurementBudget()
         {
             int days=S.RestockReserveDays;long cash=S.RestockReserveYuan,budget=S.RestockDailyBudgetYuan;
-            OpenWindow("全店补货预算",760,590,w=>
+            OpenWindow("全店补货预算",930,675,w=>
             {
                 w.TitleText.text = GameText.Translate("全店补货预算");
-                Line(w.Content,GameText.Translate("所有门店共用；保存后生效。"),17,Ui.Accent);
+                var reserve = S.GetCityCashReserve(days);
+                var extra = Money.FromYuan(Math.Max(500,cash));
+                var bills = reserve.KnownMandatory + reserve.EstimatedDaily;
+                var protect = bills + extra;
+                var rest = reserve.Balance - protect;
+                var totals = Ui.Row(w.Content,77,8);
+                Reading(totals,UiIcon.Cash,"手头现金",reserve.Balance.ToString(),Ui.Accent);
+                Reading(totals,UiIcon.Calendar,GameText.Format("{0} 天账单及开销",days),bills.ToString(),Ui.Accent);
+                Reading(totals,UiIcon.Ledger,rest.Cents<0 ? "预留缺口" : "预留后剩余", (rest.Cents<0 ? Money.Zero-rest : rest).ToString(),rest.Cents<0?Ui.Warn:Ui.Good);
+                var sheet = CompanyCard(w.Content,"全店共用 · 保存后生效");
                 void Number(string title,string key,long value,long max,long step,Action<long> set)
                 {
-                    var row=Ui.Row(w.Content,40,6);
+                    var row=Ui.Row(sheet,42,12);
                     var label = Ui.Label(row, GameText.Translate(title), 17);
                     Ui.Size(label, UnityEngine.Mathf.Max(140, label.preferredWidth + 6));
-                    QuantityStepper(w,row,key,value,0,max,step,n=>set((long)n));
+                    bool floor = key=="reserveCash";
+                    QuantityStepper(w,row,key,value,floor?500:0,max,step,n=>set((long)n));
+                    string hint = floor ? "账单以外至少保留 ¥500" : key=="reserveDays" ? "按已知账单及日常开销估算" : budget==0 ? "不限额，仍会预留账单" : "每天补货的支出上限";
+                    Ui.Size(Ui.Label(row,GameText.Translate(hint),16,color:Ui.Dim),0,42,1);
                 }
                 Number("预留账单天数","reserveDays",days,365,1,n=>days=(int)n);
                 Number("现金底线（元）","reserveCash",cash,10000000,100,n=>cash=n);
                 Number("每日预算（元）","dailyBudget",budget,10000000,100,n=>budget=n);
-                Line(w.Content,GameText.Translate("每日预算为0表示不限；账单预留仍然生效。"),15,Ui.Dim);
+                double scale = Math.Max(1, Math.Max(protect.Cents,reserve.Balance.Cents));
+                ReadBar(w.Content,"账单及现金底线",protect.ToString(),protect.Cents/scale,Ui.Accent);
+                var cap = Money.FromCents(Math.Max(0,budget>0 ? Math.Min(rest.Cents,budget*100) : rest.Cents));
+                ReadBar(w.Content,"单日补货上限",cap.ToString(),cap.Cents/scale,Ui.Good);
+                Line(w.Content, "按当前现金估算，实际采购还受在途安排和运费影响。",16,Ui.Dim);
                 Ui.Size(Ui.Button(w.Content,GameText.Translate("保存补货设置"),()=>
                 {
                     S.RestockReserveDays=days;S.RestockReserveYuan=cash;S.RestockDailyBudgetYuan=budget;S.RestockStoreId=null;
                     w.Close();RebuildWindows();
                 },18,Ui.ButtonHot),-1,42).name="SaveProcurementBudget";
                 DraftQuantityHints(w.Content);
-            });
+            },fitContent:true);
         }
 
         private void OpenCityProcurementPolicy(string shopId, PurchaseGoodsKind kind, string productId, string title, Window parent)

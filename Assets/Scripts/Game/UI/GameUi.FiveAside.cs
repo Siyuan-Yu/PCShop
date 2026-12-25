@@ -140,6 +140,8 @@ namespace PCShopSell.Game.UI
             return label;
         }
 
+        private RectTransform _duelPortrait;
+
         internal void ShowFiveAsideHud(FiveAsideMatch match, FiveAsidePitch pitch)
         {
             _fiveShownTime = _fiveHomeScore = _fiveAwayScore = -1;
@@ -169,6 +171,14 @@ namespace PCShopSell.Game.UI
             }
             var score=Ui.FlatPanel(_fiveHud, "Scoreboard", Ui.FlatWindow).rectTransform.Anchor(0,1,0,1,22,-99,-409,19);
             PitchPanel(score,"Team stripe",HomeKit).Anchor(0,0,0,1,0,8,-5,8);
+            _duelPortrait=null;
+            if (opponent!=null)
+            {
+                score.offsetMax+=Vector2.right*79;
+                _duelPortrait=(RectTransform)PortraitThumb(score,opponent.PersonId,64,null).transform.parent;
+                _duelPortrait.Anchor(1,.5f,1,.5f,-72,-32,8,-32);
+                score=Ui.Rect(score,"DuelScore").Anchor(0,0,1,1,0,0,79,0);
+            }
             string title = match.IsDuel ? $"一对一足球  ·  先到 {CityLifeCatalog.FootballDuelTarget} 球"
                 : S.PlayingSeason == null ? GameText.Format("{0} · 友谊赛", LocalizedPlaceTitle(S.CurrentPlace))
                 : GameText.Format("五人制联赛 · 第 {0} 轮", S.PlayingRound.Number);
@@ -247,6 +257,7 @@ namespace PCShopSell.Game.UI
                 if (scored)
                 {
                     UiFx.Pop(_fiveScore.transform,.14f,.36f);
+                    if (_duelPortrait!=null) UiFx.Pop(_duelPortrait,.14f,.36f);
                     Vector2 at=(Vector2)_fiveHud.InverseTransformPoint(_fiveScore.transform.position)-_fiveHud.rect.center;
                     UiFx.Confetti(_fiveHud,at+new Vector2(0,-10),32);
                 }

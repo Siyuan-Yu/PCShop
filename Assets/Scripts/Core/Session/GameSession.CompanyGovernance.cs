@@ -36,7 +36,7 @@ namespace PCShopSell.Core.Session
             };
         }
         public const int IntroductionShares = 25;
-        private const int ReferralShares = 100;
+        public const int ReferralShares = 100;
 
         private string HoldingBrief(CityEquityState stock)
         {
@@ -60,8 +60,12 @@ namespace PCShopSell.Core.Session
         public string UnreadShareholderContact => _cityEquities.FirstOrDefault(e => !string.IsNullOrEmpty(e.ShareholderContact)
             && Flags.Contains("contact:stock:" + e.ShareholderContact) && IsMet(e.ShareholderContact))?.ShareholderContact;
 
-        public string NextHoldingStep(string ticker)
+        public string NextHoldingStep(string ticker) => NextHoldingStep(ticker,out _);
+
+        // The indicator and the next step always refer to the same threshold.
+        public string NextHoldingStep(string ticker, out long targetShares)
         {
+            targetShares = 0;
             var stock = StockState(ticker);
             if (stock == null || stock.PendingListing || stock.Delisted || ticker == "hardware") return null;
             var g = GovernanceOf(ticker);
@@ -69,21 +73,22 @@ namespace PCShopSell.Core.Session
             long held = stock.Units;
             if (IncomingInvitations == InvitationMode.DoNotDisturb && held >= IntroductionShares && !stock.ShareholderReferralMade)
                 return $"持有 {held:N0} 股 · 关闭免打扰后可收到股东引荐";
-            string To(long goal, string label)
+            string To(long goal, string label, out long target)
             {
                 long gap = goal - held;
+                target = gap > 0 ? goal : 0;
                 if (gap <= 0) return null;
                 var cost = CityInvestmentTradeTotal(ticker, gap, true);
                 return $"持有 {held:N0} 股 · 距{label}差 {gap:N0} 股" + (cost.IsPositive ? $"，约 {cost}" : "");
             }
             if (string.IsNullOrEmpty(stock.ShareholderContact))
-                return To(IntroductionShares, "股东引荐") ?? $"持有 {held:N0} 股 · 留意股东来信";
+                return To(IntroductionShares, "股东引荐", out targetShares) ?? $"持有 {held:N0} 股 · 留意股东来信";
             string name = CityPerson(stock.ShareholderContact)?.Name ?? "股东";
             if (!stock.ShareholderReferralMade)
-                return To(ReferralShares, name + "引荐生意") ?? $"持有 {held:N0} 股 · {name}在帮你留意生意";
+                return To(ReferralShares, name + "引荐生意", out targetShares) ?? $"持有 {held:N0} 股 · {name}在帮你留意生意";
             long meeting = (long)Math.Ceiling(g.TotalShares * CompanyMeetingThreshold);
             long director = (long)Math.Ceiling(g.TotalShares * CompanyDirectorThreshold);
-            return To(meeting, "股东会持股线") ?? To(director, "董事提名持股线") ?? (CompanyGovernanceGate ??
+            return To(meeting, "股东会持股线", out targetShares) ?? To(director, "董事提名持股线", out targetShares) ?? (CompanyGovernanceGate ??
                 (CompanyBoardMember(g) ? "已进入董事会" : "持股已达标 · 信任达到 60 可申请董事席位"));
         }
 

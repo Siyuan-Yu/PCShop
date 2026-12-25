@@ -95,14 +95,31 @@ namespace PCShopSell.Core.Session
         private Project NextProject(string id)
         {
             var f = FriendOf(id);
-            return f is { ChapterLaterDay: > 0, HelpedProject: false } && Clock.Today.TotalDays >= f.ChapterLaterDay
-                && !Flags.Contains("venture:partner:" + id) && Projects.TryGetValue(id,out var p) ? p : null;
+            if (f is not { ChapterLaterDay: > 0, HelpedProject: false } || Clock.Today.TotalDays < f.ChapterLaterDay
+                || Flags.Contains("venture:partner:" + id) || !Projects.TryGetValue(id, out var p)) return null;
+            if (PickedScene(f) is { } scene)
+                return new Project(p.Kind, p.Title, scene.Game, scene.Label + "，今天有空吗？", p.FirstDay);
+            return p;
         }
 
         private bool HelpWithProject(TownFriend f, string game, CityActivity activity)
         {
             if (activity == null || activity.HasPartialSettlement && activity.PartialSettlementProgress < 1
                 || NextProject(f.Person) is not Project p || game != p.Game) return false;
+            if (PickedScene(f) is { } scene)
+            {
+                if (activity.Id == f.ProjectStartedDuring || activity.Participants.Length != 1
+                    || activity.State != CityActivityPhase.Completed || !PlayedScene(activity, f.Person, scene))
+                {
+                    if (activity.Participants.Length == 1 && !activity.HasPartialSettlement)
+                        OutingLine(activity, $"{CityPerson(f.Person).Name}：“没事，下回再试。”");
+                    return true;
+                }
+                f.ProjectReplyDay = Clock.Today.TotalDays + 1;
+                f.ProjectStartedDuring = null;
+                f.Memory = p.Title + " · " + scene.Label;
+                RememberSocial(f.Person, f.Memory);
+            }
             f.HelpedProject = true;
             f.PartnerIdea = p.Kind;
             Flags.Remove("venture:seen:" + f.Person);

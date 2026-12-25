@@ -358,11 +358,10 @@ namespace PCShopSell.Game.UI
                 {
                     var header = BuildLeisureHeader(w, LocalizedPlaceTitle(venue.Id), GameText.Translate("结束游玩"), Leave);
                 exit = header.GetComponentInChildren<Button>();
-                var clock = header.Find("VenueClock").GetComponent<Text>();
-                clock.rectTransform.Anchor(.02f, 0, .26f, 1);
-                clock.fontSize = 19;
-                clock.text = clock.text + "   →   " + endTime + "\n" + duration;
-                    stage = Ui.FlatPanel(content, "LeisureStage", clawPlay ? Ui.FlatBand : Ui.ChromeWell).rectTransform
+                var clock = header.Find("VenueSign/VenueClock").GetComponent<Text>();
+                clock.text = clock.text + "   →   " + endTime + "    " + duration;
+                FitText(clock,14,18);
+                stage = Ui.FlatPanel(content, "LeisureStage", clawPlay ? Ui.FlatBand : Ui.ChromeWell).rectTransform
                         .Anchor(.018f, .034f, clawPlay ? .717f : .742f, .902f);
                     panel = Ui.FlatPanel(content, "LeisureControls", Ui.FlatWell).rectTransform
                         .Anchor(clawPlay ? .728f : .753f, .034f, .982f, .902f);
@@ -596,7 +595,11 @@ namespace PCShopSell.Game.UI
                         }
                         if (focused && Input.GetKeyDown(KeyCode.Space)) PressClaw();
                         cabinet.Render(claw);
-                        message.text = LocalizedClawMessage(claw.Message);
+                        string cue = S.ClawPartnerHint(claw);
+                        bool showCue = cue != null && (claw.Attempts == 0 || claw.Sweeping);
+                        message.text = showCue ? cue : LocalizedClawMessage(claw.Message);
+                        aimHint.text = cue != null && !showCue ? cue.Split('\n').Last() + "\nA/D 或 ←/→"
+                            : "点按微调，长按连续移动\nA/D 或 ←/→";
                         if (claw.PrizesWon != previousPrizes)
                 {
                     previousPrizes = claw.PrizesWon;

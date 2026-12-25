@@ -1427,7 +1427,7 @@ namespace PCShopSell.Game
                     var queue = Session.PlayerShop.Queue;
                     world = Interior.CounterWorld;
                     label = queue.Count > 0
-                        ? $"收银：给顾客结账 {queue[0].ItemName} {queue[0].Spend - Session.MembershipCheckoutDiscount(Session.CurrentShop, queue[0])}（{queue.Count} 人排队）"
+                        ? $"收银 · {queue.Count} 人排队"
                         : Session.CurrentShop.RetailKind == "restaurant" ? "餐馆经营（按 F）" : "收银台（现在没人排队）";
                     return true;
                 }

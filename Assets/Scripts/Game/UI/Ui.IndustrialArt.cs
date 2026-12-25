@@ -71,12 +71,15 @@ namespace PCShopSell.Game.UI
                 "成就" or "Achievements" => UiIcon.Prestige,
                 "背包" => UiIcon.Backpack, "手机" or "按键手机" => UiIcon.Phone,
                 "应用商店" => UiIcon.AppStore, "联系人" or "通讯录" => UiIcon.Contacts,
-                "关系" or "关系图" => UiIcon.Relations, "日程" or "日历" => UiIcon.Calendar,
+                "人物" or "关系" or "关系图" or "邀请活动" or "一起玩" => UiIcon.Relations, "日程" or "日历" => UiIcon.Calendar,
                 "地图" or "青湾地图" => UiIcon.Walk,
                 "任务" or "当前任务" => UiIcon.Quests, "通知" or "通知记录" => UiIcon.Notice,
                 "经营" or "经营趋势" or "经营报表" or "经营周报" => UiIcon.Report, "员工" => UiIcon.Employees,
                 "物价" or "定价" => UiIcon.Pricing, "品牌" => UiIcon.Brand, "赛车" => UiIcon.Racing,
                 "足球" or "青湾五人制联赛" or "赛前阵容" or "俱乐部经营" or "成立俱乐部" or "预约主场赛" or "赛后账" => UiIcon.Football,
+                "今日流失明细" => UiIcon.Door, "今日进店明细" => UiIcon.Walk, "今日营业额" => UiIcon.Cash,
+                "补货预算" or "采购清单" => UiIcon.Procurement, "排班" or "营业时间" => UiIcon.Clock,
+                "商铺" or "我的门店" => UiIcon.Shop, "公司" or "股市" or "证券" => UiIcon.Stocks,
                 "现金流水" or "账本" => UiIcon.Ledger, "叫货车" => UiIcon.Truck,
                 "睡觉" => UiIcon.Sleep, "电饭锅" or "电饭煲" => UiIcon.Cooker, "冰箱" => UiIcon.Fridge,
                 "工作台" or "居家工作台" or "创意工坊" => UiIcon.Workbench, "衣柜" => UiIcon.Wardrobe, "维修" => UiIcon.Repair,
@@ -127,7 +130,7 @@ namespace PCShopSell.Game.UI
 
             caption.verticalOverflow = VerticalWrapMode.Truncate;
             caption.resizeTextForBestFit = true;
-            caption.resizeTextMinSize = 17;
+            caption.resizeTextMinSize = Mathf.Min(17, caption.fontSize);
             caption.resizeTextMaxSize = caption.fontSize;
             button.gameObject.AddComponent<ButtonArtworkLayout>().Setup(caption, icon, Mathf.Max(24, size), right, stacked, centered);
         }

@@ -245,7 +245,7 @@ namespace PCShopSell.Game.UI
             WeeklyIssueKind.Procurement => Wt("周五库存目标已设为 {0} 件。", saved.value),
             WeeklyIssueKind.StockAlert => Wt("库存低于 {0} 件时通知。", saved.value),
             WeeklyIssueKind.Expensive => Wt("已保存标价调整。"),
-            WeeklyIssueKind.Queue => Wt("已更新收银人员或排班。"),
+            WeeklyIssueKind.Queue => Wt("已更新员工或排班。"),
             _ => Wt("已保存营业时间。")
         };
     }

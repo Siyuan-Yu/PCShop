@@ -152,8 +152,16 @@ namespace PCShopSell.Game.UI
                 double weight = shop.Fridge.WeightKg;
                 var missing = hasFridge ? S.RestaurantMissingIngredients(shop, state, diningOnly: true) : Array.Empty<(string Name, bool InWarehouse)>();
 
+                int ricePortions = (int)Math.Floor(S.KitchenRice(shop) * 4 + 1e-9);
+                bool lowRice = hasFridge && state.RecipeMask != 0 && ricePortions is > 0 and <= 3 && missing.Count == 0;
+                bool riceStored = shop.Locker.Food.RiceKg >= .25;
                 pick = null;
                 market = null;
+                if (lowRice && !S.RequiredTutorialPaused)
+                {
+                    if (riceStored || S.Backpack.Food.RiceKg >= .25) pick = "rice";
+                    else market = S.ShopSupplyMarketId("restaurant");
+                }
                 if (missing.Count > 0 && !S.RequiredTutorialPaused)
                 {
                     foreach (var entry in missing)
@@ -168,7 +176,7 @@ namespace PCShopSell.Game.UI
                 }
                 action.text = GameText.Translate(market != null ? "去农贸市场" : pick != null ? "存入冰箱…" : "管理食材");
                 bool empty = weight <= 1e-9;
-                bool warning = !hasFridge || empty || (missing.Count > 0 && !S.HasDiningDish(shop));
+                bool warning = !hasFridge || empty || lowRice || (missing.Count > 0 && !S.HasDiningDish(shop));
                 Color surface = warning ? Ui.WarningSurface : Ui.PanelBg2;
                 if (panel.color != surface)
                 {
@@ -179,8 +187,11 @@ namespace PCShopSell.Game.UI
                 string warehouseNames = string.Join(GameText.Translate("、"), missing.Where(item => item.InWarehouse).Select(item => GameText.Translate(item.Name)));
                 title.text = GameText.Translate(!hasFridge ? "尚未摆放冰箱"
                     : empty ? (missing.Count > 0 ? GameText.Format("冰箱空了 · 缺 {0}", missingNames) : "冰箱空了")
-                    : missing.Count > 0 ? GameText.Format("冰箱缺料 · {0}", missingNames) : "冰箱库存");
+                    : missing.Count > 0 ? GameText.Format("冰箱缺料 · {0}", missingNames)
+                    : lowRice ? GameText.Format("大米只够 {0} 份炒饭", ricePortions) : "冰箱库存");
                 detail.text = GameText.Translate(!hasFridge ? "摆好冰箱后，可从后仓移入食材。"
+                    : lowRice && riceStored ? "后仓有大米，可直接移入冰箱。"
+                    : lowRice && pick == null ? "农贸市场一袋米能做两份炒饭。"
                     : warehouseNames.Length > 0 ? GameText.Format("后仓有{0}，可直接移入冰箱。", warehouseNames)
                     : pick != null ? "背包里有食材，放入冰箱就能用。"
                     : missing.Count > 0 ? "缺料菜停售，补进冰箱后恢复供应。"
@@ -252,8 +263,15 @@ namespace PCShopSell.Game.UI
                 fish.text = targets.Length == 0 ? GameText.Format("查看鱼餐预订 · {0} 单", fishOrders) + due
                     : GameText.Format("鱼餐缺{0}", string.Join("、", targets)) + due.Replace(" · 缺料", "");
                 tableSummary.text = GameText.Format("{0} / {1} 桌有订单", orders.Count(order => order != null), tableCount);
+                var waiting = state.Orders.FirstOrDefault(o => o.WaitingForSeat || o.Takeaway);
                 int awaitingPayment = S.RestaurantTablesAwaitingPayment(shop);
-                if (awaitingPayment > 0) tableSummary.text += " · " + GameText.Format("{0} 桌待收款", awaitingPayment);
+                if (waiting?.Takeaway == true)
+                    tableSummary.text = GameText.Format("打包 · {0} · {1}", waiting.DishName,
+                        waiting.Stage == DiningStage.Ready ? "待取餐" : waiting.Stage == DiningStage.Cooking ? "在锅里" : "已点餐");
+                else if (waiting != null)
+                    tableSummary.text = GameText.Format("等位 1 人 · {0}", waiting.Stage == DiningStage.Ready ? "已出锅" :
+                        waiting.Stage == DiningStage.Cooking ? "正在做菜" : "已点餐");
+                else if (awaitingPayment > 0) tableSummary.text += " · " + GameText.Format("{0} 桌待收款", awaitingPayment);
                 workers.Clear();
                 bool playerBusy = false;
                 foreach (var worker in state.Workers)

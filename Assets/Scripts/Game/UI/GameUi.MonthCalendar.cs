@@ -118,7 +118,8 @@ namespace PCShopSell.Game.UI
             chip.rectTransform.Anchor(0, 0, 1, 0, 5, 5, 5, -27);
             string title = GameText.Translate(item.Label);
             var label = Ui.Label(chip.transform, title, 15, TextAnchor.MiddleLeft, color);
-            label.rectTransform.Fill(4);
+            Ui.Artwork(chip.transform,CalendarArtwork(item))?.rectTransform.Anchor(0,.5f,0,.5f,4,-10,-24,-10);
+            label.rectTransform.Anchor(0,0,1,1,29,0,3,0);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.resizeTextForBestFit = true;
@@ -129,6 +130,29 @@ namespace PCShopSell.Game.UI
                     .rectTransform.Anchor(0, 1, 1, 1, 8, -31, 8, 4);
             button.Tip(DateLabel(date.TotalDays) + "\n" + string.Join("\n", items.Select(i =>
                 CalendarTimeText(i.Entry) + " " + GameText.Render(i.Entry.Text, i.Entry.TextTemplate))));
+        }
+
+        private static UiIcon CalendarArtwork(CalendarItem item)
+        {
+            if (item.Season != null) return item.Season.Sport == LeagueSport.Football ? UiIcon.Football : UiIcon.Racing;
+            if (!string.IsNullOrEmpty(item.CompanyTicker)) return UiIcon.Stocks;
+            return item.Entry.Kind switch
+            {
+                "city_activity" or "appointment" or GameSession.BarStockInviteKind => UiIcon.Relations,
+                "brand_expo" or "venue_sponsor" => UiIcon.Brand,
+                "football_club_match" => UiIcon.Football,
+                "race_invite" or "race_registration" => UiIcon.Racing,
+                "collector_trial" => UiIcon.Car,
+                "repair" or "repairing" => UiIcon.Repair,
+                "work" => UiIcon.Employees,
+                "wallet_return" or "npc_repayment" => UiIcon.Cash,
+                "parcel" => UiIcon.Parcel, "loan" => UiIcon.Loans,
+                "friend_shelf" => UiIcon.Shelves, "vacancy" => UiIcon.Agency,
+                "friend_quote" => UiIcon.Pricing, "friend_delivery" => UiIcon.Truck,
+                "friend_lot" => UiIcon.Wholesale, "cook" => UiIcon.Cooker,
+                "kol_live" => UiIcon.Live, "expo_order" => UiIcon.Orders,
+                _ => UiIcon.Calendar
+            };
         }
 
         private static string CalendarEntryLabel(ScheduleEntry e)
@@ -148,7 +172,7 @@ namespace PCShopSell.Game.UI
                 case "friend_shelf": return "熟客想看货";
                 case "vacancy": return "铺面交房日";
                 case "friend_quote": return "回复报价";
-                case "friend_delivery": return "熟人单交付";
+                case "friend_delivery": return "订单交付";
                 case "friend_lot": return "档口留货";
                 case "race_invite": return "赛车邀约";
                 case "race_registration": return "赛车比赛";
@@ -304,6 +328,7 @@ namespace PCShopSell.Game.UI
             var layout = summary.GetComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.UpperLeft;
             layout.childForceExpandHeight = false;
+            Ui.Size(Ui.Artwork(summary,CalendarArtwork(item)),28,28);
             Ui.Size(Ui.Label(summary, e.Kind == "wallet_return" ? GameText.Translate("待办") : CalendarTimeText(e),
                 16, TextAnchor.UpperLeft, CalendarItemColor(item)), e.TimeTemplate != null ? 170 : 116, e.TimeTemplate != null ? 42 : 23);
             Ui.Size(Para(summary, GameText.Render(e.Text, e.TextTemplate), 17, item.Completed ? Ui.Dim : Ui.TextColor), 0, -1, 1);

@@ -18,12 +18,14 @@ namespace PCShopSell.Core.Session
         {
             if (people.Length != 1) return QuickGames;
             string id = people[0];
-            string activity = ChapterRoute(id)?.Game ?? NextProject(id)?.Game;
+            string activity = SocialDestination(id);
             if (activity == null && FriendOf(id)?.Game == "football") activity = CityLifeCatalog.FootballPenaltyId;
             if (activity == null || QuickGames.Contains(activity)) activity = PreferredOuting(id) == "leisure_claw" ? "leisure_claw" : InterestGame(id);
             var games = QuickGames.AsEnumerable();
             if (FamiliarGame(id) is string favorite && !QuickGames.Contains(favorite)) games = games.Append(favorite);
             if (activity != null && !games.Contains(activity)) games = games.Append(activity);
+            if (MonthlyLife.TryGetValue(id, out var residents) && !games.Contains(residents[5].Game))
+                games = games.Append(residents[5].Game);
             if (!games.Contains("oldmarket_visit") && CanBringTools(id)) games = games.Append("oldmarket_visit");
             return games;
         }
@@ -94,7 +96,7 @@ namespace PCShopSell.Core.Session
                 // and the normal opening hours, schedule checks and arrival grace apply.
                 int horizon = people.Length == 2 && OutingGuest(people[0], game) == people[1]
                     || people.Length == 1 && (PreferredOuting(people[0]) == game
-                    || ChapterRoute(people[0])?.Game == game || NextProject(people[0])?.Game == game || InterestGame(people[0]) == game
+                    || SocialDestination(people[0]) == game || NextProject(people[0])?.Game == game || InterestGame(people[0]) == game
                     || game == "oldmarket_visit" || FamiliarGame(people[0]) == game || game == "fishing" && people[0] == "res_grandpa") ? 120 : CityArrivalWindowMinutes;
                 if (minutes > horizon - 3) return null;
                 q.Start = now + minutes + 3;
@@ -191,19 +193,33 @@ namespace PCShopSell.Core.Session
             return true;
         }
 
+        // 自己约的活动不设冷却。拒绝过的邀请和刚玩过的项目，换个人也别接着推。
+        private static string OutingDayKey(string game, bool suggested = false) =>
+            (suggested ? "outing:ask:" : "outing:play:") + (game == "hike" ? "park_walk" : ReplayGame(game));
+
+        private bool RecentSuggestion(string game)
+        {
+            int today = Clock.Today.TotalDays;
+            if (_cityTopicDay.TryGetValue(OutingDayKey(game), out int played) && today - played < 3
+                || _cityTopicDay.TryGetValue(OutingDayKey(game, true), out int asked) && today - asked < 2) return true;
+            // 旧档仍可用每人的最后一次同行记录。
+            return _friends.Values.Any(f => f.Outings > 0 && today - f.LastPlayed / 1440 < 3
+                && (ReplayGame(f.Game) == game || AnotherWalk(game, f.Game)));
+        }
+
         private QuickOuting SuggestQuickGame(string id, bool firstBreak)
         {
             var replay = ReplayGame(FriendOf(id)?.Game);
             var interest = InterestGame(id) ?? CityPerson(id)?.Interest;
             var people = new[] { id };
-            var story = ChapterRoute(id)?.Game ?? NextProject(id)?.Game;
+            var story = SocialDestination(id);
             // Start with a short, playable break. A rematch should fit both schedules too.
             bool repair = firstBreak && CanBringTools(id);
             var games = firstBreak && story == null && !repair
                 ? new[] { "leisure_billiards", "park_walk", "bar", "fishing", "hike", "ktv", "dinner" }
                 : QuickGamesFor(people);
             var wanted = PreferredOuting(id);
-            string personal = repair ? "oldmarket_visit" : firstBreak ? (MyShops.Any(s => s.RetailKind == "restaurant") ? "fishing" : "hike") : FamiliarGame(id);
+            string personal = repair ? "oldmarket_visit" : firstBreak ? (MyShops.Any(s => s.RetailKind == "restaurant") ? "fishing" : "hike") : NextPastime(id);
             foreach (var game in games.OrderByDescending(g => g == story).ThenByDescending(g => g == wanted)
                 .ThenByDescending(g => g == personal && (firstBreak || FriendOf(id)?.FavoriteVisits is null or 0 || replay != g))
                 .ThenBy(g => AnotherWalk(g, replay))
@@ -211,6 +227,7 @@ namespace PCShopSell.Core.Session
                 .ThenBy(g => g == replay)
                 .ThenByDescending(g => !firstBreak && g == interest))
             {
+                if (!firstBreak && game != story && game != wanted && RecentSuggestion(game)) continue;
                 var plan = QuickPlan(game, people);
                 if (plan == null || plan.Blocker != null) continue;
                 // Don't suggest spending the player's remaining cash on their first break.
@@ -223,13 +240,17 @@ namespace PCShopSell.Core.Session
         private string OutingInvitationText(TownFriend f, bool firstBreak)
         {
             if (firstBreak && f.InvitationGame == "oldmarket_visit" && CanBringTools(f.Person))
-                return "旧物摊那台电脑一开机就像拖拉机。一起去清清风扇？摊主还想顺便升个级。";
+                return "旧物摊的电脑响得像拖拉机。一起去清清风扇？隔壁还留了件你店里能卖的配件。";
             if (ChapterRoute(f.Person) is { } route && route.Game == f.InvitationGame) return route.Plan;
+            if (NewPlan(f.Person) is { } change && change.Game == f.InvitationGame)
+                return $"我去{City.GetPlace(CityLifeCatalog.Activity(change.Game).VenueId).Name}{change.Topic}，一起吗？";
             if (NextProject(f.Person) is { } project && project.Game == f.InvitationGame) return project.Ask;
             if (f.InvitationGame == PreferredOuting(f.Person)) return WalkFollowUp(f.InvitationGame);
             if (f.InvitationGame == ReplayGame(f.Game) && !string.IsNullOrWhiteSpace(f.FollowUp)
                 && f.Game is "leisure_billiards" or "coaster" or "fishing" or "ktv" or "football" or "dinner")
                 return f.Game == "coaster" ? "来酒吧坐坐？" + f.FollowUp : f.FollowUp;
+            if (f.ParkVisits > 0 && f.InvitationGame is "hike" or "park_walk")
+                return $"下回去公园{NextWalk(f.Person).Title}，一起吗？";
             if (FamiliarGame(f.Person) == f.InvitationGame && PersonalInvitation(f.Person) is string personal) return personal;
             string ask = f.InvitationGame switch
             {
@@ -257,7 +278,7 @@ namespace PCShopSell.Core.Session
             var last = ReplayGame(FriendOf(people[0])?.Game);
             var wanted = people.Length == 1 ? PreferredOuting(people[0]) : null;
             string interest = InterestGame(people[0]) ?? CityPerson(people[0])?.Interest;
-            string story = people.Length == 1 ? ChapterRoute(people[0])?.Game ?? NextProject(people[0])?.Game : null;
+            string story = people.Length == 1 ? SocialDestination(people[0]) : null;
             return QuickGamesFor(people).Select(game => QuickPlan(game, people)).Where(q => q != null)
                 .OrderBy(q => q.Blocker != null).ThenByDescending(q => q.Game.Id == invited)
                 .ThenByDescending(q => q.Game.Id == story)

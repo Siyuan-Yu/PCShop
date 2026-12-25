@@ -1,0 +1,1325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="230" result="Passed" total="230" passed="230" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-24 05:47:16Z" end-time="2026-12-24 05:47:19Z" duration="3.3157481">
+  <test-suite type="TestSuite" id="1000" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2248" result="Passed" start-time="2026-12-24 05:47:16Z" end-time="2026-12-24 05:47:19Z" duration="3.315748" total="230" passed="230" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="3604" name="PCShopSell.Tests.EditMode.dll" fullname="F:/PCShopSell/Library/ScriptAssemblies/PCShopSell.Tests.EditMode.dll" runstate="Runnable" testcasecount="2248" result="Passed" start-time="2026-12-24 05:47:16Z" end-time="2026-12-24 05:47:19Z" duration="2.936505" total="230" passed="230" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="21588" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+      </properties>
+      <test-suite type="TestSuite" id="3605" name="PCShopSell" fullname="PCShopSell" runstate="Runnable" testcasecount="2248" result="Passed" start-time="2026-12-24 05:47:16Z" end-time="2026-12-24 05:47:19Z" duration="2.929063" total="230" passed="230" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="SetUpFixture" id="2598" name="Tests" fullname="PCShopSell.Tests.QaSaveIsolation" classname="PCShopSell.Tests.QaSaveIsolation" runstate="Runnable" testcasecount="2248" result="Passed" start-time="2026-12-24 05:47:16Z" end-time="2026-12-24 05:47:19Z" duration="2.921624" total="230" passed="230" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1150" name="BuyerHistoryTests" fullname="PCShopSell.Tests.BuyerHistoryTests" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.006203" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1151" name="ActualReceiptSurvivesActiveAndCompletedSavesWithoutChargingOrDeliveringTwice" fullname="PCShopSell.Tests.BuyerHistoryTests.ActualReceiptSurvivesActiveAndCompletedSavesWithoutChargingOrDeliveringTwice" methodname="ActualReceiptSurvivesActiveAndCompletedSavesWithoutChargingOrDeliveringTwice" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" seed="1508372050" result="Passed" start-time="2026-12-24 05:46:58Z" end-time="2026-12-24 05:46:59Z" duration="0.617518" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.BuyerHistoryTests.ActualReceiptSurvivesActiveAndCompletedSavesWithoutChargingOrDeliveringTwice
+]]></output>
+            </test-case>
+            <test-case id="1152" name="EditingFuturePlanCannotRewriteDispatchedItemsOrPaidPrices" fullname="PCShopSell.Tests.BuyerHistoryTests.EditingFuturePlanCannotRewriteDispatchedItemsOrPaidPrices" methodname="EditingFuturePlanCannotRewriteDispatchedItemsOrPaidPrices" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" seed="818827507" result="Passed" start-time="2026-12-24 05:46:59Z" end-time="2026-12-24 05:46:59Z" duration="0.040420" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.BuyerHistoryTests.EditingFuturePlanCannotRewriteDispatchedItemsOrPaidPrices
+]]></output>
+            </test-case>
+            <test-case id="1154" name="OldSaveWithoutHistoryOrReceiptRemainsReadableAndDoesNotInventCosts" fullname="PCShopSell.Tests.BuyerHistoryTests.OldSaveWithoutHistoryOrReceiptRemainsReadableAndDoesNotInventCosts" methodname="OldSaveWithoutHistoryOrReceiptRemainsReadableAndDoesNotInventCosts" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" seed="357164662" result="Passed" start-time="2026-12-24 05:46:59Z" end-time="2026-12-24 05:46:59Z" duration="0.052475" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.BuyerHistoryTests.OldSaveWithoutHistoryOrReceiptRemainsReadableAndDoesNotInventCosts
+]]></output>
+            </test-case>
+            <test-case id="1153" name="PartialPurchaseReceiptContainsOnlyActualQuantitiesAndExplainsSkippedGoods" fullname="PCShopSell.Tests.BuyerHistoryTests.PartialPurchaseReceiptContainsOnlyActualQuantitiesAndExplainsSkippedGoods" methodname="PartialPurchaseReceiptContainsOnlyActualQuantitiesAndExplainsSkippedGoods" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" seed="1535923241" result="Passed" start-time="2026-12-24 05:46:59Z" end-time="2026-12-24 05:46:59Z" duration="0.049128" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.BuyerHistoryTests.PartialPurchaseReceiptContainsOnlyActualQuantitiesAndExplainsSkippedGoods
+]]></output>
+            </test-case>
+            <test-case id="1155" name="StoreBuyersShowOnlyThisStoreAndReturnToOverviewAfterEditing" fullname="PCShopSell.Tests.BuyerHistoryTests.StoreBuyersShowOnlyThisStoreAndReturnToOverviewAfterEditing" methodname="StoreBuyersShowOnlyThisStoreAndReturnToOverviewAfterEditing" classname="PCShopSell.Tests.BuyerHistoryTests" runstate="Runnable" seed="1623859281" result="Passed" start-time="2026-12-24 05:46:59Z" end-time="2026-12-24 05:47:00Z" duration="0.694953" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.BuyerHistoryTests.StoreBuyersShowOnlyThisStoreAndReturnToOverviewAfterEditing
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1224" name="CityActivityTests" fullname="PCShopSell.Tests.CityActivityTests" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.017050" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1235" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.002307" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1232" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1302)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1302)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" seed="93100018" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.228208" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1302)
+]]></output>
+              </test-case>
+              <test-case id="1233" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1422)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1422)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" seed="513431123" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.109956" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(1422)
+]]></output>
+              </test-case>
+              <test-case id="1234" name="NeighborhoodRestaurantAcceptsAndCompletesLateMeals(60)" fullname="PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(60)" methodname="NeighborhoodRestaurantAcceptsAndCompletesLateMeals" classname="PCShopSell.Tests.CityActivityTests" runstate="Runnable" seed="126270213" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.065841" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityActivityTests.NeighborhoodRestaurantAcceptsAndCompletesLateMeals(60)
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1302" name="CityProcurementTests" fullname="PCShopSell.Tests.CityProcurementTests" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.001623" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1304" name="ClaimsAndPoliciesSurviveJsonReload_WithoutMoneyMovement" fullname="PCShopSell.Tests.CityProcurementTests.ClaimsAndPoliciesSurviveJsonReload_WithoutMoneyMovement" methodname="ClaimsAndPoliciesSurviveJsonReload_WithoutMoneyMovement" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="1117982578" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.055201" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.ClaimsAndPoliciesSurviveJsonReload_WithoutMoneyMovement
+]]></output>
+            </test-case>
+            <test-case id="1303" name="ClaimThenConfirmedOrderCountsOnlyOneSupply_AndCancelRestoresDeficit" fullname="PCShopSell.Tests.CityProcurementTests.ClaimThenConfirmedOrderCountsOnlyOneSupply_AndCancelRestoresDeficit" methodname="ClaimThenConfirmedOrderCountsOnlyOneSupply_AndCancelRestoresDeficit" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="405313935" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.052218" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.ClaimThenConfirmedOrderCountsOnlyOneSupply_AndCancelRestoresDeficit
+]]></output>
+            </test-case>
+            <test-case id="1306" name="EmptySerializedRouteCannotMoveAnOnDutyPersonHomeDuringLoad" fullname="PCShopSell.Tests.CityProcurementTests.EmptySerializedRouteCannotMoveAnOnDutyPersonHomeDuringLoad" methodname="EmptySerializedRouteCannotMoveAnOnDutyPersonHomeDuringLoad" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="357102794" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.047367" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.EmptySerializedRouteCannotMoveAnOnDutyPersonHomeDuringLoad
+]]></output>
+            </test-case>
+            <test-case id="1307" name="LegacyOnDutyEmployeeMigratesToOwnShopOnceWithoutMovingNewSavePositions" fullname="PCShopSell.Tests.CityProcurementTests.LegacyOnDutyEmployeeMigratesToOwnShopOnceWithoutMovingNewSavePositions" methodname="LegacyOnDutyEmployeeMigratesToOwnShopOnceWithoutMovingNewSavePositions" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="790188583" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.068416" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.LegacyOnDutyEmployeeMigratesToOwnShopOnceWithoutMovingNewSavePositions
+]]></output>
+            </test-case>
+            <test-case id="1310" name="OldFixedEmployeePlanOwnsOverlappingTarget_WithoutCreatingOnlineOrder" fullname="PCShopSell.Tests.CityProcurementTests.OldFixedEmployeePlanOwnsOverlappingTarget_WithoutCreatingOnlineOrder" methodname="OldFixedEmployeePlanOwnsOverlappingTarget_WithoutCreatingOnlineOrder" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="1308705213" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.056706" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.OldFixedEmployeePlanOwnsOverlappingTarget_WithoutCreatingOnlineOrder
+]]></output>
+            </test-case>
+            <test-case id="1305" name="OutstandingBuildMaterialsDoNotAlsoCoverRetailTarget" fullname="PCShopSell.Tests.CityProcurementTests.OutstandingBuildMaterialsDoNotAlsoCoverRetailTarget" methodname="OutstandingBuildMaterialsDoNotAlsoCoverRetailTarget" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="1075191967" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.041234" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.OutstandingBuildMaterialsDoNotAlsoCoverRetailTarget
+]]></output>
+            </test-case>
+            <test-case id="1308" name="PurchaseTravelUsesOnePersonAndPersistsItsActualRouteProgress" fullname="PCShopSell.Tests.CityProcurementTests.PurchaseTravelUsesOnePersonAndPersistsItsActualRouteProgress" methodname="PurchaseTravelUsesOnePersonAndPersistsItsActualRouteProgress" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="1946204586" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:00Z" duration="0.030034" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.PurchaseTravelUsesOnePersonAndPersistsItsActualRouteProgress
+]]></output>
+            </test-case>
+            <test-case id="1309" name="QueriesNeverPlaceOrderOrChangePlayerLocation" fullname="PCShopSell.Tests.CityProcurementTests.QueriesNeverPlaceOrderOrChangePlayerLocation" methodname="QueriesNeverPlaceOrderOrChangePlayerLocation" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="278829551" result="Passed" start-time="2026-12-24 05:47:00Z" end-time="2026-12-24 05:47:01Z" duration="0.049619" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.QueriesNeverPlaceOrderOrChangePlayerLocation
+]]></output>
+            </test-case>
+            <test-case id="1311" name="WednesdayPlanTakesOverAnOldOnlineTargetForTheSameProduct" fullname="PCShopSell.Tests.CityProcurementTests.WednesdayPlanTakesOverAnOldOnlineTargetForTheSameProduct" methodname="WednesdayPlanTakesOverAnOldOnlineTargetForTheSameProduct" classname="PCShopSell.Tests.CityProcurementTests" runstate="Runnable" seed="1059616933" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.086170" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.CityProcurementTests.WednesdayPlanTakesOverAnOldOnlineTargetForTheSameProduct
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1676" name="FishingTests" fullname="PCShopSell.Tests.FishingTests" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="52" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.065914" total="52" passed="52" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1700" name="CastingPowerChangesRealDistanceAndBaitPoolWithoutInstantRewards" fullname="PCShopSell.Tests.FishingTests.CastingPowerChangesRealDistanceAndBaitPoolWithoutInstantRewards" methodname="CastingPowerChangesRealDistanceAndBaitPoolWithoutInstantRewards" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="96055419" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.031607" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.CastingPowerChangesRealDistanceAndBaitPoolWithoutInstantRewards
+]]></output>
+            </test-case>
+            <test-case id="1713" name="CastUsesRealSecondsAndConsumesAnAttemptEvenWhenTheFishEscapes" fullname="PCShopSell.Tests.FishingTests.CastUsesRealSecondsAndConsumesAnAttemptEvenWhenTheFishEscapes" methodname="CastUsesRealSecondsAndConsumesAnAttemptEvenWhenTheFishEscapes" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="317740065" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.027909" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.CastUsesRealSecondsAndConsumesAnAttemptEvenWhenTheFishEscapes
+]]></output>
+            </test-case>
+            <test-case id="1702" name="ClosingDuringFightDropsTheHookWithoutResumingTimeOrReleasingAnotherHold" fullname="PCShopSell.Tests.FishingTests.ClosingDuringFightDropsTheHookWithoutResumingTimeOrReleasingAnotherHold" methodname="ClosingDuringFightDropsTheHookWithoutResumingTimeOrReleasingAnotherHold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1668554806" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.027711" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.ClosingDuringFightDropsTheHookWithoutResumingTimeOrReleasingAnotherHold
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1717" name="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem" fullname="PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.003291" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1714" name="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(0,&quot;fish_crucian&quot;,0.6d)" fullname="PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(0,&quot;fish_crucian&quot;,0.6d)" methodname="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1539711546" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.028333" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(0,"fish_crucian",0.6d)
+]]></output>
+              </test-case>
+              <test-case id="1715" name="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(1,&quot;fish_carp&quot;,1.2d)" fullname="PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(1,&quot;fish_carp&quot;,1.2d)" methodname="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="822727734" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.025961" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(1,"fish_carp",1.2d)
+]]></output>
+              </test-case>
+              <test-case id="1716" name="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(2,&quot;fish_bass&quot;,2)" fullname="PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(2,&quot;fish_bass&quot;,2)" methodname="DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="2012520804" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.026434" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.DifferentSpotsYieldRealWeightedFishAndKeepingCannotDuplicateThem(2,"fish_bass",2)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1720" name="EarlySettlementChargesUsedTimeOnceAndPreservesOtherPauses" fullname="PCShopSell.Tests.FishingTests.EarlySettlementChargesUsedTimeOnceAndPreservesOtherPauses" methodname="EarlySettlementChargesUsedTimeOnceAndPreservesOtherPauses" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="41290258" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.074634" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EarlySettlementChargesUsedTimeOnceAndPreservesOtherPauses
+]]></output>
+            </test-case>
+            <test-case id="1722" name="EndingASessionReleasesTheBiteAndDoesNotGrantUnclaimedFish" fullname="PCShopSell.Tests.FishingTests.EndingASessionReleasesTheBiteAndDoesNotGrantUnclaimedFish" methodname="EndingASessionReleasesTheBiteAndDoesNotGrantUnclaimedFish" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="64804774" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.055475" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EndingASessionReleasesTheBiteAndDoesNotGrantUnclaimedFish
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1698" name="EverySpeciesCanBeCaughtKeptReloadedAndSold" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.021378" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1678" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_crucian&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_crucian&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="997611164" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.050962" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_crucian")
+]]></output>
+              </test-case>
+              <test-case id="1679" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_carp&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_carp&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1555505498" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.047345" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_carp")
+]]></output>
+              </test-case>
+              <test-case id="1680" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bass&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bass&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="832835059" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.047890" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_bass")
+]]></output>
+              </test-case>
+              <test-case id="1681" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_white_stripe&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_white_stripe&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1614762469" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.044936" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_white_stripe")
+]]></output>
+              </test-case>
+              <test-case id="1682" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_topmouth_gudgeon&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_topmouth_gudgeon&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="265143231" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.049533" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_topmouth_gudgeon")
+]]></output>
+              </test-case>
+              <test-case id="1683" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bitterling&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bitterling&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="156685522" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.059412" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_bitterling")
+]]></output>
+              </test-case>
+              <test-case id="1684" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_loach&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_loach&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1664592757" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.045766" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_loach")
+]]></output>
+              </test-case>
+              <test-case id="1685" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_yellow_catfish&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_yellow_catfish&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1202901138" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.045459" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_yellow_catfish")
+]]></output>
+              </test-case>
+              <test-case id="1686" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_catfish&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_catfish&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1241123868" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.045538" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_catfish")
+]]></output>
+              </test-case>
+              <test-case id="1687" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_grass_carp&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_grass_carp&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="385278642" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:01Z" duration="0.045537" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_grass_carp")
+]]></output>
+              </test-case>
+              <test-case id="1688" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_black_carp&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_black_carp&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="275186071" result="Passed" start-time="2026-12-24 05:47:01Z" end-time="2026-12-24 05:47:02Z" duration="0.046313" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_black_carp")
+]]></output>
+              </test-case>
+              <test-case id="1689" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_silver_carp&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_silver_carp&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="840205229" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.049473" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_silver_carp")
+]]></output>
+              </test-case>
+              <test-case id="1690" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bighead_carp&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bighead_carp&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1781054268" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.061413" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_bighead_carp")
+]]></output>
+              </test-case>
+              <test-case id="1691" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bream&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_bream&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1201498950" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.046908" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_bream")
+]]></output>
+              </test-case>
+              <test-case id="1692" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_yellowtail&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_yellowtail&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="361902700" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.046363" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_yellowtail")
+]]></output>
+              </test-case>
+              <test-case id="1693" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_culter&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_culter&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="194763423" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.046920" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_culter")
+]]></output>
+              </test-case>
+              <test-case id="1694" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_mandarin&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_mandarin&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1084590845" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.046892" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_mandarin")
+]]></output>
+              </test-case>
+              <test-case id="1695" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_snakehead&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_snakehead&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="450581161" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.047812" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_snakehead")
+]]></output>
+              </test-case>
+              <test-case id="1696" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_swamp_eel&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_swamp_eel&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="942123674" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.049661" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_swamp_eel")
+]]></output>
+              </test-case>
+              <test-case id="1697" name="EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_farmed_sturgeon&quot;)" fullname="PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold(&quot;fish_farmed_sturgeon&quot;)" methodname="EverySpeciesCanBeCaughtKeptReloadedAndSold" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="174134758" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.050250" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.EverySpeciesCanBeCaughtKeptReloadedAndSold("fish_farmed_sturgeon")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1723" name="FinalCatchCanBeKeptBeforeSettlingTheFullPass" fullname="PCShopSell.Tests.FishingTests.FinalCatchCanBeKeptBeforeSettlingTheFullPass" methodname="FinalCatchCanBeKeptBeforeSettlingTheFullPass" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1783308885" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.108003" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FinalCatchCanBeKeptBeforeSettlingTheFullPass
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1732" name="FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory" fullname="PCShopSell.Tests.FishingTests.FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.002244" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1730" name="FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(True)" fullname="PCShopSell.Tests.FishingTests.FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(True)" methodname="FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1170820001" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.177098" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(True)
+]]></output>
+              </test-case>
+              <test-case id="1731" name="FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(False)" fullname="PCShopSell.Tests.FishingTests.FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(False)" methodname="FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="478813620" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.079765" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FirstCastGiftSurvivesAnEarlyFinishAsASharedMemory(False)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1733" name="FishGiftGoesToAnActualCompanionAndCannotAlsoEnterTheBackpack" fullname="PCShopSell.Tests.FishingTests.FishGiftGoesToAnActualCompanionAndCannotAlsoEnterTheBackpack" methodname="FishGiftGoesToAnActualCompanionAndCannotAlsoEnterTheBackpack" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1023908289" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:02Z" duration="0.129176" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishGiftGoesToAnActualCompanionAndCannotAlsoEnterTheBackpack
+]]></output>
+            </test-case>
+            <test-case id="1677" name="FishingHudKeepsTheMarkerVisibleAndExplainsTheLastMiss" fullname="PCShopSell.Tests.FishingTests.FishingHudKeepsTheMarkerVisibleAndExplainsTheLastMiss" methodname="FishingHudKeepsTheMarkerVisibleAndExplainsTheLastMiss" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1348351794" result="Passed" start-time="2026-12-24 05:47:02Z" end-time="2026-12-24 05:47:03Z" duration="0.099827" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishingHudKeepsTheMarkerVisibleAndExplainsTheLastMiss
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1729" name="FishingInvitationsUseActualSessionsAndTheConfirmedPayment" fullname="PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.004324" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1725" name="FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,0,800)" fullname="PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,0,800)" methodname="FishingInvitationsUseActualSessionsAndTheConfirmedPayment" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1414933281" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.101318" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,0,800)
+]]></output>
+              </test-case>
+              <test-case id="1726" name="FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,1,1600)" fullname="PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,1,1600)" methodname="FishingInvitationsUseActualSessionsAndTheConfirmedPayment" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1672773638" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.101207" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(59,1,1600)
+]]></output>
+              </test-case>
+              <test-case id="1727" name="FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,0,1800)" fullname="PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,0,1800)" methodname="FishingInvitationsUseActualSessionsAndTheConfirmedPayment" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1419599731" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.119594" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,0,1800)
+]]></output>
+              </test-case>
+              <test-case id="1728" name="FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,1,3600)" fullname="PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,1,3600)" methodname="FishingInvitationsUseActualSessionsAndTheConfirmedPayment" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="186295618" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.101446" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.FishingInvitationsUseActualSessionsAndTheConfirmedPayment(60,1,3600)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1701" name="HoldingWithoutTrackingLosesButControlledReelingWinsAndFightStatePersists" fullname="PCShopSell.Tests.FishingTests.HoldingWithoutTrackingLosesButControlledReelingWinsAndFightStatePersists" methodname="HoldingWithoutTrackingLosesButControlledReelingWinsAndFightStatePersists" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1964742284" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.046230" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.HoldingWithoutTrackingLosesButControlledReelingWinsAndFightStatePersists
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1712" name="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" fullname="PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.004367" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1708" name="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(0,0,480,900)" fullname="PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(0,0,480,900)" methodname="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1436639226" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.179392" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(0,0,480,900)
+]]></output>
+              </test-case>
+              <test-case id="1709" name="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(60,0,180,1800)" fullname="PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(60,0,180,1800)" methodname="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1137606979" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:03Z" duration="0.182708" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(60,0,180,1800)
+]]></output>
+              </test-case>
+              <test-case id="1710" name="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,0,90,300)" fullname="PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,0,90,300)" methodname="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1254808878" result="Passed" start-time="2026-12-24 05:47:03Z" end-time="2026-12-24 05:47:04Z" duration="0.190658" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,0,90,300)
+]]></output>
+              </test-case>
+              <test-case id="1711" name="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,1,90,600)" fullname="PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,1,90,600)" methodname="PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="891773694" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:04Z" duration="0.179861" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.PassPickerOpensManualFishingForWalkInsAndConfirmedInvitations(61,1,90,600)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1734" name="QiaosongChoicesGiveDifferentCompletionOutcomesAndRemainSaved" fullname="PCShopSell.Tests.FishingTests.QiaosongChoicesGiveDifferentCompletionOutcomesAndRemainSaved" methodname="QiaosongChoicesGiveDifferentCompletionOutcomesAndRemainSaved" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1511817026" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:04Z" duration="0.461118" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.QiaosongChoicesGiveDifferentCompletionOutcomesAndRemainSaved
+]]></output>
+            </test-case>
+            <test-case id="1721" name="QiaosongEarlySettlementGrantsEightyPercentOfTheBaseAffinityOnce" fullname="PCShopSell.Tests.FishingTests.QiaosongEarlySettlementGrantsEightyPercentOfTheBaseAffinityOnce" methodname="QiaosongEarlySettlementGrantsEightyPercentOfTheBaseAffinityOnce" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1007030364" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:04Z" duration="0.204080" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.QiaosongEarlySettlementGrantsEightyPercentOfTheBaseAffinityOnce
+]]></output>
+            </test-case>
+            <test-case id="1718" name="ReleasedFishCannotBeKeptAndSellingConsumesTheActualIngredient" fullname="PCShopSell.Tests.FishingTests.ReleasedFishCannotBeKeptAndSellingConsumesTheActualIngredient" methodname="ReleasedFishCannotBeKeptAndSellingConsumesTheActualIngredient" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="937162601" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:04Z" duration="0.033960" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.ReleasedFishCannotBeKeptAndSellingConsumesTheActualIngredient
+]]></output>
+            </test-case>
+            <test-case id="1724" name="TryingToCookFishLeavesRiceAndCatchInStorage" fullname="PCShopSell.Tests.FishingTests.TryingToCookFishLeavesRiceAndCatchInStorage" methodname="TryingToCookFishLeavesRiceAndCatchInStorage" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="58713327" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:04Z" duration="0.001453" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.TryingToCookFishLeavesRiceAndCatchInStorage
+]]></output>
+            </test-case>
+            <test-case id="1699" name="TwentySpeciesHaveDistinctPoolsPreferencesAndBoundedMovement" fullname="PCShopSell.Tests.FishingTests.TwentySpeciesHaveDistinctPoolsPreferencesAndBoundedMovement" methodname="TwentySpeciesHaveDistinctPoolsPreferencesAndBoundedMovement" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="578072366" result="Passed" start-time="2026-12-24 05:47:04Z" end-time="2026-12-24 05:47:05Z" duration="0.026053" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.TwentySpeciesHaveDistinctPoolsPreferencesAndBoundedMovement
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1707" name="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" fullname="PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.004327" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1703" name="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing&quot;,2,300)" fullname="PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing&quot;,2,300)" methodname="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="893963938" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.027293" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock("fishing",2,300)
+]]></output>
+              </test-case>
+              <test-case id="1704" name="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_4h&quot;,4,500)" fullname="PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_4h&quot;,4,500)" methodname="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="583483222" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.026124" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock("fishing_pass_4h",4,500)
+]]></output>
+              </test-case>
+              <test-case id="1705" name="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_6h&quot;,6,700)" fullname="PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_6h&quot;,6,700)" methodname="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1159015330" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.026037" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock("fishing_pass_6h",6,700)
+]]></output>
+              </test-case>
+              <test-case id="1706" name="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_8h&quot;,8,900)" fullname="PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock(&quot;fishing_pass_8h&quot;,8,900)" methodname="VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="416557678" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.025952" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.VenueIsReachableInTheOutskirtsAndARealPaidSessionStartsAtItsDock("fishing_pass_8h",8,900)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1719" name="WaitingAndLandedFishPersistWithoutRerollOrDuplicateGrant" fullname="PCShopSell.Tests.FishingTests.WaitingAndLandedFishPersistWithoutRerollOrDuplicateGrant" methodname="WaitingAndLandedFishPersistWithoutRerollOrDuplicateGrant" classname="PCShopSell.Tests.FishingTests" runstate="Runnable" seed="1897245732" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.082177" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FishingTests.WaitingAndLandedFishPersistWithoutRerollOrDuplicateGrant
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1818" name="FriendChapterTests" fullname="PCShopSell.Tests.FriendChapterTests" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="58" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.004604" total="58" passed="58" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1874" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.003141" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1824" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="148880788" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.100463" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",1)
+]]></output>
+              </test-case>
+              <test-case id="1825" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_phone&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="296359031" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.096640" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_phone",2)
+]]></output>
+              </test-case>
+              <test-case id="1826" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="126660896" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.079527" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",1)
+]]></output>
+              </test-case>
+              <test-case id="1827" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;keeper_agent&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="757108834" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.078291" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("keeper_agent",2)
+]]></output>
+              </test-case>
+              <test-case id="1828" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1748384003" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.078837" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",1)
+]]></output>
+              </test-case>
+              <test-case id="1829" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_student&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="322585427" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.078124" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_student",2)
+]]></output>
+              </test-case>
+              <test-case id="1830" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1046227623" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.101369" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",1)
+]]></output>
+              </test-case>
+              <test-case id="1831" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;res_coder&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="631752113" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.079707" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("res_coder",2)
+]]></output>
+              </test-case>
+              <test-case id="1832" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1778802370" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:05Z" duration="0.079055" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",1)
+]]></output>
+              </test-case>
+              <test-case id="1833" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;lin&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1163783118" result="Passed" start-time="2026-12-24 05:47:05Z" end-time="2026-12-24 05:47:06Z" duration="0.085676" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("lin",2)
+]]></output>
+              </test-case>
+              <test-case id="1834" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1272206952" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.079179" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",1)
+]]></output>
+              </test-case>
+              <test-case id="1835" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;momo&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1566146982" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.084257" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("momo",2)
+]]></output>
+              </test-case>
+              <test-case id="1836" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2087004256" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.091181" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",1)
+]]></output>
+              </test-case>
+              <test-case id="1837" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;ake&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1042991860" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.083697" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("ake",2)
+]]></output>
+              </test-case>
+              <test-case id="1838" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="140663379" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.078408" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",1)
+]]></output>
+              </test-case>
+              <test-case id="1839" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;qiao&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1083776714" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.078558" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("qiao",2)
+]]></output>
+              </test-case>
+              <test-case id="1840" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1099325716" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.082492" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",1)
+]]></output>
+              </test-case>
+              <test-case id="1841" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="835227189" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.091618" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ming",2)
+]]></output>
+              </test-case>
+              <test-case id="1842" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2051091027" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.079014" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",1)
+]]></output>
+              </test-case>
+              <test-case id="1843" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_ning&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1080807117" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.078234" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_ning",2)
+]]></output>
+              </test-case>
+              <test-case id="1844" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1870174387" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:06Z" duration="0.078462" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",1)
+]]></output>
+              </test-case>
+              <test-case id="1845" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_creator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1206070328" result="Passed" start-time="2026-12-24 05:47:06Z" end-time="2026-12-24 05:47:07Z" duration="0.091431" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_creator",2)
+]]></output>
+              </test-case>
+              <test-case id="1846" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="857787367" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.098318" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",1)
+]]></output>
+              </test-case>
+              <test-case id="1847" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_singer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="418603078" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.079360" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_singer",2)
+]]></output>
+              </test-case>
+              <test-case id="1848" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="478860472" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.079090" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",1)
+]]></output>
+              </test-case>
+              <test-case id="1849" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_coach&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1594538503" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.078426" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_coach",2)
+]]></output>
+              </test-case>
+              <test-case id="1850" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="969557031" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.079607" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",1)
+]]></output>
+              </test-case>
+              <test-case id="1851" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_golfer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1692381486" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.096097" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_golfer",2)
+]]></output>
+              </test-case>
+              <test-case id="1852" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1605727889" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.079121" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",1)
+]]></output>
+              </test-case>
+              <test-case id="1853" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_curator&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="997115394" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.078118" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_curator",2)
+]]></output>
+              </test-case>
+              <test-case id="1854" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="902931249" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.079116" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",1)
+]]></output>
+              </test-case>
+              <test-case id="1855" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;life_designer&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1050735456" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:07Z" duration="0.078472" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("life_designer",2)
+]]></output>
+              </test-case>
+              <test-case id="1856" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="904618914" result="Passed" start-time="2026-12-24 05:47:07Z" end-time="2026-12-24 05:47:08Z" duration="0.099050" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",1)
+]]></output>
+              </test-case>
+              <test-case id="1857" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_dengyue&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1977123193" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.080045" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_dengyue",2)
+]]></output>
+              </test-case>
+              <test-case id="1858" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="594553590" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.078807" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",1)
+]]></output>
+              </test-case>
+              <test-case id="1859" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_baiming&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1929337045" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.078489" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_baiming",2)
+]]></output>
+              </test-case>
+              <test-case id="1860" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="259658981" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.079078" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",1)
+]]></output>
+              </test-case>
+              <test-case id="1861" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zhaoyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1854609034" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.147554" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zhaoyu",2)
+]]></output>
+              </test-case>
+              <test-case id="1862" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1933160055" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.152745" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",1)
+]]></output>
+              </test-case>
+              <test-case id="1863" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_jiyun&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1368359622" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.078812" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_jiyun",2)
+]]></output>
+              </test-case>
+              <test-case id="1864" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1220760478" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.079843" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",1)
+]]></output>
+              </test-case>
+              <test-case id="1865" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_luoya&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2039306041" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.079243" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_luoya",2)
+]]></output>
+              </test-case>
+              <test-case id="1866" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1854367744" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:08Z" duration="0.081461" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",1)
+]]></output>
+              </test-case>
+              <test-case id="1867" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_ningxi&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="217894847" result="Passed" start-time="2026-12-24 05:47:08Z" end-time="2026-12-24 05:47:09Z" duration="0.094967" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_ningxi",2)
+]]></output>
+              </test-case>
+              <test-case id="1868" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1629941799" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.079649" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",1)
+]]></output>
+              </test-case>
+              <test-case id="1869" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;resident_zengyu&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1914899206" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.078263" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("resident_zengyu",2)
+]]></output>
+              </test-case>
+              <test-case id="1870" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2074462760" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.079136" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",1)
+]]></output>
+              </test-case>
+              <test-case id="1871" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_0&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="715278125" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.088819" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_0",2)
+]]></output>
+              </test-case>
+              <test-case id="1872" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,1)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1878377328" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.079029" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",1)
+]]></output>
+              </test-case>
+              <test-case id="1873" name="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" fullname="PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles(&quot;racer_3&quot;,2)" methodname="ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1940114486" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.079433" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.ASharedOutingUnlocksBothPathsAndOnlyTheChosenTripSettles("racer_3",2)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1878" name="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" fullname="PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" methodname="EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1186904258" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.024989" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.EstablishedFriendsCanPassAndReconsiderWithoutBookingOrPaying
+]]></output>
+            </test-case>
+            <test-case id="1876" name="MarketConversationKeepsItsActualNameInTheRecap" fullname="PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap" methodname="MarketConversationKeepsItsActualNameInTheRecap" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1044075287" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.021492" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.MarketConversationKeepsItsActualNameInTheRecap
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1823" name="OnlyTheActiveWalkingCompanionCanScore" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.000317" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1819" name="OnlyTheActiveWalkingCompanionCanScore(&quot;res_grandpa&quot;,&quot;hike&quot;,Pass,3)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;res_grandpa&quot;,&quot;hike&quot;,Pass,3)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1584220792" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.021711" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("res_grandpa","hike",Pass,3)
+]]></output>
+              </test-case>
+              <test-case id="1820" name="OnlyTheActiveWalkingCompanionCanScore(&quot;life_ming&quot;,&quot;park_walk&quot;,Plane,2)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;life_ming&quot;,&quot;park_walk&quot;,Plane,2)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="609661731" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.020403" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("life_ming","park_walk",Plane,2)
+]]></output>
+              </test-case>
+              <test-case id="1821" name="OnlyTheActiveWalkingCompanionCanScore(&quot;momo&quot;,&quot;hike&quot;,Bird,1)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;momo&quot;,&quot;hike&quot;,Bird,1)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1690211712" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.020440" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("momo","hike",Bird,1)
+]]></output>
+              </test-case>
+              <test-case id="1822" name="OnlyTheActiveWalkingCompanionCanScore(&quot;landlady&quot;,&quot;park_walk&quot;,Butterfly,1)" fullname="PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore(&quot;landlady&quot;,&quot;park_walk&quot;,Butterfly,1)" methodname="OnlyTheActiveWalkingCompanionCanScore" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2103063185" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.023627" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OnlyTheActiveWalkingCompanionCanScore("landlady","park_walk",Butterfly,1)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="1877" name="OriginalGamesStillWorkAfterOpeningTheBridge" fullname="PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge" methodname="OriginalGamesStillWorkAfterOpeningTheBridge" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="1406315000" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:09Z" duration="0.046159" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.OriginalGamesStillWorkAfterOpeningTheBridge
+]]></output>
+            </test-case>
+            <test-case id="1875" name="WenYinOpensARealShopAndRemembersHerFirstCustomers" fullname="PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers" methodname="WenYinOpensARealShopAndRemembersHerFirstCustomers" classname="PCShopSell.Tests.FriendChapterTests" runstate="Runnable" seed="2145197566" result="Passed" start-time="2026-12-24 05:47:09Z" end-time="2026-12-24 05:47:10Z" duration="1.065840" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.FriendChapterTests.WenYinOpensARealShopAndRemembersHerFirstCustomers
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2201" name="MarkupRangeTests" fullname="PCShopSell.Tests.MarkupRangeTests" classname="PCShopSell.Tests.MarkupRangeTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.009420" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2214" name="ShopSliderAndRestaurantMenuReachThree_AndMenuShowsZeroIntent" fullname="PCShopSell.Tests.MarkupRangeTests.ShopSliderAndRestaurantMenuReachThree_AndMenuShowsZeroIntent" methodname="ShopSliderAndRestaurantMenuReachThree_AndMenuShowsZeroIntent" classname="PCShopSell.Tests.MarkupRangeTests" runstate="Runnable" seed="908192014" result="Passed" start-time="2026-12-24 05:47:10Z" end-time="2026-12-24 05:47:10Z" duration="0.102776" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.MarkupRangeTests.ShopSliderAndRestaurantMenuReachThree_AndMenuShowsZeroIntent
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2264" name="MultiShopTests" fullname="PCShopSell.Tests.MultiShopTests" classname="PCShopSell.Tests.MultiShopTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.019901" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2266" name="RestaurantExpansionDistinguishesPurchasingFromPlacementAndFridgeStock" fullname="PCShopSell.Tests.MultiShopTests.RestaurantExpansionDistinguishesPurchasingFromPlacementAndFridgeStock" methodname="RestaurantExpansionDistinguishesPurchasingFromPlacementAndFridgeStock" classname="PCShopSell.Tests.MultiShopTests" runstate="Runnable" seed="86878358" result="Passed" start-time="2026-12-24 05:47:10Z" end-time="2026-12-24 05:47:10Z" duration="0.007551" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.MultiShopTests.RestaurantExpansionDistinguishesPurchasingFromPlacementAndFridgeStock
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2347" name="OldMarketTests" fullname="PCShopSell.Tests.OldMarketTests" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="21" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.006634" total="21" passed="21" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2361" name="BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" fullname="PCShopSell.Tests.OldMarketTests.BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" methodname="BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="2069861093" result="Passed" start-time="2026-12-24 05:47:10Z" end-time="2026-12-24 05:47:11Z" duration="0.040616" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.BuybackConsumesActualItemOnceAndCannotGenerateProfitFromImmediateResale
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2370" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.001169" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2365" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,True,2)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,True,2)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1655263216" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.109317" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,True,2)
+]]></output>
+              </test-case>
+              <test-case id="2366" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,600,True,3)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,600,True,3)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="50302409" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.102840" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,600,True,3)
+]]></output>
+              </test-case>
+              <test-case id="2367" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,999,True,4)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,999,True,4)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="108802498" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.103098" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,999,True,4)
+]]></output>
+              </test-case>
+              <test-case id="2368" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,False,1)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,False,1)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1452958179" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.116389" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(601,601,False,1)
+]]></output>
+              </test-case>
+              <test-case id="2369" name="CompanionTipAppliesOnceToTheSuggestedFinalSearch(800,601,True,1)" fullname="PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(800,601,True,1)" methodname="CompanionTipAppliesOnceToTheSuggestedFinalSearch" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1891148126" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.100647" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.CompanionTipAppliesOnceToTheSuggestedFinalSearch(800,601,True,1)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2348" name="IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" fullname="PCShopSell.Tests.OldMarketTests.IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" methodname="IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="762079562" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.027183" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.IndependentMarketHasRouteAndOpeningHoursAndDoesNotRequireOwnedShop
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2373" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.000493" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2371" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(71,&quot;act_oldmarket_guwen&quot;)" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(71,&quot;act_oldmarket_guwen&quot;)" methodname="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="423113431" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.129790" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(71,"act_oldmarket_guwen")
+]]></output>
+              </test-case>
+              <test-case id="2372" name="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(72,&quot;act_oldmarket_leiming&quot;)" fullname="PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(72,&quot;act_oldmarket_leiming&quot;)" methodname="InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1215102984" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.131882" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.InvitationsActuallyMeetAtNewMarketAndRewardOnlyAfterWalkAndLearning(72,"act_oldmarket_leiming")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="2364" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.000486" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2362" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(False)" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(False)" methodname="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="2133868076" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:11Z" duration="0.113398" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(False)
+]]></output>
+              </test-case>
+              <test-case id="2363" name="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(True)" fullname="PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(True)" methodname="MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="2123584487" result="Passed" start-time="2026-12-24 05:47:11Z" end-time="2026-12-24 05:47:12Z" duration="0.098698" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.MarketGiftKeepsTheRemainingSearchesUntilTheLastFindIsHandled(True)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="2358" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.000711" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2355" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;radio&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;radio&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="134381283" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.092213" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes("radio")
+]]></output>
+              </test-case>
+              <test-case id="2356" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;cassette&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;cassette&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="63317883" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.071019" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes("cassette")
+]]></output>
+              </test-case>
+              <test-case id="2357" name="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;speaker&quot;)" fullname="PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes(&quot;speaker&quot;)" methodname="MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="506880218" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.071601" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.MasterRepairsInOneActionWithoutPriorInspectionAndReturnsOneItemAfter15Minutes("speaker")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2349" name="PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" fullname="PCShopSell.Tests.OldMarketTests.PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" methodname="PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="520961388" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.045887" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.PurchaseUsesActualMoneyPhysicalBackpackWeightAndSavedDailyStock
+]]></output>
+            </test-case>
+            <test-case id="2360" name="RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" fullname="PCShopSell.Tests.OldMarketTests.RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" methodname="RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="145603992" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.088681" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.RepairPausesAwayAndSurvivesSaveWithoutDuplicatingTheWorkbenchItem
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2354" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.000715" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2351" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;radio&quot;,1)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;radio&quot;,1)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1914746173" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.053219" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes("radio",1)
+]]></output>
+              </test-case>
+              <test-case id="2352" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;cassette&quot;,2)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;cassette&quot;,2)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1545632629" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.039970" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes("cassette",2)
+]]></output>
+              </test-case>
+              <test-case id="2353" name="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;speaker&quot;,3)" fullname="PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes(&quot;speaker&quot;,3)" methodname="RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="1297685936" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.040061" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.RepairRequiresRealFaultyItemDiagnosisCorrectChoiceAndTenMinutes("speaker",3)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2350" name="ShoppingRequiresPresenceCashAndCapacity" fullname="PCShopSell.Tests.OldMarketTests.ShoppingRequiresPresenceCashAndCapacity" methodname="ShoppingRequiresPresenceCashAndCapacity" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="2032754916" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.031627" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.ShoppingRequiresPresenceCashAndCapacity
+]]></output>
+            </test-case>
+            <test-case id="2359" name="WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" fullname="PCShopSell.Tests.OldMarketTests.WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" methodname="WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods" classname="PCShopSell.Tests.OldMarketTests" runstate="Runnable" seed="630372" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:12Z" duration="0.045405" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.OldMarketTests.WrongRepairReturnsFaultyItemAndCanRetryWithoutGrantingNormalGoods
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2581" name="PurchasePlanTests" fullname="PCShopSell.Tests.PurchasePlanTests" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.020077" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2586" name="EmployeePurchaseWindowReopensAtTheLastBrowsedSource" fullname="PCShopSell.Tests.PurchasePlanTests.EmployeePurchaseWindowReopensAtTheLastBrowsedSource" methodname="EmployeePurchaseWindowReopensAtTheLastBrowsedSource" classname="PCShopSell.Tests.PurchasePlanTests" runstate="Runnable" seed="1081178579" result="Passed" start-time="2026-12-24 05:47:12Z" end-time="2026-12-24 05:47:13Z" duration="0.611447" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.PurchasePlanTests.EmployeePurchaseWindowReopensAtTheLastBrowsedSource
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2636" name="QuestTests" fullname="PCShopSell.Tests.QuestTests" classname="PCShopSell.Tests.QuestTests" runstate="Runnable" testcasecount="45" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.100796" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2657" name="AdvanceLeaseKeepsRestaurantChoiceUntilHandover" fullname="PCShopSell.Tests.QuestTests.AdvanceLeaseKeepsRestaurantChoiceUntilHandover" methodname="AdvanceLeaseKeepsRestaurantChoiceUntilHandover" classname="PCShopSell.Tests.QuestTests" runstate="Runnable" seed="786953521" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.012970" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.QuestTests.AdvanceLeaseKeepsRestaurantChoiceUntilHandover
+]]></output>
+            </test-case>
+            <test-case id="2658" name="RestaurantOpeningRewardOnlyGrantsStockOnce" fullname="PCShopSell.Tests.QuestTests.RestaurantOpeningRewardOnlyGrantsStockOnce" methodname="RestaurantOpeningRewardOnlyGrantsStockOnce" classname="PCShopSell.Tests.QuestTests" runstate="Runnable" seed="1012028848" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.004310" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.QuestTests.RestaurantOpeningRewardOnlyGrantsStockOnce
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2785" name="RestaurantDrinkTests" fullname="PCShopSell.Tests.RestaurantDrinkTests" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.013115" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="2792" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.002130" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2790" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;soda&quot;)" methodname="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="1507388213" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.040948" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad("soda")
+]]></output>
+              </test-case>
+              <test-case id="2791" name="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;beer&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad(&quot;beer&quot;)" methodname="DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="632652326" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.022217" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.DiningSettlementSellsOneDisplayedDrinkAtConfirmedPrice_OnceAcrossSaveLoad("beer")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2786" name="DinnerClosesOnceAfterReload" fullname="PCShopSell.Tests.RestaurantDrinkTests.DinnerClosesOnceAfterReload" methodname="DinnerClosesOnceAfterReload" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="2083607060" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.266576" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.DinnerClosesOnceAfterReload
+]]></output>
+            </test-case>
+            <test-case id="2797" name="MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" fullname="PCShopSell.Tests.RestaurantDrinkTests.MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" methodname="MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="2031475305" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.007915" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.MultipleDinersCannotOversellLastDrink_AndUnfinishedOrdersDoNotBuy
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2789" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.001852" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2787" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;soda&quot;)" methodname="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="174221952" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.002393" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice("soda")
+]]></output>
+              </test-case>
+              <test-case id="2788" name="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;beer&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice(&quot;beer&quot;)" methodname="RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="311523339" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.001915" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.RestaurantDrinksHaveHigherIntent_StillSensitiveToPrice("beer")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2798" name="RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" fullname="PCShopSell.Tests.RestaurantDrinkTests.RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" methodname="RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="781379593" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.077085" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.RestaurantPricingShowsDrinkEditor_AndPreviewUsesActualPurchaseIntent
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2796" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.002846" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2793" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(False,&quot;soda&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(False,&quot;soda&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="5027100" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.006192" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(False,"soda")
+]]></output>
+              </test-case>
+              <test-case id="2794" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;snack&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;snack&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="2074159102" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.005555" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,"snack")
+]]></output>
+              </test-case>
+              <test-case id="2795" name="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;visit_hamper&quot;)" fullname="PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,&quot;visit_hamper&quot;)" methodname="WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals" classname="PCShopSell.Tests.RestaurantDrinkTests" runstate="Runnable" seed="454338080" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.005725" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.RestaurantDrinkTests.WarehouseOnlyOrNonDrinkGoodsCannotBeSoldWithMeals(True,"visit_hamper")
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="2901" name="ShopCompetitionTests" fullname="PCShopSell.Tests.ShopCompetitionTests" classname="PCShopSell.Tests.ShopCompetitionTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.056079" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="2915" name="RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule" fullname="PCShopSell.Tests.ShopCompetitionTests.RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule" classname="PCShopSell.Tests.ShopCompetitionTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:17Z" duration="0.005008" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2913" name="RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule(&quot;restaurant&quot;,12)" fullname="PCShopSell.Tests.ShopCompetitionTests.RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule(&quot;restaurant&quot;,12)" methodname="RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule" classname="PCShopSell.Tests.ShopCompetitionTests" runstate="Runnable" seed="84866922" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.004539" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCompetitionTests.RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule("restaurant",12)
+]]></output>
+              </test-case>
+              <test-case id="2914" name="RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule(&quot;secondhand&quot;,45)" fullname="PCShopSell.Tests.ShopCompetitionTests.RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule(&quot;secondhand&quot;,45)" methodname="RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule" classname="PCShopSell.Tests.ShopCompetitionTests" runstate="Runnable" seed="332424887" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.006025" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCompetitionTests.RestaurantAndUsedShopVisitsAreSlowedByTheSameCompetitionRule("secondhand",45)
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="2918" name="ShopCoreGameplayTests" fullname="PCShopSell.Tests.ShopCoreGameplayTests" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-12-24 05:47:17Z" end-time="2026-12-24 05:47:18Z" duration="0.127725" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2972" name="ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" fullname="PCShopSell.Tests.ShopCoreGameplayTests.ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" methodname="ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="471792643" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.043419" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking
+]]></output>
+            </test-case>
+            <test-case id="2931" name="DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" fullname="PCShopSell.Tests.ShopCoreGameplayTests.DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" methodname="DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="426791835" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.008826" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.DiningMenuFallsBackToAvailableIngredientsWithoutSpendingThemAtSeating
+]]></output>
+            </test-case>
+            <test-case id="2919" name="HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" methodname="HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="883611725" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.016029" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.HungryRestaurantOwnerEatsLocalIngredientsWithoutSaleOrCashCharge
+]]></output>
+            </test-case>
+            <test-case id="2995" name="LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" fullname="PCShopSell.Tests.ShopCoreGameplayTests.LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" methodname="LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="199573755" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:13Z" duration="0.020364" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.LegacyRestaurantRiceStaysInItsStorageAndShelfRiceMovesToWarehouse
+]]></output>
+            </test-case>
+            <test-case id="2996" name="OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" methodname="OnlineIngredientsReachRestaurantWarehouseWithoutAFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="391247409" result="Passed" start-time="2026-12-24 05:47:13Z" end-time="2026-12-24 05:47:14Z" duration="0.033722" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.OnlineIngredientsReachRestaurantWarehouseWithoutAFridge
+]]></output>
+            </test-case>
+            <test-case id="2973" name="PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" fullname="PCShopSell.Tests.ShopCoreGameplayTests.PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" methodname="PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="1462159009" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.008061" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.PlayerRestaurantWorkWalksAndPreparesBeforeConsumingIngredients
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2982" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.001480" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2980" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(True)" methodname="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="94097821" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.012510" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(True)
+]]></output>
+              </test-case>
+              <test-case id="2981" name="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(False)" methodname="RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="1027499838" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.005523" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantAtClosingFinishesSeatedCustomersOnlyWhileAttended(False)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2977" name="RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" methodname="RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="207574644" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.414801" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantButtonQueuesActualOwnerMovementAndPausingFreezesIt
+]]></output>
+            </test-case>
+            <test-case id="2920" name="RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" methodname="RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="913174055" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.012060" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantLunchUsesOneAvailableRecipeAndNeverConsumesAnIncompleteMeal
+]]></output>
+            </test-case>
+            <test-case id="2921" name="RestaurantOwnerDoesNotEatRestaurantStockRemotely" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantOwnerDoesNotEatRestaurantStockRemotely" methodname="RestaurantOwnerDoesNotEatRestaurantStockRemotely" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="290489764" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.005896" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantOwnerDoesNotEatRestaurantStockRemotely
+]]></output>
+            </test-case>
+            <test-case id="2930" name="RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" methodname="RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="676727760" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.002553" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRequiresKitchenAndCashCounterWithoutRetailShelf
+]]></output>
+            </test-case>
+            <test-case id="2994" name="RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" methodname="RestaurantRiceMovesBetweenBackpackWarehouseAndFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="1023483699" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.008152" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantRiceMovesBetweenBackpackWarehouseAndFridge
+]]></output>
+            </test-case>
+            <test-case id="2993" name="RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" methodname="RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="820207187" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.004403" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantStoresIngredientsInWarehouseBeforeInstallingFridge
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2971" name="RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.001473" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2969" name="RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(False)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(False)" methodname="RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="236593538" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.007158" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(False)
+]]></output>
+              </test-case>
+              <test-case id="2970" name="RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(True)" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(True)" methodname="RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="1713058945" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.027921" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(True)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="2975" name="RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" fullname="PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" methodname="RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions" classname="PCShopSell.Tests.ShopCoreGameplayTests" runstate="Runnable" seed="1010831151" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.017898" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopCoreGameplayTests.RestaurantWorkCanCancelAndSurvivesLoadWithoutInstantActions
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="3014" name="ShopEventBatchTests" fullname="PCShopSell.Tests.ShopEventBatchTests" classname="PCShopSell.Tests.ShopEventBatchTests" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.033019" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="3037" name="RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder" fullname="PCShopSell.Tests.ShopEventBatchTests.RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder" classname="PCShopSell.Tests.ShopEventBatchTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.002472" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3035" name="RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder(&quot;meal:8:drink&quot;)" fullname="PCShopSell.Tests.ShopEventBatchTests.RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder(&quot;meal:8:drink&quot;)" methodname="RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder" classname="PCShopSell.Tests.ShopEventBatchTests" runstate="Runnable" seed="2038274351" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.062517" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopEventBatchTests.RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder("meal:8:drink")
+]]></output>
+              </test-case>
+              <test-case id="3036" name="RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder(&quot;meal:{shop}:61130:8:drink&quot;)" fullname="PCShopSell.Tests.ShopEventBatchTests.RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder(&quot;meal:{shop}:61130:8:drink&quot;)" methodname="RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder" classname="PCShopSell.Tests.ShopEventBatchTests" runstate="Runnable" seed="316007553" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.056249" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopEventBatchTests.RestaurantComplaintIncludesTheDrinkFromTheSavedTableOrder("meal:{shop}:61130:8:drink")
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="3049" name="ShopFootfallTests" fullname="PCShopSell.Tests.ShopFootfallTests" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.018497" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="3057" name="ActualLakeMapHasOrderedQuotesAffordableStartAndCachedEstimates" fullname="PCShopSell.Tests.ShopFootfallTests.ActualLakeMapHasOrderedQuotesAffordableStartAndCachedEstimates" methodname="ActualLakeMapHasOrderedQuotesAffordableStartAndCachedEstimates" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="172467604" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.035388" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.ActualLakeMapHasOrderedQuotesAffordableStartAndCachedEstimates
+Lake quote count=101; first-pass=8ms; starter=311 people/day, rent=2000/week; range=249-1867.
+]]></output>
+            </test-case>
+            <test-case id="3065" name="AgencyDetailDisplaysPeoplePerDayAndDistancesWithoutTrafficMultiplier" fullname="PCShopSell.Tests.ShopFootfallTests.AgencyDetailDisplaysPeoplePerDayAndDistancesWithoutTrafficMultiplier" methodname="AgencyDetailDisplaysPeoplePerDayAndDistancesWithoutTrafficMultiplier" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1125569094" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.069391" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.AgencyDetailDisplaysPeoplePerDayAndDistancesWithoutTrafficMultiplier
+]]></output>
+            </test-case>
+            <test-case id="3050" name="CloserMetroAndHousingEachIncreaseDailyPeopleAndRent" fullname="PCShopSell.Tests.ShopFootfallTests.CloserMetroAndHousingEachIncreaseDailyPeopleAndRent" methodname="CloserMetroAndHousingEachIncreaseDailyPeopleAndRent" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1648667282" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.000619" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.CloserMetroAndHousingEachIncreaseDailyPeopleAndRent
+]]></output>
+            </test-case>
+            <test-case id="3052" name="DistancesFollowRoadsAndUnreachableSourcesDoNotCountAsNearby" fullname="PCShopSell.Tests.ShopFootfallTests.DistancesFollowRoadsAndUnreachableSourcesDoNotCountAsNearby" methodname="DistancesFollowRoadsAndUnreachableSourcesDoNotCountAsNearby" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="301979084" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.000274" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.DistancesFollowRoadsAndUnreachableSourcesDoNotCountAsNearby
+]]></output>
+            </test-case>
+            <test-case id="3051" name="LargerPremisesHaveMorePassingPeopleAndStrictlyHigherRent" fullname="PCShopSell.Tests.ShopFootfallTests.LargerPremisesHaveMorePassingPeopleAndStrictlyHigherRent" methodname="LargerPremisesHaveMorePassingPeopleAndStrictlyHigherRent" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1045256969" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.000489" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.LargerPremisesHaveMorePassingPeopleAndStrictlyHigherRent
+]]></output>
+            </test-case>
+            <test-case id="3061" name="ListingQuoteSigningAndJsonReloadAgree" fullname="PCShopSell.Tests.ShopFootfallTests.ListingQuoteSigningAndJsonReloadAgree" methodname="ListingQuoteSigningAndJsonReloadAgree" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="13202293" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.010396" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.ListingQuoteSigningAndJsonReloadAgree
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="3056" name="NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation" fullname="PCShopSell.Tests.ShopFootfallTests.NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.002489" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3054" name="NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation(&quot;computer&quot;)" fullname="PCShopSell.Tests.ShopFootfallTests.NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation(&quot;computer&quot;)" methodname="NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1993954769" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.030006" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation("computer")
+]]></output>
+              </test-case>
+              <test-case id="3055" name="NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation(&quot;pet&quot;)" fullname="PCShopSell.Tests.ShopFootfallTests.NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation(&quot;pet&quot;)" methodname="NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1648194184" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.020622" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.NewShopEstimateMatchesAFullDayOfArrivalsAndGrowsWithReputation("pet")
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="3064" name="OldSaveRequotesListingsAndPreservesWeeklyContracts" fullname="PCShopSell.Tests.ShopFootfallTests.OldSaveRequotesListingsAndPreservesWeeklyContracts" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.002211" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3062" name="OldSaveRequotesListingsAndPreservesWeeklyContracts(0)" fullname="PCShopSell.Tests.ShopFootfallTests.OldSaveRequotesListingsAndPreservesWeeklyContracts(0)" methodname="OldSaveRequotesListingsAndPreservesWeeklyContracts" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="2089601775" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.007466" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.OldSaveRequotesListingsAndPreservesWeeklyContracts(0)
+]]></output>
+              </test-case>
+              <test-case id="3063" name="OldSaveRequotesListingsAndPreservesWeeklyContracts(2)" fullname="PCShopSell.Tests.ShopFootfallTests.OldSaveRequotesListingsAndPreservesWeeklyContracts(2)" methodname="OldSaveRequotesListingsAndPreservesWeeklyContracts" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1988885555" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.005810" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.OldSaveRequotesListingsAndPreservesWeeklyContracts(2)
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="3053" name="RetailArrivalRateUsesTheEstimateWithoutDoubleCountingShopSize" fullname="PCShopSell.Tests.ShopFootfallTests.RetailArrivalRateUsesTheEstimateWithoutDoubleCountingShopSize" methodname="RetailArrivalRateUsesTheEstimateWithoutDoubleCountingShopSize" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="1383156485" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.002842" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.RetailArrivalRateUsesTheEstimateWithoutDoubleCountingShopSize
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="3060" name="SpecializedShopsUseFootfallForVisitFrequency" fullname="PCShopSell.Tests.ShopFootfallTests.SpecializedShopsUseFootfallForVisitFrequency" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.002089" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3058" name="SpecializedShopsUseFootfallForVisitFrequency(&quot;restaurant&quot;)" fullname="PCShopSell.Tests.ShopFootfallTests.SpecializedShopsUseFootfallForVisitFrequency(&quot;restaurant&quot;)" methodname="SpecializedShopsUseFootfallForVisitFrequency" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="425202150" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.004963" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.SpecializedShopsUseFootfallForVisitFrequency("restaurant")
+]]></output>
+              </test-case>
+              <test-case id="3059" name="SpecializedShopsUseFootfallForVisitFrequency(&quot;secondhand&quot;)" fullname="PCShopSell.Tests.ShopFootfallTests.SpecializedShopsUseFootfallForVisitFrequency(&quot;secondhand&quot;)" methodname="SpecializedShopsUseFootfallForVisitFrequency" classname="PCShopSell.Tests.ShopFootfallTests" runstate="Runnable" seed="624604784" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.006739" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.ShopFootfallTests.SpecializedShopsUseFootfallForVisitFrequency("secondhand")
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="3261" name="StreetTradeTests" fullname="PCShopSell.Tests.StreetTradeTests" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:18Z" duration="0.012755" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="3272" name="AStoreThatSellsOutBeforeTheFirstVisitorDoesNotAdvertiseGhostStock" fullname="PCShopSell.Tests.StreetTradeTests.AStoreThatSellsOutBeforeTheFirstVisitorDoesNotAdvertiseGhostStock" methodname="AStoreThatSellsOutBeforeTheFirstVisitorDoesNotAdvertiseGhostStock" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1539508864" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.007678" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.AStoreThatSellsOutBeforeTheFirstVisitorDoesNotAdvertiseGhostStock
+]]></output>
+            </test-case>
+            <test-case id="3268" name="ChangedShelfDoesNotStartAStalePurchasePlan" fullname="PCShopSell.Tests.StreetTradeTests.ChangedShelfDoesNotStartAStalePurchasePlan" methodname="ChangedShelfDoesNotStartAStalePurchasePlan" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1745192366" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.003988" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.ChangedShelfDoesNotStartAStalePurchasePlan
+]]></output>
+            </test-case>
+            <test-case id="3264" name="DelegatedBuyerCannotIncreaseQuantityOrOverrideAnOpenedLot" fullname="PCShopSell.Tests.StreetTradeTests.DelegatedBuyerCannotIncreaseQuantityOrOverrideAnOpenedLot" methodname="DelegatedBuyerCannotIncreaseQuantityOrOverrideAnOpenedLot" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="694145239" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:14Z" duration="0.014393" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.DelegatedBuyerCannotIncreaseQuantityOrOverrideAnOpenedLot
+]]></output>
+            </test-case>
+            <test-case id="3275" name="DelegatedPromotionUsesStockAndCanBeSwitchedOff" fullname="PCShopSell.Tests.StreetTradeTests.DelegatedPromotionUsesStockAndCanBeSwitchedOff" methodname="DelegatedPromotionUsesStockAndCanBeSwitchedOff" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1050988121" result="Passed" start-time="2026-12-24 05:47:14Z" end-time="2026-12-24 05:47:15Z" duration="0.024403" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.DelegatedPromotionUsesStockAndCanBeSwitchedOff
+]]></output>
+            </test-case>
+            <test-case id="3265" name="DelegatedSellerImprovesTheOfferWithoutSpendingOrSigning" fullname="PCShopSell.Tests.StreetTradeTests.DelegatedSellerImprovesTheOfferWithoutSpendingOrSigning" methodname="DelegatedSellerImprovesTheOfferWithoutSpendingOrSigning" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1108900462" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.003446" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.DelegatedSellerImprovesTheOfferWithoutSpendingOrSigning
+]]></output>
+            </test-case>
+            <test-case id="3263" name="HandoutsAreBoundedByStockAndDoNotMintMoney" fullname="PCShopSell.Tests.StreetTradeTests.HandoutsAreBoundedByStockAndDoNotMintMoney" methodname="HandoutsAreBoundedByStockAndDoNotMintMoney" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1106662961" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.016775" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.HandoutsAreBoundedByStockAndDoNotMintMoney
+]]></output>
+            </test-case>
+            <test-case id="3274" name="MarketStockCannotBePromotedUntilDeliveredAndPriced" fullname="PCShopSell.Tests.StreetTradeTests.MarketStockCannotBePromotedUntilDeliveredAndPriced" methodname="MarketStockCannotBePromotedUntilDeliveredAndPriced" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1423426808" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.015369" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.MarketStockCannotBePromotedUntilDeliveredAndPriced
+]]></output>
+            </test-case>
+            <test-case id="3262" name="OneBatchAcrossDestinationsAndSaves" fullname="PCShopSell.Tests.StreetTradeTests.OneBatchAcrossDestinationsAndSaves" methodname="OneBatchAcrossDestinationsAndSaves" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="10455758" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.016941" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.OneBatchAcrossDestinationsAndSaves
+]]></output>
+            </test-case>
+            <test-case id="3273" name="PickedUpStockKeepsBargainedPriceAcrossSaves" fullname="PCShopSell.Tests.StreetTradeTests.PickedUpStockKeepsBargainedPriceAcrossSaves" methodname="PickedUpStockKeepsBargainedPriceAcrossSaves" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="766090902" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.013172" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.PickedUpStockKeepsBargainedPriceAcrossSaves
+]]></output>
+            </test-case>
+            <test-case id="3270" name="PromotionCustomersPayAtCounterAndResultsSurviveReload" fullname="PCShopSell.Tests.StreetTradeTests.PromotionCustomersPayAtCounterAndResultsSurviveReload" methodname="PromotionCustomersPayAtCounterAndResultsSurviveReload" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1686769221" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.042796" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.PromotionCustomersPayAtCounterAndResultsSurviveReload
+]]></output>
+            </test-case>
+            <test-case id="3269" name="PromotionNeedsRealStockAndRespondsToPricesAndMarket" fullname="PCShopSell.Tests.StreetTradeTests.PromotionNeedsRealStockAndRespondsToPricesAndMarket" methodname="PromotionNeedsRealStockAndRespondsToPricesAndMarket" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="1370724137" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.003068" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.PromotionNeedsRealStockAndRespondsToPricesAndMarket
+]]></output>
+            </test-case>
+            <test-case id="3266" name="ShelfSuggestionOnlyActivatesOnSaveAndStopsWhenCovered" fullname="PCShopSell.Tests.StreetTradeTests.ShelfSuggestionOnlyActivatesOnSaveAndStopsWhenCovered" methodname="ShelfSuggestionOnlyActivatesOnSaveAndStopsWhenCovered" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="333191278" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.011040" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.ShelfSuggestionOnlyActivatesOnSaveAndStopsWhenCovered
+]]></output>
+            </test-case>
+            <test-case id="3267" name="SoldOutSellerIsSuggestedOnlyWhileItsShelfStillFits" fullname="PCShopSell.Tests.StreetTradeTests.SoldOutSellerIsSuggestedOnlyWhileItsShelfStillFits" methodname="SoldOutSellerIsSuggestedOnlyWhileItsShelfStillFits" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="2143562319" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.005890" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.SoldOutSellerIsSuggestedOnlyWhileItsShelfStillFits
+]]></output>
+            </test-case>
+            <test-case id="3271" name="StockOnTheWayDoesNotLaunchOrGetPurchasedTwice" fullname="PCShopSell.Tests.StreetTradeTests.StockOnTheWayDoesNotLaunchOrGetPurchasedTwice" methodname="StockOnTheWayDoesNotLaunchOrGetPurchasedTwice" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="262040801" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.005415" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.StockOnTheWayDoesNotLaunchOrGetPurchasedTwice
+]]></output>
+            </test-case>
+            <test-case id="3276" name="TrialReplacesRegularOfferAndUsesRealDepositAndDeadline" fullname="PCShopSell.Tests.StreetTradeTests.TrialReplacesRegularOfferAndUsesRealDepositAndDeadline" methodname="TrialReplacesRegularOfferAndUsesRealDepositAndDeadline" classname="PCShopSell.Tests.StreetTradeTests" runstate="Runnable" seed="148428676" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.010790" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.StreetTradeTests.TrialReplacesRegularOfferAndUsesRealDepositAndDeadline
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="3319" name="UiCleanupTests" fullname="PCShopSell.Tests.UiCleanupTests" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" testcasecount="104" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:19Z" duration="1.355822" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="3427" name="EmployeePurchaseAcceptsTypedCountAndKeepsMaximumMode" fullname="PCShopSell.Tests.UiCleanupTests.EmployeePurchaseAcceptsTypedCountAndKeepsMaximumMode" methodname="EmployeePurchaseAcceptsTypedCountAndKeepsMaximumMode" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" seed="777588785" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:15Z" duration="0.159374" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.UiCleanupTests.EmployeePurchaseAcceptsTypedCountAndKeepsMaximumMode
+]]></output>
+            </test-case>
+            <test-case id="3340" name="OpeningEmployeePurchaseClearsTheOpenerSelection" fullname="PCShopSell.Tests.UiCleanupTests.OpeningEmployeePurchaseClearsTheOpenerSelection" methodname="OpeningEmployeePurchaseClearsTheOpenerSelection" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" seed="683289984" result="Passed" start-time="2026-12-24 05:47:15Z" end-time="2026-12-24 05:47:18Z" duration="3.524258" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.UiCleanupTests.OpeningEmployeePurchaseClearsTheOpenerSelection
+GfxDevice renderer is null. Unity cannot update the Ambient Probe and Reflection Probes that the SkyManager generates. Run the Editor without the -nographics argument or generate lighting for your scene.
+REGRESSION DONE PCShopSell.Tests.UiCleanupTests.OpeningEmployeePurchaseClearsTheOpenerSelection Passed
+]]></output>
+            </test-case>
+            <test-case id="3392" name="RestaurantCounterKeepsTableRowsAndScrollPositionWhenOrdersChange" fullname="PCShopSell.Tests.UiCleanupTests.RestaurantCounterKeepsTableRowsAndScrollPositionWhenOrdersChange" methodname="RestaurantCounterKeepsTableRowsAndScrollPositionWhenOrdersChange" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" seed="2121609135" result="Passed" start-time="2026-12-24 05:47:18Z" end-time="2026-12-24 05:47:19Z" duration="0.143626" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.UiCleanupTests.RestaurantCounterKeepsTableRowsAndScrollPositionWhenOrdersChange
+REGRESSION DONE PCShopSell.Tests.UiCleanupTests.RestaurantCounterKeepsTableRowsAndScrollPositionWhenOrdersChange Passed
+]]></output>
+            </test-case>
+            <test-case id="3410" name="RestaurantFoodStorageShowsAllThreeSourcesAndTransfersWarehouseRice" fullname="PCShopSell.Tests.UiCleanupTests.RestaurantFoodStorageShowsAllThreeSourcesAndTransfersWarehouseRice" methodname="RestaurantFoodStorageShowsAllThreeSourcesAndTransfersWarehouseRice" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" seed="1301057199" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.162055" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.UiCleanupTests.RestaurantFoodStorageShowsAllThreeSourcesAndTransfersWarehouseRice
+REGRESSION DONE PCShopSell.Tests.UiCleanupTests.RestaurantFoodStorageShowsAllThreeSourcesAndTransfersWarehouseRice Passed
+]]></output>
+            </test-case>
+            <test-case id="3349" name="TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu" fullname="PCShopSell.Tests.UiCleanupTests.TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu" methodname="TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu" classname="PCShopSell.Tests.UiCleanupTests" runstate="Runnable" seed="1612467396" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.286441" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.UiCleanupTests.TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu
+REGRESSION DONE PCShopSell.Tests.UiCleanupTests.TastingArrivalAndCompletionUseTheAppointmentInsteadOfTheRestaurantMenu Passed
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="3499" name="WeeklyShopReportTests" fullname="PCShopSell.Tests.WeeklyShopReportTests" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.031819" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="3501" name="CapacityAndStockRemainSeparateWhenBothCauseLosses" fullname="PCShopSell.Tests.WeeklyShopReportTests.CapacityAndStockRemainSeparateWhenBothCauseLosses" methodname="CapacityAndStockRemainSeparateWhenBothCauseLosses" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="745558396" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.006139" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.CapacityAndStockRemainSeparateWhenBothCauseLosses
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.CapacityAndStockRemainSeparateWhenBothCauseLosses Passed
+]]></output>
+            </test-case>
+            <test-case id="3502" name="DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay" fullname="PCShopSell.Tests.WeeklyShopReportTests.DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay" methodname="DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="1338680671" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.009215" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay Passed
+]]></output>
+            </test-case>
+            <test-case id="3500" name="FullTablesAreNotAnInventoryShortage" fullname="PCShopSell.Tests.WeeklyShopReportTests.FullTablesAreNotAnInventoryShortage" methodname="FullTablesAreNotAnInventoryShortage" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="400832283" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.000734" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.FullTablesAreNotAnInventoryShortage
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.FullTablesAreNotAnInventoryShortage Passed
+]]></output>
+            </test-case>
+            <test-case id="3504" name="MissingDaysDoNotTriggerAdviceAndPriorCashIsKept" fullname="PCShopSell.Tests.WeeklyShopReportTests.MissingDaysDoNotTriggerAdviceAndPriorCashIsKept" methodname="MissingDaysDoNotTriggerAdviceAndPriorCashIsKept" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="277917361" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.000919" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.MissingDaysDoNotTriggerAdviceAndPriorCashIsKept
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.MissingDaysDoNotTriggerAdviceAndPriorCashIsKept Passed
+]]></output>
+            </test-case>
+            <test-case id="3505" name="PriceThresholdUsesItsShareOfAllLossesAndCheckoutAndHoursAreIndependent" fullname="PCShopSell.Tests.WeeklyShopReportTests.PriceThresholdUsesItsShareOfAllLossesAndCheckoutAndHoursAreIndependent" methodname="PriceThresholdUsesItsShareOfAllLossesAndCheckoutAndHoursAreIndependent" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="842686921" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.000847" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.PriceThresholdUsesItsShareOfAllLossesAndCheckoutAndHoursAreIndependent
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.PriceThresholdUsesItsShareOfAllLossesAndCheckoutAndHoursAreIndependent Passed
+]]></output>
+            </test-case>
+            <test-case id="3506" name="RunwayUsesFixedCostsAndKeepsPrincipalAndTransfersOutOfSpending" fullname="PCShopSell.Tests.WeeklyShopReportTests.RunwayUsesFixedCostsAndKeepsPrincipalAndTransfersOutOfSpending" methodname="RunwayUsesFixedCostsAndKeepsPrincipalAndTransfersOutOfSpending" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="1833674020" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.004912" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.RunwayUsesFixedCostsAndKeepsPrincipalAndTransfersOutOfSpending
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.RunwayUsesFixedCostsAndKeepsPrincipalAndTransfersOutOfSpending Passed
+]]></output>
+            </test-case>
+            <test-case id="3503" name="StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice" fullname="PCShopSell.Tests.WeeklyShopReportTests.StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice" methodname="StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice" classname="PCShopSell.Tests.WeeklyShopReportTests" runstate="Runnable" seed="2133135409" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.000627" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WeeklyShopReportTests.StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice
+REGRESSION DONE PCShopSell.Tests.WeeklyShopReportTests.StoreWideLossesAndMissingDisplaysDoNotInflateIndividualPurchaseAdvice Passed
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="3507" name="WholesaleMinimumTests" fullname="PCShopSell.Tests.WholesaleMinimumTests" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.341621" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="3521" name="EmployeeDeliversRiceToRestaurantWarehouseWithoutAFridge" fullname="PCShopSell.Tests.WholesaleMinimumTests.EmployeeDeliversRiceToRestaurantWarehouseWithoutAFridge" methodname="EmployeeDeliversRiceToRestaurantWarehouseWithoutAFridge" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="964560705" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.108810" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.EmployeeDeliversRiceToRestaurantWarehouseWithoutAFridge
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.EmployeeDeliversRiceToRestaurantWarehouseWithoutAFridge Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="3515" name="FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock" fullname="PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.144725" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3513" name="FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock(&quot;soda&quot;)" fullname="PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock(&quot;soda&quot;)" methodname="FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="778052651" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.088351" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock("soda")
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock("soda") Passed
+]]></output>
+              </test-case>
+              <test-case id="3514" name="FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock(&quot;beer&quot;)" fullname="PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock(&quot;beer&quot;)" methodname="FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="1547543618" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.052960" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock("beer")
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.FarmOffersRestaurantDrinksAndShipsThemAsRegularShelfStock("beer") Passed
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-case id="3523" name="PartialEmployeePurchaseSkipsBelowMinimumWithoutBlockingOtherValidItems" fullname="PCShopSell.Tests.WholesaleMinimumTests.PartialEmployeePurchaseSkipsBelowMinimumWithoutBlockingOtherValidItems" methodname="PartialEmployeePurchaseSkipsBelowMinimumWithoutBlockingOtherValidItems" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="1509111786" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.040360" asserts="0">
+              <properties />
+              <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.PartialEmployeePurchaseSkipsBelowMinimumWithoutBlockingOtherValidItems
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.PartialEmployeePurchaseSkipsBelowMinimumWithoutBlockingOtherValidItems Passed
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="3520" name="RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse" fullname="PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.036247" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="3518" name="RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(False)" fullname="PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(False)" methodname="RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="158288876" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.020883" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(False)
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(False) Passed
+]]></output>
+              </test-case>
+              <test-case id="3519" name="RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(True)" fullname="PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(True)" methodname="RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse" classname="PCShopSell.Tests.WholesaleMinimumTests" runstate="Runnable" seed="1158931425" result="Passed" start-time="2026-12-24 05:47:19Z" end-time="2026-12-24 05:47:19Z" duration="0.012090" asserts="0">
+                <properties />
+                <output><![CDATA[REGRESSION CASE PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(True)
+REGRESSION DONE PCShopSell.Tests.WholesaleMinimumTests.RestaurantWholesaleUsesFridgeOrFallsBackToWarehouse(True) Passed
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

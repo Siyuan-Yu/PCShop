@@ -40,6 +40,9 @@ namespace PCShopSell.Game.UI
 
         public void ResetGuideState()
         {
+            // 新开或读档时，别让上一个存档的营业、邀约提示留在屏幕上。
+            for (int i = _toasts.Count - 1; i >= 0; --i) RemoveToastAt(i);
+            _pendingLetters.Clear();
             _purchaseDrafts.Clear();
             _openingCounterPendingAction = null;
             _openingCounterRejectedAction = null;
@@ -159,7 +162,7 @@ namespace PCShopSell.Game.UI
             // Keep the lesson in the journal, and restore it when preparation is done or dismissed.
             bool optionalErrand = q?.Id is "phone" or "qr" or "scooter" or "bank_securities";
             var branch = !districtTracked && !S.FirstChapterTrialCompleted && !_questHidden && _taskTrackingOverride == null
-                && (q == null || optionalErrand) && S.MyShopCount == 2 && !S.Flags.Contains("shop:branch-card-dismissed")
+                && (q == null || optionalErrand || q.Id == "second_shop") && S.MyShopCount == 2 && !S.Flags.Contains("shop:branch-card-dismissed")
                 ? S.EarlyBranchGuide(QuestFormatter) : null;
             string noticeId = districtTracked ? district?.Id : branch != null || S.FirstChapterTrialCompleted && !requiredVenueGuide ? null : q?.Id;
             _defaultTrackerQuestId = districtTracked ? district?.Id ?? DistrictInvitationJournalId : q?.Id;
@@ -340,12 +343,27 @@ namespace PCShopSell.Game.UI
                 string heading = q.Target == QuestTarget.CommunityGoal ? "主线目标"
                     : requiredVenueGuide ? "可选 · 关闭后继续经营" : "当前任务";
                 string next = q.Target == QuestTarget.RacingEnrollment ? S.RacingQualificationBlocker ?? q.Short : q.Short;
+                if (q.Id == "sale" && S.IsRenovating && q.Target == QuestTarget.Bed && !MarketFriendHere && S.Clock.MinuteOfDay < 18 * 60)
+                {
+                    heading = "明早开张";
+                    next = "店里已备好货。天还早，可以在镇上逛逛。";
+                    (label, action, travel) = ("看看小镇", OpenLakeMap, null);
+                }
+                if (q.Id == "third_shop" && _taskTrackingOverride == null && S.MyShopCount == 2
+                    && S.MyShops.Any(store => store.Lease?.SignedDay >= S.Clock.Today.TotalDays - 3))
+                {
+                    heading = "两店经营";
+                    next = S.MyShops.Any(store => store.RetailKind == "secondhand") && S.MyShops.Any(store => store.RetailKind == "computer")
+                        ? "买新配件的客人，会把拆机件带到旧物店估价。" : "一起玩过的店员，能把客人介绍到另一家店。";
+                    SetQuestCard(heading, "先让两家店站稳脚跟", next, actionLabel: "看看两家店", action: OpenStoreManagement);
+                    return;
+                }
                 if (q.Target == QuestTarget.BankSecurities && S.AtBank)
                     next = "点借款旁的问号查看说明，再打开「证券交易」。";
                 bool preparing = q.Id == "sale" && S.IsRenovating;
                 SetQuestCard(heading, q.Title, next, preparing ? $"营业时间 · {Ui.Hm(S.PlayerShop.OpenMinute)} 开门" : GuideLocation(q.Target, q.GuideDestination),
                     preparing ? null : ProgressOf(q)?.Split('\n')[0], label, action,
-                    travelDestination: travel, travelQuestId: preparing ? null : q.Id);
+                    completion: ExpansionProgress(q), travelDestination: travel, travelQuestId: preparing ? null : q.Id);
             }
         }
 
@@ -467,10 +485,7 @@ namespace PCShopSell.Game.UI
                     S.InPlayerShop ? S.ShopLeaveStatus().Message : null, actionLabel: action, action: () =>
                     {
                         if (question) { OpenPersonDialogue(id, remote: true); return; }
-                    if (suggested == null || S.InvitedGame(id) != game || !S.City.HasPlace(suggested.VenueId)
-                            || S.CityActivityContactBlocker(game, id) != null) { OpenQuickOuting(id); return; }
-                        S.ReadFriendMessage(id);
-                        OpenCityActivityOffer(game, id);
+                        if (!TryOpenSuggestedActivity(id, game)) OpenQuickOuting(id);
                     }, friend: id);
                 _breakDetails = OpenContactsPanel;
                 _dismissBreak = () => S.ReadFriendMessage(id);
@@ -529,7 +544,7 @@ namespace PCShopSell.Game.UI
             {
                 var step = S.CurrentPlace == store.Place ? QuestShopAction(ShopTab.Orders, "看看报价")
                     : QuestPlaceAction("去店里看单", store.Place);
-                SetQuestCard("熟人转介绍", offer.Client, $"{offer.ProductName} ×{offer.Count} · {offer.Total}",
+                SetQuestCard(string.IsNullOrEmpty(offer.Introducer) ? "店里来的客人" : "熟人转介绍", offer.Client, $"{offer.ProductName} ×{offer.Count} · {offer.Total}",
                     offer.ReplyBy > 0 ? "回复期限 · " + LocalizedOrderDeadline(offer.ReplyBy) : S.ShopTitle(store),
                     actionLabel: step.label, action: () => { if (step.travel == null) S.SetShopSuggestionAside(); step.action(); },
                     travelDestination: step.travel, friend: offer.Introducer);
@@ -825,7 +840,11 @@ namespace PCShopSell.Game.UI
                         return S.CurrentPlace != destination ? QuestPlaceAction("去筹备分店", destination)
                             : S.CanPrepareBranch ? ("筹备分店", OpenBranchSetup, null) : QuestShopAction(ShopTab.Renovate, "打开装修", destination);
                     return QuestShopAction(ShopTab.Renovate, "打开装修", destination);
-                case QuestTarget.Stock: return QuestShopAction(ShopTab.Stock, "打开库存", destination);
+                case QuestTarget.Stock:
+                    if (S.InPlayerShop && S.RetailKind == "computer" && S.CarriedPartCount > 0
+                        && destination == S.CurrentShop.Place && GuideQuestForLanguage()?.Id is "second_shop" or "third_shop")
+                        return ("首批货入库", PutPartsAway, null);
+                    return QuestShopAction(ShopTab.Stock, "打开库存", destination);
                 case QuestTarget.Counter: return QuestShopAction(ShopTab.Counter, "打开柜台", destination);
                 case QuestTarget.Staff: return QuestShopAction(ShopTab.Staff, "打开员工", destination);
                 case QuestTarget.Pricing: return QuestShopAction(ShopTab.Pricing, "打开定价");
@@ -875,6 +894,12 @@ namespace PCShopSell.Game.UI
             if (!S.HasShop) return default;
             if (S.InPlayerShop) return (label, () => { OpenDock(); SelectTab(tab); }, null);
             return QuestPlaceAction(tab == ShopTab.Renovate ? "前往店铺" : "前往自己的店", S.PlayerShopPlace);
+        }
+
+        private float? ExpansionProgress(QuestDef q)
+        {
+            int goal = q.Id == "second_shop" ? 2 : q.Id == "third_shop" ? 3 : 0;
+            return goal == 0 ? (float?)null : Mathf.Clamp01(S.OperatingStorefrontCount/(float)goal);
         }
 
         private string ProgressOf(QuestDef q)
@@ -931,7 +956,12 @@ namespace PCShopSell.Game.UI
                         reveal?.Fade(reward.transform, .09f);
                     }
                 }
-                if (next != null)
+                if (next?.Id == "third_shop" && S.MyShopCount == 2)
+                {
+                    Line(w.Content, "两家店都开张了", 21, Ui.Accent);
+                    Para(w.Content, "先看看两边的生意，准备好后再考虑下一家店。", 18);
+                }
+                else if (next != null)
                 {
                     Line(w.Content, GameText.Format("接下来：{0}", GameText.Translate(next.Title)), 21, Ui.Accent);
                     if (!optionalNotice) Para(w.Content, QuestPaperInk(GuideLocation(next.Target, next.GuideDestination)), 16, Ui.Dim);
@@ -1116,6 +1146,13 @@ namespace PCShopSell.Game.UI
             button.GetComponent<Outline>().enabled = true;
         }
 
+        private static void JournalHeading(Transform body, string text, UiIcon icon, Color? fill = null)
+        {
+            var strip = Ui.Size(Ui.FlatPanel(body,"JournalHeading",fill ?? Ui.FlatBand,Ui.FlatCardEdge),-1,43);
+            Ui.Artwork(strip.transform,icon)?.rectTransform.Anchor(0,.5f,0,.5f,9,-15,-39,-15);
+            Ui.Label(strip.transform,"<b>"+GameText.Translate(text)+"</b>",19).rectTransform.Anchor(0,0,1,1,51,1,8,1);
+        }
+
         private void BuildJournalDetail(Window w, Transform body, Transform footer, Transform secondaryAction, JournalEntry entry)
         {
             Color headingInk = entry.Completed ? CompletedQuestInk : Ui.Accent;
@@ -1141,7 +1178,7 @@ namespace PCShopSell.Game.UI
 
             if (entry.Event is EventJournalTask task)
             {
-                SectionBand(body, GameText.Translate(entry.Completed ? "完成结果" : "下一步"), bandFill);
+                JournalHeading(body,entry.Completed ? "完成结果" : "下一步", UiIcon.Play,bandFill);
                 DetailParagraph(task.Next, 19);
                 if (!string.IsNullOrEmpty(task.Progress)) DetailParagraph(task.Progress, 18, Ui.Dim);
                 if (EventQuestLocation(task) is string place) DetailParagraph(place, 18);
@@ -1151,7 +1188,7 @@ namespace PCShopSell.Game.UI
             }
 
             var q = entry.Quest;
-            SectionBand(body, GameText.Translate("任务目标"), bandFill);
+            JournalHeading(body,"任务目标",UiIcon.Quests,bandFill);
             if (q == null)
             {
                 string objective = entry.District?.Objective ?? "引荐条件已达成";
@@ -1163,7 +1200,7 @@ namespace PCShopSell.Game.UI
                     next = next.Substring(objectiveText.Length + 1);
                 if (!string.IsNullOrEmpty(next) && next != objective && next != objectiveText)
                 {
-                    SectionBand(body, GameText.Translate("下一步"));
+                    JournalHeading(body,"下一步",UiIcon.Play);
                     DetailParagraph(next, 19);
                 }
                 if (!string.IsNullOrEmpty(step.Location)) DetailParagraph(step.Location, 18, Ui.Dim);
@@ -1197,15 +1234,33 @@ namespace PCShopSell.Game.UI
             string nextStep = q.Target == QuestTarget.RacingEnrollment ? S.RacingQualificationBlocker ?? q.Short : q.Short;
             if (!string.IsNullOrEmpty(nextStep) && nextStep != q.Hint)
             {
-                SectionBand(body, GameText.Translate("下一步"));
+                JournalHeading(body,"下一步",UiIcon.Play);
                 Para(body, QuestPaperInk(nextStep), 19,
                     q.Target == QuestTarget.RacingEnrollment && S.RacingQualificationBlocker != null ? Ui.Warn : Ui.TextColor);
             }
             string progress = ProgressOf(q);
             if (!string.IsNullOrEmpty(progress))
             {
-                SectionBand(body, GameText.Translate("达成进度"));
+                JournalHeading(body,"达成进度",UiIcon.Report);
                 Para(body, QuestPaperInk(progress), 18);
+                if (ExpansionProgress(q).HasValue)
+                {
+                    int total = q.Id == "third_shop" ? 3 : 2;
+                    var built = S.OperatingStorefronts.Take(total).ToArray();
+                    var stores = Ui.Row(body,56,9);
+                    for (int i = 0; i < total; i++)
+                    {
+                        bool open = i < built.Length;
+                        var plate = Ui.Size(Ui.FlatPanel(stores,"Store",open ? Ui.SelectionSurface : Ui.FlatBand),0,56,1);
+                        string storeTitle = open ? GameText.Translate(RetailShopTypes.Name(built[i].RetailKind)) : GameText.Format("第 {0} 家",i+1);
+                        if (open && RetailShopTypes.All.Contains(built[i].RetailKind))
+                            FillItemPortrait(plate.transform,OpeningKindPortrait(built[i].RetailKind)).Anchor(0,.5f,0,.5f,9,-22,-53,-22);
+                        else Ui.Artwork(plate.transform,UiIcon.Shop)?.rectTransform.Anchor(0,.5f,0,.5f,12,-20,-52,-20);
+                        var caption = Ui.Label(plate.transform,storeTitle,18);
+                        caption.rectTransform.Anchor(0,0,1,1,62,0,4,0);
+                        FitText(caption,15,18);
+                    }
+                }
             }
             string location = GuideLocation(q.Target, q.GuideDestination);
             if (!string.IsNullOrEmpty(location))
@@ -1254,7 +1309,7 @@ namespace PCShopSell.Game.UI
             if (node == null) return;
             string progress = S.DistrictCommerceActive ? S.GetDistrictCommerceStatus(GameText.Format) : step.Progress;
             if (string.IsNullOrEmpty(progress)) return;
-            SectionBand(body, GameText.Translate("达成进度"));
+            JournalHeading(body,"达成进度",UiIcon.Report);
             Para(body, QuestPaperInk(progress), 18, Ui.Good);
             if (step.Completion.HasValue)
             {

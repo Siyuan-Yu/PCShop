@@ -50,6 +50,27 @@ namespace PCShopSell.Game.UI
                     }, 18, Ui.ButtonHot), -1, 46).name = "StoreCarriedParts";
                 }
                 else if (items.Length == 0) Para(list, "手边暂无可入库商品。可先采购，或直接送货到本店后仓。", 18, Ui.Dim);
+                if (S.RetailKind == "restaurant")
+                {
+                    var foods = items.Where(g => g.Id == "produce:rice" || g.IngredientId != null).ToArray();
+                    if (foods.Length > 1)
+                        Ui.Size(Ui.Button(list, $"食材一起入库 · {foods.Length} 种", () =>
+                        {
+                            int stored = 0;
+                            foreach (var food in foods)
+                            {
+                                int count = S.GoodsAvailableToList(food.Id);
+                                if (count > 0 && S.ListGoods(food.Id, count, notify: false)) stored++;
+                            }
+                            if (stored > 0)
+                            {
+                                _ctrl.Interior?.PlayStockBox(foods[0].Id);
+                                Toast($"已入库 {stored} 种食材 · 冰箱放不下的留在后仓");
+                            }
+                            w.Rebuild();
+                            RebuildDock();
+                        }, 18, Ui.ButtonHot), -1, 46).name = "StoreKitchenBatch";
+                }
                 foreach (var product in items)
                 {
                     string id = product.Id;

@@ -170,13 +170,16 @@ namespace PCShopSell.Tests
                     StringAssert.Contains("本趟已付",Texts());StringAssert.Contains("预计采购完成",Texts());
                     StringAssert.Contains(s.EmployeePurchaseRecords(s.MainShop.Place.Id).Single().ReceiptLines[0].SourceName,Texts());
                     Button("返回进货员").onClick.Invoke();
-                    Button("调整进货").onClick.Invoke();Button("完成").onClick.Invoke();
+                    Button("调整进货").onClick.Invoke();
+                    var save=ui.Canvases.SelectMany(c=>c.GetComponentsInChildren<Button>()).Single(b=>b.name=="PurchaseDone");
+                    Assert.True(save.interactable);
+                    save.onClick.Invoke();
                     Assert.NotNull(Button("本店进货记录"),"保存后返回总览，不关闭整个管理流程");
                     Assert.True(s.Time.IsHeld);
                     ui.CloseAllWindows();Assert.False(s.Time.IsHeld);
                     s.MainShop.Buyer=null;
                     ui.OpenShopBuyers();StringAssert.Contains("本店还没有进货员",Texts());
-                    Assert.NotNull(Button("安排现有员工"));
+                    Assert.NotNull(Button("招聘进货员"));
                 }
                 finally
                 {

@@ -51,7 +51,7 @@ namespace PCShopSell.Core.Session
         public const string RestaurantPlayer="$player";
         public const int RestaurantOperationMinutes=2;
         public const double RestaurantStandSpacing = .85;
-        public static string RestaurantJobName(RestaurantJob job)=>job==RestaurantJob.Cook?"备料投锅":job==RestaurantJob.Plate?"出锅":job==RestaurantJob.Serve?"上菜":job==RestaurantJob.Clear?"收桌／清锅":job==RestaurantJob.Deliver?"交付鱼餐／收款":"待命";
+        public static string RestaurantJobName(RestaurantJob job)=>job==RestaurantJob.Cook?"备料投锅":job==RestaurantJob.Plate?"出锅":job==RestaurantJob.Serve?"上菜":job==RestaurantJob.Clear?"收桌／清锅":job==RestaurantJob.Deliver?"柜台交餐／收款":"待命";
         public RestaurantWorker RestaurantActor(string shopId,string actor)=>_specialBusinesses.TryGetValue(shopId,out var state)?state.Workers.FirstOrDefault(w=>w.ActorId==actor):null;
         public void CancelPlayerRestaurantWork()
         {
@@ -65,9 +65,9 @@ namespace PCShopSell.Core.Session
         {
             RestaurantJob.Cook => order.Stage == DiningStage.Waiting,
             RestaurantJob.Plate => CanTakeOffHeat(order, now),
-            RestaurantJob.Serve => !order.IsFishOrder && (order.Stage == DiningStage.Ready || CanTakeOffHeat(order, now)),
+            RestaurantJob.Serve => !order.IsFishOrder && !order.Takeaway && !order.WaitingForSeat && (order.Stage == DiningStage.Ready || CanTakeOffHeat(order, now)),
             RestaurantJob.Clear => order.NeedsClearing && (!order.IsFishOrder || order.Stage == DiningStage.Burnt),
-            RestaurantJob.Deliver => order.IsFishOrder && order.Stage == DiningStage.Ready && now < order.DueAt,
+            RestaurantJob.Deliver => (order.IsFishOrder || order.Takeaway) && order.Stage == DiningStage.Ready && now < order.DueAt,
             _ => false
         });
 
@@ -325,7 +325,7 @@ namespace PCShopSell.Core.Session
         }
         private static bool RestaurantRoleHandles(EmployeeRole role, RestaurantJob job, DiningOrder order) => role switch
         {
-            EmployeeRole.Chef => job == RestaurantJob.Cook || job == RestaurantJob.Plate || job == RestaurantJob.Deliver
+            EmployeeRole.Chef => job == RestaurantJob.Cook || job == RestaurantJob.Plate || job == RestaurantJob.Deliver && !order.Takeaway
                 || job == RestaurantJob.Clear && order.Stage == DiningStage.Burnt,
             EmployeeRole.Waiter => job == RestaurantJob.Deliver || !order.IsFishOrder && (job == RestaurantJob.Serve && order.Stage == DiningStage.Ready
                 || job == RestaurantJob.Clear && order.Stage != DiningStage.Burnt),
@@ -399,7 +399,7 @@ namespace PCShopSell.Core.Session
                     .SelectMany((job, index) => state.Orders
                         .Where(order => JobMatches(job, order, minute) && RestaurantRoleHandles(role, job, order))
                         .Select(order => (Job: job, Order: order, Index: index)))
-                    .OrderBy(task => task.Job == RestaurantJob.Plate ? 0 : task.Order.IsFishOrder ? 1 : 2)
+                    .OrderBy(task => task.Job == RestaurantJob.Plate ? 0 : task.Order.IsFishOrder ? 1 : task.Order.Takeaway ? 3 : 2)
                     .ThenBy(task => task.Order.IsFishOrder ? task.Order.DueAt : 0)
                     .ThenBy(task => task.Index).ThenBy(task => task.Order.Arrived).ThenBy(task => task.Order.Id);
                 foreach (var task in candidates)

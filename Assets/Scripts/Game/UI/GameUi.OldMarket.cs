@@ -41,6 +41,11 @@ namespace PCShopSell.Game.UI
             int tier = S.MarketHuntTier;
             int attempts = OldMarketHuntCatalog.PassSizes[0];
             var sponsor = new VenueSponsorView();
+            var bench = new WalkPlayGraphic.BenchState();
+            var running = S.RunningCityActivity;
+            bool atBench = S.CurrentPlace == place && GameSession.IsOldMarketVisit(running) &&
+                (S.StallItem(running).Play != GameSession.ParkPlay.None || S.RepairPartner(running) != null ||
+                 S.MarketStoryCompanion(running) != null);
             void Build(Window w)
             {
                 BuildVenueSponsorHeader(w, place, sponsor);
@@ -48,11 +53,21 @@ namespace PCShopSell.Game.UI
                 if (!BuildVenueSponsorPage(w, place, sponsor, w.Content))
                     BuildOldMarket(w, place, activityId, tier, attempts,
                         index => { tier = index; w.Rebuild(); }, count => { attempts = count; w.Rebuild(); },
-                        showPrices, () => { showPrices = !showPrices; w.Rebuild(); });
+                        showPrices, TogglePrices, bench);
+                void TogglePrices()
+                {
+                    showPrices = !showPrices;
+                    w.Rebuild();
+                    var scroll = w.Content.GetComponentsInChildren<UnityEngine.UI.ScrollRect>()
+                        .FirstOrDefault(x => x.name == "PlaceGoodsScroll");
+                    if (scroll == null) return;
+                    scroll.StopMovement();
+                    scroll.verticalNormalizedPosition = showPrices ? 0 : 1;
+                }
             }
             if (_oldMarketWindow == null || _oldMarketWindow.Closed)
             {
-                _oldMarketWindow = OpenWindow(LocalizedPlaceTitle(place.Id), 1000, 620, Build, fitContent: !S.HasVenueSponsorship(place));
+                _oldMarketWindow = OpenWindow(LocalizedPlaceTitle(place.Id), atBench ? 1336 : 1000, atBench ? 856 : 620, Build, fitContent: !S.HasVenueSponsorship(place));
                 return;
             }
             _windows.Remove(_oldMarketWindow);
@@ -62,46 +77,108 @@ namespace PCShopSell.Game.UI
             _oldMarketWindow.Rebuild();
         }
 
-        private void BuildMarketRepair(Window w, Transform parent, CityActivity a, string id)
+        private void BuildMarketRepair(Window w, Transform parent, CityActivity a, string id, WalkPlayGraphic.BenchState bench, float deskHeight)
         {
-            var row = Ui.Row(parent, 186, 16);
-            var pad = Ui.Size(Ui.FlatPanel(row, "ComputerCase", new Color32(55,64,68,255)), 310, 178);
-            pad.GetComponent<UnityEngine.UI.LayoutElement>().minWidth = 300;
-            var fan = Ui.Rect(pad.transform,"BrushFans").Fill(3).gameObject.AddComponent<MarketVentGraphic>();
-            fan.Brush = vent => S.BrushVent(a, vent);
-            fan.Clean = a.CleanedVents;
-            fan.Mirror = id is "res_coder" or "life_ming" or "life_maker";
-            var info = Ui.Size(Ui.Rect(row,"RepairTalk"), 0, 156, 1);
-            Ui.VList(info, 4, 2);
-            var head = Ui.Row(info, 50, 8);
-            PortraitThumb(head,id,48,null);
-            Ui.Size(Ui.Label(head,S.CityPerson(id).Name,19,color:Ui.Accent),0,48,1);
-            var reply = Ui.Size(Ui.Label(info,"",17),-1,54);
-            var hint = Ui.Size(Ui.Label(info,"",16,color:Ui.Good),-1,33);
+            var item = S.StallItem(a);
+            bool restoring = item.Play != GameSession.ParkPlay.None;
+            WalkPlayGraphic play = null;
+            MarketVentGraphic fan = null;
+            var pad = Ui.Size(Ui.Rect(parent, "StallWorkbench"), -1, deskHeight);
+            var art = Ui.Rect(pad, "WoodWorktop").Fill().gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            art.texture = Resources.Load<Texture2D>("EventCg/market_worktop");
+            art.raycastTarget = false;
+            var surface = Ui.Rect(pad, "WorkbenchSurface").Anchor(0, 0, 1, .765f);
+            if (restoring)
+            {
+                play = Ui.Rect(surface, "StallItem").Fill().gameObject.AddComponent<WalkPlayGraphic>();
+                play.Begin(item, 0, id, a.StallPlay != GameSession.ParkPlay.None ? 1 : 0, () => S.FinishStallItem(a, id, item));
+                play.SetWorkbench(bench, a.Id);
+            }
+            else
+            {
+                MarketArtLayer.Create(surface, "market_materials", layer =>
+                    layer.Place(new Rect(19, 512, 797, 359), Vector2.zero, 554, 268));
+                fan = Ui.Rect(surface, "BrushFans").Fill().gameObject.AddComponent<MarketVentGraphic>();
+                fan.Brush = vent => S.BrushVent(a, vent);
+                fan.Clean = a.CleanedVents;
+                fan.Pattern = S.PastRepairs(id) % 4;
+                fan.Turning = fan.Pattern % 2 == 1;
+                fan.Mirror = id is "res_coder" or "life_ming" or "life_maker" || fan.Pattern >= 2;
+            }
+
+            var bubble = Ui.FlatPanel(pad, "PartnerLine", Ui.FlatWindow).rectTransform.Anchor(.56f, .792f, .984f, .974f);
+            float half = Mathf.Min(35, deskHeight * .074f);
+            var face = PortraitThumb(bubble, id, 2 * half, null);
+            ((RectTransform)face.transform.parent).Anchor(0, .5f, 0, .5f, 12, -half, -12 - 2 * half, -half);
+            var name = Ui.Label(bubble, S.CityPerson(id).Name, 19, color: Ui.Accent);
+            name.fontStyle = FontStyle.Bold;
+            name.rectTransform.Anchor(0, .56f, 1, .97f, 96, 0, 10, 0);
+            var reply = Ui.Label(bubble, "", 19);
+            reply.rectTransform.Anchor(0, .05f, 1, .6f, 96, 0, 10, 0);
+            FitText(reply, 16, 19);
+            var hint = Ui.Size(Ui.Label(parent, "", 17, TextAnchor.MiddleCenter, Ui.Dim), -1, 30);
+            var buy = Ui.Size(Ui.Button(parent, "", () => {}, 16, Ui.ButtonHot), -1, 39);
+            buy.name = "BuyBenchPart";
+            buy.gameObject.SetActive(false);
             int last = -1;
             void Refresh()
             {
                 if (_windows.LastOrDefault() == w && !w.RebuildPending && S.RunningCityActivity == a)
-                    fan.Tick(DirectionalInput.Held,Mathf.Min(.05f,Time.unscaledDeltaTime));
-                if (last == fan.Clean) return;
-                last = fan.Clean;
+                {
+                    float dt = Mathf.Min(.05f,Time.unscaledDeltaTime);
+                    if (restoring) play.Tick(DirectionalInput.Held,dt);
+                    else fan.Tick(DirectionalInput.Held,dt);
+                }
+                if (restoring)
+                {
+                    name.text = S.CityPerson(id).Name + "   " + play.ProgressLabel;
+                    if (!play.Done)
+                    {
+                        reply.text = play.Feedback;
+                        hint.text = play.Controls;
+                        return;
+                    }
+                }
+                int value = restoring ? GameSession.AllVents : fan.Clean;
+                if (last == value) return;
+                last = value;
                 bool done = last == GameSession.AllVents;
                 var visit = done ? S.UpcomingFriend(person:id) : null;
                 bool lead = visit != null && visit.SourceActivityId == a.Id;
                 reply.text = done ? (lead ? $"摊主想换{visit.Product.Name}，明天去店里看。"
                     : "这下能听清摊主那台小收音机了！") : last == 0
-                    ? (fan.Mirror ? "你刷一边，另一边我跟着你来。" : "我扶着扇叶，你来刷。两边都要刷啊。")
+                    ? (fan.Turning ? "我慢慢转，你顺着叶片把灰刷掉。" : fan.Mirror ? "你刷一边，另一边我跟着你来。" : "我扶着扇叶，你来刷。两边都要刷啊。")
                     : fan.Mirror ? "这边交给我。转一圈，把边上的灰带掉！" : "快好了，还有几块灰。";
                 hint.text = done ? (lead ? $"预算 {visit.Budget}   ·   店价 {visit.Price}" : "两只风扇都转起来了")
-                    : "拖动刷灰   /   方向键也能刷";
+                    : (fan.Turning ? "跟着扇叶刷" : "拖动刷灰") + "  ·  WASD 或方向键";
+                if (restoring)
+                {
+                    reply.text = item.Story;
+                    hint.text = lead ? $"摊主明天来买{visit.Product.Name}   ·   预算 {visit.Budget}" : "收拾好了，接着逛吧。";
+                }
                 if (done && lead && visit.OverBudget) hint.color = Ui.Warn;
+                if (!done) return;
+                var offer = S.BenchOffer(a);
+                if (offer.Part == null) return;
+                hint.gameObject.SetActive(false);
+                if (lead) reply.text = (restoring ? item.Story : "两只风扇都转起来了！") + $"\n摊主明天来，预算 {visit.Budget}。";
+                buy.gameObject.SetActive(true);
+                buy.GetComponentInChildren<UnityEngine.UI.Text>().text =
+                    $"{offer.Part.Name}   ·   店价 {offer.Price}      " + (offer.Blocker ?? "买 1 件带回店") + $"   ·   {offer.Cost}";
+                buy.interactable = offer.Blocker == null;
+                buy.onClick.AddListener(() =>
+                {
+                    if (!S.BuyBenchPart(a, offer.Part.Id, offer.Cost)) return;
+                    buy.interactable = false;
+                    buy.GetComponentInChildren<UnityEngine.UI.Text>().text = "已放进背包";
+                });
             }
             Refresh();
             w.RefreshContent += Refresh;
         }
 
         private void BuildOldMarket(Window w, Place place, string activityId, int tier, int attempts,
-            System.Action<int> selectTier, System.Action<int> selectAttempts, bool showPrices, System.Action togglePrices)
+            System.Action<int> selectTier, System.Action<int> selectAttempts, bool showPrices, System.Action togglePrices, WalkPlayGraphic.BenchState bench)
         {
             if (S.CurrentPlace != place)
             {
@@ -121,27 +198,33 @@ namespace PCShopSell.Game.UI
                 : S.PersonalMoment(outing).PersonId != null || S.RelationshipStoryOutingDialogue(outing, outing?.Participants.FirstOrDefault()?.PersonId) != null
                     ? 410 : topics.Length > 0 ? 370 : 310;
             var partner = marketVisit ? S.RepairPartner(outing) : null;
-            var goods = BuildRosterFrame(w, place, partner != null ? (showPrices ? 498 : 372) : showReserved ? 470 : marketHeight, scrollGoods: marketVisit);
+            var item = S.StallItem(outing);
+            bool restoring = item.Play != GameSession.ParkPlay.None;
+            if (restoring) partner = outing.Participants[0].PersonId;
+            var goods = BuildRosterFrame(w, place, partner != null ? 738 : showReserved ? 470 : marketHeight, scrollGoods: marketVisit);
             if (partner == null) Line(goods, CityPlaceHours(place), 17, Ui.Dim);
             if (marketVisit)
             {
+                int beforeChoices = goods.childCount;
                 BuildPartnerActivityChoices(w, outing, goods, "继续逛市场");
+                // Keep the free activity and the paid search toggle in view even on story dates.
+                float deskHeight = Mathf.Max(396, 535 - 44 * (goods.childCount - beforeChoices));
                 var row = Ui.Row(goods, 40, 8);
                 string status = GameSession.IsCommunityMarketOuting(outing)
                     ? GameSession.CommunityMarketGiftDelivered(outing) ? "周维成已收下旧物，结束闲逛后会告诉你线索。"
                         : "和周维成一起淘一件旧物，淘到后可以直接送给他。"
                     : S.MarketStoryCompanion(outing) is string id
                         ? S.CityPerson(id).Name + " · " + S.ChapterRoute(id).Answer
-                        : partner != null ? "旧电脑摊   ·   一起清灰（免费）" : "正在和同行者逛旧物市场。";
+                        : restoring ? "旧货摊   ·   " + item.Title + "（免费）" : partner != null ? "旧电脑摊   ·   一起清灰（免费）" : "正在和同行者逛旧物市场。";
                 Ui.Size(Ui.Label(row, GameText.Dialogue(status), 17, color: Ui.Accent), 0, 40, 1);
                 if (S.CanFinishManualCityActivity(outing.Id))
-                    Ui.Size(Ui.Button(row, GameText.Translate("结束闲逛"), () =>
+                    Ui.Size(Ui.Button(row, GameText.Translate(S.MarketStoryCompanion(outing) is string who && outing.MarketStorySpeaker != who ? "下次再找" : "结束闲逛"), () =>
                     {
                         if (S.FinishManualCityActivity(outing.Id)) w.Close();
                     }, 16), 110, 37);
                 else
                     Ui.Size(Ui.Button(row, GameText.Translate("提前离开"), () => ConfirmEndCityActivity(outing, false), 16, Ui.ButtonDanger), 110, 37);
-                if (partner != null) BuildMarketRepair(w, goods, outing, partner);
+                if (partner != null) BuildMarketRepair(w, goods, outing, partner, bench, deskHeight);
                 if (topics.Length > 0)
                 {
                     var conversations = Ui.Row(goods, 42, 8);
@@ -161,10 +244,11 @@ namespace PCShopSell.Game.UI
             else if (booking?.DefinitionId == "oldmarket_visit")
             {
                 string why = S.VenueServiceBlocker(booking.DefinitionId, 0, booking.Id);
-                Ui.Size(Ui.Button(goods, GameText.Translate("与同行者会合"), () =>
+                Ui.Size(Ui.Button(goods, GameText.Dialogue(why ?? "与同行者会合"), () =>
                 {
-                    S.SelectVenueService(booking.DefinitionId, 0, booking.Id);
-                    w.Rebuild();
+                    if (!S.SelectVenueService(booking.DefinitionId, 0, booking.Id)) { w.Rebuild(); return; }
+                    w.Close();
+                    OpenOldMarket(place, booking.Id);
                 }, 18, Ui.ButtonBg, why == null).Tip(GameText.Dialogue(why)), -1, 40);
             }
             // Wait for the booked group before buying searches for the outing.

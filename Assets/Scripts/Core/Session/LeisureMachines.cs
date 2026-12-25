@@ -245,6 +245,9 @@ namespace PCShopSell.Core.Session
         private const double LiftSeconds = .78, FallSeconds = .53;
 
         public string[] Gifts = new string[6];
+        public string Buddy, Wish;
+        public bool WishWon;
+        public int WishSlot => string.IsNullOrEmpty(Wish) ? -1 : Array.IndexOf(Gifts, Wish);
         public double[] GiftX, GiftZ;
         public int Attempts, PrizesWon, Target = -1;
         public double X, Z = StartZ, Height = 1, Time;

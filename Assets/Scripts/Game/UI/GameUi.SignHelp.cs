@@ -27,7 +27,8 @@ namespace PCShopSell.Game.UI
                     return;
                 }
 
-                BuildEventCg(w.Content, SignHelpScene(), 465);
+                bool aligning = activity.State == CityActivityPhase.Running && activity.SignHelpRemovedFasteners == 3 && !activity.SignHelpSecured;
+                BuildEventCg(w.Content, SignHelpScene(), aligning ? 378 : 465);
                 if (activity.State == CityActivityPhase.Running)
                 {
                     w.RefreshContent = () =>
@@ -95,7 +96,7 @@ namespace PCShopSell.Game.UI
         {
             Line(w.Content, GameText.Translate("装上新招牌"), 24, Ui.Accent);
             Para(w.Content, GameText.Translate("调整两侧高度，把招牌对齐后固定。"), 18);
-            var row = Ui.Row(w.Content, 48, 10);
+            var row = Ui.Row(w.Content, 120, 10);
             Button RaiseButton(bool left) => Ui.Size(Ui.Button(row,
                 GameText.Translate(left ? "抬高左侧" : "抬高右侧"), () =>
                 {
@@ -104,13 +105,19 @@ namespace PCShopSell.Game.UI
 
             var raiseLeft = RaiseButton(true);
             raiseLeft.name = "RaiseSignLeft";
-            var preview = Ui.Size(Ui.Rect(row, "SignAlignment"), -1, 48, 1);
-            var board = Ui.Panel(preview, "SignBoard", Ui.Accent).rectTransform;
-            board.anchorMin = board.anchorMax = new Vector2(.5f, .69f);
-            board.sizeDelta = new Vector2(140, 10);
-            Ui.Panel(preview, "LevelReference", Ui.Dim).rectTransform.Anchor(.5f, .69f, .5f, .69f, -87, -1, -87, -1);
+            var preview = Ui.Size(Ui.Rect(row, "SignAlignment"), -1, 120, 1);
+            Ui.Panel(preview, "LevelReference", Ui.Dim).rectTransform.Anchor(.5f, .59f, .5f, .59f, -177, -1, -177, -1);
+            var paint = new Color32(255, 229, 174, 255);
+            var board = Ui.FlatPanel(preview, "SignBoard", Ui.Chrome, paint).rectTransform;
+            board.anchorMin = board.anchorMax = new Vector2(.5f, .59f);
+            board.sizeDelta = new Vector2(285, 48);
+            var sign = Ui.Label(board, "新 桥 数 码", 24, TextAnchor.MiddleCenter, paint);
+            sign.fontStyle = FontStyle.Bold;
+            sign.rectTransform.Fill();
+            foreach (float x in new[] { .05f, .95f })
+                Ui.Panel(board, "Bolt", paint).rectTransform.Anchor(x, .5f, x, .5f, -4, -4, -4, -4);
             var level = Ui.Label(preview, "", 17, TextAnchor.MiddleCenter, Ui.Dim);
-            level.rectTransform.Anchor(0, 0, 1, .45f, 0, 0, 0, 0);
+            level.rectTransform.Anchor(0, 0, 1, .20f, 0, 0, 0, 0);
             var raiseRight = RaiseButton(false);
             raiseRight.name = "RaiseSignRight";
 
@@ -125,7 +132,8 @@ namespace PCShopSell.Game.UI
                 checkPresence?.Invoke();
                 if (w.Closed) return;
                 int tilt = activity.SignHelpTilt;
-                board.localRotation = Quaternion.Euler(0, 0, tilt * 5f);
+                board.localRotation = Quaternion.Euler(0, 0, tilt * 3f);
+                sign.color = tilt == 0 ? new Color32(163, 227, 152, 255) : paint;
                 level.text = GameText.Translate(tilt > 0 ? "左侧偏低" : tilt < 0 ? "右侧偏低" : "已对齐");
                 raiseLeft.interactable = tilt > -3;
                 raiseRight.interactable = tilt < 3;

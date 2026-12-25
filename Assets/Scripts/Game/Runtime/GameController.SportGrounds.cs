@@ -55,6 +55,12 @@ namespace PCShopSell.Game
             }
         }
 
+        private Transform _rangeFriend;
+        private Transform _rangePennant;
+        private Transform _rangeClub;
+        private FigureMotion _golfer;
+        private bool _friendFollowingShot;
+
         private void BuildGolfRange(Transform root, Material white)
         {
             var turf = DistrictFinishes.Tile("venueFairway", new Vector2(12, 25), new Color(.69f, .76f, .64f));
@@ -72,9 +78,15 @@ namespace PCShopSell.Game
                 Prims.Box(root, "DistanceBoard", center, new Vector3(3.4f, 1.65f, .16f), sign);
                 Prims.SignText(root, (i * 50) + " m", center + new Vector3(0, .03f, -.12f), 2.8f, .69f, ArtDirection.Cream);
             }
+            var mat = DistrictFinishes.Tile("venueFairway", new Vector2(2,2), new Color(.43f,.64f,.54f));
             for (int i = -1; i <= 1; i++)
             {
-                Prims.Box(root, "TeeMat", new Vector3(i * 4.1f, .04f, -.9f), new Vector3(3.2f, .09f, 3.4f), stripe);
+                var bay = Vector3.right * (i * 4.1f);
+                Prims.Box(root, "TeeMat", bay + new Vector3(0,.04f,-.9f), new Vector3(3.2f,.09f,3.4f),mat);
+                Prims.Box(root,"MatTrim",bay + new Vector3(0,.092f,.68f),new Vector3(3.05f,.01f,.046f),white);
+                Prims.Box(root,"BallTray",bay + new Vector3(1.27f,.126f,-.12f),new Vector3(.48f,.088f,.85f),sign);
+                for (int j=0; j<8; j++)
+                    Prims.Shape(PrimitiveType.Sphere,root,"RangeBall",bay+new Vector3(1.17f+.19f*(j%2),.24f,-.39f+.18f*(j/2)),Vector3.one*.14f,white);
                 Prims.Box(root, "BayDivider", new Vector3(i * 4.1f - 1.75f, .48f, -1), new Vector3(.07f, .89f, 2.9f), steel);
             }
             foreach (int side in new[] { -1, 1 })
@@ -89,30 +101,95 @@ namespace PCShopSell.Game
                     new Vector3(14, .045f, 7), DistrictFinishes.Tile("venueSand", Vector2.one));
                 sand.transform.localRotation = Quaternion.Euler(0, 22 * side, 0);
             }
+            for (int i=0; i<15; i++)
+                PaintedWoodland.Plant(root,new Vector3(7*i-49,0,198-i%4),10+i*7%6,0,163+i,true,2);
             _onsiteTarget = new GameObject("GolfTarget").transform;
             _onsiteTarget.SetParent(root, false);
             Prims.Shape(PrimitiveType.Cylinder, _onsiteTarget, "TargetCircle", new Vector3(0, .03f, 0), new Vector3(16, .04f, 16),
                 DistrictFinishes.Tile("venueFairway", new Vector2(3, 3), new Color(.80f, .94f, .65f)));
             Prims.Box(_onsiteTarget, "FlagPole", new Vector3(0, 2, 0), new Vector3(.2f, 4, .2f), white);
-            Prims.Box(_onsiteTarget, "Flag", new Vector3(1, 3.5f, 0), new Vector3(2, 1, .1f), Mats.Lit(ArtDirection.Clay));
+            _rangePennant = new GameObject("Windsock").transform;
+            _rangePennant.SetParent(_onsiteTarget,false);
+            _rangePennant.localPosition = new Vector3(0,3.5f,0);
+            Prims.Box(_rangePennant,"Flag",Vector3.right,new Vector3(2,1,.1f),Mats.Lit(ArtDirection.Clay));
+            Prims.Box(_rangePennant,"Hem",new Vector3(1.76f,0,0),new Vector3(.13f,.99f,.115f),white);
+            _rangeFriend=null;
+            _friendFollowingShot=false;
+            if (Session.RunningCityActivity is CityActivity outing)
+                foreach (var participant in outing.Participants)
+                {
+                    if (participant.Phase!=CityParticipantPhase.Participating ||
+                        Session.CityPerson(participant.PersonId) is not { } resident) continue;
+                    var friend=CrowdView.CityPersonFigure(root,resident.Name,participant.PersonId,resident.RecruitAppearance);
+                    _rangeFriend=friend.transform;
+                    _rangeFriend.localPosition=new Vector3(4.3f,.09f,.28f);
+                    _rangeFriend.localRotation=Quaternion.Euler(0,-108,0);
+                    friend.GetComponent<FigureMotion>().LocomotionEnabled=false;
+                    break;
+                }
             _onsiteBall = Prims.Shape(PrimitiveType.Sphere, root, "LiveGolfBall", Vector3.zero, Vector3.one * .15f, white).transform;
             var player = Prims.Figure(root, "PlayerGolfing", ArtDirection.Clay, ArtDirection.Cream, 1, FigureAppearance.Player);
             Prims.Dress(player, Session.EquippedOutfit);
             _onsitePlayer = player.transform;
-            player.GetComponent<FigureMotion>().LocomotionEnabled = false;
-            var shaft = Prims.Box(_onsitePlayer, "GolfClub", new Vector3(.34f, .58f, .26f), new Vector3(.03f, 1.05f, .03f), steel);
-            shaft.transform.localRotation = Quaternion.Euler(-18, 0, 16);
-            Prims.Box(_onsitePlayer, "ClubHead", new Vector3(.48f, .10f, .44f), new Vector3(.19f, .08f, .10f), steel);
+            _golfer = player.GetComponent<FigureMotion>();
+            _golfer.LocomotionEnabled = false;
+            _rangeClub = new GameObject("GolfGrip").transform;
+            _rangeClub.SetParent(root,false);
+            Prims.Box(_rangeClub,"GolfClub",Vector3.down*.425f,new Vector3(.029f,.85f,.029f),steel);
+            Prims.Box(_rangeClub,"Handle",Vector3.zero,new Vector3(.046f,.26f,.046f),sign);
+            Prims.Box(_rangeClub,"ClubHead",new Vector3(0,-.85f,0),new Vector3(.19f,.085f,.10f),steel);
             _onsiteCamera.orthographic = false;
             _onsiteCamera.fieldOfView = 51;
             _onsiteCamera.backgroundColor = new Color(.72f, .79f, .80f);
         }
 
+        private void PoseGolfer(Transform root, OnsitePlayState shot)
+        {
+            // Match the backswing to the live meter, then follow through as the ball leaves.
+            float swing = shot.Phase == "charging" ? (float)shot.Power : 0;
+            if (shot.Phase == "flight")
+            {
+                float time = (float)shot.Flight;
+                swing = Mathf.SmoothStep((float)shot.Power,0,time/.065f)
+                    - Mathf.SmoothStep(0,1,(time-.065f)/.25f) * Mathf.SmoothStep(1,0,(time-.56f)/.5f);
+            }
+            var turn = Quaternion.Euler(0,(float)shot.Angle,0);
+            var tee = new Vector3(0,.16f,.24f);
+            _onsitePlayer.localPosition = tee + turn * new Vector3(-.68f,-.07f,0);
+            _onsitePlayer.localRotation = turn * Quaternion.Euler(0,90+40*swing,0);
+            var grip = tee + turn * new Vector3(-.25f,.8f+.29f*swing*swing,-.12f-.34f*swing);
+            _rangeClub.localPosition = grip;
+            _rangeClub.localRotation = turn * Quaternion.Euler(112*swing,0,17);
+            _golfer.SetTwoHandReach(root.TransformPoint(grip),1,.24f,.038f);
+        }
+
+        internal Vector2 GolfFlagPoint() => _onsiteCamera.WorldToViewportPoint(_rangePennant.position);
+
+        internal (Vector2 ball, Vector2 flag) GolfLandingPoints()
+            => (_onsiteCamera.WorldToViewportPoint(_onsiteBall.position),
+                _onsiteCamera.WorldToViewportPoint(_onsiteTarget.position));
+
         private void FrameGolfShot(Transform root, OnsitePlayState shot)
         {
+            PoseGolfer(root,shot);
+            if (_rangePennant!=null)
+            {
+                float wind=(float)GameSession.GolfPracticeTarget(shot.Round).wind;
+                float flutter=Time.unscaledTime*(3+Mathf.Abs(wind));
+                _rangePennant.localRotation=Quaternion.Euler(0,(wind<0?180:0)+12*Mathf.Sin(flutter),-6+4*Mathf.Cos(flutter*1.7f));
+            }
+            if (_rangeFriend!=null)
+            {
+                bool watch=shot.Phase is "flight" or "result";
+                float follow = shot.Phase == "flight" ? Mathf.Clamp01((float)shot.Flight/.38f) : watch ? 1 : 0;
+                _rangeFriend.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(-108,-12,follow), 0);
+                if (watch && !_friendFollowingShot) _rangeFriend.GetComponent<FigureMotion>().PlayInteraction(FigureInteraction.Look);
+                _friendFollowingShot=watch;
+            }
             if (shot.Phase is "ready" or "charging") _onsiteBall.localPosition = new Vector3(0, .16f, .24f);
-            Vector3 eye = new Vector3(2.8f, 3.3f, -6.6f);
-            Vector3 look = new Vector3(-.2f, 1.1f, 19);
+            // Leave the lower strip free for the power meter, including the club at address.
+            Vector3 eye = new Vector3(2.8f, 3.3f, -7.35f);
+            Vector3 look = new Vector3(-.2f, -.68f, 19);
             if (shot.Phase is "flight" or "result")
             {
                 // Frame both the flag and the actual landing point, including a very short shot.

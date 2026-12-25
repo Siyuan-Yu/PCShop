@@ -16,6 +16,7 @@ namespace PCShopSell.Game.UI
         private sealed class VenueSponsorView
         {
             public VenueSponsorPage Page;
+            public bool CheckedRegistration;
             public Button Events, Sponsor;
             public string ShopId, ProductKey, ReportId;
             public int Fee, Quantity = 1;
@@ -28,6 +29,15 @@ namespace PCShopSell.Game.UI
         private void BuildVenueSponsorHeader(Window w, Place place, VenueSponsorView view, RectTransform leisureHeader = null)
         {
             if (S.CurrentPlace != place || !S.HasVenueSponsorship(place)) return;
+            if (!view.CheckedRegistration)
+            {
+                view.CheckedRegistration = true;
+                if (view.Page == VenueSponsorPage.Services && RegisteredEvent(place) is { } reserved)
+                {
+                    view.Page = VenueSponsorPage.Report;
+                    view.ReportId = reserved.Id;
+                }
+            }
             void Go(VenueSponsorPage page)
             {
                 view.Page = page;
@@ -64,7 +74,8 @@ namespace PCShopSell.Game.UI
             }
             view.Events.name = "VenueRecentActivities";
             view.Sponsor.name = "VenueSponsorActivity";
-            Ui.SetButtonFill(view.Events, Ui.SelectedButton(view.Page == VenueSponsorPage.Activities));
+            Ui.SetButtonFill(view.Events, Ui.SelectedButton(view.Page is VenueSponsorPage.Activities or VenueSponsorPage.Report));
+            Ui.SetButtonFill(view.Sponsor, view.Page == VenueSponsorPage.Report ? Ui.ButtonSecondary : Ui.ButtonHot);
             var sponsorInk = view.Sponsor.GetComponentInChildren<Text>();
             if (sponsorInk != null) sponsorInk.fontStyle = FontStyle.Bold;
         }
@@ -81,7 +92,7 @@ namespace PCShopSell.Game.UI
                     var report = S.VenueSponsorships.FirstOrDefault(a => a.Id == view.ReportId);
                     if (report != null)
                     {
-                        BuildVenueCommunityDetails(parent, report);
+                        BuildVenueCommunityDetails(parent, report, view);
                         BuildVenueCommunityActions(parent, w, place, view, report);
                     }
                     break;
@@ -101,7 +112,7 @@ namespace PCShopSell.Game.UI
         }
 
         private static void AddVenueMenuBack(Transform row, Action back, int height) =>
-            Ui.FitButtonWidth(Ui.Button(row, "返回场所菜单", back, 17, Ui.ButtonSecondary), height);
+            Ui.Size(Ui.Button(row, "返回场所菜单", back, 17, Ui.ButtonSecondary), 180, height);
 
         private void BuildVenueRecentActivities(Window w, Place place, VenueSponsorView view, Transform parent)
         {
@@ -268,7 +279,7 @@ namespace PCShopSell.Game.UI
             var active = S.ActiveVenueCommunity(venue);
             if (active != null && (active.FeeCents > 0 || active.Running))
             {
-                BuildVenueCommunityDetails(parent, active);
+                BuildVenueCommunityDetails(parent, active, view);
                 BuildVenueCommunityActions(parent, w, venue, view, active);
                 return false;
             }
@@ -439,7 +450,7 @@ namespace PCShopSell.Game.UI
             });
         }
 
-        private void BuildVenueCommunityDetails(Transform parent, VenueSponsorship activity)
+        private void BuildVenueCommunityDetails(Transform parent, VenueSponsorship activity, VenueSponsorView view = null)
         {
             Line(parent, activity.Title + " · " + activity.Status, 24, Ui.Accent);
             var fee = Money.FromCents(activity.FeeCents);
@@ -454,10 +465,39 @@ namespace PCShopSell.Game.UI
                 if (!string.IsNullOrEmpty(description)) Para(parent, description, 18);
                 Line(parent, VenueCommunityParticipationCost(venue, activity), 17, Ui.Dim);
             }
-            Line(parent, activity.Running ? $"实际到场街坊 {activity.Arrived.Length} 人"
+            var guests = activity.Arrived;
+            string attendance = $"到场街坊 {guests.Length} 人";
+            if (view != null && activity.Running && activity.PlayerRegistered && S.CurrentPlace?.Id == activity.VenueId
+                && S.VenueCommunityType(S.CurrentPlace) is VenueCommunityKind.Restaurant or VenueCommunityKind.Bar)
+            {
+                var services = S.VenueCommunityServices(S.CurrentPlace);
+                if (services.Length > 0)
+                {
+                    var service = services[Math.Clamp(view.ServiceChoice, 0, services.Length - 1)];
+                    guests = S.VenueCompanionIds(activity, service.Definition.Minutes);
+                    attendance += guests.Length == 0 ? " · 暂时没有同桌" : $" · 和你同桌的有 {guests.Length} 人";
+                }
+            }
+            Line(parent, activity.Running ? attendance
                 : activity.FeeCents > 0 ? "场所按时组织 · 可自选是否到场" : "场所负责组织 · 已记入日程", 18, Ui.Good);
-            if (activity.Arrived.Length > 0)
-                Para(parent, string.Join("、", activity.Arrived.Select(id => S.CityPerson(id)?.Name ?? id)), 16, Ui.Dim);
+            if (guests.Length > 0)
+            {
+                string NameOf(string id) => S.CityPerson(id)?.Name
+                    ?? S.Employees.FirstOrDefault(row => row.Person.PersonId == id)?.Person.Name
+                    ?? Rosters.Get(id)?.Name ?? Residents.Get(id)?.Person?.Name ?? "街坊";
+                if (guests.Length <= 5 && activity.Running && activity.PlayerRegistered)
+                {
+                    var seats = Ui.Row(parent, 78, 10);
+                    foreach (var id in guests)
+                    {
+                        var seat = Ui.Size(Ui.Rect(seats, "EventGuest"), 0, 78, 1);
+                        var portrait = Ui.Rect(seat, "Face").Anchor(.5f, 0, .5f, 1, -26, 25, -26, 1);
+                        FitPortrait(portrait, id).raycastTarget = false;
+                        Ui.Label(seat, NameOf(id), 16, TextAnchor.MiddleCenter).rectTransform.Anchor(0, 0, 1, 0, 0, 0, 0, -24);
+                    }
+                }
+                else Para(parent, string.Join("、", guests.Select(NameOf)), 16, Ui.Dim);
+            }
             if (!string.IsNullOrWhiteSpace(activity.PlayerResult))
                 Para(parent, "我的现场记录 · " + activity.PlayerResult, 17, Ui.Accent);
             if (activity.VenueId == GameSession.OldMarketVenueId)
@@ -570,8 +610,12 @@ namespace PCShopSell.Game.UI
             }
         }
 
+        private VenueSponsorship RegisteredEvent(Place place) =>
+            S.VenueSponsorships.FirstOrDefault(a => a.VenueId == place.Id && a.PlayerRegistered && a.Running && !a.Completed && !a.PlayerJoined);
+
         private string VenueSponsorGoLabel(VenueSponsorship activity) =>
-            S.CurrentPlace?.Id == activity.VenueId ? "打开场所菜单" : "前往赴约";
+            S.CurrentPlace?.Id != activity.VenueId ? "前往赴约"
+                : activity.PlayerRegistered && activity.Running && !activity.PlayerJoined ? "参加活动" : "打开场所菜单";
 
         private void GoToVenueSponsor(VenueSponsorship activity)
         {

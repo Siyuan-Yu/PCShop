@@ -68,6 +68,21 @@ namespace PCShopSell.Core.Session
         private static string DemandKey(string shop, PurchaseGoodsKind kind, string product) => shop + "|" + (int)kind + "|" + product;
 
         /// <summary>Reading a default policy never saves, starts a purchase or changes the focused shop.</summary>
+        public bool BuyerCovers(OwnedShop shop, PartDef part, string buyerId = null)
+        {
+            var policy = ProcurementPolicyFor(shop.Place.Id, PurchaseGoodsKind.Part, part.Id);
+            return policy.Primary == ProcurementMethod.Employee && ShopStaff(shop, EmployeeRole.Buyer).Any(b =>
+                (buyerId == null || b.Id == buyerId) && (policy.EmployeeId == null || policy.EmployeeId == b.Id)
+                && b.PurchasePlan is { Daily: true } plan && (plan.InventoryThreshold ? policy.Target > 0 :
+                    plan.Items.Any(line => line.Kind == PurchaseGoodsKind.Part && line.PartId == part.Id && line.Count > 0)));
+        }
+
+        public string BuyerCoverageText(OwnedShop shop, string id)
+        {
+            var items = PartCatalog.All.Where(p => BuyerCovers(shop, p, id)).ToArray();
+            return items.Length == 0 ? "还没选代采商品" : items.Length == 1 ? $"只补 {items[0].Name}" : $"按库存补 {items.Length} 款";
+        }
+
         public ProcurementPolicy ProcurementPolicyFor(string shopId, PurchaseGoodsKind kind, string productId)
         {
             _cityProcurementPolicies.TryGetValue(DemandKey(shopId, kind, productId), out var saved);
@@ -375,10 +390,7 @@ namespace PCShopSell.Core.Session
                 return fixedPlan;
             }
             var plan = source.Copy(); plan.InventoryThreshold = false; var lines = new List<PurchaseLine>();
-            var policies = _cityProcurementPolicies.Values.Where(p => p.ShopId == row.Shop.Place.Id).Select(p => p.Copy()).ToList();
-            foreach (var entry in row.Shop.Restock)
-                if (!policies.Any(p => p.Kind == PurchaseGoodsKind.Part && p.ProductId == entry.Key)) policies.Add(ProcurementPolicyFor(row.Shop.Place.Id, PurchaseGoodsKind.Part, entry.Key));
-            foreach (var policy in policies.Where(p => AppliesToEmployeePurchase(p, row.Person.Id)))
+            foreach (var policy in ManagedShelfPolicies(row))
             {
                 int need = ProcurementCoverageFor(row.Shop.Place.Id, policy.Kind, policy.ProductId, row.Person.Id).Uncovered;
                 if (need <= 0) continue;
@@ -392,6 +404,15 @@ namespace PCShopSell.Core.Session
             plan.Items = lines.ToArray();
             if (!planningOnly) AddWeekendStock(row, plan, catalog: catalog);
             return plan;
+        }
+
+        private IEnumerable<ProcurementPolicy> ManagedShelfPolicies(EmployeeAssignment row)
+        {
+            var policies = _cityProcurementPolicies.Values.Where(p => p.ShopId == row.Shop.Place.Id).ToList();
+            foreach (var entry in row.Shop.Restock)
+                if (!policies.Any(p => p.Kind == PurchaseGoodsKind.Part && p.ProductId == entry.Key))
+                    policies.Add(ProcurementPolicyFor(row.Shop.Place.Id, PurchaseGoodsKind.Part, entry.Key));
+            return policies.Where(p => AppliesToEmployeePurchase(p, row.Person.Id));
         }
 
         private static bool AppliesToEmployeePurchase(ProcurementPolicy policy, string employeeId) =>
@@ -463,6 +484,31 @@ namespace PCShopSell.Core.Session
         }
 
         // 采购量沿用清单和供应商起订量。冰箱已有一批时跳过，停供菜不囤料。
+        // 用近三天实际出餐估算。仅给出建议，不覆盖玩家调过的采购量或动用额外预算。
+        private int ExpectedKitchenPortions(OwnedShop shop)
+        {
+            int tables = Math.Max(1, Math.Min(RestaurantTableLimit(shop.Sim.Size), RestaurantTablesPlaced(shop)));
+            var days = shop.Sim.WeeklyDays.Where(d => d.opened && d.day >= Clock.Today.TotalDays - 3 && d.day < Clock.Today.TotalDays).ToArray();
+            // 开张首单后常常很早关门，不能把这一单当作整天用量。
+            double sales = days.Length == 0 ? 0 : days.Average(d => d.sales);
+            return Math.Max(14 * tables, (int)Math.Ceiling(sales) + 2);
+        }
+
+        public int SuggestedRiceBags(OwnedShop shop) =>
+            Math.Min(30, (int)Math.Ceiling(ExpectedKitchenPortions(shop) * .625));
+
+        public string KitchenPlanHint(OwnedShop shop)
+        {
+            int menu = SpecialBusiness(shop.Place.Id).RecipeMask;
+            if (menu == 0) return "菜单已停供，暂不补米和配菜";
+            int rice = (int)Math.Floor(KitchenRice(shop) * 4 + 1e-9);
+            int sides = 0;
+            for (int i = 0; i < RecipeIngredients.Length; i++)
+                if ((menu & (1 << i)) != 0) sides += KitchenIngredientCount(shop, RecipeIngredients[i]);
+            int left = Math.Min(rice, sides);
+            return $"冰箱约 {left} 份（{left / (double)ExpectedKitchenPortions(shop):0.#} 天）· 建议米 {SuggestedRiceBags(shop)} 袋 · 够一批就跳过";
+        }
+
         private bool KitchenBatchNeeded(OwnedShop shop, PurchaseLine line)
         {
             int menu = SpecialBusiness(shop.Place.Id).RecipeMask;

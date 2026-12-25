@@ -16,6 +16,35 @@ namespace PCShopSell.Tests
                 expensive = expensive, impatient = queue, closed = closed, closedInHours = closed, products = products };
 
         [Test]
+        public void FullTablesAreNotAnInventoryShortage()
+        {
+            var day = Day(2, visits: 16, sales: 6);
+            day.noTable = 12;
+            day.reservations = 2;
+            var report = WeeklyShopReport.Aggregate(new[] { Day(0), Day(1), day }, 0, 2,
+                new Dictionary<int, (Money, Money)>());
+            Assert.AreEqual(WeeklyDayStatus.FullTables, report.Days[2].Status);
+            Assert.AreEqual(12, report.Days[2].Lost);
+            Assert.AreEqual(2, report.Days[2].Activity.reservations);
+            Assert.IsEmpty(report.Issues);
+        }
+
+        [Test]
+        public void CapacityAndStockRemainSeparateWhenBothCauseLosses()
+        {
+            var crowded = Day(0, visits: 119, sales: 21, stockouts: 7);
+            crowded.noTable = 89;
+            var shortOnRice = Day(1, visits: 90, sales: 15, stockouts: 47);
+            shortOnRice.noTable = 28;
+            var report = WeeklyShopReport.Aggregate(new[] { crowded, shortOnRice }, 0, 1,
+                new Dictionary<int, (Money, Money)>());
+            Assert.AreEqual(WeeklyDayStatus.FullTables, report.Days[0].Status);
+            Assert.AreEqual(96, report.Days[0].Lost);
+            Assert.AreEqual(WeeklyDayStatus.Stockout, report.Days[1].Status);
+            Assert.AreEqual(75, report.Days[1].Lost);
+        }
+
+        [Test]
         public void DepletionAfterAReceiptCreatesStockActionsAndSelectsTheFirstProblemDay()
         {
             var friday = new WeeklyProductDay { productId = "jacket", received = 34, remaining = 10, sold = 24 };

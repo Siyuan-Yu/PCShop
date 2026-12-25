@@ -29,6 +29,25 @@ namespace PCShopSell.Tests
             s.SpecialBusiness("pc").NextVisit=long.MaxValue;
             return s;
         }
+        [Test]
+        public void DinnerClosesOnceAfterReload()
+        {
+            using var s = Make();
+            Eating(s);
+            PayMeals(s, 1);
+            using var reloaded = Reload(s);
+            reloaded.EventsEnabled = false;
+            PCShopSell.Core.Shop.DayReport report = null;
+            reloaded.PlayerShop.DayClosed += value => report = value;
+            int day = reloaded.Clock.Today.TotalDays;
+            reloaded.AdvanceClock(840);
+            Assert.NotNull(report);
+            Assert.AreEqual(day, report.Date.TotalDays);
+            Assert.AreEqual(1, report.Paid);
+            Assert.AreEqual(1800, report.Revenue.Cents);
+            Assert.AreEqual(report.Revenue.Cents, reloaded.PlayerShop.WeeklyDays.Single(row => row.day == day).revenue);
+        }
+
         private static DiningOrder Eating(GameSession s,int id=1)
         {
             var order=new DiningOrder{Id=id,Recipe=0,Price=18,Stage=DiningStage.Eating,

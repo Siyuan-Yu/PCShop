@@ -54,7 +54,7 @@ namespace PCShopSell.Core.Session
                     {
                         Id = $"{kind}_pass_{hours}h", LogicalId = kind, Name = title, VenueId = venue,
                         Minutes = hours * 60, Choices = new[] { title }, ServiceOptionCount = 1,
-                        DefaultService = new CityVenueService(prices[i], relation: 5),
+                        DefaultService = new CityVenueService(prices[i], relation: 5, walkInPeople: 2),
                         StartText = "开始" + name, MidText = "在场上自由练习", EndText = "本场练习已完成"
                     });
                 }

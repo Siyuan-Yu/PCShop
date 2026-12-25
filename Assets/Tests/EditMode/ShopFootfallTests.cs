@@ -140,8 +140,17 @@ namespace PCShopSell.Tests
                 var quote=s.Listings.Single(l=>l.PlaceId=="pc").Rent;
                 Assert.AreEqual(s.ShopRentQuote(s.PlayerShopPlace),quote);
                 GameSessionTests.Teleport(s,"agency");long cash=s.Ledger.Balance.Cents;
+                int before = s.Ledger.Entries.Count;
+                var contract = s.LeaseCost(s.Listings.Single(l=>l.PlaceId=="pc"));
                 Assert.True(s.SignLease("pc"));Assert.AreEqual(quote,s.Lease.Rent);
-                Assert.AreEqual(RealEstate.SignCost(quote).Cents,cash-s.Ledger.Balance.Cents);
+                var entries = s.Ledger.Entries.Skip(before).ToArray();
+                var fees = entries.Where(e => e.Category is "房租" or "押金" or "中介费").ToArray();
+                Assert.AreEqual(3, fees.Length);
+                Assert.AreEqual(RealEstate.SignCost(quote).Cents, contract.Cents);
+                Assert.AreEqual(contract.Cents, -fees.Sum(e => e.Amount.Cents));
+                Assert.AreEqual(cash + entries.Sum(e => e.Amount.Cents), s.Ledger.Balance.Cents);
+                Assert.AreEqual(cash - contract.Cents + entries.Where(e => e.Category == "任务奖励").Sum(e => e.Amount.Cents),
+                    s.Ledger.Balance.Cents, "签约开支和同时发放的任务奖励应分开核对");
                 using(var loaded=GameSession.Load(s.City,JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(s.CreateSave()))))
                 {Assert.AreEqual(quote,loaded.Lease.Rent);Assert.AreEqual(s.FootfallOf(s.PlayerShopPlace).DailyPassers,loaded.FootfallOf(loaded.PlayerShopPlace).DailyPassers);}
             }

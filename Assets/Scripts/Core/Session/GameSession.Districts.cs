@@ -132,8 +132,10 @@ namespace PCShopSell.Core.Session
         private bool ShopReadyForOperation(OwnedShop shop) => shop.Rented
             && shop.RenovationDay < Clock.Today.TotalDays && !Flags.Contains(OpeningChoicePrefix + shop.Place.Id);
 
-        internal int OperatingStorefrontCount => _shops.Count(shop => ShopReadyForOperation(shop)
+        public IEnumerable<OwnedShop> OperatingStorefronts => _shops.Where(shop => ShopReadyForOperation(shop)
             && !IsDedicatedVenue(shop.Place) && !shop.Sim.NotFitted);
+
+        public int OperatingStorefrontCount => OperatingStorefronts.Count();
 
         public int DistrictOperatingShops(int tier) => _shops.Count(shop => ShopReadyForOperation(shop)
             && DistrictTierOf(shop.Place) == tier

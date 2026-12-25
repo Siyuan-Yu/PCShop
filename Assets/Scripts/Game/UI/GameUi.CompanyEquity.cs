@@ -17,22 +17,18 @@ namespace PCShopSell.Game.UI
             double ratio = S.ShareholderRatio(g, GameSession.PlayerShareholderId);
             var market = S.CityInvestmentPrice(g.Ticker);
             var metrics = Ui.Row(parent, 78, 8);
-            foreach (var fact in new[] {
-                ("持股市值", (market * held).ToString()),
-                ("累计分红", Money.FromCents(g.PlayerDividendTotal).ToString()),
-                ("公司近况", GameText.Translate(g.Trust >= 60 ? "● 良好" : g.Trust >= 45 ? "● 承压" : "● 低迷"))
-            })
-            {
-                var box = CompanyCard(metrics, fact.Item1, 1);
-                Line(box, fact.Item2, 21, Ui.Accent);
-            }
+            Reading(metrics,UiIcon.Stocks,"持有股数",GameText.Format("{0:N0} 股",held),Ui.Accent);
+            Reading(metrics,UiIcon.Ledger,"持股市值",(market*held).ToString(),Ui.Accent);
+            Reading(metrics,UiIcon.Cash,"累计分红",Money.FromCents(g.PlayerDividendTotal).ToString(),Ui.Good);
+            Reading(metrics,UiIcon.Prestige,"公司近况",GameText.Translate(g.Trust>=60 ? "良好" : g.Trust>=45 ? "承压" : "低迷"),
+                g.Trust>=60?Ui.Good:Ui.Warn);
 
             var ladder = CompanyCard(parent, "持股阶梯");
             float progress = ratio <= .01 ? Mathf.Lerp(0, .1667f, (float)(ratio / .01))
                 : ratio <= .05 ? Mathf.Lerp(.1667f, .5f, (float)((ratio - .01) / .04))
                 : Mathf.Lerp(.5f, .8333f, (float)((ratio - .05) / .45));
             var bubbleTrack = Ui.Size(Ui.Rect(ladder, "StakeBubbleTrack"), -1, 28);
-            var bubble = Ui.Label(bubbleTrack, ratio.ToString("P2"), 17, TextAnchor.MiddleCenter, Ui.Accent);
+            var bubble = Ui.Label(bubbleTrack, StockRatioText(ratio), 17, TextAnchor.MiddleCenter, Ui.Accent);
             float bubbleX = Mathf.Clamp(progress, .053f, .947f);
             bubble.rectTransform.anchorMin = new Vector2(bubbleX, 0);
             bubble.rectTransform.anchorMax = new Vector2(bubbleX, 1);
@@ -42,10 +38,11 @@ namespace PCShopSell.Game.UI
             var filled = Ui.Panel(track, "HoldingLadderFill", Ui.Accent);
             filled.rectTransform.Anchor(0, 0, progress, 1);
             reveal?.FillBar(filled, .05f, 0, progress, .6f);
-            for (int i = 0; i < 3; i++)
+            int[] targets = { 1, 5, 50 };
+            for (int i = 0; i < targets.Length; i++)
             {
                 float anchor = (2 * i + 1) / 6f;
-                var node = Ui.Panel(track, "HoldingThreshold", progress >= anchor ? Ui.Accent : Ui.Edge);
+                var node = Ui.Panel(track, "HoldingThreshold", S.CompanySharesToThreshold(g,targets[i]) == 0 ? Ui.Accent : Ui.Edge);
                 Ui.Round(node);
                 node.rectTransform.anchorMin = node.rectTransform.anchorMax = new Vector2(anchor, .5f);
                 node.rectTransform.sizeDelta = new Vector2(15, 15);
@@ -63,18 +60,20 @@ namespace PCShopSell.Game.UI
                 label.rectTransform.sizeDelta = new Vector2(165, 23);
             }
             var steps = Ui.Row(ladder, 142, 7);
-            int[] thresholds = { 1, 5, 50 };
             string[] titles = { "参加大会", "董事席位", "控股" };
             string[] descriptions = { "听取报告、向股东发言", "申请席位，信任须达 60", "接管公司，决定预算与分红" };
-            for (int i = 0; i < thresholds.Length; i++)
+            for (int i = 0; i < targets.Length; i++)
             {
-                int threshold = thresholds[i];
+                int threshold = targets[i];
                 long needed = S.CompanySharesToThreshold(g, threshold);
-                var stage = CompanyCard(steps, GameText.Format(threshold == 50 ? "超过 {0}% · {1}" : "{0}% · {1}", threshold,
-                    GameText.Translate(titles[i])), 1);
+                var stage = CompanyCard(steps, null, 1);
+                var head = Ui.Row(stage,29,7);
+                Ui.Size(Ui.Artwork(head, i == 0 ? UiIcon.Calendar : i == 1 ? UiIcon.Employees : UiIcon.Brand),29,29);
+                Ui.Size(Ui.Label(head, GameText.Format(threshold == 50 ? "超过 {0}% · {1}" : "{0}% · {1}",threshold,
+                    GameText.Translate(titles[i])),18,color:Ui.Accent),0,29,1);
                 Line(stage, GameText.Translate(descriptions[i]), 15, Ui.Dim);
-                var status = Line(stage, needed == 0 ? GameText.Translate("✓ 已达成")
-                    : GameText.Format("还差 {0:P2} · {1:N0} 股 · 约 {2}", needed / (double)g.TotalShares, needed, market * needed),
+                var status = Line(stage, needed == 0 ? GameText.Translate("持股已达标")
+                    : GameText.Format("还差 {0:N0} 股 · 约 {1}", needed, market * needed),
                     16, needed == 0 ? Ui.Good : Ui.Accent);
                 if (needed == 0) reveal?.Pop(status.transform, .14f + .08f * i);
                 if (threshold == 5 && needed == 0 && S.CompanyNominationBlocker(g) == null)
@@ -135,22 +134,48 @@ namespace PCShopSell.Game.UI
         private void OpenCompanyMonthlyReport(CompanyGovernance g, Window parent = null)
         {
             if (g == null) return;
-            OpenWindow("公司月报", 860, 670, window =>
+            OpenWindow("公司月报", 1020, 780, window =>
             {
-                Line(window.Content, LocalizedGovernanceName(g.Ticker), 23, Ui.Accent);
                 var current = S.CompanyCurrentMonth(g);
-                Line(window.Content, GameText.Format("本月营收 {0} · 利润 {1}", Money.FromCents(current.Revenue), Money.FromCents(current.Profit)), 19);
                 var report = g.MonthlyReport;
+                Line(window.Content, LocalizedGovernanceName(g.Ticker), 23, Ui.Accent);
+                var now = Ui.Row(window.Content,77,9);
+                Reading(now,UiIcon.Cash,"本月营收",Money.FromCents(current.Revenue).ToString(),Ui.Accent);
+                Reading(now,UiIcon.Report,"本月利润",Money.FromCents(current.Profit).ToString(),current.Profit<0?Ui.Warn:Ui.Good);
+                Reading(now,UiIcon.Pricing,"本月利润率",current.Revenue>0 ? (current.Profit/(double)current.Revenue).ToString("P1") : "—",
+                    current.Profit<0?Ui.Warn:Ui.Accent);
                 if (report != null)
                 {
-                    var paper = CompanyCard(window.Content, GameText.Format("{0}月收支", report.Month % 12 + 1));
-                    Line(paper, GameText.Format("营收 {0} · 利润 {1}", Money.FromCents(report.Revenue), Money.FromCents(report.Profit)), 18);
+                    var paper = CompanyCard(window.Content,GameText.Format("{0}月结算", report.Month%12+1));
+                    double peak = Math.Max(1d,Math.Max((double)report.Revenue,Math.Abs((double)report.Profit)));
+                    ReadBar(paper, "营收", Money.FromCents(report.Revenue).ToString(),report.Revenue/peak,Ui.Accent);
+                    ReadBar(paper, report.Profit<0 ? "亏损" : "利润", Money.FromCents(report.Profit).ToString(),
+                        Math.Abs((double)report.Profit)/peak,report.Profit<0 ? Ui.Warn : Ui.Good);
                     if (S.CompanyRoleOf(g) is CompanyRole.Controller or CompanyRole.Director)
                     {
-                        Line(paper, GameText.Format("营销 {0} · 品牌力 +{1:0.#}", Money.FromCents(report.Marketing), report.BrandGain), 17);
-                        Line(paper, GameText.Format("研发 {0} · 研发力 +{1:0.#}", Money.FromCents(report.Research), report.ResearchGain), 17);
-                        Line(paper, GameText.Format("储备 {0} · 分红预算 {1}", Money.FromCents(report.Reserve), Money.FromCents(report.Dividend)), 17);
-                        Line(paper, GameText.Format("公司报酬 {0} · 月结现金 {1}", Money.FromCents(report.Draw), Money.FromCents(report.Cash)), 17);
+                        var money = Ui.Row(paper,77,8);
+                        Reading(money,UiIcon.Ledger,"月结现金",Money.FromCents(report.Cash).ToString(),Ui.Accent);
+                        Reading(money,UiIcon.Profile,"公司报酬",Money.FromCents(report.Draw).ToString(),Ui.Accent);
+                        var use = Ui.Row(paper,180,20);
+                        var chart = Ui.Size(Ui.Rect(use,"Settlement"),180,180);
+                        var sectors = AccountRing(chart, "实际分配", BudgetColors,Ui.PanelBg2);
+                        var values = new[] { report.Marketing, report.Research, report.Reserve, report.Dividend };
+                        SetRing(sectors,values);
+                        var breakdown = Ui.Size(Ui.Rect(use,"Uses"),0,180,1);
+                        Ui.VList(breakdown,4,0);
+                        var labels = new[]{ "营销","研发","储备", S.CompanyHasPublicShares(g) ? "分红预算" : "留给自己" };
+                        long sum = values.Sum();
+                        for (int i=0;i<values.Length;i++)
+                        {
+                            var line = Ui.Row(breakdown,42,10);
+                            KeyDot(line,BudgetColors[i]);
+                            Ui.Size(Ui.Label(line, GameText.Translate(labels[i]),18),110,42);
+                            string gain = i==0 ? GameText.Format("品牌力 +{0:0.#}",report.BrandGain)
+                                : i==1 ? GameText.Format("研发力 +{0:0.#}",report.ResearchGain) : "";
+                            Ui.Size(Ui.Label(line,gain,16,color:Ui.Dim),0,42,1);
+                            Ui.Size(Ui.Label(line,sum==0 ? "—" : (values[i]/(double)sum).ToString("P1"),17,TextAnchor.MiddleRight),98,42);
+                            Ui.Size(Ui.Label(line,Money.FromCents(values[i]).ToString(),18,TextAnchor.MiddleRight),197,42);
+                        }
                     }
                 }
                 else Line(window.Content, GameText.Translate("上月暂无月报"), 16, Ui.Dim);
@@ -181,21 +206,38 @@ namespace PCShopSell.Game.UI
             if (g.HandoverAt >= 0 || g.RetainedShopIds.Length > 0)
                 CompanyButton(parent, GameText.Format("控制权交接 · {0}", g.HandoverAt >= 0 ? CityTime(g.HandoverAt) : GameText.Translate("查看留任安排")),
                     () => OpenCompanyControlDetails(g, window), primary: true);
-            BuildShareDistribution(parent, g);
             var row = Ui.Row(parent, -1, 10);
             row.GetComponent<LayoutElement>().flexibleHeight = 1;
             var owners = CompanyCard(row, "股东名册", 1.25f);
             var roster = PhoneFlexibleScroll(owners, "EquityShareholders");
-            foreach (var holder in g.Holders.Where(h => h.Shares > 0).OrderByDescending(h => h.Shares))
+            var sorted = g.Holders.Where(h=>h.Shares>0).OrderByDescending(h=>h.Shares).ToArray();
+            var colors = sorted.Select((h,i)=>ShareColors[i%ShareColors.Length]).ToArray();
+            int index = 0;
+            foreach (var holder in sorted)
             {
-                var entry = Ui.Row(roster, 46, 7);
-                PortraitThumb(entry, S.ShareholderPortrait(holder.OwnerId), 39, null);
-                var button = Ui.Size(Ui.Button(entry, GameText.Format("{0} · {1:P2}", LocalizedShareholder(holder.OwnerId),
-                    holder.Shares / (double)g.TotalShares), () => OpenCompanyShareholder(g, holder), 17), 0, 41, 1);
-                button.Tip(GameText.Format("{0:N0} 股", holder.Shares));
+                var entry = Ui.Row(roster,58,9);
+                KeyDot(entry,colors[index++]);
+                string person = S.ShareholderPortrait(holder.OwnerId);
+                if (!string.IsNullOrEmpty(person)) PortraitThumb(entry,person,44,null);
+                else Ui.Size(Ui.Artwork(entry,holder.OwnerId==GameSession.PlayerShareholderId?UiIcon.Profile:UiIcon.Employees),44,44);
+                var button = Ui.Size(Ui.Button(entry, LocalizedShareholder(holder.OwnerId),
+                    () => OpenCompanyShareholder(g,holder),17),0,52,1);
+                var caption = button.GetComponentInChildren<Text>();
+                caption.alignment = TextAnchor.MiddleLeft;
+                caption.rectTransform.Anchor(0,0,1,1,10,0,110,0);
+                FitText(caption,14,17);
+                var percent = Ui.Label(button.transform, StockRatioText(S.ShareholderRatio(g,holder.OwnerId)),17,TextAnchor.MiddleRight,Ui.Accent);
+                percent.rectTransform.Anchor(1,0,1,1,-110,0,10,0);
+                percent.raycastTarget = false;
+                Ui.Size(Ui.Label(entry, GameText.Format("{0:N0} 股",holder.Shares),16,TextAnchor.MiddleRight),124,58);
             }
             var equity = CompanyCard(row, "股权操作", 1);
-            Line(equity, GameText.Format("总股本 {0:N0} 股", g.TotalShares), 16);
+            var breakdown = Ui.Size(Ui.Rect(equity,"Distribution"),-1,169);
+            var chart = Ui.Rect(breakdown,"Ownership").Anchor(0,0,0,1,0,0,-169,0);
+            var slices = AccountRing(chart, "我持有\n"+StockRatioText(S.ShareholderRatio(g,GameSession.PlayerShareholderId)), colors,Ui.PanelBg2);
+            SetRing(slices, sorted.Select(h=>h.Shares).ToArray());
+            Ui.Label(breakdown, GameText.Format("总股本\n<b>{0:N0} 股</b>", g.TotalShares),19,TextAnchor.MiddleLeft)
+                .rectTransform.Anchor(0,0,1,1,190,0,4,0);
             CompanyButton(equity, "买入 / 卖出", () => OpenCompanyStock(g, window));
             CompanyButton(equity, "大宗交易", () => OpenCompanyLargeTrade(g, window), primary: true);
             if (S.CompanyRoleOf(g) == CompanyRole.Controller)

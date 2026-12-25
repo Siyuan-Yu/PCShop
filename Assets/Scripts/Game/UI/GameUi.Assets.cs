@@ -219,17 +219,25 @@ namespace PCShopSell.Game.UI
 
         private void OpenAssetSources(AssetStoreReport[] scope, GameDate from, GameDate to)
         {
-            OpenWindow("门店收支来源", 850, 690, w =>
+            OpenWindow("门店收支来源", 1040, 750, w =>
             {
                 w.TitleText.text = GameText.Translate("门店收支来源");
                 string title = scope.Length == 1 ? AssetReportName(scope[0]) : GameText.Format("所选{0}家门店", scope.Length);
                 Line(w.Content, title + " · " + AssetReportDate(from) + "—" + AssetReportDate(to), 20, Ui.Accent);
                 if (scope.Any(report => report.IncompleteHistory))
                     Line(w.Content, GameText.Translate("部分托管结算记录缺失，金额仅合计留存的记录。"), 16, Ui.Warn);
+                var incoming = MergeAssetSources(scope,true);
+                var outgoing = MergeAssetSources(scope,false);
+                long received = incoming.Values.Sum(), paid = outgoing.Values.Sum();
+                var totals = Ui.Row(w.Content,77,9);
+                Reading(totals,UiIcon.Cash,"收入",Money.FromCents(received).ToString(),Ui.Good);
+                Reading(totals,UiIcon.Procurement,"支出",Money.FromCents(paid).ToString(),Ui.Warn);
+                Reading(totals,UiIcon.Ledger,"收支差额",Money.FromCents(received-paid).ToString(),received>=paid?Ui.Good:Ui.Warn);
                 bool setup(string type) => type is "家具" or "中介费";
                 foreach (bool income in new[] { true, false })
                 {
-                    var sources = MergeAssetSources(scope, income);
+                    var sources = income ? incoming : outgoing;
+                    var total = income ? received : paid;
                     Line(w.Content, GameText.Translate(income ? "收入来源" : "支出去向"), 21, income ? Ui.Good : Ui.Accent);
                     bool heading = false;
                     foreach (var pair in sources.OrderBy(p => !income && setup(p.Key)).ThenByDescending(p => p.Value))
@@ -240,15 +248,15 @@ namespace PCShopSell.Game.UI
                             var investment = Money.FromCents(sources.Where(p => setup(p.Key)).Sum(p => p.Value));
                             Line(w.Content, $"置办与中介费  {investment}  ·  已计入现金收支", 18, Ui.Accent);
                         }
-                        var row = Ui.Row(w.Content, 31);
-                        Ui.Size(Ui.Label(row, GameText.Translate(pair.Key), 18), -1, 31, 1);
-                        Ui.Size(Ui.Label(row, Money.FromCents(pair.Value).ToString(), 18, TextAnchor.MiddleRight), 200, 31);
+                        double fraction = total > 0 ? pair.Value/(double)total : 0;
+                        string share = fraction>0 && fraction < .001 ? "<0.1%" : fraction.ToString("P1");
+                        ReadBar(w.Content,pair.Key,share+"     "+Money.FromCents(pair.Value),fraction,income?Ui.Good:Ui.Warn,205,276);
                     }
                     if (sources.Count == 0) Line(w.Content, GameText.Translate("本期暂无记录"), 17, Ui.Dim);
                 }
                 Line(w.Content, GameText.Translate("借款、押金、购房与内部划转不计入门店经营收支。"), 16, Ui.Dim);
-                Ui.Size(Ui.Button(w.Content, GameText.Translate("全部现金流水"), OpenLedger, 17), -1, 36);
-            });
+                Ui.Size(WithArt(Ui.Button(w.Content, GameText.Translate("全部现金流水"), OpenLedger, 17),UiIcon.Ledger), -1, 40);
+            },fitContent:true);
         }
 
         private static void BuildAssetTrend(Transform parent, long[] income, long[] expense, int firstDay, float height, bool compact = false)

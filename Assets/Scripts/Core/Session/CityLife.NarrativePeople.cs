@@ -159,7 +159,7 @@ namespace PCShopSell.Core.Session
                 new[]{LiangJing,TangWei,"交流过商业街运营经验"},new[]{"life_model_supplier","life_creator","原创模型供货往来"},
                 new[]{"life_model_supplier","life_maker","核对过初版模型制作记录"},new[]{"life_creator","life_maker","共同制作过早期样件"},
                 new[]{"life_curator","life_maker","旧展会筹备伙伴"},new[]{"life_tenant","life_maker","委托过旧招牌模型"},
-                new[]{"lin","res_coder","通过玩家认识的老朋友"},new[]{"landlady","res_wang","多年街坊"},
+                new[]{"lin","res_coder","多年的老朋友"},new[]{"landlady","res_wang","多年街坊"},
                 new[]{"keeper_mall","staff_mall","家具城同事"},new[]{"keeper_phone","keeper_phone2","手机店同事"},
                 new[]{"staff_cpu","staff_mem","午饭常遇见的市场同事"},new[]{"staff_gpu2","staff_psu","一起帮忙搬过货"},
                 new[]{"res_student","res_tea","夜校活动认识的朋友"},new[]{"res_mom","res_auntie","同住一片街区"},

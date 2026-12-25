@@ -521,9 +521,13 @@ namespace PCShopSell.Core.Session
                         int partOver = StorePartAtHome(p, it.Count);
                         return $"{p.Name}×{it.Count}（{Where(partOver, it.Count)}）";
                     }
+                    int before = PlayerShop.OnShelf(p);
                     PlayerShop.Stock.ForceAdd(p, it.Count);
                     PlayerShop.RecordWeeklyReceipt(p.Id, it.Count);
-                    return $"{p.Name}×{it.Count}（上了货架）";
+                    int displayed = Math.Clamp(PlayerShop.OnShelf(p) - before, 0, it.Count);
+                    string location = displayed == 0 ? "进后仓" : displayed == it.Count ? "上了货架"
+                        : $"上架 {displayed}，后仓 {it.Count - displayed}";
+                    return $"{p.Name}×{it.Count}（{location}）";
             }
         }
 

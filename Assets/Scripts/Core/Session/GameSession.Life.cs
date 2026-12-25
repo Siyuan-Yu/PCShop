@@ -134,6 +134,7 @@ namespace PCShopSell.Core.Session
             }
         }
 
+        private bool _skippingToOpeningNight;
         // 首店或二店开张前，白天仍正常生活，只有最后一晚记入睡眠。
         public bool RestBeforeOpening(int wakeMinute)
         {
@@ -145,7 +146,9 @@ namespace PCShopSell.Core.Session
             {
                 long until = Clock.Now.TotalMinutes + awake;
                 var home = CurrentPlace;
-                AdvanceClock(awake);
+                _skippingToOpeningNight = true;
+                try { AdvanceClock(awake); }
+                finally { _skippingToOpeningNight = false; }
                 if (Clock.Now.TotalMinutes != until || CurrentPlace != home || IsGameOver || HospitalAdmissionPending || PendingEvent != null) return true;
             }
             return SleepMinutes(total - awake);

@@ -674,13 +674,16 @@ namespace PCShopSell.Tests
                 {
                     var view=new PCShopSell.Game.Runtime.ShopInteriorView(host.transform,s.PlayerShop.Size);
                     view.SetActive(true);view.Update(s,0,0);
-                    Assert.True(host.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="LampShade"),"二手货架显示旧物模型");
+                    var lamp = Resources.Load<GameObject>("SceneProps/used_0").GetComponent<MeshFilter>().sharedMesh;
+                    Assert.True(host.GetComponentsInChildren<MeshFilter>().Any(t => t.name == "used:0" && t.sharedMesh == lamp),
+                        "二手货架显示真实台灯网格");
                     WaitForUsedBuyer(s,view);s.PlayerShop.Settings.BaseCustomersPerHour=0;
                     var buyer=s.PlayerShop.Queue.Single();buyer.PersonId=null; // Ambient visitor: exercise the indoor route without a city commute.
                     var visitors=(System.Collections.IDictionary)typeof(PCShopSell.Game.Runtime.ShopInteriorView).GetField("_visitors",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(view);
                     for(int n=0;n<1800;n++)
                     {
                         view.Update(s,.1f,.1f);
+                        FigureMotion.AdvanceAll(.1f,true);
                         if(visitors.Contains(buyer.Id)&&(int)visitors[buyer.Id].GetType().GetField("Phase").GetValue(visitors[buyer.Id])==2)break;
                     }
                     Assert.True(visitors.Contains(buyer.Id));var figure=visitors[buyer.Id];
@@ -806,6 +809,89 @@ namespace PCShopSell.Tests
                 var second=Seller(s);s.AdvanceClock(1);Assert.False(second.Owned);Assert.AreEqual(40,state.SpentToday);
             }
         }
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RestaurantWaitingSeatNeedsBothWorkersAndDoesNotCreateAnotherTable(bool hasChef)
+        {
+            using var s = Make("restaurant");
+            IngredientsFor(s, 3);
+            var seated = Order(s);
+            var state = s.SpecialBusiness("pc");
+            state.NextId = 2;
+            seated.Stage = DiningStage.Eating;
+            seated.EatUntil = s.Clock.Now.TotalMinutes + 10;
+            void Hire(EmployeeRole role)
+            {
+                var person = new Employee { Name = role.ToString(), DailyWageYuan = 150, CheckoutMinutes = 3 };
+                s.CurrentShop.Employee = person;
+                Assert.True(s.ArrangeEmployeeWork(person.Id, "pc", role));
+                CityTestPeople.AtAssignedWork(s, person);
+            }
+            if (hasChef) Hire(EmployeeRole.Chef);
+            Hire(EmployeeRole.Waiter);
+            state.NextVisit = 0;
+            s.AdvanceClock(1);
+            Assert.AreEqual(hasChef ? 1 : 0, state.Orders.Count(o => o.WaitingForSeat));
+            state.NextVisit = 0;
+            s.AdvanceClock(1);
+            Assert.AreEqual(hasChef ? 1 : 0, state.Orders.Count(o => o.WaitingForSeat));
+            Assert.AreEqual(hasChef ? 1 : 2, state.Lost);
+            Assert.Zero(state.Paid);
+            if (!hasChef) return;
+            state.NextVisit = long.MaxValue;
+            var guest = state.Orders.Single(o => o.WaitingForSeat);
+            Assert.False(s.ServeRestaurantOrder(guest.Id));
+            using (var loaded = Reload(s))
+                Assert.True(loaded.SpecialBusiness("pc").Orders.Single(o => o.Id == guest.Id).WaitingForSeat);
+            Until(s, () => state.Paid == 2, 100);
+            Assert.AreEqual(0, guest.Table);
+            Assert.AreEqual(.5, s.KitchenRice(s.CurrentShop), 1e-9);
+        }
+
+        [TestCase(10, true, false)]
+        [TestCase(12, false, false)]
+        [TestCase(12, true, true)]
+        public void AFullLunchServiceCanPackOneMealAtTheCounter(int hour, bool waiter, bool expectTakeaway)
+        {
+            using var s = Make("restaurant");
+            s.Clock.Restore(s.Clock.Today, hour * 60);
+            s.Player.Hunger = 100; // 隔离饭点店主自动就餐的 0.25 千克用量。
+            IngredientsFor(s, 5);
+            var seated = Order(s);
+            var state = s.SpecialBusiness("pc");
+            state.NextId = 2;
+            seated.Stage = DiningStage.Eating;
+            seated.EatUntil = s.Clock.Now.TotalMinutes + 60;
+            void Hire(EmployeeRole role)
+            {
+                var person = new Employee { Name = role.ToString(), DailyWageYuan = 150, CheckoutMinutes = 2 };
+                s.CurrentShop.Employee = person;
+                Assert.True(s.ArrangeEmployeeWork(person.Id, "pc", role));
+                CityTestPeople.AtAssignedWork(s, person);
+            }
+            Hire(EmployeeRole.Chef);
+            if (waiter) Hire(EmployeeRole.Waiter);
+            for (int i = 0; i < 2; i++) { state.NextVisit = 0; s.AdvanceClock(1); }
+            Assert.AreEqual(expectTakeaway ? 1 : 0, state.Orders.Count(o => o.Takeaway));
+            Assert.AreEqual(expectTakeaway ? 1 : 2, state.Lost);
+            Assert.Zero(state.Paid);
+            if (!expectTakeaway) return;
+            var pickup = state.Orders.Single(o => o.Takeaway);
+            Assert.False(pickup.WaitingForSeat);
+            Assert.AreEqual(-1, pickup.Table);
+            state.NextVisit = long.MaxValue;
+            using var loaded = Reload(s);
+            var restored = loaded.SpecialBusiness("pc");
+            Assert.AreEqual(s.KitchenRice(s.CurrentShop), loaded.KitchenRice(loaded.CurrentShop), 1e-9);
+            Assert.True(restored.Orders.Single(o => o.Id == pickup.Id).Takeaway);
+            Until(loaded, () => restored.Paid > 0, 38);
+            Assert.AreEqual(1, restored.Paid);
+            Assert.AreEqual(seated.Id, restored.Orders.Single(o => !o.IsFishOrder).Id);
+            Assert.AreEqual(state.Orders.Single(o => o.IsFishOrder).Id, restored.Orders.Single(o => o.IsFishOrder).Id);
+            Assert.AreEqual(1.0, loaded.KitchenRice(loaded.CurrentShop), 1e-9);
+            Assert.AreEqual(1, loaded.Ledger.Entries.Count(e => e.Memo?.Contains("打包") == true));
+        }
+
         [Test] public void ChefAndWaiterCompleteRealOrdersInBackgroundWithoutPlayerClicking()
         {
             using(var s=Make("restaurant"))
@@ -1005,7 +1091,10 @@ namespace PCShopSell.Tests
                         if (workers[i].Job != RestaurantJob.Cook || workers[i].OperateUntil < 0) continue;
                         var figure = figures[i];
                         var stove = stoves[workers[i].Stove];
-                        var toStove = new Vector3((float)stove.X, 0, (float)stove.Z) - figure.transform.localPosition;
+                        // 炒锅位于灶台左侧，按锅的位置验证朝向。
+                        var pan = new Vector3((float)stove.X, 0, (float)stove.Z)
+                            + Quaternion.Euler(0, 90f * stove.Rot, 0) * new Vector3(-.37f, 0, -.04f);
+                        var toStove = pan - figure.transform.localPosition;
                         Assert.That(Vector3.Dot(figure.transform.forward, toStove.normalized), Is.GreaterThan(.99));
                         Assert.That(figure.WorkAction, Is.EqualTo(FigureWorkAction.Cook));
                         sawCookPose[i] = true;
@@ -1120,7 +1209,11 @@ namespace PCShopSell.Tests
                     foreach(var furniture in s.CurrentShop.Layout)
                     {
                         var model=PCShopSell.Game.Runtime.FurnitureVisuals.Build(root.transform,FurnitureCatalog.Get(furniture.Id),false);
-                        Assert.Greater(model.GetComponentsInChildren<MeshRenderer>().Length,1);
+                        var meshes = model.GetComponentsInChildren<MeshFilter>();
+                        var installed = Resources.Load<GameObject>("SceneProps/" + FurnitureCatalog.Canonical(furniture.Id));
+                        if (installed && installed.GetComponent<MeshFilter>() is MeshFilter source)
+                            Assert.True(meshes.Any(m => m.sharedMesh == source.sharedMesh && m.GetComponent<MeshRenderer>().enabled),furniture.Id);
+                        else Assert.Greater(model.GetComponentsInChildren<MeshRenderer>().Length,1,furniture.Id);
                     }
                 }
                 finally{ui.CloseAllWindows();foreach(var canvas in ui.Canvases)UnityEngine.Object.DestroyImmediate(canvas.gameObject);UnityEngine.Object.DestroyImmediate(root);if(existing==null&&UnityEngine.EventSystems.EventSystem.current!=null)UnityEngine.Object.DestroyImmediate(UnityEngine.EventSystems.EventSystem.current.gameObject);}

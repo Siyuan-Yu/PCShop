@@ -22,6 +22,7 @@ namespace PCShopSell.Core.Session
         private OldMarketState _oldMarket = new OldMarketState();
         public OldMarketState OldMarketProgress => _oldMarket.Copy();
         public bool AtOldMarket => CurrentPlace?.Id == OldMarketVenueId && ClosedReason(CurrentPlace) == null;
+        public int LastMarketVisitStart => City.GetPlace(OldMarketVenueId).CloseMinute - CityLifeCatalog.Activity("oldmarket_visit").Minutes;
         private bool OldMarketActivityRunning => RunningCityActivity?.VenueId == OldMarketVenueId && ManualActivityClockPaused;
         private long OldMarketOperationTime => OldMarketActivityRunning
             ? (long)ManualOperationTime(RunningCityActivity) : Clock.Now.TotalMinutes;
@@ -130,7 +131,12 @@ namespace PCShopSell.Core.Session
             reply = a.DefinitionId == "social_71" ? "顾文与你现场观察机芯、核对走时或查问来历。" : "雷鸣在旧电子摊旁演示检测方法。想亲手翻找，可以到柜台买淘货次数。"; return true;
         }
         private void SaveOldMarket(SaveData d) => d.oldMarket = _oldMarket.Copy();
-        private void RestoreOldMarket(SaveData d) => _oldMarket = d.oldMarket?.Copy() ?? new OldMarketState();
+        private void RestoreOldMarket(SaveData d)
+        {
+            _oldMarket = d.oldMarket?.Copy() ?? new OldMarketState();
+            // JsonUtility 会将空闲状态的 null 字符串还原为 ""，不能把它当成未完成的维修。
+            if (string.IsNullOrEmpty(_oldMarket.Pending)) _oldMarket.Pending = null;
+        }
     }
     public sealed partial class SaveData { public OldMarketState oldMarket; }
 }

@@ -342,7 +342,7 @@ namespace PCShopSell.Core.Session
                 rest.Title = loaded ? "把首批货放进店里" : "明天开张";
                 rest.Short = loaded ? (s.InPlayerShop ? (s.RetailKind == "restaurant" ? "食材放进冰箱，饮料上架。" : "有对应货架的配件会自动上架。") : "货还在背包里，先送到店。")
                     : s.Clock.MinuteOfDay < 18 * 60 && s.CurrentPlace?.Kind == PlaceKind.Wholesaler && s.CitySamePlace("lin")
-                        ? "林远航也在，可以问问行情。" : "今天可以自由逛逛。回家休息，明早开张。";
+                        ? "林远航也在，可以问问行情。" : s.Clock.MinuteOfDay < 18 * 60 ? "明早开张，今天可以自由逛逛。" : "今天可以自由逛逛。回家休息，明早开张。";
                 rest.Hint = "装修当天歇业。随身的货可先送回店，明早再接客。";
                 return rest;
             }
